@@ -321,3 +321,152 @@ def test_store_notes(capsys):
         print("red:", what)
     with pytest.raises(ValueError):
         notes(good, (18198, 20658))
+
+
+def scene_fixture(tmp_path):
+    """One entry as the manifest states it, a run's output and state log that meet it, and the two helpers' module."""
+    import runpy
+    import sys
+    from types import SimpleNamespace
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import release_check as rc
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    entry = {"id": "paused", "frames": 20, "_presses": [object(), object()],
+             "checks": [{"pass": 10, "facts": {"gmode": 4, "hp": 80}}, {"pass": 20, "facts": {"gmode": 3, "x": [5, 9]}}]}
+    text = ("pc_game: press 1 pass:2 START down at pass=2\npc_game: press 1 pass:2 START up at pass=4\n"
+            "pc_game: press 2 pass:12 START down at pass=12\npc_game: frames 20 reached\n")
+    trace = tmp_path / "scene.jev"
+    trace.write_text("".join(f"S pass={n} cd=1 gmode={4 if 2 < n < 13 else 3} hp=80 x=7\n" for n in range(1, 21)) +
+                     "end pass=20 errors=0 midpass=0 reason=run_ended gmode=3\n")
+    args = SimpleNamespace(program=tmp_path / "pc_game")
+    return rc, check, entry, text, trace, args
+
+
+def test_scene_outcome_is_the_release_checks_own(tmp_path, monkeypatch):
+    """The last entry of a scene: every way a run can fail to do what the manifest states is refused, with twins
+    that would be equal all the same (the reviewed fault: four failed saves printed ok). The expected side is the
+    entry (written here by hand), never the run."""
+    import pytest
+    rc, check, entry, text, trace, args = scene_fixture(tmp_path)
+    outcome = check["outcome"]
+    assert outcome(rc, entry, args, {}, text, 0, trace) is True
+    good = trace.read_text()
+    never_paused = good.replace("gmode=4", "gmode=3")
+    for what, kind, value, reason in [
+            ("the START screen never opened (the planted failure of the scene start)", "trace", never_paused, "pass 10: gmode=3, expected 4"),
+            ("the last fact's pass was never logged (the trace one pass short)", "trace",
+             good.replace("S pass=20 ", "T pass=20 "), "pass 20: missing state probe"),
+            ("a fact outside its range", "trace", good.replace("x=7", "x=10"), "x=10, expected"),
+            ("no state log at all", "trace", None, "pass 10: missing state probe"),
+            ("the run ended before its frames", "text", text.replace("frames 20 reached", "frames 19 reached"), "pass bound was not reached"),
+            ("a press never went down", "text", text.replace("press 2 pass:12 START down", "press 2 pass:12 START up"), "1/2 presses went down"),
+            ("the program failed", "code", 1, "process exit 1"),
+            ("the program was killed", "code", -6, "process exit -6")]:
+        trace.write_text(good)
+        run, code = text, 0
+        if kind == "trace" and value is None:
+            trace.unlink()
+        elif kind == "trace":
+            trace.write_text(value)
+        elif kind == "text":
+            run = value
+        else:
+            code = value
+        with pytest.raises(ValueError) as error:
+            outcome(rc, entry, args, {}, run, code, trace)
+        assert error.value.args[0][1] == "paused" and reason in error.value.args[0][2], (what, error.value)
+        print("red:", what, "->", error.value.args[0][2])
+    trace.write_text(good)
+
+    # The save: the entry states two files. A card that was never written, the copied card left with its one file (the
+    # second save kept from happening), a file whose seal is wrong, an unreadable card: each refused by card_error.
+    saved = {**entry, "id": "saved", "card": {"files": 2}}
+    card = tmp_path / "saved.mcd"
+    cards = {"saved": card}
+    files = []
+    monkeypatch.setattr(rc.savesum_check, "check_card", lambda data: list(files))
+    one, two = ("BASLUS-00603-DASH00", []), ("BASLUS-00603-DASH01", [])
+    for what, there, rows, reason in [
+            ("the card was never written", False, [one, two], "card was not written"),
+            ("only the first file: the second save did not happen", True, [one], "card entries ['BASLUS-00603-DASH00'], expected"),
+            ("a third file", True, [one, two, ("BASLUS-00603-DASH02", [])], "card entries"),
+            ("the second file's seal is wrong", True, [one, ("BASLUS-00603-DASH01", [3])], "invalid save seal")]:
+        files[:] = rows
+        card.unlink(missing_ok=True)
+        if there:
+            card.write_bytes(b"card")
+        with pytest.raises(ValueError) as error:
+            outcome(rc, saved, args, cards, text, 0, trace)
+        assert reason in error.value.args[0][2], (what, error.value)
+        print("red:", what, "->", error.value.args[0][2])
+    files[:] = [one, two]
+    assert outcome(rc, saved, args, cards, text, 0, trace) is True
+    monkeypatch.undo()
+    card.write_bytes(b"not a card image")                   # the real reader: a card of the wrong size is an error, not a pass
+    with pytest.raises(ValueError, match="131,072"):
+        outcome(rc, saved, args, cards, text, 0, trace)
+
+    # An entry that makes its card: the save line is its end, not the frame line.
+    made = {**entry, "id": "made", "card": {"generate": True, "at": 19, "files": 1}}
+    with pytest.raises(ValueError, match="save did not succeed"):
+        outcome(rc, made, args, {"made": card}, text, 0, trace)
+
+
+def test_scene_states_what_it_judged(tmp_path):
+    """The scene's line: what the entry states, or that it states nothing (then never `ok`); the trace of a leg that
+    ends by itself; the accepted end lines (closed list: one `end` line, no error, reason run_ended)."""
+    import pytest
+    rc, check, entry, text, trace, args = scene_fixture(tmp_path)
+    stated, scene_states, states = check["stated"], check["scene_states"], check["states"]
+    assert stated(entry) == "4 facts at passes [10, 20]"
+    assert stated({**entry, "card": {"files": 2}}) == "4 facts at passes [10, 20]; card files 2"
+    assert stated({"id": "card only", "card": {"files": 1}}) == "card files 1"
+    assert stated({"id": "windows only", "windows": [19]}) is None and stated({"id": "nothing", "checks": []}) is None
+    good = trace.read_text()
+    assert len(scene_states(trace, 20, 20)) == 20 and len(scene_states(trace, 22, 18)) == 20
+    for what, frames, least, body in [
+            ("fewer passes than the entry's frames", 21, 21, good),
+            ("more passes than the entry's frames", 19, 10, good),
+            ("ended by an end pass, not by itself", 20, 20, good.replace("reason=run_ended", "reason=end_pass")),
+            ("ended by an abort", 20, 20, good.replace("reason=run_ended", "reason=abort")),
+            ("an error counted", 20, 20, good.replace("errors=0", "errors=1")),
+            ("ended inside a pass", 20, 20, good.replace("midpass=0", "midpass=1")),
+            ("no end line", 20, 20, good.rsplit("end pass", 1)[0]),
+            ("two end lines", 20, 20, good + "end pass=20 errors=0 midpass=0 reason=run_ended gmode=3\n"),
+            ("the end line names another pass", 20, 20, good.replace("end pass=20", "end pass=21")),
+            ("a pass missing", 20, 10, good.replace("S pass=7 cd=1 gmode=4 hp=80 x=7\n", "")),
+            ("passes out of order", 20, 20, good.replace("S pass=7 ", "S pass=0 ").replace("S pass=8 ", "S pass=7 ").replace("S pass=0 ", "S pass=8 ")),
+            ("no pass at all", 20, 0, "end pass=0 errors=0 midpass=0 reason=run_ended gmode=3\n")]:
+        trace.write_text(body)
+        with pytest.raises(ValueError):
+            scene_states(trace, frames, least)
+        print("red:", what)
+    trace.unlink()
+    with pytest.raises(OSError):
+        scene_states(trace, 20, 20)
+    # the other callers' form is as it was: a stated count and the end pass's own reason
+    trace.write_text(good.replace("reason=run_ended", "reason=end_pass"))
+    assert len(states(trace, 20)) == 20
+    with pytest.raises(ValueError):
+        states(trace, 19)
+
+
+def test_scene_plants_are_real_presses():
+    """The planted failures name scenes of the list, and leave out no more presses than their entries have after the
+    press that starts the game (the manifest is the source of the counts, not the table)."""
+    import runpy
+    import sys
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import release_check as rc
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    doc, _ = rc.load(charged=True)
+    entries = {e["id"]: e for e in doc["milestones"]}
+    assert set(check["SCENE_PLANTS"]) == {"start", "save"}
+    for name, (drop, reason) in check["SCENE_PLANTS"].items():
+        entry = entries[check["SCENES"][name][0]]
+        assert 0 < drop < len(entry["_presses"]) and reason
+    for name, scene in check["SCENES"].items():
+        entry = entries[scene[0]]
+        assert check["stated"](entry), name                 # every scene of the list states an outcome today
+        least = scene[2] if len(scene) > 2 else entry["frames"]
+        assert max(c["pass"] for c in entry["checks"]) <= entry["frames"] and least <= entry["frames"]

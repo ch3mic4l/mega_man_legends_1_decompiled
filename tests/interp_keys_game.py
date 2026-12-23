@@ -26,7 +26,9 @@ PLANT_END = 4000
 # The situations the two routes above do not hold, one MJS job each (N9_SCENE=name): the release check's entry whose
 # last leg is played (config/release_milestones.yaml; the legs before it make its card with the hook-free control)
 # and what the leg holds. Each: the control, the twins and the observer with equal state lines on every pass, the
-# observer green, and the planted faults whose scene is there (elements.PLANT_SCENES).
+# observer green, and the planted faults whose scene is there (elements.PLANT_SCENES). The last leg runs to its own
+# end in every binary and each run is judged by the release check's own rules for that entry (outcome, below): its
+# facts at their passes, its presses, its end and its card. Equal state lines alone never say the scene happened.
 SCENES = {
     "attack": ("route-attack_robots", "the attack on the city in stage 5: two of the robots brought down"),
     "continue": ("attack-unforged-win-continue", "Continue from the title into stage 5"),
@@ -35,14 +37,23 @@ SCENES = {
     "boss": ("seg_lake_bosskill", "the boss of the Lake Jyun sub-gate, brought down"),
     "start": ("pause-return", "the START screen opened and closed in the first ruin"),
     "landing": ("route-attack_unforged", "the attack on the city in stage 5 to its end (the robots and what lands after them)"),
-    # The last leg of this entry ends by its frame count at pass 30348 (the stage loads' frames are no passes): the
-    # third item is the pass the twins are compared to, below it.
+    # The last leg of this entry ends below its frame count in passes (the stage loads' frames are no passes): the
+    # third item is the least number of passes its trace must hold.
     "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road", 30300),
     "save": ("support-save2", "the SUPPORT screen and the game's own save to file 2"),
 }
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world
 # units. A bad pair must never enlarge its own envelope. See the N8 table.
+# The planted failures of the scenes' outcome (N9_SCENE_PLANT=1 with N9_SCENE=name): the last so many presses of the
+# entry are left out in every binary alike, so the named thing never happens and the state lines stay equal; the
+# release check's rules must refuse each run with this text. Pause-return's last two presses open and close the START
+# screen; support-save2's last presses choose and confirm the second file.
+SCENE_PLANTS = {
+    "start": (2, "gmode=3, expected 4"),
+    "save": (8, "card entries ['BASLUS-00603-DASH00'], expected ['BASLUS-00603-DASH00', 'BASLUS-00603-DASH01']"),
+}
+
 LIMITS = {
     "00/00": (36, 192),
     "20/00": (5, 32), "20/03": (48, 160), "20/05": (4, 32),
@@ -235,7 +246,9 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
             p.write_bytes(data)
 
 
-def states(path, end):
+def states(path, end, reason="end_pass"):
+    """The S lines of a state log, numbered from 1 without a gap, and its one end line (no error, the stated reason).
+    END is the number of lines it must hold; None (a run that ends by itself): as many as it has, the end line's pass."""
     rows = []
     last = []
     for line in path.read_bytes().splitlines():
@@ -245,10 +258,46 @@ def states(path, end):
             rows.append(line)
         elif line.startswith(b"end "):
             last.append(line)
-    if len(rows) != end or len(last) != 1 or not last[0].startswith(
-            f"end pass={end} errors=0 midpass=0 reason=end_pass ".encode()):
+    if end is None:
+        end = len(rows)
+    if not rows or len(rows) != end or len(last) != 1 or not last[0].startswith(
+            f"end pass={end} errors=0 midpass=0 reason={reason} ".encode()):
         raise ValueError((path, len(rows), last))
     return rows
+
+
+def scene_states(path, frames, least):
+    """A scene's last leg, run to its own end: every pass of it, at least LEAST and never more than the entry's frames."""
+    rows = states(path, None, "run_ended")
+    if not least <= len(rows) <= frames:
+        raise ValueError((path, "the leg ended at pass", len(rows), "expected", least, "to", frames))
+    return rows
+
+
+def stated(entry):
+    """What a manifest entry states about its own end, for the scene's line; None when it states nothing a run could
+    fail (no fact and no card: such a scene is never printed as ok)."""
+    parts = []
+    checks = entry.get("checks", [])
+    if checks:
+        passes = sorted(c["pass"] for c in checks)
+        parts.append(f"{sum(len(c['facts']) for c in checks)} facts at passes {passes}")
+    if entry.get("card"):
+        parts.append(f"card files {entry['card']['files']}")
+    return "; ".join(parts) or None
+
+
+def outcome(rc, entry, args, cards, text, returncode, trace):
+    """One finished run of a scene's last entry, judged by the release check's own rules (release_check.judge: the
+    exit, the end or the save, every press, the windows, the facts read from TRACE, the card). Raises when the run
+    did not do what the manifest states."""
+    try:
+        why = rc.judge(entry, args, cards, text, returncode, Path(trace))
+    except (OSError, ValueError, rc.gr.SetupError) as error:
+        why = str(error) or repr(error)
+    if why:
+        raise ValueError(("the scene's entry did not do what its manifest states", entry["id"], why))
+    return True
 
 
 def compare(left, right):
@@ -338,7 +387,16 @@ def scene_run(name):
             if not result["pass"]:
                 raise ValueError(("the scene's card was not made", name, e["id"], result["detail"]))
     last = chain[-1]
-    end = SCENES[name][2] if len(SCENES[name]) > 2 else last["frames"] - 1
+    least = SCENES[name][2] if len(SCENES[name]) > 2 else last["frames"]
+    told = stated(last)
+    planting = os.environ.get("N9_SCENE_PLANT")
+    if planting:
+        if planting != "1" and not re.fullmatch(r"drop:[1-9][0-9]*", planting) or planting == "1" and name not in SCENE_PLANTS:
+            raise ValueError(("no planted failure of this scene, or an unknown form", name, planting))
+        drop = SCENE_PLANTS[name][0] if planting == "1" else int(planting.removeprefix("drop:"))
+        if drop >= len(last["_presses"]):
+            raise ValueError(("more presses to leave out than the entry has", name, drop, len(last["_presses"])))
+        last = {**last, "_presses": last["_presses"][:-drop]}
     env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy", "MML_PC_MISSING": "abort"}
 
     def leg(binary, **pipes):
@@ -354,7 +412,9 @@ def scene_run(name):
         assert cmd[:3] == ["nice", "-n", "19"] and cmd[3] == str(args.program)
         cmd[3] = str(Path("build/" + binary).absolute())
         path = Path(f"build/scene-{name}-{binary}.jev")
-        cmd += ["--jev-log", str(path.absolute()), "--jev-step", "1", "--jev-from", "1", "--jev-end-pass", str(end)]
+        # every pass, to the run's own end (the entry's frames or its save): the release check's facts are read from it
+        cmd += ["--jev-log", str(path.absolute()), "--jev-step", "1", "--jev-from", "1"]
+        path.unlink(missing_ok=True)
         return path, subprocess.run(cmd, env=env, **pipes)
 
     def attempt(what, judge):
@@ -366,14 +426,37 @@ def scene_run(name):
             print("measure-refused", what, repr(error)[:600])
 
     traces = {}
-    for binary in ("base", "off", "on", "audit2"):
+    refused = {}
+    for binary in ("base", "off", "on") if planting else ("base", "off", "on", "audit2"):
         path, result = leg(binary, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if binary != "audit2" else None)
         print("scene-exit", name, binary, result.returncode, flush=True)
         if result.returncode and not measuring:
             raise ValueError(("scene run failed", name, binary, result.returncode, result.stdout[-600:]))
-        traces[binary] = attempt("states " + binary, lambda: states(path, end))
+        traces[binary] = attempt("states " + binary, lambda: scene_states(path, last["frames"], least))
+        text = result.stdout.decode(errors="replace")
+        if planting:
+            try:
+                outcome(rc, last, args, cards, text, result.returncode, path)
+            except ValueError as error:
+                refused[binary] = error.args[0][2]
+                print("scene-plant", name, planting, "red in", binary + ":", refused[binary], flush=True)
+        else:
+            if attempt("outcome " + binary, lambda: outcome(rc, last, args, cards, text, result.returncode, path)):
+                print("scene-outcome", name, binary, "all facts:" if told else "judged, but the entry states no outcome:",
+                      told, flush=True)
         if binary == "audit2":
             output = result.stdout
+    end = len(traces["base"]) if traces["base"] else 0
+    if planting:
+        # the planted failure's premise: the twins are as equal as ever; only the outcome's judgement can see it
+        for binary in ("off", "on"):
+            compare(traces["base"], traces[binary])
+        want = SCENE_PLANTS[name][1] if planting == "1" else None
+        if set(refused) != set(traces) or want and any(want not in why for why in refused.values()):
+            raise ValueError(("a planted failure of the scene's outcome was not refused, or not for its reason", name,
+                              planting, refused, want))
+        print("scene-plant", name, planting, "red in every binary, state lines equal to pass", end)
+        return
     for binary in ("off", "on", "audit2"):
         attempt("chain " + binary, lambda: compare(traces["base"], traces[binary]))
         attempt("statecmp " + binary, lambda: subprocess.run(
@@ -392,7 +475,12 @@ def scene_run(name):
         attempt("plant " + plant, lambda: elements.require_plant(plant, planted.returncode, planted.stdout, planted.stderr))
     if measuring:
         sys.exit(3)
-    print("scene", name, "ok:", SCENES[name][1])
+    if not told:
+        print("scene", name, "NOT judged: its manifest entry", last["id"], "states no outcome (no fact, no card);",
+              "the state lines are equal, which does not say the scene happened")
+        sys.exit(4)
+    print("scene", name, "ok:", SCENES[name][1], "| the entry", last["id"], "judged by the release check in each of the four runs:",
+          told, "| passes", end)
 
 
 def run():
