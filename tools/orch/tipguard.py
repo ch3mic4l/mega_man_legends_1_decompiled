@@ -111,8 +111,9 @@ def picks_in_base(repo, base, commits):
     found = {t for ts in same.values() for t in ts}
     if not found:
         return set()
-    text = git(repo, "log", "-F", "--format=%B", *(f"--grep=This reverts commit {t}" for t in sorted(found)), base, "--").stdout.decode(errors="replace")
-    reverted = {t for t in found if f"This reverts commit {t}" in text}
+    text = git(repo, "log", "-F", "--format=%B", *(f"--grep=This reverts commit {t[:7]}" for t in sorted(found)), base, "--").stdout.decode(errors="replace")
+    named_there = re.findall(r"This reverts commit ([0-9a-f]{7,64})", text)      # git writes the full id, a person perhaps a short one
+    reverted = {t for t in found if any(t.startswith(x) for x in named_there)}
     return {c for c, ts in same.items() if ts and not reverted.intersection(ts)}
 
 

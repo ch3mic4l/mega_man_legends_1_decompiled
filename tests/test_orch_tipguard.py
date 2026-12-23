@@ -210,6 +210,27 @@ def test_a_pick_the_base_reverted_is_held(repo):
     git(repo, "checkout", "-q", "base")
     git(repo, "revert", "--no-edit", twin)
     assert ask(repo)[1] == ["m7-bad r1"]
+    git(repo, "commit", "-q", "--amend", "-m", f"Out again\n\nThis reverts commit {twin[:9]}.")
+    assert ask(repo)[1] == ["m7-bad r1"]
+    git(repo, "commit", "-q", "--amend", "-m", f"Out again\n\nThis reverts commit {'0' * 9}.")        # another commit's revert
+    assert ask(repo) == (None, [])
+
+
+def test_the_forms_of_a_revision(repo):
+    """gitrevisions(7): a full or short id, a branch, a full ref, HEAD, an annotated tag; anything that is not one commit is held."""
+    sha = bad(repo)
+    git(repo, "tag", "-a", "-m", "tag", "v1")
+    for rev in (sha, sha[:9], "lane", "refs/heads/lane", "HEAD", "v1"):
+        assert ask(repo, rev=rev)[1] == ["m7-bad r1"], rev
+    for rev in ("", "-x", "--all", "base..lane", "^lane", "lane:bad.py", "lane^{tree}", "lane base", "0" * 40):
+        assert ask(repo, rev=rev)[1] == ["unchecked"], rev
+
+
+def test_the_order_of_the_records_does_not_matter_their_seq_does(repo):
+    bad(repo)
+    for reviews, who in ((["VERDICT: APPROVE", "VERDICT: CHANGES REQUESTED"], ["m7-bad r1"]), (["VERDICT: CHANGES REQUESTED", "VERDICT: APPROVE"], [])):
+        rows = queue(bad_r1=reviews)
+        assert ask(repo, rows)[1] == ask(repo, rows[::-1])[1] == who
 
 
 def test_a_merge_commit_is_not_judged_but_both_its_sides_are(repo):
@@ -324,6 +345,23 @@ def test_servbot_failing_holds(repo, tmp_path, monkeypatch, script):
     assert am.Shell(repo).unapproved(tip) == (None, [])                               # Servbot is not needed for the tip's own commits
     bad(repo)
     assert am.Shell(repo).unapproved({**tip, "rev": git(repo, "rev-parse", "lane")})[1] == ["unchecked"]
+
+
+def test_the_queue_asked_is_the_tips(repo, tmp_path, monkeypatch):
+    """The service and the command: only the queue's name differs, and with it the verdict."""
+    bad(repo)
+    d = tmp_path / "sbin"
+    d.mkdir()
+    for q, v in (("mml", "VERDICT: APPROVE"), ("other", "VERDICT: CHANGES REQUESTED")):
+        (d / q).write_text(json.dumps(queue(bad_r1=v)))
+    (d / "servbot").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $5" = "ls --all --queue --json" ] || exit 9\ncat {d}/$4\n')
+    (d / "servbot").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{d}:{os.environ['PATH']}")
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "base")
+    tip = {"id": "t9", "lane": "lane", "rev": git(repo, "rev-parse", "lane"), "tasks": [GOOD], "fixes": [], "note": None}
+    argv = ["lane", "--task", GOOD, "--base", "base", "--repo", str(repo), "--queue"]
+    assert am.Shell(repo).unapproved({**tip, "queue": "mml"}) == (None, []) and tg.main([*argv, "mml"]) == 0
+    assert am.Shell(repo).unapproved({**tip, "queue": "other"})[1] == ["m7-bad r1"] and tg.main([*argv, "other"]) == 1
 
 
 def test_servbot_missing_or_hanging_holds(repo, monkeypatch):
