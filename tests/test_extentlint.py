@@ -984,7 +984,7 @@ def test_a_mark_records_what_is_proven_plain_bytes(params, body):
     ("g(n, (p) = (u8 *)r);", "`StgRec *` is not proven"), ("p \\\n = (u8 *)r;", "`StgRec *` is not proven"),
     ("q = bytes, q = (u8 *)r; (p) = q;", "`StgRec *` is not proven"), ("(q) = (u8 *)r; p = q;", "`StgRec *` is not proven"),
     ("(p) += (u8 *)r - p;", "the offset added to it"), ("fill(&(p));", "lets something else set the pointer"),
-    ("LVALUE(p) = (u8 *)r;", "`LVALUE(p) =` is not proven"), ("p ^= n;", "`p ^= n` is not proven"), ("(p) |= n;", "`p |= n` is not proven"),
+    ("LVALUE(p) = (u8 *)r;", "declares more than once"), ("p ^= n;", "`p ^= n` is not proven"), ("(p) |= n;", "`p |= n` is not proven"),
     ("asm(\"\" : \"=r\"(p) : \"r\"(r));", "`typeof` or `asm`"), ("__typeof__(p) *v = 0;", "`typeof` or `asm`"),
     ("p =\n#ifdef X\n    bytes\n#else\n    (u8 *)r\n#endif\n    ;", "does not know the form"),
     ("NEXT;", "the macro `NEXT` names `p`"), ("AGAIN(n);", "the macro `AGAIN` names `p`"),
@@ -1001,7 +1001,7 @@ def test_a_write_of_a_marked_pointer_is_read_or_refuses_the_mark(line, why, para
 
 
 @pytest.mark.parametrize("line", [
-    "(p) = bytes;", "((p)) = bytes + 4;", "(p) += n;", "(p)++;", "*(p) = 5;", "(*p) = 5;", "if (n) g(n); else *p = n;", "g(*p = n);", "n = 1, *p = n;",
+    "(p) = bytes;", "((p)) = bytes + n;", "(p) += n;", "(p)++;", "*(p) = 5;", "(*p) = 5;", "if (n) g(n); else *p = n;", "g(*p = n);", "n = 1, *p = n;",
     "g(&p[2], &(p)[n]);", "if ((p) == bytes || p <= bytes) g(n);", "r->p = (u8 *)r;",
 ])
 def test_a_permitted_write_of_a_marked_pointer_keeps_the_mark(line):
@@ -1010,8 +1010,8 @@ def test_a_permitted_write_of_a_marked_pointer_keeps_the_mark(line):
 
 @pytest.mark.parametrize("decl", ["u8 raw[16]", "u8 raw[16] = {1, 2}", "static const u8 raw[] = {1, 2}", 'char raw[] = "abc"', "u8 raw[4][8]", "u8 (raw)[16]", "Byte_t raw[N]"])
 def test_a_local_byte_array_needs_no_pointer_value(decl):
-    body = "    " + decl + "; /* byte buffer raw: scratch bytes */\n    g(raw[3], *(u32 *)((u8 *)raw + 0x10));"
-    assert lint(BYTES % (RECORDS, "int n", body)) == []
+    body = "    " + decl + "; /* byte buffer raw: scratch bytes */\n    g(raw[3], *(u32 *)((u8 *)raw + 0xC));"
+    assert lint(BYTES % ("#define N 16\n" + RECORDS, "int n", body)) == []
 
 
 @pytest.mark.parametrize("decl,why", [
@@ -1042,6 +1042,7 @@ def test_proven_text_sources(params, body):
     ("", "Row *row", "    const char *p = row->edit;"), ("", "Row *row", "    const char *p = row->tag;"), ("", "Row *row", "    const char *p = row->raw;"),
     ("", "Row *row", "    const char *p = row->gone;"), ("", "Gone *row", "    const char *p = row->name;"),
     ("typedef struct { char *name; } Row;", "Row *row", "    const char *p = row->name;"),                                    # two definitions that differ
+    ("", "Row *row, int n", "    const char *p = row->edit + n;"), ("", "Row *row", "    const char *p = row->raw + 1;"), ("", "Row *row, Row *q", "    const char *p = q - row->name + 1;"),
     ("", "Row *row", "    const u8 *p = (const u8 *)row;"), ("", "u8 *s", "    const u8 *p = (const u8 *)s;"), ("", "char *s", "    const u8 *p = (const u8 *)s;"),
     ("", "const char *s, StgRec *r", "    const u8 *p = (const u8 *)s;\n    (p) = (const u8 *)r;"),
     ("", "const char *s, StgRec *r", "    { const u8 *p = (const u8 *)s; g(p[2]); }\n    StgRec *p = r;\n    { const u8 *p = (const u8 *)s; g(p[2]); }"),
@@ -1051,7 +1052,7 @@ def test_proven_text_sources(params, body):
     ("static const char *const names[2] = {Rec_a};", "int n", "    const char *p = names[n];"),
     ("extern const char *const names[2];", "int n", "    const char *p = names[n];"),
     ('static const char *const names[2] = {"a"};', "int n, u8 **names", "    const char *p = names[n];"),                       # the parameter hides it
-], ids=["char-member", "array-member", "byte-member", "no-member", "unknown-record", "two-records", "cast-record", "bytes", "unsized", "parens", "two-types",
+], ids=["char-member", "array-member", "byte-member", "no-member", "unknown-record", "two-records", "char-member-offset", "byte-member-offset", "difference-offset", "cast-record", "bytes", "unsized", "parens", "two-types",
         "byte-parameter", "char-parameter", "written-table", "cast-in-table", "name-in-table", "extern-table", "hidden-table"])
 def test_the_nearest_sources_that_are_no_proven_text(top, params, body):
     hits = lint(BYTES % (TEXT_ROW + top, params, body + "\n    g(p[1]);"))

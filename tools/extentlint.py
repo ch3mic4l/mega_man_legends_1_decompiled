@@ -1615,7 +1615,8 @@ def text_pointers(head, body, args, charptrs, string_cursor, byteptrs=(), tables
             return base in texts or base not in charptrs        # not a char pointer: a char array
         m = re.fullmatch(r"(\w+)\s*(?:[-+]\s*\w+)?", value)
         item = re.fullmatch(r"(\w+)\s*\[[^\[\]]*\]", value)
-        return bool(m and m.group(1) in texts or item and (item.group(1) in vectors or item.group(1) in tables) or text_member(value))
+        return bool(m and m.group(1) in texts or item and (item.group(1) in vectors or item.group(1) in tables)
+                    or text_member(re.sub(r"\s*[-+]\s*\w+$", "", value)))
 
     while True:
         bad = {n for n in texts if not all(is_text(v) for v in values[n])}
@@ -1651,6 +1652,8 @@ def byte_pointer_info(func_text, file_arrays=(), buffers=(), marked=(), tables=(
             nm = re.match(r"(\*+)\s*(?:(?:const|volatile)\s+)*\(?\s*(\w+)\s*\)?\s*(\[)?", d)
             if re.match(r"\w+\s*\[", d):
                 arrays.add(re.match(r"\w+", d).group(0))
+            elif is_byte and re.match(r"(?:\(\s*)+\w+\s*\)[\s)]*\[", d):      # `u8 (raw)[16]`
+                arrays.add(re.search(r"\w+", d).group(0))
             elif nm and nm.group(3):
                 arrays.add(nm.group(2))
             elif nm:
