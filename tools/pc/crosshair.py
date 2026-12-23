@@ -112,6 +112,8 @@ def patch(path, old, new):
 
 
 def build():
+    if not os.environ.get("GAME_WORK"):
+        raise RuntimeError("probe edits require a disposable MJS game-data checkout")
     inp = ROOT / "features/input/input.c"
     main = ROOT / "game/pc_main.c"
     aim = ROOT / "features/aim/crosshair.c"
@@ -214,6 +216,8 @@ def measure(lines, slot):
     for (t,k), (phase, _, spawn) in shots.items():
         if phase:
             continue
+        if (t+1, k) not in shots or t not in faults:
+            raise ValueError(f"missing velocity or fault at {t}")
         active, age, row = shots[t+1,k]
         if active != 1 or row[:3] != spawn[:3] or t not in marks:
             raise ValueError(f"missing launch or mark at {t}: {active} {row} {spawn}")
@@ -227,10 +231,15 @@ def measure(lines, slot):
         stale.append(math.dist(truth, faults[t]))
         directions.add(tuple(row[3:]))
         print("launch", slot, t, row[:3], row[3:], steps, marks[t], "error %.3f stale %.3f" % (error, stale[-1]))
-    if len(directions) < 6:
+    if len(directions) < 12:
         raise ValueError(f"only {len(directions)} directions for slot {slot}")
     print(f"slot {slot}: {len(directions)} directions, max {max(errors):.3f}, stale {max(stale):.3f}")
     return errors, stale
+
+
+def limit(error):
+    if not math.isfinite(error) or error > 4:
+        raise ValueError(f"error {error!r} exceeds 4 PS1 pixels")
 
 
 if __name__ == "__main__":
@@ -248,14 +257,16 @@ if __name__ == "__main__":
             print("planted state:", exc)
         else:
             raise ValueError("missed state change")
-        for prefix, check in (("STATE ", chain), ("VIEW ", lambda rows: measure(rows, slot)),
-                              ("SHOT ", lambda rows: measure(rows, slot))):
+        spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
+        t, k = map(int, spawn[1:3])
+        for prefix in ("STATE ", "VIEW ", "TOTAL ", f"FAULT {t} ", f"SHOT {t} {k} ", f"SHOT {t+1} {k} "):
             missing = on.copy()
-            index = next(i for i, line in enumerate(on) if line.startswith(prefix) and
-                         (prefix != "SHOT " or line.split()[3] == "0"))
-            del missing[index]
+            del missing[next(i for i, line in enumerate(on) if line.startswith(prefix))]
             try:
-                check(missing)
+                if prefix == "STATE ":
+                    chain(missing)
+                else:
+                    measure(missing, slot)
             except ValueError as exc:
                 print("planted omission", prefix, exc)
             else:
@@ -264,6 +275,13 @@ if __name__ == "__main__":
     results = [measure(lines, slot) for lines, slot in runs]
     peak = max(max(errors) for errors, _ in results)
     fault = max(max(stale) for _, stale in results)
-    if peak > 4 or fault <= 4:
-        raise ValueError(f"peak {peak:.3f}, stale {fault:.3f}, limit 4 px")
+    limit(peak)
+    limit(4.0)
+    for fault_value in (math.nextafter(4.0, math.inf), fault):
+        try:
+            limit(fault_value)
+        except ValueError as exc:
+            print("planted error:", exc)
+        else:
+            raise ValueError("accepted planted projection error")
     print(f"launch PASS {peak:.3f} px, planted previous camera FAIL {fault:.3f} px")
