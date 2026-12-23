@@ -20,6 +20,7 @@ static PcHookFn checkpoint_fn;
 static PcHookFn pads_update_fn;
 static PcHookFn pass_start_fn;
 static const PcAimHooks *aim_hooks;
+static PcHookFn solids_fn, spheres_fn;
 static PcHookFn features_pass_fn;
 static PcPassObserver pass_observer;
 static PcPassObserver input_observer;
@@ -74,6 +75,19 @@ int pc_hook_manual_aim(void *rec, int *manual) {
 
 void pc_hook_player_placed(void *rec) {
     if (aim_hooks != NULL) aim_hooks->player_placed(rec);
+}
+
+void pc_hooks_set_targets(PcHookFn solids, PcHookFn spheres) {
+    solids_fn = solids;
+    spheres_fn = spheres;
+}
+
+void pc_hook_solids_queued(void) {
+    if (solids_fn != NULL) solids_fn();
+}
+
+void pc_hook_spheres_queued(void) {
+    if (spheres_fn != NULL) spheres_fn();
 }
 
 void pc_hook_pads_update(void) {

@@ -1,6 +1,7 @@
 /* Mouse aim on the completed game picture. Restore the map probe workspace before returning. */
 #include "crosshair.h"
 #include "aim.h"
+#include "targets.h"
 #include "actorhelpers.h"
 #include "actorhit.h"
 #include "gamedb.h"
@@ -92,6 +93,7 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
             previous[i] = (pos[i] - 4 * velocity[i] + 128) >> 8;
     }
     int hit = 0;
+    pc_targets_begin(slot, box);
     for (int n = 0; n <= steps; ++n) {
         for (int i = 0; i < 3; ++i) point[i] = (pos[i] + (slot == 5 ? 128 : 0)) >> 8;
         /* Shl05_resolve_shot_contact corrects the new point before the
@@ -104,6 +106,8 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
             memcpy(point, &dst, sizeof(dst));
             if (hit) break;
         }
+        hit = pc_targets_stop(pos, point, previous);
+        if (hit) break;
         hit = Map_probe_move_blocked((u8 *)point, (u8 *)previous, box, 0x10);
         if (hit || n == steps) break;
         memcpy(previous, point, sizeof(point));
@@ -117,6 +121,7 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
             pos[i] += velocity[i];
         }
     }
+    pc_targets_end();
     memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved, sizeof(saved));
     if (!hit && (slot == 10 || slot == 11)) return 0;
     for (int i = 0; i < 3; ++i) world[i] = point[i];

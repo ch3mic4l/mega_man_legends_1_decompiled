@@ -200,6 +200,7 @@
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
+#include "../features/aim/targets.h"
 #include "../features/options/option_table.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
@@ -1780,6 +1781,7 @@ int main(int argc, char **argv) {
     if (aim20) {
         /* off: no handler and no pass start, so the hooks of the game code return at once */
         pc_hooks_set_aim(&aim_hooks);
+        pc_hooks_set_targets(pc_targets_keep_solids, pc_targets_keep_spheres);
         pc_aim_set(1);
         pc_hooks_set_pass_start(on_aim_pass);
     }
