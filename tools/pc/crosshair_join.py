@@ -12,7 +12,9 @@ WATCH = r"""
     bars = 0;
     for (int j = 0; o && j < o->count; j++) {
         const PcOverlayItem *p = &o->item[j];
-        if (p->place.anchor == PC_OVERLAY_CENTRE && p->look.kind == PC_OVERLAY_BOX) bars++;
+        if (p->place.anchor == PC_OVERLAY_CENTRE && p->look.kind == PC_OVERLAY_BOX &&
+            (p->look.h < 3.5f / 240 || p->look.w < 3.5f / 240) &&
+            (p->look.h > 8.5f / 240 || p->look.w > 8.5f / 240)) bars++;
     }
     if (bars && (options_up() || !pc_option(PC_OPT_SCHEME))) {
         fprintf(stderr, "unexpected sight at pass %u\n", pc_hooks_frames_completed());
@@ -67,8 +69,9 @@ def run(case):
     elif case in ("enemy", "day"):
         day = case == "day"
         route = "kattelox" if day else "death"
-        args += ["--jev-record", "--press-file", f"config/pc_play_{route}.press"]
-        script = f".{26660 if day else 1347} *look:1,0 .6 "
+        args += ["--jev-record", "--jev-log", f"build/{case}.log", "--press-file", f"config/pc_play_{route}.press"]
+        script = (".26660 menu~Return .30 Up Up .12 Z ?options .40 2 .20 Right .20 S ?menu .30 play~Return .30 " if day else ".1347 ")
+        script += "*look:1,0 .6 "
         for i in range(12):
             script += f"=aim{i} !aim{i} .4 "
             expected[f"aim{i}"] = (3, 1, 4)
@@ -77,14 +80,14 @@ def run(case):
             expected["options"] = (4, 1, 0)
     else:
         raise ValueError(case)
-    result = play(game, folder / "home", script, *args, "--option", "controls.scheme=" + ("1.0" if case == "menus" else "2.0"), shots=shots)
+    result = play(game, folder / "home", script, *args, "--option", "controls.scheme=" + ("2.0" if case == "enemy" else "1.0"), shots=shots)
     for line in result.text.splitlines():
         if line.startswith(("mark ", "stuck ")):
             print(line[:185])
     if result.code or result.text.count("\nmark ") != len(expected) + 1:
         raise ValueError(result.text[-800:] + result.errors[-800:])
     records = {name: (int(m["main"]), int(m["options"][7]), int(m["bars"])) for name, m in result.marks.items()}
-    for key, value in expected.items():
+    for key in expected:
         if case != "menus" and not (shots / f"{key}.png").stat().st_size:
             raise ValueError(key)
     check(records, expected)
