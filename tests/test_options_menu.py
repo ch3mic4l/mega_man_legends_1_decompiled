@@ -110,7 +110,7 @@ def test_a_greyed_row_says_why(programs):
 def test_key_bindings_is_a_row_in_use_that_waits_for_its_page(programs):
     """The row is live and says what it is for. Its page is the game's to give (options_screen.c): without one, Cross does nothing."""
     lines = run(programs, "r2", "up", "cross", "left", "right", "draw")
-    assert set(states(lines)) == {("1", "controls.bindings", "-")} and not of(lines, "changed")
+    assert set(states(lines)[1:]) == {("1", "controls.bindings", "-")} and not of(lines, "changed")       # [0]: the page turn, on its first row
     assert of(lines, "cue") == ["0 change", "0 move"]          # the page turn and the cursor, nothing after them
     assert "Change the keys, mouse buttons and controller buttons." in [i.split(" ", 6)[6] for i in of(lines, "item")]
 

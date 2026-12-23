@@ -16,6 +16,11 @@
  *     *mb:N:D     the mouse's button N (SDL's numbers: 1 left, 2 middle, 3 right)     *wheel:N    turns the wheel N notches up
  *     *pb:N:D     the gamepad's button N (SDL_GamepadButton)    *unplug     takes the gamepad away
  *     *focus:D    the window gets (1) or loses (0) the focus    *quit       the window is closed
+ *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
+ *     *rand:S:N   while the Key bindings page is up, N passes at most: each pass one key or mouse button of RANDOM goes down or up, by seed S;
+ *                 then everything is let go and a `rand` line says how many passes it was
+ * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
+ * `late` those it had after the page closed from a button held without a break since then.
  * A mark's `drawn` is everything the Options layer draws, `x;y;text|` in the game's pixels, a picture as `#`.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/bindings_page.h"
@@ -27,6 +32,7 @@
 #include "hooks.h"
 #include "mojislot.h"
 #include "pad.h"
+#include "padstate.h"
 #include "plwork.h"
 #include "png.h"
 #include "taskrec.h"
@@ -39,7 +45,7 @@
 
 #define LIMIT 9000
 
-extern u8 ps1ram[], Game_work[], D_800C4C48[];
+extern u8 ps1ram[], Game_work[], D_800C4C48[], Pad_state_port1[];
 extern s8 Game_stage;
 extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
@@ -51,6 +57,15 @@ static SDL_Scancode down[4];
 static SDL_Joystick *pad;
 static char shot[64], overlay[512], drawn[8192];
 static PcInputScreen owner;
+static u16 leak, late, dead;
+static int sub_passes, was_sub;
+
+/* The buttons the game has: what its pad routine made of the last read. */
+static u16 seen(void) {
+    const PadState *p = (const PadState *)Pad_state_port1;
+
+    return p->id != 0xFF ? p->now : 0;
+}
 
 static int window_up(void) {
     int i;
@@ -194,9 +209,9 @@ static void say(const char *kind, const char *name) {
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d overlay=[%s] drawn=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0),
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2], overlay, drawn);
     fflush(stdout);
 }
@@ -258,6 +273,63 @@ static void device(const char *word) {
     if (!SDL_PushEvent(&e)) exit(9);
 }
 
+static void ini(const char *name) {
+    const char *path = getenv("LIVE_INI");
+    FILE *f = path != NULL ? fopen(path, "r") : NULL;
+    int c;
+
+    printf("ini %s ", name);
+    if (f == NULL) {
+        printf("(no file)\n");
+    } else {
+        while ((c = fgetc(f)) != EOF) putchar(c == '\n' ? '|' : c);
+        fclose(f);
+        printf("\n");
+    }
+    fflush(stdout);
+}
+
+/* One random event of the keyboard or the mouse a pass. Triangle's key and Escape are not among them: they end the page or the program. */
+static int random_input(const char *word, int passes) {
+    static const char *const RANDOM[] = {"Up", "Down", "Left", "Right", "Z", "X", "A", "Q", "W", "1", "2", "Return", "Right Shift", "K", "I", "J", "Space"};
+    enum { KEYS = SDL_arraysize(RANDOM), INPUTS = KEYS + 3 };
+    static bool held[INPUTS];
+    static unsigned state;
+    unsigned seed;
+    SDL_Event e;
+    int limit, i, end;
+
+    if (sscanf(word, "*rand:%u:%d", &seed, &limit) != 2) exit(8);
+    if (passes == 1) state = seed;
+    end = passes > limit || !pc_options_menu_sub();
+    for (i = 0; i < INPUTS; i++) {
+        if (end ? !held[i] : i != 0) continue;
+        if (!end) {
+            state = state * 1103515245u + 12345u;
+            i = (int)((state >> 16) % INPUTS);
+        }
+        held[i] = !held[i];
+        memset(&e, 0, sizeof(e));
+        if (i < KEYS) {
+            e.type = held[i] ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+            e.key.scancode = SDL_GetScancodeFromName(RANDOM[i]);
+            e.key.down = held[i];
+            if (e.key.scancode == SDL_SCANCODE_UNKNOWN) exit(8);
+        } else {
+            e.type = held[i] ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+            e.button.button = (Uint8)(i - KEYS + 1);
+            e.button.down = held[i];
+        }
+        if (!SDL_PushEvent(&e)) exit(9);
+        if (!end) break;
+    }
+    if (end) {
+        printf("rand %u passes=%d of %d\n", seed, passes - 1, limit);
+        fflush(stdout);
+    }
+    return end;
+}
+
 /* One word a pass at most; 1: it is done. */
 static int step(char *word) {
     char *tail;
@@ -288,6 +360,11 @@ static int step(char *word) {
         plug();
         return 1;
     }
+    if (strncmp(word, "*ini:", 5) == 0) {
+        ini(word + 5);
+        return 1;
+    }
+    if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
     if (strcmp(word, "*down") == 0 || strcmp(word, "*up") == 0 || strncmp(word, "*look:", 6) == 0) {
         mouse(word);
         return 1;
@@ -382,6 +459,16 @@ void __wrap_pc_hook_frame(void) {
         text_moves += Moji_work[i].flags >> 31 && Moji_work[i].w6C != was_text[i];
         was_text[i] = Moji_work[i].w6C;
     }
+    if (pc_options_menu_sub()) {
+        sub_passes++;
+        leak |= seen();
+        dead = 0;
+    } else {
+        if (was_sub) dead = pc_pad_mask();
+        dead &= pc_pad_mask();
+        late |= seen() & dead;
+    }
+    was_sub = pc_options_menu_sub();
     scene = D_800C4C48[0] != 0 ? D_800C4C48[1] : -1;
     if (Game_work[0] != was_main || scene != was_scene) say("state", at < count ? words[at] : "-");
     was_main = Game_work[0];
