@@ -109,22 +109,17 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
          * Shl05's bounce above stays on the shot's whole step, as in the game:
          * its mark can step 3 to 6 pixels along a side wall, also backwards.
          * Halving that step missed real shots by 6.621 pixels (limit 4).
-         * For ordinary map stops bisect the original stride so short axes
-         * don't accumulate error. */
+         * For ordinary map stops walk along the original stride so short axes
+         * don't accumulate error. The first blocked point counts: behind a
+         * corner the way can be free again, so halving would miss it. */
         if (hit > 0 && n && point[1] - previous[1] < 32768 && previous[1] - point[1] < 32768) {
-            int lo = 0, hi = 128;
             s16 sample[4] = {0};
-            while (hi - lo > 1) {
-                int mid = (lo + hi) / 2;
+            for (int part = 1; part <= 128; ++part) {
                 for (int i = 0; i < 3; ++i)
-                    sample[i] = previous[i] + (((point[i] - previous[i]) * mid + 64) >> 7);
-                if (Map_probe_move_blocked((u8 *)sample, (u8 *)previous, box, 0x10))
-                    hi = mid;
-                else
-                    lo = mid;
+                    sample[i] = previous[i] + (((point[i] - previous[i]) * part + 64) >> 7);
+                if (Map_probe_move_blocked((u8 *)sample, (u8 *)previous, box, 0x10)) break;
             }
-            for (int i = 0; i < 3; ++i)
-                point[i] = previous[i] + (((point[i] - previous[i]) * hi + 64) >> 7);
+            memcpy(point, sample, sizeof(sample)); /* part 128 is the blocked point itself */
         }
         if (hit || n == steps) break;
         memcpy(previous, point, sizeof(point));

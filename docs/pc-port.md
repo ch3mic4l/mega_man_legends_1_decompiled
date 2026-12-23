@@ -1080,10 +1080,11 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   mark. Steering after launch and bounces are outside this prediction.
   At a corner the sight takes the current surface each pass. A change in depth
   can shift its projection because the muzzle is offset from the camera.
-  For an ordinary blocked stride after launch the sight makes seven binary
-  subdivisions between the last free and first blocked positions. It takes
-  the blocked end of the final interval. A wrap or a blocked muzzle has no
-  such interval. There is no time smoothing.
+  For an ordinary blocked stride after launch the sight tries its 128 parts in
+  order from the last free position and takes the first blocked one. (Seven
+  halvings did this before; past a corner the way can be free again, and in a
+  jump they found the wall behind it, 8 pixels off for one pass.) A wrap or a
+  blocked muzzle has no such parts. There is no time smoothing.
   A bounce of weapon 5 stays on the shot's whole step, where the game itself
   bounces it. So its mark can step 3 to 6 pixels along a side wall, also
   backwards, while he turns: on a side wall at x = 2569 the bounce moved in
