@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""m7-tipguard20a: does a lane tip also carry work nobody approved? (12-23: lane4's end e6d57e648d, added with `servbot tip add --only`
+for one approved task, also held m7-optionpairs20a, whose review says CHANGES; `--only` switches Servbot's own list off.)
+
+  tipguard.py REV --task TASK [--task ...] [--fixes TASK ...] [--note TEXT] [--lane LANE] [--base REV] [--repo DIR] [--queue mml]
+              [--tasks-json FILE]
+  tipguard.py --tip ID [--queue mml] ...        an open tip: REV, tasks, fixes and note as Servbot has them
+
+Run it before `servbot tip add`; tools/orch_automerge.py runs the same check() on every ready tip before mergetip.sh. It reads only.
+The commits are `git rev-list --no-merges BASE..REV` (every side, not first-parent: a merged-in branch's commits count). Each is one of:
+
+  own       its subject names a task of the tip (--task)
+  fixes     ... an earlier task named with --fixes, whose review asked for changes (the tip's tasks carry them) or approved
+  approved  ... another task whose latest review approves
+  carry     ... a task, or it is a commit, that the tip's note rules a carry: the word `carry=m7-NAME-rN,SHA,...` (no spaces; a task
+            with its attempt; at least 7 digits of a commit)
+  in base   BASE holds the same patch under another id (`git patch-id --verbatim`; found by the same subject anywhere in BASE's
+            history, because `git cherry` stops at the merge base, and a lane that merged BASE since has the pick below it), and BASE
+            did not revert it (`This reverts commit ID`)
+  claims    it changes docs/claims.md only, or no file
+  HELD      everything else: another task with its verdict, or no task named
+
+The task a subject names is read with tippick.py's grammar, `m7-` spelled out. A head (the text before the first `: `) with exactly
+one task names the owner; in any other subject every task it names must pass, and an attempt left out stands for all of the task's.
+A tip that names no task, a git or Servbot command that fails, and a record or `carry=` word that cannot be read HOLD the tip.
+Whether the tip's own tasks (and so the fix rounds behind --fixes) are approved is Servbot's `ready`; here it is only printed.
+
+Exit 0 nothing would be held, 1 something would be (or the check could not be made), 2 usage.
+"""
+import argparse
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import NamedTuple
+
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]   # tools/orch, tools
+from branches import integration_branch  # noqa: E402
+import gitrec  # noqa: E402
+import tippick  # noqa: E402
+
+CLAIMS = "docs/claims.md"
+APPROVED = "VERDICT: APPROVE"                                # config/servbot.yaml tips.approve (tests/test_orch_tipguard.py compares)
+STATES = ("queued", "running", "parked", "ready", "done", "failed", "cancelled")   # Servbot's task states
+FREE = ("own", "fixes", "approved", "carry", "in base", "claims")
+
+
+class GuardError(Exception):
+    """The check cannot be made: the tip is held."""
+
+
+class Row(NamedTuple):
+    sha: str
+    subject: str
+    kind: str                # one of FREE, or HELD
+    task: str                # the task it was judged by ("" when none)
+    verdict: str
+
+
+def git(repo, *args, inp=None, ok=(0,)):
+    try:
+        r = subprocess.run(["git", *args], cwd=repo, input=inp, capture_output=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise GuardError(f"git {args[0]} did not finish: {str(e)[:120]}")
+    if r.returncode not in ok:
+        raise GuardError(f"git {args[0]} failed (exit {r.returncode}): {r.stderr.decode(errors='replace').strip()[:160]}")
+    return r
+
+
+def commit_id(repo, name):
+    return git(repo, "rev-parse", "-q", "--verify", f"{name}^{{commit}}").stdout.decode().strip()
+
+
+def log(repo, *args):
+    try:
+        return gitrec.log_records(git(repo, "log", "-z", "--no-merges", "--format=%H%x00%s", *args, "--").stdout, 2)
+    except gitrec.GitRecordError as e:
+        raise GuardError(str(e))
+
+
+def files_of(repo, sha):
+    text = git(repo, "diff-tree", "-z", "-r", "--root", "--no-commit-id", "--name-only", "--no-renames", sha).stdout
+    return {x for x in text.decode("utf-8", "surrogateescape").split("\0") if x}
+
+
+def patch_ids(repo, shas):
+    """{sha: patch id}. --verbatim: an indentation change is a change; --full-index: a binary file counts by its blob ids."""
+    if not shas:
+        return {}
+    diff = git(repo, "diff-tree", "--stdin", "-r", "-p", "--root", "--full-index", "--no-renames", "--no-ext-diff", "--no-textconv",
+               inp=("\n".join(shas) + "\n").encode()).stdout
+    ids = {}
+    for line in git(repo, "patch-id", "--verbatim", inp=diff).stdout.decode().splitlines():
+        m = re.fullmatch(r"([0-9a-f]{40,64}) ([0-9a-f]{40,64})", line)
+        if not m:
+            raise GuardError(f"git patch-id printed {line[:80]!r}")
+        ids[m[2]] = m[1]
+    return ids
+
+
+def picks_in_base(repo, base, commits):
+    """The COMMITS ([(sha, subject)]) whose patch a commit of BASE's history with the same subject has too, not reverted there."""
+    wanted, twins = {s for _, s in commits}, {}
+    for sha, subject in log(repo, base):
+        if subject in wanted:
+            twins.setdefault(subject, []).append(sha)
+    here = [(c, s) for c, s in commits if s in twins]
+    ids = patch_ids(repo, [c for c, _ in here] + sorted({t for ts in twins.values() for t in ts}))
+    same = {c: [t for t in twins[s] if c in ids and ids.get(t) == ids[c]] for c, s in here}
+    found = {t for ts in same.values() for t in ts}
+    if not found:
+        return set()
+    text = git(repo, "log", "-F", "--format=%B", *(f"--grep=This reverts commit {t}" for t in sorted(found)), base, "--").stdout.decode(errors="replace")
+    reverted = {t for t in found if f"This reverts commit {t}" in text}
+    return {c for c, ts in same.items() if ts and not reverted.intersection(ts)}
+
+
+def servbot_json(*args):
+    try:
+        r = subprocess.run(["servbot", *args, "--json"], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise GuardError(f"servbot {' '.join(args[:2])} did not finish: {str(e)[:120]}")
+    if r.returncode:
+        raise GuardError(f"servbot {' '.join(args[:2])} failed (exit {r.returncode}): {(r.stderr or r.stdout).strip()[:160]}")
+    try:
+        return json.loads(r.stdout)
+    except ValueError as e:
+        raise GuardError(f"servbot {' '.join(args[:2])}: not JSON: {e}")
+
+
+class Verdicts:
+    """What Servbot's task list says of a task: its latest review that was not cancelled, Servbot's own rule for a tip."""
+
+    def __init__(self, rows):
+        if not isinstance(rows, list) or not rows:
+            raise GuardError("Servbot's task list is empty or not a list")
+        self.tasks, self.reviews = {}, {}
+        for r in rows:
+            if not isinstance(r, dict) or not isinstance(r.get("id"), str) or not isinstance(r.get("seq"), int) or r.get("state") not in STATES:
+                raise GuardError(f"a task record of Servbot cannot be read: {str(r)[:120]}")
+            if r.get("role") == "review":
+                if r["state"] != "cancelled" and r.get("of"):
+                    self.reviews.setdefault(r["of"], []).append(r)
+                continue
+            try:
+                name, attempt = tippick.task_key(r["id"])
+            except tippick.Stop:
+                continue                                     # no m7 task's id; a subject that names it finds "no such task"
+            self.tasks.setdefault(name, {})[attempt] = r["id"]
+
+    def of_id(self, tid):
+        latest = max(self.reviews.get(tid, []), key=lambda r: r["seq"], default=None)
+        if latest is None:
+            return "no review"
+        if latest["state"] == "done":
+            return "APPROVE" if latest.get("note") == APPROVED else "CHANGES"
+        return "review failed" if latest["state"] == "failed" else "review not finished"
+
+    def of(self, name, attempt):
+        """The verdict of `m7-NAME rN`; with no attempt, the first that is not APPROVE among all the task's attempts."""
+        have = self.tasks.get(name, {})
+        ids = list(have.values()) if attempt is None else [have[attempt]] if attempt in have else []
+        if not ids:
+            return "no such task"
+        return next((v for v in map(self.of_id, ids) if v != "APPROVE"), "APPROVE")
+
+
+def named(subject):
+    """The tasks SUBJECT names: the one its head names, else every one in it."""
+    head = list(dict.fromkeys(tippick.mentions(subject.split(": ", 1)[0], prefixed=True))) if ": " in subject else []
+    return head if len(head) == 1 else list(dict.fromkeys(tippick.mentions(subject, prefixed=True)))
+
+
+def show(key):
+    return f"m7-{key[0]}" + (f" r{key[1]}" if key[1] else "")
+
+
+def keys(ids, what):
+    try:
+        return [tippick.task_key(x) for x in ids]
+    except (tippick.Stop, AttributeError, TypeError) as e:
+        raise GuardError(f"{what} cannot be read: {e}")
+
+
+def covers(have, key):
+    """KEY is one of HAVE: the same name, and the same attempt where both give one."""
+    return any(n == key[0] and (a is None or key[1] is None or a == key[1]) for n, a in have)
+
+
+def carries(note):
+    """(tasks, commit prefixes) of the note's `carry=` words."""
+    tasks, commits = [], []
+    for word in re.findall(r"(?<!\S)carry=(\S*)", note or ""):
+        for x in word.split(","):
+            if re.fullmatch(r"[0-9a-f]{7,64}", x):
+                commits.append(x)
+            elif re.fullmatch(r"(?:mml-)?m7-\S+-r\d+", x):
+                tasks += keys([x], "the note's carry= word")
+            else:
+                raise GuardError(f"the note's carry= word has {x[:60]!r}: want m7-NAME-rN or 7 or more digits of a commit")
+    return tasks, commits
+
+
+def judge(repo, base, rev, tasks, fixes, note, rows):
+    """[Row] of BASE..REV. ROWS() gives Servbot's task list, asked only when a commit names a task that is not the tip's own."""
+    base, rev = commit_id(repo, base), commit_id(repo, rev)
+    commits = log(repo, f"{base}..{rev}")
+    count = git(repo, "rev-list", "--no-merges", "--count", f"{base}..{rev}").stdout.decode().strip()
+    if count != str(len(commits)):
+        raise GuardError(f"git log lists {len(commits)} commit(s) of {base[:10]}..{rev[:10]}, git rev-list counts {count!r}")
+    if not commits:
+        return []                                            # already in BASE, or merge commits only
+    if not tasks:
+        raise GuardError("the tip names no task")
+    own, fixed = keys(tasks, "the tip's task list"), keys(fixes, "the tip's fixes list")
+    ruled, ruled_commits = carries(note)
+    for x in ruled_commits:
+        if sum(c.startswith(x) for c, _ in commits) > 1:
+            raise GuardError(f"the note's carry={x} fits more than one commit")
+    picked = picks_in_base(repo, base, commits)
+    verdicts, res = None, []
+    for sha, subject in commits:
+        names = named(subject)
+        if files_of(repo, sha) <= {CLAIMS}:
+            res.append(Row(sha, subject, "claims", "", ""))
+        elif sha in picked:
+            res.append(Row(sha, subject, "in base", "", ""))
+        elif any(sha.startswith(x) for x in ruled_commits):
+            res.append(Row(sha, subject, "carry", "", ""))
+        elif not names:
+            res.append(Row(sha, subject, "HELD", "", ""))
+        else:
+            kinds = []
+            for key in names:
+                if covers(own, key):
+                    kinds.append(("own", key, ""))
+                    continue
+                if verdicts is None:
+                    verdicts = Verdicts(rows())
+                v = verdicts.of(*key)
+                kind = ("approved" if v == "APPROVE" else "fixes" if v == "CHANGES" and covers(fixed, key)
+                        else "carry" if key[1] and covers(ruled, key) else "HELD")
+                kinds.append((kind, key, v))
+            kind, key, v = next((k for k in kinds if k[0] == "HELD"), kinds[0])
+            res.append(Row(sha, subject, kind, show(key), v))
+    return res
+
+
+def held(rows):
+    """([what holds the tip], in words; [its identity]: the tasks and commits)."""
+    groups, loose = {}, []
+    for r in rows:
+        if r.kind in FREE:
+            continue
+        if r.task:
+            groups.setdefault((r.task, r.verdict), []).append(r.sha)
+        else:
+            loose.append(r.sha)
+    words = [f"{t} ({v}, {len(c)} commit{'s' * (len(c) > 1)})" for (t, v), c in groups.items()]
+    if loose:
+        words.append(f"{len(loose)} commit{'s' * (len(loose) > 1)} naming no task ({', '.join(c[:10] for c in loose[:6])}{', ...' * (len(loose) > 6)})")
+    return words, sorted({t for t, _ in groups}) + sorted(loose)
+
+
+def way_out(lane, tasks):
+    return (f"way out: tools/orch/tippick.py {tasks[0] if tasks else 'TASK'} --lane {lane or 'LANE'} --branch NAME (a tip of its own commits); "
+            "or name a task whose fix round is in the tip with --fixes; or a ruled carry in the note: carry=m7-NAME-rN,SHA")
+
+
+def check(repo, base, rev, tasks, fixes, note, lane, rows):
+    """(None, []) when the tip may merge, else (why it is held, its identity). Never raises: what cannot be checked is held."""
+    try:
+        words, who = held(judge(repo, base, rev, tasks, fixes, note, rows))
+    except Exception as e:                                   # noqa: BLE001 - a fault of the check itself must hold the tip too
+        return f"what it carries could not be checked: {e if isinstance(e, GuardError) else repr(e)}", ["unchecked"]
+    if not who:
+        return None, []
+    return f"its branch also carries work that is not approved: {'; '.join(words)}. {way_out(lane, tasks)}", who
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("rev", nargs="?")
+    p.add_argument("--tip", metavar="ID", help="an open tip of Servbot instead of REV and its tasks")
+    p.add_argument("--task", action="append", default=[])
+    p.add_argument("--fixes", action="append", default=[])
+    p.add_argument("--note", default="")
+    p.add_argument("--lane", default="")
+    p.add_argument("--base", help="default: the integration branch (tools/branches.py)")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--queue", default="mml")
+    p.add_argument("--tasks-json", metavar="FILE", help="a saved `servbot ls --all --json` instead of asking Servbot")
+    a = p.parse_args(argv)
+    if bool(a.rev) == bool(a.tip) or (a.tip and (a.task or a.fixes or a.note or a.lane)):
+        p.error("give REV with --task, or --tip ID alone")
+    if a.rev and not a.task:
+        p.error("REV needs at least one --task")
+    try:
+        if a.tip:
+            t = servbot_json("tip", "show", a.tip)
+            a.rev, a.task, a.fixes, a.note, a.lane = t["rev"], t["tasks"], t["fixes"], t["note"] or "", t["lane"]
+        rows = json.loads(Path(a.tasks_json).read_text()) if a.tasks_json else servbot_json("ls", "--all", "--queue", a.queue)
+        verdicts = Verdicts(rows)
+        found = judge(a.repo, a.base or integration_branch(), a.rev, a.task, a.fixes, a.note, lambda: rows)
+        for x in a.task:
+            print(f"tipguard: the tip's task {x}: {verdicts.of(*tippick.task_key(x))} (Servbot decides)")
+    except (GuardError, tippick.Stop, OSError, ValueError, KeyError, TypeError) as e:
+        print(f"tipguard: HELD: what the tip carries could not be checked: {e!r}" if not isinstance(e, GuardError) else
+              f"tipguard: HELD: what the tip carries could not be checked: {e}")
+        return 1
+    for r in found:
+        print(f"  {r.kind:8} {r.sha[:10]} {f'[{r.task}{f': {r.verdict}' if r.verdict else ''}] ' if r.task else ''}{r.subject[:110]}")
+    words, who = held(found)
+    if who:
+        print(f"tipguard: HELD: {'; '.join(words)}. {way_out(a.lane, a.task)}")
+        return 1
+    print(f"tipguard: OK: {len(found)} commit(s), nothing unapproved")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
