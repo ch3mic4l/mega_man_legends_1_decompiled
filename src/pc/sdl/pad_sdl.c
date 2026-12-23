@@ -94,14 +94,11 @@ static u32 ok_bit[2] = {PC_PAD_CROSS, PC_PAD_CROSS};    /* keyboard, gamepad: OK
 static PcPadSdlAdmit admit_filter;
 static void *admit_user;
 
-int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
-    Mapping *map = gamepad ? k_buttons : k_keys;
-    size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
-    int source, found = 0;
+int pc_pad_sdl_source_named(int gamepad, const char *name) {
+    int source;
 
-    if (strcmp(name, "none") == 0) {
-        source = gamepad ? SDL_GAMEPAD_BUTTON_INVALID : SDL_SCANCODE_UNKNOWN;
-    } else if (gamepad) {
+    if (strcmp(name, "none") == 0) return gamepad ? SDL_GAMEPAD_BUTTON_INVALID : SDL_SCANCODE_UNKNOWN;
+    if (gamepad) {
         /* SDL mapping strings retain a/b/x/y; accept the SDL3 positional names too. */
         if (strcmp(name, "south") == 0) name = "a";
         else if (strcmp(name, "east") == 0) name = "b";
@@ -109,11 +106,28 @@ int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
         else if (strcmp(name, "north") == 0) name = "y";
         source = strcmp(name, "left_trigger") == 0 ? LEFT_TRIGGER :
                  strcmp(name, "right_trigger") == 0 ? RIGHT_TRIGGER : (int)SDL_GetGamepadButtonFromString(name);
-        if (source == SDL_GAMEPAD_BUTTON_INVALID) return -1;
-    } else {
-        source = SDL_GetScancodeFromName(name);
-        if (source == SDL_SCANCODE_UNKNOWN || source == SDL_SCANCODE_ESCAPE || source == SDL_SCANCODE_F11) return -1;
+        return source == SDL_GAMEPAD_BUTTON_INVALID ? PC_PAD_SDL_BAD_NAME : source;
     }
+    source = SDL_GetScancodeFromName(name);
+    return source == SDL_SCANCODE_UNKNOWN || source == SDL_SCANCODE_ESCAPE || source == SDL_SCANCODE_F11 ? PC_PAD_SDL_BAD_NAME : source;
+}
+
+const char *pc_pad_sdl_source_name(int gamepad, int source) {
+    const char *name;
+
+    if (!gamepad) return SDL_GetScancodeName((SDL_Scancode)source);
+    if (source == LEFT_TRIGGER) return "left_trigger";
+    if (source == RIGHT_TRIGGER) return "right_trigger";
+    name = SDL_GetGamepadStringForButton((SDL_GamepadButton)source);
+    return name != NULL ? name : "";
+}
+
+int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
+    Mapping *map = gamepad ? k_buttons : k_keys;
+    size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
+    int source = pc_pad_sdl_source_named(gamepad, name), found = 0;
+
+    if (source == PC_PAD_SDL_BAD_NAME) return -1;
     for (i = 0; i < count; i++) {
         if (map[i].bit == bit) {
             /* START has two default keys. An explicit binding replaces both. */
@@ -125,21 +139,38 @@ int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
     return found ? 0 : -1;
 }
 
-const char *pc_pad_sdl_default_name(int gamepad, unsigned bit) {
+int pc_pad_sdl_bind_default(int gamepad, u32 bit) {
+    Mapping *map = gamepad ? k_buttons : k_keys;
+    size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
+    int found = 0;
+
+    for (i = 0; i < count; i++) {
+        if (map[i].bit != bit) continue;
+        map[i].source = map[i].fallback;
+        found = 1;
+    }
+    if (bit == PC_INPUT_OK_BIT) ok_bit[gamepad != 0] = PC_PAD_CROSS;
+    return found ? 0 : -1;
+}
+
+u32 pc_pad_sdl_row(int index) {
+    size_t i, j;
+
+    for (i = 0; i < N_KEYS; i++) {
+        for (j = 0; j < i && k_keys[j].bit != k_keys[i].bit; j++) {}
+        if (j == i && index-- == 0) return k_keys[i].bit;
+    }
+    return 0;
+}
+
+int pc_pad_sdl_default_source(int gamepad, u32 bit, int n) {
     const Mapping *map = gamepad ? k_buttons : k_keys;
     size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
 
     for (i = 0; i < count; i++) {
-        int source = map[i].fallback;
-
-        if (map[i].bit != bit) continue;
-        /* The first row wins: START's keyboard default names its first key, Return. */
-        if (!gamepad) return source == SDL_SCANCODE_UNKNOWN ? "" : SDL_GetScancodeName((SDL_Scancode)source);
-        if (source == LEFT_TRIGGER) return "left_trigger";
-        if (source == RIGHT_TRIGGER) return "right_trigger";
-        return source == SDL_GAMEPAD_BUTTON_INVALID ? "" : SDL_GetGamepadStringForButton((SDL_GamepadButton)source);
+        if (map[i].bit == bit && n-- == 0) return map[i].fallback;
     }
-    return NULL;
+    return gamepad ? SDL_GAMEPAD_BUTTON_INVALID : SDL_SCANCODE_UNKNOWN;
 }
 
 void pc_pad_sdl_set_admit_filter(PcPadSdlAdmit admit, void *user) {
@@ -186,6 +217,7 @@ static u16 vblank_mask(void) {
     u16 m = pc_pad_sdl_mask();
 
     pc_input_vblank();
+    pc_input_capture_vblank();
     return m;
 }
 
@@ -266,6 +298,7 @@ static bool is_open(SDL_JoystickID id) {
 void pc_pad_sdl_handle_event(const SDL_Event *event) {
     size_t i;
 
+    if (pc_input_gate_event(event)) return;    /* a binding is being changed, or a key held since then repeats */
     pc_input_handle_event(event);
     if (event->type == SDL_EVENT_KEY_DOWN && !event->key.repeat) {
         last_device = PC_DEVICE_KEY;
@@ -317,11 +350,14 @@ static u32 gamepad_mask(SDL_Gamepad *pad) {
     int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX);
     int y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);    /* SDL: up is negative */
 
+    x = pc_input_gate_stick(pad, 0, x);
+    y = pc_input_gate_stick(pad, 1, y);
     for (i = 0; i < N_BUTTONS; i++) {
         int source = k_buttons[i].source;
         int pressed = source == LEFT_TRIGGER ? SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >= PC_PAD_SDL_TRIGGER_MIN :
                       source == RIGHT_TRIGGER ? SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) >= PC_PAD_SDL_TRIGGER_MIN :
                       source != SDL_GAMEPAD_BUTTON_INVALID && SDL_GetGamepadButton(pad, (SDL_GamepadButton)source);
+        pressed = pc_input_gate_pad(pad, source, pressed);
         if (pressed) {
             m |= k_buttons[i].bit;
         }
@@ -363,6 +399,16 @@ static u32 gamepads_mask(void) {
         }
     }
     return m;
+}
+
+void pc_pad_sdl_release_keys(void) {
+    size_t i;
+
+    for (i = 0; i < N_KEYS; i++) key_down[i] = false;
+}
+
+SDL_Gamepad *pc_pad_sdl_gamepad(int slot) {
+    return gamepads[slot];
 }
 
 u16 pc_pad_sdl_mask(void) {

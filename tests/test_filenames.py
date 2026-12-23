@@ -1,4 +1,6 @@
-"""tools/filenames.py: generated names stay within 200 bytes, an input MJS could not copy is refused at submit (m7-toolfix20a)."""
+"""tools/filenames.py: generated names stay within 180 bytes, an input MJS could not copy is refused at submit (m7-toolfix20a)."""
+import os
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -19,20 +21,20 @@ TESTS = "pytest " + " ".join(f"tests/test_module_number_{i}.py" for i in range(2
 
 
 def test_a_short_name_is_unchanged_up_to_the_cap():
-    assert filenames.cap("a" * 196, ".txt") == "a" * 196 + ".txt"
-    assert filenames.cap("a" * 197, ".txt") != "a" * 197 + ".txt"
+    assert filenames.cap("a" * 176, ".txt") == "a" * 176 + ".txt"
+    assert filenames.cap("a" * 177, ".txt") != "a" * 177 + ".txt"
 
 
 def test_a_capped_name_is_stable_distinct_and_keeps_its_ends():
     one, two = filenames.cap("task-" + "x" * 300 + "1", "-tip.txt"), filenames.cap("task-" + "x" * 300 + "2", "-tip.txt")
-    assert filenames.size(one) == 200
+    assert filenames.size(one) == 180
     assert one == filenames.cap("task-" + "x" * 300 + "1", "-tip.txt") and one != two
     assert one.startswith("task-x") and one.endswith("-tip.txt")
 
 
 def test_the_cap_counts_bytes_and_cuts_no_character():
     name = filenames.cap("é" * 150, ".txt")
-    assert filenames.size(name) <= 200 and name.encode().decode() == name and name.startswith("é")
+    assert filenames.size(name) <= 180 and name.encode().decode() == name and name.startswith("é")
 
 
 def test_a_tail_that_leaves_no_room_is_an_error():
@@ -43,7 +45,7 @@ def test_a_tail_that_leaves_no_room_is_an_error():
 def test_evidence_records_are_capped_and_found_again(tmp_path):
     (tmp_path / ".team").mkdir()
     path = checksummary.record_path(tmp_path, "m7-x-r1", TESTS)
-    assert path.name == checksummary.output_name("m7-x-r1", checksummary.check_name(TESTS)) and filenames.size(path.name) <= 200
+    assert path.name == checksummary.output_name("m7-x-r1", TESTS) and filenames.size(path.name) <= 180
     assert path != checksummary.record_path(tmp_path, "m7-x-r1", TESTS + " tests/test_other.py")
     assert path != checksummary.record_path(tmp_path, "m7-x-r1", TESTS, "base")
     path.write_text("x\n")
@@ -60,7 +62,7 @@ def test_a_long_task_finds_its_records_again(tmp_path, task, check, label):
     (tmp_path / ".team").mkdir()
     path = checksummary.record_path(tmp_path, task, check, label)
     path.write_text("x\n")
-    assert filenames.size(path.name) <= 200
+    assert filenames.size(path.name) <= 180
     assert checksummary.retained_files(tmp_path, task) == [path]
 
 
@@ -76,7 +78,7 @@ def test_long_tasks_with_one_beginning_stay_apart(tmp_path):
 
 def write_old(tmp_path, task, check, label=""):
     """A record named as before task_key: only the whole name was capped."""
-    path = tmp_path / ".team" / filenames.cap(f"{task}-{check.replace(' ', '-')}", f"-{label}.txt" if label else ".txt")
+    path = tmp_path / ".team" / filenames.cap(f"{task}-{check.replace(' ', '-')}", f"-{label}.txt" if label else ".txt", limit=200)
     path.write_text(f"{checksummary.HEADER}\n# check: {check}\n# label: {label}\n{checksummary.HEADER_END}\n")
     return path
 
@@ -99,14 +101,14 @@ def test_an_uncut_record_name_from_before_the_cap_is_still_found(tmp_path):
 
 def test_the_commit_gate_snapshot_name_is_capped(tmp_path):
     assert commitgate.default_snapshot(tmp_path, "m7-x-r1").name == "commitgate-m7-x-r1.txt"
-    assert filenames.size(commitgate.default_snapshot(tmp_path, "m7-" + "x" * 250).name) <= 200
+    assert filenames.size(commitgate.default_snapshot(tmp_path, "m7-" + "x" * 250).name) <= 180
 
 
 # --- refusal at submit ------------------------------------------------------------------------------------------------------
 
 def test_the_limit_leaves_room_for_the_temporary_name():
-    filenames.check("/x/" + "n" * 245)
-    with pytest.raises(filenames.NameTooLong, match="input name of 246 bytes, over the 245 MJS can copy"):
+    filenames.check("/x/" + "n" * 180)
+    with pytest.raises(filenames.NameTooLong, match="input name of 246 bytes, over the 180 byte limit"):
         filenames.check("/x/" + LONG + "/y")
 
 
@@ -162,3 +164,310 @@ def test_a_windows_step_refuses_a_long_input(monkeypatch, no_child, tmp_path):
     source.write_text("")
     with pytest.raises(mjs_win.SetupError, match="246 bytes"):
         mjs_win.step("x", r"C:\MML1\mml-x", ["ver"], inputs={"in.txt": source})
+
+
+@pytest.mark.parametrize("n", [180, 181, 255, 256])
+@pytest.mark.parametrize("prefix", ["x", "é"])
+def test_byte_boundary_before_submit(n, prefix, no_child, capsys, monkeypatch):
+    name = prefix + "x" * (n - len(prefix.encode()) - 4) + ".txt"
+    original = name[:-4]
+    capped = filenames.cap(original, ".txt")
+    assert len(capped.encode()) <= 180 and (capped == name) == (n == 180)
+    if n == 180:
+        filenames.check(name)
+        return
+    assert mjs_run.timed_submit(["mjs", "run", "--input", name], True) == (2, "", False)
+    assert name in capsys.readouterr().err
+    with pytest.raises(reportlint_job.Refused) as exc:
+        reportlint_job.stage({"aliases": {name: "short.txt"}}, [], "key")
+    assert name in str(exc.value)
+    with pytest.raises(filenames.NameTooLong) as exc:
+        mjs_run.verdicts.named_reviews(f'- review: "{name}"')
+    assert name in str(exc.value)
+
+
+@pytest.mark.parametrize("ending", list("=/'()!<>-"))
+def test_trigraph_before_tokenization(ending):
+    import renamescope
+    with pytest.raises(renamescope.Unread, match="trigraph"):
+        list(renamescope.c_tokens("/* ??" + ending + " */ int value;"))
+    assert list(renamescope.c_tokens("/* ??x */ int value;"))
+
+
+def test_original_label_survives_lossy_display(tmp_path):
+    labels = ["a_b", "a-b", "a.b", "é", "中", "pytest a/test_x.py", "pytest b/test_x.py", "a/tests/test_x.py", "b/tests/test_x.py",
+              "pytest " + "a" * 255 + ".py", "pytest " + "a" * 255 + "b.py"]
+    paths = set()
+    for label in labels:
+        path = checksummary.record_path(tmp_path, LONG_TASK, label, "base")
+        assert path == checksummary.record_path(tmp_path, LONG_TASK, label, "base")
+        assert len(path.name.encode()) <= 180 and path not in paths
+        paths.add(path)
+        assert checksummary.write_record(tmp_path, LONG_TASK, label, {"state": "done", "exit": 0, "id": "j"},
+                                         "ok", "a" * 40, "job", label="base") == 0
+        assert checksummary.read_header(path.read_text())[0]["input"] == label
+    assert set(checksummary.retained_files(tmp_path, LONG_TASK)) == paths
+
+
+def test_previous_key_and_snapshot_remain_readable(tmp_path):
+    team = tmp_path / ".team"
+    team.mkdir()
+    key = filenames.cap(LONG_TASK, limit=160)
+    old = team / filenames.cap(key + "-" + "x" * 120, ".txt", limit=200)
+    old.write_text("old")
+    assert checksummary.retained_files(tmp_path, LONG_TASK) == [old]
+    legacy = team / filenames.cap("commitgate-" + LONG_TASK, ".txt", limit=200)
+    legacy.write_text("legacy")
+    assert commitgate.default_snapshot(tmp_path, LONG_TASK) == legacy
+    current = commitgate.default_snapshot(tmp_path, LONG_TASK, writing=True)
+    assert len(current.name.encode()) <= 180
+    current.write_text("current")
+    assert commitgate.default_snapshot(tmp_path, LONG_TASK) == current and legacy.read_text() == "legacy"
+
+
+def test_plan_reserves_temporary_suffix(tmp_path):
+    import gateplan
+    rec = gateplan.new(LONG_TASK, "tip", "1" * 40, "plain", [], "a" * 12)
+    path = gateplan.path_for(rec, tmp_path)
+    assert len((path.name + ".tmp").encode()) <= 180
+    assert path != gateplan.path_for(dict(rec, task=LONG_TASK + "2"), tmp_path)
+    gateplan.save(rec, path)
+    assert LONG_TASK in path.read_text()
+
+
+@pytest.mark.parametrize("client", ["reportlint_job", "namepreflight_job", "fnlcensus_job", "portable_pytest"])
+def test_nested_input_never_reaches_client(client, tmp_path, no_child):
+    import importlib
+    target = tmp_path / ("z" * 181)
+    target.touch()
+    submit = importlib.import_module(client).submit
+    if client == "portable_pytest":
+        assert submit(["mjs", "run", "--input", str(tmp_path)], tmp_path, "k") == 2
+    else:
+        with pytest.raises(filenames.NameTooLong) as exc:
+            submit(tmp_path, "k", "image", *([] if client == "fnlcensus_job" else ["job"]))
+        assert str(target) in str(exc.value)
+
+
+@pytest.mark.parametrize("check", ["", " ", "x\n# exit: 0", "x\0y", "x\n"])
+def test_no_header_injection(check):
+    with pytest.raises(ValueError):
+        checksummary.output_name("m7-x-r1", check)
+
+
+def test_verdict_before_portable_preparation(monkeypatch):
+    path = "x" * 181
+    monkeypatch.setattr(mjs_run.codesnap, "resolve", lambda *_: ("snap", "digest", "split"))
+    monkeypatch.setattr(mjs_run, "git", lambda *args: mjs_run.verdicts.LIST if args[0] == "ls-tree"
+                        else f'- review: "{path}"')
+    opts = ["-c", "1", "-m", "1G", "-t", "1m", "--key", "review-name-test"]
+    monkeypatch.setattr(mjs_run, "prep_submit", lambda *a, **kw: pytest.fail("unexpected prep submit"))
+    with pytest.raises(filenames.NameTooLong, match=path):
+        mjs_run.code_portable_prepare("a" * 40, opts, ["true"], [])
+
+
+@pytest.mark.parametrize("failure", ["ls-tree", "show", "malformed", "unexpected"])
+def test_verdict_lookup_fails_closed(monkeypatch, failure):
+    def lookup(*args):
+        if args[0] == failure:
+            raise subprocess.CalledProcessError(1, args)
+        if args[0] == "ls-tree":
+            return "wrong" if failure == "unexpected" else mjs_run.verdicts.LIST
+        return "broken yaml"
+    monkeypatch.setattr(mjs_run, "git", lookup)
+    with pytest.raises(ValueError, match="lint_accepted.yaml"):
+        mjs_run.check_review_names("b" * 40)
+
+
+def test_verdict_lookup_uses_submitted_revision(monkeypatch):
+    sha = "c" * 40
+    listing = mjs_run.verdicts.LIST
+    calls = []
+    def lookup(*args):
+        calls.append(args)
+        return listing if args[0] == "ls-tree" else '- review: "ok"'
+    monkeypatch.setattr(mjs_run, "git", lookup)
+    mjs_run.check_review_names(sha)
+    assert calls == [("ls-tree", "--name-only", sha, "--", listing), ("show", sha + ":" + listing)]
+
+
+@pytest.mark.parametrize("alias,canonical", checksummary.CHECK_ALIASES.items())
+@pytest.mark.parametrize("reverse", [False, True])
+def test_latest_alias_verdict(tmp_path, monkeypatch, capsys, alias, canonical, reverse):
+    # Isolate exactly one requirement, including retired farm spellings.
+    monkeypatch.setattr(checksummary, "brief_required", lambda _: [(canonical, canonical)])
+    monkeypatch.setattr(checksummary, "git", lambda *_: "a" * 40)
+    monkeypatch.setattr(checksummary, "is_ancestor", lambda *_: True)
+    brief = tmp_path / "brief.md"
+    brief.touch()
+    task = "m7-x-r1"
+    names = (canonical, alias) if reverse else (alias, canonical)
+    for status, name in enumerate(names):
+        job = {"state": "failed" if status else "done", "exit": status, "id": str(status)}
+        assert checksummary.write_record(tmp_path, task, name, job, "probe", "a" * 40, "job") == status
+        path, = (tmp_path / ".team").iterdir()
+        fields, _ = checksummary.read_header(path.read_text())
+        assert (fields["input"], fields["check"], fields["exit"]) == (name, canonical, str(status))
+        assert checksummary.main(["summary", "--task", task, "--tree", str(tmp_path), "--brief", str(brief)]) == status
+        assert f"1 output(s) read; {status} failed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("version", ["current", "previous", "cut", "uncut"])
+def test_long_task_readers(tmp_path, version, capsys):
+    import namepreflight
+    team = tmp_path / ".team"
+    team.mkdir()
+    report = team / "report.md"
+    report.write_text("- formlint: 0 findings\n")
+    if version == "cut":
+        path = write_old(tmp_path, LONG_TASK, "formlint")
+    else:
+        key = {"current": filenames.cap(LONG_TASK, limit=136), "previous": filenames.cap(LONG_TASK, limit=160),
+               "uncut": LONG_TASK}[version]
+        path = team / (key + "-formlint.txt")
+        path.write_text("formlint: 0 functions in the range: clean\n")
+    task = "mml-" + LONG_TASK
+    assert not namepreflight.unmeasured_lint_lines(report, task, tmp_path)
+    args = ["summary", "--tree", str(tmp_path), "--report", str(report), "--task", task]
+    assert checksummary.main(args) == 0
+    result = capsys.readouterr().out
+    assert path.name in result and "another task" not in result
+    path.rename(team / "other-formlint.txt")
+    assert namepreflight.unmeasured_lint_lines(report, task, tmp_path)[0][0] == "W1"
+    report.write_text(".team/other-formlint.txt\n")
+    assert checksummary.main(args) == 0
+    assert "another task's output" in capsys.readouterr().out
+
+
+def test_lint_header_overrides_filename(tmp_path):
+    import namepreflight
+    team = tmp_path / ".team"
+    team.mkdir()
+    report = team / "report.md"
+    report.write_text("- formlint: 0 findings\n")
+    path = checksummary.record_path(tmp_path, LONG_TASK, "formlint")
+    path.write_text(f"{checksummary.HEADER}\n# check: devicelint\n{checksummary.HEADER_END}\n")
+    warns = namepreflight.unmeasured_lint_lines(report, LONG_TASK, tmp_path)
+    assert "cites formlint as passing with no retained output" in warns[0][1]
+
+
+@pytest.mark.parametrize("bad", ["", " pc-check", "pc-check ", "a\nb", "x\0y"])
+def test_invalid_check_before_child(tmp_path, bad, monkeypatch, capsys):
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: pytest.fail("child started"))
+    args = ["--tree", str(tmp_path), "--task", "m7-x-r1", "--check", bad]
+    assert checksummary.main(["run", *args, "--", "true"]) == 2
+    assert "command not started" in capsys.readouterr().err
+    assert checksummary.main(["record", *args, "--mjs-job", "probe"]) == 2
+    assert "nothing recorded" in capsys.readouterr().err
+    assert not (tmp_path / ".team").exists()
+
+
+PAIRS = [
+    ("tools/formlint.py", "formlint", "formlint", 1),
+    ("tests/test_x.py", "pytest test_x", "pytest test_x", 1),
+    ("pytest tests/test_x.py", "tests/test_x.py", "pytest test_x", 1),
+    ("a/tests/test_x.py", "b/tests/test_x.py", "pytest test_x", 2),
+]
+TIP = "a" * 40
+
+
+def summary_args(tree, monkeypatch, kind):
+    monkeypatch.setattr(checksummary, "brief_required", lambda _: [(kind, kind)])
+    monkeypatch.setattr(checksummary, "git", lambda _, *args: TIP if args[-1] == "HEAD" else None)
+    monkeypatch.setattr(checksummary, "is_ancestor", lambda *_: True)
+    brief = tree / "brief.md"
+    brief.touch()
+    return ["summary", "--tree", str(tree), "--task", "m7-x-r1", "--brief", str(brief)]
+
+
+def historical(tree, index, kind, name, status, rev=TIP, label="tip"):
+    # Reverse lexical order. No writer or filename helper participates.
+    team = tree / ".team"
+    team.mkdir(exist_ok=True)
+    path = team / f"m7-x-r1-{999-index}.txt"
+    path.write_text(f"# checksummary: record v1\n# check: {kind}\n# input: {name}\n"
+                    f"# label: {label}\n# rev: {rev}\n# exit: {status}\n# ---\nprobe\n")
+    os.utime(path, (100 + index, 100 + index))
+    return path
+
+
+@pytest.mark.parametrize("left,right,kind,count", PAIRS)
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("legacy", [False, True])
+def test_path_pairs(tmp_path, monkeypatch, capsys, left, right, kind, count, reverse, legacy):
+    args = summary_args(tmp_path, monkeypatch, kind)
+    for status, name in enumerate((right, left) if reverse else (left, right)):
+        if legacy:
+            historical(tmp_path, status, kind, name, status)
+        else:
+            job = {"state": "failed" if status else "done", "exit": status, "id": str(status)}
+            assert checksummary.write_record(tmp_path, "m7-x-r1", name, job, "probe", TIP, "job") == status
+    assert checksummary.main(args) == 1
+    assert f"{2 if legacy else count} output(s) read; 1 failed" in capsys.readouterr().out
+
+
+def test_random_histories(tmp_path, monkeypatch, capsys):
+    rng = random.Random(20261222)
+    names = ["pytest test_x", "tests/test_x.py", "pytest tests/test_x.py", "a/tests/test_x.py", "b/tests/test_x.py"]
+    for trial in range(300):
+        tree = tmp_path / str(trial)
+        tree.mkdir()
+        args = summary_args(tree, monkeypatch, "pytest test_x")
+        history = [(rng.choice(names), rng.randrange(2)) for _ in range(rng.randint(1, 18))]
+        for i, (name, status) in enumerate(history):
+            historical(tree, i, "pytest test_x", name, status)
+        # Independent oracle: replay writes in generation order.
+        expected = int(any(dict(history).values()))
+        assert checksummary.main(args) == expected, (trial, history)
+        assert f"; {expected} failed" in capsys.readouterr().out, (trial, history)
+
+
+def test_revision_and_order(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    first = historical(tmp_path, 0, "formlint", "formlint", 1)
+    historical(tmp_path, 1, "formlint", "formlint", 0, rev="b" * 40)
+    historical(tmp_path, 2, "formlint", "formlint", 0, label="base")
+    assert checksummary.main(args) == 1
+    assert "; 1 failed" in capsys.readouterr().out
+    historical(tmp_path, 3, "formlint", "formlint", 0)
+    assert checksummary.main(args) == 0
+    os.utime(first, (103, 103))
+    assert checksummary.main(args) == 1
+    first.write_text(first.read_text().replace("# exit: 1", "# exit: ?"))
+    assert checksummary.main(args) == 1
+    assert "GAP" in capsys.readouterr().out
+    first.write_text(first.read_text().split("# ---")[0])
+    assert checksummary.main(args) == 1
+    assert "incomplete record" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("lint,suffix", [("fakematch", " --check"), ("claimslint", "-range")])
+def test_lint_suffix(tmp_path, lint, suffix):
+    import namepreflight
+    report = tmp_path / ".team/report.md"
+    path = historical(tmp_path, 0, lint + suffix, lint, 0)
+    report.write_text(f"- {lint}: 0 findings\n")
+    assert not namepreflight.unmeasured_lint_lines(report, "m7-x-r1", tmp_path)
+    path.write_text(path.read_text().replace(lint + suffix, lint + "x" + suffix))
+    assert namepreflight.unmeasured_lint_lines(report, "m7-x-r1", tmp_path)[0][0] == "W1"
+
+
+@pytest.mark.parametrize("rev,label", [("", "tip"), ("HEAD", "tip"), (TIP, "unknown")])
+def test_inconclusive_record(tmp_path, monkeypatch, capsys, rev, label):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    historical(tmp_path, 0, "formlint", "formlint", 0)
+    historical(tmp_path, 1, "formlint", "tools/formlint.py", 1, rev, label)
+    assert checksummary.main(args) == 1
+    assert "GAP" in capsys.readouterr().out
+
+
+def test_summary_missing_inputs(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    historical(tmp_path, 0, "formlint", "formlint", 0)
+    assert checksummary.main(args + ["--range", "missing..unknown"]) == 1
+    assert "GAP" in capsys.readouterr().out
+    assert checksummary.main(args + ["--report", str(tmp_path / "gone")]) == 1
+    assert "missing requested" in capsys.readouterr().err
+    monkeypatch.setattr(checksummary, "retained_files", lambda *_: [tmp_path / "vanished"])
+    assert checksummary.main(args) == 1
+    assert "GAP" in capsys.readouterr().err

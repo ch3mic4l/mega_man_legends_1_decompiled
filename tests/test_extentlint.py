@@ -674,3 +674,124 @@ def test_an_index_into_a_float_array_is_no_record_view():
 def test_a_byte_pointer_beside_a_float_one_of_its_name_is_still_a_view(line):
     hits = lint(FLOAT_PLANE % line)
     assert len(hits) == 1 and "offsets a byte view of a record" in hits[0], hits
+
+
+# --- m7-bindings20afix1 r1: text parameters and cursors into arguments are no record views -------------------------------------------------
+
+@pytest.mark.parametrize("source", [
+    # src/pc/features/options/bindings.c, pc_bindings_label; an empty text
+    "void label(int row, char *out, size_t size) {\n    if (size > 0) out[0] = (char)toupper((unsigned char)out[0]);\n    use(out + 4);\n}",
+    "void inputs(const Table *t, char *out, size_t size) {\n    *out = 0;\n    out[1] = 0;\n}",
+    # src/pc/features/overlay/overlay_font.c, point
+    "static void point(const char *s, float out[2]) {\n    out[0] = (float)(s[0] - 'A');\n    out[1] = (float)(s[1] - 'A');\n}",
+    # fbcensus.c, fbcensus_begin_dir
+    "int begin(const char *dir, const char *leg) {\n    const char *base = leg != NULL ? strrchr(leg, '/') : NULL;\n"
+    "    base = base != NULL ? base + 1 : leg != NULL && *leg != '\\0' ? leg : \"run\";\n    return use(base);\n}",
+    "int main(int argc, char **argv) {\n    const char *name = argv[1];\n    return name[0] == '-' && name[1] == 'x';\n}",
+    "int other(int n, char *argv[]) {\n    char *name = argv[n - 1];\n    return use(name + 2);\n}",
+    "int env(void) {\n    const char *home = getenv(\"HOME\");\n    return home != NULL && home[0] == '/';\n}",
+], ids=["label", "empty", "point", "fbcensus", "argv", "argv-vector", "getenv"])
+def test_text_is_no_record_view(source):
+    assert lint(source) == []
+
+
+@pytest.mark.parametrize("source,view", [
+    ("void f(REC *r) {\n    char *rec = (char *)r;\n    rec[4] = 0;\n}", "rec[CONST]"),
+    ("void f(REC *r) {\n    const char *rec = (const char *)r;\n    use(rec[4]);\n}", "rec[CONST]"),
+    ("void f(u8 *out, size_t size) {\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(char *out) {\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(char *out, int row) {\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(char *out, REC *r, size_t size) {\n    out[4] = 0;\n}", "out[CONST]"),                  # the size is not its own
+    ("void f(char *out, size_t size, REC *r) {\n    out = (char *)r;\n    out[4] = 0;\n}", "out[CONST]"),
+    ("void f(const char *s, REC *r) {\n    if (r) s = r->bytes;\n    use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s, REC *r) {\n    { u8 *s = (u8 *)r; s[4] = 0; }\n}", "s[CONST]"),            # another variable of the name
+    ("void f(const char *s) {\n    find(&s);\n    use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s) {\n    if (ready && &s) use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s) {\n    if (ready&&&s) use(s[4]);\n}", "s[CONST]"),
+    ("void f(const char *s) {\n    use(((u8 *)s)[4]);\n}", "((u8 *)NAME)[CONST]"),
+    ("void f(const char *s, char *rec) {\n    const char *p = s ? s : rec;\n    use(p[4]);\n}", "p[CONST]"),
+    ("void f(int n, u8 **argv) {\n    char *p = argv[1];\n    use(p[4]);\n}", "p[CONST]"),
+    ("void f(int n) {\n    char *p = Record_of(n);\n    use(p[4]);\n}", "p[CONST]"),
+], ids=["cast", "const-cast", "u8-with-size", "no-size", "int-is-no-size", "anothers-size", "set-to-record", "set-to-member", "hidden", "address",
+        "and-address", "and-address-close",
+        "cast-text", "one-branch", "u8-vector", "a-call"])
+def test_the_nearest_record_views_still_hit(source, view):
+    hits = lint(source)
+    assert any("offsets a byte view of a record" in h and view in h for h in hits), hits
+
+
+# --- m7-bindings20afix2 r1: the exemption needs every write of the pointer to be a form the rule knows ----------------------------------------
+
+@pytest.mark.parametrize("line", [
+    "p = text, p = (char *)r;",                                 # bindings20afix1 review #1
+    "for (p = text; n; n--, p = (char *)r) use(n);",
+    "for (p = text, p = (char *)r; n; n--) use(n);",
+    "if ((p = (char *)r) != NULL) use(n);",
+    "while (n && (p = r->bytes)) n--;",
+    "set(&p, r);",
+    "set(&(p), r);",
+    "set(n, &((p)));",
+    "use(next(n, p = (char *)r));",
+    "use(n ? p = (char *)r : text);",
+    "q = p = (char *)r;",
+    "(p) = (char *)r;",
+    "if (n) (p) = (char *)r;",
+    "else_of(n); if (n) use(n); else (p) = (char *)r;",
+    "LVALUE(p) = (char *)r;",
+    "p += (char *)r - p;",
+    "p -= p - r->bytes;",
+    "p ^= n;",
+    "p = n ? text, (char *)r : text;",
+    "p = \"x\" + ((char *)r - text);",
+    "p = getenv(\"HOME\") + (r->bytes - text);",
+    "p = strchr(rec, ':');",                                    # a search over a pointer that is no text
+    "asm(\"\" : \"=r\"(p) : \"r\"(r));",
+    "typeof(text) *p = r;",
+    "p =\n#ifdef X\n    text\n#else\n    (char *)r\n#endif\n    ;",
+], ids=["comma", "for-step", "for-start", "condition", "loop-condition", "address", "address-parens", "address-2-parens", "nested-call", "branch", "chain",
+        "parens", "parens-after-if", "parens-after-else", "macro", "add-difference", "subtract-difference", "other-operator", "comma-in-branch",
+        "literal-offset", "getenv-offset", "search-of-a-record", "asm", "typeof", "preprocessor"])
+def test_one_write_not_understood_ends_the_text_exemption(line):
+    source = "void f(const char *text, int n, REC *r) {\n    char *rec = r->bytes;\n    const char *p = text, *q;\n    %s\n    use(p[4]);\n}" % line
+    info = extentlint.byte_pointer_info
+    assert "p" not in info(source.replace(line, "use(n);"))[0]                       # without the line it is text
+    if "strchr" in line or '"x"' in line:                       # string cursors and aliases by the older rules of byte_pointer_info; the text rule alone:
+        head, body = extentlint.blank_noncode(source).split("{", 1)
+        args = ["const char *text", " int n", " REC *r"]
+        text = lambda b: extentlint.text_pointers(head, b, args, {"text", "rec", "p", "q"}, lambda e: e.startswith("strchr"))
+        assert "p" in text(extentlint.blank_noncode(source.replace(line, "use(n);")).split("{", 1)[1])
+        assert "p" not in text(body)
+        return
+    hits = lint(source)
+    assert any("offsets a byte view of a record" in h and "p[CONST]" in h for h in hits), hits
+
+
+@pytest.mark.parametrize("line", [
+    "argv = (char **)r;", "argv[1] = (char *)r;", "*argv = (char *)r;", "set(&argv, r);", "n = 0, argv = r->list;", "*(argv + 1) = (char *)r;",
+    "set(&argv[1], r);", "argv[n]++;", "(argv[1]) = (char *)r;", "char **v = argv; v[1] = (char *)r;", "use((n, argv)[1] = (char *)r);",
+    "LVALUE(argv) = (char **)r;",
+], ids=["set", "element", "first-element", "address", "comma", "offset", "element-address", "element-step", "element-parens", "alias", "comma-value",
+        "macro"])
+def test_a_written_argument_vector_is_no_text_source(line):
+    # `argv[1]` itself is a hit outside `main` (an older rule), so the source reads `argv[n]`
+    source = "void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[n];\n    use(p[4]);\n}"
+    assert lint(source % "use(n);") == []
+    hits = lint(source % line)
+    assert any("p[CONST]" in h for h in hits), hits
+
+
+@pytest.mark.parametrize("line", [
+    "p = text, p = text + 1;", "for (p = text; *p; p++) use(*p);", "for (p = text; *p; ++p, n--) use(*p);", "if ((p = strchr(text, ':')) != NULL) use(n);",
+    "p += n;", "p -= 2;", "use(p = text);", "q = p = text;", "(p) = text;", "use(n ? p = text : text);", "if (n && *p == 0 && p != text) use(p);",
+    "r->p = (char *)r;", "r.p = (char *)r;", "use(strlen(p));",
+], ids=["comma", "for", "for-comma", "condition", "add", "subtract", "argument", "chain", "parens", "branch", "reads", "member", "dot-member", "passed"])
+def test_every_known_write_of_text_keeps_the_exemption(line):
+    assert lint("void f(const char *text, int n, REC *r) {\n    const char *p = text, *q;\n    %s\n    use(p[4]);\n}" % line) == []
+
+
+@pytest.mark.parametrize("line", [
+    "if (*argv[n] < '0' || *argv[n + 1] > '9') use(n);", "argv[n][0] = 0;", "*argv[n] = 0;", "parse(n, argv);", "parse(argv, n);", "if (argv[n] == NULL) use(n);",
+    "use(argv[n++]);", "asm_model(n);",
+], ids=["reads", "character", "first-character", "last-argument", "first-argument", "compare", "index-step", "asm-in-a-name"])
+def test_a_read_argument_vector_stays_a_text_source(line):
+    assert lint("void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[n];\n    use(p[4]);\n}" % line) == []
