@@ -179,6 +179,14 @@ def test_a_task_that_fits_keeps_its_plain_name(tmp_path, tool):
     assert len(want) == 180 and pair(tmp_path, task)[0].name == want
 
 
+@pytest.mark.parametrize("n", [20, 250])
+@pytest.mark.parametrize("change", ["name", "attempt", "kind"])
+def test_each_input_alone_changes_a_team_file_name(n, change):
+    first = ("m7-" + "x" * n + "1-r1", "task")
+    other = {"name": ("m7-" + "x" * n + "2-r1", "task"), "attempt": ("m7-" + "x" * n + "1-r2", "task"), "kind": (first[0], "report")}[change]
+    assert filenames.team_file(*first) != filenames.team_file(*other) and filenames.team_file(*first) == filenames.team_file(*first)
+
+
 def test_a_long_report_of_another_task_is_the_lanes(tmp_path):
     import reportlint
     subprocess.run(["git", "init", "-q", "-b", "lane", str(tmp_path)], check=True)
