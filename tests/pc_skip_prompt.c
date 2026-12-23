@@ -81,7 +81,7 @@ static int look(void) {
         } else if (item->look.kind == PC_OVERLAY_PICTURE) {
             got.pictures++;
             got.version = item->look.picture.version;
-            REQUIRE(memcmp(item->look.picture.rgba, item->look.font->palette[shade & 3], 4) == 0);
+            REQUIRE(memcmp(item->look.picture.rgba, o->item[0].look.font->palette[shade & 3], 4) == 0);
         } else if (got.texts++ == 0 && got.boxes) {
             got.input = item->look.text;
         } else {
@@ -174,6 +174,7 @@ int main(void) {
     REQUIRE(look() && got.top >= 61.0f + 2.0f && got.bottom <= 165.0f - 2.0f);     /* between the two */
     again();
     box(1, 0, 0);
+    vblank += 4;
     REQUIRE(look() && got.top >= 63.0f);                                /* a box that closed this moment is still on the picture */
     again();
     REQUIRE(look() && got.top < 12.1f);

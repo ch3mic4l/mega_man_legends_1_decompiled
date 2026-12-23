@@ -8,6 +8,8 @@
 #include "clock.h"
 #include "video.h"
 #include "frontend.h"
+#include "pad_sdl.h"
+#include "runtime.h"
 #include "features/options/bindings.h"
 #include "features/overlay/overlay.h"
 #include "features/skip/skip.h"

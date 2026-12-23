@@ -102,7 +102,8 @@ static void ok_input(void) {
     use_pad = 1;
     model = SDL_GAMEPAD_TYPE_STANDARD;
     assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, 0));
-    assert(pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.style == GLYPH_ORIGINAL && g.original == 2);
+    assert(pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.style == GLYPH_ORIGINAL && g.original == 0);      /* Cross is on east here */
+    assert(!pc_pad_sdl_bind(1, PC_INPUT_OK_BIT, "a") && pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.original == 2);
     pc_glyph_pixels(&g, words);
     for (y = 0; y < 12; y++) assert(!memcmp(words[y], base + (304 + y) * 1024 + 966, 6));
     assert(!pc_pad_sdl_bind(1, PC_INPUT_OK_BIT, "b") && pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.original == 0);
