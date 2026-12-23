@@ -4,6 +4,7 @@ m7-scaleplay20a). The synthetic half is tests/test_pc_scaleplay.py.
 
     .venv/bin/python tools/pc/scale_play.py [--part chains|twins|shown ...] [--only NAME ...] [--scales 1 2 4] [--seeds 11 12]
                                             [--random-passes N] [--changes N] [--pictures DIR] [--out build/pc/scaleplay]
+                                            [--moments FILE [--press-file FILE]]
                                             [--program build/pc/pc_game] [--cue CUE] [--timeout SECONDS]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
@@ -26,10 +27,14 @@ pass is printed.
   shown    in a window on SDL's offscreen video driver (set here), `--dump-shown`: the pictures are the window's own pixels.
            Per group three runs in a window of four times the original size: scale 4, scale 1, and `change`, which goes
            from 1 to 4 and back at --changes random vblanks. Around each change the window is written at the vblanks -1, 0,
-           1, 2, 3, 4, 8 and 16 from it. Judged: the definition; one vblank before a change the window equals the run that
-           has the old scale throughout; 16 vblanks after it, the run that has the new scale throughout. Printed per
-           change: the pixels that differ from that run at each of the vblanks. `--pictures DIR`: for every moment the
-           window at scale 1 beside the window at scale 4 as one PNG, in DIR (outside the checkout; game output).
+           1, 2, 3, 4, 8, 16, 64 and 256 from it (the later ones only while that scale is in force). Judged: the definition;
+           one vblank before a change the window equals the run that has the old scale throughout; from 16 vblanks after
+           it, the run that has the new scale throughout, but for the pixels the game has not drawn again (kept_or_wrong:
+           equal to the old scale's run, and unchanged in both runs since the change; a still picture during a load keeps
+           its enlarged pixels until the game draws). Printed per change: the pixels that differ from that run at each of
+           the vblanks, kept and wrong apart. `--pictures DIR`: for every moment the window at scale 1 beside the window
+           at scale 4 as one PNG, and for a change with kept pixels the change run beside the new scale's run, in DIR
+           (outside the checkout; game output).
 
 Last line `pc-vk-scaleplay: PASS|FAIL ...`. Exit status: 0 pass, 1 a check failed or a run failed, 2 setup error."""
 import argparse
@@ -60,8 +65,9 @@ PASS_RE = re.compile(r"^pc_game: pass (\d+) ram=([0-9a-f]{16}) scale=(\d)$", re.
 MOMENT_RE = re.compile(r"^pc_game: dumped moment (\S+) .*: pass=(\d+) cd=\d+ since=\d+ vblank=(\d+) ", re.M)
 SHOWN_RE = re.compile(r"^pc_game: dumped the window of vblank (\d+) \((\d+)x(\d+), scale (\d)\) to ", re.M)
 SCALE_RE = re.compile(r"^pc_game: scale .*$", re.M)
-OFFSETS = (-1, 0, 1, 2, 3, 4, 8, 16)    # the vblanks around a change the `shown` part writes the window at
-SETTLED = 16                            # ... and the one at which the window must equal the run with the new scale throughout
+OFFSETS = (-1, 0, 1, 2, 3, 4, 8, 16, 64, 256)   # the vblanks around a change the `shown` part writes the window at
+SETTLED = 16                            # ... and the one from which the window must equal the run with the new scale throughout,
+                                        # but for what the game has not drawn again (kept_or_wrong)
 WINDOW = 4                              # the `shown` part's window: this many times the original size
 MIN_GAP = 40                            # vblanks between two changes of one run
 
@@ -129,6 +135,38 @@ def random_presses(rng, first_pass, passes):
         out.append({"spec": f"pass:{p}", "button": pressscript.norm_buttons(buttons), "hold": hold})
         p += rng.randint(1, hold + 20)
     return out
+
+
+def power_on_presses(moments_file, press_file):
+    """The input of the run from power-on: the moments file's `press:` list, or the committed press script --press-file names.
+    Both at once is a SetupError: the run has one input."""
+    presses = rf.load_presses(moments_file)
+    if not press_file:
+        return presses
+    if presses:
+        raise rf.SetupError(f"--press-file and the `press:` list of {moments_file}: one input for the run from power-on, not two")
+    return rf.load_run_presses(rf.repo_file(press_file, "--press-file", "press file"), "--press-file")
+
+
+def kept_or_wrong(got, new, old, new0, old0):
+    """After a change of scale, the window `got` against the window `new` of the run that has the new scale throughout, pixel by
+    pixel (RGB bytes of one size). Returns (kept, wrong). A differing pixel is KEPT when it is what the game has not drawn again
+    since the change, shown as the enlarged pixel it was: it equals `old` (the run with the old scale throughout, at the same
+    vblank), and neither of those two runs has changed that pixel since the vblank of the change (`new0`, `old0`: their windows
+    then). Every other differing pixel is WRONG: a place the game drew again that is not at the new scale, or a third value."""
+    if not len(got) == len(new) == len(old) == len(new0) == len(old0) or len(got) % 3:
+        raise Problem("windows of different sizes cannot be compared")
+    kept = wrong = 0
+    if got == new:
+        return 0, 0
+    for i in range(0, len(got), 3):
+        px = got[i:i + 3]
+        if px != new[i:i + 3]:
+            if px == old[i:i + 3] and new[i:i + 3] == new0[i:i + 3] and px == old0[i:i + 3]:
+                kept += 1
+            else:
+                wrong += 1
+    return kept, wrong
 
 
 def write_png(path, w, h, rgb):
@@ -349,7 +387,12 @@ def part_shown(a, program, out, label, moments, presses, card_opts, rng):
     end, at, last = probe(a, program, out, label, moments, presses, card_opts)
     frames = end + vs.FRAME_MARGIN
     plan = plan_changes(rng, a.changes, 60, last - SETTLED - 4, (1, WINDOW), 1)
-    dumps = sorted({v + k for v, _ in plan for k in OFFSETS} | set(at.values()))
+    # a change's later vblanks are written only while its scale is still in force and the run goes on
+    until = [min(nxt - 1, last) for nxt in [v for v, _ in plan[1:]] + [last + 1]]
+    offsets = [[k for k in OFFSETS if v + k <= end_v] for (v, _), end_v in zip(plan, until)]
+    if any(SETTLED not in ks for ks in offsets):
+        raise Problem(f"{label}: a change of the plan has no {SETTLED} vblanks to itself")
+    dumps = sorted({v + k for (v, _), ks in zip(plan, offsets) for k in ks} | set(at.values()))
     report.append(f"probe   {label}: last moment at pass {end}, vblank {last}; changes: " + " ".join(f"{v}:{s}" for v, s in plan))
     common = (moments, presses, card_opts, frames)
     off = Run(a, program, out, label, "shown-off", [], *common)
@@ -383,15 +426,30 @@ def part_shown(a, program, out, label, moments, presses, card_opts, rng):
     for i, (v, to) in enumerate(plan):
         old = 1 if to == WINDOW else WINDOW
         cells = []
-        for k in OFFSETS:
+        for k in offsets[i]:
             ref = runs[old if k < 0 else to].window(v + k)
             got = runs["change"].window(v + k)
-            n, _ = vs.differing_pixels(ref[2], got[2]) if ref[:2] == got[:2] else (-1, 0)
+            if ref[:2] != got[:2]:
+                problems.append(f"{label}: the change at {v}: windows of two sizes at vblank {v + k}")
+                continue
+            n, _ = vs.differing_pixels(ref[2], got[2])
             cells.append(f"{k:+d}: {n}")
             if k < 0 and n != 0:
                 problems.append(f"{label}: one vblank before the change at {v} the window differs from the scale {old} run's in {n} pixels")
-            if k == SETTLED and n != 0:
-                problems.append(f"{label}: {SETTLED} vblanks after the change at {v} to scale {to} the window still differs from the scale {to} run's in {n} pixels")
+            if k >= SETTLED and n != 0:
+                kept, wrong = kept_or_wrong(got[2], ref[2], runs[old].window(v + k)[2], runs[to].window(v)[2], runs[old].window(v)[2])
+                if to < old:    # nothing finer is kept on the way down: every differing pixel is wrong
+                    kept, wrong = 0, kept + wrong
+                cells[-1] += f" (kept {kept}, wrong {wrong})"
+                if wrong:
+                    problems.append(f"{label}: {k} vblanks after the change at {v} to scale {to} the window differs from the scale {to} "
+                                    f"run's in {wrong} pixels that are not kept from before the change ({kept} are)")
+                if a.pictures and k == SETTLED:    # what was kept, for the eye: the change run beside the run at the new scale
+                    w, h = got[0], got[1]
+                    rows = b"".join(got[2][y * w * 3:(y + 1) * w * 3] + ref[2][y * w * 3:(y + 1) * w * 3] for y in range(h))
+                    dest = Path(a.pictures).expanduser().resolve()
+                    dest.mkdir(parents=True, exist_ok=True)
+                    write_png(dest / f"{label}-change-{v}-plus{k}-left-scale{to}-run-right.png", w * 2, h, rows)
         # the change itself is seen: the scale of the window's picture in the change run's own lines
         said = {int(m[0]): int(m[3]) for m in SHOWN_RE.findall(runs["change"].text)}
         if said.get(v - 1) != old or said.get(v) != to:
@@ -419,7 +477,10 @@ def main(argv=None):
     ap.add_argument("--cue", default=game_run.DEFAULT_CUE)
     ap.add_argument("--out", default=DEFAULT_OUT, help="logs, RAM hash files, sound and pictures (under build/)")
     ap.add_argument("--moments", default=str(rf.MOMENTS_FILE))
-    ap.add_argument("--only", action="append", default=[], metavar="NAME", help=f"moments (default: {' '.join(vs.DEFAULT_MOMENTS)})")
+    ap.add_argument("--only", action="append", default=[], metavar="NAME",
+                    help=f"moments (default: {' '.join(vs.DEFAULT_MOMENTS)}; with --moments: all of that file)")
+    ap.add_argument("--press-file", metavar="FILE", help="a committed press script: the input of the run from power-on (the moments "
+                    "without a card), instead of the moments file's `press:` list")
     ap.add_argument("--scales", type=int, nargs="+", default=[1, 2, 4], choices=range(1, 9), metavar="N")
     ap.add_argument("--seeds", type=int, nargs="+", default=[11, 12], help="the twins part's seeds")
     ap.add_argument("--random-passes", type=int, default=1200, help="the twins part: passes of random input after the last moment")
@@ -438,9 +499,10 @@ def main(argv=None):
         return 2
     try:
         listed = rf.load_moments(a.moments)
-        moments = rf.select_moments(listed, a.only or list(vs.DEFAULT_MOMENTS))
+        own_file = Path(a.moments).resolve() != Path(rf.MOMENTS_FILE).resolve()
+        moments = rf.select_moments(listed, a.only or ([m["name"] for m in listed] if own_file else list(vs.DEFAULT_MOMENTS)))
         cards = rf.load_cards(a.moments, listed)
-        presses = rf.load_presses(a.moments)
+        presses = power_on_presses(a.moments, a.press_file)
         out = rf.under_build(ROOT / a.out, "--out")
         out.mkdir(parents=True, exist_ok=True)
         if a.pictures:

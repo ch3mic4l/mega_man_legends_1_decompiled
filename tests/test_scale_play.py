@@ -54,3 +54,65 @@ def test_random_presses_are_a_press_script():
     assert all(set(p["button"].split("+")) <= set(pressscript.BUTTONS) for p in presses)
     assert pressscript.parse_script(pressscript.format_script(presses, min_hold=1), min_hold=1) == presses
     assert presses[0]["spec"] == "pass:6861" and all(6861 <= int(p["spec"][5:]) < 6861 + 1200 for p in presses)
+
+
+def px(*values):
+    return b"".join(bytes(v) for v in values)
+
+
+A, B, C = (10, 20, 30), (40, 50, 60), (70, 80, 90)
+
+
+def test_kept_or_wrong_names_each_differing_pixel():
+    """After a change of scale a pixel may differ from the new scale's run only as what the game has not drawn again. One case
+    per input the rule reads, each the nearest one that must be refused."""
+    # equal windows: nothing to say
+    assert sp.kept_or_wrong(px(A, B), px(A, B), px(C, C), px(A, B), px(C, C)) == (0, 0)
+    # pixel 1 is the old scale's enlarged pixel, and neither run has drawn there since the change: kept
+    assert sp.kept_or_wrong(px(A, C), px(A, B), px(A, C), px(A, B), px(A, C)) == (0 + 1, 0)
+    # ... a third value (neither run's): wrong
+    assert sp.kept_or_wrong(px(A, (70, 80, 91)), px(A, B), px(A, C), px(A, B), px(A, C)) == (0, 1)
+    # ... the new scale's run has drawn there since the change: the game drew, and the change run did not follow
+    assert sp.kept_or_wrong(px(A, C), px(A, B), px(A, C), px(A, (40, 50, 61)), px(A, C)) == (0, 1)
+    # ... the old scale's run has drawn there since the change
+    assert sp.kept_or_wrong(px(A, C), px(A, B), px(A, C), px(A, B), px(A, (70, 80, 91))) == (0, 1)
+    # both kinds in one window are counted apart
+    assert sp.kept_or_wrong(px(C, A, A), px(B, B, A), px(C, C, A), px(B, B, A), px(C, C, A)) == (1, 1)
+
+
+def test_kept_or_wrong_refuses_windows_of_two_sizes():
+    import pytest
+    with pytest.raises(sp.Problem):
+        sp.kept_or_wrong(px(A, B), px(A), px(A, B), px(A, B), px(A, B))
+
+
+def test_the_second_moments_file_and_its_input():
+    """config/pc_scale_play_moments.yaml: every moment has its card or the run from power-on, the card is a release card of the
+    manifest with a press script, and --press-file is that run's input (and refused beside a `press:` list)."""
+    import pytest
+    import yaml
+    rf = sp.rf
+    f = ROOT / "config/pc_scale_play_moments.yaml"
+    listed = rf.load_moments(str(f))
+    cards = rf.load_cards(str(f), listed)
+    groups = dict(rf.card_groups(listed))
+    assert set(groups) == {None, "junk-shop"} and len(groups[None]) == 4 and len(groups["junk-shop"]) == 6
+    manifest = yaml.safe_load((ROOT / "config/release_milestones.yaml").read_text())["milestones"]
+    ids = {e["id"] for e in manifest}
+    assert cards["junk-shop"]["release_card"] in ids
+    script = (ROOT / cards["junk-shop"]["run_press_file"]).read_text()
+    assert len(cards["junk-shop"]["press"]) == sum(1 for ln in script.splitlines() if ln.strip() and not ln.startswith("#"))
+    # the moments lie inside the route: after its first press of the game proper, before its last
+    passes = [int(p["spec"][5:]) for p in cards["junk-shop"]["press"] if p["spec"].startswith("pass:")]
+    assert all(min(passes) < int(m["spec"][5:]) < max(passes) for m in groups["junk-shop"])
+    death = "config/pc_play_death.press"
+    presses = sp.power_on_presses(str(f), death)
+    lines = [ln for ln in (ROOT / death).read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    assert len(presses) == len(lines) and presses[0]["spec"] == lines[0].split()[0]
+    route, = [e for e in manifest if e.get("press_file") == death]     # the release entry of that route: its frame bound
+    assert all(int(m["spec"][5:]) < route["frames"] for m in groups[None])
+    assert sp.power_on_presses(str(f), None) == []
+    with pytest.raises(rf.SetupError, match="one input"):
+        sp.power_on_presses(str(rf.MOMENTS_FILE), death)
+    with pytest.raises(rf.SetupError):
+        sp.power_on_presses(str(f), "config/no_such_file.press")
