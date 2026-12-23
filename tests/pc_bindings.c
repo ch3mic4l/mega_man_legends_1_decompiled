@@ -1007,6 +1007,12 @@ static void scheme_pass(const char *when) {
     check_rules(&page, when);
     for (int key = 1; key < SDL_SCANCODE_COUNT; key++) check_input(&page, PC_BIND_KEYBOARD, key, when);
     check_input(&page, PC_BIND_MOUSE, SDL_BUTTON_RIGHT, when);
+    check_input(&page, PC_BIND_MOUSE, SDL_BUTTON_MIDDLE, when);
+    put(PC_BIND_MOUSE, SDL_BUTTON_LEFT, 1);
+    frame();
+    CHECK(mask == (pc_option(PC_OPT_SCHEME) ? PC_PAD_CROSS : 0) && pc_input_ok_held(), "%s: menu click %04x", when, mask);
+    put(PC_BIND_MOUSE, SDL_BUTTON_LEFT, 0);
+    frame();
 }
 
 static void schemes(void) {
@@ -1060,7 +1066,9 @@ static void schemes(void) {
             switches++;
         } else {
             read_shown(&before);
+            int attempts = 0;
             do {
+                CHECK(++attempts <= 100, "%s: no edit accepted", when);
                 int row = (int)rnd(17);
                 pc_bindings_label(row, label, sizeof(label));
                 bind(label, PC_BIND_KEYBOARD, SDL_SCANCODE_A + (int)rnd(26));

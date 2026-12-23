@@ -292,3 +292,13 @@ def test_a_label_from_the_raw_line_is_found(programs, tmp_path, files):
                 config[f"{section}.{key}"] = value
         raw[f.name] = {key: {config[key]} if config.get(key, "default") not in ("", "default") else defaults[key] for key in defaults}
     assert len(differing(raw, live)) > 100
+
+@pytest.mark.parametrize("source,old,new,said", [
+    ("src/pc/sdl/pad_sdl.c", "default_key(&map[i], modern_keys)", "map[i].fallback", "the page says"),
+    (MODEL, "if (paired(&table, row, column)) shown", "if (0) shown", "Right button gives"),
+    (MODEL, "    load();\n    pc_bind_let_go();", "    load();\n    config->keyboard_ok[0] = 0;\n    pc_bind_let_go();", "changed on return"),
+])
+def test_broken_scheme(tmp_path, source, old, new, said):
+    p = run(build(tmp_path, 0, (source, old, new)), tmp_path, "scheme")
+    assert p.returncode == 1 and said in p.stdout, p.stdout[-2000:] + p.stderr[-500:]
+    print(next(line for line in p.stdout.splitlines() if said in line))

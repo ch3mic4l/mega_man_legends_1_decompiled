@@ -12,6 +12,12 @@ static void probe_click(int button, int down) {
     pc_pad_sdl_handle_event(&e);
 }
 
+static void probe_scheme(int modern) {
+    if (pc_option_set(PC_OPT_SCHEME, modern)) abort();
+    pc_option_moment(PC_OPTION_ON_CLOSE);
+    if (pc_option(PC_OPT_SCHEME) != modern) abort();
+}
+
 static void probe_pass(int pass) {
     const char *start = getenv("SCHEME_START");
     if (!start) return;
@@ -30,9 +36,22 @@ static void probe_pass(int pass) {
         if (!Moji_start_stage_message(0, 2)) abort();
     }
     if (pass == 1) {
+        static PcUserConfig defaults;
+        pc_bindings_start(&defaults, "probe");
         SDL_Event focus = {0};
         focus.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
         pc_pad_sdl_handle_event(&focus);
+    }
+    if (getenv("SCHEME_DOOR")) {
+        /* Scripted pad drives the route. Sample a single SDL down through
+         * the entire transition, without feeding it back into navigation. */
+        if (pass == first) {
+            probe_scheme(1);
+            probe_click(SDL_BUTTON_LEFT, 1);
+        }
+        if (pass >= first)
+            printf("DOOR %d %d %d %d\n", pass, Game_stage, Game_work[0], pc_pad_sdl_mask());
+        return;
     }
     for (int i = 0; i < 5; i++) {
         MojiSlot *slot = &Moji_work[i];
@@ -50,13 +69,13 @@ static void probe_pass(int pass) {
         int layout = Game_work[0x54], clicks[3];
         for (int mode = 0; mode < 3; mode++) {
             Game_work[0x54] = mode == 2;
-            change_scheme(0, mode != 0);
+            probe_scheme(mode != 0);
             probe_click(SDL_BUTTON_LEFT, 1);
             clicks[mode] = pc_pad_sdl_mask();
             probe_click(SDL_BUTTON_LEFT, 0);
         }
         Game_work[0x54] = layout;
-        change_scheme(1, 0);
+        probe_scheme(0);
         printf("CLICK %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pass, Game_stage,
                Game_work[0], Game_work[1], msg, ask, wait, name, list, pl->fBD,
                clicks[0], clicks[1], clicks[2]);
@@ -65,7 +84,7 @@ static void probe_pass(int pass) {
             int layout = atoi(getenv("SCHEME_LAYOUT"));
             Game_work[0x54] = layout;
             Actor_pad_masks_load((CornerRec *)pl, layout);
-            change_scheme(0, 1);
+            probe_scheme(1);
             probe_click(SDL_BUTTON_LEFT, 1);
             probe_click(SDL_BUTTON_RIGHT, 1);
             SDL_Event key = {0};

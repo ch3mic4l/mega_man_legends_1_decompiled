@@ -69,10 +69,14 @@ def replay(work, label, script, end, card=None, first=0, layout=0, extra=()):
             "--press-file", press, "--trace-state", *extra]
     args += ["--card1", card, "--card1-scratch"] if card else ["--no-card1"]
     env = dict(os.environ, SCHEME_START=str(first), SCHEME_LAYOUT=str(layout))
+    if label == "door":
+        env["SCHEME_DOOR"] = "1"
     if label == "name":
         env["SCHEME_NAME"] = "1"
     result = subprocess.run(args, env=env,
                             stdout=subprocess.PIPE, text=True, check=True)
+    if label == "door":
+        return parsed(result.stdout, "DOOR ", first, end+2)
     if label == "lake":
         samples = parsed(result.stdout, "CLICK ", 57000, first)
         radio = [r for r in samples if r[4] and not r[5] and not r[9] & 0x60]
@@ -111,6 +115,17 @@ def holds(rows, stage, layout):
         raise ValueError("no look, shot, lock or movement")
 
 
+def door(rows, held):
+    # One sample in play on either side of both loads. Compare the
+    # single down with the fresh-click run, including stage and mode.
+    if (rows[0][2] != 3 or rows[-1][2] != 3 or rows[0][1] == rows[-1][1]
+            or {r[2] for r in rows[1:-1]} != {1, 2} or len(held) != len(rows)):
+        raise ValueError(("door boundary", rows[0], rows[-1], len(held)))
+    for sample, actual in zip(rows, held):
+        if sample[-3:] != (0, 32768, 32768) or actual != (*sample[:3], 32768):
+            raise ValueError(("door mask", sample, actual))
+
+
 def run(work):
     failures = []
     seen = set()
@@ -118,11 +133,16 @@ def run(work):
     def clicks(label, script, end, card=None, extra=()):
         rows = replay(work, label, script, end, card, extra=extra)
         states = {}
+        owner = 16384
         for t, stage, mode, sub, msg, ask, wait, name, items, flags, off, on, alt in rows:
             if off or on != alt or on not in (16384, 32768):
                 raise ValueError(("click", label, t, off, on, alt))
-            if (mode != 3 or ask) and on != 16384:
+            if mode in (1, 2):
+                if on != owner:
+                    raise ValueError(("load owner", label, t, owner, on))
+            elif (mode != 3 or ask) and on != 16384:
                 raise ValueError(("menu", label, t, on))
+            owner = on
             states.setdefault((mode, sub), t)
             cases = {"question": ask, "wait": wait and mode == 3 and not ask,
                      "list": items and msg > 1, "name": name, "map": mode in (7, 8),
@@ -135,6 +155,7 @@ def run(work):
                     if on != 16384:
                         failures.append((key, t, on))
         print(label, "first mode/step", states)
+        return rows
 
     clicks("barrier", Path("config/pc_play_area2_barrier.press").read_text(), 6802)
     try:
@@ -142,13 +163,29 @@ def run(work):
     except subprocess.CalledProcessError as error:
         print("name", error)
         failures.append("name")
-    for n in (0, 4):
+    for n in (0, 1, 2, 3, 4):
         script = PREFIX + "pass:740 START,6\n" + "".join(f"pass:{1240+i*100} DOWN,6\n" for i in range(n))
         clicks(f"page{n}", script + "pass:1750 CROSS,6\n", 2450)
     made = cards(work)
     shop = Path("config/pc_play_road_stage10_shop.press").read_text()
     load = "".join(s for s in shop.splitlines(True) if s.startswith("cd:"))
-    clicks("shop", shop, 11000, made[CITY])
+    route = clicks("shop", shop, 11000, made[CITY])
+    start = next(i for i, r in enumerate(route) if r[0] > 5200 and r[2] == 1 and route[i-1][2] == 3)
+    stop = next(i for i in range(start, len(route)) if route[i][2] == 3)
+    sample = route[start-1:stop+1]
+    held = replay(work, "door", shop, sample[-1][0]-1, made[CITY], sample[0][0])
+    door(sample, held)
+    print("door held and fresh", held[0], held[1], next(r for r in held if r[2] == 2), held[-1], len(held))
+    for fault, fresh, trial in (
+            ("missing", sample, held[:-1]),
+            ("lost fire", sample, [held[0], (*held[1][:3], 0), *held[2:]]),
+            ("fresh Cross", [sample[0], (*sample[1][:-2], 16384, 16384), *sample[2:]], held)):
+        try:
+            door(fresh, trial)
+        except ValueError as error:
+            print("rejected", fault, error)
+        else:
+            raise ValueError(("undetected", fault))
     clicks("map", load + "pass:7000 SELECT,6\n", 8100, made[CITY])
     save = load + "pass:7000 START,6\n" + "".join(f"pass:{7500+i*100} DOWN,6\n" for i in range(5))
     clicks("save", save + "pass:8200 CROSS,6\n", 10400, made[CITY], ("--save-anywhere",))
