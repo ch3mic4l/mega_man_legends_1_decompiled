@@ -557,3 +557,22 @@ def test_partial_or_broken_existing_brief_refused_and_names_free_name(tmp_path, 
     assert list(team.iterdir()) == [target]
     if existing_kind != "broken-symlink":
         assert target.read_text() == "sentinel"
+
+
+def test_a_long_name_gets_cut_briefs_that_name_each_other(tmp_path):
+    """m7-smalltools20a: a name too long for a file (tools/filenames.py) is cut and hashed; the tools' readers find it."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import checksummary
+    import filenames
+    names = ["x" * 240 + end for end in "12"]
+    r, team = run_mkbrief(tmp_path, "".join(f"brief({n!r}, None, 'T', 'Do {n[-1]}.', 'pytest', 'Look.', False)\n" for n in names), subdir=".team")
+    assert r.returncode == 0, r.stderr
+    assert len(list(team.iterdir())) == 4 and all(len(p.name) <= 180 for p in team.iterdir())
+    for n in names:
+        task = checksummary.find_brief(tmp_path, f"mml-m7-{n}-r1")
+        assert f"Do {n[-1]}." in task.read_text()
+        assert str(team / filenames.team_file(f"m7-{n}-r1", "report")) in task.read_text()
+        review = (team / filenames.team_file(f"m7-{n}-r1", "review-task")).read_text()
+        assert str(task) in review and str(team / filenames.team_file(f"m7-{n}-r1", "review")) in review
+    again, _ = run_mkbrief(tmp_path, f"brief({names[0]!r}, None, 'T', 'x', 'x', 'x', False)\n", subdir=".team")
+    assert again.returncode != 0 and "brief already exists" in again.stderr
