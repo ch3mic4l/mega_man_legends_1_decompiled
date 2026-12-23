@@ -171,5 +171,6 @@ void pc_render_scale_pass(u32 pass) {
             h ^= h >> 29;
         }
         printf("pc_game: pass %u ram=%016llx scale=%d\n", (unsigned)pass, (unsigned long long)h, pc_render_scale_now());
+        fflush(stdout);     /* whole lines only: in a log that also takes stderr, a line written there would cut a buffered one in two */
     }
 }

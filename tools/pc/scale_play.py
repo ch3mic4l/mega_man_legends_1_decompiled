@@ -79,10 +79,20 @@ def scale_args(scale, plan=()):
 
 
 def pass_rows(text):
-    """[(pass, RAM hash)] of a log's --trace-passes lines, and the scales the lines name in order of appearance."""
-    rows = [(int(p), h) for p, h, _ in PASS_RE.findall(text)]
-    scales = list(dict.fromkeys(int(s) for _, _, s in PASS_RE.findall(text)))
-    return rows, scales
+    """[(pass, RAM hash)] of a log's --trace-passes lines, the scales the lines name in order of appearance, and what is wrong
+    with the trace itself: a line that began and cannot be read (the log takes the game's stderr too, and a line from there
+    once cut a trace line in two: the pass was then missing from the list, not different), or passes out of order."""
+    found = PASS_RE.findall(text)
+    rows = [(int(p), h) for p, h, _ in found]
+    scales = list(dict.fromkeys(int(s) for _, _, s in found))
+    wrong = []
+    begun = text.count("pc_game: pass ")
+    if begun != len(rows):
+        wrong.append(f"{begun - len(rows)} of {begun} trace lines cannot be read")
+    back = [(x[0], y[0]) for x, y in zip(rows, rows[1:]) if y[0] <= x[0]]
+    if back:
+        wrong.append(f"the trace's passes are out of order: pass {back[0][1]} follows pass {back[0][0]}")
+    return rows, scales, wrong
 
 
 def first_differing_pass(ref, other):
@@ -173,7 +183,7 @@ class Run:
         self.text = log.read_text(errors="replace")
         self.ok = ok and f"frames {frames} reached" in msg
         self.log = log
-        self.passes, self.scales = pass_rows(self.text)
+        self.passes, self.scales, self.trace_wrong = pass_rows(self.text)
         self.chain = self.sound = None
         if self.ok:
             try:
@@ -213,6 +223,8 @@ def judge_definition(ref, run):
     problems, report = [], []
     if not ref.passes or len(ref.passes) < 100:
         problems.append(f"{ref.name}: only {len(ref.passes)} passes traced")
+    for x in (ref, run):    # a trace that is not whole is no evidence, whatever the comparison below says
+        problems += [f"{x.name}: {w}" for w in x.trace_wrong]
     why = first_differing_pass(ref.passes, run.passes)
     report.append(f"passes  {run.name}: {len(run.passes)} passes, " + ("RAM equal to off's on every pass" if why is None else f"DIFFERENT: {why}"))
     if why is not None:
