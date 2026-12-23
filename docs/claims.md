@@ -1089,6 +1089,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | doc-sweep | m7-docsweep20a r1: m7-docsweep20a r1 (mml-m7-docsweep20a-r1, 2026-12-23, BASE `61ab5c7572`; worktree `~/.cache/mml-tmp/docsweep/wt`, documents only): `docs/claims.md` (own row), `docs/design-2.0/glyphs.md`, `docs/design-2.0/save-timer.md`, `docs/lane-rules-naming.md`, `docs/hard/hard-m7-astrafar6.md`, `docs/hard/hard-m7-loopthresh1.md`, `docs/hard/hard-m7-f210ret1.md`, `docs/hard/hard-m7-fableswarm1.md` | released |
 | lane8 | m7-vkspeed20afix2 r1: tools/pc/vk_speed.sh, tests/vk_speed.c, docs/commands/pc.md (V14), local test: lane tip (orchestrator) | released |
 | vk-speed | m7-vkspeed20afix3 r1: tools/pc/vk_speed.sh, tools/pc/vk_speed.py, tools/pc/vk_speed_plants.py, docs/commands/pc.md (V14), local test: lane tip (orchestrator) | released |
+| fsr-link | m7-fsrlink20a r1: FSR opt-in link and context probe: tools/pc/configure_pc.py, tools/pc/win/configure_win.py, tools/pc/notices.py, tools/pc/fsr_link.py, tools/pc/fsr_link_test.cpp, src/pc/gpu/vk/ffx_loader.c, src/pc/gpu/vk/ffx_loader.h, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/test_fsr_link.py, docs/commands/pc.md, docs/legal.md, docs/design-2.0/upscalers-plan.md, Makefile | live |
 
 ## Coordination point: `game_80037534.c`
 
