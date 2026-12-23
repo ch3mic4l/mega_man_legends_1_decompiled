@@ -11,6 +11,7 @@ TWIN: a run with the crosshair left out of the program has the same game memory 
 
 tests/pc_crosshair_live.c writes the log this reads; nothing in it comes from crosshair.c. The page comes from the game's PutDrawEnv, the length of
 a shot from measured launches (tools/pc/crosshair.py on m7-crosshair20a: 18 steps of 25600/256), the list of actions from the game's action table."""
+from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 from pathlib import Path
@@ -304,17 +305,23 @@ def build(folder):
 
 def record(game, folder, case, on=True, mark=True):
     """One run: its log, read."""
-    from test_options_live import play
+    from test_options_live import DISC, DUMMY, Live
     name = f"{case}-{'on' if on else 'off'}{'' if mark else '-twin'}"
     script, args, _ = CASES[case](on)
     log = folder / f"{name}.log"
-    os.environ["LIVE_LOG"] = str(log)
-    os.environ.pop("MARK_OFF", None)
-    if not mark:
-        os.environ["MARK_OFF"] = "1"
+    log.unlink(missing_ok=True)
     scheme = "2.0" if on and case not in LATE_ON else "1.0"
     shots = Path(os.environ["GAME_WORK"]) / "shots" / name
-    run = play(game, folder / f"home-{name}", script, "--scale", "2", *args, "--option", f"controls.scheme={scheme}", shots=shots)
+    home = folder / f"home-{name}"
+    for path in (shots, home):
+        path.mkdir(parents=True, exist_ok=True)
+    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script,
+           "LIVE_SHOTS": str(shots), "LIVE_LOG": str(log), **({} if mark else {"MARK_OFF": "1"})}
+    if "--press-file" in args:      # beside a window only the recorder takes a press file
+        args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
+    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--scale", "2", *args,
+                           "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=2400)
+    run = Live(done.stdout, done.stderr, done.returncode)
     if run.code:
         lines = [x[:240] for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]
         raise ValueError(f"{name}: exit {run.code}\n" + "\n".join(lines) + "\n" + run.errors[-600:])
@@ -325,7 +332,10 @@ def record(game, folder, case, on=True, mark=True):
 
 
 def test(game, folder, case, twins=True):
-    log = record(game, folder, case)
+    runs = [(True, True), *([(True, False), (False, True), (False, False)] if twins else [])]
+    with ThreadPoolExecutor(len(runs)) as pool:
+        logs = [job.result() for job in [pool.submit(record, game, folder, case, *r) for r in runs]]
+    log = logs[0]
     pics = judge(log)
     bars = [p for p in pics if drawn(p)]
     print(f"{case}: {len(pics)} pictures judged, crosshair on {len(bars)}, largest error {max((p['off'] for p in bars), default=0):.2f} px, "
@@ -341,11 +351,11 @@ def test(game, folder, case, twins=True):
     if missing:
         raise ValueError(f"{case}: not gone through: {missing}")
     if twins:
-        twin(log, record(game, folder, case, mark=False))
-        off = record(game, folder, case, on=False)
+        twin(log, logs[1])
+        off = logs[2]
         if any(p["bars"] for k, p in off if k == "V"):
             raise ValueError(f"{case}: a crosshair with the option off")
-        twin(off, record(game, folder, case, on=False, mark=False))
+        twin(off, logs[3])
         print(f"{case}: twins equal, on {sum(k == 'P' for k, _ in log)} passes, off {sum(k == 'P' for k, _ in off)}; none drawn with the option off")
     print(f"{case} PASS")
 
