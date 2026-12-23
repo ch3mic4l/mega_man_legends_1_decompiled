@@ -2,7 +2,7 @@
 
 Part of [pc-port.md](pc-port.md), "Video"; a file of its own because that one is at the 512 KB limit.
 
-2.0's Skip cutscene without its drawn prompt (m7-skipcore20a; `docs/design-2.0/cutscene-skip.md`, option C). The option
+2.0's Skip cutscene (m7-skipcore20a; its drawn prompt m7-skipprompt20a; `docs/design-2.0/cutscene-skip.md`, option C). The option
 `game.skip_cutscenes`, off by default (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
 menu, a prompt or a skip ends at once and the handler only passes on; a button it kept from the game stays kept until it is let go. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
 already there, and edits port 1's buffer just before the game reads it.
@@ -30,3 +30,22 @@ already there, and edits port 1's buffer just before the game reads it.
 - **Tests:** `tests/test_pc_skip.py` (the states, random buttons compared in every pass, and each wait of the table, on a made-up game; the list of
   the game's pad readers against its code; the opening scene watched and skipped). `tools/pc/skip_compare.py` does the
   latter for its list of scenes: stage, position, money, items, flags, save and music must be equal.
+
+## The prompt on screen
+
+`src/pc/features/skip/skip_prompt.c`, a layer of the overlay (`docs/pc-port.md`, "Overlay layer"). It reads `pc_skip_state` once for each picture
+and changes nothing; while the state is hidden, and over the Options screen, it draws nothing.
+
+- **What it shows:** a window in the game's style with "Skip Cutscene", the input to hold and a ring. The ring is `progress` as it is.
+- **The input** is OK's on the device used last (`pc_glyph_ok`, `glyph_input.c`): on a gamepad the button's picture by the option "Button
+  pictures", with the keyboard or the mouse the input's name as the Key bindings page writes it. OK without an input of its own shows Cross's. A
+  device without any input for OK shows another device's. The shapes come from the game's font page, also when that page holds other pictures.
+- **While it skips:** "Skipping" and a full ring. A scene run fast has a black window, so nothing else is on it; the game's own skip keeps its picture.
+- **Place:** bottom right, above the play timer's strip, 8 of the game's pixels from the right edge. If a text box (`Moji_work`, frame included) has
+  rows in common with it, top right; if that is taken too, the lowest free rows between. Rows alone decide, because in "Stretch" the prompt
+  covers other columns. It moves only when a box would touch it; a new prompt starts at the bottom right. A closed box counts for 8 vertical
+  blanks more, since the picture on show is up to two passes old.
+- **Size:** in the game's pixels like all of the overlay, inside the game's picture at every window size and scaling mode, never in the black bars.
+- **Tests:** `tests/test_pc_skip_prompt.py` (the layer with a planted fault for each rule, then the opening scene with a scripted pad: its life, the
+  devices, a text box, window sizes and scaling modes, and no difference without Start). `tools/pc/skip_prompt_shots.py` takes pictures of
+  real scenes and compares whole routes, option off against on.
