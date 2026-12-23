@@ -124,7 +124,7 @@ static struct {
     u32 up_cmp_feats;       /* the features of those uploads (feats_of) */
     u32 feat_seen[FEAT_COUNT];      /* commands with the feature, in every frame */
     u32 feat_judged[FEAT_COUNT];    /* compared calls that hold such a command */
-    u32 reads_seen;         /* GP0(C0h) commands, in every mode */
+    u32 reads_seen;         /* GP0(C0h) commands, in every mode; these three count from the start of a session, as the rows do */
     GpuSelectStats stats;
     Row rows[256][SCOPE_COUNT];
 } s;
@@ -1878,6 +1878,9 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         }
         memset(&s.stats, 0, sizeof(s.stats));
         memset(s.rows, 0, sizeof(s.rows));
+        memset(s.feat_seen, 0, sizeof(s.feat_seen));     /* the feature lines count from here, as the rows do */
+        memset(s.feat_judged, 0, sizeof(s.feat_judged));
+        s.reads_seen = 0;
         s.first_named = 0;
         s.stray_events = 0;
         s.stray_trace = getenv("PC_GPUSELECT_STRAY") != NULL;

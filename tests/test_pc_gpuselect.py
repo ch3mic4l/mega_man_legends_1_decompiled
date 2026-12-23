@@ -133,7 +133,7 @@ SWITCH_MUTANTS = {
         "                s.stats.frames_compared++;\n                (void)compare_carried(was);\n"),
     # ... the report does not ask for the last compared frame; a change of mode does not ask
     # ---- m7-shadowscope20a: the lines for the semi-transparency modes, the mask bit, dithered lines and reads (case `feats`) ----
-    "feat-mode-of-the-draw-mode-for-a-textured-polygon": ("            mode = at < n ? (w[at] >> 21) & 3u : mode;", "            (void)at;"),
+    "feat-mode-of-the-draw-mode-for-a-textured-polygon": ("            mode = at < n ? (w[at] >> 21) & 3u : mode;", "            (void)at;\n            (void)n;"),
     "feat-mode-bits-one-off": ("        u32 mode = (env[0] >> 5) & 3u;", "        u32 mode = (env[0] >> 6) & 3u;"),
     "feat-mask-bits-exchanged": ("    feats |= (env[5] & 1u) != 0 ? 1u << FEAT_MASK_SET : 0u;\n    feats |= (env[5] & 2u) != 0 ? 1u << FEAT_MASK_CHECK : 0u;",
                                  "    feats |= (env[5] & 2u) != 0 ? 1u << FEAT_MASK_SET : 0u;\n    feats |= (env[5] & 1u) != 0 ? 1u << FEAT_MASK_CHECK : 0u;"),
