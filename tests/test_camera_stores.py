@@ -89,16 +89,24 @@ def address_writes(source, symbols):
         if 0x800A3958 <= addr < 0x800A3A3C or 0x800BC730 <= addr < 0x800BC7F0:
             names["D_"+label] = addr
     aliases = {}
+    pending = ""
     for num, line in enumerate(source.splitlines(), 1):
         if line == "}":
             aliases.clear()
+            pending = ""
         if line.lstrip().startswith("#") or line.endswith("\\"):
+            continue
+        line = pending + line
+        pending = ""
+        if re.fullmatch(r"\s*(?:(?:\w+\s+)+\*\s*)?\w+\s*=\s*", line):
+            pending = line
             continue
         for part in line.split(";"):
             stmt = part.strip()
             bind = re.fullmatch(r"(?:(?:\w+\s+)+\*\s*)?(\w+)\s*=\s*(.+)", stmt)
             if bind and bind[1] not in names and ("*" in stmt.partition("=")[0] or
-                    re.match(r"(?:\([^()]*\*\)\s*)?&?(?:Camera_work|Camera_eye_object|\w+)$", bind[2])):
+                    re.fullmatch(r"(?:\([^()]*\*\)\s*)?&?\w+(?:\[\w+\]|\s*\+\s*\w+)?", bind[2])
+                    or bind[2].startswith("PS1_P(")):
                 refs = [v for k in re.findall(r"\w+", bind[2]) if (v := aliases.get(k, names.get(k)))]
                 if refs:
                     aliases[bind[1]] = refs[0]
@@ -140,6 +148,9 @@ def test_address_coverage():
     assert paths
     check_addresses(((p.relative_to("src"), p.read_text()) for p in paths), table)
     for src in ["Motion *m = (Motion *)Camera_eye_object;\nm->f18 = 7;",
+                "u8 *m;\nm = &Camera_eye_object[0x18];\n*m = 9;",
+                "Motion *m =\n (Motion *)Camera_eye_object;\n++m->f18;",
+                "Motion *m;\nm = PS1_P(Motion, PS1_A(Camera_eye_object));\nm->f18 -= 2;",
                 "Motion *m;\nm = (Motion *)Camera_eye_object;\nm->f18 = 8;",
                 "u8 *p = D_800BC748;\n*p = 1;"]:
         with pytest.raises(AssertionError) as error:

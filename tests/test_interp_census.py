@@ -503,3 +503,35 @@ def test_refresh_values(tmp_path):
     path.write_bytes(gzip.compress((ROW[:-3]+f"{1 << 46} 0\n").encode()))
     refresh_rows(runs, tmp_path, ["aim"])
     assert runs["aim"][0][7] == 1 << 46
+
+
+def test_other_motion_and_orders():
+    import random
+    from collections import Counter
+    from tools.pc.interp_census import tightest, void_fall
+
+    rng = random.Random(2305)
+    for name, steps in [
+            ("jump", list(range(-64, 65, 2))*8),
+            ("lift", [24]*300 + [-24]*300),
+            ("land", [rng.randrange(1100, 2049) for _ in range(120)] + [0]*30),
+            ("reverse", ([1400]*80 + [-1400]*80)*3),
+            ("fall", [rng.randrange(1025, 2049) for _ in range(140)])]:
+        rows = []
+        y = 31000
+        for dy in [0, *steps]:
+            y = (y + dy + 32768) % 65536 - 32768
+            rows.append((None,)*8 + ((1, 5, rng.randrange(100), y, 3),))
+        print(name, void_fall(rows))
+        assert void_fall(rows) == (name == "fall")
+    for _ in range(40):
+        sets = [[(rng.randrange(65), rng.randrange(10)) for _ in range(n)]
+                for n in (1000, 100, 200)]
+        # Exhaust all integer pairs in order, allowing 1, 1 and 2 misses.
+        want = next((e, a) for e in range(9) for a in range(10)
+                    if all(sum(d > e*e or t > a for d, t in points) <= allowed
+                           for points, allowed in zip(sets, (1, 1, 2))))
+        cases = [(Counter(s), len(s), factor) for s, factor in zip(sets, (1000, 100, 100))]
+        rng.shuffle(cases)
+        assert tightest(cases) == want
+    print("40 exhaustive budget comparisons")
