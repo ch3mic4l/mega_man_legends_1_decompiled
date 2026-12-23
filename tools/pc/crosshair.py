@@ -16,8 +16,8 @@ DRIVER = """
     focused = true;
     if (++tick >= (unsigned)atoi(getenv("START"))) {
         seed = seed * 1664525u + 1013904223u;
-        motion_x = tick < 1530 ? 1 : (int)(seed >> 27) - 15;
-        motion_y = tick == (unsigned)atoi(getenv("START")) ? -40 : tick < 1530 ? 0 : tick % 32 == 0 ? (int)((seed >> 18) & 63) - 32 : 0;
+        motion_x = tick < (unsigned)atoi(getenv("START")) + 146 ? 1 : (int)(seed >> 27) - 15;
+        motion_y = tick == (unsigned)atoi(getenv("START")) ? atoi(getenv("TILT")) : tick < (unsigned)atoi(getenv("START")) + 146 ? 0 : tick % 32 == 0 ? (int)((seed >> 18) & 63) - 32 : 0;
     }
 """
 
@@ -33,7 +33,10 @@ extern u8 Pool_child_effect_records[];
 
 void watch_pass(void);
 void watch_pass(void) {
-    unsigned t = pc_hooks_frames_completed();
+    if (getenv("GENERATE")) return;
+    unsigned pass = pc_hooks_frames_completed();
+    unsigned offset = atoi(getenv("OFFSET"));
+    unsigned t = pass < offset ? 0 : pass - offset;
     int slot = atoi(getenv("SLOT"));
     if (slot != 1 && t == 1248) {
         extern void Stage_sync_player_sounds(void);
@@ -69,6 +72,7 @@ void watch_pass(void) {
                 pc_overlay_item_rect(&bad.item[2], &full, &rect);
                 fprintf(stderr, "FAULT %u %d %d\n", t, rect.x+rect.w/2, rect.y+rect.h/2);
             }
+            else fprintf(stderr, "FAULT %u hidden\n", t);
             memcpy(marks, saved, sizeof(saved));
         }
     }
@@ -80,7 +84,7 @@ void watch_pass(void) {
     }
     extern unsigned shot_count;
     if (t == FRAMES_END) fprintf(stderr, "TOTAL %u\n", shot_count);
-    fprintf(stderr, "STATE %u %llx\n", t, h);
+    fprintf(stderr, "STATE %u %llx\n", pass, h);
     if (!getenv("DRAW") || t < 1349) return;
     PcOverlay list;
     pc_overlay_clear(&list, NULL);
@@ -141,7 +145,20 @@ def build():
     subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], check=True)
 
 
-def replay(slot, draw):
+GAME = ["build/pc/pc_game", "--chd", "disks/us/MEGAMAN_LEGENDS.chd"]
+CARD = "crosshair.mcd"
+
+
+def make_card():
+    args = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS",
+            "--frames", "10000", "--save-at", "pass:8000", "0", "--save-card", CARD, "--save-stage", "5"]
+    proc = subprocess.run(GAME + args, env=dict(os.environ, GENERATE="1", START="20000"),
+                          capture_output=True, check=True, timeout=420)
+    if not any(b"pc_game: saved " in line and b"result 0" in line for line in proc.stdout.splitlines()):
+        raise ValueError(f"card not saved: {proc.stdout[-400:]!r}")
+
+
+def replay(slot, draw, offset, tilt):
     start = 1351 if slot == 1 else 1384
     route = BUILD / "shots.press"
     source = Path("config/pc_play_death.press").read_text()
@@ -150,15 +167,20 @@ def replay(slot, draw):
         raise ValueError(f"missing or repeated route cutoff {marker}")
     route.write_text(source.split(marker)[0])
     log = BUILD / f"shot-{slot}-{draw}.log"
-    env = dict(os.environ, SLOT=str(slot), START=str(start))
+    env = dict(os.environ, SLOT=str(slot), START=str(start + offset), OFFSET=str(offset), TILT=str(tilt))
     env.pop("DRAW", None)
     if draw:
         env["DRAW"] = "1"
     button = "SQUARE" if slot == 1 else "TRIANGLE"
     with log.open("w") as out:
-        cmd = ["build/pc/pc_game", "--chd", "disks/us/MEGAMAN_LEGENDS.chd", "--frames", str(FRAMES),
-               "--aim-2.0", "--press-file", str(route), "--press", f"pass:{start+5}", button + ",130"]
-        proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=180)
+        intro = ["--press-file", str(route)]
+        if offset:
+            intro = ["--card1", str(BUILD / "cards" / CARD), "--card1-scratch"]
+            for when, key in [(400,"START"), (700,"DOWN"), (800,"CROSS"), (1100,"CROSS"), (1300,"CROSS"), (1500,"CROSS")]:
+                intro.extend(["--press", f"cd:9+{when}", key])
+        cmd = GAME + ["--frames", str(FRAMES + offset),
+               "--aim-2.0", *intro, "--press", f"pass:{offset+start+5}", button + ",130"]
+        proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=420)
     lines = log.read_text().splitlines()
     if proc.returncode:
         print(*lines[-15:], sep="\n")
@@ -166,9 +188,9 @@ def replay(slot, draw):
     return lines
 
 
-def chain(lines):
+def chain(lines, offset):
     rows = [line.split()[1:] for line in lines if line.startswith("STATE ")]
-    if len(rows) != FRAMES + 1:
+    if len(rows) != FRAMES + offset + 1:
         raise ValueError("incomplete pass history")
     for i, (t, h) in enumerate(rows):
         if int(t) != i or not int(h, 16):
@@ -191,7 +213,7 @@ def project(view, point):
     return x/65536 + h*xyz[0]/xyz[2], y/65536 + h*xyz[1]/xyz[2]
 
 
-def measure(lines, slot):
+def measure(lines, slot, expected_stage):
     views, marks, shots, faults, costs = {}, {}, {}, {}, []
     totals = []
     current = 1348
@@ -202,14 +224,18 @@ def measure(lines, slot):
             totals.append(int(line[6:]))
         elif tag == "COST":
             t, stage, us = fields
-            if int(t) != 1349 + len(costs) or int(stage) != 0 or not 0 <= float(us) < math.inf:
+            if int(t) != 1349 + len(costs) or int(stage) != expected_stage or not 0 <= float(us) < math.inf:
                 raise ValueError(line)
             costs.append(float(us))
         elif tag == "FAULT":
-            t, x, y = map(int, fields)
+            t = int(fields[0])
             if t in faults or t != current + 1:
                 raise ValueError(line)
-            faults[t] = x, y
+            if fields[1:] == ["hidden"]:
+                faults[t] = None
+            else:
+                x, y = map(int, fields[1:])
+                faults[t] = x, y
         elif tag == "VIEW":
             t, n, *data = map(int, fields)
             if t != current + 1 or t in views or n not in (0, 4) or len(data) != (18 if n else 16):
@@ -253,16 +279,16 @@ def measure(lines, slot):
         truth = project(views[t], last[:3])
         delta = [a-b for a,b in zip(truth, marks[t], strict=True)]
         errors.append(delta)
-        faulty.append(math.dist(truth, faults[t]))
+        faulty.append(math.dist(truth, faults[t]) if faults[t] else None)
         print("launch", slot, t, k, origin, "last", end, last[:3], "enemy", last[-1],
-              "mark", marks[t], "error %.3f no-map %.3f" % (math.hypot(*delta), faulty[-1]))
+              "mark", marks[t], "error %.3f" % math.hypot(*delta), "no-map", faulty[-1])
     if slot in (2, 6):
         if len(errors) < 2:
             raise ValueError("missing spread series")
         error = math.hypot(*(sum(axis)/len(errors) for axis in zip(*errors)))
     else:
         error = max(math.hypot(*d) for d in errors)
-    return error, max(faulty)
+    return error, max((d for d in faulty if d is not None), default=0)
 
 
 def limit(error):
@@ -270,37 +296,53 @@ def limit(error):
         raise ValueError(f"error {error!r} exceeds 4 PS1 pixels")
 
 
+def trial(slot, offset, tilt):
+    stage = 5 if offset else 0
+    print("trial", stage, slot, tilt)
+    on = replay(slot, True, offset, tilt)
+    a, b = chain(on, offset), chain(replay(slot, False, offset, tilt), offset)
+    twin(a, b)
+    print("twin", slot, len(a), "passes equal")
+    b[1400] = (b[1400][0], "0")
+    try:
+        twin(a, b)
+    except ValueError as exc:
+        print("planted state:", exc)
+    else:
+        raise ValueError("missed state change")
+    for line in on:
+        if line.startswith(("SHOT ", "VIEW ", "FAULT ")) and 1390 <= int(line.split()[1]) <= 1401:
+            print(line)
+    result = measure(on, slot, stage)
+    spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
+    t, k = map(int, spawn[1:3])
+    for prefix in ("STATE ", "VIEW ", "TOTAL ", f"FAULT {t} ", f"SHOT {t} {k} ", f"SHOT {t+1} {k} "):
+        missing = on.copy()
+        del missing[next(i for i, line in enumerate(on) if line.startswith(prefix))]
+        try:
+            if prefix == "STATE ":
+                chain(missing, offset)
+            else:
+                measure(missing, slot, stage)
+        except ValueError as exc:
+            print("planted omission", prefix, exc)
+        else:
+            raise ValueError(f"accepted missing {prefix}row")
+    return result
 if __name__ == "__main__":
     build()
-    runs = []
-    for slot in (1, 2, 5, 6, 10):
-        on = replay(slot, True)
-        a, b = chain(on), chain(replay(slot, False))
-        twin(a, b)
-        print("twin", slot, len(a), "passes equal")
-        b[1400] = (b[1400][0], "0")
+    results = []
+    failures = []
+    for slot, offset, tilt in [(i, 0, -40) for i in (1, 2, 5, 6, 10)] + [(1, 0, 120), (1, 5600, 0)]:
         try:
-            twin(a, b)
-        except ValueError as exc:
-            print("planted state:", exc)
-        else:
-            raise ValueError("missed state change")
-        spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
-        t, k = map(int, spawn[1:3])
-        for prefix in ("STATE ", "VIEW ", "TOTAL ", f"FAULT {t} ", f"SHOT {t} {k} ", f"SHOT {t+1} {k} "):
-            missing = on.copy()
-            del missing[next(i for i, line in enumerate(on) if line.startswith(prefix))]
-            try:
-                if prefix == "STATE ":
-                    chain(missing)
-                else:
-                    measure(missing, slot)
-            except ValueError as exc:
-                print("planted omission", prefix, exc)
-            else:
-                raise ValueError(f"accepted missing {prefix}row")
-        runs.append((on, slot))
-    results = [measure(lines, slot) for lines, slot in runs]
+            if offset:
+                make_card()
+            results.append(trial(slot, offset, tilt))
+        except Exception as exc:
+            print("FAILED", slot, offset, tilt, repr(exc))
+            failures.append((slot, offset, tilt))
+    if failures:
+        raise ValueError(f"failed trials {failures}")
     peak = max(error for error, _ in results)
     fault = max(fault for _, fault in results)
     limit(peak)
