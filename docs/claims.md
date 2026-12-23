@@ -1038,7 +1038,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | crosshair | m7-crosshair20a r1: src/pc/features/aim/crosshair.c src/pc/features/aim/crosshair.h src/pc/game/frontend.c src/pc/game/pc_main.c tools/pc/crosshair.py docs/pc-port.md | released |
 | crosshair | m7-crosshair20afix1 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py tests/test_crosshair.py docs/pc-port.md | released |
 | crosshair | m7-crosshair20afix2 r1: tools/pc/crosshair.py docs/pc-port.md | released |
-| crosshair | m7-crosshair20afix3 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py docs/pc-port.md | live |
+| crosshair | m7-crosshair20afix3 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py docs/pc-port.md | released |
 
 ## Coordination point: `game_80037534.c`
 
