@@ -195,7 +195,7 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
         audit = KEYS.read_text()
         other = audit.replace("\n#define N8_AUDIT\n", "\n#define N8_AUDIT\n#define N9_OTHER_ROUTE\n")
         assert other != audit
-        for name in ["audit2", *elements.PLANTS]:
+        for name in ["audit2", *elements.PLANT_SCENES]:
             KEYS.write_text(other if name == "audit2" else elements.plant(other, name))
             build(name)
         KEYS.write_bytes(saved[KEYS])
@@ -277,7 +277,7 @@ def measure():
     print("measure-exit audit2", second.returncode)
     attempt("N9 death", lambda: elements.require_scenes(
         "death", elements.require(second.stdout, "death", measure=True)[0]))
-    for name in elements.PLANTS:
+    for name in elements.PLANT_SCENES:
         planted = play_plant(name, "measure")
         attempt("plant " + name, lambda: elements.require_plant(name, planted.returncode, planted.stdout, planted.stderr))
     sys.exit(3)
@@ -349,7 +349,7 @@ def play_plant(name, tag):
 
 
 def fight():
-    """N9's second route: the twins, the observer and the three planted wrong joins."""
+    """N9's second route: the twins, the observer and the three planted faults of the game run."""
     traces = {}
     for name in ("base", "off", "on", "audit2"):
         path, result = play(name, FIGHT, FIGHT_END, "fight", check=True,
@@ -362,7 +362,7 @@ def fight():
         compare(traces["base"], traces[name])
         subprocess.run([sys.executable, "tools/statecmp.py", "lines",
                         "build/base-fight.jev", f"build/{name}-fight.jev"], check=True)
-    for name in elements.PLANTS:
+    for name in elements.PLANT_SCENES:
         result = play_plant(name, "fight")
         elements.require_plant(name, result.returncode, result.stdout, result.stderr)
 

@@ -65,7 +65,10 @@ REVIEWED = {
     ("death", "shadow", "20/03", 1387, 128): (1, "ground", GROUND),
 }
 
-# One wrong join each; the observer must go red on every one.
+# One fault of the store each; the observer must go red on every one. queue_shifted joins a queue element to the
+# record of its neighbour: it needs two queue elements in one pass, which no route we have holds (the census of nine
+# routes: at most one), so it runs against the synthetic test only (SYNTHETIC_ONLY). queue_record_shifted is the
+# shift one element can show: the allocator's record lands one queue place late, and the drawn element finds none.
 PLANT_AT = "    unsigned why = PC_ELEMENT_NO_RECORD;\n"
 PLANTS = {
     "shadows_swapped": (PLANT_AT, """    static Pending planted;
@@ -83,6 +86,8 @@ PLANTS = {
         q = &planted;
     }
 """ + PLANT_AT),
+    "queue_record_shifted": ("    Pending *p = pend(queue, QUEUE, index, stepping);\n",
+                             "    Pending *p = pend(queue, QUEUE, index + 1, stepping);\n"),
     "slot_rejoined": ("""    if (free_slot) {
         *free_slot = live ? (Slot){record, (const unsigned char *)record + offset, ++serial} : (Slot){0};
     }
@@ -272,14 +277,19 @@ def require_plant(name, returncode, stdout, stderr):
 # The route each plant runs on and the figure of that route's unplanted run that shows its scene is there: the fight
 # has no queued sprite, the Kattelox replay has (the first ones before pass 1600).
 PLANT_SCENES = {"shadows_swapped": ("death", "shadow_pairs"), "slot_rejoined": ("death", "retakes"),
-                "queue_shifted": ("kattelox", "queue_pairs")}
+                "queue_record_shifted": ("kattelox", "queue_keyed")}
+SYNTHETIC_ONLY = {"queue_shifted": "queue_pairs"}
 
 
 def require_scenes(route, totals):
     """The plants need their scenes in the unplanted run of the same route."""
     fields = [field for plant, (where, field) in PLANT_SCENES.items() if where == route]
-    if PLANT_SCENES.keys() != PLANTS.keys() or not fields:
+    if PLANT_SCENES.keys() | SYNTHETIC_ONLY.keys() != PLANTS.keys() or PLANT_SCENES.keys() & SYNTHETIC_ONLY.keys() or not fields:
         raise ValueError(("plants without a route, or a route without a plant", route))
+    for name, field in SYNTHETIC_ONLY.items():
+        # The day a route holds the scene, the plant belongs in the game run: red until it is moved there.
+        if totals[field] > 0:
+            raise ValueError(("a synthetic-only plant has its scene on this route", name, route, field, totals[field]))
     for field in fields:
         if totals[field] <= 0:
             raise ValueError(("route has no scene for a planted fault", route, field))

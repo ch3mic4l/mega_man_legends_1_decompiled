@@ -38,7 +38,7 @@ def test_planted_fault(tmp_path, name):
 def test_plant_anchor():
     with pytest.raises(ValueError):
         elements.plant("no anchor here", "queue_shifted")
-    assert set(elements.PLANTS) == {"shadows_swapped", "queue_shifted", "slot_rejoined"}
+    assert set(elements.PLANTS) == {"shadows_swapped", "queue_shifted", "queue_record_shifted", "slot_rejoined"}
 
 
 # file -> hook -> lines expected. From the game's code, not from the store: nine indirect calls in the pool walks,
@@ -108,7 +108,7 @@ def capture(pairs, joined=None, failures=0, shadow=None):
             f"no_step_owner={1 if site == 'shadow' else 0}/{1 if site == 'shadow' else 0} no_record={1 if site == 'shadow' else 0}/"
             f"{1 if site == 'shadow' else 0} unknown_owner=0/0 full=0/0")
         lines.append(row)
-    lines.append(f"N9 frames=9 pairs={len(pairs)} retakes=1 shadow_pairs=1 queue_pairs=1 queue_most=2 failures={failures}")
+    lines.append(f"N9 frames=9 pairs={len(pairs)} retakes=1 shadow_pairs=1 queue_keyed=1 queue_pairs=1 queue_most=2 failures={failures}")
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -168,18 +168,18 @@ def test_require(monkeypatch, capsys):
 
 
 def test_require_plant_and_scenes():
-    out, err = b"N9 frames=9 pairs=1 retakes=1 shadow_pairs=1 queue_pairs=1 queue_most=2 failures=3\n", b"N9 mismatch pass=4 line=7\n"
+    out, err = b"N9 frames=9 pairs=1 retakes=1 shadow_pairs=1 queue_keyed=1 queue_pairs=1 queue_most=2 failures=3\n", b"N9 mismatch pass=4 line=7\n"
     elements.require_plant("x", 2, out, err)
     for code, stdout, stderr in ((0, out, err), (2, out, b""), (2, b"", err), (-6, out, err),
                                  (2, out.replace(b"failures=3", b"failures=0"), err)):
         with pytest.raises(ValueError):
             elements.require_plant("x", code, stdout, stderr)
-    full = {"retakes": 1, "shadow_pairs": 1, "queue_pairs": 1}
+    full = {"retakes": 1, "shadow_pairs": 1, "queue_keyed": 1, "queue_pairs": 0}
     elements.require_scenes("death", full)
     elements.require_scenes("kattelox", full)
     # Each route answers for its own plants' scenes, and only for those.
-    for route, field, red in (("death", "retakes", True), ("death", "shadow_pairs", True), ("death", "queue_pairs", False),
-                              ("kattelox", "queue_pairs", True), ("kattelox", "retakes", False)):
+    for route, field, red in (("death", "retakes", True), ("death", "shadow_pairs", True), ("death", "queue_keyed", False),
+                              ("kattelox", "queue_keyed", True), ("kattelox", "retakes", False)):
         try:
             elements.require_scenes(route, {**full, field: 0})
             assert not red, (route, field)
@@ -187,7 +187,12 @@ def test_require_plant_and_scenes():
             assert red, (route, field)
     with pytest.raises(ValueError):
         elements.require_scenes("elsewhere", full)
-    assert set(elements.PLANT_SCENES) == set(elements.PLANTS)
+    # A route that holds two queue elements in one pass makes the synthetic-only plant a game plant: red until moved.
+    for route in ("death", "kattelox"):
+        with pytest.raises(ValueError):
+            elements.require_scenes(route, {**full, "queue_pairs": 1})
+    assert set(elements.PLANT_SCENES) | set(elements.SYNTHETIC_ONLY) == set(elements.PLANTS)
+    assert not set(elements.PLANT_SCENES) & set(elements.SYNTHETIC_ONLY)
 
 
 def test_limits_cover_both_routes():
