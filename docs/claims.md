@@ -1071,7 +1071,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | review-tree | m7-reviewtree20a r1: tools/orch/report_tree.py, config/servbot.yaml, tests/test_servbot_config.py, tests/test_revlint_job.py, tests/test_report_tree.py, config/gate_pytest.tsv, docs/commands.md, docs/commands/orch.md, docs/claims.md | released |
 | review-tree | m7-reviewtree20afix1 r1: tools/orch/report_tree.py, tests/test_report_tree.py, docs/claims.md | released |
 | wait-out | m7-waitout20a r1: m7-waitout20a r1 (mml-m7-waitout20a-r1, 2026-12-23, BASE `116dfa498f`): `docs/claims.md` (own row), `config/servbot.yaml` (`review_rangelint_wait` and `review_lint_wait` only), `docs/lane-rules.md` (Reviewer rules Lean reviews), `docs/team.md` (Review range-lint batch), `tests/test_servbot_config.py`; local test: lane tip (orchestrator) | released |
-| tip-guard | m7-tipguard20a r1: m7-tipguard20a r1: tools/orch/tipguard.py, tools/orch/tippick.py, tools/orch_automerge.py, tests/test_orch_tipguard.py, tests/test_orch_tippick.py, tests/test_orch_automerge.py, tests/test_orch_mjs.py, tests/test_orch_batchmerge.py, tests/test_mergeharden.py, docs/commands/orch.md; local test: lane tip (orchestrator) | live: commits without a task name, judged by the reviewed range |
+| tip-guard | m7-tipguard20a r1: m7-tipguard20a r1: tools/orch/tipguard.py, tools/orch/tippick.py, tools/orch_automerge.py, tests/test_orch_tipguard.py, tests/test_orch_tippick.py, tests/test_orch_automerge.py, tests/test_orch_mjs.py, tests/test_orch_batchmerge.py, tests/test_mergeharden.py, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
