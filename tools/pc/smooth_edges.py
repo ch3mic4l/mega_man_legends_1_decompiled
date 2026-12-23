@@ -19,7 +19,7 @@ pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage s
             * something changed: a picture with a scene in it that is the same on and off is a failure.
           --sheets DIR (outside the checkout: game output): the picture sheets for people.
 moments   the same rules, without the comparison with BASE, on captures made here at other moments (MOMENTS below: the save screen's pages,
-          a fight, the game over, the title after it, the shop's choice and list, a START page, indoors. Two of them that show one
+          a fight, the game over, the title after it, the shop's choice and list, a START page, indoors). Two of them that show one
           picture are a failure: a moment was not reached.
 states    pc_game headless, one run from power-on and one per card (scale_play.py's groups): the original renderer against the Vulkan
           one at each scale with the option on, and one run with the option switched at 7 random vblanks. THE DEFINITION: with the
