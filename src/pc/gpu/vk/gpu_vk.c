@@ -1978,6 +1978,7 @@ int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made) {
     if (!g.ready || g.failed) {
         return 0;
     }
+    batch_emit();       /* first: what still waits is drawn into the image, which changes its layout */
     if (g.layouts[0] != SAMPLE && transfer_begin()) {   /* the presenter samples it; the next use here takes it back from there */
         prepare_images(SAMPLE, 0, 0, 0);
     }
