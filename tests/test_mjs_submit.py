@@ -569,7 +569,7 @@ def test_two_racing_submitters_push_once_and_both_get_their_ref(mirror, monkeypa
         except BaseException as error:  # noqa: BLE001 - reported below
             errors.append(error)
 
-    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',)) for i in (1, 2)]
+    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',), daemon=True) for i in (1, 2)]
     for t in threads:
         t.start()
     for t in threads:
