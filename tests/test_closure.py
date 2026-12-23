@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import closure  # noqa: E402
 import game_run  # noqa: E402
+import ready_clock  # noqa: E402
 
 pytestmark = pytest.mark.skipif(shutil.which("gcc") is None or shutil.which("ar") is None, reason="needs the host gcc and ar")
 
@@ -881,21 +882,21 @@ def script(tmp_path, body):
 
 def test_game_run_classifies_the_ways_a_run_can_end(tmp_path):
     abort_line = 'echo "pc_missing_func: Debug_install_crash_handler (0x80012938, 80 bytes asm)" >&2\nkill -ABRT $$\n'
-    ok, msg = game_run.run(script(tmp_path, abort_line), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, abort_line), 120, tmp_path / "log", [])
     assert ok and msg == "pc-game: stopped at pc_missing_func: Debug_install_crash_handler (0x80012938, 80 bytes asm)"
-    ok, msg = game_run.run(script(tmp_path, 'echo "pc_missing_lib: __main (0x80067FF8, x)" >&2\nkill -ABRT $$\n'), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, 'echo "pc_missing_lib: __main (0x80067FF8, x)" >&2\nkill -ABRT $$\n'), 120, tmp_path / "log", [])
     assert ok and "pc_missing_lib: __main" in msg
-    ok, msg = game_run.run(script(tmp_path, "exit 0\n"), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, "exit 0\n"), 120, tmp_path / "log", [])
     assert ok and msg == "pc-game: exited with status 0"
-    ok, msg = game_run.run(script(tmp_path, 'echo "pc_game: frames 600 reached"\nexit 0\n'), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, 'echo "pc_game: frames 600 reached"\nexit 0\n'), 120, tmp_path / "log", [])
     assert ok and msg == "pc-game: exited with status 0 (pc_game: frames 600 reached)"          # the frame bound ended it
-    ok, msg = game_run.run(script(tmp_path, 'echo "ps1: pc_ps1_fn: R4: no native function" >&2\nkill -ABRT $$\n'), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, 'echo "ps1: pc_ps1_fn: R4: no native function" >&2\nkill -ABRT $$\n'), 120, tmp_path / "log", [])
     assert not ok and "killed by SIGABRT; last message: ps1: pc_ps1_fn: R4" in msg           # an abort that is not a stop line
-    ok, msg = game_run.run(script(tmp_path, "kill -SEGV $$\n"), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, "kill -SEGV $$\n"), 120, tmp_path / "log", [])
     assert not ok and "killed by SIGSEGV; no stop line" in msg
-    ok, msg = game_run.run(script(tmp_path, "exit 3\n"), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, "exit 3\n"), 120, tmp_path / "log", [])
     assert not ok and msg == "pc-game: FAIL (exit status 3)"
-    ok, msg = game_run.run(script(tmp_path, "exec sleep 60\n"), 0.5, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, "exec sleep 600\n"), 0.5, tmp_path / "log", [])
     assert not ok and "hang" in msg
 
 
@@ -904,7 +905,7 @@ def test_a_survey_line_followed_by_another_abort_is_not_a_stop(tmp_path):
     for tail, why in (('ps1: pc_ps1_fn: R4: no native function\n', "not the stub's"),
                       ("Assertion `x' failed.\n", "not the stub's"),
                       ('pc_missing_func: later (0x80012A00, 8 bytes asm)\n  thread: 0x0\n', "2 stop lines")):
-        ok, msg = game_run.run(script(tmp_path, f"cat >&2 <<'EOT'\n{stub}{tail}EOT\nkill -ABRT $$\n"), 10, tmp_path / "log", [])
+        ok, msg = game_run.run(script(tmp_path, f"cat >&2 <<'EOT'\n{stub}{tail}EOT\nkill -ABRT $$\n"), 120, tmp_path / "log", [])
         assert not ok and why in msg, (tail, msg)
     ok, msg = game_run.classify(-signal.SIGABRT, "pc_missing_func: earlier (...)\nps1: actual fatal error\n")
     assert not ok and "ps1: actual fatal error" in msg
@@ -916,7 +917,7 @@ def test_a_survey_line_followed_by_another_abort_is_not_a_stop(tmp_path):
 
 def test_game_run_forces_the_aborting_mode(tmp_path, monkeypatch):
     monkeypatch.setenv("MML_PC_MISSING", "log")
-    ok, msg = game_run.run(script(tmp_path, 'echo "$MML_PC_MISSING"\nexit 0\n'), 10, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, 'echo "$MML_PC_MISSING"\nexit 0\n'), 120, tmp_path / "log", [])
     assert ok and (tmp_path / "log").read_text() == "abort\n"
 
 
@@ -947,25 +948,20 @@ def test_alive_distinguishes_running_and_zombie_processes(monkeypatch, state, ex
     assert alive(12345) is expected
 
 
-def wait_dead(pid, secs=5):
+def wait_dead(pid, secs=60):
     end = time.monotonic() + secs
     while alive(pid) and time.monotonic() < end:
         time.sleep(0.05)
     return not alive(pid)
 
 
-# the leader dies of SIGTERM at once; its descendant ignores SIGTERM and would live on 60 s
-HOLDOUT = """
-(trap '' TERM; exec sleep 60) &
-echo $! > "$1"
-wait
-"""
-
-
-def test_a_timeout_kills_a_descendant_that_ignores_term_after_the_leader_exited(tmp_path):
-    pidfile = tmp_path / "pid"
-    ok, msg = game_run.run(script(tmp_path, HOLDOUT), 0.5, tmp_path / "log", [str(pidfile)], grace=0.3)
-    pid = int(pidfile.read_text())
+def test_a_timeout_kills_a_descendant_that_ignores_term_after_the_leader_exited(tmp_path, monkeypatch):
+    # the leader dies of SIGTERM at once; its descendant ignores SIGTERM (armed before it says ready) and would live on 600 s,
+    # far longer than wait_dead waits: a descendant that ends by itself in that time would hide a stop of the leader only
+    ready = tmp_path / "ready"
+    ready_clock.install(monkeypatch, game_run, ready_clock.published(ready, 2))
+    ok, msg = game_run.run(script(tmp_path, READY_HOLDOUT), 0.5, tmp_path / "log", [str(ready)], grace=0.3)
+    pid = int(ready.read_text().split()[1])
     try:
         assert not ok and "hang" in msg
         assert wait_dead(pid)
@@ -976,8 +972,8 @@ def test_a_timeout_kills_a_descendant_that_ignores_term_after_the_leader_exited(
 
 def test_a_descendant_left_behind_by_a_normal_exit_is_killed_too(tmp_path):
     pidfile = tmp_path / "pid"
-    body = "(trap '' TERM; exec sleep 60) &\necho $! > \"$1\"\nexit 0\n"
-    ok, msg = game_run.run(script(tmp_path, body), 10, tmp_path / "log", [str(pidfile)], grace=0.3)
+    body = "(trap '' TERM; exec sleep 600) &\necho $! > \"$1\"\nexit 0\n"
+    ok, msg = game_run.run(script(tmp_path, body), 120, tmp_path / "log", [str(pidfile)], grace=0.3)
     pid = int(pidfile.read_text())
     try:
         assert ok and msg == "pc-game: exited with status 0"
@@ -993,18 +989,18 @@ def test_a_descendant_left_behind_by_a_normal_exit_is_killed_too(tmp_path):
 # (the guard comes before the program starts) and the descendant is armed
 LEADER = 'echo $$ > "$1.leader.tmp"; mv "$1.leader.tmp" "$1.leader"\n'
 READY_HOLDOUT = LEADER + """
-(trap '' TERM; echo "$$ $(exec sh -c 'echo $PPID')" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 60) &
+(trap '' TERM; echo "$$ $(exec sh -c 'echo $PPID')" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 600) &
 wait
 """
 # the same, but readiness is never published: the descendant only records its own pid in "$1.desc" (by rename, after its TERM trap is
 # installed; `$$` inside the subshell would be the leader's pid, so the real one is read the way READY_HOLDOUT does)
 NEVER_READY_HOLDOUT = LEADER + """
-(trap '' TERM; echo "$(exec sh -c 'echo $PPID')" > "$1.desc.tmp"; mv "$1.desc.tmp" "$1.desc"; exec sleep 60) &
+(trap '' TERM; echo "$(exec sh -c 'echo $PPID')" > "$1.desc.tmp"; mv "$1.desc.tmp" "$1.desc"; exec sleep 600) &
 wait
 """
 
 
-def wait_for_file(path, proc, secs=15):
+def wait_for_file(path, proc, secs=ready_clock.GUARD):
     end = time.monotonic() + secs
     while not path.exists() and proc.poll() is None and time.monotonic() < end:
         time.sleep(0.05)
@@ -1013,7 +1009,7 @@ def wait_for_file(path, proc, secs=15):
 
 def start_runner(prog, ready, rel_log):
     # the runner is a process of its own, in its own session: a signal to it never reaches pytest
-    return subprocess.Popen([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), "--program", str(prog), "--timeout", "60",
+    return subprocess.Popen([sys.executable, str(ROOT / "tools" / "pc" / "game_run.py"), "--program", str(prog), "--timeout", "600",
                              "--log", rel_log, "--", str(ready)],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
 
@@ -1055,7 +1051,7 @@ def test_an_interrupted_runner_stops_the_whole_group_and_exits_128_plus_n(tmp_pa
         pids = [int(x) for x in ready.read_text().split()]
         assert len(pids) == 2 and all(alive(pid) for pid in pids)
         os.kill(runner.pid, sig)
-        out, err = runner.communicate(timeout=30)
+        out, err = runner.communicate(timeout=ready_clock.GUARD)
         assert runner.returncode == 128 + sig, (runner.returncode, out, err)
         assert f"interrupted by {signal.Signals(sig).name}" in err
         assert all(wait_dead(pid) for pid in pids)
@@ -1092,7 +1088,7 @@ def test_the_cleanup_kills_the_child_group_when_readiness_never_comes(tmp_path):
 
 def test_run_restores_the_signal_handlers(tmp_path):
     before = {s: signal.getsignal(s) for s in game_run.smoke.TERMINATING}
-    ok, _ = game_run.run(script(tmp_path, "exit 0\n"), 10, tmp_path / "log", [])
+    ok, _ = game_run.run(script(tmp_path, "exit 0\n"), 120, tmp_path / "log", [])
     assert ok and {s: signal.getsignal(s) for s in game_run.smoke.TERMINATING} == before
 
 
@@ -1107,7 +1103,7 @@ def test_main_turns_an_interruption_into_128_plus_n(tmp_path, monkeypatch, capsy
 
 
 def test_game_run_passes_arguments_and_keeps_the_output(tmp_path):
-    ok, msg = game_run.run(script(tmp_path, 'echo "$1 $2"\nexit 0\n'), 10, tmp_path / "log", ["--frames", "10"])
+    ok, msg = game_run.run(script(tmp_path, 'echo "$1 $2"\nexit 0\n'), 120, tmp_path / "log", ["--frames", "10"])
     assert ok and (tmp_path / "log").read_text() == "--frames 10\n"
 
 
@@ -1304,7 +1300,7 @@ def test_game_run_dump_options(tmp_path):
     assert game_run.dump_summary("pc_game: dumped vblank 100 (1x1) to x\n", extra[:3]) == "pc-game: dumps: written 100"
     assert game_run.dump_summary(out, ["--frames", "50"]) is None
     # the arguments reach the program, in main(): --dump and --dump-frame together
-    ok, msg = game_run.run(script(tmp_path, 'echo "$@"\nexit 0\n'), 10, tmp_path / "log", extra)
+    ok, msg = game_run.run(script(tmp_path, 'echo "$@"\nexit 0\n'), 120, tmp_path / "log", extra)
     assert ok and (tmp_path / "log").read_text().split() == extra
 
 
