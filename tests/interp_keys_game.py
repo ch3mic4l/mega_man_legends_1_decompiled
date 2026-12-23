@@ -267,10 +267,13 @@ def states(path, end, reason="end_pass"):
 
 
 def scene_states(path, frames, least):
-    """A scene's last leg, run to its own end: every pass of it, at least LEAST and never more than the entry's frames."""
+    """A scene's last leg, run to its own end: every pass of it, at least LEAST and never more than the entry's frames
+    plus one. A run that ends by --frames N writes the state line at the top of pass N+1 before the bound ends it
+    (pc_hook_frame, src/pc/runtime/hooks.c: the observers, then the limit; the N passes ran whole), so it holds N+1
+    lines; one that ends at its save holds fewer."""
     rows = states(path, None, "run_ended")
-    if not least <= len(rows) <= frames:
-        raise ValueError((path, "the leg ended at pass", len(rows), "expected", least, "to", frames))
+    if not least <= len(rows) <= frames + 1:
+        raise ValueError((path, "the leg ended at pass", len(rows), "expected", least, "to", frames + 1))
     return rows
 
 
@@ -387,7 +390,7 @@ def scene_run(name):
             if not result["pass"]:
                 raise ValueError(("the scene's card was not made", name, e["id"], result["detail"]))
     last = chain[-1]
-    least = SCENES[name][2] if len(SCENES[name]) > 2 else last["frames"]
+    least = SCENES[name][2] if len(SCENES[name]) > 2 else last["frames"] + 1
     told = stated(last)
     planting = os.environ.get("N9_SCENE_PLANT")
     if planting:

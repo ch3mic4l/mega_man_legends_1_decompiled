@@ -772,7 +772,9 @@ by the release check's own rules for that entry (`release_check.judge`, the
 judging part of `run_one`: the exit, the frame bound or the save, every press
 gone down, the facts at their passes, the card's files and seals). The run
 goes to its own end and its state log holds every pass, the last fact's
-included. The scene's line names what was judged; an entry that states no
+included (a run bound by N frames holds N+1 lines: the top of pass N+1 is
+logged before the bound ends it; exactly that count is required, or for the
+entry that ends at its save the stated least). The scene's line names what was judged; an entry that states no
 fact and no card is printed as not judged and the job ends red (none of the
 nine is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
 `SCENE_PLANTS`) leave out the entry's last presses in every binary alike and

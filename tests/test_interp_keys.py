@@ -423,10 +423,11 @@ def test_scene_states_what_it_judged(tmp_path):
     assert stated({"id": "card only", "card": {"files": 1}}) == "card files 1"
     assert stated({"id": "windows only", "windows": [19]}) is None and stated({"id": "nothing", "checks": []}) is None
     good = trace.read_text()
-    assert len(scene_states(trace, 20, 20)) == 20 and len(scene_states(trace, 22, 18)) == 20
+    # a run bound by 19 frames holds 20 lines (the top of pass 20 is logged before the bound ends the run)
+    assert len(scene_states(trace, 19, 20)) == 20 and len(scene_states(trace, 22, 18)) == 20
     for what, frames, least, body in [
-            ("fewer passes than the entry's frames", 21, 21, good),
-            ("more passes than the entry's frames", 19, 10, good),
+            ("fewer passes than the least", 21, 21, good),
+            ("more passes than the entry's frames and one", 18, 10, good),
             ("ended by an end pass, not by itself", 20, 20, good.replace("reason=run_ended", "reason=end_pass")),
             ("ended by an abort", 20, 20, good.replace("reason=run_ended", "reason=abort")),
             ("an error counted", 20, 20, good.replace("errors=0", "errors=1")),
@@ -468,5 +469,5 @@ def test_scene_plants_are_real_presses():
     for name, scene in check["SCENES"].items():
         entry = entries[scene[0]]
         assert check["stated"](entry), name                 # every scene of the list states an outcome today
-        least = scene[2] if len(scene) > 2 else entry["frames"]
-        assert max(c["pass"] for c in entry["checks"]) <= entry["frames"] and least <= entry["frames"]
+        least = scene[2] if len(scene) > 2 else entry["frames"] + 1
+        assert max(c["pass"] for c in entry["checks"]) <= entry["frames"] and least <= entry["frames"] + 1
