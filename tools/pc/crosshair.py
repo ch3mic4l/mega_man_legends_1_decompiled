@@ -7,6 +7,7 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 ROOT = Path("src/pc")
 BUILD = Path("build/pc")
@@ -17,6 +18,7 @@ DRIVER = """
     if (++tick >= (unsigned)atoi(getenv("START"))) {
         seed = seed * 1664525u + 1013904223u;
         motion_x = tick < (unsigned)atoi(getenv("START")) + 146 ? 1 : (int)(seed >> 27) - 15;
+        if (tick == (unsigned)atoi(getenv("START"))) motion_x += atoi(getenv("TURN"));
         motion_y = tick == (unsigned)atoi(getenv("START")) ? atoi(getenv("TILT")) : tick < (unsigned)atoi(getenv("START")) + 146 ? 0 : tick % 32 == 0 ? (int)((seed >> 18) & 63) - 32 : 0;
     }
 """
@@ -199,12 +201,14 @@ def route_prefix(source, slot):
     return "".join(rows[:sites[0]])
 
 
-def replay(slot, draw, offset, tilt):
+def replay(slot, draw, offset, tilt, turn=0, enabled=True, fire=True):
     start = 1351 if slot == 1 else 1384
     route = BUILD / "shots.press"
     route.write_text(route_prefix(Path("config/pc_play_death.press").read_text(), slot))
     log = BUILD / f"shot-{slot}-{draw}.log"
     env = dict(os.environ, SLOT=str(slot), START=str(start + offset), OFFSET=str(offset), TILT=str(tilt))
+    env["TURN"] = str(turn)
+    env.pop("GENERATE", None)
     env.pop("DRAW", None)
     if draw:
         env["DRAW"] = "1"
@@ -216,7 +220,9 @@ def replay(slot, draw, offset, tilt):
             for when, key in [(400,"START"), (700,"DOWN"), (800,"CROSS"), (1100,"CROSS"), (1300,"CROSS"), (1500,"CROSS")]:
                 intro.extend(["--press", f"cd:9+{when}", key])
         cmd = GAME + ["--frames", str(FRAMES + offset),
-               "--aim-2.0", *intro, "--press", f"pass:{offset+start+5}", button + ",130"]
+               *(["--aim-2.0"] if enabled else []), *intro]
+        if fire:
+            cmd.extend(["--press", f"pass:{offset+start+5}", button + ",130"])
         proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=420)
     lines = log.read_text().splitlines()
     if proc.returncode:
@@ -267,12 +273,13 @@ def measure(lines, slot, expected_stage):
             totals.append(tuple(map(int, fields)))
         elif tag == "COST":
             t, stage, us = fields
-            if int(t) != 1349 + len(costs) or int(stage) != expected_stage or not 0 <= float(us) < math.inf:
+            if (int(t) != current + 1 or int(t) != 1349 + len(costs)
+                    or int(stage) != expected_stage or not 0 <= float(us) < math.inf):
                 raise ValueError(line)
             costs.append(float(us))
         elif tag == "FAULT":
             t = int(fields[0])
-            if t in faults or t != current + 1:
+            if t in faults or t != current + 1 or t != 1348 + len(costs):
                 raise ValueError(line)
             if fields[1:] == ["hidden"]:
                 faults[t] = None
@@ -281,7 +288,7 @@ def measure(lines, slot, expected_stage):
                 faults[t] = x, y
         elif tag == "VIEW":
             t, n, *data = map(int, fields)
-            if t != current + 1 or t in views or n not in (0, 4) or len(data) != (18 if n else 16):
+            if t != current + 1 or t not in faults or t in views or n not in (0, 4) or len(data) != (18 if n else 16):
                 raise ValueError(line)
             if n:
                 marks[t] = data[:2]
@@ -305,7 +312,7 @@ def measure(lines, slot, expected_stage):
     if not starts or totals != [(len(starts), len(contacts))]:
         raise ValueError(f"launch count {len(starts)} disagrees with spawn hook {totals}")
     print("slot", slot, "capture us/pass", sum(costs)/len(costs), "max", max(costs))
-    errors, faulty = [], []
+    errors, faulty, intercepted = [], [], []
     tracks = [(t,k,t+1) for t,k in starts]
     if slot == 6:
         for t,k in starts:
@@ -335,12 +342,16 @@ def measure(lines, slot, expected_stage):
         truth = project(views[t], last[:3])
         delta = [a-b for a,b in zip(truth, marks[t], strict=True)]
         errors.append(delta)
+        if last[-1]:
+            intercepted.append(t)
         faulty.append(math.dist(truth, faults[t]) if faults[t] else None)
         print("launch", slot, t, k, origin, "contact", contact, last[:3], "last", end,
               shots[end,k][1][:3], "enemy", last[-1],
               "mark", marks[t], "error %.3f" % math.hypot(*delta), "no-map", faulty[-1])
     if any(key not in seen and phase != 3 for key, (phase, _) in shots.items()):
         raise ValueError("untracked projectile")
+    if slot == 2 and not intercepted:
+        raise ValueError("missing enemy interception")
     if slot in (2, 6):
         if len(errors) < 2:
             raise ValueError("missing spread series")
@@ -355,13 +366,43 @@ def limit(error):
         raise ValueError(f"error {error!r} exceeds 4 PS1 pixels")
 
 
-def trial(slot, offset, tilt):
+def hidden(lines):
+    rows = [line.split()[1:] for line in lines if line.startswith("VIEW ")]
+    if len(rows) != FRAMES - 1348:
+        raise ValueError("missing disabled views")
+    for t, row in enumerate(rows, 1349):
+        if len(row) != 18 or row[:2] != [str(t), "0"]:
+            raise ValueError(f"invalid disabled view at {t}")
+
+
+def turn_sheet(sweep):
+    if [line for line in sweep if line.startswith("TOTAL ")] != ["TOTAL 0 0"]:
+        raise ValueError("unexpected shot in turn sheet")
+    sheet = [line.split()[1:5] for line in sweep if line.startswith("VIEW ")
+             and 1410 <= int(line.split()[1]) <= 1445]
+    if [row[:2] for row in sheet] != [[str(t), "4"] for t in range(1410, 1446)]:
+        raise ValueError("missing turn view")
+    for t, _, x, y in sheet:
+        print("TURN", t, int(x), int(y))
+
+
+def trial(slot, offset, tilt, turn=0):
     stage = 14 if offset else 0
-    print("trial", stage, slot, tilt)
-    on = replay(slot, True, offset, tilt)
-    a, b = chain(on, offset), chain(replay(slot, False, offset, tilt), offset)
+    print("trial", stage, slot, tilt, turn)
+    on = replay(slot, True, offset, tilt, turn)
+    a, b = chain(on, offset), chain(replay(slot, False, offset, tilt, turn), offset)
     twin(a, b)
     print("twin", slot, len(a), "passes equal")
+    off = replay(slot, True, offset, tilt, turn, enabled=False)
+    chain(off, offset)
+    hidden(off)
+    print("aim disabled hidden", slot, FRAMES - 1348)
+    try:
+        hidden(on)
+    except ValueError as exc:
+        print("planted visible:", exc)
+    else:
+        raise ValueError("accepted visible sight with aim disabled")
     b[1400] = (b[1400][0], "0")
     try:
         twin(a, b)
@@ -369,14 +410,30 @@ def trial(slot, offset, tilt):
         print("planted state:", exc)
     else:
         raise ValueError("missed state change")
-    for line in on:
-        if line.startswith("VIEW ") and 1410 <= int(line.split()[1]) <= 1445:
-            print(line)
+    if slot == 1 and tilt == -40:
+        sweep = replay(slot, True, offset, tilt, fire=False)
+        chain(sweep, offset)
+        turn_sheet(sweep)
+        for bad in (on, [line for line in sweep if not line.startswith("VIEW 1411 ")]):
+            try:
+                turn_sheet(bad)
+            except ValueError as exc:
+                print("planted turn:", exc)
+            else:
+                raise ValueError("accepted invalid turn sheet")
     result = measure(on, slot, stage)
     print("score", slot, result)
     limit(result[0])
     spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
     t, k = map(int, spawn[1:3])
+    if slot == 2:
+        no_enemy = [line.rsplit(" ", 1)[0] + " 0" if line.startswith("SHOT ") else line for line in on]
+        try:
+            measure(no_enemy, slot, stage)
+        except ValueError as exc:
+            print("planted enemy:", exc)
+        else:
+            raise ValueError("accepted missing enemy")
     prefixes = ["STATE ", "VIEW ", "TOTAL ", "COUNT ", "COST ", f"FAULT {t} ",
                 f"SHOT {t} {k} ", f"SHOT {t+1} {k} "]
     if slot == 5:
@@ -434,15 +491,23 @@ def check_inputs():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] not in ([], ["--queued-contact"]):
+        raise SystemExit("usage: crosshair.py [--queued-contact]")
     check_inputs()
     build()
+    # Reproduce the separate dynamic hit-queue limitation at the entry
+    # object. Keep the same four-pixel assertion for this diagnostic.
+    if sys.argv[1:]:
+        make_card()
+        trial(1, 5600, 0)
+        raise SystemExit(0)
     results = []
     failures = []
-    for slot, offset, tilt in [(i, 0, -40) for i in (1, 2, 5, 6, 10)] + [(1, 0, 120), (1, 5600, 0)]:
+    for slot, offset, tilt in [(i, 0, -40) for i in (1, 2, 5, 6, 10)] + [(1, 0, 120), (1, 0, -160), (1, 5600, 0)]:
         try:
             if offset:
                 make_card()
-            results.append(trial(slot, offset, tilt))
+            results.append(trial(slot, offset, tilt, 1024 if offset else 0))
         except Exception as exc:
             print("FAILED", slot, offset, tilt, repr(exc))
             failures.append((slot, offset, tilt))
