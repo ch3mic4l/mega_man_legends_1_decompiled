@@ -266,7 +266,7 @@ void pc_frontend_unseen(PcFrontend *f, int on) {
     if (f != NULL) {
         f->unseen = on;
         f->blank = on ? 0 : UNSEEN_BLANK;
-        gpu_soft_set_unseen(on && gpu_select_mode() == GPU_SELECT_SOFT);
+        gpu_select_set_unseen(on);
         pc_audio_set_muted(f->audio, on);
         if (f->video != NULL) {
             pc_video_set_unpaced(f->video, on);
@@ -525,7 +525,7 @@ static void on_vblank(u32 vblank) {
             area.blank = 1;
         }
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
-        size_t n = pc_display_rgb(gpu_select_vram(), &area, rgb, sizeof(rgb));
+        size_t n = pc_display_rgb(area.blank ? NULL : gpu_select_vram(), &area, rgb, sizeof(rgb)); /* black: nothing is read back */
 
         if (f->o.nlate > 0) {
             uint64_t late = 0;
@@ -543,6 +543,7 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
+        pc_overlay_layers_hold(area.blank);
         pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {

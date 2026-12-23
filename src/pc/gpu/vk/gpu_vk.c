@@ -20,6 +20,7 @@
 
 #include "gpu_vk.h"
 
+#include "../gpu_soft.h"
 #include "vk_device.h"
 #include "dither.h"
 #include "prim.h"
@@ -489,7 +490,7 @@ static void tex_setup(Tex *t, u32 clut, int raw) {
     t->page_y = ((g.draw_mode >> 4) & 1u) * 256u;
     t->clut_x = (clut & 0x3Fu) * 16u;
     t->clut_y = (clut >> 6) & 0x1FFu;
-    if (rect_empty(g.dirty)) {
+    if (rect_empty(g.dirty) || gpu_soft_unseen_at(g.area_x2)) {    /* unseen: put_primitive draws nothing that needs the copy */
         return;
     }
     page_w = depth == 0 ? 64u : depth == 1 ? 128u : 256u;
@@ -571,7 +572,7 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     int reads = (t->mode & MODE_READS) != 0, folded = 0;
     u32 i;
 
-    if (g.failed || rect_empty(a)) {
+    if (g.failed || rect_empty(a) || gpu_soft_unseen_at(g.area_x2)) {
         return;
     }
     box.x0 = box.x1 = v[0].x;

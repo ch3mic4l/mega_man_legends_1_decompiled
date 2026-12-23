@@ -21,7 +21,13 @@ already there, and edits port 1's buffer just before the game reads it.
   on, so without the option Start skips a first viewing too, with whatever that scene's skip leaves out. Start is given every other pass until the scene moves to another step, so an answer that comes too early is given again. Not taken in 2
   seconds, or not over 5 seconds later: the rest is run fast.
 - **Run fast:** Cross and Triangle are held, never newly pressed, so boxes close and voiced lines are cut but nothing can be confirmed. The window is black
-  (30 pictures a second), the software GPU leaves the frame buffers alone, nothing waits for the clock, and the sound is mixed but not sent to the device, which fades out and in as after a stall.
+  (30 pictures a second), what only the frame buffers would show is not drawn (below), nothing waits for the clock, and the sound is mixed but not sent to the device, which fades out and in as after a stall.
+- **What is not drawn:** while the window is black, a polygon, line or rectangle whose draw area ends left of x 320, where the two frame buffers are, is
+  read and not drawn. One rule (`gpu_soft_unseen_at`) for the software GPU and the Vulkan GPU. Uploads, copies, fills, reads by the game, and drawing
+  that reaches further right (texture pages) go on as ever, and so do the state and the counters the game can ask for. Shadow mode draws everything:
+  it compares full pictures. `gpu_select_set_unseen` holds the flag; it is on only while a scene is run fast, and it outlives a change of renderer, so a
+  skip during which Vulkan fails goes on hidden on the original one. A black picture, of a skip or with the game's display off, never asks for the
+  VRAM, nor does the text over it (it keeps the font last read): on Vulkan each look is a readback. The check: `make pc-vk-skip` (`docs/commands/pc.md`).
 - **It stops** where the game waits for the player, with picture, sound and pace back, and goes on afterwards: at a text command that needs a
   press (choices, equipment lists, a name, a number: `skip_waits.c`), and while the scene lets the pad move the player (a round of a mini-game). Start
   stays kept from the game there: it would set off the scene's own skip at once. A menu, map, save or support screen ends it. The whole list: `docs/design-2.0/cutscene-skip.md`, "Where running fast stops". It gives up,

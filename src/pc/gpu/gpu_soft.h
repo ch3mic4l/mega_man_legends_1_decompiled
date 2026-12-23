@@ -84,6 +84,10 @@ int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
  * sees (Skip cutscene). Fills, transfers and drawing elsewhere go on. The game reads no VRAM back, so its state cannot depend on it. */
 void gpu_soft_set_unseen(int on);
 
+/* The rule itself, for the Vulkan GPU too: 1 while that flag is on and a draw area with the right edge `area_x2` lies in the frame buffers. The
+ * switch sets the flag (gpu_select_set_unseen). */
+int gpu_soft_unseen_at(s32 area_x2);
+
 /* ---- the GPU ports ------------------------------------------------------------------------------------------ */
 
 /* GP0 (the draw and transfer port): decodes and executes the commands in words[0..count). Commands run back to

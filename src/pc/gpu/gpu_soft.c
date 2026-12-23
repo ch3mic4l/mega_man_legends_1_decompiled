@@ -352,8 +352,12 @@ void gpu_soft_set_unseen(int on) {
     unseen = on;
 }
 
+int gpu_soft_unseen_at(s32 area_x2) {
+    return unseen && area_x2 < 320;
+}
+
 static int draws_unseen(void) {
-    return unseen && g.area_x2 < 320;
+    return gpu_soft_unseen_at(g.area_x2);
 }
 
 /* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty, or when nothing is to be drawn there now */

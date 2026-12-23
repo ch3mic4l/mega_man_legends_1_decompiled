@@ -7,7 +7,8 @@
 #include <stddef.h>
 
 /* The overlay layer (docs/pc-port.md, "Overlay layer"): text, message windows, boxes, ring segments and pictures drawn over the finished
- * game picture at the window's own resolution. It only reads the game's memory and the software VRAM (the font), and never writes them.
+ * game picture at the window's own resolution. It only reads the game's memory and the VRAM of the renderer that draws (the font), and
+ * never writes them.
  *
  * A feature fills a PcOverlay (a plain list, no allocation); the presenter places each item with pc_overlay_item_rect, asks
  * pc_overlay_item_draw for its pixels and blends them over the picture; a window's inside it mixes with the picture first
@@ -175,6 +176,11 @@ PcOverlay *pc_overlay_layer_begin(PcOverlayLayer slot);
 
 /* For the frontend: register the tables and a VRAM reader. The reader supplies game->vram at each use. */
 void pc_overlay_layers_font(const PcOverlayGameFont *game, const u16 *(*vram)(void));
+
+/* For the frontend, before each picture: 1 while it is black. The layers then keep the font as last read, and the VRAM is not asked for: under Vulkan
+ * that is a readback. A font never read is read once all the same. */
+void pc_overlay_layers_hold(int on);
+
 /* For the frontend, once for each picture: all layers as one list, the lowest first; NULL when no layer has anything, and then nothing was
  * read or copied. When the layers together pass PC_OVERLAY_MAX_ITEMS or PC_OVERLAY_MAX_LETTERS, the upper ones are kept: what is left out is
  * the end of the lowest that has any, which the log says once. */
