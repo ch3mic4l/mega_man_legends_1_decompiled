@@ -134,6 +134,11 @@ def test_sample_only_on_crosshair_rows(programs):
                           ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6) else [])
 
 
+@pytest.mark.parametrize("height", [240, 300, 480, 720, 1080, 1200, 1440, 2160])
+def test_crosshair_shapes(programs, height):
+    assert of(run(programs, f"shapes:{height}"), "shapes") == [str(height)]
+
+
 def test_crosshair_pixels(programs):
     def compare(args, radius, color, alpha):
         data, = of(run(programs, "set:controls.scheme=2.0", *args, "pixels"), "pixels")

@@ -94,6 +94,60 @@ static void pixels(void) {
     puts("");
 }
 
+/* Compare actual positioned pixels. Keep an empty margin around the largest sight (207 at 2160). */
+static void shape(int height, int width, int size, int alpha, u8 *canvas) {
+    PcOverlay list;
+    PcOverlayRect shown = {0, 0, width, height};
+    static u8 image[211 * 211 * 4];
+    int ink = 0, edge = 0;
+
+    memset(canvas, 0, 211 * 211);
+    pc_overlay_clear(&list, NULL);
+    pc_overlay_cross(&list, (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0}, size, (PcOverlayColor){255, 255, 255, alpha});
+    if (list.count != (alpha == 255 ? 4 : 1)) exit(4);
+    for (int i = 0; i < list.count; i++) {
+        PcOverlayRect r;
+        pc_overlay_item_rect(&list.item[i], &shown, &r);
+        r.x += 105 - width / 2;
+        r.y += 105 - height / 2;
+        if (r.x < 0 || r.y < 0 || r.x + r.w > 211 || r.y + r.h > 211) exit(5);
+        pc_overlay_item_draw(&list.item[i].look, height, r.w, r.h, image);
+        for (int y = 0; y < r.h; y++) {
+            for (int x = 0; x < r.w; x++) {
+                const u8 *pixel = image + 4 * (y * r.w + x);
+                if (!pixel[3]) continue;
+                if (pixel[3] != alpha) exit(6);
+                canvas[(r.y + y) * 211 + r.x + x] = pixel[0] ? 2 : 1;
+            }
+        }
+    }
+    for (int i = 0; i < 211 * 211; i++) {
+        ink += canvas[i] == 2;
+        edge += canvas[i] == 1;
+    }
+    if (!ink || !edge) exit(7);
+}
+
+static void shapes(int height) {
+    static u8 opaque[211 * 211], faded[211 * 211];
+    for (int width = height; width <= height + 1; width++) {
+        for (int size = 1; size <= 10; size++) {
+            shape(height, width, size, 255, opaque);
+            for (int percent = 90; percent >= 10; percent -= 10) {
+                shape(height, width, size, (percent * 255 + 50) / 100, faded);
+                for (int i = 0; i < 211 * 211; i++) {
+                    if (opaque[i] != faded[i]) {
+                        fprintf(stderr, "height %d width %d size %d opacity %d pixel %d,%d: %d vs %d\n",
+                                height, width, size, percent, i % 211 - 105, i / 211 - 105, opaque[i], faded[i]);
+                        exit(8);
+                    }
+                }
+            }
+        }
+    }
+    printf("shapes %d\n", height);
+}
+
 int main(int argc, char **argv) {
     char err[256];
 
@@ -111,6 +165,8 @@ int main(int argc, char **argv) {
             state();
         } else if (strcmp(argv[i], "pixels") == 0) {
             pixels();
+        } else if (strncmp(argv[i], "shapes:", 7) == 0) {
+            shapes(atoi(argv[i] + 7));
         } else if (strcmp(argv[i], "draw") == 0) {
             draw();
         } else {
