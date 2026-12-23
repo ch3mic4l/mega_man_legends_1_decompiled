@@ -566,9 +566,11 @@ def test_the_old_code_calls_the_reviews_pixel_carried_and_the_run_fine(switch_mu
 
 @vulkan
 def test_the_error_branches_of_the_listeners_calls(program):
-    """Each error branch run once (tests/pc_gpuselect.c, case `errors`): eight failures, each one line and the original renderer."""
+    """Each error branch run once (tests/pc_gpuselect.c, case `errors`): nine failures (two unreadable pictures, a write between
+    two calls in each mode, a read inside a call, a shadow call, three writes that do not fit the journal), each one line and
+    the original renderer."""
     p = run(program, "errors")
-    assert vulkan_lines(p) == [FALLBACK] * 8, p.stderr
+    assert vulkan_lines(p) == [FALLBACK] * 9, p.stderr
     flood = reports(p.stdout, "gpuselect: errors flood")
     assert "gpu_select: shadow: not judged: 1 writes of a listener reached the Vulkan copy late" in flood and flood[-1] == NO_VERDICT, flood
 
