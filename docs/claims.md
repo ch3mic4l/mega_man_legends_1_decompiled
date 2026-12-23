@@ -1053,6 +1053,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-rowproofp3afix1 r1: tools/rowproof.py, tests/test_rowproof.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | released |
 | pcport-split | m7-pcportsplit20a r1: m7-pcportsplit20a r1 (mml-m7-pcportsplit20a-r1, 2026-12-22, BASE 2ae99a5566): tools/docsplit.py (new), tests/test_docsplit.py (new), docs/commands/functions.md, docs/commands.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| pcport-split | m7-pcportsplit20afix1 r1: m7-pcportsplit20afix1 r1 (mml-m7-pcportsplit20afix1-r1, 2026-12-23, BASE 9cc8b8b16f): tools/docsplit.py, tests/test_docsplit.py, docs/commands/functions.md, docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
