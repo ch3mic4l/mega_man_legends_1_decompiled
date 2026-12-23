@@ -485,16 +485,20 @@ def turn_sheet(sweep, rate=1, tilt=120, show=False):
         previous = u, v, surface
         if dx > 0 or dy < 0:
             back.append((t, dx, dy))
+            if (rate, tilt, t) == (1, -40, 1443):
+                raise ValueError("reversed turn at 1443")
         if show:
             print("TURN", rate, tilt, t, "hit", x, y, z, "mark", u, v, "move", dx, dy, surface)
-        if (rate, tilt, t) == (1, -40, 1443) and (dx > 0 or dy < 0):
-            raise ValueError("reversed turn at 1443")
         if 1405 <= t <= 1435:
             sides.append((t, x, z, dx, dy))
     if show:
         print("sheet", rate, tilt, "largest move", peak, "changes", changes, "back", back)
     if peak[0] > (math.sqrt(2) if not rate else 4):
         raise ValueError(f"jump on one surface {peak}")
+    # A one-pixel component can cross a raster boundary even at rest.
+    for t, dx, dy in back:
+        if dx > 1 or dy < -1:
+            raise ValueError(f"large reverse component at {t}")
     if (rate, tilt) != (1, 120):
         return
     # Stage 0, no recoil. The far contact is near z -7200. After the
@@ -577,9 +581,22 @@ def trial(slot, offset, tilt, turn=0):
                         print("planted sheet:", exc)
                     else:
                         raise ValueError("accepted hop at 1443")
+        for bad_mark in ("156 58", "154 56"):
+            bad = ["VIEW 1411 4 " + bad_mark + " " + line.split(" ", 5)[5]
+                   if line.startswith("VIEW 1411 ") else line for line in sweep]
+            try:
+                turn_sheet(bad)
+            except ValueError as exc:
+                if str(exc) != "large reverse component at 1411":
+                    raise
+                print("planted reversal:", exc)
+            else:
+                raise ValueError("accepted two-pixel reversal")
         for bad in (on, ["VIEW 1411 4 0 0 " + line.split(" ", 5)[5]
                          if line.startswith("VIEW 1411 ") else line for line in sweep],
-                    [line.rsplit(" ", 1)[0] + " -7215" if line.startswith("HIT ") else line for line in sweep],
+                    ["HIT 1411 1 2586 -368 -7189" if line.startswith("HIT 1411 ") else line for line in sweep],
+                    ["HIT 1415 1 2576 -366 -7201" if line.startswith("HIT 1415 ") else line for line in sweep],
+                    ["HIT " + line.split()[1] + " 1 2600 -368 -7215" if line.startswith("HIT ") else line for line in sweep],
                     ["VIEW 1411 4 154 59 " + line.split(" ", 5)[5]
                      if line.startswith("VIEW 1411 ") else line for line in sweep],
                     ["HIT 1420 1 2574 -351 -7215" if line.startswith("HIT 1420 ") else line for line in sweep],
