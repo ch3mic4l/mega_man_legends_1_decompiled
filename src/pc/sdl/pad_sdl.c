@@ -157,6 +157,12 @@ int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
     return found ? 0 : -1;
 }
 
+int pc_pad_sdl_moved_key(u32 bit, const char *name) {
+    if (pc_pad_sdl_bind(0, bit, name) != 0) return -1;
+    explicit_keys &= ~bit;
+    return 0;
+}
+
 static bool modern_keys;
 
 static int default_key(const Mapping *key, int modern) {

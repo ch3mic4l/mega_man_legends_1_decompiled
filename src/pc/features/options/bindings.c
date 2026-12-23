@@ -97,10 +97,25 @@ static int normal(int row, PcBindColumn column, int n) {
     return pc_bind_default(column, pc_bind_row(row), n, scheme_2());
 }
 
+/* Right click also enters the stance needed for lock-on. L2 owns the
+ * button for swaps. Giving either row a different binding breaks the pair. */
+static int paired(const Table *t, int row, PcBindColumn column) {
+    return column == PC_BIND_MOUSE && pc_bind_row(row) == PC_PAD_R2 && scheme_2() &&
+           !t->cell[row][column].own && !t->cell[row_of(PC_PAD_L2)][column].own;
+}
+
+/* A displaced direction still means movement. A direction picked explicitly means the pad bit. */
+enum { CHOSEN = 1, MOVED = 2 };
+
+static int direction(int row, int column) {
+    return column == PC_BIND_KEYBOARD && (pc_bind_row(row) & (PC_PAD_LEFT | PC_PAD_RIGHT));
+}
+
 /* The n-th input of a cell; OK's own only, not the one it follows. */
 static int input_at(const Table *t, int row, PcBindColumn column, int n) {
     const Cell *c = &t->cell[row][column];
 
+    if (paired(t, row, column)) row = row_of(PC_PAD_L2);
     if (!c->own) return normal(row, column, n);
     return n == 0 ? c->input : PC_BIND_NONE;
 }
@@ -148,6 +163,39 @@ static void tidy(Table *t) {
 /* An input on a device that is always there. A gamepad can be unplugged, so it does not count here. */
 static int at_hand(const Table *t, int row) {
     return input_at(t, row, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE || input_at(t, row, PC_BIND_MOUSE, 0) != PC_BIND_NONE;
+}
+
+/* Remember each row's inputs before the scheme changes. For OK, input_at
+ * excludes keys and buttons it only follows through Cross. They belong
+ * to Cross, so losing them cannot count as losing OK's own last input. */
+enum { HAND = 1, PAD = 2 };
+static int available[ROWS];
+
+static int sources(const Table *t, int row) {
+    return (at_hand(t, row) ? HAND : 0) | (input_at(t, row, PC_BIND_GAMEPAD, 0) != PC_BIND_NONE ? PAD : 0);
+}
+
+static void remember(void) {
+    for (int row = 0; row < pc_bindings_rows(); row++) available[row] = sources(&table, row);
+}
+
+/* The groups in which OK follows Cross and Cross has an input: that input is OK as well. */
+static int followed(const Table *t, int row) {
+    int cross = row_of(PC_PAD_CROSS), groups = 0;
+
+    if (!is_ok(row)) return 0;
+    if (!t->cell[row][PC_BIND_KEYBOARD].own && input_at(t, cross, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE) groups |= HAND;
+    if (!t->cell[row][PC_BIND_GAMEPAD].own && input_at(t, cross, PC_BIND_GAMEPAD, 0) != PC_BIND_NONE) groups |= PAD;
+    return groups;
+}
+
+/* Only an explicit clear can surrender its own input group. Reset all
+ * explicitly requests every default, even the empty ones. An OK that goes
+ * back to following Cross keeps a group as long as Cross has an input there. */
+static int lost(const Table *next, int row, int cleared, int column) {
+    int allowed = row == cleared ? (column == PC_BIND_GAMEPAD ? PAD : HAND) : 0;
+
+    return available[row] & ~(sources(next, row) | followed(next, row)) & ~allowed;
 }
 
 /* The game's menus: Cross confirms, Triangle goes back, Up and Down reach the other lines (this page's "Reset all" too). */
@@ -211,7 +259,7 @@ static int displace(Table *t, const Table *saved, int row, int column, int *end)
         else if (left == PC_BIND_NONE) left = input;
     }
     if (!taken) return 0;
-    c->own = 1;
+    c->own = direction(row, column) ? MOVED : CHOSEN;
     c->input = left;
     if (left != PC_BIND_NONE) return 0;
     input = normal(row, column, 0);
@@ -265,14 +313,7 @@ static void resolve(Table *saved, Table *out) {
 static const char *cell_name(const Table *t, int row, PcBindColumn column) {
     const Cell *c = &t->cell[row][column];
 
-    return c->own ? pc_bind_name(column, c->input) : "";
-}
-
-/* Right click also enters the stance needed for lock-on. L2 owns the
- * button for swaps. Giving either row a different binding breaks the pair. */
-static int paired(const Table *t, int row, PcBindColumn column) {
-    return column == PC_BIND_MOUSE && pc_bind_row(row) == PC_PAD_R2 && scheme_2() &&
-           !t->cell[row][column].own && !t->cell[row_of(PC_PAD_L2)][column].own;
+    return c->own ? pc_bind_name(column, input_at(t, row, column, 0)) : "";
 }
 
 static void put_into_force(void) {
@@ -281,11 +322,12 @@ static void put_into_force(void) {
     for (row = 0; row < rows; row++) {
         for (column = 0; column < PC_BIND_COLUMNS; column++) {
             const char *name = cell_name(&table, row, (PcBindColumn)column);
-            if (column == PC_BIND_MOUSE && !*name && !is_ok(row)) {
-                int input = paired(&table, row, column) ? row_of(PC_PAD_L2) : row;
-                name = pc_bind_name(PC_BIND_MOUSE, normal(input, PC_BIND_MOUSE, 0));
-            }
-            pc_bind_apply((PcBindColumn)column, pc_bind_row(row), name);
+            if (column == PC_BIND_MOUSE && !is_ok(row))
+                name = pc_bind_name(column, input_at(&table, row, column, 0));
+            if (table.cell[row][column].own == MOVED)
+                pc_bind_moved_key(pc_bind_row(row), name);
+            else
+                pc_bind_apply((PcBindColumn)column, pc_bind_row(row), name);
         }
     }
 }
@@ -299,6 +341,8 @@ static void read_settings(Table *out) {
     for (row = 0; config != NULL && row < rows; row++) {
         for (column = 0; column < PC_BIND_COLUMNS; column++) {
             const char *name = setting(row, (PcBindColumn)column);
+            int moved = direction(row, column) && !strncmp(name, "moved:", 6);
+            if (moved) name += 6;
             int input = *name != 0 ? pc_bind_input((PcBindColumn)column, name) : PC_BIND_NONE;
 
             if (*name == 0) continue;
@@ -306,7 +350,7 @@ static void read_settings(Table *out) {
                 warn("invalid %s.%s; using default", section[column], key_of(row));
                 continue;
             }
-            saved.cell[row][column] = (Cell){1, input};
+            saved.cell[row][column] = (Cell){moved ? MOVED : CHOSEN, input};
         }
     }
     resolve(&saved, out);
@@ -314,10 +358,24 @@ static void read_settings(Table *out) {
 
 static void load(void) {
     read_settings(&table);
+    /* A file or scheme change is already in force. Report losses without
+     * rewriting the player's settings when switching schemes and back. */
+    for (int row = 0; row < pc_bindings_rows(); row++) {
+        int missing = lost(&table, row, -1, -1);
+        if (!missing) continue;
+        char label[16];
+        pc_bindings_label(row, label, sizeof(label));
+        const char *what = missing == PAD ? "gamepad button" : missing == HAND ? "key or mouse button" : "input";
+        warn("%s now has no %s", label, what);
+        if (!message[0]) snprintf(message, sizeof(message), "%s has no %s. Check bindings.", label, what);
+        else snprintf(message, sizeof(message), "Buttons lost inputs. Check bindings.");
+    }
+    remember();
     put_into_force();
 }
 
 static void take_settings(PcUserConfig *settings, const char *path) {
+    memset(available, 0, sizeof(available));
     config = settings;
     config_path = path;
     dirty = 0;
@@ -414,8 +472,6 @@ void pc_bindings_cell(int row, PcBindColumn column, PcBindingCell *cell) {
     cell->is_default = !table.cell[row][column].own;
     cell->follows = is_ok(row) && column != PC_BIND_MOUSE && cell->is_default;
     if (is_ok(row) && column != PC_BIND_MOUSE) usual = row_of(PC_PAD_CROSS);
-    if (paired(&table, row, column)) shown = row_of(PC_PAD_L2);
-    if (paired(&defaults, row, column)) usual = row_of(PC_PAD_L2);
     if (cell->follows) shown = usual;
     inputs_text(&table, shown, column, cell->text, sizeof(cell->text));
     if (is_ok(row) && column == PC_BIND_MOUSE && cell->is_default) {    /* until it is changed, Cross's button is OK too */
@@ -450,12 +506,21 @@ static int refuse(const char *format, ...) {
     return -1;
 }
 
-/* 0 when the player can still use a menu. */
-static int check(const Table *t) {
+/* Check a proposed edit before accepting it or offering a swap. */
+static int check(const Table *t, int edited, PcBindColumn column, int clear) {
     char label[16];
     int row, rows = pc_bindings_rows();
 
     for (row = 0; row < rows; row++) {
+        if (lost(t, row, clear ? edited : -1, column)) {
+            pc_bindings_label(row, label, sizeof(label));
+            if (row == edited) {
+                if (scheme_2() && pc_bind_row(row) == PC_PAD_R2 && column == PC_BIND_MOUSE)
+                    return refuse("Reset L2 first to give R2 the right button.");
+                return refuse("Give %s another %s first.", label, column == PC_BIND_GAMEPAD ? "gamepad button" : "key or mouse button");
+            }
+            return refuse("Used by %s, which has no other. Change %s first.", label, label);
+        }
         if (!must_stay(row) || menu_hand(t, row)) continue;
         pc_bindings_label(row, label, sizeof(label));
         return refuse("%s must keep a key or mouse button of its own.", label);
@@ -467,6 +532,13 @@ static int check(const Table *t) {
 static int write_line(int row, PcBindColumn column) {
     const char *name = cell_name(&table, row, column);
     char *kept = setting(row, column);
+    char moved[PC_USER_BINDING_MAX];
+
+    /* A swap on the page can give a direction a non-default key that cannot be inferred from the other lines. */
+    if (table.cell[row][column].own == MOVED) {
+        snprintf(moved, sizeof(moved), "moved:%s", name);
+        name = moved;
+    }
 
     if (strcmp(kept, name) == 0) return 0;
     snprintf(kept, PC_USER_BINDING_MAX, "%s", name);
@@ -477,7 +549,7 @@ static int write_line(int row, PcBindColumn column) {
 static int same_cell(const Table *a, const Table *b, int row, int column) {
     const Cell *x = &a->cell[row][column], *y = &b->cell[row][column];
 
-    return x->own == y->own && (!x->own || x->input == y->input);
+    return x->own == y->own && input_at(a, row, column, 0) == input_at(b, row, column, 0);
 }
 
 /* The lines the player did not touch stay as they are, a name this program would write differently and a bad one too, as long as the file
@@ -524,6 +596,7 @@ static void write_change(int changed_row, int changed_column) {
 static void commit(const Table *next, int row, int column) {
     before = table;
     table = *next;
+    remember();
     if (!in_launcher) {
         put_into_force();
         pc_bind_let_go();
@@ -540,6 +613,17 @@ static int give(int row, PcBindColumn column, int input, int reset) {
     char label[16];
     int other = holder(&table, column, input, row), had = input_at(&table, row, column, 0), n, left;
 
+    if (paired(&table, row_of(PC_PAD_R2), column) && (pc_bind_row(row) & (PC_PAD_L2 | PC_PAD_R2))) {
+        if (reset || input == had) return 0;
+        /* L2 keeps right click when R2 moves. It is not free to give away. */
+        if (pc_bind_row(row) == PC_PAD_R2) had = PC_BIND_NONE;
+    }
+    /* Right click belongs to L2. Rejoin it without offering it for trade. */
+    if (column == PC_BIND_MOUSE && scheme_2() && pc_bind_row(row) == PC_PAD_R2 &&
+        c->own && other == row_of(PC_PAD_L2) && !table.cell[other][column].own) {
+        other = -1;
+        reset = 1;
+    }
     asked_row = row;
     asked_other = other;
     asked_column = column;
@@ -549,6 +633,7 @@ static int give(int row, PcBindColumn column, int input, int reset) {
             if (left != input) had = left;    /* START's other key */
         }
         next.cell[other][column] = (Cell){1, had};
+        if (direction(other, column) && had != PC_BIND_NONE) next.cell[other][column].own = MOVED;
     }
     if (reset) {
         c->own = 0;
@@ -557,18 +642,12 @@ static int give(int row, PcBindColumn column, int input, int reset) {
         }
     }
     tidy(&next);
-    if (other >= 0) {
-        pc_bindings_label(other, label, sizeof(label));
-        /* the keyboard and the mouse stand for each other, the gamepad for itself */
-        if (column == PC_BIND_GAMEPAD ? input_at(&next, other, column, 0) == PC_BIND_NONE : at_hand(&table, other) && !at_hand(&next, other)) {
-            return refuse("Used by %s, which has no other. Change %s first.", label, label);
-        }
-    }
-    if (check(&next) != 0) return -1;
+    if (check(&next, row, column, 0) != 0) return -1;
     if (other < 0) {
         commit(&next, row, column);
         return 0;
     }
+    pc_bindings_label(other, label, sizeof(label));
     refuse("Already used by %s.", label);
     answer = next;
     state = PC_BINDINGS_CONFLICT;
@@ -596,7 +675,7 @@ int pc_bindings_clear(int row, PcBindColumn column) {
     if (busy()) return -1;
     next.cell[row][column] = (Cell){1, PC_BIND_NONE};
     tidy(&next);
-    if (check(&next) != 0) return -1;
+    if (check(&next, row, column, 1) != 0) return -1;
     commit(&next, row, column);
     return 0;
 }
@@ -659,6 +738,7 @@ void pc_bindings_open(PcUserConfig *settings) {
     take_settings(settings, NULL);
     silent = 1;    /* the game's start says it */
     read_settings(&table);
+    remember();
     silent = 0;
 }
 

@@ -265,8 +265,9 @@ def test_mention_is_no_evidence(tree, capsys):
         assert f"FAIL missing: {a[:10]}" in capsys.readouterr().out, script
 
 
-def test_explicit_failing_line_wins(tree, capsys):
-    """(c) an explicit `CHECK SHA exit 2` log line in a job that ended 0 is red, whatever the command form."""
+def test_explicit_failing_line_wins(tree, tmp_path_factory, monkeypatch, capsys):
+    """(c) an explicit `CHECK SHA exit 2` log line in a job that ended 0 is red, whatever the command form; through real
+    collection and cutting, a kept green line never proves green while a kept red line stays red."""
     base = git(tree, "rev-parse", "HEAD")
     a = commit(tree, "src/a.c", "int A;\n", 1)
     for cmd in (None, f"/opt/mml/entry.sh {a} bash -c 'make check; echo \"CHECK {a} exit $?\"'"):
@@ -276,9 +277,41 @@ def test_explicit_failing_line_wins(tree, capsys):
     # a green line next to a red one for the same revision in the same job: the red one wins
     logs = {"j1": f"CHECK {a} exit 0\nCHECK {a} exit 1\n"}
     assert run_gate(tree, base, a, [job("j1", a, 2)], logs=logs) == 1
-    # and an explicit green line makes a non-propagating form attributable
+    capsys.readouterr()
+    # and an explicit green line makes a non-propagating form attributable on an uncut log
     cmd = f"/opt/mml/entry.sh {a} bash -c 'make check; echo \"CHECK {a} exit $?\"'"
     assert run_gate(tree, base, a, [job("j1", a, 2, cmd=cmd)], logs={"j1": f"CHECK {a} exit 0\n"}) == 0
+    capsys.readouterr()
+
+    # Through real collection and cutting: green in head/tail/both + omitted red must NEVER pass; kept red stays red.
+    pad = "".join(f"pad-{i:04d}-0123456789abcdef\n" for i in range(40))
+    ok = f"CHECK HEAD {a} exit 0\n"
+    red = f"CHECK HEAD {a} exit 2\n"
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    for label, text, expect_red_run in (
+        ("head-green-mid-red", ok + pad + red + pad, False),
+        ("tail-green-mid-red", pad + red + pad + ok, False),
+        ("both-green-mid-red", ok + pad + red + pad + ok, False),
+        ("head-red-mid-green", red + pad + ok + pad, True),
+    ):
+        client = fake_client(tmp_path_factory.mktemp(f"explicit-{label}"), [job("j1", a, 2, cmd=cmd)], {"j1": text})
+        monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+        snap = tree / ".team" / f"explicit-{label}.txt"
+        assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+        capsys.readouterr()
+        saved = json.loads(snap.read_text())
+        assert "j1" in saved["cut"] and saved["cut"]["j1"]["omitted"] > 0, label
+        runs, notes = cg.load_snapshot(snap, {a}, tree)
+        if expect_red_run:
+            assert any(r["rev"] == a and r["exit"] == 2 and r["via"] == "log line" for r in runs), (label, runs)
+        else:
+            assert runs == [], (label, runs)
+            assert any("not proven: log cut" in n for n in notes), (label, notes)
+        assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 1, label
+        out = capsys.readouterr().out
+        assert f"FAIL missing: {a[:10]}" in out, (label, out)
+        if not expect_red_run:
+            assert "not proven: log cut" in out, (label, out)
 
 
 @pytest.mark.parametrize("script", [
@@ -860,3 +893,485 @@ def test_collect_keeps_failed_jobs_for_proofs(tree, tmp_path_factory, monkeypatc
     assert {j["id"] for j in saved["jobs"]} == {"j1", "j2", "j3"} and "configure] Error 1" in saved["logs"]["j1"]
     assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snap)]) == 0
     assert "1 retry" in capsys.readouterr().out
+
+
+# m7-gatecut20a: log cap, cut-log fail-closed evaluation, legacy snapshots, total-size refusal, contract matrix
+
+
+def test_cap_log_under_at_over_and_whole_lines():
+    """Just under, at, and over the cap: under/at kept verbatim with cut=None; over keeps whole-line head and tail with
+    ONE marker line naming job and omitted byte count, and encoded output <= cap."""
+    import io
+
+    cap = 200
+    under = b"a" * (cap - 1)
+    text, cut = cg.cap_log_stream(io.BytesIO(under), "j-under", max_bytes=cap)
+    assert text == under.decode("ascii") and cut is None
+
+    exact = b"b" * cap
+    text, cut = cg.cap_log_stream(io.BytesIO(exact), "j-at", max_bytes=cap)
+    assert text == exact.decode("ascii") and cut is None
+
+    lines = [f"line-{i:04d}-payload\n".encode("ascii") for i in range(40)]
+    raw = b"".join(lines)
+    assert len(raw) > cap
+    text, cut = cg.cap_log_stream(io.BytesIO(raw), "j-over", max_bytes=cap)
+    assert cut is not None and cut["bytes"] == len(raw) and cut["omitted"] > 0
+    assert cut["kept"] + cut["omitted"] == len(raw)
+    assert len(text.encode("utf-8")) <= cap
+    out_lines = text.splitlines(keepends=True)
+    markers = [ln for ln in out_lines if cg.LOG_CUT_MARKER in ln]
+    assert len(markers) == 1
+    assert "j-over" in markers[0] and f"{cut['omitted']} bytes omitted" in markers[0]
+    mi = out_lines.index(markers[0])
+    head_lines = [ln.encode("ascii") for ln in out_lines[:mi]]
+    tail_lines = [ln.encode("ascii") for ln in out_lines[mi + 1:]]
+    assert head_lines and tail_lines
+    assert head_lines == lines[:len(head_lines)]
+    assert tail_lines == lines[len(lines) - len(tail_lines):]
+    assert sum(len(x) for x in head_lines + tail_lines) == cut["kept"]
+
+    # Empty log and single giant line without newlines
+    t0, c0 = cg.cap_log_stream(io.BytesIO(b""), "j-empty", max_bytes=cap)
+    assert t0 == "" and c0 is None
+    giant = b"x" * (cap + 50)
+    tg, cg_info = cg.cap_log_stream(io.BytesIO(giant), "j-giant", max_bytes=cap)
+    assert cg_info == {"bytes": len(giant), "kept": 0, "omitted": len(giant)}
+    assert tg.count("\n") == 1 and "j-giant" in tg
+
+
+def test_cap_log_multibyte_utf8_at_cut():
+    """Multi-byte UTF-8 characters straddling both head and tail cut boundaries are never split mid-character."""
+    import io
+
+    # Each line has multi-byte chars: 3-byte € and 4-byte 😀
+    lines = [f"L{i:02d}-€€€-😀😀\n".encode("utf-8") for i in range(30)]
+    raw = b"".join(lines)
+    # Pick caps that land inside multi-byte sequences in both head and tail windows
+    for cap in (180, 181, 182, 183, 185, 190):
+        text, cut = cg.cap_log_stream(io.BytesIO(raw), "j-utf8", max_bytes=cap)
+        assert cut is not None and "\ufffd" not in text
+        out_lines = text.splitlines(keepends=True)
+        markers = [ln for ln in out_lines if cg.LOG_CUT_MARKER in ln]
+        assert len(markers) == 1 and markers[0].startswith(cg.LOG_CUT_MARKER)
+        mi = out_lines.index(markers[0])
+        for ln in out_lines[:mi] + out_lines[mi + 1:]:
+            assert ln.encode("utf-8") in lines
+    # Invalid raw UTF-8 bytes outside the cut still decode safely without raising
+    bad = b"ok\n\xff\xfe\nend\n"
+    tbad, cbad = cg.cap_log_stream(io.BytesIO(bad), "j-bad", max_bytes=1024)
+    assert cbad is None and "ok\n" in tbad and "end\n" in tbad
+
+
+@pytest.mark.parametrize("where", ["head", "tail", "middle"])
+def test_cut_log_check_line_head_tail_middle(tree, tmp_path_factory, monkeypatch, capsys, where):
+    """From a cut log, green `CHECK` lines alone NEVER give a run wherever they stand (head, tail, or omitted middle):
+    the revision stays `FAIL missing` with `not proven: log cut`. An uncut log with the same line still passes."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    pad = "".join(f"pad-{i:04d}-0123456789abcdef\n" for i in range(40))
+    check_line = f"CHECK HEAD {a} exit 0\n"
+    if where == "head":
+        log_text = check_line + pad + pad
+    elif where == "tail":
+        log_text = pad + pad + check_line
+    else:
+        log_text = pad + check_line + pad
+
+    # Uncut log gives today's passing result
+    client_uncut = fake_client(tmp_path_factory.mktemp(f"uncut-{where}"), [job("j1", a, 2)], {"j1": log_text})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client_uncut))
+    snap_uncut = tree / ".team" / f"uncut-check-{where}.txt"
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap_uncut)]) == 0
+    capsys.readouterr()
+    assert json.loads(snap_uncut.read_text())["cut"] == {}
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap_uncut)]) == 0
+    assert "1 pass, 0 fail" in capsys.readouterr().out
+
+    # Cut log refuses green attribution in all positions
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    client = fake_client(tmp_path_factory.mktemp(f"cut-{where}"), [job("j1", a, 2)], {"j1": log_text})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    snap = tree / ".team" / f"cut-check-{where}.txt"
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+    capsys.readouterr()
+    saved = json.loads(snap.read_text())
+    assert "j1" in saved["cut"] and saved["cut"]["j1"]["omitted"] > 0
+
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, out
+
+
+@pytest.mark.parametrize("state,jexit", [("done", 0), ("failed", 1)])
+@pytest.mark.parametrize("case", [
+    "green_head_red_omitted",
+    "green_tail_red_omitted",
+    "green_both_red_omitted",
+    "red_head_green_omitted",
+    "red_tail_green_omitted",
+])
+def test_cut_log_check_lines_conflicting_done_and_failed(tree, tmp_path_factory, monkeypatch, capsys, state, jexit, case):
+    """Through real collection and cutting (done and failed jobs): green in head/tail/both with omitted red never gives a
+    run (stays missing with `not proven: log cut`); red kept with omitted green still records the red run."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    pad = "".join(f"pad-{i:04d}-0123456789abcdef\n" for i in range(40))
+    ok = f"CHECK HEAD {a} exit 0\n"
+    red = f"CHECK HEAD {a} exit 1\n"
+    logs_by_case = {
+        "green_head_red_omitted": ok + pad + red + pad,
+        "green_tail_red_omitted": pad + red + pad + ok,
+        "green_both_red_omitted": ok + pad + red + pad + ok,
+        "red_head_green_omitted": red + pad + ok + pad,
+        "red_tail_green_omitted": pad + ok + pad + red,
+    }
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    j = job("j1", a, 2, exit=jexit, state=state)
+    client = fake_client(tmp_path_factory.mktemp(f"conflict-{state}-{case}"), [j], {"j1": logs_by_case[case]})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    snap = tree / ".team" / f"conflict-{state}-{case}.txt"
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+    capsys.readouterr()
+    saved = json.loads(snap.read_text())
+    assert "j1" in saved["cut"] and saved["cut"]["j1"]["omitted"] > 0
+
+    runs, notes = cg.load_snapshot(snap, {a}, tree)
+    if case.startswith("red_"):
+        assert len(runs) == 1 and runs[0]["rev"] == a and runs[0]["exit"] == 1 and runs[0]["via"] == "log line"
+        if state == "done":
+            assert notes == []
+        else:
+            assert all("abort proof not proven: log cut" in n for n in notes)
+            assert not any("unattributed" in n for n in notes)
+    else:
+        assert runs == []
+        assert any("not proven: log cut" in n for n in notes)
+
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 1 and f"FAIL missing: {a[:10]}" in out, out
+    if not case.startswith("red_"):
+        assert "not proven: log cut" in out, out
+
+
+@pytest.mark.parametrize("state,jexit", [("done", 0), ("failed", 1)])
+def test_cut_log_two_revisions_done_and_failed(tree, tmp_path_factory, monkeypatch, capsys, state, jexit):
+    """Two revisions in one job (done or failed) through real collection and cutting: when the log is cut, a green line for
+    one revision and an omitted red for the other never attributes a green run to either; a kept red still records red; an
+    uncut log gives today's exact result."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    b = commit(tree, "src/b.c", "int B;\n", 5)
+    cmd = (f"/opt/mml/entry.sh {b} bash -c 'for x in {a} {b}; do git checkout -q $x && "
+           "{ make check; echo \"CHECK $x exit $?\"; }; done'")
+    pad = "".join(f"pad-{i:04d}-0123456789abcdef\n" for i in range(40))
+    j = job("loop", b, 1, exit=jexit, state=state, cmd=cmd)
+
+    # Cut log: a green in head, b red omitted in middle, b green in tail -> neither passes, both missing with log cut note
+    log_omitted_red = f"CHECK {a} exit 0\n" + pad + f"CHECK {b} exit 1\n" + pad + f"CHECK {b} exit 0\n"
+    # First verify uncut log: a passes (green), b fails (red wins over green)
+    client_uncut = fake_client(tmp_path_factory.mktemp(f"two-uncut-{state}"), [j], {"loop": log_omitted_red})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client_uncut))
+    snap_uncut = tree / ".team" / f"two-uncut-{state}.txt"
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--collect-only", str(snap_uncut)]) == 0
+    capsys.readouterr()
+    assert json.loads(snap_uncut.read_text())["cut"] == {}
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snap_uncut)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL missing: {b[:10]}" in out and f"FAIL missing: {a[:10]}" not in out and "1 pass, 1 fail" in out
+
+    # Now cut the exact same log: neither a nor b may pass
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    client_cut = fake_client(tmp_path_factory.mktemp(f"two-cut-{state}"), [j], {"loop": log_omitted_red})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client_cut))
+    snap_cut = tree / ".team" / f"two-cut-{state}.txt"
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--collect-only", str(snap_cut)]) == 0
+    capsys.readouterr()
+    assert "loop" in json.loads(snap_cut.read_text())["cut"]
+    runs, notes = cg.load_snapshot(snap_cut, {a, b}, tree)
+    assert runs == [] and any("not proven: log cut" in n for n in notes)
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snap_cut)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL missing: {a[:10]}" in out and f"FAIL missing: {b[:10]}" in out and "not proven: log cut" in out
+
+    # Cut log with a green in head and b red kept in tail: b gets red run, a stays missing with log cut note
+    log_kept_red = f"CHECK {a} exit 0\n" + pad + pad + f"CHECK {b} exit 1\n"
+    client_kept = fake_client(tmp_path_factory.mktemp(f"two-kept-{state}"), [j], {"loop": log_kept_red})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client_kept))
+    snap_kept = tree / ".team" / f"two-kept-{state}.txt"
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--collect-only", str(snap_kept)]) == 0
+    capsys.readouterr()
+    runs, notes = cg.load_snapshot(snap_kept, {a, b}, tree)
+    assert len(runs) == 1 and runs[0]["rev"] == b and runs[0]["exit"] == 1
+    assert any(a[:10] in n and "not proven: log cut" in n for n in notes)
+
+
+@pytest.mark.parametrize("where", ["head", "tail", "middle", "green_head_red_tail", "spoofed_marker_head", "spoofed_head_green_tail"])
+def test_cut_log_code_gate_summary_head_tail_middle(tree, tmp_path_factory, monkeypatch, capsys, where):
+    """Commit gate summary on a cut log counts ONLY when it stands after the exact cut marker `collect()` wrote for THIS
+    job (the tail runs to EOF). Head-only, middle, green-head + red-tail, spoofed marker in head, or missing marker in a cut
+    log all fail closed; tail-only passes; an uncut log gives today's exact result."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    pad = "".join(f"pad-{i:04d}-0123456789abcdef\n" for i in range(40))
+    ok = "gate: 2/2 passed\n"
+    red = "gate: 1/2 passed\n"
+    spoof = f"{cg.LOG_CUT_MARKER}: job jg1: 999 bytes omitted (of 1000)\n"
+    logs_by_case = {
+        "head": ok + pad + pad,
+        "tail": pad + pad + ok,
+        "middle": pad + ok + pad,
+        "green_head_red_tail": ok + pad + pad + red,
+        "spoofed_marker_head": spoof + ok + pad + pad,
+        "spoofed_head_green_tail": spoof + pad + pad + ok,
+    }
+    log_text = logs_by_case[where]
+    argv = ["/opt/mml/entry.sh", a, "bash", "-ec", f"echo 'gate: plan p task t kind commit rev {a} half home'; make check"]
+    gjob = {"id": "jg1", "state": "done", "exit": 0, "argv": argv, "cmd": " ".join(argv),
+            "submitted": T0 + 120, "started": T0 + 125}
+    monkeypatch.setattr(cg, "home_gate_rev", lambda j: a if j.get("id") == "jg1" else None)
+
+    # First verify uncut log for head-only passes (today's result)
+    if where == "head":
+        client_uncut = fake_client(tmp_path_factory.mktemp("gate-uncut"), [gjob], {"jg1": log_text})
+        monkeypatch.setenv("CHECKSUMMARY_MJS", str(client_uncut))
+        snap_uncut = tree / ".team" / "uncut-gate.txt"
+        assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap_uncut)]) == 0
+        capsys.readouterr()
+        assert json.loads(snap_uncut.read_text())["cut"] == {}
+        assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap_uncut)]) == 0
+        assert "1 pass, 0 fail" in capsys.readouterr().out
+
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    client = fake_client(tmp_path_factory.mktemp(f"gate-{where}"), [gjob], {"jg1": log_text})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    snap = tree / ".team" / f"cut-gate-{where}.txt"
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+    capsys.readouterr()
+    assert "jg1" in json.loads(snap.read_text())["cut"]
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    if where in ("tail", "spoofed_head_green_tail"):
+        assert rc == 0 and "1 pass, 0 fail" in out, out
+    elif where == "green_head_red_tail":
+        assert rc == 1 and f"FAIL missing: {a[:10]}" in out, out
+        runs, _ = cg.load_snapshot(snap, {a}, tree)
+        assert len(runs) == 1 and runs[0]["exit"] == 1 and runs[0]["via"] == "home gate"
+    else:
+        assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, out
+
+
+def test_cut_log_code_gate_missing_or_duplicate_marker_fails_closed(tree, monkeypatch, capsys):
+    """A commit gate listed in `cut` with no exact marker, list-only `cut` metadata, or a duplicate exact marker fails
+    closed (`not proven: log cut`, no pass)."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    argv = ["/opt/mml/entry.sh", a, "bash", "-ec", f"echo 'gate: plan p task t kind commit rev {a} half home'; make check"]
+    gjob = {"id": "jg1", "state": "done", "exit": 0, "argv": argv, "cmd": " ".join(argv),
+            "submitted": T0 + 120, "started": T0 + 125}
+    monkeypatch.setattr(cg, "home_gate_rev", lambda j: a if j.get("id") == "jg1" else None)
+    exact = cg._cut_marker("jg1", 500, 900)
+    for label, cut_field, log_text in (
+        ("no-marker", {"jg1": {"bytes": 900, "kept": 400, "omitted": 500}}, "gate: 2/2 passed\n"),
+        ("list-cut-no-meta", ["jg1"], exact + "gate: 2/2 passed\n"),
+        ("dup-marker", {"jg1": {"bytes": 900, "kept": 400, "omitted": 500}}, exact + "gate: 2/2 passed\n" + exact + "gate: 2/2 passed\n"),
+        ("wrong-job-marker", {"jg1": {"bytes": 900, "kept": 400, "omitted": 500}}, cg._cut_marker("jg2", 500, 900) + "gate: 2/2 passed\n"),
+    ):
+        snap = tree / ".team" / f"cut-gate-bad-{label}.txt"
+        snap.parent.mkdir(exist_ok=True)
+        snap.write_text(json.dumps({"version": 2, "jobs": [gjob], "logs": {"jg1": log_text}, "cut": cut_field, "records": {}}))
+        rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+        out = capsys.readouterr().out
+        assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, (label, out)
+
+
+def test_cut_log_abort_proof_is_not_a_proof(tree, tmp_path_factory, monkeypatch, capsys):
+    """An abort proof (`configure` error at the end) from a cut log is NOT a proof: stays `FAIL late`, emits
+    `not proven: log cut`, never `retry`."""
+    base, a, b, jobs, logs = retry_case(tree)
+    pad = "".join(f"noise-{i:04d}-0123456789abcdef\n" for i in range(40))
+    big_log = pad + logs["j1"]
+    assert cg.abort_proof(jobs[0], big_log, cut=False) == "configure"
+    assert cg.abort_proof(jobs[0], big_log, cut=True) is None
+
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    client = fake_client(tmp_path_factory.mktemp("client"), jobs, {"j1": big_log, "j2": f"CHECK HEAD {a} exit 0\n",
+                                                                    "j3": f"CHECK HEAD {b} exit 0\n"})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    snap = tree / ".team" / "cut-abort.txt"
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+    capsys.readouterr()
+    assert cg.main(["--range", f"{base}..{b}", "--tree", str(tree), "--jobs", str(snap)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL late: {a[:10]}" in out and "0 retry" in out and "not proven: log cut" in out, out
+
+
+def test_cut_log_record_plans_refuses_to_record(tree, tmp_path_factory, monkeypatch, capsys):
+    """record_plans() never records PASS sections from a cut gate-half log: prints `not proven: log cut`."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    plans = tree / ".team" / "gate-plans"
+    plans.mkdir(parents=True, exist_ok=True)
+    plan_rec = {
+        "version": 1, "plan": "aaaaaaaaaaaa", "task": "m7-x-r1", "kind": "tip", "rev": a,
+        "halves": [{"half": "home", "job": "261222-100000-aaaaaa", "key": "k-home", "checks": ["make check"]}],
+    }
+    (plans / "tip-aaaaaaaaaaaa.json").write_text(json.dumps(plan_rec))
+    pad = "".join(f"noise-{i:04d}-0123456789abcdef\n" for i in range(40))
+    header = f"gate: plan aaaaaaaaaaaa task m7-x-r1 kind tip rev {a} half home\n"
+    log_text = header + pad + "gate: >>> make check\ngate: make check: PASS (exit 0)\n"
+    gjob = {"id": "261222-100000-aaaaaa", "state": "done", "exit": 0, "key": "k-home",
+            "cmd": f"/opt/mml/entry.sh {a} bash -ec 'make check'", "submitted": T0 + 120, "started": T0 + 125}
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    client = fake_client(tmp_path_factory.mktemp("client"), [gjob], {"261222-100000-aaaaaa": log_text})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--task", "mml-m7-x-r1", "--collect-only"]) == 0
+    out = capsys.readouterr().out
+    assert "not recorded: make check" in out and "not proven: log cut" in out, out
+    assert not list((tree / ".team").glob("m7-x-r1-make-check*.txt"))
+
+
+def test_old_snapshot_without_cut_key_reads_as_before(tree, capsys):
+    """An old version-2 snapshot with no `cut` key still evaluates cleanly as before."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    snap = tree / ".team" / "legacy-v2.txt"
+    snap.parent.mkdir(exist_ok=True)
+    snap.write_text(json.dumps({"version": 2, "jobs": [job("j1", a, 2)], "logs": {"j1": ""}, "records": {}}))
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+    assert "1 pass, 0 fail" in capsys.readouterr().out
+
+
+def test_snapshot_total_size_printed_and_over_cap_refused_after_writing(tree, tmp_path_factory, monkeypatch, capsys):
+    """Total snapshot size is always printed; over MAX_SNAPSHOT_BYTES the file is STILL written, the five largest logs are
+    named on stderr, and --collect-only exits non-zero (1)."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    sizes = [("j1", 100), ("j2", 900), ("j3", 400), ("j4", 1200), ("j5", 700), ("j6", 200), ("j7", 1500)]
+    jobs = [job(jid, a, 2) for jid, _ in sizes]
+    logs = {jid: "x" * n for jid, n in sizes}
+    client = fake_client(tmp_path_factory.mktemp("client"), jobs, logs)
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    snap = tree / ".team" / "big-snap.txt"
+
+    # Under/at cap: exits 0 and prints total bytes
+    monkeypatch.setattr(cg.time, "time", lambda: 1700000000.5)
+    monkeypatch.setattr(cg, "MAX_SNAPSHOT_BYTES", 100_000)
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+    out, err = capsys.readouterr()
+    actual = snap.stat().st_size
+    assert f"({actual} bytes)" in out and err == ""
+
+    # Over cap: file is written, stderr names the 5 largest logs in descending order, exits 1
+    monkeypatch.setattr(cg, "MAX_SNAPSHOT_BYTES", actual - 1)
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 1
+    out, err = capsys.readouterr()
+    actual2 = snap.stat().st_size
+    assert snap.is_file() and actual2 == actual
+    assert f"({actual2} bytes)" in out
+    assert f"{actual2} bytes" in err and "largest logs:" in err
+    # Five largest are j7 (1500), j4 (1200), j2 (900), j5 (700), j3 (400); j6 (200) and j1 (100) are not in top 5
+    top5 = ["j7 (1500 bytes)", "j4 (1200 bytes)", "j2 (900 bytes)", "j5 (700 bytes)", "j3 (400 bytes)"]
+    positions = [err.index(tok) for tok in top5]
+    assert positions == sorted(positions), err
+    assert "j6 (" not in err and "j1 (" not in err
+
+
+def test_mjs_logs_nonzero_and_timeout_fail_closed(tree, tmp_path_factory, monkeypatch, capsys):
+    """Contract (b)/(c): `mjs logs ID` exiting non-zero or timing out fails closed (exit 2), never silently empty."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    d = tmp_path_factory.mktemp("failclient")
+    (d / "jobs.json").write_text(json.dumps([job("j1", a, 2)]))
+    client = d / "mjs"
+    client.write_text(f"#!/bin/sh\n[ \"$1\" = ls ] && cat {d / 'jobs.json'} && exit 0\nexit 3\n")
+    client.chmod(0o755)
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    snap = tree / ".team" / "fail-log.txt"
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 2
+    assert "exited 3" in capsys.readouterr().err and not snap.exists()
+
+    # Timed-out `mjs logs`
+    slow = d / "mjs-slow"
+    slow.write_text(f"#!/bin/sh\n[ \"$1\" = ls ] && cat {d / 'jobs.json'} && exit 0\nsleep 5\n")
+    slow.chmod(0o755)
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(slow))
+    orig_stream = cg.stream_mjs_log
+    monkeypatch.setattr(cg, "stream_mjs_log", lambda jid, max_bytes=cg.MAX_LOG_BYTES: orig_stream(jid, max_bytes, timeout=0.1))
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 2
+    assert not snap.exists()
+    capsys.readouterr()
+
+
+def test_snapshot_invalid_fields_and_states_fail_closed(tree, capsys):
+    """Contract (b)/(e)/(f): invalid `cut`, `logs`, `records`, malformed JSON, missing file, bad git rev, and non-done/failed
+    job states all fail closed."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+
+    # Missing snapshot file
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(tree / ".team/absent.txt")]) == 2
+    capsys.readouterr()
+
+    # Malformed JSON
+    bad = tree / ".team" / "bad.txt"
+    bad.parent.mkdir(exist_ok=True)
+    bad.write_text("{not json")
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(bad)]) == 2
+    capsys.readouterr()
+
+    # Invalid `cut`, `logs`, `records` types
+    for payload in (
+        {"version": 2, "jobs": [], "logs": {}, "cut": "j1"},
+        {"version": 2, "jobs": [], "logs": {}, "cut": 42},
+        {"version": 2, "jobs": [], "logs": {}, "cut": [1]},
+        {"version": 2, "jobs": [], "logs": ["not-a-dict"]},
+        {"version": 2, "jobs": [], "logs": {"j1": 123}},
+        {"version": 2, "jobs": [], "logs": {}, "records": ["not-a-dict"]},
+    ):
+        bad.write_text(json.dumps(payload))
+        assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(bad)]) == 2, payload
+        capsys.readouterr()
+
+    # Valid list form for `cut` works and scopes only to its named job ID (identity)
+    j1, j2 = job("j1", a, 2), job("j2", a, 3)
+    snap = tree / ".team" / "cut-list.txt"
+    snap.write_text(json.dumps({"version": 2, "jobs": [j1], "logs": {"j1": ""}, "cut": ["j1"], "records": {}}))
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 1
+    assert "not proven: log cut" in capsys.readouterr().out
+    # j2 is NOT in `cut`, so j2 still passes
+    snap.write_text(json.dumps({"version": 2, "jobs": [j1, j2], "logs": {"j1": "", "j2": ""}, "cut": ["j1"], "records": {}}))
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+    capsys.readouterr()
+
+    # Job states outside ("done", "failed") are never green
+    for state in ("running", "queued", "cancelled", "lost", "unknown"):
+        assert run_gate(tree, base, a, [job("j1", a, 2, state=state)]) == 1, state
+        capsys.readouterr()
+
+    # Bad git revision fails closed (exit 2)
+    assert cg.main(["--range", f"{base}..deadbeefdeadbeef", "--tree", str(tree), "--jobs", str(snap)]) == 2
+    capsys.readouterr()
+
+
+def test_collect_fetches_each_log_once(tree, tmp_path_factory, monkeypatch):
+    """Streaming collection reads each job's log at most once even when both record_plans and candidates reference it."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    plans = tree / ".team" / "gate-plans"
+    plans.mkdir(parents=True, exist_ok=True)
+    (plans / "tip-bbbbbbbbbbbb.json").write_text(json.dumps({
+        "version": 1, "plan": "bbbbbbbbbbbb", "task": "m7-x-r1", "kind": "tip", "rev": a,
+        "halves": [{"half": "home", "job": "261222-100000-bbbbbb", "key": "k-home", "checks": ["make check"]}],
+    }))
+    gjob = {"id": "261222-100000-bbbbbb", "state": "done", "exit": 0, "key": "k-home",
+            "cmd": f"/opt/mml/entry.sh {a} bash -ec 'make check'", "submitted": T0 + 120, "started": T0 + 125}
+    calls = []
+
+    def count_logs(jid):
+        calls.append(jid)
+        return f"gate: plan bbbbbbbbbbbb task m7-x-r1 kind tip rev {a} half home\ngate: >>> make check\ngate: make check: PASS (exit 0)\n"
+
+    snap = cg.collect(tree, base, a, "mml-m7-x-r1", [gjob], logs=count_logs)
+    assert calls == ["261222-100000-bbbbbb"] and snap["cut"] == {}
