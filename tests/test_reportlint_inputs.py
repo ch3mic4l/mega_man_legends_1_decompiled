@@ -264,7 +264,7 @@ def staged_vs_local(lane, monkeypatch, tmp_path, capfd, compare=True, script=Non
     assert fresh
     rj.publish(job)
     assert sorted(p.relative_to(folder) for p in folder.rglob("*") if p.is_file()) == sorted(
-        [Path("entry.py"), Path("job.json")] + [Path("files") / str(p)[1:] for p in inputs])
+        [Path("entry.py"), Path("job.json"), Path("jobfacts.json")] + [Path("files") / str(p)[1:] for p in inputs])
     monkeypatch.chdir(tmp_path)
     for d in (lane["main"], lane["tree"]):
         shutil.move(d, tmp_path / ("moved-" + d.name))
@@ -690,3 +690,642 @@ def test_wait_takes_the_verdict_from_the_exit_line_not_the_job_state(lane, monke
     assert rc == want
     if want == 2:
         assert "ended before reportlint ran" in capsys.readouterr().err
+
+
+# --- m7-jobfacts20a: staged read-only MJS job facts for [Z8] rowproof inside reportlint jobs ---
+
+def _fake_mjs_script(tmp_path, db_path):
+    """Executable stand-in for `mjs` reading status/logs from JSON DB_PATH and logging every call."""
+    log_path = tmp_path / "mjs-calls.log"
+    script = tmp_path / "fake-mjs"
+    script.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, sys\n"
+        f"db = json.loads(open({str(db_path)!r}).read())\n"
+        f"open({str(log_path)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+        "cmd = sys.argv[1]\n"
+        "if cmd == 'ls':\n"
+        "    if db.get('ls') == 'FAIL':\n"
+        "        sys.stderr.write('mjs ls error\\n')\n"
+        "        sys.exit(1)\n"
+        "    sys.stdout.write(json.dumps(db.get('ls', [])) + '\\n')\n"
+        "    sys.exit(0)\n"
+        "jid = sys.argv[2]\n"
+        "if cmd == 'status':\n"
+        "    ent = db['status'].get(jid)\n"
+        "    if ent == 'FAIL':\n"
+        "        sys.stderr.write('mjs status error\\n')\n"
+        "        sys.exit(1)\n"
+        "    if ent == 'BADJSON':\n"
+        "        sys.stdout.write('{broken')\n"
+        "        sys.exit(0)\n"
+        "    sys.stdout.write(json.dumps(ent) + '\\n')\n"
+        "    sys.exit(0)\n"
+        "if cmd == 'logs':\n"
+        "    ent = db['logs'].get(jid)\n"
+        "    if ent == 'FAIL':\n"
+        "        sys.stderr.write('mjs logs error\\n')\n"
+        "        sys.exit(1)\n"
+        "    sys.stdout.write(ent or '')\n"
+        "    sys.exit(0)\n"
+        "sys.exit(2)\n"
+    )
+    script.chmod(0o755)
+    return script, log_path
+
+
+def test_job_facts_staged_read_only_and_matches_live_in_job(lane, monkeypatch, tmp_path, capfd):
+    """Live reportlint vs staged in-job reportlint (with NO mjs client in PATH) give identical [Z8] output,
+    including passing, unknown, running, unavailable, unreadable-log, and planted failed-job-in-PASS rows."""
+    j_ok = "261222-100001-aaaaaa"
+    j_unk = "261222-100002-bbbbbb"
+    j_run = "261222-100003-cccccc"
+    j_fail = "261222-100004-dddddd"
+    j_unav = "261222-100005-eeeeee"
+    j_nolog = "261222-100006-ffffff"
+    db_path = tmp_path / "mjs-db.json"
+    db_path.write_text(json.dumps({
+        "status": {
+            j_ok: {"id": j_ok, "state": "done", "active": False, "exit": 0},
+            j_unk: None,
+            j_run: {"id": j_run, "state": "running", "active": True, "exit": None},
+            j_fail: {"id": j_fail, "state": "failed", "active": False, "exit": 1},
+            j_unav: "FAIL",
+            j_nolog: {"id": j_nolog, "state": "done", "active": False, "exit": 0},
+        },
+        "logs": {
+            j_ok: "prefix line\nall 12 tests passed in 0.4s\n",
+            j_fail: "FAILED test_planted_fault\n",
+            j_nolog: "FAIL",
+        },
+    }))
+    fake_mjs, calls_log = _fake_mjs_script(tmp_path, db_path)
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(fake_mjs))
+
+    lane["brief"].write_text("# Task m7-x\n## Contract matrix\nChecks: `make check`.\n")
+    table = (
+        "\n## Contract matrix\n"
+        "| Row | Result | Evidence |\n"
+        "| --- | --- | --- |\n"
+        f'| (a) Identity | PASS | {j_ok} "all 12 tests passed in 0.4s" |\n'
+        f'| (b) Unknown | PASS | {j_unk} "all 12 tests passed in 0.4s" |\n'
+        f'| (c) Running | PASS | {j_run} "all 12 tests passed in 0.4s" |\n'
+        f'| (d) Planted fail | PASS | {j_fail} "FAILED test_planted_fault" |\n'
+        f'| (e) Unavailable | PASS | {j_unav} "all 12 tests passed in 0.4s" |\n'
+        f'| (f) Unreadable log | PASS | {j_nolog} "all 12 tests passed in 0.4s" |\n'
+    )
+    lane["report"].write_text(lane["report"].read_text().replace("Tested:", table + "Tested:"))
+
+    # Live run with fake MJS
+    monkeypatch.delenv("MML_FARM", raising=False)
+    monkeypatch.chdir(lane["tree"])
+    rc_live = rp.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])])
+    live_out = capfd.readouterr().out
+    assert "no MJS client here" not in live_out
+    assert f"{j_ok}" not in live_out
+    assert f"{j_unk} no such job" in live_out
+    assert f"{j_run} missing or unfinished job record" in live_out
+    assert f"{j_fail} failed exit 1 cannot substantiate this result" in live_out
+    assert f"{j_unav} status unavailable" in live_out
+    assert f"{j_nolog} unreadable, empty or pruned log" in live_out
+
+    # Plan, stage, publish on host (with fake MJS)
+    calls_log.unlink(missing_ok=True)
+    share = tmp_path / "share"
+    monkeypatch.setattr(mjsrun, "SHARE", share)
+    monkeypatch.setattr(mjsrun, "image_tag", lambda: "localhost/mml-job:test")
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(rj, "ROOT", lane["tree"])
+    job, inputs, key = rj.plan(Args(lane))
+    folder, fresh = rj.stage(job, inputs, key)
+    assert fresh
+    facts_file = folder / "jobfacts.json"
+    assert facts_file.is_file() and (facts_file.stat().st_mode & 0o777) == 0o444
+    snap = json.loads(facts_file.read_text())
+    assert isinstance(snap["captured_at"], float) and snap["captured_at"] > 0
+    assert "all 12 tests passed" not in (folder / "job.json").read_text()
+    # One status call per unique cited job ID (6 jobs -> 6 status calls)
+    status_calls = [x for x in calls_log.read_text().splitlines() if x.startswith("status ")]
+    assert len(status_calls) == 6
+    rj.publish(job)
+
+    # Inside the job: remove CHECKSUMMARY_MJS so no MJS client exists at all.
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(tmp_path / "no-such-mjs"))
+    monkeypatch.chdir(tmp_path)
+    for d in (lane["main"], lane["tree"]):
+        shutil.move(d, tmp_path / ("moved-" + d.name))
+    monkeypatch.setattr(entry, "MIRROR", "file://" + str(share / "mml.git"))
+    monkeypatch.setattr(entry, "linter_script", lambda _linter: ROOT / "tools/reportlint.py")
+    (tmp_path / "jobtmp").mkdir()
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "jobtmp"))
+    rc_job = entry.main(folder)
+    out = capfd.readouterr().out
+    body = out.split("reportlint-job: begin\n", 1)[1].rsplit("reportlint-job: exit=", 1)[0]
+    verdict = int(out.rsplit("reportlint-job: exit=", 1)[1].split()[0])
+    assert rc_job == 0 and verdict == rc_live and body == live_out
+
+
+def test_job_facts_key_identity_changes_on_every_fact_change(lane, monkeypatch, tmp_path):
+    """Contract (a): key changes whenever any job fact changes (running->done, unavailable->done, unknown->done,
+    exit change, log_state change, log_lines change), and stays stable when facts are unchanged as captured_at moves."""
+    jid = "261222-110001-123456"
+    lane["brief"].write_text("# Task m7-x\n## Contract matrix\nChecks: `make check`.\n")
+    table = f'\n## Contract matrix\n| Row | Result | Evidence |\n| --- | --- | --- |\n| (a) | PASS | {jid} "ok line 123456" |\n'
+    lane["report"].write_text(lane["report"].read_text().replace("Tested:", table + "Tested:"))
+    db_path = tmp_path / "mjs-db.json"
+    fake_mjs, _ = _fake_mjs_script(tmp_path, db_path)
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(fake_mjs))
+    monkeypatch.chdir(lane["tree"])
+
+    def key_for(st, log):
+        db_path.write_text(json.dumps({"status": {jid: st}, "logs": {jid: log}}))
+        return rj.plan(Args(lane))[2]
+
+    k_run = key_for({"id": jid, "state": "running", "active": True, "exit": None}, "")
+    k_unav = key_for("FAIL", "")
+    k_unk = key_for(None, "")
+    k_fail = key_for({"id": jid, "state": "failed", "active": False, "exit": 1}, "ok line 123456\n")
+    k_empty = key_for({"id": jid, "state": "done", "active": False, "exit": 0}, "")
+    k_ok1 = key_for({"id": jid, "state": "done", "active": False, "exit": 0}, "ok line 123456\n")
+    k_ok1_again = key_for({"id": jid, "state": "done", "active": False, "exit": 0}, "ok line 123456\n")
+    k_ok2 = key_for({"id": jid, "state": "done", "active": False, "exit": 0}, "prefix ok line 123456 suffix\n")
+    assert len({k_run, k_unav, k_unk, k_fail, k_empty, k_ok1, k_ok2}) == 7
+    assert k_ok1 == k_ok1_again
+
+
+def test_job_facts_collector_deduplicates_rows_and_fails_closed(tmp_path):
+    """Contract (b)(c)(f): one MJS call per unique job ID (not per row); non-zero child exits, bad JSON,
+    unknown MJS states, active=True on done, wrong ID, or missing client all fail closed."""
+    jid = "261222-120001-abcdef"
+    brief = "## Contract matrix\n"
+    lines = (
+        "## Contract matrix\n| Row | Result | Evidence |\n| --- | --- | --- |\n"
+        + "".join(f'| r{i} | PASS | {jid} "matched line {i:02d}" |\n' for i in range(5))
+    ).splitlines()
+    db_path = tmp_path / "db.json"
+    fake_mjs, calls_log = _fake_mjs_script(tmp_path, db_path)
+
+    # 5 rows citing same job -> 1 status call + 1 logs call
+    db_path.write_text(json.dumps({
+        "status": {jid: {"id": jid, "state": "done", "active": False, "exit": 0}},
+        "logs": {jid: "\n".join(f"matched line {i:02d}" for i in range(5)) + "\n"},
+    }))
+    snap = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    assert calls_log.read_text().splitlines() == [f"status {jid} --json", f"logs {jid}"]
+    assert snap["jobs"][jid]["log_state"] == "ok" and len(snap["jobs"][jid]["log_lines"]) == 5
+
+    # Child 1: mjs status exits non-zero -> unavailable
+    db_path.write_text(json.dumps({"status": {jid: "FAIL"}, "logs": {}}))
+    assert rj.collect_job_facts(lines, brief, client=[str(fake_mjs)])["jobs"][jid]["status"] == "unavailable"
+
+    # Child 2: mjs logs exits non-zero -> unreadable
+    db_path.write_text(json.dumps({
+        "status": {jid: {"id": jid, "state": "done", "active": False, "exit": 0}},
+        "logs": {jid: "FAIL"},
+    }))
+    assert rj.collect_job_facts(lines, brief, client=[str(fake_mjs)])["jobs"][jid]["log_state"] == "unreadable"
+
+    # Bad JSON, unknown state, active=True on done, wrong id -> unavailable
+    for bad_st in ("BADJSON", {"id": jid, "state": "paused", "active": False, "exit": 0},
+                   {"id": jid, "state": "done", "active": True, "exit": 0},
+                   {"id": "261222-999999-000000", "state": "done", "active": False, "exit": 0}):
+        db_path.write_text(json.dumps({"status": {jid: bad_st}, "logs": {}}))
+        assert rj.collect_job_facts(lines, brief, client=[str(fake_mjs)])["jobs"][jid]["status"] == "unavailable"
+
+    # Missing client -> unavailable
+    assert rj.collect_job_facts(lines, brief, client=[str(tmp_path / "no-such-mjs")])["jobs"][jid]["status"] == "unavailable"
+
+
+def test_job_facts_guard_refuses_disc_paths_nul_and_oversize(monkeypatch):
+    """Guard rejects disc paths, NUL bytes and oversized lines/payloads; cut logs become log_state='cut'."""
+    for bad_line in ("loaded disks/us/MEGAMAN_LEGENDS.chd ok", "read extract/MAIN.EXE done",
+                     "opened assets/tex.tim ok", "line with \0 nul byte", "x" * (rj.MAX_LOG_LINE_BYTES + 10)):
+        state, lines = rj._extract_log_lines(bad_line + "\n", [bad_line[:14]])
+        assert state == "cut" and lines == []
+
+    monkeypatch.setattr(rj, "MAX_JOB_LOG_BYTES", 40)
+    state, lines = rj._extract_log_lines("first matching line 12345\nsecond matching line 67890\n",
+                                         ["first matching line 12345", "second matching line 67890"])
+    assert state == "cut" and lines == []
+
+    for bad_payload in (b'{"x": "\0"}', b'{"x": "disks/us/MEGAMAN_LEGENDS.chd"}',
+                        b'{"x": "/mjs/extract/foo"}', b'{"x": "assets/bar"}',
+                        b"x" * (rj.MAX_JOBFACTS_BYTES + 1)):
+        with pytest.raises(rj.Refused):
+            rj.guard_job_facts(bad_payload)
+    with pytest.raises(rj.Refused):
+        rj.guard_job_facts(b'{"format":1}', existing_total=rj.MAX_TOTAL)
+
+
+@pytest.mark.parametrize("tamper", ["missing", "symlink", "traversal", "digest"])
+def test_entry_fails_closed_on_missing_or_tampered_job_facts(lane, monkeypatch, tmp_path, tamper):
+    """Contract (b)(f): missing, symlinked, path-traversal or digest-mismatched jobfacts.json ends with MJS GAP."""
+    share = tmp_path / "share"
+    monkeypatch.setattr(mjsrun, "SHARE", share)
+    monkeypatch.setattr(mjsrun, "image_tag", lambda: "localhost/mml-job:test")
+    monkeypatch.setattr(rj, "STAGE_ROOT", tmp_path / "stage")
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr(rj, "ROOT", lane["tree"])
+    monkeypatch.chdir(lane["tree"])
+    job, inputs, key = rj.plan(Args(lane))
+    folder, _ = rj.stage(job, inputs, key)
+    rj.publish(job)
+    facts = folder / "jobfacts.json"
+    if tamper == "missing":
+        facts.unlink()
+    elif tamper == "symlink":
+        other = tmp_path / "other.json"
+        other.write_bytes(facts.read_bytes())
+        facts.unlink()
+        facts.symlink_to(other)
+    elif tamper == "traversal":
+        meta = json.loads((folder / "job.json").read_text())
+        meta["job_facts"] = "../jobfacts.json"
+        (folder / "job.json").write_text(json.dumps(meta))
+    elif tamper == "digest":
+        facts.chmod(0o644)
+        facts.write_text('{"format": 1, "captured_at": 100.0, "jobs": {"261222-000001-abcdef": {"status": "unknown", "record": null, "log_state": "not_read", "log_lines": []}}}\n')
+    monkeypatch.setattr(entry, "MIRROR", "file://" + str(share / "mml.git"))
+    monkeypatch.setattr(entry, "linter_script", lambda _linter: ROOT / "tools/reportlint.py")
+    (tmp_path / "jobtmp").mkdir()
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "jobtmp"))
+    with pytest.raises(SystemExit) as exc:
+        entry.main(folder)
+    assert "MJS GAP" in str(exc.value)
+
+
+def test_job_facts_batch_ls_and_fallback(tmp_path):
+    """When citing >= JOB_FACTS_BATCH_THRESHOLD jobs, collector uses one `mjs ls -a --json` and falls back to `mjs status`
+    only for unlisted IDs or when `mjs ls` exits non-zero."""
+    ids = [f"261222-1300{i:02d}-abc{i:03x}" for i in range(10)]
+    brief = "## Contract matrix\n"
+    lines = (
+        "## Contract matrix\n| Row | Result | Evidence |\n| --- | --- | --- |\n"
+        + "".join(f'| r{i} | PASS | {jid} "batch line {i:02d} ok" |\n' for i, jid in enumerate(ids))
+    ).splitlines()
+    db_path = tmp_path / "db.json"
+    fake_mjs, calls_log = _fake_mjs_script(tmp_path, db_path)
+    # 9 jobs in ls, 10th missing from ls (unknown via status)
+    ls_rows = [{"id": jid, "state": "done", "active": False, "exit": 0} for jid in ids[:-1]]
+    db_path.write_text(json.dumps({
+        "ls": ls_rows,
+        "status": {ids[-1]: None},
+        "logs": {jid: f"batch line {i:02d} ok\n" for i, jid in enumerate(ids[:-1])},
+    }))
+    snap = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    calls = calls_log.read_text().splitlines()
+    assert calls.count("ls -a --json") == 1
+    assert [c for c in calls if c.startswith("status ")] == [f"status {ids[-1]} --json"]
+    assert snap["jobs"][ids[-1]]["status"] == "unknown"
+    assert all(snap["jobs"][j]["log_state"] == "ok" for j in ids[:-1])
+
+    # When `mjs ls` exits non-zero, falls back to `mjs status` per job cleanly
+    calls_log.unlink()
+    db_path.write_text(json.dumps({
+        "ls": "FAIL",
+        "status": {jid: {"id": jid, "state": "done", "active": False, "exit": 0} for jid in ids},
+        "logs": {jid: f"batch line {i:02d} ok\n" for i, jid in enumerate(ids)},
+    }))
+    snap2 = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    assert all(snap2["jobs"][j]["log_state"] == "ok" for j in ids)
+
+
+@pytest.mark.parametrize("pair", [
+    ("running_then_done", [
+        {"state": "running", "active": True, "exit": None},
+        {"state": "done", "active": False, "exit": 0},
+    ]),
+    ("done_then_running", [
+        {"state": "done", "active": False, "exit": 0},
+        {"state": "running", "active": True, "exit": None},
+    ]),
+    ("equal_done_pair", [
+        {"state": "done", "active": False, "exit": 0},
+        {"state": "done", "active": False, "exit": 0},
+    ]),
+    ("triple_done", [
+        {"state": "done", "active": False, "exit": 0},
+        {"state": "done", "active": False, "exit": 0},
+        {"state": "done", "active": False, "exit": 0},
+    ]),
+], ids=lambda x: x[0])
+def test_job_facts_batch_ls_rejects_duplicate_cited_ids(tmp_path, pair):
+    """Contract (f): duplicate records for a cited ID in `mjs ls` (conflicting in either order, equal pair,
+    or triple) are never indexed; that ID takes the same single-status fallback path as a missing ID and
+    cannot silently substantiate PASS."""
+    import rowproof
+
+    _label, dup_recs = pair
+    ids = [f"261222-1400{i:02d}-abc{i:03x}" for i in range(10)]
+    target = ids[0]
+    brief = "## Contract matrix\n"
+    lines = (
+        "## Contract matrix\n| Row | Result | Evidence |\n| --- | --- | --- |\n"
+        + "".join(f'| r{i} | PASS | {jid} "dup test line {i:02d} ok" |\n' for i, jid in enumerate(ids))
+    ).splitlines()
+    ls_rows = [{"id": target, **rec} for rec in dup_recs] + [
+        {"id": jid, "state": "done", "active": False, "exit": 0} for jid in ids[1:]
+    ]
+    db_path = tmp_path / "db.json"
+    fake_mjs, calls_log = _fake_mjs_script(tmp_path, db_path)
+    db_path.write_text(json.dumps({
+        "ls": ls_rows,
+        "status": {target: "FAIL"},
+        "logs": {jid: f"dup test line {i:02d} ok\n" for i, jid in enumerate(ids)},
+    }))
+
+    idx = rj._batch_status_index([str(fake_mjs)])
+    assert target not in idx and all(j in idx for j in ids[1:])
+
+    calls_log.unlink()
+    snap = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    calls = calls_log.read_text().splitlines()
+    assert calls.count("ls -a --json") == 1
+    assert [c for c in calls if c.startswith("status ")] == [f"status {target} --json"]
+    assert f"logs {target}" not in calls
+    assert snap["jobs"][target] == {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+    assert all(snap["jobs"][j]["log_state"] == "ok" for j in ids[1:])
+
+    e, g, v = rowproof.check(lines, brief, lambda _p: None, None, *rowproof.snapshot_readers(snap))
+    assert v == len(ids) - 1 and not e
+    assert len(g) == 1 and target in g[0][1] and "status unavailable" in g[0][1]
+
+
+def test_job_facts_batch_ls_ignores_duplicate_of_uncited_id(tmp_path):
+    """Contract (f): duplicate records for an ID the report does not cite are omitted from the batch index
+    without disturbing cited unique IDs."""
+    ids = [f"261222-1410{i:02d}-def{i:03x}" for i in range(10)]
+    uncited = "261222-149999-fedcba"
+    brief = "## Contract matrix\n"
+    lines = (
+        "## Contract matrix\n| Row | Result | Evidence |\n| --- | --- | --- |\n"
+        + "".join(f'| r{i} | PASS | {jid} "uncited test line {i:02d} ok" |\n' for i, jid in enumerate(ids))
+    ).splitlines()
+    ls_rows = [
+        {"id": uncited, "state": "running", "active": True, "exit": None},
+        {"id": uncited, "state": "done", "active": False, "exit": 0},
+    ] + [{"id": jid, "state": "done", "active": False, "exit": 0} for jid in ids]
+    db_path = tmp_path / "db.json"
+    fake_mjs, calls_log = _fake_mjs_script(tmp_path, db_path)
+    db_path.write_text(json.dumps({
+        "ls": ls_rows,
+        "status": {},
+        "logs": {jid: f"uncited test line {i:02d} ok\n" for i, jid in enumerate(ids)},
+    }))
+
+    idx = rj._batch_status_index([str(fake_mjs)])
+    assert uncited not in idx and all(j in idx for j in ids)
+
+    calls_log.unlink()
+    snap = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    calls = calls_log.read_text().splitlines()
+    assert calls.count("ls -a --json") == 1
+    assert [c for c in calls if c.startswith("status ")] == []
+    assert all(snap["jobs"][j]["log_state"] == "ok" for j in ids)
+
+
+@pytest.mark.parametrize("case, bad_active", [
+    ("missing", None),
+    ("null", {"active": None}),
+    ("zero", {"active": 0}),
+    ("one", {"active": 1}),
+    ("empty_str", {"active": ""}),
+    ("empty_list", {"active": []}),
+    ("str_false", {"active": "false"}),
+    ("str_true", {"active": "true"}),
+    ("empty_dict", {"active": {}}),
+], ids=lambda x: x if isinstance(x, str) else "")
+def test_job_facts_requires_active_present_and_bool(tmp_path, case, bad_active):
+    """Contract (b)(e)(f): missing, null, 0, 1, '', [], 'false', 'true', {} for `active` are never treated
+    as inactive/final and can never substantiate PASS."""
+    import rowproof
+
+    jid = "261222-150001-abcdef"
+    brief = "## Contract matrix\n"
+    lines = [
+        "## Contract matrix", "| Row | Result | Evidence |", "| --- | --- | --- |",
+        f'| (a) | PASS | {jid} "all 12 tests passed" |',
+    ]
+    rec = {"id": jid, "state": "done", "exit": 0}
+    if bad_active is not None:
+        rec.update(bad_active)
+    db_path = tmp_path / "db.json"
+    fake_mjs, calls_log = _fake_mjs_script(tmp_path, db_path)
+    db_path.write_text(json.dumps({"status": {jid: rec}, "logs": {jid: "all 12 tests passed\n"}}))
+
+    snap = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    assert snap["jobs"][jid] == {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+    assert f"logs {jid}" not in calls_log.read_text().splitlines()
+    e, g, v = rowproof.check(lines, brief, lambda _p: None, None, *rowproof.snapshot_readers(snap))
+    assert v == 0 and not e
+    assert len(g) == 1 and jid in g[0][1] and "status unavailable" in g[0][1]
+
+
+@pytest.mark.parametrize("state, active, ex, expect_status, expect_log_state", [
+    # Valid MJS states (closed list of all 7 states)
+    ("queued", True, None, "record", "not_final"),
+    ("starting", True, None, "record", "not_final"),
+    ("running", True, None, "record", "not_final"),
+    ("cancelled", False, None, "record", "not_final"),
+    ("lost", False, None, "record", "not_final"),
+    ("failed", False, None, "record", "not_final"),
+    ("failed", False, 1, "record", "ok"),
+    ("done", False, 0, "record", "ok"),
+    # Contradictions between state and active
+    ("done", True, 0, "unavailable", "not_read"),
+    ("failed", True, 1, "unavailable", "not_read"),
+    ("cancelled", True, None, "unavailable", "not_read"),
+    ("lost", True, None, "unavailable", "not_read"),
+    ("queued", False, None, "unavailable", "not_read"),
+    ("starting", False, None, "unavailable", "not_read"),
+    ("running", False, None, "unavailable", "not_read"),
+    # Contradictions between state and exit
+    ("done", False, None, "unavailable", "not_read"),
+    ("running", True, 0, "unavailable", "not_read"),
+])
+def test_job_facts_state_active_exit_matrix(tmp_path, state, active, ex, expect_status, expect_log_state):
+    """Contract (f): all 7 MJS states require matching boolean `active` and consistent `exit`; every
+    contradiction fails closed as unavailable."""
+    jid = "261222-151001-abcdef"
+    brief = "## Contract matrix\n"
+    lines = [
+        "## Contract matrix", "| Row | Result | Evidence |", "| --- | --- | --- |",
+        f'| (a) | PASS | {jid} "matrix line ok" |',
+    ]
+    db_path = tmp_path / "db.json"
+    fake_mjs, _ = _fake_mjs_script(tmp_path, db_path)
+    db_path.write_text(json.dumps({
+        "status": {jid: {"id": jid, "state": state, "active": active, "exit": ex}},
+        "logs": {jid: "matrix line ok\n"},
+    }))
+    snap = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    assert snap["jobs"][jid]["status"] == expect_status
+    assert snap["jobs"][jid]["log_state"] == expect_log_state
+
+
+@pytest.mark.parametrize("case, rec", [
+    # id: missing, wrong types, mismatched value
+    ("id_missing", {"state": "done", "active": False, "exit": 0}),
+    ("id_null", {"id": None, "state": "done", "active": False, "exit": 0}),
+    ("id_int", {"id": 123, "state": "done", "active": False, "exit": 0}),
+    ("id_bool", {"id": True, "state": "done", "active": False, "exit": 0}),
+    ("id_list", {"id": ["261222-152001-abcdef"], "state": "done", "active": False, "exit": 0}),
+    ("id_wrong", {"id": "261222-999999-000000", "state": "done", "active": False, "exit": 0}),
+    # state: missing, wrong types, unknown value
+    ("state_missing", {"id": "261222-152001-abcdef", "active": False, "exit": 0}),
+    ("state_null", {"id": "261222-152001-abcdef", "state": None, "active": False, "exit": 0}),
+    ("state_int", {"id": "261222-152001-abcdef", "state": 0, "active": False, "exit": 0}),
+    ("state_bool", {"id": "261222-152001-abcdef", "state": False, "active": False, "exit": 0}),
+    ("state_list", {"id": "261222-152001-abcdef", "state": ["done"], "active": False, "exit": 0}),
+    ("state_unknown", {"id": "261222-152001-abcdef", "state": "paused", "active": False, "exit": 0}),
+    # exit: missing, wrong types
+    ("exit_missing", {"id": "261222-152001-abcdef", "state": "done", "active": False}),
+    ("exit_str", {"id": "261222-152001-abcdef", "state": "done", "active": False, "exit": "0"}),
+    ("exit_bool_false", {"id": "261222-152001-abcdef", "state": "done", "active": False, "exit": False}),
+    ("exit_bool_true", {"id": "261222-152001-abcdef", "state": "done", "active": False, "exit": True}),
+    ("exit_float", {"id": "261222-152001-abcdef", "state": "done", "active": False, "exit": 0.0}),
+    ("exit_list", {"id": "261222-152001-abcdef", "state": "done", "active": False, "exit": []}),
+    # non-dict top-level record
+    ("record_list", ["done"]),
+    ("record_str", "done"),
+], ids=lambda x: x if isinstance(x, str) else "")
+def test_job_facts_requires_present_and_typed_record_fields(tmp_path, case, rec):
+    """Contract (b)(e)(f): every record field read (`id`, `state`, `exit`) must be present and of its exact type."""
+    jid = "261222-152001-abcdef"
+    brief = "## Contract matrix\n"
+    lines = [
+        "## Contract matrix", "| Row | Result | Evidence |", "| --- | --- | --- |",
+        f'| (a) | PASS | {jid} "field check ok" |',
+    ]
+    db_path = tmp_path / "db.json"
+    fake_mjs, calls_log = _fake_mjs_script(tmp_path, db_path)
+    db_path.write_text(json.dumps({"status": {jid: rec}, "logs": {jid: "field check ok\n"}}))
+    snap = rj.collect_job_facts(lines, brief, client=[str(fake_mjs)], now=1797982000.0)
+    assert snap["jobs"][jid] == {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+    assert f"logs {jid}" not in calls_log.read_text().splitlines()
+
+
+@pytest.mark.parametrize("bad_st", [
+    {"id": "J1", "state": "done"},
+    {"id": "J1", "state": "done", "active": None},
+    {"id": "J1", "state": "done", "active": 0},
+    {"id": "J1", "state": "done", "active": ""},
+    {"id": "J1", "state": "done", "active": []},
+    {"id": "J1", "state": "done", "active": "false"},
+    {"id": "J1", "state": "done", "active": True},
+    {"state": "done", "active": False},
+    {"id": "J2", "state": "done", "active": False},
+    {"id": 123, "state": "done", "active": False},
+    {"id": "J1", "active": False},
+    {"id": "J1", "state": 0, "active": False},
+])
+def test_ended_requires_id_state_and_bool_active(monkeypatch, bad_st):
+    """ended() also refuses missing or non-boolean `active`, missing/mismatched `id`, and missing/non-str `state`."""
+    monkeypatch.setattr(rj, "status", lambda _j: bad_st)
+    assert rj.ended("J1") is None
+    monkeypatch.setattr(rj, "status", lambda _j: {"id": "J1", "state": "done", "active": False})
+    assert rj.ended("J1") == "done"
+
+
+def _stub_raw_mjs_listing(monkeypatch, states, raw_rows):
+    """Stub `mjs status` from STATES and `mjs ls -a --json` with verbatim RAW_ROWS (for malformed-record tests)."""
+    real = subprocess.run
+
+    def run(args, *a, **k):
+        if args[0] != "mjs":
+            return real(args, *a, **k)
+        if args[1] == "status" and args[2] in states:
+            st = states[args[2]]
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps(
+                {"id": args[2], "state": st, "active": st in ("queued", "starting", "running")}))
+        if args[1] == "ls":
+            return subprocess.CompletedProcess(args, 0, stdout=json.dumps(raw_rows))
+        return subprocess.CompletedProcess(args, 1, stdout="", stderr="no such job")
+    monkeypatch.setattr(rj.subprocess, "run", run)
+
+
+@pytest.mark.parametrize("case, rows, want", [
+    ("empty_list", [], []),
+    ("other_keys_only", [{"id": "J1", "key": "other-key"}, {"id": "J2", "key": ""}], []),
+    ("valid_matches", [{"id": "J1", "key": "mml-reportlint-k1"}, {"id": "J2", "key": "other"},
+                       {"id": "J3", "key": "mml-reportlint-k1"}], ["J1", "J3"]),
+    ("non_dict_str", ["not-a-dict"], None),
+    ("non_dict_int", [123], None),
+    ("non_dict_none", [None], None),
+    ("missing_key", [{"id": "J1"}], None),
+    ("non_str_key_int", [{"id": "J1", "key": 123}], None),
+    ("non_str_key_none", [{"id": "J1", "key": None}], None),
+    ("non_str_key_bool", [{"id": "J1", "key": True}], None),
+    ("missing_id_alone", [{"key": "mml-reportlint-k1"}], None),
+    ("missing_id_with_valid", [{"id": "J3", "key": "mml-reportlint-k1"}, {"key": "mml-reportlint-k1"}], None),
+    ("empty_id_alone", [{"id": "", "key": "mml-reportlint-k1"}], None),
+    ("whitespace_id_alone", [{"id": "   ", "key": "mml-reportlint-k1"}], None),
+    ("wrong_type_id_int", [{"id": 123, "key": "mml-reportlint-k1"}], None),
+    ("wrong_type_id_bool", [{"id": True, "key": "mml-reportlint-k1"}], None),
+    ("wrong_type_id_none", [{"id": None, "key": "mml-reportlint-k1"}], None),
+    ("wrong_type_id_with_valid", [{"id": 123, "key": "mml-reportlint-k1"}, {"id": "J3", "key": "mml-reportlint-k1"}], None),
+], ids=lambda x: x if isinstance(x, str) else "")
+def test_jobs_with_key_fails_closed_on_unreadable_entries(monkeypatch, case, rows, want):
+    """Contract (b)(f): jobs_with_key() returns None if any entry is not a dict, lacks a string `key`, or has our key
+    without a usable non-empty string `id`; a readable list without our key stays []."""
+    monkeypatch.setattr(rj.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a[0], 0, stdout=json.dumps(rows)))
+    assert rj.jobs_with_key("k1") == want
+
+
+@pytest.mark.parametrize("case, make_rows", [
+    ("missing_id_alone", lambda k: [{"key": k}]),
+    ("missing_id_after_ended", lambda k: [{"id": "J_DONE", "key": k}, {"key": k}]),
+    ("missing_id_before_ended", lambda k: [{"key": k}, {"id": "J_DONE", "key": k}]),
+    ("empty_id_alone", lambda k: [{"id": "", "key": k}]),
+    ("empty_id_with_ended", lambda k: [{"id": "J_DONE", "key": k}, {"id": "", "key": k}]),
+    ("whitespace_id_alone", lambda k: [{"id": "   ", "key": k}]),
+    ("whitespace_id_with_ended", lambda k: [{"id": "J_DONE", "key": k}, {"id": "   ", "key": k}]),
+    ("wrong_type_id_int_alone", lambda k: [{"id": 123, "key": k}]),
+    ("wrong_type_id_int_with_ended", lambda k: [{"id": "J_DONE", "key": k}, {"id": 123, "key": k}]),
+    ("wrong_type_id_bool_alone", lambda k: [{"id": True, "key": k}]),
+    ("wrong_type_id_bool_with_ended", lambda k: [{"id": "J_DONE", "key": k}, {"id": True, "key": k}]),
+    ("wrong_type_id_none_alone", lambda k: [{"id": None, "key": k}]),
+    ("wrong_type_id_none_with_ended", lambda k: [{"id": "J_DONE", "key": k}, {"id": None, "key": k}]),
+    ("no_key_alone", lambda _k: [{"id": "J_OTHER"}]),
+    ("no_key_with_ended", lambda k: [{"id": "J_DONE", "key": k}, {"id": "J_OTHER"}]),
+    ("wrong_type_key_alone", lambda _k: [{"id": "J_OTHER", "key": 123}]),
+    ("non_dict_alone", lambda _k: ["not-a-dict"]),
+    ("non_dict_with_ended", lambda k: [{"id": "J_DONE", "key": k}, "not-a-dict"]),
+], ids=lambda x: x if isinstance(x, str) else "")
+def test_failed_submit_keeps_staging_on_unreadable_key_records(lane, monkeypatch, tmp_path, capsys, case, make_rows):
+    """Contract (b)(f): through main()'s failed-submit path, any unreadable record in `mjs ls -a --json` (missing, empty,
+    or wrong-type id alone or beside an ended job; missing/non-string key; non-dict entry) keeps the staging folder and
+    prints the retention note."""
+    folder, key = staged_folder(lane, monkeypatch, tmp_path)
+    monkeypatch.setattr(rj, "publish", lambda _job: "localhost/mml-job:test")
+
+    def refuse(*_a):
+        raise rj.Refused("mjs run failed: coordinator busy")
+    monkeypatch.setattr(rj, "submit", refuse)
+    _stub_raw_mjs_listing(monkeypatch, {"J_DONE": "done"}, make_rows("mml-reportlint-" + key))
+    assert rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]) == 2
+    err = capsys.readouterr().err
+    assert folder.is_dir()
+    assert "has no confirmed end" in err and str(folder.parent) in err
+
+
+@pytest.mark.parametrize("case, make_rows", [
+    ("clean_empty_list", lambda _k: []),
+    ("other_keys_only", lambda _k: [{"id": "J_OTHER", "key": "other-key"}]),
+    ("only_ended_jobs", lambda k: [{"id": "J_DONE", "key": k}, {"id": "J_OTHER", "key": "other-key"}]),
+], ids=lambda x: x if isinstance(x, str) else "")
+def test_failed_submit_deletes_staging_on_clean_empty_or_ended_list(lane, monkeypatch, tmp_path, capsys, case, make_rows):
+    """Contract (b)(f): through main()'s failed-submit path, a clean empty list, a readable list without our key, or a list
+    holding only confirmed-ended jobs for our key still deletes the staging folder as today."""
+    folder, key = staged_folder(lane, monkeypatch, tmp_path)
+    monkeypatch.setattr(rj, "publish", lambda _job: "localhost/mml-job:test")
+
+    def refuse(*_a):
+        raise rj.Refused("mjs run failed: coordinator busy")
+    monkeypatch.setattr(rj, "submit", refuse)
+    _stub_raw_mjs_listing(monkeypatch, {"J_DONE": "done"}, make_rows("mml-reportlint-" + key))
+    assert rj.main([str(lane["report"]), "--brief", str(lane["brief"]), "--tree", str(lane["tree"])]) == 2
+    err = capsys.readouterr().err
+    assert not folder.parent.exists()
+    assert "has no confirmed end" not in err

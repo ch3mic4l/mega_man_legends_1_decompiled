@@ -43,7 +43,7 @@ ROWS = {
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
-IN_USE = LOOK + ("controls.scheme", "game.run_and_shoot", "game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler")
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.upscaler", *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -98,7 +98,7 @@ def test_every_feature_reads_as_off_by_default(run, build):
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
-    assert run("set", "game.mash_text=on", "start", "get", "game.mash_text", build="shipped") == [f"0/1 {NOT_BUILT}"]
+    assert run("set", "graphics.renderer=high", "start", "get", "graphics.renderer", build="shipped") == [f"0/1 {NOT_BUILT}"]
 
 
 def test_needs_and_reasons(run):
@@ -263,9 +263,9 @@ def test_command_line_of_the_game(game, run):
                       (["--cd-timing", "off", "--option", "game.fast_loading=on"], "give only one --cd-timing")):
         p = game(*args)
         assert p.returncode == 2 and why in p.stderr
-    p = game("--option", "game.mash_text=on", "--option", "game.play_timer=off", "--chd", "missing.chd")
+    p = game("--option", "graphics.renderer=high", "--option", "game.play_timer=off", "--chd", "missing.chd")
     assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
-        f"pc_game: --option game.mash_text has no effect: {NOT_BUILT}"]
+        f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}"]
 
 
 def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_path):

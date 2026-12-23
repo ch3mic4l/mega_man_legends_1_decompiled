@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
@@ -10,7 +10,7 @@
  *             [--play-timer]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
  *              [--save-car STAGE,AREA ...]]
- *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... | --list-options | --version
+ *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... [--no-options-pages] | --list-options | --version
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
  * No arguments, or --play with other options, loads user settings and opens a window (docs/playing.md). --play --headless keeps
@@ -145,6 +145,7 @@
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
  * --window; up to 4) makes the window's vblanks FIRST..FIRST+COUNT-1 US microseconds late each: the measured runs' slow host.
+ * --skip-cutscene turns Skip cutscene on (docs/pc-port.md, "Skip cutscene"); in a headless run CROSS of the pad script is OK.
  * --overlay-test-card (with --window) draws the overlay layer's test card over the picture (docs/pc-port.md, "Overlay layer").
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
@@ -169,6 +170,7 @@
 #include "cd_exe.h"
 #include "frontend.h"
 #include "framedump.h"
+#include "fbcensus.h"
 #include "../features/flickcap/flickcap.h"
 #include "gpu_soft.h"
 #include "fntwins.h"
@@ -196,11 +198,13 @@
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
+#include "../features/skip/skip.h"
 #include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/options/option_table.h"
+#include "../features/options/options_screen.h"
 #include "../features/options/bindings.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
@@ -303,6 +307,47 @@ static void close_audio(void) {
     (void)pc_audio_close(out, 1);
 }
 
+/* Skip cutscene's view of the program (features/skip/skip.h). It reads the 2.0 actions itself unless the aim's pass start does. */
+static int input_latched;                /* on_aim_pass is installed: control scheme 2.0 (change_scheme) */
+static int skip_window, skip_prompt_up;
+
+static int skip_ok_held(void) {
+    if (!input_latched) pc_input_pass();
+    return skip_window ? pc_input_ok_held() : (pc_pad_mask() & PC_PAD_CROSS) != 0; /* no window, no focus: the pad script's CROSS */
+}
+
+static u16 skip_ok_bits(void) {
+    return skip_window ? pc_input_ok_bits() : pc_pad_mask() & PC_PAD_CROSS;
+}
+
+/* In scheme 2.0 the owner is asked again before every input (poll_input_owner), here first so that nothing older counts for the prompt. */
+static void skip_prompt(int up) {
+    skip_prompt_up = up;
+    pc_input_set_screen(up ? PC_INPUT_TEXT : PC_INPUT_PLAY);
+}
+
+static void skip_unseen(int on) {
+    pc_frontend_unseen(frontend, on);
+}
+
+static void on_skip_option(int before, int now) {
+    static int started;
+
+    (void)before;
+    pc_input_want(PC_INPUT_SKIP, now ? PC_INPUT_OK : 0);
+    if (started) {
+        pc_skip_set(now);
+    } else if (now) {
+        started = 1;
+        pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
+    }
+}
+
+static void on_mash_option(int before, int now) {
+    (void)before;
+    pc_mash_text_enable(now);
+}
+
 static int usage(const char *why) {
     fprintf(stderr, "pc_game: setup error: %s\n", why);
 #ifdef _WIN32
@@ -310,7 +355,7 @@ static int usage(const char *why) {
 #endif
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
                     "                [--run-shoot]\n"
@@ -324,8 +369,28 @@ static int usage(const char *why) {
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]\n"
-                    "                [--option KEY=VALUE]... | --list-options | --version\n");
+                    "                [--option KEY=VALUE]... [--no-options-pages] | --list-options | --version\n");
     return 2;
+}
+
+/* the player's settings file and what it holds; NULL in a developer run, which keeps no settings */
+static PcUserConfig *kept_config;
+static const char *kept_config_path;
+
+/* the options pages closed: the rows changed there go into the file, those --option set for this run do not */
+static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
+    char err[512];
+
+    if (kept_config == NULL) return;
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        if (changed[i]) kept_config->options[i] = pc_option_stored((PcOptionId)i);
+    }
+    if (changed[PC_OPT_DISPLAY]) kept_config->fullscreen = pc_option_stored(PC_OPT_DISPLAY);
+    if (changed[PC_OPT_SCALING]) kept_config->fit = (PcUserFit)pc_option_stored(PC_OPT_SCALING);
+    if (changed[PC_OPT_FILTER]) kept_config->filter = (PcUserFilter)pc_option_stored(PC_OPT_FILTER);
+    if (pc_user_config_save(kept_config_path, kept_config, err, sizeof(err)) != 0) {
+        fprintf(stderr, "pc_game: the settings could not be saved: %s\n", err);
+    }
 }
 
 static void on_options_pass(void) {
@@ -339,12 +404,20 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
             pc_option_set((PcOptionId)i, config->options[i]);
         }
     }
+    if (config != NULL) {
+        const int elsewhere[][2] = {{PC_OPT_DISPLAY, config->fullscreen}, {PC_OPT_SCALING, (int)config->fit}, {PC_OPT_FILTER, (int)config->filter}};
+
+        for (size_t i = 0; i < sizeof(elsewhere) / sizeof(*elsewhere); i++) {
+            if (!given[elsewhere[i][0]]) pc_option_set((PcOptionId)elsewhere[i][0], elsewhere[i][1]);
+        }
+    }
     if (!cd_timing_given) { /* --cd-timing fixes the timing of its run */
         pc_fast_loading_install();
     } else {
         pc_option_set(PC_OPT_FAST_LOADING, 0);
     }
     pc_fsr1_install();
+    pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_option_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
@@ -426,6 +499,11 @@ static void on_cd_finish(void) {
 }
 
 static int trace_state;                  /* --trace-state */
+static const char *fbcensus_leg;         /* the last --press-file: names the framebuffer census's table (PC_FBCENSUS_DIR) */
+
+static s32 fbcensus_stage(void) {
+    return (u8)Game_stage;
+}
 static int trace_sound;                  /* --trace-sound */
 static PcJevOptions jev;                 /* --jev-* */
 static int have_jev;
@@ -662,7 +740,8 @@ static PcInputSettings look_defaults = {100, 100, 0, 0};
 extern MojiSlot Moji_work[];
 
 static PcInputScreen input_screen(void) {
-    if (Game_work[0] != 3) return PC_INPUT_MENU;
+    if (Game_work[0] != 3 || pc_options_screen_up()) return PC_INPUT_MENU;    /* the title's Options screen is in state 3 */
+    if (skip_prompt_up) return PC_INPUT_TEXT;
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     /* Player_step_input takes port 1 only on the live, unscripted path.
      * A radio line does not interrupt it. A question does need Cross. */
@@ -700,6 +779,7 @@ static void change_scheme(int before, int now) {
     pc_bindings_refresh();
     pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
+    input_latched = now;
     if (now) {
         pc_hooks_set_aim(&aim_hooks);
         pc_hooks_set_pass_start(on_aim_pass);
@@ -1003,7 +1083,7 @@ int main(int argc, char **argv) {
     int show_timer = 0;
     int player = argc == 1, headless = 0, config_created = 0;
     int glyph_switch = 0;
-    int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0;
+    int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0, options_pages = 1;
 
 #ifdef PC_GAME_LAUNCHER
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
@@ -1044,7 +1124,8 @@ int main(int argc, char **argv) {
             i++; /* validated before defaults were constructed */
 #endif
         } else if (strcmp(argv[i], "--mash-text") == 0) {
-            pc_mash_text_enable(1);
+            pc_option_set(PC_OPT_MASH_TEXT, 1);
+            option_given[PC_OPT_MASH_TEXT] = 1;
         } else if (strcmp(argv[i], "--glyphs") == 0 && i + 1 < argc) {
             if (pc_glyph_option(argv[++i]) != 0) return usage("unknown button layout");
             glyph_switch = 1;
@@ -1131,6 +1212,7 @@ int main(int argc, char **argv) {
             if (pc_pad_script_add_file(argv[i + 1], err, sizeof(err)) < 0) {
                 return usage(err);
             }
+            fbcensus_leg = argv[i + 1];
             i += 1;
         } else if (strcmp(argv[i], "--save-anywhere") == 0) {
             pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
@@ -1146,6 +1228,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
             pc_save_anywhere_trace(1);
+        } else if (strcmp(argv[i], "--no-options-pages") == 0) {
+            options_pages = 0; /* the Options screen as in 1.0, for comparisons */
         } else if (strcmp(argv[i], "--trace-sound") == 0) {
             trace_sound = 1;
         } else if (strcmp(argv[i], "--spu-snaps") == 0 && i + 2 < argc) {
@@ -1213,6 +1297,9 @@ int main(int argc, char **argv) {
             audio_target = (u32)(ms * 441u / 10u);
         } else if (strcmp(argv[i], "--overlay-test-card") == 0) {
             fe_opts.overlay_test_card = 1;
+        } else if (strcmp(argv[i], "--skip-cutscene") == 0) {
+            pc_option_set(PC_OPT_SKIP_CUTSCENES, 1);
+            option_given[PC_OPT_SKIP_CUTSCENES] = 1;
         } else if (strcmp(argv[i], "--test-late") == 0 && i + 1 < argc) {
             if (pc_frontend_add_late(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -1624,6 +1711,14 @@ int main(int argc, char **argv) {
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
     if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
+    if (player) {
+        kept_config = &user_config;
+        kept_config_path = user_paths.config;
+    }
+    if (fe_opts.window) {
+        if (option_given[PC_OPT_DISPLAY]) fe_opts.fullscreen = pc_option(PC_OPT_DISPLAY);
+        else if (fe_opts.fullscreen) pc_option_set(PC_OPT_DISPLAY, 1);
+    }
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
@@ -1787,6 +1882,25 @@ int main(int argc, char **argv) {
             return setup_error("the picture", err);
         }
     }
+    {
+        /* the framebuffer census (developer hook, src/pc/gpu/fbcensus.h; tools/pc/vk_fbcensus.py): only when the environment names a
+         * folder. A headless run without a picture has no software GPU installed (the default sink drops the primitives), so the
+         * census installs it: the GPU is output only, the game's state does not depend on it. Only once a census is live: the build
+         * without a writer (Windows) starts none and so draws nothing more than without the variable. */
+        const char *fbdir = getenv("PC_FBCENSUS_DIR");
+
+        if (fbdir != NULL && *fbdir != '\0') {
+            static const FbCensusContext fbctx = {pc_hooks_frames_completed, fbcensus_stage};
+
+            if (fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0) {
+                return setup_error("PC_FBCENSUS_DIR", err);
+            }
+            if (frontend == NULL && fbcensus_active()) {
+                gpu_soft_reset();
+                gpu_soft_install();
+            }
+        }
+    }
     if (flicker_log != NULL) {
         FILE *f = pc_out_open(out_name[flicker_name].path, err, sizeof(err));
 
@@ -1814,6 +1928,12 @@ int main(int argc, char **argv) {
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
     }
+    if (options_pages) {
+        pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
+        atexit(pc_options_screen_close);
+    }
+    skip_window = fe_opts.window;
+    pc_option_on_change(PC_OPT_SKIP_CUTSCENES, on_skip_option);  /* here, so that its handler stands in front of the Options pages' */
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);
         pc_spu_observe_keys(on_sound_key);

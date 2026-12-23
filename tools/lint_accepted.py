@@ -1220,7 +1220,11 @@ def _files(root, rev, dirs, suffix=".c"):
 
 def _include(root, rev, tmp):
     import subprocess
-    tar = subprocess.run(["git", "archive", rev, "include"], cwd=root, capture_output=True)
+    from extentlint import src_headers
+    listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", rev, "--", "src"], cwd=root, capture_output=True, text=True)
+    if listed.returncode:
+        raise LoadError(f"git ls-tree {rev} src: {listed.stderr.strip()}")
+    tar = subprocess.run(["git", "archive", rev, "include", *src_headers(listed.stdout)], cwd=root, capture_output=True)
     if tar.returncode:
         raise LoadError(f"git archive {rev} include: {tar.stderr.decode(errors='replace').strip()}")
     subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)

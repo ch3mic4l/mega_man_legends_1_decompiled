@@ -58,6 +58,9 @@ void pc_input_look_restart(void);
  * pressed: went down since the last pass, however short; held: pressed or still down. */
 int pc_input_ok_held(void);
 int pc_input_ok_pressed(void);
+/* The PC_PAD_ bits that inputs bound to OK put into the pad mask of the last vblank, with or without the focus: Cross while OK follows it, none for
+ * an input that is OK alone, that button's for one that is OK and a button. */
+u16 pc_input_ok_bits(void);
 
 /* 1 while the mouse is in relative mode: LOOK is wanted, the window has the focus and no menu is up. */
 int pc_input_mouse_captured(void);

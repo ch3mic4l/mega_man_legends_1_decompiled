@@ -317,10 +317,38 @@ def test_every_job(brief, title):
 
 
 def test_job_spelling():
-    for suffix in ("FFFFFF", "12345", "abcdefg", "abc_def", ""):
-        errors, _, proven = check("PASS | t.py::test_exists MJS 261222-999999-" + suffix)
-        assert not proven and "malformed job ID" in errors[0][1]
+    bad = [
+        "261222-999999-FFFFFF", "261222-999999-12345", "261222-999999-abcdefg",
+        "261222-999999-abc_def", "261222-999999-",
+        "261222-99999-ffffff", "26122-999999-ffffff", "261222-9999999-ffffff",
+        "261222-999999", "261222-999999ffffff", "261222_999999_ffffff",
+        "261222\u2011999999\u2011ffffff",
+    ]
+    for token in bad:
+        errors, _, proven = check("PASS | t.py::test_exists MJS " + token)
+        assert not proven and "malformed job ID" in errors[0][1], (token, errors)
         print(errors)
+    for ok in ("2026-12-01..2026-12-22", "2026-2027", "20261201-20261222", "1000-2000", "10000-20000",
+               "100000-200000", "range 100000-200000"):
+        assert check("PASS | t.py::test_exists " + ok) == ([], [], 1), ok
+    for pair in ("100000-200000", "261222-999999"):
+        assert check(f"PASS | t.py::test_exists range {pair}") == ([], [], 1), pair
+        for cited in (f"MJS {pair}", f"job {pair}", f"{pair} (MJS)", f"{pair} job"):
+            errors, _, proven = check(f"PASS | t.py::test_exists {cited}")
+            assert not proven and "malformed job ID" in errors[0][1], (cited, errors)
+    # Job word in another cell or introducing a later valid job must not taint a numeric range.
+    other_cell = (MATRIX + HEADER + "| job | PASS | t.py::test_exists range 100000-200000 |").splitlines()
+    assert rowproof.check(other_cell, MATRIX, FILES.get, None, None, None) == ([], [], 1)
+    assert check(f"READ | a.c:2 range 100000-200000 MJS {JOB}") == ([], [], 1)
+    # Same six-digit pair in a Job/MJS column vs an Evidence column (only header word changes).
+    for col, expect_bad in (("Evidence", False), ("Job", True), ("MJS job", True)):
+        lines = (MATRIX + f"\n| Row | Result | {col} |\n| --- | --- | --- |\n"
+                 "| state | PASS | t.py::test_exists 100000-200000 |").splitlines()
+        errors, _, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None)
+        if expect_bad:
+            assert not proven and "malformed job ID" in errors[0][1], (col, errors)
+        else:
+            assert (errors, proven) == ([], 1), (col, errors)
     decorated = ROW.replace(JOB, f"MJS`{JOB}`")
     assert check(decorated) == ([], [], 1)
     errors = check(decorated, output="unrelated")[0]
@@ -330,8 +358,170 @@ def test_job_spelling():
 
 def test_failure_disclosure():
     failed = dict(RECORD, state="failed", exit=1)
-    for word in ("no failure", "fail", "failure", "not failed", "exit 0", "exit 2", "without exit 1"):
+    for word in ("no failure", "fail", "failure", "not failed", "exit 0", "exit 2", "without exit 1",
+                 "0 failed", "zero failed", "none failed", "nothing failed",
+                 "never once failed", "not a failed job"):
         errors = check(ROW.replace("RUN", "RUN " + word), record=failed)[0]
-        assert "cannot substantiate" in errors[0][1]
+        assert "cannot substantiate" in errors[0][1], (word, errors)
         print(word, errors)
-    assert check(ROW.replace("RUN", "RUN exit 1"), record=failed) == ([], [], 1)
+    for word in ("failed", "job failed", "exit 1", "1 failed"):
+        assert check(ROW.replace("RUN", "RUN " + word), record=failed) == ([], [], 1), word
+
+
+@pytest.mark.parametrize("interloper", ["### Situations in the shop", "Situations: see below."])
+def test_other_kind_in_section(interloper):
+    lines = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n" + interloper +
+             HEADER + "| b | RUN | works |").splitlines()
+    inventory = []
+    errors, gaps, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None, inventory=inventory)
+    assert inventory == [4, 8]
+    assert proven == 1 and not gaps and [n for n, _ in errors] == [8]
+    # Same-level heading of the other kind leaves the section; later rows remain detached candidates.
+    same_level = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n## Situations" +
+                  HEADER + "| b | RUN | works |").splitlines()
+    inv2 = []
+    e2, g2, p2 = rowproof.check(same_level, MATRIX, FILES.get, None, None, None, inventory=inv2)
+    assert inv2 == [4, 8] and p2 == 1 and not e2 and [n for n, _ in g2] == [8]
+
+
+def test_fences():
+    inline = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```x``` note" +
+              HEADER + "| b | RUN | works |").splitlines()
+    inv = []
+    errors, gaps, proven = rowproof.check(inline, MATRIX, FILES.get, None, None, None, inventory=inv)
+    assert inv == [4, 8] and proven == 1 and not gaps and [n for n, _ in errors] == [8]
+    for opener in ("```", "~~~"):
+        unclosed = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n" + opener +
+                    "\n| b | RUN | works |").splitlines()
+        e2, g2, p2 = rowproof.check(unclosed, MATRIX, FILES.get, None, None, None)
+        assert not e2 and p2 == 1 and g2 == [(5, "unclosed code fence at end of report")]
+    notes = []
+    lint.lint_text(MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```\n| b | RUN | works |",
+                   MATRIX, None, notes=notes)
+    assert ("Z8", 5, "could not look: unclosed code fence at end of report") in notes
+    closed = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```\n| b | RUN | works |\n```").splitlines()
+    assert rowproof.check(closed, MATRIX, FILES.get, None, None, None) == ([], [], 1)
+
+
+def _snap(jobs, fmt=rowproof.SNAPSHOT_FORMAT, captured_at=1797982000.5):
+    return {"format": fmt, "captured_at": captured_at, "jobs": jobs}
+
+
+def test_cited_jobs_finder():
+    j2 = "261222-000200-cd5678"
+    j3 = "261222-000300-ef9012"
+    lines = (
+        MATRIX + HEADER
+        + f'| a | RUN | {JOB} "{ENTRY}" "{EXIT}" |\n'
+        + f'| b | PASS | {JOB} "{ENTRY}" {j2} "{EXIT}" |\n'
+        + f'| c | PASS | {j3} |\n'
+        + "```\n"
+        + f'| fenced | PASS | 261222-000400-112233 "{ENTRY}" |\n'
+        + "```\n"
+        + "## Other\n"
+        + "| x | note | 261222-000500-445566 |\n"
+    ).splitlines()
+    found = rowproof.cited_jobs(lines, MATRIX)
+    assert list(found) == [JOB, j2, j3]
+    assert found[JOB] == [ENTRY, EXIT]
+    assert found[j2] == [ENTRY, EXIT]
+    assert found[j3] == []
+
+
+def test_snapshot_readers_parity_and_states():
+    # Every listed SNAPSHOT_STATUSES, MJS_STATES, and SNAPSHOT_LOG_STATES produces the live rowproof answer.
+    ok_snap = _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": [ENTRY, EXIT]}})
+    jr, lr = rowproof.snapshot_readers(ok_snap)
+    lines = (MATRIX + HEADER + "| state | " + ROW + " |").splitlines()
+    assert rowproof.check(lines, MATRIX, FILES.get, None, jr, lr) == ([], [], 1)
+
+    # Readable non-empty log with 0 matching lines -> finding (quoted line absent), NOT "unreadable".
+    no_match = _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": []}})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(no_match))
+    assert v == 0 and not g and "quoted line absent" in e[0][1]
+
+    # Every non-ok log_state -> "unreadable, empty or pruned log" gap, never PASS.
+    for ls in ("empty", "unreadable", "cut", "not_read", "not_final"):
+        snap = _snap({JOB: {"status": "record", "record": RECORD, "log_state": ls, "log_lines": []}})
+        e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(snap))
+        assert v == 0 and not e and "unreadable, empty or pruned log" in g[0][1], (ls, e, g)
+
+    # unknown -> finding "no such job"
+    unk = _snap({JOB: {"status": "unknown", "record": None, "log_state": "not_read", "log_lines": []}})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(unk))
+    assert v == 0 and not g and "no such job" in e[0][1]
+
+    # unavailable -> gap "status unavailable"
+    unavail = _snap({JOB: {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(unavail))
+    assert v == 0 and not e and "status unavailable" in g[0][1]
+
+    # Non-final MJS states -> finding "missing or unfinished job record", never PASS.
+    for st in ("queued", "starting", "running", "cancelled", "lost"):
+        rec = {"id": JOB, "state": st, "exit": None}
+        snap = _snap({JOB: {"status": "record", "record": rec, "log_state": "not_final", "log_lines": []}})
+        e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(snap))
+        assert v == 0 and not g and "missing or unfinished job record" in e[0][1], (st, e, g)
+
+    # Failed job in PASS row -> finding, never PASS.
+    failed_rec = {"id": JOB, "state": "failed", "exit": 1}
+    failed_snap = _snap({JOB: {"status": "record", "record": failed_rec, "log_state": "ok", "log_lines": [ENTRY, EXIT]}})
+    pass_lines = (MATRIX + HEADER + "| state | " + ROW.replace("RUN", "PASS") + " |").splitlines()
+    e, g, v = rowproof.check(pass_lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(failed_snap))
+    assert v == 0 and not g and "cannot substantiate" in e[0][1]
+
+    # Job missing from snapshot entirely -> fail closed ("status unavailable"), never PASS.
+    empty_snap = _snap({})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(empty_snap))
+    assert v == 0 and not e and "status unavailable" in g[0][1]
+
+
+@pytest.mark.parametrize("bad", [
+    [], None, "x",
+    _snap({}, fmt=2), _snap({}, fmt="1"), _snap({}, fmt=True),
+    _snap({}, captured_at=None), _snap({}, captured_at=0), _snap({}, captured_at=-1),
+    _snap({}, captured_at=True), _snap({}, captured_at="now"), _snap({}, captured_at=float("nan")),
+    {"format": 1, "captured_at": 100.0, "jobs": []},
+    _snap({"not-a-job": {"status": "unknown", "record": None, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: "not-a-dict"}),
+    _snap({JOB: {"status": "ok", "record": None, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: {"record": None, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: {"status": "unknown", "record": RECORD, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": None, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "id": "261222-000100-ffffff"}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "state": "paused"}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "exit": True}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "exit": "0"}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_state": "partial", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": "not-a-list"}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": [123]}}),
+])
+def test_validate_snapshot_refuses_malformed_and_unlisted_states(bad):
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.validate_snapshot(bad)
+
+
+def test_load_snapshot_and_reportlint_cli_fail_closed(tmp_path, capsys):
+    missing = tmp_path / "missing.json"
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.load_snapshot(missing)
+    nul = tmp_path / "nul.json"
+    nul.write_bytes(b'{"format":1}\0')
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.load_snapshot(nul)
+    trunc = tmp_path / "trunc.json"
+    trunc.write_text('{"format": 1, "captured_at": 100, "jobs": {')
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.load_snapshot(trunc)
+
+    # reportlint CLI fails closed (exit 2) on missing or corrupt --job-facts.
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", "init"],
+                   cwd=tmp_path, check=True)
+    rev = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    rep = tmp_path / "r.md"
+    rep.write_text(f"Tested: {rev}\nSTATUS: DONE\n")
+    for bad_path in (missing, trunc):
+        assert lint.main([str(rep), "--tree", str(tmp_path), "--job-facts", str(bad_path)]) == 2
+        assert "cannot read job facts" in capsys.readouterr().err
