@@ -2,7 +2,7 @@
 #include "flickcap.h"
 
 #include "clock.h"
-#include "gpu_classic.h"
+#include "gpu_select.h"
 #include "gpu_soft.h"
 #include "gte_state.h"
 #include "hooks.h"
@@ -104,7 +104,6 @@ static struct {
     u32 last_area, last_disp;
     int have_area;
     int walked;
-    GpuPrimSink old_sink;
     int failed;
 } c;
 
@@ -440,13 +439,22 @@ static void begin_walk(void) {
     }
 }
 
-static void sink(const u32 *words, u32 count, void *user) {
+/* The two halves of the renderer switch's packet listener (gpu_select.h): the packet itself goes on to whatever renderer the switch
+ * has chosen, between the two. */
+static void packet_before(const u32 *words, u32 count, void *user) {
+    (void)count;
+    (void)user;
     if (!c.walked) {
         begin_walk();
     }
     c.packets++;
     packet_addr = (u32)(ps1_from_host(words) - 4u) & 0x1FFFFFu;
-    gpu_soft_sink(words, count, user);
+}
+
+static void packet_after(const u32 *words, u32 count, void *user) {
+    (void)words;
+    (void)count;
+    (void)user;
     note_dropped();
     packet_addr = ~0u;
 }
@@ -697,7 +705,7 @@ static void end_pass(void) {
     note_dropped();
     c.cur->pass = c.pass;
     if (c.cur->drawn) {
-        const u16 *vram = gpu_soft_vram();
+        const u16 *vram = gpu_select_vram();
 
         for (i = 0; i < PIC_H; i++) {
             u32 at = (c.cur->area_y + i) * GPU_SOFT_VRAM_W + c.cur->area_x;
@@ -827,6 +835,10 @@ int pc_flickcap_start(FILE *f, const u32 *table, u32 first, u32 last, char *err,
         snprintf(err, err_size, "a flicker capture is already live");
         return -1;
     }
+    if (gpu_select_hold_soft_pixels(1) != 0) {
+        snprintf(err, err_size, "%s", PC_FLICKCAP_NEEDS_ORIGINAL);
+        return -1;
+    }
     c.cur = calloc(1, sizeof(Picture));
     c.prev = calloc(1, sizeof(Picture));
     c.building = calloc(1, sizeof(Build));
@@ -839,6 +851,7 @@ int pc_flickcap_start(FILE *f, const u32 *table, u32 first, u32 last, char *err,
     if (c.cur == NULL || c.prev == NULL || c.building == NULL || c.history == NULL || c.change == NULL || c.shade == NULL || c.known == NULL ||
         c.event == NULL || c.before_last == NULL) {
         release();
+        (void)gpu_select_hold_soft_pixels(0);
         snprintf(err, err_size, "out of memory");
         return -1;
     }
@@ -859,7 +872,7 @@ int pc_flickcap_start(FILE *f, const u32 *table, u32 first, u32 last, char *err,
     gpu_soft_set_history(c.history);
     gpu_soft_set_history_id(0);
     gpu_soft_set_tap(on_tap, NULL);
-    c.old_sink = gpu_set_prim_sink(sink, NULL);
+    gpu_select_set_packet_listener(packet_before, packet_after, NULL);
     pc_hooks_set_draw_observer(&observer);
     return 0;
 }
@@ -873,7 +886,8 @@ int pc_flickcap_stop(void) {
     pc_hooks_set_draw_observer(NULL);
     gpu_soft_set_tap(NULL, NULL);
     gpu_soft_set_history(NULL);
-    gpu_set_prim_sink(c.old_sink, NULL);
+    gpu_select_set_packet_listener(NULL, NULL, NULL);
+    (void)gpu_select_hold_soft_pixels(0);
     if (c.pass != 0) {
         end_pass();
     }

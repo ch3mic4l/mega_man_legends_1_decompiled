@@ -1,6 +1,8 @@
 """The framebuffer census (2.0 renderer row V11): the hook src/pc/gpu/fbcensus.c on synthetic GPU streams (tests/fbcensus_driver.c,
 compiled and linked straight from the sources with the host gcc, as tests/test_pc_gpusoft.py does) and the merge tool
 tools/pc/vk_fbcensus.py on tables written here. No game, no build tree."""
+import os
+import re
 import shutil
 import subprocess
 import sys
@@ -18,10 +20,8 @@ SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gp
 needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
 
 
-@pytest.fixture(scope="module")
-def driver(tmp_path_factory):
-    tmp = tmp_path_factory.mktemp("fbcensus")
-    flags = ["-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fno-pie",
+def build_driver(tmp, *defines):
+    flags = [*defines, "-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fno-pie",
              "-fcommon", f'-DPC_REPO_ROOT="{ROOT}"', f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}"]
     objs = []
     for i, src in enumerate(SOURCES):
@@ -31,6 +31,17 @@ def driver(tmp_path_factory):
     exe = tmp / "fbcensus_driver"
     subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld")], check=True)
     return exe
+
+
+@pytest.fixture(scope="module")
+def driver(tmp_path_factory):
+    return build_driver(tmp_path_factory.mktemp("fbcensus"))
+
+
+@pytest.fixture(scope="module")
+def driver_no_writer(tmp_path_factory):
+    """The driver as the Windows build compiles the census: without the writer (FBCENSUS_NO_WRITER, there from `_WIN32`)."""
+    return build_driver(tmp_path_factory.mktemp("fbcensus_no_writer"), "-DFBCENSUS_NO_WRITER")
 
 
 def play(driver, mode, tmp_path):
@@ -375,3 +386,275 @@ def test_foreign_syntax_refused_overlay_tables(world, capsys, text):
 def test_the_repo_overlay_table_lists_the_stage_overlays():
     stages = fb.stage_ids(ROOT / "config" / "overlays.us.yaml")
     assert len(stages) == 31 and stages[0] == "st00" and all(v == f"st{k:02x}" for k, v in stages.items())
+
+
+# ---- the writer pc_game uses (fbcensus_begin_dir; m7-fbpath20a): it writes only inside the folder it is given ----
+
+LONG = "n" * 200
+# (press file, the name by Unix rules, the name by Windows rules); None: refused
+LEG_NAMES = [
+    ("leg.press", "leg", "leg"),
+    ("leg", "leg", "leg"),
+    ("", "run", "run"),
+    ("config/pc_play_01.press", "pc_play_01", "pc_play_01"),
+    ("/abs/dir/leg.press", "leg", "leg"),
+    ("../leg.press", "leg", "leg"),
+    ("a/../../leg.press", "leg", "leg"),
+    ("..\\leg.press", None, "leg"),                     # the review's form: a parent folder by Windows' separator
+    ("..\\..\\leg.press", None, "leg"),
+    ("a\\b/c.press", "c", "c"),
+    ("a/b\\c.press", None, "c"),
+    ("C:leg.press", None, "leg"),                       # a drive prefix without a separator
+    ("C:\\dir\\leg.press", None, "leg"),
+    ("c:/dir/leg.press", "leg", "leg"),
+    ("\\\\host\\share\\leg.press", None, "leg"),
+    ("C:..", None, None),
+    ("C:..\\..", None, None),
+    ("C:", None, None),
+    ("C:D:leg.press", None, None),                      # path syntax left after the prefix
+    ("dir\\leg:stream.press", None, None),
+    ("leg:stream", None, None),
+    ("dir/", None, None),                               # no file name
+    ("dir\\", None, None),
+    (".", None, None),
+    ("..", None, None),
+    ("a/..", None, None),
+    ("a\\..", None, None),
+    ("a/.", None, None),
+    ("..press", None, None),                            # `.` once `.press` is off
+    ("...press", None, None),                           # `..` once `.press` is off
+    (".press", ".press", ".press"),                     # no name before the ending: kept whole, a plain name
+    ("...", "...", "..."),
+    ("a\tb.press", None, None),
+    ("a\nb", None, None),
+    (LONG + ".press", LONG, LONG),
+    (LONG + "n.press", None, None),
+    ("dir/" + LONG + "n", None, None),
+]
+
+
+@needs_gcc
+@pytest.mark.parametrize("system", ["unix", "windows"])
+@pytest.mark.parametrize("leg,unix,windows", LEG_NAMES, ids=[repr(x[0])[:24] for x in LEG_NAMES])
+def test_writer_names_the_table_by_the_bare_file_name(driver, system, leg, unix, windows):
+    want = unix if system == "unix" else windows
+    r = subprocess.run([str(driver), "name", system, leg], capture_output=True, text=True)
+    if want is None:
+        assert r.returncode == 3 and r.stdout.startswith("refused: the framebuffer census cannot name its table") and r.stdout.count("\n") == 1
+    else:
+        assert r.returncode == 0 and r.stdout == want + "\n"
+        # whatever is accepted is one plain name on both systems
+        assert want not in (".", "..") and not set(want) & set("/\\:") and len(want) <= 200
+
+
+def write_dir(driver, folder, leg=None, cwd=None):
+    return subprocess.run([str(driver), "dir", str(folder)] + ([leg] if leg is not None else []), capture_output=True, text=True, cwd=cwd)
+
+
+def tree(folder):
+    """Every name below `folder`, with a link's target (not followed) or a file's bytes."""
+    found = {}
+    for p in sorted(Path(folder).rglob("*")):
+        rel = str(p.relative_to(folder))
+        found[rel] = ("link", os.readlink(p)) if p.is_symlink() else ("dir",) if p.is_dir() else ("file", p.read_bytes())
+    return found
+
+
+def whole(table, leg):
+    head, rows = fb.read_leg(table)
+    assert head["leg"] == leg and head["rows"] == len(CASES) and sorted(r["class"] for r in rows) == sorted(CASES)
+    return True
+
+
+@needs_gcc
+def test_writer_writes_the_table_and_replaces_a_plain_file(driver, tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    r = write_dir(driver, out, "legs/leg-a.press")
+    assert r.returncode == 0 and r.stdout == "" and r.stderr == ""
+    assert sorted(tree(out)) == ["leg-a.fbcensus.tsv"] and whole(out / "leg-a.fbcensus.tsv", "leg-a")
+    (out / "leg-a.fbcensus.tsv").write_text("an older table\n")
+    r = write_dir(driver, out, "legs/leg-a.press")
+    assert r.returncode == 0 and r.stderr == "" and sorted(tree(out)) == ["leg-a.fbcensus.tsv"] and whole(out / "leg-a.fbcensus.tsv", "leg-a")
+    r = write_dir(driver, out)
+    assert r.returncode == 0 and r.stderr == "" and sorted(tree(out)) == ["leg-a.fbcensus.tsv", "run.fbcensus.tsv"]
+
+
+@needs_gcc
+@pytest.mark.parametrize("leg", ["..\\leg.press", "..", "sub/..", "C:leg.press", "sub/"], ids=["backslash", "dotdot", "sub-dotdot", "drive", "no-name"])
+def test_writer_refuses_a_name_with_path_syntax_and_writes_nothing(driver, tmp_path, leg):
+    out = tmp_path / "top" / "out"
+    out.mkdir(parents=True)
+    before = tree(tmp_path)
+    r = write_dir(driver, out, leg, cwd=out)
+    assert r.returncode == 2 and r.stderr.startswith("fbcensus_driver: the framebuffer census cannot name its table") and r.stderr.count("\n") == 1
+    assert tree(tmp_path) == before
+
+
+@needs_gcc
+def test_writer_takes_a_press_file_in_parent_folders_into_its_own_folder(driver, tmp_path):
+    out = tmp_path / "top" / "out"
+    out.mkdir(parents=True)
+    r = write_dir(driver, out, "../../../leg.press", cwd=out)
+    assert r.returncode == 0 and r.stderr == "" and sorted(tree(tmp_path)) == ["top", "top/out", "top/out/leg.fbcensus.tsv"]
+
+
+@needs_gcc
+@pytest.mark.parametrize("kind", ["file", "dangling", "folder"])
+def test_writer_leaves_a_link_at_the_temporary_name(driver, tmp_path, kind):
+    out, outside = tmp_path / "out", tmp_path / "outside"
+    out.mkdir()
+    outside.mkdir()
+    if kind == "file":
+        (outside / "victim").write_text("not the census's\n")
+    link = out / "leg.fbcensus.tsv.tmp"
+    link.symlink_to(outside if kind == "folder" else outside / "victim")
+    before = tree(tmp_path)
+    r = write_dir(driver, out, "leg.press")
+    assert r.returncode == 0 and r.stderr.startswith("pc_game: fbcensus: no table leg.fbcensus.tsv in ") and r.stderr.count("\n") == 1
+    assert "cannot create the temporary file leg.fbcensus.tsv.tmp" in r.stderr
+    assert tree(tmp_path) == before         # the link, what it names and the folder are as they were; no table
+
+
+@needs_gcc
+@pytest.mark.parametrize("kind", ["link", "dangling", "folder", "two-names"])
+def test_writer_replaces_only_a_plain_file_at_the_final_name(driver, tmp_path, kind):
+    out, outside = tmp_path / "out", tmp_path / "outside"
+    out.mkdir()
+    outside.mkdir()
+    final = out / "leg.fbcensus.tsv"
+    if kind == "folder":
+        final.mkdir()
+    elif kind == "two-names":
+        (outside / "victim").write_text("not the census's\n")
+        os.link(outside / "victim", final)
+    else:
+        if kind == "link":
+            (outside / "victim").write_text("not the census's\n")
+        final.symlink_to(outside / "victim")
+    before = tree(tmp_path)
+    r = write_dir(driver, out, "leg.press")
+    assert r.returncode == 0 and r.stderr.startswith("pc_game: fbcensus: no table leg.fbcensus.tsv in ") and r.stderr.count("\n") == 1
+    assert "not a plain file with a single link" in r.stderr
+    assert tree(tmp_path) == before         # nothing replaced, no temporary file left
+
+
+@needs_gcc
+@pytest.mark.parametrize("kind", ["missing", "a-file", "dangling", "empty"])
+def test_writer_needs_its_folder_at_the_start(driver, tmp_path, kind):
+    out = tmp_path / "out"
+    if kind == "a-file":
+        out.write_text("a file\n")
+    elif kind == "dangling":
+        out.symlink_to(tmp_path / "nowhere")
+    before = tree(tmp_path)
+    r = write_dir(driver, "" if kind == "empty" else out, "leg.press")
+    assert r.returncode == 2 and r.stderr.count("\n") == 1
+    assert ("needs a folder" if kind == "empty" else "cannot open its folder") in r.stderr
+    assert tree(tmp_path) == before         # no folder made, nothing written
+
+
+@needs_gcc
+def test_writer_stays_in_the_folder_it_opened(driver, tmp_path):
+    out, moved, alt = tmp_path / "out", tmp_path / "moved", tmp_path / "alt"
+    out.mkdir()
+    alt.mkdir()
+    r = subprocess.run([str(driver), "swap", str(out), "leg.press", str(moved), str(alt)], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stderr == ""
+    assert out.is_symlink() and sorted(tree(alt)) == [] and sorted(tree(moved)) == ["leg.fbcensus.tsv"] and whole(moved / "leg.fbcensus.tsv", "leg")
+
+
+@needs_gcc
+def test_writer_second_run_leaves_the_first_runs_temporary_file(driver, tmp_path):
+    """Two runs at once, the moment made still: the other run's temporary file is there (a plain file, half written)."""
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "leg.fbcensus.tsv.tmp").write_text("# fbcensus 1 half\n")
+    (out / "leg.fbcensus.tsv").write_text("the table before\n")
+    before = tree(out)
+    r = write_dir(driver, out, "leg.press")
+    assert r.returncode == 0 and r.stderr.count("\n") == 1 and "another run is writing this table or left it" in r.stderr
+    assert tree(out) == before
+
+
+@needs_gcc
+def test_writer_two_runs_at_once_leave_one_whole_table(driver, tmp_path):
+    """Really at once, 8 runs of one leg, 6 rounds: each run either writes the table or says in one line that another run's temporary
+    file was there; the table is whole after every round and no temporary file stays. (The order is the system's: this case cannot
+    say which run wins, and before m7-fbpath20a it failed only when two writes happened to interleave.)"""
+    out = tmp_path / "out"
+    out.mkdir()
+    wrote = 0
+    for _ in range(6):
+        runs = [subprocess.Popen([str(driver), "dir", str(out), "leg.press"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                for _ in range(8)]
+        ends = [(p.communicate(), p.returncode) for p in runs]
+        for (so, se), rc in ends:
+            assert rc == 0 and so == ""
+            assert se == "" or (se.count("\n") == 1 and "cannot create the temporary file leg.fbcensus.tsv.tmp (File exists)" in se), se
+        wrote += sum(1 for (_, se), _ in ends if se == "")
+        assert sum(1 for (_, se), _ in ends if se == "") >= 1
+        assert sorted(tree(out)) == ["leg.fbcensus.tsv"] and whole(out / "leg.fbcensus.tsv", "leg")
+    assert wrote >= 6
+
+
+# ---- the Windows build has no writer (m7-fbpath20afix1): one line, no census, no file ----
+
+NO_WRITER_LINE = "pc_game: fbcensus: the framebuffer census is not in the Windows build\n"
+FILE_CALLS = re.compile(r"open|creat|rename|unlink|remove|stat|MoveFile|DeleteFile|CreateFile|mkdir|rmdir|link", re.I)
+
+
+@needs_gcc
+@pytest.mark.parametrize("leg", [None, "leg.press", "..\\leg.press", "NUL.press"])
+def test_no_writer_build_says_so_in_one_line_and_goes_on(driver_no_writer, tmp_path, leg):
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "kept").write_text("kept")
+    r = write_dir(driver_no_writer, out, leg, cwd=tmp_path)
+    # the driver plays its stream to the end (exit 0): the program went on
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", NO_WRITER_LINE)
+    assert tree(tmp_path) == {"out": ("dir",), "out/kept": ("file", b"kept")}
+
+
+@needs_gcc
+def test_no_writer_build_needs_no_folder(driver_no_writer, tmp_path):
+    r = write_dir(driver_no_writer, tmp_path / "missing", "leg.press", cwd=tmp_path)
+    assert (r.returncode, r.stdout, r.stderr) == (0, "", NO_WRITER_LINE) and tree(tmp_path) == {}
+
+
+@needs_gcc
+def test_no_writer_build_keeps_the_census_itself(driver, driver_no_writer, tmp_path):
+    """The same streams give the same table in both builds: the head, and every row without its call chain (return addresses, which
+    differ between two programs; rows of one key are written in the order of those addresses, so the rows are compared sorted)."""
+    for mode in ("cases", "empty", "target", "off"):
+        got = []
+        for name, d in (("with", driver), ("without", driver_no_writer)):
+            r = subprocess.run([str(d), mode], capture_output=True, text=True)
+            assert (r.returncode, r.stderr) == (0, "") and r.stdout.startswith("# fbcensus 1 "), (mode, name)
+            (tmp_path / name).mkdir(exist_ok=True)
+            head, rows = play(d, mode, tmp_path / name)
+            got.append((head, sorted((brief(row) for row in rows), key=repr)))
+        assert got[0] == got[1], mode
+        assert len(got[0][1]) == got[0][0]["rows"], mode
+
+
+def undefined(obj):
+    """The names an object imports (nm -u); nm failing or printing nothing fails the test, an object with no imports is not believed."""
+    r = subprocess.run(["nm", "-u", str(obj)], capture_output=True, text=True)
+    names = [line.split()[-1] for line in r.stdout.splitlines() if line.split()]
+    assert r.returncode == 0 and r.stderr == "" and names, (r.returncode, r.stderr)
+    return names
+
+
+@needs_gcc
+def test_no_writer_object_imports_no_file_call(tmp_path):
+    flags = ["-m64", "-O2", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fcommon", f'-DPC_REPO_ROOT="{ROOT}"',
+             f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}"]
+    found = {}
+    for name, defines in (("with", []), ("without", ["-DFBCENSUS_NO_WRITER"])):
+        obj = tmp_path / f"{name}.o"
+        subprocess.run(["gcc", *flags, *defines, "-c", str(PC / "gpu" / "fbcensus.c"), "-o", str(obj)], check=True)
+        found[name] = [n for n in undefined(obj) if FILE_CALLS.search(n)]
+    # the rule sees the writer's calls where the writer is (else an empty list below would prove nothing)
+    assert all(any(call in n for n in found["with"]) for call in ("openat", "renameat", "unlinkat")), found["with"]
+    assert found["without"] == []
