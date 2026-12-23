@@ -779,6 +779,32 @@ build without the hooks, keys off, keys on and the observer: the four state
 chains must be equal line for line, and the observer green. A scene has no
 table of limits; its figures are printed.
 
+Equal chains do not say that the scene happened: four runs whose save failed
+alike are equal too. So each of the four runs of the last entry is also judged
+by the release check's own rules for that entry (`release_check.judge`, the
+judging part of `run_one`: the exit, the frame bound or the save, every press
+gone down, the facts at their passes, the card's files and seals). The run
+goes to its own end and its state log holds every pass, the last fact's
+included (a run bound by N frames holds N+1 lines: the top of pass N+1 is
+logged before the bound ends it; exactly that count is required, or for the
+entry that ends at its save the stated least). The scene's line names what was judged; an entry that states no
+fact and no card is printed as not judged and the job ends red (none of the
+nine is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
+`SCENE_PLANTS`) leave out the entry's last presses in every binary alike and
+must be refused with equal chains: `start` without the two START presses
+(`gmode=3, expected 4`), `save` without the presses of the second save (the
+card keeps its one file).
+
+The card judged is the one the run wrote (`card_written`). The `save` entry
+plays on from a copy of the first card, and the 2.0 program never changes the
+file it is given: it writes to that file's `-2.0` sibling (`card20_path`). Read
+from the copy, the second save could not be seen at all (the first whole run of
+the scene was refused for a save that had happened, with the planted failure's
+own text); and a sibling left by the run before would be played and judged in
+place of the next run's. So the sibling is removed before each of the four
+runs and judged after it; a run that writes none is refused (`card was not
+written`).
+
 | Scene | Entry | What it holds |
 |---|---|---|
 | `attack` | `route-attack_robots` | stage 5, two robots brought down |
@@ -788,7 +814,7 @@ table of limits; its figures are printed.
 | `weapon` | `seg_maingate_win` | a special weapon at the Main Gate's boss: 17,306 sprites and 10,967 lines, all from places without a declaration (`no_identity`) |
 | `boss` | `seg_lake_bosskill` | the Lake Jyun sub-gate's boss: 8,456 lines (`no_identity`), 396 pickup sprites keyed, two queue elements in a pass |
 | `start` | `pause-return` | the START screen opened and closed |
-| `shop` | `card-road-stage10` | the Junk Shop, the START screen's equipping, the road (compared to pass 30300: the entry ends by its frame count) |
+| `shop` | `card-road-stage10` | the Junk Shop, the START screen's equipping, the road (the entry ends at its save, below its frame count in passes: at least 30300) |
 | `save` | `support-save2` | the SUPPORT screen and the game's own save |
 
 Two plants run in a scene:
