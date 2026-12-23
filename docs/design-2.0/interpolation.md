@@ -649,16 +649,21 @@ misses. Other slot handlers and queued shadows belong to N9.
 ### N9 as built: element keys
 
 N9 hands the N8 store (`src/pc/features/interp/keys.c`) one key per drawn
-element of six more sites. The owner, its generation and the element's number
+element of six more sites. The owner, its generation and the element's identity
 live in the store, never in game memory; the game C has `PC_HOOK()` lines only.
+
+**The rule: a wrong pair is worse than no pair.** An element's key is what the
+game itself tells it apart by, never a count of what its owner queued before
+it. An element without a certain identity gets no key: it is drawn as the
+original draws it, without an in-between place, and is counted by reason.
 
 | Site | Hook at the drawer | Owner | `key.part` |
 |---|---|---|---|
 | billboard | `Model_draw_billboard`, at its last load before the packets | the slot whose model block the handler was given | 0 (the picture word is `key.model`) |
 | stage | the three `Stg_model_draw_*` handlers, before the mesh call | the same | the handler's number (4, 5, 6); the mesh is `key.mesh` |
-| sprite, line | `Effect_draw_queued_sprites`, per entry (a line is the entry whose type is not 1) | the actor a pool walk was stepping when the allocator returned the packet | the entry's number among its owner's entries of the pass |
-| square | `Effect_draw_queued_squares`, per entry | the same | the same |
-| shadow | `Shadow_draw_queue`, per record | the actor the writer was given, or the stepped actor for `Shadow_queue_at_ground` | the same |
+| sprite, line | `Effect_draw_queued_sprites`, per entry (a line is the entry whose type is not 1) | the actor a pool walk was stepping when the allocator returned the packet | the number the place declared (`PC_HOOK(key_part, n);` on the line before the call), with the place in `key.where`; no declaration: no key |
+| square | `Effect_draw_queued_squares`, per entry | the same | the same (the kind is off: nothing calls the drawer) |
+| shadow | `Shadow_draw_queue`, per record | the record the writer was given (`Shadow_queue_actor`, `Shadow_queue_actor_unclamped`), or the stepped actor for `Shadow_queue_at_ground` | a record's own shadow: 0, the record is the identity; `Shadow_queue_at_ground`: the declared number and place, as a sprite |
 
 The owner is saved where the element is queued and used up where it is drawn:
 
@@ -669,11 +674,35 @@ The owner is saved where the element is queued and used up where it is drawn:
   record the queue place and the twelve bytes of the record just written.
 - A record is believed at the drawer only in the pass it was written in, and
   only if it still names what the game draws: the same packet address, or the
-  same twelve bytes. Nothing is ever paired by queue order: an owner's second
-  sprite joins its second sprite of the pass before, wherever both sat in the queue.
+  same twelve bytes. Nothing is ever paired by queue order or by a count.
+- **Identity.** A record's shadow is told by its record. Every other queued
+  element is told by the place that queued it and the number the game's own
+  code gives it there: the line before the call declares it
+  (`PC_HOOK(key_part, n);`, `n` the game's part index or 0 for a place with
+  one element). Three places declare today: the pickup's sprite
+  (`src/main/stage_fx.c`) and the body shadow and the four part shadows of
+  the st05 landing actor (`src/ovl/st05/stage_objects.c`, parts 0 and 3, 6,
+  9, 12). Every place is listed in [element-sites.md](element-sites.md), which
+  `tools/pc/elemcensus.py` makes from the game C and checks (a declaration not
+  directly before its call, a constant number in a loop, a writer whose
+  address is taken, an append outside the writers).
+- **What the declaration cannot promise is checked as the game runs.** One
+  owner, place and number twice in a pass: the place queues several elements
+  its number does not tell apart, and none of its elements gets a key for the
+  rest of the run (`ambiguous`). A record with two shadows in a pass: neither
+  gets a key, nor any later one of that record until its slot is taken anew.
+  A model drawn twice in a pass by a pool drawer (billboard, stage): neither
+  draw gets a key and the next pass cannot join the first.
+- **A kind carries keys only when a run of the real game has shown its pairs
+  right.** One table in `keys.c` (`kinds[]`) holds a switch and a reason per
+  kind; `PROVEN` in `tests/interp_elements_game.py` names the run of each kind
+  that is on, and `tests/test_interp_elements.py` holds the two lists against
+  each other. Off today: lines (every place of the real game that queues one
+  declares no part, so no pair of a line has been seen) and squares (nothing
+  calls `Effect_draw_queued_squares`).
 
 An element without a sure owner gets no key, is drawn at its new place and is
-counted under one of four names (`PcInterpElementReason`):
+counted under one of seven names (`PcInterpElementReason`):
 
 | Name | Meaning |
 |---|---|
@@ -681,6 +710,9 @@ counted under one of four names (`PcInterpElementReason`):
 | `no_record` | no record of this pass fits the entry: an overlay appended it without the allocator, a shadow record was rewritten after its writer, or the entry is left from an earlier pass |
 | `unknown_owner` | the owner has no allocation generation (not seen by an allocator hook, or it queued after its own free in the same step) |
 | `full` | the pass store is full |
+| `no_identity` | queued at a position by a place that declares no part |
+| `ambiguous` | its identity was in the pass twice (see above) |
+| `kind_withheld` | its kind's switch is off |
 
 A consumer reads a hit as the table in `keys.h` says (origin and `transform.tr`
 per site). A key is a statement of identity only: a joined element that moved
@@ -716,19 +748,68 @@ Two routes from boot: the Kattelox replay of N8 and `config/pc_play_death.press`
   is red unless `REVIEWED` lists that pass and size with its count and a cause
   class (`ground`, `placed`, `unknown`) that the pair's own values must fit. A
   kind without a limit and a limit without its kind are both red;
-- three planted faults of the store must each end the observer red: two
-  shadows swapped, a freed slot's next owner given its predecessor's
-  generation, and a queue record written one place late.
+- the observer's expected identity of a queued element comes from its own
+  names of the declared places (`PARTS` in `tests/interp_elements_game.py`,
+  written from the game's code by hand, never read from the `key_part` lines)
+  and never from a count: an element at an unnamed place must have no key, and
+  a key that the same owner's other named element had a pass before is a
+  **wrong pair** (`N9 wrong pair`, counted apart from the mismatches);
+- planted faults of the store, one binary each, must end the observer red:
+  on these two routes two shadows swapped (`shadows_swapped`), a freed slot's
+  next owner given its predecessor's generation (`slot_rejoined`) and a queue
+  record written one place late (`queue_record_shifted`).
+
+**Scenes** (`N9_SCENE=name`, one MJS job each; `SCENES` in
+`tests/interp_keys_game.py`). A scene is the last entry of a chain of the
+release check's cards (`config/release_charged.yaml`), played to its end by the
+build without the hooks, keys off, keys on and the observer: the four state
+chains must be equal line for line, and the observer green. A scene has no
+table of limits; its figures are printed.
+
+| Scene | Entry | What it holds |
+|---|---|---|
+| `attack` | `route-attack_robots` | stage 5, two robots brought down |
+| `landing` | `route-attack_unforged` | the whole attack: the st05 landing actor's body and part shadows (the declared places 2 and 3), pickups' sprites, up to three queue elements in a pass |
+| `continue` | `attack-unforged-win-continue` | Continue from the title into stage 5 |
+| `gameover` | `death-continue-title` | GAME OVER, then Continue |
+| `weapon` | `seg_maingate_win` | a special weapon at the Main Gate's boss: 17,306 sprites and 10,967 lines, all from places without a declaration (`no_identity`) |
+| `boss` | `seg_lake_bosskill` | the Lake Jyun sub-gate's boss: 8,456 lines (`no_identity`), 396 pickup sprites keyed, two queue elements in a pass |
+| `start` | `pause-return` | the START screen opened and closed |
+| `shop` | `card-road-stage10` | the Junk Shop, the START screen's equipping, the road (compared to pass 30300: the entry ends by its frame count) |
+| `save` | `support-save2` | the SUPPORT screen and the game's own save |
+
+Two plants run in a scene:
+
+- `queue_shifted` (an element joined to the record of its queue neighbour) in
+  `boss`, which holds two queue elements in a pass;
+- `count_identity` (the fault of the first review: an element told from its
+  owner's others by how many the owner queued before it) in `landing`. The
+  landing actor queues its body shadow under one flag (0x100) and its four
+  part shadows under another (0x80), but the game's code sets and clears the
+  two together, so on a played route the first never goes while the others
+  stay. The reviewed fault's scene is therefore made in the real scene by the
+  observer's game C: in the binaries `first_dropped` and `count_identity` the
+  body shadow is left out on every odd pass (`N9_DROP_FIRST`). `first_dropped`
+  is the store as it is and must stay green with the scene counted
+  (`first_gone` 1,511, no wrong pair); `count_identity` must be red **with
+  wrong pairs** (12,093, the first at pass 27970: the body shadow's key is the
+  key the part shadow of part 3 had a pass before).
+
+Six more plants run against the synthetic test only (`SYNTHETIC_ONLY`:
+`many_forgotten`, `record_twice_forgotten`, `declaration_waits`,
+`twice_numbered`, `kind_on`, `ended_owner_refused`); every plant, the game ones
+too, must fail the synthetic test (`test_planted_fault`). The synthetic test
+gives each element a number of its own in the scene's table, apart from the
+order it is queued in, and plays one owner's first element removed, one in the
+middle removed, two swapped and one added in front.
 
 The measuring mode (`N9_MEASURE=1`, with `N9_CENSUS=name=press:end,...` for
 other routes) prints every histogram and tries every judgement; it always
 exits 3 and is never a verdict.
 
-**What the routes do not hold.** No line and no square is drawn on either
-route, nor on seven more from-boot routes the census ran (area3, stage12,
-stage4, subgate, northgate, cityhall raid, attack): both sites are proven by
-the synthetic test only. No pass of those nine routes holds two queue elements,
-so the plant that joins an element to its queue neighbour's record
-(`queue_shifted`) runs against the synthetic test only; the game run refuses
-to pass (`require_scenes`) the day a route shows two queue elements in a pass
-while that plant is still synthetic-only.
+**What the real game does not show.** No pair of a line: the lines of the
+`boss` and `weapon` scenes come from places that declare no part, so the kind
+is off. No square: nothing calls its drawer. No place that queues one owner,
+place and number twice in a pass (`many` is 0 on every route and scene; the
+game run refuses to pass the day one does while `many_forgotten` is still
+synthetic-only). The landing actor's first shadow never goes by itself (above).
