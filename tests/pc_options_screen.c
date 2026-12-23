@@ -1,6 +1,6 @@
 /* Linked into the real game by tests/test_options_screen.py, which wraps the pads_update hook. Prints a `screen` line whenever the game's screen,
  * the page or the cursor changes, a `picture` line with a sum of the game's own picture (without the overlay) on a page that has stood for a while,
- * an `under` line with the lightest grey the overlay covers there, and at the exit the state the two runs of a comparison must share.
+ * an `under` line with the lightest grey the overlay covers there, a `style` line with the windows' colours, and at the exit the state the two runs of a comparison must share.
  * OPTIONS_SHOTS=DIR keeps a picture of each page as the player sees it, with the overlay blended over it (game pictures: never commit them). */
 #include "display.h"
 #include "gpu_soft.h"
@@ -36,10 +36,23 @@ static void hex(const char *name, const u8 *p, size_t n) {
 }
 
 static void blend(u8 *rgb, int w, int h, const PcOverlayItem *item) {
+    PcOverlayInside in;
     PcOverlayRect r;
     u8 *px;
 
     pc_overlay_item_rect(item, &(PcOverlayRect){0, 0, w, h}, &r);
+    if (pc_overlay_item_inside(&item->look, h, r.w, r.h, &in)) { /* as mix_inside in overlay_sdl.c */
+        for (int y = r.y + in.area.y; y < r.y + in.area.y + in.area.h; y++) {
+            for (int x = r.x + in.area.x; x < r.x + in.area.x + in.area.w; x++) {
+                u8 one[4];
+
+                if (y < 0 || y >= h || x < 0 || x >= w) continue;
+                memcpy(one, rgb + (y * w + x) * 3, 3);
+                pc_overlay_inside_mix(&in, one, 1);
+                memcpy(rgb + (y * w + x) * 3, one, 3);
+            }
+        }
+    }
     px = malloc((size_t)r.w * (size_t)r.h * 4);
     pc_overlay_item_draw(&item->look, h, r.w, r.h, px);
     for (int y = 0; y < r.h; y++) {
@@ -86,6 +99,26 @@ static int under(const u8 *rgb, const PcDisplayArea *a) {
         }
     }
     return most;
+}
+
+/* Both flat colours (added, taken away; 5 bits each) of the game's windows, from their packets, and of ours. */
+static void styles(int page) {
+    const PcOverlay *o = pc_options_screen_overlay();
+
+    printf("style page=%d game=", page);
+    for (int i = 0; i < 5; i++) {
+        if (Moji_work[i].flags >> 31 == 0) continue;
+        for (int k = 0; k < 6; k++) printf("%02x", PS1_P(const u8, Moji_work[i].prim[k / 3])[4 + k % 3] >> 3);
+        printf(",");
+    }
+    printf(" ours=");
+    for (int i = 0; o != NULL && i < o->count; i++) {
+        PcOverlayInside in;
+
+        if (!pc_overlay_item_inside(&o->item[i].look, 240, 100, 100, &in)) continue;
+        printf("%02x%02x%02x%02x%02x%02x,", in.added.r >> 3, in.added.g >> 3, in.added.b >> 3, in.taken.r >> 3, in.taken.g >> 3, in.taken.b >> 3);
+    }
+    printf("\n");
 }
 
 static void shot(const char *name) {
@@ -143,6 +176,7 @@ void __wrap_pc_hook_pads_update(void) {
 
         printf("picture pass=%u page=%d sum=%08x\n", pc_hooks_frames_completed() + 1, now[4], fnv(rgb, (size_t)a.w * a.h * 3));
         printf("under page=%d items=%d grey=%d\n", now[4], pc_options_screen_overlay() != NULL ? pc_options_screen_overlay()->count : 0, under(rgb, &a));
+        styles(now[4]);
     }
     if (shown && (since == 8 || since == 25)) {
         snprintf(name, sizeof(name), "%s-%d-%d-%d", now[0] == START_STATE ? "start" : "title", now[4], now[5], since);

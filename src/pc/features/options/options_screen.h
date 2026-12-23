@@ -14,7 +14,7 @@
 void pc_options_screen_install(void (*save)(const unsigned char changed[PC_OPT_COUNT]));
 void pc_options_screen_close(void);
 
-/* What to draw over the picture now on show; NULL for nothing. */
+/* What to draw over the picture now on show; NULL for nothing. The Options window's layer (overlay.h), which the install sets. */
 const PcOverlay *pc_options_screen_overlay(void);
 
 #endif /* PC_OPTIONS_SCREEN_H */

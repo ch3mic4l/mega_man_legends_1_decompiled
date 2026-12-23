@@ -10,6 +10,7 @@
 #include "gpucap.h"
 #include "gpu_soft.h"
 #include "hooks.h"
+#include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
 #include "loading.h"
 #include "runtime.h"
@@ -442,20 +443,29 @@ static void on_pass(const PcPassEvent *ev) {
     }
 }
 
-/* The game loads the font after startup. Refresh it before laying out text. */
-static void show_overlay(PcFrontend *f) {
-    static PcOverlayFont font;
-    static PcOverlay card;
-    const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
+/* --- what is drawn over the picture (overlay.h, "the layers of a picture") --- */
 
-    pc_overlay_font_read(&font, &game);
-    if (f->o.overlay_test_card) {
-        pc_overlay_test_card(&card, &font);
-    } else {
-        pc_overlay_clear(&card, &font);
-        pc_timer_display(&card);
-    }
-    pc_video_set_overlay(f->video, &card);
+static const PcOverlay *test_card(void) {
+    PcOverlay *card = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TEST_CARD);
+
+    pc_overlay_test_card(card, card->font);
+    return card;
+}
+
+/* The Options window comes first: the timer would lie over its help line. */
+static const PcOverlay *play_timer(void) {
+    PcOverlay *timer;
+
+    if (!pc_timer_visible() || pc_options_screen_overlay() != NULL) return NULL;
+    timer = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TIMER);
+    pc_timer_display(timer);
+    return timer;
+}
+
+static void start_overlay(const PcFrontend *f) {
+    pc_overlay_layers_font(&(PcOverlayGameFont){gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients});
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, play_timer);
+    if (f->o.overlay_test_card) pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, test_card);
 }
 
 /* --- the display rows of the option table --- */
@@ -532,11 +542,7 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
-        if (f->o.overlay_test_card || (pc_options_screen_overlay() == NULL && pc_timer_visible())) {
-            show_overlay(f);
-        } else {
-            pc_video_set_overlay(f->video, pc_options_screen_overlay());
-        }
+        pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
             ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
@@ -640,7 +646,10 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         if (f->video != NULL) pc_video_measure(f->video);
     }
     active = f;
-    if (f->video != NULL) start_display_options(f);
+    if (f->video != NULL) {
+        start_display_options(f);
+        start_overlay(f);
+    }
     atexit(shutdown_video);
     pc_clock_set_vblank_observer(on_vblank);
     pc_hooks_set_pass_observer(on_pass);

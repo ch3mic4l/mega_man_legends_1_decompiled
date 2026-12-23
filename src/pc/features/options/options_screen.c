@@ -16,7 +16,7 @@ extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[];    /* the text of the game's page, which slot 0 shows */
 extern u8 Game_work[];              /* +0 the main state: 4 = the START menu */
 extern u8 Pad_state_port1[];        /* a PadState */
-extern const u8 Moji_glyph_advances[], Moji_window_colours[], Moji_window_gradients[];
+extern const u8 Moji_glyph_advances[], Moji_window_colours[], Moji_window_gradients[], Moji_window_colour_by_end[];
 extern const u16 Moji_colour_cluts[];
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b);
 
@@ -38,6 +38,7 @@ static struct {
     u16 hidden;         /* buttons kept from the game, and from a page they turned to, until they are let go */
     PcOverlayFont font;
     PcOverlay list[2];
+    const u8 *colours;  /* the game's colours for this screen's windows: not those of its message windows */
     int shown;          /* the list that belongs to the picture on show; the other is the next picture's */
 } s;
 
@@ -149,13 +150,13 @@ static int read_layout(PcOptionsLayout *layout) {
     }
     if (n != 3) return 0;
     *layout = (PcOptionsLayout){found[0], found[1], found[2]};
+    s.colours = Moji_window_colours + 6 * Moji_window_colour_by_end[Moji_work[0].endIdx]; /* as Moji_draw_window_background */
     return 1;
 }
 
 /* The game draws a pass's picture at its start, from the packets of the pass before, and shows the one drawn before that. So the list made
  * here belongs to the picture now drawn, and the one made last time to the picture now shown. Answers whether the walk is filtered. */
 static int on_walk(void) {
-    const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
     PcOverlay *list = &s.list[s.shown];
     static PcOptionsLayout layout;
     int page = pc_options_menu_page();
@@ -167,7 +168,8 @@ static int on_walk(void) {
     if (!s.open || !is_open()) return 0;
     /* the game's page may already be closing under a new page, which keeps the places it had */
     if ((!takes_buttons() || !read_layout(&layout)) && page == 0) return 0;
-    pc_overlay_font_read(&s.font, &game);
+    if (s.colours == NULL) return 0;
+    pc_overlay_font_read(&s.font, &(PcOverlayGameFont){gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, s.colours, Moji_window_gradients});
     if (!s.font.from_game) return 0;
     pc_overlay_clear(list, &s.font);
     pc_options_menu_draw(list, &layout, icons());
@@ -197,4 +199,5 @@ void pc_options_screen_install(void (*save)(const unsigned char changed[PC_OPT_C
     pc_options_menu_on_change(note_change);
     s.next = pc_hooks_set_pads_update(on_pads_update);
     gpu_set_walk_filter(&filter);
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_OPTIONS, pc_options_screen_overlay);
 }

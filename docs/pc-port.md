@@ -2404,6 +2404,8 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 * **Picture.** The game's page keeps waiting underneath. Its windows are translucent, and so are ours, so on a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.
+  It goes to the Options window's slot of the overlay ("Overlay layer"). The game has two pairs of window colours and takes this screen's by
+  the end index of its window (`Moji_window_colour_by_end`), as the pages do; the first pair, the message windows', is a flat blue here.
 * **Keeping the values.** When the screen closes, or the program ends on it, `on close` options come into force and the changed rows are
   written to the config file; values given with `--option` for one run are not. A developer run keeps nothing.
 * **Display, Scaling and Filter** act on the window at once (`pc_video_set_fullscreen`, `pc_video_set_picture`). F11 changes the Display row
@@ -2722,10 +2724,17 @@ pixel comparison with Redux at one game frame is task 17, not this one.
 ### Overlay layer
 
 2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
-segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses
-it yet, so nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game, writes
-neither the game's memory nor the VRAM, and the dumps never hold it.
+segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. The Options
+pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
+writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
+- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom play timer, crosshair, Skip
+  prompt, Options window. It gives its slot a function once, with `pc_overlay_layer_set`; `pc_overlay_compose` asks each for its list once a
+  picture, and `on_vblank` in `frontend.c` hands the joined list to the presenter. That is the only place, so a new feature adds no line
+  there (`overlay.h` shows what each slot's owner calls). The developer's test card has a slot too and replaces all others.
+  - A picture holds 64 elements and 1,024 letters. If the layers want more, the upper ones keep theirs: the end of the lowest is left out,
+    and the log says so once.
+  - If no layer has anything, the presenter gets no list and works as without the overlay; the font is not even looked at.
 - **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
   corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
   `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter places and blends those bitmaps, and mixes a

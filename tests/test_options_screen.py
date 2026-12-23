@@ -1,6 +1,6 @@
 """The options pages in the running game (src/pc/features/options/options_screen.c; docs/pc-port.md, "Options pages"): the same presses with the
 pages and with --no-options-pages must leave the game in the same state. Needs `make pc` and the disc. OPTIONS_SHOTS=DIR keeps pictures of the
-pages (game pictures: never commit them)."""
+pages, and of the game's own one, as the window shows them (game pictures: never commit them)."""
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
@@ -10,7 +10,7 @@ import subprocess
 
 import pytest
 
-from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, sdl_libs
+from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, build_game, sdl_libs
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 
@@ -48,8 +48,8 @@ def game(tmp_path_factory):
 class Run:
     def __init__(self, text):
         self.text = text
-        self.screens, self.pictures, self.under = ([dict(part.split("=") for part in line.split()[1:]) for line in text.splitlines()
-                                        if line.startswith(kind)] for kind in ("screen ", "picture ", "under "))
+        self.screens, self.pictures, self.under, self.styles = ([dict(part.split("=") for part in line.split()[1:]) for line in text.splitlines()
+                                        if line.startswith(kind)] for kind in ("screen ", "picture ", "under ", "style "))
         self.end = {line.split()[0]: line.split()[1] for line in text.splitlines() if line.split(" ")[0] in ("game", "player", "ram")}
 
 
@@ -115,6 +115,16 @@ def test_the_pages_place_covers_no_letter_of_the_games_page(title):
     runs, _ = title
     seen = under_general(runs["five-on"])
     assert seen and all(items == 4 and grey < 100 for items, grey in seen), seen    # 33 beside the heading's word, 181 on it
+
+
+def check_styles(*runs):
+    """The new pages' three windows have the colours the game gives its own three, which are not those of its message windows."""
+    seen = [s for run in runs for s in run.styles if s["page"] != "0"]
+    assert seen and all(s["ours"] == s["game"] and s["game"].count(",") == 3 for s in seen), seen
+
+
+def test_the_new_pages_windows_look_like_the_games(title):
+    check_styles(title[0]["fast"], title[0]["triangle-on"])
 
 
 def test_turning_the_pages_leaves_them_alone(title):
@@ -230,6 +240,10 @@ def test_the_pages_place_covers_no_letter_in_the_start_menu(start):
     assert seen and all(items == 4 and grey < 100 for items, grey in seen), seen
 
 
+def test_the_new_pages_windows_look_like_the_games_in_the_start_menu(start):
+    check_styles(*(run for name, run in start[0].items() if name in ("fast", "round", "visit-before", "visit-after")))
+
+
 def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
     runs, cards, _, base = start
     for name, off in (("visit-before", "five-off"), ("visit-after", "five-off"), ("round", "wait-off"), ("fast", "wait-off")):
@@ -237,6 +251,93 @@ def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
         assert cards[name] == cards[off], name
     assert {s["page"] for s in runs["round"].screens} == {"0", "1", "2", "3"}
     assert options(base / "fast") == ["game.fast_loading=on"] and options(base / "five-on") == []
+
+
+TWIN = r'''
+#include "gpu_soft.h"
+#include "png.h"
+#include "video.h"
+#include <SDL3/SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+/* A run with the window, unpaced: sums of every picture the game made, of every picture in the window and of the memory, until 300 pictures
+ * after the START menu was closed. */
+extern u8 ps1ram[], Game_work[];
+static u32 count, menu, after, overlays, pictures, shown, ram;
+
+PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n);
+PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n) {
+    (void)pace;
+    return __real_pc_video_open_player(scale, 0, config, fullscreen, err, n);
+}
+void __real_pc_video_set_overlay(PcVideo *v, const PcOverlay *o);
+void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
+    overlays += o != NULL;
+    __real_pc_video_set_overlay(v, o);
+}
+bool __real_SDL_RenderPresent(SDL_Renderer *r);
+bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
+    SDL_RendererLogicalPresentation m;
+    SDL_Surface *s;
+    int w, h;
+
+    SDL_GetRenderLogicalPresentation(r, &w, &h, &m);
+    SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+    if ((s = SDL_RenderReadPixels(r, NULL)) == NULL) exit(3);
+    SDL_SetRenderLogicalPresentation(r, w, h, m);
+    for (int y = 0; y < s->h; y++) shown = pc_png_crc32(shown, (const u8 *)s->pixels + y * s->pitch, (size_t)s->w * SDL_BYTESPERPIXEL(s->format));
+    SDL_DestroySurface(s);
+    return __real_SDL_RenderPresent(r);
+}
+int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+    int r = __real_pc_video_present(v, rgb, w, h, err, n);
+
+    pictures = pc_png_crc32(pictures, rgb, (size_t)w * h * 3);
+    if (++count % 60 == 0) ram = pc_png_crc32(ram, ps1ram, 0x200000);
+    if (Game_work[0] == 4) menu++;
+    else if (menu != 0 && ++after == 300) {
+        printf("twin count=%u menu=%u pictures=%08x window=%08x ram=%08x overlays=%u\n", count, menu, pictures, shown,
+               pc_png_crc32(ram, ps1ram, 0x200000), overlays);
+        fflush(stdout);
+        _Exit(0);
+    }
+    return r;
+}
+'''
+
+
+def test_pages_that_are_not_opened_change_nothing(tmp_path):
+    """New Game to the START menu, its cursor on Options, and back to play. The same with the screen opened shows that the sums would tell."""
+    game = build_game(tmp_path, TWIN, ["pc_video_open_player", "pc_video_set_overlay", "pc_video_present", "SDL_RenderPresent"])
+
+    def run(name, presses, *more):
+        script = tmp_path / f"{name}.press"
+        script.write_text("\n".join([*TO_START[:-1], *presses]) + "\n")
+        log = BUILD / f"twin-{os.getpid()}-{name}.log"      # the pad recorder: only with it does a run with the window take a press file
+        try:
+            p = subprocess.run([str(game), "--chd", str(DISC), "--window", "--no-card1", "--no-audio", "--jev-record", "--jev-log",
+                                str(log.relative_to(ROOT)), "--press-file", str(script), "--frames", "16000", *more], cwd=ROOT, env=DUMMY,
+                               capture_output=True, text=True, timeout=1500)
+        finally:
+            log.unlink(missing_ok=True)
+        lines = [line for line in p.stdout.splitlines() if line.startswith("twin ")]
+        assert p.returncode == 0 and lines, (name, p.returncode, p.stdout[-800:], p.stderr[-800:])
+        pads = [line for line in p.stdout.splitlines() if "pad mask" in line and "(press)" in line]
+        print(name, *pads[-6:], sep="\n")
+        return dict(part.split("=") for part in lines[0].split()[1:]), pads
+
+    closed = ["cd:15+300 START"]
+    with ThreadPoolExecutor(2) as pool:
+        on, off = [pool.submit(run, *case) for case in (("on", closed), ("off", closed, "--no-options-pages"))]
+        (on, pads), (off, _) = on.result(), off.result()
+    # the presses on the open screen count in passes, as in the runs above
+    at = next(int(m[1]) for m in (re.search(r" at pass=(\d+) cd=15 since=150 ", line) for line in pads) if m) + 100
+    seen, _ = run("opened", [TO_START[-1], *[f"pass:{at + after} {button},4" for after, button in CLOSE]])
+    print(on, off, seen, sep="\n")
+    assert on == off and on["overlays"] == "0" and int(on["menu"]) > 100
+    assert int(seen["overlays"]) > 100 and seen["window"] != on["window"]
 
 
 def test_l1_and_r1_go_to_the_next_start_page_from_every_page(start):
