@@ -106,13 +106,14 @@ static void hazards(void) {
 
 static void random_passes(u32 scale) {
     u32 seed=0x14ad3731;
+    const u32 truncate = getenv("V14_SHORT_DRAW") != NULL;
     gpu_vk_reset();
     for (u32 pass=1; pass<=8; ++pass) {
         for (u32 j=0; j<64; ++j) {
             seed=seed*1664525u+1013904223u;
             u32 draw[]={0xe407ffff,0xe6000000u|(seed>>30),
                         0x60000000u|(seed&0x02ffffffu),seed&0x003f003fu,0x00080008};
-            gpu_vk_gp0(draw,4);
+            REQUIRE(gpu_vk_gp0(draw,sizeof(draw)/sizeof(*draw)-truncate)==3);
         }
         REQUIRE(gpu_vk_read_display(0,0,72*scale,72*scale,frame));
         pixels("seed14ad3731",pass,scale,"scaled",72*72*scale*scale);

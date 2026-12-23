@@ -40,6 +40,8 @@ software() (
     controls blend '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (c[0].extent.width >= 1024) vkCmdCopyImage/' 'frame[124*80+64]==0x3ff'
     controls mask 's/if (reads && dirty_touch(box))/if (reads \&\& !g.mask_check \&\& dirty_touch(box))/' 'frame[128*80+64]==0x801f'
     controls count '/g.stats.tex_syncs++/a\    cost.copies++;' 'cost.copies==6'
+    if V14_SHORT_DRAW=1 build/v14-tip tip 3</dev/null >build/v14-draw.log 2>&1; then exit 1; fi
+    grep -F 'gpu_vk_gp0(draw,sizeof(draw)/sizeof(*draw)-truncate)==3' build/v14-draw.log
     if V14_BAD_PIXEL=1 twins >build/v14-bad.log 2>&1; then exit 1; fi
     grep -F 'V14 mismatch seed14ad3731 scene 1 N=1 scaled pixel 5183' build/v14-bad.log
     if build/v14-tip tip 3</dev/null >build/v14-short.log 2>&1; then exit 1; fi
