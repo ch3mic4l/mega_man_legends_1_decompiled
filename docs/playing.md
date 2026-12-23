@@ -282,7 +282,8 @@ Loading keeps the previous controls, so holding fire through a door keeps firing
 You can change all of this inside the game: on the Options screen (title or START menu) turn to Controls with R2 and open
 `Key bindings`. Move to a cell, press Cross and then the new key, mouse button or controller button; Square clears the cell,
 Select gives it its default back, `Reset all` does that for every row, and Triangle or `Back` returns. The game asks before it
-swaps an input that another button has, and each change is written to the settings file at once.
+swaps an input that another button has, and each change is written to the settings file at once. Cross, Triangle, Up, Down and
+Start always keep a key or mouse button, so the menus stay within reach without a controller.
 
 The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file or on that page. Its other cells show
 the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.

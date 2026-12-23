@@ -44,7 +44,7 @@ the row again.
 
 * **What it shows.** The three windows of the other pages, at the same places. The heading window is the table's head: the cursor's row of the rows
   (`3/17`; nothing on the ninth line), then `Keyboard`, `Mouse`, `Controller`. The list window has eight rows, which scroll with the cursor, and a ninth line that
-  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label, `Keyboard` and
+  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label or the widest count of the head (`11/17`), `Keyboard` and
   `Controller` as wide as their heads, and the mouse, whose names are the longest, has the rest. A text too long for its cell is cut at the
   cell and shown whole in the help window. A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
 * **Controller column.** The names are those of the layout the button pictures have now (`pc_glyph_pad_layout`, `glyph_input.c`): the value
@@ -60,6 +60,9 @@ the row again.
   the page opens or closes counts for nobody until it has been let go: the Cross that opened it starts no change, and the Triangle that
   closed it does not close the Options screen. While a press is waited for the input layer's capture has every input (`bind.h`), Escape
   included, so the page itself does nothing then.
+* **No way to lock oneself out.** The model refuses a change that leaves Cross, Triangle, Up, Down or Start without a key or mouse button of
+  its own (`must_stay` in `bindings.c`; a controller does not count, it can be unplugged). Start is among them since this page: the title
+  picture and the START menu, where the page is, open by Start alone. A settings file that says otherwise gets the default key back.
 * **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
   changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
 

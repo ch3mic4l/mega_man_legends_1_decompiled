@@ -154,7 +154,7 @@ static int at_hand(const Table *t, int row) {
 static int must_stay(int row) {
     u32 bit = pc_bind_row(row);
 
-    return is_cross(row) || bit == PC_PAD_TRIANGLE || bit == PC_PAD_UP || bit == PC_PAD_DOWN;
+    return is_cross(row) || bit == PC_PAD_TRIANGLE || bit == PC_PAD_UP || bit == PC_PAD_DOWN || bit == PC_PAD_START; /* Start: the title and the START menu open by it alone */
 }
 
 /* The row works in a menu without a gamepad: a mouse button that is OK as well confirms there, whatever else it is. */

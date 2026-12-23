@@ -215,6 +215,13 @@ static void columns(const PcOverlay *o, const PcOptionsWindow *list, float x[PC_
         w = pc_options_draw_width(o, text);
         if (w > label) label = w;
     }
+    for (int row = 1; row <= pc_bindings_rows(); row++) { /* the head's count stands over the labels and may be the wider */
+        float count;
+
+        snprintf(text, sizeof(text), "%d/%d", row, pc_bindings_rows());
+        count = pc_options_draw_width(o, text);
+        if (count > label) label = count;
+    }
     first = pc_options_draw_width(o, heads[0]) + GAP;
     last = pc_options_draw_width(o, heads[PC_BIND_COLUMNS - 1]);
     if (first < LINE + CELL_MIN) first = LINE + CELL_MIN;
@@ -301,7 +308,7 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
     pc_options_draw_window(o, help);
 
     /* the table's head */
-    snprintf(text, sizeof(text), "%d/%d", page.line + 1, rows); /* the cursor's row: no longer than a label, so it ends before Keyboard */
+    snprintf(text, sizeof(text), "%d/%d", page.line + 1, rows); /* the cursor's row; columns() keeps its room */
     if (page.line < rows) pc_options_draw_text(o, (float)list->x, y, bright, text);
     for (int c = 0; c < PC_BIND_COLUMNS; c++) pc_options_draw_text(o, x[c], y, bright, heads[c]);
 

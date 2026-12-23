@@ -250,7 +250,7 @@ static int row_named(const char *name) {
 
 /* confirm and back are at hand without a gamepad; no input is in two rows that may not share */
 static void check_rules(const Page *page, const char *when) {
-    static const char *const kept[] = {"triangle", "up", "down"};
+    static const char *const kept[] = {"triangle", "up", "down", "start"};
     int cross = row_named("cross"), ok = row_named("ok"), a, b, column;
 
     CHECK(page->text[cross][PC_BIND_KEYBOARD][0] || page->text[cross][PC_BIND_MOUSE][0], "%s: nothing confirms", when);
@@ -609,6 +609,8 @@ static void cases(void) {
     SAYS("Triangle must keep a key or mouse button of its own.");
     CHECK(pc_bindings_clear(row_named("down"), PC_BIND_KEYBOARD) != 0, "cleared the only way down");
     SAYS("Down must keep a key or mouse button of its own.");
+    CHECK(pc_bindings_clear(row_named("start"), PC_BIND_KEYBOARD) != 0, "cleared the only way into the menus");
+    SAYS("Start must keep a key or mouse button of its own.");
     bind("triangle", PC_BIND_MOUSE, SDL_BUTTON_LEFT);
     SHOWS("triangle", PC_BIND_MOUSE, "Left button");
     CHECK(pc_bindings_clear(row_named("triangle"), PC_BIND_KEYBOARD) != 0, "back is left on OK's button alone");

@@ -127,6 +127,7 @@ def cells(p):
     ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=left\n", {"keyboard.Triangle": "S", "mouse.Triangle": "Left button"},
      ["triangle has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\nup=none\n", {"keyboard.Up": "Up"}, ["up has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\nstart=none\n", {"keyboard.Start": "Return, Keypad Enter"}, ["start has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=x1\n", {"keyboard.Triangle": "", "mouse.Triangle": "Side button 1"}, []),
     ("[gamepad]\ncross=south\nl2=left_trigger\ncircle=none\n", {"gamepad.Cross": "×", "gamepad.L2": "L2", "gamepad.Circle": ""}, []),
 ])
