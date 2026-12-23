@@ -51,7 +51,7 @@ def run(case):
     args = ["--scale", "1"]
     if case == "menus":
         rng = random.Random(71237)
-        script = "*pad title~Return .30 Return ?game scene~Z .60 Return .30 free~Z play~Z .40 =original "
+        script = "*pad title~Return .30 Return ?game scene~Z .60 Return .30 free~Z play~Z .40 play~Z =original "
         expected["original"] = (3, 0, 0)
         for i in range(24):
             # Two complete scheme cycles surround twenty unchanged visits.
@@ -71,7 +71,7 @@ def run(case):
         route = "kattelox" if day else "death"
         args += ["--jev-record", "--jev-log", f"build/{case}.log", "--press-file", f"config/pc_play_{route}.press"]
         script = (".26660 menu~Return .30 Up Up .12 Z ?options .40 2 .20 Right .20 S ?menu .30 play~Return .30 " if day else ".1347 ")
-        script += "*look:1,0 .6 "
+        script += "*look:1,-150 .6 " if day else "*look:1,0 .6 "
         for i in range(12):
             script += f"=aim{i} !aim{i} .4 "
             expected[f"aim{i}"] = (3, 1, 4)
