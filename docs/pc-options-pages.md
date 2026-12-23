@@ -7,7 +7,8 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 
 * **`options_menu.c`** is the page model: the page, the cursor, what a press does, and the list of things to draw. It knows no game memory.
   General, the game's own page, is page 0: there it only takes L2 and R2 and only draws the pages' names. The cursor also visits greyed
-  rows, whose help line gives the reason. Key bindings is such a row: its page is not built, and the model has no sub-pages yet.
+  rows, whose help line gives the reason. An action row (Key bindings) may have a page of its own (`PcOptionsSubPage`): Cross opens it, and
+  until it closes it has every pass and the whole picture.
 * **`options_screen.c`** joins it to the running game. The screen is open while text window 0 shows the text `Pad_layout_message[0]` in the
   START menu or in the title's state 6; a press counts once the window's answer command (`0x97`) waits for one. It runs in the `pads_update`
   hook, before the game samples the pad.
@@ -34,3 +35,33 @@ picture on show must be the same with the pages and with `--no-options-pages`. `
 `tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
 words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each
 option acts when on and does not when off. `python tests/test_options_live.py FOLDER SCRIPT...` plays a script of your own and prints what it saw.
+
+## Key bindings
+
+The page of the row `Key bindings` on Controls (`bindings_page.c`, over the model `bindings.c`; design: `docs/design-2.0/options-menu.md`,
+"The bindings sub-page"). Cross on the row opens it, on the title and in the START menu; Triangle or `Back` closes it, and the cursor is on
+the row again.
+
+* **What it shows.** The three windows of the other pages, at the same places. The heading window is the table's head: the rows in sight
+  (`1-8/17`), then `Keyboard`, `Mouse`, `Controller`. The list window has eight rows, which scroll with the cursor, and a ninth line that
+  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label, `Keyboard` and
+  `Controller` as wide as their heads, and the mouse, whose names are the longest, has the rest. A text too long for its cell is cut at the
+  cell and shown whole in the help window. A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
+* **Controller column.** The names are those of the layout the button pictures have now (`pc_glyph_pad_layout`, `glyph_input.c`): the value
+  of `Button pictures`, and for `Auto` the type of the connected controller. The four shapes are the game's own pictures
+  (`pc_glyph_original`), also while the font page shows a key or a letter in their place.
+* **Help window** (two lines). On a cell: what Cross, Square and Select do, then `Default:` and the cell's default. The two face buttons
+  are pictures from the font page, as `Button pictures` has them for the device in use: the words of the design's line
+  (`Cross: change   Square: clear   Select: reset`) do not fit one line of this window. After a refusal: the model's message, until the
+  cursor moves. While it waits: `Let go of everything.`, then `Press the new key.` (mouse button, controller button) and `Esc: cancel` with the
+  seconds left. The two questions, `Swap the two?` and `Reset all?`, have `Yes` and `No` with the cursor on `No`: Left and Right move it,
+  Cross answers, Triangle says no.
+* **Buttons.** While the page is up the game sees no button at all (`pc_options_menu_sub` in `options_screen.c`). A button held when
+  the page opens or closes counts for nobody until it has been let go: the Cross that opened it starts no change, and the Triangle that
+  closed it does not close the Options screen. While a press is waited for the input layer's capture has every input (`bind.h`), Escape
+  included, so the page itself does nothing then.
+* **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
+  changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
+
+Tests: `tests/test_bindings_page.py` plays it with `tests/pc_options_live.c`, the player at the keyboard, the mouse and a gamepad (SDL events
+through the program's own event loop), on both menus. `tests/test_options_menu.py` has the row without its page.

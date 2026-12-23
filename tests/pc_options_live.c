@@ -12,7 +12,13 @@
  *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
+ *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too
+ *     *mb:N:D     the mouse's button N (SDL's numbers: 1 left, 2 middle, 3 right)     *wheel:N    turns the wheel N notches up
+ *     *pb:N:D     the gamepad's button N (SDL_GamepadButton)    *unplug     takes the gamepad away
+ *     *focus:D    the window gets (1) or loses (0) the focus    *quit       the window is closed
+ * A mark's `drawn` is everything the Options layer draws, `x;y;text|` in the game's pixels, a picture as `#`.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
+#include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
@@ -43,7 +49,7 @@ static char *words[400];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
-static char shot[64], overlay[512];
+static char shot[64], overlay[512], drawn[8192];
 static PcInputScreen owner;
 
 static int window_up(void) {
@@ -180,15 +186,18 @@ static void say(const char *kind, const char *name) {
                                      PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK};
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     char options[SDL_arraysize(ids) + 1];
+    int bind[3];
     size_t i;
 
+    pc_bindings_page_cursor(&bind[0], &bind[1], &bind[2]);
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x overlay=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0), overlay);
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0),
+           pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2], overlay, drawn);
     fflush(stdout);
 }
 
@@ -202,6 +211,49 @@ static void mouse(const char *word) {
         e.type = word[1] == 'd' ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
         e.button.button = SDL_BUTTON_LEFT;
         e.button.down = word[1] == 'd';
+    }
+    if (!SDL_PushEvent(&e)) exit(9);
+}
+
+/* The words that are one event of a device. */
+static void device(const char *word) {
+    SDL_Event e;
+    char name[32];
+    int n, d;
+
+    memset(&e, 0, sizeof(e));
+    if (sscanf(word, "*key:%31[^:]:%d", name, &d) == 2) {
+        for (char *c = name; *c != '\0'; c++) if (*c == '_') *c = ' ';
+        e.type = d ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        e.key.scancode = SDL_GetScancodeFromName(name);
+        e.key.down = d != 0;
+        if (e.key.scancode == SDL_SCANCODE_UNKNOWN) exit(8);
+    } else if (sscanf(word, "*mb:%d:%d", &n, &d) == 2) {
+        e.type = d ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.button = (Uint8)n;
+        e.button.down = d != 0;
+    } else if (sscanf(word, "*wheel:%d", &n) == 1) {
+        e.type = SDL_EVENT_MOUSE_WHEEL;
+        e.wheel.y = (float)n;
+        e.wheel.integer_y = n;
+    } else if (sscanf(word, "*pb:%d:%d", &n, &d) == 2) {
+        if (pad == NULL || !SDL_SetJoystickVirtualButton(pad, n, d != 0)) exit(8);
+        return;
+    } else if (sscanf(word, "*focus:%d", &d) == 1) {
+        e.type = d ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+    } else if (strcmp(word, "*quit") == 0) {
+        e.type = SDL_EVENT_QUIT;
+    } else if (strcmp(word, "*unplug") == 0) {
+        SDL_JoystickID id = pad != NULL ? SDL_GetJoystickID(pad) : 0;
+
+        if (pad == NULL) exit(8);
+        SDL_CloseJoystick(pad);
+        pad = NULL;
+        if (!SDL_DetachVirtualJoystick(id)) exit(9);
+        return;
+    } else {
+        fprintf(stderr, "live: bad word %s\n", word);
+        exit(8);
     }
     if (!SDL_PushEvent(&e)) exit(9);
 }
@@ -238,6 +290,11 @@ static int step(char *word) {
     }
     if (strcmp(word, "*down") == 0 || strcmp(word, "*up") == 0 || strncmp(word, "*look:", 6) == 0) {
         mouse(word);
+        return 1;
+    }
+    if (strncmp(word, "*key:", 5) == 0 || strncmp(word, "*mb:", 4) == 0 || strncmp(word, "*pb:", 4) == 0 || strncmp(word, "*wheel:", 7) == 0 ||
+        strncmp(word, "*focus:", 7) == 0 || strcmp(word, "*quit") == 0 || strcmp(word, "*unplug") == 0) {
+        device(word);
         return 1;
     }
     if (strncmp(word, "*stick:", 7) == 0) {
@@ -363,6 +420,15 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
     overlay[0] = '\0';
     for (i = 0; o != NULL && i < o->count && n < sizeof(overlay) - 1; i++) {
         if (o->item[i].look.text[0] != '\0') n += (size_t)snprintf(overlay + n, sizeof(overlay) - n, "%s|", o->item[i].look.text);
+    }
+    for (n = 0, i = 0, drawn[0] = '\0'; o != NULL && i < o->count && n < sizeof(drawn) - 1; i++) {
+        const PcOverlayLook *look = &o->item[i].look;
+        int is_text = look->kind == PC_OVERLAY_TEXT;
+        float w = is_text ? pc_overlay_text_width(look->font, look->h, look->text) : look->w;
+
+        if (o->item[i].place.anchor != PC_OVERLAY_CENTRE || (!is_text && look->kind != PC_OVERLAY_PICTURE)) continue;
+        n += (size_t)snprintf(drawn + n, sizeof(drawn) - n, "%.0f;%.0f;%s|", (o->item[i].place.x - w / 2) * 240 + 160,
+                              (o->item[i].place.y - look->h / 2) * 240 + 120, is_text ? look->text : "#");
     }
     __real_pc_video_set_overlay(v, o);
 }

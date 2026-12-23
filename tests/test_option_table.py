@@ -43,7 +43,7 @@ ROWS = {
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.upscaler", *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.upscaler", *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 

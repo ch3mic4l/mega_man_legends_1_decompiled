@@ -216,9 +216,11 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Saved:** in the PC config, not in the save file (a control preference, like the bindings).
 
 The option table puts Run and shoot on Game. Controls has Control scheme, Mouse sensitivity, Stick sensitivity,
-Invert right stick and Button pictures. For the Key bindings page use one mouse field per row (Up, Down, Left,
-Right, Cross, Circle, Square, Triangle, L1, R1, L2, R2, L3, R3, Start, Select and OK). Offer None, Left, Middle,
-Right, X1, X2, Button 6 through Button 32, Wheel up and Wheel down. Show all actions on a shared source.
+Invert right stick, Button pictures and Key bindings. The Key bindings page is the one of
+[options-menu.md](options-menu.md), "The bindings sub-page" (built: `docs/pc-options-pages.md`, "Key bindings"): a row for each
+of the sixteen buttons and OK, and three columns, Keyboard, Mouse and Controller. A mouse cell is not a field with a list to
+choose from: like the other cells it waits for the press of the button itself (left, middle, right, the side buttons, button 6
+to 32, a wheel notch up or down), and Square clears it. A cell shows every input its row has in that column.
 An explicit assignment replaces a gameplay default on that source. The bindings page resolves conflicts. Right click pairs L2 with R2 while both mouse rows retain their defaults.
 Mouse OK takes priority in menus and text. See `docs/playing.md` for the config spelling. The Options frontend
 must store edits with `pc_option_set` and call `pc_option_moment(PC_OPTION_ON_CLOSE)` once between passes on close.

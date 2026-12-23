@@ -120,8 +120,9 @@ The launcher's Controls page is on the same model (`src/pc/features/options/bind
 and settings lines, without the question before a swap. A change in either place writes the lines of the cells it changes and no other,
 unless the file would then give something else than is shown.
 
-The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The row
-`Key bindings` stays `Not included in this build` until the page is there.
+The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The page
+is built (m7-bindpage20a: `bindings_page.c`; `docs/pc-options-pages.md`, "Key bindings", says where it differs from this list and why),
+and the row `Key bindings` is live.
 
 - **Rows:** `pc_bindings_rows()`, 17 today: the sixteen buttons of the input layer's table in its order, then `OK`. Text:
   `pc_bindings_label`. Then two lines of the page's own, `Reset all` and `Back`. 19 lines do not fit one window: show 8 and
