@@ -980,7 +980,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-vkscale20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/shaders/prim.frag, src/pc/gpu/vk/shaders/prim.vert, tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, docs/design-2.0/renderer-plan.md (V9 and native readback), docs/commands/pc.md (vk_scale.sh), local test: lane tip (orchestrator) | released |
 | lane8 | m7-evidname20afix2 r1: tools/checksummary.py tools/namepreflight.py tests/test_filenames.py docs/commands/reports.md | released |
 | lane8 | m7-vkscale20afix2 r1: src/pc/gpu/vk/shaders/prim.frag, tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, local test: lane tip (orchestrator) | released |
-| lane8 | m7-vkscale20afix3 r1: tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, local test: lane tip (orchestrator) | live |
+| lane8 | m7-vkscale20afix3 r1: tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
