@@ -1287,6 +1287,7 @@ def _client(key, budget, log, transport):
 # Fix round r2 (review r1): one test per finding, through the agent and the persisted files where the finding was about them
 # ================================================================================================================================
 
+import fcntl  # noqa: E402
 import inspect  # noqa: E402
 import re  # noqa: E402
 import signal  # noqa: E402
@@ -1632,6 +1633,32 @@ def fake_redux(monkeypatch, tmp_path, run_group):
     return dict(redux=tmp_path / "redux", cue=tmp_path / "cue", elf=tmp_path / "elf", exe=tmp_path / "exe")
 
 
+class OwnPipes(jev_run.PipeService):
+    """The player's thread for a test that lets it answer AFTER run_probe has ended. run_probe closes its two pipes then, and the thread would
+    write its answer to a number that another file of this process may have by now. This one has pipe ends of its own until it ends."""
+
+    def __init__(self, state_fd, action_fd, decide, stop):
+        super().__init__(os.dup(state_fd), os.dup(action_fd), decide, stop)
+
+    def run(self):
+        try:
+            super().run()
+        finally:
+            os.close(self.state_fd)
+            os.close(self.action_fd)
+
+
+def own_pipes(monkeypatch):
+    """run_probe starts an OwnPipes; the list it goes into, for the join after its step is released."""
+    players = []
+
+    def service(*args):
+        players.append(OwnPipes(*args))
+        return players[-1]
+    monkeypatch.setattr(jev_run, "PipeService", service)
+    return players
+
+
 def test_run_probe_log_goes_through_the_scratch_directory_and_is_published_confined(monkeypatch, tmp_path):
     seen = {}
 
@@ -1694,12 +1721,14 @@ def test_the_player_thread_is_stopped_before_run_probe_returns(monkeypatch, tmp_
         return r
 
     kw = fake_redux(monkeypatch, tmp_path, run_group)
+    players = own_pipes(monkeypatch)
     got = {}
     with ready_clock.held_step("the decision while run_probe joins its thread") as step:
         with pytest.raises(jev_run.RunFailed, match="did not stop in time") as e:
             jev_run.run_probe("live", [], Path(f"build/pc/jev/test-thread-{tmp_path.name}"), end_pass=9000, decide=decide, join_s=0.3,
                               on_log=lambda t: (order.append("on_log"), got.update(text=t)), on_stop=lambda: order.append("on_stop"), **kw)
         assert "decided" not in order
+    ready_clock.join(players.pop(), "the player whose decision was held")
     assert order.index("on_stop") < order.index("on_log") and "act pass=4500" in got["text"] and "act pass=4500" in e.value.log_text
 
 
@@ -2417,11 +2446,41 @@ def test_a_join_that_times_out_still_publishes_the_logs_and_raises_its_own_error
         return FakeRun()
 
     kw = fake_redux(monkeypatch, tmp_path, run_group)
+    players = own_pipes(monkeypatch)
     with ready_clock.held_step("the decision while its join times out") as step:
         with pytest.raises(jev_run.RunFailed, match="did not stop in time"):
             jev_run.run_probe("live", [], out, end_pass=9000, decide=decide, join_s=0.3, **kw)
+    ready_clock.join(players.pop(), "the player whose decision was held")
     assert "act pass=4500" in (jev_run.ROOT / out / "probe.log").read_text()
     assert (jev_run.ROOT / out / "redux.log").read_text() == "redux line\n"
+
+
+def test_the_late_answer_of_a_held_player_does_not_reach_a_file_that_took_its_pipes_number(tmp_path):
+    state_r, state_w = os.pipe()
+    action_r, action_w = os.pipe()
+
+    def decide(s):
+        step.hold()
+        return "A UP 6"
+
+    stop = threading.Event()
+    player = OwnPipes(state_r, action_w, decide, stop)
+    with open(tmp_path / "other", "wb") as other, ready_clock.held_step("the decision while its pipes are closed") as step:
+        player.start()
+        os.write(state_w, b"S pass=4500 cd=1 stage=0 win=19 x=0 y=0 z=0 yaw=0 hp=80 gmode=3 mode=0 msg=0\n")
+        step.wait_reached()
+        stop.set()
+        os.close(state_r)                                      # what run_probe does at its end
+        os.close(action_w)
+        took = fcntl.fcntl(other, fcntl.F_DUPFD_CLOEXEC, action_w)
+        assert took == action_w                                # the file has the number of the closed pipe
+        step.release()
+        ready_clock.join(player, "the player whose decision was held")
+        os.close(took)
+    assert (tmp_path / "other").read_bytes() == b"" and player.error is None
+    assert os.read(action_r, 100) == b"A UP 6\n"               # it did answer, on its own pipe
+    os.close(action_r)
+    os.close(state_w)
 
 
 # the tests above that hold a step, each with the name of its step: a test that is later than the guard fails in the guard's words
