@@ -162,3 +162,7 @@ def test_crosshair_pixels(programs):
     for name, rgb in zip("white red orange yellow green cyan blue pink".split(),
                          (0xffffff, 0xff3030, 0xff9000, 0xfff000, 0x30ff40, 0x00ffff, 0x4070ff, 0xff70c0), strict=True):
         compare(["set:controls.crosshair_color=" + name], 5, rgb.to_bytes(3, "big"), 255)
+
+
+def test_overlay_anchors(programs):
+    assert of(run(programs, "anchors"), "anchors") == ["5"]

@@ -162,16 +162,16 @@ void pc_overlay_item_rect(const PcOverlayItem *item, const PcOverlayRect *shown,
     int w = out->w, h = out->h;
     if (item->look.cross_side > 0) {
         w = h = pixels(item->look.cross_side, shown->h);
-        dx += inset(w, out->w);
-        dy += inset(h, out->h);
     }
     if (a == PC_OVERLAY_CENTRE) {
         out->x = shown->x + (shown->w - w) / 2 + dx;
         out->y = shown->y + (shown->h - h) / 2 + dy;
-        return;
+    } else {
+        out->x = a == PC_OVERLAY_TOP_RIGHT || a == PC_OVERLAY_BOTTOM_RIGHT ? shown->x + shown->w - w - dx : shown->x + dx;
+        out->y = a == PC_OVERLAY_BOTTOM_LEFT || a == PC_OVERLAY_BOTTOM_RIGHT ? shown->y + shown->h - h - dy : shown->y + dy;
     }
-    out->x = a == PC_OVERLAY_TOP_RIGHT ? shown->x + shown->w - w + dx : shown->x + dx;
-    out->y = shown->y + dy;
+    out->x += inset(w, out->w);
+    out->y += inset(h, out->h);
 }
 
 /* the part of a pixel that lies inside an edge `d` pixels away from its centre (inside is negative) */

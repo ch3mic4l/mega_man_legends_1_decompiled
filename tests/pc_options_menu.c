@@ -128,6 +128,25 @@ static void shape(int height, int width, int size, int alpha, u8 *canvas) {
     if (!ink || !edge) exit(7);
 }
 
+/* A 20 by 10 box, inset 12 and 6 pixels from each anchor on a translated picture. */
+static void anchors(void) {
+    const PcOverlayRect shown = {7, 9, 320, 240};
+    const int expected[][2] = {{19, 15}, {295, 15}, {19, 233}, {295, 233}, {169, 130}};
+    for (int i = 0; i < 5; i++) {
+        PcOverlay list;
+        PcOverlayRect r;
+        pc_overlay_clear(&list, NULL);
+        if (pc_overlay_box(&list, (PcOverlayPlace){i, 12.0f / 240, 6.0f / 240},
+                           20.0f / 240, 10.0f / 240, 0, (PcOverlayColor){255, 255, 255, 255}) < 0) exit(9);
+        pc_overlay_item_rect(&list.item[0], &shown, &r);
+        if (r.x != expected[i][0] || r.y != expected[i][1]) {
+            fprintf(stderr, "anchor %d at %d,%d, expected %d,%d\n", i, r.x, r.y, expected[i][0], expected[i][1]);
+            exit(9);
+        }
+    }
+    puts("anchors 5");
+}
+
 static void shapes(int height) {
     static u8 opaque[211 * 211], faded[211 * 211];
     for (int width = height; width <= height + 1; width++) {
@@ -165,6 +184,8 @@ int main(int argc, char **argv) {
             state();
         } else if (strcmp(argv[i], "pixels") == 0) {
             pixels();
+        } else if (strcmp(argv[i], "anchors") == 0) {
+            anchors();
         } else if (strncmp(argv[i], "shapes:", 7) == 0) {
             shapes(atoi(argv[i] + 7));
         } else if (strcmp(argv[i], "draw") == 0) {
