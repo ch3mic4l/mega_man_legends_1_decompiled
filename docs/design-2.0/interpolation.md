@@ -349,7 +349,7 @@ queued changes. The names below omit Camera_.
 | Script | init_scene_motion 89, step_scene_script 105 | Cut on placement, keep continuous motion. |
 | Dialogue and handoff | move_start 5, move_start_scene_hold 59, move_end_scene_restore 63, set_move_start 1 | Keep blends, cut on a new starting pose or restore. |
 | Reset | reset_behind_player 7, reset_to_player 57, scene_reset 2, start_player 5 | Cut. |
-| Follow and aim in main/actor_actions.c | replace_queued_command 2, reset_aim_view 2, reset_follow_state 2, set_aim_pitch 1 | Check the applied command and final pose. Keep gradual aiming. |
+| Follow and aim in main/actor_actions.c | replace_queued_command 2, reset_aim_view 2, reset_follow_state 2, set_aim_pitch 1 | Check the applied command and final pose. Cut on the first direct aim heading, even during a position blend. Keep subsequent tracking. |
 | Frame and view | scene_step 1 (Game_step_frame), aim_at_target 1 (Title_update_scene_frame), build_orbit_matrix 1 (Scene_view_draw) | Keep each view separate and cut on a change of view. |
 | Area | translate 1 (Game_play_state) | Cut as described below. |
 | Shake | set_shake_from_distance 38, set_shake_offset 5 | Keep decaying shake eligible. |
@@ -418,6 +418,10 @@ markers only in its disposable build. The presenter should set
 | 27–29 | ovl/st05/stage_objects.c:7292, tossed_object.c:859, roamers_and_spawns.c:254 | St05_step_actor_camera_cut, St05_step_scene_670, Stg_step_downtown_camera_scene setup. Tracking at 290 remains motion. |
 | 30–33 | ovl/st08/near_actors.c:204,260, walkers_and_painter.c:268, area_spawns_and_score_scene.c:912 | Stg_step_painter_scene twice, Stg_step_actor_introduction, Stg_update_score_scene |
 | 34–35 | ovl/st0d/boat_shop_scenes.c:1170, ovl/st1b/flutter_story_scenes.c:109 | St0d_animation_preview_setup, Flutter_begin_scene_dialogue |
+| 36 | main/camera.c:747 | First follow pass after the scene releases control (Camera_follow_frames == 1). Covers mode-only endings without a separate reset. |
+| 37 | main/camera.c:718,731,743 | First direct aim heading. All three branches share one entry state across the transition, endpoint and settled tracking. |
+| 38 | main/camera.c:932 | First locked position and heading in Camera_step_behind_player. Later locked passes track. |
+| 39–40 | main/camera.c:810,856 | First direct target heading in case 2 and first direct player heading in the default follow arm. Further passes on the same path track. |
 
 A single mask can include both a seed and the direct writes that follow it.
 Count the pair once. Compare only consecutive single-view passes of the same
