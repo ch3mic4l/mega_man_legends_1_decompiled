@@ -69,12 +69,12 @@ draws; and the release-chain replay keeps running headless on the software rende
     path beside today's SDL renderer), options in the game's menu ([README](README.md): options live in the game).
   - **What breaks at N > 1, and the answer:** (a) VRAM reads and copies (GP0 C0h, 80h): the game reads nothing back, and copies
     only inside its texture pages (the moving texture strips of five stages; the framebuffer census of
-    [renderer-plan.md](renderer-plan.md), m7-fbcensus20a): the copy is scaled like a draw. (b) Texture-page tricks (a sprite reading another sprite's pixels, palettes in VRAM):
+    [renderer-plan.md](renderer-plan.md), m7-fbcensus20a; wrapped accesses followed, m7-fbcensus20afix1): the copy is scaled like a draw. (b) Texture-page tricks (a sprite reading another sprite's pixels, palettes in VRAM):
     textures are sampled from the scaled image at their own unscaled coordinates; the scaled VRAM handles it as long as
     uploads are written at scale. (c) Framebuffer effects (an effect sampling the screen as a texture): **checked** (the
     framebuffer census, [renderer-plan.md](renderer-plan.md)): one effect samples the buffer it draws into (the round
     distortion of the last stage, `Effect_draw_radial_mesh`), and one group of polygons in the ending takes its palette
-    from line 0 of the picture; nothing uploads over the picture. Both are small special cases of task V11. (d) Whole-pixel vertices: at N > 1 the edges are sharp but polygons still snap and wobble a full
+    from line 0 of the picture; nothing uploads over the picture, also not through a part wrapped at a VRAM edge. Both are small special cases of task V11. (d) Whole-pixel vertices: at N > 1 the edges are sharp but polygons still snap and wobble a full
     PS1 pixel, because the game stores integers. Fixing that is R2.
   - **Size:** 15 to 25 coder-days. **Risk:** semi-transparency modes, the mask bit and dithering need care to look like
     the software renderer; compare frames against `gpu_soft` downscaled, not byte for byte.
