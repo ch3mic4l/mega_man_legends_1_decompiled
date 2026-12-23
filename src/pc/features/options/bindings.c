@@ -352,8 +352,14 @@ void pc_bindings_label(int row, char *out, size_t size) {
     if (size > 0) out[0] = (char)toupper((unsigned char)out[0]);
 }
 
+static int (*pad_names)(void);
+
+void pc_bindings_pad_names(int (*names)(void)) {
+    pad_names = names;
+}
+
 void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t size) {
-    /* by the value of "Button pictures": the shapes, YBAX, XABY. "Auto" has the shapes until the pictures know the gamepad's type. */
+    /* the shapes, YBAX, XABY: as the pictures have it now (pc_bindings_pad_names), else by the value of "Button pictures", "Auto" as the shapes */
     static const struct {
         const char *name, *text[3];
     } pad[] = {
@@ -372,7 +378,7 @@ void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t si
         {"wheel_up", "Wheel up"}, {"wheel_down", "Wheel down"},
     };
     const char *name = pc_bind_name(column, input);
-    int pictures = pc_option(PC_OPT_BUTTON_PICTURES);
+    int pictures = pad_names != NULL ? pad_names() : pc_option(PC_OPT_BUTTON_PICTURES);
     size_t i;
 
     if (input == PC_BIND_NONE) name = "";
