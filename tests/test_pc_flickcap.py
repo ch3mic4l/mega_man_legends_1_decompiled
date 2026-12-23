@@ -138,6 +138,18 @@ def test_a_wall_torn_by_the_drawing_offset(program, tmp_path):
 
 
 @needs_build
+def test_fix_flicker_ends_the_tearing_and_nothing_else(program, tmp_path):
+    """With the option on the torn wall is out of sight and nothing flickers; a scene without such a wall has the same log and picture."""
+    log = play(program, tmp_path, "wrap", "fixed")
+    assert not log.flicks and all(p["wrap_prims"] == p["dropped_size"] == p["holes"] == 0 for p in log.passes if p["pass"] >= 5)
+    for scene in ("steady", "order", "size", "shade"):
+        out = [subprocess.run([str(program), scene, str(tmp_path / name), *more], capture_output=True, text=True, timeout=60).stdout
+               for name, more in (("off", []), ("on", ["fixed"]))]
+        assert out[0].startswith("vram ") and out[0] == out[1]
+        assert (tmp_path / "off").read_text() == (tmp_path / "on").read_text()
+
+
+@needs_build
 def test_motion_is_not_flicker(program, tmp_path):
     log = play(program, tmp_path, "steady")
     assert {f.cause for f in log.flicks} <= {"moved"}
@@ -239,9 +251,10 @@ OUTPUTS = {
     "snapindex": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "snaps.txt"),
     "snap": (["--no-audio", "--spu-snaps", "9", str(PAIRS)], "spuram-9.bin"),
     "settings": (["--play", "--headless"], "mml-pc/config-2.0.ini"),
+    "settings 1.0": (["--play", "--headless"], "mml-pc/config.ini"),
 }
 # one option twice; and a settings file is no card image, which the card's own check refuses
-NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump"), ("card", "settings")}
+NO_PAIR = {("ramhash", "ramlines"), ("jev", "ramdump"), ("card", "settings"), ("card", "settings 1.0")}
 
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -258,6 +271,8 @@ def test_no_two_outputs_share_a_file(one, two):
         card = "card" in (one, two)         # a card file that is no card is refused for that: here a new one
         if not card:
             (PAIRS / name).write_text("# keep these bytes\n")
+        if "settings 1.0" in (one, two):    # there already: the 1.0 file is not copied to it first
+            (PAIRS / "mml-pc/config-2.0.ini").write_text("# 2.0\n")
         before = sorted(PAIRS.rglob("*"))
         env = {**os.environ, "XDG_CONFIG_HOME": str(PAIRS), "XDG_DATA_HOME": str(PAIRS / "data"), "SDL_VIDEO_DRIVER": "dummy"}
         p = subprocess.run([str(GAME), "--chd", str(DISC), *([] if card else ["--no-card1"]), "--frames", "2", *args], cwd=ROOT, env=env,
@@ -268,6 +283,19 @@ def test_no_two_outputs_share_a_file(one, two):
         assert card or (PAIRS / name).read_text() == "# keep these bytes\n"
     finally:
         shutil.rmtree(PAIRS)
+
+
+@pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
+def test_the_settings_file_is_no_link_to_the_1_0_one(tmp_path):
+    """A save would write the 1.0 file through it."""
+    (tmp_path / "mml-pc").mkdir()
+    (tmp_path / "mml-pc/config.ini").write_text("# keep these bytes\n")
+    (tmp_path / "mml-pc/config-2.0.ini").symlink_to("config.ini")
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data"), "SDL_VIDEO_DRIVER": "dummy"}
+    p = subprocess.run([str(GAME), "--play", "--headless", "--chd", str(DISC), "--no-card1", "--frames", "2"], cwd=ROOT, env=env,
+                       capture_output=True, text=True, timeout=60)
+    assert p.returncode == 2 and "the file is also one of the 1.0 player settings" in p.stderr, p.stderr
+    assert (tmp_path / "mml-pc/config.ini").read_text() == "# keep these bytes\n"
 
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -287,7 +315,8 @@ def test_different_outputs_run_together():
 
 @pytest.mark.skipif(not GAME.is_file() or not DISC.is_file(), reason="make pc and the disc first")
 def test_the_capture_changes_no_game_state():
-    """The whole RAM's hash at every load of the start of a new game, through the whole opening scene with the door, with the capture on and off."""
+    """The whole RAM's hash at every load of the start of a new game, through the whole opening scene with the door, with the capture on and off,
+    and with "Fix flicker" on: the same hashes, and no polygon is torn any more."""
     work = BUILD / "flickcap-test"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
@@ -295,14 +324,17 @@ def test_the_capture_changes_no_game_state():
     runs = {name: subprocess.Popen([str(GAME), "--chd", str(DISC), "--no-card1", "--press-file", "config/pc_frame_newgame.press",
                                     "--ramhash", f"{rel}/{name}.json", "--checkpoints", "13", *more], cwd=ROOT,
                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            for name, more in (("off", []), ("on", ["--flicker-log", f"{rel}/on.tsv"]))}
+            for name, more in (("off", []), ("on", ["--flicker-log", f"{rel}/on.tsv"]),
+                               ("fixed", ["--flicker-log", f"{rel}/fixed.tsv", "--option", "graphics.fix_flicker=on"]))}
     for p in runs.values():
         out, err = p.communicate(timeout=900)
         assert p.returncode == 0, (p.returncode, out[-500:], err[-500:])
-    off, on = (json.loads((work / f"{name}.json").read_text()) for name in runs)
+    off, on, fixed = (json.loads((work / f"{name}.json").read_text()) for name in runs)
     log = flicker_report.read_log(work / "on.tsv")
     print(len(log.passes), "passes,", sum(p["prims"] for p in log.passes), "primitives")
-    assert len(off["checkpoints"]) >= 13 and off == on
+    assert len(off["checkpoints"]) >= 13 and off == on == fixed
     door = [p for p in log.passes if p["moment"] in {f"12+{n}" for n in range(945, 1011)}]
     assert len(door) == 66 and min(p["prims"] for p in door) > 0        # it did look at the door scene
+    torn = [sum(p["wrap_prims"] for p in flicker_report.read_log(work / f"{name}.tsv").passes) for name in ("on", "fixed")]
+    assert torn[0] > 0 and torn[1] == 0
     shutil.rmtree(work)

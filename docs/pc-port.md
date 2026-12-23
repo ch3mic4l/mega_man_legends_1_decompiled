@@ -2380,11 +2380,11 @@ Every setting of a 2.0 feature is one row of `src/pc/features/options/option_tab
 (design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
 pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
-  default (GPU-Q3).
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. One row has no default of its own (`PC_OPTION_FOLLOWS`):
+  until the player chooses, `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
+  `pc_option_default` alone. The config file gets its key only when its value is changed.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
-  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept. So Fix flicker is off with the
-  original renderer without a special case.
+  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
   `pc_option_moment` puts waiting values into force. `pc_option_pass`, called at every top of the frame loop through
   `pc_hooks_set_features_pass`, finds the area load in the game's state and step bytes: states 0 to 2, and steps 3 to 6 of play (3).
@@ -2394,6 +2394,9 @@ pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no s
   settings in `Game_work`, which the same page will show. No row uses `game_byte` yet.
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
   read the config file and start from the defaults, with which every feature reads as off.
+
+`graphics.fix_flicker` (`src/pc/features/fix_flicker/`) takes the 11-bit wrap (R14) out of the software renderer
+(`gpu_soft_set_offset_wrap`, `docs/design-2.0/flicker.md`, F4). `tools/pc/wrap_compare.py` compares the two drawings over the replays.
 
 `game.fast_loading` during stage or area entry sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.

@@ -3,7 +3,7 @@
  * The drawing goes through the renderer switch, as the game's does. FLICKCAP_RENDERER in the environment (a build with the Vulkan
  * renderer): `shadow` plays the scene in shadow mode, every frame compared, and prints the switch's report; `shadow-plain` the same
  * without the capture (the comparisons a capture must leave as they are); `vulkan` asks for the capture on the Vulkan renderer,
- * which is refused in one line. */
+ * which is refused in one line. A third argument `fixed` turns "Fix flicker" on. */
 #include "common.h"
 #include "gpu_classic.h"
 #include "gpu_select.h"
@@ -176,6 +176,10 @@ int main(int argc, char **argv) {
     u32 first = 1, last = 0;
     const u32 white[3] = {0x02FFFFFFu, 512, 256u << 16 | 256u};
 
+    if (argc > 3 && strcmp(argv[3], "fixed") == 0) {
+        gpu_soft_set_offset_wrap(0);
+        argc--;
+    }
     if (argc < 3 || (f = fopen(argv[2], "w")) == NULL || (argc > 3 && pc_flickcap_parse_passes(argv[3], &first, &last) != 0)) {
         fprintf(stderr, "bad arguments\n");
         return 2;

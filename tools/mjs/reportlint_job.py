@@ -32,21 +32,26 @@ HEAD; the other branches stay as they are now). The key hashes the staged files,
 the same job (MJS --key), never a second copy.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
+import time
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(HERE)]
 
+import checksummary  # noqa: E402
 import filenames  # noqa: E402
 import mjs_priority  # noqa: E402
 import reportlint  # noqa: E402
+import rowproof  # noqa: E402
 
 STAGE_ROOT = Path.home() / ".cache/mml-tmp/reportmjs"
 WAKE = Path(os.environ.get("MJS_WAKE") or Path.home() / "mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py")
@@ -55,6 +60,16 @@ MAX_FILE = 64 << 20
 MAX_TOTAL = 256 << 20
 FORBIDDEN = ("disks", "extract", "assets")
 SHARED_TEAM = Path.home() / "MML1/.team"
+JOB_FACTS_NAME = "jobfacts.json"
+MAX_JOBFACTS_BYTES = 1 << 20
+MAX_JOB_LOG_BYTES = 64 << 10
+MAX_LOG_LINE_BYTES = 4096
+JOB_FACTS_WORKERS = 16
+JOB_FACTS_BATCH_THRESHOLD = 8
+ACTIVE_STATES = ("queued", "starting", "running")
+INACTIVE_STATES = ("done", "failed", "cancelled", "lost")
+FORBIDDEN_TEXT_RE = re.compile(r"(?:^|[/\s\"'=:(])(?:disks|extract|assets)/|\.chd\b|MEGAMAN_LEGENDS", re.I)
+_STAGED_FACTS = {}
 # How the job's commits reach the mirror: 2 = one bundle commit under the job's one ref (tools/mjs/mirrorpush.py). It is in
 # job.json and so in the key: a submission in this form never reuses the ref or the job of an older one-ref-per-branch one.
 PUBLISH_FORMAT = 2
@@ -95,6 +110,202 @@ def guard(paths):
             raise Refused(f"the inputs pass the {MAX_TOTAL}-byte cap in all at {p}")
         if b"\0" in p.read_bytes():
             raise Refused(f"{p}: holds a NUL byte (not text)")
+
+
+def guard_job_facts(raw_bytes, existing_total=0):
+    """Guard serialized jobfacts.json bytes: small, within MAX_TOTAL, no NUL byte, no disc-data paths."""
+    size = len(raw_bytes)
+    if size > MAX_JOBFACTS_BYTES or size > MAX_FILE:
+        raise Refused(f"{JOB_FACTS_NAME}: {size} bytes, over the {MAX_JOBFACTS_BYTES} cap")
+    if existing_total + size > MAX_TOTAL:
+        raise Refused(f"the inputs pass the {MAX_TOTAL}-byte cap in all at {JOB_FACTS_NAME}")
+    if b"\0" in raw_bytes:
+        raise Refused(f"{JOB_FACTS_NAME}: holds a NUL byte (not text)")
+    try:
+        text = raw_bytes.decode("utf-8")
+    except UnicodeDecodeError as error:
+        raise Refused(f"{JOB_FACTS_NAME}: not valid UTF-8 ({error})") from error
+    if FORBIDDEN_TEXT_RE.search(text):
+        raise Refused(f"{JOB_FACTS_NAME}: contains a forbidden disc-data path")
+
+
+def job_facts_digest(snapshot):
+    """Hash the semantic content of SNAPSHOT (everything except captured_at) for the MJS job key."""
+    body = {"format": snapshot["format"], "jobs": snapshot["jobs"]}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def serialize_job_facts(snapshot):
+    return (json.dumps(snapshot, indent=1, sort_keys=True) + "\n").encode("utf-8")
+
+
+def _safe_log_line(line):
+    if "\0" in line:
+        return False
+    if len(line.encode("utf-8")) > MAX_LOG_LINE_BYTES:
+        return False
+    if FORBIDDEN_TEXT_RE.search(line):
+        return False
+    return True
+
+
+def _extract_log_lines(log_text, quotes):
+    """Return (log_state, lines) for LOG_TEXT against QUOTES, guarding line content and byte caps."""
+    if not log_text or not log_text.strip():
+        return "empty", []
+    if not quotes:
+        return "ok", []
+    kept = []
+    kept_set = set()
+    used_bytes = 0
+    log_lines = log_text.splitlines()
+    for quote in quotes:
+        matched_any = False
+        matched_safe = False
+        for line in log_lines:
+            if quote not in line:
+                continue
+            matched_any = True
+            if not _safe_log_line(line):
+                continue
+            if line in kept_set:
+                matched_safe = True
+                break
+            line_bytes = len(line.encode("utf-8")) + 1
+            if used_bytes + line_bytes > MAX_JOB_LOG_BYTES:
+                return "cut", []
+            kept.append(line)
+            kept_set.add(line)
+            used_bytes += line_bytes
+            matched_safe = True
+            break
+        if matched_any and not matched_safe:
+            return "cut", []
+    return "ok", kept
+
+
+def _batch_status_index(client):
+    """One `mjs ls -a --json` lookup -> {id: record} dict of unique IDs, or None when unavailable.
+    Any ID appearing more than once in the batch is ambiguous and omitted so it takes the same
+    single-status lookup path as a missing ID (never picking either record from the batch)."""
+    try:
+        r = subprocess.run([*client, "ls", "-a", "--json"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if r.returncode != 0:
+        return None
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        return None
+    jobs = data.get("jobs") if isinstance(data, dict) else data
+    if not isinstance(jobs, list):
+        return None
+    index = {}
+    dups = set()
+    for j in jobs:
+        if not isinstance(j, dict):
+            continue
+        jid = j.get("id")
+        if type(jid) is not str:
+            continue
+        if jid in dups:
+            continue
+        if jid in index:
+            del index[jid]
+            dups.add(jid)
+        else:
+            index[jid] = j
+    return index
+
+
+def _validate_status_record(raw, jid):
+    """Validate one MJS status record for JID: every read field (id, state, active, exit) must be present,
+    have its exact type, and agree with the scheduler state. Returns (state, exit) or None."""
+    if not isinstance(raw, dict):
+        return None
+    if "id" not in raw or type(raw["id"]) is not str or raw["id"] != jid:
+        return None
+    if "state" not in raw or type(raw["state"]) is not str or raw["state"] not in rowproof.MJS_STATES:
+        return None
+    state = raw["state"]
+    if "active" not in raw or type(raw["active"]) is not bool:
+        return None
+    active = raw["active"]
+    if active is not (state in ACTIVE_STATES):
+        return None
+    if "exit" not in raw:
+        return None
+    ex = raw["exit"]
+    if ex is not None and type(ex) is not int:
+        return None
+    if state == "done" and ex is None:
+        return None
+    if active and ex is not None:
+        return None
+    return state, ex
+
+
+def _fetch_one_job_fact(jid, quotes, client, preloaded=None):
+    """Query MJS once for JID's status (using PRELOADED from batch ls when present) and (if final) its log."""
+    if preloaded is not None:
+        raw = preloaded
+    else:
+        try:
+            st = subprocess.run([*client, "status", jid, "--json"], capture_output=True, text=True,
+                                stdin=subprocess.DEVNULL, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            return {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+        if st.returncode != 0:
+            return {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+        try:
+            raw = json.loads(st.stdout)
+        except ValueError:
+            return {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+        if raw is None:
+            return {"status": "unknown", "record": None, "log_state": "not_read", "log_lines": []}
+    validated = _validate_status_record(raw, jid)
+    if validated is None:
+        return {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+    state, ex = validated
+    record = {"id": jid, "state": state, "exit": ex}
+    if state not in rowproof.FINAL_STATES or type(ex) is not int:
+        return {"status": "record", "record": record, "log_state": "not_final", "log_lines": []}
+    try:
+        lg = subprocess.run([*client, "logs", jid], capture_output=True, text=True,
+                            stdin=subprocess.DEVNULL, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return {"status": "record", "record": record, "log_state": "unreadable", "log_lines": []}
+    if lg.returncode != 0:
+        return {"status": "record", "record": record, "log_state": "unreadable", "log_lines": []}
+    log_state, log_lines = _extract_log_lines(lg.stdout, quotes)
+    return {"status": "record", "record": record, "log_state": log_state, "log_lines": log_lines}
+
+
+def collect_job_facts(lines, brief_text, *, client=None, now=None):
+    """Collect one snapshot of all MJS jobs cited by rowproof in LINES under BRIEF_TEXT (one call per lint)."""
+    cited = rowproof.cited_jobs(lines, brief_text)
+    captured_at = float(time.time() if now is None else now)
+    if not cited:
+        return {"format": rowproof.SNAPSHOT_FORMAT, "captured_at": captured_at, "jobs": {}}
+    cmd = list(checksummary.mjs_client() if client is None else client)
+    if not cmd or shutil.which(cmd[0]) is None:
+        jobs = {jid: {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}
+                for jid in cited}
+        return {"format": rowproof.SNAPSHOT_FORMAT, "captured_at": captured_at, "jobs": jobs}
+    batch = _batch_status_index(cmd) if len(cited) >= JOB_FACTS_BATCH_THRESHOLD else None
+    workers = min(JOB_FACTS_WORKERS, len(cited))
+    if workers <= 1:
+        jobs = {jid: _fetch_one_job_fact(jid, quotes, cmd, batch.get(jid) if batch else None)
+                for jid, quotes in cited.items()}
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futs = [(jid, pool.submit(_fetch_one_job_fact, jid, quotes, cmd, batch.get(jid) if batch else None))
+                    for jid, quotes in cited.items()]
+            jobs = {jid: fut.result() for jid, fut in futs}
+    snapshot = {"format": rowproof.SNAPSHOT_FORMAT, "captured_at": captured_at, "jobs": jobs}
+    return rowproof.validate_snapshot(snapshot)
 
 
 def published_heads(tree):
@@ -151,6 +362,13 @@ def plan(a):
         resolved.append(p)
     inputs = list(dict.fromkeys(resolved))
     guard(inputs)
+    inputs_total = sum(p.stat().st_size for p in inputs)
+    brief_text = brief.read_text(errors="replace") if brief else ""
+    facts = collect_job_facts(reportlint.report_lines(text), brief_text)
+    facts_bytes = serialize_job_facts(facts)
+    guard_job_facts(facts_bytes, inputs_total)
+    facts_sha = job_facts_digest(facts)
+    _STAGED_FACTS[facts_sha] = facts_bytes
     common = Path(git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir"))
     main_tree = common.parent
     branch = git(tree, "rev-parse", "--abbrev-ref", "HEAD")
@@ -166,7 +384,8 @@ def plan(a):
            "linter": git(ROOT, "rev-parse", "--verify", (a.linter or "HEAD") + "^{commit}"),
            "home": str(Path.home()), "cwd": os.getcwd(), "argv": argv, "heads": heads,
            "files": [str(p)[1:] for p in inputs] + list(aliases), "aliases": aliases,
-           "unchecked_evidence": sorted(map(str, omitted))}
+           "unchecked_evidence": sorted(map(str, omitted)),
+           "job_facts": JOB_FACTS_NAME, "job_facts_sha256": facts_sha}
     job["publish"] = PUBLISH_FORMAT
     settle(job)         # before the key: the same key is the same publication record and the same bundle commit
     digest = hashlib.sha256(json.dumps(job, sort_keys=True).encode())
@@ -177,11 +396,13 @@ def plan(a):
     return job, inputs, key
 
 
-def stage(job, inputs, key):
-    """(the staging folder (one --input), fresh) filled: entry.py, job.json, files/<absolute path>. FRESH is False when an
-    earlier submission's complete folder is reused: a job of that submission may still need it (m7-reportmjs1fix1)."""
+def stage(job, inputs, key, job_facts=None):
+    """(the staging folder (one --input), fresh) filled: entry.py, job.json, jobfacts.json (read-only, when job declares
+    job_facts), files/<absolute path>. FRESH is False when an earlier submission's complete folder is reused: a job of
+    that submission may still need it (m7-reportmjs1fix1)."""
     try:
-        for name in (*job.get("files", ()), *inputs, *job.get("aliases", {}), *job.get("aliases", {}).values()):
+        extra_names = (job["job_facts"],) if job.get("job_facts") else ()
+        for name in (*job.get("files", ()), *inputs, *job.get("aliases", {}), *job.get("aliases", {}).values(), *extra_names):
             filenames.check(name)
     except filenames.NameTooLong as e:
         raise Refused(f"{e}; nothing submitted") from e
@@ -199,6 +420,13 @@ def stage(job, inputs, key):
         dest = folder / "files" / alias
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(folder / "files" / real, dest)
+    if job.get("job_facts"):
+        raw = serialize_job_facts(job_facts) if job_facts is not None else _STAGED_FACTS.get(job.get("job_facts_sha256"))
+        if raw is None:
+            raise Refused("staged job facts payload missing; nothing submitted")
+        facts_dest = folder / job["job_facts"]
+        facts_dest.write_bytes(raw)
+        os.chmod(facts_dest, 0o444)
     shutil.copyfile(HERE / "reportlint_entry.py", folder / "entry.py")
     (folder / "job.json").write_text(json.dumps(job, indent=1, sort_keys=True) + "\n")     # last: marks the folder complete
     return folder, True
@@ -294,15 +522,18 @@ def status(job_id):
 
 
 def ended(job_id):
-    """JOB_ID's state when MJS confirms it is over (TERMINAL and not active), else None: unknown means not over."""
+    """JOB_ID's state when MJS confirms it is over (TERMINAL and active is False), else None: unknown means not over."""
     st = status(job_id)
-    if isinstance(st, dict) and st.get("state") in TERMINAL and not st.get("active"):
+    if (isinstance(st, dict) and type(st.get("id")) is str and st["id"] == job_id
+            and type(st.get("state")) is str and st["state"] in TERMINAL
+            and type(st.get("active")) is bool and st["active"] is False):
         return st["state"]
     return None
 
 
 def jobs_with_key(key):
-    """[job id] MJS holds under `mml-reportlint-KEY` (finished ones too), or None when the list cannot be read."""
+    """[job id] MJS holds under `mml-reportlint-KEY` (finished ones too), or None when the list or any record in it
+    cannot be read (non-dict entry, missing/non-string `key`, or matching key without a usable non-empty string `id`)."""
     try:
         out = subprocess.run(["mjs", "ls", "-a", "--json"], capture_output=True, text=True)
         jobs = json.loads(out.stdout) if out.returncode == 0 else None
@@ -312,7 +543,18 @@ def jobs_with_key(key):
         jobs = jobs.get("jobs")
     if not isinstance(jobs, list):
         return None
-    return [j["id"] for j in jobs if isinstance(j, dict) and j.get("key") == "mml-reportlint-" + key and j.get("id")]
+    target = "mml-reportlint-" + key
+    matches = []
+    for j in jobs:
+        if not isinstance(j, dict) or type(j.get("key")) is not str:
+            return None
+        if j["key"] != target:
+            continue
+        jid = j.get("id")
+        if type(jid) is not str or not jid.strip():
+            return None
+        matches.append(jid)
+    return matches
 
 
 def release(job_ids, folder):

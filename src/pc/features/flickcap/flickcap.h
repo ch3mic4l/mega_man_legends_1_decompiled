@@ -19,7 +19,8 @@
  *   cover   P was painted here again, and Q, not under it before, over it
  *   size    P was sent and the GPU refused it: an edge over 1023 x 511
  *   wrap    P or Q was a polygon torn apart by the drawing offset: a corner's position plus the offset left the GPU's 11 bits and came out at
- *           the other end (R14 of docs/pc-redux.md), after the size check had passed the polygon. Only the lower buffer's offset of 256 does it
+ *           the other end (R14 of docs/pc-redux.md), after the size check had passed the polygon. Only the lower buffer's offset of 256 does it;
+ *           none with "Fix flicker" on
  *   objnear facenear cull list screen   the game left P out (PC_DRAW_* of include/pc_hooks.h); cull and list-with-`sat` with a corner too near to project
  *   level   P's map cell or map model changed its detail level
  *   split   P's face was cut into smaller ones, or put together again

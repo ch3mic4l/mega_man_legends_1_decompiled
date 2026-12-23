@@ -364,7 +364,7 @@ static void add_prim(const u32 *w, u32 count) {
         }
         key = mix(key, tpage);
         gpu_soft_env(&env);
-        q->wrapped = (u8)((i > 2 && torn(corner, env.e[4])) || (i > 3 && torn(corner + 1, env.e[4])));
+        q->wrapped = (u8)(gpu_soft_offset_wrap() && ((i > 2 && torn(corner, env.e[4])) || (i > 3 && torn(corner + 1, env.e[4]))));
     } else if (cmd >= 0x60u && tex && count > 2) {
         key = mix(key, w[2]);
         q->u0 = q->u1 = (u8)w[2];
