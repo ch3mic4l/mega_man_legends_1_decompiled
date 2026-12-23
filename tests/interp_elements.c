@@ -255,7 +255,10 @@ int main(void) {
  * reads the key store: the owner comes from the allocators' returns
  * (audit_birth) and the pool walks' calls (audit_step), an effect packet is
  * carried by its address, a shadow by the queue place the game's writer had
- * with the actor's own x and z as a check, and what a pass drew is kept here. */
+ * with the actor's own x and z as a check, and what a pass drew is kept here.
+ * An owner's end is read from the game's record: every free clears the
+ * record's first byte, so an actor that queues after its own free in the same
+ * step has no life left to key (unknown_owner). */
 
 enum { N9_SITES = 12, N9_MAX = 4096 };
 typedef struct {
@@ -278,12 +281,13 @@ static Life lives9[256];
 static const unsigned char *walker9;
 static PcInterpElementCounts seen9[N9_SITES];
 static unsigned still9[N9_SITES][256][256];
-static unsigned failures9, retakes9, shadow_pairs9, queue_pairs9, pairs9, cut9[N9_SITES];
+static unsigned failures9, ended9, retakes9, shadow_pairs9, queue_pairs9, pairs9, cut9[N9_SITES];
 static const char *const names9[N9_SITES] = {[6]="billboard", "stage", "sprite", "line", "square", "shadow"};
 
+static char where9[320];
 static void check9(int ok, int line) {
-    if (!ok && ++failures9 <= 10)
-        fprintf(stderr, "N9 mismatch pass=%u line=%d\n", tick, line);
+    if (!ok && ++failures9 <= 40)
+        fprintf(stderr, "N9 mismatch pass=%u line=%d %s\n", tick, line, where9);
 }
 #define VERIFY9(x) check9(!!(x), __LINE__)
 
@@ -297,7 +301,8 @@ static Birth *born9(const unsigned char *base) {
 
 static void own9(Queued *q, Queued *list, unsigned n, const unsigned char *owner) {
     Birth *birth = born9(owner);
-    *q = (Queued){.none = !owner ? PC_ELEMENT_NO_STEP_OWNER : !birth ? PC_ELEMENT_UNKNOWN_OWNER : 0, .pass = tick};
+    *q = (Queued){.none = !owner ? PC_ELEMENT_NO_STEP_OWNER : !birth || !owner[0] ? PC_ELEMENT_UNKNOWN_OWNER : 0, .pass = tick};
+    if (owner && birth && !owner[0]) ended9++;
     if (q->none) return;
     q->base = owner;
     q->spawn = birth->spawn;
@@ -339,9 +344,24 @@ static short half9(const unsigned char *p, unsigned offset) {
 
 static void element9(unsigned site, const Queued *q, unsigned model, unsigned mesh,
                      const short *at, const int *data) {
+    /* The place is judged at every draw, as the N8 observer does and as the
+     * store's own area check does: a change found here cuts this pass. */
+    location();
     const PcInterpKey *k = pc_interp_key_current();
     PcInterpElementCounts *c = &seen9[site];
     c->drawn++;
+    {
+        /* Context of a mismatch line only: never an input of the verdict. */
+        PcInterpElementCounts sc = pc_interp_element_counts(site);
+        snprintf(where9, sizeof where9, "site=%s owner=%02x/%02x live=%u spawn=%u ordinal=%u expect_none=%u key=%d reason=%u "
+                 "store(drawn=%llu none=%llu/%llu/%llu/%llu) seen(drawn=%llu none=%llu/%llu/%llu/%llu)", names9[site],
+                 q->base ? q->base[1] : 0u, q->kind, q->base ? q->base[0] : 0u, q->spawn, q->ordinal, q->none, !!k, reason,
+                 (unsigned long long)sc.drawn, (unsigned long long)sc.without[1], (unsigned long long)sc.without[2],
+                 (unsigned long long)sc.without[3], (unsigned long long)sc.without[4],
+                 (unsigned long long)c->drawn, (unsigned long long)(c->without[1] + (q->none == 1)),
+                 (unsigned long long)(c->without[2] + (q->none == 2)), (unsigned long long)(c->without[3] + (q->none == 3)),
+                 (unsigned long long)c->without[4]);
+    }
     if (q->none) {
         VERIFY9(!k);
         c->without[q->none]++;
@@ -482,6 +502,7 @@ void audit9_frame(void) {
 
 static void audit9_done(void) {
     unsigned any = 0;
+    snprintf(where9, sizeof where9, "at the end of the run");
     for (unsigned site = PC_KEY_BILLBOARD; site < N9_SITES; site++) {
         PcInterpElementCounts c = pc_interp_element_counts(site), s = seen9[site];
         VERIFY9(!memcmp(&c, &s, sizeof c));
@@ -502,8 +523,8 @@ static void audit9_done(void) {
             for (unsigned kind = 0; kind < 256; kind++)
                 if (still9[site][group][kind])
                     printf("still9 %s %02x/%02x %u\n", names9[site], group, kind, still9[site][group][kind]);
-    printf("N9 frames=%u pairs=%u retakes=%u shadow_pairs=%u queue_pairs=%u failures=%u\n",
-           tick, pairs9, retakes9, shadow_pairs9, queue_pairs9, failures9);
+    printf("N9 frames=%u pairs=%u retakes=%u ended=%u shadow_pairs=%u queue_pairs=%u failures=%u\n",
+           tick, pairs9, retakes9, ended9, shadow_pairs9, queue_pairs9, failures9);
     fflush(stdout);
     if (failures9) _Exit(2);
 }

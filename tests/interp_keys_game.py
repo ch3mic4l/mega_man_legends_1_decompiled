@@ -4,6 +4,7 @@ With the same input every Jev state line must match the hook-free control, with 
 The observer build is separate from the three timing builds.
 """
 from pathlib import Path
+import os
 import random
 import re
 import shutil
@@ -227,8 +228,32 @@ def route(rows):
     assert flight < len(points)-1 and points[-1][:2] == (3, 1)
 
 
+def measure():
+    """N9_MEASURE=1: one logged audit of each route and the plants, every judgement tried and its refusal printed.
+    Never a verdict: it always ends red (exit 3). The limits of the tables are read from its measure9 lines."""
+    def attempt(what, judge):
+        try:
+            judge()
+        except (ValueError, KeyError, AssertionError) as error:
+            print("measure-refused", what, repr(error)[:600])
+    _, result = play("audit", Path("config/pc_play_kattelox.press"), END, "measure", stdout=subprocess.PIPE)
+    print("measure-exit audit", result.returncode)
+    attempt("N8 audit", lambda: require_audit(result.stdout))
+    attempt("store notes", lambda: notes(result.stdout, (18198, 20658, 22272)))
+    attempt("N9 kattelox", lambda: elements.require(result.stdout, "kattelox", measure=True))
+    _, second = play("audit2", FIGHT, FIGHT_END, "measure", stdout=subprocess.PIPE)
+    print("measure-exit audit2", second.returncode)
+    attempt("N9 death", lambda: elements.require_scenes(elements.require(second.stdout, "death", measure=True)[0]))
+    for name in elements.PLANTS:
+        _, planted = play(name, FIGHT, FIGHT_END, "measure", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        attempt("plant " + name, lambda: elements.require_plant(name, planted.returncode, planted.stdout, planted.stderr))
+    sys.exit(3)
+
+
 def run():
     binaries()
+    if os.environ.get("N9_MEASURE"):
+        measure()
     times = {name: [] for name in ["base", "off", "on"]}
     prefix = "".join(line for line in Path("config/pc_play_area2.press").read_text().splitlines(True)
                      if line.startswith("pass:") and int(line.split(":")[1].split()[0]) < 740)

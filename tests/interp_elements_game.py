@@ -157,7 +157,10 @@ def require(output, route, measure=None):
         elif line.startswith("N9 frames="):
             summaries.append(line)
     if len(summaries) != 1 or not summaries[0].endswith(" failures=0"):
-        raise ValueError(("missing or failed N9 audit", route, summaries))
+        if not measure or len(summaries) != 1:
+            raise ValueError(("missing or failed N9 audit", route, summaries))
+        # A measuring run is never a verdict (its caller exits red): show what a red audit counted.
+        print("measure9", route, "AUDIT RED:", summaries[0])
     totals = {k: int(v) for k, v in (f.split("=") for f in summaries[0].split()[1:])}
     if set(sites) != set(SITES):
         raise ValueError(("missing site line", set(SITES) - set(sites)))
