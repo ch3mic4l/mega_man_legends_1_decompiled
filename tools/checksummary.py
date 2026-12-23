@@ -617,7 +617,7 @@ def canonical(o, tree):
     cmd = f"`{o['command']}`" if o["command"] else f"command {UNRECORDED}"
     extra = "".join(f"; NOTE: {n}" for n in o["notes"])
     if o.get("dirty") not in (None, "0"):
-        extra += f"; NOTE: {o['dirty']} uncommitted file(s) when it ran"
+        extra += f"; NOTE: {o['dirty']} uncommitted file(s) when it ran" if o["dirty"] != "unknown" else ""
     if o.get("failed_closed"):
         extra += f"; NOTE: FAILED CLOSED: {o['failed_closed']}"
     elif o.get("exit") not in (None, 0):
@@ -686,7 +686,8 @@ def cmd_run(a):
     if span:
         span = tuple(resolve(tree, x) or x for x in span)
     refs = lane_refs_now(tree)
-    dirty = len([x for x in (git(tree, "status", "--porcelain") or "").splitlines() if x.strip()])
+    changes = git(tree, "status", "--porcelain")
+    dirty = "unknown" if changes is None else len([x for x in changes.splitlines() if x.strip()])
     t0 = time.time()
     cap_lines, closed = [], None
     prefix, xenv = [], {}
@@ -707,11 +708,12 @@ def cmd_run(a):
         except OSError as e:
             output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
+    unread = "`git status` failed: whether the tree had uncommitted files is unknown" if changes is None else None
     out.parent.mkdir(exist_ok=True)
     head_lines = [HEADER, f"# check: {check}", f"# input: {a.check if a.check is not None else supplied}", f"# task: {a.task}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
                   f"# lane refs: {refs}", f"# dirty: {dirty}", f"# exit: {status}", f"# seconds: {secs:.1f}", *cap_lines,
-                  *([f"# failed closed: {closed}"] if closed else []), HEADER_END]
+                  *([f"# failed closed: {closed or unread}"] if closed or unread else []), HEADER_END]
     tmp = out.with_suffix(".tmp")
     tmp.write_text("\n".join(head_lines) + "\n" + output)
     os.replace(tmp, out)

@@ -374,7 +374,7 @@ TIP = "a" * 40
 
 def summary_args(tree, monkeypatch, kind):
     monkeypatch.setattr(checksummary, "brief_required", lambda _: [(kind, kind)])
-    monkeypatch.setattr(checksummary, "git", lambda _, *args: TIP if args[-1] == "HEAD" else None)
+    monkeypatch.setattr(checksummary, "git", lambda _, *args: TIP if args[-1] == "HEAD" else "" if args[0] == "status" else None)
     monkeypatch.setattr(checksummary, "is_ancestor", lambda *_: True)
     brief = tree / "brief.md"
     brief.touch()
@@ -825,3 +825,14 @@ def test_an_environment_setting_is_part_of_the_check():
     assert checksummary.check_name(one) == "pytest test_x env:MML_A=1" == checksummary.check_name(checksummary.check_name(one))
     assert not checksummary.covers(FULL, one) and not checksummary.covers(one, FULL) and checksummary.covers(one, "env " + one)
     assert checksummary.covers(FULL, "TMPDIR=/x " + FULL)
+
+
+@pytest.mark.parametrize("status,rc,why", [("", 0, None), (" M a.txt", 0, "1 uncommitted file(s)"), (None, 1, "`git status` failed")])
+def test_a_failed_git_status_is_no_clean_tree(tmp_path, monkeypatch, capsys, status, rc, why):
+    args = summary_args(tmp_path, monkeypatch, "formlint")
+    monkeypatch.setattr(checksummary, "git", lambda _, *a: TIP if a[-1] == "HEAD" else status if a[0] == "status" else None)
+    monkeypatch.setattr(checksummary.subprocess, "run", lambda cmd, **_kw: subprocess.CompletedProcess(cmd, 0, b"ok\n"))
+    assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", "formlint", "--", "true"]) == rc
+    assert checksummary.main(args) == rc
+    out = capsys.readouterr().out
+    assert f"; {rc} failed" in out and (why or "0 failed") in out and ("FAILED CLOSED" in out) == bool(rc)
