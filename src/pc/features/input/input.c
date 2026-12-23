@@ -464,9 +464,9 @@ u32 pc_bind_row(int index) {
 }
 
 /* a gamepad's input is its source + 1: SDL's first button is 0 */
-int pc_bind_default(PcBindColumn column, u32 bit, int n) {
+int pc_bind_default(PcBindColumn column, u32 bit, int n, int modern) {
     if (column == PC_BIND_MOUSE) return bit == PC_INPUT_OK_BIT && n == 0 ? SDL_BUTTON_LEFT : PC_BIND_NONE;
-    return pc_pad_sdl_default_source(column == PC_BIND_GAMEPAD, bit, n) + (column == PC_BIND_GAMEPAD);
+    return pc_pad_sdl_default_source(column == PC_BIND_GAMEPAD, bit, n, modern) + (column == PC_BIND_GAMEPAD);
 }
 
 int pc_bind_input(PcBindColumn column, const char *name) {

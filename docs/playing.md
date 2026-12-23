@@ -260,11 +260,13 @@ For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual ke
 The same keys work in `[mouse]`, where 1.0 has no default bindings. Mouse values are `left`, `middle`, `right`,
 `x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.
 A mouse binding adds to the keyboard and gamepad ones. Assigning `triangle=left` replaces the default left-click shot.
-Set both `triangle=left` and `square=left` to press both together. Set `square=none` to remove the mouse shot.
+Set `square=none` to remove the mouse shot. Changing either L2 or R2 on the mouse breaks their default pairing.
+Each scheme checks your bindings against its own defaults. If a swap would leave a keyless button, the game
+ignores the conflicting line for that scheme. OK can share Cross's key.
 
 All three sections also take `ok` for prompts. In 2.0 the mouse OK button (left by default) presses Cross in
 menus, questions and dialogue that takes control. During radio messages you can still move, shoot and hold lock-on.
-If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
+Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
 The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file. Its other cells show
 the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.
 

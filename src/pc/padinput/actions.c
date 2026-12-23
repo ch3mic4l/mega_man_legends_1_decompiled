@@ -820,25 +820,6 @@ void test_actions(VPad *pad) {
     test_mouse_bindings();
     test_bound_ok(pad);
 
-    CHECK(pc_pad_sdl_bind(0, PC_PAD_R1, "E") == 0);
-    CHECK(pc_pad_sdl_bind(0, PC_PAD_SQUARE, "W") == 0);
-    for (int pass = 0; pass < 3; pass++) {
-        if (pass) pc_input_scheme(pass == 1);
-        key(SDL_SCANCODE_E, 1);
-        key(SDL_SCANCODE_W, 1);
-        frame();
-        CHECK(pad_is(PC_PAD_R1 | PC_PAD_SQUARE));
-        key(SDL_SCANCODE_E, 0);
-        key(SDL_SCANCODE_W, 0);
-        key(SDL_SCANCODE_4, 1);
-        key(SDL_SCANCODE_F, 1);
-        frame();
-        CHECK(pad_is(pass == 1 ? PC_PAD_TRIANGLE | PC_PAD_UP : 0));
-        key(SDL_SCANCODE_4, 0);
-        key(SDL_SCANCODE_F, 0);
-        frame();
-    }
-
     CHECK(pc_pad_sdl_bind(0, PC_PAD_R1, "W") == 0);
     CHECK(pc_pad_sdl_bind(0, PC_PAD_SQUARE, "A") == 0);
     for (i = 0; i < SDL_arraysize(bound); i++) CHECK(pc_input_bind_mouse(bound[i], "none") == 0);

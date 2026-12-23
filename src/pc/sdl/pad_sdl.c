@@ -157,6 +157,22 @@ int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
     return found ? 0 : -1;
 }
 
+static bool modern_keys;
+
+static int default_key(const Mapping *key, int modern) {
+    static const Mapping keys[] = {
+        MAP(SDL_SCANCODE_W, PC_PAD_UP), MAP(SDL_SCANCODE_S, PC_PAD_DOWN),
+        MAP(SDL_SCANCODE_A, PC_PAD_LEFT), MAP(SDL_SCANCODE_D, PC_PAD_RIGHT),
+        MAP(SDL_SCANCODE_E, PC_PAD_TRIANGLE), MAP(SDL_SCANCODE_SPACE, PC_PAD_CROSS),
+        MAP(SDL_SCANCODE_LSHIFT, PC_PAD_CIRCLE), MAP(SDL_SCANCODE_Q, PC_PAD_L2),
+        MAP(SDL_SCANCODE_3, PC_PAD_L1), MAP(SDL_SCANCODE_4, PC_PAD_R1),
+        MAP(SDL_SCANCODE_F, PC_PAD_SQUARE)
+    };
+    for (size_t i = 0; modern && i < SDL_arraysize(keys); i++)
+        if (keys[i].bit == key->bit) return keys[i].source;
+    return key->fallback;
+}
+
 int pc_pad_sdl_bind_default(int gamepad, u32 bit) {
     Mapping *map = gamepad ? k_buttons : k_keys;
     size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
@@ -164,7 +180,8 @@ int pc_pad_sdl_bind_default(int gamepad, u32 bit) {
 
     for (i = 0; i < count; i++) {
         if (map[i].bit != bit) continue;
-        map[i].source = map[i].fallback;
+        map[i].source = gamepad ? map[i].fallback : default_key(&map[i], modern_keys);
+        if (!gamepad) explicit_keys &= ~bit;
         found = 1;
     }
     if (bit == PC_INPUT_OK_BIT) ok_bit[gamepad != 0] = PC_PAD_CROSS;
@@ -181,12 +198,12 @@ u32 pc_pad_sdl_row(int index) {
     return 0;
 }
 
-int pc_pad_sdl_default_source(int gamepad, u32 bit, int n) {
+int pc_pad_sdl_default_source(int gamepad, u32 bit, int n, int modern) {
     const Mapping *map = gamepad ? k_buttons : k_keys;
     size_t count = gamepad ? N_BUTTONS : N_KEYS, i;
 
     for (i = 0; i < count; i++) {
-        if (map[i].bit == bit && n-- == 0) return map[i].fallback;
+        if (map[i].bit == bit && n-- == 0) return gamepad ? map[i].fallback : default_key(&map[i], modern);
     }
     return gamepad ? SDL_GAMEPAD_BUTTON_INVALID : SDL_SCANCODE_UNKNOWN;
 }
@@ -447,39 +464,11 @@ static u32 gamepads_mask(void) {
 }
 
 void pc_pad_sdl_scheme(int modern) {
-    static const Mapping keys[] = {
-        MAP(SDL_SCANCODE_W, PC_PAD_UP), MAP(SDL_SCANCODE_S, PC_PAD_DOWN),
-        MAP(SDL_SCANCODE_A, PC_PAD_LEFT), MAP(SDL_SCANCODE_D, PC_PAD_RIGHT),
-        MAP(SDL_SCANCODE_E, PC_PAD_TRIANGLE), MAP(SDL_SCANCODE_SPACE, PC_PAD_CROSS),
-        MAP(SDL_SCANCODE_LSHIFT, PC_PAD_CIRCLE), MAP(SDL_SCANCODE_Q, PC_PAD_L2),
-        MAP(SDL_SCANCODE_3, PC_PAD_L1), MAP(SDL_SCANCODE_4, PC_PAD_R1),
-        MAP(SDL_SCANCODE_F, PC_PAD_SQUARE)
-    };
+    modern_keys = modern != 0;
     switched = true;
     for (size_t i = 0; i < N_KEYS; i++) {
         key_down[i] = false;
-        if (explicit_keys & k_keys[i].bit) continue;
-        k_keys[i].source = k_keys[i].fallback;
-        for (size_t j = 0; modern && j < SDL_arraysize(keys); j++)
-            if (keys[j].bit == k_keys[i].bit) k_keys[i].source = keys[j].source;
-    }
-    /* Follow displaced defaults through the explicit rows, like the
-     * bindings page. Keep START's spare key if only one was claimed. */
-    if (modern) {
-        for (size_t i = 0; i < N_KEYS; i++) {
-            if (explicit_keys & k_keys[i].bit) continue;
-            int source = k_keys[i].source;
-            for (size_t step = 0; source && step < N_KEYS; step++) {
-                size_t j;
-                for (j = 0; j < N_KEYS; j++)
-                    if ((explicit_keys & k_keys[j].bit) && k_keys[j].source == source) break;
-                if (j == N_KEYS) break;
-                source = k_keys[i].bit == PC_PAD_START ? SDL_SCANCODE_UNKNOWN : k_keys[j].fallback;
-                for (size_t k = 0; source && k < SDL_arraysize(keys); k++)
-                    if (keys[k].bit == k_keys[j].bit) source = keys[k].source;
-            }
-            k_keys[i].source = source;
-        }
+        if (!(explicit_keys & k_keys[i].bit)) k_keys[i].source = default_key(&k_keys[i], modern_keys);
     }
     side_buttons = false;
     blocked_buttons = raw_gamepads();

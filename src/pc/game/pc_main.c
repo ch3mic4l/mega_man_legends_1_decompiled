@@ -675,7 +675,11 @@ static PcInputScreen input_screen(void) {
 }
 
 static void poll_input_owner(void) {
-    pc_input_set_screen(input_screen());
+    /* Stage and area loads have no UI of their own. Keep the owner
+     * from the last interactive pass, including on a fresh press. */
+    static PcInputScreen owner = PC_INPUT_MENU;
+    if (Game_work[0] != 1 && Game_work[0] != 2) owner = input_screen();
+    pc_input_set_screen(owner);
     pc_input_layout(Game_work[0x54]);
 }
 
@@ -693,6 +697,7 @@ static void on_aim_pass(void) {
 static void change_scheme(int before, int now) {
     (void)before;
     pc_input_scheme(now);
+    pc_bindings_refresh();
     pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
     if (now) {

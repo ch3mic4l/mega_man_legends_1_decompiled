@@ -81,6 +81,12 @@ def test_chosen_cases(programs, tmp_path, later):
     assert p.stderr.count("using default") == 0
 
 
+def test_scheme_keys(programs, tmp_path):
+    output = passed(run(programs[0], tmp_path, "scheme"))
+    print(output)
+    assert output.count("round trip ") == 6 and "seed 20261222 edits " in output
+
+
 def test_every_name_comes_back_and_is_the_launchers(programs, tmp_path):
     line = next(x for x in passed(run(programs[0], tmp_path, "names")).splitlines() if x.startswith("names"))
     keyboard, mouse, gamepad = (int(x) for x in line.split()[2::2])
