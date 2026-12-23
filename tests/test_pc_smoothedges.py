@@ -123,10 +123,10 @@ MUTANTS = {
     "option-above-four": (SMOOTH, "scale * PC_SMOOTH_EDGES_K > PC_RENDER_SCALE_MAX", "scale * PC_SMOOTH_EDGES_K > 10", ("limit",), "factor 2 at scale 5"),
     "no-room-costs-the-scale": (VK, "n = n / shrink + 1;", "n = 2;", ("room",), "in force: scale 1"),
     "no-room-keeps-the-factor": (VK, "            shrink = 1;\n        }\n    }\n    g.stats", "        }\n    }\n    g.stats", ("room",), "in force: scale"),
-    "presenter-goes-a-scale-down-first": (PRESENT, "shrink > 1 ? scale / shrink : scale - 1", "1", ("alloc", "once"), None),
-    "stale-small-picture": (PRESENT, "    if (p->direct && p->shrink > 1) {", "    static u32 calls;\n    if (p->direct && p->shrink > 1 && ++calls % 16 == 0) {\n"
+    "presenter-goes-a-scale-down-first": (PRESENT, "shrink > 1 ? scale / shrink : scale - 1", "1", ("alloc", "once"), "one refusal took scale"),
+    "stale-small-picture": (PRESENT, "    if (p->direct && p->shrink > 1) {", "    static u32 calls;\n    if (p->direct && p->shrink > 1 && ++calls % 5 == 0) {\n"
                             "        out.set = p->small_set;\n        out.w = p->small_w;\n        out.h = p->small_h;\n    } else if (p->direct && p->shrink > 1) {",
-                            ("random", 0, 2), "order"),
+                            ("random", 0, 5), "order"),
     "small-image-leaks": (PRESENT, "    vkDestroyImage(d, p->small, NULL);\n    vkFreeMemory(d, p->small_mem, NULL);\n", "", ("random", 0, 3), "leaks"),
     "option-change-ignored": (VK, "        g.shrink = shrink;      /* the images have that size: only what the presenter makes of them changes */\n", "",
                               ("random", 0, 5), "in force"),

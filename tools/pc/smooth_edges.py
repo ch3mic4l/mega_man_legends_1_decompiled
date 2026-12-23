@@ -215,6 +215,7 @@ def sheets(read, dest, names):
 def compile_harness(out, base=None):
     """tests/pc_smoothedges.c; with `base` the renderer and the presenter of that revision before the library's, and its headers."""
     import vk_sdk
+    out.parent.mkdir(parents=True, exist_ok=True)
     sdk = Path(vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)) / "include"
     env = dict(os.environ, PKG_CONFIG_PATH=str(ROOT / "build/pc/sdl3/install/lib/pkgconfig"))
     sdl = shlex.split(subprocess.check_output(["pkg-config", "--static", "--cflags", "--libs", "sdl3"], env=env, text=True))

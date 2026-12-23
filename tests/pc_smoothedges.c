@@ -171,6 +171,7 @@ static void case_shrink(u32 n) {
             CHECK(rgb != NULL, "memory");
             snprintf(what, sizeof(what), "scale %u fit %u filter %u", n, fit, filter);
             resize((int)(LW * n), (int)(LH * n));
+            show(v, 1);     /* the first picture moves the renderer to the window's device, which leaves enlarged original pixels */
             frame(k, 300 + k, 40, 0);
             show(v, 1);
             mixed += check_shrunk(v, n, what);
@@ -336,7 +337,7 @@ static u32 check_shown(PcVideo *v, const char *what) {
 }
 
 /* a short play with the option: 1 x 2 before the window, then 2 x 2, off, 3 x 1, 1 x 2 again, the window closed */
-static void smooth_sequence(const char *what, char *line, size_t line_size) {
+static void smooth_sequence(const char *what, int once, char *line, size_t line_size) {
     static const u32 steps[][2] = {{1, 2}, {2, 2}, {2, 1}, {3, 1}, {1, 2}};
     char why[256] = "", list[128] = "";
     GpuSelectStats st;
@@ -357,6 +358,9 @@ static void smooth_sequence(const char *what, char *line, size_t line_size) {
         show(v, gpu_select_mode() == GPU_SELECT_VULKAN);
         (void)check_shown(v, what);
         CHECK(gpu_select_scale() <= steps[i][0] && gpu_select_shrink() <= steps[i][1], "%s: step %u: %u x %u", what, i, gpu_select_scale(), gpu_select_shrink());
+        /* one refusal costs the larger picture and not the player's scale, or one scale where there is no larger picture */
+        CHECK(!once || gpu_select_mode() != GPU_SELECT_VULKAN || gpu_select_scale() + (steps[i][1] == 1 && steps[i][0] > 1) >= steps[i][0],
+              "%s: step %u: one refusal took scale %u to %u", what, i, steps[i][0], gpu_select_scale());
         snprintf(list + at, sizeof(list) - at, " %ux%u", gpu_select_scale(), gpu_select_shrink());
     }
     pc_video_close(v);
@@ -375,7 +379,7 @@ static void case_smooth_alloc(const char *mode) {
 
     CHECK(from || strcmp(mode, "once") == 0, "alloc takes once or from");
     vkdev_test_after_load(plant);
-    smooth_sequence("no failure", line, sizeof(line));
+    smooth_sequence("no failure", 1, line, sizeof(line));
     total = alloc_calls;
     CHECK(alloc_refused == 0 && total >= 10, "%u allocations, %u refused", total, alloc_refused);
     CHECK(strcmp(line, "ends in mode vulkan, pictures 1x2 2x2 2x1 3x1 1x2, 0 fallback(s)") == 0, "without a failure: %s", line);
@@ -388,7 +392,7 @@ static void case_smooth_alloc(const char *mode) {
         alloc_calls = alloc_refused = 0;
         alloc_at = from ? 0xFFFFFFFFu : i;
         alloc_from = from ? i : 0xFFFFFFFFu;
-        smooth_sequence(what, line, sizeof(line));
+        smooth_sequence(what, !from, line, sizeof(line));
         CHECK(alloc_refused >= 1, "%s: the planted failure was never reached (%u calls)", what, alloc_calls);
         CHECK(memcmp(clean, seq_words, sizeof(clean)) == 0, "%s: VRAM differs from the play without a failure", what);
         without += strstr(line, "1x2 2x2 2x1 3x1 1x2") == NULL && strstr(line, "mode vulkan") != NULL;
@@ -439,7 +443,7 @@ static void case_random(u32 first, u32 count) {
     static const int sizes[][2] = {{320, 240}, {640, 480}, {641, 481}, {1000, 333}, {960, 720}};
     static u16 words[ORDERS_STEPS][PIXELS];
     char at_first[160] = "", now[160];
-    u32 order, k, steps = 0, on = 0, soft = 0;
+    u32 order, k, steps = 0, on = 0, soft = 0, halves = 0;
 
     vkdev_test_after_load(count_live);
     for (order = first; order < first + count; order++) {
@@ -455,6 +459,8 @@ static void case_random(u32 first, u32 count) {
             }
             frame(k, 5000 + order, 14, 1);
             memcpy(words[k], gpu_select_vram(), sizeof(words[k]));
+            frame(k, 6000 + order, 20, 0);          /* as below: its fills reach beside the page, where nothing clears them */
+            frame(k, 5000 + order, 14, 1);
         }
         to_mode(GPU_SELECT_SOFT);
         fresh();
@@ -463,13 +469,17 @@ static void case_random(u32 first, u32 count) {
         for (k = 0; k < ORDERS_STEPS; k++) {
             char what[128];
             u32 r;
+            int half = 0;
 
             rnd_state = state;
             r = below(5);
-            if (r == 0 || k == 3) smooth ^= 1;
+            if (k == 3) smooth = 1, vulkan = 1;
+            else if (r == 0) smooth ^= 1;
             else if (r == 1) n = 1 + below(5);
             else if (r == 2) vulkan = !vulkan;
             else if (r == 3) si = (int)below(SDL_arraysize(sizes));
+            else if (smooth && n <= 4) n *= 2, smooth = 0, half = 1;     /* both at once, the images' size staying */
+            else if (!smooth && n % 2 == 0) n /= 2, smooth = 1, half = 1;
             state = rnd();
             snprintf(what, sizeof(what), "order %u step %u: scale %u option %u %s window %d", order, k, n, smooth, vulkan ? "vulkan" : "original", si);
             if ((gpu_select_mode() == GPU_SELECT_VULKAN) != vulkan) {
@@ -495,13 +505,20 @@ static void case_random(u32 first, u32 count) {
                 } else {                            /* flat frames: the original picture, whatever the window's size */
                     CHECK(pc_video_direct(v) == n, "%s: direct %u", what, pc_video_direct(v));
                     check_window(v, native_rgb, LW, LH, 1, PC_USER_FILTER_NEAREST, what);
-                    frame(k, 6000 + order, 20, 0);  /* and one with edges, drawn over it, then put back */
-                    resize((int)(LW * n), (int)(LH * n));
-                    show(v, 1);
-                    mixed += check_shrunk(v, n, what);
-                    frame(k, 5000 + order, 14, 1);
                     on++;
                 }
+                frame(k, 6000 + order, 20, 0);      /* and one with edges, drawn over it, then put back */
+                if (vulkan && shrink == 2) {
+                    u32 more;
+
+                    resize((int)(LW * n), (int)(LH * n));
+                    show(v, 1);
+                    more = check_shrunk(v, n, what);
+                    CHECK(more > 0, "%s: a frame with edges and no pixel is a mix", what);
+                    mixed += more;
+                }
+                frame(k, 5000 + order, 14, 1);
+                halves += vulkan && half;
                 steps++;
             }
         }
@@ -520,8 +537,9 @@ static void case_random(u32 first, u32 count) {
         to_mode(GPU_SELECT_SOFT);
         printf("random: order %u, %u steps, %u mixed pixels, alive %s\n", order, ORDERS_STEPS, mixed, now);
     }
-    CHECK(on >= count && soft >= count / 2, "the option on in %u steps, the original renderer in %u", on, soft);
-    printf("random: %u orders, %u steps, %u with the option on, %u on the original renderer\n", count, steps, on, soft);
+    CHECK(on >= count && (count < 5 || (soft >= count && halves >= 1)), "the option on in %u steps, the original renderer in %u, %u changes at the same image size",
+          on, soft, halves);
+    printf("random: %u orders, %u steps, %u with the option on, %u on the original renderer, %u changes at the same image size\n", count, steps, on, soft, halves);
 }
 
 #endif /* BEFORE */
