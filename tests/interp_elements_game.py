@@ -9,8 +9,21 @@ import os
 import re
 
 SITES = ("billboard", "stage", "sprite", "line", "square", "shadow")
-REASONS = ("no_step_owner", "no_record", "unknown_owner", "full")
+REASONS = ("no_step_owner", "no_record", "unknown_owner", "full", "no_identity", "ambiguous", "kind_withheld")
+# The kinds that may carry keys: each has a real-game run that shows its pairs right (the route named). The store's
+# switches (keys.c, kinds[]) and the observer's own list (interp_elements.c, keyed9) must say the same
+# (tests/test_interp_elements.py). A kind without a run stays off, with the reason the store gives.
+PROVEN = {"billboard": "kattelox, death", "stage": "kattelox", "sprite": "kattelox", "shadow": "kattelox, death"}
+# The observer's own names of the places that tell their elements apart, written here from the game's code by hand
+# (not read from the PC_HOOK(key_part) lines the store uses): file -> (the call, the name, the game's part number).
+PARTS = {
+    "src/main/stage_fx.c": [("packet = Effect_take_sprite_primitive();\n        packet[1] = 0x2C808080;",
+                             "pickup sprite", "0")],
+    "src/ovl/st05/stage_objects.c": [("Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);", "st05 attack actor body shadow", "0"),
+                                     ("Shadow_queue_at_ground(&v, 0xC8, 0x155, obj->f56);", "st05 attack actor part shadow", "i")],
+}
 DECL = """void audit_step(const void *);
+void audit_part(const char *, int);
 void audit_prim(const void *);
 void audit_shadow(unsigned, const unsigned char *, const unsigned char *, unsigned);
 void audit_element(unsigned, unsigned, const unsigned char *);
@@ -86,16 +99,44 @@ PLANTS = {
         q = &planted;
     }
 """ + PLANT_AT),
-    "queue_record_shifted": ("    Pending *p = pend(queue, QUEUE, index, stepping);\n",
-                             "    Pending *p = pend(queue, QUEUE, index + 1, stepping);\n"),
+    "queue_record_shifted": ("    Pending *p = pend(queue, QUEUE, index, stepping, true);\n",
+                             "    Pending *p = pend(queue, QUEUE, index + 1, stepping, true);\n"),
     "slot_rejoined": ("""    if (free_slot) {
-        *free_slot = live ? (Slot){record, (const unsigned char *)record + offset, ++serial} : (Slot){0};
+        *free_slot = live ? (Slot){record, (const unsigned char *)record + offset, ++serial, false} : (Slot){0};
     }
 """, """    if (free_slot && live) {
         uint64_t kept = free_slot->owner == record ? free_slot->generation : 0;
-        *free_slot = (Slot){record, (const unsigned char *)record + offset, kept ? kept : ++serial};
+        *free_slot = (Slot){record, (const unsigned char *)record + offset, kept ? kept : ++serial, false};
     }
 """),
+    # The fault of the first review itself: an element is told from its owner's others by how many the owner queued
+    # before it in the pass. When an owner's first element goes, every later one takes its neighbour's key.
+    "count_identity": ("""    if (needs_place && !place) {
+        p->why = PC_ELEMENT_NO_IDENTITY;
+        return p;
+    }
+    p->part = part;
+""", """    p->where = 0;
+    p->part = 0;
+    for (unsigned i = 0; i < index; ++i)
+        if (list[i].epoch == epoch && list[i].owner == owner && list[i].generation == p->generation) p->part++;
+    return p;
+"""),
+    # A place that queued one number twice is forgotten: the one left alone a pass later gets a key.
+    "many_forgotten": ("""            many[place] = true;
+            many_count++;
+""", """            many_count += 0;
+"""),
+    # A record with two shadows in a pass is forgotten.
+    "record_twice_forgotten": ("!slot || slot->generation != q->generation || slot->twice)",
+                               "!slot || slot->generation != q->generation)"),
+    # A declaration made while a queue is full waits for the next call of another place.
+    "declaration_waits": ("    if (sprites >= QUEUE || shades >= SHADOWS) return;\n", ""),
+    # A model drawn twice in a pass is numbered again.
+    "twice_numbered": ("            if (key->site >= PC_KEY_BILLBOARD) {\n", "            if (key->site >= PC_KEY_SITES) {\n"),
+    # A kind without a real-game run carries keys.
+    "kind_on": ('    [PC_KEY_LINE] = {false, "no route of the real game draws a line yet"},\n',
+                "    [PC_KEY_LINE] = {true, NULL},\n"),
 }
 
 
@@ -117,6 +158,8 @@ def observe(instrument):
     if count != 9:
         raise ValueError(("pool walk calls", count))
     path.write_text(DECL + source[:first] + walks + source[last:])
+    for name, calls in PARTS.items():
+        instrument(Path(name), [(call, f'audit_part("{label}", {part});', 1) for call, label, part in calls])
     instrument(main/"model_tables.c", [
         ("return PS1_P(u32, prim);", "audit_prim(PS1_P(u32, prim));", 1),
         ("return PS1_P(u32, primitive_address);", "audit_prim(PS1_P(u32, primitive_address));", 1),
@@ -221,12 +264,15 @@ def require(output, route, measure=None):
             raise ValueError(("missing pair evidence", site, pairs[site], sites[site]["joined"]))
     if sum(pairs.values()) != totals["pairs"]:
         raise ValueError(("pair total", sum(pairs.values()), totals["pairs"]))
-    limits = LIMITS[route]
+    # A scene (tests/interp_keys_game.py, SCENES) has no table of limits: its figures are printed as a measuring run
+    # prints them, and the verdict is the observer's (each pair the element it was, failures=0 above).
+    limits = LIMITS.get(route, {})
+    figures = measure or route not in LIMITS
     worst = {}
     for (site, kind), hist in sorted(moves.items()):
         largest = max(hist)
         worst[site, kind] = largest
-        if measure:
+        if figures:
             total = sum(hist.values())
             top = sorted(events[site, kind].items(), key=lambda e: -e[0][1])[:4]
             print("measure9", route, site, kind, "pairs", total, "moved", total - hist[0], "max", largest,
@@ -251,7 +297,7 @@ def require(output, route, measure=None):
                 print("listed9", route, site, kind, tick, step, n, cause + ":", text)
                 listed += n
         print("moves9", route, site, kind, "joined", sum(hist.values()), "max", largest, "limit", limit, "listed", listed)
-    if not measure:
+    if not figures:
         missing = set(limits) - set(worst)
         unused = [k for k in REVIEWED if k[0] == route and events[k[1], k[2]][k[3], k[4]] == 0]
         if missing or unused:
@@ -261,34 +307,53 @@ def require(output, route, measure=None):
         print("elements9", route, site, "drawn", row["drawn"], "joined", row["joined"], "new", row["new"],
               "of them after a cut", row["cut"], *(f"{r} {row[r]}" for r in REASONS),
               "largest move", max((v for (s, _), v in worst.items() if s == site), default=0))
+    for line in output.decode().splitlines():
+        if line.startswith("name9 "):
+            print(route, line)
+    if totals["wrong_pairs"]:
+        raise ValueError(("an element joined to another element's key", route, totals["wrong_pairs"]))
     print(summaries[0])
     return totals, sites, worst
 
 
 def require_plant(name, returncode, stdout, stderr):
-    """A planted wrong join must end the audit red, by the N9 observer."""
+    """A planted wrong join must end the audit red, by the N9 observer. A plant listed in WRONG_PAIR must be seen as
+    what it is: an element with the key its neighbour had a pass before."""
     lines = [l for l in stderr.decode().splitlines() if l.startswith("N9 mismatch ")]
+    wrong = [l for l in stderr.decode().splitlines() if l.startswith("N9 wrong pair ")]
     summary = [l for l in stdout.decode().splitlines() if l.startswith("N9 frames=")]
     if returncode != 2 or not lines or len(summary) != 1 or summary[0].endswith(" failures=0"):
         raise ValueError(("planted fault not caught", name, returncode, lines[:1], summary))
+    if name in WRONG_PAIR:
+        totals = {k: int(v) for k, v in (f.split("=") for f in summary[0].split()[1:])}
+        if not wrong or totals["wrong_pairs"] <= 0:
+            raise ValueError(("planted fault caught, but no wrong pair seen", name, lines[:1], summary))
+        print("plant9", name, "wrong pair:", wrong[0], "| wrong_pairs", totals["wrong_pairs"])
     print("plant9", name, "red:", lines[0], "|", summary[0].split()[-1])
 
 
 # The route each plant runs on and the figure of that route's unplanted run that shows its scene is there: the fight
-# has no queued sprite, the Kattelox replay has (the first ones before pass 1600).
+# has no queued sprite, the Kattelox replay has (the first ones before pass 1600). count_identity needs an owner whose
+# first named element goes while a later one stays (first_gone): the shadows of the st05 attack actor.
 PLANT_SCENES = {"shadows_swapped": ("death", "shadow_pairs"), "slot_rejoined": ("death", "retakes"),
-                "queue_record_shifted": ("kattelox", "queue_keyed")}
-SYNTHETIC_ONLY = {"queue_shifted": "queue_pairs"}
+                "queue_record_shifted": ("kattelox", "queue_keyed"), "count_identity": ("attack", "first_gone")}
+WRONG_PAIR = ("count_identity",)
+# A plant that runs against the synthetic test only, and the figure that says a route holds its scene (None: the scene
+# is a kind's switch or a full queue, which no figure counts).
+SYNTHETIC_ONLY = {"queue_shifted": "queue_pairs", "many_forgotten": "many",
+                  "record_twice_forgotten": None, "declaration_waits": None, "twice_numbered": None, "kind_on": None}
 
 
 def require_scenes(route, totals):
     """The plants need their scenes in the unplanted run of the same route."""
     fields = [field for plant, (where, field) in PLANT_SCENES.items() if where == route]
-    if PLANT_SCENES.keys() | SYNTHETIC_ONLY.keys() != PLANTS.keys() or PLANT_SCENES.keys() & SYNTHETIC_ONLY.keys() or not fields:
-        raise ValueError(("plants without a route, or a route without a plant", route))
+    if PLANT_SCENES.keys() | SYNTHETIC_ONLY.keys() != PLANTS.keys() or PLANT_SCENES.keys() & SYNTHETIC_ONLY.keys():
+        raise ValueError(("plants without a route", route))
+    if route in LIMITS and not fields:
+        raise ValueError(("a route of the verdict run without a plant", route))
     for name, field in SYNTHETIC_ONLY.items():
         # The day a route holds the scene, the plant belongs in the game run: red until it is moved there.
-        if totals[field] > 0:
+        if field and totals[field] > 0:
             raise ValueError(("a synthetic-only plant has its scene on this route", name, route, field, totals[field]))
     for field in fields:
         if totals[field] <= 0:

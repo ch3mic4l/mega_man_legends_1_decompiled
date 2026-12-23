@@ -13,9 +13,9 @@ sys.path.insert(0, str(ROOT / "tests"))
 import interp_elements_game as elements  # noqa: E402
 
 
-def build(tmp_path, keys):
+def build(tmp_path, keys, *flags):
     exe = tmp_path / "elements"
-    subprocess.run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", "-I", INTERP, "-I", ROOT / "include",
+    subprocess.run(["gcc", "-std=c17", "-Wall", "-Wextra", "-Werror", *flags, "-I", INTERP, "-I", ROOT / "include",
                     keys, ROOT / "tests/interp_elements.c", "-o", exe], check=True)
     return subprocess.run([exe], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
@@ -23,6 +23,32 @@ def build(tmp_path, keys):
 def test_elements(tmp_path):
     result = build(tmp_path, INTERP / "keys.c")
     assert result.returncode == 0 and result.stdout == "elements ok\n", result.stderr
+
+
+SWITCH = re.compile(r'^    \[PC_KEY_(\w+)\] = \{(true|false), (NULL|"[^"\n]+")\},$', re.M)
+
+
+def test_kinds_withheld(tmp_path):
+    """A kind carries keys only with a real-game run that shows it right: the store's switches, the observer's own
+    list and the list of runs (elements.PROVEN) say the same, a kind that is off says why, and with every switch on
+    (the second build) the withheld kinds' code still joins what it should."""
+    source = (INTERP / "keys.c").read_text()
+    table = {name.lower(): (on == "true", why) for name, on, why in SWITCH.findall(source)}
+    assert set(table) == set(elements.SITES)
+    for name, (on, why) in table.items():
+        assert on == (name in elements.PROVEN) and (why == "NULL") == on, (name, on, why)
+    observer = (ROOT / "tests/interp_elements.c").read_text()
+    listed = observer[observer.index("static const unsigned char keyed9["):]
+    listed = dict(re.findall(r"\[PC_KEY_(\w+)\] = ([01])", listed[:listed.index(";")]))
+    assert {name.lower(): bool(int(on)) for name, on in listed.items()} == {name: on for name, (on, _) in table.items()}
+    assert all(elements.PROVEN.values()) and {"line", "square"} == set(elements.SITES) - set(elements.PROVEN)
+    keys = tmp_path / "keys.c"
+    keys.write_text(SWITCH.sub(lambda m: f"    [PC_KEY_{m[1]}] = {{true, NULL}},", source))
+    result = build(tmp_path, keys, "-DALL_KINDS")
+    assert result.returncode == 0 and result.stdout == "elements ok\n", result.stderr
+    # ... and the first build is red with them on, the second with them off (each build tests its own table).
+    assert build(tmp_path, keys).returncode != 0
+    assert build(tmp_path, INTERP / "keys.c", "-DALL_KINDS").returncode != 0
 
 
 @pytest.mark.parametrize("name", list(elements.PLANTS))
@@ -38,12 +64,21 @@ def test_planted_fault(tmp_path, name):
 def test_plant_anchor():
     with pytest.raises(ValueError):
         elements.plant("no anchor here", "queue_shifted")
-    assert set(elements.PLANTS) == {"shadows_swapped", "queue_shifted", "queue_record_shifted", "slot_rejoined"}
+    assert set(elements.PLANTS) == {"shadows_swapped", "queue_shifted", "queue_record_shifted", "slot_rejoined",
+                                    "count_identity", "many_forgotten", "record_twice_forgotten", "declaration_waits",
+                                    "twice_numbered", "kind_on"}
+    # every plant changes the store, and fits it
+    source = (INTERP / "keys.c").read_text()
+    for name in elements.PLANTS:
+        assert elements.plant(source, name) != source, name
 
 
 # file -> hook -> lines expected. From the game's code, not from the store: nine indirect calls in the pool walks,
-# two allocators, three shadow writers, one loop per queue drawer (the sprite drawer has two source arms), four handlers.
+# two allocators, three shadow writers, one loop per queue drawer (the sprite drawer has two source arms), four handlers;
+# the places that tell their elements apart (key_part: the pickup's sprite, the st05 attack actor's two shadow places).
 HOOKS = {
+    "src/main/stage_fx.c": {"key_part": 1},
+    "src/ovl/st05/stage_objects.c": {"key_part": 2},
     "src/main/game_states.c": {"key_step": 18},
     "src/main/model_tables.c": {"key_prim": 2, "key_element": 3, "key_end": 3},
     "src/main/shadow.c": {"key_shadow": 3, "key_element": 1, "key_end": 1},
@@ -83,18 +118,34 @@ def test_observer_fits(tmp_path, monkeypatch):
     """The observer's own anchors still fit the committed game C (no game needed)."""
     import runpy
     instrument = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))["instrument"]
-    (tmp_path / "src/main").mkdir(parents=True)
     names = ("game_states.c", "model_tables.c", "shadow.c", "world_draw.c")
-    for name in names:
-        shutil.copy(ROOT / "src/main" / name, tmp_path / "src/main" / name)
+    for name in [*("src/main/" + n for n in names), *elements.PARTS]:
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / name, tmp_path / name)
     monkeypatch.chdir(tmp_path)
     elements.observe(instrument)
     counts = {name: len(re.findall(r"^\s*audit_\w+\(", (tmp_path / "src/main" / name).read_text(), re.M)) for name in names}
     assert counts == {"game_states.c": 18, "model_tables.c": 5, "shadow.c": 4, "world_draw.c": 7}
+    # The observer's name of a place stands directly after the store's declaration of it and before the game's call,
+    # with the same number: the two are written apart (PARTS by hand), and must still say the same.
+    named = 0
+    for name, calls in elements.PARTS.items():
+        text = (tmp_path / name).read_text()
+        for call, label, part in calls:
+            found = re.findall(r"PC_HOOK\(key_part, (\w+)\);\n\s*audit_part\(\"" + re.escape(label) + r"\", (\w+)\);\n\s*"
+                               + re.escape(call), text)
+            assert found == [(part, part)], (name, label, found)
+            named += 1
+        assert text.count("audit_part(") == len(calls) + 1 and text.count("PC_HOOK(key_part,") == len(calls)
+    assert named == sum(count for hooks in HOOKS.values() for hook, count in hooks.items() if hook == "key_part")
     broken = tmp_path / "src/main/game_states.c"
     broken.write_text((ROOT / "src/main/game_states.c").read_text().replace("PS1_FN(ObjCallR,", "PS1_FN(Other,"))
     with pytest.raises(ValueError):
         elements.observe(instrument)
+
+
+SUMMARY = ("N9 frames=9 pairs={pairs} retakes=1 ended=0 shadow_pairs=1 queue_keyed=1 queue_pairs=1 queue_most=2 shadow_stale=0 "
+           "shadow_changed=0 queue_unrecorded=0 named_keyed=0 first_gone=0 many=0 wrong_pairs=0 failures={failures}")
 
 
 def capture(pairs, joined=None, failures=0, shadow=None):
@@ -106,9 +157,9 @@ def capture(pairs, joined=None, failures=0, shadow=None):
         row = shadow if site == "shadow" and shadow else (
             f"site9 {site} drawn={drawn} joined={n if site == 'shadow' else 0} new={1 if site == 'shadow' else 0} cut=0 "
             f"no_step_owner={1 if site == 'shadow' else 0}/{1 if site == 'shadow' else 0} no_record={1 if site == 'shadow' else 0}/"
-            f"{1 if site == 'shadow' else 0} unknown_owner=0/0 full=0/0")
+            f"{1 if site == 'shadow' else 0} unknown_owner=0/0 full=0/0 no_identity=0/0 ambiguous=0/0 kind_withheld=0/0")
         lines.append(row)
-    lines.append(f"N9 frames=9 pairs={len(pairs)} retakes=1 shadow_pairs=1 queue_keyed=1 queue_pairs=1 queue_most=2 failures={failures}")
+    lines.append(SUMMARY.format(pairs=len(pairs), failures=failures))
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -129,11 +180,22 @@ def test_require(monkeypatch, capsys):
         "counts that do not add up": good.replace(b"new=1 ", b"new=2 "),
         "an unknown site": good.replace(b"pair9 shadow 00/00 1 ", b"pair9 sparkle 00/00 1 "),
         "a short pair line": good.replace(b" 16 0 0 16 0 0\npair9", b" 16 0 0 16 0\npair9"),
+        "a new reason's counts disagree": good.replace(b"ambiguous=0/0", b"ambiguous=0/1", 1),
+        "a wrong pair counted by a green audit": good.replace(b"wrong_pairs=0", b"wrong_pairs=1"),
     }
     for what, output in bad.items():
+        assert output != good, what
         with pytest.raises(ValueError):
             elements.require(output, "test", measure=False)
         print("red:", what)
+    # A scene has no table of limits: its figures are printed, and every other doubt is as red as on a route.
+    assert "scene" not in elements.LIMITS
+    elements.require(capture([(5, 12), (6, 41)]), "scene", measure=False)
+    assert "measure9 scene shadow 00/00 pairs 2 moved 2 max 41" in capsys.readouterr().out
+    for what, output in bad.items():
+        if what != "a move over the limit":
+            with pytest.raises(ValueError):
+                elements.require(output, "scene", measure=False)
     # A kind the table lacks, and a kind of the table the run lacks.
     with pytest.raises(ValueError):
         elements.require(good.replace(b"00/00", b"00/01"), "test", measure=False)
@@ -168,31 +230,52 @@ def test_require(monkeypatch, capsys):
 
 
 def test_require_plant_and_scenes():
-    out, err = b"N9 frames=9 pairs=1 retakes=1 shadow_pairs=1 queue_keyed=1 queue_pairs=1 queue_most=2 failures=3\n", b"N9 mismatch pass=4 line=7\n"
+    out, err = SUMMARY.format(pairs=1, failures=3).encode() + b"\n", b"N9 mismatch pass=4 line=7\n"
     elements.require_plant("x", 2, out, err)
     for code, stdout, stderr in ((0, out, err), (2, out, b""), (2, b"", err), (-6, out, err),
                                  (2, out.replace(b"failures=3", b"failures=0"), err)):
         with pytest.raises(ValueError):
             elements.require_plant("x", code, stdout, stderr)
-    full = {"retakes": 1, "shadow_pairs": 1, "queue_keyed": 1, "queue_pairs": 0}
-    elements.require_scenes("death", full)
-    elements.require_scenes("kattelox", full)
+    # The wrong-neighbour fault must be seen as a wrong pair, not only as a red run.
+    assert elements.WRONG_PAIR == ("count_identity",) and elements.PLANT_SCENES["count_identity"][1] == "first_gone"
+    wrong = b"N9 wrong pair pass=4 shadow: the key of a part 3 is the key a part 6 had a pass before\n"
+    seen = out.replace(b"wrong_pairs=0", b"wrong_pairs=2")
+    elements.require_plant("count_identity", 2, seen, err + wrong)
+    for stdout, stderr in ((seen, err), (out, err + wrong)):
+        with pytest.raises(ValueError):
+            elements.require_plant("count_identity", 2, stdout, stderr)
+    full = {"retakes": 1, "shadow_pairs": 1, "queue_keyed": 1, "queue_pairs": 0, "many": 0, "first_gone": 1}
+    for route in {where for where, _ in elements.PLANT_SCENES.values()}:
+        elements.require_scenes(route, full)
     # Each route answers for its own plants' scenes, and only for those.
     for route, field, red in (("death", "retakes", True), ("death", "shadow_pairs", True), ("death", "queue_keyed", False),
-                              ("kattelox", "queue_keyed", True), ("kattelox", "retakes", False)):
+                              ("kattelox", "queue_keyed", True), ("kattelox", "retakes", False),
+                              (elements.PLANT_SCENES["count_identity"][0], "first_gone", True), ("death", "first_gone", False)):
         try:
             elements.require_scenes(route, {**full, field: 0})
             assert not red, (route, field)
         except ValueError:
             assert red, (route, field)
-    with pytest.raises(ValueError):
-        elements.require_scenes("elsewhere", full)
-    # A route that holds two queue elements in one pass makes the synthetic-only plant a game plant: red until moved.
-    for route in ("death", "kattelox"):
+    # A scene without a plant answers for none; a route of the verdict run must have one.
+    elements.require_scenes("elsewhere", full)
+    elements.LIMITS["elsewhere"] = {}
+    try:
         with pytest.raises(ValueError):
-            elements.require_scenes(route, {**full, "queue_pairs": 1})
+            elements.require_scenes("elsewhere", full)
+    finally:
+        del elements.LIMITS["elsewhere"]
+    # A route that holds the scene of a synthetic-only plant makes it a game plant: red until moved.
+    for route in ("death", "kattelox", "elsewhere"):
+        for field in ("queue_pairs", "many"):
+            with pytest.raises(ValueError):
+                elements.require_scenes(route, {**full, field: 1})
     assert set(elements.PLANT_SCENES) | set(elements.SYNTHETIC_ONLY) == set(elements.PLANTS)
     assert not set(elements.PLANT_SCENES) & set(elements.SYNTHETIC_ONLY)
+    # Every plant's route exists: one of the two routes, or a scene of the game run.
+    import runpy
+    scenes = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))["SCENES"]
+    assert {where for where, _ in elements.PLANT_SCENES.values()} <= set(elements.LIMITS) | set(scenes)
+    assert not set(elements.LIMITS) & set(scenes)
 
 
 def test_limits_cover_both_routes():

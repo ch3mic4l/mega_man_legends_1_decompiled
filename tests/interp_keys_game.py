@@ -23,6 +23,20 @@ FIGHT_END = 6900
 KEYS = Path("src/pc/features/interp/keys.c")
 END = 26660
 PLANT_END = 4000
+# The situations the two routes above do not hold, one MJS job each (N9_SCENE=name): the release check's entry whose
+# last leg is played (config/release_milestones.yaml; the legs before it make its card with the hook-free control)
+# and what the leg holds. Each: the control, the twins and the observer with equal state lines on every pass, the
+# observer green, and the planted faults whose scene is there (elements.PLANT_SCENES).
+SCENES = {
+    "attack": ("route-attack_robots", "the attack on the city in stage 5: two of the robots brought down"),
+    "continue": ("attack-unforged-win-continue", "Continue from the title into stage 5"),
+    "gameover": ("death-continue-title", "GAME OVER, then Continue"),
+    "weapon": ("seg_maingate_win", "a special weapon fired at the Main Gate's boss until it is down"),
+    "boss": ("seg_lake_bosskill", "the boss of the Lake Jyun sub-gate, brought down"),
+    "start": ("pause-return", "the START screen opened and closed in the first ruin"),
+    "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road"),
+    "save": ("support-save2", "the SUPPORT screen and the game's own save to file 2"),
+}
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world
 # units. A bad pair must never enlarge its own envelope. See the N8 table.
@@ -172,16 +186,18 @@ def control(source):
     return b"".join(line for line in lines if line not in hooks)
 
 
-def binaries():
-    if sys.flags.optimize or Path("build/audit").exists():
+def binaries(scene=None):
+    """Every binary of the verdict run; with a scene's name only that scene's (no Kattelox observer, its own plants)."""
+    plants = [name for name, (where, _) in elements.PLANT_SCENES.items() if (where == scene if scene else where not in SCENES)]
+    if sys.flags.optimize or Path("build/audit").exists() or Path("build/audit2").exists():
         raise RuntimeError("requires assertions and fresh MJS build")
     # Other tasks can land above N8 while its gate runs. Keep their changes
     # identical in both twins and remove only the N8 game hooks for the control.
     paths = [Path(p) for p in subprocess.check_output(
         ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
         text=True).splitlines()]
-    assert len(paths) == 11
-    saved = {p: p.read_bytes() for p in [*paths, KEYS, *NOTES]}
+    assert len(paths) == 13
+    saved = {p: p.read_bytes() for p in [*paths, KEYS, *NOTES, *map(Path, elements.PARTS)]}
     try:
         build("off")
         KEYS.write_text(KEYS.read_text() + """
@@ -190,12 +206,13 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
         build("on")
         KEYS.write_bytes(saved[KEYS])
         observe()
-        build("audit")
+        if not scene:
+            build("audit")
         # The fight route's observer (N8's Kattelox figures not judged there) and one binary per planted wrong join.
         audit = KEYS.read_text()
         other = audit.replace("\n#define N8_AUDIT\n", "\n#define N8_AUDIT\n#define N9_OTHER_ROUTE\n")
         assert other != audit
-        for name in ["audit2", *elements.PLANT_SCENES]:
+        for name in ["audit2", *plants]:
             KEYS.write_text(other if name == "audit2" else elements.plant(other, name))
             build(name)
         KEYS.write_bytes(saved[KEYS])
@@ -277,13 +294,92 @@ def measure():
     print("measure-exit audit2", second.returncode)
     attempt("N9 death", lambda: elements.require_scenes(
         "death", elements.require(second.stdout, "death", measure=True)[0]))
-    for name in elements.PLANT_SCENES:
+    for name in (p for p, (where, _) in elements.PLANT_SCENES.items() if where not in SCENES):
         planted = play_plant(name, "measure")
         attempt("plant " + name, lambda: elements.require_plant(name, planted.returncode, planted.stdout, planted.stderr))
     sys.exit(3)
 
 
+def scene_run(name):
+    """N9_SCENE=name: one situation of SCENES. With N9_MEASURE=1 every judgement is tried and its refusal printed, and
+    the run ends red (exit 3), never a verdict."""
+    from types import SimpleNamespace
+    sys.path.insert(0, "tools/pc")
+    import release_check as rc
+    measuring = bool(os.environ.get("N9_MEASURE"))
+    binaries(name)
+    doc, _ = rc.load(charged=True)
+    entries = {e["id"]: e for e in doc["milestones"]}
+    chain, at = [], SCENES[name][0]
+    while at != "new_game":
+        chain.insert(0, entries[at])
+        at = entries[at].get("start", "new_game")
+    work = Path(f"build/scene-{name}").absolute()
+    work.mkdir()
+    carddir = Path("build/pc/cards").absolute()
+    carddir.mkdir(parents=True, exist_ok=True)
+    cards = {e["id"]: carddir / f"scene-{name}-{e['id']}.mcd" for e in chain if e.get("card")}
+    args = SimpleNamespace(program=Path("build/base").absolute(), cue=None, chd="disks/us/MEGAMAN_LEGENDS.chd",
+                           cd_timing="cpu", stage_setup_charge=True, timeout=3000)
+    with rc.gr.smoke.terminate_guard() as guard:
+        for e in chain[:-1]:
+            result = rc.run_one(e, args, work, cards, guard)
+            print("scene-card", name, e["id"], "frames", e["frames"], "PASS" if result["pass"] else "FAIL", result["detail"],
+                  flush=True)
+            if not result["pass"]:
+                raise ValueError(("the scene's card was not made", name, e["id"], result["detail"]))
+    last = chain[-1]
+    end = last["frames"] - 1
+    env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy", "MML_PC_MISSING": "abort"}
+
+    def leg(binary, **pipes):
+        # command() writes the press script and, for an entry that plays on a copy of its card, a fresh copy
+        cmd = rc.command(last, args, work, cards)
+        if "--jev-log" in cmd:
+            at = cmd.index("--jev-log")
+            assert cmd[at+2] == "--jev-from" and cmd[at+4] == "--jev-step"
+            del cmd[at:at+6]
+        assert cmd[:3] == ["nice", "-n", "19"] and cmd[3] == str(args.program)
+        cmd[3] = str(Path("build/" + binary).absolute())
+        path = Path(f"build/scene-{name}-{binary}.jev")
+        cmd += ["--jev-log", str(path.absolute()), "--jev-step", "1", "--jev-from", "1", "--jev-end-pass", str(end)]
+        return path, subprocess.run(cmd, env=env, **pipes)
+
+    def attempt(what, judge):
+        if not measuring:
+            return judge()
+        try:
+            return judge()
+        except (ValueError, KeyError, AssertionError, subprocess.CalledProcessError) as error:
+            print("measure-refused", what, repr(error)[:600])
+
+    traces = {}
+    for binary in ("base", "off", "on", "audit2"):
+        path, result = leg(binary, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if binary != "audit2" else None)
+        print("scene-exit", name, binary, result.returncode, flush=True)
+        if result.returncode and not measuring:
+            raise ValueError(("scene run failed", name, binary, result.returncode, result.stdout[-600:]))
+        traces[binary] = attempt("states " + binary, lambda: states(path, end))
+        if binary == "audit2":
+            output = result.stdout
+    for binary in ("off", "on", "audit2"):
+        attempt("chain " + binary, lambda: compare(traces["base"], traces[binary]))
+        attempt("statecmp " + binary, lambda: subprocess.run(
+            [sys.executable, "tools/statecmp.py", "lines", f"build/scene-{name}-base.jev",
+             f"build/scene-{name}-{binary}.jev"], check=True))
+        print("scene-chain", name, binary, "passes", end, flush=True)
+    attempt("N9 " + name, lambda: elements.require_scenes(name, elements.require(output, name, measure=measuring)[0]))
+    for plant in (p for p, (where, _) in elements.PLANT_SCENES.items() if where == name):
+        _, planted = leg(plant, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        attempt("plant " + plant, lambda: elements.require_plant(plant, planted.returncode, planted.stdout, planted.stderr))
+    if measuring:
+        sys.exit(3)
+    print("scene", name, "ok:", SCENES[name][1])
+
+
 def run():
+    if os.environ.get("N9_SCENE"):
+        return scene_run(os.environ["N9_SCENE"])
     binaries()
     if os.environ.get("N9_MEASURE"):
         measure()
@@ -362,7 +458,7 @@ def fight():
         compare(traces["base"], traces[name])
         subprocess.run([sys.executable, "tools/statecmp.py", "lines",
                         "build/base-fight.jev", f"build/{name}-fight.jev"], check=True)
-    for name in elements.PLANT_SCENES:
+    for name in (p for p, (where, _) in elements.PLANT_SCENES.items() if where not in SCENES):
         result = play_plant(name, "fight")
         elements.require_plant(name, result.returncode, result.stdout, result.stderr)
 
