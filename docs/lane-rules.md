@@ -36,6 +36,7 @@ are metadata no tool reads. The 2026-12-06 cutover: `docs/cutover.md`.
   A FINISHED RED gate on the previous code commit blocks the next code commit until a fix commit lands (directly on the red commit,
   or declared with `MML_COMMITORDER_REPAIR=<red SHA>`; m7-commitred1).
   Its override `MML_COMMITORDER_SKIP=<reason>` is the orchestrator's alone: coders never set it (and never `--no-verify`).
+  The hook `tools/stagedlint.py` refuses a staged C or header line extentlint or xdeclcheck reports, and a new pc_game `--switch` without its row in `docs/commands/pc.md`.
 - [C1a] **Every job through MJS** (user 2026-12-02 16:5x), with a named exception list of two entries that run in the pane
   (SESSLOG-Q1, user 2026-12-07 22:0x; CLAIMEDIT-Q1, 12-08 00:0x): **1.** the report lint `tools/reportlint.py`; **2.** the claim-row
   edit `tools/claimslint.py --add` / `--release` (it only edits `docs/claims.md`; in a job the edit would land in the job's clone).
