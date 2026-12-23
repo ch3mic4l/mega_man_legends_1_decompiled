@@ -1074,7 +1074,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | review-tree | m7-reviewtree20a r1: tools/orch/report_tree.py, config/servbot.yaml, tests/test_servbot_config.py, tests/test_revlint_job.py, tests/test_report_tree.py, config/gate_pytest.tsv, docs/commands.md, docs/commands/orch.md, docs/claims.md | released |
 | review-tree | m7-reviewtree20afix1 r1: tools/orch/report_tree.py, tests/test_report_tree.py, docs/claims.md | released |
 | wait-out | m7-waitout20a r1: m7-waitout20a r1 (mml-m7-waitout20a-r1, 2026-12-23, BASE `116dfa498f`): `docs/claims.md` (own row), `config/servbot.yaml` (`review_rangelint_wait` and `review_lint_wait` only), `docs/lane-rules.md` (Reviewer rules Lean reviews), `docs/team.md` (Review range-lint batch), `tests/test_servbot_config.py`; local test: lane tip (orchestrator) | released |
-| pair-keys | m7-pairkeys20afix3 r1: src/pc/features/options/bindings.c tests/pc_bindings.c tests/test_pc_bindings.py (OK may follow Cross again; one-edit comparison with 2.0) | live |
+| pair-keys | m7-pairkeys20afix3 r1: src/pc/features/options/bindings.c tests/pc_bindings.c tests/test_pc_bindings.py (OK may follow Cross again; one-edit comparison with 2.0) | released |
 
 ## Coordination point: `game_80037534.c`
 
