@@ -108,15 +108,19 @@ def main():
     wrap.WORK.mkdir(exist_ok=True)
     sheet = []
     press = {name: Path(wrap.LONG[name][0]) for name in SCENES}
-    for seed in (1, 17):
+    walk_ends = {}
+    for seed, start in ((3, 1300), (2, 3980)):
+        # Same takeovers as test_fix_flicker_screen, after control reaches the player.
+        stop = start + 9000
         name = f"walk-{seed}"
+        walk_ends[name] = stop
         prefix = [line for line in press["kattelox"].read_text().splitlines()
-                  if line.startswith("pass:") and int(line.split()[0][5:]) < 720]
+                  if line.startswith("pass:") and int(line.split()[0][5:]) < start]
         require(prefix, "missing play prefix")
         press[name] = wrap.WORK / f"{name}.press"
-        press[name].write_text("\n".join(prefix + [f"pass:{p} {b},{h}" for p, b, h in walkgen.walk(seed, 720, 1720)]) + "\n")
+        press[name].write_text("\n".join(prefix + [f"pass:{p} {b},{h}" for p, b, h in walkgen.walk(seed, start, stop)]) + "\n")
     for scene in press:
-        frames, intervals = SCENES.get(scene, (1720, []))
+        frames, intervals = SCENES[scene] if scene in SCENES else (walk_ends[scene], [])
         shots = [n for lo, hi in intervals for n in range(lo, hi + 1)]
         with ThreadPoolExecutor(max_workers=4) as pool:
             jobs = {arm: pool.submit(play, scene, arm, frames, shots, press[scene]) for arm in ARMS}
