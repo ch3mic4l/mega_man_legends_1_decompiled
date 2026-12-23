@@ -530,6 +530,52 @@ def crossings(lines):
     return spans
 
 
+CHAIN = r"""
+/* the RAM chain of a build without the option, the probe of crosshair_foes.py --chain */
+static void chain_pass(void) {
+    unsigned pass = pc_hooks_frames_completed();
+    unsigned long long h = 14695981039346656037ULL, word;
+    if (getenv("FAULT") && pass == 1500) ps1ram[0x1FFFF0] ^= 1;
+    for (size_t i = 0; i < PS1_RAM_SIZE; i += 8) {
+        memcpy(&word, ps1ram + i, 8);
+        h = (h ^ word) * 1099511628211ULL;
+    }
+    fprintf(stderr, "STATE %u %llx\n", pass, h);
+}
+"""
+
+
+def chain(out):
+    """The RAM chain of this checkout's pc_game with the option off, written to `out`: run it at two revisions and compare the files."""
+    if not os.environ.get("GAME_WORK"):
+        raise RuntimeError("probe edits require a disposable MJS game-data checkout")
+    main = base.ROOT / "game/pc_main.c"
+    base.patch(main, "static void on_aim_pass(void) {", CHAIN + "\nstatic void on_aim_pass(void) {")
+    base.patch(main, "        pc_hooks_set_pass_start(on_aim_pass);\n    }",
+               "        pc_hooks_set_pass_start(on_aim_pass);\n    } else {\n        pc_hooks_set_pass_start(chain_pass);\n    }")
+    base.compile_game()
+    passes = 4000
+    text = []
+    for fault in ("", "write"):
+        cmd = base.GAME + ["--no-audio", "--frames", str(passes), "--press-file", "config/pc_play_death.press"]
+        env = dict(os.environ, XDG_DATA_HOME=str(LOGS.resolve() / f"data-chain{fault}"))
+        env.pop("FAULT", None)
+        if fault:
+            env["FAULT"] = fault
+        proc = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=1500)
+        if proc.returncode:
+            raise ValueError(f"chain: exit {proc.returncode}: {proc.stderr[-400:]}")
+        text.append(states(proc.stderr.splitlines(), passes + 1))
+    try:
+        same(*text)
+    except ValueError as exc:
+        print("planted write in the chain:", exc)
+    else:
+        raise ValueError("the planted write was not seen")
+    Path(out).write_text("\n".join(text[0]) + "\n")
+    print(f"chain: {len(text[0])} passes written, last {text[0][-1]}")
+
+
 def survey(places, slots, asides=(0,)):
     def one(job):
         place, slot, aside = job
@@ -586,8 +632,18 @@ def survey(places, slots, asides=(0,)):
 
 if __name__ == "__main__":
     LOGS.mkdir(parents=True, exist_ok=True)
-    if sys.argv[1:2] != ["--survey"]:
-        raise SystemExit("usage: crosshair_foes.py --survey all|PLACE;... SLOT,...")
+    if sys.argv[1:2] == ["--chain"] and len(sys.argv) == 3:
+        chain(sys.argv[2])
+        raise SystemExit
+    if sys.argv[1:2] == ["--compare"] and len(sys.argv) == 4:
+        left, right = (Path(name).read_text().split() for name in sys.argv[2:])
+        if len(left) != len(right) or not left:
+            raise ValueError(f"chains of {len(left)} and {len(right)} passes")
+        same(left, right)
+        print(f"compare: {len(left)} passes equal")
+        raise SystemExit
+    if sys.argv[1:2] != ["--survey"] or len(sys.argv) != 4:
+        raise SystemExit("usage: crosshair_foes.py --survey all|PLACE;... SLOT,... | --chain FILE | --compare FILE FILE")
     build()
     places = spawn_places() if sys.argv[2] == "all" else sys.argv[2].split(";")
     def card(stage):
