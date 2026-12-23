@@ -2,7 +2,8 @@
  * game, per PutDrawEnv and per picture. Nothing in it is asked of crosshair.c or of the layer's own test of when to draw:
  *     P  the pass that just closed: a hash of the game's memory, his mode, action and animation, whether the game read the pad for him in it (the
  *        hook in the game's own Player_step_input was called), what looked last, heading, pitch, muzzle, camera
- *        how far a buster shot of that pass flies (reach), and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
+ *        how far a buster shot of that pass flies (reach) and the nearest place a unit beside its way is blocked in that step (graze), whether he has a
+ *        weapon in this area (armed: the two slots Stage_enter_selected_area fills or clears), and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
  *     D  the frame buffer page the list of that pass is sent to
  *     V  a picture: the page shown, the bars in the list handed to the presenter and their common centre, what is open, a hash of the picture
  * MARK_OFF=1 leaves the crosshair out of the program: the twin run. */
@@ -50,7 +51,9 @@ void __wrap_pc_hook_player_input(void *rec) {
 
 /* How far a buster shot launched at the top of this pass flies before the map stops it, in units along its way: the launch of Projectile_init_homing
  * (speed 100, 1/256 units), 18 steps, each tested as Contact_probe_actor tests a shot (class 0x10) from the last free place. In the stopped step the
- * first of its 100 units that is blocked. Written from the game's own shot; the twin run leaves it out, so what it might disturb would show there. */
+ * first of its 100 units that is blocked. The game's points are whole units and it tests none inside a step, so a wall the way only brushes may stop a
+ * point one unit beside it and not the point itself: graze is the first of the 100 units where any point up to one unit off on each axis is blocked. Written from the game's own shot; the twin run leaves it out, so what it might disturb would show there. */
+static int graze;
 static int reach(void) {
     SVECTOR angles = {(s16)pc_aim_pitch(), (s16)(((const PL_WORK *)Player_work)->rot.y & 0xFFF), 0, 0};
     s32 *box = (s32 *)Projectile_homing_contact_bounds, at[3], speed[3];
@@ -59,6 +62,7 @@ static int reach(void) {
     MATRIX turn;
     int far = 1800;
 
+    graze = -1;
     if (*(const u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) == 0) return -1; /* no map */
     memcpy(saved, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(saved));
     RotMatrixYXZ(&angles, &turn);
@@ -67,7 +71,7 @@ static int reach(void) {
         at[i] = from[i] * 256;
         speed[i] = (-turn.m[i][2] * 100) >> 4;
     }
-    if (Map_probe_move_blocked((u8 *)from, (u8 *)from, box, 0x10)) far = 0;
+    if (Map_probe_move_blocked((u8 *)from, (u8 *)from, box, 0x10)) far = graze = 0;
     for (int step = 0; step < 18 && far == 1800; step++) {
         for (int i = 0; i < 3; i++) to[i] = (s16)((at[i] + speed[i]) >> 8);
         if (Map_probe_move_blocked((u8 *)to, (u8 *)from, box, 0x10)) {
@@ -75,16 +79,29 @@ static int reach(void) {
                 for (int i = 0; i < 3; i++) to[i] = (s16)((at[i] + speed[i] * unit / 100) >> 8);
                 if (unit == 100 || Map_probe_move_blocked((u8 *)to, (u8 *)from, box, 0x10)) far = step * 100 + unit;
             }
+            for (int unit = step * 100 + 1; unit <= far && graze < 0; unit++) {
+                for (int side = 0; side < 27 && graze < 0; side++) {
+                    int off[3] = {side % 3 - 1, side / 3 % 3 - 1, side / 9 - 1};
+                    for (int i = 0; i < 3; i++) to[i] = (s16)(((at[i] + speed[i] * (unit - step * 100) / 100) >> 8) + off[i]);
+                    if (unit == far || Map_probe_move_blocked((u8 *)to, (u8 *)from, box, 0x10)) graze = unit;
+                }
+            }
+            for (int i = 0; i < 3; i++) to[i] = (s16)((at[i] + speed[i]) >> 8);
         }
         for (int i = 0; i < 3; i++) at[i] += speed[i];
         memcpy(from, to, sizeof(from));
     }
     memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved, sizeof(saved));
+    if (far == 1800 && graze < 0) graze = far;
     return far;
 }
 
 static int twin(void) {
     return getenv("MARK_OFF") != NULL;
+}
+
+static int armed(void) {
+    return PLW_U8(0x170) != 0 || PLW_U8(0x171) != 0;
 }
 
 static void before_pass(void) {
@@ -100,7 +117,8 @@ static void before_pass(void) {
     fprintf(log_file(), "P %u %llx %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", pc_hooks_frames_completed(), hash_words(ps1ram, 0x200000), Game_work[0],
             Game_stage, D_800C4C48[0], pl->kind, pl->f09, PLW_U8(0xAC), pad_read, mouse_now, pl->f174 & 0xC0, pl->rot.y & 0xFFF, pc_aim_pitch(),
             pl->life, Nearobj_target[0] != 0 && (Hud_drawn_gauges[0] & 2) != 0, pl->pos.x, pl->pos.z);
-    fprintf(live_log, " %d", Game_work[0] == 3 && pad_read && !twin() ? reach() : -1);
+    int far = Game_work[0] == 3 && pad_read && !twin() ? reach() : -1;
+    fprintf(live_log, " %d %d %d", far, far < 0 ? -1 : graze, armed());
     fprintf(live_log, " %d %d %d", muzzle[0], muzzle[1], muzzle[2]);
     for (int i = 0; i < 9; i++) fprintf(live_log, " %d", view[i]);
     fprintf(live_log, " %d %d %d %u %d %d %d\n", move[0], move[1], move[2], pc_gte.ctrl[26] & 0xFFFFu, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25],
@@ -155,9 +173,9 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 
     pc_display_area(&a);
     for (u32 i = 0; i < w * h * 3 && black; i++) black = rgb[i] == 0;
-    fprintf(log_file(), "V %u %u %u %u %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %llx\n", pc_clock_vblanks(), pc_hooks_frames_completed(), a.y,
+    fprintf(log_file(), "V %u %u %u %u %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %llx\n", pc_clock_vblanks(), pc_hooks_frames_completed(), a.y,
             a.w, a.h, a.depth24, black, seen.bars, seen.cx, seen.cy, seen.spread, Game_work[0], pl->kind, pl->f09, PLW_U8(0xAC), options_up(),
-            pc_skip_state().show != PC_SKIP_HIDDEN, owner, focus, pc_option(PC_OPT_SCHEME), window_up(), D_800C4C48[0], hash_words(rgb, w * h * 3));
+            pc_skip_state().show != PC_SKIP_HIDDEN, owner, focus, pc_option(PC_OPT_SCHEME), window_up(), D_800C4C48[0], armed(), hash_words(rgb, w * h * 3));
     return __real_pc_video_present(v, rgb, w, h, err, n);
 }
 
@@ -174,7 +192,7 @@ void __wrap_pc_crosshair_draw(PcOverlay *o, unsigned page) {
     if (!twin()) __real_pc_crosshair_draw(o, page);
 }
 
-/* *scheme:N the option, between two passes; *focus:N the window's focus; *skates gives him the Jet Skates (staged).
+/* *scheme:N the option, between two passes; *focus:N the window's focus; *skates gives him the Jet Skates, *arm the buster in a town (both staged).
  * 1: `word` was one of them and is done. */
 static int extra(const char *word, int first) {
     int n, x, y;
@@ -197,6 +215,10 @@ static int extra(const char *word, int first) {
     }
     if (strcmp(word, "*skates") == 0) {
         PLW_U8(0x16B) |= 2;
+        return 1;
+    }
+    if (strcmp(word, "*arm") == 0) {
+        PLW_U8(0x171) = 1;
         return 1;
     }
     /* seen, not taken: the next pass looks with them */

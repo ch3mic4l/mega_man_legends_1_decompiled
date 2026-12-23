@@ -6,8 +6,9 @@
     crosshair_join.py --judge DIR CASE   the checks again on the logs of an earlier run ($GAME_WORK/logs of its job): needs no game
 
 The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
-the mouse looked last and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
-pass would end: at the first thing of the map in its way, else at its full range. Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
+the mouse looked last, he has a weapon in this area and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
+pass would end: at the first thing of the map in its way, else at its full range
+(where the way only brushes a wall, anywhere from the first place blocked one unit beside it, GRAZE; counted). Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
 and printed: a picture that is black all over, and a place within EDGE pixels of the picture's border.
 TWIN: a run with the crosshair left out of the program has the same game memory on every pass and the same game picture on every vblank.
 
@@ -40,11 +41,11 @@ ACTIONS = {
     0x11: ("pose 0x33", False, False), 0x12: ("pose 0x34", False, False), 0x13: ("pose 0x35", False, False), 0x14: ("pose 0x36", False, False)}
 GET_UP = (0x25, 0x29)      # the animations action 0x0C starts as it hands over to action 8
 
-P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z reach".split()
+P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z reach graze armed".split()
 GEOMETRY = 18      # muzzle 3, view 9, move 3, screen distance and centre 3; the row ends with "no PutDrawEnv follows"
-V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene rgb".split()
-P_FLAGS = "pad mouse locked".split()
-V_FLAGS = "deep black spread options skip focus scheme window".split()
+V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene armed rgb".split()
+P_FLAGS = "pad mouse locked armed".split()
+V_FLAGS = "deep black spread options skip focus scheme window armed".split()
 
 
 def shows(kind, act, anim):
@@ -80,6 +81,8 @@ def read(text):
                 raise ValueError(f"the last word is neither 0 nor 1: {line[-80:]}")
             if not -1 <= row["reach"] <= SHOT:
                 raise ValueError(f"no such reach {row['reach']}: {line[:80]}")
+            if row["reach"] < 0 and row["graze"] != -1 or row["reach"] >= 0 and not (0 <= row["graze"] <= row["reach"] and row["reach"] - row["graze"] < 100):
+                raise ValueError(f"no such graze {row['graze']} at reach {row['reach']}: {line[:80]}")
             step = row["n"]
             if sent:
                 raise ValueError(f"missing D after pass {last['P']}")
@@ -110,8 +113,8 @@ def read(text):
     return out
 
 
-def place(row):
-    """Where a buster shot of this pass ends on the 320 x 240 picture, or None behind the camera."""
+def place(row, far="reach"):
+    """Where a buster shot of this pass ends on the 320 x 240 picture, or None behind the camera; far="graze": where its way first brushes the wall."""
     g = row["geometry"]
     muzzle, view, move, (h, ox, oy) = g[:3], g[3:12], g[12:15], g[15:]
     yaw, pitch = (row[k] * math.tau / 4096 for k in ("yaw", "pitch"))
@@ -119,9 +122,17 @@ def place(row):
     way = (-math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
     if row["reach"] < 0:
         raise ValueError(f"pass {row['n']}: a crosshair is due and the log has no reach")
-    end = [m + row["reach"] * d for m, d in zip(muzzle, way)]
+    end = [m + row[far] * d for m, d in zip(muzzle, way)]
     x, y, z = (sum(view[3 * i + j] * end[j] for j in range(3)) / 4096 + move[i] for i in range(3))
     return (ox / 65536 + h * x / z, oy / 65536 + h * y / z) if z > 0 else None
+
+
+def off_line(at, one, two):
+    """How far `at` is from the line between two places."""
+    way = (two[0] - one[0], two[1] - one[1])
+    long = way[0] ** 2 + way[1] ** 2
+    t = min(1, max(0, ((at[0] - one[0]) * way[0] + (at[1] - one[1]) * way[1]) / long)) if long else 0
+    return math.dist(at, (one[0] + t * way[0], one[1] + t * way[1]))
 
 
 def judge(log):
@@ -134,14 +145,14 @@ def judge(log):
             if row["main"] == 3 and row["pad"] and row["fire"] and not fire and not able and old_act == row["act"]:
                 raise ValueError(f"pass {row['n']}: a shot started in action {row['act']:#x}, which has none in the table")
             fire, old_act = row["fire"], row["act"]
-            sent = (i, row, row["main"] == 3 and row["pad"] and row["mouse"] and able)
+            sent = (i, row, row["main"] == 3 and row["pad"] and row["mouse"] and row["armed"] and able)
             if not sent[2]:
                 hidden = i
         elif kind == "D":
             page[row["y"]] = sent
         else:
             able = shows(row["kind"], row["act"], row["anim"]) if row["main"] == 3 else False
-            now = (able and row["scheme"] and row["focus"] and not row["options"] and not row["skip"] and row["owner"] != 2)
+            now = (able and row["armed"] and row["scheme"] and row["focus"] and not row["options"] and not row["skip"] and row["owner"] != 2)
             if not now:
                 hidden = i
             at, source, aims = page.get(row["y"]) or (-1, None, False)
@@ -152,7 +163,10 @@ def judge(log):
                 want, unsure = 4 * (border > 0), abs(border) <= EDGE or bool(row["black"])
             got = (row["cx"] / 100 + 160, row["cy"] / 100 + 120)
             off = math.dist(got, spot) if row["bars"] and spot else 0.0
-            seen = dict(row, want=want, spot=spot, at=got, off=off, unsure=unsure, source=source)
+            brushed = off > TOLERANCE and source["graze"] < source["reach"]
+            if brushed:
+                off = off_line(got, spot, place(source, "graze") or spot)
+            seen = dict(row, want=want, spot=spot, at=got, off=off, unsure=unsure, source=source, brushed=brushed)
             out.append(seen)
             if row["spread"] or row["bars"] not in (0, 4) or (row["bars"] != want and not unsure) or off > TOLERANCE:
                 wrong.append(seen)
@@ -195,6 +209,10 @@ def acts(*which):
     return lambda p: p["main"] == 3 and p["kind"] == 1 and p["act"] in which
 
 
+def unarmed(p):
+    return p["main"] == 3 and not p["armed"]
+
+
 def bare(test):
     return lambda pics: sum(map(test, pics)) > 0 and not any(drawn(p) for p in pics if test(p))
 
@@ -222,6 +240,7 @@ def moved_places(pics):
 HIT = {"thrown or hit: none": bare(acts(0xB, 0xC)), "getting up: none": bare(lambda p: acts(8)(p) and p["anim"] in GET_UP),
        "back after a hit": lambda pics: any(drawn(p) for p in pics[next(i for i, p in enumerate(pics) if acts(0xB, 0xC)(p)):])}
 DEATH = {**HIT, "out of life, before GAME OVER: none": bare(lambda p: p["main"] == 3 and p["kind"] == 2), "GAME OVER: none": bare(lambda p: p["main"] == 9)}
+TOWN = {"without a weapon: none": bare(lambda p: unarmed(p) and p["scheme"] and p["source"] and p["source"]["mouse"] and p["source"]["pad"])}
 LOAD = {"through a load": lambda pics: after(pics, lambda p: p["main"] in (1, 2))}
 
 
@@ -300,12 +319,12 @@ def dice(seed):
 
 def area(on):
     # he waits before the door with the crosshair up: opening it takes the pad from him three passes after the press
-    return (".3966 " + ("*scheme:1 " if on else "") + "*look:1,0 .12 =door !door ?main2 ?play .20 *look:3,-3 .20 =there !there",
-            route("area2", 4000, (3966, 24)), LOAD)
+    return (".3966 " + ("*scheme:1 " if on else "") + "*arm *look:1,0 .12 =door !door ?main2 ?play *look:3,-3 .20 =bare !bare *arm .20 =there !there",
+            route("area2", 4000, (3966, 24)), {**LOAD, **TOWN})
 
 
 def stage(on):
-    return ".32646 " + ("*scheme:1 " if on else "") + "*look:1,0 .1 ?main1 ?stage4 .40 *look:3,-3 .20 =city !city", route("stage4"), LOAD
+    return ".32646 " + ("*scheme:1 " if on else "") + "*arm *look:1,0 .1 ?main1 ?stage4 .40 *look:3,-3 .20 =bare !bare *arm .20 =city !city", route("stage4"), {**LOAD, **TOWN}
 
 
 CASES = {"menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
@@ -318,6 +337,7 @@ DROP = "    pc_crosshair_clear();\n    sight[0].count = sight[1].count = 0;\n"
 CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
 FAULTS = {
+    "town": ("area", [(FRONT, "    if (pl->f170 == 0 && pl->f171 == 0) return 1;", "    if (0) return 1;")]),
     "through walls": ("menus", [(MARK, "        if (hit || n == steps) break;", "        hit = 0;\n        if (n == steps) break;")]),
     "hit": ("death", [(FRONT, NO_SHOT, NO_SHOT + "    if (pl->kind == 1 && (pl->f09 == 0x0B || pl->f09 == 0x0C)) return 0;\n")]),
     "getup": ("death", [(FRONT, "return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;", "return 0;")]),
@@ -408,14 +428,16 @@ def verdict(case, logs, twins=True):
     stopped = [p for p in bars if p["source"] and p["source"]["reach"] < SHOT]
     print(f"{case}: the map stops the shot on {len(stopped)} of these pictures, nearest {min((p['source']['reach'] for p in stopped), default=SHOT)} units")
     print(f"{case}: {len(pics)} pictures judged, crosshair on {len(bars)}, largest error {max((p['off'] for p in bars), default=0):.2f} px, "
-          f"unsure {sum(p['unsure'] for p in pics)} (black {sum(p['unsure'] and p['black'] for p in pics)})")
+          f"brushing a wall {sum(p['brushed'] for p in bars)}, unsure {sum(p['unsure'] for p in pics)} (black {sum(p['unsure'] and p['black'] for p in pics)})")
     table = {}
     for p in pics:
-        if p["main"] == 3 and p["scheme"] and not p["scene"]:
+        if p["main"] == 3 and p["scheme"] and p["armed"] and not p["scene"]:
             n = table.setdefault((p["kind"], p["act"]), [0, 0])
             n[0] += 1
             n[1] += drawn(p)
     print("  mode/action: pictures, with crosshair:", " ".join(f"{k}/{a:#x}:{n},{m}" for (k, a), (n, m) in sorted(table.items())))
+    town = [p for p in pics if unarmed(p) and p["scheme"] and not p["scene"]]
+    print(f"  without a weapon (a town): {len(town)} pictures, with crosshair {sum(map(drawn, town))}")
     missing = [name for name, seen in CASES[case](True)[2].items() if not seen(pics)]
     if missing:
         raise ValueError(f"{case}: not gone through: {missing}")

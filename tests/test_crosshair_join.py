@@ -23,12 +23,13 @@ def log(change=None, passes=len(YAW)):
     """One picture a pass, of the page the pass before drew. change(n, p, v) may spoil pass n's row or its picture's."""
     lines = []
     for n in range(passes):
-        p = dict(n=n, ram=f"{n:x}", main=3, stage=0, scene=0, kind=1, act=0, anim=0, pad=1, mouse=1, fire=0, yaw=YAW[n], pitch=0, life=9, locked=0, x=0, z=0, reach=1800)
+        p = dict(n=n, ram=f"{n:x}", main=3, stage=0, scene=0, kind=1, act=0, anim=0, pad=1, mouse=1, fire=0, yaw=YAW[n], pitch=0, life=9, locked=0, x=0, z=0, reach=1800, armed=1)
         x, y = spot(YAW[n - 1]) if n else (160, 120)
         v = dict(vblank=n, n=n, y=256 * ((n + 1) % 2), w=320, h=240, deep=0, black=0, bars=4 if n else 0, cx=round((x - 160) * 100), cy=round((y - 120) * 100),
-                 spread=0, main=3, kind=1, act=0, anim=0, options=0, skip=0, owner=0, focus=1, scheme=1, window=0, scene=0, rgb=f"{n:x}")
+                 spread=0, main=3, kind=1, act=0, anim=0, options=0, skip=0, owner=0, focus=1, scheme=1, window=0, scene=0, armed=1, rgb=f"{n:x}")
         if change:
             change(n, p, v)
+        p.setdefault("graze", p["reach"])
         lines.append("P " + " ".join(str(p[k]) for k in join.P_FIELDS) + " 0 0 0 4096 0 0 0 4096 0 0 0 4096 0 0 3600 320 10485760 7864320 0")
         lines.append(f"D {n + 1} {256 * (n % 2)}")
         lines.append("V " + " ".join(str(v[k]) for k in join.V_FIELDS))
@@ -81,7 +82,7 @@ def test_bars_that_do_not_share_a_centre_are_refused():
         judged(lambda n, p, v: n == 5 and v.update(spread=1))
 
 
-HIDERS = [dict(options=1), dict(skip=1), dict(focus=0), dict(scheme=0), dict(owner=2), dict(main=4), dict(main=9), dict(kind=2), dict(kind=3),
+HIDERS = [dict(armed=0), dict(options=1), dict(skip=1), dict(focus=0), dict(scheme=0), dict(owner=2), dict(main=4), dict(main=9), dict(kind=2), dict(kind=3),
           *(dict(act=a) for a in (3, 0xB, 0xC, 0xD, 0xF, 0x10, 0x11, 0x12, 0x13, 0x14)), dict(act=8, anim=0x25), dict(act=8, anim=0x29)]
 
 
@@ -129,6 +130,38 @@ def test_a_mark_past_what_stops_the_shot_is_refused():
     assert max(p["off"] for p in judged(wall(900))) < 0.1
     with pytest.raises(ValueError, match="7 of 8 pictures wrong"):
         judged(wall(1800))
+
+
+def test_the_mark_may_stand_where_the_way_brushes_a_wall_and_nowhere_else():
+    """By hand: the shot stops 987 units out, a point one unit beside its way at 912. Right from there to the stop; 10 units nearer or further are 3 pixels or more."""
+    def seen(at, **row):
+        def change(n, p, v):
+            p.update(yaw=64, reach=987, **row)
+            a = 64 * math.tau / 4096
+            v.update(cx=round(100 * 320 * (-at * math.sin(a)) / (1200 - at * math.cos(a))) if n else 0)
+        text = log(change).replace(" 0 0 3600 320 ", " 0 0 1200 320 ")
+        return join.judge(join.read(text))
+    for at in (912, 950, 987):
+        assert max(p["off"] for p in seen(at, graze=912)) < 0.1
+    assert sum(p["brushed"] for p in seen(912, graze=912)) == 7 and not any(p["brushed"] for p in seen(987, graze=912))
+    for at, graze in ((902, 912), (997, 912), (912, 987), (950, 987)):
+        with pytest.raises(ValueError, match="7 of 8 pictures wrong"):
+            seen(at, graze=graze)
+
+
+@pytest.mark.parametrize("graze, reach", [(901, 900), (800, 900), (-1, 900), (0, -1)])
+def test_a_graze_outside_the_stopped_step_is_refused(graze, reach):
+    with pytest.raises(ValueError, match=f"no such graze {graze} at reach {reach}"):
+        join.read(log(lambda n, p, v: n == 4 and p.update(graze=graze, reach=reach)))
+    join.read(log(lambda n, p, v: n == 4 and p.update(graze=801, reach=900)))
+
+
+def test_a_town_case_needs_a_picture_where_the_mark_was_due_but_for_the_weapon():
+    town = join.TOWN["without a weapon: none"]
+    assert not town(judged())
+    gone = lambda n, p, v: n > 3 and (p.update(armed=0), v.update(armed=0, bars=0))      # noqa: E731
+    assert town(judged(gone))
+    assert not town(judged(lambda n, p, v: (gone(n, p, v), p.update(mouse=0), v.update(bars=0))))
 
 
 def test_a_due_mark_without_a_reach_is_an_error():
@@ -199,7 +232,7 @@ def test_no_draw_page_is_needed_only_where_the_game_sets_none():
     join.read("\n".join(["D 0 0", "D 0 256"] + lines))      # and what comes before the first pass is not the game's
 
 
-@pytest.mark.parametrize("line", ["V 1 2 3", "P 1 2", "D 4", "D 4 0 1", "X 1 2", "V " + "x " * 23])
+@pytest.mark.parametrize("line", ["V 1 2 3", "P 1 2", "D 4", "D 4 0 1", "X 1 2", "V " + "x " * 24])
 def test_a_line_it_cannot_parse_is_refused(line):
     with pytest.raises(ValueError):
         join.read(log() + "\n" + line)

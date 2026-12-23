@@ -478,6 +478,7 @@ static int no_shot_for_long(void) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
 
     if (pl->kind != 1) return 1;    /* 1: Actor_action_step runs his action; 2: out of life, before main state 9; 3: a scene poses him */
+    if (pl->f170 == 0 && pl->f171 == 0) return 1; /* no weapon in this area (Stage_enter_selected_area, a town): the button kicks */
     switch (pl->f09) {
     case 0x03:                      /* Actor_action_steer_forward: skates for as long as the button is held */
     case 0x0B:                      /* Actor_action_slide_from_hit */

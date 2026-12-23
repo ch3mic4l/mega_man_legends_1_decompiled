@@ -1133,6 +1133,7 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 
 - **Crosshair by action** (the action byte +9; a shot starts only where the action's first step asks `Actor_try_weapon_request`, `src/main/actor_actions.c`). Short actions keep the sight: one
   that blinks at every jump or roll is worse than one that is early by a moment. The mode byte `kind` other than 1 (out of life, posed by a scene) hides it too.
+  So does an area without weapons (a town: `Stage_enter_selected_area` clears both slots, +0x170 and +0x171), where the button kicks.
 
   | Action | What he does | Can a shot start? | Sight |
   |---|---|---|---|
