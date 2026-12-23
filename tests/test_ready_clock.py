@@ -312,10 +312,10 @@ def test_the_guard_of_a_held_step_raises_in_the_test_and_ends_nothing_else():
             step.wait_reached()
             try:
                 time.sleep(5)
-            except AssertionError:
-                assert t.is_alive() and not step.left
-                raise
+            finally:
+                then = (t.is_alive(), step.left)        # judged outside: the guard's error takes the place of any other one in the block
     assert str(e.value) == "the test did not end the held step within 0.3 s: a step"
+    assert then == (True, False)
     ready_clock.join(t, "the held thread")
     assert signal.getsignal(signal.SIGALRM) == before and signal.getitimer(signal.ITIMER_REAL)[0] == 0
 
