@@ -7,6 +7,7 @@
  *     STATE~KEY   KEY every 16 passes until the game is there        @N~KEY:P    KEY in 4 passes of 8, for P passes
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
+ *     *support    asks for the support car's menu as the stage objects do (as --support-at)
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/option_table.h"
 #include "clock.h"
@@ -63,6 +64,8 @@ static int there(const char *state) {
     if (strcmp(state, "play") == 0) return free && !window_up();
     if (strcmp(state, "menu") == 0) return Game_work[0] == 4 && window_up() && !options_up();
     if (strcmp(state, "reset") == 0) return at_title;
+    if (strncmp(state, "stage", 5) == 0) return free && Game_stage == atoi(state + 5);
+    if (strncmp(state, "main", 4) == 0) return !at_title && Game_work[0] == atoi(state + 4);
     fprintf(stderr, "live: no state %s\n", state);
     exit(8);
 }
@@ -146,6 +149,11 @@ static int step(char *word) {
     if (word[0] == '.') return began > atoi(word + 1);
     if (word[0] == '+') {
         press(word + 1);
+        return 1;
+    }
+    if (strcmp(word, "*support") == 0) {
+        if (Game_work[0] != 3) exit(8);
+        Game_work[0x81] = 1; /* PS1-layout: the game record's request byte (support_at.c) */
         return 1;
     }
     if (word[0] == '-') {

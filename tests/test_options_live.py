@@ -35,17 +35,25 @@ def play(game, home, script, *options, shots=None):
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
-    p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--trace-state", *options], cwd=ROOT,
+    p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
+                        "--trace-state", *options], cwd=ROOT,
                        env=env, capture_output=True, text=True, timeout=900)
     return Live(p.stdout, p.stderr, p.returncode)
+
+
+def played(folder, n, path):
+    """A script file; its first line may be `# OPTION...` for the program."""
+    text = path.read_text()
+    first, _, rest = text.partition("\n")
+    options = first[1:].split() if first.startswith("#") else []
+    return play(program, folder / f"home{n}", rest if options else text, *options, shots=folder / f"shots{n}")
 
 
 if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints what it saw, to write a new one
     folder = Path(sys.argv[1]).resolve()
     program = build(folder)
     with ThreadPoolExecutor(WORKERS) as pool:
-        for n, run in enumerate(pool.map(lambda job: play(program, folder / f"home{job[0]}", Path(job[1]).read_text(), shots=folder / f"shots{job[0]}"),
-                                         enumerate(sys.argv[2:]))):
+        for n, run in enumerate(pool.map(lambda job: played(folder, job[0], Path(job[1])), enumerate(sys.argv[2:]))):
             print(f"== {sys.argv[2 + n]}: exit {run.code}")
             print("\n".join(line for line in run.text.splitlines() if re.match(r"mark|state|stuck|pc_game: fast", line)))
             print(run.errors)
