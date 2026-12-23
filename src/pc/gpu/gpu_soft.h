@@ -84,6 +84,12 @@ int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
  * sees (Skip cutscene). Fills, transfers and drawing elsewhere go on. The game reads no VRAM back, so its state cannot depend on it. */
 void gpu_soft_set_unseen(int on);
 
+/* On (the default, and what gpu_soft_reset leaves alone), a polygon or line corner plus the drawing offset wraps to 11 signed bits, as in
+ * PCSX-Redux (R14). Off is 2.0's "Fix flicker" (docs/design-2.0/flicker.md, F4): with the wrap a shape far below the screen comes out torn
+ * across the picture while the lower display buffer is drawn. The size check comes before the offset and is the same either way. */
+void gpu_soft_set_offset_wrap(int on);
+int gpu_soft_offset_wrap(void);
+
 /* ---- the GPU ports ------------------------------------------------------------------------------------------ */
 
 /* GP0 (the draw and transfer port): decodes and executes the commands in words[0..count). Commands run back to
