@@ -2789,9 +2789,13 @@ def lane_reports(tree, report_path, own_task, out_dirs=None, out_paths=None):
             if not m and CUT_REPORT_RE.search(f.name):      # a long task's: its heading holds the name
                 try:
                     stem = task_stem_of(f.read_text(encoding="utf-8", errors="replace"), f)
-                except OSError:
+                except OSError as error:
+                    print(f"reportlint: note: {f}: a cut name, and the report cannot be read ({error}): its task is unknown", file=sys.stderr)
                     continue
                 m = REPORT_NAME_RE.match((stem or "") + "-report.md")
+                if not m or f.name != filenames.team_file(stem, "report"):
+                    print(f"reportlint: note: {f}: a cut name, and no heading that makes it: its task is unknown", file=sys.stderr)
+                    continue
             if not m or m.group(1) == own_name or f.resolve() == own_file:
                 continue
             try:

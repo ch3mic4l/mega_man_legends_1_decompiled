@@ -572,7 +572,11 @@ def wait_script_input(sha, command):
     if not RUNS_TESTS.search(' '.join(map(str, command))):
         return []
     test = subprocess.run(['git', 'show', f'{sha}:{WAIT_LOOKUP}'], cwd=ROOT, capture_output=True, text=True, errors='replace')
-    if test.returncode or 'MJSWAKE_SCRIPT' not in test.stdout:
+    if test.returncode:
+        print(f'mjs-submit: {WAIT_LOOKUP} not read at {sha} (git exit {test.returncode}: {test.stderr.strip()}): mjswake.py not sent, '
+              f'so {WAIT_TEST} fails in the job if it looks for it', file=sys.stderr)
+        return []
+    if 'MJSWAKE_SCRIPT' not in test.stdout:
         return []
     import gate
     if not Path(gate.WAKE).is_file():

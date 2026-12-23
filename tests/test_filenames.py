@@ -192,6 +192,22 @@ def test_a_long_report_of_another_task_is_the_lanes(tmp_path):
     assert branch == "lane" and sorted(r[0] for r in reports) == ["m7-" + "x" * 250 + f"{end} r1" for end in "12"]
 
 
+@pytest.mark.parametrize("state, words", [("no heading", "no heading that makes it"), ("another task's heading", "no heading that makes it"),
+                                          ("unreadable", "cannot be read")])
+def test_a_cut_report_without_its_task_is_named_and_not_guessed(tmp_path, capsys, state, words):
+    import reportlint
+    subprocess.run(["git", "init", "-q", "-b", "lane", str(tmp_path)], check=True)
+    (tmp_path / ".team").mkdir()
+    path = tmp_path / ".team" / filenames.team_file("m7-" + "x" * 250 + "-r1", "report")
+    if state == "unreadable":
+        path.mkdir()                    # read_text raises, for any user
+    else:
+        path.write_text(f"Worktree: {tmp_path}, branch lane, tip abc\n" + ("# m7-other r1: title\n" if "another" in state else ""))
+    assert reportlint.lane_reports(tmp_path, None, "m7-own r1")[0] == []
+    err = capsys.readouterr().err
+    assert str(path) in err and words in err
+
+
 BUILT = re.compile(r"""\}[-\w]*-(?:review-task|task|report|review)\.md""")
 
 

@@ -738,10 +738,16 @@ def test_a_test_job_gets_the_wait_script(tmp_path, monkeypatch, command, sent):
     assert mjs_run.wait_script_input(sha, command) == (['--input', str(script)] if sent else [])
 
 
-@pytest.mark.parametrize('body', [None, 'MJS_INPUTS'])
-def test_an_older_revision_submits_as_before(tmp_path, monkeypatch, body):
+def test_an_older_revision_submits_as_before(tmp_path, monkeypatch, capsys):
+    sha, _script = wait_repo(tmp_path, monkeypatch, 'MJS_INPUTS')
+    assert mjs_run.wait_script_input(sha, ['pytest']) == [] and capsys.readouterr().err == ''
+
+
+@pytest.mark.parametrize('body, rev', [(None, None), ('MJSWAKE_SCRIPT', '1' * 40)])
+def test_a_conftest_git_cannot_read_is_said(tmp_path, monkeypatch, capsys, body, rev):
     sha, _script = wait_repo(tmp_path, monkeypatch, body)
-    assert mjs_run.wait_script_input(sha, ['pytest']) == []
+    assert mjs_run.wait_script_input(rev or sha, ['pytest']) == []
+    assert f'tests/conftest.py not read at {rev or sha} (git exit 128' in capsys.readouterr().err
 
 
 def test_a_host_without_the_wait_script_says_so(tmp_path, monkeypatch, capsys):
