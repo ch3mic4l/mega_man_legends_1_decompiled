@@ -12,6 +12,7 @@ import json
 import os
 import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -38,6 +39,39 @@ def wait_ready(ready, guard=GUARD, poll=0.02):
         if time.monotonic() >= end:
             raise AssertionError(f"{NEVER} (not ready after {guard:g} s)")
         time.sleep(poll)
+
+
+HOLD = [sys.executable, "-c", "import sys; sys.stdin.read()"]        # for `held`: more arguments may follow, it reads none of them
+
+
+@contextlib.contextmanager
+def held(args, **kw):
+    """A helper process that lives until the TEST lets it go, never until a time has run out: ARGS must end at the end of its standard input
+    (`HOLD`, `cat`, a shell's `read`). Leaving the block, or `release(p)` in it, closes that pipe; so does the death of the test process."""
+    p = subprocess.Popen(args, stdin=subprocess.PIPE, **kw)
+    try:
+        yield p
+    finally:
+        try:
+            release(p)
+        finally:
+            if p.poll() is None:
+                p.kill()
+                p.wait()
+
+
+def release(p, guard=GUARD):
+    """Let a `held` process go and wait for its end. Its input is not read again, so a second call does nothing."""
+    p.stdin.close()
+    p.wait(guard)
+
+
+def lock_waited_for(pid):
+    """True while a process is blocked on a flock that PID holds, as the kernel lists it (/proc/locks: the waiters of lock `N:` are its
+    `N: ->` lines). PID is the process that took the lock."""
+    rows = [line.split() for line in Path("/proc/locks").read_text().splitlines()]
+    ours = {r[0] for r in rows if r[1] == "FLOCK" and r[4] == str(pid)}
+    return any(r[0] in ours and r[1] == "->" for r in rows)
 
 
 def run(args, *, mark, timeout, guard=GUARD, **kw):
@@ -118,6 +152,7 @@ class ReadyClock:
         self._base = time.monotonic()       # the value it stands still at
         self._since = self._base            # real time: where the guard counts from
         self._offset = None                 # set once: real time minus this clock's
+        self._never = NEVER
 
     def __getattr__(self, name):
         return getattr(time, name)
@@ -125,6 +160,13 @@ class ReadyClock:
     @property
     def started(self):
         return self._offset is not None
+
+    def hold(self, until, never):
+        """Stand still again, at the present value, until `until()` is true: a phase of the tool that a time would end lasts until the test
+        has done its part. NEVER: the guard's words if that does not come within the guard."""
+        self._base = self.monotonic()
+        self._ready, self._mark, self._never = until, None, never
+        self._since, self._offset = time.monotonic(), None
 
     def monotonic(self):
         now = time.monotonic()
@@ -137,8 +179,26 @@ class ReadyClock:
                 return self._base
             self._offset = now - self._base
             if not ready:
-                raise AssertionError(f"{NEVER} ({what} after {guard:g} s)")
+                raise AssertionError(f"{self._never} ({what} after {guard:g} s)")
         return now - self._offset
+
+
+class StepClock:
+    """Only `sleep` moves it, by what the tool asked for: a deadline the tool keeps by polling is measured in its own polls, however late the
+    machine runs them. The sleep is real too, so that other processes get on."""
+
+    def __init__(self):
+        self._now = 0.0
+
+    def __getattr__(self, name):
+        return getattr(time, name)
+
+    def monotonic(self):
+        return self._now
+
+    def sleep(self, seconds):
+        time.sleep(seconds)
+        self._now += seconds
 
 
 class HangClock(ReadyClock):

@@ -210,3 +210,64 @@ def test_started_nodes_reads_the_hooks_events(tmp_path):
     env = {"MERGETESTS_EVENTS": str(tmp_path / "events")}
     (tmp_path / "events").write_text('["start", "a::x[1 2]"]\n["finish", "a::x[1 2]"]\n["sta')
     assert ready_clock.started_nodes("a::x[1 2]")(env) and not ready_clock.started_nodes("a::x[1 2]", "a::y")(env)
+
+
+# --- m7-flaketest1fix3: phases that the test ends -----------------------------------------------------------------------------------
+
+def test_a_held_clock_stands_still_until_the_test_has_done_its_part():
+    go = []
+    clock = ready_clock.ReadyClock(lambda: True)
+    clock.monotonic()
+    clock.hold(lambda: bool(go), "the signal never came")
+    at = clock.monotonic()
+    time.sleep(0.2)
+    assert clock.monotonic() == at and not clock.started
+    go.append(1)
+    clock.monotonic()
+    time.sleep(0.05)
+    assert at + 0.05 <= clock.monotonic()
+
+
+def test_a_hold_that_is_never_ended_is_an_error_in_its_own_words():
+    clock = ready_clock.ReadyClock(lambda: True, guard=0.1)
+    clock.hold(lambda: False, "the signal never came")
+    time.sleep(0.2)
+    with pytest.raises(AssertionError, match=r"the signal never came \(not ready after 0.1 s\)"):
+        clock.monotonic()
+    clock.monotonic()                               # said once; then it runs, so that a clean-up ends
+
+
+def test_a_step_clock_counts_the_sleeps_only():
+    clock = ready_clock.StepClock()
+    time.sleep(0.1)
+    assert clock.monotonic() == 0
+    clock.sleep(0.05)
+    assert clock.monotonic() == 0.05
+
+
+def test_a_held_process_ends_when_it_is_released():
+    with ready_clock.held(ready_clock.HOLD + ["an argument"]) as p:
+        time.sleep(0.2)
+        assert p.poll() is None
+        ready_clock.release(p)
+        assert p.returncode == 0
+    with ready_clock.held(ready_clock.HOLD) as p:
+        pass
+    assert p.returncode == 0
+
+
+def test_a_waiter_is_told_from_a_failed_try_and_from_another_lock(tmp_path):
+    ours, other = str(tmp_path / "ours"), str(tmp_path / "other")
+    with ready_clock.held(["flock", ours, "cat"]) as a, ready_clock.held(["flock", other, "cat"]) as b:
+        for lock in (ours, other):
+            ready_clock.wait_ready(lambda: subprocess.run(["flock", "-n", lock, "true"]).returncode != 0)
+        assert not ready_clock.lock_waited_for(a.pid)                       # held, and tried without waiting: nobody waits
+        waiter = subprocess.Popen(["flock", ours, "true"])
+        try:
+            ready_clock.wait_ready(lambda: ready_clock.lock_waited_for(a.pid))
+            assert waiter.poll() is None and not ready_clock.lock_waited_for(b.pid)
+            ready_clock.release(a)
+            assert waiter.wait(ready_clock.GUARD) == 0
+        finally:
+            waiter.kill()
+            waiter.wait()

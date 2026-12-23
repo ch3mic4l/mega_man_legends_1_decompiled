@@ -1,4 +1,5 @@
 """tools/pc/san_test.py (the ASan+UBSan run): the pure parts and the setup errors, no sanitizer build needed."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -82,6 +83,8 @@ import time  # noqa: E402
 
 import smoke  # noqa: E402
 
+SIGNAL_WAIT = 60.0   # m7-harden6 r1: the generous upper bound of a wait for the runner's own exit or the game's death
+
 PROGRAMS = ["pc_selftest", "pc_gputest", "pc_gpusoft", "pc_gtetest", "pc_cdtest", "pc_xatest", "pc_xaplay", "pc_padtest",
             "pc_padinput", "pc_datatest", "pc_threadtest", "pc_libgtetest", "pc_sndtest", "pc_sputest", "pc_videotest", "pc_functest", "pc_cardtest",
             "pc_santest", "pc_launcher_demo",
@@ -160,42 +163,55 @@ def test_a_terminating_signal_stops_the_group_and_is_reported(tmp_path):
 def test_ci_local_style_group_kill_of_the_runner_leaves_nothing(tmp_path):
     """ci_local.sh's `on_signal`: TERM to the step's process group (the runner's; the child's session is not in it, the handler
     forwards), `sleep 2`, then KILL to the same group. Production timing (the default grace and signal grace) and a child that ignores
-    SIGINT: the child must be forcibly gone before that KILL, and the runner must have ended by itself (143), not been killed."""
-    pidfile = tmp_path / "pid"
-    child_py = "import signal, time; signal.signal(signal.SIGINT, signal.SIG_IGN); time.sleep(300)"
+    SIGINT: the runner's own SIGKILL must come before that KILL. Both times are read on the runner's clock, which only its own sleeps move
+    (ready_clock.StepClock): a machine that is late with the runner is late with ci_local.sh too, and is no fault of either. The runner
+    must end by itself (143)."""
+    pidfile, times = tmp_path / "pid", tmp_path / "times"
+    child_py = tmp_path / "child.py"
+    child_py.write_text(textwrap.dedent(f"""
+        import os, signal, time
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        with open({str(pidfile)!r} + ".new", "w") as f:             # armed: only now does the test know its pid
+            f.write(str(os.getpid()))
+        os.rename({str(pidfile)!r} + ".new", {str(pidfile)!r})
+        time.sleep(600)
+        """))
     script = textwrap.dedent(f"""
-        import sys
-        sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
-        import san_test, smoke
+        import json, os, sys
+        sys.path[:0] = [{str(ROOT / "tools" / "pc")!r}, {str(ROOT / "tests")!r}]
+        import ready_clock, san_test, smoke
+        san_test.time = clock = ready_clock.StepClock()
+        killpg, sent = os.killpg, {{}}
+        def recorded(pgid, sig):
+            sent.setdefault(int(sig), clock.monotonic())
+            killpg(pgid, sig)
+        os.killpg = recorded
         try:
-            san_test.run(["sh", "-c", {f"{sys.executable} -c '{child_py}' & echo $! > {pidfile}; wait"!r}], san_test.environment(), 120)
+            san_test.run(["sh", "-c", {f"{sys.executable} {child_py} & wait"!r}], san_test.environment(), 120)
         except smoke.Terminated as e:
+            with open({str(times)!r}, "w") as f:
+                json.dump([sent.get(2), sent.get(9)], f)
             sys.exit(128 + e.signum)
         """)
     runner = subprocess.Popen([sys.executable, "-c", script], start_new_session=True)
+    child = None
     try:
         child = wait_for(pidfile)
-        time.sleep(0.5)                      # let the child install its SIGINT handler
         assert alive(child)
         os.killpg(runner.pid, signal.SIGTERM)
-        time.sleep(2)                        # ci_local.sh: `sleep 2`
-        survivors = alive(child)
-        rc = runner.poll()
-        try:
-            os.killpg(runner.pid, signal.SIGKILL)   # ci_local.sh: `kill -KILL -- -$CHILD`
-        except ProcessLookupError:
-            pass
-        runner.wait(timeout=30)
-        assert not survivors, "the detached program group outlived ci_local's TERM + 2 s"
-        assert rc == 128 + signal.SIGTERM, f"the runner was still cleaning up when ci_local's KILL came (poll: {rc})"
-        assert gone(child)
+        assert runner.wait(timeout=SIGNAL_WAIT) == 128 + signal.SIGTERM
+        asked, forced = json.loads(times.read_text())
+        assert asked is not None and forced is not None, f"SIGINT at {asked}, SIGKILL at {forced}: the child was not forced"
+        assert forced - asked < 2, f"the forced kill came {forced - asked:.2f} s after the signal: ci_local's KILL comes after 2 s"
+        assert gone(child, SIGNAL_WAIT), "the detached program group outlived the runner"
     finally:
         try:
             os.killpg(runner.pid, signal.SIGKILL)
         except ProcessLookupError:
             pass
-        if pidfile.is_file() and pidfile.read_text().strip() and alive(int(pidfile.read_text())):
-            os.kill(int(pidfile.read_text()), signal.SIGKILL)
+        runner.wait()
+        if child and alive(child):
+            os.kill(child, signal.SIGKILL)
 
 
 # the nested topology of the game step: san_test.run() -> game_run.run() -> the game, three process groups in three sessions
@@ -249,15 +265,17 @@ def test_the_forced_kill_reaches_a_descendant_in_a_session_of_its_own(tmp_path):
             os.kill(child, signal.SIGKILL)
 
 
-SIGNAL_WAIT = 60.0   # m7-harden6 r1: the generous upper bound of each wait below (the runner's own exit, the game's death)
+GAME_GRACE = 2.0     # game_run.run's default: how long its cleanup after a timeout waits for the game
 
 
-@pytest.mark.parametrize("when", ["start", "mid-run", "timeout-cleanup"])
+@pytest.mark.parametrize("when", ["start", "mid-run", "timeout-cleanup", "timeout-cleanup-late"])
 def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, when):
     """The real run() around the real game_run.run() around a game (and a child of its own) that ignores SIGTERM, SIGINT and SIGHUP,
     in the production timing: ci_local.sh's TERM to the runner's group. The signal comes as soon as the game is up, in the middle of
-    the run, and in game_run's cleanup window after a 1 s timeout (2 s grace running: the game's mark says that its SIGTERM has
-    come). The timeout begins when the game is up (tests/ready_clock.py). The runner must end by
+    the run, and in game_run's cleanup after a 1 s timeout (the game's mark says that its SIGTERM has come). The timeout begins when the
+    game is up (tests/ready_clock.py). That cleanup is HELD: its clock stands still from its start until game_run itself has the signal, so
+    the 2 s grace cannot run out first however late this test is (`-late`: later than the whole grace); then the production deadlines run.
+    The outer runner's clock begins there too: its own forced kill would otherwise end the cleanup under test. The runner must end by
     itself (143), and the game and its child must then end with no help from this test: nothing else would ever stop them (they
     ignore every signal but SIGKILL, sleep 300 s and sit in sessions of their own), so their death proves game_run killed them.
     m7-harden6 r1 (a flake under merge load, t284 04:44: the runner had ended at 1.1 s, both game processes still listed): both waits
@@ -268,13 +286,27 @@ def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, 
     game = tmp_path / "game"
     game.write_text(STUBBORN_GAME % {"py": sys.executable, "pids": str(pids)})
     game.chmod(0o755)
-    timeout = 1.0 if when == "timeout-cleanup" else 120
+    cleanup = when.startswith("timeout-cleanup")
+    timeout = 1.0 if cleanup else 120
+    seen = tmp_path / "seen"                 # game_run's cleanup writes it when the signal has reached it
     inner = textwrap.dedent(f"""
         import sys
         sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
         sys.path.insert(0, {str(ROOT / "tests")!r})
         import game_run, ready_clock, smoke
-        game_run.time = ready_clock.ReadyClock(ready_clock.published({str(pids)!r}, 2))
+        game_run.time = clock = ready_clock.ReadyClock(ready_clock.published({str(pids)!r}, 2))
+        stop_group = game_run.stop_group
+        def held(pgid, grace, guard):
+            def arrived():
+                if guard.signum is None:
+                    return False
+                open({str(seen)!r}, "w").close()
+                return True
+            assert grace == {GAME_GRACE}
+            clock.hold(arrived, "the signal never reached game_run's cleanup")
+            stop_group(pgid, grace, guard)
+        if {cleanup}:
+            game_run.stop_group = held
         try:
             ok, msg = game_run.run({str(game)!r}, {timeout!r}, {str(tmp_path / "log")!r}, [])
         except smoke.Terminated as e:
@@ -283,7 +315,10 @@ def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, 
     outer = textwrap.dedent(f"""
         import sys
         sys.path.insert(0, {str(ROOT / "tools" / "pc")!r})
-        import san_test, smoke
+        sys.path.insert(0, {str(ROOT / "tests")!r})
+        import os, ready_clock, san_test, smoke
+        if {cleanup}:
+            san_test.time = ready_clock.ReadyClock(lambda: os.path.exists({str(seen)!r}))
         try:
             san_test.run([{sys.executable!r}, "-c", {inner!r}], san_test.environment(), 300)
         except smoke.Terminated as e:
@@ -296,8 +331,11 @@ def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, 
         victims = [int(x) for x in pids.read_text().split()]
         if when == "mid-run":
             time.sleep(1.5)
-        elif when == "timeout-cleanup":
+        elif cleanup:
             ready_clock.wait_ready(Path(f"{pids}.term").exists)
+            if when.endswith("-late"):
+                time.sleep(GAME_GRACE + 1)
+            assert not seen.exists()
         assert all(alive(v) for v in victims)
         t0 = time.monotonic()
         os.killpg(runner.pid, signal.SIGTERM)
@@ -308,6 +346,7 @@ def test_a_signal_to_the_runner_leaves_the_game_and_its_child_nowhere(tmp_path, 
         took = time.monotonic() - t0
         assert rc == 128 + signal.SIGTERM, f"the runner had not ended by itself {took:.1f} s after the signal (poll: {rc})"
         left = [v for v in victims if not gone(v, SIGNAL_WAIT)]
+        assert seen.exists() is cleanup, "the signal did not come during game_run's cleanup"
         assert not left, (f"{len(left)} of the game's processes were still alive {time.monotonic() - t0:.1f} s after the signal"
                           f" (the runner ended at {took:.1f} s): nothing stopped them")
     finally:
