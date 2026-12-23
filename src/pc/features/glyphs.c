@@ -92,6 +92,16 @@ void pc_glyph_art(const Glyph *glyph, u16 words[12][3]) {
     }
 }
 
+void pc_glyph_pixels(const Glyph *glyph, u16 words[12][3]) {
+    int y;
+    if (glyph->style != GLYPH_ORIGINAL) {
+        pc_glyph_art(glyph, words);
+        return;
+    }
+    for (y = 0; y < 12; y++)    /* on the page itself another picture may stand in its place */
+        memcpy(words[y], page ? originals[glyph->original][y] : gpu_soft_vram() + (ROW + y) * STRIDE + X + glyph->original * 3, 6);
+}
+
 static void move_cell(int i, Cell cell, int save) {
     int y;
     for (y = 0; y < 12; y++) {

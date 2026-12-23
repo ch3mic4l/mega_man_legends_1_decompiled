@@ -23,6 +23,9 @@ void pc_input_handle_event(const SDL_Event *event);
 u16 pc_input_mouse_mask(void);
 /* SDL button 1..32, wheel up/down 33/34, or zero. */
 int pc_input_mouse_source(u32 bit);
+/* The mouse button that is OK while a prompt is up, numbered likewise: its own, or Cross's while OK is not bound by itself. A wheel, which
+ * cannot be held, only when there is no button. */
+int pc_input_mouse_ok_source(void);
 /* Those of them that a mouse button bound to OK holds too. */
 u16 pc_input_mouse_ok_mask(void);
 /* A key or a gamepad button bound to OK went down. Without the focus it is no press. */

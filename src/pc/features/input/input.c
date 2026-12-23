@@ -278,6 +278,13 @@ int pc_input_mouse_source(u32 bit) {
     return 0;
 }
 
+int pc_input_mouse_ok_source(void) {
+    int cross = ok_bound ? MOUSE_NONE : pc_input_mouse_source(PC_PAD_CROSS);
+
+    if (ok_source != MOUSE_NONE && ok_source <= MOUSE_BUTTONS) return ok_source;
+    return cross != MOUSE_NONE && (cross <= MOUSE_BUTTONS || ok_source == MOUSE_NONE) ? cross : ok_source;
+}
+
 u16 pc_input_mouse_mask(void) {
     u16 mask = 0;
     int i;

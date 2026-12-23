@@ -340,6 +340,7 @@ static void on_skip_option(int before, int now) {
     } else if (now) {
         started = 1;
         pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
+        pc_skip_prompt_start();
     }
 }
 
