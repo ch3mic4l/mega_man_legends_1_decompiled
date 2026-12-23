@@ -812,7 +812,8 @@ def sheet(out):
     print("sheet: the mark stayed at a target for", spans, "passes")
 
 
-ROUTES = {"death": 2700, "kattelox": 23700, "road_stage10_shop": 30600, "attack": 91500}
+# route: passes to play; death goes on through the game over, the attract scene and the title
+ROUTES = {"death": 7000, "kattelox": 26700, "attack": 97000}
 
 
 def routes():
