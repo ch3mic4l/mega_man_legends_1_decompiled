@@ -1,12 +1,15 @@
 """The tests of the options that change play, for tools/pc/optionpairs.py (src/pc/features/options/option_checks.yaml, `used`): each gets one row of
 options as it was played on one route (optionpairs.Case) and says what is wrong with it. pytest does not collect them; tests/test_optionpairs.py
 feeds them made-up runs."""
+import math
 from pathlib import Path
+import re
 import struct
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
+import optionpairs as op  # noqa: E402
 import savesum_check  # noqa: E402
 
 PLACE = ("stage", "area", "x", "y", "z", "yaw")
@@ -100,3 +103,127 @@ def saved_anywhere(case):
     if all(int(case.without["passes"][-1][n]) == v for n, v in want.items()):
         out.append("without the option the game is there too, so this route does not show it")
     return out
+
+
+# --- the 2.0 controls -------------------------------------------------------------------------------------------------------------------------
+
+LOOKS = (590, 848)          # the passes of cd:14 in which the route `look` moves the mouse and the stick (config/pc_options_look.hands)
+HALF, TURN = 5, 4096        # a sensitivity of 100 %; a whole turn in the game's units
+STICK, DEAD = 72, 8000      # a pass at full deflection turns 72 units; the stick's dead zone (docs/pc-port.md, "The 2.0 actions")
+PITCH = 0x200               # how far up and down the game aims
+
+
+def looked(hands, settings):
+    """{since: (yaw, pitch)} of cd:14 with scheme 2.0, from what the hands do and the player's settings; the numbers are written down here. A hand
+    is felt from the second pass after its moment on; what is less than a unit waits for the next pass."""
+    mouse, stick = (int(settings.get(f"controls.{k}_sensitivity", HALF)) / HALF for k in ("mouse", "stick"))
+    down = -1 if settings.get("controls.invert_stick") == "on" else 1
+    moves = [(int(m[1]) + 2, int(m[5]), m[2], int(m[3]), int(m[4]))
+             for m in re.finditer(r"^cd:14\+(\d+) (look|stick) (-?\d+),(-?\d+) (\d+)$", hands, re.M)]
+    if {what for _, _, what, _, _ in moves} != {"look", "stick"}:
+        raise ValueError("the route's hands move no mouse or no stick")
+    out, yaw, pitch, left = {}, 0, 0, [0.0, 0.0]
+    for since in range(LOOKS[0], LOOKS[1] + 1):
+        for first, passes, what, x, y in moves:
+            if first <= since < first + passes:
+                size = math.hypot(x, y)
+                rate = (mouse, mouse) if what == "look" else (STICK * stick * (max(0, size - DEAD) / (32767 - DEAD)) ** 2 / size,) * 2
+                left = [left[0] + x * rate[0], left[1] - y * rate[1] * (down if what == "stick" else 1)]
+        whole = [int(v) for v in left]
+        left = [v - w for v, w in zip(left, whole)]
+        yaw, pitch = (yaw + whole[0]) % TURN, max(-PITCH, min(PITCH, pitch + whole[1]))
+        out[since] = (yaw, pitch)
+    return out
+
+
+def look_turns(case):
+    """The mouse and the right stick turn the player and aim by the settings' measure on every pass, a run goes the way he looks, and without the
+    scheme neither does anything."""
+    want = looked((ROOT / case.route["hands"]).read_text(), case.settings["options"])
+    run, off = ({int(p["since"]): p for p in r["passes"] if p["cd"] == "14"} for r in (case.run, case.without))
+    if not set(want) <= set(run) or not set(want) <= set(off) or 855 not in run:
+        return ["GAP: the first room is left before the last look"]
+    out = [f"cd:14+{s}: he looks at yaw {run[s]['yaw']} pitch {run[s]['pitch']}, not {yaw} {pitch}" for s, (yaw, pitch) in want.items()
+           if number(run[s], "yaw", "pitch") != (yaw, pitch)][:1]
+    if case.key == "controls.scheme":
+        out += [f"cd:14+{s}: without the scheme he looks at yaw {off[s]['yaw']} pitch {off[s]['pitch']}, not 0 0" for s in want
+                if number(off[s], "yaw", "pitch") != (0, 0)][:1]
+    x, z = (int(run[855][k]) - int(run[LOOKS[1]][k]) for k in "xz")
+    yaw = want[LOOKS[1]][0] * 2 * math.pi / TURN
+    along = math.degrees(math.acos(max(-1, min(1, -(x * math.sin(yaw) + z * math.cos(yaw)) / (math.hypot(x, z) or 1)))))
+    if math.hypot(x, z) < 60 or along > 2:
+        out.append(f"the run after it goes {x},{z}, which is {along:.0f} degrees off where he looks")
+    return out
+
+
+def heading_rounded(case):
+    """No mouse and no stick: the scheme keeps the heading between 0 and a turn (-256 becomes 3840), and nothing else is another one on any pass. The
+    bones of the player's picture are turned by it, so they are some units off (of 4096) at the marks, and only they."""
+    run, off, out = case.run, case.without, []
+    loose = {"ram", "pad", "pictures", "player", "yaw"}
+    if len(run["passes"]) != len(off["passes"]):
+        return [f"{len(run['passes'])} passes, not {len(off['passes'])}"]
+    for a, b in zip(run["passes"], off["passes"]):
+        wrong = [f"{k} {b[k]} -> {a[k]}" for k in b if k not in loose and a[k] != b[k]] + ([f"yaw {b['yaw']} -> {a['yaw']}"] if (int(a["yaw"]) - int(b["yaw"])) % TURN else [])
+        if wrong:
+            return [f"pass {b['pass']} cd:{b['cd']}+{b['since']}: {', '.join(wrong[:4])}"]
+    for mark in run["end"]["parts"]:
+        a, b = (r["end"]["parts"][mark]["player"] for r in (run, off))
+        for at in range(0, len(b), 2):
+            x, y = (int.from_bytes(p[at:at + 2], "little", signed=True) for p in (a, b))
+            if x != y and not (at in (0x56, 0x5E) and (x - y) % TURN == 0) and not (0x1A8 <= at < 0x428 and abs(x - y) <= 8):
+                out.append(f"mark {mark}: player+0x{at:X} {y} -> {x}")
+    return out[:4]
+
+
+# --- Skip cutscene, Mash through text -------------------------------------------------------------------------------------------------------------
+
+LUCK = {"rand_calls": "the scene run to its end rolls its random numbers, the game's own skip leaves them out",
+        "player+0x111..0x111": "the count of his blinking after a hit: one below 0 once a scene has run on"}
+FOUGHT = {"cd:21+1000", "cd:24+300"}    # of the route `ruin`: a fight with other random numbers. Who wins and what the story keeps is the same
+ENDS = ("flags", "pieces", "stage", "area", "hp", "gmode", "start", "msg", "ask", "title", "step")
+
+
+def scene_skipped(case):
+    """The scene of a new game is run to its end where the game's own skip leaves it out, and the game is in the same state after it."""
+    said = [re.findall(r"^pc_game: skip: (.*?): (\d+) passes", (op.ROOT / r["log"]).read_text(errors="replace"), re.M) for r in (case.run, case.without)]
+    if [what for what, _ in said[0]] != ["stage 00 scene 01 run fast"] or said[1]:
+        return [f"skipped: {said[0]}, without the option {said[1]}; want the first scene, once, run fast"]
+    waits = {**op.load_routes()[2], **LUCK}
+    marks = [m for m in case.route["marks"] if op.split_mark(m)[0] not in FOUGHT]
+    out = [f"not as without it: {f}" for f in op.at_marks(case.run, case.without, {**case.route, "marks": marks}, waits)]
+    for mark in FOUGHT & {op.split_mark(m)[0] for m in case.route["marks"]}:
+        at = [op.index_of(r, mark) for r in (case.run, case.without)]
+        if None in at:
+            out.append(f"GAP: the mark {mark} was not reached")
+            continue
+        a, b = case.run["passes"][at[0]], case.without["passes"][at[1]]
+        out += [f"mark {mark}: {k} {b[k]} -> {a[k]}" for k in ENDS if a[k] != b[k]]
+    return out
+
+
+TALK, POINTS, ANSWERS = "cd:15+8", 556, 568     # config/pc_options_talk.hands: Cross tapped on and on; then Right; then Cross again
+
+
+def text_mashed(case):
+    """Cross tapped all the way through a talk: it is over sooner, its question waits for a real answer, and what comes of it is the same."""
+    ends, out = [], []
+    for run, how in ((case.run, "with"), (case.without, "without")):
+        p, first = run["passes"], op.index_of(run, TALK)
+        asked = next((i for i, q in enumerate(p) if q["ask"] == "1"), None)
+        if first is None or asked is None or len(p) < first + ANSWERS + 60:
+            return [f"GAP: {how} the option the question never came"]
+        for i in range(asked, first + ANSWERS):
+            if (p[i]["ask"], p[i]["sel"], p[i]["msg"]) != ("1", "0" if i <= first + POINTS + 1 else p[i]["sel"], "1"):
+                return [f"{how} the option pass {p[i]['pass']}: the question is answered or moved before the player does: ask {p[i]['ask']} sel {p[i]['sel']} msg {p[i]['msg']}"]
+        if p[first + ANSWERS]["sel"] != "1":
+            out.append(f"{how} the option the second answer is not the chosen one")
+        over = next((i for i in range(first + ANSWERS, len(p)) if p[i]["msg"] == "0"), None)
+        if over is None or over > first + ANSWERS + 30:
+            return [*out, f"{how} the option the talk does not end with the answer"]
+        ends.append((asked - first, p[over + 1]))
+    (soon, a), (late, b) = ends
+    if soon > late / 2:
+        out.append(f"the question comes after {soon} passes, and after {late} without the option: the text was not mashed through")
+    same = ("flags", "pieces", "game", *PLACE, "hp", "gmode", "foes", "chapter", "step", "rand_calls")
+    return out + [f"after the talk {k} is {a[k]}, not {b[k]}" for k in same if a[k] != b[k]]

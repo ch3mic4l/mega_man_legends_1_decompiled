@@ -65,6 +65,13 @@ def test_a_default_that_is_greyed():
     assert not greyed and needs["g.f", "off"] == needs["g.f", "on"] == {"g.r": "high"}
 
 
+def test_a_value_alone_brings_only_what_it_needs():
+    """As the 2.0 controls: b, c and d each need a, and none of them another one."""
+    options = [(f"g.{k}", ["off", "on"], "off", "-") for k in "bcda"]
+    needs, _ = op.usable(options, lambda row: {k: "Needs a" for k in ("g.b", "g.c", "g.d") if row.get(k) == "on" and row.get("g.a") != "on"})
+    assert all(needs[f"g.{k}", "on"] == {"g.a": "on"} for k in "bcd") and needs["g.a", "on"] == {}
+
+
 def test_the_list_of_the_program():
     line = "g.a\toff|on\toff\tGame\tLabel\tnow\t-"
     options, left = op.listed(f"{line}\ng.r\t1..10\t5\tGame\tR\tnow\t-\ng.act\t-\t-\tGame\tA\tnow\t-")
@@ -109,7 +116,7 @@ def test_the_real_files_load():
         "{r: {from: 'cd:1+1', marks: x, leaves: {'cd:1+1 txt': ''}}}", "{r: {from: 'cd:1+1', marks: x, leaves: {txt: x}}}", "{r: {from: 'cd:1+1', marks: x, with: g.b}}",
         "{r: {from: 'cd:1+1', test: 'tests/optionpairs_rows.py::run_and_shoot', leaves: {'cd:1+1 txt': x}}}", "{r: {from: 'cd:1+1', marks: x, more: 1}}")),
     *(f"version: 1\noptions: {{g.a: {{kind: changes play, why: x, switch: {switch}}}}}" for switch in ("{}", "--x", "{on: x}", "{on: ''}", "{1: --x}")),
-    "version: 1\noptions: {g.a: {kind: draws only, why: x, quiet: 1}}",
+    "version: 1\noptions: {g.a: {kind: draws only, why: x, quiet: 1}}", "version: 1\noptions: {g.a: {kind: changes time, why: x, hidden: {'on': {g.b=on: w}}}}",
     *(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {same}}}}}" for same in ("{}", "auto", "{auto: ''}", "{on: x}", "{auto: 1}", ""))])
 def test_a_checks_file_that_is_not_sure_stops(tmp_path, text):
     path = tmp_path / "c.yaml"
@@ -178,6 +185,23 @@ def test_a_field_is_left_out_at_its_mark_only():
     assert found == ["mark cd:2+1: 1 differ: rng 1 -> 2"]
 
 
+@pytest.mark.parametrize("hands,count", [
+    ("# x\n\ncd:1+1 key O 9\n+5 tap K,4/12 40\ncd:1+2 click L 3\ncd:1+3 look -4,5 6\n+7 stick 20000,-1 8\n", 5), ("", 0), ("# x\n", 0), ("+5 key O 9\n", 0),
+    ("cd:1+1 key O\n", 0), ("cd:1+1 key O 0\n", 0), ("pass:4 key O 9\n", 0), ("cd:1+1 tap K 9\n", 0), ("cd:1+1 look 4 9\n", 0), ("cd:1+1 click R 9\n", 0),
+    ("cd:1+1 press O 9\n", 0), (None, 0)])
+def test_the_hands_of_a_route_are_counted_or_refused(tmp_path, hands, count):
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    if hands is not None:
+        (tmp_path / "p.hands").write_text(hands)
+    path = tmp_path / "r.yaml"
+    path.write_text("version: 1\ncard: {press: p, saves: s, files: 1}\nwaits: {}\nroutes: {a: {press: p.press, hands: p.hands, frames: 9, marks: ['cd:1+1']}}")
+    if count:
+        assert op.load_routes(path, tmp_path)[1]["a"]["hand_count"] == count
+    else:
+        with pytest.raises((op.SetupError, OSError)):
+            op.load_routes(path, tmp_path)
+
+
 def test_a_route_that_is_not_run_is_named():
     routes = {"a": {}, "b": {"after": "a"}, "c": {"after": None}}
     assert op.chosen(routes, None, False) == (["a", "b", "c"], {})
@@ -193,9 +217,9 @@ def test_a_mark_and_what_it_shows():
     assert op.split_mark("cd:9+20 title=2 hp=-10") == ("cd:9+20", {"title": "2", "hp": "-10"})
 
 
-# One pass line as the recorder writes it, copied here by hand: 59 fields.
+# One pass line as the recorder writes it, copied here by hand: 60 fields.
 LINE = ("P pass=1 vblank=9 cd=0 since=0 ram=00000000000000a1 pad=00000000000000a2 flags=00000000000000a3 pieces=00000000000000a4 player=00000000000000a5"
-        " game=00000000000000a6 pictures=00000000000000a7 start=0 foes=f0:14:30:-5:0:7:1:2:1,b3:9:0:1:2:3:0:0:0 stage=3 win=0 x=1055 y=-1 z=7936 yaw=3072 hp=80"
+        " game=00000000000000a6 pictures=00000000000000a7 start=0 pitch=0 foes=f0:14:30:-5:0:7:1:2:1,b3:9:0:1:2:3:0:0:0 stage=3 win=0 x=1055 y=-1 z=7936 yaw=3072 hp=80"
         " gmode=3 mode=0 msg=0 ask=0 sel=0 txt=0 stun=0 lock=0 fire=0 rand_calls=12 chapter=1 pending_chapter=-1 area=1 step=2 title=0 flag1a=0 flag0=1 flag4=0"
         " flag605=0 flag606=0 flag608=0 flag609=0 flag7e1=0 flag21=0 flag44=0 flag53=0 flag534=0 flag535=0 flag536=0 flag49=0 flag607=0 flag2a=0 flag44b=0"
         " flag563=0 flag4c8=0 wsel=0 flag604=0 flag521=0 jump=0")
@@ -206,7 +230,7 @@ AT_MARK = RECORD.replace("\nE 2", f"\nB player {'0a' * 0x5F4}\nB game {'01' * 0x
 
 def test_a_record_is_whole_or_refused():
     options, passes, end = op.parse_record(RECORD, ["g.a"], [])
-    assert options == {"g.a": ("off", "off")} and [p["ram"][-2:] for p in passes] == ["a1", "b1"] and end["pictures"] == 3 and len(passes[0]) == 59
+    assert options == {"g.a": ("off", "off")} and [p["ram"][-2:] for p in passes] == ["a1", "b1"] and end["pictures"] == 3 and len(passes[0]) == 60
     lines = RECORD.splitlines(keepends=True)
     for bad in ("", "".join(lines[:-1]), "".join(lines[1:]), "".join([lines[0], *lines[2:]]), RECORD + "x\n", RECORD.replace("E 2", "E 3"),
                 "".join([lines[0], lines[2], lines[1], lines[3]]), RECORD.replace("P pass=2", "Q pass=2"), lines[0] + f"E 0 0 0 {'c' * 16}\n",
@@ -215,6 +239,20 @@ def test_a_record_is_whole_or_refused():
             op.parse_record(bad, ["g.a"], [])
     with pytest.raises(ValueError, match="no line of the options g.b"):
         op.parse_record(RECORD, ["g.a", "g.b"], [])
+
+
+def test_the_summary_of_the_sound_is_the_one_the_program_prints():
+    """The words of audio.c's own format, its numbers counted up: a word more there is known before a run."""
+    text = (ROOT / "src/pc/sdl/audio.c").read_text()
+    text = text[text.index('"pc_game: audio: %" PRIu64 " frames over'):]
+    text = "".join(re.findall(r'"([^"]*)"|(?:PRIu64)', text[:text.index("s.frames_in")]))
+    count = itertools.count(1)
+    line = re.sub(r"%u|%", lambda _: str(next(count)), text).replace("\\n", "\n")
+    names = re.findall(r"(\d+)(?: (\w+))?", line)
+    found = op.AUDIO.findall(line)
+    assert len(found) == 1, line
+    assert found[0] == (names[0][0], next(n for n, w in names if w == "vblanks"), next(n for n, w in names if w == "dropped"), names[-1][0])
+    assert not op.AUDIO.findall(line.replace(" skipped", " skipped, 7 late"))
 
 
 def test_the_fields_are_those_of_the_recorder():
@@ -345,6 +383,33 @@ def test_a_value_that_is_the_same_here_has_to_be(auto, both, says):
     found = [f for row in ({"g.draw": "auto"}, {"g.draw": "auto", "g.time": "on"}) for _, f in op.judge(runs, checks, WAITS, row, ["r"], [], free)]
     assert any(says in f for f in found) if says else found == []
     assert op.judge(runs, checks, WAITS, {"g.draw": "on"}, ["r"], [], free) if says is None else True      # another value of it still has to show
+
+
+@pytest.mark.parametrize("runs,row,says", [
+    ({}, {"g.draw": "on", "g.by": "x"}, None),
+    ({"by_draw": made(pictures="p3")}, {"g.draw": "on", "g.by": "x"}, "g.draw=on has to show nothing beside g.by=x (`hidden` in the checks file), and does"),
+    ({}, {"g.draw": "on", "g.by": "y"}, "no picture is another one than with g.by=y, so nothing shows that g.draw ran"),
+    ({}, {"g.draw": "more", "g.by": "x"}, "no picture is another one than with g.by=x, so nothing shows that g.draw ran"),
+    ({"draw": made()}, {"g.draw": "on"}, "no picture is another one than with the defaults")])
+def test_a_value_hidden_beside_another_has_to_be_and_only_there(runs, row, says):
+    checks = {"g.draw": {"kind": "draws only", "hidden": {"on": {"g.by=x": "w"}}}, "g.by": {"kind": "draws only"}}
+    runs = {"none": made(), "draw": made(pictures="p1"), "by": made(pictures="p2"), "by_draw": made(pictures="p2"), **runs}
+    found = [f for _, f in op.judge(Runs(**runs), checks, WAITS, row, ["r"], [], free)]
+    assert any(says in f for f in found) if says else found == [], found
+
+
+@pytest.mark.parametrize("hidden,ends", [("{'on': {g.b=on: why}}", 0), ("{'on': {g.b=off: why}}", 2), ("{'off': {g.b=on: why}}", 2), ("{'on': {g.b=x: why}}", 2),
+                                         ("{'on': {g.c=on: why}}", 2), ("{'on': {g.a=on: why}}", 2), ("{'on': {g.b=on: ''}}", 2), ("{'on': {}}", 2), ("{}", 2),
+                                         ("{'on': {g.b: why}}", 2), ("{on: {g.b=on: why}}", 2)])
+def test_what_is_hidden_is_named_as_not_covered(tmp_path, monkeypatch, capsys, hidden, ends):
+    monkeypatch.setattr(op, "load_checks", lambda path, load=op.load_checks: load(patched(path)))
+
+    def patched(path):
+        path.write_text(path.read_text().replace("g.a: {kind: draws only, why: x}", f"g.a: {{kind: draws only, why: x, hidden: {hidden}}}"))
+        return path
+    code, said = command(tmp_path, monkeypatch, capsys, "", ["--list"], kinds=("draws only", "draws only"))
+    assert code == ends, said
+    assert ends or "not covered: what g.a=on draws beside g.b=on: why" in said.out
 
 
 @pytest.mark.parametrize("value,ends", [("'on'", 0), ("'off'", 2), ("maybe", 2)])
@@ -517,8 +582,12 @@ if mode in ("sanitizer", "late sanitizer"):
     print("x.c:1:2: runtime error: shift")
 if mode != "press":
     print("pc_game: press 1 cd:0+1 START down at pass=1")
+if mode not in ("no hand", "no hands"):
+    print("optionpairs: hand 1 key O at pass=1" + chr(10) + "optionpairs: hand 2 tap K at pass=1")
+if mode == "no hand":
+    print("optionpairs: hand 1 key O at pass=1")
 if mode != "no sound":
-    print("pc_game: audio: 100 frames over 9 ticks from tick 1 (2 vblanks); device 0 frames, " + ("3" if mode == "dropped" else "0") + " dropped; x cd_dropped 4")
+    print("pc_game: audio: 100 frames over 9 ticks from tick 1 (2 vblanks); device 0 frames, " + ("3" if mode == "dropped" else "0") + " dropped, 5 skipped; x cd_dropped 4")
 if mode != "early":
     print("pc_game: frames 5 reached")
 sys.exit(3 if mode in ("exit", "exit row") or mode == "only " + " ".join(row) else 0)
@@ -537,7 +606,7 @@ def one_run(tmp_path, mode, routes=("r",)):
     (tmp_path / "card").write_bytes(bytes(512))
     table = {}
     for n in routes:
-        table[n] = {"press": tmp_path / "p.press", "presses": 1, "frames": 5, "marks": ["cd:0+0"], "card_files": 1, "after": routes[0] if table else None}
+        table[n] = {"press": tmp_path / "p.press", "presses": 1, "hand_count": 2, "frames": 5, "marks": ["cd:0+0"], "card_files": 1, "after": routes[0] if table else None}
     (tmp_path / "work").mkdir()
     runner = op.Runner(stand_in(tmp_path, mode), "disc", tmp_path / "card", table, tmp_path / "work", 1, keys=["g.a"])
     if mode == "slow":
@@ -547,7 +616,7 @@ def one_run(tmp_path, mode, routes=("r",)):
 
 @pytest.mark.parametrize("mode,says", [
     ("", None), ("exit", "exit status 3"), ("slow", "did not end in time"), ("early", "last pass was not reached"), ("sanitizer", "sanitizer: runtime error"),
-    ("press", "1 of 1 presses never went down"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
+    ("press", "1 of 1 presses never went down"), ("no hand", "1 of 2 hands never came to their moment"), ("no hands", "2 of 2 hands never"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
     ("settings", "not as it was written"), ("settings broken", "cannot be read back"), ("no sound", "GAP: no summary of the sound"),
     ("no record", "GAP: the record"), ("cut", "GAP: the record"), ("blind", "GAP: no picture"), ("option", "but the game has ('on', 'off')"),
     ("no sound file", "GAP: a result is missing"), ("no card", "GAP: a result is missing"), ("no field", "GAP: the record: a pass line after pass 0: missing: flags"),
@@ -629,8 +698,9 @@ def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, k
     for name in ("build/pc/pc_game", "build/pc-san/pc_game", "disc"):
         (tmp_path / name).write_text("")
     (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    (tmp_path / "p.hands").write_text("# x\ncd:1+1 key O 9\n+4 tap K,4/12 40\n")
     (tmp_path / "r.yaml").write_text("version: 1\ncard: {press: p.press, saves: '', files: 2}\nwaits: {pass: x, vblank: x}\n"
-                                     f"routes: {{r: {{press: p.press, frames: 5, marks: ['cd:0+0 {mark}'], card_files: {files}}}}}")
+                                     f"routes: {{r: {{press: p.press, hands: p.hands, frames: 5, marks: ['cd:0+0 {mark}'], card_files: {files}}}}}")
     keys = [f"g.{k}" for k in "abc"[:len(kinds)]]
     (tmp_path / "checks.yaml").write_text("version: 1\noptions:\n" + "".join(f"  {k}: {{kind: {kind}, why: x}}\n" for k, kind in zip(keys, kinds)))
     (tmp_path / "table.c").write_text("".join(f'    [PC_OPT_{k[2:].upper()}] = {{.key = "{k}"}},\n' for k in keys) + "};\n")
@@ -961,6 +1031,127 @@ def test_continue_from_that_save_is_at_the_entrance():
     assert case({**want, "x": "610"}) == ["after Continue x=610, not 2822"]
     assert case({**want, "gmode": "1"}) == ["after Continue gmode=1, not 3"]
     assert case(want, want) == ["without the option the game is there too, so this route does not show it"]
+
+
+# --- the tests of the controls, of Skip cutscene and of Mash through text, the same way ---------------------------------------------------------------
+
+HANDS = {"hands": "config/pc_options_look.hands"}
+
+
+def looking(change=(), walk=None, **settings):
+    """The run of the route `look`: the numbers of a run that was watched (MJS 261223-032654-ebaf2a), or those of the settings."""
+    want, passes = rows.looked((ROOT / HANDS["hands"]).read_text(), settings), []
+    for since in range(580, 900):
+        yaw, pitch = want.get(since, want[590 if since < 590 else 848])
+        p = {**STATE, "cd": "14", "since": str(since), "x": "2822", "z": "-4833", "yaw": str(yaw), "pitch": str(pitch), **dict(change).get(since, {})}
+        if since >= 855:
+            p.update(x=str(2822 + (walk or (-157, -28))[0]), z=str(-4833 + (walk or (-157, -28))[1]))
+        passes.append(p)
+    return {"passes": passes}
+
+
+def still():
+    return {"passes": [{**p, "yaw": "0", "pitch": "0"} for p in looking()["passes"]]}
+
+
+def turned(run, off=None, key="controls.scheme", **settings):
+    case = Row(run, off or still())
+    case.key, case.route, case.settings = key, HANDS, {"options": settings}
+    return rows.look_turns(case)
+
+
+def test_the_look_is_what_the_hands_and_the_settings_say():
+    hands = (ROOT / HANDS["hands"]).read_text()
+    for settings, seen in (({}, {601: (0, 0), 602: (40, 0), 611: (400, 0), 715: (636, 0), 731: (907, 0), 764: (907, 219), 781: (907, 507), 802: (907, 512)}),
+                           ({"controls.mouse_sensitivity": "10"}, {602: (80, 0), 611: (800, 0), 731: (1307, 0), 781: (1307, 507)}),
+                           ({"controls.stick_sensitivity": "1"}, {611: (400, 0), 704: (410, 0), 731: (501, 0), 781: (501, 101), 811: (501, 301)}),
+                           ({"controls.invert_stick": "on"}, {731: (907, 0), 781: (907, -507), 802: (907, -488), 811: (907, -308)})):    # watched in the game, not made here
+        want = rows.looked(hands, settings)
+        assert {k: want[k] for k in seen} == seen, settings
+    with pytest.raises(ValueError, match="no mouse or no stick"):
+        rows.looked(hands.replace("look", "key"), {})
+
+
+def test_the_mouse_and_the_stick_turn_by_the_settings():
+    assert turned(looking()) == []
+    assert "yaw 416 pitch 0, not 403 0" in turned(looking(), key="controls.stick_sensitivity", **{"controls.stick_sensitivity": "1"})[0]
+    assert "yaw 40 pitch 0, not 80 0" in turned(looking(), **{"controls.mouse_sensitivity": "10"})[0]
+    assert "pitch 16, not 907 -16" in turned(looking(), **{"controls.invert_stick": "on"})[0]
+    assert turned(looking({620: {"yaw": "401"}})) == ["cd:14+620: he looks at yaw 401 pitch 0, not 400 0"]
+    assert turned(looking(), looking()) == ["cd:14+602: without the scheme he looks at yaw 40 pitch 0, not 0 0"]
+    assert turned(looking(), looking(), key="controls.mouse_sensitivity") == []     # there the scheme is on without the option too
+    assert "the run after it goes 0,-160, which is 80 degrees off" in turned(looking(walk=(0, -160)))[0]
+    assert "the run after it goes -15,-3" in turned(looking(walk=(-15, -3)))[0]
+    assert turned({"passes": looking()["passes"][:200]})[0].startswith("GAP: the first room is left")
+
+
+def heading(change=(), parts=(), n=5):
+    passes = [{**STATE, "pass": str(i), "yaw": "-256", **dict(change).get(i, {})} for i in range(1, n + 1)]
+    data = bytearray(0x5F4)
+    for at, value in {0x56: -256, 0x1A8: 3782, **dict(parts)}.items():
+        data[at:at + 2] = value.to_bytes(2, "little", signed=True)
+    return {"passes": passes, "end": {"parts": {"cd:21+1000": {"player": bytes(data)}}}}
+
+
+def test_the_scheme_in_a_fight_changes_only_how_the_heading_is_written():
+    said = lambda run: rows.heading_rounded(Row(run, heading()))  # noqa: E731
+    assert said(heading({3: {"yaw": "3840", "ram": "1", "player": "2"}}, {0x56: 3840, 0x1A8: 3784})) == []
+    assert said(heading({3: {"yaw": "3841"}})) == ["pass 3 cd:0+0: yaw -256 -> 3841"] and said(heading({3: {"hp": "70"}})) == ["pass 3 cd:0+0: hp 80 -> 70"]
+    assert said(heading({4: {"foes": "f0"}}))[0].startswith("pass 4 cd:0+0: foes") and said(heading(n=6)) == ["6 passes, not 5"]
+    assert said(heading(parts={0x56: 3839})) == ["mark cd:21+1000: player+0x56 -256 -> 3839"]
+    assert said(heading(parts={0x1A8: 3791})) == ["mark cd:21+1000: player+0x1A8 3782 -> 3791"] and said(heading(parts={0x1A6: 1})) == ["mark cd:21+1000: player+0x1A6 0 -> 1"]
+
+
+SKIPPED = "pc_game: skip: stage 00 scene 01 run fast: 2841 passes, 94.7 s of the game in 13.94 s\n"
+
+
+def skipped(tmp_path, change=(), fought=(), log=SKIPPED, off="", byte=(), marks=("cd:14+590 gmode=3", "cd:21+1000"), drop=0):
+    """Two marks: one before the fight, where all but the random numbers is the same, and one in it."""
+    runs = []
+    for name, text, one, two, data in (("run", log, {"rand_calls": "99", **dict(change)}, {"rand_calls": "99", "x": "9", **dict(fought)}, {0x111: 255, **dict(byte)}), ("off", off, {}, {}, {})):
+        (tmp_path / name).write_text(text)
+        player = bytearray(0x5F4)
+        for at, value in data.items():
+            player[at] = value
+        passes = [{**STATE, "cd": "14", "since": "590", "player": name, **one}, {**STATE, "cd": "21", "since": "1000", "player": name, **two}]
+        runs.append({"passes": passes[:2 - drop], "log": tmp_path / name, "end": {"parts": {"cd:14+590": {"player": bytes(player), "game": bytes(0x210)}}}})
+    case = Row(*runs)
+    case.route = {"marks": list(marks), "unequal": []}
+    return rows.scene_skipped(case)
+
+
+def test_a_scene_run_to_its_end_leaves_the_same_state(tmp_path):
+    assert skipped(tmp_path) == []
+    assert skipped(tmp_path, log="")[0].startswith("skipped: []") and skipped(tmp_path, log=SKIPPED * 2)[0].startswith("skipped: ")
+    assert skipped(tmp_path, off=SKIPPED)[0].startswith("skipped: ") and skipped(tmp_path, log=SKIPPED.replace("scene 01", "scene 02"))[0].startswith("skipped: ")
+    assert skipped(tmp_path, {"flags": "1"}) == ["not as without it: mark cd:14+590: 1 differ: flags 00000000000000a3 -> 1"]
+    assert skipped(tmp_path, {"x": "9"}) == ["not as without it: mark cd:14+590: 1 differ: x 1055 -> 9"]
+    assert skipped(tmp_path, byte={0x112: 1}) == ["not as without it: mark cd:14+590: 1 differ: player+0x112 00 -> 01"]
+    assert skipped(tmp_path, fought={"flags": "1"}) == ["mark cd:21+1000: flags 00000000000000a3 -> 1"]
+    assert skipped(tmp_path, fought={"hp": "1"}) == ["mark cd:21+1000: hp 80 -> 1"]
+    assert skipped(tmp_path, drop=1) == ["GAP: the mark cd:21+1000 was not reached"]
+
+
+def talk(ask, over=570, change=(), after=(), n=700):
+    """A talk whose question comes `ask` passes after its first tap: Right at 556, Cross at 568, and the box closes."""
+    passes = []
+    for i in range(-3, n):
+        p = {"cd": "15", "since": str(i + 8), "msg": str(int(i < over)), "ask": str(int(ask <= i < over)), "sel": str(int(558 <= i < over))}
+        passes.append({**STATE, "pass": str(i + 4), **p, **(dict(after) if i >= over else {}), **dict(change).get(i, {})})
+    return {"passes": passes}
+
+
+def test_text_that_is_mashed_through_ends_the_same():
+    said = lambda run, off=None: rows.text_mashed(Row(run, off or talk(538)))  # noqa: E731
+    assert said(talk(100)) == []
+    assert said(talk(538)) == ["the question comes after 538 passes, and after 538 without the option: the text was not mashed through"]
+    assert "with the option pass 124: the question is answered or moved" in said(talk(100, over=120))[0]
+    assert "with the option pass 204: the question is answered or moved" in said(talk(100, change={200: {"sel": "1"}}))[0]
+    assert said(talk(100, change={i: {"sel": "0"} for i in range(556, 570)})) == ["with the option the second answer is not the chosen one"]
+    assert said(talk(100, over=620)) == ["with the option the talk does not end with the answer"]
+    assert said(talk(100, after={"flags": "1"})) == ["after the talk flags is 1, not 00000000000000a3"] and said(talk(100, after={"x": "1"})) == ["after the talk x is 1, not 1055"]
+    assert said(talk(9999)) == said(talk(100, n=600)) == ["GAP: with the option the question never came"]
+    assert said(talk(100), talk(9999)) == ["GAP: without the option the question never came"]
 
 
 def test_the_shortest_set(monkeypatch):

@@ -12,6 +12,7 @@
 #         with: [OPTION, ...] the other options used on this route that the test judges together with this one
 #     An option without `used`, or two used on one route without `with`, is a failing GAP in each of its rows.
 # `switch`: {value: the program's own switch}, for an option whose row the program still greys while the feature can be had by a switch.
+# `hidden`: {value: {OPTION=VALUE: why}}, of an option that draws only: beside that other value this one shows nothing, which is checked.
 # `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
 version: 1
 options:
@@ -37,47 +38,104 @@ options:
         from: cd:14+640
         test: tests/optionpairs_rows.py::run_and_shoot
         twin: SQUARE
-        with: [game.save_anywhere]
+        with: [game.save_anywhere, game.skip_cutscenes]
   game.save_anywhere:
     kind: changes play
     why: it adds the row Save to START and opens the game's save screen from there (src/pc/features/start_menu_save.c); a load is at the area's entrance
     used:
       start:
         from: cd:14+600
+        with: [game.skip_cutscenes]
         marks: START has one row more, and nobody chooses it here
         leaves:
           cd:26+90 txt: the first page of START is written from the option's own text with the row Save, so the place the game has read up to is another one
       field:
         from: cd:14+720
         test: tests/optionpairs_rows.py::save_anywhere
-        with: [game.run_and_shoot]
+        with: [game.run_and_shoot, game.skip_cutscenes]
       again:
         from: cd:9+790
         test: tests/optionpairs_rows.py::saved_anywhere
   controls.scheme:
-    kind: changes time
-    why: trial
+    kind: changes play
+    why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
+    used:
+      look:
+        from: cd:14+600
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick, game.skip_cutscenes]
+      ruin:
+        from: cd:21+200
+        test: tests/optionpairs_rows.py::heading_rounded
+        with: [game.skip_cutscenes]
   controls.mouse_sensitivity:
-    kind: changes time
-    why: trial
+    kind: changes play
+    why: how far a count of the mouse turns, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      look:
+        from: cd:14+600
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.stick_sensitivity, controls.invert_stick, game.skip_cutscenes]
   controls.stick_sensitivity:
-    kind: changes time
-    why: trial
+    kind: changes play
+    why: how fast the right stick turns, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      look:
+        from: cd:14+700
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.mouse_sensitivity, controls.invert_stick, game.skip_cutscenes]
   controls.invert_stick:
-    kind: changes time
-    why: trial
+    kind: changes play
+    why: the right stick pushed up looks down, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      look:
+        from: cd:14+750
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity, game.skip_cutscenes]
   graphics.display:
     kind: draws only
-    why: trial
+    why: it makes the window as large as the screen (src/pc/sdl/video.c); the game's picture and its pace stay the same
   graphics.scaling:
     kind: draws only
-    why: trial
+    why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
+    hidden:
+      stretch:
+        graphics.display=fullscreen: the test's screen (SDL's dummy driver, 1024x768) has the picture's own 4:3, so there is nothing to stretch
   graphics.filter:
     kind: draws only
-    why: trial
+    why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)
+    hidden:
+      linear:
+        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter (docs/pc-port.md, "FSR 1")
   game.skip_cutscenes:
-    kind: changes time
-    why: trial
+    kind: changes play
+    why: START in a scene asks, and OK held for three seconds runs the scene to its end unseen (docs/pc-skip.md); without it START is the game's own skip
+    used:
+      start:
+        from: cd:12+140
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [game.save_anywhere]
+      ruin:
+        from: cd:12+90
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [controls.scheme]
+      field:
+        from: cd:12+140
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [game.run_and_shoot, game.save_anywhere]
+      look:
+        from: cd:12+140
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick]
+      talk:
+        from: cd:12+90
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [game.mash_text]
   game.mash_text:
-    kind: changes time
-    why: trial
+    kind: changes play
+    why: a face button finishes a line of text or goes on to the next (src/pc/features/mash_text.c); what the text says and what is answered stay the same
+    used:
+      talk:
+        from: cd:15+8
+        test: tests/optionpairs_rows.py::text_mashed
+        with: [game.skip_cutscenes]

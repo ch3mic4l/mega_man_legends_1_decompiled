@@ -14,7 +14,8 @@ What must hold for an option is its `kind` in src/pc/features/options/option_che
   changes time  the state at the route's marks is the same as with the defaults (config/pc_options_routes.yaml; waits and what they move left out)
   changes play  the same on every pass as without it on a route where it is not used, and before it is used; from there on the test its entry names for
                 that route judges this row (its settings, its recorded runs), or the state at the marks is the same. No such entry: a GAP
-A value under an entry's `same` has to run as the default does, pictures too; what it does elsewhere is printed as not covered.
+A value under an entry's `same` has to run as the default does, pictures too; what it does elsewhere is printed as not covered. One under `hidden` has to
+show nothing beside the value of the other option it names there (and something wherever that one is not set).
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
 same state at the marks), each `changes play` option (above), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
 exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than the defaults and its own options alone, the
@@ -121,10 +122,11 @@ def load_yaml(path, top):
 
 def load_checks(path=CHECKS, root=ROOT):
     """{key: {kind, why, used, switch, same}} of the checks file; `same`: {value: why the test's runs must show no difference from the default};
-    `used`: {route: {from, test or marks, twin, with, leaves}}, where an option that changes play acts; `switch`: {value: the program's own switch}."""
+    `used`: {route: {from, test or marks, twin, with, leaves}}, where an option that changes play acts; `switch`: {value: the program's own switch};
+    `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
         if "used" in e and (e["kind"] != "changes play" or not isinstance(e["used"], dict) or not e["used"]):
             raise SetupError(f"{path}: {key}: used: routes of a `changes play` option")
@@ -134,6 +136,12 @@ def load_checks(path=CHECKS, root=ROOT):
         same = e.get("same", {"-": "-"})
         if not isinstance(same, dict) or not same or not all(isinstance(t, str) and t.strip() for kv in same.items() for t in kv):
             raise SetupError(f"{path}: {key}: same: want VALUE: why, both as text")
+        hidden = e.get("hidden", {"-": {"a.b=c": "-"}})
+        if (not isinstance(hidden, dict) or not hidden or ("hidden" in e and e["kind"] != "draws only")
+                or not all(isinstance(v, str) and isinstance(beside, dict) and beside and all(re.fullmatch(r"[a-z0-9_.]+=\S+", str(o)) and str(o).split("=")[0] != key
+                                                                                              and str(w or "").strip() for o, w in beside.items())
+                           for v, beside in hidden.items())):
+            raise SetupError(f"{path}: {key}: hidden: want VALUE: {{OTHER=VALUE: why}}, for an option that draws only")
         for route, use in e.get("used", {}).items():
             if (not isinstance(use, dict) or not set(use) <= {"from", "test", "marks", "twin", "with", "leaves"} or ("test" in use) == ("marks" in use)
                     or not MOMENT.fullmatch(str(use.get("from"))) or not str(use.get("test", use.get("marks")) or "").strip()
@@ -268,7 +276,7 @@ def usable(options, ask):
     while grown and reason:     # a value whose need has a need of its own is found in a later turn
         grown = False
         for key, v in sorted(reason):
-            for (other, w), more in sorted(needs.items()):
+            for (other, w), more in sorted(needs.items(), key=lambda n: (len(n[1]), n[0])):     # the fewest options first
                 row = {**more, other: w}
                 if other != key and key not in row and not ask({**row, key: v}):
                     needs[key, v] = row
@@ -559,8 +567,9 @@ class Runner:
             found.append(f"{presses - len(down)} of {presses} presses never went down, first: "
                          f"{min(set(range(1, presses + 1)) - down, default='?')}")
         moved = {int(n) for n in re.findall(r"^optionpairs: hand (\d+) .* at pass=", text, re.M)}
-        if moved != set(range(1, route["hand_count"] + 1)):
-            found.append(f"{route['hand_count'] - len(moved)} of {route['hand_count']} hands never came to their moment")
+        hands = route.get("hand_count", 0)
+        if moved != set(range(1, hands + 1)):
+            found.append(f"{hands - len(moved)} of {hands} hands never came to their moment")
         if mine() != old:
             found.append(f"files of 1.0 changed: {sorted(set(mine().items()) ^ set(old.items()))[0][0]}")
         try:
@@ -826,6 +835,12 @@ def ahead(runner, checks, row, names, ask):
         pass        # judge comes to the same place and says it
 
 
+def hidden_by(checks, row, key):
+    """OPTION=VALUE of the row beside which this value has to show nothing, or None."""
+    held = {f"{k}={v}" for k, v in row.items()}
+    return next((o for o in checks[key].get("hidden", {}).get(row[key], {}) if o in held), None)
+
+
 def judge(runner, checks, waits, row, names, singles, ask):
     """[(route, finding)] of a row; `singles`: the rows of one option, whose dropped sound a row that holds them may reach."""
     out = []
@@ -876,6 +891,9 @@ def judge(runner, checks, waits, row, names, singles, ask):
         if row[key] in checks[key].get("same", {}):
             if not same:
                 out.append(("all", f"{key}={row[key]} has to be as {show(less)} here (`same` in the checks file), and is not"))
+        elif by := hidden_by(checks, row, key):
+            if not same:
+                out.append(("all", f"{key}={row[key]} has to show nothing beside {by} (`hidden` in the checks file), and does"))
         elif same:
             out.append(("all", f"GAP: {'no picture' if draws else 'nothing'} is another one than with {show(less)}, so nothing shows that {key} ran"))
     return out
@@ -1011,6 +1029,10 @@ def main(argv=None):
             if (key, value) not in needs or value == default[key]:
                 raise SetupError(f"{a.checks}: {key}: same: {value} is no value that can be used besides the default")
             left[f"{key}={value} where it is not as the default"] = checks[key]["same"][value]
+        for key, value, other, why in ((k, v, o, w) for k, e in checks.items() for v, beside in e.get("hidden", {}).items() for o, w in beside.items()):
+            if (key, value) not in needs or value == default[key] or tuple(other.split("=", 1)) not in needs or other in {f"{k}={v}" for k, v in default.items()}:
+                raise SetupError(f"{a.checks}: {key}: hidden: {value} beside {other}: want two values that can be used, both besides the default")
+            left[f"what {key}={value} draws beside {other}"] = why
         by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", p.stdout, re.M))
         print(f"optionpairs: {len(options)} options; {len(singles)} values besides the defaults can be used; rows: the defaults, {len(singles)} alone, {len(pairs)} for the other pairs (seed {SEED})")
         for i, row in enumerate([{}, *singles, *pairs]):
