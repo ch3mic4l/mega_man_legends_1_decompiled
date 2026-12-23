@@ -1,4 +1,4 @@
-# trial
+# The keyboard, mouse and stick of the route that needs them (docs/pc-port.md, "Options together")
 cd:12+150 key O 130
 cd:14+600 look 40,0 10
 cd:14+650 click L 12

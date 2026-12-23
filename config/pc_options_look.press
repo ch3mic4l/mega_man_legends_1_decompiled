@@ -1,4 +1,4 @@
-# trial
+# New Game, START in the intro scene, then the first room; what turns the player there is in pc_options_look.hands. Button timings only; no game data.
 # Inherited forges: none
 cd:9+400 START
 cd:9+480 DOWN,4

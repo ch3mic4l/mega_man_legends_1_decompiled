@@ -77,14 +77,14 @@ routes:
     after: field
     card_files: 2
   look:
-    what: trial
+    what: New Game, in the first room the mouse, a click and the right stick turn the player and aim, then a run
     press: config/pc_options_look.press
     hands: config/pc_options_look.hands
     frames: 8700
     marks: ["cd:14+590 gmode=3 area=1", "cd:14+690 gmode=3", "cd:14+745 gmode=3", "cd:14+795 gmode=3", "cd:14+900 gmode=3"]
   talk:
-    what: trial
+    what: New Game, a talk with a choice, Cross tapped all the way through it
     press: config/pc_options_talk.press
     hands: config/pc_options_talk.hands
-    frames: 4500
+    frames: 8000
     marks: ["cd:14+68 msg=1"]
