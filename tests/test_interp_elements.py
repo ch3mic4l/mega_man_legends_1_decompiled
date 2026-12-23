@@ -108,7 +108,7 @@ def capture(pairs, joined=None, failures=0, shadow=None):
             f"no_step_owner={1 if site == 'shadow' else 0}/{1 if site == 'shadow' else 0} no_record={1 if site == 'shadow' else 0}/"
             f"{1 if site == 'shadow' else 0} unknown_owner=0/0 full=0/0")
         lines.append(row)
-    lines.append(f"N9 frames=9 pairs={len(pairs)} retakes=1 shadow_pairs=1 queue_pairs=1 failures={failures}")
+    lines.append(f"N9 frames=9 pairs={len(pairs)} retakes=1 shadow_pairs=1 queue_pairs=1 queue_most=2 failures={failures}")
     return ("\n".join(lines) + "\n").encode()
 
 
@@ -142,9 +142,23 @@ def test_require(monkeypatch, capsys):
         elements.require(good, "test", measure=False)
     # A listed move passes with its cause, only at its own pass and size; a listed move the run lacks is red.
     monkeypatch.setitem(elements.LIMITS, "test", {("shadow", "00/00"): 39})
-    monkeypatch.setitem(elements.REVIEWED, ("test", "shadow", "00/00", 6, 40), "the planted cause")
+    monkeypatch.setitem(elements.REVIEWED, ("test", "shadow", "00/00", 6, 40), (1, "placed", "the planted cause"))
     elements.require(good, "test", measure=False)
-    assert "listed9 test shadow 00/00 6 40 1 the planted cause" in capsys.readouterr().out
+    assert "listed9 test shadow 00/00 6 40 1 placed: the planted cause" in capsys.readouterr().out
+    # ... and only as the class it is listed as (the capture moves x: not the ground's y), and as often as listed.
+    for wrong in ((1, "ground", "x"), (2, "placed", "x"), (1, "nonsense", "x"), (1, "placed", "")):
+        monkeypatch.setitem(elements.REVIEWED, ("test", "shadow", "00/00", 6, 40), wrong)
+        with pytest.raises(ValueError):
+            elements.require(good, "test", measure=False)
+    monkeypatch.setitem(elements.REVIEWED, ("test", "shadow", "00/00", 6, 40), (1, "placed", "the planted cause"))
+    # The classes, on pair values: old x y z, new x y z, then the data.
+    still = [0] * 6
+    assert elements.fits("shadow", "ground", 40, [5, -1, 5, 45, 32767, 5] + still)
+    assert not elements.fits("shadow", "ground", 40, [5, -1, 5, 46, 32767, 5] + still)   # x moved too far with it
+    assert not elements.fits("shadow", "ground", 40, [5, -1, 5, 5, 39, 5] + still)       # y inside the limit: no snap
+    assert not elements.fits("sprite", "ground", 40, [5, -1, 5, 5, 99, 5] + still)       # only a shadow lies on the ground
+    assert elements.fits("shadow", "placed", 40, [5, 0, 5, 5, 0, 46] + still)
+    assert not elements.fits("shadow", "placed", 40, [5, 0, 5, 5, 99, 45] + still)
     for other in (capture([(5, 12), (7, 40)]), capture([(5, 12), (6, 41)]), capture([(5, 12)])):
         with pytest.raises(ValueError):
             elements.require(other, "test", measure=False)
@@ -154,7 +168,7 @@ def test_require(monkeypatch, capsys):
 
 
 def test_require_plant_and_scenes():
-    out, err = b"N9 frames=9 pairs=1 retakes=1 shadow_pairs=1 queue_pairs=1 failures=3\n", b"N9 mismatch pass=4 line=7\n"
+    out, err = b"N9 frames=9 pairs=1 retakes=1 shadow_pairs=1 queue_pairs=1 queue_most=2 failures=3\n", b"N9 mismatch pass=4 line=7\n"
     elements.require_plant("x", 2, out, err)
     for code, stdout, stderr in ((0, out, err), (2, out, b""), (2, b"", err), (-6, out, err),
                                  (2, out.replace(b"failures=3", b"failures=0"), err)):
@@ -182,5 +196,5 @@ def test_limits_cover_both_routes():
         assert table, route
         for (site, kind), limit in table.items():
             assert site in elements.SITES and re.fullmatch(r"[0-9a-f]{2}/[0-9a-f]{2}", kind) and limit >= 0
-    for (route, site, kind, tick, step), cause in elements.REVIEWED.items():
-        assert step > elements.LIMITS[route][site, kind] and cause
+    for (route, site, kind, tick, step), (count, cause, text) in elements.REVIEWED.items():
+        assert step > elements.LIMITS[route][site, kind] and count >= 1 and cause in ("ground", "placed", "unknown") and text

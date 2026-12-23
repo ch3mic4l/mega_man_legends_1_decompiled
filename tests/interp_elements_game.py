@@ -24,11 +24,46 @@ STEP = re.compile(r"^(\s*)(PS1_FN\(ObjCallR?, .*\)\((\w+)\);)$", re.M)
 # move is red unless REVIEWED lists it with its cause. A kind the run shows
 # and this table lacks is red, and so is a listed kind the run lacks.
 LIMITS = {
-    "kattelox": {},
-    "death": {},
+    "kattelox": {
+        ("billboard", "10/81"): 101, ("billboard", "80/00"): 12, ("billboard", "80/02"): 0, ("billboard", "80/05"): 0,
+        ("billboard", "80/06"): 14, ("billboard", "80/07"): 8, ("billboard", "80/09"): 0, ("billboard", "80/82"): 0,
+        ("billboard", "80/83"): 5, ("billboard", "a0/00"): 12, ("billboard", "a0/06"): 0, ("billboard", "a0/07"): 8,
+        ("billboard", "a0/09"): 13,
+        ("shadow", "00/00"): 44, ("shadow", "20/03"): 48, ("shadow", "20/05"): 4, ("shadow", "20/11"): 0,
+        ("shadow", "20/1f"): 4, ("shadow", "20/25"): 3, ("shadow", "20/35"): 0, ("shadow", "40/02"): 32,
+        ("shadow", "40/04"): 16, ("shadow", "40/05"): 147, ("shadow", "40/08"): 2, ("shadow", "e0/0d"): 52,
+        ("sprite", "80/87"): 68, ("stage", "80/87"): 69,
+    },
+    "death": {
+        ("billboard", "60/06"): 32, ("billboard", "80/02"): 0, ("billboard", "80/08"): 7, ("billboard", "80/83"): 2,
+        ("shadow", "00/00"): 37, ("shadow", "20/00"): 16, ("shadow", "20/03"): 20, ("shadow", "20/1f"): 4,
+        ("shadow", "20/28"): 0, ("shadow", "20/2b"): 0, ("shadow", "40/05"): 0, ("shadow", "60/06"): 32,
+    },
 }
-# (route, site, kind, pass, move) -> cause
-REVIEWED = {}
+# (route, site, kind, pass, move) -> (how many, class, cause). The class is checked against the pair's own values
+# (fits), so a listed pass cannot excuse another kind of move:
+#   ground  a shadow's y is the height of the ground under its actor: y alone steps, x and z stay inside the limit
+#           (32767 is the game's "no ground here");
+#   placed  the owner itself was put elsewhere: x or z steps over the limit;
+#   unknown shown as it is.
+# A listed move explains a snap. It never grants permission to interpolate.
+GROUND = "the ground under the actor changes height (y only)"
+NO_GROUND = "the ground lookup answers 32767, no ground under the actor (y only)"
+SCENE = "the st00 scene puts the actor elsewhere; the store is not named, shown as it is"
+REVIEWED = {
+    ("kattelox", "shadow", "00/00", 9856, 72): (1, "unknown", "z steps 72, twice the walk's 36; cause unknown, shown as it is"),
+    **{("kattelox", "shadow", "00/00", t, 192): (1, "ground", GROUND) for t in (4673, 7385, 8884)},
+    ("kattelox", "shadow", "00/00", 22272, 4584): (1, "placed", "src/ovl/st03/area_spawns_and_forest_scenes.c:970 "
+                                                   "Stg_step_forest_arrival_scene, state 2 (N8's row of this pass)"),
+    **{("kattelox", "shadow", "20/03", t, 128): (1, "ground", GROUND) for t in (1387, 1494, 1589)},
+    **{("kattelox", "shadow", "40/05", t, 32768): (1, "ground", NO_GROUND) for t in (17508, 17597, 17615)},
+    ("kattelox", "shadow", "40/05", 16190, 7168): (1, "placed", "src/ovl/st00/scene_cues.c:398 St00_cue_set_actor_modes_8_and_0 "
+                                                   "(N8's row of this pass: z by 651), and the ground there is 7168 higher"),
+    **{("kattelox", "shadow", "40/05", t, 7168): (1, "ground", GROUND) for t in (16684, 16745)},
+    **{("kattelox", "shadow", "40/08", t, step): (1, "placed", SCENE) for t, step in ((15697, 384), (16549, 127), (16988, 448))},
+    ("death", "shadow", "20/00", 5095, 32768): (1, "ground", NO_GROUND),
+    ("death", "shadow", "20/03", 1387, 128): (1, "ground", GROUND),
+}
 
 # One wrong join each; the observer must go red on every one.
 PLANT_AT = "    unsigned why = PC_ELEMENT_NO_RECORD;\n"
@@ -115,6 +150,16 @@ def move(site, values):
     return step
 
 
+def fits(site, cause, limit, values):
+    """Does a listed move's class describe these pair values?"""
+    dx, dy, dz = (abs(a-b) for a, b in zip(values[0:3], values[3:6]))
+    if cause == "ground":
+        return site == "shadow" and dy > limit and max(dx, dz) <= limit
+    if cause == "placed":
+        return max(dx, dz) > limit
+    return cause == "unknown"
+
+
 def require(output, route, measure=None):
     """Judge one audit run. Returns the parsed figures; raises on any doubt."""
     if measure is None:
@@ -123,7 +168,7 @@ def require(output, route, measure=None):
     moves = defaultdict(Counter)   # (site, kind) -> move -> count
     events = defaultdict(Counter)  # (site, kind) -> (pass, move) -> count
     pairs = Counter()
-    raw = {}
+    raw = defaultdict(list)
     still = set()
     for line in output.decode().splitlines():
         if line.startswith("pair9 "):
@@ -133,7 +178,7 @@ def require(output, route, measure=None):
             step = move(site, list(map(int, values)))
             moves[site, kind][step] += 1
             events[site, kind][int(tick), step] += 1
-            raw.setdefault((site, kind, int(tick), step), " ".join(values))
+            raw[site, kind, int(tick), step].append(list(map(int, values)))
             pairs[site] += 1
         elif line.startswith("still9 "):
             _, site, kind, count = line.split()
@@ -184,7 +229,7 @@ def require(output, route, measure=None):
             print("hist9", route, site, kind, " ".join(f"{step}:{n}" for step, n in sorted(hist.items())))
             for (tick, step), n in sorted(events[site, kind].items(), key=lambda e: (-e[0][1], e[0][0]))[:24]:
                 if step > 64:
-                    print("big9", route, site, kind, tick, step, n, "values", raw[site, kind, tick, step])
+                    print("big9", route, site, kind, tick, step, n, "values", *raw[site, kind, tick, step][0])
             continue
         if (site, kind) not in limits:
             raise ValueError(("unmeasured kind", route, site, kind, largest))
@@ -192,10 +237,13 @@ def require(output, route, measure=None):
         listed = 0
         for (tick, step), n in sorted(events[site, kind].items()):
             if step > limit:
-                cause = REVIEWED.get((route, site, kind, tick, step))
-                if not cause:
+                count, cause, text = REVIEWED.get((route, site, kind, tick, step), (0, "", ""))
+                if not text:
                     raise ValueError(("move over the limit", route, site, kind, tick, step, limit))
-                print("listed9", route, site, kind, tick, step, n, cause)
+                if count != n or not all(fits(site, cause, limit, values) for values in raw[site, kind, tick, step]):
+                    raise ValueError(("listed move of another count or class", route, site, kind, tick, step, n,
+                                      raw[site, kind, tick, step]))
+                print("listed9", route, site, kind, tick, step, n, cause + ":", text)
                 listed += n
         print("moves9", route, site, kind, "joined", sum(hist.values()), "max", largest, "limit", limit, "listed", listed)
     if not measure:
