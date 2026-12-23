@@ -1,0 +1,331 @@
+"""Real shots at real targets against the sight (docs/pc-port.md, "2.0 aim").
+
+Run in a disposable MJS game-data checkout after configuring pc_game. The
+replay copy steers the mouse at the nearest target the game has registered,
+keeps the player alive and fires; the game launches and ends every shot.
+"""
+from concurrent.futures import ThreadPoolExecutor
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import crosshair as base
+
+LOGS = base.BUILD / "foes"
+
+PROBE = r"""
+#include "crosshair.h"
+#include "gamedb.h"
+#include <math.h>
+#include <stdio.h>
+#define ENV(name) (getenv(name) ? atoi(getenv(name)) : 0)
+extern u8 Pool_child_effect_records[];
+extern s8 Game_stage[];
+u8 *Nearobj_lookup_id(s32 id);
+extern int foe_mark(int *x, int *y);
+static int foe_id = -1;
+static unsigned foe_t;
+
+static int foe_row(unsigned k) {
+    return spheres[k].link >> 24 >= 0x20 && sphere_values[k] >> 24 != 0 &&
+           ((Nearobj_pair_class_masks[spheres[k].flags >> 13] << 2) & 0x80);
+}
+
+/* The look that turns the muzzle's line onto the nearest target. */
+void foe_look(float *dx, float *dy);
+void foe_look(float *dx, float *dy) {
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    int slot = ENV("SLOT"), best = -1;
+    s16 muzzle[3];
+    double nearest = 1e9;
+    if (pc_hooks_frames_completed() < (unsigned)ENV("BEGIN") + 100) return;
+    memcpy(muzzle, slot == 1 ? &PLW_U8(0x3E0) : &PLW_U8(0x3C8), 6);
+    for (unsigned k = 0; k < sphere_count; k++) {
+        if (!foe_row(k)) continue;
+        double d = hypot(spheres[k].x - pl->pos.x, spheres[k].z - pl->pos.z);
+        if ((int)(spheres[k].link >> 24) == foe_id) d -= 400;
+        if (d < nearest) { nearest = d; best = (int)k; }
+    }
+    if (best < 0) { *dx = 1; return; }
+    foe_id = (int)(spheres[best].link >> 24);
+    double x = spheres[best].x - muzzle[0], y = spheres[best].y - muzzle[1], z = spheres[best].z - muzzle[2];
+    double flat = hypot(x, z), aside = ENV("ASIDE");
+    if (flat < 1) return;
+    double ax = x + aside * z / flat, az = z - aside * x / flat;
+    double pitch = atan2(y, flat) * 2048 / M_PI;
+    if (slot == 10) {
+        double speed = Weapon_get_slot_range(Player_work, slot), miss = 1e9;
+        for (int p = -512; p <= 512; p += 4) {
+            double a = (p - 128) * M_PI / 2048, n = flat / (speed * cos(a));
+            double m = fabs(speed * sin(a) * n + n * (n + 1) - y);
+            if (m < miss) { miss = m; pitch = p; }
+        }
+    }
+    int turn = ((int)lround(atan2(-ax, -az) * 2048 / M_PI) - pl->rot.y) & 0xFFF;
+    if (turn > 2048) turn -= 4096;
+    PcAimCrosshair aim;
+    pc_aim_crosshair(&aim);
+    *dx = (float)turn;
+    *dy = -(float)(lround(pitch) - aim.pitch);
+}
+
+void foe_watch(void);
+void foe_watch(void) {
+    unsigned pass = pc_hooks_frames_completed(), begin = (unsigned)ENV("BEGIN");
+    int slot = ENV("SLOT"), x, y;
+    if (getenv("GENERATE")) return;
+    foe_t = pass;
+    if (pass >= begin) ((PL_WORK *)Player_work)->life = ((PL_WORK *)Player_work)->life_max; /* staged: he does not die */
+    if (slot != 1 && pass == begin) {
+        extern void Stage_sync_player_sounds(void);
+        PLW_U8(0x170) = PLW_U8(0x172) = (u8)slot;
+        Stage_sync_player_sounds();
+        PLW_U8(0x44F) = 1;
+        Player_work[0x4FA + slot * 8] = 200;
+        Player_work[0x4FB + slot * 8] = 0;
+    }
+    if (getenv("DRAW")) {
+        u8 before[1024];
+        memcpy(before, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(before));
+        PcGte gte = pc_gte;
+        clock_t clock_start = clock();
+        pc_crosshair_capture();
+        double us = 1e6 * (double)(clock() - clock_start) / CLOCKS_PER_SEC;
+        if (memcmp(before, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(before))) fprintf(stderr, "scratch changed at %u\n", pass), abort();
+        if (memcmp(&gte, &pc_gte, sizeof(gte))) fprintf(stderr, "GTE changed at %u\n", pass), abort();
+        if (pass >= begin) {
+            int shown = foe_mark(&x, &y);
+            fprintf(stderr, "MARK %u %d %d %d %.1f %u %u\n", pass, shown, shown ? x : 0, shown ? y : 0, us, sphere_count, solid_count);
+            no_targets = 1;
+            pc_crosshair_capture();
+            no_targets = 0;
+            shown = foe_mark(&x, &y);
+            fprintf(stderr, "WALL %u %d %d %d\n", pass, shown, shown ? x : 0, shown ? y : 0);
+            pc_crosshair_capture();
+        }
+    }
+    unsigned long long h = 14695981039346656037ULL, word;
+    for (size_t i = 0; i < PS1_RAM_SIZE; i += 8) {
+        memcpy(&word, ps1ram + i, 8);
+        h = (h ^ word) * 1099511628211ULL;
+    }
+    fprintf(stderr, "STATE %u %llx\n", pass, h);
+    if (!getenv("DRAW") || pass < begin) return;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    const MATRIX *m = MEMMAP_PTR(SCRATCHPAD(8));
+    const s32 *t = MEMMAP_PTR(SCRATCHPAD(0x30));
+    if (pass % 50 == 0) fprintf(stderr, "PLACE %u %d %d %d %d %d\n", pass, Game_stage[0], pl->pos.x, pl->pos.y, pl->pos.z, pl->rot.y);
+    fprintf(stderr, "VIEW %u", pass);
+    for (int i = 0; i < 3; i++) fprintf(stderr, " %d %d %d %d", m->m[i][0], m->m[i][1], m->m[i][2], t[i]);
+    fprintf(stderr, " %u %d %d 0\n", pc_gte.ctrl[26] & 65535u, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25]);
+    int busy = 0;
+    for (int k = 0; k < 16; k++) {
+        const u8 *q = Pool_child_effect_records + 268 * k;
+        if (!(q[0] & 1) || q[2] != 128 + slot) continue;
+        busy = 1;
+        fprintf(stderr, "SHOT %u %d %d %d %d %d %d %d %d\n", pass, k, q[8], AT16(q, 20), AT16(q, 22), AT16(q, 24), q[0xC7],
+                (u16)AT16(q, 0x7C), q[3]);
+    }
+    for (unsigned k = 0; k < sphere_count; k++) {
+        unsigned id = spheres[k].link >> 24;
+        if (!foe_row(k) || (!busy && pass % 50)) continue;
+        const u8 *rec = Nearobj_lookup_id((s32)id);
+        fprintf(stderr, "FOE %u %u %u %d %d %d %d %d %08x\n", pass, id, rec != NULL ? (unsigned)(rec[2] << 8 | rec[3]) : 0,
+                (spheres[k].flags & 0x1FF) * 4, spheres[k].flags >> 13, spheres[k].x, spheres[k].y, spheres[k].z, sphere_values[k]);
+    }
+    for (unsigned k = 0; k < solid_count && (busy || pass % 50 == 0); k++) {
+        s16 at[3];
+        solid_position(&solids[k], at);
+        fprintf(stderr, "SOLID %u %u %d %d %d %d %d\n", pass, solids[k].id, solids[k].kind, solids[k].arg, at[0], at[1], at[2]);
+    }
+}
+"""
+
+MARK = r"""
+int foe_mark(int *x, int *y);
+int foe_mark(int *x, int *y) {
+    PcOverlay list;
+    PcOverlayRect rect, full = {0, 0, 320, 240};
+    pc_overlay_clear(&list, NULL);
+    pc_crosshair_draw(&list, D_80098934[0] == PS1_A(&Display_buffers[1]));
+    if (list.count != 4) return 0;
+    pc_overlay_item_rect(&list.item[2], &full, &rect);
+    *x = rect.x + rect.w / 2;
+    *y = rect.y + rect.h / 2;
+    return 1;
+}
+"""
+
+
+def build():
+    if not os.environ.get("GAME_WORK"):
+        raise RuntimeError("probe edits require a disposable MJS game-data checkout")
+    main = base.ROOT / "game/pc_main.c"
+    targets = base.ROOT / "features/aim/targets.c"
+    base.patch(base.ROOT / "features/input/input.c", "void pc_input_pass(void) {", """void foe_look(float *dx, float *dy);
+void pc_input_pass(void) {
+    focused = true;
+    foe_look(&motion_x, &motion_y);""")
+    base.patch(main, "    pc_crosshair_capture();", "    extern void foe_watch(void);\n    foe_watch();")
+    base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
+    base.patch(targets, "    int hit = 0;\n", "    int hit = 0;\n    if (no_targets) return 0;\n")
+    base.patch(targets, "#include <stdlib.h>\n", "#include <stdlib.h>\n#include <time.h>\n")
+    with targets.open("a") as out:
+        out.write(PROBE)
+    with (base.ROOT / "features/aim/crosshair.c").open("a") as out:
+        out.write(MARK)
+    base.compile_game()
+
+
+# name: press route, or stage card arguments; the pass the steering starts at
+PLACES = {
+    "ruin": ("config/pc_play_death.press", 1249),
+    "ruin-area2": ("config/pc_play_kattelox.press", 4100),
+    "ruin-boss": ("config/pc_play_kattelox.press", 10000),
+}
+CONTINUE = [(400, "START"), (700, "DOWN"), (800, "CROSS"), (1100, "CROSS"), (1300, "CROSS"), (1500, "CROSS")]
+
+
+def spawn_args(stage):
+    text = subprocess.run([sys.executable, "tools/pc/stage_spawns.py", "args", str(stage), "auto"],
+                          capture_output=True, text=True, check=True, timeout=120).stdout
+    return text.split()
+
+
+def make_card(stage):
+    name = f"foes{stage}.mcd"
+    place = (["--save-entry", "0", "--save-pos", "-3179,-385,2816,0"] if stage == 14 else spawn_args(stage))
+    args = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "8100", "--save-at", "pass:8000", "0",
+            "--save-card", name, "--save-stage", str(stage), *place]
+    proc = subprocess.run(base.GAME + args, env=dict(os.environ, GENERATE="1", BEGIN="99999", SLOT="1"),
+                          capture_output=True, text=True, timeout=600)
+    if proc.returncode or not any("pc_game: saved " in line and "result 0" in line for line in proc.stdout.splitlines()):
+        raise ValueError(f"card {stage} not saved: {proc.stdout[-300:]!r} {proc.stderr[-300:]!r}")
+    return name
+
+
+def run(place, slot, draw=True, aside=0, passes=900):
+    """One replay: steer from `begin` + 100, fire from `begin` + 160."""
+    if isinstance(place, int):
+        begin = 6900
+        intro = ["--card1", str(base.BUILD / "cards" / f"foes{place}.mcd"), "--card1-scratch"]
+        for when, key in CONTINUE:
+            intro += ["--press", f"cd:9+{when}", key]
+    else:
+        source, begin = PLACES[place]
+        rows = [row for row in Path(source).read_text().splitlines(keepends=True)
+                if not row.startswith("pass:") or int(row.split()[0][5:]) < begin]
+        route = LOGS / f"{place}.{slot}.{draw}.{aside}.press"
+        route.write_text("".join(rows))
+        intro = ["--press-file", str(route)]
+    frames = begin + passes
+    cmd = base.GAME + ["--aim-2.0", "--no-audio", "--frames", str(frames), *intro]
+    for t in range(begin + 160, frames - 120, 40):
+        cmd += ["--press", f"pass:{t}", ("SQUARE" if slot == 1 else "TRIANGLE") + ",6"]
+    env = {k: v for k, v in os.environ.items() if k not in ("GENERATE", "DRAW")}
+    env.update(SLOT=str(slot), BEGIN=str(begin), ASIDE=str(aside), **({"DRAW": "1"} if draw else {}))
+    log = LOGS / f"{place}.{slot}.{draw}.{aside}.log"
+    with log.open("w") as out:
+        proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=1500)
+    lines = log.read_text().splitlines()
+    if proc.returncode:
+        raise ValueError(f"{log.name}: exit {proc.returncode}: {lines[-6:]}")
+    return lines
+
+
+def table(lines, tag):
+    rows = {}
+    for line in lines:
+        name, _, rest = line.partition(" ")
+        if name == tag:
+            fields = rest.split()
+            rows.setdefault(int(fields[0]), []).append(fields[1:])
+    return rows
+
+
+def launches(lines):
+    """Every shot the game launched: the mark and view of its launch pass, its real end, and what was there."""
+    marks, walls, views = table(lines, "MARK"), table(lines, "WALL"), table(lines, "VIEW")
+    foes = table(lines, "FOE")
+    live = {}
+    for t, rows in table(lines, "SHOT").items():
+        for row in rows:
+            k, *data = map(int, row)
+            live[t, k] = data
+    out = []
+    for (t, k), data in sorted(live.items()):
+        if data[0] != 0:
+            continue
+        end = t
+        while (end + 1, k) in live and live[end + 1, k][0] != 0:
+            end += 1
+        if end == t or (end + 1, k) in live:
+            continue
+        _, x, y, z, struck, solid, sub = live[end, k]
+        view = list(map(int, views[t][0]))
+        truth = base.project(view, (x, y, z))
+        def at(rows):
+            shown, px, py, *_ = rows[t][0]
+            return (int(px), int(py)) if shown == "1" else None
+        near = None
+        for foe in foes.get(end - 1, []) + foes.get(end, []):
+            gap = math.dist((x, y, z), tuple(map(int, foe[4:7]))) - int(foe[2])
+            if near is None or gap < near[0]:
+                near = gap, foe
+        moved = None
+        if near is not None:
+            first = [f for f in foes.get(t, []) if f[0] == near[1][0] and f[2] == near[1][2]]
+            if first:
+                moved = math.dist(tuple(map(int, first[0][4:7])), tuple(map(int, near[1][4:7])))
+        mark, wall = at(marks), at(walls)
+        out.append(dict(t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, sub=sub, truth=truth, mark=mark, wall=wall,
+                        error=math.dist(mark, truth) if mark else None, before=math.dist(wall, truth) if wall else None,
+                        foe=near[1] if near else None, gap=near[0] if near else None, moved=moved))
+    return out
+
+
+def survey(places, slots, asides=(0,)):
+    def one(job):
+        place, slot, aside = job
+        try:
+            return job, run(place, slot, aside=aside)
+        except (ValueError, subprocess.SubprocessError) as exc:
+            return job, exc
+    jobs = [(p, s, a) for p in places for s in slots for a in asides]
+    with ThreadPoolExecutor(8) as pool:
+        for (place, slot, aside), lines in pool.map(one, jobs):
+            print(f"== {place} weapon {slot} aside {aside}")
+            if isinstance(lines, Exception):
+                print("  FAILED", repr(lines)[:900])
+                continue
+            for line in lines:
+                if line.startswith("PLACE ") and int(line.split()[1]) % 300 == 0:
+                    print("  " + line)
+            kinds = {}
+            for t, rows in table(lines, "FOE").items():
+                for foe in rows:
+                    kinds.setdefault((foe[1], foe[2], foe[3], foe[7]), set()).add(foe[0])
+            for kind, ids in sorted(kinds.items()):
+                print("  kind", *kind, "ids", *sorted(ids))
+            for s in launches(lines):
+                fmt = lambda v: "-" if v is None else f"{v:.1f}"
+                print("  shot", s["t"], "passes", s["passes"], "end", *s["end"], "struck", s["struck"], "solid", s["solid"],
+                      "mark", s["mark"], "error", fmt(s["error"]), "wall-only", fmt(s["before"]), "foe", *(s["foe"] or ["-"]),
+                      "gap", fmt(s["gap"]), "moved", fmt(s["moved"]))
+            us = [float(rows[0][4]) for rows in table(lines, "MARK").values()]
+            if us:
+                print(f"  cost us mean {sum(us)/len(us):.0f} max {max(us):.0f}")
+
+
+if __name__ == "__main__":
+    LOGS.mkdir(parents=True, exist_ok=True)
+    if sys.argv[1:2] != ["--survey"]:
+        raise SystemExit("usage: crosshair_foes.py --survey STAGE_OR_PLACE,... SLOT,...")
+    build()
+    places = [int(p) if p.isdigit() else p for p in sys.argv[2].split(",")]
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(make_card, [p for p in places if isinstance(p, int)]))
+    survey(places, [int(s) for s in sys.argv[3].split(",")])
