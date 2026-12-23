@@ -5,7 +5,17 @@ import re
 MATRIX = "Contract matrix"
 SITUATIONS = "Situations"
 JOB = re.compile(r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}(?![\w-])")
-JOB_LIKE = re.compile(r"\d{6}-\d{6}-[\w-]*")
+SEP = r"[-_\u2010-\u2014\u2212]"
+JOB_LIKE = re.compile(
+    rf"(?<![\w\u2010-\u2014\u2212-])(?:"
+    rf"\d{{4,8}}{SEP}\d{{4,8}}{SEP}[\w\u2010-\u2014\u2212-]*"
+    rf"|\d{{6}}{SEP}\d{{6}}(?:[0-9a-fA-F]{{6}}|[a-zA-Z_]\w*)"
+    rf")(?![\w\u2010-\u2014\u2212-])"
+)
+JOB_PAIR = re.compile(rf"(?<![\w\u2010-\u2014\u2212-])\d{{6}}{SEP}\d{{6}}(?![\w\u2010-\u2014\u2212-])")
+JOB_BEFORE = re.compile(r"(?:\bmjs\b|\bjobs?(?:_?id)?\b)(?:[\s:=#(`*]*(?:jobs?|ids?))?[\s:=#(`*]*$", re.I)
+JOB_AFTER = re.compile(rf"^[\s`*(]*\b(?:mjs|jobs?(?:_?id)?)\b(?![\s:=#(`*]*\d{{4,8}}{SEP})", re.I)
+JOB_COL = re.compile(r"\b(?:mjs|jobs?)\b", re.I)
 QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
 CODE = re.compile(r"`[^`]*`")
 UNKNOWN_JOB = object()
@@ -16,17 +26,22 @@ LINE = re.compile(FILE + r"):(\d+)\b")
 IMAGE = re.compile(FILE + r"\.(?:png|jpe?g|webp|gif|bmp|ppm))\b", re.I)
 
 
-def visible(lines):
+def visible(lines, unclosed=None):
     fence = None
+    opened = None
     for n, line in enumerate(lines, 1):
         marker = re.match(r"^\s*(`{3,}|~{3,})", line)
         if fence:
             if line.strip().rstrip(fence[0]) == "" and len(line.strip()) >= len(fence):
                 fence = None
-        elif marker:
+                opened = None
+        elif marker and not (marker[1][0] == "`" and "`" in line[marker.end():]):
             fence = marker[1]
+            opened = n
         else:
             yield n, line.strip().strip("*")
+    if fence and unclosed is not None:
+        unclosed.append(opened)
 
 
 def required(brief):
@@ -40,7 +55,7 @@ def required(brief):
             yield kind
 
 
-def heading(line):
+def heading(line, wanted=None):
     mark = re.match(r"^(#{1,6})\s+", line)
     title = line[mark.end():] if mark else line
     if not mark and ("|" in title or not re.match(
@@ -51,18 +66,22 @@ def heading(line):
         kind = MATRIX
     elif re.search(r"\bsituations?\b", title, re.I):
         kind = SITUATIONS
+    if wanted is not None and kind not in wanted:
+        if not mark:
+            return None
+        kind = None
     return len(mark[1]) if mark else 2, kind
 
 
-def pipe_rows(lines):
+def pipe_rows(lines, wanted=None, unclosed=None):
     """Count by structure alone. A delimiter can introduce only a block's first line as header."""
     stack = []
     header = None
     previous = None
-    rows = dict(visible(lines))
+    rows = dict(visible(lines, unclosed=unclosed))
     delimiter = re.compile(r"(?=.*\|)\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?")
     for n, line in rows.items():
-        title = heading(line)
+        title = heading(line, wanted)
         if "|" not in line:
             if title:
                 level, kind = title
@@ -88,10 +107,10 @@ def split_cells(line):
     return [x.strip() for x in re.split(r"(?<!\\)\|", line.removeprefix("|").removesuffix("|"))]
 
 
-def tables(lines, wanted):
+def tables(lines, wanted, unclosed=None):
     """All wanted rows, plus the existing advisory candidates outside recognised sections."""
     if wanted:
-        for section, n, line, header in pipe_rows(lines):
+        for section, n, line, header in pipe_rows(lines, wanted, unclosed=unclosed):
             if section in wanted or (section is None and (
                     re.search(r"\b(?:RUN|PASS|READ)\b", line, re.I) or
                     (header and split_cells(line)[0].strip(" *`").lower() in
@@ -111,15 +130,23 @@ def test_exists(source, node):
                                            and x.name == name for x in body)
 
 
-def job_status(row, records):
+def job_status(row, records, header=None):
     """Validate every citation before considering the row's result or other evidence."""
     for match in JOB_LIKE.finditer(row):
-        if not JOB.match(row, match.start()):
+        if not JOB.fullmatch(match[0]):
             return f"{match[0]} malformed job ID", None
+    headers = [x.strip(" *`") for x in split_cells(header)] if header else []
+    for i, cell in enumerate(split_cells(row)):
+        in_job_col = i < len(headers) and bool(JOB_COL.search(headers[i]))
+        for match in JOB_PAIR.finditer(cell):
+            if in_job_col or JOB_BEFORE.search(cell[:match.start()]) or JOB_AFTER.search(cell[match.end():]):
+                return f"{match[0]} malformed job ID", None
     if records is None:
         return None, NO_CLIENT
     evidence = QUOTE.sub("", CODE.sub(" ", row))
-    evidence = re.sub(r"\b(?:no|not|without|never)\s+(?:failed|exit\s+\d+)\b", "", evidence, flags=re.I)
+    evidence = re.sub(
+        r"\b(?:0|zero|none|nothing|no|not|without|never)\s+(?:\w+\s+){0,2}(?:failed|exit\s+\d+)\b",
+        "", evidence, flags=re.I)
     unavailable = []
     for jid, record in records.items():
         if record is UNKNOWN_JOB:
@@ -188,7 +215,8 @@ def test_refs(row):
 def check(lines, brief, source, picture, job, log, *, absent=None, inventory=None):
     """Return (line, problem) pairs, unchecked pairs, and number of verified rows."""
     wanted = set(required(brief or ""))
-    rows = tuple(tables(lines, wanted))
+    unclosed = []
+    rows = tuple(tables(lines, wanted, unclosed=unclosed))
     if inventory is not None:
         inventory.extend(n for _, n, _, _ in rows)
     issues, gaps, verified = sort_rows(rows, source, picture, job, log)
@@ -197,6 +225,8 @@ def check(lines, brief, source, picture, job, log, *, absent=None, inventory=Non
     classified = len(issues) + len(gaps) + verified
     if classified != len(rows):
         missing.append((1, f"counted {len(rows)} evidence rows but classified {classified}"))
+    for line_no in unclosed:
+        conditional.append((line_no, "unclosed code fence at end of report"))
     seen = {kind for kind, _, _, header in rows if header}
     for kind in sorted(wanted - seen):
         if kind == SITUATIONS and "SITUATIONS TABLE (required for a task that changes" in brief and not any(
@@ -214,7 +244,7 @@ def sort_rows(rows, source, picture, job, log):
     for kind, n, row, header in rows:
         ids = dict.fromkeys(JOB.findall(row))
         records = None if ids and job is None else {jid: job(jid) for jid in ids}
-        error, status_gap = job_status(row, records)
+        error, status_gap = job_status(row, records, header)
         if error:
             issues.append((n, error))
             continue

@@ -1,6 +1,6 @@
 """The 2.0 option table (src/pc/features/options/), its config section, --option, and fast loading, the first row in use.
 
-tests/pc_option_table.c runs the real table, config parser and fast loading over stubbed timing switches, built twice: as shipped, and
+tests/pc_option_table.c runs the real table, config parser and fast loading notification, built twice: as shipped, and
 with every feature in the build. The last tests need `make pc`; the load one also the disc.
 """
 from concurrent.futures import ThreadPoolExecutor
@@ -42,7 +42,8 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-IN_USE = ("game.fast_loading", "graphics.upscaler")
+LOOK = ("controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
+IN_USE = LOOK + ("controls.scheme", "game.run_and_shoot", "game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler")
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -81,7 +82,7 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, "-" if key in IN_USE else NOT_BUILT)
+        assert got[key] == (*row, SCHEME if key in LOOK else "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
 
 
@@ -157,7 +158,7 @@ def test_a_handler_installed_after_the_start_is_told_at_once(run):
     (3, 0, False), (3, 2, False), (3, 7, False), (4, 0, False), (6, 3, False),
     (0, 0, True), (1, 1, True), (2, 0, True), (3, 3, True), (3, 6, True)])
 def test_fast_loading_waits_for_the_next_load(run, state, step, loads):
-    on, off = "cpu_time=0 seek_bit=1", "cpu_time=1 seek_bit=0"
+    on, off = "fast=1", "fast=0"
     got = run("fast", "start", "set", "game.fast_loading=on", "close", "timing", "pass", state, step, "timing", build="shipped")
     assert got == ([off, "pc_game: fast loading: on", on] if loads else [off, off])
 
@@ -165,7 +166,7 @@ def test_fast_loading_waits_for_the_next_load(run, state, step, loads):
 def test_fast_loading_at_start_and_back(run):
     assert run("fast", "set", "game.fast_loading=on", "start", "timing", "pass", 1, 0, "set", "game.fast_loading=off", "pass", 3, 2, "timing",
                "pass", 3, 3, "timing", build="shipped") == [
-        "pc_game: fast loading: on", "cpu_time=0 seek_bit=1", "cpu_time=0 seek_bit=1", "pc_game: fast loading: off", "cpu_time=1 seek_bit=0"]
+        "pc_game: fast loading: on", "fast=1", "fast=1", "pc_game: fast loading: off", "fast=0"]
 
 
 def test_every_value_by_command(run):
@@ -267,8 +268,8 @@ def test_command_line_of_the_game(game, run):
         f"pc_game: --option game.mash_text has no effect: {NOT_BUILT}"]
 
 
-def test_a_new_game_loads_as_with_cd_timing_off(game, tmp_path):
-    """New Game to the first stage: the passes at which the game's state and stage change are the switch's, and the default's are its own."""
+def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_path):
+    """The load changes timing only after the title. Check both ways to enable it."""
     if not CHD.is_file():
         pytest.skip("the user's read-only CHD needed")
 
@@ -288,14 +289,24 @@ def test_a_new_game_loads_as_with_cd_timing_off(game, tmp_path):
     with ThreadPoolExecutor(4) as pool:
         runs = {name: pool.submit(states, name, *args, **more) for name, args, more in (
             ("switch_off", ("--cd-timing", "off"), {}), ("switch_cpu", ("--cd-timing", "cpu"), {}),
-            ("option_on", on, {}), ("no_option", (), {}), ("option_off", off, {}),
+            ("alias", ("--fast-loading",), {}), ("option_on", on, {}), ("no_option", (), {}), ("option_off", off, {}),
             ("config_on", (), {"player": True, "config": "on"}),
             ("config_on_option_off", off, {"player": True, "config": "on"}),
             ("config_on_switch_cpu", ("--cd-timing", "cpu"), {"player": True, "config": "on"}))}
         got = {name: run.result() for name, run in runs.items()}
-    fast, default = got["switch_off"][0], got["switch_cpu"][0]
-    assert any(line.startswith("pc_game: main state 3 ") for line in default) and fast != default
-    for name in ("option_on", "config_on"):
+    fast, default = got["option_on"][0], got["switch_cpu"][0]
+    assert any(line.startswith("pc_game: main state 3 ") for line in default) and got["switch_off"][0] != default
+    for name in ("alias", "config_on", "option_on"):
         assert got[name][0] == fast and got[name][1].count("fast loading: on") == 1, name
     for name in ("no_option", "option_off", "config_on_option_off", "config_on_switch_cpu"):
         assert got[name][0] == default and "fast loading" not in got[name][1], name
+
+
+def test_scheme_and_run_shoot_close_independently(run):
+    scheme, shoot = "controls.scheme", "game.run_and_shoot"
+    both = ("get", scheme, "get", shoot)
+    assert run("start", "set", shoot + "=on", *both, "close", *both,
+               "set", scheme + "=2.0", *both, "close", *both,
+               "set", scheme + "=1.0", "close", *both, build="shipped") == [
+        "0/0 -", "0/1 -", "0/0 -", "1/1 -", "0/1 -", "1/1 -",
+        "1/1 -", "1/1 -", "0/0 -", "1/1 -"]

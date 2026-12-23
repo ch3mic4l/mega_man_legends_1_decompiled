@@ -195,6 +195,7 @@ class Tree:
         self.binary = 0
         self._files = None
         self._text = {}
+        self.skip_docs = False                          # `file --no-docs`: docs/ waits for tools/renamedocs.py
 
     def submodules(self):
         gm = self.root / ".gitmodules"
@@ -261,7 +262,7 @@ class Tree:
 
     def is_history(self, rel):
         """History (never rewritten, never a leftover) and the tool's own files."""
-        return rel.startswith(HISTORY) or rel in HISTORY or rel in OWN
+        return rel.startswith(HISTORY) or rel in HISTORY or rel in OWN or self.skip_docs and rel.startswith("docs/")
 
     def apply(self):
         for old, new in self.moves:
@@ -1091,6 +1092,7 @@ def run(root, argv, out=sys.stdout):
     p.add_argument("old")
     p.add_argument("new")
     p.add_argument("--unit", action="append", default=[])
+    p.add_argument("--no-docs", action="store_true", help="leave docs/ alone: tools/renamedocs.py rewrites it once, after the last rename set")
     p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("clean", help="remove the git-ignored generated outputs of file stems that no source or splat segment names (left by a merged file rename)")
     p.add_argument("--unit", action="append", default=[], help="main, logo or an overlay id (default: main and logo)")
@@ -1120,6 +1122,7 @@ def run(root, argv, out=sys.stdout):
                 rc = max(rc, run(root, shlex.split(line) + (["--dry-run"] if a.dry_run else []), out))
         return rc
     tree = Tree(root)
+    tree.skip_docs = getattr(a, "no_docs", False)
     report = Report()
     try:
         tree.inspect()
@@ -1166,6 +1169,7 @@ def run(root, argv, out=sys.stdout):
         shutil.rmtree(p) if p.is_dir() else p.unlink()
     # the same search on the files as written
     check = Tree(root)
+    check.skip_docs = tree.skip_docs
     left = []
     for unit, old, rules in done:
         left += leftovers_stem(check, unit, rules) if a.cmd == "file" else leftovers_symbol(check, old, unit)

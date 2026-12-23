@@ -151,6 +151,9 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 
 ### F. Flicker (both kinds are the original's behaviour; 2.0 work)
 
+**Settled by capture 2026-12-21: [flicker.md](flicker.md).** In both named scenes the cause is a fourth one, not listed here (polygons torn by
+the drawing offset; fix F4). The hypotheses below are kept as they were written.
+
 **Proven in the code:**
 
 1. **Whole-primitive near rejection.** A primitive whose depth is under a threshold is dropped whole (`0x30` for the

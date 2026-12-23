@@ -689,6 +689,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
     gte_swc2(26, mac, 4);
     gte_swc2(27, mac, 8);
     depth = mac[2];
+    PC_HOOK(draw_tile, ((u32)x << 8) | (u32)y, depth);
     if (depth >= 0x1C21) {
         p = node->sub[2];
         t &= 0x7FFF;
@@ -799,6 +800,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         gte_ldv3(work->corner);
         work->corner[3].vy = y;
         gte_ld_wait();
+        PC_HOOK(interp_tile, src, corner, pos, flags, shift, 0, __LINE__);
         gte_rtpt();
         if (flags & 2) {
             work->corner[3].vx = x - work->corner[3].vx;
@@ -813,6 +815,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_CULL, 0, (flags & 0x80) ? uv->first : 0, (flags & 0x80) ? uv->last : 0);
                 goto culled;
             }
             nclip = -nclip;
@@ -826,6 +829,7 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         } else {
             gte_ldv0(&work->corner[3]);
             gte_ld_wait();
+            PC_HOOK(interp_tile, src, corner, pos, flags, shift, 3, __LINE__);
             gte_rtps();
             work->colour = (face_flags & 0x3FFFFFF) | 0x2C000000;
             gte_swc2(14, &p->xy3, 0);
@@ -963,6 +967,7 @@ void Map_draw_queued_tiles(void) {
         z = out[2];
         fog[2] = (u32)Fog_depth_factors[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
+        PC_HOOK(draw_tile, w >> 16, z);
         Tile_draw_subdivided(PS1_P(u8, p) + 8, &v, tile);
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     }
@@ -1053,6 +1058,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         gte_ldv3(work->corner);
         work->corner[3].vy = y;
         gte_ld_wait();
+        PC_HOOK(interp_tile, src, corner, pos, flags, shift, 0, __LINE__);
         gte_rtpt();
         if (flags & 2) {
             work->corner[3].vx = x - work->corner[3].vx;
@@ -1068,8 +1074,10 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
                 if (TILE_FACE_TRI(face_flags)) {
+                    PC_HOOK(draw_reject, PC_DRAW_FACE_CULL, 0, (flags & 0x80) ? uv->first : 0, (flags & 0x80) ? uv->last : 0);
                     goto culled;
                 }
+                PC_HOOK(draw_reject, PC_DRAW_LIST_CULL, (s32)n, 0, 0);
                 return; /* a culled one-sided quad ends the whole list */
             }
             nclip = -nclip;
@@ -1084,6 +1092,7 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         } else {
             gte_ldv0(&work->corner[3]);
             gte_ld_wait();
+            PC_HOOK(interp_tile, src, corner, pos, flags, shift, 3, __LINE__);
             gte_rtps();
             work->colour = (face_flags & 0x3FFFFFF) | 0x2C000000;
             gte_swc2(14, &p->xy3, 0);
@@ -1607,6 +1616,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     /* the camera's rotation and translation, eight words */
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+    PC_HOOK(interp_camera);
     pos.vx = *(u16 *)Player_work_pos; /* the player's position */
     pos.vy = *(u16 *)D_800B51C6;
     pos.vz = *(u16 *)D_800B51C8;
@@ -1673,6 +1683,7 @@ void Scene_draw_step(void) {
     *mode = D_800C0DE6[0];
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+    PC_HOOK(interp_camera);
     Memory_copy_blocks32(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
     Draw_timer_last[0] = VSync(1);
     if (*mode == 1) {
@@ -1924,6 +1935,7 @@ void Model_draw_entry_mode0(u8 *pair) {
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_ldv3(wk->v[0]);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 0, __LINE__);
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
         wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
@@ -1934,6 +1946,7 @@ void Model_draw_entry_mode0(u8 *pair) {
         gte_swc2(24, &opz, 0);
         if (opz <= 0) {
             if (!FL_BIT(fl, 30)) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_CULL, 0, (u32)col[0], (u32)col[1]);
                 goto cull;
             }
             opz = -opz;
@@ -1944,6 +1957,7 @@ void Model_draw_entry_mode0(u8 *pair) {
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 3, __LINE__);
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
@@ -1957,6 +1971,7 @@ void Model_draw_entry_mode0(u8 *pair) {
                    (u32)((*(s16 *)SPAD(0x162) + *(s16 *)SPAD(0x16E)) >> 1) < 0xF0) {
         } else if ((u32)((*(s16 *)SPAD(0x164) + *(s16 *)SPAD(0x168)) >> 1) >= 0x140 ||
                    (u32)((*(s16 *)SPAD(0x166) + *(s16 *)SPAD(0x16A)) >> 1) >= 0xF0) {
+            PC_HOOK(draw_reject, PC_DRAW_FACE_SCREEN, 0, (u32)col[0], (u32)col[1]);
             goto cull;
         }
         if (z0 < z1) {
@@ -1985,6 +2000,7 @@ void Model_draw_entry_mode0(u8 *pair) {
             }
         } else {
             if (far < 0xC1) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_NEAR, far, (u32)col[0], (u32)col[1]);
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -2275,6 +2291,7 @@ void Map_walk_models_mode01(void *block, s32 mode) {
                     gte_mvmva(1, 0, 0, 0, 0);
                     gte_swc2_mac(out);
                     out[2] >>= PS1_SHIFT_COUNT(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
+                    PC_HOOK(draw_source, PC_DRAW_MODEL, rec, out[2]);
                     if (out[2] >= 0x1C21) {
                         entry = model + 0x20; /* PS1-layout */
                     } else if (out[2] >= 0xAF1) {
@@ -2441,6 +2458,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_ldv3(wk->v[0]);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 0, __LINE__);
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
         wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
@@ -2451,6 +2469,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         gte_swc2(24, &opz, 0);
         if (opz <= 0) {
             if (!FL_BIT(fl, 30)) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_CULL, 0, (u32)col[0], (u32)col[1]);
                 goto cull;
             }
             opz = -opz;
@@ -2461,6 +2480,7 @@ void Model_draw_entry_mode1(u32 *pair) {
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 3, __LINE__);
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
@@ -2492,6 +2512,7 @@ void Model_draw_entry_mode1(u32 *pair) {
             }
         } else {
             if (far < 0xC1) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_NEAR, far, (u32)col[0], (u32)col[1]);
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -2771,6 +2792,7 @@ void Model_draw_entry_mode2(u8 *pair) {
         wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
         gte_ldv3(&wk->v);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 0, __LINE__);
         gte_rtpt();
         wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
         wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
@@ -2780,6 +2802,7 @@ void Model_draw_entry_mode2(u8 *pair) {
         SW(0x14C) = fl;
         gte_swc2(24, &opz, 0);
         if (opz == 0) {
+            PC_HOOK(draw_reject, PC_DRAW_FACE_CULL, 0, (u32)col[0], (u32)col[1]);
             goto cull;
         }
         if (opz < 0 && FL_BIT(fl, 30)) {
@@ -2791,6 +2814,7 @@ void Model_draw_entry_mode2(u8 *pair) {
         gte_lwc2(0, wk->v[3], 0);
         gte_lwc2(1, wk->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, rec, 0, 0, sh, 3, __LINE__);
         gte_rtps();
         wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, p + 8, 0);
@@ -2804,6 +2828,7 @@ void Model_draw_entry_mode2(u8 *pair) {
                    (u32)((*(s16 *)SPAD(0x162) + *(s16 *)SPAD(0x16E)) >> 1) < 0xF0) {
         } else if ((u32)((*(s16 *)SPAD(0x164) + *(s16 *)SPAD(0x168)) >> 1) >= 0x140 ||
                    (u32)((*(s16 *)SPAD(0x166) + *(s16 *)SPAD(0x16A)) >> 1) >= 0xF0) {
+            PC_HOOK(draw_reject, PC_DRAW_FACE_SCREEN, 0, (u32)col[0], (u32)col[1]);
             goto cull;
         }
         if (z0 < z1) {
@@ -2832,6 +2857,7 @@ void Model_draw_entry_mode2(u8 *pair) {
             }
         } else {
             if (far < 0xC1) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_NEAR, far, (u32)col[0], (u32)col[1]);
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -2854,6 +2880,7 @@ void Model_draw_entry_mode2(u8 *pair) {
         z3 = col[1];
         if (opz < 0) {
             if (!((s32)SW(0x1C0) < near) || FL_BIT(fl, 24)) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_CULL, 0, (u32)col[0], (u32)col[1]);
                 goto cull;
             }
             opz = (s32)(0u - (u32)opz);
@@ -3174,6 +3201,7 @@ void Map_walk_models_mode23(void *block, s32 mode) {
                     gte_mvmva(1, 0, 0, 0, 0);
                     gte_swc2_mac(out);
                     out[2] >>= PS1_SHIFT_COUNT(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
+                    PC_HOOK(draw_source, PC_DRAW_MODEL, rec, out[2]);
                     if (out[2] >= 0x1C21) {
                         entry = model + 0x20; /* PS1-layout */
                     } else if (out[2] >= 0xAF1) {
@@ -3319,6 +3347,7 @@ void Model_draw_entry_mode3(u8 *pair) {
         work->v[2][2] = SHL(SB(corner_or_sz1, 0), vertex_shift) + origin_z;
         gte_ldv3(work->v[0]);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, face, 0, 0, vertex_shift, 0, __LINE__);
         gte_rtpt();
         work->v[3][0] = SHL(SB(corner_or_sz1, 1), vertex_shift) + origin_x;
         work->v[3][1] = origin_y - SHL(UB(corner_or_sz1, 2), vertex_shift);
@@ -3329,6 +3358,7 @@ void Model_draw_entry_mode3(u8 *pair) {
         gte_swc2(24, &clip_area, 0);
         if (clip_area <= 0) {
             if (!FL_BIT(flags, 30)) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_CULL, 0, (u32)uv_words[0], (u32)uv_words[1]);
                 goto cull;
             }
             clip_area = -clip_area;
@@ -3339,6 +3369,7 @@ void Model_draw_entry_mode3(u8 *pair) {
         gte_lwc2(0, work->v[3], 0);
         gte_lwc2(1, work->v[3], 4);
         gte_ld_wait();
+        PC_HOOK(interp_tile, pair, face, 0, 0, vertex_shift, 3, __LINE__);
         gte_rtps();
         work->code = (flags & 0x2FFFFFF) | 0x2C000000;
         gte_swc2(14, prim + 8, 0);
@@ -3352,6 +3383,7 @@ void Model_draw_entry_mode3(u8 *pair) {
                    (u32)((*(s16 *)SPAD(0x162) + *(s16 *)SPAD(0x16E)) >> 1) < 0xF0) {
         } else if ((u32)((*(s16 *)SPAD(0x164) + *(s16 *)SPAD(0x168)) >> 1) >= 0x140 ||
                    (u32)((*(s16 *)SPAD(0x166) + *(s16 *)SPAD(0x16A)) >> 1) >= 0xF0) {
+            PC_HOOK(draw_reject, PC_DRAW_FACE_SCREEN, 0, (u32)uv_words[0], (u32)uv_words[1]);
             goto cull;
         }
         if (depth_or_sz0 < corner_or_sz1) {
@@ -3380,6 +3412,7 @@ void Model_draw_entry_mode3(u8 *pair) {
             }
         } else {
             if (far_depth < 0xC1) {
+                PC_HOOK(draw_reject, PC_DRAW_FACE_NEAR, far_depth, (u32)uv_words[0], (u32)uv_words[1]);
                 goto cull;
             }
             if FL_BIT(flags, 27) {
@@ -3676,11 +3709,13 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
             OUT->t[0] = PAR->t[0] + v[0];
             OUT->t[1] = PAR->t[1] + v[1];
             OUT->t[2] = PAR->t[2] + v[2];
+            PC_HOOK(key_draw, 1, pl, j, Player_mesh_part_indices[j], PS1_P(MeshHdr, CUR)->verts, OUT);
             gte_ctc2_rt(OUT);
             gte_ctc2_tr(OUT);
             j++;
             Mesh_draw_gouraud_tris(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
             Mesh_draw_gouraud_quads(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            PC_HOOK(key_end);
             CUR += 0x10;
         }
     }
@@ -3835,6 +3870,7 @@ s32 Player_draw_prepare(void *player, u32 *ot) {
     gte_ld_wait();
     gte_rtps();
     gte_mfc2_sz3q(&depth);
+    PC_HOOK(draw_source, PC_DRAW_PLAYER, pl, depth);
     PS1_SET_SCRATCH_WORD(0xE4, 0x24808080);
     if (Scene_work.active == 0) {
         hit_timer = Player_get_invulnerability_timer();
@@ -3915,11 +3951,13 @@ void Model_draw_jointed_st17(u8 *obj) {
     gte_swc2(14, sxy, 0);
     gte_mfc2_sz3q(&z);
     ((ObjHdr *)obj)->mask &= 0x7F;
+    PC_HOOK(draw_source, PC_DRAW_OBJECT, obj, z);
     if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) { /* PS1-layout */
         if (*(u16 *)SPAD(6) < z) {
             return;
         }
         if (z < (0x30 >> *(u8 *)SPAD(0x74))) {
+            PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, z, 0, 0);
             return;
         }
         if ((u16)(sxy[0] + 0x160) > 0x400) {
@@ -3965,6 +4003,7 @@ void Model_draw_jointed_st17(u8 *obj) {
             *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
             *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+            PC_HOOK(key_draw, 2, obj, i, obj[0xF8 + i * 4], 0, SPAD(0xC0));
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
             if (col == 0) {
@@ -3974,6 +4013,7 @@ void Model_draw_jointed_st17(u8 *obj) {
                 JOINT_COLOR_DPCS();
             }
             Model_draw_block_bounded(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
+            PC_HOOK(key_end);
         }
     }
 }
@@ -4173,11 +4213,13 @@ void Model_draw_jointed(u8 *obj) {
     gte_swc2(14, sxy, 0);
     gte_mfc2_sz3q(&z);
     ((ObjHdr *)obj)->mask &= 0x7F;
+    PC_HOOK(draw_source, PC_DRAW_OBJECT, obj, z);
     if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) {
         if (*(u16 *)SPAD(6) < z) {
             return;
         }
         if (z < (0x30 >> *(u8 *)SPAD(0x74))) {
+            PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, z, 0, 0);
             return;
         }
         if ((u16)(sxy[0] + 0x160) > 0x400) {
@@ -4223,6 +4265,7 @@ void Model_draw_jointed(u8 *obj) {
             *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
             *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+            PC_HOOK(key_draw, 3, obj, i, obj[0xF8 + i * 4], 0, SPAD(0xC0));
             gte_ctc2_rt(SPAD(0xC0));
             gte_ctc2_tr(SPAD(0xC0));
             if (col == 0) {
@@ -4231,6 +4274,7 @@ void Model_draw_jointed(u8 *obj) {
                 JOINT_COLOR_DPCS();
             }
             Model_draw_jointed_block(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
+            PC_HOOK(key_end);
         }
     }
 }
@@ -4451,7 +4495,9 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2_mac(view);
+        PC_HOOK(draw_source, PC_DRAW_SPRITE, rec, view[2]);
         if ((s32)(PS1_GET_SCRATCH_HALF(6) << 2) < view[2] || view[2] < 0xC0) {
+            PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, view[2], 0, 0);
             return;
         }
         size = PS1_GET_BYTES_HALF(rec + 0x10); /* PS1-layout */
@@ -4466,7 +4512,9 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
             return;
         }
         scale = *(u8 *)SPAD(0x74);
+        PC_HOOK(draw_source, PC_DRAW_SPRITE, rec, view[2]);
         if (view[2] < PS1_SRAV(0xC0, scale)) {
+            PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, view[2], 0, 0);
             return;
         }
         gte_ctc2_tr(SPAD(8));
@@ -4591,11 +4639,13 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     gte_rtps();
     gte_swc2(14, sxy, 0);
     gte_mfc2_sz3q(&depth);
+    PC_HOOK(draw_source, PC_DRAW_OBJECT, rec, depth);
     if (!((flags & 0x40) && depth < *(u16 *)SPAD(6))) {
         if (*(u16 *)SPAD(6) < depth) {
             return;
         }
         if (depth < (0x30 >> *(u8 *)SPAD(0x74))) {
+            PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, depth, 0, 0);
             return;
         }
         if ((u16)(sxy[0] + 0x160) > 0x400) { /* (u16) kept: the unsigned 16-bit window test; without it the compare is a signed int one (12 differing lines, 1416 -> 1412 B) */
@@ -4660,6 +4710,7 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     SW(0xD4) = SW(0x1C) + turned[0];
     SW(0xD8) = SW(0x20) + turned[1];
     SW(0xDC) = SW(0x24) + turned[2];
+    PC_HOOK(key_draw, 4, rec, 0, (flags & 0x20) ? *(u16 *)(rec + 0x2A) : 0, 0, SPAD(0xC0)); /* PS1-layout */
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
@@ -4669,6 +4720,7 @@ void Model_draw_placed(u8 *rec, s32 flags) {
         /* PS1-layout: the placed record's colour word +0x2C */
         Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     }
+    PC_HOOK(key_end);
 }
 #undef SW
 #undef SPAD
@@ -4813,10 +4865,12 @@ void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
     gte_ld_wait();
     gte_rtps();
     gte_mfc2_sz3q(&depth);
+    PC_HOOK(draw_source, PC_DRAW_OBJECT, rec, depth);
     if (*(u16 *)SPAD(6) < depth) {
         return;
     }
     if (depth < 0x30) {
+        PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, depth, 0, 0);
         return;
     }
     if (depth >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
@@ -4980,10 +5034,12 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
     gte_ld_wait();
     gte_rtps();
     gte_mfc2_sz3q(&depth);
+    PC_HOOK(draw_source, PC_DRAW_OBJECT, rec, depth);
     if (*(u16 *)SPAD(6) < depth) {
         return;
     }
     if (depth < 0x30) {
+        PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, depth, 0, 0);
         return;
     }
     if (depth >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
@@ -5165,10 +5221,12 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
     gte_ld_wait();
     gte_rtps();
     gte_mfc2_sz3q(&depth);
+    PC_HOOK(draw_source, PC_DRAW_OBJECT, rec, depth);
     if (*(u16 *)SPAD(6) < depth) {
         return;
     }
     if (depth < 0x30) {
+        PC_HOOK(draw_reject, PC_DRAW_OBJECT_NEAR, depth, 0, 0);
         return;
     }
     if (depth >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */

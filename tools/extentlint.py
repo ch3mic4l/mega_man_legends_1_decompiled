@@ -904,13 +904,156 @@ def close_paren(text, i):
 ALIAS_RE = re.compile(r"(?:&\s*)?(\w+)\s*(?:\[.*\]|[-+](?![-+=>]).*)?", re.S)
 
 
+def conditional_values(expr):
+    """The values EXPR can have: the branches of its conditionals, `a ? b : c ? d : e` -> [b, d, e]."""
+    expr, depth, nested, mark = unwrap(expr.strip()), 0, 0, None
+    for i, ch in enumerate(expr):
+        depth += (ch in "([") - (ch in ")]")
+        if depth == 0 and ch == "?":
+            if mark is None:
+                mark = i
+            else:
+                nested += 1
+        elif depth == 0 and ch == ":" and mark is not None:
+            if nested == 0:
+                return conditional_values(expr[mark + 1:i]) + conditional_values(expr[i + 1:])
+            nested -= 1
+    return [expr]
+
+
+UNREAD = "?"                                                              # a value or a write the text rule does not understand: never text
+
+
+def value_at(text, i):
+    """The assigned value that starts at TEXT[I]: up to the first `,` `;` `)` `]` `}` outside every bracket, or the `:` of a conditional around the assignment."""
+    depth = marks = 0
+    for j in range(i, len(text)):
+        ch = text[j]
+        if depth == 0 and (ch in ",;)]}" or ch == ":" and marks == 0):
+            return text[i:j].strip() or UNREAD
+        depth += (ch in "([{") - (ch in ")]}")
+        if depth == 0:
+            marks += (ch == "?") - (ch == ":")
+    return UNREAD
+
+
+def pointer_writes(name, body):
+    """Every value the pointer NAME is given in BODY (no comments, no string contents), one entry per place that writes it, wherever the place stands
+    (a statement, a `for` head, a condition, an argument, after a comma). A move inside its object (`p++`, `--p`, `p += n`) gives none. Each other form,
+    `&p` and a write through a macro (`M(p) = x`) among them, gives UNREAD (m7-bindings20afix2: the rule lists what it knows, not what it refuses)."""
+    out = []
+    for m in re.finditer(r"(?<![\w.])(?<!->)" + name + r"\b", body):
+        a, b, called = m.start(), m.end(), False
+        while True:                                             # `((p))` is `p`; the parentheses of `f(p)` are not redundant
+            before, after = body[:a].rstrip(), body[b:]
+            if not (before.endswith("(") and after.lstrip().startswith(")")):
+                break
+            a, b = len(before) - 1, b + after.index(")") + 1
+            word = re.search(r"(\w+)\s*$", before[:-1])
+            if word and word.group(1) not in KEYWORDS:
+                called = True
+                break
+        before, after = body[:a].rstrip(), body[b:].lstrip()
+        op = re.match(r"\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=)", after)
+        if called:
+            if op:
+                out.append(UNREAD)
+            continue
+        if re.search(r"(?<!&)(?:&&)*&$", before):
+            out.append(UNREAD)
+        if not op or op.group(0) in ("++", "--"):
+            continue
+        value = value_at(body, len(body) - len(after) + op.end())
+        if op.group(0) in ("+=", "-="):
+            if not re.fullmatch(r"\w+", value):
+                out.append(UNREAD)
+        elif op.group(0) != "=":
+            out.append(UNREAD)
+        elif not (before.endswith("*") and before[:-1].rstrip()[-1:] in ("", ";", "{", "}", ")")):     # `*out = 0;` stores a character
+            out.append(value)
+    return out
+
+
+def element_writes(name, body):
+    """True when BODY may store another pointer in an element of the `char **` NAME. Known harmless places: a read (`argv[i]`, `*argv[i]`), a stored
+    character (`argv[i][0] = 0`, `*argv[i] = 0`) and the bare name as one whole argument of a call (`f(argc, argv)`). Each other place may be a
+    store: `argv[i] = p`, `argv[i]++`, `&argv[i]`, `*argv`, `*(argv + i)`, an alias `v = argv`."""
+    for m in re.finditer(r"(?<![\w.])(?<!->)" + name + r"\b", body):
+        before, after = body[:m.start()].rstrip(" \t\n("), body[m.end():].lstrip()
+        if not after.startswith("["):
+            i, depth = m.start() - 1, 0
+            while i >= 0 and body[i] not in ";{}" and (depth or body[i] != "("):        # back to the parenthesis the name stands in
+                depth += (body[i] == ")") - (body[i] == "(")
+                i -= 1
+            word = re.search(r"(\w+)\s*$", body[:max(i, 0)]) if body[max(i, 0)] == "(" else None
+            if not (word and word.group(1) not in KEYWORDS and body[:m.start()].rstrip()[-1:] in "(," and after[:1] in (",", ")")):
+                return True
+            continue
+        depth = end = 0
+        for end, ch in enumerate(after):
+            depth += (ch == "[") - (ch == "]")
+            if depth == 0:
+                break
+        rest = after[end + 1:].lstrip(" \t\n)")
+        if rest.startswith("["):
+            continue
+        written = re.match(r"\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=)", rest)
+        if re.search(r"(?<!&)(?:&&)*&$|\+\+$|--$", before) or written and not (written.group(0) == "=" and before.endswith("*") and "(" not in body[len(before):m.start()]):
+            return True
+    return False
+
+
+def text_pointers(head, body, args, charptrs, string_cursor):
+    """The char pointers of a function that hold text, so that `out[0]` and `base + 1` are characters (m7-bindings20afix1):
+    a `const char *` parameter, a `char *` parameter followed by its `size_t` size, and a local that is a cursor into one of them, into an
+    argument (`argv[i]` of a `char **`) or into an environment string. Every place that writes such a pointer (`pointer_writes`) must be understood
+    and give it text: one cast, one other pointer, one unknown call or form, and it is a byte pointer as before. So is a name declared twice with
+    another type, and every name of a function with `typeof` or `asm` in it."""
+    if re.search(r"\b_*(?:typeof(?:_unqual)?|asm|auto_type)_*\b", body):
+        return set()
+    vectors = set(re.findall(r"\bchar\s*\*\s*(?:const\s*)?\*\s*(\w+)", head)) | set(re.findall(r"\bchar\s*\*\s*(\w+)\s*\[\s*\]", head))
+    vectors = {v for v in vectors if not pointer_writes(v, body) and not element_writes(v, body)}
+    params, values = set(), {}
+    for i, arg in enumerate(args):
+        m = re.fullmatch(r"\s*(const\s+)?char\s*(const\s*)?\*\s*(?:const\s+)?(\w+)\s*", arg)
+        if m and (m.group(1) or m.group(2) or i + 1 < len(args) and re.fullmatch(r"\s*(?:const\s+)?size_t\s+\w+\s*", args[i + 1])):
+            params.add(m.group(3))
+    for n in charptrs:
+        types = re.findall(r"\b(\w+)\s*(\*[\s*]*)(?:const\s+)?" + n + r"\b", head + ";" + body)
+        if any(ty != "char" or stars.count("*") > 1 for ty, stars in types if ty not in KEYWORDS):
+            continue
+        given = [v for w in pointer_writes(n, body) for v in conditional_values(w)]
+        if n in params or given:
+            values[n] = given
+    texts = set(values)
+
+    def is_text(value):
+        if value in ("NULL", "0") or re.fullmatch(r'(?:"[^"]*"\s*)+', value):
+            return True
+        call = re.match(r"(?:SDL_)?getenv\s*\(", value)
+        if call:
+            return close_paren(value, call.end() - 1) == len(value) - 1
+        if string_cursor(value):
+            base = re.match(r"(?:" + STRING_SEARCH + r"\s*\(|[(\s])*(\w+)", value).group(1)
+            return base in texts or base not in charptrs        # not a char pointer: a char array
+        m = re.fullmatch(r"(\w+)\s*(?:[-+]\s*\w+)?", value)
+        item = re.fullmatch(r"(\w+)\s*\[[^\[\]]*\]", value)
+        return bool(m and m.group(1) in texts or item and item.group(1) in vectors)
+
+    while True:
+        bad = {n for n in texts if not all(is_text(v) for v in values[n])}
+        if not bad:
+            return texts
+        texts -= bad
+
+
 def byte_pointer_info(func_text, file_arrays=()):
     """(pointers, arrays) of a function: the names declared `u8 *` / `s8 *` (parameters and locals, every comma declarator) that are not an alias of a table
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)Player_work`
     is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
-    another such search) are string cursors; their aliases remain strings (m7-toolcarry5)."""
+    another such search) are string cursors; their aliases remain strings (m7-toolcarry5). `text_pointers` are text."""
     text = blank_noncode(func_text)
     brace = text.find("{")
     head = text[:brace] if brace >= 0 else text
@@ -941,8 +1084,16 @@ def byte_pointer_info(func_text, file_arrays=()):
                     ptrs[nm.group(2)] = True
 
     pm = re.search(r"\((.*)\)\s*$", head, re.S)
-    for prm in split_top(pm.group(1)) if pm else []:
-        add(prm)
+    # Hosted main's second parameter indexes argument strings. Skip only
+    # that declarator so a shadowing local or an explicit byte cast is
+    # still checked. Do not grant the name a function-wide array exemption.
+    args = split_top(pm.group(1)) if pm else []
+    hosted = re.fullmatch(
+        r"\s*int\s+main\s*\(\s*int\s+[A-Za-z_]\w*\s*,\s*"
+        r"char\s*\*\s*(?:\*\s*argv|argv\s*\[\s*\])\s*\)\s*", head)
+    for index, prm in enumerate(args):
+        if not (hosted and index == 1):
+            add(prm)
     for chunk in re.split(r"[;{}]", body):
         add(chunk)
     for m in re.finditer(r"(?<![\w.>])(\w+)\s*=\s*([^;={}][^;{}]*);", body):    # a value never runs past a brace
@@ -1013,7 +1164,8 @@ def byte_pointer_info(func_text, file_arrays=()):
         if not more:
             break
         arrays |= more
-    return {n: True for n in ptrs if n not in arrays}, arrays
+    texts = text_pointers(head, body, args, charptrs, string_cursor)
+    return {n: True for n in ptrs if n not in arrays and n not in texts}, arrays
 
 
 def added_indices(orig, new):

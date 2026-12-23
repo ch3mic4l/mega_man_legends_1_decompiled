@@ -3617,6 +3617,7 @@ s32 Stage_trigger_actor_can_use(u8 *actor) {
                     if (Actor_has_weapon_action((s8 *)actor) == 0) {
                         return 1;
                     }
+                    PC_HOOK(run_interact, actor);
                 }
             }
         }
@@ -4675,6 +4676,7 @@ void Moji_run_windows(void) {
     if ((D_80098A58 & 0x400000) != 0 || Frame_skip_scene_draw[0] != 0) {
         return;
     }
+    PC_HOOK(mash_input, Pad_state_port1_now[0], Pad_state_port1_edge[0]);
     r = Moji_work;
     D_80098A58 &= 0x3043FFFF;
     Moji_window_answers = 0;
@@ -4685,15 +4687,18 @@ void Moji_run_windows(void) {
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
                 r->pad.h.hB8 = Pad_state_port1_now[0];
                 r->pad.h.hBA = Pad_state_port1_edge[0];
+                PC_HOOK(save_pad, r);
             } else {
                 r->pad.h.hB8 = 0;
                 r->pad.h.hBA = 0;
             }
+            PC_HOOK(mash_begin, r);
             if (!(r->flags & 0x8000000) && (r->pad.h.hB8 & 0x1000) && (r->flags & 0x40000) && Cd_is_reading()) {
                 r->flags &= ~0x40000;
                 Cd_enqueue_2(0, 1, 0);
             }
             for (;;) {
+                PC_HOOK(mash_step, r);
                 cmd = *PS1_P(u8, r->w6C);
                 if (cmd < 0x84) {
                     if (--r->cnt <= 0) {
@@ -4710,6 +4715,7 @@ void Moji_run_windows(void) {
                             r->flags |= 0x40000000;
                         }
                     }
+                    PC_HOOK(mash_glyph, r);
                     if (r->cnt == 0) {
                         r->flags |= 0x40000000;
                         continue;
@@ -4717,6 +4723,7 @@ void Moji_run_windows(void) {
                 } else if (PS1_FN(MojiCmdFn, Moji_command_handlers[cmd])(r) != 0) {
                     continue;
                 }
+                PC_HOOK(mash_hold);
                 if (r->speed != 0 || (r->flags & 0x10000000)) {
                     break;
                 }
@@ -10086,6 +10093,7 @@ extern u32 Start_menu_text[]; /* PS1 address of the text the START screen shows 
 s32 Start_open_menu_screen(u32 *state_word) {
     Moji_work_stop_all();
     Moji_start_slot_message(0, Start_menu_text[0], -1);
+    PC_HOOK(save_menu, Start_menu_text[0], Moji_script_table);
     Screen_fx_start(0, 0x20006);
     Start_status_strip_draw();
     *state_word = 1;

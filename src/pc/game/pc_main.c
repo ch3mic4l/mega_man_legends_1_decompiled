@@ -1,10 +1,11 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
- *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
+ *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
+ *             [--mash-text] [--fast-loading] [--glyphs off|auto|YBAX|XABY|△○×□]
  *             [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]
  *             [--play-timer]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
@@ -18,6 +19,8 @@
  * --version (alone) prints what this build is (config/pc_version.yaml and the commit); every run's first line says the same.
  * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
  * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
+ * --flicker-log FILE (under build/; docs/pc-port.md, "Flicker capture") records what flickered in each pass and why, a developer option;
+ * --flicker-passes limits its lines to a range of passes. It draws with the software GPU and changes nothing of the game's state.
  *
  * What the PS1's boot does before the game's own code, done here by C: the disc image (--cue or --chd; developer default disks/us/MML.cue, else disks/us/MEGAMAN_LEGENDS.chd)
  * is opened read-only through the CD layer, ROCK_NEO.EXE is found through ISO 9660 and read through the libcd HLE (src/pc/cd/cd_exe.c,
@@ -142,6 +145,7 @@
  * instead of cutting it; with a device a second line `pc_game: audio: output: ...` gives its underruns, stalls, ratio and latency.
  * --audio-latency MS (with the device; 20..180) sets its trough target (default 4 vblanks, 66.7 ms). --test-late FIRST:COUNT:US (with
  * --window; up to 4) makes the window's vblanks FIRST..FIRST+COUNT-1 US microseconds late each: the measured runs' slow host.
+ * --overlay-test-card (with --window) draws the overlay layer's test card over the picture (docs/pc-port.md, "Overlay layer").
  *
  * Exit status: 0 the program ended (a --ramhash run that reached its stop rule); 2 it could not start (usage, no disc image or one
  * too short for its own directory and the EXE, another EXE than --exe-sha1, a malformed EXE, an unusable --ramhash path, checkpoint 0
@@ -154,7 +158,10 @@
 #include "plwork.h"
 #include "clock.h"
 #include "../features/play_timer.h"
+#include "../features/timer_display.h"
 #include "r4.h"
+#include "../features/run_shoot.h"
+#include "../features/start_menu_save.h"
 
 #include "cd_drive.h"
 #include "cdring.h"
@@ -162,6 +169,8 @@
 #include "cd_exe.h"
 #include "frontend.h"
 #include "framedump.h"
+#include "../features/flickcap/flickcap.h"
+#include "gpu_soft.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -169,6 +178,7 @@
 #include "pad.h"
 #include "pad_phase.h"
 #include "pad_script.h"
+#include "pc_hooks.h"
 #include "ramhash.h"
 #include "runtime.h"
 #include "scene.h"
@@ -186,8 +196,12 @@
 #include "../features/fast_loading/fast_loading.h"
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
+#include "mojislot.h"
+#include "../features/glyphs.h"
+#include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/options/option_table.h"
+#include "../features/options/bindings.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -296,12 +310,15 @@ static int usage(const char *why) {
 #endif
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
-                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
+                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
+                    "                [--run-shoot]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
                     "                           [--jev-foe] [--jev-foe-sel SEL[,SEL...]] [--jev-recs] [--jev-ramdump LIST] [--jev-wrec G:R[,G:R...]] [--jev-record [--jev-synth \"PASS|BUTTON[+BUTTON]|HOLD;...\"]]]\n"
+                    "                [--mash-text] [--fast-loading] [--glyphs off|auto|YBAX|XABY|△○×□]\n"
                     "                [--card1 PATH | --no-card1] [--card1-scratch] [--card2 PATH | --no-card2] [--card2-scratch]\n"
+                    "                [--save-anywhere]\n"
                     "                [--play-timer]\n"
                     "                [--save-pos X,Y,Z,ANG ...] (with --save-at: the saved player point and angle)\n"
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
@@ -324,6 +341,8 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     }
     if (!cd_timing_given) { /* --cd-timing fixes the timing of its run */
         pc_fast_loading_install();
+    } else {
+        pc_option_set(PC_OPT_FAST_LOADING, 0);
     }
     pc_fsr1_install();
     pc_option_start();
@@ -359,6 +378,14 @@ static void on_frames_reached(void) {
         failed = 1;
     }
     exit(failed ? 1 : 0);
+}
+
+extern u32 D_80098934[];  /* the address of the display buffer being filled (src/main/game.c) */
+
+static void close_flicker_log(void) {
+    if (pc_flickcap_stop() != 0) {
+        fprintf(stderr, "pc_game: --flicker-log: the log could not be written whole\n");
+    }
 }
 
 static int parse_count(const char *s, int *out) {
@@ -621,12 +648,72 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
     }
 }
 
+/* Interactive play needs load boundaries and glyph updates even without a script. */
+static void on_feature_pass(const PcPassEvent *ev) {
+    (void)ev;
+    pc_fast_loading_pass(Game_work[0], Game_stage);
+    pc_glyph_refresh();
+}
+
 /* 2.0 aim (--aim-2.0; src/pc/features/aim/aim.h): its handlers, and the top of each pass, where the features take the pass's input */
 static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, pc_aim_shot_pitch, pc_aim_manual, pc_aim_player_placed};
 
+static PcInputSettings look_defaults = {100, 100, 0, 0};
+extern MojiSlot Moji_work[];
+
+static PcInputScreen input_screen(void) {
+    if (Game_work[0] != 3) return PC_INPUT_MENU;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    /* Player_step_input takes port 1 only on the live, unscripted path.
+     * A radio line does not interrupt it. A question does need Cross. */
+    for (int i = 0; i < 5; i++) {
+        u32 flags = Moji_work[i].flags;
+        if ((flags & (1u << 31)) && ((flags & 0x800) || !(pl->f00 & pl->f06 & 1) || (pl->fBD & 0x60)))
+            return PC_INPUT_TEXT;
+    }
+    return PC_INPUT_PLAY;
+}
+
+static void poll_input_owner(void) {
+    /* Stage and area loads have no UI of their own. Keep the owner
+     * from the last interactive pass, including on a fresh press. */
+    static PcInputScreen owner = PC_INPUT_MENU;
+    if (Game_work[0] != 1 && Game_work[0] != 2) owner = input_screen();
+    pc_input_set_screen(owner);
+    pc_input_layout(Game_work[0x54]);
+}
+
 static void on_aim_pass(void) {
+    PcInputSettings look = look_defaults;
+    look.mouse_sensitivity = look.mouse_sensitivity * pc_option(PC_OPT_MOUSE_SENSITIVITY) / 5;
+    look.stick_sensitivity = look.stick_sensitivity * pc_option(PC_OPT_STICK_SENSITIVITY) / 5;
+    look.stick_invert_y ^= pc_option(PC_OPT_INVERT_STICK);
+    pc_input_settings(&look);
+    poll_input_owner();
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
     pc_input_pass();
+}
+
+static void change_scheme(int before, int now) {
+    (void)before;
+    pc_input_scheme(now);
+    pc_bindings_refresh();
+    pc_input_set_owner_poll(now ? poll_input_owner : NULL);
+    pc_aim_set(now);
+    if (now) {
+        pc_hooks_set_aim(&aim_hooks);
+        pc_hooks_set_pass_start(on_aim_pass);
+    } else {
+        pc_hooks_set_aim(NULL);
+        pc_hooks_set_pass_start(NULL);
+        pc_input_settings(&look_defaults);
+        pc_input_set_screen(PC_INPUT_PLAY);
+    }
+}
+
+static void change_run_shoot(int before, int now) {
+    (void)before;
+    pc_run_shoot_set(now);
 }
 
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
@@ -637,6 +724,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     int changed = 0;
     u16 mask = 0;
 
+    on_feature_pass(ev);
     if (saves_done < nsaves && pc_moment_met(&saves[saves_done].moment, ev)) {
         save_now(ev);
     }
@@ -650,6 +738,7 @@ static void on_input_pass(const PcPassEvent *ev) {
     pc_jev_top(ev);                      /* the Jev player's state line and reply: a press it asks for is fired by the step below */
     if (pc_pad_script_count() != 0) {
         mask = pc_pad_script_step(ev, &changed);
+        if (changed && mask) pc_glyph_script_pad();
         int n = pc_pad_script_event_count(), j;
 
         for (j = 0; j < n; j++) {
@@ -680,6 +769,9 @@ static void on_input_pass(const PcPassEvent *ev) {
     }
     if (trace_state) {
         static int last_main = -1, last_step = -1, last_playing = -1;
+        static int skipping;
+        static u32 last_xa;
+        PcCdStats drive;
         u32 window = *PS1_P(const u32, PS1_STAGE_WINDOW);
         int playing = pc_snd_seq_playing(0, 0);
         int area = (u8)D_800C1B61[0];
@@ -690,6 +782,15 @@ static void on_input_pass(const PcPassEvent *ev) {
                                     PC_PAD_CROSS | PC_PAD_CIRCLE | PC_PAD_SQUARE | PC_PAD_TRIANGLE |
                                     PC_PAD_L1 | PC_PAD_R1 | PC_PAD_L2 | PC_PAD_R2)) != 0;
 
+        pc_cd_get_stats(&drive);
+        if (drive.xa_to_sink != last_xa) {
+            if (!last_xa) print_state("first XA sector", ev);
+            last_xa = drive.xa_to_sink;
+        }
+        if (skipping != pc_fast_loading_skip()) {
+            skipping = !skipping;
+            print_state(skipping ? "fast wait begin" : "fast wait end", ev);
+        }
         if (Game_stage != last_stage || window != last_window ||
             area != last_area || play != last_play || input != last_input) {
             printf("pc_game: stage visit pass=%u stage=%d win=%u area=%d play=%d input=%d\n",
@@ -753,23 +854,61 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player
     return pc_cardhost_plan_player(slot, path, o->scratch, err, err_size);
 }
 
-/* The cards' file names (as the cards' directories are now) joined to the run's own results in `avoid` (the RAM writer's, then the WAV's, its
- * last `nwav` names), and every output of the run checked against them: no output may be a file of a memory card, and the picture destinations
- * are checked together with them. Returns the count of names in `avoid`, or -1 after reporting a setup error. */
-static int check_outputs(const PcFrontendOptions *fe_opts, const PcOutName *ram_names, int nram_names, int nwav, PcOutName *avoid,
-                         char *err, size_t err_size) {
-    int navoid = nram_names + pc_cardhost_reserved(avoid + nram_names, PC_CARDHOST_NAMES), k;
+/* Every file the run can write: the run's own outputs [0, nouts), then the cards' files, then the picture files (check_outputs adds those). With a
+ * suffix, an entry is the stem of files numbered as the run goes (stem + number + suffix). */
+#define OUT_OWN (PC_RAMHASH_NAMES + 7)
+static PcOutName out_name[OUT_OWN + PC_CARDHOST_NAMES + PC_FRONTEND_MAX_DUMPS + 1];
+static const char *out_option[OUT_OWN], *out_suffix[OUT_OWN];
+static int nouts;
 
-    for (k = 0; k < nram_names; k++) {
-        if (pc_out_name_listed(ram_names[k].path, ram_names[k].real, avoid + nram_names, navoid - nram_names)) {
-            setup_error(k < nram_names - nwav ? "--ramhash/--ramlines" : "--audio-wav",
-                        "an output of the run is a file of a memory card (its image, temporary file or lock)");
+/* One more output, only looked at (wav_out.h: the rule of the RAM writer's files): FILE, or FILE + number + `suffix`. 0, or -1 after
+ * reporting a setup error. */
+static int add_output(const char *option, const char *file, const char *suffix) {
+    char err[512];
+
+    if (pc_wav_resolve(PC_DATA_ROOT, file, &out_name[nouts], err, sizeof(err)) != 0) {
+        setup_error(option, err);
+        return -1;
+    }
+    out_option[nouts] = option;
+    out_suffix[nouts++] = suffix;
+    return 0;
+}
+
+static int same_output(int own, int other) {
+    if (out_suffix[own] != NULL) {
+        return pc_out_name_numbered(&out_name[other], &out_name[own], out_suffix[own]);
+    }
+    if (other < nouts && out_suffix[other] != NULL) {
+        return pc_out_name_numbered(&out_name[own], &out_name[other], out_suffix[other]);
+    }
+    return pc_out_name_same(&out_name[own], &out_name[other]);
+}
+
+/* The one place that compares the run's outputs, each pair by its resolved place, before any is opened (the cards' files as their directories
+ * are now). Returns the count of names a picture file may not be, or -1 after reporting a setup error. */
+static int check_outputs(const PcFrontendOptions *fe_opts, char *err, size_t err_size) {
+    int navoid = nouts + pc_cardhost_reserved(out_name + nouts, PC_CARDHOST_NAMES), total = navoid, i, k;
+
+    if (pc_frontend_check(fe_opts, PC_DATA_ROOT, out_name, navoid, err, err_size) != 0) {
+        setup_error("the picture", err);
+        return -1;
+    }
+    for (k = 0; k < fe_opts->ndumps + (fe_opts->perf_file != NULL); k++) {
+        if (pc_wav_resolve(PC_DATA_ROOT, k < fe_opts->ndumps ? fe_opts->dump_file[k] : fe_opts->perf_file, &out_name[total++], err, err_size) != 0) {
+            setup_error("the picture", err);
             return -1;
         }
     }
-    if (pc_frontend_check(fe_opts, PC_DATA_ROOT, avoid, navoid, err, err_size) != 0) {
-        setup_error("the picture", err);
-        return -1;
+    for (i = 0; i < nouts; i++) {
+        for (k = i + 1; k < total; k++) {
+            if (same_output(i, k)) {
+                snprintf(err, err_size, "the file is also one of %s", k < nouts ? out_option[k] : k < navoid
+                         ? "a memory card (its image, temporary file or lock)" : "the picture files (--dump-*, --perf-log)");
+                setup_error(out_option[i], err);
+                return -1;
+            }
+        }
     }
     return navoid;
 }
@@ -846,21 +985,24 @@ int main(int argc, char **argv) {
     s16 save_pos_text[PC_SAVE_MAX][4];                       /* the --save-pos values, in order */
     int nsave_poses = 0;
     int save_car_text[PC_SAVE_MAX][2], nsave_cars = 0;       /* the --save-car values, in order */
-    PcOutName ram_names[PC_RAMHASH_NAMES + 1];                  /* the RAM writer's results, then the WAV's name */
-    PcOutName avoid[PC_RAMHASH_NAMES + 1 + PC_CARDHOST_NAMES];  /* those, then the cards' files: no output may be one */
-    int nram_names = 0, navoid, nwav = 0;
+    int navoid;                     /* how many of out_name a picture file may not be */
     const char *audio_wav = NULL;   /* --audio-wav FILE */
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
-    int aim20 = 0;                      /* --aim-2.0: 2.0 mouse and right-stick aim, a developer switch until the option table holds its row */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     float audio_gain = 1.0f;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
-    PcUserPaths user_paths;
+    const char *flicker_log = NULL, *flicker_passes = NULL;
+    u32 flicker_first = 1, flicker_last = 0;
+    int flicker_name = -1;          /* the flicker log's place in out_name */
+    const char *spu_snap_dir = NULL; /* --spu-snaps' DIR */
+    char out_file[PATH_MAX];
+    PcUserPaths user_paths = {0};
     PcUserConfig user_config;
     int show_timer = 0;
     int player = argc == 1, headless = 0, config_created = 0;
+    int glyph_switch = 0;
     int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0;
 
 #ifdef PC_GAME_LAUNCHER
@@ -901,6 +1043,11 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--data-root") == 0 && i + 1 < argc) {
             i++; /* validated before defaults were constructed */
 #endif
+        } else if (strcmp(argv[i], "--mash-text") == 0) {
+            pc_mash_text_enable(1);
+        } else if (strcmp(argv[i], "--glyphs") == 0 && i + 1 < argc) {
+            if (pc_glyph_option(argv[++i]) != 0) return usage("unknown button layout");
+            glyph_switch = 1;
         } else if (strcmp(argv[i], "--headless") == 0) {
             headless = 1;
         } else if (strcmp(argv[i], "--fullscreen") == 0) {
@@ -921,7 +1068,8 @@ int main(int argc, char **argv) {
                 return usage("--frames is not a count of at least 1");
             }
         } else if (strcmp(argv[i], "--aim-2.0") == 0) {
-            aim20 = 1;
+            pc_option_set(PC_OPT_SCHEME, 1);
+            option_given[PC_OPT_SCHEME] = 1;
         } else if (strcmp(argv[i], "--play-timer") == 0) {
             show_timer = 1;
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
@@ -945,6 +1093,14 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--perf-log") == 0 && i + 1 < argc) {
             if (fe_opts.perf_file != NULL) return usage("--perf-log given twice");
             fe_opts.perf_file = argv[++i];
+        } else if (strcmp(argv[i], "--flicker-log") == 0 && i + 1 < argc) {
+            if (flicker_log != NULL) return usage("--flicker-log given twice");
+            flicker_log = argv[++i];
+        } else if (strcmp(argv[i], "--flicker-passes") == 0 && i + 1 < argc) {
+            flicker_passes = argv[++i];
+            if (pc_flickcap_parse_passes(flicker_passes, &flicker_first, &flicker_last) != 0) {
+                return usage("--flicker-passes is not FIRST:LAST (passes, 1 or more)");
+            }
         } else if (strcmp(argv[i], "--scale") == 0 && i + 1 < argc) {
             if (pc_frontend_set_scale(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -976,6 +1132,12 @@ int main(int argc, char **argv) {
                 return usage(err);
             }
             i += 1;
+        } else if (strcmp(argv[i], "--save-anywhere") == 0) {
+            pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
+            option_given[PC_OPT_SAVE_ANYWHERE] = 1;
+        } else if (strcmp(argv[i], "--run-shoot") == 0) {
+            pc_option_set(PC_OPT_RUN_AND_SHOOT, 1);
+            option_given[PC_OPT_RUN_AND_SHOOT] = 1;
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {
             if (pad_phase_trace != NULL) {
                 return usage("--pad-phase-trace given twice");
@@ -983,6 +1145,7 @@ int main(int argc, char **argv) {
             pad_phase_trace = argv[++i];
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
+            pc_save_anywhere_trace(1);
         } else if (strcmp(argv[i], "--trace-sound") == 0) {
             trace_sound = 1;
         } else if (strcmp(argv[i], "--spu-snaps") == 0 && i + 2 < argc) {
@@ -992,11 +1155,15 @@ int main(int argc, char **argv) {
             if (pc_spu_snap_dir(PC_DATA_ROOT, argv[i + 2], err, sizeof(err)) != 0) {
                 return setup_error("--spu-snaps", err);
             }
+            spu_snap_dir = argv[i + 2];
             i += 2;
         } else if (strcmp(argv[i], "--audio-wav") == 0 && i + 1 < argc) {
             audio_wav = argv[++i];
         } else if (strcmp(argv[i], "--no-audio") == 0) {
             no_audio = 1;
+        } else if (strcmp(argv[i], "--fast-loading") == 0) {
+            pc_option_set(PC_OPT_FAST_LOADING, 1);
+            option_given[PC_OPT_FAST_LOADING] = 1;
         } else if (strcmp(argv[i], "--cd-timing") == 0 && i + 1 < argc) {
             /* m7-cdlag3: the CPU-time model (src/pc/runtime/cpu_time.h) and Redux's CD status; cpu is the default (above), off the pre-2026-11-11 one */
             const char *mode = argv[++i];
@@ -1044,6 +1211,8 @@ int main(int argc, char **argv) {
                 return usage("--audio-latency is not a count of ms in 20..180");
             }
             audio_target = (u32)(ms * 441u / 10u);
+        } else if (strcmp(argv[i], "--overlay-test-card") == 0) {
+            fe_opts.overlay_test_card = 1;
         } else if (strcmp(argv[i], "--test-late") == 0 && i + 1 < argc) {
             if (pc_frontend_add_late(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -1416,29 +1585,9 @@ int main(int argc, char **argv) {
             if (audio_target == 0 && !no_audio) audio_target = (u32)(user_config.audio_latency * 441u / 10u);
             audio_gain = user_config.mute ? 0.0f : user_config.volume / 100.0f;
         }
-        for (i = 0; i < PC_USER_BUTTONS; i++) {
-            if (user_config.keyboard[i][0] != 0 && pc_video_bind(0, (u16)(1u << i), user_config.keyboard[i]) != 0) {
-                fprintf(stderr, "pc_game: config %s: invalid keyboard.%s; using default\n", user_paths.config, pc_user_button_name(i));
-            }
-            if (user_config.gamepad[i][0] != 0 && pc_video_bind(1, (u16)(1u << i), user_config.gamepad[i]) != 0) {
-                fprintf(stderr, "pc_game: config %s: invalid gamepad.%s; using default\n", user_paths.config, pc_user_button_name(i));
-            }
-            if (user_config.mouse[i][0] != 0 && pc_input_bind_mouse(1u << i, user_config.mouse[i]) != 0) {
-                fprintf(stderr, "pc_game: config %s: invalid mouse.%s; using default\n", user_paths.config, pc_user_button_name(i));
-            }
-        }
-        if (user_config.keyboard_ok[0] != 0 && pc_video_bind(0, PC_INPUT_OK_BIT, user_config.keyboard_ok) != 0) {
-            fprintf(stderr, "pc_game: config %s: invalid keyboard.ok; using default\n", user_paths.config);
-        }
-        if (user_config.gamepad_ok[0] != 0 && pc_video_bind(1, PC_INPUT_OK_BIT, user_config.gamepad_ok) != 0) {
-            fprintf(stderr, "pc_game: config %s: invalid gamepad.ok; using default\n", user_paths.config);
-        }
-        if (user_config.mouse_ok[0] != 0 && pc_input_bind_mouse(PC_INPUT_OK_BIT, user_config.mouse_ok) != 0) {
-            fprintf(stderr, "pc_game: config %s: invalid mouse.ok; using default\n", user_paths.config);
-        }
-        pc_input_settings(&(PcInputSettings){
+        look_defaults = (PcInputSettings){
             .mouse_sensitivity = user_config.mouse_sensitivity, .stick_sensitivity = user_config.stick_sensitivity,
-            .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y});
+            .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
                 /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
@@ -1470,7 +1619,11 @@ int main(int argc, char **argv) {
             return usage("--card2-scratch needs --card2 PATH or an enabled player card 2");
         }
     }
+    pc_option_on_change(PC_OPT_SCHEME, change_scheme);
+    pc_option_on_change(PC_OPT_RUN_AND_SHOOT, change_run_shoot);
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
+    if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
+    pc_glyph_install(glyph_switch);
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
@@ -1479,6 +1632,17 @@ int main(int argc, char **argv) {
     }
     if (fe_opts.nlate > 0 && !fe_opts.window) {
         return usage("--test-late needs --window");
+    }
+    if (fe_opts.overlay_test_card && !fe_opts.window) {
+        return usage("--overlay-test-card needs --window");
+    }
+    if (flicker_passes != NULL && flicker_log == NULL) {
+        return usage("--flicker-passes needs --flicker-log");
+    }
+    for (int k = 0; flicker_log != NULL && k < fe_opts.ndumps; k++) {
+        if (fe_opts.dump_gpu[k]) {
+            return usage("--flicker-log and --dump-gpu-at both record the GPU's input: use one of them");
+        }
     }
     if (audio_target != 0 && (!fe_opts.window || no_audio)) {
         return usage("--audio-latency needs --window with its audio device");
@@ -1537,19 +1701,35 @@ int main(int argc, char **argv) {
      * writer's results, the cards' files (image, temporary and lock of each; a scratch card's file too: it is never written but it is the
      * user's), then each dump destination against all of them and against each other. The cards are only looked at here (no directory, file
      * or lock is made before every input of the run is accepted). */
-    if (ramhash_file != NULL && pc_ramhash_names(PC_DATA_ROOT, ramhash_file, ramlines_file, ram_names, &nram_names, err, sizeof(err)) != 0) {
+    if (ramhash_file != NULL && pc_ramhash_names(PC_DATA_ROOT, ramhash_file, ramlines_file, out_name, &nouts, err, sizeof(err)) != 0) {
         return setup_error("--ramhash/--ramlines", err);
     }
-    if (audio_wav != NULL) {
-        /* the WAV's names, looked at and not created (wav_out.h: the rule of the RAM writer's files), then compared with the RAM writer's */
-        if (pc_wav_resolve(PC_DATA_ROOT, audio_wav, &ram_names[nram_names], err, sizeof(err)) != 0) {
-            return setup_error("--audio-wav", err);
+    for (int k = 0; k < nouts; k++) {
+        out_option[k] = "--ramhash/--ramlines";
+    }
+    flicker_name = nouts + (audio_wav != NULL);
+    if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
+        (flicker_log != NULL && add_output("--flicker-log", flicker_log, NULL) != 0) ||
+        (have_jev && jev.log != NULL && add_output("--jev-log", jev.log, NULL) != 0)) {
+        return 2;
+    }
+    if (have_jev && jev.log != NULL && jev.ram_n != 0) {
+        if (snprintf(out_file, sizeof(out_file), "%s.", jev.log) >= (int)sizeof(out_file) || add_output("--jev-ramdump", out_file, ".ram") != 0) {
+            return 2;
         }
-        if (pc_out_name_listed(ram_names[nram_names].path, ram_names[nram_names].real, ram_names, nram_names)) {
-            return setup_error("--audio-wav", "the WAV is a file of --ramhash/--ramlines");
+    }
+    if (pc_spu_snap_wanted() && spu_snap_dir != NULL) {
+        if (snprintf(out_file, sizeof(out_file), "%s/snaps.txt", spu_snap_dir) >= (int)sizeof(out_file) || add_output("--spu-snaps", out_file, NULL) != 0 ||
+            snprintf(out_file, sizeof(out_file), "%s/spuram-", spu_snap_dir) >= (int)sizeof(out_file) || add_output("--spu-snaps", out_file, ".bin") != 0) {
+            return 2;
         }
-        nram_names++;
-        nwav = 1;
+    }
+    if (player) {       /* the user's own settings file, outside build/ as a rule: not confined */
+        snprintf(out_name[nouts].path, sizeof(out_name[nouts].path), "%s", user_paths.config);
+        if (realpath(user_paths.config, out_name[nouts].real) == NULL) {
+            snprintf(out_name[nouts].real, sizeof(out_name[nouts].real), "%s", user_paths.config);
+        }
+        out_option[nouts++] = "the player settings";
     }
     pc_card_reset();
     if (nsaves != 0) {
@@ -1567,17 +1747,7 @@ int main(int argc, char **argv) {
     if (plan_card(1, &card[1], 0, player, err, sizeof(err)) != 0) {
         return setup_error("--card2", err);
     }
-    memcpy(avoid, ram_names, (size_t)nram_names * sizeof(avoid[0]));
-    if (fe_opts.perf_file != NULL && have_jev) {
-        PcFrameTarget t[2];
-        const char *files[2] = {fe_opts.perf_file, jev.log};
-        int which;
-
-        if (pc_frametargets_check(t, 2, PC_DATA_ROOT, files, NULL, 0, &which, err, sizeof(err)) != 0) {
-            return setup_error("--perf-log/--jev-log", err);
-        }
-    }
-    navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
+    navoid = check_outputs(&fe_opts, err, sizeof(err));
     if (navoid < 0) {
         return 2;
     }
@@ -1593,7 +1763,7 @@ int main(int argc, char **argv) {
         }
     }
     /* the cards' directories are pinned now (made, locked, opened): the outputs once more, against the names as those directories are today */
-    navoid = check_outputs(&fe_opts, ram_names, nram_names, nwav, avoid, err, sizeof(err));
+    navoid = check_outputs(&fe_opts, err, sizeof(err));
     if (navoid < 0) {
         return 2;
     }
@@ -1612,25 +1782,37 @@ int main(int argc, char **argv) {
         pc_hooks_set_checkpoint(on_cd_finish);
     }
     if (pc_frontend_wanted(&fe_opts)) {
-        frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, avoid, navoid, err, sizeof(err));
+        frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);
         }
+    }
+    if (flicker_log != NULL) {
+        FILE *f = pc_out_open(out_name[flicker_name].path, err, sizeof(err));
+
+        if (f == NULL) {
+            return setup_error("--flicker-log", err);
+        }
+        if (frontend == NULL) {
+            gpu_soft_reset();
+            gpu_soft_install();
+        }
+        if (pc_flickcap_start(f, D_80098934, flicker_first, flicker_last, err, sizeof(err)) != 0) {
+            fclose(f);
+            return setup_error("--flicker-log", err);
+        }
+        atexit(close_flicker_log);
     }
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
     if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
+    } else {
+        pc_hooks_set_input_observer(on_feature_pass);
     }
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
-    }
-    if (aim20) {
-        /* off: no handler and no pass start, so the hooks of the game code return at once */
-        pc_hooks_set_aim(&aim_hooks);
-        pc_aim_set(1);
-        pc_hooks_set_pass_start(on_aim_pass);
     }
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);
@@ -1671,7 +1853,7 @@ int main(int argc, char **argv) {
     pc_frontend_audio(frontend, audio);
     pc_kernel_init();
     pc_clock_reset();
-    if (player || show_timer || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
+    if (player || show_timer || pc_timer_visible() || pc_card_model()->slot[0].player_card || pc_card_model()->slot[1].player_card) {
         pc_timer_init(fe_opts.window ? pc_video_ticks_ms : virtual_ms);
     }
     if (show_timer) atexit(report_timer);

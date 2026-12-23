@@ -11,8 +11,8 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
    scenario flags. So "load at the area's entrance" needs no new loader: a 2.0 save is the game's own save image with
    the ten position bytes replaced by the entrance the player last came through (option A, recommended).
 2. **The Save entry**, an ordinary line of the START menu while save anywhere is on (user, 2026-12-21), opens
-   the game's own save screen through the request the save points already use. The START menu can only be opened outside scenes, fades and text, so cutscenes are refused for free; boss fights and locked rooms
-   need a refusal list, which is the main open work.
+   the card handler used by SUPPORT. The PC layer rechecks the START gate after the menu closes. It also checks boss fights and locked rooms
+   against the refusal list.
 3. **2.0 keeps its own card file** beside the 1.0 one, in the same card format. The 2.0-only data (the timer, a version)
    goes in the 256 bytes of each save block that the game never reads or writes. The 1.0 card is opened read-only, to
    import; nothing is ever written to it.
@@ -54,10 +54,10 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
 | Claim | Where | Read as |
 |---|---|---|
 | The save screen is main state 6 (`Game_save_state`: the card screen in mode 1, then back to play). The play state enters it when the request byte `Game_work +0x81` is 2, after the frame's step; value 1 opens the SUPPORT screen. | `src/main/game_800155A4.c:660`, `:323` to `:330` | C |
-| One writer of the value 2 was found in C (stage 0x19). The other save points' writers were not searched for (they may still be assembly or behind text commands). | `src/ovl/st19/near_actors_and_gun_foes.c:2189` | C; census **not done** |
+| No retail writer of request 2 was confirmed. Data opens the card handler inside SUPPORT. | [T9p](../pc-card-t9.md), `src/ovl/support/support_screen.c:2010-2025` | C + doc |
 | The START menu (main state 4) opens on Start only when: no scene is active (`Scene_work` byte 0), no fade runs, no text-window flag of the mask `0x0F000000` is set, the player's life is not negative, the player's flag byte +0xBD is 0 and the player's kind is 1. | `src/main/game_800155A4.c:304` to `:308` | C |
 | The menu itself is a text-engine screen: `Start_menu_text` opened in window 0 and a table of step routines `D_8008DBB0`. Its items and its cursor list were read later: [options-menu.md](options-menu.md), "The START menu". | `src/main/game_800485E4.c:10237` to `:10262` | C |
-| Whether the world keeps running under the save screen (state 6 calls `Game_step_frame` every pass) or the talk with the save point freezes it: **not checked**. | `src/main/game_800155A4.c:670` | gap |
+| State 6 advances the world even on exit. START Save instead holds play, runs only the card handler in the main task, then stops the windows and effects before returning to play. | `src/main/game_states.c:650-662`, `src/pc/features/start_menu_save.c` (`pc_hook_save_modal`) | C |
 | How to tell a boss fight or a locked room from ordinary play: **no single flag was found** in this study. | | gap |
 
 ### The card on PC
@@ -138,8 +138,14 @@ build; `make check` proves it). "1.0 mode" below means the game started with the
 ### Where the Save entry appears
 
 The user's list says the main menu; this study reads that as the START menu in play (the title menu has no game to
-save). All variants end the same way: the menu closes and the PC layer sets the game's own request byte
-(`Game_work +0x81` = 2) so the play state opens the save screen by its own path.
+save). After START closes, the main task rechecks the START conditions and the refusal list before
+its first play step. A failed check drops the pending choice. On success the PC hook consumes request 2
+itself. It marks the screen as state 6 for the rest of the engine but bypasses `Game_save_state`.
+Like SUPPORT and the map it holds player input and skips world dispatch. Each pass runs
+`Card_screen_step(1)` and yields to the ordinary pad, audio, CD, window and effect loop.
+The card screen keys off voices 16, 22 and 23 after START closes. As on the map,
+every exit resumes the held action sounds, stops all windows and effects and releases the player. The card contains the current
+stage choices. Live choices, counters, play time and the gameplay random sequence are preserved.
 
 - **M1. A real entry in the START menu's list** (**decided**, user, 2026-12-21: "Save and options will be in the in game
   menu so there isn't a need for separate buttons to be mapped"): "Save" is a line of the menu like the others, between
@@ -240,16 +246,16 @@ the player's older saves and the import path limit but do not remove.
 - **The stopped value** is what the end screen shows. A save made after the stop stores it. A save made during the
   ending before the stop (if the game offers one there: not checked) stores the running value, like any other save.
 - **Not possible?** Nothing found says so: the timer is outside game memory and already runs through scenes, stage
-  changes and loading, and the ending is those. The open point is only the unmeasured length (table above), which
+  changes and the ending, pausing for loads. The open point is only the unmeasured length (table above), which
   changes no design.
 - **New Game** sets it to 0. **A load** sets it to the loaded save's extension value (found by matching the loaded
   image's checksum words against the card's extension records), or, with no extension, to the game's play time. So
   time played after the last save and then lost to a game over or a quit is not counted: the same rule as the game's
-  own counter (question 3 below).
+  own counter (SAVE-Q3 below).
 
 #### Where it is shown
 
-- **On screen (option, off in 1.0 mode; answered Q6):** `HH:MM:SS` in the bottom right, drawn by the overlay layer over
+- **On screen (option, off by default; answered Q6):** `HH:MM:SS` in the bottom right, drawn by the overlay layer over
   the finished picture at display resolution (the layer the skip prompt uses; the prompt sits above it, skip decision
   Q6). Hours simply grow past 99. Hidden on the title screen. **Size:** 1 to 2 coder-days once the overlay layer exists.
 - **In the load menu (answered Q6):** while the cursor is on a slot of the load (or save) screen, the overlay shows
@@ -316,36 +322,20 @@ ignores, and "never alter a 1.0 save" becomes a property of which file is open, 
 
 What would change it: if the user wants the exact spot (they said it may follow later), D is the only sound way and it
 is its own task. If the user wants more than five saves a card, F3. If the user wants one time on the end screen, not
-two, E2 or E3 (question 2).
+two, E2 or E3 (SAVE-Q2).
 
-## Open questions for the user
+## Decisions (user, 2026-12-06, updated 2026-12-21)
 
-1. **Does 2.0 always use its own card, even with "save anywhere" off?** Recommended: yes. Which card is used is set at
-   start (launcher: "Saves: 2.0 files / 1.0 card"); with the 1.0 card every 2.0 save feature and the timer are off.
-   Otherwise turning an option on in mid-game would have to swap cards under the game.
-2. **The end screen and when counting ends: add the 2.0 time to the game's own clear-time screen (E1), or a new screen
-   after it (E2)?** Recommended: E1, with both times labelled. Either way the 2.0 timer counts the whole ending and
-   stops when its screen comes up: with E1 when the game's clear-time screen appears (the last screen of the ending;
-   the time spent reading it is not counted), with E2 when our screen appears after it. The game's own clear time
-   will differ from the 2.0 time: it counts passes, not seconds, and it stops earlier, when the ending's first scene
-   starts.
-3. **After a game over or a quit, does the timer go back to the last save's value?** Recommended: yes, like the game's
-   own counter; the end screen then shows the time of the playthrough as saved, across sessions. The alternative
-   (count every second ever played) needs a second number kept outside the saves.
-4. **Does the timer run in the START menu and while loading?** Recommended: yes to both (real time, as decided; the
-   game's own counter also runs there).
-5. **An imported 1.0 save has no 2.0 time.** Recommended: start from the game's own play time and mark the save
-   "imported", so the end screen can say the time is partly the game's count.
-6. **The Save entry: a real menu item (M1) or a prompt line on the START menu (M2)?** Answered: **M1** (user,
-   2026-12-21), shown only while save anywhere is on. This supersedes the earlier answer, M2 (SAVE-Q6, 2026-12-06).
-7. **Where saving is refused, show the entry greyed out with the reason, or hide it?** Recommended: greyed out with the
-   reason (the rule already chosen for upscalers).
-8. **Saving at a save point in 2.0 mode with "save anywhere" on: exact spot (as 1.0) or the entrance?** Recommended: as
-   1.0 (the hook acts only for saves started from the menu), so a save point behaves the same in both modes.
+1. **SAVE-Q1.** Always use separate 2.0 cards. Import reads the original card without changing it.
+2. **SAVE-Q2.** E1 adds the labelled real time to the original clear-time screen. Stop when it opens.
+3. **SAVE-Q3.** Game over or quit returns the timer to the last saved value.
+4. **SAVE-Q4.** Count START menu time. Exclude disc and file loads, including fast loads.
+5. **SAVE-Q5.** Start an import from the game counter and show “imported” on the slot and end screen.
+6. **SAVE-Q6.** M1, an ordinary START entry when save anywhere is on, supersedes M2 (2026-12-21).
+7. **SAVE-Q7.** Grey out an unavailable Save entry and explain why.
+8. **SAVE-Q8.** Save points retain the exact position even with save anywhere on.
 
-Not for the user (implementation tasks settle them): the census of save-request writers and of boss rooms; whether the
-world runs under the save screen opened from the menu (if it does, the START menu's own freeze is kept until the
-screen closes); the overlay layer's place in the renderer's frame (study 3/4).
+Implementation follow-ups include the boss room census and the overlay layer’s place in the renderer’s frame (study 3/4).
 
 ## Evidence
 

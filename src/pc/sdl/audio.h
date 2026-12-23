@@ -43,12 +43,13 @@ typedef struct PcAudioStats {
     uint64_t frames_in;     /* frames put (rendered by the sink) */
     uint64_t frames_device; /* frames the device side took off the ring */
     uint64_t dropped;       /* frames the full ring (or a failed device) had no room for */
+    uint64_t skipped;       /* virtual frames deliberately omitted during unpaced play */
     uint64_t cd_in;         /* CD input frames offered to the SPU CD FIFO (pc_sound_cd_input through this sink) */
     uint64_t cd_dropped;    /* of cd_in: the frames the SPU CD FIFO refused (it was full) */
     uint64_t xa_frames;     /* XA frames decoded (per channel, at the sector's rate) by pc_audio_install_xa's sink */
     u32 xa_sectors;         /* XA sectors that sink decoded */
     u32 xa_reserved;        /* XA sectors it skipped: reserved coding byte */
-    u32 queued_bytes;       /* the ring now: frames put and not yet taken, x 4 (frames_in = frames_device + queued + dropped
+    u32 queued_bytes;       /* the ring now: frames put and not yet taken, x 4 (frames_in = frames_device + queued + dropped + skipped
                              * while a device is open and has not failed) */
     int device;             /* 1 while a device is open and has not failed */
     /* D9 S17, the device side (written by the consumer; 0 while nothing has played) */
@@ -89,6 +90,9 @@ PcAudioOut *pc_audio_open_null(void);
 /* Puts nframes frames (2 x nframes s16): all to the WAV, as many as fit under the cap into the ring. Never blocks; game thread
  * only (the one producer). */
 void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes);
+
+/* Game thread, for the interval until the next presentation. Only the live device is affected. */
+void pc_audio_set_unpaced(PcAudioOut *out, int on);
 
 /* Installs out as the sound clock's sink: render = the frames due, mixed by pc_spu_render, into pc_audio_put; cd_input =
  * pc_spu_cd_input at the SPU's current CD volume (pc_spu_cd_volume: as SsSetSerialVol last set it, 0 after pc_spu_reset), the

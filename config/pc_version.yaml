@@ -10,7 +10,22 @@ features:
   - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
   - option: game.fast_loading
     text: Fast loading, off unless you turn it on. The game waits less for the disc than the console did.
+  - option: game.save_anywhere
+    text: Turn on Save anywhere to save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.
+  - option: game.play_timer
+    text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges.
-  - text: Mouse buttons and the wheel can be given game buttons in the settings file. Aiming with the mouse is not in yet.
+  - option: controls.button_pictures
+    text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
+  - option: controls.scheme
+    text: Choose original controls or use 2.0 for mouse and right stick aim. You can assign mouse buttons and the wheel in the settings file.
+  - option: controls.mouse_sensitivity
+    text: Adjust mouse speed in 2.0.
+  - option: controls.stick_sensitivity
+    text: Adjust right stick speed in 2.0.
+  - option: controls.invert_stick
+    text: Reverse vertical aim on the right stick in 2.0.
+  - option: game.run_and_shoot
+    text: Turn on Run and shoot to keep moving while firing the buster with either control scheme.
   - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.
