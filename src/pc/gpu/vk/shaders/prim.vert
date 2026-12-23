@@ -16,6 +16,8 @@ layout(location = 3) in uvec4 a_tex;    /* texture page x, y and CLUT x, y in VR
 layout(location = 4) in ivec4 a_tri01;  /* the triangle's first two vertices (x, y, x, y), the same on its three vertices */
 layout(location = 5) in ivec2 a_tri2;   /* its third */
 layout(location = 6) in uvec4 a_mode;   /* the second flag byte (prim.frag: MODE_*), three bytes of E2 */
+layout(location = 7) in ivec4 a_uv01;
+layout(location = 8) in ivec4 a_uv23;
 
 layout(location = 0) out vec3 v_col;
 layout(location = 1) out vec2 v_uv;
@@ -24,6 +26,8 @@ layout(location = 3) flat out uvec4 v_tex;
 layout(location = 4) flat out ivec4 v_tri01;
 layout(location = 5) flat out ivec2 v_tri2;
 layout(location = 6) flat out uint v_mode;
+layout(location = 7) flat out ivec4 v_uv01;
+layout(location = 8) flat out ivec4 v_uv23;
 
 void main() {
     vec2 p = (vec2(a_pos) * pc.scale + 0.5) / (vec2(1024.0, 512.0) * pc.scale);
@@ -35,5 +39,7 @@ void main() {
     v_tex = a_tex;
     v_tri01 = a_tri01;
     v_tri2 = a_tri2;
+    v_uv01 = a_uv01;
+    v_uv23 = a_uv23;
     v_mode = a_mode.x | (a_mode.y << 8) | (a_mode.z << 16) | (a_mode.w << 24);
 }

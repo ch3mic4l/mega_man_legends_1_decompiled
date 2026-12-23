@@ -35,10 +35,9 @@ Windows PC with a stand-in loader (12-22); the real driver has not run there yet
 `src/pc/gpu/vk/gpu_vk.c` is a second consumer of the GP0/GP1 word stream (`gpu_vk_sink()`, the same `GpuPrimSink` the
 software GPU implements). It is offscreen: no window, no presenter, nothing a player can select.
 
-- **VRAM:** an RGBA8 image of 1024 N x 512 N (N = 1..8), a second image of the same size that textures, palettes and old
-  pixels are read from (a primitive cannot read the image it draws into; the pixels drawn since the last copy are copied
-  before a primitive that needs them: a textured one, a semi-transparent one, one drawn under "check mask before
-  draw"), and a 1024 x 512 staging image for uploads and readbacks.
+- **VRAM:** the display target and its snapshot are 1024 N x 512 N. Above 1x the 1024 x 512 staging image
+  is also a render target with its own snapshot. Both passes read native texture and palette words. Each
+  reads its own previous destination for blending and mask tests. See [V9](renderer-scale.md).
 - **Drawn:** fills (GP0 02h), uploads (GP0 A0h, with both mask settings), flat, Gouraud and textured triangles, quads and
   rectangles (4-bit, 8-bit and 15-bit textures, raw and modulated, texel 0 transparent, rectangle flips), opaque or in
   the four semi-transparency modes (V2), the draw area, the drawing offset with its 11-bit wrap, the hardware's size
@@ -55,20 +54,20 @@ software GPU implements). It is offscreen: no window, no presenter, nothing a pl
   reads the first one's pixels. A quad that is not folded, a triangle and a rectangle cover no pixel twice and get the
   one copy before the primitive. Batching (V14) must keep this: the two triangles of a folded reading quad can never go
   into one draw without the copy between them.
-- **Two rules of the software renderer are in the shader at N = 1** (they count PS1 pixels along a row, so they mean
-  nothing above): R10, a textured Gouraud polygon without dither takes its colour once per two pixels, counted from the
+- **Two rules of the software renderer are in the shader at N = 1 and on scaled sprites** (they count PS1 pixels along a row, so they
+  do not apply to scaled 3D): R10, a textured Gouraud polygon without dither takes its colour once per two pixels, counted from the
   first pixel of its row inside the draw area; and R15's lone last pixel of a span of odd length. The shader gets the
   triangle's three vertices and the draw area's columns for this and solves the row's first and last pixel itself.
-- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 the top-left sample of each PS1 pixel).
+- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass).
 - **Dither and texture window (V4, V5)** use original pixel coordinates for the 4×4 pattern and apply E2 to
-  texture coordinates before lookup. Above N = 1 the pattern defaults off. `gpu_vk_scaled_dither(1)` enables it.
+  texture coordinates before lookup. Above N = 1 sprites retain the native pattern. For 3D the pattern defaults off and `gpu_vk_scaled_dither(1)` enables it.
 - **Lines and transfers (V6)** use integer line steps for each segment and PS1-resolution words for transfers.
   An overlapping copy reads earlier writes in scan order. GP0 C0h supplies two pixels per GPUREAD word.
 - **Device choice** (`vk_device.c`): every device with a graphics queue and the needed format features is a candidate;
   a discrete GPU is preferred, then integrated, virtual, other, CPU. `MML_VK_DEVICE` (an index or a part of the name)
   overrides it.
 
-The fragment shader works in the PS1's integers: the texel is fetched with `texelFetch` from the VRAM image at N times
+The fragment shader works in the PS1's integers: the texel is fetched with `texelFetch` from the native snapshot at
 its PS1 coordinate, the palette lookup and the modulation `(texel5 << 3) * colour8 >> 7` are computed as on the PS1, so
 a flat or raw primitive can be exact and only interpolated values (Gouraud colours, texture coordinates across a
 polygon) depend on the GPU's interpolation.
@@ -316,7 +315,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V6 (done, m7-vkprim20a) | Lines (40h to 5Fh, polylines) and VRAM-to-VRAM copy (80h), GP0 C0h port read | `src/pc/gpu/vk/lines.c`, `src/pc/gpu/vk/copy.c` (new) | V1 | the harness has no "skipped" row |
 | V7 (built: m7-vkpresent20a; "The presenter" above) | Presenter: a Vulkan surface on the SDL window, swapchain, the display rectangle (GP1 05h to 08h) scaled into it with the modes of today's presenter (integer, aspect), window resize, device loss | `src/pc/gpu/vk/present.c` (new), `src/pc/sdl/video_vk.c` (new), a switch in `src/pc/sdl/video.c` | m7-vkbase1 | a game frame on screen through Vulkan with a developer switch; the software path untouched when the switch is off |
 | V8 | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
-| V9 | Scale N > 1 in play: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
+| V9 | [Renderer half implemented](renderer-scale.md), in-play selection pending. Scale N > 1: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
 | V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
 | V11 | Framebuffer effects: capture a stage, list every textured primitive whose page overlaps a display buffer (study R1 (c), "not checked"), make the cases work at N > 1 | `gpu_vk.c` (texture sync), a census script `tools/pc/vk_fbcensus.py` (new) | V9 | the census in this note; each case right at N = 2 |
 | V12 | Options in the game's menu: renderer, scale, fullscreen and resolution | `src/pc/features/renderer_opt.c`, the option table rows | V8, the options-menu task | options change between frames without a restart where possible |

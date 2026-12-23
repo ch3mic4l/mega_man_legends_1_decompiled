@@ -16,8 +16,15 @@ other tool= value is refused: an unknown answer is never read as "no matrix".
 
 scope="rename-only" (m7-renametool20a) writes the line `Scope: rename-only`, which tools/renamescope.py (pre-commit) enforces, and a
 review line. None (the default) writes neither; any other value is refused.
+
+planted=True (default; m7-mkbriefrules1) prints the standing PLANTED FAULT paragraph in the coder brief and a one-line review
+check; planted=False leaves both out (documents-only tasks). Any other value is refused.
+
+scratch=(path, branch, base) (m7-mkbriefrules1) replaces Step 0 with a scratch-worktree Step 0 that does not merge in the
+lane's own tree; None (the default) keeps Step 0 unchanged byte for byte. Any other value is refused.
 """
 import argparse
+import os
 import re
 import runpy
 import sys
@@ -76,6 +83,55 @@ SCOPES = {"rename-only": (
     "set (`tools/rename.py file ... --no-docs`); claim rows and the naming documents are free.\n\n",
     "**Scope: rename-only:** any change under src/, include/, config/ or tools/ beyond identifiers and paths is class=rule.\n")}
 
+PLANTED_FAULT = (
+    "PLANTED FAULT (orchestrator 2026-12-22 10:2x): five of the last seven CHANGES found a check, not the program, at fault: "
+    "it could not fail, or it read the same source as the thing it checks. So every new or changed check, comparison or test "
+    "helper gets a planted fault: break the checked thing once on purpose (one wrong pair, pixel, row, id), see the check go "
+    "red, and put one row per check in the report: check, planted fault, what it printed. A maximum, list or count that the "
+    "check takes from the checked code itself proves nothing: take it from elsewhere. A loosened rule (an exception, a "
+    "tolerance, a skip) needs the nearest case that must still be refused, for each input the rule reads.\n\n"
+)
+PLANTED_FAULT_REVIEW = "**Planted fault:** each new check has a planted fault in the report: a missing one is a finding.\n"
+
+
+def _validate_ref(label, value):
+    if (not isinstance(value, str)
+            or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]*", value)
+            or any(x in value for x in ("..", "//", "/.", ".lock/"))
+            or value.endswith(("/", ".", ".lock"))):
+        raise ValueError(f"invalid scratch {label}: {value!r}")
+
+
+def _validate_scratch(scratch):
+    if scratch is None:
+        return None
+    if not isinstance(scratch, tuple) or len(scratch) != 3:
+        raise ValueError("scratch must be None or a (path, branch, base) 3-tuple")
+    path, branch, base = scratch
+    if not isinstance(path, str) or not path or path != path.strip() or any(c in path for c in ("\n", "\r", "\0")):
+        raise ValueError(f"invalid scratch path: {path!r}")
+    _validate_ref("branch", branch)
+    _validate_ref("base", base)
+    return path, branch, base
+
+
+def _brief_exists(team_dir, name):
+    return any(os.path.lexists(team_dir / f"m7-{name}-r1-{kind}.md") for kind in ("task", "review-task"))
+
+
+def next_free_name(team_dir, name):
+    """Return the first slug derived from name whose task and review briefs do not exist in team_dir."""
+    m = re.fullmatch(r"(.*?)([0-9]+)", name)
+    if m:
+        stem, n = m.group(1), int(m.group(2)) + 1
+    else:
+        stem, n = name, 2
+    while True:
+        cand = f"{stem}{n}"
+        if not _brief_exists(team_dir, cand):
+            return cand
+        n += 1
+
 
 def is_tool_brief(title, body, tool=None):
     """True when the brief gets the contract matrix: tool=True/False decides; None reads the title and body for a `tools/` path."""
@@ -86,21 +142,28 @@ def is_tool_brief(title, body, tool=None):
     raise ValueError(f"tool must be True, False or None, not {tool!r}")
 
 
-def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None):
+def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None,planted=True,scratch=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
         raise ValueError("name must be a single task slug")
     if coder is not None and coder not in CODERS:
         raise ValueError(f"unknown coder {coder!r}; expected one of {', '.join(CODERS)}")
     if scope is not None and scope not in SCOPES:
         raise ValueError(f"unknown scope {scope!r}; expected one of {', '.join(SCOPES)}")
+    if planted is not True and planted is not False:
+        raise ValueError(f"planted must be True or False, not {planted!r}")
+    scratch_spec = _validate_scratch(scratch)
     scope_task, scope_review = SCOPES[scope] if scope else ("", "")
+    planted_task = PLANTED_FAULT if planted else ""
+    planted_review = PLANTED_FAULT_REVIEW if planted else ""
     matrix = is_tool_brief(title, body, tool)
     integ = integration_branch()   # raises before anything is written when the setting is missing or malformed
-    task_path = Path(T) / f"m7-{name}-r1-task.md"
-    review_path = Path(T) / f"m7-{name}-r1-review-task.md"
-    if task_path.exists() or review_path.exists():
-        raise FileExistsError(f"brief already exists for {name}")
-    obligation = OBL if OBL is not None else (Path(T) / "orch/standing-obligation-table.md").read_text().strip()
+    team_dir = Path(T)
+    task_path = team_dir / f"m7-{name}-r1-task.md"
+    review_path = team_dir / f"m7-{name}-r1-review-task.md"
+    if _brief_exists(team_dir, name):
+        free = next_free_name(team_dir, name)
+        raise FileExistsError(f"brief already exists for {name}; try {free}")
+    obligation = OBL if OBL is not None else (team_dir / "orch/standing-obligation-table.md").read_text().strip()
     pane,model,wt,br=LANES[lane]
     if coder is not None:
         model,rv=CODERS[coder]
@@ -114,15 +177,34 @@ def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,sc
     revwhere="the worktree and branch its first line names" if unb else wt
     rep=f"{T}m7-{name}-r1-report.md" if unb else f"{wtabs}/.team/m7-{name}-r1-report.md"
     farm=""   # user 2026-12-01 21:56: "Farm from this pane" line dropped; the MJS rule rides in prompt_extra (config/local/servbot.local.yaml)
+    if scratch_spec is None:
+        lane_label = br or "your branch's name"
+        step0 = (
+            f"**Step 0:** `git merge --no-edit {integ}` (finish and commit it before any other edit; {integ}'s side for code hunks, "
+            f"both sides in docs/claims.md and the naming files). **If {integ} has `docs/naming/` (the split, m7-namesplit1) and your "
+            f"branch still has the single `docs/naming.md`:** instead `git merge --no-ff --no-commit {integ}`, then "
+            f"`.venv/bin/python tools/namingsplit.py merge \"$(git merge-base HEAD {integ})\" {integ}`, then `git commit` "
+            f"(`docs/lane-rules.md`, \"Start\"); `make check` green; BASE = that merge. Commit a LIVE claim row (`docs/claims.md`, "
+            f"lane `{lane_label}`) listing every file you will edit, as its own commit, before the first edit "
+            f"(other lanes' live rows win); a file not on it gets a row before you edit it; release the row in the last commit "
+            f"(three Sol reviews 2026-11-27 found rows committed already released). Your own claim row (and its release) is always "
+            f"allowed, even where a brief lists `docs/claims.md` among files not to edit (carrysweep3 review 2026-12-01).{farm}"
+        )
+    else:
+        s_path, s_branch, s_base = scratch_spec
+        step0 = (
+            f"**Step 0:** none in the lane's tree: work in {s_path} on the new local branch {s_branch} from {s_base}; "
+            f"commit a LIVE claim row there before the first edit, release it in the last commit; make check green at {s_base}."
+        )
     s=f"""# Task m7-{name} (attempt r1): {title}
 
 Report path: `{rep}` (last line exactly `STATUS: DONE` or `STATUS: BLOCKED`; a reason goes on the line above). Write `STATUS:` only when everything is committed and the report names the real tip.
 
 You are **{pane}** ({model}), fresh session, {where}. Never push, never touch {integ}, the frozen mml1-1.0, master or `~/MML1`'s tree. New commits only (no reset, amend or rebase). Lean. Rules: `docs/lane-rules.md` (Coder rules). Background commands get `< /dev/null` and a `timeout`; stop only PIDs your own commands started (never pkill/killall by pattern). Scratch under `~/.cache/mml-tmp/{name}`, deleted when done. **No subagents** (user 2026-11-23). **Jobs:** EVERY job, however light (make check, make pc-check, ninja, tools/diff.py, single test files, short lints, make hygiene, suites, permuter runs), runs in MJS on a committed revision, never as a local process and never via `servbot job launch --kind local` except as the mjswake.py waiter (user 2026-12-02 16:5x; recipe in your dispatch prompt: commit, then check in MJS at that revision before anything uses it; batch quick checks into one job). git (with its hooks), file reads/edits, servbot/herdr/mjs commands are not jobs; the only pane exceptions ([C1a]; SESSLOG-Q1, CLAIMEDIT-Q1) are `tools/reportlint.py` and `tools/claimslint.py --add`/`--release`. Gates: `tools/mjs/gate.py --task ID --kind commit` after each code commit (submit it and keep working: never park on it), `--kind tip --base BASE` at the tip (`docs/mjs.md`, "Gate jobs"); other jobs sized honestly (checks `-c 4`, lints `-c 1`/`-c 2`, `-c 8` only for long suites). A job MJS cannot run is reported, not run locally.
-**Step 0:** `git merge --no-edit {integ}` (finish and commit it before any other edit; {integ}'s side for code hunks, both sides in docs/claims.md and the naming files). **If {integ} has `docs/naming/` (the split, m7-namesplit1) and your branch still has the single `docs/naming.md`:** instead `git merge --no-ff --no-commit {integ}`, then `.venv/bin/python tools/namingsplit.py merge "$(git merge-base HEAD {integ})" {integ}`, then `git commit` (`docs/lane-rules.md`, "Start"); `make check` green; BASE = that merge. Commit a LIVE claim row (`docs/claims.md`, lane `{br or "your branch's name"}`) listing every file you will edit, as its own commit, before the first edit (other lanes' live rows win); a file not on it gets a row before you edit it; release the row in the last commit (three Sol reviews 2026-11-27 found rows committed already released). Your own claim row (and its release) is always allowed, even where a brief lists `docs/claims.md` among files not to edit (carrysweep3 review 2026-12-01).{farm}
+{step0}
 **Also first (carried):** none.
 
-{scope_task}{body}
+{planted_task}{scope_task}{body}
 {chr(10) + MATRIX if matrix else ""}
 Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-12-02 16:5x): {checks}, `make mergetests-range BASE=<BASE>` whenever the range touches `config/` or `tests/` ([C7]; the lane-tip test does NOT run that selection; a rehearsal or script run is a job too: MJS or an `MJS GAP:` line), `git diff --check`, `make hygiene` (one `tools/mjs/gate.py --kind tip` job holds them all), `tools/reportlint.py` on this report (0, run last, in the pane).
 
@@ -132,10 +214,10 @@ Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-1
     r=f"""# Review m7-{name} r1
 Reviewer rules: docs/lane-rules.md "Reviewer rules"; lean (no builds, no PC suites; a single `tests/` file the range changes may run only as an MJS job: user 2026-12-02 16:5x, every job through MJS). Report lint: `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --tree TREE` in the pane ([C1a], SESSLOG-Q1), or read the job your prompt names when the dispatcher submitted one (`mjs logs ID | tail -60`). Range lints: read the batch the dispatcher runs and collects in MJS, `{Path.home()}/.local/share/servbot/reviewlint/mml-m7-{name}-r1-review.rangelint.txt` (PENDING while its job runs; run a lint yourself only where it shows an `MJS GAP:` line: docs/lane-rules.md "Lean reviews"). Review `BASE..tip` named in `{rep}` in {revwhere} against `{T}m7-{name}-r1-task.md`. The coder is {model}: you are the cross-provider ({rv}) reviewer.
 Focus: {review_focus}
-{scope_review}{MATRIX_REVIEW if matrix else ""}**Docs-only findings (user 2026-11-26):** a review whose findings are ALL class `docs` is APPROVE, carried into the lane's next task; a figure or statement that changes a verdict, and class code/rule/lint, are not docs-only.
+{scope_review}{MATRIX_REVIEW if matrix else ""}{planted_review}**Docs-only findings (user 2026-11-26):** a review whose findings are ALL class `docs` is APPROVE, carried into the lane's next task; a figure or statement that changes a verdict, and class code/rule/lint, are not docs-only.
 Write `{T}m7-{name}-r1-review.md`: findings as `[P1]`/`[P2]`/`[P3]` with `class=` and file:line, ending with `VERDICT: APPROVE|CHANGES REQUESTED` then `REVIEW: DONE`.
 """
-    Path(T).mkdir(parents=True, exist_ok=True)
+    team_dir.mkdir(parents=True, exist_ok=True)
     task_path.write_text(s)
     review_path.write_text(r)
 

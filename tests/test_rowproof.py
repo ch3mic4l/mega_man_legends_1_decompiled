@@ -317,10 +317,38 @@ def test_every_job(brief, title):
 
 
 def test_job_spelling():
-    for suffix in ("FFFFFF", "12345", "abcdefg", "abc_def", ""):
-        errors, _, proven = check("PASS | t.py::test_exists MJS 261222-999999-" + suffix)
-        assert not proven and "malformed job ID" in errors[0][1]
+    bad = [
+        "261222-999999-FFFFFF", "261222-999999-12345", "261222-999999-abcdefg",
+        "261222-999999-abc_def", "261222-999999-",
+        "261222-99999-ffffff", "26122-999999-ffffff", "261222-9999999-ffffff",
+        "261222-999999", "261222-999999ffffff", "261222_999999_ffffff",
+        "261222\u2011999999\u2011ffffff",
+    ]
+    for token in bad:
+        errors, _, proven = check("PASS | t.py::test_exists MJS " + token)
+        assert not proven and "malformed job ID" in errors[0][1], (token, errors)
         print(errors)
+    for ok in ("2026-12-01..2026-12-22", "2026-2027", "20261201-20261222", "1000-2000", "10000-20000",
+               "100000-200000", "range 100000-200000"):
+        assert check("PASS | t.py::test_exists " + ok) == ([], [], 1), ok
+    for pair in ("100000-200000", "261222-999999"):
+        assert check(f"PASS | t.py::test_exists range {pair}") == ([], [], 1), pair
+        for cited in (f"MJS {pair}", f"job {pair}", f"{pair} (MJS)", f"{pair} job"):
+            errors, _, proven = check(f"PASS | t.py::test_exists {cited}")
+            assert not proven and "malformed job ID" in errors[0][1], (cited, errors)
+    # Job word in another cell or introducing a later valid job must not taint a numeric range.
+    other_cell = (MATRIX + HEADER + "| job | PASS | t.py::test_exists range 100000-200000 |").splitlines()
+    assert rowproof.check(other_cell, MATRIX, FILES.get, None, None, None) == ([], [], 1)
+    assert check(f"READ | a.c:2 range 100000-200000 MJS {JOB}") == ([], [], 1)
+    # Same six-digit pair in a Job/MJS column vs an Evidence column (only header word changes).
+    for col, expect_bad in (("Evidence", False), ("Job", True), ("MJS job", True)):
+        lines = (MATRIX + f"\n| Row | Result | {col} |\n| --- | --- | --- |\n"
+                 "| state | PASS | t.py::test_exists 100000-200000 |").splitlines()
+        errors, _, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None)
+        if expect_bad:
+            assert not proven and "malformed job ID" in errors[0][1], (col, errors)
+        else:
+            assert (errors, proven) == ([], 1), (col, errors)
     decorated = ROW.replace(JOB, f"MJS`{JOB}`")
     assert check(decorated) == ([], [], 1)
     errors = check(decorated, output="unrelated")[0]
@@ -330,8 +358,46 @@ def test_job_spelling():
 
 def test_failure_disclosure():
     failed = dict(RECORD, state="failed", exit=1)
-    for word in ("no failure", "fail", "failure", "not failed", "exit 0", "exit 2", "without exit 1"):
+    for word in ("no failure", "fail", "failure", "not failed", "exit 0", "exit 2", "without exit 1",
+                 "0 failed", "zero failed", "none failed", "nothing failed",
+                 "never once failed", "not a failed job"):
         errors = check(ROW.replace("RUN", "RUN " + word), record=failed)[0]
-        assert "cannot substantiate" in errors[0][1]
+        assert "cannot substantiate" in errors[0][1], (word, errors)
         print(word, errors)
-    assert check(ROW.replace("RUN", "RUN exit 1"), record=failed) == ([], [], 1)
+    for word in ("failed", "job failed", "exit 1", "1 failed"):
+        assert check(ROW.replace("RUN", "RUN " + word), record=failed) == ([], [], 1), word
+
+
+@pytest.mark.parametrize("interloper", ["### Situations in the shop", "Situations: see below."])
+def test_other_kind_in_section(interloper):
+    lines = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n" + interloper +
+             HEADER + "| b | RUN | works |").splitlines()
+    inventory = []
+    errors, gaps, proven = rowproof.check(lines, MATRIX, FILES.get, None, None, None, inventory=inventory)
+    assert inventory == [4, 8]
+    assert proven == 1 and not gaps and [n for n, _ in errors] == [8]
+    # Same-level heading of the other kind leaves the section; later rows remain detached candidates.
+    same_level = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n## Situations" +
+                  HEADER + "| b | RUN | works |").splitlines()
+    inv2 = []
+    e2, g2, p2 = rowproof.check(same_level, MATRIX, FILES.get, None, None, None, inventory=inv2)
+    assert inv2 == [4, 8] and p2 == 1 and not e2 and [n for n, _ in g2] == [8]
+
+
+def test_fences():
+    inline = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```x``` note" +
+              HEADER + "| b | RUN | works |").splitlines()
+    inv = []
+    errors, gaps, proven = rowproof.check(inline, MATRIX, FILES.get, None, None, None, inventory=inv)
+    assert inv == [4, 8] and proven == 1 and not gaps and [n for n, _ in errors] == [8]
+    for opener in ("```", "~~~"):
+        unclosed = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n" + opener +
+                    "\n| b | RUN | works |").splitlines()
+        e2, g2, p2 = rowproof.check(unclosed, MATRIX, FILES.get, None, None, None)
+        assert not e2 and p2 == 1 and g2 == [(5, "unclosed code fence at end of report")]
+    notes = []
+    lint.lint_text(MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```\n| b | RUN | works |",
+                   MATRIX, None, notes=notes)
+    assert ("Z8", 5, "could not look: unclosed code fence at end of report") in notes
+    closed = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```\n| b | RUN | works |\n```").splitlines()
+    assert rowproof.check(closed, MATRIX, FILES.get, None, None, None) == ([], [], 1)
