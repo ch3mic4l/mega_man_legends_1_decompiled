@@ -28,3 +28,25 @@ compares the RAM of every pass, `--sheet FILE` makes a picture of enemies that
 walk through the line (game output, never committed), and
 `--chain` / `--compare` hold the RAM of two revisions with the option off
 against each other.
+
+## Measured (2026-12-23, revision b2f83b9087)
+Distance in PS1 pixels from the mark to where the real shot ended (at an enemy that
+walked during the flight: to where that flight meets it as it stood at the launch).
+The limit is 4, the walls' own; weapon 8 also gets its random launch spread.
+
+| Target | Weapons | Largest |
+| --- | --- | --- |
+| entry object of stage 14 | 1, 2, 10 | 1.3 |
+| other solid objects (stages 20, 29) | 1, 2, 10 | 1.4 |
+| standing enemy of the first ruin | 2, 10 | 2.7 |
+| the same | 8 | 6.5 |
+| small enemies that cross (stages 19, 29) | 1, 2, 10 | 1.6 |
+| boss of the first ruin | 1, 2, 8, 10 | 2.1 |
+| breakable object (stage 13) | 2, 10 | 2.1 |
+| enemy behind a wall, mark on the wall | 1, 2 | 2.2 |
+| enemy beside the line, mark on the wall | 2, 10 | 3.2 |
+
+Limits: weapon 5's mark is its first bounce. A target does not stop weapon 13,
+whose beam goes on to the wall. Weapon 9 has no mark, at walls neither.
+When enemies cross a standing aim the mark goes near and then far again; it stayed
+near for 2 to 59 passes in stage 19.
