@@ -42,3 +42,15 @@ def test_a_trace_problem_fails_the_definition():
     at = whole.index("pc_game: pass 299 ") + 30       # the last line: the lists are then equal as far as the shorter goes
     problems, _ = sp.judge_definition(Run("off", whole), Run("change", whole[:at] + "x\n" + whole[at:]))
     assert "change: 1 of 300 trace lines cannot be read" in problems
+
+
+def test_random_presses_are_a_press_script():
+    """The twins part's random input is written as a press file: every press must pass the script's own grammar and come back the
+    same (the chord was once joined letter by letter, and the first twin run stopped at `not a pad button`)."""
+    import random
+    import pressscript
+    presses = sp.random_presses(random.Random("town-11"), 6861, 1200)
+    assert len(presses) > 20 and any("+" in p["button"] for p in presses)
+    assert all(set(p["button"].split("+")) <= set(pressscript.BUTTONS) for p in presses)
+    assert pressscript.parse_script(pressscript.format_script(presses, min_hold=1), min_hold=1) == presses
+    assert presses[0]["spec"] == "pass:6861" and all(6861 <= int(p["spec"][5:]) < 6861 + 1200 for p in presses)

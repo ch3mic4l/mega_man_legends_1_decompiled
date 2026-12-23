@@ -126,7 +126,7 @@ def random_presses(rng, first_pass, passes):
     while p < first_pass + passes:
         buttons = rng.sample(pressscript.BUTTONS, rng.choice((1, 1, 1, 2, 2, 3)))
         hold = rng.randint(1, 40)
-        out.append({"spec": f"pass:{p}", "button": "+".join(pressscript.norm_buttons(buttons)), "hold": hold})
+        out.append({"spec": f"pass:{p}", "button": pressscript.norm_buttons(buttons), "hold": hold})
         p += rng.randint(1, hold + 20)
     return out
 
