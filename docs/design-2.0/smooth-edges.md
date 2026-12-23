@@ -70,14 +70,15 @@ The renderer's images and buffers, in MiB (job 261223-041036-622ceb, the `limit`
 |---|---|---|
 | 1 | not measured | 26 |
 | 2 | 26 | 74 |
-| 3 | not measured | 154 |
+| 3 | 46, worked out | 154 |
 | 4 | 74 | 266 |
 | 5 | 110 | 110, not in force |
 | 6 | 154 | 154, not in force |
 | 7 | 206 | 206, not in force |
 | 8 | 266 | 266, not in force |
 
-"Off" at 2 and 4 is the row "On" of half that scale: the same images. The presenter's two pictures come on top: 5.9 MiB
+"Off" at 2 and 4 is the row "On" of half that scale: the same images. Drawn at D (D from 2 to 8) the
+renderer holds 10,944,512 + 4,194,304 D x D bytes: that gives all six measured sizes to the byte, and the 46 MiB at 3. The presenter's two pictures come on top: 5.9 MiB
 with the option on at scale 2, 23.4 MiB at 4.
 
 When the memory is refused, the order is: the size the player chose without the option, then one scale less at a time,
