@@ -52,16 +52,26 @@ the word is not that projection's). The polygon keeps its whole pixels ("clipped
 Two polygons that share an edge, one drawn exactly and one not, do not have the same edge any more. `steady_check.py`
 counts, per pass of the turn, the edges two polygons share (the same two position words) and how far their copies are apart.
 
-| scene (240 passes of the turn) | exact share of the polygons | edges exact + whole-pixel | their copies apart at 4x (largest, mean) | edges between exact polygons | of them with different places (largest at 4x) |
-| --- | --- | --- | --- | --- | --- |
-| first ruin | 1000 permille | 0 | - | 211755 | 1648 (6.8 px) |
-| boss room | 964 permille | 264 | 19.0 px, 5.3 px | 128629 | 1596 (6.2 px) |
-| town | 966 permille | 2589 | 13.1 px, 6.0 px | 157184 | 393 (8.3 px) |
+| scene (the turn) | exact share of the polygons | edges exact + whole-pixel | their copies apart at 4x (largest, mean) | of them reaching the picture | edges between exact polygons | of them with different places (largest at 4x) |
+| --- | --- | --- | --- | --- | --- | --- |
+| first ruin, R1, 240 passes | 922 permille | 268 | 22.3 px, 5.2 px | 0 | 128678 | 1398 (6.4 px) |
+| first ruin, L1 (the other way), 240 passes | 921 permille | 309 | 18.3 px, 6.2 px | 1 (1.3 px) | 127948 | 1114 (6.7 px) |
+| boss room, R1, 240 passes | 964 permille | 264 | 19.0 px, 5.3 px | 0 | 128629 | 1596 (6.2 px) |
+| boss room, walking (UP), 100 passes | 956 permille | 271 | 21.4 px, 5.3 px | 0 | 51263 | 825 (5.7 px) |
+| town, R1, 100 passes | 979 permille | 909 | 13.1 px, 5.8 px | 0 | 67304 | 110 (8.3 px) |
 
-(MJS 261223-021449-e47473, 261223-021451-ca7c52, 261223-021454-b3597f; the report of the task has the figures of its tip.)
+(Revision c549210b6a; MJS 261223-132126-3a9a23, 261223-132157-ec6f19, 261223-132129-b371bc, 261223-132200-be14b3,
+261223-132131-10b402. "Reaching the picture": an end of the edge lies within the 320 x 240 picture or 8 pixels around it.)
 
-**What is done about it: nothing is patched; it is a counted leftover.** About one edge a pass in the boss room and eleven in
-the town have an exact and a whole-pixel copy. The whole-pixel side is a polygon with a saturated corner (a large floor or
+**Where the mixed edges lie.** Nearly all of them lie outside the picture whole: the whole-pixel side is a polygon that
+leaves the screen far enough for the GTE to clip a corner's word, and its shared edge is out there with it. Of 2021 mixed
+edges in the five turns, one reached the picture: in the first ruin's turn the other way, pass 130 of the turn, an edge from
+(14, 90) to (68, 90) in original pixels, its copies 1.3 px apart at 4x (a third of an original pixel). `steady_check.py`
+prints the `shown` part's arguments for the widest such edge of a run (`its picture: --first K --frames 6 --crop ...`); the
+task's report names the picture and what it shows.
+
+**What is done about it: nothing is patched; it is a counted leftover.** About one edge a pass in the ruin and the boss room and nine in
+the town have an exact and a whole-pixel copy; one in about two thousand of them is on the picture. The whole-pixel side is a polygon with a saturated corner (a large floor or
 wall polygon that leaves the screen: codes 24h, 2Ch, 2Eh "clipped") or one built without a projection (2Ah, 2Ch, 38h "no
 record"). A neighbour's rule (draw an exact polygon whole-pixel when a neighbour is whole-pixel) was not built, for two
 reasons: the renderer draws in the game's order and would have to hold a pass's polygons back to know the neighbours, and
