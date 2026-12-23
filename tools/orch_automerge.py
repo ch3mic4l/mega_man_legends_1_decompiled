@@ -17,13 +17,6 @@ command with three more words, LANE REV TITLE (mergetip.sh's arguments: it waits
 Untitled notification state is saved in `.team/orch/untitled.json` across service restarts. The live tip is read again before
 that event, so a title or state edited since the ready-list snapshot suppresses the stale notification.
 
-  AUTOMERGE tip ID (LANE REV) HELD: its branch also carries work that is not approved: TASK (VERDICT, N commits); ... way out: ...
-
-Before a merge, tools/orch/tipguard.py's check() reads every commit of each ready tip (m7-tipguard20a: `tip add --only` hides another
-task's commits from Servbot). A tip that carries another task's unapproved work, or that cannot be checked, is passed over while other
-ready tips merge. It is checked again at each poll, so an approval, a pick into the base or an edited tip lets it through. What a tip
-is held for is in `.team/orch/unapproved.json`; only something new in it wakes again.
-
 A merge FAILED whose output has mergetip.sh's `CHECK FAILED` line holds that tip at that revision (`.team/orch/checkfailed.json`,
 m7-orchtool2): later polls pass it over (said once on stdout, no am log, so only the first failure wakes the orchestrator) until the
 tip's revision changes; other ready tips merge meanwhile. A conflict or other failure is not held. The hold keeps the CHECK FAILED line as
@@ -99,8 +92,6 @@ import time
 from pathlib import Path
 
 import gitrec
-sys.path.append(str(Path(__file__).resolve().parent / "orch"))
-import tipguard  # noqa: E402
 from orch_gatelock import gate_running
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,7 +122,6 @@ BUSY_RE = re.compile(r"^mergetip\.sh: (another mergetip\.sh is running|a merge i
 BATCH_CAP = 4                                               # tips per batch when config/orch.yaml names no automerge.batch_cap
 BATCH_FAILED_FILE = ".team/orch/batchfailed.json"          # {tip id: the revision a red batch held it at} (m7-batchmerge1): such a
 #                                                              tip is merged one at a time until its revision changes
-UNAPPROVED_FILE = ".team/orch/unapproved.json"              # {tip id: {"rev": its revision, "who": [tasks and commits it was said to be held for]}}
 BATCH_BUILD_RE = re.compile(r"^BATCH build on ", re.M)
 BATCH_RE = re.compile(r"^BATCH (merged|contained|dropped) (\S+) ([0-9a-f]{40})(?:(?: as| in) ([0-9a-f]{40}))?(?:: (.*))?$", re.M)
 
@@ -296,22 +286,6 @@ def save_untitled(d, root=ROOT):
     tmp.replace(p)
 
 
-def load_unapproved(root=ROOT):
-    try:
-        d = json.loads((Path(root) / UNAPPROVED_FILE).read_text())
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}                                            # said again: one wake too many, never a merge
-
-
-def save_unapproved(d, root=ROOT):
-    p = Path(root) / UNAPPROVED_FILE
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_name(p.name + f".{os.getpid()}")
-    tmp.write_text(json.dumps(d, sort_keys=True) + "\n")
-    tmp.replace(p)
-
-
 def retest_due(tip, retests):
     """tools/orch_wake.py: a NO VERDICT test this automerge will launch again (fewer than RETESTS so far)."""
     return no_verdict(tip) and len((retests.get(tip.get("id")) or {}).get("jobs") or []) < RETESTS
@@ -328,21 +302,6 @@ class Shell:
 
     def save_untitled(self, d):
         save_untitled(d, self.root)
-
-    def load_unapproved(self):
-        return load_unapproved(self.root)
-
-    def save_unapproved(self, d):
-        save_unapproved(d, self.root)
-
-    def unapproved(self, tip):
-        """(None, []) or (why the tip is held, the tasks and commits it is held for): tools/orch/tipguard.py. Never raises."""
-        try:
-            base = integration_branch()
-        except (OSError, ValueError) as e:
-            return f"what it carries could not be checked: {e}", ["unchecked"]
-        return tipguard.check(self.root, f"refs/heads/{base}", tip.get("rev"), tip.get("tasks"), tip.get("fixes") or [], tip.get("note"),
-                              tip.get("lane"), lambda: tipguard.servbot_json("ls", "--all", "--queue", tip["queue"]))
 
     def ready_tips(self, queue):
         try:
@@ -776,29 +735,6 @@ def held_back(sh, tips, note=None, dry_run=False):
     return out
 
 
-def carries_unapproved(sh, tips, dry_run=False):
-    """(the TIPS that carry approved work only, the event for a tip newly held or None) (m7-tipguard20a)."""
-    said = sh.load_unapproved()
-    now, out, event = {}, [], None
-    for t in tips:
-        why, who = sh.unapproved(t)
-        if why is None:
-            out.append(t)
-            continue
-        old = said.get(t["id"])
-        known = old["who"] if isinstance(old, dict) and old.get("rev") == t["rev"] and isinstance(old.get("who"), list) else []
-        if set(who) <= set(known):
-            now[t["id"]] = old
-        elif event is None:                                  # one line per poll; the next poll says the next tip
-            event = f"AUTOMERGE tip {t['id']} ({t['lane']} {t['rev'][:9]}) HELD: {why}"
-            now[t["id"]] = {"rev": t["rev"], "who": sorted({*known, *who})}
-        elif old is not None:
-            now[t["id"]] = old
-    if now != said and not dry_run:
-        sh.save_unapproved(now)
-    return out, event
-
-
 def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     """One look -> (the event line, the lines for the log), or None when there is nothing to do. A running gate is "not now", like an
     open merge; `say(N)` hears of it. mergetip.sh's other exit 3 (another mergetip.sh runs, or a merge is open: m7-mergeguard1) is
@@ -822,11 +758,6 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
     if not tips:
         return None
     tips = held_back(sh, tips, note, dry_run)
-    if not tips:
-        return None
-    tips, event = carries_unapproved(sh, tips, dry_run)
-    if event:
-        return event, []
     if not tips:
         return None
     t = sorted(tips, key=lambda x: x.get("created") or 0)[0]

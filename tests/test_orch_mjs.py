@@ -354,12 +354,6 @@ def automerge_shell(root, run, tip):
         def push_config(self):
             return False, "origin"
 
-        def unapproved(self, tip):                  # m7-tipguard20a: its tips have no task (tests/test_orch_tipguard.py)
-            return None, []
-
-        def load_unapproved(self):
-            return {}
-
         def batch_config(self):                     # m7-batchmerge1: one ready tip, so the one-tip path either way
             return False, am.BATCH_CAP
 

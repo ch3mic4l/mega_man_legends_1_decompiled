@@ -131,19 +131,6 @@ class Fake:
     def save_retests(self, d):
         self.retests = json.loads(json.dumps(d))
 
-    # m7-tipguard20a: what tools/orch/tipguard.py says of a tip, by id (nothing unless a test sets it)
-    guard = {}
-    unapproved_said = None
-
-    def unapproved(self, tip):
-        return self.guard.get(tip["id"], (None, []))
-
-    def load_unapproved(self):
-        return json.loads(json.dumps(self.unapproved_said or {}))
-
-    def save_unapproved(self, d):
-        self.unapproved_said = json.loads(json.dumps(d))
-
     # m7-batchmerge1: batch mode (off here, so these tests keep the one-tip path; tests/test_orch_batchmerge.py turns it on)
     batch_cfg = (False, 4)
     batch_failed = None
@@ -207,7 +194,6 @@ def test_a_running_gate_is_not_now_and_is_said_once_per_gate():
 class LockedShell(am.Shell):
     """The real gate-lock probe over a temporary tree; Servbot and the merge command are fakes."""
     ready_tips, merge, mark_merged, head = Fake.ready_tips, Fake.merge, Fake.mark_merged, Fake.head
-    guard, unapproved = {}, Fake.unapproved                                      # m7-tipguard20a: no repository here
 
     def __init__(self, root):
         super().__init__(root)
@@ -696,9 +682,6 @@ def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, caps
     class Real(am.Shell):
         def ready_tips(self, queue):
             return [dict(T243)]
-
-        def unapproved(self, tip):                  # m7-tipguard20a: no repository here (tests/test_orch_tipguard.py)
-            return None, []
 
         def failed_tips(self, queue):
             return []

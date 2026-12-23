@@ -1,4 +1,4 @@
-"""tools/orch/tipguard.py (m7-tipguard20a): a tip that also carries work nobody approved is held. Small repositories made here and
+"""tools/orch/tipguard.py (m7-tipguard20a): the command that finds work nobody approved in a tip. Small repositories made here and
 Servbot's task list as plain records; nothing is merged, pushed or added. Each `held` case has its nearest `free` neighbour."""
 import json
 import os
@@ -11,9 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools/orch"), str(ROOT / "tools"), str(ROOT / "tests")]
-import orch_automerge as am  # noqa: E402
 import tipguard as tg  # noqa: E402
-from test_orch_automerge import TIPS, Fake  # noqa: E402
 
 GOOD, BAD = "mml-m7-good-r1", "mml-m7-bad-r1"
 CLAIMS = "docs/claims.md"
@@ -59,8 +57,14 @@ def queue(**verdicts):
     return rows
 
 
-def ask(repo, rows=None, tasks=(GOOD,), fixes=(), note="", rev="lane"):
-    return tg.check(repo, "base", rev, list(tasks), list(fixes), note, "lane", lambda: queue() if rows is None else rows)
+def ask(repo, rows=None, tasks=(GOOD,), fixes=(), rev="lane"):
+    """(what is not covered in words or None, [its tasks and commits]); a check that cannot be made is (why, ["unchecked"])."""
+    try:
+        found = tg.judge(repo, "base", rev, list(tasks), list(fixes), tg.Verdicts(queue() if rows is None else rows))
+    except tg.GuardError as e:
+        return str(e), ["unchecked"]
+    out = [r for r in found if r.kind == "HELD"]
+    return "; ".join(tg.held(found)) or None, sorted({r.task for r in out if r.task}) + sorted(r.sha for r in out if not r.task)
 
 
 def bad(repo, subject="[tools] m7-bad r1: other work", path="bad.py", text="b = 1\n"):
@@ -69,7 +73,7 @@ def bad(repo, subject="[tools] m7-bad r1: other work", path="bad.py", text="b = 
 
 def test_only_the_tasks_own_commits_go_through(repo):
     assert ask(repo) == (None, [])
-    assert [r.kind for r in tg.judge(repo, "base", "lane", [GOOD], [], "", None)] == ["own", "claims"]
+    assert [r.kind for r in tg.judge(repo, "base", "lane", [GOOD], [], tg.Verdicts(queue()))] == ["own", "claims"]
 
 
 @pytest.mark.parametrize("review,verdict", [
@@ -86,7 +90,6 @@ def test_another_task_is_judged_by_its_latest_review(repo, review, verdict):
         assert (why, who) == (None, [])
     else:
         assert f"m7-bad r1 ({verdict}, 2 commits)" in why and who == ["m7-bad r1"]
-        assert "tools/orch/tippick.py mml-m7-good-r1 --lane lane" in why and "\n" not in why
 
 
 def test_a_task_the_queue_does_not_know_is_held(repo):
@@ -122,24 +125,6 @@ def test_a_changes_task_is_carried_only_when_fixes_names_it(repo):
     assert ask(repo, queue(bad_r1="running"), fixes=[BAD])[1] == ["m7-bad r1"]       # no changes were asked yet: nothing to carry
 
 
-def test_a_ruled_carry_in_the_note(repo):
-    sha = bad(repo)
-    rows = queue(bad_r1="VERDICT: CHANGES REQUESTED")
-    for note in ("carry=m7-bad-r1", "last finding ruled: carry=mml-m7-bad-r1,m7-old-r3 (orchestrator)", f"carry={sha[:10]}"):
-        assert ask(repo, rows, note=note) == (None, []), note
-    for note in ("m7-bad-r1 is a carry", "carry=m7-bad-r2", "nocarry=m7-bad-r1", f"carry={'0' * 10}"):
-        assert ask(repo, rows, note=note)[1] == ["m7-bad r1"], note
-    for note in ("carry=m7-bad", "carry=", "carry=m7-bad-r1,", "carry=bad-r1", "carry=abc123", "carry=M7-bad-r1"):   # cannot be read
-        assert ask(repo, rows, note=note)[1] == ["unchecked"], note
-
-
-def test_a_carry_prefix_that_fits_two_commits_is_refused(repo, monkeypatch):
-    real = tg.log
-    monkeypatch.setattr(tg, "log", lambda r, *a: [("abcdef0" + c[7:], s) for c, s in real(r, *a)])
-    monkeypatch.setattr(tg, "picks_in_base", lambda *a: set())
-    assert "fits more than one commit" in ask(repo, note="carry=abcdef0")[0]
-
-
 def test_a_subject_without_a_task(repo):
     commit(repo, "[docs] claims: rows moved", CLAIMS, "moved\n")
     git(repo, "commit", "-q", "--allow-empty", "-m", "[docs] nothing")
@@ -147,7 +132,6 @@ def test_a_subject_without_a_task(repo):
     sha = bad(repo, "[tools] good: a bare word is no task")
     why, who = ask(repo)
     assert f"1 commit naming no task ({sha[:10]})" in why and who == [sha]
-    assert ask(repo, note=f"carry={sha}") == (None, [])
 
 
 def test_claims_and_one_more_file_is_no_claim_commit(repo):
@@ -186,7 +170,7 @@ def test_a_pick_with_another_id_is_not_held_even_below_the_merge_base(repo):
     twin = pick(repo, sha)
     assert twin != sha and f"+ {sha}" in git(repo, "cherry", "base", "lane")
     assert ask(repo) == (None, [])
-    assert [r.kind for r in tg.judge(repo, "base", "lane", [GOOD], [], "", None)].count("in base") == 1
+    assert [r.kind for r in tg.judge(repo, "base", "lane", [GOOD], [], tg.Verdicts(queue()))].count("in base") == 1
 
 
 @pytest.mark.parametrize("text", ["b = 2\n", "b  = 1\n"])                             # another value; only white space
@@ -261,9 +245,8 @@ def test_each_end_of_the_range_decides(repo):
 # --- what cannot be checked is held -----------------------------------------------------------------------------------------------
 def test_an_empty_task_list_is_held(repo):
     """The planted fault of the brief: the tip's tasks are lost on the way; every commit is the tip's own, yet nothing may merge."""
-    for tasks in ([], None):
-        why, who = tg.check(repo, "base", "lane", tasks, [], "", "lane", queue)
-        assert "the tip names no task" in why and who == ["unchecked"]
+    why, who = ask(repo, tasks=[])
+    assert "the tip names no task" in why and who == ["unchecked"]
 
 
 @pytest.mark.parametrize("tasks,fixes", [(["m7 good"], []), ([7], []), ([GOOD], ["?"])])
@@ -329,26 +312,25 @@ def test_a_git_child_that_hangs_holds(repo, monkeypatch):
 @pytest.mark.parametrize("rows", [[], {}, None, ["x"], [{"id": BAD}], [{**queue()[0], "state": "merging"}], [{**queue()[0], "seq": None}]])
 def test_a_task_list_that_cannot_be_read_holds(repo, rows):
     bad(repo)
-    assert tg.check(repo, "base", "lane", [GOOD], [], "", "lane", lambda: rows)[1] == ["unchecked"]
+    with pytest.raises(tg.GuardError):
+        tg.Verdicts(rows)
 
 
 @pytest.mark.parametrize("script", ["exit 3", "cat {rows}; exit 3", "echo '['", "echo '[]'"])   # the second: a whole list that approves
-def test_servbot_failing_holds(repo, tmp_path, monkeypatch, script):
+def test_servbot_failing_holds(repo, tmp_path, monkeypatch, capsys, script):
     d = tmp_path / "sbin"
     d.mkdir()
     (d / "rows").write_text(json.dumps(queue(bad_r1="VERDICT: APPROVE")))
     (d / "servbot").write_text(f"#!/bin/sh\n{script.format(rows=d / 'rows')}\n")
     (d / "servbot").chmod(0o755)
     monkeypatch.setenv("PATH", f"{d}:{os.environ['PATH']}")
-    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "base")
-    tip = {"id": "t9", "queue": "mml", "lane": "lane", "rev": git(repo, "rev-parse", "lane"), "tasks": [GOOD], "fixes": [], "note": None}
-    assert am.Shell(repo).unapproved(tip) == (None, [])                               # Servbot is not needed for the tip's own commits
     bad(repo)
-    assert am.Shell(repo).unapproved({**tip, "rev": git(repo, "rev-parse", "lane")})[1] == ["unchecked"]
+    assert tg.main(["lane", "--task", GOOD, "--base", "base", "--repo", str(repo)]) == 1
+    assert "could not be checked" in capsys.readouterr().out
 
 
-def test_the_queue_asked_is_the_tips(repo, tmp_path, monkeypatch):
-    """The service and the command: only the queue's name differs, and with it the verdict."""
+def test_the_queue_asked_is_the_one_given(repo, tmp_path, monkeypatch):
+    """Only the queue's name differs, and with it the verdict."""
     bad(repo)
     d = tmp_path / "sbin"
     d.mkdir()
@@ -357,14 +339,12 @@ def test_the_queue_asked_is_the_tips(repo, tmp_path, monkeypatch):
     (d / "servbot").write_text(f'#!/bin/sh\n[ "$1 $2 $3 $5" = "ls --all --queue --json" ] || exit 9\ncat {d}/$4\n')
     (d / "servbot").chmod(0o755)
     monkeypatch.setenv("PATH", f"{d}:{os.environ['PATH']}")
-    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "base")
-    tip = {"id": "t9", "lane": "lane", "rev": git(repo, "rev-parse", "lane"), "tasks": [GOOD], "fixes": [], "note": None}
     argv = ["lane", "--task", GOOD, "--base", "base", "--repo", str(repo), "--queue"]
-    assert am.Shell(repo).unapproved({**tip, "queue": "mml"}) == (None, []) and tg.main([*argv, "mml"]) == 0
-    assert am.Shell(repo).unapproved({**tip, "queue": "other"})[1] == ["m7-bad r1"] and tg.main([*argv, "other"]) == 1
+    assert tg.main([*argv, "mml"]) == 0
+    assert tg.main([*argv, "other"]) == 1
 
 
-def test_servbot_missing_or_hanging_holds(repo, monkeypatch):
+def test_servbot_missing_or_hanging_holds(repo, monkeypatch, capsys):
     bad(repo)
     real = subprocess.run
     for fault in (FileNotFoundError("servbot"), subprocess.TimeoutExpired("servbot", 60)):
@@ -373,15 +353,17 @@ def test_servbot_missing_or_hanging_holds(repo, monkeypatch):
                 raise _fault
             return real(argv, **kw)
         monkeypatch.setattr(tg.subprocess, "run", run)
-        why, who = tg.check(repo, "base", "lane", [GOOD], [], "", "lane", lambda: tg.servbot_json("ls"))
-        assert "servbot ls did not finish" in why and who == ["unchecked"]
+        assert tg.main(["lane", "--task", GOOD, "--base", "base", "--repo", str(repo)]) == 1
+        assert "servbot ls --all did not finish" in capsys.readouterr().out
 
 
-def test_no_integration_branch_holds(repo, monkeypatch):
-    tip = {"id": "t9", "queue": "mml", "lane": "lane", "rev": git(repo, "rev-parse", "lane"), "tasks": [GOOD], "fixes": [], "note": None}
-    for name in ("", "a..b", "gone"):                                                 # refused by tools/branches.py; no such branch
+def test_no_integration_branch_holds(repo, tmp_path, monkeypatch, capsys):
+    f = tmp_path / "tasks.json"
+    f.write_text(json.dumps(queue()))
+    argv = ["lane", "--task", GOOD, "--repo", str(repo), "--tasks-json", str(f)]
+    for name, status in (("base", 0), ("", 1), ("a..b", 1), ("gone", 1)):             # "", a..b: refused by tools/branches.py; gone: no such branch
         monkeypatch.setenv("MML_INTEGRATION_BRANCH", name)
-        assert am.Shell(repo).unapproved(tip)[1] == ["unchecked"], name
+        assert tg.main(argv) == status and ("could not be checked" in capsys.readouterr().out) == bool(status), name
 
 
 def test_the_approving_note_is_servbots():
@@ -416,7 +398,7 @@ def test_a_commit_without_a_task_in_the_reviewed_range_goes_through(repo, tmp_pa
     assert ask(repo)[1] == sorted([c, b])
     rows = vouched(tmp_path, queue(), GOOD, a, b)
     assert ask(repo, rows) == (None, [])
-    assert [r.kind for r in tg.judge(repo, "base", "lane", [GOOD], [], "", lambda: rows)].count("reviewed") == 2
+    assert [r.kind for r in tg.judge(repo, "base", "lane", [GOOD], [], tg.Verdicts(rows))].count("reviewed") == 2
     late = commit(repo, "[pc] After the review", "late.c", "l\n")                     # the nearest that is still refused, at each end
     assert ask(repo, rows)[1] == [late]
     assert ask(repo, vouched(tmp_path, queue(), GOOD, c, late))[1] == [c]
@@ -572,54 +554,6 @@ def test_a_short_answer_about_the_originals_holds(repo, tmp_path, loose, monkeyp
     assert new and "1 of 2 originals" in why and who == ["unchecked"]
 
 
-# --- the merge service --------------------------------------------------------------------------------------------------------------
-HOLD = ("its branch also carries work that is not approved: m7-bad r1 (CHANGES, 22 commits). way out: ...", ["m7-bad r1"])
-
-
-def test_a_held_tip_wakes_once_and_the_others_merge():
-    sh = Fake(TIPS)
-    sh.guard = {"t7": HOLD}
-    event, _ = am.step(sh, "mml", "m")
-    assert event == f"AUTOMERGE tip t7 (lane6 111111111) HELD: {HOLD[0]}" and not sh.ran
-    event, _ = am.step(sh, "mml", "m")
-    assert "merged decomp" in event and sh.marked == [("t8", "abc1234")]
-    sh.tips = [TIPS[1]]
-    assert am.step(sh, "mml", "m") is None and len(sh.ran) == 1
-    sh.guard = {"t7": ("... m7-bad r1 (review not finished ...", ["m7-bad r1"])}      # another verdict of the same task: not again
-    assert am.step(sh, "mml", "m") is None
-    sh.guard = {"t7": ("... m7-worse r1", ["m7-bad r1", "m7-worse r1"])}              # something new
-    assert "m7-worse r1" in am.step(sh, "mml", "m")[0] and am.step(sh, "mml", "m") is None
-    sh.tips = [{**TIPS[1], "rev": "3" * 40}]                                          # another revision
-    assert "HELD" in am.step(sh, "mml", "m")[0]
-    sh.guard = {}
-    assert "merged lane6" in am.step(sh, "mml", "m")[0] and sh.unapproved_said == {}
-
-
-def test_two_held_tips_are_said_one_poll_each_and_never_batched():
-    sh = Fake(TIPS)
-    sh.batch_cfg = (True, 4)
-    sh.guard = {"t7": HOLD, "t8": HOLD}
-    assert "tip t8" in am.step(sh, "mml", "m")[0] and "tip t7" in am.step(sh, "mml", "m")[0]
-    assert am.step(sh, "mml", "m") is None and not sh.ran
-
-
-def test_a_dry_run_says_the_hold_and_records_nothing():
-    sh = Fake([TIPS[1]])
-    sh.guard = {"t7": HOLD}
-    assert "HELD" in am.step(sh, "mml", "m", dry_run=True)[0] and sh.unapproved_said is None
-
-
-def test_what_was_said_survives_a_restart_and_a_broken_file_says_it_again(tmp_path):
-    am.save_unapproved({"t7": {"rev": "1" * 40, "who": ["x"]}}, tmp_path)
-    assert am.Shell(tmp_path).load_unapproved() == {"t7": {"rev": "1" * 40, "who": ["x"]}}
-    (tmp_path / am.UNAPPROVED_FILE).write_text("{half")
-    assert am.Shell(tmp_path).load_unapproved() == {}
-    for broken in ("x", {"rev": "1" * 40}, {"rev": "1" * 40, "who": 3}):
-        sh = Fake([TIPS[1]])
-        sh.guard, sh.unapproved_said = {"t7": HOLD}, {"t7": broken}
-        assert "HELD" in am.step(sh, "mml", "m")[0]
-
-
 # --- the command ------------------------------------------------------------------------------------------------------------------
 def test_the_command_prints_the_list_and_its_exit_status(repo, tmp_path, capsys):
     f = tmp_path / "tasks.json"
@@ -633,22 +567,10 @@ def test_the_command_prints_the_list_and_its_exit_status(repo, tmp_path, capsys)
     assert tg.main(argv + ["--fixes", BAD]) == 0
     f.write_text("{")
     assert tg.main(argv) == 1 and "could not be checked" in capsys.readouterr().out
-    for wrong in ([], ["lane"], ["lane", "--tip", "t1"], ["--tip", "t1", "--task", GOOD]):
+    for wrong in ([], ["lane"], ["--task", GOOD]):
         with pytest.raises(SystemExit) as e:
             tg.main(wrong)
         assert e.value.code == 2
-
-
-def test_the_command_reads_an_open_tip(repo, monkeypatch, capsys):
-    bad(repo)
-    tip = {"rev": git(repo, "rev-parse", "lane"), "tasks": [GOOD], "fixes": [], "note": None, "lane": "lane4"}
-    monkeypatch.setattr(tg, "servbot_json", lambda *a: tip if a[0] == "tip" else queue(bad_r1="VERDICT: CHANGES REQUESTED"))
-    argv = ["--tip", "t9", "--base", "base", "--repo", str(repo)]
-    assert tg.main(argv) == 1 and "--lane lane4" in capsys.readouterr().out
-    tip["fixes"] = [BAD]
-    assert tg.main(argv) == 0
-    del tip["tasks"]
-    assert tg.main(argv) == 1
 
 
 # --- the real case (read-only) ----------------------------------------------------------------------------------------------------
@@ -657,7 +579,9 @@ def test_the_command_reads_an_open_tip(repo, monkeypatch, capsys):
 def test_the_real_tip_of_12_23():
     base, tasks = "61ab5c7572ab28ac0afd8c31d5b325abe92383a9", ["mml-m7-cuttests20a-r1"]
     rows = json.loads(Path(os.environ["MML_TIPGUARD_TASKS"]).read_text())
-    why, who = tg.check(ROOT, base, "e6d57e648d", tasks, [], "", "lane4", lambda: rows)
-    print(why)
+    def names(rev):
+        found = tg.judge(ROOT, base, rev, tasks, [], tg.Verdicts(rows))
+        return "; ".join(tg.held(found)), {r.task for r in found if r.kind == "HELD"}
+    why, who = names("e6d57e648d")
     assert "m7-optionpairs20a r1 (CHANGES, " in why and "m7-optionpairs20a r1" in who and "m7-evidnamep3a r1" not in who
-    assert tg.check(ROOT, base, "25c2a6a63a", tasks, [], "", "lane4", lambda: rows) == (None, [])
+    assert names("25c2a6a63a") == ("", set())
