@@ -222,7 +222,7 @@ that draws.)
 | `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
-| `src/pc/game/frontend.c:360, 400` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:361, 401` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:150` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:178, 306, 387` | `gpu_soft_env` | state the software GPU keeps in every mode |
