@@ -401,3 +401,127 @@ def test_fences():
     assert ("Z8", 5, "could not look: unclosed code fence at end of report") in notes
     closed = (MATRIX + HEADER + "| a | PASS | t.py::test_exists |\n```\n| b | RUN | works |\n```").splitlines()
     assert rowproof.check(closed, MATRIX, FILES.get, None, None, None) == ([], [], 1)
+
+
+def _snap(jobs, fmt=rowproof.SNAPSHOT_FORMAT, captured_at=1797982000.5):
+    return {"format": fmt, "captured_at": captured_at, "jobs": jobs}
+
+
+def test_cited_jobs_finder():
+    j2 = "261222-000200-cd5678"
+    j3 = "261222-000300-ef9012"
+    lines = (
+        MATRIX + HEADER
+        + f'| a | RUN | {JOB} "{ENTRY}" "{EXIT}" |\n'
+        + f'| b | PASS | {JOB} "{ENTRY}" {j2} "{EXIT}" |\n'
+        + f'| c | PASS | {j3} |\n'
+        + "```\n"
+        + f'| fenced | PASS | 261222-000400-112233 "{ENTRY}" |\n'
+        + "```\n"
+        + "## Other\n"
+        + "| x | note | 261222-000500-445566 |\n"
+    ).splitlines()
+    found = rowproof.cited_jobs(lines, MATRIX)
+    assert list(found) == [JOB, j2, j3]
+    assert found[JOB] == [ENTRY, EXIT]
+    assert found[j2] == [ENTRY, EXIT]
+    assert found[j3] == []
+
+
+def test_snapshot_readers_parity_and_states():
+    # Every listed SNAPSHOT_STATUSES, MJS_STATES, and SNAPSHOT_LOG_STATES produces the live rowproof answer.
+    ok_snap = _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": [ENTRY, EXIT]}})
+    jr, lr = rowproof.snapshot_readers(ok_snap)
+    lines = (MATRIX + HEADER + "| state | " + ROW + " |").splitlines()
+    assert rowproof.check(lines, MATRIX, FILES.get, None, jr, lr) == ([], [], 1)
+
+    # Readable non-empty log with 0 matching lines -> finding (quoted line absent), NOT "unreadable".
+    no_match = _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": []}})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(no_match))
+    assert v == 0 and not g and "quoted line absent" in e[0][1]
+
+    # Every non-ok log_state -> "unreadable, empty or pruned log" gap, never PASS.
+    for ls in ("empty", "unreadable", "cut", "not_read", "not_final"):
+        snap = _snap({JOB: {"status": "record", "record": RECORD, "log_state": ls, "log_lines": []}})
+        e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(snap))
+        assert v == 0 and not e and "unreadable, empty or pruned log" in g[0][1], (ls, e, g)
+
+    # unknown -> finding "no such job"
+    unk = _snap({JOB: {"status": "unknown", "record": None, "log_state": "not_read", "log_lines": []}})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(unk))
+    assert v == 0 and not g and "no such job" in e[0][1]
+
+    # unavailable -> gap "status unavailable"
+    unavail = _snap({JOB: {"status": "unavailable", "record": None, "log_state": "not_read", "log_lines": []}})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(unavail))
+    assert v == 0 and not e and "status unavailable" in g[0][1]
+
+    # Non-final MJS states -> finding "missing or unfinished job record", never PASS.
+    for st in ("queued", "starting", "running", "cancelled", "lost"):
+        rec = {"id": JOB, "state": st, "exit": None}
+        snap = _snap({JOB: {"status": "record", "record": rec, "log_state": "not_final", "log_lines": []}})
+        e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(snap))
+        assert v == 0 and not g and "missing or unfinished job record" in e[0][1], (st, e, g)
+
+    # Failed job in PASS row -> finding, never PASS.
+    failed_rec = {"id": JOB, "state": "failed", "exit": 1}
+    failed_snap = _snap({JOB: {"status": "record", "record": failed_rec, "log_state": "ok", "log_lines": [ENTRY, EXIT]}})
+    pass_lines = (MATRIX + HEADER + "| state | " + ROW.replace("RUN", "PASS") + " |").splitlines()
+    e, g, v = rowproof.check(pass_lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(failed_snap))
+    assert v == 0 and not g and "cannot substantiate" in e[0][1]
+
+    # Job missing from snapshot entirely -> fail closed ("status unavailable"), never PASS.
+    empty_snap = _snap({})
+    e, g, v = rowproof.check(lines, MATRIX, FILES.get, None, *rowproof.snapshot_readers(empty_snap))
+    assert v == 0 and not e and "status unavailable" in g[0][1]
+
+
+@pytest.mark.parametrize("bad", [
+    [], None, "x",
+    _snap({}, fmt=2), _snap({}, fmt="1"), _snap({}, fmt=True),
+    _snap({}, captured_at=None), _snap({}, captured_at=0), _snap({}, captured_at=-1),
+    _snap({}, captured_at=True), _snap({}, captured_at="now"), _snap({}, captured_at=float("nan")),
+    {"format": 1, "captured_at": 100.0, "jobs": []},
+    _snap({"not-a-job": {"status": "unknown", "record": None, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: "not-a-dict"}),
+    _snap({JOB: {"status": "ok", "record": None, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: {"record": None, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: {"status": "unknown", "record": RECORD, "log_state": "not_read", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": None, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "id": "261222-000100-ffffff"}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "state": "paused"}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "exit": True}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": {**RECORD, "exit": "0"}, "log_state": "ok", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_state": "partial", "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_lines": []}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": "not-a-list"}}),
+    _snap({JOB: {"status": "record", "record": RECORD, "log_state": "ok", "log_lines": [123]}}),
+])
+def test_validate_snapshot_refuses_malformed_and_unlisted_states(bad):
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.validate_snapshot(bad)
+
+
+def test_load_snapshot_and_reportlint_cli_fail_closed(tmp_path, capsys):
+    missing = tmp_path / "missing.json"
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.load_snapshot(missing)
+    nul = tmp_path / "nul.json"
+    nul.write_bytes(b'{"format":1}\0')
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.load_snapshot(nul)
+    trunc = tmp_path / "trunc.json"
+    trunc.write_text('{"format": 1, "captured_at": 100, "jobs": {')
+    with pytest.raises(rowproof.SnapshotError):
+        rowproof.load_snapshot(trunc)
+
+    # reportlint CLI fails closed (exit 2) on missing or corrupt --job-facts.
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--allow-empty", "-qm", "init"],
+                   cwd=tmp_path, check=True)
+    rev = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    rep = tmp_path / "r.md"
+    rep.write_text(f"Tested: {rev}\nSTATUS: DONE\n")
+    for bad_path in (missing, trunc):
+        assert lint.main([str(rep), "--tree", str(tmp_path), "--job-facts", str(bad_path)]) == 2
+        assert "cannot read job facts" in capsys.readouterr().err
