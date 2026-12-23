@@ -848,7 +848,7 @@ def test_bash_agrees_that_an_accepted_script_ran_all_it_claims(tmp_path):
     rng, accepted, refused = random.Random(20261222), 0, 0
     forms = ["pytest {}", "other {}", "TMPDIR=/x pytest {}", "pytest {} 2>&1 | tail -3", "other {} 2>&1 | tail -n 1"] * 4 + [
         "! pytest {}", "(pytest {})", "if pytest {}; then true; fi", "exit", "echo ';' pytest {}", "# pytest {}", "pytest {} | cat", "cd ."]
-    for _ in range(400):
+    for _ in range(1000):
         ids = [f"tests/test_{i}.py" for i in range(rng.randint(1, 4))]
         script = rng.choice(["", "", "set -e\n", "set -o pipefail\n", "set -euo pipefail; ", "set +e; "])
         for i, one in enumerate(ids):
