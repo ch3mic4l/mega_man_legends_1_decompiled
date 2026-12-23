@@ -1,0 +1,24 @@
+#ifndef PC_BINDINGS_PAGE_H
+#define PC_BINDINGS_PAGE_H
+
+#include "options_menu.h"
+
+/* The Key bindings page of the Options screen (docs/pc-options-pages.md, "Key bindings"): what the player sees of the model (bindings.h) and
+ * what a button does there. It is the page of the row `Key bindings` on Controls (options_menu.h, "a page of a row's own").
+ *
+ * The heading window is the table's head: the rows in sight, then `Keyboard`, `Mouse`, `Controller`. The list window has
+ * PC_BINDINGS_PAGE_SHOWN rows, which scroll with the cursor, and one line below them that never scrolls: `Reset all` and `Back`. The help
+ * window has what a button does, the cell's default, the model's messages and the two questions (a swap; Reset all), whose cursor starts
+ * on `No`.
+ *
+ * Buttons: the directions move; Cross waits for a new input, Square clears the cell, Select gives it its default back, Triangle and `Back`
+ * leave. Each change is in the settings file before the next pass. No game memory and no SDL here. */
+
+#define PC_BINDINGS_PAGE_SHOWN 8
+
+extern const PcOptionsSubPage pc_bindings_page;
+
+/* For the tests: the line under the cursor (a row of the model, then Reset all, then Back), its column, and the first row in sight. */
+void pc_bindings_page_cursor(int *line, int *column, int *top);
+
+#endif /* PC_BINDINGS_PAGE_H */

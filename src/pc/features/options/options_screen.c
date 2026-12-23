@@ -1,6 +1,10 @@
 /* The new pages on the game's Options screen: when it is open, the buttons, the picture and saving (options_screen.h). */
 #include "options_screen.h"
+#include "bindings.h"
+#include "bindings_page.h"
 #include "options_menu.h"
+
+#include "../glyphs.h"
 
 #include "gpu_classic.h"
 #include "gpu_soft.h"
@@ -91,13 +95,14 @@ static void on_pads_update(void) {
     if (is_open()) {
         s.open = 1;
         if (takes_buttons()) {
-            int page = pc_options_menu_page();
+            int page = pc_options_menu_page(), sub = pc_options_menu_sub();
             PcOptionsCue cue = pc_options_menu_pass(raw & ~s.hidden, pressed);
 
-            if (pc_options_menu_page() != page) s.hidden = raw;
+            /* a row's own page opened or closed: what is held then belongs to neither side */
+            if (pc_options_menu_page() != page || pc_options_menu_sub() != sub) s.hidden = raw;
             if (cue != PC_OPTIONS_CUE_NONE) Sound_queue_command(cue == PC_OPTIONS_CUE_MOVE ? 0x81 : 0x82, 1, 0);
         }
-        s.hidden |= raw & (pc_options_menu_page() == 0 ? TURNS : (u16)~LEAVES);
+        s.hidden |= raw & (pc_options_menu_sub() ? 0xFFFF : pc_options_menu_page() == 0 ? TURNS : (u16)~LEAVES);
     } else {
         pc_options_screen_close();
     }
@@ -105,6 +110,13 @@ static void on_pads_update(void) {
     if (withheld != 0 && pad->id != PC_PAD_STATUS_NONE) {
         pad->raw |= withheld; /* active low */
     }
+}
+
+/* The gamepad's buttons are named on the Key bindings page as their pictures are drawn: the layout in force, "Auto" by the connected one's type. */
+static int pad_names(void) {
+    GlyphLayout layout = pc_glyph_pad_layout();
+
+    return layout == GLYPH_YBAX ? 1 : layout == GLYPH_XABY ? 2 : 0;
 }
 
 /* --- the picture --- */
@@ -122,9 +134,20 @@ static const u8 *cell_pixels(u8 *out, int stride, int code) {
     return out;
 }
 
+/* The game's own picture of a face button, which the option "Button pictures" may have put another one over. */
+static const u8 *own_pixels(u8 *out, int code) {
+    u16 words[12][3];
+
+    if (!pc_glyph_original(code - CODE_CIRCLE, words)) return cell_pixels(out, PC_OVERLAY_CELL, code);
+    for (int y = 0; y < PC_OVERLAY_CELL; y++) {
+        for (int x = 0; x < PC_OVERLAY_CELL; x++) memcpy(out + (y * PC_OVERLAY_CELL + x) * 4, s.font.palette[words[y][x / 4] >> x % 4 * 4 & 3], 4);
+    }
+    return out;
+}
+
 static const PcOptionsIcons *icons(void) {
     static PcOptionsIcons made;
-    static u8 cursor[12 * 12 * 4], l2[12 * 12 * 4], r2[12 * 12 * 4], shapes[48 * 12 * 4];
+    static u8 cursor[12 * 12 * 4], l2[12 * 12 * 4], r2[12 * 12 * 4], shapes[48 * 12 * 4], face[4][12 * 12 * 4], own[4][12 * 12 * 4];
     static const u8 order[4] = {CODE_TRIANGLE, CODE_CIRCLE, CODE_CROSS, CODE_SQUARE};
 
     if (made.cursor.version != s.font.version) {
@@ -133,6 +156,10 @@ static const PcOptionsIcons *icons(void) {
                                 .l2 = {cell_pixels(l2, 12, CODE_L2), 12, 12, s.font.version},
                                 .r2 = {cell_pixels(r2, 12, CODE_R2), 12, 12, s.font.version},
                                 .shapes = {shapes, 48, 12, s.font.version}};
+        for (int i = 0; i < 4; i++) {
+            made.face[i] = (PcOverlayPicture){cell_pixels(face[i], 12, order[i]), 12, 12, s.font.version};
+            made.own[i] = (PcOverlayPicture){own_pixels(own[i], order[i]), 12, 12, s.font.version};
+        }
     }
     return &made;
 }
@@ -201,6 +228,8 @@ void pc_options_screen_install(void (*save)(const unsigned char changed[PC_OPT_C
     s.save = save;
     pc_options_menu_open();
     pc_options_menu_on_change(note_change);
+    pc_options_menu_sub_page(PC_OPT_BINDINGS, &pc_bindings_page);
+    pc_bindings_pad_names(pad_names);
     s.next = pc_hooks_set_pads_update(on_pads_update);
     gpu_set_walk_filter(&filter);
     pc_overlay_layer_set(PC_OVERLAY_LAYER_OPTIONS, pc_options_screen_overlay);
