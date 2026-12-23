@@ -41,3 +41,10 @@ def test_tiles_and_search():
     pattern = census.cell(image, 256, 121, 24)
     assert list(census.matches(image, 256, pattern)) == [(121, 24)]
     assert list(census.matches(image, 256, census.cell(image, 256, 250, 24))) == []
+
+
+def test_texts_fails_closed_on_unparsed_span():
+    assert census.texts([bytes([0x54, 0x55])], {})["texts"] == 1
+    with pytest.raises(ValueError, match=r"1 unparsed text\(s\)"):
+        census.texts([bytes([0x54]), bytes([0xFE])], {})
+    assert census.texts([bytes([0x54]), bytes([0xFE])], {}, allowed_unparsed=(1,))["allowed_unparsed"] == 1

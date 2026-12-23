@@ -164,6 +164,17 @@ def test_elf_symbols_reads_the_symtab(tmp_path):
     (tmp_path / "y.elf").write_bytes(b"\x7fELF\x02\x01" + bytes(0x40))
     with pytest.raises(ss.SetupError, match="32-bit"):
         ss.elf_symbols(tmp_path / "y.elf")
+    # Partial trailing .symtab record and zero/non-16 entsize are rejected (Finding 3)
+    for bad_size, bad_ent, match in ((len(syms) + 4, 16, "partial .symtab"), (len(syms), 0, "entsize 0"), (len(syms), 24, "entsize 24")):
+        pad = syms + b"\x00" * (bad_size - len(syms))
+        bad_shoff = 0x34 + len(pad)
+        bad_head = bytearray(head)
+        struct.pack_into("<I", bad_head, 0x20, bad_shoff)
+        bad_secs = bytes(40) + struct.pack("<10I", 0, 2, 0, 0, 0x34, bad_size, 0, 0, 4, bad_ent)
+        bad_elf = tmp_path / f"bad_{bad_size}_{bad_ent}.elf"
+        bad_elf.write_bytes(bytes(bad_head) + pad + bad_secs)
+        with pytest.raises(ss.SetupError, match=match):
+            ss.elf_symbols(bad_elf)
 
 
 @pytest.mark.parametrize("files, picked", [

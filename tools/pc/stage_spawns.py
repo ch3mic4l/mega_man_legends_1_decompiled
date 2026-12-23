@@ -183,9 +183,12 @@ def elf_symbol_table(path):
     for k in range(shnum):
         sh_type, _flags, _addr, off, size, link, _info, _align, entsize = struct.unpack_from("<IIIIIIIII", data, shoff + k * shentsize + 4)
         if sh_type == 2:                                           # SHT_SYMTAB
-            entsize = entsize or 16
-            if entsize < 16 or off + size > len(data):
+            if entsize != 16:
+                raise SetupError(f"{path}: invalid .symtab entsize {entsize} (expected 16)")
+            if off + size > len(data):
                 raise SetupError(f"{path}: truncated .symtab")
+            if size % 16 != 0:
+                raise SetupError(f"{path}: partial .symtab record (size {size} is not a multiple of 16)")
             strtab = None
             if link:
                 if link >= shnum:

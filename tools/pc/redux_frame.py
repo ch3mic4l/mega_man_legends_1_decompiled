@@ -677,15 +677,18 @@ def checked_destination(path, what):
     return p
 
 
+GP_SYMBOL = "_gp"
+
+
 def probe_syms(symbols, exe):
     """{probe name: address} (the ELF's symbols, `Main_gp` = `_gp`, `Loop_top` = Main_entry + 0x58); a missing symbol, or an EXE that
     does not hold the loop top's instruction there, is a SetupError."""
     by_name = {n: a for n, a, _, _ in symbols}
-    missing = [e for e in (*PROBE_SYMBOLS.values(), "_gp") if e not in by_name]
+    missing = [e for e in (*PROBE_SYMBOLS.values(), GP_SYMBOL) if e not in by_name]
     if missing:
         raise SetupError("symbol(s) not in the ELF: " + ", ".join(missing))
     out = {k: by_name[e] for k, e in PROBE_SYMBOLS.items()}
-    out["Main_gp"] = by_name["_gp"]
+    out["Main_gp"] = by_name[GP_SYMBOL]
     out["Loop_top"] = out["Main_entry"] + LOOP_TOP_OFFSET
     try:
         data = Path(exe).read_bytes()

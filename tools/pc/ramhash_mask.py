@@ -232,6 +232,9 @@ def elf_symbol_table(elf):
     return table, funcs
 
 
+DATA_RANGE_SYMBOLS = ("main_DATA_START", "main_BSS_END")
+
+
 def data_range(table, elf):
     """(first, end) of main's data: main_DATA_START up to main_BSS_END (the .data, .sdata and .bss of the link; splat's own symbols)."""
     def one(name):
@@ -239,7 +242,7 @@ def data_range(table, elf):
         if not found or len(found) != 1:
             raise MaskError(f"{elf}: symbol {name} is missing (it bounds main's data)")
         return next(iter(found))[0]
-    return one("main_DATA_START"), one("main_BSS_END")
+    return one(DATA_RANGE_SYMBOLS[0]), one(DATA_RANGE_SYMBOLS[1])
 
 
 SECTION_REF = "<own data section>"   # `Ref.target` of a reference through a data section symbol (never a symbol of the ELF); `Ref.span` is its place

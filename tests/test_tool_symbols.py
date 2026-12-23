@@ -1,11 +1,12 @@
-"""Verify that game symbols looked up by tools exist in the tree's symbol files (no disc, seconds only).
+"""Verify that game symbols looked up by tools exist in the tree's symbol files and linker script (no disc, seconds only).
 
 Covers:
-  - Every tool that looks up hardcoded or constructed game symbol names (imported from one constant per tool)
+  - Every tool in tools/ that turns a hardcoded or plan-derived game symbol NAME into an address (imported from the tool itself)
+  - Automated guard over tools/**/*.py so any new uncovered symbol lookup fails the test
+  - Linker-script symbols (_gp, main_TEXT_START, main_DATA_START, main_BSS_END) verified against build/us/main.ld or config/splat.us.main.yaml
   - All 31 stage overlays' Stg_entry_setup table lookups in tools/pc/stage_spawns.py
-  - Planted-fault checks (renaming a real symbol or renaming a default D_80... address makes verification go red)
-  - Contract matrix (a)-(f) for the repaired symbol lookups (stage_spawns, interp_probe, scene_census, bootflow,
-    glyph_census, redux_rand)
+  - Planted-fault checks for every lookup path, renamed glyph subhandlers, and malformed ELF .symtab tables across all four hand-rolled readers
+  - Contract matrix (a)-(f)
 """
 import re
 import shutil
@@ -15,6 +16,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -22,13 +24,19 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
 import bootflow  # noqa: E402
 import cd_check  # noqa: E402
+import closure  # noqa: E402
+import dualentry  # noqa: E402
 import fakematch  # noqa: E402
 import gen_syms  # noqa: E402
 import glyph_census  # noqa: E402
 import gtelib_check  # noqa: E402
 import handasm  # noqa: E402
 import interp_probe  # noqa: E402
+import jev_run  # noqa: E402
+import ramhash_mask  # noqa: E402
+import redux_fncov  # noqa: E402
 import redux_frame  # noqa: E402
+import redux_gpucap  # noqa: E402
 import redux_gtemat  # noqa: E402
 import redux_kernel  # noqa: E402
 import redux_libcard  # noqa: E402
@@ -40,13 +48,15 @@ import redux_otmap  # noqa: E402
 import redux_ramhash  # noqa: E402
 import redux_rand  # noqa: E402
 import scene_census  # noqa: E402
+import shift  # noqa: E402
 import smoke  # noqa: E402
 import stage_spawns  # noqa: E402
+import tablecheck  # noqa: E402
 import untested_functional  # noqa: E402
 
 SYM_LINE_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=\s*0x([0-9A-Fa-f]+)\s*;")
+LD_SYM_RE = re.compile(r"^\s*([A-Za-z_]\w*)\s*=")
 DEFAULT_SYM_RE = re.compile(r"^(?:D|func|jtbl)_([0-9A-Fa-f]{8})$")
-LINKER_SYMBOLS = frozenset({"_gp", "main_TEXT_START"})
 # Psy-Q library symbols that splat auto-names by address inside psyq_text.s (not in symbols.us.main.psyq.txt)
 # or crt0 BSS bounds (not renamed in symbols.us.main.txt): verified to NOT be renamed at their address.
 DEFAULT_AUTO_ALLOWED = frozenset({
@@ -56,6 +66,110 @@ DEFAULT_AUTO_ALLOWED = frozenset({
 })
 # Documented in tools/pc/redux_libsnd_fixtures.py:20 as not linked in this EXE (optional drop probe).
 REDUX_LIBSND_UNLINKED = frozenset({"SsSeqStop", "SsSeqPause", "SsSeqReplay"})
+
+THIRD_PARTY_TOOL_DIRS = frozenset({
+    "splat", "decomp-permuter", "maspsx", "asm-differ", "m2c", "pyelftools", "imgui", "libchdr",
+})
+LOOKUP_CALL_RE = re.compile(
+    r"smoke\.(?:elf_symbols|resolve|write_syms)"
+    r"|elftools\.elf\.elffile"
+    r"|\\x7fELF"
+    r"|SHT_SYMTAB"
+    r"|sh_type\s*==\s*2"
+    r"|mipsel-linux-gnu-(?:nm|objdump|readelf)"
+    r"|symbols\.us\."
+    r"|symfile\."
+    r"|parse_map|read_map_placements"
+)
+
+# Every tools/*.py matching LOOKUP_CALL_RE must appear in exactly one of these two sets.
+# Adding a new tool that reads ELFs, maps, or symbol files without classifying it fails test_no_uncovered_symbol_lookup_in_tools.
+COVERED_SYMBOL_LOOKUPS = frozenset({
+    "tools/bootflow.py",
+    "tools/fakematch.py",
+    "tools/glyph_census.py",
+    "tools/pc/cd_check.py",
+    "tools/pc/closure.py",
+    "tools/pc/gen_syms.py",
+    "tools/pc/gtemat_check.py",       # shares redux_gtemat.HOOK + plan functions
+    "tools/pc/interp_probe.py",
+    "tools/pc/jev_run.py",
+    "tools/pc/ramhash_mask.py",
+    "tools/pc/redux_fncov.py",
+    "tools/pc/redux_frame.py",
+    "tools/pc/redux_gpucap.py",
+    "tools/pc/redux_gtemat.py",
+    "tools/pc/redux_kernel.py",
+    "tools/pc/redux_libcard.py",
+    "tools/pc/redux_libcd.py",
+    "tools/pc/redux_libgpu.py",
+    "tools/pc/redux_libsnd.py",
+    "tools/pc/redux_libsnd_fixtures.py",
+    "tools/pc/redux_otmap.py",
+    "tools/pc/redux_ramhash.py",
+    "tools/pc/redux_rand.py",
+    "tools/pc/scene_census.py",
+    "tools/pc/stage_spawns.py",      # verified by check_stage_spawns_tables()
+    "tools/smoke.py",
+})
+
+NON_HARDCODED_SYMBOL_READERS = {
+    "tools/absrefs.py": "reads all ELF/map/symfile symbols dynamically for relocation analysis",
+    "tools/claimslint.py": "mentions symbols.us.* only as a path/claim rule",
+    "tools/compiler_matrix.py": "reads compiled .o bytes/relocations for compiler comparison",
+    "tools/decompile.py": "reads unit symbol files dynamically for CLI-selected function",
+    "tools/demotecheck.py": "diffs symbol addresses dynamically across git revisions",
+    "tools/devicelint.py": "resolves C globals dynamically from config/symbols.us.*.txt",
+    "tools/diff.py": "resolves CLI-supplied function name dynamically",
+    "tools/dualentry.py": "scans all sized ELF functions dynamically",
+    "tools/families.py": "scans all unit symbol files dynamically",
+    "tools/family_apply.py": "scans unit symbol files dynamically for family matching",
+    "tools/functriage.py": "reads all type:func symbols dynamically",
+    "tools/gen_ovl_yaml.py": "generates splat yaml symbol_addrs_path entries",
+    "tools/gprobe.py": "reads .o relocations dynamically",
+    "tools/gpscan.py": "comment reference to symbols.us.main.psyq.txt only",
+    "tools/mjs/codesnap.py": "checks ELF magic header of code snapshot files",
+    "tools/mjs/codesnap_audit.py": "audits ELF sections dynamically",
+    "tools/mjs/gate.py": "mentions symbols.us.* path classification only",
+    "tools/mjs/layers.py": "checks ELF magic header and binutils names",
+    "tools/mjs/portable_permuter.py": "packages objdump binary for portable permuter",
+    "tools/mjs/portable_permuter_entry.py": "validates single-function ELF object dynamically",
+    "tools/namepreflight.py": "diffs config/symbols.us.*.txt renames across revisions",
+    "tools/naming_evidence.py": "reads ELF sections/symbols dynamically for naming evidence",
+    "tools/orch/renamemerge.py": "computes rename maps dynamically from config/symbols.us.*.txt",
+    "tools/orch/symmerge.py": "merges config/symbols.us.*.txt conflicts dynamically",
+    "tools/ovl_symbols.py": "runs nm dynamically to emit overlay symbol scripts",
+    "tools/pc/datawalk.py": "loads all main/overlay symbols dynamically",
+    "tools/pc/dist.py": "inspects host x86-64 ELF binaries for release packaging",
+    "tools/pc/functest_select.py": "maps source paths to symbol files dynamically",
+    "tools/pc/ovl_link.py": "links overlay objects and reads .o ELF symbols dynamically",
+    "tools/pc/pc_check.py": "loads all symbols dynamically for PC portability lint",
+    "tools/pc/ramhash_compare.py": "builds reverse address->name map dynamically",
+    "tools/pc/redux_vram.py": "reads its own assembled guest stub ELF (PLAYER_SYMBOLS), not game ELF",
+    "tools/pc/vk_fbcensus.py": "loads symbol files dynamically for reverse address naming",
+    "tools/permute.py": "resolves CLI-supplied function name dynamically",
+    "tools/progress.py": "reads all ELF symbols dynamically for progress census",
+    "tools/psxexe.py": "reads ELF program headers to pack PS-X EXE",
+    "tools/psyq_detect.py": "generates config/symbols.us.*.psyq.txt",
+    "tools/reccensus.py": "reads all data symbols dynamically",
+    "tools/reloc_resolve.py": "resolves ELF relocations dynamically",
+    "tools/rename.py": "rewrites symbol names dynamically",
+    "tools/retrypool.py": "reads unit symbol files dynamically",
+    "tools/shift.py": "reads .o ELF sections/symbols and map entries dynamically",
+    "tools/split_ovl_text.py": "reads unit symbol files dynamically",
+    "tools/swarm/declcheck.py": "reads main symbol file dynamically to check declarations",
+    "tools/symfile.py": "shared symbol-file parser library",
+    "tools/tablecheck.py": "reads ELF sections/symbols dynamically to verify table handler types",
+}
+
+SPLAT_SECTION_MAP = {
+    "rodata": "RODATA", ".rodata": "RODATA",
+    "c": "TEXT", "asm": "TEXT", "text": "TEXT", ".text": "TEXT",
+    "data": "DATA", ".data": "DATA",
+    "sdata": "SDATA", ".sdata": "SDATA",
+    "sbss": "SBSS", ".sbss": "SBSS",
+    "bss": "BSS", ".bss": "BSS",
+}
 
 
 def load_unit_symbols(config_dir: Path, unit: str) -> tuple[dict[str, int], dict[int, set[str]]]:
@@ -86,8 +200,121 @@ def load_unit_symbols(config_dir: Path, unit: str) -> tuple[dict[str, int], dict
     return by_name, by_addr
 
 
+def load_linker_symbols(root: Path, unit: str) -> set[str]:
+    """Independent linker-script symbol set for `unit`: from build/us/<unit>.ld if built, else config/splat.us.<unit>.yaml."""
+    ld_path = root / "build" / "us" / f"{unit}.ld"
+    if ld_path.is_file():
+        defined = set()
+        for raw in ld_path.read_text(encoding="utf-8").splitlines():
+            m = LD_SYM_RE.match(raw)
+            if m:
+                defined.add(m.group(1))
+        return defined
+    splat_path = root / "config" / (f"splat.us.{unit}.yaml" if unit in ("main", "logo") else f"splat.us.ovl.{unit}.yaml")
+    if not splat_path.is_file():
+        return set()
+    doc = yaml.safe_load(splat_path.read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        raise ValueError(f"{splat_path}: expected YAML mapping")
+    defined = set()
+    opts = doc.get("options") or {}
+    if opts.get("gp_value") is not None:
+        defined.add("_gp")
+    for seg in doc.get("segments") or ():
+        if not isinstance(seg, dict) or not seg.get("name"):
+            continue
+        seg_name = seg["name"]
+        present = set()
+        for sub in seg.get("subsegments") or ():
+            if isinstance(sub, list) and len(sub) >= 2:
+                sec = SPLAT_SECTION_MAP.get(str(sub[1]))
+                if sec:
+                    present.add(sec)
+            elif isinstance(sub, dict):
+                lsec = sub.get("linker_section")
+                if lsec:
+                    sec = SPLAT_SECTION_MAP.get(str(lsec))
+                    if sec:
+                        present.add(sec)
+                sec = SPLAT_SECTION_MAP.get(str(sub.get("type", "")))
+                if sec:
+                    present.add(sec)
+        for sec in present:
+            defined.add(f"{seg_name}_{sec}_START")
+            defined.add(f"{seg_name}_{sec}_END")
+    return defined
+
+
+def scan_symbol_lookup_files(tools_dir: Path) -> set[str]:
+    """Return relative POSIX paths (under repo root, e.g. 'tools/smoke.py') of every tool matching LOOKUP_CALL_RE."""
+    found = set()
+    for path in sorted(tools_dir.rglob("*.py")):
+        rel = path.relative_to(tools_dir)
+        if any(part in THIRD_PARTY_TOOL_DIRS for part in rel.parts):
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if LOOKUP_CALL_RE.search(text):
+            found.add(f"tools/{rel.as_posix()}")
+    return found
+
+
+def find_uncovered_lookup_files(tools_dir: Path) -> tuple[list[str], list[str]]:
+    """Return (uncovered_files, stale_registry_entries) for tools_dir."""
+    scanned = scan_symbol_lookup_files(tools_dir)
+    classified = COVERED_SYMBOL_LOOKUPS | set(NON_HARDCODED_SYMBOL_READERS)
+    uncovered = sorted(scanned - classified)
+    stale = sorted(classified - scanned)
+    return uncovered, stale
+
+
+def _redux_libcd_plan_entries() -> list[tuple[str, str]]:
+    """Return (unit, symbol_name) pairs resolved from redux_libcd.make_steps(), excluding STUB_SYMBOLS."""
+    stub = set(redux_libcd.STUB_SYMBOLS)
+    pairs: set[tuple[str, str]] = set()
+    for st in redux_libcd.make_steps():
+        exes = st.get("exes") or tuple(redux_libcd.EXES.keys())
+        names = []
+        if isinstance(st["fn"], str):
+            names.append(st["fn"])
+        for a in st.get("args", ()):
+            if isinstance(a, str):
+                names.append(a)
+        if st.get("cbctl") and isinstance(st["cbctl"].get("fn"), str):
+            names.append(st["cbctl"]["fn"])
+        for unit in exes:
+            for name in names:
+                if name not in stub:
+                    pairs.add((unit, name))
+    return sorted(pairs)
+
+
+def _redux_libgpu_plan_entries() -> list[tuple[str, str]]:
+    """Return (unit, symbol_name) pairs resolved from redux_libgpu.make_steps()."""
+    pairs: set[tuple[str, str]] = set()
+    for st in redux_libgpu.make_steps():
+        exes = st.get("exes") or tuple(redux_libgpu.EXES.keys())
+        if isinstance(st["fn"], str):
+            for unit in exes:
+                pairs.add((unit, st["fn"]))
+    return sorted(pairs)
+
+
+def _redux_libcard_plan_entries() -> list[str]:
+    """Return symbol names resolved from all redux_libcard.CASES, excluding STUB_SYMBOLS."""
+    stub = set(redux_libcard.STUB_SYMBOLS)
+    names: set[str] = set()
+    for fn in redux_libcard.CASES.values():
+        for st in fn():
+            if isinstance(st["fn"], str) and st["fn"] not in stub:
+                names.add(st["fn"])
+            for a in st.get("args", ()):
+                if isinstance(a, str) and a not in stub:
+                    names.add(a)
+    return sorted(names)
+
+
 def collected_tool_symbols() -> list[tuple[str, str, str]]:
-    """Every (tool, unit, symbol_name) pair looked up by the tools, imported from each tool's own constants."""
+    """Every (tool, unit, symbol_name) pair looked up by the tools, imported from each tool's own constants/functions."""
     entries: list[tuple[str, str, str]] = []
 
     def add(tool: str, unit: str, names) -> None:
@@ -99,25 +326,35 @@ def collected_tool_symbols() -> list[tuple[str, str, str]]:
     add("tools/bootflow.py", "logo", bootflow.LOGO_REQUIRED_SYMBOLS)
     add("tools/bootflow.py", "main", bootflow.MAIN_REQUIRED_SYMBOLS)
     add("tools/glyph_census.py", "main", glyph_census.KNOWN_HANDLERS)
+    add("tools/glyph_census.py", "main", (sym for sym, _ in glyph_census.KNOWN_SUBHANDLERS.values()))
     add("tools/handasm.py", "main", handasm.NAMES)
     add("tools/pc/cd_check.py", "main", cd_check.SYMBOLS)
+    add("tools/pc/closure.py", "main", (closure.DEFAULT_ENTRY,))
     add("tools/pc/gtelib_check.py", "main", (gtelib_check.TABLE_SYMBOL,))
     add("tools/pc/gen_syms.py", "main", (gen_syms.BSS_START_SYMBOL, gen_syms.BSS_END_SYMBOL))
-    add("tools/pc/redux_frame.py", "main", redux_frame.PROBE_SYMBOLS.values())
+    add("tools/pc/jev_run.py", "main", (jev_run.RAND_SYMBOL,))
+    add("tools/pc/ramhash_mask.py", "main", ramhash_mask.DATA_RANGE_SYMBOLS)
+    add("tools/pc/redux_fncov.py", "main", redux_fncov.PROBE_SYMBOLS)
+    add("tools/pc/redux_frame.py", "main", (*redux_frame.PROBE_SYMBOLS.values(), redux_frame.GP_SYMBOL))
     add("tools/pc/redux_frame.py", "main", redux_frame.TRACE_SYMBOLS)
+    add("tools/pc/redux_gpucap.py", "main", (redux_gpucap.DRAW_OTAG_SYMBOL,))
     add("tools/pc/redux_otmap.py", "main", redux_otmap.PROBE_SYMBOLS.values())
-    add("tools/pc/redux_ramhash.py", "main", redux_ramhash.PROBE_SYMBOLS.values())
+    add("tools/pc/redux_ramhash.py", "main", (*redux_ramhash.PROBE_SYMBOLS.values(), redux_ramhash.GP_SYMBOL))
     add("tools/pc/redux_kernel.py", "main", (redux_kernel.INIT_GEOM, redux_kernel.MAIN_FN, *redux_kernel.NORETURN, *redux_kernel.EXTRA))
     add("tools/pc/redux_libsnd.py", "main", (*redux_libsnd.WATCHED, redux_libsnd.TICK_FN))
     add("tools/pc/redux_libsnd_fixtures.py", "main",
         (*redux_libsnd_fixtures.REQUIRED,
          *(s for s in redux_libsnd_fixtures.OPTIONAL if s not in REDUX_LIBSND_UNLINKED)))
-    add("tools/pc/redux_libcd.py", "main", (redux_libcd.EXES["main"][2],))
-    add("tools/pc/redux_libcd.py", "logo", (redux_libcd.EXES["logo"][2],))
-    add("tools/pc/redux_libgpu.py", "main", (redux_libgpu.EXES["main"][2],))
-    add("tools/pc/redux_libgpu.py", "logo", (redux_libgpu.EXES["logo"][2],))
-    add("tools/pc/redux_libcard.py", "main", (redux_libcard.HOOK, *redux_libcard.KERNEL_NAMES.values()))
-    add("tools/pc/redux_gtemat.py", "main", (redux_gtemat.HOOK,))
+    for unit, (_, _, hook_name) in redux_libcd.EXES.items():
+        add("tools/pc/redux_libcd.py", unit, (hook_name, *redux_libcd.REQUIRED_SYMBOLS))
+    for unit, sym in _redux_libcd_plan_entries():
+        add("tools/pc/redux_libcd.py", unit, (sym,))
+    for unit, (_, _, hook_name) in redux_libgpu.EXES.items():
+        add("tools/pc/redux_libgpu.py", unit, (hook_name,))
+    for unit, sym in _redux_libgpu_plan_entries():
+        add("tools/pc/redux_libgpu.py", unit, (sym,))
+    add("tools/pc/redux_libcard.py", "main", (redux_libcard.HOOK, *redux_libcard.KERNEL_NAMES.values(), *_redux_libcard_plan_entries()))
+    add("tools/pc/redux_gtemat.py", "main", (redux_gtemat.HOOK, *redux_gtemat.FUNCTIONS.keys()))
     add("tools/pc/redux_rand.py", "main", (redux_rand.RAND_SYMBOL,))
     add("tools/pc/scene_census.py", "main", (scene_census.MAIN_TABLE_SYMBOL, scene_census.SKIP.rstrip("()")))
     for unit, (sym, _line) in scene_census.UNIT_TRANSITION_TABLES.items():
@@ -136,17 +373,22 @@ def collected_tool_symbols() -> list[tuple[str, str, str]]:
     return entries
 
 
-def check_symbol_entries(config_dir: Path, entries: list[tuple[str, str, str]]) -> list[str]:
-    """Return a list of failure messages for any symbol missing or renamed in `config_dir`."""
+def check_symbol_entries(config_dir: Path, entries: list[tuple[str, str, str]],
+                         *, root: Path | None = None, linker_syms: dict[str, set[str]] | None = None) -> list[str]:
+    """Return a list of failure messages for any symbol missing or renamed in `config_dir` or linker script."""
     cache: dict[str, tuple[dict[str, int], dict[int, set[str]]]] = {}
+    ld_cache: dict[str, set[str]] = dict(linker_syms) if linker_syms is not None else {}
+    ld_root = root if root is not None else config_dir.parent
     errors: list[str] = []
     for tool, unit, name in entries:
-        if name in LINKER_SYMBOLS:
-            continue
         if unit not in cache:
             cache[unit] = load_unit_symbols(config_dir, unit)
         by_name, by_addr = cache[unit]
         if name in by_name:
+            continue
+        if unit not in ld_cache:
+            ld_cache[unit] = load_linker_symbols(ld_root, unit)
+        if name in ld_cache[unit]:
             continue
         m = DEFAULT_SYM_RE.fullmatch(name)
         if m and name in DEFAULT_AUTO_ALLOWED:
@@ -184,8 +426,9 @@ def check_stage_spawns_tables(root: Path, config_dir: Path) -> list[str]:
 
 
 def _make_elf32(sym_entries: list[tuple[str, int]], *, magic=b"\x7fELF\x01\x01",
-                strtab_type=3, bad_str_offset=None, unterminated=False, sh_link=2) -> bytes:
-    """Build a minimal 32-bit LE ELF with .symtab (sec 1) and .strtab (sec 2)."""
+                strtab_type=3, bad_str_offset=None, unterminated=False, sh_link=2,
+                sym_entsize=16, sym_extra_bytes=b"", sym_size_override=None, include_shstrtab=False) -> bytes:
+    """Build a minimal 32-bit LE ELF with .symtab (sec 1) and .strtab (sec 2), plus optional .shstrtab (sec 3)."""
     str_buf = bytearray(b"\0")
     raw_syms = bytearray()
     for name, val in sym_entries:
@@ -197,23 +440,54 @@ def _make_elf32(sym_entries: list[tuple[str, int]], *, magic=b"\x7fELF\x01\x01",
         else:
             off = 0
         raw_syms.extend(struct.pack("<IIIBBH", off, val, 0, 0, 0, 1))
+    raw_syms.extend(sym_extra_bytes)
+    sym_size = len(raw_syms) if sym_size_override is None else sym_size_override
+    shstr_buf = b"\0.symtab\0.strtab\0.shstrtab\0" if include_shstrtab else b""
     sym_off = 0x34
     str_off = sym_off + len(raw_syms)
-    shoff = str_off + len(str_buf)
+    shstr_off = str_off + len(str_buf)
+    shoff = shstr_off + len(shstr_buf)
+    shnum = 4 if include_shstrtab else 3
+    shstrndx = 3 if include_shstrtab else 0
     head = bytearray(0x34)
     head[:len(magic)] = magic
     struct.pack_into("<I", head, 0x20, shoff)
-    struct.pack_into("<HH", head, 0x2E, 40, 3)
+    struct.pack_into("<HHH", head, 0x2E, 40, shnum, shstrndx)
     sec0 = bytes(40)
-    sec1 = struct.pack("<10I", 0, 2, 0, 0, sym_off, len(raw_syms), sh_link, 0, 4, 16)
-    sec2 = struct.pack("<10I", 0, strtab_type, 0, 0, str_off, len(str_buf), 0, 0, 1, 0)
-    return bytes(head) + bytes(raw_syms) + bytes(str_buf) + sec0 + sec1 + sec2
+    sec1 = struct.pack("<10I", 1 if include_shstrtab else 0, 2, 0, 0, sym_off, sym_size, sh_link, 0, 4, sym_entsize)
+    sec2 = struct.pack("<10I", 9 if include_shstrtab else 0, strtab_type, 0, 0, str_off, len(str_buf), 0, 0, 1, 0)
+    secs = sec0 + sec1 + sec2
+    if include_shstrtab:
+        sec3 = struct.pack("<10I", 17, 3, 0, 0, shstr_off, len(shstr_buf), 0, 0, 1, 0)
+        secs += sec3
+    return bytes(head) + bytes(raw_syms) + bytes(str_buf) + shstr_buf + secs
+
+
+def _make_moji_exe(subtable_entries: list[int]) -> bytes:
+    """Build a minimal synthetic ROCK_NEO.EXE byte buffer with zeroed main tables and given 0x8008AB08 subtable."""
+    exe = bytearray(0x80000)
+    sub_off = 0x8008AB08 - 0x8000F800
+    for i, val in enumerate(subtable_entries):
+        struct.pack_into("<I", exe, sub_off + 4 * i, val)
+    return bytes(exe)
 
 
 # --- Main tree verification (no disc, seconds only) -------------------------------------------------
 
+def test_no_uncovered_symbol_lookup_in_tools():
+    """Every tools/*.py that reads ELFs, maps, or symbol files is classified; adding a new lookup fails here."""
+    assert COVERED_SYMBOL_LOOKUPS.isdisjoint(NON_HARDCODED_SYMBOL_READERS)
+    uncovered, stale = find_uncovered_lookup_files(ROOT / "tools")
+    assert uncovered == [], f"Uncovered symbol-lookup tool(s): {uncovered}"
+    assert stale == [], f"Stale registry entries (no longer match lookup patterns): {stale}"
+    collected_tools = {tool for tool, _, _ in collected_tool_symbols()}
+    # stage_spawns.py is checked by check_stage_spawns_tables; gtemat_check.py uses redux_gtemat.HOOK + plan.
+    expected_in_collected = COVERED_SYMBOL_LOOKUPS - {"tools/pc/stage_spawns.py", "tools/pc/gtemat_check.py"}
+    assert expected_in_collected <= collected_tools, f"Covered tool(s) missing from collected_tool_symbols: {sorted(expected_in_collected - collected_tools)}"
+
+
 def test_all_tool_symbols_exist_in_tree():
-    errors = check_symbol_entries(ROOT / "config", collected_tool_symbols())
+    errors = check_symbol_entries(ROOT / "config", collected_tool_symbols(), root=ROOT)
     assert errors == [], "\n".join(errors)
     # Documented unlinked optional symbols remain in OPTIONAL and absent from main's symbol files.
     assert REDUX_LIBSND_UNLINKED <= set(redux_libsnd_fixtures.OPTIONAL)
@@ -228,15 +502,67 @@ def test_all_stage_spawns_table_symbols_exist_in_tree():
 
 # --- Planted fault / Oracle tests (row d) -----------------------------------------------------------
 
-def test_planted_fault_renamed_real_symbol_goes_red(tmp_path):
+def test_planted_fault_uncovered_lookup_tool_goes_red(tmp_path):
+    """Adding a new tool calling smoke.elf_symbols() without registering it fails find_uncovered_lookup_files."""
+    fake_tools = tmp_path / "tools"
+    (fake_tools / "pc").mkdir(parents=True)
+    (fake_tools / "pc" / "new_probe.py").write_text("import smoke\nsyms = smoke.elf_symbols('main.elf')\n", encoding="utf-8")
+    uncovered, _ = find_uncovered_lookup_files(fake_tools)
+    assert uncovered == ["tools/pc/new_probe.py"]
+
+
+@pytest.mark.parametrize("tool, sym_file, target_sym", [
+    ("tools/pc/scene_census.py", "symbols.us.main.txt", scene_census.MAIN_TABLE_SYMBOL),
+    ("tools/pc/redux_gtemat.py", "symbols.us.main.psyq.txt", "RotMatrix"),
+    ("tools/pc/redux_fncov.py", "symbols.us.main.txt", redux_fncov.PROBE_SYMBOLS[0]),
+    ("tools/pc/redux_gpucap.py", "symbols.us.main.psyq.txt", redux_gpucap.DRAW_OTAG_SYMBOL),
+    ("tools/pc/jev_run.py", "symbols.us.main.psyq.txt", jev_run.RAND_SYMBOL),
+    ("tools/pc/redux_libcd.py", "symbols.us.main.psyq.txt", "CdControl"),
+    ("tools/pc/redux_libgpu.py", "symbols.us.main.psyq.txt", "ResetGraph"),
+    ("tools/pc/redux_libcard.py", "symbols.us.main.psyq.txt", "InitCARD"),
+])
+def test_planted_fault_renamed_symbol_per_lookup_path_goes_red(tmp_path, tool, sym_file, target_sym):
     cfg = tmp_path / "config"
     shutil.copytree(ROOT / "config", cfg)
-    main_syms = cfg / "symbols.us.main.txt"
-    text = main_syms.read_text(encoding="utf-8")
-    assert "Scene_mode_handlers =" in text
-    main_syms.write_text(text.replace("Scene_mode_handlers =", "Scene_mode_handlers_renamed ="), encoding="utf-8")
-    errors = check_symbol_entries(cfg, [("tools/pc/scene_census.py", "main", scene_census.MAIN_TABLE_SYMBOL)])
-    assert len(errors) == 1 and "Scene_mode_handlers" in errors[0]
+    path = cfg / sym_file
+    text = path.read_text(encoding="utf-8")
+    assert f"{target_sym} =" in text
+    path.write_text(text.replace(f"{target_sym} =", f"{target_sym}_renamed ="), encoding="utf-8")
+    entries = [e for e in collected_tool_symbols() if e[0] == tool]
+    errors = check_symbol_entries(cfg, entries, root=tmp_path)
+    assert any(target_sym in e for e in errors), f"expected {target_sym} failure for {tool}, got {errors}"
+
+
+@pytest.mark.parametrize("tool, sym, missing_from_ld", [
+    ("tools/pc/ramhash_mask.py", "main_DATA_START", "main_DATA_START"),
+    ("tools/pc/ramhash_mask.py", "main_BSS_END", "main_BSS_END"),
+    ("tools/pc/redux_fncov.py", "_gp", "_gp"),
+    ("tools/pc/closure.py", "main_TEXT_START", "main_TEXT_START"),
+])
+def test_planted_fault_missing_linker_symbol_goes_red(tmp_path, tool, sym, missing_from_ld):
+    cfg = tmp_path / "config"
+    shutil.copytree(ROOT / "config", cfg)
+    ld_dir = tmp_path / "build" / "us"
+    ld_dir.mkdir(parents=True)
+    all_ld = ["_gp", "main_TEXT_START", "main_DATA_START", "main_BSS_END"]
+    ld_lines = [f"{s} = 0x80010000;\n" for s in all_ld if s != missing_from_ld]
+    (ld_dir / "main.ld").write_text("".join(ld_lines), encoding="utf-8")
+    entries = [e for e in collected_tool_symbols() if e[0] == tool and e[2] == sym]
+    assert entries, f"{tool} must collect {sym}"
+    errors = check_symbol_entries(cfg, entries, root=tmp_path)
+    assert len(errors) == 1 and sym in errors[0]
+
+
+def test_planted_fault_splat_yaml_missing_gp_value_goes_red(tmp_path):
+    cfg = tmp_path / "config"
+    shutil.copytree(ROOT / "config", cfg)
+    splat = cfg / "splat.us.main.yaml"
+    text = splat.read_text(encoding="utf-8")
+    assert "gp_value:" in text
+    splat.write_text(re.sub(r"^\s*gp_value:.*\n", "", text, flags=re.M), encoding="utf-8")
+    assert "_gp" not in load_linker_symbols(tmp_path, "main")
+    errors = check_symbol_entries(cfg, [("tools/pc/redux_fncov.py", "main", "_gp")], root=tmp_path)
+    assert len(errors) == 1 and "_gp" in errors[0]
 
 
 def test_planted_fault_renamed_default_symbol_goes_red(tmp_path):
@@ -244,7 +570,7 @@ def test_planted_fault_renamed_default_symbol_goes_red(tmp_path):
     shutil.copytree(ROOT / "config", cfg)
     main_syms = cfg / "symbols.us.main.txt"
     main_syms.write_text(main_syms.read_text(encoding="utf-8") + "\nDisplay_buf_ptr = 0x80098934;\n", encoding="utf-8")
-    errors = check_symbol_entries(cfg, [("tools/pc/redux_frame.py", "main", "D_80098934")])
+    errors = check_symbol_entries(cfg, [("tools/pc/redux_frame.py", "main", "D_80098934")], root=tmp_path)
     assert len(errors) == 1 and "D_80098934" in errors[0] and "Display_buf_ptr" in errors[0]
 
 
@@ -259,6 +585,46 @@ def test_planted_fault_stage_spawns_renamed_table_goes_red(tmp_path):
     assert any("St00_entry_spawn_lists" in e for e in errors)
 
 
+def test_planted_fault_glyph_census_renamed_subhandler_at_same_address(tmp_path):
+    """A subhandler at 0x8008AB08 renamed away from Moji_draw_skipN while keeping its address stops dispatch()."""
+    syms = tmp_path / "symbols.us.main.txt"
+    syms.write_text(
+        "Moji_draw_price_number = 0x80057BFC;\n"
+        "Moji_draw_skip_element = 0x8005753C;\n"
+        "Moji_draw_skip3 = 0x80054324;\n",
+        encoding="utf-8",
+    )
+    exe = _make_moji_exe([0x80054324] + [0] * 8)
+    assert glyph_census.dispatch(exe, symbols_path=syms) == {0x9300: 3}
+    # Planted fault: rename Moji_draw_skip3 at the same address 0x80054324
+    syms.write_text(
+        "Moji_draw_price_number = 0x80057BFC;\n"
+        "Moji_draw_skip_element = 0x8005753C;\n"
+        "Moji_draw_renamed_sub = 0x80054324;\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match=r"unrecognized subhandler.*0x9300.*Moji_draw_renamed_sub.*0x80054324"):
+        glyph_census.dispatch(exe, symbols_path=syms)
+
+
+def test_glyph_census_explicit_subhandler_exception_and_texts_fail_closed(tmp_path, monkeypatch):
+    syms = tmp_path / "symbols.us.main.txt"
+    syms.write_text(
+        "Moji_draw_price_number = 0x80057BFC;\n"
+        "Moji_draw_skip_element = 0x8005753C;\n"
+        "Moji_draw_custom_sub = 0x80054324;\n",
+        encoding="utf-8",
+    )
+    exe = _make_moji_exe([0x80054324] + [0] * 8)
+    monkeypatch.setattr(glyph_census, "KNOWN_SUBHANDLERS", {0: ("Moji_draw_custom_sub", 4)})
+    assert glyph_census.dispatch(exe, symbols_path=syms) == {0x9300: 4}
+    # texts() fails closed on unparsed text unless explicitly listed in allowed_unparsed
+    with pytest.raises(ValueError, match=r"1 unparsed text\(s\).*entry #0"):
+        glyph_census.texts([bytes([0xFE])], {})
+    counts = glyph_census.texts([bytes([0xFE])], {}, allowed_unparsed=(0,))
+    assert counts["allowed_unparsed"] == 1
+
+
 # --- Contract matrix (a) Identity -------------------------------------------------------------------
 
 def test_identity_unit_isolation(tmp_path):
@@ -267,8 +633,8 @@ def test_identity_unit_isolation(tmp_path):
     cfg.mkdir()
     (cfg / "symbols.us.ovl.st00.txt").write_text("St00_entry_spawn_lists = 0x8011AC60;\n", encoding="utf-8")
     (cfg / "symbols.us.ovl.st01.txt").write_text("St01_entry_spawn_lists = 0x80105000;\n", encoding="utf-8")
-    assert check_symbol_entries(cfg, [("t", "st00", "St00_entry_spawn_lists")]) == []
-    errs = check_symbol_entries(cfg, [("t", "st01", "St00_entry_spawn_lists")])
+    assert check_symbol_entries(cfg, [("t", "st00", "St00_entry_spawn_lists")], root=tmp_path) == []
+    errs = check_symbol_entries(cfg, [("t", "st01", "St00_entry_spawn_lists")], root=tmp_path)
     assert len(errs) == 1 and "St00_entry_spawn_lists" in errs[0]
 
 
@@ -289,6 +655,27 @@ def test_stage_spawns_elf_symbol_table_and_missing_symbol(tmp_path):
     _, dup_map = stage_spawns.elf_symbol_table(dup_elf)
     with pytest.raises(stage_spawns.SetupError, match="multiple addresses"):
         stage_spawns.table_symbol("extra = &Dup_table[0];", stage_spawns.ENT_RE, "st00", dup_map)
+
+
+@pytest.mark.parametrize("kw, match", [
+    ({"sym_extra_bytes": b"\x00" * 4}, "partial .symtab"),
+    ({"sym_entsize": 0}, "entsize 0"),
+    ({"sym_entsize": 24}, "entsize 24"),
+    ({"sym_size_override": 0x10000}, "truncated .symtab"),
+])
+def test_all_four_hand_rolled_elf_readers_reject_broken_symtab(tmp_path, kw, match):
+    """Planted faults: cut .symtab (partial record), zero entsize, wrong entsize, truncated .symtab across all 4 readers."""
+    elf_bytes = _make_elf32([("", 0), ("St00_entry_spawn_lists", 0x8011AC60)], include_shstrtab=True, **kw)
+    elf = tmp_path / "broken.elf"
+    elf.write_bytes(elf_bytes)
+    with pytest.raises(stage_spawns.SetupError, match=match):
+        stage_spawns.elf_symbol_table(elf)
+    with pytest.raises(dualentry.InputError, match=match):
+        dualentry.elf_tables(elf_bytes)
+    with pytest.raises(shift.ShiftError, match=match):
+        shift.read_object(elf, symbols=True)
+    with pytest.raises(tablecheck.SetupError, match=match):
+        tablecheck.ELF(elf)
 
 
 def test_bootflow_fail_closed_on_missing_symbols():
@@ -361,6 +748,9 @@ def test_exit_status_stage_spawns_and_redux_rand(tmp_path, monkeypatch, capsys):
     ({"sh_link": 99}, "invalid .symtab sh_link"),
     ({"bad_str_offset": 9999}, "past .strtab"),
     ({"unterminated": True}, "unterminated"),
+    ({"sym_entsize": 0}, "entsize 0"),
+    ({"sym_entsize": 20}, "entsize 20"),
+    ({"sym_extra_bytes": b"\x01\x02\x03"}, "partial .symtab"),
 ])
 def test_stage_spawns_elf_foreign_syntax_rejected(tmp_path, kw, match):
     elf = tmp_path / "bad.elf"

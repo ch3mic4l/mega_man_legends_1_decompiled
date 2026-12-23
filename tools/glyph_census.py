@@ -28,6 +28,8 @@ ADVANCE = {
 }
 NAMED = {int(tag, 16): n for n, tags in ADVANCE.items() for tag in tags.split()}
 KNOWN_HANDLERS = ("Moji_draw_price_number", "Moji_draw_skip_element")
+# Intentional non-skip subhandlers in Moji_sub_93_draw_handlers (0x8008AB08): {sub_opcode: (symbol_name, byte_length)}.
+KNOWN_SUBHANDLERS = {}
 
 
 def dispatch(exe, symbols_path=None):
@@ -66,11 +68,24 @@ def dispatch(exe, symbols_path=None):
             lengths[op] = 3
         elif op not in (0x93, 0x97, 0xD5, 0xE8, 0xEA):
             raise ValueError(f"unparsed handler 0x{op:02X}: {name}")
+    unresolved_subs = []
+    unrecognized_subs = []
     for sub, (v, name) in enumerate(table(0x8008AB08, 9)):
+        if name is None:
+            continue
         if name == "?":
-            raise ValueError(f"{sym_path}: unresolved subhandler 0x93{sub:02X} at 0x{v:08X}")
-        if match := re.fullmatch(r"Moji_draw_skip(\d+)", name or ""):
+            unresolved_subs.append(f"0x93{sub:02X} at 0x{v:08X}")
+            continue
+        if match := re.fullmatch(r"Moji_draw_skip(\d+)", name):
             lengths[0x9300 + sub] = int(match[1])
+        elif sub in KNOWN_SUBHANDLERS and KNOWN_SUBHANDLERS[sub][0] == name:
+            lengths[0x9300 + sub] = KNOWN_SUBHANDLERS[sub][1]
+        else:
+            unrecognized_subs.append(f"0x93{sub:02X} ({name} at 0x{v:08X})")
+    if unresolved_subs:
+        raise ValueError(f"{sym_path}: unresolved subhandler(s): {', '.join(unresolved_subs)}")
+    if unrecognized_subs:
+        raise ValueError(f"{sym_path}: unrecognized subhandler(s): {', '.join(unrecognized_subs)}")
     return lengths
 
 
@@ -215,22 +230,29 @@ def file_sources(exe):
     check(0x80088F04, "38I")
 
 
-def texts(spans, lengths):
+def texts(spans, lengths, allowed_unparsed=()):
+    """Walk every bounded text span. Fails closed on any unparsed span not listed in `allowed_unparsed`."""
+    allowed = set(allowed_unparsed)
     counts = Counter()
     right = []
-    for text in spans:
+    unparsed = []
+    for idx, text in enumerate(spans):
         try:
             hits, edges = walk(text, lengths)
         except ValueError as exc:
-            counts["unparsed"] += 1
-            if counts["unparsed"] <= 5:
-                print("unparsed entry", exc)
+            if idx in allowed:
+                counts["allowed_unparsed"] += 1
+                continue
+            unparsed.append(f"entry #{idx}: {exc}")
             continue
         counts["texts"] += 1
         counts["uses"] += len(hits)
         counts["prompts"] += bool(hits)
         right.extend(edges)
+    if unparsed:
+        raise ValueError(f"{len(unparsed)} unparsed text(s): {'; '.join(unparsed[:5])}")
     print(counts, "windows", len(right), "right", max(right, default=None))
+    return counts
 
 
 def survey():
