@@ -199,6 +199,7 @@
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
 #include "../features/skip/skip.h"
+#include "../features/skip/skip_prompt.h"
 #include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
