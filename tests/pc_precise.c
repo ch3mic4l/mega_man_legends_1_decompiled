@@ -1466,7 +1466,7 @@ static void mix_fail(const char *what) {
 }
 
 static void mix_write(GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
-    if (event != GPU_WATCH_START && event != GPU_UPLOAD_BEGIN && mix_answers != 0 && w != 0 && h != 0 && x >= 512 && x < 544 && y < 32) {
+    if (event != GPU_WATCH_START && mix_answers != 0 && w != 0 && h != 0 && x >= 512 && x < 544 && y < 32) {
         mix_answers--;
         mix_button[0] = (u16)(0x8000u | mix_answers);
         (void)gpu_select_write_rect(513, 1, 31, 13, mix_button);
@@ -1625,7 +1625,7 @@ static void mix_away(int unseen) {      /* a stretch on the original renderer, s
 /* Everything that can put another frame under the kept lists or the ids, in random order: flips, passes without one and flips
  * without a pass, stretches on the original renderer seen and unseen, the other mode, a failure of the Vulkan GPU, the reset, the
  * lists or the lookup switched off and on, a recorder's hold, a listener's pixels, a mask setting, reads, uploads in two pieces with
- * a change of renderer, a flip or a listener's picture between them. */
+ * a change of renderer or a flip between them, a listener's pictures as the upload begins and ends. */
 static void case_mix(GpuSelectMode mode0, u32 first, u32 count) {
     static u32 up[3 + 32 * 32 / 2];
     u32 i;
@@ -1725,7 +1725,10 @@ static void case_mix(GpuSelectMode mode0, u32 first, u32 count) {
                 cut = 3 + below(32 * 32 / 2);
                 mix_answers = below(2);
                 (void)gpu_select_gp0(up, cut);
-                switch (below(5)) {
+                /* No listener's picture here: LoadImage sends its pieces in one loop (src/pc/psyq/libgpu.c) and the reports come with
+                 * the upload's command and behind its last word, so nothing writes between two pieces. (In GPU_SELECT_VULKAN the
+                 * upload is written whole at its end, over such a picture; the kept list would hold it on top.) */
+                switch (below(4)) {
                 case 0:
                     mix_flip();
                     break;
@@ -1736,9 +1739,6 @@ static void case_mix(GpuSelectMode mode0, u32 first, u32 count) {
                     break;
                 case 2:
                     mix_look(1);
-                    break;
-                case 3:
-                    (void)gpu_select_write_rect(520, 3, 9, 7, mix_button);
                     break;
                 default:
                     break;
