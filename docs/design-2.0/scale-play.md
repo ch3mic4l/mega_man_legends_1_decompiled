@@ -88,8 +88,11 @@ frames) in every change measured. While the game draws nothing (a still picture 
 pixels stay as long as the picture does: until the game's next frame, however long that is. `scale_play.py --part
 shown` judges exactly this: from 16 vblanks after a change a pixel may differ from the new scale's run only if it
 equals the old scale's run there and neither run has changed it since the change (`kept`); any other differing pixel
-fails. The figures are on record in the task's report. Going to a smaller scale loses the finer samples at once;
-nothing is kept for a way back, and no pixel may differ then.
+fails. The figures are on record in the task's report. Going down to scale 1 loses the finer samples at once: the image is
+then the words themselves, and no pixel may differ from that vblank on. Going down to a scale above 1 (4 to 2) is as going
+up: the image holds each word as a block until the game draws there again. Nothing is kept for a way back. The committed
+test changes between 1 and 4 only; the other directions (2, 3 and 8, two changes on vblanks next to each other, the same
+scale asked twice) were tried once by hand for the task's report.
 
 ## Memory
 
