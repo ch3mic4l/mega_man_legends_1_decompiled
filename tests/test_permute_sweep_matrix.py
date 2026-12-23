@@ -9,7 +9,6 @@ import json
 import re
 import signal
 import sys
-import threading
 from pathlib import Path
 
 import pytest
@@ -234,24 +233,10 @@ FARM = tps.FAKE_FARM.replace(
     'if a[0] == "status":')
 
 
-def fake_stop(monkeypatch, after=1.0):
-    """A stop without a real signal (m7-checkhard2 r1 P6): main() installs the sweep's handler through a fake `signal.signal` that records it
-    (nothing reaches the process's signal table), a timer calls that handler directly after `after` s, and the sweep's stop of a client
-    (Client.term) touches `stop` in the client's work folder, which the fake client polls. Any real signal send fails the test."""
-    handlers = {}
-
-    def install(num, handler):
-        old = handlers.get(num, signal.SIG_DFL)
-        handlers[num] = handler
-        return old
-
-    def forbid(*a, **kw):
-        raise AssertionError(f"a real signal was sent: {a}")
-    monkeypatch.setattr(ps.signal, "signal", install)
-    monkeypatch.setattr(ps.subprocess.Popen, "send_signal", forbid)
-    monkeypatch.setattr(ps, "signal_pinned", forbid)
-    monkeypatch.setattr(ps.Client, "term", lambda self: (Path(self.work) / "stop").touch())
-    threading.Timer(after, lambda: handlers[signal.SIGTERM](signal.SIGTERM, None)).start()
+def fake_stop(env):
+    """A stop without a real signal (m7-checkhard2 r1 P6; tps.fake_signals), once the client has started its wait: `job` in its events (for a
+    client that gets no job id, the moment before it announces its key)."""
+    tps.stop_soon(env, env.submitted())
 
 
 @pytest.fixture
@@ -269,7 +254,7 @@ def test_a_kept_job_with_an_unreadable_status_is_never_cancelled_at_shutdown(sen
     keeps its job and the reason, and the next run collects it."""
     senv.write_pool("main:func_A")
     senv.cfg(modes={"func_A": "kept-slow"}, statusfail=["jx0000a"])
-    fake_stop(monkeypatch, 1.0)
+    fake_stop(senv)
     assert senv.run() == 130
     r = senv.rows()["main:func_A#1"]
     assert senv.cancels() == []
@@ -284,7 +269,7 @@ def test_a_kept_job_with_a_readable_done_status_is_kept_too(senv, monkeypatch):
     """Control (permsweep1fix2 P2's shape): status readable and `done`: kept, collected on the next run."""
     senv.write_pool("main:func_A")
     senv.cfg(modes={"func_A": "kept-slow"}, farmstate={"jx0000a": "done"})
-    fake_stop(monkeypatch, 1.0)
+    fake_stop(senv)
     assert senv.run() == 130
     assert senv.cancels() == [] and senv.rows()["main:func_A#1"]["state"] == "running"
 
@@ -298,7 +283,7 @@ def test_an_unconfirmed_submit_key_is_resolved_and_collected_on_the_next_run(sen
     id yet), nothing is cancelled, and the next run resolves the key from the farm's records and collects that job."""
     senv.write_pool("main:func_A")
     senv.cfg(modes={"func_A": "key-kept"}, rundir=str(senv.rundir))
-    fake_stop(monkeypatch, 1.0)
+    fake_stop(senv)
     assert senv.run() == 130
     r = senv.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] == "" and "mml-pm-x-a1" in r["key"] and senv.cancels() == []
