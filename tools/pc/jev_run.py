@@ -163,12 +163,15 @@ OPTIONAL_KEYS = ("chapter", "pending_chapter", "rand_calls", "area", "step", "ti
                  "units5", "units6", "wrcut")
 
 
+RAND_SYMBOL = "rand"
+
+
 def rand_symbol(symbols):
     """The address of main's `rand` wrapper (the BIOS A(2Fh) call every `jal rand` of main and the overlays goes through), for the call count."""
     for name, addr, _, _ in symbols:
-        if name == "rand":
+        if name == RAND_SYMBOL:
             return addr
-    raise SetupError("symbol(s) not in the ELF: rand")
+    raise SetupError(f"symbol(s) not in the ELF: {RAND_SYMBOL}")
 
 
 def state_fields(state):

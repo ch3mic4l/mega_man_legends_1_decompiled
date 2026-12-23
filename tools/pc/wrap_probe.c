@@ -48,6 +48,13 @@
 #define gpu_soft_install second_install
 #define gpu_soft_watch second_watch
 #define gpu_soft_set_observer second_set_observer
+#define gpu_soft_gp0_at second_gp0_at
+#define gpu_soft_set_drawing second_set_drawing
+#define gpu_soft_set_quiet second_set_quiet
+#define gpu_soft_state_get second_state_get
+#define gpu_soft_state_set second_state_set
+#define gpu_soft_write_vram second_write_vram
+#define gpu_soft_xfers second_xfers
 #include "../../src/pc/gpu/gpu_soft.c"
 #undef gpu_soft_env
 #undef gpu_soft_vram

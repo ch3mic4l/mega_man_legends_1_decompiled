@@ -911,6 +911,16 @@ package, `output-<score>-<n>`, score and hit-message format. No farm result uses
 `/mjs/runs`. `--collect` validates scheduler state/exit, key, revision, function,
 seed and the returned manifest; repeat collection is supported.
 
+### The wait script of the test jobs (m7-smalltools20a)
+
+`tests/test_servbot_config.py` runs the reviewers' wait commands with MJS's own `mjswake.py`, which no job image holds. `tools/mjs/run.py`
+therefore adds `--input` with that file (the path is `WAKE` in `tools/mjs/gate.py`; read only, the file is MJS's) to every plain or
+`--code-portable` job whose command names `pytest`, `mergetests` or `mjs_checks` (gates, `make mergetests-range`, merge jobs), when
+`tests/conftest.py` at the submitted revision knows `MJSWAKE_SCRIPT`; an older revision submits exactly as before, so its keys stay valid.
+The conftest names the job's `$MJS_INPUTS/mjswake.py` as `MJSWAKE_SCRIPT` (it hides every `MJS_*` variable from tests); the test looks at
+the configured path, then there. Without a copy, or as root, it **fails**; it never skips. On a host without the file the submit prints
+`mjs-submit: no PATH on this host` and the job's test fails.
+
 ### Private game inputs (F79)
 
 | Submit through run.py | MJS declaration | Inputs |
@@ -1484,7 +1494,7 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   that is not a file on the host, a log the report's own `Evidence:` line cites outside `.team/`, relative evidence outside
   `.team/`, release results and every other unsafe input are still refused: exit 2,
   `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
-  only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
+  only route on which a caller's own files become an `--input` (`tools/mjs/run.py` still refuses the option).
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
   is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
 - **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git

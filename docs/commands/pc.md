@@ -99,3 +99,39 @@ Safety rules for all commands: [the index](../commands.md).
 | `make pc-xa` | M6 exit test 4 (`docs/pc-port.md`, "CD layer", "XA"; needs `make extract` and `make`, plus `make disc` for the second image): `tools/pc/configure_pc.py`, then `tools/pc/xa_check.py`, which builds `build/pc/pc_xacheck` itself (no SDL3; `nice -n 19 ninja -j16`) and runs it on `disks/us/MML.cue` and, when present, `build/us/MML.cue`: for **every** (file, channel) of `XA1812E.XA` (LBA from `extract/us/disc.xml`, length from the extracted file; the streams are listed by `tools/pc/xa_ref.py`, 20 today) the program drives the CD layer like the game (Setmode 0xC8, Setfilter, Setloc, ReadS, `pc_cd_advance`) with the C decoder (`src/pc/cd/xa.c`) on the drive's XA sink and writes the raw PCM (S16LE, before CdMix) per stream under `build/pc/xa/<image>/`; the wrapper decodes the same streams with `xa_ref.py` (a second reading of psx-spx, written first and not shared with the C) straight from the image and compares sample for sample: per stream `MATCH` or `DIFF <file/channel>: first at sample N: reference A, C B; K differing samples`, plus negative runs (a reference with one filter coefficient wrong, and one with the history zeroed every sector, must differ in every stream) and a WAV per stream under `build/pc/xa/<image>/wav/` for the human listen (the path and the `build/pc/pc_xaplay --listen ...` command line are printed; `pc_xaplay` refuses to run without `--listen` or `--dummy`, and an automated run never uses `--listen`). Output under `build/pc/xa/` only (an outside or symlinked `--out`/`--program` is exit 2; `xa_ref.py decode` and `pc_xacheck` confine their own `--out`/`--wav` to the repository's `build/` too (`pc_xacheck`'s root is baked in at build time, not the cwd; `build/` itself not a link), no symlinks, no truncating a link or hard-linked file, exit 2; `xacheck.log` is opened as `cd_check.py` does; the image is only read); no game data stored; last line `pc-xa: PASS (...)`/`FAIL (...)`; exit 0 / 1 / 2 setup error. ~3 s after the build; not part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`. Pure-Python parts: `tests/test_xa_ref.py`, `tests/test_xa_check.py` |
 | `make pc-data` | M6 exit test 6, the data model (`docs/pc-data-model.md`, "Data model", "The C walk"; needs `make extract` and `make`: `configure_pc.py` reads the matching build's `build/us/main.elf`): `tools/pc/configure_pc.py`, then `tools/pc/data_check.py`, which builds `build/pc/pc_datacheck` itself (no SDL3; `nice -n 19 ninja -j16`) and runs it on `disks/us/MML.cue` and, when present, `build/us/MML.cue`: archives of `CDDATA/DAT` read from the image by LBA and size (from `extract/us/disc.xml` and the extracted files) through the CD HLE, every type-0 chunk copied verbatim into `ps1ram` at its load address by `src/pc/data/chunk.c` (loud on a header leaving the archive, a load address outside RAM, a chunk past the image; overlaps are `datawalk.py`'s finding), and the C walks (`src/pc/data/datawalk.c`: IDX, EBD, HED, HD2, STG, MDT, PBD over typed `PS1_LAYOUT` records from `include/stagedata.h`, every pointer followed with `PS1_P`) printing `datawalk.py`'s lines; the wrapper runs `datawalk.py` on the extracted archives and compares line for line in three runs per image: the stage archive **ST02.BIN** (IDX, EBD, HED, STG, MDT), all 205 archives with `--all` (IDX+EBD: 157 archives, 173 walks, must end `all-fnv1a32=0x5F5FB992`, the Python's and the recorded one) and all 205 with all seven walks (388 walks, `0xB83E8393`); per archive `MATCH`/`DIFF <archive>: only in C: ... / only in Python: ...`; every loaded chunk's kind, address, size and SHA-1 is checked against the extracted archive. Negative runs that must be caught: a bad pointer planted after the load (`pc_datacheck --poke NAME:ADDR:VALUE`) into IDX record 0 and into EBD record 0's p0, and a wrong expected checksum. Output under `build/pc/data/` only (the same safety rules as `make pc-cd`); last line `pc-data: PASS (...)`/`FAIL (...)`; exit 0 / 1 / 2 setup error. ~6 s; no game data stored (addresses, counts, sizes and hashes only); not part of `make`, `make check`, `make pc-test` or `tools/ci_local.sh`. Pure-Python parts and the C-vs-Python comparison on synthetic archives: `tests/test_data_check.py` |
 | `.venv/bin/python tools/pc/gte_vectors.py [--seed N] [--count N] [--only SUBSTR ...]` | the GTE vector generator behind `make pc-gte`: prints the seed, the vector and operation counts, the SHA-1 of the stream and the vectors per family; deterministic (each vector from `random.Random("gte/<seed>/<plan>/<i>")`, so the plans do not reshuffle when `--count` changes); `docs/pc-port.md`, "Measured against PCSX-Redux" |
+
+### V14 Vulkan recording costs
+
+After `make check` in a four-CPU MJS game-data job, use
+`bash tools/pc/vk_speed.sh time` for llvmpipe or
+`V14_GPU=1 bash tools/pc/vk_speed.sh time` for hardware. The latter refuses
+a CPU device. Check the printed device name before reading the N=4 rows.
+Use one mode per fresh job tree. Both modes build captures and refuse to
+overwrite generated cards. The per-user flock covers preparation and replay
+only within one container (busy exits 75). Other jobs can run concurrently.
+
+Each timed BASE or tip process supplies all 72 capture/scale pairs. Each row
+shows the peak outside CPU use across those ten processes. We subtract child
+user and system time from Linux /proc/stat busy time and divide by elapsed
+seconds. Above 0.5 CPU on any side the verdict is `SHARED: not a figure`.
+Missing, substituted or inconsistent counters give `cannot tell if shared`
+and the same refusal. The script counts usable metric rows and fails if
+none qualify. This measures CPU contention and cannot detect GPU-only load.
+
+The old piped timings at all scales are withdrawn. The table runs BASE
+(e25663ef04) and the checkout separately over nine captures at N=1 through 8.
+Discard one warm-up pair, then alternate which runs first over five pairs.
+Each entry gives the median and spread (maximum minus minimum) in ms/pass.
+A median change within the larger spread prints “no measurable difference”.
+Each capture covers four passes including snapshot upload and final native
+read. CPU time includes decoding and conversion and excludes fence waits.
+Wall time ends at the final fence. GPU time sums top-to-bottom timestamps
+per submission (`unsupported` for zero timestamp bits). Copy pixels exclude
+blits and readbacks. Bytes count staged RGBA and the vertex stream once.
+
+Run `bash tools/pc/vk_speed.sh check` separately for pixel comparisons,
+controls and synchronization validation. Only comparisons use a private
+pixel pipe for native and enlarged views of seeded draws, synthetic scenes
+and captures. The software check unpacks the checksum-verified Ubuntu Noble
+validation layer under build/ and requires each planted hazard or layout
+error to identify the reporting command. No timings come from this run.

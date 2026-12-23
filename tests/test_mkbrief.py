@@ -557,3 +557,15 @@ def test_partial_or_broken_existing_brief_refused_and_names_free_name(tmp_path, 
     assert list(team.iterdir()) == [target]
     if existing_kind != "broken-symlink":
         assert target.read_text() == "sentinel"
+
+
+@pytest.mark.parametrize("name, size", [("x" * 100, 100), ("x" * 101, 101), ("é" * 51, 102)])
+def test_a_name_over_100_bytes_is_refused_before_anything_is_written(tmp_path, name, size):
+    """m7-smalltools20afix1: bytes count, not letters (51 letters are 102 bytes)."""
+    r, team = run_mkbrief(tmp_path, f"brief({name!r}, None, 'T', 'Do.', 'pytest', 'Look.', False)\n")
+    if size <= 100:
+        assert r.returncode == 0, r.stderr
+        assert sorted(p.name for p in team.iterdir()) == [f"m7-{name}-r1-review-task.md", f"m7-{name}-r1-task.md"]
+    else:
+        assert r.returncode != 0 and r.stderr.splitlines()[-1] == f"ValueError: name is {size} bytes; the limit is 100 bytes"
+        assert not team.exists()
