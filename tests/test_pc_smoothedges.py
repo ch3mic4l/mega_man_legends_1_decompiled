@@ -75,11 +75,15 @@ def test_pictures_from_memory_do_not_change(program):
     assert f"memory: 8 pictures the same with the option on and off, {4 * 320 * 240 * (1 + 4 + 9 + 16)} window pixels" in p.stdout, p.stdout
 
 
-def test_above_four_times(program):
+def test_above_four_times(program, capsys):
     p = run(program, "limit")
     rows = re.findall(r"^limit: scale (\d) factor (\d): (.*)$", p.stdout, re.M)
     why = "Only up to 4 times the original resolution"
     assert rows == [(str(n), "2" if n <= 4 else "1", "-" if n <= 4 else why) for n in range(1, 9)], p.stdout
+    held = re.findall(r"^memory: scale (\d) drawn (\d) times larger: the renderer holds (\d+) bytes$", p.stdout, re.M)
+    assert held and all(int(b) > 0 for _, _, b in held), p.stdout
+    with capsys.disabled():         # the design note's table
+        print("\n" + "\n".join(f"memory: scale {n} drawn {k} times larger: {b} bytes" for n, k, b in held))
     lines = [ln for ln in p.stderr.splitlines() if "Smooth edges" in ln]
     assert lines == ["pc_game: Smooth edges on", f"pc_game: no Smooth edges at scale 5: {why}"], p.stderr
 
