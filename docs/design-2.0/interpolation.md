@@ -420,8 +420,8 @@ markers only in its disposable build. The presenter should set
 | 34–35 | ovl/st0d/boat_shop_scenes.c:1170, ovl/st1b/flutter_story_scenes.c:109 | St0d_animation_preview_setup, Flutter_begin_scene_dialogue |
 | 36 | main/camera.c:747 | First follow pass after the scene releases control (Camera_follow_frames == 1). Covers mode-only endings without a separate reset. |
 | 37 | main/camera.c:718,731,743 | First direct aim heading. All three branches share one entry state across the transition, endpoint and settled tracking. |
-| 38 | main/camera.c:932 | First locked position and heading in Camera_step_behind_player. Later locked passes track. |
-| 39–40 | main/camera.c:810,856 | First direct target heading in case 2 and first direct player heading in the default follow arm. Further passes on the same path track. |
+| 38 | main/camera.c:932 | First locked position and heading in Camera_step_behind_player. Apply the player step test during lock. |
+| 39–40 | main/camera.c:810,856 | First direct target heading in case 2 and first direct player heading in the default follow arm. Apply the player step test in the latter. |
 | 41 | ovl/st08/walkers_and_painter.c:328 | Second shot in Stg_step_actor_introduction. |
 | 42 | main/camera.c:1029 | Idle pitch reset in Camera_reset_aim_view. |
 | 43 | ovl/st05/roamers_and_spawns.c:288 | First downtown tracking update after a gap. |
@@ -439,66 +439,101 @@ writer whose movement also falls inside the fallback limits.
 
 ### Camera fallback
 
+**N4 follow cuts.** For adjacent single-view passes in the same map, keep
+the existing entry bits. Also compare the player positions sampled at
+`Camera_scene_step` after the queued command. When the destination
+follows the player (normal 5 or first 36, turning 7, locked 38, default
+40), take each signed 16-bit modular difference and sum its square in
+64 bits. Above 128², show the new picture immediately, even inside the
+camera limits. Equality is motion. Scripted shots and target tracking
+can hold still while the player moves elsewhere.
+
+Across the played runs, after map and bit cuts, the fastest followed
+step apart from the known Flutter restore is an Uptown run. In
+`card-lake-chained-chapter7` at 32463, UP is held before the jump at
+32470. The player and eye both move (104, 2, 7), length √10869 ≈ 104.25.
+The next two steps are 52 units each. Rounding up to the next power of
+two leaves 23.75 units of margin. Turning and locked maxima are 77.67
+and 68.07. In contrast, `Flutter_step_post_maingate_scene`
+(`ovl/st1b/flutter_story_scenes.c:1054–1059`) saves (−3648, −1, −135).
+The step from (0, −1, 0) occurs **after** bit 36, on path 5 at pass
+79797 of `seg_ch9_clozer_mb_ending`. All seven copies are caught cuts.
+
+On consecutive path 5 passes also cut when shortest yaw exceeds 512
+and the destination consumed no horizontal mouse turn. This catches
+eight copies of the Clozer lift snap without cutting deliberate flicks.
+In `seg_clozer_boss_card` at 133652 the player stays at (256, −1154,
+−2335). The lift sets saved facing to 0x7ff in
+`Stg_entry_object_wait_player_use` (`ovl/st13/objects_and_actors.c:757–767`).
+`Player_step_input` restores rotation with the pose (actor_actions.c:175–202).
+The facing is inferred from code. The captured yaw sequence checks it.
+Adding 0x800 gives 4095, so from 1044 the shorter arc goes down 1045.
+`Camera_yaw_limit` (camera.c:771,1475–1517) snaps to 4095 + 512 modulo
+4096 = 511. The following steps to 383, 287 and 215 match the stationary
+turn rate. Only the initial 533-unit turn is a cut.
+
 Run `tools/pc/interp_census.py` after the PS1 and PC builds. The charged
 manifest supplied 373 runs, including generated cards and Continue chains.
 Opening, snap turns (96 handler passes) and 500% aim bring that to 376.
 Split off a run when the player's signed modular Y step is greater than
 1024 downward for 128 consecutive passes. That travels more than two full
 16-bit spans without landing. This catches 25 runs, including the 21 void
-falls that generated 157,626 rejections at 1024 / 96. The stage Continue
+falls that generated 157,626 rejections at 1024 / 96 before the player test.
+The stage Continue
 cards retain a start position without a floor (see ../pc-stagecards.md).
-The fall column contains stageNN-continue for NN = 02, 04–09, 11–16,
+The player rule flags 294,906 fall pairs as jumps. Keep that column
+separate. It contains stageNN-continue for NN = 02, 04–09, 11–16,
 19, 20, 22–26, 28 and 30, plus `card-lake-earned-life-clozer-air-win-survey`,
 `card-lake-earned-mb-city-gauge` and `card-lake-earned-mb-clozer-air-win`.
 The 351 remaining runs have 9,708,381 passes, 351 starts and 877,750
 other passes without one view on both sides. Of 8,830,280 comparable
-pairs, 120,501 are cuts. Map changes and placement bits always win.
+pairs, 120,516 are cuts including the 15 observed follow cuts.
 The unmarked play maximum is 1393 / 1488 / 126 (Euclidean eye rounded
 up, absolute shortest yaw and pitch, independent maxima).
 
 A false rejection repeats one picture for 16.7 ms. Minimize integer eye
 distance first, then integer angle, allowing at most one false rejection
 per thousand comparable pairs overall and one per hundred separately
-for runs entering aim (path 37), the mouse replay and consumed flicks.
+for runs entering aim (path 37) and the mouse replay. The flick column
+adds a separate one-percent budget to the ruling for consumed flicks.
 Count each pair once per applicable column. Only unmarked motion can
 be falsely rejected. The last column never enters the budget.
 
 | Eye | Angle | Played (8830280) | Aim (6606846) | Mouse (657) | Flick (20) | Fall (485663) |
 |---:|---:|---:|---:|---:|---:|---:|
-| 64 | 64 | 114047 | 89940 | 83 | 20 | 304943 |
-| 64 | 96 | 91520 | 68206 | 68 | 20 | 304788 |
-| 64 | 128 | 90336 | 67022 | 68 | 20 | 304788 |
-| 64 | 256 | 90326 | 67012 | 68 | 20 | 304788 |
-| 128 | 64 | 75004 | 68797 | 78 | 20 | 295237 |
-| 128 | 96 | 34377 | 32681 | 40 | 20 | 294985 |
-| 128 | 128 | 9096 | 7446 | 24 | 20 | 294983 |
-| 128 | 256 | 9086 | 7436 | 24 | 20 | 294983 |
-| 256 | 64 | 72282 | 66327 | 78 | 20 | 275992 |
-| 256 | 96 | 30282 | 29487 | 40 | 20 | 275710 |
-| 256 | 128 | 871 | 618 | 20 | 20 | 275708 |
-| 256 | 256 | 421 | 366 | 20 | 20 | 275703 |
-| 512 | 64 | 72254 | 66299 | 78 | 20 | 236749 |
-| 512 | 96 | 30254 | 29459 | 40 | 20 | 236467 |
-| 512 | 128 | 817 | 590 | 20 | 20 | 236465 |
-| 512 | 256 | 340 | 320 | 20 | 20 | 236460 |
-| 1024 | 64 | 71969 | 66014 | 78 | 20 | 157915 |
-| 1024 | 96 | 29969 | 29174 | 40 | 20 | 157633 |
-| 1024 | 128 | 532 | 305 | 20 | 20 | 157631 |
-| 1024 | 256 | 55 | 35 | 20 | 20 | 157626 |
-| 1393 | 1488 | 7 | 7 | 0 | 0 | 100800 |
-| 1392 | 2048 | 9 | 7 | 2 | 2 | 100947 |
-| 1393 | 1487 | 27 | 7 | 20 | 20 | 100800 |
+| 64 | 64 | 114032 | 89925 | 83 | 20 | 10037 |
+| 64 | 96 | 91505 | 68191 | 68 | 20 | 9882 |
+| 64 | 128 | 90321 | 67007 | 68 | 20 | 9882 |
+| 64 | 256 | 90311 | 66997 | 68 | 20 | 9882 |
+| 128 | 64 | 74989 | 68782 | 78 | 20 | 331 |
+| 128 | 96 | 34362 | 32666 | 40 | 20 | 79 |
+| 128 | 128 | 9081 | 7431 | 24 | 20 | 77 |
+| 128 | 256 | 9071 | 7421 | 24 | 20 | 77 |
+| 256 | 64 | 72267 | 66312 | 78 | 20 | 289 |
+| 256 | 96 | 30267 | 29472 | 40 | 20 | 7 |
+| 256 | 128 | 856 | 603 | 20 | 20 | 5 |
+| 256 | 256 | 406 | 351 | 20 | 20 | 0 |
+| 512 | 64 | 72239 | 66284 | 78 | 20 | 289 |
+| 512 | 96 | 30239 | 29444 | 40 | 20 | 7 |
+| 512 | 128 | 802 | 575 | 20 | 20 | 5 |
+| 512 | 256 | 325 | 305 | 20 | 20 | 0 |
+| 1024 | 64 | 71954 | 65999 | 78 | 20 | 289 |
+| 1024 | 96 | 29954 | 29159 | 40 | 20 | 7 |
+| 1024 | 128 | 517 | 290 | 20 | 20 | 5 |
+| 1024 | 256 | 40 | 20 | 20 | 20 | 0 |
+| 1393 | 1488 | 0 | 0 | 0 | 0 | 0 |
+| 1392 | 2048 | 2 | 0 | 2 | 2 | 0 |
+| 1393 | 1487 | 20 | 0 | 20 | 20 | 0 |
 
 Overall and with aim alone added, 130 / 128 fits. The mouse replay
 raises that to 989 / 1488. The 20 alternating ±2000 flicks at 500%
 sensitivity permit zero rejections. They force 1393 / 1488 even when
 searching beyond the grid. Accept equality. Use modular eye differences
 per axis, keeping object displacement full width with its own 1024 limit.
-The worst rate is 0.03644 rejections per minute in
-`seg_lake_earned_mb_maingate_omega_mb_won` (one in 49,400 passes at
-30 Hz). All seven rejections follow large player displacements.
-The 8,709,779 unmarked pairs split into 6,005,551 ordinary play pairs
-and 2,704,228 scene pairs. The overlap ledger covers 7,675,657 pairs
+The worst false rejection rate is zero per minute across all 351 runs.
+The 8,709,764 motion pairs split into 6,005,543 ordinary play pairs
+and 2,704,221 scene pairs. Scene maxima are 694 / 1207 / 79.
+The overlap ledger covers 7,675,657 pairs
 across 1,883 distinct motion triples.
 
 The 451 rows in `tests/camera_stores.tsv` classify main and overlay stores.
