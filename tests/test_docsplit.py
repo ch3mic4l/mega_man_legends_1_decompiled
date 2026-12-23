@@ -658,7 +658,7 @@ def test_independent_heading_text_oracle_before_and_after_with_planted_fault(tmp
             txt = (root / rel).read_text(encoding="utf-8")
             for ln in txt.splitlines():
                 cleaned = re.sub(r"`[^`]+`", "", ln)
-                for m in re.finditer(r"\[([^\[\]]+)\]\(([^()\s]+#[^()\s]+)\)", cleaned):
+                for m in re.finditer(r"\[([^\[\]]+)\]\(([^()\s]*#[^()\s]+)\)", cleaned):
                     label, dest = m.group(1), m.group(2)
                     if dest.startswith(("http://", "https://")):
                         continue

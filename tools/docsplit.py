@@ -290,13 +290,25 @@ def _extract_summary(chapter_raw: str, heading: str) -> str:
         para.append(stripped)
 
     if para:
-        text = strip_inline_md(" ".join(para))
+        # Keep inline code spans intact so code examples don't turn into live links/HTML in the index.
+        raw_para = " ".join(para)
+        code_spans: list[str] = []
+        def _stash_code(m: re.Match[str]) -> str:
+            code_spans.append(m.group(0))
+            return f"\x00CODE{len(code_spans) - 1}\x00"
+        stashed = CODE_SPAN_RE.sub(_stash_code, raw_para)
+        text = strip_inline_md(stashed)
         text = re.sub(r"\s+", " ", text).strip()
+        for i, cs in enumerate(code_spans):
+            text = text.replace(f"\x00CODE{i}\x00", cs)
         # Take the first sentence (period/question/exclamation followed by space or EOL, avoiding common abbreviations like e.g.).
         m = re.search(r"(?<![A-Z])(?<!e\.g)(?<!i\.e)(?<!vs)[.!?](?:\s|$)", text)
         sent = text[: m.start() + 1] if m else text
         if len(sent) > 160:
-            sent = sent[:157].rsplit(" ", 1)[0].rstrip(".,;:") + "..."
+            sent = sent[:157].rsplit(" ", 1)[0].rstrip(".,;:")
+            if sent.count("`") % 2 == 1:
+                sent = sent[: sent.rfind("`")].rstrip(" .,;:")
+            sent = sent + "..."
         return sent
     if first_sub:
         return f"Covers {first_sub}."
@@ -498,19 +510,7 @@ def scan_link_forms(text: str, rel_path: str) -> list[LinkFormHit]:
             claimed.append((start, end))
             pos = max(idx + 2, end)
 
-        # 5. Angle-bracketed links with `#`: `<...#...>`
-        for m in SCAN_ANGLE_HASH_RE.finditer(masked):
-            if _overlaps_ranges(m.start(), m.end(), claimed):
-                continue
-            hits.append(LinkFormHit(
-                file_path=rel_path,
-                line_no=line_no,
-                form="angle_hash",
-                snippet=line_body[m.start():m.end()].strip(),
-            ))
-            claimed.append((m.start(), m.end()))
-
-        # 6. HTML `href=` / `src=`
+        # 5. HTML `href=` / `src=` (checked before `<...#...>` so `<a href="#x">` classifies as html_attr)
         for m in SCAN_HTML_ATTR_RE.finditer(masked):
             if _overlaps_ranges(m.start(), m.end(), claimed):
                 continue
@@ -523,6 +523,18 @@ def scan_link_forms(text: str, rel_path: str) -> list[LinkFormHit]:
                 line_no=line_no,
                 form="html_attr",
                 snippet=line_body[start:end].strip(),
+            ))
+            claimed.append((start, end))
+
+        # 6. Angle-bracketed links with `#`: `<...#...>`
+        for m in SCAN_ANGLE_HASH_RE.finditer(masked):
+            if _overlaps_ranges(m.start(), m.end(), claimed):
+                continue
+            hits.append(LinkFormHit(
+                file_path=rel_path,
+                line_no=line_no,
+                form="angle_hash",
+                snippet=line_body[m.start():m.end()].strip(),
             ))
             claimed.append((m.start(), m.end()))
 
