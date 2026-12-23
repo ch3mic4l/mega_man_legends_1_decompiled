@@ -3,8 +3,12 @@
 set -euo pipefail
 mkdir -p build
 apply_sed() {
-    local label=$1 expr=$2 src=$3 dst=$4 rc=0
-    sed "$expr" "$src" >"$dst"
+    local label=$1 expr=$2 src=$3 dst=$4 sed_rc=0 rc=0
+    sed "$expr" "$src" >"$dst" || sed_rc=$?
+    if [[ $sed_rc -ne 0 ]]; then
+        echo "V9 fault $label: sed failed ($sed_rc) on $src" >&2
+        exit 1
+    fi
     cmp -s "$src" "$dst" || rc=$?
     if [[ $rc -eq 0 ]]; then
         echo "V9 fault $label: sed had no effect on $src" >&2
@@ -15,29 +19,38 @@ apply_sed() {
         exit 1
     fi
 }
+run_sub() {
+    local out=$1 err=$2 rc_var=$3 rc=0
+    shift 3
+    set +e
+    (set -euo pipefail; "$@") >"$out" 2>"$err"
+    rc=$?
+    set -e
+    printf -v "$rc_var" '%s' "$rc"
+}
 # Verify apply_sed fails closed on no-op sed, cmp error (status > 1), sed syntax error, and missing source.
-noop_rc=0
-(apply_sed noop 's/__no_such_vk_scale_pattern__/x/' tests/vk_scale.c build/noop-fault.c) >build/noop-fault.log 2>build/noop-fault.err || noop_rc=$?
+run_sub build/noop-fault.log build/noop-fault.err noop_rc \
+    apply_sed noop 's/__no_such_vk_scale_pattern__/x/' tests/vk_scale.c build/noop-fault.c
 test "$noop_rc" = 1
 grep -F "V9 fault noop: sed had no effect on tests/vk_scale.c" build/noop-fault.err
 echo "V9 sed no-op guard caught"
-cmp_err_rc=0
-(
+run_cmp_err() {
     cmp() { return 2; }
     apply_sed cmp-err '1s|^|/* cmp-err */ |' tests/vk_scale.c build/cmp-err-fault.c
-) >build/cmp-err-fault.log 2>build/cmp-err-fault.err || cmp_err_rc=$?
+}
+run_sub build/cmp-err-fault.log build/cmp-err-fault.err cmp_err_rc run_cmp_err
 test "$cmp_err_rc" = 1
 grep -F "V9 fault cmp-err: cmp failed (2) on tests/vk_scale.c" build/cmp-err-fault.err
 echo "V9 cmp error guard caught"
-sed_err_rc=0
-(apply_sed sed-err 's/unterminated' tests/vk_scale.c build/sed-err-fault.c) >build/sed-err-fault.log 2>build/sed-err-fault.err || sed_err_rc=$?
-test "$sed_err_rc" -ne 0
-grep -F "sed:" build/sed-err-fault.err
+run_sub build/sed-err-fault.log build/sed-err-fault.err sed_err_rc \
+    apply_sed sed-err 's/unterminated' tests/vk_scale.c build/sed-err-fault.c
+test "$sed_err_rc" = 1
+grep -F "V9 fault sed-err: sed failed (" build/sed-err-fault.err
 echo "V9 sed error guard caught"
-sed_missing_rc=0
-(apply_sed sed-missing '1s/^/x/' tests/__no_such_vk_scale__.c build/sed-missing-fault.c) >build/sed-missing-fault.log 2>build/sed-missing-fault.err || sed_missing_rc=$?
-test "$sed_missing_rc" -ne 0
-grep -F "sed:" build/sed-missing-fault.err
+run_sub build/sed-missing-fault.log build/sed-missing-fault.err sed_missing_rc \
+    apply_sed sed-missing '1s/^/x/' tests/__no_such_vk_scale__.c build/sed-missing-fault.c
+test "$sed_missing_rc" = 1
+grep -F "V9 fault sed-missing: sed failed (" build/sed-missing-fault.err
 echo "V9 sed missing-file guard caught"
 export PC_JOBS=4 LP_NUM_THREADS=4
 python=.venv/bin/python
@@ -83,32 +96,37 @@ shader_fault() {
 shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
 shader_fault palette '/^        uint t = lookup(uv);/a\        if (!nativePass && sprite && ((v_flags >> 4) & 3u) < 2u) discard;' 'image[i] == base[k]'
 # Verify build, shader compile, exit-code, and diagnostic grep guards fail closed.
-build_err_rc=0
-(
+run_build_err() {
     apply_sed build-err 's/^#define main comparison_main/#error V9_BUILD_ERR/' tests/vk_scale.c build/build-err-fault.c
     scale_source=build/build-err-fault.c build_scale
-) >build/build-err-fault.log 2>&1 || build_err_rc=$?
+}
+run_sub build/build-err-fault.log build/build-err-fault.err build_err_rc run_build_err
 test "$build_err_rc" -ne 0
-grep -F "V9_BUILD_ERR" build/build-err-fault.log
+grep -F "V9_BUILD_ERR" build/build-err-fault.err
 echo "V9 build error guard caught"
-glslang_err_rc=0
-(shader_fault glslang-err 's/^layout(push_constant)/#error V9_GLSL_ERR/' 'unused') >build/glslang-err-fault.log 2>&1 || glslang_err_rc=$?
+run_sub build/glslang-err-fault.log build/glslang-err-fault.err glslang_err_rc \
+    shader_fault glslang-err 's/^layout(push_constant)/#error V9_GLSL_ERR/' 'unused'
 test "$glslang_err_rc" -ne 0
-grep -F "V9_GLSL_ERR" build/glslang-err-fault.log
+grep -F "V9_GLSL_ERR" build/glslang-err-fault.log build/glslang-err-fault.err
 echo "V9 glslang error guard caught"
-rc_zero_rc=0
-(mutate rc-zero '1s|^|/* rc-zero */ |' 'image[i] == native') >build/rc-zero-fault.log 2>&1 || rc_zero_rc=$?
+run_sub build/rc-zero-fault.log build/rc-zero-fault.err rc_zero_rc \
+    mutate rc-zero '1s|^|/* rc-zero */ |' 'image[i] == native'
 test "$rc_zero_rc" -ne 0
 ! grep -Fq "V9 mutation rc-zero caught" build/rc-zero-fault.log
 echo "V9 exit-code guard caught"
-grep_miss_rc=0
-(mutate grep-miss 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' '__no_such_vk_scale_diag__') >build/grep-miss-fault.log 2>&1 || grep_miss_rc=$?
+run_sub build/grep-miss-fault.log build/grep-miss-fault.err grep_miss_rc \
+    mutate grep-miss 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' '__no_such_vk_scale_diag__'
 test "$grep_miss_rc" -ne 0
 grep -Fq "image[i] == native" build/grep-miss-fault.log
 ! grep -Fq "V9 mutation grep-miss caught" build/grep-miss-fault.log
 echo "V9 diagnostic grep guard caught"
-shader_grep_rc=0
-(shader_fault shader-grep-miss 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' '__no_such_shader_diag__') >build/shader-grep-fault.log 2>&1 || shader_grep_rc=$?
+run_sub build/shader-rc-zero-fault.log build/shader-rc-zero-fault.err shader_rc_zero_rc \
+    shader_fault shader-rc-zero '2s|^|/* shader-rc-zero */ |' 'image[i] == native[k]'
+test "$shader_rc_zero_rc" -ne 0
+! grep -Fq "V9 mutation shader-rc-zero caught" build/shader-rc-zero-fault.log
+echo "V9 shader exit-code guard caught"
+run_sub build/shader-grep-fault.log build/shader-grep-fault.err shader_grep_rc \
+    shader_fault shader-grep-miss 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' '__no_such_shader_diag__'
 test "$shader_grep_rc" -ne 0
 grep -Fq "scale 3: image[i] == native[k]" build/mutation.log
 ! grep -Fq "V9 mutation shader-grep-miss caught" build/shader-grep-fault.log
@@ -182,15 +200,43 @@ removal_fault letters-off 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,
 removal_fault bar-wall 's/"segment",BAR,30,17,155,23,160/"segment",BAR,30,60,130,66,135/' 'affected >= minimum' '^V9 removal segment native=[0-9]+ box=30$'
 removal_fault gauge-off 's/"gauge",GAUGE,1800,2,134,38,228/"gauge",GAUGE,1800,42,134,78,228/' 'affected >= minimum' '^V9 removal gauge native=[0-9]+ box=3384$'
 removal_fault no-ground 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,200,52,208,66/' 'ground >= 0' '^V9 N=4 talk display .* PASS$'
-# Verify removal_fault diagnostic and row grep guards fail closed.
-rem_check_rc=0
-(removal_fault removal-check-miss 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,52,87,66/' '__no_such_check__' '^V9 removal Buy native=[0-9]+ box=350$') >build/rem-check-fault.log 2>&1 || rem_check_rc=$?
+# Verify capture_fault and removal_fault exit-code and grep guards fail closed.
+run_capture_rc_zero() {
+    scenes=()
+    capture_fault capture-rc-zero '(void)0;' 'unused'
+}
+run_sub build/cap-rc-zero-fault.log build/cap-rc-zero-fault.err cap_rc_zero_rc run_capture_rc_zero
+test "$cap_rc_zero_rc" -ne 0
+! grep -Fq "V9 mutation capture-rc-zero caught" build/cap-rc-zero-fault.log
+echo "V9 capture exit-code guard caught"
+run_sub build/cap-err-fault.log build/cap-err-fault.err cap_err_rc \
+    capture_fault capture-err-miss 'CHECK(0);' 'unused'
+test "$cap_err_rc" -ne 0
+grep -Fq "scale 2: 0" build/capture-fault.err
+! grep -Fq "V9 mutation capture-err-miss caught" build/cap-err-fault.log
+echo "V9 capture stderr grep guard caught"
+run_sub build/cap-row-fault.log build/cap-row-fault.err cap_row_rc \
+    capture_fault capture-row-miss 'if (!strcmp(names[index],"parts")) samples[0] ^= 1;' '__no_such_capture_row__'
+test "$cap_row_rc" -ne 0
+grep -F "scale 2: compare_display(index,ref,samples,NULL)" build/cap-row-fault.log
+! grep -Fq "V9 mutation capture-row-miss caught" build/cap-row-fault.log
+echo "V9 capture row grep guard caught"
+run_removal_rc_zero() {
+    scenes=()
+    removal_fault removal-rc-zero '1s|^|/* removal-rc-zero */ |' 'affected >= minimum' '^V9 removal Buy'
+}
+run_sub build/rem-rc-zero-fault.log build/rem-rc-zero-fault.err rem_rc_zero_rc run_removal_rc_zero
+test "$rem_rc_zero_rc" -ne 0
+! grep -Fq "V9 removal fault removal-rc-zero caught" build/rem-rc-zero-fault.log
+echo "V9 removal exit-code guard caught"
+run_sub build/rem-check-fault.log build/rem-check-fault.err rem_check_rc \
+    removal_fault removal-check-miss 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,52,87,66/' '__no_such_check__' '^V9 removal Buy native=[0-9]+ box=350$'
 test "$rem_check_rc" -ne 0
 grep -Fq "scale 4: affected >= minimum" build/capture-fault.err
 ! grep -Fq "V9 removal fault removal-check-miss caught" build/rem-check-fault.log
 echo "V9 removal check grep guard caught"
-rem_row_rc=0
-(removal_fault removal-row-miss 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,52,87,66/' 'affected >= minimum' '^V9 removal __no_such_row__$') >build/rem-row-fault.log 2>&1 || rem_row_rc=$?
+run_sub build/rem-row-fault.log build/rem-row-fault.err rem_row_rc \
+    removal_fault removal-row-miss 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,52,87,66/' 'affected >= minimum' '^V9 removal __no_such_row__$'
 test "$rem_row_rc" -ne 0
 grep -F "scale 4: affected >= minimum" build/rem-row-fault.log
 ! grep -Fq "V9 removal fault removal-row-miss caught" build/rem-row-fault.log
