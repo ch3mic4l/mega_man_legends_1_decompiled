@@ -1,18 +1,7 @@
 #!/usr/bin/env bash
 # V9 developer check. Run in a game-data job after make check.
 set -euo pipefail
-export PC_JOBS=4 LP_NUM_THREADS=4
-python=.venv/bin/python
-make pc-vk-sdk
-icd=$("$python" tools/pc/vk_sdk.py swdriver)
-export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
-make pc-vk-test VK_SWDRIVER=1
-sdk=$("$python" tools/pc/vk_sdk.py path)
-build_scale() {
-    cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
-        -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$sdk/include" \
-        "${scale_source:-tests/vk_scale.c}" "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkscale
-}
+mkdir -p build
 apply_sed() {
     local label=$1 expr=$2 src=$3 dst=$4 rc=0
     sed "$expr" "$src" >"$dst"
@@ -25,6 +14,42 @@ apply_sed() {
         echo "V9 fault $label: cmp failed ($rc) on $src" >&2
         exit 1
     fi
+}
+# Verify apply_sed fails closed on no-op sed, cmp error (status > 1), sed syntax error, and missing source.
+noop_rc=0
+(apply_sed noop 's/__no_such_vk_scale_pattern__/x/' tests/vk_scale.c build/noop-fault.c) >build/noop-fault.log 2>build/noop-fault.err || noop_rc=$?
+test "$noop_rc" = 1
+grep -F "V9 fault noop: sed had no effect on tests/vk_scale.c" build/noop-fault.err
+echo "V9 sed no-op guard caught"
+cmp_err_rc=0
+(
+    cmp() { return 2; }
+    apply_sed cmp-err '1s|^|/* cmp-err */ |' tests/vk_scale.c build/cmp-err-fault.c
+) >build/cmp-err-fault.log 2>build/cmp-err-fault.err || cmp_err_rc=$?
+test "$cmp_err_rc" = 1
+grep -F "V9 fault cmp-err: cmp failed (2) on tests/vk_scale.c" build/cmp-err-fault.err
+echo "V9 cmp error guard caught"
+sed_err_rc=0
+(apply_sed sed-err 's/unterminated' tests/vk_scale.c build/sed-err-fault.c) >build/sed-err-fault.log 2>build/sed-err-fault.err || sed_err_rc=$?
+test "$sed_err_rc" -ne 0
+grep -F "sed:" build/sed-err-fault.err
+echo "V9 sed error guard caught"
+sed_missing_rc=0
+(apply_sed sed-missing '1s/^/x/' tests/__no_such_vk_scale__.c build/sed-missing-fault.c) >build/sed-missing-fault.log 2>build/sed-missing-fault.err || sed_missing_rc=$?
+test "$sed_missing_rc" -ne 0
+grep -F "sed:" build/sed-missing-fault.err
+echo "V9 sed missing-file guard caught"
+export PC_JOBS=4 LP_NUM_THREADS=4
+python=.venv/bin/python
+make pc-vk-sdk
+icd=$("$python" tools/pc/vk_sdk.py swdriver)
+export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+make pc-vk-test VK_SWDRIVER=1
+sdk=$("$python" tools/pc/vk_sdk.py path)
+build_scale() {
+    cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
+        -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$sdk/include" \
+        "${scale_source:-tests/vk_scale.c}" "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkscale
 }
 mutate() {
     local rc=0
@@ -57,6 +82,37 @@ shader_fault() {
 }
 shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
 shader_fault palette '/^        uint t = lookup(uv);/a\        if (!nativePass && sprite && ((v_flags >> 4) & 3u) < 2u) discard;' 'image[i] == base[k]'
+# Verify build, shader compile, exit-code, and diagnostic grep guards fail closed.
+build_err_rc=0
+(
+    apply_sed build-err 's/^#define main comparison_main/#error V9_BUILD_ERR/' tests/vk_scale.c build/build-err-fault.c
+    scale_source=build/build-err-fault.c build_scale
+) >build/build-err-fault.log 2>&1 || build_err_rc=$?
+test "$build_err_rc" -ne 0
+grep -F "V9_BUILD_ERR" build/build-err-fault.log
+echo "V9 build error guard caught"
+glslang_err_rc=0
+(shader_fault glslang-err 's/^layout(push_constant)/#error V9_GLSL_ERR/' 'unused') >build/glslang-err-fault.log 2>&1 || glslang_err_rc=$?
+test "$glslang_err_rc" -ne 0
+grep -F "V9_GLSL_ERR" build/glslang-err-fault.log
+echo "V9 glslang error guard caught"
+rc_zero_rc=0
+(mutate rc-zero '1s|^|/* rc-zero */ |' 'image[i] == native') >build/rc-zero-fault.log 2>&1 || rc_zero_rc=$?
+test "$rc_zero_rc" -ne 0
+! grep -Fq "V9 mutation rc-zero caught" build/rc-zero-fault.log
+echo "V9 exit-code guard caught"
+grep_miss_rc=0
+(mutate grep-miss 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' '__no_such_vk_scale_diag__') >build/grep-miss-fault.log 2>&1 || grep_miss_rc=$?
+test "$grep_miss_rc" -ne 0
+grep -Fq "image[i] == native" build/grep-miss-fault.log
+! grep -Fq "V9 mutation grep-miss caught" build/grep-miss-fault.log
+echo "V9 diagnostic grep guard caught"
+shader_grep_rc=0
+(shader_fault shader-grep-miss 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' '__no_such_shader_diag__') >build/shader-grep-fault.log 2>&1 || shader_grep_rc=$?
+test "$shader_grep_rc" -ne 0
+grep -Fq "scale 3: image[i] == native[k]" build/mutation.log
+! grep -Fq "V9 mutation shader-grep-miss caught" build/shader-grep-fault.log
+echo "V9 shader grep guard caught"
 build_scale
 make pc-vk-game
 capture() {
@@ -126,12 +182,19 @@ removal_fault letters-off 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,
 removal_fault bar-wall 's/"segment",BAR,30,17,155,23,160/"segment",BAR,30,60,130,66,135/' 'affected >= minimum' '^V9 removal segment native=[0-9]+ box=30$'
 removal_fault gauge-off 's/"gauge",GAUGE,1800,2,134,38,228/"gauge",GAUGE,1800,42,134,78,228/' 'affected >= minimum' '^V9 removal gauge native=[0-9]+ box=3384$'
 removal_fault no-ground 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,200,52,208,66/' 'ground >= 0' '^V9 N=4 talk display .* PASS$'
-# Verify apply_sed fails closed when sed changes nothing.
-noop_rc=0
-(apply_sed noop 's/__no_such_vk_scale_pattern__/x/' tests/vk_scale.c build/noop-fault.c) >build/noop-fault.log 2>build/noop-fault.err || noop_rc=$?
-test "$noop_rc" = 1
-grep -F "V9 fault noop: sed had no effect on tests/vk_scale.c" build/noop-fault.err
-echo "V9 sed no-op guard caught"
+# Verify removal_fault diagnostic and row grep guards fail closed.
+rem_check_rc=0
+(removal_fault removal-check-miss 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,52,87,66/' '__no_such_check__' '^V9 removal Buy native=[0-9]+ box=350$') >build/rem-check-fault.log 2>&1 || rem_check_rc=$?
+test "$rem_check_rc" -ne 0
+grep -Fq "scale 4: affected >= minimum" build/capture-fault.err
+! grep -Fq "V9 removal fault removal-check-miss caught" build/rem-check-fault.log
+echo "V9 removal check grep guard caught"
+rem_row_rc=0
+(removal_fault removal-row-miss 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,52,87,66/' 'affected >= minimum' '^V9 removal __no_such_row__$') >build/rem-row-fault.log 2>&1 || rem_row_rc=$?
+test "$rem_row_rc" -ne 0
+grep -F "scale 4: affected >= minimum" build/rem-row-fault.log
+! grep -Fq "V9 removal fault removal-row-miss caught" build/rem-row-fault.log
+echo "V9 removal row grep guard caught"
 # Private copyback only. No capture data goes in the verdict or source tree.
 "$python" - "${MJS_INPUTS:?}/vkscale20afix1" <<'PY'
 import struct
