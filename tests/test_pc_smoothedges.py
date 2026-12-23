@@ -64,9 +64,9 @@ def test_flat_pictures_are_exact(program, scale):
 
 def test_the_marks_of_half_texel_ties(program, tmp_path, capsys):
     """tie_mask's rule (the one exception of `smooth_edges.py pictures`) against counts worked out by hand, and with two faults."""
-    assert "ties: 6 quads as worked out" in run(program, "ties").stdout
+    assert "ties: 8 quads as worked out" in run(program, "ties").stdout
     text = (ROOT / "tests/pc_smoothedges.c").read_text()
-    for name, old, new in (("every-stretched-pixel", "2 * part % area == 0", "2 * part % area != 1"), ("uneven-corners", "!= uv[1][1] + uv[2][1]", "== -1")):
+    for name, old, new in (("every-stretched-pixel", "2 * part % area == 0", "2 * part % area != 1"), ("second-half-as-the-first", "part = second ?", "part = second && !second ?")):
         assert text.count(old) == 1, name
         (tmp_path / f"{name}.c").write_text(text.replace(old, new).replace('"../src/', f'"{ROOT}/src/'))
         p = build(tmp_path / name, program=tmp_path / f"{name}.c")

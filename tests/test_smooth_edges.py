@@ -325,7 +325,7 @@ def test_a_moment_that_is_not_captured_fails(monkeypatch, tmp_path):
             scn.write_bytes(b"x")
         return "game-over" not in scn.name, "said"
     monkeypatch.setattr(se.sp.game_run, "run", run)
-    assert se.moments(A)[0] == ["death-game-over: no capture at pass:2900 (said)", "death-title: no capture at pass:6900 (said)"]
+    assert se.moments(A)[0] == ["death-game-over: no capture at pass:2900 (said)", "death-story: no capture at pass:6900 (said)"]
 
 
 def test_two_moments_with_one_picture_fail():

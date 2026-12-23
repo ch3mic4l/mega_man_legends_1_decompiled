@@ -19,7 +19,7 @@ pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage s
             * something changed: a picture with a scene in it that is the same on and off is a failure.
           --sheets DIR (outside the checkout: game output): the picture sheets for people.
 moments   the same rules, without the comparison with BASE, on captures made here at other moments (MOMENTS below: the save screen's pages,
-          a fight, the game over, the title after it, the shop's choice and list, a START page, indoors). Two of them that show one
+          a fight, the game over, the story after it, the shop's choice and list, a START page, indoors). Two of them that show one
           picture are a failure: a moment was not reached.
 states    pc_game headless, one run from power-on and one per card (scale_play.py's groups): the original renderer against the Vulkan
           one at each scale with the option on, and one run with the option switched at 7 random vblanks. THE DEFINITION: with the
@@ -407,7 +407,7 @@ PLAY = {
 }
 MOMENTS = {     # PLAY's group: the moments of its input that are captured
     "save": [("save-choice", "cd:13+2200"), ("save-card", "cd:13+2800"), ("save-file", "cd:13+3480"), ("save-confirm", "cd:13+3860"), ("save-done", "cd:13+4500")],
-    "death": [("death-fight", "pass:2500"), ("death-game-over", "pass:2900"), ("death-title", "pass:6900")],
+    "death": [("death-fight", "pass:2500"), ("death-game-over", "pass:2900"), ("death-story", "pass:6900")],
     "start": [("shop-choice", "pass:7580"), ("shop-list", "pass:7920"), ("start-parts", "pass:9280"), ("shop-indoors", "pass:10980")]}
 
 TO_LIGHT = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in np.arange(256) / 255.0])
@@ -563,7 +563,7 @@ def play_group(a, program, name, g):
 
 def same_pictures(names, picture):
     """Two moments of one part of the game that show the same picture: the game stood still and one of them was never reached. (The
-    title after a GAME OVER was once a second capture of GAME OVER.)"""
+    story after a GAME OVER was once a second capture of GAME OVER.)"""
     seen, problems = {}, []
     for n in names:
         p = picture(n)

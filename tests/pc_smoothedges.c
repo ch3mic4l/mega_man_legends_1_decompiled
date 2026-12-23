@@ -572,7 +572,8 @@ static int flat_quad(const u32 *w, u32 count) {
 /* A textured flat_quad that is drawn larger or smaller than its texture has pixels where u or v lies exactly half way between two
  * texels. Which one is shown there is the driver's choice at the original size and the higher one above it (renderer-scale.md), so
  * such a pixel may differ by one texel between the two. Puts one dot of `colour` on each, just drawn over; returns their number.
- * Worked out from the command alone, in whole numbers. Corners that are no even stretch are not marked: they get no exception. */
+ * Worked out from the command alone, in whole numbers, and for each of the quad's two triangles from its own three corners, as the
+ * hardware draws it: corners 0, 1, 2 and corners 3, 2, 1, whose shared edge gives both the same texel. */
 static u32 mark_ties(const u32 *w, u32 count, u32 colour) {
     s32 x[4], y[4], uv[4][2], x1, y1, area;
     u32 i, k, n = 0;
@@ -586,17 +587,17 @@ static u32 mark_ties(const u32 *w, u32 count, u32 colour) {
         uv[i][0] = (s32)(w[2 + i * 2] & 0xFFu);
         uv[i][1] = (s32)(w[2 + i * 2] >> 8 & 0xFFu);
     }
-    if (uv[0][0] + uv[3][0] != uv[1][0] + uv[2][0] || uv[0][1] + uv[3][1] != uv[1][1] + uv[2][1]) {
-        return 0;
-    }
     k = x[0] == x[1] ? 2u : 1u;     /* the corner beside corner 0; the one above or below it is 3 - k */
     area = (x[3] - x[0]) * (y[3] - y[0]);
     for (y1 = SDL_min(y[0], y[3]); y1 < SDL_max(y[0], y[3]); y1++) {
         for (x1 = SDL_min(x[0], x[3]); x1 < SDL_max(x[0], x[3]); x1++) {
+            const s32 across = (x1 - x[0]) * (y[3] - y[0]), down = (y1 - y[0]) * (x[3] - x[0]);     /* of `area`, from corner 0 */
+            const int second = SDL_abs(across) + SDL_abs(down) > SDL_abs(area);    /* past the edge from corner 1 to corner 2 */
             int tie = 0;
 
             for (i = 0; i < 2; i++) {
-                const s32 part = (uv[k][i] - uv[0][i]) * (x1 - x[0]) * (y[3] - y[0]) + (uv[3 - k][i] - uv[0][i]) * (y1 - y[0]) * (x[3] - x[0]);
+                const s32 part = second ? (uv[3 - k][i] - uv[3][i]) * (area - across) + (uv[k][i] - uv[3][i]) * (area - down)
+                                     : (uv[k][i] - uv[0][i]) * across + (uv[3 - k][i] - uv[0][i]) * down;
 
                 tie |= part % area != 0 && 2 * part % area == 0;
             }
@@ -883,9 +884,14 @@ static void case_ties(void) {
     /* twice as large: every odd column or line: 64 x 64 less the 32 x 32 where both are even */
     CHECK(marked(10, 10, 64, 64, 0, 0, 32, 32, 32, ~0u) == 64u * 64u - 32u * 32u, "twice");
     CHECK(marked(10, 10, 64, 32, 0, 0, 32, 32, 32, ~0u) == 32u * 32u, "twice as wide");
-    /* corners that are no even stretch: nothing */
-    CHECK(marked(10, 10, 64, 64, 0, 0, 32, 32, 30, ~0u) == 0, "uneven corners");
-    puts("ties: 6 quads as worked out");
+    /* the airship's one column in the story after a GAME OVER, 65 texels for 6 lines, corner 3 six texels lower: line 3 only (158 1/2) */
+    CHECK(marked(312, 59, 1, 6, 41, 126, 9, 65, 71, 62) == 1, "the airship");
+    /* 4 x 4, v 0 to 2 on the left: lines 1 and 3 of the first triangle, 4 + 2 pixels. The second has 3 pixels more, (2,3) (3,2) (3,3):
+     * with v 3 at corner 3 they are at 1 3/4, 1 1/4 and 2, no tie, though the first triangle's rule would give 1 1/2, 1 and 1 1/2 */
+    CHECK(marked(10, 10, 4, 4, 0, 0, 0, 2, 3, ~0u) == 6, "uneven corners");
+    /* with v 4 there: 2, 1 1/2 and 2 1/2, two ties more */
+    CHECK(marked(10, 10, 4, 4, 0, 0, 0, 2, 4, ~0u) == 8, "uneven corners, ties in both halves");
+    puts("ties: 8 quads as worked out");
 }
 
 /* The time of a frame as the player waits for it: the captured frame's commands drawn, the picture shown and the graphics device
