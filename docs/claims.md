@@ -1056,6 +1056,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-rowproofp3afix1 r1: tools/rowproof.py, tests/test_rowproof.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | released |
 | swfix | m7-fbcensus20afix1 r1: m7-fbcensus20afix1 r1 (mml-m7-fbcensus20afix1-r1, 2026-12-22, BASE `c00291496c`): `docs/claims.md` (own row), `src/pc/gpu/fbcensus.c` and `src/pc/gpu/fbcensus.h` (the stage in the row key; every VRAM access split into the regions it touches by one function), `tests/fbcensus_driver.c` and `tests/test_vk_fbcensus.py` (the stage test, the regions against the software GPU, malformed stage entries, the carried helper tests), `tests/test_gitrec_guard.py` (allow rows if the reader changes), `tools/pc/vk_fbcensus.py` (format 2, every stage entry checked), `docs/design-2.0/renderer-plan.md`, `docs/design-2.0/renderer.md`, `docs/commands/pc.md`, `docs/commands.md`, `docs/pc-port.md` (the census result again); local test: lane tip (orchestrator) | released |
+| vkscale-p3 | m7-vkscalep3a r1: docs/claims.md (own row), tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, docs/commands/pc.md, local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
