@@ -389,18 +389,30 @@ def hidden(lines):
 def turn_sheet(sweep):
     if [line for line in sweep if line.startswith("TOTAL ")] != ["TOTAL 0 0"]:
         raise ValueError("unexpected shot in turn sheet")
-    sheet = [line.split()[1:5] for line in sweep if line.startswith("VIEW ")
+    sheet = [line.split()[1:] for line in sweep if line.startswith("VIEW ")
              and 1410 <= int(line.split()[1]) <= 1445]
-    if [row[:2] for row in sheet] != [[str(t), "4"] for t in range(1410, 1446)]:
+    if (any(len(row) != 20 for row in sheet)
+            or [row[:2] for row in sheet] != [[str(t), "4"] for t in range(1410, 1446)]):
         raise ValueError("missing turn view")
+    sheet = [row[:4] for row in sheet]
     depths = [tuple(map(int, line.split()[1:])) for line in sweep if line.startswith("DEPTH ")]
     if [t for t, n in depths] != list(range(1349, FRAMES+1)):
         raise ValueError("missing turn depth")
+    previous = None
+    steps = set()
     for t, _, x, y in sheet:
         depth = depths[int(t)-1349][1]
         if depth < 0:
             raise ValueError(f"no probe at {t}")
-        print("TURN", t, int(x), int(y), depth)
+        steps.add(depth)
+        point = int(x), int(y)
+        if previous is not None and math.dist(previous, point) > 4:
+            raise ValueError(f"turn jump at {t}")
+        previous = point
+    if len(steps) < 2:
+        raise ValueError("no change in probe depth")
+    for t, _, x, y in sheet:
+        print("TURN", t, int(x), int(y), depths[int(t)-1349][1])
 
 
 def trial(slot, offset, tilt, turn=0):
@@ -433,7 +445,10 @@ def trial(slot, offset, tilt, turn=0):
         sweep = replay(slot, True, offset, tilt, fire=False)
         chain(sweep, offset)
         turn_sheet(sweep)
-        for bad in (on, [line for line in sweep if not line.startswith("VIEW 1411 ")],
+        for bad in (on, ["VIEW 1411 4 0 0 " + line.split(" ", 5)[5]
+                         if line.startswith("VIEW 1411 ") else line for line in sweep],
+                    [line.rsplit(" ", 1)[0] + " 10" if line.startswith("DEPTH ") else line for line in sweep],
+                    [line for line in sweep if not line.startswith("VIEW 1411 ")],
                     [line for line in sweep if not line.startswith("DEPTH 1411 ")]):
             try:
                 turn_sheet(bad)
@@ -444,6 +459,12 @@ def trial(slot, offset, tilt, turn=0):
     limit(result[0])
     spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
     t, k = map(int, spawn[1:3])
+    try:
+        measure(on, slot, 0 if stage else 14)
+    except ValueError as exc:
+        print("planted wrong stage:", exc)
+    else:
+        raise ValueError("accepted a different stage")
     if slot == 2:
         no_enemy = [line.rsplit(" ", 1)[0] + " 0" if line.startswith("SHOT ") else line for line in on]
         try:
