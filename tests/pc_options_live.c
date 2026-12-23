@@ -5,13 +5,16 @@
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
  *     STATE~KEY   KEY every 16 passes until the game is there        @N~KEY:P    KEY in 4 passes of 8, for P passes
- *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.ppm: the next picture in the window
+ *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
+ *     +KEY        down until the word -                             -           lets go of every key
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
+#include "../features/options/option_table.h"
 #include "clock.h"
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "mojislot.h"
 #include "plwork.h"
+#include "png.h"
 #include "taskrec.h"
 #include "video.h"
 #include <SDL3/SDL.h>
@@ -55,7 +58,7 @@ static int there(const char *state) {
     if (strcmp(state, "closed") == 0) return !options_up();
     if (strcmp(state, "game") == 0) return !at_title;
     if (strcmp(state, "scene") == 0) return !at_title && Game_work[0] == 3 && D_800C4C48[0] != 0;
-    if (strcmp(state, "text") == 0) return free && window_up();
+    if (strcmp(state, "text") == 0) return !at_title && Game_work[0] == 3 && window_up();
     if (strcmp(state, "free") == 0) return free;
     if (strcmp(state, "play") == 0) return free && !window_up();
     if (strcmp(state, "menu") == 0) return Game_work[0] == 4 && window_up() && !options_up();
@@ -109,11 +112,19 @@ static u32 cells(void) {
 }
 
 static void say(const char *kind, const char *name) {
+    static const PcOptionId ids[] = {PC_OPT_BUTTON_PICTURES, PC_OPT_RUN_AND_SHOOT, PC_OPT_FAST_LOADING, PC_OPT_SAVE_ANYWHERE,
+                                     PC_OPT_PLAY_TIMER,      PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT};
     const PL_WORK *pl = (const PL_WORK *)Player_work;
+    char options[8];
+    size_t i;
 
-    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d cells=%08x overlay=[%s]\n", kind, name,
+    for (i = 0; i < 7; i++) options[i] = (char)('0' + pc_option(ids[i]));
+    options[i] = '\0';
+
+    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
+           "cells=%08x overlay=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, cells(), overlay);
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, cells(), overlay);
     fflush(stdout);
 }
 
@@ -133,6 +144,14 @@ static int step(char *word) {
         return shot[0] == '\0';
     }
     if (word[0] == '.') return began > atoi(word + 1);
+    if (word[0] == '+') {
+        press(word + 1);
+        return 1;
+    }
+    if (word[0] == '-') {
+        release();
+        return 1;
+    }
     if (word[0] == '@') {
         char text[64];
         int passes;
@@ -243,7 +262,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
         SDL_Surface *s, *rgb;
         char path[512];
         FILE *f;
-        int w, h, y;
+        int w, h;
 
         SDL_GetRenderLogicalPresentation(r, &w, &h, &mode);
         SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
@@ -252,10 +271,9 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
         rgb = s != NULL ? SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGB24) : NULL;
         if (rgb == NULL) exit(9);
         if (folder != NULL) {
-            snprintf(path, sizeof(path), "%s/%s.ppm", folder, shot);
+            snprintf(path, sizeof(path), "%s/%s.png", folder, shot);
             if ((f = fopen(path, "wb")) == NULL) exit(9);
-            fprintf(f, "P6\n%d %d\n255\n", rgb->w, rgb->h);
-            for (y = 0; y < rgb->h; y++) fwrite((const u8 *)rgb->pixels + y * rgb->pitch, 3, (size_t)rgb->w, f);
+            if (rgb->pitch != rgb->w * 3 || pc_png_write_rgb(f, rgb->pixels, (u32)rgb->w, (u32)rgb->h) != 0) exit(9);
             fclose(f);
         }
         SDL_DestroySurface(rgb);
