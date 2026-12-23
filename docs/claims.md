@@ -1073,6 +1073,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-vkspeed20afix1 r1: src/pc/gpu/vk/gpu_vk.c, tests/vk_speed.c, tests/vk_cost.h, tools/pc/vk_speed.sh, docs/commands/pc.md (V14), local test: lane tip (orchestrator) | released |
 | swfix | m7-fbcensus20afix1 r1: m7-fbcensus20afix1 r1 (mml-m7-fbcensus20afix1-r1, 2026-12-22, BASE `c00291496c`): `docs/claims.md` (own row), `src/pc/gpu/fbcensus.c` and `src/pc/gpu/fbcensus.h` (the stage in the row key; every VRAM access split into the regions it touches by one function), `tests/fbcensus_driver.c` and `tests/test_vk_fbcensus.py` (the stage test, the regions against the software GPU, malformed stage entries, the carried helper tests), `tests/test_gitrec_guard.py` (allow rows if the reader changes), `tools/pc/vk_fbcensus.py` (format 2, every stage entry checked), `docs/design-2.0/renderer-plan.md`, `docs/design-2.0/renderer.md`, `docs/commands/pc.md`, `docs/commands.md`, `docs/pc-port.md` (the census result again); local test: lane tip (orchestrator) | released |
 | lane8 | m7-vkspeed20afix2 r1: tools/pc/vk_speed.sh, tests/vk_speed.c, docs/commands/pc.md (V14), local test: lane tip (orchestrator) | released |
+| vk-speed | m7-vkspeed20afix3 r1: tools/pc/vk_speed.sh, tools/pc/vk_speed.py, tools/pc/vk_speed_plants.py, docs/commands/pc.md (V14), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
