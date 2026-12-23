@@ -5,7 +5,7 @@
  *
  * free: Mega Man answers the buttons. options, page, row: the Options screen is up, and where in it. option: what the table says of "Fix flicker";
  * wrap: what the game's GPU does. wall, with FLICK_WALL=1: whether a wall below the screen, sent to that GPU in every pass once the options of
- * the pass are read and before the game draws, painted a pixel; it stays in the lower buffer, which the game paints over. And one line for each
+ * the pass are read and before the game draws, painted a pixel (-1: not tried); it stays in the lower buffer, which the game paints over. And one line for each
  * load, so that a pass has its moment `cd:N+K`: K = 1 at pass P.
  *
  *     LOAD pass=P cd=N */
@@ -13,6 +13,12 @@
 #include "plwork.h"
 #include "taskrec.h"
 #include "../src/pc/features/options/options_menu.h"
+
+/* wrap_probe.c gives these names to its second GPU; here they are the game's own */
+#undef gpu_soft_gp0
+#undef gpu_soft_xfer_pending
+u32 gpu_soft_gp0(const u32 *words, u32 count);
+int gpu_soft_xfer_pending(void);
 
 extern u8 Game_work[], D_800C4C48[];
 extern s8 Game_stage, D_800C1B61[];
@@ -26,6 +32,7 @@ static int wall(void) {
     GpuSoftEnv env;
     u32 x, y, painted = 0;
 
+    if (gpu_soft_xfer_pending()) return -1;     /* the words would go into the picture that is being sent: no answer, and the test fails */
     gpu_soft_env(&env);
     gpu_soft_gp0(black, 3);
     gpu_soft_gp0(lower, 4);

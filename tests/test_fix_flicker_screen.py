@@ -57,6 +57,7 @@ VISIT = [(0, "START"), (122, "UP,4"), (152, "UP,4"), (182, "CROSS"), (250, "R2,4
 TITLE = [(400, "START"), (480, "DOWN,4"), (540, "DOWN,4"), (600, "CROSS"), (640, "R2,4"), (660, "R2,4"),
          *[(680 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "CROSS"])], (800, "TRIANGLE"), (860, "UP,4"), (900, "UP,4"), (1000, "START")]
 VISIT_AT, SHIFT = 13500, 403     # the visit, in the fight with the first boss, and the passes the game stands still for it (the survey below prints both)
+FREE_AT = 1300      # START in the first room of a new game
 BOSS_END, DOOR_END = 14760 + SHIFT, 6500
 # load, first and last pass after it: docs/design-2.0/flicker.md, "The spots", found by the flicker capture. Its cd:56 is cd:60 here: the visit loads four times
 SCENES = {"door": [(12, 952, 998), (12, 1452, 1538)], "boss": [(60, 35, 77), (60, 269, 491), (60, 541, 643), (60, 786, 958)]}
@@ -112,10 +113,10 @@ def runs(tmp_path_factory):
     folder = tmp_path_factory.mktemp("flicker")
     program = build(folder)
     boss, title = boss_presses(VISIT_AT, SHIFT), title_presses()
-    free = [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < 720], *[(720 + p, b) for p, b in sorted([*VISIT, (370, "CROSS,4"), (390, "CROSS,4")])]]]
+    free = [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < 720], *[(FREE_AT + p, b) for p, b in sorted([*VISIT, (370, "CROSS,4"), (390, "CROSS,4")])]]]
     wanted = {("boss", "on"): (boss, BOSS_END, "off"), ("boss", "off"): (boss, BOSS_END, "on"),
               ("door", "on"): (title, DOOR_END, "off"), ("door", "off"): (title, DOOR_END, "on"),
-              ("title", "fresh"): (title_presses((760, "CROSS,4"), (780, "CROSS,4")), 4300, None), ("start", "fresh"): (free, 1400, None)}
+              ("title", "fresh"): (title_presses((760, "CROSS,4"), (780, "CROSS,4")), 4300, None), ("start", "fresh"): (free, FREE_AT + 680, None)}
 
     def one(name):
         presses, frames, before = wanted[name]
@@ -168,6 +169,7 @@ def test_the_named_scenes_after_the_switch(runs, where):
 
 if __name__ == "__main__":      # FOLDER PASS...: does the replay still beat the first boss with the visit at this pass?
     folder = Path(sys.argv[1]).resolve()
+    folder.mkdir(parents=True, exist_ok=True)
     program = build(folder)
 
     def survey(at):
