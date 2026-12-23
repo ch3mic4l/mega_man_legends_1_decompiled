@@ -155,6 +155,18 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
     return __real_SDL_RenderPresent(r);
 }
 
+/* "45,100,150": the first picture at or after each of these vblanks of the scene is taken; pictures do not come at every vblank. */
+static int due(u32 before, u32 t) {
+    const char *p = text("PROMPT_SHOT_AT", "");
+    unsigned at;
+    int n;
+
+    for (; sscanf(p, "%u%n", &at, &n) == 1; p += n + (p[n] == ',')) {
+        if (before < at && t >= at) return 1;
+    }
+    return 0;
+}
+
 /* The widest name an input can have, in the game's pixels. */
 static void widest(const PcOverlayFont *font) {
     char name[PC_OVERLAY_MAX_TEXT], most[PC_OVERLAY_MAX_TEXT] = "";
@@ -183,7 +195,6 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     u32 pass = pc_hooks_frames_completed(), t = pc_clock_vblanks() - began;
     PcSkipState state = pc_skip_state();
     int i, status = 0;
-    char key[32];
 
     if (trace == NULL) trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
     if (trace == NULL) abort();
@@ -213,8 +224,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     }
     fprintf(trace, " ram=%08x picture=%08x\n", hash(ps1ram, PS1_RAM_SIZE), hash(rgb, (size_t)w * h * 3));
 
-    snprintf(key, sizeof(key), ",%u,", t);
-    if (began != 0 && last != t && strstr(text("PROMPT_SHOT_AT", ""), key) != NULL) {
+    if (began != 0 && due(last, t)) {
         int ww, wh, count;
         SDL_Window **windows = SDL_GetWindows(&count);
 
@@ -231,7 +241,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         status |= __real_pc_video_present(v, rgb, w, h, err, n);
         shot = NULL;
     }
-    last = t;
+    last = began != 0 ? t : 0;
     if (began != 0 && over == 0 && !D_800C4C48[0]) over = pc_clock_vblanks();
     if (began != 0 && (t >= strtoul(text("PROMPT_END", "4000000000"), NULL, 10) ||
                        (over != 0 && pc_clock_vblanks() - over >= strtoul(text("PROMPT_AFTER", "4000000000"), NULL, 10)))) {

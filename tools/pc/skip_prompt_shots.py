@@ -103,6 +103,12 @@ def faults(trace):
     return out
 
 
+def not_taken(folder, asked):
+    """The vertical blanks asked for without a picture of their own, at them or up to 4 later: a list of lines."""
+    have = [int(p.name.split('-')[0]) for p in folder.glob('*-prompt.ppm')]
+    return [f'no picture at {t}' for t in asked if not any(t <= h <= t + 4 for h in have)]
+
+
 def to_png(ppm, png):
     data = ppm.read_bytes()
     head = re.match(rb'P6\n(\d+) (\d+)\n255\n', data)
@@ -118,6 +124,8 @@ def to_png(ppm, png):
 
 def compare(off, on):
     """(verdict, detail) of one route. PROMPT: equal up to the first picture with the prompt, which a Start press of the route's own brought up."""
+    if not off or not on:
+        return 'FINDING', 'a run without pictures'
     bad = faults(on) + (['the prompt is drawn with the option off'] if any(r['drawn'] for r in off) else [])
     if bad:
         return 'FINDING', '; '.join(bad[:3])
@@ -142,6 +150,7 @@ def main(argv=None):
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--timeout', type=float, default=1800)
     a = ap.parse_args(argv)
+    asked = [int(t) for t in a.at.split(',')]
     routes = a.untouched if a.untouched is not None else a.off_traces
     if a.untouched is None and a.out is None:
         ap.error('--out is needed')
@@ -165,13 +174,13 @@ def main(argv=None):
                 folder = scratch / name
                 folder.mkdir()
                 try:
-                    run(commands[route], folder / 'trace', timeout=a.timeout, **{'SCENE': scene, 'HOLD': HALF, 'SHOTS': folder, 'SHOT_AT': f',{a.at},',
-                                                                             'END': max(map(int, a.at.split(','))) + 5, 'SCALE': 3, **told})
+                    run(commands[route], folder / 'trace', timeout=a.timeout, **{'SCENE': scene, 'HOLD': HALF, 'SHOTS': folder, 'SHOT_AT': a.at,
+                                                                             'END': max(asked) + 5, 'SCALE': 3, **told})
                 except (RuntimeError, subprocess.TimeoutExpired) as why:
                     return name, [str(why)[-300:]]
                 for ppm in folder.glob('*-prompt.ppm'):
                     to_png(ppm, a.out / f'{name}-{ppm.name.split("-")[0]}.png')
-                return name, faults(rows(folder / 'trace'))
+                return name, not_taken(folder, asked) + faults(rows(folder / 'trace'))
             results = [('PASS' if not bad else 'FINDING', name, '; '.join(bad[:3])) for name, bad in pool.map(take, shots.items())]
         else:
             names = [name for name in known if not routes or name in routes]
@@ -185,7 +194,7 @@ def main(argv=None):
                     run(commands[name], trace, on, a.timeout, FROM='walk' if known[name] == 'play' else '')
                 except (RuntimeError, subprocess.TimeoutExpired) as why:
                     return str(why)[-300:]
-                return rows(trace) if a.untouched is not None else []
+                return rows(trace) if a.untouched is not None else [] if trace.stat().st_size else 'an empty trace'
             runs = dict(zip(arms, pool.map(play, arms)))
             results = []
             for name in names:

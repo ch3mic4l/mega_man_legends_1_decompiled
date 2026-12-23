@@ -182,7 +182,7 @@ def test_window_sizes_and_scaling(game):
     """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read."""
     with ThreadPoolExecutor(6) as pool:
         runs = dict(zip(WINDOWS, pool.map(lambda k: game(k.replace(":", ""), WINDOWS[k][1], HOLD=f"{START},60-150:{CROSS}", END=155,
-                                                         SHOT_AT=",148,149,150,", **WINDOWS[k][2]), WINDOWS)))
+                                                         SHOT_AT="148", **WINDOWS[k][2]), WINDOWS)))
     for name, (_, rows, out) in runs.items():
         fit, place, _ = WINDOWS[name]
         files = sorted(out.glob("*-prompt.ppm"))
@@ -257,6 +257,13 @@ def test_a_box_of_two_pictures_ago_counts():
     assert shots.faults([row(**boxes), row(show=0, drawn=None), row(show=0, drawn=None), row()]) == []
 
 
+def test_a_picture_that_was_not_taken_is_told(tmp_path):
+    for name in ("45-prompt.ppm", "104-prompt.ppm", "155-prompt.ppm", "150-plain.ppm"):
+        (tmp_path / name).touch()
+    assert shots.not_taken(tmp_path, [45, 100]) == []
+    assert shots.not_taken(tmp_path, [45, 100, 150]) == ["no picture at 150"]
+
+
 def test_compare():
     plain = [row(show=0, drawn=None, ring=0.0, progress=0.0, ram=str(i)) for i in range(9)]
     assert shots.compare(plain, plain)[0] == "PASS"
@@ -265,6 +272,7 @@ def test_compare():
     assert shots.compare(plain, other)[0] == "FINDING"
     assert shots.compare(plain, plain[:5] + [row(ram="z")] * 4)[0] == "PROMPT"
     assert shots.compare([row()] + plain[1:], plain)[0] == "FINDING"
+    assert shots.compare([], [])[0] == shots.compare(plain, [])[0] == shots.compare([], plain)[0] == "FINDING"
 
 
 def test_pictures_stay_out_of_the_repository(capsys):
