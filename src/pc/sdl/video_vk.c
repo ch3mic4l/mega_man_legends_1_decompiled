@@ -13,10 +13,20 @@ struct PcVideoVk {
     u32 steady;     /* pictures since the last restart */
 };
 
+#ifdef _WIN32
+void pc_win_vk_no_dialogs(void);    /* src/pc/win/vk_loader_win.c */
+#endif
+
 int pc_video_vk_wanted(void) {
     const char *v = getenv("MML_VK_PRESENT");
+    int wanted = v != NULL && *v != '\0' && SDL_strcmp(v, "0") != 0;
 
-    return v != NULL && *v != '\0' && SDL_strcmp(v, "0") != 0;
+#ifdef _WIN32
+    if (wanted) {
+        pc_win_vk_no_dialogs();     /* here, because SDL opens the loader before us, when it makes the window */
+    }
+#endif
+    return wanted;
 }
 
 static int make_surface(void *user, void *instance, uint64_t *surface) {

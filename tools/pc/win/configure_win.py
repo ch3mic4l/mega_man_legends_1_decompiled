@@ -74,6 +74,9 @@ LAUNCHER_IMGUI = ["imgui", "imgui_draw", "imgui_tables", "imgui_widgets", "backe
 LAUNCHER_CXX = ["-m64", "-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections"]
 # the release program (m7-relpath1fix1): build/win/release/pc_game.exe, as build/pc/release/pc_game on Linux
 PCGAME_RELEASE = "release/" + cp.PCGAME_NAME
+# with MML_VK=1 (m7-winvk20a): the presenter's test program, and the stand-in Vulkan loaders by name with their compiler flags
+VKTEST_NAME = "pc_vkpresenttest"
+VK_FAKES = {"fakevk": "", "fakevk_noentry": "-DNO_ENTRY"}
 WIN_RT_TESTS = [("gtetest", cp.GTETEST_NAME), ("datatest", cp.DATATEST_NAME), ("sputest", cp.SPUTEST_NAME)]
 
 
@@ -280,6 +283,15 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     for key, name in [("padinput", cp.PADINPUT_NAME), ("videotest", cp.VIDEOTEST_NAME), ("xaplay", cp.XAPLAY_NAME)]:
         program(name, objects(src[key], lambda rel: rt_flags + [root_define, sdl_inc], order_only=sdl_stamp[1]),
                 [libpcsdl, libpcrt], with_syms=False, with_sdl=True)
+    if vk:
+        # m7-winvk20a: the presenter's test and the stand-in loaders for its failure paths (tools/pc/win/vk_run.py --failures). The DLLs are
+        # inputs of that run only: they stay out of `all` and out of the programs' folders (win_check.sh refuses a DLL there).
+        program(VKTEST_NAME, objects(["tests/pc_vkpresent.c"], lambda rel: rt_flags + [sdl_inc, "-DWITH_VULKAN"], order_only=sdl_stamp[1]),
+                [libpcsdl, libpcrt], with_syms=False, with_sdl=True)
+        n.rule("link_dll", command=f"{tc}gcc -m64 -std=gnu17 -O2 {' '.join(cp.OWN_WARN)} -isystem {vk['sdk']}/include $defs -shared "
+                                   f"-static-libgcc -o $out $in", description="DLL $out")
+        n.build("vktest", "phony", [edge(f"{b}/vktest/{name}.dll", "link_dll", "tests/vk_fake_loader.c", variables={"defs": defs})
+                                    for name, defs in VK_FAKES.items()])
     # winpaths1: native filesystem controls (synthetic files only).
     # It links pc_game's resources too: the manifest's UTF-8 code page is part of what it tests (m7-win20a).
     path_objs = objects(["src/pc/win/paths_test_win.c"], lambda rel: rt_flags) + [f"{b}/obj/src/pc/game/user_paths.o", f"{b}/obj/src/pc/game/user_config.o", icon_o]

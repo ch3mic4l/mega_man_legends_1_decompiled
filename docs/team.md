@@ -55,7 +55,7 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
   with the job id while it runs, then per lint its exit code and last lines; `MJS GAP:` lines for a failed submit, a job that ended
   failed/lost/cancelled, a wait timeout or a missing lint). The reviewer reads the file (the reviewer sandbox cannot fetch MJS logs);
   `servbot show REVIEW` prints a `reviewrangelint` line. While the file is PENDING the review prompt names ONE waiter on its job
-  (`review_rangelint_wait` in `config/servbot.yaml`: `mjswake.py JOB`), not the old `tail --pid` wait; no job id or no result after it is an
+  (`review_rangelint_wait` in `config/servbot.yaml`: `mjswake.py --out /dev/null JOB`, `docs/lane-rules.md` "Lean reviews"), not the old `tail --pid` wait; no job id or no result after it is an
   MJS GAP for the reviewer. Coders still run their own lints. A collector killed by a dispatcher restart or a
   reboot is re-adopted when the dispatcher starts (m7-revlintcollect1): the same job is collected (no second submit) within the 5400 s from the first start.
 - **Farm retired (user 2026-12-01):** `make pc-test` / `make pc-san-test` and every other heavy or long job run in MJS (C20; MJS

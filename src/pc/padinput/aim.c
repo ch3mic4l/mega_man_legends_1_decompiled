@@ -267,9 +267,15 @@ static void test_ignored(void) {
     motion(0, -7);
     game_pass(PLAY, 0);
     CHECK(aim_is(0x0801, 7));
+    pc_input_scheme(0);
     pc_aim_set(0);
+    pc_input_scheme(1);
     pc_aim_set(1);
     CHECK(aim_is(0x0801, 0));
+    PcAimCrosshair reset;
+    pc_aim_crosshair(&reset);
+    CHECK(!reset.shown);
+    pc_input_scheme(0);
 }
 
 /* A fraction of a unit never crosses a pass that did not read the pad (the m7-aim20a review's finding 1); between passes that read it, it

@@ -210,6 +210,53 @@ def test_a_changed_preprocessor_line_or_character_is_refused(lane, old, new):
     lane.refused("src/m.c")
 
 
+PLACES = {
+    "code": "int v = 1 @;\n",
+    "comment": "/* a @ b */\n",
+    "line comment": "// a @ b\n",
+    "string": 'char *s = "a@b";\n',
+    "character": "int c = 'a@b';\n",       # not '@': `??` + `?` would make the quote's trigraph
+    "directive": "#define M(x) x @\n",
+    "include": "#include <a@b.h>\n",
+    "first bytes": "@\n",
+    "last bytes": "int v; //@",
+}
+TRIGRAPHS = ["??=", "??/", "??'", "??(", "??)", "??!", "??<", "??>", "??-"]     # ISO C99 5.2.1.1: these nine and no other
+
+
+def says_trigraph(text):
+    try:
+        list(rs.c_tokens(text))
+    except rs.Unread as error:
+        return "a trigraph" in str(error)
+    return False
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_the_nine_trigraphs_are_unread_wherever_they_stand(place):
+    """m7-smalltools20a: `??` before any other character, one `?`, and a `??` broken by a space or a line are no trigraph."""
+    assert len(set(TRIGRAPHS)) == 9
+    assert [t for t in TRIGRAPHS if not says_trigraph(PLACES[place].replace("@", t))] == []
+    others = [chr(c) for c in range(32, 127) if "??" + chr(c) not in TRIGRAPHS] + ["\t", "\n", "é"]
+    near = ["??" + c for c in others] + ["?" + t[2] for t in TRIGRAPHS] + ["? " + t[1:] for t in TRIGRAPHS] + ["?\\\n" + t[1:] for t in TRIGRAPHS]
+    assert len(others) == 95 - 9 + 3
+    assert [t for t in near if says_trigraph(PLACES[place].replace("@", t))] == []
+
+
+@pytest.mark.parametrize("where", ["old", "new", "both"])
+@pytest.mark.parametrize("suffix", [".c", ".h", ".inc"])
+def test_a_trigraph_on_either_side_refuses_the_commit(lane, where, suffix):
+    for text, refused in [(t, True) for t in TRIGRAPHS] + [("??x", False)]:
+        mark = f"/* {text} */\n"
+        lane.put({"src/t" + suffix: (mark if where != "new" else "") + "int old_name;\n"})
+        git(lane.tree, "commit", "--allow-empty", "-qm", "t")          # the old side may be the last round's
+        lane.put({"src/t" + suffix: (mark if where != "old" else "") + "int new_name;\n"})
+        if refused:
+            lane.refused("src/t" + suffix, "a trigraph")
+        else:
+            assert lane.gate() == (0, None)
+
+
 def test_layout_and_names_around_preprocessor_lines_pass(lane):
     lane.put({"src/m.c": MACROS})
     git(lane.tree, "commit", "-qm", "macros")

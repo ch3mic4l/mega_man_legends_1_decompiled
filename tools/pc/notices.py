@@ -512,9 +512,10 @@ def generate(map_path, platform, sdl_build, mingw):
         sections += imgui_sections()
     fsr1 = fsr1_sections(comps)
     sections += fsr1
-    sections += vk_sections(comps)
+    vulkan = vk_sections(comps)
+    sections += vulkan
     sections += toolchain_sections(comps, platform, mingw)
-    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps) + (", fsr1" if fsr1 else "")
+    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps) + (", fsr1" if fsr1 else "") + (", vulkan-headers" if vulkan else "")
     text = HEADER.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)
     bad = host_paths(text, sdl_build, mingw)
     if bad:

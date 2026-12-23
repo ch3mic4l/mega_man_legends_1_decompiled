@@ -1,0 +1,167 @@
+"""tools/pc/win/vk_run.py: what it stages for the Windows steps and how it judges their logs (MJS faked), and its PowerShell scripts' text."""
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+WIN = ROOT / 'tools/pc/win'
+sys.path.insert(0, str(WIN))
+import vk_run  # noqa: E402
+
+DIR = r'C:\MML1\mml-test'
+GOOD = {'vkfail': ['vkfail: plain: ok no-device: ok', 'vkfail: PASS (1 starts, 0 failed)'],
+        'vkrun': ['vkrun: control: window: ok', 'vkrun: PASS (1 checks, 0 failed)', 'vkrun-exit: 0']}
+BAD = {
+    'a failed check': lambda tag: [f'{tag}: x: y: FAIL', f'{tag}: FAIL (1 checks, 1 failed)', 'vkrun-exit: 1'],
+    'a failed check under a PASS': lambda tag: [f'{tag}: x: y: FAIL (exit 3)', f'{tag}: PASS (1 checks, 0 failed)', 'vkrun-exit: 0'],
+    'no verdict': lambda tag: [f'{tag}: x: y: ok', 'vkrun-exit: 0'],
+    'two verdicts': lambda tag: [f'{tag}: PASS (1 checks, 0 failed)'] * 2 + ['vkrun-exit: 0'],
+    'no output': lambda tag: [],
+}
+
+
+@pytest.fixture
+def built(tmp_path, monkeypatch):
+    build = tmp_path / 'build/win'
+    (build / 'vktest').mkdir(parents=True)
+    for name in ('pc_game.exe', 'pc_vkpresenttest.exe'):
+        (build / name).write_bytes(b'MZ' + vk_run.VK_MARK)
+    monkeypatch.setattr(vk_run.rr, 'BUILD', build)
+    monkeypatch.setattr(vk_run, 'OUT', build / 'vkrun')
+    return build
+
+
+def fake_step(monkeypatch, rc, log):
+    seen = []
+
+    def step(label, wdir, lines, **kw):
+        seen.append((label, wdir, lines, kw))
+        for path in kw.get('outputs', {}).values():
+            if rc == 0:
+                with zipfile.ZipFile(path, 'w') as z:
+                    z.writestr('vulkan-title-window.png', b'picture')
+        return rc, log
+    monkeypatch.setattr(vk_run.rr.win, 'step', step)
+    return seen
+
+
+def test_failures_step(built, monkeypatch):
+    seen = fake_step(monkeypatch, 0, GOOD['vkfail'])
+    assert vk_run.main(['--dir', DIR, '--failures', '--rerun']) == 0
+    (label, wdir, lines, kw), = seen
+    assert (label, wdir) == ('vkfail', DIR) and lines[-1].endswith(r'-File bin\vk_failures.ps1') and kw['rerun']
+    assert not kw.get('desktop') and not kw.get('home_only')       # no screen and no disc
+    assert set(kw['inputs']) == {'bin/pc_vkpresenttest.exe', 'bin/vk_failures.ps1', 'vk/vk_failures.txt', 'vk/fakevk.dll', 'vk/fakevk_noentry.dll'}
+    assert not any(vk_run.rr.DISC == path for path in kw['inputs'].values())
+
+
+def test_the_programs_of_a_build_job(built, tmp_path, monkeypatch):
+    other = tmp_path / 'job/win'
+    other.mkdir(parents=True)
+    seen = fake_step(monkeypatch, 0, GOOD['vkrun'])
+    args = ['--dir', DIR, '--window', '--build', str(other)]
+    assert vk_run.main(args) == 2 and seen == []        # never the programs of build/win instead
+    (other / 'pc_game.exe').write_bytes(b'MZ job' + vk_run.VK_MARK)
+    assert vk_run.main(args) == 0 and seen[0][3]['inputs']['bin/pc_game.exe'] == other / 'pc_game.exe'
+
+
+def test_window_step(built, monkeypatch, capsys):
+    old = built / 'vkrun/old.png'
+    old.parent.mkdir()
+    old.write_bytes(b'an earlier run')
+    seen = fake_step(monkeypatch, 0, GOOD['vkrun'])
+    assert vk_run.main(['--dir', DIR, '--window', '--seconds', '3']) == 0
+    (label, _, lines, kw), = seen
+    assert label == 'vkrun' and kw['desktop'] and kw['home_only'] and lines[0].endswith(r'-File bin\vk_run.ps1 -Seconds 3')
+    assert lines[1] == 'echo vkrun-exit: %errorlevel%' and lines[2] == 'ver >nul'
+    assert [p.name for p in (built / 'vkrun').iterdir()] == ['vulkan-title-window.png']
+    assert 'all passed' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('mode,tag', [('--failures', 'vkfail'), ('--window', 'vkrun')])
+@pytest.mark.parametrize('why', list(BAD))
+def test_a_log_without_a_clean_pass_fails(built, monkeypatch, mode, tag, why):
+    fake_step(monkeypatch, 0, BAD[why](tag))
+    assert vk_run.main(['--dir', DIR, mode]) == 1
+
+
+@pytest.mark.parametrize('mode,tag', [('--failures', 'vkfail'), ('--window', 'vkrun')])
+def test_a_failed_job_fails(built, monkeypatch, mode, tag):
+    fake_step(monkeypatch, 1, GOOD[tag])
+    assert vk_run.main(['--dir', DIR, mode]) == 1
+
+
+def test_window_script_that_exits_1_fails(built, monkeypatch):
+    """The step itself ends with 0 so that the pictures come back; the script's exit code still counts."""
+    fake_step(monkeypatch, 0, GOOD['vkrun'][:-1] + ['vkrun-exit: 1'])
+    assert vk_run.main(['--dir', DIR, '--window']) == 1
+
+
+@pytest.mark.parametrize('mode,name', [('--failures', 'pc_vkpresenttest.exe'), ('--window', 'pc_game.exe')])
+def test_a_program_without_vulkan_is_a_setup_error(built, monkeypatch, capsys, mode, name):
+    seen = fake_step(monkeypatch, 0, [])
+    (built / name).write_bytes(b'MZ')
+    assert vk_run.main(['--dir', DIR, mode]) == 2 and 'built without Vulkan' in capsys.readouterr().err
+    (built / name).unlink()
+    assert vk_run.main(['--dir', DIR, mode]) == 2 and 'is missing' in capsys.readouterr().err
+    assert seen == []
+
+
+def test_scheduler_and_folder_errors_are_setup_errors(built, monkeypatch, capsys):
+    def step(*a, **kw):
+        raise vk_run.rr.win.SetupError('MJS submit failed')
+    monkeypatch.setattr(vk_run.rr.win, 'step', step)
+    assert vk_run.main(['--dir', DIR, '--failures']) == 2
+    assert vk_run.main(['--dir', r'C:\Users\me', '--failures']) == 2 and 'task folder' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('args', [[], ['--failures', '--window'], ['--window', '--seconds', '0'], ['--window', '--seconds', '6']])
+def test_usage(args):
+    with pytest.raises(SystemExit) as err:
+        vk_run.main(['--dir', DIR, *args])
+    assert err.value.code == 2
+
+
+def test_the_mark_is_in_the_source():
+    assert vk_run.VK_MARK.decode() in (ROOT / 'src/pc/gpu/vk/vk_device.c').read_text()
+
+
+@pytest.mark.parametrize('name', ['vk_run.ps1', 'vk_failures.ps1'])
+def test_scripts_are_ascii_and_hide_no_parameter(name):
+    """Windows PowerShell reads a file without a mark in the PC's own code page; its variable names have no case."""
+    text = (WIN / name).read_text(encoding='ascii')
+    code = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith('#'))
+    spelling = {}
+    for used in re.findall(r'\$(?:script:)?(\w+)', code):
+        spelling.setdefault(used.lower(), set()).add(used)
+    assert {k: v for k, v in spelling.items() if len(v) > 1} == {}
+
+
+def test_the_failure_script_handles_every_loader_and_outcome():
+    text = (WIN / 'vk_failures.ps1').read_text()
+    rows = [line.split('|') for line in (ROOT / 'tests/vk_failures.txt').read_text().splitlines() if line and not line.startswith('#')]
+    for word in {row[0].strip() for row in rows} | {row[3].strip() for row in rows}:
+        assert f"'{word}' {{" in text, word
+
+
+def test_the_window_script_waits_for_lines_the_game_prints():
+    text = (WIN / 'vk_run.ps1').read_text()
+    waits = re.findall(r"Wait-Line \$log '([^']+)'", text)
+    said = ['pc_game: dumped moment cd:9+400 (320x240) to x.ppm: pass=3817 cd=9 since=400',
+            'pc_game: stage visit pass=3818 stage=0 win=20 area=0 play=0 input=0',
+            'pc_game: stage visit pass=7337 stage=0 win=19 area=0 play=1 input=0',
+            'pc_game: stage visit pass=7400 stage=0 win=19 area=1 play=1 input=0']
+    assert len(waits) == len(said) and all(re.search(w, line) for w, line in zip(waits, said))
+    assert '--dump-at cd:9+400 ' in text
+    source = (ROOT / 'src/pc/game/pc_main.c').read_text() + (ROOT / 'src/pc/game/frontend.c').read_text()
+    assert 'pc_game: dumped moment %s (' in source and 'pc_game: stage visit pass=%u stage=%d win=%u area=%d play=%d input=%d' in source
+
+
+def test_the_window_script_keeps_to_its_own_folders():
+    text = (WIN / 'vk_run.ps1').read_text()
+    for name in ('XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'HOME'):
+        assert f'$env:{name} = ' in text
+    assert 'APPDATA' not in text and 'USERPROFILE' not in text

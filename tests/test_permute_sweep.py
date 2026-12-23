@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 import pytest
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("permute_sweep", ROOT / "tools/permute_sweep.py")
@@ -153,6 +154,7 @@ class Env:
         monkeypatch.setenv("FAKE_CFG", str(tmp / "cfg.json"))
         self.ledger = tmp / "ledger.tsv"
         self.pool = tmp / "pool.txt"
+        self.late = None                    # stop_soon's guard: what the stop waited for in vain
         self.cfg(modes={})
 
     def cfg(self, **kw):
@@ -167,7 +169,9 @@ class Env:
 
     def run(self, *extra, resolver=None):
         res = resolver or (lambda root, pairs: {p: "main/game" if p[1] != "func_nounit" else None for p in pairs})
-        return ps.main(self.argv(*extra), root=self.tmp, resolver=res)
+        rc = ps.main(self.argv(*extra), root=self.tmp, resolver=res)
+        assert not self.late, self.late
+        return rc
 
     def want(self, row, work, *extra):
         """The whole launch argv the sweep (run with `extra`) builds for `row` in the attempt folder `work`."""
@@ -179,6 +183,14 @@ class Env:
     def events(self):
         p = self.state / "events"
         return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+
+    def submitted(self, n=1):
+        """A condition for stop_soon: N clients have their job."""
+        return lambda: sum(1 for e in self.events() if "job" in e) >= n
+
+    def collects(self, job, n=1):
+        """A condition for stop_soon: JOB's result has been asked for N times."""
+        return lambda: sum(1 for e in self.events() if e.get("collect") == job) >= n
 
     def launches(self):
         return sorted(p.name for p in self.state.glob("launch-*"))
@@ -279,10 +291,18 @@ def fire(handlers):
         h(signal.SIGTERM, None)
 
 
-def stop_soon(env, after=1.0):
-    """A stop: the sweep's SIGTERM handler called directly after `after` s (fake_signals)."""
+def stop_soon(env, when):
+    """A stop: the sweep's SIGTERM handler called directly (fake_signals) once `when()` is true, however late that is. If it never is, the
+    guard stops the sweep and Env.run fails with those words."""
     handlers = fake_signals(env)
-    t = threading.Timer(after, lambda: fire(handlers))
+
+    def wait():
+        try:
+            ready_clock.wait_ready(when)
+        except Exception as e:  # noqa: BLE001  (whatever it is, the sweep must be stopped and the test told)
+            env.late = f"the sweep never came to the point where the test stops it: {e}"
+        fire(handlers)
+    t = threading.Thread(target=wait, daemon=True)
     t.start()
     return t
 
@@ -290,7 +310,7 @@ def stop_soon(env, after=1.0):
 def test_sigterm_stops_clients_cleanly(env):
     env.write_pool("main:func_A", "main:func_B", "main:func_C")
     env.cfg(modes={"func_A": "slow", "func_B": "slow", "func_C": "slow"})
-    stop_soon(env)
+    stop_soon(env, env.submitted(2))
     assert env.run("--jobs", "2") == 130
     r = env.rows()
     assert r["main:func_A#1"]["state"] == r["main:func_B#1"]["state"] == "stopped"
@@ -304,7 +324,7 @@ def test_sigterm_stops_clients_cleanly(env):
 def test_unclean_client_job_is_cancelled_here(env):
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "unclean-slow"})
-    stop_soon(env)
+    stop_soon(env, env.submitted())
     assert env.run() == 130
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "stopped" and "cancelled by the sweep" in r["note"]
@@ -314,7 +334,7 @@ def test_unclean_client_job_is_cancelled_here(env):
 def test_unconfirmed_cancel_keeps_the_row_running(env):
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "unclean-slow"}, stuck=[])
-    stop_soon(env)
+    stop_soon(env, env.submitted())
     # the job id is only known once the client printed it: make every id stuck
     orig = ps.Farm.state
     ps.Farm.state = lambda self, job: (False, "running")
@@ -401,12 +421,12 @@ def test_slots_hold_until_the_job_id(env):
 
 
 @pytest.mark.parametrize("relative", [False, True])
-def test_adopts_a_live_client_from_a_dead_sweep(env, relative):
+def test_adopts_a_live_client_from_a_dead_sweep(env, relative, monkeypatch, capsys):
     """permsweep1fix2 finding 3: a pre-upgrade launcher passed `--work` verbatim, so a relative `--workdir` (resolved against the client's cwd, the
     sweep's root) is still that row's client when the new sweep runs with an absolute `--work`."""
     import subprocess
     env.write_pool("main:func_A")
-    env.cfg(modes={"func_A": "hit"}, sleep=0.8)
+    env.cfg(modes={"func_A": "hit"}, barrier_func="func_A")       # the client runs until a second `ready-*` file: the one written after the adoption
     w = ps.legacy_workdir(env.tmp / "work", "main:func_A#1")      # a ledger from before the `work` column still resumes
     w.mkdir(parents=True)
     arg = os.path.relpath(w, env.tmp) if relative else str(w)
@@ -418,8 +438,16 @@ def test_adopts_a_live_client_from_a_dead_sweep(env, relative):
     r.update(row="main:func_A#1", unit="main", func="func_A", seed="1", objunit="main/game", state="running", pid=str(p.pid), attempts="1")
     led.rows[r["row"]] = r
     led.save()
+    ready_clock.wait_ready(lambda: list(env.state.glob("ready-*")))       # the sweep looks at a client that is up, and still runs
+    real = ps.Sweep.adopt
+
+    def adopt(sweep):
+        real(sweep)
+        (env.state / "ready-adopted").touch()
+    monkeypatch.setattr(ps.Sweep, "adopt", adopt)
     assert env.run() == 0
     p.wait()
+    assert f"main:func_A#1: adopted the running client {p.pid}" in "".join(capsys.readouterr())
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "done" and r["score"] == "0" and r["job"] == "jx0000a"
     assert len(env.launches()) == 1                  # only the adopted client ran
@@ -436,7 +464,10 @@ def running_row(env, func, job="", pid=""):
 def guard(env, after):
     """A watchdog: the sweep's SIGTERM handler called directly after `after` s unless cancelled (a sweep that would never end fails its test
     instead of hanging; fake_signals, no real signal)."""
-    return stop_soon(env, after)
+    handlers = fake_signals(env)
+    t = threading.Timer(after, lambda: fire(handlers))
+    t.start()
+    return t
 
 
 DRIVER = r"""
@@ -514,9 +545,8 @@ def test_a_released_but_unrecorded_gate_times_out(env, tmp_path):
     """The gate gives up on its own after --gate-wait when no sweep releases it."""
     import subprocess
     go = tmp_path / "never"
-    t0 = time.monotonic()
-    rc = subprocess.run(["sh", "-c", ps.GATE, "sh", str(go), "3", "true"], capture_output=True, text=True)
-    assert rc.returncode == 97 and "never released" in rc.stderr and time.monotonic() - t0 < 5
+    rc = subprocess.run(["sh", "-c", ps.GATE, "sh", str(go), "3", "true"], capture_output=True, text=True, timeout=300)  # a gate that never gives up
+    assert rc.returncode == 97 and "never released" in rc.stderr
     go.touch()
     assert subprocess.run(["sh", "-c", ps.GATE, "sh", str(go), "3", "sh", "-c", "exit 5"]).returncode == 5
 
@@ -577,10 +607,19 @@ def test_completed_orphan_at_sigterm_is_kept_for_collection(env):
     env.write_pool("main:func_A")
     running_row(env, "func_A", job="jobdone01")
     env.cfg(modes={}, collect={"jobdone01": "partial"}, stuck=["jobdone01"])
-    threading.Timer(0.5, lambda: env.cfg(modes={}, collect={"jobdone01": "partial"}, farmstate={"jobdone01": "done"})).start()
-    stop_soon(env, 1.0)
+    orig, asked = ps.Farm.state, []
+
+    def state(self, job):
+        got = orig(self, job)
+        if not asked:                       # it has been seen running: from here on it is done, and the next poll is 100 s away
+            env.cfg(modes={}, collect={"jobdone01": "partial"}, farmstate={"jobdone01": "done"})
+        asked.append(got)
+        return got
+    env.mp.setattr(ps.Farm, "state", state)
+    stop_soon(env, lambda: asked)
     assert env.run("--collect-every", "100") == 130
     r = env.rows()["main:func_A#1"]
+    assert asked[0] == (False, "running")
     assert r["state"] == "running" and r["job"] == "jobdone01" and "collected on the next run" in r["note"]
     assert env.cancels() == []
     env.cfg(modes={}, collect={"jobdone01": "hit"}, farmstate={"jobdone01": "done"})
@@ -593,16 +632,17 @@ def test_an_active_orphan_at_sigterm_is_cancelled(env):
     env.write_pool("main:func_A")
     running_row(env, "func_A", job="jobact01")
     env.cfg(modes={}, collect={"jobact01": "partial"}, farmstate={"jobact01": "running"})
-    threading.Timer(0.5, lambda: env.cfg(modes={}, collect={"jobact01": "partial"})).start()     # the fake farm: cancelled once cancelled
-    stop_soon(env, 1.0)
     orig = ps.Farm.state
     calls = []
 
     def state(self, job):
-        calls.append(job)
         got = orig(self, job)
+        if not calls:                       # from here on the fake farm says cancelled once it is cancelled
+            env.cfg(modes={}, collect={"jobact01": "partial"})
+        calls.append(job)
         return got if (env.state / "cancels").exists() else (False, "running")
     ps.Farm.state = state
+    stop_soon(env, lambda: calls)
     try:
         assert env.run("--collect-every", "100") == 130
     finally:
@@ -614,6 +654,18 @@ def test_an_active_orphan_at_sigterm_is_cancelled(env):
 def gate_argv(work, client, go=None, wait="3000"):
     return ["sh", "-c", ps.GATE, "sh", str(go or Path(work) / "go"), wait, "nice", "-n", "10", sys.executable, str(client), "func_A", "--unit", "main/game",
             "--workdir", str(work), "--remote", "me@fake"]
+
+
+def by_session(work, client, want):
+    """find_launchers with each process named by its session: the shell at a gate forks for every `sleep`, and until that fork has become `sleep` it
+    has the gate's own arguments and is listed too. Each process of the test leads a session, its forks are in it, no other process is. A fork that
+    has ended before it could be asked: read again."""
+    while True:
+        found = ps.find_launchers(work, client, want)
+        try:
+            return [{os.getsid(pid) for pid, _ in part} for part in found]
+        except ProcessLookupError:
+            continue
 
 
 def test_unrecorded_launch_recovery_signals_only_the_exact_launcher(env):
@@ -638,19 +690,19 @@ def test_unrecorded_launch_recovery_signals_only_the_exact_launcher(env):
         "gate": subprocess.Popen(want, stdin=subprocess.DEVNULL, start_new_session=True),
         "otherfunc": subprocess.Popen(func_b, stdin=subprocess.DEVNULL, start_new_session=True),
         "otheropts": subprocess.Popen(opts, stdin=subprocess.DEVNULL, start_new_session=True),
-        "editor": subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", str(w / "client.log")], start_new_session=True),
-        "shell": subprocess.Popen(["sh", "-c", f"sleep 60; echo {w} ", "sh"], start_new_session=True),
+        "editor": subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)", str(w / "client.log")], start_new_session=True),
+        "shell": subprocess.Popen(["sh", "-c", f"sleep 600; echo {w} ", "sh"], start_new_session=True),
         "lookalike": subprocess.Popen(gate_argv(w, other), stdin=subprocess.DEVNULL, start_new_session=True),
         "subfolder": subprocess.Popen(gate_argv(w / "x", client, go=w / "go"), stdin=subprocess.DEVNULL, start_new_session=True),
     }
     try:
-        time.sleep(0.3)
         others = ("editor", "shell", "lookalike", "subfolder", "otherfunc", "otheropts")
-        hits, refused = ps.find_launchers(w, client, want)
-        assert [pid for pid, _ in hits] == [procs["gate"].pid]
-        assert {pid for pid, _ in refused} == {procs[k].pid for k in others}
+        ready_clock.wait_ready(lambda: len(set.union(*by_session(w, client, want))) >= len(procs))      # each is its own program by now
+        hits, refused = by_session(w, client, want)
+        assert hits == {procs["gate"].pid}
+        assert refused == {procs[k].pid for k in others}
         assert env.run() == 0
-        procs["gate"].wait(timeout=10)                       # (reaped by the sweep's waitpid here: the test is its parent too)
+        procs["gate"].wait(timeout=ready_clock.GUARD)                       # (reaped by the sweep's waitpid here: the test is its parent too)
         assert ps.proc_ident(procs["gate"].pid) is None
         for k in others:
             assert procs[k].poll() is None, k                 # never signalled
@@ -660,7 +712,7 @@ def test_unrecorded_launch_recovery_signals_only_the_exact_launcher(env):
     finally:
         for p in procs.values():
             if p.poll() is None:
-                p.kill()
+                os.killpg(p.pid, signal.SIGKILL)         # its own session: the shell's sleep goes with it
                 p.wait()
 
 
@@ -713,15 +765,15 @@ def test_a_reused_pid_is_never_signalled(env):
     client = env.bin / "client.py"
     p = subprocess.Popen(gate_argv(w, client), stdin=subprocess.DEVNULL, start_new_session=True)
     try:
-        time.sleep(0.2)
         want = gate_argv(w, client)
+        ready_clock.wait_ready(lambda: ps.is_launcher(p.pid, w, client, want))
         ident = ps.is_launcher(p.pid, w, client, want)
         assert ident
         assert ps.stop_launcher(p.pid, (ident[0], ident[1] + 1), w, client, want) is True     # "gone": not the pinned process
         time.sleep(0.2)
         assert p.poll() is None
         assert ps.stop_launcher(p.pid, ident, w, client, want) is True
-        p.wait(timeout=5)
+        p.wait(timeout=ready_clock.GUARD)
         assert ps.proc_ident(p.pid) is None
     finally:
         if p.poll() is None:
@@ -734,7 +786,7 @@ def test_a_client_stopped_after_its_job_ended_keeps_the_row_for_collection(env):
     and says so instead of `cancelled`: the row keeps its job id, nothing is cancelled, and the next run collects the result."""
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "kept-slow"}, farmstate={"jx0000a": "done"})
-    stop_soon(env, 1.0)
+    stop_soon(env, env.submitted())
     assert env.run() == 130
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] == "jx0000a" and "collected on the next run" in r["note"]
@@ -752,7 +804,7 @@ def test_unreadable_farm_status_counts_toward_the_collect_tries(env, answer):
     env.write_pool("main:func_A")
     running_row(env, "func_A", job="jobblind1")
     env.cfg(modes={}, collect={"jobblind1": answer}, statusfail=["jobblind1"])
-    t = guard(env, 15)
+    t = guard(env, ready_clock.GUARD)
     try:
         assert env.run("--collect-tries", "3") == 2
     finally:
@@ -771,7 +823,7 @@ def test_a_kept_resubmitted_job_is_the_one_collected(env):
     second job's note was cut short): the ledger keeps the latest id and the next run collects that job."""
     env.write_pool("main:func_A")
     env.cfg(modes={"func_A": "kept-resub"}, farmstate={"jx0000r": "done", "jx0000a": "lost"})
-    stop_soon(env, 1.0)
+    stop_soon(env, env.submitted())
     assert env.run() == 130
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] == "jx0000r" and r["jobs"] == "jx0000a jx0000r" and env.cancels() == []

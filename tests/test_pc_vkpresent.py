@@ -5,8 +5,11 @@ MML_VK_TEST=1, and then a presenter that does not start is a failure. In an ordi
 two that need none run: the switch off, and the switch on in a build without Vulkan. No display, no game data."""
 import os
 from pathlib import Path
+import re
 import shlex
+import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -34,7 +37,9 @@ def program(tmp_path_factory):
 
 def run(program, case, **extra):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE")}
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", **extra)
+    env.pop("SDL_VULKAN_LIBRARY", None)
+    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
+               SDL_FRAMEBUFFER_ACCELERATION="0", **extra)     # no GPU renderer of SDL's own behind the software one: it would use the stand-in
     p = subprocess.run([str(program), case], env=env, capture_output=True, text=True, timeout=300)
     assert p.returncode == 0 and "vkpresent: PASS" in p.stdout, p.stdout + p.stderr
     return p
@@ -70,6 +75,74 @@ def test_no_driver_falls_back_with_one_line(program, tmp_path):
     lines = [ln for ln in p.stderr.splitlines() if ln.startswith("pc_game: Vulkan")]
     assert len(lines) == 1 and lines[0].startswith("pc_game: Vulkan cannot start: ") and lines[0].endswith("; using the standard renderer")
     assert "renderer=software" in p.stderr
+
+
+FAILURES = [tuple(part.strip() for part in line.split("|")) for line in (ROOT / "tests/vk_failures.txt").read_text().splitlines()
+            if line and not line.startswith("#")]
+
+
+@pytest.fixture(scope="module")
+def loaders(tmp_path_factory):
+    """A folder per kind of loader, for LD_LIBRARY_PATH: the stand-in (vk_fake_loader.c), one without its entry point, a broken file."""
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import vk_sdk
+    out = tmp_path_factory.mktemp("loaders")
+    include = vk_sdk.sdk_dir(vk_sdk.lock_entries()) / "include"
+    for name, extra in (("ok", []), ("no-entry", ["-DNO_ENTRY"])):
+        (out / name).mkdir()
+        p = subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-fPIC", "-shared", "-fvisibility=hidden", *extra, "-isystem", str(include),
+                            str(ROOT / "tests/vk_fake_loader.c"), "-o", str(out / name / "libvulkan.so.1")], capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+    (out / "broken").mkdir()
+    for name in ("libvulkan.so.1", "libvulkan.so"):
+        (out / "broken" / name).write_text("no library")
+    return out
+
+
+def loader_env(loaders, loader):
+    if loader == "missing":
+        return {"LD_LIBRARY_PATH": str(loaders / "ok"), "SDL_VULKAN_LIBRARY": str(loaders / "not-there/libvulkan.so.1")}
+    if loader == "ours-broken":
+        return {"LD_LIBRARY_PATH": str(loaders / "broken"), "SDL_VULKAN_LIBRARY": str(loaders / "ok/libvulkan.so.1")}
+    return {"LD_LIBRARY_PATH": str(loaders / loader)}
+
+
+def judge(stderr, outcome, reason):
+    """What vk_failures.ps1 checks too: the lines about Vulkan, and which renderer drew."""
+    lines = [ln for ln in stderr.splitlines() if ln.startswith("pc_game: Vulkan")]
+    if outcome == "run":
+        assert lines == [] and "renderer=vulkan (stand-in)" in stderr, stderr
+        return
+    verb = {"start": "cannot start", "stop": "stopped"}[outcome]
+    assert re.fullmatch(rf"pc_game: Vulkan {verb}: .*{re.escape(reason)}.*; using the standard renderer", lines[-1]), stderr
+    assert len(lines) == {"start": 1, "stop": 2}[outcome], stderr
+    if outcome == "stop":
+        assert lines[0].endswith("; started again on stand-in") and "renderer=vulkan (stand-in)" in stderr, stderr
+    else:
+        assert "renderer=software" in stderr and "renderer=vulkan" not in stderr, stderr
+
+
+@vulkan
+@pytest.mark.parametrize("folder", ["plain", "\u0141\u00f3d\u017a \u65e5\u672c"], ids=["plain", "letters"])
+@pytest.mark.parametrize("loader, mode, case, outcome, reason", FAILURES, ids=[f"{row[0]}-{row[1]}" for row in FAILURES])
+def test_a_failure_leaves_the_standard_renderer(program, loaders, tmp_path, folder, loader, mode, case, outcome, reason):
+    there = tmp_path / folder
+    shutil.copytree(loaders, there / "loaders")
+    shutil.copy(program, there / "vkpresent")
+    p = run(there / "vkpresent", case, MML_VK_PRESENT="1", MML_FAKE_VK=mode, **loader_env(there / "loaders", loader))
+    judge(p.stderr, outcome, reason)
+
+
+@vulkan
+def test_a_wished_device_that_is_not_there(program, loaders):
+    p = run(program, "sdl", MML_VK_PRESENT="1", MML_VK_DEVICE="another", **loader_env(loaders, "ok"))
+    judge(p.stderr, "start", 'no Vulkan device matches "another" (the candidates: 0: stand-in)')
+
+
+def test_the_stand_in_knows_every_failure_of_the_list():
+    """Each row's failure is a mode of the stand-in and each mode has a row, so none is tested by a stand-in that ignores it."""
+    modes = set(re.findall(r'mode\("([^"]+)"\)', (ROOT / "tests/vk_fake_loader.c").read_text()))
+    assert modes == {row[1] for row in FAILURES if row[1] != "-"} and all(len(row) == 5 for row in FAILURES)
 
 
 @pytest.mark.parametrize("switch", [{}, {"MML_VK_PRESENT": "0"}, {"MML_VK_PRESENT": ""}], ids=["unset", "0", "empty"])

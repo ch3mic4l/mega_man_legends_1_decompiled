@@ -36,6 +36,7 @@ are metadata no tool reads. The 2026-12-06 cutover: `docs/cutover.md`.
   A FINISHED RED gate on the previous code commit blocks the next code commit until a fix commit lands (directly on the red commit,
   or declared with `MML_COMMITORDER_REPAIR=<red SHA>`; m7-commitred1).
   Its override `MML_COMMITORDER_SKIP=<reason>` is the orchestrator's alone: coders never set it (and never `--no-verify`).
+  The hook `tools/stagedlint.py` refuses a staged C or header line extentlint or xdeclcheck reports, and a new pc_game `--switch` without its row in `docs/commands/pc.md`.
 - [C1a] **Every job through MJS** (user 2026-12-02 16:5x), with a named exception list of two entries that run in the pane
   (SESSLOG-Q1, user 2026-12-07 22:0x; CLAIMEDIT-Q1, 12-08 00:0x): **1.** the report lint `tools/reportlint.py`; **2.** the claim-row
   edit `tools/claimslint.py --add` / `--release` (it only edits `docs/claims.md`; in a job the edit would land in the job's clone).
@@ -67,6 +68,11 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
   `released` rows; a row of yours that is not released stays).
 - A file your range did not change: take master's (`git checkout --theirs PATH`). The same lines in another order: master's order,
   one copy of each line.
+- A line one side added must be in the result: never take a side whole in a file both changed. `tools/mergeloss.py` (in every tip gate, a
+  merge's commit gate and the range lints) fails on a lost one. Kept is only the same line in the same file, or a plain list of file names (or Python imports) with both sides' elements: a line
+  you wrote anew (a number, a comment, another wrapping) needs a reason too: `Merge-dropped: PATH: why` in the merge's message, or
+  `Merge-dropped: MERGE_SHA PATH: why` in a later commit's; `PATH /REGEX/` names only the lines the pattern fits (prefer it;
+  a reason that closes nothing is a finding for good, so read `--commit MERGE --table` before you write one).
 - Then `make check` and `make pc-check` before the merge commit; list each resolution in the report. BLOCKED only when a function your
   own range changed conflicts: name it and the master commit.
 
@@ -249,10 +255,10 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   2026-12-18 #3): on its first pass after the coder's `servbot done` (else at dispatch) Servbot runs the batch below over the report's
   review range (a fix round: its own range) as ONE MJS job and collects it into `<Servbot data dir>/reviewlint/<review>.rangelint.txt`
   (normally `~/.local/share/servbot/reviewlint/`; your prompt and brief name it). Read that file: per lint its exit code, verdict and
-  last lines (PENDING with the job id while the job runs: wait once with the ONE `mjswake.py` waiter your prompt names, never a polling loop;
+  last lines (PENDING with the job id while the job runs: wait once with the ONE `mjswake.py --out /dev/null` waiter your prompt names — `review_rangelint_wait` / `review_lint_wait` in `config/servbot.yaml`; `--out /dev/null` avoids the read-only `~/.cache/mjswake` in the Codex reviewer sandbox, leaves no file behind, and keeps the wait's exit status: 0 done, 1 failed/lost/unknown; coders' own waits keep the default path — never a polling loop;
   no job id, or still PENDING after the waiter: an `MJS GAP:` for the batch, and you run the lints). Run a lint yourself only
   when the file shows an `MJS GAP:` line for it or for the whole batch; that run is then your evidence as before. The batch is the range lints of the next two bullets (extentlint, xdeclcheck,
-  devicelint, tablecheck, `git diff --check`, routelint); the report lint keeps its own job.
+  devicelint, tablecheck, `git diff --check`, routelint) and mergeloss (m7-mergeguard20a); the report lint keeps its own job.
 - Lints: `.venv/bin/python tools/extentlint.py --range BASE HEAD`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A new `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding; xdeclcheck lines labeled `inherited` retain their BASE declaration shapes through namepreflight's rename mapping and do not fail ([C31]/[P20]).
 - Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` (MJS) and `.venv/bin/python tools/reportlint.py
   REPORT --brief BRIEF --tree TREE` (the coder's tree; in the pane, [C1a]); when your prompt names a report-lint job the dispatcher

@@ -4,6 +4,7 @@
     .venv/bin/python tools/pc/dist.py [--platform linux|windows] [--version V] [--out DIR]     # after `make pc`
     .venv/bin/python tools/pc/dist.py --check ARCHIVE                # only the allow-list check of an archive
     .venv/bin/python tools/pc/dist.py --check-exe EXE                # only the build-path check of one executable (ELF or PE)
+    .venv/bin/python tools/pc/dist.py --check-whole EXE...           # only that no program is cut short (win_check.sh)
 
 Writes `build/dist/mml-pc-<version>-linux-x86_64.tar.gz` (and `<archive>.sha256`) holding one folder
 `mml-pc-<version>-linux-x86_64/` with exactly: `Mega Man Legends` (the program), `THIRD_PARTY_NOTICES.txt`, `LICENSE` (the project's
@@ -23,7 +24,10 @@ one must hold no PE link time (`check_link_time`);
 (2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
-regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; no member
+regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; the archive is
+read to its last byte (`read_archive`) and the program is whole (`cut_short`); LICENSE is the project's, and the readme is
+ours for that version, line by line; the notices file has a section with the whole licence text, by its hash in `NOTICE_TEXTS`, for every component linked
+into that program and nothing else (`notice_problems`: FSR 1 and the Vulkan headers when it holds them); no member
 of either archive holds a build path (the checkout's root and the builder's home directory, as given and resolved, read at run
 time: `build_paths`; searched as UTF-8 and, in a Windows zip, also as UTF-16LE); the Linux program's SDL3 dlopen notes
 (`.note.dlopen`, FDO dlopen metadata) list every soname of `REQUIRED_DLOPEN` (`libdecor-0.so.0`: without it GNOME/Wayland shows
@@ -50,6 +54,7 @@ import stat
 import struct
 import time
 import zipfile
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,10 +64,71 @@ import version20  # noqa: E402
 
 PLATFORM = "linux"
 ARCH = "x86_64"
+VERSION_RE = r"[A-Za-z0-9][A-Za-z0-9._+-]*"     # the version in an archive's name, when it is written and when it is checked
 # the program's name in the archives (user 2026-12-04, m7-rel10name1); the build outputs keep pc_game / pc_game.exe
 RELEASE_NAME = "Mega Man Legends"
 RELEASE_EXE = {"linux": RELEASE_NAME, "windows": RELEASE_NAME + ".exe"}
 ALLOWED = (RELEASE_NAME, "THIRD_PARTY_NOTICES.txt", "LICENSE", "README-FIRST.txt")
+
+# The notices an archive must hold (m7-winvk20a), and the whole licence text of each (m7-winvk20afix1): the section's title line in
+# tools/pc/notices.py -> the platforms whose programs hold the component, and the sha256 of the section's body (UTF-8, without the
+# newlines at its end) for each text we ship. The hashes stand for the pinned sources' own licence files: tests/test_pc_dist.py
+# compares them with those files. A pin bump that changes a licence text, or a link that takes in other SDL files ("Other notices"),
+# is refused with the new hash until somebody has read the new text and entered it here.
+BOTH = ("linux", "windows")
+STB_MIT = "63acb1679af5e54b6243186deb27201e432b73ef872012e536879ccdd5a61e93"
+NOTICE_TEXTS = {
+    "SDL 3 (Simple DirectMedia Layer), zlib licence":
+        (BOTH, ("3950363b7e154ce3ad0ef458255b8623c314eca4cc08ea247cc0df3cdfae739d",)),
+    "HIDAPI (in SDL 3), used under its BSD-style licence option":
+        (BOTH, ("94623b42f05ee3b25c293077402b35cdd53115011b0e9d599228441471f9410b",)),
+    "yuv2rgb (in SDL 3), BSD-3-Clause":
+        (BOTH, ("abdf36f61ea76a3c31fd24b6d8e1b4649538c185bcc1cf4956f2a169543837a8",)),
+    "stb_image (in SDL 3), used under its MIT licence alternative": (BOTH, (STB_MIT,)),
+    # one text per platform: the SDL files each program links (NOTICE_TEXTS_PLATFORM)
+    "Other notices in the SDL 3 sources linked into this binary": (BOTH, ()),
+    "libchdr, BSD-3-Clause":
+        (BOTH, ("c1e5feefd50cac2ddb08020c674374480160413316edba70e70162cf21be3cbf",)),
+    "dr_flac (in libchdr), public domain (Unlicense) or MIT No Attribution":
+        (BOTH, ("d9dd1ea2752647ac5570a514c59125ce0cba4cdb9b6f6ee379f59a481603af29",)),
+    "LZMA SDK 25.01 (in libchdr), public domain":
+        (BOTH, ("06721414a6decad6d6677feb470f01f47126e154d895d85bc1e17628697715e5",)),
+    "miniz 3.1 (in libchdr)":
+        (BOTH, ("673e07706c41cd9c0ecf73507d554b5c93930a62fbd710a8802cc0e65862f6d3",)),
+    "Zstandard 1.5.7 (in libchdr), used under its BSD licence option":
+        (BOTH, ("2caa041c7859b01cfe525cdbf729bdc440b2e07e1a5273b2d01d4ef13c62ac69",)),
+    "Dear ImGui, MIT licence":
+        (BOTH, ("a6d19619bf56bba3145a5ca4a95c652572c016569c923afc166a86d64e7c9aef",)),
+    "imstb_rectpack.h (stb, in Dear ImGui), used under its MIT licence alternative": (BOTH, (STB_MIT,)),
+    "imstb_textedit.h (stb, in Dear ImGui), used under its MIT licence alternative": (BOTH, (STB_MIT,)),
+    "imstb_truetype.h (stb, in Dear ImGui), used under its MIT licence alternative": (BOTH, (STB_MIT,)),
+    "ProggyClean and ProggyForever fonts (embedded in Dear ImGui), MIT licence":
+        (BOTH, ("c165ed6cb79782c3a0c571c7dc597e493d8e9156f25c12bfee65d970742a4f68",)),
+    "GCC runtime libraries (libstdc++, libgcc), GPLv3 with the GCC Runtime Library Exception":
+        (BOTH, ("f130d9ea1a943d4c29b71d85c0dffc5d2eaa7737bb82af13a4856c508588deae",)),
+    "GNU C Library start files and libc_nonshared.a, LGPL-2.1+ with the link exception":
+        (("linux",), ("3fe66c343c2138022a5f1bf7c8d6a16646ac458edfc02d0bc2e945582648fc73",      # the pinned bin/glibc-link-exception
+                      "1faf85c2a26ccc42e7d4ee9b72958feaeb10b95523628fd21ade216893496989")),    # a Debian/Ubuntu host's libc6 copyright
+    "MinGW-w64 runtime (CRT, winpthreads, import libraries), linked statically":
+        (("windows",), ("54cf5a4597d31b107874c9befb2620773ce49e8143d1d3c56efa073fe1c767d2",)),
+    "FidelityFX Super Resolution 1 (ported to C), MIT licence":
+        (BOTH, ("6cee007fbc50223fdd43e2b0a8d7db7297d9232ade1272c25cb0c60341285070",)),
+    'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice':
+        (BOTH, ("c76ffb344eeff1d5330c37c60bde1d23134f61de752c103c494f61058a7a490c",)),
+}
+NOTICE_TEXTS_PLATFORM = {
+    ("linux", "Other notices in the SDL 3 sources linked into this binary"):
+        ("4fc33cbf8ed8919015a9e35f55b04c4e22361c7d4eb540225e25b5de3307c0c0",),
+    ("windows", "Other notices in the SDL 3 sources linked into this binary"):
+        ("2ba6cf922d664383c2a00559aaa6fb1752b6f4c425c13327c40b93117b19178b",),
+}
+# These two are in a program only when it holds this text of the component's own code (tests/test_pc_dist.py proves that each text is
+# in the source it stands for); every other section of NOTICE_TEXTS is always needed. The section and the text go together: one
+# without the other is refused, so a text that has changed in the source cannot switch the check off.
+NOTICES_BY_MARK = {
+    "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Enlarges the picture with smooth, sharpened edges instead of the Filter.",
+    'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': b"no usable Vulkan device (%u found",
+}
 EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20
 # the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
@@ -251,6 +317,38 @@ def exe_kind(data):
     return None
 
 
+def cut_short(data, kind):
+    """Why an x86-64 image of `kind` ('ELF' or 'PE') is not whole, or None: its headers to their last byte (an ELF's program and
+    section tables, a PE's section table), every section and segment, and a PE's symbol and string tables must lie inside the file. A
+    program cut short has a good header, and what is gone cannot be searched. The headers count for themselves (m7-winvk20afix2): the
+    last section need not have any bytes in the file."""
+    try:
+        if kind == "ELF":
+            segments, table = struct.unpack_from("<QQ", data, 0x20)
+            segsize, nsegments, size, count = struct.unpack_from("<HHHH", data, 0x36)
+            if not count or size < 64:
+                return "it has no section table"
+            if nsegments and segsize < 56:
+                return "its program headers cannot be read"
+            headers = [struct.unpack_from("<IIQQQQ", data, table + i * size) for i in range(count)]
+            loads = [struct.unpack_from("<QQQQ", data, segments + i * segsize + 8) for i in range(nsegments)]
+            ends = [table + count * size, *(h[4] + h[5] for h in headers if h[1] != 8),      # 8: SHT_NOBITS, nothing in the file
+                    *([segments + nsegments * segsize] if nsegments else []), *(offset + size for offset, _, _, size in loads)]
+        else:
+            pe = int.from_bytes(data[0x3C:0x40], "little")
+            count, _, symbols, nsymbols, optional = struct.unpack_from("<HIIIH", data, pe + 6)
+            if not count:
+                return "it has no section table"
+            headers = [struct.unpack_from("<II", data, pe + 24 + optional + i * 40 + 16) for i in range(count)]
+            ends = [pe + 24 + optional + count * 40, *(offset + size for size, offset in headers)]
+            if symbols:
+                strings = symbols + 18 * nsymbols
+                ends.append(strings + max(4, struct.unpack_from("<I", data, strings)[0]))
+    except struct.error:
+        return "its tables lie outside the file"
+    return f"it is {len(data)} bytes long and needs {max(ends)}" if max(ends) > len(data) else None
+
+
 def check_exe(path, forbidden=None):
     """`--check-exe` (m7-relpath1fix1; RP-Q2 (b) covers both release binaries): a release executable (build/pc/release/pc_game or the
     Windows build/win/release/pc_game.exe, which `make dist-windows` ships since m7-winproof1) is an x86-64 ELF or PE image holding none of `forbidden` (default
@@ -260,6 +358,10 @@ def check_exe(path, forbidden=None):
     kind = exe_kind(data)
     if kind is None:
         raise Refusal(f"{path}: not an x86-64 ELF or PE executable")
+    if cut := cut_short(data, kind):
+        raise Refusal(f"{path}: the program is cut short: {cut}")
+    if not forbidden:
+        raise Refusal(f"{path}: no build path to look for")
     found = embedded_paths(data, forbidden, wide=True)
     if found:
         raise Refusal(f"{path} holds the build path {found[0]}: a release build bakes in no checkout or home path")
@@ -314,6 +416,8 @@ def dlopen_sonames(data):
                     found.update(entry["soname"])
             except (ValueError, TypeError, KeyError) as e:
                 raise bad(f"a note's JSON cannot be read ({e})")
+        if any(note[pos:]):
+            raise bad("the section ends inside a note")
     return found
 
 
@@ -351,16 +455,20 @@ def run(cmd, **kw):
 
 def git(*args):
     r = run(["git", *args])
-    return r.stdout.strip() if r.returncode == 0 else ""
+    if r.returncode != 0:                           # an empty answer would read as "no changes" or "no tag"
+        raise Refusal(f"git {args[0]} failed: {r.stderr.strip()[-300:]}")
+    return r.stdout.strip()
 
 
 def version_info(explicit, platform=PLATFORM):
     sha = git("rev-parse", "HEAD")
     dirty = bool(git("status", "--porcelain", "--untracked-files=no"))
-    tag = git("describe", "--tags", "--exact-match", "--match", f"v*-{platform}", "HEAD")
+    tag = git("tag", "--points-at", "HEAD", "--list", f"v*-{platform}")
     warnings = []
     if explicit:
         version = explicit
+    elif "\n" in tag:
+        raise Refusal(f"HEAD has several v*-{platform} tags ({', '.join(tag.split())}): name one with --version")
     elif tag:
         version = re.sub(rf"^v|-{platform}$", "", tag)
     else:
@@ -369,7 +477,7 @@ def version_info(explicit, platform=PLATFORM):
     if dirty:
         version += "-dirty"
         warnings.append("the tracked tree has uncommitted changes")
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]*", version):
+    if not re.fullmatch(VERSION_RE, version):
         raise Refusal(f"version {version!r}: letters, digits and . _ + - only")
     revision = sha + (" (with uncommitted changes)" if dirty else "")
     return version, revision, warnings
@@ -462,21 +570,114 @@ def build_zip(path, top, files, mtime):
             z.writestr(info, files[name], compresslevel=9)
 
 
-def archive_members(path, windows):
-    if windows:
-        with zipfile.ZipFile(path) as z:
-            for info in z.infolist():
-                mode = info.external_attr >> 16
-                regular = not info.is_dir() and stat.S_IFMT(mode) in (0, stat.S_IFREG)
-                if info.file_size > MAX_MEMBER:
-                    raise Refusal(f"{info.filename}: over the {MAX_MEMBER >> 20} MiB member cap")
-                yield info.filename.rstrip("/"), info.is_dir(), regular, mode & 0o777, z.read(info)
-    else:
-        with tarfile.open(path, "r:gz") as tar:
-            for ti in tar:
-                if ti.size > MAX_MEMBER:
-                    raise Refusal(f"{ti.name}: over the {MAX_MEMBER >> 20} MiB member cap")
-                yield ti.name, ti.isdir(), ti.isreg(), ti.mode, tar.extractfile(ti).read() if ti.isreg() else b""
+def read_archive(path, windows):
+    """[(member, is a folder, is a regular file, mode, bytes)] of a release archive read to its last byte. A cut file, a bad checksum
+    and bytes that belong to no member (behind a tar's end, between or around a zip's members) are refused: they would go unseen."""
+    try:
+        return read_zip(path.read_bytes()) if windows else read_tar(path.read_bytes())
+    except (OSError, EOFError, zlib.error, tarfile.TarError, zipfile.BadZipFile, struct.error, RuntimeError, ValueError) as e:
+        raise Refusal(f"{path.name}: cannot be read to its end ({type(e).__name__}: {e})")
+
+
+def read_zip(raw):
+    members, end = [], 0
+    with zipfile.ZipFile(io.BytesIO(raw)) as z:
+        for info in sorted(z.infolist(), key=lambda info: info.header_offset):
+            mode = info.external_attr >> 16
+            regular = not info.is_dir() and stat.S_IFMT(mode) in (0, stat.S_IFREG)
+            if info.file_size > MAX_MEMBER:
+                raise Refusal(f"{info.filename}: over the {MAX_MEMBER >> 20} MiB member cap")
+            if info.header_offset != end:
+                raise Refusal(f"{info.filename}: bytes of no member before it")
+            end += 30 + sum(struct.unpack_from("<HH", raw, end + 26)) + info.compress_size
+            members.append((info.filename.rstrip("/"), info.is_dir(), regular, mode & 0o777, z.read(info)))
+    magic, count, size, offset, comment = struct.unpack("<4s6xHIIH", raw[-22:])
+    if magic != b"PK\5\6" or comment or count != len(members) or offset != end or offset + size != len(raw) - 22:
+        raise Refusal("bytes of no member in the zip")
+    return members
+
+
+def read_tar(raw):
+    cap = (len(ALLOWED) + 1) * MAX_MEMBER
+    with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
+        data = gz.read(cap + 1)                     # to the gzip's end, so its checksum and length are checked
+    if len(data) > cap:
+        raise Refusal(f"the unpacked tar is over {cap >> 20} MiB")
+    members, end = [], 0
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
+        for ti in tar:
+            if ti.size > MAX_MEMBER:
+                raise Refusal(f"{ti.name}: over the {MAX_MEMBER >> 20} MiB member cap")
+            members.append((ti.name, ti.isdir(), ti.isreg(), ti.mode, tar.extractfile(ti).read() if ti.isreg() else b""))
+            end = ti.offset_data + (-(-ti.size // 512) * 512 if ti.isreg() else 0)
+    if len(data) < end + 1024 or any(data[end:]):   # tarfile also stops, without a word, at a header it cannot read
+        raise Refusal("the tar does not end after its last readable member")
+    return members
+
+
+# `\Z`: the last section may have no text, and must still be seen as a section
+SECTION_RE = re.compile(rf"^{notices.RULE}\n([^\n]+)\nSource: [^\n]+\n{notices.RULE}\n(?:\n|\Z)", re.M)
+
+
+def notice_problems(platform, program, text):
+    """What is wrong with the notices file `text` of `program` (bytes), [] when nothing is: it must be the header and, once each, the
+    sections of the components the program holds, each with the whole licence text of NOTICE_TEXTS."""
+    head, *parts = SECTION_RE.split(text)
+    sections = list(zip(parts[::2], parts[1::2]))
+    titles = [title for title, _ in sections]
+    want = [title for title, (platforms, _) in NOTICE_TEXTS.items()
+            if platform in platforms and (title not in NOTICES_BY_MARK or NOTICES_BY_MARK[title] in program)]
+    found = []
+    header = re.escape(notices.HEADER.format(platform=platform.capitalize(), comps="@")).replace("@", "[^\n]+")
+    if not re.fullmatch(header + r"\n", head):
+        found.append("the header is not that of tools/pc/notices.py")
+    lost = [title for title in want if title not in titles]
+    if lost:
+        found.append(f"no notice for {', '.join(lost)}, which the program holds")
+    for title in dict.fromkeys(titles):
+        if titles.count(title) > 1:
+            found.append(f"{title}: twice")
+        if title not in NOTICE_TEXTS:
+            found.append(f"{title}: no text to compare it with (NOTICE_TEXTS)")
+        elif title not in want:
+            found.append(f"a notice for {title}, which the program does not seem to hold (NOTICES_BY_MARK)")
+    for title, body in sections:
+        if title in NOTICE_TEXTS:
+            body = body.rstrip("\n")
+            digest = hashlib.sha256(body.encode()).hexdigest()
+            if not body.strip():
+                found.append(f"{title}: no licence text")
+            elif digest not in (*NOTICE_TEXTS[title][1], *NOTICE_TEXTS_PLATFORM.get((platform, title), ())):
+                found.append(f"{title}: not the licence text of the pinned source (sha256 {digest})")
+    return found
+
+
+def readme_text(platform, version, revision, glibc=""):
+    return (README_WINDOWS if platform == "windows" else README).format(
+        version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc),
+        features=version20.feature_text(version20.load(ROOT)[1]))
+
+
+def text_problems(platform, version, texts):
+    """What is wrong with LICENSE and README-FIRST.txt: each must be ours, whole. The readme is written again for the archive's version
+    and compared line by line; only its revision and, on Linux, its glibc version are taken from the text itself. One that cannot be
+    read there is a finding of its own: what stands in for it below only serves the message (m7-winvk20afix2)."""
+    found = []
+    if texts["LICENSE"] != (ROOT / "LICENSE").read_bytes():
+        found.append("LICENSE: not the project's LICENSE file")
+    text = texts["README-FIRST.txt"].decode("utf-8")
+    revision = re.search(r"^Source revision: ([0-9a-f]{40}(?: \(with uncommitted changes\))?)", text, re.M)
+    glibc = re.search(r"with glibc (\d+(?:\.\d+)+) or newer", text)
+    if not revision:
+        found.append("README-FIRST.txt: its source revision cannot be read")
+    if platform == "linux" and not glibc:
+        found.append("README-FIRST.txt: its glibc version cannot be read")
+    lines = text.split("\n")
+    want = readme_text(platform, version, revision[1] if revision else "<40 hex digits>", glibc[1] if glibc else "<version>").split("\n")
+    if lines != want:
+        at = next((i for i, (a, b) in enumerate(zip(lines, want)) if a != b), min(len(lines), len(want)))
+        found.append(f"README-FIRST.txt: line {at + 1} is not ours: {(want + ['(no line)'])[min(at, len(want))]!r} belongs there")
+    return found
 
 
 def check_archive(path, forbidden=None):
@@ -486,13 +687,21 @@ def check_archive(path, forbidden=None):
     windows = path.name.endswith("-windows-x86_64.zip")
     forbidden = build_paths() if forbidden is None else forbidden
     platform, suffix = ("windows", ".zip") if windows else ("linux", ".tar.gz")
-    if not re.fullmatch(rf"mml-pc-(.+)-{platform}-{ARCH}{re.escape(suffix)}", path.name):
+    if not forbidden:
+        raise Refusal(f"{path.name}: no build path to look for")
+    named = re.fullmatch(rf"mml-pc-({VERSION_RE})-{platform}-{ARCH}{re.escape(suffix)}", path.name)
+    if not named:
         raise Refusal(f"{path.name}: not a mml-pc-<version>-{platform}-{ARCH}{suffix} name")
     top = path.name[:-len(suffix)]
     executable = RELEASE_EXE[platform]
     allowed = (executable, *ALLOWED[1:])
-    rows, seen = [], set()
-    for member, directory, regular, mode, data in archive_members(path, windows):
+    rows, seen, texts = [], set(), {}
+    members = read_archive(path, windows)
+    raw = path.read_bytes()                         # the archive's own fields: a gzip header's file name, pax records, zip extra fields
+    if held := embedded_paths(raw + (b"" if windows else gzip.decompress(raw)), forbidden, wide=windows):
+        if not any(embedded_paths(data, forbidden, wide=windows) for *_, data in members):       # else the loop names the member
+            raise Refusal(f"{path.name}: its own headers hold the build path {held[0]}")
+    for member, directory, regular, mode, data in members:
         if member == top:
             if not directory:
                 raise Refusal(f"{member}: the top entry is not a folder")
@@ -505,6 +714,7 @@ def check_archive(path, forbidden=None):
         if name in seen:
             raise Refusal(f"{member}: twice in the archive")
         seen.add(name)
+        texts[name] = data
         if name == executable:
             if windows:
                 pe = int.from_bytes(data[0x3c:0x40], "little")
@@ -513,6 +723,8 @@ def check_archive(path, forbidden=None):
                     raise Refusal(f"{member}: not an x86-64 PE executable")
             elif len(data) < 20 or data[:5] != b"\x7fELF\x02" or data[18:20] != b"\x3e\x00":
                 raise Refusal(f"{member}: not an x86-64 ELF executable")
+            if cut := cut_short(data, "PE" if windows else "ELF"):
+                raise Refusal(f"{member}: the program is cut short: {cut}")
             if not windows and not mode & 0o100:
                 raise Refusal(f"{member}: not executable")
             if not windows:
@@ -531,6 +743,11 @@ def check_archive(path, forbidden=None):
     missing = [n for n in allowed if n not in seen]
     if missing:
         raise Refusal(f"missing from the archive: {', '.join(missing)}")
+    wrong = text_problems(platform, named[1], texts)
+    wrong += [f"THIRD_PARTY_NOTICES.txt: {why}" for why in
+              notice_problems(platform, texts[executable], texts["THIRD_PARTY_NOTICES.txt"].decode("utf-8"))]
+    if wrong:
+        raise Refusal(f"{top}: {'; '.join(wrong)}")
     return rows
 
 
@@ -560,8 +777,17 @@ def main(argv=None):
     ap.add_argument("--platform", choices=("linux", "windows"), default="linux")
     ap.add_argument("--check-exe", type=Path, metavar="EXE", help="only the build-path check of one executable (ELF or PE, e.g. "
                     "build/win/release/pc_game.exe)")
+    ap.add_argument("--check-whole", type=Path, nargs="+", metavar="EXE", help="only that each executable (ELF or PE) is not cut short")
     a = ap.parse_args(argv)
     try:
+        if a.check_whole:
+            for path in a.check_whole:
+                data = path.read_bytes()
+                kind = exe_kind(data)
+                if why := cut_short(data, kind) if kind else "not an x86-64 ELF or PE executable":
+                    raise Refusal(f"{path}: {why}")
+            print(f"dist: whole: {len(a.check_whole)} program(s)")
+            return 0
         if a.check_exe:
             kind, paths = check_exe(a.check_exe)
             print(f"dist: path check: {a.check_exe} ({kind}) holds none of {len(paths)} build path(s) (checkout root, home; UTF-8 and UTF-16LE)")
@@ -600,13 +826,11 @@ def main(argv=None):
             executable: game,
             "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),
             "LICENSE": (ROOT / "LICENSE").read_bytes(),
-            "README-FIRST.txt": (README_WINDOWS if platform == "windows" else README).format(
-                version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc),
-                features=version20.feature_text(version20.load(ROOT)[1])).encode(),
+            "README-FIRST.txt": readme_text(platform, version, revision, glibc).encode(),
         }
         top = f"mml-pc-{version}-{platform}-{ARCH}"
         archive = a.out / (top + (".zip" if platform == "windows" else ".tar.gz"))
-        mtime = int(git("log", "-1", "--format=%ct") or 0)
+        mtime = int(git("log", "-1", "--format=%ct"))
         (build_zip if platform == "windows" else build_archive)(archive, top, files, mtime)
         print(f"dist: wrote {archive.relative_to(ROOT) if archive.resolve().is_relative_to(ROOT) else archive} "
               f"(version {version}, revision {revision}, platform {platform})")

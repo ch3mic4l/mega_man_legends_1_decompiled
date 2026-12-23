@@ -3,7 +3,8 @@
 Two layers. `Cycle` is driven in-process against a simulated agent on a virtual clock (waiting through working
 states, the settle time, session-change detection, the retry, the overall timeout); the command itself runs as a
 subprocess against a fake `herdr` on PATH (every guard, the lock, dry run, the detached copy surviving a kill of
-its parent's process group). No real herdr is ever called: PATH starts with the fake, and `HERDR_SOCKET_PATH` is dropped.
+its parent's process group), and it, its detached copy and the fake share one virtual clock kept in a file (`DRIVER`), so
+no outcome depends on how fast the machine is (m7-flaketest1). No real herdr is ever called: PATH starts with the fake, and `HERDR_SOCKET_PATH` is dropped.
 """
 
 import argparse
@@ -481,29 +482,102 @@ def test_the_deadline_expires_during_the_landing_wait_and_no_retry_follows(check
     assert clock.t <= 18 + 1e-6  # sleeps are cut at the deadline, polling stops there
 
 
-def test_a_herdr_call_never_outlives_the_overall_deadline(tmp_path, monkeypatch):
+def test_a_herdr_call_never_outlives_the_overall_deadline(monkeypatch):
+    clock, given = SimClock(), []
+
+    def run(argv, timeout, **kw):
+        given.append(timeout)
+        raise subprocess.TimeoutExpired(argv, timeout)
+
+    monkeypatch.setattr(sc.subprocess, "run", run)
+    clock.child_timeout = sc.Clock().child_timeout  # the real clock's answer: the time left, unchanged
+    h = sc.Herdr(clock=clock)
+    assert h.run("agent", "get", PANE)[0] == 124 and given == [30]  # no deadline yet: the call's own limit
+    clock.t, h.limit = 100.0, 100.5
+    assert h.run("agent", "get", PANE)[0] == 124 and given == [30, 0.5]  # cut to the time left
+    h.limit = 1000.0
+    assert h.run("agent", "get", PANE)[0] == 124 and given == [30, 0.5, 30]
+    for limit in (100.0, 99.0):
+        h.limit = limit
+        assert h.run("agent", "get", PANE)[0] == 124 and len(given) == 3  # not even started
+
+
+def test_a_hung_herdr_call_is_killed_at_its_limit(tmp_path, monkeypatch):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "herdr").write_text("#!/bin/sh\nsleep 5\n")
+    (bin_dir / "herdr").write_text("#!/bin/sh\nexec sleep 600\n")  # a call that is not cut ends on its own, with exit 0
     (bin_dir / "herdr").chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
-    h = sc.Herdr()
-    h.limit = time.monotonic() + 0.4
-    t0 = time.monotonic()
-    assert h.run("agent", "get", PANE)[0] == 124 and time.monotonic() - t0 < 3
-    h.limit = time.monotonic() - 1
-    t0 = time.monotonic()
-    assert h.run("agent", "get", PANE)[0] == 124 and time.monotonic() - t0 < 0.5  # not even started
+    assert sc.Herdr(timeout=0.2).run("agent", "get", PANE) == (124, None, "timeout")
+
+
+def test_the_command_runs_on_the_machines_monotonic_clock(monkeypatch):
+    slept = []
+    monkeypatch.setattr(sc.time, "monotonic", lambda: 41.5)
+    monkeypatch.setattr(sc.time, "sleep", slept.append)
+    clock = sc.Clock()
+    clock.sleep(2.5)
+    assert clock.now() == 41.5 and slept == [2.5] and clock.child_timeout(7.0) == 7.0
+    assert isinstance(sc.Herdr().clock, sc.Clock)
 
 
 # -- layer 2: the command against a fake herdr on PATH -------------------------------------------------------------
 
+HANG = 600  # real seconds: ends a test that would hang, never decides an outcome
+
+# The command as the tests run it: tools/session_cycle.py's own main(), its clock replaced by one in the file $FAKE_CLOCK that
+# only a sleep moves on (the fake herdr dates its events by the same file), and the detached copy started through this file
+# too. While $FAKE_CLOCK.hold exists a sleep waits before it moves the clock: a test holds a detached copy inside its cycle.
+DRIVER = textwrap.dedent(
+    r'''
+    import os, sys, time
+
+    sys.path.insert(0, os.environ["CYCLE_TOOLS"])
+    import session_cycle as sc
+
+    PATH, HANG = os.environ["FAKE_CLOCK"], float(os.environ["CYCLE_HANG"])
+
+
+    class FileClock:
+        def now(self):
+            with open(PATH) as f:
+                return float(f.read())
+
+        def sleep(self, s):
+            end = time.monotonic() + HANG
+            while os.path.exists(PATH + ".hold"):
+                if time.monotonic() > end:
+                    sys.exit("the test never let the clock go")
+                time.sleep(0.01)
+            t = self.now() + s
+            with open(PATH + ".new", "w") as f:
+                f.write(repr(t))
+            os.replace(PATH + ".new", PATH)
+
+        def child_timeout(self, s):
+            return HANG
+
+
+    sc.Clock = FileClock
+    sc.__file__ = os.path.abspath(__file__)
+    sys.exit(sc.main())
+    '''
+).lstrip()
+
 FAKE = textwrap.dedent(
     r'''
     #!/usr/bin/env python3
-    import fcntl, json, os, sys, time
+    import fcntl, json, os, sys
 
     path = os.environ["FAKE_STATE"]
+
+
+    def save(st):  # renamed into place: a reader, or a kill in the middle, never finds half a file
+        with open(path + ".new", "w") as f:
+            json.dump(st, f)
+        os.replace(path + ".new", path)
+
+
     with open(path + ".lock", "w") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         st = json.load(open(path))
@@ -511,10 +585,9 @@ FAKE = textwrap.dedent(
         if args[:1] == ["--session"]:
             args = args[2:]
         st["calls"].append(args)
-        now = time.time()
-        t0 = st["t0"]
+        now = float(open(os.environ["FAKE_CLOCK"]).read())
         for ev in st["events"]:
-            if not ev.get("done") and ev["at"] <= now - t0:
+            if not ev.get("done") and ev["at"] <= now:
                 ev["done"] = True
                 a = st["agents"].get(ev["pane"])
                 if a is not None:
@@ -523,11 +596,11 @@ FAKE = textwrap.dedent(
                         a["state_change_seq"] += 1
 
         def later(pane, delay, **f):
-            st["events"].append({"at": now - t0 + delay, "pane": pane, "set": f})
+            st["events"].append({"at": now + delay, "pane": pane, "set": f})
 
         def err(code):
             print(json.dumps({"id": "x", "error": {"code": code, "message": code}}), file=sys.stderr)
-            json.dump(st, open(path, "w"))
+            save(st)
             sys.exit(1)
 
         def resolve(target):
@@ -540,7 +613,7 @@ FAKE = textwrap.dedent(
         if args[:2] == ["agent", "get"]:
             if st.get("get_fails"):
                 print("boom", file=sys.stderr)
-                json.dump(st, open(path, "w"))
+                save(st)
                 sys.exit(3)
             pid = resolve(args[2])
             rec = dict(st["agents"][pid], pane_id=pid)
@@ -606,11 +679,11 @@ FAKE = textwrap.dedent(
         elif args[:2] == ["agent", "read"]:
             resolve(args[2])
             print(st.get("screen", ""))
-            json.dump(st, open(path, "w"))
+            save(st)
             sys.exit(0)
         else:
             err("unknown_command")
-        json.dump(st, open(path, "w"))
+        save(st)
         print(json.dumps(out))
     '''
 ).lstrip()
@@ -626,19 +699,29 @@ class Env:
         self.bin.mkdir()
         (self.bin / "herdr").write_text("#!" + sys.executable + "\n" + FAKE.split("\n", 1)[1])
         (self.bin / "herdr").chmod(0o755)
+        self.driver = tmp_path / "cycle_driver.py"
+        self.driver.write_text(DRIVER)
         self.state = tmp_path / "state.json"
+        self.clock = tmp_path / "clock"
+        self.clock.write_text("0.0")
+        self.hold = tmp_path / "clock.hold"
         self.cache = tmp_path / "cache"
-        self.st = {"t0": time.time(), "calls": [], "events": [], "agents": {
+        self.st = {"calls": [], "events": [], "agents": {
             PANE: {"agent": "claude", "terminal_id": TERM, "agent_status": "done", "cwd": str(self.co), "name": "mml-orchestrator", "interactive_ready": True,
                    "agent_session": {"kind": "id", "value": "old"}, "state_change_seq": 1, "completion_seq": 0,
                    "terminal_title_stripped": "MML Orchestrator"}}}
         self.save()
 
     def save(self):
-        self.state.write_text(json.dumps(self.st))
+        new = self.state.with_name("state.json.env")
+        new.write_text(json.dumps(self.st))
+        os.replace(new, self.state)
 
     def load(self):
         return json.loads(self.state.read_text())
+
+    def now(self):
+        return float(self.clock.read_text())
 
     def agent(self, **kw):
         self.st["agents"][PANE].update(kw)
@@ -646,15 +729,23 @@ class Env:
 
     def env(self, **extra):
         e = {k: v for k, v in os.environ.items() if not k.startswith(("HERDR_", "MML_"))}
-        e.update(PATH=f"{self.bin}:{e['PATH']}", FAKE_STATE=str(self.state), XDG_CACHE_HOME=str(self.cache))
+        e.update(PATH=f"{self.bin}:{e['PATH']}", FAKE_STATE=str(self.state), FAKE_CLOCK=str(self.clock),
+                 CYCLE_TOOLS=str(REPO / "tools"), CYCLE_HANG=str(HANG), XDG_CACHE_HOME=str(self.cache))
         e.update(extra)
         return e
 
-    def run(self, *args, env=None, timeout=60):
-        argv = [sys.executable, str(REPO / "tools" / "session_cycle.py"), "--checkout", str(self.co)]
-        if "--pane" not in args:
-            argv += ["--pane", PANE]
-        return subprocess.run(argv + list(args), capture_output=True, text=True, env=env or self.env(), timeout=timeout)
+    def argv(self, *args):
+        return [sys.executable, str(self.driver), "--checkout", str(self.co)] + ([] if "--pane" in args else ["--pane", PANE]) + list(args)
+
+    def run(self, *args, env=None, cwd=None):
+        return subprocess.run(self.argv(*args), capture_output=True, text=True, env=env or self.env(), cwd=cwd, timeout=HANG)
+
+    def wait_log(self, text):
+        """The log once it holds `text` (a detached copy writes it), or as it is after HANG."""
+        end = time.monotonic() + HANG
+        while text not in self.log() and time.monotonic() < end:
+            time.sleep(0.02)
+        return self.log()
 
     def log(self):
         p = self.cache / "mml-cycle.log"
@@ -664,12 +755,32 @@ class Env:
         return [c for c in self.load()["calls"] if c[:2] in (["agent", "prompt"], ["agent", "send-keys"])]
 
 
-FAST = ["--settle", "0.4", "--poll", "0.05", "--ready-settle", "0.2", "--land-timeout", "2", "--clear-timeout", "5"]
+FAST = ["--settle", "0.4", "--poll", "0.1", "--ready-settle", "0.2", "--land-timeout", "2", "--clear-timeout", "5"]
 
 
 @pytest.fixture
 def env(tmp_path):
-    return Env(tmp_path)
+    e = Env(tmp_path)
+    yield e
+    e.hold.unlink(missing_ok=True)  # a failed test leaves no copy waiting
+
+
+def test_the_fakes_state_file_is_replaced_whole(env):
+    """A reader that opened the file before a call finds the old state in it, complete: the fake never truncates it (the
+    release's red runs read it empty, m7-flaketest1)."""
+    for argv in (["agent", "get", PANE], ["agent", "get", "nobody"], ["agent", "read", PANE], ["agent", "list"]):
+        calls = env.load()["calls"]
+        with open(env.state) as before:
+            subprocess.run(["herdr", *argv], capture_output=True, env=env.env(), timeout=HANG)
+            assert json.load(before)["calls"] == calls
+        assert env.load()["calls"] == calls + [argv]
+    env.st["get_fails"] = True
+    with open(env.state) as before:
+        env.save()
+        assert "get_fails" not in json.load(before)
+    with open(env.state) as before:
+        subprocess.run(["herdr", "agent", "get", PANE], capture_output=True, env=env.env(), timeout=HANG)
+        assert json.load(before)["calls"] == [] and len(env.load()["calls"]) == 1
 
 
 def test_foreground_cycle_against_the_fake_herdr(env):
@@ -709,9 +820,8 @@ def test_the_overall_timeout_is_exit_1_and_sends_nothing(env):
 
 def test_dry_run_sends_nothing_and_does_not_wait(env):
     env.agent(agent_status="working")
-    t = time.time()
     r = env.run("--dry-run")
-    assert r.returncode == 0 and time.time() - t < 10
+    assert r.returncode == 0 and env.now() == 0, r.stderr
     assert env.sends() == [] and "dry run: would" in env.log()
     assert not any(c[:2] == ["agent", "prompt"] for c in env.load()["calls"])
 
@@ -885,11 +995,12 @@ def test_a_second_cycle_is_refused_while_one_holds_the_lock(env):
 def test_the_detached_copy_survives_a_kill_of_its_parents_process_group(env):
     env.st["events"] = [{"at": 0, "pane": PANE, "set": {"agent_status": "working"}}, {"at": 2.0, "pane": PANE, "set": {"agent_status": "done"}}]
     env.save()
-    cmd = [sys.executable, str(REPO / "tools" / "session_cycle.py"), "--checkout", str(env.co), "--pane", PANE, *FAST]
+    env.hold.touch()  # the copy cannot finish before the kill
+    cmd = env.argv(*FAST)
     # the "orchestrator session": a shell in a process group of its own that starts the command, then would go on
     parent = subprocess.Popen(["bash", "-c", " ".join(map(str, ["exec"] + [__import__("shlex").quote(c) for c in cmd]))], env=env.env(),
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
-    out, err = parent.communicate(timeout=30)
+    out, err = parent.communicate(timeout=HANG)
     assert parent.returncode == 0, err
     pid = int(out.split("pid ")[1].split(";")[0])
     assert os.getsid(pid) != os.getsid(os.getpid()) and os.getpgid(pid) == pid  # a session of its own
@@ -898,24 +1009,21 @@ def test_the_detached_copy_survives_a_kill_of_its_parents_process_group(env):
     except ProcessLookupError:
         pass
     os.kill(pid, 0)  # still alive
-    end = time.time() + 30
-    while time.time() < end and "Cycle done" not in env.log():
-        time.sleep(0.2)
-    assert "Cycle done" in env.log(), env.log()
+    env.hold.unlink()
+    assert "Cycle done" in env.wait_log("Cycle done")
     assert [s[3] for s in env.sends() if s[1] == "prompt"] == ["/clear", sc.DEFAULT_PROMPT]
 
 
 def test_the_detached_copy_holds_the_lock_until_it_ends(env):
     env.agent(agent_status="working")
+    env.hold.touch()  # the copy stays inside its cycle
     r = env.run(*FAST, "--timeout", "0.05")
     assert r.returncode == 0 and "detached copy running" in r.stdout
-    time.sleep(0.5)
+    assert "timeout 0.05 min" in env.wait_log("timeout 0.05 min")  # the copy's first line, written with the lock taken
     r2 = env.run(*FAST)
-    assert r2.returncode == 2 and "lock" in r2.stderr
-    end = time.time() + 20
-    while time.time() < end and "FAILED" not in env.log():  # the overall timeout ends the first one
-        time.sleep(0.2)
-    assert "overall timeout" in env.log()
+    assert r2.returncode == 2 and "lock" in r2.stderr, r2.stderr
+    env.hold.unlink()
+    assert "FAILED: overall timeout" in env.wait_log("FAILED")  # the overall timeout ends the first one
 
 
 def test_a_pane_given_by_agent_name_is_resolved_to_its_id_before_anything_is_sent(env):
@@ -928,10 +1036,7 @@ def test_a_pane_given_by_agent_name_is_resolved_to_its_id_before_anything_is_sen
 def test_the_detached_copy_gets_the_resolved_pane(env):
     r = env.run("--pane=mml-orchestrator", *FAST)
     assert r.returncode == 0, r.stderr
-    end = time.time() + 30
-    while time.time() < end and "Cycle done" not in env.log():
-        time.sleep(0.2)
-    assert "Cycle done" in env.log(), env.log()
+    assert "Cycle done" in env.wait_log("Cycle done")
     assert all(s[2] == PANE for s in env.sends())
 
 
@@ -1215,8 +1320,7 @@ def test_two_agents_sharing_one_name_still_resolve_to_one_pane_id(env):
 @pytest.mark.parametrize("bad", BAD_CWDS, ids=repr)
 def test_a_cwd_that_is_empty_relative_or_missing_is_refused_even_when_run_from_the_checkout(env, bad):
     set_override(env, cwd="DELETE" if bad == "<missing>" else bad)
-    argv = [sys.executable, str(REPO / "tools" / "session_cycle.py"), "--checkout", str(env.co), "--pane", PANE, *FAST]
-    r = subprocess.run(argv, capture_output=True, text=True, env=env.env(), cwd=env.co, timeout=60)  # process cwd == the checkout
+    r = env.run(*FAST, cwd=env.co)  # process cwd == the checkout
     assert r.returncode == 2 and "cwd" in r.stderr and env.sends() == [], r.stderr
 
 
@@ -2337,7 +2441,7 @@ def test_auto_compact_next_with_anything_else_is_refused(line):
 # -- m7-cyclename1: re-apply and verify the orchestrator pane's Herdr agent name after /clear --
 
 def _agent_list_name(env, pane=PANE):
-    p = subprocess.run(["herdr", "agent", "list"], capture_output=True, text=True, env=env.env(), timeout=10)
+    p = subprocess.run(["herdr", "agent", "list"], capture_output=True, text=True, env=env.env(), timeout=HANG)
     assert p.returncode == 0, p.stderr
     agents = json.loads(p.stdout)["result"]["agents"]
     by_pane = {a["pane_id"]: a for a in agents}

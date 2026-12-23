@@ -13,12 +13,14 @@ each check in order, keeps going after a failure and prints one `gate: <check>: 
 
 Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
   commit  `make check` (configure, ninja, byte-compare; -c 4 -m 8G -t 15m), on the code-only route when it can (below), and
-          `tab-split guard` (the scan of tests/test_gitrec_guard.py, about a second) when REV has that file.
+          `tab-split guard` (the scan of tests/test_gitrec_guard.py, about a second) when REV has that file. When REV is a merge:
+          `mergeloss` (tools/mergeloss.py --commit REV: what a parent added and the result lacks; m7-mergeguard20a).
           Submit it and keep working: do not park on it.
   tip     commit + `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`,
-          `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
+          `mergeloss --range BASE..REV` (without the merges the integration branch brought in), `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
-          present at REV with pytest (a deleted test file is left out) and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
+          present at REV with pytest (a deleted test file is left out), the function tests' objects compiled (no link, no run) when the
+          range touches a file of FUNCTEST_INPUTS, and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
           ([C7]); -c 4 -m 12G -t 90m (40m timed out on a farm host once the plain route could leave home, m7-dualpath1).
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h as one home job; on the split route below their parts
           spread over the halves, m7-homeshrink1).
@@ -32,7 +34,7 @@ Routing (m7-gatecode1): a tip or final gate whose REV has a code-only snapshot (
 digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-portable`, m7-gatefarm2: a real `--portable`
 job whose staged inputs are a git bundle of REV and the compared tips, the submodule archives, a native tool closure and the
 verified snapshot, tools/mjs/portable_code.py; no /mjs path and no image, so MJS may place it on the farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
-claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half
+claimslint, mergeloss, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half
 (`--game-data`) keeps everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild
 incl. the archives, disc verify, -G tripwire, absrefs census), `make hygiene` in a tip gate (code-only since m7-homeshrink1, but
 its lint_accepted.py load needs the reviewer verdict files, published only to image jobs), the other pytest files, `make mergetests-range`, every `--also`
@@ -211,12 +213,39 @@ def has_guard(rev):
     return bool(git("ls-tree", "--name-only", rev, "--", GITREC_GUARD, check=False))
 
 
+MERGELOSS = "tools/mergeloss.py"
+
+
+def has_mergeloss(rev):
+    """True when REV holds tools/mergeloss.py (main() says so when it does not: its merges are then not read)."""
+    return bool(git("ls-tree", "--name-only", rev, "--", MERGELOSS, check=False))
+
+
+def is_merge(rev):
+    return bool(git("rev-parse", "--verify", "-q", f"{rev}^2", check=False))
+
+
+def merge_step(rev):
+    """The commit gate's check of the merge commit REV (m7-mergeguard20a). commitgate leaves merges out, so a red one is repaired by
+    a later commit that puts the lines back or gives the reason; the tip gate reads the whole range."""
+    return "mergeloss", f"{PY} {MERGELOSS} --commit {rev}"
+
+
+# m7-mergeguard20a: a range that touches one of these can break the compile of the function tests, which no quick check builds (merge
+# 8934d0bccb: only the 30 minute pc-test failed). Objects only: no link, no run.
+FUNCTEST_INPUTS = re.compile(r"src/pc/runtime/hooks\.[^/]+|include/pc_hooks\.h|src/pc/game/pc_main\.c|tools/pc/configure_pc\.py")
+FUNCTEST_STEP = ("functest objects", f"{PY} tools/pc/functest_mjs.py --prepare-checkout && {PY} tools/pc/configure_pc.py && "
+                 "ninja -f build/pc/build.ninja -t inputs build/pc/pc_functest | grep -E '^build/pc/obj/src/pc/functest/.*[.]o$' | "
+                 'xargs ninja -f build/pc/build.ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 40')
+
+
 def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
     out = [("make check", MAKE_CHECK)]
     if kind == "commit":
-        return out + ([GUARD_STEP] if has_guard(rev) else []) + [pair(c) for c in also]
+        return out + ([GUARD_STEP] if has_guard(rev) else []) + (
+            [merge_step(rev)] if has_mergeloss(rev) and is_merge(rev) else []) + [pair(c) for c in also]
     # Recreate the comparison tree inside the job. A synthetic tree object
     # in the submitting repo is not part of the published commit history.
     whitespace = f"git diff --check {base} {rev}"
@@ -227,6 +256,8 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
             ("make hygiene", "make hygiene 2>&1 | tail -n 30"),
             ("git diff --check", whitespace),
             ("claimslint", f"{PY} tools/claimslint.py --range {base}..{rev} --task {shlex.quote(task)}")]
+    if has_mergeloss(rev):
+        out.append(("mergeloss", f"{PY} {MERGELOSS} --range {base}..{rev}" + (f" --integration {side}" if side else "")))
     if tips:
         shas = [s for _n, s in tips]
         out.append(("branchclash",
@@ -239,6 +270,8 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     tests = sorted(tests)
     if tests:
         out.append(("pytest", pytest_cmd(tests)))
+    if kind == "tip" and any(FUNCTEST_INPUTS.fullmatch(p) for p in files):      # a final gate runs the whole pc-test
+        out.append(FUNCTEST_STEP)
     if any(p.startswith(("config/", "tests/")) for p in files):
         # m7-dualpath1fix1: the plain route places gates on farm hosts, where the selection outruns mergetests' own 1200 s
         # default (MJS 261214-013718-64458e on white-box cut it at the cap): the gate gives it MERGETESTS_CAP (inside the
@@ -275,7 +308,7 @@ def plan_digest(body):
 # still stays out of this --code-portable half: its lint_accepted.py load needs the reviewer verdict files config/lint_accepted.yaml
 # names, which run.py publishes (MML_VERDICTS) only for image jobs, never into a portable job's inputs; measured MJS
 # 261211-175301-209541 `no reviewer verdict file`. A final gate runs it in the suite half (an image job), a tip gate at home.)
-CODE_CHECKS = ("make pc-check", "git diff --check", "claimslint", "branchclash")
+CODE_CHECKS = ("make pc-check", "git diff --check", "claimslint", "mergeloss", "branchclash")
 SUITE_CHECKS = ("make hygiene",)   # m7-homeshrink1: a final gate's image-job (suite) half takes these from the home half
 CODE_BUILD = ("code build", 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20')
 # The portable code half first unpacks and hashes its ~623 MB of inputs (bootstrap 273 s on big-box, MJS 261209-193736-37578d) and
@@ -617,7 +650,7 @@ def code_commit_gate(argv):
     (portable_code.job_argv(STAGED, DIGEST, TOOLS, SNAPSHOT, ["bash", "-c", BODY]); m7-gatefarm2) or the image form before it
     (code_entry.bootstrap(SHA, FOLDER, DIGEST, ["bash", "-c", BODY])), with BODY this module's commit code-half script for SHA
     (every check runs, and the job exits non-zero when one fails), with the tab-split guard or, as before m7-toolfix20afix1
-    and at a revision without the guard, without it. The allowlist commitorder and commitgate use (GATECODE-Q1 (b))."""
+    and at a revision without the guard, without it, and at a merge with its mergeloss check. The allowlist commitorder and commitgate use (GATECODE-Q1 (b))."""
     import code_entry
     import portable_code
     if not isinstance(argv, list) or len(argv) != 9 or not all(isinstance(a, str) for a in argv):
@@ -641,7 +674,7 @@ def code_commit_gate(argv):
     except ValueError:
         return None
     m = HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
-    forms = [script([CODE_BUILD, *COMMIT_CODE, *guard], first[1]) for guard in ([GUARD_STEP], [])] if m else []
+    forms = [script([CODE_BUILD, *COMMIT_CODE, *guard], first[1]) for guard in ([GUARD_STEP], [], [GUARD_STEP, merge_step(m[3])])] if m else []
     if not m or (sha is not None and m[3] != sha) or body not in forms:
         return None
     return m[3]
@@ -743,7 +776,7 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
         if hit:
             return [(None, checks)], (f"gate: route: home (the commit touches a packer input, full make check: "
                                       f"{', '.join(hit[:5])}{' ...' if len(hit) > 5 else ''})")
-        guard = [c for c in checks if c == GUARD_STEP]
+        guard = [c for c in checks if c in (GUARD_STEP, merge_step(sha))]
         home = [c for c in checks if c[0] != "make check" and c not in guard]
         code = [CODE_BUILD, *COMMIT_CODE, *guard]
     else:
@@ -1009,6 +1042,8 @@ def main(argv=None):
     for n in notes:
         print(n)
     side = rangebase.integration_parent(ROOT, base, sha) if base else None
+    if not has_mergeloss(sha):
+        print(f"gate: note: {sha[:10]} has no {MERGELOSS}: its merges are not read for lost lines", file=sys.stderr)
     checks = steps(a.kind, a.task, base, sha, files, tips, also, gone, side)
     halves, why = plan(a.kind, checks, sha, "auto" if a.route == "split" else a.route)
     print(why)

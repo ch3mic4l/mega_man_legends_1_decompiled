@@ -504,3 +504,23 @@ Run natively at `e0134dab17`, programs built for the task's own folders:
 Letters outside the PC's own code page failed before `utf8.manifest`. The runs above were made without the real 1.0.1 program. With it
 (`--old`, m7-testbuild20a, the release program of `d9ee8aa76b`), 34 checks pass: 1.0.1, 2.0 and 1.0.1 again start on one set of folders, neither
 changes the other's files, and 1.0.1 warns about nothing of 2.0's. Not covered: a pad in the hand, the launcher window, a CUE disc named by a `\` or drive path.
+
+## The Vulkan presenter (m7-winvk20a, 2026-12-22)
+
+`MML_VK=1 make win` compiles the Vulkan presenter in (`make pc-vk-sdk` first: headers and shader compiler). It stays behind the developer
+switch `MML_VK_PRESENT=1`, off by default. No program imports `vulkan-1.dll`: it is opened at run time, so the game starts on a PC without
+Vulkan. `make win-check` proves this from each program's import table, and that no DLL lies beside the programs.
+
+When Vulkan cannot be used, the game says so in one line and goes on with the standard renderer:
+`pc_game: Vulkan cannot start: REASON; using the standard renderer`. If it fails later, it is started again once; the second
+failure ends in `pc_game: Vulkan stopped: REASON; using the standard renderer`.
+
+Two runs, both of `tools/pc/win/vk_run.py`:
+
+- `--failures`: each row of `tests/vk_failures.txt` on the Windows PC with a stand-in loader (`tests/vk_fake_loader.c`) in the program's own
+  folder, which Windows searches before its own; in a plain folder and in one with letters outside the code page. No screen needed. The same
+  rows run on Linux in `make pc-vk-present-test VK_SWDRIVER=1`. A PC that has `vulkan-1.dll` in its system folder cannot show a missing one
+  directly: the row "missing" gives SDL a path that does not exist, and "ours-broken" makes our own look-up fail. 2026-12-22: all 42 starts
+  passed (21 rows, two folders).
+- `--window`: the game with the real driver on the PC's own screen, first without the presenter (the control), then with it. Only this run
+  shows the real driver, a real window's resize, minimise and full screen, and the picture itself.

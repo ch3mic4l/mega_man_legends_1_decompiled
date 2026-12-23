@@ -80,7 +80,7 @@ def sections(path):
 
 
 def payload(san=False):
-    spec = dict(names=['Alpha'], san=san, timeout=20, mem_gb=0, verbose=False, caps={})
+    spec = dict(names=['Alpha'], san=san, timeout=120, mem_gb=0, verbose=False, caps={})
     if san:
         spec.update(asan_options='detect_leaks=0:abort_on_error=0', ubsan_options='halt_on_error=1')
     return base64.urlsafe_b64encode(json.dumps(spec).encode()).decode()

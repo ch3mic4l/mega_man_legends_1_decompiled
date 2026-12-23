@@ -250,7 +250,7 @@ exec /bin/sleep 10
         return run(args, **kw)
 
     monkeypatch.setattr(subprocess, 'run', short_run)
-    monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
+    monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40 if a[0] == 'rev-parse' else '')
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a: (tmp_path, 'b' * 64, 'split'))
     pc = runner.portable_code
     # prepprune1 (runprune.reserve/lock): a well-formed prep key and a private prep root, never /mjs/runs/mml-codeprep.

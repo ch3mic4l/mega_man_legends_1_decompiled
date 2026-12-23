@@ -1,0 +1,294 @@
+# 2.0 upscalers: FSR 3.1 and FSR 2.3 from source (plan)
+
+Follows the renderer study ([renderer.md](renderer.md), U2 and "The answers asked for FSR 2.3 and 3.1") and the renderer
+plan ([renderer-plan.md](renderer-plan.md), "What R1 must keep open"). The study proved that AMD's kit **builds** on
+Linux; it had not run one frame. This note records the build as it now stands in the tree, the first frames it
+upscaled, what each version needs from our renderer every frame, and the work that is left (U2) in tasks of at most a
+day. Task `m7-fsrkit20a`, 2026-12-21. Nothing here is used by the game yet.
+
+## What is proven, and what is not
+
+| Question | State | Evidence |
+|---|---|---|
+| Both versions build from AMD's published source on Linux (g++) | **Proven** | `make pc-fsr-sdk` in an MJS job, "Measured" below |
+| Both build with the project's MinGW for Windows | **Proven for compile and link** (a static `fsrtest.exe`) | `make pc-fsr-sdk FSR_TARGET=windows`, same job |
+| Both upscale frames through Vulkan on Linux | **Proven on Mesa's CPU driver** (lavapipe): 4 checks per version | `make pc-fsr-test FSR_SWDRIVER=1`, same job |
+| The same on a real graphics card | **Not run** (the card's driver on the build machine needs a restart): one command is ready, "The run on a real card" | - |
+| A run on Windows | **Not run** (`MJS GAP (Windows)`): the test program is built; running it needs a Windows machine with a Vulkan driver | - |
+| The 16-bit-float and wave-64 shader variants | **Not built**: they need Microsoft's shader compiler (DXC); the plain 32-bit variants stand in for them | "Build ground", item 3 |
+
+## Build ground
+
+`tools/pc/fsr_sdk.py` (targets `make pc-fsr-sdk`, `make pc-fsr-test`, `make pc-fsr-gpu`; `docs/commands/pc.md`). It
+builds on the Vulkan build ground (`make pc-vk-sdk`: the pinned Vulkan headers and the glslang source).
+
+1. **Pins.** `tools/tools.lock`, group `fsr`: `fidelityfx-sdk` (AMD FidelityFX SDK v2.4.0 by commit id
+   `7539ae8b6568ad29ed78a753404351daf3b5cca7`, a 254 MB archive) and `miniz-src` (miniz 3.0.2, which the kit's Vulkan
+   backend uses to unpack its shader blobs). Both by sha256. `tools/fetch.py` ignores the group.
+2. **Folder.** `$MML_FSR_SDK` or `~/.cache/mml1/fsr-sdk/<key>`, never inside the checkout (refused). A build's
+   **identity** is the two pins, the two Vulkan pins, the script, every file of `tools/pc/fsr/` and the script's
+   settings (the three edits, the kit parts kept, the shader compiler's options and command line, both targets' compile
+   flags); `<key>` is a checksum over it, so a new pin or a changed shim builds in a new folder. One function computes
+   it (`identity`), one compares it (`same_identity`). Each step's record (`fetched.json`, `compiler.json`,
+   `shaders.json`, `built-<target>.json`) holds the whole identity and the checksum of every file the step answers for
+   (the licence and edited files; the shader compiler; everything generated; the library and the test program). A step
+   whose result could be reused (`fetch --keep`, the shader compiler, the shaders, a second target) and `check` take a
+   record only when it is whole, of this identity and its files still have those checksums (`record_faults`): `{}`,
+   another program's object, a missing field, another identity or a changed file is an incomplete folder, and under a
+   fixed `$MML_FSR_SDK` a changed script, shim, edit, pin or setting redoes every step (m7-fsrkit20afix1). Of the kit only `Kits/FidelityFX/api`, `backend/vk` and `upscalers` are unpacked
+   (frame generation, the DirectX backends, the samples and AMD's signed DLLs are not), plus one header the FSR 3
+   upscaler's resource list includes by a relative path:
+   `framegeneration/fsr3/include/gpu/frameinterpolation/ffx_frameinterpolation_resources.h` (a list of identifiers, on
+   the MIT list; named exactly in the script as `KIT_FILES`; no frame generation code is built). `fetch --keep` (what
+   `make pc-fsr-sdk` runs) leaves a folder that already holds the fetch of this identity alone, so the second target
+   reuses the shaders and the first target's library stays.
+3. **Shaders.** The kit ships HLSL and expects AMD's own shader tool, which is not in the public kit. Ours: glslang
+   built with its HLSL front end compiles each pass for every value of its permutation key (`-D FFX_HLSL_SM=60`,
+   `FFX_HALF=0`; register shifts texture 0, UAV 100, constant buffer 200, sampler 320, the last fixed by the kit's
+   backend); a small SPIR-V reader in the script takes the resource names and bindings out of each module (only the
+   resources the entry point's code reaches, as AMD's tool lists them: FSR 3.1's reactive-mask pass declares an image
+   it never uses, whose name the kit's table lacks) and writes
+   the `*_permutations.h` tables the kit's C++ includes. Equal modules are stored once. glslang cannot build the
+   16-bit-float (`FFX_HALF=1`) and wave-64 variants (they need shader model 6.2 through DXC), so those four table
+   names per pass are aliases of the plain one: the same picture, possibly slower on a GPU that would profit.
+4. **Ours in the tree** (`tools/pc/fsr/`, nothing of AMD's): `mml_ffx_shim.h` (force-included: the MSVC-only literal
+   suffix `ui64`, the `_s` C functions, `_countof`, `<math.h>`, `<codecvt>`, `<locale>` and the kit's
+   `FFX_UNUSED` for files that use them without their header when built with g++ 13),
+   `mml_ffx_provider_external.h` (a stand-in for the driver-side
+   provider class the public source names but does not define; always "no provider"), `mml_ffx_providers.cpp` (the
+   provider list: FSR 3.1 and FSR 2.3; the kit's own list lives in a file it does not publish) and `fsrtest.cpp`.
+5. **Three edits of the kit's files, made at fetch, each refused unless its anchor text is there exactly once:**
+   `api/internal/ffx_provider.h` gains the include of our stand-in; `api/internal/ffx_internal_types.h` has
+   `FFX_SDK_DEFAULT_CONTEXT_SIZE` raised from 128 KiB to 256 KiB (the kit's contexts hold `wchar_t` names, 4 bytes each
+   on Linux against 2 on Windows; with the original size context creation overruns its buffer);
+   `backend/vk/ffx_vk.cpp`'s `findMemoryTypeIndex` gains a fallback: for its own textures the kit accepts only a memory
+   type the host cannot see, a device whose every type is host-visible (Mesa's CPU driver: one type) has none and
+   `ffxCreateContext` fails with return code 3; our lines then take the first device-local type. A device with a
+   hidden type (every discrete GPU) never reaches them.
+6. **Result.** One static library per target, `lib/<target>/libmml_ffx_fsr_vk.a` (the kit's API, both providers, the
+   Vulkan backend, miniz, the SPIR-V blobs), and the test program. Linux: g++, `-std=c++20`. Windows: the project's
+   MinGW (`bin/mingw-w64`), linked `-static`, against an import library for `vulkan-1.dll` made on the spot from the
+   list of Vulkan functions the objects call (no file of a Vulkan SDK or of Windows is needed).
+7. **Linking the Vulkan loader.** The kit's backend calls the instance-level Vulkan functions directly (device-level
+   ones go through `vkGetDeviceProcAddr`). Our renderer opens the loader at run time and links none
+   (`renderer-plan.md`, "Build ground"), so the game cannot link this library as it is: see task U2-1.
+
+## Measured
+
+One MJS job at revision `3824cccdc8` (MJS `261221-233501-04ccad`, 8 CPUs, a job image without any graphics driver;
+176 s for everything below from an empty cache folder, the unit tests of the script included).
+
+**Build.** 110 kit files kept, all on the kit's MIT list of 943. Shaders: 18 passes, 1,152 compiles, 95 distinct
+SPIR-V modules, 4,427,128 bytes. The generated tables and blobs take 36 MB of disk, the kept source 2.3 MB.
+
+| Target | Compiler | `libmml_ffx_fsr_vk.a` | Test program |
+|---|---|---|---|
+| Linux | g++ 13.3.0 | 4,980,508 bytes (19 objects) | `fsrtest` 4,905,704 bytes |
+| Windows | the project's MinGW, g++ 13 (posix threads) | 4,845,572 bytes (19 objects) | `fsrtest.exe` 5,732,478 bytes, static |
+
+About 5 MB would be added to the game by the two versions together (most of it the SPIR-V).
+
+**Frames.** `make pc-fsr-test FSR_SWDRIVER=1`: Mesa 25.2.8's CPU driver (llvmpipe, LLVM 20.1.2, Vulkan 1.4.318), 4
+frames, 320x240 to 640x480, reference: the same view drawn natively at 640x480 with 16 samples per pixel. PSNR in dB
+of the last frame; "bilinear" is the 320x240 picture enlarged bilinearly. The kit at the pinned commit names its
+versions **3.1.6** and **2.3.4** (the study expected 3.1.5; the name is the kit's own, read at run time).
+
+| Run | FSR 3.1.6 | FSR 2.3.4 | Bilinear | Check |
+|---|---|---|---|---|
+| `moving` (camera moves, true motion vectors) | 20.44 | 19.71 | 19.06 | both beat bilinear: ok |
+| `static` (camera stands) | 20.06 | 19.95 | 18.91 | both beat bilinear: ok |
+| `cut` (other view in the last frame, reset flag set) | 19.40 | 18.24 | 19.42 | beats `cut-noreset`: ok |
+| `cut-noreset` (the same cut, no flag) | 13.91 | 16.62 | 19.42 | - |
+| `wrongmv` (motion vectors negated: negative control) | 15.57 | 17.59 | 19.06 | worse than `moving`: ok |
+
+`fsrtest: PASS (2 versions, 4 checks each)`. What the figures say and do not say:
+- With four frames of history the gain over bilinear is small (3.1: +1.4 dB moving, 2.3: +0.7 dB); the kit gathers
+  detail over its jitter sequence (32 phases at 2x). `make pc-fsr-gpu` runs 16 frames.
+- The frame after a cut has one frame of samples: both versions are then at or below bilinear (3.1: 19.40 against
+  19.42; 2.3: 18.24). That is the kit's behaviour, not a fault of the reset; without the flag the picture is far worse
+  (the old view bleeds in). The check asked of a cut is therefore "better with the flag than without", not "better than
+  bilinear".
+- The controls move the score by 2 to 6 dB, so a wrong sign of motion vectors or a missed cut in our renderer will
+  show in the same test.
+
+**Times and memory (CPU driver: no measure of a graphics card).**
+
+| | FSR 3.1.6 | FSR 2.3.4 |
+|---|---|---|
+| Context creation (pipelines of all passes) | 565 to 826 ms | 217 to 301 ms |
+| First frame of the first run (the driver compiles the shaders) | 2,210 ms | 1,128 ms |
+| Later frames, 320x240 to 640x480 | 35 to 60 ms | 34 to 57 ms |
+| GPU memory the kit reports for its own images | 8.1 MiB | 13.1 MiB |
+
+The memory figures are for a 640x480 output and grow with the output's area.
+
+## What each version needs from our renderer, every frame
+
+Both versions are driven through the kit's one API (`ffxCreateContext`, `ffxDispatch`, `ffxQuery`,
+`ffxDestroyContext`; the version is chosen at context creation with an `ffxOverrideVersion` descriptor holding an id
+from `ffxQueryDescGetVersions`). Their inputs are the same; FSR 2.3 differs inside (other passes, other internal
+images). "As the test gives it" is what `fsrtest` proved working.
+
+| Input | What the kit wants | As the test gives it | From our renderer |
+|---|---|---|---|
+| Colour | The shaders assume linear RGB. Both pinned versions ignore `FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE` at creation and `FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB` at dispatch. | `R8G8B8A8_UNORM`, no flags | Use the presenter's display codes at render size before the 2D layer (U2-3 below). |
+| Depth | one channel at render size; default 0 = near, 1 = far, finite far plane (flags exist for inverted and infinite) | `R32_SFLOAT`, 0 near to 1 far, near 0.1, far 100 | **P4** (the depth attachment written from the R2 record). The PS1 has no near and far plane: U2-2 fixes a mapping from the GTE's `SZ` (16-bit) to 0..1 and the two numbers passed as `cameraNear` and `cameraFar` |
+| Motion vectors | two channels at render size (or display size with a flag): where the surface was in the previous frame **minus** where it is now, multiplied by `motionVectorScale` to give pixels of the render size; without jitter unless `..._JITTER_CANCELLATION` is set | `R32G32_SFLOAT`, in pixels, scale (1, 1), no jitter | **P6** (the velocity attachment: the same R2 vertex key in two frames). `R16G16_SFLOAT` is enough. Primitives without a record: zero |
+| Jitter | a sub-pixel offset of the projection per frame, in pixels, from `ffxQuery` (a Halton(2, 3) sequence, `8 x (display width / render width)^2` phases: 32 at 2x, 18 at 1.5x); the same numbers go into `jitterOffset` | the picture is moved by (jx, jy): the pixel centre samples the unjittered position (x + 0.5 - jx, y + 0.5 - jy), y down | plan item 5: an offset pair in the push constants, 3D primitives only, never in the game's GTE result. The sign convention above is the one that scored; a wrong sign blurs, which the test's scores would show |
+| Reset | `reset = true` on the first frame and on every cut: history is dropped | first frame, and the cut of the `cut` run | U2-4: a camera cut, a scene change, a movie, a menu page, a fade from black. First source: a jump of the camera position beyond a threshold; second: the game's scene state |
+| Sizes | `renderSize` and `upscaleSize` per dispatch, both at most the maxima given at creation | 320x240 to 640x480 | render size = PS1 size x scale N; output = the window's 3D rectangle. A new maximum means a new context |
+| Camera numbers | `cameraNear`, `cameraFar`, `cameraFovAngleVertical` (radians), `viewSpaceToMetersFactor` | 0.1, 100, 60 degrees, 1 | from the GTE's projection distance `H` and the screen height: `fov = 2 atan(120 / H)` for 240 lines (U2-2) |
+| Frame time | `frameTimeDelta` in milliseconds | 33.3 | the game pass: 33.3 (NTSC, one pass per two vblanks) |
+| Exposure | `preExposure` = 1; a 1x1 exposure image is optional (or the auto-exposure flag) | 1, none | 1, none: the picture is not HDR |
+| Reactive mask, transparency mask | optional `R8_UNORM` images at render size: where the picture changes without motion vectors (semi-transparent primitives, texture animation) | none | U2-6: the PS1's semi-transparent primitives and primitives without an R2 record |
+| Output | an image at display size the kit writes as a storage image | `R8G8B8A8_UNORM`, storage usage | the presenter's upscaled 3D image; the 2D layer is drawn over it afterwards (plan item 2) |
+| Image states | each resource is handed over with the layout it is in (`COMPUTE_READ` = shader-read-only, `UNORDERED_ACCESS` = general); the kit returns it in that layout | inputs shader-read-only, output general | as the test |
+| Command buffer | the kit records its compute passes into our command buffer (`commandList`); nothing is submitted by the kit | one command buffer, submitted and waited for by the test | between the 3D pass and the 2D pass of the frame |
+
+Per device the kit needs Vulkan with compute shaders, storage-image support for the formats its internal images use
+(`R16G16B16A16_SFLOAT`, `R16G16_SFLOAT`, `R16_SFLOAT`, `R16_SNORM`, `R8_UNORM`, `R8G8_UNORM`, `R32_UINT`,
+`R11G11B10_UFLOAT`, `R32G32B32A32_SFLOAT`), and no extension: the backend looks for a handful (subgroup size control,
+16-bit floats, dedicated allocation) and uses what it finds.
+
+## Which plan rows give it
+
+| Need | Plan row | State |
+|---|---|---|
+| Precise positions and depth per vertex | P3 | planned |
+| Depth image | **P4** (`src/pc/gpu/vk/depth.c`) | planned |
+| Motion-vector image | **P6** (`src/pc/gpu/vk/velocity.c`; needs P4 and V10, the frame list) | planned |
+| 3D picture separate from the 2D layer | V9 (the 2D / 3D tag per primitive) | planned |
+| An output image that is not VRAM | V7 (the presenter) | planned |
+| Device, queue and images handed to the kit | `VkDev` (plan item 7) | there |
+| Jitter, reset, camera numbers, the option | U2 (below) | this plan |
+
+P4 and P6 are the gate, as the renderer plan says: without a depth and a motion-vector image there is nothing to
+dispatch.
+
+## The option, and when a version is greyed out
+
+One option lists the versions (`docs/design-2.0/README.md`, "Upscalers"); a second sets the quality level (the
+ratio between render size and output: 1.5x, 1.7x, 2x, 3x in the kit's terms). A version the system cannot run is shown
+greyed with its reason, never hidden. The reasons, each decided once at start and again when the renderer changes:
+
+| Reason shown | How it is found |
+|---|---|
+| "Needs the GPU renderer" | the renderer option is not Vulkan |
+| "Not in this build" | the game was built without the kit (the library is opt-in, as `MML_VK` is) |
+| "Not supported by this graphics card" | a probe: `ffxQueryDescGetVersions` lists the version **and** a small context of that version (64x64 to 128x128) is created and destroyed without error on the game's device. This catches a missing image format or compute support without our own list of requirements going stale |
+| "Needs depth and motion data" | P4 or P6 is switched off (a debug state; never in a release) |
+
+The versions' names come from the kit's own list at run time (the names it returns start with `3.1.` and `2.3.`), so
+the menu shows what was really built. The option's text names the technique and its version only.
+
+## Licence findings
+
+- The kit's `docs/license.md` is two licences in one file: a default licence (binary form only, no reverse
+  engineering) and the MIT licence for the files it lists one by one. Every file under `Kits/FidelityFX/api`,
+  `backend/vk` and `upscalers` is on the MIT list, and so is the one header kept from `framegeneration` ("Build
+  ground", item 2). `fsr_sdk.py fetch` checks this on every fetch against the list in
+  the fetched kit itself and keeps nothing when one file is not listed; it also refuses a licence text after the list
+  that is not the MIT text. So a later kit that moves a file off the list cannot slip in with a new pin.
+- Nothing of AMD's is in git or in an ignored folder of the tree. Ours are the shims, the provider list, the script
+  and the test program. The three edits are made to the fetched copy outside the checkout.
+- miniz is MIT.
+- For a release that links the library: the MIT text (saved as `licenses/FidelityFX-SDK/MIT.txt`, with the kit's
+  whole `license.md` beside it) and miniz's `LICENSE` go into the third-party list (`docs/legal.md`, "Third-party
+  tools"; `tools/pc/notices.py` gains the two sections with task U2-1). The SPIR-V blobs are compiled from MIT files.
+- AMD's signed DLLs (`signedbin`) are not used and not fetched into the build.
+- "FSR" and "FidelityFX" are AMD's names. A menu entry naming the technique is descriptive use; the release's
+  notices carry the licence text. No AMD logo or artwork is used.
+
+## The run on a real card
+
+Not run in this task. On a machine with a GPU and a working Vulkan driver (the loader `libvulkan.so.1` and the
+vendor's driver; no SDK), in a checkout of this branch:
+
+    make pc-vk-sdk && make pc-fsr-sdk && make pc-fsr-gpu
+
+`make pc-fsr-gpu` runs `fsrtest --device gpu --frames 16 --size 960x720`: it takes the first discrete or integrated
+GPU (exit 2, with the device list, when Vulkan offers only a CPU driver or nothing), prints the device, and per
+version and run the PSNR against the native picture, the bilinear score, the time to create the context, and the
+times of the first and of the later frames (submit and wait of the kit's passes), then the eight checks and `PASS`
+or `FAIL`. It needs network once (the two archives, 254 MB), about 3 GB of disk in `~/.cache/mml1` and no root.
+`fsrtest --list` shows the devices. What it will answer that the CPU driver cannot: the real cost per frame at
+960x720 to 1920x1440, and whether the 32-bit shader variants are fast enough or the 16-bit ones are worth a DXC step.
+
+## U2 in tasks of at most a day
+
+Each needs P4 and P6 unless it says otherwise. Order as listed.
+
+| Task | Work | Files | Done when |
+|---|---|---|---|
+| U2-1 | The library in the PC build: `MML_FSR=1` in `tools/pc/configure_pc.py` (as `MML_VK`), link `libmml_ffx_fsr_vk.a`; the loader question of "Build ground" item 7: a small C file of ours that defines the instance-level Vulkan functions the backend calls and forwards each to the loader our renderer opened (the list is the one `fsr_sdk.py` already extracts for the Windows import library); `notices.py` sections. Needs neither P4 nor P6 | `configure_pc.py`, `src/pc/gpu/vk/ffx_loader.c` (new), `tools/pc/notices.py` | `make pc-vk` with `MML_FSR=1` links on Linux and MinGW; the release check lists both notices |
+| U2-2 | The upscaler module: context per version and size, the dispatch, depth mapping (`SZ` to 0..1) and the camera numbers from the GTE's `H` | `src/pc/features/upscale/` (new), `src/pc/gpu/vk/` hook | a unit test dispatches on synthetic images through our `VkDev` on the CPU driver |
+| U2-3 | Colour: the non-linear flags tried against the linear path on the test's frames with a gamma-encoded picture; the better one kept | `fsrtest.cpp`, the module | a table of both scores in this note |
+| U2-4 | Jitter in the push constants (3D primitives only) and the phase counter; reset on cuts (camera jump, scene change, movie, menu) | `src/pc/gpu/vk/gpu_vk.c`, `shaders/prim.*`, the module | a captured stage frame sequence upscaled without smear across a cut (home job: game graphics) |
+| U2-5 | The option: versions from the kit's list, the probe, greyed reasons, quality level; registered in the option table | `src/pc/features/upscale/`, `options-menu.md` table | the menu shows both versions; on the CPU driver both are offered; with the software renderer both are grey with the reason |
+| U2-6 | Reactive mask from semi-transparent primitives and primitives without an R2 record | `velocity.c`, the module | ghosting of a semi-transparent effect measured with and without the mask |
+| U2-7 | The 2D layer after the upscaler at output size (text and HUD pixel-sharp, GPU-Q2) | presenter | a text box over an upscaled stage picture, sharp |
+| U2-8 | The run on real cards (this note's command, then the game) on Linux and Windows; the 16-bit variants only if the times ask for them (a DXC build step) | - | times per frame at 2x for both versions on the user's card |
+
+## Open points
+
+- **The real card.** Not run (see "The run on a real card"): every time above is the CPU driver's.
+- **Windows.** The library and `fsrtest.exe` compile and link with MinGW; no frame was upscaled on Windows
+  (`MJS GAP (Windows)`: an MJS Windows job with a Vulkan driver, running the static `fsrtest.exe`, is what it needs).
+- **Version name.** The pinned kit calls its FSR 3 upscaler 3.1.6, not 3.1.5. The menu takes the name from the kit, so
+  nothing depends on it; the design notes that say 3.1.5 mean this version.
+- **16-bit and wave-64 shader variants** are aliases of the 32-bit ones ("Build ground", item 3). Whether that costs
+  speed on a real card is U2-8's question.
+- **The three edits of kit files** ("Build ground", item 5) are ours to carry to a later pin: each stops the fetch
+  when its anchor is gone. The memory-type fallback is only reached on a device without a hidden memory type; that it
+  is never reached on a discrete GPU is read from the code, not yet seen on one.
+- **Scores on game pictures.** The synthetic scene is ray-cast (a checkered floor, a striped wall, a sphere); it
+  proves the inputs' conventions, not how the game's flat-shaded, low-resolution-texture pictures gain. U2-4 measures that.
+
+## U2-3. Display colours
+
+The pinned kit declares two bits in `Kits/FidelityFX/upscalers/include/ffx_upscale.h` (57, 64, 80, 111).
+Bit 8 at creation means perceptual colour. Bit 1 at dispatch specifies sRGB. Neither pinned provider
+uses the pair for colour conversion. Paths below are relative to `Kits/FidelityFX/upscalers/fsr3/`.
+
+| Provider | Creation and upscale dispatch | Shader input |
+|---|---|---|
+| 2.3.4 | `internal/ffx_provider_fsr2.cpp:30-49,96,287-319` drops bit 8 and copies no dispatch flags. Line 336 belongs to reactive mask generation. | `include/gpu/fsr2/ffx_fsr2_depth_clip.h:207-217` assumes linear RGB, loads it and applies exposure preparation before YCoCg. |
+| 3.1.6 | `internal/ffx_provider_fsr3upscale.cpp:32-51,104,393-403` drops bit 8 and forwards only the debug view bit. Line 421 is for reactive masks. | `include/gpu/fsr3upscaler/ffx_fsr3upscaler_prepare_inputs.h:127-134` assumes linear RGB and computes luma directly from loaded channels. |
+
+`--colour all` starts fresh histories for raw display bytes (UNORM), the same bytes with both flags,
+and explicit sRGB decoding to RGBA32F with one sRGB encoding after float readback. This avoids shadow
+quantisation in an intermediate linear byte buffer. The flagged run checks the descriptors and compares
+every RGB byte on every frame against raw. A difference calls for a new provider audit.
+
+The four synthetic views use hard-edged tiles, a dark palette, bright lamps on dark surfaces and a ramp
+across texels. Night and ramp use the 4×4 signed offsets before truncation to five bits
+(`src/pc/gpu/vk/shaders/prim.frag:39,140-142,241`). The test uses a cell per pixel in each grid.
+The scaled renderer can instead anchor dither to original pixels. Its 4× drawing still blends and clamps
+channel codes directly (`prim.frag:219-243`). Thus **encoded** is the closer reference for averaging
+its samples. A 4× draw alone does not perform a 16-sample resolve. **Light** assumes an sRGB display,
+decodes each sample, averages in linear light and re-encodes. Both use the same 4×4 subpixel positions
+at output resolution and score in display RGB. Bilinear uses an unjittered input. Flicker is the mean
+absolute change in 8-bit RGB between adjacent frames, zero for still bilinear. Start-up covers the
+first seven pairs (or all available if shorter). Settled covers the last eight pairs from 16 frames
+onward. Shorter runs print “no settled window”. This split measures time since reset. The 16-frame
+tail can still catch decay in FSR 2, so use 32 frames for the decision. The cut resets on the last frame.
+
+**U2-2 should use raw display codes without flags for both 2.3.4 and 3.1.6.** The settled figure
+supports the same choice. On lavapipe at 320×240 → 640×480 (`--colour all --frames 32`), the
+four still views give these final-frame PSNRs in dB (mean / worst, higher is better) and changes
+in channel codes (lower is better). Flagged output matched raw byte for byte on every frame.
+
+| Version | Setting | Encoded | Light | Start-up | Settled |
+|---|---|---|---|---:|---:|
+| 2.3.4 | Raw or flagged | 28.77 / 23.57 | 27.35 / 22.40 | 6.4200 | 0.2047 |
+| 2.3.4 | Linear | 26.78 / 22.22 | 27.47 / 22.90 | 6.8560 | 0.2152 |
+| 3.1.6 | Raw or flagged | 27.57 / 22.21 | 26.27 / 21.36 | 0.6197 | 0.1313 |
+| 3.1.6 | Linear | 26.40 / 21.12 | 26.86 / 21.67 | 0.7261 | 0.1367 |
+| Both | Bilinear | 24.18 / 18.91 | 23.78 / 18.69 | 0 | 0 |
+
+Against encoded, raw leads linear by 1.99 dB for FSR 2 and 1.18 dB for FSR 3 on average.
+Against light, linear leads by 0.13 and 0.58 dB respectively. In motion raw leads on both
+references (encoded / light gains of 1.41 / 0.22 and 1.52 / 0.16 dB respectively).
+Revisit each choice if the renderer starts blending in linear light, a provider acts on the flags,
+or GPU captures of game scenes show that linear improves the renderer-matched score or visibly
+reduces shimmer without sacrificing detail.

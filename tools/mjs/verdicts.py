@@ -70,6 +70,7 @@ def named_reviews(list_text):
     """The review paths the list names, in order, once each."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import lint_accepted
+    import filenames
     seen = []
     try:
         entries = lint_accepted.parse(list_text)
@@ -78,6 +79,7 @@ def named_reviews(list_text):
     for e in entries:
         r = e.get('review')
         if r and r not in seen:
+            filenames.check(r)
             seen.append(r)
     return seen
 

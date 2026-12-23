@@ -55,8 +55,9 @@ def test_the_config_loads_and_names_only_workers(sb, tmp_path):
         assert f"## {sec}" in Path(cfg["docs"]).read_text() or f"### {sec}" in Path(cfg["docs"]).read_text(), sec
 
 
-REVIEW_LINT = {"command": ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}",
-                           "--tree", "{worktree}"], "timeout": 600, "job": r"reportlint-job: MJS job (\S+)"}
+REVIEW_LINT = {"command": ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/orch/report_tree.py", "{report}", "{worktree}", "--",
+                           "/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}",
+                           "--tree", "{report-tree}"], "timeout": 600, "job": r"reportlint-job: MJS job (\S+)"}
 
 
 def test_the_tracked_review_lint_names_this_trees_tool_and_finds_its_job_line():
@@ -66,7 +67,7 @@ def test_the_tracked_review_lint_names_this_trees_tool_and_finds_its_job_line():
     import yaml
     raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
     assert raw["review_lint"] == REVIEW_LINT
-    tool = ROOT / Path(REVIEW_LINT["command"][1]).relative_to("/home/chris/MML1")
+    tool = ROOT / Path(REVIEW_LINT["command"][6]).relative_to("/home/chris/MML1")
     assert tool.is_file(), tool
     printed = re.search(r'print\(f"(reportlint-job: MJS job \{job_id\}[^"]*)"', tool.read_text())
     assert printed, "reportlint_job.py no longer prints `reportlint-job: MJS job {job_id} ...`"
@@ -96,7 +97,7 @@ def test_the_tracked_rangelint_wait_finds_the_job_in_the_pending_note_revlint_jo
     raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
     side = raw["review_rangelint_wait"]
     assert set(side) == {"wait", "pending_job"} and "review_rangelint" in raw
-    assert Path(side["wait"][-2] if len(side["wait"]) > 2 else side["wait"][0]).name == "mjswake.py" and side["wait"][-1] == "{job}"
+    assert side["wait"] == ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "--out", "/dev/null", "{job}"]
     assert not set(side) & set(raw["review_rangelint"])                     # never both: Servbot refuses an option set twice
     src = (ROOT / "tools" / "mjs" / "revlint_job.py").read_text()
     notes = re.findall(r'f"(state: PENDING: [^"]*)"', src)
@@ -128,8 +129,172 @@ def test_the_tracked_review_lint_wait_names_one_mjswake_waiter():
     raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
     side = raw["review_lint_wait"]
     assert set(side) == {"wait"} and "review_lint" in raw and not set(side) & set(raw["review_lint"])
-    assert Path(side["wait"][1]).name == "mjswake.py" and side["wait"][-1] == "{job}"
+    assert side["wait"] == ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "--out", "/dev/null", "{job}"]
     assert side["wait"] == raw["review_rangelint_wait"]["wait"]              # the one waiter both lints use
+
+
+def _mjswake_script(configured):
+    """mjswake.py: the configured path, else MJSWAKE_SCRIPT (in a job: the copy tools/mjs/run.py sent, tests/conftest.py). Without one
+    the wait commands are unchecked, which is a failure and never a skip (m7-smalltools20a)."""
+    places = [Path(configured)]
+    if os.environ.get("MJSWAKE_SCRIPT"):
+        places.append(Path(os.environ["MJSWAKE_SCRIPT"]))
+    for p in places:
+        if p.is_file():
+            return p
+    pytest.fail(f"the reviewers' wait commands were not checked: no mjswake.py at {', '.join(map(str, places))} "
+                "(tools/mjs/run.py sends it as an --input; MJSWAKE_SCRIPT names another copy)")
+
+
+def _make_stub_mjs(tmp_path):
+    stub = tmp_path / "stub_mjs.py"
+    stub.write_text(
+        "#!/usr/bin/env python3\n"
+        "import json, os, sys\n"
+        "args = sys.argv[1:]\n"
+        "if len(args) < 2 or args[0] != 'wait':\n"
+        "    sys.stderr.write(f'unexpected args: {args}\\n')\n"
+        "    sys.exit(9)\n"
+        "job = args[1]\n"
+        "mode = os.environ['STUB_MJS_MODE']\n"
+        "if mode == 'done':\n"
+        "    print(json.dumps({'jobs': [{'id': job, 'state': 'done', 'reason': ''}]}))\n"
+        "    sys.exit(0)\n"
+        "if mode == 'failed':\n"
+        "    print(json.dumps({'jobs': [{'id': job, 'state': 'failed', 'reason': 'exit code 1'}]}))\n"
+        "    sys.exit(1)\n"
+        "if mode == 'unknown':\n"
+        "    sys.stderr.write(f'mjs: unknown job {job}\\n')\n"
+        "    sys.exit(2)\n"
+        "sys.stderr.write(f'bad mode: {mode}\\n')\n"
+        "sys.exit(9)\n"
+    )
+    stub.chmod(0o755)
+    return stub
+
+
+def _run_wait_cmd(cmd_template, tmp_path, mode, job="261222-120000-abcdef", create_mjswake_dir=True):
+    if os.geteuid() == 0:
+        pytest.fail("the reviewers' wait commands were not checked: root writes into the read-only cache folder; run the tests as another user")
+    script = _mjswake_script(cmd_template[1])
+    cmd = [cmd_template[0], str(script)] + [job if w == "{job}" else w for w in cmd_template[2:]]
+    home = tmp_path / "home"
+    cache = home / ".cache"
+    mjswake_dir = cache / "mjswake"
+    run_dir = tmp_path / "run"
+    cache.mkdir(parents=True, exist_ok=True)
+    if create_mjswake_dir:
+        mjswake_dir.mkdir(exist_ok=True)
+    run_dir.mkdir(exist_ok=True)
+    stub = _make_stub_mjs(tmp_path)
+    env = {k: v for k, v in os.environ.items() if k != "XDG_CACHE_HOME"}
+    env.update({
+        "HOME": str(home),
+        "MJSWAKE_MJS": str(stub),
+        "MJSWAKE_RETRY_SECS": "0.01",
+        "STUB_MJS_MODE": mode,
+    })
+    if create_mjswake_dir:
+        mjswake_dir.chmod(0o555)
+    cache.chmod(0o555)
+    try:
+        p = subprocess.run(cmd, cwd=run_dir, env=env, capture_output=True, text=True, timeout=30)
+        leftover_run = list(run_dir.iterdir())
+        leftover_cache = list(mjswake_dir.iterdir()) if create_mjswake_dir else list(cache.iterdir())
+        leftover_home = sorted(x.name for x in home.iterdir())
+        return p, leftover_run, leftover_cache, leftover_home
+    finally:
+        cache.chmod(0o755)
+        if create_mjswake_dir and mjswake_dir.exists():
+            mjswake_dir.chmod(0o755)
+
+
+@pytest.mark.parametrize("key", ["review_rangelint_wait", "review_lint_wait"])
+@pytest.mark.parametrize("mode,expected_rc,expected_text", [
+    ("done", 0, "jobs: done; summary /dev/null"),
+    ("failed", 1, "jobs: failed; summary /dev/null"),
+    ("unknown", 1, "FAILED: mjs does not know"),
+])
+def test_tracked_review_waiters_succeed_with_readonly_cache_and_leave_no_files(tmp_path, key, mode, expected_rc, expected_text):
+    """m7-waitout20a: both reviewer wait commands from config/servbot.yaml run with HOME/.cache read-only, preserve mjswake's own exit status
+    for done (0), failed (1) and unknown (1), produce no traceback, and leave no files behind."""
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    p, leftover_run, leftover_cache, leftover_home = _run_wait_cmd(raw[key]["wait"], tmp_path, mode)
+    combined = p.stdout + p.stderr
+    assert p.returncode == expected_rc, combined
+    assert "Traceback" not in combined, combined
+    assert expected_text in p.stdout, combined
+    assert leftover_run == [], leftover_run
+    assert leftover_cache == [], leftover_cache
+    assert leftover_home == [".cache"], leftover_home
+
+
+@pytest.mark.parametrize("key", ["review_rangelint_wait", "review_lint_wait"])
+def test_planted_old_wait_command_without_out_fails_on_readonly_cache(tmp_path, key):
+    """Planted fault (m7-waitout20a): removing `--out /dev/null` from the configured waiter reproduces the Codex reviewer failure on a done job
+    when HOME/.cache/mjswake is read-only (non-zero exit + PermissionError)."""
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    wait = list(raw[key]["wait"])
+    idx = wait.index("--out")
+    old_cmd = wait[:idx] + wait[idx + 2:]
+    p, _, _, _ = _run_wait_cmd(old_cmd, tmp_path, "done")
+    assert p.returncode != 0, p.stdout + p.stderr
+    assert "PermissionError" in p.stderr, p.stdout + p.stderr
+
+
+def test_wait_command_fails_closed_when_cache_subdir_missing_and_cache_readonly(tmp_path):
+    """Documented mjswake.py boundary: if HOME/.cache is read-only and HOME/.cache/mjswake does not exist, mjswake.py fails closed at
+    os.makedirs(LOG_DIR, exist_ok=True) rather than silently exiting 0."""
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    p, _, _, _ = _run_wait_cmd(raw["review_rangelint_wait"]["wait"], tmp_path, "done", create_mjswake_dir=False)
+    assert p.returncode != 0, p.stdout + p.stderr
+    assert "PermissionError" in p.stderr, p.stdout + p.stderr
+
+
+def _outcome(tmp_path):
+    """How the wait check ends: a skip must not pass for a failure (a skip inside `pytest.raises(fail)` would only skip its test)."""
+    with pytest.raises(BaseException) as e:
+        _run_wait_cmd(["python3", str(tmp_path / "configured.py"), "{job}"], tmp_path, "done")
+    return e.type is pytest.fail.Exception, str(e.value)
+
+
+@pytest.mark.parametrize("named", [None, "gone.py"])
+def test_a_missing_wait_script_fails(tmp_path, monkeypatch, named):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    monkeypatch.delenv("MJSWAKE_SCRIPT", raising=False)
+    if named:
+        monkeypatch.setenv("MJSWAKE_SCRIPT", str(tmp_path / named))
+    failed, words = _outcome(tmp_path)
+    assert failed and "not checked: no mjswake.py at" in words and (named or "configured.py") in words
+
+
+@pytest.mark.parametrize("own", [None, "/own.py"])
+def test_a_jobs_input_reaches_the_test(tmp_path, own):
+    """tests/conftest.py drops every MJS_* variable, so it names the job's mjswake.py first; a name already given stays."""
+    (tmp_path / "test_probe.py").write_text(
+        "import os\ndef test_x():\n    assert 'MJS_INPUTS' not in os.environ\n    print('SEES', os.environ.get('MJSWAKE_SCRIPT'))\n")
+    env = {k: v for k, v in os.environ.items() if k != "MJSWAKE_SCRIPT"}
+    env |= {"MJS_INPUTS": "/job/work", "PYTHONPATH": str(ROOT / "tests"), **({"MJSWAKE_SCRIPT": own} if own else {})}
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-s", "-p", "conftest", "-p", "no:cacheprovider", "test_probe.py"],
+                       cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 0 and f"SEES {own or '/job/work/mjswake.py'}\n" in r.stdout, r.stdout + r.stderr
+
+
+def test_the_wait_script_is_found_in_each_place(tmp_path, monkeypatch):
+    configured, named = tmp_path / "c.py", tmp_path / "n.py"
+    monkeypatch.setenv("MJSWAKE_SCRIPT", str(named))
+    for p in (named, configured):             # the last one written is the first one looked for
+        p.write_text("")
+        assert _mjswake_script(str(configured)) == p
+
+
+def test_root_fails_the_wait_checks(tmp_path, monkeypatch):
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    failed, words = _outcome(tmp_path)
+    assert failed and "not checked: root" in words
 
 
 def test_servbot_merges_the_tracked_review_lint_wait(sb, tmp_path):

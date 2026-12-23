@@ -202,7 +202,8 @@ def test_item2_the_job_script_runs_exactly_the_lean_review_lints_and_every_one_r
     body = rj.job_body(base, tip, False)
     for frag in (f"tools/extentlint.py --range {base} {tip}", f"tools/xdeclcheck.py --base {base} --head {tip}",
                  f"tools/devicelint.py --range {base} {tip}", f"tools/tablecheck.py --range {base} {tip}",
-                 f"tools/routelint.py --range {base} {tip}", f"git diff --check {base} {tip}"):
+                 f"tools/routelint.py --range {base} {tip}", f"git diff --check {base} {tip}",
+                 f"tools/mergeloss.py --range {base}..{tip} 2>&1;"):
         assert frag in body
     assert "set -e" not in body and body.rstrip().endswith("exit 0")
     # the script really runs: each lint between its markers, a failing one does not stop the next (stand-in commands)
@@ -212,6 +213,26 @@ def test_item2_the_job_script_runs_exactly_the_lean_review_lints_and_every_one_r
     found, end = rj.parse(done.stdout)
     assert end and done.returncode == 0 and set(found) == {n for n, _ in rj.LINTS}
     assert found["extentlint"] == (1, ["hit"]) and found["git diff --check"][0] == 0
+
+
+def test_mergeloss_leaves_out_the_integration_side(tree, monkeypatch):
+    t, base, tip, _fix = tree
+    assert rj.integration_side(t, base, tip) == ""                                      # the range merged nothing in
+    monkeypatch.setattr(rj.rangebase, "integration_parent", lambda *a: "c" * 40 if a == (t, base, tip) else None)
+    body = rj.job_body(base, tip, False, rj.integration_side(t, base, tip))
+    assert f"tools/mergeloss.py --range {base}..{tip} --integration {'c' * 40} 2>&1;" in body
+    for error in (OSError("x"), subprocess.CalledProcessError(128, "git"), RuntimeError("x")):
+        def fail(*_a, e=error):
+            raise e
+        monkeypatch.setattr(rj.rangebase, "integration_parent", fail)
+        assert rj.integration_side(t, base, tip) == ""                                  # unknown: every merge is read
+
+
+@pytest.mark.parametrize("rc, lines, want", [(0, ["mergeloss: 1 merge(s) read"], "clean"), (1, ["mergeloss: x"], "findings"),
+                                             (3, ["mergeloss: GAP: x"], None), (2, ["usage"], None),
+                                             (1, ["Traceback (most recent call last):"], None)])
+def test_mergeloss_exits_read_as_verdicts(rc, lines, want):
+    assert rj.verdict("mergeloss", rc, lines) == want
 
 
 # --- item 3: collected per-lint exit + lines, tail-bounded; PENDING with the job id while it runs ----------------------------------------
@@ -354,7 +375,7 @@ def test_item4_a_lint_missing_from_the_log_or_without_a_verdict_is_its_own_gap(t
     rc, text = gap_case(tree, tmp_path, monkeypatch, FakeMJS(log=log))
     assert rc == 0                                   # collected: what the job gave is in the file, each missing lint named
     assert "MJS GAP: xdeclcheck: exit 2, no verdict" in text and "MJS GAP: devicelint: no result in the job log" in text
-    assert "MJS GAP: git diff --check: no result" in text and "extentlint: exit 0 (clean)" in text and "(5 lint gap(s))" in text
+    assert "MJS GAP: git diff --check: no result" in text and "extentlint: exit 0 (clean)" in text and "(6 lint gap(s))" in text
 
 
 def test_item4_a_report_without_a_range_is_an_mjs_gap(tree, tmp_path, monkeypatch):
@@ -378,11 +399,11 @@ def test_item5_servbot_config_runs_the_batch_detached_beside_the_report_lint():
     import yaml
     cfg = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())
     rl = cfg["review_rangelint"]
-    assert rl["command"][1].endswith("tools/mjs/revlint_job.py") and "{out}" in rl["command"] and "{review}" in rl["command"]
+    assert rl["command"][6].endswith("tools/mjs/revlint_job.py") and "{out}" in rl["command"] and "{review}" in rl["command"]
     assert "{report}" in rl["command"] and "{worktree}" in rl["command"]
     assert rl["timeout"] > rj.WAIT + 600              # Servbot's kill comes after the script's own wait gap
     assert rl["job"] == r"revlint-job: MJS job (\S+)"
-    assert cfg["review_lint"]["command"][1].endswith("tools/mjs/reportlint_job.py")   # the report lint stays as it is
+    assert cfg["review_lint"]["command"][6].endswith("tools/mjs/reportlint_job.py")   # the report lint stays as it is
 
 
 def test_item6_lean_reviews_says_read_the_collected_file():
@@ -459,7 +480,7 @@ def test_fix3_servbot_identity_is_the_resolve_mode_of_the_same_script():
     import yaml
     rl = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())["review_rangelint"]
     ident = rl["identity"]
-    assert ident[:2] == rl["command"][:2] and "--resolve" in ident      # the same resolver (review_range), not a third one
+    assert ident[:7] == rl["command"][:7] and "--resolve" in ident      # the same resolver (review_range), not a third one
     assert "{report}" in ident and "{worktree}" in ident and "{out}" not in ident
 
 

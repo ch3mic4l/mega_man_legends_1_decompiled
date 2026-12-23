@@ -8,8 +8,11 @@
 #include "display.h"
 #include "framedump.h"
 #include "gpucap.h"
+#include "gpu_select.h"
 #include "gpu_soft.h"
 #include "hooks.h"
+#include "../features/options/option_table.h"
+#include "../features/options/options_screen.h"
 #include "loading.h"
 #include "runtime.h"
 #include "video.h"
@@ -29,7 +32,12 @@ struct PcFrontend {
     u32 perf_rows;
     PcAudioOut *audio;
     uint64_t last_present, last_cpu;
+    int fullscreen;          /* the window, as last seen */
+    int unseen, blank;                                   /* the picture is black; for this many vblanks more */
 };
+
+/* after a run unseen both frame buffers hold old pictures: two passes of the game draw them again */
+#define UNSEEN_BLANK 6
 
 static PcFrontend *active;
 
@@ -254,6 +262,18 @@ void pc_frontend_audio(PcFrontend *f, PcAudioOut *audio) {
     }
 }
 
+void pc_frontend_unseen(PcFrontend *f, int on) {
+    if (f != NULL) {
+        f->unseen = on;
+        f->blank = on ? 0 : UNSEEN_BLANK;
+        gpu_soft_set_unseen(on && gpu_select_mode() == GPU_SELECT_SOFT);
+        pc_audio_set_muted(f->audio, on);
+        if (f->video != NULL) {
+            pc_video_set_unpaced(f->video, on);
+        }
+    }
+}
+
 /* CPU between observers includes game logic, software GPU and sound mixing; SDL's presentation and sleep are separate. */
 static void perf_row(PcFrontend *f, u32 vblank, uint64_t cpu, uint64_t draw_begin) {
     PcVideoTiming t = {stamp(CLOCK_MONOTONIC), 0, 0, 0};
@@ -352,7 +372,7 @@ static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     }
     if (gpucap_active() && pc_moment_met(&f->o.dump_moment[i], ev)) {
         GpuSoftDisplay disp;
-        u32 hash = gpu_soft_vram_hash();
+        u32 hash = gpu_select_vram_hash();
 
         f->done[i] = 1;
         gpucap_end();
@@ -370,6 +390,16 @@ static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     }
 }
 
+/* F11 and the desktop change the window too: the row follows. A window that has not yet done what the row asked is no such change. */
+static void follow_fullscreen(PcFrontend *f) {
+    int now = pc_video_fullscreen(f->video);
+
+    if (now != f->fullscreen) {
+        f->fullscreen = now;
+        pc_option_set(PC_OPT_DISPLAY, now);
+    }
+}
+
 static void pump_window(PcFrontend *f) {
     if (pc_video_pump(f->video)) {
         printf("pc_game: window closed\n");
@@ -377,6 +407,7 @@ static void pump_window(PcFrontend *f) {
         /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
         exit(0);
     }
+    follow_fullscreen(f);
 }
 
 /* once per top of the game's frame loop, from the hooks: the dumps at a game moment. The display area is read as it is now: the loop top
@@ -397,7 +428,7 @@ static void on_pass(const PcPassEvent *ev) {
             f->done[i] = 1;
             pc_display_area(&area);
             gpu_soft_display(&disp);
-            if (pc_frametarget_write(&f->target[i], gpu_soft_vram(), &area, err, sizeof(err)) != 0) {
+            if (pc_frametarget_write(&f->target[i], gpu_select_vram(), &area, err, sizeof(err)) != 0) {
                 ps1_fatal("--dump-at %s: %s", f->o.dump_moment_text[i], err);
             }
             printf("pc_game: dumped moment %s (%ux%u%s) to %s: pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x "
@@ -413,20 +444,54 @@ static void on_pass(const PcPassEvent *ev) {
     }
 }
 
-/* The game loads the font after startup. Refresh it before laying out text. */
-static void show_overlay(PcFrontend *f) {
-    static PcOverlayFont font;
-    static PcOverlay card;
-    const PcOverlayGameFont game = {gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
+/* --- what is drawn over the picture (overlay.h, "the layers of a picture") --- */
 
-    pc_overlay_font_read(&font, &game);
-    if (f->o.overlay_test_card) {
-        pc_overlay_test_card(&card, &font);
-    } else {
-        pc_overlay_clear(&card, &font);
-        pc_timer_display(&card);
+static const PcOverlay *test_card(void) {
+    PcOverlay *card = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TEST_CARD);
+
+    pc_overlay_test_card(card, card->font);
+    return card;
+}
+
+/* The Options window comes first: the timer would lie over its help line. */
+static const PcOverlay *play_timer(void) {
+    PcOverlay *timer;
+
+    if (!pc_timer_visible() || pc_options_screen_overlay() != NULL) return NULL;
+    timer = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TIMER);
+    pc_timer_display(timer);
+    return timer;
+}
+
+static void start_overlay(const PcFrontend *f) {
+    pc_overlay_layers_font(&(PcOverlayGameFont){NULL, Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients}, gpu_select_vram);
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, play_timer);
+    if (f->o.overlay_test_card) pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, test_card);
+}
+
+/* --- the display rows of the option table --- */
+
+static void on_display(int before, int now) {
+    char why[256];
+
+    (void)before;
+    if (pc_video_fullscreen(active->video) != now && pc_video_set_fullscreen(active->video, now, why, sizeof(why)) != 0) {
+        fprintf(stderr, "pc_game: %s\n", why);
     }
-    pc_video_set_overlay(f->video, &card);
+}
+
+static void on_picture(int before, int now) {
+    (void)before;
+    (void)now;
+    pc_video_set_picture(active->video, (PcUserFit)pc_option(PC_OPT_SCALING), (PcUserFilter)pc_option(PC_OPT_FILTER));
+}
+
+static void start_display_options(PcFrontend *f) {
+    f->fullscreen = pc_video_fullscreen(f->video);
+    pc_option_on_change(PC_OPT_DISPLAY, on_display);
+    pc_option_on_change(PC_OPT_SCALING, on_picture);
+    pc_option_on_change(PC_OPT_FILTER, on_picture);
+    on_picture(0, 0); /* --option may have said otherwise than the config the window was opened with */
 }
 
 /* once per counted vblank, from the clock */
@@ -441,7 +506,7 @@ static void on_vblank(u32 vblank) {
     for (i = 0; i < f->o.ndumps; i++) {
         if (!f->o.dump_is_moment[i] && !f->done[i] && f->o.dump_vblank[i] == vblank) {
             f->done[i] = 1;
-            if (pc_frametarget_write(&f->target[i], gpu_soft_vram(), &area, err, sizeof(err)) != 0) {
+            if (pc_frametarget_write(&f->target[i], gpu_select_vram(), &area, err, sizeof(err)) != 0) {
                 ps1_fatal("--dump-frame %u: %s", vblank, err);
             }
             printf("pc_game: dumped vblank %u (%ux%u%s) to %s\n", vblank, area.w, area.h, area.depth24 ? ", 24-bit" : "", f->target[i].path);
@@ -455,8 +520,12 @@ static void on_vblank(u32 vblank) {
         pump_window(f);
     } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
+        if (f->unseen || f->blank > 0) {     /* a skip runs: black, whatever the frame buffers hold */
+            f->blank -= f->blank > 0;
+            area.blank = 1;
+        }
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
-        size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
+        size_t n = pc_display_rgb(gpu_select_vram(), &area, rgb, sizeof(rgb));
 
         if (f->o.nlate > 0) {
             uint64_t late = 0;
@@ -474,11 +543,7 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
-        if (f->o.overlay_test_card || pc_timer_visible()) {
-            show_overlay(f);
-        } else {
-            pc_video_set_overlay(f->video, NULL);
-        }
+        pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
             ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
@@ -568,8 +633,8 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         }
         start_loading_text();
     }
-    gpu_soft_reset();
-    gpu_soft_install();
+    gpu_select_reset();
+    gpu_select_install();
     if (o->perf_file != NULL) {
         f->perf = pc_out_open(f->target[o->ndumps].path, err, err_size);
         if (f->perf == NULL) {
@@ -582,6 +647,10 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         if (f->video != NULL) pc_video_measure(f->video);
     }
     active = f;
+    if (f->video != NULL) {
+        start_display_options(f);
+        start_overlay(f);
+    }
     atexit(shutdown_video);
     pc_clock_set_vblank_observer(on_vblank);
     pc_hooks_set_pass_observer(on_pass);
