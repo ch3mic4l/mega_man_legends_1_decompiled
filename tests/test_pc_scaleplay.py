@@ -141,6 +141,10 @@ def test_the_presenter_lost(program):
     assert "using the standard renderer" in p.stderr and "using the original renderer" not in p.stderr, p.stderr
 
 
+def test_triangles_that_wait_are_in_the_picture(program):
+    assert "waiting: the triangle is in the window" in run(program, "waiting").stdout
+
+
 def test_the_switch_rules(program):
     run(program, "rules")
 
@@ -193,13 +197,27 @@ MUTANTS = {
 }
 
 
+# Faults no pixel of a software driver shows: only the Khronos validation layer does (MML_VK_LAYER, below). Same form, but for
+# the last entry: the case and the check the layer names in its message.
+LAYER_MUTANTS = {
+    # After a change of scale the new images are taken for ones already in the old images' layouts.
+    "layouts-kept": ("src/pc/gpu/vk/gpu_vk.c", "    memset(g.layouts, 0, sizeof(g.layouts));\n", "", ("edge",)),
+    # The presenter samples the image in whatever layout the last drawing left it.
+    "picture-left-as-drawn": ("src/pc/gpu/vk/gpu_vk.c", "        prepare_images(SAMPLE, 0, 0, 0);\n", "", ("shown", 2)),
+    # What waits is drawn after the layout was looked at.
+    "layout-before-the-waiting": ("src/pc/gpu/vk/gpu_vk.c", "    batch_emit();       /* first:", "    /* first:", ("waiting",)),
+    # The presenter's descriptor kept over a change: it names the view of an image that is gone.
+    "old-view-kept": ("src/pc/gpu/vk/present.c", "    if (p->vram_made != made) {", "    if (p->vram_made == 0) {", ("edge",)),
+}
+
+
 @pytest.fixture(scope="module")
 def mutant(tmp_path_factory):
     built = {}
 
     def make(name):
         if name not in built:
-            path, old, new = MUTANTS[name][:3]
+            path, old, new = {**MUTANTS, **LAYER_MUTANTS}[name][:3]
             tmp = tmp_path_factory.mktemp("scaleplay-" + name)
             text = (ROOT / path).read_text()
             assert text.count(old) == 1, name
@@ -221,3 +239,39 @@ def test_a_planted_fault_fails(mutant, name, capsys):
         assert fail and says in fail[0], p.stdout[-2000:] + p.stderr[-2000:]
     with capsys.disabled():
         print(f"\nplanted fault {name} ({' '.join(map(str, case))}): exit status {p.returncode}: {fail[0][:300] if fail else p.stderr.strip().splitlines()[-1:]}")
+
+
+# ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------
+
+LAYER = os.environ.get("MML_VK_LAYER")      # the folder tools/pc/vk_layer.sh unpacked the layer into
+needs_layer = pytest.mark.skipif(not LAYER, reason="run by make pc-vk-scaleplay-layer")
+SAID = re.compile(r"Validation Error|VUID-|SYNC-HAZARD|UNASSIGNED-")
+
+
+def layer_env(monkeypatch):
+    monkeypatch.setenv("VK_LAYER_PATH", f"{LAYER}/usr/share/vulkan/explicit_layer.d")
+    monkeypatch.setenv("LD_LIBRARY_PATH", f"{LAYER}/usr/lib/x86_64-linux-gnu:" + os.environ.get("LD_LIBRARY_PATH", ""))
+    monkeypatch.setenv("VK_INSTANCE_LAYERS", "VK_LAYER_KHRONOS_validation")
+    monkeypatch.setenv("VK_LAYER_ENABLES", "VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT")
+
+
+def said(p):
+    return [ln for ln in (p.stdout + p.stderr).splitlines() if SAID.search(ln)]
+
+
+@needs_layer
+@pytest.mark.parametrize("case", [("shown", 1), ("shown", 2), ("edge",), ("change", 0, 2), ("waiting",), ("lost",)], ids=lambda c: "-".join(map(str, c)))
+def test_the_layer_has_nothing_to_say(program, monkeypatch, case):
+    layer_env(monkeypatch)
+    assert said(run(program, *case)) == []
+
+
+@needs_layer
+@pytest.mark.parametrize("name", sorted(LAYER_MUTANTS))
+def test_the_layer_names_a_planted_fault(mutant, monkeypatch, capsys, name):
+    """It also shows that the layer was loaded at all in the runs above."""
+    layer_env(monkeypatch)
+    lines = said(run(mutant(name), *LAYER_MUTANTS[name][3], check=False))
+    assert lines, name
+    with capsys.disabled():
+        print(f"\nplanted fault {name}: {len(lines)} lines, the first: {lines[0][:330]}")

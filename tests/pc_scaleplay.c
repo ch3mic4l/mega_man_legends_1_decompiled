@@ -11,6 +11,7 @@
  *                  start: VRAM word for word after every frame, the scaled image equal once both pages are drawn again
  *   alloc MODE     a failed memory allocation planted at each allocation in turn (MODE once: that one; from: it and all later)
  *   limit          a device without room above scale 3: the largest scale that fits is used
+ *   waiting        a picture asked for while triangles still wait to be drawn and the image was last sampled: they are in it
  *   lost           the presenter's device lost once, then for good: the renderer keeps its VRAM and its scale
  *   rules          the switch's answers: range, the shadow mode, the scale kept for a later start */
 #include "video.h"
@@ -573,6 +574,38 @@ static void case_edge(void) {
     printf("edge: %u changes, %u window pixels compared\n", (u32)SDL_arraysize(steps), n_pixels);
 }
 
+/* ---- waiting ------------------------------------------------------------------------------------------------------------- */
+
+/* Straight to the Vulkan GPU and the presenter: the switch reads VRAM for every picture, which draws what waits; nothing here does. */
+static void case_waiting(void) {
+    static const u32 red[] = {CMD(0x20, 0x0000F8), XY(10, 10), XY(200, 10), XY(10, 200)};
+    PcVideo *v;
+    const PcVideoArea at = {0, 0};
+    const u8 *shown;
+    u32 w = 0, h = 0, i;
+
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(2);
+    v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+    resize(640, 480);
+    frame(0, 7, 24, 0);
+    show(v, 1);
+    for (i = 0; i < 2; i++) {       /* the first picture leaves the image as the presenter samples it; then the triangle waits */
+        if (i == 1) {
+            CHECK(gpu_vk_gp0(red, 4) == 4, "the triangle");
+        }
+        pc_video_set_area(v, &at);
+        CHECK(pc_video_present(v, native_rgb, LW, LH, err, sizeof(err)) == 0, "%s", err);
+    }
+    shown = pc_video_shown(v, &w, &h);
+    CHECK(shown != NULL && w == 640 && h == 480 && pc_video_direct(v) == 2, "shown %ux%u direct %u", w, h, pc_video_direct(v));
+    shown += (size_t)(2 * 40 * 640 + 2 * 40) * 4;
+    CHECK(shown[0] > 200 && shown[1] < 8 && shown[2] < 8, "the waiting triangle is not in the window: %d,%d,%d", shown[0], shown[1], shown[2]);
+    pc_video_close(v);
+    puts("waiting: the triangle is in the window");
+}
+
 /* ---- change -------------------------------------------------------------------------------------------------------------- */
 
 #define FRAMES 8u
@@ -902,6 +935,7 @@ int main(int argc, char **argv) {
     else if (strcmp(name, "change") == 0 && argc == 4) case_change((u32)atoi(argv[2]), (u32)atoi(argv[3]));
     else if (strcmp(name, "alloc") == 0 && argc == 3) case_alloc(argv[2]);
     else if (strcmp(name, "limit") == 0) case_limit();
+    else if (strcmp(name, "waiting") == 0) case_waiting();
     else if (strcmp(name, "lost") == 0) case_lost();
     else if (strcmp(name, "rules") == 0) case_rules();
     else CHECK(0, "no case \"%s\"", name);
