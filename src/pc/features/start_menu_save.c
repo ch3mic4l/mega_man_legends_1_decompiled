@@ -2,6 +2,7 @@
 #include "options/option_table.h"
 #include "../runtime/kernel.h"
 #include "plwork.h"
+#include "gamehelpers.h"
 #include "stagedata.h"
 #include "memmap.h"
 #include "mojislot.h"
@@ -46,7 +47,7 @@ static void trace_world(const char *event) {
         windows |= Moji_work[i].flags;
     fprintf(stderr, "pc_game: START world %s state=%d/%d windows=%x entry=%u,%u,%d,%d,%d,%u "
             "pose=%d,%d,%d,%d life=%d zenny=%d flags=%x items=%x players=%x "
-            "active=%x actors=%x,%x,%x,%x,%x,%x,%x time=%u work=%x choices=%x "
+            "active=%x actors=%x,%x,%x,%x,%x,%x,%x time=%u work=%x choices=%x sentinel=%x "
             "rng=%x fade=%d sound=%d,%d,%d\n",
             event, Game_work[0], Game_work[1], windows, entrance.b16, entrance.b17,
             entrance.dst[0], entrance.dst[1], entrance.dst[2], entrance.ang,
@@ -57,13 +58,13 @@ static void trace_world(const char *event) {
             digest(Pool_class80_records, 64 * 0x48), digest(Pool_classC0_records, 16 * 0x24),
             digest(Pool_classE0_records, 32 * 0x50), Game_play_frames[0],
             digest(Game_work + 0xC, 0x74), digest(Stage_choice_words, 0xE00),
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node,
             pc_rand_state(), Fade_timer[0], Sound_sequence_level[0], Sound_sequence_fade[0], Sound_master_fade[0]);
 }
 
 void pc_save_anywhere_trace(int enabled) {
     trace = enabled;
 }
-
 
 static int enabled(void) {
     return pc_option(PC_OPT_SAVE_ANYWHERE);
@@ -218,20 +219,16 @@ void pc_hook_save_choice(int *flags) {
     }
 }
 
-
+extern u8 Save_selected_slot;
 void pc_hook_save_pack(unsigned char *image) {
     if (origin == MENU_SCREEN) {
         if (trace)
-            fprintf(stderr, "pc_game: START packing entrance for stage=%u area=%u\n",
-                    entrance.b16, entrance.b17);
+            fprintf(stderr, "pc_game: START packing entrance for stage=%u area=%u slot=%u\n",
+                    entrance.b16, entrance.b17, Save_selected_slot);
         /* PS1-layout: the position vector and yaw before Save_image_seal. */
         memcpy(image + 0x1C0, entrance.dst, sizeof(entrance.dst));
         memcpy(image + 0x1C8, &entrance.ang, sizeof(entrance.ang));
     }
-}
-
-void pc_hook_save_end(void) {
-    origin = POINT;
 }
 
 extern u8 D_800C4C48;
@@ -244,7 +241,7 @@ void Thread_yield_with_value(s16 value);
 /* START has released the player and stopped its own windows. Recheck
  * Game_play_state's gate before the first frame back, including any
  * request another task made while the menu was closing. */
-void pc_hook_save_request(void) {
+static void begin_save(void) {
     PL_WORK *pl = (PL_WORK *)Player_work;
     if (origin != MENU_PENDING)
         return;
@@ -274,7 +271,7 @@ void pc_hook_save_modal(void) {
         origin = POINT;
         return;
     }
-    pc_hook_save_request();
+    begin_save();
     if (origin != MENU_SCREEN) {
         if (trace)
             fprintf(stderr, "pc_game: START dropped scene=%u fade=%d windows=%x life=%d flags=%u kind=%u\n",
@@ -296,6 +293,10 @@ void pc_hook_save_modal(void) {
     Game_work[0] = 6;
     Game_work[1] = 0;
     pl->fBD |= 0x40;
+    /* START resumed these on the previous pass. Hold them as Map_view_state does. */
+    Sound_key_off_voice(0x10);
+    Sound_key_off_voice(0x16);
+    Sound_key_off_voice(0x17);
     while (!Card_screen_step(1)) {
         if (trace && last != (u32)Card_screen_state[0]) {
             last = Card_screen_state[0];
@@ -303,6 +304,7 @@ void pc_hook_save_modal(void) {
         }
         Thread_yield_with_value(1);
     }
+    Player_resume_sounds((u8 *)pl);
     Moji_work_stop_all();
     Screen_fx_stop(-1);
     pl->fBD &= ~0x40;
@@ -315,7 +317,7 @@ void pc_hook_save_modal(void) {
     psyq_srand(choice_rng);
     Game_work[0] = 3;
     Game_work[1] = 1;
-    pc_hook_save_end();
+    origin = POINT;
     if (trace)
         trace_world("exit");
     Thread_yield_with_value(1);

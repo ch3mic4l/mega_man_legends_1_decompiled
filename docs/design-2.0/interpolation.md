@@ -548,3 +548,87 @@ forms on a scale change. A keyed part uses rule 1 with the actual composed trans
 | nearobj_collide.c:300,319,397,416, nearobj_slots.c:79 | R,T, unshifted V = R P + T | Selection by depth and screen window, discarded slot results |
 | ovl/st00/ruin_objects.c:825,835,845, ovl/st09/tile_triggers_and_shootables.c:613,623,633,1071,1081,1091,1426,1436,1446 | R,T, unshifted V = R P + T | Player and edge visibility comparisons |
 | ovl/st0e/switches_and_objects.c:2095,2105,2115, ovl/st13/objects_and_actors.c:2049,2059,2069, ovl/st14/stage_objects.c:1891,1901,1911, ovl/st1a/quad_actors_shutters.c:934,944,954,1827,1837,1847 | R,T, unshifted V = R P + T | Same projected edge tests |
+
+### N8 consumer contract
+
+Twin criterion: with identical presses, every Jev pass must have the same raw
+state line as BASE, both disabled and enabled, without exceptions.
+
+Enable before boot with `pc_interp_keys_enable(true)` for capture. Nothing
+enables keys in normal play yet. At a composed transform load copy
+`*pc_interp_key_current()` and `*pc_interp_key_origin()` if present.
+`pc_interp_key_previous(&key, &origin)` returns the previous composed
+transform and writes its stored origin only on a hit. Consume it before the
+next pass boundary. A missing key or transform takes the ordinary fallback.
+Call `pc_keys_cut()` for additional discontinuities identified by N1.
+Frame rotation, loading flags, stage/area changes, camera resets and pool
+resets are handled here. No records survive a missed pass.
+
+At the joint sites (2 and 3), the stored coordinates already carry the
+draw scale. Save scratchpad byte 0x74 with each sample at transform load.
+The key API returns raw coordinates and does not retain that byte. Divide
+each component by `1 << scale` using that sample's own scale before taking
+a difference, preserving fractional units. Player (1) and placed (4) origins
+use scale zero here. Do not divide the actor's world position. Missing scale
+history means snap. A scale change grants no extra motion allowance.
+
+A key hit proves identity only. N7 must first snap the whole object on an
+explicit placement or cut, missing history or an unmeasured kind. Otherwise
+take the largest absolute component of the change in world position. Snap
+above six times the kind's frozen root p95, capped at 256 units. The cap
+keeps a 786-unit join from passing on the fast 20/0a track (six times 160
+is 960). Also subtract the world root from the normalized part origin on
+each pass. Snap if the largest absolute component of the change in that
+offset exceeds the part limit. Subtract vectors before taking magnitudes.
+At either limit equality passes unless another rule requires a snap.
+
+Kattelox reference values in world units per logic pass follow. The group
+and actor kind are hexadecimal. The replay audit uses fixed limits so that
+bad pairs cannot raise their own thresholds. A zero p95 costs real motion,
+including five 44-unit steps of 40/06. Motion within both bounds can still
+hide a replacement if both allocation observers miss it.
+
+| Kind | Root p95 | Root limit | Part limit |
+|---|---:|---:|---:|
+| 00/00 | 36 | 216 | 192 |
+| 20/00 | 5 | 30 | 32 |
+| 20/03 | 48 | 256 | 160 |
+| 20/05 | 4 | 24 | 32 |
+| 20/0a | 160 | 256 | 32 |
+| 20/11 | 0 | 0 | 16 |
+| 20/1d | 31 | 186 | 96 |
+| 20/1f | 0 | 0 | 8 |
+| 20/25 | 3 | 18 | 32 |
+| 20/27, 20/35 | 0 | 0 | 0 |
+| 40/02 | 16 | 96 | 128 |
+| 40/04 | 7 | 42 | 160 |
+| 40/05 | 32 | 192 | 160 |
+| 40/06 | 0 | 0 | 128 |
+| 40/07 | 0 | 0 | 8 |
+| 40/08 | 1 | 6 | 144 |
+| 60/0a | 40 | 240 | 448 |
+| 80/80, e0/01, e0/02, e0/03, e0/05, e0/07, e0/08 | 0 | 0 | 0 |
+| e0/0d | 52 | 256 | 0 |
+
+These Kattelox snaps show the current pose unchanged. Pass numbers belong
+only to the replay test. N7 never uses them to decide whether to blend.
+Only 16190 changes scale. The flight references below are in
+`src/ovl/st02/opening_flight_scene.c`.
+
+| Kind | Passes (inclusive) | Root step | Hits per pass | Cause |
+|---|---|---:|---|---|
+| 20/1f | 1378–1385, 1485–1492, 1580–1587 | 4 | 1 first, then 2 in each run | cause unknown, shown as it is |
+| 40/05 | 16190 | 651 | 18 | `St00_cue_set_actor_modes_8_and_0` (`src/ovl/st00/scene_cues.c:398`) sets Z from −341 to −992. |
+| 20/0a | 18198 | 1633 | 2 | cause unknown, shown as it is |
+| 40/05 | 18858 | 264 | 18 | Flight cue `St02_place_flight_actor_and_step_modes` (385–387) sets Z from −88 to −352. |
+| 20/0a | 20658 | 636 | 2 | Reset from X = −636 to zero, cause unknown, shown as it is |
+| 40/05 | 21197 | 270 | 18 | Flight cue `St02_flight_scene_E_1_place_actor_mode_7` (883–886) sets Z from −144 to −414. |
+| 40/06 | 21861–21865 | 44 | 18 | `St02_scene_move_z_until_frame_17` (2346) adds 44 to fixed-point Z on each animation step. |
+| 00/00 | 22272 | 4584 | 18 | Move to (−4584, −1, 1431), cause unknown, shown as it is |
+
+The draw number distinguishes repeated appearances of one part in submission
+order. A player part uses its mesh ordinal, bone and vertex address. A joint
+uses its index, selected block and model head, independent of distance LOD.
+Placed meshes use the containing slot, model head and selected mesh. The
+uncalled unflagged sweep and records without a known allocation are counted
+misses. Other slot handlers and queued shadows belong to N9.

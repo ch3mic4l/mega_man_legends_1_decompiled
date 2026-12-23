@@ -39,6 +39,7 @@ s8 Game_manual_aim_forced[1], Game_aim_pitch_button_select[1];
 void Camera_reset_aim_view(void) {}
 int pc_hook_manual_aim(void *rec, int *manual) { return 0; }
 void pc_hook_aim_pitch(void *rec, int lock_on) {}
+s32 Stage_trigger_actor_can_use(u8 *actor);
 void Camera_set_aim_pitch(s32 pitch, s32 unused) {}
 s32 Math_bearing_between_positions(void *from, void *to) { return 0x200; }
 s32 Math_pitch_between_positions(void *from, void *to) { return 0xC40; }
@@ -334,6 +335,25 @@ static int twins(unsigned seed, int random, int enabled) {
 
 int main(int argc, char **argv) {
     int enabled = argc > 1 && strcmp(argv[1], "enabled") == 0;
+#ifdef NORMAL
+    reset();
+    pc_run_shoot_set(enabled);
+    HALF(0x136) = WALK;
+    pad(WALK | FIRE);
+    a[0x174] = 0x86;
+    assert(Stage_trigger_actor_can_use(a) == enabled);
+    pad(WALK);
+    assert(!Stage_trigger_actor_can_use(a));
+    HALF(0x11E) = WALK;
+    a[0x177] = 2;
+    assert(!Stage_trigger_actor_can_use(a));
+    a[0x177] = 0;
+    a[0x174] = 0x40;
+    assert(!Stage_trigger_actor_can_use(a));
+    a[0x174] = 0x80;
+    player.f171 = 0;
+    assert(!Stage_trigger_actor_can_use(a));
+#endif
     if (argc == 3 && strcmp(argv[2], "controls")) {
         int random = !strcmp(argv[2], "random");
         unsigned n = random ? 2000 : STARTS * 32;

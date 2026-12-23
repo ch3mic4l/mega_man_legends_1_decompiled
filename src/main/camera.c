@@ -557,6 +557,7 @@ void Camera_scene_reset(void) {
     s32 x, y, z;
     s32 i;
 
+    PC_HOOK(key_cut);
     Memory_range_zero(cam, &cam->followObj);
     cam->f00 = 1;
     x = Player_work_pos[0];
@@ -1104,6 +1105,7 @@ extern s8 D_800A3959[];
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
  * test src/pc/functest/Camera_reset_to_player.c is kept. */
 void Camera_reset_to_player(void) {
+    PC_HOOK(key_cut);
     D_800A396C[0] = 0x30;
     Camera_follow_distance = 0x200;
     D_800A3964[0] = 0x200;
@@ -1203,6 +1205,7 @@ void Camera_run_queued_command(void) {
         Camera_work.follow_state = 6;
         break;
     case 4:
+        PC_HOOK(key_cut);
         Camera_work = Camera_saved_work;
         Camera_work.follow_state = 4;
         break;
@@ -1362,6 +1365,7 @@ void Camera_start_player(void) {
     CameraWork *camera = &Camera_work;
     s32 cur, yaw;
 
+    PC_HOOK(key_cut);
     camera->mode = 2;
     camera->ticks = 0x40;
     camera->position = camera->home;
@@ -1559,6 +1563,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw) {
 void Camera_reset_behind_player(void) {
     CameraWork *camera = &Camera_work;
     s32 current, goal;
+    PC_HOOK(key_cut);
     camera->mode = 2;
     camera->ticks = 0x40;
     memcpy(&camera->position, Camera_orbit_vector, sizeof(camera->position));

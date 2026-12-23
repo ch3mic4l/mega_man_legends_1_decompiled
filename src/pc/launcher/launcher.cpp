@@ -1,6 +1,6 @@
 #include "launcher.h"
 #include "../sdl/app_identity.h"
-#include "../sdl/pad_defaults.h"
+#include "../features/options/bindings_launcher.h"
 #include "../features/version/version.h"
 #include "../path.h"
 
@@ -146,7 +146,7 @@ enum class Target {
     Disc, Display, Audio, Controls, Cards, Advanced, Browse, DiscFile,
     ScaleUp, Fullscreen, Filter, Fit, Monitor, Latency, Volume, Mute,
     Key, Pad, KeyDefault, ResetAll, Card1, Card2, Card2Path, Renderer, Software, Skip,
-    Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CapturePad, Count
+    Start, Quit, Escape, Close, QuitEvent, ReleaseDialog, CaptureKey, CaptureF11, CapturePad, Count
 };
 
 // Demo scripts drive real ImGui mouse/key input over multiple frames. Widget rectangles are
@@ -166,6 +166,14 @@ public:
                      Target::KeyDefault, Target::Key, Target::CaptureKey, Target::Pad, Target::CapturePad,
                      Target::Cards, Target::Card1, Target::Card2, Target::Card2Path,
                      Target::Advanced, Target::Renderer, Target::Software, Target::Skip, Target::Start};
+        else if (std::strcmp(mode, "bindings") == 0)
+            steps = {Target::Controls, Target::Quit};
+        else if (std::strcmp(mode, "swap") == 0)
+            steps = {Target::Controls, Target::Key, Target::CaptureKey, Target::Pad, Target::CapturePad, Target::Start};
+        else if (std::strcmp(mode, "swap-reset") == 0)
+            steps = {Target::Controls, Target::Key, Target::CaptureKey, Target::KeyDefault, Target::Start};
+        else if (std::strcmp(mode, "refused") == 0)
+            steps = {Target::Controls, Target::Key, Target::CaptureF11, Target::Start};
         else if (std::strcmp(mode, "browse-start") == 0)
             steps = {Target::Browse, Target::DiscFile, Target::Start};
         else if (std::strcmp(mode, "bad-disc") == 0)
@@ -220,11 +228,11 @@ public:
     void send_sdl(SDL_Window *window, Target target)
     {
         SDL_Event event{};
-        if (target == Target::CaptureKey) {
+        if (target == Target::CaptureKey || target == Target::CaptureF11) {
             event.type = SDL_EVENT_KEY_DOWN;
             event.key.windowID = SDL_GetWindowID(window);
-            event.key.scancode = SDL_SCANCODE_K;
-            event.key.key = SDLK_K;
+            event.key.scancode = target == Target::CaptureKey ? SDL_SCANCODE_K : SDL_SCANCODE_F11;
+            event.key.key = target == Target::CaptureKey ? SDLK_K : SDLK_F11;
         } else if (target == Target::Close) {
             event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
             event.window.windowID = SDL_GetWindowID(window);
@@ -261,7 +269,7 @@ public:
 #endif
                     ++step;
                 }
-            } else if (target == Target::CaptureKey || target == Target::CapturePad || target == Target::Close) {
+            } else if (target == Target::CaptureKey || target == Target::CaptureF11 || target == Target::CapturePad || target == Target::Close) {
                 send_sdl(window, target);
                 ++step;
             } else if (navigation != ImGuiKey_None) {
@@ -370,6 +378,7 @@ public:
     Shell(PcUserConfig &config, const char *config_path, unsigned cards) : config(config), config_path(config_path), cards(cards)
     {
         check_disc();
+        pc_bindings_open(&config);
     }
 
     // The banner replaces the text heading; null keeps the heading.
@@ -387,21 +396,22 @@ public:
     {
         if (capture < 0)
             return false;
-        const char *name = nullptr;
+        int input = 0;    // as pc_bindings_take has it
         if (event.type == SDL_EVENT_KEY_DOWN && event.key.scancode == SDL_SCANCODE_ESCAPE) {
             capture = -1;
             return true;
         }
         if (!capture_pad && event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat)
-            name = SDL_GetScancodeName(event.key.scancode);
+            input = event.key.scancode;
         if (capture_pad && event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN)
-            name = SDL_GetGamepadStringForButton(static_cast<SDL_GamepadButton>(event.gbutton.button));
+            input = event.gbutton.button + 1;
         if (capture_pad && event.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && event.gaxis.value >= (SDL_JOYSTICK_AXIS_MAX / 2 + 1)) {
-            if (event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) name = "left_trigger";
-            if (event.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) name = "right_trigger";
+            if (event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER) input = SDL_GAMEPAD_BUTTON_COUNT + 1;
+            if (event.gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) input = SDL_GAMEPAD_BUTTON_COUNT + 2;
         }
-        if (name && *name && std::strlen(name) < PC_USER_BINDING_MAX) {
-            std::strcpy(capture_pad ? config.gamepad[capture] : config.keyboard[capture], name);
+        if (input) {
+            pc_bindings_take(capture, capture_pad, input);
+            said = pc_bindings_message();    // refused, or swapped with another button
             capture = -1;
             return true;
         }
@@ -440,6 +450,7 @@ public:
             if (ImGui::Selectable(pages[i], page == static_cast<Page>(i), 0, ImVec2(0, unit * 1.65f))) {
                 page = static_cast<Page>(i);
                 capture = -1;
+                said.clear();
             }
             script.track(static_cast<Target>(i));
         }
@@ -768,8 +779,10 @@ private:
 
     void binding(int row, bool pad, Script &script)
     {
-        auto &name = pad ? config.gamepad[row] : config.keyboard[row];
-        std::string label = capture == row && capture_pad == pad ? "Press input..." : pc_launcher_binding_label(&config, row, pad);
+        std::string label = capture == row && capture_pad == pad ? "Press input..." : pc_bindings_shown(row, pad);
+#ifdef PC_LAUNCHER_TEST
+        drawn += std::string(pad ? "gamepad." : "keyboard.") + pc_user_button_name(row) + "=" + label + "\n";
+#endif
         ImGui::PushID(pad);
         const float reset_width = ImGui::CalcTextSize("Reset").x + 2 * ImGui::GetStyle().FramePadding.x;
         const float width = std::max(ImGui::GetFontSize() * 2,
@@ -777,12 +790,15 @@ private:
         if (ImGui::Button((label + "###binding").c_str(), ImVec2(width, 0))) {
             capture = row;
             capture_pad = pad;
+            said.clear();
         }
         if (row == 0)
             script.track(pad ? Target::Pad : Target::Key);
         ImGui::SameLine();
-        if (ImGui::SmallButton("Reset"))
-            name[0] = 0;
+        if (ImGui::SmallButton("Reset")) {
+            pc_bindings_put_back(row, pad);
+            said = pc_bindings_message();
+        }
         if (row == 0 && !pad)
             script.track(Target::KeyDefault);
         ImGui::PopID();
@@ -790,10 +806,15 @@ private:
 
     void draw_controls(Script &script)
     {
-        ImGui::TextUnformatted(capture >= 0 ? "Press a new input or Esc to cancel." : "Select a binding to capture an input.");
+        ImGui::TextUnformatted(capture >= 0     ? "Press a new input or Esc to cancel."
+                               : !said.empty() ? said.c_str()
+                                               : "Select a binding to capture an input.");
+#ifdef PC_LAUNCHER_TEST
+        drawn = "message=" + said + "\n";
+#endif
         if (ImGui::Button("Reset all bindings")) {
-            std::memset(config.keyboard, 0, sizeof(config.keyboard));
-            std::memset(config.gamepad, 0, sizeof(config.gamepad));
+            pc_bindings_put_back_all();
+            said.clear();
             capture = -1;
         }
         script.track(Target::ResetAll);
@@ -816,6 +837,9 @@ private:
             }
             ImGui::EndTable();
         }
+#ifdef PC_LAUNCHER_TEST
+        SDL_SetEnvironmentVariable(SDL_GetEnvironment(), "MML_LAUNCHER_TEST_BINDINGS", drawn.c_str(), true);
+#endif
     }
 
     void card_status(const char *path)
@@ -872,6 +896,8 @@ private:
     std::string message, disc_status, save_error;
     bool disc_valid = false, capture_pad = false;
     int capture = -1;
+    std::string said;     // what the last change on the Controls page has to tell
+    std::string drawn;    // the Controls page's texts, for the test scripts
     std::shared_ptr<Dialog> dialog;
     SDL_Texture *banner = nullptr;
     ImVec2 banner_size;
@@ -1024,16 +1050,6 @@ SDL_Surface *pc_launcher_image_decode(const void *data, size_t size)
         return nullptr;
     }
     return rgba;
-}
-
-const char *pc_launcher_binding_label(const PcUserConfig *config, int row, int gamepad)
-{
-    const char *saved = gamepad ? config->gamepad[row] : config->keyboard[row];
-    if (saved[0])
-        return saved;
-    // An empty slot keeps the default binding (pc_main binds only saved names): show that input.
-    const char *name = pc_pad_sdl_default_name(gamepad, 1u << row);
-    return name && name[0] ? name : "None";
 }
 
 int pc_launcher_should_open(PcLauncherRequest request, int has_disc_argument, int skip, int shift)

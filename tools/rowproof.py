@@ -1,0 +1,272 @@
+"""Evidence in pipe tables. Readers are supplied by reportlint, never by report text."""
+import ast
+import re
+
+MATRIX = "Contract matrix"
+SITUATIONS = "Situations"
+JOB = re.compile(r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}(?![\w-])")
+JOB_LIKE = re.compile(r"\d{6}-\d{6}-[\w-]*")
+QUOTE = re.compile(r'"([^"]+)"|“([^”]+)”')
+CODE = re.compile(r"`[^`]*`")
+UNKNOWN_JOB = object()
+NO_CLIENT = "no MJS client here"
+FILE = r"(?<![\w./~-])([\w./~-]+"
+TEST = re.compile(FILE + r"\.py)::(\w+(?:::\w+)*)(?![\w:])")
+LINE = re.compile(FILE + r"):(\d+)\b")
+IMAGE = re.compile(FILE + r"\.(?:png|jpe?g|webp|gif|bmp|ppm))\b", re.I)
+
+
+def visible(lines):
+    fence = None
+    for n, line in enumerate(lines, 1):
+        marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if fence:
+            if line.strip().rstrip(fence[0]) == "" and len(line.strip()) >= len(fence):
+                fence = None
+        elif marker:
+            fence = marker[1]
+        else:
+            yield n, line.strip().strip("*")
+
+
+def required(brief):
+    text = "\n".join(x for _, x in visible(brief.splitlines())
+                     if not x.startswith("Where the brief above says the situations table"))
+    for kind, title in ((MATRIX, MATRIX), (SITUATIONS, "situations table")):
+        if (any(x.startswith("#") and (h := heading(x)) and h[1] == kind for x in text.splitlines()) or
+                re.search(r"^(?:#{1,6}\s+)?\**" + title + r"(?=\s*($|[:(*—-]))", text, re.I | re.M)) and not re.search(
+                r"\b" + title + r"\s+(?:does not apply|doesn't apply|is (?:not applicable|not required|replaced by)|N/A)\b",
+                text.replace("`", "").replace("*", ""), re.I):
+            yield kind
+
+
+def heading(line):
+    mark = re.match(r"^(#{1,6})\s+", line)
+    title = line[mark.end():] if mark else line
+    if not mark and ("|" in title or not re.match(
+            r"^(Contract matrix|Situations?(?: table)?)\s*(?:$|[:(—-])", title, re.I)):
+        return None
+    kind = None
+    if re.search(r"\bcontract\s+matrix\b", title, re.I):
+        kind = MATRIX
+    elif re.search(r"\bsituations?\b", title, re.I):
+        kind = SITUATIONS
+    return len(mark[1]) if mark else 2, kind
+
+
+def pipe_rows(lines):
+    """Count by structure alone. A delimiter can introduce only a block's first line as header."""
+    stack = []
+    header = None
+    previous = None
+    rows = dict(visible(lines))
+    delimiter = re.compile(r"(?=.*\|)\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?")
+    for n, line in rows.items():
+        title = heading(line)
+        if "|" not in line:
+            if title:
+                level, kind = title
+                while stack and stack[-1][0] >= level:
+                    stack.pop()
+                if kind:
+                    stack.append(title)
+            continue
+        start = previous != n - 1
+        previous = n
+        if start:
+            header = None
+        section = stack[-1][1] if stack else None
+        if delimiter.fullmatch(line):
+            continue
+        if start and delimiter.fullmatch(rows.get(n + 1, "")):
+            header = line
+            continue
+        yield section, n, line, header
+
+
+def split_cells(line):
+    return [x.strip() for x in re.split(r"(?<!\\)\|", line.removeprefix("|").removesuffix("|"))]
+
+
+def tables(lines, wanted):
+    """All wanted rows, plus the existing advisory candidates outside recognised sections."""
+    if wanted:
+        for section, n, line, header in pipe_rows(lines):
+            if section in wanted or (section is None and (
+                    re.search(r"\b(?:RUN|PASS|READ)\b", line, re.I) or
+                    (header and split_cells(line)[0].strip(" *`").lower() in
+                     ("(a)", "(b)", "(c)", "(d)", "(e)", "(f)")))):
+                yield section, n, line, header
+
+
+def test_exists(source, node):
+    try:
+        body = ast.parse(source).body
+    except (SyntaxError, ValueError):
+        return False
+    *classes, name = node.split("::")
+    for cls in classes:
+        body = next((x.body for x in body if isinstance(x, ast.ClassDef) and x.name == cls), [])
+    return name.startswith("test") and any(isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef))
+                                           and x.name == name for x in body)
+
+
+def job_status(row, records):
+    """Validate every citation before considering the row's result or other evidence."""
+    for match in JOB_LIKE.finditer(row):
+        if not JOB.match(row, match.start()):
+            return f"{match[0]} malformed job ID", None
+    if records is None:
+        return None, NO_CLIENT
+    evidence = QUOTE.sub("", CODE.sub(" ", row))
+    evidence = re.sub(r"\b(?:no|not|without|never)\s+(?:failed|exit\s+\d+)\b", "", evidence, flags=re.I)
+    unavailable = []
+    for jid, record in records.items():
+        if record is UNKNOWN_JOB:
+            return f"{jid} no such job", None
+        if record is None:
+            unavailable.append(f"{jid} status unavailable")
+            continue
+        if (not isinstance(record, dict) or record.get("id") != jid or record.get("state") not in ("done", "failed")
+                or type(record.get("exit")) is not int):
+            return f"{jid} missing or unfinished job record", None
+        if record["state"] != "done" or record["exit"] != 0:
+            disclosed = re.search(r"\bfailed\b", evidence, re.I) or (
+                record["exit"] != 0 and re.search(rf"\bexit\s+{record['exit']}\b", evidence, re.I))
+            if not disclosed:
+                return f"{jid} {record['state']} exit {record['exit']} cannot substantiate this result", None
+    return None, ", ".join(unavailable) or None
+
+
+def log_proof(row, situation, records, log, status_gap):
+    plain = CODE.sub(lambda m: " " + " ".join(JOB.findall(m[0])) + " ", row)
+    first = JOB.search(plain)
+    if not first:
+        return "cannot locate job ID for log evidence", None
+    quotes = [m[0][1:-1].strip() for m in QUOTE.finditer(plain, first.end())]
+    logs = []
+    unavailable = [status_gap] if status_gap else []
+    for jid, record in records.items():
+        if record is None:
+            continue
+        output = log(jid)
+        if not output or not output.strip():
+            unavailable.append(f"{jid} unreadable, empty or pruned log")
+        else:
+            logs.append((jid, output.splitlines()))
+    if not quotes or any(len(q) < 12 or JOB.fullmatch(q) for q in quotes):
+        return "quote log evidence after the job ID (12+ characters)", None
+    distinct = {q for q in quotes if not any(q != other and q in other for other in quotes)}
+    if situation and len(distinct) < 2 and not re.search(
+            r"\b(enter\w*|open\w*|start\w*|in)\b.*\b(left|leav\w*|exit\w*|clos\w*|end\w*|out|return\w*)\b",
+            next(iter(distinct)), re.I):
+        return "show entry and exit in two quotes or one combined line", None
+    missing = [q for q in quotes if not any(q in line for _, lines in logs for line in lines)]
+    for jid, lines in logs:
+        if not any(q in line for q in quotes for line in lines):
+            return f"{jid} quoted line absent from log: {missing or quotes}", None
+    if unavailable:
+        if missing:
+            unavailable.append(f"unmatched quotes: {missing}")
+        return None, ", ".join(unavailable)
+    if missing:
+        return f"{', '.join(records)} quoted line absent from log: {missing}", None
+    return None, None
+
+
+def test_refs(row):
+    for match in TEST.finditer(row):
+        path, node = match.groups()
+        yield path, node
+        prefix = node.rpartition("::")[0]
+        tail = row[match.end():]
+        while extra := re.match(r"`?\s*,\s*`?(test\w*)\b(?![./:])", tail):
+            yield path, f"{prefix}::{extra[1]}" if prefix else extra[1]
+            tail = tail[extra.end():]
+
+
+def check(lines, brief, source, picture, job, log, *, absent=None, inventory=None):
+    """Return (line, problem) pairs, unchecked pairs, and number of verified rows."""
+    wanted = set(required(brief or ""))
+    rows = tuple(tables(lines, wanted))
+    if inventory is not None:
+        inventory.extend(n for _, n, _, _ in rows)
+    issues, gaps, verified = sort_rows(rows, source, picture, job, log)
+    # Structural diagnostics must not inflate the number of classified rows.
+    missing, conditional = (issues, gaps) if absent is None else absent
+    classified = len(issues) + len(gaps) + verified
+    if classified != len(rows):
+        missing.append((1, f"counted {len(rows)} evidence rows but classified {classified}"))
+    seen = {kind for kind, _, _, header in rows if header}
+    for kind in sorted(wanted - seen):
+        if kind == SITUATIONS and "SITUATIONS TABLE (required for a task that changes" in brief and not any(
+                title and title[1] == kind for _, line in visible(lines) if (title := heading(line))):
+            # The shared conditional boilerplate alone cannot establish a player-visible change.
+            conditional.append((1, "conditional situations table absent; reviewer must check applicability"))
+        else:
+            missing.append((1, f"{kind}: missing table or empty body"))
+    return issues, gaps, verified
+
+
+def sort_rows(rows, source, picture, job, log):
+    issues, gaps = [], []
+    verified = 0
+    for kind, n, row, header in rows:
+        ids = dict.fromkeys(JOB.findall(row))
+        records = None if ids and job is None else {jid: job(jid) for jid in ids}
+        error, status_gap = job_status(row, records)
+        if error:
+            issues.append((n, error))
+            continue
+        if kind is None or not header:
+            gaps.append((n, status_gap or "unrecognised evidence row or section"))
+            continue
+        cells = split_cells(row)
+        index = next((i for i, x in enumerate(split_cells(header)) if x.strip(" *`").lower() in
+                      ("result", "status", "verdict", "run / read")), None)
+        # Prefer a dedicated result cell over words in the description.
+        status = " ".join(cells[1:]) if index is None else " ".join(cells[index:index+1])
+        # A READ or NOT RUN clause must never hide a positive claim later in the cell.
+        status = QUOTE.sub("", status)
+        # A negative sentence in the explanation is not another result.
+        status = re.sub(r"\b[Nn]o (?:\w+ ){0,4}run(?=[.,;]|$)", "", status)
+        claims = re.findall(r"\b(NOT RUN|PASS|RUN|READ)\b", status, re.I)
+        if not claims:
+            gaps.append((n, f"{kind}: missing or unknown result"))
+            continue
+        result = min(map(str.upper, claims), key=("RUN", "PASS", "READ", "NOT RUN").index)
+        if result == "NOT RUN":
+            if not re.search(r"\w", re.sub(r"\bNOT RUN\b", "", " ".join(cells[1:]), flags=re.I)):
+                issues.append((n, "NOT RUN needs a reason"))
+            else:
+                gaps.append((n, "NOT RUN: " + " ".join(cells[1:])))
+            continue
+        gap = status_gap
+        if "PASS" in map(str.upper, claims) and records and any(
+                r and (r["state"] != "done" or r["exit"] != 0) for r in records.values()):
+            error = "failed job cannot substantiate PASS"
+        elif result == "READ":
+            refs = LINE.findall(row)
+            if not refs or any(len(num) > 10 or not (1 <= int(num) <= len((source(path) or "").splitlines()))
+                               for path, num in refs):
+                error = "READ needs an existing file:line at Tested"
+        elif ids:
+            if job is not None:
+                error, gap = log_proof(row, kind == SITUATIONS, records, log, status_gap)
+        elif kind == SITUATIONS:
+            error = "situation needs a job with entry and exit quotes"
+        elif tests := list(test_refs(row)):
+            if not all(test_exists(source(path) or "", node) for path, node in tests):
+                error = "missing test at Tested"
+        elif images := IMAGE.findall(row):
+            if not all(picture(path) for path in images):
+                error = "missing picture file"
+        else:
+            error = "cite job and quote, file.py::test_name or picture"
+        if error:
+            issues.append((n, f"{kind}: {error}"))
+        elif gap:
+            gaps.append((n, gap))
+        else:
+            verified += 1
+    return issues, gaps, verified

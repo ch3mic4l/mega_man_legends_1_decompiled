@@ -308,7 +308,6 @@ void Game_play_state(GameRec *rec) {
             }
         }
         Game_step_frame();
-        PC_HOOK(save_request);
         /* the request byte is read for each test, as the asm loads it (one local for the three reads: 35 differing lines, 1,224 B against 1,220) */
         if ((s8)rec->b81 != 0) {
             if ((s8)rec->b81 == 1) {
@@ -658,7 +657,6 @@ void Game_save_state(GameRec *rec) {
         rec->sub += Card_screen_step(1);
         break;
     case 1:
-        PC_HOOK(save_end);
         rec->state = 3;
         rec->sub = 2;
         break;

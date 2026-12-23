@@ -344,8 +344,8 @@ check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)
 
 | kind | checks | size |
 |---|---|---|
-| `commit` | `make check` (configure, ninja, byte-compare) and the tab-split guard: the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
-| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`) |
+| `commit` | `make check` (configure, ninja, byte-compare) and the tab-split guard, and `mergeloss --commit REV` when REV is a merge (m7-mergeguard20a): the code-only commit gate unless the commit touches a packer input ("Gate routing"). Submit it and keep working; never park on it ([C1]). | `-c 4 -m 8G -t 15m` |
+| `tip` | `make check`, `make pc-check`, `make hygiene`, `git diff --check BASE REV`, `claimslint --range BASE..REV --task ID`, `mergeloss --range BASE..REV` (lines a merge dropped; `docs/commands/lints.md`), `branchclash` (the integration branch's and the other open lanes' SHAs are published to the mirror and fetched in the job first: a clone holds only REV), the range's changed `tests/test_*.py`, `functest objects` (the function tests compiled, not linked or run, when the range touches `src/pc/runtime/hooks.*`, `include/pc_hooks.h`, `pc_main.c` or `configure_pc.py`), `make mergetests-range BASE=` when the range touches `config/` or `tests/`, then each `--also` | `-c 4 -m 12G -t 90m` (farm hosts are slower than home; code half `-t 45m`) |
 | `final` | `tip`, then `make pc-test` and `make pc-san-test` (on the split route as their parts, "Gate routing"; m7-homeshrink1) | `-c 8 -m 16G -t 4h` as one home job; split: home `-c 4 -m 12G -t 2h`, suite `-c 8 -m 16G -t 3h` |
 
 `make expected` runs once per job, as its own check right before the first check that reads `expected/` (pytest, `make mergetests-range`,
@@ -1529,7 +1529,7 @@ round's report names its own range), resolves both ends in the coder's tree at d
 HEAD --code-portable` (farm-first: the lints read tracked files, git history, the venv and, for tablecheck, the code build; no disc),
 falling back to the plain `--game-data` route when HEAD has no code-only snapshot; `-c 2 -m 4G -t 30m` (`-c 4 -m 8G -t 45m` with the code build), `--priority 60`, key
 `mml-revlint-<review>-<BASE sha>-<HEAD sha>` (a re-dispatch of the same resolved range gets the same job; a moved BASE or HEAD a new one, m7-revlintbatch1fix3). The job runs `ninja` only when the range changes
-`src/`, `include/` or `config/`, then extentlint, xdeclcheck, devicelint, tablecheck, routelint and `git diff --check` between
+`src/`, `include/` or `config/`, then extentlint, xdeclcheck, devicelint, tablecheck, routelint, `git diff --check` and mergeloss between
 `revlint: >>> NAME` / `revlint: <<< NAME exit=N` lines, and exits 0. The script writes PENDING with the job id into OUT, waits once
 (`mjs wait --timeout 3600`), reads `mjs logs`, and writes OUT whole: per lint its exit code and verdict (0 clean, 1 findings; any other
 exit is an `MJS GAP:` for that lint) and its last 60 lines with an `N lines cut` note. A range it cannot read, a failed submit, a job

@@ -143,7 +143,8 @@ its first play step. A failed check drops the pending choice. On success the PC 
 itself. It marks the screen as state 6 for the rest of the engine but bypasses `Game_save_state`.
 Like SUPPORT and the map it holds player input and skips world dispatch. Each pass runs
 `Card_screen_step(1)` and yields to the ordinary pad, audio, CD, window and effect loop.
-Every exit stops all windows and effects and releases the player. The card contains the current
+The card screen keys off voices 16, 22 and 23 after START closes. As on the map,
+every exit resumes the held action sounds, stops all windows and effects and releases the player. The card contains the current
 stage choices. Live choices, counters, play time and the gameplay random sequence are preserved.
 
 - **M1. A real entry in the START menu's list** (**decided**, user, 2026-12-21: "Save and options will be in the in game

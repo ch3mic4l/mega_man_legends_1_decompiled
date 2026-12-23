@@ -201,6 +201,7 @@
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/options/option_table.h"
+#include "../features/options/bindings.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -1579,26 +1580,6 @@ int main(int argc, char **argv) {
             if (audio_target == 0 && !no_audio) audio_target = (u32)(user_config.audio_latency * 441u / 10u);
             audio_gain = user_config.mute ? 0.0f : user_config.volume / 100.0f;
         }
-        for (i = 0; i < PC_USER_BUTTONS; i++) {
-            if (user_config.keyboard[i][0] != 0 && pc_video_bind(0, (u16)(1u << i), user_config.keyboard[i]) != 0) {
-                fprintf(stderr, "pc_game: config %s: invalid keyboard.%s; using default\n", user_paths.config, pc_user_button_name(i));
-            }
-            if (user_config.gamepad[i][0] != 0 && pc_video_bind(1, (u16)(1u << i), user_config.gamepad[i]) != 0) {
-                fprintf(stderr, "pc_game: config %s: invalid gamepad.%s; using default\n", user_paths.config, pc_user_button_name(i));
-            }
-            if (user_config.mouse[i][0] != 0 && pc_input_bind_mouse(1u << i, user_config.mouse[i]) != 0) {
-                fprintf(stderr, "pc_game: config %s: invalid mouse.%s; using default\n", user_paths.config, pc_user_button_name(i));
-            }
-        }
-        if (user_config.keyboard_ok[0] != 0 && pc_video_bind(0, PC_INPUT_OK_BIT, user_config.keyboard_ok) != 0) {
-            fprintf(stderr, "pc_game: config %s: invalid keyboard.ok; using default\n", user_paths.config);
-        }
-        if (user_config.gamepad_ok[0] != 0 && pc_video_bind(1, PC_INPUT_OK_BIT, user_config.gamepad_ok) != 0) {
-            fprintf(stderr, "pc_game: config %s: invalid gamepad.ok; using default\n", user_paths.config);
-        }
-        if (user_config.mouse_ok[0] != 0 && pc_input_bind_mouse(PC_INPUT_OK_BIT, user_config.mouse_ok) != 0) {
-            fprintf(stderr, "pc_game: config %s: invalid mouse.ok; using default\n", user_paths.config);
-        }
         look_defaults = (PcInputSettings){
             .mouse_sensitivity = user_config.mouse_sensitivity, .stick_sensitivity = user_config.stick_sensitivity,
             .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
@@ -1636,6 +1617,7 @@ int main(int argc, char **argv) {
     pc_option_on_change(PC_OPT_SCHEME, change_scheme);
     pc_option_on_change(PC_OPT_RUN_AND_SHOOT, change_run_shoot);
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
+    if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");

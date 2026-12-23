@@ -288,6 +288,10 @@ int pc_video_pump(PcVideo *v) {
 
     SDL_UpdateGamepads();
     while (SDL_PollEvent(&ev)) {
+        if (pc_input_owns_key(&ev)) {
+            pc_pad_sdl_handle_event(&ev);
+            continue;
+        }
         if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
             (ev.type == SDL_EVENT_KEY_DOWN && ev.key.key == SDLK_ESCAPE)) {
             v->quit = 1;

@@ -126,7 +126,7 @@ def task_stem(task):
     return task[4:] if task.startswith("mml-") else task
 
 
-TASK_CAP = 160          # bytes of the task part of a record's name: the cap of the whole name (filenames.CAP) never cuts into it
+TASK_CAP = 136          # leave a readable check, digest and -base.txt
 
 
 def task_key(task):
@@ -135,8 +135,35 @@ def task_key(task):
     return filenames.cap(task_stem(task), limit=TASK_CAP)
 
 
-def _output_name(key, check, label):
-    return filenames.cap(f"{key}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}", f"-{label}.txt" if label else ".txt")
+def _output_name(key, check, label, *, legacy=False):
+    tail = f"-{label}.txt" if label else ".txt"
+    if not legacy:
+        if not check or len(check.splitlines()) != 1 or check != check.strip() or "\0" in check:
+            raise ValueError("expected a nonempty, single-line check name without surrounding whitespace")
+        if label not in (None, "", "base", "tip"):
+            raise ValueError("expected a base or tip label")
+        original, check = check, check_name(check)
+        paths = []
+        # Standard tool and test paths spell the canonical check. Keep the
+        # positions of nonstandard paths even in a multi-file pytest run.
+        if "/" in original:
+            try:
+                words = shlex.split(original)
+            except ValueError:
+                words = [original]
+            if words[:1] == ["pytest"]:
+                words = words[1:]
+            paths = [(i, w) for i, w in enumerate(words) if "/" in w
+                     and not re.fullmatch(r"(?:tests/test_\w+|tools/\w+)\.py", w)]
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", check).strip("-")
+    if legacy:
+        return filenames.cap(f"{key}-{slug}", tail, limit=filenames.LEGACY_CAP)
+    stem = f"{key}-{slug or 'check'}"
+    if paths:
+        return filenames.cap(stem, tail, identity="\0".join((key, check, repr(paths), label or "")))
+    if check.isascii() and (check.isalnum() or check in ("git diff --check", "make hygiene") or check in {kind for kind, _, _ in SUMMARY_PATTERNS}):
+        return filenames.cap(stem, tail)
+    return filenames.cap(stem, tail, identity="\0".join((key, check, label or "")))
 
 
 def output_name(task, check, label=None):
@@ -150,7 +177,7 @@ def cut_stem_record(path, stem):
     if not re.search(r"-[0-9a-f]{12}(?:-[^/]*)?\.txt$", path.name):
         return False
     fields, _body = read_header(path.read_text(errors="replace"))
-    return bool(fields.get("check")) and path.name == _output_name(stem, fields["check"], fields.get("label"))
+    return bool(fields.get("check")) and path.name == _output_name(stem, fields["check"], fields.get("label"), legacy=True)
 
 
 def farm_command(text):
@@ -435,6 +462,7 @@ def parse_output(path, text, tree=None, rng=None):
     exit_status = fields.get("exit")
     refs = lane_refs_of("lane refs: " + fields["lane refs"]) if fields.get("lane refs") else lane_refs_of(body)
     return {
+        "input": fields.get("input") or fields.get("check") or str(path),
         "path": str(path), "kind": kind, "label": label, "label_from": label_from, "command": fields.get("command") or None,
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
@@ -493,17 +521,29 @@ def label_of(name, rev, rng, tree):
     return runs.pop() if len(runs) == 1 else None
 
 
+def record_prefixes(task):
+    """Current and historical record prefixes, including the separator."""
+    stem = task_stem(task)
+    return tuple(key + "-" for key in (task_key(task), filenames.cap(stem, limit=160), stem))
+
+
 def retained_files(tree, task, report_text=None):
     """The task's retained outputs: `.team/<task>-*.txt|log|out` in the tree (not its brief, report or review; a long task by its
     task_key, and by the two names its records had before it) and every `.team/` file the report names."""
     stem, key = task_stem(task), task_key(task)
+    prefixes = record_prefixes(task)
     team = Path(tree) / ".team"
     out = []
     if team.is_dir():
         for p in sorted(team.iterdir()):
             if p.suffix in (".txt", ".log", ".out") and p.is_file() and (
-                    p.name.startswith((key + "-", stem + "-")) or key != stem and cut_stem_record(p, stem)):
+                    p.name.startswith(prefixes) or key != stem and cut_stem_record(p, stem)):
                 out.append(p)
+    return with_report_files(tree, out, report_text)
+
+
+def with_report_files(tree, files, report_text):
+    out = list(files)
     for m in re.finditer(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|log|out))", report_text or ""):
         p = m.group(1).rstrip(".")
         q = pathroot.expand(p) if p.startswith(("/", "~")) else Path(tree) / p
@@ -580,7 +620,13 @@ def cmd_run(a):
     if not words:
         print("checksummary: run: no command after --", file=sys.stderr)
         return 2
-    check = check_name(a.check or kind_of_command(words))
+    supplied = a.check if a.check is not None else kind_of_command(words)
+    try:
+        out = record_path(tree, a.task, supplied, a.label)
+    except ValueError as e:
+        print(f"checksummary: run: {e}; command not started", file=sys.stderr)
+        return 2
+    check = check_name(supplied)
     head = git(tree, "rev-parse", "HEAD")
     rev = head
     if "--head" in words and words.index("--head") + 1 < len(words):
@@ -610,9 +656,8 @@ def cmd_run(a):
         except OSError as e:
             output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
-    out = tree / ".team" / output_name(a.task, check, a.label)
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {a.check or check}", f"# task: {a.task}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
                   f"# lane refs: {refs}", f"# dirty: {dirty}", f"# exit: {status}", f"# seconds: {secs:.1f}", *cap_lines,
                   *([f"# failed closed: {closed}"] if closed else []), HEADER_END]
@@ -712,6 +757,10 @@ def cmd_record(a):
     tree = Path(a.tree).resolve()
     jid = a.mjs_job
     refuse = lambda why: (print(f"checksummary: record: {why}; nothing recorded", file=sys.stderr), 2)[1]
+    try:
+        record_path(tree, a.task, a.check, a.label)
+    except ValueError as e:
+        return refuse(e)
     job = mjs_job(jid)
     if job is None:
         return refuse(f"the mjs client names no job {jid} (`mjs status {jid} --json`, `mjs ls -a --json`)")
@@ -742,8 +791,8 @@ def cmd_record(a):
 
 
 def record_path(tree, task, check, label=None):
-    """The record file of CHECK (canonical name) for TASK: `.team/<stem>-<check>[-<label>].txt` in TREE."""
-    return Path(tree) / ".team" / output_name(task, check_name(check), label)
+    """The shared record file for CHECK and its aliases in TREE."""
+    return Path(tree) / ".team" / output_name(task, check, label)
 
 
 def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):
@@ -774,9 +823,12 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
         isinstance(job.get("started"), (int, float)) else None
     cmd = job.get("cmd") or (shlex.join(map(str, job["argv"])) if isinstance(job.get("argv"), list) else "")
     one = lambda v: " ".join(str(v).split())
-    out = record_path(tree, task, check, label)
+    try:
+        out = record_path(tree, task, check_arg, label)
+    except ValueError as e:
+        return refuse(e)
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# label: {label or ''}", f"# command: {one(cmd)}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {check_arg}", f"# task: {task}", f"# label: {label or ''}", f"# command: {one(cmd)}",
                   f"# cwd: {one(job.get('cwd') or '')}", f"# head: {head}", f"# rev: {rev}", "# range: ",
                   f"# lane refs: {lane_refs_now(tree)}", "# dirty: 0", f"# exit: {status}",
                   f"# seconds: {'' if secs is None else f'{secs:.1f}'}", f"# mjs job: {jid}", f"# mjs state: {state}",
@@ -899,6 +951,31 @@ def find_brief(tree, task):
     return None
 
 
+def latest_verdict(mine, wanted):
+    """Use retained write time, never filename order. Keep ties together so a
+    green cannot break a tie with a red. Old records lack an input field."""
+    latest = {}
+    gap = False
+    for o in mine:
+        if o["label"] == "base":
+            continue
+        if not wanted or not o["rev"] or o["label"] not in (None, "tip"):
+            gap = True
+            continue
+        if o["rev"] != wanted:
+            continue
+        key = o["kind"], o["input"]
+        stamp = o["mtime"]
+        if key not in latest or stamp > latest[key][0]:
+            latest[key] = stamp, []
+        if stamp == latest[key][0]:
+            latest[key][1].append(passed(o))
+    results = [v for _, group in latest.values() for v in group]
+    if False in results:
+        return False
+    return True if results and None not in results and not gap else None
+
+
 def cmd_summary(a):
     tree = Path(a.tree).resolve()
     stem = task_stem(a.task)
@@ -906,6 +983,9 @@ def cmd_summary(a):
     report_text = report.read_text(errors="replace") if report.is_file() else ""
     brief = Path(a.brief) if a.brief else find_brief(tree, a.task)
     brief_text = brief.read_text(errors="replace") if brief and brief.is_file() else None
+    if (a.brief and brief_text is None) or (a.report and not report.is_file()):
+        print("checksummary: GAP: missing requested brief or report", file=sys.stderr)
+        return 1
     rng = None
     if a.range:
         if ".." not in a.range:
@@ -916,10 +996,29 @@ def cmd_summary(a):
         m = re.search(r"review range[^\n]*?`?([0-9A-Za-z_./^~-]+)\.\.([0-9A-Za-z_./^~-]+?)`?(?=[\s.,;)`]|$)", report_text, re.I)
         if m:
             rng = (m.group(1), m.group(2))
-    files = retained_files(tree, a.task, report_text)
-    outs = [parse_output(p, p.read_text(errors="replace"), tree, rng) for p in files]
-    outs = [o for o in outs if o["kind"]]
+    retained = retained_files(tree, a.task)
+    own_files = set(retained)
+    files = with_report_files(tree, retained, report_text)
     head = git(tree, "rev-parse", "HEAD")
+    wanted = resolve(tree, rng[1]) if rng else head
+    outs = []
+    for p in files:
+        try:
+            with p.open(errors="replace") as f:
+                text = f.read()
+                stamp = os.fstat(f.fileno()).st_mtime_ns
+        except OSError as e:
+            print(f"checksummary: GAP: {p}: {e}", file=sys.stderr)
+            return 1
+        o = parse_output(p, text, tree, rng)
+        if text.startswith(HEADER) and (not o["kind"] or HEADER_END not in text.splitlines()):
+            print(f"checksummary: GAP: incomplete record {p}", file=sys.stderr)
+            return 1
+        if o["kind"]:
+            o["mtime"] = stamp
+            if o["rev"] and not re.fullmatch(r"[0-9a-f]{40}", o["rev"]):
+                o["rev"] = resolve(tree, o["rev"]) if re.fullmatch(r"[0-9a-f]{7,39}", o["rev"]) else None
+            outs.append(o)
     for o in outs:
         why = mjs_foreign(tree, o, head)
         if why and not o["failed_closed"]:
@@ -949,29 +1048,26 @@ def cmd_summary(a):
             print(f"- {kind}: MISSING (no retained output of this task: `.team/{stem}-*`; the brief writes `{as_written}`{where}; "
                   f"retain it with `tools/checksummary.py run --task {stem} --check '{kind}' -- COMMAND`)")
             continue
-        # m7-retrotool4 r1 (retrotool2 review P2 #1): each required check's recorded exit status counts on its own, with or
-        # without a count: it passed when a run of it (BASE runs aside) exited 0 and did not fail closed
-        verdicts = [passed(o) for o in mine if o["label"] != "base"] or [passed(o) for o in mine]
-        if True in verdicts:
-            pass
-        elif False in verdicts:
+        verdict = latest_verdict(mine, wanted)
+        if verdict is False:
             failed += 1
-        else:
+        elif verdict is None:
             unknown += 1
+            print(f"checksummary: GAP: {kind} has no conclusive result at {wanted or 'unresolved revision'}")
         for o in mine:
             if o["path"] not in shown:          # one pytest run answers several required test files: printed once
                 shown.add(o["path"])
                 print(canonical(o, tree))
     for o in outs:
         if o["path"] not in shown:
-            own = Path(o["path"]).name.startswith(stem + "-")
+            own = Path(o["path"]) in own_files
             print(canonical(o, tree) + ("" if own else " (another task's output, named in the report)")
                   + ("" if brief_text is None else " (not a check the brief names)"))
     if not outs and brief_text is None:
         print(f"- no retained output of this task (`.team/{stem}-*`) and no brief: nothing to summarize")
     print(f"checksummary: {len(required)} required check(s): {len(required) - missing} retained, {missing} missing; "
           f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} with no recorded exit status")
-    return 1 if missing or failed or (brief_text is None and not outs) else 0
+    return 1 if missing or failed or unknown or (brief_text is None and not outs) else 0
 
 
 def main(argv=None):

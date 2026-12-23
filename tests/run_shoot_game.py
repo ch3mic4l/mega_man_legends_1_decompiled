@@ -35,12 +35,12 @@ def sample(seed):
     return inputs
 
 
-def replay(inputs, mode):
+def replay(inputs, mode, *, start=START, prefix=PREFIX, current=False):
     with tempfile.TemporaryDirectory(dir="build") as folder:
         path = Path(folder)
         press = path / "input.press"
         lines = []
-        tick = START
+        tick = start
         masks = ("+".join(b for b in buttons if mode != "twin" or b != "SQUARE")
                  for buttons in inputs)
         for mask, group in groupby(masks):
@@ -48,26 +48,36 @@ def replay(inputs, mode):
             if mask:
                 lines.append(f"pass:{tick} {mask},{duration}\n")
             tick += duration
-        press.write_text(PREFIX + "".join(lines))
-        end = START + len(inputs) + 1
-        cmd = ["build/pc/pc_game" if mode == "base" else "build/with-hooks",
+        press.write_text(prefix + "".join(lines))
+        end = start + len(inputs) + 1
+        cmd = ["build/pc/pc_game" if mode == "base" or current else "build/with-hooks",
                "--chd", "disks/us/MEGAMAN_LEGENDS.chd", "--no-card1", "--no-audio",
                "--frames", str(end+1), "--press-file", str(press), "--jev-log", str(path/"trace"),
-               "--jev-step", "1", "--jev-from", str(START), "--jev-ramdump", f"{START}-{end}"]
+               "--jev-step", "1", "--jev-from", str(start), "--jev-ramdump", f"{start}-{end}"]
         if mode in ("on", "twin"):
             cmd.append("--run-shoot")
         subprocess.run(cmd, stdout=subprocess.DEVNULL, check=True)
         result = []
-        for tick in range(START, end+1):
+        transitions = []
+        scenes = []
+        for tick in range(start, end+1):
             ram = path / f"trace.{tick}.ram"
-            a = ram.read_bytes()[0xb51b0:0xb57a4]
+            data = ram.read_bytes()
+            a = data[0xb51b0:0xb57a4]
+            if start != START:
+                scenes.append(data[0xc4c48])
+                area = data[0xc1b61]
+                if tick == start or data[0xc1b10:0xc1b12] != state:
+                    state = data[0xc1b10:0xc1b12]
+                    transitions.append((tick, tuple(state)))
+                    print("door", mode, tick, tuple(state), "area", data[0xc1b61], flush=True)
             ram.unlink()
             assert a[0x171] == 1
             move = (a[9], a[10], a[11], a[0x112], *struct.unpack_from("<3h", a, 68),
                     *struct.unpack_from("<3h", a, 20), *struct.unpack_from("<3i", a, 28),
                     struct.unpack_from("<h", a, 86)[0], struct.unpack_from("<h", a, 0x116)[0])
             result.append((move, bool(a[0x174] & 32), a))
-        return result
+        return (result, transitions, scenes, area) if start != START else result
 
 
 def compare(case):
@@ -96,7 +106,50 @@ def rate():
         assert shots and all(n <= limit for n, limit in zip(counts, limits))
 
 
+def stance():
+    for move in (60, 20):
+        inputs = [["SQUARE"] + (["LEFT"] if t >= move else []) for t in range(60)]
+        on, off, twin = [replay(inputs, mode, current=True) for mode in ("on", "off", "twin")]
+        assert any(row[1] for row in on[:move])
+        for t, (x, y, z) in enumerate(zip(on, off, twin, strict=True)):
+            if t <= move:
+                # Full player, including both animations, attack state and muzzle.
+                assert x == y, ("standing", t, x[0], y[0])
+            else:
+                assert x[0] == z[0], ("running", t, x[0], z[0])
+        if move < 60:
+            assert on[move][2][0x174] & 0x80
+            assert on[-1][0] != on[move][0]
+        print("stance passed", move, "standing inputs", flush=True)
+    prefix = Path("config/pc_play_area2.press").read_text().split("pass:3961 ", 1)[0]
+    inputs = [["L1", "SQUARE"]]*4 + [["SQUARE"]]*2 + [["CIRCLE", "SQUARE"]]*4 + [[]]*165
+    for mode in ("twin", "on", "off"):
+        rows, changes, scenes, area = replay(inputs, mode, start=3961, prefix=prefix, current=True)
+        print("door", mode, "pre-interact attack", hex(rows[6][2][0x174]),
+              "first scene", next((3961+i for i, s in enumerate(scenes) if s), None),
+              "final area", area, flush=True)
+        if mode != "twin":
+            assert rows[6][2][0x174] & 0x80
+        if mode == "off":
+            assert changes == [(3961, (3, 2))], changes
+            assert area == 1 and not any(scenes)
+            continue
+        # The press must start the scene on the same pass. Scene_door_phase0
+        # then waits for Actor_end_check before starting the camera.
+        assert scenes[:9] == [0]*8 + [1], (mode, scenes[:9])
+        assert area == 2 and changes[-1][1] == (3, 2), changes
+        states = [state for _, state in changes]
+        if mode == "twin":
+            assert (2, 0) in states
+            reference = states
+        else:
+            assert states == reference, (changes, reference)
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "stance":
+        stance()
+        sys.exit(0)
     shard = int(sys.argv[1])
     assert shard in (0, 1)
     cases = [(seed, sample(seed)) for seed in range(shard, 40, 2)]
