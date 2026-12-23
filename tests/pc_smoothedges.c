@@ -15,7 +15,9 @@
  *   alloc MODE      a failed memory allocation planted at each allocation in turn (MODE once: that one; from: it and all later)
  *   scenes DIR N K FILE...   captured frames of the game (tools/pc/smooth_edges.py makes and judges them): each replayed at scale N,
  *                   drawn K times larger, shown in a window of N times its size, which is written to DIR/NAME-N-K.ppm; with K = 0 the
- *                   flat mask instead, DIR/NAME-mask.pgm (scene_mask). Compiled with -DBEFORE it runs on the code before the option
+ *                   flat mask instead, DIR/NAME-mask.pgm (scene_mask), the half-texel ties, DIR/NAME-ties.pgm (tie_mask), and the
+ *                   original renderer's picture, DIR/NAME-soft.ppm. Compiled with -DBEFORE it runs on the code before the option
+ *   ties            mark_ties on quads whose ties are worked out by hand
  *   cost N K PASSES FILE...   the milliseconds a captured frame takes, drawn and shown (tools/pc/smooth_edges.py cost)
  *   random A B      orders A..A+B-1: the option, the scale, the renderer and the window's size changed at random between frames */
 #define main scaleplay_main
@@ -546,8 +548,9 @@ static void case_random(u32 first, u32 count) {
 
 /* ---- scenes ------------------------------------------------------------------------------------------------------------- */
 
-/* what a replay does with the polygons that are not flat pictures: draw them, or put one of two colours where they are */
-enum { AS_DRAWN, PAINT_A, PAINT_B };
+/* what a replay does with the polygons that are not flat pictures: draw them, or put one of two colours where they are; or draw
+ * everything and put one of two colours on the half-texel ties of each stretched flat picture (mark_ties) */
+enum { AS_DRAWN, PAINT_A, PAINT_B, TIES_A, TIES_B };
 
 /* A flat picture among the polygons, decided here from the command alone: one colour, four corners on two columns and two lines. */
 static int flat_quad(const u32 *w, u32 count) {
@@ -564,6 +567,46 @@ static int flat_quad(const u32 *w, u32 count) {
     }
     return (x[0] == x[2] && x[1] == x[3] && y[0] == y[1] && y[2] == y[3] && x[0] != x[1] && y[0] != y[2])
            || (x[0] == x[1] && x[2] == x[3] && y[0] == y[2] && y[1] == y[3] && x[0] != x[2] && y[0] != y[1]);
+}
+
+/* A textured flat_quad that is drawn larger or smaller than its texture has pixels where u or v lies exactly half way between two
+ * texels. Which one is shown there is the driver's choice at the original size and the higher one above it (renderer-scale.md), so
+ * such a pixel may differ by one texel between the two. Puts one dot of `colour` on each, just drawn over; returns their number.
+ * Worked out from the command alone, in whole numbers. Corners that are no even stretch are not marked: they get no exception. */
+static u32 mark_ties(const u32 *w, u32 count, u32 colour) {
+    s32 x[4], y[4], uv[4][2], x1, y1, area;
+    u32 i, k, n = 0;
+
+    if (!(w[0] >> 24 & 4u) || !flat_quad(w, count)) {
+        return 0;
+    }
+    for (i = 0; i < 4; i++) {
+        x[i] = (s16)(w[1 + i * 2] & 0xFFFFu);
+        y[i] = (s16)(w[1 + i * 2] >> 16);
+        uv[i][0] = (s32)(w[2 + i * 2] & 0xFFu);
+        uv[i][1] = (s32)(w[2 + i * 2] >> 8 & 0xFFu);
+    }
+    if (uv[0][0] + uv[3][0] != uv[1][0] + uv[2][0] || uv[0][1] + uv[3][1] != uv[1][1] + uv[2][1]) {
+        return 0;
+    }
+    k = x[0] == x[1] ? 2u : 1u;     /* the corner beside corner 0; the one above or below it is 3 - k */
+    area = (x[3] - x[0]) * (y[3] - y[0]);
+    for (y1 = SDL_min(y[0], y[3]); y1 < SDL_max(y[0], y[3]); y1++) {
+        for (x1 = SDL_min(x[0], x[3]); x1 < SDL_max(x[0], x[3]); x1++) {
+            int tie = 0;
+
+            for (i = 0; i < 2; i++) {
+                const s32 part = (uv[k][i] - uv[0][i]) * (x1 - x[0]) * (y[3] - y[0]) + (uv[3 - k][i] - uv[0][i]) * (y1 - y[0]) * (x[3] - x[0]);
+
+                tie |= part % area != 0 && 2 * part % area == 0;
+            }
+            if (tie) {
+                GP0(CMD(0x68, colour), XY(x1, y1));
+                n++;
+            }
+        }
+    }
+    return n;
 }
 
 static u32 drawing_mode;    /* the last E1h, a textured polygon's page put into it as the hardware does */
@@ -627,13 +670,16 @@ static void play_scene(const char *path, int how) {
             if (polygon && !flat_quad(words + at, len)) {
                 scene_polys++;
             }
-            if (how != AS_DRAWN && polygon && !flat_quad(words + at, len)) {
+            if ((how == PAINT_A || how == PAINT_B) && polygon && !flat_quad(words + at, len)) {
                 paint(words + at, len, how == PAINT_A ? 0x0000FFu : 0xFF0000u);
             } else {
                 if (polygon && (c & 4u)) {
                     drawing_mode = (drawing_mode & ~0x9FFu) | ((words[at + 2 + (c & 16u ? 3u : 2u)] >> 16) & 0x9FFu);
                 }
                 (void)gpu_select_gp0(words + at, len);
+                if (polygon && (how == TIES_A || how == TIES_B)) {
+                    (void)mark_ties(words + at, len, how == TIES_A ? 0x0000FFu : 0xFF0000u);
+                }
             }
         } else if (kind == 2 && len != 0) {
             (void)gpu_select_gp0(words + at, len);
@@ -714,6 +760,32 @@ static void scene_mask(const char *path, const char *out) {
     printf("scenes: mask %s: %u of %u pixels belong to the scene, %u of them at the original size\n", path, n, area.w * area.h, small);
 }
 
+/* The pixels of the original picture whose last drawing is a stretched flat picture at a half-texel tie: 255 where the picture
+ * changes with the colour of mark_ties' dots, so whatever is drawn over such a pixel later takes it out again. And the original
+ * renderer's picture. */
+static void tie_mask(const char *path, const char *out, const char *picture) {
+    static u8 a[PC_DISPLAY_RGB_MAX], b[PC_DISPLAY_RGB_MAX], mask[PC_DISPLAY_RGB_MAX / 3];
+    char head[64];
+    u32 i, n = 0;
+
+    to_mode(GPU_SELECT_SOFT);
+    play_scene(path, TIES_A);
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, a, sizeof(a)) == LW * LH * 3, "the picture");
+    play_scene(path, TIES_B);
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, b, sizeof(b)) == LW * LH * 3, "the picture");
+    for (i = 0; i < LW * LH; i++) {
+        mask[i] = memcmp(a + (size_t)i * 3, b + (size_t)i * 3, 3) != 0 ? 255 : 0;
+        n += mask[i] != 0;
+    }
+    snprintf(head, sizeof(head), "P5\n%u %u\n255\n", LW, LH);
+    write_file(out, head, mask, LW * LH);
+    play_scene(path, AS_DRAWN);
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, a, sizeof(a)) == LW * LH * 3, "the picture");
+    snprintf(head, sizeof(head), "P6\n%u %u\n255\n", LW, LH);
+    write_file(picture, head, a, LW * LH * 3);
+    printf("scenes: ties %s: %u pixels end on a half-texel tie\n", path, n);
+}
+
 static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) {
     PcVideo *v = NULL;
     int i;
@@ -728,6 +800,13 @@ static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) 
         if (k == 0) {
             snprintf(out, sizeof(out), "%s/%.*s-mask.pgm", dir, len, base);
             scene_mask(files[i], out);
+            {
+                char picture[512];
+
+                snprintf(out, sizeof(out), "%s/%.*s-ties.pgm", dir, len, base);
+                snprintf(picture, sizeof(picture), "%s/%.*s-soft.ppm", dir, len, base);
+                tie_mask(files[i], out, picture);
+            }
             continue;
         }
         if (v == NULL) {
@@ -769,6 +848,46 @@ static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) 
 }
 
 #ifndef BEFORE
+/* the marked pixels of one quad at (x, y), w x h, texture (u, v) to (u + du, v + dv), as they are in VRAM */
+static u32 marked(s32 x, s32 y, s32 w, s32 h, u32 u, u32 v, u32 du, u32 dv, u32 dv3, u32 want_row) {
+    const u32 q[9] = {CMD(0x2C, 0x808080), XY(x, y), UV(u, v, 0), XY(x + w, y), UV(u + du, v, 0x010A), XY(x, y + h), UV(u, v + dv, 0),
+                      XY(x + w, y + h), UV(u + du, v + dv3, 0)};
+    const u16 *vram;
+    u32 i, said, n = 0;
+
+    gpu_select_reset();
+    GP0(0xE1000000u | 0x050Au, 0xE2000000u, 0xE3000000u, 0xE4000000u | ((LH - 1u) << 10) | (LW - 1u), 0xE5000000u, 0xE6000000u);
+    GP0(CMD(0x02, 0), XY(0, 0), XY(LW, LH));
+    said = mark_ties(q, 9, 0x0000FFu);
+    vram = gpu_select_vram();
+    for (i = 0; i < LW * LH; i++) {
+        const u32 px = vram[i / LW * 1024u + i % LW];
+
+        if (px != 0) {
+            CHECK(want_row == ~0u || i / LW == want_row, "a mark at %u,%u", i % LW, i / LW);
+            n++;
+        }
+    }
+    CHECK(said == n, "%u dots, %u marks", said, n);
+    return n;
+}
+
+/* the numbers are worked out by hand */
+static void case_ties(void) {
+    to_mode(GPU_SELECT_SOFT);
+    /* the shop's wall: 44 lines for 31 rows, a tie at line 22 only (15 1/2); 23 columns for 19: 23 is odd, never a tie */
+    CHECK(marked(136, 93, 23, 44, 62, 16, 19, 31, 31, 115) == 23, "the shop's wall");
+    /* one to one, and three times as large: thirds only */
+    CHECK(marked(10, 10, 32, 32, 0, 0, 32, 32, 32, ~0u) == 0, "one to one");
+    CHECK(marked(10, 10, 96, 96, 0, 0, 32, 32, 32, ~0u) == 0, "three times");
+    /* twice as large: every odd column or line: 64 x 64 less the 32 x 32 where both are even */
+    CHECK(marked(10, 10, 64, 64, 0, 0, 32, 32, 32, ~0u) == 64u * 64u - 32u * 32u, "twice");
+    CHECK(marked(10, 10, 64, 32, 0, 0, 32, 32, 32, ~0u) == 32u * 32u, "twice as wide");
+    /* corners that are no even stretch: nothing */
+    CHECK(marked(10, 10, 64, 64, 0, 0, 32, 32, 30, ~0u) == 0, "uneven corners");
+    puts("ties: 6 quads as worked out");
+}
+
 /* The time of a frame as the player waits for it: the captured frame's commands drawn, the picture shown and the graphics device
  * idle. The capture's three frames of lead are drawn with it, the same at every setting. */
 static void case_cost(u32 n, u32 k, u32 passes, char **files, int count) {
@@ -817,6 +936,7 @@ int main(int argc, char **argv) {
     if (strcmp(name, "scenes") == 0 && argc >= 6) case_scenes(argv[2], (u32)atoi(argv[3]), (u32)atoi(argv[4]), argv + 5, argc - 5);
 #ifndef BEFORE
     else if (strcmp(name, "cost") == 0 && argc >= 6) case_cost((u32)atoi(argv[2]), (u32)atoi(argv[3]), (u32)atoi(argv[4]), argv + 5, argc - 5);
+    else if (strcmp(name, "ties") == 0) case_ties();
     else if (strcmp(name, "flat") == 0 && argc == 3) case_flat((u32)atoi(argv[2]));
     else if (strcmp(name, "shrink") == 0 && argc == 3) case_shrink((u32)atoi(argv[2]));
     else if (strcmp(name, "memory") == 0) case_memory();

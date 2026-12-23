@@ -56,6 +56,54 @@ def test_a_flat_pixel_that_changed_is_a_failure(world):
     assert judge(world)[0] == ["items at scale 3: 1 flat pixels changed, at x,y 7,5"]
 
 
+@pytest.fixture
+def tie(world):
+    """The pixel 7,5 of `items` on a half-texel tie: the driver took one texel at the original size, every larger drawing the other."""
+    ties = np.zeros((24, 32), np.uint8)
+    ties[5, 7] = 255
+    world["items-ties.pgm"] = ties
+    world["items-soft.ppm"] = world["items-1-1.ppm"].copy()
+    world["items-1-2.ppm"][5, 7] = 180
+    for k in ("items-2-1.ppm", "before/items-2-1.ppm", "items-2-2.ppm"):
+        world[k][10:12, 14:16] = 180
+    return world
+
+
+def test_a_half_texel_tie_may_show_the_other_texel(tie):
+    problems, report = judge(tie)
+    assert problems == []
+    assert "flat    items scale 1: 480 flat pixels, 1 of them differ; 288 of the scene, 24 of them differ" in report
+    assert "ties    items scale 1: 1 of them on a half-texel tie, the texel every larger scale shows; 0 as the original renderer has it" in report
+
+
+@pytest.mark.parametrize("what", ["beside the tie", "another colour", "a mixed block", "a larger scale", "no ties"])
+def test_what_is_no_tie_is_still_refused(tie, what):
+    want = "items at scale 1: 1 flat pixels changed, at x,y 7,5"
+    if what == "beside the tie":
+        tie["items-1-2.ppm"][5, 8] = 180
+        for k in ("items-2-1.ppm", "before/items-2-1.ppm", "items-2-2.ppm"):
+            tie[k][10:12, 16:18] = 180
+        want = "items at scale 1: 1 flat pixels changed, at x,y 8,5"
+    elif what == "another colour":
+        tie["items-1-2.ppm"][5, 7, 0] = 181
+    elif what == "a mixed block":
+        for k in ("items-2-1.ppm", "before/items-2-1.ppm", "items-2-2.ppm"):
+            tie[k][11, 15] = 182
+    elif what == "a larger scale":
+        tie["items-2-2.ppm"][10, 14] = 181
+        want = "items at scale 2: 1 flat pixels changed, at x,y 14,10"
+    else:
+        tie["items-ties.pgm"][:] = 0
+    assert judge(tie)[0] == [want]
+
+
+@pytest.mark.parametrize("name", ["items-ties.pgm", "items-soft.ppm"])
+def test_a_tie_without_its_pictures_is_an_error(tie, name):
+    del tie[name]
+    with pytest.raises(se.Problem, match="no picture"):
+        judge(tie)
+
+
 def test_the_scene_pixel_beside_it_is_not(world):
     world["items-3-2.ppm"][5, 60, 1] ^= 1               # the first column of the scene at scale 3
     assert judge(world)[0] == []

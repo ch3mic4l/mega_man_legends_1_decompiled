@@ -25,14 +25,14 @@ LAYER = re.compile(r"VUID-|SYNC-HAZARD|Validation (?:Error|Warning)")
 pytestmark = pytest.mark.skipif(not sp.WITH_VULKAN, reason="run by make pc-vk-smoothedges-test")
 
 
-def build(out, sources=(), include=None):
+def build(out, sources=(), include=None, program="tests/pc_smoothedges.c"):
     env = dict(os.environ, PKG_CONFIG_PATH=str(sp.SDL / "lib/pkgconfig"))
     flags = shlex.split(subprocess.check_output(["pkg-config", "--static", "--cflags", "--libs", "sdl3"], env=env, text=True))
     first = [f"-I{include}"] if include else []
     return subprocess.run(["gcc", "-std=gnu17", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char",
                            "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                            "-isystem", str(sp.sdk_include()), *first, "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk",
-                           "-Isrc/pc/game", "-Isrc/pc/features", "-Ibuild/pc/vk", "tests/pc_smoothedges.c", *map(str, sources), "build/pc/libpcsdl.a",
+                           "-Isrc/pc/game", "-Isrc/pc/features", "-Ibuild/pc/vk", "-Itests", str(program), *map(str, sources), "build/pc/libpcsdl.a",
                            "build/pc/libpcrt.a", *flags, "-lm", "-o", str(out)], cwd=ROOT, env=env, capture_output=True, text=True)
 
 
@@ -60,6 +60,21 @@ def test_flat_pictures_are_exact(program, scale):
     p = run(program, "flat", scale)
     assert f"flat: scale {scale}, 60 frames, {60 * 320 * 240 * scale ** 2} window pixels equal" in p.stdout, p.stdout
     assert sp.quiet(p), p.stderr
+
+
+def test_the_marks_of_half_texel_ties(program, tmp_path, capsys):
+    """tie_mask's rule (the one exception of `smooth_edges.py pictures`) against counts worked out by hand, and with two faults."""
+    assert "ties: 6 quads as worked out" in run(program, "ties").stdout
+    text = (ROOT / "tests/pc_smoothedges.c").read_text()
+    for name, old, new in (("every-stretched-pixel", "2 * part % area == 0", "2 * part % area != 1"), ("uneven-corners", "!= uv[1][1] + uv[2][1]", "== -1")):
+        assert text.count(old) == 1, name
+        (tmp_path / f"{name}.c").write_text(text.replace(old, new).replace('"../src/', f'"{ROOT}/src/'))
+        p = build(tmp_path / name, program=tmp_path / f"{name}.c")
+        assert p.returncode == 0, p.stderr
+        p = run(tmp_path / name, "ties", check=False)
+        assert p.returncode != 0 and "FAIL" in p.stdout, name
+        with capsys.disabled():
+            print(f"\nplanted fault {name} (ties): {p.stdout.splitlines()[0][:300]}")
 
 
 @pytest.mark.parametrize("scale", [1, 2, 3, 4])

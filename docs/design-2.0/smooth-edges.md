@@ -108,5 +108,11 @@ scale, option off and on, for the nine captured frames, and the name of the devi
 ## Limits, on record
 
 - A polygon that is not a plain sprite is part of the scene, also where a menu uses one: its edges are smoothed.
+- At the original size only, a flat picture that the game stretches (its rectangle is larger or smaller than its texture) can
+  show the neighbouring texel in single rows or columns with the option on: exactly half way between two texels the graphics
+  driver chooses at scale 1, and every larger drawing takes the higher one ([renderer-scale.md](renderer-scale.md)). It is the
+  same step a change from scale 1 to scale 2 makes. In the nine captures it is one row of a wall panel in the shop (row 115,
+  12 pixels; 14 in the talk there), and no pixel of text, a menu or the HUD. `pictures` allows such a pixel only where the tie is
+  worked out from the drawing command and nothing was drawn over it.
 - Going from N with the option to 2 N without it keeps the images; every other change makes them again and shows, until
   the game has drawn both of its pages, enlarged original pixels (scale-play.md, "A change of scale while running").

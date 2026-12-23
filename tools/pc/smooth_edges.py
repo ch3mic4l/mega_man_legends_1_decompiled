@@ -10,7 +10,8 @@ tests/test_pc_smoothedges.py.
 pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage street talk items parts options map shop) replayed
           by tests/pc_smoothedges.c through the window, read back at N times the original size:
             * flat pictures: at N = 1 to 4 every pixel that no polygon of the scene reaches (the mask: that program's scene_mask, made
-              on the original renderer) is the same with the option on and off. The count outside the mask is printed for each
+              on the original renderer) is the same with the option on and off. One exception (tied_pixels): at N = 1 a pixel whose
+              last drawing is a stretched flat picture at a half-texel tie may show the other texel. The count outside the mask is printed for each
               picture: none there is a failure (but for WHOLE_SCENE, where there can be none), and so is a menu page with fewer than half of its pixels flat;
             * off is BASE: at N = 1 to 8 the window with the option off equals the window of the renderer and presenter of --base;
             * seams: dark_lines below, on and off, at N = 1 to 4; more of them with the option on, over all captures, is a failure;
@@ -88,6 +89,20 @@ def flat_differences(off, on, mask):
     return int(flat.sum()), int((flat & differ).sum()), int((~flat & differ).sum())
 
 
+def tied_pixels(off, on, mask, ties, twice):
+    """The flat pixels of the original size that differ and may: `ties` (the harness's tie_mask) says that the last thing drawn there
+    is a stretched flat picture at a point exactly half way between two texels, where the driver chooses at the original size and
+    every larger drawing takes the higher texel (renderer-scale.md); and the option shows what scale 2 without it shows, one colour."""
+    h, w = mask.shape
+    if off.shape != (h, w, 3) or on.shape != off.shape or ties.shape != mask.shape or twice.shape != (2 * h, 2 * w, 3):
+        raise Problem(f"pictures of {off.shape}, {on.shape} and {twice.shape} with masks of {mask.shape} and {ties.shape}")
+    same = np.ones((h, w), bool)
+    for dy in range(2):
+        for dx in range(2):
+            same &= (twice[dy::2, dx::2] == on).all(axis=2)
+    return (off != on).any(axis=2) & (mask == 0) & (ties != 0) & same
+
+
 def luma(rgb):
     return rgb.astype(np.float64) @ np.array([0.299, 0.587, 0.114])
 
@@ -138,8 +153,15 @@ def judge_pictures(read, captures=CAPTURES, base=True):
                 report.append(f"flat    {name} scale {n}: a polygon under every pixel: says nothing about flat pictures")
             elif flat == 0 or (name in PAGES and flat * 2 < flat + scene):
                 problems.append(f"{name} at scale {n}: only {flat} of {flat + scene} pixels are flat: nothing shown about flat pictures")
+            tied = np.zeros(on.shape[:2], bool)
+            if n == 1 and wrong:
+                tied = tied_pixels(off, on, mask, read(f"{name}-ties.pgm"), read(f"{name}-2-1.ppm"))
+                soft = int((tied & (on == read(f"{name}-soft.ppm")).all(axis=2)).sum())
+                wrong -= int(tied.sum())
+                report.append(f"ties    {name} scale 1: {int(tied.sum())} of them on a half-texel tie, the texel every larger scale shows; "
+                              f"{soft} as the original renderer has it")
             if wrong:
-                where = np.argwhere((off != on).any(axis=2) & (np.repeat(np.repeat(mask, n, 0), n, 1) == 0))[:5]
+                where = np.argwhere((off != on).any(axis=2) & (np.repeat(np.repeat(mask, n, 0), n, 1) == 0) & ~tied)[:5]
                 problems.append(f"{name} at scale {n}: {wrong} flat pixels changed, at x,y " + " ".join(f"{x},{y}" for y, x in where))
             if scene * 20 > flat + scene and changed == 0:
                 problems.append(f"{name} at scale {n}: the option changed nothing in a picture with a scene")
