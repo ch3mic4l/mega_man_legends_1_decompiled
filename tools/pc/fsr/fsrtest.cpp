@@ -20,6 +20,7 @@
 #include "ffx_upscale.h"
 #include "vk/ffx_api_vk.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdarg>
@@ -159,6 +160,69 @@ static Hit trace(const Cam &c, double sx, double sy, int w, int h)
     return hit;
 }
 
+enum class Colour { Raw, Flags, Linear };
+enum Picture { Original, Tiles, Night, Lamps, Steps };
+static const char *const pictures[] = {"original", "tiles", "night", "lamps", "steps"};
+
+static double decode(double s)
+{
+    return s <= 0.04045 ? s / 12.92 : std::pow((s + 0.055) / 1.055, 2.4);
+}
+
+static double encode(double l)
+{
+    return l <= 0.0031308 ? 12.92 * l : 1.055 * std::pow(l, 1.0 / 2.4) - 0.055;
+}
+
+static uint8_t display_byte(float l)
+{
+    if (!std::isfinite(l))
+        die(1, "non-finite linear pixel");
+    return (uint8_t)std::lround(255 * encode(std::clamp(l, 0.f, 1.f)));
+}
+
+// Screen-space dither stays fixed under jitter. Each native pixel has one
+// dither phase, including all 16 coverage samples in the reference.
+static Hit picture_at(Picture picture, const Cam &cam, double sx, double sy, int w, int h)
+{
+    Hit p = trace(cam, sx, sy, w, h);
+    if (picture == Original)
+        return p;
+    if (picture == Night)
+    {
+        p.r *= 0.09f;
+        p.g *= 0.13f;
+        p.b *= 0.22f;
+    }
+    if (picture == Lamps)
+    {
+        bool lit = frac(p.x * 1.5) < 0.11 && frac((p.y + p.z) * 2) < 0.55;
+        p.r = lit ? 1.f : p.r * 0.04f;
+        p.g = lit ? 0.91f : p.g * 0.06f;
+        p.b = lit ? 0.58f : p.b * 0.08f;
+    }
+    if (picture == Steps)
+    {
+        float ramp = (float)frac(p.x * 0.3 + p.z * 0.2);
+        p.r *= ramp;
+        p.g *= ramp;
+        p.b *= ramp;
+    }
+    if (picture == Night || picture == Steps)
+    {
+        static constexpr int matrix[] = {-4,0,-3,1, 2,-2,3,-1, -3,1,-4,0, 3,-1,2,-2};
+        int bias = matrix[4 * ((int)sy & 3) + ((int)sx & 3)];
+        for (float *c : {&p.r, &p.g, &p.b})
+            *c = (std::clamp((int)std::lround(*c * 255) + bias, 0, 255) >> 3) / 31.f;
+    }
+    return p;
+}
+
+static double average(double sum, bool linear)
+{
+    return linear ? encode(sum / 16) : sum / 16;
+}
+
 struct LowFrame
 {
     std::vector<uint8_t> color; // RGBA8
@@ -169,7 +233,7 @@ struct LowFrame
 // One frame as a renderer hands it to the upscaler. The jitter (jx, jy) moves the picture by that many pixels, so the
 // pixel centre samples the unjittered position (x + 0.5 - jx, y + 0.5 - jy). `mvScale` scales the motion vectors
 // (1 = true, -1 = the negative control, 0 = none).
-static LowFrame render_low(const Cam &cam, const Cam &prev, double jx, double jy, int w, int h, double mvScale)
+static LowFrame render_low(const Cam &cam, const Cam &prev, double jx, double jy, int w, int h, double mvScale, Picture picture)
 {
     LowFrame f;
     f.color.resize((size_t)w * h * 4);
@@ -180,7 +244,7 @@ static LowFrame render_low(const Cam &cam, const Cam &prev, double jx, double jy
         for (int x = 0; x < w; x++)
         {
             const double sx = x + 0.5 - jx, sy = y + 0.5 - jy;
-            Hit hit = trace(cam, sx, sy, w, h);
+            Hit hit = picture_at(picture, cam, sx, sy, w, h);
             size_t i = (size_t)y * w + x;
             f.color[i * 4 + 0] = (uint8_t)std::lround(hit.r * 255.0f);
             f.color[i * 4 + 1] = (uint8_t)std::lround(hit.g * 255.0f);
@@ -198,7 +262,7 @@ static LowFrame render_low(const Cam &cam, const Cam &prev, double jx, double jy
 }
 
 // The same view drawn natively at w x h with 4 x 4 samples per pixel: the picture the upscaler should reach.
-static std::vector<float> render_reference(const Cam &cam, int w, int h)
+static std::vector<float> render_reference(const Cam &cam, int w, int h, Picture picture, bool linear)
 {
     std::vector<float> out((size_t)w * h * 3);
     for (int y = 0; y < h; y++)
@@ -208,15 +272,15 @@ static std::vector<float> render_reference(const Cam &cam, int w, int h)
             for (int j = 0; j < 4; j++)
                 for (int i = 0; i < 4; i++)
                 {
-                    Hit hit = trace(cam, x + (i + 0.5) / 4.0, y + (j + 0.5) / 4.0, w, h);
-                    r += hit.r;
-                    g += hit.g;
-                    b += hit.b;
+                    Hit hit = picture_at(picture, cam, x + (i + 0.5) / 4.0, y + (j + 0.5) / 4.0, w, h);
+                    r += linear ? decode(hit.r) : hit.r;
+                    g += linear ? decode(hit.g) : hit.g;
+                    b += linear ? decode(hit.b) : hit.b;
                 }
             size_t o = ((size_t)y * w + x) * 3;
-            out[o] = (float)(r / 16.0);
-            out[o + 1] = (float)(g / 16.0);
-            out[o + 2] = (float)(b / 16.0);
+            out[o] = (float)average(r, linear);
+            out[o + 1] = (float)average(g, linear);
+            out[o + 2] = (float)average(b, linear);
         }
     return out;
 }
@@ -568,30 +632,53 @@ enum RunKind
 };
 static const char *const kRunNames[RUN_COUNT] = {"moving", "static", "cut", "cut-noreset", "wrongmv"};
 
+// Adjacent-frame mean absolute RGB difference in display code values.
+static double change(const std::vector<uint8_t> &a, const std::vector<uint8_t> &b)
+{
+    double sum = 0;
+    for (size_t i = 0; i < a.size(); i++)
+        if (i % 4 != 3)
+            sum += std::abs(a[i] - b[i]);
+    return sum / (a.size() / 4 * 3);
+}
+
+static void controls()
+{
+    if (display_byte(0.18f) != 118 || std::abs(decode(0.5) - 0.21404114) > 1e-7)
+        die(1, "sRGB transfer mismatch");
+    // Eight white and eight black samples. Both sums are 8.
+    if (average(8, false) != 0.5 || std::abs(average(8, true) - 0.73535698) > 1e-7)
+        die(1, "reference light mismatch");
+    if (change({0,0,0,255, 1,2,3,0}, {0,0,0,0, 1,2,9,0}) != 1)
+        die(1, "flicker mismatch");
+}
+
 struct RunResult
 {
+    double light = 0, bilinearLight = 0, flicker = 0;
     double psnr = 0, bilinear = 0; // the last frame against its native picture
     double createMs = 0, firstMs = 0, laterMs = 0;
     uint64_t gpuBytes = 0;
 };
 
-static Cam camera_at(RunKind kind, int frame, int frames)
+static Cam camera_at(RunKind kind, int frame, int frames, bool reverse)
 {
     Cam c{0.0, 1.5, 0.0};
     if (kind == RUN_STATIC)
         return c;
-    c.x += 0.03 * frame;
-    c.z += 0.04 * frame;
+    c.x += (reverse ? -0.055 : 0.03) * frame;
+    c.z += (reverse ? -0.015 : 0.04) * frame;
     if ((kind == RUN_CUT || kind == RUN_CUT_NO_RESET) && frame == frames - 1)
     {
-        c.x = -2.5; // another place altogether
+        c.x = reverse ? 1.4 : -2.5; // another place altogether
         c.y = 2.2;
         c.z = 1.5;
     }
     return c;
 }
 
-static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w, int h)
+static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w, int h,
+                     Picture picture, Colour colour, bool reverse, std::vector<uint8_t> &baseline)
 {
     const int W = w * 2, H = h * 2;
     RunResult res;
@@ -605,7 +692,7 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
     version.versionId = versionId;
     ffxCreateContextDescUpscale create{};
     create.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE;
-    create.flags = 0; // 8-bit colour (no HDR), depth 0 near to 1 far, render-size motion vectors without jitter
+    create.flags = colour == Colour::Flags ? FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE : 0;
     create.maxRenderSize = {(uint32_t)w, (uint32_t)h};
     create.maxUpscaleSize = {(uint32_t)W, (uint32_t)H};
     create.fpMessage = ffx_message;
@@ -633,12 +720,16 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
     if (phases <= 0)
         die(1, "the upscaler reports %d jitter phases", phases);
 
-    Image color = make_image(g, w, h, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
+    bool linear = colour == Colour::Linear;
+    VkFormat format = linear ? VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R8G8B8A8_UNORM;
+    size_t stride = linear ? 16 : 4;
+    std::vector<uint8_t> out((size_t)W * H * 4), previous;
+    Image color = make_image(g, w, h, format, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
     Image depth = make_image(g, w, h, VK_FORMAT_R32_SFLOAT, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
     Image motion = make_image(g, w, h, VK_FORMAT_R32G32_SFLOAT, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
-    Image output = make_image(g, W, H, VK_FORMAT_R8G8B8A8_UNORM, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-    Buffer sColor = make_buffer(g, (VkDeviceSize)w * h * 4), sDepth = make_buffer(g, (VkDeviceSize)w * h * 4), sMotion = make_buffer(g, (VkDeviceSize)w * h * 8);
-    Buffer readback = make_buffer(g, (VkDeviceSize)W * H * 4);
+    Image output = make_image(g, W, H, format, VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
+    Buffer sColor = make_buffer(g, (VkDeviceSize)w * h * stride), sDepth = make_buffer(g, (VkDeviceSize)w * h * 4), sMotion = make_buffer(g, (VkDeviceSize)w * h * 8);
+    Buffer readback = make_buffer(g, (VkDeviceSize)W * H * stride);
     to_layout(g, output, VK_IMAGE_LAYOUT_GENERAL);
 
     Cam cam{}, prev{};
@@ -646,8 +737,8 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
     {
         const bool last = frame == frames - 1;
         const bool isCut = last && (kind == RUN_CUT || kind == RUN_CUT_NO_RESET);
-        cam = camera_at(kind, frame, frames);
-        prev = frame == 0 ? cam : camera_at(kind, frame - 1, frames);
+        cam = camera_at(kind, frame, frames, reverse);
+        prev = frame == 0 ? cam : camera_at(kind, frame - 1, frames, reverse);
         float jx = 0, jy = 0;
         ffxQueryDescUpscaleGetJitterOffset jq{};
         jq.header.type = FFX_API_QUERY_DESC_TYPE_UPSCALE_GETJITTEROFFSET;
@@ -659,8 +750,16 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
         // across a cut a renderer has no motion to give: zero vectors, and the reset flag says so (or, in the
         // cut-noreset run, does not)
         double mvScale = kind == RUN_WRONG_MV ? -1.0 : isCut ? 0.0 : 1.0;
-        LowFrame low = render_low(cam, prev, jx, jy, w, h, mvScale);
-        upload(g, color, sColor, low.color.data(), low.color.size());
+        LowFrame low = render_low(cam, prev, jx, jy, w, h, mvScale, picture);
+        if (linear)
+        {
+            std::vector<float> scene(low.color.size());
+            for (size_t i = 0; i < scene.size(); i++)
+                scene[i] = (float)decode(low.color[i] / 255.0);
+            upload(g, color, sColor, scene.data(), scene.size() * sizeof(float));
+        }
+        else
+            upload(g, color, sColor, low.color.data(), low.color.size());
         upload(g, depth, sDepth, low.depth.data(), low.depth.size() * sizeof(float));
         upload(g, motion, sMotion, low.motion.data(), low.motion.size() * sizeof(float));
         submit(g);
@@ -685,26 +784,66 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
         d.cameraFar = (float)kFar;
         d.cameraFovAngleVertical = (float)kFovY;
         d.viewSpaceToMetersFactor = 1.0f;
+        d.flags = colour == Colour::Flags ? FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB : 0;
+        // The pinned providers ignore both bits, so pixels alone cannot detect a missing flag.
+        if (create.flags != (colour == Colour::Flags ? 256u : 0u) ||
+            d.flags != (colour == Colour::Flags ? 2u : 0u))
+            die(1, "colour descriptor mismatch at frame %d", frame);
         ffx_ok(ffxDispatch(&ctx, &d.header), "ffxDispatch");
         double ms = submit(g);
         if (frame == 0)
             res.firstMs = ms;
         else
             res.laterMs += ms / (frames - 1);
+        if (picture == Original && !last)
+            continue;
+        VkBufferImageCopy c{};
+        c.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
+        c.imageExtent = output.info.extent;
+        vkCmdCopyImageToBuffer(g.cmd, output.image, VK_IMAGE_LAYOUT_GENERAL, readback.buffer, 1, &c);
+        submit(g);
+        if (linear)
+        {
+            const float *pixels = static_cast<const float *>(readback.map);
+            for (size_t i = 0; i < out.size(); i++)
+                out[i] = i % 4 == 3 ? 255 : display_byte(pixels[i]);
+        }
+        else
+            memcpy(out.data(), readback.map, out.size());
+
+        if (picture != Original)
+        {
+            if (colour == Colour::Raw)
+                baseline.insert(baseline.end(), out.begin(), out.end());
+            if (colour == Colour::Flags)
+            {
+                size_t offset = frame * out.size();
+                if (baseline.size() != frames * out.size())
+                    die(1, "missing raw frames");
+                for (size_t i = 0; i < out.size(); i++)
+                    if (i % 4 != 3 && out[i] != baseline[offset + i])
+                        die(1, "flags differ at frame %d byte %zu", frame, i);
+            }
+            if (kind == RUN_STATIC)
+            {
+                if (frame)
+                    res.flicker += change(out, previous) / (frames - 1);
+                previous = out;
+            }
+        }
     }
 
-    VkBufferImageCopy c{};
-    c.imageSubresource = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1};
-    c.imageExtent = output.info.extent;
-    vkCmdCopyImageToBuffer(g.cmd, output.image, VK_IMAGE_LAYOUT_GENERAL, readback.buffer, 1, &c);
-    submit(g);
-    std::vector<uint8_t> out((size_t)W * H * 4);
-    memcpy(out.data(), readback.map, out.size());
-
-    std::vector<float> ref = render_reference(cam, W, H);
-    LowFrame plain = render_low(cam, cam, 0.0, 0.0, w, h, 0.0);
+    LowFrame plain = render_low(cam, cam, 0.0, 0.0, w, h, 0.0, picture);
+    auto bilinear = bilinear_2x(plain.color, w, h);
+    auto ref = render_reference(cam, W, H, picture, false);
     res.psnr = psnr(out, ref, W, H);
-    res.bilinear = psnr(bilinear_2x(plain.color, w, h), ref, W, H);
+    res.bilinear = psnr(bilinear, ref, W, H);
+    if (picture != Original)
+    {
+        auto light = render_reference(cam, W, H, picture, true);
+        res.light = psnr(out, light, W, H);
+        res.bilinearLight = psnr(bilinear, light, W, H);
+    }
 
     vk_ok(vkDeviceWaitIdle(g.dev), "vkDeviceWaitIdle");
     ffx_ok(ffxDestroyContext(&ctx, nullptr), "ffxDestroyContext");
@@ -721,15 +860,116 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
 
 // ------------------------------------------------------------------------------------------------ main
 
+struct Summary
+{
+    int count = 0;
+    double mean = 0, worst = 121, delta = 0, peak = -1;
+    const char *low = nullptr, *unstable = nullptr;
+
+    void add(const char *picture, double score, double flicker)
+    {
+        count++;
+        mean += score / 4;
+        delta += flicker / 4;
+        if (score < worst)
+        {
+            worst = score;
+            low = picture;
+        }
+        if (flicker > peak)
+        {
+            peak = flicker;
+            unstable = picture;
+        }
+    }
+};
+
+static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, int h,
+                  const std::string &choice, bool reverse)
+{
+    Summary sample;
+    sample.add("a", 20, 4);
+    sample.add("b", 10, 1);
+    sample.add("c", 30, 2);
+    sample.add("d", 40, 3);
+    if (sample.mean != 25 || sample.worst != 10 || std::strcmp(sample.low, "b") ||
+        sample.delta != 2.5 || sample.peak != 4 || std::strcmp(sample.unstable, "a"))
+        die(1, "summary mismatch");
+    for (RunKind kind : {RUN_MOVING, RUN_STATIC, RUN_CUT})
+    {
+        Summary scores[3][2];
+        const char *methods[] = {"raw", "linear", "bilinear"};
+        for (Picture p : {Tiles, Night, Lamps, Steps})
+        {
+            std::vector<uint8_t> baseline;
+            auto measure = [&](Colour mode) {
+                return run(g, id, kind, frames, w, h, p, mode, reverse, baseline);
+            };
+            RunResult raw, linear;
+            if (choice != "linear")
+                raw = measure(Colour::Raw);
+            if (choice == "flags" || choice == "all")
+            {
+                measure(Colour::Flags);
+                printf("flags %s %s %d %s identical RGB to raw on all frames (ignored)\n",
+                       version, kRunNames[kind], frames, pictures[p]);
+            }
+            if (choice == "linear" || choice == "all")
+                linear = measure(Colour::Linear);
+            const auto &pair = choice == "linear" ? linear : raw;
+            for (int m = 0; m < 3; m++)
+            {
+                if ((m == 0 && choice == "linear") || (m == 1 && choice != "linear" && choice != "all"))
+                    continue;
+                const auto &r = m == 1 ? linear : raw;
+                double encoded = m == 2 ? pair.bilinear : r.psnr;
+                double light = m == 2 ? pair.bilinearLight : r.light;
+                double delta = m == 2 ? 0 : r.flicker; // unjittered static bilinear is constant
+                scores[m][0].add(pictures[p], encoded, delta);
+                scores[m][1].add(pictures[p], light, delta);
+                printf("picture %s %s %d %s %s encoded %.4f light %.4f", version, kRunNames[kind],
+                       frames, pictures[p], methods[m], encoded, light);
+                if (kind == RUN_STATIC)
+                    printf(" flicker %.4f", delta);
+                puts("");
+            }
+            fflush(stdout);
+        }
+        for (int m = 0; m < 3; m++)
+            for (int ref = 0; ref < 2; ref++)
+            {
+                auto &s = scores[m][ref];
+                if ((m == 0 && choice == "linear") || (m == 1 && choice != "linear" && choice != "all"))
+                    continue;
+                if (s.count != 4 || !s.low || !s.unstable)
+                    die(1, "incomplete picture set");
+                printf("summary %s %s %d %s %s mean %.4f worst %.4f %s", version, kRunNames[kind],
+                       frames, methods[m], ref ? "light" : "encoded", s.mean, s.worst, s.low);
+                if (kind == RUN_STATIC)
+                    printf(" flicker %.4f peak %.4f %s", s.delta, s.peak, s.unstable);
+                puts("");
+            }
+    }
+}
+
 int main(int argc, char **argv)
 {
     std::string device = "any";
     int frames = 4, w = 320, h = 240;
-    bool listOnly = false;
+    bool listOnly = false, reverse = false;
+    std::string choice;
     for (int i = 1; i < argc; i++)
     {
         std::string a = argv[i];
-        if (a == "--list")
+        if (a == "--colour" && i + 1 < argc && choice.empty())
+        {
+            choice = argv[++i];
+            if (choice != "all" && choice != "raw" && choice != "flags" && choice != "linear")
+                die(2, "--colour takes raw, flags, linear or all");
+        }
+        else if (a == "--reverse" && !reverse)
+            reverse = true;
+        else if (a == "--list")
             listOnly = true;
         else if (a == "--device" && i + 1 < argc)
             device = argv[++i];
@@ -749,6 +989,14 @@ int main(int argc, char **argv)
         }
         else
             die(2, "usage: fsrtest [--device cpu|gpu|any|N] [--frames N] [--size WxH] [--list]");
+    }
+    if (reverse && choice.empty())
+        die(2, "--reverse requires --colour");
+    if (!choice.empty())
+    {
+        if (listOnly || (size_t)w * h * frames > 320u * 240 * 32)
+            die(2, "colour runs require no --list and at most 2457600 input pixels across frames");
+        controls();
     }
     Gpu g;
     open_gpu(g, device, listOnly);
@@ -770,6 +1018,8 @@ int main(int argc, char **argv)
     vq.versionNames = names.data();
     ffx_ok(ffxQuery(nullptr, &vq.header), "ffxQuery(versions)");
 
+    if (!choice.empty() && (count != 2 || ids.size() != 2 || ids[0] == ids[1]))
+        die(1, "expected two distinct providers");
     printf("fsrtest: %d frames, %dx%d -> %dx%d, reference: native %dx%d with 16 samples per pixel\n", frames, w, h, w * 2, h * 2, w * 2, h * 2);
     int failed = 0, tested = 0;
     for (const char *want : {"3.1.", "2.3."})
@@ -785,10 +1035,16 @@ int main(int argc, char **argv)
             continue;
         }
         tested++;
+        if (!choice.empty())
+        {
+            study(g, ids[found], names[found], frames, w, h, choice, reverse);
+            continue;
+        }
+        std::vector<uint8_t> unused;
         RunResult r[RUN_COUNT];
         for (int k = 0; k < RUN_COUNT; k++)
         {
-            r[k] = run(g, ids[found], (RunKind)k, frames, w, h);
+            r[k] = run(g, ids[found], (RunKind)k, frames, w, h, Original, Colour::Raw, false, unused);
             printf("fsrtest: FSR %s %-11s PSNR %6.2f dB (bilinear %6.2f dB) | context %7.1f ms, first frame %7.1f ms, later frames %7.1f ms, GPU memory %.1f MiB\n",
                    names[found], kRunNames[k], r[k].psnr, r[k].bilinear, r[k].createMs, r[k].firstMs, r[k].laterMs, r[k].gpuBytes / 1048576.0);
             fflush(stdout);
@@ -819,6 +1075,8 @@ int main(int argc, char **argv)
         printf("fsrtest: FAIL (%d check(s) failed, %d of 2 versions tested)\n", failed, tested);
         return 1;
     }
-    printf("fsrtest: PASS (2 versions, 4 checks each)\n");
+    puts(choice.empty() ? "fsrtest: PASS (2 versions, 4 checks each)" : "fsrtest: colour study complete (2 versions)");
+    if (!choice.empty() && fflush(stdout) != 0)
+        die(1, "cannot write colour table");
     return 0;
 }
