@@ -75,11 +75,11 @@ main/camera.c:733	cam->heading = cam->goal	blend endpoint
 main/camera.c:735	cam->home.w[0] = cam->target.w[0]	blend endpoint
 main/camera.c:736	cam->home.w[2] = cam->target.w[2]	blend endpoint
 main/camera.c:743	cam->heading = D_800B5206[0] + 0x800	place first aim bit 37 then track
-main/camera.c:745	CAM_FOLLOW_PLAYER() home[0]	place first follow bit 36 or resumed position bit 44 then track
-main/camera.c:745	CAM_FOLLOW_PLAYER() home[1]	place first follow bit 36 or resumed position bit 44 then track
-main/camera.c:745	CAM_FOLLOW_PLAYER() home[2]	place first follow bit 36 or resumed position bit 44 then track
+main/camera.c:745	CAM_FOLLOW_PLAYER() home[0]	place first follow bit 36 or resumed position bit 44, check player step on continued follow
+main/camera.c:745	CAM_FOLLOW_PLAYER() home[1]	place first follow bit 36 or resumed position bit 44, check player step on continued follow
+main/camera.c:745	CAM_FOLLOW_PLAYER() home[2]	place first follow bit 36 or resumed position bit 44, check player step on continued follow
 main/camera.c:747	cam->heading = D_800B5206[0] + 0x800	place first follow bit 36
-main/camera.c:771	cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200)	limited each follow with distance clamps
+main/camera.c:771	cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200)	limited follow can snap to facing boundary, check non-mouse yaw step
 main/camera.c:777	Camera_follow_distance += 0xA	limited each follow with distance clamps
 main/camera.c:779	Camera_follow_distance -= 0xA	limited each follow with distance clamps
 main/camera.c:784	Camera_follow_distance -= 0xA	limited each follow with distance clamps
@@ -95,18 +95,18 @@ main/camera.c:819	CAM_FOLLOW_TARGET() home[1]	place on target change bit 45 then
 main/camera.c:819	CAM_FOLLOW_TARGET() home[2]	place on target change bit 45 then track retaining heading
 main/camera.c:840	cam->heading = goal	limited each snap turn to goal
 main/camera.c:844	cam->heading += step	limited each snap turn to goal
-main/camera.c:846	CAM_FOLLOW_PLAYER() home[0]	place on player reentry bit 44 then limited snap turn
-main/camera.c:846	CAM_FOLLOW_PLAYER() home[1]	place on player reentry bit 44 then limited snap turn
-main/camera.c:846	CAM_FOLLOW_PLAYER() home[2]	place on player reentry bit 44 then limited snap turn
-main/camera.c:855	CAM_FOLLOW_PLAYER() home[0]	place first default bit 40 then track
-main/camera.c:855	CAM_FOLLOW_PLAYER() home[1]	place first default bit 40 then track
-main/camera.c:855	CAM_FOLLOW_PLAYER() home[2]	place first default bit 40 then track
-main/camera.c:856	cam->heading = D_800B5206[0] + 0x800	place first default bit 40 then track
+main/camera.c:846	CAM_FOLLOW_PLAYER() home[0]	place on player reentry bit 44 then limited snap turn with player step check
+main/camera.c:846	CAM_FOLLOW_PLAYER() home[1]	place on player reentry bit 44 then limited snap turn with player step check
+main/camera.c:846	CAM_FOLLOW_PLAYER() home[2]	place on player reentry bit 44 then limited snap turn with player step check
+main/camera.c:855	CAM_FOLLOW_PLAYER() home[0]	place first default bit 40 then check player step
+main/camera.c:855	CAM_FOLLOW_PLAYER() home[1]	place first default bit 40 then check player step
+main/camera.c:855	CAM_FOLLOW_PLAYER() home[2]	place first default bit 40 then check player step
+main/camera.c:856	cam->heading = D_800B5206[0] + 0x800	place first default bit 40 then check player step
 main/camera.c:898	cam->home.w[1] = cam->home.w[1] - cam->homeLift	shake each follow
-main/camera.c:929	PS1_RAM_REF(s32, Camera_follow_position[0]) = Player_work_pos[0]	place first lock bit 38 then track
-main/camera.c:930	PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2	place first lock bit 38 then track
-main/camera.c:931	PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0]	place first lock bit 38 then track
-main/camera.c:932	PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800	place first lock bit 38 then track
+main/camera.c:929	PS1_RAM_REF(s32, Camera_follow_position[0]) = Player_work_pos[0]	place first lock bit 38 then check player step
+main/camera.c:930	PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2	place first lock bit 38 then check player step
+main/camera.c:931	PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0]	place first lock bit 38 then check player step
+main/camera.c:932	PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800	place first lock bit 38 then check player step
 main/camera.c:938	CAMW4(0xC) = (CAMW4(0xC) * remaining + Camera_distance_blend_target * (16 - remaining)) >> 4	blend or shake each lock
 main/camera.c:956	camera->home.w[1] -= camera->homeLift	blend or shake each lock
 main/camera.c:1013	camera->moveStartDistance = camera->followDistance	stage aim reset bit 6

@@ -555,3 +555,63 @@ def test_origin_cut(tmp_path):
             with pytest.raises(ValueError, match="wrong origin cuts") as error:
                 verify_turns(runs, tmp_path)
             print(error.value)
+
+
+@pytest.mark.parametrize("path", [*range(10), 36, 37, 38, 39, 40])
+def test_follow_placement(path):
+    from io import StringIO
+    from tools.pc.interp_census import decisions, ledger, outliers, verify_outliers
+
+    # A 257-unit displacement across the signed seam. No entry bit, even
+    # for continued lock. Keep the camera inside both fallback thresholds.
+    rows = trace(f"N7 1 3 0 1 1 0 0 0 0 0 1 {path} 32767 0 0 0 0\n"
+                 f"N7 2 3 0 1 1 257 0 0 0 0 1 {path} -32512 0 0 0 0", 2)
+    expected = "player-placement" if path in {5, 7, 36, 38, 40} else ""
+    assert list(pairs(rows)) == [(2, expected, (66049, 0, 0))]
+    assert not list(decisions(rows, 1393, 1488, 0))
+    stream = StringIO()
+    runs = {"placed": rows}
+    ledger(runs, {(66049, 0, 0)}, stream)
+    assert stream.getvalue().endswith((expected or "scene motion")+"\n")
+    stream = StringIO()
+    outliers(runs, stream, 256, 128)
+    assert verify_outliers(runs, StringIO(stream.getvalue()), 256, 128) == int(not expected)
+
+
+@pytest.mark.parametrize("start,path,yaw,look,reason", [
+    (5, 5, 511, 0, "follow-snap"), (5, 5, 532, 0, ""),
+    (5, 5, 531, 0, "follow-snap"), (5, 5, 1557, 0, "follow-snap"),
+    (5, 5, 511, -1, ""), (5, 5, 511, 1, ""),
+    (7, 5, 511, 0, ""), (5, 7, 511, 0, "")])
+def test_lift_snap(start, path, yaw, look, reason):
+    from io import StringIO
+    from tools.pc.interp_census import decisions, outliers, verify_outliers
+
+    rows = trace(f"N7 1 19 7 0 1 0 0 0 1044 0 1 {start} 0 0 0 0 0\n"
+                 f"N7 2 19 7 0 1 405 0 0 {yaw} 0 1 {path} 0 0 0 0 {look}", 2)
+    assert list(pairs(rows))[0][1] == reason
+    assert not list(decisions(rows, 1393, 1488, 0))
+    stream = StringIO()
+    runs = {"lift": rows}
+    outliers(runs, stream, 128, 128)
+    assert verify_outliers(runs, StringIO(stream.getvalue()), 128, 128) == int(not reason)
+
+
+def test_follow_motion_faults(monkeypatch):
+    from tools.pc import interp_census as census
+
+    # Recorded Uptown run, followed by independent boundary controls.
+    for step, expected in [((104, 2, 7), ""), ((0, -128, 0), ""),
+                           ((0, -128, 1), "player-placement"),
+                           ((-100, 0, 100), "player-placement")]:
+        x, y, z = step
+        rows = trace("N7 1 8 0 0 1 1902 -306 -288 2944 4048 1 5 1150 -100 -438 0 0\n"
+                     f"N7 2 8 0 0 1 2006 -304 -281 2944 4048 1 5 {1150+x} {-100+y} {-438+z} 0 0", 2)
+        assert list(pairs(rows))[0][1] == expected
+        assert not list(census.decisions(rows, 1393, 1488, 0))
+        with monkeypatch.context() as fault:
+            fault.setattr(census, "PLAYER_STEP", 4096 if expected else 100)
+            actual = list(pairs(rows))[0][1]
+            print("wrong player threshold", step, "expected", expected or "motion", "got", actual or "motion")
+            assert actual != expected
+            assert list(census.decisions(rows, 1393, 1488, 0)) == [(2, "false" if expected else "miss")]

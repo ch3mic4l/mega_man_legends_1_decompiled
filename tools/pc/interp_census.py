@@ -201,11 +201,30 @@ def turn(x, y):
     return abs((x-y+2048) % 4096 - 2048)
 
 
+# Entry marks alone cannot see a saved pose restored on a later pass.
+# Sample the player at Camera_scene_step, before the camera follows it.
+PLAYER_STEP = 128
+
+
+def follow_cut(a, b):
+    path = b[8][1]
+    if path in (5, 7, 36, 38, 40):
+        step = sum(((x-y+32768) % 65536 - 32768)**2
+                   for x, y in zip(a[8][2:], b[8][2:]))
+        if step > PLAYER_STEP**2:
+            return "player-placement"
+        # Camera_yaw_limit may snap to the edge of the facing window.
+        # A consumed mouse turn can intentionally cross that window.
+        if path == a[8][1] == 5 and not b[9] and turn(a[5], b[5]) > 512:
+            return "follow-snap"
+    return ""
+
+
 def pairs(rows):
     for frame, (a, b) in enumerate(zip(rows, rows[1:]), 2):
         if a[3] != 1 or b[3] != 1:
             continue
-        reason = "map" if a[:2] != b[:2] else str(b[7]) if b[7] else ""
+        reason = "map" if a[:2] != b[:2] else str(b[7]) if b[7] else follow_cut(a, b)
         delta = (sum(((x-y+32768) % 65536 - 32768)**2 for x, y in zip(a[4], b[4])), turn(a[5], b[5]), turn(a[6], b[6]))
         yield frame, reason, delta
 
@@ -223,7 +242,7 @@ def ledger(runs, overlap, stream):
                          if mask & (1 << i))
             if mask & (1 << 47):
                 sites.append(f"{SCRIPT}:355-358/666-674")
-            why = ["area/stage"] if reason == "map" else []
+            why = ["area/stage"] if reason == "map" else [reason] if reason and not mask else []
             why.extend(sites)
             if not why:
                 why.append("scene motion" if scene else "play motion")
@@ -232,10 +251,19 @@ def ledger(runs, overlap, stream):
     return count
 
 
+def observed_cut(a, b):
+    """Independent geometric test for the decision and ledger audits."""
+    if b[8][1] not in (5, 7, 36, 38, 40):
+        return False
+    distance = math.hypot(*(math.remainder(b[8][k]-a[8][k], 65536) for k in (2, 3, 4)))
+    return distance > 128 or (a[8][1] == b[8][1] == 5 and b[9] == 0
+                              and abs(math.remainder(a[5]-b[5], 4096)) > 512)
+
+
 def decisions(rows, eye, angle, hooks):
     """Compare proposed hooks + fallback against all observed placement sites."""
     for frame, reason, (sq, yaw, pitch) in pairs(rows):
-        placed = reason == "map" or rows[frame-1][7] & hooks
+        placed = reason == "map" or rows[frame-1][7] & hooks or observed_cut(rows[frame-2], rows[frame-1])
         reject = bool(placed) or sq > eye**2 or max(yaw, pitch) > angle
         if reject != bool(reason):
             yield frame, "miss" if reason else "false"
@@ -593,6 +621,8 @@ def verify_outliers(runs, stream, eye, turn_limit):
             if a[3] != 1 or b[3] != 1 or a[:2] != b[:2] or b[7]:
                 continue
             angle = max(abs(math.remainder(a[k]-b[k], 4096)) for k in (5, 6))
+            if observed_cut(a, b):
+                continue
             if angle <= turn_limit and math.dist(a[4], b[4]) <= eye:
                 continue
             fields = stream.readline().split()
