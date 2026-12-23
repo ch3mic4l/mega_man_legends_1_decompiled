@@ -138,6 +138,12 @@ SWITCH_MUTANTS = {
     "carried-called-stray": ("        if (was) {\n            s.stats.pixels_stray += n;", "        if (was >= 0) {\n            s.stats.pixels_stray += n;"),
     # ... a compared frame whose end cannot be read, or that a failure cuts short, is called fine
     # ... the report's line that says where the first of the pixels outside every compared call is: the box's axes exchanged
+    # ... the box of a polygon taken from the sums of vertex and offset without their wrap to 11 bits (the code before this task's
+    # last commit): the town replay's 346 pixels
+    "box-without-the-wrap": (
+        "            x = sext11((u32)(sext11(w[i]) + sext11(env[4])));\n"
+        "            y = sext11((u32)(sext11(w[i] >> 16) + sext11(env[4] >> 11)));\n",
+        "            x = sext11(w[i]) + sext11(env[4]);\n            y = sext11(w[i] >> 16) + sext11(env[4] >> 11);\n"),
     "stray-place-turned": ("            u32 x = i % VW, y = i / VW;", "            u32 x = i / VW, y = i % VW;"),
     "unread-end-not-counted": ("        if (!ok) {\n            s.stats.ends_unread++;\n        }", "        if (!ok) {\n        }"),
     "cut-short-not-counted": ("        s.stats.ends_unread++;\n        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;",
@@ -573,7 +579,24 @@ def test_the_report_says_where_the_first_stray_pixel_is(program, switch_mutant):
     p = run(switch_mutant("stray-place-turned"), "sampled")
     part = reports(p.stdout, "gpuselect: sampled stray every 4")
     assert STRAY in part and stray_place(4) not in part, part
-    assert "gpu_select: shadow: found 1 times; the first: 1 pixels in frame 4, inside x=500 y=900 w=1 h=1" in part, part
+    # the pixel is number 500 * 1024 + 900: turned, x = 500 and y = 900, and the box starts from y0 = 512 (the VRAM's height)
+    assert "gpu_select: shadow: found 1 times; the first: 1 pixels in frame 4, inside x=500 y=512 w=1 h=389" in part, part
+
+
+@vulkan
+def test_a_polygon_the_offset_wraps_is_compared_where_it_is_drawn(program, switch_mutant):
+    """A triangle whose vertex leaves 11 signed bits with the drawing offset (tests/pc_gpuselect.c, sampled_wrapped): the wrong
+    pixel in its box is charged to its call and fails the flat class's row; nothing is left outside every compared call. The
+    row's `touched` is the number of pixels the test program counted in the software VRAM. With the box taken from the sums
+    without the wrap (the code that left the town replay's 346 pixels unjudged) the control fails."""
+    p = run(program, "sampled")
+    part = reports(p.stdout, "gpuselect: sampled wrapped every 4")
+    drew = int(re.search(r"^gpuselect: wrapped drew (\d+) pixels$", p.stdout, re.M).group(1))
+    row = [ln for ln in part if ln.startswith("gpu_select: class 20h ")]
+    assert len(row) == 1 and f" compared=1 with_difference=1 touched={drew} differing=1 " in row[0] and drew > 1000, part
+    assert part[-1].startswith("gpu_select: shadow: outside the tolerance: ") and not any("not judged" in ln for ln in part), part
+    q = run(switch_mutant("box-without-the-wrap"), "sampled", check=False)
+    assert failed(q) and "FAIL a wrong pixel in the box of a polygon the offset wraps is charged to its call" in q.stdout, q.stdout + q.stderr
 
 
 @vulkan

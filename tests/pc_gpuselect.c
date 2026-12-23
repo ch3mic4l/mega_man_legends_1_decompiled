@@ -2323,11 +2323,50 @@ static void sampled_stray(u32 every) {
     to_mode(GPU_SELECT_SOFT, 0);
 }
 
+/* A polygon whose vertex leaves 11 signed bits with the drawing offset is drawn, by both renderers, where the wrapped sums lie
+ * (gpu_soft.c, R14): raw (400, 10), (-500, 10), (-500, 100) under the offset (700, 0) is the triangle (-948, 10), (200, 10),
+ * (200, 100), left of x = 200, and the sums without the wrap would put it right of x = 200. The call's box must be the first: a
+ * wrong pixel of the Vulkan copy at (5, 95), in that box and beside the triangle, is charged to the call (a flat class: its row
+ * fails), not left for the frame's end as a pixel outside every compared call. The town replay at shadow:15 ended without a
+ * verdict over 346 such pixels. Where the triangle lies is read from the software VRAM here, not from the switch. */
+static void sampled_wrapped(void) {
+    static u16 was[1024 * 512];
+    const u16 *soft = gpu_soft_vram();
+    GpuSelectStats st, st0;
+    u32 i, drawn = 0, right = 0;
+
+    sampled_begin(4);
+    GP0(0xE5000000u | 700u);
+    memcpy(was, soft, sizeof(was));
+    sampled_plant(5, 95);
+    gpu_select_stats(&st0);
+    GP0(CMD(0x20, 0x00FF00), XY(400, 10), XY(-500, 10), XY(-500, 100));
+    for (i = 0; i < 1024u * 512u; i++) {
+        if (was[i] != soft[i]) {
+            drawn++;
+            right += i % 1024u >= 200u;
+        }
+    }
+    CHECK(drawn > 1000 && right == 0 && was[95u * 1024u + 5u] == soft[95u * 1024u + 5u] && was[95u * 1024u + 190u] != soft[95u * 1024u + 190u]);
+    gpu_select_stats(&st);
+    MUST(st.calls_compared == st0.calls_compared + 1 && st.pixels_differing == st0.pixels_differing + 1,
+         "a wrong pixel in the box of a polygon the offset wraps is charged to its call");
+    GP0(0xE5000000u);
+    sampled_frames(1);
+    gpu_select_stats(&st);
+    MUST(st.pixels_stray == 0, "a polygon the offset wraps leaves nothing outside its call's box");
+    printf("gpuselect: wrapped drew %u pixels\n", drawn);
+    sampled_title("wrapped", 4);
+    CHECK(gpu_select_report(stdout) == 1);
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
 static void case_sampled(void) {
     GpuSelectStats st;
 
     sampled_stray(4);
     sampled_stray(15);
+    sampled_wrapped();
     /* the pixel appears in the last compared frame and no frame boundary follows: the report itself asks */
     sampled_begin(4);
     sampled_plant(900, 500);

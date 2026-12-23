@@ -276,7 +276,7 @@ decision is the one the pixels (or the input's order) give; anything else says w
 |---|---|---|
 | `span_add` | the union of the boxes of a call's commands | safe: it only makes the compared box larger; a pixel that differs outside it is found when its compared frame ends (`frame_end`: stray, no verdict) |
 | `span_rect` | a fill's, copy's or upload's rectangle; one that wraps is the whole VRAM | exact for a rectangle, a superset for a wrap |
-| `span_clip` | the vertices' box, moved by the offset, cut to the drawing area | safe: a superset of what the software GPU draws (it draws no pixel outside it), used only to bound what is read |
+| `span_clip` | the vertices' box, cut to the drawing area: a rectangle's corner moved by the offset; a polygon's or line's vertices each with the offset and the sum wrapped to 11 signed bits, as both renderers wrap it (`gpu_soft.c`, R14) | safe: a superset of what the software GPU draws (it draws no pixel outside it), used only to bound what is read. Until m7-sinkmerge20afix3 the sums were not wrapped: the box of a polygon with a vertex past 1023 lay where nothing was drawn (the town replay at `shadow:15`: 346 pixels of one ground quad in frame 6645, found once the leftover was asked at the frame's end); control `sampled_wrapped`, mutant `box-without-the-wrap` |
 | `command_span` | the three above, per command | as above |
 | `span_box` | the box cut to the VRAM | exact |
 | `watch_command` | whether a primitive's box reaches the watched corner: only whether to ask `watch_exact`; a fill, a copy and an upload by their rectangle | exact: no pixel of a primitive lies outside its box, and the original renderer reports fills, copies and uploads by the same rectangle |

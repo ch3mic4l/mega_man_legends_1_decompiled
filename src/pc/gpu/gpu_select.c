@@ -340,10 +340,15 @@ static Span span_rect(u32 x, u32 y, u32 w, u32 h) {
     return a;
 }
 
-/* the pixels a polygon, rectangle or line can reach: its vertices' box, moved by the offset, cut to the drawing area */
-static Span span_clip(s32 x0, s32 y0, s32 x1, s32 y1, const u32 *env) {
+/* The pixels a polygon, rectangle or line can reach: the box of its corners, cut to the drawing area. `wrapped` 0: the corners
+ * come without the drawing offset, which is added here (a rectangle: gpu_soft.c's exec_rect adds it and wraps nothing). 1: they
+ * hold it already, each vertex's sum wrapped to 11 signed bits as both renderers wrap it (a polygon, a line: gpu_soft.c's R14,
+ * add_offset). A box taken from the sums without the wrap lies where neither renderer draws once a sum leaves -1024..1023: the
+ * town replay has such quads (the ground under the camera), and what the two renderers drew of them differently was outside
+ * every compared call. */
+static Span span_clip(s32 x0, s32 y0, s32 x1, s32 y1, const u32 *env, int wrapped) {
     Span a = {0, 0, 0, 0, 0};
-    s32 ox = sext11(env[4]), oy = sext11(env[4] >> 11);
+    s32 ox = wrapped ? 0 : sext11(env[4]), oy = wrapped ? 0 : sext11(env[4] >> 11);
     s32 ax1 = (s32)(env[2] & 0x3FFu), ay1 = (s32)((env[2] >> 10) & 0x3FFu);
     s32 ax2 = (s32)(env[3] & 0x3FFu), ay2 = (s32)((env[3] >> 10) & 0x3FFu);
 
@@ -392,15 +397,15 @@ static Span command_span(const u32 *w, u32 n, const u32 *env) {
             if (!poly && (cmd & 0x08u) && i >= 3 && (w[i] & 0xF000F000u) == 0x50005000u) {
                 break;      /* a polyline's terminator */
             }
-            x = sext11(w[i]);
-            y = sext11(w[i] >> 16);
+            x = sext11((u32)(sext11(w[i]) + sext11(env[4])));
+            y = sext11((u32)(sext11(w[i] >> 16) + sext11(env[4] >> 11)));
             x0 = x < x0 ? x : x0;
             y0 = y < y0 ? y : y0;
             x1 = x > x1 ? x : x1;
             y1 = y > y1 ? y : y1;
         }
         if (x0 <= x1) {
-            a = span_clip(x0, y0, x1, y1, env);
+            a = span_clip(x0, y0, x1, y1, env, 1);
         }
         break;
     }
@@ -418,7 +423,7 @@ static Span command_span(const u32 *w, u32 n, const u32 *env) {
             rw = rh = size == 1 ? 1 : size == 2 ? 8 : 16;
         }
         if (rw > 0 && rh > 0) {
-            a = span_clip(x, y, x + rw - 1, y + rh - 1, env);
+            a = span_clip(x, y, x + rw - 1, y + rh - 1, env, 0);
         }
         break;
     }
@@ -1058,16 +1063,18 @@ static int near_px(u32 a, u32 b, u32 tol) {
 }
 
 /* The rates of the two texture coordinates of the textured polygon `words` (code `cmd`), in whole texels per pixel: rate[0] the
- * larger of |du/dx| and |du/dy|, rate[1] of |dv/dx| and |dv/dy|, over its triangles (vkcmp.c: tex_rates) */
-static void tex_rates(u32 cmd, const u32 *words, long long rate[2]) {
+ * larger of |du/dx| and |du/dy|, rate[1] of |dv/dx| and |dv/dy|, over its triangles (vkcmp.c: tex_rates). The vertices are taken
+ * where the polygon is drawn: with the drawing offset of `env`, each sum wrapped to 11 signed bits (span_clip); the reference test
+ * draws without an offset, where that is the vertex as it came. */
+static void tex_rates(u32 cmd, const u32 *words, const u32 *env, long long rate[2]) {
     u32 gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u, idx = 1, v, t;
     s32 x[4], y[4], a[2][4];
 
     rate[0] = rate[1] = 0;
     for (v = 0; v < nv; v++) {
         idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
-        x[v] = sext11(words[idx - 1]);
-        y[v] = sext11(words[idx - 1] >> 16);
+        x[v] = sext11((u32)(sext11(words[idx - 1]) + sext11(env[4])));
+        y[v] = sext11((u32)(sext11(words[idx - 1] >> 16) + sext11(env[4] >> 11)));
         a[0][v] = (s32)(words[idx] & 0xFFu);
         a[1][v] = (s32)((words[idx] >> 8) & 0xFFu);
         idx++;
@@ -1165,7 +1172,7 @@ static u32 judge(const Box *box, const u16 *before, const CallInfo *info, const 
         left += covered[k] && !diff_near[i];
     }
     if (tex && left != 0) {
-        tex_rates(cmd, words, rate);
+        tex_rates(cmd, words, info->env, rate);
         step[0] = tex_step(rate[0]);
         step[1] = tex_step(rate[1]);
         rings = step[0] > step[1] ? step[0] : step[1];
