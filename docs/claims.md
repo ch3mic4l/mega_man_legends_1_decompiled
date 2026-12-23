@@ -1041,6 +1041,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-bindings20afix2 r1: m7-bindings20afix2 r1: `docs/claims.md` (own row), `tools/extentlint.py` (`text_pointers` and its helpers only), `tests/test_extentlint.py`, `docs/commands/lints.md` (the extentlint row); local test: lane tip (orchestrator) | released |
 | lane4 | m7-mkbriefrules1 r1: `docs/claims.md` (own row), `tools/orch/mkbrief.py`, `tests/test_mkbrief.py`; local test: lane tip (orchestrator) | released |
 | lane4 | m7-mkbriefrules1fix1 r1: `docs/claims.md` (own row), `tests/test_mkbrief.py`, `tests/fixtures/mkbrief/bound-task.md`, `tests/fixtures/mkbrief/bound-review-task.md`, `tests/fixtures/mkbrief/unbound-task.md`, `tests/fixtures/mkbrief/unbound-review-task.md`, `tests/fixtures/mkbrief/scratch-task.md`, `tests/fixtures/mkbrief/scratch-review-task.md`; local test: lane tip (orchestrator) | released |
+| lane4 | m7-flowfollow1 r1: `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py`; local test: lane tip (orchestrator) | released |
+| lane4 | m7-flowfollow1fix1 r1: `docs/claims.md` (own row), `tools/flowreport.py`, `tests/test_flowreport.py`; local test: lane tip (orchestrator) | released |
+| lane4 | m7-rowproofp3afix1 r1: tools/rowproof.py, tests/test_rowproof.py; local test: lane tip (orchestrator) | released |
+| lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | released |
 
 ## Coordination point: `game_80037534.c`
 
