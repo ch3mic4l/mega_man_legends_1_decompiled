@@ -1,0 +1,518 @@
+/* V9. Run with tools/pc/vk_scale.sh. Use the harness file reader but replay
+ * without per-command repair. Never print pixels from captures. */
+#define main comparison_main
+#include "../src/pc/gpuvk/vkcmp.c"
+#undef main
+#include <time.h>
+
+#define CHECK(expr) do { if (!(expr)) { fprintf(stderr, "V9 line %d scale %u: %s\n", __LINE__, n, #expr); exit(1); } } while (0)
+#define SEND(a) gpu_vk_gp0(a, sizeof(a) / sizeof(*a))
+#define XY(x,y) ((u32)(x) | ((u32)(y) << 16))
+static u32 n, seed;
+static const u32 area = 0xe407ffff;
+enum { CAPTURES = 9 };
+static u16 image[1024*1024], native[VRAM_WORDS], reference[CAPTURES][VRAM_WORDS];
+static const char *names[CAPTURES] = {"title","stage","street","talk","items","parts","options","map","shop"};
+
+static u32 random_word(void) {
+    seed ^= seed << 13;
+    seed ^= seed >> 17;
+    seed ^= seed << 5;
+    return seed;
+}
+
+static void start(void) {
+    gpu_vk_reset();
+    gpu_vk_gp0(&area, 1);
+}
+
+typedef struct { int x, y; } Point;
+
+static int edge(Point a, Point b, int x, int y) {
+    return (b.x-a.x)*(y-a.y) - (b.y-a.y)*(x-a.x);
+}
+
+/* Half planes at integer positions, independent of Vulkan's viewport,
+ * floating-point interpolation and the software GPU's span walker. */
+static int inside(Point *v, int x, int y) {
+    int sign = edge(v[0], v[1], v[2].x, v[2].y), i;
+    if (!sign) return 0;
+    for (i = 0; i < 3; i++) {
+        Point a = v[i], b = v[(i + (sign > 0 ? 1 : 2)) % 3];
+        int e = edge(a,b,x,y);
+        if (e < 0 || (!e && (a.y < b.y || (a.y == b.y && a.x > b.x)))) return 0;
+    }
+    return 1;
+}
+
+static void triangles(void) {
+    Point v[64][3];
+    u32 i, k, x, y, side = 128*n, fine = 0;
+    start();
+    for (i = 0; i < 64; i++) {
+        u32 draw[4] = {0x200000ff};
+        for (k = 0; k < 3; k++) {
+            u32 a = (i%8)*16 + random_word()%16, b = (i/8)*16 + random_word()%16;
+            draw[k+1] = XY(a,b);
+            v[i][k] = (Point){(int)(a*n),(int)(b*n)};
+        }
+        SEND(draw);
+    }
+    CHECK(gpu_vk_read_display(0,0,side,side,image));
+    CHECK(gpu_vk_read_vram(0,0,128,128,native));
+    for (y = 0; y < side; y++) {
+        for (x = 0; x < side; x++) {
+            u16 actual = image[y*side+x], coarse = native[(y/n)*128+x/n];
+            CHECK(actual == 31*inside(v[(y/(16*n))*8+x/(16*n)], (int)x, (int)y));
+            if (y%n == 0 && x%n == 0) CHECK(actual == coarse);
+            fine += actual != coarse;
+        }
+    }
+    CHECK(n == 1 || fine > 0);
+    printf("V9 N=%u 64 triangles %u edge samples, %u changed subpixels, integer reduction error 0\n",n,side*side,fine);
+}
+
+/* Additive mode makes a hole, single hit and double hit distinct. Test
+ * separate draws (including the snapshot barrier) and a single quad. */
+static void seams(void) {
+    u32 pair[] = {0xe1000020, 0x22000040, 0, 17, XY(0,13),
+                  0x22000040, 17, XY(0,13), XY(17,13),
+                  0x62000040, XY(17,0), XY(3,13), 0x62000040, XY(20,0), XY(5,13),
+                  0x2a000040, XY(0,13), XY(25,13), XY(0,26), XY(25,26)};
+    u32 diamond[] = {0x2a000040, XY(10,0), XY(20,10), XY(0,10), XY(10,20)};
+    Point corners[] = {{10*n,0}, {20*n,10*n}, {0,10*n}, {10*n,20*n}};
+    start();
+    SEND(pair);
+    CHECK(gpu_vk_read_display(0,0,25*n,26*n,image));
+    for (u32 i = 0; i < 25*26*n*n; i++) CHECK(image[i] == 8);
+    start();
+    gpu_vk_gp0(pair,1);
+    SEND(diamond);
+    CHECK(gpu_vk_read_display(0,0,20*n,20*n,image));
+    for (u32 y = 0; y < 20*n; y++) {
+        for (u32 x = 0; x < 20*n; x++) {
+            int hit = inside(corners,x,y) || inside(corners+1,x,y);
+            CHECK(image[y*20*n+x] == 8*hit);
+        }
+    }
+}
+
+static void sprites(void) {
+    u16 tex[64];
+    u32 cmds[] = {0xe1003108, 0x65000000, 0, 0x0707, XY(8,8),
+                  0x2f808080, 8, 0x0707, 15, 0x01080700, XY(8,7), 7, XY(15,7), 0,
+                  0xe1000200, 0x500b0c09, XY(0,10), 0x888888, XY(14,12)};
+    GpuVkStats stats;
+    start();
+    for (u32 i = 0; i < 64; i++) tex[i] = (u16)(0x8000 + 17*i);
+    CHECK(gpu_vk_write_vram(512,0,8,8,tex));
+    gpu_vk_filter_3d(1);
+    SEND(cmds);
+    gpu_vk_filter_3d(0);
+    gpu_vk_stats(&stats);
+    CHECK(stats.rectangles == 1 && stats.sprites == 1 && stats.lines == 1 && !stats.polygons);
+    CHECK(gpu_vk_read_vram(0,0,16,16,native) && native[0] == tex[63]);
+    CHECK(gpu_vk_read_display(0,0,16*n,16*n,image));
+    for (u32 i = 0; i < 256*n*n; i++) {
+        u32 k = i/(16*n*n)*16+(i%(16*n))/n;
+        if (image[i] != native[k])
+            fprintf(stderr,"synthetic sprite x=%u y=%u got=%04x expected=%04x\n",
+                    i%(16*n), i/(16*n), image[i], native[k]);
+        CHECK(image[i] == native[k]);
+    }
+}
+
+/* Title_draw_lower_quads, with a direct-colour coordinate pattern in
+ * place of the indexed page. Exercise the complete last row and column. */
+static void panels(void) {
+    static u16 tex[256*256], base[5][256*24];
+    for (u32 i = 0; i < 256*256; i++) tex[i] = 0x8000 | (i & 32767);
+    start();
+    CHECK(gpu_vk_write_vram(512,0,256,256,tex));
+    gpu_vk_filter_3d(1);
+    for (u32 flip = 0; flip < 5; flip++) {
+        u32 u = flip&1 ? 255 : 0, v = flip&2 ? 200 : 176;
+        u32 end = flip == 4 ? 1 : 255-u;
+        u32 cmd[] = {0x2c808080, XY(32,208), u+256*v, XY(288,208), 0x01080000+end+256*v,
+                     XY(32,232), u+256*(376-v), XY(288,232), end+256*(376-v)};
+        SEND(cmd);
+        CHECK(gpu_vk_read_vram(32,208,256,24,native));
+        CHECK(native[0] == tex[u+256*v]);
+        if (n == 1) memcpy(base[flip],native,sizeof(base[flip]));
+        CHECK(!memcmp(base[flip],native,sizeof(base[flip])));
+        CHECK(gpu_vk_read_display(32*n,208*n,256*n,24*n,image));
+        for (u32 i = 0; i < 256*24*n*n; i++)
+            CHECK(image[i] == base[flip][i/(256*n*n)*256+i%(256*n)/n]);
+    }
+    gpu_vk_filter_3d(0);
+    GpuVkStats stats;
+    u32 reject[] = {0x28808080,0,16,XY(0,16),XY(17,16),
+                    0x38808080,0,0x808081,16,0x808080,XY(0,16),0x808080,XY(16,16)};
+    SEND(reject);
+    gpu_vk_stats(&stats);
+    CHECK(stats.sprites == 5 && stats.polygons == 2);
+    printf("V9 N=%u title 256x24 all flips and stretched strip exact\n",n);
+}
+
+/* Two indexed rectangles and a 2Eh map cell. Subtraction of a fractional
+ * green value makes the last pixel of an odd span distinguishable. */
+static void indexed(void) {
+    static u16 base[12*10];
+    u16 clut[256] = {0}, packed[] = {0x4321,0x8765,0xcba9,0x1211,0x1413,0x1615,0x1817,0x1a19,0x1c1b};
+    u16 cell[2*5];
+    u32 draw[] = {0xe1000008,0x65000000,0,0x00300000,XY(12,1),
+                  0xe1000088,0x65000000,XY(0,1),0x00300006,XY(12,1),
+                  0x60808080,XY(0,2),XY(12,8),
+                  0x2e404040,XY(0,2),0x00300100,XY(12,2),0x00480106,
+                  XY(0,10),0x0500,XY(12,10),0x0506};
+    start();
+    for (u32 i = 1; i < 256; i++) clut[i] = 0x8060 | (i & 31);
+    for (u32 i = 0; i < 10; i++) cell[i] = 0x1111;
+    CHECK(gpu_vk_write_vram(768,0,256,1,clut));
+    CHECK(gpu_vk_write_vram(512,0,9,1,packed));
+    CHECK(gpu_vk_write_vram(512,1,2,5,cell));
+    SEND(draw);
+    CHECK(gpu_vk_read_vram(0,0,12,10,native));
+    for (u32 i = 0; i < 12; i++) {
+        CHECK(native[i] == clut[i+1]);
+        CHECK(native[12+i] == clut[i+17]);
+    }
+    u32 lone = 0;
+    for (u32 i = 24; i < 120; i++) {
+        CHECK(native[i] == 0xc1f0 || native[i] == 0xc1d0);
+        lone += native[i] == 0xc1d0;
+    }
+    CHECK(lone && lone < 96);
+    if (n == 1) memcpy(base,native,sizeof(base));
+    CHECK(!memcmp(base,native,sizeof(base)));
+    CHECK(gpu_vk_read_display(0,0,12*n,10*n,image));
+    for (u32 i = 0; i < 120*n*n; i++) {
+        u32 k = i/(12*n*n)*12+i%(12*n)/n;
+        if (k < 24) CHECK(image[i] == base[k]); /* palette */
+        else CHECK(image[i] == native[k]); /* 2Eh */
+    }
+    printf("V9 N=%u 4-bit, 8-bit and stretched 2Eh exact\n",n);
+}
+
+/* Fixed-seed twins. A direct texture ramp changes at most one step
+ * per texel on either axis. Additive blending exercises the RT snapshot. */
+static void shaded(void) {
+    static u16 base[128*128];
+    u16 tex[16*16];
+    u32 background[] = {0xe1000020,0x60404040,0,XY(128,128)};
+    start();
+    for (u32 i = 0; i < 256; i++) tex[i] = 0x8000 | (i/16)*32 | (i%16);
+    CHECK(gpu_vk_write_vram(512,0,16,16,tex));
+    SEND(background);
+    for (u32 i = 0; i < 64; i++) {
+        u32 x = i%8*16, y = i/8*16;
+        u32 a = XY(x,y+random_word()%4), b = XY(x+12+random_word()%4,y);
+        u32 c = XY(x+random_word()%4,y+12+random_word()%4);
+        u32 draw[] = {0x27000000,a,random_word()&0xf0f,b,0x01280000|(random_word()&0xf0f),c,random_word()&0xf0f};
+        u32 grad[] = {0x32000000|(random_word()&0x7f7f7f),a,random_word()&0x7f7f7f,b,random_word()&0x7f7f7f,c};
+        if (i&1) SEND(draw); else SEND(grad);
+    }
+    CHECK(gpu_vk_read_display(0,0,128*n,128*n,image));
+    CHECK(gpu_vk_read_vram(0,0,128,128,native));
+    if (n == 1) memcpy(base,native,sizeof(base));
+    CHECK(!memcmp(base,native,sizeof(base)));
+    for (u32 i = 0; i < 128*128; i++) {
+        if (!near_px(image[i/128*128*n*n+i%128*n],base[i],1)) {
+            fprintf(stderr,"V9 scaled triangle mismatch N=%u tile=%u x=%u y=%u got=%04x expected=%04x\n",
+                    n,i/2048*8+i%128/16,i%128,i/128,image[i/128*128*n*n+i%128*n],base[i]);
+            exit(1);
+        }
+    }
+    printf("V9 N=%u 32 textured + 32 Gouraud reduction within one step\n",n);
+}
+
+static void filtering(void) {
+    u16 tex[2] = {31,992}, pair[2];
+    u32 draw[] = {0x25000000,0,0,8,0x01080001,XY(0,8),0};
+    start();
+    CHECK(gpu_vk_write_vram(512,0,2,1,tex));
+    for (int i = 0; i < 2; i++) {
+        gpu_vk_filter_3d(i);
+        SEND(draw);
+        /* At u=1/2 both channels land on a rounding tie. Use u=3/4
+         * so a sub-ulp change in interpolation cannot change the result. */
+        CHECK(gpu_vk_read_display(6*n,0,1,1,pair+i));
+    }
+    gpu_vk_filter_3d(0);
+    if (n > 1) CHECK(pair[0] == 992 && pair[1] == (8+23*32));
+    else CHECK(pair[0] == 992 && pair[1] == 992);
+    CHECK(gpu_vk_read_vram(6,0,1,1,native) && native[0] == 992);
+}
+
+static void streams(void) {
+    u32 reads = 0;
+    start();
+    gpu_soft_reset();
+    gpu_soft_gp0(&area,1);
+    for (u32 i = 0; i < 48; i++) {
+        u32 x = random_word()%9, y = random_word()%9;
+        u32 stream[] = {0xe6000000 | (random_word()&3), 0xe1000000 | ((i%4)<<5),
+                        0xa0000000, XY(x,y), XY(3,1), random_word(), random_word(),
+                        0x22000000 | (random_word()&0xffffff), XY(x,y), XY(x+7,y+2), XY(x+2,y+7),
+                        0x62000000 | (random_word()&0xffffff), XY(y,x), XY(4,3),
+                        0x80000000, XY(x,y), XY(x+1,y), XY(7,4),
+                        0xc0000000, 0, XY(17,15)};
+        gpu_soft_gp0(stream,sizeof(stream)/sizeof(*stream));
+        gpu_vk_gp0(stream,6);
+        gpu_vk_gp0(stream+6,sizeof(stream)/sizeof(*stream)-6);
+        for (u32 k = 0; k < 129; k++) {
+            CHECK(gpu_vk_gpuread() == gpu_soft_gpuread());
+            reads++;
+        }
+        CHECK(gpu_vk_read_vram(0,0,17,15,native));
+        for (u32 k = 0; k < 255; k++) CHECK(native[k] == gpu_soft_vram()[k/17*1024+k%17]);
+    }
+    printf("V9 N=%u seams, sprites, filter, 48 mixed transfers, %u port words PASS\n",n,reads);
+}
+
+static double now_ms(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC,&t);
+    return 1e3*t.tv_sec + 1e-6*t.tv_nsec;
+}
+
+static int compare_display(int index, const u16 *ref, const u16 *samples, const char *fault) {
+    const u32 w = 320, h = 240;
+    u32 exact = 0;
+    int items = !strcmp(names[index],"items");
+    int menu = items || !strcmp(names[index],"parts") || !strcmp(names[index],"options");
+    u32 far = 0, missing = 0, changed = 0;
+    int street = !strcmp(names[index],"street");
+    for (u32 r = 0; r < h; r++) {
+        for (u32 c = 0; c < w; c++) {
+            u16 got = samples[r*w*n*n+c*n];
+            const u16 *p = ref+r*1024+c;
+            /* Special Items heading and the opaque life gauge body. */
+            if ((items && r >= 30 && r < 48 && c >= 108 && c < 208) ||
+                (street && c >= 12 && c <= 27 && r >= 150 && r <= 179))
+                for (u32 j = 0; j < n; j++)
+                    for (u32 i = 0; i < n; i++)
+                        if (samples[(r*n+j)*w*n+c*n+i] != *p) exact++;
+            if (got == *p) continue;
+            changed++;
+            int near = 0, found = 0;
+            for (int j = -1; j <= 1; j++)
+                for (int i = -1; i <= 1; i++)
+                    if (r+j < h && c+i < w) {
+                        if (near_px(got,p[j*1024+i],1)) near = 1;
+                        if (near_px(*p,samples[(r+j)*w*n*n+(c+i)*n],1)) found = 1;
+                    }
+            if (!near) far++;
+            if (!found) missing++;
+        }
+    }
+    int ok = !exact && (n == 1 || menu ? changed == 0 : far <= 64 && missing <= 9);
+    printf("V9 N=%u %s %s changed=%u far=%u missing=%u exact=%u %s\n",
+           n,names[index],fault ? fault : "display",changed,far,missing,exact,ok ? "PASS" : "FAIL");
+    return ok;
+}
+
+/* Review probe rectangles, half-open. Select ink and replacement ground
+ * from native VRAM only. Damage one fresh copy per test. */
+/* Ink minima from the independent 4x sheet probe 261222-153258-e81304.
+ * Require the full bar area and at least 1800 contrasting gauge pixels. */
+enum Removal { LETTERS, BAR, GAUGE, SUBPIXEL };
+static void remove_part(int index, const u16 *ref, const u16 *samples, const char *name,
+                        enum Removal kind, u32 minimum, int left, int top, int right, int bottom) {
+    size_t bytes = 320*240*n*n*sizeof(u16);
+    u16 *copy = malloc(bytes);
+    CHECK(copy);
+    memcpy(copy,samples,bytes);
+    u32 affected = 0;
+    for (int y = top; y < bottom; y++) {
+        const u16 *row = ref+y*1024;
+        for (int x = left; x < right; x++) {
+            u16 *block = copy+y*320*n*n+x*n;
+            u16 fill = 2 | (2<<5) | (2<<10);
+            if (kind == SUBPIXEL) {
+                block[1] ^= 1;
+                affected++;
+                continue;
+            }
+            if (kind == LETTERS) {
+                if ((row[x]&31) <= 5) continue;
+                int ground = -1;
+                for (int d = 1; d < right-left; d++) {
+                    if (x-d >= left && (row[x-d]&31) <= 5) { ground = x-d; break; }
+                    if (x+d < right && (row[x+d]&31) <= 5) { ground = x+d; break; }
+                }
+                CHECK(ground >= 0);
+                fill = row[ground];
+            } else if (kind == GAUGE) {
+                fill = ref[(y < 190 ? 130 : 200)*1024+60];
+            }
+            /* Count visible native pixels, ignoring the mask bit. */
+            if (!near_px(row[x]&32767,fill&32767,kind == GAUGE ? 2 : 0)) affected++;
+            for (u32 j = 0; j < n; j++)
+                for (u32 i = 0; i < n; i++) block[j*320*n+i] = fill;
+        }
+    }
+    printf("V9 removal %s native=%u box=%d\n",name,affected,(right-left)*(bottom-top));
+    CHECK(affected >= minimum);
+    CHECK(!compare_display(index,ref,copy,name));
+    free(copy);
+}
+
+static void picture(int index, u32 origin, u32 mode) {
+    const u32 widths[] = {256,320,512,640};
+    u32 x = origin&1023, y = (origin>>10)&511;
+    u32 w = (mode&64) ? 368 : widths[mode&3], h = (mode&36)==36 ? 480 : 240;
+    u16 *samples = malloc(w*h*n*n*sizeof(u16));
+    char path[80];
+    CHECK(samples && !(mode&16));
+    CHECK(w == 320 && h == 240);
+    CHECK(gpu_vk_read_display(x*n,y*n,w*n,h*n,samples));
+    const u16 *ref = reference[index]+y*1024+x;
+    CHECK(x+w <= 1024 && y+h <= 512);
+    CHECK(compare_display(index,ref,samples,NULL));
+    if (n != 4) {
+        free(samples);
+        return;
+    }
+    if (!strcmp(names[index],"talk")) {
+        remove_part(index,ref,samples,"Buy",LETTERS,117,35,52,60,66);
+        remove_part(index,ref,samples,"Cancel",LETTERS,133,35,77,84,90);
+        remove_part(index,ref,samples,"choices",LETTERS,388,22,52,96,90);
+        remove_part(index,ref,samples,"money",LETTERS,130,94,27,120,42);
+    }
+    if (!strcmp(names[index],"street")) {
+        remove_part(index,ref,samples,"segment",BAR,30,17,155,23,160);
+        remove_part(index,ref,samples,"bar",BAR,192,17,149,23,181);
+        remove_part(index,ref,samples,"gauge",GAUGE,1800,2,134,38,228);
+        remove_part(index,ref,samples,"probe-gauge",GAUGE,1800,0,132,40,230);
+        remove_part(index,ref,samples,"off-grid",SUBPIXEL,1,17,155,18,156);
+    }
+    snprintf(path,sizeof(path),"build/%s.ppm",names[index]);
+    FILE *out = fopen(path,"wb");
+    CHECK(out);
+    fprintf(out,"P6\n%u %u\n255\n",8*w,4*h);
+    for (u32 row = 0; row < h*4; row++) {
+        for (u32 col = 0; col < w*8; col++) {
+            u16 word = col < w*4 ? reference[index][(y+row/4)*1024+x+col/4] : samples[row*w*4+col-w*4];
+            for (int c = 0; c < 3; c++) fputc(((word>>(5*c))&31)*255/31,out);
+        }
+    }
+    CHECK(!ferror(out) && fclose(out)==0);
+    free(samples);
+    printf("V9 sheet %d display %ux%u at %u,%u\n",index,w,h,x,y);
+}
+
+/* The synthetic file has many scenes. The captures have one each,
+ * four passes including the three-pass lead. Time through the read fence. */
+static void replay(const char *path, int index) {
+    size_t size = 0, pos = 12;
+    u8 *data = read_file(path,&size);
+    u32 rect = 0, line = 0, sprite = 0, poly = 0;
+    CHECK(data && size>=12 && !memcmp(data,"GPUSCN02",8));
+    u32 scenes = le32(data+8), tagged[256] = {0}, other[256] = {0};
+    CHECK(scenes && (index < 0 || scenes == 1));
+    for (u32 s = 0; s < scenes; s++) {
+        u32 origin = 0, mode = 0, off = 1;
+        GpuVkStats stats;
+        CHECK(pos+2 <= size);
+        pos += 2 + data[pos] + 256*data[pos+1];
+        CHECK(pos+8 <= size);
+        u32 count = le32(data+pos+4);
+        pos += 8;
+        CHECK(count <= (size-pos)/4);
+        u32 *words = malloc((count+1)*sizeof(u32));
+        CHECK(words);
+        for (u32 i = 0; i < count; i++, pos+=4) words[i] = le32(data+pos);
+        gpu_vk_reset();
+        CHECK(gpu_vk_read_vram(0,0,1,1,native));
+        double begin = now_ms();
+        for (u32 at = 0; at < count;) {
+            u32 header = words[at++], len = header&0xffffff, kind = header>>24;
+            CHECK(len <= count-at && kind <= KIND_META);
+            if (kind == KIND_GP0_CMD && len) {
+                u32 op = words[at]>>24;
+                GpuVkStats before;
+                gpu_vk_stats(&before);
+                gpu_vk_gp0(words+at,len);
+                gpu_vk_stats(&stats);
+                tagged[op] += stats.sprites - before.sprites;
+                other[op] += stats.polygons - before.polygons;
+            }
+            if (kind == KIND_GP0_DATA) gpu_vk_gp0(words+at,len);
+            if (kind == KIND_READ) for (u32 j = 0; j < len; j++) gpu_vk_gpuread();
+            if (kind == KIND_GP1) {
+                for (u32 j = 0; j < len; j++) {
+                    u32 v = words[at+j];
+                    gpu_vk_gp1(v);
+                    switch ((v>>24)&63) {
+                    case 0: origin = mode = 0; off = 1; break;
+                    case 3: off = v&1; break;
+                    case 5: origin = v; break;
+                    case 8: mode = v&127; break;
+                    }
+                }
+            }
+            at += len;
+        }
+        CHECK(gpu_vk_read_vram(0,0,1024,512,native));
+        double ms = now_ms()-begin;
+        gpu_vk_stats(&stats);
+        rect += stats.rectangles;
+        line += stats.lines;
+        sprite += stats.sprites;
+        poly += stats.polygons;
+        if (index >= 0) {
+            CHECK(!off);
+            if (n == 1) memcpy(reference[index],native,sizeof(native));
+            CHECK(!memcmp(reference[index],native,sizeof(native)));
+            printf("V9 N=%u %s %.3f ms/pass native exact\n",n,path,ms/4);
+            picture(index,origin,mode);
+        }
+        free(words);
+    }
+    CHECK(pos == size);
+    printf("V9 N=%u %s scenes=%u rect=%u line=%u sprite=%u 3D=%u\n",n,path,scenes,rect,line,sprite,poly);
+    for (u32 op = 32; n == 1 && op < 64; op++) {
+        if (tagged[op] || other[op])
+            printf("V9 %s %02x quad sprites=%u other polygons=%u\n",path,op,tagged[op],other[op]);
+    }
+    free(data);
+}
+
+int main(int argc, char **argv) {
+    char error[512];
+    GpuVkStats stats;
+    CHECK(argc == 2+CAPTURES || argc == 1);
+    CHECK(gpu_vk_init(9,NULL,error,sizeof(error)) != 0);
+    for (n = 1; n <= 8; n++) {
+        if (argc == 1 && n != 1 && n != 3) continue;
+        seed = 0x784bc235;
+        if (gpu_vk_init(n,NULL,error,sizeof(error))) {
+            fprintf(stderr,"%s\n",error);
+            return 2;
+        }
+        gpu_vk_stats(&stats);
+        printf("V9 N=%u %s limit=%u allocated=%zu\n",n,gpu_vk_device_name(),stats.dimension_limit,stats.allocation_bytes);
+        CHECK(n <= stats.dimension_limit);
+        triangles();
+        shaded();
+        seams();
+        sprites();
+        panels();
+        indexed();
+        filtering();
+        streams();
+        if (argc > 1) {
+            if (n == 1) replay(argv[1],-1);
+            for (int i = 0; i < CAPTURES; i++) {
+                char path[80];
+                snprintf(path,sizeof(path),"build/%s.scn",names[i]);
+                CHECK(!strcmp(path,argv[i+2]));
+                for (int trial = 0; trial < (i < 2 ? 3 : 1); trial++)
+                    replay(path,i);
+            }
+        }
+        gpu_vk_shutdown();
+    }
+    return 0;
+}

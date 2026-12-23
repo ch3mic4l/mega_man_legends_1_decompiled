@@ -330,7 +330,9 @@ pc:
 # GPU, the difference table, the tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
 # the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
 # After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
-# exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails.
+# exit status 1 and exactly 1 differing pixel in the exact classes, or the target fails. Then the three negative controls of the steep
+# textured polygons (m7-vkcore20afix1; vkcmp.c, --wrong-steep): a far colour on a pixel of the first steep polygon, a wrong pixel beside
+# it, a wrong mask bit on it; each must end with exit status 1 and exactly 1 far pixel.
 # pc-vk-game (m7-vkpresent20a): the game with the Vulkan presenter compiled in; MML_VK_PRESENT=1 in its environment turns it on.
 # pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; VK_SWDRIVER=1 as above).
 .PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test
