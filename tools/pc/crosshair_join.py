@@ -1,17 +1,19 @@
 """The mouse crosshair in the real game: every picture of a run is judged. Run in a disposable MJS checkout after building pc_game.
 
     crosshair_join.py CASE...            each case with the option on, and its twins
+    crosshair_join.py --renderer vulkan CASE...   the same with the Vulkan renderer (a build with MML_VK=1), which must run to the end
     crosshair_join.py --fault NAME...    breaks the program on purpose (the checkout's source): passes when the check goes red
     crosshair_join.py --judge DIR CASE   the checks again on the logs of an earlier run ($GAME_WORK/logs of its job): needs no game
 
 The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
 the mouse looked last and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
-pass would end. Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
+pass would end: at the first thing of the map in its way, else at its full range. Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
 and printed: a picture that is black all over, and a place within EDGE pixels of the picture's border.
 TWIN: a run with the crosshair left out of the program has the same game memory on every pass and the same game picture on every vblank.
 
 tests/pc_crosshair_live.c writes the log this reads; nothing in it comes from crosshair.c. The page comes from the game's PutDrawEnv, the length of
-a shot from measured launches (tools/pc/crosshair.py on m7-crosshair20a: 18 steps of 25600/256), the list of actions from the game's action table."""
+a shot from measured launches (tools/pc/crosshair.py: 18 steps of 25600/256) and the game's own map test at each step, the list of actions from the
+game's action table."""
 from concurrent.futures import ThreadPoolExecutor
 import gzip
 import math
@@ -25,7 +27,8 @@ import threading
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tests"))
 
-SHOT = 18 * 100.0
+SHOT = 18 * 100       # a shot nothing stops
+KINDS = (0, 1, 2, 3)   # the mode byte: Actor_mode_handlers has four entries (not set up, in play, out of life, posed by a scene)
 TOLERANCE, EDGE = 2.5, 4.0
 # The action byte (+9): name, can a new shot start in it (its first step asks Actor_try_weapon_request), is the crosshair shown.
 ACTIONS = {
@@ -37,18 +40,28 @@ ACTIONS = {
     0x11: ("pose 0x33", False, False), 0x12: ("pose 0x34", False, False), 0x13: ("pose 0x35", False, False), 0x14: ("pose 0x36", False, False)}
 GET_UP = (0x25, 0x29)      # the animations action 0x0C starts as it hands over to action 8
 
-P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z".split()
+P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z reach".split()
 GEOMETRY = 18      # muzzle 3, view 9, move 3, screen distance and centre 3; the row ends with "no PutDrawEnv follows"
 V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene rgb".split()
+P_FLAGS = "pad mouse locked".split()
+V_FLAGS = "deep black spread options skip focus scheme window".split()
 
 
 def shows(kind, act, anim):
     """His action's part of the definition."""
+    if kind not in KINDS:
+        raise ValueError(f"no such mode {kind}")
     if kind != 1:
         return False
     if act not in ACTIONS:
         raise ValueError(f"no such action {act:#x}")
     return ACTIONS[act][2] and not (act == 8 and anim in GET_UP)
+
+
+def flags(row, names, line):
+    for name in names:
+        if row[name] not in (0, 1):
+            raise ValueError(f"{name} is neither 0 nor 1: {line[:80]}")
 
 
 def read(text):
@@ -62,6 +75,11 @@ def read(text):
                 raise ValueError(f"unparsed: {line[:80]}")
             row = {k: (x if k == "ram" else int(x)) for k, x in zip(P_FIELDS, v)}
             row["geometry"] = [int(x) for x in v[len(P_FIELDS):-1]]
+            flags(row, P_FLAGS, line)
+            if v[-1] not in ("0", "1"):
+                raise ValueError(f"the last word is neither 0 nor 1: {line[-80:]}")
+            if not -1 <= row["reach"] <= SHOT:
+                raise ValueError(f"no such reach {row['reach']}: {line[:80]}")
             step = row["n"]
             if sent:
                 raise ValueError(f"missing D after pass {last['P']}")
@@ -70,6 +88,9 @@ def read(text):
             if len(v) != len(V_FIELDS):
                 raise ValueError(f"unparsed: {line[:80]}")
             row = {k: (x if k == "rgb" else int(x)) for k, x in zip(V_FIELDS, v)}
+            flags(row, V_FLAGS, line)
+            if row["owner"] not in (0, 1, 2):
+                raise ValueError(f"no such owner {row['owner']}: {line[:80]}")
             step = row["vblank"]
         elif kind == "D" and len(v) == 2:
             row = {"n": int(v[0]), "y": int(v[1])}
@@ -96,7 +117,9 @@ def place(row):
     yaw, pitch = (row[k] * math.tau / 4096 for k in ("yaw", "pitch"))
     # Projectile_init_homing: (0, 0, -1) turned by RotMatrixYXZ, whose [1][2] is minus the pitch's sine; y grows downwards, so a positive pitch shoots down
     way = (-math.sin(yaw) * math.cos(pitch), math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
-    end = [m + SHOT * d for m, d in zip(muzzle, way)]
+    if row["reach"] < 0:
+        raise ValueError(f"pass {row['n']}: a crosshair is due and the log has no reach")
+    end = [m + row["reach"] * d for m, d in zip(muzzle, way)]
     x, y, z = (sum(view[3 * i + j] * end[j] for j in range(3)) / 4096 + move[i] for i in range(3))
     return (ox / 65536 + h * x / z, oy / 65536 + h * y / z) if z > 0 else None
 
@@ -117,8 +140,8 @@ def judge(log):
         elif kind == "D":
             page[row["y"]] = sent
         else:
-            now = (row["main"] == 3 and row["scheme"] and row["focus"] and not row["options"] and not row["skip"] and row["owner"] != 2
-                   and shows(row["kind"], row["act"], row["anim"]))
+            able = shows(row["kind"], row["act"], row["anim"]) if row["main"] == 3 else False
+            now = (able and row["scheme"] and row["focus"] and not row["options"] and not row["skip"] and row["owner"] != 2)
             if not now:
                 hidden = i
             at, source, aims = page.get(row["y"]) or (-1, None, False)
@@ -295,6 +318,7 @@ DROP = "    pc_crosshair_clear();\n    sight[0].count = sight[1].count = 0;\n"
 CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
 FAULTS = {
+    "through walls": ("menus", [(MARK, "        if (hit || n == steps) break;", "        hit = 0;\n        if (n == steps) break;")]),
     "hit": ("death", [(FRONT, NO_SHOT, NO_SHOT + "    if (pl->kind == 1 && (pl->f09 == 0x0B || pl->f09 == 0x0C)) return 0;\n")]),
     "getup": ("death", [(FRONT, "return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;", "return 0;")]),
     # action 0xC hides it before the mode byte does: both must go for the mode's part to show
@@ -329,6 +353,9 @@ def build(folder):
         "pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear"])
 
 
+RENDERER = []      # --renderer vulkan
+
+
 def record(game, folder, case, on=True, mark=True):
     """One run: its log, read."""
     from test_options_live import DISC, DUMMY, Live
@@ -345,12 +372,18 @@ def record(game, folder, case, on=True, mark=True):
            "LIVE_SHOTS": str(shots), "LIVE_LOG": str(log), **({} if mark else {"MARK_OFF": "1"})}
     if "--press-file" in args:      # beside a window only the recorder takes a press file
         args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
-    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--scale", "2", *args,
+    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--scale", "2", *RENDERER, *args,
                            "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=6000)
     run = Live(done.stdout, done.stderr, done.returncode)
     if run.code:
         lines = [x[:240] for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]
         raise ValueError(f"{name}: exit {run.code}\n" + "\n".join(lines) + "\n" + run.errors[-600:])
+    if RENDERER:
+        from vk_shadow import judge_switch, switch_lines
+        said = switch_lines(run.text + "\n" + run.errors)
+        if judge_switch("vulkan", said):
+            raise ValueError(f"{name}: {judge_switch('vulkan', said)}: {said[-6:]}")
+        print(" ", name, said[0])
     for line in run.text.splitlines():
         if line.startswith("mark ") and on and mark:
             print(" ", line.split(" options=")[0][:150], " ".join(x for x in line.split() if x.startswith(("yaw", "pitch", "act"))))
@@ -372,6 +405,8 @@ def verdict(case, logs, twins=True):
     log = logs[0]
     pics = judge(log)
     bars = [p for p in pics if drawn(p)]
+    stopped = [p for p in bars if p["source"] and p["source"]["reach"] < SHOT]
+    print(f"{case}: the map stops the shot on {len(stopped)} of these pictures, nearest {min((p['source']['reach'] for p in stopped), default=SHOT)} units")
     print(f"{case}: {len(pics)} pictures judged, crosshair on {len(bars)}, largest error {max((p['off'] for p in bars), default=0):.2f} px, "
           f"unsure {sum(p['unsure'] for p in pics)} (black {sum(p['unsure'] and p['black'] for p in pics)})")
     table = {}
@@ -428,6 +463,9 @@ def fault(name):
 
 
 if __name__ == "__main__":
+    if sys.argv[1:3] == ["--renderer", "vulkan"]:
+        RENDERER[:] = sys.argv[1:3]
+        del sys.argv[1:3]
     if sys.argv[1] == "--judge":
         sys.exit(verdict(sys.argv[3], [read(gzip.decompress((Path(sys.argv[2]) / f"{sys.argv[3]}-{x}.log.gz").read_bytes()).decode())
                                        for x in ("on", "on-twin", "off", "off-twin")]))

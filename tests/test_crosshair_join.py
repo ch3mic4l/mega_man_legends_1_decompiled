@@ -23,7 +23,7 @@ def log(change=None, passes=len(YAW)):
     """One picture a pass, of the page the pass before drew. change(n, p, v) may spoil pass n's row or its picture's."""
     lines = []
     for n in range(passes):
-        p = dict(n=n, ram=f"{n:x}", main=3, stage=0, scene=0, kind=1, act=0, anim=0, pad=1, mouse=1, fire=0, yaw=YAW[n], pitch=0, life=9, locked=0, x=0, z=0)
+        p = dict(n=n, ram=f"{n:x}", main=3, stage=0, scene=0, kind=1, act=0, anim=0, pad=1, mouse=1, fire=0, yaw=YAW[n], pitch=0, life=9, locked=0, x=0, z=0, reach=1800)
         x, y = spot(YAW[n - 1]) if n else (160, 120)
         v = dict(vblank=n, n=n, y=256 * ((n + 1) % 2), w=320, h=240, deep=0, black=0, bars=4 if n else 0, cx=round((x - 160) * 100), cy=round((y - 120) * 100),
                  spread=0, main=3, kind=1, act=0, anim=0, options=0, skip=0, owner=0, focus=1, scheme=1, window=0, scene=0, rgb=f"{n:x}")
@@ -116,6 +116,64 @@ def test_an_action_outside_the_table_is_refused():
 def test_a_shot_in_an_action_without_one_is_refused():
     with pytest.raises(ValueError, match="a shot started in action 0xb"):
         judged(lambda n, p, v: (p.update(act=0xB, fire=0x40 * (n > 3)), v.update(act=0xB, bars=0)))
+
+
+def test_a_mark_past_what_stops_the_shot_is_refused():
+    """By hand: a wall 900 units ahead, the camera 3600 behind. The mark on the wall is right, the mark at the shot's full range is not."""
+    def wall(at):
+        def change(n, p, v):
+            p.update(yaw=100, reach=900)
+            a = 100 * math.tau / 4096
+            v.update(cx=round(100 * 320 * (-at * math.sin(a)) / (3600 - at * math.cos(a))) if n else 0)
+        return change
+    assert max(p["off"] for p in judged(wall(900))) < 0.1
+    with pytest.raises(ValueError, match="7 of 8 pictures wrong"):
+        judged(wall(1800))
+
+
+def test_a_due_mark_without_a_reach_is_an_error():
+    with pytest.raises(ValueError, match="pass 3: a crosshair is due and the log has no reach"):
+        judged(lambda n, p, v: n == 3 and p.update(reach=-1))
+    judged(lambda n, p, v: n == 3 and p.update(reach=-1, pad=0) or n in (3, 4) and v.update(bars=0))      # none is due
+
+
+@pytest.mark.parametrize("kind", [0, 1, 2, 3])
+def test_the_four_modes_are_known(kind):
+    judged(lambda n, p, v: (p.update(kind=kind), v.update(kind=kind, bars=4 if n and kind == 1 else 0)))
+
+
+@pytest.mark.parametrize("row", ["P", "V"])
+@pytest.mark.parametrize("more", [{}, dict(options=1), dict(scheme=0)], ids=str)
+@pytest.mark.parametrize("kind", [-1, 4, 255])
+def test_an_unknown_mode_is_refused_also_with_no_bars(row, more, kind):
+    """Pass 4 has no crosshair, so only the mode itself is wrong; whatever else hides it does not excuse the mode."""
+    with pytest.raises(ValueError, match=f"no such mode {kind}"):
+        judged(lambda n, p, v: n == 4 and (v.update(bars=0, **more), (p if row == "P" else v).update(kind=kind)))
+
+
+@pytest.mark.parametrize("word", ["2", "-1", "00", "x"])
+def test_a_last_word_other_than_0_or_1_does_not_excuse_a_missing_draw_page(word):
+    lines = log().splitlines()
+    lines[9] = lines[9][:-1] + word
+    del lines[10]
+    with pytest.raises(ValueError, match="the last word is neither 0 nor 1"):
+        join.read("\n".join(lines))
+
+
+@pytest.mark.parametrize("field", join.P_FLAGS + join.V_FLAGS)
+@pytest.mark.parametrize("value", [-1, 2])
+def test_a_flag_other_than_0_or_1_is_refused(field, value):
+    for good in (0, 1):
+        join.read(log(lambda n, p, v: n == 4 and (p if field in join.P_FLAGS else v).update({field: good})))
+    with pytest.raises(ValueError, match=f"{field} is neither 0 nor 1"):
+        join.read(log(lambda n, p, v: n == 4 and (p if field in join.P_FLAGS else v).update({field: value})))
+
+
+@pytest.mark.parametrize("change, what", [(dict(owner=3), "no such owner 3"), (dict(owner=-1), "no such owner -1"), (dict(reach=1801), "no such reach 1801"),
+                                          (dict(reach=-2), "no such reach -2")], ids=str)
+def test_an_owner_or_a_reach_out_of_range_is_refused(change, what):
+    with pytest.raises(ValueError, match=what):
+        join.read(log(lambda n, p, v: n == 4 and (v if "owner" in change else p).update(change)))
 
 
 @pytest.mark.parametrize("n, what", [(9, "a D of pass 4 too many"), (10, "missing D"), (11, "missing V")])
