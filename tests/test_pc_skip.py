@@ -340,6 +340,62 @@ def test_a_whole_route_may_differ_from_its_own_prompt_on():
     assert route([b"a", b"b"], [b"a", b"x"], "prompts=0 first=0 states=3,")[0] == "FINDING"
 
 
+# ---- the comparison of what a skip leaves undrawn (skip_compare.py --unseen, --endings): each way it must not call a fault fine ----
+def rows(n=6, hidden=3, **changes):
+    """A trace: `hidden` black passes with the flag on, then pictures. changes: row number -> {column: value}, as r3={7: 'ff'}."""
+    out = [[str(100 + i), "1", "3,2", "2" if i < hidden else "0", str(int(i < hidden)), f"{i:016x}", "a" * 16, f"{i + 1:016x}", str(int(i < hidden))]
+           for i in range(n)]
+    for key, columns in changes.items():
+        for k, v in columns.items():
+            out[int(key[1:])][k] = v
+    return out
+
+
+def info(**changes):
+    return {"INFO": {**dict(flags="1", flag="0", blacks="9", blackreads="0", mode="0", began="100", passes="3"), **changes}, "log": ["run fast"],
+            "forced": ["over forced at pass 100, flag 1"]}
+
+
+ALL = {"memory": skip_compare.RAM, "VRAM": skip_compare.VRAM, "the window": skip_compare.SHOWN}
+
+
+@pytest.mark.parametrize("other, told", [
+    (rows(r4={5: "f" * 16}), "memory differs first in pass 104"), (rows(r2={6: "b" * 16}), "VRAM differs first in pass 102"),
+    (rows(r5={7: "0" * 16}), "the window differs first in pass 105"), (rows(5), "6 and 5 passes"), ([], "missing or empty"), (None, "missing or empty"),
+    ([*rows(5), ["105", "1"]], "broken row"),
+], ids=["memory", "upload", "picture", "cut", "empty", "missing", "broken"])
+def test_two_traces_that_differ_are_a_finding(other, told):
+    assert skip_compare.same_passes(rows(), rows(), ALL) == ""
+    assert told in skip_compare.same_passes(rows(), other, ALL)
+
+
+@pytest.mark.parametrize("run, trace, told", [
+    (info(blackreads="2"), rows(), "2 black pictures asked for the VRAM"), (info(flag="1"), rows(), "still on"),
+    (info(), rows(r5={4: "1", 8: "1"}), "still on"), (info(), rows(r1={8: "0"}), "pass 101 was not black"),
+    (info(), rows(hidden=0), "nothing was hidden"), (info(blacks="0"), rows(), "nothing was hidden"), (info(), None, "nothing was hidden"),
+], ids=["readback", "left on", "left on in the trace", "picture", "nothing", "no black picture", "no trace"])
+def test_a_skip_that_shows_or_reads_or_stays_on_is_a_finding(run, trace, told):
+    assert skip_compare.black_while_hidden(info(), rows()) == ""
+    assert told in skip_compare.black_while_hidden(run, trace)
+
+
+@pytest.mark.parametrize("how, run, trace, told", [
+    ("over", info(), rows(r5={4: "1"}), "the flag was on in pass 105"), ("over", info(), [], "the flag was on"),
+    ("over", info(), rows(hidden=1, r1={8: "1"}, r2={8: "1"}, r3={8: "1"}, r4={8: "1"}, r5={8: "1"}), "no picture came back"),
+    ("menu", info(), rows(hidden=1), "not forced"), ("over", {**info(), "forced": ["over forced at pass 100, flag 0"]}, rows(hidden=1), "not forced"),
+    ("over", "exit 5", None, "exit 5"), ("fail", {**info(mode="1"), "forced": ["fail forced at pass 100, flag 1"]}, rows(hidden=1), "did not stop"),
+], ids=["stays on", "no trace", "stays black", "another ending", "not hidden", "no run", "no failure"])
+def test_an_ending_that_leaves_the_flag_on_is_a_finding(how, run, trace, told):
+    assert skip_compare.ending_verdict("over", info(), rows(hidden=1)) == ""
+    assert told in skip_compare.ending_verdict(how, run, trace)
+
+
+def test_a_run_on_another_renderer_is_a_finding():
+    arms = {arm: (info(), rows()) for arm in ("skip", "drawn", "watched")}
+    assert "the renderer was mode 0" in skip_compare.unseen("m", "00/01", {"vulkan": arms})[0][1]
+    assert skip_compare.unseen("m", "00/01", {"original": {**arms, "watched": ("exit 1: x", None)}}) == [("original: the runs", "watched: exit 1: x")]
+
+
 def test_the_opening_scene(capfd):
     if not (ROOT / "build/pc/pc_game").is_file() or not DISC.is_file():
         pytest.skip("make pc and the disc first")

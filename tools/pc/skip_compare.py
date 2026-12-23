@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Skip cutscene against watching (docs/pc-port.md, "Skip cutscene"): each scene is reached by the release check's own replay, then watched by a
 scripted reader and, in a second run, skipped after the prompt's hold. Both must end with the same stage, position, money, items, flags, save and
-music; counters, random numbers and play time may differ (the user's SKIP-Q1b). Each scene is made a first viewing unless --seen. Needs the disc and builds pc_game."""
+music; counters, random numbers and play time may differ (the user's SKIP-Q1b). Each scene is made a first viewing unless --seen. Needs the disc and builds pc_game.
+--unseen, --times and --endings are about what a skip leaves undrawn (docs/pc-skip.md) and need the build with the Vulkan renderer: make pc-vk-skip."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -30,7 +31,12 @@ UNTOUCHED = [('boot-title', 'boot'), ('menu-options-cancel', 'boot'), ('reset-at
              ('tutorial-question', 'play'), ('death-gameover-title', 'play'), ('city-shop-northgate', 'play'), ('stage06-continue', 'boot'),
              ('death-continue-title', 'play'), ('support-save2', 'boot'), ('seg_lake_battle', 'boot'), ('route-attack_robot1', 'boot'),
              ('seg_maingate_fight', 'boot')]
-WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_present', 'pc_skip_start')
+WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_present', 'pc_skip_start', 'gpu_soft_set_unseen', 'gpu_select_vram',
+         'pc_display_rgb', 'vkback_read', 'vkback_gp0')
+SETTLE = 120            # skip_probe.c: passes between the first walk after a scene and its end or the play
+PLAY = 600
+MODES = {'original': '0', 'vulkan': '1', 'shadow': '2'}     # GpuSelectMode
+ENDINGS = ('over', 'support', 'menu', 'reset', 'off', 'fail', 'quit')
 PROGRAM = ROOT / 'build/pc/skip_probe'
 
 
@@ -40,8 +46,9 @@ def link():
     command = lines.splitlines()[-1]
     if command.count('-o build/pc/pc_game ') != 1:
         raise ValueError('unexpected pc_game link rule')
-    subprocess.run(['gcc', '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char', '-Iinclude', '-Isrc/pc/runtime',
-                    '-c', 'tools/pc/skip_probe.c', '-o', 'build/pc/skip_probe.o'], cwd=ROOT, check=True)
+    vulkan = ['-DMML_VK'] if os.environ.get('MML_VK') == '1' else []
+    subprocess.run(['gcc', '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char', *vulkan, '-Iinclude',
+                    '-Isrc/pc/runtime', '-Isrc/pc/gpu', '-Isrc/pc/gpu/vk', '-c', 'tools/pc/skip_probe.c', '-o', 'build/pc/skip_probe.o'], cwd=ROOT, check=True)
     wraps = ' '.join('-Wl,--wrap=' + w for w in WRAPS)
     subprocess.run(command.replace('-o build/pc/pc_game ', f'-o build/pc/skip_probe build/pc/skip_probe.o {wraps} '), shell=True, cwd=ROOT,
                    check=True)
@@ -168,6 +175,119 @@ def replay(entry, full, options, work, scene, seen, skip, window=False):
     return result
 
 
+def windowed(entry, full, options, work, scene, renderer, tag, skip=1, **probe):
+    """One windowed run with a renderer; (its output or a reason, the rows of its trace or None). `probe`: more variables of skip_probe.c."""
+    stage, mode = scene.split('/')
+    name = f'skip-{work.name}-{stage}{mode}-{renderer}-{tag}'
+    cmd = playable(full, True)
+    cmd[cmd.index('--frames') + 1] = str(entry['frames'] + 45000)
+    cmd += ['--window', '--jev-record', '--jev-log', f'build/pc/{name}.jev', '--renderer', renderer] + (['--skip-cutscene'] if skip else [])
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort', SKIP_TRIAL=f'{stage}:{mode}:{skip}:0', **probe)
+    picture, trace = (ROOT / f'build/pc/{name}.{kind}' for kind in ('ppm', 'trace'))
+    env['SKIP_PICTURE'] = str(picture)
+    if probe.get('SKIP_TRACE'):
+        env['SKIP_TRACE'] = str(trace)
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout, text=True, errors='replace')
+    except subprocess.TimeoutExpired:
+        return 'wall timeout', None
+    keep(picture)
+    text = p.stdout + '\n' + p.stderr
+    result = parse(text) if p.returncode == 0 else None
+    if result is None and p.returncode == 0:
+        quit_row = re.findall(r'^QUIT flag=(\d)$', text, re.M)
+        result = {'QUIT': quit_row[0]} if len(quit_row) == 1 else None
+    if result is None:
+        return f'exit {p.returncode}: ' + ' / '.join(line[:200] for line in text.splitlines()[-12:]), None
+    result['forced'] = re.findall(r'^ENDING (.*)$', text, re.M)
+    rows = None
+    if trace.is_file():
+        rows = [line.split() for line in trace.read_text().splitlines()]
+        trace.unlink()
+    return result, rows
+
+
+# a row of the trace: pass, scene, state, show, flag, ram, vram (right of the frame buffers), shown, black
+PASS, FLAG, RAM, VRAM, SHOWN, BLACK = 0, 4, 5, 6, 7, 8
+
+
+def same_passes(a, b, columns):
+    """'' when two traces have the same rows in these columns, else the first that differs. A missing, empty or cut trace is a difference."""
+    if not a or not b:
+        return 'a trace is missing or empty'
+    if any(len(row) != 9 for row in a + b):
+        return 'a trace has a broken row'
+    for i, (x, y) in enumerate(zip(a, b)):
+        for name, k in columns.items():
+            if x[k] != y[k]:
+                return f'{name} differs first in pass {x[PASS]} ({i} after the start of the scene): {x[k]} and {y[k]}'
+    return '' if len(a) == len(b) else f'{len(a)} and {len(b)} passes'
+
+
+def black_while_hidden(run, rows):
+    """'' when every picture given out while the flag was on was black, none of them asked for the VRAM, and the flag was on and is off."""
+    info = run['INFO']
+    hidden = [row for row in rows or [] if row[FLAG] == '1']
+    if not hidden or info['flags'] == '0' or info['blacks'] == '0':
+        return 'nothing was hidden'
+    lit = [row[PASS] for row in hidden if row[SHOWN] != '0' * 16 and row[BLACK] != '1']
+    if lit:
+        return f'a picture in pass {lit[0]} was not black'
+    if info['blackreads'] != '0':
+        return f'{info["blackreads"]} black pictures asked for the VRAM'
+    return '' if info['flag'] == '0' and rows[-1][FLAG] == '0' else 'the flag is still on at the end'
+
+
+def after_settling(run, rows):
+    """The pictures from the pass the player walks again on."""
+    first = int(run['INFO']['began']) + int(run['INFO']['passes'])
+    return [row for row in rows if int(row[PASS]) >= first]
+
+
+def unseen(name, scene, runs):
+    """Rows (what, '' or the difference) for one scene; runs[renderer][arm] = (output, trace), arms skip, drawn (all of it drawn) and watched."""
+    out = []
+    for renderer, arms in runs.items():
+        bad = next((f'{arm}: {run}' for arm, (run, _) in arms.items() if isinstance(run, str) or 'INFO' not in run), None)
+        if bad is None:
+            bad = next((f'{arm}: the renderer was mode {run["INFO"]["mode"]}' for arm, (run, _) in arms.items()
+                        if run['INFO']['mode'] != MODES[renderer]), None)
+        if bad is not None:
+            return [*out, (f'{renderer}: the runs', bad)]
+        (skip, rows), (_, drawn), (watched, seen) = arms['skip'], arms['drawn'], arms['watched']
+        out.append((f'{renderer}: drawing left out against all drawn, memory, VRAM and window in every pass of {len(rows or [])}',
+                    same_passes(rows, drawn, {'flag': FLAG, 'memory': RAM, 'VRAM': VRAM, 'the window': SHOWN})))
+        out.append((f'{renderer}: black while it runs, no VRAM asked for, the flag off again', black_while_hidden(skip, rows)))
+        verdict, detail = judge(watched, skip)
+        out.append((f'{renderer}: watched against skipped, how the scene ends', '' if verdict == 'PASS' else detail))
+        a, b = after_settling(watched, seen or []), after_settling(skip, rows or [])
+        out.append((f'{renderer}: watched against skipped, the pictures of {SETTLE} passes and {PLAY} of play', same_passes(a, b, {'the window': SHOWN})))
+    if 'original' in runs and 'vulkan' in runs:
+        out.append(('original against vulkan, the skip, memory in every pass',
+                    same_passes(runs['original']['skip'][1], runs['vulkan']['skip'][1], {'flag': FLAG, 'memory': RAM})))
+    return out
+
+
+def ending_verdict(how, run, rows):
+    """'' when the skip had begun, was made to end that way, and left the flag off with the picture back."""
+    if isinstance(run, str):
+        return run
+    if len(run['forced']) != 1 or not run['forced'][0].startswith(how + ' ') or not run['forced'][0].endswith('flag 1'):
+        return 'the ending was not forced while the flag was on'
+    if how == 'quit':
+        return ''       # the process ends with the flag on: nothing is left that could draw
+    at = int(re.search(r'at pass (\d+)', run['forced'][0])[1])
+    later = [row for row in rows or [] if int(row[PASS]) > at]
+    if how == 'fail':   # the skip goes on, on the original renderer, and ends as ever
+        if run['INFO']['mode'] != '0':
+            return 'the Vulkan renderer did not stop'
+        return '' if all(row[FLAG] == '0' for row in later[-60:]) and later else 'the flag stayed on'
+    on = [row[PASS] for row in later[2:] if row[FLAG] == '1']
+    if not later or on or run['INFO']['flag'] != '0':
+        return f'the flag was on in pass {on[0] if on else "?"}, {len(on)} passes after the ending'
+    return '' if any(row[SHOWN] != '0' * 16 and row[BLACK] == '0' for row in later) else 'no picture came back'
+
+
 def judge(watched, skipped, let_go=False):
     """(verdict, detail): PASS, FINDING for a difference, UNKNOWN when a run did not get there or nothing was skipped."""
     for name, run in (('watched', watched), ('skipped', skipped)):
@@ -202,6 +322,10 @@ def main(argv=None):
     ap.add_argument('--let-go', action='store_true', help='each scene once more: OK held for two seconds and let go, then watched')
     ap.add_argument('--untouched', nargs='*', metavar='MILESTONE', help='instead: whole routes with menus, shop, saves, fights, title and demo, option\n'
                     'off against on; all of the list, or the ones named')
+    ap.add_argument('--unseen', action='store_true', help='instead: what a skip leaves undrawn, original and Vulkan: the skip against the same skip with\n'
+                    'everything drawn and against watching, pass by pass, and 600 passes of play after each')
+    ap.add_argument('--times', action='store_true', help='instead: each scene skipped in the original, Vulkan and shadow mode, one after the other, and where the time goes')
+    ap.add_argument('--endings', action='store_true', help='instead: the skip of each scene made to end in every other way, original and Vulkan')
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--timeout', type=float, default=1800)
     a = ap.parse_args(argv)
@@ -236,6 +360,57 @@ def main(argv=None):
             for (name, _), (verdict, detail) in zip(scenes, verdicts):
                 bad += verdict not in ('PASS', 'PROMPT')
                 print(f'skip_compare: {verdict} untouched {name}: {detail}', flush=True)
+        return 1 if bad else 0
+
+    if a.times:
+        bad = 0
+        for name, scene in scenes:
+            for renderer in MODES:
+                for arm, probe in (('skip', {}), ('drawn', {'SKIP_DRAW': '1'})):
+                    if arm == 'drawn' and renderer == 'shadow':
+                        continue        # it draws everything anyway
+                    run, _ = windowed(entries[name], commands[name], options, work, scene, renderer, arm, **probe)
+                    good = not isinstance(run, str) and run['log'] and run['INFO']['mode'] == MODES[renderer]
+                    bad += not good
+                    print(f'skip_compare: TIME {scene} ({name}) {renderer} {arm}: {json.dumps(run["INFO"]) if good else run}', flush=True)
+                    for line in run['log'] if good else []:
+                        print(f'  {line}', flush=True)
+        return 1 if bad else 0
+
+    if a.endings:
+        def ending(item):
+            (name, scene), renderer, how = item
+            return windowed(entries[name], commands[name], options, work, scene, renderer, how, SKIP_ENDING=how, SKIP_TRACE='1')
+        todo = [(s, r, how) for s in scenes for r in ('original', 'vulkan') for how in ENDINGS if (r, how) != ('original', 'fail')]
+        bad = 0
+        with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
+            for ((name, scene), renderer, how), (run, rows) in zip(todo, pool.map(ending, todo)):
+                why = ending_verdict(how, run, rows)
+                bad += why != ''
+                print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {renderer} ending {how}: {why or "the flag is off, the picture is back"}'
+                      f' {run if isinstance(run, str) else run.get("forced")}', flush=True)
+        return 1 if bad else 0
+
+    if a.unseen:
+        arms = {'skip': (1, {}), 'drawn': (1, {'SKIP_DRAW': '1'}), 'watched': (0, {})}
+
+        def one(item):
+            (name, scene), renderer, arm = item
+            skip, probe = arms[arm]
+            return windowed(entries[name], commands[name], options, work, scene, renderer, arm, skip, SKIP_TRACE='1', SKIP_PLAY=str(PLAY), **probe)
+        todo = [(s, r, arm) for s in scenes for r in ('original', 'vulkan') for arm in arms]
+        bad = 0
+        with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
+            done = dict(zip(todo, pool.map(one, todo)))
+        for name, scene in scenes:
+            runs = {r: {arm: done[(name, scene), r, arm] for arm in arms} for r in ('original', 'vulkan')}
+            for what, why in unseen(name, scene, runs):
+                bad += why != ''
+                print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {what}{": " + why if why else ""}', flush=True)
+            for renderer, by_arm in runs.items():
+                for arm, (run, _) in by_arm.items():
+                    if not isinstance(run, str):
+                        print(f'  {renderer} {arm}: {json.dumps(run["INFO"])}', flush=True)
         return 1 if bad else 0
 
     def pair(item):
