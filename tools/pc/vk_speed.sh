@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # V14 developer replay, after make check in a game-data job.
 set -euo pipefail
+case ${1-check} in check|time) ;; *) echo "usage: $0 [check|time]" >&2; exit 2;; esac
+case ${V14_GPU-0} in 0) unset V14_GPU;; 1) ;; *) echo "expected V14_GPU=0 or 1" >&2; exit 2;; esac
+# Serialize preparation too, since the captures and binaries share names.
+exec 9>>"$HOME/.mml-v14.lock"
+flock -n 9 || { echo "V14 busy: cannot lock replay" >&2; exit 75; }
 export PC_JOBS=4 LP_NUM_THREADS=4
 bash tools/pc/vk_scale.sh captures
 sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
@@ -54,6 +59,10 @@ software() (
     twins
     echo 'V14 BASE twins PASS'
 )
+diagnostic() {
+    grep -m1 -E "(SYNC-HAZARD-(READ-AFTER-WRITE|WRITE-AFTER-(READ|WRITE)).*\| $1\(\): +Hazard |VUID-$1-.*[Ll]ayout)" "$2"
+}
+
 site_fault() {
     local site=$1 call=$2 command=$3 line hits=0 rc=0 log="build/v14-$1.log"
     while IFS= read -r line; do
@@ -71,7 +80,7 @@ site_fault() {
     grep -Fx 'V14 N=4 sample blend mask upload native PASS' "$log"
     # Require the consumer's diagnostic on the same line as the hazard
     # or layout error. A later error on another command cannot stand in.
-    if ! grep -m1 -E "(SYNC-HAZARD-(READ-AFTER-WRITE|WRITE-AFTER-(READ|WRITE)).*$command[^[:alnum:]]|VUID-$command-.*[Ll]ayout)" "$log"; then
+    if ! diagnostic "$command" "$log"; then
         head -15 "$log"
         exit 1
     fi
@@ -95,6 +104,7 @@ validate() (
     export VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation
     export VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
     validate_sites
+    diagnostic_controls
     unset VK_INSTANCE_LAYERS VK_LAYER_ENABLES
     build/v14-base base 3>&1 >build/v14-reference.log |
         VK_INSTANCE_LAYERS=VK_LAYER_KHRONOS_validation VK_LAYER_ENABLES=VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT \
@@ -105,10 +115,118 @@ validate() (
     test "$rc" = 1
     echo 'V14 sync validation PASS'
 )
-software
-if compgen -G '/dev/dri/renderD*' >/dev/null || [[ -e /dev/nvidia0 ]]; then
-    V14_GPU=1 twins
+table() (
+    if [[ ! ${V14_GPU-} ]]; then
+        export VK_ICD_FILENAMES="$icd" VK_DRIVER_FILES="$icd"
+    fi
+    .venv/bin/python - <<'PY'
+import re
+import subprocess
+from statistics import median
+from tempfile import TemporaryFile
+
+names = "title stage street talk items parts options map shop".split()
+keys = [(name, n) for n in range(1, 9) for name in names]
+device = None
+supported = None
+
+def read_run(side, stream):
+    global device, supported
+    rows = {}
+    for name, n in keys:
+        if name == "title":
+            header = stream.readline()
+            match = re.fullmatch(fr"V14 time-{side} N={n} device (\S.*)\n", header)
+            if not match or device not in (None, match[1]):
+                raise ValueError(f"unexpected device record: {header!r}")
+            device = match[1]
+        line = stream.readline()
+        fields = line.split()
+        if (not line.endswith("\n") or len(fields) != 18 or
+                fields[:4] != ["V14", side, name, str(n)] or
+                not all(re.fullmatch("[1-9][0-9]*", x) for x in fields[4:15])):
+            raise ValueError(f"expected {side} {name} N={n}, got {line!r}")
+        gpu = fields[-1] != "unsupported"
+        times = fields[15:18 if gpu else 17]
+        if supported not in (None, gpu) or not all(re.fullmatch(r"[0-9]{1,12}\.\d{3}", x) for x in times):
+            raise ValueError(f"invalid times: {line!r}")
+        supported = gpu
+        rows[name, n] = fields[4:15], [int(x.replace(".", "")) for x in times]
+    if stream.read(1):
+        raise ValueError("extra V14 records")
+    return rows
+
+def compare(a, b):
+    ma, mb = median(a), median(b)
+    sa, sb = max(a)-min(a), max(b)-min(b)
+    delta = mb-ma
+    result = "no measurable difference" if abs(delta) <= max(sa, sb) else f"{delta/1000:+.3f}"
+    return f"{ma/1000:.3f}/{sa/1000:.3f} {mb/1000:.3f}/{sb/1000:.3f} {result}"
+
+runs = {"base": [], "tip": []}
+for r in range(6):
+    order = ("base", "tip") if r % 2 else ("tip", "base")
+    print("V14", f"round {r}" if r else "warm-up discarded", *order, flush=True)
+    for side in order:
+        with TemporaryFile(mode="w+", dir="build") as output:
+            subprocess.run([f"build/v14-{side}", f"time-{side}"], stdout=output, check=True)
+            output.seek(0)
+            rows = read_run(side, output)
+        if r:
+            runs[side].append(rows)
+
+print("V14 device", device)
+print("V14 counts: passes pipelines sets barriers copies pixels blits submits waits reads bytes")
+print("V14 ms/pass: metric base_median/spread tip_median/spread tip-base")
+for key in keys:
+    samples = []
+    for side in runs:
+        counts = runs[side][0][key][0]
+        if any(run[key][0] != counts for run in runs[side]):
+            raise ValueError(f"inconsistent counts {side} {key}")
+        print("V14 counts", *key, side, *counts)
+        samples.append([run[key][1] for run in runs[side]])
+    for i, metric in enumerate(("cpu", "wall", "gpu")):
+        result = "unsupported" if i == 2 and not supported else compare(
+            *([row[i] for row in group] for group in samples))
+        print("V14 time", *key, metric, result)
+PY
+)
+
+diagnostic_controls() {
+    local raw reverse
+    # Full validation record from 261222-181252-5afb2d, then exchange roles.
+    raw='SYNC-HAZARD-READ-AFTER-WRITE(ERROR / SPEC): msgNum: -455515022 - Validation Error: [ SYNC-HAZARD-READ-AFTER-WRITE ] Object 0: handle = 0x10000000001, type = VK_OBJECT_TYPE_IMAGE; | MessageID = 0xe4d96472 | vkCmdCopyImage():  Hazard READ_AFTER_WRITE for srcImage VkImage 0x10000000001[], region 0. Access info (usage: SYNC_COPY_TRANSFER_READ, prior_usage: SYNC_COLOR_ATTACHMENT_OUTPUT_COLOR_ATTACHMENT_WRITE, write_barriers: 0, command: vkCmdEndRenderPass, seq_no: 12, renderpass: VkRenderPass 0x120000000012[], reset_no: 1).'
+    reverse=${raw/vkCmdCopyImage()/vkCmdEndRenderPass()}
+    reverse=${reverse/command: vkCmdEndRenderPass/command: vkCmdCopyImage}
+    check_reporter "$raw" vkCmdCopyImage vkCmdEndRenderPass
+    check_reporter "$reverse" vkCmdEndRenderPass vkCmdCopyImage
+    # Also exercise actual reverse dependencies from this layer.
+    local line
+    while IFS= read -r line; do
+        if [[ $line =~ \|\ (vkCmd[A-Za-z]+)\(\):\ +Hazard.*command:\ (vkCmd[A-Za-z]+), ]]; then
+            if [[ ${BASH_REMATCH[1]} != "${BASH_REMATCH[2]}" ]]; then
+                check_reporter "$line" "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+            fi
+        fi
+    done <build/v14-pass_begin.log
+}
+check_reporter() {
+    local rc=0
+    diagnostic "$2" - <<<"$1"
+    diagnostic "$3" - <<<"$1" || rc=$?
+    test "$rc" = 1
+    echo "V14 refused prior $3 for reporter $2"
+}
+
+if [[ ${1-check} == time ]]; then
+    table
 else
-    echo "V14 no GPU device exposed"
+    software
+    if compgen -G '/dev/dri/renderD*' >/dev/null || [[ -e /dev/nvidia0 ]]; then
+        V14_GPU=1 twins
+    else
+        echo "V14 no GPU device exposed"
+    fi
+    validate
 fi
-validate

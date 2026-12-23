@@ -93,19 +93,26 @@ Safety rules for all commands: [the index](../commands.md).
 
 ### V14 Vulkan recording costs
 
-Run `make check && bash tools/pc/vk_speed.sh` in a four-CPU MJS game-data job.
-The V9 captures and synthetic scenes feed BASE (e25663ef04) and the checkout
-through a private pipe. Compare every 16-bit native and enlarged pixel for
-N = 1 through 8. Each cost row covers one four-pass capture, including snapshot
-upload and the final native read. CPU milliseconds per pass exclude fence
-waits and include command decoding and readback conversion. Wall milliseconds
-per pass span first command through final fence return. GPU milliseconds per
-pass sum top-to-bottom timestamps for each submission on the graphics queue
-and show `unsupported` for zero timestamp bits. Read the N=4 rows under the
-hardware device name for the RTX 5080. Copy pixels count
-image-to-image copies only. Blits and readbacks have separate counts. Bytes
-include staged RGBA and the shared vertex stream once. A hardware run follows
-when a device node is present and fails if the loader selects a CPU.
-The final software run unpacks the checksum-verified Ubuntu Noble validation
-layer under build/ and checks synchronization with deliberate hazards first.
-Exit zero requires all comparisons, controls and validation to pass.
+After `make check` in a four-CPU MJS game-data job, use
+`bash tools/pc/vk_speed.sh time` for llvmpipe or
+`V14_GPU=1 bash tools/pc/vk_speed.sh time` for hardware. The latter refuses
+a CPU device. Check the printed device name before reading the N=4 rows.
+A nonblocking per-user flock covers preparation and all runs (busy exits 75).
+
+The old piped timings at all scales are withdrawn. The table runs BASE
+(e25663ef04) and the checkout separately over nine captures at N=1 through 8.
+Discard one warm-up pair, then alternate which runs first over five pairs.
+Each entry gives the median and spread (maximum minus minimum) in ms/pass.
+A median change within the larger spread prints “no measurable difference”.
+Each capture covers four passes including snapshot upload and final native
+read. CPU time includes decoding and conversion and excludes fence waits.
+Wall time ends at the final fence. GPU time sums top-to-bottom timestamps
+per submission (`unsupported` for zero timestamp bits). Copy pixels exclude
+blits and readbacks. Bytes count staged RGBA and the vertex stream once.
+
+Run `bash tools/pc/vk_speed.sh check` separately for pixel comparisons,
+controls and synchronization validation. Only comparisons use a private
+pixel pipe for native and enlarged views of seeded draws, synthetic scenes
+and captures. The software check unpacks the checksum-verified Ubuntu Noble
+validation layer under build/ and requires each planted hazard or layout
+error to identify the reporting command. No timings come from this run.

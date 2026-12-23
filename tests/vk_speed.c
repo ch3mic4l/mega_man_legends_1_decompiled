@@ -90,8 +90,8 @@ static void replay(const char *name, u32 scene, u32 scale, u32 *words, u32 count
     gpu_vk_reset();
     REQUIRE(gpu_vk_read_vram(0,0,1,1,frame));
     cost = (VkCost){.timed = measured && pool};
-    unsigned long long start = cpu_ns();
-    unsigned long long wall = wall_ns();
+    unsigned long long start = measured ? cpu_ns() : 0;
+    unsigned long long wall = measured ? wall_ns() : 0;
     for (u32 at=0; at<count;) {
         u32 h=words[at++], kind=h>>24, len=h&0xffffff;
         REQUIRE(kind<=KIND_META && len<=count-at);
@@ -101,19 +101,20 @@ static void replay(const char *name, u32 scene, u32 scale, u32 *words, u32 count
         at+=len;
     }
     REQUIRE(gpu_vk_read_vram(0,0,1024,512,frame));
-    double ms=(cpu_ns()-start-cost.wait_ns)/4e6;
     cost.timed = 0;
     if (measured) {
+        double ms=(cpu_ns()-start-cost.wait_ns)/4e6;
         REQUIRE(cost.submits && cost.waits==cost.submits && cost.reads && cost.passes && cost.bytes);
         REQUIRE(cost.pipelines && cost.sets && cost.copies && cost.barriers && cost.pixels && cost.blits);
         if (!writing) REQUIRE(cost.submits==1 && cost.reads==1 && cost.pipelines==1 && cost.sets==1);
         REQUIRE(cost.fence_ns > wall);
         REQUIRE(cost.samples == (pool ? cost.submits : 0));
-        printf("V14 %s %u %u %u %u %u %u %llu %u %u %u %u %llu %.3f %.3f ",name,scale,cost.passes,
+        printf("V14 %s %s %u %u %u %u %u %u %llu %u %u %u %u %llu %.3f %.3f ",writing?"base":"tip",name,scale,cost.passes,
                cost.pipelines,cost.sets,cost.barriers,cost.copies,cost.pixels,cost.blits,cost.submits,
                cost.waits,cost.reads,cost.bytes,ms,(cost.fence_ns-wall)/4e6);
         if (pool) printf("%.3f\n",cost.gpu_ns/4e6);
         else puts("unsupported");
+        return;
     }
     pixels(name,scene,scale,"native",VRAM_WORDS);
     REQUIRE(gpu_vk_read_display(0,0,1024*scale,512*scale,frame));
@@ -137,7 +138,7 @@ static void scenes(const char *name, u32 scale, u32 total) {
         REQUIRE(words);
         for (u32 j=0; j<count; j++) words[j]=le32(data+pos+4ull*j);
         pos += 4ull*count;
-        replay(name,scene,scale,words,count,total==1);
+        replay(name,scene,scale,words,count,!twin);
         free(words);
     }
     REQUIRE(pos==size);
@@ -205,9 +206,10 @@ int main(int argc, char **argv) {
     char error[512];
     REQUIRE(argc==2);
     int probe=!strcmp(argv[1],"probe");
-    writing=!strcmp(argv[1],"base");
-    REQUIRE(probe || writing || !strcmp(argv[1],"tip"));
-    if (!probe) {
+    int timed=!strcmp(argv[1],"time-base") || !strcmp(argv[1],"time-tip");
+    writing=!strcmp(argv[1],"base") || !strcmp(argv[1],"time-base");
+    REQUIRE(probe || timed || writing || !strcmp(argv[1],"tip"));
+    if (!probe && !timed) {
         twin=fdopen(3,writing?"wb":"rb");
         REQUIRE(twin);
     }
@@ -219,21 +221,23 @@ int main(int argc, char **argv) {
         }
         if (getenv("V14_GPU")) REQUIRE(!gpu_vk_device_is_cpu());
         printf("V14 %s N=%u device %s\n",argv[1],scale,gpu_vk_device_name());
-        timing_init();
-        if (scale==4) hazards();
+        if (probe || timed) timing_init();
+        if (scale==4 && !timed) hazards();
         if (!probe) {
-            random_passes(scale);
-            scenes("synthetic",scale,107);
-            puts("V14 scene N passes pipeline descriptor barriers copies pixels blits submits waits reads bytes cpu_ms/pass wall_ms/pass gpu_ms/pass");
+            if (twin) {
+                random_passes(scale);
+                scenes("synthetic",scale,107);
+            }
             for (int i=0; i<9; i++) scenes(names[i],scale,1);
         }
         if (pool) destroy_pool(cost_device->device, pool, NULL);
         pool = VK_NULL_HANDLE;
         gpu_vk_shutdown();
     }
-    if (!probe) {
+    if (twin) {
         if (!writing) REQUIRE(fgetc(twin)==EOF && feof(twin) && !ferror(twin));
         REQUIRE(!fclose(twin));
     }
+    REQUIRE(!fflush(stdout) && !ferror(stdout));
     return 0;
 }
