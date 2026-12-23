@@ -508,9 +508,10 @@ def test_an_option_in_one_plain_literal(repo):
     ("", 'strncmp(arg, "--hook-", 7) == 0'), ("", 'strcmp(argv[1], "--hook+probe") == 0'), ("", 'SDL_strcasecmp(argv[1], HOOK_PROBE) == 0'),
     ("", "same(argv[1], strcmp)"), ("#define IS(x) (strcmp(argv[1], x) == 0)\n", 'IS("--hook-probe")'), ("#define DASHES \"--\"\n", 'is(argv[1], DASHES "hook-probe")'),
     ("", 'is(argv[1], "--hook" PROBE)'), ("", 'is(argv[1], DASH "-hook-probe")'), ("", 'is(argv[1], "\\x2d\\x2dhook")'),
+    ("", 'streq_any(argv[1], "x", "hook" "-probe")'),
 ], ids=["joined", "joined-later", "joined-over-lines", "hex", "octal", "escape", "header-macro", "file-macro", "macro-and-string", "table", "branch", "tail-of-argument",
         "letter", "beginning", "family-reversed", "family-joined", "family-of-a-copy", "odd-letter", "other-function", "handed-over", "in-a-macro",
-        "dashes-macro", "string-and-macro", "macro-and-dash", "escape-elsewhere"])
+        "dashes-macro", "string-and-macro", "macro-and-dash", "escape-elsewhere", "joined-beside-a-plain-one"])
 def test_an_option_in_another_form_is_refused(repo, top, test):
     """Review of m7-hooklint20afix2, finding 2. The row is there, so only the form can be at fault."""
     repo.write(stagedlint.PC_MAIN, MAIN % ("", ""))

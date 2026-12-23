@@ -938,9 +938,10 @@ def test_a_copy_with_its_own_mark_may_move(source):
 
 
 def test_a_parameter_that_hides_a_constant_buffer_is_judged_itself():
-    assert lint(BYTES % ("static const u8 font[64];", "int n", "    use(font[4], *(u32 *)((u8 *)font + 0x10));")) == []
-    hits = lint(BYTES % ("static const u8 font[64];", "const u8 *font", "    use(font[4]);"))
-    assert any("offsets a byte view of a record" in h for h in hits), hits
+    assert lint(BYTES % ("static const u8 font[64];", "int n", "    use(font[4], (u8 *)font + 0x10);")) == []
+    for params, body in (("const u8 *font", "    use(font[4]);"), ("StgRec *font", "    use((u8 *)font + 0x10);")):
+        hits = lint(BYTES % ("static const u8 font[64];", params, body))
+        assert any("offsets a byte view of a record" in h for h in hits), hits
 
 
 # --- what a byte buffer mark may record (m7-hooklint20afix1): a list of what is allowed, everything else refused ---
