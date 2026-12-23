@@ -606,7 +606,7 @@ hide a replacement if both allocation observers miss it.
 | 40/06 | 0 | 0 | 128 |
 | 40/07 | 0 | 0 | 8 |
 | 40/08 | 1 | 6 | 144 |
-| 60/0a | 40 | 240 | 448 |
+| 60/0a | 40 | 240 | 0 |
 | 80/80, e0/01, e0/02, e0/03, e0/05, e0/07, e0/08 | 0 | 0 | 0 |
 | e0/0d | 52 | 256 | 0 |
 
@@ -619,12 +619,25 @@ Only 16190 changes scale. The flight references below are in
 |---|---|---:|---|---|
 | 20/1f | 1378–1385, 1485–1492, 1580–1587 | 4 | 1 first, then 2 in each run | cause unknown, shown as it is |
 | 40/05 | 16190 | 651 | 18 | `St00_cue_set_actor_modes_8_and_0` (`src/ovl/st00/scene_cues.c:398`) sets Z from −341 to −992. |
-| 20/0a | 18198 | 1633 | 2 | cause unknown, shown as it is |
+| 20/0a | 18198 | 1633 | 2 | cause unknown, shown as it is. None of the four flight stores that zero the `f30` record (711, 750, 778, 963) runs on this pass or the one before. |
 | 40/05 | 18858 | 264 | 18 | Flight cue `St02_place_flight_actor_and_step_modes` (385–387) sets Z from −88 to −352. |
-| 20/0a | 20658 | 636 | 2 | Reset from X = −636 to zero, cause unknown, shown as it is |
+| 20/0a | 20658 | 636 | 2 | `St02_step_flight_reset_and_effect_ramp` (778–780) zeroes the `f30` record's position: X from −636 to zero. |
 | 40/05 | 21197 | 270 | 18 | Flight cue `St02_flight_scene_E_1_place_actor_mode_7` (883–886) sets Z from −144 to −414. |
 | 40/06 | 21861–21865 | 44 | 18 | `St02_scene_move_z_until_frame_17` (2346) adds 44 to fixed-point Z on each animation step. |
-| 00/00 | 22272 | 4584 | 18 | Move to (−4584, −1, 1431), cause unknown, shown as it is |
+| 00/00 | 22272 | 4584 | 18 | `Stg_step_forest_arrival_scene` (`src/ovl/st03/area_spawns_and_forest_scenes.c:970`, state 2) places the player at (−4584, −1, 1431). Its state 4 store (1005) runs on 22441 and moves nothing; the skip store (1097) never runs. |
+
+The causes of 20658 and 22272 come from one logged run: the audit build logs
+the seven candidate stores (`NOTES` in `tests/interp_keys_game.py`) with their
+pass, and the test is red unless exactly the named store ran on the listed
+pass or the one before (`STORES_AT`). Each flight store ran at most once: 711
+on 20478, 778 on 20658, 963 on 21497, 750 never.
+
+The part limits were set by hand above the replay's largest change of part
+offset, which the audit's `distribution` line prints beside each limit
+(`relative max/limit`). The margin is not a rule: it runs from 0 (40/07: 8 of
+8) to 85 units (40/06: 43 of 128; 20/1d: 12 of 96), and a part-only jump
+inside it stays green. 60/0a had 448 for a motion the replay never shows; its
+part offset never changes there, so its limit is 0.
 
 The draw number distinguishes repeated appearances of one part in submission
 order. A player part uses its mesh ordinal, bone and vertex address. A joint

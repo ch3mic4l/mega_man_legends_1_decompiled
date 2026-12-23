@@ -33,7 +33,7 @@ LIMITS = {
     "20/1f": (0, 8), "20/25": (3, 32), "20/27": (0, 0), "20/35": (0, 0),
     "40/02": (16, 128), "40/04": (7, 160), "40/05": (32, 160),
     "40/06": (0, 128), "40/07": (0, 8), "40/08": (1, 144),
-    "60/0a": (40, 448), "80/80": (0, 0),
+    "60/0a": (40, 0), "80/80": (0, 0),
     "e0/01": (0, 0), "e0/02": (0, 0), "e0/03": (0, 0),
     "e0/05": (0, 0), "e0/07": (0, 0), "e0/08": (0, 0), "e0/0d": (52, 0),
 }
@@ -47,12 +47,13 @@ REVIEWED = {
        for first in (1378, 1485, 1580) for i in range(8)},
     ("40/05", 16190, 651, True): (18, "src/ovl/st00/scene_cues.c:398 St00_cue_set_actor_modes_8_and_0"),
     ("20/0a", 18198, 1633, False): (2, UNKNOWN),
-    ("20/0a", 20658, 636, False): (2, UNKNOWN),
+    ("20/0a", 20658, 636, False): (2, FLIGHT+"778-780 St02_step_flight_reset_and_effect_ramp"),
     ("40/05", 18858, 264, False): (18, FLIGHT+"385-387 St02_place_flight_actor_and_step_modes"),
     ("40/05", 21197, 270, False): (18, FLIGHT+"883-886 St02_flight_scene_E_1_place_actor_mode_7"),
     **{("40/06", t, 44, False): (18, FLIGHT+"2346 St02_scene_move_z_until_frame_17")
        for t in range(21861, 21866)},
-    ("00/00", 22272, 4584, False): (18, UNKNOWN),
+    ("00/00", 22272, 4584, False): (18, "src/ovl/st03/area_spawns_and_forest_scenes.c:970 "
+                                        "Stg_step_forest_arrival_scene, state 2"),
 }
 
 
@@ -81,6 +82,11 @@ NOTES = {
 }
 
 
+# Listed snap pass -> the logged stores that ran on it or one pass before, as the logged run showed. The causes named
+# in REVIEWED rest on this; none of the four flight stores runs at 18198, whose cause stays unknown.
+STORES_AT = {18198: [], 20658: ["opening_flight_scene.c:778"], 22272: ["area_spawns_and_forest_scenes.c:970"]}
+
+
 def note_stores():
     for path, lines in NOTES.items():
         source = path.read_text().split("\n")
@@ -104,8 +110,13 @@ def notes(output, passes):
     for label in sorted(expected):
         ticks = seen.get(label, [])
         print("store", label, "runs", len(ticks), "first", ticks[:1], "last", ticks[-1:])
+    if set(passes) != set(STORES_AT):
+        raise ValueError(("passes without an expected store list", passes))
     for tick in passes:
-        print("store-at", tick, sorted(label for label, ticks in seen.items() if tick in ticks or tick-1 in ticks))
+        ran = sorted(label for label, ticks in seen.items() if tick in ticks or tick-1 in ticks)
+        print("store-at", tick, ran)
+        if ran != STORES_AT[tick]:
+            raise ValueError(("a listed snap's named store did not run there, or another did", tick, ran, STORES_AT[tick]))
 
 
 def observe():

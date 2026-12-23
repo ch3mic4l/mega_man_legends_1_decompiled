@@ -296,3 +296,28 @@ def test_motion_edges(monkeypatch):
                 with pytest.raises(ValueError, match=reason) as error:
                     audit(capture(kind, speed, [(42, part, root, scale)]))
                 print(error.value)
+
+
+def test_store_notes(capsys):
+    """The causes of the listed snaps: the named store must have run on that pass, and no other candidate."""
+    import runpy
+    import pytest
+    check = runpy.run_path(str(ROOT / "tests/interp_keys_game.py"))
+    notes, passes = check["notes"], (18198, 20658, 22272)
+    good = (b"note pass=20478 opening_flight_scene.c:711\nnote pass=20658 opening_flight_scene.c:778\n"
+            b"note pass=22272 area_spawns_and_forest_scenes.c:970\nnote pass=22441 area_spawns_and_forest_scenes.c:1005\n")
+    notes(good, passes)
+    out = capsys.readouterr().out
+    assert "store-at 22272 ['area_spawns_and_forest_scenes.c:970']" in out and "store-at 18198 []" in out
+    assert "store opening_flight_scene.c:750 runs 0" in out
+    for what, bad in {
+            "the named store ran on another pass": good.replace(b"pass=22272", b"pass=22270"),
+            "another candidate ran there too": good + b"note pass=22271 area_spawns_and_forest_scenes.c:1097\n",
+            "a store at the pass listed as unknown": good + b"note pass=18198 opening_flight_scene.c:750\n",
+            "a label nobody planted": good + b"note pass=5 elsewhere.c:1\n",
+            "no notes at all": b""}.items():
+        with pytest.raises(ValueError):
+            notes(bad, passes)
+        print("red:", what)
+    with pytest.raises(ValueError):
+        notes(good, (18198, 20658))
