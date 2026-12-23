@@ -573,7 +573,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (p % 100 == 0 || (Card_screen_work.active && *label != '-'))
         printf("timer %u %u.%u stage=%u card=%u.%d.%d.%d cursor=%d font=%d %s\n", p, Game_work[0], Game_work[1], Game_work[0x50],
                Card_screen_work.active, Card_screen_work.state, Card_screen_work.sub, Card_screen_work.step,
-               Moji_work[2].b71, layer && layer->font->from_game, label);
+               Moji_work[2].b71, layer && layer->count > 1 && layer->item[1].look.font && layer->item[1].look.font->from_game, label);
     if (samples) {
         char token[32];
         snprintf(token, sizeof(token), ",%u,", p);
