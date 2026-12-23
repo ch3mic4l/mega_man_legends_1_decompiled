@@ -206,6 +206,11 @@ def test_exit_zero_without_pass_line_is_a_failure(tmp_path, capsys):
     assert out.splitlines()[-1].endswith("failed: b (exit 0 without a PASS line)")
 
 
+def gone(sleepers):
+    """The runner has killed them: a killed process may take a moment to go. They sleep 600 s, far past the guard: none goes by itself."""
+    ready_clock.wait_ready(lambda: not sleepers())
+
+
 def test_hang_times_out_and_is_killed(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a", "h"], {"h": {"kind": "grandchild"}}, gc_marker=_gc_marker(tmp_path))
     clock = time_the_hang(monkeypatch, exe, "h", ["a"])
@@ -213,9 +218,7 @@ def test_hang_times_out_and_is_killed(tmp_path, capsys, monkeypatch):
     assert clock.started
     assert code == 1 and "h (timeout after" in out.splitlines()[-1]
     # the group was killed, grandchild included: no `sleep 600` left from this test
-    time.sleep(0.2)
-    leftovers = [p for p in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(p, _gc_marker(tmp_path))]
-    assert not leftovers
+    gone(lambda: [p for p in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(p, _gc_marker(tmp_path))])
 
 
 def _gc_marker(tmp_path):
@@ -335,8 +338,7 @@ def test_list_that_hangs_is_a_setup_error_and_its_group_is_killed(tmp_path, caps
     code, out, err = run_main(tmp_path, exe, "--list-timeout", "1", capsys=capsys)
     assert clock.started
     assert code == 2 and "timed out" in err and out == ""
-    time.sleep(0.2)
-    assert not _sleepers("600.80")
+    gone(lambda: _sleepers("600.80"))
     assert not (exe.parent / "started.log").exists()                # no test was run
 
 
@@ -366,10 +368,9 @@ def test_signal_during_list_kills_the_list_group(tmp_path, sig):
     p = _spawn_runner(tmp_path, exe)
     ready_clock.wait_ready((exe.parent / "list.started").exists)      # the sleeper runs by then
     p.send_signal(getattr(sg, sig))
-    out, err = p.communicate(timeout=30)
+    out, err = p.communicate(timeout=ready_clock.GUARD)
     assert p.returncode == 130 and "interrupted" in err
-    time.sleep(0.2)
-    assert not _sleepers("600.81")
+    gone(lambda: _sleepers("600.81"))
 
 
 @pytest.mark.parametrize("sig", ["SIGTERM", "SIGINT"])
@@ -379,26 +380,23 @@ def test_signal_during_run_kills_every_group(tmp_path, sig):
     p = _spawn_runner(tmp_path, exe)
     ready_clock.wait_ready(lambda: all((exe.parent / f"{n}.hanging").exists() for n in "ab"))       # both grandchildren run by then
     p.send_signal(getattr(sg, sig))
-    _, err = p.communicate(timeout=30)
+    _, err = p.communicate(timeout=ready_clock.GUARD)
     assert p.returncode == 130
-    time.sleep(0.2)
-    assert not [q for q in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(q, _gc_marker(tmp_path))]
+    gone(lambda: [q for q in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(q, _gc_marker(tmp_path))])
 
 
 def test_grandchild_left_by_a_passing_child_is_killed(tmp_path, capsys):
     exe = make_fake(tmp_path, ["a"], {"a": {"kind": "passleft", "marker": "600.78"}})
     code, out, _ = run_main(tmp_path, exe, capsys=capsys)
     assert code == 0 and out == "pc-functest: PASS (10 checks, 1 function(s))\n"
-    time.sleep(0.2)
-    assert not _sleepers("600.78")
+    gone(lambda: _sleepers("600.78"))
 
 
 def test_grandchild_left_by_a_crashing_child_is_killed(tmp_path, capsys):
     exe = make_fake(tmp_path, ["a"], {"a": {"kind": "crashleft", "marker": "600.79"}})
     code, out, _ = run_main(tmp_path, exe, capsys=capsys)
     assert code == 1 and "a (killed by SIGSEGV)" in out.splitlines()[-1]
-    time.sleep(0.2)
-    assert not _sleepers("600.79")
+    gone(lambda: _sleepers("600.79"))
 
 
 def test_launch_oserror_with_a_job_running_kills_it(tmp_path, capsys, monkeypatch):

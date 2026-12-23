@@ -577,7 +577,7 @@ if kind == "report":
 elif kind == "sleep":
     import time
     open(os.path.join(here, "sleeping"), "w").close()
-    time.sleep(60)
+    time.sleep(600)
 elif kind == "halt":
     print("src/x.c:7:3: runtime error: member access within misaligned address")
     sys.exit(1)

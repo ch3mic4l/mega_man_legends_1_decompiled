@@ -896,7 +896,7 @@ def test_game_run_classifies_the_ways_a_run_can_end(tmp_path):
     assert not ok and "killed by SIGSEGV; no stop line" in msg
     ok, msg = game_run.run(script(tmp_path, "exit 3\n"), 120, tmp_path / "log", [])
     assert not ok and msg == "pc-game: FAIL (exit status 3)"
-    ok, msg = game_run.run(script(tmp_path, "exec sleep 60\n"), 0.5, tmp_path / "log", [])
+    ok, msg = game_run.run(script(tmp_path, "exec sleep 600\n"), 0.5, tmp_path / "log", [])
     assert not ok and "hang" in msg
 
 

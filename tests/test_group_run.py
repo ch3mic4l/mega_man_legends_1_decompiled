@@ -52,10 +52,10 @@ def pidfile(tmp_path, monkeypatch):
     return path
 
 
-def fake_program(tmp_path, pidfile, leader="sleep 120", body=""):
+def fake_program(tmp_path, pidfile, leader="sleep 600", body=""):
     """A program that starts a descendant (its pid in `pidfile`, by rename), holds the output open in it, then runs `leader` (a foreground command)."""
     p = tmp_path / "fake.sh"
-    p.write_text(f"#!/bin/sh\n{body}\nsleep 120 &\necho $! > {pidfile}.new\nmv {pidfile}.new {pidfile}\n{leader}\n")
+    p.write_text(f"#!/bin/sh\n{body}\nsleep 600 &\necho $! > {pidfile}.new\nmv {pidfile}.new {pidfile}\n{leader}\n")
     p.chmod(0o755)
     return p
 
@@ -92,7 +92,7 @@ def test_a_timeout_stops_the_whole_group_descendant_included(tmp_path, cleanup, 
 
 
 def test_a_program_that_ignores_sigterm_is_killed_after_the_grace(tmp_path, cleanup, pidfile):
-    prog = fake_program(tmp_path, pidfile, body="trap '' TERM", leader="sleep 120")
+    prog = fake_program(tmp_path, pidfile, body="trap '' TERM", leader="sleep 600")
     t0 = time.monotonic()
     r = group_run.run_captured([prog], 0.5, grace=0.5)
     pid = wait_file(pidfile)

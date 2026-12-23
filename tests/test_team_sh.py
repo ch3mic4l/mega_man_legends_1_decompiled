@@ -4848,7 +4848,7 @@ def test_a_hook_below_the_server_process_runs_team_sh(tmp_path):
     proc = subprocess.run([str(srv / "fakeserv"), "server"], cwd=srv, env=_hook_env(tmp_path, "fakeserv"),
                           input='{"source":"startup"}', capture_output=True, text=True, timeout=HANG)
     assert proc.returncode == 0, proc.stderr
-    deadline = time.time() + 30
+    deadline = time.time() + HANG
     # past the hook gate: the team run_team built (mml-coder and mml-reviewer, the only roles in the run) is intact, so
     # team.sh logs "team intact" and stops (m7-teamintact1); a broken team would log "team setup starting" instead
     ran = ("team intact", "team setup starting")

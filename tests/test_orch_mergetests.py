@@ -431,7 +431,7 @@ else:
     signal.signal(signal.SIGINT, stop)
 print({progress!r}, flush=True)
 open({ready!r}, "w").close()
-time.sleep(60)
+time.sleep(600)
 """
 
 
@@ -546,11 +546,11 @@ def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
                       f"def stop(*_):\n    time.sleep(5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
                       + ARM + "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\n" + WAIT)
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
-    p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", "10", "pc", sys.executable, str(script)],
+    p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", f"{ready_clock.GUARD:g}", "pc", sys.executable, str(script)],
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
     assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
-    assert p.wait(timeout=30) == 130 and marks.read_text() == "done"      # a 5 s teardown: past the old fixed 4 s, inside the grace
+    assert p.wait(timeout=2 * ready_clock.GUARD) == 130 and marks.read_text() == "done"      # a 5 s teardown: past the old fixed 4 s, inside the grace
 
 
 # --- m7-orchtool1fix: node ids with spaces (review P2 #2), one supervisor for the pytest group (review P2 #3) ----------------------
@@ -591,7 +591,7 @@ def test_real_pytest_hooks_name_a_spaced_failure_and_the_spaced_running_test(mon
     `[MML Coder]` case running at the cap is named."""
     real_pytest_dir(monkeypatch, tmp_path, "import time\nimport pytest\n\n\n"
                     "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_x(who):\n    assert who == 'x'\n\n\n"
-                    "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_y(who):\n    time.sleep(60)\n")
+                    "@pytest.mark.parametrize('who', ['MML Coder'], ids=['MML Coder'])\ndef test_y(who):\n    time.sleep(600)\n")
     monkeypatch.setattr(mt, "GRACE", 5.0)
     ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes("tests/test_a.py::test_y[MML Coder]"))
     assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 1
@@ -608,7 +608,7 @@ os.close(1)
 os.close(2)
 open(sys.argv[1] + ".new", "w").write(str(os.getpid()))
 os.rename(sys.argv[1] + ".new", sys.argv[1])
-time.sleep(60)
+time.sleep(600)
 """
 
 
@@ -890,7 +890,7 @@ if os.fork() == 0:                       # M: forks Z inside the leader's group,
     with open(sys.argv[1], "w") as f:
         f.write(f"{os.getpid()} {z}")
     os.write(w, b"x")
-    time.sleep(60)
+    time.sleep(600)
     os._exit(0)
 os.read(r, 1)
 """
@@ -935,7 +935,7 @@ def test_harden2_row3_2_a_member_lost_mid_scan_keeps_the_group_live(tmp_path, mo
     """Carried row 3 #2 (m7-orchtool2 review P2 #2): the only member at the /proc listing forked a replacement and was reaped before
     its stat was read; group_alive returned false with the replacement live. A scan that loses a candidate while the signal probe
     still finds the group is no proof the group is gone: retry, and keep it live while the census never settles."""
-    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"], start_new_session=True)
     try:
         proc = tmp_path / "proc"
         (proc / "4242").mkdir(parents=True)                   # listed, but its stat is gone: the lost member
@@ -968,8 +968,8 @@ def test_harden3_row1_3_an_unrelated_unreadable_process_is_no_lost_member(tmp_pa
     """Carried row 1 #3 (m7-harden2 review P2 #3): every stat error counted as a lost member before membership was known, so an
     unrelated process whose stat stayed unreadable kept a zombie-only group live on every retry, and the wait after SIGKILL hung.
     A process whose group the kernel names (os.getpgid) as another one is no member; one that is gone is still a lost candidate."""
-    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
-    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"], start_new_session=True)
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"], start_new_session=True)
     try:
         proc = fake_proc(tmp_path / "proc", p.pid, other.pid)
         assert mt.group_census(p.pid, str(proc)) == ({7: "Z"}, False)
@@ -983,7 +983,7 @@ def test_harden3_row1_3_an_unrelated_unreadable_process_is_no_lost_member(tmp_pa
             x.wait()
 
 
-IGNORE_SIGINT = "import signal, sys, time; signal.signal(signal.SIGINT, signal.SIG_IGN); open(sys.argv[1], 'w').close(); time.sleep(30)"
+IGNORE_SIGINT = "import signal, sys, time; signal.signal(signal.SIGINT, signal.SIG_IGN); open(sys.argv[1], 'w').close(); time.sleep(600)"
 
 
 def ignore_sigint(monkeypatch, tmp_path):
@@ -1013,7 +1013,7 @@ def zombie_after_kill(monkeypatch, after):
 def test_harden3_row1_3_the_post_sigkill_wait_ends_with_an_unrelated_unreadable_process(monkeypatch, tmp_path):
     """Carried row 1 #3: the post-SIGKILL wait with a stable zombie member and a persistent unrelated stat failure hung (no limit).
     Now the census settles, the wait ends, and the call returns its own outcome."""
-    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    other = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"], start_new_session=True)
     real_census = mt.group_census
     try:
         zombie_after_kill(monkeypatch, lambda pgid: real_census(pgid, str(fake_proc(tmp_path / f"proc{pgid}", pgid, other.pid))))
@@ -1146,7 +1146,7 @@ def test_harden4_row5_real_pytest_reason_lines_before_the_cap_are_inconclusive(m
                     "@pytest.mark.skip(reason='needs [asm] at 50% done')\ndef test_s():\n    pass\n\n"
                     "@pytest.mark.xfail(reason='bug [x] 100%')\ndef test_xf():\n    assert 0\n\n"
                     "@pytest.mark.parametrize('v', ['a[b]c'])\ndef test_p(v):\n    pytest.skip('skip ] [ 5%')\n\n"
-                    "def test_slow():\n    time.sleep(60)\n")
+                    "def test_slow():\n    time.sleep(600)\n")
     monkeypatch.setattr(mt, "GRACE", 5.0)
     ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes("tests/test_a.py::test_slow"))
     assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 0

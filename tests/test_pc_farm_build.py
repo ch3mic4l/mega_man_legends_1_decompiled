@@ -23,6 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 if "functest_farm" in sys.modules:      # one module object (and one FarmError) for every test file
@@ -53,8 +54,8 @@ class FakeFarm:
         self.states = ["done"]          # what `farm status` reports, in turn (the last one stays)
         self.cancel_on_wait = False     # Ctrl-C arrives during `farm wait`
         self.mkdir = None               # the run folder's mkdir: "lost" (made, reply lost), "cancel" (made, Ctrl-C), "cancel-first" (Ctrl-C before it ran),
-                                        # "cut" (Ctrl-C killed it at cut_at), "slow" (Ctrl-C while it still runs: proc, sleeping `sleep` s)
-        self.cut_at, self.sleep, self.proc = None, 0, None
+                                        # "cut" (Ctrl-C killed it at cut_at), "slow" (Ctrl-C while it still runs: proc, held until `held` exists)
+        self.cut_at, self.held, self.proc = None, None, None
         self.rewrites = []              # (regex, replacement) applied to a shell command before bash runs it: a removal that fails or does nothing
         self.others = []                # other runs' and lanes' farm records (listed and `farm status`-able like this run's job)
         self.ls_cap = 200               # the real `ls` lists only the newest records (~200; ~2000 with -a; `--active` filters after the cut)
@@ -254,13 +255,12 @@ class FakeRemote(ff.Remote):
         if mk == "cut":                 # Ctrl-C killed the creation's shell at fake.cut_at: what ran before it stays done
             subprocess.run(["bash", "-c", cmd[:cmd.index(self.fake.cut_at)]], capture_output=True)
             raise ff.Cancelled()
-        if mk == "slow":                # Ctrl-C while the creation still runs there (it sleeps fake.sleep s after recording its nonce)
+        if mk == "slow":                # Ctrl-C while the creation still runs there (it stands still after recording its nonce, until fake.held exists)
             i = cmd.index(" && mkdir -- ")
-            self.fake.proc = subprocess.Popen(["bash", "-c", f"{cmd[:i]} && sleep {self.fake.sleep}{cmd[i:]}"], start_new_session=True,
+            hold = f"{{ i=0; until [ -e {shlex.quote(str(self.fake.held))} ]; do i=$((i + 1)); [ $i -lt 12000 ] || exit 9; sleep 0.05; done; }}"
+            self.fake.proc = subprocess.Popen(["bash", "-c", f"{cmd[:i]} && {hold}{cmd[i:]}"], start_new_session=True,
                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            end = time.monotonic() + 120
-            while not any(p.stat().st_size for p in self.fake.runs.glob(".pcb-*.lock")) and time.monotonic() < end:
-                time.sleep(0.02)
+            ready_clock.wait_ready(lambda: any(p.stat().st_size for p in self.fake.runs.glob(".pcb-*.lock")))
             raise ff.Cancelled()
         m = re.match(r"^cd (\S+) && for j in (.*?); do printf '%s ' \"\$j\"; farm status \"\$j\" --json \|\| exit; echo; done$", cmd)
         if m:                           # functest_farm's statuses(): one ssh, `ID json` per id
@@ -571,10 +571,14 @@ def test_ctrl_c_before_the_owner_write_deletes_the_staging_folder(env, capsys):
     assert run_dirs(env) == []
 
 
-def test_ctrl_c_while_the_creation_still_runs_waits_for_it(env, capsys):
-    env["fake"].mkdir, env["fake"].sleep = "slow", 2
+def test_ctrl_c_while_the_creation_still_runs_waits_for_it(env, capsys, tmp_path):
+    """The creation goes on only when the cleanup has found its lock taken: it says so between a try that fails and its own wait."""
+    held = tmp_path / "lock-found-taken"
+    env["fake"].mkdir, env["fake"].held = "slow", held
+    env["fake"].rewrites = [(r"\nflock -w (\d+) 9 \|\|", lambda m: f"\nflock -n 9 || : > {shlex.quote(str(held))}\nflock -w {m.group(1)} 9 ||")]
     try:
         assert env["main"]() == 130
+        assert held.exists(), "the cleanup did not find the creation's lock taken"
         assert env["fake"].proc.wait(timeout=120) == 0                  # it finished its folder before the cleanup looked
     finally:
         if env["fake"].proc.poll() is None:
@@ -583,9 +587,9 @@ def test_ctrl_c_while_the_creation_still_runs_waits_for_it(env, capsys):
     assert run_dirs(env) == []
 
 
-def test_a_creation_that_outlasts_the_lock_wait_is_a_cleanup_error(env, capsys, monkeypatch):
+def test_a_creation_that_outlasts_the_lock_wait_is_a_cleanup_error(env, capsys, monkeypatch, tmp_path):
     monkeypatch.setattr(pfb.Build, "LOCK_WAIT", 1)
-    env["fake"].mkdir, env["fake"].sleep = "slow", 60
+    env["fake"].mkdir, env["fake"].held = "slow", tmp_path / "never"        # it holds the lock until it is killed
     try:
         assert env["main"]() != 0
     finally:

@@ -78,7 +78,7 @@ def test_cap_keeps_names_before_sigint_teardown(tmp_path, monkeypatch, capsys):
                       f'n = {node!r}\n'
                       'def event(k):\n    with open(p, "a") as f: f.write(json.dumps([k,n])+"\\n")\n'
                       'def stop(*a):\n    event("finish")\n    raise SystemExit(130)\n'
-                      'signal.signal(signal.SIGINT, stop)\nevent("start")\ntime.sleep(30)\n')
+                      'signal.signal(signal.SIGINT, stop)\nevent("start")\ntime.sleep(600)\n')
     ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes(node))
     rc, out, err, capped, events = mt.run_call([sys.executable, str(script)], 0.5)
     monkeypatch.setattr(mt, 'changed_paths', lambda base: ['tests/test_synthetic.py'])

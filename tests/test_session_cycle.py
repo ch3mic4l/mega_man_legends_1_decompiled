@@ -505,7 +505,7 @@ def test_a_herdr_call_never_outlives_the_overall_deadline(monkeypatch):
 def test_a_hung_herdr_call_is_killed_at_its_limit(tmp_path, monkeypatch):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "herdr").write_text("#!/bin/sh\nexec sleep 60\n")  # a call that is not cut ends on its own, with exit 0
+    (bin_dir / "herdr").write_text("#!/bin/sh\nexec sleep 600\n")  # a call that is not cut ends on its own, with exit 0
     (bin_dir / "herdr").chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
     assert sc.Herdr(timeout=0.2).run("agent", "get", PANE) == (124, None, "timeout")

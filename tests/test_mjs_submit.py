@@ -41,7 +41,7 @@ with calls.open('a') as f:
     f.write(json.dumps(sys.argv[1:]) + '\\n')
 if len(calls.read_text().splitlines()) <= int(os.environ.get('FAKE_SLOW', '0')):
     calls.with_name('slow').touch()
-    time.sleep(30)
+    time.sleep(600)
 if sys.argv[1] == '--map':
     print('g{JOB}')
     print('{JOB}', sys.argv[-1])

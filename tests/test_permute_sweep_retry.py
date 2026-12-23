@@ -135,7 +135,7 @@ def test_a_job_still_active_stays_running(renv, answer):
     if answer == "fail2":
         assert run(renv) == 2
     else:
-        tps.stop_soon(renv, 0.6)
+        tps.stop_soon(renv, renv.collects(JOB, 2))                            # it has been asked again
         renv.mp.setattr(ps.Sweep, "cancel_row", lambda self, row: False)      # this case is about the collect, not the stop's cancel
         assert run(renv) == 2
     r = renv.rows()[ROW]

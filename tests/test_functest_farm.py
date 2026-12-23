@@ -234,7 +234,7 @@ b = cfg.get("behaviour", {{}}).get(f, "pass")
 def time_out():
     if os.environ.get("FAKE_FUNCTEST_TIMEOUT"):
         sys.exit(124)
-    time.sleep(60)
+    time.sleep(600)
 
 if cfg.get("echo_env"):
     with open(os.environ["FAKE_FARM"] + "/env.log", "a") as log:

@@ -108,23 +108,25 @@ def test_a_second_mergetip_is_refused_while_the_first_holds_its_lock(repo):
 
 
 def test_two_real_mergetips_at_once_one_is_refused(repo):
-    """A real concurrent run: the first holds the lock while its checks run (a slow fake `make`), the second starts meanwhile."""
+    """A real concurrent run: the first holds the lock while its checks run (a fake `make` that lasts until the test has seen the second
+    one refused), the second starts meanwhile."""
     r, fake = repo
     gate = r.parent / "make-started"
-    (fake / "make").write_text(f"#!/bin/sh\ntouch {gate}\nsleep 3\nexit 0\n")
+    refused = r.parent / "second-refused"
+    (fake / "make").write_text(f"#!/bin/sh\ntouch {gate}\ni=0\nuntil [ -e {refused} ]; do\n  i=$((i + 1))\n"
+                               "  [ $i -lt 6000 ] || { echo 'fake make: the second mergetip never ended'; exit 1; }\n  sleep 0.05\ndone\nexit 0\n")
     tip = git(r, "rev-parse", "lane")
     live_head = git(r, "rev-parse", "HEAD")
     first = subprocess.Popen(["bash", "tools/orch/mergetip.sh", "lane", tip, "test"], cwd=r, env=env_of(fake), text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
     try:
-        deadline = time.time() + 60
-        while not gate.exists() and time.time() < deadline:                       # the first is inside its checks, its merge open
-            time.sleep(0.05)
-        assert gate.exists()
+        ready_clock.wait_ready(gate.exists)                                       # the first is inside its checks, its merge open
         assert git(r, "rev-parse", "HEAD") == live_head and not (r / ".git/MERGE_HEAD").exists()
         _, res = mergetip(r, fake)
         assert res.returncode == 3 and "another mergetip.sh is running" in res.stdout, res.stdout + res.stderr
+        assert first.poll() is None
     finally:
+        refused.touch()
         out, _ = first.communicate(timeout=120)
     assert first.returncode == 0, out                                             # the first was not disturbed and committed
     assert git(r, "log", "-1", "--format=%s") == f"Merge lane at {tip}: test"

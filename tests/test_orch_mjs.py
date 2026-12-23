@@ -169,7 +169,7 @@ with attempts.open("a") as stream:
     print(json.dumps([sys.argv[1:], reply.strip()]), file=stream)
 if len(attempts.read_text().splitlines()) <= {delayed_replies}:
     Path({str(slow)!r}).touch()
-    time.sleep(60)
+    time.sleep(600)
 print(reply, end="")
 """)
     result, cmds = run("mergetip.sh", "lane", tip, "feature",
