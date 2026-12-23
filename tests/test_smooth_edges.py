@@ -165,3 +165,85 @@ def test_sheets(tmp_path):
     assert x <= 200 and x + 64 >= 230 and y <= 100 and y + 48 >= 120
     assert se.sheets(pics.__getitem__, tmp_path, ["s"]) == ["s-whole.png", "s-closeup.png"]
     assert (tmp_path / "s-whole.png").read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+# ---- play ---------------------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture
+def windows():
+    """Three vblanks of a run: the larger picture, its mean, the picture without the option, and a run switched on after the first."""
+    rng = np.random.default_rng(5)
+    two, on, off = {}, {}, {}
+    for v in (100, 200, 300):
+        two[v] = rng.integers(0, 256, (12, 16, 3), dtype=np.uint8)
+        two[v][:, :8] = np.repeat(np.repeat(two[v][0:12:2, 0:8:2], 2, 0), 2, 1)     # the left half is flat
+        on[v] = np.floor(se.block_mean(two[v])[0] + 0.5).astype(np.uint8)
+        off[v] = two[v][::2, ::2].copy()
+    switched = {100: off[100].copy(), 200: on[200].copy(), 300: off[300].copy()}
+    return {"on": on, "two": two, "off": off, "switched": switched}
+
+
+def judge_windows(w, dumps=(100, 200, 300)):
+    return se.judge_play("t", list(dumps), [(101, 1), (201, 0)], *(w[k].__getitem__ for k in ("on", "two", "off", "switched")))
+
+
+def test_play_passes(windows):
+    problems, report = judge_windows(windows)
+    assert problems == [] and len(report) == 4 and "24 of 48 pixels from equal samples, 0 wrong" in report[0]
+
+
+def test_the_mean_is_in_linear_light():
+    big = np.zeros((2, 2, 3), np.uint8)
+    big[0] = 255
+    mean, same = se.block_mean(big)
+    assert abs(mean[0, 0, 0] - 187.516) < 0.01 and not same[0, 0]       # half the light: 188 on screen, not 128
+
+
+def test_play_refuses_a_flat_pixel_one_off(windows):
+    windows["on"][200][2, 1, 0] ^= 1
+    windows["switched"][200] = windows["on"][200].copy()
+    assert judge_windows(windows)[0] == ["t vblank 200: 1 pixels are not the mean of the larger picture's samples"]
+
+
+def test_play_refuses_a_plain_mean(windows):
+    big = windows["two"][300].astype(float)
+    windows["on"][300] = ((big[::2, ::2] + big[1::2, ::2] + big[::2, 1::2] + big[1::2, 1::2]) / 4).astype(np.uint8)
+    assert "are not the mean" in judge_windows(windows)[0][0]
+
+
+def test_play_refuses_a_stale_picture(windows):
+    windows["switched"][300] = windows["on"][300].copy()
+    problems, _ = judge_windows(windows)
+    assert len(problems) == 1 and problems[0].startswith("t vblank 300: ") and problems[0].endswith("the run with the option off")
+
+
+def test_play_refuses_an_option_that_does_nothing(windows):
+    for v in (100, 200, 300):
+        windows["two"][v] = np.repeat(np.repeat(windows["off"][v], 2, 0), 2, 1)
+        windows["on"][v] = windows["switched"][v] = windows["off"][v]
+    assert judge_windows(windows)[0] == ["t: the option changed no pixel of 3 windows"]
+    assert judge_windows(windows, ())[0] == ["t: the option changed no pixel of 0 windows"]
+
+
+def test_play_refuses_windows_of_other_sizes(windows):
+    windows["two"][100] = windows["two"][100][:10]
+    with pytest.raises(se.Problem, match="windows of"):
+        judge_windows(windows)
+
+
+def test_a_missing_window_is_an_error(tmp_path):
+    with pytest.raises(se.Problem, match="no picture"):
+        se.read_pnm(tmp_path / "window-100.ppm")
+
+
+def test_no_sheets_in_the_checkout():
+    class A:
+        sheets = str(se.ROOT / "build/sheets")
+    with pytest.raises(se.Problem, match="inside the checkout"):
+        se.sheets_dir(A)
+
+
+def test_play_scripts_exist():
+    for name, g in se.PLAY.items():
+        for f in [g.get("script"), g["save"][0] if "save" in g else None]:
+            assert f is None or (se.ROOT / f).is_file(), name

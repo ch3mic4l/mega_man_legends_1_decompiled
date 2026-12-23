@@ -4,6 +4,7 @@ tests/test_pc_smoothedges.py.
 
     .venv/bin/python tools/pc/smooth_edges.py pictures [--captures build] [--base REV] [--sheets DIR] [--jobs 4]
     .venv/bin/python tools/pc/smooth_edges.py states [--only NAME ...] [--scales 1 2 4] [--jobs 3] [--program build/pc/pc_game]
+    .venv/bin/python tools/pc/smooth_edges.py play [--group NAME ...] [--sheets DIR] [--jobs 4]
     .venv/bin/python tools/pc/smooth_edges.py cost [--captures build] [--passes 60]
 
 pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage street talk items parts options map shop) replayed
@@ -18,6 +19,14 @@ pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage s
 states    pc_game headless, one run from power-on and one per card (scale_play.py's groups): the original renderer against the Vulkan
           one at each scale with the option on, and one run with the option switched at 7 random vblanks. THE DEFINITION: with the
           same input every pass has the same game RAM, and the RAM hash chain and the sound are the same. No exception.
+play      pc_game in a window (SDL's offscreen driver), whole stretches of play (PLAY below), the window written at up to 48 vblanks spread
+          evenly over each, so the moments are not picked. Five runs a group with the same input: the original renderer headless; scale 1
+          with the option; scale 2 without it; scale 1 without it; scale 1 with the option switched 7 times. At every one of the vblanks:
+            * the option's window is, pixel for pixel, the mean in linear light of the 2 x 2 samples of the scale 2 window, worked out
+              here in double precision: within 1 of 255, and exact where the four are equal (text, menus, every flat picture);
+            * the switched run's window equals the window of the run whose setting is in force: nothing stale;
+          and `states`'s definition holds for all four. A group in which the option changed no pixel is a failure. --sheets DIR: the
+          windows as one contact sheet a group, on over off, to see which part of the game each vblank shows.
 cost      for a real graphics card: the time of a whole frame, replayed and shown, at each scale with the option on and off.
 
 Last line `smooth-edges: PASS|FAIL ...`. Exit status: 0 pass, 1 a check failed, 2 setup error. A capture, picture or run that is
@@ -264,10 +273,7 @@ def pictures(a):
     if not before:
         problems.append("no --base: that off is BASE's picture was not checked")
     if a.sheets:
-        where = Path(a.sheets).expanduser().resolve()
-        if where == ROOT or ROOT in where.parents and "build" not in where.relative_to(ROOT).parts[:1]:
-            raise Problem(f"--sheets {where} is inside the checkout: game output never goes there")
-        print("sheets  " + " ".join(sheets(lambda name: read_pnm(dest / name), where, SHEETS)))
+        print("sheets  " + " ".join(sheets(lambda name: read_pnm(dest / name), sheets_dir(a), SHEETS)))
     return problems, f"pictures: {len(CAPTURES)} captures, {len(todo)} replays"
 
 
@@ -348,6 +354,182 @@ def states(a):
     return problems, f"states: {len(moments)} moments in {groups} groups, scales {' '.join(map(str, a.scales))}, 7 switches a group"
 
 
+# ---- the game in a window ------------------------------------------------------------------------------------------------------------
+
+DUMPS, SWITCHES, SETTLE = 48, 7, 17
+CONTINUE = "config/pc_play_seg_maingate_ending.press"
+# group: what is played. `card`: a card of config/pc_frame_moments.yaml; `made`: a card file vk_scale.sh captures leaves behind; `save`: a
+# save made here by a committed route. `script`: a press file; `more`: presses after it; `random`: passes of random input after `end`.
+PLAY = {
+    "intro": {"what": "power-on without input: the story scene, the title, the demonstration", "end": 6000},
+    "ruin": {"what": "New Game, talk, walking, fights with the lock-on, doors, a stage change; then random input (jumps, turns, START, the map)",
+             "script": "config/pc_play_area2.press", "end": 4060, "random": 1500},
+    "boss": {"what": "Continue to the first ruin's boss room, then random input until long after", "card": "ruin-boss", "end": 1800, "random": 3500},
+    "shop": {"what": "Continue in the Market, a talk, the shop's lists", "made": "build/pc/cards/v9-story-4.mcd", "script": CONTINUE,
+             "more": [("pass:5300", "UP", 28), ("pass:5350", "CIRCLE", 6), ("pass:5400", "CIRCLE", 6), ("pass:5450", "CIRCLE", 6)]
+             + [(f"pass:{p}", "CROSS", 5) for p in range(5550, 6250, 65)], "end": 6400, "random": 600},
+    "save": {"what": "Continue, the support car, a talk with a choice, the save screen, a save", "script": "config/pc_play_savepoint.press", "end": 10500,
+             "save": ("config/pc_play_citygate.press", 26560, ["--save-entry", "1", "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1"])},
+}
+TO_LIGHT = np.array([c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in np.arange(256) / 255.0])
+
+
+def block_mean(big):
+    """(the mean in linear light of each 2 x 2 block, 0 to 255 and not rounded; where a block's four samples are equal)."""
+    if big.ndim != 3 or big.shape[0] % 2 or big.shape[1] % 2:
+        raise Problem(f"a picture of {big.shape} has no 2 x 2 blocks")
+    four = np.stack([big[0::2, 0::2], big[0::2, 1::2], big[1::2, 0::2], big[1::2, 1::2]])
+    m = TO_LIGHT[four].mean(axis=0)
+    out = 255.0 * np.where(m <= 0.0031308, m * 12.92, 1.055 * np.maximum(m, 0.0031308) ** (1 / 2.4) - 0.055)
+    same = (four == four[0]).all(axis=(0, 3))
+    out[same] = four[0][same]
+    return out, same
+
+
+def in_force(plan, vblank):
+    """The option's state at `vblank` with the switches [(vblank, on)] of `plan`, off at the start."""
+    return [0, *(on for v, on in plan if v <= vblank)][-1]
+
+
+def judge_play(label, dumps, plan, on, two, off, switched):
+    """on, two, off, switched: vblank -> the window of that run. Returns (problems, report lines)."""
+    problems, report, changed = [], [], 0
+    for v in dumps:
+        a, big, b, s = on(v), two(v), off(v), switched(v)
+        if a.shape != b.shape or a.shape != s.shape or big.shape != (a.shape[0] * 2, a.shape[1] * 2, 3):
+            raise Problem(f"{label} vblank {v}: windows of {a.shape}, {b.shape}, {s.shape} and {big.shape}")
+        want, same = block_mean(big)
+        away = np.abs(a - want).max(axis=2)
+        wrong = int(((away > 1.0) | (same & (away != 0))).sum())
+        differ = int((a != b).any(axis=2).sum())
+        changed += differ
+        state = in_force(plan, v)
+        stale = int((s != (a if state else b)).any(axis=2).sum())
+        report.append(f"window  {label} vblank {v}: {int(same.sum())} of {same.size} pixels from equal samples, {wrong} wrong; on and off differ in {differ}; "
+                      f"switched ({'on' if state else 'off'}): {stale} stale")
+        if wrong:
+            problems.append(f"{label} vblank {v}: {wrong} pixels are not the mean of the larger picture's samples")
+        if stale:
+            problems.append(f"{label} vblank {v}: {stale} pixels of the switched run are not those of the run with the option {'on' if state else 'off'}")
+    if not dumps or changed == 0:
+        problems.append(f"{label}: the option changed no pixel of {len(dumps)} windows")
+    report.append(f"windows {label}: {len(dumps)}, on and off differ in {changed} pixels over all")
+    return problems, report
+
+
+def contact_sheet(path, dumps, on, off, columns=8):
+    rows = []
+    for i in range(0, len(dumps), columns):
+        part = dumps[i:i + columns]
+        for get in (on, off):
+            cells = [get(v) for v in part]
+            cells += [np.zeros_like(cells[0])] * (columns - len(cells))
+            rows.append(np.hstack(cells))
+    sheet = np.vstack(rows)
+    sp.write_png(path, sheet.shape[1], sheet.shape[0], sheet.tobytes())
+
+
+def play_input(a, program, name, g):
+    """(presses up to `end`, card arguments) of a group; the group's save is made here when it needs one."""
+    presses = []
+    if "script" in g:
+        presses = sp.pressscript.script_to_presses((ROOT / g["script"]).read_text())
+    presses += [{"spec": s, "button": b, "hold": h} for s, b, h in g.get("more", [])]
+    if "card" in g:
+        cards = sp.rf.load_cards(a.moments, sp.rf.load_moments(a.moments))
+        path, _, _ = sp.frame_card.ensure(g["card"], cards[g["card"]], program, a.cue)
+        return presses + cards[g["card"]]["press"], ["--card1", str(path), "--card1-scratch"]
+    if "made" in g:
+        if not (ROOT / g["made"]).is_file():
+            raise Problem(f"{name}: no card {g['made']} (tools/pc/vk_scale.sh captures)")
+        return presses, ["--card1", str(ROOT / g["made"]), "--card1-scratch"]
+    if "save" in g:
+        script, at, opts = g["save"]
+        card = OUT / "play" / f"{name}.mcd"
+        card.unlink(missing_ok=True)
+        ok, msg = sp.game_run.run(program, a.timeout, OUT / "play" / f"{name}-card.log",
+                                  [*sp.game_run.disc_args(a.cue, []), "--no-card1", "--press-file", str(ROOT / script), "--save-at", f"pass:{at}", "0",
+                                   "--save-card", str(card), *opts, "--frames", str(at + 100)])
+        if not ok or not card.is_file():
+            raise Problem(f"{name}: the save was not made ({msg})")
+        return presses, ["--card1", str(card), "--card1-scratch"]
+    return presses, ["--no-card1"]
+
+
+def play_group(a, program, name, g):
+    out = OUT / "play"
+    presses, card_opts = play_input(a, program, name, g)
+    frames = g["end"] + g.get("random", 0)
+    if "random" in g:
+        presses = presses + sp.random_presses(random.Random(f"play-{name}"), g["end"] + 1, g["random"] - 40)
+    end = [{"name": "end", "spec": f"pass:{frames - 5}"}]
+    base = sp.Run(a, program, out, name, "original", [], end, presses, card_opts, frames)
+    report = [f"group   {name}: {g['what']}", base.line()]
+    at = sp.MOMENT_RE.findall(base.text)
+    if not base.ok or len(at) != 1:
+        return [f"{base.name}: the run did not end at its frame bound ({base.msg}; log {base.log})"], report
+    last = int(at[0][2])
+    step = (last - 60) // DUMPS
+    if step < SETTLE:
+        raise Problem(f"{name}: {last} vblanks are too few for {DUMPS} windows")
+    dumps = [60 + step * (i + 1) for i in range(DUMPS)]
+    at = sorted(random.Random(f"switch-{name}").sample(range(DUMPS - 1), SWITCHES))
+    plan = [(dumps[i] + 1, 1 - k % 2) for k, i in enumerate(at)]       # right after a window, so the next one is `step` - 1 later
+    flips = [x for v, on in plan for x in ("--smooth-edges-at", f"{v}:{on}")]
+    todo = [("on", sp.scale_args(1) + ["--smooth-edges"], 1, ["pc_game: Smooth edges on"]), ("two", sp.scale_args(2), 2, []), ("off", sp.scale_args(1), 1, []),
+            ("switched", sp.scale_args(1) + flips, 1, [f"pc_game: Smooth edges {'on' if on else 'off'} from vblank {v}" for v, on in plan])]
+    with ThreadPoolExecutor(a.jobs) as pool:
+        runs = dict(zip((t[0] for t in todo),
+                        pool.map(lambda t: sp.Run(a, program, out, name, t[0], t[1], [], presses, card_opts, frames, window=True, shown=dumps), todo)))
+    problems = []
+    for mode, _, scale, lines in todo:
+        run = runs[mode]
+        report.append(run.line())
+        if not run.ok:
+            problems.append(f"{run.name}: the run did not end at its frame bound ({run.msg}; log {run.log})")
+            continue
+        problems += [f"{run.name}: {p}" for p in sp.judge_vulkan(run, [scale]) + judge_smooth_lines(run, lines)]
+        got, more = sp.judge_definition(base, run)
+        problems += got
+        report += more
+    if any(not r.ok for r in runs.values()):
+        return problems, report
+
+    def window(mode):
+        return lambda v: read_pnm(runs[mode].shown_files[v])
+    got, more = judge_play(name, dumps, plan, window("on"), window("two"), window("off"), window("switched"))
+    if a.sheets:
+        contact_sheet(sheets_dir(a) / f"play-{name}.png", dumps, window("on"), window("off"))
+    return problems + got, report + more
+
+
+def sheets_dir(a):
+    where = Path(a.sheets).expanduser().resolve()
+    if where == ROOT or ROOT in where.parents:
+        raise Problem(f"--sheets {where} is inside the checkout: game output never goes there")
+    where.mkdir(parents=True, exist_ok=True)
+    return where
+
+
+def play(a):
+    program = ROOT / a.program
+    if not program.is_file():
+        raise Problem(f"{a.program} not found: run `make pc-vk-game`")
+    os.environ.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy")
+    for name in ("DISPLAY", "WAYLAND_DISPLAY"):
+        os.environ.pop(name, None)
+    (OUT / "play").mkdir(parents=True, exist_ok=True)
+    names, problems = a.group or list(PLAY), []
+    for name in names:
+        try:
+            got, report = play_group(a, program, name, PLAY[name])
+        except (Problem, sp.Problem) as e:
+            got, report = [str(e)], []
+        print("\n".join(report), flush=True)
+        problems += got
+    return problems, f"play: {' '.join(names)}, {DUMPS} windows and {SWITCHES} switches a group"
+
+
 def cost(a):
     files = capture_files(a.captures)
     tip = compile_harness(OUT / "tip")
@@ -380,12 +562,20 @@ def main(argv=None):
     s.add_argument("--scales", type=int, nargs="+", default=[1, 2, 4], choices=SCALES)
     s.add_argument("--jobs", type=int, default=3)
     s.add_argument("--timeout", type=float, default=7200.0)
+    s = sub.add_parser("play")
+    s.add_argument("--program", default="build/pc/pc_game")
+    s.add_argument("--cue", default=sp.game_run.DEFAULT_CUE)
+    s.add_argument("--moments", default=str(sp.rf.MOMENTS_FILE))
+    s.add_argument("--group", action="append", default=[], choices=sorted(PLAY))
+    s.add_argument("--sheets", default="")
+    s.add_argument("--jobs", type=int, default=4)
+    s.add_argument("--timeout", type=float, default=7200.0)
     s = sub.add_parser("cost")
     s.add_argument("--captures", default="build")
     s.add_argument("--passes", type=int, default=60)
     a = ap.parse_args(argv)
     try:
-        problems, summary = {"pictures": pictures, "states": states, "cost": cost}[a.part](a)
+        problems, summary = {"pictures": pictures, "states": states, "play": play, "cost": cost}[a.part](a)
     except (Problem, sp.rf.SetupError, sp.game_run.SetupError, sp.frame_card.SetupError) as e:
         print(f"smooth-edges: error: {e}", file=sys.stderr)
         return 2

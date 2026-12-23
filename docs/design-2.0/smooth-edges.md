@@ -81,10 +81,13 @@ scale, option off and on, for the nine captured frames, and the name of the devi
   limit; a device without room; a refused allocation at each allocation; 20 random orders of option, scale, renderer
   and window size with every Vulkan object counted. Each check has a planted fault that it must catch. With
   `MML_VK_VALIDATION=1` and the Khronos layer the random orders must also be silent.
-- `make pc-vk-smoothedges SMOOTH_ARGS=pictures|states|cost` (`tools/pc/smooth_edges.py`, needs the disc): the game's
+- `make pc-vk-smoothedges SMOOTH_ARGS=pictures|states|play|cost` (`tools/pc/smooth_edges.py`, needs the disc): the game's
   own frames and runs. `states` holds this definition: with the same input, a run with the option on, off or switched
   on the way gives on every pass the same game RAM as the original renderer, the same RAM hash chain and the same
   sound. No exception.
+  `play` runs whole stretches of the game in a window: at 48 vblanks each, not picked, the option's window must be the
+  mean worked out in Python from the window of a run at twice the scale, and a run with seven switches must show
+  exactly what the run with the setting in force shows.
 
 ## Limits, on record
 
