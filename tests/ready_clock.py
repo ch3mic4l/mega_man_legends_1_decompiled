@@ -100,12 +100,18 @@ def popen_ready(monkeypatch, module, ready, guard=GUARD):
 
 
 class ReadyClock:
-    """Stands in for the `time` module in a tool module."""
+    """Stands in for the `time` module in a tool module. Until the child is ready every reading is ONE value, fixed when the clock is made: a
+    tool subtracts the start it read earlier, so a value that moved at all would count the child's start-up. The guard reads real time.
 
-    def __init__(self, ready, guard=GUARD):
+    `mark` (for a test of the guard itself, with a short one): the guard counts from the moment `mark()` is true; until then the wait is
+    bounded by the normal GUARD."""
+
+    def __init__(self, ready, guard=GUARD, mark=None):
         self._ready = ready
         self._guard = guard
+        self._mark = mark                   # None: nothing to wait for, or it has been seen
         self._base = time.monotonic()       # the value it stands still at
+        self._since = self._base            # real time: where the guard counts from
         self._offset = None                 # set once: real time minus this clock's
 
     def __getattr__(self, name):
@@ -118,12 +124,15 @@ class ReadyClock:
     def monotonic(self):
         now = time.monotonic()
         if self._offset is None:
+            if self._mark is not None and self._mark():
+                self._mark, self._since = None, now
+            guard, what = (self._guard, "not ready") if self._mark is None else (GUARD, "no first mark")
             ready = self._ready()
-            if not ready and now - self._base < self._guard:
+            if not ready and now - self._since < guard:
                 return self._base
             self._offset = now - self._base
             if not ready:
-                raise AssertionError(f"{NEVER} (not ready after {self._guard:g} s)")
+                raise AssertionError(f"{NEVER} ({what} after {guard:g} s)")
         return now - self._offset
 
 

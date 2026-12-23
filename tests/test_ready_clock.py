@@ -1,6 +1,7 @@
 """tests/ready_clock.py, and the control of m7-flaketest1fix1: a child whose first word comes later than the whole timeout still passes,
 and a child that never says a word is an error in those words, with its group stopped."""
 import os
+import re
 import subprocess
 import sys
 import time
@@ -84,24 +85,18 @@ def test_a_child_slower_to_start_than_the_timeout_is_still_timed_from_its_first_
     assert all_dead([int(x) for x in pids.read_text().split()])
 
 
+@pytest.mark.parametrize("late", [0, LATE], ids=["prompt", "late"])     # late: the first mark comes after the timeout and the guard
 @RUNNERS
-def test_a_child_that_never_says_ready_is_named_and_its_group_is_stopped(tmp_path, monkeypatch, module, run):
+def test_a_child_that_never_says_ready_is_named_and_its_group_is_stopped(tmp_path, monkeypatch, module, run, late):
     mark = tmp_path / "mark"
-    prog, pids = program(tmp_path, f"echo $$ > {mark}.new; mv {mark}.new {mark}; exec sleep 600")
-    # the guard counts from the mark here, so that this test itself does not race the child's start
-    up = ready_clock.published(mark)
-    clock = ready_clock.ReadyClock(ready_clock.published(pids, 2), guard=0.5)
-    real = clock.monotonic
-
-    def monotonic():
-        if not up():
-            clock._base = time.monotonic()
-            return clock._base
-        return real()
-    clock.monotonic = monotonic
+    prog, pids = program(tmp_path, f"sleep {late}; echo $$ > {mark}.new; mv {mark}.new {mark}; exec sleep 600")
+    # the short guard counts from the mark, so that this test itself does not race the child's start; the runner's time stands still all along
+    clock = ready_clock.ReadyClock(ready_clock.published(pids, 2), guard=0.5, mark=ready_clock.published(mark))
     monkeypatch.setattr(module, "time", clock)
-    with pytest.raises(AssertionError, match=ready_clock.NEVER):
+    t0 = time.monotonic()
+    with pytest.raises(AssertionError, match=re.escape(f"{ready_clock.NEVER} (not ready after 0.5 s)")):
         run(prog, tmp_path)
+    assert time.monotonic() - t0 >= late + 0.5
     assert not pids.exists() and all_dead([int(mark.read_text())])
 
 
@@ -127,6 +122,28 @@ def test_the_guard_speaks_once_and_the_clock_then_runs(monkeypatch):
         clock.monotonic()
     now[0] = 163.0
     assert clock.monotonic() == 103.0
+
+
+def test_the_guard_counts_from_the_mark_and_the_wait_for_the_mark_has_the_normal_guard(monkeypatch):
+    now, marked = [100.0], [False]
+    monkeypatch.setattr(ready_clock.time, "monotonic", lambda: now[0])
+    clock = ready_clock.ReadyClock(lambda: False, guard=5, mark=lambda: marked[0])
+    for now[0] in (104.0, 106.0, 100.0 + ready_clock.GUARD - 1):
+        assert clock.monotonic() == 100.0                   # one fixed value, however late the mark
+    marked[0] = True
+    assert clock.monotonic() == 100.0                       # the guard begins at this reading
+    now[0] += 4.9
+    assert clock.monotonic() == 100.0 and not clock.started
+    now[0] += 0.1
+    with pytest.raises(AssertionError, match=r"not ready after 5 s"):
+        clock.monotonic()
+    now[0] = 100.0
+    clock = ready_clock.ReadyClock(lambda: False, guard=5, mark=lambda: False)
+    now[0] += ready_clock.GUARD - 0.1
+    assert clock.monotonic() == 100.0
+    now[0] += 0.1
+    with pytest.raises(AssertionError, match=rf"{ready_clock.NEVER} \(no first mark after {ready_clock.GUARD:g} s\)"):
+        clock.monotonic()
 
 
 def test_wait_ready_has_the_same_words():
