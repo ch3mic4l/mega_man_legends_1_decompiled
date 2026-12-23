@@ -1,6 +1,7 @@
 """tools/stagedlint.py, the pre-commit source lints on staged C (m7-hooklint20a). Throwaway repositories in pytest's tmp dirs only; the
 hook itself (.githooks/pre-commit, the lines of this check alone) runs in `test_the_hook_line_*`."""
 import os
+import resource
 import subprocess
 import sys
 import time
@@ -561,7 +562,8 @@ def test_the_hook_line_runs_this_check():
     ("src/pc/functest/wraps.h",), (FUNCTEST,),                          # the folder with the most files
 ])
 def test_the_time_of_a_usual_commit(capsys, paths):
-    """Changed files staged on the project's own tree through a temporary index."""
+    """Changed files staged on the project's own tree through a temporary index. The processor time of the check and its git children is
+    judged, not the clock: on a loaded job host the clock measures the other jobs (it read over 20 s with four copies of this file running at once)."""
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         env = {**os.environ, "GIT_INDEX_FILE": f"{tmp}/index", "GIT_OBJECT_DIRECTORY": f"{tmp}/objects",
@@ -576,10 +578,13 @@ def test_the_time_of_a_usual_commit(capsys, paths):
             text = git("show", f"HEAD:{path}") + (b"\nvoid Stagedlint_probe(int n);\n" if path.endswith(".h") else b"\n/* one more line */\n")
             oid = git("hash-object", "-w", "--stdin", data=text).decode().strip()
             git("update-index", "--cacheinfo", f"100644,{oid},{path}")
-        start = time.monotonic()
+        def used():
+            u = resource.getrusage(resource.RUSAGE_CHILDREN)
+            return u.ru_utime + u.ru_stime
+        start, before = time.monotonic(), used()
         r = subprocess.run([sys.executable, "tools/stagedlint.py", "--staged"], cwd=ROOT, env=env, capture_output=True, text=True)
-        spent = time.monotonic() - start
+        clock, spent = time.monotonic() - start, used() - before
     with capsys.disabled():
-        print(f"\nstagedlint: {spent:.1f} s for {' '.join(paths)}")
+        print(f"\nstagedlint: {spent:.1f} s of processor time ({clock:.1f} s by the clock) for {' '.join(paths)}")
     assert r.returncode == 0, r.stderr
-    assert spent < 20                                       # the budget is 5 s on an idle machine; a shared job host is slower
+    assert 0 < spent < 20                                   # the budget is 5 s on an idle machine; a job host's processor is slower
