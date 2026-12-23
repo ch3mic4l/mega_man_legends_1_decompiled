@@ -34,6 +34,22 @@ extern double foe_world[3];
 extern s16 foe_path[260][3];
 extern int foe_steps;
 static int foe_id = -1;
+extern void (*foe_solid_observer)(u32, u32, s32);
+extern void (*foe_map_observer)(u8 *);
+
+/* What ends a shot, told by the game's own code as it happens: the shot's record keeps neither. */
+static int foe_shot(const u8 *rec) {
+    long at = rec - Pool_child_effect_records;
+    return at >= 0 && at < 268 * 16 && at % 268 == 0 ? (int)(at / 268) : -1;
+}
+static void foe_solid_hit(u32 target, u32 obj, s32 hit) {
+    int k = foe_shot(PS1_P(u8, target));
+    if (k >= 0) fprintf(stderr, "SOLIDHIT %u %d %u %d\n", pc_hooks_frames_completed(), k, AT8(PS1_P(u8, obj), 1), (s16)hit);
+}
+static void foe_map_hit(u8 *rec) {
+    int k = foe_shot(rec);
+    if (k >= 0) fprintf(stderr, "MAPHIT %u %d\n", pc_hooks_frames_completed(), k);
+}
 
 static int fault(const char *name) {
     const char *planted = getenv("FAULT");
@@ -76,6 +92,13 @@ static void foe_steer(float *dx, float *dy) {
     foe_id = (int)(spheres[best].link >> 24);
     double x = spheres[best].x - muzzle[0], y = spheres[best].y - muzzle[1], z = spheres[best].z - muzzle[2];
     double flat = hypot(x, z), aside = ENV("ASIDE");
+    if (getenv("SEED")) { /* one point near the target per shot: the edges, not only the middle */
+        unsigned n = (unsigned)(press + 200) / 40 * 2654435761u + (unsigned)ENV("SEED") * 40503u;
+        int reach = 3 * (spheres[best].flags & 0x1FF) * 4;
+        n ^= n >> 15;
+        aside = (int)(n % (unsigned)(2 * reach + 1)) - reach;
+        y += (int)((n >> 12) % 241) - 120;
+    }
     if (flat < 1) return;
     double ax = x + aside * z / flat, az = z - aside * x / flat;
     double pitch = atan2(y, flat) * 2048 / M_PI;
@@ -106,6 +129,11 @@ void foe_watch(void) {
     unsigned pass = pc_hooks_frames_completed(), begin = (unsigned)ENV("BEGIN");
     int slot = ENV("SLOT"), x, y;
     if (getenv("GENERATE")) return;
+    foe_solid_observer = foe_solid_hit;
+    foe_map_observer = foe_map_hit;
+    /* the recorded routes were played without the option: it comes on where the measuring starts */
+    if (pass < begin && pc_aim_on()) pc_aim_set(0);
+    if (pass == begin) pc_aim_set(1);
     if (pass >= begin) ((PL_WORK *)Player_work)->life = ((PL_WORK *)Player_work)->life_max; /* staged: he does not die */
     if (slot != 1 && pass == begin) {
         extern void Stage_sync_player_sounds(void);
@@ -132,7 +160,7 @@ void foe_watch(void) {
             pc_crosshair_capture();
             no_targets = 0;
             shown = foe_mark(&x, &y);
-            fprintf(stderr, "WALL %u %d %d %d\n", pass, shown, shown ? x : 0, shown ? y : 0);
+            fprintf(stderr, "WALL %u %d %d %d %.0f %.0f %.0f\n", pass, shown, shown ? x : 0, shown ? y : 0, foe_world[0], foe_world[1], foe_world[2]);
             pc_crosshair_capture();
         }
     }
@@ -218,6 +246,22 @@ void pc_input_pass(void) {
         hit = pc_targets_stop(pos, point, previous);""")
     base.patch(sight, "world[i] = point[i];", "foe_world[i] = world[i] = point[i];")
     base.patch(main, "    pc_crosshair_capture();", "    extern void foe_watch(void);\n    foe_watch();")
+    # without DRAW nothing of the sight runs at all, neither the copies nor the trace
+    for name in ("solids", "spheres"):
+        base.patch(targets, f"void pc_targets_keep_{name}(void) {{\n    if (!pc_aim_on()) return;",
+                   f"void pc_targets_keep_{name}(void) {{\n    if (!pc_aim_on() || getenv(\"DRAW\") == NULL) return;")
+    contact = Path("src/main/collide_moji_hud.c")
+    base.patch(contact, "                PS1_P(StgRec, *target_ptr)->f7C = hit;", """                PS1_P(StgRec, *target_ptr)->f7C = hit;
+                if (foe_solid_observer) foe_solid_observer(*target_ptr, hit_rec->obj, hit);""")
+    base.patch(contact, "void Contact_run_queue(void) {", "void (*foe_solid_observer)(u32, u32, s32);\nvoid Contact_run_queue(void) {")
+    base.patch(contact, "s32 Contact_move_actor(u8 *rec) {", """void (*foe_map_observer)(u8 *);
+static s32 observed_move(u8 *rec);
+s32 Contact_move_actor(u8 *rec) {
+    s32 result = observed_move(rec);
+    if (result && foe_map_observer) foe_map_observer(rec);
+    return result;
+}
+static s32 observed_move(u8 *rec) {""")
     base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
     base.patch(targets, "    int hit = 0;\n", "    int hit = 0;\n    if (no_targets) return 0;\n")
     # the planted faults: every sphere 300 larger, and a sight that goes through the map
@@ -239,7 +283,7 @@ void pc_input_pass(void) {
 PLACES = {
     "ruin": ("config/pc_play_death.press", 1249),
     "ruin-area2": ("config/pc_play_kattelox.press", 4100),
-    "ruin-boss": ("config/pc_play_kattelox.press", 10000),
+    "ruin-boss": ("config/pc_play_kattelox.press", 11000),
     "uptown": ("config/pc_play_attack.press", 95310),
 }
 OVERLAYS = {}
@@ -302,9 +346,9 @@ def make_card(place):
     return name
 
 
-def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0):
+def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0):
     """One replay: steer from `begin` + 100, fire from `begin` + 160. With `hold` the aim stands from `begin` + `hold` on."""
-    name = f"{place}.{slot}.{draw}.{aside}.{fault}.{hold}".replace("/", "+")
+    name = f"{place}.{slot}.{draw}.{aside}.{fault}.{hold}.{seed}".replace("/", "+")
     if place not in PLACES:
         begin = 6900
         intro = ["--card1", str(base.BUILD / "cards" / f"foes{place}.mcd".replace("/", "+")), "--card1-scratch"]
@@ -321,12 +365,14 @@ def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0):
     cmd = base.GAME + ["--aim-2.0", "--no-audio", "--frames", str(frames), *intro]
     for t in range(begin + 160, frames - 120, 40):
         cmd += ["--press", f"pass:{t}", ("SQUARE" if slot == 1 else "TRIANGLE") + ",6"]
-    env = {k: v for k, v in os.environ.items() if k not in ("GENERATE", "DRAW", "FAULT", "HOLD")}
+    env = {k: v for k, v in os.environ.items() if k not in ("GENERATE", "DRAW", "FAULT", "HOLD", "SEED")}
     # each run its own default card folder: two runs of one route may not share a card
     env["XDG_DATA_HOME"] = str(LOGS.resolve() / f"data-{name}")
     env.update(SLOT=str(slot), BEGIN=str(begin), ASIDE=str(aside), **({"DRAW": "1"} if draw else {}))
     if fault:
         env["FAULT"] = fault
+    if seed:
+        env["SEED"] = str(seed)
     if hold:
         env["HOLD"] = str(begin + hold)
     log = LOGS / f"{name}.log"
@@ -358,6 +404,7 @@ def launches(lines):
             k, *data = map(int, row)
             live[t, k] = data
     paths, looks = table(lines, "PATH"), table(lines, "LOOK")
+    solids, maps = ({(t, int(r[0])): r for t, rows in table(lines, tag).items() for r in rows} for tag in ("SOLIDHIT", "MAPHIT"))
     out = []
     for (t, k), data in sorted(live.items()):
         if data[0] != 0:
@@ -380,20 +427,26 @@ def launches(lines):
             gap = math.dist((x, y, z), tuple(map(int, foe[4:7]))) - int(foe[2])
             if near is None or gap < near[0]:
                 near = gap, foe
-        moved = None
+        moved = drift = None
         if near is not None:
             first = [f for f in foes.get(t, []) if f[0] == near[1][0] and f[2] == near[1][2]]
             if first:
                 moved = math.dist(tuple(map(int, first[0][4:7])), tuple(map(int, near[1][4:7])))
+                if moved:
+                    try:
+                        drift = math.dist(base.project(view, tuple(map(int, first[0][4:7]))), base.project(view, tuple(map(int, near[1][4:7]))))
+                    except (ValueError, ZeroDivisionError):
+                        pass
         mark, wall = at(marks), at(walls)
         left = [tuple(map(int, row[1:])) for row in sparks.get(end + 1, []) if int(row[0]) == k]
         if len(left) != 1:
             raise ValueError(f"shot {t} {k}: {len(left)} ends")
-        solid = left[0][3]  # set in the pass that ends the shot, so only its freed record shows it
+        solid = int(solids[end, k][1]) if (end, k) in solids else 0
+        on_map = (end, k) in maps
         left = [left[0][:3]]
         spark = math.dist(mark, base.project(view, left[0])) if mark else None
         flight = [tuple(live[u, k][1:4]) for u in range(t, end + 1)]
-        out.append(dict(flight=flight, sight=[tuple(map(int, at.split(","))) for at in paths[t][0]], near=foes.get(t, []), trace=tuple(map(int, marks[t][0][6:9])), left=left[0] if left else None, spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, sub=sub, truth=truth, mark=mark, wall=wall,
+        out.append(dict(flight=flight, sight=[tuple(map(int, at.split(","))) for at in paths[t][0]], near=foes.get(t, []), trace=tuple(map(int, marks[t][0][6:9])), left=left[0] if left else None, spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, on_map=on_map, sub=sub, drift=drift, truth=truth, mark=mark, wall=wall,
                         error=math.dist(mark, truth) if mark else None, before=math.dist(wall, truth) if wall else None,
                         foe=near[1] if near else None, gap=near[0] if near else None, moved=moved))
     return out
@@ -433,7 +486,7 @@ def judge(lines, want, kinds, least):
     else:
         mine = []
         for s in shots:
-            if s["struck"] or s["solid"]:
+            if s["struck"] or s["solid"] or not s["on_map"]:
                 continue
             for foe in s["near"]:
                 gap, beyond, off = side(s, foe)
@@ -464,11 +517,25 @@ def same(a, b):
             raise ValueError(f"RAM differs first at pass {t}")
 
 
+def crossings(lines):
+    """The spans of passes in which the sight ended at a target and not at the wall behind: (first pass, passes, marks on the way)."""
+    marks, walls = table(lines, "MARK"), table(lines, "WALL")
+    spans = []
+    for t in sorted(marks):
+        near, far = marks[t][0], walls[t][0]
+        if near[6:9] != far[3:6]:
+            if not spans or spans[-1][0] + len(spans[-1][1]) != t:
+                spans.append((t, []))
+            spans[-1][1].append((near[0], near[1], near[2], far[1], far[2], *near[6:9]))
+    return spans
+
+
 def survey(places, slots, asides=(0,)):
     def one(job):
         place, slot, aside = job
+        place, *more = place.split("+")   # "PLACE+hold=N+seed=N"
         try:
-            return job, run(place, slot, aside=aside)
+            return job, run(place, slot, aside=aside, **{k: int(v) for k, v in (m.split("=") for m in more)})
         except (ValueError, subprocess.SubprocessError) as exc:
             return job, exc
     jobs = [(p, s, a) for p in places for s in slots for a in asides]
@@ -497,6 +564,8 @@ def survey(places, slots, asides=(0,)):
                 here = [tuple(map(int, r[0][1:4])) for t, r in table(lines, "PLACE").items() if min(at) <= t <= max(at)]
                 near = min((math.dist(p, q) for p in here for q in at.values()), default=-1)
                 print("  motion", *key, "passes", min(at), max(at), f"span {span:.0f} fastest {max(step, default=0):.0f} nearest {near:.0f}")
+            for first, rows in crossings(lines):
+                print("  target from", first, "passes", len(rows), "first", *rows[0], "last", *rows[-1])
             try:
                 shots = launches(lines)
             except ValueError as exc:
@@ -504,7 +573,7 @@ def survey(places, slots, asides=(0,)):
                 continue
             for s in shots:
                 fmt = lambda v: "-" if v is None else f"{v:.1f}"
-                print("  shot", s["t"], "passes", s["passes"], "end", *s["end"], "struck", s["struck"], "solid", s["solid"],
+                print("  shot", s["t"], "passes", s["passes"], "end", *s["end"], "struck", s["struck"], "solid", s["solid"], "map", int(s["on_map"]), "drift", fmt(s["drift"]),
                       "trace", *s["trace"], "left", s["left"], "spark", fmt(s["spark"]), "mark", s["mark"], "error", fmt(s["error"]), "wall-only", fmt(s["before"]), "foe", *(s["foe"] or ["-"]),
                       "gap", fmt(s["gap"]), "moved", fmt(s["moved"]))
                 if (s["error"] is None or s["error"] > 4) and sys.argv[2] != "all":
@@ -528,5 +597,5 @@ if __name__ == "__main__":
             print("no card for stage", stage, repr(exc)[:600])
             return stage
     with ThreadPoolExecutor(8) as pool:
-        lost = set(pool.map(card, [p for p in places if p not in PLACES]))
-    survey([p for p in places if p not in lost], [int(s) for s in sys.argv[3].split(",")])
+        lost = set(pool.map(card, sorted({p.split("+")[0] for p in places} - set(PLACES))))
+    survey([p for p in places if p.split("+")[0] not in lost], [int(s) for s in sys.argv[3].split(",")])
