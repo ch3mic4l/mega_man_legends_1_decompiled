@@ -8,11 +8,13 @@ from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crosshair as base
+import stage_spawns
 
 LOGS = base.BUILD / "foes"
 
@@ -198,10 +200,27 @@ PLACES = {
 CONTINUE = [(400, "START"), (700, "DOWN"), (800, "CROSS"), (1100, "CROSS"), (1300, "CROSS"), (1500, "CROSS")]
 
 
+def named_table(text, patterns, what, *_):
+    """stage_spawns.table_symbol for tables that have a name: the address comes from the overlay's ELF."""
+    found = {m for pat in patterns for m in pat.findall(text)}
+    if len(found) != 1:
+        raise stage_spawns.SetupError(f"{what}: {len(found)} candidates in the C, need one")
+    name = found.pop()
+    rows = subprocess.run(["mipsel-linux-gnu-nm", f"build/us/ovl/{what[:4]}.elf"], capture_output=True, text=True, check=True).stdout
+    at = {int(row.split()[0], 16) for row in rows.splitlines() if row.split()[-1] == name and len(row.split()) == 3}
+    if len(at) != 1:
+        raise stage_spawns.SetupError(f"{what}: {len(at)} addresses of {name} in the ELF, need one")
+    return at.pop()
+
+
 def spawn_args(stage):
-    text = subprocess.run([sys.executable, "tools/pc/stage_spawns.py", "args", str(stage), "auto"],
-                          capture_output=True, text=True, check=True, timeout=120).stdout
-    return text.split()
+    # stage_spawns knows only tables without a name (D_80...); m7-oldnames20afix1 repairs it
+    stage_spawns.ENT_RE = tuple(re.compile(p) for p in (r"SCRATCHPAD\(0x50\)\) = ([A-Z]\w*)\[", r"extra = &([A-Z]\w*)\["))
+    stage_spawns.SPAWN_RE = (re.compile(r"Stage_spawn_entry_list\(PS1_P\(\w+, ([A-Z]\w*)\["),)
+    stage_spawns.table_symbol = named_table
+    found = stage_spawns.candidates(stage_spawns.ROOT, stage)
+    pick = found[stage_spawns.AUTO_PICK.get(stage, 0)]
+    return ["--save-entry", str(pick["area"]), "--save-pos", "{x},{y},{z},{ang}".format(**pick)]
 
 
 def make_card(stage):
@@ -272,6 +291,7 @@ def launches(lines):
         while (end + 1, k) in live and live[end + 1, k][0] != 0:
             end += 1
         if end == t or (end + 1, k) in live:
+            print("  unfinished shot", t, k, "last seen", end)
             continue
         _, x, y, z, struck, solid, sub = live[end, k]
         view = list(map(int, views[t][0]))
@@ -337,6 +357,12 @@ if __name__ == "__main__":
         raise SystemExit("usage: crosshair_foes.py --survey STAGE_OR_PLACE,... SLOT,...")
     build()
     places = [int(p) if p.isdigit() else p for p in sys.argv[2].split(",")]
+    def card(stage):
+        try:
+            make_card(stage)
+        except (ValueError, OSError, stage_spawns.SetupError, subprocess.SubprocessError) as exc:
+            print("no card for stage", stage, repr(exc)[:600])
+            return stage
     with ThreadPoolExecutor(8) as pool:
-        list(pool.map(make_card, [p for p in places if isinstance(p, int)]))
-    survey(places, [int(s) for s in sys.argv[3].split(",")])
+        lost = set(pool.map(card, [p for p in places if isinstance(p, int)]))
+    survey([p for p in places if p not in lost], [int(s) for s in sys.argv[3].split(",")])
