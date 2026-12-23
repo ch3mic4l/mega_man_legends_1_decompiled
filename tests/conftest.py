@@ -30,6 +30,9 @@ SCHEDULER_PREFIXES = ("MJS_", "FARM_")
 @pytest.fixture(autouse=True)
 def no_job_allocation(monkeypatch):
     import os
+    # The one input a test needs from its job: MJS's mjswake.py (tools/mjs/run.py wait_script_input; m7-smalltools20a)
+    if os.environ.get("MJS_INPUTS") and not os.environ.get("MJSWAKE_SCRIPT"):
+        monkeypatch.setenv("MJSWAKE_SCRIPT", os.path.join(os.environ["MJS_INPUTS"], "mjswake.py"))
     for name in ALLOCATION:
         monkeypatch.delenv(name, raising=False)
     for name in [n for n in os.environ if n.startswith(SCHEDULER_PREFIXES)]:

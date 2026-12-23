@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from branches import integration_branch  # noqa: E402
 T = str(ROOT / ".team") + "/"
 OBL = None
+NAME_MAX = 100          # bytes of a task name: every file named after it stays far below the file system's 255
 LANES={
  "lane1":("mml-coder","Claude Opus 5.6","~/MML1-farmhits","farmhits"),
  "decomp":("mml-coder2","Claude Opus 5.6","~/MML1-decomp","decomp"),
@@ -143,6 +144,8 @@ def is_tool_brief(title, body, tool=None):
 
 
 def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None,planted=True,scratch=None):
+    if len(os.fsencode(name)) > NAME_MAX:
+        raise ValueError(f"name is {len(os.fsencode(name))} bytes; the limit is {NAME_MAX} bytes")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
         raise ValueError("name must be a single task slug")
     if coder is not None and coder not in CODERS:
