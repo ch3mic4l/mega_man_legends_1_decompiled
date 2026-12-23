@@ -206,3 +206,90 @@ def test_report_dropped_overlap(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="incomplete overlap") as error:
         census.report(runs)
     print(error.value)
+
+
+@pytest.mark.parametrize("fault,expected", [
+    ("warning", "manifest warning"), ("none", "not enough values"),
+    ("two", "too many values"), ("duplicate", "duplicate walk"),
+    ("reserved", "duplicate mouse"), ("missing", "incomplete capture"),
+    ("unreadable", "incomplete capture"), ("partial", "incomplete capture"),
+    ("failed", "incomplete capture"), ("valid", None),
+])
+def test_manifest_capture(tmp_path, monkeypatch, fault, expected):
+    """A stale run cannot supply a missing leg. Generated saves stop before 'at'."""
+    import sys
+    from pathlib import Path
+    from types import SimpleNamespace
+    from tools.pc import interp_census as census
+
+    root = tmp_path / "build/pc/release-check"
+    stale = root / "run-old"
+    stale.mkdir(parents=True)
+    (stale / "walk.log").write_text(ROW)
+    entries = [{"id": "walk", "frames": 1}, {"id": "save", "card": {"generate": True, "at": 3}}]
+    if fault == "duplicate":
+        entries.append(entries[0])
+    if fault == "reserved":
+        entries.append({"id": "mouse", "frames": 1})
+
+    def load(*, charged):
+        assert charged
+        return {"milestones": entries}, ["manifest warning"] if fault == "warning" else []
+
+    def replay(release, binary):
+        if fault == "none":
+            return
+        current = root / "run-new"
+        current.mkdir()
+        if fault == "two":
+            (root / "run-extra").mkdir()
+        if fault == "unreadable":
+            (current / "walk.log").mkdir()
+        elif fault != "missing":
+            (current / "walk.log").write_text(ROW)
+        (current / "save.log").write_text(ROW if fault == "partial" else ROW+"\n"+NEXT)
+        if fault == "failed":
+            raise ValueError("release replay exit 1")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setitem(sys.modules, "release_check", SimpleNamespace(load=load))
+    monkeypatch.setitem(sys.modules, "interp_probe", SimpleNamespace(run=lambda *args: (0, ROW)))
+    monkeypatch.setattr(census, "prepare", lambda: "game")
+    monkeypatch.setattr(census, "check_inputs", lambda *args: None)
+    monkeypatch.setattr(census, "replay", replay)
+    captured = {}
+    monkeypatch.setattr(census, "report", captured.update)
+    parse = census.trace
+    monkeypatch.setattr(census, "trace", lambda text, end: parse(text, 1 if end > 2 else end))
+    if expected:
+        with pytest.raises(ValueError, match=expected) as error:
+            census.main()
+        print(fault, error.value)
+    else:
+        census.main()
+        assert list(captured) == ["mouse", "quick", "opening", "walk", "save"]
+        assert captured["save"] == parse(ROW+"\n"+NEXT, 2)
+
+
+@pytest.mark.parametrize("fault", ["overlap", "play", "scene", "mouse"])
+def test_missing_population(tmp_path, monkeypatch, fault):
+    from tools.pc import interp_census as census
+
+    monkeypatch.setenv("MML_MJS_JOBS", str(tmp_path))
+    monkeypatch.setenv("MJS_JOB_ID", "capture")
+    (tmp_path / "capture").mkdir()
+    smooth = trace(ROW+"\n"+NEXT, 2)
+    play = trace(ROW+"\n"+NEXT.replace("0 1 1 -2", "0 0 1 -2"), 2)
+    cut = trace(ROW+"\n"+NEXT.replace("0 -2000", "1 0"), 2)
+    runs = {"mouse": smooth, "quick": cut, "opening": play, "scene": smooth}
+    if fault == "overlap":
+        runs["quick"] = trace(ROW+"\n"+NEXT.replace("0 -2000", "1 0").replace("-2 6", "-3 6"), 2)
+    elif fault == "play":
+        runs["opening"] = smooth
+    elif fault == "scene":
+        runs["mouse"] = runs["scene"] = play
+    else:
+        runs["mouse"] = cut
+    with pytest.raises(ValueError, match="missing overlap or capture class") as error:
+        census.report(runs)
+    print(fault, error.value)
