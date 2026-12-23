@@ -57,12 +57,15 @@ def model(events):
                 step = length - max(0, deadline - clock)
                 screen = last - 1 + Fraction(step, length)
                 picture = (2 if clock >= deadline else 1, step, length)
-            elif screen is not None and start is None and not waiting:
+            elif screen is not None and start is None:
                 picture = (3, 0, 1)
             else:
                 screen = buffers[1 - draw]
                 picture = (0, 0, 1)
             yield clock, max(last, 0), *picture, why, buffers[1 - draw], screen
+            if waiting:
+                # Displaying the buffer during loss creates no target to hold.
+                screen = None
         else:
             number, span, reason, flipped = event
             if number <= last:
@@ -198,6 +201,7 @@ def test_review_words(driver):
 
 
 def test_order_between_losses(driver):
+    compare(driver, [(0, 1, 4, False), "V", (1, 1, 1), "R", "V"])
     for prefix in ([], ["V"], ["R"], ["V", "L", "R"]):
         compare(driver, prefix + [(0, 1, 4, False), "V", "V"])
     for wait in range(5):
@@ -236,6 +240,10 @@ def test_planted(tmp_path, driver):
         with pytest.raises(AssertionError, match="expected") as bad:
             compare(mutant, events, label)
         print(bad.value.args[0])
+    stale = build(tmp_path, source.replace("pace->available = !pace->unflipped;", "pace->available = true;"))
+    with pytest.raises(AssertionError, match="expected") as bad:
+        compare(stale, [(0, 1, 4, False), "V", (1, 1, 1), "R", "V"], "stale target")
+    print(bad.value.args[0])
     backward = build(tmp_path, source.replace("frame->step = frame->count;",
                                               "frame->step = frame->count; frame->pass = 0;"))
     with pytest.raises(subprocess.CalledProcessError) as bad_probe:
