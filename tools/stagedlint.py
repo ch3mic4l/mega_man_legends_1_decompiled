@@ -12,7 +12,9 @@ It refuses a commit that ADDS a line one of these reports. Everything is read fr
 2. The same rules on the staged headers (`src/**/*.h`, `include/**/*.h`), which the two range lints do not read as changed files
    (`header_conflicts` names what a header is compared with).
 3. A `--switch` that is new in the strings of src/pc/game/pc_main.c (usage text and parser) needs a table row in
-   docs/commands/pc.md that names it in the same index. A parser or usage text in another file is not read.
+   docs/commands/pc.md that names it in the same index. An option written as anything but one plain literal is refused (`unread_options`).
+   Not read: a parser or usage text in another file, an option macro of another file given to a function that does not compare by its name, and what a copy of an argument
+   is compared with (`a = argv[i] ; strcmp(a, "x")` reads as the value of an option).
 
 A line counts when it is new at its place, as in extentlint: a changed line, a copy, a line moved to another place (a function
 moved whole and unchanged within its file, or cut into a new game file, is inherited). So an edit that makes an UNTOUCHED line
@@ -373,15 +375,88 @@ def captured(name, call):
 
 # --- the switches of pc_game -------------------------------------------------------------------------------------------------
 
+LITERAL = r'"(?:\\.|[^"\\\n])*"'
+PLAIN = re.compile(r'"[^"\\\n]*"')
+COMPARE = re.compile(r"\b\w*(?:cmp|streq|str_eq|strstr)\w*\b")          # strcmp, SDL_strncasecmp, memcmp, ...
+
+
+def code_of(text):
+    """TEXT with its lines joined at a backslash and without comments and character constants; the string literals stay."""
+    return re.sub(rf"({LITERAL})|'(?:\\.|[^'\\\n])*'|/\*.*?\*/|//[^\n]*", lambda m: m[1] or " ", text.replace("\\\n", ""), flags=re.S)
+
+
+def families(code):
+    """The option families parsed by their tail: `--jev-` of `strncmp(argv[i], "--jev-", 6)`."""
+    return set(re.findall(r'\bstrncmp\(\s*argv\[\w+\]\s*,\s*"(--[\w-]+-)"\s*,', code))
+
+
 def switches(text):
     """The `--switch` names in the string literals of pc_main.c, and those of a family parsed by its tail: with
-    `strncmp(argv[i], "--jev-", 6)`, each `strcmp(name, "log")` is `--jev-log`."""
-    code = re.sub(r'("(?:\\.|[^"\\\n])*")|\'(?:\\.|[^\'\\\n])*\'|/\*.*?\*/|//[^\n]*', lambda m: m[1] or " ", text, flags=re.S)
-    strings = re.findall(r'"((?:\\.|[^"\\\n])*)"', code)
-    found = {name for s in strings for name in SWITCH.findall(re.sub(r"\\.", " ", s))}
-    for family in re.findall(r'strncmp\(\s*argv\[\w+\]\s*,\s*"(--[\w-]+-)"', code):
-        found |= {family + tail for tail in re.findall(r'strcmp\(\s*name\s*,\s*"([\w.-]+)"', code)}
-    return found
+    `strncmp(argv[i], "--jev-", 6)`, each `strcmp(name, "log")` is `--jev-log`. What this cannot read is `unread_options`' to refuse."""
+    code = code_of(text)
+    found = {name for s in re.findall(LITERAL, code) for name in SWITCH.findall(re.sub(r"\\.", " ", s[1:-1]))}
+    return found | {family + tail for family in families(code) for tail in re.findall(r'\bstrcmp\(\s*name\s*,\s*"([\w.-]+)"\s*\)', code)}
+
+
+def call_arguments(code, at):
+    """The arguments of the call whose `(` is at AT, or None when it does not end."""
+    args, depth, start = [], 0, at + 1
+    for m in re.compile(LITERAL + r"|[()\[\]{},]").finditer(code, at):
+        ch = m[0]
+        depth += (ch in "([{") - (ch in ")]}")
+        if depth == 0 or depth == 1 and ch == ",":
+            args.append(code[start:m.start()].strip())
+            start = m.end()
+        if depth == 0:
+            return args
+    return None
+
+
+def unread_options(text):
+    """Counter of the places of pc_main.c where an option may stand that `switches` cannot read; it reads one plain literal and nothing else.
+    - A comparison (`COMPARE`): none of its arguments is one plain literal, or one holds a string that is not (joined strings, an escape); a literal that
+      begins with `--` is neither one switch nor the beginning of a family, or is not compared whole; a family's tail stands in
+      another form than `strcmp(name, "tail")`; the function is not called on the spot (`eq = strcmp`).
+    - An argument without its first letters (`argv[i] + 2`, but for a family's `name = argv[i] + 6`) or read by letter (`argv[i][2]`).
+    - A string literal with a numeric escape, one that is `--` alone, one that ends in a switch with a string or macro right after it, and one that begins
+      with `-` right after a macro."""
+    code, out = code_of(text), collections.Counter()
+    known = families(code)
+
+    def unread_call(name, args):
+        plain = [a[1:-1] for a in args if PLAIN.fullmatch(a)]
+        if not plain or any('"' in a and not PLAIN.fullmatch(a) for a in args):
+            return True
+        if known and "name" in args:
+            return name != "strcmp" or len(args) != 2 or args[0] != "name" or not re.fullmatch(r"[\w.-]+", plain[0])
+        for p in plain:
+            if p.startswith("--"):
+                family = name == "strncmp" and p in known
+                if not (family or SWITCH.fullmatch(p)) or len(args) > 2 and args[2] != str(len(p)):
+                    return True
+        return False
+    blank = re.sub(LITERAL, lambda m: '"' + " " * (len(m[0]) - 2) + '"', code)
+    for m in COMPARE.finditer(blank):
+        called = re.compile(r"\s*\(").match(code, m.end())
+        args = call_arguments(code, called.end() - 1) if called else None
+        if args is None and (called or re.search(r"(?:str|mem)\w*cmp$", m[0])):
+            out[" ".join(code[m.start():].split("\n", 1)[0].split())] += 1
+        elif args is not None and unread_call(m[0], args):
+            out[" ".join(f"{m[0]}({', '.join(args)})".split())] += 1
+    for m in re.finditer(r"(\bname\s*=\s*)?\bargv\s*\[[^\]]*\]\s*(?:\[[^\]]*\]|\+[^;\n]*)", blank):
+        if not (known and m[1] and "+" in m[0].split("]")[1]):
+            out[" ".join(m[0].split())] += 1
+    for m in re.finditer(LITERAL, code):
+        line = code.rfind("\n", 0, m.start()) + 1
+        directive = code[line:m.start()].lstrip().startswith("#")       # a macro's text ends with its line
+        before = code[line if directive else 0:m.start()].rstrip()
+        after = (code[m.end():].split("\n", 1)[0] if directive else code[m.end():]).lstrip()
+        macro = re.search(r"(\w+)$", before)
+        macro = macro and macro[1] not in ("return", "case", "else") and not re.search(r"#[ \t]*define[ \t]+\w+$", before)
+        if re.search(r"(?<!\\)(?:\\\\)*\\[0-7xuU]", m[0]) or m[0] == '"--"' or macro and m[0].startswith('"-') \
+                or re.match(r'["#A-Za-z_]', after) and re.search(r'(?<![\w-])--?[\w.-]*"$', m[0]):
+            out[m[0]] += 1
+    return out
 
 
 def documented(doc):
@@ -391,7 +466,10 @@ def documented(doc):
 
 def switch_findings(parent, tip):
     new = switches(text_at(tip, PC_MAIN)) - switches(text_at(parent, PC_MAIN)) - documented(text_at(tip, PC_DOC))
-    return {f"{PC_MAIN}: the new switch `{name}` has no row in {PC_DOC}: add a table row that names it, in this commit" for name in new}
+    unread = unread_options(text_at(tip, PC_MAIN)) - unread_options(text_at(parent, PC_MAIN))
+    return {f"{PC_MAIN}: `{place}`: this check cannot tell which option that is: compare with one plain string literal, "
+            f'`strcmp(argv[i], "--name")`: no joined strings, escape, macro or variable' for place in unread} | {
+            f"{PC_MAIN}: the new switch `{name}` has no row in {PC_DOC}: add a table row that names it, in this commit" for name in new}
 
 
 # --- the commit --------------------------------------------------------------------------------------------------------------

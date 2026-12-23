@@ -333,6 +333,20 @@ def test_a_marked_local_byte_array_passes(repo, init):
     repo.clean()
 
 
+@pytest.mark.parametrize("top,params,mark,source", [
+    ("static u8 pixels[64];\n", "StgRec *r", "", "pixels"), ("", "u8 *bytes, StgRec *r", "    /* byte buffer bytes: file bytes */\n", "bytes"),
+], ids=["buffer", "marked"])
+@pytest.mark.parametrize("line,good", [("", True), ("    (p) = (u8 *)r;\n", False), ("    p = (u8 *)r;\n", False), ("    set(&p, r);\n", False)],
+                         ids=["once", "parens", "assigned", "address"])
+def test_a_copy_of_plain_bytes(repo, top, params, mark, source, line, good):
+    """Review of m7-hooklint20afix2, finding 1."""
+    repo.stage(FILE, top + GOOD + OTHER % VIEW + f"void copy({params}) {{\n{mark}    u8 *p = {source};\n{line}    use(p[4]);\n}}\n")
+    if good:
+        repo.clean()
+    else:
+        repo.refused("use(p[4]);", "offsets a byte view")
+
+
 def test_a_shared_header_against_main(repo):
     repo.write("src/main/actor.c", "void Actor_step(u8 *rec) {\n}\n")
     repo.commit("main")
@@ -468,6 +482,63 @@ def test_a_new_switch_needs_its_row(repo):
 def test_a_family_tail_is_a_switch_and_a_comment_is_none(repo):
     text = MAIN % ("", '    if (strncmp(argv[1], "--jev-", 6) == 0 && strcmp(name, "foe") == 0) return 1; /* "--old" */\n')
     assert stagedlint.switches(text) == {"--play", "--jev-log", "--jev-foe"}
+
+
+PLAIN_OPTION = 'strcmp(argv[1], "--hook-probe") == 0'
+ROW = DOC % "| `pc_game --hook-probe` | probes |\n"
+
+
+def test_an_option_in_one_plain_literal(repo):
+    repo.write(stagedlint.PC_MAIN, MAIN % ("", ""))
+    repo.write(stagedlint.PC_DOC, DOC % "")
+    repo.commit("game")
+    repo.stage(stagedlint.PC_MAIN, MAIN % ("", f"    if ({PLAIN_OPTION}) return 1;\n"))
+    assert "cannot tell" not in repo.refused("the new switch `--hook-probe` has no row")
+    repo.stage(stagedlint.PC_DOC, ROW)
+    repo.clean()
+
+
+@pytest.mark.parametrize("top,test", [
+    ("", 'strcmp(argv[1], "--" "hook-probe") == 0'), ("", 'strcmp(argv[1], "--hook" "-probe") == 0'), ("", 'strcmp(argv[1], "--hook"\n        /* x */ "-probe") == 0'),
+    ("", 'strcmp(argv[1], "\\x2d-hook-probe") == 0'), ("", 'strcmp(argv[1], "\\55\\55hook-probe") == 0'), ("", 'strcmp(argv[1], "--hook\\-probe") == 0'),
+    ('#include "opt.h"\n', "strcmp(argv[1], HOOK_PROBE) == 0"), ('#define HOOK "--hook-probe"\n', "strcmp(argv[1], HOOK) == 0"),
+    ("", 'strcmp(argv[1], DASHES "hook-probe") == 0'), ("", "strcmp(argv[1], rows[0].name) == 0"), ("", 'strcmp(argv[1], n ? "--hook-probe" : "--x") == 0'),
+    ("", 'strcmp(argv[1] + 2, "hook-probe") == 0'), ("", "argv[1][2] == 'h'"), ("", 'strncmp(argv[1], "--hook-probe-more", 12) == 0'),
+    ("", 'strncmp(argv[1], "--hook-", 7) == 0 && strcmp("probe", name) == 0'), ("", 'strncmp(argv[1], "--hook-", 7) == 0 && strcmp(name, "pro" "be") == 0'),
+    ("", 'strncmp(arg, "--hook-", 7) == 0'), ("", 'strcmp(argv[1], "--hook+probe") == 0'), ("", 'SDL_strcasecmp(argv[1], HOOK_PROBE) == 0'),
+    ("", "same(argv[1], strcmp)"), ("#define IS(x) (strcmp(argv[1], x) == 0)\n", 'IS("--hook-probe")'), ("#define DASHES \"--\"\n", 'is(argv[1], DASHES "hook-probe")'),
+    ("", 'is(argv[1], "--hook" PROBE)'), ("", 'is(argv[1], DASH "-hook-probe")'), ("", 'is(argv[1], "\\x2d\\x2dhook")'),
+], ids=["joined", "joined-later", "joined-over-lines", "hex", "octal", "escape", "header-macro", "file-macro", "macro-and-string", "table", "branch", "tail-of-argument",
+        "letter", "beginning", "family-reversed", "family-joined", "family-of-a-copy", "odd-letter", "other-function", "handed-over", "in-a-macro",
+        "dashes-macro", "string-and-macro", "macro-and-dash", "escape-elsewhere"])
+def test_an_option_in_another_form_is_refused(repo, top, test):
+    """Review of m7-hooklint20afix2, finding 2. The row is there, so only the form can be at fault."""
+    repo.write(stagedlint.PC_MAIN, MAIN % ("", ""))
+    repo.write(stagedlint.PC_DOC, ROW + "| `--hook --x --hook-probe-more` | more |\n")
+    repo.commit("game")
+    repo.stage(stagedlint.PC_MAIN, top + MAIN % ("", f"    if ({test}) return 1;\n"))
+    err = repo.refused("compare with one plain string literal")
+    assert "has no row" not in err
+    repo.stage(stagedlint.PC_MAIN, MAIN % ("", f"    if ({PLAIN_OPTION}) return 1;\n"))
+    repo.clean()
+
+
+def test_an_old_option_in_another_form_is_left_alone_and_a_second_one_is_not(repo):
+    odd = '    if (strcmp(argv[1], "--" "play") == 0) return 1;\n'
+    repo.write(stagedlint.PC_MAIN, MAIN % ("", odd))
+    repo.commit("game")
+    repo.stage(stagedlint.PC_MAIN, MAIN % ("", "    n++;\n" + odd))
+    repo.clean()
+    repo.stage(stagedlint.PC_MAIN, MAIN % ("", odd + odd))
+    repo.refused("compare with one plain string literal")
+
+
+def test_the_options_of_pc_main_as_they_stand_are_all_read():
+    """Counted by another rule: every line of the file with a comparison of `argv` holds a `"--name"` a plain search finds, and it is a switch."""
+    text = (ROOT / stagedlint.PC_MAIN).read_text(encoding="utf-8")
+    assert not stagedlint.unread_options(text)
+    named = {part.split('"')[0] for line in text.splitlines() for part in line.split('strcmp(argv[')[1:] for part in part.split(', "', 1)[1:]}
+    assert len(named) > 60 and named <= stagedlint.switches(text), named - stagedlint.switches(text)
 
 
 def test_a_renamed_pc_main_refuses(repo):
