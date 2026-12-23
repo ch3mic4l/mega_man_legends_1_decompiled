@@ -1114,6 +1114,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | interp-pace | m7-interppace20afix2 r1: src/pc/features/interp/pace.c src/pc/features/interp/pace.h tests/interp_pace.c tests/test_interp_pace.py docs/design-2.0/interpolation.md (N5 only) | released |
 | brief-text | m7-brieftext20a r1: tools/orch/mkbrief.py, tools/orch/retro_log.py, tests/test_mkbrief.py, tests/test_retro_log.py, tests/fixtures/mkbrief/, docs/commands/orch.md, docs/claims.md; tools/orch/README.md | released |
 | pair-keys | m7-pairkeys20afix3 r1: src/pc/features/options/bindings.c tests/pc_bindings.c tests/test_pc_bindings.py (OK may follow Cross again; one-edit comparison with 2.0) | released |
+| skip-tip | m7-skipprompt20afix1 r1: `docs/claims.md` (own row), `tools/pc/release_check.py`, `tools/pc/skip_compare.py`, `tools/pc/scene_compare.py`, `tools/pc/skip_prompt_shots.py`, `tools/pc/configure_pc.py`, `tests/test_release_check.py`, `tests/test_pc_skip_prompt.py`, `tests/test_pc_skip.py`, `tests/test_scene_census.py`, `tests/test_configure_pc.py`, `docs/pc-skip.md`, `docs/commands/release.md`, `config/gate_pytest.tsv`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
