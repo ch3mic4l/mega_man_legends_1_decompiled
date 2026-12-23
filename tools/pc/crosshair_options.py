@@ -1,4 +1,5 @@
 """Live SDL crosshair trials in an MJS game-data checkout after make pc."""
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import random
@@ -23,6 +24,7 @@ SET = r"""
     if (word[0] == '%') {
         char why[128];
         if (pc_option_command(word + 1, why, sizeof(why)) < 0) exit(11);
+        pc_option_moment(PC_OPTION_ON_CLOSE);
         return 1;
     }
 """
@@ -41,13 +43,18 @@ WIDE = """
 """
 
 
-def probe(folder):
+def probe(folder, live=False):
+    watch = WATCH
+    tick = 'say("tick", visible ? "aim" : "hidden");'
+    if live:
+        watch = ACTION_WATCH + WATCH.replace("static int visible;", "").replace("visible = o->count > before;", "record_sight(o, before);")
+        tick = "action_tick();"
     source = Path("tests/pc_options_live.c").read_text()
     for old, new in [
         ("bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {", "bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {" + WIDE),
-        ("static char *words[400];", WATCH + "static char *words[800];"),
+        ("static char *words[400];", watch + "static char *words[800];"),
         ("    if (word[0] == '=')", SET + "    if (word[0] == '=')"),
-        ("    __real_pc_hook_frame();", '    __real_pc_hook_frame();\n    say("tick", visible ? "aim" : "hidden");'),
+        ("    __real_pc_hook_frame();", '    __real_pc_hook_frame();\n    ' + tick),
     ]:
         if source.count(old) != 1:
             raise ValueError(old)
@@ -142,6 +149,154 @@ def run(case):
     print(case, "PASS", len(runs[0]), "passes", len(settings), "settings")
 
 
+
+ACTION_WATCH = r"""
+#include "memmap.h"
+#include "jev_foe.h"
+extern s32 Nearobj_target[];
+extern u32 Hud_drawn_gauges[], Pool_class40_in_use;
+extern u8 Pool_class40_records[];
+
+static int sight;
+static void record_sight(PcOverlay *o, int before) {
+    sight = 0;
+    if (o->count == before) return;
+    const PcOverlayLook *last = &o->item[o->count - 1].look;
+    PcOverlayColor c = last->color;
+    if (o->count - before == 4 && last->kind == PC_OVERLAY_BOX && last->h == 9 * PC_OVERLAY_GAME_PIXEL &&
+        c.r == 255 && c.g == 255 && c.b == 255 && c.a == 255) sight = 1;
+    else if (o->count - before == 1 && last->kind == PC_OVERLAY_CROSS && last->w == 19 * PC_OVERLAY_GAME_PIXEL &&
+             c.r == 0 && c.g == 255 && c.b == 255 && c.a == 153) sight = 2;
+    else exit(14);
+}
+
+static void action_tick(void) {
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    unsigned long long hash = 14695981039346656037ULL;
+    int boss = 0;
+    s16 energy = 0;
+    for (size_t i = 0; i < PS1_RAM_SIZE; i += 8) {
+        unsigned long long word;
+        memcpy(&word, ps1ram + i, sizeof(word));
+        hash = (hash ^ word) * 1099511628211ULL;
+    }
+    if (Game_stage == 0) {
+        for (int i = 0; i < JEV_FOE_POOL3_RECORDS; i++) {
+            JevFoe foe;
+            memcpy(&foe, Pool_class40_records + i * JEV_FOE_POOL3_STRIDE, sizeof(foe));
+            if ((Pool_class40_in_use & (1u << (31 - i))) && (foe.flag & foe.mask & 1) && foe.kind == 2 && foe.life > 0)
+                boss = foe.life;
+        }
+    }
+    /* PS1-layout: the energy halfword of Splash Mine slot 11, as in jev_link.c. */
+    memcpy(&energy, &PLW_U8(0x4F4 + 8 * 11 + 6), sizeof(energy));
+    printf("playtick %u %016llx %d %d %d %d %d %d %d %d %d %d %d\n",
+           pc_hooks_frames_completed() + 1, hash, sight, Game_stage, pl->f09, pl->f174 & 0xc0,
+           Nearobj_target[0] != 0 && (Hud_drawn_gauges[0] & 2), pl->pos.x, pl->pos.z, boss, pl->f170, energy, Game_work[0]);
+    sight = 0;
+}
+"""
+
+FIELDS = "n ram sight stage act fire locked x z boss slot energy main".split()
+
+
+def action_rows(result, styled):
+    rows = []
+    for line in result.text.splitlines():
+        if not line.startswith("playtick"):
+            continue
+        _, n, digest, style, *values = line.split()
+        if int(n) != len(rows) + 1 or not re.fullmatch("[0-9a-f]{16}", digest):
+            raise ValueError(f"bad pass {len(rows) + 1}: {line}")
+        if int(style) not in (0, 1 + styled):
+            raise ValueError(f"wrong look at pass {n}: {style}")
+        rows.append(dict(zip(FIELDS, (int(n), digest, bool(int(style)), *map(int, values)), strict=True)))
+    if result.code or not rows or len(rows) != int(result.marks["end"]["pass"]):
+        raise ValueError(f"incomplete play {result.code}: {result.text[-600:]} {result.errors[-600:]}")
+    return rows
+
+
+def witnesses(case, rows, only=None):
+    if case == "death":
+        tests = {"walk": lambda r: 1351 < r["n"] <= 1381 and (r["x"], r["z"]) != (rows[1350]["x"], rows[1350]["z"]),
+                 "lock": lambda r: r["act"] == 14 and r["locked"],
+                 "turn": lambda r: r["act"] == 5,
+                 "jump": lambda r: r["act"] == 7,
+                 "fire": lambda r: r["fire"] & 128}
+    elif case == "kattelox":
+        tests = {"boss": lambda r: r["n"] > 10990 and r["stage"] == 0 and r["boss"] > 0}
+    else:
+        tests = {"mine": lambda r: r["stage"] == 5 and r["slot"] == 11 and r["fire"] & 64 and 0 <= r["energy"] < 24}
+    named = {}
+    for name, action in tests.items():
+        if only and name != only:
+            continue
+        matches = [r for r in rows if r["main"] == 3 and action(r)]
+        mark = next((r for r in matches if r["sight"]), None)
+        if not mark:
+            raise ValueError(f"missing visible {name}, action passes {len(matches)}, last {rows[-1]}")
+        named[name] = mark
+    return named
+
+
+def reject(fn, message):
+    try:
+        fn()
+    except ValueError as e:
+        if message not in str(e):
+            raise
+        print("planted fault:", str(e)[:110])
+    else:
+        raise ValueError("accepted " + message)
+
+
+def actions(game, folder, case):
+    rng = random.Random(9161)
+    if case == "death":
+        script = (f"*pad .1347 *look:1,0 .{rng.randrange(52, 58)} +2 .16 +2+1 .{rng.randrange(46, 54)} +2 .10 - .10 "
+                  f"+Down .8 +Down+X .{rng.randrange(18, 23)} - .20 Z:{rng.randrange(10, 15)} .60 "
+                  f"+A .{rng.randrange(24, 35)} - .20")
+    elif case == "kattelox":
+        script = ".10990 %controls.scheme=2.0 *look:1,0 .120"
+    else:
+        script = ".91322 %controls.scheme=2.0 *look:1,0 +E .120 - .10"
+
+    def one(styled):
+        home = folder / (case + str(styled))
+        options = ["--option", "controls.scheme=" + ("2.0" if case == "death" else "1.0")]
+        if styled:
+            options += ["--option", "controls.crosshair_color=cyan", "--option", "controls.crosshair_size=8",
+                        "--option", "controls.crosshair_opacity=60"]
+        result = play(game, home, script, "--scale", "1", "--jev-record", "--jev-log", str(home / "play.log"),
+                      "--press-file", f"config/pc_play_{case}.press", *options)
+        rows = action_rows(result, styled)
+        if styled:
+            reject(lambda: action_rows(result, False), "wrong look")
+        return rows
+
+    with ThreadPoolExecutor(2) as pool:
+        left, right = pool.map(one, (False, True))
+    twin(left, right)
+    print(case, script, len(left), "identical passes", flush=True)
+    if case == "death":
+        print("walk start", left[1350])
+    named = witnesses(case, left)
+    for name, row in named.items():
+        print(name, row, flush=True)
+        reject(lambda: witnesses(case, [dict(r, sight=False) for r in left], only=name), "missing visible " + name)
+    n = next(iter(named.values()))["n"]
+    right[n - 1]["ram"] = f"{int(right[n - 1]['ram'], 16) ^ 1:016x}"
+    reject(lambda: twin(left, right), f"first differing pass {n}:")
+    reject(lambda: twin(left, right[:-1]), "incomplete twins")
+
+
 if __name__ == "__main__":
-    for case in ("dark", "day"):
-        run(case)
+    if sys.argv[1:] == ["actions"]:
+        folder = Path("build/pc/sight/actions").resolve()
+        folder.mkdir(parents=True)
+        game = probe(folder, live=True)
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda route: actions(game, folder, route), ("attack", "death", "kattelox")))
+    else:
+        for case in ("dark", "day"):
+            run(case)
