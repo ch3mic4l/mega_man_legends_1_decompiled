@@ -24,6 +24,11 @@
  *   semi-0 .. semi-3                    a polygon, line or rectangle with bit 25 set, by the mode in force for it: a textured
  *                                       polygon's own texture-page word (bits 5-6), else the draw mode's bits 5-6
  *   mask-set, mask-check                a polygon, line, rectangle, upload or copy while GP0(E6h) bit 0 / bit 1 is set
+ *   button-cell                         a textured rectangle whose texels meet the eight button pictures of the text font: the
+ *                                       draw mode's page is the font's (VRAM 960,256) and its texel box meets columns 0-95 of
+ *                                       rows 48-59 (docs/design-2.0/glyphs.md, "Which codes are button pictures": row 4 of the
+ *                                       12x12 cells, codes 54h-5Bh; the game draws each glyph as one sprite). It finds the
+ *                                       passes a text shows a button picture in; the texture window is not applied
  * A command is counted under every kind it belongs to. The environment is the one the command meets (the tap is called before
  * the command runs).
  *
@@ -34,7 +39,8 @@
 
 enum {
     CC_POLYGON, CC_RECTANGLE, CC_FILL, CC_UPLOAD, CC_LINE, CC_POLYLINE, CC_COPY, CC_READ, CC_DITHER_POLYGON, CC_DITHER_LINE,
-    CC_WINDOW_POLYGON, CC_WINDOW_RECTANGLE, CC_SEMI_0, CC_SEMI_1, CC_SEMI_2, CC_SEMI_3, CC_MASK_SET, CC_MASK_CHECK, CC_COUNT
+    CC_WINDOW_POLYGON, CC_WINDOW_RECTANGLE, CC_SEMI_0, CC_SEMI_1, CC_SEMI_2, CC_SEMI_3, CC_MASK_SET, CC_MASK_CHECK, CC_BUTTON_CELL,
+    CC_COUNT
 };
 
 /* the kind's name in the table, NULL past the list */
@@ -43,6 +49,10 @@ const char *classcensus_name(int kind);
 /* The kinds of one GP0 command (its first word `word0`; `tpage_word` the word that holds a textured polygon's texture page, read
  * only for one) under the drawing environment `env` (the six GP0(E1h..E6h) words): a bit per kind, 1u << CC_*. */
 u32 classcensus_kinds(u32 word0, u32 tpage_word, const u32 *env);
+
+/* Whether the GP0 command `words` (`count` words) is of the kind button-cell under the environment `env`: the one kind that reads
+ * more of a command than classcensus_kinds gets. */
+int classcensus_button_cell(const u32 *words, u32 count, const u32 *env);
 
 /* Starts the census: clears its counts and takes the tap. `pass` gives the frame loop's pass (NULL: 0). -1 with a message when
  * one is already live. */

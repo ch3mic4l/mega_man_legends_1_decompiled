@@ -73,6 +73,17 @@ static void rect(u32 cmd) {
     gpu_soft_gp0(w, n);
 }
 
+/* a textured rectangle at texel (u, v): `cmd` 64h (the size w x h), 74h (8x8), 7Ch (16x16; w and h are not sent) */
+static void sprite(u32 cmd, u32 u, u32 v, u32 w, u32 h) {
+    u32 wd[4], n = 0;
+
+    wd[n++] = (cmd << 24) | 0x808080u;
+    wd[n++] = xy(2, 2);
+    wd[n++] = (v << 8) | u;
+    if (((cmd >> 3) & 3u) == 0) wd[n++] = xy(w, h);
+    gpu_soft_gp0(wd, n);
+}
+
 static void line(u32 cmd) {
     u32 w[3] = {(cmd << 24) | 0x808080u, xy(1, 1), xy(9, 9)};
 
@@ -134,6 +145,17 @@ static void play(int steal) {
     flip();                         /* pass 107 */
     gpu_soft_gp0(copy, 4);          /* copy */
     gpu_soft_gp0(up, 4);            /* upload */
+    gp0(0xE100001Fu);               /* the text font's page (960,256): its eight button pictures are texels 0-95 x 48-59 */
+    sprite(0x64, 0, 48, 12, 12);    /* rectangle, button-cell: the cell of code 54h */
+    sprite(0x64, 96, 48, 12, 12);   /* rectangle: the ninth cell of the row */
+    sprite(0x64, 84, 60, 12, 12);   /* rectangle: the row below */
+    sprite(0x64, 90, 40, 12, 12);   /* rectangle, button-cell: its box ends inside the last cell */
+    gp0(0xE100000Fu);
+    sprite(0x64, 0, 48, 12, 12);    /* rectangle: the page above the font's (960,0) */
+    gp0(0xE100001Fu);
+    sprite(0x7C, 0, 40, 0, 0);      /* rectangle, button-cell: 16x16 from row 40 reaches row 48 (8x8 would end at row 47) */
+    sprite(0x74, 0, 30, 0, 0);      /* rectangle: 8x8 from row 30 ends at row 37 (16x16 would end at row 45) */
+    gp0(0xE1000000u);
 }
 
 static void setup(void) {

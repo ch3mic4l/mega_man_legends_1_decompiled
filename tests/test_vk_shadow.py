@@ -109,7 +109,8 @@ NOT_JUDGED = {"upload": "seen in 2 commands, none in a compared call", "window-p
               "line": "not seen", "semi-0": "semi-transparency mode 0: not seen (no verdict)",
               "semi-2": "semi-transparency mode 2: seen in 4 commands, none in a compared call (no verdict)",
               "mask-check": "mask bit checked while drawing: not seen (no verdict)",
-              "dither-line": "dithered lines: seen in 0 commands, judged in 1 compared calls"}
+              "dither-line": "dithered lines: seen in 0 commands, judged in 1 compared calls",
+              "button-cell": "the switch's report does not name this kind"}
 
 
 def test_a_kind_is_judged_only_by_a_compared_row_or_its_own_judged_line():
@@ -145,6 +146,7 @@ def test_the_kinds_section_of_the_moments_file(tmp_path):
                          ("shadow_kinds:\n  power-on: []\n", "not a list of kinds"),
                          ("shadow_kinds:\n  power-on: line\n", "not a list of kinds"),
                          ("shadow_kinds:\n  power-on: [line, line]\n", "each named once"),
-                         ("shadow_kinds:\n  power-on: [lines]\n", "'lines' is not a kind of the class census")):
+                         ("shadow_kinds:\n  power-on: [lines]\n", "'lines' is not a kind of the class census"),
+                         ("shadow_kinds:\n  power-on: [line, button-cell]\n", "'button-cell' is a kind the switch's report does not name")):
         with pytest.raises(vs.rf.SetupError, match=why):
             vs.load_kinds(scenes(tmp_path, section), {"power-on"})

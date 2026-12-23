@@ -22,7 +22,7 @@
 
 static const char *const names[CC_COUNT] = {
     "polygon", "rectangle", "fill", "upload", "line", "polyline", "copy", "read", "dither-polygon", "dither-line",
-    "window-polygon", "window-rectangle", "semi-0", "semi-1", "semi-2", "semi-3", "mask-set", "mask-check",
+    "window-polygon", "window-rectangle", "semi-0", "semi-1", "semi-2", "semi-3", "mask-set", "mask-check", "button-cell",
 };
 
 typedef struct {
@@ -109,7 +109,7 @@ static void tap(int what, const u32 *words, u32 count, void *user) {
         tpage = at < count ? words[at] : 0;
     }
     gpu_soft_env(&env);
-    kinds = classcensus_kinds(words[0], tpage, env.e);
+    kinds = classcensus_kinds(words[0], tpage, env.e) | (classcensus_button_cell(words, count, env.e) ? 1u << CC_BUTTON_CELL : 0u);
     if (kinds == 0) {
         return;
     }
@@ -177,6 +177,25 @@ int classcensus_write(FILE *f, const char *leg) {
     }
     fprintf(f, "# end rows=%d\n", CC_COUNT);
     return ferror(f) ? -1 : 0;
+}
+
+int classcensus_button_cell(const u32 *words, u32 count, const u32 *env) {
+    u32 cmd = words[0] >> 24;
+    u32 size = (cmd >> 3) & 3u;
+    u32 u, v, w, h;
+
+    if ((cmd >> 5) != 3 || (cmd & 0x04u) == 0 || count < (size == 0 ? 4u : 3u)) {
+        return 0;
+    }
+    if ((env[0] & 0x1Fu) != 0x1Fu) {            /* the page at VRAM x 960 (15 * 64), y 256 */
+        return 0;
+    }
+    u = words[2] & 0xFFu;
+    v = (words[2] >> 8) & 0xFFu;
+    w = size == 0 ? words[3] & 0x3FFu : size == 1 ? 1u : size == 2 ? 8u : 16u;
+    h = size == 0 ? (words[3] >> 16) & 0x1FFu : w;
+    /* the eight cells: texel columns 0-95, rows 48-59 */
+    return w != 0 && h != 0 && u < 96u && v < 60u && v + h > 48u;
 }
 
 #ifdef CLASSCENSUS_NO_WRITER

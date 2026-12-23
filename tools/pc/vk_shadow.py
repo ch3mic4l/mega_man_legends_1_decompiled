@@ -34,7 +34,7 @@ committed; `--pictures DIR` copies them (off/, vulkan/) to a folder outside the 
 
 `shadow_kinds:` (m7-shadowscope20a), an optional section of the moments file: for a group (a card's name, or `power-on`) the kinds
 of drawing its shadow run must have JUDGED, by the names of the class census (tools/pc/vk_classcensus.py: `dither-polygon`,
-`window-rectangle`, `line`, `copy`, `semi-2`, `mask-check`, ...). A kind is judged when the switch's report has a row of it with
+`window-rectangle`, `line`, `copy`, `semi-2`, `mask-check`, ...; not `button-cell`, which the switch's report does not name). A kind is judged when the switch's report has a row of it with
 `compared=` above 0 (the kinds a row names) or its line `...: seen in N commands, judged in M compared calls` (the semi-transparency
 modes, the mask bit, dithered lines). `read` is the one kind that is never compared (a read's answer is the original renderer's in
 shadow mode): it is required as seen and named. A required kind the run did not judge fails the run: a scene picked for a kind proves
@@ -148,7 +148,10 @@ ROW_KINDS = {
     "window-polygon": (range(0x20, 0x40), " under a texture window"),
     "window-rectangle": (range(0x60, 0x80), " under a texture window"),
 }
-assert set(ROW_KINDS) | set(FEATURE_LINES) | {"read"} == set(vk_classcensus.KINDS)
+# kinds of the census the switch's report has no row or line of: they find a scene, they cannot be required of a shadow run
+CENSUS_ONLY = {"button-cell"}
+assert set(ROW_KINDS) | set(FEATURE_LINES) | {"read"} | CENSUS_ONLY == set(vk_classcensus.KINDS)
+assert not CENSUS_ONLY & (set(ROW_KINDS) | set(FEATURE_LINES) | {"read"})
 
 
 def kind_judged(kind, lines):
@@ -164,6 +167,8 @@ def kind_judged(kind, lines):
         if len(got) == 1 and re.search(r": seen in [1-9]\d* commands, judged in [1-9]\d* compared calls$", got[0]):
             return None
         return got[0].removeprefix("gpu_select: shadow: ") if len(got) == 1 else f"{len(got)} lines for `{name}`"
+    if kind in CENSUS_ONLY:
+        return "the switch's report does not name this kind"
     codes, tail = ROW_KINDS[kind]
     seen = 0
     for ln in lines:
@@ -192,6 +197,9 @@ def load_kinds(path, labels):
         for kind in kinds:
             if kind not in vk_classcensus.KINDS:
                 raise rf.SetupError(f"{path}: shadow_kinds: {label}: {kind!r} is not a kind of the class census")
+            if kind in CENSUS_ONLY:
+                raise rf.SetupError(f"{path}: shadow_kinds: {label}: {kind!r} is a kind the switch's report does not name: "
+                                    "it cannot be required")
     return section
 
 
