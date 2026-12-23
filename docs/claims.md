@@ -1067,6 +1067,13 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gatecut20a r1: tools/commitgate.py, tests/test_commitgate.py: cap commitgate snapshot logs and fail closed on cut logs (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-gatecut20afix1 r1: m7-gatecut20afix1 r1: tools/commitgate.py, tests/test_commitgate.py: refuse green attribution from cut logs (local test: lane tip (orchestrator)) | released |
 | pair-keys | m7-pairkeys20afix2 r1: src/pc/features/options/bindings.c tests/pc_bindings.c tests/test_pc_bindings.py (protect OK inputs) | released |
+| evid-name | m7-evidnamep3afix1 r1: tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md; local test: lane tip (orchestrator); tools/pytestargs.py | released |
+| lane4 | m7-evidnamep3a r1: tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md | released |
+| evid-name | m7-evidnamep3afix2 r1: tools/pytestargs.py, tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
+| evid-name | m7-evidnamep3afix3 r1: tools/pytestargs.py, tests/test_filenames.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
+| review-tree | m7-reviewtree20a r1: tools/orch/report_tree.py, config/servbot.yaml, tests/test_servbot_config.py, tests/test_revlint_job.py, tests/test_report_tree.py, config/gate_pytest.tsv, docs/commands.md, docs/commands/orch.md, docs/claims.md | released |
+| review-tree | m7-reviewtree20afix1 r1: tools/orch/report_tree.py, tests/test_report_tree.py, docs/claims.md | released |
+| wait-out | m7-waitout20a r1: m7-waitout20a r1 (mml-m7-waitout20a-r1, 2026-12-23, BASE `116dfa498f`): `docs/claims.md` (own row), `config/servbot.yaml` (`review_rangelint_wait` and `review_lint_wait` only), `docs/lane-rules.md` (Reviewer rules Lean reviews), `docs/team.md` (Review range-lint batch), `tests/test_servbot_config.py`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

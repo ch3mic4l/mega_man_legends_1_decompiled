@@ -172,8 +172,9 @@ web:
 # review starts, master's reportlint checks the report; a failure sends the task back to its lane with the output (2 retries, then failed).
 # It starts on `servbot done` (a Claude coder is never reaped from an idle pane: Servbot m7-slpre1) or, for a Codex/agy coder, on the reap.
 # Absolute paths: master's reportlint and venv, so a lane tree that has not merged master yet cannot break it.
+# {report-tree} is report_tree.py {tree} token escaped for Servbot (which validates {word}).
 pre_review:
-  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/reportlint.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}", "--pre-review"]
+  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/orch/report_tree.py", "{report}", "{worktree}", "--", "/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/reportlint.py", "{report}", "--brief", "{brief}", "--tree", "{report-tree}", "--pre-review"]
   retries: 2
   timeout: 300
 # Review lint (m7-slmjs1 item 1a, Servbot b386a8d; turned on by m7-slmjs2): when a review is given out, the dispatcher submits the REVIEWED
@@ -183,7 +184,7 @@ pre_review:
 # GAP line when the submit ends): the push in publish() took 2.5-14 min and held every dispatch. Tracked here, not in the overlay: the overlay's keys
 # stay {panes, prompt_extra, tips, pre_review} (tests/test_servbot_config.py).
 review_lint:
-  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}", "--tree", "{worktree}"]
+  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/orch/report_tree.py", "{report}", "{worktree}", "--", "/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}", "--tree", "{report-tree}"]
   timeout: 600
   job: 'reportlint-job: MJS job (\S+)'
 # Reviewer range-lint batch (m7-revlintbatch1, RETRO1216-Q1 (a), user 2026-12-16; inert until Servbot has `review_rangelint`, Servbot branch
@@ -193,13 +194,13 @@ review_lint:
 # exit code and last lines; `MJS GAP:` lines for anything missing). The reviewer reads that file (docs/lane-rules.md "Lean reviews"). The
 # timeout covers the submit (publish push), the job and the script's own 3600 s wait.
 review_rangelint:
-  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{worktree}", "--out", "{out}", "--review", "{review}"]
+  command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/orch/report_tree.py", "{report}", "{worktree}", "--", "/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{report-tree}", "--out", "{out}", "--review", "{review}"]
   timeout: 5400
   job: 'revlint-job: MJS job (\S+)'
   # Reuse identity (m7-revlintbatch1fix2, review P2): before Servbot reuses an earlier run of this review it runs this command and keys
   # reuse by its output, `revlint-range: BASE_SHA HEAD_SHA` (the same review_range() the batch uses), so a named end of the report's range
   # that moved (`B..candidate`, a symbolic BASE) starts a new run; a failed resolve never reuses.
-  identity: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{worktree}", "--resolve"]
+  identity: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/orch/report_tree.py", "{report}", "{worktree}", "--", "/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{report-tree}", "--resolve"]
 # Start at done, wait with one waiter (m7-retrotool34, retro 2026-12-18 #3; Servbot branch m7-retrotool34). The dispatcher starts the batch above
 # on its first pass after the coder's `servbot done` (a review waits on the task, its pre-review check passed), not when it gives the review out;
 # the review prompt names ONE waiter on the batch's MJS job (the id in the file's PENDING note, `pending_job`) instead of the one-time
@@ -207,14 +208,14 @@ review_rangelint:
 # yourself (never a hang). A sibling key on purpose: a Servbot without these options keeps an unknown top-level key but refuses unknown keys
 # inside review_rangelint, so this may land before the Servbot branch (then it is inert: the old pid wait).
 review_rangelint_wait:
-  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "{job}"]
+  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "--out", "/dev/null", "{job}"]
   pending_job: '^state: PENDING: MJS job (\d{6}-\d{6}-[0-9a-f]{6})\b'
 # The report lint at done too (m7-retrotool35, retro 2026-12-18 #3 and 12-19; Servbot branch m7-retrotool35): the dispatcher starts `review_lint`
 # above on its first pass after the coder's `servbot done`, beside the range-lint batch, and with this waiter the review prompt waits on its MJS job
 # (the `job:` id the submit prints; `pending_job` defaults to review_lint's `job` regex) with ONE mjswake instead of the submit's pid. A failed submit
 # stays an `MJS GAP:` line in the prompt and the review still goes out. Inert on a Servbot without that branch (it already accepts this key).
 review_lint_wait:
-  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "{job}"]
+  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "--out", "/dev/null", "{job}"]
 # Job verdict (m7-slmjs2 part 1b, the slmjs1 report's entry 4a; Servbot branch m7-slmjs2 4556cd2, inert until Servbot has it: it keeps unknown
 # keys): a parked task's MJS waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) prints `ID done ...`; the watcher reads that
 # job's log and the resume prompt's result line becomes its gate verdict (`gate: N/M passed`) instead of `exit 0`.
