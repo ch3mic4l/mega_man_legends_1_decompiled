@@ -131,7 +131,7 @@ images). "As the test gives it" is what `fsrtest` proved working.
 
 | Input | What the kit wants | As the test gives it | From our renderer |
 |---|---|---|---|
-| Colour | the 3D picture at render size, before the 2D layer; any colour format. Without flags: linear, 0 to 1. A gamma-encoded picture sets `FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE` at creation and `FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB` per dispatch | `R8G8B8A8_UNORM`, no flags | the presenter's 3D image (plan item 3); PS1 colours are display-referred: use the non-linear flags (to be tried in U2-3) |
+| Colour | the 3D picture at render size, before the 2D layer; any colour format. Without flags: linear, 0 to 1. A gamma-encoded picture sets `FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE` at creation and `FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB` per dispatch | `R8G8B8A8_UNORM`, no flags | the presenter's 3D image (plan item 3); PS1 colours are display-referred: see U2-3 below for the actual provider behaviour |
 | Depth | one channel at render size; default 0 = near, 1 = far, finite far plane (flags exist for inverted and infinite) | `R32_SFLOAT`, 0 near to 1 far, near 0.1, far 100 | **P4** (the depth attachment written from the R2 record). The PS1 has no near and far plane: U2-2 fixes a mapping from the GTE's `SZ` (16-bit) to 0..1 and the two numbers passed as `cameraNear` and `cameraFar` |
 | Motion vectors | two channels at render size (or display size with a flag): where the surface was in the previous frame **minus** where it is now, multiplied by `motionVectorScale` to give pixels of the render size; without jitter unless `..._JITTER_CANCELLATION` is set | `R32G32_SFLOAT`, in pixels, scale (1, 1), no jitter | **P6** (the velocity attachment: the same R2 vertex key in two frames). `R16G16_SFLOAT` is enough. Primitives without a record: zero |
 | Jitter | a sub-pixel offset of the projection per frame, in pixels, from `ffxQuery` (a Halton(2, 3) sequence, `8 x (display width / render width)^2` phases: 32 at 2x, 18 at 1.5x); the same numbers go into `jitterOffset` | the picture is moved by (jx, jy): the pixel centre samples the unjittered position (x + 0.5 - jx, y + 0.5 - jy), y down | plan item 5: an offset pair in the push constants, 3D primitives only, never in the game's GTE result. The sign convention above is the one that scored; a wrong sign blurs, which the test's scores would show |
@@ -243,3 +243,30 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
   is never reached on a discrete GPU is read from the code, not yet seen on one.
 - **Scores on game pictures.** The synthetic scene is ray-cast (a checkered floor, a striped wall, a sphere); it
   proves the inputs' conventions, not how the game's flat-shaded, low-resolution-texture pictures gain. U2-4 measures that.
+
+## U2-3. Display colours
+
+The pinned kit declares two bits in `Kits/FidelityFX/upscalers/include/ffx_upscale.h` (57, 64, 80, 111).
+Bit 8 at creation means perceptual colour. Bit 1 at dispatch specifies sRGB. Neither pinned provider
+uses the pair for colour conversion. Paths below are relative to `Kits/FidelityFX/upscalers/fsr3/`.
+
+| Provider | Creation and upscale dispatch | Shader input |
+|---|---|---|
+| 2.3.4 | `internal/ffx_provider_fsr2.cpp:30-49,96,287-319` drops bit 8 and copies no dispatch flags. Line 336 belongs to reactive mask generation. | `include/gpu/fsr2/ffx_fsr2_depth_clip.h:207-217` assumes linear RGB, loads it and applies exposure preparation before YCoCg. |
+| 3.1.6 | `internal/ffx_provider_fsr3upscale.cpp:32-51,104,393-403` drops bit 8 and forwards only the debug view bit. Line 421 is for reactive masks. | `include/gpu/fsr3upscaler/ffx_fsr3upscaler_prepare_inputs.h:127-134` assumes linear RGB and computes luma directly from loaded channels. |
+
+`--colour all` starts fresh histories for raw display bytes (UNORM), the same bytes with both flags,
+and explicit sRGB decoding to RGBA32F with one sRGB encoding after float readback. This avoids shadow
+quantisation in an intermediate linear byte buffer. The flagged run checks the descriptors and compares
+every RGB byte on every frame against raw. A difference calls for a new provider audit.
+
+The four synthetic views use hard-edged tiles, a dark palette, bright lamps on dark surfaces and a ramp
+across texels. Night and ramp use the 4×4 signed offsets before truncation to five bits
+(`src/pc/gpu/vk/shaders/prim.frag:39,140-142,241`). The test uses a cell per pixel in each grid.
+The scaled renderer can instead anchor dither to original pixels. Its 4× drawing still blends and clamps
+channel codes directly (`prim.frag:219-243`). Thus **encoded** is the closer reference for averaging
+its samples. A 4× draw alone does not perform a 16-sample resolve. **Light** assumes an sRGB display,
+decodes each sample, averages in linear light and re-encodes. Both use the same 4×4 subpixel positions
+at output resolution and score in display RGB. Bilinear uses an unjittered input. Flicker is the mean
+absolute change in 8-bit RGB across every adjacent pair including warm-up, zero for still bilinear.
+The cut is on the last frame with history reset.
