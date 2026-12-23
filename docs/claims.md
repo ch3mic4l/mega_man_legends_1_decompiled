@@ -1117,6 +1117,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | hook-lint | m7-hooklint20afix2 r1: m7-hooklint20afix2 r1 (base 8f3b24c605; carries m7-hooklint20a, m7-hooklint20afix1 and two commits of m7-flaketest1fix1): `docs/claims.md` (own row), `.githooks/pre-commit`, `tools/extentlint.py`, `tools/stagedlint.py` (new), `tools/xdeclcheck.py`, `tools/lint_accepted.py`, `tools/orch/mergetests.py`, `tests/test_extentlint.py`, `tests/test_stagedlint.py` (new), `tests/test_xdeclcheck.py`, `tests/test_orch_mergetests.py`, `config/gate_pytest.tsv`, `docs/commands.md`, `docs/commands/lints.md`, `docs/commands/reports.md`, `docs/lane-rules.md`, `docs/extentlint-known-gaps.md`; local test: lane tip (orchestrator) | released |
 | hook-lint | m7-hooklint20afix3 r1: m7-hooklint20afix3 r1 (base f044aa62db): `docs/claims.md` (own row), `tools/extentlint.py`, `tools/stagedlint.py`, `tests/test_extentlint.py`, `tests/test_stagedlint.py`, `docs/extentlint-known-gaps.md`, `docs/commands/lints.md`, `docs/commands/reports.md`; local test: lane tip (orchestrator) | released |
 | fsr-colour | m7-fsrcolour20a r1: tools/pc/fsr/ tests/test_fsr_sdk.py docs/commands/pc.md docs/design-2.0/upscalers-plan.md | released |
+| fsr-colour | m7-fsrcolour20afix1 r1: tools/pc/fsr/fsrtest.cpp docs/design-2.0/upscalers-plan.md | live |
 
 ## Coordination point: `game_80037534.c`
 
