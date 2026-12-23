@@ -74,6 +74,7 @@ import farm_gate
 import filenames
 import gitrec
 import pathroot
+import pytestargs
 
 HEADER = "# checksummary: record v1"
 HEADER_END = "# ---"
@@ -144,25 +145,25 @@ def _output_name(key, check, label, *, legacy=False):
             raise ValueError("expected a base or tip label")
         original, check = check, check_name(check)
         paths = []
-        selections = pytest_selections(original)
         # Standard tool and test paths spell the canonical check. Keep the
-        # positions of nonstandard paths even in a multi-file pytest run.
+        # positions of nonstandard paths even in a multi-file pytest run. The
+        # selections and folders of a pytest run are in the canonical check.
         if "/" in original:
             try:
                 words = shlex.split(original)
             except ValueError:
                 words = [original]
-            words = _strip_wrappers(words)
-            if words[:1] == ["pytest"] or (words and words[0].endswith("/pytest")):
-                words = words[1:]
+            scope = pytestargs.scope_of(original)
+            if scope:
+                words = scope.files
             paths = [(i, w) for i, w in enumerate(words) if "/" in w
                      and not re.fullmatch(r"(?:tests/test_\w+|tools/\w+)\.py", w)]
     slug = re.sub(r"[^A-Za-z0-9]+", "-", check).strip("-")
     if legacy:
         return filenames.cap(f"{key}-{slug}", tail, limit=filenames.LEGACY_CAP)
     stem = f"{key}-{slug or 'check'}"
-    if paths or selections:
-        return filenames.cap(stem, tail, identity="\0".join((key, check, repr(paths), repr(selections), label or "")))
+    if paths:
+        return filenames.cap(stem, tail, identity="\0".join((key, check, repr(paths), label or "")))
     if check.isascii() and (check.isalnum() or check in ("git diff --check", "make hygiene") or check in {kind for kind, _, _ in SUMMARY_PATTERNS}):
         return filenames.cap(stem, tail)
     return filenames.cap(stem, tail, identity="\0".join((key, check, label or "")))
@@ -221,6 +222,8 @@ def check_name(name):
         return CHECK_ALIASES.get(low) or CHECK_ALIASES[bare]
     if re.fullmatch(r"(?:\S+/)?tests/test_\w+\.py", n):          # `--check tests/test_x.py` is the brief's `pytest test_x`
         return "pytest " + n.rsplit("/", 1)[1][:-3]
+    if pytestargs.canonical(str(name)):
+        return pytestargs.canonical(str(name))
     if low.startswith(("make ", "git ", "nice ", "servbot ")) or "/" in low:
         try:
             return kind_of_command(n) or n
@@ -274,132 +277,36 @@ def failed_closed(fields, body):
     return None
 
 
-def _strip_wrappers(words):
-    """Strip leading nice/env/VAR=... and python [-m] wrappers without touching pytest's own -m flag."""
-    w = list(words)
-    while w:
-        if w[0] in ("nice", "env") or re.fullmatch(r"[A-Z_]+=\S*", w[0]):
-            w.pop(0)
-        elif w[0] in ("python3", "python") or w[0].endswith("/python"):
-            w.pop(0)
-            while w and w[0] == "-q":
-                w.pop(0)
-            if w and w[0] == "-m":
-                w.pop(0)
-        else:
-            break
-    return w
-
-
-def _parse_pytest_args(args):
-    """(test_paths, selections) from pytest arguments. Selections are (-k, v), (-m, v), (--deselect, v), or (::, node)."""
-    test_paths, selections = [], []
-    i = 0
-    while i < len(args):
-        w = args[i]
-        if w in ("-k", "-m", "--deselect"):
-            val = args[i + 1] if i + 1 < len(args) else ""
-            selections.append((w, val))
-            i += 2 if i + 1 < len(args) else 1
-            continue
-        if w.startswith(("-k=", "-m=", "--deselect=")):
-            flag, val = w.split("=", 1)
-            selections.append((flag, val))
-            i += 1
-            continue
-        if len(w) > 2 and w[:2] in ("-k", "-m"):
-            selections.append((w[:2], w[2:]))
-            i += 1
-            continue
-        if "::" in w and not w.startswith("-"):
-            file_part = w.split("::", 1)[0]
-            if file_part.endswith(".py"):
-                test_paths.append(file_part)
-            selections.append(("::", w))
-            i += 1
-            continue
-        if w.endswith(".py") and not w.startswith("-"):
-            test_paths.append(w)
-        i += 1
-    return test_paths, selections
-
-
-def pytest_selections(text):
-    """Selection tuples [(-k|-m|--deselect|::, value)] of a pytest check or command string; [] otherwise."""
-    if not text:
-        return []
-    try:
-        words = shlex.split(text) if isinstance(text, str) else list(text)
-    except ValueError:
-        words = str(text).split()
-    words = _strip_wrappers(words)
-    if not words or not (words[0] == "pytest" or words[0].endswith("/pytest")):
-        return []
-    return _parse_pytest_args(words[1:])[1]
-
-
-def pytest_files(kind):
-    """Test stems listed in a canonical `pytest ...` check name, excluding selection flags and their arguments."""
-    try:
-        words = shlex.split(kind) if isinstance(kind, str) else list(kind)
-    except ValueError:
-        words = str(kind).split()
-    if not words or words[0] != "pytest":
-        return []
-    out, i = [], 1
-    while i < len(words):
-        w = words[i]
-        if w in ("-k", "-m", "--deselect"):
-            i += 2
-            continue
-        if w.startswith(("-k", "-m", "--deselect=")) or w.startswith("-"):
-            i += 1
-            continue
-        if "::" in w:
-            w = w.split("::", 1)[0]
-        out.append(Path(w).stem if w.endswith(".py") else w)
-        i += 1
-    return out
-
-
 def command_input(words):
-    """The check input string derived from COMMAND when --check is omitted: keeps test paths and selections
-    (and nonstandard tool paths) so distinct runs never share a record file or input key."""
-    stripped = _strip_wrappers(words)
-    if not stripped:
+    """The check COMMAND runs when --check is omitted, with the paths and selections as typed, so that distinct runs never share
+    a record: a pytest command keeps every word of it, another tool outside tools/ its path."""
+    inner, _env, _gaps = pytestargs.unwrap(words)
+    if not inner:
         return None
-    if stripped[0] == "pytest" or stripped[0].endswith("/pytest"):
-        test_paths, selections = _parse_pytest_args(stripped[1:])
-        node_files = {val.split("::", 1)[0] for flag, val in selections if flag == "::"}
-        parts = ["pytest", *(p for p in test_paths if p not in node_files)]
-        for flag, val in selections:
-            if flag == "::":
-                parts.append(val)
-            else:
-                parts.extend([flag, val])
-        return shlex.join(parts)
-    if "/" in stripped[0] and not re.fullmatch(r"tools/\w+\.py", stripped[0]) and stripped[0] not in ("make", "git"):
-        return stripped[0]
+    if pytestargs.is_pytest(inner[0]):
+        return shlex.join(words)
+    if "/" in inner[0] and not re.fullmatch(r"tools/\w+\.py", inner[0]):
+        return inner[0]
     return kind_of_command(words)
 
 
 def kind_of_command(cmd):
     """The check a command line runs, by the same name the brief and the retained output use: `make check`, `git diff --check`,
     `formlint`, `namepreflight --evidence`, `pytest test_a test_b`, ...; None for an empty command."""
-    words = _strip_wrappers(shlex.split(cmd) if isinstance(cmd, str) else list(cmd))
+    typed = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
+    words, _env, gaps = pytestargs.unwrap(typed)
     if not words:
         return None
+    if gaps:
+        return shlex.join(typed)              # a pytest run behind a wrapper the reader does not know: no known check
     if words[0] == "make" and len(words) > 1:
         return "farm" if farm_command(words[1]) else f"make {words[1]}"
     if Path(words[0]).name == "servbot" and "farmtest" in words:
         return "farm"                    # `servbot job launch --kind command --type farmtest ...` runs pc-check,pc-test-farm
     if words[0] == "git" and len(words) > 1:
         return "git diff --check" if words[1] == "diff" and "--check" in words else f"git {words[1]}"
-    if words[0] == "pytest" or words[0].endswith("/pytest"):
-        test_paths, selections = _parse_pytest_args(words[1:])
-        tests = [Path(w).stem for w in test_paths]
-        sel_parts = [f"{flag} {shlex.quote(val)}" if flag != "::" else shlex.quote(val) for flag, val in selections]
-        return " ".join(["pytest", *tests, *sel_parts])
+    if pytestargs.is_pytest(words[0]):
+        return pytestargs.scope_of(typed).name()
     stem = Path(words[0]).stem
     if stem == "namepreflight":
         for flag in ("--evidence", "--skipped"):
@@ -434,7 +341,7 @@ def brief_required(brief_text):
             if re.match(r"\s*Tested:", cmd):
                 k = "farm"                     # the brief's `Tested: <sha> (group <id>, PASS ...)` form: the farm's own line
             elif re.fullmatch(r"\s*tests/\S+\.py\s*", cmd):
-                k = f"pytest {Path(cmd.strip()).stem}"
+                k = kind_of_command(f"pytest {cmd}")
             elif farm_command(cmd):
                 k = "farm"
             else:
@@ -512,6 +419,28 @@ def lane_refs_of(text):
     return out
 
 
+def pytest_gap(kind, fields):
+    """Why the record header FIELDS of a pytest check KIND is no evidence for it: a word the reader cannot place, a typed check
+    that is not the header's, or a command that runs less than the check says (tools/pytestargs.py); None when there is no reason,
+    or when KIND is no pytest check. A gate section's command is the whole gate's: its name is the marker's."""
+    if not kind or not pytestargs.scope_of(kind):
+        return None
+    typed = fields.get("input") or kind
+    try:
+        words = [] if fields.get("gate section") else shlex.split(fields.get("command") or "")
+    except ValueError as e:
+        return f"its command cannot be split into words: {e}"
+    why = pytestargs.mismatch(path_check(typed), words) or pytestargs.mismatch(kind, [])
+    if not why and check_name(typed) != kind:
+        why = f"the check typed as `{typed}` is `{check_name(typed)}`, not `{kind}`"
+    return why
+
+
+def path_check(text):
+    """TEXT, with the one-file form `a/tests/test_x.py` written as the pytest run it stands for."""
+    return f"pytest {text}" if re.fullmatch(r"(?:\S+/)?tests/test_\w+\.py", text or "") else text
+
+
 def parse_output(path, text, tree=None, rng=None):
     """Every field one retained output gives, from the same run: {path, kind, label, command, exit, rev, range, lane_refs, line,
     count, recorded, runs, notes}. A field the file does not record is None (printed `unrecorded`)."""
@@ -571,6 +500,10 @@ def parse_output(path, text, tree=None, rng=None):
         label_from = None if not label else "revision" if rev and rng and (same(tree, rev, rng[0]) or same(tree, rev, rng[1])) \
             else "file name"
     exit_status = fields.get("exit")
+    gap = pytest_gap(kind, fields) if fields else None
+    scope = pytestargs.scope_of(fields.get("input") or "") if fields else None
+    if scope and scope.stops and exit_status not in (None, "0"):
+        notes.append("it stops at a failure (-x / --maxfail): red for every file it names, how far it got is unknown")
     refs = lane_refs_of("lane refs: " + fields["lane refs"]) if fields.get("lane refs") else lane_refs_of(body)
     return {
         "input": fields.get("input") or fields.get("check") or str(path),
@@ -578,7 +511,7 @@ def parse_output(path, text, tree=None, rng=None):
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
         "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
-        "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body),
+        "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body) or gap, "pytest_gap": gap,
         "mjs_job": fields.get("mjs job") or None, "mjs_state": fields.get("mjs state") or None,
     }
 
@@ -738,6 +671,13 @@ def cmd_run(a):
         print(f"checksummary: run: {e}; command not started", file=sys.stderr)
         return 2
     check = check_name(supplied)
+    why = pytestargs.mismatch(path_check(supplied), words)
+    brings = [n for n in pytestargs.ENV_OPTIONS if os.environ.get(n)]
+    if not why and brings and (pytestargs.scope_of(path_check(supplied)) or pytestargs.runs_of(words)):
+        why = f"{' and '.join(brings)} in the environment can bring any pytest option"
+    if why:
+        print(f"checksummary: run: GAP: {why}; command not started", file=sys.stderr)
+        return 2
     head = git(tree, "rev-parse", "HEAD")
     rev = head
     if "--head" in words and words.index("--head") + 1 < len(words):
@@ -909,6 +849,11 @@ def record_path(tree, task, check, label=None):
     return Path(tree) / ".team" / output_name(task, check, label)
 
 
+def script_line(cmd):
+    """CMD on one line with its line ends as `;`, so that the parts of a recorded script are still apart."""
+    return re.sub(r"\s*\n\s*", " ; ", str(cmd).replace("\\\n", " ").strip())
+
+
 def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):
     """Write the record of finished MJS JOB (its record dict) and LOG as check CHECK_ARG at REV; print its canonical line; exit
     0 pass, 1 no pass, 2 refused (nothing written). CLOSED: write the record failed closed with that reason instead of refusing
@@ -932,6 +877,17 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
         closed = None        # the section has its own result line (or the log no sections): CLOSED is only for a missing one
         if section is not None:
             lines, status, gate_name = section
+    if not gate_name:
+        argv = job.get("argv") if isinstance(job.get("argv"), list) else None
+        try:
+            words = list(map(str, argv)) if argv else shlex.split(str(job.get("cmd") or ""))
+            why = pytestargs.mismatch(path_check(check_arg), words)
+        except ValueError as e:
+            why = f"its command cannot be split into words: {e}" if pytestargs.scope_of(check) else None
+    else:
+        why = pytestargs.mismatch(path_check(check_arg), [])
+    if why:
+        return refuse(f"GAP: MJS job {jid}: {why}")
     tail = lines[-tail:] if tail > 0 else lines
     secs = (job["ended"] - job["started"]) if isinstance(job.get("ended"), (int, float)) and \
         isinstance(job.get("started"), (int, float)) else None
@@ -942,7 +898,7 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
     except ValueError as e:
         return refuse(e)
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# input: {check_arg}", f"# task: {task}", f"# label: {label or ''}", f"# command: {one(cmd)}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {check_arg}", f"# task: {task}", f"# label: {label or ''}", f"# command: {one(script_line(cmd))}",
                   f"# cwd: {one(job.get('cwd') or '')}", f"# head: {head}", f"# rev: {rev}", "# range: ",
                   f"# lane refs: {lane_refs_now(tree)}", "# dirty: 0", f"# exit: {status}",
                   f"# seconds: {'' if secs is None else f'{secs:.1f}'}", f"# mjs job: {jid}", f"# mjs state: {state}",
@@ -1064,18 +1020,24 @@ def mem_cap(size):
 
 
 def covers(kind, okind):
-    """True when an output of check OKIND answers the required check KIND: the same check, or a full pytest run whose
-    test files include every file KIND names (one full run of three test files answers `pytest test_a`). A partial
-    pytest run (-k, -m, --deselect, or ::node) never answers for a full run or a different selection."""
+    """True when an output of check OKIND answers the required check KIND: the same check, or a pytest run that holds every target
+    KIND names (one full run of three test files answers `pytest test_a`; pytestargs.answers). A part of a run (`-k`, `--lf`, a
+    `::` node, ...) answers only the same part, a word the reader cannot place nothing at all."""
     kind, okind = check_name(kind), check_name(okind)
-    if kind == okind:
-        return True
-    if kind.startswith("pytest") and (okind or "").split()[:1] == ["pytest"]:
-        ksel, osel = pytest_selections(kind), pytest_selections(okind)
-        if osel and osel != ksel:
-            return False
-        return set(pytest_files(kind)) <= set(pytest_files(okind))
-    return False
+    want, run = pytestargs.scope_of(kind or ""), pytestargs.scope_of(okind or "")
+    if want is None or run is None:
+        return kind == okind
+    return pytestargs.answers(want, run)
+
+
+def other_folder(kind, as_written, o):
+    """True when O answers KIND by the names of its test files only: the files it ran are in another folder than the ones the brief
+    writes. A red one still counts, a green one is no pass of the required files."""
+    if not pytestargs.scope_of(kind or "") or not pytestargs.scope_of(o["kind"] or ""):
+        return False
+    want = pytestargs.scope_of(path_check(as_written)) or pytestargs.scope_of(kind)
+    run = pytestargs.scope_of(path_check(o["input"])) or pytestargs.scope_of(o["kind"])
+    return not pytestargs.answers(want, run)
 
 
 def find_brief(tree, task):
@@ -1179,6 +1141,8 @@ def cmd_summary(a):
             if o["rev"] and not re.fullmatch(r"[0-9a-f]{40}", o["rev"]):
                 o["rev"] = resolve(tree, o["rev"]) if re.fullmatch(r"[0-9a-f]{7,39}", o["rev"]) else None
             outs.append(o)
+            if o["pytest_gap"]:
+                file_gaps.append(f"checksummary: GAP: `{rel(tree, p)}`: {o['pytest_gap']}")
         else:
             unrecognized.append(f"checksummary: note: unrecognized retained file `{rel(tree, p)}` "
                                 "(no record header or known summary line)")
@@ -1212,6 +1176,8 @@ def cmd_summary(a):
                   f"retain it with `tools/checksummary.py run --task {stem} --check '{kind}' -- COMMAND`)")
             continue
         verdict = latest_verdict(mine, wanted)
+        if verdict:
+            verdict = latest_verdict([o for o in mine if not other_folder(kind, as_written, o)], wanted)
         if verdict is False:
             failed += 1
         elif verdict is None:

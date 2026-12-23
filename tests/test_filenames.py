@@ -13,6 +13,7 @@ import checksummary  # noqa: E402
 import commitgate  # noqa: E402
 import filenames  # noqa: E402
 import mjs_win  # noqa: E402
+import pytestargs  # noqa: E402
 import reportlint_job  # noqa: E402
 import run as mjs_run  # noqa: E402
 
@@ -416,9 +417,11 @@ def test_random_histories(tmp_path, monkeypatch, capsys):
         history = [(rng.choice(names), rng.randrange(2)) for _ in range(rng.randint(1, 18))]
         for i, (name, status) in enumerate(history):
             historical(tree, i, "pytest test_x", name, status)
-        # Independent oracle: replay writes in generation order.
-        expected = int(any(dict(history).values()))
-        assert checksummary.main(args) == expected, (trial, history)
+        # Independent oracle: replay writes in generation order. A red file of that name in any folder fails; a pass needs a
+        # green run of tests/test_x.py itself, not only of another folder's.
+        last = dict(history)
+        expected = int(any(last.values()))
+        assert checksummary.main(args) == int(expected or not {*names[:3]} & {*last}), (trial, history)
         assert f"; {expected} failed" in capsys.readouterr().out, (trial, history)
 
 
@@ -636,3 +639,189 @@ def test_summary_wording_inconclusive(tmp_path, monkeypatch, capsys):
     assert checksummary.main(args) == 1
     out = capsys.readouterr().out
     assert "1 inconclusive" in out and "with no recorded exit status" not in out
+
+
+# --- the pytest argument table (m7-evidnamep3afix1). Expected scopes are written here by hand from `pytest --help`, never taken
+# from pytestargs.OPTIONS.
+FULL = "pytest tests/test_x.py"
+SAME_ARGS = ["-q", "-qq", "-v", "-vv", "-s", "-l", "--quiet", "--verbose", "--tb=short", "--tb short", "-n 4", "-n4", "-n=4", "-n auto",
+             "--numprocesses=4", "--dist loadgroup", "-p no:cacheprovider", "-pno:cacheprovider", "-p no:xdist",
+             "--basetemp=/x/tests/test_y.py", "--basetemp /x/tests/test_y.py", "--durations=5", "--durations 0", "-rs", "-r s", "-ra",
+             "--junitxml=a/tests/test_y.py", "--junitxml a/tests/test_y.py", "--color=no", "--no-header", "-qsv", "-qn4", "-qn 4",
+             "-x", "--exitfirst", "--maxfail=1", "--maxfail 2", "-qx", "-xq", "--ff", "--failed-first", "--nf", "--cache-clear"]
+PARTS = {"--lf": "--lf", "--last-failed": "--lf", "-k one": "-k one", "-k=one": "-k one", "-kone": "-k one", "-qk one": "-k one",
+         "-xkone": "-k one", "-k 'a or b'": "-k 'a or b'", "-k tests/test_y.py": "-k tests/test_y.py", "-m fast": "-m fast",
+         "-m=fast": "-m fast", "--deselect tests/test_x.py::a": "--deselect tests/test_x.py::a",
+         "--deselect=tests/test_x.py::a": "--deselect tests/test_x.py::a", "--ignore tests/test_y.py": "--ignore tests/test_y.py",
+         "--ignore=a": "--ignore a", "--ignore-glob='a*'": "--ignore-glob 'a*'", "--sw": "--sw", "--stepwise": "--sw",
+         "--sw-skip": "--sw-skip", "--lfnf=none": "--lfnf none", "--last-failed-no-failures all": "--lfnf all",
+         "--ff --lf": "--lf", "--lf --cache-clear": "--lf"}
+UNKNOWN = {"--frobnicate": "--frobnicate", "--frobnicate=1": "--frobnicate=1", "-Z": "-Z", "-qZ": "-qZ", "-o addopts=--lf": "-o",
+           "--override-ini=addopts=--lf": "--override-ini=addopts=--lf", "-c other.ini": "-c", "--rootdir=a": "--rootdir=a",
+           "-p other": "-p other", "-p no:python": "-p no:python", "-W error": "-W", "--collect-only": "--collect-only", "--co": "--co",
+           "--pyargs": "--pyargs", "--runxfail": "--runxfail", "--setup-only": "--setup-only", "--lf=1": "--lf=1", "-q=1": "-q=1",
+           "-k": "-k", "-k -x": "-k", "--tb": "--tb", "--tb --lf": "--tb", "--maxfail=one": "--maxfail=one", "-n many": "-n many",
+           "--dist=each": "--dist=each", "--durations=x": "--durations=x", "--": "--", "@args.txt": "@args.txt", "--last": "--last",
+           "a/tests::t": "a/tests::t", "tests/test_x.py::": "tests/test_x.py::", "''": "", "--tb -x @f": "@f", "env:x": "env:x"}
+
+
+@pytest.mark.parametrize("arg", SAME_ARGS)
+def test_arguments_that_change_nothing(arg):
+    for text in (f"{FULL} {arg}", f"pytest {arg} tests/test_x.py", f"python3 -m pytest {arg} tests/test_x.py"):
+        assert checksummary.check_name(text) == "pytest test_x"
+        assert checksummary.output_name("m7-x-r1", text) == checksummary.output_name("m7-x-r1", FULL)
+        assert checksummary.covers("pytest test_x", text) and not pytestargs.scope_of(text).gaps
+
+
+@pytest.mark.parametrize("arg,kept", PARTS.items())
+def test_a_selection_is_kept_everywhere(arg, kept):
+    text = f"{FULL} {arg}"
+    name = checksummary.check_name(text)
+    assert name == f"pytest test_x {kept}" and checksummary.check_name(name) == name
+    assert checksummary.output_name("m7-x-r1", text) != checksummary.output_name("m7-x-r1", FULL)
+    assert not checksummary.covers("pytest test_x", text) and checksummary.covers(text, text)
+    assert checksummary.covers(text, FULL)                   # the full run ran the part too
+    assert checksummary.covers("pytest test_y", f"{text} tests/test_y.py") is False
+
+
+@pytest.mark.parametrize("arg,word", UNKNOWN.items())
+def test_an_unknown_word_is_named_and_answers_nothing(tmp_path, monkeypatch, capsys, arg, word):
+    text = f"{FULL} {arg}"
+    assert word in [w.removesuffix("=") for w, _why in pytestargs.scope_of(text).gaps]
+    name = checksummary.check_name(text)
+    assert pytestargs.scope_of(name).gaps and checksummary.check_name(name) == name          # still unknown when read again
+    assert not checksummary.covers("pytest test_x", text) and not checksummary.covers(text, FULL) and not checksummary.covers(text, text)
+    assert checksummary.output_name("m7-x-r1", text) != checksummary.output_name("m7-x-r1", FULL)
+    monkeypatch.setattr(checksummary.subprocess, "run", lambda *a, **kw: pytest.fail("child started"))
+    for argv in (["--", *checksummary.shlex.split(text)], ["--check", FULL, "--", *checksummary.shlex.split(text)], ["--check", text, "--", "true"]):
+        assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", *argv]) == 2
+        err = capsys.readouterr().err
+        assert "GAP" in err and word in err and "not started" in err
+    monkeypatch.setattr(checksummary, "git", lambda *_: TIP)        # the writer reads HEAD before it refuses
+    job = {"state": "done", "exit": 0, "id": "1"}
+    assert checksummary.write_record(tmp_path, "m7-x-r1", text, job, "1 passed", TIP, "job") == 2
+    assert checksummary.write_record(tmp_path, "m7-x-r1", FULL, {**job, "cmd": text}, "1 passed", TIP, "job") == 2
+    assert "GAP" in capsys.readouterr().err and not (tmp_path / ".team").exists()
+
+
+@pytest.mark.parametrize("arg", ["--lf", "-k one", "-m fast", "--deselect=tests/test_x.py::a", "--ignore=tests/test_x.py", "--sw", "NODE", "PARAM"])
+@pytest.mark.parametrize("partial_last", [False, True])
+@pytest.mark.parametrize("how", ["run", "record", "summary only"])
+def test_a_partial_green_never_answers_a_full_red(tmp_path, monkeypatch, capsys, arg, partial_last, how):
+    args = summary_args(tmp_path, monkeypatch, "pytest test_x")
+    part = {"NODE": FULL + "::test_one", "PARAM": FULL + "::test_one[a-1]"}.get(arg, f"{FULL} {arg}")
+    child = lambda cmd, **_kw: subprocess.CompletedProcess(cmd, int(cmd == FULL.split()), b"1 passed\n")
+    for i, text in enumerate([FULL, part] if partial_last else [part, FULL]):
+        red = int(text == FULL)
+        if how == "run":
+            with monkeypatch.context() as m:
+                m.setattr(checksummary.subprocess, "run", child)
+                assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", "--", *checksummary.shlex.split(text)]) == red
+        elif how == "record":
+            job = {"state": "failed" if red else "done", "exit": red, "id": f"261222-12000{i}-aaaaaa", "cmd": text}
+            assert checksummary.write_record(tmp_path, "m7-x-r1", text, job, "1 passed", TIP, "job") == red
+        else:
+            historical(tmp_path, i, checksummary.check_name(text), text, red)
+    assert checksummary.main(args) == 1
+    assert "2 output(s) read; 1 failed" in capsys.readouterr().out
+    for p in checksummary.retained_files(tmp_path, "m7-x-r1"):          # the part alone: the full check is missing, not green
+        if "# exit: 1" in p.read_text():
+            p.unlink()
+    assert checksummary.main(args) == 1 and "1 missing" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("flag", ["-x", "--maxfail=1", "--ff"])
+@pytest.mark.parametrize("green_last", [False, True])
+def test_a_run_that_may_stop_early(tmp_path, monkeypatch, capsys, flag, green_last):
+    """A green one is the full run and replaces an earlier red; a red one is red for each file it names, never a pass of one."""
+    args = summary_args(tmp_path, monkeypatch, "pytest test_y")
+    for i in range(2):
+        red = int(bool(i) != green_last)
+        job = {"state": "failed" if red else "done", "exit": red, "id": f"261222-12000{i}-aaaaaa"}
+        assert checksummary.write_record(tmp_path, "m7-x-r1", f"pytest tests/test_x.py tests/test_y.py {flag}", job, "1 passed", TIP, "job") == red
+    capsys.readouterr()                                              # the writer's own lines
+    assert checksummary.main(args) == int(not green_last)
+    out = capsys.readouterr().out
+    assert f"1 output(s) read; {int(not green_last)} failed" in out
+    assert ("it stops at a failure" in out) == (not green_last and flag != "--ff")
+
+
+def test_folders_and_nodes_are_targets(tmp_path):
+    names = ["pytest a/tests", "pytest b/tests", "pytest", "pytest .", FULL, f"{FULL}::t", f"{FULL}::t[1]", f"{FULL}::t[2]",
+             "pytest ./test_x", f"{FULL} a/tests"]
+    assert len({checksummary.output_name("m7-x-r1", n) for n in names}) == len(names)
+    for i, one in enumerate(names):
+        for j, two in enumerate(names):
+            ran = i == j or (one, two) in [(FULL, names[9]), ("pytest a/tests", names[9]), *((f"{FULL}::{t}", full) for t in ("t", "t[1]", "t[2]")
+                                                                                             for full in (FULL, names[9]))]
+            assert checksummary.covers(one, two) == ran, (one, two)
+    assert checksummary.check_name("pytest a/tests/ ./b/../b/tests") == "pytest a/tests b/tests"
+
+
+def test_green_run_of_another_folder_is_no_pass(tmp_path, monkeypatch, capsys):
+    args = summary_args(tmp_path, monkeypatch, "pytest test_x")
+    path = historical(tmp_path, 0, "pytest test_x", "a/tests/test_x.py", 0)
+    assert checksummary.main(args) == 1 and "no conclusive result" in capsys.readouterr().out
+    monkeypatch.setattr(checksummary, "brief_required", lambda _: [("pytest test_x", "a/tests/test_x.py")])
+    assert checksummary.main(args) == 0
+    path.write_text(path.read_text().replace("input: a/", "input: "))
+    assert checksummary.main(args) == 1
+
+
+COMMANDS = [("pytest tests/test_x.py -q", None), ("nice -n 10 env TMPDIR=/x python3 -u -m pytest tests/test_x.py", None),
+            ("timeout 900 pytest tests/test_x.py tests/test_y.py", None), ("pytest tests/test_y.py", "does not run the whole"),
+            ("pytest tests/test_x.py -k a", "does not run the whole"), ("pytest a/tests/test_x.py", "does not run the whole"),
+            ("pytest test_x", "short name"), ("env -u A pytest tests/test_x.py", "cannot place"),
+            ("MML_A=1 pytest tests/test_x.py", "does not run the whole"), ("PYTEST_ADDOPTS=--lf pytest tests/test_x.py", "PYTEST_ADDOPTS"),
+            ("env PYTEST_PLUGINS=a pytest tests/test_x.py", "PYTEST_PLUGINS"), ("make other", None),
+            ("bash -ec 'set -e; ninja && python -m pytest tests/test_x.py 2>&1 | tail -3'", None),
+            ("bash -ec 'ninja\npython -m pytest \\\n tests/test_x.py > a/tests'", None),
+            ("bash -ec 'pytest tests/test_y.py; pytest tests/test_x.py'", None),
+            ("bash -ec 'pytest tests/test_x.py --lf'", "does not run the whole"), ("bash -ec 'pytest tests/test_x.py $MORE'", "shell fills in"),
+            ("bash -ec 'export PYTEST_ADDOPTS=--lf; pytest tests/test_x.py'", "PYTEST_ADDOPTS"),
+            ("bash -ec 'export MML_A=1; pytest tests/test_x.py'", "does not run the whole"),
+            ("bash -ec 'if pytest tests/test_x.py; then a; fi'", "cannot be read"), ('bash -ec "echo \' pytest"', "cannot be split"),
+            (f"/opt/mml/entry.sh {TIP} pytest tests/test_x.py --lf", "does not run the whole"), (f"/opt/mml/entry.sh {TIP} {FULL}", None)]
+
+
+@pytest.mark.parametrize("command,why", COMMANDS)
+def test_the_command_must_run_what_the_check_says(tmp_path, monkeypatch, capsys, command, why):
+    job = {"state": "done", "exit": 0, "id": "1", "cmd": command}
+    args = summary_args(tmp_path, monkeypatch, "pytest test_x")
+    assert checksummary.write_record(tmp_path, "m7-x-r1", FULL, job, "1 passed", TIP, "job") == (2 if why else 0)
+    assert (why or "") in capsys.readouterr().err
+    if not why:                 # and the record it wrote reads back as that evidence
+        assert checksummary.main(args) == 0
+    # a record from before this rule, whose header says more than its command ran
+    path = historical(tmp_path, 1, "pytest test_x", FULL, 0)
+    path.write_text(path.read_text().replace("# label", f"# command: {checksummary.script_line(command)}\n# label"))
+    assert checksummary.main(args) == int(bool(why))
+    out = capsys.readouterr().out
+    assert ("GAP" in out and "1 failed" in out) == bool(why), out
+
+
+@pytest.mark.parametrize("name", ["PYTEST_ADDOPTS", "PYTEST_PLUGINS"])
+def test_options_of_the_environment_start_nothing(tmp_path, monkeypatch, capsys, name):
+    monkeypatch.setattr(checksummary.subprocess, "run", lambda *a, **kw: pytest.fail("child started"))
+    monkeypatch.setenv(name, "-q")
+    for argv in (["--", *FULL.split()], ["--check", FULL, "--", "true"], ["--check", "other", "--", *FULL.split()]):
+        assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", *argv]) == 2
+        assert name in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("check,typed", [("pytest test_x", FULL + " --lf"), ("pytest test_x", FULL + " --frob"), ("pytest test_x --frob", ""),
+                                         ("pytest test_x", "tests/test_y.py"), ("pytest test_x", "pytest 'tests/test_x.py")])
+def test_an_old_header_that_dropped_a_word_is_a_gap(tmp_path, monkeypatch, capsys, check, typed):
+    args = summary_args(tmp_path, monkeypatch, "pytest test_x")
+    historical(tmp_path, 0, "pytest test_x", FULL, 0)
+    assert checksummary.main(args) == 0
+    capsys.readouterr()
+    historical(tmp_path, 1, check, typed, 0)
+    assert checksummary.main(args) == 1 and "checksummary: GAP: `.team/" in capsys.readouterr().out
+
+
+def test_an_environment_setting_is_part_of_the_check():
+    one = "MML_A=1 pytest tests/test_x.py"
+    assert checksummary.check_name(one) == "pytest test_x env:MML_A=1" == checksummary.check_name(checksummary.check_name(one))
+    assert not checksummary.covers(FULL, one) and not checksummary.covers(one, FULL) and checksummary.covers(one, "env " + one)
+    assert checksummary.covers(FULL, "TMPDIR=/x " + FULL)

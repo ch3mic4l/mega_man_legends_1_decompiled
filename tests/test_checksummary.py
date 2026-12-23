@@ -143,7 +143,8 @@ def test_a_recorded_check_without_a_summary_line_quotes_its_last_line(tree):
 
 
 def test_one_pytest_run_answers_each_test_file_it_ran():
-    assert cs.covers("pytest test_a", "pytest test_b test_a") and cs.covers("pytest", "pytest test_a")
+    assert cs.covers("pytest test_a", "pytest test_b test_a")
+    assert not cs.covers("pytest", "pytest test_a")         # one file is a part of the whole suite (m7-evidnamep3afix1)
     assert not cs.covers("pytest test_c", "pytest test_b test_a") and not cs.covers("formlint", "devicelint")
 
 
