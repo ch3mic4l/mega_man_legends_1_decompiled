@@ -1,6 +1,7 @@
 /* The option "Smooth edges" (smooth_edges.h): its state, where it can work, and what the player is told. */
 #include "smooth_edges.h"
 
+#include "ps1ptr.h"
 #include "render_scale.h"
 #include "options/option_table.h"
 
