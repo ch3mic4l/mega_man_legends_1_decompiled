@@ -135,6 +135,16 @@ BARRIER = (PRESENT, "    ci.dependencyCount = 2;\n    ci.pDependencies = dep;\n 
            "    ci.dependencyCount = 0;\n    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, &p->pic_pass)")
 
 
+# name: (the barrier taken away, the random orders that need it)
+BARRIERS = {
+    "no-barrier": (BARRIER, (0, 1)),
+    "picture-from-memory-does-not-wait": ((PRESENT, "        image_barrier(p, p->pic, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,\n"
+                                           "                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,",
+                                           "        image_barrier(p, p->pic, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,\n"
+                                           "                      VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,"), (5, 5)),
+}
+
+
 @pytest.fixture(scope="module")
 def mutant(tmp_path_factory):
     def make(name, path, old, new):
@@ -168,9 +178,11 @@ def test_a_planted_fault_fails(mutant, name, capsys):
 
 
 @pytest.mark.skipif(not VALIDATION, reason="needs the validation layer (MML_VK_VALIDATION=1)")
-def test_the_validation_layer_sees_a_missing_barrier(mutant, capsys):
-    p = run(mutant("no-barrier", *BARRIER), "random", 0, 1, check=False, validation=True)
+@pytest.mark.parametrize("name", sorted(BARRIERS))
+def test_the_validation_layer_sees_a_missing_barrier(mutant, name, capsys):
+    change, orders = BARRIERS[name]
+    p = run(mutant(name, *change), "random", *orders, check=False, validation=True)
     said = [ln for ln in (p.stdout + p.stderr).splitlines() if LAYER.search(ln)]
     assert said, (p.stdout + p.stderr)[-3000:]
     with capsys.disabled():
-        print(f"\nplanted fault no-barrier (random 0 1): {said[0][:300]}")
+        print(f"\nplanted fault {name} (random {orders[0]} {orders[1]}): {said[0][:300]}")

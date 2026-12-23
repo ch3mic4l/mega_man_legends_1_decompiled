@@ -53,7 +53,7 @@ def test_the_good_world_passes(world):
 
 def test_a_flat_pixel_that_changed_is_a_failure(world):
     world["items-3-2.ppm"][5, 7, 1] ^= 1
-    assert judge(world)[0] == ["items at scale 3: 1 flat pixels changed"]
+    assert judge(world)[0] == ["items at scale 3: 1 flat pixels changed, at x,y 7,5"]
 
 
 def test_the_scene_pixel_beside_it_is_not(world):
@@ -250,10 +250,12 @@ def test_play_scripts_exist():
 
 
 def test_a_group_that_never_left_the_menus_fails():
-    line = "pc_game: dumped moment there (pass:5490) to x.png: pass=5490 cd={} since=3 vblank=7000 end\n"
+    line = "pc_game: dumped moment pass:5490 (320x240) to x.png: pass=5490 cd={} since=3 vblank=7000 stage=5\n"      # frontend.c's line
+    source = (Path(se.ROOT) / "src/pc/game/frontend.c").read_text()
+    assert 'printf("pc_game: dumped moment %s (%ux%u%s) to %s: pass=%u cd=%u since=%u vblank=%u stage=%d' in source and "f->o.dump_moment_text[i], area.w" in source
     boss = se.PLAY["boss"]
     assert se.judge_arrival("boss", boss, line.format(11)) == []
     assert "never got to its stage" in se.judge_arrival("boss", boss, line.format(10))[0]
     assert "does not say where" in se.judge_arrival("boss", boss, "")[0]
-    assert "does not say where" in se.judge_arrival("boss", boss, line.format(11).replace("there", "end"))[0]
+    assert "does not say where" in se.judge_arrival("boss", boss, line.format(11).replace("5490 (", "6995 ("))[0]
     assert [n for n, g in se.PLAY.items() if "cd" not in g] == ["intro"]

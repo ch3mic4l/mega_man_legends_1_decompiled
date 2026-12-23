@@ -872,7 +872,7 @@ static void overlay_upload(VkPresent *p) {
         }
         s->fresh = 0;
         image_barrier(p, s->image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                      VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);     /* after the frame before has read it */
         memset(&c, 0, sizeof(c));
         c.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         c.imageSubresource.layerCount = 1;
@@ -993,7 +993,7 @@ static int record(VkPresent *p, const Target *t) {
     c.imageExtent.depth = 1;
     if (!p->direct) {       /* the game's own picture is in the image already (from_vram) */
         image_barrier(p, p->pic, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                      VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);     /* after the frame before has read it */
         c.imageExtent.width = p->pic_w;
         c.imageExtent.height = p->pic_h;
         vkCmdCopyBufferToImage(p->cmd, p->buf, p->pic, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);

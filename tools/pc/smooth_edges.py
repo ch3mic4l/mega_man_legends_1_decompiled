@@ -136,7 +136,8 @@ def judge_pictures(read, captures=CAPTURES, base=True):
             if flat == 0 or (name in PAGES and flat * 2 < flat + scene):
                 problems.append(f"{name} at scale {n}: only {flat} of {flat + scene} pixels are flat: nothing shown about flat pictures")
             if wrong:
-                problems.append(f"{name} at scale {n}: {wrong} flat pixels changed")
+                where = np.argwhere((off != on).any(axis=2) & (np.repeat(np.repeat(mask, n, 0), n, 1) == 0))[:5]
+                problems.append(f"{name} at scale {n}: {wrong} flat pixels changed, at x,y " + " ".join(f"{x},{y}" for y, x in where))
             if scene * 20 > flat + scene and changed == 0:
                 problems.append(f"{name} at scale {n}: the option changed nothing in a picture with a scene")
             cells = []
@@ -162,7 +163,7 @@ GLYPHS = {      # 5 x 7, a row a number
     "C": (14, 17, 16, 16, 16, 17, 14), "A": (14, 17, 17, 31, 17, 17, 17), "L": (16, 16, 16, 16, 16, 16, 31), "E": (31, 16, 16, 30, 16, 16, 31),
     "M": (17, 27, 21, 21, 17, 17, 17), "O": (14, 17, 17, 17, 17, 17, 14), "T": (31, 4, 4, 4, 4, 4, 4), "H": (17, 17, 17, 31, 17, 17, 17),
     "D": (28, 18, 17, 17, 17, 18, 28), "G": (14, 17, 16, 23, 17, 17, 15)}
-SHEETS = ("stage", "street", "talk", "shop")
+SHEETS = ("stage", "street", "talk", "shop", "map", "title")
 VIEWS = ((2, 1, "SCALE 2"), (2, 2, "SCALE 2 + SMOOTH EDGES"), (4, 1, "SCALE 4"), (4, 2, "SCALE 4 + SMOOTH EDGES"))
 
 
@@ -462,7 +463,7 @@ def play_input(a, program, name, g):
     return presses, ["--no-card1"]
 
 
-ARRIVED_RE = re.compile(r"^pc_game: dumped moment there .*: pass=\d+ cd=(\d+) ", re.M)
+ARRIVED_RE = re.compile(r"^pc_game: dumped moment (pass:\d+) .*: pass=\d+ cd=(\d+) ", re.M)     # named by its spec, not by our name
 
 
 def judge_arrival(name, g, text):
@@ -470,7 +471,7 @@ def judge_arrival(name, g, text):
     title and its load screen do not reach. (The boss group once began its random input during the intro and never left the menus.)"""
     if "cd" not in g:
         return []
-    m = ARRIVED_RE.findall(text)
+    m = [cd for spec, cd in ARRIVED_RE.findall(text) if spec == f"pass:{g['end'] - 10}"]
     if len(m) != 1:
         return [f"{name}: the run does not say where it was at pass {g['end']}"]
     return [] if int(m[0]) >= g["cd"] else [f"{name}: only {m[0]} CD requests at pass {g['end']}, not {g['cd']}: the group never got to its stage"]
@@ -485,7 +486,7 @@ def play_group(a, program, name, g):
     end = [{"name": "there", "spec": f"pass:{g['end'] - 10}"}, {"name": "end", "spec": f"pass:{frames - 5}"}]
     base = sp.Run(a, program, out, name, "original", [], end, presses, card_opts, frames)
     report = [f"group   {name}: {g['what']}", base.line()]
-    at = [m for m in sp.MOMENT_RE.findall(base.text) if m[0] == "end"]
+    at = [m for m in sp.MOMENT_RE.findall(base.text) if m[0] == end[1]["spec"]]
     if not base.ok or len(at) != 1:
         return [f"{base.name}: the run did not end at its frame bound ({base.msg}; log {base.log})"], report
     lost = judge_arrival(name, g, base.text)

@@ -661,40 +661,57 @@ static void write_file(const char *path, const char *head, const u8 *data, size_
     CHECK(f != NULL && fputs(head, f) >= 0 && fwrite(data, 1, size, f) == size && fclose(f) == 0, "%s cannot be written", path);
 }
 
-/* The pixels of the original picture that a polygon of the scene reaches in any way: those that change with the colour painted
- * where those polygons are, on the original renderer. 255 there, and on the eight pixels around one (at a larger scale an edge
- * may reach a sample of the next pixel); 0: flat, drawn by nothing but flat pictures. */
+/* The pixels of the picture that a polygon of the scene reaches in any way: 255 where one sample or more changes with the colour
+ * painted where those polygons are, at the original size on the original renderer or at any size the pictures compared are drawn at.
+ * (A sliver may cover no pixel at the original size and a sample at a larger one.) 0: flat, drawn by nothing but flat pictures. The
+ * larger drawings are read from the renderer, not from the presenter. */
 static void scene_mask(const char *path, const char *out) {
+    static const u32 sizes[] = {2, 3, 4, 6, 8};
     static u8 a[PC_DISPLAY_RGB_MAX], b[PC_DISPLAY_RGB_MAX], mask[PC_DISPLAY_RGB_MAX / 3];
     char head[64];
-    u32 x, y, n = 0;
+    u32 x, y, i, n = 0, small = 0;
 
     to_mode(GPU_SELECT_SOFT);
     play_scene(path, PAINT_A);
+    CHECK(area.w == LW && area.h == LH, "%s: a display of %ux%u", path, area.w, area.h);
     CHECK(pc_display_rgb(gpu_select_vram(), &area, a, sizeof(a)) == (size_t)area.w * area.h * 3, "the picture");
     play_scene(path, PAINT_B);
     CHECK(pc_display_rgb(gpu_select_vram(), &area, b, sizeof(b)) == (size_t)area.w * area.h * 3, "the picture");
     memset(mask, 0, sizeof(mask));
-    for (y = 0; y < area.h; y++) {
-        for (x = 0; x < area.w; x++) {
-            const size_t i = (size_t)y * area.w + x;
-            u32 xx, yy;
+    for (x = 0; x < LW * LH; x++) {
+        if (memcmp(a + (size_t)x * 3, b + (size_t)x * 3, 3) != 0) {
+            mask[x] = 255;
+            small++;
+        }
+    }
+    to_mode(GPU_SELECT_VULKAN);
+    for (i = 0; i < SDL_arraysize(sizes); i++) {
+        const u32 s = sizes[i];
+        u8 *p, *q;
 
-            if (memcmp(a + i * 3, b + i * 3, 3) != 0) {
-                for (yy = y ? y - 1 : 0; yy <= y + 1 && yy < area.h; yy++) {
-                    for (xx = x ? x - 1 : 0; xx <= x + 1 && xx < area.w; xx++) {
-                        mask[(size_t)yy * area.w + xx] = 255;
-                    }
+        to_scale(s);
+        play_scene(path, PAINT_A);
+        p = scaled_rgb(s);
+        play_scene(path, PAINT_B);
+        q = scaled_rgb(s);
+        for (y = 0; y < LH * s; y++) {
+            for (x = 0; x < LW * s; x++) {
+                const size_t at = ((size_t)y * LW * s + x) * 3;
+
+                if (memcmp(p + at, q + at, 3) != 0) {
+                    mask[(size_t)(y / s) * LW + x / s] = 255;
                 }
             }
         }
+        free(p);
+        free(q);
     }
-    for (x = 0; x < (u32)area.w * area.h; x++) {
+    for (x = 0; x < LW * LH; x++) {
         n += mask[x] != 0;
     }
     snprintf(head, sizeof(head), "P5\n%u %u\n255\n", area.w, area.h);
     write_file(out, head, mask, (size_t)area.w * area.h);
-    printf("scenes: mask %s: %u of %u pixels belong to the scene\n", path, n, area.w * area.h);
+    printf("scenes: mask %s: %u of %u pixels belong to the scene, %u of them at the original size\n", path, n, area.w * area.h, small);
 }
 
 static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) {
