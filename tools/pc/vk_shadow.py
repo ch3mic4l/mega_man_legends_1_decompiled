@@ -197,6 +197,21 @@ def kind_judged(kind, lines):
     return f"seen in {seen} commands, none in a compared call" if seen else "not seen"
 
 
+def load_script(path):
+    """The presses of the moments file's optional top-level `run_press_file:` (m7-shadowscope20a): a committed press script
+    (tools/pc/pressscript.py), relative to the repository, played from power-on behind the file's `press:` list in the runs
+    without a card. For a scene whose input is longer than the 32 inline presses a moments file may hold (the tutorial text:
+    45). [] without the key; a SetupError for a value that is no committed file or no press script."""
+    doc = rf._read_doc(path)
+    if not isinstance(doc, dict) or "run_press_file" not in doc:
+        return []
+    where = f"{path}: the top-level run_press_file"
+    presses = rf.load_run_presses(rf.repo_file(doc["run_press_file"], where, "run_press_file"), where)
+    if not presses:
+        raise rf.SetupError(f"{where} {doc['run_press_file']} holds no press")
+    return presses
+
+
 def load_kinds(path, labels, listed=None):
     """The `shadow_kinds:` section of the moments file: {group label: [kind, ...]} ({} without the section). `labels`: the groups
     of the selected moments; `listed`: the groups of every moment of the file (default: `labels`). Every row is checked, whether
@@ -354,7 +369,9 @@ def main(argv=None):
         listed = rf.load_moments(a.moments)
         moments = rf.select_moments(listed, a.only or list(DEFAULT_MOMENTS))
         cards = rf.load_cards(a.moments, listed)
-        presses = rf.load_presses(a.moments)
+        presses = rf.load_presses(a.moments) + load_script(a.moments)
+        if len(presses) > pressscript.MAX_PRESSES:
+            raise rf.SetupError(f"{a.moments}: more than {pressscript.MAX_PRESSES} presses in one run")
         out = rf.under_build(ROOT / a.out, "--out")
         out.mkdir(parents=True, exist_ok=True)
         if a.pictures:

@@ -152,6 +152,37 @@ def scenes(tmp_path, section):
     return path
 
 
+def test_the_press_script_of_the_moments_file(tmp_path, monkeypatch):
+    import pytest
+
+    assert vs.load_script(scenes(tmp_path, "")) == []
+    monkeypatch.setattr(vs.rf, "ROOT", tmp_path)
+    (tmp_path / "walk.press").write_text("# a comment\npass:7 CROSS,4\npass:19 UP+RIGHT,6\n")
+    (tmp_path / "empty.press").write_text("# nothing\n")
+    (tmp_path / "bad.press").write_text("pass:7 CROSS\npass:x UP,4\n")
+    got = vs.load_script(scenes(tmp_path, "run_press_file: walk.press\n"))
+    assert [(p["spec"], p["hold"]) for p in got] == [("pass:7", 4), ("pass:19", 6)] and set(got[1]["button"].split("+")) == {"UP", "RIGHT"}
+    # every other value is refused before a run starts: never read as `no presses`
+    for value in ("missing.press", "/etc/hostname", "../walk.press", "[walk.press]", "7", "''", "empty.press", "bad.press"):
+        with pytest.raises(vs.rf.SetupError):
+            vs.load_script(scenes(tmp_path, f"run_press_file: {value}\n"))
+    broken = tmp_path / "broken.yaml"
+    broken.write_text("moments: [\n")
+    with pytest.raises(vs.rf.SetupError):
+        vs.load_script(broken)
+    with pytest.raises(vs.rf.SetupError):
+        vs.load_script(tmp_path / "no-such.yaml")
+
+
+def test_the_scenes_file_of_the_repository_loads_with_its_script():
+    path = vs.ROOT / "config/pc_shadow_scenes.yaml"
+    presses = vs.rf.load_presses(path) + vs.load_script(path)
+    # config/pc_shadow_talk.press: the 45 presses of the tutorial route up to pass 1195, the last one before the text with a button picture
+    assert len(presses) == 45 and presses[-1]["spec"] == "pass:1195" and presses[0]["spec"] == "pass:235"
+    moment = [m for m in vs.rf.load_moments(path) if m["name"] == "button-text"]
+    assert len(moment) == 1 and moment[0]["spec"] == "pass:1300" and not moment[0].get("card")
+
+
 def test_the_kinds_section_of_the_moments_file(tmp_path):
     import pytest
 
