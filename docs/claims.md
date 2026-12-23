@@ -1050,7 +1050,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | interp-census | m7-interplimits20afix1 r1: docs/design-2.0/interpolation.md, tools/pc/interp_census.py, tools/pc/camera_stores.py, tests/camera_stores.tsv, tests/test_camera_stores.py, tests/pc_interp_census.c, tests/test_interp_census.py, tests/interp_eligible.c, tests/test_interp_eligible.py, src/pc/features/interp/eligible.c, src/pc/features/interp/eligible.h | released |
 | interp-census | m7-interplimits20afix2 r1: docs/design-2.0/interpolation.md, tools/pc/interp_census.py, tools/pc/camera_stores.py, tests/camera_stores.tsv, tests/test_camera_stores.py, tests/pc_interp_census.c, tests/test_interp_census.py, tests/interp_eligible.c, tests/test_interp_eligible.py, src/pc/features/interp/eligible.h | released |
 | interp-census | m7-interplimits20afix3 r1: tools/pc/interp_census.py tests/test_interp_census.py tests/camera_stores.tsv docs/design-2.0/interpolation.md | released |
-| interp-census | m7-interpcensus20afix1 r1: tools/pc/interp_census.py tools/pc/camera_stores.py tests/camera_stores.tsv tests/test_camera_stores.py tests/test_interp_census.py tests/test_tool_symbols.py | live |
+| interp-census | m7-interpcensus20afix1 r1: tools/pc/interp_census.py tools/pc/camera_stores.py tests/camera_stores.tsv tests/test_camera_stores.py tests/test_interp_census.py tests/test_tool_symbols.py | released |
 | lane8 | m7-rowproof20a r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | released |
 | lane8 | m7-rowproof20a r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py, local test: lane tip (orchestrator) | live |
 | lane8 | m7-rowproof20afix2 r1: tools/reportlint.py, tools/rowproof.py, tests/test_rowproof.py | released |
