@@ -12,6 +12,7 @@
  *     --scale-at VBLANK:N   another scale from that vblank on (up to 32 of them; what the option's apply function does)
  *     --dump-shown          with --window: each `--dump-frame V FILE` writes the window as shown at vblank V (the picture
  *                           the player sees, overlay included, at the window's size) as a binary PPM instead of the PNG
+ *                           and the pad is the press script's (--press, --press-file), not the window's keys
  *     --trace-passes        one line on stdout at the top of every pass of the frame loop, `pc_game: pass P ram=HASH scale=N`:
  *                           a hash of the whole of the game's RAM, for runs that must not differ in what the game computes
  *                           (tools/pc/scale_play.py; any renderer)

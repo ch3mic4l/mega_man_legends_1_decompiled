@@ -1602,8 +1602,8 @@ int main(int argc, char **argv) {
     if (have_jev && fe_opts.window && !jev.record) {
         return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask), except --jev-record");
     }
-    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record) {
-        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), or --jev-record");
+    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record && !pc_render_scale_dump_shown()) {
+        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), --jev-record or --dump-shown");
     }
     if (pad_phase_trace != NULL) {
         if (fe_opts.window) {

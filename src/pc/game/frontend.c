@@ -12,6 +12,7 @@
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "loading.h"
+#include "pad.h"
 #include "runtime.h"
 #include "video.h"
 
@@ -637,6 +638,11 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             return NULL;
         }
         start_loading_text();
+        if (pc_render_scale_dump_shown()) {
+            /* the test window has no player: its pad is the press script's mask, as in a headless run (the SDL source would
+             * answer every vblank with "nothing held" and the script's presses would never reach the game) */
+            pc_pad_set_source(NULL);
+        }
     }
     gpu_select_reset();
     gpu_select_install();
