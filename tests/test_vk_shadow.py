@@ -111,7 +111,8 @@ NOT_JUDGED = {"upload": "seen in 2 commands, none in a compared call", "window-p
               "semi-2": "semi-transparency mode 2: seen in 4 commands, none in a compared call (no verdict)",
               "mask-check": "mask bit checked while drawing: not seen (no verdict)",
               "dither-line": "dithered lines: seen in 0 commands, judged in 1 compared calls",
-              "button-cell": "the switch's report does not name this kind"}
+              "button-cell": "the switch's report does not name this kind",
+              "line-inside": "the switch's report does not name this kind"}
 
 
 def test_a_kind_is_judged_only_by_a_compared_row_or_its_own_judged_line():

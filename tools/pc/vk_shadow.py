@@ -41,7 +41,7 @@ still get the same input, so the checks mean the same.
 
 `shadow_kinds:` (m7-shadowscope20a), an optional section of the moments file: for a group (a card's name, or `power-on`) the kinds
 of drawing its shadow run must have JUDGED, by the names of the class census (tools/pc/vk_classcensus.py: `dither-polygon`,
-`window-rectangle`, `line`, `copy`, `semi-2`, `mask-check`, ...; not `button-cell`, which the switch's report does not name). A kind is judged when the switch's report has a row of it with
+`window-rectangle`, `line`, `copy`, `semi-2`, `mask-check`, ...; not `button-cell` and `line-inside`, which the switch's report does not name: a `line` row's `held=` counts only lines that can draw). A kind is judged when the switch's report has a row of it with
 `held=` above 0 (the kinds a row names: commands of the row in compared calls, at whatever place in the call; a row without the figure is refused) or its line `...: seen in N commands, judged in M compared calls` (the semi-transparency
 modes, the mask bit, dithered lines). `read` is the one kind that is never compared (a read's answer is the original renderer's in
 shadow mode): it is required as seen and named. A required kind the run did not judge fails the run: a scene picked for a kind proves
@@ -160,7 +160,7 @@ ROW_KINDS = {
     "window-rectangle": (range(0x60, 0x80), " under a texture window"),
 }
 # kinds of the census the switch's report has no row or line of: they find a scene, they cannot be required of a shadow run
-CENSUS_ONLY = {"button-cell"}
+CENSUS_ONLY = {"button-cell", "line-inside"}
 assert set(ROW_KINDS) | set(FEATURE_LINES) | {"read"} | CENSUS_ONLY == set(vk_classcensus.KINDS)
 assert not CENSUS_ONLY & (set(ROW_KINDS) | set(FEATURE_LINES) | {"read"})
 
@@ -186,7 +186,7 @@ def kind_judged(kind, lines):
         m = ROW_RE.match(ln)
         if m and int(m.group(1), 16) in codes and (tail is None or m.group(2).endswith(tail)):
             held = HELD_RE.findall(ln)
-            if len(held) != 1:
+            if len(held) != 1 or ln.count(" held=") != 1 or ln.count(" no_pixels=") != 1:
                 return f"the row of {m.group(1)}h has no `held=` figure (a report of another form): {ln}"
             if int(held[0][0]) > 0:
                 return None

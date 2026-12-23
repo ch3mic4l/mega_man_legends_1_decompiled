@@ -90,6 +90,40 @@ static void line(u32 cmd) {
     gpu_soft_gp0(w, 3);
 }
 
+static void line_at(u32 cmd, int x0, int y0, int x1, int y1) {
+    u32 w[3] = {(cmd << 24) | 0x808080u, xy((u32)x0 & 0x7FFu, (u32)y0 & 0x7FFu), xy((u32)x1 & 0x7FFu, (u32)y1 & 0x7FFu)};
+
+    gpu_soft_gp0(w, 3);
+}
+
+/* the last lines of pass 107: the kind line-inside and its near misses (the drawing area is 0,0 to 319,239) */
+static void lines_inside(void) {
+    u32 shaded_out[4] = {0x50808080u, xy(400, 5), 0x00050005u, xy(410, 5)};
+    u32 shaded_in[4] = {0x50808080u, xy(5, 5), 0x00FFFFFFu, xy(9, 9)};
+    u32 poly_in[5] = {0x48808080u, xy(400, 1), xy(410, 1), xy(5, 5), 0x55555555u};
+    u32 poly_out[4] = {0x48808080u, xy(400, 1), xy(410, 1), 0x50005000u};
+    u32 poly_shaded_out[5] = {0x58808080u, xy(400, 1), 0x00050005u, xy(410, 1), 0x50005000u};
+
+    line_at(0x40, 400, 5, 410, 5);      /* line: right of the area */
+    line_at(0x40, 319, 5, 330, 5);      /* line, line-inside: it begins in the last column */
+    line_at(0x40, 320, 5, 330, 5);      /* line: it begins one column past it */
+    line_at(0x40, 5, 240, 5, 250);      /* line: below the last row */
+    line_at(0x40, -600, 5, 500, 5);     /* line: 1100 across, over the size limit, though its box crosses the area */
+    line_at(0x40, 5, -300, 5, 300);     /* line: 600 down, over the size limit */
+    gp0(0xE5000064u);                   /* the drawing offset 100, 0 */
+    line_at(0x40, -50, 5, -40, 5);      /* line, line-inside: the offset brings it to columns 50 to 60 */
+    line_at(0x40, -80, 5, -70, 5);      /* line, line-inside: to columns 20 to 30 */
+    line_at(0x40, 250, 5, 260, 5);      /* line: the offset takes it to columns 350 to 360 */
+    gp0(0xE5000400u);                   /* the drawing offset -1024, 0 */
+    line_at(0x40, -1024, 5, -1020, 5);  /* line, line-inside: the sums -2048 to -2044 wrap to columns 0 to 4 */
+    gp0(0xE5000000u);
+    gpu_soft_gp0(shaded_out, 4);        /* line: its vertices are outside; its second colour, read as a vertex, is (5, 5) */
+    gpu_soft_gp0(shaded_in, 4);         /* line, line-inside */
+    gpu_soft_gp0(poly_in, 5);           /* polyline, line-inside: its second segment comes in from the right */
+    gpu_soft_gp0(poly_out, 4);          /* polyline: outside; its terminator, read as a vertex, is (0, 0) */
+    gpu_soft_gp0(poly_shaded_out, 5);   /* polyline: outside; the terminator stands in a colour's place, the colour is (5, 5) */
+}
+
 static void play(int steal) {
     u32 poly[5] = {0x48808080u, xy(1, 1), xy(9, 1), xy(9, 9), 0x55555555u};
     u32 fill[3] = {0x02000000u, xy(0, 0), xy(16, 16)};
@@ -156,6 +190,7 @@ static void play(int steal) {
     sprite(0x7C, 0, 40, 0, 0);      /* rectangle, button-cell: 16x16 from row 40 reaches row 48 (8x8 would end at row 47) */
     sprite(0x74, 0, 30, 0, 0);      /* rectangle: 8x8 from row 30 ends at row 37 (16x16 would end at row 45) */
     gp0(0xE1000000u);
+    lines_inside();
 }
 
 static void setup(void) {

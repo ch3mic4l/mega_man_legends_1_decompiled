@@ -225,9 +225,9 @@ that draws.)
 | `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
 | `src/pc/game/frontend.c:360, 400` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:111` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:140, 150` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
-| `src/pc/gpu/classcensus.c:138, 151, 162` | `gpu_soft_stats` | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c:112` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c:142, 152` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
+| `src/pc/gpu/classcensus.c:140, 153, 164` | `gpu_soft_stats` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:150` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:178, 306, 387` | `gpu_soft_env` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:505, 515` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |

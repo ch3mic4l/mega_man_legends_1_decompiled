@@ -144,7 +144,7 @@ SWITCH_MUTANTS = {
     "held-first-command-only": ("                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;",
                                 "                s.rows[cmd][scope_of(cmd, env)].held += !found && span_box(&a, &own) != 0;"),
     "held-without-a-pixel": ("                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;",
-                             "                s.rows[cmd][scope_of(cmd, env)].held += (span_box(&a, &own) | 1) != 0;"),
+                             "                s.rows[cmd][scope_of(cmd, env)].held += 1u + 0u * (u32)span_box(&a, &own);"),
     "held-in-a-frame-not-compared": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
                                      "                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;\n"
                                      "                s.rows[cmd][scope].held += !s.comparing;"),
@@ -641,6 +641,18 @@ def test_a_changed_rule_of_the_held_commands_is_found_in_its_own_run(switch_muta
         assert not any(ln.startswith("gpu_select: class 22h ") and ln.endswith(" (not compared: no verdict)") for ln in late), late
         return
     assert any(pr.startswith(f"{run_name}: ") for pr in problems), problems
+
+
+@vulkan
+def test_the_first_command_without_a_pixel_of_a_class_is_printed_once_with_its_words(program):
+    p = run(program, "feats")
+    lines = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: shadow: first command with no pixel of 40h (line, flat)")]
+    # one session of the case holds a line outside the drawing area (line-outside); the sessions whose lines draw print none
+    assert len(lines) == 1 and re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
+                                         r"command: 40[0-9A-F]{6}( [0-9A-F]{8}){2}$", lines[0]), p.stderr
+    rows = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 40h line, flat: ") and not ln.endswith(" no_pixels=0")
+            and " no_pixels=0 " not in ln]
+    assert len(rows) == 1, rows      # the one row that counts a command without a pixel is that session's
 
 
 @vulkan

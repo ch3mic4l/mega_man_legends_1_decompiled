@@ -65,6 +65,7 @@ typedef struct {
     u32 held;           /* commands of this class in a compared call, whichever place they have in it, that can draw there */
     u32 nodraw;         /* shadow mode: commands of this class with no pixel inside the drawing area (never held) */
     int far_named;      /* its first far pixels were printed */
+    int nodraw_named;   /* its first command with no pixel was printed */
     u32 with_diff;
     u32 touched;        /* pixels the software GPU changed (the whole rectangle for a fill, an upload and a copy) */
     u32 differing;
@@ -1576,6 +1577,18 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
                 Box own;
 
                 s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;
+                if (!s.rows[cmd][scope].nodraw_named && span_box(&a, &own) == 0) {  /* said once a class, with the command */
+                    u32 k;
+
+                    s.rows[cmd][scope].nodraw_named = 1;
+                    fprintf(stderr, "gpu_select: shadow: first command with no pixel of %02Xh (%s)%s: frame %u; drawing area %08X "
+                            "%08X offset %08X; command:", cmd, class_name(cmd), scope_name[scope], s.stats.frames, env[2], env[3],
+                            env[4]);
+                    for (k = 0; k < n && k < 12u; k++) {
+                        fprintf(stderr, " %08X", words[i + k]);
+                    }
+                    fputc('\n', stderr);
+                }
             }
         }
         for (feat = 0, feats = feats_of(words + i, n, env); feat < FEAT_COUNT; feat++) {

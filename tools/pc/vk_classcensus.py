@@ -16,7 +16,7 @@ table of the same run beside each table anyway (below).
 Every table is checked before a figure of it is used; what cannot be read as clean is one `GAP:` line and nothing of that run is
 counted:
   * an expected run without a table, a table no run names, a half-written table (`.tmp`);
-  * a table that is not as classcensus.c writes it (head line, the 19 kinds in their order, every field, the end line);
+  * a table that is not as classcensus.c writes it (head line, the 20 kinds in their order, every field, the end line);
   * `heard` 0 (the run drew nothing: no renderer was installed) or `heard` other than the software GPU's own count `gpu` (somebody
     else held the tap);
   * a count that is not the software GPU's own for the same group (polygons, lines, rectangles, fills, transfers), or not the
@@ -25,7 +25,7 @@ counted:
   * a missing or unreadable framebuffer-census table.
 Printed: per kind the runs that hold it, the commands, and the shortest run: the one whose first command of the kind comes at the
 earliest pass (ties: the run named first), with that pass; a kind no clean run holds is `NOT SEEN in R runs, P passes`. Last line
-`vk-classcensus: R runs, K of 19 kinds seen, G gaps`. Nothing is cached. Exit status: 0 clean, 1 at least one GAP, 2 a setup
+`vk-classcensus: R runs, K of 20 kinds seen, G gaps`. Nothing is cached. Exit status: 0 clean, 1 at least one GAP, 2 a setup
 error (no pair given, a missing folder or manifest, a manifest or overlay table of another shape, an unwritable --out)."""
 import argparse
 import re
@@ -38,7 +38,8 @@ import vk_fbcensus as fb  # noqa: E402
 VERSION = '1'
 # the closed list classcensus.c writes, in its order
 KINDS = ('polygon', 'rectangle', 'fill', 'upload', 'line', 'polyline', 'copy', 'read', 'dither-polygon', 'dither-line',
-         'window-polygon', 'window-rectangle', 'semi-0', 'semi-1', 'semi-2', 'semi-3', 'mask-set', 'mask-check', 'button-cell')
+         'window-polygon', 'window-rectangle', 'semi-0', 'semi-1', 'semi-2', 'semi-3', 'mask-set', 'mask-check', 'button-cell',
+         'line-inside')
 HEAD_KEYS = ('passes', 'heard', 'gpu', 'frames', 'gpu_polygons', 'gpu_lines', 'gpu_rects', 'gpu_fills', 'gpu_transfers')
 HEAD = re.compile(r'# classcensus (\S+) leg=(\S+) ' + ' '.join(k + r'=(\d+)' for k in HEAD_KEYS))
 ROW = re.compile(r'([a-z0-9-]+) (\d+) (\d+|-) (\d+|-) (\d+|-) ([0-9A-F]{2}|-)')
@@ -50,7 +51,7 @@ GROUPS = {'polygon': (0x20, 0x3F), 'rectangle': (0x60, 0x7F), 'fill': (0x02, 0x0
           'polyline': (0x40, 0x5F), 'copy': (0x80, 0x9F), 'read': (0xC0, 0xDF), 'dither-polygon': (0x20, 0x3F),
           'dither-line': (0x40, 0x5F), 'window-polygon': (0x20, 0x3F), 'window-rectangle': (0x60, 0x7F), 'semi-0': (0x20, 0x7F),
           'semi-1': (0x20, 0x7F), 'semi-2': (0x20, 0x7F), 'semi-3': (0x20, 0x7F), 'mask-set': (0x20, 0xBF), 'mask-check': (0x20, 0xBF),
-          'button-cell': (0x64, 0x7F)}
+          'button-cell': (0x64, 0x7F), 'line-inside': (0x40, 0x5F)}
 
 
 class BadLeg(Exception):
@@ -128,6 +129,8 @@ def cross_check(head, rows, fbhead):
             why.append(f'{a}: {n[a]}, more than the {n[b]} of {b}')
     if n['dither-line'] > n['line'] + n['polyline']:
         why.append(f"dither-line: {n['dither-line']}, more than the lines")
+    if n['line-inside'] > n['line'] + n['polyline']:
+        why.append(f"line-inside: {n['line-inside']}, more than the lines")
     return why
 
 

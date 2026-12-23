@@ -29,6 +29,11 @@
  *                                       rows 48-59 (docs/design-2.0/glyphs.md, "Which codes are button pictures": row 4 of the
  *                                       12x12 cells, codes 54h-5Bh; the game draws each glyph as one sprite). It finds the
  *                                       passes a text shows a button picture in; the texture window is not applied
+ *   line-inside                         a line or polyline with a segment that can draw: its two vertices are not further
+ *                                       apart than 1023 across or 511 down ("Size Restriction") and the box of the two, each
+ *                                       with the drawing offset added and the sum wrapped to 11 signed bits (as the software
+ *                                       GPU wraps it), meets the drawing area. The game sends lines that lie outside the area
+ *                                       (the Cardon scene's 1040), which no renderer draws and no comparison can judge
  * A command is counted under every kind it belongs to. The environment is the one the command meets (the tap is called before
  * the command runs).
  *
@@ -40,7 +45,7 @@
 enum {
     CC_POLYGON, CC_RECTANGLE, CC_FILL, CC_UPLOAD, CC_LINE, CC_POLYLINE, CC_COPY, CC_READ, CC_DITHER_POLYGON, CC_DITHER_LINE,
     CC_WINDOW_POLYGON, CC_WINDOW_RECTANGLE, CC_SEMI_0, CC_SEMI_1, CC_SEMI_2, CC_SEMI_3, CC_MASK_SET, CC_MASK_CHECK, CC_BUTTON_CELL,
-    CC_COUNT
+    CC_LINE_INSIDE, CC_COUNT
 };
 
 /* the kind's name in the table, NULL past the list */
@@ -53,6 +58,9 @@ u32 classcensus_kinds(u32 word0, u32 tpage_word, const u32 *env);
 /* Whether the GP0 command `words` (`count` words) is of the kind button-cell under the environment `env`: the one kind that reads
  * more of a command than classcensus_kinds gets. */
 int classcensus_button_cell(const u32 *words, u32 count, const u32 *env);
+
+/* Whether the GP0 command `words` (`count` words) is of the kind line-inside under the environment `env`. */
+int classcensus_line_inside(const u32 *words, u32 count, const u32 *env);
 
 /* Starts the census: clears its counts and takes the tap. `pass` gives the frame loop's pass (NULL: 0). -1 with a message when
  * one is already live. */

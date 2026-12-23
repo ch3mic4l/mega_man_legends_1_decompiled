@@ -23,6 +23,7 @@
 static const char *const names[CC_COUNT] = {
     "polygon", "rectangle", "fill", "upload", "line", "polyline", "copy", "read", "dither-polygon", "dither-line",
     "window-polygon", "window-rectangle", "semi-0", "semi-1", "semi-2", "semi-3", "mask-set", "mask-check", "button-cell",
+    "line-inside",
 };
 
 typedef struct {
@@ -109,7 +110,8 @@ static void tap(int what, const u32 *words, u32 count, void *user) {
         tpage = at < count ? words[at] : 0;
     }
     gpu_soft_env(&env);
-    kinds = classcensus_kinds(words[0], tpage, env.e) | (classcensus_button_cell(words, count, env.e) ? 1u << CC_BUTTON_CELL : 0u);
+    kinds = classcensus_kinds(words[0], tpage, env.e) | (classcensus_button_cell(words, count, env.e) ? 1u << CC_BUTTON_CELL : 0u) |
+            (classcensus_line_inside(words, count, env.e) ? 1u << CC_LINE_INSIDE : 0u);
     if (kinds == 0) {
         return;
     }
@@ -196,6 +198,62 @@ int classcensus_button_cell(const u32 *words, u32 count, const u32 *env) {
     h = size == 0 ? (words[3] >> 16) & 0x1FFu : w;
     /* the eight cells: texel columns 0-95, rows 48-59 */
     return w != 0 && h != 0 && u < 96u && v < 60u && v + h > 48u;
+}
+
+/* 11 signed bits */
+static s32 s11(u32 v) {
+    return (s32)(v & 0x7FFu) - (s32)((v & 0x400u) << 1);
+}
+
+/* a vertex coordinate with the drawing offset: the sum wrapped to 11 signed bits */
+static s32 sum11(s32 a, s32 b) {
+    return s11((u32)(a + b));
+}
+
+int classcensus_line_inside(const u32 *words, u32 count, const u32 *env) {
+    u32 cmd = words[0] >> 24;
+    u32 shaded = (cmd >> 4) & 1u, poly = (cmd >> 3) & 1u;
+    s32 off_x = s11(env[4]), off_y = s11(env[4] >> 11);
+    s32 ax1 = (s32)(env[2] & 0x3FFu), ay1 = (s32)((env[2] >> 10) & 0x3FFu);
+    s32 ax2 = (s32)(env[3] & 0x3FFu), ay2 = (s32)((env[3] >> 10) & 0x3FFu);
+    s32 px = 0, py = 0;
+    u32 i = 1, have = 0;
+
+    if ((cmd >> 5) != 2) {
+        return 0;
+    }
+    while (i < count) {
+        s32 x, y;
+
+        /* a polyline ends at the word 5xxx5xxxh where its next vertex would begin (the colour's place in a shaded one) */
+        if (poly && have >= 2 && (words[i] & 0xF000F000u) == 0x50005000u) {
+            break;
+        }
+        if (shaded && have != 0) {      /* the colour of this vertex; the first one's is in the command word */
+            if (++i >= count) {
+                break;
+            }
+        }
+        x = s11(words[i]);
+        y = s11(words[i] >> 16);
+        i++;
+        if (have != 0) {
+            s32 dx = x > px ? x - px : px - x, dy = y > py ? y - py : py - y;
+            s32 x0 = sum11(px, off_x), y0 = sum11(py, off_y), x1 = sum11(x, off_x), y1 = sum11(y, off_y);
+            s32 lo_x = x0 < x1 ? x0 : x1, hi_x = x0 < x1 ? x1 : x0, lo_y = y0 < y1 ? y0 : y1, hi_y = y0 < y1 ? y1 : y0;
+
+            if (dx <= 1023 && dy <= 511 && hi_x >= ax1 && lo_x <= ax2 && hi_y >= ay1 && lo_y <= ay2) {
+                return 1;
+            }
+        }
+        px = x;
+        py = y;
+        have++;
+        if (!poly && have == 2) {
+            break;
+        }
+    }
+    return 0;
 }
 
 #ifdef CLASSCENSUS_NO_WRITER

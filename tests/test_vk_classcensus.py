@@ -27,8 +27,8 @@ EXPECTED = {
     "rectangle": (12, 104, 107, 2, 0x62),       # 62 | 64 60 64 | 60 | 64 64 64 64 64 7C 74
     "fill": (1, 106, 106, 4, 0x02),
     "upload": (2, 106, 107, 4, 0xA0),
-    "line": (3, 104, 106, 2, 0x42),             # 42 | 40 | 40
-    "polyline": (1, 105, 105, 3, 0x48),
+    "line": (15, 104, 107, 2, 0x42),            # 42 | 40 | 40 | the twelve of lines_inside()
+    "polyline": (4, 105, 107, 3, 0x48),         # 48 | 48 48 58
     "copy": (2, 106, 107, 4, 0x80),
     "read": (1, 106, 106, 4, 0xC0),
     "dither-polygon": (3, 103, 104, 1, 0x30),   # 30 24 | 26
@@ -42,6 +42,9 @@ EXPECTED = {
     "mask-set": (3, 106, 106, 4, 0x20),         # triangle, upload, line
     "mask-check": (3, 106, 106, 4, 0x80),       # copy, rectangle, line
     "button-cell": (3, 107, 107, 5, 0x64),      # the cell of code 54h, the box over a corner of the cells, the 16x16 sprite
+    # the three lines and the polyline of passes 104 to 106; of lines_inside(): the last column, the two the offset brings in,
+    # the wrapped sum, the shaded line, the polyline that comes in
+    "line-inside": (10, 104, 107, 2, 0x42),
 }
 
 
@@ -101,12 +104,12 @@ def test_every_kind_of_the_stream_is_counted_as_the_hand_table_says(driver, tmp_
     assert head["leg"] == "kinds" and head["passes"] == 107 and head["frames"] == 5
     assert head["heard"] == head["gpu"] != 0
     # the software GPU's own counts of the same stream (its decoder, not the census's)
-    assert (head["gpu_polygons"], head["gpu_lines"], head["gpu_rects"], head["gpu_fills"], head["gpu_transfers"]) == (12, 4, 12, 1, 5)
+    assert (head["gpu_polygons"], head["gpu_lines"], head["gpu_rects"], head["gpu_fills"], head["gpu_transfers"]) == (12, 19, 12, 1, 5)
 
 
 def test_the_kinds_of_the_hook_are_the_tools_list(driver):
     r = subprocess.run([str(driver), "names"], capture_output=True, text=True, check=True)
-    assert tuple(r.stdout.split()) == cc.KINDS == tuple(EXPECTED) and len(cc.KINDS) == 19
+    assert tuple(r.stdout.split()) == cc.KINDS == tuple(EXPECTED) and len(cc.KINDS) == 20
     assert set(cc.GROUPS) == set(cc.KINDS)
 
 
@@ -139,6 +142,17 @@ MUTANTS = {
     "button-cell-by-its-corner-only": ("v < 60u && v + h > 48u;", "v < 60u && v >= 48u;"),
     # 7Ch at row 40 is no longer counted (8 rows end at 47); 74h at row 30 is not counted either way
     "button-cell-fixed-sizes-exchanged": ("size == 2 ? 8u : 16u;", "size == 2 ? 16u : 8u;"),
+    # m7-shadowscope20a: the kind line-inside (each near miss of lines_inside() in the driver is one of these)
+    "line-inside-without-the-limit-across": ("dx <= 1023 && dy <= 511", "dx <= 2047 && dy <= 511"),
+    "line-inside-without-the-limit-down": ("dx <= 1023 && dy <= 511", "dx <= 1023 && dy <= 2047"),
+    "line-inside-without-the-offset": ("s32 off_x = s11(env[4]),", "s32 off_x = s11(0u * env[4]),"),
+    "line-inside-sum-not-wrapped": ("    return s11((u32)(a + b));", "    return a + b;"),
+    "line-inside-a-column-past-the-area": ("lo_x <= ax2 &&", "lo_x <= ax2 + 1 &&"),
+    "line-inside-a-row-past-the-area": ("lo_y <= ay2) {", "lo_y <= ay2 + 1) {"),
+    "line-inside-colour-read-as-a-vertex": ("        if (shaded && have != 0) {", "        if (shaded && have > 9) {"),
+    "line-inside-terminator-read-as-a-vertex": ("if (poly && have >= 2 && (words[i]", "if (poly && have >= 9 && (words[i]"),
+    "line-inside-first-segment-only": ("        if (!poly && have == 2) {", "        if (have == 2) {"),
+    "line-inside-never": ("(classcensus_line_inside(words, count, env.e) ? 1u << CC_LINE_INSIDE : 0u);", "(classcensus_line_inside(words, count, env.e) ? 0u : 0u);"),
 }
 
 
@@ -229,30 +243,30 @@ def edit(path, old, new, count=1):
 def test_two_clean_runs_merge_without_a_gap_and_the_shortest_run_is_named(legs):
     d, man = legs
     # run b meets its first line two passes earlier, and holds no polyline at all
-    edit(d / "b.classcensus.txt", "\nline 3 104 106 2 42\n", "\nline 3 102 106 0 42\n")
+    edit(d / "b.classcensus.txt", "\nline 15 104 107 2 42\n", "\nline 15 102 107 0 42\n")
     code, out, _ = merge("--legs", d, "--config", man)
     assert code == 0 and gaps(out) == []
-    assert "line: 2 runs, 6 commands; shortest: b at pass 102 (first command 42h)" in out
+    assert "line: 2 runs, 30 commands; shortest: b at pass 102 (first command 42h)" in out
     assert "polygon: 2 runs, 24 commands; shortest: a at pass 102 (first command 20h)" in out      # a tie: the run named first
     assert "semi-3: 2 runs, 4 commands; shortest: a at pass 104 (first command 26h)" in out
-    assert out.splitlines()[-1] == "vk-classcensus: 2 of 2 runs, 19 of 19 kinds seen, 0 gaps"
+    assert out.splitlines()[-1] == "vk-classcensus: 2 of 2 runs, 20 of 20 kinds seen, 0 gaps"
 
 
 def test_a_kind_no_run_holds_is_not_seen_with_the_extent_of_the_search(driver, tmp_path):
     d = tmp_path / "legs"
     assert run_dir(driver, d, mode="dir", leg="a.press").returncode == 0
-    # a run of the same stream without its polyline: one line less in every counter that holds it
+    # a run of the same stream without its polylines: four commands less in every counter that holds them
     t = d / "a.classcensus.txt"
-    edit(t, "\npolyline 1 105 105 3 48\n", "\npolyline 0 - - - -\n")
+    edit(t, "\npolyline 4 105 107 3 48\n", "\npolyline 0 - - - -\n")
     head = cc.read_leg(t)[0]
-    edit(t, f"heard={head['heard']} gpu={head['gpu']}", f"heard={head['heard'] - 1} gpu={head['gpu'] - 1}")
-    edit(t, "gpu_lines=4", "gpu_lines=3")
+    edit(t, f"heard={head['heard']} gpu={head['gpu']}", f"heard={head['heard'] - 4} gpu={head['gpu'] - 4}")
+    edit(t, "gpu_lines=19", "gpu_lines=15")
     fbt = d / "a.fbcensus.tsv"
-    edit(fbt, f"commands={head['heard']}", f"commands={head['heard'] - 1}")
+    edit(fbt, f"commands={head['heard']}", f"commands={head['heard'] - 4}")
     code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, "a"))
     assert code == 0, out
     assert "polyline: NOT SEEN in 1 runs, 107 passes" in out
-    assert out.splitlines()[-1] == "vk-classcensus: 1 of 1 runs, 18 of 19 kinds seen, 0 gaps"
+    assert out.splitlines()[-1] == "vk-classcensus: 1 of 1 runs, 19 of 20 kinds seen, 0 gaps"
 
 
 def test_the_stage_layout_one_folder_a_stage(driver, tmp_path):
@@ -275,10 +289,10 @@ GAP_CASES = {
     "unreadable": (lambda d: ((d / "a.classcensus.txt").unlink(), (d / "a.classcensus.txt").write_bytes(b"\xff\xfe\n")), "unreadable"),
     "cut in a line": (lambda d: (d / "a.classcensus.txt").write_text((d / "a.classcensus.txt").read_text()[:-1]), "the last line is cut"),
     "cut before the end line": (lambda d: (d / "a.classcensus.txt").write_text(
-        (d / "a.classcensus.txt").read_text().replace("# end rows=19\n", "")), "no `# end` line"),
+        (d / "a.classcensus.txt").read_text().replace("# end rows=20\n", "")), "no `# end` line"),
     "empty": (lambda d: (d / "a.classcensus.txt").write_text(""), "no `# classcensus` head line"),
     "another format": (lambda d: edit(d / "a.classcensus.txt", "# classcensus 1 ", "# classcensus 2 "), "format '2'"),
-    "a row less": (lambda d: edit(d / "a.classcensus.txt", "read 1 106 106 4 C0\n", ""), "18 rows"),
+    "a row less": (lambda d: edit(d / "a.classcensus.txt", "read 1 106 106 4 C0\n", ""), "19 rows"),
     "kinds in another order": (lambda d: edit(d / "a.classcensus.txt", "copy 2 106 107 4 80\nread 1 106 106 4 C0\n",
                                               "read 1 106 106 4 C0\ncopy 2 106 107 4 80\n"), "kind 'read' where the list has 'copy'"),
     "an unknown kind": (lambda d: edit(d / "a.classcensus.txt", "\nfill 1 ", "\nfills 1 "), "kind 'fills' where the list has 'fill'"),
@@ -314,7 +328,7 @@ def test_what_cannot_be_read_as_clean_is_a_gap_and_is_not_counted(name, legs):
     if name not in ("half-written", "a table no run names"):
         # run a is out of every figure: b alone is counted
         assert "polygon: 1 runs, 12 commands; shortest: b at pass 102" in out
-        assert out.splitlines()[-1] == f"vk-classcensus: 1 of 2 runs, 19 of 19 kinds seen, {len(found)} gaps"
+        assert out.splitlines()[-1] == f"vk-classcensus: 1 of 2 runs, 20 of 20 kinds seen, {len(found)} gaps"
 
 
 def test_a_run_that_drew_nothing_and_a_run_whose_tap_was_taken_are_gaps(driver, tmp_path):
@@ -322,7 +336,7 @@ def test_a_run_that_drew_nothing_and_a_run_whose_tap_was_taken_are_gaps(driver, 
     assert run_dir(driver, d, mode="idle", leg="a").returncode == 0
     code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, "a"))
     assert code == 1 and any("heard no command" in g for g in gaps(out))
-    assert "polygon: NOT SEEN in 0 runs, 0 passes" in out and out.splitlines()[-1].startswith("vk-classcensus: 0 of 1 runs, 0 of 19 kinds seen")
+    assert "polygon: NOT SEEN in 0 runs, 0 passes" in out and out.splitlines()[-1].startswith("vk-classcensus: 0 of 1 runs, 0 of 20 kinds seen")
     d2 = tmp_path / "legs2"
     assert run_dir(driver, d2, mode="stolen").returncode == 0
     (d2 / "run.classcensus.txt").rename(d2 / "a.classcensus.txt")
