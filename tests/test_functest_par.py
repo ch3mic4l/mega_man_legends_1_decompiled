@@ -2,6 +2,7 @@
 (timeout), a child that exits 0 without a PASS line, the summary line's sums, the longest-first order and PC_JOBS' clamping; and the review
 fixes of m7-functest-par r1 (a pass needs exactly one PASS line naming one function with checks and no FAIL line, supervised `--list`,
 no group left behind, no child untracked, the times file confined to build/)."""
+import contextlib
 import importlib.util
 import json
 import os
@@ -695,10 +696,13 @@ def test_a_second_run_waits_for_the_slot_and_its_timeout_starts_after(tmp_path, 
     exe = make_fake(tmp_path, ["a"])
     real, t0 = localslot.hold, []
 
+    @contextlib.contextmanager
     def hold(*a, **k):                                             # the holder goes 5 s after the run has come to the slot, however late that is
         t0.append(time.monotonic())
         threading.Timer(5, holder.kill).start()
-        return real(*a, **k)
+        with real(*a, **k) as slot:
+            holder.wait()                                          # a dying process frees its lock first: the clock stands still before the run goes on
+            yield slot
     monkeypatch.setattr(fp.localslot, "hold", hold)
     # the runner's clock counts the whole wait, and stands still from the holder's end: only a wait that was counted can pass a cap
     monkeypatch.setattr(fp, "time", ready_clock.HangClock(lambda: holder.poll() is None, step=float("inf")))
