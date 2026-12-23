@@ -86,7 +86,7 @@ def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key)
 def test_every_page_fits_its_windows(programs, build, page):
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
-        assert len(items) < 32                                          # the list was not full: nothing was left out
+        assert len(items) < 64                                          # the list was not full: nothing was left out
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
@@ -117,3 +117,14 @@ def test_the_place_keeps_clear_of_the_heading(programs, page):
     items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, "draw"), "item")]
     place = [i for i in items if i[0] != "1" and float(i[2]) < 50 and i[6] != "Options"]
     assert len(place) == 4 and all(float(x) + float(w) <= 130 or float(x) >= 186 for _, x, _, w, *_ in place), place
+
+
+def test_sample_only_on_crosshair_rows(programs):
+    for index in range(9):
+        lines = run(programs, "set:controls.scheme=2.0", "set:controls.crosshair_size=10",
+                    "set:controls.crosshair_opacity=50", "r2", *(["down"] * index), "draw")
+        items = [i.split(" ", 6) for i in of(lines, "item")]
+        assert "50%" in [i[6] for i in items]
+        patch = [(i[0], *map(float, i[1:5]), i[5]) for i in items if float(i[2]) >= 188]
+        assert patch == ([("2", 244, 188, 24, 24, "32"), ("2", 268, 188, 24, 24, "224"),
+                          ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6) else [])

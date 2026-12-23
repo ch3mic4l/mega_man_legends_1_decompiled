@@ -88,7 +88,7 @@ void pc_overlay_font_read(PcOverlayFont *font, const PcOverlayGameFont *game);
 #define PC_OVERLAY_MAX_TEXT 64 /* with the terminator */
 #define PC_OVERLAY_MAX_W 4.0f  /* the widest item; the tallest is 1, the picture's height */
 
-typedef enum { PC_OVERLAY_TEXT, PC_OVERLAY_WINDOW, PC_OVERLAY_BOX, PC_OVERLAY_RING, PC_OVERLAY_PICTURE } PcOverlayKind;
+typedef enum { PC_OVERLAY_TEXT, PC_OVERLAY_WINDOW, PC_OVERLAY_BOX, PC_OVERLAY_RING, PC_OVERLAY_PICTURE, PC_OVERLAY_CROSS } PcOverlayKind;
 
 /* What an item looks like; two items with equal looks have equal pixels (compared as bytes, so unused fields are 0). */
 typedef struct {
@@ -133,6 +133,7 @@ int pc_overlay_text(PcOverlay *o, PcOverlayPlace place, float size, PcOverlayCol
 /* A message window as the game draws it, the frame of one game pixel included in w x h. Text goes over it as an item of its own. */
 int pc_overlay_window(PcOverlay *o, PcOverlayPlace place, float w, float h);
 /* A filled box; radius rounds its corners (half the smaller side makes a pill or a disc). */
+void pc_overlay_cross(PcOverlay *o, PcOverlayPlace place, int size, PcOverlayColor color);
 int pc_overlay_box(PcOverlay *o, PcOverlayPlace place, float w, float h, float radius, PcOverlayColor color);
 /* `sweep` turns (0..1; 1 = the whole ring) clockwise from `start` turns past the top, inside a square of side `diameter`. */
 int pc_overlay_ring(PcOverlay *o, PcOverlayPlace place, float diameter, float thickness, float start, float sweep, PcOverlayColor color);

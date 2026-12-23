@@ -85,6 +85,25 @@ int pc_overlay_window(PcOverlay *o, PcOverlayPlace place, float w, float h) {
     return o->font == NULL || o->font->version == 0 || add_styled(o, PC_OVERLAY_WINDOW, place, w, h, none) == NULL ? -1 : 0;
 }
 
+void pc_overlay_cross(PcOverlay *o, PcOverlayPlace place, int size, PcOverlayColor color) {
+    float side = (float)(2 * size + 3) * PC_OVERLAY_GAME_PIXEL;
+
+    if (color.a < 255) {
+        /* One coverage mask so neither the centre nor the outline blends twice. */
+        add(o, PC_OVERLAY_CROSS, place, side, side, color);
+        return;
+    }
+    /* Keep the original opaque rectangles, including their rounding at fractional scales. */
+    if (o->count > PC_OVERLAY_MAX_ITEMS - 4) return;
+    for (int i = 0; i < 2; i++) {
+        PcOverlayColor ink = i ? color : (PcOverlayColor){0, 0, 0, 255};
+        float length = (float)(2 * size + 3 - 2 * i) * PC_OVERLAY_GAME_PIXEL;
+        float width = (i ? 1 : 3) * PC_OVERLAY_GAME_PIXEL;
+        pc_overlay_box(o, place, length, width, 0, ink);
+        pc_overlay_box(o, place, width, length, 0, ink);
+    }
+}
+
 int pc_overlay_box(PcOverlay *o, PcOverlayPlace place, float w, float h, float radius, PcOverlayColor color) {
     PcOverlayLook *look;
 
@@ -314,6 +333,24 @@ void pc_overlay_item_draw(const PcOverlayLook *look, int shown_h, int w, int h, 
     }
     if (look->kind == PC_OVERLAY_WINDOW) {
         draw_window(look, shown_h, w, h, rgba);
+        return;
+    }
+    if (look->kind == PC_OVERLAY_CROSS) {
+        int edge = pixels(3 * PC_OVERLAY_GAME_PIXEL, shown_h);
+        int stroke = pixels(PC_OVERLAY_GAME_PIXEL, shown_h);
+        int length = pixels(look->w - 2 * PC_OVERLAY_GAME_PIXEL, shown_h);
+        PcOverlayColor black = {0, 0, 0, look->color.a};
+
+        for (y = 0; y < h; y++) {
+            for (x = 0; x < w; x++, rgba += 4) {
+                int dx = x < w / 2 ? x : w - 1 - x;
+                int dy = y < h / 2 ? y : h - 1 - y;
+                int near = dx > dy ? dx : dy;
+                int far = dx < dy ? dx : dy;
+                int ink = near >= (w - stroke) / 2 && far >= (w - length) / 2;
+                put(rgba, ink ? look->color : black, near >= (w - edge) / 2 ? 1.0f : 0.0f);
+            }
+        }
         return;
     }
     if (look->kind == PC_OVERLAY_PICTURE) {
