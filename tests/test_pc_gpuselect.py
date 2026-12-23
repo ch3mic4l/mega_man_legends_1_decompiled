@@ -91,10 +91,12 @@ SWITCH_MUTANTS = {
     "packets-dropped": ("    select_sink(words, count, user);\n    if (after != NULL) {", "    (void)user;\n    if (after != NULL) {"),
     "hold-not-kept": ("if (mode == GPU_SELECT_VULKAN && s.soft_holds != 0) {", "if (0 && s.soft_holds != 0) {"),
     # finding 2: the button pictures were written into the software GPU's VRAM alone
-    "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        s.mirror_fresh = 0;", "        s.mirror_fresh = 0;"),
+    "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        list_pixels(x, y, w, h, in);\n        s.mirror_fresh = 0;",
+                               "        list_pixels(x, y, w, h, in);\n        s.mirror_fresh = 0;"),
     "pictures-not-on-the-shadow-copy": (
-        "            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;",
-        "            p->box.w = 0;"),
+        "            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n"
+        "            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;",
+        "            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;"),
     "pictures-not-in-the-journal": ("    if (s.j_big) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {",
                                     "    if (n != 0) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {"),
     "vulkan-writes-not-reported": ("    if (s.watch == NULL || s.mode != GPU_SELECT_VULKAN) {\n        return;",
@@ -161,15 +163,17 @@ SWITCH_MUTANTS = {
         "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }\n            (void)failed();",
         "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }"),
     "write-between-calls-does-not-meet-the-failure-shadow": (
-        "            (void)vkback_write(x, y, w, h, in);\n            if (!s.in_call) {\n                (void)failed();\n            }",
-        "            (void)vkback_write(x, y, w, h, in);"),
+        "            (void)vkback_write(x, y, w, h, in);\n            list_pixels(x, y, w, h, in);\n"
+        "            if (!s.in_call) {\n                (void)failed();\n            }",
+        "            (void)vkback_write(x, y, w, h, in);\n            list_pixels(x, y, w, h, in);"),
     "failed-read-in-a-call-answers-yes": ("        return vkback_read(x, y, w, h, out);", "        (void)vkback_read(x, y, w, h, out);\n        return 1;"),
     "shadow-call-does-not-meet-the-failure": (
         "    s.in_call = 0;\n    (void)failed();\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN",
         "    s.in_call = 0;\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN"),
-    "lost-write-not-counted": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;",
-                               "        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());"),
-    "lost-write-not-written": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;", "        late++;"),
+    "lost-write-not-counted": ("        list_pixels(0, 0, VW, VH, gpu_soft_vram());\n        late++;",
+                               "        list_pixels(0, 0, VW, VH, gpu_soft_vram());"),
+    "lost-write-not-written": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        list_pixels(0, 0, VW, VH, gpu_soft_vram());",
+                               "        list_pixels(0, 0, VW, VH, gpu_soft_vram());"),
     "big-write-in-a-call-not-read-back": (
         "    if (s.j_big) {\n        s.mirror_fresh = 0;\n        (void)gpu_select_vram();\n    }\n    (void)failed();\n    return executed;",
         "    (void)failed();\n    return executed;"),
