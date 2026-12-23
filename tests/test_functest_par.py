@@ -666,21 +666,23 @@ sys.path.insert(0, {tools!r})
 import localslot
 with localslot.hold("holder") as k:
     print("held", k, flush=True)
-    time.sleep(float(sys.argv[1]))
+    sys.stdin.read()
 """
 
 
 @pytest.fixture
 def slots(tmp_path, monkeypatch):
-    """A slot folder of this test's own, N = 1; returns a starter of an outside holder (a separate process) that holds the slot for S seconds."""
+    """A slot folder of this test's own, N = 1; returns a starter of an outside holder (a separate process) that holds the slot
+    until it is killed (or the test process is gone), never for a time."""
     d = tmp_path / "slots"
     monkeypatch.setenv("MML_LOCAL_SLOT_DIR", str(d))
     monkeypatch.setenv("MML_LOCAL_SLOTS", "1")
     monkeypatch.delenv("MML_LOCAL_SLOT_HOLDER", raising=False)
     procs = []
 
-    def hold_outside(seconds):
-        p = subprocess.Popen([sys.executable, "-c", HOLDER.format(tools=str(ROOT / "tools")), str(seconds)], stdout=subprocess.PIPE, text=True)
+    def hold_outside():
+        p = subprocess.Popen([sys.executable, "-c", HOLDER.format(tools=str(ROOT / "tools"))], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, text=True)
         procs.append(p)
         assert p.stdout.readline().startswith("held 0")
         return p
@@ -706,7 +708,7 @@ class Says(io.StringIO):
 
 
 def test_a_second_run_waits_for_the_slot_and_its_timeout_starts_after(tmp_path, capsys, slots, monkeypatch):
-    holder = slots(600)
+    holder = slots()
     exe = make_fake(tmp_path, ["a"])
     real, t0, said = localslot.hold, [], []
 
@@ -730,7 +732,7 @@ def test_a_second_run_waits_for_the_slot_and_its_timeout_starts_after(tmp_path, 
 
 
 def test_a_killed_holder_frees_its_slot(tmp_path, capsys, slots):
-    holder = slots(600)
+    holder = slots()
     holder.kill()
     holder.wait()
     exe = make_fake(tmp_path, ["a"])
@@ -750,32 +752,26 @@ def test_a_nested_caller_takes_no_second_slot(tmp_path, slots, capsys):
 
 
 def test_an_unrelated_process_with_a_stale_holder_mark_still_waits(tmp_path, slots, monkeypatch):
-    slots(1.0)
+    holder = slots()
     monkeypatch.setenv("MML_LOCAL_SLOT_HOLDER", "1")               # not an ancestor holding anything: ignored
-    lines = []
-
-    class Out:
-        def write(self, s):
-            lines.append(s)
-
-        def flush(self):
-            pass
-    with localslot.hold("t", out=Out(), poll=0.05) as k:
+    says = Says("waiting for a local test slot", holder.kill)      # the slot is free only when the caller has said that it waits
+    with localslot.hold("t", out=says, poll=0.05) as k:
         assert k == 0
-    assert any("waiting for a local test slot" in l for l in lines)
+    assert says.then is None, "it did not wait: " + says.getvalue()
 
 
 def test_no_gate_with_zero_slots(tmp_path, slots, monkeypatch, capsys):
-    holder = slots(600)                                            # the one slot is busy ...
+    holder = slots()                                               # the one slot is busy ...
     monkeypatch.setenv("MML_LOCAL_SLOTS", "0")                     # ... but 0 = no gate
     exe = make_fake(tmp_path, ["a"])
     code, _, err = run_main(tmp_path, exe, capsys=capsys)
     assert code == 0 and "waiting" not in err
+    assert holder.poll() is None                                   # it was busy to the end
     holder.kill()
 
 
 def test_the_wait_reminds_and_a_signal_cancels_it(tmp_path, slots):
-    slots(600)
+    slots()
     exe = make_fake(tmp_path, ["a"])
     sup = fp.Supervisor()
     with sup:

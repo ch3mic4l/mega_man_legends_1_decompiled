@@ -433,13 +433,15 @@ def test_a_live_run_whose_environment_cannot_be_read_keeps_its_tree(world, scrip
 
 
 def between_reads(w, code):
-    """Python CODE runs once, when the prune waits before it reads a process again (the tool's own `sleep`)."""
+    """Python CODE runs once, when the prune waits before it reads a process again (the tool's own `sleep`). The file returned is there only
+    when CODE has run to its end: the prune does not look at how a `sleep` ends, so a guard in CODE that runs out shows in this file alone."""
     shim = w.tmp / "shim"
     shim.mkdir()
-    once = w.tmp / "waited"
+    begun, once = w.tmp / "waiting", w.tmp / "waited"
     (shim / "sleep").write_text(f"#!{sys.executable}\nimport os, sys, time\nfrom pathlib import Path\n"
-                                f"if not os.path.exists({str(once)!r}):\n    open({str(once)!r}, 'w').close()\n"
+                                f"if not os.path.exists({str(begun)!r}):\n    open({str(begun)!r}, 'w').close()\n"
                                 + textwrap.indent(textwrap.dedent(code), "    ")
+                                + f"\n    open({str(once)!r}, 'w').close()"
                                 + f"\nos.execv({shutil.which('sleep')!r}, ['sleep', *sys.argv[1:]])\n")
     (shim / "sleep").chmod(0o755)
     w.env["PATH"] = f"{shim}:{w.env['PATH']}"

@@ -2328,7 +2328,8 @@ def test_sigterm_during_a_publication_is_held_until_the_artifacts_are_out(tmp_pa
     nothing is cut short, every artifact lands, the exit status is the signal's."""
     rc, out, err, base, scratch = _run_driver(tmp_path, f"pub_{n}")
     assert rc == 143, (rc, out, err)
-    assert (base / "probe.log").is_file() and (base / "script.txt").is_file()
+    assert "act pass=4500" in (base / "probe.log").read_text(), err    # the fake Redux had its action; its guard ran out otherwise
+    assert (base / "script.txt").is_file()
     assert json.loads((base / "result.json").read_text())["complete"] is complete
     assert not scratch.exists() or not list(scratch.iterdir())
 
@@ -2490,6 +2491,7 @@ HELD_TESTS = [
     (test_shutdown_waits_for_a_send_that_started_and_no_send_starts_after_it, "the send during the shutdown"),
     (test_a_successful_answer_is_pending_until_it_is_settled_and_logged, "the outcome record during the shutdown"),
     (test_a_join_that_times_out_still_publishes_the_logs_and_raises_its_own_error, "the decision while its join times out"),
+    (test_the_late_answer_of_a_held_player_does_not_reach_a_file_that_took_its_pipes_number, "the decision while its pipes are closed"),
 ]
 
 
