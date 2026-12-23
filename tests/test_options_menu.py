@@ -1,4 +1,4 @@
-"""The options pages' model and drawing (src/pc/features/options/options_menu.c; docs/pc-port.md, "Options pages"): tests/pc_options_menu.c
+"""The options pages' model and drawing (src/pc/features/options/options_menu.c; docs/pc-options-pages.md): tests/pc_options_menu.c
 runs them over the real option table, built as shipped and with every feature in the build. No disc and no built game needed."""
 import subprocess
 

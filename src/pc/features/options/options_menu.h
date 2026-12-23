@@ -4,7 +4,7 @@
 #include "../overlay/overlay.h"
 #include "option_table.h"
 
-/* The new pages of the game's Options screen (docs/pc-port.md, "Options pages"): the page and cursor, what a button does, and the list of
+/* The new pages of the game's Options screen (docs/pc-options-pages.md): the page and cursor, what a button does, and the list of
  * things to draw. Page 0 is the game's own page, which the game draws and handles; pages 1 to 3 are the option table's.
  * No game memory and no SDL here: options_screen.c joins this to the running game. */
 

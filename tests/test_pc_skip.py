@@ -61,6 +61,10 @@ seen: unseen=0 allowed=0
 first viewing: unseen=1 allowed=1
 own, byte set: unseen=0 allowed=1
 never own: unseen=1
+off 0: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
+off 1: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
+off 2: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
+off 3: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidden 0.00 1 on: hidden 0.00 skipping 1.00
 """
 
 
@@ -113,7 +117,8 @@ def test_every_pass_with_a_scripted_pad(game):
     ("s.hidden_ok &= still & ok_bits;", "s.hidden_ok &= still & (s.phase == PROMPT ? 0xFFFF : 0);"),              # OK held as it ends
     ("s.hidden_ok &= still & ok_bits;", "s.hidden_ok &= still;"),                                                  # another input's Cross
     ("s.hidden &= still;", "if (s.phase == PROMPT) s.hidden &= still; else s.hidden = 0;"),                        # Start held as it ends
-], ids=["m7-skipcore20a", "at the opening", "at the end", "shared button", "start"])
+    ("if (!s.on && (s.hidden | s.hidden_ok | s.gave) == 0) return;", "if (!s.on) return;"),                          # held as it is switched off
+], ids=["m7-skipcore20a", "at the opening", "at the end", "shared button", "start", "switched off"])
 def test_the_twin_finds_a_leak(tmp_path, old, new):
     p = run(build(tmp_path / "skip", (old, new)), "twin", 60, 4000, "4000", 0)
     assert p.returncode == 1 and "without the option" in p.stdout, p.stdout

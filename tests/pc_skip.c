@@ -37,7 +37,12 @@ u16 pc_pad_mask(void) { return mask; }
 void *ps1_to_host(u32 a) { return a == 0x80001000u ? script : NULL; }
 PcHookFn pc_hooks_set_pads_update(PcHookFn fn);
 
-static void before(void) { earlier++; }
+static int option = 1, switch_to = -1;  /* the option; what the earlier handler, the Options pages', switches it to in the next pass */
+static void before(void) {
+    earlier++;
+    if (switch_to >= 0) pc_skip_set(option = switch_to);
+    switch_to = -1;
+}
 PcHookFn pc_hooks_set_pads_update(PcHookFn fn) {
     hook = fn;
     return before;
@@ -81,6 +86,8 @@ static void start(u8 stage, u8 mode) {
     D_800C4C48[0] = 1;
     D_800C4C48[1] = mode;
     Game_work[0] = 3;
+    option = 1;
+    switch_to = -1;
     pc_skip_start(&(PcSkipHost){host_ok, host_ok_bits, host_prompt, host_unseen});
     passes(3);
 }
@@ -147,11 +154,12 @@ static u16 seen_of(const Inputs *in, u16 bits, int hiding) {
 
 /* Random presses and releases of OK's input, which holds `bits` of the pad (none: a mouse button or a key that is OK alone), of Start and of every
  * other button, OK's too, by another input. The scene, the player's control, texts, questions and the focus come and go. Compared in every pass.
+ * The option is switched off and on in the middle of everything: off, no prompt comes up and nothing new is kept from the game.
  * lag: headless, where the game reads a scripted button one pass after the host has it, and one input alone has OK's button. */
 static int twin(uint32_t seed, u16 bits, int lag, int count) {
     static const u16 single[] = {PC_PAD_UP, PC_PAD_DOWN, PC_PAD_LEFT, PC_PAD_RIGHT, PC_PAD_CROSS, PC_PAD_CIRCLE, PC_PAD_SQUARE, PC_PAD_TRIANGLE,
                                  PC_PAD_L1, PC_PAD_R1, PC_PAD_L2, PC_PAD_R2, PC_PAD_SELECT};
-    static int up_passes, hides, opens, held_across, not_ok;
+    static int up_passes, hides, opens, held_across, not_ok, cut, off_starts;
     Inputs now = {{0, 0}, {0, 0}, 0}, before = now;
     int pass, k, focus = 1, up = 0;
     u32 up_since = 0;
@@ -187,12 +195,18 @@ static int twin(uint32_t seed, u16 bits, int lag, int count) {
         if (rnd(30) == 0) window(0, 0);
         if (rnd(D_800C4C48[0] ? 300 : 20) == 0) D_800C4C48[0] ^= 1;
         if (rnd(100) == 0) hand_over(rnd(4) == 0);
+        if (rnd(option ? 150 : 40) == 0) switch_to = !option;
         ok = now.down[0] && focus;
         ok_down = now.down[0];
         mask = seen_of(&now, bits, 0);
         lagged = lag ? seen_of(&before, bits, 0) : mask;
         pass_of((u32)blanks);
         up = pc_skip_state().show == PC_SKIP_SHOWN;
+        if (up && !option) {
+            printf("twin %u: a prompt with the option off in pass %d\n", seed, pass);
+            return 1;
+        }
+        cut += was_up && !option;
         if (pc_skip_state().show == PC_SKIP_SKIPPING) {
             printf("twin %u: skipped in pass %d\n", seed, pass);
             return 1;
@@ -209,6 +223,7 @@ static int twin(uint32_t seed, u16 bits, int lag, int count) {
             return 1;
         }
         last = want;
+        off_starts += !option && D_800C4C48[0] != 0 && (pressed & PC_PAD_START) != 0;
         up_passes += up;
         opens += up && !was_up;
         hides += want != seen_of(view, bits, 0);
@@ -216,8 +231,9 @@ static int twin(uint32_t seed, u16 bits, int lag, int count) {
         not_ok += up && ok && (want & (PC_PAD_CROSS | PC_PAD_CIRCLE | PC_PAD_SQUARE | PC_PAD_TRIANGLE)) != 0;
     }
     ok_down = -1;
-    if (up_passes == 0 || opens == 0 || hides == 0 || held_across == 0 || not_ok == 0) {
-        printf("twin seed %u: nothing tested: %d %d %d %d %d\n", seed, up_passes, opens, hides, held_across, not_ok);
+    if (up_passes == 0 || opens == 0 || hides == 0 || held_across == 0 || not_ok == 0 ||
+        cut == 0 || off_starts == 0) {
+        printf("twin seed %u: nothing tested: %d %d %d %d %d %d %d\n", seed, up_passes, opens, hides, held_across, not_ok, cut, off_starts);
         return 1;
     }
     return 0;
@@ -477,5 +493,34 @@ int main(int argc, char **argv) {
     hold();
     passes(2);
     printf("never own: unseen=%d\n", unseen);
+
+    /* the option switched off in a prompt, in both ways to skip, and at a question; then on again */
+    for (i = 0; i < 4; i++) {
+        start(i == 2 ? 0x10 : 1, i == 2 ? 0x22 : 5);
+        if (i == 0) press_start();
+        else hold();
+        if (i == 3) window(1, 0xCE);
+        while (i == 2 && !Game_scene_skip_allowed) passes(1);
+        switch_to = 0;
+        passes(1);
+        leaks = pressed;
+        printf("off %d: %s up=%d unseen=%d buttons=%04X allowed=%d", i, state(), prompts, unseen, shown, Game_scene_skip_allowed);
+        passes(3);
+        leaks |= pressed;
+        ok = 0;
+        mask = 0;
+        window(0, 0);
+        passes(3);
+        printf(" pressed=%04X", leaks | pressed);
+        press_start();
+        printf(" start: %s %d", state(), (pressed & PC_PAD_START) != 0);
+        switch_to = 1;                  /* Start is still down: no new press */
+        passes(2);
+        printf(" on: %s", state());
+        mask = 0;
+        passes(2);
+        hold();
+        printf(" %s\n", state());
+    }
     return 0;
 }

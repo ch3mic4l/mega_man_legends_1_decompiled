@@ -2,8 +2,9 @@
 
 Part of [pc-port.md](pc-port.md), "Video"; a file of its own because that one is at the 512 KB limit.
 
-2.0's Skip cutscene without its drawn prompt (m7-skipcore20a; `docs/design-2.0/cutscene-skip.md`, option C). Off by default; for now
-`pc_game --skip-cutscene` turns it on. Off, nothing is installed. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
+2.0's Skip cutscene without its drawn prompt (m7-skipcore20a; `docs/design-2.0/cutscene-skip.md`, option C). The option
+`game.skip_cutscenes`, off by default (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
+menu, a prompt or a skip ends at once and the handler only passes on; a button it kept from the game stays kept until it is let go. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
 already there, and edits port 1's buffer just before the game reads it.
 
 - **The player:** Start in a scene shows the prompt and is kept from the game (also in a scene the save has seen). OK held for 3 seconds skips; letting

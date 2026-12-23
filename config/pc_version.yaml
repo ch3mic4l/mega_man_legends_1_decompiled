@@ -14,6 +14,12 @@ features:
     text: Turn on Save anywhere to save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.
   - option: game.play_timer
     text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
+  - option: game.skip_cutscenes
+    text: Turn on Skip cutscenes, then press Start in a cutscene and hold OK for three seconds. The prompt is not drawn yet.
+  - option: game.mash_text
+    text: Turn on Mash through text to finish or advance text with any of the four face buttons.
+  - option: game.run_and_shoot
+    text: Turn on Run and shoot to keep moving while you fire the buster.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges.
   - option: controls.button_pictures

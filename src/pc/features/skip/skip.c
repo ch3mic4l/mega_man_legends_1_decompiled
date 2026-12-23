@@ -37,6 +37,7 @@ typedef enum {
 static struct {
     PcSkipHost host;
     PcHookFn next;              /* the handler that had the hook before */
+    int on;
     Phase phase, resume;
     u16 raw;                    /* the buttons the host held in the last pass */
     u16 hidden;                 /* buttons kept from the game until they are let go */
@@ -275,12 +276,13 @@ static void on_pads_update(void) {
     u16 raw, pressed, buffer, still, ok_bits, give = 0;
     int asking, scene, ok;
 
-    if (s.next != NULL) s.next();
+    if (s.next != NULL) s.next();   /* the Options pages are in there: pc_skip_set may be called */
     last = now;
     if (s.allowed_set) {
         s.allowed_set = 0;
         Game_scene_skip_allowed = 0;
     }
+    if (!s.on && (s.hidden | s.hidden_ok | s.gave) == 0) return;
     raw = pc_pad_mask();        /* the game's buffer follows it at the next vblank; until then it holds what we wrote */
     buffer = (u16)~pad->raw;
     if (passed == 0) buffer &= ~s.gave;
@@ -296,7 +298,7 @@ static void on_pads_update(void) {
     asking = pc_skip_asks() || pc_skip_player_plays();
     scene = D_800C4C48[0] != 0 && D_800C4C48[1] != NO_MODE && D_800C4C48[1] != TITLE_MODE && D_800C4C48[1] != DEMO_MODE &&
             Game_work[0] == 3;
-    if (s.phase == IDLE || s.phase == PROMPT) watch_prompt(raw, pressed, scene, asking, ok, ok_bits);
+    if (s.on && (s.phase == IDLE || s.phase == PROMPT)) watch_prompt(raw, pressed, scene, asking, ok, ok_bits);
     if (s.phase != IDLE && s.phase != PROMPT) {
         s.hidden |= s.phase == ANSWER ? raw & PC_PAD_START : raw;   /* Start would set off the scene's own skip at once */
         give = step_skip(asking, passed);
@@ -307,9 +309,16 @@ static void on_pads_update(void) {
     s.gave = give;
 }
 
+void pc_skip_set(int on) {
+    if (on && !s.on) s.raw = pc_pad_mask();     /* a button already down is no new press */
+    s.on = on;
+    if (!on && s.phase != IDLE) enter(IDLE);
+}
+
 void pc_skip_start(const PcSkipHost *host) {
     memset(&s, 0, sizeof(s));
     s.host = *host;
+    pc_skip_set(1);
     s.next = pc_hooks_set_pads_update(on_pads_update);
 }
 

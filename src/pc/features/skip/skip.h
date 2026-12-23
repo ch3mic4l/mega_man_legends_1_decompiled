@@ -6,7 +6,7 @@
 
 /* 2.0's Skip cutscene (docs/pc-port.md, "Skip cutscene"; docs/design-2.0/cutscene-skip.md, option C). Start in a cutscene shows the prompt,
  * holding OK for three seconds skips the scene: by the game's own skip where that is allowed, else by running the scene fast, unseen and
- * muted. While the option is off nothing is installed and the game is 1.0's. */
+ * muted. Until the option is first turned on nothing is installed; turned off again, the handler only calls the one it stands in front of. */
 
 /* What the skip needs from the program; no SDL type here. */
 typedef struct {
@@ -17,8 +17,11 @@ typedef struct {
 } PcSkipHost;
 NATIVE_ONLY(PcSkipHost);
 
-/* Turns the option on: takes the hook at the start of Pads_update, in front of the handler there. Once, before the game runs. */
+/* The first turn-on: takes the hook at the start of Pads_update, in front of the handler there. Once, before or while the game runs. */
 void pc_skip_start(const PcSkipHost *host);
+/* Off and on again, at any time after pc_skip_start. Off ends a prompt or a skip at once; a button hidden from the game stays hidden until it
+ * is let go, so the game never sees a press the player did not make for it. */
+void pc_skip_set(int on);
 
 /* For the prompt, read only. */
 typedef enum { PC_SKIP_HIDDEN, PC_SKIP_SHOWN, PC_SKIP_SKIPPING } PcSkipShow;

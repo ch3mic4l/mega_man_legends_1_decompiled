@@ -304,12 +304,12 @@ static void close_audio(void) {
     (void)pc_audio_close(out, 1);
 }
 
-/* Skip cutscene's view of the program (features/skip/skip.h). It is the only user of the 2.0 actions so far, so it also latches them. */
-static int skip_cutscene;                /* --skip-cutscene */
+/* Skip cutscene's view of the program (features/skip/skip.h). It reads the 2.0 actions itself unless the aim's pass start does. */
+static int input_latched;                /* on_aim_pass is installed */
 static int skip_window;
 
 static int skip_ok_held(void) {
-    pc_input_pass();
+    if (!input_latched) pc_input_pass();
     return skip_window ? pc_input_ok_held() : (pc_pad_mask() & PC_PAD_CROSS) != 0; /* no window, no focus: the pad script's CROSS */
 }
 
@@ -323,6 +323,29 @@ static void skip_prompt(int up) {
 
 static void skip_unseen(int on) {
     pc_frontend_unseen(frontend, on);
+}
+
+static void on_skip_option(int before, int now) {
+    static int started;
+
+    (void)before;
+    pc_input_want(PC_INPUT_SKIP, now ? PC_INPUT_OK : 0);
+    if (started) {
+        pc_skip_set(now);
+    } else if (now) {
+        started = 1;
+        pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
+    }
+}
+
+static void on_mash_option(int before, int now) {
+    (void)before;
+    pc_mash_text_enable(now);
+}
+
+static void on_run_shoot_option(int before, int now) {
+    (void)before;
+    pc_run_shoot_set(now);
 }
 
 static int usage(const char *why) {
@@ -394,6 +417,8 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
         pc_option_set(PC_OPT_FAST_LOADING, 0);
     }
     pc_fsr1_install();
+    pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
+    pc_option_on_change(PC_OPT_RUN_AND_SHOOT, on_run_shoot_option);
     pc_option_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
@@ -1041,7 +1066,8 @@ int main(int argc, char **argv) {
             i++; /* validated before defaults were constructed */
 #endif
         } else if (strcmp(argv[i], "--mash-text") == 0) {
-            pc_mash_text_enable(1);
+            pc_option_set(PC_OPT_MASH_TEXT, 1);
+            option_given[PC_OPT_MASH_TEXT] = 1;
         } else if (strcmp(argv[i], "--glyphs") == 0 && i + 1 < argc) {
             if (pc_glyph_option(argv[++i]) != 0) return usage("unknown button layout");
             glyph_switch = 1;
@@ -1132,7 +1158,8 @@ int main(int argc, char **argv) {
             pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
             option_given[PC_OPT_SAVE_ANYWHERE] = 1;
         } else if (strcmp(argv[i], "--run-shoot") == 0) {
-            pc_run_shoot_set(1);
+            pc_option_set(PC_OPT_RUN_AND_SHOOT, 1);
+            option_given[PC_OPT_RUN_AND_SHOOT] = 1;
         } else if (strcmp(argv[i], "--pad-phase-trace") == 0 && i + 1 < argc) {
             if (pad_phase_trace != NULL) {
                 return usage("--pad-phase-trace given twice");
@@ -1211,7 +1238,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--overlay-test-card") == 0) {
             fe_opts.overlay_test_card = 1;
         } else if (strcmp(argv[i], "--skip-cutscene") == 0) {
-            skip_cutscene = 1;
+            pc_option_set(PC_OPT_SKIP_CUTSCENES, 1);
+            option_given[PC_OPT_SKIP_CUTSCENES] = 1;
         } else if (strcmp(argv[i], "--test-late") == 0 && i + 1 < argc) {
             if (pc_frontend_add_late(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
@@ -1842,16 +1870,14 @@ int main(int argc, char **argv) {
         pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
         atexit(pc_options_screen_close);
     }
-    if (skip_cutscene) {
-        skip_window = fe_opts.window;
-        pc_input_want(PC_INPUT_SKIP, PC_INPUT_OK);
-        pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
-    }
+    skip_window = fe_opts.window;
+    pc_option_on_change(PC_OPT_SKIP_CUTSCENES, on_skip_option);  /* here, so that its handler stands in front of the Options pages' */
     if (aim20) {
         /* off: no handler and no pass start, so the hooks of the game code return at once */
         pc_hooks_set_aim(&aim_hooks);
         pc_aim_set(1);
         pc_hooks_set_pass_start(on_aim_pass);
+        input_latched = 1;
     }
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);

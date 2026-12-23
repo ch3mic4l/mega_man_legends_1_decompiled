@@ -80,7 +80,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(filters), .setting = "[display] filter", .built = 1},
 
     [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
-        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_FAST_LOADING] = {.key = "game.fast_loading", .page = PC_OPTION_GAME, .label = "Fast loading",
         .help = "Takes effect at the next load.",
         TOGGLE, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
@@ -90,9 +90,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
 };
 
 static struct {

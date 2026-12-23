@@ -1,4 +1,4 @@
-"""The options pages in the running game (src/pc/features/options/options_screen.c; docs/pc-port.md, "Options pages"): the same presses with the
+"""The options pages in the running game (src/pc/features/options/options_screen.c; docs/pc-options-pages.md): the same presses with the
 pages and with --no-options-pages must leave the game in the same state. Needs `make pc` and the disc. OPTIONS_SHOTS=DIR keeps pictures of the
 pages, and of the game's own one, as the window shows them (game pictures: never commit them)."""
 from concurrent.futures import ThreadPoolExecutor

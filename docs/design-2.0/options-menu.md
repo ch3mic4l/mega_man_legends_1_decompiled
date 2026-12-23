@@ -139,7 +139,7 @@ Details of D3:
   and the help text (which also carries a greyed entry's reason). They cover the game's own windows exactly and are
   opaque there, so the waiting game page does not show through. The colours are read from the game's window, not
   guessed. *Built otherwise (m7-optmenu20a):* the game's windows are translucent, so ours are too, and the packets of the
-  waiting game page are left out of the picture instead (`docs/pc-port.md`, "Options pages"). In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
+  waiting game page are left out of the picture instead (`docs/pc-options-pages.md`). In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
   nine entries, uses 12. Label left, value right, the inactive value shaded as the game does it.
 - **One software rasteriser.** The module draws into its own RGBA buffer at a whole-number scale; the presenter
   uploads it as a second SDL texture after the game's (later a last Vulkan pass). A test can therefore draw the page
