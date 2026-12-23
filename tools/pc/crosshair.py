@@ -65,6 +65,7 @@ void watch_pass(void) {
         u8 before[1024];
         memcpy(before, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(before));
         clock_t start = clock();
+        probe_step = -1;
         pc_crosshair_capture();
         clock_t elapsed = clock() - start;
         if (memcmp(before, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(before))) {
@@ -72,6 +73,7 @@ void watch_pass(void) {
             abort();
         }
         if (t >= 1349) {
+            fprintf(stderr, "DEPTH %u %d\n", t, probe_step);
             fprintf(stderr, "COST %u %d %.3f\n", t, Game_stage[0],
                     1000000.0 * elapsed / CLOCKS_PER_SEC);
             Mark saved[2];
@@ -147,7 +149,16 @@ def build():
     aim = ROOT / "features/aim/crosshair.c"
     patch(inp, "void pc_input_pass(void) {", "#include <stdlib.h>\nvoid pc_input_pass(void) {" + DRIVER)
     patch(main, "    pc_crosshair_capture();", "    extern void watch_pass(void);\n    watch_pass();")
-    patch(aim, "static Mark marks[2];", "static Mark marks[2];\nstatic int ignore_map;")
+    # Without --aim-2.0 the game installs no pass callback. Observe the
+    # same boundary without installing aim handlers or taking mouse input.
+    patch(main, "        pc_hooks_set_pass_start(on_aim_pass);", """
+        pc_hooks_set_pass_start(on_aim_pass);
+    } else {
+        extern void watch_pass(void);
+        pc_hooks_set_pass_start(watch_pass);""")
+    patch(aim, "static Mark marks[2];", "static Mark marks[2];\nstatic int ignore_map, probe_step;")
+    patch(aim, "if (hit || n == steps) break;",
+          "if (hit || n == steps) { probe_step = n; break; }")
     patch(aim, "hit = Map_probe_move_blocked", "hit = ignore_map ? 0 : Map_probe_move_blocked")
     patch(aim, "hit = Contact_move_effect", "hit = ignore_map ? 0 : Contact_move_effect")
     # Neither the overlay nor main can import a new host function.
@@ -234,7 +245,7 @@ def replay(slot, draw, offset, tilt, turn=0, enabled=True, fire=True):
 def chain(lines, offset):
     rows = [line.split()[1:] for line in lines if line.startswith("STATE ")]
     if len(rows) != FRAMES + offset + 1:
-        raise ValueError("incomplete pass history")
+        raise ValueError(f"incomplete pass history: {len(rows)} of {FRAMES + offset + 1}")
     for i, (t, h) in enumerate(rows):
         if int(t) != i or not int(h, 16):
             raise ValueError(f"missing pass {i}")
@@ -302,10 +313,10 @@ def measure(lines, slot, expected_stage):
             count += 1
         elif tag == "COUNT":
             t, n = map(int, fields)
-            if t != current + 1 or t not in views or n != count:
+            if t != current + 1 or t not in views or n != count or t > FRAMES:
                 raise ValueError(line)
             current, count = t, 0
-    if (current != FRAMES or len(costs) != FRAMES - 1348 or len(faults) != len(views)
+    if (current != FRAMES or count or len(costs) != FRAMES - 1348 or len(faults) != len(views)
             or not contacts.issubset(shots)):
         raise ValueError("incomplete camera or timing history")
     starts = [(t,k) for (t,k), (phase, _) in shots.items() if phase == 0]
@@ -382,8 +393,14 @@ def turn_sheet(sweep):
              and 1410 <= int(line.split()[1]) <= 1445]
     if [row[:2] for row in sheet] != [[str(t), "4"] for t in range(1410, 1446)]:
         raise ValueError("missing turn view")
+    depths = [tuple(map(int, line.split()[1:])) for line in sweep if line.startswith("DEPTH ")]
+    if [t for t, n in depths] != list(range(1349, FRAMES+1)):
+        raise ValueError("missing turn depth")
     for t, _, x, y in sheet:
-        print("TURN", t, int(x), int(y))
+        depth = depths[int(t)-1349][1]
+        if depth < 0:
+            raise ValueError(f"no probe at {t}")
+        print("TURN", t, int(x), int(y), depth)
 
 
 def trial(slot, offset, tilt, turn=0):
@@ -393,6 +410,8 @@ def trial(slot, offset, tilt, turn=0):
     a, b = chain(on, offset), chain(replay(slot, False, offset, tilt, turn), offset)
     twin(a, b)
     print("twin", slot, len(a), "passes equal")
+    result = measure(on, slot, stage)
+    print("score", slot, result)
     off = replay(slot, True, offset, tilt, turn, enabled=False)
     chain(off, offset)
     hidden(off)
@@ -414,15 +433,14 @@ def trial(slot, offset, tilt, turn=0):
         sweep = replay(slot, True, offset, tilt, fire=False)
         chain(sweep, offset)
         turn_sheet(sweep)
-        for bad in (on, [line for line in sweep if not line.startswith("VIEW 1411 ")]):
+        for bad in (on, [line for line in sweep if not line.startswith("VIEW 1411 ")],
+                    [line for line in sweep if not line.startswith("DEPTH 1411 ")]):
             try:
                 turn_sheet(bad)
             except ValueError as exc:
                 print("planted turn:", exc)
             else:
                 raise ValueError("accepted invalid turn sheet")
-    result = measure(on, slot, stage)
-    print("score", slot, result)
     limit(result[0])
     spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
     t, k = map(int, spawn[1:3])
