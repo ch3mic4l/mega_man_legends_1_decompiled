@@ -9,3 +9,7 @@ From m7-hooklint20afix1 (2026-12-22), the byte buffer mark. Four things only the
 2. What a call returns when the project shows no prototype or macro of the callee; a `u8 *` or `void *` return is taken as declared.
 3. The member of a library's record (`SDL_Surface`), which no text of the project defines.
 4. How large an integer offset is, and where an integer came from: `buf + n` counts as inside `buf`.
+
+From m7-hooklint20afix2 (2026-12-22). `pointer_places` is the one reader of the writes of a pointer, for the text rule and for the mark. Beside it the older alias
+scan of `byte_pointer_info` (`inits`, `is_alias`) stays as it was: it asks whether ANY value of a pointer is a table, a string or a local array, not whether
+every one is, so `p = "x"; p = (char *)r;` still counts as a string there. A mark never relies on it.

@@ -631,19 +631,24 @@ def test_main_argv(decl):
     assert not lint(f'int main(int argc, {decl}) {{\n    return strcmp(argv[1], "--version");\n}}')
 
 
-@pytest.mark.parametrize("head, local", [
-    ("int helper(int argc, char **argv)", ""),
-    ("int main(int argc, char *argv)", ""),
-    ("int main(int argc, u8 **argv)", ""),
-    ("int main(char **argv, int argc)", ""),
-    ("int main(char **argv)", ""),
-    ("int main(int argc, char **argv, int extra)", ""),
-    ("int main(void)", "char *argv;"),
-    ("int main(int argc, char **argv)", "char *argv;"),
+@pytest.mark.parametrize("head, local, view", [
+    # a pointer to pointers: `argv[1]` is an element, no byte offset, whatever the function (m7-hooklint20a; hits before the two rules met)
+    ("int helper(int argc, char **argv)", "", False),
+    ("int main(int argc, char *argv)", "", True),
+    ("int main(int argc, u8 **argv)", "", False),
+    ("int main(char **argv, int argc)", "", False),
+    ("int main(char **argv)", "", False),
+    ("int main(int argc, char **argv, int extra)", "", False),
+    ("int main(void)", "char *argv;", True),
+    ("int main(int argc, char **argv)", "char *argv;", True),
+    ("int helper(int argc, char **argv)", "char *argv;", True),
+    ("int helper(int argc, u8 **argv)", "u8 *argv;", True),
 ])
-def test_record_named_argv(head, local):
+def test_record_named_argv(head, local, view):
     source = f"{head} {{\n    {{ {local}\n        use(argv[1]);\n    }}\n}}"
-    assert any("argv[CONST]" in h for h in lint(source))
+    assert any("argv[CONST]" in h for h in lint(source)) == view
+
+
 FLOAT_PLANE = """void Picture(const u8 *rgb, float *plane, float *out, int stride) {
     int x;
     for (x = 0; x < 4; x++) {
@@ -773,7 +778,6 @@ def test_one_write_not_understood_ends_the_text_exemption(line):
 ], ids=["set", "element", "first-element", "address", "comma", "offset", "element-address", "element-step", "element-parens", "alias", "comma-value",
         "macro"])
 def test_a_written_argument_vector_is_no_text_source(line):
-    # `argv[1]` itself is a hit outside `main` (an older rule), so the source reads `argv[n]`
     source = "void f(int n, char **argv, REC *r) {\n    const char *p;\n    %s\n    p = argv[n];\n    use(p[4]);\n}"
     assert lint(source % "use(n);") == []
     hits = lint(source % line)
@@ -814,7 +818,7 @@ BYTES = "%s\nvoid f(%s) {\n%s\n}\n"
     ("", "const char *leg", '    const char *base = "run", *why = NULL, *p;\n    base = pc_path_basename(leg, sep);\n    base += 2;\n'
                               "    if (base[0] == '.' && base[1] == '.') g(base + 1);\n    for (p = base; p < base + 9; p++) g(p[1]);"),
     ("", "const char *leg", "    const char *base = strrchr(leg, '/');\n    base = base != NULL ? base + 1 : leg;\n    g(base[1]);"),
-    ("", "Row *row", "    const char *name = row->name;\n    g(name[1]);"),
+    ("typedef struct Row { int id; const char *name; } Row;", "Row *row", "    const char *name = row->name;\n    g(name[1]);"),
     ("", "const char *s", "    const u8 *p = (const u8 *)s;\n    g(p[1]);"),
     # src/pc/features/overlay/overlay.c, flat_color and pc_overlay_inside_mix
     ("/* one colour\n * byte buffer is below */\n/* byte buffer c: three colour bytes of the font */", "const u8 *c", "    g(c[0] >> 3, c[1], c[2]);"),
@@ -970,6 +974,96 @@ def test_a_mark_is_refused_when_a_source_is_not_proven_plain_bytes(params, body,
 def test_a_mark_records_what_is_proven_plain_bytes(params, body):
     top = RECORDS + "static u8 ink[16];\nstatic Outer *window;\nextern u8 *load_bytes(int n);\n"
     assert lint(BYTES % (top, params, body + "\n" + MARKED)) == []
+
+
+# --- m7-hooklint20afix2: every form that writes the pointer, and arrays that need no value ---
+
+@pytest.mark.parametrize("line,why", [
+    ("(p) = (u8 *)r;", "`StgRec *` is not proven"), ("((p)) = (u8 *)r;", "`StgRec *` is not proven"), ("( ( p ) )\n        = (u8 *)r;", "`StgRec *` is not proven"),
+    ("if (n) (p) = (u8 *)r;", "`StgRec *` is not proven"), ("for (; n; n--, (p) = (u8 *)r) g(n);", "`StgRec *` is not proven"),
+    ("g(n, (p) = (u8 *)r);", "`StgRec *` is not proven"), ("p \\\n = (u8 *)r;", "`StgRec *` is not proven"),
+    ("q = bytes, q = (u8 *)r; (p) = q;", "`StgRec *` is not proven"), ("(q) = (u8 *)r; p = q;", "`StgRec *` is not proven"),
+    ("(p) += (u8 *)r - p;", "the offset added to it"), ("fill(&(p));", "lets something else set the pointer"),
+    ("LVALUE(p) = (u8 *)r;", "`LVALUE(p) =` is not proven"), ("p ^= n;", "`p ^= n` is not proven"), ("(p) |= n;", "`p |= n` is not proven"),
+    ("asm(\"\" : \"=r\"(p) : \"r\"(r));", "`typeof` or `asm`"), ("__typeof__(p) *v = 0;", "`typeof` or `asm`"),
+    ("p =\n#ifdef X\n    bytes\n#else\n    (u8 *)r\n#endif\n    ;", "does not know the form"),
+    ("NEXT;", "the macro `NEXT` names `p`"), ("AGAIN(n);", "the macro `AGAIN` names `p`"),
+], ids=["parens", "nested", "spaced", "after-if", "for-step", "argument", "line-splice", "comma-copy", "copy-source", "add", "address", "macro-lvalue",
+        "xor", "or", "asm", "typeof", "preprocessor", "macro-of-its-own", "macro-in-a-macro"])
+@pytest.mark.parametrize("param", [True, False], ids=["parameter", "local"])
+def test_a_write_of_a_marked_pointer_is_read_or_refuses_the_mark(line, why, param):
+    top = "#define NEXT (p = (u8 *)r)\n#define AGAIN(n) do { g(n); \\\n    NEXT; } while (0)\n#define SAFE(p) g(*(p))\n"
+    params, local = ("u8 *p, u8 *bytes, StgRec *r, int n", "    u8 *q;\n") if param else ("u8 *bytes, StgRec *r, int n", "    u8 *q, *p = bytes;\n")
+    assert lint(BYTES % (top, params, local + "    SAFE(n);\n" + MARKED)) == []                   # without the line the mark stands
+    hits = lint(BYTES % (top, params, local + "    " + line + "\n" + MARKED))
+    assert any("the byte buffer mark names `p`" in h and why in h for h in hits), hits
+    assert any("builds a record view" in h for h in hits), hits
+
+
+@pytest.mark.parametrize("line", [
+    "(p) = bytes;", "((p)) = bytes + 4;", "(p) += n;", "(p)++;", "*(p) = 5;", "(*p) = 5;", "if (n) g(n); else *p = n;", "g(*p = n);", "n = 1, *p = n;",
+    "g(&p[2], &(p)[n]);", "if ((p) == bytes || p <= bytes) g(n);", "r->p = (u8 *)r;",
+])
+def test_a_permitted_write_of_a_marked_pointer_keeps_the_mark(line):
+    assert lint(BYTES % ("", "u8 *p, u8 *bytes, StgRec *r, int n", "    " + line + "\n" + MARKED)) == []
+
+
+@pytest.mark.parametrize("decl", ["u8 raw[16]", "u8 raw[16] = {1, 2}", "static const u8 raw[] = {1, 2}", 'char raw[] = "abc"', "u8 raw[4][8]", "u8 (raw)[16]", "Byte_t raw[N]"])
+def test_a_local_byte_array_needs_no_pointer_value(decl):
+    body = "    " + decl + "; /* byte buffer raw: scratch bytes */\n    g(raw[3], *(u32 *)((u8 *)raw + 0x10));"
+    assert lint(BYTES % (RECORDS, "int n", body)) == []
+
+
+@pytest.mark.parametrize("decl,why", [
+    ("StgRec raw[2]", "does not declare as a byte pointer"), ("u8 *raw[4]", "does not declare as a byte pointer"), ("u8 *raw", "no value of `raw` is shown"),
+    ("u8 *raw; raw += 2", "no value of `raw` is shown"), ("u8 raw", "does not declare as a byte pointer"),
+])
+def test_a_local_that_is_no_byte_array_still_needs_one(decl, why):
+    hits = lint(BYTES % ("", "int n", "    " + decl + "; /* byte buffer raw: scratch bytes */\n    raw[3] = 0;"))
+    assert any("the byte buffer mark names `raw`" in h and why in h for h in hits), hits
+
+
+# --- m7-hooklint20afix2: the one text rule takes three more sources where they are proven ---
+
+TEXT_ROW = "typedef struct Row { int id; const char *name; char *edit; char tag[8]; u8 *raw; struct Row *next; } Row;\n"
+
+
+@pytest.mark.parametrize("params,body", [
+    ("Row *row", "    const char *p = row->name;"), ("Row *row, int n", "    const char *p = row[n].next->name + 1;"), ("Row *row", "    const u8 *p = (const u8 *)row->name;"),
+    ("int n", "    const char *p = names[n];"), ("int n", "    const char *p = n ? names[n] : \"none\";"), ("const char *s", "    const u8 *p = (const u8 *)s;"),
+    ("char *s, size_t size", "    u8 *q = (u8 *)s, *p = q + 1;"),
+])
+def test_proven_text_sources(params, body):
+    top = TEXT_ROW + 'static const char *const names[4] = {"a", [2] = "b", NULL};\n'
+    assert lint(BYTES % (top, params, body + "\n    g(p[1]);")) == []
+
+
+@pytest.mark.parametrize("top,params,body", [
+    ("", "Row *row", "    const char *p = row->edit;"), ("", "Row *row", "    const char *p = row->tag;"), ("", "Row *row", "    const char *p = row->raw;"),
+    ("", "Row *row", "    const char *p = row->gone;"), ("", "Gone *row", "    const char *p = row->name;"),
+    ("typedef struct { char *name; } Row;", "Row *row", "    const char *p = row->name;"),                                    # two definitions that differ
+    ("", "Row *row", "    const u8 *p = (const u8 *)row;"), ("", "u8 *s", "    const u8 *p = (const u8 *)s;"), ("", "char *s", "    const u8 *p = (const u8 *)s;"),
+    ("", "const char *s, StgRec *r", "    const u8 *p = (const u8 *)s;\n    (p) = (const u8 *)r;"),
+    ("", "const char *s, StgRec *r", "    { const u8 *p = (const u8 *)s; g(p[2]); }\n    StgRec *p = r;\n    { const u8 *p = (const u8 *)s; g(p[2]); }"),
+    ("", "const char *s, u8 *p", "    if (s) p = (u8 *)s;"), ("", "const char *s, char *p", "    if (s) p = (char *)s;"),        # what the caller passed is still in it
+    ('static const char *names[4] = {"a"};', "int n", "    const char *p = names[n];"),                                         # its elements can be written
+    ("static const char *const names[2] = {(const char *)&Rec_a};", "int n", "    const char *p = names[n];"),
+    ("static const char *const names[2] = {Rec_a};", "int n", "    const char *p = names[n];"),
+    ("extern const char *const names[2];", "int n", "    const char *p = names[n];"),
+    ('static const char *const names[2] = {"a"};', "int n, u8 **names", "    const char *p = names[n];"),                       # the parameter hides it
+], ids=["char-member", "array-member", "byte-member", "no-member", "unknown-record", "two-records", "cast-record", "bytes", "unsized", "parens", "two-types",
+        "byte-parameter", "char-parameter", "written-table", "cast-in-table", "name-in-table", "extern-table", "hidden-table"])
+def test_the_nearest_sources_that_are_no_proven_text(top, params, body):
+    hits = lint(BYTES % (TEXT_ROW + top, params, body + "\n    g(p[1]);"))
+    assert any("offsets a byte view of a record" in h for h in hits), hits
+
+
+def test_both_rules_read_the_same_places():
+    """One table of writes, by hand; the text rule and the mark rule read it through the same helper."""
+    body = "u8 *p = a; (p) = b; ((p)) += n; p -= 2; *p = c; g(1, *p = d); set(&p); g(&p[1]); M(p) = e; p ^= f; p++; q->p = h; g(p == i);"
+    assert extentlint.pointer_places("p", body) == [
+        ("=", "a"), ("=", "b"), ("+=", "n"), ("-=", "2"), ("*", "c"), ("*?", "d"), ("&", ""), ("&[", ""), ("?", "M(p) ="), ("?", "p ^= f")]
+    assert extentlint.pointer_writes("p", body) == ["a", "b", "d", "?", "?", "?", "?"]
 
 
 def test_every_definition_of_a_type_counts_and_a_header_that_was_not_seen_settles_nothing():

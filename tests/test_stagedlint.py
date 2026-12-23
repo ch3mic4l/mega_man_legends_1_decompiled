@@ -311,6 +311,27 @@ def test_a_mark_on_plain_bytes_passes(repo, params, local, value):
     repo.clean()
 
 
+@pytest.mark.parametrize("line,good", [
+    ("(p) = (u8 *)r;", False), ("((p)) = (u8 *)r;", False), ("LVALUE(p) = (u8 *)r;", False), ("(p) = bytes;", True), ("((p)) = bytes;", True),
+])
+@pytest.mark.parametrize("params,local", [("u8 *p, u8 *bytes, StgRec *r", ""), ("u8 *bytes, StgRec *r", "    u8 *p = bytes;\n")], ids=["parameter", "local"])
+def test_a_parenthesised_write_of_a_marked_pointer(repo, params, local, line, good):
+    """Review of m7-hooklint20afix1, finding 1."""
+    code = "void marked(%s) {\n%s    %s /* byte buffer p: raw bytes */\n    g(*(u32 *)((u8 *)p + 0x10));\n}\n" % (params, local, line)
+    repo.stage(FILE, GOOD + OTHER % VIEW + code)
+    if good:
+        repo.clean()
+    else:
+        repo.refused("the byte buffer mark names `p`", "builds a record view")
+
+
+@pytest.mark.parametrize("init", ["", " = {1, 2}"], ids=["plain", "initialised"])
+def test_a_marked_local_byte_array_passes(repo, init):
+    """Review of m7-hooklint20afix1, finding 2."""
+    repo.stage(FILE, GOOD + OTHER % VIEW + "void marked(void) {\n    u8 raw[16]%s; /* byte buffer raw: scratch bytes */\n    raw[0] = 0;\n}\n" % init)
+    repo.clean()
+
+
 def test_a_shared_header_against_main(repo):
     repo.write("src/main/actor.c", "void Actor_step(u8 *rec) {\n}\n")
     repo.commit("main")
