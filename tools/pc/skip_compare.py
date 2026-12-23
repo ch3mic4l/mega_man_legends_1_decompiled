@@ -268,6 +268,18 @@ def same_pictures(watched, skipped):
     return tail, same_passes(watched[tail:], skipped[tail:], {'the window': SHOWN})
 
 
+RANDOM = 'the random numbers went another way'
+
+
+def by_chance(why, unlike_drawn, watched, skipped):
+    """`why`, or with RANDOM in front when it is not the drawing left out: the same skip with everything drawn gives the same pictures in every pass, and
+    the game has asked for more or fewer random numbers than when it was watched, which it may (SKIP-Q1b). Only for a picture that differs."""
+    calls = [run['END'].get('rand_calls') for run in (watched, skipped)]
+    if not why.startswith('the window differs') or unlike_drawn or None in calls or calls[0] == calls[1]:
+        return why
+    return f'{RANDOM} ({calls[0]} calls watched, {calls[1]} skipped), and the skip with everything drawn shows the same: {why}'
+
+
 def unseen(name, scene, runs, lens=False):
     """Rows (what, '' or the difference) for one scene; runs[renderer][arm] = (output, trace), arms skip, drawn (all of it drawn) and watched."""
     out = []
@@ -281,13 +293,15 @@ def unseen(name, scene, runs, lens=False):
         if bad is not None:
             return [*out, (f'{renderer}: the runs', bad)]
         (skip, rows), (_, drawn), (watched, seen) = arms['skip'], arms['drawn'], arms['watched']
-        out.append((f'{renderer}: drawing left out against all drawn, memory, VRAM and window in every pass of {len(rows or [])}',
-                    same_passes(rows, drawn, {'flag': FLAG, 'memory': RAM, 'VRAM': VRAM, 'the window': SHOWN})))
+        unlike = same_passes(rows, drawn, {'flag': FLAG, 'memory': RAM, 'VRAM': VRAM, 'the window': SHOWN})
+        out.append((f'{renderer}: drawing left out against all drawn, memory, VRAM and window in every pass of {len(rows or [])}'
+                    f' ({skip["INFO"]["uploads"]} uploads while hidden)', unlike))
         out.append((f'{renderer}: black while it runs, no VRAM asked for, the flag off again', black_while_hidden(skip, rows)))
         verdict, detail = judge(watched, skip)
         out.append((f'{renderer}: watched against skipped, how the scene ends', '' if verdict == 'PASS' else detail))
         tail, why = same_pictures(after_settling(watched, seen or []), after_settling(skip, rows or []))
-        out.append((f'{renderer}: watched against skipped, the pictures of {SETTLE} passes and {PLAY} of play, but for {tail} still black at the start', why))
+        out.append((f'{renderer}: watched against skipped, the pictures of {SETTLE} passes and {PLAY} of play, but for {tail} still black at the start',
+                    by_chance(why, unlike, watched, skip)))
     if 'original' in runs and 'vulkan' in runs:
         out.append(('original against vulkan, the skip, memory in every pass',
                     same_passes(runs['original']['skip'][1], runs['vulkan']['skip'][1], {'flag': FLAG, 'memory': RAM})))
@@ -464,13 +478,17 @@ def main(argv=None):
         for name, scene in scenes:
             runs = {r: {arm: done[(name, scene), r, arm] for arm in arms} for r in ('original', 'vulkan')}
             for what, why in unseen(name, scene, runs, a.lens):
-                bad += why != ''
-                print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {what}{": " + why if why else ""}', flush=True)
+                chance = why.startswith(RANDOM)
+                bad += why != '' and not chance
+                print(f'skip_compare: {"DIFFERS" if chance else "FINDING" if why else "PASS"} {scene} ({name}) {what}{": " + why if why else ""}', flush=True)
             for renderer, by_arm in runs.items():
                 for arm, (run, _) in by_arm.items():
                     if not isinstance(run, str):
                         print(f'  {renderer} {arm}: {json.dumps(run["INFO"])}', flush=True)
-        return 1 if bad else 0
+        uploads = sum(int(run['INFO']['uploads']) for (_, _, arm), (run, _) in done.items() if arm == 'skip' and not isinstance(run, str) and 'INFO' in run)
+        if uploads == 0:
+            print('skip_compare: FINDING no scene of this run uploads anything while hidden: that uploads go on is not shown', flush=True)
+        return 1 if bad or uploads == 0 else 0
 
     def pair(item):
         name, scene = item

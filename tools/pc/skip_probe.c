@@ -21,7 +21,7 @@
  * INFO then also has: flag= the unseen flag at the end, flags= how often it was set, lithidden= pictures given out while it was set that
  * were not black, blacks= pictures given out black, blackreads= those of them
  * for which the renderer's VRAM was asked for, and for the time the flag was on: hidden= seconds, reads= and read= the Vulkan readbacks and their
- * seconds, gp0= seconds in the Vulkan GPU's commands, drawn=, submits= and syncs= its counters. lens= passes with the effect that samples the picture. */
+ * seconds, uploads= and fills= the game's own (uploads: every transfer), gp0= seconds in the Vulkan GPU's commands, drawn=, submits= and syncs= its counters. lens= passes with the effect that samples the picture. */
 #include "clock.h"
 #include "common.h"
 #include "mojislot.h"
@@ -103,7 +103,7 @@ static unsigned hash(const u8 *p, size_t n) {
 enum { PLAY_SEED = 20261223, ENDING_RUN = 600, FRAME_BUFFERS = 320, VRAM_W = 1024, VRAM_H = 512 };
 static struct {
     int on, times, in_black;
-    unsigned lit_hidden, blacks, black_reads, reads, drawn, submits, syncs, lens;
+    unsigned lit_hidden, blacks, black_reads, reads, drawn, submits, syncs, lens, uploads, fills;
     double since, hidden, read, gp0;
     u64 shown;
     int lit;
@@ -111,6 +111,14 @@ static struct {
 static FILE *trace;
 static unsigned play_passes, ended_at, late, ending_at = 60;
 static const char *ending;
+
+static void soft_counts(int sign) {        /* the software GPU reads every command, whoever draws */
+    GpuSoftStats st;
+
+    gpu_soft_stats(&st);
+    un.uploads += (unsigned)sign * st.transfers;
+    un.fills += (unsigned)sign * st.fills;
+}
 
 static void vk_counts(int sign) {
 #ifdef MML_VK
@@ -145,9 +153,11 @@ static void count_unseen(int on) {
     if (on && !un.on) {
         un.times++;
         un.since = now();
+        soft_counts(-1);
         vk_counts(-1);
     } else if (!on && un.on) {
         un.hidden += now() - un.since;
+        soft_counts(1);
         vk_counts(1);
     }
     un.on = on;
@@ -464,10 +474,10 @@ static void end(void) {
                                    Sound_player_slots[i * 8 + 6]);
     printf("%02x%02x\n", Sound_sequence_level[1], Sound_sequence_level[0]);
     printf("INFO began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u plays=%d playsbegan=%d"
-           " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u mode=%d\n",
+           " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u uploads=%u fills=%u mode=%d\n",
            began, was_seen, was_allowed, settle - began, t_settle - t_began, skipped, skipped ? t_settle - t_skipped : 0.0, now() - t_settle,
            pc_clock_vblanks() - settle_vblank, voice, choice, stages, pictures, picture, plays, plays_began,
-           un.on, un.times, un.lit_hidden, un.blacks, un.black_reads, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens,
+           un.on, un.times, un.lit_hidden, un.blacks, un.black_reads, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens, un.uploads, un.fills,
            (int)gpu_select_mode());
     fflush(stdout);
     exit(0);

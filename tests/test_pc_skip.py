@@ -352,7 +352,7 @@ def rows(n=6, hidden=3, **changes):
 
 
 def info(**changes):
-    return {"INFO": {**dict(flags="1", flag="0", lithidden="0", blacks="9", blackreads="0", mode="0", began="100", passes="3"), **changes}, "log": ["run fast"],
+    return {"INFO": {**dict(flags="1", flag="0", lithidden="0", blacks="9", blackreads="0", uploads="4", mode="0", began="100", passes="3"), **changes}, "log": ["run fast"],
             "forced": ["over forced at pass 100, flag 1"]}
 
 
@@ -417,6 +417,18 @@ def test_the_pictures_after_a_skip_may_begin_black_and_no_more():
     assert "pass 103" in skip_compare.same_pictures(seen, black(0, 1, 3))[1]
     assert "pass 100" in skip_compare.same_pictures(seen, rows(20, hidden=0, r0={7: "f" * 16}))[1]
     assert "missing or empty" in skip_compare.same_pictures(seen, [])[1] and "20 and 19 passes" in skip_compare.same_pictures(seen, seen[:19])[1]
+
+
+def test_only_a_picture_that_differs_by_chance_is_none_of_the_skips_doing():
+    why = "the window differs first in pass 103 (3 after the start of the scene): 1 and 2"
+
+    def run(calls):
+        return {**info(), "END": {} if calls is None else {"rand_calls": calls}}
+    assert skip_compare.by_chance(why, "", run("7"), run("8")).startswith(skip_compare.RANDOM)
+    for other in (why, "", run("7"), run("7")), (why, "VRAM differs", run("7"), run("8")), (why, "", run(None), run("8")), (why, "", run("7"), run(None)), \
+            ("6 and 5 passes", "", run("7"), run("8")), ("the window stays black for 7 passes", "", run("7"), run("8")), \
+            ("a trace is missing or empty", "", run("7"), run("8")), ("", "", run("7"), run("8")):
+        assert skip_compare.by_chance(*other) == other[0]
 
 
 def test_a_run_on_another_renderer_is_a_finding():
