@@ -48,14 +48,14 @@ def play(game, folder, presses, frames, before="off", shadow="on", **more):
 
 
 BOSS = [(int(m[1]), m[2]) for m in re.finditer(r"^pass:(\d+) (.*)$", (ROOT / wrap_compare.LONG["kattelox"][0]).read_text(), re.M)]
-# START, its Options, the Graphics page, the row, and out again: passes after the first press
-VISIT = [(0, "START"), *[(80 + 20 * i, "UP,4") for i in range(3)], (150, "CROSS"), (210, "R2,4"), (230, "R2,4"),
-         *[(250 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "RIGHT"])], (350, "TRIANGLE"), (400, "START")]
+# START, its Options (twice up), the Graphics page, the row, and out again: passes after the first press. Cross turns a row on and off, right only on
+VISIT = [(0, "START"), (122, "UP,4"), (152, "UP,4"), (182, "CROSS"), (250, "R2,4"), (270, "R2,4"),
+         *[(290 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "CROSS"])], (420, "TRIANGLE"), (580, "START")]
 
 
 # The title's Options screen, the same row, and New Game: passes after the title's load
 TITLE = [(400, "START"), (480, "DOWN,4"), (540, "DOWN,4"), (600, "CROSS"), (640, "R2,4"), (660, "R2,4"),
-         *[(680 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "RIGHT"])], (800, "TRIANGLE"), (860, "UP,4"), (900, "UP,4"), (1000, "START")]
+         *[(680 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "CROSS"])], (800, "TRIANGLE"), (860, "UP,4"), (900, "UP,4"), (1000, "START")]
 VISIT_AT, SHIFT = 13500, 403     # the visit, in the fight with the first boss, and the passes the game stands still for it (the survey below prints both)
 BOSS_END, DOOR_END = 14760 + SHIFT, 6500
 # load, first and last pass after it: docs/design-2.0/flicker.md, "The spots", found by the flicker capture. Its cd:56 is cd:60 here: the visit loads four times
@@ -112,10 +112,10 @@ def runs(tmp_path_factory):
     folder = tmp_path_factory.mktemp("flicker")
     program = build(folder)
     boss, title = boss_presses(VISIT_AT, SHIFT), title_presses()
-    free = [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < 720], *[(720 + p, b) for p, b in sorted([*VISIT, (320, "RIGHT,4"), (330, "RIGHT,4")])]]]
+    free = [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < 720], *[(720 + p, b) for p, b in sorted([*VISIT, (370, "CROSS,4"), (390, "CROSS,4")])]]]
     wanted = {("boss", "on"): (boss, BOSS_END, "off"), ("boss", "off"): (boss, BOSS_END, "on"),
               ("door", "on"): (title, DOOR_END, "off"), ("door", "off"): (title, DOOR_END, "on"),
-              ("title", "fresh"): (title_presses((750, "RIGHT,4"), (770, "RIGHT,4")), 4300, None), ("start", "fresh"): (free, 1400, None)}
+              ("title", "fresh"): (title_presses((760, "CROSS,4"), (780, "CROSS,4")), 4300, None), ("start", "fresh"): (free, 1400, None)}
 
     def one(name):
         presses, frames, before = wanted[name]
