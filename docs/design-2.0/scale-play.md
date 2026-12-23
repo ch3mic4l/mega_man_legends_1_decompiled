@@ -70,8 +70,8 @@ scale, word for word what scale 1 has; the scaled image is a second view that on
    the same `pc_overlay_item_draw` the SDL presenter uses).
 
 **The one place for picture filters** is `picture_filters()` in `present.c`: the scaled picture comes in (`pic`, w N x
-h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" and FSR 1 on this presenter go
-there (the next tasks); today it passes the picture on unchanged.
+h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" is the first one there
+([smooth-edges.md](smooth-edges.md)); FSR 1 on this presenter follows it.
 
 ## A change of scale while running
 

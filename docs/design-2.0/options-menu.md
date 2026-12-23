@@ -335,6 +335,7 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Display` | `Windowed` / `Full screen` | `Windowed` (1.0's) | `[game] fullscreen` (existing) | now | |
 | `Renderer` | `Original` / `High resolution` | `Original` | `graphics.renderer` | restart (the first build; `now` if the renderer task proves a live switch) | no usable graphics device: `This system has no supported graphics device` |
 | `Resolution` | `Original (320x240)` / `Display (WxH)` / the whole multiples between them, as `WxH` | `Original (320x240)` | `graphics.resolution` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Smooth edges` | `Off` / `On` | `Off` | `graphics.smooth_edges` | now | renderer is Original: `Needs the High resolution renderer`; above 4 times: `Only up to 4 times the original resolution` |
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
 | `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `The game itself still runs at 30. Only the drawing is smoothed.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |

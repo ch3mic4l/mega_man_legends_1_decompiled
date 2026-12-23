@@ -270,6 +270,12 @@ static void case_limit4(void) {
         to_picture((u32)n, k);
         fflush(stdout);
         pc_smooth_edges_tell(n, gpu_select_shrink(), "");
+        {
+            GpuVkStats st;
+
+            gpu_vk_stats(&st);
+            printf("memory: scale %d drawn %u times larger: the renderer holds %zu bytes\n", n, k, st.allocation_bytes);
+        }
         if (n > 4) {                    /* the picture without the option */
             char what[32];
 
