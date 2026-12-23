@@ -559,6 +559,27 @@ def dry_fallback(sha, mode, options, refs=()):
                else '; home route; staged game entry; pinned disc, extract, expected and bin verified on the share'))
 
 
+# m7-smalltools20a: the test that runs the reviewers' wait commands needs MJS's own mjswake.py (gate.WAKE), which no job image holds.
+WAIT_TEST = 'tests/test_servbot_config.py'
+RUNS_TESTS = re.compile(r'pytest|mergetests|mjs_checks')
+
+
+def wait_script_input(sha, command):
+    """`--input mjswake.py` for a job whose COMMAND may run WAIT_TEST at SHA (a gate's pytest and mergetests-range, a merge job). The
+    test finds it in $MJS_INPUTS and fails without it. Inputs belong to MJS's keyed comparison, so a revision whose test does not
+    look there submits as before."""
+    if not RUNS_TESTS.search(' '.join(map(str, command))):
+        return []
+    test = subprocess.run(['git', 'show', f'{sha}:{WAIT_TEST}'], cwd=ROOT, capture_output=True, text=True, errors='replace')
+    if test.returncode or 'MJS_INPUTS' not in test.stdout:
+        return []
+    import gate
+    if not Path(gate.WAKE).is_file():
+        print(f'mjs-submit: no {gate.WAKE} on this host: not sent, so {WAIT_TEST} fails in the job', file=sys.stderr)
+        return []
+    return ['--input', gate.WAKE]
+
+
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
                  found=None, fallback=False, refs=()):
     options = list(options)
@@ -613,6 +634,7 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
         raise
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
+    options += wait_script_input(sha, command)
     # Explicit entry is needed because MJS starts its own shell wrapper.
     args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
