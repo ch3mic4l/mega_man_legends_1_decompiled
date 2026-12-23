@@ -56,6 +56,7 @@ class FakeFarm:
         self.mkdir = None               # the run folder's mkdir: "lost" (made, reply lost), "cancel" (made, Ctrl-C), "cancel-first" (Ctrl-C before it ran),
                                         # "cut" (Ctrl-C killed it at cut_at), "slow" (Ctrl-C while it still runs: proc, held until `held` exists)
         self.cut_at, self.held, self.proc = None, None, None
+        self.interrupted = False        # "slow": the Ctrl-C came while the creation stood still. The tool takes the guard's error for a failed command: a test asserts this
         self.rewrites = []              # (regex, replacement) applied to a shell command before bash runs it: a removal that fails or does nothing
         self.others = []                # other runs' and lanes' farm records (listed and `farm status`-able like this run's job)
         self.ls_cap = 200               # the real `ls` lists only the newest records (~200; ~2000 with -a; `--active` filters after the cut)
@@ -261,6 +262,7 @@ class FakeRemote(ff.Remote):
             self.fake.proc = subprocess.Popen(["bash", "-c", f"{cmd[:i]} && {hold}{cmd[i:]}"], start_new_session=True,
                                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             ready_clock.wait_ready(lambda: any(p.stat().st_size for p in self.fake.runs.glob(".pcb-*.lock")))
+            self.fake.interrupted = True
             raise ff.Cancelled()
         m = re.match(r"^cd (\S+) && for j in (.*?); do printf '%s ' \"\$j\"; farm status \"\$j\" --json \|\| exit; echo; done$", cmd)
         if m:                           # functest_farm's statuses(): one ssh, `ID json` per id
@@ -578,6 +580,7 @@ def test_ctrl_c_while_the_creation_still_runs_waits_for_it(env, capsys, tmp_path
     env["fake"].rewrites = [(r"\nflock -w (\d+) 9 \|\|", lambda m: f"\nflock -n 9 || : > {shlex.quote(str(held))}\nflock -w {m.group(1)} 9 ||")]
     try:
         assert env["main"]() == 130
+        assert env["fake"].interrupted, "the creation never recorded its nonce"
         assert held.exists(), "the cleanup did not find the creation's lock taken"
         assert env["fake"].proc.wait(timeout=120) == 0                  # it finished its folder before the cleanup looked
     finally:
@@ -592,6 +595,7 @@ def test_a_creation_that_outlasts_the_lock_wait_is_a_cleanup_error(env, capsys, 
     env["fake"].mkdir, env["fake"].held = "slow", tmp_path / "never"        # it holds the lock until it is killed
     try:
         assert env["main"]() != 0
+        assert env["fake"].interrupted, "the creation never recorded its nonce"
     finally:
         os.killpg(env["fake"].proc.pid, signal.SIGKILL)
         env["fake"].proc.wait()
