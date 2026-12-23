@@ -179,3 +179,23 @@ def test_config(repo, section, key, tool, extra):
     bad = subprocess.run(cmd, capture_output=True, text=True)
     print(section, key, bad.stderr.strip())
     assert bad.returncode == 1 and "git reports" in bad.stderr and not bad.stdout
+
+
+@pytest.mark.parametrize("operation", ["worktree", "rev-parse"])
+def test_git_timeout(repo, operation, monkeypatch):
+    import runpy
+
+    main, _, report, _ = repo
+    entry = runpy.run_path(str(main / SCRIPT))["main"]
+    real = subprocess.run
+
+    def timeout(cmd, **kwargs):
+        if cmd[3] == operation:
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+        return real(cmd, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", timeout)
+    monkeypatch.setattr(os, "execvp", lambda *_: pytest.fail("ran despite timeout"))
+    with pytest.raises(SystemExit, match="timed out") as error:
+        entry([str(report), str(main), "--", "echo"])
+    print(operation, error.value)

@@ -68,7 +68,7 @@ def main(args):
     try:
         os.execvp(command[0], command)
     except OSError as exc:
-        print(f"report_tree: {exc}", file=sys.stderr)
+        print(f"report_tree: {command[0]}: {exc}", file=sys.stderr)
         return 127 if isinstance(exc, FileNotFoundError) else 126
 
 
