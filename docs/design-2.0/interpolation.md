@@ -433,7 +433,7 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | N2 | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c` | P1 | RAM-hash test equal; record sizes on record |
 | N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
 | N4 | The in-between draw: the kept list drawn with a previous-position attribute and t into its own target | `src/pc/gpu/vk/framelist.c`, `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | V10, P3, N3 | test 3 |
-| N5 | Presenter pacing: P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
+| N5 | Presenter pacing (timing decision built, not wired): P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
 | N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
 | N7 | Limits from a capture: the tool, the replay run, the two limits and their table in this note | `tools/pc/interp_census.py` (new), this note | N1, N2 | test 5 |
 | N8 | Object keys 1: Mega Man's parts, jointed models' joints, placed models; generation hooks in the `Pool_take_*` functions; rule 1 | hook lines in `src/main/world_draw.c`, `src/main/pool_alloc.c`; `resolve.c` | N3 | test 4's object scene; test 6 for one stage |
@@ -444,6 +444,53 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 
 N3 uses synthetic inputs ahead of N2. N2 supplies records and N8 supplies the first real keys. N4 and N5 wait for V7 and V10. N8, N9 and N10 own different hook
 lines of the same game files: one coder takes them in turn. P6 (motion vectors) should start after N3 and use it.
+
+### N5 timing decision
+
+```
+After walk N at V, read each cell left to right from V+1 through
+the present immediately BEFORE the next walk. Row p is the previous
+interval, column q the actual next interval. Digit d means d/p of
+N-1 to N, N means N itself (p/p), D means the current display (0/1).
+
+p / q    1      2      3      4      5
+1        N      NN     NNN    NNNN   NNNNN
+2        1      1N     1NN    1NNN   1NNNN
+3        1      12     12N    12NN   12NNN
+4        1      12     123    123N   123NN
+5        1      12     123    1234   1234N
+fallback D      DD     DDD    DDDD   DDDDD
+reset    HOLD if available, otherwise D
+no flip  D until a flipped display walk
+
+Chosen here
+Trust the supplied pair verdict. Rows 1 and 5 exercise OK timing
+in isolation. Today's evaluator rejects those intervals (D row).
+Drop the unshown suffix on early replacement. Hold N on a late
+walk. No spare refresh can fit the suffix and no future endpoint
+is available to replace a hold. On OK to display, N is repeated
+if reached, otherwise the flip completes N after skipping any
+remaining interior steps. Display to OK drops the previous full
+endpoint and begins motion from it immediately, avoiding a stall.
+Reset cancels pending steps and preserves the pass floor. Pause, focus
+loss and missed walks reset with picture_lost=false. HOLD preserves the
+last available picture, including a blend, with 0/1 and the latest ID.
+A renderer switch loses the target. DISPLAY seeds a new one.
+
+The picture never goes back a pass between losses. A renderer switch or
+a pass without a flip starts the order again. Supply flipped from the
+actual PutDispEnv call, independently of the pair reason. A walk without
+a flip loses the picture even if another reason masks skip-env. Present
+the current display with FIRST until a flipped display walk anchors
+timing again. A flipped skip-env can itself be that walk. Before any
+walk the ID is 0 and the reason FIRST.
+
+Start or resume with FIRST or another display reason and a positive
+interval. OK without a measured predecessor gives PC_PACE_NO_PAIR.
+The anchor interval never drives t. Count presents to the next walk.
+While anchored an increasing jump gives PC_PACE_PASS_GAP, so reset
+before reporting a gap. Repeated and decreasing IDs remain invalid.
+```
 
 ### N3 inputs for N2
 

@@ -10,10 +10,11 @@ figures (tools/orch/retro_queue.py).
     .venv/bin/python tools/orch/retro_log.py ls [--days N] [--kind KIND]
 
 `add`: applied, declined and reverted need --date (the retro's date) and --proposal (its number); alert and note take no --proposal and --date
-defaults to today. --metric must be a key the database has seen (`tools/flowreport.py --history KEY`); an unknown one lists the nearest.
+defaults to today. applied also needs --metric and --task (`--task none:REASON` before the task exists; a bare `none` or an empty reason is
+refused); a missing one is a usage error that names it (retro 2026-12-23 #3). --metric must be a key the database has seen (`tools/flowreport.py --history KEY`); an unknown one lists the nearest.
 Text, task id and imported lines go through flowstore.safe_text. The first writing run, when ORCH/retro-log.md exists, imports each non-empty
 line as a `note` row (stamped with the file's time) in the same transaction and renames the file to retro-log.md.imported after the commit.
-`ls`: the rows oldest first, one line each (read-only).
+`ls`: the rows oldest first, one line each (read-only); older applied rows without a metric or task print as they are (`-`).
 --orch-dir DIR (default REPO/.team/orch; --repo as in flowreport.py), --now EPOCH replace the clock.
 Exit 0, or 2 with one line on stderr (also an unexpected error: `retro_log: internal error: TYPE: message`). It never creates the database:
 tools/flowreport.py does that, and a version-1 database is upgraded by the first writing run (this one included).
@@ -138,6 +139,12 @@ def check_add(a, now):
     for name, v in (("--metric", a.metric), ("--task", a.task)):
         if v is not None and not v.strip():
             raise UsageError(f"{name} must not be empty when given")
+    if a.kind == "applied":  # retro 2026-12-23 #3 (m7-brieftext20a): an applied row without them cannot be measured
+        missing = [name for name, v in (("--metric", a.metric), ("--task", a.task)) if v is None]
+        if missing:
+            raise UsageError(f"--kind applied needs {' and '.join(missing)} (--task none:REASON before the task exists)")
+        if a.task.partition(":")[0].strip().lower() == "none" and not a.task.partition(":")[2].strip():
+            raise UsageError(f"--task {a.task!r}: before the task exists give --task none:REASON with a reason")
     return dict(day=day, proposal=proposal, tier=a.tier or "", task=flowstore.safe_text(a.task) if a.task else "",
                 text=flowstore.safe_text(a.text))
 
