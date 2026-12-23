@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-extern unsigned long long n7_events;
+extern unsigned long long n7_events, n7_tracking, n7_tracked;
 extern int n7_consumed;
 void n7_motion(int x, int y);
 extern int n7_turned, n7_path, n7_mode, n7_x, n7_y, n7_z;
@@ -17,6 +17,8 @@ static void n7_observe(unsigned frame, const PcHistory *h, int scene) {
            n7_mode, n7_path, n7_x, n7_y, n7_z, n7_events, n7_consumed);
     if (fflush(stdout)) abort();
     n7_events = 0;
+    n7_tracked = n7_tracking;
+    n7_tracking = 0;
     n7_consumed = 0;
     /* The next frame takes its input inside __real_pc_hook_frame. */
     if (getenv("N7_MOUSE") && frame >= 740 && frame < 1140 && frame % 20 == 0)

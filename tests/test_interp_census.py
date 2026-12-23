@@ -10,7 +10,7 @@ NEXT = "N7 2 3 0 1 1 -2 6 3 1 -1 1 5 0 0 0 0 -2000"
 def test_labels_are_independent_of_speed():
     assert list(pairs(trace(ROW+"\n"+NEXT, 2))) == [(2, "", (25, 2, 1))]
     for mask in (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192,
-                 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, *(1 << i for i in range(22, 41)), 3):
+                 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, *(1 << i for i in range(22, 44)), 3):
         placed = ROW.replace("N7 1", "N7 2")[:-3]+f"{mask} 0"
         assert list(pairs(trace(ROW+"\n"+placed, 2))) == [(2, str(mask), (0, 0, 0))]
     for change in ("2 4 0", "2 3 1"):
@@ -21,7 +21,7 @@ def test_labels_are_independent_of_speed():
 
 
 @pytest.mark.parametrize("index,value", list(enumerate(
-    ["N7x", "2", "256", "-1", "2", "-1", "2147483648", "-2147483649", "1.0", "32768", "-32769", "256", "8", "32768", "-32769", "32768", "2199023255552", "32768"])))
+    ["N7x", "2", "256", "-1", "2", "-1", "2147483648", "-2147483649", "1.0", "32768", "-32769", "256", "8", "32768", "-32769", "32768", "17592186044416", "32768"])))
 def test_corrupt_field(index, value):
     fields = ROW.split()
     fields[index] = value
@@ -360,6 +360,13 @@ def test_outlier_rows():
         runs[name] = trace(f"N7 1 3 2 0 1 {x} 0 0 0 0 1 5 0 0 0 0 0\n"
                            f"N7 2 3 2 0 1 {y} 0 0 {yaw} 0 1 5 0 0 0 {mask} 0", 2)
     outliers(runs, stream)
+    from tools.pc.interp_census import verify_outliers
+    lines = stream.getvalue().splitlines(True)
+    assert verify_outliers(runs, StringIO(stream.getvalue())) == 3
+    for bad in [lines[1:], lines[:-1], lines + lines[-1:], lines[:1] + lines[:0:-1]]:
+        with pytest.raises(ValueError) as error:
+            verify_outliers(runs, StringIO("".join(bad)))
+        print(error.value)
     assert stream.getvalue().splitlines()[1:] == [
         "wrap 2 3 2 0 1 5 5 1 0 0 0 0 0 0 0 -65535 0 0 wrap-only",
         "turn 2 3 2 0 1 5 5 0 0 0 97 0 0 0 0 0 0 0 turn",
@@ -398,3 +405,20 @@ def test_combine(tmp_path):
         with pytest.raises((ValueError, OSError, EOFError)) as fault:
             read_shards(entries, folders)
         print(fault.value)
+
+
+@pytest.mark.parametrize("bit,line", [(41, 328), (42, 1029), (43, 288)])
+def test_extra_site(bit, line):
+    from pathlib import Path
+    from tools.pc.interp_census import PLACEMENTS, decisions
+
+    name, actual, prefix = PLACEMENTS[bit]
+    assert line == actual
+    lines = (Path("src") / name).read_text().splitlines(True)
+    lines[line-1] = ""
+    with pytest.raises(ValueError) as fault:
+        insert(lines, actual, prefix, "mark")
+    print(fault.value)
+    pair = trace(ROW+"\n"+ROW.replace("N7 1", "N7 2")[:-3]+f"{1 << bit} 0", 2)
+    assert not list(decisions(pair, 1024, 96, 1 << bit))
+    assert list(decisions(pair, 1024, 96, 0)) == [(2, "miss")]

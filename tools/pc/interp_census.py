@@ -45,6 +45,13 @@ SITES = [
     ("ovl/st0d/boat_shop_scenes.c", 1170, "Camera_motion_pos_x ="),
     ("ovl/st1b/flutter_story_scenes.c", 109, "Camera_motion_pos_x ="),
 ]
+EXTRA = {
+    41: ("ovl/st08/walkers_and_painter.c", 328, "*(s32 *)(obj + 0x14) = 0xFF9C0000;"),
+    42: (CAMERA, 1029, "camera->pitch = 0x30;"),
+    43: ("ovl/st05/roamers_and_spawns.c", 288, "*(s32 *)((u8 *)camera + 0x40) ="),
+}
+PLACEMENTS = dict(enumerate(SITES)) | EXTRA
+
 # Additional bits 36..40. Several paths assign aim yaw, including the
 # transition endpoint. Follow the actual writes, not the requested mode.
 ENTRIES = {
@@ -90,14 +97,17 @@ def prepare():
     if not os.environ.get("MJS_JOB_ID"):
         raise ValueError("disposable MJS checkout required")
     sources = {}
-    for i, (name, line, token) in enumerate(SITES):
+    for i, (name, line, token) in PLACEMENTS.items():
         path = Path("src") / name
         if path not in sources:
             sources[path] = path.read_text().splitlines(True)
-        insert(sources[path], line, token, f"    n7_events |= {1 << i}ull;")
+        mark = f"n7_events |= {1 << i}ull;"
+        if i == 43:
+            mark = "if (!n7_tracked) { " + mark + " } n7_tracking = 1;"
+        insert(sources[path], line, token, "    " + mark)
     instrument_camera(sources[Path("src") / CAMERA])
     for path, lines in sources.items():
-        lines.insert(0, ("unsigned" if path.name == "camera.c" else "extern unsigned") + " long long n7_events;\n")
+        lines.insert(0, ("unsigned" if path.name == "camera.c" else "extern unsigned") + " long long n7_events, n7_tracking, n7_tracked;\n")
     # N11's static call-site inventory complements the runtime callee bits.
     for path in sorted(Path("src/ovl").glob("*/*.c")):
         for fn, kind, token, line in sites(path.read_text()):
@@ -149,7 +159,7 @@ def trace(text, end):
             raise ValueError("malformed camera row")
         frame, stage, area, scene, views, x, y, z, yaw, pitch, mode, path, px, py, pz, mask, look = map(int, fields)
         if (frame != len(rows)+1 or not 0 <= stage <= 255 or not 0 <= area <= 255 or
-                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << 41
+                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << 44
                 or not 0 <= mode <= 255 or path not in (*range(8), *ENTRIES)
                 or any(not -32768 <= v <= 32767 for v in (px, py, pz))
                 or any(not -32768 <= v <= 32767 for v in (yaw, pitch, look))
@@ -182,7 +192,7 @@ def ledger(runs, overlap, stream):
             if delta not in overlap:
                 continue
             stage, area, scene, _, _, _, _, mask, _, _ = rows[frame-1]
-            sites = [f"{path}:{line}" for i, (path, line, _) in enumerate(SITES) if mask & (1 << i)]
+            sites = [f"{path}:{line}" for i, (path, line, _) in PLACEMENTS.items() if mask & (1 << i)]
             sites.extend(f"{CAMERA}:{'/'.join(map(str, anchors))}" for i, anchors in ENTRIES.items()
                          if mask & (1 << i))
             why = ["area/stage"] if reason == "map" else []
@@ -238,7 +248,7 @@ def report(runs):
     for name in ("mouse", "quick", "opening"):
         print(name, "pairs", Counter("cut" if reason else "smooth" for _, reason, _ in pairs(runs[name])))
     for eye, angle in [(1024, 96), (512, 96), (256, 96), (128, 96), (128, 128), (64, 64), (0, 0)]:
-        for hooks in (0, (1 << 41)-1):
+        for hooks in (0, (1 << 44)-1):
             errors = Counter()
             for name, rows in runs.items():
                 for frame, fault in decisions(rows, eye, angle, hooks):
@@ -446,6 +456,28 @@ def outliers(runs, stream):
     return groups
 
 
+def verify_outliers(runs, stream):
+    """Audit the destination keys independently, without pairs or its angle math."""
+    if not stream.readline().startswith("run pass stage area "):
+        raise ValueError("missing ledger header")
+    count = 0
+    for name, rows in runs.items():
+        for i in range(1, len(rows)):
+            a, b = rows[i-1], rows[i]
+            if a[3] != 1 or b[3] != 1 or a[:2] != b[:2] or b[7]:
+                continue
+            angle = max(abs(math.remainder(a[k]-b[k], 4096)) for k in (5, 6))
+            if angle <= 96 and math.dist(a[4], b[4]) <= 1024:
+                continue
+            fields = stream.readline().split()
+            if len(fields) != 20 or fields[:2] != [name, str(i+1)]:
+                raise ValueError(f"wrong ledger row {name} {i+1}")
+            count += 1
+    if stream.readline():
+        raise ValueError("extra ledger row")
+    return count
+
+
 def combine(folders):
     import release_check as release
     doc, warnings = release.load(charged=True)
@@ -455,6 +487,9 @@ def combine(folders):
     folder = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"]
     with (folder / "outliers.tsv").open("w") as stream:
         groups = outliers(runs, stream)
+    with (folder / "outliers.tsv").open() as stream:
+        if verify_outliers(runs, stream) != groups.total():
+            raise ValueError("incomplete outlier groups")
     print("unmarked", groups.total(), flush=True)
     report(runs)
 

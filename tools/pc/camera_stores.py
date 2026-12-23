@@ -48,7 +48,7 @@ def destinations(source):
             aliases.add(binding[1])
             continue
         for stmt in line.split(";"):
-            copy = re.match(r"\s*(?:memcpy|memset|memmove|bzero)\s*\(([^,]+),", stmt)
+            copy = re.match(r"\s*(?:memcpy|memset|memmove|bzero|Memory_range_zero)\s*\(([^,]+),", stmt)
             op = WRITE.search(stmt)
             if copy:
                 lhs = copy[1]
