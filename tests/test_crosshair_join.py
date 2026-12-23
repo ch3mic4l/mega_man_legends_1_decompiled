@@ -200,6 +200,83 @@ def test_a_route_can_wait_before_its_last_presses():
     assert late.read_text() == plain.read_text().replace("pass:3967 ", "pass:3991 ").replace("pass:3973 ", "pass:3997 ")
 
 
+def at_yaw(yaw, n5):
+    """He looks at `yaw` on every pass; picture 5 is spoiled with n5."""
+    def change(n, p, v):
+        p.update(yaw=yaw)
+        v.update(cx=round((spot(yaw)[0] - 160) * 100) if n else 0)
+        if n == 5:
+            v.update({k: v[k] + x if k == "cx" else x for k, x in n5.items()})
+    return change
+
+
+def test_a_missing_crosshair_is_excused_only_at_the_very_border():
+    """EDGE is 4 pixels: by hand, the last heading nearer than that to the left border is excused and counted, the one before it is not."""
+    near = next(y for y in range(1, 700) if spot(y)[0] <= 4)
+    assert spot(near - 1)[0] > 4 and spot(near)[0] > 3
+    assert [p["unsure"] for p in judged(at_yaw(near, dict(bars=0)))].count(True) == 7
+    with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
+        judged(at_yaw(near - 1, dict(bars=0)))
+
+
+def test_the_place_may_be_off_by_the_tolerance_and_no_more():
+    """TOLERANCE is 2.5 pixels, also on a black picture and at the border, where only the count is excused."""
+    near = next(y for y in range(1, 700) if spot(y)[0] <= 4)
+    for yaw, more in ((60, {}), (60, dict(black=1)), (near, {})):
+        judged(at_yaw(yaw, dict(cx=240, **more)))
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
+            judged(at_yaw(yaw, dict(cx=260, **more)))
+
+
+def test_a_black_picture_excuses_only_itself():
+    assert [p["unsure"] for p in judged(lambda n, p, v: n == 5 and v.update(bars=0, black=1))] == [False] * 5 + [True] + [False] * 2
+    with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 6"):
+        judged(lambda n, p, v: (n == 5 and v.update(black=1), n == 6 and v.update(bars=0)))
+
+
+WRONG = ValueError("3 of 9 pictures wrong, first at pass 4; all by mode/action: {'1/0xb': 3}")
+FAULT_RUNS = [      # the source, ninja's exit code, what the runs without and with the fault raise, the modes it must name, what comes of it
+    ("old", 0, [None, WRONG], [], None), ("old", 0, [None, WRONG], ["'1/0xb'"], None), ("old", 0, [None, ValueError("menus-on: exit 10\n")], [], None),
+    ("old", 0, [WRONG], [], "proves nothing"), ("new", 0, [None], [], "0 sites"), ("old old", 0, [None], [], "2 sites"), ("old", 1, [None], [], "does not build"),
+    ("old", 0, [None, None], [], "stayed green"), ("old", 0, [None, WRONG], ["'2/0x0'"], "red, but not at"),
+    ("old", 0, [None, ValueError("menus: not gone through: ['x']")], [], "not gone through"), ("old", 0, [None, ValueError("menus-on: exit 7\n")], [], "exit 7")]
+
+
+@pytest.mark.parametrize("source, code, runs, names, what", FAULT_RUNS)
+def test_a_planted_fault_counts_only_when_the_check_goes_red_for_it(tmp_path, monkeypatch, capsys, source, code, runs, names, what):
+    """Each way a fault can prove nothing ends in an error, and the source is put back every time."""
+    (tmp_path / "a.c").write_text(source)
+    seen = []
+
+    def run(*_, **__):
+        seen.append((tmp_path / "a.c").read_text())
+        result = runs[len(seen) - 1]
+        if result:
+            raise result
+    monkeypatch.setattr(join, "ROOT", tmp_path)
+    monkeypatch.setitem(join.FAULTS, "x", ("menus", [("a.c", "old", "new")], *names))
+    monkeypatch.setattr(join, "build", lambda folder: None)
+    monkeypatch.setattr(join, "test", run)
+    monkeypatch.setattr(join.subprocess, "run", lambda *_, **__: join.subprocess.CompletedProcess([], code, "", ""))
+    if what:
+        with pytest.raises((RuntimeError, ValueError), match=what):
+            join.fault("x")
+    else:
+        join.fault("x")
+        assert "fault x: RED" in capsys.readouterr().out and seen == ["old", "new"]
+    assert (tmp_path / "a.c").read_text() == source and len(seen) == len(runs)
+
+
+@pytest.mark.parametrize("spoil", ["", "static char *words[400]; static char *words[400];"])
+def test_a_probe_that_no_longer_fits_the_player_is_refused(tmp_path, monkeypatch, spoil):
+    """A site of tests/pc_options_live.c that is gone, or there twice, is an error, not a probe with a part missing."""
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests/pc_options_live.c").write_text((ROOT / "tests/pc_options_live.c").read_text().replace("static char *words[400];", spoil))
+    monkeypatch.setattr(join, "ROOT", tmp_path)
+    with pytest.raises(ValueError, match="probe site 'static char"):
+        join.build(tmp_path / "out")
+
+
 @pytest.mark.parametrize("body, what", [("exit 7", "exit 7"), ("kill -9 $$", "exit -9"), ("exit 0", None)])
 def test_a_game_that_failed_or_left_no_log_is_refused(tmp_path, monkeypatch, body, what):
     monkeypatch.setenv("GAME_WORK", str(tmp_path))
