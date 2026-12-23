@@ -9,6 +9,7 @@
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
+ *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/option_table.h"
 #include "clock.h"
@@ -36,6 +37,7 @@ extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor *
 static char *words[400];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
+static SDL_Joystick *pad;
 static char shot[64], overlay[512];
 
 static int window_up(void) {
@@ -71,9 +73,58 @@ static int there(const char *state) {
     exit(8);
 }
 
+/* The pad's button for a key of the default bindings; the two triggers are axes. */
+static void pad_key(SDL_Scancode code, bool pressed) {
+    static const struct {
+        SDL_Scancode key;
+        int button;
+    } buttons[] = {{SDL_SCANCODE_RETURN, SDL_GAMEPAD_BUTTON_START}, {SDL_SCANCODE_RSHIFT, SDL_GAMEPAD_BUTTON_BACK},
+                   {SDL_SCANCODE_Z, SDL_GAMEPAD_BUTTON_SOUTH},      {SDL_SCANCODE_X, SDL_GAMEPAD_BUTTON_EAST},
+                   {SDL_SCANCODE_S, SDL_GAMEPAD_BUTTON_NORTH},      {SDL_SCANCODE_A, SDL_GAMEPAD_BUTTON_WEST},
+                   {SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER}, {SDL_SCANCODE_W, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER},
+                   {SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP},   {SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN},
+                   {SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT}, {SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT}};
+    size_t i;
+
+    if (code == SDL_SCANCODE_1 || code == SDL_SCANCODE_2) {
+        SDL_SetJoystickVirtualAxis(pad, code == SDL_SCANCODE_1 ? SDL_GAMEPAD_AXIS_LEFT_TRIGGER : SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, pressed ? 32767 : -32768);
+        return;
+    }
+    for (i = 0; i < SDL_arraysize(buttons); i++) {
+        if (buttons[i].key == code) {
+            SDL_SetJoystickVirtualButton(pad, buttons[i].button, pressed);
+            return;
+        }
+    }
+    fprintf(stderr, "live: no button for %s\n", SDL_GetScancodeName(code));
+    exit(8);
+}
+
+static void plug(void) {
+    SDL_VirtualJoystickDesc desc;
+
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SDL_INIT_INTERFACE(&desc);
+    desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    desc.name = "test pad";
+    pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
+    if (pad == NULL) {
+        fprintf(stderr, "live: no gamepad: %s\n", SDL_GetError());
+        exit(9);
+    }
+    pad_key(SDL_SCANCODE_1, false);
+    pad_key(SDL_SCANCODE_2, false);
+}
+
 static void key(SDL_Scancode code, bool pressed) {
     SDL_Event e;
 
+    if (pad != NULL) {
+        pad_key(code, pressed);
+        return;
+    }
     memset(&e, 0, sizeof(e));
     e.type = pressed ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
     e.key.scancode = code;
@@ -104,13 +155,15 @@ static void press(const char *keys) {
     }
 }
 
-/* Sums the font page's cells of the four face buttons, L and R: the game's own shapes or the option's pictures. */
-static u32 cells(void) {
+/* Sums the font page's cells of the four face buttons and the four shoulder buttons, or everything else on that texture page. */
+static u32 font(int buttons) {
     u32 h = 2166136261u;
     int x, y;
 
-    for (y = 304; y < 316; y++) {
-        for (x = 960; x < 984; x++) h = (h ^ gpu_soft_vram()[y * 1024 + x]) * 16777619u;
+    for (y = 256; y < 512; y++) {
+        for (x = 960; x < 1024; x++) {
+            if ((y >= 304 && y < 316 && x < 984) == buttons) h = (h ^ gpu_soft_vram()[y * 1024 + x]) * 16777619u;
+        }
     }
     return h;
 }
@@ -126,9 +179,9 @@ static void say(const char *kind, const char *name) {
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "cells=%08x overlay=[%s]\n", kind, name,
+           "cells=%08x font=%08x overlay=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, cells(), overlay);
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, font(1), font(0), overlay);
     fflush(stdout);
 }
 
@@ -149,12 +202,17 @@ static int step(char *word) {
     }
     if (word[0] == '.') return began > atoi(word + 1);
     if (word[0] == '+') {
+        release();
         press(word + 1);
         return 1;
     }
     if (strcmp(word, "*support") == 0) {
         if (Game_work[0] != 3) exit(8);
         Game_work[0x81] = 1; /* PS1-layout: the game record's request byte (support_at.c) */
+        return 1;
+    }
+    if (strcmp(word, "*pad") == 0) {
+        plug();
         return 1;
     }
     if (word[0] == '-') {
@@ -228,7 +286,7 @@ void __wrap_pc_hook_frame(void) {
         if (count == 0 || !SDL_PushEvent(&e)) exit(9);
     }
     __real_pc_hook_frame();
-    if (Title_task_rec.b.state != 4) at_title = 1;
+    if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
     for (i = 0; i < 5; i++) {
         text_moves += Moji_work[i].flags >> 31 && Moji_work[i].w6C != was_text[i];
