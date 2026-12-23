@@ -1037,6 +1037,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-vkscale20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/shaders/prim.frag, src/pc/gpu/vk/shaders/prim.vert, tests/vk_scale.c, tools/pc/vk_scale.sh, docs/design-2.0/renderer-scale.md, docs/design-2.0/renderer-plan.md (V9 and native readback), docs/commands/pc.md (vk_scale.sh), local test: lane tip (orchestrator) | live |
 | crosshair | m7-crosshair20a r1: src/pc/features/aim/crosshair.c src/pc/features/aim/crosshair.h src/pc/game/frontend.c src/pc/game/pc_main.c tools/pc/crosshair.py docs/pc-port.md | released |
 | crosshair | m7-crosshair20afix1 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py tests/test_crosshair.py docs/pc-port.md | released |
+| crosshair | m7-crosshair20afix2 r1: tools/pc/crosshair.py docs/pc-port.md | live |
 
 ## Coordination point: `game_80037534.c`
 
