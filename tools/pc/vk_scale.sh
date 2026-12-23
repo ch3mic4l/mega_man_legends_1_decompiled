@@ -13,9 +13,22 @@ build_scale() {
         -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$sdk/include" \
         "${scale_source:-tests/vk_scale.c}" "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkscale
 }
+apply_sed() {
+    local label=$1 expr=$2 src=$3 dst=$4 rc=0
+    sed "$expr" "$src" >"$dst"
+    cmp -s "$src" "$dst" || rc=$?
+    if [[ $rc -eq 0 ]]; then
+        echo "V9 fault $label: sed had no effect on $src" >&2
+        exit 1
+    fi
+    if [[ $rc -ne 1 ]]; then
+        echo "V9 fault $label: cmp failed ($rc) on $src" >&2
+        exit 1
+    fi
+}
 mutate() {
     local rc=0
-    sed "$2" src/pc/gpu/vk/gpu_vk.c >build/vk-mutant.c
+    apply_sed "$1" "$2" src/pc/gpu/vk/gpu_vk.c build/vk-mutant.c
     build_scale build/vk-mutant.c
     build/pc/pc_vkscale >build/mutation.log 2>&1 || rc=$?
     cat build/mutation.log
@@ -32,7 +45,7 @@ mutate centre 's/if (!display && g.scale == 1)/if (!display)/' 'actual == coarse
 mutate port 's/return vk_read_word(&g.port);/return vk_read_word(\&g.port) ^ 1;/' 'gpu_vk_gpuread() =='
 shader_fault() {
     local rc=0
-    sed "$2" src/pc/gpu/vk/shaders/prim.frag >build/fault.frag
+    apply_sed "$1" "$2" src/pc/gpu/vk/shaders/prim.frag build/fault.frag
     "$sdk/bin/glslang" -V --quiet --vn prim_frag_spv -o build/prim_frag.spv.h build/fault.frag
     # Quoted includes pick up the mutant header beside this copy only.
     cp src/pc/gpu/vk/gpu_vk.c build/vk-mutant.c
@@ -86,7 +99,7 @@ fi
 # Damage only the enlarged display after native equality was established.
 capture_fault() {
     local rc=0
-    sed '/CHECK(gpu_vk_read_display(x\*n,y\*n,w\*n,h\*n,samples));/a\    if (n == 2) '"$2" tests/vk_scale.c >build/capture-fault.c
+    apply_sed "$1" '/CHECK(gpu_vk_read_display(x\*n,y\*n,w\*n,h\*n,samples));/a\    if (n == 2) '"$2" tests/vk_scale.c build/capture-fault.c
     scale_source=build/capture-fault.c build_scale
     build/pc/pc_vkscale "${scenes[@]}" >build/capture-fault.log 2>build/capture-fault.err || rc=$?
     test "$rc" = 1
@@ -96,6 +109,29 @@ capture_fault() {
 }
 capture_fault text 'if (!strcmp(names[index],"items")) for (u32 r=34*n;r<44*n;r++) samples[r*w*n+114*n+1] ^= 1;' 'items display changed=0 .*exact=20'
 capture_fault menu 'if (!strcmp(names[index],"parts")) samples[0] ^= 1;' 'parts display changed=1 .*exact=0'
+# Coverage-guard faults: each must fail at its aimed CHECK message at N=4.
+removal_fault() {
+    local name=$1 expr=$2 check=$3 row=$4 rc=0
+    apply_sed "$name" "$expr" tests/vk_scale.c build/capture-fault.c
+    scale_source=build/capture-fault.c build_scale
+    build/pc/pc_vkscale "${scenes[@]}" >build/capture-fault.log 2>build/capture-fault.err || rc=$?
+    test "$rc" = 1
+    grep -F "scale 4: $check" build/capture-fault.err
+    if [[ -n $row ]]; then
+        grep -E "$row" build/capture-fault.log
+    fi
+    echo "V9 removal fault $name caught ($check)"
+}
+removal_fault letters-off 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,62,52,87,66/' 'affected >= minimum' '^V9 removal Buy native=[0-9]+ box=350$'
+removal_fault bar-wall 's/"segment",BAR,30,17,155,23,160/"segment",BAR,30,60,130,66,135/' 'affected >= minimum' '^V9 removal segment native=[0-9]+ box=30$'
+removal_fault gauge-off 's/"gauge",GAUGE,1800,2,134,38,228/"gauge",GAUGE,1800,42,134,78,228/' 'affected >= minimum' '^V9 removal gauge native=[0-9]+ box=3384$'
+removal_fault no-ground 's/"Buy",LETTERS,117,35,52,60,66/"Buy",LETTERS,117,200,52,208,66/' 'ground >= 0' '^V9 N=4 talk display .* PASS$'
+# Verify apply_sed fails closed when sed changes nothing.
+noop_rc=0
+(apply_sed noop 's/__no_such_vk_scale_pattern__/x/' tests/vk_scale.c build/noop-fault.c) >build/noop-fault.log 2>build/noop-fault.err || noop_rc=$?
+test "$noop_rc" = 1
+grep -F "V9 fault noop: sed had no effect on tests/vk_scale.c" build/noop-fault.err
+echo "V9 sed no-op guard caught"
 # Private copyback only. No capture data goes in the verdict or source tree.
 "$python" - "${MJS_INPUTS:?}/vkscale20afix1" <<'PY'
 import struct
