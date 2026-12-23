@@ -31,6 +31,17 @@ extern s8 Game_stage[];
 
 extern u8 Pool_child_effect_records[];
 
+void watch_landing(void *p);
+void watch_landing(void *p) {
+    for (int i = 0; i < 16; ++i) {
+        if (p == Pool_child_effect_records + 268*i) {
+            fprintf(stderr, "BOUNCE %d\n", i);
+            return;
+        }
+    }
+    abort();
+}
+
 void watch_pass(void);
 void watch_pass(void) {
     if (getenv("GENERATE")) return;
@@ -134,6 +145,14 @@ def build():
     patch(main, "    pc_crosshair_capture();", "    extern void watch_pass(void);\n    watch_pass();")
     patch(aim, "static Mark marks[2];", "static Mark marks[2];\nstatic int ignore_map;")
     patch(aim, "hit = Map_probe_move_blocked", "hit = ignore_map ? 0 : Map_probe_move_blocked")
+    patch(aim, "hit = Contact_move_effect", "hit = ignore_map ? 0 : Contact_move_effect")
+    landing = Path("src/ovl/shl_05/landing_shot.c")
+    site = "contact_mask = Contact_move_actor((u8 *)rec);"
+    patch(landing, site, site + """
+    if (contact_mask) {
+        extern void watch_landing(void *);
+        watch_landing(rec);
+    }""")
     patch(aim, "if (!hit &&", "if (!ignore_map && !hit &&")
     spawn = Path("src/main/nearobj_slots.c")
     patch(spawn, "void Player_start_hit_effect(SVECTOR *vec,",
@@ -151,7 +170,8 @@ CARD = "crosshair.mcd"
 
 def make_card():
     args = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS",
-            "--frames", "10000", "--save-at", "pass:8000", "0", "--save-card", CARD, "--save-stage", "5"]
+            "--frames", "10000", "--save-at", "pass:8000", "0", "--save-card", CARD,
+            "--save-stage", "14", "--save-entry", "0", "--save-pos", "-3179,-385,2816,0"]
     proc = subprocess.run(GAME + args, env=dict(os.environ, GENERATE="1", START="20000"),
                           capture_output=True, check=True, timeout=420)
     if not any(b"pc_game: saved " in line and b"result 0" in line for line in proc.stdout.splitlines()):
@@ -216,11 +236,17 @@ def project(view, point):
 def measure(lines, slot, expected_stage):
     views, marks, shots, faults, costs = {}, {}, {}, {}, []
     totals = []
+    contacts = set()
     current = 1348
     count = 0
     for line in lines:
         tag, *fields = line.split() or [""]
-        if tag == "TOTAL":
+        if tag == "BOUNCE":
+            k, = map(int, fields)
+            if slot != 5 or not 0 <= k < 16 or (current+1, k) in contacts:
+                raise ValueError(line)
+            contacts.add((current+1, k))
+        elif tag == "TOTAL":
             totals.append(int(line[6:]))
         elif tag == "COST":
             t, stage, us = fields
@@ -255,18 +281,27 @@ def measure(lines, slot, expected_stage):
             if t != current + 1 or t not in views or n != count:
                 raise ValueError(line)
             current, count = t, 0
-    if current != FRAMES or len(costs) != FRAMES - 1348:
+    if (current != FRAMES or len(costs) != FRAMES - 1348 or len(faults) != len(views)
+            or not contacts.issubset(shots)):
         raise ValueError("incomplete camera or timing history")
     starts = [(t,k) for (t,k), (phase, _) in shots.items() if phase == 0]
     if not starts or totals != [len(starts)]:
         raise ValueError(f"launch count {len(starts)} disagrees with spawn hook {totals}")
     print("slot", slot, "capture us/pass", sum(costs)/len(costs), "max", max(costs))
     errors, faulty = [], []
-    for t,k in starts:
-        origin = shots[t,k][1][:3]
+    tracks = [(t,k,t+1) for t,k in starts]
+    if slot == 6:
+        for t,k in starts:
+            children = [j for j in range(16) if j != k and (t+1,j) in shots and (t,j) not in shots]
+            if len(children) != 2:  # base level, one pair at +/-0x80
+                raise ValueError(f"missing spread pair at {t}: {children}")
+            tracks.extend((t,j,t+1) for j in children)
+    seen = set(starts)
+    for t,k,first in tracks:
         if t not in marks or t not in faults or (t+1,k) not in shots:
             raise ValueError(f"missing mark, fault or launched shot at {t}")
-        end = t + 1
+        origin = shots.get((t,k), shots[first,k])[1][:3]
+        end = first
         if shots[end,k][0] == 0:
             raise ValueError(f"no launch at {t}")
         while shots[end,k][0] == 1 and (end+1,k) in shots:
@@ -275,13 +310,20 @@ def measure(lines, slot, expected_stage):
             end += 1
         if end == FRAMES:
             raise ValueError(f"unfinished shot at {t}")
-        last = shots[end,k][1]
+        seen.update((i,k) for i in range(first, end+1))
+        contact = next((i for i in range(first,end+1) if (i,k) in contacts), end)
+        if slot == 5 and shots[end,k][0] == 3 and (contact,k) not in contacts:
+            raise ValueError(f"missing landing at {end}")
+        last = shots[contact,k][1]
         truth = project(views[t], last[:3])
         delta = [a-b for a,b in zip(truth, marks[t], strict=True)]
         errors.append(delta)
         faulty.append(math.dist(truth, faults[t]) if faults[t] else None)
-        print("launch", slot, t, k, origin, "last", end, last[:3], "enemy", last[-1],
+        print("launch", slot, t, k, origin, "contact", contact, last[:3], "last", end,
+              shots[end,k][1][:3], "enemy", last[-1],
               "mark", marks[t], "error %.3f" % math.hypot(*delta), "no-map", faulty[-1])
+    if any(key not in seen and phase != 3 for key, (phase, _) in shots.items()):
+        raise ValueError("untracked projectile")
     if slot in (2, 6):
         if len(errors) < 2:
             raise ValueError("missing spread series")
@@ -297,7 +339,7 @@ def limit(error):
 
 
 def trial(slot, offset, tilt):
-    stage = 5 if offset else 0
+    stage = 14 if offset else 0
     print("trial", stage, slot, tilt)
     on = replay(slot, True, offset, tilt)
     a, b = chain(on, offset), chain(replay(slot, False, offset, tilt), offset)
@@ -311,12 +353,15 @@ def trial(slot, offset, tilt):
     else:
         raise ValueError("missed state change")
     for line in on:
-        if line.startswith(("SHOT ", "VIEW ", "FAULT ")) and 1390 <= int(line.split()[1]) <= 1401:
+        if line.startswith("VIEW ") and 1410 <= int(line.split()[1]) <= 1445:
             print(line)
     result = measure(on, slot, stage)
+    print("score", slot, result)
+    limit(result[0])
     spawn = next(line.split() for line in on if line.startswith("SHOT ") and line.split()[3] == "0")
     t, k = map(int, spawn[1:3])
-    for prefix in ("STATE ", "VIEW ", "TOTAL ", f"FAULT {t} ", f"SHOT {t} {k} ", f"SHOT {t+1} {k} "):
+    for prefix in ("STATE ", "VIEW ", "TOTAL ", "COUNT ", "COST ", f"FAULT {t} ",
+                   f"SHOT {t} {k} ", f"SHOT {t+1} {k} "):
         missing = on.copy()
         del missing[next(i for i, line in enumerate(on) if line.startswith(prefix))]
         try:

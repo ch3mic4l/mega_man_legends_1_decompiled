@@ -2,6 +2,7 @@
 #include "crosshair.h"
 #include "aim.h"
 #include "actorhelpers.h"
+#include "actorhit.h"
 #include "gamedb.h"
 #include "gte_state.h"
 #include "memmap.h"
@@ -85,9 +86,24 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
     u8 saved[1024];
     memcpy(saved, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(saved));
     memcpy(previous, point, sizeof(point));
+    if (slot == 5) {
+        /* Shl05 launches with the previous point four horizontal steps back. */
+        for (int i = 0; i <= 2; i += 2)
+            previous[i] = (pos[i] - 4 * velocity[i] + 128) >> 8;
+    }
     int hit = 0;
     for (int n = 0; n <= steps; ++n) {
         for (int i = 0; i < 3; ++i) point[i] = (pos[i] + (slot == 5 ? 128 : 0)) >> 8;
+        /* Shl05_resolve_shot_contact corrects the new point before the
+         * next flying update probes it. Stop at that first bounce. */
+        if (slot == 5) {
+            StgPos dst, src;
+            memcpy(&dst, point, sizeof(dst));
+            memcpy(&src, previous, sizeof(src));
+            hit = Contact_move_effect(&dst, &src, 1, box);
+            memcpy(point, &dst, sizeof(dst));
+            if (hit) break;
+        }
         hit = Map_probe_move_blocked((u8 *)point, (u8 *)previous, box, 0x10);
         if (hit || n == steps) break;
         memcpy(previous, point, sizeof(point));
