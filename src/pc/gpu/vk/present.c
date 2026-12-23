@@ -16,6 +16,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../../features/fsr1/fsr1.h"
+#include "easu_frag.spv.h"
+#include "rcas_frag.spv.h"
+#define EASU_FORMAT VK_FORMAT_R32G32B32A32_SFLOAT
 #include "overlay_frag.spv.h"
 #include "present_frag.spv.h"
 #include "present_vert.spv.h"
@@ -75,8 +79,24 @@ typedef struct {
     VkSemaphore drawn;      /* one per image: it is free again when the same image is acquired again */
 } Target;
 
+typedef struct {
+    VkRenderPass pass;
+    VkShaderModule easu, rcas;
+    VkPipeline enlarge, sharpen;
+    VkDescriptorPool pool;
+    VkDescriptorSet set;
+    VkSampler sampler;
+    VkImage image;
+    VkDeviceMemory mem;
+    VkImageView view;
+    VkFramebuffer fb;
+    u32 w, h;
+} Fsr;
+
 struct VkPresent {
     VkDev dev;
+    Fsr fsr;
+    int fsr_warned;
     VkPresentConfig config;
     char error[256];
     VkSurfaceFormatKHR format;
@@ -286,7 +306,7 @@ static void bind_picture(VkPresent *p, VkDescriptorSet set, VkImageView view, Vk
     VkDescriptorImageInfo ii;
     VkWriteDescriptorSet wr;
 
-    ii.sampler = p->sampler;
+    ii.sampler = set == p->fsr.set ? p->fsr.sampler : p->sampler;
     ii.imageView = view;
     ii.imageLayout = layout;
     memset(&wr, 0, sizeof(wr));
@@ -298,14 +318,14 @@ static void bind_picture(VkPresent *p, VkDescriptorSet set, VkImageView view, Vk
     vkUpdateDescriptorSets(p->dev.device, 1, &wr, 0, NULL);
 }
 
-static int make_image(VkPresent *p, u32 w, u32 h, VkImageUsageFlags usage, VkImage *image, VkDeviceMemory *mem, VkImageView *view) {
+static int make_image(VkPresent *p, VkFormat format, u32 w, u32 h, VkImageUsageFlags usage, VkImage *image, VkDeviceMemory *mem, VkImageView *view) {
     VkImageCreateInfo ci;
     VkMemoryRequirements req;
 
     memset(&ci, 0, sizeof(ci));
     ci.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     ci.imageType = VK_IMAGE_TYPE_2D;
-    ci.format = PICTURE_FORMAT;
+    ci.format = format;
     ci.extent.width = w;
     ci.extent.height = h;
     ci.extent.depth = 1;
@@ -314,13 +334,14 @@ static int make_image(VkPresent *p, u32 w, u32 h, VkImageUsageFlags usage, VkIma
     ci.samples = VK_SAMPLE_COUNT_1_BIT;
     ci.tiling = VK_IMAGE_TILING_OPTIMAL;
     ci.usage = usage;
-    if (!ok(p, vkCreateImage(p->dev.device, &ci, NULL, image), "vkCreateImage")) {
+    if ((format == EASU_FORMAT && fault(VKPRESENT_FAULT_FSR(8))) || !ok(p, vkCreateImage(p->dev.device, &ci, NULL, image), "vkCreateImage")) {
         *image = VK_NULL_HANDLE;
         return 0;
     }
     vkGetImageMemoryRequirements(p->dev.device, *image, &req);
-    return allocate(p, &req, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, mem)
-           && ok(p, vkBindImageMemory(p->dev.device, *image, *mem, 0), "vkBindImageMemory") && make_view(p, *image, PICTURE_FORMAT, view);
+    return !(format == EASU_FORMAT && fault(VKPRESENT_FAULT_FSR(9))) && allocate(p, &req, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, mem)
+           && !(format == EASU_FORMAT && fault(VKPRESENT_FAULT_FSR(10))) && ok(p, vkBindImageMemory(p->dev.device, *image, *mem, 0), "vkBindImageMemory")
+           && !(format == EASU_FORMAT && fault(VKPRESENT_FAULT_FSR(11))) && make_view(p, *image, format, view);
 }
 
 /* the image at w x h, as a texture of the window's quad and as the target of the game's picture; called with no frame in flight */
@@ -331,7 +352,7 @@ static int make_picture(VkPresent *p, u32 w, u32 h) {
         return 1;
     }
     drop_picture(p);
-    if (!make_image(p, w, h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, &p->pic,
+    if (!make_image(p, PICTURE_FORMAT, w, h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, &p->pic,
                     &p->pic_mem, &p->pic_view)) {
         return 0;
     }
@@ -736,7 +757,7 @@ static int slot_redraw(VkPresent *p, Slot *s, const PcOverlayLook *look, int sho
                 return 0;
             }
         }
-        if (!make_image(p, (u32)w, (u32)h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, &s->image, &s->mem, &s->view)
+        if (!make_image(p, PICTURE_FORMAT, (u32)w, (u32)h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, &s->image, &s->mem, &s->view)
             || !make_buffer(p, (VkDeviceSize)w * (VkDeviceSize)h * 4u, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &s->buf, &s->buf_mem, &map)) {
             slot_drop(p, s);
             return 0;
@@ -867,12 +888,13 @@ static void overlay_draw(VkPresent *p, const VkPresentRect *at) {
  * the game's picture as drawn, pic_w x pic_h samples (the game's size times the scale), in the layout a shader reads, in the
  * frame's command buffer before the window's render pass begins. Out: the picture the window's quad places and filters, as a
  * descriptor set and its size. A filter ("Smooth edges", FSR 1) records its passes into p->cmd here, into images of its own,
- * and returns its last one; the fit modes, the sharp and smooth filters and the overlay then work on it unchanged. Today
- * there is none: the picture goes out as it came in. */
-static Shown picture_filters(VkPresent *p) {
+ * Smooth edges goes first. EASU writes an intermediate, RCAS replaces the window quad shader. */
+static Shown enlarge(VkPresent *p, Shown in, const VkPresentRect *at);
+
+static Shown picture_filters(VkPresent *p, const VkPresentRect *at) {
     const Shown out = {p->dset, p->pic_w, p->pic_h};
 
-    return out;
+    return enlarge(p, out, at);
 }
 
 static int record(VkPresent *p, const Target *t) {
@@ -908,7 +930,8 @@ static int record(VkPresent *p, const Target *t) {
         image_barrier(p, p->pic, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT,
                       VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
     }
-    shown = picture_filters(p);
+    vkpresent_fit_rect(p->config.fit, p->log_w, p->log_h, p->extent.width, p->extent.height, &at);
+    shown = picture_filters(p, &at);
     overlay_upload(p);
     memset(&black, 0, sizeof(black));
     black.color.float32[3] = 1.0f;
@@ -920,7 +943,6 @@ static int record(VkPresent *p, const Target *t) {
     rb.clearValueCount = 1;
     rb.pClearValues = &black;
     vkCmdBeginRenderPass(p->cmd, &rb, VK_SUBPASS_CONTENTS_INLINE);
-    vkpresent_fit_rect(p->config.fit, p->log_w, p->log_h, p->extent.width, p->extent.height, &at);
     if (at.w > 0 && at.h > 0) {     /* a window a pixel wide can leave the picture no line; the overlay then has no item */
         memset(&vp, 0, sizeof(vp));
         vp.width = (float)p->extent.width;
@@ -938,7 +960,7 @@ static int record(VkPresent *p, const Target *t) {
         push.picture[0] = (s32)shown.w;
         push.picture[1] = (s32)shown.h;
         push.smooth = p->config.smooth;
-        vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->pipeline);
+        vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, shown.set == p->fsr.set ? p->fsr.sharpen : p->pipeline);
         vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 1, &shown.set, 0, NULL);
         vkCmdSetViewport(p->cmd, 0, 1, &vp);
         vkCmdSetScissor(p->cmd, 0, 1, &sc);
@@ -1247,14 +1269,14 @@ static int make_layout(VkPresent *p) {
 }
 
 /* the pass that draws the game's picture into `pic` (from_vram): nothing is kept of what was there, a shader reads it after */
-static int make_picture_pass(VkPresent *p) {
+static int make_picture_pass(VkPresent *p, VkFormat format, VkRenderPass *pass) {
     VkAttachmentDescription att;
     VkAttachmentReference ref;
     VkSubpassDescription sub;
     VkRenderPassCreateInfo ci;
 
     memset(&att, 0, sizeof(att));
-    att.format = PICTURE_FORMAT;
+    att.format = format;
     att.samples = VK_SAMPLE_COUNT_1_BIT;
     att.loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
     att.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
@@ -1274,8 +1296,8 @@ static int make_picture_pass(VkPresent *p) {
     ci.pAttachments = &att;
     ci.subpassCount = 1;
     ci.pSubpasses = &sub;
-    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, &p->pic_pass), "vkCreateRenderPass")) {
-        p->pic_pass = VK_NULL_HANDLE;
+    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, pass), "vkCreateRenderPass")) {
+        *pass = VK_NULL_HANDLE;
         return 0;
     }
     return 1;
@@ -1357,6 +1379,132 @@ static int make_pipeline(VkPresent *p, VkShaderModule fs, VkRenderPass pass, Ble
     return 1;
 }
 
+/* Optional resources are independent of the ordinary presenter. We arrive here with the
+ * previous fence signalled. Never leave a partially built target for the next frame. */
+static void drop_enlarged(VkPresent *p) {
+    VkDevice d = p->dev.device;
+    Fsr *f = &p->fsr;
+
+    vkDestroyFramebuffer(d, f->fb, NULL);
+    vkDestroyImageView(d, f->view, NULL);
+    vkDestroyImage(d, f->image, NULL);
+    vkFreeMemory(d, f->mem, NULL);
+    f->fb = VK_NULL_HANDLE;
+    f->view = VK_NULL_HANDLE;
+    f->image = VK_NULL_HANDLE;
+    f->mem = VK_NULL_HANDLE;
+}
+
+static void drop_fsr(VkPresent *p) {
+    VkDevice d = p->dev.device;
+    Fsr *f = &p->fsr;
+
+    drop_enlarged(p);
+    vkDestroyDescriptorPool(d, f->pool, NULL);
+    vkDestroySampler(d, f->sampler, NULL);
+    vkDestroyPipeline(d, f->enlarge, NULL);
+    vkDestroyPipeline(d, f->sharpen, NULL);
+    vkDestroyShaderModule(d, f->easu, NULL);
+    vkDestroyShaderModule(d, f->rcas, NULL);
+    vkDestroyRenderPass(d, f->pass, NULL);
+    memset(f, 0, sizeof(*f));
+}
+
+static int make_fsr(VkPresent *p) {
+    VkDevice d = p->dev.device;
+    Fsr *f = &p->fsr;
+    VkFormatProperties props;
+    VkFormatFeatureFlags need = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT;
+    VkSamplerCreateInfo sc = {.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO};
+    VkDescriptorPoolSize size = {VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1};
+    VkDescriptorPoolCreateInfo pool = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO, .maxSets = 1,
+                                       .poolSizeCount = 1, .pPoolSizes = &size};
+    VkDescriptorSetAllocateInfo da = {.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+                                      .descriptorSetCount = 1, .pSetLayouts = &p->dsl};
+
+    vkGetPhysicalDeviceFormatProperties(p->dev.physical, EASU_FORMAT, &props);
+    if ((props.optimalTilingFeatures & need) != need
+        || fault(VKPRESENT_FAULT_FSR(0)) || !make_picture_pass(p, EASU_FORMAT, &f->pass)
+        || fault(VKPRESENT_FAULT_FSR(1)) || !make_shader(p, easu_frag_spv, sizeof(easu_frag_spv), &f->easu)
+        || fault(VKPRESENT_FAULT_FSR(2)) || !make_shader(p, rcas_frag_spv, sizeof(rcas_frag_spv), &f->rcas)
+        || fault(VKPRESENT_FAULT_FSR(3)) || !make_pipeline(p, f->easu, f->pass, BLEND_NONE, &f->enlarge)
+        || fault(VKPRESENT_FAULT_FSR(4)) || !make_pipeline(p, f->rcas, p->pass, BLEND_NONE, &f->sharpen)) {
+        return 0;
+    }
+    /* Nearest only: float32 linear filtering is optional. */
+    if (fault(VKPRESENT_FAULT_FSR(5)) || !ok(p, vkCreateSampler(d, &sc, NULL, &f->sampler), "FSR sampler")) {
+        f->sampler = VK_NULL_HANDLE;
+        return 0;
+    }
+    if (fault(VKPRESENT_FAULT_FSR(6)) || !ok(p, vkCreateDescriptorPool(d, &pool, NULL, &f->pool), "FSR pool")) {
+        f->pool = VK_NULL_HANDLE;
+        return 0;
+    }
+    da.descriptorPool = f->pool;
+    return !fault(VKPRESENT_FAULT_FSR(7)) && ok(p, vkAllocateDescriptorSets(d, &da, &f->set), "FSR descriptor");
+}
+
+static int make_enlarged(VkPresent *p, u32 w, u32 h) {
+    Fsr *f = &p->fsr;
+    VkFramebufferCreateInfo ci = {.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO, .attachmentCount = 1,
+                                  .pAttachments = &f->view, .width = w, .height = h, .layers = 1};
+
+    if (!f->pass && !make_fsr(p)) return 0;
+    ci.renderPass = f->pass;
+    if (!make_image(p, EASU_FORMAT, w, h, VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT,
+                    &f->image, &f->mem, &f->view)) return 0;
+    if (fault(VKPRESENT_FAULT_FSR(12)) || !ok(p, vkCreateFramebuffer(p->dev.device, &ci, NULL, &f->fb), "FSR framebuffer")) {
+        f->fb = VK_NULL_HANDLE;
+        return 0;
+    }
+    bind_picture(p, f->set, f->view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    return 1;
+}
+
+static Shown enlarge(VkPresent *p, Shown in, const VkPresentRect *at) {
+    Fsr *f = &p->fsr;
+    VkRenderPassBeginInfo rb = {.sType = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
+    Push push = {0};
+    u32 w, h;
+
+    if (!pc_fsr1_on() || at->w <= (s32)in.w || at->h <= (s32)in.h) {
+        if (f->w) drop_fsr(p);
+        return in;
+    }
+    w = (u32)at->w;
+    h = (u32)at->h;
+    if (w != f->w || h != f->h) {
+        if (f->fb) drop_enlarged(p);
+        if (!make_enlarged(p, w, h)) {
+            drop_fsr(p);
+            if (!p->fsr_warned) fprintf(stderr, "pc_game: FSR 1 unavailable at %ux%u, using Filter\n", w, h);
+            p->fsr_warned = 1;
+        }
+        f->w = w;
+        f->h = h;
+    }
+    if (!f->fb) return in;
+    rb.renderPass = f->pass;
+    rb.framebuffer = f->fb;
+    rb.renderArea.extent.width = w;
+    rb.renderArea.extent.height = h;
+    vkCmdBeginRenderPass(p->cmd, &rb, VK_SUBPASS_CONTENTS_INLINE);
+    whole_target(p, w, h);
+    push.place[2] = push.window[0] = at->w;
+    push.place[3] = push.window[1] = at->h;
+    push.picture[0] = (s32)in.w;
+    push.picture[1] = (s32)in.h;
+    vkCmdBindPipeline(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, f->enlarge);
+    vkCmdBindDescriptorSets(p->cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, p->layout, 0, 1, &in.set, 0, NULL);
+    vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+    vkCmdDraw(p->cmd, 4, 1, 0, 0);
+    vkCmdEndRenderPass(p->cmd);
+    image_barrier(p, f->image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                  VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+                  VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+    return (Shown){f->set, w, h};
+}
+
 static int make_commands(VkPresent *p) {
     VkDevice d = p->dev.device;
     VkCommandPoolCreateInfo pi;
@@ -1429,7 +1577,7 @@ VkPresent *vkpresent_open(const VkPresentConfig *config, char *err, size_t err_s
         free(p);
         return NULL;
     }
-    if (!choose_format(p) || !make_pass(p) || !make_picture_pass(p) || !make_shader(p, present_vert_spv, sizeof(present_vert_spv), &p->vs)
+    if (!choose_format(p) || !make_pass(p) || !make_picture_pass(p, PICTURE_FORMAT, &p->pic_pass) || !make_shader(p, present_vert_spv, sizeof(present_vert_spv), &p->vs)
         || !make_shader(p, present_frag_spv, sizeof(present_frag_spv), &p->fs)
         || !make_shader(p, present_vram_frag_spv, sizeof(present_vram_frag_spv), &p->vram_fs)
         || !make_shader(p, overlay_frag_spv, sizeof(overlay_frag_spv), &p->over_fs) || !make_layout(p)
@@ -1459,6 +1607,7 @@ void vkpresent_close(VkPresent *p) {
     }
     d = p->dev.device;
     vkDeviceWaitIdle(d);        /* a lost device answers at once */
+    drop_fsr(p);
     drop_targets(p);
     vkDestroySwapchainKHR(d, p->chain, NULL);
     drop_picture(p);
