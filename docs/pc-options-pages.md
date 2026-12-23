@@ -42,8 +42,8 @@ The page of the row `Key bindings` on Controls (`bindings_page.c`, over the mode
 "The bindings sub-page"). Cross on the row opens it, on the title and in the START menu; Triangle or `Back` closes it, and the cursor is on
 the row again.
 
-* **What it shows.** The three windows of the other pages, at the same places. The heading window is the table's head: the rows in sight
-  (`1-8/17`), then `Keyboard`, `Mouse`, `Controller`. The list window has eight rows, which scroll with the cursor, and a ninth line that
+* **What it shows.** The three windows of the other pages, at the same places. The heading window is the table's head: the cursor's row of the rows
+  (`3/17`; nothing on the ninth line), then `Keyboard`, `Mouse`, `Controller`. The list window has eight rows, which scroll with the cursor, and a ninth line that
   never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label, `Keyboard` and
   `Controller` as wide as their heads, and the mouse, whose names are the longest, has the rest. A text too long for its cell is cut at the
   cell and shown whole in the help window. A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
@@ -51,7 +51,7 @@ the row again.
   of `Button pictures`, and for `Auto` the type of the connected controller. The four shapes are the game's own pictures
   (`pc_glyph_original`), also while the font page shows a key or a letter in their place.
 * **Help window** (two lines). On a cell: what Cross, Square and Select do, then `Default:` and the cell's default. The two face buttons
-  are pictures from the font page, as `Button pictures` has them for the device in use: the words of the design's line
+  are the game's own shapes, as in the Controller column (a key's small picture from the font page is too dark to read on this window): the words of the design's line
   (`Cross: change   Square: clear   Select: reset`) do not fit one line of this window. After a refusal: the model's message, until the
   cursor moves. While it waits: `Let go of everything.`, then `Press the new key.` (mouse button, controller button) and `Esc: cancel` with the
   seconds left. The two questions, `Swap the two?` and `Reset all?`, have `Yes` and `No` with the cursor on `No`: Left and Right move it,

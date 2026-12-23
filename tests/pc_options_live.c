@@ -21,7 +21,7 @@
  *                 then everything is let go and a `rand` line says how many passes it was
  * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
  * `late` those it had after the page closed from a button held without a break since then.
- * A mark's `drawn` is everything the Options layer draws, `x;y;text|` in the game's pixels, a picture as `#`.
+ * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
@@ -514,8 +514,8 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
         float w = is_text ? pc_overlay_text_width(look->font, look->h, look->text) : look->w;
 
         if (o->item[i].place.anchor != PC_OVERLAY_CENTRE || (!is_text && look->kind != PC_OVERLAY_PICTURE)) continue;
-        n += (size_t)snprintf(drawn + n, sizeof(drawn) - n, "%.0f;%.0f;%s|", (o->item[i].place.x - w / 2) * 240 + 160,
-                              (o->item[i].place.y - look->h / 2) * 240 + 120, is_text ? look->text : "#");
+        n += (size_t)snprintf(drawn + n, sizeof(drawn) - n, "%.0f;%.0f;%.0f;%s|", (o->item[i].place.x - w / 2) * 240 + 160,
+                              (o->item[i].place.y - look->h / 2) * 240 + 120, w * 240, is_text ? look->text : "#");
     }
     __real_pc_video_set_overlay(v, o);
 }

@@ -5,7 +5,7 @@ Options and on the START menu's. What the page shows is read from what the Optio
 own pad record (`seen`, `leak`, `late`), what was saved from the settings file at that moment (`*ini`). The expected keys, names and file
 lines are written down here; none is taken from the program. Needs `make pc` and the disc.
 
-PLANTED: four faults, each in a copy of one source file linked in place of the real one; the checks of the real page must then fail, each
+PLANTED: five faults, each in a copy of one source file linked in place of the real one; the checks of the real page must then fail, each
 at its own line."""
 import re
 import shlex
@@ -20,6 +20,7 @@ from test_pc_overlay import BUILD, DISC, ROOT, SDL
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 
+LINE = 12       # a line of the game's text, in its pixels (the font page's cell; written down here, not read from the program)
 SCREEN = "src/pc/features/options/options_screen.c"
 PAGE = "src/pc/features/options/bindings_page.c"
 FAULTS = {      # name: (file, the line as it is, the line with the fault, the words of the check that must fail)
@@ -27,6 +28,8 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
                                      "if (pc_options_menu_page() != page || (0 && pc_options_menu_sub() != sub)) s.hidden = raw;", "held as the page closed"),
     "save left out": (PAGE, "if (pc_bindings_save(err, sizeof(err)) != 0) fprintf", "if (0) fprintf", "not in the settings file"),
     "cursor starts on Yes": (PAGE, "page.yes = 0; /* the cursor starts on No */", "page.yes = 1;", "cursor of the question"),
+    "the head's count runs into Keyboard": (PAGE, 'snprintf(text, sizeof(text), "%d/%d", page.line + 1, rows);',
+                                            'snprintf(text, sizeof(text), "%d-%d/%d", page.top + 1, page.top + shown, rows);', "run into each other"),
     "buttons reach the game": (SCREEN, "s.hidden |= raw & (pc_options_menu_sub() ? 0xFFFF :", "s.hidden |= raw & (0 ? 0xFFFF :", "reached the game"),
 }
 
@@ -91,20 +94,34 @@ class Run:
 
     def drawn(self, mark):
         """[(x, y, text)] of everything the Options layer drew; a picture is `#`."""
-        items = [i.split(";", 2) for i in self.at(mark)["drawn"][1:-1].split("|") if i]
-        return [(int(x), int(y), text) for x, y, text in items]
+        return [(x, y, text) for x, y, _, text in self.boxes(mark)]
+
+    def boxes(self, mark):
+        """[(x, y, width, text)] of the same."""
+        items = [i.split(";", 3) for i in self.at(mark)["drawn"][1:-1].split("|") if i]
+        return [(int(x), int(y), int(w), text) for x, y, w, text in items]
+
+    def nothing_runs_into_its_neighbour(self, mark):
+        """No two things of one line share a pixel (two pixels of slack: both places and the width are rounded apart). A line is 12 high; a thing
+        without a width would pass unseen, so it fails."""
+        boxes = sorted(self.boxes(mark))
+        assert all(w > 0 for _, _, w, _ in boxes), f"{self.name} {mark}: a drawn thing has no width: {boxes}"
+        for i, (x, y, w, text) in enumerate(boxes):
+            for x2, y2, _, text2 in boxes[i + 1:]:
+                assert not (abs(y2 - y) < LINE and x2 < x + w - 2), f"{self.name} {mark}: `{text}` at {x},{y} ({w} wide) and `{text2}` at {x2},{y2} run into each other"
 
     def texts(self, mark):
         return [t for _, _, t in self.drawn(mark)]
 
     def table(self, mark):
-        """({label: [keyboard, mouse, controller]}, (label, column) under the cursor or None, the rows-in-sight text). The columns are where
+        """({label: [keyboard, mouse, controller]}, (label, column) under the cursor or None, the cursor's row of the rows, as the head has it). The columns are where
         the heads stand; a cell's text begins one letter cell right of its head, where the cursor's picture goes."""
+        self.nothing_runs_into_its_neighbour(mark)
         items = self.drawn(mark)
         heads = sorted((x, t) for x, y, t in items if t in ("Keyboard", "Mouse", "Controller"))
         assert [t for _, t in heads] == ["Keyboard", "Mouse", "Controller"], f"{self.name} {mark}: the page is not up: {self.texts(mark)}"
         head_y = next(y for x, y, t in items if t == "Keyboard")
-        sight = next(t for x, y, t in items if y == head_y and x < heads[0][0])
+        sight = next((t for x, y, t in items if y == head_y and x < heads[0][0]), "")
         starts = [x for x, _ in heads] + [10000]
         rows, cursor = {}, None
         for y in sorted({y for _, y, _ in items if head_y < y}):
@@ -217,7 +234,7 @@ def check_keys(game, folder):
     """A key, a swap, a refusal, clear, reset and a mouse button on the title; each is in the file at once and acts in the menu after."""
     run = played(game, folder / "home", "keys", KEYS)
     o = run.at("open")
-    assert o["sub"] == "1" and o["bind"] == "0,0,0" and run.table("open")[1:] == (("Up", 0), "1-8/17") and "Default: " in run.texts("open"), o
+    assert o["sub"] == "1" and o["bind"] == "0,0,0" and run.table("open")[1:] == (("Up", 0), "1/17") and "Default: " in run.texts("open"), o
     assert run.cell("open", "Cross", 0) == "Z" and run.cell("open", "Triangle", 0) == "S" and run.cell("open", "Up", 1) == "-"
     assert {"Reset all", "Back"} <= set(run.texts("open"))
     assert "Press the new key." in run.texts("listen") and any(t.startswith("Esc: cancel") for t in run.texts("listen"))

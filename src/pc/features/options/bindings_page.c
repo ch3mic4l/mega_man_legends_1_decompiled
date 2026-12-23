@@ -246,17 +246,13 @@ static void draw_question(PcOverlay *o, const PcOptionsWindow *w, float y, const
     pc_options_draw_text(o, x + LINE, y, bright, "No");
 }
 
-/* A button's picture as the font page has it now, or its name. */
-static float draw_button(PcOverlay *o, float x, float y, const PcOverlayPicture *p, const char *name, const char *does) {
+/* A face button as the rows' Controller column draws it (the game's own shape), then what it does. */
+static float draw_button(PcOverlay *o, float x, float y, const PcOverlayPicture *p, const char *does) {
     char text[PC_OVERLAY_MAX_TEXT];
 
-    if (p->rgba != NULL) {
-        pc_options_draw_picture(o, x, y, bright, p);
-        x += LINE;
-        snprintf(text, sizeof(text), " %s", does);
-    } else {
-        snprintf(text, sizeof(text), "%s: %s", name, does);
-    }
+    pc_options_draw_picture(o, x, y, bright, p);
+    x += LINE;
+    snprintf(text, sizeof(text), " %s", does);
     pc_options_draw_text(o, x, y, bright, text);
     return x + pc_options_draw_width(o, text) + 2 * GAP;
 }
@@ -274,8 +270,8 @@ static void draw_cell_help(PcOverlay *o, const PcOptionsWindow *w, const PcOptio
         }
     }
     if (y == (float)w->y) {
-        x = draw_button(o, x, y, &icons->face[2], "Cross", "change");
-        x = draw_button(o, x, y, &icons->face[3], "Square", "clear");
+        x = draw_button(o, x, y, &icons->own[2], "change");
+        x = draw_button(o, x, y, &icons->own[3], "clear");
         pc_options_draw_text(o, x, y, bright, "Select: reset");
         x = (float)w->x;
         y += LINE;
@@ -305,8 +301,8 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
     pc_options_draw_window(o, help);
 
     /* the table's head */
-    snprintf(text, sizeof(text), "%d-%d/%d", page.top + 1, page.top + shown, rows);
-    pc_options_draw_text(o, (float)list->x, y, bright, text);
+    snprintf(text, sizeof(text), "%d/%d", page.line + 1, rows); /* the cursor's row: no longer than a label, so it ends before Keyboard */
+    if (page.line < rows) pc_options_draw_text(o, (float)list->x, y, bright, text);
     for (int c = 0; c < PC_BIND_COLUMNS; c++) pc_options_draw_text(o, x[c], y, bright, heads[c]);
 
     for (int i = 0; i < shown; i++) {

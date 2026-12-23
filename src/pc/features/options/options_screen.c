@@ -147,7 +147,7 @@ static const u8 *own_pixels(u8 *out, int code) {
 
 static const PcOptionsIcons *icons(void) {
     static PcOptionsIcons made;
-    static u8 cursor[12 * 12 * 4], l2[12 * 12 * 4], r2[12 * 12 * 4], shapes[48 * 12 * 4], face[4][12 * 12 * 4], own[4][12 * 12 * 4];
+    static u8 cursor[12 * 12 * 4], l2[12 * 12 * 4], r2[12 * 12 * 4], shapes[48 * 12 * 4], own[4][12 * 12 * 4];
     static const u8 order[4] = {CODE_TRIANGLE, CODE_CIRCLE, CODE_CROSS, CODE_SQUARE};
 
     if (made.cursor.version != s.font.version) {
@@ -156,10 +156,7 @@ static const PcOptionsIcons *icons(void) {
                                 .l2 = {cell_pixels(l2, 12, CODE_L2), 12, 12, s.font.version},
                                 .r2 = {cell_pixels(r2, 12, CODE_R2), 12, 12, s.font.version},
                                 .shapes = {shapes, 48, 12, s.font.version}};
-        for (int i = 0; i < 4; i++) {
-            made.face[i] = (PcOverlayPicture){cell_pixels(face[i], 12, order[i]), 12, 12, s.font.version};
-            made.own[i] = (PcOverlayPicture){own_pixels(own[i], order[i]), 12, 12, s.font.version};
-        }
+        for (int i = 0; i < 4; i++) made.own[i] = (PcOverlayPicture){own_pixels(own[i], order[i]), 12, 12, s.font.version};
     }
     return &made;
 }

@@ -32,12 +32,12 @@ typedef struct {
     PcOptionsWindow heading, list, help;
 } PcOptionsLayout;
 
-/* 12x12 pictures of the font page that are no letters. `shapes` is the four face buttons in one picture, 48x12; `face` is each of them alone
- * (Triangle, Circle, Cross, Square), as the font page has them now, and `own` the same four as the game itself draws them, whatever the
- * option "Button pictures" shows in their place. */
+/* 12x12 pictures of the font page that are no letters. `shapes` is the four face buttons in one picture, 48x12, as the font page has them
+ * now; `own` is each of them alone (Triangle, Circle, Cross, Square) as the game itself draws them, whatever the option "Button pictures"
+ * shows in their place. */
 typedef struct {
     PcOverlayPicture cursor, l2, r2, shapes;
-    PcOverlayPicture face[4], own[4];
+    PcOverlayPicture own[4];
 } PcOptionsIcons;
 NATIVE_ONLY(PcOptionsIcons);
 
