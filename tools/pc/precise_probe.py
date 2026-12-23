@@ -36,6 +36,7 @@ after(record, "void pc_precise_clear(void) {",
       "    extern void probe_clear(void); probe_clear();")
 after(record[:-1] + "h", "    uint32_t screen;", "    unsigned id;")
 after(record, "    v->screen = screen;", "    static unsigned next_id; v->id = ++next_id;")
+after(record, "        v.view[0] = x->view[0];", "        extern int p5_fault; if (p5_fault == 3) v.view[2] += 1;")
 after(gte, "    RECORD(PC_HOOK(precise_project, t44, n, ir_val(1), ir_val(2), CTRL, DATA[R_SXY2]));",
       "    extern unsigned probe_project(void); probe_project();")
 after(gte, "void pc_gte_mtc2(uint32_t n, uint32_t v)\n{",

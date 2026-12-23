@@ -172,7 +172,8 @@ int gpu_select_framelist_on(void);
  * GPU_SELECT_SHADOW, the Vulkan GPU in GPU_SELECT_VULKAN (through the switch's own decoder, copies and uploads included). The
  * VRAM, the GPU's state, the switch's counters and the lists are afterwards as before the call. Returns 0 equal, 1 different (the
  * first differing pixel in *bad_x, *bad_y; either may be NULL), -1 not done: GPU_SELECT_SOFT, a list that is FRAMELIST_NONE or not
- * replayable, or a failure of the Vulkan GPU. */
+ * replayable, GPU_SELECT_SHADOW while gpu_select_hold_soft_pixels holds (the recorder would take the commands drawn again for the
+ * game's), or a failure of the Vulkan GPU. No listener (gpu_select_watch, the packet and polygon listeners) hears what is drawn again. */
 int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 *bad_x, u32 *bad_y);
 
 /* the checks at the flips since the program started */
@@ -180,7 +181,7 @@ typedef struct {
     u32 checked;            /* lists drawn again and compared */
     u32 differing;          /* of those: not equal to the direct run */
     u32 not_replayable;     /* lists due for a check that were over the ceiling: not checked */
-    u32 unsure;             /* checks that could not be finished (a failure of the Vulkan GPU): no verdict */
+    u32 unsure;             /* checks not done or not finished (a recorder's hold, a failure of the Vulkan GPU): no verdict */
 } GpuSelectListCheck;
 
 void gpu_select_framelist_checks(GpuSelectListCheck *out);

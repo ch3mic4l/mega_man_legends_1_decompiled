@@ -10,7 +10,8 @@
  *
  * WHO FEEDS IT. The sink switch (src/pc/gpu/gpu_select.c), from the one decoder the Vulkan renderer's input passes, and only
  * while the frame-list option is on and the renderer is not the original one. With the option off no function of this file is
- * called (framelist_stats: `calls` stays 0) and its arrays are never written.
+ * called (framelist_stats: `calls` stays 0) and its arrays are never written. The pixels a listener writes (gpu_select_write_rect:
+ * the button pictures) are kept too, as an upload under no mask bit, at the place where the renderer got them.
  *
  * WHAT A FRAME IS. A frame begins right after a GP1(05h) word (the display start: the game's PutDispEnv, the flip) and ends
  * with the next one. Its list holds everything that changed VRAM in between, so:

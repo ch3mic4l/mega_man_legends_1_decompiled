@@ -761,6 +761,21 @@ int gpu_select_read_rect(u32 x, u32 y, u32 w, u32 h, u16 *out) {
 static void journal_patch(u32 x, u32 y, u32 w, u32 h, const u16 *in);
 static int failed(void);
 
+/* A listener's pixels in the kept frame list, at the place where the Vulkan VRAM gets them: they are no input of the game, but a
+ * list drawn again without them is not the direct run. An upload that sets and heeds no mask bit, as gpu_select_write_rect does. */
+static void list_pixels(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
+    static const u32 plain[6] = {0xE1000000u, 0xE2000000u, 0xE3000000u, 0xE4000000u, 0xE5000000u, 0xE6000000u};
+    static u32 packed[VRAM_PIXELS / 2];
+    u32 n = (w * h + 1u) / 2u;
+
+    if (!s.fl_on) {
+        return;
+    }
+    packed[n - 1u] = 0;
+    memcpy(packed, in, w * h * sizeof(u16));
+    framelist_upload(plain, x, y, w, h, 0, packed, n);
+}
+
 /* shadow mode, the Vulkan side of a call (vk_feed) at the word `at`: the pixels a listener wrote while the software GPU stood
  * there go to the Vulkan VRAM now, with the values it wrote: before the command at `at` (`after` 0: the software GPU's watch is
  * told before the command's pixels are stored), or behind the upload data taken from `at` that completed the upload (`after` 1).
@@ -773,6 +788,7 @@ static void patch_apply(u32 at, int after) {
 
         if (p->box.w != 0 && p->at == at && p->after == after) {
             (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
+            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
             p->box.w = 0;
         }
     }
@@ -788,11 +804,13 @@ static void patch_rest(void) {
 
         if (p->box.w != 0) {
             (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
+            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
             late++;
         }
     }
     if (s.patch_lost) {
         (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());
+        list_pixels(0, 0, VW, VH, gpu_soft_vram());
         late++;
     }
     s.stats.patches_late += late;
@@ -811,6 +829,7 @@ int gpu_select_write_rect(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
     if (s.mode == GPU_SELECT_SHADOW) {
         if (!s.soft_part) {
             (void)vkback_write(x, y, w, h, in);
+            list_pixels(x, y, w, h, in);
             if (!s.in_call) {
                 (void)failed();
             }
@@ -836,6 +855,7 @@ int gpu_select_write_rect(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
             gpu_soft_write_vram(x, y, w, h, in);
         }
         (void)vkback_write(x, y, w, h, in);
+        list_pixels(x, y, w, h, in);
         s.mirror_fresh = 0;
         journal_patch(x, y, w, h, in);
         if (!s.in_call) {
@@ -1524,19 +1544,6 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
         group = cmd >> 5;
         executed++;
         s.stats.commands++;
-        if (s.fl_on) {
-            framelist_command(env, words + i, n, s.fl_source != NULL ? s.fl_source + i : NULL);
-        }
-        if (s.watch_live && group == 1) {
-            /* the polygon's ids (plan row P2) go into its entry, when the list kept one; the drawing task (P3) takes them here too */
-            FrameListEntry *e = s.fl_on ? framelist_last() : NULL;
-            u32 record[4] = {0, 0, 0, 0};
-
-            s.watch_fn(s.watch_user, s.watch_source != NULL ? s.watch_source + i : NULL, words + i, n, record);
-            if (e != NULL) {
-                memcpy(e->record, record, sizeof(record));
-            }
-        }
         if (kind_of(cmd) != KIND_NONE) {
             int scope = scope_of(cmd, env);
 
@@ -1550,6 +1557,20 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
             patch_apply(i, 0);
         }
         watch_command(words + i, n, env);
+        /* kept behind what a listener has just written: those pixels were there before the command's (list_pixels) */
+        if (s.fl_on) {
+            framelist_command(env, words + i, n, s.fl_source != NULL ? s.fl_source + i : NULL);
+        }
+        if (s.watch_live && group == 1) {
+            /* the polygon's ids (plan row P2) go into its entry, when the list kept one; the drawing task (P3) takes them here too */
+            FrameListEntry *e = s.fl_on ? framelist_last() : NULL;
+            u32 record[4] = {0, 0, 0, 0};
+
+            s.watch_fn(s.watch_user, s.watch_source != NULL ? s.watch_source + i : NULL, words + i, n, record);
+            if (e != NULL) {
+                memcpy(e->record, record, sizeof(record));
+            }
+        }
         if (group == 4) {
             s.stats.copies++;
             vk_copy(words + i, env);
@@ -1749,10 +1770,14 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
     static Row rows[256][SCOPE_COUNT];
     const FrameListInfo *info = framelist_info(which);
     const u16 *got;
+    GpuSelectWatch watch = s.watch;
     int on = s.fl_on, sent, result = 0;
     u32 i;
 
     if (s.mode == GPU_SELECT_SOFT || info->state == FRAMELIST_NONE || !info->replayable) {
+        return -1;
+    }
+    if (s.mode == GPU_SELECT_SHADOW && s.soft_holds != 0) {     /* a recorder would take the commands drawn again for the game's */
         return -1;
     }
     got = gpu_select_vram();
@@ -1760,7 +1785,8 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         return -1;
     }
     memcpy(now, got, sizeof(now));
-    s.fl_on = 0;        /* what is drawn again is not kept again */
+    s.fl_on = 0;        /* what is drawn again is not kept again, */
+    s.watch = NULL;     /* and no listener hears it a second time */
     if (s.mode == GPU_SELECT_SHADOW) {
         GpuSoftState state;
 
@@ -1778,7 +1804,7 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
     } else {
         GpuSelectStats stats = s.stats;
         int up_live = s.up_live;
-        u32 up_first = s.up_first, up_end = s.up_end;
+        u32 up_first = s.up_first, up_end = s.up_end, call_pos = s.call_pos;
         u32 env[6];
         int ok;
 
@@ -1798,13 +1824,16 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         s.up_live = up_live;
         s.up_first = up_first;
         s.up_end = up_end;
+        s.call_pos = call_pos;
         s.stats = stats;
         memcpy(s.rows, rows, sizeof(rows));
         s.mirror_fresh = 1;     /* `mirror` is `now`, and so is the Vulkan VRAM again */
+        s.watch = watch;
         if (!ok || failed()) {
             result = -1;
         }
     }
+    s.watch = watch;
     s.fl_on = on;
     if (result != 0 || sent < 0) {
         return -1;

@@ -731,6 +731,11 @@ four free words for R2's record ids, one per vertex (`framelist_last` gives the 
 since P2 they hold the ids of the side table of exact corners while the lookup is on, 0 for a whole-pixel corner and
 while it is off: [precise-lookup.md](precise-lookup.md), "The side table").
 
+A listener's pixels (`gpu_select_write_rect`: the button pictures) are no input of the game, but the picture has them: they
+are kept as an upload under no mask bit, at the place where the renderer got them, before the command whose report the
+listener answered (m7-precisejoin20a). A list drawn again is heard by no listener, and none is drawn again in shadow
+mode while a recorder holds the software GPU's pixels (`gpu_select_hold_soft_pixels`).
+
 **What a frame is.** A frame begins right after a GP1(05h) word (the display start: the game's flip) and ends with the
 next one. The definition is by the picture: *drawing list N again onto the VRAM as it was when frame N began gives the
 VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown is the display rectangle of that VRAM.
@@ -748,7 +753,7 @@ VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown
 | the change from the original renderer, or between Vulkan and shadow mode | the lists begin again in the middle of the frame: the current one is `FRAMELIST_PARTIAL` (the equality holds from where it began, but it is not a whole game frame), the previous one is none; the first flip makes whole lists again |
 | a lost device (any failure of the Vulkan GPU) | both lists are gone; the original renderer goes on |
 | `gpu_select_reset` (the GPU reset at start), a cleared VRAM | as a change of renderer: the lists begin again |
-| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is |
+| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is. The drawing a skipped scene leaves out (`gpu_soft_set_unseen`) is left out only on the original renderer, which keeps no list |
 
 **The ceiling.** Each of the two lists has room for 16,384 entries and 2,097,152 words (command words and upload
 data), fixed arrays of about 9.4 MiB each on a 64-bit host (static storage: pages never written cost nothing, so a run

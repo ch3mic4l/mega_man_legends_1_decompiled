@@ -5,6 +5,10 @@
  *   entries     what an entry holds: the state it met, a textured polygon's own page, the source address of a command that came
  *               through the ordering-table sink, an upload in several calls as one entry; the check's own negative controls (one
  *               wrong pixel in the expected VRAM, the wrong starting VRAM: both are told)
+ *   events MODE what the renderer brought beside the game's input: a listener's pixels (over an upload, under a fill, outside a call,
+ *               between two pieces of an upload, more than shadow mode has places for) are in the list where the renderer got them,
+ *               and no listener hears a list drawn again; none is drawn again under a recorder's hold; a read, a stretch drawn
+ *               unseen on the original renderer, a change of renderer in the middle of a frame, the reset
  *   ceiling     a list exactly at the entry ceiling is drawn again; one entry more, or more upload data than the word ceiling,
  *               marks the list not replayable: what it asked for is still counted, nothing is drawn again, the game's VRAM is
  *               what it is without the option, and the next list is whole again
@@ -904,11 +908,208 @@ static void case_twin(GpuSelectMode mode0, u32 first, u32 count) {
     CHECK(kept == count);
 }
 
+/* ---- events ----------------------------------------------------------------------------------------------------------------- */
+
+static u32 heard, answers;          /* events told; writes the listener still answers with a picture of its own */
+static u16 button[31 * 13];         /* an odd number of pixels: the last data word is half used */
+
+/* the button pictures' part: it answers a write in the watched corner, and an upload that is complete, with pixels */
+static void on_write(GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+    if (event == GPU_WATCH_START) {
+        return;
+    }
+    heard++;
+    if (answers != 0 && event != GPU_UPLOAD_BEGIN && x + w > 960u && y + h > 256u) {
+        answers--;
+        button[0] = (u16)(0x8000u | answers);       /* each picture is another one */
+        CHECK(gpu_select_write_rect(966, 262, 31, 13, button) == 1);
+    }
+}
+
+/* the current list, drawn again from `snap_a`, is the VRAM as it is now; nobody hears it */
+static void same_again(u32 which, const char *what) {
+    u32 before = heard, left = answers, x = 0, y = 0;
+    int got;
+
+    snapshot(snap_b);
+    got = gpu_select_framelist_check(which, snap_a, snap_b, &x, &y);
+    if (got != 0) {
+        printf("framelist: FAIL events: %s: the list drawn again gives %d, first at (%u, %u)\n", what, got, x, y);
+        exit(1);
+    }
+    if (heard != before || answers != left) {
+        printf("framelist: FAIL events: %s: a listener heard the list drawn again\n", what);
+        exit(1);
+    }
+    snapshot(snap_c);
+    CHECK(memcmp(snap_b, snap_c, sizeof(snap_b)) == 0);
+}
+
+static void rect_at(u32 x, u32 rgb) {
+    GP0(CMD(0x60, rgb), XY(x, 150), XY(20, 20));
+}
+
+/* What the renderer of 2.0 brought beside the game's own input: a listener's pixels, a recorder's hold, the drawing a skipped scene
+ * leaves out, a read, a change of renderer in the middle of a frame, the reset. */
+static void case_events(GpuSelectMode mode) {
+    static u32 many[3 * 70];
+    static u32 up[3 + 32 * 32];
+    GpuSelectMode other = mode == GPU_SELECT_SHADOW ? GPU_SELECT_VULKAN : GPU_SELECT_SHADOW;
+    u32 i, before, number;
+
+    for (i = 0; i < 31 * 13; i++) {
+        button[i] = (u16)(0x8000u | (i * 37u));
+    }
+    up[0] = 0xA0000000u;
+    up[1] = XY(960, 256);
+    up[2] = XY(64, 32);
+    for (i = 0; i < 32 * 32; i++) {
+        up[3 + i] = 0x04210421u * (1u + i % 7u);
+    }
+    gpu_select_reset();
+    to_mode(mode);
+    gpu_select_install();
+    gpu_select_framelist(1, 0);
+    set_env();
+    GP0(0xE4000000u | (511u << 10) | 1023u);
+    FLIP(0);
+    snapshot(snap_a);
+    gpu_select_watch(on_write);
+
+    /* a listener's pixels: over an upload that is complete, sampled by the polygon behind it in the same call; under a fill that comes
+     * right after them; outside a call; between two pieces of an upload; with a mask setting in force that must not touch them */
+    GP0(0xE1000000u | 0x0400u | 0x011Fu);                       /* the corner's page, 15-bit */
+    answers = 1;
+    (void)gpu_select_gp0(up, 3 + 32 * 32);
+    CHECK(answers == 0 && cur->entries == 2 && framelist_entry(0, 1)->kind == FRAMELIST_UPLOAD && framelist_entry(0, 1)->pixels == 31 * 13);
+    GP0(CMD(0x65, 0x808080), XY(100, 20), 0, XY(60, 30));
+    same_again(0, "a picture over a complete upload");
+    answers = 1;
+    GP0(CMD(0x02, 0x4080C0), XY(960, 256), XY(16, 24));
+    CHECK(answers == 0);
+    same_again(0, "a picture, then the fill that was told");
+    GP0(CMD(0x65, 0x808080), XY(200, 20), 0, XY(60, 30));
+    GP0(0xE6000000u | 3u);
+    CHECK(gpu_select_write_rect(964, 260, 31, 13, button) == 1);
+    CHECK(gpu_select_write_rect(963, 270, 3, 1, button + 5) == 1);
+    same_again(0, "pictures outside a call, under a mask setting");
+    (void)gpu_select_gp0(up, 3 + 200);
+    CHECK(gpu_select_write_rect(966, 300, 31, 13, button) == 1);
+    CHECK(gpu_select_write_rect(961, 257, 31, 13, button) == 1);
+    (void)gpu_select_gp0(up + 3 + 200, 32 * 32 - 200);
+    GP0(0xE6000000u);
+    GP0(CMD(0x65, 0x808080), XY(20, 60), 0, XY(60, 40));
+    same_again(0, "pictures between two pieces of an upload");
+    before = heard;
+    GP0(CMD(0x02, 0x4080C0), XY(960, 256), XY(16, 24));
+    CHECK(heard > before);                                     /* the listener is still there after the checks */
+
+    /* more answers in one call than shadow mode has places for: the whole picture goes over, and into the list */
+    for (i = 0; i < 70; i++) {
+        many[3 * i] = CMD(0x02, i * 0x030201u);
+        many[3 * i + 1] = XY(960, 256 + i);
+        many[3 * i + 2] = XY(16, 1);
+    }
+    answers = 70;
+    (void)gpu_select_gp0(many, 3 * 70);
+    CHECK(answers == 0);
+    same_again(0, "seventy pictures in one call");
+    gpu_select_watch(NULL);
+    snapshot(snap_b);
+    FLIP(1);
+    rect_at(10, 0x0000FF);
+    CHECK(gpu_select_framelist_check(1, snap_a, snap_b, NULL, NULL) == 0);
+
+    /* a recorder of the software GPU's pixels must not see a list drawn again: no check while it holds */
+    if (mode == GPU_SELECT_SHADOW) {
+        snapshot(snap_c);
+        CHECK(gpu_select_hold_soft_pixels(1) == 0);
+        if (gpu_select_framelist_check(1, snap_a, snap_b, NULL, NULL) != -1) {
+            printf("framelist: FAIL events: a list was drawn again under a recorder's hold\n");
+            exit(1);
+        }
+        CHECK(memcmp(gpu_select_vram(), snap_c, sizeof(snap_c)) == 0);
+        (void)gpu_select_hold_soft_pixels(0);
+        CHECK(gpu_select_framelist_check(1, snap_a, snap_b, NULL, NULL) == 0);
+    }
+
+    /* a read, and the picture asked for, in the middle of a frame: the list goes on */
+    FLIP(0);
+    snapshot(snap_a);
+    rect_at(40, 0x00FF00);
+    number = cur->number;
+    GP0(0xC0000000u, XY(40, 150), XY(2, 1));
+    (void)gpu_select_gpuread();
+    (void)gpu_select_vram();
+    rect_at(70, 0xFF0000);
+    CHECK(cur->number == number && cur->entries == 3 && framelist_entry(0, 1)->kind == FRAMELIST_READ);
+    same_again(0, "a read in the middle");
+
+    /* a stretch nobody sees (Skip cutscene: the original renderer with its drawing left out): nothing is kept and no list of before
+     * is left; a renderer that starts in the middle of a frame starts a partial list on the picture as it is then */
+    rect_at(100, 0x00FFFF);
+    to_mode(GPU_SELECT_SOFT);
+    if (cur->state != FRAMELIST_NONE || prev->state != FRAMELIST_NONE) {
+        printf("framelist: FAIL events: a list is left on the original renderer\n");
+        exit(1);
+    }
+    before = calls();
+    GP0(0xE4000000u | (239u << 10) | 319u);
+    gpu_soft_set_unseen(1);
+    for (i = 0; i < 5; i++) {
+        rect_at(130 + 10 * i, 0x123456);
+        FLIP(i);
+        CHECK(gpu_soft_vram()[150 * 1024 + 135 + 10 * i] == 0);  /* really left out */
+    }
+    CHECK(calls() == before);
+    gpu_soft_set_unseen(0);
+    rect_at(130, 0x654321);
+    to_mode(mode);
+    if (cur->state != FRAMELIST_PARTIAL || cur->entries != 0 || prev->state != FRAMELIST_NONE) {
+        printf("framelist: FAIL events: after a stretch nobody saw the list is not a new one\n");
+        exit(1);
+    }
+    snapshot(snap_a);
+    rect_at(160, 0xABCDEF);
+    CHECK(cur->entries == 1);
+    same_again(0, "after a stretch nobody saw");
+    FLIP(0);
+    CHECK(cur->state == FRAMELIST_WHOLE && prev->state == FRAMELIST_PARTIAL);
+
+    /* the other mode, in the middle of a frame */
+    rect_at(190, 0x111111);
+    to_mode(other);
+    if (cur->state != FRAMELIST_PARTIAL || cur->entries != 0 || prev->state != FRAMELIST_NONE) {
+        printf("framelist: FAIL events: after a change of renderer the list is not a new one\n");
+        exit(1);
+    }
+    snapshot(snap_a);
+    rect_at(220, 0x808080);
+    same_again(0, "after a change of renderer");
+    to_mode(mode);
+
+    /* the reset (back to the title): the cleared VRAM is no entry */
+    FLIP(1);
+    rect_at(250, 0x808080);
+    gpu_select_reset();
+    if (cur->state != FRAMELIST_PARTIAL || cur->entries != 0 || prev->state != FRAMELIST_NONE) {
+        printf("framelist: FAIL events: after the reset the list is not a new one\n");
+        exit(1);
+    }
+    snapshot(snap_a);
+    set_env();
+    rect_at(10, 0x404040);
+    same_again(0, "after the reset");
+    gpu_select_framelist(0, 0);
+}
+
 int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "soft") == 0) {
         case_soft();
     } else if (argc == 3 && strcmp(argv[1], "entries") == 0) {
         case_entries(mode_of(argv[2]));
+    } else if (argc == 3 && strcmp(argv[1], "events") == 0) {
+        case_events(mode_of(argv[2]));
     } else if (argc == 3 && strcmp(argv[1], "ceiling") == 0) {
         case_ceiling(mode_of(argv[2]));
     } else if (argc == 5 && strcmp(argv[1], "frames") == 0) {
@@ -916,7 +1117,7 @@ int main(int argc, char **argv) {
     } else if (argc == 5 && strcmp(argv[1], "twin") == 0) {
         case_twin(mode_of(argv[2]), (u32)strtoul(argv[3], NULL, 10), (u32)strtoul(argv[4], NULL, 10));
     } else {
-        printf("usage: pc_framelist soft | entries MODE | ceiling MODE | frames MODE FIRST COUNT | twin MODE FIRST COUNT (MODE: shadow, vulkan)\n");
+        printf("usage: pc_framelist soft | entries MODE | events MODE | ceiling MODE | frames MODE FIRST COUNT | twin MODE FIRST COUNT (MODE: shadow, vulkan)\n");
         return 2;
     }
     printf("framelist: PASS %s\n", argv[1]);
