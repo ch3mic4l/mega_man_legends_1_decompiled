@@ -5,7 +5,7 @@ Covers:
   - Automated guard over tools/**/*.py so any new uncovered symbol lookup fails the test
   - Linker-script symbols (_gp, main_TEXT_START, main_DATA_START, main_BSS_END) verified against build/us/main.ld or config/splat.us.main.yaml
   - All 31 stage overlays' Stg_entry_setup table lookups in tools/pc/stage_spawns.py
-  - Planted-fault checks for every lookup path, renamed glyph subhandlers, and malformed ELF .symtab tables across all four hand-rolled readers
+  - Planted-fault checks for every lookup path, renamed glyph subhandlers, and malformed ELF .symtab tables across all five ELF .symtab readers
   - Contract matrix (a)-(f)
 """
 import re
@@ -80,7 +80,7 @@ LOOKUP_CALL_RE = re.compile(
     r"|mipsel-linux-gnu-(?:nm|objdump|readelf)"
     r"|symbols\.us\."
     r"|symfile\."
-    r"|parse_map|read_map_placements"
+    r"|parse_map|read_map_placements|parse_nm"
 )
 
 # Every tools/*.py matching LOOKUP_CALL_RE must appear in exactly one of these two sets.
@@ -92,6 +92,7 @@ COVERED_SYMBOL_LOOKUPS = frozenset({
     "tools/pc/cd_check.py",
     "tools/pc/closure.py",
     "tools/pc/gen_syms.py",
+    "tools/pc/gtelib_check.py",
     "tools/pc/gtemat_check.py",       # shares redux_gtemat.HOOK + plan functions
     "tools/pc/interp_probe.py",
     "tools/pc/jev_run.py",
@@ -140,6 +141,7 @@ NON_HARDCODED_SYMBOL_READERS = {
     "tools/orch/renamemerge.py": "computes rename maps dynamically from config/symbols.us.*.txt",
     "tools/orch/symmerge.py": "merges config/symbols.us.*.txt conflicts dynamically",
     "tools/ovl_symbols.py": "runs nm dynamically to emit overlay symbol scripts",
+    "tools/pc/callmap.py": "runs host nm on pc_game dynamically to map function addresses",
     "tools/pc/datawalk.py": "loads all main/overlay symbols dynamically",
     "tools/pc/dist.py": "inspects host x86-64 ELF binaries for release packaging",
     "tools/pc/functest_select.py": "maps source paths to symbol files dynamically",

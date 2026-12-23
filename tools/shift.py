@@ -694,6 +694,8 @@ def read_object_info(path, symbols=True):
             for k in range(size // 16):
                 name_off, value, _, info, _, shndx = struct.unpack_from("<IIIBBH", data, off + 16 * k)
                 syms.append((name_at(table, name_off), value, info & 0xF, shndx))
+    except ShiftError:
+        raise
     except (struct.error, ValueError, IndexError):
         raise ShiftError(f"object {path}: truncated or malformed ELF object") from None
     return ObjectInfo(str(path), sections, syms)
