@@ -415,13 +415,17 @@ markers only in its disposable build. The presenter should set
 | 22–23 | main/scene_script.c:400,411 | Camera_set_motion_position, Camera_set_motion_angles |
 | 24–25 | ovl/st03/area_spawns_and_forest_scenes.c:2115,2269 | Stg_step_forest_turn_scene, Stg_step_forest_north_scene |
 | 26 | ovl/st04/gate_tour_actors.c:277 | Stg_step_north_gate_camera |
-| 27–29 | ovl/st05/stage_objects.c:7292, tossed_object.c:859, roamers_and_spawns.c:254 | St05_step_actor_camera_cut, St05_step_scene_670, Stg_step_downtown_camera_scene setup. Tracking at 290 remains motion. |
+| 27–29 | ovl/st05/stage_objects.c:7292, tossed_object.c:859, roamers_and_spawns.c:254 | St05_step_actor_camera_cut, St05_step_scene_670, Stg_step_downtown_camera_scene setup. See bit 43 for tracking entry. |
 | 30–33 | ovl/st08/near_actors.c:204,260, walkers_and_painter.c:268, area_spawns_and_score_scene.c:912 | Stg_step_painter_scene twice, Stg_step_actor_introduction, Stg_update_score_scene |
 | 34–35 | ovl/st0d/boat_shop_scenes.c:1170, ovl/st1b/flutter_story_scenes.c:109 | St0d_animation_preview_setup, Flutter_begin_scene_dialogue |
 | 36 | main/camera.c:747 | First follow pass after the scene releases control (Camera_follow_frames == 1). Covers mode-only endings without a separate reset. |
 | 37 | main/camera.c:718,731,743 | First direct aim heading. All three branches share one entry state across the transition, endpoint and settled tracking. |
 | 38 | main/camera.c:932 | First locked position and heading in Camera_step_behind_player. Later locked passes track. |
 | 39–40 | main/camera.c:810,856 | First direct target heading in case 2 and first direct player heading in the default follow arm. Further passes on the same path track. |
+| 41 | ovl/st08/walkers_and_painter.c:328 | Second shot in Stg_step_actor_introduction. |
+| 42 | main/camera.c:1029 | Idle pitch reset in Camera_reset_aim_view. |
+| 43 | ovl/st05/roamers_and_spawns.c:288 | First downtown tracking update after a gap. |
+| 44–45 | main/camera.c:745,846 and 819 | Player or target position tracking resumes after another path. Bit 36 already covers initial follow. |
 
 A single mask can include both a seed and the direct writes that follow it.
 Count the pair once. Compare only consecutive single-view passes of the same
@@ -437,8 +441,8 @@ Run `tools/pc/interp_census.py` after the PS1 and PC builds. The charged
 manifest supplied 373 runs, including generated cards and Continue chains.
 Opening, snap turns (96 handler passes) and 500% aim bring that to 376.
 Of 10,243,911 passes, 376 start runs and 927,592 other passes lack exactly
-one view on both sides. Of 9,315,943 comparable pairs, 63,197 are placements.
-579 distinct triples occur in both classes on 6,308,316 passes. A reset
+one view on both sides. Of 9,315,943 comparable pairs, 116,486 are placements.
+1,682 distinct triples occur in both classes on 7,758,204 passes. A reset
 can restore the same pose or move only a little. Conversely, an uninterrupted
 turn or pan can move farther than a reset. The observer writes each shared
 occurrence and its reason to `overlap.txt` in the job directory.
@@ -449,28 +453,27 @@ repeat a subset of the totals.
 
 | Kind | Pairs | Shared | Stationary | Max eye / yaw / pitch |
 |---|---:|---:|---:|---|
-| Play motion | 6393907 | 3643719 | 3524145 | 65092 / 1575 / 193 |
-| Scene motion | 2858839 | 2653273 | 2568704 | 65092 / 2048 / 259 |
+| Play motion | 6340671 | 5025046 | 3523360 | 2048 / 1488 / 126 |
+| Scene motion | 2858786 | 2690192 | 2568680 | 4134 / 2048 / 79 |
 | Map | 2048 | 59 | 29 | 28850 / 2048 / 1216 |
-| 2 | 977 | 11 | 11 | 13360 / 2048 / 1072 |
 | 4 | 87 | 80 | 70 | 48 / 64 / 13 |
 | 8 | 55 | 26 | 19 | 43 / 94 / 5 |
 | 36 | 7 | 0 | 0 | 342 / 314 / 3 |
-| 64 | 47204 | 8454 | 0 | 212 / 0 / 146 |
-| 128 | 3155 | 521 | 0 | 374 / 98 / 560 |
+| 64 | 47204 | 8438 | 0 | 212 / 0 / 146 |
+| 128 | 2432 | 515 | 0 | 117 / 98 / 0 |
 | 512 | 187 | 187 | 187 | 0 / 0 / 0 |
 | 4096 | 54 | 54 | 54 | 0 / 0 / 0 |
 | 16384 | 57 | 57 | 0 | 10 / 0 / 0 |
 | 32768 | 101 | 26 | 13 | 277 / 87 / 432 |
 | 49152 | 6234 | 620 | 238 | 14799 / 2048 / 1535 |
-| 49664 | 1496 | 23 | 20 | 13696 / 2048 / 672 |
+| 49664 | 1496 | 20 | 20 | 13696 / 2048 / 672 |
 | 49668 | 21 | 0 | 0 | 928 / 1849 / 161 |
 | 50176 | 121 | 96 | 81 | 9908 / 1789 / 122 |
 | 50688 | 45 | 0 | 0 | 9032 / 2048 / 205 |
 | 98304 | 73 | 0 | 0 | 1478 / 2048 / 213 |
 | 198656 | 24 | 0 | 0 | 3693 / 1953 / 1066 |
 | 262144 | 1082 | 1082 | 1068 | 256 / 0 / 0 |
-| 262146 | 29 | 0 | 0 | 2777 / 7 / 256 |
+| 68719738882 | 29 | 0 | 0 | 2777 / 7 / 256 |
 | 262656 | 14 | 14 | 14 | 0 / 0 / 0 |
 | 311296 | 17 | 14 | 0 | 1467 / 1 / 255 |
 | 311808 | 65 | 0 | 0 | 5955 / 384 / 431 |
@@ -480,25 +483,43 @@ repeat a subset of the totals.
 | 67109376 | 10 | 0 | 0 | 1756 / 2048 / 336 |
 | 1073742340 | 2 | 0 | 0 | 559 / 1134 / 240 |
 | 2147483648 | 2 | 0 | 0 | 247 / 432 / 176 |
-| Mouse motion | 654 | 339 | 320 | 1393 / 1488 / 0 |
+| 68719476736 | 108 | 0 | 0 | 1927 / 1826 / 259 |
+| 68719476738 | 939 | 11 | 11 | 9926 / 2048 / 1072 |
+| 137438953472 | 47751 | 26251 | 0 | 159 / 134 / 43 |
+| 274877906946 | 38 | 0 | 0 | 13360 / 1931 / 133 |
+| 4398046511104 | 5 | 5 | 5 | 0 / 0 / 0 |
+| 17592186044416 | 5425 | 5405 | 804 | 163 / 208 / 0 |
+| 17592186044544 | 723 | 6 | 0 | 374 / 62 / 560 |
+| Mouse motion | 654 | 414 | 320 | 1393 / 1488 / 0 |
 | Mouse cuts | 3 | 1 | 1 | 1572 / 2048 / 48 |
+
+The 448 rows in `tests/camera_stores.tsv` classify destinations in main and the overlays.
+False rejections count unmarked, same-map pairs against that execution rule.
+The independent ledger audit checks every destination beyond the raw limit.
+Of 189,497 rows in `outliers.tsv`, 1386 cross a signed eye boundary inside
+the limit after wrapping each axis modulo 65536. Of the remaining 188,111,
+157,633 follow a player displacement over 1024 (3696 also wrap), 38 exceed
+the pitch limit during continued aim and 30,440 turn too fast. These include
+40 scripted look-at turns in stage 30. The same aim path recomputes yaw
+from the target while the eye moves at most one unit on those passes.
+Neither a new shot nor a near-zero horizontal radius was observed there.
 
 Honor placements first. Otherwise show the newest picture unchanged above
 1024 world units or above 96 units of wrapped yaw or pitch. This retains
 the follow turn at equality and rejects the fewest smooth pairs among
 the tested fallbacks. No limit separates the classes. With all measured
 placement bits the missed count is zero by construction. Without those
-bits even rejecting every nonzero change misses 1775 stationary placements.
+bits even rejecting every nonzero change misses 2584 stationary placements.
 
 | Eye / angle | Missed with map alone | Motion rejected with either hook set |
 |---|---:|---:|
-| 1024 / 96 | 53077 | 198793 |
-| 512 / 96 | 53052 | 276995 |
-| 256 / 96 | 52896 | 315804 |
-| 128 / 96 | 52327 | 339174 |
-| 128 / 128 | 52392 | 306145 |
-| 64 / 64 | 50473 | 430797 |
-| 0 / 0 | 1775 | 3159897 |
+| 1024 / 96 | 97070 | 188111 |
+| 512 / 96 | 97038 | 267230 |
+| 256 / 96 | 96882 | 306501 |
+| 128 / 96 | 96313 | 329871 |
+| 128 / 128 | 103625 | 304089 |
+| 64 / 64 | 92529 | 419564 |
+| 0 / 0 | 2584 | 3107417 |
 
 With the selected fallback and all sites, the quick run misses 0/3 cuts
 and rejects 84/1254 smooth pairs. Aim misses 0/3 and rejects 40/654.
