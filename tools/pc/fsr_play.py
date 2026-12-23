@@ -5,6 +5,7 @@ import argparse
 import os
 from pathlib import Path
 import random
+import re
 import sys
 
 import scale_play as sp
@@ -78,7 +79,12 @@ def replay(a, label, moments, presses, card_opts):
         require("gpu_select: renderer=vulkan" in run.text and "fallbacks=0" in run.text, "renderer fallback")
         found = sorted(tuple(map(int, r)) for r in sp.SHOWN_RE.findall(run.text))
         expected = sorted((v, 320*window, 240*window, scale) for v in at.values())
-        require(found == expected, f"{run.name} dumps {found} wanted {expected}")
+        require(found == expected and run.text.count("pc_game: dumped the window") == len(expected),
+                f"{run.name} dumps {found} wanted {expected}")
+        require(run.chain and len(run.chain) > 1, f"{run.name} missing CD checkpoints")
+        for i, row in enumerate(run.chain):
+            require(row[:2] == (i, "cd_finish" if i else "main") and len(row[5]) == 512
+                    and all(re.fullmatch("[0-9a-f]{8}", h) for h in row[5]), f"{run.name} bad checkpoint {i}")
         if ref is None:
             ref = run
         problems, report = sp.judge_definition(ref, run)
@@ -124,7 +130,9 @@ def main():
         else ("death-fight", "death-game-over", "death-attract", "death-title"))
     moments = sp.rf.select_moments(listed, wanted)
     require(sorted(m["name"] for m in moments) == sorted(wanted), "moment selection")
-    for card, group in sp.rf.card_groups(moments):
+    groups = sp.rf.card_groups(moments)
+    require(sorted(m["name"] for _, group in groups for m in group) == sorted(wanted), "card groups")
+    for card, group in groups:
         if card is None:
             presses = sp.power_on_presses(path, None if story else "config/pc_play_death.press")
             opts = sp.game_run.card_args([], "pc_scaleplay")
