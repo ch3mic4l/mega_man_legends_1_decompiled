@@ -1055,6 +1055,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | released |
 | crosshair-join | m7-crosshairjoin20a r1: src/pc/features/aim/crosshair.c src/pc/features/aim/crosshair.h src/pc/features/overlay/overlay.h src/pc/game/frontend.c src/pc/game/pc_main.c tests/pc_overlay_layers.c tools/pc/crosshair_join.py docs/pc-port.md | released |
 | crosshair | m7-crosshair20a r1: src/pc/features/aim/crosshair.c src/pc/features/aim/crosshair.h src/pc/game/frontend.c src/pc/game/pc_main.c tools/pc/crosshair.py docs/pc-port.md | released |
+| crosshair-options | m7-crosshairopts20a r1: Mouse crosshair appearance and preview only in src/pc/features/aim/crosshair.c, src/pc/features/aim/crosshair.h, src/pc/features/options/*, src/pc/features/overlay/*, src/pc/launcher/*, src/pc/tests/*, tests/*, tools/pc/crosshair_options.py, config/pc_version.yaml, docs/playing.md, docs/design-2.0/options-menu.md, configure_pc.py | live |
 
 ## Coordination point: `game_80037534.c`
 
