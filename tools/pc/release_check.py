@@ -463,11 +463,15 @@ def keep_in_mjs(results):
     return dest / 'results.json'
 
 
-def run_local(doc, a):
+def run_local(doc, a, made=None):
+    """Replay the entries of DOC; 0 if all pass. The run's own folder is appended to the list MADE: other runs may share this tree, so a
+    caller never looks for it by listing run-*."""
     base = data_root(a.program)
     workbase = base / 'build/pc/release-check'
     workbase.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='run-', dir=workbase))
+    if made is not None:
+        made.append(work)
     token = work.name
     carddir = base / 'build/pc/cards'
     carddir.mkdir(parents=True, exist_ok=True)
@@ -534,10 +538,15 @@ def check_timing_option(program, charged=True):
 
 
 def build():
+    """pc_game of this tree. One caller at a time: ninja does not expect a second one in its build folder."""
+    import fcntl    # not on Windows, whose release_replay.py imports this file and never builds
     # The outer ninja limit does not cap nested SDL3/libchdr builds.
     env = {**os.environ, 'PC_JOBS': '8'}
-    subprocess.run(['nice', '-n', '19', sys.executable, 'tools/pc/configure_pc.py'], cwd=ROOT, env=env, check=True)
-    subprocess.run(['nice', '-n', '19', 'ninja', '-f', 'build/pc/build.ninja', '-j8', 'build/pc/pc_game'], cwd=ROOT, env=env, check=True)
+    (ROOT / 'build/pc').mkdir(parents=True, exist_ok=True)
+    with open(ROOT / 'build/pc/.release-build.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        subprocess.run(['nice', '-n', '19', sys.executable, 'tools/pc/configure_pc.py'], cwd=ROOT, env=env, check=True)
+        subprocess.run(['nice', '-n', '19', 'ninja', '-f', 'build/pc/build.ninja', '-j8', 'build/pc/pc_game'], cwd=ROOT, env=env, check=True)
 
 
 def main(argv=None):

@@ -30,6 +30,8 @@ already there, and edits port 1's buffer just before the game reads it.
 - **Tests:** `tests/test_pc_skip.py` (the states, random buttons compared in every pass, and each wait of the table, on a made-up game; the list of
   the game's pad readers against its code; the opening scene watched and skipped). `tools/pc/skip_compare.py` does the
   latter for its list of scenes: stage, position, money, items, flags, save and music must be equal.
+- **Two such runs in one tree** (two tests at once) keep apart: `release_check.run_local` tells its caller its run folder, whose name is also in the
+  cards' names, `release_check.build` runs one at a time, and `tools/pc/probe_link.py` puts a finished probe in place in one step.
 
 ## The prompt on screen
 

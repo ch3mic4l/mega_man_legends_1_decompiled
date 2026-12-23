@@ -17,7 +17,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-from pc import release_check as release  # noqa: E402
+from pc import probe_link  # noqa: E402
 from pc import skip_compare as skip  # noqa: E402
 
 PROGRAM = ROOT / 'build/pc/skip_prompt_probe'
@@ -36,16 +36,9 @@ SHOTS = {
 
 
 def link():
-    release.build()
-    lines = subprocess.check_output(['ninja', '-f', 'build/pc/build.ninja', '-t', 'commands', 'build/pc/pc_game'], cwd=ROOT, text=True)
-    command = lines.splitlines()[-1]
-    if command.count('-o build/pc/pc_game ') != 1:
-        raise ValueError('unexpected pc_game link rule')
-    subprocess.run(['gcc', '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char', '-Iinclude', '-Isrc/pc',
-                    '-Isrc/pc/runtime', '-Isrc/pc/game', '-Isrc/pc/sdl', '-Isrc/pc/gpu', '-Ibuild/pc/sdl3/install/include',
-                    '-c', 'tools/pc/skip_prompt_probe.c', '-o', 'build/pc/skip_prompt_probe.o'], cwd=ROOT, check=True)
-    wraps = ' '.join('-Wl,--wrap=' + w for w in WRAPS)
-    subprocess.run(command.replace('-o build/pc/pc_game ', f'-o {PROGRAM} build/pc/skip_prompt_probe.o {wraps} '), shell=True, cwd=ROOT, check=True)
+    probe_link.link('tools/pc/skip_prompt_probe.c', PROGRAM, WRAPS, [
+        '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char', '-Iinclude', '-Isrc/pc', '-Isrc/pc/runtime',
+        '-Isrc/pc/game', '-Isrc/pc/sdl', '-Isrc/pc/gpu', '-Ibuild/pc/sdl3/install/include'])
 
 
 def run(command, trace, on=True, timeout=2700, **told):
@@ -187,9 +180,10 @@ def compare(off, on):
     first = same.index(False) if False in same else None
     prompt = next((i for i, r in enumerate(on) if r['drawn']), None)
     told = f'{len(off)} and {len(on)} pictures, {sum(r["drawn"] is not None for r in on)} with the prompt'
-    if first is None and len(off) == len(on):
+    if len(off) != len(on):     # both play the same passes, so one of them lost pictures: no prompt explains that
+        return 'FINDING', told
+    if first is None:
         return 'PASS', told
-    first = min(len(off), len(on)) if first is None else first
     # the press that brings the prompt up is kept from the game a pass or two before the first picture with the prompt
     return ('PROMPT' if prompt is not None and prompt <= first + 3 else 'FINDING'), f'{told}; the first difference is picture {first}, the first prompt {prompt}'
 

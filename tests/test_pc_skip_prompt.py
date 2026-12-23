@@ -395,7 +395,10 @@ def test_compare():
     assert shots.compare(plain, plain[:8])[0] == "FINDING"
     other = plain[:5] + [{**plain[5], "picture": "x"}] + plain[6:]
     assert shots.compare(plain, other)[0] == "FINDING"
-    assert shots.compare(plain, plain[:5] + [row(ram="z")] * 4)[0] == "PROMPT"
+    prompted = plain[:5] + [row(ram="z")] * 4
+    assert shots.compare(plain, prompted)[0] == "PROMPT"
+    for n in range(9):                                              # a run that lost its end is no PROMPT, wherever it ended
+        assert shots.compare(plain, prompted[:n])[0] == shots.compare(plain[:n], prompted)[0] == "FINDING", n
     assert shots.compare([row()] + plain[1:], plain)[0] == "FINDING"
     assert shots.compare([], [])[0] == shots.compare(plain, [])[0] == shots.compare([], plain)[0] == "FINDING"
 
