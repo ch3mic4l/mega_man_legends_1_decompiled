@@ -287,6 +287,40 @@ static void case_stops(void) {
     pc_video_close(v);
 }
 
+#include "../src/pc/features/options/option_table.h"
+
+/* One sequence, one presenter. Read raw RGB inputs and write back every swapchain pixel. */
+static void case_fsr(void) {
+    PcVideo *v;
+    unsigned w, h, ww, wh, on, fail, count = 0;
+    FILE *in = fopen("frames.in", "rb"), *out = fopen("frames.out", "wb");
+
+    CHECK(in && out, "frame files");
+    pc_option_start();
+    vkpresent_test_capture(1);
+    v = open_window(PC_USER_FIT_STRETCH, PC_USER_FILTER_NEAREST);
+    while (fscanf(in, "%u %u %u %u %u %u", &w, &h, &ww, &wh, &on, &fail) == 6) {
+        const u8 *shown;
+        u32 sw = 0, sh = 0;
+        size_t size = (size_t)w * h * 3;
+
+        CHECK(fgetc(in) == '\n' && size && size <= sizeof(pic) && fread(pic, 1, size, in) == size, "bad input %u", count);
+        CHECK(SDL_SetWindowSize(window(), (int)ww, (int)wh) && SDL_SyncWindow(window()), "%s", SDL_GetError());
+        CHECK(pc_option_set(PC_OPT_UPSCALER, (int)on) == 0, "upscaler %u", on);
+        if (fail) vkpresent_test_faults(VKPRESENT_FAULT_FSR(fail - 1));
+        present(v, w, h);
+        CHECK(vkpresent_test_current() != NULL, "Vulkan stopped at %u", count);
+        shown = vkpresent_test_shown(vkpresent_test_current(), &sw, &sh);
+        CHECK(shown && sw == ww && sh == wh, "frame %u: %ux%u wanted %ux%u", count, sw, sh, ww, wh);
+        CHECK(fwrite(shown, 4, sw * sh, out) == sw * sh, "frame write %u", count);
+        ++count;
+    }
+    CHECK(count && feof(in) && !ferror(in) && !fclose(out), "incomplete sequence");
+    fclose(in);
+    pc_video_close(v);
+    printf("FSR frames %u\n", count);
+}
+
 #endif /* WITH_VULKAN */
 
 /* the SDL renderer shows the picture: the switch is off, or Vulkan did not start */
@@ -309,6 +343,7 @@ int main(int argc, char **argv) {
 
     if (strcmp(name, "sdl") == 0) case_sdl();
 #ifdef WITH_VULKAN     /* the presenter's test hooks exist in a build with Vulkan only */
+    else if (strcmp(name, "fsr") == 0) case_fsr();
     else if (strcmp(name, "picture") == 0) case_picture();
     else if (strcmp(name, "resize") == 0) case_resize();
     else if (strcmp(name, "minimised") == 0) case_minimised();

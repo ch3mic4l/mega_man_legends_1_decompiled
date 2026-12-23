@@ -157,3 +157,67 @@ def test_switch_on_in_a_build_without_vulkan(program):
     lines = [ln for ln in p.stderr.splitlines() if ln.startswith("pc_game: Vulkan")]
     assert len(lines) == 1 and lines[0].startswith("pc_game: Vulkan cannot start: "), p.stderr
     assert "renderer=software" in p.stderr
+
+
+def fsr_frames(program, tmp_path, frames, warnings=0):
+    with (tmp_path / "frames.in").open("wb") as stream:
+        for w, h, ww, wh, on, fail, rgb in frames:
+            assert len(rgb) == w*h*3
+            stream.write(f"{w} {h} {ww} {wh} {on} {fail}\n".encode() + rgb)
+    env = dict(os.environ, SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
+               SDL_FRAMEBUFFER_ACCELERATION="0", MML_VK_PRESENT="1")
+    p = subprocess.run([program, "fsr"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=180)
+    assert p.returncode == 0 and f"FSR frames {len(frames)}\n" in p.stdout, p.stdout + p.stderr
+    assert p.stderr.count("FSR 1 unavailable") == warnings, p.stderr
+    assert not re.search(r"Validation Error|VUID-|SYNC-HAZARD", p.stdout + p.stderr), p.stdout + p.stderr
+    got = []
+    with (tmp_path / "frames.out").open("rb") as stream:
+        for i, (_, _, ww, wh, *_) in enumerate(frames):
+            rgba = stream.read(ww*wh*4)
+            assert len(rgba) == ww*wh*4 and rgba[3::4] == b"\xff"*(ww*wh), i
+            got.append(bytes(v for j, v in enumerate(rgba) if j % 4 != 3))
+        assert not stream.read(1)
+    return got
+
+
+def amd_pixels(got, want):
+    assert len(got) == len(want) > 0
+    delta = [abs(a-b) for a, b in zip(got, want)]
+    assert max(delta) <= 1 and sum(delta) <= len(delta)//100, (max(delta), sum(delta))
+
+
+@vulkan
+def test_fsr_reference_and_bypass(program, tmp_path):
+    from test_fsr1 import CASES, references, picture, nearest
+
+    ref = references()
+    assert set(ref) == set(CASES)
+    frames = []
+    for w, h, ww, wh in CASES:
+        rgb = picture(w, h)
+        for x, y, on in [(ww, wh, 1), (ww, wh, 0), (w, wh, 1), (ww, h, 1), (w-1, h-1, 1), (ww, wh, 1)]:
+            frames.append((w, h, x, y, on, 0, rgb))
+    for i, (frame, got) in enumerate(zip(frames, fsr_frames(program, tmp_path, frames), strict=True)):
+        w, h, x, y, on, _, rgb = frame
+        if on and x > w and y > h:
+            amd_pixels(got, ref[w, h, x, y])
+        else:
+            assert got == nearest(w, h, rgb, x, y), i
+
+
+@vulkan
+@pytest.mark.parametrize("fault", range(1, 14))
+def test_fsr_unavailable(program, tmp_path, fault):
+    from test_fsr1 import picture, nearest, references
+
+    rgb = picture(16, 12)
+    frames = [(16, 12, 53, 41, 1, fault, rgb), (16, 12, 53, 41, 1, 0, rgb), (16, 12, 24, 47, 1, 0, rgb)]
+    first, again, resized = fsr_frames(program, tmp_path, frames, warnings=1)
+    assert first == again == nearest(16, 12, rgb, 53, 41)
+    amd_pixels(resized, references()[16, 12, 24, 47])
+
+
+def test_fsr_reference_guard():
+    for bad in (b"", bytes(99), bytes(101), bytes([2])+bytes(99), bytes([1, 1])+bytes(98)):
+        with pytest.raises(AssertionError):
+            amd_pixels(bad, bytes(100))
