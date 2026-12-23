@@ -282,6 +282,9 @@ static const unsigned char *walker9;
 static PcInterpElementCounts seen9[N9_SITES];
 static unsigned still9[N9_SITES][256][256];
 static unsigned failures9, ended9, retakes9, shadow_pairs9, queue_pairs9, queue_most9, pairs9, cut9[N9_SITES];
+/* Why an element had no record (never a verdict's input): a shadow record queued in an earlier pass than it is drawn
+ * in, one rewritten since its writer, a packet no allocator returned in this pass. */
+static unsigned shadow_stale9, shadow_changed9, queue_unrecorded9;
 static const char *const names9[N9_SITES] = {[6]="billboard", "stage", "sprite", "line", "square", "shadow"};
 
 static char where9[320];
@@ -457,6 +460,8 @@ void audit_element(unsigned site, unsigned index, const unsigned char *rec) {
     if (site == PC_KEY_SHADOW) {
         if (index < 64 && shade9[index].pass == tick && shade9[index].x == (unsigned short)half9(rec, 0) &&
             shade9[index].z == (unsigned short)half9(rec, 4)) q = &shade9[index];
+        else if (index < 64 && shade9[index].pass != tick) shadow_stale9++;
+        else shadow_changed9++;
         at[0] = half9(rec, 0); at[1] = half9(rec, 2); at[2] = half9(rec, 4);
         data[0] = (unsigned short)half9(rec, 8); data[1] = half9(rec, 6); data[2] = half9(rec, 10);
     } else {
@@ -468,6 +473,7 @@ void audit_element(unsigned site, unsigned index, const unsigned char *rec) {
                 found++;
             }
         VERIFY9(found <= 1);
+        queue_unrecorded9 += !found;
         at[0] = half9(rec, 8); at[1] = half9(rec, 10); at[2] = half9(rec, 16);
         if (site == PC_KEY_LINE) {
             data[0] = half9(rec, 0); data[1] = half9(rec, 2); data[2] = half9(rec, 18);
@@ -531,8 +537,10 @@ static void audit9_done(void) {
             for (unsigned kind = 0; kind < 256; kind++)
                 if (still9[site][group][kind])
                     printf("still9 %s %02x/%02x %u\n", names9[site], group, kind, still9[site][group][kind]);
-    printf("N9 frames=%u pairs=%u retakes=%u ended=%u shadow_pairs=%u queue_pairs=%u queue_most=%u failures=%u\n",
-           tick, pairs9, retakes9, ended9, shadow_pairs9, queue_pairs9, queue_most9, failures9);
+    printf("N9 frames=%u pairs=%u retakes=%u ended=%u shadow_pairs=%u queue_pairs=%u queue_most=%u "
+           "shadow_stale=%u shadow_changed=%u queue_unrecorded=%u failures=%u\n",
+           tick, pairs9, retakes9, ended9, shadow_pairs9, queue_pairs9, queue_most9, shadow_stale9, shadow_changed9,
+           queue_unrecorded9, failures9);
     fflush(stdout);
     if (failures9) _Exit(2);
 }
