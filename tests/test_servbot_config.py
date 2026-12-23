@@ -55,8 +55,9 @@ def test_the_config_loads_and_names_only_workers(sb, tmp_path):
         assert f"## {sec}" in Path(cfg["docs"]).read_text() or f"### {sec}" in Path(cfg["docs"]).read_text(), sec
 
 
-REVIEW_LINT = {"command": ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}",
-                           "--tree", "{worktree}"], "timeout": 600, "job": r"reportlint-job: MJS job (\S+)"}
+REVIEW_LINT = {"command": ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/orch/report_tree.py", "{report}", "{worktree}", "--",
+                           "/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/reportlint_job.py", "{report}", "--brief", "{brief}",
+                           "--tree", "{report-tree}"], "timeout": 600, "job": r"reportlint-job: MJS job (\S+)"}
 
 
 def test_the_tracked_review_lint_names_this_trees_tool_and_finds_its_job_line():
@@ -66,7 +67,7 @@ def test_the_tracked_review_lint_names_this_trees_tool_and_finds_its_job_line():
     import yaml
     raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
     assert raw["review_lint"] == REVIEW_LINT
-    tool = ROOT / Path(REVIEW_LINT["command"][1]).relative_to("/home/chris/MML1")
+    tool = ROOT / Path(REVIEW_LINT["command"][6]).relative_to("/home/chris/MML1")
     assert tool.is_file(), tool
     printed = re.search(r'print\(f"(reportlint-job: MJS job \{job_id\}[^"]*)"', tool.read_text())
     assert printed, "reportlint_job.py no longer prints `reportlint-job: MJS job {job_id} ...`"
