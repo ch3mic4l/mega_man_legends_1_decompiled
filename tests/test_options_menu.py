@@ -1,0 +1,119 @@
+"""The options pages' model and drawing (src/pc/features/options/options_menu.c; docs/pc-options-pages.md): tests/pc_options_menu.c
+runs them over the real option table, built as shipped and with every feature in the build. No disc and no built game needed."""
+import subprocess
+
+import pytest
+
+from test_option_table import ROWS, IN_USE, LOOK, ROOT
+
+PAGES = ["Controls", "Graphics", "Game"]
+KEYS = {n + 1: [key for key, row in ROWS.items() if row[2] == page] for n, page in enumerate(PAGES)}
+
+
+@pytest.fixture(scope="module")
+def programs(tmp_path_factory):
+    out = tmp_path_factory.mktemp("optionsmenu")
+    for name, later in (("shipped", 0), ("all", 1)):
+        p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
+                            "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
+                            "src/pc/features/options/option_table.c", "src/pc/features/overlay/overlay.c",
+                            "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(out / name)], cwd=ROOT, capture_output=True, text=True)
+        assert p.returncode == 0, p.stderr
+    return out
+
+
+def run(programs, *steps, build="shipped"):
+    p = subprocess.run([programs / build, *steps], capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stderr
+    return [line.split(" ", 1) for line in p.stdout.splitlines()]
+
+
+def states(lines):
+    return [tuple(rest.split(" ", 2)) for kind, rest in lines if kind == "state"]
+
+
+def of(lines, wanted):
+    return [rest for kind, rest in lines if kind == wanted]
+
+
+def test_the_shoulder_buttons_turn_the_pages_round(programs):
+    assert [s[0] for s in states(run(programs, "r2", "r2", "r2", "r2", "l2", "l2"))] == ["1", "2", "3", "0", "3", "2"]
+    assert states(run(programs, "l2r2")) == [("0", "-", "-")]
+    assert states(run(programs, "r2", "down", "open", "r2"))[-1][:2] == ("1", KEYS[1][0])       # a visit starts anew
+
+
+def test_the_games_page_takes_no_other_button(programs):
+    lines = run(programs, *"up down left right cross circle square triangle start l1 r1".split())
+    assert set(states(lines)) == {("0", "-", "-")} and not of(lines, "cue") and not of(lines, "changed")
+
+
+@pytest.mark.parametrize("page", [1, 2, 3])
+def test_the_cursor_visits_every_row_and_wraps(programs, page):
+    keys = KEYS[page]
+    seen = states(run(programs, *["r2"] * page, *["down"] * len(keys), "up"))[page - 1:]
+    assert [s[1] for s in seen] == [*keys, keys[0], keys[-1]]
+
+
+def test_a_held_direction_repeats_like_the_games(programs):
+    cues = of(run(programs, "r2", "r2", "down*20"), "cue")
+    assert cues == ["0 change", "0 change", "0 move", "14 move", "16 move", "18 move"]
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("key", list(ROWS))
+def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key):
+    page = PAGES.index(ROWS[key][2]) + 1
+    there = [*["r2"] * page, *["down"] * KEYS[page].index(key)]
+    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0"]
+    if key in ("controls.scheme", "graphics.renderer", "graphics.upscaler"):
+        ready = [r for r in ready if key not in r]
+    values = ROWS[key][0]
+    names = [str(n) for n in range(1, 11)] if ".." in values else [] if values == "-" else values.split("|")
+    usable = bool(names) and (build == "all" or key in IN_USE)
+    right = run(programs, *ready, *there, *["left"] * 12, *["right"] * 12, build=build)
+    seen = [s[2] for s in states(right)][len(there):]
+    if not usable:
+        assert len(set(seen)) == 1 and not of(right, "changed")
+        return
+    assert seen[11] == names[0] and seen[12:12 + len(names) - 1] == names[1:] and seen[-1] == names[-1]
+    assert set(of(right, "changed")) == {key}
+    round_trip = [s[2] for s in states(run(programs, *ready, *there, *["left"] * 12, *["cross"] * len(names), build=build))]
+    assert round_trip[-len(names):] == [*names[1:], names[0]]           # Cross goes on to the next value and round
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("page", [1, 2, 3])
+def test_every_page_fits_its_windows(programs, build, page):
+    for n, key in enumerate(KEYS[page]):
+        items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
+        assert len(items) < 32                                          # the list was not full: nothing was left out
+        assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
+        texts = [i[6] for i in items if i[0] == "0"]
+        assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
+        assert [t for t in texts if t in [ROWS[k][3] for k in KEYS[page]]] == [ROWS[k][3] for k in KEYS[page]]
+        for kind, x, y, w, h, *_ in items[3:]:
+            x, y, w, h = map(float, (x, y, w, h))
+            assert x >= 27.9 and x + w <= 292.1, items
+            assert any(top - .1 <= y and y + h <= top + height + .1 for top, height in ((32, 12), (62, 108), (188, 24))), items
+        cursor = [i for i in items if i[6] == "cursor"]
+        label = [i for i in items if i[6] == ROWS[key][3]]
+        assert len(cursor) == 1 and cursor[0][2] == label[0][2]
+        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK) else "255") or build == "all"
+
+
+def test_a_greyed_row_says_why(programs):
+    for steps, reason in ((["up"], "Not included in this build"), (["down"], "Needs control scheme 2.0"), ([], None)):
+        texts = [i.split(" ", 6)[6] for i in of(run(programs, "r2", *steps, "draw"), "item")]
+        assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
+
+
+def test_the_games_page_only_gets_its_place(programs):
+    assert [i.split(" ", 6)[6] for i in of(run(programs, "draw"), "item")] == ["L2", "General", "1/4", "R2"]
+
+
+@pytest.mark.parametrize("page", [0, 1, 2, 3])
+def test_the_place_keeps_clear_of_the_heading(programs, page):
+    """The game's own "Options" lies from x 132 to 184 (tests/test_options_screen.py looks at the real one)."""
+    items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, "draw"), "item")]
+    place = [i for i in items if i[0] != "1" and float(i[2]) < 50 and i[6] != "Options"]
+    assert len(place) == 4 and all(float(x) + float(w) <= 130 or float(x) >= 186 for _, x, _, w, *_ in place), place

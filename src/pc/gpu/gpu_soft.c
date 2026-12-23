@@ -343,13 +343,23 @@ static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh, int lone
     write_pixel(x, y, (u16)px, sh->semi);
 }
 
-/* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty */
+static int unseen;
+
+void gpu_soft_set_unseen(int on) {
+    unseen = on;
+}
+
+static int draws_unseen(void) {
+    return unseen && g.area_x2 < 320;
+}
+
+/* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty, or when nothing is to be drawn there now */
 static int clip_box(s32 *x0, s32 *y0, s32 *x1, s32 *y1) {
     *x0 = imax(*x0, imax(g.area_x1, 0));
     *y0 = imax(*y0, imax(g.area_y1, 0));
     *x1 = imin(*x1, imin(g.area_x2, VRAM_W - 1));
     *y1 = imin(*y1, imin(g.area_y2, VRAM_H - 1));
-    return *x0 <= *x1 && *y0 <= *y1;
+    return *x0 <= *x1 && *y0 <= *y1 && !draws_unseen();
 }
 
 /* ---- vertices ----------------------------------------------------------------------------------------------- */
@@ -581,6 +591,9 @@ static void raster_line(const Vtx *a, const Vtx *b, const Shade *sh) {
     s32 dx, dy, n, i;
     int major_x;
 
+    if (draws_unseen()) {
+        return;
+    }
     if (a->x > b->x || (a->x == b->x && a->y > b->y)) {
         l = b;
         r = a;

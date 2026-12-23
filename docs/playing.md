@@ -218,7 +218,12 @@ restart after edits.
 
 ### Options
 
-Each new feature of version 2.0 is an option, one `key=value` line under `[options]`. A config file copied from 1.0 has no
+Each new feature of version 2.0 is an option. You set it in the game's own Options screen, on the title screen and in the START menu:
+L2 and R2 turn from the game's settings (General) to the pages Controls, Graphics and Game. Up and Down choose a row; Left, Right or Cross
+changes it; Triangle or Start leaves the screen, which also saves the changes. A grey row cannot be used, and the line at the bottom says why.
+The Graphics page also has Display (window or full screen), Scaling and Filter, the same settings as `fullscreen`, `fit` and `filter`.
+
+In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
 such section and works unchanged.
 
 | Key | Values | Default | What it does |
@@ -227,10 +232,14 @@ such section and works unchanged.
 | `controls.mouse_sensitivity` | 1–10 | 5 | Each step is 20% of your base mouse speed in 2.0. |
 | `controls.stick_sensitivity` | 1–10 | 5 | Each step is 20% of your base right stick speed in 2.0. |
 | `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
-| `game.run_and_shoot` | `off` / `on` | `off` | Keep moving while firing the buster in either scheme. |
+| `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `shapes` | The buttons shown in texts and menus: the console's shapes, or the letters of your controller. `auto` follows the controller, or shows your assigned keys while you use the keyboard or mouse. |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. It softens text and menus too and uses more of the processor, most of all in a large window. |
+| `game.run_and_shoot` | `off` / `on` | `off` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
 | `game.fast_loading` | `off` / `on` | `off` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
+| `game.save_anywhere` | `off` / `on` | `off` | Adds Save to the START menu, outside boss fights and locked rooms. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
 | `game.play_timer` | `off` / `on` | `off` | Show elapsed time at bottom right, including time in START and excluding loads. It hides while text is on screen. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
+| `game.skip_cutscenes` | `off` / `on` | `off` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. The prompt itself is not drawn yet. |
+| `game.mash_text` | `off` / `on` | `off` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
 
 ```ini
 [options]
@@ -264,9 +273,12 @@ Set `square=none` to remove the mouse shot. Changing either L2 or R2 on the mous
 Each scheme checks your bindings against its own defaults. If a swap would leave a keyless button, the game
 ignores the conflicting line for that scheme. OK can share Cross's key.
 
-All three sections also take `ok` for prompts. In 2.0 the mouse OK button (left by default) presses Cross in
+All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
+OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
+In control scheme 2.0 the mouse OK button (left by default) presses Cross in
 menus, questions and dialogue that takes control. During radio messages you can still move, shoot and hold lock-on.
 Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
+
 The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file. Its other cells show
 the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.
 

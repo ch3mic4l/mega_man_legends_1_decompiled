@@ -58,7 +58,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         .kind = PC_OPTION_ACTION, .built = PC_OPTION_LATER},
 
     [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "",
-        CHOICE(displays), .setting = "[game] fullscreen", .built = PC_OPTION_LATER},
+        CHOICE(displays), .setting = "[game] fullscreen", .built = 1},
     [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
         .help = "Takes effect when the game is started again.",
         CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
@@ -75,9 +75,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker", .help = "",
         TOGGLE, .fallback = 1, .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
-        CHOICE(scalings), .setting = "[display] fit", .built = PC_OPTION_LATER},
+        CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
-        CHOICE(filters), .setting = "[display] filter", .built = PC_OPTION_LATER},
+        CHOICE(filters), .setting = "[display] filter", .built = 1},
 
     [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
         TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
@@ -90,9 +90,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
 };
 
 static struct {

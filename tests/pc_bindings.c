@@ -219,9 +219,11 @@ static void check_input(const Page *page, PcBindColumn column, int input, const 
     frame();
     CHECK(mask == (u16)want, "%s: %s gives %04x, the page says %04x", when, text, mask, (u16)want);
     CHECK(!pc_input_ok_held() == !(want & PC_INPUT_OK_BIT), "%s: %s gives ok %d", when, text, pc_input_ok_held());
+    CHECK(pc_input_ok_bits() == (want & PC_INPUT_OK_BIT ? (u16)want : 0), "%s: %s: OK puts %04x into the mask", when, text, pc_input_ok_bits());
     put(column, input, 0);
     for (i = 0; i < (input >= WHEEL_UP && column == PC_BIND_MOUSE ? 2 * PC_INPUT_WHEEL_VBLANKS + PC_BIND_WHEEL_QUIET : 1); i++) frame();
     CHECK(mask == 0 && !pc_input_ok_held(), "%s: after %s: mask %04x", when, text, mask);
+    CHECK(pc_input_ok_bits() == 0, "%s: after %s: OK still puts %04x", when, text, pc_input_ok_bits());
 }
 
 static void check_all(const char *when) {
