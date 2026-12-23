@@ -452,3 +452,245 @@ def test_contract_f_input_states(tmp_path):
 
     with pytest.raises(docsplit.DocSplitError, match="output cut off"):
         docsplit._parse_ls_files_stage(f"100644 {oid} 0\tdocs/d.md".encode("utf-8"))
+
+
+# --- Fix-round tests: duplicate anchor remapping, fail-closed link forms, independent oracle ---------------------------------
+
+def test_duplicate_heading_anchors_remapped_internal_and_external_with_planted_fault(tmp_path):
+    """Two `## Setup` chapters and duplicate subheadings: fragments remap to destination-file anchors."""
+    doc = (
+        "# Guide\n\n"
+        "Preamble: [First](#setup), [Second](#setup-1), [SelfFile](guide.md#setup-1).\n\n"
+        "## Setup\n\n"
+        "First setup body. [Self1](#setup) and [ToSecond](#setup-1).\n\n"
+        "### Details\n\n"
+        "Details in first setup.\n\n"
+        "## Setup\n\n"
+        "Second setup body. [ToFirst](#setup), [Self2](#setup-1), [Self2File](guide.md#setup-1).\n"
+        "Subheading links: [FirstDet](#details), [OwnDet1](#details-1), [OwnDet2](#details-2).\n\n"
+        "### Details\n\n"
+        "First details in second setup.\n\n"
+        "### Details\n\n"
+        "Second details in second setup.\n"
+    )
+    other = (
+        "External: [Ext1](guide.md#setup), [Ext2](guide.md#setup-1), "
+        "[ExtDet1](guide.md#details-1), [ExtDet2](guide.md#details-2).\n"
+    )
+    deep = "Nested: [Deep2](../guide.md#setup-1).\n"
+    repo = _init_repo(tmp_path, {
+        "docs/guide.md": doc,
+        "docs/other.md": other,
+        "docs/sub/deep.md": deep,
+    })
+
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)]) == 0
+
+    index_txt = (repo / "docs/guide.md").read_text(encoding="utf-8")
+    assert "[First](guide/setup.md#setup)" in index_txt
+    assert "[Second](guide/setup-2.md#setup)" in index_txt
+    assert "[SelfFile](guide/setup-2.md#setup)" in index_txt
+
+    setup1_txt = (repo / "docs/guide/setup.md").read_text(encoding="utf-8")
+    assert "[Self1](#setup)" in setup1_txt
+    assert "[ToSecond](setup-2.md#setup)" in setup1_txt
+
+    setup2_txt = (repo / "docs/guide/setup-2.md").read_text(encoding="utf-8")
+    assert "[ToFirst](setup.md#setup)" in setup2_txt
+    assert "[Self2](#setup)" in setup2_txt
+    assert "[Self2File](#setup)" in setup2_txt
+    assert "[FirstDet](setup.md#details)" in setup2_txt
+    assert "[OwnDet1](#details)" in setup2_txt
+    assert "[OwnDet2](#details-1)" in setup2_txt
+
+    other_txt = (repo / "docs/other.md").read_text(encoding="utf-8")
+    assert "[Ext1](guide/setup.md#setup)" in other_txt
+    assert "[Ext2](guide/setup-2.md#setup)" in other_txt
+    assert "[ExtDet1](guide/setup-2.md#details)" in other_txt
+    assert "[ExtDet2](guide/setup-2.md#details-1)" in other_txt
+
+    deep_txt = (repo / "docs/sub/deep.md").read_text(encoding="utf-8")
+    assert "[Deep2](../guide/setup-2.md#setup)" in deep_txt
+
+    assert docsplit.main(["--check-links", "--doc", "docs/guide.md", "--root", str(repo)]) == 0
+
+    # Planted fault 1: keep old fragment `#setup-1` in external file -> check_links fails.
+    (repo / "docs/other.md").write_text(
+        other_txt.replace("guide/setup-2.md#setup", "guide/setup-2.md#setup-1", 1),
+        encoding="utf-8",
+    )
+    findings = docsplit.check_links(repo, "docs/guide.md", "docs/guide")
+    assert any("BROKEN_ANCHOR" in f and "docs/other.md" in f and "#setup-1" in f for f in findings)
+    (repo / "docs/other.md").write_text(other_txt, encoding="utf-8")
+
+    # Planted fault 2: keep old fragment `#setup-1` as self-link inside setup-2.md -> check_links fails.
+    (repo / "docs/guide/setup-2.md").write_text(
+        setup2_txt.replace("[Self2](#setup)", "[Self2](#setup-1)", 1),
+        encoding="utf-8",
+    )
+    findings = docsplit.check_links(repo, "docs/guide.md", "docs/guide")
+    assert any("BROKEN_ANCHOR" in f and "docs/guide/setup-2.md" in f and "#setup-1" in f for f in findings)
+
+
+@pytest.mark.parametrize(
+    "case_name,snippet,expected_form",
+    [
+        ("title", '[next](#beta "Beta title")', "inline_title"),
+        ("angle_brackets", "[next](<#beta>)", "inline_angle"),
+        ("spaces", "[next](my file.md)", "inline_space"),
+        ("parens", "[next](foo(1).md)", "inline_paren"),
+        ("ref_and_def", "[next][destination]\n\n[destination]: #beta", "ref_link"),
+        ("relative_image", "![diagram](img/arch.png)", "image"),
+        ("angle_hash", "See <#beta> directly.", "angle_hash"),
+        ("html_href", 'See <a href="#beta">Beta</a>.', "html_attr"),
+        ("html_src", 'See <img src="img/arch.png">.', "html_attr"),
+    ],
+)
+def test_refuse_unsupported_link_forms_in_doc_and_check_links(tmp_path, case_name, snippet, expected_form, capsys):
+    """Every unsupported link form is refused before any write (no file changed) and caught by --check-links."""
+    bad_doc = f"# Guide\n\n## Alpha\n\n{snippet}\n\n## Beta\n\nBeta body.\n"
+    repo = _init_repo(tmp_path / f"write_{case_name}", {"docs/guide.md": bad_doc})
+
+    rc = docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)])
+    out_err = capsys.readouterr()
+    assert rc == 1
+    assert not (repo / "docs/guide").exists()
+    assert (repo / "docs/guide.md").read_text(encoding="utf-8") == bad_doc
+    assert f"UNSUPPORTED_LINK: docs/guide.md:" in out_err.out
+    assert f"[{expected_form}]" in out_err.out
+
+    # Direct write_plan() also refuses and writes nothing.
+    plan = docsplit.build_plan(repo, "docs/guide.md", "docs/guide")
+    assert any(h.form == expected_form for h in plan.unsupported_links)
+    with pytest.raises(docsplit.DocSplitVerifyError, match="unsupported link form"):
+        docsplit.write_plan(plan)
+    assert not (repo / "docs/guide").exists()
+
+    # --check-links uses the same independent scanner and refuses the same form planted after a clean split.
+    clean_doc = "# Guide\n\n## Alpha\n\nClean [next](#beta).\n\n## Beta\n\nBeta body.\n"
+    repo2 = _init_repo(tmp_path / f"chk_{case_name}", {"docs/guide.md": clean_doc})
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo2)]) == 0
+    alpha_p = repo2 / "docs/guide/alpha.md"
+    alpha_p.write_text(alpha_p.read_text(encoding="utf-8") + f"\n{snippet}\n", encoding="utf-8")
+    findings = docsplit.check_links(repo2, "docs/guide.md", "docs/guide")
+    assert any("UNSUPPORTED_LINK:" in f and f"[{expected_form}]" in f for f in findings)
+    assert docsplit.main(["--check-links", "--doc", "docs/guide.md", "--root", str(repo2)]) == 1
+
+
+def test_refuse_unsupported_link_forms_in_external_doc_and_allow_in_code(tmp_path):
+    """Unsupported link forms targeting the split doc in external files are refused; forms inside code are allowed."""
+    clean_doc = (
+        "# Guide\n\n"
+        "## Alpha\n\n"
+        'Code span: `[next](#beta "title")` and `![img](a.png)` and `<a href="#beta">`.\n\n'
+        "```markdown\n"
+        '[fenced](#beta "title")\n'
+        "[ref][dest]\n"
+        "[dest]: #beta\n"
+        "![img](a.png)\n"
+        "<#beta>\n"
+        '<a href="#beta">x</a>\n'
+        "```\n\n"
+        "## Beta\n\nBeta body.\n"
+    )
+    # Code spans and fences alone pass cleanly.
+    r_ok = _init_repo(tmp_path / "code_ok", {"docs/guide.md": clean_doc})
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(r_ok)]) == 0
+    assert docsplit.main(["--check-links", "--doc", "docs/guide.md", "--root", str(r_ok)]) == 0
+
+    # External file with reference link + definition targeting guide.md#beta -> refused, nothing written.
+    ext_ref = "See [next][destination].\n\n[destination]: guide.md#beta\n"
+    r_ext1 = _init_repo(tmp_path / "ext_ref", {"docs/guide.md": clean_doc, "docs/other.md": ext_ref})
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(r_ext1)]) == 1
+    assert not (r_ext1 / "docs/guide").exists()
+    assert (r_ext1 / "docs/other.md").read_text(encoding="utf-8") == ext_ref
+
+    # External file with titled link targeting guide.md#beta -> refused, nothing written.
+    ext_title = 'See [next](guide.md#beta "Beta").\n'
+    r_ext2 = _init_repo(tmp_path / "ext_title", {"docs/guide.md": clean_doc, "docs/other.md": ext_title})
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(r_ext2)]) == 1
+    assert not (r_ext2 / "docs/guide").exists()
+    assert (r_ext2 / "docs/other.md").read_text(encoding="utf-8") == ext_title
+
+
+def test_independent_heading_text_oracle_before_and_after_with_planted_fault(tmp_path):
+    """Independent parser (sharing no code with docsplit) verifies every heading link resolves to the same heading text."""
+    import posixpath
+    import re
+
+    def indep_headings(text: str) -> dict[str, str]:
+        """Map GitHub anchor -> raw heading text without using docsplit helpers."""
+        in_fence = False
+        fence_ch = ""
+        fence_len = 0
+        counts: dict[str, int] = {}
+        out: dict[str, str] = {}
+        for ln in text.splitlines():
+            s = ln.lstrip(" ")
+            indent = len(ln) - len(s)
+            if in_fence:
+                if indent <= 3 and s.startswith(fence_ch * fence_len) and s.strip() == fence_ch * len(s.strip()):
+                    in_fence = False
+                continue
+            if indent <= 3 and (s.startswith("```") or s.startswith("~~~")):
+                ch = s[0]
+                n = len(s) - len(s.lstrip(ch))
+                rest = s[n:]
+                if not (ch == "`" and "`" in rest):
+                    in_fence, fence_ch, fence_len = True, ch, n
+                    continue
+            m = re.match(r"^#{1,6} +(.+?)(?:[ \t]+#+)?[ \t]*$", ln)
+            if m:
+                raw = m.group(1).strip()
+                plain = re.sub(r"\[([^\[\]]+)\]\([^)]+\)", r"\1", raw).replace("`", "")
+                plain = re.sub(r"\*\*([^*]+)\*\*", r"\1", plain).strip().lower()
+                base = "".join(c if (c.isalnum() or c in "-_") else ("-" if c == " " else "") for c in plain)
+                c = counts.get(base, 0)
+                counts[base] = c + 1
+                out[base if c == 0 else f"{base}-{c}"] = raw
+        return out
+
+    def indep_resolve_links(root: Path, files: list[str]) -> list[tuple[str, str, str]]:
+        """Return [(label, target_heading_text, source_file_kind)] for all #anchor links in FILES."""
+        h_cache: dict[str, dict[str, str]] = {}
+        results: list[tuple[str, str, str]] = []
+        for rel in files:
+            txt = (root / rel).read_text(encoding="utf-8")
+            for ln in txt.splitlines():
+                cleaned = re.sub(r"`[^`]+`", "", ln)
+                for m in re.finditer(r"\[([^\[\]]+)\]\(([^()\s]+#[^()\s]+)\)", cleaned):
+                    label, dest = m.group(1), m.group(2)
+                    if dest.startswith(("http://", "https://")):
+                        continue
+                    p_part, frag = dest.split("#", 1)
+                    t_rel = rel if p_part == "" else posixpath.normpath(posixpath.join(posixpath.dirname(rel) or ".", p_part))
+                    if t_rel not in h_cache:
+                        h_cache[t_rel] = indep_headings((root / t_rel).read_text(encoding="utf-8"))
+                    results.append((label, h_cache[t_rel].get(frag, "<MISSING>"), "ext" if rel == "docs/other.md" else "doc"))
+        return results
+
+    doc = (
+        "# Top\n\n"
+        "See [One](#setup) and [Two](#setup-1).\n\n"
+        "## Setup\n\n"
+        "First [ToTwo](#setup-1).\n\n"
+        "## Setup\n\n"
+        "Second [SelfTwo](#setup-1) and [ToOne](#setup).\n"
+    )
+    other = "Ext [E1](guide.md#setup) and [E2](guide.md#setup-1).\n"
+    repo = _init_repo(tmp_path, {"docs/guide.md": doc, "docs/other.md": other})
+
+    before = sorted(indep_resolve_links(repo, ["docs/guide.md", "docs/other.md"]))
+    assert all(h_text != "<MISSING>" for _, h_text, _ in before)
+
+    assert docsplit.main(["--write", "--doc", "docs/guide.md", "--root", str(repo)]) == 0
+    after_files = ["docs/guide.md", "docs/guide/setup.md", "docs/guide/setup-2.md", "docs/other.md"]
+    after = sorted(indep_resolve_links(repo, after_files))
+    assert after == before
+
+    # Planted fault: tamper with a rewritten link in docs/other.md so it keeps old `#setup-1` -> oracle catches <MISSING>.
+    other_p = repo / "docs/other.md"
+    other_p.write_text(other_p.read_text(encoding="utf-8").replace("guide/setup-2.md#setup", "guide/setup-2.md#setup-1"), encoding="utf-8")
+    after_bad = sorted(indep_resolve_links(repo, after_files))
+    assert after_bad != before
+    assert any(h_text == "<MISSING>" for _, h_text, _ in after_bad)
