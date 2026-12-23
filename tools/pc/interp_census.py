@@ -4,6 +4,7 @@ dependencies). Instrument only the observer build. Never edit a lane checkout.
 """
 from collections import defaultdict, Counter
 from pathlib import Path
+import gzip
 import math
 import os
 import subprocess
@@ -44,12 +45,40 @@ SITES = [
     ("ovl/st0d/boat_shop_scenes.c", 1170, "Camera_motion_pos_x ="),
     ("ovl/st1b/flutter_story_scenes.c", 109, "Camera_motion_pos_x ="),
 ]
+# Additional bits 36..40. Several paths assign aim yaw, including the
+# transition endpoint. Follow the actual writes, not the requested mode.
+ENTRIES = {
+    36: (747,), 37: (718, 731, 743), 38: (932,), 39: (810,), 40: (856,),
+}
 
 
 def insert(lines, line, prefix, code):
     if not lines[line-1].strip().startswith(prefix):
         raise ValueError(f"missing observer site {line} {prefix}")
     lines[line-1] += code + "\n"
+
+
+def instrument_camera(lines):
+    insert(lines, 683, "Camera_run_queued_command();", """
+    n7_previous = n7_path;
+    n7_path = 1;
+    n7_mode = Camera_work.f04;
+    n7_x = Player_work_pos[0];
+    n7_y = D_800B51C6[0];
+    n7_z = D_800B51C8[0];""")
+    for bit, anchors in ENTRIES.items():
+        for line in anchors:
+            prefix = ("PS1_RAM_REF(s32, Camera_yaw[0]) =" if bit == 38 else
+                      "cam->heading = CAM_TARGET()" if bit == 39 else
+                      "cam->heading = D_800B5206[0] + 0x800;")
+            guard = "" if bit == 36 else f"if (n7_previous != {bit}) "
+            insert(lines, line, prefix, f"    n7_path = {bit}; {guard}n7_events |= 1ull << {bit};")
+    for line, token, path in [
+            (685, "Camera_build_eye();", 2), (721, "cam->heading = (cam->yaw", 3),
+            (733, "cam->heading = cam->goal;", 4), (771, "cam->heading = Camera_yaw_limit", 5),
+            (819, "CAM_FOLLOW_TARGET();", 6), (846, "CAM_FOLLOW_PLAYER();", 7)]:
+        insert(lines, line, token, f"    n7_path = {path};")
+    lines.insert(0, "int n7_path, n7_previous, n7_mode, n7_x, n7_y, n7_z;\n")
 
 
 def prepare():
@@ -66,6 +95,7 @@ def prepare():
         if path not in sources:
             sources[path] = path.read_text().splitlines(True)
         insert(sources[path], line, token, f"    n7_events |= {1 << i}ull;")
+    instrument_camera(sources[Path("src") / CAMERA])
     for path, lines in sources.items():
         lines.insert(0, ("unsigned" if path.name == "camera.c" else "extern unsigned") + " long long n7_events;\n")
     # N11's static call-site inventory complements the runtime callee bits.
@@ -114,16 +144,18 @@ def trace(text, end):
         if line == "N7TURN" or not line.startswith("N7"):
             continue
         tag, *fields = line.split()
-        if tag != "N7" or len(fields) != 12 or any(not s.removeprefix("-").isascii() or
+        if tag != "N7" or len(fields) != 17 or any(not s.removeprefix("-").isascii() or
                 not s.removeprefix("-").isdigit() for s in fields):
             raise ValueError("malformed camera row")
-        frame, stage, area, scene, views, x, y, z, yaw, pitch, mask, look = map(int, fields)
+        frame, stage, area, scene, views, x, y, z, yaw, pitch, mode, path, px, py, pz, mask, look = map(int, fields)
         if (frame != len(rows)+1 or not 0 <= stage <= 255 or not 0 <= area <= 255 or
-                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << len(SITES)
+                scene not in (0, 1) or not 0 <= views <= 0xffffffff or not 0 <= mask < 1 << 41
+                or not 0 <= mode <= 255 or path not in (*range(8), *ENTRIES)
+                or any(not -32768 <= v <= 32767 for v in (px, py, pz))
                 or any(not -32768 <= v <= 32767 for v in (yaw, pitch, look))
                 or any(not -2**31 <= v < 2**31 for v in (x, y, z))):
             raise ValueError(f"invalid camera row {frame}")
-        rows.append((stage, area, scene, views, (x, y, z), yaw, pitch, mask, look))
+        rows.append((stage, area, scene, views, (x, y, z), yaw, pitch, mask, (mode, path, px, py, pz), look))
     if not rows or len(rows) != end:
         raise ValueError(f"camera rows {len(rows)} expected {end}")
     return rows
@@ -149,8 +181,10 @@ def ledger(runs, overlap, stream):
         for frame, reason, delta in pairs(rows):
             if delta not in overlap:
                 continue
-            stage, area, scene, _, _, _, _, mask, _ = rows[frame-1]
+            stage, area, scene, _, _, _, _, mask, _, _ = rows[frame-1]
             sites = [f"{path}:{line}" for i, (path, line, _) in enumerate(SITES) if mask & (1 << i)]
+            sites.extend(f"{CAMERA}:{'/'.join(map(str, anchors))}" for i, anchors in ENTRIES.items()
+                         if mask & (1 << i))
             why = ["area/stage"] if reason == "map" else []
             why.extend(sites)
             if not why:
@@ -204,7 +238,7 @@ def report(runs):
     for name in ("mouse", "quick", "opening"):
         print(name, "pairs", Counter("cut" if reason else "smooth" for _, reason, _ in pairs(runs[name])))
     for eye, angle in [(1024, 96), (512, 96), (256, 96), (128, 96), (128, 128), (64, 64), (0, 0)]:
-        for hooks in (0, (1 << len(SITES))-1):
+        for hooks in (0, (1 << 41)-1):
             errors = Counter()
             for name, rows in runs.items():
                 for frame, fault in decisions(rows, eye, angle, hooks):
@@ -272,7 +306,22 @@ def check_inputs(mouse, quick):
         raise ValueError("missing or mistimed flick pair")
 
 
-def main():
+def partition(entries, index):
+    """Four disjoint sets of destinations. Replay card ancestors locally too."""
+    if index not in range(4) or len(entries) != 373:
+        raise ValueError("unexpected shard or manifest size")
+    owned = {e["id"] for e in entries[index::4]}
+    needed = owned.copy()
+    for entry in reversed(entries):
+        if entry["id"] in needed and entry.get("start", "new_game") != "new_game":
+            needed.add(entry["start"])
+    selected = [e for e in entries if e["id"] in needed]
+    if len(selected) != len(needed):
+        raise ValueError("missing ancestor")
+    return selected, owned
+
+
+def main(shard=None):
     import release_check as release
     import interp_probe as probe
     binary = prepare()
@@ -293,6 +342,11 @@ def main():
     doc, warnings = release.load(charged=True)
     if warnings:
         raise ValueError(warnings)
+    if shard is not None:
+        selected, owned = partition(doc["milestones"], shard)
+        local = release.run_local
+        release.run_local = lambda plan, args: local(dict(plan, milestones=selected), args)
+        doc = dict(doc, milestones=selected)
     root = Path("build/pc/release-check")
     before = set(root.glob("run-*"))
     gaps = []
@@ -315,10 +369,26 @@ def main():
             gaps.append(name)
     if gaps:
         print("INCOMPLETE diagnostic only", gaps)
-    report(runs)
+    if shard is None:
+        report(runs)
     if gaps:
         raise ValueError(f"incomplete capture {gaps}")
 
 
+    if shard is not None:
+        folder = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"] / "n7"
+        folder.mkdir()
+        for name, rows in runs.items():
+            if name not in owned and (shard or name not in ("mouse", "quick", "opening")):
+                continue
+            with gzip.open(folder / (name + ".gz"), "wt", compresslevel=1) as out:
+                for frame, (stage, area, scene, views, eye, yaw, pitch, mask, info, look) in enumerate(rows, 1):
+                    print("N7", frame, stage, area, scene, views, *eye, yaw, pitch, *info, mask, look, file=out)
+        print("saved shard", shard, len(owned), flush=True)
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--shard", type=int, choices=range(4))
+    main(parser.parse_args().shard)

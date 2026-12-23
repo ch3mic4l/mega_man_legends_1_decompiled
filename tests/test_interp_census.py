@@ -3,14 +3,14 @@ import pytest
 
 from tools.pc.interp_census import insert, pairs, trace
 
-ROW = "N7 1 3 0 1 1 -5 2 3 4095 0 0 0"
-NEXT = "N7 2 3 0 1 1 -2 6 3 1 -1 0 -2000"
+ROW = "N7 1 3 0 1 1 -5 2 3 4095 0 1 5 0 0 0 0 0"
+NEXT = "N7 2 3 0 1 1 -2 6 3 1 -1 1 5 0 0 0 0 -2000"
 
 
 def test_labels_are_independent_of_speed():
     assert list(pairs(trace(ROW+"\n"+NEXT, 2))) == [(2, "", (25, 2, 1))]
     for mask in (1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192,
-                 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, *(1 << i for i in range(22, 36)), 3):
+                 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, *(1 << i for i in range(22, 41)), 3):
         placed = ROW.replace("N7 1", "N7 2")[:-3]+f"{mask} 0"
         assert list(pairs(trace(ROW+"\n"+placed, 2))) == [(2, str(mask), (0, 0, 0))]
     for change in ("2 4 0", "2 3 1"):
@@ -21,7 +21,7 @@ def test_labels_are_independent_of_speed():
 
 
 @pytest.mark.parametrize("index,value", list(enumerate(
-    ["N7x", "2", "256", "-1", "2", "-1", "2147483648", "-2147483649", "1.0", "32768", "-32769", "68719476736", "32768"])))
+    ["N7x", "2", "256", "-1", "2", "-1", "2147483648", "-2147483649", "1.0", "32768", "-32769", "256", "8", "32768", "-32769", "32768", "2199023255552", "32768"])))
 def test_corrupt_field(index, value):
     fields = ROW.split()
     fields[index] = value
@@ -293,3 +293,45 @@ def test_missing_population(tmp_path, monkeypatch, fault):
     with pytest.raises(ValueError, match="missing overlap or capture class") as error:
         census.report(runs)
     print(fault, error.value)
+
+
+@pytest.mark.parametrize("bit,anchors", [
+    (36, [747]), (37, [718, 731, 743]), (38, [932]), (39, [810]), (40, [856]),
+])
+def test_branch_mark(bit, anchors):
+    from pathlib import Path
+    from tools.pc.interp_census import instrument_camera, decisions
+
+    lines = Path("src/main/camera.c").read_text().splitlines(True)
+    instrument_camera(lines)
+    for line in anchors:
+        guard = "" if bit == 36 else f"if (n7_previous != {bit}) "
+        expected = f"n7_path = {bit}; {guard}n7_events |= 1ull << {bit};"
+        assert expected in lines[line]
+        broken = lines[line].replace(expected, "")
+        with pytest.raises(AssertionError) as fault:
+            assert expected in broken
+        print("missing mark", line, fault.value)
+    pair = trace(ROW+"\n"+ROW.replace("N7 1", "N7 2")[:-3]+f"{1 << bit} 0", 2)
+    assert not list(decisions(pair, 1024, 96, 1 << bit))
+    assert list(decisions(pair, 1024, 96, 0)) == [(2, "miss")]
+
+
+def test_shard_ancestors():
+    from tools.pc.interp_census import partition
+
+    entries = [{"id": str(i)} for i in range(373)]
+    entries[5]["start"] = "2"
+    entries[2]["start"] = "0"
+    selected, owned = partition(entries, 1)
+    assert [e["id"] for e in selected[:4]] == ["0", "1", "2", "5"]
+    assert len(owned) == 93 and "0" not in owned and "2" not in owned
+    assert [len(partition(entries, i)[1]) for i in range(4)] == [94, 93, 93, 93]
+    for bad, index in [(entries[:-1], 1), (entries, -1), (entries, 4)]:
+        with pytest.raises(ValueError, match="unexpected shard") as fault:
+            partition(bad, index)
+        print(fault.value)
+    entries[2]["start"] = "absent"
+    with pytest.raises(ValueError, match="missing ancestor") as fault:
+        partition(entries, 1)
+    print(fault.value)
