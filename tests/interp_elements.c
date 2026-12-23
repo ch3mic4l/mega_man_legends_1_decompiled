@@ -109,6 +109,43 @@ static void scene(int list, const int *order, unsigned n) {
 }
 #define SCENE(list, ...) scene(list, (const int[]){__VA_ARGS__}, sizeof((const int[]){__VA_ARGS__}) / sizeof(int))
 
+/* The same rule against passes nobody wrote down: every pass a random choice
+ * of the elements that can be told apart, in a random order, with up to two
+ * of the undeclared place among them. Any element may appear, go or change
+ * place between two passes; scene() holds each to its own number. */
+static unsigned random_passes, random_changed;
+static void random_scenes(int list, unsigned seed, unsigned passes) {
+    static const int sure[] = {1, 2, 3, 4, 5, 6, 10};
+    int before[9] = {0}, order[9] = {0};
+    unsigned was_n = 0, state = seed;
+#define RANDOM(n) ((state = state * 1664525u + 1013904223u) >> 16) % (n)
+    scene(list, order, 0); /* nothing of the pass before is left */
+    for (unsigned done = 0; done < passes; done++) {
+        unsigned n = 0;
+        for (unsigned i = 0; i < sizeof sure / sizeof *sure; i++)
+            if (RANDOM(4)) order[n++] = sure[i];
+        for (unsigned extra = RANDOM(3); extra; extra--) order[n++] = 9;
+        for (unsigned i = n; i > 1; i--) {
+            unsigned j = RANDOM(i);
+            int t = order[i - 1];
+            order[i - 1] = order[j];
+            order[j] = t;
+        }
+        scene(list, order, n);
+        random_passes++;
+        if (n != was_n || memcmp(order, before, n * sizeof *order)) random_changed++;
+        memcpy(before, order, sizeof order);
+        was_n = n;
+    }
+#undef RANDOM
+}
+static void random_order(void) {
+    for (unsigned seed = 1; seed <= 8; seed++)
+        for (int list = 0; list < 2; list++) random_scenes(list, seed, 400);
+    assert(random_passes == 6400 && random_changed > 6000);
+    printf("random order: %u passes, %u unlike the pass before\n", random_passes, random_changed);
+}
+
 static void queue_shadow(unsigned index, const void *actor, short x) {
     short rec[6] = {x, 0, 40, 0x123, 0x4010, 7};
     memcpy(shade[index], rec, 12);
@@ -139,6 +176,11 @@ int main(void) {
     pc_interp_keys_enable(true);
     pc_hook_key_take(a, 0x88);
     pc_hook_key_take(b, 0x88);
+#ifdef ORDER_RANDOM_ONLY
+    /* The random passes alone (their planted fault must be seen by them). */
+    random_order();
+    if (random_passes) return 0;
+#endif
 
     /* The order of a pass decides nothing. For sprites and for shadows at a
      * position: an owner's first element goes, one in the middle goes, two
@@ -419,6 +461,9 @@ int main(void) {
     assert(!parts.draws && !parts.keyed && !parts.unknown_owner && !parts.full && !parts.no_previous);
     assert(!strcmp(pc_interp_element_reason(PC_ELEMENT_NO_RECORD), "no_record") &&
            !strcmp(pc_interp_element_reason(PC_ELEMENT_KIND_WITHHELD), "kind_withheld"));
+#ifndef ORDER_RANDOM_ONLY
+    random_order();
+#endif
     puts("elements ok");
     return 0;
 }

@@ -22,7 +22,7 @@ def build(tmp_path, keys, *flags):
 
 def test_elements(tmp_path):
     result = build(tmp_path, INTERP / "keys.c")
-    assert result.returncode == 0 and result.stdout == "elements ok\n", result.stderr
+    assert result.returncode == 0 and result.stdout.endswith("elements ok\n"), result.stderr
 
 
 SWITCH = re.compile(r'^    \[PC_KEY_(\w+)\] = \{(true|false), (NULL|"[^"\n]+")\},$', re.M)
@@ -45,7 +45,7 @@ def test_kinds_withheld(tmp_path):
     keys = tmp_path / "keys.c"
     keys.write_text(SWITCH.sub(lambda m: f"    [PC_KEY_{m[1]}] = {{true, NULL}},", source))
     result = build(tmp_path, keys, "-DALL_KINDS")
-    assert result.returncode == 0 and result.stdout == "elements ok\n", result.stderr
+    assert result.returncode == 0 and result.stdout.endswith("elements ok\n"), result.stderr
     # ... and the first build is red with them on, the second with them off (each build tests its own table).
     assert build(tmp_path, keys).returncode != 0
     assert build(tmp_path, INTERP / "keys.c", "-DALL_KINDS").returncode != 0
@@ -59,6 +59,20 @@ def test_planted_fault(tmp_path, name):
     result = build(tmp_path, keys)
     print(result.stderr)
     assert result.returncode != 0 and "Assertion" in result.stderr
+
+
+def test_random_order(tmp_path):
+    """Random passes (8 seeds, sprites and shadows): any element may appear, go or change place between two passes and
+    each still joins only itself. The random passes alone see the first review's fault."""
+    line = "random order: 6400 passes, "
+    result = build(tmp_path, INTERP / "keys.c", "-DORDER_RANDOM_ONLY")
+    assert result.returncode == 0 and result.stdout.startswith(line), result.stderr
+    print(result.stdout)
+    keys = tmp_path / "keys.c"
+    keys.write_text(elements.plant((INTERP / "keys.c").read_text(), "count_identity"))
+    result = build(tmp_path, keys, "-DORDER_RANDOM_ONLY")
+    print(result.stderr)
+    assert result.returncode != 0 and "scene: Assertion" in result.stderr and line not in result.stdout
 
 
 def test_plant_anchor():
