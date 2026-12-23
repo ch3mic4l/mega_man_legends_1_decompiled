@@ -1066,7 +1066,63 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 - **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
-  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). Ask after the pass's update, as a draw does. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
+  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
+  The overlay keeps a projection per draw page and selects the displayed page at presentation. The white cross and black outline scale with picture height.
+  The sight steps from the muzzle to first map contact or expiry. It calls
+  `Map_probe_move_blocked` with the projectile bounds. For slot 5 it first calls
+  `Contact_move_effect` at each point and stops on the first bounce. The sight
+  restores the scratchpad before returning.
+  The damage handler never runs for the sight. At frame top the game's contact
+  queues have already been emptied, so enemies can intercept a shot before the
+  mark. Steering after launch and bounces are outside this prediction.
+  At a corner the sight takes the current surface each pass. A change in depth
+  can shift its projection because the muzzle is offset from the camera.
+  For an ordinary blocked stride after launch the sight makes seven binary
+  subdivisions between the last free and first blocked positions. It takes
+  the blocked end of the final interval. A wrap, a blocked muzzle or an
+  already corrected bounce has no such interval. There is no time smoothing.
+
+  Stage 0, buster without firing, passes 1351–1496 inclusive. Each cell gives
+  the largest one-pass move on one surface in PS1 pixels and the number of
+  passes with a rightward or upward component (the original turn test).
+  Zero counts of mouse motion means 146 passes standing still.
+
+  | Tilt | −4 counts | −1 count | Still | +1 count | +4 counts |
+  |---|---|---|---|---|---|
+  | −40 | 1.414 / 26 | 1.414 / 28 | 1.414 / 12 | 1.414 / 26 | 1.414 / 21 |
+  | +120 | 1.414 / 15 | 1 / 8 | 1 / 2 | 1.414 / 11 | 2.236 / 12 |
+
+  The surface changes moved the mark at most one pixel (+120, +1 at 1415).
+  At −40, +1 the mark stays at (151,135) across 1442–1443. It moves one
+  right at 1444. Small reversals remain as the animated muzzle changes the
+  contact and the projection rounds to pixels, even at rest. No rightward
+  or upward component exceeded one pixel. The largest move at +120, +4
+  was one left and two down at 1415, both hits on x = 2576. See the
+  `TURN` lines from `tools/pc/crosshair.py` for each hit and screen delta.
+  Actions without a free shot (4, 7, 12) use the buster sight.
+
+  Launch and flight rules from `src/main/weapon_attacks.c` and the numbered
+  `src/ovl/shl_*` handlers follow. R is `Weapon_get_slot_range` for that slot.
+  Speed is in world units per update, gravity is positive down and one turn
+  is 4096. The sight stops after 256 advances for 10 and 11 and hides the
+  mark if the map probe still has no hit.
+
+  | Slot | Speed and acceleration | Pitch relative to aim | Flight limit | Spread and steering |
+  |---|---|---|---|---|
+  | 1 | Homing speed table at player +4FE | 0 | R updates | Straight until homing flag +03 and target |
+  | 2 | 100, or 120 at signed +507 ≥ 3 | Random | R updates | Pitch and yaw each twice a draw from −2…1, −4…3 or −8…7, mean −1 each |
+  | 3 | From rest +8 for 15 updates, then 120 | 0 | R updates | Straight |
+  | 4 | Follows owner, extends by four times the displacement | Owner | Owner timer +51A | None |
+  | 5 | R from launch table, gravity 2, components limited to ±96 | 0 | 151 advances or landing | Can bounce |
+  | 6 | R + 0…31, gravity 2 | −16…−31 | 90 advances | Centre yaw unchanged, pairs at ±128 and optionally ±256 and ±384 plus 0…31 each. Sight uses centre yaw, pitch −24 and speed R + 16 |
+  | 7 | Attraction speed table within radius R | Owner | Owner timer +532 | Pulls objects |
+  | 8 | Speed table at level +536 | Random | R updates | Pitch and yaw each twice a draw from −4…3, mean −1 each. The sight uses zero spread. Homes with target |
+  | 9 | 50 | 0 | R / 50 − 1 advances | Attaches |
+  | 10 | R, gravity 2 | −128 | Until contact | None |
+  | 11 | 40, gravity 2 | Forced horizontal | Bounces, grounded timers 240 and 60 | None |
+  | 12 | Owner aim vector scaled by 160 | Owner | Owner timer +55A | None |
+  | 13 | Starts 30 ahead, extends by eight times the level factor per update | 0 | Up to 64 segments | Straight |
+
 - **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
 - **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
   turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.

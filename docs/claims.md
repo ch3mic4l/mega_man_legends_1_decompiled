@@ -1099,6 +1099,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | small-tools | m7-smalltools20afix1 r1: tools/filenames.py, tools/checksummary.py, tools/reportlint.py, tools/orch/mkbrief.py, tools/orch/lanerebuild.py, tools/orch/fixround.sh, tools/orch/fixround-sol.sh, tools/orch/mergetests.py, tools/mkreview.sh, tests/test_filenames.py, tests/test_mkbrief.py, tests/test_orch_helpers.py, tests/test_reportlint_packet.py, docs/commands/orch.md, docs/commands/reports.md, docs/claims.md; local test: lane tip (orchestrator) | released |
 | stale-settings | m7-staleset20afix1 r1: tools/orch/staleset.py, tools/orch_wake.py, tests/test_staleset.py, tests/test_orch_wake.py, config/gate_pytest.tsv, docs/claims.md; local test: lane tip (orchestrator) | released |
 | crosshair-tip | m7-crosstip20a r1: src/pc/features/aim/crosshair.c src/pc/features/aim/crosshair.h src/pc/features/overlay/overlay.c src/pc/features/overlay/overlay.h src/pc/features/options/option_table.c src/pc/features/options/option_table.h src/pc/features/options/options_menu.c src/pc/game/frontend.c src/pc/game/frontend.h src/pc/game/pc_main.c config/pc_version.yaml tools/pc/crosshair.py tools/pc/crosshair_join.py tools/pc/crosshair_options.py tests/* docs/pc-port.md docs/playing.md docs/design-2.0/options-menu.md docs/design-2.0/renderer-plan.md | live |
+| crosshair | m7-crosshair20a r1: src/pc/features/aim/crosshair.c src/pc/features/aim/crosshair.h src/pc/game/frontend.c src/pc/game/pc_main.c tools/pc/crosshair.py docs/pc-port.md | released |
+| crosshair | m7-crosshair20afix1 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py tests/test_crosshair.py docs/pc-port.md | released |
+| crosshair | m7-crosshair20afix2 r1: tools/pc/crosshair.py docs/pc-port.md | released |
+| crosshair | m7-crosshair20afix3 r1: src/pc/features/aim/crosshair.c tools/pc/crosshair.py docs/pc-port.md | released |
 
 ## Coordination point: `game_80037534.c`
 

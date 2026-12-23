@@ -1,5 +1,7 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/aim/crosshair.h"
+#include "../features/input/input.h"
 #include "../features/fast_loading.h"
 #include "../features/timer_display.h"
 
