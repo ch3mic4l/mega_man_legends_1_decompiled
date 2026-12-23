@@ -346,3 +346,55 @@ def test_halfword_eye(axis, sign):
     a[axis], b[axis] = ("32767", "-32768")[::sign]
     rows = trace(" ".join(a)+"\n"+" ".join(b), 2)
     assert list(pairs(rows)) == [(2, "", (1, 0, 0))]
+
+
+def test_outlier_rows():
+    from io import StringIO
+    from tools.pc.interp_census import outliers
+
+    stream = StringIO()
+    runs = {}
+    for name, x, y, yaw, mask in [
+            ("wrap", 32767, -32768, 0, 0), ("turn", 0, 0, 97, 0),
+            ("eye", 1, 1026, 0, 0), ("edge", 0, 1024, 96, 0), ("cut", 0, 1200, 200, 1)]:
+        runs[name] = trace(f"N7 1 3 2 0 1 {x} 0 0 0 0 1 5 0 0 0 0 0\n"
+                           f"N7 2 3 2 0 1 {y} 0 0 {yaw} 0 1 5 0 0 0 {mask} 0", 2)
+    outliers(runs, stream)
+    assert stream.getvalue().splitlines()[1:] == [
+        "wrap 2 3 2 0 1 5 5 1 0 0 0 0 0 0 0 -65535 0 0 wrap-only",
+        "turn 2 3 2 0 1 5 5 0 0 0 97 0 0 0 0 0 0 0 turn",
+        "eye 2 3 2 0 1 5 5 1025 0 0 0 0 0 0 0 1025 0 0 eye",
+    ]
+
+
+def test_combine(tmp_path):
+    import gzip
+    from tools.pc.interp_census import read_shards
+
+    entries = [{"id": str(i), "frames": 1} for i in range(373)]
+    entries[1].update(card={"generate": True, "at": 2}, frames=3)
+    folders = [tmp_path / str(i) for i in range(4)]
+    for folder in folders:
+        folder.mkdir()
+    for i in range(373):
+        (folders[i % 4] / f"{i}.gz").write_bytes(gzip.compress((ROW+"\n").encode()))
+    for name, end in (("quick", 1800), ("opening", 12000), ("mouse", 1200)):
+        with gzip.open(folders[0] / (name+".gz"), "wt") as out:
+            for n in range(1, end+1):
+                print(ROW.replace("N7 1", f"N7 {n}"), file=out)
+    assert len(read_shards(entries, folders)) == 376
+    for bad, dirs in [(entries, folders[:3]), (entries, folders[::-1]),
+                      (entries + entries[:1], folders), (entries, [folders[0]]*4)]:
+        with pytest.raises(ValueError) as fault:
+            read_shards(bad, dirs)
+        print(fault.value)
+    path = folders[0] / "0.gz"
+    path.unlink()
+    with pytest.raises(ValueError, match="wrong files"):
+        read_shards(entries, folders)
+    for broken in (b"bad", gzip.compress(b"")[:-2], gzip.compress(ROW.encode()),
+                   gzip.compress(b"junk\n"), gzip.compress((NEXT+"\n").encode())):
+        path.write_bytes(broken)
+        with pytest.raises((ValueError, OSError, EOFError)) as fault:
+            read_shards(entries, folders)
+        print(fault.value)

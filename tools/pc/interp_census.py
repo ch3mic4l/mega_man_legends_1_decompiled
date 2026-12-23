@@ -387,8 +387,86 @@ def main(shard=None):
         print("saved shard", shard, len(owned), flush=True)
 
 
+def read_shards(entries, folders):
+    """Read exactly the four partitions in manifest order, including the controls once."""
+    runs = {}
+    if len(folders) != 4 or len({e["id"] for e in entries}) != len(entries):
+        raise ValueError("invalid shard count or duplicate milestone")
+    for index, folder in enumerate(folders):
+        _, owned = partition(entries, index)
+        expected = {} if index else {"mouse": 1200, "quick": 1800, "opening": 12000}
+        for entry in entries:
+            name = entry["id"]
+            if name in owned:
+                card = entry.get("card", {})
+                expected[name] = card["at"]-1 if card.get("generate") else entry["frames"]
+        actual = {p.name for p in folder.iterdir()}
+        if actual != {name+".gz" for name in expected} or runs.keys() & expected.keys():
+            raise ValueError(f"wrong files for shard {index}")
+        for name, end in expected.items():
+            with gzip.open(folder / (name+".gz"), "rt") as f:
+                text = f.read()
+            if not text.endswith("\n") or any(not line.startswith("N7 ") for line in text.splitlines()):
+                raise ValueError(f"invalid shard text {name}")
+            runs[name] = trace(text, end)
+    if len(runs) != 376:
+        raise ValueError("missing capture")
+    return runs
+
+
+def outliers(runs, stream):
+    """Include raw boundary crossings even if the wrapped result is in range."""
+    groups = Counter()
+    examples = {}
+    print("run pass stage area scene mode from path dx dy dz yaw pitch player_dx player_dy player_dz raw_x raw_y raw_z group",
+          file=stream)
+    for name, rows in runs.items():
+        for frame, reason, (sq, yaw, pitch) in pairs(rows):
+            if reason:
+                continue
+            a, b = rows[frame-2], rows[frame-1]
+            raw = tuple(y-x for x, y in zip(a[4], b[4]))
+            over = sq > 1024**2 or max(yaw, pitch) > 96
+            if not over and sum(d*d for d in raw) <= 1024**2:
+                continue
+            xyz = tuple((v+32768) % 65536 - 32768 for v in raw)
+            angles = tuple((y-x+2048) % 4096 - 2048 for x, y in zip(a[5:7], b[5:7]))
+            player = tuple((y-x+32768) % 65536 - 32768 for x, y in zip(a[8][2:], b[8][2:]))
+            mode, path = b[8][:2]
+            kind = ("wrap-only" if not over else
+                    "player" if sum(d*d for d in player) > 1024**2 else
+                    "turn" if yaw > 96 else "pitch" if pitch > 96 else "eye")
+            group = (kind, mode, a[8][1], path, raw != xyz)
+            groups[group] += 1
+            row = (name, frame, *b[:3], mode, a[8][1], path, *xyz, *angles, *player, *raw, kind)
+            examples.setdefault(group, row)
+            print(*row, file=stream)
+    for group, count in groups.most_common():
+        print("outlier", group, count, "example", *examples[group])
+    return groups
+
+
+def combine(folders):
+    import release_check as release
+    doc, warnings = release.load(charged=True)
+    if warnings:
+        raise ValueError(warnings)
+    runs = read_shards(doc["milestones"], folders)
+    folder = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"]
+    with (folder / "outliers.tsv").open("w") as stream:
+        groups = outliers(runs, stream)
+    print("unmarked", groups.total(), flush=True)
+    report(runs)
+
+
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--shard", type=int, choices=range(4))
-    main(parser.parse_args().shard)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--shard", type=int, choices=range(4))
+    mode.add_argument("--combine", nargs=4, type=Path)
+    args = parser.parse_args()
+    if args.combine:
+        combine(args.combine)
+    else:
+        main(args.shard)
