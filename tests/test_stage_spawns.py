@@ -104,6 +104,15 @@ def test_table_symbol_from_the_c():
     assert ss.table_symbol("    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];", ss.ENT_RE, "x") == 0x8011AC40
     assert ss.table_symbol("    extra = &D_801195EC[entry];\n", ss.ENT_RE, "x") == 0x801195EC
     assert ss.table_symbol("    Stage_spawn_entry_list(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);", ss.SPAWN_RE, "x") == 0x80106940
+    sym_map = {"St00_entry_scratchpad50_words": 0x8011AC40, "Flutter_entry_spawn_lists": 0x80106940}
+    assert ss.table_symbol("    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St00_entry_scratchpad50_words[D_800C1B61[0]];",
+                           ss.ENT_RE, "x", sym_map) == 0x8011AC40
+    assert ss.table_symbol("    Stage_spawn_entry_list(PS1_P(u8, Flutter_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);",
+                           ss.SPAWN_RE, "x", sym_map) == 0x80106940
+    with pytest.raises(ss.SetupError, match="St00_missing_table"):
+        ss.table_symbol("    extra = &St00_missing_table[entry];\n", ss.ENT_RE, "x", sym_map)
+    with pytest.raises(ss.SetupError, match="needs an ELF symbol table"):
+        ss.table_symbol("    extra = &St00_entry_scratchpad50_words[entry];\n", ss.ENT_RE, "x")
     with pytest.raises(ss.SetupError, match="2 candidates"):
         ss.table_symbol("extra = &D_80100000[a];\nextra = &D_80100004[b];\n", ss.ENT_RE, "x")
     with pytest.raises(ss.SetupError, match="0 candidates"):
@@ -170,9 +179,9 @@ def test_the_overlay_source_is_text_c_or_the_only_c_file(tmp_path, monkeypatch, 
     (tmp_path / "src/ovl/st01").mkdir(parents=True)
     for f in files:
         (tmp_path / "src/ovl/st01" / f).write_text(f"/* {f} */\n")
-    monkeypatch.setattr(ss, "elf_symbols", lambda elf: [])
+    monkeypatch.setattr(ss, "elf_symbol_table", lambda elf: ([], {}))
     seen = []
-    monkeypatch.setattr(ss, "table_symbol", lambda text, rx, what: seen.append(text) or 0)
+    monkeypatch.setattr(ss, "table_symbol", lambda text, rx, what, sym_map=None: seen.append(text) or 0)
     if picked is None:
         with pytest.raises(ss.SetupError, match="src/ovl/st01/text.c not found"):
             ss.Overlay.load(tmp_path, 1)

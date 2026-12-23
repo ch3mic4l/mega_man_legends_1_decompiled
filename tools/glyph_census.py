@@ -27,21 +27,30 @@ ADVANCE = {
     7: "AD",
 }
 NAMED = {int(tag, 16): n for n, tags in ADVANCE.items() for tag in tags.split()}
+KNOWN_HANDLERS = ("Moji_draw_price_number", "Moji_draw_skip_element")
 
 
-def dispatch(exe):
+def dispatch(exe, symbols_path=None):
+    sym_path = Path("config/symbols.us.main.txt") if symbols_path is None else Path(symbols_path)
     symbols = {int(a, 16): name for name, a in re.findall(
-        r"^(\w+) = 0x([\da-fA-F]+);", Path("config/symbols.us.main.txt").read_text(), re.M)}
+        r"^(\w+) = 0x([\da-fA-F]+);", sym_path.read_text(), re.M)}
+    missing_known = [name for name in KNOWN_HANDLERS if name not in symbols.values()]
+    if missing_known:
+        raise ValueError(f"{sym_path}: missing required symbol(s): {', '.join(missing_known)}")
 
     def table(addr, count):
-        return [symbols.get(v, "?") if v else None for v in struct.unpack_from(
+        return [(v, symbols.get(v, "?") if v else None) for v in struct.unpack_from(
             f"<{count}I", exe, addr - 0x8000F800)]
 
     lengths = {}
     for base in (0x8008A91C, 0x8008AAC4):
-        names = table(base + 4 * 0x84, 106)
+        entries = table(base + 4 * 0x84, 106)
+        names = [name for _, name in entries]
+        unresolved = [f"0x{v:08X}" for v, name in entries if name == "?"]
+        if unresolved:
+            raise ValueError(f"{sym_path}: unresolved handler(s) in table 0x{base:08X}: {', '.join(unresolved)}")
         print(hex(base), "distinct handlers", len(set(names) - {None}),
-              "null", names.count(None), "unresolved", names.count("?"))
+              "null", names.count(None), "unresolved", 0)
     for op, name in enumerate(names, 0x84):
         if not name:
             continue
@@ -56,8 +65,10 @@ def dispatch(exe):
         elif name == "Moji_draw_skip_element" and op == 0xBF:
             lengths[op] = 3
         elif op not in (0x93, 0x97, 0xD5, 0xE8, 0xEA):
-            print("unparsed handler", hex(op), name)
-    for sub, name in enumerate(table(0x8008AB08, 9)):
+            raise ValueError(f"unparsed handler 0x{op:02X}: {name}")
+    for sub, (v, name) in enumerate(table(0x8008AB08, 9)):
+        if name == "?":
+            raise ValueError(f"{sym_path}: unresolved subhandler 0x93{sub:02X} at 0x{v:08X}")
         if match := re.fullmatch(r"Moji_draw_skip(\d+)", name or ""):
             lengths[0x9300 + sub] = int(match[1])
     return lengths
