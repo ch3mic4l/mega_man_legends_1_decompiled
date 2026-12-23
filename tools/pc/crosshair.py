@@ -32,8 +32,8 @@ extern s8 Game_stage[];
 extern u8 Pool_child_effect_records[];
 
 static unsigned landings;
-void watch_landing(void *p);
-void watch_landing(void *p) {
+extern void (*landing_observer)(u8 *);
+static void watch_landing(u8 *p) {
     for (int i = 0; i < 16; ++i) {
         if (p == Pool_child_effect_records + 268*i && ((u8 *)p)[2] == 133) {
             ++landings;
@@ -46,6 +46,7 @@ void watch_landing(void *p) {
 void watch_pass(void);
 void watch_pass(void) {
     if (getenv("GENERATE")) return;
+    landing_observer = watch_landing;
     unsigned pass = pc_hooks_frames_completed();
     unsigned offset = atoi(getenv("OFFSET"));
     unsigned t = pass < offset ? 0 : pass - offset;
@@ -147,15 +148,15 @@ def build():
     patch(aim, "static Mark marks[2];", "static Mark marks[2];\nstatic int ignore_map;")
     patch(aim, "hit = Map_probe_move_blocked", "hit = ignore_map ? 0 : Map_probe_move_blocked")
     patch(aim, "hit = Contact_move_effect", "hit = ignore_map ? 0 : Contact_move_effect")
-    # Keep the overlay's call to the existing main symbol. An overlay
-    # cannot import a new observer from the host runtime.
+    # Neither the overlay nor main can import a new host function.
+    # Register the callback from the host before the first shot.
     collision = Path("src/main/collide_moji_hud.c")
     patch(collision, "s32 Contact_move_actor(u8 *rec) {", """
+void (*landing_observer)(u8 *);
 static s32 observed_move(u8 *rec);
 s32 Contact_move_actor(u8 *rec) {
-    extern void watch_landing(void *);
     s32 result = observed_move(rec);
-    if (result) watch_landing(rec);
+    if (result && landing_observer) landing_observer(rec);
     return result;
 }
 static s32 observed_move(u8 *rec) {""")
