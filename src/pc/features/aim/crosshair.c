@@ -106,8 +106,11 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
         }
         hit = Map_probe_move_blocked((u8 *)point, (u8 *)previous, box, 0x10);
         /* A blocked launch or world wrap has no free segment to search.
-         * Keep Shl05's corrected bounce above. For ordinary map stops
-         * bisect the original stride so short axes don't accumulate error. */
+         * Shl05's bounce above stays on the shot's whole step, as in the game:
+         * its mark can step 3 to 6 pixels along a side wall, also backwards.
+         * Halving that step missed real shots by 6.621 pixels (limit 4).
+         * For ordinary map stops bisect the original stride so short axes
+         * don't accumulate error. */
         if (hit > 0 && n && point[1] - previous[1] < 32768 && previous[1] - point[1] < 32768) {
             int lo = 0, hi = 128;
             s16 sample[4] = {0};

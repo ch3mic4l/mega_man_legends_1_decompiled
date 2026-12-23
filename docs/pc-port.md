@@ -1082,8 +1082,13 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   can shift its projection because the muzzle is offset from the camera.
   For an ordinary blocked stride after launch the sight makes seven binary
   subdivisions between the last free and first blocked positions. It takes
-  the blocked end of the final interval. A wrap, a blocked muzzle or an
-  already corrected bounce has no such interval. There is no time smoothing.
+  the blocked end of the final interval. A wrap or a blocked muzzle has no
+  such interval. There is no time smoothing.
+  A bounce of weapon 5 stays on the shot's whole step, where the game itself
+  bounces it. So its mark can step 3 to 6 pixels along a side wall, also
+  backwards, while he turns: on a side wall at x = 2569 the bounce moved in
+  steps of about 45 units in depth. Halving that step was tried and refused:
+  against real shots the error grew from 1.131 to 6.621 pixels (limit 4).
 
   Stage 0, buster without firing, passes 1351–1496 inclusive. Each cell gives
   the largest one-pass move on one surface in PS1 pixels and the number of
