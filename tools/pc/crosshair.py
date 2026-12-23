@@ -212,7 +212,7 @@ def route_prefix(source, slot):
     return "".join(rows[:sites[0]])
 
 
-def replay(slot, draw, offset, tilt, turn=0, enabled=True, fire=True):
+def replay(slot, draw, offset, tilt, turn=0, enabled=True, fire=True, movement=False):
     start = 1351 if slot == 1 else 1384
     route = BUILD / "shots.press"
     route.write_text(route_prefix(Path("config/pc_play_death.press").read_text(), slot))
@@ -234,6 +234,10 @@ def replay(slot, draw, offset, tilt, turn=0, enabled=True, fire=True):
                *(["--aim-2.0"] if enabled else []), *intro]
         if fire:
             cmd.extend(["--press", f"pass:{offset+start+5}", button + ",130"])
+        if movement:
+            for t, key in [(1530, "UP+CROSS,24"), (1570, "UP,36"), (1610, "L2,50"),
+                           (1670, "DOWN+CROSS,6"), (1700, "START,4")]:
+                cmd.extend(["--press", f"pass:{t}", key])
         proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=420)
     lines = log.read_text().splitlines()
     if proc.returncode:
@@ -492,6 +496,35 @@ def trial(slot, offset, tilt, turn=0):
     return result
 
 
+def exercise(slot):
+    # Extra loadouts exercise the real handlers without claiming an
+    # endpoint oracle for attached, homing or non-projectile actions.
+    on = replay(slot, True, 0, -40, movement=True)
+    twin(chain(on, 0), chain(replay(slot, False, 0, -40, movement=True), 0))
+    off = replay(slot, True, 0, -40, enabled=False, movement=True)
+    chain(off, 0)
+    hidden(off)
+    def visible(lines):
+        rows = [line.split()[1:] for line in lines if line.startswith("VIEW ")]
+        if len(rows) != FRAMES - 1348:
+            raise ValueError("missing exercise views")
+        for t, row in enumerate(rows, 1349):
+            if (row[:2] not in ([str(t), "0"], [str(t), "4"])
+                    or len(row) != (20 if row[1] == "4" else 18)):
+                raise ValueError(f"bad exercise view at {t}")
+        return sum(row[1] == "4" for row in rows)
+    n = visible(on)
+    if not n or visible(off):
+        raise ValueError(f"no on/off contrast for slot {slot}")
+    try:
+        visible([line for line in on if not line.startswith("VIEW 1500 ")])
+    except ValueError as exc:
+        print("planted exercise:", exc)
+    else:
+        raise ValueError("accepted missing exercise view")
+    print("exercise", slot, "twin equal, visible", n, "disabled hidden")
+
+
 def check_inputs():
     from unittest.mock import patch as mock
 
@@ -546,10 +579,17 @@ if __name__ == "__main__":
         try:
             if offset:
                 make_card()
-            results.append(trial(slot, offset, tilt, 1024 if offset else 0))
+            # Turn left from the entry object toward the side wall.
+            results.append(trial(slot, offset, tilt, -1024 if offset else 0))
         except Exception as exc:
             print("FAILED", slot, offset, tilt, repr(exc))
             failures.append((slot, offset, tilt))
+    for slot in (1, 3, 4, 7, 8, 9, 11, 12, 13):
+        try:
+            exercise(slot)
+        except Exception as exc:
+            print("FAILED exercise", slot, repr(exc))
+            failures.append((slot, "exercise"))
     if failures:
         raise ValueError(f"failed trials {failures}")
     peak = max(error for error, _ in results)
