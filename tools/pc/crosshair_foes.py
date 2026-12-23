@@ -31,6 +31,8 @@ extern s8 Game_stage[];
 u8 *Nearobj_lookup_id(s32 id);
 int foe_mark(int *x, int *y);
 extern double foe_world[3];
+extern s16 foe_path[260][3];
+extern int foe_steps;
 static int foe_id = -1;
 static u8 foe_flying[16];
 
@@ -134,6 +136,11 @@ void foe_watch(void) {
         foe_flying[k] = (q[0] & 1) && q[2] == 128 + slot;
         if (!foe_flying[k]) continue;
         busy = 1;
+        if (q[8] == 0) {
+            fprintf(stderr, "PATH %u", pass);
+            for (int n = 0; n < foe_steps; n++) fprintf(stderr, " %d,%d,%d", foe_path[n][0], foe_path[n][1], foe_path[n][2]);
+            fprintf(stderr, "\n");
+        }
         fprintf(stderr, "SHOT %u %d %d %d %d %d %d %d %d\n", pass, k, q[8], AT16(q, 20), AT16(q, 22), AT16(q, 24), q[0xC7],
                 (u16)AT16(q, 0x7C), q[3]);
     }
@@ -178,7 +185,10 @@ void pc_input_pass(void) {
     focused = true;
     foe_look(&motion_x, &motion_y);""")
     sight = base.ROOT / "features/aim/crosshair.c"
-    base.patch(sight, "static Mark marks[2];", "static Mark marks[2];\ndouble foe_world[3];")
+    base.patch(sight, "static Mark marks[2];", "static Mark marks[2];\ndouble foe_world[3];\ns16 foe_path[260][3];\nint foe_steps;")
+    base.patch(sight, "        hit = pc_targets_stop(pos, point, previous);", """        memcpy(foe_path[n], point, 6);
+        foe_steps = n + 1;
+        hit = pc_targets_stop(pos, point, previous);""")
     base.patch(sight, "world[i] = point[i];", "foe_world[i] = world[i] = point[i];")
     base.patch(main, "    pc_crosshair_capture();", "    extern void foe_watch(void);\n    foe_watch();")
     base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
@@ -196,6 +206,7 @@ PLACES = {
     "ruin": ("config/pc_play_death.press", 1249),
     "ruin-area2": ("config/pc_play_kattelox.press", 4100),
     "ruin-boss": ("config/pc_play_kattelox.press", 10000),
+    "uptown": ("config/pc_play_attack.press", 95310),
 }
 CONTINUE = [(400, "START"), (700, "DOWN"), (800, "CROSS"), (1100, "CROSS"), (1300, "CROSS"), (1500, "CROSS")]
 
@@ -254,6 +265,8 @@ def run(place, slot, draw=True, aside=0, passes=900):
     for t in range(begin + 160, frames - 120, 40):
         cmd += ["--press", f"pass:{t}", ("SQUARE" if slot == 1 else "TRIANGLE") + ",6"]
     env = {k: v for k, v in os.environ.items() if k not in ("GENERATE", "DRAW")}
+    # each run its own default card folder: two runs of one route may not share a card
+    env["XDG_DATA_HOME"] = str(LOGS.resolve() / f"data-{place}.{slot}.{draw}.{aside}")
     env.update(SLOT=str(slot), BEGIN=str(begin), ASIDE=str(aside), **({"DRAW": "1"} if draw else {}))
     log = LOGS / f"{place}.{slot}.{draw}.{aside}.log"
     with log.open("w") as out:
@@ -346,6 +359,10 @@ def survey(places, slots, asides=(0,)):
                 print("  shot", s["t"], "passes", s["passes"], "end", *s["end"], "struck", s["struck"], "solid", s["solid"],
                       "trace", *s["trace"], "left", s["left"], "spark", fmt(s["spark"]), "mark", s["mark"], "error", fmt(s["error"]), "wall-only", fmt(s["before"]), "foe", *(s["foe"] or ["-"]),
                       "gap", fmt(s["gap"]), "moved", fmt(s["moved"]))
+                if s["error"] is None or s["error"] > 4:
+                    print("    sight", *table(lines, "PATH")[s["t"]][0])
+                    print("    shot ", *(",".join(row[2:5]) for u in range(s["t"], s["t"] + s["passes"] + 1)
+                                         for row in table(lines, "SHOT")[u] if int(row[0]) == s["k"]))
             us = [float(rows[0][3]) for rows in table(lines, "MARK").values()]
             if us:
                 print(f"  cost us mean {sum(us)/len(us):.0f} max {max(us):.0f}")
