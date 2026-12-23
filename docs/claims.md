@@ -1012,6 +1012,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-winvk20afix2 r1: m7-winvk20afix2 r1 (BASE `bab290f937`): `docs/claims.md` (own row), `tools/pc/dist.py`, `tests/test_pc_dist.py`, `docs/commands/release.md` (the dist --check row) | live |
 | farmhits | m7-winvk20afix2 r1: m7-winvk20afix2 r1 (BASE `bab290f937`): `docs/claims.md` (own row), `tools/pc/dist.py`, `tests/test_pc_dist.py`, `docs/commands/release.md` (the dist --check row) | released |
 | option-pairs | m7-optionpairs20afix1 r1: `docs/claims.md` (own row), `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `src/pc/features/options/option_checks.yaml`, `config/pc_options_routes.yaml`, `config/pc_options_field.press`, `config/pc_options_again.press`, `tests/optionpairs_rows.py`, `tests/test_optionpairs.py`, `tests/data/optionpairs_mutant.c`, `tests/data/optionpairs_mutant.yaml`, `tests/test_gitrec_guard.py` (own row), `docs/commands.md`, `docs/commands/pc.md`, `docs/pc-port.md`, `Makefile` (own target) | released |
+| option-pairs | m7-optionpairs20afix2 r1: `docs/claims.md` (own row), `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `src/pc/features/options/option_checks.yaml`, `config/pc_options_routes.yaml`, `config/pc_options_*.press`, `tests/optionpairs_rows.py`, `tests/test_optionpairs.py`, `tests/data/optionpairs_mutant.c`, `tests/data/optionpairs_mutant.yaml`, `docs/commands.md`, `docs/commands/pc.md`, `docs/pc-port.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
