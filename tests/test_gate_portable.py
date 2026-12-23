@@ -148,6 +148,16 @@ def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
     assert prep[prep.index("--ref") + 1] == "1" * 40 and prep[prep.index("--rev") + 1] == R
 
 
+def test_a_portable_test_job_carries_the_wait_script(tmp_path, monkeypatch):
+    """m7-smalltools20a: this route too asks run.py's wait_script_input, with the job's revision and command."""
+    asked = []
+    monkeypatch.setattr(runner, "wait_script_input", lambda sha, command: asked.append((sha, list(command))) or ["--input", "/other/mjswake.py"])
+    args, *_ = submit(tmp_path, monkeypatch)
+    head = args[:args.index("--")]
+    assert head[head.index("/other/mjswake.py") - 1] == "--input"
+    assert asked == [(R, list(NINJA_JOB))]
+
+
 def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
     import lint_accepted
 

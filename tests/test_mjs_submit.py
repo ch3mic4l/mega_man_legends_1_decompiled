@@ -711,7 +711,7 @@ def test_servbot_snapshot_refused_on_portable_kinds():
 # --- m7-smalltools20a: a test job carries MJS's mjswake.py ------------------------------------------------------------------------
 
 def wait_repo(tmp_path, monkeypatch, body):
-    """(a revision whose WAIT_TEST is BODY (None: it has none), mjswake.py) with run.py reading that repository."""
+    """(a revision whose WAIT_LOOKUP is BODY (None: it has none), mjswake.py) with run.py reading that repository."""
     import gate
     repo, script = tmp_path / 'repo', tmp_path / 'mjswake.py'
     repo.mkdir()
@@ -719,9 +719,11 @@ def wait_repo(tmp_path, monkeypatch, body):
     mjs_run.git('init', '-q', cwd=repo)
     if body is not None:
         (repo / 'tests').mkdir()
-        (repo / mjs_run.WAIT_TEST).write_text(body)
+        (repo / mjs_run.WAIT_LOOKUP).write_text(body)
         mjs_run.git('add', '-A', cwd=repo)
     monkeypatch.setattr(mjs_run, 'ROOT', repo)
+    real = mjs_run.git                      # its default folder was bound to this checkout
+    monkeypatch.setattr(mjs_run, 'git', lambda *a, cwd=repo: real(*a, cwd=cwd))
     monkeypatch.setattr(gate, 'WAKE', str(script))
     return commit(repo, 'x'), script
 
@@ -732,27 +734,27 @@ def wait_repo(tmp_path, monkeypatch, body):
     (['bash', 'tools/orch/mjs_checks.sh', 'merge', 'x'], True),
     (['make', 'check'], False)])
 def test_a_test_job_gets_the_wait_script(tmp_path, monkeypatch, command, sent):
-    sha, script = wait_repo(tmp_path, monkeypatch, 'os.environ["MJS_INPUTS"]')
+    sha, script = wait_repo(tmp_path, monkeypatch, 'MJSWAKE_SCRIPT')
     assert mjs_run.wait_script_input(sha, command) == (['--input', str(script)] if sent else [])
 
 
-@pytest.mark.parametrize('body', [None, 'MJSWAKE_SCRIPT'])
+@pytest.mark.parametrize('body', [None, 'MJS_INPUTS'])
 def test_an_older_revision_submits_as_before(tmp_path, monkeypatch, body):
     sha, _script = wait_repo(tmp_path, monkeypatch, body)
     assert mjs_run.wait_script_input(sha, ['pytest']) == []
 
 
 def test_a_host_without_the_wait_script_says_so(tmp_path, monkeypatch, capsys):
-    sha, script = wait_repo(tmp_path, monkeypatch, 'MJS_INPUTS')
+    sha, script = wait_repo(tmp_path, monkeypatch, 'MJSWAKE_SCRIPT')
     script.unlink()
     assert mjs_run.wait_script_input(sha, ['pytest']) == []
     assert str(script) in capsys.readouterr().err
 
 
 def test_the_submit_passes_the_wait_script_and_the_test_looks_for_it(tmp_path, monkeypatch):
-    """The gate's own job line at this checkout's test file."""
+    """The gate's own job line at this checkout's conftest."""
     import gate
-    sha, script = wait_repo(tmp_path, monkeypatch, (Path(__file__).parent / 'test_servbot_config.py').read_text())
+    sha, script = wait_repo(tmp_path, monkeypatch, (Path(__file__).parent / 'conftest.py').read_text())
     (tmp_path / 'repo/requirements.txt').write_text('')
     mjs_run.git('add', '-A', cwd=tmp_path / 'repo')
     sha = commit(tmp_path / 'repo', 'pins')

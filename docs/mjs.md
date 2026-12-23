@@ -914,11 +914,12 @@ seed and the returned manifest; repeat collection is supported.
 ### The wait script of the test jobs (m7-smalltools20a)
 
 `tests/test_servbot_config.py` runs the reviewers' wait commands with MJS's own `mjswake.py`, which no job image holds. `tools/mjs/run.py`
-therefore adds `--input` with that file (the path is `WAKE` in `tools/mjs/gate.py`; read only, the file is MJS's) to every plain job whose
-command names `pytest`, `mergetests` or `mjs_checks` (gates, `make mergetests-range`, merge jobs), when the test file at the submitted revision
-reads `MJS_INPUTS`; an older revision submits exactly as before, so its keys stay valid. The test looks at the configured path, then
-`MJSWAKE_SCRIPT`, then `$MJS_INPUTS/mjswake.py`. Without a copy, or as root, it **fails**; it never skips. On a host without the file the submit
-prints `mjs-submit: no PATH on this host` and the job's test fails.
+therefore adds `--input` with that file (the path is `WAKE` in `tools/mjs/gate.py`; read only, the file is MJS's) to every plain or
+`--code-portable` job whose command names `pytest`, `mergetests` or `mjs_checks` (gates, `make mergetests-range`, merge jobs), when
+`tests/conftest.py` at the submitted revision knows `MJSWAKE_SCRIPT`; an older revision submits exactly as before, so its keys stay valid.
+The conftest names the job's `$MJS_INPUTS/mjswake.py` as `MJSWAKE_SCRIPT` (it hides every `MJS_*` variable from tests); the test looks at
+the configured path, then there. Without a copy, or as root, it **fails**; it never skips. On a host without the file the submit prints
+`mjs-submit: no PATH on this host` and the job's test fails.
 
 ### Private game inputs (F79)
 

@@ -134,13 +134,11 @@ def test_the_tracked_review_lint_wait_names_one_mjswake_waiter():
 
 
 def _mjswake_script(configured):
-    """mjswake.py: the configured path, else MJSWAKE_SCRIPT, else the copy tools/mjs/run.py sends a test job (`$MJS_INPUTS`). Without
-    one the wait commands are unchecked, which is a failure and never a skip (m7-smalltools20a)."""
+    """mjswake.py: the configured path, else MJSWAKE_SCRIPT (in a job: the copy tools/mjs/run.py sent, tests/conftest.py). Without one
+    the wait commands are unchecked, which is a failure and never a skip (m7-smalltools20a)."""
     places = [Path(configured)]
     if os.environ.get("MJSWAKE_SCRIPT"):
         places.append(Path(os.environ["MJSWAKE_SCRIPT"]))
-    if os.environ.get("MJS_INPUTS"):
-        places.append(Path(os.environ["MJS_INPUTS"]) / "mjswake.py")
     for p in places:
         if p.is_file():
             return p
@@ -256,30 +254,47 @@ def test_wait_command_fails_closed_when_cache_subdir_missing_and_cache_readonly(
     assert "PermissionError" in p.stderr, p.stdout + p.stderr
 
 
-@pytest.mark.parametrize("env", [{}, {"MJSWAKE_SCRIPT": "gone.py"}, {"MJS_INPUTS": "."}, {"MJSWAKE_SCRIPT": "gone.py", "MJS_INPUTS": "."}])
-def test_a_missing_wait_script_fails(tmp_path, monkeypatch, env):
-    for name in ("MJSWAKE_SCRIPT", "MJS_INPUTS"):
-        monkeypatch.delenv(name, raising=False)
-    for name, value in env.items():
-        monkeypatch.setenv(name, str(tmp_path / value))
-    with pytest.raises(pytest.fail.Exception, match="not checked: no mjswake.py at"):
+def _outcome(tmp_path):
+    """How the wait check ends: a skip must not pass for a failure (a skip inside `pytest.raises(fail)` would only skip its test)."""
+    with pytest.raises(BaseException) as e:
         _run_wait_cmd(["python3", str(tmp_path / "configured.py"), "{job}"], tmp_path, "done")
+    return e.type is pytest.fail.Exception, str(e.value)
+
+
+@pytest.mark.parametrize("named", [None, "gone.py"])
+def test_a_missing_wait_script_fails(tmp_path, monkeypatch, named):
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    monkeypatch.delenv("MJSWAKE_SCRIPT", raising=False)
+    if named:
+        monkeypatch.setenv("MJSWAKE_SCRIPT", str(tmp_path / named))
+    failed, words = _outcome(tmp_path)
+    assert failed and "not checked: no mjswake.py at" in words and (named or "configured.py") in words
+
+
+@pytest.mark.parametrize("own", [None, "/own.py"])
+def test_a_jobs_input_reaches_the_test(tmp_path, own):
+    """tests/conftest.py drops every MJS_* variable, so it names the job's mjswake.py first; a name already given stays."""
+    (tmp_path / "test_probe.py").write_text(
+        "import os\ndef test_x():\n    assert 'MJS_INPUTS' not in os.environ\n    print('SEES', os.environ.get('MJSWAKE_SCRIPT'))\n")
+    env = {k: v for k, v in os.environ.items() if k != "MJSWAKE_SCRIPT"}
+    env |= {"MJS_INPUTS": "/job/work", "PYTHONPATH": str(ROOT / "tests"), **({"MJSWAKE_SCRIPT": own} if own else {})}
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-s", "-p", "conftest", "-p", "no:cacheprovider", "test_probe.py"],
+                       cwd=tmp_path, env=env, capture_output=True, text=True)
+    assert r.returncode == 0 and f"SEES {own or '/job/work/mjswake.py'}\n" in r.stdout, r.stdout + r.stderr
 
 
 def test_the_wait_script_is_found_in_each_place(tmp_path, monkeypatch):
-    configured, named, sent = tmp_path / "c.py", tmp_path / "n.py", tmp_path / "in" / "mjswake.py"
-    sent.parent.mkdir()
+    configured, named = tmp_path / "c.py", tmp_path / "n.py"
     monkeypatch.setenv("MJSWAKE_SCRIPT", str(named))
-    monkeypatch.setenv("MJS_INPUTS", str(sent.parent))
-    for p in (sent, named, configured):             # the last one written is the first one looked for
+    for p in (named, configured):             # the last one written is the first one looked for
         p.write_text("")
         assert _mjswake_script(str(configured)) == p
 
 
 def test_root_fails_the_wait_checks(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "geteuid", lambda: 0)
-    with pytest.raises(pytest.fail.Exception, match="not checked: root"):
-        _run_wait_cmd(["python3", str(tmp_path / "configured.py"), "{job}"], tmp_path, "done")
+    failed, words = _outcome(tmp_path)
+    assert failed and "not checked: root" in words
 
 
 def test_servbot_merges_the_tracked_review_lint_wait(sb, tmp_path):

@@ -561,17 +561,18 @@ def dry_fallback(sha, mode, options, refs=()):
 
 # m7-smalltools20a: the test that runs the reviewers' wait commands needs MJS's own mjswake.py (gate.WAKE), which no job image holds.
 WAIT_TEST = 'tests/test_servbot_config.py'
+WAIT_LOOKUP = 'tests/conftest.py'       # hands the job's $MJS_INPUTS/mjswake.py to the test as MJSWAKE_SCRIPT
 RUNS_TESTS = re.compile(r'pytest|mergetests|mjs_checks')
 
 
 def wait_script_input(sha, command):
     """`--input mjswake.py` for a job whose COMMAND may run WAIT_TEST at SHA (a gate's pytest and mergetests-range, a merge job). The
-    test finds it in $MJS_INPUTS and fails without it. Inputs belong to MJS's keyed comparison, so a revision whose test does not
-    look there submits as before."""
+    test fails without it. Inputs belong to MJS's keyed comparison, so a revision whose conftest does not look for it submits as
+    before."""
     if not RUNS_TESTS.search(' '.join(map(str, command))):
         return []
-    test = subprocess.run(['git', 'show', f'{sha}:{WAIT_TEST}'], cwd=ROOT, capture_output=True, text=True, errors='replace')
-    if test.returncode or 'MJS_INPUTS' not in test.stdout:
+    test = subprocess.run(['git', 'show', f'{sha}:{WAIT_LOOKUP}'], cwd=ROOT, capture_output=True, text=True, errors='replace')
+    if test.returncode or 'MJSWAKE_SCRIPT' not in test.stdout:
         return []
     import gate
     if not Path(gate.WAKE).is_file():
@@ -820,6 +821,7 @@ def code_portable_finish(pending):
         raise
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
+    extra += wait_script_input(sha, command)
     # m7-toollayers1: one --input per content-addressed tool layer (MJS sends a name it already holds no more), beside the
     # thin bundle's base and submodule folders (m7-thinbundle1) and the --game-data route (m7-farmgamedata1)
     args = ['mjs', 'run', '--portable', '--game-data', '--image', image_tag(), *opts,
