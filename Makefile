@@ -341,7 +341,7 @@ pc:
 # pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
 # each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
 # replays at each scale (tools/pc/scale_play.py; needs the disc; SCALE_PLAY_ARGS: its arguments).
-.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-scaleplay-test pc-vk-scaleplay pc-vk-smoothedges-test
+.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-scaleplay-test pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges
 pc-vk-scaleplay-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -353,6 +353,9 @@ pc-vk-smoothedges-test:
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
 	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_smoothedges.py $(PYTEST_ARGS)
+# pc-vk-smoothedges: the game's captured frames and replays (tools/pc/smooth_edges.py; needs the disc; SMOOTH_ARGS: its arguments).
+pc-vk-smoothedges: pc-vk-game
+	$(PC_VK_ENV) $(PYTHON) tools/pc/smooth_edges.py $(SMOOTH_ARGS)
 pc-vk-scaleplay: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
 pc-vk-select-test:

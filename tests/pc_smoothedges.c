@@ -13,13 +13,20 @@
  *   limit           the option's factor, its reason and its lines at the scales 1 to 8, and the picture above 4
  *   room            a device with room for the picture at N and not at 2N
  *   alloc MODE      a failed memory allocation planted at each allocation in turn (MODE once: that one; from: it and all later)
+ *   scenes DIR N K FILE...   captured frames of the game (tools/pc/smooth_edges.py makes and judges them): each replayed at scale N,
+ *                   drawn K times larger, shown in a window of N times its size, which is written to DIR/NAME-N-K.ppm; with K = 0 the
+ *                   flat mask instead, DIR/NAME-mask.pgm (scene_mask). Compiled with -DBEFORE it runs on the code before the option
+ *   cost N K PASSES FILE...   the milliseconds a captured frame takes, drawn and shown (tools/pc/smooth_edges.py cost)
  *   random A B      orders A..A+B-1: the option, the scale, the renderer and the window's size changed at random between frames */
 #define main scaleplay_main
 #include "pc_scaleplay.c"
 #undef main
 
+#ifndef BEFORE
 #include "../src/pc/features/smooth_edges.h"
+#endif
 
+#ifndef BEFORE
 #define ORDERS_STEPS 24u
 
 /* the renderer drawing at n x k, shown at n: what the option asks for */
@@ -511,16 +518,272 @@ static void case_random(u32 first, u32 count) {
     printf("random: %u orders, %u steps, %u with the option on, %u on the original renderer\n", count, steps, on, soft);
 }
 
+#endif /* BEFORE */
+
+/* ---- scenes ------------------------------------------------------------------------------------------------------------- */
+
+/* what a replay does with the polygons that are not flat pictures: draw them, or put one of two colours where they are */
+enum { AS_DRAWN, PAINT_A, PAINT_B };
+
+/* A flat picture among the polygons, decided here from the command alone: one colour, four corners on two columns and two lines. */
+static int flat_quad(const u32 *w, u32 count) {
+    const u32 c = w[0] >> 24, step = c & 4u ? 2u : 1u;
+    s32 x[4], y[4];
+    u32 i;
+
+    if (!(c & 8u) || (c & 16u) || count < 1 + 4 * step) {
+        return 0;
+    }
+    for (i = 0; i < 4; i++) {
+        x[i] = (s16)(w[1 + i * step] & 0xFFFFu);
+        y[i] = (s16)(w[1 + i * step] >> 16);
+    }
+    return (x[0] == x[2] && x[1] == x[3] && y[0] == y[1] && y[2] == y[3] && x[0] != x[1] && y[0] != y[2])
+           || (x[0] == x[1] && x[2] == x[3] && y[0] == y[2] && y[1] == y[3] && x[0] != x[2] && y[0] != y[1]);
+}
+
+static u32 drawing_mode;    /* the last E1h, a textured polygon's page put into it as the hardware does */
+
+/* the polygon as one opaque colour over its whole outline; the page a textured one sets stays set for what follows */
+static void paint(const u32 *w, u32 count, u32 colour) {
+    const u32 c = w[0] >> 24, tex = (c >> 2) & 1u, gouraud = (c >> 4) & 1u, corners = c & 8u ? 4u : 3u, step = 1u + tex + gouraud;
+    u32 out[5], i;
+
+    CHECK(count >= 1 + corners * step - gouraud, "a polygon %02X of %u words", c, count);
+    out[0] = CMD(c & 8u ? 0x28 : 0x20, colour);
+    for (i = 0; i < corners; i++) {
+        out[1 + i] = w[1 + i * step];
+    }
+    (void)gpu_select_gp0(out, 1 + corners);
+    if (tex) {
+        drawing_mode = (drawing_mode & ~0x9FFu) | ((w[2 + step] >> 16) & 0x9FFu);
+        (void)gpu_select_gp0(&drawing_mode, 1);
+    }
+}
+
+/* one GPUSCN02 file of one scene (the layout: src/pc/gpusoft/playscenes.c) through the sink switch */
+static void play_scene(const char *path, int how) {
+    FILE *f = fopen(path, "rb");
+    u8 *data;
+    u32 *words, count, at, scene_polys = 0;
+    size_t size, pos;
+    long n;
+
+    CHECK(f != NULL && fseek(f, 0, SEEK_END) == 0 && (n = ftell(f)) > 24 && fseek(f, 0, SEEK_SET) == 0, "%s cannot be read", path);
+    size = (size_t)n;
+    data = malloc(size);
+    CHECK(data != NULL && fread(data, 1, size, f) == size, "%s cannot be read", path);
+    fclose(f);
+#define LE32(p) ((u32)(p)[0] | (u32)(p)[1] << 8 | (u32)(p)[2] << 16 | (u32)(p)[3] << 24)
+    CHECK(memcmp(data, "GPUSCN02", 8) == 0 && LE32(data + 8) == 1, "%s is not one captured scene", path);
+    pos = 14 + ((size_t)data[12] | (size_t)data[13] << 8) + 4;
+    CHECK(pos + 4 <= size, "%s is cut short", path);
+    count = LE32(data + pos);
+    pos += 4;
+    CHECK((size - pos) == (size_t)count * 4, "%s: %u words announced, %zu bytes left", path, count, size - pos);
+    words = malloc(((size_t)count + 1) * 4);
+    CHECK(words != NULL, "memory");
+    for (at = 0; at < count; at++) {
+        words[at] = LE32(data + pos + (size_t)at * 4);
+    }
+    gpu_select_reset();
+    drawing_mode = 0xE1000000u;
+    for (at = 0; at < count;) {
+        const u32 head = words[at++], len = head & 0xFFFFFFu, kind = head >> 24;
+        u32 i;
+
+        CHECK(kind <= 4 && len <= count - at, "%s: a bad chunk at word %u", path, at - 1);
+        if (kind == 0 && len != 0) {
+            const u32 c = words[at] >> 24;
+            const int polygon = c >= 0x20 && c <= 0x3F;
+
+            if (c == 0xE1) {
+                drawing_mode = words[at];
+            }
+            if (polygon && !flat_quad(words + at, len)) {
+                scene_polys++;
+            }
+            if (how != AS_DRAWN && polygon && !flat_quad(words + at, len)) {
+                paint(words + at, len, how == PAINT_A ? 0x0000FFu : 0xFF0000u);
+            } else {
+                if (polygon && (c & 4u)) {
+                    drawing_mode = (drawing_mode & ~0x9FFu) | ((words[at + 2 + (c & 16u ? 3u : 2u)] >> 16) & 0x9FFu);
+                }
+                (void)gpu_select_gp0(words + at, len);
+            }
+        } else if (kind == 2 && len != 0) {
+            (void)gpu_select_gp0(words + at, len);
+        } else if (kind == 1) {
+            for (i = 0; i < len; i++) {
+                gpu_select_gp1(words[at + i]);
+            }
+        } else if (kind == 3) {
+            for (i = 0; i < len; i++) {
+                (void)gpu_select_gpuread();
+            }
+        }
+        at += len;
+    }
+    free(words);
+    free(data);
+    pc_display_area(&area);
+    CHECK(!area.blank && !area.depth24 && area.w >= 256 && area.h >= 200, "%s: the display is %ux%u", path, area.w, area.h);
+    printf("scenes: %s %ux%u, %u polygons of the scene\n", path, area.w, area.h, scene_polys);
+}
+
+static void write_file(const char *path, const char *head, const u8 *data, size_t size) {
+    FILE *f = fopen(path, "wb");
+
+    CHECK(f != NULL && fputs(head, f) >= 0 && fwrite(data, 1, size, f) == size && fclose(f) == 0, "%s cannot be written", path);
+}
+
+/* The pixels of the original picture that a polygon of the scene reaches in any way: those that change with the colour painted
+ * where those polygons are, on the original renderer. 255 there, and on the eight pixels around one (at a larger scale an edge
+ * may reach a sample of the next pixel); 0: flat, drawn by nothing but flat pictures. */
+static void scene_mask(const char *path, const char *out) {
+    static u8 a[PC_DISPLAY_RGB_MAX], b[PC_DISPLAY_RGB_MAX], mask[PC_DISPLAY_RGB_MAX / 3];
+    char head[64];
+    u32 x, y, n = 0;
+
+    to_mode(GPU_SELECT_SOFT);
+    play_scene(path, PAINT_A);
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, a, sizeof(a)) == area.w * area.h * 3, "the picture");
+    play_scene(path, PAINT_B);
+    CHECK(pc_display_rgb(gpu_select_vram(), &area, b, sizeof(b)) == area.w * area.h * 3, "the picture");
+    memset(mask, 0, sizeof(mask));
+    for (y = 0; y < area.h; y++) {
+        for (x = 0; x < area.w; x++) {
+            const size_t i = (size_t)y * area.w + x;
+            u32 xx, yy;
+
+            if (memcmp(a + i * 3, b + i * 3, 3) != 0) {
+                for (yy = y ? y - 1 : 0; yy <= y + 1 && yy < area.h; yy++) {
+                    for (xx = x ? x - 1 : 0; xx <= x + 1 && xx < area.w; xx++) {
+                        mask[(size_t)yy * area.w + xx] = 255;
+                    }
+                }
+            }
+        }
+    }
+    for (x = 0; x < area.w * area.h; x++) {
+        n += mask[x] != 0;
+    }
+    snprintf(head, sizeof(head), "P5\n%u %u\n255\n", area.w, area.h);
+    write_file(out, head, mask, (size_t)area.w * area.h);
+    printf("scenes: mask %s: %u of %u pixels belong to the scene\n", path, n, area.w * area.h);
+}
+
+static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) {
+    PcVideo *v = NULL;
+    int i;
+
+    for (i = 0; i < count; i++) {
+        const char *slash = strrchr(files[i], '/'), *base = slash ? slash + 1 : files[i], *dot = strrchr(base, '.');
+        const int len = dot ? (int)(dot - base) : (int)strlen(base);
+        char out[512], head[64];
+        u8 *shown;
+        u32 w = 0, h = 0, p;
+
+        if (k == 0) {
+            snprintf(out, sizeof(out), "%s/%.*s-mask.pgm", dir, len, base);
+            scene_mask(files[i], out);
+            continue;
+        }
+        if (v == NULL) {
+            to_mode(GPU_SELECT_VULKAN);
+            v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+#ifdef BEFORE
+            CHECK(k == 1, "the code before the option draws nothing larger");
+            to_scale(n);
+#else
+            to_picture(n, k);
+#endif
+        }
+        play_scene(files[i], AS_DRAWN);
+        resize((int)(area.w * n), (int)(area.h * n));
+        CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == area.w * area.h * 3, "the picture");
+        for (p = 0; p < 2; p++) {       /* twice: the first picture of all moves the renderer onto the window's device */
+            const PcVideoArea at = {area.x, area.y};
+
+            if (p == 1) {
+                play_scene(files[i], AS_DRAWN);
+            }
+            pc_video_set_area(v, &at);
+            CHECK(pc_video_present(v, native_rgb, area.w, area.h, err, sizeof(err)) == 0, "%s", err);
+        }
+        CHECK(pc_video_direct(v) == n, "%s: direct %u at scale %u", files[i], pc_video_direct(v), n);
+        shown = copy_shown(v, &w, &h);
+        CHECK(w == area.w * n && h == area.h * n, "%s: a window of %ux%u", files[i], w, h);
+        for (p = 0; p < w * h; p++) {
+            memmove(shown + (size_t)p * 3, shown + (size_t)p * 4, 3);
+        }
+        snprintf(out, sizeof(out), "%s/%.*s-%u-%u.ppm", dir, len, base, n, k);
+        snprintf(head, sizeof(head), "P6\n%u %u\n255\n", w, h);
+        write_file(out, head, shown, (size_t)w * h * 3);
+        free(shown);
+    }
+    if (v != NULL) {
+        pc_video_close(v);
+    }
+}
+
+#ifndef BEFORE
+/* The time of a frame as the player waits for it: the captured frame's commands drawn, the picture shown and the graphics device
+ * idle. The capture's three frames of lead are drawn with it, the same at every setting. */
+static void case_cost(u32 n, u32 k, u32 passes, char **files, int count) {
+    PcVideo *v;
+    double all = 0;
+    int i;
+
+    CHECK(passes >= 1, "no passes");
+    to_mode(GPU_SELECT_VULKAN);
+    v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+    pc_video_keep_shown(0);
+    to_picture(n, k);
+    for (i = 0; i < count; i++) {
+        u32 p;
+        Uint64 t0 = 0;
+        double ms;
+
+        for (p = 0; p < passes + 3; p++) {      /* three to warm up */
+            PcVideoArea at;
+
+            if (p == 3) {
+                t0 = SDL_GetTicksNS();
+            }
+            play_scene(files[i], AS_DRAWN);
+            if (p == 0) {
+                resize((int)(area.w * n), (int)(area.h * n));
+            }
+            CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == area.w * area.h * 3, "the picture");
+            at.x = area.x;
+            at.y = area.y;
+            pc_video_set_area(v, &at);
+            CHECK(pc_video_present(v, native_rgb, area.w, area.h, err, sizeof(err)) == 0 && pc_video_direct(v) == n, "%s", err);
+        }
+        ms = (double)(SDL_GetTicksNS() - t0) / 1e6 / passes;
+        all += ms;
+        printf("cost: scale %u smooth edges %s %s: %.3f ms a frame\n", n, k > 1 ? "on" : "off", files[i], ms);
+    }
+    printf("cost: scale %u smooth edges %s on %s: %.3f ms a frame over all captures\n", n, k > 1 ? "on" : "off", gpu_vk_device_name(), all / count);
+    pc_video_close(v);
+}
+#endif
+
 int main(int argc, char **argv) {
     const char *name = argc >= 2 ? argv[1] : "";
 
-    if (strcmp(name, "flat") == 0 && argc == 3) case_flat((u32)atoi(argv[2]));
+    if (strcmp(name, "scenes") == 0 && argc >= 6) case_scenes(argv[2], (u32)atoi(argv[3]), (u32)atoi(argv[4]), argv + 5, argc - 5);
+#ifndef BEFORE
+    else if (strcmp(name, "cost") == 0 && argc >= 6) case_cost((u32)atoi(argv[2]), (u32)atoi(argv[3]), (u32)atoi(argv[4]), argv + 5, argc - 5);
+    else if (strcmp(name, "flat") == 0 && argc == 3) case_flat((u32)atoi(argv[2]));
     else if (strcmp(name, "shrink") == 0 && argc == 3) case_shrink((u32)atoi(argv[2]));
     else if (strcmp(name, "memory") == 0) case_memory();
     else if (strcmp(name, "limit") == 0) case_limit4();
     else if (strcmp(name, "room") == 0) case_room();
     else if (strcmp(name, "alloc") == 0 && argc == 3) case_smooth_alloc(argv[2]);
     else if (strcmp(name, "random") == 0 && argc == 4) case_random((u32)atoi(argv[2]), (u32)atoi(argv[3]));
+#endif
     else {
         (void)scaleplay_main;
         CHECK(0, "no case \"%s\"", name);

@@ -23,6 +23,7 @@ mutate() {
     grep -Fq "$3" build/mutation.log
     echo "V9 mutation $1 caught"
 }
+if [[ ${1:-} != captures ]]; then
 build_scale
 build/pc/pc_vkscale
 mutate sprite 's/t.flags |= FLAG_SPRITE;/t.flags |= 0u;/' 'image[i] == native'
@@ -45,6 +46,7 @@ shader_fault() {
 shader_fault lone 's/lone = (v_mode/lone = nativePass \&\& (v_mode/' 'image[i] == native[k]'
 shader_fault palette '/^        uint t = lookup(uv);/a\        if (!nativePass && sprite && ((v_flags >> 4) & 3u) < 2u) discard;' 'image[i] == base[k]'
 build_scale
+fi
 make pc-vk-game
 capture() {
     "$python" tools/pc/game_run.py --timeout 240 --log "build/$1.log" "${@:3}" -- \
@@ -77,6 +79,7 @@ capture items pass:2140 "${menu[@]}" --press pass:1980 DOWN,6 --press pass:2060 
 capture parts pass:2140 "${menu[@]}" --press pass:1980 DOWN,6 --press pass:2020 DOWN,6 --press pass:2060 CROSS,6
 capture options pass:2140 "${menu[@]}" --press pass:1980 UP,6 --press pass:2020 UP,6 --press pass:2060 CROSS,6
 scenes=(build/pc/vkcmp/scenes.bin build/{title,stage,street,talk,items,parts,options,map,shop}.scn)
+if [[ ${1:-} == captures ]]; then exit 0; fi
 build/pc/pc_vkscale "${scenes[@]}"
 if compgen -G '/dev/dri/renderD*' >/dev/null || [[ -e /dev/nvidia0 ]]; then
     env -u VK_ICD_FILENAMES -u VK_DRIVER_FILES build/pc/pc_vkscale "${scenes[@]}"
