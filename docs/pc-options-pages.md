@@ -14,8 +14,9 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 * **Buttons.** The game never sees L2 or R2 on this screen. On a new page it sees only Start, Triangle, L1 and R1, so leaving the screen and
   turning to another START page are the game's own doing. A button held while the page turns counts once it has been let go. The pad's
   buffer is the only game memory written, besides the sound queue (the game's cursor and change sounds, `0x81` and `0x82`).
-* **Mouse.** Not used here yet. The design's left button as Cross needs the input layer's per-pass call (`pc_input_pass`), which no game run
-  makes so far; it comes with the mouse aiming feature.
+* **Mouse.** In control scheme 2.0 the mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
+  owner is the menu while the screen is up (`input_screen` in `pc_main.c`). A button still held when the screen closes does nothing until it
+  is pressed again. In scheme 1.0 the mouse does nothing here unless it is bound.
 * **Picture.** The game's page keeps waiting underneath. Its windows are translucent, and so are ours, so on a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.

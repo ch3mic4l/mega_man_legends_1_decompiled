@@ -53,6 +53,10 @@ static int is_open(void) {
     return text_shown() && (Game_work[0] == START_MENU || Title_task_rec.b.state == TITLE_OPTIONS);
 }
 
+int pc_options_screen_up(void) {
+    return is_open();
+}
+
 static int takes_buttons(void) {
     return (Moji_work[0].flags & SLOT_WAITS) != 0 && MOJI_SCRIPT_CMD(&Moji_work[0])->op == ANSWER_COMMAND;
 }

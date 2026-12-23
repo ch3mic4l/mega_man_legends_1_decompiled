@@ -198,6 +198,7 @@
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
 #include "../features/skip/skip.h"
+#include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
@@ -306,8 +307,8 @@ static void close_audio(void) {
 }
 
 /* Skip cutscene's view of the program (features/skip/skip.h). It reads the 2.0 actions itself unless the aim's pass start does. */
-static int input_latched;                /* on_aim_pass is installed */
-static int skip_window;
+static int input_latched;                /* on_aim_pass is installed: control scheme 2.0 (change_scheme) */
+static int skip_window, skip_prompt_up;
 
 static int skip_ok_held(void) {
     if (!input_latched) pc_input_pass();
@@ -318,7 +319,9 @@ static u16 skip_ok_bits(void) {
     return skip_window ? pc_input_ok_bits() : pc_pad_mask() & PC_PAD_CROSS;
 }
 
+/* In scheme 2.0 the owner is asked again before every input (poll_input_owner), here first so that nothing older counts for the prompt. */
 static void skip_prompt(int up) {
+    skip_prompt_up = up;
     pc_input_set_screen(up ? PC_INPUT_TEXT : PC_INPUT_PLAY);
 }
 
@@ -342,11 +345,6 @@ static void on_skip_option(int before, int now) {
 static void on_mash_option(int before, int now) {
     (void)before;
     pc_mash_text_enable(now);
-}
-
-static void on_run_shoot_option(int before, int now) {
-    (void)before;
-    pc_run_shoot_set(now);
 }
 
 static int usage(const char *why) {
@@ -419,7 +417,6 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     }
     pc_fsr1_install();
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
-    pc_option_on_change(PC_OPT_RUN_AND_SHOOT, on_run_shoot_option);
     pc_option_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
@@ -733,9 +730,64 @@ static void on_feature_pass(const PcPassEvent *ev) {
 /* 2.0 aim (--aim-2.0; src/pc/features/aim/aim.h): its handlers, and the top of each pass, where the features take the pass's input */
 static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, pc_aim_shot_pitch, pc_aim_manual, pc_aim_player_placed};
 
+static PcInputSettings look_defaults = {100, 100, 0, 0};
+extern MojiSlot Moji_work[];
+
+static PcInputScreen input_screen(void) {
+    if (Game_work[0] != 3 || pc_options_screen_up()) return PC_INPUT_MENU;    /* the title's Options screen is in state 3 */
+    if (skip_prompt_up) return PC_INPUT_TEXT;
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    /* Player_step_input takes port 1 only on the live, unscripted path.
+     * A radio line does not interrupt it. A question does need Cross. */
+    for (int i = 0; i < 5; i++) {
+        u32 flags = Moji_work[i].flags;
+        if ((flags & (1u << 31)) && ((flags & 0x800) || !(pl->f00 & pl->f06 & 1) || (pl->fBD & 0x60)))
+            return PC_INPUT_TEXT;
+    }
+    return PC_INPUT_PLAY;
+}
+
+static void poll_input_owner(void) {
+    /* Stage and area loads have no UI of their own. Keep the owner
+     * from the last interactive pass, including on a fresh press. */
+    static PcInputScreen owner = PC_INPUT_MENU;
+    if (Game_work[0] != 1 && Game_work[0] != 2) owner = input_screen();
+    pc_input_set_screen(owner);
+    pc_input_layout(Game_work[0x54]);
+}
+
 static void on_aim_pass(void) {
+    PcInputSettings look = look_defaults;
+    look.mouse_sensitivity = look.mouse_sensitivity * pc_option(PC_OPT_MOUSE_SENSITIVITY) / 5;
+    look.stick_sensitivity = look.stick_sensitivity * pc_option(PC_OPT_STICK_SENSITIVITY) / 5;
+    look.stick_invert_y ^= pc_option(PC_OPT_INVERT_STICK);
+    pc_input_settings(&look);
+    poll_input_owner();
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
     pc_input_pass();
+}
+
+static void change_scheme(int before, int now) {
+    (void)before;
+    pc_input_scheme(now);
+    pc_bindings_refresh();
+    pc_input_set_owner_poll(now ? poll_input_owner : NULL);
+    pc_aim_set(now);
+    input_latched = now;
+    if (now) {
+        pc_hooks_set_aim(&aim_hooks);
+        pc_hooks_set_pass_start(on_aim_pass);
+    } else {
+        pc_hooks_set_aim(NULL);
+        pc_hooks_set_pass_start(NULL);
+        pc_input_settings(&look_defaults);
+        pc_input_set_screen(PC_INPUT_PLAY);
+    }
+}
+
+static void change_run_shoot(int before, int now) {
+    (void)before;
+    pc_run_shoot_set(now);
 }
 
 /* the input observer, once per top of the frame loop, before the frontend's: the scripted presses and the state trace */
@@ -1010,7 +1062,6 @@ int main(int argc, char **argv) {
     int navoid;                     /* how many of out_name a picture file may not be */
     const char *audio_wav = NULL;   /* --audio-wav FILE */
     const char *pad_phase_trace = NULL; /* --pad-phase-trace FILE (opt-in Redux pad-sample boundary, off by default) */
-    int aim20 = 0;                      /* --aim-2.0: 2.0 mouse and right-stick aim, a developer switch until the option table holds its row */
     int no_audio = 0;               /* --no-audio: no device with --window; without --audio-wav, the null sink */
     u32 audio_target = 0;           /* --audio-latency MS as frames, 0 = the default (audio.h) */
     float audio_gain = 1.0f;
@@ -1092,7 +1143,8 @@ int main(int argc, char **argv) {
                 return usage("--frames is not a count of at least 1");
             }
         } else if (strcmp(argv[i], "--aim-2.0") == 0) {
-            aim20 = 1;
+            pc_option_set(PC_OPT_SCHEME, 1);
+            option_given[PC_OPT_SCHEME] = 1;
         } else if (strcmp(argv[i], "--play-timer") == 0) {
             show_timer = 1;
         } else if (strcmp(argv[i], "--ramhash") == 0 && i + 1 < argc) {
@@ -1613,9 +1665,9 @@ int main(int argc, char **argv) {
             if (audio_target == 0 && !no_audio) audio_target = (u32)(user_config.audio_latency * 441u / 10u);
             audio_gain = user_config.mute ? 0.0f : user_config.volume / 100.0f;
         }
-        pc_input_settings(&(PcInputSettings){
+        look_defaults = (PcInputSettings){
             .mouse_sensitivity = user_config.mouse_sensitivity, .stick_sensitivity = user_config.stick_sensitivity,
-            .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y});
+            .mouse_invert_y = user_config.mouse_invert_y, .stick_invert_y = user_config.stick_invert_y};
         if (!disc_option) {
             if (user_config.disc[0] == 0) {
                 /* one line: what was found (a new settings file, or one without a disc), where it is, what to set, the guide */
@@ -1647,6 +1699,8 @@ int main(int argc, char **argv) {
             return usage("--card2-scratch needs --card2 PATH or an enabled player card 2");
         }
     }
+    pc_option_on_change(PC_OPT_SCHEME, change_scheme);
+    pc_option_on_change(PC_OPT_RUN_AND_SHOOT, change_run_shoot);
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
     if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
@@ -1854,13 +1908,6 @@ int main(int argc, char **argv) {
     }
     skip_window = fe_opts.window;
     pc_option_on_change(PC_OPT_SKIP_CUTSCENES, on_skip_option);  /* here, so that its handler stands in front of the Options pages' */
-    if (aim20) {
-        /* off: no handler and no pass start, so the hooks of the game code return at once */
-        pc_hooks_set_aim(&aim_hooks);
-        pc_aim_set(1);
-        pc_hooks_set_pass_start(on_aim_pass);
-        input_latched = 1;
-    }
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);
         pc_spu_observe_keys(on_sound_key);
