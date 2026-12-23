@@ -1047,6 +1047,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-rowproofp3afix1 r1: tools/rowproof.py, tests/test_rowproof.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-rowproofp3a r1: tools/rowproof.py, tests/test_rowproof.py | released |
 | effect-keys | m7-effectkeys20afix1 r1: include/pc_hooks.h src/main/world_draw.c src/main/model_tables.c src/main/shadow.c src/main/*.c src/ovl/*/*.c src/pc/features/interp/keys.c src/pc/features/interp/keys.h tests/interp_elements.c tests/interp_elements_game.py tests/test_interp_elements.py tests/interp_keys_game.py tests/test_elemcensus.py tools/pc/elemcensus.py tools/orch/mergetests.py docs/design-2.0/interpolation.md docs/design-2.0/element-sites.md docs/commands/pc.md (fix round: an element's identity, never its count; PC_HOOK lines only in game C), local test: lane tip (orchestrator); tests/interp_keys.c tests/test_interp_keys.py docs/commands.md | released |
+| effect-keys | m7-effectkeys20afix2 r1: tests/interp_keys_game.py tests/test_interp_keys.py tools/pc/release_check.py tests/test_release_check.py docs/design-2.0/interpolation.md (fix round 2: the last entry of every scene judged by the release check's own rules; no change under src/), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
