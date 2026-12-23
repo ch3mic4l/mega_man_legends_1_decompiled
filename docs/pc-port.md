@@ -2412,7 +2412,8 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
   too, but writes nothing to the config.
 
 Tests: `tests/test_options_menu.py` (the model over the real table), `tests/test_options_screen.py` (the running game, with and without the
-pages; needs the disc).
+pages; needs the disc). Its twin test plays with random buttons from fixed seeds and never opens the screen: on every pass the game's memory and the
+picture on show must be the same with the pages and with `--no-options-pages`. `MML_TWIN_PASSES=16000` makes the runs longer.
 
 ## FSR 1
 

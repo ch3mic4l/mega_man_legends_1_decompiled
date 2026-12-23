@@ -58,12 +58,12 @@ def moment(press):
     return kind, [int(n) for n in at.split("+")]
 
 
-def play(game, home, presses, *options, frames=4800, card="--no-card1"):
-    """One headless player run with a home folder of its own; returns what the probe printed."""
+def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}):
+    """One headless player run with a home folder of its own, and `more` in its environment; returns what the probe printed."""
     home.mkdir(parents=True)
     script = home / "presses"
     script.write_text("\n".join(sorted(presses, key=moment)) + "\n")
-    env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")}
+    env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), **more}
     if "OPTIONS_SHOTS" in env:
         env["OPTIONS_SHOTS"] = str(Path(env["OPTIONS_SHOTS"]) / f"{home.parent.name}-{home.name}")
         os.makedirs(env["OPTIONS_SHOTS"], exist_ok=True)
@@ -251,6 +251,158 @@ def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
         assert cards[name] == cards[off], name
     assert {s["page"] for s in runs["round"].screens} == {"0", "1", "2", "3"}
     assert options(base / "fast") == ["game.fast_loading=on"] and options(base / "five-on") == []
+
+
+# --- the twin test: the Options pages in the program, but never opened, change nothing ---
+#
+# The definition: with the same buttons, a run with the pages and one with --no-options-pages have, on every pass, the same memory at the top of
+# the pass (the whole arena and the scratchpad), the same memory just after the pages' own handler ran (pads_update), the same picture on show and
+# nothing laid over it. No exceptions. Not looked at: the picture memory that is not on show (the back buffer, textures and palettes), what the
+# program keeps outside the game's memory (the disc drive, the sound chip and its clock, the pad), and the wall clock. A difference there is seen
+# only once it reaches the memory or the picture.
+#
+# The buttons are random, from a seed; tests/pc_options_twin.c keeps back only those that would open the screen. A seed is worth something only when
+# its run starts a game, opens the START menu and plays on: of the seeds 1 to 80, 60 open that menu within 3000 passes. These three do it early
+# (passes 975, 1317 and 1260), turn to at least PAGES of its pages and play on for at least PLAY_AFTER passes. The test asserts those two, and
+# GAME_PASSES passes after the title.
+SEEDS = (20, 37, 60)
+PAGES, PLAY_AFTER, GAME_PASSES = 5, 700, 3000
+TWIN_PASSES = int(os.environ.get("MML_TWIN_PASSES", "3700"))
+OPEN_PASSES = 3000
+SUMS = ("ram", "pads", "calls", "picture")
+SCENE = ("mask", "main", "title", "at_title", "step", "scene", "stage", "open")
+
+
+@pytest.fixture(scope="module")
+def twin(tmp_path_factory):
+    out = tmp_path_factory.mktemp("twin")
+    return build_game(out, (ROOT / "tests/pc_options_twin.c").read_text(), ["pc_hook_frame", "pc_hook_pads_update"]), out
+
+
+def twin_rows(path, passes):
+    """The rows of one run: one for each pass, none left out."""
+    rows = []
+    for line in path.read_text().splitlines():
+        sums, scene = (part.split() for part in line.split("|"))
+        rows.append((dict(zip(SUMS, sums[1:], strict=True)), dict(zip(SCENE, scene, strict=True))))
+        assert int(sums[0]) == len(rows), f"{path}: pass {sums[0]} in line {len(rows)}"
+    assert len(rows) == passes, f"{path}: {len(rows)} passes instead of {passes}"
+    return rows
+
+
+def differences(a, b):
+    """Every pass on which two runs differ, with the sums that do, or the buttons."""
+    assert len(a) == len(b)
+    found = [(n, [k for k in SUMS if x[0][k] != y[0][k]] + ["mask"] * (x[1]["mask"] != y[1]["mask"])) for n, (x, y) in enumerate(zip(a, b), 1)]
+    return [(n, what) for n, what in found if what]
+
+
+def twin_run(twin, name, seed, passes, *options, **more):
+    game, out = twin
+    rows = out / f"{name}.rows"
+    play(game, out / name, [], *options, frames=passes, more={"TWIN_SEED": str(seed), "TWIN_ROWS": str(rows), **more})
+    return twin_rows(rows, passes)
+
+
+def visited(rows):
+    """How many passes a run spent in the title's menu, in the START menu and playing, and how many playing after its first START menu."""
+    count = {"title menu": 0, "START menu": 0, "play": 0, "play after START": 0}
+    for _, at in rows:
+        if at["at_title"] == "1":
+            count["title menu"] += at["title"] == "4"
+        elif at["main"] == "4":
+            count["START menu"] += 1
+        elif at["main"] == "3" and at["scene"] == "0":
+            count["play"] += 1
+            count["play after START"] += count["START menu"] != 0
+    return count
+
+
+def too_little(rows):
+    """What a run did not reach of the game, "" if nothing."""
+    count = visited(rows)
+    pages = {at["step"] for _, at in rows if at["at_title"] == "0" and at["main"] == "4"}
+    game = sum(at["at_title"] == "0" for _, at in rows)
+    enough = all(count.values()) and len(pages) >= PAGES and count["play after START"] >= PLAY_AFTER and game >= GAME_PASSES
+    return "" if enough else f"{game} passes after the title, START pages {sorted(pages)}, {count}"
+
+
+def verdict(seed, on, off):
+    """The first pass on which the twins differ and what differs there, "" if they are equal on every pass."""
+    found = differences(on, off)
+    return f"seed {seed}: first differing pass {found[0][0]}: {found[0][1]} ({len(found)} of {len(on)} passes differ); {on[found[0][0] - 1]}" if found else ""
+
+
+def made_up(path, n=6, **changed):
+    """A file of n rows, all alike but for `changed`: {column: value} on row 4."""
+    lines = []
+    for i in range(1, n + 1):
+        row = dict.fromkeys(SUMS + SCENE, "0") | (changed if i == 4 else {})
+        lines.append(" ".join([str(i), *(row[k] for k in SUMS), "|", *(row[k] for k in SCENE)]))
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+@pytest.mark.parametrize("column", [*SUMS, "mask"])
+def test_a_difference_names_the_seed_the_first_pass_and_the_sum(tmp_path, column):
+    plain, other = twin_rows(made_up(tmp_path / "a"), 6), twin_rows(made_up(tmp_path / "b", **{column: "1"}), 6)
+    assert verdict(7, plain, plain) == ""
+    assert verdict(7, plain, other).startswith(f"seed 7: first differing pass 4: ['{column}'] (1 of 6 passes differ)")
+
+
+@pytest.mark.parametrize("lost", [0, 2, 5])
+def test_a_lost_row_is_refused(tmp_path, lost):
+    path = made_up(tmp_path / "a")
+    lines = path.read_text().splitlines()
+    path.write_text("\n".join(lines[:lost] + lines[lost + 1:]) + "\n")
+    with pytest.raises(AssertionError, match="pass"):
+        twin_rows(path, 6)
+
+
+def test_a_cut_row_and_runs_of_two_lengths_are_refused(tmp_path):
+    path = made_up(tmp_path / "a")
+    rows = twin_rows(path, 6)
+    path.write_text(path.read_text()[:-4])
+    with pytest.raises(ValueError):
+        twin_rows(path, 6)
+    with pytest.raises(AssertionError):
+        differences(rows, rows[:5])
+
+
+def test_random_buttons_with_the_screen_closed_change_nothing_on_any_pass(twin):
+    with ThreadPoolExecutor(WORKERS) as pool:
+        runs = {(seed, side): pool.submit(twin_run, twin, f"seed{seed}-{side}", seed, TWIN_PASSES, *([] if side == "on" else ["--no-options-pages"]))
+                for seed in SEEDS for side in ("on", "off")}
+        runs = {key: run.result() for key, run in runs.items()}
+    for seed in SEEDS:
+        on, off = runs[seed, "on"], runs[seed, "off"]
+        assert not verdict(seed, on, off), verdict(seed, on, off)
+        assert not [n for run in (on, off) for n, (_, at) in enumerate(run, 1) if at["open"] != "0"], f"seed {seed}: the screen was opened"
+        assert not too_little(on), f"seed {seed}: the run misses a part of the game: {too_little(on)}"
+        print(f"seed {seed}: {len(on)} passes equal, {len({x['ram'] for x, _ in on})} memories, {len({x['picture'] for x, _ in on})} pictures, "
+              f"{len({at['mask'] for _, at in on})} masks, {visited(on)}")
+
+
+@pytest.mark.parametrize("sum_of", ["ram", "pads", "picture"])
+def test_the_comparison_sees_one_byte_changed_for_one_pass(twin, sum_of):
+    """The first control: a byte of the memory, or of the picture, is another one while that one sum is made."""
+    passes, at = 300, 211
+    with ThreadPoolExecutor(2) as pool:
+        runs = [pool.submit(twin_run, twin, f"poke-{sum_of}-{side}", 1, passes, *more[0], **more[1])
+                for side, more in (("on", ([], {"TWIN_POKE": f"{sum_of}:{at}"})), ("off", (["--no-options-pages"], {})))]
+        assert differences(*[run.result() for run in runs]) == [(at, [sum_of])]
+
+
+def test_the_comparison_sees_the_screen_opened(twin):
+    """The second control: the same random buttons, but the title's Options screen is opened first."""
+    with ThreadPoolExecutor(2) as pool:
+        on, off = [run.result() for run in [pool.submit(twin_run, twin, f"open-{side}", 1, OPEN_PASSES, *more, TWIN_OPEN="1")
+                                            for side, more in (("on", []), ("off", ["--no-options-pages"]))]]
+    opened = [next((n for n, (_, at) in enumerate(run, 1) if at["open"] == "1"), None) for run in (on, off)]
+    found = differences(on, off)
+    print(f"opened on pass {opened}, {len(found)} passes differ, first {found[:1]}")
+    assert opened[0] == opened[1] is not None
+    assert found and found[0][0] >= opened[0] and "picture" in {k for _, what in found for k in what}
 
 
 TWIN = r'''
