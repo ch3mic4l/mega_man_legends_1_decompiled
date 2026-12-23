@@ -772,12 +772,12 @@ static int print_rows(void) {
 static int flicker_wall(u32 scale) {
     static const u32 scene[] = {
         E3(0, 0), E4(1023, 511), E5(-100, 0),
-        CMD(0x20, 0xffffff), XY(-1000, 100), XY(-960, 100), XY(-1000, 140),
+        CMD(0x20, RGB(255, 255, 255)), XY(-1000, 100), XY(-960, 100), XY(-1000, 140),
         E5(0, 256),
-        CMD(0x28, 0xffffff), XY(100, 760), XY(150, 760), XY(100, 780), XY(150, 780),
-        CMD(0x40, 0xffffff), XY(400, 760), XY(400, 780),
-        CMD(0x48, 0xffffff), XY(480, 760), XY(500, 760), XY(500, 780), TERM,
-        CMD(0x20, 0xffffff), XY(600, 100), XY(640, 100), XY(600, 140)
+        CMD(0x28, RGB(255, 255, 255)), XY(100, 760), XY(150, 760), XY(100, 780), XY(150, 780),
+        CMD(0x40, RGB(255, 255, 255)), XY(400, 760), XY(400, 780),
+        CMD(0x48, RGB(255, 255, 255)), XY(480, 760), XY(500, 760), XY(500, 780), TERM,
+        CMD(0x20, RGB(255, 255, 255)), XY(600, 100), XY(640, 100), XY(600, 140)
     };
     const u32 count = sizeof(scene) / sizeof(scene[0]);
     static const u32 probes[][2] = {{950, 105}, {125, 300}, {400, 300}, {500, 300}, {605, 360}};
