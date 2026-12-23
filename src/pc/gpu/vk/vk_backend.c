@@ -3,6 +3,7 @@
 #include "vk_backend.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "gpu_vk.h"
 
