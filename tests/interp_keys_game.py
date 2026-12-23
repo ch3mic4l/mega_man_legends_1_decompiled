@@ -343,6 +343,9 @@ def scene_run(name):
 
     def leg(binary, **pipes):
         # command() writes the press script and, for an entry that plays on a copy of its card, a fresh copy
+        if last.get("card", {}).get("generate"):
+            # The entry makes a card and pc_game refuses an existing --save-card name (exit 2): each leg makes its own.
+            cards[last["id"]].unlink(missing_ok=True)
         cmd = rc.command(last, args, work, cards)
         if "--jev-log" in cmd:
             at = cmd.index("--jev-log")

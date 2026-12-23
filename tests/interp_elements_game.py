@@ -57,7 +57,9 @@ LIMITS = {
         ("billboard", "a0/09"): 13,
         ("shadow", "00/00"): 44, ("shadow", "20/03"): 48, ("shadow", "20/05"): 4, ("shadow", "20/11"): 0,
         ("shadow", "20/1f"): 4, ("shadow", "20/25"): 3, ("shadow", "20/35"): 0, ("shadow", "40/02"): 32,
-        ("shadow", "40/04"): 16, ("shadow", "40/05"): 147, ("shadow", "40/08"): 2, ("shadow", "e0/0d"): 52,
+        ("shadow", "40/04"): 16, ("shadow", "40/05"): 147, ("shadow", "40/08"): 2,
+        # No row for the shadows of kind e0/0d (60 in the run): their place (Shadow_queue_at_ground) declares no part,
+        # so they carry no key now (no_identity) and there is no pair to limit.
         ("sprite", "80/87"): 68, ("stage", "80/87"): 69,
     },
     "death": {
