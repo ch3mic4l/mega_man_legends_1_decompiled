@@ -694,8 +694,8 @@ without the allocator: `src/ovl/st00/ruin_objects.c` and
 count and fails when the list changes.
 
 **Shadows of an earlier pass.** The fight route draws 64 shadows whose record
-was written in an earlier pass (the queue was drawn again without its writers
-running). They get `no_record` and no key; the observer counts them by itself
+was written in an earlier pass (no writer wrote that queue place in the pass
+it was drawn in; which scene does it is not named). They get `no_record` and no key; the observer counts them by itself
 (`shadow_stale=64` in its `N9` line, with `shadow_changed` and
 `queue_unrecorded` for the other two causes, both 0 on the two routes).
 
