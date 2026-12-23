@@ -34,10 +34,15 @@ struct PcFrontend {
     uint64_t last_present, last_cpu;
     int fullscreen;          /* the window, as last seen */
     int unseen, blank;                                   /* the picture is black; for this many vblanks more */
+    int stale;                                           /* and until the game has shown two more pictures than `shows` */
+    u32 shows;
 };
 
-/* after a run unseen both frame buffers hold old pictures: two passes of the game draw them again */
+/* After a run unseen both frame buffers hold old pictures. The game shows one of them once more while it draws the other, then shows that: from
+ * its second change of picture on they are new. A pass that loads can take longer than any fixed time, so the changes are counted; the vblanks
+ * are the least time. */
 #define UNSEEN_BLANK 6
+#define UNSEEN_SHOWS 2
 
 static PcFrontend *active;
 
@@ -266,6 +271,8 @@ void pc_frontend_unseen(PcFrontend *f, int on) {
     if (f != NULL) {
         f->unseen = on;
         f->blank = on ? 0 : UNSEEN_BLANK;
+        f->stale = !on;
+        f->shows = gpu_select_shows();
         gpu_select_set_unseen(on);
         pc_audio_set_muted(f->audio, on);
         if (f->video != NULL) {
@@ -520,7 +527,10 @@ static void on_vblank(u32 vblank) {
         pump_window(f);
     } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
-        if (f->unseen || f->blank > 0) {     /* a skip runs: black, whatever the frame buffers hold */
+        if (f->stale && gpu_select_shows() - f->shows >= UNSEEN_SHOWS) {
+            f->stale = 0;
+        }
+        if (f->unseen || f->blank > 0 || f->stale) {     /* a skip runs: black, whatever the frame buffers hold */
             f->blank -= f->blank > 0;
             area.blank = 1;
         }

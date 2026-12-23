@@ -80,6 +80,7 @@ static struct {
     int vk_started;
     int installed;          /* gpu_select_install was called */
     int unseen;             /* gpu_select_set_unseen */
+    u32 shows;              /* gpu_select_shows */
     int reported;           /* the exit report is registered */
     u32 every;
     int comparing;          /* shadow mode: this frame is compared */
@@ -884,6 +885,10 @@ void gpu_select_set_unseen(int on) {
     unseen_place();
 }
 
+u32 gpu_select_shows(void) {
+    return s.shows;
+}
+
 void gpu_select_set_packet_listener(GpuSelectPacketFn before, GpuSelectPacketFn after, void *user) {
     s.packet_before = before;
     s.packet_after = after;
@@ -1671,6 +1676,7 @@ void gpu_select_gp1(u32 word) {
     u32 cmd;
 
     up_cancel(word);
+    s.shows += ((word >> 24) & 0x3Fu) == 0x05u;
     if (s.mode == GPU_SELECT_VULKAN) {
         journal_add(JOURNAL_GP1, &word, 1);
     }

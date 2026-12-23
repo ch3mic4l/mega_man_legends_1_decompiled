@@ -14,6 +14,9 @@
  * SKIP_PLAY=N plays N passes more after the settle time, with buttons from a fixed seed.
  * SKIP_ENDING=over|support|menu|reset|off|fail|quit makes the skip end that way 60 passes after its start, then lets the game run 600 passes
  * (fail: the Vulkan device is lost and the skip goes on, so the run ends as any other).
+ * SKIP_ENDING_AT=N: N passes after its start instead of 60.
+ * SKIP_LENS=1 draws the effect that samples the picture (Effect_draw_radial_mesh, a lens over it) in every pass from the scene's first on: in the
+ * game it is in the last stage's fight only, never in a scene.
  * SKIP_LATE=N watches the first N vblanks of the scene, then asks for the skip: one that begins in its middle.
  * INFO then also has: flag= the unseen flag at the end, flags= how often it was set, lithidden= pictures given out while it was set that
  * were not black, blacks= pictures given out black, blackreads= those of them
@@ -67,6 +70,10 @@ size_t __wrap_pc_display_rgb(const u16 *, const PcDisplayArea *, u8 *, size_t);
 int __wrap_vkback_read(u32, u32, u32, u32, u16 *);
 u32 __wrap_vkback_gp0(const u32 *, u32);
 void __wrap_pc_hook_frame(void);
+extern void __real_Scene_draw_step(void);
+void __wrap_Scene_draw_step(void);
+extern void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h);
+extern s32 Frame_skip_scene_draw[];
 int __wrap_pc_input_ok_held(void);
 u16 __wrap_pc_input_ok_bits(void);
 int __wrap_pc_video_present(PcVideo *, const u8 *, u32, u32, char *, size_t);
@@ -93,7 +100,7 @@ static unsigned hash(const u8 *p, size_t n) {
 }
 
 /* ---- the drawing nobody sees: counters, the trace, forced endings ---- */
-enum { PLAY_SEED = 20261223, ENDING_AT = 60, ENDING_RUN = 600, FRAME_BUFFERS = 320, VRAM_W = 1024, VRAM_H = 512 };
+enum { PLAY_SEED = 20261223, ENDING_RUN = 600, FRAME_BUFFERS = 320, VRAM_W = 1024, VRAM_H = 512 };
 static struct {
     int on, times, in_black;
     unsigned lit_hidden, blacks, black_reads, reads, drawn, submits, syncs, lens;
@@ -102,7 +109,7 @@ static struct {
     int lit;
 } un;
 static FILE *trace;
-static unsigned play_passes, ended_at, late;
+static unsigned play_passes, ended_at, late, ending_at = 60;
 static const char *ending;
 
 static void vk_counts(int sign) {
@@ -199,6 +206,14 @@ static int lens(void) {
         if (r[2] == 0x33 && (r[0] & 1) != 0 && r[3] == 0xFE) return 1;
     }
     return 0;
+}
+
+void __wrap_Scene_draw_step(void) {
+    __real_Scene_draw_step();
+    if (running && Frame_skip_scene_draw[0] == 0 && getenv("SKIP_LENS") != NULL) {
+        Effect_draw_radial_mesh(160, 120, 0xA0, 0xA0);
+        un.lens++;
+    }
 }
 
 static void trace_pass(int scene) {
@@ -482,6 +497,7 @@ void __wrap_pc_hook_frame(void) {
         (seen ? Sce_flag_set : Sce_flag_clear)(0x380 + mode);
         (void)pc_pad_set_source(source);
         ending = getenv("SKIP_ENDING");
+        if (getenv("SKIP_ENDING_AT") != NULL) ending_at = (unsigned)strtoul(getenv("SKIP_ENDING_AT"), NULL, 10);
         late = getenv("SKIP_LATE") != NULL ? (unsigned)strtoul(getenv("SKIP_LATE"), NULL, 10) : 0;
         play_passes = getenv("SKIP_PLAY") != NULL ? (unsigned)strtoul(getenv("SKIP_PLAY"), NULL, 10) : 0;
         if (getenv("SKIP_TRACE") != NULL && (trace = fopen(getenv("SKIP_TRACE"), "w")) == NULL) _Exit(2);
@@ -512,7 +528,7 @@ void __wrap_pc_hook_frame(void) {
         }
         un.lens += (unsigned)lens();
         trace_pass(scene);
-        if (ending != NULL && ended_at == 0 && un.on && pass - skipped >= ENDING_AT) force_ending();
+        if (ending != NULL && ended_at == 0 && un.on && pass - skipped >= ending_at) force_ending();
         if (ended_at != 0 && strcmp(ending, "fail") != 0) {
             if (settle == 0) {
                 settle = pass;

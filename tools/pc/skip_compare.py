@@ -32,7 +32,7 @@ UNTOUCHED = [('boot-title', 'boot'), ('menu-options-cancel', 'boot'), ('reset-at
              ('death-continue-title', 'play'), ('support-save2', 'boot'), ('seg_lake_battle', 'boot'), ('route-attack_robot1', 'boot'),
              ('seg_maingate_fight', 'boot')]
 WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_present', 'pc_skip_start', 'gpu_soft_set_unseen', 'gpu_select_vram',
-         'pc_display_rgb', 'vkback_read', 'vkback_gp0')
+         'pc_display_rgb', 'vkback_read', 'vkback_gp0', 'Scene_draw_step')
 SETTLE = 120            # skip_probe.c: passes between the first walk after a scene and its end or the play
 PLAY = 600
 MODES = {'original': '0', 'vulkan': '1', 'shadow': '2'}     # GpuSelectMode
@@ -183,6 +183,8 @@ def windowed(entry, full, options, work, scene, renderer, tag, skip=1, **probe):
     name = f'skip-{work.name}-{stage}{mode}{late}-{renderer}-{tag}'
     if late:
         probe['SKIP_LATE'] = late
+    if options.lens:
+        probe['SKIP_LENS'] = '1'
     cmd = playable(full, True)
     cmd[cmd.index('--frames') + 1] = str(entry['frames'] + 45000)
     cmd += ['--window', '--jev-record', '--jev-log', f'build/pc/{name}.jev', '--renderer', renderer] + (['--skip-cutscene'] if skip else [])
@@ -251,7 +253,7 @@ def after_settling(run, rows):
     return [row for row in rows if int(row[PASS]) >= first]
 
 
-def unseen(name, scene, runs):
+def unseen(name, scene, runs, lens=False):
     """Rows (what, '' or the difference) for one scene; runs[renderer][arm] = (output, trace), arms skip, drawn (all of it drawn) and watched."""
     out = []
     for renderer, arms in runs.items():
@@ -259,6 +261,8 @@ def unseen(name, scene, runs):
         if bad is None:
             bad = next((f'{arm}: the renderer was mode {run["INFO"]["mode"]}' for arm, (run, _) in arms.items()
                         if run['INFO']['mode'] != MODES[renderer]), None)
+        if bad is None and lens:
+            bad = next((f'{arm}: the lens was never drawn' for arm, (run, _) in arms.items() if run['INFO']['lens'] == '0'), None)
         if bad is not None:
             return [*out, (f'{renderer}: the runs', bad)]
         (skip, rows), (_, drawn), (watched, seen) = arms['skip'], arms['drawn'], arms['watched']
@@ -278,6 +282,13 @@ def unseen(name, scene, runs):
 def against_drawn(rows, drawn):
     why = same_passes(rows, drawn, {'flag': FLAG, 'memory': RAM, 'VRAM': VRAM, 'the window': SHOWN})
     return f'against all drawn: {why}' if why else ''
+
+
+def black_after(run, rows):
+    """Passes from a forced ending to the first picture that is not black (None: none came). The run with everything drawn waits as long, so the
+    comparison with it cannot see a window that stays black too long: this is printed for the reader."""
+    at = int(re.search(r'at pass (\d+)', run['forced'][0])[1])
+    return next((int(row[PASS]) - at for row in rows if int(row[PASS]) > at + 1 and row[SHOWN] != '0' * 16 and row[BLACK] == '0'), None)
 
 
 def ending_verdict(how, run, rows, drawn):
@@ -349,16 +360,20 @@ def main(argv=None):
                     'everything drawn and against watching, pass by pass, and 600 passes of play after each')
     ap.add_argument('--times', action='store_true', help='instead: each scene skipped in the original, Vulkan and shadow mode, one after the other, and where the time goes')
     ap.add_argument('--endings', action='store_true', help='instead: the skip of each scene made to end in every other way, original and Vulkan')
+    ap.add_argument('--ending-at', type=int, default=60, metavar='N', help='with --endings: N passes after the skip began (default 60)')
+    ap.add_argument('--lens', action='store_true', help='with --unseen: the effect that samples the picture drawn in every pass of the scene and after it')
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--timeout', type=float, default=1800)
     a = ap.parse_args(argv)
     scenes = [tuple(s.split(':')) for s in a.scene] if a.scene else SCENES
     if any('@' in scene for _, scene in scenes) and not (a.unseen or a.times or a.endings):
         ap.error('--scene with @N needs --unseen, --times or --endings')
+    if a.lens and not a.unseen:
+        ap.error('--lens needs --unseen')
     link()
     doc, _ = release.load(charged=True)
     entries = {e['id']: e for e in doc['milestones']}
-    options = SimpleNamespace(program=PROGRAM, jobs=a.jobs, timeout=a.timeout, cue=None, chd=None, cd_timing='cpu', stage_setup_charge=True,
+    options = SimpleNamespace(program=PROGRAM, jobs=a.jobs, timeout=a.timeout, cue=None, chd=None, cd_timing='cpu', stage_setup_charge=True, lens=a.lens,
                               exe=release.story_card.MAIN_EXE)
     if a.untouched is not None:
         scenes = [row for row in UNTOUCHED if not a.untouched or row[0] in a.untouched]
@@ -406,7 +421,7 @@ def main(argv=None):
     if a.endings:
         def ending(item):
             (name, scene), renderer, how, draw = item
-            return windowed(entries[name], commands[name], options, work, scene, renderer, how + '-drawn' * draw, SKIP_ENDING=how, SKIP_TRACE='1',
+            return windowed(entries[name], commands[name], options, work, scene, renderer, how + '-drawn' * draw, SKIP_ENDING=how, SKIP_ENDING_AT=str(a.ending_at), SKIP_TRACE='1',
                             **({'SKIP_DRAW': '1'} if draw else {}))
         todo = [(s, r, how) for s in scenes for r in ('original', 'vulkan') for how in ENDINGS if (r, how) != ('original', 'fail') and how != 'support']
         todo += [(SUPPORT_SCENE, r, 'support') for r in ('original', 'vulkan')]
@@ -416,7 +431,7 @@ def main(argv=None):
             for ((name, scene), renderer, how), (run, rows), (_, drawn) in zip(todo, runs, runs):
                 why = ending_verdict(how, run, rows, drawn)
                 bad += why != ''
-                print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {renderer} ending {how}: {why or "quit with it on" * (how == "quit") or f"the flag is off, the picture is back, {len(rows)} passes as with all drawn"}'
+                print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {renderer} ending {how}: {why or "quit with it on" * (how == "quit") or f"the flag is off, the picture is back, {len(rows)} passes as with all drawn, the first picture {black_after(run, rows)} passes after it"}'
                       f' {run if isinstance(run, str) else run.get("forced")}', flush=True)
         return 1 if bad else 0
 
@@ -433,7 +448,7 @@ def main(argv=None):
             done = dict(zip(todo, pool.map(one, todo)))
         for name, scene in scenes:
             runs = {r: {arm: done[(name, scene), r, arm] for arm in arms} for r in ('original', 'vulkan')}
-            for what, why in unseen(name, scene, runs):
+            for what, why in unseen(name, scene, runs, a.lens):
                 bad += why != ''
                 print(f'skip_compare: {"FINDING" if why else "PASS"} {scene} ({name}) {what}{": " + why if why else ""}', flush=True)
             for renderer, by_arm in runs.items():

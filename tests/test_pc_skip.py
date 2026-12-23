@@ -403,6 +403,8 @@ def test_a_picture_after_an_ending_that_lacks_something_is_a_finding(how, run, h
 def test_a_run_on_another_renderer_is_a_finding():
     arms = {arm: (info(), rows()) for arm in ("skip", "drawn", "watched")}
     assert "the renderer was mode 0" in skip_compare.unseen("m", "00/01", {"vulkan": arms})[0][1]
+    none = {arm: ({**info(), "INFO": {**info()["INFO"], "lens": "9" if arm != "drawn" else "0"}}, rows()) for arm in arms}
+    assert skip_compare.unseen("m", "00/01", {"original": none}, True) == [("original: the runs", "drawn: the lens was never drawn")]
     assert skip_compare.unseen("m", "00/01", {"original": {**arms, "watched": ("exit 1: x", None)}}) == [("original: the runs", "watched: exit 1: x")]
 
 
