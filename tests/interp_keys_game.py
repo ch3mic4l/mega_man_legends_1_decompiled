@@ -248,6 +248,25 @@ def measure():
             judge()
         except (ValueError, KeyError, AssertionError) as error:
             print("measure-refused", what, repr(error)[:600])
+    census = os.environ.get("N9_CENSUS")
+    if census:
+        # name=press:end,... : the other-route observer on each (side by side), only to see which route holds which scenes.
+        runs = []
+        for item in census.split(","):
+            name, rest = item.split("=")
+            press, end = rest.rsplit(":", 1)
+            out = open(f"build/census-{name}.out", "wb")
+            runs.append((name, out, subprocess.Popen(
+                ["build/audit2", "--chd", "disks/us/MEGAMAN_LEGENDS.chd", "--no-card1", "--no-audio", "--frames",
+                 str(int(end)+1), "--press-file", press, "--jev-log", f"build/census-{name}.jev", "--jev-step", "1",
+                 "--jev-from", "1", "--jev-end-pass", end], stdout=out, stderr=subprocess.DEVNULL)))
+        for name, out, process in runs:
+            print("census-exit", name, process.wait())
+            out.close()
+            output = Path(out.name).read_bytes()
+            elements.LIMITS.setdefault(name, {})
+            attempt("census " + name, lambda: elements.require(output, name, measure=True))
+        sys.exit(3)
     _, result = play("audit", Path("config/pc_play_kattelox.press"), END, "measure", stdout=subprocess.PIPE)
     print("measure-exit audit", result.returncode)
     attempt("N8 audit", lambda: require_audit(result.stdout))
