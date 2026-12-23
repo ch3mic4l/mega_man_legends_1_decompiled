@@ -1,4 +1,5 @@
 """tools/filenames.py: generated names stay within 180 bytes, an input MJS could not copy is refused at submit (m7-toolfix20a)."""
+import argparse
 import os
 import random
 import subprocess
@@ -6,6 +7,8 @@ import sys
 from pathlib import Path
 
 import pytest
+import _pytest.config
+import _pytest.terminal
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "tools" / "mjs"), str(ROOT / "tools" / "pc" / "win")]
@@ -805,6 +808,7 @@ q = checksummary.shlex.quote
 COMMANDS += [(f"bash -ec {q(t)}", None) for t in PLAIN] + [(f"bash -ec {q(t)}", why) for t, why in REFUSED]
 COMMANDS += [(f"bash -c {q(FULL)}", None), (f"bash -o pipefail -ec {q('make; ' + FULL + ' 2>&1 | tail -3')}", None),
              (f"bash -c {q('make; ' + FULL)}", "without `set -e`"), (f"bash -c {q('make && ' + FULL)}", "without `set -e`"),
+             (f"bash -c {q(chr(39) + 'set -e' + chr(39) + '; ' + FULL + '; make')}", "without `set -e`"),
              (f"bash -ec {q(FULL)} a", "cannot be read"), (f"bash a.sh {FULL}", "cannot be read"), (f"xargs {FULL}", "cannot be read"),
              (f"./game/entry.sh {TIP} bash -ec {q(FALLBACK)} snapshot-fallback {FULL}", None),
              (f"./game/entry.sh {TIP} bash -ec {q('git fetch origin ' + TIP + chr(10) + FALLBACK)} snapshot-fallback bash -ec {q(PLAIN[6])}", None),
@@ -833,27 +837,71 @@ def test_the_fallback_wrapper_is_the_one_run_py_writes():
     assert """'.venv/bin/python configure.py --version us', *FALLBACK_EXPECTED, 'exec "$@"']""" in (ROOT / "tools/mjs/run.py").read_text()
 
 
-def test_bash_agrees_that_an_accepted_script_ran_all_it_claims(tmp_path):
-    """Random scripts run by the real bash with stub programs: what the reader accepts ran every file it claims when it exits 0, and
-    exits non-zero when any one of its commands fails."""
+@pytest.fixture
+def bash(tmp_path):
+    """bash(FLAG, SCRIPT, FAIL) -> (exit status, the files its stub programs got): real bash; the program that gets the file FAIL fails."""
     stub = tmp_path / "bin"
     stub.mkdir()
     for name in ("pytest", "other"):
         (stub / name).write_text('#!/bin/sh\necho "$1" >> log\n[ "$1" != "$FAIL" ]\n')
         (stub / name).chmod(0o755)
 
-    def bash(flag, script, fail=""):
+    def run(flag, script, fail=""):
         (tmp_path / "log").write_text("")
         r = subprocess.run(["bash", flag, script], cwd=tmp_path, env={"PATH": f"{stub}:/usr/bin:/bin", "FAIL": fail}, capture_output=True, timeout=20)
         return r.returncode, (tmp_path / "log").read_text().split()
-    rng, accepted, refused = random.Random(20261222), 0, 0
-    forms = ["pytest {}", "other {}", "TMPDIR=/x pytest {}", "pytest {} 2>&1 | tail -3", "other {} 2>&1 | tail -n 1"] * 4 + [
+    return run
+
+
+# (bash's flag, script with TAIL after one `set`): without TAIL the script is accepted, with it bash loses pytest's failure
+PIPED_SET = [("-ec", f"set -o pipefail TAIL; {FULL} 2>&1 | tail -3"), ("-c", f"set -e TAIL; {FULL}; other a"),
+             ("-c", f"set -euo pipefail TAIL\n{FULL}\nother a"), ("-c", f"set -e; set -o pipefail TAIL; {FULL} 2>&1 | tail -3"),
+             ("-c", f"set -o pipefail TAIL; set -e; {FULL} 2>&1 | tail -3"), ("-c", f"set -o pipefail; set -e TAIL; {FULL}; other a"),
+             ("-c", f"set -e TAIL; set -o pipefail; {FULL}; other a")]
+
+
+@pytest.mark.parametrize("tail", ["2>&1 | tail -3", "2>&1|tail -n 1"])
+@pytest.mark.parametrize("flag,script", PIPED_SET)
+def test_a_piped_set_sets_nothing(tmp_path, monkeypatch, capsys, bash, flag, script, tail):
+    plain, piped = script.replace(" TAIL", ""), script.replace("TAIL", tail)
+    assert bash(flag, plain, "tests/test_x.py")[0] != 0 and bash(flag, piped, "tests/test_x.py")[0] == 0       # what bash does
+    assert not any(r.gaps for r in pytestargs.runs_of(["bash", flag, plain]))
+    command, why = f"bash {flag} {q(piped)}", "a `set` in a pipeline sets nothing"
+    assert why in pytestargs.runs_of(["bash", flag, piped])[0].why()
+    name = checksummary.check_name(command)                                         # naming, coverage: it is no pytest check
+    assert name != checksummary.check_name(FULL) and not checksummary.covers(FULL, command) and not checksummary.covers(FULL, name)
+    args = summary_args(tmp_path, monkeypatch, "pytest test_x")                     # record
+    job = {"state": "done", "exit": 0, "id": "1", "cmd": command}
+    assert checksummary.write_record(tmp_path, "m7-x-r1", FULL, job, "1 passed", TIP, "job") == 2
+    assert why in capsys.readouterr().err
+    path = historical(tmp_path, 1, "pytest test_x", FULL, 0)                        # summary, of an older writer's record
+    assert checksummary.main(args) == 0
+    path.write_text(path.read_text().replace("# label", f"# command: {checksummary.script_line(command)}\n# label"))
+    capsys.readouterr()
+    assert checksummary.main(args) == 1
+    out = capsys.readouterr().out
+    assert "GAP" in out and why in out
+    monkeypatch.setattr(checksummary.subprocess, "run", lambda *a, **kw: pytest.fail("child started"))           # run
+    assert checksummary.main(["run", "--tree", str(tmp_path), "--task", "m7-x-r1", "--check", FULL, "--", "bash", flag, piped]) == 2
+    assert why in capsys.readouterr().err
+
+
+def test_bash_agrees_that_an_accepted_script_ran_all_it_claims(bash):
+    """Random scripts run by the real bash with stub programs: what the reader accepts ran every file it claims when it exits 0, and
+    exits non-zero when any one of its commands fails."""
+    rng, accepted, refused, piped_sets = random.Random(20261222), 0, 0, 0
+    forms = ["pytest {}", "other {}", "TMPDIR=/x pytest {}", "pytest {}", "other {}"] * 4 + [
         "! pytest {}", "(pytest {})", "if pytest {}; then true; fi", "exit", "echo ';' pytest {}", "# pytest {}", "pytest {} | cat", "cd ."]
-    for _ in range(1000):
+    tail = lambda odds: rng.choice([" 2>&1 | tail -3", " 2>&1 | tail -n 1"]) if rng.random() < odds else ""      # after ANY command
+    for _ in range(2000):
         ids = [f"tests/test_{i}.py" for i in range(rng.randint(1, 4))]
-        script = rng.choice(["", "", "set -e\n", "set -o pipefail\n", "set -euo pipefail; ", "set +e; "])
+        script = ""
+        for _ in range(rng.choice([0, 1, 1, 2])):
+            piped = tail(.3)
+            piped_sets += bool(piped)
+            script += rng.choice(["set -e", "set -o pipefail", "set -o pipefail", "set -euo pipefail", "set +e"]) + piped + rng.choice(["; ", "\n"])
         for i, one in enumerate(ids):
-            script += (rng.choice(["; ", "\n", " && ", "; ", "\n", " && ", " || ", " & "]) if i else "") + rng.choice(forms).format(one)
+            script += (rng.choice(["; ", "\n", " && ", "; ", "\n", " && ", " || ", " & "]) if i else "") + rng.choice(forms).format(one) + tail(.3)
         flag = rng.choice(["-c", "-ec", "-ec"])
         runs = pytestargs.runs_of(["bash", flag, script])
         if not runs or any(r.gaps for r in runs):
@@ -864,11 +912,13 @@ def test_bash_agrees_that_an_accepted_script_ran_all_it_claims(tmp_path):
         assert rc == 0 and log == ids and {f for r in runs for f in r.files} <= set(log), script
         for one in ids:
             assert bash(flag, script, one)[0] != 0, (script, one)
-    assert accepted > 60 and refused > 60, (accepted, refused)
+    assert accepted > 60 and refused > 60 and piped_sets > 200, (accepted, refused, piped_sets)
 
 
 TWICE = [("-k alpha", "-k beta"), ("-kalpha", "-k=beta"), ("-m alpha", "-m beta"), ("--lfnf all", "--lfnf=none"), ("--lf", "--last-failed"),
          ("--sw", "--stepwise"), ("-n 2", "--numprocesses=4"), ("--tb short", "--tb=long"), ("--maxfail=1", "--maxfail 2"),
+         ("--junitxml=a.xml", "--junit-xml=b.xml"), ("--junitxml a.xml", "--junitxml=b.xml"), ("-x", "--maxfail=2"), ("--exitfirst", "--maxfail 2"),
+         ("-s", "--capture=fd"), ("-l", "--no-showlocals"), ("-q", "--verbosity=2"), ("--verbose", "--verbosity 0"),
          ("MML_A=1", "MML_A=2"), ("TMPDIR=/a", "TMPDIR=/b")]
 
 
@@ -903,10 +953,82 @@ def test_an_option_or_setting_written_twice_is_a_gap(tmp_path, monkeypatch, caps
 
 
 @pytest.mark.parametrize("one,two", [("--deselect a", "--deselect b"), ("--ignore a", "--ignore=b"), ("--ignore-glob a", "--ignore-glob b"),
-                                     ("-p no:xdist", "-p no:randomly"), ("-q", "-q"), ("-x", "-x")])
+                                     ("-p no:xdist", "-p no:randomly"), ("-q", "-q"), ("-x", "-x"),
+                                     ("-q", "--verbose"), ("-x", "--exitfirst"), ("-l", "--showlocals"), ("--ff", "--failed-first"), ("-s", "-s")])
 def test_an_option_pytest_collects_may_be_repeated(one, two):
     a, b = f"{FULL} {one} {two}", f"{FULL} {two} {one}"
     assert not pytestargs.scope_of(a).gaps and checksummary.check_name(a) == checksummary.check_name(b) and checksummary.covers(a, b)
+
+
+def pytest_parser():
+    """The parser of the installed pytest with its installed plugins (xdist), whatever the running pytest was started with."""
+    config = _pytest.config.get_config()
+    config.pluginmanager.load_setuptools_entrypoints("pytest11")
+    return config._parser.optparser
+
+
+# argparse's and pytest's own classes of an option -> how it is stored; a class that is not here fails the comparison
+STORES = {argparse._StoreAction: "once", argparse._AppendAction: "repeat", argparse._CountAction: "count", _pytest.terminal.MoreQuietAction: "count",
+          **{c: "constant" for c in (argparse._StoreConstAction, argparse._StoreTrueAction, argparse._StoreFalseAction)}}
+
+
+def table_faults(table, actions):
+    """Where TABLE (pytestargs.OPTIONS) and the parser's ACTIONS disagree."""
+    of, out = {spelling: a for a in actions for spelling in a.option_strings}, []
+    for option, (_kind, rule, _identity, how) in table.items():
+        a = of.get(option)
+        store = a and STORES.get(type(a))
+        if not a:
+            out.append(f"{option}: pytest does not know it")
+        elif not store or a.nargs not in (None, 0):
+            out.append(f"{option}: a kind this test does not know: {type(a).__name__}, nargs {a.nargs}")
+        elif how != (f"={a.const}" if store == "constant" else store) or (rule is None) != (a.nargs == 0 or store == "count"):
+            out.append(f"{option}: the table says {how}, pytest {store} {a.const}")
+    known = [o for o in table if o in of]
+    return out + [f"{a} {b}: one option in {'pytest' if of[a].dest == of[b].dest else 'the table'} only" for i, a in enumerate(known)
+                  for b in known[i + 1:] if (of[a].dest == of[b].dest) != (table[a][2] == table[b][2])]
+
+
+def test_the_option_table_is_pytests_own():
+    assert table_faults(pytestargs.OPTIONS, pytest_parser()._actions) == []
+
+
+@pytest.mark.parametrize("option,change,says", [
+    ("--junit-xml", {2: "--junit-xml"}, "--junitxml --junit-xml: one option in pytest only"), ("-x", {2: "-x"}, "-x --maxfail: one option in pytest only"),
+    ("--tb", {2: "--color"}, "--tb --color: one option in the table only"), ("-k", {3: "repeat"}, "-k: the table says repeat, pytest once"),
+    ("--ignore", {3: "once"}, "--ignore: the table says once, pytest repeat"), ("-v", {3: "=True"}, "-v: the table says =True, pytest count"),
+    ("--no-showlocals", {3: "=True"}, "--no-showlocals: the table says =True"), ("--tb", {1: None}, "--tb: the table says once"),
+    ("--frobnicate", {}, "--frobnicate: pytest does not know it"), ("--debug", {}, "--debug: a kind this test does not know"),
+    ("--help", {}, "--help: a kind this test does not know"), ("--strict", {}, "--strict: a kind this test does not know")])
+def test_a_wrong_option_table_is_found(option, change, says):
+    row = list(pytestargs.OPTIONS.get(option, ("same", None, option, "=True")))
+    for i, value in change.items():
+        row[i] = value
+    assert any(f.startswith(says) for f in table_faults({**pytestargs.OPTIONS, option: tuple(row)}, pytest_parser()._actions))
+
+
+# two ways to write every option of the table, by hand
+TWO = {**{o: (o, o) for o in """-q --quiet -v --verbose -s -l --showlocals --no-showlocals --no-header --no-summary --full-trace --cache-clear
+          --disable-warnings --disable-pytest-warnings --ff --failed-first --nf --new-first -x --exitfirst --lf --last-failed --sw --stepwise --sw-skip
+          --stepwise-skip""".split()},
+       **{o: (f"{o}=1", f"{o}=2") for o in """--verbosity --basetemp --junitxml --junit-xml --durations --durations-min -n --numprocesses
+          --maxprocesses --maxfail -k -m --deselect --ignore --ignore-glob""".split()},
+       "--tb": ("--tb=short", "--tb=long"), "--color": ("--color=yes", "--color=no"), "--capture": ("--capture=fd", "--capture=sys"),
+       "--show-capture": ("--show-capture=no", "--show-capture=all"), "-r": ("-ra", "-rs"), "--dist": ("--dist=load", "--dist=loadfile"),
+       "-p": ("-pno:xdist", "-pno:randomly"), "--lfnf": ("--lfnf=all", "--lfnf=none"),
+       "--last-failed-no-failures": ("--last-failed-no-failures=all", "--last-failed-no-failures=none")}
+
+
+def test_two_options_whose_order_matters_to_pytest_are_a_gap():
+    """Every pair of options, parsed by pytest itself in both orders: when the results differ, the pair is a gap."""
+    parser, differ = pytest_parser(), 0
+    parsed = lambda *words: {k: sorted(v) if isinstance(v, list) else v for k, v in vars(parser.parse_args(words)).items()}
+    assert TWO.keys() == pytestargs.OPTIONS.keys()
+    for a, b in ((TWO[x][0], TWO[y][1]) for x in TWO for y in TWO):
+        if parsed(a, b) != parsed(b, a):
+            differ += 1
+            assert "is written twice" in pytestargs.scope_of(f"{FULL} {a} {b}").why(), (a, b)
+    assert differ > 40, differ
 
 
 @pytest.mark.parametrize("name", ["PYTEST_ADDOPTS", "PYTEST_PLUGINS"])

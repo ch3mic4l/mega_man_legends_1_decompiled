@@ -1,6 +1,7 @@
 """What a pytest command line runs, for tools/checksummary.py (m7-evidnamep3afix1): the ONE table of the arguments it knows.
 
-OPTIONS gives every known option its class and its value rule; a target is a word that is no option and no option's value:
+OPTIONS gives every known option its class, its value rule, its identity and how pytest stores it; a target is a word that is no
+option and no option's value:
 
   same    changes nothing about which tests run or what a pass means (`-q`, `--tb=short`, `-n 4`): not kept
   stop    `-x`, `--exitfirst`, `--maxfail=N`: the run ends at a failure. A green run stopped nowhere, so it is the full run. A red
@@ -9,8 +10,9 @@ OPTIONS gives every known option its class and its value rule; a target is a wor
           identity, its file name and its coverage
   target  a file, a `FILE::NODE` or a directory: kept likewise
 
-Everything else is a gap that names the word: another option, a value an option does not take, an option pytest stores once or a
-variable written twice (the last one wins, so the order would matter), `@FILE`, `--`, an unbalanced quote,
+Everything else is a gap that names the word: another option, a value an option does not take, an option pytest stores once (in
+any of its spellings, and `-x` with `--maxfail`, `-s` with `--capture`: one identity) or a variable written twice (the last one
+wins, so the order would matter), `@FILE`, `--`, an unbalanced quote,
 `-o` / `-c` / PYTEST_ADDOPTS / PYTEST_PLUGINS (they can bring any option). `--ff` / `--nf` only reorder a full run. A `VAR=value`
 in front of pytest can change what runs, so it is kept as a selection written `env:VAR=value`, but for the SAME_ENV names.
 
@@ -18,7 +20,8 @@ Spec: pytest 9.1 `--help`, pytest-xdist 3.8, and argparse for the word forms: `-
 `-k VALUE` and clusters (`-qx`, `-xk VALUE`); a value word that starts with `-` and has no space is an error there, a gap here.
 
 A `bash -c` script is read only when it is plain (runs_of): one command, or commands joined by a line end, `;` or `&&` under
-`set -e` / `bash -e`, each `VAR=value ... PROGRAM ARGUMENTS`, with `2>&1 | tail -N` after it only under pipefail. All else is a gap.
+`set -e` / `bash -e`, each `VAR=value ... PROGRAM ARGUMENTS`, with `2>&1 | tail -N` after it only under pipefail, and never after
+a `set`. All else is a gap.
 Tests: tests/test_filenames.py."""
 import posixpath
 import re
@@ -27,28 +30,37 @@ from dataclasses import dataclass, field
 
 FLAG, ANY, INT = None, r"(?s).+", r"\d+"
 
-# option: (class, value rule: FLAG = takes none, else a pattern the whole value matches, the name it is kept under)
+# how pytest stores an option: the last value wins, each value is collected, each one counts, or a flag's constant (`=True`)
+ONCE, REPEAT, COUNT, TRUE = "once", "repeat", "count", "=True"
+
+# option: (class, value rule: FLAG = takes none, else a pattern the whole value matches, identity, how it is stored). Options of one
+# identity set one thing in pytest (its `dest`), whatever their spelling; a selection is kept under it.
+# tests/test_filenames.py compares every row with the installed pytest's own parser.
 OPTIONS = {
-    **{o: ("same", FLAG, o) for o in (
-        "-q", "--quiet", "-v", "--verbose", "-s", "-l", "--showlocals", "--no-showlocals", "--no-header", "--no-summary",
-        "--full-trace", "--disable-warnings", "--disable-pytest-warnings", "--cache-clear", "--ff", "--failed-first", "--nf", "--new-first")},
-    **{o: ("same", ANY, o) for o in ("--tb", "--color", "--basetemp", "--junitxml", "--junit-xml", "--capture", "--show-capture")},
-    **{o: ("same", r"-?\d+", o) for o in ("--verbosity",)},
-    "-r": ("same", r"[A-Za-z]+", "-r"),
-    "--durations": ("same", INT, "--durations"), "--durations-min": ("same", r"\d+(?:\.\d+)?", "--durations-min"),
-    "-n": ("same", r"\d+|auto|logical", "-n"), "--numprocesses": ("same", r"\d+|auto|logical", "-n"),
-    "--maxprocesses": ("same", INT, "--maxprocesses"),
-    "--dist": ("same", r"no|load|loadscope|loadfile|loadgroup|worksteal", "--dist"),
-    "-p": ("same", r"no:(?:cacheprovider|xdist|randomly)", "-p"),          # another plugin, or `no:python`, can change what runs
-    "-x": ("stop", FLAG, "-x"), "--exitfirst": ("stop", FLAG, "-x"), "--maxfail": ("stop", INT, "--maxfail"),
-    "-k": ("select", ANY, "-k"), "-m": ("select", ANY, "-m"),
-    **{o: ("select", ANY, o) for o in ("--deselect", "--ignore", "--ignore-glob")},
-    "--lf": ("select", FLAG, "--lf"), "--last-failed": ("select", FLAG, "--lf"),
-    "--lfnf": ("select", r"all|none", "--lfnf"), "--last-failed-no-failures": ("select", r"all|none", "--lfnf"),
-    "--sw": ("select", FLAG, "--sw"), "--stepwise": ("select", FLAG, "--sw"),
-    "--sw-skip": ("select", FLAG, "--sw-skip"), "--stepwise-skip": ("select", FLAG, "--sw-skip"),
+    **{o: ("same", FLAG, "--verbosity", COUNT) for o in ("-q", "--quiet", "-v", "--verbose")},
+    "--verbosity": ("same", r"-?\d+", "--verbosity", ONCE),
+    "-s": ("same", FLAG, "--capture", "=no"), "--capture": ("same", ANY, "--capture", ONCE),
+    "-l": ("same", FLAG, "-l", TRUE), "--showlocals": ("same", FLAG, "-l", TRUE), "--no-showlocals": ("same", FLAG, "-l", "=False"),
+    **{o: ("same", FLAG, o, TRUE) for o in ("--no-header", "--no-summary", "--full-trace", "--cache-clear")},
+    **{o: ("same", FLAG, "--disable-warnings", TRUE) for o in ("--disable-warnings", "--disable-pytest-warnings")},
+    "--ff": ("same", FLAG, "--ff", TRUE), "--failed-first": ("same", FLAG, "--ff", TRUE),
+    "--nf": ("same", FLAG, "--nf", TRUE), "--new-first": ("same", FLAG, "--nf", TRUE),
+    **{o: ("same", ANY, o, ONCE) for o in ("--tb", "--color", "--basetemp", "--show-capture")},
+    "--junitxml": ("same", ANY, "--junitxml", ONCE), "--junit-xml": ("same", ANY, "--junitxml", ONCE),
+    "-r": ("same", r"[A-Za-z]+", "-r", ONCE),
+    "--durations": ("same", INT, "--durations", ONCE), "--durations-min": ("same", r"\d+(?:\.\d+)?", "--durations-min", ONCE),
+    "-n": ("same", r"\d+|auto|logical", "-n", ONCE), "--numprocesses": ("same", r"\d+|auto|logical", "-n", ONCE),
+    "--maxprocesses": ("same", INT, "--maxprocesses", ONCE),
+    "--dist": ("same", r"no|load|loadscope|loadfile|loadgroup|worksteal", "--dist", ONCE),
+    "-p": ("same", r"no:(?:cacheprovider|xdist|randomly)", "-p", REPEAT),   # another plugin, or `no:python`, can change what runs
+    "-x": ("stop", FLAG, "--maxfail", "=1"), "--exitfirst": ("stop", FLAG, "--maxfail", "=1"), "--maxfail": ("stop", INT, "--maxfail", ONCE),
+    "-k": ("select", ANY, "-k", ONCE), "-m": ("select", ANY, "-m", ONCE),
+    **{o: ("select", ANY, o, REPEAT) for o in ("--deselect", "--ignore", "--ignore-glob")},
+    "--lf": ("select", FLAG, "--lf", TRUE), "--last-failed": ("select", FLAG, "--lf", TRUE),
+    "--lfnf": ("select", r"all|none", "--lfnf", ONCE), "--last-failed-no-failures": ("select", r"all|none", "--lfnf", ONCE),
+    "--sw": ("select", FLAG, "--sw", TRUE), "--stepwise": ("select", FLAG, "--sw", TRUE),
+    "--sw-skip": ("select", FLAG, "--sw-skip", TRUE), "--stepwise-skip": ("select", FLAG, "--sw-skip", TRUE),
 }
-REPEATS = ("-p", "--deselect", "--ignore", "--ignore-glob")    # pytest collects these; of any other value or selection the last wins
 SAME_ENV = ("TMPDIR", "PYTHONDONTWRITEBYTECODE", "PYTHONUNBUFFERED")
 ENV_OPTIONS = ("PYTEST_ADDOPTS", "PYTEST_PLUGINS")          # these bring options of their own: always a gap
 ASSIGN_RE = re.compile(r"(?s)([A-Za-z_]\w*)=(.*)")
@@ -166,14 +178,14 @@ def _target(scope, word, command, names):
 
 def parse(args, env=(), command=False):
     """The Scope of pytest's arguments ARGS. COMMAND: real words of a command line, where a check's short names are no paths."""
-    scope, names, once = Scope(), set(), set()
+    scope, names, written = Scope(), set(), {}      # written: identity -> the first (option, how it is stored)
     for e in env:
         _env(scope, e, names)
     args, i = list(args), 0
 
     def take(option, attached, whole):
         """Record OPTION with its ATTACHED value (or None); returns how many further words it used."""
-        kind, rule, kept = OPTIONS[option]
+        kind, rule, identity, how = OPTIONS[option]
         used = 0
         if rule is FLAG:
             if attached is not None:
@@ -186,17 +198,18 @@ def parse(args, env=(), command=False):
                 return 0
             attached, used = args[i + 1], 1
         typed = f"{whole} {attached}" if used else whole
-        twice = kept in once
-        if (rule is not FLAG or kind == "select") and kept not in REPEATS:
-            once.add(kept)
+        first, before = written.get(identity, (option, None))
+        written.setdefault(identity, (option, how))
+        # harmless again: what pytest collects or counts, and a flag that sets the same constant (a selection is kept, so only once)
+        twice = before and (how != before or how == ONCE or kind == "select" and how != REPEAT)
         if rule is not FLAG and not re.fullmatch(rule, attached):
             scope.gaps.append((typed, f"a value of {option} the table does not know"))
         elif twice:
-            scope.gaps.append((f"twice:{typed}", f"{option} is written twice"))
+            scope.gaps.append((f"twice:{typed}", f"{option} is written twice" + (f": {first} sets the same" if first != option else "")))
         elif kind == "stop":
             scope.stops = True
         elif kind == "select":
-            scope.selects.append((kept, attached))
+            scope.selects.append((identity, attached))
         return used
 
     while i < len(args):
@@ -288,7 +301,7 @@ def _is_fallback(setup):
 def _commands(script, errexit, pipefail):
     """The commands of the plain SCRIPT as word lists, or its gap, a (word, why). When such a script exits 0, each of its commands
     ran and passed: none is skipped and no failure is lost."""
-    commands, joins, tailed, at = [[]], [], False, 0
+    commands, joins, tails, at = [[]], [], [False], 0           # tails: whether each command has a `| tail`
     while at < len(script):
         m = BLANK_RE.match(script, at)
         if not m:
@@ -298,11 +311,12 @@ def _commands(script, errexit, pipefail):
             if m["join"]:
                 if commands[-1]:
                     commands.append([])
+                    tails.append(False)
                     joins.append(m["join"])
                 elif m["join"] == "&&" or joins and joins[-1] == "&&":
                     return "&&", "no command beside it"
             elif m["tail"]:
-                tailed = True
+                tails[-1] = True
                 if not commands[-1]:
                     return m.group(), "no command before it"
             else:
@@ -310,16 +324,20 @@ def _commands(script, errexit, pipefail):
         at = m.end()
     if not commands[-1]:
         commands.pop()
+        tails.pop()
         if joins and joins.pop() == "&&":
             return "&&", "no command beside it"
-    while commands and (m := SET_RE.fullmatch(" ".join(commands[0]))):
+    # a quoted `'set -e'` is one word and no `set`
+    while commands and " " not in "".join(commands[0]) and (m := SET_RE.fullmatch(" ".join(commands[0]))):
+        if tails[0]:
+            return f"{m.group()} | tail", "a `set` in a pipeline sets nothing in the script's own shell"
         errexit, pipefail = errexit or "e" in m[1], pipefail or bool(m[2])
-        commands, joins = commands[1:], joins[1:]
+        commands, joins, tails = commands[1:], joins[1:], tails[1:]
     if len(commands) > 1 and not errexit:
         return "the script", "several commands without `set -e`: a failure of one is lost"
     if "&&" in joins and set(joins[joins.index("&&"):]) != {"&&"}:
         return "&&", "a command after the `&&` list: `set -e` ignores a failure inside the list"
-    if tailed and not pipefail:
+    if any(tails) and not pipefail:
         return "| tail", "without `set -o pipefail` a failure is lost"
     return commands
 
