@@ -734,7 +734,10 @@ while it is off: [precise-lookup.md](precise-lookup.md), "The side table").
 A listener's pixels (`gpu_select_write_rect`: the button pictures) are no input of the game, but the picture has them: they
 are kept as an upload under no mask bit, at the place where the renderer got them, before the command whose report the
 listener answered (m7-precisejoin20a). A list drawn again is heard by no listener, and none is drawn again in shadow
-mode while a recorder holds the software GPU's pixels (`gpu_select_hold_soft_pixels`).
+mode while a recorder holds the software GPU's pixels (`gpu_select_hold_soft_pixels`). A listener must not write between two
+pieces of one upload: the Vulkan side writes an upload whole at its end, over such a picture, while the list would hold
+the picture on top. Nothing does today: `LoadImage` (`src/pc/psyq/libgpu.c`) sends its pieces in one loop, and the reports
+come with the upload's command and behind its last word.
 
 **What a frame is.** A frame begins right after a GP1(05h) word (the display start: the game's flip) and ends with the
 next one. The definition is by the picture: *drawing list N again onto the VRAM as it was when frame N began gives the
@@ -811,7 +814,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record (done, m7-precise20a: [precise-lookup.md](precise-lookup.md); every stage's share is P1's, and the note names P5's goal) |
 | P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged |
 | P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
-| P5 | The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
+| P5 | **Done (m7-precisewriters20a, joined in m7-precisejoin20a).** The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
 | P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
 
 ### Order and what can run in parallel
