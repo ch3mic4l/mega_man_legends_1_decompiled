@@ -117,6 +117,8 @@ static struct {
     void *watch_user;
     const u32 *watch_source;        /* the words of the ordering-table packet the call in hand came in, or NULL (a libgpu call) */
     int watch_live;                 /* the call in hand is the game's input (not a frame list drawn again) */
+    GpuSelectExactFn exact_fn;      /* gpu_select_draw_exact: NULL (the default), nobody is asked */
+    void *exact_user;
     GpuSelectStats stats;
     Row rows[256][SCOPE_COUNT];
 } s;
@@ -1484,6 +1486,13 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
             if (e != NULL) {
                 memcpy(e->record, record, sizeof(record));
             }
+            if (s.exact_fn != NULL && s.mode == GPU_SELECT_VULKAN) {    /* plan row P3: this one polygon's exact corners */
+                GpuVkCorner at[4];
+
+                if (s.exact_fn(s.exact_user, words + i, n, record, at)) {
+                    vkback_exact((words[i] & 0x08000000u) != 0 ? 4u : 3u, at);
+                }
+            }
         }
         if (kind_of(cmd) != KIND_NONE) {
             int scope = scope_of(cmd, env);
@@ -1628,6 +1637,11 @@ static u32 vulkan_call(const u32 *words, u32 count, int from_ot) {
     }
     (void)failed();
     return executed;
+}
+
+void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) {
+    s.exact_fn = fn;
+    s.exact_user = fn != NULL ? user : NULL;
 }
 
 void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user) {

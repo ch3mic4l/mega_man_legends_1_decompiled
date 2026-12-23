@@ -119,6 +119,7 @@ void pc_hook_precise_project(const int64_t view[3], int64_t scale, int32_t ir1, 
     memcpy(v->transform, ctrl, sizeof v->transform);
     v->screen = screen;
     for (int i = 0; i < 3; i++) v->input[i] = (int16_t)input[i];
+    v->h = (uint16_t)ctrl[26];      /* H, as RTPS read it for this corner (docs/design-2.0/steady-models.md) */
     pc_history_project(v, ctrl, normal);
     fifo[2].valid = 1;
 }

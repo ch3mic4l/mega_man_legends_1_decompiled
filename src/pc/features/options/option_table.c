@@ -74,6 +74,11 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     /* On with the new renderer (the user's answer GPU-Q3); with the original one it is greyed and so reads as off. */
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker", .help = "",
         TOGGLE, .fallback = 1, .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    /* Greyed by its own test while the original renderer draws or the scale is 1 (src/pc/features/steady_models.c): there it
+     * would do nothing. No `needs`: the Renderer row is a developer switch until it is joined to the table. */
+    [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
+        .help = "3D shapes stop wobbling when the camera turns.",
+        TOGGLE, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
         CHOICE(scalings), .setting = "[display] fit", .built = PC_OPTION_LATER},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",

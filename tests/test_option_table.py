@@ -32,6 +32,7 @@ ROWS = {
     "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
     "graphics.frame_rate": ("30|60", "30", "Graphics", "Frame rate", "now"),
     "graphics.fix_flicker": ("off|on", "on", "Graphics", "Fix flicker", "now"),
+    "graphics.steady_models": ("off|on", "off", "Graphics", "Steady models", "now"),
     "graphics.scaling": ("4:3|integer|stretch", "4:3", "Graphics", "Scaling", "now"),
     "graphics.filter": ("nearest|linear", "nearest", "Graphics", "Filter", "now"),
     "game.run_and_shoot": ("off|on", "off", "Game", "Run and shoot", "on close"),
@@ -42,7 +43,7 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-IN_USE = ("game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler")
+IN_USE = ("game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler", "graphics.steady_models")
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
