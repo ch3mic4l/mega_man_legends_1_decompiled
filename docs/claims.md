@@ -1041,6 +1041,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-bindings20afix2 r1: m7-bindings20afix2 r1: `docs/claims.md` (own row), `tools/extentlint.py` (`text_pointers` and its helpers only), `tests/test_extentlint.py`, `docs/commands/lints.md` (the extentlint row); local test: lane tip (orchestrator) | released |
 | evid-name | m7-evidnamep3afix1 r1: tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md; local test: lane tip (orchestrator); tools/pytestargs.py | released |
 | lane4 | m7-evidnamep3a r1: tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md | released |
+| evid-name | m7-evidnamep3afix2 r1: tools/pytestargs.py, tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
