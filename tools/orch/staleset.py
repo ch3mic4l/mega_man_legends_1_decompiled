@@ -37,11 +37,12 @@ import cfgoverlay  # noqa: E402
 
 DEFAULT_UNIT = "servbot-dispatch"
 DEFAULT_CONFIG = "config/servbot.yaml"
-SHA_RE = re.compile(r"^[0-9a-f]{40}$")
+REV_TS_RE = re.compile(r"^([1-9][0-9]*) ([0-9a-f]{40})$")
 UNIX_TS_RE = re.compile(r"^@([1-9][0-9]*)$")
 PID_RE = re.compile(r"^[1-9][0-9]*$")
 
 # Closed lists of accepted systemd states (Contract Matrix (f)).
+LOADED_STATES = ("loaded",)
 RUNNING_STATES = ("active",)
 RUNNING_SUBSTATES = ("running",)
 INACTIVE_STATES = ("inactive", "deactivating", "failed")
@@ -84,7 +85,7 @@ def _read_service(unit, runner=_run_cmd):
     """Query systemd for `unit` -> ServiceInfo. Raises ValueError on any error or unexpected state."""
     cmd = [
         "systemctl", "--user", "show", unit, "--timestamp=unix",
-        "-p", "ActiveState", "-p", "SubState", "-p", "MainPID", "-p", "ExecMainStartTimestamp",
+        "-p", "LoadState", "-p", "ActiveState", "-p", "SubState", "-p", "MainPID", "-p", "ExecMainStartTimestamp",
     ]
     try:
         rc, out, err = runner(cmd)
@@ -100,11 +101,15 @@ def _read_service(unit, runner=_run_cmd):
         if "=" not in raw:
             raise ValueError(f"unexpected systemctl line: {raw!r}")
         k, v = raw.split("=", 1)
+        if k in props:
+            raise ValueError(f"duplicate systemctl property: {k!r}")
         props[k] = v
-    required = ("ActiveState", "SubState", "MainPID", "ExecMainStartTimestamp")
+    required = ("LoadState", "ActiveState", "SubState", "MainPID", "ExecMainStartTimestamp")
     missing = [k for k in required if k not in props]
     if missing:
         raise ValueError(f"systemctl missing {', '.join(missing)}")
+    if props["LoadState"] not in LOADED_STATES:
+        raise ValueError(f"service load state {props['LoadState']!r} is not loaded")
     active = props["ActiveState"]
     sub = props["SubState"]
     if active in INACTIVE_STATES:
@@ -126,8 +131,8 @@ def _read_service(unit, runner=_run_cmd):
 
 
 def _git_start_rev(root, start_ts, runner=_run_cmd):
-    """Full 40-char SHA on HEAD's first-parent history at or before `start_ts`."""
-    cmd = ["git", "-C", str(root), "rev-list", "-n", "1", "--first-parent", f"--before=@{start_ts}", "HEAD"]
+    """Full 40-char SHA on HEAD's first-parent history strictly before `start_ts`."""
+    cmd = ["git", "-C", str(root), "rev-list", "-n", "1", "--first-parent", "--timestamp", f"--before=@{start_ts}", "HEAD"]
     try:
         rc, out, err = runner(cmd)
     except (OSError, subprocess.SubprocessError) as e:
@@ -135,9 +140,13 @@ def _git_start_rev(root, start_ts, runner=_run_cmd):
     if rc != 0:
         detail = " ".join((err or out or "").split())[:160]
         raise ValueError(f"git rev-list exit {rc}" + (f": {detail}" if detail else ""))
-    rev = out.strip()
-    if not SHA_RE.fullmatch(rev):
-        raise ValueError(f"no valid commit at or before @{start_ts} (got {rev!r})")
+    line = out.strip()
+    m = REV_TS_RE.fullmatch(line)
+    if not m:
+        raise ValueError(f"no valid commit at or before @{start_ts} (got {line!r})")
+    commit_ts, rev = int(m.group(1)), m.group(2)
+    if commit_ts >= start_ts:
+        raise ValueError(f"service start @{start_ts} falls in same second as commit {rev[:12]} (@{commit_ts})")
     return rev
 
 
@@ -154,11 +163,22 @@ def _load_start_tracked(root, start_rev, rel_config, runner=_run_cmd):
     return _parse_yaml_mapping(out, f"{start_rev[:12]}:{rel_config}")
 
 
+def _values_equal(a, b):
+    """Type-aware deep equality (in Python True == 1 and False == 0, which YAML treats as distinct)."""
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_values_equal(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_values_equal(x, y) for x, y in zip(a, b))
+    return a == b
+
+
 def _top_level_diff(a, b):
     """Sorted list of top-level keys whose values differ between mappings `a` and `b`."""
     keys = []
     for k in sorted(set(a) | set(b), key=str):
-        if k not in a or k not in b or a[k] != b[k]:
+        if k not in a or k not in b or not _values_equal(a[k], b[k]):
             keys.append(str(k))
     return keys
 
@@ -214,11 +234,14 @@ def check(root, unit=DEFAULT_UNIT, config_rel=DEFAULT_CONFIG, runner=_run_cmd, l
         today_ov_resolved = today_ov_path.resolve() if today_ov_path is not None else None
         today_overlay = None
         ov_mtime_ns = None
+        ov_dir_mtime_ns = None
         if today_ov_path is not None and (today_ov_path.exists() or today_ov_path.is_symlink()):
             today_overlay = cfgoverlay.read_mapping(today_ov_resolved, "overlay")
             if "overlay" in today_overlay:
                 raise cfgoverlay.OverlayError(f"overlay {today_ov_resolved} names an overlay of its own (one level only)")
             ov_mtime_ns = os.stat(today_ov_resolved).st_mtime_ns
+        elif today_ov_path is not None and today_ov_path.parent.exists():
+            ov_dir_mtime_ns = os.stat(today_ov_path.parent).st_mtime_ns
         today_effective = cfgoverlay.effective(config_path)
     except (cfgoverlay.OverlayError, OSError) as e:
         return _unknown(unit, str(e), base_id)
@@ -236,7 +259,11 @@ def check(root, unit=DEFAULT_UNIT, config_rel=DEFAULT_CONFIG, runner=_run_cmd, l
     today_tracked_no_ov = {k: v for k, v in today_tracked.items() if k != "overlay"}
 
     overlay_target_changed = start_ov_resolved != today_ov_resolved
-    overlay_modified = (ov_mtime_ns is not None and ov_mtime_ns > svc.start_ts * 1_000_000_000)
+    start_ns = svc.start_ts * 1_000_000_000
+    overlay_modified = (
+        (ov_mtime_ns is not None and ov_mtime_ns >= start_ns)
+        or (ov_dir_mtime_ns is not None and ov_dir_mtime_ns >= start_ns)
+    )
 
     if overlay_modified or overlay_target_changed:
         tracked_changed = _top_level_diff(start_tracked_no_ov, today_tracked_no_ov)
@@ -255,6 +282,7 @@ def check(root, unit=DEFAULT_UNIT, config_rel=DEFAULT_CONFIG, runner=_run_cmd, l
             "start_rev": start_rev,
             "overlay": str(today_ov_resolved or ""),
             "overlay_mtime_ns": ov_mtime_ns,
+            "overlay_dir_mtime_ns": ov_dir_mtime_ns,
             "today_hash": _hash_mapping(today_effective),
             "changed_keys": keys,
             "overlay_modified": True,

@@ -43,8 +43,9 @@ def _make_repo(tmp_path, tracked_text, overlay_text=None, commit_ts=T0, overlay_
     return repo
 
 
-def _systemctl_out(active="active", sub="running", pid="12345", start_ts=T0 + 10):
+def _systemctl_out(active="active", sub="running", pid="12345", start_ts=T0 + 10, load="loaded"):
     return (
+        f"LoadState={load}\n"
         f"ActiveState={active}\n"
         f"SubState={sub}\n"
         f"MainPID={pid}\n"
@@ -167,7 +168,7 @@ def test_service_restarted_after_change_gives_no_line(tmp_path):
 @pytest.mark.parametrize("ts_val", ["", "n/a", "@0", "Wed 2026-12-23 03:39:52 PST", "@abc"])
 def test_start_time_not_readable(tmp_path, ts_val):
     repo = _make_repo(tmp_path, BASE_YAML, commit_ts=T0)
-    out = f"ActiveState=active\nSubState=running\nMainPID=123\nExecMainStartTimestamp={ts_val}\n"
+    out = f"LoadState=loaded\nActiveState=active\nSubState=running\nMainPID=123\nExecMainStartTimestamp={ts_val}\n"
     res = ss.check(repo, runner=_make_runner((0, out, "")))
     assert res.status == "unknown"
     assert "could not compare" in res.line and "not known" in res.line
@@ -289,7 +290,7 @@ def test_fail_closed_states(tmp_path, fault):
             return None
         runner = _make_runner((0, _systemctl_out(start_ts=T0 + 10), ""), git_override=gtout)
     elif fault == "missing_systemd_prop":
-        runner = _make_runner((0, "ActiveState=active\nSubState=running\nMainPID=123\n", ""))
+        runner = _make_runner((0, "LoadState=loaded\nActiveState=active\nSubState=running\nMainPID=123\n", ""))
 
     res = ss.check(repo, config_rel=config_rel, runner=runner)
     assert res.status == "unknown"
@@ -332,9 +333,10 @@ def test_oracle_uses_git_baseline_not_working_tree(tmp_path):
 # --- Contract matrix (e): Foreign syntax -------------------------------------
 
 @pytest.mark.parametrize("bad_line", [
-    "ActiveState=active\nNOT_A_KV_LINE\nSubState=running\nMainPID=1\nExecMainStartTimestamp=@10\n",
-    "ActiveState=active\nSubState=running\nMainPID=0\nExecMainStartTimestamp=@10\n",
-    "ActiveState=active\nSubState=running\nMainPID=abc\nExecMainStartTimestamp=@10\n",
+    "LoadState=loaded\nActiveState=active\nNOT_A_KV_LINE\nSubState=running\nMainPID=1\nExecMainStartTimestamp=@10\n",
+    "LoadState=loaded\nActiveState=active\nSubState=running\nMainPID=0\nExecMainStartTimestamp=@10\n",
+    "LoadState=loaded\nActiveState=active\nSubState=running\nMainPID=abc\nExecMainStartTimestamp=@10\n",
+    "LoadState=loaded\nLoadState=loaded\nActiveState=active\nSubState=running\nMainPID=1\nExecMainStartTimestamp=@10\n",
 ])
 def test_foreign_syntax_systemd_refused(tmp_path, bad_line):
     repo = _make_repo(tmp_path, BASE_YAML, commit_ts=T0)
@@ -342,12 +344,20 @@ def test_foreign_syntax_systemd_refused(tmp_path, bad_line):
     assert res.status == "unknown"
 
 
-@pytest.mark.parametrize("bad_sha", ["", "abc1234", "A" * 40, "a" * 39, "a" * 40 + "\n" + "b" * 40])
-def test_foreign_syntax_git_sha_refused(tmp_path, bad_sha):
+@pytest.mark.parametrize("bad_rev", [
+    "",
+    "abc1234",
+    f"{T0} {'A' * 40}",
+    f"{T0} {'a' * 39}",
+    f"0 {'a' * 40}",
+    f"{'a' * 40}",
+    f"{T0} {'a' * 40}\n{T0} {'b' * 40}",
+])
+def test_foreign_syntax_git_sha_refused(tmp_path, bad_rev):
     repo = _make_repo(tmp_path, BASE_YAML, commit_ts=T0)
     runner = _make_runner(
         (0, _systemctl_out(start_ts=T0 + 10), ""),
-        git_override=lambda cmd: (0, bad_sha + "\n", "") if "rev-list" in cmd else None,
+        git_override=lambda cmd: (0, bad_rev + "\n", "") if "rev-list" in cmd else None,
     )
     res = ss.check(repo, runner=runner)
     assert res.status == "unknown"
@@ -382,3 +392,51 @@ def test_input_states_overlay_absent_and_target_changed(tmp_path):
     res2 = ss.check(repo, runner=_make_runner((0, _systemctl_out(start_ts=T0 + 10), "")), localtime=time.gmtime)
     assert res2.status == "changed"
     assert "prior overlay values not known" in res2.line
+
+
+# --- Reviewer-question edge cases (same-second, LoadState, deleted overlay, bool/int) ---
+
+@pytest.mark.parametrize("load_state", ["not-found", "masked", "error", "bad-setting", "stub"])
+def test_unloaded_unit_fails_closed_not_inactive(tmp_path, load_state):
+    repo = _make_repo(tmp_path, BASE_YAML, commit_ts=T0)
+    res = ss.check(repo, runner=_make_runner((0, _systemctl_out(active="inactive", sub="dead", pid="0", start_ts=0, load=load_state), "")))
+    assert res.status == "unknown"
+    assert "not known" in res.line
+
+
+def test_same_second_commit_is_unknown_not_same(tmp_path):
+    repo = _make_repo(tmp_path, BASE_YAML, commit_ts=T0)
+    res = ss.check(repo, runner=_make_runner((0, _systemctl_out(start_ts=T0), "")))
+    assert res.status == "unknown"
+    assert "same second" in res.line and "not known" in res.line
+
+
+def test_same_second_overlay_write_is_changed(tmp_path):
+    repo = _make_repo(tmp_path, BASE_YAML, OVERLAY_YAML, commit_ts=T0, overlay_mtime=T0 + 10)
+    res = ss.check(repo, runner=_make_runner((0, _systemctl_out(start_ts=T0 + 10), "")), localtime=time.gmtime)
+    assert res.status == "changed"
+    assert "prior overlay values not known" in res.line
+
+
+def test_deleted_overlay_after_start_is_changed(tmp_path):
+    repo = _make_repo(tmp_path, BASE_YAML, OVERLAY_YAML, commit_ts=T0, overlay_mtime=T0)
+    ov = repo / "config/local/servbot.local.yaml"
+    os.utime(ov.parent, (T0, T0))
+    # Before deletion: same.
+    res0 = ss.check(repo, runner=_make_runner((0, _systemctl_out(start_ts=T0 + 10), "")), localtime=time.gmtime)
+    assert res0.status == "same"
+    # Delete overlay after service start: directory mtime moves past start_ts.
+    ov.unlink()
+    os.utime(ov.parent, (T0 + 50, T0 + 50))
+    res1 = ss.check(repo, runner=_make_runner((0, _systemctl_out(start_ts=T0 + 10), "")), localtime=time.gmtime)
+    assert res1.status == "changed"
+    assert res1.changed_keys == ("overlay",)
+    assert "prior overlay values not known" in res1.line
+
+
+def test_bool_vs_int_change_is_detected(tmp_path):
+    repo = _make_repo(tmp_path, BASE_YAML, commit_ts=T0)
+    (repo / "config/servbot.yaml").write_text(BASE_YAML.replace("enabled: true", "enabled: 1"))
+    res = ss.check(repo, runner=_make_runner((0, _systemctl_out(start_ts=T0 + 10), "")), localtime=time.gmtime)
+    assert res.status == "changed"
+    assert res.changed_keys == ("panes",)
