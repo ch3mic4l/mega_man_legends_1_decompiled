@@ -1,6 +1,7 @@
 /* Driver of tests/test_options_menu.py: the real page model over the real option table and a made-up font. Arguments are steps: `BUTTON` or
  * `BUTTON*N` (held for N passes, then let go), `open`, `draw`; `set:KEY=VALUE` is in force from the start, wherever it stands. Each button step prints every sound it made, then the state. */
 #include "../src/pc/features/options/options_menu.h"
+#include "../src/pc/features/aim/crosshair.h"
 #include "pad.h"
 
 #include <stdio.h>
@@ -67,6 +68,32 @@ static void draw(void) {
     }
 }
 
+/* Composite over transparent black. Report every pixel including the empty border. */
+static void pixels(void) {
+    PcOverlay list;
+    PcOverlayRect shown = {0, 0, 320, 240};
+    u8 canvas[25][25][4] = {0}, image[25 * 25 * 4];
+
+    pc_overlay_clear(&list, NULL);
+    pc_crosshair_mark(&list, (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});
+    for (int i = 0; i < list.count; i++) {
+        PcOverlayRect rect;
+        pc_overlay_item_rect(&list.item[i], &shown, &rect);
+        if (rect.x < 147 || rect.y < 107 || rect.x + rect.w > 172 || rect.y + rect.h > 132) exit(3);
+        pc_overlay_item_draw(&list.item[i].look, 240, rect.w, rect.h, image);
+        for (int y = 0; y < rect.h; y++) {
+            for (int x = 0; x < rect.w; x++) {
+                u8 *src = image + 4 * (y * rect.w + x);
+                u8 *dst = canvas[rect.y + y - 107][rect.x + x - 147];
+                for (int c = 0; c < 4; c++) dst[c] = src[c] + (dst[c] * (255 - src[3]) + 127) / 255;
+            }
+        }
+    }
+    printf("pixels ");
+    for (size_t i = 0; i < sizeof(canvas); i++) printf("%02x", ((u8 *)canvas)[i]);
+    puts("");
+}
+
 int main(int argc, char **argv) {
     char err[256];
 
@@ -82,6 +109,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "open") == 0) {
             pc_options_menu_open();
             state();
+        } else if (strcmp(argv[i], "pixels") == 0) {
+            pixels();
         } else if (strcmp(argv[i], "draw") == 0) {
             draw();
         } else {

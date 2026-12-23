@@ -128,3 +128,28 @@ def test_sample_only_on_crosshair_rows(programs):
         patch = [(i[0], *map(float, i[1:5]), i[5]) for i in items if float(i[2]) >= 188]
         assert patch == ([("2", 244, 188, 24, 24, "32"), ("2", 268, 188, 24, 24, "224"),
                           ("5", 256.5, 188.5, 23, 23, "255")] if index in (4, 5, 6) else [])
+
+
+def test_crosshair_pixels(programs):
+    def compare(args, radius, color, alpha):
+        data, = of(run(programs, "set:controls.scheme=2.0", *args, "pixels"), "pixels")
+        pixels = bytes.fromhex(data)
+        assert len(pixels) == 25 * 25 * 4
+        for i in range(625):
+            a, b = sorted((abs(i % 25 - 12), abs(i // 25 - 12)))
+            expected = (0, 0, 0, 0)
+            if a <= 1 and b <= radius:
+                expected = (0, 0, 0, alpha)
+            if a == 0 and b < radius:
+                expected = (*(int((c * alpha + 127) // 255) for c in color), alpha)
+            got = tuple(pixels[i * 4:i * 4 + 4])
+            assert got == expected, (args, i % 25, i // 25, got, expected)
+
+    compare([], 5, (255, 255, 255), 255)  # join's 11x3 and 9x1 bars, both directions
+    for size in range(1, 11):
+        for opacity in range(10, 101, 10):
+            compare([f"set:controls.crosshair_size={size}", f"set:controls.crosshair_opacity={opacity}"],
+                    size + 1, (255, 255, 255), (opacity * 255 + 50) // 100)
+    for name, rgb in zip("white red orange yellow green cyan blue pink".split(),
+                         (0xffffff, 0xff3030, 0xff9000, 0xfff000, 0x30ff40, 0x00ffff, 0x4070ff, 0xff70c0), strict=True):
+        compare(["set:controls.crosshair_color=" + name], 5, rgb.to_bytes(3, "big"), 255)
