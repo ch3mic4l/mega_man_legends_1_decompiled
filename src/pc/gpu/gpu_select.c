@@ -992,9 +992,9 @@ static void stop_vulkan(void) {
     }
 }
 
-static void (*mode_changed)(GpuSelectMode);
+static GpuModeChanged mode_changed;
 
-void gpu_select_on_mode(void (*changed)(GpuSelectMode)) {
+void gpu_select_on_mode(GpuModeChanged changed) {
     mode_changed = changed;
     if (changed) changed(s.mode);
 }

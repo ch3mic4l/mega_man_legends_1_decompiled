@@ -83,6 +83,7 @@ def cancel_mutant(tmp_path_factory):
 # The faults of the m7-sinkmerge20a r1 review and of the code that closed them (m7-sinkmerge20afix1), one mutant of gpu_select.c
 # each: (the text, what replaces it). Every one must make a case of the three below fail.
 SWITCH_MUTANTS = {
+    "lose-flicker": ("    if (mode_changed) mode_changed(mode);", "    if (mode_changed) mode_changed(mode);\n    gpu_soft_set_offset_wrap(1);"),
     # finding 3: a drawing kind outside "the scope" was never judged
     "kind-not-judged": ("                if (row_outside(cmd, r)) {", "                if (scope == SCOPE_IN && row_outside(cmd, r)) {"),
     # finding 1: the recorder's sink handed the packets to the software GPU, past the switch
@@ -145,8 +146,8 @@ SWITCH_MUTANTS = {
     # ... the box of a polygon taken from the sums of vertex and offset without their wrap to 11 bits (the code before this task's
     # last commit): the town replay's 346 pixels
     "box-without-the-wrap": (
-        "            x = sext11((u32)(sext11(w[i]) + sext11(env[4])));\n"
-        "            y = sext11((u32)(sext11(w[i] >> 16) + sext11(env[4] >> 11)));\n",
+        "            x = drawing_coord(w[i], env[4]);\n"
+        "            y = drawing_coord(w[i] >> 16, env[4] >> 11);\n",
         "            x = sext11(w[i]) + sext11(env[4]);\n            y = sext11(w[i] >> 16) + sext11(env[4] >> 11);\n"),
     "stray-place-turned": ("            u32 x = i % VW, y = i / VW;", "            u32 x = i / VW, y = i % VW;"),
     "unread-end-not-counted": ("        if (!ok) {\n            s.stats.ends_unread++;\n        }", "        if (!ok) {\n        }"),
@@ -690,5 +691,8 @@ def test_the_rectangle_mutants_fail_without_a_driver(switch_mutant, name, line):
 
 
 @vulkan
-def test_flicker_follows_active_renderer_until_chosen(program):
+def test_flicker_follows_active_renderer_until_chosen(program, switch_mutant):
     run(program, "flicker")
+    p = run(switch_mutant("lose-flicker"), "flicker", check=False)
+    print(p.stdout)
+    assert p.returncode == 1 and "!gpu_soft_offset_wrap()" in p.stdout, p.stdout + p.stderr
