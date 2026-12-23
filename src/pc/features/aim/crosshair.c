@@ -93,6 +93,7 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
             previous[i] = (pos[i] - 4 * velocity[i] + 128) >> 8;
     }
     int hit = 0;
+    SVECTOR way = {-launch.m[0][2], -launch.m[1][2], -launch.m[2][2], 0};
     pc_targets_begin(slot, box);
     for (int n = 0; n <= steps; ++n) {
         for (int i = 0; i < 3; ++i) point[i] = (pos[i] + (slot == 5 ? 128 : 0)) >> 8;
@@ -129,6 +130,11 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
         }
         if (hit || n == steps) break;
         memcpy(previous, point, sizeof(point));
+        if (pc_targets_steer(n + 1, point, &way)) {
+            velocity[0] = (s16)((way.vx * speed) >> 4);
+            velocity[1] = (s16)((way.vy * speed) >> 4);
+            velocity[2] = (s16)((way.vz * speed) >> 4);
+        }
         velocity[1] = (s16)(velocity[1] + gravity);
         for (int i = 0; i < 3; ++i) {
             if (slot == 3 && n < 15) velocity[i] += -launch.m[i][2] / 2;

@@ -2,10 +2,12 @@
 #include "targets.h"
 #include "actorhit.h"
 #include "aim.h"
+#include "gte.h"
 #include "gte_state.h"
 #include "hooks.h"
 #include "memmap.h"
 #include "nearobj.h"
+#include "pc_hooks.h"
 #include "plwork.h"
 #include "ps1ops.h"
 
@@ -23,6 +25,12 @@ extern u8 Nearobj_pair_class_masks[], Projectile_homing_radius_table[];
 extern u32 Hit_test_queue_tail[];
 extern u8 Hit_test_queue[], Contact_queue_work[];
 extern VECTOR Contact_probe_point;
+extern s32 Nearobj_slot_mask[];
+typedef struct { s16 zmax, xmin, xmax, ymin, ymax, pad; } NearobjWindow; /* per mode: depth limit, then x min / max and y min / max of the window */
+extern NearobjWindow Nearobj_pick_windows[];
+extern s8 Player_mode8_pick_window[];
+extern u8 Nearobj_class_mask_mode0;
+SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
 /* ---- the copies ---- */
@@ -51,6 +59,8 @@ static unsigned solid_count;
 static NearRec spheres[ROWS + 2];
 static u32 sphere_values[ROWS + 2];
 static unsigned sphere_count;
+static u8 sphere_skipped[ROWS + 2]; /* its owner does not let a shot steer to it */
+static int slots_full;                /* no slot left for one more steering shot */
 static u32 solids_pass = ~0u, spheres_pass = ~0u;
 
 void pc_targets_keep_solids(void) {
@@ -74,6 +84,8 @@ void pc_targets_keep_spheres(void) {
     spheres_pass = pc_hooks_frames_completed();
     memcpy(spheres, Nearobj_table, ROWS * sizeof(spheres[0]));
     memcpy(sphere_values, Nearobj_entry_value, SPHERES * sizeof(sphere_values[0]));
+    for (unsigned k = 0; k < sphere_count; k++) sphere_skipped[k] = (PS1_KUSEG_P(u32, spheres[k].link & 0x7FFFFF)[1] & 0x80) != 0; /* PS1-layout: word +4 */
+    slots_full = (u32)Nearobj_slot_mask[0] >= 0xFFFFFF00u;
 }
 
 /* ---- the trace ---- */
@@ -92,6 +104,10 @@ static int shot_slot, has_spheres, has_solids;
 static s32 shot_bounds;
 static VECTOR kept_point;
 static PcGte kept_gte;
+static int homes;       /* the shot steers to home_at */
+static s16 home_at[3];
+enum { STEER_BYTES = 0xE0 }; /* Math_steer_direction's work objects in game memory */
+static u8 kept_steer[STEER_BYTES];
 
 #define SHOT_ADDR SCRATCHPAD(0x200)
 #define WORK_ADDR SCRATCHPAD(0x310)
@@ -197,6 +213,94 @@ static s32 solid_reach(const Solid *s, const s32 *bounds) {
     return x + y + z + reach;
 }
 
+/* The point of the row or joined pair at *k, as the game takes it for aiming; *k moves on to its last row. */
+static void row_middle(unsigned *k, SVECTOR *at) {
+    const NearRec *r = &spheres[*k];
+    at->vx = r->x;
+    at->vy = r->y;
+    at->vz = r->z;
+    at->pad = 0;
+    if ((r->flags & 0x600) == 0) return;
+    ++*k;
+    at->vx = (r->x + r[1].x) >> 1;
+    at->vy = (r->y + r[1].y) >> 1;
+    at->vz = (r->z + r[1].z) >> 1;
+}
+
+/* Which target a shot launched now steers to: Nearobj_pick_screen_centre's choice for the shot's side (weapon 1 side 0, weapon 8 side 1),
+ * the one nearest to the middle column of the picture. The shot follows the last row the target's record registers before the shots' pool
+ * is stepped (Nearobj_append_single and _pair write it there). */
+static int find_home(int slot) {
+    const NearobjWindow *w = &Nearobj_pick_windows[slot == 8 ? Player_mode8_pick_window[0] : 0];
+    SVECTOR at, feet = {((const PL_WORK *)Player_work)->pos.x, ((const PL_WORK *)Player_work)->pos.y, ((const PL_WORK *)Player_work)->pos.z, 0};
+    s32 depth, nearest = 0x7FFFFFFF;
+    s16 sxy[2];
+    u32 owner = 0;
+    int found = 0;
+
+    if (slots_full) return 0;
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+    gte_ldv0(&feet);
+    gte_rtps();
+    gte_mfc2_sz3q(&depth);
+    s32 front = depth + 0x32;
+    for (unsigned k = 0; k < sphere_count; k++) {
+        if (!((Nearobj_class_mask_mode0 << (spheres[k].flags >> 13)) & 0x80)) continue;
+        row_middle(&k, &at);
+        if (k >= sphere_count || sphere_skipped[k]) continue;
+        gte_ldv0(&at);
+        gte_rtps();
+        gte_mfc2_sz3q(&depth);
+        gte_swc2(14, sxy, 0);
+        if (depth <= front) continue;
+        if (slot == 8 ? depth >= w->zmax || sxy[0] <= w->xmin || sxy[0] >= w->xmax || sxy[1] <= w->ymin || sxy[1] >= w->ymax
+                      : depth >= 0x500 || (u32)((u16)sxy[0] - 0x83) >= 0x3B || (u32)((u16)sxy[1] - 1) >= 0xEF) continue;
+        if (abs(0xA0 - sxy[0]) >= nearest) continue;
+        nearest = abs(0xA0 - sxy[0]);
+        owner = spheres[k].link & 0x7FFFFF;
+        found = 1;
+    }
+    if (!found) return 0;
+    found = 0;
+    for (unsigned k = 0; k < shot_row; k++) {
+        u32 mine = spheres[k].link & 0x7FFFFF;
+        row_middle(&k, &at);
+        if (mine != owner) continue;
+        home_at[0] = at.vx;
+        home_at[1] = at.vy;
+        home_at[2] = at.vz;
+        found = 1;
+    }
+    return found && (home_at[0] | home_at[1] | home_at[2]) != 0;
+}
+
+int pc_targets_steer(int step, const s16 point[4], SVECTOR *way) {
+    VECTOR d;
+    SVECTOR to = {0}, out;
+    s32 side = 0x424, ahead = 0x0F746EA4;
+
+    if (!homes) return 0;
+    if (shot_slot == 1 && step >= 4) { /* Projectile_step_homing turns less and less, and after its ninth update no more */
+        if (step > 9) return 0;
+        side = step < 9 ? 0x8F : 0x47;
+        ahead = step < 9 ? 0x0FFD813C : 0x0FFF604C;
+    }
+    d.vx = home_at[0] - point[0];
+    d.vy = home_at[1] - point[1];
+    d.vz = home_at[2] - point[2];
+    if ((d.vx | d.vy | d.vz) == 0) return 0; /* VectorNormalS has no answer */
+    if (abs(d.vx) > 0x687E || abs(d.vy) > 0x687E || abs(d.vz) > 0x687E) {
+        d.vx >>= 2;
+        d.vy >>= 2;
+        d.vz >>= 2;
+    }
+    VectorNormalS(&d, &to);
+    Math_steer_direction(&out, &to, way, side, ahead);
+    *way = out;
+    return 1;
+}
+
 void pc_targets_begin(int slot, const s32 *bounds) {
     s32 radius[2];
     u32 last = pc_hooks_frames_completed() - 1;
@@ -222,6 +326,8 @@ void pc_targets_begin(int slot, const s32 *bounds) {
         }
         find_pairs(size);
     }
+    homes = has_spheres && (slot == 1 || slot == 8) && find_home(slot);
+    if (homes) memcpy(kept_steer, pc_hook_steer_scratch(), STEER_BYTES);
     /* Weapons 9 and 13 never call Hit_queue_target. */
     has_solids = solids_pass == last && slot != 9 && slot != 13;
     if (!has_solids) return;
@@ -240,6 +346,8 @@ void pc_targets_begin(int slot, const s32 *bounds) {
 void pc_targets_end(void) {
     Contact_probe_point = kept_point;
     pc_gte = kept_gte;
+    if (homes) memcpy(pc_hook_steer_scratch(), kept_steer, STEER_BYTES);
+    homes = 0;
 }
 
 /* One test of Contact_run_queue on the shot's record. The kinds 4 to 7 go through a work block that stands for the object. */
