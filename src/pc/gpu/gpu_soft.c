@@ -365,25 +365,16 @@ int gpu_soft_picture_old(void) {
     return g.disp.start_x < 320 && g.old[(g.disp.start_y >> 8) & 1u];
 }
 
-/* the command at `w` writes into a frame buffer: that one is not old any more */
-static void frame_new(const u32 *w) {
-    u32 group = w[0] >> 29, at, x, y0, y1;
+/* The fill at `w`: a frame buffer it covers whole is not old any more. The game clears so before it draws each picture; while it loads it does not,
+ * and draws over the picture before. */
+static void frame_cleared(const u32 *w) {
+    u32 x = w[1] & 0x3F0u, y0 = (w[1] >> 16) & 0x1FFu, y1 = y0 + ((w[2] >> 16) & 0x1FFu), i;
+    u32 width = ((w[2] & 0x3FFu) + 0xFu) & ~0xFu;
 
-    if (group >= 1 && group <= 3) {
-        x = (u32)g.area_x1;
-        y0 = (u32)g.area_y1;
-        y1 = (u32)g.area_y2;
-    } else if (w[0] >> 24 == 0x02 || group == 4 || group == 5) {
-        at = w[group == 4 ? 2 : 1];
-        x = at & 0x3FFu;
-        y0 = (at >> 16) & 0x1FFu;
-        y1 = y0 + (((w[group == 4 ? 3 : 2] >> 16) - 1u) & 0x1FFu);
-    } else {
-        return;
-    }
-    if (x < 320) {
-        g.old[(y0 >> 8) & 1u] = 0;
-        g.old[(y1 >> 8) & 1u] = 0;
+    for (i = 0; i < 2; i++) {
+        if (x == 0 && width >= 320 && y0 <= i * 256u && y1 >= i * 256u + 240u) {
+            g.old[i] = 0;
+        }
     }
 }
 
@@ -1101,13 +1092,11 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
         }
         g.stats.commands++;
         executed++;
-        if (g.old[0] | g.old[1]) {
-            frame_new(words + i);
-        }
         switch (cmd >> 5) {
         case 0:
             if (cmd == 0x02) {
                 g.stats.fills++;
+                frame_cleared(words + i);
                 exec_fill(words + i);
             } else if (cmd == 0x03) {
                 g.stats.unknown++;

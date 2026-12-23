@@ -59,12 +59,12 @@ extern void Save_image_build(void);
 extern u8 Pool_class60_records[];
 extern u16 Game_soft_reset_hold_frames;
 extern u8 Pad_state_port1[];
-extern void __real_gpu_soft_set_unseen(int);
+extern void __real_gpu_select_set_unseen(int);
 extern const u16 *__real_gpu_select_vram(void);
 extern size_t __real_pc_display_rgb(const u16 *, const PcDisplayArea *, u8 *, size_t);
 extern int __real_vkback_read(u32, u32, u32, u32, u16 *);
 extern u32 __real_vkback_gp0(const u32 *, u32);
-void __wrap_gpu_soft_set_unseen(int);
+void __wrap_gpu_select_set_unseen(int);
 const u16 *__wrap_gpu_select_vram(void);
 size_t __wrap_pc_display_rgb(const u16 *, const PcDisplayArea *, u8 *, size_t);
 int __wrap_vkback_read(u32, u32, u32, u32, u16 *);
@@ -126,8 +126,16 @@ static void vk_counts(int sign) {
 #endif
 }
 
-void __wrap_gpu_soft_set_unseen(int on) {
-    __real_gpu_soft_set_unseen(getenv("SKIP_DRAW") != NULL ? 0 : on);
+/* SKIP_DRAW: neither the switch nor a renderer hears of the skip, so no fault of theirs is in both runs; the window is black as long as in the other. */
+void __wrap_gpu_select_set_unseen(int on) {
+    static int was;
+
+    if (getenv("SKIP_DRAW") == NULL) {
+        __real_gpu_select_set_unseen(on);
+    } else if (was && !on) {
+        gpu_soft_frames_old();
+    }
+    was = on;
 }
 
 /* the skip's own word for it, whatever the renderer makes of it (shadow mode draws on) */

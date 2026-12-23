@@ -31,7 +31,7 @@ UNTOUCHED = [('boot-title', 'boot'), ('menu-options-cancel', 'boot'), ('reset-at
              ('tutorial-question', 'play'), ('death-gameover-title', 'play'), ('city-shop-northgate', 'play'), ('stage06-continue', 'boot'),
              ('death-continue-title', 'play'), ('support-save2', 'boot'), ('seg_lake_battle', 'boot'), ('route-attack_robot1', 'boot'),
              ('seg_maingate_fight', 'boot')]
-WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_present', 'pc_skip_start', 'gpu_soft_set_unseen', 'gpu_select_vram',
+WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_present', 'pc_skip_start', 'gpu_select_set_unseen', 'gpu_select_vram',
          'pc_display_rgb', 'vkback_read', 'vkback_gp0', 'Scene_draw_step')
 SETTLE = 120            # skip_probe.c: passes between the first walk after a scene and its end or the play
 PLAY = 600
@@ -255,10 +255,14 @@ def after_settling(run, rows):
 
 
 def same_pictures(watched, skipped):
-    """(passes the skipped run's window was still black at the start, '' or the difference of the pictures behind them)."""
+    """(passes up to the last one the skipped run's window was still black in and the watched one's was not, '' or the difference behind them).
+    A pass that gives no picture, or is black in both, does not end the black start; the first lit picture does."""
     tail = 0
-    while tail < min(len(watched), len(skipped)) and skipped[tail][BLACK] == '1' and watched[tail][SHOWN] != skipped[tail][SHOWN]:
-        tail += 1
+    for i, (a, b) in enumerate(zip(watched, skipped)):
+        if b[BLACK] != '1' and b[SHOWN] != '0' * 16:
+            break
+        if a[SHOWN] != b[SHOWN]:
+            tail = i + 1
     if tail > BLACK_TAIL:
         return tail, f'the window stays black for {tail} passes'
     return tail, same_passes(watched[tail:], skipped[tail:], {'the window': SHOWN})

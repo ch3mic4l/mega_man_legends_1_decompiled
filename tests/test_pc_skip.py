@@ -408,6 +408,11 @@ def test_the_pictures_after_a_skip_may_begin_black_and_no_more():
         return [[*row[:skip_compare.SHOWN], "7cd4", "1"] if i in at else row for i, row in enumerate(seen)]
     assert skip_compare.same_pictures(seen, black()) == (0, "") and skip_compare.same_pictures(seen, black(*range(6))) == (6, "")
     assert skip_compare.same_pictures(seen, black(*range(7))) == (7, "the window stays black for 7 passes")
+    assert skip_compare.same_pictures([[*seen[0][:7], "7cd4", "1"], *seen[1:]], black(0, 1, 2)) == (3, "")         # both black at first
+    none = [[*seen[0][:7], "0" * 16, "0"], *black(1, 2)[1:]]
+    assert skip_compare.same_pictures([none[0], *seen[1:]], none) == (3, "")                                    # no picture in the first pass
+    dark = [[*row[:7], "7cd4", "1"] for row in seen]
+    assert skip_compare.same_pictures(dark, dark) == (0, "") and "stays black for 9" in skip_compare.same_pictures([*dark[:8], *seen[8:]], [*dark[:9], *seen[9:]])[1]
     assert "pass 103 (3 after" in skip_compare.same_pictures(seen, black(3))[1]
     assert "pass 103" in skip_compare.same_pictures(seen, black(0, 1, 3))[1]
     assert "pass 100" in skip_compare.same_pictures(seen, rows(20, hidden=0, r0={7: "f" * 16}))[1]

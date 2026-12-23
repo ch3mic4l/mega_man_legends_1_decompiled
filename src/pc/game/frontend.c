@@ -36,8 +36,8 @@ struct PcFrontend {
     int unseen, blank;                                   /* the picture is black; for this many vblanks more */
 };
 
-/* After a run unseen both frame buffers hold old pictures: two passes of the game draw them again. A pass that loads takes longer, and a screen
- * that opens can show a frame buffer without having drawn it, so besides this least time gpu_select_picture_old is asked for each picture. */
+/* After a run unseen both frame buffers hold old pictures: two passes of the game draw them again. A pass that loads takes longer, and a
+ * loading screen draws over the picture before it, so besides this least time gpu_select_picture_old is asked for each picture. */
 #define UNSEEN_BLANK 6
 
 static PcFrontend *active;

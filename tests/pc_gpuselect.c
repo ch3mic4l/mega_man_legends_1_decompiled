@@ -2859,20 +2859,22 @@ static void old_look(const char *who, u32 x, u32 y, int want) {
     }
 }
 
-/* each command that puts a new picture there, and the nearest that do not: the other frame buffer, right of them, no drawing at all */
+/* the fill that clears a frame buffer whole, the nearest that do not, and everything that only draws over what is there */
 static void old_frames(GpuSelectMode mode) {
     static const struct { const char *name; u32 w[12], n, low, high; } what_draws[] = {
-        {"a polygon", {AREA(0u, 0u, 319u, 239u), CMD(0x20, 0xF8), XY(0, 0), XY(9, 0), XY(0, 9)}, 7, 0, 1},
-        {"a rectangle below", {AREA(0u, 256u, 319u, 495u), CMD(0x60, 0xF8), XY(0, 256), XY(9, 9)}, 6, 1, 0},
-        {"a line", {AREA(0u, 0u, 319u, 239u), CMD(0x40, 0xF8), XY(0, 0), XY(9, 0)}, 6, 0, 1},
-        {"a fill below", {CMD(0x02, 0xF8), XY(0, 256), XY(320, 240)}, 3, 1, 0},
-        {"an upload", {0xA0000000u, XY(0, 0), XY(2, 1), 0}, 4, 0, 1},
-        {"a copy below", {0x80000000u, XY(640, 0), XY(0, 256), XY(8, 8)}, 4, 1, 0},
-        {"an upload over both", {0xA0000000u, XY(0, 255), XY(1, 2), 0}, 4, 0, 0},
-        {"a copy out", {0x80000000u, XY(0, 0), XY(640, 0), XY(8, 8)}, 4, 1, 1},
-        {"a rectangle in a texture page", {AREA(640u, 0u, 767u, 255u), CMD(0x60, 0xF8), XY(640, 0), XY(9, 9)}, 6, 1, 1},
-        {"an upload to a texture page", {0xA0000000u, XY(320, 0), XY(2, 1), 0}, 4, 1, 1},
-        {"a draw area alone", {AREA(0u, 0u, 319u, 239u)}, 3, 1, 1},
+        {"a clear", {CMD(0x02, 0), XY(0, 0), XY(320, 240)}, 3, 0, 1},
+        {"a clear below", {CMD(0x02, 0), XY(0, 256), XY(320, 240)}, 3, 1, 0},
+        {"a clear of both", {CMD(0x02, 0), XY(0, 0), XY(320, 496)}, 3, 0, 0},
+        {"a clear a column short", {CMD(0x02, 0), XY(0, 0), XY(304, 240)}, 3, 1, 1},
+        {"a clear a row short", {CMD(0x02, 0), XY(0, 0), XY(320, 239)}, 3, 1, 1},
+        {"a clear a column late", {CMD(0x02, 0), XY(16, 0), XY(320, 240)}, 3, 1, 1},
+        {"a clear a row late", {CMD(0x02, 0), XY(0, 1), XY(320, 240)}, 3, 1, 1},
+        {"a clear below a row late", {CMD(0x02, 0), XY(0, 257), XY(320, 240)}, 3, 1, 1},
+        {"a polygon", {AREA(0u, 0u, 319u, 239u), CMD(0x20, 0xF8), XY(0, 0), XY(9, 0), XY(0, 9)}, 7, 1, 1},
+        {"a rectangle over it all", {AREA(0u, 0u, 319u, 239u), CMD(0x62, 0xF8), XY(0, 0), XY(320, 240)}, 6, 1, 1},
+        {"a line", {AREA(0u, 0u, 319u, 239u), CMD(0x40, 0xF8), XY(0, 0), XY(9, 0)}, 6, 1, 1},
+        {"an upload", {0xA0000000u, XY(0, 0), XY(2, 1), 0}, 4, 1, 1},
+        {"a copy of the other one", {0x80000000u, XY(0, 256), XY(0, 0), XY(320, 240)}, 4, 1, 1},
     };
     u32 i;
 
@@ -2880,7 +2882,7 @@ static void old_frames(GpuSelectMode mode) {
         unseen_start(mode);
         old_look("before any skip", 0, 0, 0);
         gpu_select_set_unseen(1);
-        (void)gpu_select_gp0(what_draws[0].w, what_draws[0].n);
+        (void)gpu_select_gp0(what_draws[2].w, what_draws[2].n);     /* a clear during the skip does not count */
         gpu_select_set_unseen(0);
         old_look("after a skip", 0, 0, 1);
         old_look("after a skip", 0, 256, 1);
@@ -2950,6 +2952,7 @@ static void case_unseen(void) {
     unseen_start(GPU_SELECT_VULKAN);
     gpu_select_set_unseen(1);
     unseen_scene();
+    GP0(CMD(0x02, 0), XY(0, 0), XY(320, 496));
     gpu_select_set_unseen(0);
     vkback_inject_failure("the device was lost (test)");
     GP0(0xE1000400u | TPF_15 | PAGE_A);

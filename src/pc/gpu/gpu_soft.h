@@ -88,8 +88,9 @@ void gpu_soft_set_unseen(int on);
  * switch sets the flag (gpu_select_set_unseen). */
 int gpu_soft_unseen_at(s32 area_x2);
 
-/* The run nobody saw is over: what the two frame buffers (left of x 320, above and below y 256) hold is old, each until a command draws, fills,
- * uploads or copies into it. gpu_soft_picture_old: 1 while the display starts in one that is still old. The same in every mode, drawing on or off. */
+/* The run nobody saw is over: what the two frame buffers (left of x 320, above and below y 256) hold is old, each until a fill covers it whole
+ * (320 x 240); what is drawn over an old picture does not make it new. gpu_soft_picture_old: 1 while the display starts in one that is still old.
+ * The same in every mode, drawing on or off. */
 void gpu_soft_frames_old(void);
 int gpu_soft_picture_old(void);
 
