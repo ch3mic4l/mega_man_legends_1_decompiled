@@ -2,9 +2,11 @@
 #include "render_scale.h"
 
 #include "ps1ptr.h"
+#include "runtime.h"
 #include "renderer_opt.h"
 #include "../gpu/gpu_select.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,6 +24,7 @@ static int asked;               /* pc_render_scale_set: the scale waiting for th
 static Change plan[MAX_PLAN];
 static int nplan;
 static int dump_shown;
+static int trace_passes;
 static int told_small;
 static int told_scale = 1;      /* the scale the last line named as the one in force */
 
@@ -71,6 +74,8 @@ void pc_render_scale_args(int *argc, char **argv) {
     for (in = 1; in < *argc; in++) {
         if (strcmp(argv[in], "--dump-shown") == 0) {
             dump_shown = 1;
+        } else if (strcmp(argv[in], "--trace-passes") == 0) {
+            trace_passes = 1;
         } else if (strcmp(argv[in], "--scale-at") == 0) {
             const char *value = in + 1 < *argc ? argv[++in] : "";
             const char *colon = strchr(value, ':');
@@ -152,5 +157,19 @@ void pc_render_scale_shown(u32 direct) {
     if (direct == 0 && pc_render_scale_now() > 1 && !told_small) {
         told_small = 1;
         fprintf(stderr, "pc_game: the window shows the picture at the original size: it is not shown through Vulkan\n");
+    }
+}
+
+void pc_render_scale_pass(u32 pass) {
+    if (trace_passes) {
+        uint64_t h = 0xCBF29CE484222325ull, word;
+        size_t i;
+
+        for (i = 0; i + sizeof(word) <= sizeof(ps1ram); i += sizeof(word)) {
+            memcpy(&word, ps1ram + i, sizeof(word));
+            h = (h ^ word) * 0x100000001B3ull;
+            h ^= h >> 29;
+        }
+        printf("pc_game: pass %u ram=%016llx scale=%d\n", (unsigned)pass, (unsigned long long)h, pc_render_scale_now());
     }
 }

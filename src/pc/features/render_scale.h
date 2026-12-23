@@ -12,6 +12,9 @@
  *     --scale-at VBLANK:N   another scale from that vblank on (up to 32 of them; what the option's apply function does)
  *     --dump-shown          with --window: each `--dump-frame V FILE` writes the window as shown at vblank V (the picture
  *                           the player sees, overlay included, at the window's size) as a binary PPM instead of the PNG
+ *     --trace-passes        one line on stdout at the top of every pass of the frame loop, `pc_game: pass P ram=HASH scale=N`:
+ *                           a hash of the whole of the game's RAM, for runs that must not differ in what the game computes
+ *                           (tools/pc/scale_play.py; any renderer)
  * Everything else reads the choice through pc_render_scale_option(), the one function to change then. */
 
 #define PC_RENDER_SCALE_MAX 8
@@ -51,6 +54,9 @@ int pc_render_scale_direct(void);
 /* After a picture of the game went to the window: `direct` is pc_video_direct's answer. While the scale is above 1 and the
  * window could not take the picture from the graphics device, it shows the original size; one line says so, once. */
 void pc_render_scale_shown(u32 direct);
+
+/* The top of a pass of the frame loop: the `--trace-passes` line. */
+void pc_render_scale_pass(u32 pass);
 
 /* 1 with --dump-shown */
 int pc_render_scale_dump_shown(void);

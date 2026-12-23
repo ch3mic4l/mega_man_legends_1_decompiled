@@ -656,7 +656,7 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static void on_feature_pass(const PcPassEvent *ev) {
-    (void)ev;
+    pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
 }
