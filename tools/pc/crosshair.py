@@ -150,13 +150,11 @@ def build():
     aim = ROOT / "features/aim/crosshair.c"
     patch(inp, "void pc_input_pass(void) {", "#include <stdlib.h>\nvoid pc_input_pass(void) {" + DRIVER)
     patch(main, "    pc_crosshair_capture();", "    extern void watch_pass(void);\n    watch_pass();")
-    # Without --aim-2.0 the game installs no pass callback. Observe the
-    # same boundary without installing aim handlers or taking mouse input.
-    patch(main, "        pc_hooks_set_pass_start(on_aim_pass);", """
-        pc_hooks_set_pass_start(on_aim_pass);
-    } else {
-        extern void watch_pass(void);
-        pc_hooks_set_pass_start(watch_pass);""")
+    # In scheme 1.0 the game installs no pass callback. Observe the
+    # same boundary without installing aim handlers or taking mouse input;
+    # with --aim-2.0 change_scheme puts on_aim_pass in its place.
+    scheme = "    pc_option_on_change(PC_OPT_SCHEME, change_scheme);"
+    patch(main, scheme, "    extern void watch_pass(void);\n    pc_hooks_set_pass_start(watch_pass);\n" + scheme)
     patch(aim, "static Mark marks[2];",
           "static Mark marks[2];\nstatic int ignore_map, probe_hit;\nstatic s16 probe_point[3];")
     restore = "memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved, sizeof(saved));"

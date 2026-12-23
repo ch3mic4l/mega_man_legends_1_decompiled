@@ -355,9 +355,9 @@ def test_a_black_picture_excuses_only_itself():
 
 
 WRONG = ValueError("3 of 9 pictures wrong, first at pass 4; all by mode/action: {'1/0xb': 3}")
-FAULT_RUNS = [      # the source, ninja's exit code, what the runs without and with the fault raise, the modes it must name, what comes of it
+FAULT_RUNS = [      # the source, which build fails (0: none; 1: the sound game's, 2: the broken one's), what the runs without and with the fault raise, the modes it must name, what comes of it
     ("old", 0, [None, WRONG], [], None), ("old", 0, [None, WRONG], ["'1/0xb'"], None), ("old", 0, [None, ValueError("menus-on: exit 10\n")], [], None),
-    ("old", 0, [WRONG], [], "proves nothing"), ("new", 0, [None], [], "0 sites"), ("old old", 0, [None], [], "2 sites"), ("old", 1, [None], [], "does not build"),
+    ("old", 0, [WRONG], [], "proves nothing"), ("new", 0, [None], [], "0 sites"), ("old old", 0, [None], [], "2 sites"), ("old", 1, [], [], "does not build"), ("old", 2, [None], [], "does not build"),
     ("old", 0, [None, None], [], "stayed green"), ("old", 0, [None, WRONG], ["'2/0x0'"], "red, but not at"),
     ("old", 0, [None, ValueError("menus: not gone through: ['x']")], [], "not gone through"), ("old", 0, [None, ValueError("menus-on: exit 7\n")], [], "exit 7")]
 
@@ -377,7 +377,8 @@ def test_a_planted_fault_counts_only_when_the_check_goes_red_for_it(tmp_path, mo
     monkeypatch.setitem(join.FAULTS, "x", ("menus", [("a.c", "old", "new")], *names))
     monkeypatch.setattr(join, "build", lambda folder: None)
     monkeypatch.setattr(join, "test", run)
-    monkeypatch.setattr(join.subprocess, "run", lambda *_, **__: join.subprocess.CompletedProcess([], code, "", ""))
+    made = []
+    monkeypatch.setattr(join.subprocess, "run", lambda *_, **__: made.append(1) or join.subprocess.CompletedProcess([], len(made) == code, "", ""))
     if what:
         with pytest.raises((RuntimeError, ValueError), match=what):
             join.fault("x")
