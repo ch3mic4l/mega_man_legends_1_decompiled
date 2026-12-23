@@ -115,6 +115,10 @@ NOTICE_TEXTS = {
         (BOTH, ("6cee007fbc50223fdd43e2b0a8d7db7297d9232ade1272c25cb0c60341285070",)),
     'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice':
         (BOTH, ("c76ffb344eeff1d5330c37c60bde1d23134f61de752c103c494f61058a7a490c",)),
+    "FidelityFX SDK (MIT-listed sources)":
+        (BOTH, ("30c46a1681f93069bf4aa86112514d4ed60936f3d8dc66cfbb10894cd35c3432",)),
+    "miniz 3.0.2 (FidelityFX backend)":
+        (BOTH, ("06f6967d5df6fcf3bcd9003f3e62c0dc7897903cdd82df6b0951c1da4aebb477",)),
 }
 NOTICE_TEXTS_PLATFORM = {
     ("linux", "Other notices in the SDL 3 sources linked into this binary"):
@@ -122,12 +126,14 @@ NOTICE_TEXTS_PLATFORM = {
     ("windows", "Other notices in the SDL 3 sources linked into this binary"):
         ("2ba6cf922d664383c2a00559aaa6fb1752b6f4c425c13327c40b93117b19178b",),
 }
-# These two are in a program only when it holds this text of the component's own code (tests/test_pc_dist.py proves that each text is
+# Optional sections are in a program only when it holds this text of the component's own code (tests/test_pc_dist.py proves that each text is
 # in the source it stands for); every other section of NOTICE_TEXTS is always needed. The section and the text go together: one
 # without the other is refused, so a text that has changed in the source cannot switch the check off.
 NOTICES_BY_MARK = {
     "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Enlarges the picture with smooth, sharpened edges instead of the Filter.",
     'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': b"no usable Vulkan device (%u found",
+    "FidelityFX SDK (MIT-listed sources)": b"mml_ffx_vkGetDeviceProcAddr",
+    "miniz 3.0.2 (FidelityFX backend)": b"mml_ffx_mz_uncompress",
 }
 EXECUTABLE = set(RELEASE_EXE.values())
 MAX_MEMBER = 64 << 20

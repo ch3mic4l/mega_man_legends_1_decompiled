@@ -394,6 +394,17 @@ endif
 # with the project's MinGW instead). pc-fsr-test: the test program on four synthetic frames (both versions, 2x: must beat bilinear moving and
 # standing, a cut with the reset flag, wrong motion vectors as the negative control; FSR_SWDRIVER=1 uses the pinned Mesa CPU driver, for a
 # machine or job image without any driver). pc-fsr-gpu: the same on the first real GPU (fails when there is none), with more frames.
+.PHONY: pc-fsr-link-test
+pc-fsr-link-test:
+	MML_VK=1 MML_FSR=1 $(PYTHON) tools/pc/configure_pc.py
+	ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a
+	sdk="$$($(PYTHON) tools/pc/fsr_sdk.py path)" && vk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && \
+	    kit="$$sdk/src/kit/Kits/FidelityFX" && g++ -std=c++20 -DVERSION_PC -DMML_VK -D_Static_assert=static_assert \
+	    -D'__declspec(x)=' -Wno-literal-suffix -Iinclude -Isrc/pc/gpu/vk -I"$$vk/include" -I"$$kit/api/include" \
+	    -I"$$kit/upscalers/include" -no-pie tools/pc/fsr_link_test.cpp -Wl,--start-group build/pc/libpcrt.a \
+	    build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group -ldl -pthread -o build/pc/pc_fsr_link_test
+	$(PC_FSR_ENV) build/pc/pc_fsr_link_test
+
 .PHONY: pc-fsr-sdk pc-fsr-test pc-fsr-gpu
 FSR_TARGET ?= linux
 pc-fsr-sdk:

@@ -777,7 +777,7 @@ def test_glibc_old_layout_refuses_an_unpinned_url(glibc_sources):
 # --- the notices an archive must hold (m7-winvk20a), each with its whole licence text (m7-winvk20afix1) ----------------
 
 BY_MARK = dist.NOTICES_BY_MARK
-FSR, VULKAN = BY_MARK
+FSR, VULKAN, SDK, SDK_MINIZ = BY_MARK
 SECTIONS = [(platform, title) for title, (platforms, _) in REAL_TEXTS.items() for platform in platforms]
 
 
@@ -883,7 +883,7 @@ def test_the_table_holds_the_pinned_sources_texts(tmp_path, monkeypatch):
         for text in texts:
             seen.add((title, hashlib.sha256(text.encode()).hexdigest()))
             assert hashlib.sha256(text.encode()).hexdigest() in REAL_TEXTS[title][1], title
-    here = [t for t in REAL_TEXTS if t.startswith(("libchdr", "dr_flac", "LZMA", "miniz", "Dear", "imstb", "Proggy", "Fidelity"))]
+    here = [t for t in REAL_TEXTS if t.startswith(("libchdr", "dr_flac", "LZMA", "miniz 3.1", "Dear", "imstb", "Proggy", "FidelityFX Super"))]
     assert len(here) == 10 and set(here) <= set(found)
     table = [(t, h) for t, (_, hashes) in REAL_TEXTS.items() for h in hashes] + [(t, h) for (_, t), hashes in REAL_PLATFORM_TEXTS.items() for h in hashes]
     missing = [f"{t} ({h[:12]})" for t, h in table if (t, h) not in seen]
@@ -897,13 +897,15 @@ def test_the_table_is_complete():
     titles = [t.replace('\\"', '"') for t in re.findall(r'section\(\s*f?"((?:[^"\\]|\\.)+)"', source)]
     stb = [f"imstb_{x}.h" for x in ("rectpack", "textedit", "truetype")]
     titles = [t.replace("{h}", h) for t in titles for h in (stb if "{h}" in t else [""])]
-    assert sorted(titles) == sorted(REAL_TEXTS) and len(titles) == 20
+    assert sorted(titles) == sorted(REAL_TEXTS) and len(titles) == 22
     for platform, title in SECTIONS:
         hashes = (*REAL_TEXTS[title][1], *REAL_PLATFORM_TEXTS.get((platform, title), ()))
         assert hashes and all(re.fullmatch("[0-9a-f]{64}", h) and h != hashlib.sha256(b"").hexdigest() for h in hashes), title
     assert set(BY_MARK) <= set(REAL_TEXTS)
     for title, name in ((FSR, "features/options/option_table.c"), (VULKAN, "gpu/vk/vk_device.c")):
         assert BY_MARK[title].decode() in (ROOT / "src/pc" / name).read_text()
+    assert BY_MARK[SDK] == b"mml_ffx_vkGetDeviceProcAddr"
+    assert BY_MARK[SDK_MINIZ] == b"mml_ffx_mz_uncompress"
 
 
 # --- the other checks: what they cannot see is refused (m7-winvk20afix1) -----------------------------------------------
