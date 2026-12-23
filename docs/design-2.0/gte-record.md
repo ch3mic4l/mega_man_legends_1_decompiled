@@ -32,7 +32,7 @@ record, so subsequent stores or array growth cannot invalidate the result.
   even after an even number of flips. Call `pc_precise_clear()` at discontinuities
   such as restoring a state. GTE reset clears records too.
 
-## P5 writer list
+## Writer inventory before P5
 
 Source inventory at 1da2d2a37b. Follow stores of SXY0–SXYP (registers
 12–15, including grouped stores) and copies of projected scratch XY words
@@ -167,7 +167,7 @@ seq 0 30 | xargs -P4 -n1 bash -eo pipefail -c '
 ' _
 ```
 
-## First sample
+## First sample before P5
 
 MJS 261221-192627-63d2e3 at ecf2b1c888 ran the block above. The full
 2 MiB FNV-1a hash at the stage 0 frame limit was `3bc4e172` both off and
@@ -221,7 +221,7 @@ P2's lookup counted the same routes again in the regular build (MJS
 and its four columns. The classes per polygon, the side table and the
 share P5 should reach are in [precise-lookup.md](precise-lookup.md).
 
-## Last writer at submission
+## Last writer at submission before P5
 
 In a disposable build at 23adf9ac7e (MJS 261222-000006-fbaf3f), tag each
 aligned word touched by a game store with the caller PC minus one. Use GCC
@@ -296,3 +296,131 @@ prior lens. Unknown forms freeze unless the caller supplies the form.
 Read `PcHistoryResult.reason` first, then the resolver's reason and pass
 verdict. Keep the current packet coordinates on any miss. There are no
 object keys or intermediate draws in this step.
+
+## P5 packet records
+
+All six indexed writers above now refresh every copied XY, including the
+first quad word. The hook follows the store. It requires a live source
+record and equality of the saved, current source and packet words. A miss
+invalidates the destination even if it held the same packed value.
+
+For sprites and squares the diagonal endpoints A and B share view depth.
+Corners 1 and 2 use (Bx, Ay) and (Ax, By) in screen and view space, retaining
+the Y source's depth. Unequal depths give no record. Quantizing each axis
+independently (floor then saturate to −1024…1023) commutes with the splice.
+For billboards the inputs share depth too (world_draw.c, corner[0..2].vz).
+Reflect 1 into 2 and 0 into 3 about centre C, applying 2C − A to each
+screen and view component, including Z. Validate against 2Q(C) − Q(A)
+per signed half, where Q is the game's quantizer. Without saturation the
+exact result minus that integer is in (−1, 2) pixels, so flooring the
+exact reflection differs by at most one. With clipping add twice the
+centre's signed clipping loss minus the endpoint's loss to that residual.
+Each packed result is within −3071…3070. Preserve the game's word even
+when it differs from the exact position. The half-pixel gtetest checks
+both splices and both reflections, including negative inputs.
+
+The overlay call census (tools/pc/overlay_draw_sites.py, GTE tokens
+independently counted against parsed calls) finds nine functions in six
+files. All project for tile shading and write no polygon XY. No hook there.
+
+| File under src/ovl | Functions and first GTE lines |
+| --- | --- |
+| st00/ruin_objects.c | Stg_tile_trigger_update 815 |
+| st09/tile_triggers_and_shootables.c | Stg_tile_trigger_update 603, St09_obj_squash_run_E5CC 1061, Stg_obj_squash_run 1416 |
+| st0e/switches_and_objects.c | Stg_obj_squash_run 2085 |
+| st13/objects_and_actors.c | Stg_obj_squash_run 2039 |
+| st14/stage_objects.c | Stg_obj_squash_run 1881 |
+| st1a/quad_actors_shutters.c | Stg_obj_squash_run 924, MainGate_shade_tile_companion 1817 |
+
+### Real writer checks
+
+Before the replay, the disposable probe runs the three game functions with
+the recorder enabled (seed 0x51ce1234, 512 quads each). An identity camera,
+power-of-two depths and fractional screen offsets give exact projections
+without consulting the GTE divider. Each lookup must match the signed
+corner offsets in view space, depth and screen position. For billboards
+the test rotates the two basis vectors, with and without scaling, and checks
+the reflected packet halves and the open residual interval above. In MJS
+261222-144313-b7c8f7, 499 reflected axes differed after flooring with zero
+net clipping correction. Suppressing either splice or using endpoint 1 as
+the billboard centre caused a lookup miss on the first packet.
+
+The same job counted function entries and completed quads at the final XY
+stores across all 31 Continue processes, including startup and excluding
+card generation and seeded tests. These are writer counts before submission.
+
+| Function | Calls | Completed quads |
+| --- | ---: | ---: |
+| Effect_draw_queued_sprites | 291346 | 0 |
+| Effect_draw_queued_squares | 0 | 0 |
+| Model_draw_billboard | 307067 | 172691 |
+
+Only route 3 emitted billboard quads. Route 14 made 6931 calls without
+emitting one. Routes 10 and 17 had no matching-stage polygon rows. The
+sweep announces each missing sample and fails if either gains a row.
+
+### Continue sweep after P5
+
+MJS 261222-123507-a4c241 at 7864b7948f. In a disposable game-data
+checkout run `make check && .venv/bin/python tools/pc/overlay_draw_sites.py && bash tools/pc/precise_sweep.sh`.
+Use the same matching-route filter as above. The shadow table retains
+the last SWC2 word and generation separately to reconstruct P1 hits.
+All 29 sampled denominators and before counts reproduce the first sample.
+The other two routes had no matching polygon submissions. The probe checks
+all submissions including startup against projection IDs propagated from
+the actual assignment or packed face indices. A splice inherits its Y ID,
+a reflection its opposite endpoint ID. The synthetic tests check arithmetic
+separately. The deliberately swapped first pair failed at stage 1 (159
+expected, 127 observed). Route 0 off and on at frame 12000 agreed on RAM
+(3bc4e172), GP0 (f5ceae5a) and VRAM (1b5da683).
+
+Hit shares are exact fractions over the submitted column. Miss counts
+are in hex opcode order 24 / 28 / 2C / 38. Groups 20, 30, 34 and 3C
+were zero throughout. An equals sign repeats the preceding result.
+
+| Stage | Submitted | Before hits | After hits | Before misses | After misses |
+| ---: | ---: | ---: | ---: | --- | --- |
+| 0 | 12602475 | 8015699 | 11866887 | 986085/48152/3483919/68620 | 0/48152/618816/68620 |
+| 1 | 3301269 | 0 | 1305673 | 104421/0/3193672/3176 | 0/0/1992420/3176 |
+| 2 | 3500102 | 3499478 | = | 0/0/624/0 | = |
+| 3 | 25877037 | 8940969 | 25626421 | 3631731/8432/13279041/16864 | 0/8432/225320/16864 |
+| 4 | 3845533 | 3567213 | = | 0/0/278320/0 | = |
+| 5 | 3471166 | 3470542 | = | 0/0/624/0 | = |
+| 6 | 24589452 | 2042712 | 24588972 | 4189644/0/18357096/0 | 0/0/480/0 |
+| 7 | 3866285 | 3504001 | = | 0/0/362284/0 | = |
+| 8 | 3831204 | 3553924 | = | 0/0/277280/0 | = |
+| 9 | 4147931 | 3484379 | = | 0/27648/608256/27648 | = |
+| 10 | 0 | — | — | no sample | — |
+| 11 | 3875137 | 3512021 | = | 0/0/363116/0 | = |
+| 12 | 3847741 | 3569261 | = | 0/0/278480/0 | = |
+| 13 | 3843328 | 3565168 | = | 0/0/278160/0 | = |
+| 14 | 3933372 | 3517512 | = | 0/27724/360412/27724 | = |
+| 15 | 3848292 | 3569772 | = | 0/0/278520/0 | = |
+| 16 | 3853806 | 3574886 | = | 0/0/278920/0 | = |
+| 17 | 0 | — | — | no sample | — |
+| 18 | 17454802 | 9083046 | 17177082 | 1922268/0/6449488/0 | 0/0/277720/0 |
+| 19 | 3895072 | 3479932 | = | 0/27676/359788/27676 | = |
+| 20 | 7143942 | 6644394 | 6729942 | 0/27600/444348/27600 | 0/27600/358800/27600 |
+| 21 | 13721094 | 13441574 | = | 0/0/279520/0 | = |
+| 22 | 3853255 | 3574375 | = | 0/0/278880/0 | = |
+| 23 | 3839167 | 3479431 | = | 0/0/359736/0 | = |
+| 24 | 3854357 | 3575397 | = | 0/0/278960/0 | = |
+| 25 | 3820176 | 3543696 | = | 0/0/276480/0 | = |
+| 26 | 3939021 | 3469889 | = | 0/27596/413940/27596 | = |
+| 27 | 8006438 | 5049616 | 7646338 | 519342/0/2437480/0 | 0/0/360100/0 |
+| 28 | 3851602 | 3572842 | = | 0/0/278760/0 | = |
+| 29 | 15848418 | 8926264 | 15476818 | 1039764/3712/5871254/7424 | 0/3712/360464/7424 |
+| 30 | 3851602 | 3572842 | = | 0/0/278760/0 | = |
+
+All remaining last stores resolve to eight 2D drawers. Each uses screen
+coordinates without vertex projections. The breakdown below assigns every
+miss, including groups under 1 percent.
+
+* Stage 0 and 1 retain exactly the screen-only rows of the earlier writer
+  table, from Hud_draw_sprite down. The title strip alone accounts for
+  1,984,152 stage 1 misses. Stage 6 retains only Hud_draw_sprite.
+* Stages 3 and 29 have Moji_draw_window_background for 28 and 38.
+* Stages 9, 14, 19, 20 and 26 have Map_draw_marker_frame for 28 and
+  Map_view_draw_cells for 38. Map_view_draw_cells also supplies 248832
+  group 2C misses on 9 and 55192 on 26.
+* All remaining 2C misses outside stages 0 and 1 are Hud_draw_sprite.

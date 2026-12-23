@@ -1318,9 +1318,13 @@ u32 Tile_split_quad(void) {
         prim = PS1_P(u32, last_quad);
         catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
         prim[2] = work->sxy[corner0];
+        PC_HOOK(precise_copy, &prim[2], &work->sxy[corner0]);
         prim[4] = work->sxy[index0];
+        PC_HOOK(precise_copy, &prim[4], &work->sxy[index0]);
         prim[6] = work->sxy[index1];
+        PC_HOOK(precise_copy, &prim[6], &work->sxy[index1]);
         prim[8] = work->sxy[index2];
+        PC_HOOK(precise_copy, &prim[8], &work->sxy[index2]);
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -1347,8 +1351,11 @@ u32 Tile_split_quad(void) {
             prim = PS1_P(u32, last_prim);
             catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             prim[2] = work->sxy[index0];
+            PC_HOOK(precise_copy, &prim[2], &work->sxy[index0]);
             prim[4] = work->sxy[index1];
+            PC_HOOK(precise_copy, &prim[4], &work->sxy[index1]);
             prim[6] = work->sxy[index2];
+            PC_HOOK(precise_copy, &prim[6], &work->sxy[index2]);
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -2198,9 +2205,13 @@ u32 Model_split_quad(void) {
         prim = PS1_P(u32, last_quad);
         catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
         prim[2] = work->sxy[corner0];
+        PC_HOOK(precise_copy, &prim[2], &work->sxy[corner0]);
         prim[4] = work->sxy[index0];
+        PC_HOOK(precise_copy, &prim[4], &work->sxy[index0]);
         prim[6] = work->sxy[index1];
+        PC_HOOK(precise_copy, &prim[6], &work->sxy[index1]);
         prim[8] = work->sxy[index2];
+        PC_HOOK(precise_copy, &prim[8], &work->sxy[index2]);
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -2227,8 +2238,11 @@ u32 Model_split_quad(void) {
             prim = PS1_P(u32, last_prim);
             catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             prim[2] = work->sxy[index0];
+            PC_HOOK(precise_copy, &prim[2], &work->sxy[index0]);
             prim[4] = work->sxy[index1];
+            PC_HOOK(precise_copy, &prim[4], &work->sxy[index1]);
             prim[6] = work->sxy[index2];
+            PC_HOOK(precise_copy, &prim[6], &work->sxy[index2]);
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -3109,9 +3123,13 @@ u32 Model_split_quad_copy(void) {
         prim = PS1_P(u32, last_quad);
         catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
         prim[2] = work->sxy[corner0];
+        PC_HOOK(precise_copy, &prim[2], &work->sxy[corner0]);
         prim[4] = work->sxy[index0];
+        PC_HOOK(precise_copy, &prim[4], &work->sxy[index0]);
         prim[6] = work->sxy[index1];
+        PC_HOOK(precise_copy, &prim[6], &work->sxy[index1]);
         prim[8] = work->sxy[index2];
+        PC_HOOK(precise_copy, &prim[8], &work->sxy[index2]);
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -3138,8 +3156,11 @@ u32 Model_split_quad_copy(void) {
             prim = PS1_P(u32, last_prim);
             catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
             prim[2] = work->sxy[index0];
+            PC_HOOK(precise_copy, &prim[2], &work->sxy[index0]);
             prim[4] = work->sxy[index1];
+            PC_HOOK(precise_copy, &prim[4], &work->sxy[index1]);
             prim[6] = work->sxy[index2];
+            PC_HOOK(precise_copy, &prim[6], &work->sxy[index2]);
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -4071,6 +4092,9 @@ void Model_draw_block_bounded(ModelHead *head) {
             tri = PS1_P(POLY_FT3, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(tri + 1));
             gte_swc2_sxy3_at(tri, 8, 0x10, 0x18);
+            PC_HOOK(precise_copy, &tri->x0, &sxy[va]);
+            PC_HOOK(precise_copy, &tri->x1, &sxy[vb]);
+            PC_HOOK(precise_copy, &tri->x2, &sxy[vc]);
             gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
             gte_avsz3_wait();
             gte_swc2(7, &otz, 0);
@@ -4110,6 +4134,10 @@ void Model_draw_block_bounded(ModelHead *head) {
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(quad + 1));
             gte_swc2_sxy3_at(quad, 8, 0x10, 0x18);
             PS1_SET_HALF_PAIR_WORD(quad->x3, quad->y3, sxy[vd]);
+            PC_HOOK(precise_copy, &quad->x0, &sxy[va]);
+            PC_HOOK(precise_copy, &quad->x1, &sxy[vb]);
+            PC_HOOK(precise_copy, &quad->x2, &sxy[vc]);
+            PC_HOOK(precise_copy, &quad->x3, &sxy[vd]);
             gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
             gte_avsz4();
@@ -4335,6 +4363,9 @@ void Model_draw_jointed_block(ModelHead *head) {
             tri = PS1_P(POLY_FT3, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(tri + 1));
             gte_swc2_sxy3_at(tri, 8, 0x10, 0x18);
+            PC_HOOK(precise_copy, &tri->x0, &sxy[va]);
+            PC_HOOK(precise_copy, &tri->x1, &sxy[vb]);
+            PC_HOOK(precise_copy, &tri->x2, &sxy[vc]);
             gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
             gte_avsz3_wait();
             gte_swc2(7, &otz, 0);
@@ -4369,6 +4400,10 @@ void Model_draw_jointed_block(ModelHead *head) {
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(quad + 1));
             gte_swc2_sxy3_at(quad, 8, 0x10, 0x18);
             PS1_SET_HALF_PAIR_WORD(quad->x3, quad->y3, sxy[vd]);
+            PC_HOOK(precise_copy, &quad->x0, &sxy[va]);
+            PC_HOOK(precise_copy, &quad->x1, &sxy[vb]);
+            PC_HOOK(precise_copy, &quad->x2, &sxy[vc]);
+            PC_HOOK(precise_copy, &quad->x3, &sxy[vd]);
             gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
             gte_avsz4();
@@ -4602,6 +4637,7 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
     gte_swc2(13, &prim->x1, 0);
     PS1_SET_HALF_PAIR_WORD(prim->x2, prim->y2, ((u32)(screen[2].y * 2 - screen[1].y) << 16) | (u16)(screen[2].x * 2 - screen[1].x));
     PS1_SET_HALF_PAIR_WORD(prim->x3, prim->y3, ((u32)(screen[2].y * 2 - screen[0].y) << 16) | (u16)(screen[2].x * 2 - screen[0].x));
+    PC_HOOK(precise_reflect, prim, &screen[2]);
 }
 #undef SPAD
 
