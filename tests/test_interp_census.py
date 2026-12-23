@@ -675,20 +675,31 @@ def test_key_cut_witness():
 
     expected = ["Camera_scene_reset", "Camera_reset_to_player", "Camera_start_player",
                 "Camera_reset_behind_player", "Camera_run_queued_command"]
+    restore = "Camera_work = Camera_saved_work;"
+
+    def hook_site(source, hook):
+        n = source.count("\n", 0, hook.start()) + 1
+        assert source.splitlines()[n-1].strip() == "PC_HOOK(key_cut);"
+        fn = functions(source)[n]
+        if fn == "Camera_run_queued_command":
+            # Case 3 saves the pose. Only case 4 restores it.
+            assert re.findall(r"^\s*case (\d+):", source[:hook.start()], re.M)[-1] == "4"
+        return fn
+
     hits = []
     for folder in ("src/main", "src/ovl"):
         for path in Path(folder).rglob("*.c"):
             source = path.read_text()
             for hook in re.finditer(r"\bkey_cut\b", source):
                 assert path == Path("src/main/camera.c")
-                n = source.count("\n", 0, hook.start()) + 1
-                assert source.splitlines()[n-1].strip() == "PC_HOOK(key_cut);"
-                hits.append(functions(source)[n])
+                hits.append(hook_site(source, hook))
 
     def compare(found, placements):
         assert sorted(found) == sorted(expected)
         assert [(i, fn) for i, (name, fn, _) in placements.items()
                 if name == "main/camera.c" and fn in found] == list(enumerate(expected))
+        assert [placements[i][2] for i in range(5)] == [
+            *(f"void {fn}(void) {{" for fn in expected[:4]), restore]
 
     compare(hits, PLACEMENTS)
     for wrong in (hits[1:], hits+hits[:1], hits+["another"]):
@@ -698,6 +709,14 @@ def test_key_cut_witness():
     with pytest.raises(AssertionError):
         compare(hits, {k: v for k, v in PLACEMENTS.items() if k != 4})
     print("refused missing census restore")
+    save = "Camera_saved_work = Camera_work;"
+    with pytest.raises(AssertionError):
+        compare(hits, {**PLACEMENTS, 4: ("main/camera.c", expected[4], save)})
+    source = Path("src/main/camera.c").read_text()
+    moved = source.replace("PC_HOOK(key_cut);", "").replace(save, "PC_HOOK(key_cut);\n        "+save)
+    with pytest.raises(AssertionError):
+        hook_site(moved, re.search(r"\bkey_cut\b", moved))
+    print("refused save instead of restore on either side")
 
 
 def test_repeated_branches(monkeypatch):
