@@ -1206,6 +1206,10 @@ static void schemes(void) {
           "unexpected pair with custom L2 scheme %d", pc_option(PC_OPT_SCHEME));
     pc_bindings_answer(0);
     for (int modern = 0; modern <= 1; modern++) {
+        /* Run the walk before the OK setup. It stops at the first failure,
+         * including a damaged default that the setup would also trip. */
+        config = original;
+        column_walk(7071 + modern, modern);
         for (int pad = 0; pad <= 1; pad++) {
             config = original;
             select_scheme(modern);
@@ -1234,7 +1238,6 @@ static void schemes(void) {
         }
         printf("OK page and launcher scheme %d failures %d\n", modern, failures);
         config = original;
-        column_walk(7071 + modern, modern);
         empty_defaults(modern);
         for (int layout = 1; layout <= 2; layout++) {
             config = original;
