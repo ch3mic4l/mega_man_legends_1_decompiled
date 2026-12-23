@@ -148,7 +148,7 @@ static float cover(float d) {
     return d <= -0.5f ? 1.0f : d >= 0.5f ? 0.0f : 0.5f - d;
 }
 
-static void put(u8 *p, PcOverlayColor c, float coverage) {
+static void put(u8 p[4], PcOverlayColor c, float coverage) {
     float a = coverage * (float)c.a / 255.0f;
 
     p[0] = (u8)(a * (float)c.r + 0.5f);

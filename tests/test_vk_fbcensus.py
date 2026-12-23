@@ -20,11 +20,14 @@ SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gp
 needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
 
 
-def build_driver(tmp, *defines):
+def build_driver(tmp, *defines, census=None):
+    """`census`: another file in place of src/pc/gpu/fbcensus.c (a copy with one planted fault: `mutant`)."""
     flags = [*defines, "-m64", "-O2", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-fno-pie",
              "-fcommon", f'-DPC_REPO_ROOT="{ROOT}"', f"-I{ROOT / 'include'}", f"-I{PC / 'runtime'}", f"-I{PC / 'gpu'}"]
     objs = []
     for i, src in enumerate(SOURCES):
+        if census is not None and src.name == "fbcensus.c":
+            src = census
         obj = tmp / f"{i}.o"
         subprocess.run(["gcc", *flags, "-c", str(src), "-o", str(obj)], check=True)
         objs.append(str(obj))
@@ -57,15 +60,29 @@ def brief(r):
             r["first_pass"], r["stage"], r["packet"])
 
 
+def mutant(tmp, old, new, *defines):
+    """The driver with ONE planted fault in the census: fbcensus.c with `old` (which must be there exactly once) replaced by `new`."""
+    text = (PC / "gpu" / "fbcensus.c").read_text()
+    assert text.count(old) == 1, old
+    tmp.mkdir(parents=True, exist_ok=True)
+    (tmp / "fbcensus.c").write_text(text.replace(old, new))
+    return build_driver(tmp, *defines, census=tmp / "fbcensus.c")
+
+
+def one(*rect):
+    """A region of one rectangle."""
+    return (tuple(rect),)
+
+
 SHOWN, BEFORE = (0, 240, 320, 240), (0, 0, 320, 240)
 # the fixed table of the `cases` stream (worked out by hand from the stream in tests/fbcensus_driver.c, not from the hook's output)
 CASES = {
-    "TEX": ("TEX", 0x24, "ot", (10, 10, 41, 41), None, 0x100, 0, "display-last", BEFORE, 1, 2, 102, 5, 0x1000),
-    "TEXPAGE": ("TEXPAGE", 0x64, "direct", (256, 0, 256, 256), None, 0x104, 0, "display", SHOWN, 1, 2, 102, 5, None),
-    "CLUT": ("CLUT", 0x64, "direct", (0, 250, 16, 1), None, 0x00A, 250 << 6, "display", SHOWN, 1, 2, 102, 5, None),
-    "COPY": ("COPY", 0x80, "direct", (0, 0, 16, 16), (640, 256, 16, 16), 0, 0, "display-last", BEFORE, 1, 2, 102, 5, None),
-    "READ": ("READ", 0xC0, "direct", (700, 300, 2, 1), None, 0, 0, "none", None, 1, 2, 102, 5, None),
-    "UPLOAD": ("UPLOAD", 0xA0, "direct", (100, 300, 2, 1), None, 0, 0, "display", SHOWN, 1, 2, 102, 5, None),
+    "TEX": ("TEX", 0x24, "ot", one(10, 10, 41, 41), None, 0x100, 0, "display-last", BEFORE, 1, 2, 102, 5, 0x1000),
+    "TEXPAGE": ("TEXPAGE", 0x64, "direct", one(256, 0, 256, 256), None, 0x104, 0, "display", SHOWN, 1, 2, 102, 5, None),
+    "CLUT": ("CLUT", 0x64, "direct", one(0, 250, 16, 1), None, 0x00A, 250 << 6, "display", SHOWN, 1, 2, 102, 5, None),
+    "COPY": ("COPY", 0x80, "direct", one(0, 0, 16, 16), one(640, 256, 16, 16), 0, 0, "display-last", BEFORE, 1, 2, 102, 5, None),
+    "READ": ("READ", 0xC0, "direct", one(700, 300, 2, 1), None, 0, 0, "none", None, 1, 2, 102, 5, None),
+    "UPLOAD": ("UPLOAD", 0xA0, "direct", one(100, 300, 2, 1), None, 0, 0, "display", SHOWN, 1, 2, 102, 5, None),
 }
 
 
@@ -77,6 +94,7 @@ def test_the_synthetic_stream_holds_each_case(driver, tmp_path, cls):
     assert len(rows) == len(CASES) and head["dropped"] == 0
     assert (head["frames"], head["commands"], head["textured"], head["uploads"], head["copies"], head["reads"]) == (2, 11, 3, 2, 1, 1)
     assert head["stages"] == [5] and [d[:4] for d in head["displays"]] == [BEFORE, SHOWN]
+    assert (640, 256, 16, 16) not in [x[:4] for x in head["areas"]]         # a copy's destination is a row, not a listed area
 
 
 @needs_gcc
@@ -89,14 +107,262 @@ def test_a_stream_that_never_touches_the_picture_is_empty(driver, tmp_path):
 def test_an_offscreen_drawing_area_counts_for_its_frame_and_the_next_only(driver, tmp_path):
     head, rows = play(driver, "target", tmp_path)
     got = sorted((r["target"], r["src"], r["hit"], r["first_frame"], r["count"]) for r in rows)
-    assert got == [("drawn", (512, 256, 16, 16), (512, 256, 64, 64), 2, 1), ("drawn-last", (512, 256, 16, 16), (512, 256, 64, 64), 3, 1)]
+    assert got == [("drawn", one(512, 256, 16, 16), (512, 256, 64, 64), 2, 1), ("drawn-last", one(512, 256, 16, 16), (512, 256, 64, 64), 3, 1)]
     assert head["textured"] == 3 and (512, 256, 64, 64) in [a[:4] for a in head["areas"]]
+
+
+@needs_gcc
+def test_an_upload_over_a_drawn_area_is_a_case(driver, tmp_path):
+    _, rows = play(driver, "more", tmp_path)
+    assert [brief(r) for r in rows if r["class"] == "UPLOAD"] == [
+        ("UPLOAD", 0xA0, "direct", one(520, 260, 2, 1), None, 0, 0, "drawn", (512, 256, 64, 64), 1, 2, 102, 5, None)]
+
+
+@needs_gcc
+def test_a_direct_command_after_a_cut_packet_is_not_the_packets(driver, tmp_path):
+    _, rows = play(driver, "more", tmp_path)
+    assert [brief(r) for r in rows if r["class"] != "UPLOAD"] == [CASES["TEXPAGE"]]         # direct, no packet address
 
 
 @needs_gcc
 def test_the_hook_is_inert_until_it_is_started(driver, tmp_path):
     head, rows = play(driver, "off", tmp_path)
     assert rows == [] and head["frames"] == 0 and head["commands"] == 0
+
+
+# Review finding 1: the stage is part of the row's key. The `stage` stream sends ONE packet (PS1 address 0x80140010, in the overlay
+# window) and ONE direct read four times, and only the stage changes between them: 5, 6, 5, 6.
+STAGE_ROWS = [
+    ("READ", "direct", one(700, 300, 2, 1), "none", 5, 2, 3, 5, None),
+    ("READ", "direct", one(700, 300, 2, 1), "none", 6, 2, 4, 6, None),
+    ("TEX", "ot", one(10, 10, 41, 41), "display-last", 5, 2, 3, 5, 0x140010),
+    ("TEX", "ot", one(10, 10, 41, 41), "display-last", 6, 2, 4, 6, 0x140010),
+]
+
+
+def stage_rows(rows):
+    return sorted((r["class"], r["via"], r["src"], r["target"], r["stage"], r["count"], r["first_frame"], r["last_frame"], r["packet"])
+                  for r in rows)
+
+
+@needs_gcc
+def test_the_stage_is_part_of_the_row_key(driver, tmp_path):
+    head, rows = play(driver, "stage", tmp_path)
+    assert stage_rows(rows) == STAGE_ROWS
+    assert head["stages"] == [5, 6] and head["frames"] == 6 and head["textured"] == 4 and head["reads"] == 4
+
+
+@needs_gcc
+def test_the_same_packet_in_two_stages_is_named_from_each_stages_overlay(driver, world, capsys):
+    """Both overlays named: the packet at 0x80140010 is `St05_scroll_move+0x10` in stage 5 and `St06_wave_prims` in stage 6."""
+    r = subprocess.run([str(driver), "stage"], capture_output=True, text=True)
+    assert r.returncode == 0
+    (world / "legs" / "leg-a.fbcensus.tsv").write_text(r.stdout.replace("leg=stage", "leg=leg-a"))
+    (world / "sym" / "symbols.us.ovl.st06.txt").write_text("St06_wave_prims = 0x80140010;\n")
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and out.count("GAP:") == 2 and out.count("a direct READ") == 2, out      # the driver's reads have no game function
+    got = sorted((r["stage"], r["builder"], r["count"]) for r in fb.read_table(world / "out.tsv") if r["leg"] == "leg-a" and r["class"] == "TEX")
+    assert got == [("5", "St05_scroll_move+0x10", "2"), ("6", "St06_wave_prims", "2")]
+    assert fb.main(["report", str(world / "out.tsv")]) == 0
+    report = capsys.readouterr().out
+    assert "\tSt05_scroll_move\t2\t1\t5\tleg-a" in report and "\tSt06_wave_prims\t2\t1\t6\tleg-a" in report
+
+
+@needs_gcc
+def test_planted_fault_a_key_without_the_stage_is_seen(tmp_path):
+    """The check above goes red when the stage leaves the key (the row then keeps the first stage, as before the fix)."""
+    exe = mutant(tmp_path / "m", "    k.stage = c.ctx.stage != NULL ? c.ctx.stage() : -1;\n", "    k.stage = 5;\n")
+    _, rows = play(exe, "stage", tmp_path)
+    assert stage_rows(rows) != STAGE_ROWS
+    assert sorted((r["class"], r["stage"], r["count"]) for r in rows) == [("READ", 5, 4), ("TEX", 5, 4)]
+
+
+# Review finding 2: an access is split into the regions it really touches. In the `wrap` stream only the WRAPPED part of each access
+# lies in the picture (the expected rows are worked out by hand from the stream in tests/fbcensus_driver.c).
+WRAP_ROWS = [
+    ("CLUT", 0x64, one(1008, 100, 16, 1) + one(0, 100, 240, 1), None, 0x08A, (100 << 6) | 63, "display-last", BEFORE),
+    ("COPY", 0x80, one(700, 400, 20, 20), ((1010, 500, 14, 12), (0, 500, 6, 12), (1010, 0, 14, 8), (0, 0, 6, 8)), 0, 0, "display-last", BEFORE),
+    ("COPY", 0x80, one(1010, 300, 14, 4) + one(0, 300, 6, 4), one(800, 300, 20, 4), 0, 0, "display", SHOWN),
+    ("READ", 0xC0, ((1000, 500, 24, 12), (0, 500, 6, 12), (1000, 0, 24, 8), (0, 0, 6, 8)), None, 0, 0, "display-last", BEFORE),
+    ("TEX", 0x64, one(0, 484, 8, 4), None, 0x110, 0, "drawn", (0, 484, 16, 4)),
+    ("TEX", 0x64, one(36, 0, 8, 8), None, 0x10F, 0, "display-last", BEFORE),
+    ("TEX", 0x64, one(506, 0, 6, 8) + one(256, 0, 74, 8), None, 0x104, 0, "display-last", BEFORE),
+    ("UPLOAD", 0xA0, one(1000, 10, 24, 1) + one(0, 10, 8, 1), None, 0, 0, "display-last", BEFORE),
+]
+
+
+WRAPPED_RUN = "            axis_add(o, base, 0, k >> shift, size);\n"      # the part of a box past its period (fbcensus.c, `axis`)
+
+
+def wide(rows):
+    return sorted((r["class"], r["cmd"], r["src"], r["dst"], r["tpage"], r["clut"], r["target"], r["hit"]) for r in rows)
+
+
+@needs_gcc
+def test_an_access_whose_wrapped_part_alone_lies_in_the_picture_is_a_case(driver, tmp_path):
+    head, rows = play(driver, "wrap", tmp_path)
+    assert wide(rows) == WRAP_ROWS
+    assert all(r["count"] == 1 and r["via"] == "direct" and r["stage"] == 5 for r in rows)
+    assert (head["uploads"], head["copies"], head["reads"], head["fills"], head["textured"], head["split_over"]) == (1, 2, 1, 1, 4, 0)
+    assert {(1008, 484, 16, 4), (0, 484, 16, 4)} <= {a[:4] for a in head["areas"]}          # the fill's two parts are drawn areas
+
+
+@needs_gcc
+def test_planted_fault_a_census_that_cuts_at_the_edge_is_seen(tmp_path):
+    """The check above goes red when the split stops at the VRAM's edge (the census before the fix cut there): the run past the
+    period, 0..k, is left out."""
+    exe = mutant(tmp_path / "m", WRAPPED_RUN, "")
+    _, rows = play(exe, "wrap", tmp_path)
+    got = wide(rows)
+    assert got != WRAP_ROWS and not any(r[0] == "UPLOAD" for r in got) and not any(r[0] == "CLUT" for r in got)
+
+
+# Helper finding 7 of m7-fbcensus20a (carried): the forms of the commands the `cases` stream does not hold.
+VARIANT_ROWS = [
+    ("CLUT", 0x64, one(0, 50, 256, 1), None, 0x08A, 50 << 6, "display-last", BEFORE),          # an 8-bit palette row: 256 words
+    ("COPY", 0x80, one(700, 300, 16, 16), one(520, 260, 16, 16), 0, 0, "drawn", (512, 256, 64, 64)),   # the destination only is drawn
+    ("TEX", 0x2C, one(10, 10, 41, 51), None, 0x100, 0, "display-last", BEFORE),                # a flat quad
+    ("TEX", 0x34, one(20, 20, 11, 21), None, 0x100, 0, "display-last", BEFORE),                # a Gouraud triangle
+    ("TEX", 0x3C, one(5, 100, 5, 31), None, 0x100, 0, "display-last", BEFORE),                 # a Gouraud quad
+    ("TEX", 0x64, one(16, 30, 8, 8), None, 0x100, 0, "display-last", BEFORE),                  # under the texture window: U 200..207 -> 16..23
+    ("TEX", 0x6C, one(70, 70, 1, 1), None, 0x100, 0, "display-last", BEFORE),                  # the sized rectangles
+    ("TEX", 0x74, one(70, 70, 8, 8), None, 0x100, 0, "display-last", BEFORE),
+    ("TEX", 0x7C, one(70, 70, 16, 16), None, 0x100, 0, "display-last", BEFORE),
+]
+
+
+@needs_gcc
+def test_the_other_forms_of_the_commands_are_cases(driver, tmp_path):
+    head, rows = play(driver, "variants", tmp_path)
+    assert wide(rows) == VARIANT_ROWS                   # and no CLUT row for the 15-bit texture whose palette word points at line 60
+    assert head["textured"] == 9 and head["copies"] == 1 and head["dropped"] == 0
+
+
+@needs_gcc
+def test_planted_fault_a_census_without_the_texture_window_is_seen(tmp_path):
+    exe = mutant(tmp_path / "m", "256, 256, shift, e->e[1] & 0xFFFFFu);", "256, 256, shift, e->e[1] & 0u);")
+    _, rows = play(exe, "variants", tmp_path)
+    assert wide(rows) != VARIANT_ROWS and ("TEX", 0x64, one(200, 30, 8, 8), None, 0x100, 0, "display-last", BEFORE) in wide(rows)
+
+
+# The counters that turn into GAP lines. The bounds are written here, not read from the hook: 16 drawn areas a frame, 262,144 rows.
+@needs_gcc
+@pytest.mark.parametrize("fills, over", [(16, 0), (17, 1), (20, 4)])
+def test_drawn_areas_past_the_sixteenth_are_counted(driver, world, capsys, fills, over):
+    r = subprocess.run([str(driver), "areas", str(fills)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    leg = world / "legs" / "leg-a.fbcensus.tsv"
+    leg.write_text(r.stdout.replace("leg=areas", "leg=leg-a"))
+    head, rows = fb.read_leg(leg)
+    assert rows == [] and head["fills"] == fills and head["area_over"] == over and len(head["areas"]) == fills
+    rc, out, _ = run(world, capsys)
+    assert (rc == 1 and f"GAP: leg-a: more drawn areas or display rectangles than the hook keeps ({over} + 0 not kept)" in out) if over else \
+        (rc == 0 and "GAP:" not in out), out
+
+
+@needs_gcc
+@pytest.mark.parametrize("reads, rows, dropped", [(262144, 262144, 0), (262147, 262144, 3)])
+def test_rows_past_the_table_are_counted_as_dropped(driver, reads, rows, dropped):
+    r = subprocess.run([str(driver), "reads", str(reads)], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout == f"rows={rows} dropped={dropped}\n", r.stdout[:200] + r.stderr[:200]
+
+
+@needs_gcc
+def test_parts_past_a_region_are_counted(tmp_path, world, capsys):
+    """No real access needs more than six rectangles; with room for one, the wrapped accesses of the `wrap` stream lose parts and the
+    hook says how many: the upload 1, the read 3, the copies 1 and 3, the page at the right edge 1, the two-part texture 1, the palette
+    row 1, the fill 1 = 12 (the two display buffers do not wrap)."""
+    (tmp_path / "one").mkdir()
+    exe = build_driver(tmp_path / "one", "-DFBCENSUS_MAX_PARTS=1")
+    r = subprocess.run([str(exe), "wrap"], capture_output=True, text=True)
+    assert r.returncode == 0
+    leg = world / "legs" / "leg-a.fbcensus.tsv"
+    leg.write_text(r.stdout.replace("leg=wrap", "leg=leg-a"))
+    assert fb.read_leg(leg)[0]["split_over"] == 12
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and "GAP: leg-a: 12 access(es) with more parts than the hook keeps" in out
+
+
+# Review finding 2, the comparison: 500 random accesses of each kind (fixed seed), the regions the census gives for the command
+# (fbcensus_access, the function the hook records with) against the words the software GPU really read or wrote. The driver sees
+# the GPU's side from outside it (tests/fbcensus_driver.c, "regions"): nothing in it is taken from the census or from gpu_soft's
+# own arithmetic. Exact kinds must be equal in every case; the upper-bound kinds (window, polygon, palette row: fbcensus.h) must
+# hold every pixel the GPU touched. The minimum of cases with more than one rectangle keeps the wraps in the sample (under a
+# window the box lies between two coordinates of the page, so only a page at the VRAM's right edge gives two rectangles: few).
+SEED, ACCESSES = 20261222, 500
+REGION_KINDS = {            # kind: (every case equal, the fewest cases of more than one rectangle)
+    "upload": (True, 100), "read": (True, 100), "copy": (False, 150), "fill": (True, 60), "rect15": (True, 40), "rect8": (True, 20),
+    "rect4": (True, 10), "window": (False, 3), "polygon": (False, 3), "clut4": (False, 0), "clut8": (False, 60),
+}
+REGION_LINE = re.compile(r"regions (\w+): (\d+) accesses, (\d+) of more than one rectangle, (\d+) equal, (\d+) without a pixel")
+
+
+def region_lines(out):
+    lines = [x for x in out.strip().split("\n") if x]
+    got = {}
+    for line in lines:
+        m = REGION_LINE.fullmatch(line)
+        assert m, line
+        got[m[1]] = tuple(int(v) for v in m.groups()[1:])
+    assert len(got) == len(lines)
+    return got
+
+
+@needs_gcc
+def test_the_regions_equal_the_software_gpus_pixels(driver):
+    r = subprocess.run([str(driver), "regions", str(SEED), str(ACCESSES)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-500:]
+    got = region_lines(r.stdout)
+    print(r.stdout)
+    assert sorted(got) == sorted(REGION_KINDS)
+    for kind, (exact, wraps) in REGION_KINDS.items():
+        n, multi, equal, empty = got[kind]
+        assert n == ACCESSES and multi >= wraps and empty < ACCESSES // 2, (kind, got[kind])
+        assert not exact or equal == ACCESSES, (kind, got[kind])
+
+
+# One planted fault per rule of the split and of the commands' decoding: the comparison above must go red, at the kind named.
+REGION_FAULTS = {
+    # a transfer wraps at its period (1024 x 512) in `axis`; a page past the VRAM's right edge wraps in `axis_add`
+    "no wrap at the VRAM's edge": (WRAPPED_RUN, "", "upload"),
+    "the wrapped part one word short": ("        u32 k = first + count - period - 1u;", "        u32 k = first + count - period - 2u;", "upload"),
+    "a page cut at the VRAM's right edge": ("    if (start + len > size) {\n        o->a[o->n] = (u16)start;\n        o->len[o->n++] = (u16)(size - start);\n"
+                                            "        len -= size - start;\n        start = 0;\n    }\n",
+                                            "    if (start + len > size) {\n        len = size - start;\n    }\n", "rect15"),
+    "the page's wrapped part one word short": ("        len -= size - start;\n", "        len -= size - start + 1u;\n", "rect15"),
+    "a size of 0 is no size": ("    return (((size_word & 0xFFFFu) - 1u) & 0x3FFu) + 1u;", "    return size_word & 0x3FFu;", "upload"),
+    "the height's field one bit wide": ("    return (((size_word >> 16) - 1u) & 0x1FFu) + 1u;", "    return (((size_word >> 16) - 1u) & 0x3FFu) + 1u;", "upload"),
+    "the copy's destination from the source word": ("    vram_box(&a->b, &a->over, w[2] & 0x3FFu, (w[2] >> 16) & 0x1FFu, copy_w(w[3]), copy_h(w[3]));",
+                                                    "    vram_box(&a->b, &a->over, w[1] & 0x3FFu, (w[1] >> 16) & 0x1FFu, copy_w(w[3]), copy_h(w[3]));", "copy"),
+    "the copy's source one line down": ("    vram_box(&a->a, &a->over, w[1] & 0x3FFu, (w[1] >> 16) & 0x1FFu, copy_w(w[3]), copy_h(w[3]));",
+                                        "    vram_box(&a->a, &a->over, w[1] & 0x3FFu, ((w[1] >> 16) + 1u) & 0x1FFu, copy_w(w[3]), copy_h(w[3]));", "copy"),
+    "the fill's x not rounded": ("vram_box(&a->b, &a->over, w[1] & 0x3F0u,", "vram_box(&a->b, &a->over, w[1] & 0x3FFu,", "fill"),
+    "the fill's width not rounded": ("((w[2] & 0x3FFu) + 0xFu) & ~0xFu,", "w[2] & 0x3FFu,", "fill"),
+    "no wrap inside the page": ("    } else if (first + count <= period) {", "    } else if (first + count <= period || period == 256u) {", "rect15"),
+    "the X flip ignored": ("(e->e[0] >> 12) & 1u ? u - (u32)(x1 - x) : u + (u32)(x0 - x)", "u + (u32)(x0 - x)", "rect15"),
+    "the Y flip ignored": ("(e->e[0] >> 13) & 1u ? v - (u32)(y1 - y) : v + (u32)(y0 - y)", "v + (u32)(y0 - y)", "rect15"),
+    "the drawing area ignored": ("            x0 = x > ax1 ? x : ax1;\n", "            x0 = x;\n", "rect15"),
+    "the drawing offset ignored": ("s32 x = sext11(w[1]) + sext11(e->e[4]),", "s32 x = sext11(w[1]),", "rect15"),
+    "the page one column off": ("u32 bx = (tpage & 0xFu) * 64u,", "u32 bx = (tpage & 0xFu) * 64u + 1u,", "rect15"),
+    "8-bit texels as 15-bit": ("u32 shift = depth == 0 ? 2u : depth == 1 ? 1u : 0u;", "u32 shift = depth == 0 ? 2u : 0u;", "rect8"),
+    "4-bit texels as 8-bit": ("u32 shift = depth == 0 ? 2u : depth == 1 ? 1u : 0u;", "u32 shift = depth == 0 ? 1u : depth == 1 ? 1u : 0u;", "rect4"),
+    "the texture window ignored": ("256, 256, shift, e->e[1] & 0xFFFFFu);", "256, 256, shift, e->e[1] & 0u);", "window"),
+    "the polygon's box one texel short": ("u0, v0, u1 - u0 + 1u, v1 - v0 + 1u);", "u0, v0, u1 - u0, v1 - v0 + 1u);", "polygon"),
+    "the polygon's page from GP0(E1h)": ("texture(a, e, w[2u + stride] >> 16, w[2] >> 16, u0,", "texture(a, e, e->e[0], w[2] >> 16, u0,", "polygon"),
+    "an 8-bit palette of 16 words": ("depth == 0 ? 16u : 256u, 1);", "16u, 1);", "clut8"),
+    "the palette row one line down": ("(clut & 0x3Fu) * 16u, (clut >> 6) & 0x1FFu,", "(clut & 0x3Fu) * 16u, ((clut >> 6) + 1u) & 0x1FFu,", "clut4"),
+}
+
+
+@needs_gcc
+@pytest.mark.parametrize("fault", sorted(REGION_FAULTS))
+def test_planted_fault_the_region_comparison_goes_red(tmp_path, fault):
+    old, new, kind = REGION_FAULTS[fault]
+    exe = mutant(tmp_path / "m", old, new)
+    r = subprocess.run([str(exe), "regions", str(SEED), str(ACCESSES)], capture_output=True, text=True)
+    print(r.stdout[-1500:])
+    assert r.returncode == 1 and f"MISMATCH regions {kind} #" in r.stdout, r.stdout[-1500:] + r.stderr[-300:]
+    assert list(region_lines(r.stdout.split("MISMATCH")[0])) == list(REGION_KINDS)[:list(REGION_KINDS).index(kind)]      # the kinds before it pass
 
 
 @needs_gcc
@@ -109,8 +375,8 @@ def test_a_directly_sent_command_carries_its_call_chain(driver, tmp_path):
 
 # ---- the merge tool on written tables ----------------------------------------------------------------------------------------------
 
-HEAD = ("# fbcensus 1 leg={leg} frames=9 commands=40 textured=7 uploads=2 copies=1 reads=0 fills=3 rows={rows} dropped={dropped} "
-        "area_over={area_over} seen_over=0 stage_unknown={stage_unknown} callers={callers} stages=5,6")
+HEAD = ("# fbcensus 2 leg={leg} frames=9 commands=40 textured=7 uploads=2 copies=1 reads=0 fills=3 rows={rows} dropped={dropped} "
+        "area_over={area_over} seen_over=0 split_over={split_over} stage_unknown={stage_unknown} callers={callers} stages=5,6")
 ROW_OT = "TEX\t2C\tot\t0,0,64,64\t-\t100\t0000\tdisplay\t0,0,320,240\t3\t4\t6\t104\t106\t5\t00098A00\t-"
 ROW_DIRECT = "UPLOAD\tA0\tdirect\t0,0,320,240\t-\t000\t0000\tdisplay\t0,0,320,240\t2\t4\t5\t104\t105\t6\t-\t401010,400110,400210"
 ROW_COPY = "COPY\t80\tot\t0,0,16,16\t640,0,16,16\t000\t0000\tnone\t-\t1\t4\t4\t104\t104\t5\t00140010\t-"
@@ -123,9 +389,9 @@ MANIFEST = "version: 1\nmilestones:\n- id: leg-a\n  frames: 10\n- id: leg-b\n"
 OVERLAYS = "units:\n- id: st05\n  kind: stage\n- id: st06\n  kind: stage\n- id: st07\n  kind: stage\n- id: shl_02\n  kind: shl\n"
 
 
-def leg_text(leg, rows=(ROW_OT, ROW_DIRECT), count=None, dropped=0, area_over=0, stage_unknown=0, callers="backtrace"):
+def leg_text(leg, rows=(ROW_OT, ROW_DIRECT), count=None, dropped=0, area_over=0, stage_unknown=0, callers="backtrace", split_over=0):
     head = HEAD.format(leg=leg, rows=len(rows) if count is None else count, dropped=dropped, area_over=area_over,
-                       stage_unknown=stage_unknown, callers=callers)
+                       stage_unknown=stage_unknown, callers=callers, split_over=split_over)
     return "\n".join([head, "# display 0,0,320,240 frames=1..9", "# area 0,240,320,240 frames=1..9", "\t".join(fb.COLUMNS), *rows,
                       f"# end rows={len(rows)}"]) + "\n"
 
@@ -146,9 +412,9 @@ def world(tmp_path):
     return tmp_path
 
 
-def run(world, capsys, manifest="manifest.yaml", nm=("--nm", "nm.txt")):
+def run(world, capsys, manifest="manifest.yaml", nm=("--nm", "nm.txt"), symbols="sym", overlays="overlays.yaml", out="out.tsv"):
     args = ["merge", "--legs", str(world / "legs"), "--config", str(world / manifest), nm[0], str(world / nm[1]), "--out",
-            str(world / "out.tsv"), "--symbols", str(world / "sym"), "--overlays", str(world / "overlays.yaml")]
+            str(world / out), "--symbols", str(world / symbols), "--overlays", str(world / overlays)]
     rc = fb.main(args)
     out = capsys.readouterr()
     return rc, out.out, out.err
@@ -212,12 +478,33 @@ def test_identity_another_symbol_table_names_other_builders(world, capsys):
     assert "Movie_frame_show (LoadImage)" in (world / "out.tsv").read_text()
 
 
+def test_identity_another_symbols_folder_names_other_packets(world, capsys):
+    (world / "sym2").mkdir()
+    (world / "sym2" / "symbols.us.main.txt").write_text("Menu_window_prims = 0x80098A00;\n")
+    (world / "sym2" / "symbols.us.ovl.st05.txt").write_text("St05_other = 0x80140010;\n")
+    assert run(world, capsys, symbols="sym2")[0] == 0
+    rows = {(r["leg"], r["class"]): r["builder"] for r in fb.read_table(world / "out.tsv")}
+    assert rows[("leg-a", "TEX")] == "Menu_window_prims" and rows[("leg-b", "COPY")] == "St05_other"
+
+
+def test_identity_another_overlay_table_changes_the_coverage_and_the_symbol_file(world, capsys):
+    (world / "ovl2.yaml").write_text("units:\n- id: st05\n  kind: stage\n- id: st06\n  kind: stage\n")
+    rc, out, _ = run(world, capsys, overlays="ovl2.yaml")
+    assert rc == 0 and "stages visited (2 of 2): 5,6" in out and "stages not visited: none" in out
+    (world / "ovl3.yaml").write_text("units:\n- id: st06\n  kind: stage\n")              # stage 5 is no stage of this table
+    rc, out, _ = run(world, capsys, overlays="ovl3.yaml")
+    assert rc == 1 and "GAP: leg-a: stage 5 is not in the overlay table" in out
+    assert {r["leg"]: r["builder"] for r in fb.read_table(world / "out.tsv")}["leg-b"] == "buffer@80140010"     # no st05 symbols asked
+
+
 # (b) fail closed, (f) input states: every state of a table outside what fbcensus.c writes is a GAP line and exit 1
 GOOD = leg_text("leg-a")
 BROKEN = {
     "empty file": ("", "no `# fbcensus` head line"),
     "no head line": (GOOD.split("\n", 1)[1], "no `# fbcensus` head line"),
-    "another format": (GOOD.replace("# fbcensus 1 ", "# fbcensus 2 "), "format '2'"),
+    "another format": (GOOD.replace("# fbcensus 2 ", "# fbcensus 3 "), "format '3'"),
+    "the format before": (GOOD.replace("# fbcensus 2 ", "# fbcensus 1 ").replace(" split_over=0", ""), "no `# fbcensus` head line"),
+    "the format before with the new head": (GOOD.replace("# fbcensus 2 ", "# fbcensus 1 "), "format '1'"),
     "unknown callers mode": (leg_text("leg-a", callers="libunwind"), "unknown callers mode"),
     "no column line": (GOOD.replace("\tcallers\n", "\tcallers\textra\n"), "no column line"),
     "no end line": (GOOD.rsplit("# end", 1)[0], "no `# end` line"),
@@ -229,6 +516,12 @@ BROKEN = {
     "unknown target": (GOOD.replace("\tdisplay\t0,0,320,240\t3", "\tscreen\t0,0,320,240\t3"), "unknown target 'screen'"),
     "bad rectangle": (GOOD.replace("0,0,64,64", "0,0,64"), "unparsed rectangle"),
     "rectangle outside VRAM": (GOOD.replace("0,0,64,64", "1000,0,64,64"), "outside VRAM"),
+    "a wrapped part outside VRAM": (GOOD.replace("0,0,64,64", "1000,0,24,64+0,0,40,600"), "outside VRAM"),
+    "a wrapped part unparsed": (GOOD.replace("0,0,64,64", "1000,0,24,64+"), "unparsed rectangle"),
+    "parts that share a word": (GOOD.replace("0,0,64,64", "0,0,64,64+63,63,2,2"), "two rectangles share a word"),
+    "more parts than a region holds": (GOOD.replace("0,0,64,64", "+".join(f"{8 * k},0,4,4" for k in range(7))), "more than 6 rectangles"),
+    "a region as the picture's rectangle": (GOOD.replace("display\t0,0,320,240\t3", "display\t0,0,320,240+0,300,4,4\t3"), "unparsed rectangle"),
+    "parts not kept": (leg_text("leg-a", split_over=2), "2 access(es) with more parts than the hook keeps"),
     "bad number": (GOOD.replace("\t3\t4\t6\t", "\tx\t4\t6\t"), "unparsed count"),
     "fields missing": (GOOD.replace("\t00098A00\t-", "\t00098A00"), "16 fields"),
     "last before first": (GOOD.replace("\t3\t4\t6\t", "\t3\t7\t6\t"), "a last before a first"),
@@ -299,6 +592,45 @@ def test_fail_closed_a_missing_legs_folder_is_a_setup_error(world, capsys):
     assert rc == 2 and "no such folder" in err
 
 
+@pytest.mark.parametrize("state", ["missing", "no-symbol", "a-folder"])
+def test_fail_closed_a_main_symbol_file_that_names_nothing_is_a_setup_error(world, capsys, state):
+    main = world / "sym" / "symbols.us.main.txt"
+    main.unlink()
+    if state == "no-symbol":
+        main.write_text("/* nothing */\nFade_overlay_tiles 0x80098A00\n")
+    elif state == "a-folder":
+        main.mkdir()
+    rc, _, err = run(world, capsys)
+    assert rc == 2 and "missing, unreadable or without a symbol" in err and not (world / "out.tsv").exists()
+
+
+@pytest.mark.parametrize("state", ["missing", "no-symbol"])
+def test_fail_closed_a_stage_symbol_file_that_names_nothing_is_a_gap(world, capsys, state):
+    ovl = world / "sym" / "symbols.us.ovl.st05.txt"
+    ovl.unlink()
+    if state == "no-symbol":
+        ovl.write_text("\n")
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and "GAP: stage 5: symbols.us.ovl.st05.txt is missing, unreadable or without a symbol" in out
+    assert "buffer@80140010" in (world / "out.tsv").read_text()
+
+
+def test_fail_closed_a_stage_outside_the_overlay_table_is_a_gap(world, capsys):
+    (world / "legs" / "leg-a.fbcensus.tsv").write_text(leg_text("leg-a").replace("stages=5,6", "stages=5,255"))
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and "GAP: leg-a: stage 255 is not in the overlay table" in out
+
+
+def test_fail_closed_an_output_that_cannot_be_written_is_a_setup_error(world, capsys):
+    rc, _, err = run(world, capsys, out="no-such-folder/out.tsv")
+    assert rc == 2 and "cannot be written" in err
+
+
+def test_fail_closed_a_missing_saved_symbol_table_is_a_setup_error(world, capsys):
+    rc, _, err = run(world, capsys, nm=("--nm", "none.txt"))
+    assert rc == 2 and "unreadable" in err
+
+
 def test_fail_closed_a_changed_merged_table_is_refused(world, capsys):
     assert run(world, capsys)[0] == 0
     text = (world / "out.tsv").read_text()
@@ -327,25 +659,36 @@ def test_exit_status_a_symbol_table_without_functions_is_a_setup_error(world, ca
     assert rc == 2 and "names no function" in err
 
 
-# (d) oracle: the end line's count is written by the hook from the rows it wrote, the head's from its table: a table whose rows were
-# changed after that no longer agrees with them (the "a row lost" and "end count wrong" states above), and the expected side of the
-# synthetic stream is the fixed table CASES. A corrupted figure in a row is found against that table:
+# (d) oracle: the tool's one verifier is the row count of a table: it counts the rows it read and compares them with two figures the
+# hook wrote apart from the rows (the head's `rows=`, from its table's fill; the end line's, counted while writing). Neither is
+# built from the rows the tool read, so a table that lost or gained a row after the hook wrote it is found. (The tests' own expected
+# side for the hook is the fixed table CASES, worked out by hand.)
 @needs_gcc
-def test_oracle_a_corrupted_row_differs_from_the_fixed_table(driver, tmp_path):
+@pytest.mark.parametrize("change", ["a row lost", "a row twice"])
+def test_oracle_a_table_whose_rows_changed_is_a_gap(driver, world, capsys, change):
     r = subprocess.run([str(driver), "cases"], capture_output=True, text=True)
     assert r.returncode == 0
-    (tmp_path / "x.tsv").write_text(r.stdout.replace("10,10,41,41", "10,10,41,40"))
-    rows = fb.read_leg(tmp_path / "x.tsv")[1]
-    assert [brief(x) for x in rows if x["class"] == "TEX"] != [CASES["TEX"]]
+    lines = r.stdout.replace("leg=cases", "leg=leg-a").split("\n")
+    at = next(i for i, x in enumerate(lines) if x.startswith("READ\t"))
+    good = world / "legs" / "leg-a.fbcensus.tsv"
+    good.write_text("\n".join(lines))
+    assert len(fb.read_leg(good)[1]) == len(CASES)                           # the hook's own table passes the check
+    good.write_text("\n".join(lines[:at] + ([] if change == "a row lost" else [lines[at]] * 2) + lines[at + 1:]))
+    rc, out, _ = run(world, capsys)
+    assert rc == 1 and "GAP: leg-a: " in out and "the head says 6" in out and "1 of 2 legs read" in out
 
 
-# (e) foreign syntax: the YAML manifest. Accepted: a block mapping whose `milestones` is a block sequence or a flow sequence of
-# mappings with a plain, single-quoted or double-quoted string `id`. Refused: everything else.
+# (e) foreign syntax: the YAML manifest and overlay table. The accepted and refused forms are listed in the tool's own text.
 @pytest.mark.parametrize("text", [
     "milestones:\n- id: leg-a\n- id: leg-b\n",                              # block sequence, plain scalars
     "milestones: [{id: leg-a}, {id: leg-b}]\n",                             # flow sequence of flow mappings
     "milestones:\n- id: 'leg-a'\n- id: \"leg-b\"\n",                        # quoted scalars
-], ids=["block", "flow", "quoted"])
+    "{milestones: [{id: leg-a}, {id: leg-b}]}\n",                           # a flow mapping at the top
+    "version: 1\nmilestones:\n- id: leg-a\n  frames: 3\n- frames: 4\n  id: leg-b\nother: x\n",     # other keys beside the ones read
+    "milestones:\n- id: !!str leg-a\n- id: leg-b\n",                         # an explicit !!str tag
+    "name: &n leg-a\nmilestones:\n- id: *n\n- id: leg-b\n",                  # an id through an alias
+    "milestones:\n- id: leg-a\n  presses: &p [1, 2]\n- id: leg-b\n  presses: *p\n",      # anchors and aliases beside the id
+], ids=["block", "flow", "quoted", "flow-top", "other-keys", "str-tag", "alias-id", "anchors"])
 def test_foreign_syntax_accepted_manifest_forms(tmp_path, text):
     (tmp_path / "m.yaml").write_text(text)
     assert fb.manifest_ids(tmp_path / "m.yaml") == ["leg-a", "leg-b"]
@@ -363,7 +706,15 @@ def test_foreign_syntax_accepted_manifest_forms(tmp_path, text):
     "milestones:\n- id: leg-a\n- id: leg-a\n",      # an id twice
     "milestones:\n- id: [unclosed\n",               # not YAML
     "milestones:\n- id: !!python/name:os.system x\n",   # a tag safe_load refuses
-], ids=["sequence", "scalar", "no-list", "empty", "mapping", "plain-entries", "int-id", "path-id", "repeat", "invalid", "tag"])
+    "milestones:\n- id: |\n    leg-a\n",         # a block scalar (its line end is part of the id)
+    "milestones:\n- id: >-\n    leg a\n",        # a folded scalar with a space
+    "milestones:\n- id: ''\n",                   # an empty id
+    "milestones:\n- id: ..\n",                   # an id that is no plain name
+    "milestones:\n- id: leg-a\n  id: leg-b\n",   # `id` twice in one entry
+    "milestones:\n- id: leg-a\nmilestones:\n- id: leg-b\n",     # `milestones` twice
+    "milestones:\n- id: !!int 7\n",              # an explicit tag that is no string
+], ids=["sequence", "scalar", "no-list", "empty", "mapping", "plain-entries", "int-id", "path-id", "repeat", "invalid", "tag",
+        "block-scalar", "folded", "empty-id", "dots", "id-twice", "list-twice", "int-tag"])
 def test_foreign_syntax_refused_manifest_forms(world, capsys, text):
     (world / "manifest.yaml").write_text(text)
     rc, _, err = run(world, capsys)
@@ -375,12 +726,70 @@ def test_foreign_syntax_a_missing_manifest_is_a_setup_error(world, capsys):
     assert rc == 2 and "unreadable manifest" in err
 
 
-@pytest.mark.parametrize("text", ["- id: st05\n", "units: []\n", "units:\n- id: shl_02\n  kind: shl\n", "units: [\n"],
-                         ids=["sequence", "empty", "no-stage", "invalid"])
+@pytest.mark.parametrize("text", [
+    "units:\n- id: st05\n  kind: stage\n- id: shl_02\n  kind: shl\n",                    # block
+    "{units: [{id: st05, kind: stage}, {kind: shl, id: shl_02}]}\n",                     # flow
+    "other: 1\nunits:\n- id: 'st05'\n  kind: \"stage\"\n  size: 4\n",                      # quoted, other keys
+], ids=["block", "flow", "quoted"])
+def test_foreign_syntax_accepted_overlay_tables(tmp_path, text):
+    (tmp_path / "o.yaml").write_text(text)
+    assert fb.stage_ids(tmp_path / "o.yaml") == {5: "st05"}
+
+
+@pytest.mark.parametrize("text", ["- id: st05\n", "units: []\n", "units:\n- id: shl_02\n  kind: shl\n", "units: [\n",
+                                  "units:\n- id: st05\n  kind: stage\n  kind: shl\n", "units: []\nunits:\n- id: st05\n  kind: stage\n",
+                                  "units:\n- id: st5\n  kind: stage\n", "units:\n- id: ST05\n  kind: stage\n"],
+                         ids=["sequence", "empty", "no-stage", "invalid", "kind-twice", "units-twice", "short-id", "upper-id"])
 def test_foreign_syntax_refused_overlay_tables(world, capsys, text):
     (world / "overlays.yaml").write_text(text)
     rc, _, err = run(world, capsys)
     assert rc == 2 and "setup error" in err
+
+
+# Review finding 3: a stage entry that is malformed or there twice refuses the table also when good entries stand beside it (before,
+# the bad entry was skipped: its stage left the list the coverage is counted against, and a clean result could hide a stage never
+# visited). Each text is OVERLAYS (three good stages and one other unit) with ONE entry added or changed; the nearest accepted
+# tables are OVERLAYS itself (the `world` tests) and the last test here.
+BAD_STAGE_ENTRIES = {
+    "short-id": ("- id: st5\n  kind: stage\n", "'st5' is not named `stNN`"),
+    "upper-id": ("- id: ST08\n  kind: stage\n", "'ST08' is not named `stNN`"),
+    "upper-hex": ("- id: st0A\n  kind: stage\n", "'st0A' is not named `stNN`"),
+    "three-digits": ("- id: st008\n  kind: stage\n", "'st008' is not named `stNN`"),
+    "no-hex": ("- id: st0g\n  kind: stage\n", "'st0g' is not named `stNN`"),
+    "other-name": ("- id: town\n  kind: stage\n", "'town' is not named `stNN`"),
+    "twice": ("- id: st05\n  kind: stage\n", "id 'st05' twice"),
+    "twice-as-another-kind": ("- id: st06\n  kind: shl\n", "id 'st06' twice"),
+    "stage-name-other-kind": ("- id: st08\n  kind: shl\n", "'st08' is named like a stage and its kind is 'shl'"),
+    "stage-name-kind-misspelt": ("- id: st08\n  kind: Stage\n", "'st08' is named like a stage and its kind is 'Stage'"),
+    "kind-misspelt": ("- id: town\n  kind: 'stage '\n", "'town' is named like a stage"),
+    "no-kind": ("- id: st08\n", "entry 5 of `units` is no mapping with a string `id` and a string `kind`"),
+    "no-id": ("- kind: stage\n", "entry 5 of `units` is no mapping"),
+    "id-no-string": ("- id: 8\n  kind: stage\n", "entry 5 of `units` is no mapping"),
+    "kind-no-string": ("- id: st08\n  kind: [stage]\n", "entry 5 of `units` is no mapping"),
+    "no-mapping": ("- st08\n", "entry 5 of `units` is no mapping"),
+    "null": ("-\n", "entry 5 of `units` is no mapping"),
+}
+
+
+@pytest.mark.parametrize("state", sorted(BAD_STAGE_ENTRIES))
+def test_fail_closed_a_bad_stage_entry_beside_good_ones_is_a_setup_error(world, capsys, state):
+    entry, message = BAD_STAGE_ENTRIES[state]
+    (world / "overlays.yaml").write_text(OVERLAYS + entry)
+    rc, out, err = run(world, capsys)
+    assert rc == 2 and "setup error" in err and message in err and not (world / "out.tsv").exists(), out + err
+
+
+def test_fail_closed_a_bad_stage_entry_before_the_good_ones_is_a_setup_error(world, capsys):
+    (world / "overlays.yaml").write_text("units:\n- id: st5\n  kind: stage\n" + OVERLAYS.split("\n", 1)[1])
+    rc, _, err = run(world, capsys)
+    assert rc == 2 and "'st5' is not named `stNN`" in err and not (world / "out.tsv").exists()
+
+
+def test_a_good_stage_entry_beside_the_others_is_read(world, capsys):
+    """The nearest accepted table to BAD_STAGE_ENTRIES: one more well-formed stage, and a unit of another kind whose name is no stage's."""
+    (world / "overlays.yaml").write_text(OVERLAYS + "- id: st0a\n  kind: stage\n- id: stairs\n  kind: shl\n")
+    rc, out, _ = run(world, capsys)
+    assert rc == 0 and "stages visited (2 of 4): 5,6" in out and "stages not visited: 7 (st07),10 (st0a)" in out
 
 
 def test_the_repo_overlay_table_lists_the_stage_overlays():
@@ -579,13 +988,15 @@ def test_writer_second_run_leaves_the_first_runs_temporary_file(driver, tmp_path
 
 @needs_gcc
 def test_writer_two_runs_at_once_leave_one_whole_table(driver, tmp_path):
-    """Really at once, 8 runs of one leg, 6 rounds: each run either writes the table or says in one line that another run's temporary
+    """Really at once, 8 runs of one leg, 40 rounds: each run either writes the table or says in one line that another run's temporary
     file was there; the table is whole after every round and no temporary file stays. (The order is the system's: this case cannot
-    say which run wins, and before m7-fbpath20a it failed only when two writes happened to interleave.)"""
+    say which run wins, and before m7-fbpath20a it failed only when two writes happened to interleave. A run that examined the
+    table in the moment another run's rename replaced it read a file with no link and refused it: tip gate 261222-085150-444a6a,
+    one failure in 6 rounds; hence 40.)"""
     out = tmp_path / "out"
     out.mkdir()
     wrote = 0
-    for _ in range(6):
+    for _ in range(40):
         runs = [subprocess.Popen([str(driver), "dir", str(out), "leg.press"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
                 for _ in range(8)]
         ends = [(p.communicate(), p.returncode) for p in runs]
@@ -595,7 +1006,7 @@ def test_writer_two_runs_at_once_leave_one_whole_table(driver, tmp_path):
         wrote += sum(1 for (_, se), _ in ends if se == "")
         assert sum(1 for (_, se), _ in ends if se == "") >= 1
         assert sorted(tree(out)) == ["leg.fbcensus.tsv"] and whole(out / "leg.fbcensus.tsv", "leg")
-    assert wrote >= 6
+    assert wrote >= 40
 
 
 # ---- the Windows build has no writer (m7-fbpath20afix1): one line, no census, no file ----
@@ -630,7 +1041,7 @@ def test_no_writer_build_keeps_the_census_itself(driver, driver_no_writer, tmp_p
         got = []
         for name, d in (("with", driver), ("without", driver_no_writer)):
             r = subprocess.run([str(d), mode], capture_output=True, text=True)
-            assert (r.returncode, r.stderr) == (0, "") and r.stdout.startswith("# fbcensus 1 "), (mode, name)
+            assert (r.returncode, r.stderr) == (0, "") and r.stdout.startswith("# fbcensus 2 "), (mode, name)
             (tmp_path / name).mkdir(exist_ok=True)
             head, rows = play(d, mode, tmp_path / name)
             got.append((head, sorted((brief(row) for row in rows), key=repr)))

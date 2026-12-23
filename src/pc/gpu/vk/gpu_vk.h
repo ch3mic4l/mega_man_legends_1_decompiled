@@ -35,8 +35,8 @@ int gpu_vk_device_is_cpu(void);
 
 u32 gpu_vk_scale(void);
 
-/* At scale > 1, opt into one dither offset per original pixel (default off).
- * At scale 1 the command stream always decides. Applies to subsequent draws. */
+/* At scale > 1, opt into one 3D dither offset per original pixel (default off).
+ * For native VRAM and 2D the command stream always decides. Applies to subsequent draws. */
 void gpu_vk_scaled_dither(int enabled);
 
 /* GP1(00h)'s drawing state (the six GP0(E1h..E6h) words zero) and an all-zero VRAM, as gpu_soft_reset. */
@@ -57,9 +57,15 @@ void gpu_vk_gp1(u32 word);
 void gpu_vk_sink(const u32 *words, u32 count, void *user);
 
 /* Reads the w x h rectangle at (x, y) of VRAM at PS1 resolution into out[w * h] as 16-bit words (bit 15 the mask bit):
- * at scale N the centre sample of each N x N block. x + w <= 1024, y + h <= 512 (no wrap). Everything drawn so far is
+ * the native pass at every scale. x + w <= 1024, y + h <= 512 (no wrap). Everything drawn so far is
  * finished first. 1, or 0 on a bad rectangle or a Vulkan failure (gpu_vk_error). */
 int gpu_vk_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
+
+/* Physical coordinates and dimensions in the scaled image. */
+int gpu_vk_read_display(u32 x, u32 y, u32 w, u32 h, u16 *out);
+
+/* Developer switch, off by default. Only subsequent scaled 3D draws. */
+void gpu_vk_filter_3d(int enabled);
 
 /* Writes 16-bit words straight into VRAM (every sample of each pixel's block), ignoring the mask settings: for a
  * caller that puts the two renderers back into the same state. The same bounds as gpu_vk_read_vram. 1 or 0. */
@@ -69,6 +75,9 @@ int gpu_vk_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in);
 const char *gpu_vk_error(void);
 
 typedef struct {
+    size_t allocation_bytes;
+    u32 dimension_limit;
+    u32 rectangles, lines, sprites, polygons; /* 2D rects, line commands, sprite quads, remaining polygons */
     u32 commands;
     u32 drawn;          /* polygons, rectangles and line pixels sent to the pipeline */
     u32 dropped_size;   /* beyond the hardware's size limit, as gpu_soft counts them */

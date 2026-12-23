@@ -28,6 +28,11 @@ function and exact declaration line, each citing its ruling; m7-mainname34 r1).
 8 / 8b (run 10) a byte-offset view of a record without the `/* PS1-layout */` tag: `*(T *)((u8 *)x + 0xN)`, `(u8 *)x + 0xN` (an argument), `((u8 *)x)[0xN]`, and `P[0xN]` / `P + 0xN` for a `u8 *` / `s8 *` local or parameter that is not a table, string or buffer alias; the tag covers a line with one view, several views of a call each need a tag right after them; a `/* PS1-layout: ... */` comment line covers the run of statements below it; the added lines come from a line diff. (r6) `*p + 8`, `*(u8 *)p + 8` add to a LOADED value, not to the pointer (`*(p + 8)` and `*(u8 *)(p + 8)` do); a pointer set to a
 string, `D_x`, `D_x + i`, `&D_x[i]`, a local array (`buf + 4`, `&buf[i]`), another such alias, bare or through a cast, is a table alias, also for a non-byte pointer when `D_x` is a table
 declared in the file, and a cast back to `u8 *` of it stays exempt.
+Plain bytes are no record (m7-hooklint20a): `char name[N]` or `u8 buf[N]` in the function, a byte array the file defines and a pointer into it, and a pointer whose
+every value is text (`text_pointers`: the one text rule, m7-bindings20afix2). Any other `u8 *` / `char *` (a parameter, a loaded pointer) could be a game record
+and stays reported; where it is bytes, `/* byte buffer NAME[, NAME]: REASON */` in its function (or right above it) records that. A mark without a name, a reason or
+such a pointer is reported itself, and so is one whose pointer has a source that is not proven plain bytes (the list of what is allowed
+is above `C_SCALARS`; m7-hooklint20afix1).
 
 The declaration reader (`read_decl`, used by `decl_info`) takes `T a, *b = 0, (c), d[3];` with `*`, any number of qualifiers after a `*` and redundant parentheses as
 declarator boundaries, and the alias scan of check 4b finds one alias per declarator. Check 3c (m7-swarm8-fix r5) is a small expression walker, not a C parser: it keeps
@@ -53,7 +58,7 @@ or source that established it). The fix is a view that covers the bytes (a bigge
 record, never an untouched tag: the `/* PS1-layout */` tag does NOT waive an extent hit. `extentlint.py --selftest` runs the wave 13 and 14 recall cases and their
 fixed forms. Check 3e rejects an s32/s16 pointer cast in a Math_round_fixed_to_s16 argument, including tagged casts: this callee indexes three elements of
 each argument, so callers must pass real arrays (typically a motion/position view's `.values` member)."""
-import contextlib, difflib, os, re, sys
+import contextlib, difflib, itertools, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fieldmacros  # noqa: E402  (StgRec's field-list regions, m7-rectype1)
@@ -901,16 +906,756 @@ def close_paren(text, i):
     return -1
 
 
+# The record of a byte pointer that points into plain bytes, not into a record, where its declaration cannot show it:
+# `/* byte buffer NAME[, NAME]: REASON */` in the function or in the comment lines right above it (m7-hooklint20a).
+BUFFER_MARK = re.compile(r"/\*\s*byte buffer\b([^:*]*)(:?)((?:(?!\*/).)*)\*/", re.S)
+
+
+def buffer_marks(raw):
+    """[(offset, names, reason)] of the byte buffer marks in RAW; no names or an empty reason: a mark that records nothing."""
+    out = []
+    for m in BUFFER_MARK.finditer(raw):
+        names = [n.strip() for n in m.group(1).split(",")]
+        good = m.group(2) and all(re.fullmatch(r"[A-Za-z_]\w*", n) for n in names)
+        out.append((m.start(), names if good else [], m.group(3).strip()))
+    return out
+
+
+def function_texts(text):
+    """[(start, end, code)] of TEXT's functions: `start` is that of the comment lines right above, `code` has no comments."""
+    import filecut
+    stripped = strip_comments(text)
+    if len(stripped) != len(text):
+        raise ValueError("strip_comments moved the text")
+    out = []
+    for m in BODY.finditer(stripped):
+        above = filecut.COMMENTS_ABOVE.search(text[:m.start()])
+        out.append((above.start() if above else m.start(), m.end(), m.group(0)))
+    return out
+
+
+PS1_SOURCE = re.compile(r"\b(?:PS1_P|SCRATCHPAD)\b")
+PLAIN_TYPES = ("void", "uint8_t", "int8_t", "char", "u8", "s8", "uint8", "sint8")
+
+# ---- what a byte buffer mark may record (m7-hooklint20afix1) ----
+# The rule is a list of what is allowed, and everything else is refused with its reason. A value of the marked pointer, and of every byte
+# pointer it is copied from, is one of: a local array or scalar (`&x`) of a plain type; a byte array the file defines; NULL or a string; a byte or
+# `void` pointer parameter; the value of a member that is itself a byte or `void` pointer; a call's result, unless the callee is a macro or
+# declared to return another pointer. Casts, `+ n`, `&a[i]`, `?:`, `,` and `=` between them are read. A type is plain when it is a C scalar, or a typedef that
+# every definition in the file, include/ and the headers of src/ resolves to one. Three things only the mark's reason answers for: what a caller
+# passes, what an unseen callee returns, and what a member of a library's record (one no header of the project defines) holds.
+C_SCALARS = {"char", "short", "int", "long", "signed", "unsigned", "float", "double", "_Bool"}
+KNOWN_TYPES = {**dict.fromkeys(("u8", "s8", "uint8", "sint8", "uint8_t", "int8_t"), "byte"), "void": "void",
+               **dict.fromkeys(("u16", "s16", "u32", "s32", "uint16", "sint16", "uint32", "sint32", "uint16_t", "int16_t", "uint32_t", "int32_t",
+                                "uint64_t", "int64_t", "uintptr_t", "intptr_t", "size_t", "ptrdiff_t", "bool"), "scalar")}
+NOT_DECLARING = {"return", "goto", "case", "default", "if", "while", "switch", "break", "continue", "sizeof", "else", "do", "for"}
+LIBRARY = "a library's record"
+AS_RECORD = "tag the view `/* PS1-layout */`"
+
+
+class Decl:
+    """One declaration of a name: its type as written without qualifiers (None: a form `read_names` cannot read), stars, array dimensions, initialiser;
+    `const`: what stands before the stars is const."""
+
+    def __init__(self, type_, stars=0, dims=0, init=None, param=False, const=False):
+        self.type, self.stars, self.dims, self.init, self.param, self.const = type_, stars, dims, init, param, const
+
+    def __str__(self):
+        return (self.type or "?") + (" " + "*" * self.stars if self.stars else "")
+
+
+_unnamed = itertools.count()
+
+
+def fold_braces(text, records):
+    """TEXT (no comments, strings blanked) without preprocessor lines and attributes, each `struct T { ... }` as `struct T` (without a tag: a made-up one) with its
+    body added to `records`, and each `= { ... }` as the name `__braces`."""
+    text = re.sub(r"^[ \t]*#(?:[^\n]*\\\n)*[^\n]*", "", text, flags=re.M)
+    while True:
+        m = re.search(r"\b__attribute__\s*\(", text)
+        close = close_paren(text, m.end() - 1) if m else -1
+        if close < 0:
+            break
+        text = text[:m.start()] + " " + text[close + 1:]
+    while True:
+        m = re.search(r"=\s*\{", text)
+        close = _bclose(text, m.end() - 1) if m else -1
+        if close < 0:
+            break
+        text = text[:m.start()] + "= __braces" + text[close + 1:]
+    while True:
+        m = re.search(r"\b(struct|union|enum)\b(\s+\w+)?\s*\{([^{}]*)\}", text)
+        if not m:
+            return text
+        name = f"{m.group(1)} {(m.group(2) or f' __unnamed{next(_unnamed)}').strip()}"
+        records.setdefault(name, []).append(m.group(3))
+        text = text[:m.start()] + name + " " + text[m.end():]
+
+
+def read_names(chunk, is_type=lambda word: False, param=False):
+    """{name: Decl} of one declaration statement or parameter; {} when CHUNK is none. A declarator this cannot read gives its name a
+    Decl without a type. `extern` stays in the type: what it names lies elsewhere. `is_type` settles `T (x);`, a declaration or a call."""
+    chunk = re.sub(r"\b(?:restrict|__restrict)\b", " ", chunk)
+    m = re.match(r"\s*((?:[A-Za-z_]\w*\s*)+)(.*)$", chunk, re.S)
+    if not m:
+        return {}
+    words, rest = m.group(1).split(), m.group(2)
+    if words[0] in NOT_DECLARING:
+        return {}
+    if rest.startswith("(") and len(words) == 1:
+        inner = close_paren(rest, 0)
+        after = rest[inner + 1:].strip() if inner >= 0 else ""
+        if not is_type(words[0]) and not (re.match(r"\(\s*[\w*\s]+\)", rest) and after[:1] in ("[", "(", "=", ",")):
+            return {}
+    elif not rest.startswith(("*", "(")):
+        rest = words.pop() + rest
+    elif re.match(r"\((?!\s*\*)", rest) and not (words[-1] in C_SCALARS or words[-1] in KNOWN_TYPES or words[-2] in ("struct", "union", "enum")
+                                                 or set(words[:-1]) <= {*QUALS, "typedef"}):
+        rest = words.pop() + rest                               # `void Fn(u8 *)` declares Fn, not a `u8`
+    const = "const" in words
+    words = [w for w in words if w == "extern" or w not in QUALS and w not in ("inline", "__inline", "__inline__", "__extension__", "typedef")]
+    if not words:
+        return {}
+    ty, out = " ".join(words), {}
+    for d in split_top(rest):
+        x = _DECLR.fullmatch(d)
+        if x:
+            stars, dims = x.group(1).count("*"), x.group(4).count("[")
+            if param and dims:                                  # an array parameter is a pointer to what the caller has
+                stars, dims = stars + 1, dims - 1
+            out[x.group(2) or x.group(3)] = Decl(ty, stars, dims, x.group(5), param, const)
+        else:
+            names = [w for w in re.findall(r"[A-Za-z_]\w*", split_top(d, "=")[0]) if w not in QUALS]
+            for name in names if names and names[0].startswith("__") else names[:1]:
+                out[name] = Decl(None, param=param)
+    return out
+
+
+def function_names(code, is_type=lambda word: False):
+    """({name: [Decl]}, the body as `fold_braces` leaves it) of the function CODE: parameters and locals."""
+    records = {}
+    text = re.sub(r"\bfor\s*\(", ";", fold_braces(blank_noncode(code), records))
+    brace = text.find("{")
+    head, body = text[:brace], text[brace + 1:]
+    params = re.search(r"\((.*)\)\s*$", head, re.S)
+    out = {}
+    for chunk, param in [(c, True) for c in split_top(params.group(1))] * bool(params) + [(c, False) for c in re.split(r"[;{}]", body)]:
+        for name, d in read_names(chunk, is_type, param).items():
+            out.setdefault(name, []).append(d)
+    return out, body
+
+
+class Declared:
+    """The typedefs, records, macros (with the words of each replacement that are no parameter of it), prototypes and file-level variables
+    of some C texts, each name with every definition found; `tails`: the words after a `}` that closes no function and no record it could read."""
+
+    def __init__(self, texts):
+        self.types, self.records, self.macros, self.returns, self.vars, self.tails = {}, {}, {}, {}, {}, set()
+        for text in texts:
+            text = strip_comments(fieldmacros.expand(text))
+            for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)(\([^)]*\))?((?:[^\n\\]|\\[^\n]|\\\n)*)", text, re.M):
+                self.macros.setdefault(m.group(1), set()).update(set(re.findall(r"[A-Za-z_]\w*", m.group(3))) - set(re.findall(r"\w+", m.group(2) or "")))
+            text = fold_braces(blank_noncode(text), self.records)
+            for m in re.finditer(r"\btypedef\b([^;]*);", text):
+                names = read_names(m.group(1), lambda word: True)
+                for name in names or re.findall(r"\w+", m.group(1)):
+                    self.types.setdefault(name, []).append(names.get(name) or Decl(None))
+            for m in re.finditer(r"(?:^|(?<=[;}]))[ \t]*((?:[A-Za-z_]\w*[ \t\n]+)*[A-Za-z_]\w*[\s*]+)(\w+)\s*\(", text, re.M):
+                words = [w for w in m.group(1).replace("*", " ").split() if w not in QUALS and w not in ("inline", "__inline", "__inline__")]
+                if words and not NOT_DECLARING & set(words) and words[0] != "typedef":
+                    self.returns.setdefault(m.group(2), []).append(Decl(" ".join(words), m.group(1).count("*")))
+            for m in re.finditer(r"\}([^;{}()=]*);", text):
+                self.tails |= set(re.findall(r"\w+", m.group(1)))
+            flat = None
+            while flat != text:                                 # the function bodies go
+                flat, text = text, re.sub(r"\{[^{}]*\}", ";", text)
+            for chunk in text.split(";"):
+                if not re.match(r"\s*typedef\b", chunk):
+                    for name, d in read_names(re.sub(r"\bextern\b", " ", chunk)).items():
+                        self.vars.setdefault(name, []).append(d)
+
+
+_project_cache = {}
+
+
+def project_declared():
+    """`Declared` of include/ and of the headers of src/ under the tree the lint reads (`_root`), and the names of those headers."""
+    root = os.path.realpath(_root())
+    if root not in _project_cache:
+        paths = sorted(os.path.join(at, f) for d in ("include", "src") for at, _, files in os.walk(os.path.join(root, d)) for f in files if f.endswith(".h"))
+        _project_cache[root] = Declared(open(p, encoding="utf-8", errors="replace").read() for p in paths), {os.path.basename(p) for p in paths}
+    return _project_cache[root]
+
+
+class SourceTypes:
+    """What the names of a C file mean: its own definitions together with the project's. A name with several definitions is plain only if all are."""
+
+    def __init__(self, text):
+        self.own, (self.project, self.headers) = Declared([text]), project_declared()
+        self.unread = sorted(h for h in re.findall(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"', strip_comments(text), re.M)
+                             if os.path.basename(h) not in self.headers)
+
+    def every(self, table, name):
+        return getattr(self.own, table).get(name, []) + getattr(self.project, table).get(name, [])
+
+    def macro(self, name):
+        return name in self.own.macros or name in self.project.macros
+
+    def macro_reaches(self, macro, name):
+        """True when the replacement of MACRO, or of a macro it uses, holds NAME itself: `#define NEXT (p = rec)`."""
+        seen, todo = set(), [macro]
+        while todo:
+            word = todo.pop()
+            if word not in seen:
+                seen.add(word)
+                words = self.own.macros.get(word, set()) | self.project.macros.get(word, set())
+                if name in words:
+                    return True
+                todo += words
+        return False
+
+    def is_type(self, word):
+        return word in KNOWN_TYPES or word in C_SCALARS or bool(self.every("types", word))
+
+    def plain(self, ty, seen=()):
+        """'byte', 'scalar' or 'void' for a type that is proven to be one, else None."""
+        words = (ty or "").split()
+        if words and set(words) <= C_SCALARS:
+            return "byte" if "char" in words else "scalar"
+        if len(words) != 1 or ty in seen or self.macro(ty):
+            return None
+        defs = self.every("types", ty)
+        if not defs:
+            return KNOWN_TYPES.get(ty)
+        kinds = {None if d.stars or d.dims else self.plain(d.type, (*seen, ty)) for d in defs}
+        return kinds.pop() if len(kinds) == 1 else None
+
+    def member(self, ty, name, seen=()):
+        """[Decl] of the member NAME in every record TY can be; None for a library's record (no text of the project defines TY); [] when this
+        cannot tell: a definition it does not read, no such member, or a header of the file it has not seen."""
+        if ty == LIBRARY:
+            return None
+        if ty is None or ty in seen or self.macro(ty) or self.plain(ty):
+            return []
+        results = []
+        for body in self.every("records", ty):
+            got, todo = [], [body]
+            while todo:
+                for chunk in todo.pop().split(";"):
+                    names = read_names(chunk, self.is_type)
+                    if name in names:
+                        got.append(names[name])
+                    if re.fullmatch(r"\s*(?:struct|union) __unnamed\d+\s*", chunk):      # an unnamed struct or union: its members are this record's
+                        todo += self.every("records", " ".join(chunk.split()))
+            results.append(got)
+        results += [[] if d.stars or d.dims else self.member(d.type, name, (*seen, ty)) for d in self.every("types", ty)]
+        if results and all(results):
+            return [d for got in results for d in got]
+        if any(got is not None for got in results) or self.unread or ty.split()[-1] in self.own.tails | self.project.tails:
+            return []
+        return None
+
+
+class MarkSource:
+    """Why the values of one marked byte pointer are not proven plain bytes: `run()` gives the first reason, or None."""
+
+    def __init__(self, code, name, buffers, types):
+        self.name, self.buffers, self.types = name, buffers, types
+        self.names, self.body = function_names(code, types.is_type)
+        self.seen, self.todo = set(), [name]
+
+    def run(self):
+        while self.todo:
+            name = self.todo.pop()
+            if name not in self.seen:
+                self.seen.add(name)
+                why = self.pointer(name)
+                if why:
+                    return why
+        return None
+
+    def one_copy_of(self, roots):
+        """True when the pointer is a copy of one of ROOTS for good: declared once, by an initialiser that is ROOT, `ROOT + n` or `&ROOT[i]` (casts and
+        parentheses allowed) and holds nothing but proven plain bytes; no other place writes it (`p++` is a write too) or takes its address."""
+        decls = self.names.get(self.name, [])
+        if len(decls) != 1 or decls[0].param or decls[0].init is None:
+            return False
+        places = [how for how, _ in pointer_places(self.name, self.body) if how not in ("*", "&[")]
+        word = r"(?<![\w.])(?<!->)" + self.name + r"\b"
+        if len(places) != 1 or re.search(r"(?:\+\+|--)[\s(]*" + word + "|" + word + r"[\s)]*(?:\+\+|--)", self.body):
+            return False
+        try:
+            e = Parser(decls[0].init).parse()
+        except PErr:
+            return False
+        while e.k in ("cast", "bin", "un"):
+            if e.k == "un" and (e.v != "&" or e.kids[0].k != "idx"):
+                return False
+            e = e.kids[0].kids[0] if e.k == "un" else e.kids[0]
+        return e.k == "id" and e.v in roots and self.run() is None
+
+    def pointer(self, name):
+        """The reason in the values of the byte pointer NAME: its initialisers, its assignments and what else can set it."""
+        decls = [d for d in self.names[name] if d.stars or not d.dims]
+        if not decls:
+            return None                                         # an array is its own storage: nothing can set it to another object
+        if UNREADABLE.search(self.body):
+            return f"but this function has `typeof` or `asm` in it: this check cannot tell what sets `{name}`"
+        for m in re.finditer(r"\b([A-Za-z_]\w*)\b\s*(\()?", self.body):
+            if not self.types.macro(m.group(1)):
+                continue
+            if m.group(2) and name in map(unwrap, split_top(self.body[m.end():close_paren(self.body, m.end() - 1)])):
+                return f"but the macro `{m.group(1)}` takes `{name}` and may set it: this check cannot follow that"
+            if self.types.macro_reaches(m.group(1), name):
+                return f"but the macro `{m.group(1)}` names `{name}` and may set it: this check cannot follow that"
+        values = [("=", d.init) for d in decls if d.init is not None]
+        for how, value in pointer_places(name, self.body):
+            if how == "&":
+                return f"but `&{name}` lets something else set the pointer: this check cannot follow that"
+            if how == UNREAD:
+                return self.unknown(value)
+            if how in ("=", "+=", "-="):                        # "*", "*?": a stored byte, or a declarator, whose initialiser is in `decls`; "&[": a byte's address
+                values.append((how, value))
+        if not any(how == "=" for how, _ in values) and not all(d.param for d in decls):
+            return f"but no value of `{name}` is shown"
+        for how, value in values:
+            why = self.value(how, value)
+            if why:
+                return why
+        return None
+
+    def text_member(self, value):
+        """True when VALUE is a member that every definition of its record declares `const char *`: a pointer to text, not bytes of the record."""
+        try:
+            e = Parser(value).parse()
+        except PErr:
+            return False
+        decls = self.types.member(self.record_of(e.kids[0]), e.v[1]) if e.k == "mem" else None
+        return bool(decls) and all(d.type == "char" and d.const and d.stars == 1 and not d.dims for d in decls)
+
+    def value(self, op, text):
+        """The reason in TEXT, the source text after an assignment to a byte pointer, up to its first top-level comma or the bracket that ends it."""
+        text, depth = split_top(text)[0], 0
+        for i, ch in enumerate(text):
+            depth += (ch in "([") - (ch in ")]")
+            if depth < 0:
+                text = text[:i]
+                break
+        if PS1_SOURCE.search(text):
+            return f"which holds PS1 memory: {AS_RECORD}"
+        try:
+            tree = Parser(text).parse()
+        except PErr:
+            return self.unknown(text)
+        return self.offset(tree, op == "-=") if op != "=" else self.source(tree, text)
+
+    @staticmethod
+    def unknown(text):
+        return f"but `{' '.join(text.split())}` is not proven to be plain bytes: this check does not know the form"
+
+    def source(self, e, text):
+        """The reason why the pointer expression E is not one of the allowed sources, or None."""
+        shown = text[e.s:e.e].strip()
+        if e.k == "id":
+            return self.name_source(e.v)
+        if e.k == "str" and e.v.startswith('"') or e.k == "num" and re.fullmatch(r"0[xX]?0*[uUlL]*", e.v):
+            return None
+        if e.k == "cast":
+            ty, stars = e.v
+            if stars != 1 or not self.types.plain(ty):
+                return f"which is cast through `{ty} {'*' * stars}`: {AS_RECORD}" if stars else self.unknown(shown)
+            return self.source(e.kids[0], text)
+        if e.k == "cond":
+            return self.source(e.kids[1], text) or self.source(e.kids[2], text)
+        if e.k == "comma" or e.k == "assign" and e.v == "=":
+            return self.source(e.kids[1], text)
+        if e.k == "bin" and e.v in ("+", "-"):
+            return self.source(e.kids[0], text) or self.offset(e.kids[1], e.v == "-")
+        if e.k == "post" or e.k == "un" and e.v in ("++", "--"):
+            return self.source(e.kids[0], text)
+        if e.k == "un" and e.v == "&":
+            return self.address(e.kids[0], text, shown)
+        if e.k == "idx" and self.dims_left(e) > 0:              # `rows[i]` of `u8 rows[4][8]` is an array again
+            return self.offset(e.kids[1])
+        if e.k == "mem":
+            return self.member_source(e, shown)
+        if e.k == "call":
+            return self.call_source(e, shown)
+        return self.unknown(shown)
+
+    def name_source(self, name, address=False):
+        """The reason why the name (or, with ADDRESS, `&name`) is no plain source; a byte pointer is followed to its own values."""
+        if name not in self.names:
+            if name in self.buffers and not self.types.macro(name) or name == "NULL" and not address:
+                return None
+            return f"which points into the global `{name}`, a record as far as this function shows: {AS_RECORD}"
+        for d in self.names[name]:
+            kind = self.types.plain(d.type)
+            if d.type is None:
+                return f"but this check cannot read the declaration of `{name}`"
+            if not kind:
+                return f"which points into `{name}`, and its type `{d}` is not proven to be plain bytes: {AS_RECORD}"
+            if d.stars == 0 and kind != "void" and (d.dims or address):
+                continue
+            if d.stars == 1 and not d.dims and kind != "scalar" and not address:
+                self.todo.append(name)
+                continue
+            return f"but its source `{name}` (`{d}{'[]' * d.dims}`) is no plain array, scalar address or byte pointer: {AS_RECORD}"
+        return None
+
+    def dims_left(self, e):
+        """The array dimensions the subscripts of E leave of a local array (`a[1]` of `u8 a[4][8]`: 1), 0 for anything else."""
+        used = 0
+        while e.k == "idx":
+            e, used = e.kids[0], used + 1
+        decls = self.names.get(e.v, []) if e.k == "id" else []
+        if not decls or any(d.stars or self.types.plain(d.type) in (None, "void") for d in decls):
+            return 0
+        return max(0, min(d.dims for d in decls) - used)
+
+    def address(self, e, text, shown):
+        """The reason why `&E` is no plain source, or None."""
+        if e.k == "id":
+            return self.name_source(e.v, address=True)
+        if e.k == "un" and e.v == "*":
+            return self.source(e.kids[0], text)
+        if e.k == "idx":                                        # `&a[i]` is `a + i`
+            return self.source(e.kids[0], text) or self.offset(e.kids[1])
+        if e.k == "mem":
+            return f"which points into the record of `{shown.lstrip('& ')}`: {AS_RECORD}"
+        return self.unknown(shown)
+
+    def record_of(self, e):
+        """The type name of the record (or pointer to one) the expression E is; None when this check cannot tell."""
+        if e.k == "id":
+            decls = self.names.get(e.v) or self.types.own.vars.get(e.v) or self.types.project.vars.get(e.v)
+        elif e.k == "mem":
+            decls = self.types.member(self.record_of(e.kids[0]), e.v[1])
+            if decls is None:
+                return LIBRARY
+        elif e.k in ("idx", "un") and (e.k == "idx" or e.v == "*"):
+            return self.record_of(e.kids[0])
+        elif e.k == "cast" and e.v[1] == 1:
+            return e.v[0]
+        else:
+            return None
+        return decls[0].type if decls and len({d.type for d in decls}) == 1 else None
+
+    def member_source(self, e, shown):
+        """A member's value: a byte or `void` pointer loaded from a record. An array or a record inside the record is the record's own bytes."""
+        decls = self.types.member(self.record_of(e.kids[0]), e.v[1])
+        if decls is None:
+            return None                                         # a library's record: the mark's reason says what the member holds
+        if not decls:
+            return f"but this check cannot read what the member `{shown}` is"
+        for d in decls:
+            if d.stars == 0:
+                return f"which points into the record of `{shown}`: {AS_RECORD}"
+            if d.stars != 1 or d.dims or self.types.plain(d.type) not in ("byte", "void"):
+                return f"which is a cast of the member `{shown}`, a `{d}{'[]' * d.dims}`: {AS_RECORD}"
+        return None
+
+    def call_source(self, e, shown):
+        callee = e.kids[0]
+        if callee.k != "id" or callee.v in self.names:
+            return self.unknown(shown)
+        if self.types.macro(callee.v):
+            return f"but `{callee.v}` is a macro: this check does not see what it gives"
+        for d in self.types.every("returns", callee.v):
+            if d.stars != 1 or self.types.plain(d.type) not in ("byte", "void"):
+                return f"which is a cast of what `{callee.v}` returns, a `{d}`: {AS_RECORD}"
+        return None
+
+    def offset(self, e, minus=False):
+        """The reason why adding E (with MINUS: subtracting it) could leave the buffer for another object, `buf + ((u8 *)rec - buf)`: a pointer in it.
+        A loaded value, a call's result and an integer count as an offset inside the buffer."""
+        if e.k in ("num", "sizeof", "idx", "mem", "call") or e.k == "str" and e.v.startswith("'") or e.k == "un" and e.v == "*":
+            return None
+        if e.k == "id":
+            decls = self.names.get(e.v)
+            if decls and all(d.type and not d.stars and not d.dims for d in decls) or not decls and e.v not in self.buffers and (not minus or e.v.isupper()):
+                return None
+        elif e.k == "cast" and not e.v[1] or e.k == "post" or e.k == "un" and e.v != "&":
+            return self.offset(e.kids[0], minus or e.v == "-")
+        elif e.k == "cond":
+            return self.offset(e.kids[1], minus) or self.offset(e.kids[2], minus)
+        elif e.k == "bin":
+            if e.v in ("==", "!=", "<", ">", "<=", ">=", "&&", "||"):
+                return None
+            return self.offset(e.kids[0], minus or e.v == "-") or self.offset(e.kids[1], minus or e.v == "-")
+        return "but this check cannot tell that the offset added to it is a plain number, not the way to another object"
+
+
+def file_byte_arrays(stripped):
+    """The byte arrays a file itself defines, whatever their qualifiers: an `extern` one may be a game record."""
+    return set(re.findall(r"^(?:(?:static|const|volatile)\s+)*" + BYTE_T + r"\s+(?:const\s+)?(\w+)\s*\[", stripped, re.M))
+
+
+def declared_kinds(code):
+    """{name: [(type, stars, is array)]} of every declaration of the function CODE, a `for (T *p = ...` and `struct T *p` included."""
+    text = re.sub(r"\b(?:struct|union|enum)\s+(?=\w)", "", re.sub(r"\bfor\s*\(", ";", normalize(code).n))
+    out = {}
+    for ty, ds in decl_stmts(text):
+        for name, stars, is_array, _ in ds:
+            out.setdefault(name, []).append((ty, stars, is_array))
+    return out
+
+
+def mark_problem(code, name, buffers, types):
+    """Why a byte buffer mark in the function CODE (no comments) cannot record NAME, or None: no byte pointer or byte array, two declarations of
+    that name (the mark would cover both), or a value that is not proven plain bytes (`MarkSource`). `buffers`: the file's own byte arrays; `types`: its
+    `SourceTypes`."""
+    pointers, plain = byte_pointer_info(code)
+    source = MarkSource(code, name, buffers, types)
+    decls = source.names.get(name, [])
+    if name not in pointers and name not in plain \
+            or not any(d.type is None or d.stars + bool(d.dims) == 1 and types.plain(d.type) == "byte" for d in decls):
+        return "which this function does not declare as a byte pointer"
+    if len(decls) > 1:
+        return "which this function declares more than once: give the buffer a name of its own"
+    return source.name_source(name) or source.run()
+
+
+def marked_buffers(text):
+    """{end of a function in TEXT: the names its marks record}. A mark `mark_problem` rejects covers nothing."""
+    if not BUFFER_MARK.search(text):
+        return {}
+    buffers, types = file_byte_arrays(strip_comments(text)), SourceTypes(text)
+    return {end: {n for _, names, why in buffer_marks(text[start:end]) if why for n in names if mark_problem(code, n, buffers, types) is None}
+            for start, end, code in function_texts(text)}
+
+
+def shown_bytes(new, line, name):
+    """True when NAME, on the line index LINE of NEW, is a byte array of its function or a pointer that function's mark records."""
+    at = sum(len(l) + 1 for l in new.split("\n")[:line])
+    marked = marked_buffers(new)
+    for start, end, code in function_texts(new):
+        if start <= at < end:
+            decls = declared_kinds(code).get(name, ())
+            return name in marked.get(end, ()) or bool(decls) and all(is_array and not stars and ty in PLAIN_TYPES for ty, stars, is_array in decls)
+    return False
+
+
+def buffer_mark_hits(new, added_idx):
+    """(line number, problem) of every added mark that records nothing: no name, no reason, or a `mark_problem`."""
+    out, marks = [], buffer_marks(new)
+    functions = function_texts(new) if marks else []
+    buffers, types = (file_byte_arrays(strip_comments(new)), SourceTypes(new)) if marks else ((), None)
+    for at, names, why in marks:
+        line = new.count("\n", 0, at)
+        if line not in added_idx:
+            continue
+        code = next((c for start, end, c in functions if start <= at < end), None)
+        if not names or not why:
+            out.append((line + 1, "a byte buffer mark needs names and a reason: `/* byte buffer NAME[, NAME]: REASON */`"))
+        elif code is None:
+            out.append((line + 1, "a byte buffer mark outside a function (or not right above one) records nothing"))
+        for n in names if why and code is not None else ():
+            problem = mark_problem(code, n, buffers, types)
+            if problem:
+                out.append((line + 1, f"the byte buffer mark names `{n}`, {problem}"))
+    return out
+
+
 ALIAS_RE = re.compile(r"(?:&\s*)?(\w+)\s*(?:\[.*\]|[-+](?![-+=>]).*)?", re.S)
 
 
-def byte_pointer_info(func_text, file_arrays=()):
+def conditional_values(expr):
+    """The values EXPR can have: the branches of its conditionals, `a ? b : c ? d : e` -> [b, d, e]."""
+    expr, depth, nested, mark = unwrap(expr.strip()), 0, 0, None
+    for i, ch in enumerate(expr):
+        depth += (ch in "([") - (ch in ")]")
+        if depth == 0 and ch == "?":
+            if mark is None:
+                mark = i
+            else:
+                nested += 1
+        elif depth == 0 and ch == ":" and mark is not None:
+            if nested == 0:
+                return conditional_values(expr[mark + 1:i]) + conditional_values(expr[i + 1:])
+            nested -= 1
+    return [expr]
+
+
+UNREAD = "?"                                                              # a value or a write the text rule does not understand: never text
+
+
+def value_at(text, i):
+    """The assigned value that starts at TEXT[I]: up to the first `,` `;` `)` `]` `}` outside every bracket, or the `:` of a conditional around the assignment."""
+    depth = marks = 0
+    for j in range(i, len(text)):
+        ch = text[j]
+        if depth == 0 and (ch in ",;)]}" or ch == ":" and marks == 0):
+            return text[i:j].strip() or UNREAD
+        depth += (ch in "([{") - (ch in ")]}")
+        if depth == 0:
+            marks += (ch == "?") - (ch == ":")
+    return UNREAD
+
+
+# A function with one of these can set a pointer in a way no reader of assignments sees.
+UNREADABLE = re.compile(r"\b_*(?:typeof(?:_unqual)?|asm|auto_type)_*\b")
+
+
+def pointer_places(name, body):
+    """[(how, value)]: every place of BODY (no comments, no string contents) that writes the pointer NAME, wherever it stands (a statement, a `for`
+    head, a condition, an argument, after a comma), its parentheses gone: `((p)) = x` is `p = x`. The one reader of both rules: `pointer_writes` (text)
+    and `MarkSource` (byte buffer marks). HOW is "=", "+=" or "-=" with the value; "*" for the statement `*p = x`, a stored
+    character; "*?" for `*p = x` elsewhere, after a comma perhaps the declarator of `T *q, *p = x`; "&" for `&p`; "&[" for `&p[i]`; UNREAD for any other form (`p ^= x`, `M(p) = x`), its text as the value.
+    `p++` and `--p` are no entry: they move inside the object."""
+    out, body = [], body.replace("\\\n", "  ")
+    for m in re.finditer(r"(?<![\w.])(?<!->)" + name + r"\b", body):
+        a, b, called = m.start(), m.end(), False
+        while True:                                             # `((p))` is `p`; the parentheses of `f(p)` are not redundant
+            before, after = body[:a].rstrip(), body[b:]
+            if not (before.endswith("(") and after.lstrip().startswith(")")):
+                break
+            a, b = len(before) - 1, b + after.index(")") + 1
+            word = re.search(r"(\w+)\s*$", before[:-1])
+            if word and word.group(1) not in KEYWORDS:
+                a, called = word.start(1), True
+                break
+        before, after = body[:a].rstrip(), body[b:].lstrip()
+        op = re.match(r"\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=)", after)
+        if called:
+            if op:
+                out.append((UNREAD, body[a:b] + " " + op.group(0)))
+            continue
+        if re.search(r"(?<!&)(?:&&)*&$", before):
+            out.append(("&[" if after.startswith("[") else "&", ""))
+        if not op or op.group(0) in ("++", "--"):
+            continue
+        value = value_at(body, len(body) - len(after) + op.end())
+        if op.group(0) not in ("=", "+=", "-="):
+            out.append((UNREAD, f"{name} {op.group(0)} {value}"))
+            continue
+        star = before[:-1].rstrip() if before.endswith("*") and op.group(0) == "=" else None
+        word = re.search(r"(\w+)$", star) if star else None
+        if star is None or word and word.group(1) not in KEYWORDS:              # `p = x`, `u8 *p = x`
+            out.append((op.group(0), value))
+        else:
+            out.append(("*" if star[-1:] in ("", ";", "{", "}", ")") else "*?", value))
+    return out
+
+
+def pointer_writes(name, body):
+    """Every value the pointer NAME is given in BODY, for the text rule: one entry per place that writes it (`pointer_places`). A move inside its object
+    (`p++`, `--p`, `p += n`) gives none. Each form that is not `p = value` gives UNREAD (m7-bindings20afix2: the rule lists what it knows, not what it
+    refuses)."""
+    out = []
+    for how, value in pointer_places(name, body):
+        if how in ("+=", "-="):
+            out += [] if re.fullmatch(r"\w+", value) else [UNREAD]
+        elif how != "*":
+            out.append(value if how in ("=", "*?") else UNREAD)
+    return out
+
+
+def element_writes(name, body):
+    """True when BODY may store another pointer in an element of the `char **` NAME. Known harmless places: a read (`argv[i]`, `*argv[i]`), a stored
+    character (`argv[i][0] = 0`, `*argv[i] = 0`) and the bare name as one whole argument of a call (`f(argc, argv)`). Each other place may be a
+    store: `argv[i] = p`, `argv[i]++`, `&argv[i]`, `*argv`, `*(argv + i)`, an alias `v = argv`."""
+    for m in re.finditer(r"(?<![\w.])(?<!->)" + name + r"\b", body):
+        before, after = body[:m.start()].rstrip(" \t\n("), body[m.end():].lstrip()
+        if not after.startswith("["):
+            i, depth = m.start() - 1, 0
+            while i >= 0 and body[i] not in ";{}" and (depth or body[i] != "("):        # back to the parenthesis the name stands in
+                depth += (body[i] == ")") - (body[i] == "(")
+                i -= 1
+            word = re.search(r"(\w+)\s*$", body[:max(i, 0)]) if body[max(i, 0)] == "(" else None
+            if not (word and word.group(1) not in KEYWORDS and body[:m.start()].rstrip()[-1:] in "(," and after[:1] in (",", ")")):
+                return True
+            continue
+        depth = end = 0
+        for end, ch in enumerate(after):
+            depth += (ch == "[") - (ch == "]")
+            if depth == 0:
+                break
+        rest = after[end + 1:].lstrip(" \t\n)")
+        if rest.startswith("["):
+            continue
+        written = re.match(r"\+\+|--|(?:<<|>>|[-+*/%&|^])?=(?!=)", rest)
+        if re.search(r"(?<!&)(?:&&)*&$|\+\+$|--$", before) or written and not (written.group(0) == "=" and before.endswith("*") and "(" not in body[len(before):m.start()]):
+            return True
+    return False
+
+
+CAST_BYTES = r"\(\s*(?:const\s+)?" + BYTE_T + r"\s*(?:const\s*)?\*\s*\)\s*"
+
+
+def text_tables(stripped):
+    """The file's own arrays of text: `const char *const NAME[]`, whose elements nothing can write, set to strings, NULL and nothing else."""
+    out, seen = set(), []
+    code = blank_noncode(stripped)
+    for m in re.finditer(r"^(?:static\s+)?(?:const\s+char|char\s+const)\s*\*\s*const\s+(\w+)\s*(?:\[[^\]]*\]\s*)=\s*(?=\{)", code, re.M):
+        close = _bclose(code, m.end())
+        if close > 0 and re.fullmatch(r'(?:[\s{},]|"[^"]*"|NULL\b|0\b|\[\s*\w+\s*\]\s*=)*', code[m.end():close + 1]):
+            out.add(m.group(1))
+        seen.append(m.group(1))
+    return {n for n in out if seen.count(n) == 1}
+
+
+def text_pointers(head, body, args, charptrs, string_cursor, byteptrs=(), tables=(), text_member=lambda value: False):
+    """The char pointers of a function that hold text, so that `out[0]` and `base + 1` are characters (m7-bindings20afix1):
+    a `const char *` parameter, a `char *` parameter followed by its `size_t` size, and a local that is a cursor into one of them, into an
+    argument (`argv[i]` of a `char **`) or into an environment string. Every place that writes such a pointer (`pointer_writes`) must be understood
+    and give it text: one cast, one other pointer, one unknown call or form, and it is a byte pointer as before. So is a name declared twice with
+    another type, and every name of a function with `typeof` or `asm` in it.
+    Three more sources are proven text (m7-hooklint20afix2): an element of `tables` (`text_tables`), a member `text_member` says is declared
+    `const char *`, and another text pointer through a cast to a byte pointer, which is how a `const u8 *` (one of `byteptrs`) becomes a cursor into
+    text. What a caller passes in a parameter that is no text parameter is unknown, whatever is assigned later."""
+    if UNREADABLE.search(body):
+        return set()
+    vectors = set(re.findall(r"\bchar\s*\*\s*(?:const\s*)?\*\s*(\w+)", head)) | set(re.findall(r"\bchar\s*\*\s*(\w+)\s*\[\s*\]", head))
+    vectors = {v for v in vectors if not pointer_writes(v, body) and not element_writes(v, body)}
+    params, values = set(), {}
+    for i, arg in enumerate(args):
+        m = re.fullmatch(r"\s*(const\s+)?char\s*(const\s*)?\*\s*(?:const\s+)?(\w+)\s*", arg)
+        if m and (m.group(1) or m.group(2) or i + 1 < len(args) and re.fullmatch(r"\s*(?:const\s+)?size_t\s+\w+\s*", args[i + 1])):
+            params.add(m.group(3))
+    unknown = {w for arg in args for w in re.findall(r"(\w+)\s*(?:\[[^\]]*\]\s*)*$", arg)} - params
+    for n in {*charptrs, *byteptrs}:
+        types = [(ty, stars) for ty, stars in re.findall(r"\b(\w+)\s*(\*[\s*]*)(?:const\s+)?" + n + r"\b", head + ";" + body) if ty not in KEYWORDS]
+        if any(stars.count("*") > 1 for _, stars in types) or {ty for ty, _ in types} - {"char"} and (n in charptrs or len({ty for ty, _ in types}) > 1):
+            continue
+        given = [UNREAD] * (n in unknown) + [v for w in pointer_writes(n, body) for v in conditional_values(w)]
+        if n in params or given:
+            values[n] = given
+    texts = set(values)
+
+    def is_text(value):
+        value = unwrap(re.sub(r"^(?:" + CAST_BYTES + r")+(?=[\w(\"])", "", value))
+        if value in ("NULL", "0") or re.fullmatch(r'(?:"[^"]*"\s*)+', value):
+            return True
+        call = re.match(r"(?:SDL_)?getenv\s*\(", value)
+        if call:
+            return close_paren(value, call.end() - 1) == len(value) - 1
+        if string_cursor(value):
+            base = re.match(r"(?:" + STRING_SEARCH + r"\s*\(|[(\s])*(\w+)", value).group(1)
+            return base in texts or base not in charptrs        # not a char pointer: a char array
+        m = re.fullmatch(r"(\w+)\s*(?:[-+]\s*\w+)?", value)
+        item = re.fullmatch(r"(\w+)\s*\[[^\[\]]*\]", value)
+        return bool(m and m.group(1) in texts or item and (item.group(1) in vectors or item.group(1) in tables)
+                    or text_member(re.sub(r"\s*[-+]\s*\w+$", "", value)))
+
+    while True:
+        bad = {n for n in texts if not all(is_text(v) for v in values[n])}
+        if not bad:
+            return texts
+        texts -= bad
+
+
+def byte_pointer_info(func_text, file_arrays=(), buffers=(), marked=(), tables=(), text_member=lambda value: False,
+                      one_copy=lambda name, roots: False):
     """(pointers, arrays) of a function: the names declared `u8 *` / `s8 *` (parameters and locals, every comma declarator) that are not an alias of a table
     or a string, and the names declared as arrays (any type) plus the pointers that are such an alias. An alias is a pointer set (by its declaration or a later
     assignment) to a string, a global table `D_x` or a local array, bare or indexed (`D_x`, `D_x + i * 4`, `&D_x[i]`, `buf + 4`, `&buf[i]`), through a cast or parentheses:
     its storage is a byte table, whatever the pointer's own type (a `D_x` that is not a `u8 *` / `s8 *` alias must be a table declared in the file: a `PL_WORK *pl = (PL_WORK *)Player_work`
     is a record view). Char pointers returned by strchr/strrchr/strstr/strpbrk over a string (a char pointer or array, plus or minus an offset, or
-    another such search) are string cursors; their aliases remain strings (m7-toolcarry5)."""
+    another such search) are string cursors; their aliases remain strings (m7-toolcarry5). `text_pointers` are text.
+    Plain bytes by declaration (m7-hooklint20a): `buffers` (the byte arrays the file itself defines) and the names in `marked`. That holds for the name itself:
+    the alias scan never sees it. A copy needs a mark of its own, or `one_copy(name, roots)` proves it (`MarkSource.one_copy_of`; m7-hooklint20afix3).
+    `tables`: the file's `text_tables`; `text_member`: whether the text of a value is a member declared `const char *`."""
     text = blank_noncode(func_text)
     brace = text.find("{")
     head = text[:brace] if brace >= 0 else text
@@ -929,6 +1674,8 @@ def byte_pointer_info(func_text, file_arrays=()):
             nm = re.match(r"(\*+)\s*(?:(?:const|volatile)\s+)*\(?\s*(\w+)\s*\)?\s*(\[)?", d)
             if re.match(r"\w+\s*\[", d):
                 arrays.add(re.match(r"\w+", d).group(0))
+            elif is_byte and re.match(r"(?:\(\s*)+\w+\s*\)[\s)]*\[", d):      # `u8 (raw)[16]`
+                arrays.add(re.search(r"\w+", d).group(0))
             elif nm and nm.group(3):
                 arrays.add(nm.group(2))
             elif nm:
@@ -937,7 +1684,7 @@ def byte_pointer_info(func_text, file_arrays=()):
                     charptrs.add(nm.group(2))
                 if "=" in d:
                     inits[nm.group(2)] = d.split("=", 1)[1].strip()
-                if is_byte:
+                if is_byte and nm.group(1) == "*":              # `char **argv` holds pointers: `argv[1]` is no byte offset
                     ptrs[nm.group(2)] = True
 
     pm = re.search(r"\((.*)\)\s*$", head, re.S)
@@ -1016,12 +1763,16 @@ def byte_pointer_info(func_text, file_arrays=()):
             if am and ((re.fullmatch(r"D_\w+", am.group(1)) and (n in ptrs or am.group(1) in file_arrays)) or am.group(1) in arrays):
                 return True
         return False
+
     while True:                                                 # `u8 *q = p;` of an alias `p` is one too
         more = {n for n in anyptr if n not in arrays and is_alias(n)}
         if not more:
             break
         arrays |= more
-    return {n: True for n in ptrs if n not in arrays}, arrays
+    texts = text_pointers(head, body, args, charptrs, string_cursor, set(ptrs) - charptrs, set(tables) - anyptr - arrays, text_member)
+    own = {n for n in marked if n in ptrs} | {b for b in buffers if b not in anyptr}       # a pointer that hides the file's array is judged itself
+    own |= {n for n in ptrs if n in inits and n not in arrays | texts | own and one_copy(n, own)}
+    return {n: True for n in ptrs if n not in arrays | texts | own}, arrays | own
 
 
 def added_indices(orig, new):
@@ -1094,16 +1845,30 @@ def float_pointer(text, name, use):
 def view_hits(new, added_idx):
     """(line number, text, what) of every added line that makes a byte-offset view of a record without the layout tag: `(u8 *)NAME + CONST`, `((u8 *)NAME)[CONST]`,
     and `P[CONST]` / `P + CONST` where P is a local or parameter declared `u8 *` / `s8 *` that is not a table or string alias. Arrays (a file-level table, a buffer local)
-    are fine; so are non-byte pointers (`packet[4]` of a `u32 *packet`), also where another block of the function has a byte pointer of the same name
+    are fine, and so is text or a buffer by its declaration or its mark (`byte_pointer_info`); so are non-byte pointers (`packet[4]` of a `u32 *packet`), also where another block of the function has a byte pointer of the same name
     and this one is a `float *` (`float_pointer`). The tag covers a line with ONE view wherever it stands on the line; on a line with several views
     (a call's arguments) each view needs its own tag right after it; or the line is covered by the comment line(s) above (`layout_covered`)."""
     nl = new.splitlines()
     stripped = strip_comments(new)
     code = stripped.splitlines()
     file_arrays = set(re.findall(r"^(?:extern\s+)?(?:const\s+)?\w+(?:\s+\w+)?\s+\**\s*(\w+)\s*\[", stripped, re.M))
+    buffers = file_byte_arrays(stripped)
+    marked = marked_buffers(new)
+    tables, types = text_tables(stripped), []
     spans = []              # (first line, last line, text, byte pointers, arrays) of every function
     for m in BODY.finditer(stripped):
-        ptrs, arrays = byte_pointer_info(m.group(0), file_arrays)
+        def text_member(value, code=m.group(0)):
+            if not re.search(r"(?:->|\.)\s*[A-Za-z_]\w*$", value):
+                return False
+            types[:] = types or [SourceTypes(new)]              # only a file with such a value pays for the headers
+            return MarkSource(code, "", buffers, types[0]).text_member(value)
+
+        def one_copy(name, roots, code=m.group(0)):
+            if not any(re.search(rf"\b{re.escape(name)}\s*=[^;]*\b{re.escape(r)}\b", code) for r in roots):
+                return False
+            types[:] = types or [SourceTypes(new)]
+            return MarkSource(code, name, buffers, types[0]).one_copy_of(roots)
+        ptrs, arrays = byte_pointer_info(m.group(0), file_arrays, buffers, marked.get(m.end(), ()), tables, text_member, one_copy)
         spans.append((new.count("\n", 0, m.start()), new.count("\n", 0, m.end()), ptrs, arrays, m.start(), blank_noncode(m.group(0))))
     starts = [0]            # the index in `stripped` at which each line begins
     for l in stripped.splitlines(keepends=True):
@@ -1113,7 +1878,7 @@ def view_hits(new, added_idx):
         if i not in added_idx or layout_covered(nl, i):
             continue
         c = code[i]
-        ptrs, arrays, at, body = {}, set(), 0, ""
+        ptrs, arrays, at, body = {}, buffers, 0, ""
         for a, b, p, ar, start, text in spans:
             if a <= i <= b:
                 ptrs, arrays, at, body = p, ar, start, text
@@ -1997,8 +2762,9 @@ def ruled_empty_paren(path, name, decl):
     return None
 
 
-def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=False):
-    """The list of problem strings for the functions `funcs` (None: all) of `new`; lines of `orig` are not new."""
+def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=False, repeats=False):
+    """The list of problem strings for the functions `funcs` (None: all) of `new`; lines of `orig` are not new. A problem found
+    twice is listed once, with `repeats` as often as it is found."""
     import xdeclcheck
     # Keep the branch locations before xdeclcheck's declaration-only pass masks the directives and bodies.
     old_pairs, new_pairs = xdeclcheck.split_prototypes(orig), xdeclcheck.split_prototypes(new)
@@ -2042,9 +2808,10 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
                 hits.append(f"Player_work: declared again `{d}`: Player_work is declared by plwork.h (include it, it is in every overlay file already) and reached "
                             "through `PL_WORK *pl = (PL_WORK *)Player_work;`; delete this declaration")
 
-    # 7. two declarations of one function or extern in a file, one of them new (count in NEW above the count in ORIG)
+    # 7. two declarations of one function or extern in a file, one of them new (count in NEW above the count in ORIG); a function pointer
+    #    `extern s32 (*name)(...);` is not read: it declares no function `s32`
     STMT_KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue"}
-    DECL = re.compile(r"^(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(?!(?:return|else|if|while|for|switch|case|sizeof|do)\b)([A-Za-z_]\w*)\s*(?:\([^;{}]*\)|\[[^\]]*\])\s*;\s*$|^extern\s+[\w\s\*]+?\b(\w+)\s*;\s*$", re.M)
+    DECL = re.compile(r"^(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(?!(?:return|else|if|while|for|switch|case|sizeof|do)\b)([A-Za-z_]\w*)\s*(?:\((?!\s*\*)[^;{}]*\)|\[[^\]]*\])\s*;\s*$|^extern\s+[\w\s\*]+?\b(\w+)\s*;\s*$", re.M)
 
     def decl_lines(text, pairs):
         out = {}
@@ -2203,7 +2970,8 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
     for i, l in enumerate(nl):
         if i not in added_idx or "PS1-layout" in l or (i and "PS1-layout" in nl[i - 1] and nl[i - 1].lstrip().startswith(("/*", "//"))):
             continue
-        if re.search(r"\*\s*\(\s*[su](?:8|16|32)\s*\*\s*\)\s*\(\s*\(\s*u8\s*\*\s*\)\s*\(?\w+\)?\s*\+\s*0x[0-9A-Fa-f]+", l) or \
+        view = re.search(r"\*\s*\(\s*[su](?:8|16|32)\s*\*\s*\)\s*\(\s*\(\s*u8\s*\*\s*\)\s*\(?(\w+)\)?\s*\+\s*0x[0-9A-Fa-f]+", l)
+        if view and not shown_bytes(new, i, view.group(1)) or \
            re.search(r"#define\s+\w+\([^)]*\)\s*\(\*\s*\(\s*\w+\s*\*\s*\)\s*\(\(u8 \*\)", l):
             hits.append(f"line {i + 1}: `{l.strip()[:90]}` builds a record view at a byte offset without the `/* PS1-layout */` tag: add it (and say what the view spans)")
     # 8b. (run 10) the same through a byte pointer: `(u8 *)NAME + CONST`, `((u8 *)NAME)[CONST]`, `P[CONST]`, `P + CONST` (P a `u8 *` / `s8 *` into a record)
@@ -2211,7 +2979,9 @@ def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=Fa
         where = ("the tag on this line does not follow this view: a tag covers the view it comes right after (or every view of the line's last argument), so put `/* PS1-layout */` after this one"
                  if "PS1-layout" in txt else "add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements)")
         hits.append(f"line {ln}: `{txt[:90]}` offsets a byte view of a record (`{what}`) without the `/* PS1-layout */` tag: {where}, unless the pointer is a table, a string or a buffer")
-    return list(dict.fromkeys(hits))
+    for ln, why in buffer_mark_hits(new, added_idx):
+        hits.append(f"line {ln}: {why}")
+    return hits if repeats else list(dict.fromkeys(hits))
 
 
 SELFTEST_PRELUDE = """
@@ -2360,15 +3130,27 @@ def hit_function(text, hit):
     return None
 
 
-def lint_range(args):
-    """`--range A B`: the functions B's .c files under src/ changed against A; exit 0 clean, 1 hits, 2 error."""
+def src_headers(listing):
+    """The headers in a `git ls-tree -r --name-only REV -- src`: a byte buffer mark's types are looked up there too, so whoever unpacks the
+    include/ of a revision for `ROOT_OVERRIDE` unpacks these with it. A name git had to quote is an error: its types would be missing."""
+    names = listing.split("\n")
+    quoted = [p for p in names if p.startswith('"')]
+    if quoted:
+        raise RuntimeError(f"a path under src/ this check cannot read: {quoted[0]}")
+    return [p for p in names if p.endswith(".h")]
+
+
+def lint_range(args, only=None, baseline_dir=None, include_root=None):
+    """`--range A B`: the functions B's .c files under src/ changed against A; exit 0 clean, 1 hits, 2 error.
+    `only` limits the files, `baseline_dir` holds the census to read instead of the working tree's,
+    `include_root` an unpacked include/ of B with the headers of src/ (tools/stagedlint.py)."""
     global ROOT_OVERRIDE
     import shutil, subprocess, tempfile
     if len(args) != 2:
         print("usage: extentlint.py --range A B", file=sys.stderr)
         return 2
     a, b = args
-    tmp, baseline = tempfile.mkdtemp(prefix="extentlint-"), None
+    tmp, baseline = None if include_root else tempfile.mkdtemp(prefix="extentlint-"), None
     try:
         try:
             for c in (a, b):
@@ -2378,16 +3160,18 @@ def lint_range(args):
             from rangebase import comparison_base
             range_base, a = a, comparison_base(".", a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
-            tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
-            if tar.returncode:
-                raise RuntimeError("git archive " + b + " include: " + tar.stderr.decode(errors="replace").strip())
-            subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
+            if tmp:
+                tar = subprocess.run(["git", "archive", b, "include", *src_headers(git_out("ls-tree", "-r", "--name-only", b, "--", "src").stdout)],
+                                     capture_output=True)
+                if tar.returncode:
+                    raise RuntimeError("git archive " + b + " include: " + tar.stderr.decode(errors="replace").strip())
+                subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
         except (RuntimeError, subprocess.CalledProcessError, OSError) as e:
             print(f"extentlint --range: {e}", file=sys.stderr)
             return 2
-        ROOT_OVERRIDE = tmp
+        ROOT_OVERRIDE = tmp or include_root
         import filecut, lint_accepted
-        total, baseline = 0, lint_accepted.Baseline()
+        total, baseline = 0, lint_accepted.Baseline(directory=baseline_dir or lint_accepted.BASELINE_DIR)
         try:
             # m7-lintrename1: a hit the comparison base already had on the same body, or on one the range only renamed (the
             # shared rename proof), is inherited: lint_accepted.RangeBase
@@ -2400,7 +3184,7 @@ def lint_range(args):
         cuts = filecut.cut_texts(lambda *c: git_out(*c).stdout, a, b)       # a file cut out of another: its moved functions are not new
         head_sha = git_out("rev-parse", "--verify", b + "^{commit}").stdout.strip()
         for p in names:
-            if not p.endswith(".c"):
+            if not p.endswith(".c") or only is not None and p not in only:
                 continue
             new = git_out("show", f"{b}:{p}", check=False)
             if new.returncode:
@@ -2434,7 +3218,8 @@ def lint_range(args):
         ROOT_OVERRIDE = None
         if baseline is not None and baseline.range_base is not None:
             baseline.range_base.close()
-        shutil.rmtree(tmp, ignore_errors=True)
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 def main(argv):
