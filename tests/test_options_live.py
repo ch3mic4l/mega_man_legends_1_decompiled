@@ -28,7 +28,7 @@ class Live:
         self.marks = {m[1]: dict(re.findall(r"(\w+)=(\[.*?\]|\S+)", m[2])) for m in re.finditer(r"^mark (\S+) (.*)$", text, re.M)}
 
 
-def play(game, home, script, *options, shots=None):
+def play(game, home, script, *options, shots=None, timeout=900):
     """The player's program in a home folder of its own, which the next run may take over."""
     home.mkdir(parents=True, exist_ok=True)
     env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script}
@@ -37,7 +37,7 @@ def play(game, home, script, *options, shots=None):
         env["LIVE_SHOTS"] = str(shots)
     p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
                         "--trace-state", *options], cwd=ROOT,
-                       env=env, capture_output=True, text=True, timeout=900)
+                       env=env, capture_output=True, text=True, timeout=timeout)
     return Live(p.stdout, p.stderr, p.returncode)
 
 

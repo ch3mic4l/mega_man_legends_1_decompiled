@@ -1,5 +1,5 @@
 """Live SDL crosshair trials in an MJS game-data checkout after make pc."""
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import os
 from pathlib import Path
 import random
@@ -7,7 +7,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path("tests").resolve()))
-from test_options_live import WRAPS, build_game, play
+from test_options_live import Live, WRAPS, build_game, play
 
 # Record the final sight separately from other overlays, including the menu sample.
 WATCH = r"""
@@ -205,13 +205,16 @@ def action_rows(result, styled):
     for line in result.text.splitlines():
         if not line.startswith("playtick"):
             continue
-        _, n, digest, style, *values = line.split()
+        parts = line.split()
+        if len(parts) != len(FIELDS) + 1 or parts[0] != "playtick":
+            raise ValueError(f"bad fields at pass {len(rows) + 1}")
+        _, n, digest, style, *values = parts
         if int(n) != len(rows) + 1 or not re.fullmatch("[0-9a-f]{16}", digest):
             raise ValueError(f"bad pass {len(rows) + 1}: {line}")
         if int(style) not in (0, 1 + styled):
             raise ValueError(f"wrong look at pass {n}: {style}")
         rows.append(dict(zip(FIELDS, (int(n), digest, bool(int(style)), *map(int, values)), strict=True)))
-    if result.code or not rows or len(rows) != int(result.marks["end"]["pass"]):
+    if result.code or not rows or len(rows) != int(result.marks.get("end", {}).get("pass", -1)):
         raise ValueError(f"incomplete play {result.code}: {result.text[-600:]} {result.errors[-600:]}")
     return rows
 
@@ -253,13 +256,13 @@ def reject(fn, message):
 def actions(game, folder, case):
     rng = random.Random(9161)
     if case == "death":
-        script = (f"*pad .1347 *look:1,0 .{rng.randrange(52, 58)} +2 .16 +2+1 .{rng.randrange(46, 54)} +2 .10 - .10 "
-                  f"+Down .8 +Down+X .{rng.randrange(18, 23)} - .20 Z:{rng.randrange(10, 15)} .60 "
-                  f"+A .{rng.randrange(24, 35)} - .20")
+        script = (f"*pad .1347 *look:1,0 .{rng.randrange(52, 58)} +2 .16 +2+1 .{rng.randrange(46, 54)} +2 .4 - .4 "
+                  f"+Down .3 +Down+X .{rng.randrange(18, 23)} - .60 Z:{rng.randrange(10, 15)} .60 "
+                  f"+A .{rng.randrange(24, 35)} - .30 +Left .3 +Left+X .20 - .30 +Right .3 +Right+X .20 - .30")
     elif case == "kattelox":
         script = ".10990 %controls.scheme=2.0 *look:1,0 .120"
     else:
-        script = ".91322 %controls.scheme=2.0 *look:1,0 +E .120 - .10"
+        script = ".91322 %controls.scheme=2.0 *look:1,0 .6 E:24 E:24 E:24 E:24 - .30"
 
     def one(styled):
         home = folder / (case + str(styled))
@@ -268,10 +271,21 @@ def actions(game, folder, case):
             options += ["--option", "controls.crosshair_color=cyan", "--option", "controls.crosshair_size=8",
                         "--option", "controls.crosshair_opacity=60"]
         result = play(game, home, script, "--scale", "1", "--jev-record", "--jev-log", str(home / "play.log"),
-                      "--press-file", f"config/pc_play_{case}.press", *options)
+                      "--press-file", f"config/pc_play_{case}.press", *options, timeout=3600 if case == "attack" else 900)
         rows = action_rows(result, styled)
         if styled:
             reject(lambda: action_rows(result, False), "wrong look")
+        if case == "death" and styled:
+            lines = result.text.splitlines()
+            ticks = [line for line in lines if line.startswith("playtick ")]
+            end = next(line for line in lines if line.startswith("mark end "))
+            def replay(lines, code=0):
+                return action_rows(Live("\n".join(lines), "", code), True)
+            reject(lambda: replay(ticks[1:] + [end]), "bad pass 1")
+            reject(lambda: replay([ticks[0].rsplit(" ", 1)[0]]), "bad fields")
+            reject(lambda: replay(ticks[:-1] + [end]), "incomplete play")
+            reject(lambda: replay(ticks), "incomplete play")
+            reject(lambda: replay(ticks + [end], 14), "incomplete play 14")
         return rows
 
     with ThreadPoolExecutor(2) as pool:
@@ -296,7 +310,9 @@ if __name__ == "__main__":
         folder.mkdir(parents=True)
         game = probe(folder, live=True)
         with ThreadPoolExecutor(2) as pool:
-            list(pool.map(lambda route: actions(game, folder, route), ("attack", "death", "kattelox")))
+            trials = [pool.submit(actions, game, folder, route) for route in ("attack", "death", "kattelox")]
+            for trial in as_completed(trials):
+                trial.result()
     else:
         for case in ("dark", "day"):
             run(case)
