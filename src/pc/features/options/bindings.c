@@ -165,8 +165,9 @@ static int at_hand(const Table *t, int row) {
     return input_at(t, row, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE || input_at(t, row, PC_BIND_MOUSE, 0) != PC_BIND_NONE;
 }
 
-/* Store the effective inputs before the scheme changes underneath the table.
- * OK is an alias for confirmation, not a separate controller button. */
+/* Remember each row's inputs before the scheme changes. For OK, input_at
+ * excludes keys and buttons it only follows through Cross. They belong
+ * to Cross, so losing them cannot count as losing OK's own last input. */
 enum { HAND = 1, PAD = 2 };
 static int available[ROWS];
 
@@ -183,7 +184,7 @@ static void remember(void) {
 static int lost(const Table *next, int row, int cleared, int column) {
     int allowed = row == cleared ? (column == PC_BIND_GAMEPAD ? PAD : HAND) : 0;
 
-    return is_ok(row) ? 0 : available[row] & ~sources(next, row) & ~allowed;
+    return available[row] & ~sources(next, row) & ~allowed;
 }
 
 /* The game's menus: Cross confirms, Triangle goes back, Up and Down reach the other lines (this page's "Reset all" too). */

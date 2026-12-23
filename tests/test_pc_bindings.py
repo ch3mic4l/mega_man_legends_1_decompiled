@@ -304,6 +304,8 @@ def test_a_label_from_the_raw_line_is_found(programs, tmp_path, files):
     (MODEL, "    write_what_differs();\n}", "    write_what_differs();\n    if (changed_column == PC_BIND_GAMEPAD) strcpy(config->gamepad[0], \"none\");\n}", "changed on reload"),
     (MODEL, "if (lost(t, row, clear ? edited : -1, column))", "if (row != edited && lost(t, row, -1, column))", "R2 reset lost"),
     (MODEL, "if (lost(t, row, clear ? edited : -1, column))", "if (row != 8 && lost(t, row, clear ? edited : -1, column))", "empty reset scheme 0 L1"),
+    (MODEL, "if (lost(t, row, clear ? edited : -1, column))", "if (!is_ok(row) && lost(t, row, clear ? edited : -1, column))", "OK refusal scheme 0 pad 0 launcher 0"),
+    (MODEL, "if (check(&next, row, column, 0) != 0) return -1;", "", "OK refusal scheme 0 pad 1 launcher 1"),
     (MODEL, "c->own && other == row_of(PC_PAD_L2)", "0 && other == row_of(PC_PAD_L2)", "R2 rejoin asked"),
     (MODEL, "if (!missing) continue;", "continue;", "silent scheme loss"),
     (MODEL, "if (!busy()) commit(&defaults, -1, -1);", "if (!busy()) { commit(&defaults, -1, -1); table.cell[0][2] = (Cell){1, 0}; }", "wrong page default"),

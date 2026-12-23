@@ -1017,11 +1017,10 @@ static void scheme_pass(const char *when) {
     frame();
 }
 
-/* The sixteen controller buttons in display order, independent of the
- * bindings table. OK follows Cross and is checked by check_rules. */
+/* Independent display order. OK can own inputs or follow Cross. */
 static const char *const buttons[] = {
     "Up", "Down", "Left", "Right", "Cross", "Circle", "Square", "Triangle",
-    "L1", "R1", "L2", "R2", "Start", "Select", "L3", "R3"
+    "L1", "R1", "L2", "R2", "Start", "Select", "L3", "R3", "OK"
 };
 
 static void empty_defaults(int modern) {
@@ -1058,14 +1057,14 @@ static void empty_defaults(int modern) {
 static void column_walk(uint32_t seed, int modern) {
     static Shown old, now, reload;
     static PcUserConfig saved;
-    int edits[3] = {0}, count = 0, actions[6] = {0};
+    int edits[3] = {0}, count = 0, actions[6] = {0}, ok_edits = 0;
     enum { BIND, SWAP, CLEAR, RESET, ALL, SWITCH };
 
     rng = seed;
     select_scheme(modern);
     CHECK(!pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD), "clear R2 key");
     for (int step = 1; count < 500 && step <= 5000 && !failures; step++) {
-        int row = (int)rnd(16);
+        int row = (int)rnd(SDL_arraysize(buttons));
         PcBindColumn col = (PcBindColumn)rnd(3);
         int input = col == PC_BIND_KEYBOARD ? SDL_SCANCODE_A + (int)rnd(26) :
                     col == PC_BIND_MOUSE ? 1 + (int)rnd(5) : 1 + (int)rnd(15);
@@ -1091,19 +1090,25 @@ static void column_walk(uint32_t seed, int modern) {
         if (refused)
             CHECK(*pc_bindings_message() && !memcmp(&old, &now, sizeof(old)) && !memcmp(&saved, &config, sizeof(saved)),
                   "%s: refusal changed bindings or was silent", when);
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < (int)SDL_arraysize(buttons); i++) {
+            int ok = i == 16;
             if (op == ALL) {
                 CHECK(now.is_default[i][0] && now.is_default[i][1] && now.is_default[i][2] &&
-                      !!now.page.text[i][0][0] == (i < 14) && now.page.text[i][2][0] &&
-                      !!now.page.text[i][1][0] == (modern && (i == 6 || i == 10 || i == 11)),
+                      !!now.page.text[i][0][0] == (i < 14 || ok) && now.page.text[i][2][0] &&
+                      !!now.page.text[i][1][0] == (ok || (modern && (i == 6 || i == 10 || i == 11))),
                       "%s: wrong page default row %d", when, i);
                 continue;
             }
             int clear = op == CLEAR && !refused && i == row;
             int told = op == SWITCH && *pc_bindings_message();
-            CHECK(told || (clear && col != 2) || !(old.page.text[i][0][0] || old.page.text[i][1][0]) ||
-                  now.page.text[i][0][0] || now.page.text[i][1][0], "%s: lost last key or mouse on row %d", when, i);
-            CHECK(told || (clear && col == 2) || !old.page.text[i][2][0] || now.page.text[i][2][0],
+            /* Only OK's default key and pad display another row's input. */
+            int old_key = old.page.text[i][0][0] && !(ok && old.is_default[i][0]);
+            int new_key = now.page.text[i][0][0] && !(ok && now.is_default[i][0]);
+            int old_pad = old.page.text[i][2][0] && !(ok && old.is_default[i][2]);
+            int new_pad = now.page.text[i][2][0] && !(ok && now.is_default[i][2]);
+            CHECK(told || (clear && col != 2) || !(old_key || old.page.text[i][1][0]) ||
+                  new_key || now.page.text[i][1][0], "%s: lost last key or mouse on row %d", when, i);
+            CHECK(told || (clear && col == 2) || !old_pad || new_pad,
                   "%s: lost pad on row %d", when, i);
         }
         check_rules(&now.page, when);
@@ -1114,10 +1119,11 @@ static void column_walk(uint32_t seed, int modern) {
         if (memcmp(&old, &now, sizeof(old))) {
             actions[op]++;
             if (op != ALL && op != SWITCH) edits[col]++;
+            if (op != ALL && op != SWITCH && row == 16) ok_edits++;
             count++;
         }
     }
-    CHECK(count == 500 && edits[0] && edits[1] && edits[2] && actions[BIND] && actions[SWAP] &&
+    CHECK(count == 500 && ok_edits && edits[0] && edits[1] && edits[2] && actions[BIND] && actions[SWAP] &&
           actions[CLEAR] && actions[RESET] && actions[ALL] && actions[SWITCH], "walk %u incomplete", seed);
     printf("walk %u keyboard %d mouse %d gamepad %d bind %d swap %d clear %d reset %d all %d switch %d\n",
            seed, edits[0], edits[1], edits[2], actions[BIND], actions[SWAP], actions[CLEAR], actions[RESET], actions[ALL], actions[SWITCH]);
@@ -1200,6 +1206,33 @@ static void schemes(void) {
           "unexpected pair with custom L2 scheme %d", pc_option(PC_OPT_SCHEME));
     pc_bindings_answer(0);
     for (int modern = 0; modern <= 1; modern++) {
+        for (int pad = 0; pad <= 1; pad++) {
+            config = original;
+            select_scheme(modern);
+            pc_bindings_reset_all();
+            PcBindColumn column = pad ? PC_BIND_GAMEPAD : PC_BIND_KEYBOARD;
+            int input = pad ? SDL_GAMEPAD_BUTTON_GUIDE + 1 : SDL_SCANCODE_K;
+            if (!pad) CHECK(!pc_bindings_clear(row_named("ok"), PC_BIND_MOUSE), "clear OK mouse");
+            bind("ok", column, input);
+            SHOWS("ok", column, pad ? "Guide" : "K");
+            if (pad) CHECK(!pc_bindings_clear(row_named("l1"), column), "clear L1 pad");
+            for (int launcher = 0; launcher <= 1; launcher++) {
+                if (launcher) pc_bindings_open(&config);
+                read_shown(&before);
+                saved = config;
+                int result = 0;
+                if (launcher) result = pc_bindings_take(pad ? 10 : 1, pad, input); /* L1 or L3 bit index */
+                else bind(pad ? "l1" : "l3", column, input);
+                read_shown(&after);
+                CHECK((!launcher || result == -1) && pc_bindings_pass() == PC_BINDINGS_IDLE &&
+                      !strcmp(pc_bindings_message(), "Used by OK, which has no other. Change OK first.") &&
+                      !memcmp(&before, &after, sizeof(before)) && !memcmp(&saved, &config, sizeof(saved)),
+                      "OK refusal scheme %d pad %d launcher %d: %s", modern, pad, launcher, pc_bindings_message());
+                pc_bindings_cancel();
+            }
+            pc_bindings_start(&config, paths.config);
+        }
+        printf("OK page and launcher scheme %d failures %d\n", modern, failures);
         config = original;
         column_walk(7071 + modern, modern);
         empty_defaults(modern);
