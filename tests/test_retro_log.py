@@ -144,7 +144,6 @@ def test_alert_and_note_take_no_proposal_and_default_the_date_to_today(orch):
     (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", "none", "--text", "x"], "none:REASON"),
     (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", "none:", "--text", "x"], "none:REASON"),
     (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", "NONE:  ", "--text", "x"], "none:REASON"),
-    (["--kind", "note", "--task", " none : ", "--text", "x"], "none:REASON"),
 ])
 def test_add_with_a_missing_or_bad_argument_is_exit_2_one_line_and_writes_nothing(orch, capsys, args, what):
     assert add(orch, *args) == 2
@@ -172,6 +171,12 @@ def test_declined_and_reverted_still_need_neither_metric_nor_task(orch, kind):
     """The nearest kinds to applied: the new rule does not reach them."""
     assert add(orch, "--kind", kind, "--date", "2027-01-14", "--proposal", "1", "--text", "x") == 0
     assert sql(orch, "SELECT kind, metric, task FROM retro_log") == [(kind, "", "")]
+
+
+def test_a_note_may_still_say_task_none(orch):
+    """Only applied asks for a reason after `none`."""
+    assert add(orch, "--kind", "note", "--task", "none", "--text", "x") == 0
+    assert sql(orch, "SELECT kind, metric, task FROM retro_log") == [("note", "", "none")]
 
 
 def test_ls_prints_an_old_applied_row_without_metric_or_task_as_it_is(orch, capsys):

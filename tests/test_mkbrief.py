@@ -211,8 +211,8 @@ ROWS_CDE = [
      "accepts, each named from that syntax's spec, tests each, and fails closed on any other form",
      "One test per accepted form, one per refused form."),
     # row (f) (m7-retrotool35; retro 2026-12-19 #3, its "row (d)")
-    ("| (f) Input states |", "For every input the code reads (a scheduler or job state, a file's presence, the order of IDs or records, a regex's "
-     "group count), every state something can reach today, or that the brief names as coming, is on the list of the states it accepts",
+    ("| (f) Input states |", "Every state something can reach today, or that the brief names as coming, of each input the code reads (a scheduler or "
+     "job state, a file's presence, the order of IDs or records, a regex's group count) is decided by a closed list of the states the code accepts",
      "A state outside the list, a missing input or an input out of order is a finding "
      "or a GAP line, never clean. One test per listed state, and one per state outside the list, missing or out of order."),
 ]
@@ -239,8 +239,8 @@ def test_contract_matrix_review_line_checks_rows_c_to_e(tmp_path):
     line = next(x for x in review.splitlines() if x.startswith("**Contract matrix (tool task):**"))
     for part in ("(c) every child process's exit status is collected", "(d) no verifier builds its expected result from the input it checks",
                  "(e) a parser of a foreign syntax (YAML, Python strings, git revisions)",
-                 "(f) for every input the code reads (scheduler state, file presence, ID order, regex group count), every state "
-                 "something can reach today, or that the brief names as coming, is on its list",
+                 "(f) every state something can reach today, or that the brief names as coming, of each input the code reads (scheduler "
+                 "state, file presence, ID order, regex group count) is decided by a closed list, and a state outside it",
                  "a missing or an unordered input is a finding or a GAP", "an ignored exit status, a self-made oracle, an "
                  "unlisted accepted form or an unlisted input state is class=code"):
         assert part in line, part
@@ -249,7 +249,7 @@ def test_contract_matrix_review_line_checks_rows_c_to_e(tmp_path):
 def test_plain_brief_has_none_of_rows_c_to_e(tmp_path):
     task, review = matrix_briefs(tmp_path)
     assert not any(row in task for row, _r, _t in ROWS_CDE) and "(e) a parser of a foreign syntax" not in review
-    assert "(f) for every input the code reads" not in review
+    assert "(f) every state something can reach" not in review
 
 
 def test_contract_matrix_header_names_the_row_f_retro(tmp_path):
@@ -645,9 +645,9 @@ BASE_MATRIX_LINES_KEPT = [
 NEW_ROW_B = ("| (b) Fail closed | List every error, unknown and partial state the tool can meet that something can reach today, or that the brief "
              "names as coming (a missing or unreadable file, a failed or timed-out command, a record it cannot parse, a half-written result). "
              "Each maps to a GAP line or a finding, never to clean; one test per state. A state nothing reaches is one line in the report. |")
-NEW_ROW_F = ("| (f) Input states | For every input the code reads (a scheduler or job state, a file's presence, the order of IDs or records, a "
-             "regex's group count), every state something can reach today, or that the brief names as coming, is on the list of the states it "
-             "accepts, written in the code or the report; a state nothing reaches is one line in the report. A state outside the list, a missing "
+NEW_ROW_F = ("| (f) Input states | Every state something can reach today, or that the brief names as coming, of each input the code reads (a "
+             "scheduler or job state, a file's presence, the order of IDs or records, a regex's group count) is decided by a closed list of "
+             "the states the code accepts, written in the code or the report; a state nothing reaches is one line in the report. A state outside the list, a missing "
              "input or an input out of order is a finding or a GAP line, never clean. One test per listed state, and one per state outside the "
              "list, missing or out of order. |")
 
@@ -656,7 +656,7 @@ def test_matrix_rewords_only_rows_b_and_f(tmp_path):
     task, _review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
     sec = task[task.index("## Contract matrix"):task.index("\nChecks (ALL as MJS jobs")].strip("\n").splitlines()
     assert sec == BASE_MATRIX_LINES_KEPT[:5] + [NEW_ROW_B] + BASE_MATRIX_LINES_KEPT[5:] + [NEW_ROW_F]
-    assert "closed list of all" not in task and "has a closed list" not in task
+    assert "closed list of all" not in task and "Every input state the code reads" not in task
 
 
 def test_review_line_rewords_only_b_and_f_and_a_missing_check_stays_p2(tmp_path):

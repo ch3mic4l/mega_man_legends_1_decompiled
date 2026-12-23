@@ -143,8 +143,8 @@ def check_add(a, now):
         missing = [name for name, v in (("--metric", a.metric), ("--task", a.task)) if v is None]
         if missing:
             raise UsageError(f"--kind applied needs {' and '.join(missing)} (--task none:REASON before the task exists)")
-    if a.task is not None and a.task.strip().partition(":")[0].strip().lower() == "none" and not a.task.partition(":")[2].strip():
-        raise UsageError(f"--task {a.task!r}: before the task exists give --task none:REASON with a reason")
+        if a.task.partition(":")[0].strip().lower() == "none" and not a.task.partition(":")[2].strip():
+            raise UsageError(f"--task {a.task!r}: before the task exists give --task none:REASON with a reason")
     return dict(day=day, proposal=proposal, tier=a.tier or "", task=flowstore.safe_text(a.task) if a.task else "",
                 text=flowstore.safe_text(a.text))
 

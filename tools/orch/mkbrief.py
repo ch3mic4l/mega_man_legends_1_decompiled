@@ -68,7 +68,7 @@ The report holds a table headed `Contract matrix` with every row below, each wit
 | (c) Exit status | Every child process the tool starts (subprocess, shell pipeline, MJS client, git) has its exit status collected; a non-zero status is a finding or a GAP line, never ignored and never read as clean (a pipeline runs with pipefail or checks each part). One test per child: it makes only that child exit non-zero and asserts the finding or GAP. |
 | (d) Oracle | A verifier never builds its expected result from the input it checks: the expected side comes from an independent source (a fixed table, the other revision, a recorded run). One test per verifier: it corrupts the checked input and asserts a finding (an oracle derived from that input would agree with it and stay clean). |
 | (e) Foreign syntax | A parser of YAML, Python strings or git revisions (or another syntax it does not own) lists the forms it accepts, each named from that syntax's spec, tests each, and fails closed on any other form (a finding or a GAP, never a silent accept). One test per accepted form, one per refused form. |
-| (f) Input states | For every input the code reads (a scheduler or job state, a file's presence, the order of IDs or records, a regex's group count), every state something can reach today, or that the brief names as coming, is on the list of the states it accepts, written in the code or the report; a state nothing reaches is one line in the report. A state outside the list, a missing input or an input out of order is a finding or a GAP line, never clean. One test per listed state, and one per state outside the list, missing or out of order. |
+| (f) Input states | Every state something can reach today, or that the brief names as coming, of each input the code reads (a scheduler or job state, a file's presence, the order of IDs or records, a regex's group count) is decided by a closed list of the states the code accepts, written in the code or the report; a state nothing reaches is one line in the report. A state outside the list, a missing input or an input out of order is a finding or a GAP line, never clean. One test per listed state, and one per state outside the list, missing or out of order. |
 """
 MATRIX_REVIEW = ("**Contract matrix (tool task):** check the report's `Contract matrix` table against the code: (a) every input "
                  "that decides a cache, reuse key or selection is in the key and has its own test changing only that input; (b) "
@@ -76,9 +76,9 @@ MATRIX_REVIEW = ("**Contract matrix (tool task):** check the report's `Contract 
                  "or a finding, never as clean; (c) every child process's exit "
                  "status is collected and a non-zero one is a finding or a GAP; (d) no verifier builds its expected result from the "
                  "input it checks; (e) a parser of a foreign syntax (YAML, Python strings, git revisions) lists and tests the forms it "
-                 "accepts from that syntax's spec and fails closed on any other; (f) for every input the code reads (scheduler state, file "
-                 "presence, ID order, regex group count), every state something can reach today, or that the brief names as coming, "
-                 "is on its list, and a state outside it, a missing or an unordered input is a "
+                 "accepts from that syntax's spec and fails closed on any other; (f) every state something can reach today, or that "
+                 "the brief names as coming, of each input the code reads (scheduler state, file presence, ID order, regex group count) "
+                 "is decided by a closed list, and a state outside it, a missing or an unordered input is a "
                  "finding or a GAP, each state with its test. A missing input, a state read as clean, an ignored "
                  "exit status, a self-made oracle, an unlisted accepted form or an unlisted input state is class=code.\n")
 
