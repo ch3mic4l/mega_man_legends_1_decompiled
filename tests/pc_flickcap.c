@@ -1,8 +1,12 @@
 /* Synthetic scenes for the flicker capture (src/pc/features/flickcap/; tests/test_pc_flickcap.py): `SCENE LOG` plays 12 passes of a small frame
- * loop, two display buffers and two ordering tables as in the game, whose even and odd pictures differ in one way, and writes the log. */
+ * loop, two display buffers and two ordering tables as in the game, whose even and odd pictures differ in one way, and writes the log.
+ * The drawing goes through the renderer switch, as the game's does. FLICKCAP_RENDERER in the environment (a build with the Vulkan
+ * renderer): `shadow` plays the scene in shadow mode, every frame compared, and prints the switch's report; `shadow-plain` the same
+ * without the capture (the comparisons a capture must leave as they are); `vulkan` asks for the capture on the Vulkan renderer,
+ * which is refused in one line. */
 #include "common.h"
 #include "gpu_classic.h"
-#include "gpu_soft.h"
+#include "gpu_select.h"
 #include "hooks.h"
 #include "memmap.h"
 #include "pc_hooks.h"
@@ -141,7 +145,31 @@ static int build(const char *scene, u32 pass) {
     return 0;
 }
 
+static void no_top(const PcPassEvent *ev) {
+    (void)ev;
+}
+
+static void no_built(void) {
+}
+
+static void no_source(int kind, u32 id, int depth) {
+    (void)kind;
+    (void)id;
+    (void)depth;
+}
+
+static void no_reject(int reason, int depth, u32 uv01, u32 uv23) {
+    (void)reason;
+    (void)depth;
+    (void)uv01;
+    (void)uv23;
+}
+
+static const PcDrawObserver nobody = {no_top, no_built, no_source, no_reject};
+
 int main(int argc, char **argv) {
+    const char *renderer = getenv("FLICKCAP_RENDERER");
+    int plain = renderer != NULL && strcmp(renderer, "shadow-plain") == 0;
     char err[256];
     u32 pass;
     FILE *f;
@@ -152,10 +180,17 @@ int main(int argc, char **argv) {
         fprintf(stderr, "bad arguments\n");
         return 2;
     }
-    gpu_soft_reset();
-    gpu_soft_install();
-    gpu_soft_gp0(white, 3);
-    if (pc_flickcap_start(f, &table, first, last, err, sizeof(err)) != 0) {
+    gpu_select_reset();
+    gpu_select_install();
+    if (renderer != NULL && gpu_select_set_mode(strcmp(renderer, "vulkan") == 0 ? GPU_SELECT_VULKAN : GPU_SELECT_SHADOW, 1, err,
+                                                sizeof(err)) != 0) {
+        fprintf(stderr, "no renderer %s: %s\n", renderer, err);
+        return 2;
+    }
+    (void)gpu_select_gp0(white, 3);
+    if (plain) {
+        seen = &nobody;
+    } else if (pc_flickcap_start(f, &table, first, last, err, sizeof(err)) != 0) {
         fprintf(stderr, "%s\n", err);
         return 1;
     }
@@ -168,8 +203,8 @@ int main(int argc, char **argv) {
         int late = strcmp(argv[1], "timing") == 0 && pass == 6;
 
         seen->top(&ev);
-        gpu_soft_gp1(0x05000000u | (late ? y : 256u - y) << 10);    /* shows the other buffer; the late flip the one drawn into */
-        gpu_soft_gp0(env, 4);
+        gpu_select_gp1(0x05000000u | (late ? y : 256u - y) << 10);  /* shows the other buffer; the late flip the one drawn into */
+        (void)gpu_select_gp0(env, 4);
         gpu_walk_ot(word(table - PS1_KSEG0_BASE));
         base = BUFFERS + (pass & 1u) * BUFFER_SIZE;
         table = PS1_KSEG0_BASE + base;
@@ -183,9 +218,12 @@ int main(int argc, char **argv) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_KSEG0_BASE + at;
         seen->built();
     }
-    if (pc_flickcap_stop() != 0 || seen != NULL) {
+    if (!plain && (pc_flickcap_stop() != 0 || seen != NULL)) {
         return 1;
     }
-    printf("vram %08x\n", (unsigned)gpu_soft_vram_hash());
+    printf("vram %08x\n", (unsigned)gpu_select_vram_hash());
+    if (renderer != NULL) {
+        (void)gpu_select_report(stdout);
+    }
     return 0;
 }

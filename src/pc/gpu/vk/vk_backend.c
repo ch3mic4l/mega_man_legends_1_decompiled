@@ -1,0 +1,112 @@
+/* The Vulkan GPU behind a header without Vulkan types (vk_backend.h): gpu_vk.h's calls in a build with MML_VK, the answer "not in
+ * this build" in any other. */
+#include "vk_backend.h"
+
+#include <stdio.h>
+
+#include "gpu_vk.h"
+
+static const char *injected;
+
+void vkback_inject_failure(const char *why) {
+    injected = why;
+}
+
+#ifdef MML_VK
+
+int vkback_built(void) {
+    return 1;
+}
+
+int vkback_start(u32 scale, char *err, size_t err_size) {
+    injected = NULL;
+    return gpu_vk_init(scale, NULL, err, err_size);
+}
+
+void vkback_stop(void) {
+    gpu_vk_shutdown();
+}
+
+const char *vkback_device(void) {
+    return gpu_vk_device_name();
+}
+
+void vkback_reset(void) {
+    gpu_vk_reset();
+}
+
+u32 vkback_gp0(const u32 *words, u32 count) {
+    return injected != NULL ? 0 : gpu_vk_gp0(words, count);
+}
+
+void vkback_gp1(u32 word) {
+    gpu_vk_gp1(word);
+}
+
+int vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out) {
+    return injected != NULL ? 0 : gpu_vk_read_vram(x, y, w, h, out);
+}
+
+int vkback_write(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
+    return injected != NULL ? 0 : gpu_vk_write_vram(x, y, w, h, in);
+}
+
+const char *vkback_error(void) {
+    return injected != NULL ? injected : gpu_vk_error();
+}
+
+#else /* !MML_VK */
+
+int vkback_built(void) {
+    return 0;
+}
+
+int vkback_start(u32 scale, char *err, size_t err_size) {
+    (void)scale;
+    snprintf(err, err_size, "this build has no Vulkan renderer");
+    return -1;
+}
+
+void vkback_stop(void) {
+}
+
+const char *vkback_device(void) {
+    return "";
+}
+
+void vkback_reset(void) {
+}
+
+u32 vkback_gp0(const u32 *words, u32 count) {
+    (void)words;
+    (void)count;
+    return 0;
+}
+
+void vkback_gp1(u32 word) {
+    (void)word;
+}
+
+int vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out) {
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    (void)out;
+    return 0;
+}
+
+int vkback_write(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    (void)in;
+    return 0;
+}
+
+const char *vkback_error(void) {
+    return injected != NULL ? injected : "this build has no Vulkan renderer";
+}
+
+#endif /* MML_VK */

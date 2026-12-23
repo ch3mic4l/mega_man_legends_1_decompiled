@@ -15,6 +15,12 @@ enum { FEATURES = PC_OVERLAY_LAYER_TEST_CARD };
 
 static u8 window[W * H * 3];
 static int textures, fits, font_reads, asked[PC_OVERLAY_LAYER_COUNT];
+static int requests;
+static u16 pages[2][1024 * 512];
+
+static const u16 *read_page(void) {
+    return pages[++requests % 2];
+}
 
 bool __real_SDL_RenderTexture(SDL_Renderer *r, SDL_Texture *t, const SDL_FRect *a, const SDL_FRect *b);
 bool __wrap_SDL_RenderTexture(SDL_Renderer *r, SDL_Texture *t, const SDL_FRect *a, const SDL_FRect *b) {
@@ -29,6 +35,7 @@ bool __wrap_SDL_SetRenderLogicalPresentation(SDL_Renderer *r, int w, int h, SDL_
 void __real_pc_overlay_font_read(PcOverlayFont *font, const PcOverlayGameFont *game);
 void __wrap_pc_overlay_font_read(PcOverlayFont *font, const PcOverlayGameFont *game) {
     font_reads++;
+    REQUIRE(requests == font_reads && game->vram == pages[font_reads % 2]);
     __real_pc_overlay_font_read(font, game);
 }
 bool __real_SDL_RenderPresent(SDL_Renderer *r);
@@ -127,7 +134,6 @@ static void clear(void) {
 }
 
 int main(void) {
-    static u16 vram[1024 * 512];
     static u8 advances[0x84], plain[sizeof(window)], pair[sizeof(window)];
     static const u16 cluts[1] = {(u16)(508 << 6 | 960 >> 4)};
     static const u8 colours[6] = {1, 2, 3, 4, 5, 6}, edges[16] = {0};
@@ -144,12 +150,12 @@ int main(void) {
     pc_video_pump(video);
 
     /* no layer: no list for the presenter, no look at the font */
-    pc_overlay_layers_font(&(PcOverlayGameFont){vram, advances, cluts, colours, edges});
+    pc_overlay_layers_font(&(PcOverlayGameFont){NULL, advances, cluts, colours, edges}, read_page);
     REQUIRE(present() == NULL && present() == NULL && textures == 1 && fits == 0);
     memcpy(plain, window, sizeof(plain));
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, nothing);
     pc_overlay_layer_set(PC_OVERLAY_LAYER_OPTIONS, nothing);
-    REQUIRE(present() == NULL && textures == 1 && fits == 0 && font_reads == 0 && memcmp(plain, window, sizeof(plain)) == 0);
+    REQUIRE(present() == NULL && textures == 1 && fits == 0 && font_reads == 0 && requests == 0 && memcmp(plain, window, sizeof(plain)) == 0);
     pc_overlay_layer_set(PC_OVERLAY_LAYER_SKIP, empty);
     REQUIRE(present() == NULL && textures == 1 && fits == 0 && memcmp(plain, window, sizeof(plain)) == 0);
 

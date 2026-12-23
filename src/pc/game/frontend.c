@@ -8,6 +8,7 @@
 #include "display.h"
 #include "framedump.h"
 #include "gpucap.h"
+#include "gpu_select.h"
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "../features/options/option_table.h"
@@ -265,7 +266,7 @@ void pc_frontend_unseen(PcFrontend *f, int on) {
     if (f != NULL) {
         f->unseen = on;
         f->blank = on ? 0 : UNSEEN_BLANK;
-        gpu_soft_set_unseen(on);
+        gpu_soft_set_unseen(on && gpu_select_mode() == GPU_SELECT_SOFT);
         pc_audio_set_muted(f->audio, on);
         if (f->video != NULL) {
             pc_video_set_unpaced(f->video, on);
@@ -371,7 +372,7 @@ static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     }
     if (gpucap_active() && pc_moment_met(&f->o.dump_moment[i], ev)) {
         GpuSoftDisplay disp;
-        u32 hash = gpu_soft_vram_hash();
+        u32 hash = gpu_select_vram_hash();
 
         f->done[i] = 1;
         gpucap_end();
@@ -427,7 +428,7 @@ static void on_pass(const PcPassEvent *ev) {
             f->done[i] = 1;
             pc_display_area(&area);
             gpu_soft_display(&disp);
-            if (pc_frametarget_write(&f->target[i], gpu_soft_vram(), &area, err, sizeof(err)) != 0) {
+            if (pc_frametarget_write(&f->target[i], gpu_select_vram(), &area, err, sizeof(err)) != 0) {
                 ps1_fatal("--dump-at %s: %s", f->o.dump_moment_text[i], err);
             }
             printf("pc_game: dumped moment %s (%ux%u%s) to %s: pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x "
@@ -463,7 +464,7 @@ static const PcOverlay *play_timer(void) {
 }
 
 static void start_overlay(const PcFrontend *f) {
-    pc_overlay_layers_font(&(PcOverlayGameFont){gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients});
+    pc_overlay_layers_font(&(PcOverlayGameFont){NULL, Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients}, gpu_select_vram);
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, play_timer);
     if (f->o.overlay_test_card) pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, test_card);
 }
@@ -505,7 +506,7 @@ static void on_vblank(u32 vblank) {
     for (i = 0; i < f->o.ndumps; i++) {
         if (!f->o.dump_is_moment[i] && !f->done[i] && f->o.dump_vblank[i] == vblank) {
             f->done[i] = 1;
-            if (pc_frametarget_write(&f->target[i], gpu_soft_vram(), &area, err, sizeof(err)) != 0) {
+            if (pc_frametarget_write(&f->target[i], gpu_select_vram(), &area, err, sizeof(err)) != 0) {
                 ps1_fatal("--dump-frame %u: %s", vblank, err);
             }
             printf("pc_game: dumped vblank %u (%ux%u%s) to %s\n", vblank, area.w, area.h, area.depth24 ? ", 24-bit" : "", f->target[i].path);
@@ -524,7 +525,7 @@ static void on_vblank(u32 vblank) {
             area.blank = 1;
         }
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
-        size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
+        size_t n = pc_display_rgb(gpu_select_vram(), &area, rgb, sizeof(rgb));
 
         if (f->o.nlate > 0) {
             uint64_t late = 0;
@@ -632,8 +633,8 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         }
         start_loading_text();
     }
-    gpu_soft_reset();
-    gpu_soft_install();
+    gpu_select_reset();
+    gpu_select_install();
     if (o->perf_file != NULL) {
         f->perf = pc_out_open(f->target[o->ndumps].path, err, err_size);
         if (f->perf == NULL) {
