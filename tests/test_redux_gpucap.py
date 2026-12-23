@@ -394,10 +394,11 @@ def test_the_command_comparison_prints_no_packet_words(tmp_path, monkeypatch, ca
     # decoded coordinates (width/height from the size word)
     assert "PC:    rect-var flat (cmd 60), 3 words, vertices (4,4) (6,6)" in out
     assert "DrawOTag call 1, OT slot at 0x001004, packet at 0x002100" in out and "1 of 3 word positions differ" in out
+    clean = (out + err).lower().replace(str(ROOT).lower(), "").replace(str(tmp_path).lower(), "")
     for words in (SYNTH_WORDS, [0x60A1B2C4]):
         for w in words:
-            assert f"{w:08x}" not in (out + err).lower(), f"a packet word {w:08x} reached the output"
-    assert "a1b2c" not in (out + err).lower()
+            assert f"{w:08x}" not in clean, f"a packet word {w:08x} reached the output"
+    assert "a1b2c" not in clean
 
 
 def test_equal_ot_input_plus_a_direct_pc_command_is_not_a_difference(tmp_path, monkeypatch, capsys):

@@ -104,7 +104,7 @@ def test_a_proved_swap_that_removes_a_baselined_finding_reports_it_stale(repo_d2
     repo, base = repo_d2
     head = commit(repo, {UNIT: SRC_D2.replace("put(D_800B51C8 * 0)", "put(ZERO_TERM())")}, "zero term macro")
     r = py(repo, "devicelint.py", "--range", base, head)
-    assert r.returncode == 0 and "[D7 early-address]" in r.stdout and "D2" not in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and "[D7 early-address]" in r.stdout and "[D2" not in r.stdout, r.stdout + r.stderr
     r = py(repo, "lint_accepted.py", "--stale", base, head)
     assert r.returncode == 1, r.stdout + r.stderr
     stale = [x for x in r.stdout.splitlines() if x.startswith(STALE_ID)]
@@ -142,7 +142,7 @@ def test_a_proved_swap_then_a_proved_function_rename_still_reports_it_stale(repo
                          "config/symbols.us.ovl.st05.txt": "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"},
                   "[sym] st05: name it")
     r = py(repo, "devicelint.py", "--range", base, head)
-    assert r.returncode == 0 and "[D7 early-address]" in r.stdout and "D2" not in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and "[D7 early-address]" in r.stdout and "[D2" not in r.stdout, r.stdout + r.stderr
     assert "BASELINE (bl-devicelint-ovl.st05-func_80101000-" in r.stdout, r.stdout
     r = py(repo, "lint_accepted.py", "--stale", base, head)
     assert r.returncode == 1, r.stdout + r.stderr
