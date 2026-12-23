@@ -60,7 +60,7 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
         angles.vx -= 0x80;
         speed = range;
         gravity = 512;
-        steps = 256; /* one complete period of the signed vertical speed */
+        steps = 256; /* two complete periods of the signed vertical speed */
         break;
     case 11: angles.vx = 0; speed = 40; gravity = 512; steps = 256; break;
     case 13:
@@ -87,7 +87,7 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
     memcpy(previous, point, sizeof(point));
     int hit = 0;
     for (int n = 0; n <= steps; ++n) {
-        for (int i = 0; i < 3; ++i) point[i] = pos[i] >> 8;
+        for (int i = 0; i < 3; ++i) point[i] = (pos[i] + (slot == 5 ? 128 : 0)) >> 8;
         hit = Map_probe_move_blocked((u8 *)point, (u8 *)previous, box, 0x10);
         if (hit || n == steps) break;
         memcpy(previous, point, sizeof(point));
