@@ -215,15 +215,19 @@ def menus(on):
                    "elsewhere after the menu": moved_places, "scheme 1.0: none": bare(lambda p: not p["scheme"])}
 
 
-def route(name, cut=None):
-    """A press file, or its presses before pass `cut`."""
+def route(name, cut=None, wait=(0, 0)):
+    """A press file, or its presses before pass `cut`; wait=(P, N): those from pass P on come N passes later."""
     path = ROOT / f"config/pc_play_{name}.press"
     if cut is None:
         return ["--press-file", str(path)]
-    short = ROOT / f"build/pc/join/{name}-{cut}.press"
+    short = ROOT / f"build/pc/join/{name}-{cut}{'-{}-{}'.format(*wait) if wait[1] else ''}.press"
     short.parent.mkdir(parents=True, exist_ok=True)
     part = short.with_suffix(f".{threading.get_ident()}")       # the case's runs start together: none may read the file half written
-    part.write_text("\n".join(x for x in path.read_text().splitlines() if x.startswith("pass:") and int(x[5:].split()[0]) < cut) + "\n")
+    lines = []
+    for at, what in (x[5:].split(None, 1) for x in path.read_text().splitlines() if x.startswith("pass:")):
+        if int(at) < cut:
+            lines.append(f"pass:{int(at) + (wait[1] if int(at) >= wait[0] else 0)} {what}\n")
+    part.write_text("".join(lines))
     part.replace(short)
     return ["--press-file", str(short)]
 
@@ -272,7 +276,9 @@ def dice(seed):
 
 
 def area(on):
-    return ".3966 " + ("*scheme:1 " if on else "") + "*look:1,0 .1 ?main2 ?play .20 *look:3,-3 .20 =there !there", route("area2", 4000), LOAD
+    # he waits before the door with the crosshair up: opening it takes the pad from him three passes after the press
+    return (".3966 " + ("*scheme:1 " if on else "") + "*look:1,0 .12 =door !door ?main2 ?play .20 *look:3,-3 .20 =there !there",
+            route("area2", 4000, (3966, 24)), LOAD)
 
 
 def stage(on):

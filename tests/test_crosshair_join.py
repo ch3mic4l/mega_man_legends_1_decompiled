@@ -193,6 +193,13 @@ def test_a_cut_route_is_never_seen_half_written():
             w.result()
 
 
+def test_a_route_can_wait_before_its_last_presses():
+    """By hand from the press file: the door's two presses of passes 3967 and 3973 come 24 later, those before stay, and the plain cut is another file."""
+    late, plain = (Path(join.route("area2", 4000, *w)[1]) for w in (((3966, 24),), ()))
+    assert late != plain and plain.read_text().endswith("pass:3961 L1,4\npass:3967 CIRCLE,4\npass:3973 CIRCLE,4\n")
+    assert late.read_text() == plain.read_text().replace("pass:3967 ", "pass:3991 ").replace("pass:3973 ", "pass:3997 ")
+
+
 @pytest.mark.parametrize("body, what", [("exit 7", "exit 7"), ("kill -9 $$", "exit -9"), ("exit 0", None)])
 def test_a_game_that_failed_or_left_no_log_is_refused(tmp_path, monkeypatch, body, what):
     monkeypatch.setenv("GAME_WORK", str(tmp_path))
