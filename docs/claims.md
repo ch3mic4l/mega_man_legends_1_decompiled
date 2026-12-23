@@ -1070,6 +1070,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | evid-name | m7-evidnamep3afix3 r1: tools/pytestargs.py, tests/test_filenames.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | review-tree | m7-reviewtree20a r1: tools/orch/report_tree.py, config/servbot.yaml, tests/test_servbot_config.py, tests/test_revlint_job.py, tests/test_report_tree.py, config/gate_pytest.tsv, docs/commands.md, docs/commands/orch.md, docs/claims.md | released |
 | review-tree | m7-reviewtree20afix1 r1: tools/orch/report_tree.py, tests/test_report_tree.py, docs/claims.md | released |
+| small-tools | m7-smalltools20a r1: m7-smalltools20a r1: tools/filenames.py, tools/checksummary.py, tools/reportlint.py, tools/orch/mkbrief.py, tools/orch/lanerebuild.py, tools/orch/fixround.sh, tools/orch/fixround-sol.sh, tools/mkreview.sh, tools/mjs/gate.py, tools/mjs/run.py, tests/test_filenames.py, tests/test_mkbrief.py, tests/test_renamescope.py, tests/test_servbot_config.py, tests/test_mjs_run.py, tests/test_mjs_gate.py, tests/test_mjs_contract.py, docs/commands/reports.md, docs/commands/orch.md, docs/mjs.md, docs/claims.md | live |
 
 ## Coordination point: `game_80037534.c`
 
