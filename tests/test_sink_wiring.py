@@ -475,6 +475,15 @@ def test_the_renderer_option_row_and_its_developer_switch():
     assert "return chosen;" in body(opt, "PcRenderer pc_renderer_option(void) {")
 
 
+def test_the_resolution_row_and_the_scale():
+    """The option table's Resolution row is not built yet (greyed, always `original`): --scale is the one way to a scale. This
+    fails, to be rewritten, when the row is live: pc_render_scale_option() must then read it, the command line still first."""
+    table = text("src/pc/features/options/option_table.c")
+    row = table[table.index('[PC_OPT_RESOLUTION] = {.key = "graphics.resolution"'):]
+    assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
+    assert "    return chosen;\n" in body(text("src/pc/features/render_scale.c"), "int pc_render_scale_option(void) {")
+
+
 def test_the_make_targets_of_the_package_and_of_2_0_are_all_there():
     make = text("Makefile")
     for target in ("pc-vk-sdk", "pc-vk", "pc-vk-game", "pc-vk-present-test", "pc-vk-select-test", "pc-vk-shadow", "pc-vk-test",
