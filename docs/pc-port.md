@@ -2410,7 +2410,8 @@ every run, the defaults too. What a wait moves is left out of the comparison: ev
 program; it hashes the memory at every top of the frame loop and reads every 31st picture back from the window. The tool holds its own list of
 the 59 fields of a pass and their forms: a field missing, unknown, twice or of another form is a `GAP`, also when every run agrees on it.
 
-`QUICK=1` runs each option alone, without the routes that go on from another route's save (named as not covered).
+`QUICK=1` runs each option alone, without the routes that go on from another route's save (named as not covered). `SAN=1` with `--runs-only` runs each row and compares it
+with no other: only what the run itself shows is looked at (sanitizer lines, the end, the presses, the marks where no used option may move them), and the last line says `runs only`.
 
 **It does not see:**
 
