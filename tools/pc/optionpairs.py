@@ -64,10 +64,11 @@ OPTION_TABLE = ROOT / "src/pc/features/options/option_table.c"
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent")
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
-AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped; .*cd_dropped (\d+)$", re.M)
+AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped, \d+ skipped; .*cd_dropped (\d+)$", re.M)
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
 GAME_CLOCK = range(0xC, 0x10)       # Game_play_frames, which the recorder leaves out of the `game` hash too
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
+HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|(?:look|stick) -?\d+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
 MARK = re.compile(r"(cd:\d+\+\d+)((?: \w+=-?\w+)*)")
 # What a record holds, written down here and not taken from what arrives: the fields of a pass line in the recorder's order, each with its form
 # (the recorder's own, then those of pc_jev_state_text), and the bytes of the two records at a mark. Anything else is a GAP.
@@ -190,7 +191,10 @@ def load_routes(path=ROUTES, root=ROOT):
         for u in unequal:
             if set(u) != {"at", "fields", "why"} or not u["at"] or not u["fields"] or not set(u["at"]) <= set(moments):
                 raise SetupError(f"{path}: {name}: unequal: want at (moments of the route's marks), fields and why")
-        routes[name] = {**e, "presses": len(presses), "unequal": unequal}
+        hands = [line for line in (root / e["hands"]).read_text().splitlines() if line and not line.startswith("#")] if e.get("hands") else []
+        if not all(HAND.fullmatch(h) for h in hands) or ("hands" in e and not hands) or (hands and hands[0].startswith("+")):
+            raise SetupError(f"{path}: {name}: hands: want lines `cd:N+K` or `+K` (after the line above) and key, tap, click, look or stick, a name, passes")
+        routes[name] = {**e, "presses": len(presses), "hand_count": len(hands), "unequal": unequal}
     for name, why in [*doc["waits"].items(), *((f, u["why"]) for r in routes.values() for u in r["unequal"] for f in u["fields"])]:
         part = PART.fullmatch(name)
         if not str(why or "").strip() or not (part or re.fullmatch(r"\w+", name)) or part and int(part[2], 16) > int(part[3], 16):
@@ -496,7 +500,7 @@ class Runner:
         data.mkdir(parents=True)
         (config / "config.ini").write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=60\n[keyboard]\ncross=K\n")
         settings = config / "config-2.0.ini"
-        settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[keyboard]\nok=O\n[options]\n"
+        settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[keyboard]\ncross=K\nright=Right\nok=O\n[options]\n"
                             + "".join(f"{k}={v}\n" for k, v in sorted(row.items()) if k not in self.by_command and k not in self.switches))
         shutil.copyfile(self.card, data / "card1.mcd")
         out = {}
@@ -554,6 +558,9 @@ class Runner:
         if down != set(range(1, presses + 1)):
             found.append(f"{presses - len(down)} of {presses} presses never went down, first: "
                          f"{min(set(range(1, presses + 1)) - down, default='?')}")
+        moved = {int(n) for n in re.findall(r"^optionpairs: hand (\d+) .* at pass=", text, re.M)}
+        if moved != set(range(1, route["hand_count"] + 1)):
+            found.append(f"{route['hand_count'] - len(moved)} of {route['hand_count']} hands never came to their moment")
         if mine() != old:
             found.append(f"files of 1.0 changed: {sorted(set(mine().items()) ^ set(old.items()))[0][0]}")
         try:

@@ -1,0 +1,12 @@
+# trial
+# Inherited forges: none
+cd:7+31 START,6
+cd:9+30 CROSS,4
+cd:9+51 CROSS,4
+cd:12+75 CROSS,4
+cd:12+90 START,5
+cd:14+34 UP,9
+cd:14+49 UP,6
+cd:14+55 UP+RIGHT,6
+cd:14+61 UP,6
+cd:14+67 CROSS,4

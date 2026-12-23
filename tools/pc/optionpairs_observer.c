@@ -77,7 +77,9 @@ static void bytes(const char *name, const u8 *b, unsigned size) {
 static struct Hand {
     unsigned cd, since, passes; /* the first pass of that moment; how long a key, button or stick is held */
     char what[8], name[16];
-    int x, y, began;            /* began: the pass it went down, 0 not yet, -1 let go */
+    int x, y, began;            /* x,y: of look and stick; tap: down for x passes of every y. began: the pass it went down, 0 not yet, -1 let go */
+    unsigned at;                /* that pass, kept */
+    int after;                  /* 1: `since` counts from the pass at which the hand above it began, wherever the disc is by then */
 } hands[HANDS];
 static int hand_count;
 static SDL_Joystick *stick;
@@ -93,7 +95,7 @@ static void hand(const struct Hand *h, int down) {
     SDL_Event e;
 
     memset(&e, 0, sizeof(e));
-    if (strcmp(h->what, "key") == 0) {
+    if (strcmp(h->what, "key") == 0 || strcmp(h->what, "tap") == 0) {
         e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
         e.key.scancode = SDL_GetScancodeFromName(h->name);
         e.key.down = down;
@@ -116,7 +118,7 @@ static void hand(const struct Hand *h, int down) {
 
 static void read_hands(void) {
     const char *path = getenv("OPTIONPAIRS_HANDS");
-    char line[256];
+    char line[256], *at;
     FILE *f;
     int sticks = 0;
     SDL_Event e;
@@ -127,10 +129,18 @@ static void read_hands(void) {
         struct Hand *h = &hands[hand_count];
 
         if (line[0] == '#' || line[0] == '\n') continue;
-        if (hand_count == HANDS || sscanf(line, "cd:%u+%u %7s %15s %u", &h->cd, &h->since, h->what, h->name, &h->passes) != 5 || h->passes == 0) goto bad;
+        if (hand_count == HANDS) goto bad;
+        h->after = line[0] == '+' && hand_count > 0;
+        if (h->after ? sscanf(line, "+%u %7s %15s %u", &h->since, h->what, h->name, &h->passes) != 4
+                     : sscanf(line, "cd:%u+%u %7s %15s %u", &h->cd, &h->since, h->what, h->name, &h->passes) != 5) goto bad;
+        if (h->passes == 0) goto bad;
         if (strcmp(h->what, "look") == 0 || strcmp(h->what, "stick") == 0) {
             if (sscanf(h->name, "%d,%d", &h->x, &h->y) != 2) goto bad;
             sticks += h->what[0] == 's';
+        } else if (strcmp(h->what, "tap") == 0) { /* KEY,DOWN/EVERY */
+            if ((at = strchr(h->name, ',')) == NULL || sscanf(at, ",%d/%d", &h->x, &h->y) != 2 || h->x < 1 || h->x >= h->y) goto bad;
+            *at = '\0';
+            if (SDL_GetScancodeFromName(h->name) == SDL_SCANCODE_UNKNOWN) goto bad;
         } else if (strcmp(h->what, "key") == 0 ? SDL_GetScancodeFromName(h->name) == SDL_SCANCODE_UNKNOWN : strcmp(h->what, "click") != 0) {
             goto bad;
         }
@@ -159,12 +169,16 @@ bad:
     _Exit(3);
 }
 
-/* Each moment is taken once, at its first pass; `look` moves the mouse on each of its passes. */
+/* Each moment is taken once, at its first pass; `look` moves the mouse on each of its passes. The tool
+ * counts the lines: a hand whose moment never came is a finding. */
 static void move_hands(const PcPassEvent *ev) {
     for (int i = 0; i < hand_count; i++) {
         struct Hand *h = &hands[i];
 
-        if (h->began == 0 && ev->cd == h->cd && ev->since == h->since) {
+        int now = h->after ? h[-1].began != 0 && ev->pass == h[-1].at + h->since : ev->cd == h->cd && ev->since == h->since;
+
+        if (h->began == 0 && now) {
+            h->at = ev->pass;
             h->began = (int)ev->pass;
             hand(h, 1);
             printf("optionpairs: hand %d %s %s at pass=%u\n", i + 1, h->what, h->name, ev->pass);
@@ -173,6 +187,10 @@ static void move_hands(const PcPassEvent *ev) {
             hand(h, 0);
         } else if (h->began > 0 && h->what[0] == 'l') {
             hand(h, 1);
+        } else if (h->began > 0 && h->what[0] == 't') {
+            int turn = (int)(ev->pass - h->at) % h->y;
+
+            if (turn == 0 || turn == h->x) hand(h, turn == 0);
         }
     }
 }

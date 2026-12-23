@@ -17,14 +17,14 @@ routes:
     what: the title movie, the title's menu and Options screen, New Game, the intro scene, the first room, START and each of its pages
     press: config/pc_options_start.press
     hands: config/pc_options_newgame.hands
-    frames: 6800
+    frames: 9300
     marks: ["cd:9+380 title=2", "cd:9+750 title=6", "cd:14+590 gmode=3 area=1", "cd:15+210 start=2", "cd:17+90 start=2", "cd:19+90 start=3",
             "cd:21+90 start=4", "cd:23+90 start=5", "cd:25+90 start=6", "cd:26+90 start=1", "cd:26+190 gmode=3 z=-4833"]
   ruin:
     what: New Game, a talk with a choice, a fight, death and GAME OVER, the title's demo, Continue
     press: config/pc_options_ruin.press
     hands: config/pc_options_ruin.hands
-    frames: 7700
+    frames: 10700
     marks: ["cd:9+20 title=2", "cd:14+68 msg=1", "cd:20+140 msg=1", "cd:21+130 msg=0 gmode=3", "cd:21+1000 area=1", "cd:24+300 gmode=9 hp=-10",
             "cd:28+1400 stage=7", "cd:30+1290 title=5", "cd:32+300 stage=3 hp=80"]
     unequal:
@@ -66,7 +66,7 @@ routes:
     what: New Game, in the first room a run that starts while firing, START and its sixth row (a save there with Save anywhere on), a step
     press: config/pc_options_field.press
     hands: config/pc_options_newgame.hands
-    frames: 8900
+    frames: 11900
     marks: ["cd:9+750 title=6", "cd:14+590 stage=0 area=1 x=2822 y=-1 z=-4833 yaw=0", "cd:14+715 area=1 gmode=3", "cd:15+250 start=1", "cd:15+3400 gmode=3 area=1"]
     card_files: 2
   again:
@@ -80,5 +80,11 @@ routes:
     what: trial
     press: config/pc_options_look.press
     hands: config/pc_options_look.hands
-    frames: 6500
+    frames: 8700
     marks: ["cd:14+590 gmode=3 area=1", "cd:14+690 gmode=3", "cd:14+745 gmode=3", "cd:14+795 gmode=3", "cd:14+900 gmode=3"]
+  talk:
+    what: trial
+    press: config/pc_options_talk.press
+    hands: config/pc_options_talk.hands
+    frames: 4500
+    marks: ["cd:14+68 msg=1"]
