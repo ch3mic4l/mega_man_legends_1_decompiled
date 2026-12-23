@@ -841,6 +841,17 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
     if (picture != Original)
     {
         auto light = render_reference(cam, W, H, picture, true);
+        // Convex sRGB decoding makes the light average brighter at edges.
+        // Each of these views has at least one edge outside the linear toe.
+        bool brighter = false;
+        for (size_t i = 0; i < ref.size(); ++i)
+        {
+            if (!(light[i] + 1e-6 >= ref[i]))
+                die(1, "reversed reference light at channel %zu", i);
+            brighter |= light[i] > ref[i] + 1e-5;
+        }
+        if (!brighter)
+            die(1, "indistinguishable references");
         res.light = psnr(out, light, W, H);
         res.bilinearLight = psnr(bilinear, light, W, H);
     }
@@ -895,12 +906,19 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
     if (sample.mean != 25 || sample.worst != 10 || std::strcmp(sample.low, "b") ||
         sample.delta != 2.5 || sample.peak != 4 || std::strcmp(sample.unstable, "a"))
         die(1, "summary mismatch");
+    int runs = 0;
     for (RunKind kind : {RUN_MOVING, RUN_STATIC, RUN_CUT})
     {
+        if (kind != (runs == 0 ? RUN_MOVING : runs == 1 ? RUN_STATIC : RUN_CUT))
+            die(1, "unexpected camera order");
+        ++runs;
         Summary scores[3][2];
         const char *methods[] = {"raw", "linear", "bilinear"};
+        int next = Tiles;
         for (Picture p : {Tiles, Night, Lamps, Steps})
         {
+            if (p != next++)
+                die(1, "unexpected picture order");
             std::vector<uint8_t> baseline;
             auto measure = [&](Colour mode) {
                 return run(g, id, kind, frames, w, h, p, mode, reverse, baseline);
@@ -933,7 +951,8 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
                     printf(" flicker %.4f", delta);
                 puts("");
             }
-            fflush(stdout);
+            if (fflush(stdout) || ferror(stdout))
+                die(1, "cannot write colour table");
         }
         for (int m = 0; m < 3; m++)
             for (int ref = 0; ref < 2; ref++)
@@ -950,6 +969,8 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
                 puts("");
             }
     }
+    if (runs != 3)
+        die(1, "incomplete camera set");
 }
 
 int main(int argc, char **argv)
@@ -988,7 +1009,7 @@ int main(int argc, char **argv)
                 die(2, "--size takes WxH, each from 64 to 4096");
         }
         else
-            die(2, "usage: fsrtest [--device cpu|gpu|any|N] [--frames N] [--size WxH] [--list]");
+            die(2, "usage: fsrtest [--device cpu|gpu|any|N] [--frames N] [--size WxH] [--list] [--colour raw|flags|linear|all] [--reverse]");
     }
     if (reverse && choice.empty())
         die(2, "--reverse requires --colour");
@@ -1076,7 +1097,7 @@ int main(int argc, char **argv)
         return 1;
     }
     puts(choice.empty() ? "fsrtest: PASS (2 versions, 4 checks each)" : "fsrtest: colour study complete (2 versions)");
-    if (!choice.empty() && fflush(stdout) != 0)
+    if (!choice.empty() && (fflush(stdout) || ferror(stdout)))
         die(1, "cannot write colour table");
     return 0;
 }
