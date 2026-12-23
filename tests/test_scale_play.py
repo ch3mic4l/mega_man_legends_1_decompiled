@@ -118,6 +118,28 @@ def test_the_second_moments_file_and_its_input():
         sp.power_on_presses(str(f), "config/no_such_file.press")
 
 
+def test_the_screens_file_and_its_input():
+    """config/pc_scale_play_screens.yaml: the map and the options page in the run from power-on, the save screen on the route of the
+    release entry support-save2, each moment inside its route."""
+    import yaml
+    rf = sp.rf
+    f = ROOT / "config/pc_scale_play_screens.yaml"
+    listed = rf.load_moments(str(f))
+    card = rf.load_cards(str(f), listed)["support-car"]
+    groups = {c: [m["spec"] for m in ms] for c, ms in rf.card_groups(listed)}
+    assert set(groups) == {None, "support-car"} and len(groups[None]) == 3 and len(groups["support-car"]) == 3
+    entry, = [e for e in yaml.safe_load((ROOT / "config/release_milestones.yaml").read_text())["milestones"] if e["id"] == "support-save2"]
+    lines = [ln for ln in (ROOT / entry["press_file"]).read_text().splitlines() if ln.strip() and not ln.startswith("#")]
+    assert [p["spec"] for p in card["press"]] == [ln.split()[0] for ln in lines] and card["car"] == "3,1"
+    last = {p["spec"].split("+")[0]: int(p["spec"].split("+")[1]) for p in card["press"]}      # the last press after each CD request
+    at = [int(s.split("+")[1]) for s in groups["support-car"]]
+    assert all(s.startswith("cd:13+") for s in groups["support-car"]) and at[0] < at[1] < last["cd:13"] < at[2]
+    presses = sp.power_on_presses(str(f), "config/pc_scale_play_screens.press")
+    when = {b: [int(p["spec"][5:]) for p in presses if b in str(p)] for b in ("SELECT", "START", "RIGHT")}
+    map_at, options_at, changed_at = (int(s[5:]) for s in groups[None])
+    assert when["SELECT"][-2] < map_at < when["SELECT"][-1] < when["START"][-1] < options_at < when["RIGHT"][-1] < changed_at
+
+
 def test_the_shown_plan_fits_one_run():
     """The window's pictures of one run: the program's own bound (read from its header, not from the tool), the tool's copy of
     it, and the default plan of every committed group under it. Seven changes at ten offsets were 70 and every shown run was
@@ -127,7 +149,7 @@ def test_the_shown_plan_fits_one_run():
     bound = int(re.search(r"#define PC_FRONTEND_MAX_DUMPS (\d+)", (ROOT / "src/pc/game/frontend.h").read_text()).group(1))
     assert sp.MAX_DUMPS == bound
     default = int(re.search(r'"--changes", type=int, default=(\d+)', (ROOT / "tools/pc/scale_play.py").read_text()).group(1))
-    for file in (sp.rf.MOMENTS_FILE, ROOT / "config/pc_scale_play_moments.yaml"):
+    for file in (sp.rf.MOMENTS_FILE, ROOT / "config/pc_scale_play_moments.yaml", ROOT / "config/pc_scale_play_screens.yaml"):
         for card, ms in sp.rf.card_groups(sp.rf.load_moments(str(file))):
             assert default * len(sp.OFFSETS) + len(ms) <= bound, (file, card)
     sp.check_dumps("g", list(range(bound)))
