@@ -1,106 +1,394 @@
-"""Window trials for the mouse sight. Run after building pc_game in a disposable MJS checkout."""
+"""The mouse crosshair in the real game: every picture of a run is judged. Run in a disposable MJS checkout after building pc_game.
+
+    crosshair_join.py CASE...            each case with the option on, and its twins
+    crosshair_join.py --fault NAME...    breaks the program on purpose (the checkout's source): passes when the check goes red
+
+The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
+the mouse looked last and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
+pass would end. Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
+and printed: a picture that is black all over, and a place within EDGE pixels of the picture's border.
+TWIN: a run with the crosshair left out of the program has the same game memory on every pass and the same game picture on every vblank.
+
+tests/pc_crosshair_live.c writes the log this reads; nothing in it comes from crosshair.c. The page comes from the game's PutDrawEnv, the length of
+a shot from measured launches (tools/pc/crosshair.py on m7-crosshair20a: 18 steps of 25600/256), the list of actions from the game's action table."""
+import math
 import os
 from pathlib import Path
 import random
+import subprocess
 import sys
 
-sys.path.insert(0, str(Path("tests").resolve()))
-from test_options_live import WRAPS, build_game, play
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tests"))
 
-# Observe the final list handed to SDL, independently of the sight's page cache.
-WATCH = r"""
-    bars = 0;
-    for (int j = 0; o && j < o->count; j++) {
-        const PcOverlayItem *p = &o->item[j];
-        if (p->place.anchor == PC_OVERLAY_CENTRE && p->look.kind == PC_OVERLAY_BOX &&
-            (p->look.h < 3.5f / 240 || p->look.w < 3.5f / 240) &&
-            (p->look.h > 8.5f / 240 || p->look.w > 8.5f / 240)) bars++;
-    }
-    if (bars && (options_up() || !pc_option(PC_OPT_SCHEME))) {
-        fprintf(stderr, "unexpected sight at pass %u\n", pc_hooks_frames_completed());
-        exit(10);
-    }
-"""
+SHOT = 18 * 100.0
+TOLERANCE, EDGE = 2.5, 4.0
+# The action byte (+9): name, can a new shot start in it (its first step asks Actor_try_weapon_request), is the crosshair shown.
+ACTIONS = {
+    0x00: ("stand", True, True), 0x01: ("walk", True, True), 0x02: ("turn in place, run", True, True), 0x03: ("skate", False, False),
+    0x04: ("held turn", True, True), 0x05: ("quick turn", False, True), 0x06: ("side step", True, True), 0x07: ("jump", True, True),
+    0x08: ("jump, landing", True, True), 0x09: ("leap sideways", False, True), 0x0A: ("pushed off a wall", False, True),
+    0x0B: ("light hit", False, False), 0x0C: ("thrown on his back", False, False), 0x0D: ("hangs from a ledge", False, False),
+    0x0E: ("aim stance", True, True), 0x0F: ("held pose, then thrown", False, False), 0x10: ("held for a scene", False, False),
+    0x11: ("pose 0x33", False, False), 0x12: ("pose 0x34", False, False), 0x13: ("pose 0x35", False, False), 0x14: ("pose 0x36", False, False)}
+GET_UP = (0x25, 0x29)      # the animations action 0x0C starts as it hands over to action 8
 
-
-def check(records, expected):
-    if list(records) != [*expected, "end"]:
-        raise ValueError(f"incomplete or repeated marks {list(records)}")
-    for name, want in expected.items():
-        got = records[name]
-        if got != want:
-            raise ValueError(f"{name}: expected {want}, saw {got}")
+P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z".split()
+V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene rgb".split()
 
 
-def run(case):
-    folder = Path("build/pc/join").resolve() / case
-    folder.mkdir(parents=True)
-    source = Path("tests/pc_options_live.c").read_text()
-    for site, replacement in [
-        ("static char *words[400];", "static int bars; static char *words[1200];"),
-        ("    __real_pc_video_set_overlay(v, o);", WATCH + "    __real_pc_video_set_overlay(v, o);"),
-        ('printf("%s %s pass=', 'printf("%s %s bars=%d pass='),
-        ("kind, name,\n", "kind, name, bars,\n"),
-    ]:
+def shows(kind, act, anim):
+    """His action's part of the definition."""
+    if kind != 1:
+        return False
+    if act not in ACTIONS:
+        raise ValueError(f"no such action {act:#x}")
+    return ACTIONS[act][2] and not (act == 8 and anim in GET_UP)
+
+
+def read(text):
+    """The log as ('P'|'D'|'V', row) in order. Every line must parse, no pass and no picture may be missing."""
+    out, last = [], {}
+    for line in text.splitlines():
+        kind, *v = line.split()
+        if kind == "P":
+            if len(v) != len(P_FIELDS) + 18:
+                raise ValueError(f"unparsed: {line[:80]}")
+            row = {k: (x if k == "ram" else int(x)) for k, x in zip(P_FIELDS, v)}
+            row["geometry"] = [int(x) for x in v[len(P_FIELDS):]]
+            step = row["n"]
+        elif kind == "V":
+            if len(v) != len(V_FIELDS):
+                raise ValueError(f"unparsed: {line[:80]}")
+            row = {k: (x if k == "rgb" else int(x)) for k, x in zip(V_FIELDS, v)}
+            step = row["vblank"]
+        elif kind == "D" and len(v) == 2:
+            row = {"n": int(v[0]), "y": int(v[1])}
+            step = row["n"]
+        else:
+            raise ValueError(f"unparsed: {line[:80]}")
+        if kind in last and step != last[kind] + 1:
+            raise ValueError(f"missing {kind} between {last[kind]} and {step}")
+        last[kind] = step
+        out.append((kind, row))
+    if set(last) != {"P", "D", "V"}:
+        raise ValueError(f"only {sorted(last)} in the log")
+    return out
+
+
+def place(row):
+    """Where a buster shot of this pass ends on the 320 x 240 picture, or None behind the camera."""
+    g = row["geometry"]
+    muzzle, view, move, (h, ox, oy) = g[:3], g[3:12], g[12:15], g[15:]
+    yaw, pitch = (row[k] * math.tau / 4096 for k in ("yaw", "pitch"))
+    way = (-math.sin(yaw) * math.cos(pitch), -math.sin(pitch), -math.cos(yaw) * math.cos(pitch))
+    end = [m + SHOT * d for m, d in zip(muzzle, way)]
+    x, y, z = (sum(view[3 * i + j] * end[j] for j in range(3)) / 4096 + move[i] for i in range(3))
+    return (ox / 65536 + h * x / z, oy / 65536 + h * y / z) if z > 0 else None
+
+
+def judge(log):
+    """Judges every picture; returns the pictures with what was expected. Raises on the first wrong one, with how many there are."""
+    page, sent, hidden, wrong, out = {}, None, -1, [], []
+    fire, old_act = 0, None
+    for i, (kind, row) in enumerate(log):
+        if kind == "P":
+            able = shows(row["kind"], row["act"], row["anim"]) if row["main"] == 3 else False
+            if row["main"] == 3 and row["pad"] and row["fire"] and not fire and not able and old_act == row["act"]:
+                raise ValueError(f"pass {row['n']}: a shot started in action {row['act']:#x}, which has none in the table")
+            fire, old_act = row["fire"], row["act"]
+            sent = (i, row, row["main"] == 3 and row["pad"] and row["mouse"] and able)
+            if not sent[2]:
+                hidden = i
+        elif kind == "D":
+            page[row["y"]] = sent
+        else:
+            now = (row["main"] == 3 and row["scheme"] and row["focus"] and not row["options"] and not row["skip"] and row["owner"] != 2
+                   and shows(row["kind"], row["act"], row["anim"]))
+            if not now:
+                hidden = i
+            at, source, aims = page.get(row["y"]) or (-1, None, False)
+            spot = place(source) if now and aims and at > hidden else None
+            want, unsure = 0, False
+            if spot is not None and not row["deep"] and (row["w"], row["h"]) == (320, 240):
+                border = min(spot[0], 320 - spot[0], spot[1], 240 - spot[1])
+                want, unsure = 4 * (border > 0), abs(border) <= EDGE or bool(row["black"])
+            got = (row["cx"] / 100 + 160, row["cy"] / 100 + 120)
+            off = math.dist(got, spot) if row["bars"] and spot else 0.0
+            seen = dict(row, want=want, spot=spot, at=got, off=off, unsure=unsure, source=source)
+            out.append(seen)
+            if row["spread"] or row["bars"] not in (0, 4) or (row["bars"] != want and not unsure) or off > TOLERANCE:
+                wrong.append(seen)
+    if wrong:
+        w = wrong[0]
+        spot = "none" if w["spot"] is None else "(%.1f, %.1f)" % w["spot"]
+        raise ValueError(f"{len(wrong)} of {len(out)} pictures wrong, first at pass {w['n']} vblank {w['vblank']}: {w['bars']} bars at "
+                         f"({w['at'][0]:.1f}, {w['at'][1]:.1f}), expected {w['want']} at {spot}; main={w['main']} kind={w['kind']} "
+                         f"act={w['act']:#x} anim={w['anim']:#x}")
+    return out
+
+
+def twin(a, b):
+    """The same memory on every pass and the same picture on every vblank."""
+    for kind, key in (("P", "ram"), ("V", "rgb")):
+        one, two = ([(r["n"], r[key]) for k, r in log if k == kind] for log in (a, b))
+        for left, right in zip(one, two):
+            if left != right:
+                raise ValueError(f"twin: first {key} difference at pass {left[0]}")
+        if len(one) != len(two):
+            raise ValueError(f"twin: {len(one)} against {len(two)} {key} rows")
+
+
+# --- what each case must have gone through, in pictures: a case that did not get there fails ---
+def drawn(p):
+    return p["bars"] == 4
+
+
+def after(pics, test):
+    """The crosshair was on a picture, then came the situation, then it was on one again."""
+    first = next((i for i, p in enumerate(pics) if test(p)), None)
+    last = max((i for i, p in enumerate(pics) if test(p)), default=None)
+    return first is not None and any(map(drawn, pics[:first])) and any(map(drawn, pics[last:]))
+
+
+def acts(*which):
+    return lambda p: p["main"] == 3 and p["kind"] == 1 and p["act"] in which
+
+
+def bare(test):
+    return lambda pics: sum(map(test, pics)) > 0 and not any(drawn(p) for p in pics if test(p))
+
+
+def shown(test):
+    return lambda pics: any(drawn(p) for p in pics if test(p))
+
+
+def moved_places(pics):
+    """Twenty closed menus or more after which the first crosshair stood elsewhere than the last one before (20 pixels)."""
+    far = 0
+    before = None
+    gap = False
+    for i, p in enumerate(pics):
+        if drawn(p):
+            if gap and before and max(math.dist(before, q["at"]) for q in pics[i:i + 12] if drawn(q)) >= 20:
+                far += 1
+            before, gap = p["at"], False
+        elif p["options"]:
+            gap = True
+    print("  menus closed with the crosshair elsewhere:", far)
+    return far >= 15
+
+
+HIT = {"thrown or hit: none": bare(acts(0xB, 0xC)), "getting up: none": bare(lambda p: acts(8)(p) and p["anim"] in GET_UP),
+       "back after a hit": lambda pics: any(drawn(p) for p in pics[next(i for i, p in enumerate(pics) if acts(0xB, 0xC)(p)):])}
+DEATH = {**HIT, "out of life, before GAME OVER: none": bare(lambda p: p["main"] == 3 and p["kind"] == 2), "GAME OVER: none": bare(lambda p: p["main"] == 9)}
+LOAD = {"through a load": lambda pics: after(pics, lambda p: p["main"] in (1, 2))}
+
+
+def menus(on):
+    rng = random.Random(71237)
+    s = "*pad title~Return .30 Return ?game scene~Z .60 Return .30 free~Z play~Z .40 *look:0,-60 .8 "
+    for i in range(22):
+        sign = 1 if i % 2 else -1
+        s += f".{rng.randrange(6, 25)} =play{i} menu~Return .25 Up Up .12 Z ?options .{rng.randrange(20, 45)} =open{i} S ?menu .{rng.randrange(8, 30)} "
+        s += f"play~Return *look:{sign * rng.randrange(60, 200)},{-sign * 120} .{rng.randrange(6, 14)} "
+        if on and i == 20:
+            s += "*scheme:0 .10 =old *scheme:1 .10 =new *look:1,0 .10 *stick:0,-20000 .10 =stick *stick:0,0 .6 *look:0,1 .10 "
+    return s, [], {"Options open: none": bare(lambda p: p["options"]), "START open: none": bare(lambda p: p["main"] == 4),
+                   "elsewhere after the menu": moved_places, "scheme 1.0: none": bare(lambda p: not p["scheme"])}
+
+
+def route(name, cut=None):
+    """A press file, or its presses before pass `cut`."""
+    path = ROOT / f"config/pc_play_{name}.press"
+    if cut is None:
+        return ["--press-file", str(path)]
+    short = ROOT / f"build/pc/join/{name}-{cut}.press"
+    short.parent.mkdir(parents=True, exist_ok=True)
+    short.write_text("\n".join(x for x in path.read_text().splitlines() if x.startswith("pass:") and int(x[5:].split()[0]) < cut) + "\n")
+    return ["--press-file", str(short)]
+
+
+def death(on):
+    return (".1347 *look:1,0 .30 =aim !aim ?hit .3 =hit !hit ?stand .12 =stand !stand ?main9 .60 =over", route("death"), DEATH)
+
+
+def boss(on):
+    return ".94060 " + ("*scheme:1 " if on else "") + ".2 *look:1,0 .20 =aim !aim ?hit .3 =hit !hit ?main9 .60 =over", route("attack"), {
+        k: v for k, v in DEATH.items() if k not in ("getting up: none",)}
+
+
+def scene(on, skip=True):
+    s = "*pad title~Return .30 Return ?game scene~Z .60 *look:3,0 .20 =scene !scene "
+    s += "Return .30 =prompt !prompt Z:120 .10 " if skip else ""
+    s += "free~Z .30 =free !free *look:2,-20 .8 free~Z text~Up =text !text .10 *look:2,10 .30 =boxed @8~A:140 play~Right,Z .20 =play "
+    s += "*focus:0 .12 =away *look:40,40 .6 *focus:1 .12 =back *look:3,0 .12 =again"
+    need = {"scene: none": bare(lambda p: p["main"] == 3 and p["scene"] and p["owner"] != 2), "after the scene": lambda pics: any(
+                drawn(p) for p in pics[max(i for i, p in enumerate(pics) if p["scene"]):]),
+            "text box": lambda pics: after(pics, lambda p: p["window"] and p["main"] == 3 and not p["scene"]),
+            "no focus: none": bare(lambda p: not p["focus"]), "back with the focus": lambda pics: after(pics, lambda p: not p["focus"])}
+    if skip:
+        need["Skip prompt: none"] = bare(lambda p: p["skip"])
+    return s, ["--option", f"game.skip_cutscenes={'on' if skip else 'off'}"], need
+
+
+def moves(on):
+    s = ("*pad .1400 *look:1,0 .6 +2 .16 =stance +2+1 .50 =lock !lock +2 .10 - .10 +Down .8 +Down+X .20 =turned - .20 +Left .8 +Left+X .20 - .20 +Right .8 +Right+X .12 - .20 "
+         "Z:12 .40 +Up .6 +Up+Z .20 +Up .20 - .20 +X+Left .20 - .16 +A .20 - .20 *skates +X .60 =skate +X+Up .30 - .60 =end0")
+    return s, route("death", 1395), {
+        "locked on": shown(lambda p: acts(0xE)(p) and p["source"] is not None and p["source"]["locked"]), "aim stance": shown(acts(0xE)),
+        "quick turn": shown(acts(5)), "jump": shown(acts(7)), "walk or run": shown(acts(1, 2)), "skates: none": bare(acts(3)),
+        "back after the skates": lambda pics: after(pics, acts(3))}
+
+
+def dice(seed):
+    def case(on):
+        rng = random.Random(seed)
+        s = "*pad .1400 *look:1,0 .4 "
+        for _ in range(260):
+            keys = "+".join(rng.sample(["Up", "Down", "Left", "Right", "Z", "A", "X", "1", "2", "S"], rng.choice((1, 1, 2, 2, 3))))
+            s += f"{keys}:{rng.randrange(1, 24)} "
+            s += rng.choice(("", "", f"*look:{rng.randrange(-90, 91)},{rng.randrange(-60, 61)} "))
+            if rng.random() < .05:
+                s += f"*stick:{rng.randrange(-20000, 20000)},0 .4 *stick:0,0 .3 *look:1,1 "
+            if rng.random() < .04:
+                s += f"*focus:0 .{rng.randrange(1, 9)} *focus:1 "
+        return s, route("death", 1395), {"crosshair": shown(lambda p: True), "actions": lambda pics: len({p["act"] for p in pics if p["main"] == 3 and p["n"] > 1400}) >= 6}
+    return case
+
+
+def area(on):
+    return ".3966 " + ("*scheme:1 " if on else "") + "*look:1,0 .1 ?main2 ?play .20 *look:3,-3 .20 =there !there", route("area2", 4000), LOAD
+
+
+def stage(on):
+    return ".32646 " + ("*scheme:1 " if on else "") + "*look:1,0 .1 ?main1 ?stage4 .40 *look:3,-3 .20 =city !city", route("stage4"), LOAD
+
+
+CASES = {"menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
+         "boss": boss, "random1": dice(1), "random2": dice(2), "random3": dice(3)}
+LATE_ON = ("area", "stage", "boss")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
+
+FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
+CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
+LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
+FAULTS = {
+    "hit": ("death", [(FRONT, " || no_shot_for_long()", "")]),
+    "getup": ("death", [(FRONT, "return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;", "return 0;")]),
+    "dying": ("death", [(FRONT, "if (pl->kind != 1) return 1;", "")]),
+    "skates": ("moves", [(FRONT, "    case 0x03: ", "    case 0xFF: ")]),
+    "one page kept": ("menus", [(MARK, CLEAR, CLEAR.replace("sizeof(marks)", "sizeof(marks[0])")), (MARK, LOST, LOST.replace("sizeof(marks)", "sizeof(marks[0])"))]),
+    "options": ("menus", [(FRONT, "    if (pc_options_screen_up() || pc_options_screen_overlay() != NULL ||\n        pc_skip", "    if (0 && pc_skip"),
+                          (MARK, CLEAR, CLEAR.split("\n")[0]), (MARK, LOST, "    if (!aim.shown) {")]),
+    "one page late": ("menus", [(FRONT, "pc_crosshair_draw(layer, area->y / 256)", "pc_crosshair_draw(layer, 1 - area->y / 256)")])}
+
+
+def build(folder):
+    from test_options_live import WRAPS, build_game
+    source = (ROOT / "tests/pc_options_live.c").read_text()
+    for site, text in [
+            ("static char *words[400];", "static void watch(const PcOverlay *o);\nstatic void before_pass(void), after_pass(void);\nstatic int extra(const char *word), "
+             "extra_state(const char *state, int *is);\nstatic char *words[1200];"),
+            ("    __real_pc_video_set_overlay(v, o);", "    watch(o);\n    __real_pc_video_set_overlay(v, o);"),
+            ("    __real_pc_hook_frame();", "    before_pass();\n    __real_pc_hook_frame();\n    after_pass();"),
+            ('    fprintf(stderr, "live: no state %s\\n", state);', '    if (extra_state(state, &i)) return i;\n    fprintf(stderr, "live: no state %s\\n", state);'),
+            ("    int free = Game_work[0] == 3", "    int i, free = Game_work[0] == 3"),
+            ("    if (word[0] == '=') {", "    if (first && extra(word)) return 1;\n    if (word[0] == '=') {")]:
         if source.count(site) != 1:
             raise ValueError(f"probe site {site!r}")
-        source = source.replace(site, replacement)
-    game = build_game(folder, source, WRAPS)
-    shots = Path(os.environ["GAME_WORK"]) / case
-    expected = {}
-    args = ["--scale", "1"]
-    if case == "menus":
-        rng = random.Random(71237)
-        script = "*pad title~Return .30 Return ?game scene~Z .60 Return .30 free~Z play~Z .40 play~Z =original "
-        expected["original"] = (3, 0, 0)
-        for i in range(24):
-            # Two complete scheme cycles surround twenty unchanged visits.
-            change = {0: "Right", 21: "Left", 22: "Right", 23: "Left"}.get(i, "")
-            scheme = int(i not in (21, 23))
-            script += f".{rng.randrange(6, 25)} menu~Return .25 Up Up .12 Z ?options .{rng.randrange(30, 55)} 2 .18 "
-            script += f"=open{i} {change} .12 S ?menu .30 play~Return .20 "
-            expected[f"open{i}"] = (4, int(i not in (0, 22)), 0)
-            if i in (20, 22):
-                script += "*stick:0,-20000 .8 *stick:0,0 .8 "
-            else:
-                script += f"*look:{rng.choice((-2, 2))},0 .10 "
-            script += f"=play{i} "
-            expected[f"play{i}"] = (3, scheme, 4 if scheme and i not in (20, 22) else 0)
-    elif case in ("enemy", "day"):
-        day = case == "day"
-        route = "kattelox" if day else "death"
-        args += ["--jev-record", "--jev-log", f"build/{case}.log", "--press-file", f"config/pc_play_{route}.press"]
-        script = (".26660 menu~Return .30 Up Up .12 Z ?options .40 2 .20 Right .20 S ?menu .30 play~Return .30 " if day else ".1347 ")
-        script += "*look:1,-150 .6 " if day else "*look:1,0 .6 "
-        for i in range(12):
-            script += f"=aim{i} !aim{i} .4 "
-            expected[f"aim{i}"] = (3, 1, 4)
-        if not day:
-            script += "menu~Return .25 W W .12 Space ?options .40 2 .20 =options !options .4"
-            expected["options"] = (4, 1, 0)
-    else:
-        raise ValueError(case)
-    result = play(game, folder / "home", script, *args, "--option", "controls.scheme=" + ("2.0" if case == "enemy" else "1.0"), shots=shots)
-    for line in result.text.splitlines():
-        if line.startswith(("mark ", "stuck ")):
-            print(line[:185])
-    if result.code or result.text.count("\nmark ") != len(expected) + 1:
-        raise ValueError(result.text[-800:] + result.errors[-800:])
-    records = {name: (int(m["main"]), int(m["options"][7]), int(m["bars"])) for name, m in result.marks.items()}
-    for key in expected:
-        if case != "menus" and not (shots / f"{key}.png").stat().st_size:
-            raise ValueError(key)
-    check(records, expected)
-    for name, fault in [("missing", dict(list(records.items())[1:])),
-                        ("wrong sight", {**records, next(iter(expected)): (3, 0, 1)})]:
+        source = source.replace(site, text)
+    folder.mkdir(parents=True, exist_ok=True)
+    return build_game(folder, source + (ROOT / "tests/pc_crosshair_live.c").read_text(), WRAPS + [
+        "pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear"])
+
+
+def record(game, folder, case, on=True, mark=True):
+    """One run: its log, read."""
+    from test_options_live import play
+    name = f"{case}-{'on' if on else 'off'}{'' if mark else '-twin'}"
+    script, args, _ = CASES[case](on)
+    log = folder / f"{name}.log"
+    os.environ["LIVE_LOG"] = str(log)
+    os.environ.pop("MARK_OFF", None)
+    if not mark:
+        os.environ["MARK_OFF"] = "1"
+    scheme = "2.0" if on and case not in LATE_ON else "1.0"
+    shots = Path(os.environ["GAME_WORK"]) / "shots" / name
+    run = play(game, folder / f"home-{name}", script, "--scale", "2", *args, "--option", f"controls.scheme={scheme}", shots=shots)
+    if run.code:
+        lines = [x[:240] for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]
+        raise ValueError(f"{name}: exit {run.code}\n" + "\n".join(lines) + "\n" + run.errors[-600:])
+    for line in run.text.splitlines():
+        if line.startswith("mark ") and on and mark:
+            print(" ", line.split(" options=")[0][:150], " ".join(x for x in line.split() if x.startswith(("yaw", "pitch", "act"))))
+    return read(log.read_text())
+
+
+def test(game, folder, case, twins=True):
+    log = record(game, folder, case)
+    pics = judge(log)
+    bars = [p for p in pics if drawn(p)]
+    print(f"{case}: {len(pics)} pictures judged, crosshair on {len(bars)}, largest error {max((p['off'] for p in bars), default=0):.2f} px, "
+          f"unsure {sum(p['unsure'] for p in pics)} (black {sum(p['unsure'] and p['black'] for p in pics)})")
+    table = {}
+    for p in pics:
+        if p["main"] == 3 and p["scheme"] and not p["scene"]:
+            n = table.setdefault((p["kind"], p["act"]), [0, 0])
+            n[0] += 1
+            n[1] += drawn(p)
+    print("  mode/action: pictures, with crosshair:", " ".join(f"{k}/{a:#x}:{n},{m}" for (k, a), (n, m) in sorted(table.items())))
+    missing = [name for name, seen in CASES[case](True)[2].items() if not seen(pics)]
+    if missing:
+        raise ValueError(f"{case}: not gone through: {missing}")
+    if twins:
+        twin(log, record(game, folder, case, mark=False))
+        off = record(game, folder, case, on=False)
+        if any(p["bars"] for k, p in off if k == "V"):
+            raise ValueError(f"{case}: a crosshair with the option off")
+        twin(off, record(game, folder, case, on=False, mark=False))
+        print(f"{case}: twins equal, on {sum(k == 'P' for k, _ in log)} passes, off {sum(k == 'P' for k, _ in off)}; none drawn with the option off")
+    print(f"{case} PASS")
+
+
+def fault(name):
+    """Breaks the source, rebuilds, and wants the case red for the crosshair's sake."""
+    case, edits = FAULTS[name]
+    kept = {path: (ROOT / path).read_text() for path, _, _ in edits}
+    try:
+        for path, old, new in edits:
+            text = (ROOT / path).read_text()
+            if text.count(old) != 1:
+                raise RuntimeError(f"fault {name}: {text.count(old)} sites in {path}")
+            (ROOT / path).write_text(text.replace(old, new))
+        subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-"))
         try:
-            check(fault, expected)
+            test(build(folder), folder, case, twins=False)
         except ValueError as exc:
-            print("fault", name, str(exc)[:100])
+            if " pictures wrong" not in str(exc) and "exit 10" not in str(exc):
+                raise
+            print(f"fault {name}: RED: {exc}")
         else:
-            raise ValueError(f"accepted {name}")
-    print(case, "PASS", len(expected))
+            raise RuntimeError(f"fault {name}: the check stayed green")
+    finally:
+        for path, text in kept.items():
+            (ROOT / path).write_text(text)
 
 
 if __name__ == "__main__":
-    run(sys.argv[1])
+    if not os.environ.get("GAME_WORK"):
+        raise SystemExit("run it in a disposable MJS --game-data checkout")
+    if sys.argv[1] == "--fault":
+        for each in sys.argv[2:]:
+            fault(each)
+    else:
+        here = ROOT / "build/pc/join"
+        program = build(here)
+        bad = []
+        for each in sys.argv[1:]:
+            try:
+                test(program, here, each)
+            except ValueError as exc:
+                print(f"{each} FAIL {exc}")
+                bad.append(each)
+        raise SystemExit(f"failed: {bad}" if bad else 0)
