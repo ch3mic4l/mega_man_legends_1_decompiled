@@ -472,7 +472,8 @@ static const PcOverlay *crosshair_layer(void) {
     const PcDisplayArea *area = &shown_area;
     PcOverlay *layer;
 
-    if (pc_options_screen_up() || pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured()) {
+    if (pc_options_screen_up() || pc_options_screen_overlay() != NULL ||
+        pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured()) {
         pc_crosshair_clear();
         return NULL;
     }

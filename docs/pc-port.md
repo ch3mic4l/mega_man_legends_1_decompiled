@@ -1068,6 +1068,7 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
   `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
   The overlay keeps a projection per draw page and selects the displayed page at presentation. The white cross and black outline scale with picture height.
+  Options and the Skip prompt hide the sight. Changing the control scheme clears both pages. A fresh mouse look is needed after switching back to 2.0.
   The mark uses the launch direction before spread and steering. Contact probes can damage objects, so the sight uses unobstructed range.
   The buster and straight shots use their travel lifetime, the beam its full extension and ballistic shots their return to muzzle height (first step for downward shots).
   Actions without a ranged shot keep the buster sight. The mark cannot predict a nearby obstruction, a bounce or a homing turn.
@@ -2719,7 +2720,7 @@ segments and pictures at the window's own resolution, for the skip prompt, the p
 pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
 writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
-- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom play timer, crosshair, Skip
+- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom crosshair, play timer, Skip
   prompt, Options window. It gives its slot a function once, with `pc_overlay_layer_set`; `pc_overlay_compose` asks each for its list once a
   picture, and `on_vblank` in `frontend.c` hands the joined list to the presenter. That is the only place, so a new feature adds no line
   there (`overlay.h` shows what each slot's owner calls). The developer's test card has a slot too and replaces all others.
