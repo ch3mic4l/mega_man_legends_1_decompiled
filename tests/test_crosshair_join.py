@@ -28,8 +28,8 @@ def log(change=None, passes=len(YAW)):
                  spread=0, main=3, kind=1, act=0, anim=0, options=0, skip=0, owner=0, focus=1, scheme=1, window=0, scene=0, rgb=f"{n:x}")
         if change:
             change(n, p, v)
-        lines.append("P " + " ".join(str(p[k]) for k in join.P_FIELDS) + " 0 0 0 4096 0 0 0 4096 0 0 0 4096 0 0 3600 320 10485760 7864320")
-        lines.append(f"D {n} {256 * (n % 2)}")
+        lines.append("P " + " ".join(str(p[k]) for k in join.P_FIELDS) + " 0 0 0 4096 0 0 0 4096 0 0 0 4096 0 0 3600 320 10485760 7864320 0")
+        lines.append(f"D {n + 1} {256 * (n % 2)}")
         lines.append("V " + " ".join(str(v[k]) for k in join.V_FIELDS))
     return "\n".join(lines)
 
@@ -108,6 +108,21 @@ def test_a_missing_row_is_refused(n, what):
         join.read("\n".join(lines))
 
 
+def test_a_draw_page_set_twice_is_refused():
+    lines = log().splitlines()
+    with pytest.raises(ValueError, match="too many after pass 3"):
+        join.read("\n".join(lines[:11] + [lines[10]] + lines[11:]))
+
+
+def test_no_draw_page_is_needed_only_where_the_game_sets_none():
+    lines = log().splitlines()
+    lines[9] = lines[9][:-1] + "1"
+    with pytest.raises(ValueError, match="too many after pass 3"):
+        join.read("\n".join(lines))
+    del lines[10]
+    join.read("\n".join(["D 0 0", "D 0 256"] + lines))      # and what comes before the first pass is not the game's
+
+
 @pytest.mark.parametrize("line", ["V 1 2 3", "P 1 2", "D 4", "D 4 0 1", "X 1 2", "V " + "x " * 23])
 def test_a_line_it_cannot_parse_is_refused(line):
     with pytest.raises(ValueError):
@@ -116,7 +131,7 @@ def test_a_line_it_cannot_parse_is_refused(line):
 
 @pytest.mark.parametrize("keep", ["", "P", "PD", "PV", "DV"])
 def test_a_log_without_a_kind_of_row_is_refused(keep):
-    with pytest.raises(ValueError, match="only"):
+    with pytest.raises(ValueError, match="only|missing D"):
         join.read("\n".join(x for x in log().splitlines() if x[0] in keep))
 
 

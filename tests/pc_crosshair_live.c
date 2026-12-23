@@ -2,9 +2,11 @@
  * game, per PutDrawEnv and per picture. Nothing in it is asked of crosshair.c or of the layer's own test of when to draw:
  *     P  the pass that just closed: a hash of the game's memory, his mode, action and animation, whether the game read the pad for him in it (the
  *        hook in the game's own Player_step_input was called), what looked last, heading, pitch, muzzle, camera
+ *        and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
  *     D  the frame buffer page the list of that pass is sent to
  *     V  a picture: the page shown, the bars in the list handed to the presenter and their common centre, what is open, a hash of the picture
  * MARK_OFF=1 leaves the crosshair out of the program: the twin run. */
+#include <math.h>
 #include "../features/aim/crosshair.h"
 #include "../features/skip/skip.h"
 #include "display.h"
@@ -13,6 +15,7 @@
 
 extern s32 Nearobj_target[];
 extern u32 Hud_drawn_gauges[];
+extern u8 Frame_skip_put_env;
 
 static FILE *live_log;
 static int pad_read, mouse_now, mouse_next, focus = 1;
@@ -46,13 +49,19 @@ static void before_pass(void) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     const s16 *view = MEMMAP_PTR(SCRATCHPAD(8)), *muzzle = (const s16 *)&PLW_U8(0x3E0);
     const s32 *move = MEMMAP_PTR(SCRATCHPAD(0x30));
+    static int begun;
 
+    if (!begun) {       /* the first top of a pass: none has closed yet */
+        begun = 1;
+        return;
+    }
     fprintf(log_file(), "P %u %llx %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", pc_hooks_frames_completed(), hash_words(ps1ram, 0x200000), Game_work[0],
             Game_stage, D_800C4C48[0], pl->kind, pl->f09, PLW_U8(0xAC), pad_read, mouse_now, pl->f174 & 0xC0, pl->rot.y & 0xFFF, pc_aim_pitch(),
             pl->life, Nearobj_target[0] != 0 && (Hud_drawn_gauges[0] & 2) != 0, pl->pos.x, pl->pos.z);
     fprintf(live_log, " %d %d %d", muzzle[0], muzzle[1], muzzle[2]);
     for (int i = 0; i < 9; i++) fprintf(live_log, " %d", view[i]);
-    fprintf(live_log, " %d %d %d %u %d %d\n", move[0], move[1], move[2], pc_gte.ctrl[26] & 0xFFFFu, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25]);
+    fprintf(live_log, " %d %d %d %u %d %d %d\n", move[0], move[1], move[2], pc_gte.ctrl[26] & 0xFFFFu, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25],
+            Frame_skip_put_env != 0);
     pad_read = 0;
 }
 
@@ -119,11 +128,45 @@ void __wrap_pc_crosshair_draw(PcOverlay *o, unsigned page) {
     if (!twin()) __real_pc_crosshair_draw(o, page);
 }
 
-/* *scheme:N the option, between two passes; *focus:N the window's focus; *skates gives him the Jet Skates (staged). 1: `word` was one of them. */
-static int extra(const char *word) {
+/* *scheme:N the option, between two passes; *focus:N the window's focus; *skates gives him the Jet Skates (staged);
+ * *walk:X,Z,N runs him to a place, turned by the mouse in 2.0 and by Left and Right in 1.0, for N passes at most.
+ * 1: `word` was one of them and is done. */
+static int extra(const char *word, int first) {
+    static int passes, side;
     int n, x, y;
     SDL_Event e;
 
+    if (sscanf(word, "*walk:%d,%d,%d", &x, &y, &n) == 3) {
+        const PL_WORK *pl = (const PL_WORK *)Player_work;
+        double dx = x - pl->pos.x, dz = y - pl->pos.z;
+        int turn = (int)lround(atan2(-dx, -dz) * 4096 / (2 * 3.14159265358979)) - pl->rot.y;
+        char look[32];
+
+        if (first) {
+            passes = n;
+            side = 9;
+        }
+        if (passes-- == 0 || dx * dx + dz * dz < 200.0 * 200.0) {
+            release();
+            return 1;
+        }
+        turn = ((turn + 2048) & 4095) - 2048;
+        n = pc_option(PC_OPT_SCHEME) || abs(turn) < 100 ? 0 : turn > 0 ? 1 : -1;
+        if (n != side) {
+            release();
+            press(n == 0 ? "Up" : n > 0 ? "Up+Right" : "Up+Left");
+            side = n;
+        }
+        if (turn > 160) turn = 160;
+        if (turn < -160) turn = -160;
+        snprintf(look, sizeof(look), "*look:%d,0", turn / 2);
+        if (turn / 2 != 0 && pc_option(PC_OPT_SCHEME)) {
+            mouse(look);
+            mouse_next = 1;
+        }
+        return 0;
+    }
+    if (!first) return 0;
     if (sscanf(word, "*scheme:%d", &n) == 1) {
         if (pc_option_set(PC_OPT_SCHEME, n) != 0) exit(8);
         mouse_now = mouse_next = 0;

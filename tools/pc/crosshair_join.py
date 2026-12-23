@@ -2,6 +2,7 @@
 
     crosshair_join.py CASE...            each case with the option on, and its twins
     crosshair_join.py --fault NAME...    breaks the program on purpose (the checkout's source): passes when the check goes red
+    crosshair_join.py --judge DIR CASE   the checks again on the logs of an earlier run ($GAME_WORK/logs of its job): needs no game
 
 The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
 the mouse looked last and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
@@ -12,6 +13,7 @@ TWIN: a run with the crosshair left out of the program has the same game memory 
 tests/pc_crosshair_live.c writes the log this reads; nothing in it comes from crosshair.c. The page comes from the game's PutDrawEnv, the length of
 a shot from measured launches (tools/pc/crosshair.py on m7-crosshair20a: 18 steps of 25600/256), the list of actions from the game's action table."""
 from concurrent.futures import ThreadPoolExecutor
+import gzip
 import math
 import os
 from pathlib import Path
@@ -35,6 +37,7 @@ ACTIONS = {
 GET_UP = (0x25, 0x29)      # the animations action 0x0C starts as it hands over to action 8
 
 P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z".split()
+GEOMETRY = 18      # muzzle 3, view 9, move 3, screen distance and centre 3; the row ends with "no PutDrawEnv follows"
 V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene rgb".split()
 
 
@@ -48,16 +51,20 @@ def shows(kind, act, anim):
 
 
 def read(text):
-    """The log as ('P'|'D'|'V', row) in order. Every line must parse, no pass and no picture may be missing."""
-    out, last = [], {}
+    """The log as ('P'|'D'|'V', row) in order. Every line must parse, no pass and no picture may be missing, and between two passes the game sets
+    its draw page once, or not at all where the row says so. What the LOGO program sets before the first pass is no row."""
+    out, last, sent = [], {}, None
     for line in text.splitlines():
         kind, *v = line.split()
         if kind == "P":
-            if len(v) != len(P_FIELDS) + 18:
+            if len(v) != len(P_FIELDS) + GEOMETRY + 1:
                 raise ValueError(f"unparsed: {line[:80]}")
             row = {k: (x if k == "ram" else int(x)) for k, x in zip(P_FIELDS, v)}
-            row["geometry"] = [int(x) for x in v[len(P_FIELDS):]]
+            row["geometry"] = [int(x) for x in v[len(P_FIELDS):-1]]
             step = row["n"]
+            if sent:
+                raise ValueError(f"missing D after pass {last['P']}")
+            sent = v[-1] == "0"
         elif kind == "V":
             if len(v) != len(V_FIELDS):
                 raise ValueError(f"unparsed: {line[:80]}")
@@ -65,10 +72,14 @@ def read(text):
             step = row["vblank"]
         elif kind == "D" and len(v) == 2:
             row = {"n": int(v[0]), "y": int(v[1])}
-            step = row["n"]
+            if sent is None:
+                continue
+            if not sent or row["n"] != last["P"] + 1:
+                raise ValueError(f"a D of pass {row['n']} too many after pass {last['P']}")
+            step, sent = row["n"], False
         else:
             raise ValueError(f"unparsed: {line[:80]}")
-        if kind in last and step != last[kind] + 1:
+        if kind != "D" and kind in last and step != last[kind] + 1:
             raise ValueError(f"missing {kind} between {last[kind]} and {step}")
         last[kind] = step
         out.append((kind, row))
@@ -215,8 +226,9 @@ def death(on):
 
 
 def boss(on):
-    return ".94060 " + ("*scheme:1 " if on else "") + ".2 *look:1,0 .20 =aim !aim ?hit .3 =hit !hit ?main9 .60 =over", route("attack"), {
-        k: v for k, v in DEATH.items() if k not in ("getting up: none",)}
+    return ".94060 " + ("*scheme:1 " if on else "") + ".2 *look:1,0 .20 =aim !aim *walk:1016,7587,300 =on *walk:2100,8600,300 =near 1:60 =lock !lock ?hit .3 =hit !hit ?main9 .60 =over", route("attack"), {
+        **{k: v for k, v in DEATH.items() if k != "getting up: none"},
+        "locked on a robot": shown(lambda p: p["source"] is not None and p["source"]["stage"] == 5 and p["source"]["locked"])}
 
 
 def scene(on, skip=True):
@@ -274,12 +286,13 @@ FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
 CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
 FAULTS = {
-    "hit": ("death", [(FRONT, " || no_shot_for_long()", "")]),
+    "hit": ("death", [(FRONT, " || no_shot_for_long()", " || (0 && no_shot_for_long())")]),
     "getup": ("death", [(FRONT, "return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;", "return 0;")]),
     "dying": ("death", [(FRONT, "if (pl->kind != 1) return 1;", "")]),
     "skates": ("moves", [(FRONT, "    case 0x03: ", "    case 0xFF: ")]),
     "one page kept": ("menus", [(MARK, CLEAR, CLEAR.replace("sizeof(marks)", "sizeof(marks[0])")), (MARK, LOST, LOST.replace("sizeof(marks)", "sizeof(marks[0])"))]),
-    "options": ("menus", [(FRONT, "    if (pc_options_screen_up() || pc_options_screen_overlay() != NULL ||\n        pc_skip", "    if (0 && pc_skip"),
+    "options": ("menus", [(FRONT, "    if (pc_options_screen_up() || pc_options_screen_overlay() != NULL ||\n        pc_skip_state().show != PC_SKIP_HIDDEN || "
+                           "!pc_input_mouse_captured() || no_shot_for_long()) {", "    if (no_shot_for_long()) {"),
                           (MARK, CLEAR, CLEAR.split("\n")[0]), (MARK, LOST, "    if (!aim.shown) {")]),
     "one page late": ("menus", [(FRONT, "pc_crosshair_draw(layer, area->y / 256)", "pc_crosshair_draw(layer, 1 - area->y / 256)")])}
 
@@ -288,13 +301,13 @@ def build(folder):
     from test_options_live import WRAPS, build_game
     source = (ROOT / "tests/pc_options_live.c").read_text()
     for site, text in [
-            ("static char *words[400];", "static void watch(const PcOverlay *o);\nstatic void before_pass(void), after_pass(void);\nstatic int extra(const char *word), "
+            ("static char *words[400];", "static void watch(const PcOverlay *o);\nstatic void before_pass(void), after_pass(void);\nstatic int extra(const char *word, int first), "
              "extra_state(const char *state, int *is);\nstatic char *words[1200];"),
             ("    __real_pc_video_set_overlay(v, o);", "    watch(o);\n    __real_pc_video_set_overlay(v, o);"),
             ("    __real_pc_hook_frame();", "    before_pass();\n    __real_pc_hook_frame();\n    after_pass();"),
             ('    fprintf(stderr, "live: no state %s\\n", state);', '    if (extra_state(state, &i)) return i;\n    fprintf(stderr, "live: no state %s\\n", state);'),
             ("    int free = Game_work[0] == 3", "    int i, free = Game_work[0] == 3"),
-            ("    if (word[0] == '=') {", "    if (first && extra(word)) return 1;\n    if (word[0] == '=') {")]:
+            ("    if (word[0] == '=') {", "    if (extra(word, first)) return 1;\n    if (strncmp(word, \"*walk:\", 6) == 0) return 0;\n    if (word[0] == '=') {")]:
         if source.count(site) != 1:
             raise ValueError(f"probe site {site!r}")
         source = source.replace(site, text)
@@ -320,7 +333,7 @@ def record(game, folder, case, on=True, mark=True):
     if "--press-file" in args:      # beside a window only the recorder takes a press file
         args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
     done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--scale", "2", *args,
-                           "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=2400)
+                           "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=6000)
     run = Live(done.stdout, done.stderr, done.returncode)
     if run.code:
         lines = [x[:240] for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]
@@ -328,13 +341,21 @@ def record(game, folder, case, on=True, mark=True):
     for line in run.text.splitlines():
         if line.startswith("mark ") and on and mark:
             print(" ", line.split(" options=")[0][:150], " ".join(x for x in line.split() if x.startswith(("yaw", "pitch", "act"))))
-    return read(log.read_text())
+    text = log.read_text()
+    kept = Path(os.environ["GAME_WORK"]) / "logs"
+    kept.mkdir(exist_ok=True)
+    (kept / f"{name}.log.gz").write_bytes(gzip.compress(text.encode(), 6))
+    return read(text)
 
 
 def test(game, folder, case, twins=True):
     runs = [(True, True), *([(True, False), (False, True), (False, False)] if twins else [])]
     with ThreadPoolExecutor(len(runs)) as pool:
         logs = [job.result() for job in [pool.submit(record, game, folder, case, *r) for r in runs]]
+    verdict(case, logs, twins)
+
+
+def verdict(case, logs, twins=True):
     log = logs[0]
     pics = judge(log)
     bars = [p for p in pics if drawn(p)]
@@ -370,7 +391,9 @@ def fault(name):
             if text.count(old) != 1:
                 raise RuntimeError(f"fault {name}: {text.count(old)} sites in {path}")
             (ROOT / path).write_text(text.replace(old, new))
-        subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
+        made = subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, capture_output=True, text=True)
+        if made.returncode:
+            raise RuntimeError(f"fault {name} does not build:\n{made.stdout[-2000:]}")
         folder = ROOT / "build/pc/join" / ("fault-" + name.replace(" ", "-"))
         try:
             test(build(folder), folder, case, twins=False)
@@ -386,6 +409,9 @@ def fault(name):
 
 
 if __name__ == "__main__":
+    if sys.argv[1] == "--judge":
+        sys.exit(verdict(sys.argv[3], [read(gzip.decompress((Path(sys.argv[2]) / f"{sys.argv[3]}-{x}.log.gz").read_bytes()).decode())
+                                       for x in ("on", "on-twin", "off", "off-twin")]))
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     if sys.argv[1] == "--fault":
