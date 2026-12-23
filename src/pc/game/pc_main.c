@@ -172,7 +172,7 @@
 #include "framedump.h"
 #include "fbcensus.h"
 #include "../features/flickcap/flickcap.h"
-#include "gpu_soft.h"
+#include "gpu_select.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -193,6 +193,7 @@
 #include "../psyq/libsnd_seq.h"
 #include "wav_out.h"
 #include "user_config.h"
+#include "../features/renderer_opt.h"
 #include "../features/settings/settings_import.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
@@ -1096,6 +1097,7 @@ int main(int argc, char **argv) {
         return setup_error("start-up", err);
     }
 #endif
+    pc_renderer_opt_args(&argc, argv);      /* 2.0: --renderer (features/renderer_opt.h); without it nothing happens here */
     pc_frontend_options_init(&fe_opts);
 
     /* --cd-timing: cpu by default since 2026-11-11 (the user's decision; m7-cdflip1): the CPU-time model on and no Seek bit, as on Redux.
@@ -1876,6 +1878,10 @@ int main(int argc, char **argv) {
         }
         pc_hooks_set_checkpoint(on_cd_finish);
     }
+    if (flicker_log != NULL && gpu_select_mode() == GPU_SELECT_VULKAN) {
+        /* before the window opens: what the recorder cannot record there is refused, in one line (flickcap.h) */
+        return setup_error("--flicker-log", PC_FLICKCAP_NEEDS_ORIGINAL);
+    }
     if (pc_frontend_wanted(&fe_opts)) {
         frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
@@ -1884,9 +1890,7 @@ int main(int argc, char **argv) {
     }
     {
         /* the framebuffer census (developer hook, src/pc/gpu/fbcensus.h; tools/pc/vk_fbcensus.py): only when the environment names a
-         * folder. A headless run without a picture has no software GPU installed (the default sink drops the primitives), so the
-         * census installs it: the GPU is output only, the game's state does not depend on it. Only once a census is live: the build
-         * without a writer (Windows) starts none and so draws nothing more than without the variable. */
+         * folder. Start the renderer once for both recorders. A census without a writer never becomes active. */
         const char *fbdir = getenv("PC_FBCENSUS_DIR");
 
         if (fbdir != NULL && *fbdir != '\0') {
@@ -1895,10 +1899,10 @@ int main(int argc, char **argv) {
             if (fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0) {
                 return setup_error("PC_FBCENSUS_DIR", err);
             }
-            if (frontend == NULL && fbcensus_active()) {
-                gpu_soft_reset();
-                gpu_soft_install();
-            }
+        }
+        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL)) {
+            gpu_select_reset();
+            gpu_select_install();
         }
     }
     if (flicker_log != NULL) {
@@ -1906,10 +1910,6 @@ int main(int argc, char **argv) {
 
         if (f == NULL) {
             return setup_error("--flicker-log", err);
-        }
-        if (frontend == NULL) {
-            gpu_soft_reset();
-            gpu_soft_install();
         }
         if (pc_flickcap_start(f, D_80098934, flicker_first, flicker_last, err, sizeof(err)) != 0) {
             fclose(f);

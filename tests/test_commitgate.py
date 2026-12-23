@@ -1186,6 +1186,103 @@ def test_cut_log_code_gate_missing_or_duplicate_marker_fails_closed(tree, monkey
         assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, (label, out)
 
 
+def _collect_cut_gate_snapshot(tree, tmp_path_factory, monkeypatch, capsys, label):
+    """Collect a real cut snapshot whose tail holds `gate: 2/2 passed` and return (base, a, snap, saved)."""
+    base = git(tree, "rev-parse", "HEAD")
+    a = commit(tree, "src/a.c", "int A;\n", 1)
+    pad = "".join(f"pad-{i:04d}-0123456789abcdef\n" for i in range(40))
+    log_text = pad + pad + "gate: 2/2 passed\n"
+    argv = ["/opt/mml/entry.sh", a, "bash", "-ec", f"echo 'gate: plan p task t kind commit rev {a} half home'; make check"]
+    gjob = {"id": "jg1", "state": "done", "exit": 0, "argv": argv, "cmd": " ".join(argv),
+            "submitted": T0 + 120, "started": T0 + 125}
+    monkeypatch.setattr(cg, "home_gate_rev", lambda j: a if j.get("id") == "jg1" else None)
+    monkeypatch.setattr(cg, "MAX_LOG_BYTES", 400)
+    client = fake_client(tmp_path_factory.mktemp(f"cut-meta-{label}"), [gjob], {"jg1": log_text})
+    monkeypatch.setenv("CHECKSUMMARY_MJS", str(client))
+    snap = tree / ".team" / f"cut-meta-{label}.txt"
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--collect-only", str(snap)]) == 0
+    capsys.readouterr()
+    saved = json.loads(snap.read_text())
+    info = saved["cut"]["jg1"]
+    assert info["omitted"] > 0 and info["bytes"] > 400
+    assert cg._cut_marker("jg1", info["omitted"], info["bytes"]) in saved["logs"]["jg1"]
+    return base, a, snap, saved
+
+
+def test_cut_tail_unchanged_collected_snapshot_accepted(tree, tmp_path_factory, monkeypatch, capsys):
+    """Positive control: a genuinely collected cut snapshot with a passing tail stays accepted unchanged."""
+    base, a, snap, _saved = _collect_cut_gate_snapshot(tree, tmp_path_factory, monkeypatch, capsys, "unchanged")
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 0 and "1 pass, 0 fail" in out, out
+
+
+def test_cut_tail_change_only_omitted_refused(tree, tmp_path_factory, monkeypatch, capsys):
+    """Changing only `cut[jid]['omitted']` on a really cut snapshot (keeping log and `bytes` fixed) is refused."""
+    base, a, snap, saved = _collect_cut_gate_snapshot(tree, tmp_path_factory, monkeypatch, capsys, "only-omitted")
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+    capsys.readouterr()
+    saved["cut"]["jg1"]["omitted"] += 1
+    snap.write_text(json.dumps(saved))
+    assert cg._cut_tail(saved["logs"]["jg1"], "jg1", saved["cut"]["jg1"]) is None
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, out
+
+
+def test_cut_tail_change_only_bytes_refused(tree, tmp_path_factory, monkeypatch, capsys):
+    """Changing only `cut[jid]['bytes']` on a really cut snapshot (keeping log and `omitted` fixed) is refused."""
+    base, a, snap, saved = _collect_cut_gate_snapshot(tree, tmp_path_factory, monkeypatch, capsys, "only-bytes")
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+    capsys.readouterr()
+    saved["cut"]["jg1"]["bytes"] += 1
+    snap.write_text(json.dumps(saved))
+    assert cg._cut_tail(saved["logs"]["jg1"], "jg1", saved["cut"]["jg1"]) is None
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, out
+
+
+@pytest.mark.parametrize("field", ["omitted", "bytes"])
+@pytest.mark.parametrize("kind", ["missing", "string", "bool", "zero", "negative"])
+def test_cut_tail_malformed_count_refused(tree, tmp_path_factory, monkeypatch, capsys, field, kind):
+    """For each of `omitted` and `bytes`: missing, string, bool, zero, and negative are refused with `not proven: log cut`,
+    both on the untouched collected log and when the marker line carries matching literal text (so rejection is proven by
+    the numeric check itself, not merely a marker mismatch)."""
+    base, a, snap, saved = _collect_cut_gate_snapshot(tree, tmp_path_factory, monkeypatch, capsys, f"{field}-{kind}")
+    assert cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)]) == 0
+    capsys.readouterr()
+    info = saved["cut"]["jg1"]
+    orig_omitted, orig_bytes = info["omitted"], info["bytes"]
+    orig_marker = cg._cut_marker("jg1", orig_omitted, orig_bytes)
+    if kind == "missing":
+        del info[field]
+    elif kind == "string":
+        info[field] = str(info[field])
+    elif kind == "bool":
+        info[field] = True
+    elif kind == "zero":
+        info[field] = 0
+    elif kind == "negative":
+        info[field] = -1
+
+    # 1. Untouched really cut log
+    snap.write_text(json.dumps(saved))
+    assert cg._cut_tail(saved["logs"]["jg1"], "jg1", info) is None
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, (field, kind, out)
+
+    # 2. Same really cut log with literal marker text matching the malformed value
+    lit_marker = cg._cut_marker("jg1", info.get("omitted"), info.get("bytes"))
+    saved["logs"]["jg1"] = saved["logs"]["jg1"].replace(orig_marker, lit_marker, 1)
+    snap.write_text(json.dumps(saved))
+    assert cg._cut_tail(saved["logs"]["jg1"], "jg1", info) is None
+    rc = cg.main(["--range", f"{base}..{a}", "--tree", str(tree), "--jobs", str(snap)])
+    out = capsys.readouterr().out
+    assert rc == 1 and f"FAIL missing: {a[:10]}" in out and "not proven: log cut" in out, (field, kind, "literal", out)
+
+
 def test_cut_log_abort_proof_is_not_a_proof(tree, tmp_path_factory, monkeypatch, capsys):
     """An abort proof (`configure` error at the end) from a cut log is NOT a proof: stays `FAIL late`, emits
     `not proven: log cut`, never `retry`."""
