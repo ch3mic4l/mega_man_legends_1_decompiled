@@ -65,7 +65,7 @@ def twin(left, right):
 
 def wide(game, folder, shots):
     script = ("title~Return .30 Down Down Z ?options .30 2 .20 Down Down Down Down Right .10 =grey !grey "
-              "Up Up Up Up Right .10 S ?title .30 W W Space ?options .30 2 .20 S S S S D D D .10 =yellow !wide .5")
+              "Up Up Up Up Right .10 S ?title .30 Space ?options .30 2 .20 S S S S D D D .10 =yellow !wide .5")
     result = play(game, folder / "wide", script, "--scale", "1", "--option", "graphics.scaling=stretch", shots=shots)
     if result.code or list(result.marks) != ["grey", "yellow", "end"]:
         raise ValueError(result.text[-1000:] + result.errors[-500:])
