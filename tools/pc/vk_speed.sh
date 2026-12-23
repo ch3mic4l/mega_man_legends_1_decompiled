@@ -40,6 +40,7 @@ software() (
     controls blend '/vkCmdCopyImage(g.cmd, g.rt,/s/vkCmdCopyImage/if (c[0].extent.width >= 1024) vkCmdCopyImage/' 'frame[124*80+64]==0x3ff'
     controls mask 's/if (reads && dirty_touch(box))/if (reads \&\& !g.mask_check \&\& dirty_touch(box))/' 'frame[128*80+64]==0x801f'
     controls count '/g.stats.tex_syncs++/a\    cost.copies++;' 'cost.copies==8'
+    controls staging '/g.stage_used += bytes;/a\    if (x == 4 && y == 4) cost.bytes -= 8;' 'cost.bytes==7*6*52+16'
     controls wall '/g.stats.submits++/a\    cost.fence_ns = 0;' 'cost.fence_ns > wall'
     controls timestamps '/g.stats.submits++/a\    cost.samples++;' 'cost.samples == (pool ? 2 : 0)'
     controls upload '/stage_region(&c, r, g.stage_used);/a\    if (x == 4 && y == 4) g.smap[g.stage_used+1] = 0;' 'frame[16*80+48]==0x3e0'

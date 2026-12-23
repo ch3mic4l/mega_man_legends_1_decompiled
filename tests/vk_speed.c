@@ -144,11 +144,13 @@ static void scenes(const char *name, u32 scale, u32 total) {
     free(data);
 }
 
-/* One submission. Sample a red rectangle across a band boundary, overwrite
- * the source, then add green to red and try to replace a protected pixel. */
+/* The first upload's blit leaves stage in SOURCE in this command buffer.
+ * Overwrite it before sampling so a missing DEST transition is visible at
+ * the second copy itself. Then exercise band boundaries, blend and mask. */
 static void hazards(void) {
     u32 ops[] = {
         0xe407ffff, 0xe1000120,
+        0xa0000000, 0x00040004, 0x00010002, 0x7c007c00,
         0xa0000000, 0x00040004, 0x00010002, 0x001f03e0,
         0x65000000, 0x0004000c, 0x00000404, 0x00010002,
         0x600000ff, 0x001f0008, 0x00020002,
@@ -162,7 +164,7 @@ static void hazards(void) {
     REQUIRE(gpu_vk_read_vram(0,0,1,1,frame));
     cost = (VkCost){.timed = pool != VK_NULL_HANDLE};
     unsigned long long wall = wall_ns();
-    REQUIRE(gpu_vk_gp0(ops,sizeof(ops)/sizeof(*ops))==12);
+    REQUIRE(gpu_vk_gp0(ops,sizeof(ops)/sizeof(*ops))==13);
     REQUIRE(gpu_vk_read_display(0,0,80,136,frame));
     REQUIRE(frame[128*80+68]==31);
     REQUIRE(frame[124*80+32]==0x7c00);
@@ -170,7 +172,7 @@ static void hazards(void) {
     REQUIRE(frame[128*80+64]==0x801f);
     REQUIRE(frame[16*80+48]==0x3e0 && frame[16*80+52]==31);
     REQUIRE(cost.submits==1 && cost.waits==1 && cost.reads==1 && cost.copies==8);
-    REQUIRE(cost.bytes==7*6*52+8 && cost.blits==1);
+    REQUIRE(cost.bytes==7*6*52+16 && cost.blits==2);
     REQUIRE(gpu_vk_read_vram(12,4,2,1,frame));
     REQUIRE(frame[0]==0x3e0 && frame[1]==31);
     REQUIRE(cost.submits==2 && cost.waits==2 && cost.reads==2);
