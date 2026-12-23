@@ -17,7 +17,8 @@ from tools.pc import skip_prompt_shots as shots
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/pc/features/skip/skip_prompt.c"
 START, CROSS = "30-34:8", "4000"
-LIFE = f"{START},60-150:{CROSS},200-420:{CROSS}"
+LIFE = {"HOLD": f"{START},60-150:{CROSS},200-420:{CROSS}", "AFTER": 90, "END": 40000}     # to 90 vertical blanks after the scene
+ROUTES = {"dark": ("first-fights", "00/01"), "box": ("card-earned-woods-license", "06/1a"), "bright": ("seg_lake_takeoff", "07/24")}
 YELLOW = (255, 208, 64)
 
 
@@ -68,13 +69,14 @@ def game(tmp_path_factory):
     if not (ROOT / "build/pc/pc_game").is_file() or not (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file():
         pytest.skip("make pc and the disc first")
     shots.link()
-    command = shots.skip.prepare(["first-fights"], 1, 900, shots.PROGRAM)[3]["first-fights"]
+    commands = shots.skip.prepare([route for route, _ in ROUTES.values()], 3, 900, shots.PROGRAM)[3]
     folder = tmp_path_factory.mktemp("prompt")
 
-    def play(name, **told):
+    def play(name, place="dark", **told):
         out = folder / name
         out.mkdir()
-        text = shots.run(command, out / "trace", **{"SCENE": "00/01", "SHOTS": out, **told})
+        route, scene = ROUTES[place]
+        text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, **told})
         return text, shots.rows(out / "trace"), out
     return play
 
@@ -85,7 +87,7 @@ def in_scene(rows):
 
 def test_life_in_a_real_scene(game):
     """Shown, half, let go, full, skipping, and gone with the scene."""
-    text, rows, _ = game("life", HOLD=LIFE, END=1500)
+    text, rows, _ = game("life", **LIFE)
     assert shots.faults(rows) == []
     scene = in_scene(rows)
     at = {r["t"]: r for r in scene}
@@ -118,7 +120,7 @@ def test_it_goes_away_by_itself(game):
 
 @pytest.mark.parametrize("fault, says", [("late", "ring"), ("left", "drawn while the skip is hidden")])
 def test_a_planted_fault_is_seen_in_the_game(game, fault, says):
-    _, rows, _ = game(f"fault-{fault}", HOLD=LIFE, END=1500, FAULT=fault)
+    _, rows, _ = game(f"fault-{fault}", FAULT=fault, **LIFE)
     found = shots.faults(rows)
     print(found[:2])
     assert found and says in found[0]
@@ -126,18 +128,23 @@ def test_a_planted_fault_is_seen_in_the_game(game, fault, says):
 
 def test_a_text_box_and_the_prompt(game):
     """Start is pressed when the scene's first text box is up, found in a run without it."""
-    _, rows, _ = game("boxes", HOLD="", END=1200)
+    _, rows, _ = game("boxes", "box", HOLD="", END=1200)
     boxes = [r for r in in_scene(rows) if r["boxes"]]
     assert boxes, "no text box in the scene"
-    t = boxes[0]["t"] + 20
-    _, rows, _ = game("box-first", HOLD=f"{t}-{t + 4}:8", END=t + 200)
+    opens = boxes[0]["t"]
+    t = opens + 20
+    _, rows, _ = game("box-first", "box", HOLD=f"{t}-{t + 4}:8", END=t + 200)
     assert shots.faults(rows) == []
     both = [r for r in rows if r["drawn"] and r["boxes"]]
     print(both[0]["drawn"], both[0]["boxes"])
     assert len(both) > 50
-    t -= 60                                                         # and the prompt first
-    _, rows, _ = game("prompt-first", HOLD=f"{t}-{t + 4}:8", END=t + 200)
-    assert shots.faults(rows) == [] and any(r["drawn"] and r["boxes"] for r in rows)
+    t = max(1, opens - 40)                                          # and the prompt first: it gets out of the box's way
+    assert t + 6 < opens, opens
+    _, rows, _ = game("prompt-first", "box", HOLD=f"{t}-{t + 4}:8", END=opens + 200)
+    assert shots.faults(rows) == []
+    tops = [(bool(r["boxes"]), r["drawn"][0]) for r in rows if r["drawn"]]
+    print(opens, tops[0], tops[-1])
+    assert tops[0] == (False, 200) and tops[-1][0] and tops[-1][1] < 200
 
 
 def test_the_devices(game):
@@ -165,17 +172,19 @@ def shown(fit, w, h):
     return round((w - 320 * scale) / 2), round((h - 240 * scale) / 2), round(320 * scale), round(240 * scale)
 
 
-WINDOWS = {f"{name}-fit{fit}": (fit, told) for fit in (0, 1, 2) for name, told in
+FITS = ("4:3", "integer", "stretch")
+WINDOWS = {f"{place}-{name}-{FITS[fit]}": (fit, place, {"OPTION": f"graphics.scaling={FITS[fit]}", **told})
+           for place in ("dark", "bright") for fit in range(3) for name, told in
            {"1": {"SCALE": 1}, "3": {"SCALE": 3}, "wide": {"SCALE": 1, "SIZE": "1000x600"}, "full": {"FULL": 1}}.items()}
 
 
 def test_window_sizes_and_scaling(game):
     """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read."""
     with ThreadPoolExecutor(6) as pool:
-        runs = dict(zip(WINDOWS, pool.map(lambda k: game(k, HOLD=f"{START},60-150:{CROSS}", END=155, SHOT_AT=",148,149,150,", FIT=WINDOWS[k][0],
-                                                         **WINDOWS[k][1]), WINDOWS)))
+        runs = dict(zip(WINDOWS, pool.map(lambda k: game(k.replace(":", ""), WINDOWS[k][1], HOLD=f"{START},60-150:{CROSS}", END=155,
+                                                         SHOT_AT=",148,149,150,", **WINDOWS[k][2]), WINDOWS)))
     for name, (_, rows, out) in runs.items():
-        fit = WINDOWS[name][0]
+        fit, place, _ = WINDOWS[name]
         files = sorted(out.glob("*-prompt.ppm"))
         assert files, name
         t = int(files[0].name.split("-")[0])
@@ -191,9 +200,11 @@ def test_window_sizes_and_scaling(game):
         assert all(abs(a - b) <= 2 for a, b in zip(got, want)), (name, got, want)
         assert x0 <= got[0] and y0 <= got[1] and got[2] <= x0 + pw and got[3] <= y0 + ph, (name, got)
 
-        def light(x, y):
+        def light(x, y, of=on):
             i = (y * w + x) * 3
-            return sum(k * ((c / 255) ** 2.2) for k, c in zip((0.2126, 0.7152, 0.0722), on[i:i + 3]))
+            return sum(k * ((c / 255) ** 2.2) for k, c in zip((0.2126, 0.7152, 0.0722), of[i:i + 3]))
+        behind = sorted(light(x, y, off) for x, y in changed)[len(changed) // 2]
+        assert behind > 0.4 if place == "bright" else behind < 0.05, (name, behind)
         # half a ring: gold to the right of its middle, none to the left
         gold = [x for x, y in changed if tuple(on[(y * w + x) * 3:(y * w + x) * 3 + 3]) == YELLOW]
         middle = x0 + pw - (8 + 6 + 8) * ph / 240
@@ -202,6 +213,7 @@ def test_window_sizes_and_scaling(game):
         label = sorted(light(x, y) for y in range(int(want[1] + 5 * ph / 240), int(want[3] - 5 * ph / 240))
                        for x in range(int(want[0] + 8 * ph / 240), int(want[0] + 70 * ph / 240)))
         contrast = (label[int(len(label) * 0.97)] + 0.05) / (label[len(label) // 2] + 0.05)
+        print(name, f"behind {behind:.3f} contrast {contrast:.1f}")
         assert contrast >= 4.5, (name, contrast)
 
 

@@ -76,8 +76,7 @@ PcFrontend *__wrap_pc_frontend_start(const PcFrontendOptions *o, const char *roo
     static PcUserConfig config;
     PcFrontendOptions copy = *o;
 
-    pc_user_config_init(&config);
-    config.fit = (PcUserFit)atoi(text("PROMPT_FIT", "0"));
+    pc_user_config_init(&config);       /* the scaling mode is the option table's: --option graphics.scaling=... */
     copy.window = 1;
     copy.scale = atoi(text("PROMPT_SCALE", "1"));
     copy.fullscreen = atoi(text("PROMPT_FULL", "0"));
@@ -180,6 +179,7 @@ static void widest(const PcOverlayFont *font) {
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     static u32 last;
     static int told;
+    static u32 over;                /* the vblank of the first picture after the scene */
     u32 pass = pc_hooks_frames_completed(), t = pc_clock_vblanks() - began;
     PcSkipState state = pc_skip_state();
     int i, status = 0;
@@ -232,7 +232,9 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         shot = NULL;
     }
     last = t;
-    if (began != 0 && t >= (unsigned)atoi(text("PROMPT_END", "4000000000"))) {
+    if (began != 0 && over == 0 && !D_800C4C48[0]) over = pc_clock_vblanks();
+    if (began != 0 && (t >= strtoul(text("PROMPT_END", "4000000000"), NULL, 10) ||
+                       (over != 0 && pc_clock_vblanks() - over >= strtoul(text("PROMPT_AFTER", "4000000000"), NULL, 10)))) {
         fclose(trace);
         fflush(stdout);
         _Exit(0);

@@ -47,5 +47,5 @@ and changes nothing; while the state is hidden, and over the Options screen, it 
   blanks more, since the picture on show is up to two passes old.
 - **Size:** in the game's pixels like all of the overlay, inside the game's picture at every window size and scaling mode, never in the black bars.
 - **Tests:** `tests/test_pc_skip_prompt.py` (the layer with a planted fault for each rule, then the opening scene with a scripted pad: its life, the
-  devices, a text box, window sizes and scaling modes, and no difference without Start). `tools/pc/skip_prompt_shots.py` takes pictures of
-  real scenes and compares whole routes, option off against on.
+  devices and no difference without Start; 06/1A for a text box; the opening scene and the bright 07/24 for window sizes, scaling modes and the
+  text's contrast, at least 4.5 to 1). `tools/pc/skip_prompt_shots.py` takes pictures of real scenes and compares whole routes, option off against on.
