@@ -1463,7 +1463,7 @@ static void ok_and_cross(int modern) {
                 if (!pad) CHECK(!pc_bindings_clear(OK, PC_BIND_MOUSE), "clear OK mouse");
                 if (reset) bind("cross", col, input);
                 bind("ok", col, reset ? home : input);
-                CHECK(!config.mouse_ok[0] == pad && *line_of(&config, OK, col), "%s: set-up", when);
+                CHECK((config.mouse_ok[0] == 0) == pad && *line_of(&config, OK, col), "%s: set-up", when);
                 if (launcher) {
                     open_launcher(modern);
                     SHOWS("circle", PC_BIND_KEYBOARD, modern ? "Left Shift" : "X");
@@ -1537,7 +1537,7 @@ static void ok_and_cross(int modern) {
 }
 
 /* Random settings, one edit in each: both tables, and whether it was refused. The two that share and the rows without a key come often, and so
- * does an input another row has. */
+ * does an input another row has. In every third case one row, OK mostly, has a single input in a group, and the edit is about that input. */
 static void print_shown(const Shown *shown) {
     for (int row = 0; row < LINES; row++) {
         for (int col = 0; col < PC_BIND_COLUMNS; col++) printf("%s%s|", shown->page.text[row][col], shown->is_default[row][col] ? "*" : "");
@@ -1569,6 +1569,14 @@ static void compare(uint32_t seed, int cases) {
             strcpy(line_of(&config, row, col), none ? "none" : pc_bind_name(col, input));
         }
         int op = (int)rnd(5), row = some_row(), col = (int)rnd(3), input = some_input(col), other = some_row(), use = (int)rnd(3) == 0;
+        if (rnd(3) == 0) {
+            other = rnd(3) ? OK : some_row();
+            col = (int)rnd(3);
+            strcpy(line_of(&config, other, col), pc_bind_name(col, some_input(col)));
+            if (col != PC_BIND_GAMEPAD) strcpy(line_of(&config, other, col == PC_BIND_MOUSE ? PC_BIND_KEYBOARD : PC_BIND_MOUSE), "none");
+            if (op == 1 || rnd(4) == 0) row = other;
+            use = 1;
+        }
         if (op >= 3) {    /* the launcher shows the buttons only, and no mouse */
             if (row == OK) row = CROSS;
             if (col == PC_BIND_MOUSE) col = PC_BIND_GAMEPAD, input = some_input(col);
@@ -1582,7 +1590,7 @@ static void compare(uint32_t seed, int cases) {
         pc_bindings_start(&config, paths.config);
         if (op >= 3) open_launcher(modern);
         read_shown(&shown);
-        printf("CASE\t%d\t%d\t%s\t%s\t%d\t%s\t", n, modern, ops[op], buttons[row], col, pc_bind_name(col, input));
+        printf("CASE\037%d\037%d\037%s\037%s\037%d\037%s\037", n, modern, ops[op], buttons[row], col, pc_bind_name(col, input));
         print_shown(&shown);
         if (op == 0) rc = pc_bindings_clear(row, col);
         else if (op == 1) rc = pc_bindings_reset(row, col);
@@ -1594,7 +1602,7 @@ static void compare(uint32_t seed, int cases) {
         refused = op == 2 ? !swapped && *said : rc != 0;
         if (swapped) pc_bindings_answer(1);
         read_shown(&shown);
-        printf("\t%s\t%s\t", refused ? "refused" : "allowed", said);
+        printf("\037%s\037%s\037", refused ? "refused" : "allowed", said);
         print_shown(&shown);
         printf("\n");
         pc_bindings_cancel();

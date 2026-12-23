@@ -352,8 +352,8 @@ def one_edit(program, home, count=CASES):
     p = run(program, home, "compare", SEED, count)
     out = []
     for line in passed(p).splitlines():
-        if line.startswith("CASE\t"):
-            n, scheme, op, row, column, given, before, refused, said, after = line.split("\t")[1:]
+        if line.startswith("CASE\x1f"):
+            n, scheme, op, row, column, given, before, refused, said, after = line.split("\x1f")[1:]
             assert refused in ("refused", "allowed") and int(n) == len(out), line
             out.append(Case(int(n), int(scheme), op, row, int(column), given, table(before), refused == "refused", said, table(after)))
     assert len(out) == count, f"{len(out)} of {count} edits"
@@ -369,10 +369,15 @@ def groups(cells, row, after=False):
 
 
 def allowed_difference(two, tip):
-    """The rule for an edit 2.0 allows and this version refuses, from the table before it and the one 2.0 makes of it; None: no rule."""
-    lost = {row: groups(two.before, row) - groups(two.after, row, True) for row in LINES}
+    """The rule for an edit only one version refuses, from the table before it and the one the other version makes of it; None: no rule."""
+    after = tip.after if two.refused else two.after
+    lost = {row: groups(two.before, row) - groups(after, row, True) for row in LINES}
     own = "pad" if two.column == PAD else "hand"
-    if two.refused or not tip.refused:
+    if two.refused:
+        # 2.0 did not count the half: another row takes R2's last key, and R2 still has the right button with L2
+        half = all(cells[row, MOUSE] == "Right button*" for cells in (two.before, after) for row in ("L2", "R2"))
+        if two.scheme and two.column == KEY and two.row != "R2" and half and two.before["R2", KEY].strip("*") and not after["R2", KEY] and not any(lost.values()):
+            return "R2's half of the right click, still there"
         return None
     if two.scheme and two.column == MOUSE and two.row != "R2" and two.before["L2", MOUSE] == two.before["R2", MOUSE] == "Right button*" and lost["R2"]:
         return "R2's half of the right click"
@@ -416,7 +421,7 @@ def test_one_edit_is_refused_as_2_0_refuses_it(programs, two_0, tmp_path):
     for scheme in (0, 1):
         for op in ("clear", "reset", "give", "take", "put_back"):
             assert seen[scheme, op, False] > 400 and (seen[scheme, op, True] or op == "put_back"), (scheme, op, seen)
-    assert {rule for rule, _ in rules} == {"R2's half of the right click", "a reset to an empty default"}, rules
+    assert {rule for rule, _ in rules} == {"R2's half of the right click", "R2's half of the right click, still there", "a reset to an empty default"}, rules
     follows = [c for c in tip if not c.refused and c.op != "clear" and groups(c.before, "OK") - groups(c.after, "OK")]
     ways = collections.Counter((c.op, c.row) for c in follows)
     print("OK back to Cross:", dict(ways))
@@ -437,6 +442,46 @@ def test_a_wrong_refusal_is_found_by_the_comparison(two_0, tmp_path, change, sai
     found, _ = compare(two_0, one_edit(build(tmp_path, 0, change), tmp_path))
     assert found and all(said in f for f in found), found[:5]
     print(len(found), found[0])
+
+
+def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_path):
+    """Each input a rule reads, changed so that the rule no longer calls for the difference."""
+    tip = one_edit(programs[0], tmp_path)
+    pairs = {}
+    for a, b in zip(two_0, tip):
+        if a.refused != b.refused:
+            pairs.setdefault(allowed_difference(a, b), (a, b))
+
+    def refused(rule, cell=None, text=None, **fields):
+        a, b = (c._replace(**fields) for c in pairs[rule])
+        if cell:
+            when, *cell = cell
+            a, b = (c._replace(**{when: {**getattr(c, when), tuple(cell): text}}) for c in (a, b))
+        assert len(compare([a], [b])[0]) == 1, (rule, cell, text, fields)
+
+    for rule, (a, b) in pairs.items():
+        assert rule and compare([a], [b])[0] == []
+        other = [a._replace(refused=b.refused, after=b.after)], [b._replace(refused=a.refused, after=a.after)]
+        assert len(compare(*other)[0]) == 1, f"{rule}: the other way round"
+    half, still, empty = "R2's half of the right click", "R2's half of the right click, still there", "a reset to an empty default"
+    refused(half, scheme=0)
+    refused(half, column=KEY)
+    refused(half, row="R2")
+    refused(half, ("after", "R2", KEY), "K")                   # R2 has a key left
+    refused(half, ("before", "R2", MOUSE), "Right button")     # the button is R2's own
+    refused(still, scheme=0)
+    refused(still, column=PAD)
+    refused(still, row="R2")
+    refused(still, ("after", "R2", MOUSE), "")                 # the half is gone
+    refused(still, ("after", "L2", MOUSE), "Middle button")
+    refused(still, ("before", "R2", MOUSE), "Right button")
+    refused(still, ("after", "R2", KEY), "K")
+    refused(still, ("after", "OK", PAD), "")                   # another row loses its last
+    row, column = pairs[empty][0].row, pairs[empty][0].column
+    refused(empty, op="give")
+    refused(empty, ("after", row, column), "K*")               # the default is not empty
+    if column != PAD:
+        refused(empty, ("after", row, KEY if column == MOUSE else MOUSE), "K")      # the row has another input
 
 
 def test_the_comparison_leaves_nothing_out(two_0):
@@ -474,4 +519,4 @@ def test_the_wrong_group_in_a_sentence_is_found(tmp_path):
 
 def test_a_sentence_too_long_for_the_help_window_is_found(tmp_path):
     p = run(build(tmp_path, 0, (MODEL, '"gamepad button" : "key', '"gamepad button that nothing else needs" : "key')), tmp_path, "ok")
-    assert p.returncode == 1 and "3 lines in the help window" in p.stdout, p.stdout[-1000:]
+    assert p.returncode == 1 and "4 lines in the help window" in p.stdout, p.stdout[-1000:]
