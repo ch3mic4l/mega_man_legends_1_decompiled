@@ -1024,7 +1024,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | interp-census | m7-interplimits20a r1: docs/design-2.0/interpolation.md, tools/pc/interp_census.py, tools/pc/interp_probe.py, tools/pc/overlay_draw_sites.py, tests/pc_interp_census.c, tests/test_interp_census.py, tests/pc_interp_history.c, tests/test_interp_history.py, tests/interp_eligible.c, tests/test_interp_eligible.py, src/pc/features/interp/history.c, src/pc/features/interp/history.h, src/pc/features/interp/eligible.h | released |
 | interp-census | m7-interplimits20afix1 r1: docs/design-2.0/interpolation.md, tools/pc/interp_census.py, tools/pc/camera_stores.py, tests/camera_stores.tsv, tests/test_camera_stores.py, tests/pc_interp_census.c, tests/test_interp_census.py, tests/interp_eligible.c, tests/test_interp_eligible.py, src/pc/features/interp/eligible.c, src/pc/features/interp/eligible.h | released |
 | interp-census | m7-interplimits20afix2 r1: docs/design-2.0/interpolation.md, tools/pc/interp_census.py, tools/pc/camera_stores.py, tests/camera_stores.tsv, tests/test_camera_stores.py, tests/pc_interp_census.c, tests/test_interp_census.py, tests/interp_eligible.c, tests/test_interp_eligible.py, src/pc/features/interp/eligible.h | released |
-| interp-census | m7-interplimits20afix3 r1: tools/pc/interp_census.py tests/test_interp_census.py tests/camera_stores.tsv docs/design-2.0/interpolation.md | live |
+| interp-census | m7-interplimits20afix3 r1: tools/pc/interp_census.py tests/test_interp_census.py tests/camera_stores.tsv docs/design-2.0/interpolation.md | released |
 
 ## Coordination point: `game_80037534.c`
 
