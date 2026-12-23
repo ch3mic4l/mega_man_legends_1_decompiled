@@ -427,7 +427,6 @@ def turn_sheet(sweep, show=False):
     # Stage 0, no recoil. The far contact is near z -7215. After the
     # corner the blocked points follow x 2576 toward the camera.
     side = False
-    last_z = None
     for t, x, z, dx, dy in sides:
         if -7220 <= z <= -7200:
             if side:
@@ -438,14 +437,15 @@ def turn_sheet(sweep, show=False):
             side = True
         else:
             raise ValueError(f"unknown surface at {t}")
+    if not side:
+        raise ValueError("missing side wall")
+
+    for (_, _, last_z, _, _), (t, _, z, dx, dy) in zip(sides, sides[1:]):
         if dx > 0 or dy < 0:
             raise ValueError(f"reversed turn at {t}")
         # Half a buster stride separates rounding from a new depth.
         if (dx or dy) and z - last_z < 50:
             raise ValueError(f"mark moved at steady depth at {t}")
-        last_z = z
-    if not side:
-        raise ValueError("missing side wall")
 
 
 def scratch_fault():
