@@ -158,7 +158,6 @@ PcFrontend *__wrap_pc_frontend_start(const PcFrontendOptions *o, const char *roo
     PcFrontendOptions copy = *o;
 
     pc_user_config_init(&config);       /* the scaling mode is the option table's: --option graphics.scaling=... */
-    gpu_soft_set_observer(watch_gpu, NULL);
     copy.window = 1;
     copy.scale = atoi(text("PROMPT_SCALE", "1"));
     copy.fullscreen = atoi(text("PROMPT_FULL", "0"));
@@ -198,8 +197,8 @@ static const PcOverlay *watched(void) {
             prompt = &kept;
         }
         before = now;
-    } else if (strcmp(fault, "still") == 0 && o != NULL) {      /* it does not get out of a text's way */
-        float up = 20.0f / 240.0f - o->item[0].place.y;
+    } else if (strcmp(fault, "over") == 0 && o != NULL) {       /* it stands on the rows 180 to 200, whatever is there */
+        float up = 40.0f / 240.0f - o->item[0].place.y;
 
         kept = *o;
         for (int i = 0; i < kept.count; i++) kept.item[i].place.y += up;
@@ -290,7 +289,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     /* t | the scene | the skip | what is drawn: top row, bottom row, left column from the right, ring, texts | the rows of the
      * boxes | those of the letters | hashes */
     fprintf(trace, "%u %d %u scene=%d play=%d show=%d unseen=%d asks=%d progress=%.5f", pass, began != 0, began != 0 ? t : 0,
-            D_800C4C48[0] ? D_800C4C48[1] : -1, Game_work[0], (int)state.show, state.unseen, pc_skip_asks() || pc_skip_player_plays(), (double)state.progress);
+            D_800C4C48[0] ? D_800C4C48[1] : -1, Game_work[0], (int)state.show, state.unseen, pc_skip_asks() || pc_skip_player_plays(),
+            (double)state.progress);
     if (prompt != NULL && prompt->count != 0) {
         const PcOverlayItem *item = prompt->item;
         float bottom = 240.0f - item->place.y * 240.0f, ring = 0.0f;
@@ -349,6 +349,7 @@ void __wrap_pc_hook_frame(void) {
     if (began == 0 && sscanf(text("PROMPT_SCENE", ""), "%x/%x", &stage, &mode) == 2 && D_800C4C48[0] && D_800C4C48[1] == mode &&
         Game_work[0x50] == stage && Game_work[0] == 3) {
         began = pc_clock_vblanks();
+        gpu_soft_set_observer(watch_gpu, NULL);
         (void)pc_pad_set_source(held);
         if (*text("PROMPT_SEEN", "") != 0) Sce_flag_set(0x380 + mode);
         if (waits == 2) {

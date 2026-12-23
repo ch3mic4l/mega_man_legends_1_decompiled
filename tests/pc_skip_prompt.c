@@ -190,6 +190,7 @@ int main(void) {
     REQUIRE(look() && got.top < 12.1f);
 
     /* the scene's own skip keeps the picture, so a box still has the right of way; run fast nothing is seen of the box */
+    box(0, 0, 0);
     again();
     REQUIRE(look() && got.top == top);
     box(0, 170, 3);

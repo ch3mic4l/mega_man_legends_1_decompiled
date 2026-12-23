@@ -40,7 +40,7 @@ and over the Options screen, it draws nothing.
 - **What it shows:** a window in the game's style with "Skip Cutscene", the input to hold and a ring. The ring is `progress` as it is.
 - **The input** is OK's on the device used last (`pc_glyph_ok`, `glyph_input.c`): on a gamepad the button's picture by the option "Button
   pictures", with the keyboard or the mouse the input's name as the Key bindings page writes it. OK without an input of its own shows Cross's. A
-  device without any input for OK, or with only the wheel, which nobody can hold for 3 seconds, shows another's. The shapes come from the game's
+  device without any input for OK, or with only the wheel, which lets go between its notches, shows another's. The shapes come from the game's
   font page, also when that page holds other pictures.
 - **While it skips:** "Skipping" and a full ring. A scene run fast has a black window, so nothing else is on it; the game's own skip keeps its picture.
 - **Place:** bottom right, above the play timer's strip, 8 of the game's pixels from the right edge. If a text box (`Moji_work`, frame included) has

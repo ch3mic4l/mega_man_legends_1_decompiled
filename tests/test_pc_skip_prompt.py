@@ -212,7 +212,7 @@ def any_buttons(seed):
         if kind != "wait":
             mask = {"start": "8", "other": rng.choice(("1000", "2000", "8000", "10", "20", "40", "80"))}.get(kind, CROSS)
             out.append(f"{t}-{t + n}:{mask}")
-        t += rng.randint(5, n) if rng.random() < 0.3 else n + rng.randint(5, 60)    # some begin while this one is down
+        t += rng.randint(3, n) if rng.random() < 0.3 else n + rng.randint(5, 60)    # some begin while this one is down
     return ",".join(out)
 
 
@@ -235,13 +235,13 @@ def test_any_buttons(game):
     assert total["ring"] > 2000 and min(total[k] for k in ("skip", "end", "own", "letters", "after")) > 0, total
 
 
-def test_a_prompt_that_stands_still_is_seen_over_the_letters(game):
+def test_a_prompt_over_a_text_is_seen_by_the_letters(game):
     _, rows, _ = game("boxes-again", "box", HOLD="", END=1200)
     inside = [r for r in in_scene(rows) if any(a < q and b > p for a, b in r["boxes"] for p, q in r["letters"])]
-    low = [r["t"] for r in inside if any(q > 200 and p < 220 for p, q in r["letters"])]
+    low = [r["t"] for r in inside if any(q > 180 and p < 200 for p, q in r["letters"])]
     print(len(inside), low[:1])
     assert len(inside) > 50 and low, "the GPU's letters are not where the boxes are"
-    _, rows, _ = game("still", "box", HOLD=f"{low[0]}-{low[0] + 4}:8", END=low[0] + 200, FAULT="still")
+    _, rows, _ = game("over", "box", HOLD=f"{low[0]}-{low[0] + 4}:8", END=low[0] + 200, FAULT="over")
     assert any("over the letters" in f for f in shots.faults(rows))
 
 

@@ -145,7 +145,7 @@ def promises(trace, script):
                 looked['ring'] += 1
                 if abs(r['ring'] - want) > slack / 180:
                     out.append(f't={t}: the ring says {r["ring"]}, the buttons {want:.3f}')
-        if was and not shown and r['show'] == 0 and r['scene'] >= 0 and not r['asks']:
+        if was and not shown and r['show'] == 0 and r['scene'] >= 0 and r['play'] == 3 and not r['asks']:
             looked['end'] += 1
             if t - last < 300 - slack:
                 out.append(f't={t}: gone too early, the last button was at {last}')

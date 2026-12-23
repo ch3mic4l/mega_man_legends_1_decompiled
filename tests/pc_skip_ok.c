@@ -180,17 +180,20 @@ int main(void) {
             (void)held(4);
             other++;
         }
-        /* and a wheel that is OK, turned without a rest, is let go again and again: why it is not named while there is anything else */
+        /* and a wheel that is OK, turned a notch every four passes, is let go between the notches: why it is not named while there is anything
+         * else. Only a notch in every pass (30 a second) holds it. */
         if (has[PC_BIND_MOUSE] >= WHEEL) {
-            int most = 0, run = 0;
+            for (int passes = 4; passes >= 1; passes -= 3) {
+                int most = 0, run = 0;
 
-            for (int i = 0; i < HOLD / 2; i++) {
-                press(PC_BIND_MOUSE, has[PC_BIND_MOUSE], true);
-                run = held(2) ? run + 1 : 0;
-                if (run > most) most = run;
+                for (int i = 0; i < HOLD / 2; i++) {
+                    if (i % passes == 0) press(PC_BIND_MOUSE, has[PC_BIND_MOUSE], true);
+                    run = held(2) ? run + 1 : 0;
+                    if (run > most) most = run;
+                }
+                REQUIRE(passes == 1 ? most == HOLD / 2 : most < passes);
+                (void)held(60);
             }
-            REQUIRE(most < HOLD / 2);
-            (void)held(60);
             wheel++;
         }
     }
