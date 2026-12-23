@@ -2363,8 +2363,8 @@ referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title run
 ## Option table
 
 Every setting of a 2.0 feature is one row of `src/pc/features/options/option_table.c`, in the order the options page will show them
-(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and later the options
-page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
+(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
+pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
 * **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
   default (GPU-Q3).
@@ -2384,6 +2384,33 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 `game.fast_loading` during stage or area entry sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
+
+### Options pages
+
+The game's Options screen, on the title and in the START menu, has three more pages behind L2 and R2: Controls, Graphics and Game, one row
+per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` leaves the screen as it was in 1.0, for comparisons.
+
+* **`options_menu.c`** is the page model: the page, the cursor, what a press does, and the list of things to draw. It knows no game memory.
+  General, the game's own page, is page 0: there it only takes L2 and R2 and only draws the pages' names. The cursor also visits greyed
+  rows, whose help line gives the reason. Key bindings is such a row: its page is not built, and the model has no sub-pages yet.
+* **`options_screen.c`** joins it to the running game. The screen is open while text window 0 shows the text `Pad_layout_message[0]` in the
+  START menu or in the title's state 6; a press counts once the window's answer command (`0x97`) waits for one. It runs in the `pads_update`
+  hook, before the game samples the pad.
+* **Buttons.** The game never sees L2 or R2 on this screen. On a new page it sees only Start, Triangle, L1 and R1, so leaving the screen and
+  turning to another START page are the game's own doing. A button held while the page turns counts once it has been let go. The pad's
+  buffer is the only game memory written, besides the sound queue (the game's cursor and change sounds, `0x81` and `0x82`).
+* **Mouse.** Not used here yet. The design's left button as Cross needs the input layer's per-pass call (`pc_input_pass`), which no game run
+  makes so far; it comes with the mouse aiming feature.
+* **Picture.** The game's page keeps waiting underneath. Its windows are translucent, and so are ours, so on a new page the
+  ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
+  game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.
+* **Keeping the values.** When the screen closes, or the program ends on it, `on close` options come into force and the changed rows are
+  written to the config file; values given with `--option` for one run are not. A developer run keeps nothing.
+* **Display, Scaling and Filter** act on the window at once (`pc_video_set_fullscreen`, `pc_video_set_picture`). F11 changes the Display row
+  too, but writes nothing to the config.
+
+Tests: `tests/test_options_menu.py` (the model over the real table), `tests/test_options_screen.py` (the running game, with and without the
+pages; needs the disc).
 
 ## FSR 1
 

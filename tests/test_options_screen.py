@@ -1,0 +1,257 @@
+"""The options pages in the running game (src/pc/features/options/options_screen.c; docs/pc-port.md, "Options pages"): the same presses with the
+pages and with --no-options-pages must leave the game in the same state. Needs `make pc` and the disc. OPTIONS_SHOTS=DIR keeps pictures of the
+pages (game pictures: never commit them)."""
+from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
+import re
+import shlex
+import subprocess
+
+import pytest
+
+from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, sdl_libs
+
+pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
+
+# the title's menu, then its Options screen (config/pc_r5_bgm.press)
+TITLE = ["cd:9+400 START", "cd:9+480 DOWN,4", "cd:9+540 DOWN,4", "cd:9+600 CROSS"]
+# every one of the game's five settings to its other value; the last two passes leave the screen
+FIVE = [f"cd:9+{700 + 40 * i} {button},4" for i, button in enumerate("RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT".split())]
+LEAVE = ["cd:9+1100 START"]
+WORKERS = min(8, len(os.sched_getaffinity(0)))
+GAME_PAGE = ["cd:9+640 L2,4"]
+TO_FAST_LOADING = ["cd:9+660 DOWN,4", "cd:9+680 RIGHT,4"]
+
+
+@pytest.fixture(scope="module")
+def game(tmp_path_factory):
+    out = tmp_path_factory.mktemp("optionsscreen")
+    p = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT, capture_output=True,
+                       text=True, timeout=60)
+    assert p.returncode == 0, p.stderr
+    lines = p.stdout.splitlines()
+    front = "build/pc/obj/src/pc/game/frontend.o"
+    cc = shlex.split(next(line for line in lines if f"-o {front}" in line))
+    cc[cc.index("src/pc/game/frontend.c")] = "tests/pc_options_screen.c"
+    cc[cc.index("-o") + 1] = str(out / "probe.o")
+    cc[cc.index("-MF") + 1] = str(out / "probe.d")
+    build(cc)
+    pkg = "$(PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig pkg-config --static --libs sdl3)"
+    link = shlex.split(lines[-1].replace(pkg, sdl_libs()))
+    link[link.index("-o") + 1] = str(out / "game")
+    link.insert(link.index(front), str(out / "probe.o"))
+    build([*link, "-Wl,--wrap=pc_hook_pads_update"])
+    return out / "game"
+
+
+class Run:
+    def __init__(self, text):
+        self.text = text
+        self.screens, self.pictures, self.under = ([dict(part.split("=") for part in line.split()[1:]) for line in text.splitlines()
+                                        if line.startswith(kind)] for kind in ("screen ", "picture ", "under "))
+        self.end = {line.split()[0]: line.split()[1] for line in text.splitlines() if line.split(" ")[0] in ("game", "player", "ram")}
+
+
+def moment(press):
+    kind, at = press.split()[0].split(":")
+    return kind, [int(n) for n in at.split("+")]
+
+
+def play(game, home, presses, *options, frames=4800, card="--no-card1"):
+    """One headless player run with a home folder of its own; returns what the probe printed."""
+    home.mkdir(parents=True)
+    script = home / "presses"
+    script.write_text("\n".join(sorted(presses, key=moment)) + "\n")
+    env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")}
+    if "OPTIONS_SHOTS" in env:
+        env["OPTIONS_SHOTS"] = str(Path(env["OPTIONS_SHOTS"]) / f"{home.parent.name}-{home.name}")
+        os.makedirs(env["OPTIONS_SHOTS"], exist_ok=True)
+    p = subprocess.run([str(game), "--play", "--headless", "--no-launcher", "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
+                        str(script), "--frames", str(frames), *options], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
+    assert p.returncode == 0, (p.returncode, p.stdout[-1500:], p.stderr[-1500:])
+    return Run(p.stdout)
+
+
+def options(home):
+    """The [options] lines in the config file of a run's home."""
+    path = home / "config/mml-pc/config-2.0.ini"
+    return [line for line in path.read_text().split("[options]")[1].splitlines() if line and not line.startswith("#")]
+
+
+@pytest.fixture(scope="module")
+def title(game, tmp_path_factory):
+    """All the title's runs, side by side."""
+    base = tmp_path_factory.mktemp("title")
+    turns = [f"cd:9+{640 + 10 * i} {b},4" for i, b in enumerate(["R2", "R2", "L2", "R2", "R2", "R2"])]    # once round, back on General
+    cases = {
+        "five-off": ([*TITLE, *FIVE, *LEAVE], "--no-options-pages"),
+        "five-on": ([*TITLE, *FIVE, *LEAVE],),
+        "turned": ([*TITLE, *turns, *FIVE, *LEAVE],),
+        "leave-off": ([*TITLE, *LEAVE], "--no-options-pages"),
+        "fast": ([*TITLE, *GAME_PAGE, *TO_FAST_LOADING, *LEAVE],),
+        "quit": ([*TITLE, *GAME_PAGE, *TO_FAST_LOADING],),      # the program ends while the page is up
+        "triangle-off": ([*TITLE, "cd:9+1100 TRIANGLE"], "--no-options-pages"),
+        "triangle-on": ([*TITLE, "cd:9+640 R2,4", *[f"cd:9+{700 + 20 * i} {b},4" for i, b in enumerate(
+            ["SQUARE", "CIRCLE", "SELECT", "L1", "R1"])], "cd:9+1100 TRIANGLE"],),
+    }
+    with ThreadPoolExecutor(WORKERS) as pool:
+        runs = {name: pool.submit(play, game, base / name, *case) for name, case in cases.items()}
+        return {name: run.result() for name, run in runs.items()}, base
+
+
+def test_the_games_settings_work_as_ever(title):
+    runs, _ = title
+    assert runs["five-off"].end["game"] != runs["leave-off"].end["game"]        # the presses do change them
+    assert runs["five-on"].end == runs["five-off"].end                          # the whole memory
+    assert runs["five-on"].pictures == runs["five-off"].pictures != []          # and the game's own picture of its page
+
+
+def under_general(run):
+    return [(int(u["items"]), int(u["grey"])) for u in run.under if u["page"] == "0"]
+
+
+def test_the_pages_place_covers_no_letter_of_the_games_page(title):
+    runs, _ = title
+    seen = under_general(runs["five-on"])
+    assert seen and all(items == 4 and grey < 100 for items, grey in seen), seen    # 33 beside the heading's word, 181 on it
+
+
+def test_turning_the_pages_leaves_them_alone(title):
+    runs, _ = title
+    assert {s["page"] for s in runs["turned"].screens} == {"0", "1", "2", "3"}
+    for name, off in (("turned", "five-off"), ("triangle-on", "triangle-off"), ("fast", "leave-off")):
+        assert runs[name].end["game"] == runs[off].end["game"], name
+        assert runs[name].end["player"] == runs[off].end["player"], name        # it holds the button masks
+    assert {s["page"] for s in runs["triangle-on"].screens} == {"0", "1"}       # L1 and R1 turn no page
+
+
+def test_a_changed_row_is_kept_in_the_config(title):
+    runs, base = title
+    assert options(base / "leave-off") == options(base / "five-on") == []
+    assert any(s["page"] == "3" and s["row"] == "16" for s in runs["fast"].screens)
+    assert options(base / "fast") == options(base / "quit") == ["game.fast_loading=on"]
+    assert runs["quit"].screens[-1]["page"] == "3"
+    assert runs["fast"].screens[-1]["shown"] == "0" and runs["fast"].screens[-1]["page"] == "0"
+
+
+def test_fast_loading_set_on_the_title_works_from_the_next_load(game, tmp_path):
+    """From the menu to the game: Fast loading is switched on, then New Game. The loads up to play take the passes they take with --option.
+    Counted from the load after the opening movie: the movie itself ends a pass apart in the two, whose loads before the title differed."""
+    def loading(name, presses, *more):
+        script = [*TITLE, *presses, "cd:9+700 TRIANGLE", "cd:9+760 UP,4", "cd:9+800 UP,4", "cd:9+900 START", "cd:12+140 START"]
+        text = play(game, tmp_path / name, script, "--trace-state", *more, frames=9000).text
+        steps = [tuple(map(int, m)) for m in re.findall(r"main state (\d+) step (\d+) at pass=(\d+)", text)]
+        begin = [i for i, step in enumerate(steps) if step[0] == 1][1]
+        return [(state, step, at - steps[begin][2]) for state, step, at in steps[begin:]], text.count("fast loading: on")
+
+    cases = {"off": (GAME_PAGE,), "menu": ([*GAME_PAGE, *TO_FAST_LOADING],), "option": (GAME_PAGE, "--option", "game.fast_loading=on")}
+    with ThreadPoolExecutor(3) as pool:
+        got = {name: run.result() for name, run in {n: pool.submit(loading, n, *case) for n, case in cases.items()}.items()}
+    print("\n".join(f"{name}: {steps}" for name, steps in got.items()))
+    assert (got["off"][1], got["menu"][1], got["option"][1]) == (0, 1, 1)
+    assert got["menu"][0] == got["option"][0] != got["off"][0]
+
+
+def test_display_scaling_and_filter_act_on_the_window(tmp_path):
+    build(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-no-pie", "-ffunction-sections",
+           "-fdata-sections", "-Wl,--gc-sections", "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime", f"-I{SDL}/include",
+           "tests/pc_options_window.c", "build/pc/libpcsdl.a", "build/pc/obj/src/pc/game/user_config.o", "build/pc/obj/src/pc/game/user_paths.o",
+           "build/pc/libpcrt.a", "-Wl,--wrap=SDL_RenderPresent", *shlex.split(sdl_libs()), "-lm", "-o", str(tmp_path / "window")])
+    p = subprocess.run([tmp_path / "window"], env=DUMMY, capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stdout + p.stderr
+    got = {line.split()[0]: line.split()[1:] for line in p.stdout.splitlines()}
+    assert got["fullscreen"] == ["0", "1", "0"]
+    assert got["4:3"] == ["0,0", "200,0", "200,0", "0,200"] == got["back"]          # 800 x 600 in the middle
+    assert got["integer"] == ["0,0", "0,0", "200,0", "0,200"]                       # 640 x 480
+    assert got["stretch"] == ["200,0", "200,0", "200,0", "0,200"]
+    red, blue = map(int, got["linear"][3].split(","))
+    assert got["linear"][:3] == got["4:3"][:3] and 0 < red < 200 and 0 < blue < 200
+
+
+# --- the START menu ---
+
+# the title's New Game and the first stage (config/pc_r5_bgm.press), START in play, then up twice to Options
+TO_START = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START", "cd:14+5700 START", "cd:15+120 UP,4", "cd:15+150 UP,4", "cd:15+180 CROSS"]
+BACK = "LEFT UP LEFT UP LEFT UP LEFT UP LEFT".split()
+CLOSE = [(600, "TRIANGLE"), (760, "START")]     # to the menu's top level, then back to play
+SAVED = 1100                                    # passes from the open screen to the save, in play again
+
+
+@pytest.fixture(scope="module")
+def start(game, tmp_path_factory):
+    """All the START menu's runs, side by side. Their presses count from the pass in which the first run saw the screen open."""
+    base = tmp_path_factory.mktemp("start")
+    first = play(game, base / "first", TO_START, frames=14000)
+    opened = next(int(s["pass"]) for s in first.screens if s["game"] == "4" and s["shown"] == "1")
+    five = [(100 + 20 * i, b) for i, b in enumerate("RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT".split())]
+    back = [(320 + 20 * i, b) for i, b in enumerate(BACK)]
+    visit = [(40, "R2"), (60, "L2")]
+    fast = [(40, "L2"), (60, "DOWN"), (80, "RIGHT")]
+    off = "--no-options-pages"
+    cases = {"wait-off": ([], off), "five-off": (five, off), "both-off": (five + back, off), "wait-on": ([],), "five-on": (five,),
+             "both-on": (five + back,), "visit-before": (visit + five,), "visit-after": (five + [(300, "R2"), (320, "L2")],),
+             "round": ([(40 + 20 * i, "R2") for i in range(4)] + [(140 + 20 * i, "L2") for i in range(4)],), "fast": (fast,)}
+    runs, cards = {}, {}
+
+    def one(name, presses, *options):
+        card = f"optscreen-{os.getpid()}-{name}.mcd"
+        try:
+            run = play(game, base / name, [*TO_START, *[f"pass:{opened + at} {b},4" for at, b in presses + CLOSE]], *options,
+                       "--save-at", f"pass:{opened + SAVED}", "0", "--save-card", card, frames=opened + SAVED + 100, card="")
+            return run, (BUILD / "cards" / card).read_bytes()
+        finally:
+            (BUILD / "cards" / card).unlink(missing_ok=True)
+
+    def turn(name, page, button, *options):
+        presses = [(40 + 20 * i, "R2") for i in range(page)] + [(200, button)]
+        return play(game, base / name, [*TO_START, *[f"pass:{opened + at} {b},4" for at, b in presses]], *options, frames=opened + 700)
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        saves = {name: pool.submit(one, name, *case) for name, case in cases.items()}
+        turns = {(b, page): pool.submit(turn, f"turn-{b}-{page}", page, b) for b in ("L1", "R1") for page in range(4)}
+        turns |= {(b, off): pool.submit(turn, f"turn-{b}-off", 0, b, off) for b in ("L1", "R1")}
+        for name, run in saves.items():
+            runs[name], cards[name] = run.result()
+        return runs, cards, {name: run.result() for name, run in turns.items()}, base
+
+
+def test_the_five_settings_from_start(start):
+    runs, cards, _, _ = start
+    assert len({cards[c] for c in ("wait-off", "five-off")}) == 2 and runs["five-off"].end["player"] != runs["wait-off"].end["player"]
+    for case in ("wait", "five", "both"):
+        assert runs[f"{case}-on"].end == runs[f"{case}-off"].end, case               # the whole memory
+        assert cards[f"{case}-on"] == cards[f"{case}-off"], case
+        assert runs[f"{case}-on"].pictures == runs[f"{case}-off"].pictures != [], case
+
+
+def test_the_pages_place_covers_no_letter_in_the_start_menu(start):
+    seen = under_general(start[0]["wait-on"])
+    assert seen and all(items == 4 and grey < 100 for items, grey in seen), seen
+
+
+def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
+    runs, cards, _, base = start
+    for name, off in (("visit-before", "five-off"), ("visit-after", "five-off"), ("round", "wait-off"), ("fast", "wait-off")):
+        assert runs[name].end["game"] == runs[off].end["game"] and runs[name].end["player"] == runs[off].end["player"], name
+        assert cards[name] == cards[off], name
+    assert {s["page"] for s in runs["round"].screens} == {"0", "1", "2", "3"}
+    assert options(base / "fast") == ["game.fast_loading=on"] and options(base / "five-on") == []
+
+
+def test_l1_and_r1_go_to_the_next_start_page_from_every_page(start):
+    def steps(run):
+        seen = []
+        for s in run.screens:
+            if s["game"] == "4" and (not seen or seen[-1] != s["step"]):
+                seen.append(s["step"])
+        return seen
+
+    turns = start[2]
+    for b, screen in (("L1", "05"), ("R1", "02")):
+        want = steps(turns[b, "--no-options-pages"])
+        assert want[-1][-2:] == screen, want                                          # byte 0 of the step word is the screen
+        for page in range(4):
+            assert steps(turns[b, page]) == want, (b, page)
+            assert str(page) in {s["page"] for s in turns[b, page].screens}
+            assert turns[b, page].screens[-1]["page"] == "0"

@@ -42,7 +42,7 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-IN_USE = ("game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler")
+IN_USE = ("game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler", *ELSEWHERE)
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 

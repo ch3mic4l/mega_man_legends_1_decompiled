@@ -218,7 +218,12 @@ restart after edits.
 
 ### Options
 
-Each new feature of version 2.0 is an option, one `key=value` line under `[options]`. A config file copied from 1.0 has no
+Each new feature of version 2.0 is an option. You set it in the game's own Options screen, on the title screen and in the START menu:
+L2 and R2 turn from the game's settings (General) to the pages Controls, Graphics and Game. Up and Down choose a row; Left, Right or Cross
+changes it; Triangle or Start leaves the screen, which also saves the changes. A grey row cannot be used, and the line at the bottom says why.
+The Graphics page also has Display (window or full screen), Scaling and Filter, the same settings as `fullscreen`, `fit` and `filter`.
+
+In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
 such section and works unchanged.
 
 | Key | Values | Default | What it does |

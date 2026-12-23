@@ -180,6 +180,12 @@ static int probe_video(void) {
 #endif
 }
 
+static void take_picture_settings(PcVideo *v, PcUserFit fit, PcUserFilter filter) {
+    v->filter = filter == PC_USER_FILTER_LINEAR ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST;
+    v->fit = fit == PC_USER_FIT_INTEGER ? SDL_LOGICAL_PRESENTATION_INTEGER_SCALE
+             : fit == PC_USER_FIT_STRETCH ? SDL_LOGICAL_PRESENTATION_STRETCH : SDL_LOGICAL_PRESENTATION_LETTERBOX;
+}
+
 PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size) {
     PcVideo *v;
     int probe_failed;
@@ -196,12 +202,9 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
         return NULL;
     }
     v->pace = pace;
-    v->filter = SDL_SCALEMODE_NEAREST;
-    v->fit = SDL_LOGICAL_PRESENTATION_LETTERBOX;
+    take_picture_settings(v, PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST);
     if (config != NULL) {
-        if (config->filter == PC_USER_FILTER_LINEAR) v->filter = SDL_SCALEMODE_LINEAR;
-        if (config->fit == PC_USER_FIT_INTEGER) v->fit = SDL_LOGICAL_PRESENTATION_INTEGER_SCALE;
-        if (config->fit == PC_USER_FIT_STRETCH) v->fit = SDL_LOGICAL_PRESENTATION_STRETCH;
+        take_picture_settings(v, config->fit, config->filter);
         if (strcmp(config->renderer, "auto") != 0) {
             SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, config->renderer, SDL_HINT_DEFAULT);
         }
@@ -281,6 +284,27 @@ int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_si
     return 0;
 }
 
+int pc_video_fullscreen(const PcVideo *v) {
+    return (SDL_GetWindowFlags(v->window) & SDL_WINDOW_FULLSCREEN) != 0;
+}
+
+void pc_video_set_picture(PcVideo *v, PcUserFit fit, PcUserFilter filter) {
+    char why[512], err[256];
+
+    take_picture_settings(v, fit, filter);
+    if (v->texture != NULL) {
+        SDL_SetTextureScaleMode(v->texture, v->filter);
+        SDL_SetRenderLogicalPresentation(v->renderer, (int)v->tex_w, (int)v->tex_h, v->fit);
+    }
+    if (v->vk != NULL) { /* it takes both only when it starts */
+        pc_video_vk_close(v->vk);
+        v->vk = pc_video_vk_open(v->window, v->filter, v->fit, why, sizeof(why));
+        if (v->vk == NULL && leave_vulkan(v, why, err, sizeof(err)) != 0) {
+            fprintf(stderr, "pc_game: %s\n", err);
+        }
+    }
+}
+
 int pc_video_bind(int gamepad, u32 bit, const char *name) {
     return pc_pad_sdl_bind(gamepad, bit, name);
 }
@@ -296,7 +320,7 @@ int pc_video_pump(PcVideo *v) {
         } else if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) && ev.key.scancode == SDL_SCANCODE_F11) {
             if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {
                 char err[256];
-                if (pc_video_set_fullscreen(v, !(SDL_GetWindowFlags(v->window) & SDL_WINDOW_FULLSCREEN), err, sizeof(err)) != 0) {
+                if (pc_video_set_fullscreen(v, !pc_video_fullscreen(v), err, sizeof(err)) != 0) {
                     fprintf(stderr, "pc_game: %s\n", err);
                 }
             }

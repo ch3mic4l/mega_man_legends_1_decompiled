@@ -10,6 +10,7 @@
 #include "gpucap.h"
 #include "gpu_soft.h"
 #include "hooks.h"
+#include "../features/options/options_screen.h"
 #include "loading.h"
 #include "runtime.h"
 #include "video.h"
@@ -29,6 +30,7 @@ struct PcFrontend {
     u32 perf_rows;
     PcAudioOut *audio;
     uint64_t last_present, last_cpu;
+    int fullscreen;          /* the window, as last seen */
     int unseen, blank;                                   /* the picture is black; for this many vblanks more */
 };
 
@@ -386,6 +388,16 @@ static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     }
 }
 
+/* F11 and the desktop change the window too: the row follows. A window that has not yet done what the row asked is no such change. */
+static void follow_fullscreen(PcFrontend *f) {
+    int now = pc_video_fullscreen(f->video);
+
+    if (now != f->fullscreen) {
+        f->fullscreen = now;
+        pc_option_set(PC_OPT_DISPLAY, now);
+    }
+}
+
 static void pump_window(PcFrontend *f) {
     if (pc_video_pump(f->video)) {
         printf("pc_game: window closed\n");
@@ -393,6 +405,7 @@ static void pump_window(PcFrontend *f) {
         /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
         exit(0);
     }
+    follow_fullscreen(f);
 }
 
 /* once per top of the game's frame loop, from the hooks: the dumps at a game moment. The display area is read as it is now: the loop top
@@ -445,6 +458,31 @@ static void show_overlay(PcFrontend *f) {
     pc_video_set_overlay(f->video, &card);
 }
 
+/* --- the display rows of the option table --- */
+
+static void on_display(int before, int now) {
+    char why[256];
+
+    (void)before;
+    if (pc_video_fullscreen(active->video) != now && pc_video_set_fullscreen(active->video, now, why, sizeof(why)) != 0) {
+        fprintf(stderr, "pc_game: %s\n", why);
+    }
+}
+
+static void on_picture(int before, int now) {
+    (void)before;
+    (void)now;
+    pc_video_set_picture(active->video, (PcUserFit)pc_option(PC_OPT_SCALING), (PcUserFilter)pc_option(PC_OPT_FILTER));
+}
+
+static void start_display_options(PcFrontend *f) {
+    f->fullscreen = pc_video_fullscreen(f->video);
+    pc_option_on_change(PC_OPT_DISPLAY, on_display);
+    pc_option_on_change(PC_OPT_SCALING, on_picture);
+    pc_option_on_change(PC_OPT_FILTER, on_picture);
+    on_picture(0, 0); /* --option may have said otherwise than the config the window was opened with */
+}
+
 /* once per counted vblank, from the clock */
 static void on_vblank(u32 vblank) {
     PcFrontend *f = active;
@@ -494,10 +532,10 @@ static void on_vblank(u32 vblank) {
         if (n != 0) {
             (void)pc_loading_draw(rgb, &w, &h, vblank);
         }
-        if (f->o.overlay_test_card || pc_timer_visible()) {
+        if (f->o.overlay_test_card || (pc_options_screen_overlay() == NULL && pc_timer_visible())) {
             show_overlay(f);
         } else {
-            pc_video_set_overlay(f->video, NULL);
+            pc_video_set_overlay(f->video, pc_options_screen_overlay());
         }
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
@@ -602,6 +640,7 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         if (f->video != NULL) pc_video_measure(f->video);
     }
     active = f;
+    if (f->video != NULL) start_display_options(f);
     atexit(shutdown_video);
     pc_clock_set_vblank_observer(on_vblank);
     pc_hooks_set_pass_observer(on_pass);

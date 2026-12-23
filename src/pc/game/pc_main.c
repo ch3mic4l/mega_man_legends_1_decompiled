@@ -10,7 +10,7 @@
  *             [--play-timer]
  *             [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...] [--save-pos X,Y,Z,ANG ...]
  *              [--save-car STAGE,AREA ...]]
- *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... | --list-options | --version
+ *             [--state-at MOMENT STATE SUB] [--option KEY=VALUE]... [--no-options-pages] | --list-options | --version
  *             [--support-at MOMENT] [--audio-wav FILE] [--no-audio]
  *
  * No arguments, or --play with other options, loads user settings and opens a window (docs/playing.md). --play --headless keeps
@@ -202,6 +202,7 @@
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/options/option_table.h"
+#include "../features/options/options_screen.h"
 #ifdef PC_GAME_LAUNCHER
 #include "../launcher/desktop_install.h"
 #include "../launcher/launcher.h"
@@ -345,8 +346,28 @@ static int usage(const char *why) {
                     "                [--save-car STAGE,AREA ...] (with --save-at: where the saved support car is parked)\n"
                     "                [--save-at MOMENT INDEX [--save-at ...] --save-card NAME [--save-card-from CARD] [--save-stage N ...] [--save-entry N ...]] [--state-at MOMENT STATE SUB]\n"
                     "                [--support-at MOMENT] [--audio-wav FILE] [--no-audio] [--spu-snaps LIST DIR] [--cd-timing off|cpu] [--stage-setup-charge | --no-stage-setup-charge]\n"
-                    "                [--option KEY=VALUE]... | --list-options | --version\n");
+                    "                [--option KEY=VALUE]... [--no-options-pages] | --list-options | --version\n");
     return 2;
+}
+
+/* the player's settings file and what it holds; NULL in a developer run, which keeps no settings */
+static PcUserConfig *kept_config;
+static const char *kept_config_path;
+
+/* the options pages closed: the rows changed there go into the file, those --option set for this run do not */
+static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
+    char err[512];
+
+    if (kept_config == NULL) return;
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        if (changed[i]) kept_config->options[i] = pc_option_stored((PcOptionId)i);
+    }
+    if (changed[PC_OPT_DISPLAY]) kept_config->fullscreen = pc_option_stored(PC_OPT_DISPLAY);
+    if (changed[PC_OPT_SCALING]) kept_config->fit = (PcUserFit)pc_option_stored(PC_OPT_SCALING);
+    if (changed[PC_OPT_FILTER]) kept_config->filter = (PcUserFilter)pc_option_stored(PC_OPT_FILTER);
+    if (pc_user_config_save(kept_config_path, kept_config, err, sizeof(err)) != 0) {
+        fprintf(stderr, "pc_game: the settings could not be saved: %s\n", err);
+    }
 }
 
 static void on_options_pass(void) {
@@ -358,6 +379,13 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (config != NULL && !given[i] && pc_option_in_config((PcOptionId)i)) {
             pc_option_set((PcOptionId)i, config->options[i]);
+        }
+    }
+    if (config != NULL) {
+        const int elsewhere[][2] = {{PC_OPT_DISPLAY, config->fullscreen}, {PC_OPT_SCALING, (int)config->fit}, {PC_OPT_FILTER, (int)config->filter}};
+
+        for (size_t i = 0; i < sizeof(elsewhere) / sizeof(*elsewhere); i++) {
+            if (!given[elsewhere[i][0]]) pc_option_set((PcOptionId)elsewhere[i][0], elsewhere[i][1]);
         }
     }
     if (!cd_timing_given) { /* --cd-timing fixes the timing of its run */
@@ -972,7 +1000,7 @@ int main(int argc, char **argv) {
     int show_timer = 0;
     int player = argc == 1, headless = 0, config_created = 0;
     int glyph_switch = 0;
-    int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0;
+    int option_given[PC_OPT_COUNT] = {0}, cd_timing_given = 0, options_pages = 1;
 
 #ifdef PC_GAME_LAUNCHER
     PcLauncherRequest launcher_request = PC_LAUNCHER_AUTO;
@@ -1113,6 +1141,8 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--trace-state") == 0) {
             trace_state = 1;
             pc_save_anywhere_trace(1);
+        } else if (strcmp(argv[i], "--no-options-pages") == 0) {
+            options_pages = 0; /* the Options screen as in 1.0, for comparisons */
         } else if (strcmp(argv[i], "--trace-sound") == 0) {
             trace_sound = 1;
         } else if (strcmp(argv[i], "--spu-snaps") == 0 && i + 2 < argc) {
@@ -1610,6 +1640,14 @@ int main(int argc, char **argv) {
     }
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
     pc_glyph_install(glyph_switch);
+    if (player) {
+        kept_config = &user_config;
+        kept_config_path = user_paths.config;
+    }
+    if (fe_opts.window) {
+        if (option_given[PC_OPT_DISPLAY]) fe_opts.fullscreen = pc_option(PC_OPT_DISPLAY);
+        else if (fe_opts.fullscreen) pc_option_set(PC_OPT_DISPLAY, 1);
+    }
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
@@ -1799,6 +1837,10 @@ int main(int argc, char **argv) {
     }
     if (pc_pad_phase_active()) {
         pc_hooks_set_pads_update(pc_pad_phase_before_sample);
+    }
+    if (options_pages) {
+        pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
+        atexit(pc_options_screen_close);
     }
     if (skip_cutscene) {
         skip_window = fe_opts.window;
