@@ -192,6 +192,7 @@ def control(source):
 def binaries(scene=None):
     """Every binary of the verdict run; with a scene's name only that scene's (no Kattelox observer, its own plants)."""
     plants = [name for name, (where, _) in elements.PLANT_SCENES.items() if (where == scene if scene else where not in SCENES)]
+    greens = [name for name, (where, _) in elements.GREEN.items() if where == scene]
     if sys.flags.optimize or Path("build/audit").exists() or Path("build/audit2").exists():
         raise RuntimeError("requires assertions and fresh MJS build")
     # Other tasks can land above N8 while its gate runs. Keep their changes
@@ -200,7 +201,7 @@ def binaries(scene=None):
         ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
         text=True).splitlines()]
     assert len(paths) == 13
-    saved = {p: p.read_bytes() for p in [*paths, KEYS, *NOTES, *map(Path, elements.PARTS)]}
+    saved = {p: p.read_bytes() for p in {*paths, KEYS, *NOTES, *map(Path, elements.PARTS), Path(elements.DROP_FILE)}}
     try:
         build("off")
         KEYS.write_text(KEYS.read_text() + """
@@ -215,8 +216,13 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
         audit = KEYS.read_text()
         other = audit.replace("\n#define N8_AUDIT\n", "\n#define N8_AUDIT\n#define N9_OTHER_ROUTE\n")
         assert other != audit
-        for name in ["audit2", *plants]:
-            KEYS.write_text(other if name == "audit2" else elements.plant(other, name))
+        for name in ["audit2", *greens, *plants]:
+            text = other if name == "audit2" or name in greens else elements.plant(other, name)
+            if name in elements.DROPS:
+                dropping = text.replace("\n#define N9_OTHER_ROUTE\n", "\n#define N9_OTHER_ROUTE\n#define N9_DROP_FIRST\n")
+                assert dropping != text
+                text = dropping
+            KEYS.write_text(text)
             build(name)
         KEYS.write_bytes(saved[KEYS])
         for p in NOTES:
@@ -371,7 +377,13 @@ def scene_run(name):
             [sys.executable, "tools/statecmp.py", "lines", f"build/scene-{name}-base.jev",
              f"build/scene-{name}-{binary}.jev"], check=True))
         print("scene-chain", name, binary, "passes", end, flush=True)
-    attempt("N9 " + name, lambda: elements.require_scenes(name, elements.require(output, name, measure=measuring)[0]))
+    dropped = None
+    for device in (d for d, (where, _) in elements.GREEN.items() if where == name):
+        _, run = leg(device, stdout=subprocess.PIPE)
+        print("scene-exit", name, device, run.returncode, flush=True)
+        dropped = attempt("N9 " + name + " " + device,
+                          lambda: elements.require_green(device, run.returncode, run.stdout, name))
+    attempt("N9 " + name, lambda: elements.require_scenes(name, elements.require(output, name, measure=measuring)[0], dropped))
     for plant in (p for p, (where, _) in elements.PLANT_SCENES.items() if where == name):
         _, planted = leg(plant, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         attempt("plant " + plant, lambda: elements.require_plant(plant, planted.returncode, planted.stdout, planted.stderr))

@@ -126,6 +126,9 @@ def test_observer_fits(tmp_path, monkeypatch):
     elements.observe(instrument)
     counts = {name: len(re.findall(r"^\s*audit_\w+\(", (tmp_path / "src/main" / name).read_text(), re.M)) for name in names}
     assert counts == {"game_states.c": 18, "model_tables.c": 5, "shadow.c": 4, "world_draw.c": 7}
+    # The dropped scene's device wraps the body shadow's declaration and call, once (elements.DROP).
+    assert (tmp_path / elements.DROP_FILE).read_text().count("if (!audit_drop()) {\n        PC_HOOK(key_part, 0);\n") == 1
+    assert elements.DROP_FILE in elements.PARTS
     # The observer's name of a place stands directly after the store's declaration of it and before the game's call,
     # with the same number: the two are written apart (PARTS by hand), and must still say the same.
     named = 0
@@ -246,14 +249,37 @@ def test_require_plant_and_scenes():
             elements.require_plant("count_identity", 2, stdout, stderr)
     full = {"retakes": 1, "shadow_pairs": 1, "queue_keyed": 1, "queue_pairs": 1, "many": 0, "first_gone": 1}
     for route in {where for where, _ in elements.PLANT_SCENES.values()}:
-        elements.require_scenes(route, full)
+        elements.require_scenes(route, full, full)
+    # The wrong-neighbour plant's scene is the dropped one: its figure comes from the first_dropped run, never from
+    # the unplanted run, and without that run the route is refused.
+    landing = elements.PLANT_SCENES["count_identity"][0]
+    assert elements.GREEN == {"first_dropped": (landing, "first_gone")} and set(elements.DROPS) == {"first_dropped", "count_identity"}
+    elements.require_scenes(landing, {**full, "first_gone": 0}, full)
+    for dropped in (None, {**full, "first_gone": 0}):
+        with pytest.raises(ValueError):
+            elements.require_scenes(landing, full, dropped)
+    # The dropped scene with the store as it is: green only with exit 0, on its own route, failures=0, no wrong pair,
+    # and the scene counted (first_gone) on named elements.
+    sites = "".join(f"site9 {s} drawn=0 joined=0 new=0 cut=0 " + " ".join(f"{r}=0/0" for r in elements.REASONS) + "\n"
+                    for s in elements.SITES)
+    def green(code=0, route=landing, **figures):
+        line = SUMMARY.format(pairs=0, failures=figures.pop("failures", 0))
+        for key, value in {"first_gone": 5, "named_keyed": 9, **figures}.items():
+            assert f" {key}=0" in line, key
+            line = line.replace(f" {key}=0", f" {key}={value}")
+        return elements.require_green("first_dropped", code, (sites + line + "\n").encode(), route)
+    assert green()["first_gone"] == 5
+    for bad in (dict(code=2), dict(route="attack"), dict(first_gone=0), dict(named_keyed=0), dict(wrong_pairs=1),
+                dict(failures=1)):
+        with pytest.raises(ValueError):
+            green(**bad)
     # Each route answers for its own plants' scenes, and only for those.
     for route, field, red in (("death", "retakes", True), ("death", "shadow_pairs", True), ("death", "queue_keyed", False),
                               ("kattelox", "queue_keyed", True), ("kattelox", "retakes", False),
-                              (elements.PLANT_SCENES["count_identity"][0], "first_gone", True), ("death", "first_gone", False),
+                              ("death", "first_gone", False),
                               ("boss", "queue_pairs", True), ("death", "queue_pairs", False)):
         try:
-            elements.require_scenes(route, {**full, field: 0})
+            elements.require_scenes(route, {**full, field: 0}, full)
             assert not red, (route, field)
         except ValueError:
             assert red, (route, field)

@@ -485,6 +485,17 @@ static void check9(int ok, int line) {
 }
 #define VERIFY9(x) check9(!!(x), __LINE__)
 
+/* A device of the game run's dropped scene (tests/interp_elements_game.py, DROP): in a binary built with
+ * N9_DROP_FIRST the st05 landing actor's body shadow is left out on every odd pass, so that an owner's first element
+ * goes while its later ones stay. In every other binary the game queues what it queues. */
+int audit_drop(void) {
+#ifdef N9_DROP_FIRST
+    return tick & 1;
+#else
+    return 0;
+#endif
+}
+
 void audit_step(const void *actor) {
     walker9 = actor;
     given9 = 0;

@@ -28,7 +28,20 @@ void audit_prim(const void *);
 void audit_shadow(unsigned, const unsigned char *, const unsigned char *, unsigned);
 void audit_element(unsigned, unsigned, const unsigned char *);
 void audit_model(unsigned, const unsigned char *, unsigned, unsigned, unsigned, const unsigned char *, const int *);
+int audit_drop(void);
 """
+# The st05 landing actor queues its body shadow under one flag (0x100) and its four part shadows under another (0x80).
+# The game's code sets and clears the two together (src/ovl/st05/stage_objects.c: 0x19E at the set-up, |= 0x180,
+# & 0xFE7F), so on a played route the first never goes while the others stay: the reviewed fault's own scene (a first
+# element gone, the later ones drawn) is made in the real scene by the observer's game C, which leaves the body shadow
+# out on every odd pass in the binaries of DROPS (audit_drop, N9_DROP_FIRST; in every other binary it changes nothing).
+DROP = ("        PC_HOOK(key_part, 0);\n        Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);\n",
+        "        if (!audit_drop()) {\n        PC_HOOK(key_part, 0);\n        Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);\n        }\n")
+DROP_FILE = "src/ovl/st05/stage_objects.c"
+# first_dropped: the store as it is, in the dropped scene: green, no wrong pair, and the scene is there (first_gone).
+# count_identity: the reviewed fault in the same dropped scene: red, with wrong pairs.
+GREEN = {"first_dropped": ("landing", "first_gone")}
+DROPS = ("first_dropped", "count_identity")
 STEP = re.compile(r"^(\s*)(PS1_FN\(ObjCallR?, .*\)\((\w+)\);)$", re.M)
 
 # Largest move of a joined element in one pass, in world units (the largest
@@ -163,6 +176,11 @@ def observe(instrument):
     if count != 9:
         raise ValueError(("pool walk calls", count))
     path.write_text(DECL + source[:first] + walks + source[last:])
+    drop = Path(DROP_FILE)
+    source = drop.read_text()
+    if source.count(DROP[0]) != 1:
+        raise ValueError(("the body shadow's two lines", source.count(DROP[0])))
+    drop.write_text(source.replace(*DROP))
     for name, calls in PARTS.items():
         instrument(Path(name), [(call, f'audit_part("{label}", {part});', 1) for call, label, part in calls])
     instrument(main/"model_tables.c", [
@@ -337,11 +355,26 @@ def require_plant(name, returncode, stdout, stderr):
     print("plant9", name, "red:", lines[0], "|", summary[0].split()[-1])
 
 
-# The route each plant runs on and the figure of that route's unplanted run that shows its scene is there: the fight
-# has no queued sprite, the Kattelox replay has (the first ones before pass 1600). count_identity needs an owner whose
-# first named element goes while a later one stays (first_gone): the shadows of the st05 attack actor.
+def require_green(device, returncode, stdout, route):
+    """A device of GREEN: the unplanted store in the dropped scene. The observer must stay green (no mismatch, no wrong
+    pair) and must have counted the scene the device is there to make. Returns the run's totals."""
+    where, field = GREEN[device]
+    if where != route or returncode:
+        raise ValueError(("the dropped scene's run failed", device, route, returncode))
+    totals = require(stdout, f"{route}/{device}", measure=False)[0]
+    if totals[field] <= 0 or totals["named_keyed"] <= 0:
+        raise ValueError(("the dropped scene is not there", device, field, totals[field], totals["named_keyed"]))
+    print("green9", device, "on", route, field, totals[field], "named_keyed", totals["named_keyed"],
+          "wrong_pairs", totals["wrong_pairs"], "failures", totals["failures"])
+    return totals
+
+
+# The route each plant runs on and the figure that shows its scene is there: the fight has no queued sprite, the
+# Kattelox replay has (the first ones before pass 1600). count_identity needs an owner whose first named element goes
+# while a later one stays (first_gone): the shadows of the st05 landing actor, with the body shadow dropped (DROP), so
+# its figure is read from the first_dropped run of the route, every other plant's from the route's unplanted run.
 PLANT_SCENES = {"shadows_swapped": ("death", "shadow_pairs"), "slot_rejoined": ("death", "retakes"),
-                "queue_record_shifted": ("kattelox", "queue_keyed"), "count_identity": ("attack", "first_gone"),
+                "queue_record_shifted": ("kattelox", "queue_keyed"), "count_identity": ("landing", "first_gone"),
                 "queue_shifted": ("boss", "queue_pairs")}
 WRONG_PAIR = ("count_identity",)
 # A plant that runs against the synthetic test only, and the figure that says a route holds its scene (None: the scene
@@ -350,9 +383,12 @@ SYNTHETIC_ONLY = {"many_forgotten": "many", "record_twice_forgotten": None, "dec
                   "twice_numbered": None, "kind_on": None, "ended_owner_refused": None}
 
 
-def require_scenes(route, totals):
-    """The plants need their scenes in the unplanted run of the same route."""
-    fields = [field for plant, (where, field) in PLANT_SCENES.items() if where == route]
+def require_scenes(route, totals, dropped=None):
+    """The plants need their scenes in the unplanted run of the same route (a plant of DROPS: in the route's
+    first_dropped run, whose totals are `dropped`)."""
+    fields = [(plant, field) for plant, (where, field) in PLANT_SCENES.items() if where == route]
+    if any(GREEN[d][0] == route for d in GREEN) != any(plant in DROPS for plant, _ in fields):
+        raise ValueError(("a dropped scene without its plant, or a plant of DROPS without its dropped scene", route))
     if PLANT_SCENES.keys() | SYNTHETIC_ONLY.keys() != PLANTS.keys() or PLANT_SCENES.keys() & SYNTHETIC_ONLY.keys():
         raise ValueError(("plants without a route", route))
     if route in LIMITS and not fields:
@@ -361,6 +397,11 @@ def require_scenes(route, totals):
         # The day a route holds the scene, the plant belongs in the game run: red until it is moved there.
         if field and totals[field] > 0:
             raise ValueError(("a synthetic-only plant has its scene on this route", name, route, field, totals[field]))
-    for field in fields:
-        if totals[field] <= 0:
+    for plant, field in fields:
+        figures = totals
+        if plant in DROPS:
+            if dropped is None:
+                raise ValueError(("no first_dropped run for a plant of the dropped scene", route, plant))
+            figures = dropped
+        if figures[field] <= 0:
             raise ValueError(("route has no scene for a planted fault", route, field))
