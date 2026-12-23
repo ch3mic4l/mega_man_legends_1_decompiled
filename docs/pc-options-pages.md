@@ -30,3 +30,7 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 Tests: `tests/test_options_menu.py` (the model over the real table), `tests/test_options_screen.py` (the running game, with and without the
 pages; needs the disc). Its twin test plays with random buttons from fixed seeds and never opens the screen: on every pass the game's memory and the
 picture on show must be the same with the pages and with `--no-options-pages`. `MML_TWIN_PASSES=16000` makes the runs longer.
+
+`tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
+words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each
+option acts when on and does not when off. `python tests/test_options_live.py FOLDER SCRIPT...` plays a script of your own and prints what it saw.
