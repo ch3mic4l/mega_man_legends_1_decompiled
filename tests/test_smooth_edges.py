@@ -320,11 +320,20 @@ def test_a_moment_that_is_not_captured_fails(monkeypatch, tmp_path):
     def run(program, timeout, log, args):
         scn = Path(args[args.index("--dump-gpu-at") + 2])
         assert "--exit-after-dumps" in args     # game_run.run gives no bound of its own: without one the game plays on until the timeout
+        assert args[args.index("--audio-wav") + 1] == str(scn.with_suffix(".wav"))      # GAME OVER does not end without a sound sink
         if "fight" in scn.name:
             scn.write_bytes(b"x")
         return "game-over" not in scn.name, "said"
     monkeypatch.setattr(se.sp.game_run, "run", run)
     assert se.moments(A)[0] == ["death-game-over: no capture at pass:2900 (said)", "death-title: no capture at pass:6900 (said)"]
+
+
+def test_two_moments_with_one_picture_fail():
+    a, b = np.zeros((2, 2, 3), np.uint8), np.zeros((2, 2, 3), np.uint8)
+    b[1, 1, 2] = 1      # the nearest other picture: one channel of one pixel, one off
+    show = {"over": a, "title": a.copy(), "fight": b}
+    assert se.same_pictures(["fight", "over"], show.get) == []
+    assert se.same_pictures(["fight", "over", "title"], show.get) == ["title: the same picture as over: the game never got to this moment"]
 
 
 def test_play_scripts_exist():

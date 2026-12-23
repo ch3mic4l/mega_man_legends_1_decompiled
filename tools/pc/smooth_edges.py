@@ -19,7 +19,8 @@ pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage s
             * something changed: a picture with a scene in it that is the same on and off is a failure.
           --sheets DIR (outside the checkout: game output): the picture sheets for people.
 moments   the same rules, without the comparison with BASE, on captures made here at other moments (MOMENTS below: the save screen's pages,
-          a fight, the game over, the title after it, the shop's choice and list, a START page, indoors).
+          a fight, the game over, the title after it, the shop's choice and list, a START page, indoors. Two of them that show one
+          picture are a failure: a moment was not reached.
 states    pc_game headless, one run from power-on and one per card (scale_play.py's groups): the original renderer against the Vulkan
           one at each scale with the option on, and one run with the option switched at 7 random vblanks. THE DEFINITION: with the
           same input every pass has the same game RAM, and the RAM hash chain and the sound are the same. No exception.
@@ -560,6 +561,19 @@ def play_group(a, program, name, g):
     return problems + got, report + more
 
 
+def same_pictures(names, picture):
+    """Two moments of one part of the game that show the same picture: the game stood still and one of them was never reached. (The
+    title after a GAME OVER was once a second capture of GAME OVER.)"""
+    seen, problems = {}, []
+    for n in names:
+        p = picture(n)
+        key = (p.shape, p.tobytes())
+        if key in seen:
+            problems.append(f"{n}: the same picture as {seen[key]}: the game never got to this moment")
+        seen.setdefault(key, n)
+    return problems
+
+
 def moments(a):
     """judge_pictures on captures of its own: each a run of pc_game that ends at the moment."""
     program = game_program(a)
@@ -577,7 +591,8 @@ def moments(a):
         name, spec, script, card_opts = job
         ok, msg = sp.game_run.run(program, a.timeout, dest / f"{name}.log",
                                   [*sp.game_run.disc_args(a.cue, []), *card_opts, "--press-file", str(script),
-                                   "--dump-gpu-at", spec, str(dest / f"{name}.scn"), "--gpu-lead", "3", "--exit-after-dumps"])
+                                   "--dump-gpu-at", spec, str(dest / f"{name}.scn"), "--gpu-lead", "3", "--exit-after-dumps",
+                                   "--audio-wav", str(dest / f"{name}.wav")])      # without a sound sink GAME OVER never ends
         return [] if ok and (dest / f"{name}.scn").is_file() else [f"{name}: no capture at {spec} ({msg})"]
     names = [j[0] for j in jobs]
     with ThreadPoolExecutor(a.jobs) as pool:
@@ -590,6 +605,7 @@ def moments(a):
         logs = list(pool.map(lambda t: harness(tip, dest, *t, [dest / f"{n}.scn" for n in names]), todo))
     print(logs[0], end="")
     problems, report = judge_pictures(lambda name: read_pnm(dest / name), names, base=False)
+    problems += same_pictures(names, lambda n: read_pnm(dest / f"{n}-1-1.ppm"))
     print("\n".join(report))
     if a.sheets:
         contact_sheet(sheets_dir(a) / f"moments-{'-'.join(a.group or MOMENTS)}.png", names, lambda n: read_pnm(dest / f"{n}-2-2.ppm"),
