@@ -6,12 +6,12 @@
 #include <stdint.h>
 
 /* N7 camera capture (docs/design-2.0/interpolation.md, "Camera fallback").
- * Honor camera_reset first. Beyond 1024 world units or 96 turn units show
- * the new pass unchanged, including fast flicks. Object limit provisional. */
+ * Honor camera_reset first. Beyond 1393 world units or 1488 turn units show
+ * the new pass unchanged. Object limit provisional. */
 enum {
-    PC_INTERP_EYE_LIMIT = 1024,
+    PC_INTERP_EYE_LIMIT = 1393,
     PC_INTERP_OBJECT_LIMIT = 1024,
-    PC_INTERP_TURN_LIMIT = 0x60
+    PC_INTERP_TURN_LIMIT = 1488
 };
 
 typedef struct {

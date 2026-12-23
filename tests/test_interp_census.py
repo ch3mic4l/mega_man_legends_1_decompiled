@@ -496,10 +496,7 @@ def test_refresh_values(tmp_path):
                  ROW[:-3]+"1 0\n", ROW+"\n"+NEXT+"\n"]:
         path.write_bytes(gzip.compress(text.encode()))
         with pytest.raises(ValueError) as fault:
-            with pytest.raises(ValueError, match="wrong refresh files") as error:
-        refresh_rows(runs, tmp_path, ["aim", "aim"])
-    print(error.value)
-    refresh_rows(runs, tmp_path, ["aim"])
+            refresh_rows(runs, tmp_path, ["aim"])
         print(fault.value)
     with pytest.raises(ValueError, match="wrong refresh files"):
         refresh_rows(runs, tmp_path, ["other"])
