@@ -10,6 +10,7 @@ import subprocess
 
 ROOT = Path("src/pc")
 BUILD = Path("build/pc")
+FRAMES = 1600
 DRIVER = """
     static unsigned tick, seed = 71237;
     focused = true;
@@ -32,22 +33,47 @@ void watch_pass(void);
 void watch_pass(void) {
     unsigned t = pc_hooks_frames_completed();
     int slot = atoi(getenv("SLOT"));
-    if (slot == 2 && t == 1348) {
-        FILE *f = fopen("build/us/ovl/shl_02.bin", "rb");
-        if (!f || fread(PS1_P(u8, PS1_OVL_WINDOW_FIRST), 1, 4096, f) != 4096 ||
-            fgetc(f) != EOF || fclose(f)) abort();
+    if (slot == 2 && t == 1248) {
+        extern void Stage_sync_player_sounds(void);
         PLW_U8(0x170) = PLW_U8(0x172) = 2;
+        Stage_sync_player_sounds();
         PLW_U8(0x44F) = 1;
         PLW_U8(0x50A) = 200;
         PLW_U8(0x50B) = 0;
     }
-    if (getenv("DRAW")) pc_crosshair_capture();
+    if (slot == 2 && t >= 1388 && t < 1420)
+        fprintf(stderr, "ATTACK %u slot=%u flags=%u allowed=%u frame=%u phase=%u ammo=%u held=%u\n",
+                t, PLW_U8(0x170), PLW_U8(0x174), PLW_U8(0x175), PLW_U8(0x100),
+                PLW_U8(0x178), PLW_U8(0x50A), PLW_U8(0x11D));
+    if (getenv("DRAW")) {
+        pc_crosshair_capture();
+        if (t >= 1349) {
+            Mark saved[2];
+            memcpy(saved, marks, sizeof(saved));
+            stale_camera = 1;
+            pc_crosshair_capture();
+            stale_camera = 0;
+            PcOverlay bad;
+            pc_overlay_clear(&bad, NULL);
+            pc_crosshair_draw(&bad, D_80098934[0] == PS1_A(&Display_buffers[1]));
+            if (bad.count == 4) {
+                PcOverlayRect rect, full = {0,0,320,240};
+                pc_overlay_item_rect(&bad.item[2], &full, &rect);
+                fprintf(stderr, "FAULT %u %d %d\n", t, rect.x+rect.w/2, rect.y+rect.h/2);
+            }
+            memcpy(marks, saved, sizeof(saved));
+        }
+        memcpy(&previous_view, MEMMAP_PTR(SCRATCHPAD(8)), sizeof(previous_view));
+        memcpy(previous_view.t, MEMMAP_PTR(SCRATCHPAD(0x30)), sizeof(previous_view.t));
+    }
     unsigned long long h = 14695981039346656037ULL;
     for (size_t i = 0; i < sizeof(ps1ram); i += 8) {
         unsigned long long word;
         memcpy(&word, ps1ram + i, 8);
         h = (h ^ word) * 1099511628211ULL;
     }
+    extern unsigned shot_count;
+    if (t == FRAMES_END) fprintf(stderr, "TOTAL %u\n", shot_count);
     fprintf(stderr, "STATE %u %llx\n", t, h);
     if (!getenv("DRAW") || t < 1349) return;
     PcOverlay list;
@@ -91,8 +117,18 @@ def build():
     aim = ROOT / "features/aim/crosshair.c"
     patch(inp, "void pc_input_pass(void) {", "#include <stdlib.h>\nvoid pc_input_pass(void) {" + DRIVER)
     patch(main, "    pc_crosshair_capture();", "    extern void watch_pass(void);\n    watch_pass();")
+    patch(aim, "static Mark marks[2];",
+          "static Mark marks[2];\nstatic MATRIX previous_view;\nstatic int stale_camera;")
+    patch(aim, "    double world[3], camera[3];",
+          "    if (stale_camera) { view = &previous_view; translation = view->t; }\n"
+          "    double world[3], camera[3];")
+    spawn = Path("src/main/nearobj_slots.c")
+    patch(spawn, "void Player_start_hit_effect(SVECTOR *vec,",
+          "unsigned shot_count;\nvoid Player_start_hit_effect(SVECTOR *vec,")
+    patch(spawn, "        *(s16 *)(fx + 0x1A) = side;",
+          "        shot_count++;\n        *(s16 *)(fx + 0x1A) = side;")
     with aim.open("a") as out:
-        out.write(PROBE)
+        out.write(PROBE.replace("FRAMES_END", str(FRAMES)))
     subprocess.run(["ninja", "-j4", "-f", "build/pc/build.ninja", "build/pc/pc_game"], check=True)
 
 
@@ -100,7 +136,10 @@ def replay(slot, draw):
     start = 1351 if slot == 1 else 1384
     route = BUILD / "shots.press"
     source = Path("config/pc_play_death.press").read_text()
-    route.write_text(source.split(f"pass:{1351 if slot == 1 else 2401} ")[0])
+    marker = f"pass:{1351 if slot == 1 else 1363} "
+    if source.count(marker) != 1:
+        raise ValueError(f"missing or repeated route cutoff {marker}")
+    route.write_text(source.split(marker)[0])
     log = BUILD / f"shot-{slot}-{draw}.log"
     env = dict(os.environ, SLOT=str(slot), START=str(start))
     env.pop("DRAW", None)
@@ -108,8 +147,8 @@ def replay(slot, draw):
         env["DRAW"] = "1"
     button = "SQUARE" if slot == 1 else "TRIANGLE"
     with log.open("w") as out:
-        cmd = ["build/pc/pc_game", "--chd", "disks/us/MEGAMAN_LEGENDS.chd", "--frames", "1920",
-               "--aim-2.0", "--press-file", str(route), "--press", f"pass:{start+5}", button + ",480"]
+        cmd = ["build/pc/pc_game", "--chd", "disks/us/MEGAMAN_LEGENDS.chd", "--frames", str(FRAMES),
+               "--aim-2.0", "--press-file", str(route), "--press", f"pass:{start+5}", button + ",180"]
         proc = subprocess.run(cmd, stdout=out, stderr=out, env=env)
     lines = log.read_text().splitlines()
     if proc.returncode:
@@ -120,9 +159,9 @@ def replay(slot, draw):
 
 def chain(lines):
     rows = [line.split()[1:] for line in lines if line.startswith("STATE ")]
-    if not rows or int(rows[0][0]) > 1 or int(rows[-1][0]) < 1850:
+    if len(rows) != FRAMES + 1:
         raise ValueError("incomplete pass history")
-    for i, (t, h) in enumerate(rows, int(rows[0][0])):
+    for i, (t, h) in enumerate(rows):
         if int(t) != i or not int(h, 16):
             raise ValueError(f"missing pass {i}")
     return rows
@@ -144,8 +183,16 @@ def project(view, point):
 
 
 def measure(lines, slot):
-    views, marks, shots = {}, {}, {}
+    views, marks, shots, faults = {}, {}, {}, {}
+    totals = []
     for line in lines:
+        if line.startswith("TOTAL "):
+            totals.append(int(line[6:]))
+        if line.startswith("FAULT "):
+            t, x, y = map(int, line.split()[1:])
+            if t in faults:
+                raise ValueError(line)
+            faults[t] = x, y
         if line.startswith("VIEW "):
             t, count, *data = map(int, line.split()[1:])
             if t in views or count not in (0, 4) or len(data) != (18 if count else 16):
@@ -158,6 +205,11 @@ def measure(lines, slot):
             if (t,k) in shots or len(data) != 6:
                 raise ValueError(line)
             shots[t,k] = phase, age, data
+    if list(views) != list(range(1349, FRAMES+1)):
+        raise ValueError("missing camera pass")
+    launches = sum(phase == 0 for phase, _, _ in shots.values())
+    if totals != [launches]:
+        raise ValueError(f"launch count {launches} disagrees with spawn hook {totals}")
     errors, stale, directions = [], [], set()
     for (t,k), (phase, _, spawn) in shots.items():
         if phase:
@@ -172,7 +224,7 @@ def measure(lines, slot):
         truth = project(views[t], end)
         error = math.dist(truth, marks[t])
         errors.append(error)
-        stale.append(math.dist(project(views[t-1], end), marks[t]))
+        stale.append(math.dist(truth, faults[t]))
         directions.add(tuple(row[3:]))
         print("launch", slot, t, row[:3], row[3:], steps, marks[t], "error %.3f stale %.3f" % (error, stale[-1]))
     if len(directions) < 6:
@@ -196,6 +248,18 @@ if __name__ == "__main__":
             print("planted state:", exc)
         else:
             raise ValueError("missed state change")
+        for prefix, check in (("STATE ", chain), ("VIEW ", lambda rows: measure(rows, slot)),
+                              ("SHOT ", lambda rows: measure(rows, slot))):
+            missing = on.copy()
+            index = next(i for i, line in enumerate(on) if line.startswith(prefix) and
+                         (prefix != "SHOT " or line.split()[3] == "0"))
+            del missing[index]
+            try:
+                check(missing)
+            except ValueError as exc:
+                print("planted omission", prefix, exc)
+            else:
+                raise ValueError(f"accepted missing {prefix}row")
         runs.append((on, slot))
     results = [measure(lines, slot) for lines, slot in runs]
     peak = max(max(errors) for errors, _ in results)
