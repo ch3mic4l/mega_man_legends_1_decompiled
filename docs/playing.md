@@ -200,9 +200,9 @@ l2=left_trigger
 | `[launcher]` | `recent6` | Sixth recent disc path. Empty by default. |
 | `[launcher]` | `recent7` | Seventh recent disc path. Empty by default. |
 | `[launcher]` | `recent8` | Eighth recent disc path. Empty by default. |
-| `[mouse]` | `sensitivity` | Integer 10–500, in percent; default 100. Mouse look. No feature uses it yet. |
+| `[mouse]` | `sensitivity` | Integer 10–500, in percent. Base mouse speed for 2.0, default 100. |
 | `[mouse]` | `invert_y` | 0 (default) or 1 to swap up and down for mouse look. |
-| `[gamepad]` | `stick_sensitivity` | Integer 10–500, in percent; default 100. Right-stick look. No feature uses it yet. |
+| `[gamepad]` | `stick_sensitivity` | Integer 10–500, in percent. Base right stick speed for 2.0, default 100. |
 | `[gamepad]` | `stick_invert_y` | 0 (default) or 1 to swap up and down for right-stick look. |
 | `[options]` | see below | The options below. |
 
@@ -223,6 +223,11 @@ such section and works unchanged.
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
+| `controls.scheme` | `1.0` / `2.0` | `1.0` | Choose original controls or aim with the mouse or right stick. |
+| `controls.mouse_sensitivity` | 1–10 | 5 | Each step is 20% of your base mouse speed in 2.0. |
+| `controls.stick_sensitivity` | 1–10 | 5 | Each step is 20% of your base right stick speed in 2.0. |
+| `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
+| `game.run_and_shoot` | `off` / `on` | `off` | Keep moving while firing the buster in either scheme. |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. It softens text and menus too and uses more of the processor, most of all in a large window. |
 | `game.fast_loading` | `off` / `on` | `off` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
 | `game.play_timer` | `off` / `on` | `off` | Show elapsed time at bottom right, including time in START and excluding loads. It hides while text is on screen. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
@@ -246,12 +251,22 @@ or `Up`. Gamepad values are SDL mapping names, such as `a`, `b`, `x`, `y`, `back
 `south`, `east`, `west`, `north` and the axes `left_trigger`, `right_trigger` also work. `none` disables a
 binding. Escape and F11 are reserved for the window.
 
-The same keys work in `[mouse]`, where no button is bound by default. Mouse values are `left`, `middle`, `right`,
-`x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.
-A mouse binding adds to the keyboard and gamepad ones. For example, `square=left` under `[mouse]`.
+The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
+Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
+to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
+Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
+For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
 
-All three sections also take `ok`, the button that 2.0's own prompts will ask for (no feature uses it yet). Without it,
-OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
+The same keys work in `[mouse]`, where 1.0 has no default bindings. Mouse values are `left`, `middle`, `right`,
+`x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.
+A mouse binding adds to the keyboard and gamepad ones. Assigning `triangle=left` replaces the default left-click shot.
+Set `square=none` to remove the mouse shot. Changing either L2 or R2 on the mouse breaks their default pairing.
+Each scheme checks your bindings against its own defaults. If a swap would leave a keyless button, the game
+ignores the conflicting line for that scheme. OK can share Cross's key.
+
+All three sections also take `ok` for prompts. In 2.0 the mouse OK button (left by default) presses Cross in
+menus, questions and dialogue that takes control. During radio messages you can still move, shoot and hold lock-on.
+Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
 The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file. Its other cells show
 the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.
 
