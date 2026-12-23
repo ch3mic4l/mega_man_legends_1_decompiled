@@ -2,7 +2,7 @@
 #include "frontend.h"
 #include "../features/fast_loading.h"
 #include "../features/timer_display.h"
-
+#include "../features/render_scale.h"   /* on this line: the lines below are named in docs/design-2.0/renderer-plan.md */
 #include "cd_drive.h"
 #include "clock.h"
 #include "display.h"
@@ -430,6 +430,52 @@ static void show_overlay(PcFrontend *f) {
     pc_video_set_overlay(f->video, &card);
 }
 
+/* --dump-shown: the window's pixels as a binary PPM */
+typedef struct {
+    const u8 *rgba;
+    u32 w, h;
+} Shown;
+NATIVE_ONLY(Shown);
+
+static int fill_shown(FILE *out, void *user, char *err, size_t err_size) {
+    const Shown *s = user;
+    u32 i;
+
+    fprintf(out, "P6\n%u %u\n255\n", (unsigned)s->w, (unsigned)s->h);
+    for (i = 0; i < s->w * s->h; i++) {
+        fwrite(s->rgba + (size_t)i * 4, 1, 3, out);
+    }
+    if (ferror(out)) {
+        set_err(err, err_size, "the picture could not be written");
+        return -1;
+    }
+    return 0;
+}
+
+/* after the present of `vblank`: the --dump-frame destinations of that vblank get the window as it was just shown */
+static void dump_shown(PcFrontend *f, u32 vblank) {
+    char err[256];
+    int i;
+
+    for (i = 0; i < f->o.ndumps; i++) {
+        if (!f->o.dump_is_moment[i] && !f->done[i] && f->o.dump_vblank[i] == vblank) {
+            Shown s = {NULL, 0, 0};
+
+            f->done[i] = 1;
+            s.rgba = pc_video_shown(f->video, &s.w, &s.h);
+            if (s.rgba == NULL) {
+                ps1_fatal("--dump-shown: the window's picture of vblank %u was not shown through Vulkan", vblank);
+            }
+            if (pc_frametarget_write_with(&f->target[i], fill_shown, &s, err, sizeof(err)) != 0) {
+                ps1_fatal("--dump-frame %u: %s", vblank, err);
+            }
+            printf("pc_game: dumped the window of vblank %u (%ux%u, scale %u) to %s\n", vblank, (unsigned)s.w, (unsigned)s.h,
+                   (unsigned)pc_video_direct(f->video), f->target[i].path);
+            fflush(stdout);
+        }
+    }
+}
+
 /* once per counted vblank, from the clock */
 static void on_vblank(u32 vblank) {
     PcFrontend *f = active;
@@ -438,8 +484,9 @@ static void on_vblank(u32 vblank) {
     int i;
     uint64_t cpu = f->perf ? stamp(CLOCK_THREAD_CPUTIME_ID) : 0, draw_begin = 0;
 
+    pc_render_scale_frame(vblank);      /* the frame edge: a change of the renderer's scale is made before anything reads the picture */
     pc_display_area(&area);
-    for (i = 0; i < f->o.ndumps; i++) {
+    for (i = 0; i < f->o.ndumps && !pc_render_scale_dump_shown(); i++) {
         if (!f->o.dump_is_moment[i] && !f->done[i] && f->o.dump_vblank[i] == vblank) {
             f->done[i] = 1;
             if (pc_frametarget_write(&f->target[i], gpu_select_vram(), &area, err, sizeof(err)) != 0) {
@@ -471,9 +518,15 @@ static void on_vblank(u32 vblank) {
         }
         pump_window(f);
         u32 w = area.w, h = area.h;
+        int game_picture = n != 0 && !area.depth24 && !area.blank && pc_render_scale_direct();
 
-        if (n != 0) {
-            (void)pc_loading_draw(rgb, &w, &h, vblank);
+        if (n != 0 && pc_loading_draw(rgb, &w, &h, vblank)) {
+            game_picture = 0;       /* the start-up text is a picture of ours, from memory */
+        }
+        if (game_picture) {         /* the Vulkan renderer's own picture: from the graphics device, at its scale (video.h) */
+            const PcVideoArea at = {area.x, area.y};
+
+            pc_video_set_area(f->video, &at);
         }
         if (f->o.overlay_test_card || pc_timer_visible()) {
             show_overlay(f);
@@ -483,6 +536,12 @@ static void on_vblank(u32 vblank) {
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
             ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
+        }
+        if (game_picture) {
+            pc_render_scale_shown(pc_video_direct(f->video));
+        }
+        if (pc_render_scale_dump_shown()) {
+            dump_shown(f, vblank);
         }
     }
     if (f->perf) {
@@ -558,9 +617,19 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             return NULL;
         }
     }
+    if (pc_render_scale_dump_shown() && !o->window) {
+        snprintf(err, err_size, "--dump-shown needs --window");
+        free(f);
+        return NULL;
+    }
     if (o->window) {
         char why[256];
 
+        pc_video_prefer_vulkan(pc_render_scale_direct());   /* the Vulkan renderer's picture stays on the graphics device */
+        pc_video_keep_shown(pc_render_scale_dump_shown());
+        if (getenv("MML_SCALE_KEYS") != NULL) {             /* developer keys: F9 and F10, one scale down and up */
+            pc_video_scale_keys(pc_render_scale_step);
+        }
         f->video = pc_video_open_player(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen, why, sizeof(why));
         if (f->video == NULL) {
             snprintf(err, err_size, "--window: %s", why);

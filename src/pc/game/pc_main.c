@@ -1579,7 +1579,7 @@ int main(int argc, char **argv) {
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
-    if (fe_opts.scale != 0 && !fe_opts.window) {
+    if (fe_opts.scale != 0 && !fe_opts.window && !pc_render_scale_headless()) {
         return usage("--scale needs --window");
     }
     if (fe_opts.nlate > 0 && !fe_opts.window) {

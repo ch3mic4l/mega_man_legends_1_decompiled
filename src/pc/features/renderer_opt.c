@@ -71,6 +71,7 @@ static void start(void) {
 void pc_renderer_opt_args(int *argc, char **argv) {
     int in, out = 1, seen = 0;
 
+    pc_render_scale_args(argc, argv);
     for (in = 1; in < *argc; in++) {
         const char *value;
         unsigned long number;
@@ -103,4 +104,5 @@ void pc_renderer_opt_args(int *argc, char **argv) {
     argv[out] = NULL;
     *argc = out;
     start();
+    pc_render_scale_start();
 }
