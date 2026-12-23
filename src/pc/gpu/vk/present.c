@@ -1270,6 +1270,14 @@ static int make_layout(VkPresent *p) {
 
 /* the pass that draws the game's picture into `pic` (from_vram): nothing is kept of what was there, a shader reads it after */
 static int make_picture_pass(VkPresent *p, VkFormat format, VkRenderPass *pass) {
+    /* Order both layout transitions with the fragment shaders that sample this
+     * target. In particular RCAS reads EASU in this same command buffer. */
+    const VkSubpassDependency deps[] = {
+        {VK_SUBPASS_EXTERNAL, 0, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+         VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, 0},
+        {0, VK_SUBPASS_EXTERNAL, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+         VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT, 0},
+    };
     VkAttachmentDescription att;
     VkAttachmentReference ref;
     VkSubpassDescription sub;
@@ -1296,6 +1304,8 @@ static int make_picture_pass(VkPresent *p, VkFormat format, VkRenderPass *pass) 
     ci.pAttachments = &att;
     ci.subpassCount = 1;
     ci.pSubpasses = &sub;
+    ci.dependencyCount = 2;
+    ci.pDependencies = deps;
     if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, pass), "vkCreateRenderPass")) {
         *pass = VK_NULL_HANDLE;
         return 0;
@@ -1499,9 +1509,6 @@ static Shown enlarge(VkPresent *p, Shown in, const VkPresentRect *at) {
     vkCmdPushConstants(p->cmd, p->layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
     vkCmdDraw(p->cmd, 4, 1, 0, 0);
     vkCmdEndRenderPass(p->cmd);
-    image_barrier(p, f->image, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                  VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                  VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
     return (Shown){f->set, w, h};
 }
 
