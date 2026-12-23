@@ -1064,6 +1064,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-jobfacts20afix2 r1: tools/mjs/reportlint_job.py, tests/test_reportlint_inputs.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-gatecut20a r1: tools/commitgate.py, tests/test_commitgate.py: cap commitgate snapshot logs and fail closed on cut logs (local test: lane tip (orchestrator)) | released |
 | lane4 | m7-gatecut20afix1 r1: m7-gatecut20afix1 r1: tools/commitgate.py, tests/test_commitgate.py: refuse green attribution from cut logs (local test: lane tip (orchestrator)) | released |
+| evid-name | m7-evidnamep3afix1 r1: tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md; local test: lane tip (orchestrator); tools/pytestargs.py | released |
+| lane4 | m7-evidnamep3a r1: tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md | released |
+| evid-name | m7-evidnamep3afix2 r1: tools/pytestargs.py, tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
+| evid-name | m7-evidnamep3afix3 r1: tools/pytestargs.py, tests/test_filenames.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
