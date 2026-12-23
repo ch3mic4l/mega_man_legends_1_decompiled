@@ -17,13 +17,13 @@ ROOT = re.compile(
     r"CAMW4|OW(?=\(0x))\b")
 WRITE = re.compile(r"(?<![=!<>])=(?!=)|\+\+|--|<<=|>>=")
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
-OTHER = re.compile(r"(?:->|Camera_work\.)(?:mode|state|follow_state|lock|transition|ticks|"
-                   r"f00|f03|f04|f18|homeLift|probe[XYZ]|blendWeight)\b|"
-                   r"\bD_800A395[89A-F]\b|\bD_800A396[0-3]\b|\bD_800A3970\b")
+CONTROL = re.compile(r"(\w+)(?:->|\.)(?:mode|state|follow_state|lock|transition|ticks|"
+                   r"f00|f03|f04|f18|homeLift|probe[XYZ]|blendWeight)\b")
+OTHER = re.compile(r"\bD_800A395[89A-F]\b|\bD_800A396[0-3]\b|\bD_800A3970\b")
 
 
 def destinations(source):
-    aliases = set()
+    aliases = {}
     clean = COMMENT.sub(lambda m: " " + "\n"*m[0].count("\n"), source)
     for number, raw in enumerate(clean.splitlines(), 1):
         line = raw.strip()
@@ -45,7 +45,8 @@ def destinations(source):
             continue
         binding = re.fullmatch(r"\w+\s+\*(\w+)\s*=\s*(.+);", line)
         if binding and (ROOT.search(binding[2]) or any(re.search(rf"\b{k}\b", binding[2]) for k in aliases)):
-            aliases.add(binding[1])
+            aliases[binding[1]] = any(re.search(rf"\b{k}\b", binding[2])
+                                      for k in ["Camera_work", *[a for a in aliases if aliases[a]]])
             continue
         for stmt in line.split(";"):
             copy = re.match(r"\s*(?:memcpy|memset|memmove|bzero|Memory_range_zero)\s*\(([^,]+),", stmt)
@@ -59,6 +60,9 @@ def destinations(source):
             else:
                 continue
             if not (ROOT.search(lhs) or any(re.search(rf"\b{k}\b", lhs) for k in aliases)):
+                continue
+            member = CONTROL.search(lhs)
+            if member and (member[1] == "Camera_work" or aliases.get(member[1])):
                 continue
             if OTHER.search(lhs) or "camera + 0xC0" in lhs:
                 continue
