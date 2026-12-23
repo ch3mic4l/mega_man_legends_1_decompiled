@@ -8,6 +8,8 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import configure_pc  # noqa: E402
@@ -211,15 +213,26 @@ COARSE_RE = re.compile(r"\b(Box|Span|Patch)\b|TOL_|PATCHES|JOURNAL_|s\.every|pat
 DEFINITION_RE = re.compile(r"^(?:static )?[A-Za-z_][A-Za-z0-9_ ]*[ *]([a-z_0-9]+)\([^;]*$")
 
 
+# What the rule's reader accepts at file scope (a line whose first character is not white space, `#`, `/`, `*` or `}`): a function's
+# definition (its first line, the return type and the name on it); a declaration or statement that ends in `;`, with or without a
+# comment after it; the opening line of a struct, enum or table (it ends in `{` and holds no parenthesis). Any other line is
+# `unparsed` and fails: a definition the reader does not know could hold a decision nobody listed.
+FILE_SCOPE_RE = re.compile(r"^[^\s#/*}]")
+STATEMENT_RE = re.compile(r";\s*(/\*.*\*/)?$")
+
+
 def coarse_functions(source):
-    """The functions of a C file (K&R braces, definitions at column 0) whose body holds a word of COARSE_RE, in order."""
+    """The functions of a C file (definitions at column 0, closed by `}` at column 0) whose body holds a word of COARSE_RE, in
+    order. A file-scope line of no known form raises (`unparsed`): it is never passed over."""
     found, name = [], None
-    for line in source.splitlines():
+    for number, line in enumerate(source.splitlines(), 1):
         m = DEFINITION_RE.match(line)
         if m and not line.startswith(("typedef", "#")):
             name = m.group(1)
         elif line == "}":
             name = None
+        elif FILE_SCOPE_RE.match(line) and not STATEMENT_RE.search(line) and not (line.endswith("{") and "(" not in line):
+            raise AssertionError(f"unparsed: line {number}: {line}")
         if name is not None and COARSE_RE.search(line) and name not in found:
             found.append(name)
     return found
@@ -249,6 +262,36 @@ def test_the_list_of_coarse_decisions_sees_a_new_one():
     assert found[-1] == "new_guess" and "new_guess" not in listed_functions(text("docs/design-2.0/renderer-plan.md"))
     # and one that decides by none of them is not listed
     assert "sext11" not in found and "env_step" not in found
+
+
+@pytest.mark.parametrize("form,want", [
+    ("static int one_line(const u32 *w) {\n    Box b;\n\n    return b.w != 0;\n}\n", ["one_line"]),
+    ("static int two_lines(const u32 *w, u32 count,\n                     u32 *out) {\n    Box b;\n\n    return b.w != 0;\n}\n", ["two_lines"]),
+    ("static int brace_below(const u32 *w)\n{\n    Box b;\n\n    return b.w != 0;\n}\n", ["brace_below"]),
+    ("static u16 store[4];          /* a Box (no decision: not in a function) */\nstatic int after(void);\n", []),
+    ("typedef struct {\n    Box box;\n} Holder;\n\nstatic struct {\n    Span span;\n} t;\n", []),
+    ("#define TOL_NEW 3u\n/* a Box */\n", []),
+])
+def test_the_reader_of_the_list_knows_each_file_scope_form(form, want):
+    """One case per accepted form: a definition on one line, one with its parameters on two, one with its brace below; a
+    declaration with a comment after it and a prototype; a struct's opening and closing lines; a preprocessor line and a comment."""
+    assert coarse_functions(form) == want
+
+
+@pytest.mark.parametrize("form", [
+    "static int\nown_line(const u32 *w) {\n    Box b;\n\n    return b.w != 0;\n}\n",       # the return type on its own line
+    "static int Capital(const u32 *w) {\n    Box b;\n\n    return b.w != 0;\n}\n",          # a name the pattern does not take
+    "MAKE_FUNCTION(guess)\n{\n    Box b;\n\n    return b.w != 0;\n}\n",                    # a definition made by a macro
+    "static int (*table[2])(const u32 *w) = {\n    0, 0\n};\n",                             # an opening line with a parenthesis
+])
+def test_the_reader_of_the_list_fails_on_a_form_it_does_not_know(form):
+    """The planted faults of the reader: each holds a function (or a table) in a form outside the list above. Before
+    m7-sinkmerge20afix2's last commit the reader passed over the first three and the list stayed complete on paper."""
+    with pytest.raises(AssertionError, match="unparsed: line "):
+        coarse_functions(form)
+    # at the end of the real file too
+    with pytest.raises(AssertionError, match="unparsed: line "):
+        coarse_functions(text("src/pc/gpu/gpu_select.c") + "\n" + form)
 
 
 def test_the_live_tolerance_has_the_reference_tests_numbers():
