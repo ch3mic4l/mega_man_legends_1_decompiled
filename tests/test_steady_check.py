@@ -297,6 +297,97 @@ def test_setup_errors_end_with_status_2(tmp_path, capsys):
         assert e.value.code == 2
 
 
+def test_two_pictures_are_compared_pixel_for_pixel_or_not_at_all():
+    one = [bytes(12), bytes(12)]
+    assert sc.differing(one, [bytes(12), bytes(12)]) == (0, None)
+    two = [bytes(12), bytes(9) + b"\0\0\1"]                  # the planted fault: one channel of one pixel, the last of the picture
+    assert sc.differing(one, two) == (1, (3, 1, 3, 1))
+    three = [b"\1" + bytes(11), bytes(9) + b"\0\0\1"]
+    assert sc.differing(one, three) == (2, (0, 0, 3, 1))
+    for bad in ([bytes(12)], [bytes(12), bytes(9)], [bytes(12), bytes(15)]):
+        with pytest.raises(sc.Problem):
+            sc.differing(one, bad)
+    with pytest.raises(sc.Problem):
+        sc.differing([], [])
+    assert sc.flat_boxes(["title", "street@8,16,24,100"]) == {"title": None, "street": (8, 16, 24, 100)}
+    for bad in ("@1,2,3,4", "a@1,2,3", "a@1,2,0,4", "a@1,2,3,x", "a@-1,2,3,4"):
+        with pytest.raises(sc.Problem):
+            sc.flat_boxes([bad])
+
+
+class FlatRun:
+    """A run of the flat part without the game: `windows` {vblank: (w, h, rgb) or None}."""
+
+    def __init__(self, name, text, windows):
+        self.name, self.text, self.windows, self.ok, self.msg, self.log = name, text, windows, True, "", "log"
+
+    def window(self, vblank):
+        return self.windows[vblank]
+
+    def line(self):
+        return f"run     {self.name}"
+
+
+def flat_part(tmp_path, on_pixels, flat, lost=False, drawn=7):
+    """part_flat on a 16x8 window at scale 4 (4x2 at the original size), two moments at the vblanks 30 and 40; `on_pixels`:
+    {vblank: [(x, y)]} the pixels the run with the option on draws differently."""
+    made = {}
+
+    def run(a, program, out, label, mode, args, moments, presses, card_opts, frames, window=False, shown=()):
+        text = "" if mode != "flat-on" else f"steady: renderer: polygons drawn exactly {drawn}, kept whole-pixel for a wrapped corner 0, places refused 0\n"
+        windows = {}
+        for v in shown:
+            rgb = bytearray(16 * 8 * 3)
+            for x, y in (on_pixels.get(v, ()) if mode == "flat-on" else ()):
+                rgb[(y * 16 + x) * 3] = 9
+            windows[v] = None if lost and mode == "flat-on" and v == 40 else (16, 8, bytes(rgb))
+        made[mode] = (frames, tuple(shown), window)
+        return FlatRun(f"{label} {mode}", text, windows)
+
+    sp = types.SimpleNamespace(probe=lambda *x: (500, {"menu": 30, "street": 40}, 40), Run=run,
+                               judge_definition=lambda ref, r: ([], [f"passes  {r.name}: equal"]))
+    a = types.SimpleNamespace(scale=4, flat_boxes=sc.flat_boxes(flat), pictures=None)
+    problems, report = sc.part_flat(a, sp, None, tmp_path, "g", [{"name": "menu"}, {"name": "street"}], [], [], None)
+    assert made["flat-on"] == (502, (30, 40), True) and made["flat-off"] == (502, (), False)
+    return problems, "\n".join(report)
+
+
+def test_a_flat_moment_is_the_same_window_with_the_option_on(tmp_path):
+    problems, report = flat_part(tmp_path, {}, ["menu", "street"])
+    assert not problems and report.count(": 0 pixels differ; judged: the box 16x8 at (0, 0): 0 differ") == 2
+    # the planted fault: one pixel of the menu's window is another with the option on
+    problems, report = flat_part(tmp_path, {30: [(15, 7)]}, ["menu"])
+    assert problems == ["g menu: 1 pixels of the box 16x8 at (0, 0) differ with the option on (within x 15..15, y 7..7 of the box): "
+                        "something flat moved"]
+    assert "g street: the 16x8 window, plain against on: 0 pixels differ; not judged (no --flat)" in report
+    # a named box, in pixels of the original size: the nearest pixel outside it passes and is printed, the first inside fails
+    problems, report = flat_part(tmp_path, {40: [(8, 3)]}, ["street@0,0,2,2"])
+    assert not problems and "g street: the 16x8 window, plain against on: 1 pixels differ (within x 8..8, y 3..3); judged: the box 8x8 at (0, 0): 0 differ" in report
+    problems, _ = flat_part(tmp_path, {40: [(7, 3)]}, ["street@0,0,2,2"])
+    assert len(problems) == 1 and "g street: 1 pixels of the box 8x8 at (0, 0)" in problems[0]
+    problems, _ = flat_part(tmp_path, {40: [(7, 3)]}, ["street@1,0,2,2"])
+    assert len(problems) == 1 and "(within x 3..3, y 3..3 of the box)" in problems[0]
+    # what cannot be judged fails: a window that was not written, a box outside the window, a run with the option on that drew nothing exactly
+    problems, _ = flat_part(tmp_path, {}, ["menu", "street"], lost=True)
+    assert problems == ["g: no picture of the window at street"]
+    with pytest.raises(sc.Problem, match="does not fit"):
+        flat_part(tmp_path, {}, ["street@3,0,2,2"])
+    problems, _ = flat_part(tmp_path, {}, ["menu"], drawn=0)
+    assert problems == ["g flat-on: the option was on and no polygon was drawn exactly"]
+
+
+def test_the_flat_part_and_its_named_moments_go_together(capsys):
+    exe = ROOT / "tools/pc/steady_check.py"
+    for bad, says in ((["--part", "flat"], "the flat part and --flat go together"), (["--flat", "ruin-walk"], "the flat part and --flat go together"),
+                      (["--part", "flat", "--flat", "no-such-moment"], "--flat names no moment of this run: no-such-moment"),
+                      (["--part", "flat", "--flat", "ruin-walk", "--only", "boss-room"], "--flat names no moment of this run: ruin-walk"),
+                      (["--part", "flat", "--flat", "ruin-walk@1,2"], "NAME or NAME@X,Y,W,H")):
+        assert sc.main(["--program", str(exe.relative_to(ROOT)), *bad]) == 2
+        assert says in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        sc.main(["--program", str(exe.relative_to(ROOT)), "--turn-button", "CIRCLE"])
+
+
 def test_the_moments_file_names_three_scenes_and_cards_the_frame_list_has_too():
     """config/pc_steady_moments.yaml: the first ruin from power-on, a boss room and the town from cards whose entries are the
     ones of config/pc_frame_moments.yaml (frame_card.py caches a card by name and arguments: two definitions of one name would

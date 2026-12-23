@@ -2,14 +2,16 @@
 """"Steady models" in the game (src/pc/features/steady_models.h; docs/design-2.0/steady-models.md; renderer-plan.md, row P3;
 task m7-steady20a). The synthetic half is tests/test_pc_steady.py.
 
-    .venv/bin/python tools/pc/steady_check.py [--part path|twins|shown ...] [--moments FILE [--press-file FILE]] [--only NAME ...] [--scale 4] [--turn 240]
+    .venv/bin/python tools/pc/steady_check.py [--part path|twins|shown|flat ...] [--moments FILE [--press-file FILE]] [--only NAME ...] [--scale 4] [--turn 240]
+                                              [--turn-button R1] [--flat NAME[@X,Y,W,H] ...]
                                               [--seeds 11 12] [--random-passes N] [--base-program FILE] [--pictures DIR]
                                               [--out build/pc/steady] [--program build/pc/pc_game]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do). The scenes are the moments of config/pc_steady_moments.yaml (the first ruin from power-on, a boss room and the town after
 Continue from a card); the groups and the runs are tools/pc/scale_play.py's (every run has `--trace-passes`: a hash of the whole of
-the game's RAM at the top of every pass). After a group's moment the input holds R1 for --turn passes: a slow turn of the camera.
+the game's RAM at the top of every pass). After a group's moment the input holds R1 (--turn-button: L1 turns the other way, UP
+walks) for --turn passes: a slow turn of the camera.
 
 THE DEFINITION this judges (the twin test): with the same input, a run on the Vulkan renderer at --scale with Steady models on
 gives on every pass the same game RAM, the same words, data words, GP1 words and reads at the GPU's ports in the same pass
@@ -38,6 +40,11 @@ original renderer. Only the picture at scale differs. No exception. Where two ru
            definition (RAM, chain, sound). With --pictures DIR: per scene one sheet, the same crop of the frames side by side,
            plain above on, an animated PNG of the two crops side by side over the frames, and the count of the crop's pixels that
            differ per frame (outside the checkout; game output: never committed).
+  flat     in the same window, no turn: per moment the window's own pixels at the moment, `plain` and `on`. Judged: the
+           definition, and for every moment named by --flat that the window (or the named box of it, in pixels of the original
+           size) is the same pixel for pixel with the option on: a menu, a text, a gauge, a full-screen picture does not move
+           by any part of a pixel. Printed for every moment: the count of differing pixels and their box. A --flat name that
+           is no moment of the run, and the part without any --flat, are setup errors: the part would judge nothing.
 
 EXACT: a corner's exact place as this file computes it, from the trace's copy of the record alone: the record's unrounded x plus
 H * view x / view depth minus the GTE's own product (its division is written out here a second time, from the published
@@ -68,7 +75,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/steady"
 MOMENTS = "config/pc_steady_moments.yaml"
-PARTS = ("path", "twins", "shown")
+PARTS = ("path", "twins", "shown", "flat")
 RESULTS = ("exact", "no record", "some corners", "expired", "clipped")
 STAGE_RE = re.compile(r"^steady: stage (\d+) code ([0-9A-F]{2})h: exact (\d+), no record (\d+), some corners (\d+), expired (\d+), clipped (\d+)$", re.M)
 RENDERER_RE = re.compile(r"^steady: renderer: polygons drawn exactly (\d+), kept whole-pixel for a wrapped corner (\d+), places refused (\d+)$", re.M)
@@ -349,6 +356,37 @@ def crop(pic, box):
     return [rgb[((y + r) * w + x) * 3:((y + r) * w + x + cw) * 3] for r in range(ch)]
 
 
+def differing(one, two):
+    """(count, box) of the pixels two lists of rgb rows differ in; the box (x0, y0, x1, y1) of them, None without any. Rows of
+    different sizes are a Problem: half a comparison says nothing."""
+    if len(one) != len(two) or any(len(a) != len(b) or len(a) % 3 for a, b in zip(one, two)) or not one:
+        raise Problem("two pictures of different sizes (or none) cannot be compared")
+    n, box = 0, None
+    for y, (a, b) in enumerate(zip(one, two)):
+        if a == b:
+            continue
+        for i in range(0, len(a), 3):
+            if a[i:i + 3] != b[i:i + 3]:
+                x = i // 3
+                n += 1
+                box = (x, y, x, y) if box is None else (min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y))
+    return n, box
+
+
+def flat_boxes(specs):
+    """--flat NAME[@X,Y,W,H] ... as {name: None (the whole window) or (x, y, w, h)}; a spec that does not read is a Problem."""
+    out = {}
+    for spec in specs:
+        name, _, box = spec.partition("@")
+        try:
+            out[name] = tuple(int(v) for v in box.split(",")) if box else None
+            if not name or (box and (len(out[name]) != 4 or min(out[name]) < 0 or out[name][2] == 0 or out[name][3] == 0)):
+                raise ValueError
+        except ValueError:
+            raise Problem(f"--flat {spec}: NAME or NAME@X,Y,W,H") from None
+    return out
+
+
 def beside(blocks, gap=4):
     """Blocks of rows of one height side by side with a white gap; returns (w, h, rgb)."""
     h = len(blocks[0])
@@ -413,7 +451,7 @@ def turn_setup(a, sp, program, out, label, moments, presses, card_opts, extra_pa
     """The probe of a group with the turn added: returns (moments with the turn's, presses with the turn, last moment's pass,
     {moment name: vblank})."""
     end, _, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
-    turn = [{"spec": f"pass:{end + 1}", "button": "R1", "hold": a.turn}]
+    turn = [{"spec": f"pass:{end + 1}", "button": a.turn_button, "hold": a.turn}]
     more = [{"name": f"turn-{k}", "spec": f"pass:{end + k}", "what": "a pass of the turn"} for k in extra_passes]
     if more:
         _, at, _ = sp.probe(a, program, out, label + "-turn", moments + more, presses + turn, card_opts)
@@ -427,7 +465,7 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
     ms, pr, end, _ = turn_setup(a, sp, program, out, label, moments, presses, card_opts, (a.turn // 4, a.turn // 2, a.turn - 5))
     frames = end + a.turn + 2
     common = (ms, pr, card_opts, frames)
-    report.append(f"probe   {label}: the moment at pass {end}; R1 held over the passes {end + 1}..{end + a.turn}; the runs end at pass {frames}")
+    report.append(f"probe   {label}: the moment at pass {end}; {a.turn_button} held over the passes {end + 1}..{end + a.turn}; the runs end at pass {frames}")
     runs = {"off": sp.Run(a, program, out, label, "off", [], *common)}
     traces = {}
     modes = ["plain", "measure", "on"] + (["base"] if a.base_program else [])
@@ -607,6 +645,51 @@ def part_shown(a, sp, program, out, label, moments, presses, card_opts, rng):
     return problems, report
 
 
+def part_flat(a, sp, program, out, label, moments, presses, card_opts, rng):
+    problems, report = [], []
+    end, at, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
+    dumps = sorted(set(at.values()))
+    common = (moments, presses, card_opts, end + 2)
+    off = sp.Run(a, program, out, label, "flat-off", [], *common)
+    runs = {mode: sp.Run(a, program, out, label, f"flat-{mode}", steady_args(a, mode), *common, window=True, shown=dumps) for mode in ("plain", "on")}
+    for run in (off, *runs.values()):
+        report.append(run.line())
+        if not run.ok:
+            problems.append(f"{run.name}: the run did not end at its frame bound ({run.msg}; log {run.log})")
+    if problems:
+        return problems, report
+    for mode, run in runs.items():
+        if "Vulkan cannot start" in run.text or "Vulkan stopped" in run.text or "original size" in run.text or "does not fit" in run.text:
+            problems.append(f"{run.name}: the renderer or the window's presenter did not hold")
+        got, lines = sp.judge_definition(off, run)
+        problems += got
+        report += lines
+        problems += judge_feature_lines(run, mode)
+    for m in moments:
+        name = m["name"]
+        plain, on = (runs[mode].window(at[name]) for mode in ("plain", "on"))
+        if plain is None or on is None:
+            problems.append(f"{label}: no picture of the window at {name}")
+            continue
+        judged = name in a.flat_boxes
+        box = a.flat_boxes.get(name)
+        box = (0, 0, plain[0], plain[1]) if box is None else tuple(v * a.scale for v in box)
+        n, where = differing(crop(plain, box), crop(on, box))
+        whole_n, whole = differing(crop(plain, (0, 0, plain[0], plain[1])), crop(on, (0, 0, on[0], on[1])))
+        report.append(f"flat    {label} {name}: the {plain[0]}x{plain[1]} window, plain against on: {whole_n} pixels differ"
+                      + (f" (within x {whole[0]}..{whole[2]}, y {whole[1]}..{whole[3]})" if whole else "") + "; "
+                      + (f"judged: the box {box[2]}x{box[3]} at ({box[0]}, {box[1]}): {n} differ" if judged else "not judged (no --flat)"))
+        if judged and n:
+            problems.append(f"{label} {name}: {n} pixels of the box {box[2]}x{box[3]} at ({box[0]}, {box[1]}) differ with the option on "
+                            f"(within x {where[0]}..{where[2]}, y {where[1]}..{where[3]} of the box): something flat moved")
+        if a.pictures:
+            dest = Path(a.pictures).expanduser().resolve()
+            dest.mkdir(parents=True, exist_ok=True)
+            for mode, pic in (("off", plain), ("on", on)):
+                write_png(dest / f"flat-{name}-{mode}.png", *pic)
+    return problems, report
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--part", action="append", choices=PARTS, help="default: path twins")
@@ -620,6 +703,9 @@ def main(argv=None):
                     "file without a `press:` list, as config/pc_scale_play_moments.yaml)")
     ap.add_argument("--scale", type=int, default=4, choices=range(2, 9), metavar="N")
     ap.add_argument("--turn", type=int, default=240, help="passes R1 is held after the moment")
+    ap.add_argument("--turn-button", default="R1", choices=("R1", "L1", "UP", "DOWN", "LEFT", "RIGHT"), help="the button held over the turn")
+    ap.add_argument("--flat", action="append", default=[], metavar="NAME[@X,Y,W,H]", help="the flat part: a moment whose window (or "
+                    "that box of it, in pixels of the original size) must be the same with the option on")
     ap.add_argument("--frames", type=int, default=36, help="the shown part: following passes of the turn the window is written at")
     ap.add_argument("--crop", type=int, nargs=4, default=[96, 64, 128, 96], metavar=("X", "Y", "W", "H"),
                     help="the shown part's crop, in pixels of the original size")
@@ -646,6 +732,14 @@ def main(argv=None):
             raise rf.SetupError(f"--base-program {a.base_program} not found")
         listed = rf.load_moments(ROOT / a.moments)
         moments = rf.select_moments(listed, a.only or [m["name"] for m in listed])
+        try:
+            a.flat_boxes = flat_boxes(a.flat)
+        except Problem as e:
+            raise rf.SetupError(str(e)) from None
+        unknown = sorted(set(a.flat_boxes) - {m["name"] for m in moments})
+        if unknown or ("flat" in parts) != bool(a.flat_boxes):
+            raise rf.SetupError(f"--flat names no moment of this run: {', '.join(unknown)}" if unknown else
+                                "the flat part and --flat go together: without a named moment the part judges nothing")
         cards = rf.load_cards(ROOT / a.moments, listed)
         presses = sp.power_on_presses(ROOT / a.moments, a.press_file)
         out = rf.under_build(ROOT / a.out, "--out")
@@ -668,7 +762,7 @@ def main(argv=None):
     except frame_card.CardError as e:
         print(f"steady-check: FAIL ({e})")
         return 1
-    if "shown" in parts:    # the window on no display: SDL's offscreen video driver, no sound device
+    if "shown" in parts or "flat" in parts:    # the window on no display: SDL's offscreen video driver, no sound device
         os.environ.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy")
         for name in ("DISPLAY", "WAYLAND_DISPLAY"):
             os.environ.pop(name, None)
@@ -677,7 +771,7 @@ def main(argv=None):
         for label, ms, pr, card_opts in plan:
             rng = random.Random(f"steady-{part}-{label}")
             try:
-                got, report = {"path": part_path, "twins": part_twins, "shown": part_shown}[part](a, sp, program, out / part, label, ms, pr, card_opts, rng)
+                got, report = {"path": part_path, "twins": part_twins, "shown": part_shown, "flat": part_flat}[part](a, sp, program, out / part, label, ms, pr, card_opts, rng)
             except (Problem, sp.Problem) as e:
                 got, report = [f"{label}: {e}"], []
             print("\n".join(report), flush=True)

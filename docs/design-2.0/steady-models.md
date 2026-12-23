@@ -104,9 +104,13 @@ power-on, the first ruin's boss room and the town from cards) and after each hol
   START screen, the game over and the title.
 - `shown`: the window's own pixels over following passes of the turn; a sheet (the same crop of six following passes, off
   above on) and an animated picture, outside the checkout.
+- `flat`: no turn; the window's own pixels at a moment, off and on. A moment named by `--flat` (a menu, the game over, the
+  title, or the box of a gauge over the scene) must be the same pixel for pixel: nothing flat moves by any part of a pixel.
 
 A turn is judged by its longest still run: the town draws a new picture only every fourth pass, so the count of moving
 passes says little; a turn whose corners stand still for more than 12 following passes has stopped and the scene fails.
+The town's turn is 100 passes (`--turn 100`): 110 passes after its moment a scripted talk opens and the camera stops.
+`--turn-button L1` turns the other way and `UP` walks: the same judgement under another movement.
 
 `make pc-vk-steady-test` is the synthetic half (`tests/pc_steady.c`): recorded polygons at their exact corners checked pixel
 by pixel in the picture at scale, the native picture and everything 2D unchanged, the wrapped corner, a refused place, and
