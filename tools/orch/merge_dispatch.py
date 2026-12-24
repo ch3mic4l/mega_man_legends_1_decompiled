@@ -93,6 +93,8 @@ def run_part(index, files, identity, runner, log, replay):
         text = checked("mjs", "logs", job)
         print(text, file=log, flush=True)
         try:
+            if record.get("state") == "failed" and "mt-interrupted pytest" in text.splitlines():
+                record = dict(record, reason="killed pytest")
             ok = terminal(record, job, key)
         except ValueError as error:
             why = [line for line in text.splitlines() if "running:" in line or "not run=" in line

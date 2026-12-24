@@ -70,9 +70,18 @@ def pytest_runtest_logfinish(nodeid, location):
     skipped = [r for r in phases if r.skipped]
     if any(r.failed for r in phases):
         outcome, reason = "failed", ""
+        # Store the same failure triples that BASE comparison validates.
+        # Reading at logfinish includes teardown failures too.
+        evidence = []
+        for line in Path(os.environ["MERGETESTS_EVENTS"]).read_text().splitlines():
+            kind, value = json.loads(line)
+            if ((kind == "failed" and value == nodeid) or
+                    (kind in ("proof", "traceback") and value[0] == nodeid)):
+                evidence.append(line)
+        reason = "\n".join(evidence)
     elif skipped:
         why = skipped[0].longrepr
-        outcome, reason = "skipped", str(why[-1] if isinstance(why, tuple) else why)
+        outcome, reason = "skipped", str(getattr(skipped[0], "wasxfail", None) or (why[-1] if isinstance(why, tuple) else why))
     elif len(phases) == 3 and all(r.passed for r in phases):
         outcome, reason = "passed", ""
     else:

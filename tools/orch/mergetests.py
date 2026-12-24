@@ -31,7 +31,7 @@ With it the tip's run goes on past a failing call (every call within the cap), a
 worktree of BASE (`git worktree add` in a temporary folder; the tree's untracked inputs LINK_DIRS and every submodule whose gitlink is
 unchanged can link to this tree, but BASE builds in its own directory; any other submodule is checked out; the worktree is removed
 after). Each failing tip node needs matching evidence at BASE for every failed phase, including the qualified exception type
-and first nonblank normalized message line. Collection uses the file path and last nonblank line. Missing proof fails. The last line names the new, shared and
+and first nonblank normalized message line. Collection errors always block integration. Missing proof fails. The last line names the new, shared and
 BASE-only failures with their counts (`mergetests: N test files passed vs BASE X: 0 new; M shared: ...; K BASE-only: ...` or
 `mergetests: FAILED vs BASE X: N new: ...; ...`; --failed gets the new ids only). Each shared failure prints `mergetests: KNOWN DATE MJS
 JOB BASE SHA ID` (JOB: $MJS_JOB_ID, else none); --known FILE marks those already listed `(listed)`. The list
@@ -754,6 +754,9 @@ def run_and_judge(a, run, prefix, xenv, xargs, workers):
         return 1
     ids = res["ids"]
     ids.extend(n for n, row in PRIOR.items() if row[2] == "failed")
+    for node, row in PRIOR.items():
+        if row[2] == "failed" and row[3]:
+            res["proofs"].update(failure_proofs(row[3], workers))
     if not ids:
         print(f"mergetests: {len(run)} test files passed")
         return 0
@@ -870,6 +873,10 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
                                                    if keep_going else []),
                                                  *files], left, env, **({"cwd": cwd} if cwd else {}))
         texts.append(out)
+        if JOURNAL and not cwd and rc == 5 and prior and not capped and not hook_events(events)[0]:
+            # All items may have completed before interruption. The worker
+            # still compares the full manifest with the checkpoint.
+            rc = 0
         if rc and keep_going:
             evidence = failure_proofs(events, workers)
             if rc == 1:
@@ -883,16 +890,15 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
         peak = hook_peak(events)
         if peak:
             print(f"mergetests: {label}peak memory {peak[0] / 2**20:.0f} MiB of the {peak[1] / 2**20:.0f} MiB cap")
+        if JOURNAL and not cwd and not capped and rc in (-9, -15, 137, 143):
+            print("mt-interrupted pytest", flush=True)
         if rc == 96:
+            ids.extend(hook_events(events)[0])
             ids.append("incomplete pytest evidence: " + err.strip().split("\n")[-1])
             break
         if rc == UNSETTLED:             # m7-harden3: never inconclusive, never a pass
             ids.append(f"unsettled: the pytest process group of {' '.join(files)} did not empty within {KILL_WAIT:g} s after SIGKILL")
             break
-        if JOURNAL and not cwd and rc == 5 and prior and not capped:
-            # All items were completed on the preceding attempt. Collection
-            # and exact node-set checks still have to agree in the parent.
-            rc = 0
         capped = capped or rc == 124
         capped_any = capped_any or capped
         if rc != 0 or capped:

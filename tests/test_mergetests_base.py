@@ -584,7 +584,7 @@ def launcher(repo, monkeypatch, workers):
 @pytest.mark.parametrize("workers", [0, 2])
 @pytest.mark.parametrize("regress", [False, True])
 def test_launcher_proof(repo, capsys, monkeypatch, workers, regress):
-    """Exercise the real launcher and both checkouts, including collection."""
+    """Exercise the real launcher and both checkouts, with a separate passing control."""
     launcher(repo, monkeypatch, workers)
     base = r"""
 import os
@@ -614,26 +614,26 @@ def test_regression(): pass
                 .replace('ValueError("unchanged")', 'TypeError("unchanged")')
                 .replace("test_named", "test_new").replace("issue A", "issue B")
                 .replace("test_regression(): pass", "test_regression(): assert False"))
-    error = "raise RuntimeError('collection')\n"
+    control = PASS
     two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
-                       "tests/test_a.py": error, "tests/test_b.py": base if regress else positive},
-                {"tests/test_a.py": error + "# tip\n",
+                       "tests/test_a.py": control, "tests/test_b.py": base if regress else positive},
+                {"tests/test_a.py": control + "# tip\n",
                  "tests/test_b.py": (negative if regress else positive).replace("test_file7", "test_file9")})
     rc, out = run(capsys, "--base-compare")
     verdict = out.rstrip().splitlines()[-1]
     assert rc == int(regress), out
-    assert "tests/test_a.py" in verdict and "mml-pytest-" in out, out
+    assert "tests/test_b.py" in verdict and "mml-pytest-" in out, out
     if regress:
         for name in ("file", "tail", "long", "prefix", "kind", "new", "outside", "unexpected", "regression"):
             assert f"mergetests: UNPROVED tests/test_b.py::test_{name} (" in out, out
-        assert "9 new:" in verdict and "2 shared:" in verdict, verdict
+        assert "9 new:" in verdict and "1 shared:" in verdict, verdict
     else:
-        assert "0 new; 10 shared:" in verdict and "UNPROVED" not in out, verdict
+        assert "0 new; 9 shared:" in verdict and "UNPROVED" not in out, verdict
 
 
 @pytest.mark.parametrize("workers", [0, 2])
 def test_launcher_review_probe(repo, capsys, monkeypatch, workers):
-    """Review probe and changed causes in the same selection, including imports."""
+    """Review probe and changed causes in the same selection, including imports during calls."""
     launcher(repo, monkeypatch, workers)
     prelude = """
 import os, subprocess, tempfile
@@ -669,17 +669,17 @@ root = str(Path.cwd())
         return "\n".join(lines) + "\n"
 
     two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
-                       "tests/test_a.py": "import nope_a\n", "tests/test_b.py": source(False),
-                       "tests/test_c.py": "import nope_c\n"},
-                {"tests/test_a.py": "import nope_b\n", "tests/test_b.py": source(True),
-                 "tests/test_c.py": "import nope_c\n# tip\n"})
+                       "tests/test_a.py": "def test_import(): import nope_a\n", "tests/test_b.py": source(False),
+                       "tests/test_c.py": "def test_import(): import nope_c\n"},
+                {"tests/test_a.py": "def test_import(): import nope_b\n", "tests/test_b.py": source(True),
+                 "tests/test_c.py": "def test_import(): import nope_c\n# tip\n"})
     rc, out = run(capsys, "--base-compare")
     assert rc == 1, out
     shared = {line.split()[-1] for line in out.splitlines() if line.startswith("mergetests: KNOWN ")}
     refused = {line.split()[2] for line in out.splitlines() if line.startswith("mergetests: UNPROVED ")}
     nodes = {"tests/test_b.py::test_" + name for name in cases}
-    assert shared == nodes | {"tests/test_c.py"}, (shared, out[-3000:])
-    assert refused == {node + "_near" for node in nodes} | {"tests/test_a.py"}, (refused, out[-3000:])
+    assert shared == nodes | {"tests/test_c.py::test_import"}, (shared, out[-3000:])
+    assert refused == {node + "_near" for node in nodes} | {"tests/test_a.py::test_import"}, (refused, out[-3000:])
     print(workers, "shared", sorted(shared), "UNPROVED", sorted(refused))
 
 
@@ -779,3 +779,39 @@ def test_logged_first_lines():
 def test_keep_literals(left, right):
     from pytest_hook.mergetests_hook import failure_line
     assert failure_line(left, "/run/repo", None, "/scratch") != failure_line(right, "/run/repo", None, "/scratch")
+
+
+@pytest.mark.parametrize("workers", [0, 2])
+@pytest.mark.parametrize("error", [
+    "import nope_c",
+    "raise ValueError('changed cause\\nsame last line')",
+    "import pytest\n@pytest.mark.parametrize('a,b', [(1,)])\ndef test_bad(a,b): pass",
+])
+def test_collection_never_counts_as_shared(repo, capsys, monkeypatch, workers, error):
+    launcher(repo, monkeypatch, workers)
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": error.replace("changed", "original"), "tests/test_b.py": FAIL},
+                {"tests/test_a.py": error + "\n# tip\n", "tests/test_b.py": FAIL + "# tip\n"})
+    rc, out = run(capsys, "--base-compare")
+    assert rc and "tests/test_a.py" in out and "mergetests: KNOWN" not in out, out
+
+
+@pytest.mark.parametrize("workers", [0, 8])
+def test_retry_after_last_result_preserves_failure_proof(repo, capsys, monkeypatch, workers):
+    import merge_parts
+    launcher(repo, monkeypatch, workers)
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    for name in ("PART", "PRIOR", "JOURNAL"):
+        monkeypatch.setattr(mt, name, getattr(mt, name))
+    journal = repo.parent / "progress"
+    def attempt(rows):
+        return merge_parts.worker("base", ["tests/test_a.py"], rows, journal)
+    assert attempt([]) == 0
+    rows = [json.loads(line) for line in journal.read_text().splitlines()]
+    assert attempt(rows) == 0
+    assert not mt.read_rows([json.loads(line) for line in journal.read_text().splitlines()], False)[1]
+    failed = next(row for row in rows if row[0] == "done" and row[2] == "failed")
+    failed[3] = ""
+    assert attempt(rows) != 0
+    assert "UNPROVED tests/test_a.py::test_bad" in capsys.readouterr().out
