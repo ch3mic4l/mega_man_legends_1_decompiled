@@ -53,7 +53,7 @@ def test_clash(tmp_path, integration, lane):
 def test_loss(tmp_path, lost, surplus, mode):
     repo = Repo(tmp_path)
     one, two = {"a.c": "a\n"}, {"b.c": "b\n"}
-    msg = "merge\n\nMerge-dropped: b.c: stale" if surplus else "merge"
+    msg = "merge\n\nMerge-dropped: b.c: already retained" if surplus else "merge"
     base, _, _, tip = three(repo, {}, one, two, two if lost else {**one, **two}, msg)
     cmd = command("mergeloss", "--root", str(tmp_path), mode, tip if mode == "--commit" else f"{base}..{tip}")
     log = run([("mergeloss", cmd)], int(lost),
@@ -106,3 +106,12 @@ def test_refusal(monkeypatch):
         gate.other_tips("lane4")
     with pytest.raises(SystemExit, match="cannot publish"):
         gate.publish_tips([])
+
+
+def test_bad_reason(tmp_path):
+    repo = Repo(tmp_path)
+    _, _, _, tip = three(repo, {}, {"a": "a"}, {"b": "b"}, {"a": "a", "b": "b"},
+                         "merge\n\nMerge-dropped: b: already retained\nMerge-dropped: a: stale")
+    cmd = command("mergeloss", "--root", str(tmp_path), "--commit", tip)
+    log = run([("mergeloss", cmd)], 1, "gate: 0/1 passed")
+    assert "unreadable reason" in log and "closes nothing" in log
