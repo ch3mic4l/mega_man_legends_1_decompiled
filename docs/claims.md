@@ -1171,6 +1171,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
 | retro-revert | m7-retrorevert20a r1: m7-retrorevert20a r1 (mml-m7-retrorevert20a-r1, 2026-12-24, BASE `21408e9cde`): `docs/claims.md` (own row), `tools/flowstore.py` (`applied_figures`), `tools/orch/retro_queue.py` (`applied_block`), `tests/test_retro_queue.py` (reverted-proposal tests); local test: lane tip (orchestrator) | released |
 | step-names | m7-stepnames20a r1: tools/checksummary.py, tests/test_checksummary.py; docs/claims.md | released |
+| merge-all | m7-mergeall20a r1: tools/orch/ tools/orch_automerge.py tools/mjs/gate.py tests/ docs/commands/ docs/team.md Makefile | live |
 
 ## Coordination point: `game_80037534.c`
 
