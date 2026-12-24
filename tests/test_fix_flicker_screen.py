@@ -12,6 +12,7 @@ import sys
 
 import pytest
 
+from shared_build import once
 from test_pc_overlay import BUILD, DISC, ROOT, build_game
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
@@ -63,6 +64,8 @@ BOSS_END, DOOR_END = 14760 + SHIFT, 6500
 # load, first and last pass after it: docs/design-2.0/flicker.md, "The spots", found by the flicker capture. Its cd:56 is cd:60 here: the visit loads four times
 SCENES = {"door": [(12, 952, 998), (12, 1452, 1538)], "boss": [(60, 35, 77), (60, 269, 491), (60, 541, 643), (60, 786, 958)]}
 WORKERS = min(6, len(os.sched_getaffinity(0)))
+# a module's runs are made again in each pytest worker that has a test of them: the tests of the same runs go to one worker, which plays them once
+SCENE_RUNS, RANDOM_RUNS = (pytest.mark.xdist_group(f"fix_flicker_{runs}") for runs in ("scenes", "random"))
 
 
 def title_presses(*more):
@@ -119,7 +122,7 @@ def switched(report):
 
 @pytest.fixture(scope="module")
 def program(tmp_path_factory):
-    return build(tmp_path_factory.mktemp("program"))
+    return once(tmp_path_factory, "fix-flicker-screen", build) / "probe"
 
 
 @pytest.fixture(scope="module")
@@ -144,6 +147,7 @@ def runs(program, tmp_path_factory):
         return dict(zip(wanted, pool.map(one, wanted)))
 
 
+@SCENE_RUNS
 @pytest.mark.parametrize("where", ["title", "start"])
 def test_the_row_acts_in_the_pass_of_the_press(runs, where):
     """Off until the player chooses, with the original renderer; then on, off, on: each time the next picture's shapes are drawn the new way."""
@@ -153,6 +157,7 @@ def test_the_row_acts_in_the_pass_of_the_press(runs, where):
     assert at["options"] == "1" and at["page"] == "2" and at["main"] == ("3" if where == "title" else "4"), at
 
 
+@SCENE_RUNS
 @pytest.mark.parametrize("run,value", [(("title", "fresh"), "on"), (("start", "fresh"), "on"), (("door", "on"), "on"), (("door", "off"), "off"),
                                        (("boss", "on"), "on"), (("boss", "off"), "off")])
 def test_the_choice_is_saved_and_read_back(runs, run, value):
@@ -161,6 +166,7 @@ def test_the_choice_is_saved_and_read_back(runs, run, value):
     assert switches(again, wall=False) == [("1", "0", "-") if value == "on" else ("0", "1", "-")]
 
 
+@SCENE_RUNS
 @pytest.mark.parametrize("where", ["door", "boss"])
 def test_the_named_scenes_after_the_switch(runs, where):
     """Switched on, no pass of the scene is torn; switched off, the passes the document names are. Everything else is the same on every pass: the game's
@@ -231,6 +237,7 @@ def random_runs(program, tmp_path_factory):
         return dict(zip(jobs, pool.map(one, jobs)))
 
 
+@RANDOM_RUNS
 @pytest.mark.parametrize("seed", RANDOM)
 def test_random_play_is_the_same_on_and_off(random_runs, seed):
     """The definition: the same presses with the option on and off give the same memory on every pass, and the same picture but for the torn shapes."""
@@ -246,6 +253,7 @@ def test_random_play_is_the_same_on_and_off(random_runs, seed):
     assert played >= IN_PLAY and torn, (played, torn)
 
 
+@RANDOM_RUNS
 def test_one_changed_byte_is_seen_in_random_play(random_runs):
     """The planted differences: one byte of the RAM for one pass, one of the scratchpad for another."""
     ram, scratch = (RANDOM[1] + p for p in POKE)

@@ -1,5 +1,6 @@
 """The key bindings page's model (src/pc/features/options/bindings.c) through the real input layer: tests/pc_bindings.c has the definition."""
 import collections
+from concurrent.futures import ThreadPoolExecutor
 import os
 import random
 import shlex
@@ -7,6 +8,8 @@ import subprocess
 from pathlib import Path
 
 import pytest
+
+from shared_build import once
 
 ROOT = Path(__file__).resolve().parents[1]
 INSTALL = ROOT / "build/pc/sdl3/install"
@@ -21,34 +24,49 @@ pytestmark = pytest.mark.skipif(not (INSTALL / "lib/pkgconfig/sdl3.pc").is_file(
 TEST = "tests/pc_bindings.c"
 
 
-def build(work, later, change=None):
-    """The program; `change` = (source, old, new) builds it with that text changed, (source, None, text) with another text for the file."""
-    env = {**os.environ, "PKG_CONFIG_PATH": str(INSTALL / "lib/pkgconfig")}
-    libs = shlex.split(subprocess.run(["pkg-config", "--static", "--libs", "sdl3"], env=env, capture_output=True, text=True, check=True).stdout)
-    sources = [str(ROOT / s) for s in (TEST, *SOURCES)]
-    extra = []
-    if change:
-        source, old, new = change
-        text = (ROOT / source).read_text()
-        assert old is None or text.count(old) == 1, f"{source}: {old!r} is there {text.count(old)} times"
-        changed = work / Path(source).name
-        changed.write_text(new if old is None else text.replace(old, new))
-        sources[(TEST, *SOURCES).index(source)] = str(changed)
-        extra = [f"-I{(ROOT / source).parent}", "-Wno-error"]
-    program = work / f"bindings{later}"
-    p = subprocess.run(["gcc", "-std=gnu17", "-g", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-                        "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}", *extra, "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/sdl",
-                        "-Isrc/pc/game", "-Isrc/pc/features/options", f"-I{INSTALL}/include", *sources,
-                        "-o", str(program), *libs], cwd=ROOT, capture_output=True, text=True)
+FLAGS = """-std=gnu17 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all -DVERSION_PC -DNON_MATCHING -Iinclude -Isrc/pc/runtime
+    -Isrc/pc/sdl -Isrc/pc/game -Isrc/pc/features/options""".split() + [f"-I{INSTALL}/include"]
+
+
+def gcc(*args):
+    p = subprocess.run(["gcc", *map(str, args)], cwd=ROOT, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
-    return program
 
 
 @pytest.fixture(scope="module")
-def programs(tmp_path_factory):
+def build(tmp_path_factory):
+    """build(work, later, change): the program; `change` = (source, old, new) builds it with that text changed, (source, None, text) with another text
+    for the file. The sources that are not changed are compiled once for all: a changed one is no header, so it reaches no other source's object."""
+    env = {**os.environ, "PKG_CONFIG_PATH": str(INSTALL / "lib/pkgconfig")}
+    libs = shlex.split(subprocess.run(["pkg-config", "--static", "--libs", "sdl3"], env=env, capture_output=True, text=True, check=True).stdout)
+    sources = (TEST, *SOURCES)
+
+    def compile_all(folder, later):
+        with ThreadPoolExecutor(4) as pool:
+            list(pool.map(lambda i: gcc(*FLAGS, f"-DPC_OPTION_LATER={later}", "-c", ROOT / sources[i], "-o", folder / f"{i}.o"), range(len(sources))))
+
+    def one(work, later, change=None):
+        folder = once(tmp_path_factory, f"bindings-objects{later}", lambda folder: compile_all(folder, later))
+        objects = [folder / f"{i}.o" for i in range(len(sources))]
+        if change:
+            source, old, new = change
+            text = (ROOT / source).read_text()
+            assert old is None or text.count(old) == 1, f"{source}: {old!r} is there {text.count(old)} times"
+            changed = work / Path(source).name
+            changed.write_text(new if old is None else text.replace(old, new))
+            objects[sources.index(source)] = work / "changed.o"
+            gcc(*FLAGS, f"-DPC_OPTION_LATER={later}", f"-I{(ROOT / source).parent}", "-Wno-error", "-c", changed, "-o", work / "changed.o")
+        program = work / f"bindings{later}"
+        gcc("-fsanitize=address,undefined", *objects, "-o", program, *libs)
+        return program
+    return one
+
+
+@pytest.fixture(scope="module")
+def programs(build, tmp_path_factory):
     """0: the options as built; 1: every feature in the build, so that control scheme 2.0 can be on."""
-    work = tmp_path_factory.mktemp("bindings")
-    return {later: build(work, later) for later in (0, 1)}
+    folder = once(tmp_path_factory, "bindings-programs", lambda folder: [build(folder, later) for later in (0, 1)])
+    return {later: folder / f"bindings{later}" for later in (0, 1)}
 
 
 def run(program, home, *args, config=None):
@@ -261,7 +279,7 @@ MODEL, INPUT, VIDEO = "src/pc/features/options/bindings.c", "src/pc/features/inp
     (MODEL, "next.cell[other][column] = (Cell){1, had};", "(void)had;"),
     (MODEL, "    snprintf(kept, PC_USER_BINDING_MAX, \"%s\", name);\n    dirty = 1;\n    return 1;", "    dirty = 1;\n    return 0;"),
 ], ids=["let-go", "gamepad-gate", "waits-for-release", "five-seconds", "guide-twice", "wheel-flick", "shared-with-ok", "focus", "pump", "never-lose", "swap", "saving"])
-def test_a_broken_rule_is_found(tmp_path, source, old, new):
+def test_a_broken_rule_is_found(build, tmp_path, source, old, new):
     program = build(tmp_path, 1, (source, old, new))
     runs = [run(program, tmp_path / str(i), *args) for i, args in enumerate([("cases",), ("random", 1, 300), ("random", 2, 300)])
             if (tmp_path / str(i)).mkdir() is None]
@@ -273,7 +291,7 @@ def test_a_broken_rule_is_found(tmp_path, source, old, new):
     ("    write_what_differs();\n}", "}", "the saved file gives something else"),
     ("    pc_bindings_answer(1);\n    pc_bindings_label(asked_other", "    pc_bindings_answer(0);\n    pc_bindings_label(asked_other", "given "),
 ], ids=["writes-every-line", "writes-too-little", "no-swap"])
-def test_a_broken_change_is_found(tmp_path, files, old, new, said):
+def test_a_broken_change_is_found(build, tmp_path, files, old, new, said):
     program = build(tmp_path, 0, (MODEL, old, new))
     copies = [tmp_path / f.name for f in files[:200]]
     for copy, f in zip(copies, files):
@@ -321,7 +339,7 @@ def test_a_label_from_the_raw_line_is_found(programs, tmp_path, files):
     (MODEL, "if (direction(other, column) && had != PC_BIND_NONE)", "if (0)", "key 8 got 0020 expected 0800"),
     (MODEL, "    load();\n    pc_bind_let_go();", "    load();\n    config->keyboard_ok[0] = 0;\n    pc_bind_let_go();", "changed on return"),
 ])
-def test_broken_scheme(tmp_path, source, old, new, said):
+def test_broken_scheme(build, tmp_path, source, old, new, said):
     p = run(build(tmp_path, 0, (source, old, new)), tmp_path, "scheme")
     assert p.returncode == 1 and said in p.stdout, p.stdout[-2000:] + p.stderr[-500:]
     print(next(line for line in p.stdout.splitlines() if said in line))
@@ -352,9 +370,12 @@ def table(text):
 
 
 def one_edit(program, home, count=CASES):
-    p = run(program, home, "compare", SEED, count)
+    return edits(passed(run(program, home, "compare", SEED, count)), count)
+
+
+def edits(text, count=CASES):
     out = []
-    for line in passed(p).splitlines():
+    for line in text.splitlines():
         if line.startswith("CASE\x1f"):
             n, scheme, op, row, column, given, before, refused, said, after = line.split("\x1f")[1:]
             assert refused in ("refused", "allowed") and int(n) == len(out), line
@@ -419,9 +440,11 @@ def compare(two, tip):
 
 
 @pytest.fixture(scope="module")
-def two_0(tmp_path_factory):
-    work = tmp_path_factory.mktemp("two_0")
-    return one_edit(build(work, 0, (MODEL, None, at_commit(TWO_0))), work)
+def two_0(build, tmp_path_factory):
+    def make(folder):
+        program = build(folder, 0, (MODEL, None, at_commit(TWO_0)))
+        (folder / "said").write_bytes(passed(run(program, folder, "compare", SEED, CASES)).encode())
+    return edits((once(tmp_path_factory, "bindings-two_0", make) / "said").read_bytes().decode())
 
 
 def test_one_edit_is_refused_as_2_0_refuses_it(programs, two_0, tmp_path):
@@ -458,7 +481,7 @@ def test_one_edit_is_refused_as_2_0_refuses_it(programs, two_0, tmp_path):
     ((MODEL, 'refuse("Used by %s, which has no other. Change %s first.", label, label);\n        }\n        if (!must_stay',
       'refuse("Used by %s.", label);\n        }\n        if (!must_stay'), "both refuse, not alike"),
 ], ids=["old-lost", "without-ok", "r2-with-a-key", "empty-cell", "other-question", "swap-to-nothing", "other-sentence"])
-def test_a_wrong_refusal_is_found_by_the_comparison(two_0, tmp_path, change, said):
+def test_a_wrong_refusal_is_found_by_the_comparison(build, two_0, tmp_path, change, said):
     found, _ = compare(two_0, one_edit(build(tmp_path, 0, change), tmp_path))
     found = [f for f in found if f.startswith(said)]
     assert found
@@ -545,7 +568,7 @@ def test_the_comparison_leaves_nothing_out(two_0):
 
 @pytest.mark.parametrize("args", [("ok",), ("defaults",), ("walk", 7071), ("walk", 7072)], ids=str)
 @pytest.mark.parametrize("change", [None, OLD_LOST, NO_OK], ids=["right", "old-lost", "without-ok"])
-def test_ok_follows_cross_again(tmp_path, args, change):
+def test_ok_follows_cross_again(build, tmp_path, args, change):
     p = run(build(tmp_path, 0, change), tmp_path, *args)
     print(next((x for x in p.stdout.splitlines() if x.startswith("FAIL")), p.stdout[-600:]))
     if change is None:
@@ -555,24 +578,24 @@ def test_ok_follows_cross_again(tmp_path, args, change):
         assert " incomplete" not in p.stdout, p.stdout[-1000:]      # red for the wrong refusal, not for a case that never came up
 
 
-def test_a_walk_that_never_came_to_a_case_is_red(tmp_path):
+def test_a_walk_that_never_came_to_a_case_is_red(build, tmp_path):
     p = run(build(tmp_path, 0, (TEST, "EVERY = 150", "EVERY = 100000")), tmp_path, "walk", 7071)      # no planned steps
     assert p.returncode == 1 and p.stdout.count("FAIL") == 1 and "walk 7071 incomplete" in p.stdout, p.stdout[-1000:] + p.stderr[-500:]
 
 
-def test_a_right_click_that_is_not_both_after_the_other_scheme_is_found(tmp_path):
+def test_a_right_click_that_is_not_both_after_the_other_scheme_is_found(build, tmp_path):
     change = (MODEL, "pc_bind_row(row) == PC_PAD_R2 && scheme_2()) continue;", "(pc_bind_row(row) & (PC_PAD_L2 | PC_PAD_R2)) && scheme_2()) continue;")
     p = run(build(tmp_path, 0, change), tmp_path, "ok")
     assert p.returncode == 1 and "right click after the other scheme: mask 0100" in p.stdout, p.stdout[-1000:]
 
 
-def test_the_wrong_group_in_a_sentence_is_found(tmp_path):
+def test_the_wrong_group_in_a_sentence_is_found(build, tmp_path):
     change = (MODEL, 'column == PC_BIND_GAMEPAD ? "gamepad button" : "key or mouse button"', '"key or mouse button"')
     for args in (("ok",), ("defaults",)):
         p = run(build(tmp_path, 0, change), tmp_path, *args)
         assert p.returncode == 1 and "Give OK another key or mouse button first." in p.stdout, p.stdout[-1000:]
 
 
-def test_a_sentence_too_long_for_the_help_window_is_found(tmp_path):
+def test_a_sentence_too_long_for_the_help_window_is_found(build, tmp_path):
     p = run(build(tmp_path, 0, (MODEL, '"gamepad button" : "key', '"gamepad button that nothing else needs" : "key')), tmp_path, "ok")
     assert p.returncode == 1 and "4 lines in the help window" in p.stdout, p.stdout[-1000:]

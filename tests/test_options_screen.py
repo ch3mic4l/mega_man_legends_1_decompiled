@@ -10,6 +10,7 @@ import subprocess
 
 import pytest
 
+from shared_build import once
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, build_game, sdl_libs
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -20,13 +21,18 @@ TITLE = ["cd:9+400 START", "cd:9+480 DOWN,4", "cd:9+540 DOWN,4", "cd:9+600 CROSS
 FIVE = [f"cd:9+{700 + 40 * i} {button},4" for i, button in enumerate("RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT".split())]
 LEAVE = ["cd:9+1100 START"]
 WORKERS = min(8, len(os.sched_getaffinity(0)))
+# a module's runs are made again in each pytest worker that has a test of them: the tests of the same runs go to one worker, which plays them once
+TITLE_RUNS, START_RUNS, TWIN_RUNS = (pytest.mark.xdist_group(f"options_screen_{runs}") for runs in ("title", "start", "twin"))
 GAME_PAGE = ["cd:9+640 L2,4"]
 TO_FAST_LOADING = ["cd:9+660 DOWN,4", "cd:9+680 RIGHT,4"]
 
 
 @pytest.fixture(scope="module")
 def game(tmp_path_factory):
-    out = tmp_path_factory.mktemp("optionsscreen")
+    return once(tmp_path_factory, "options-screen", build_probe) / "game"
+
+
+def build_probe(out):
     p = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT, capture_output=True,
                        text=True, timeout=60)
     assert p.returncode == 0, p.stderr
@@ -42,7 +48,6 @@ def game(tmp_path_factory):
     link[link.index("-o") + 1] = str(out / "game")
     link.insert(link.index(front), str(out / "probe.o"))
     build([*link, "-Wl,--wrap=pc_hook_pads_update"])
-    return out / "game"
 
 
 class Run:
@@ -100,6 +105,7 @@ def title(game, tmp_path_factory):
         return {name: run.result() for name, run in runs.items()}, base
 
 
+@TITLE_RUNS
 def test_the_games_settings_work_as_ever(title):
     runs, _ = title
     assert runs["five-off"].end["game"] != runs["leave-off"].end["game"]        # the presses do change them
@@ -111,6 +117,7 @@ def under_general(run):
     return [(int(u["items"]), int(u["grey"])) for u in run.under if u["page"] == "0"]
 
 
+@TITLE_RUNS
 def test_the_pages_place_covers_no_letter_of_the_games_page(title):
     runs, _ = title
     seen = under_general(runs["five-on"])
@@ -123,10 +130,12 @@ def check_styles(*runs):
     assert seen and all(s["ours"] == s["game"] and s["game"].count(",") == 3 for s in seen), seen
 
 
+@TITLE_RUNS
 def test_the_new_pages_windows_look_like_the_games(title):
     check_styles(title[0]["fast"], title[0]["triangle-on"])
 
 
+@TITLE_RUNS
 def test_turning_the_pages_leaves_them_alone(title):
     runs, _ = title
     assert {s["page"] for s in runs["turned"].screens} == {"0", "1", "2", "3"}
@@ -136,6 +145,7 @@ def test_turning_the_pages_leaves_them_alone(title):
     assert {s["page"] for s in runs["triangle-on"].screens} == {"0", "1"}       # L1 and R1 turn no page
 
 
+@TITLE_RUNS
 def test_a_changed_row_is_kept_in_the_config(title):
     runs, base = title
     assert options(base / "leave-off") == options(base / "five-on") == []
@@ -226,6 +236,7 @@ def start(game, tmp_path_factory):
         return runs, cards, {name: run.result() for name, run in turns.items()}, base
 
 
+@START_RUNS
 def test_the_five_settings_from_start(start):
     runs, cards, _, _ = start
     assert len({cards[c] for c in ("wait-off", "five-off")}) == 2 and runs["five-off"].end["player"] != runs["wait-off"].end["player"]
@@ -235,15 +246,18 @@ def test_the_five_settings_from_start(start):
         assert runs[f"{case}-on"].pictures == runs[f"{case}-off"].pictures != [], case
 
 
+@START_RUNS
 def test_the_pages_place_covers_no_letter_in_the_start_menu(start):
     seen = under_general(start[0]["wait-on"])
     assert seen and all(items == 4 and grey < 100 for items, grey in seen), seen
 
 
+@START_RUNS
 def test_the_new_pages_windows_look_like_the_games_in_the_start_menu(start):
     check_styles(*(run for name, run in start[0].items() if name in ("fast", "round", "visit-before", "visit-after")))
 
 
+@START_RUNS
 def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
     runs, cards, _, base = start
     for name, off in (("visit-before", "five-off"), ("visit-after", "five-off"), ("round", "wait-off"), ("fast", "wait-off")):
@@ -369,6 +383,7 @@ def test_a_cut_row_and_runs_of_two_lengths_are_refused(tmp_path):
         differences(rows, rows[:5])
 
 
+@TWIN_RUNS
 def test_random_buttons_with_the_screen_closed_change_nothing_on_any_pass(twin):
     with ThreadPoolExecutor(WORKERS) as pool:
         runs = {(seed, side): pool.submit(twin_run, twin, f"seed{seed}-{side}", seed, TWIN_PASSES, *([] if side == "on" else ["--no-options-pages"]))
@@ -383,6 +398,7 @@ def test_random_buttons_with_the_screen_closed_change_nothing_on_any_pass(twin):
               f"{len({at['mask'] for _, at in on})} masks, {visited(on)}")
 
 
+@TWIN_RUNS
 @pytest.mark.parametrize("sum_of", ["ram", "pads", "picture"])
 def test_the_comparison_sees_one_byte_changed_for_one_pass(twin, sum_of):
     """The first control: a byte of the memory, or of the picture, is another one while that one sum is made."""
@@ -393,6 +409,7 @@ def test_the_comparison_sees_one_byte_changed_for_one_pass(twin, sum_of):
         assert differences(*[run.result() for run in runs]) == [(at, [sum_of])]
 
 
+@TWIN_RUNS
 def test_the_comparison_sees_the_screen_opened(twin):
     """The second control: the same random buttons, but the title's Options screen is opened first."""
     with ThreadPoolExecutor(2) as pool:
@@ -492,6 +509,7 @@ def test_pages_that_are_not_opened_change_nothing(tmp_path):
     assert int(seen["overlays"]) > 100 and seen["window"] != on["window"]
 
 
+@START_RUNS
 def test_l1_and_r1_go_to_the_next_start_page_from_every_page(start):
     def steps(run):
         seen = []
