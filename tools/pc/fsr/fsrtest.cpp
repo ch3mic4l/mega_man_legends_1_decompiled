@@ -658,7 +658,7 @@ static Flicker windows(const std::vector<double> &pairs, int frames)
     for (int i = 0; i < first; ++i)
         f.startup += pairs[i];
     f.startup /= first;
-    if (frames >= 16)
+    if (frames >= 24)
         for (int i = frames - 9; i < frames - 1; ++i)
             f.settled += pairs[i] / 8;
     return f;
@@ -667,7 +667,7 @@ static Flicker windows(const std::vector<double> &pairs, int frames)
 static void print_change(int frames, Flicker f)
 {
     printf(" start-up %.4f", f.startup);
-    if (frames >= 16)
+    if (frames >= 24)
         printf(" settled %.4f", f.settled);
     else
         printf(" no settled window");
@@ -684,10 +684,10 @@ static void controls()
         die(1, "flicker mismatch");
     // Distinct sentinels at both ends and immediately before the tail.
     const auto shortRun = windows({9}, 2);
-    const auto a = windows({1,2,3,4,5,6,70, 8,9,10,11,12,13,14,15}, 16);
-    const auto b = windows({1,2,3,4,5,6,7,80, 1,2,3,4,5,6,7,8}, 17);
+    const auto a = windows({1,2,3,4,5,6,70, 8,9,10,11,12,13,14,15,16,17,18,19,20,21,22}, 23);
+    const auto b = windows({1,2,3,4,5,6,7,8,9,10,11,12,13,14,80, 1,2,3,4,5,6,7,8}, 24);
     if (shortRun.startup != 9 || shortRun.settled != 0 ||
-        a.startup != 13 || a.settled != 11.5 || b.startup != 4 || b.settled != 4.5)
+        a.startup != 13 || a.settled != 0 || b.startup != 4 || b.settled != 4.5)
         die(1, "still window mismatch");
 }
 
@@ -1017,7 +1017,7 @@ static void study(Gpu &g, uint64_t id, const char *version, int frames, int w, i
                 if (kind == RUN_STATIC)
                 {
                     print_change(frames, {s.startup, s.delta});
-                    if (frames >= 16)
+                    if (frames >= 24)
                         printf(" peak %.4f %s", s.peak, s.unstable);
                 }
                 puts("");

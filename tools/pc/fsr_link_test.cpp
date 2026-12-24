@@ -79,6 +79,11 @@ int main() {
         REQUIRE(dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU);
         std::printf("CPU %s, after loss %d\n", dev.props.deviceName, pass);
         REQUIRE(ffx_loader_ready());
+        VkDev other{};
+        REQUIRE(!vkdev_open(&other, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err)));
+        if (pass) { VkDev tmp = dev; dev = other; other = tmp; }
+        vkdev_close(&other);
+        REQUIRE(ffx_loader_ready());
         exercise(dev);
         if (!pass) vkDeviceWaitIdle = lose;
         vkdev_close(&dev);

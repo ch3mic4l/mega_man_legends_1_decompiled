@@ -2,6 +2,7 @@
  * the renderer thread. Resolve the entire table before allowing any call. */
 #ifdef MML_FSR
 #include "ffx_loader.h"
+#include <stdlib.h>
 
 #define FFX_CALLS(X) \
     X(vkAllocateMemory) X(vkCreateBuffer) X(vkCreateImage) X(vkDestroyBuffer) X(vkDestroyImage) \
@@ -10,31 +11,61 @@
     X(vkGetPhysicalDeviceProperties) X(vkGetPhysicalDeviceProperties2)
 
 #define FIELD(name) PFN_##name name;
-static struct {
+struct Binding {
+    struct Binding *next;
     VkInstance owner;
     FFX_CALLS(FIELD)
-} table;
+};
+static struct Binding *active;
+#define table (*active)
 #undef FIELD
 
 void ffx_loader_open(VkInstance instance, PFN_vkGetInstanceProcAddr resolve) {
-    table.owner = VK_NULL_HANDLE;
+    struct Binding entry = {0}, *binding;
     if (!instance || !resolve) {
         return;
     }
-#define FIND(name) table.name = (PFN_##name)resolve(instance, #name); if (!table.name) return;
+#define FIND(name) entry.name = (PFN_##name)resolve(instance, #name); if (!entry.name) return;
     FFX_CALLS(FIND)
 #undef FIND
-    table.owner = instance;
+    binding = malloc(sizeof(*binding));
+    if (!binding) return;
+    entry.owner = instance;
+    entry.next = active;
+    *binding = entry;
+    active = binding;
 }
 
 void ffx_loader_close(VkInstance instance) {
-    if (instance == table.owner) {
-        table.owner = VK_NULL_HANDLE;
+    struct Binding **link = &active;
+    while (*link) {
+        struct Binding *binding = *link;
+        if (binding->owner == instance) {
+            *link = binding->next;
+            free(binding);
+            return;
+        }
+        link = &binding->next;
     }
 }
 
+int ffx_loader_select(VkInstance instance) {
+    struct Binding **link = &active;
+    while (*link) {
+        struct Binding *binding = *link;
+        if (binding->owner == instance) {
+            *link = binding->next;
+            binding->next = active;
+            active = binding;
+            return 1;
+        }
+        link = &binding->next;
+    }
+    return 0;
+}
+
 int ffx_loader_ready(void) {
-    return table.owner != VK_NULL_HANDLE;
+    return active != NULL;
 }
 
 /* Void calls report failure out of band. A failed open disables the entire table. */
