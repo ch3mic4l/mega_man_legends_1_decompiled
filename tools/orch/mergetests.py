@@ -112,6 +112,7 @@ TEST = re.compile(r"tests/test_[^/]*\.py")
 SCANS = {
     "tests/test_interp_keys.py": ("src/main/", "src/ovl/"),    # all Pool_take_ definitions
     "tests/test_interp_elements.py": ("src/main/", "src/ovl/"),   # every writer of the effect and shadow queues (N9)
+    "tests/test_compare_guard.py": ("src/pc/",),                # the fallback list against every line src/pc prints
     "tests/test_elemcensus.py": ("src/main/", "src/ovl/"),        # the table of every place that queues an element (N9)
     "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
     "tests/test_branches_servbot.py": ("config/branches.yaml", "config/servbot.yaml"),   # git.base = integration (m7-cutprep1)
