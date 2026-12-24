@@ -3,7 +3,9 @@
 
 A drop is a kind 0x87 record of the 64-record effect pool. Its states (the record's byte +8): 0 start, 1 move, 2 wait (lying),
 3 blink, 4 free, 5 to 7 taken by the player. The trace samples game memory at the top of each pass. A pass in which the record
-did not change (START open, a text box: time stands still) is counted as `still`, not as a pass of the wait or blink. Each line
+did not change while the drop lay or blinked (START open: time stands still) is counted as `still`, not as a pass of the wait or
+blink; the passes before it came to rest are its fall, whatever its bytes did. A line `switch PASS on|off` (pc_game --drop-switch) says
+that the option changed at the top of that pass. Each line
 also carries the game's mode bytes and the scene byte (Scene_work), so a survey says whether drops count down while a scene runs.
 
 One line per drop: `drop slot S from P rest R kind K size Z wait W blink B still T end E`, where E is
@@ -25,6 +27,7 @@ import sys
 from collections import defaultdict
 
 LINE = re.compile(r"pass (\d+) vb (\d+) use (\d+) full (\d+) gave (\d+) mode (\d+)\.(\d+) scene (\d+) drops (\d+):((?: \d+:\d+:\d+:\d+:\d+:\d+)+)$")
+SWITCH = re.compile(r"switch (\d+) (on|off)$")     # pc_game --drop-switch, PC_DROP_SWITCH_SCENE: the option changed at the top of that pass
 END = re.compile(r"end passes (\d+) high (\d+) at (\d+) full (\d+) gave (\d+)$")
 SLOTS = 64
 
@@ -35,7 +38,7 @@ class Broken(Exception):
 
 def read(path):
     """The trace's drops (dicts) and its closing figures."""
-    live, done, closing, last_pass, last_gave, n = {}, [], None, None, 0, 0
+    live, done, closing, last_pass, last_gave, n, switches = {}, [], None, None, 0, 0, []
     with open(path) as lines:
         for n, text in enumerate(lines, 1):
             text = text.rstrip("\n")
@@ -44,6 +47,12 @@ def read(path):
             end = END.match(text)
             if end:
                 closing = dict(zip(("passes", "high", "at", "full", "gave"), map(int, end.groups())))
+                continue
+            switch = SWITCH.match(text)
+            if switch:
+                if last_pass is not None and int(switch.group(1)) <= last_pass:
+                    raise Broken(f"{path}:{n}: a switch at pass {switch.group(1)} after the line of pass {last_pass}")
+                switches.append((int(switch.group(1)), switch.group(2) == "on"))
                 continue
             m = LINE.match(text)
             if not m:
@@ -80,16 +89,20 @@ def read(path):
                 drop = live.get(slot)
                 if drop is None:
                     drop = live[slot] = {"slot": slot, "from": number, "rest": None, "kind": kind, "size": size, "wait": 0, "blink": 0,
-                                         "still": 0, "state": None, "sample": None, "first_blink": None, "end": "open",
+                                         "still": 0, "fall": 0, "wait150": None, "state": None, "sample": None, "first_blink": None, "end": "open",
                                          "rest_vb": None, "vblanks": None, "scene_run": 0, "scene_still": 0}
                 sample = (state, timer, shown)
-                if sample == drop["sample"]:
+                if state < 2:
+                    drop["fall"] += 1      # falling and bouncing: no countdown runs yet
+                elif sample == drop["sample"]:
                     drop["still"] += 1
                     drop["scene_still"] += scene != 0
                 else:
                     drop["scene_run"] += scene != 0 and state in (2, 3)
                     if state == 2:
                         drop["wait"] += 1
+                        if drop["wait"] == 150:
+                            drop["wait150"] = number     # the pass that ends the original's wait: the option is asked in it
                         if drop["rest"] is None:
                             drop["rest"], drop["rest_vb"] = number, vb
                     elif state == 3:
@@ -111,6 +124,7 @@ def read(path):
             drop["end"] = "timeout" if drop["state"] == 4 else "taken" if drop["state"] >= 5 else "cut"
             drop["gone"] = last_pass + 1
         done.append(drop)
+    closing["switches"] = switches
     done.sort(key=lambda d: (d["from"], d["slot"]))
     return done, closing
 
@@ -151,6 +165,8 @@ def main(argv=None):
                   f"blink {span([d['blink'] for d in group])}, still {span([d['still'] for d in group])}")
         print(f"{path}: {len(drops)} drops; pool high {closing['high']} of {SLOTS} at pass {closing['at']}, full {closing['full']}, "
               f"gave {closing['gave']}, {closing['passes']} passes")
+        for number, on in closing["switches"]:
+            print(f"{path}: the option was switched {'on' if on else 'off'} at pass {number}")
         if any(d["scene_run"] or d["scene_still"] for d in drops):     # the scene byte (Scene_work) was not 0 while drops lay
             print(f"{path}: with a scene running: {sum(d['scene_run'] for d in drops)} passes of {sum(1 for d in drops if d['scene_run'])} drops counted down, "
                   f"{sum(d['scene_still'] for d in drops)} passes of {sum(1 for d in drops if d['scene_still'])} drops stood still")

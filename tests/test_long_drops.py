@@ -221,6 +221,15 @@ def test_drop_trace(tmp_path):
     held = held[:50] + [(held[50][0] + k, 0, held[49][2]) for k in range(40)] + [(n + 40, g, i) for n, g, i in held[50:]]
     still = reader(tmp_path, trace(*held), *off)
     assert still.returncode == 0 and "wait 150 blink 30 still 40 end timeout vblanks" in still.stdout and "unheld" not in still.stdout, still.stdout
+    # a drop that falls with the same bytes for 5 passes has not stood still: only a lying or blinking drop can
+    falling = a_life(150, 30, 30)
+    falling = [(k, 0, falling[0][2]) for k in range(5, 10)] + falling
+    fell = reader(tmp_path, trace(*falling), *off)
+    assert fell.returncode == 0 and "drop slot 4 from 5 rest 12 kind 0 size 1 wait 150 blink 30 still 0 end timeout" in fell.stdout, fell.stdout
+    # the option switched while the program ran (pc_game --drop-switch): the line is read and reported
+    switched = reader(tmp_path, "switch 5 on\n" + trace(*a_life(300, 66, 33)), *on)
+    assert switched.returncode == 0 and "the option was switched on at pass 5" in switched.stdout, switched.stdout
+    assert "switched" not in good.stdout
     # the planted faults: each wrong trace is refused, by name
     wrong = {
         "the old wait with the option on": (trace(*a_life(150, 66, 33)), on, "lay 150"),
@@ -229,6 +238,8 @@ def test_drop_trace(tmp_path):
         "the long wait with the option off": (trace(*a_life(300, 33, 33)), off, "lay 300"),
         "no closing line": (trace(*a_life(150, 33, 33), closing=None), off, "no closing line"),
         "a line that does not parse": (trace(*a_life(150, 33, 33)).replace("pass 20 vb", "pass 20 vbs"), off, "unparsed"),
+        "a switch line that is no switch": ("switch 5 maybe\n" + trace(*a_life(150, 33, 33)), off, "unparsed"),
+        "a switch before a pass already written": (trace(*a_life(150, 33, 33)).replace("pass 21 vb", "switch 20 on\npass 21 vb"), off, "a switch at pass 20 after the line of pass 20"),
         "a pass twice": (trace(*a_life(150, 33, 33)).replace("pass 21 ", "pass 20 "), off, "pass 20 after pass 20"),
         "fewer items than announced": (trace(*a_life(150, 33, 33)).replace("drops 1: 4:0:1:2:140:1", "drops 2: 4:0:1:2:140:1"), off, "2 drops announced"),
         "nothing to judge": (trace((10, 0, ["4:0:1:1:255:1"]), (11, 0, ["4:0:1:5:255:1"])), off, "nothing to judge"),
@@ -244,6 +255,57 @@ def test_drop_trace(tmp_path):
     for text, word in ((taken, "end taken"), (gave, "end gave"), (cut, "end cut")):
         got = reader(tmp_path, trace(*text))
         assert got.returncode == 0 and word in got.stdout and "kind 1 size 2 wait 0 blink 0 still 0 end cut" in got.stdout, (word, got.stdout)
+
+
+# --- tests/long_drops_game.py survey (the judge of the traces of every recorded route) ---
+
+def test_survey_judges(tmp_path):
+    def survey(mode, *texts):
+        folder = tmp_path / f"s{len(list(tmp_path.iterdir()))}"
+        folder.mkdir()
+        for k, text in enumerate(texts):
+            (folder / f"route{k}.press.{k}.droptrace").write_text(text)
+        return subprocess.run([sys.executable, "tests/long_drops_game.py", "survey", folder, mode], cwd=ROOT, capture_output=True, text=True)
+
+    def full_from(text, number):
+        """From pass `number` on a take has found the pool full and got nothing."""
+        return "".join(re.sub(r" full 0 ", " full 1 ", line) if line.startswith("pass ") and int(line.split()[1]) >= number else line
+                       for line in text.splitlines(True)).replace("high 9 at 3 full 0", "high 9 at 3 full 1")
+
+    closing = "end passes 600 high 9 at 3 full 0 gave 0"
+    short, long = trace(*a_life(150, 33, 33, start=110), closing=closing), trace(*a_life(300, 66, 33, start=110), closing=closing)
+    in_scene = lambda text: text.replace(" scene 0 ", " scene 1 ")      # noqa: E731
+    good = {
+        "off": survey("off", short),
+        "on": survey("on", long),
+        "scene": survey("scene", "switch 100 on\n" + in_scene(long), short),
+        # a drop whose original wait ended before the switch keeps the original's time
+        "scene, a drop from before the switch": survey("scene", in_scene(long).replace("pass 300 vb", "switch 300 on\npass 300 vb"), short),
+        # the pool full while the drop is still within its original time: nothing had to give way
+        "on, full within the original time": survey("on", full_from(long, 150)),
+    }
+    assert "1 traces switched the option on at a scene; 1 drops with the long time lay while a scene ran: 366 of their passes counted down, 0 stood still" in good["scene"].stdout, good["scene"].stdout
+    assert "takes that got nothing in 1 passes" in good["on, full within the original time"].stdout
+    for name, got in good.items():
+        if name == "scene, a drop from before the switch":
+            # its drop lay 300, so with a switch after its first wait's end (pass 261) the survey must refuse it: the planted fault of the switch rule
+            assert got.returncode == 1 and "expected 150 and 1 x the countdown" in got.stdout, (name, got.stdout[-600:])
+            print(f"planted fault: the long time for a drop whose wait ended before the switch: {[line for line in got.stdout.splitlines() if 'FAIL' in line][0][:200]}")
+            continue
+        assert got.returncode == 0 and "OK survey" in got.stdout, (name, got.stdout[-600:], got.stderr[-300:])
+    wrong = {
+        "the long time with the option off": (survey("off", long), "lay 300"),
+        "the original's time with the option on": (survey("on", short), "lay 150"),
+        "the original's time after the switch at a scene": (survey("scene", "switch 100 on\n" + in_scene(short)), "expected 300"),
+        "no trace switched at a scene": (survey("scene", in_scene(short)), "nothing proven"),
+        "a switch in a survey without them": (survey("on", "switch 100 on\n" + long), "in a survey without them"),
+        "a take got nothing while a drop past its original time stayed": (survey("on", full_from(long, 300)), "takes got nothing while the drops of slots [4] were past their original time"),
+        "a trace without its closing line": (survey("off", short, trace(*a_life(150, 33, 33), closing=None)), "no closing line"),
+        "no trace at all": (survey("off"), "no trace in"),
+    }
+    for name, (got, said) in wrong.items():
+        assert got.returncode == 1 and said in got.stdout and "FAIL survey" in got.stdout, (name, got.stdout[-600:], got.stderr[-300:])
+        print(f"planted fault: {name}: the survey said: {[line for line in got.stdout.splitlines() if 'FAIL' in line][0][:200]}")
 
 
 # --- tools/pc/pass_rate.py ---

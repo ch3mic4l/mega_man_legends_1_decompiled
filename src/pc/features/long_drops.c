@@ -150,6 +150,44 @@ static int spray_count;
 
 void Stage_pickup_spray(void *pos, u32 spec);
 
+/* Developer (pc_game --drop-switch PASS:on|off, or PC_DROP_SWITCH_SCENE=1 in the environment: on at the first pass in which a scene
+ * runs while a drop lies or blinks): the option changed at the top of a pass, as a player changes it in the Options screen while playing.
+ * A recorded route then runs as recorded up to that pass, which a run with the option on from the start does not (rand() is called
+ * later from the first drop on). The trace gets a line `switch PASS on|off`. */
+enum { SWITCHES = 8 };
+static struct {
+    unsigned pass;
+    int on;
+} switches[SWITCHES];
+static int switch_count, switch_at_scene;
+
+int pc_long_drops_switch(unsigned pass, int on) {
+    if (switch_count == SWITCHES) return -1;
+    switches[switch_count].pass = pass;
+    switches[switch_count].on = on;
+    switch_count++;
+    return 0;
+}
+
+void pc_long_drops_switch_at_scene(void) {
+    switch_at_scene = 1;
+}
+
+static void switch_to(unsigned pass, int on) {
+    pc_option_set(PC_OPT_LONG_DROPS, on);
+    if (trace.file != NULL && fprintf(trace.file, "switch %u %s\n", pass, on ? "on" : "off") < 0) trace.failed = 1;
+}
+
+static int lying_drop(void) {
+    for (int slot = 0; slot < SLOTS; slot++) {
+        const u8 *rec = Pool_class80_records + slot * RECORD;
+
+        /* PS1-layout: the id byte +2 */
+        if (used(slot) && rec[2] == DROP_ID && (rec[STATE] == WAITING || rec[STATE] == BLINKING)) return 1;
+    }
+    return 0;
+}
+
 int pc_long_drops_spray(unsigned pass, unsigned spec, int dx) {
     if (spray_count == SPRAYS) return -1;
     sprays[spray_count].pass = pass;
@@ -162,6 +200,13 @@ int pc_long_drops_spray(unsigned pass, unsigned spec, int dx) {
 void pc_long_drops_pass(unsigned pass, unsigned vblanks) {
     unsigned use = 0, drops = 0;
 
+    for (int k = 0; k < switch_count; k++) {
+        if (switches[k].pass == pass) switch_to(pass, switches[k].on);
+    }
+    if (switch_at_scene && Scene_work.active != 0 && lying_drop()) {
+        switch_at_scene = 0;
+        switch_to(pass, 1);
+    }
     for (int k = 0; k < spray_count; k++) {
         if (sprays[k].pass == pass) {
             s16 at[4] = {(s16)(Player_work_pos[0] + sprays[k].dx), D_800B51C6[0], D_800B51C8[0], 0};
