@@ -72,7 +72,8 @@ class Observer:
         source = "".join(lines)
         names = functions(source)
         code = COMMENT.sub(lambda m: " " + "\n"*m[0].count("\n"), source)
-        for i, text in enumerate(code.splitlines()):
+        self.source = code.splitlines()
+        for i, text in enumerate(self.source):
             if i+1 in names:
                 self.indices[names[i+1], text.strip()].append(i)
 
@@ -80,11 +81,31 @@ class Observer:
         hits = self.indices[fn, statement]
         if len(hits) != count or not 1 <= occurrence <= count:
             raise ValueError(f"observer site {fn}: {statement!r} expected {count}, found {len(hits)}")
-        self.lines[hits[occurrence-1]] += code + "\n"
+        index = hits[occurrence-1]
+        if count > 1 and fn == STEP and statement in PRECEDING:
+            expected = PRECEDING[statement][occurrence-1]
+            before = [s.strip() for s in self.source[:index] if s.strip()]
+            if before[-len(expected):] != expected:
+                raise ValueError(f"observer site {fn}: {statement} #{occurrence} expected after {expected}")
+        self.lines[index] += code + "\n"
 
 
 STEP = "Camera_scene_step"
 HEADING = "cam->heading = D_800B5206[0] + 0x800;"
+# Shortest distinguishing suffix of preceding statements, ignoring comments.
+AIM = "if (cam->state == 3) {"
+TARGET = "if (cam->followObj != 0) {"
+PRECEDING = {
+    HEADING: [
+        ["cam->home.w[1] = (cam->position.w[1] * fade + cam->target.w[1] * other) >> 6;", AIM],
+        ["cam->home.w[1] = cam->target.w[1];", AIM],
+        ["} else if ((u8)cam->mode == 0) {", AIM],
+        ["if (Camera_follow_frames == 1) {"],
+        ["follow:", "CAM_FOLLOW_PLAYER();"],
+    ],
+    "CAM_FOLLOW_PLAYER();": [["} else {"], ["turned:"], ["follow:"]],
+    "CAM_FOLLOW_TARGET();": [["cam->follow_state = 3;", "}", TARGET], ["goto follow;", "}", TARGET]],
+}
 ENTRIES = {
     36: [(STEP, HEADING, 4, 5)],
     37: [(STEP, HEADING, i, 5) for i in (1, 2, 3)],

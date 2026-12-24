@@ -28,7 +28,7 @@ typedef struct {
  * a sure owner gets no key and one of these reasons, never a stranger's key:
  * NO_STEP_OWNER  queued while no pool walk was stepping an actor;
  * NO_RECORD      no allocation record of this pass fits the queue entry (an
- *                overlay's inline append, or an entry left from an earlier pass);
+ *                entry left from an earlier pass or a rewritten shadow);
  * UNKNOWN_OWNER  the owner has no allocation generation;
  * FULL           the pass store is full;
  * NO_IDENTITY    the place that queued it does not say which of its owner's

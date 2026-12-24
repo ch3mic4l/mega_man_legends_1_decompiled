@@ -194,8 +194,8 @@ void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user);
  * The one who draws with what the watcher found. In GPU_SELECT_VULKAN only, right after the watcher was told a polygon of the
  * game's input and right before the Vulkan GPU gets it, `fn` is asked with the polygon's words and the watcher's four record
  * words. It answers 1 with `out` filled for every corner of the polygon (vk/vk_backend.h, GpuVkCorner: all corners or none), and
- * the Vulkan GPU is then given them for this one polygon (vkback_exact); or 0, and the polygon is drawn as ever. Never asked
- * without a watcher, in another mode, for a command that is not a polygon, or for a kept frame list drawn again. The software
+ * the Vulkan GPU is then given them for this one polygon (vkback_exact); or 0, and the polygon is drawn as ever. Direct draws use replay=0.
+ * Kept exact polygons ask again with replay=1 and the saved record words. The software
  * GPU, whose state and answers are the game's, never hears of it. NULL (the default): nobody is asked. */
 typedef int (*GpuSelectExactFn)(void *user, const u32 *words, u32 count, const u32 record[4], GpuVkCorner out[4], int replay);
 void gpu_select_draw_exact(GpuSelectExactFn fn, void *user);
