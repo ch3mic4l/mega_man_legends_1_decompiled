@@ -29,8 +29,9 @@ on the same host). Without it the run is strict as before (any failing selected 
 With it the tip's run goes on past a failing call (every call within the cap), and only when the tip has a failure the SAME selection
 (the files of it BASE has) runs again, in the same job on the same host with the same workers, memory cap and cap, in a detached
 worktree of BASE (`git worktree add` in a temporary folder; the tree's untracked inputs LINK_DIRS and every submodule whose gitlink is
-unchanged are symlinks to this tree's, so BASE sees the same builds; any other submodule is checked out; the worktree is removed
-after). A failure is keyed by its pytest node id as printed (a parametrized id as is); a collection error refuses the merge. Verdict: PASS when fail(TIP) - fail(BASE) is empty; the last line names the new, shared and
+unchanged can link to this tree, but BASE builds in its own directory; any other submodule is checked out; the worktree is removed
+after). Each failing tip node needs matching evidence at BASE for every failed phase, including the qualified exception type
+and first nonblank normalized message line. Collection uses the file path and last nonblank line. Missing proof fails. The last line names the new, shared and
 BASE-only failures with their counts (`mergetests: N test files passed vs BASE X: 0 new; M shared: ...; K BASE-only: ...` or
 `mergetests: FAILED vs BASE X: N new: ...; ...`; --failed gets the new ids only). Each shared failure prints `mergetests: KNOWN DATE MJS
 JOB BASE SHA ID` (JOB: $MJS_JOB_ID, else none); --known FILE marks those already listed `(listed)`. The list
@@ -784,12 +785,69 @@ def make_calls(run):
     return calls
 
 
+def failure_proofs(events, workers=0):
+    """One complete failed/proof/traceback triple per phase, in emission order.
+    Only compare hook data. Terminal sections can be ambiguous or truncated."""
+    result = {}
+    unavailable = set()
+    collections = {}
+    pending = None
+    phases = ("collect", "setup", "call", "teardown")
+    for line in events.splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            return {}
+        if not isinstance(record, list) or len(record) != 2:
+            return {}
+        kind, value = record
+        if pending is None:
+            if kind in ("start", "finish", "peak", "cutoff"):
+                continue
+            if kind != "failed" or not isinstance(value, str) or not is_node(value):
+                return {}
+            pending = (value,)
+        elif len(pending) == 1:
+            if (kind != "proof" or not isinstance(value, list) or len(value) != 4
+                    or not all(isinstance(s, str) for s in value)):
+                return {}
+            node, when, name, message = value
+            if node != pending[0] or when not in phases:
+                return {}
+            if not name.strip() or not message.strip():
+                unavailable.add(node)
+            pending = (node, when, name, message)
+        else:
+            node, when, name, message = pending
+            if (kind != "traceback" or not isinstance(value, list) or len(value) != 3
+                    or value[:2] != [node, when] or not isinstance(value[2], str) or not value[2]):
+                return {}
+            seen = result.setdefault(node, [])
+            # xdist deduplicates by rendered longrepr, which can vary
+            # between workers even for one identical collection error.
+            if when == "collect":
+                collections[node] = collections.get(node, 0) + 1
+                if collections[node] > max(1, workers):
+                    return {}
+                if seen == [(when, name, message)]:
+                    pending = None
+                    continue
+            if seen and (when != "teardown" or seen[-1][0] not in ("setup", "call")):
+                return {}
+            seen.append((when, name, message))
+            pending = None
+    for node in unavailable:
+        result.pop(node, None)
+    return result if pending is None else {}
+
+
 def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cwd=None, label=""):
     """Run CALLS within CAP seconds; {"ids": failures (node ids and notes), "inconclusive": the cap hit with no failure seen,
     "capped": the cap hit}. Strict mode stops at the first failing call; KEEP_GOING (--base-compare) runs every call so every
     failure of the selection is known. CWD runs the calls in another tree (the BASE worktree); LABEL prefixes its notes."""
     deadline = time.monotonic() + cap
     ids, capped_any, texts, tbs = [], False, [], {}
+    proofs = {}
     for files in calls:
         left = deadline - time.monotonic()
         if left <= 0:
@@ -807,8 +865,17 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
                        MT_STREAM=f"/proc/{os.getpid()}/fd/1")
             plugins = ["-p", "merge_progress"]
         rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, *plugins, "-v", "-p", "no:cacheprovider", "-p",
-                                                 "mergetests_hook", "-rfE", *files], left, env, **({"cwd": cwd} if cwd else {}))
+                                                 "mergetests_hook", "-rfE",
+                                                 *(["--continue-on-collection-errors", "-o", "verbosity_assertions=2"]
+                                                   if keep_going else []),
+                                                 *files], left, env, **({"cwd": cwd} if cwd else {}))
         texts.append(out)
+        if rc and keep_going:
+            evidence = failure_proofs(events, workers)
+            if rc == 1:
+                proofs.update(evidence)
+            elif not capped and rc != 124:
+                ids.append(f"pytest exit {rc} without comparable results")
         for node, tb in hook_tracebacks(events).items():
             tbs[node] = tbs[node] + "\n" + tb if node in tbs else tb
         sys.stdout.write(out[-20000:])
@@ -843,14 +910,14 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
                 missing = "cut off running " + (running or " ".join(files))
                 print(f"mergetests: {label}INCONCLUSIVE timeout after {left} s with no failure; cut off (running: "
                       f"{running or 'not known'}; stopped with SIGINT, SIGKILL after {GRACE:g} s); merge refused")
-                return {"ids": ids, "missing": missing, "inconclusive": True, "capped": True, "out": "".join(texts), "tbs": tbs}
+                return {"ids": ids, "missing": missing, "inconclusive": True, "capped": True, "out": "".join(texts), "tbs": tbs, "proofs": proofs}
             if capped:
                 print(f"mergetests: {label}the {left} s cap hit; cut off (running: {running or 'not known'}) after a failure; "
                       "the run FAILED")
             ids += found or [f"pytest exit {rc}"]
             if capped or not keep_going:
                 break
-    return {"ids": list(dict.fromkeys(ids)), "inconclusive": False, "capped": capped_any, "out": "".join(texts), "tbs": tbs}
+    return {"ids": list(dict.fromkeys(ids)), "inconclusive": False, "capped": capped_any, "out": "".join(texts), "tbs": tbs, "proofs": proofs}
 
 
 # m7-sigintflake1 (brief item 3): a gate keeps only the last 30 lines of this script's output, so a new failure's traceback (printed by
@@ -858,7 +925,6 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
 # its pytest section printed again, every line prefixed TB_PREFIX, just above the verdict; tools/mjs/gate.py keeps those lines.
 TB_PREFIX = "mergetests| "
 TB_LINES = 200        # per failure: the section's last lines (the assertion or exception is at its end)
-TB_FAILURES = 5       # failures shown at most per verdict
 SECTION = re.compile(r"^_{3,} (.+?) _{3,}$", re.M)
 SECTION_END = re.compile(r"^(?:={3,} .* ={3,}|-{3,} (?:Captured|generated) .*)$", re.M)
 
@@ -885,7 +951,10 @@ def hook_tracebacks(events):
             continue
         if kind != "traceback" or not (isinstance(val, list) and len(val) == 3 and all(isinstance(v, str) for v in val)):
             continue
-        parts.setdefault(val[0], []).append((val[1], val[2].rstrip("\n")))
+        lines = val[2].splitlines()
+        if len(lines) > TB_LINES:
+            lines = lines[:40] + [f"... {len(lines) - TB_LINES} lines left out ..."] + lines[40 - TB_LINES:]
+        parts.setdefault(val[0], []).append((val[1], "\n".join(lines)))
     return {node: "\n".join(f"{TB_RULE} {node} ({w}) {TB_RULE}\n{t}" for w, t in ps) for node, ps in parts.items()}
 
 
@@ -940,9 +1009,9 @@ def print_tracebacks(text, nodes, tbs=None):
     nodes = [n for n in nodes if is_node(n)]
     tbs = tbs or {}
     ambiguous = {}
-    found = failure_sections(text or "", [n for n in nodes[:TB_FAILURES] if n not in tbs], ambiguous)
-    found.update({n: tbs[n] for n in nodes[:TB_FAILURES] if n in tbs})
-    for node in nodes[:TB_FAILURES]:
+    found = failure_sections(text or "", [n for n in nodes if n not in tbs], ambiguous)
+    found.update({n: tbs[n] for n in nodes if n in tbs})
+    for node in nodes:
         if node in ambiguous:
             print(f"{TB_PREFIX}traceback of {node}: AMBIGUOUS in the TIP output ({ambiguous[node]}); not printed, see the full "
                   "output above")
@@ -951,19 +1020,24 @@ def print_tracebacks(text, nodes, tbs=None):
             print(f"{TB_PREFIX}traceback of {node}: not found in the TIP output (not printed by pytest, or cut)")
             continue
         lines = found[node].splitlines()
+        if node in tbs and found[node].startswith(TB_RULE):
+            print(f"{TB_PREFIX}traceback of {node}:")
+            for line in lines:
+                print(TB_PREFIX + line)
+            continue
+        if len(found[node]) > 24000:
+            lines = (found[node][:12000] + "\n... traceback middle cut ...\n" + found[node][-12000:]).splitlines()
         cut = len(lines) - TB_LINES
         print(f"{TB_PREFIX}traceback of {node}" + (f" (its first {cut} lines left out)" if cut > 0 else "") + ":")
         for line in lines[max(cut, 0):]:
             print(TB_PREFIX + line)
-    if len(nodes) > TB_FAILURES:
-        print(f"{TB_PREFIX}{len(nodes) - TB_FAILURES} more failure(s): their tracebacks are in the full output above")
 
 
-# m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure is keyed by its pytest node id as pytest prints it (a
+# m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure needs matching phase, qualified exception class and normalized message line for its pytest node id as pytest prints it (a
 # parametrized id as is); a collection error is its file path (`ERROR tests/x.py`), on both sides alike.
 NODE_KEY = re.compile(r"tests/[^\s:]+\.py(?:::.*)?")
-# the untracked top-level inputs of the tree under test that the BASE worktree reads through a symlink (same host, same builds):
-LINK_DIRS = (".venv", "bin", "asm", "expected", "extract", "disks", "assets", "build")
+# the untracked top-level inputs of the tree under test that the BASE worktree reads through a symlink (same host, separate builds):
+LINK_DIRS = (".venv", "bin", "expected", "extract", "disks")
 NO_VERDICT = 3
 
 
@@ -1002,6 +1076,11 @@ def base_tree(base, root, dest):
     for path, sha in at_base.items():
         src, dst = Path(root, path), Path(dest, path)
         if at_head.get(path) == sha and src.is_dir() and any(src.iterdir()):
+            if path in ("tools/imgui", "tools/libchdr") and Path(root, "build/pc").exists():
+                # configure_pc checks git submodule status. A symlink is not a checkout.
+                subprocess.run(["git", "clone", "-q", "--no-checkout", str(src), str(dst)], check=True, timeout=600)
+                subprocess.run(["git", "checkout", "-q", "--detach", sha], cwd=dst, check=True, timeout=600)
+                continue
             if dst.is_dir() and not any(dst.iterdir()):
                 dst.rmdir()
             if not os.path.lexists(dst):
@@ -1025,15 +1104,45 @@ def drop_tree(root, dest, links):
     shutil.rmtree(dest, ignore_errors=True)
 
 
+def build_base(root, dest):
+    """Recreate the products present in the gate, never reuse a TIP object.
+    make pc needs the matching ELF first. The range gate may have no PC build."""
+    source = Path(root, "build")
+    target = dest / "build"
+    if os.path.lexists(target):
+        raise RuntimeError("unexpected BASE build directory or link")
+    targets = []
+    if (source / "us").exists() or (source / "pc").exists():
+        targets.append("all")
+    if (source / "pc").exists():
+        targets.append("pc")
+    if not targets:
+        return
+    jobs = os.environ.get("MJS_CPUS", "8")
+    for goal in targets:
+        print(f"mergetests: BASE make {goal}", flush=True)
+        result = subprocess.run(["make", goal, f"JOBS={jobs}", f"PC_JOBS={jobs}"], cwd=dest, stdin=subprocess.DEVNULL, text=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1800)
+        if result.returncode:
+            raise RuntimeError(f"BASE make {goal} exit {result.returncode}: {result.stdout[-2000:]}")
+        if target.is_symlink() or not target.is_dir():
+            raise RuntimeError(f"BASE make {goal} did not create a private build")
+    for name in ("us/main.elf", "pc/pc_game", "pc/libpcrt.a"):
+        if (source / name).is_file() and not (target / name).is_file():
+            raise RuntimeError(f"BASE make left out {name}")
+
+
 def run_base(base, run, cap, prefix, xenv, xargs, workers):
     """The same selection (those of its files BASE has), the same worker count and cap, on this host, in a worktree of BASE: the
     run_selection result, or {"error": reason} when the BASE run cannot start (no verdict, never a pass)."""
     root = git("rev-parse", "--show-toplevel").strip()
     try:
-        tmp = Path(tempfile.mkdtemp(prefix="mergetests-base-"))
+        sibling = os.environ.get("MML_DISC") and Path(root, "extract").is_symlink()
+        # The game entry verifies extract against the checkout parent.
+        tmp = Path(tempfile.mkdtemp(prefix="mergetests-base-", dir=Path(root).parent if sibling else None))
     except OSError as e:
         return {"error": f"no temporary folder for the BASE worktree: {e}"}
-    dest, links = tmp / "tree", []
+    dest, links = (tmp if sibling else tmp / "tree"), []
     try:
         try:
             links = base_tree(base, root, dest)
@@ -1044,6 +1153,11 @@ def run_base(base, run, cap, prefix, xenv, xargs, workers):
               + (f" (not at BASE: {' '.join(f for f in run if f not in have)})" if len(have) < len(run) else ""), flush=True)
         if not have:
             return {"ids": [], "inconclusive": False, "capped": False}
+        try:
+            build_base(root, dest)
+        except (RuntimeError, OSError, subprocess.SubprocessError) as e:
+            return {"error": str(e)}
+        print("mergetests: BASE-only failures from linked build: 0 (no build link)", flush=True)
         return run_selection(make_calls(have), cap, prefix, xenv, xargs, workers, keep_going=True, cwd=str(dest), label="BASE ")
     finally:
         drop_tree(root, dest, links)
@@ -1062,25 +1176,27 @@ def known_ids(path):
 def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
     """--base-compare: PASS when TIP adds no failure over BASE (same job, same host, same selection, same workers); see main."""
     base = git("rev-parse", "--verify", a.base + "^{commit}").strip()
+    print_tracebacks(tip.get("out"), tip_ids, tip.get("tbs"))
     notes = [i for i in tip_ids if not is_node(i)]
     tip_nodes = [i for i in tip_ids if is_node(i)]
     if notes:
+        print("mergetests: UNPROVED", *tip_nodes)
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in tip_ids))
-        print_tracebacks(tip.get("out"), tip_nodes, tip.get("tbs"))
         print(f"mergetests: FAILED (not comparable with BASE: {'; '.join(notes)}) " + " ".join(tip_ids))
         return 1
     if tip.get("capped"):
+        print("mergetests: UNPROVED", *tip_nodes)
         # m7-mergebase1fix1 (review P2 #1): the cap cut the TIP run off after a failure (the failing call itself, or a later call
         # with none of its own): what it did not run is unknown, so it FAILS as in strict mode, whatever BASE shares; no BASE run
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in tip_nodes))
-        print_tracebacks(tip.get("out"), tip_nodes, tip.get("tbs"))
         print(f"mergetests: FAILED (the TIP run hit the cap after a failure; not compared with BASE) " + " ".join(tip_nodes))
         return 1
     print(f"mergetests: TIP has {len(tip_nodes)} failure(s); running the same selection at BASE {base[:12]} on this host", flush=True)
     b = run_base(base, run, a.cap, prefix, xenv, xargs, workers)
     if "error" in b:
+        print("mergetests: UNPROVED", *tip_nodes)
         msg = (f"mergetests: NO VERDICT (MJS GAP: the BASE run could not start: {b['error']}); TIP failures "
                f"{len(tip_nodes)}: {' '.join(tip_nodes)}")
         if a.failed:
@@ -1090,8 +1206,11 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
     base_nodes = [i for i in b["ids"] if is_node(i)]
     base_notes = [i for i in b["ids"] if not is_node(i)]
     incomplete = bool(base_notes) or b["inconclusive"] or b["capped"]
-    new = [i for i in tip_nodes if i not in base_nodes]
-    shared = [i for i in tip_nodes if i in base_nodes]
+    left, right = tip.get("proofs", {}), b.get("proofs", {})
+    shared = [i for i in tip_nodes if not incomplete and i in base_nodes and left.get(i) and left[i] == right.get(i)]
+    new = [i for i in tip_nodes if i not in shared]
+    for i in new:
+        print(f"mergetests: UNPROVED {i} (BASE incomplete, missing or different failure evidence)")
     base_only = [i for i in base_nodes if i not in tip_nodes]
     listed = known_ids(a.known) if a.known else set()
     stamp, job = time.strftime("%Y-%m-%d"), os.environ.get("MJS_JOB_ID") or "none"
@@ -1104,14 +1223,12 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
         why = "; ".join(base_notes) or "the BASE run hit the cap"
         if a.failed:
             Path(a.failed).write_text(f"no verdict: BASE run incomplete ({why})\n")
-        print_tracebacks(tip.get("out"), new, tip.get("tbs"))
         print(f"mergetests: NO VERDICT vs BASE {base[:12]} (MJS GAP: the BASE run is incomplete: {why}); "
               f"{part('TIP failures not seen at BASE', new)}; {tail}")
         return NO_VERDICT
     if new:
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in new))
-        print_tracebacks(tip.get("out"), new, tip.get("tbs"))
         print(f"mergetests: FAILED vs BASE {base[:12]}: {part('new', new)}; {tail}")
         return 1
     print(f"mergetests: {len(run)} test files passed vs BASE {base[:12]}: 0 new; {tail}")

@@ -1172,6 +1172,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | retro-revert | m7-retrorevert20a r1: m7-retrorevert20a r1 (mml-m7-retrorevert20a-r1, 2026-12-24, BASE `21408e9cde`): `docs/claims.md` (own row), `tools/flowstore.py` (`applied_figures`), `tools/orch/retro_queue.py` (`applied_block`), `tests/test_retro_queue.py` (reverted-proposal tests); local test: lane tip (orchestrator) | released |
 | step-names | m7-stepnames20a r1: tools/checksummary.py, tests/test_checksummary.py; docs/claims.md | released |
 | merge-all | m7-mergeall20a r1: tools/orch/ tools/orch_automerge.py tools/mjs/gate.py tests/ docs/commands/ docs/team.md Makefile | live |
+| known-proof | m7-knownproof20a r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tools/mjs/gate.py tools/checksummary.py tests/test_mergetests_base.py tests/test_orch_mergetests.py tests/test_gatesteps.py docs/commands/orch.md (BASE failure proof and log retention) | released |
+| known-proof | m7-knownproof20afix1 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (shared failure proof fixes) | released |
+| known-proof | m7-knownproof20afix2 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (failure identity) | released |
 
 ## Coordination point: `game_80037534.c`
 
