@@ -795,6 +795,7 @@ position, depth and texture interpolation. If lookup fails the polygon uses whol
 record counter rises once for that polygon. Above 1x the check also starts from the saved drawing image,
 compares every RGBA byte before downsampling and restores the live image, even when checking the previous
 list mid-frame. Smooth edges uses twice the selected scale on each axis. A scale change restarts the lists.
+Each draw uses its original scene-skip visibility even if skipping begins or ends before the flip.
 A missing snapshot makes the check inconclusive. Keeping scaled lists costs four full images (two starting
 images, live and replay), 128 MiB total at drawing scale 4x, allocated when entering that scale.
 

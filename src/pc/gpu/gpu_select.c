@@ -1602,6 +1602,8 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
         /* kept behind what a listener has just written: those pixels were there before the command's (list_pixels) */
         if (s.fl_on) {
             framelist_command(env, words + i, n, s.fl_source != NULL ? s.fl_source + i : NULL);
+            FrameListEntry *kept = framelist_last();
+            if (kept) kept->unseen = s.unseen;
         }
         if (s.watch_live && group == 1) {
             /* the polygon's ids (plan row P2) go into its entry, when the list kept one; the drawing task (P3) takes them here too */
@@ -1828,7 +1830,9 @@ static void redraw_vulkan(void *user, const u32 *words, u32 count, const FrameLi
             s.fl.lost++;
         }
     }
+    if (entry) gpu_soft_set_unseen(entry->unseen);
     (void)vk_feed(words, count, &redraw.up, redraw.env);
+    if (entry) unseen_place();
 }
 
 static void redraw_soft(void *user, const u32 *words, u32 count, const FrameListEntry *entry) {

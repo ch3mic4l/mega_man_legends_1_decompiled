@@ -198,6 +198,7 @@ def test_kept_picture(program, mode, scale, shrink):
      "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = 0;", "differing 1 lost 1"),
     ("native restore", "if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;", "", "!memcmp(before, after, bytes)"),
     ("low bit", "ok = vkback_picture_pixels(replayed, 0);", "ok = vkback_picture_pixels(replayed, 0); replayed[pixels - 1] ^= 1;", "differing 1"),
+    ("skip", "if (entry) gpu_soft_set_unseen(entry->unseen);", "", "!c.differing"),
     ("ring", "if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;",
      "if (scale > 1) { live_picture[0] ^= 1; ok = vkback_picture_pixels(live_picture, 1) && ok; }", "first differing pass 1"),
 ])
@@ -209,7 +210,7 @@ def test_kept_fault(tmp_path, fault, old, new, says):
     out = tmp_path / "kept"
     p = build(out, [mutant])
     assert p.returncode == 0, p.stderr
-    p = run(out, "ring", 771, check=False) if fault == "ring" else run(out, "draw", "on", 4, 1, check=False)
+    p = run(out, "ring", 771, check=False) if fault in ("ring", "skip") else run(out, "draw", "on", 4, 1, check=False)
     print(fault, p.stdout.splitlines()[-2:])
     assert p.returncode == 1 and says in p.stdout and "steady: FAIL" in p.stdout, p.stdout + p.stderr
 

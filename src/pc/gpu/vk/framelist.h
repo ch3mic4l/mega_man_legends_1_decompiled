@@ -59,6 +59,7 @@ typedef struct {
                          * copy (framelist_words) is what a list is drawn from. */
     u32 record[4];      /* room for R2's record id per vertex (plan row P2 fills it through framelist_last); 0: none */
     int exact;          /* direct dispatch supplied precise corners */
+    int unseen;         /* fast scene skip at dispatch, which can change before the flip */
     u32 x, y, w, h;     /* FRAMELIST_UPLOAD: the rectangle (it wraps at the VRAM edges) */
     u32 first, pixels;  /* FRAMELIST_UPLOAD: the pixels this entry holds; `first` is even */
 } FrameListEntry;

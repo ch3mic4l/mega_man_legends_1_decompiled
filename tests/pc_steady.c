@@ -499,6 +499,13 @@ static void case_ring(u32 seed) {
                 if (!i) first = e->record[0];
                 if (i >= 6) CHECK(!pc_precise_vertex(first));
             }
+            /* Switch both ways inside one list. Only the first rectangle may appear. */
+            GP0(0xE4000000u | (239u << 10) | 319u);
+            GP0(0x600000FFu, 0x00DC0000u + i, 0x00010001u);
+            gpu_select_set_unseen(1);
+            GP0(0x6000FF00u, 0x00DC0000u + i, 0x00010001u);
+            gpu_select_set_unseen(0);
+            GP0(0xE4000000u | (511u << 10) | 1023u);
             gpu_select_gp1(0x05000000u);
             CHECK(gpu_vk_picture_pixels(keep ? got : ref, 0));
             if (!keep) {
