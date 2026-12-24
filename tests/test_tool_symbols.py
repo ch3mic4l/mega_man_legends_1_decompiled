@@ -116,6 +116,7 @@ COVERED_SYMBOL_LOOKUPS = frozenset({
 })
 
 NON_HARDCODED_SYMBOL_READERS = {
+    "tools/pc/camera_stores.py": "mentions symbols.us.main as provenance only, scans C destinations",
     "tools/absrefs.py": "reads all ELF/map/symfile symbols dynamically for relocation analysis",
     "tools/claimslint.py": "mentions symbols.us.* only as a path/claim rule",
     "tools/compiler_matrix.py": "reads compiled .o bytes/relocations for compiler comparison",
