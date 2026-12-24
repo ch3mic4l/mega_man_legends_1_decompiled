@@ -1205,7 +1205,7 @@ HOLD tops later it is cleared. Presses may overlap (ORed) and each fires once; o
 `pc_game: pad mask 0x.... (press|release) at pass=.. cd=.. since=.. vblank=.. stage=.. window=..`; `--trace-state` prints `pc_game: state at ...` whenever `Game_stage` or the stage window's word
 changes (the run to a menu). Each press also prints its own events, `pc_game: press K MOMENT BUTTONS down|up at pass=.. cd=.. since=.. vblank=.. stage=.. window=..` (K = the press's
 number in the order of the program's arguments, so a press given after `--` to `game_run.py` is numbered before its own `--press` pairs; `pc_pad_script_events`): the observations the Redux comparison checks, below. MOMENT and BUTTONS are **rendered from the parsed press**, not kept from the text given: the buttons in the order of the list above, each once (`redux_frame.load_presses` normalises the moments file's `button` the same way, so both sides print one text), so no chord is refused for its length (all 14 buttons are 72 characters). `--press` is refused with `--window` (the SDL input owns the mask there).
-**`PC_FBCENSUS_DIR=DIR`** (environment; a developer hook, m7-fbcensus20a) starts the framebuffer census (`src/pc/gpu/fbcensus.h`): an observer at the software GPU's input that changes nothing the game or the picture sees (a headless run, which has no software GPU, gets it installed for the census) and writes `DIR/<name of the last --press-file, without .press>.fbcensus.tsv` when the program exits (`run` without a press file; written under a temporary name and renamed, so a table with the final name is whole). Unset or empty: nothing is installed. Measured on three replays (MJS 261222-072705-68727f at `6ce2d01d19`; `long-play`, `support-card`, `support-save2`): each ends with the same verdict and the same message with and without the census (`long-play` and `support-card` pass; `support-save2` fails the same card check in both), and takes about 4.7 times as long with it (`long-play` 468 s against 2,211 s: a headless run draws every primitive then), so a replay under a time limit needs a longer one. A folder that cannot take the table's name is a set-up error. The table's name is the press file's bare name (a name with path syntax left in it is refused), and the table is created only inside `DIR`. The Windows build has no writer: with the variable set it prints one line, takes no census and installs no software GPU. The tables (format 2 since m7-fbcensus20afix1; a table of format 1 is refused) are read by `tools/pc/vk_fbcensus.py` (`docs/commands/pc.md`; `docs/design-2.0/renderer-plan.md`, "Framebuffer census").
+**`PC_FBCENSUS_DIR=DIR`** (environment; a developer hook, m7-fbcensus20a) starts the framebuffer census (`src/pc/gpu/fbcensus.h`): an observer at the software GPU's input that changes nothing the game or the picture sees (a headless run, which has no software GPU, gets it installed for the census) and writes `DIR/<name of the last --press-file, without .press>.fbcensus.tsv` when the program exits (`run` without a press file; written under a temporary name and renamed, so a table with the final name is whole). Unset or empty: nothing is installed. Measured on three replays (MJS 261222-072705-68727f at `6ce2d01d19`; `long-play`, `support-card`, `support-save2`): each ends with the same verdict and the same message with and without the census (`long-play` and `support-card` pass; `support-save2` failed the same card check in both, because the check then read the 1.0 card instead of the `-2.0` one; repaired by m7-releasecard20a), and takes about 4.7 times as long with it (`long-play` 468 s against 2,211 s: a headless run draws every primitive then), so a replay under a time limit needs a longer one. A folder that cannot take the table's name is a set-up error. The table's name is the press file's bare name (a name with path syntax left in it is refused), and the table is created only inside `DIR`. The Windows build has no writer: with the variable set it prints one line, takes no census and installs no software GPU. The tables (format 2 since m7-fbcensus20afix1; a table of format 1 is refused) are read by `tools/pc/vk_fbcensus.py` (`docs/commands/pc.md`; `docs/design-2.0/renderer-plan.md`, "Framebuffer census").
 
 **`--press-file FILE`** (repeatable; `m7-jevpc`) reads presses from a press script, the file `tools/pc/pressscript.py` writes and `jev_play.py` leaves behind: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, two whitespace-separated words, `#` comments, blank lines, `\r` and tabs accepted, a line of at most 1,022 characters. The parser and the rendering are `--press`'s (`pc_pad_script_add_file` hands each line to `pc_pad_script_add`), so the numbering rules are the same: **a file's presses are numbered where the option stands among the `--press` options, in the order given on the command line** (`--press A --press-file F --press B` is presses 1, 2..n+1, n+2: the choice made for `m7-jevpc`; mixing is allowed, not refused). A bad line, an unreadable file or a script over the bound is `pc_game: setup error: --press-file FILE: line N ...` (exit 2) and **none** of that file's presses are kept (a rollback to the count before the file). `--press-file` is refused with `--window`, like `--press`. The Redux side of the bound: `redux/frame_probe.lua` and `redux/jev_probe.lua` have no count limit, but get the presses through one environment string (`MML_FRAME_PRESS`, `MML_JEV_PRESS`, `tools/pc/pressscript.press_env`), which Linux caps at 131,072 bytes (`MAX_ARG_STRLEN`): about 4,200 presses at 29 bytes (the user's 172-press route is 5 KB). `jev_run.run_probe` refuses a longer script before it starts Redux, with that said (`SetupError`, exit 2).
 `game_run.py --press MOMENT BUTTON[,HOLD]`, `--press-file FILE` and `--trace-state` pass them on (the options keep the order given; a file after `--` is expanded for the summary too); `make pc-game PRESS="cd:9+400 START" TRACE=1` (one press from `make`; several: `game_run.py` or `--` arguments).
@@ -2498,24 +2498,26 @@ The pages Controls, Graphics and Game in the game's Options screen: [pc-options-
 `graphics.upscaler=fsr1` puts AMD's FidelityFX Super Resolution 1 over the finished picture, in place of `[display] filter`: EASU enlarges
 it along its edges, RCAS sharpens the result (0.25 stops under the full strength, AMD's sample's default). Off by default.
 
-* **Where it runs.** On the CPU, four pixels at a time, on up to 8 threads. An SDL GPU pass needs SDL's `gpu` renderer instead of the one
-  the player's system starts with, and shaders compiled for each graphics API by a compiler that the build does not have. The CPU gives the
-  same pixels on Linux and Windows and with every renderer. The high-resolution renderer will want it as a shader.
+* **Where it runs.** The SDL presenter uses up to eight CPU threads. The Vulkan presenter uses two fragment shaders on the
+  scaled picture (1x through 8x). EASU writes a floating-point image and RCAS draws it into the window before overlays.
+  Both dimensions must grow. Otherwise the usual Filter setting applies. For example, 4x at 960x720 skips FSR 1.
 * **Code.** `src/pc/features/fsr1/fsr1.c` is the filter, a port of `ffx-fsr/ffx_fsr1.h` at a pinned commit (named there with AMD's MIT licence;
   `tools/pc/notices.py` copies that licence into the release's notices). `src/pc/sdl/fsr1_sdl.c` holds the threads and the texture. `pc_video_present`
   calls it once, after clearing the window and before anything drawn over the picture; when it draws nothing, the plain picture is drawn.
-* **What it draws.** The texture has the size of the picture in the window (`[display] fit` decides it) and is drawn one pixel to one. A
+* **SDL output.** The texture has the size of the picture in the window (`[display] fit` decides it) and is drawn one pixel to one. A
   picture that comes again, as each of the game's 30 a second does, is not filtered again. A window no larger than the picture shows it plain.
 * **Cost** of presenting one new picture with the software renderer, 8 threads on a shared EPYC 7702P server (MJS 261221-170250-c11e9b;
   one present each, off / on): 1440x1080 1.4 / 20.8 ms, 2880x2160 5.4 / 55.2 ms. A new picture comes every 33 ms at best, so 4K is too slow
   on such a processor.
-* **When it cannot run.** Without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
+* **When it cannot run.** Vulkan logs one warning per presenter, draws with Filter and retries after a resize.
+  On SDL, without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
   window size`, and the next change of size tries again.
-* **Text and menus** are filtered with the rest: only the finished picture exists here. Keeping them pixel-sharp (GPU-Q2) needs the
-  high-resolution renderer, which draws them apart.
+* **Text and menus** already in the game picture pass through FSR 1. Window overlays are drawn afterward at window resolution.
 
-Tests: `tests/test_fsr1.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
-`tests/data/fsr1_reference.txt`).
+Tests: `tests/test_fsr1.py` and `tests/test_pc_vkpresent.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
+`tests/data/fsr1_reference.txt`, and `tests/fsr1_scaled.py` uses that generator with a five-bit input for `tests/fsr1_scaled.txt`).
+With the Vulkan SDK installed, measure 4x to 1920x1440 on the default driver with
+`MML_FSR_COST=1 PYTEST_ADDOPTS="-s -k test_fsr_cost" make pc-vk-present-test`. The test uses the offscreen SDL driver.
 
 ## pc_game start-up
 
@@ -2804,7 +2806,7 @@ pixel comparison with Redux at one game frame is task 17, not this one.
 
 2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
 segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. The Options
-pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
+pages and the Skip prompt (pc-skip.md) use it; nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
 writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
 - **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom crosshair, play timer, Skip
