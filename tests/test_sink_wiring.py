@@ -127,7 +127,7 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     # behind its back, and not twice)
     assert block.index("fbcensus_begin_dir(") < block.index("fbcensus_active()")
     assert block.count("gpu_select_install();") == 1
-    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL\)\) \{\s+"
+    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL \|\| between_draw \|\| between_trace\)\) \{\s+"
                      r"gpu_select_reset\(\);\s+gpu_select_install\(\);", block)
     assert "gpu_soft_reset" not in main and "gpu_soft_install" not in main and main.count("gpu_select_reset();") == 1
     assert "fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0" in block

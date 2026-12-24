@@ -61,7 +61,14 @@ def test_all_placements():
         lines = (Path("src") / name).read_text().splitlines(True)
         Observer(lines).insert(fn, statement, "mark();")
         i, = [i for i, line in enumerate(lines) if line.endswith("\nmark();\n")]
-        assert lines[i+1].strip() == f"PC_HOOK(interp_event, {bit});"
+        # Three entry hooks must follow local declarations for the PS1 compiler.
+        declarations = {
+            0: ["CameraWork *cam = &Camera_work;", "s32 x, y, z;", "s32 i;", ""],
+            2: ["CameraWork *camera = &Camera_work;", "s32 cur, yaw;", ""],
+            3: ["CameraWork *camera = &Camera_work;", "s32 current, goal;"],
+        }.get(bit, [])
+        assert [line.strip() for line in lines[i+1:i+2+len(declarations)]] == [
+            *declarations, f"PC_HOOK(interp_event, {bit});"]
         original = lines[i].removesuffix("mark();\n")
         lines[i] = original
         shifted = lines[:i]+["/* shift */\n"]+lines[i:]
@@ -755,7 +762,10 @@ def test_camera_branch_context():
     assert len(hits) == 10
     for i in hits:
         broken = lines.copy()
-        broken[i-1] = "changed_context();\n"
+        # The last heading follows another counted site. Change the label
+        # above that call so that both occurrence counts remain intact.
+        j = i-2 if lines[i-1].strip() == "CAM_FOLLOW_PLAYER();" else i-1
+        broken[j] = "changed_context();\n"
         with pytest.raises(ValueError, match="expected after") as fault:
             instrument_camera(broken)
         print(fault.value)
