@@ -845,7 +845,7 @@ def test_the_situations_file_gives_every_moment_a_window_and_a_need(tmp_path):
     assert set(sits) == {m["name"] for m in moments} and all(s["needs"] and s["last"] >= s["first"] for s in sits.values())
     rf.load_cards(path, moments)
     text = path.read_text()
-    for bad, why in ((text.replace("needs:", "wants:", 1), "passes (1..2000)"), (text.replace("\ncards:\n", "\n  nobody: {passes: 3, needs: {lock: 1}}\ncards:\n"), "without a moment")):
+    for bad, why in ((text.replace("needs:", "wants:", 1), "passes (1..6000)"), (text.replace("\ncards:\n", "\n  nobody: {passes: 3, needs: {lock: 1}}\ncards:\n"), "without a moment")):
         other = tmp_path / "s.yaml"
         other.write_text(bad)
         with pytest.raises(rf.SetupError, match=why.replace("(", r"\(").replace(")", r"\)")):

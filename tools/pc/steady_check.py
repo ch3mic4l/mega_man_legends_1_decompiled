@@ -795,8 +795,8 @@ def load_situations(path, moments):
     out = {}
     for m in moments:
         e, where = raw.get(m["name"]), f"{path}: situation {m['name']}"
-        if not isinstance(e, dict) or set(e) - {"passes", "press", "needs"} or not isinstance(e.get("passes"), int) or not 1 <= e["passes"] <= 2000:
-            raise rf.SetupError(f"{where} needs passes (1..2000) and optionally press and needs")
+        if not isinstance(e, dict) or set(e) - {"passes", "press", "needs"} or not isinstance(e.get("passes"), int) or not 1 <= e["passes"] <= 6000:
+            raise rf.SetupError(f"{where} needs passes (1..6000) and optionally press and needs")
         if not m["spec"].startswith("pass:"):
             raise rf.SetupError(f"{where}: the moment is not pass:P")
         needs = e.get("needs") or {}
