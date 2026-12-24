@@ -633,7 +633,8 @@ a primitive under a texture window (the box between the lowest and the highest c
 `tests/fbcensus_driver.c` (`regions`) compares the regions with the words the software GPU reads and writes: 500 random accesses of each of eleven kinds with a fixed seed. (3) The census covers what the replays visit: all 31 stages (0 to 30) were
 visited; `support-continue-save3` gave no table (its parent
 `support-save2` failed its card check in the census run; the parent's own table was written and is counted).
-`support-save2` fails the same card check with and without the census (MJS 261222-072705-68727f at `6ce2d01d19`), so not because of the hook. The stage is the game's
+That was a fault of the check, not of the game or the hook: it read the 1.0 card, not the `-2.0` one the program saves to (repaired by m7-releasecard20a,
+2026-12-23), so a new census should have all 373. The stage is the game's
 stage byte read at every frame, whether or not a stage is loaded: the value it holds before the first stage loads counts as a visit
 (so "stage 0 visited" also rests on the replay list, which has replays that play in it). The hook records
 the stage, not the screen, so coverage by screen is only what the replay list says (title, the options menu, pause, shops, save and

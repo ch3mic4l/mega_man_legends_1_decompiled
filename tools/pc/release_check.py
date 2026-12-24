@@ -96,6 +96,9 @@ def load(path=ROOT / CONFIG, root=ROOT, charged=False):
             parent = next(x for x in entries if x['id'] == e['start'])
             if not parent.get('card'):
                 raise ValueError(f'{name}: dependency produces no card')
+            if not parent['card'].get('generate') and (not e.get('card') or e['card'].get('generate') and 'chain' not in e['card']):
+                # the parent leaves a 2.0 card (written_card), a name pc_game refuses as --card1/--card2: only a copy can be handed on
+                raise ValueError(f'{name}: starts from the card the game saved in {e["start"]}: needs a card of its own')
         seen.add(name)
         if type(e['frames']) is not int or not 1 <= e['frames'] <= 2_000_000:
             raise ValueError(f'{name}: invalid pass bound')
@@ -262,9 +265,27 @@ def stage_visits(text):
     return list(visits.values())
 
 
+def written_card(cmd):
+    """The card file the pc_game command CMD saves the player's card to, or None (no card 1, a scratch one, or --save-card's new card,
+    which keeps its name). A 2.0 card already there is an error: the program would play it instead of the card it is given."""
+    if '--card1' not in cmd or '--card1-scratch' in cmd:
+        return None
+    path = Path(gr.card20_name(cmd[cmd.index('--card1') + 1]))
+    if path.exists():
+        raise ValueError(f'2.0 card {path.name} exists before the run')
+    return path
+
+
+def left_card(e, given):
+    """The file that holds the card entry E leaves, when GIVEN is the card file run_local names for it: the 2.0 card beside it if the game
+    saved on into a copy, GIVEN itself if --save-card made it. For the tools that start their own runs from a replay's cards."""
+    card = e.get('card')
+    return Path(gr.card20_name(given)) if card and not card.get('generate') else Path(given)
+
+
 def card_error(path, count):
     if not path.is_file():
-        return 'card was not written'
+        return f'2.0 card {path.name} was not written' if path.stem.endswith('-2.0') else 'card was not written'
     rows = savesum_check.check_card(path.read_bytes())
     names = {n for n, _ in rows}
     expected = {f'BASLUS-00603-DASH{i:02d}' for i in range(count)}
@@ -377,6 +398,10 @@ def run_one(e, a, work, cards, guard):
             source = cards.get(e['start'])
             ident['start_card_sha256'] = hashlib.sha256(source.read_bytes()).hexdigest() if source and source.is_file() else None
         cmd = command(e, a, work, cards)
+        # from here on the entry's card is the file the program writes: it is checked, hashed and handed to the entries that start from it
+        written = written_card(cmd)
+        if written:
+            cards[e['id']] = written
         with log.open('wb') as out:
             proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
             timed_out = False

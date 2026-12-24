@@ -90,6 +90,14 @@ def playable(full, window=False):
     return cmd
 
 
+def route_command(e, entries, options, work, cards):
+    """The release check's own command for entry E, from the card its parent left (CARDS: entry -> the card file the release check names)."""
+    parent = e.get('start', 'new_game')
+    if parent != 'new_game':
+        cards = {**cards, parent: release.left_card(entries[parent], cards[parent])}
+    return release.command(e, options, work, cards)
+
+
 def keep(path):
     """Into the MJS job's folder, which outlives the run."""
     folder = Path('/mjs/jobs') / os.environ.get('MJS_JOB_ID', '-')
@@ -208,7 +216,7 @@ def prepare(names, jobs, timeout, program=PROGRAM):
         work = Path(tempfile.mkdtemp(prefix=f'run-{program.name}-', dir=base))
     cards = {e['id']: ROOT / f'build/pc/cards/release-{work.name}-{e["id"]}.mcd' for e in doc['milestones']}
     # built once, before the runs that share it start: each call writes the route's input script again
-    return entries, options, work, {name: release.command(entries[name], options, work, cards) for name in dict.fromkeys(names)}
+    return entries, options, work, {name: route_command(entries[name], entries, options, work, cards) for name in dict.fromkeys(names)}
 
 
 def main(argv=None):

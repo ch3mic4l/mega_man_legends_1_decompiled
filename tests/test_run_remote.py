@@ -148,13 +148,20 @@ def test_no_direct_transport(tool):
     tree = ast.parse(inspect.getsource(tool))
     assert not any(isinstance(node, ast.Constant) and node.value in ('ssh', 'scp') for node in ast.walk(tree))
 
-def test_card_route(monkeypatch, tmp_path):
+@pytest.mark.parametrize('fault, message', [
+    (None, None), ('differ', '2.0 cards differ after Continue'), ('changed', 'Continue unexpectedly changed image'),
+    ('missing', 'wrote no 2.0 card'), ('stale', 'remove task-owned previous run')])
+def test_card_route(monkeypatch, tmp_path, fault, message):
     monkeypatch.setattr(rr, 'ROOT', tmp_path)
     monkeypatch.setattr(sys, 'argv', ['card_run.py', '--route', '--dir', DIR])
     cards = tmp_path / 'build/pc/cards'
     cards.mkdir(parents=True)
     name = 'wincard1-parity.mcd'
     data = bytes(131072)
+    played = bytearray(data)
+    played[8192 + 0x1F00:8192 + 0x1F04] = b'MMLX'        # 2.0 marks the import in the save block's spare bytes
+    if fault == 'changed':
+        played[8192 + 0x1EFF] = 1                         # the last byte of the game's own save
     labels = []
 
     def step(label, folder, commands, *, inputs, outputs, **kw):
@@ -164,21 +171,31 @@ def test_card_route(monkeypatch, tmp_path):
         if label == 'win-save':
             assert rr.DISC in inputs.values()
             assert '--save-at pass:87281 0 --save-card ' + name in commands[0]
+            outputs[cardpath].write_bytes(data)
         else:
             assert '--card1 ' + cardpath in commands[0]
             assert inputs[cardpath].read_bytes() == data
-        outputs[cardpath].write_bytes(data)
+            assert list(outputs) == ['build/pc/cards/wincard1-parity-2.0.mcd']
+            outputs['build/pc/cards/wincard1-parity-2.0.mcd'].write_bytes(played)
         return 0, ['stage visit stage=5']
 
     def linux(cmd, *, stdout, **kw):
         if '--save-card' in cmd:
             (cards / name).write_bytes(data)
+        elif fault != 'missing':
+            (cards / 'wincard1-parity-2.0.mcd').write_bytes(data if fault == 'differ' else played)
         stdout.write('stage visit stage=5\n')
         return subprocess.CompletedProcess(cmd, 0)
 
+    if fault == 'stale':
+        (cards / 'wincard1-parity-2.0.mcd').write_bytes(played)
     monkeypatch.setattr(win, 'step', step)
     monkeypatch.setattr(card_run.subprocess, 'run', linux)
-    assert card_run.main() == 0 and labels == ['win-save', 'win-continue']
+    if message:
+        with pytest.raises(RuntimeError, match=message):
+            card_run.main()
+    else:
+        assert card_run.main() == 0 and labels == ['win-save', 'win-continue']
 
 
 def test_first_look_staging(monkeypatch, tmp_path):
