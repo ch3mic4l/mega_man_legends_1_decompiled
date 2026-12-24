@@ -6,7 +6,10 @@
 #include "../options/option_table.h"
 
 static void changed(int before, int on) {
+    /* Close the Vulkan journal under the old rule. At most one readback,
+     * and a failed read replays the old commands before we change the flag. */
     (void)before;
+    if (gpu_select_mode() == GPU_SELECT_VULKAN) (void)gpu_select_vram();
     gpu_soft_set_offset_wrap(!on);
 }
 
