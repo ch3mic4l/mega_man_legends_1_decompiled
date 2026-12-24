@@ -281,6 +281,19 @@ sheet's longer "Before the report" list instead (it contains these four).
 - **The merge's tests (m7-harden8 r1, t303):** when your range touches `config/` or `tests/`, run `make mergetests-range BASE=<your BASE>`
   before STATUS (the pytest selection `mergetip.sh` makes at the merge; the lane farm test does not run it) and put its last line in the report.
 
+### C7a: The passed steps of a tip gate red only by an accepted step
+
+(new 2026-12-24, m7-gatesteps20a; no old wording)
+
+Measured 2026-12-23: 33 tip gates in one day were red only by a step the standing rulings accept (a branchclash with another open
+lane, a claimslint finding the orchestrator acknowledged), and the tools did not know the rulings: the retained records of the
+passed steps failed closed on the failed job ([U1]), [H8] stayed open, and coders ran `make check` and `make mergetests-range`
+again, a full build each (seen: MJS 261224-024415-ad1551, 9/10, claimslint; 261224-005347-2b4a33, 10/11, branchclash). Now
+`tools/checksummary.py` (`gate_red_steps`) proves the job from its own command and log and names the red steps in each passed
+step's record (`# gate red steps:`), and `tools/reportlint.py` counts such a record for the tip when the report quotes the ruling
+for each red step as `Gate ruling: MJS JOB step STEP: orchestrator YYYY-MM-DD HH:MM, "the words of the ruling"`.
+The accepted steps are a fixed list (`tools/gateresult.py` `ACCEPTED_RED`). Details: `docs/commands/reports.md`, the [C7a] row.
+
 ### C8: List-scoped retries
 
 (old: `docs/lane-rules.md` lines 163-166)
