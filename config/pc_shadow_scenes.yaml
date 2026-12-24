@@ -15,9 +15,11 @@
 #   cardon-line     lines on an earned save (card-earned-cardon-chapter4-survey: the first 52h command at pass 5087; those lie
 #                   outside the drawing area, where the game parks them: the first line with a segment inside it, the census's
 #                   kind line-inside, comes at pass 6173, so the scene runs to pass 6300)
-#   cardon-ground   the same save and route cut at pass 5000 (m7-shadowscope20afix1): the passes in which the ground's polygons
-#                   have a vertex at y = 1023 under the drawing offset 256, a sum that wraps to -769 (frames 4895 and 4899 of
-#                   cardon-line had the 7 and 19 far pixels of the commands 24h and 2Ch). Not in the command above: cardon-line
+#   cardon-ground   the same save and route cut at pass 5200 (m7-shadowscope20afix1): the passes in which the ground's polygons
+#                   have a vertex at y = 1023 under the drawing offset 256, a sum that wraps to -769 (the shadow run's frames
+#                   4895 and 4899 of cardon-line had the first of the 7 and 19 far pixels of the commands 24h and 2Ch; the
+#                   shadow run counts its frames from the save's first drawn one, 201 passes into the run, so a cut at pass
+#                   5000 ends at frame 4801, before them). Not in the command above: cardon-line
 #                   holds these passes; this is the short run for work on such polygons, in both states of Fix flicker
 #                   (`--game-arg=--option --game-arg=graphics.fix_flicker=on`, `=off`).
 #   lake-line       lines (seg_lake_key: the run whose first line inside the drawing area comes earliest, at pass 5103; the
@@ -29,7 +31,7 @@
 moments:
   - {name: button-text,   spec: "pass:1300", what: "the first ruin, the tutorial window: a text of the game that shows a button picture (the game's own text font page)"}
   - {name: cardon-line,   spec: "pass:6300", card: cardon-arrival, what: "Cardon Forest's underground on the chapter 4 route, after the first line inside the drawing area"}
-  - {name: cardon-ground, spec: "pass:5000", card: cardon-ground, what: "Cardon Forest's underground on the chapter 4 route, after the ground polygons whose vertex sum wraps past y = 1023"}
+  - {name: cardon-ground, spec: "pass:5200", card: cardon-ground, what: "Cardon Forest's underground on the chapter 4 route, after the ground polygons whose vertex sum wraps past y = 1023"}
   - {name: lake-copy,     spec: "pass:5300", card: lake-shore, what: "the lake, area 2 of stage 20, where the game copies inside the VRAM every pass"}
   - {name: lake-line,     spec: "pass:5300", card: lake-gate, what: "the lake, area 4 of stage 20, while the game draws lines inside the drawing area"}
   - {name: museum-dither, spec: "pass:5400", card: forest-entrance, what: "the museum route from the Forest entrance, after the first dithered polygon"}
