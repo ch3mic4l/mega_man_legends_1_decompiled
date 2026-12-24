@@ -7,7 +7,7 @@
  *     T ...         each live shot of his at the end of the pass: slot, type, phase, place, velocity
  *     P ...         the pass that just closed (FIELDS in lock_aim.py)
  * Staged, and said so by the script: *foe:F,R,D a target F units ahead, R to his right, D below him (its place in the world stays); *foe:none no target;
- * *foe:real the game's own choice again; *weapon:N the special weapon; *life:N (0: all of it); *calm the enemies of the area are taken out on every pass, he keeps his life. */
+ * *foe:real the game's own choice again; *weapon:N the special weapon; *life:N (0: all of it); *skates; *calm the enemies of the area are taken out on every pass, he keeps his life. */
 #include "hooks.h"
 #include "memmap.h"
 #include "psyq/libgte.h"
@@ -151,6 +151,10 @@ static int extra(const char *word, int first) {
     }
     if (strcmp(word, "*calm") == 0) {
         calm = 1;
+        return 1;
+    }
+    if (strcmp(word, "*skates") == 0) {
+        PLW_U8(0x16B) |= 2;
         return 1;
     }
     if (sscanf(word, "*weapon:%d", &n) == 1) {

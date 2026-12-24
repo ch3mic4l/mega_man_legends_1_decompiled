@@ -33,6 +33,7 @@ WRAPS = ("pc_hook_player_input", "pc_hook_aim_pitch", "pc_hook_player_placed", "
 FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch").split()
 SIZES = {"H": 1, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
 LIMIT = 0x200
+SKATE = 0x03         # his action on the Jet Skates
 L2, R2 = 0x0100, 0x0200      # the buttons of button layout 0 in the record's held word
 
 
@@ -301,6 +302,11 @@ CASES = {
     "switch": (switch(), DEATH + KEEN, "2.0"), "switch_original": (switch("+2"), DEATH, "1.0"),
     "kill": (kill(), DEATH + KEEN, "2.0"), "kill_original": (kill("+2"), DEATH, "1.0"),
     "saving": (saving(), DEATH + KEEN + ["--option", "game.save_anywhere=on"], "2.0"),
+    # the support car's list of choices, opened out of a hold and left into one
+    "choice": (START + "*foe:300,0,250 *look:0,-15 .4 +2+1 .20 *support .90 +2+1+Down .6 - .10 +2+1+Up .6 - .10 play~X,S .10 +A .12 - .20 +2+1 .20 +2+1+A .20 - .4 +A .20 - .20",
+               DEATH + KEEN, "2.0"),
+    "skates": (START + "*foe:300,0,250 *look:0,-15 .4 *skates +X .60 +X+Up .30 +X+Up+2+1 .20 +X+2+1+A .30 +X+Up .20 +X+Up+A .20 - .4 +A .20 - .20 +2+1 .20 +X+2+1 .20 +X+1+A .20 - .20 +A .20 - .20",
+               DEATH + KEEN, "2.0"),
     # nobody presses anything but the lock: the title's demos
     "demo": ("*right:1 *look:0,40 .5000 *right:0 .4", [], "2.0"),
     "devices": (devices(True), DEATH + KEEN, "2.0"), "keys": (keys(True), DEATH + KEEN, "2.0"),
@@ -406,6 +412,19 @@ FAULTS = {
     TURN_FAULT: [("        locked = 1;\n", "        ((PL_WORK *)rec)->rot.y += 1;\n        locked = 1;\n")]}
 
 
+# what a run must have shown, or it is no test of its name: a pass that fits
+NEED = {"choice": lambda p: p["window"] and not p["read"], "saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
+        "dying": lambda p: p["main"] == 9, "stage": lambda p: p["stage"] == 4, "skates": lambda p: p["read"] and p["act"] == SKATE}
+
+
+def shown(name, rows):
+    """The run has the state it is named for, and his own shots after it (but for GAME OVER)."""
+    at = [i for i, p in enumerate(rows) if NEED[name](p)]
+    if not at or name != "dying" and name != "stage" and not any(p["shots"] for p in rows[at[-1]:]):
+        raise ValueError(f"{name}: the run never came to what it is to show, or no shot came after it (acts {sorted({p['act'] for p in rows})})")
+    print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}")
+
+
 def faults(folder):
     """Each fault, built and played in turn, must turn the judge of `devices` red (HOLD_FAULT: the comparison of `geometry1` with the original;
     TURN_FAULT: random holds against the original's);
@@ -494,6 +513,8 @@ if __name__ == "__main__":
                 p = judged[n]
                 print(f"{n} PASS: {len(p)} passes, {sum(x['locked'] for x in p)} locked, {sum(len(x['shots']) for x in p if x['locked'])} + "
                       f"{sum(len(x['shots']) for x in p if not x['locked'])} shots asked in the lock and outside, {sum(not x['read'] for x in p)} passes without the pad")
+                if n in NEED:
+                    shown(n, p)
                 if mode == "--wild" and (sum(x["locked"] for x in p) < 40 or sum(len(x["shots"]) for x in p) < 10):
                     raise ValueError("too little happened to prove anything")
             if n.endswith("-without") and n[:-8] in judged:
