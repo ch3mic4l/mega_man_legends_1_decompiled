@@ -1182,6 +1182,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
 | vk-readback | m7-vkread20a r1: src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/present.c, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, docs/claims.md (own row) | released |
 | depth-image | m7-depthimage20a r1: src/pc/gpu/ src/pc/features/steady_models.c src/pc/game/pc_main.c tools/pc/ tests/ docs/design-2.0/renderer-plan.md docs/commands/pc.md Makefile | released |
+| depth-image | m7-depthimage20a r2: docs/design-2.0/renderer-plan.md docs/claims.md | live |
 
 ## Coordination point: `game_80037534.c`
 
