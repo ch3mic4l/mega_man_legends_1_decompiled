@@ -111,6 +111,35 @@ static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL resolveTracked(VkDevice d, const
 }
 
 extern "C" {
+decltype(ffxQuery) __real_ffxQuery;
+static int queryFault;
+ffxReturnCode_t __wrap_ffxQuery(ffxContext *ctx, ffxQueryDescHeader *header) {
+    auto rc = __real_ffxQuery(ctx, header);
+    if (rc || !queryFault || header->type != FFX_API_QUERY_DESC_TYPE_GET_VERSIONS) return rc;
+    auto &q = *reinterpret_cast<ffxQueryDescGetVersions *>(header);
+    if (!q.versionIds) {
+        if (queryFault == 1) return FFX_API_RETURN_ERROR_RUNTIME_ERROR;
+        if (queryFault == 2) *q.outputCount = 0;
+        if (queryFault == 3) *q.outputCount = 3;
+    } else {
+        REQUIRE(*q.outputCount == 2);
+        switch (queryFault) {
+            case 4: return FFX_API_RETURN_ERROR_RUNTIME_ERROR;
+            case 5: *q.outputCount = 1; break;
+            case 6: q.versionIds[1] = q.versionIds[0]; break;
+            case 7: q.versionNames[1] = nullptr; break;
+            case 8: q.versionNames[1] = "3.1.123456789012345678901234567890"; break;
+            case 9: q.versionNames[0] = q.versionNames[1] = "3.1.6"; break;
+            case 10: q.versionNames[0] = q.versionNames[1] = "2.3.4"; break;
+            case 11:
+                std::swap(q.versionIds[0], q.versionIds[1]);
+                std::swap(q.versionNames[0], q.versionNames[1]);
+                break;
+        }
+    }
+    return rc;
+}
+
 decltype(ffxCreateContext) __real_ffxCreateContext;
 decltype(ffxDestroyContext) __real_ffxDestroyContext;
 decltype(ffxDispatch) __real_ffxDispatch;
@@ -168,6 +197,14 @@ static void changes(VkDev &dev, VkDev &other) {
         REQUIRE(!strcmp(name, v == UPSCALE_23 ? "2.3.4" : "3.1.6"));
         closed();
     }
+    for (queryFault = 1; queryFault <= 10; ++queryFault) {
+        strcpy(name, "stale");
+        REQUIRE(!strcmp(upscale_probe(&dev, UPSCALE_31, 1, name), "Not supported by this graphics card"));
+        REQUIRE(!*name);
+        closed();
+    }
+    REQUIRE(!upscale_probe(&dev, UPSCALE_31, 1, name) && !strcmp(name, "3.1.6"));
+    queryFault = 0;
     UpscaleSize base{64,64,128,128};
     auto replace = [](VkDev *owner, UpscaleVersion v, UpscaleSize size) {
         int starts = created, stops = destroyed, previous = contexts;
@@ -219,6 +256,32 @@ static void changes(VkDev &dev, VkDev &other) {
     REQUIRE(!upscale_open(&dev, UPSCALE_31, base));
     REQUIRE(!strcmp(upscale_run(nullptr), "Invalid upscaler frame"));
     closed();
+    UpscaleFrame valid{(VkCommandBuffer)1, (VkImage)2, (VkImage)3, (VkImage)4, (VkImage)5, 0, 0, 33, 240, 0};
+    for (int fault = 0; fault < 17; ++fault) {
+        auto f = valid;
+        switch (fault) {
+            case 0: f.commands = nullptr; break;
+            case 1: f.colour = nullptr; break;
+            case 2: f.depth = nullptr; break;
+            case 3: f.motion = nullptr; break;
+            case 4: f.output = nullptr; break;
+            case 5: f.colour = f.output; break;
+            case 6: f.motion = f.output; break;
+            case 7: f.depth = f.output; break;
+            case 8: f.colour = f.depth; break;
+            case 9: f.colour = f.motion; break;
+            case 10: f.depth = f.motion; break;
+            case 11: f.jitter_x = NAN; break;
+            case 12: f.jitter_y = INFINITY; break;
+            case 13: f.milliseconds = NAN; break;
+            case 14: f.milliseconds = 0; break;
+            case 15: f.projection_h = INFINITY; break;
+            case 16: f.projection_h = 0; break;
+        }
+        REQUIRE(!upscale_open(&dev, UPSCALE_23, base));
+        REQUIRE(!strcmp(upscale_run(&f), "Invalid upscaler frame"));
+        closed();
+    }
     REQUIRE(!upscale_open(&other, UPSCALE_23, base));
     vkdev_close(&other);
     closed();
