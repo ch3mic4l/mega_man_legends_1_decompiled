@@ -197,9 +197,9 @@ def test_the_cap():
     times = {"tests/test_a.py": 300.0, "tests/test_b.py": 5.0, "tests/test_c.py": 400.0}
     # stored-time order (not filename order) whether it fits or not
     assert mt.plan(sel, times, 800) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py", "tests/test_c.py"], [])   # 715 s fits
-    assert mt.plan(sel, times, 600) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py"], ["tests/test_c.py"])
+    assert mt.plan(sel, times, 600) == mt.plan(sel, times, 800)
     assert mt.plan(sel, None, 40) == (sorted(sel), [])                        # no times: 10 s each fits, by name
-    assert mt.plan(sel, None, 30) == ([], sorted(sel))                        # no times and over the cap: all skipped
+    assert mt.plan(sel, None, 30) == (sorted(sel), [])
 
 
 def test_changed_files_first_inside_the_cap():
@@ -207,10 +207,10 @@ def test_changed_files_first_inside_the_cap():
     sel = {"tests/test_a.py": "names x", "tests/test_b.py": "names x", "tests/test_z.py": "changed"}
     times = {"tests/test_a.py": 5.0, "tests/test_b.py": 20.0, "tests/test_z.py": 50.0}
     assert mt.plan(sel, times, 100) == (["tests/test_z.py", "tests/test_a.py", "tests/test_b.py"], [])
-    assert mt.plan(sel, times, 60) == (["tests/test_z.py", "tests/test_a.py"], ["tests/test_b.py"])
-    assert mt.plan(sel, None, 15) == (["tests/test_z.py"], ["tests/test_a.py", "tests/test_b.py"])   # no times: the changed ones only
-    # the long suites cost LONG_SECS without a stored time: test_team_sh.py does not fit a 300 s cap
-    assert mt.plan({"tests/test_team_sh.py": "changed"}, None, 300) == ([], ["tests/test_team_sh.py"])
+    assert mt.plan(sel, times, 60) == mt.plan(sel, times, 100)
+    assert mt.plan(sel, None, 15) == mt.plan(sel, times, 100)
+    # Even a suite estimated above the entire cap gets a chance to run.
+    assert mt.plan({"tests/test_team_sh.py": "changed"}, None, 300) == (["tests/test_team_sh.py"], [])
 
 
 def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
@@ -393,15 +393,15 @@ def test_an_untouched_test_does_not_run(repo):
     assert "mergetests: no test to run" in (r / ".team/orch/mergetip.log").read_text()
 
 
-def test_over_the_cap_without_times_skips_and_merges(repo):
+def test_over_the_cap_without_times_still_runs_and_refuses_failure(repo):
     r, fake, tmp = repo
     res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_CAP="5")
-    assert res.returncode == 0, res.stdout + res.stderr
-    assert "mergetests: skipped tests/test_value.py (cap 5 s; the gate covers it)" in (r / ".team/orch/mergetip.log").read_text()
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert "mergetests: selected tests/test_value.py" in (r / ".team/orch/mergetip.log").read_text()
 
 
 def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatch, tmp_path):
-    """t193/t194 2026-11-20: a run killed at the cap with no FAILED line lets the merge go on (the gate covers the rest);
+    """t193/t194 2026-11-20: a run killed at the cap with no FAILED line refuses the merge;
     a FAILED line seen before the timeout still fails the merge."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "tests").mkdir()
@@ -410,8 +410,8 @@ def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatc
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
     out = {"stdout": ""}
     monkeypatch.setattr(mt, "run_call", lambda cmd, t, *_: (124, out["stdout"], "", False, ""))
-    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
-    assert (tmp_path / "f").read_text() == ""
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
+    assert (tmp_path / "f").read_text().startswith("cut off running")
     out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
     assert "tests/test_a.py::test_x" in (tmp_path / "f").read_text()
@@ -458,13 +458,13 @@ def fake_slow(monkeypatch, tmp_path, progress, ignore=False):
 
 def test_the_cap_sends_sigint_first_and_names_the_running_test(monkeypatch, tmp_path, capsys):
     """t232 2026-11-21: at the cap the pytest call gets SIGINT (its teardown runs: the marker), and the INCONCLUSIVE line names the
-    test that was running; no failure was seen, so the merge goes on."""
+    test that was running; no failure was seen, the merge is refused."""
     one_file(monkeypatch, tmp_path)
     marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_ok PASSED  [ 50%]\ntests/test_a.py::test_shift ")
-    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 0
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
     out = capsys.readouterr().out
     assert "mergetests: INCONCLUSIVE timeout after" in out and "running: tests/test_a.py::test_shift;" in out, out
-    assert marks.read_text() == "teardown\n" and (tmp_path / "f").read_text() == ""
+    assert marks.read_text() == "teardown\n" and (tmp_path / "f").read_text().startswith("cut off running")
 
 
 def test_a_failure_before_the_cap_fails_the_run(monkeypatch, tmp_path, capsys):
@@ -505,7 +505,7 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
 
     monkeypatch.setattr(mt.subprocess, "Popen", timed_popen, raising=False)      # mergetests' own view only
     monkeypatch.setattr(mt.os, "killpg", record_signal)
-    assert mt.main(["--base", "B", "--cap", "1"]) == 0
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
     assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
     assert sent[0][0] == sent[1][0]
     assert len(launched) == 1 and 0 <= sent[0][2] - launched[0] < 20
@@ -1177,7 +1177,7 @@ def test_harden4_row5_real_pytest_reason_lines_before_the_cap_are_inconclusive(m
                     "def test_slow():\n    time.sleep(600)\n")
     monkeypatch.setattr(mt, "GRACE", 5.0)
     ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes("tests/test_a.py::test_slow"))
-    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 0
+    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 1
     out = capsys.readouterr().out
     assert "mergetests: INCONCLUSIVE" in out and "running: tests/test_a.py::test_slow" in out, out[-3000:]
 
@@ -1337,10 +1337,10 @@ def test_review_p2_2_main_stops_before_pytest_when_no_cap_can_be_set(monkeypatch
 def test_the_plan_budgets_wall_time_with_workers():
     sel = {"tests/test_a.py": "changed", "tests/test_b.py": "names x", "tests/test_c.py": "names y"}
     times = {"tests/test_a.py": 400.0, "tests/test_b.py": 300.0, "tests/test_c.py": 500.0}
-    assert mt.plan(sel, times, 600) == (["tests/test_a.py"], ["tests/test_b.py", "tests/test_c.py"])    # serial: 400, +300 over
+    assert mt.plan(sel, times, 600) == (list(sel), [])
     assert mt.plan(sel, times, 600, 8) == (["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"], [])   # 1200 / 5 = 240 s
     assert mt.speedup(0) == 1.0 and mt.speedup(8) == mt.PAR_SPEEDUP and mt.speedup(1) == 1.0
-    assert mt.plan(sel, times, 100, 8) == (["tests/test_a.py"], ["tests/test_b.py", "tests/test_c.py"])     # 80 s fits, +60 not
+    assert mt.plan(sel, times, 100, 8) == (list(sel), [])
 
 
 def test_xdist_progress_names_every_running_test_and_reads_completions():
@@ -1421,7 +1421,7 @@ def test_real_xdist_cap_names_the_hanging_tests_kills_the_workers_and_tears_down
     ready_clock.popen_ready(monkeypatch, mt, lambda env: both(env) and len(list(tmp_path.glob("pid-*"))) == 2)
     rc = mt.main(["--base", "B", "--cap", "10", "--failed", str(tmp_path / "f")])     # counted from both tests hanging
     out = capsys.readouterr().out
-    assert rc == 0, out[-8000:]
+    assert rc == 1, out[-8000:]
     line = next(l for l in out.splitlines() if l.startswith("mergetests: INCONCLUSIVE"))
     assert "tests/test_a.py::test_hang[MML Coder]" in line and "tests/test_a.py::test_hang[two]" in line, out[-3000:]
     assert "mergetests: 2 xdist workers (-n 2 --dist loadgroup)" in out
@@ -1429,7 +1429,7 @@ def test_real_xdist_cap_names_the_hanging_tests_kills_the_workers_and_tears_down
     assert not left.exists() or list(left.iterdir()) == [], list(left.iterdir())
     pids = [int(p.name[4:]) for p in tmp_path.glob("pid-*")]
     assert len(pids) == 2 and all(dead(p) for p in pids), pids        # both workers, gone when main returned
-    assert (tmp_path / "f").read_text() == ""
+    assert (tmp_path / "f").read_text().startswith("cut off running")
 
 
 def test_real_xdist_failure_is_named_and_the_worker_writes_no_event(monkeypatch, tmp_path, capsys):

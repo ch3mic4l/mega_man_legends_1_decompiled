@@ -1,6 +1,7 @@
 """Controller-only completion journal. Collection is independent of test reports."""
 import json
 import os
+from pathlib import Path
 import pytest
 
 manifest = None
@@ -29,7 +30,7 @@ def pytest_collection_modifyitems(items):
     yield
     # After -k and loadgroup have assigned the final IDs. Never use -k to
     # specify individual parametrizations (it only matches substrings).
-    prior = set(json.loads(os.environ["MT_PRIOR"]))
+    prior = set(json.loads(Path(os.environ["MT_PRIOR"]).read_text())) if os.environ.get("MT_PRIOR") else set()
     if prior:
         if not prior.issubset({i.nodeid for i in items}):
             raise ValueError("checkpoint does not match collection")

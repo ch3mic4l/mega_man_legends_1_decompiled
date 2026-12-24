@@ -79,6 +79,7 @@ At the cap the active identities are captured before SIGINT teardown finishes th
 import argparse
 import contextlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -212,20 +213,33 @@ def speedup(workers):
 
 
 def plan(selected, times, cap, workers=0):
-    """(run, skipped) for SELECTED ({file: reason}): run in order, the changed files first, each group cheapest first by TIMES; all of
-    them when they fit the cap, else taken in that order while they fit (without TIMES, the changed files only). With WORKERS, a
-    file costs its stored (serial) seconds divided by speedup(WORKERS): the cap is wall time."""
-    k = speedup(workers)
-    cost = {f: (times or {}).get(f, LONG_SECS.get(f, DEFAULT_SECS)) / k for f in selected}
-    order = sorted(selected, key=lambda f: (selected[f] != "changed", cost[f], f))
-    if sum(cost.values()) <= cap:
-        return order, []
-    run, total = [], 0.0
-    for f in order:
-        if (times is not None or selected[f] == "changed") and total + cost[f] <= cap:
-            run.append(f)
-            total += cost[f]
-    return run, sorted(set(selected) - set(run))
+    """Time estimates order work. Even an unknown or enormous cost cannot drop a file."""
+    def order(f):
+        return selected[f] != "changed", (times or {}).get(f, LONG_SECS.get(f, DEFAULT_SECS)), f
+    return sorted(selected, key=order), []
+
+
+def read_rows(rows, complete=True):
+    expected, results = set(), {}
+    for row in rows:
+        if row[0] == "selected":
+            _, nodes = row
+            if not isinstance(nodes, list) or len(set(nodes)) != len(nodes) or expected.intersection(nodes):
+                raise ValueError("invalid or repeated collection")
+            expected.update(nodes)
+        elif row[0] == "done":
+            _, node, outcome, reason, seconds = row
+            if node not in expected or node in results or outcome not in {"passed", "skipped", "failed"}:
+                raise ValueError("unexpected result " + node)
+            if not isinstance(reason, str) or not math.isfinite(seconds) or seconds < 0:
+                raise ValueError("invalid result " + node)
+            results[node] = row
+        else:
+            raise ValueError("unknown journal event")
+    missing = sorted(expected - results.keys())
+    if complete and (missing or not expected):
+        raise ValueError(f"not run={len(missing)} " + (" ".join(missing) or "missing collection"))
+    return expected, results
 
 
 HOOK_DIR = Path(__file__).resolve().parent / "pytest_hook"      # mergetests_hook.py: pytest's report hooks write the events
@@ -462,6 +476,11 @@ def run_call(cmd, timeout, extra_env=None, cwd=None):
         ev.write_text("")
         env = dict(os.environ, **(extra_env or {}), MERGETESTS_EVENTS=str(ev),
                    PYTHONPATH=os.pathsep.join(x for x in (str(HOOK_DIR), os.environ.get("PYTHONPATH")) if x))
+        verify = "mergetests_hook" in cmd and "pytest" in cmd and "merge_progress" not in cmd
+        if verify:
+            journal = Path(d) / "journal"
+            env.update(MT_JOURNAL=str(journal), MT_PRIOR="", MT_STREAM="")
+            cmd = [*cmd, "-p", "merge_progress"]
         with open(Path(d) / "out", "w+", encoding="utf-8", errors="replace") as fo, \
                 open(Path(d) / "err", "w+", encoding="utf-8", errors="replace") as fe:
             p = subprocess.Popen(cmd, text=True, stdout=fo, stderr=fe, stdin=subprocess.DEVNULL, env=env, start_new_session=True,
@@ -506,6 +525,14 @@ def run_call(cmd, timeout, extra_env=None, cwd=None):
             events = ev.read_text(errors="replace")
             if capped:
                 events += "\n" + json.dumps(["cutoff", cutoff]) + "\n"
+            if verify and not capped and p.returncode in (0, 1):
+                try:
+                    expected, _ = read_rows(json.loads(line) for line in journal.read_text().splitlines())
+                    absent = set(f for f in cmd if TEST.fullmatch(f)) - {n.split("::")[0] for n in expected}
+                    if absent:
+                        raise ValueError("not run: " + " ".join(sorted(absent)))
+                except (ValueError, OSError, TypeError, IndexError) as exc:
+                    return 96, out, err + f"\nmissing pytest evidence: {exc}\n", False, events
             return p.returncode, out, err, capped, events
 
 
@@ -679,7 +706,7 @@ def main(argv=None):
         return 2
     tests = {f: Path(f).read_text(errors="replace") for f in files}
     sel = select(paths, tests)
-    run, skipped = plan(sel, load_times(a.times), float("inf"), workers)
+    run, skipped = plan(sel, load_times(a.times), a.cap, workers)
     if PART is not None:
         run = list(PART)
     for f in run:
@@ -690,6 +717,10 @@ def main(argv=None):
         Path(a.failed).write_text("")
     if not run:
         print(f"mergetests: no test to run ({len(paths)} changed paths, {len(sel)} selected)")
+        return 0
+    plan_path = os.environ.pop("MT_PLAN", None)
+    if plan_path and len(run) > 1:
+        Path(plan_path).write_text(json.dumps(run))
         return 0
     if a.dry_run:
         return 0
@@ -726,10 +757,17 @@ def run_and_judge(a, run, prefix, xenv, xargs, workers):
             Path(a.failed).write_text(res["missing"] + "\n")
         return 1
     ids = res["ids"]
+    if res["capped"] and a.base_compare:
+        ids.append(res.get("missing", "cut off"))
     ids.extend(n for n, row in PRIOR.items() if row[2] == "failed")
     if not ids:
         print(f"mergetests: {len(run)} test files passed")
         return 0
+    if any(i.endswith(".py") and "::" not in i for i in ids):
+        if a.failed:
+            Path(a.failed).write_text("\n".join(ids) + "\n")
+        print("mergetests: FAILED collection: " + " ".join(ids))
+        return 1
     if a.base_compare:
         return compare_verdict(a, run, ids, res, prefix, xenv, xargs, workers)
     if a.failed:
@@ -770,7 +808,9 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
         plugins, env = [], xenv
         if JOURNAL and not cwd:
             prior = [n for n in PRIOR if n.split("::")[0] in files]
-            env = dict(xenv, MT_JOURNAL=str(JOURNAL), MT_PRIOR=json.dumps(prior),
+            checkpoint = JOURNAL.with_suffix(".prior")
+            checkpoint.write_text(json.dumps(prior))
+            env = dict(xenv, MT_JOURNAL=str(JOURNAL), MT_PRIOR=str(checkpoint),
                        MT_STREAM=f"/proc/{os.getpid()}/fd/1")
             plugins = ["-p", "merge_progress"]
         rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, *plugins, "-v", "-p", "no:cacheprovider", "-p",
@@ -783,6 +823,9 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
         peak = hook_peak(events)
         if peak:
             print(f"mergetests: {label}peak memory {peak[0] / 2**20:.0f} MiB of the {peak[1] / 2**20:.0f} MiB cap")
+        if rc == 96:
+            ids.append("incomplete pytest evidence: " + err.strip().split("\n")[-1])
+            break
         if rc == UNSETTLED:             # m7-harden3: never inconclusive, never a pass
             ids.append(f"unsettled: the pytest process group of {' '.join(files)} did not empty within {KILL_WAIT:g} s after SIGKILL")
             break

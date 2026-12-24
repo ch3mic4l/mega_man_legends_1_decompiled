@@ -110,13 +110,13 @@ def test_a_collection_error_on_the_tip_only_fails(repo, capsys):
     two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": "import no_such_module_xyz\n" + PASS})
     rc, out = run(capsys, "--base-compare")
     assert rc == 1, out
-    assert "1 new: tests/test_a.py;" in out.rstrip().splitlines()[-1], out
+    assert "FAILED collection: tests/test_a.py" in out.rstrip().splitlines()[-1], out
 
 
-def test_a_collection_error_on_both_sides_is_shared(repo, capsys):
+def test_a_collection_error_on_both_sides_blocks(repo, capsys):
     two_commits(repo, {"tests/test_a.py": "import no_such_module_xyz\n"}, {"tests/test_a.py": "import no_such_module_xyz\n# tip\n"})
     rc, out = run(capsys, "--base-compare")
-    assert rc == 0 and "0 new; 1 shared: tests/test_a.py;" in out.rstrip().splitlines()[-1], out
+    assert rc == 1 and "FAILED collection: tests/test_a.py" in out.rstrip().splitlines()[-1], out
 
 
 def test_a_test_file_new_at_the_tip_has_no_base_failures(repo, capsys):

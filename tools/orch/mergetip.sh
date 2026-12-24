@@ -357,7 +357,9 @@ while :; do
     refused_by_git
   fi
   rollback=0
-  record_known
+  build_job=$job
+  for job in "${result[@]}"; do record_known; done
+  job=$build_job
   if (( batch )); then                                       # one merge.log line per tip, each naming its own merge commit
     for k in "${!stacked[@]}"; do
       i=${stacked[k]}

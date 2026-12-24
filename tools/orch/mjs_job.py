@@ -118,7 +118,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             state = record.get('state')
             markers = []
             patch_failed = False
-            verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT)(?: (.*))?')
+            verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT|PARTS)(?: (.*))?')
             with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as output:
                 logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
                 output.seek(0)
@@ -135,6 +135,18 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             if record.get('active') or state in ('queued', 'starting', 'running'):
                 raise ValueError('wait ended while job was active; reattach using the same key')
             if state == 'done' and record.get('exit') == 0:
+                if mode == 'merge' and len(markers) == 1 and markers[0][0] == 'PARTS':
+                    # Do not write a build-only receipt. Reattachment revalidates
+                    # every keyed part, including its independent collection.
+                    from merge_dispatch import dispatch
+                    from mergetests import load_times
+                    with tempfile.TemporaryDirectory() as folder:
+                        tsv = Path(folder) / 'times'
+                        tsv.write_bytes(base64.b64decode(times, validate=True))
+                        jobs = dispatch(json.loads(markers[0][1]), (rev, worker_args[1], rev, name, rerun),
+                                        runner, log, load_times(tsv) or {})
+                    result.write_text('\n'.join([job, *jobs]) + '\n')
+                    return 0
                 if markers != [('PASS', '')]:
                     raise ValueError('missing or conflicting worker verdict')
                 receipt.parent.mkdir(parents=True, exist_ok=True)
@@ -172,7 +184,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                 print(f'orch-mjs: infrastructure failure in {job}: {reason}; one retry', file=log, flush=True)
                 continue
             raise ValueError(f'{reason}; no worker verdict')
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+    except (OSError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
         result.write_text(f'{job or "unassigned"}\nMJS: {error}\n')
         return 1
     finally:

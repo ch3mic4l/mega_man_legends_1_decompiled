@@ -1,7 +1,6 @@
 """Whole-file merge shards and their independent collection/result reconciliation."""
 from collections import Counter, defaultdict
 import json
-import math
 import os
 from pathlib import Path
 import sys
@@ -13,7 +12,7 @@ import mergetests as mt
 def split(files, times, count=4):
     parts = [[] for _ in range(min(count, len(files)))]
     costs = [0.] * len(parts)
-    weights = {f: times.get(f, mt.LONG_SECS.get(f, mt.DEFAULT_SECS)) for f in files}
+    weights = {f: (times or {}).get(f, mt.LONG_SECS.get(f, mt.DEFAULT_SECS)) for f in files}
     for f in sorted(files, key=lambda f: (-weights[f], f)):
         i = min(range(len(parts)), key=lambda i: (costs[i], len(parts[i]), i))
         parts[i].append(f)
@@ -26,27 +25,7 @@ def selection(base):
     return mt.select(mt.changed_paths(base), {f: Path(f).read_text() for f in files if mt.TEST.fullmatch(f)})
 
 
-def read_rows(rows, complete=True):
-    expected, results = set(), {}
-    for row in rows:
-        if row[0] == "selected":
-            _, nodes = row
-            if not isinstance(nodes, list) or len(set(nodes)) != len(nodes) or expected.intersection(nodes):
-                raise ValueError("invalid or repeated collection")
-            expected.update(nodes)
-        elif row[0] == "done":
-            _, node, outcome, reason, seconds = row
-            if node not in expected or node in results or outcome not in {"passed", "skipped", "failed"}:
-                raise ValueError("unexpected result " + node)
-            if not isinstance(reason, str) or not math.isfinite(seconds) or seconds < 0:
-                raise ValueError("invalid result " + node)
-            results[node] = row
-        else:
-            raise ValueError("unknown journal event")
-    missing = sorted(expected - results.keys())
-    if complete and (missing or not expected):
-        raise ValueError(f"not run={len(missing)} " + (" ".join(missing) or "missing collection"))
-    return expected, results
+read_rows = mt.read_rows
 
 
 def summary(results):
@@ -94,7 +73,8 @@ def worker(base, files, prior, journal):
 if __name__ == "__main__":
     import base64
     import zlib
-    base, spec = sys.argv[1:]
+    base, *chunks = sys.argv[1:]
+    spec = "".join(chunks)
     data = json.loads(zlib.decompress(base64.b64decode(spec)))
     journal = Path(os.environ["GAME_WORK"]) / "merge.jsonl"
     sys.exit(worker(base, data["files"], data["prior"], journal))
