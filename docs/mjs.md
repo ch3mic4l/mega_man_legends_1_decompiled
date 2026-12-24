@@ -288,7 +288,7 @@ Seconds of each long command, once on each driver, builds not counted (m7-gpujob
 | `scale_play.py --part twins` | 1,089 | 426 (RTX 2080) | card |
 | `scale_play.py --part shown` | 2,258 | 1,704 with its three groups side by side (1,243, 1,357 and 1,704; RTX 5080) | CPU driver: a window at scale 4 waits for Xvfb |
 | `fsr_play.py shop` | 322 | 510 (RTX 5080) | CPU driver: a window waits for Xvfb |
-| `steady_check.py --part path` (branch `steady-models`, not merged; it failed alike on both: its town camera did not turn) | 1,026 | 320 (RTX 2080) | card |
+| `steady_check.py --part path` (branch `steady-models`, not merged; it failed alike on both: its town camera did not turn) | 1,026 | 320 (RTX 2080) | CPU driver until it passes on both, then the card |
 | `skip_compare.py --renderer vulkan`, 4 scenes | 523 (farm) | 273 (RTX 5080) | card |
 | `vk_shadow.py` | 293 | 317 (RTX 2080) | CPU driver |
 | `vk_speed.sh time` | 534 | 503 (RTX 5080) | CPU driver; the card only for figures of the card itself, on a machine that is otherwise idle (it refuses its figures when more than its limit is busy) |
