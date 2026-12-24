@@ -2425,6 +2425,7 @@ it along its edges, RCAS sharpens the result (0.25 stops under the full strength
 * **When it cannot run.** Vulkan logs one warning per presenter, draws with Filter and retries after a resize.
   On SDL, without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
   window size`, and the next change of size tries again.
+* **With Smooth edges on** FSR 1 works on the shrunk picture ([smooth-edges.md](design-2.0/smooth-edges.md)).
 * **Text and menus** already in the game picture pass through FSR 1. Window overlays are drawn afterward at window resolution.
 
 Tests: `tests/test_fsr1.py` and `tests/test_pc_vkpresent.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes

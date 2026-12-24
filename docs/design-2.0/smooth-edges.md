@@ -41,12 +41,11 @@ so each of their blocks has four equal samples.
 `gpu_select_scale()` stays N, the scale the player chose; `gpu_select_shrink()` is K. Everything that reported a scale
 reports the same number with the option on.
 
-**What the next filter must know** (FSR 1 on this presenter, m7-fsr1vk20a): inside `picture_filters()` take the picture
-from `out` (its descriptor set, `w` and `h`), not from `pic`. With the option on `pic` is K times too large and `out`
-is the shrunk picture; with it off `out` is `pic`. Either way it is the picture at the player's scale, UNORM with the
-sRGB curve in its values, in the layout a shader reads, and the frame's command buffer is outside any render pass.
-Make an image of its own, draw with `draw_into` (its pass ends with the barrier a following shader needs), put it in
-`out`. An image of the presenter may only be made or dropped with no frame in flight, as `make_small` is.
+**FSR 1 comes after the shrink** (m7-fsr1vk20a): `picture_filters()` hands `enlarge()` the shrunk picture, or with the
+option off the renderer's own. Either way FSR 1 gets the picture at the player's scale, and where the window is no larger in
+both dimensions it passes that picture on to the Filter. A further filter takes its picture from `out` as well (descriptor set,
+`w` and `h`), never from `pic`, which is K times too large with the option on. An image of the presenter may only be made or
+dropped with no frame in flight, as `make_small` is.
 
 ## Why not multisampling
 
@@ -99,12 +98,15 @@ To measure again after a build, with the captures kept: `.venv/bin/python tools/
 - `make pc-vk-smoothedges-test [VK_SWDRIVER=1]` (`tests/test_pc_smoothedges.py`, `tests/pc_smoothedges.c`), no game
   data: flat frames exact; every pixel against the mean worked out in double precision; pictures from memory; the
   limit; a device without room; a refused allocation at each allocation; 20 random orders of option, scale, renderer
-  and window size with every Vulkan object counted. Each check has a planted fault that it must catch. With
+  and window size with every Vulkan object counted. With FSR 1 on as well (`fsr`, `both`): the window equals, byte for byte, what
+  the presenter makes of the shrunk picture given to it from memory, at the scales 1 to 4 and right after random changes of
+  scale, option, FSR 1 and window. Each check has a planted fault that it must catch. With
   `MML_VK_VALIDATION=1` and the Khronos layer the random orders must also be silent.
 - `make pc-vk-smoothedges SMOOTH_ARGS=pictures|moments|states|play|cost` (`tools/pc/smooth_edges.py`, needs the disc): the game's
   own frames and runs. `states` holds this definition: with the same input, a run with the option on, off or switched
   on the way gives on every pass the same game RAM as the original renderer, the same RAM hash chain and the same
   sound. No exception.
+  `pictures --sheets` also writes the talk's close-up at scale 4 with neither filter, with one, the other and both.
   `play` runs whole stretches of the game in a window: at 48 vblanks each, not picked, the option's window must be the
   mean worked out in Python from the window of a run at twice the scale, and a run with seven switches must show
   exactly what the run with the setting in force shows.
