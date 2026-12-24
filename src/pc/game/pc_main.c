@@ -207,6 +207,8 @@
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
+#include "../features/precise/lookup.h"
+#include "../features/steady_models.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
 #include "../features/options/bindings.h"
@@ -423,6 +425,7 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     }
     pc_fsr1_install();
     pc_fix_flicker_install();
+    pc_steady_models_install();     /* why the row `graphics.steady_models` is greyed (the renderer, the scale) */
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_option_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
@@ -737,6 +740,8 @@ static void on_feature_pass(const PcPassEvent *ev) {
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
+    pc_precise_pass(Game_stage);        /* 2.0, developers (--precise, --precise-trace): the stage its counts go to; off: nothing */
+    pc_steady_models_pass(ev->pass, Game_stage);    /* 2.0 "Steady models": on or off as the option, the renderer and the scale stand */
 }
 
 /* 2.0 aim (--aim-2.0; src/pc/features/aim/aim.h): its handlers, and the top of each pass, where the features take the pass's input */
@@ -1106,6 +1111,7 @@ int main(int argc, char **argv) {
     }
 #endif
     pc_renderer_opt_args(&argc, argv);      /* 2.0: --renderer (features/renderer_opt.h); without it nothing happens here */
+    pc_steady_models_args(&argc, argv);     /* 2.0 "Steady models": its developer switches (features/steady_models.h) */
     pc_frontend_options_init(&fe_opts);
 
     /* --cd-timing: cpu by default since 2026-11-11 (the user's decision; m7-cdflip1): the CPU-time model on and no Seek bit, as on Redux.
