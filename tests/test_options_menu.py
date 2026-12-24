@@ -10,7 +10,7 @@ from test_option_table import ROWS, IN_USE, LOOK, HIGH, ROOT
 
 PAGES = ["Controls", "Graphics", "Game"]
 LINES = 9           # of 12 pixels in the list window
-KEYS = {n + 1: [key for key, row in ROWS.items() if row[2] == page] for n, page in enumerate(PAGES)}
+KEYS = {n + 1: [key for key, row in ROWS.items() if row[3] == page] for n, page in enumerate(PAGES)}
 
 
 @pytest.fixture(scope="module")
@@ -65,7 +65,7 @@ def test_a_held_direction_repeats_like_the_games(programs):
 @pytest.mark.parametrize("build", ["shipped", "all"])
 @pytest.mark.parametrize("key", list(ROWS))
 def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key):
-    page = PAGES.index(ROWS[key][2]) + 1
+    page = PAGES.index(ROWS[key][3]) + 1
     there = [*["r2"] * page, *["down"] * KEYS[page].index(key)]
     ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0"]
     if key in ("controls.scheme", "graphics.renderer", "graphics.upscaler"):
@@ -95,7 +95,7 @@ def test_every_page_fits_its_windows(programs, build, page):
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
         first = max(0, n + 1 - LINES)                                   # a longer page moves on with the cursor
         shown = KEYS[page][first:first + LINES]
-        assert key in shown and [t for t in texts if t in [ROWS[k][3] for k in KEYS[page]]] == [ROWS[k][3] for k in shown]
+        assert key in shown and [t for t in texts if t in [ROWS[k][4] for k in KEYS[page]]] == [ROWS[k][4] for k in shown]
         bar = [list(map(float, i[1:5])) for i in items if i[0] != "0" and float(i[1]) > 292.1]
         if len(KEYS[page]) > LINES:                                     # ... and a bar in the margin says where it is
             line = 108 / len(KEYS[page])
@@ -109,7 +109,7 @@ def test_every_page_fits_its_windows(programs, build, page):
             assert x >= 27.9 and x + w <= 292.1, items
             assert any(top - .1 <= y and y + h <= top + height + .1 for top, height in ((32, 12), (62, 108), (188, 24))), items
         cursor = [i for i in items if i[6] == "cursor"]
-        label = [i for i in items if i[6] == ROWS[key][3]]
+        label = [i for i in items if i[6] == ROWS[key][4]]
         if key.startswith("controls.crosshair_"):
             hints = [i for i in items if i[0] == "0" and float(i[2]) >= 188]
             assert [i[6] for i in hints] == ["Needs control scheme 2.0"]

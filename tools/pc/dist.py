@@ -162,8 +162,9 @@ New in 2.0 so far
 {features}
 
 Set the options in the game (Options, L2 and R2 turn the pages) or under
-[options] in the settings file, for example controls.scheme=1.0. ./"Mega Man Legends" --list-options prints them all; the
-ones "Not included in this build" do nothing yet.
+[options] in the settings file, for example controls.scheme=1.0.
+./"Mega Man Legends" --list-options prints them all; the ones "Not included in
+this build" do nothing yet.
 
 Beside an installed 1.0
 -----------------------
@@ -241,8 +242,9 @@ New in 2.0 so far
 {features}
 
 Set the options in the game (Options, L2 and R2 turn the pages) or under
-[options] in the settings file, for example controls.scheme=1.0. "Mega Man Legends.exe" --list-options prints them all;
-the ones "Not included in this build" do nothing yet.
+[options] in the settings file, for example controls.scheme=1.0.
+"Mega Man Legends.exe" --list-options prints them all; the ones "Not included
+in this build" do nothing yet.
 
 Beside an installed 1.0
 -----------------------
