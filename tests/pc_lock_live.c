@@ -202,7 +202,8 @@ static int extra(const char *word, int first) {
     return 0;
 }
 
-/* lock: the game has a target; nolock: it has none; choice: a list of answers waits; actN: his action is N. */
+/* lock: the game has a target; nolock: it has none; choice: a list of answers waits; actN: his action is N; passN: the game is at pass N of a press file or
+ * later (.N counts the script's own steps, which fall behind the passes on a long route). */
 static int extra_state(const char *state, int *is) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int here = !at_title && Game_work[0] == 3 && pl->kind == 1;
@@ -210,6 +211,7 @@ static int extra_state(const char *state, int *is) {
     if (strcmp(state, "lock") == 0) *is = here && Nearobj_target[0] != 0;
     else if (strcmp(state, "nolock") == 0) *is = here && Nearobj_target[0] == 0;
     else if (strcmp(state, "choice") == 0) *is = Game_work[0] == 3 && choice_op() != 0;
+    else if (strncmp(state, "pass", 4) == 0) *is = pc_hooks_frames_completed() + 1 >= (unsigned)atoi(state + 4);
     else if (strncmp(state, "act", 3) == 0) *is = here && pl->f09 == atoi(state + 3);
     else return 0;
     return 1;
