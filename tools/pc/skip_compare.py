@@ -33,7 +33,7 @@ UNTOUCHED = [('boot-title', 'boot'), ('menu-options-cancel', 'boot'), ('reset-at
              ('death-continue-title', 'play'), ('support-save2', 'boot'), ('seg_lake_battle', 'boot'), ('route-attack_robot1', 'boot'),
              ('seg_maingate_fight', 'boot')]
 WRAPS = ('pc_hook_frame', 'pc_input_ok_held', 'pc_input_ok_bits', 'pc_video_present', 'pc_skip_start', 'gpu_select_set_unseen', 'gpu_select_vram',
-         'pc_display_rgb', 'vkback_read', 'vkback_gp0', 'Scene_draw_step')
+         'pc_display_rgb', 'pc_video_set_area', 'vkback_read', 'vkback_gp0', 'Scene_draw_step')
 SETTLE = 120            # skip_probe.c: passes between the first walk after a scene and its end or the play
 PLAY = 600
 BLACK_TAIL = 6          # passes: the window stays black for 6 vblanks behind a skip (frontend.c: UNSEEN_BLANK), and a pass is one vblank at the least
@@ -235,7 +235,7 @@ def same_passes(a, b, columns):
 
 
 def black_while_hidden(run, rows):
-    """'' when every picture given out while the flag was on was black, none of them asked for the VRAM, and the flag was on and is off."""
+    """'' when every picture given out while the flag was on was black, none of them asked for the VRAM or came from the graphics device, and the flag was on and is off."""
     info = run['INFO']
     hidden = [row for row in rows or [] if row[FLAG] == '1']
     if not hidden or info['flags'] == '0' or info['blacks'] == '0':
@@ -248,6 +248,10 @@ def black_while_hidden(run, rows):
         return f'a picture in pass {lit[0]} was not black'
     if info['blackreads'] != '0':
         return f'{info["blackreads"]} black pictures asked for the VRAM'
+    if info['blackdirect'] != '0':
+        return f'the window was told to take {info["blackdirect"]} black pictures from the graphics device'
+    if info['mode'] == MODES['vulkan'] and info['direct'] == '0':
+        return 'no picture of the Vulkan run was taken from the graphics device: the check of the black ones saw nothing'
     return '' if info['flag'] == '0' and rows[-1][FLAG] == '0' else 'the flag is still on at the end'
 
 

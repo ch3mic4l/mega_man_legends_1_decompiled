@@ -24,7 +24,8 @@
  * SKIP_LATE=N watches the first N vblanks of the scene, then asks for the skip: one that begins in its middle.
  * INFO then also has: flag= the unseen flag at the end, flags= how often it was set, lithidden= pictures given out while it was set that
  * were not black, blacks= pictures given out black, blackreads= those of them
- * for which the renderer's VRAM was asked for, and for the time the flag was on: hidden= seconds, reads= and read= the Vulkan readbacks and their
+ * for which the renderer's VRAM was asked for, direct= pictures the window was told to take from the graphics device instead of the pixels it is
+ * given (the Vulkan renderer's), blackdirect= those of them that are black or given out while the flag was on: it would show the VRAM, and for the time the flag was on: hidden= seconds, reads= and read= the Vulkan readbacks and their
  * seconds, uploads= and fills= the game's own (uploads: every transfer), gp0= seconds in the Vulkan GPU's commands, drawn=, submits= and syncs= its counters. lens= passes with the effect that samples the picture. */
 #include "clock.h"
 #include "common.h"
@@ -39,13 +40,13 @@
 #include "runtime.h"
 #include "vk_backend.h"
 #include "../../src/pc/features/skip/skip.h"
+#include "../../src/pc/sdl/video.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
-typedef struct PcVideo PcVideo;
 typedef unsigned long long u64;
 extern u8 D_800C4C48[], Game_work[], Player_work[], Stage_request[], Cd_sector_ring[], Sce_flag[];
 extern u8 Sound_sequence_slots[], Sound_player_slots[], Sound_sequence_level[];
@@ -55,8 +56,9 @@ s32 Sce_flag_test(u32);
 void Sce_flag_clear(u32);
 void Sce_flag_set(u32);
 extern void __real_pc_hook_frame(void);
-extern void pc_video_set_unpaced(PcVideo *, int);
 extern void __real_pc_skip_start(const PcSkipHost *);
+extern void __real_pc_video_set_area(PcVideo *, const PcVideoArea *);
+void __wrap_pc_video_set_area(PcVideo *, const PcVideoArea *);
 extern int __real_pc_video_present(PcVideo *, const u8 *, u32, u32, char *, size_t);
 extern void pc_jev_state_text(char *, size_t);
 extern void Save_image_build(void);
@@ -108,7 +110,7 @@ static unsigned hash(const u8 *p, size_t n) {
 enum { PICTURES_KEPT = 8, PLAY_SEED = 20261223, ENDING_RUN = 600, FRAME_BUFFERS = 320, VRAM_W = 1024, VRAM_H = 512 };
 static struct {
     int on, times, in_black;
-    unsigned lit_hidden, blacks, black_reads, reads, drawn, submits, syncs, lens, uploads, fills;
+    unsigned lit_hidden, blacks, black_reads, direct, black_direct, reads, drawn, submits, syncs, lens, uploads, fills;
     double since, hidden, read, gp0;
     u64 shown, each[PICTURES_KEPT];     /* each: 0 a black one */
     unsigned pictures;
@@ -183,6 +185,12 @@ size_t __wrap_pc_display_rgb(const u16 *vram, const PcDisplayArea *a, u8 *rgb, s
         un.in_black = vram != NULL ? 2 : 1; /* 2: counted */
     }
     return __real_pc_display_rgb(vram, a, rgb, size);
+}
+
+void __wrap_pc_video_set_area(PcVideo *v, const PcVideoArea *a) {
+    un.direct += a != NULL;
+    un.black_direct += a != NULL && (un.on || un.in_black != 0);
+    __real_pc_video_set_area(v, a);
 }
 
 int __wrap_vkback_read(u32 x, u32 y, u32 w, u32 h, u16 *out) {
@@ -513,10 +521,10 @@ static void end(void) {
                                    Sound_player_slots[i * 8 + 6]);
     printf("%02x%02x\n", Sound_sequence_level[1], Sound_sequence_level[0]);
     printf("INFO began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u plays=%d playsbegan=%d"
-           " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u uploads=%u fills=%u lower=%u mode=%d\n",
+           " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u direct=%u blackdirect=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u uploads=%u fills=%u lower=%u mode=%d\n",
            began, was_seen, was_allowed, settle - began, t_settle - t_began, skipped, skipped ? t_settle - t_skipped : 0.0, now() - t_settle,
            pc_clock_vblanks() - settle_vblank, voice, choice, stages, pictures, picture, plays, plays_began,
-           un.on, un.times, un.lit_hidden, un.blacks, un.black_reads, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens, un.uploads, un.fills, lower,
+           un.on, un.times, un.lit_hidden, un.blacks, un.black_reads, un.direct, un.black_direct, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens, un.uploads, un.fills, lower,
            (int)gpu_select_mode());
     fflush(stdout);
     exit(0);

@@ -520,7 +520,7 @@ def rows(n=6, hidden=3, **changes):
 
 
 def info(**changes):
-    return {"INFO": {**dict(flags="1", flag="0", lithidden="0", blacks="9", blackreads="0", uploads="4", mode="0", began="100", passes="3"), **changes}, "log": ["run fast"],
+    return {"INFO": {**dict(flags="1", flag="0", lithidden="0", blacks="9", blackreads="0", direct="0", blackdirect="0", uploads="4", mode="0", began="100", passes="3"), **changes}, "log": ["run fast"],
             "forced": ["over forced at pass 100, flag 1"]}
 
 
@@ -540,12 +540,15 @@ def test_two_traces_that_differ_are_a_finding(other, told):
 
 @pytest.mark.parametrize("run, trace, told", [
     (info(blackreads="2"), rows(), "2 black pictures asked for the VRAM"), (info(flag="1"), rows(), "still on"),
+    (info(mode="1", direct="9", blackdirect="3"), rows(), "take 3 black pictures from the graphics device"),
+    (info(mode="1"), rows(), "no picture of the Vulkan run was taken from the graphics device"),
     (info(lithidden="1"), rows(), "1 pictures given out while the flag was on were not black"),
     (info(), rows(r5={4: "1", 8: "1"}), "still on"), (info(), rows(r1={8: "0"}), "pass 101 was not black"),
     (info(), rows(hidden=0), "nothing was hidden"), (info(blacks="0"), rows(), "nothing was hidden"), (info(), None, "nothing was hidden"),
-], ids=["readback", "left on", "picture counted", "left on in the trace", "picture", "nothing", "no black picture", "no trace"])
+], ids=["readback", "left on", "from the device", "none from the device", "picture counted", "left on in the trace", "picture", "nothing", "no black picture", "no trace"])
 def test_a_skip_that_shows_or_reads_or_stays_on_is_a_finding(run, trace, told):
     assert skip_compare.black_while_hidden(info(), rows()) == ""
+    assert skip_compare.black_while_hidden(info(mode="1", direct="9"), rows()) == ""
     assert told in skip_compare.black_while_hidden(run, trace)
 
 

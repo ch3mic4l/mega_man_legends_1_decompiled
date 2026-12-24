@@ -27,7 +27,8 @@ already there, and edits port 1's buffer just before the game reads it.
   that reaches further right (texture pages) go on as ever, and so do the state and the counters the game can ask for. Shadow mode draws everything:
   it compares full pictures. `gpu_select_set_unseen` holds the flag; it is on only while a scene is run fast, and it outlives a change of renderer, so a
   skip during which Vulkan fails goes on hidden on the original one. A black picture, of a skip or with the game's display off, never asks for the
-  VRAM, nor does the text over it (it keeps the font last read): on Vulkan each look is a readback. The check: `make pc-vk-skip` (`docs/commands/pc.md`).
+  VRAM, nor does the text over it (it keeps the font last read): on Vulkan each look is a readback.
+  Nor is the window told to take it from the graphics device, as it does with the pictures Vulkan draws. The check: `make pc-vk-skip` (`docs/commands/pc.md`).
 - **Black a little longer:** when the run ends, the frame buffers still hold pictures from before it. The window stays black for 6 vblanks and
   while the game shows a frame buffer it has not cleared since (`gpu_select_picture_old`). In play it clears before each picture; a loading screen
   does not (`Load_screen_begin_step`) and draws over the last picture, which nobody drew: that stays black until the game clears again.
