@@ -152,7 +152,7 @@ def test_the_original_presses_the_same_but_for_the_lock_button():
 
 
 def test_a_case_must_show_what_it_is_named_for():
-    p = dict(n=1, act=0, read=True, shots=[], main=3, stage=0, window=0, scene=0, choice=0)
+    p = dict(n=1, act=0, read=True, shots=[], main=3, stage=0, window=0, scene=0, choice=0, page=0)
     menu, shot, skate = p | {"main": 4}, p | {"shots": [5]}, p | {"act": 3}
     lock.shown("keys", [p, menu, shot])
     lock.shown("skates", [skate, shot])
@@ -161,3 +161,10 @@ def test_a_case_must_show_what_it_is_named_for():
     for name, rows in [("keys", [p, shot]), ("keys", [shot, menu, p]), ("skates", [skate | {"read": False}, shot]), ("dying", [p]), ("choice", [p | {"window": 1}, shot])]:
         with pytest.raises(ValueError, match="never came"):
             lock.shown(name, rows)
+    opened = [menu | {"page": n} for n in (0, 1, 2, 5)]
+    lock.shown("pages", [*opened, shot])
+    with pytest.raises(ValueError, match="only"):
+        lock.shown("pages", [*opened[:3], shot])
+    lock.shown("shop", [p | {"choice": 0x97}, menu])
+    with pytest.raises(ValueError, match="never open"):
+        lock.shown("shop", [p | {"choice": 0x97}, shot])

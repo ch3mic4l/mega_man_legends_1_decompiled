@@ -108,10 +108,10 @@ static void before_pass(void) {
         memcpy(&g108, Player_work + 0x108, 2);
         memcpy(&held, Player_work + 0x11C, 2);
         pc_aim_crosshair(&cross);
-        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
+        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
                 Game_work[0], Game_stage, D_800C4C48[0], window_up(), pl->kind, pl->f09, held, pl->f174 & 0xC0, pl->life, pl->pos.x, pl->pos.y, pl->pos.z,
                 pl->rot.y & 0xFFF, g108, tgt, t != NULL ? t[2] : -1, at_foe[0], at_foe[1], at_foe[2], (Hud_drawn_gauges[0] & 2) != 0, D_800A396C[0],
-                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch, choice_op());
+                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch, choice_op(), (s8)Start_menu_step[0]);
     }
     begun = 1;
     if (calm) {

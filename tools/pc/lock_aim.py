@@ -5,6 +5,7 @@
     lock_aim.py --twins SEED...  random play, each seed with and without the lock-on button
     lock_aim.py --original SEED... random holds at random places, each seed in 2.0 and in the original
     lock_aim.py --wild SEED...   random play with mouse and keys, real enemies, START and a lost focus in it, judged; odd seeds in the first ruin, even at a boss
+    lock_aim.py --shop           makes the card of the City Hall save by its press files, then Continue, a shop and START's equipment pages with the button held
     lock_aim.py --fault          breaks the program on purpose (the checkout's source): passes when the check goes red, each fault of FAULTS
 
 The definition (judge), kept by a model of its own from the events of tests/pc_lock_live.c, never from aim.c:
@@ -30,7 +31,7 @@ sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
 import crosshair_join as join  # noqa: E402
 
 WRAPS = ("pc_hook_player_input", "pc_hook_aim_pitch", "pc_hook_player_placed", "Camera_get_shot_pitch", "Nearobj_pick_nearest")
-FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice").split()
+FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice page").split()
 SIZES = {"H": 1, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
 LIMIT = 0x200
 SKATE = 0x03         # his action on the Jet Skates
@@ -286,6 +287,33 @@ def saving():
             "play~E .10 *down .16 *up .4 *right:0 .6 *down .16 *up .10")
 
 
+def pages():
+    """Each line of START, opened with the button held in play and let go or pressed again on the page."""
+    s = ".1400 *calm .4 *foe:300,0,250 *look:0,-30 .4 "
+    for n in range(5):
+        s += f"*right:1 .20 menu~Return .60 {'S ' * n}Space .40 {'*right:0 ' if n % 2 else ''}*look:0,40 .20 play~E,Return {'*right:1 ' if n % 2 else ''}.10 *right:0 .4 *down .16 *up .6 "
+    return s
+
+
+def shop(card):
+    """Continue with the button held through the title and the load; the walk is the recording's (1.0), then the talk, the lists and START's pages again in 2.0."""
+    lines = (ROOT / "config/pc_play_road_stage10_shop.press").read_text().splitlines(True)
+    cut = ROOT / "build/pc/lock-card/shop.press"         # with its cd: presses, which join.route leaves out: they are the Continue
+    cut.write_text("".join(x for x in lines if x.startswith("cd:") or x.startswith("pass:") and int(x[5:].split()[0]) < 10740))
+    return {"shop": ("*right:1 ?game ?play .30 *right:0 .4 *scheme:0 ?text *scheme:1 *look:0,-20 *right:1 *look:0,30 ?choice .20 *right:0 .10 *right:1 ?main4 .200 *right:0 .30 *right:1 "
+                     "*look:0,25 ?play .10 *right:0 .4 *right:1 *foe:300,0,250 .20 *right:0 .10",
+                     ["--press-file", str(cut), "--card1", str(card), "--card1-scratch"], "2.0")}
+
+
+def city_card():
+    """The card of the City Hall save, made by the release checker from its press files and their parents'."""
+    import scheme_game
+    folder = ROOT / "build/pc/lock-card"
+    folder.mkdir(parents=True, exist_ok=True)
+    scheme_game.ROAD = "card-cityhall-unforged-heal"
+    return scheme_game.road_card(folder)[0].resolve()
+
+
 def scene():
     """New Game: the button held into and out of the scene, a text box, the first door."""
     return ("*right:1 .200 *right:0 title~Return .30 Return ?game *right:1 scene~Space .60 *look:0,40 .10 free~Space .10 *down .10 *up *right:0 .4 *look:3,-20 .6 *right:1 .10 free~Space "
@@ -310,6 +338,7 @@ CASES = {
     # nobody presses anything but the lock: the title's demos
     "demo": ("*right:1 *look:0,40 .5000 *right:0 .4", [], "2.0"),
     "devices": (devices(True), DEATH + KEEN, "2.0"), "keys": (keys(True), DEATH + KEEN, "2.0"),
+    "pages": (pages(), DEATH + KEEN, "2.0"),
     "scene": (scene(), KEEN + ["--option", "game.fast_loading=on"], "2.0"),
     # hit once on the route, then his life is 1: the next hit throws him out of the hold, GAME OVER
     "dying": (".1347 *look:0,-20 ?act12 *life:1 *right:1 .30 *right:0 .2 *right:1 ?main9 .60 *right:0 .30", join.route("death") + KEEN, "2.0"),
@@ -416,15 +445,23 @@ FAULTS = {
 
 # what a run must have shown, or it is no test of its name: a pass that fits
 NEED = {"choice": lambda p: p["choice"], "saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
-        "dying": lambda p: p["main"] == 9, "stage": lambda p: p["stage"] == 4, "skates": lambda p: p["read"] and p["act"] == SKATE}
+        "dying": lambda p: p["main"] == 9, "stage": lambda p: p["stage"] == 4, "skates": lambda p: p["read"] and p["act"] == SKATE,
+        "pages": lambda p: p["main"] == 4, "shop": lambda p: p["choice"]}
+UNARMED = ("stage", "shop")      # no weapon there: the crosshair says the pitch
+PAGES = 4                        # so many of START's steps (Start_menu_step's first byte) `pages` must open
 
 
 def shown(name, rows):
     """The run has the state it is named for, and his own shots after it (but for GAME OVER)."""
     at = [i for i, p in enumerate(rows) if NEED[name](p)]
-    if not at or name != "dying" and name != "stage" and not any(p["shots"] for p in rows[at[-1]:]):
+    if not at or name != "dying" and name not in UNARMED and not any(p["shots"] for p in rows[at[-1]:]):
         raise ValueError(f"{name}: the run never came to what it is to show, or no shot came after it (acts {sorted({p['act'] for p in rows})})")
-    print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}")
+    steps = sorted({p["page"] for p in rows if p["main"] == 4})
+    if name == "pages" and len(steps) < PAGES:
+        raise ValueError(f"pages: START showed its steps {steps} only")
+    if name == "shop" and not steps:
+        raise ValueError("shop: START was never open")
+    print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}" + (f", START steps {steps}" if steps else ""))
 
 
 def faults(folder):
@@ -486,7 +523,7 @@ if __name__ == "__main__":
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     mode = sys.argv.pop(1) if sys.argv[1].startswith("--") else ""
     here = ROOT / "build/pc/lock"
-    if mode not in ("", "--survey", "--twins", "--original", "--wild", "--fault"):
+    if mode not in ("", "--survey", "--twins", "--original", "--wild", "--shop", "--fault"):
         raise SystemExit(__doc__)
     if mode == "--fault":
         faults(here)
@@ -497,6 +534,9 @@ if __name__ == "__main__":
         names = list(CASES)
     if mode == "--original":
         CASES = held_cases(names)
+        names = list(CASES)
+    if mode == "--shop":
+        CASES = shop(city_card())
         names = list(CASES)
     if mode == "--wild":
         CASES = {f"wild{n}": (wild(int(n)), (DEATH if int(n) % 2 else join.route("kattelox", 11000)) + KEEN, "2.0" if int(n) % 2 else "1.0") for n in names}
