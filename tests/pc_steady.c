@@ -147,6 +147,7 @@ static void case_corner(void) {
 
 /* ---- the switch ------------------------------------------------------------------------------------------------------------- */
 
+#ifdef MML_VK      /* only the parts with a Vulkan picture switch the renderer or its scale */
 static void to_mode(GpuSelectMode mode) {
     char why[256] = "";
 
@@ -166,6 +167,7 @@ static void to_scale(u32 scale) {
     }
     CHECK(gpu_select_scale() == scale);
 }
+#endif
 
 static void ot(const u32 *words, u32 count) {
     GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
