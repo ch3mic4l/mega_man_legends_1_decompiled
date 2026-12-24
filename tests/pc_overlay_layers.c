@@ -192,6 +192,13 @@ int main(void) {
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, NULL);
     REQUIRE(present()->count == 2 * FEATURES && shows(W / 2, H / 2, color[PC_OVERLAY_LAYER_OPTIONS]) && own_box(0) && own_box(1) && own_box(2));
 
+    /* a black picture asks for no VRAM: the font held is used; the next picture that shows something reads it again */
+    a = requests;
+    pc_overlay_layers_hold(1);
+    REQUIRE(present()->count == 2 * FEATURES && present()->count == 2 * FEATURES && requests == a && own_box(0));
+    pc_overlay_layers_hold(0);
+    REQUIRE(present()->count == 2 * FEATURES && requests == a + FEATURES);
+
     /* the limits: exactly full is no loss */
     clear();
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, many_low);

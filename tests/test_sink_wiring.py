@@ -47,6 +47,32 @@ def test_the_renderer_switch_is_built_and_every_gpu_call_of_the_game_goes_throug
     assert libgpu.count("gpu_select_gpuread()") == 2 and "gpu_soft_gpuread" not in libgpu
 
 
+def test_a_black_picture_asks_for_no_vram():
+    """The window's picture and the overlay's font: under Vulkan each look at the VRAM is a readback (skip_compare.py counts them in the game)."""
+    vblank = body(text("src/pc/game/frontend.c"), "static void on_vblank(u32 vblank) {")
+    window = vblank[vblank.index("static u8 rgb[PC_DISPLAY_RGB_MAX];"):]
+    assert window.count("gpu_select_vram(") == 1 and "gpu_select_vram_hash" not in window and "pc_display_rgb(area.blank ? NULL : gpu_select_vram(), &area, rgb, sizeof(rgb))" in window
+    assert window.index("area.blank = 1;") < window.index("gpu_select_vram()")
+    assert window.index("pc_overlay_layers_hold(area.blank);") < window.index("pc_overlay_compose()")
+    rgb = body(text("src/pc/gpu/display.c"), "size_t pc_display_rgb(const u16 *vram, const PcDisplayArea *a, u8 *rgb, size_t size) {")
+    assert "if (a->blank) {" in rgb and rgb.index("if (a->blank) {") < rgb.index("vram + ")
+
+
+def test_after_a_skip_the_picture_waits_for_new_drawing():
+    """Not for a time alone: skip_compare.py --endings (over, support) shows an old picture without it. What is old: pc_gpuselect.c, `unseen`."""
+    vblank = body(text("src/pc/game/frontend.c"), "static void on_vblank(u32 vblank) {")
+    assert "if (f->unseen || f->blank > 0 || gpu_select_picture_old()) {" in vblank
+
+
+def test_the_drawing_nobody_sees_is_one_flag_and_one_rule():
+    """The flag is set by the switch alone, and both GPUs ask the same function: no second list of what is left out."""
+    select, soft, vk = (text("src/pc/gpu/" + f) for f in ("gpu_select.c", "gpu_soft.c", "vk/gpu_vk.c"))
+    assert "gpu_soft_set_unseen(s.unseen && s.mode != GPU_SELECT_SHADOW);" in body(select, "static void unseen_place(void) {")
+    assert select.count("gpu_soft_set_unseen(") == 2 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
+    assert soft.count("unseen && area_x2 < 320") == 1 and "return gpu_soft_unseen_at(g.area_x2);" in body(soft, "static int draws_unseen(void) {")
+    assert vk.count("gpu_soft_unseen_at(g.area_x2)") == 2 and vk.count("unseen_at(") == 2
+
+
 def test_the_switch_hands_lines_dither_and_windows_to_the_vulkan_gpu_and_copies_to_itself():
     select = text("src/pc/gpu/gpu_select.c")
     assert "vk_copy(words + i, env);" in select and select.count("vkback_gp0(words + i, n);") >= 2
@@ -132,10 +158,11 @@ def test_the_flicker_recorder_block_of_pc_main_is_there_beside_the_census():
 # call, in the game's sources (src/pc without the two GPUs themselves and without the test programs of FOLDERS_OF_TESTS), of a
 # function of the software GPU, of the Vulkan back end, of the walker's sink, or of one of the switch's listener calls. Each
 # (file, function) has its number of calls and its class here; a call this table does not have fails the test, and so does a
-# class that is not one of the three.
+# class that is not one of the four.
 THROUGH = "through the switch"
 STATE = "state the software GPU keeps in every mode"
 ORIGINAL = "the original renderer's pixels: refused on Vulkan before the start"
+HIDES = "leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all"
 SITES = {
     ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_select_on_mode"): (1, THROUGH),
     ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_soft_set_offset_wrap"): (1, STATE),
@@ -155,7 +182,7 @@ SITES = {
     ("src/pc/features/renderer_opt.c", "vkback_stop"): (1, THROUGH),
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
-    ("src/pc/game/frontend.c", "gpu_soft_set_unseen"): (1, STATE),
+    ("src/pc/game/frontend.c", "gpu_select_set_unseen"): (1, HIDES),
     ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_env"): (1, STATE),
@@ -168,9 +195,9 @@ SITES = {
 THE_GPUS = ("src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c")
 FOLDERS_OF_TESTS = ("src/pc/gpusoft/", "src/pc/gpuvk/", "src/pc/gputest/", "src/pc/videotest/", "src/pc/functest/")
 SITE_RE = re.compile(r"\b(gpu_soft_[a-z0-9_]+|vkback_[a-z0-9_]+|gpu_vk_[a-z0-9_]+|gpu_set_prim_sink|"
-                     r"gpu_select_(?:watch|on_mode|set_packet_listener|hold_soft_pixels|read_rect|write_rect))\(")
+                     r"gpu_select_(?:watch|on_mode|set_packet_listener|hold_soft_pixels|read_rect|write_rect|set_unseen))\(")
 # the calls that would draw, read or change pixels behind the switch: none of them may stand in SITES at all
-PIXELS_PAST_THE_SWITCH = re.compile(r"gpu_soft_(gp0|gp1|gpuread|sink|install|reset|vram|vram_hash|read_vram|write_vram|watch|set_drawing|"
+PIXELS_PAST_THE_SWITCH = re.compile(r"gpu_soft_(gp0|gp1|gpuread|sink|install|reset|vram|vram_hash|read_vram|write_vram|watch|set_drawing|set_unseen|"
                                     r"state_get|state_set)$|gpu_set_prim_sink$|gpu_vk_|vkback_(gp0|gp1|read|write|reset)$")
 
 
@@ -192,7 +219,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
     assert sum(len(v) for v in found.values()) == 41
     for (rel, name), (_, kind) in SITES.items():
-        assert kind in (THROUGH, STATE, ORIGINAL), (rel, name)
+        assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
             ("src/pc/features/renderer_opt.c", "vkback_start"), ("src/pc/features/renderer_opt.c", "vkback_stop")), (rel, name)
     # the list in the plan is this one, line for line
@@ -356,15 +383,16 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
-    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 79 with
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 82 with
     `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a, with `drawing_coord`, `gpu_select_on_mode` and
     `set_active_mode`, m7-vkflicker20afix1, and
-    with `gpu_select_set_picture` and `gpu_select_shrink`, m7-smoothtip20a). A function
+    with `gpu_select_set_picture` and `gpu_select_shrink`, m7-smoothtip20a, and with `unseen_place`,
+    `gpu_select_set_unseen` and `gpu_select_picture_old`, m7-vkunseen20a). A function
     the two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 79
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 82
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
