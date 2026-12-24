@@ -7,8 +7,9 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 
 * **`options_menu.c`** is the page model: the page, the cursor, what a press does, and the list of things to draw. It knows no game memory.
   General, the game's own page, is page 0: there it only takes L2 and R2 and only draws the pages' names. The cursor also visits greyed
-  rows, whose help line gives the reason. An action row (Key bindings) may have a page of its own (`PcOptionsSubPage`): Cross opens it, and
-  until it closes it has every pass and the whole picture.
+  rows, whose help line gives the reason. A page with more rows than lines (Graphics: ten, nine lines) moves on with the cursor;
+  a thin bar in the window's right margin shows which part is on show. An action row (Key bindings) may have a page of its own
+  (`PcOptionsSubPage`): Cross opens it, and until it closes it has every pass and the whole picture.
 * **`options_screen.c`** joins it to the running game. The screen is open while text window 0 shows the text `Pad_layout_message[0]` in the
   START menu or in the title's state 6; a press counts once the window's answer command (`0x97`) waits for one. It runs in the `pads_update`
   hook, before the game samples the pad.

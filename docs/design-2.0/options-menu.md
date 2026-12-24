@@ -33,7 +33,7 @@ on. Siblings this note builds on: [controls.md](controls.md), [glyphs.md](glyphs
    values, its own default, its "off" value, "greyed out with the reason" test and the moment a change applies. The
    menu, the config file (a new `[options]` section of the existing INI) and the command line (`--option KEY=VALUE`)
    all read that one table. A self-test walks it; a lint refuses a brand name in any text a player sees.
-6. **Four pages:** General (the game's five settings) and three new ones with 21 entries: Controls (6), Graphics (9),
+6. **Four pages:** General (the game's five settings) and three new ones with 22 entries: Controls (6), Graphics (10),
    Game (6), listed below with their text. **Build order:** six tasks of at most a day each (table, config and command
    line, overlay text module, page model, joining the game's screen, first real option), about 5 to 6 coder-days; after
    task 2 every feature can register its rows, and after task 5 they all appear in the menu with no further menu work.
@@ -189,7 +189,7 @@ Details of D3:
   opaque there, so the waiting game page does not show through. The colours are read from the game's window, not
   guessed. *Built otherwise (m7-optmenu20a):* the game's windows are translucent, so ours are too, and the packets of the
   waiting game page are left out of the picture instead (`docs/pc-options-pages.md`). In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
-  nine entries, uses 12. Label left, value right, the inactive value shaded as the game does it.
+  ten entries, uses 12 and shows nine at a time: it moves on with the cursor, and a thin bar in the right margin says where it is. Label left, value right, the inactive value shaded as the game does it.
 - **One software rasteriser.** The module draws into its own RGBA buffer at a whole-number scale; the presenter
   uploads it as a second SDL texture after the game's (later a last Vulkan pass). A test can therefore draw the page
   without a window and compare the buffer with a stored picture made with a test font of our own, and the headless
@@ -341,6 +341,7 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Display` | `Windowed` / `Full screen` | `Windowed` (1.0's) | `[game] fullscreen` (existing) | now | |
 | `Renderer` | `Original` / `High resolution` | `Original` | `graphics.renderer` | restart (the first build; `now` if the renderer task proves a live switch) | no usable graphics device: `This system has no supported graphics device` |
 | `Resolution` | `Original (320x240)` / `Display (WxH)` / the whole multiples between them, as `WxH` | `Original (320x240)` | `graphics.resolution` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Smooth edges` | `Off` / `On` | `Off` | `graphics.smooth_edges` | now | renderer is Original: `Needs the High resolution renderer`; above 4 times: `Only up to 4 times the original resolution` |
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
 | `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `The game itself still runs at 30. Only the drawing is smoothed.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
