@@ -4,8 +4,6 @@
 #include <tuple>
 #include <type_traits>
 #include <string>
-#include <sys/wait.h>
-#include <unistd.h>
 
 extern "C" decltype(mml_ffx_vkGetDeviceProcAddr) __real_mml_ffx_vkGetDeviceProcAddr;
 static std::set<void *> objects;
@@ -92,3 +90,23 @@ extern "C" VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL __wrap_mml_ffx_vkGetDevicePr
     return fn;
 }
 #undef TRACE_LIST
+
+// Recorded 64x64 -> 128x128 control, pinned kit on lavapipe. Comparing
+// the whole map catches added calls as well as a shortened exercise.
+static std::map<std::string, int> expectedOpen(UpscaleVersion v) {
+    bool old = v == UPSCALE_23;
+    int pipelines = old ? 9 : 11;
+    int buffers = old ? 6 : 5, images = old ? 27 : 22;
+    return {{"vkAllocateDescriptorSets", pipelines * 40}, {"vkAllocateMemory", buffers + images},
+            {"vkBindBufferMemory", buffers}, {"vkBindImageMemory", images}, {"vkCreateBuffer", buffers},
+            {"vkCreateComputePipelines", pipelines}, {"vkCreateDescriptorPool", 1},
+            {"vkCreateDescriptorSetLayout", pipelines}, {"vkCreateImage", images},
+            {"vkCreateImageView", old ? 55 : 46}, {"vkCreatePipelineLayout", pipelines},
+            {"vkCreateSampler", pipelines * 2}, {"vkCreateShaderModule", pipelines}, {"vkMapMemory", buffers}};
+}
+
+static int number(const char *s) {
+    int n = std::stoi(s);
+    REQUIRE(std::to_string(n) == s);
+    return n;
+}

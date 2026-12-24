@@ -343,8 +343,11 @@ const char *upscale_open(VkDev *dev, UpscaleVersion version, UpscaleSize size) {
 }
 
 const char *upscale_run(const UpscaleFrame *frame) {
+    firstError = VK_SUCCESS;
     if (auto error = record(frame)) {
-        if (auto failure = upscale_close()) return failure;
+        // Preserve the original Vulkan failure even if shutdown also fails.
+        bool graphicsFailure = firstError != VK_SUCCESS;
+        if (auto failure = upscale_close(); failure && !graphicsFailure) return failure;
         return error;
     }
     return nullptr;

@@ -337,8 +337,18 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
             probing = false;
         }
         if (mode == Refusal && i == failFrame) armed = true;
+        if (armed && failFrame == 7) vkDeviceWaitIdle = lose;
+        bool control = mode == Normal && scale == 2 && i < 2;
+        if (control) { calls.clear(); armed = true; }
         auto error = upscale_run(&frame);
+        if (control) {
+            for (auto [call, n] : calls) printf("picture %d %d %s %d\n", int(version), i, call.c_str(), n);
+            armed = false;
+            REQUIRE(calls["vkCreateImageView"] == (version == UPSCALE_23 ? 5 : 11));
+            REQUIRE(calls.size() == 1);
+        }
         if (armed) {
+            vkDeviceWaitIdle = idle;
             checkRefusal(error);
             closed();
             break; // destroy the pool without submitting any of the failed picture
@@ -431,14 +441,22 @@ int main(int argc, char **argv) {
         char err[512]{};
         REQUIRE(!vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err)));
         REQUIRE(dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU);
+        REQUIRE(!strcmp(argv[1], "23") || !strcmp(argv[1], "31"));
+        REQUIRE(!strcmp(argv[5], "d") || !strcmp(argv[5], "h") || !strcmp(argv[5], "l"));
         auto v = *argv[1] == '2' ? UPSCALE_23 : UPSCALE_31;
-        failFrame = std::stoi(argv[2]);
+        failFrame = number(argv[2]);
         target = argv[3];
-        ordinal = std::stoi(argv[4]);
+        ordinal = number(argv[4]);
+        REQUIRE(failFrame >= -3 && failFrame <= 7 && ordinal > 0);
         if (*argv[5] == 'l') refusal = VK_ERROR_DEVICE_LOST;
         if (*argv[5] == 'h') refusal = VK_ERROR_OUT_OF_HOST_MEMORY;
         UpscaleSize size{64,64,128,128};
         if (failFrame >= 0) draw(dev, v, 2, Refusal, true);
+        else if (failFrame == -3) {
+            REQUIRE(!upscale_open(&dev, v, size));
+            armed = true;
+            checkRefusal(upscale_close());
+        }
         else {
             char name[32] = "stale";
             armed = true;
@@ -474,6 +492,7 @@ int main(int argc, char **argv) {
             REQUIRE(!upscale_close());
             closed();
             for (auto [call, n] : calls) printf("control %s %s %d\n", v == UPSCALE_23 ? "23" : "31", call.c_str(), n);
+            REQUIRE(calls == expectedOpen(v));
         }
         if (!pass) changes(dev, other);
         else vkdev_close(&other);
