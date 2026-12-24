@@ -190,6 +190,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     rt_objs = objects([r for r in src["runtime"] if not r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags)
     rt_objs += objects([r for r in src["runtime"] if r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags + vk_flags,
                        order_only=vk_headers or None)
+    rt_objs.append(cp.upscale_object(edge, b, vk, fsr, "windows"))
     sdl_objs = objects(src["sdl"], lambda rel: rt_flags + [sdl_inc], order_only=sdl_stamp[1])
     libgame = edge(f"{b}/libgame.a", "ar", game_objs)
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs)

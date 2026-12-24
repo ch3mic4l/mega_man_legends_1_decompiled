@@ -36,8 +36,15 @@ void ffx_loader_open(VkInstance instance, PFN_vkGetInstanceProcAddr resolve) {
     active = binding;
 }
 
+static void (*on_close)(VkInstance);
+
+void ffx_loader_on_close(void (*fn)(VkInstance)) {
+    on_close = fn;
+}
+
 void ffx_loader_close(VkInstance instance) {
     struct Binding **link = &active;
+    if (on_close) on_close(instance);
     while (*link) {
         struct Binding *binding = *link;
         if (binding->owner == instance) {

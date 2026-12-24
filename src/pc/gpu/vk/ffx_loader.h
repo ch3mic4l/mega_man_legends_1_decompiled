@@ -5,6 +5,7 @@
 
 /* Bind only for the lifetime of the owning renderer instance. */
 void ffx_loader_open(VkInstance instance, PFN_vkGetInstanceProcAddr resolve);
+void ffx_loader_on_close(void (*fn)(VkInstance));
 void ffx_loader_close(VkInstance instance);
 int ffx_loader_select(VkInstance instance);
 int ffx_loader_ready(void);
