@@ -82,8 +82,8 @@ scale, a move or a lost device every new image starts undefined. `make pc-vk-sca
 the loss under the Khronos validation layer: a software driver shows none of these faults in a pixel.
 
 **The one place for picture filters** is `picture_filters()` in `present.c`: the scaled picture comes in (`pic`, w N x
-h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" and FSR 1 on this presenter go
-there (the next tasks); today it passes the picture on unchanged.
+h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" is the first one there
+([smooth-edges.md](smooth-edges.md)); FSR 1 on this presenter follows it.
 
 ## A change of scale while running
 

@@ -220,10 +220,10 @@ that draws.)
 | `src/pc/features/glyphs.c:98, 142` | `gpu_select_read_rect` | through the switch |
 | `src/pc/features/glyphs.c:189` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:99` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
-| `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
+| `src/pc/features/renderer_opt.c:37` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:69` | `vkback_device` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:46` | `vkback_start` | through the switch |
+| `src/pc/features/renderer_opt.c:47` | `vkback_stop` | through the switch |
 | `src/pc/game/frontend.c:380, 431` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:270` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
