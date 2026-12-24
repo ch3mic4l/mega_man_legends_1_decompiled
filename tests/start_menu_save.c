@@ -68,7 +68,7 @@ static void synthetic_menu(void) {
 static void trace(u32 step) {
     fwrite(&step, sizeof(step), 1, stdout);
     fwrite(Game_work, 0x210, 1, stdout);
-    fwrite(Moji_work, sizeof(MojiSlot), 5, stdout);
+    /* The scripts, cursor indices and help slots intentionally differ. */
     fwrite(&D_80098A58, sizeof(int), 1, stdout);
 }
 
@@ -234,6 +234,9 @@ int main(int argc, char **argv) {
     Player_work[8] = 1;
     enter(4, 0);
     for (int i = 0; i < count; ++i) {
+        /* Compare the original commands in order. Exercise the inserted
+         * command separately so it cannot change the starting state. */
+        if (count == 7 && i == 5) continue;
         assert(choose(count, i, 0x4000, 0) == (i < 5 ? i+2 : count > 6 && i == count-2 ? 1 : 8));
         assert(pc_quit_requested() == (count > 6 && i == count-2));
         assert(visits == (count == 8 && i >= 5));
@@ -242,6 +245,10 @@ int main(int argc, char **argv) {
     assert(choose(count, 0, 0x1000, 0) == 8);
     assert(choose(count, 0, 8, 0) == 8);
     assert(choose(count, 0, 1, 0) == 7);
+    if (count == 7) {
+        assert(choose(7, 5, 0x4000, 0) == 1 && pc_quit_requested());
+        assert(!pc_quit_requested());
+    }
     if (count == 8) {
         int prior = visits;
         for (interrupt = 1; interrupt <= 6; ++interrupt) {
@@ -267,6 +274,7 @@ int main(int argc, char **argv) {
         Hud_rows_taken = 0;
         Game_work[0x64] = 1;
         assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        assert(choose(8, 6, 0x4000, 1) == 1 && pc_quit_requested());
         Game_work[0x64] = 0;
         downtown();
         enter(6, 0);

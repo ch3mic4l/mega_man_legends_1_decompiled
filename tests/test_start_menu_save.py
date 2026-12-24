@@ -63,7 +63,12 @@ def test_start_menu_save(tmp_path):
                 result = subprocess.run([exe, "on"], cwd=tmp_path, capture_output=True)
                 assert result.returncode == -6 and failure.encode() in result.stderr, result.stderr
                 print("Downtown caught omitted", store)
-    assert all(traces)
+    # Five original commands, Close, Triangle, START and Select. Compare
+    # both sides of each action, omitting only the separate Quit trial.
+    stride = 2 * (4 + 0x210 + 4)
+    assert len(traces[0]) == 9 * stride and len(traces[1]) == 10 * stride
+    for i in range(9):
+        assert traces[0][i*stride:(i+1)*stride] == traces[1][i*stride:(i+1)*stride], i
 
 
 def disc_walk(stage):

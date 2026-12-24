@@ -909,7 +909,7 @@ static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h) {
         if (pc_video_present(f->video, rgb, w, h, err, sizeof(err)))
             ps1_fatal("the window: %s", err);
         pump_window(f);
-        u16 held = pc_video_buttons(f->video);
+        u16 held = pc_video_question_buttons(f->video);
         u16 edge = held & ~last;
         last = held;
         if (pc_video_escape(f->video) || (edge & PC_PAD_TRIANGLE)) break;

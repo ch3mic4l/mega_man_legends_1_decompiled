@@ -48,6 +48,7 @@ int pc_video_bind(int gamepad, u32 bit, const char *name);
 /* Escape is a one-shot menu request. Only window close and SDL quit latch the quit flag. */
 int pc_video_escape(PcVideo *v);
 u16 pc_video_buttons(PcVideo *v);
+u16 pc_video_question_buttons(PcVideo *v);
 int pc_video_pump(PcVideo *v);
 
 /* Shows the picture rgb[w * h * 3] (R, G, B per pixel, row-major; 1..PC_DISPLAY_MAX of each): uploads it, draws it letterboxed, presents it

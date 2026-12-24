@@ -324,6 +324,14 @@ u16 pc_video_buttons(PcVideo *v) {
     return v->unfocused ? 0 : pc_pad_sdl_mask();
 }
 
+u16 pc_video_question_buttons(PcVideo *v) {
+    u16 held = pc_video_buttons(v);
+    /* The game clock is stopped. Let wheel bindings release between
+     * notches while the confirmation is the only reader. */
+    pc_input_vblank();
+    return held;
+}
+
 int pc_video_pump(PcVideo *v) {
     SDL_Event ev;
 
