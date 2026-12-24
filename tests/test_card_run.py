@@ -2,6 +2,7 @@
 themselves need a card: `card_run.py --selftest` in a --gpu job)."""
 import json
 import os
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -29,6 +30,35 @@ def test_a_run_on_the_card():
     assert cr.judge(log(window=False), HEADLESS, CARD) == []
     shadow = log(window=False).replace("renderer=vulkan (", "renderer=original, shadowed by vulkan (", 1).replace("gpu_select: renderer=vulkan", "gpu_select: renderer=shadow")
     assert cr.judge(shadow, ["--renderer", "shadow:5"], CARD) == []
+
+
+@pytest.mark.parametrize("args, asks", [
+    (["--renderer", "vulkan"], True), (["--renderer", "shadow"], True), (["--renderer", "shadow:15"], True),
+    (["--option", "graphics.renderer=high"], True), (["--option", "graphics.renderer=original"], False),
+    (["--renderer", "original"], False), (["--option", "game.play_timer=off"], False), (["--renderer"], False), ([], False)])
+def test_who_asks_for_vulkan(args, asks):
+    assert cr.asks_vulkan(["x", *args]) is asks
+    if asks:
+        assert cr.judge("", args, CARD)         # and says nothing about it: refused
+
+
+def test_a_random_change_of_a_good_log_is_refused():
+    """A good log with one change of what the devices are: a line gone, twice, cut short, or another name in any of the three places.
+    The expected answer is known from the change, never from the judge."""
+    r, good = random.Random(20), log().splitlines()
+    names = [CPU, "NVIDIA GeForce RTX 2080", CARD + " ", CARD.lower(), CARD[:-1], "", "Intel(R) Graphics (ADL GT2)", "softpipe"]
+    told = [0, 1, 3]
+    for _ in range(600):
+        lines, at, how = list(good), r.choice(told), r.choice(["gone", "twice", "cut", "name"])
+        if how == "gone":
+            del lines[at]
+        elif how == "twice":
+            lines.insert(r.randrange(len(lines) + 1), lines[at])
+        elif how == "cut":
+            lines[at] = lines[at][:r.randrange(len(lines[at]))]
+        else:
+            lines[at] = lines[at].replace(CARD, r.choice(names))
+        assert cr.judge("\n".join(lines) + "\n", WINDOW, CARD), (how, lines)
 
 
 def test_the_original_renderer_is_not_counted():

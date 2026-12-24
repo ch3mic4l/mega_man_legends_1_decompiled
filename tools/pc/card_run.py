@@ -8,7 +8,7 @@ names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (g
 own lines: the device that draws AND the device that shows must be that card, from the start to the end. A fall back to the
 standard or original renderer, a CPU driver in either place, or a line that is missing or cannot be read fails that run, and one
 failed run fails the whole. Runs that ask for the original renderer are not judged and do not count. A program of this checkout's build/
-that was started with `--renderer vulkan` or `shadow` by anything else, so that nobody judged it, fails the whole too.
+that was started with `--renderer vulkan` or `shadow` (or `--option graphics.renderer=high`) by anything else, so that nobody judged it, fails the whole too.
 
 `--selftest` (needs pc_game, the disc and `vk_sdk.py swdriver`): one good run and two planted ones that must be refused: the window
 on llvmpipe, and a window without a Vulkan surface (the standard renderer).
@@ -51,7 +51,8 @@ class CardError(Exception):
 def asks_vulkan(args):
     """1 when the game's arguments ask for the Vulkan renderer (alone or in shadow mode)."""
     args = [str(a) for a in args]
-    return any(a == "--renderer" and re.match(r"vulkan$|shadow", b) for a, b in zip(args, args[1:]))
+    return any(a == "--renderer" and re.match(r"vulkan$|shadow", b) or a == "--option" and b == "graphics.renderer=high"
+               for a, b in zip(args, args[1:]))
 
 
 def judge(text, args, card):
