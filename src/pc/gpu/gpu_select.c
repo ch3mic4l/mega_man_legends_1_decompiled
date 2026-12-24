@@ -1811,7 +1811,9 @@ static struct {
 
 /* Current and previous starting images, the live target and replay readback.
  * The previous list ends exactly where the current one starts. */
-static u32 *boundary[2], *live_picture, *replayed;
+static u32 *boundary[2];
+static u32 *live_picture;
+static u32 *replayed;
 static int captured[2];
 static u32 picture_scale;
 
