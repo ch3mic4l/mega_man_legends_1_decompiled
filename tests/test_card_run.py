@@ -154,21 +154,34 @@ def test_the_verdict(tmp_path):
 
 
 def test_a_run_nobody_judged_is_seen(tmp_path):
-    """The planted fault: a tool that starts the game by itself inside a card run, beside one judged run."""
+    """The planted fault: a tool that starts the game by itself inside a card run. Not counted are the original renderer, a program from
+    elsewhere, a run of the card_run.py beside this one and the game's own forked copy; counted are their nearest cases: a run that
+    names no ledger, and a game started by a game with other arguments."""
     import shutil
     import time
     build = tmp_path / "build"
     build.mkdir()
-    starts = cr.Starts(build)
-    shutil.copy(shutil.which("bash"), build / "game")
-    shutil.copy(shutil.which("bash"), tmp_path / "other")
-    wait = ["-c", "read x", "game"]
-    procs = [subprocess.Popen([exe, *wait, *args], stdin=subprocess.PIPE) for exe, args in
-             [(build / "game", WINDOW), (build / "game", ["--renderer", "original"]), (tmp_path / "other", WINDOW)]]
+    ledger = tmp_path / "ledger"
+    starts = cr.Starts(ledger, build)
+    game, other = build / "game", tmp_path / "other"
+    for exe in (game, other):
+        shutil.copy(shutil.which("bash"), exe)
+    ours, theirs = {**os.environ, cr.LEDGER: str(ledger)}, {**os.environ, cr.LEDGER: str(tmp_path / "ledger2")}
+    none = {k: v for k, v in os.environ.items() if k != cr.LEDGER}
+    wait, forks = "read x", "(read x; true); true"
+    starts_one = f"{game} -c 'read x; true' game --renderer vulkan --name child; true"
+    procs = [subprocess.Popen([exe, "-c", code, "game", *args], stdin=subprocess.PIPE, env=env) for exe, code, args, env in [
+        (game, wait, [*WINDOW, "--name", "ours"], ours), (game, wait, [*WINDOW, "--name", "nameless"], none),
+        (game, forks, [*WINDOW, "--name", "forks"], ours), (game, starts_one, [*WINDOW, "--name", "parent"], ours),
+        (game, wait, [*WINDOW, "--name", "beside"], theirs), (game, wait, ["--renderer", "original"], ours), (other, wait, WINDOW, ours)]]
+    want = ["child", "forks", "nameless", "ours", "parent"]
+
+    def names():
+        return sorted(line.split("--name ")[1].split()[0] for line in list(starts.seen.values()))
     try:
         starts.start()
         end = time.monotonic() + 20
-        while not starts.seen and time.monotonic() < end:
+        while names() != want and time.monotonic() < end:
             time.sleep(0.05)
         time.sleep(0.5)
     finally:
@@ -176,7 +189,7 @@ def test_a_run_nobody_judged_is_seen(tmp_path):
         starts.join(20)
         for p in procs:
             p.communicate(b"\n", timeout=20)
-    assert len(starts.seen) == 1 and "vulkan" in list(starts.seen.values())[0]
+    assert names() == want
 
 
 def test_the_window_goes_to_the_hidden_screen():

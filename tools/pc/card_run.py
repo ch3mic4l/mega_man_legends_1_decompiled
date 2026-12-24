@@ -199,21 +199,35 @@ class Memory(threading.Thread):
 class Starts(threading.Thread):
     """The programs of `build` that were started with the Vulkan renderer, looked for in /proc ten times a second: the judged runs are
     known from the tools' own notes, so a run nobody noted is found only here. A run lasts seconds; one that ends within a tenth of a
-    second has drawn nothing."""
+    second has drawn nothing. Two kinds are no run of ours: a process that names another card_run.py's ledger (that one counts it; one
+    that names none is everybody's), and the copy the game forks of itself to try the window (video.c, probe_video): same program, same
+    arguments as its parent."""
 
-    def __init__(self, build=ROOT / "build"):
+    def __init__(self, ledger, build=ROOT / "build"):
         super().__init__(daemon=True)
-        self.build, self.stop, self.seen = str(build.resolve()) + "/", threading.Event(), {}
+        self.mark, self.build, self.stop, self.seen = f"{LEDGER}=".encode(), str(build.resolve()) + "/", threading.Event(), {}
+        self.ours = self.mark + os.fsencode(str(ledger))
 
     def look(self):
         for p in Path("/proc").glob("[0-9]*"):
             try:
-                if not os.readlink(p / "exe").startswith(self.build):
+                exe = os.readlink(p / "exe")
+                if not exe.startswith(self.build):
                     continue
-                args = (p / "cmdline").read_bytes().decode(errors="replace").split("\0")
-                began = (p / "stat").read_text().rsplit(")", 1)[1].split()[19]
+                line = (p / "cmdline").read_bytes()
+                stat = (p / "stat").read_text().rsplit(")", 1)[1].split()
+                parent, began = Path("/proc", stat[1]), stat[19]
+                named = [e for e in (p / "environ").read_bytes().split(b"\0") if e.startswith(self.mark)]
             except (OSError, IndexError):
                 continue        # it has ended, or is not ours
+            if named and self.ours not in named:
+                continue
+            try:
+                if os.readlink(parent / "exe") == exe and (parent / "cmdline").read_bytes() == line:
+                    continue
+            except OSError:
+                pass            # another user's, or gone: this one counts
+            args = line.decode(errors="replace").split("\0")
             if asks_vulkan(args):
                 self.seen[p.name, began] = " ".join(args)[:200]
 
@@ -315,7 +329,7 @@ def main(argv=None):
                 if not command:
                     print("card-run: PASS selftest")
                     return 0
-                memory, starts, began = Memory(), Starts(), time.monotonic()
+                memory, starts, began = Memory(), Starts(folder / "ledger"), time.monotonic()
                 memory.start()
                 starts.start()
                 proc = subprocess.Popen(command, env=env)
