@@ -4,6 +4,7 @@ download, no Vulkan, no game data."""
 import hashlib
 import io
 import json
+import re
 import sys
 import tarfile
 from pathlib import Path
@@ -202,6 +203,11 @@ def test_harness_is_not_a_runtime_source_and_renderer_sources_are_guarded():
         text = (ROOT / rel).read_text()
         if rel.endswith("/vk_backend.c"):       # the switch's door: its includes hold no Vulkan type, both arms define every call
             assert "vulkan" not in text.split("#ifdef MML_VK", 1)[0] and "#else /* !MML_VK */" in text
+            continue
+        if rel.endswith("/present.c"):          # one function of plain arithmetic, the picture's place, stands before the guard: its includes are these two
+            before = text.split("#ifdef MML_VK", 1)[0]
+            assert re.findall(r"^#include (.+)$", before, re.M) == ['"present.h"', "<math.h>"] and not re.search(r"\bVk(?!Present)\w|\bvk[A-Z]", before)
+            assert "#else /* !MML_VK */" in text
             continue
         assert "#ifdef MML_VK" in text.split("#include", 1)[0] and "#else /* !MML_VK */" in text
     for shader in configure_pc.VK_SHADERS:
