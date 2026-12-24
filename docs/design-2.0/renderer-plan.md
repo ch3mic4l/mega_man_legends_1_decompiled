@@ -59,7 +59,8 @@ developer switch ("The sink switch" below); the picture then reaches the window 
   do not apply to scaled 3D): R10, a textured Gouraud polygon without dither takes its colour once per two pixels, counted from the
   first pixel of its row inside the draw area; and R15's lone last pixel of a span of odd length. The shader gets the
   triangle's three vertices and the draw area's columns for this and solves the row's first and last pixel itself.
-- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass).
+- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass). Its buffer lies in cached
+  memory (`vkdev_mapped_flags`, m7-vkread20a): from uncached memory each read of the VRAM is slow, and the window makes one per vblank.
 - **Dither and texture window (V4, V5)** use original pixel coordinates for the 4×4 pattern and apply E2 to
   texture coordinates before lookup. Above N = 1 sprites retain the native pattern. For 3D the pattern defaults off and `gpu_vk_scaled_dither(1)` enables it.
 - **Lines and transfers (V6)** use integer line steps for each segment and PS1-resolution words for transfers.
