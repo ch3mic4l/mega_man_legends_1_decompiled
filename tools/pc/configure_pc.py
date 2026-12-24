@@ -129,7 +129,8 @@ VK_SRC_DIR = "src/pc/gpu/vk/"
 GPUVK_DIR = "src/pc/gpuvk/"
 GPUVK_NAME = "pc_gpuvkcmp"
 VK_ENV = "MML_VK"
-VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "overlay.frag", "easu.frag", "rcas.frag")
+VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "shrink.frag", "overlay.frag", "easu.frag",
+              "rcas.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"

@@ -1931,15 +1931,31 @@ static void report_at_exit(void) {
 
 /* ---- the Vulkan GPU's scale (gpu_select.h; docs/design-2.0/scale-play.md) -------------------------------------------------- */
 
-static u32 scale_wanted = 1;    /* kept across the modes: a renderer started later starts with it */
+static u32 scale_wanted = 1, shrink_wanted = 1;     /* kept across the modes: a renderer started later starts with them */
 
 u32 gpu_select_scale(void) {
-    return s.mode == GPU_SELECT_VULKAN && s.vk_started ? vkback_scale() : 1u;
+    return s.mode == GPU_SELECT_VULKAN && s.vk_started ? vkback_scale() / vkback_shrink() : 1u;
+}
+
+u32 gpu_select_shrink(void) {
+    return s.mode == GPU_SELECT_VULKAN && s.vk_started ? vkback_shrink() : 1u;
 }
 
 int gpu_select_set_scale(u32 scale, char *why, size_t why_size) {
+    return gpu_select_set_picture(scale, 1, why, why_size);
+}
+
+int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
     if (scale < 1 || scale > GPU_SELECT_MAX_SCALE) {
         snprintf(why, why_size, "the scale must be 1..%u, not %u", GPU_SELECT_MAX_SCALE, (unsigned)scale);
+        return -1;
+    }
+    if (shrink < 1 || shrink > GPU_SELECT_MAX_SCALE / scale) {
+        snprintf(why, why_size, "scale %u drawn %u times larger is beyond %u", (unsigned)scale, (unsigned)shrink, GPU_SELECT_MAX_SCALE);
+        return -1;
+    }
+    if (s.mode == GPU_SELECT_SHADOW && shrink > 1) {
+        snprintf(why, why_size, "the shadow mode draws at the original size, not %u times larger", (unsigned)shrink);
         return -1;
     }
     if (s.mode == GPU_SELECT_SHADOW && scale > 1) {
@@ -1947,6 +1963,7 @@ int gpu_select_set_scale(u32 scale, char *why, size_t why_size) {
         return -1;
     }
     scale_wanted = scale;
+    shrink_wanted = shrink;
     if (s.mode != GPU_SELECT_VULKAN) {
         return 0;
     }
@@ -1954,7 +1971,7 @@ int gpu_select_set_scale(u32 scale, char *why, size_t why_size) {
         snprintf(why, why_size, "the Vulkan GPU failed");
         return -1;
     }
-    if (vkback_set_scale(scale, why, why_size) != 0) {
+    if (vkback_set_picture(scale, shrink, why, why_size) != 0) {
         (void)failed();     /* the software GPU goes on, with the line of every failure */
         return -1;
     }
@@ -2045,10 +2062,10 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         s.reported = 1;
         atexit(report_at_exit);
     }
-    if (mode == GPU_SELECT_VULKAN && scale_wanted != vkback_scale()) {      /* asked for before this renderer ran */
+    if (mode == GPU_SELECT_VULKAN && (scale_wanted != gpu_select_scale() || shrink_wanted != vkback_shrink())) {      /* asked for before this renderer ran */
         char note[256];
 
-        (void)gpu_select_set_scale(scale_wanted, note, sizeof(note));
+        (void)gpu_select_set_picture(scale_wanted, shrink_wanted, note, sizeof(note));
     }
     return 0;
 }

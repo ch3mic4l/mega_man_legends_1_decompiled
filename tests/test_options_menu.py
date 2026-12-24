@@ -1,12 +1,15 @@
 """The options pages' model and drawing (src/pc/features/options/options_menu.c; docs/pc-options-pages.md): tests/pc_options_menu.c
 runs them over the real option table, built as shipped and with every feature in the build. No disc and no built game needed."""
+import re
 import subprocess
+import textwrap
 
 import pytest
 
-from test_option_table import ROWS, IN_USE, LOOK, ROOT
+from test_option_table import ROWS, IN_USE, LOOK, HIGH, ROOT
 
 PAGES = ["Controls", "Graphics", "Game"]
+LINES = 9           # of 12 pixels in the list window
 KEYS = {n + 1: [key for key, row in ROWS.items() if row[2] == page] for n, page in enumerate(PAGES)}
 
 
@@ -16,7 +19,7 @@ def programs(tmp_path_factory):
     for name, later in (("shipped", 0), ("all", 1)):
         p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
                             "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
-                            "src/pc/features/options/option_table.c", "src/pc/features/overlay/overlay.c",
+                            "src/pc/features/options/option_table.c", "src/pc/features/smooth_edges.c", "src/pc/features/overlay/overlay.c",
                             "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(out / name)], cwd=ROOT, capture_output=True, text=True)
         assert p.returncode == 0, p.stderr
     return out
@@ -69,7 +72,7 @@ def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key)
         ready = [r for r in ready if key not in r]
     values = ROWS[key][0]
     names = [str(n) for n in range(1, 11)] if ".." in values else [] if values == "-" else values.split("|")
-    usable = bool(names) and (build == "all" or key in IN_USE)
+    usable = bool(names) and (build == "all" or key in IN_USE and key not in HIGH)
     right = run(programs, *ready, *there, *["left"] * 12, *["right"] * 12, build=build)
     seen = [s[2] for s in states(right)][len(there):]
     if not usable:
@@ -86,13 +89,23 @@ def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key)
 def test_every_page_fits_its_windows(programs, build, page):
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
-        assert len(items) < (41 if page == 1 else 32)                   # Controls adds three rows and a preview
+        assert len(items) < 64                                          # the list was not full: nothing was left out
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
-        assert [t for t in texts if t in [ROWS[k][3] for k in KEYS[page]]] == [ROWS[k][3] for k in KEYS[page]]
+        first = max(0, n + 1 - LINES)                                   # a longer page moves on with the cursor
+        shown = KEYS[page][first:first + LINES]
+        assert key in shown and [t for t in texts if t in [ROWS[k][3] for k in KEYS[page]]] == [ROWS[k][3] for k in shown]
+        bar = [list(map(float, i[1:5])) for i in items if i[0] != "0" and float(i[1]) > 292.1]
+        if len(KEYS[page]) > LINES:                                     # ... and a bar in the margin says where it is
+            line = 108 / len(KEYS[page])
+            assert bar == [pytest.approx(want, abs=.11) for want in ([294, 62, 1, 108], [294, 62 + first * line, 1, LINES * line])], items
+        else:
+            assert bar == []
         for kind, x, y, w, h, *_ in items[3:]:
             x, y, w, h = map(float, (x, y, w, h))
+            if x > 292.1 and [x, y, w, h] in bar:
+                continue
             assert x >= 27.9 and x + w <= 292.1, items
             assert any(top - .1 <= y and y + h <= top + height + .1 for top, height in ((32, 12), (62, 108), (188, 24))), items
         cursor = [i for i in items if i[6] == "cursor"]
@@ -102,13 +115,53 @@ def test_every_page_fits_its_windows(programs, build, page):
             assert [i[6] for i in hints] == ["Needs control scheme 2.0"]
             assert all(float(i[1]) + float(i[3]) < 244 for i in hints)
         assert len(cursor) == 1 and cursor[0][2] == label[0][2]
-        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK) else "255") or build == "all"
+        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK + HIGH) else "255") or build == "all"
 
 
 def test_a_greyed_row_says_why(programs):
     for steps, reason in ((["up"], "Not included in this build"), (["down"], "Needs control scheme 2.0"), ([], None)):
         texts = [i.split(" ", 6)[6] for i in of(run(programs, "r2", *steps, "draw"), "item")]
         assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
+
+
+LINE_CHARS = 34     # "Draws the scene larger and shrinks" fills a line of the help window in the game's own font (a page of the game, m7-smoothtip20a)
+
+
+UPSCALER = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."     # narrow letters: read on the game's page
+
+
+def lines_of(text):
+    """The lines draw_help makes of a text at LINE_CHARS letters a line (the made-up font here is narrower than the game's)."""
+    return textwrap.wrap(text, LINE_CHARS, break_long_words=False, break_on_hyphens=False)
+
+
+def test_every_help_text_fits_its_two_lines():
+    """The window has two lines and draw_help leaves out what is past them: the last word of Smooth edges' text was once lost."""
+    texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c") for t in
+             re.findall(r'(?:\.help = |, |[?:] |return )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
+    assert len(texts) >= 14 and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
+    assert [t for t in texts if len(lines_of(t)) > 2] == [UPSCALER]
+    assert len(lines_of("Draws the scene larger and shrinks it. Up to 4 times the original resolution.")) == 3     # what the game cut
+
+
+def smooth_page(programs, *steps, build="all"):
+    """(help text, brightness of the word On) with the cursor on Smooth edges."""
+    there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.smooth_edges")]
+    items = [i.split(" ", 6) for i in of(run(programs, *steps, *there, "draw", build=build), "item")]
+    y = next(i[2] for i in items if i[6] == "Smooth edges")
+    return " ".join(i[6] for i in items if i[0] == "0" and float(i[2]) >= 187.9), next(i[5] for i in items if i[6] == "On" and i[2] == y)
+
+
+@pytest.mark.parametrize("scale", range(1, 9))
+def test_smooth_edges_says_what_it_does_at_every_scale(programs, scale):
+    high = [f"scale:{scale}", "set:graphics.renderer=high"]
+    offer = "Draws the scene larger and shrinks it. Up to 4 times the size."
+    assert smooth_page(programs, *high) == (offer, "128")
+    said, on = smooth_page(programs, *high, "set:graphics.smooth_edges=on")
+    assert said == (offer if scale <= 4 else "Only up to 4 times the original resolution")
+    assert on == ("255" if scale <= 4 else "128")
+    for build in ("all", "shipped"):
+        assert smooth_page(programs, f"scale:{scale}", build=build)[0] == "Needs the High resolution renderer"
 
 
 def test_the_games_page_only_gets_its_place(programs):
