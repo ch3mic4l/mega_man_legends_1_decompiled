@@ -542,6 +542,91 @@ def test_the_exempt_source_is_the_one_only_the_other_kit_compiles():
     assert re.search(r'\n    if fsr:\n(?:        .*\n){0,3}?        runtime\.append\(VK_SRC_DIR \+ "ffx_loader\.c"\)', text)
 
 
+# ----------------------------------------------------------------------------------------------------------- the restore
+
+def aside_tree(tmp_path, monkeypatch, files):
+    monkeypatch.setattr(vc, "ROOT", tree(tmp_path, files))
+    return tmp_path
+
+
+def snapshot(root):
+    return {q.relative_to(root).as_posix(): (q.read_text(), q.stat().st_mtime_ns) for q in sorted(root.rglob("*")) if q.is_file()}
+
+
+ORDINARY = {"build/pc/pc_game": "ordinary game", "build/pc/obj/a.o": "ordinary object", "build/pc/build.ninja": "ordinary rules",
+            ".ninja_log": "ordinary log", ".ninja_deps": "ordinary deps", "build/us/main.elf": "not the step's"}
+
+
+def test_the_ordinary_build_is_back_file_for_file_and_the_steps_build_is_gone(tmp_path, monkeypatch):
+    root = aside_tree(tmp_path, monkeypatch, ORDINARY)
+    was = snapshot(root)
+    f = findings()
+    assert vc.set_aside(f) and not (root / "build/pc").exists() and (root / "build/us/main.elf").is_file()
+    tree(root, {"build/pc/pc_game": "vulkan game", "build/pc/vk/prim_frag.spv.h": "shader", ".ninja_log": "vulkan log",
+                ".ninja_deps": "vulkan deps"})
+    assert vc.put_back(f) and f.items == []
+    assert snapshot(root) == was                # contents and times: ninja has nothing to build again
+
+
+def test_a_tree_without_a_build_is_without_one_afterwards(tmp_path, monkeypatch):
+    root = aside_tree(tmp_path, monkeypatch, {"build/us/main.elf": "x"})
+    was = snapshot(root)
+    f = findings()
+    assert vc.set_aside(f)
+    tree(root, {"build/pc/pc_game": "vulkan game", ".ninja_log": "vulkan log", ".ninja_deps": "vulkan deps"})
+    assert vc.put_back(f) and f.items == [] and snapshot(root) == was
+
+
+def test_a_run_that_was_cut_is_put_back_by_the_next_one(tmp_path, monkeypatch, capsys):
+    root = aside_tree(tmp_path, monkeypatch, ORDINARY)
+    was = snapshot(root)
+    f = findings()
+    assert vc.set_aside(f)
+    tree(root, {"build/pc/pc_game": "vulkan game", ".ninja_log": "vulkan log"})         # cut here: no put_back
+    assert vc.set_aside(f) and "an earlier run was cut" in capsys.readouterr().out
+    assert not (root / "build/pc").exists()                                             # set aside again, the ordinary one
+    assert (root / vc.ASIDE / "pc/pc_game").read_text() == "ordinary game"
+    assert vc.put_back(f) and f.items == [] and snapshot(root) == was
+
+
+def test_a_run_cut_while_setting_aside_loses_nothing(tmp_path, monkeypatch):
+    root = aside_tree(tmp_path, monkeypatch, ORDINARY)
+    was = snapshot(root)
+    tree(root, {vc.ASIDE + "/.ninja_log": "ordinary log"})                              # the copy was made, build/pc not yet moved
+    f = findings()
+    assert vc.put_back(f) and f.items == [] and snapshot(root) == was
+
+
+def test_a_build_aside_without_its_mark_or_one_that_cannot_be_moved_is_a_finding(tmp_path, monkeypatch):
+    root = aside_tree(tmp_path, monkeypatch, {**ORDINARY, vc.ASIDE + "/pc/pc_game": "whose?"})
+    f = findings()
+    assert not vc.set_aside(f) and "could not be put back" in texts(f) and "without the mark `moved`" in texts(f)
+    assert (root / "build/pc/pc_game").read_text() == "ordinary game" and (root / vc.ASIDE / "pc/pc_game").is_file()
+    root2 = tmp_path / "second"
+    monkeypatch.setattr(vc, "ROOT", tree(root2, ORDINARY))
+    monkeypatch.setattr(vc.os, "rename", lambda *_a: (_ for _ in ()).throw(OSError("no rename today")))
+    g = findings()
+    assert not vc.set_aside(g) and "could not be set aside" in texts(g) and "no rename today" in texts(g)
+    assert (root2 / "build/pc/pc_game").read_text() == "ordinary game"
+
+
+def test_the_step_with_a_failed_restore_is_red(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(vc, "kit", lambda *a, **k: tmp_path)
+    monkeypatch.setattr(vc, "run", lambda *a, **k: None)
+    monkeypatch.setattr(vc, "build", lambda f, n: (7, 9))
+    monkeypatch.setattr(vc, "pytest_programs", lambda *a: [])
+    monkeypatch.setattr(vc, "script_programs", lambda *a: [])
+    monkeypatch.setattr(vc, "make_programs", lambda *a: [])
+    monkeypatch.setattr(vc, "judge", lambda *a: 13)
+    monkeypatch.setattr(vc, "ROOT", tree(tmp_path / "root", ORDINARY))
+    monkeypatch.setattr(vc, "census", lambda: ({"tests/pc_a.c": ["tests/test_a.py"]}, [], []))
+    monkeypatch.setattr(vc, "test_files", lambda: list(vc.TEST_FILES))
+    assert vc.main([]) == 0 and "PASS (13 programs, 7 sources, 9 shaders" in capsys.readouterr().out
+    assert (tmp_path / "root/build/pc/pc_game").read_text() == "ordinary game" and not (tmp_path / "root" / vc.ASIDE).exists()
+    monkeypatch.setattr(vc, "put_back", lambda f: f.add("restore: build/pc could not be put back") or False)
+    assert vc.main([]) == 1 and "FAIL (1 findings" in capsys.readouterr().out
+
+
 # --------------------------------------------------------------------------------------------------------------- the kit
 
 def tar_gz(path, top, files):

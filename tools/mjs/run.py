@@ -454,7 +454,7 @@ def main(argv):
     vk_kit = None
     if '--vk-kit' in options:
         index = options.index('--vk-kit')
-        if options.count('--vk-kit') != 1 or index + 1 == len(options):
+        if options.count('--vk-kit') != 1 or index + 1 == len(options) or options[index + 1].startswith('-'):
             raise ValueError('--vk-kit requires exactly one NAME')
         vk_kit = options[index + 1]
         options = options[:index] + options[index + 2:]

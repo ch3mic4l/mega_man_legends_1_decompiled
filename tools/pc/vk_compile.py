@@ -31,9 +31,10 @@ compile). This step needs no driver, no card and no disc data. In order:
                       new one that the list does not hold
             Each program of either rule must have been compiled, with exit status 0, as a source of a logged compiler
             command. A program one rule finds and nothing compiled FAILS: a new program is covered or the step is red.
-  restore   build/pc goes back to the ordinary configuration (the tests after this step expect a build without Vulkan):
-            configure_pc.py without MML_VK; what the step found built before is built again, what it made itself is removed.
-            `--keep` leaves the Vulkan build.
+  restore   build/pc is the ordinary build again (the tests after this step expect a build without Vulkan), at no compile:
+            before the build the step moves build/pc and ninja's records aside (build/pc.vk-compile-aside), builds in an empty
+            build/pc, removes that and moves the first back. A run that was cut leaves the folder aside: the next run puts it
+            back first. `--keep` builds in build/pc as it is and leaves the Vulkan build there.
 
 When the step is needed (the gate, tools/mjs/gate.py, and the merge check, tools/orch/mjs_checks.sh, ask; otherwise they
 have no such step and spend no time): a changed path of the range is one of
@@ -41,7 +42,8 @@ have no such step and spend no time): a changed path of the range is one of
   census    a program of the census or a test file whose build function the step calls, at either end of the range (so a
             deleted program or test counts too). The census of a revision is taken from `git archive` of it.
 `--needed BASE TIP...` answers for a merge: per TIP, what either side changed since `git merge-base BASE TIP`. Exit 0 and the
-paths: needed; exit 10: not needed; a revision or tree that cannot be read: exit 2, and the callers then run the step.
+paths: needed; exit 10: not needed; a revision or tree that cannot be read: exit 2 (the merge check then fails; the gate,
+which asks touched() itself, runs the step).
 
 Every child process's exit status is collected. A status other than 0, a compiler nobody waited for, a test that failed
 before its build, a collection error, a missing log, a script whose function is not found: each is a FAIL line. Last line
@@ -76,6 +78,8 @@ EXEMPT_SOURCES = {
 PROGRAM = re.compile(r"tests/((?:pc|vk)_\w+\.c)\b")
 TEST_MARK = re.compile(r"\b(?:WITH_VULKAN|MML_VK_TEST)\b")
 MARK = re.compile(r'\bMML_VK\b|\bWITH_VULKAN\b|#\s*include\s*[<"][^>"\n]*(?:vulkan/|gpu_vk|vk_device|vk_backend|present\.h|video_vk)')
+ASIDE = f"{BUILD}.vk-compile-aside"     # where the ordinary build/pc waits while the step builds (set_aside, put_back)
+NINJA_STATE = (".ninja_log", ".ninja_deps")
 KIT_ENV = "MML_VK_KIT"              # a kept kit's folder
 KIT_NAME_ENV = "MML_VK_KIT_NAME"    # its name, staged into the job's folder $GAME_WORK
 # the shell scripts' own compile functions: (script, the lines that set what the function reads, the function, its call)
@@ -518,20 +522,51 @@ def judge(named, marked, missing, records, findings, root=ROOT):
 
 # --------------------------------------------------------------------------------------------------------------- restore
 
-def restore(findings, before, njobs):
-    """build/pc back to the ordinary configuration: BEFORE maps each of TARGETS to whether it was there before the step."""
-    env = dict(os.environ)
-    env.pop("MML_VK", None)
-    env.pop("MML_FSR", None)
-    if run([PY, "tools/pc/configure_pc.py"], findings, "restore: configure (ordinary build)", env=env) is None:
-        return
-    again = [t for t in TARGETS if before.get(t) and t != f"{BUILD}/pc_gpuvkcmp"]
-    for t in TARGETS:
-        if t not in again:
-            (ROOT / t).unlink(missing_ok=True)
-    shutil.rmtree(ROOT / BUILD / "vk", ignore_errors=True)
-    if again:
-        ninja(again, findings, "restore: ninja (ordinary build)", njobs)
+def set_aside(findings):
+    """build/pc and ninja's records (ROOT/.ninja_log, .ninja_deps: build/pc/build.ninja has no builddir) go aside, so the
+    Vulkan build starts in an empty build/pc and put_back() costs no compile. False with a finding when that cannot be done."""
+    aside = ROOT / ASIDE
+    if aside.exists():
+        say(f"restore: {ASIDE} is there: an earlier run was cut before its restore; putting its build back first")
+        if not put_back(findings):
+            return False
+    try:
+        aside.mkdir(parents=True)
+        for name in NINJA_STATE:
+            if (ROOT / name).is_file():
+                shutil.copy2(ROOT / name, aside / name)
+        if (ROOT / BUILD).exists():
+            os.rename(ROOT / BUILD, aside / "pc")
+        (aside / "moved").write_text("build/pc is the step's from here on\n")
+    except OSError as e:
+        findings.add(f"restore: build/pc could not be set aside in {ASIDE} ({e})")
+        return False
+    return True
+
+
+def put_back(findings):
+    """The step's build/pc is removed and what set_aside() took is back: the ordinary build, file for file, and ninja's
+    records of it. An aside folder without its `moved` mark (cut inside set_aside) took nothing that is not still in place."""
+    aside = ROOT / ASIDE
+    try:
+        if (aside / "moved").is_file():
+            if (ROOT / BUILD).exists():
+                shutil.rmtree(ROOT / BUILD)
+            if (aside / "pc").exists():
+                os.rename(aside / "pc", ROOT / BUILD)
+            for name in NINJA_STATE:
+                if (aside / name).is_file():
+                    os.replace(aside / name, ROOT / name)
+                else:
+                    (ROOT / name).unlink(missing_ok=True)
+        elif (aside / "pc").exists():
+            raise OSError(f"{ASIDE}/pc without the mark `moved`")
+        shutil.rmtree(aside)
+    except OSError as e:
+        findings.add(f"restore: build/pc could not be put back from {ASIDE} ({e}): move {ASIDE}/pc to build/pc by hand, "
+                     f"or delete both and build again")
+        return False
+    return True
 
 
 # ------------------------------------------------------------------------------------------------------------------ main
@@ -571,11 +606,10 @@ def main(argv=None):
         findings.add("census: no Vulkan test file or no program found: the rule reads nothing")
     judge_test_files(tests, findings)
     times = {}
-    sdk = kit(findings, njobs)
+    sdk = kit(findings, njobs) if not findings.items else None      # a census finding: red before any kit or build
     times["kit"] = time.monotonic() - start
     compiled = shaders = done = 0
-    if sdk is not None and not findings.items:
-        before = {t: (ROOT / t).is_file() for t in TARGETS}
+    if sdk is not None and not findings.items and (a.keep or set_aside(findings)):
         t0 = time.monotonic()
         run([PY, "tools/pc/functest_mjs.py", "--prepare-checkout"], findings, "prepare-checkout")
         if not findings.items:
@@ -591,11 +625,9 @@ def main(argv=None):
             records += make_programs(findings)
             done = judge(named, marked, missing, records, findings)
             times["programs"] = time.monotonic() - t0
-            if not a.keep:
-                shutil.rmtree(work, ignore_errors=True)
         if not a.keep:
             t0 = time.monotonic()
-            restore(findings, before, njobs)
+            put_back(findings)
             times["restore"] = time.monotonic() - t0
     spent = ", ".join(f"{k} {v:.0f} s" for k, v in times.items())
     if findings.items:
