@@ -733,7 +733,7 @@ static void load_file(const char *path) {
         printf("FAIL load %s: %s\n", path, err);
         exit(1);
     }
-    pc_option_set(PC_OPT_SCHEME, config.options[PC_OPT_SCHEME]);
+    pc_option_set(PC_OPT_SCHEME, pc_option_read(PC_OPT_SCHEME, config.options[PC_OPT_SCHEME]));
     pc_option_moment(PC_OPTION_ON_CLOSE);
     pc_input_scheme(pc_option(PC_OPT_SCHEME));
 }
@@ -781,6 +781,7 @@ static void press(int count, char **files) {
     static Pressed pressed;
     int i, c, button;
 
+    pc_option_player_start(1);  /* as the launcher whose labels are compared: a file that names no scheme has 2.0 */
     for (i = 0; i < count; i++) {
         load_file(files[i]);
         pc_bindings_start(&config, files[i]);

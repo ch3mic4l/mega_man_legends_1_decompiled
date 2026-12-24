@@ -34,7 +34,10 @@ static Table before;                    /* the table before the last change */
 /* The option's state, in one place. Scheme 2.0 fires with the left mouse button and locks on (the game's L2) with the right one. The
  * launcher comes before the options are set: there it is the settings file's, as the game's start will take it. */
 static int scheme_2(void) {
-    if (in_launcher) return config->options[PC_OPT_SCHEME] > 0 && pc_option_value_reason(PC_OPT_SCHEME, config->options[PC_OPT_SCHEME]) == NULL;
+    if (in_launcher) {
+        int value = pc_option_read(PC_OPT_SCHEME, config->options[PC_OPT_SCHEME]);
+        return value > 0 && pc_option_value_reason(PC_OPT_SCHEME, value) == NULL;
+    }
     return pc_option(PC_OPT_SCHEME) != 0;
 }
 

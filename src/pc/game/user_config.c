@@ -444,7 +444,7 @@ static const char config_template[] =
     "[launcher]\n# skip=0\n# recent1=\n# recent2=\n# recent3=\n# recent4=\n"
     "# recent5=\n# recent6=\n# recent7=\n# recent8=\n\n"
     "[mouse]\n# square=left\n# sensitivity=100\n# invert_y=0\n\n"
-    "[options]\n# game.fast_loading=off\n";
+    "[options]\n# game.fast_loading=on\n";
 
 int pc_user_config_load(const char *path, PcUserConfig *config, int *created, char *err, size_t size) {
     FILE *file;
