@@ -387,6 +387,38 @@ static int fault(const char *name) {
 }
 static u8 foe_flying[16];
 
+/* TOP "step,below": the stage's own solid object (the first of kind 4 or more) is moved under the flight: its top lies `below` units under the point the first
+ * launch's sight had at that step, its near edge 20 before it. It stands there from the end of that first flight on, for the game and for the sight. */
+static s16 top_line[2][3];
+static int top_known, top_set;
+void foe_place_top(void);
+void foe_place_top(void) {
+    static s16 at[3];
+    int step, below, k;
+    if (getenv("TOP") == NULL || !top_known) return;
+    if (sscanf(getenv("TOP"), "%d,%d", &step, &below) != 2) abort();
+    u8 *rec = Hit_test_queue, *end = PS1_P(u8, Hit_test_queue_tail[0]);
+    while (rec < end && AT16(rec, 4) < 4) rec += 12;
+    if (rec >= end) return;
+    u8 *obj = PS1_P(u8, ATU32(rec, 0));
+    for (k = 0; k < 16 && !top_set; k++) {
+        if (foe_flying[k]) return;
+    }
+    if (!top_set) {
+        const u8 *box = PS1_P(u8, *PS1_P(u32, ATU32(obj, 0x14))), *part = PS1_P(u8, ATU32(box, 8));
+        int along = abs(top_line[1][0] - top_line[0][0]) < abs(top_line[1][2] - top_line[0][2]), top = 0x7FFF;
+        for (int n = AT32(box, 12); n > 0; n--, part += 8) top = AT16(part, 0) < top ? AT16(part, 0) : top;
+        for (int i = 0; i < 2; i++) {
+            int a = AT16(box, 4 * i), b = AT16(box, 4 * i + 2), here = top_line[1][2 * i], low = a < b ? a : b, high = a < b ? b : a;
+            at[2 * i] = (s16)(i != along ? here - (a + b) / 2 : here > top_line[0][2 * i] ? here - 20 - low : here + 20 - high);
+        }
+        at[1] = (s16)(top_line[1][1] + below - top);
+        top_set = 1;
+        fprintf(stderr, "TOPSET %u %d %d %d box %d %d %d %d top %d\n", pc_hooks_frames_completed(), at[0], at[1], at[2], AT16(box, 0), AT16(box, 2), AT16(box, 4), AT16(box, 6), top);
+    }
+    memcpy(obj + 0x38, at, 6);
+}
+
 static int foe_row(unsigned k) {
     return spheres[k].link >> 24 >= 0x20 && sphere_values[k] >> 24 != 0 &&
            ((Nearobj_pair_class_masks[spheres[k].flags >> 13] << 2) & 0x80);
@@ -574,6 +606,10 @@ void foe_watch(void) {
             muzzle_rise[0] = (s16)(AT16(q, 20) - pl->pos.x);
             muzzle_rise[1] = (s16)(AT16(q, 22) - pl->pos.y);
             muzzle_rise[2] = (s16)(AT16(q, 24) - pl->pos.z);
+            if (getenv("TOP") && !top_known && atoi(getenv("TOP")) < foe_steps && atoi(getenv("TOP")) > 0) {
+                memcpy(top_line, foe_path[atoi(getenv("TOP")) - 1], sizeof(top_line));
+                top_known = 1;
+            }
             fprintf(stderr, "PATH %u", pass);
             for (int n = 0; n < foe_steps; n++) fprintf(stderr, " %d,%d,%d", foe_path[n][0], foe_path[n][1], foe_path[n][2]);
             fprintf(stderr, "\n");
@@ -667,6 +703,7 @@ void pc_input_pass(void) {
     for name in ("solids", "spheres"):
         base.patch(targets, f"void pc_targets_keep_{name}(void) {{\n    if (!pc_aim_on()) return;",
                    f"void pc_targets_keep_{name}(void) {{\n    if ((!pc_aim_on() && !getenv(\"WHOLE\")) || getenv(\"DRAW\") == NULL) return;")
+    base.patch(targets, "void pc_targets_keep_solids(void) {\n", "void foe_place_top(void);\nvoid pc_targets_keep_solids(void) {\n    foe_place_top();\n")
     contact = Path("src/main/collide_moji_hud.c")
     base.patch(contact, "                PS1_P(StgRec, *target_ptr)->f7C = hit;", """                PS1_P(StgRec, *target_ptr)->f7C = hit;
                 if (foe_solid_observer) foe_solid_observer(*target_ptr, hit_rec->obj, hit);""")
@@ -823,10 +860,10 @@ def run(place, slot, draw=True, **options):
     return lines + [x for x in again if x.startswith(("ANSWER ", "FLOWN ", "STOOD ", "ASKED ", "NUDGED "))]
 
 
-def play(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, looks=None, pictures=(), asked=()):
+def play(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, looks=None, pictures=(), asked=(), top=""):
     """One replay: steer from `begin` + 100, fire from `begin` + 160. With `hold` the aim stands from `begin` + `hold` on. `looks`: the log of
     the run whose looks this one repeats. `asked`: the rows of questions()."""
-    name = f"{place}.{slot}.{draw}.{aside}.{fault}.{hold}.{seed}{'.asked' if asked else ''}".replace("/", "+")
+    name = f"{place}.{slot}.{draw}.{aside}.{fault}.{hold}.{seed}{'.top' + top if top else ''}{'.asked' if asked else ''}".replace("/", "+")
     if place not in PLACES:
         begin = 6900
         intro = ["--card1", str(base.BUILD / "cards" / f"foes{place}.mcd".replace("/", "+")), "--card1-scratch"]
@@ -845,7 +882,7 @@ def play(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, 
         cmd += ["--press", f"pass:{t}", ("SQUARE" if slot == 1 else "TRIANGLE") + ",6"]
     for t in pictures:
         cmd += ["--dump-at", f"pass:{t}", str(LOGS / f"pass{t}.png")]
-    env = {k: v for k, v in os.environ.items() if k not in ("GENERATE", "DRAW", "FAULT", "HOLD", "SEED", "LOOKS", "QUESTIONS")}
+    env = {k: v for k, v in os.environ.items() if k not in ("GENERATE", "DRAW", "FAULT", "HOLD", "SEED", "LOOKS", "QUESTIONS", "TOP")}
     # each run its own default card folder: two runs of one route may not share a card
     env["XDG_DATA_HOME"] = str(LOGS.resolve() / f"data-{name}")
     env.update(SLOT=str(slot), BEGIN=str(begin), ASIDE=str(aside), **({"DRAW": "1"} if draw else {}))
@@ -863,9 +900,11 @@ def play(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, 
         env["FAULT"] = fault
     if seed:
         env["SEED"] = str(seed)
+    if top:
+        env["TOP"] = top
     if hold:
         env["HOLD"] = str(begin + hold)
-    mine = digest(cmd, {k: env[k] for k in ("SLOT", "BEGIN", "ASIDE", "DRAW", "FAULT", "SEED", "HOLD") if k in env}, [moves, asked] if asked else moves) if KEEP or JUDGE else ""
+    mine = digest(cmd, {k: env[k] for k in ("SLOT", "BEGIN", "ASIDE", "DRAW", "FAULT", "SEED", "HOLD", "TOP") if k in env}, [moves, asked] if asked else moves) if KEEP or JUDGE else ""
     if JUDGE:
         lines = kept(name, mine)
     else:
@@ -1996,6 +2035,62 @@ def verdict(part=1, parts=1, all_cases=CASES):
     print(f"crosshair foes PASS, part {part}/{parts}: {len(cases)} of {len(all_cases)} cases, {len(twins)} twins, {len(checks)} planted faults refused")
 
 
+def tops():
+    """Shots that steer onto an object's top and off it again: the stage's own solid object stands under the flight at several heights. The mark must be right in
+    every run, and a sight without either rule of that top ("owner", "bend") must be refused wherever it moves a mark."""
+    place, bad = "20/0", []
+    make_card(place)
+
+    def one(job):
+        slot, top, fault = job
+        try:
+            return run(place, slot, hold=130, top=top, fault=fault)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            return exc
+    jobs = [(slot, f"{step},{below}", fault) for slot in STEERS for step in (2, 3, 4) for below in (0, 1, 2, 3, 6) for fault in ("", "owner", "bend")]
+    with ThreadPoolExecutor(8) as pool:
+        logs = dict(zip(jobs, pool.map(one, jobs)))
+    count = {slot: 0 for slot in STEERS}
+    caught = {(slot, fault): 0 for slot in STEERS for fault in ("owner", "bend")}
+    for slot, top, _ in jobs[::3]:
+        name, runs = f"tops weapon {slot} at {top}", [logs[slot, top, fault] for fault in ("", "owner", "bend")]
+        broken = [repr(x)[:400] for x in runs if isinstance(x, Exception)]
+        if broken:
+            print(f"{name}: FAIL no run {broken}")
+            bad.append(name)
+            continue
+        steered = sum(x.startswith("RESTS ") and x.split()[3] == "1" for x in runs[0])
+        try:
+            if not any(x.startswith("TOPSET ") for x in runs[0]):
+                raise ValueError("the object was not moved")
+            shots, worst, *_ = judge(runs[0], "any", (), 1, slot)
+        except (ValueError, KeyError, ZeroDivisionError) as exc:
+            print(f"{name}: {steered} steps from a top, FAIL {exc!r}"[:1500])
+            bad.append(name)
+            continue
+        print(f"{name}: {shots} shots, max {worst:.3f} px, {steered} steered steps from a top")
+        count[slot] += steered
+        if steered and not refused(f"the object under a steering shot kept, {name}", lambda a=[re.sub(r"^(RESTS \d+ \d+ 1) 0", r"\1 1", x) for x in runs[0]], s=slot: judge(a, "any", (), 1, s), "names the object it rests on"):
+            bad.append(name)
+        clean = {(s["t"], s["k"]): s["mark"] for s in launches(runs[0]) if s["play"]}
+        for fault, log in zip(("owner", "bend"), runs[1:]):
+            same(*([x for x in rows if x.startswith("STATE ")] for rows in (runs[0], log)))
+            off = {key: (clean[key], s["mark"]) for s in launches(log) if s["play"] for key in [(s["t"], s["k"])]
+                   if None in (clean[key], s["mark"]) and clean[key] != s["mark"] or None not in (clean[key], s["mark"]) and math.dist(clean[key], s["mark"]) > 2 * LIMIT}
+            if off:
+                print(f"{fault} moves marks, {name}: {list(off.items())[:2]}")
+                if refused(f"{fault}, {name}", lambda a=log, s=slot: judge(a, "any", (), 1, s), "over"):
+                    caught[slot, fault] += 1
+                else:
+                    bad.append(f"{fault} {name}")
+    print("tops: steered steps from a top by weapon", count, "faults caught", caught)
+    bad += [f"weapon {slot}: no shot steered from a top" for slot in STEERS if not count[slot]]
+    bad += [f"{fault}: never seen" for fault in ("owner", "bend") if not any(caught[slot, fault] for slot in STEERS)]
+    if bad:
+        raise SystemExit(f"crosshair tops FAIL: {bad}")
+    print("crosshair tops PASS")
+
+
 def survey(places, slots, asides=(0,)):
     def one(job):
         place, slot, aside = job
@@ -2069,7 +2164,7 @@ if __name__ == "__main__":
         print(f"compare: {len(left)} passes equal")
         raise SystemExit
     usage = ("usage: crosshair_foes.py [--keep DIR | --judge DIR] [--part K/N] [--random SEED] | --survey all|PLACE;... SLOT,... | --sheet FILE | "
-             "--routes | --chain FILE | --compare FILE FILE")
+             "--routes | --tops | --chain FILE | --compare FILE FILE")
     args, part, cases = sys.argv[1:], (1, 1), CASES
     if args[:1] in (["--keep"], ["--judge"]):
         if len(args) < 2 or not Path(args[1]).is_dir():
@@ -2083,7 +2178,7 @@ if __name__ == "__main__":
         cases = random_cases(int(args[1]))
         args = []
     plain = KEEP is None and JUDGE is None and part == (1, 1) and cases is CASES
-    if part[0] > part[1] or args and (not plain or (args[0], len(args)) not in (("--survey", 3), ("--sheet", 2), ("--routes", 1))):
+    if part[0] > part[1] or args and (not plain or (args[0], len(args)) not in (("--survey", 3), ("--sheet", 2), ("--routes", 1), ("--tops", 1))):
         raise SystemExit(usage)
     if JUDGE:
         verdict(*part, cases)
@@ -2094,6 +2189,9 @@ if __name__ == "__main__":
         raise SystemExit
     if args[:1] == ["--routes"]:
         routes()
+        raise SystemExit
+    if args[:1] == ["--tops"]:
+        tops()
         raise SystemExit
     places = part_places(cases, *part) if not args else spawn_places() if args[1] == "all" else args[1].split(";")
 
