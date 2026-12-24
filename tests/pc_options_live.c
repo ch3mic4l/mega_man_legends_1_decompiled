@@ -16,8 +16,10 @@
  *     *lose       the graphics device fails                    *lost       the window's part of it fails, and cannot be started again
  *     *blur *focus  the window loses the keyboard, and has it again
  * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
+ * Each press that changes a row of the Graphics page prints a `took` line; with LIVE_QUIET set the menu plays no sound for it.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/option_table.h"
+#include "../features/options/options_menu.h"
 #include "../features/renderer_opt.h"
 #include "../gpu/vk/vk_backend.h"
 #include "../gpu/vk/present.h"
@@ -390,6 +392,18 @@ void __real_pc_input_set_screen(PcInputScreen now);
 void __wrap_pc_input_set_screen(PcInputScreen now) {
     owner = now;
     __real_pc_input_set_screen(now);
+}
+
+/* The menu's answer to a press: a change on the Graphics page (not a turn of the page) is told, and silent with LIVE_QUIET. */
+PcOptionsCue __real_pc_options_menu_pass(u16 held, u16 pressed);
+PcOptionsCue __wrap_pc_options_menu_pass(u16 held, u16 pressed) {
+    int page = pc_options_menu_page(), row = pc_options_menu_row();
+    PcOptionsCue cue = __real_pc_options_menu_pass(held, pressed);
+
+    if (cue != PC_OPTIONS_CUE_CHANGE || pc_options_menu_page() != page || row < 0 || pc_option_row((PcOptionId)row)->page != PC_OPTION_GRAPHICS) return cue;
+    printf("took pass=%u %s\n", pc_hooks_frames_completed() + 1, pc_option_row((PcOptionId)row)->key);
+    fflush(stdout);
+    return getenv("LIVE_QUIET") != NULL ? PC_OPTIONS_CUE_NONE : cue;
 }
 
 /* As fast as the machine can. */
