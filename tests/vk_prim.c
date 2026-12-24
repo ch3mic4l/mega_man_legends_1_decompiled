@@ -250,11 +250,11 @@ typedef struct {
     s32 ax0, ay0, aw, ah;
 } WCase;
 
-/* the list's drawing area is read at every scale up to 8, the hunt's (larger) up to 4: both fit w_disp */
+/* the list's drawing area and the hunt's (larger) are read at every scale up to 8: both fit w_disp */
 enum { W_AREA_W = 320, W_AREA_H = 240, W_MAX_SCALE = 8, W_HUNT_W = 512, W_HUNT_H = 256, W_HUNT = 200, W_HUNT_MIN = 20 };
 enum { WF_NONE, WF_PIXEL, WF_DISPLAY, WF_ORACLE, WF_VACANT, WF_TEXTURE };
 
-static u16 w_disp[(size_t)W_AREA_W * W_MAX_SCALE * W_AREA_H * W_MAX_SCALE];
+static u16 w_disp[(size_t)W_HUNT_W * W_MAX_SCALE * W_HUNT_H * W_MAX_SCALE];
 static int w_fault;
 static u32 w_seed;
 
@@ -642,9 +642,6 @@ static int w_scale(u32 scale) {
         printf("wrapped: scale %u wrap %d: %u polygons of the list, %u differ\n", (unsigned)scale, wrap,
                (unsigned)(sizeof(w_fixed) / sizeof(w_fixed[0])), (unsigned)failed);
         bad |= failed != 0;
-        if (scale > 4) {
-            continue;       /* the hunt at 1, 2 and 4 (the large picture of a scale above is read for the list only) */
-        }
         w_seed = 0x20261223u + scale * 16u + (u32)wrap;
         for (i = 0; i < W_HUNT; i++) {
             WCase c;
@@ -712,7 +709,7 @@ static int wrapped(const char *fault) {
     if (w_fault != WF_NONE) {
         printf("wrapped: FAULT %s: %s\n", names[w_fault], bad ? "found" : "NOT FOUND");
     } else {
-        printf("wrapped: %s\n", bad ? "FAIL" : "PASS (scales 1, 2, 4, 8; with and without the wrap)");
+        printf("wrapped: %s\n", bad ? "FAIL" : "PASS (scales 1, 2, 4, 8; with and without the wrap; the list and the hunt at each)");
     }
     return bad;
 }
