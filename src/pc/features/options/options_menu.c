@@ -194,15 +194,6 @@ static void draw_help(PcOverlay *o, const PcOptionsWindow *w, const char *help) 
     }
 }
 
-static const char *help_of(PcOptionId id) {
-    const PcOptionRow *row = pc_option_row(id);
-    int value = pc_option_stored(id);
-    const char *reason = pc_option_value_reason(id, value);
-
-    if (reason != NULL) return reason;
-    return row->values != NULL && row->values[value].help != NULL ? row->values[value].help : row->help;
-}
-
 /* The row's value, right-aligned. Returns the help it asks for, or NULL. */
 static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, PcOptionId id, const PcOptionsIcons *icons) {
     const PcOptionRow *row = pc_option_row(id);
@@ -259,7 +250,7 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
     for (int i = 0; i < n; i++) {
         PcOptionId id = (PcOptionId)row_at(menu.page, i);
         float y = (float)(top + i * step);
-        const char *whole = draw_value(o, list, y, id, icons), *said = help_of(id);
+        const char *whole = draw_value(o, list, y, id, icons), *said = pc_option_help(id);
 
         text(o, (float)(list->x + LINE), y, pc_option_reason(id) != NULL ? dark : bright, pc_option_row(id)->label);
         if (i == menu.cursor) {

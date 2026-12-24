@@ -205,15 +205,11 @@ static void case_args(void) {
     char a0[] = "pc_game", a1[] = "--frames", a2[] = "5", a3[] = "--renderer", a4[] = "original", a5[] = "--window";
     char *argv[] = {a0, a1, a2, a3, a4, a5, NULL};
     int argc = 6;
-    const PcRendererRow *row = pc_renderer_row();
 
     pc_renderer_opt_args(&argc, argv);
     CHECK(argc == 4 && argv[1] == a1 && argv[2] == a2 && argv[3] == a5 && argv[4] == NULL);
     CHECK(pc_renderer_option() == PC_RENDERER_ORIGINAL && pc_renderer_active() == PC_RENDERER_ORIGINAL);
     CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
-    CHECK(strcmp(row->key, "graphics.renderer") == 0 && strcmp(row->label, "Renderer") == 0 && row->count == 2
-          && strcmp(row->values[PC_RENDERER_ORIGINAL], "Original") == 0 && row->def == PC_RENDERER_ORIGINAL
-          && row->disabled == pc_renderer_disabled);
     argc = 1;
     pc_renderer_opt_args(&argc, argv);                  /* no switch: nothing */
     CHECK(argc == 1);
@@ -228,6 +224,8 @@ static void choose(const char *value) {
     snprintf(a2, sizeof(a2), "%s", value);
     pc_renderer_opt_args(&argc, argv);
     CHECK(argc == 1);
+    pc_renderer_opt_start(NULL);
+    pc_render_scale_start();
 }
 
 static void case_vulkan(void) {

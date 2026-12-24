@@ -3,15 +3,42 @@
  * command buffer draws it as a quad on the swapchain's image and the overlay's items over it (vkpresent_show). Between the two
  * lies the one place for filters of the whole picture (picture_filters). Written from the Vulkan specification (Khronos,
  * public). */
-#ifdef MML_VK
-
 #include "present.h"
+
+#include <math.h>
+
+void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window_h, VkPresentRect *out) {
+    const float lw = (float)w, lh = (float)h, ow = (float)window_w, oh = (float)window_h;
+    const float want = lw / lh, real = ow / oh;
+    float rw = ow, rh = oh;
+
+    if (fit == VKPRESENT_FIT_INTEGER) {
+        u32 scale = want > real ? window_w / w : window_h / h;
+
+        if (scale < 1) {
+            scale = 1;
+        }
+        rw = lw * (float)scale;
+        rh = lh * (float)scale;
+    } else if (fit == VKPRESENT_FIT_ASPECT && fabsf(want - real) >= 0.0001f) {
+        if (want > real) {
+            rh = floorf(lh * (ow / lw));
+        } else {
+            rw = floorf(lw * (oh / lh));
+        }
+    }
+    out->w = (s32)rw;
+    out->h = (s32)rh;
+    out->x = (s32)floorf((ow - rw) / 2.0f);
+    out->y = (s32)floorf((oh - rh) / 2.0f);
+}
+
+#ifdef MML_VK
 
 #include "vk_device.h"
 #include "gpu_vk.h"
 #include "gpu_vk_share.h"
 
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -171,32 +198,6 @@ static int ok(VkPresent *p, VkResult r, const char *what) {
 
 /* SDL_render.c's UpdateLogicalPresentation as a rule: the same float operations, then the whole pixels its half-pixel
  * offsets come out as when drawn (floor). */
-void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window_h, VkPresentRect *out) {
-    const float lw = (float)w, lh = (float)h, ow = (float)window_w, oh = (float)window_h;
-    const float want = lw / lh, real = ow / oh;
-    float rw = ow, rh = oh;
-
-    if (fit == VKPRESENT_FIT_INTEGER) {
-        u32 scale = want > real ? window_w / w : window_h / h;
-
-        if (scale < 1) {
-            scale = 1;
-        }
-        rw = lw * (float)scale;
-        rh = lh * (float)scale;
-    } else if (fit == VKPRESENT_FIT_ASPECT && fabsf(want - real) >= 0.0001f) {
-        if (want > real) {
-            rh = floorf(lh * (ow / lw));
-        } else {
-            rw = floorf(lw * (oh / lh));
-        }
-    }
-    out->w = (s32)rw;
-    out->h = (s32)rh;
-    out->x = (s32)floorf((ow - rw) / 2.0f);
-    out->y = (s32)floorf((oh - rh) / 2.0f);
-}
-
 /* ---- memory --------------------------------------------------------------------------------------------------- */
 
 static int allocate(VkPresent *p, const VkMemoryRequirements *req, VkMemoryPropertyFlags flags, VkDeviceMemory *mem) {
@@ -1511,7 +1512,6 @@ const char *vkpresent_device_name(const VkPresent *p) {
 }
 
 #else /* !MML_VK */
-#include "present.h"
 
 #include <stdio.h>
 

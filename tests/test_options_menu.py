@@ -64,7 +64,7 @@ def test_a_held_direction_repeats_like_the_games(programs):
 def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key):
     page = PAGES.index(ROWS[key][2]) + 1
     there = [*["r2"] * page, *["down"] * KEYS[page].index(key)]
-    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0"]
+    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0", "set:graphics.renderer=high"]
     if key in ("controls.scheme", "graphics.renderer", "graphics.upscaler"):
         ready = [r for r in ready if key not in r]
     values = ROWS[key][0]
@@ -98,7 +98,7 @@ def test_every_page_fits_its_windows(programs, build, page):
         cursor = [i for i in items if i[6] == "cursor"]
         label = [i for i in items if i[6] == ROWS[key][3]]
         assert len(cursor) == 1 and cursor[0][2] == label[0][2]
-        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK) else "255") or build == "all"
+        assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK or key == "graphics.resolution") else "255") or build == "all"
 
 
 def test_a_greyed_row_says_why(programs):

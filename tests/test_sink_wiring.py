@@ -149,9 +149,7 @@ SITES = {
     ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (2, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
-    ("src/pc/features/renderer_opt.c", "vkback_built"): (1, STATE),
-    ("src/pc/features/renderer_opt.c", "vkback_start"): (1, THROUGH),
-    ("src/pc/features/renderer_opt.c", "vkback_stop"): (1, THROUGH),
+    ("src/pc/features/renderer_opt.c", "vkback_built"): (3, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
     ("src/pc/game/frontend.c", "gpu_soft_set_unseen"): (1, STATE),
@@ -470,21 +468,25 @@ def test_the_renderer_option_row_and_its_developer_switch():
     assert '"--renderer"' in opt
     # 2.0's option table is installed as before
     assert "pc_hooks_set_features_pass(on_options_pass);" in text("src/pc/game/pc_main.c")
-    # as it stands: the table's own Renderer row is not built yet (greyed), so --renderer is the one way to the switch;
-    # this fails, to be rewritten, when the row is joined to pc_renderer_option()
+    # the row is live: the command line's choice, else the stored value; started with the stored options in place, before they come into force
     table = text("src/pc/features/options/option_table.c")
     row = table[table.index('[PC_OPT_RENDERER] = {.key = "graphics.renderer"'):]
-    assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
-    assert "return chosen;" in body(opt, "PcRenderer pc_renderer_option(void) {")
+    assert ".built = 1" in row[:row.index("},\n")]
+    assert "chosen >= 0 ? chosen : pc_option_stored(PC_OPT_RENDERER)" in body(opt, "PcRenderer pc_renderer_option(void) {")
+    start = body(text("src/pc/game/pc_main.c"), "static void start_options(")
+    assert start.index("pc_option_set((PcOptionId)i, config->options[i])") < start.index("pc_renderer_opt_start(config_path);") < start.index(
+        "pc_option_start();") < start.index("pc_render_scale_start();")
 
 
 def test_the_resolution_row_and_the_scale():
-    """The option table's Resolution row is not built yet (greyed, always `original`): --scale is the one way to a scale. This
-    fails, to be rewritten, when the row is live: pc_render_scale_option() must then read it, the command line still first."""
+    """The Resolution row is live: pc_render_scale_option() reads it, the command line first; the window's size is told before the frame edge."""
     table = text("src/pc/features/options/option_table.c")
     row = table[table.index('[PC_OPT_RESOLUTION] = {.key = "graphics.resolution"'):]
-    assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
-    assert "return chosen;" in body(text("src/pc/features/render_scale.c"), "int pc_render_scale_option(void) {")
+    assert ".built = 1" in row[:row.index("},\n")]
+    option = body(text("src/pc/features/render_scale.c"), "int pc_render_scale_option(void) {")
+    assert option.index("if (chosen != 0) return chosen;") < option.index("window_scale")
+    vblank = body(text("src/pc/game/frontend.c"), "static void on_vblank(u32 vblank) {")
+    assert vblank.index("pc_render_scale_window(w, h);") < vblank.index("pc_render_scale_frame(vblank);") < vblank.index("pc_display_area(&area);")
 
 
 def test_the_make_targets_of_the_package_and_of_2_0_are_all_there():

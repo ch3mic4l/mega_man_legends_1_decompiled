@@ -72,6 +72,7 @@ typedef struct {
     const char *text; /* as shown */
     const char *help; /* NULL: the row's */
     PcOptionNeed needs;
+    int later; /* 1: this value's feature is not in this build, though the row's is */
 } PcOptionValue;
 
 /* A `fallback`, and so a stored value, that is no value: nobody chose one, and it reads as pc_option_default(). pc_option_set refuses it. */
@@ -113,6 +114,9 @@ int pc_option_stored(PcOptionId id);
 int pc_option_set(PcOptionId id, int value);
 /* Puts every stored value into force: once, at start-up, before the game runs. */
 void pc_option_start(void);
+/* What really runs, for a row that applies at a restart: a command-line switch or a failure can make it another value than the stored
+ * one. From then on this is what the row reads as, and what the rows that need it go by; the stored value stays the player's. */
+void pc_option_set_running(PcOptionId id, int value);
 /* The moment has come: puts the values waiting for it into force. */
 void pc_option_moment(PcOptionMoment moment);
 /* Once per pass of the frame loop, with the first two bytes of the game's state record: tells when an area load is due. */
@@ -124,6 +128,11 @@ const char *pc_option_value_reason(PcOptionId id, int value);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);
+/* The row's line of help as things stand: why its stored value is greyed, else the feature's own text (NULL answer: it has none now), else
+ * the value's, else the row's. "" for none. */
+const char *pc_option_help(PcOptionId id);
+typedef const char *(*PcOptionHelp)(void);
+void pc_option_set_help(PcOptionId id, PcOptionHelp help);
 /* Called whenever what pc_option() reads changes, from pc_option_start() on, which calls it once if the row then reads anything but `off`.
  * It does not matter whether the value was stored before or after the handler was installed. Installed after the start, the handler is
  * called at once if the row reads anything else than the last handler heard (`off`, if there was none). One handler per row. */

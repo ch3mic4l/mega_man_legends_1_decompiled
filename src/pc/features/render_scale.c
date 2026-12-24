@@ -5,6 +5,7 @@
 #include "runtime.h"
 #include "renderer_opt.h"
 #include "../gpu/gpu_select.h"
+#include "options/option_table.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -12,6 +13,8 @@
 #include <string.h>
 
 #define MAX_PLAN 32
+#define PICTURE_W 320
+#define PICTURE_H 240
 
 typedef struct {
     u32 vblank;
@@ -19,20 +22,74 @@ typedef struct {
 } Change;
 NATIVE_ONLY(Change);
 
-static int chosen = 1;
+static int chosen;              /* --scale, or 0 */
+static int window_scale = 1;    /* what `display` stands for */
+static int wanted = 1;          /* the scale the renderer was last asked for */
 static int asked;               /* pc_render_scale_set: the scale waiting for the frame edge; 0: none */
 static Change plan[MAX_PLAN];
 static int nplan;
 static int dump_shown;
 static int trace_passes;
 static int told_small;
+static int small;               /* the picture last shown came from memory, at the original size */
 static int told_scale = 1;      /* the scale the last line named as the one in force */
 
+static const char *value_name(void) {
+    return pc_option_row(PC_OPT_RESOLUTION)->values[pc_option(PC_OPT_RESOLUTION)].name;
+}
+
+static int follows_window(void) {
+    return chosen == 0 && strcmp(value_name(), "display") == 0;
+}
+
 int pc_render_scale_option(void) {
-    /* The command line's scale. The option table's row `graphics.resolution` is not live yet (option_table.c, PC_OPTION_LATER: always
-     * `original`, scale 1) and its other value, `display`, has no scale of its own so far. When it is live its scale is the answer
-     * here if the command line gave none; tests/test_sink_wiring.py fails on that day. */
-    return chosen;
+    const char *name = value_name();
+    int scale;
+
+    if (chosen != 0) return chosen;
+    if (follows_window()) return window_scale;
+    scale = atoi(name);     /* "4x"; "original" has no number */
+    return scale >= 1 && scale <= PC_RENDER_SCALE_MAX ? scale : 1;
+}
+
+static void row_changed(int before, int now) {
+    (void)before;
+    (void)now;
+    pc_render_scale_set(pc_render_scale_option());
+}
+
+/* The row's line: what is in force where that is not simply the value shown. */
+static const char *row_help(void) {
+    static char text[96];
+    int now = pc_render_scale_now();
+
+    if (chosen != 0) {
+        snprintf(text, sizeof(text), "This run was started with a fixed scale: %dx.", now);
+    } else if (small && now > 1) {
+        return "This window can only show the original size.";
+    } else if (asked == 0 && now < wanted) {
+        snprintf(text, sizeof(text), "Not enough graphics memory for %dx. Now %dx.", wanted, now);
+    } else if (follows_window()) {
+        snprintf(text, sizeof(text), "Follows the window. Now %dx.", asked != 0 ? asked : now);
+    } else {
+        return NULL;
+    }
+    return text;
+}
+
+void pc_render_scale_install(void) {
+    pc_option_on_change(PC_OPT_RESOLUTION, row_changed);
+    pc_option_set_help(PC_OPT_RESOLUTION, row_help);
+}
+
+void pc_render_scale_window(u32 w, u32 h) {
+    int across = (int)((w + PICTURE_W - 1) / PICTURE_W), down = (int)((h + PICTURE_H - 1) / PICTURE_H), scale = across > down ? across : down;
+
+    if (w == 0 || h == 0) return;
+    if (scale > PC_RENDER_SCALE_MAX) scale = PC_RENDER_SCALE_MAX;
+    if (scale == window_scale) return;
+    window_scale = scale;
+    if (follows_window()) pc_render_scale_set(scale);
 }
 
 int pc_render_scale_now(void) {
@@ -116,6 +173,7 @@ static void apply(int scale, const char *when) {
         }
         return;
     }
+    wanted = scale;
     if (gpu_select_set_scale((u32)scale, why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
         return;     /* a failed renderer has said so itself (gpu_select.h); the original renderer has no scale */
     }
@@ -130,6 +188,7 @@ static void apply(int scale, const char *when) {
 }
 
 void pc_render_scale_start(void) {
+    asked = 0;
     apply(pc_render_scale_option(), "");
 }
 
@@ -157,6 +216,7 @@ void pc_render_scale_shown(u32 direct) {
         fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d\n", told_scale, now);
         told_scale = now;
     }
+    small = direct == 0;
     if (direct == 0 && pc_render_scale_now() > 1 && !told_small) {
         told_small = 1;
         fprintf(stderr, "pc_game: the window shows the picture at the original size: it is not shown through Vulkan\n");
