@@ -203,7 +203,7 @@ static int extra(const char *word, int first) {
 }
 
 /* lock: the game has a target; nolock: it has none; choice: a list of answers waits; actN: his action is N; passN: the game is at pass N of a press file or
- * later (.N counts the script's own steps, which fall behind the passes on a long route). */
+ * later (.N counts the script's own steps, which fall behind the passes on a long route; a state is waited for 9000 steps at most, so a far one needs a .N first). */
 static int extra_state(const char *state, int *is) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int here = !at_title && Game_work[0] == 3 && pl->kind == 1;
