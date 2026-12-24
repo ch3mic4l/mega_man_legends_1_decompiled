@@ -231,9 +231,9 @@ that draws.)
 | `src/pc/gpu/classcensus.c:112` | `gpu_soft_env` | state the software GPU keeps in every mode |
 | `src/pc/gpu/classcensus.c:142, 152` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
 | `src/pc/gpu/classcensus.c:140, 153, 164` | `gpu_soft_stats` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:674, 684` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:354` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:534` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:675, 685` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:143` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:142` | `gpu_soft_env` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |

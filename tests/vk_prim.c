@@ -485,13 +485,63 @@ static void w_random(WCase *c, int wrap, int *beyond) {
         cx = w_clamp11(tx - c->off_x);
         cy = w_clamp11(ty - c->off_y);
     }
-    do {
-        for (i = 0; i < 4; i++) {
-            c->v[i].x = w_clamp11(cx + w_range(-500, 500));
-            c->v[i].y = w_clamp11(cy + w_range(-250, 250));
+    if (!wrap && w_fault != WF_VACANT && (w_rand() & 1u)) {
+        /* without the wrap, half of them built from their sums: one vertex outside twice VRAM's size on one side, the others in
+         * or near a drawing area that lies at that side, every pair inside psx-spx's size limit; then an offset under which
+         * every vertex fits its 11 bits */
+        WPt sum[4];
+        s32 lo, hi, side = (s32)(w_rand() & 3u);
+        s32 minx, maxx, miny, maxy;
+
+        c->ax0 = side == 0 ? w_range(0, 200) : side == 1 ? (s32)VRAM_W - c->aw : c->ax0;
+        c->ay0 = side == 2 ? w_range(0, 100) : side == 3 ? (s32)VRAM_H - c->ah : c->ay0;
+        sum[0].x = side == 0 ? w_range(-800, -513) : side == 1 ? w_range(1536, 1800) : w_range(c->ax0 - 200, c->ax0 + c->aw + 200);
+        sum[0].y = side == 2 ? w_range(-400, -257) : side == 3 ? w_range(768, 900) : w_range(c->ay0 - 100, c->ay0 + c->ah + 100);
+        do {
+            for (i = 1; i < 4; i++) {
+                lo = side < 2 ? c->ax0 : c->ax0 - 200;
+                hi = side < 2 ? c->ax0 + c->aw : c->ax0 + c->aw + 200;
+                lo = side == 1 && lo < sum[0].x - 1023 ? sum[0].x - 1023 : lo;
+                hi = side == 0 && hi > sum[0].x + 1023 ? sum[0].x + 1023 : hi;
+                sum[i].x = w_range(lo, hi);
+                lo = side >= 2 ? c->ay0 : c->ay0 - 100;
+                hi = side >= 2 ? c->ay0 + c->ah : c->ay0 + c->ah + 100;
+                lo = side == 3 && lo < sum[0].y - 511 ? sum[0].y - 511 : lo;
+                hi = side == 2 && hi > sum[0].y + 511 ? sum[0].y + 511 : hi;
+                sum[i].y = w_range(lo, hi);
+            }
+        } while (c->quad && (sum[1].x == sum[0].x || sum[1].x == sum[3].x));
+        /* the vertex outside is not always the first of the command */
+        i = (int)(w_rand() % (c->quad ? 4u : 3u));
+        {
+            WPt t = sum[0];
+
+            sum[0] = sum[i];
+            sum[i] = t;
         }
-        /* not a rectangle with sides along the axes: the Vulkan GPU keeps those on the original grid at every scale */
-    } while (c->quad && (c->v[1].x == c->v[0].x || c->v[1].x == c->v[3].x));
+        minx = maxx = sum[0].x;
+        miny = maxy = sum[0].y;
+        for (i = 1; i < 4; i++) {
+            minx = sum[i].x < minx ? sum[i].x : minx;
+            maxx = sum[i].x > maxx ? sum[i].x : maxx;
+            miny = sum[i].y < miny ? sum[i].y : miny;
+            maxy = sum[i].y > maxy ? sum[i].y : maxy;
+        }
+        c->off_x = w_range(maxx - 1023 < -1024 ? -1024 : maxx - 1023, minx + 1024 > 1023 ? 1023 : minx + 1024);
+        c->off_y = w_range(maxy - 1023 < -1024 ? -1024 : maxy - 1023, miny + 1024 > 1023 ? 1023 : miny + 1024);
+        for (i = 0; i < 4; i++) {
+            c->v[i].x = sum[i].x - c->off_x;
+            c->v[i].y = sum[i].y - c->off_y;
+        }
+    } else {
+        do {
+            for (i = 0; i < 4; i++) {
+                c->v[i].x = w_clamp11(cx + w_range(-500, 500));
+                c->v[i].y = w_clamp11(cy + w_range(-250, 250));
+            }
+            /* not a rectangle with sides along the axes: the Vulkan GPU keeps those on the original grid at every scale */
+        } while (c->quad && (c->v[1].x == c->v[0].x || c->v[1].x == c->v[3].x));
+    }
     *beyond = 0;
     for (i = 0; i < (c->quad ? 4 : 3); i++) {
         s32 x = w_sum(c->v[i].x, c->off_x, wrap), y = w_sum(c->v[i].y, c->off_y, wrap);
