@@ -2,7 +2,9 @@
 
 The merge gate's test selection (`tools/orch/mergetests.py --base-compare`, `make mergetests-range`; m7-mergebase1, user ruling
 2026-12-14) passes a tip that adds no failure over BASE: it runs the same selection at BASE in the same MJS job on the same host and
-compares the failing pytest node ids. Every failure both sides share prints `mergetests: KNOWN DATE MJS JOB BASE SHA ID`;
+requires the same failing pytest node id, ordered failure phases, qualified exception types and first nonblank message
+lines after normalization of run-specific paths and volatile fields. Strict XPASS uses its reason. A missing or different
+proof is UNPROVED and fails the comparison. Every failure both sides share prints `mergetests: KNOWN DATE MJS JOB BASE SHA ID`;
 `tools/orch/mergetip.sh` appends the merge job's lines below after the merge (`--record-known`, one row per job and test) and commits
 this file alone.
 

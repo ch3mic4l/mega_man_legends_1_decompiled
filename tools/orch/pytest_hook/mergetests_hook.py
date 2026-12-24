@@ -15,6 +15,7 @@ m7-sigintflake1fix1 (r1 review P2 #2): a failed report also writes `["traceback"
 title two files can share."""
 import json
 import os
+import re
 import pytest
 from pathlib import Path
 
@@ -42,12 +43,15 @@ def _traceback(nodeid, when, report):
 
     name = getattr(report, "merge_exception", "")
     message = getattr(report, "merge_message", "")
-    if len(message) > TB_CHARS:
-        name = ""  # never compare two clipped messages
+    # pytest's xfail plugin can change the outcome after makereport.
+    if (when == "call" and not name and isinstance(report.longrepr, str)
+            and report.longrepr.startswith("[XPASS(strict)] ")):
+        name = "pytest.XPASS(strict)"
+        message = report.longrepr.splitlines()[0]
     if len(text) > TB_CHARS:
         half = TB_CHARS // 2
         text = text[:half] + "\n... traceback middle cut ...\n" + text[-half:]
-    _write(["proof", [nodeid, when, name, message[:TB_CHARS]]])
+    _write(["proof", [nodeid, when, name, message]])
     _write(["traceback", [nodeid, when, text]])
 
 
@@ -57,7 +61,7 @@ def pytest_runtest_makereport(item, call):
     # AssertionError in the rendered message, so use the real exception.
     report = yield
     if report.failed:
-        _exception(report, call)
+        _exception(report, call, item.config)
     return report
 
 
@@ -66,11 +70,43 @@ def pytest_make_collect_report(collector):
     # Capture before pytest discards call and xdist flattens longrepr.
     report = yield
     if report.failed:
-        _exception(report, getattr(report, "call", None))
+        _exception(report, getattr(report, "call", None), collector.config)
     return report
 
 
-def _exception(report, call):
+def failure_line(message, checkout, basetemp, scratch):
+    """Keep the first meaningful line intact except for run-specific fields.
+
+    Use the actual paths, including xdist's worker basetemp. Encode literals
+    separately so a message containing a marker cannot impersonate a path.
+    """
+    line = next((s for s in message.splitlines() if s.strip()), "")
+    if not line:
+        return ""
+    fields = {}
+    for key, path in (("pytest", basetemp), ("scratch", scratch), ("checkout", checkout)):
+        if path:
+            fields[key] = r"(?<![\w./-])" + re.escape(str(path)) + r"""(?=$|[/\s'":,)\]}]|[.]$)"""
+    fields.update(
+        address=r"(?<= at )0x[0-9a-fA-F]+(?=>)",
+        elapsed=r"(?<![\w.])\d+\.\d+ *(?:ms|seconds?|s)\b",
+        clock=r"(?<![\d:])(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?![\d:])",
+        pid=r"(?i:\bpid[ =:]+\d+\b)",
+        port=r"(?<=\b127\.0\.0\.1:)(?:[3-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])\b",
+    )
+    if scratch:
+        # gcc uses TMPDIR/ccXXXXXX.o for the intermediate linker input.
+        fields = {"object": r"(?<=/usr/bin/ld: )" + re.escape(str(scratch)) + r"/cc[A-Za-z0-9]{6}\.o(?=:)", **fields}
+    pattern = "|".join(f"(?P<{key}>{expr})" for key, expr in fields.items())
+    parts = []
+    start = 0
+    for match in re.finditer(pattern, line):
+        parts.extend((line[start:match.start()], match.lastgroup))
+        start = match.end()
+    return json.dumps([*parts, line[start:]])
+
+
+def _exception(report, call, config):
     if call is None or call.excinfo is None:
         return
     cls = call.excinfo.type
@@ -80,12 +116,14 @@ def _exception(report, call):
     except Exception:
         return
     report.merge_exception = name
-    report.merge_message = name + ": " + message
+    report.merge_message = failure_line(message, config.invocation_params.dir, config.option.basetemp, _scratch)
 
 
 def pytest_configure(config):
-    global _worker
+    global _worker, _scratch
     _worker = hasattr(config, "workerinput")
+    root = Path(os.environ.get("TMPDIR", ""))
+    _scratch = root if root.is_absolute() and re.fullmatch(r"mml-pytest-[A-Za-z0-9_]{8}", root.name) else None
 
 
 def pytest_runtest_logstart(nodeid, location):

@@ -38,8 +38,8 @@ With it the tip's run goes on past a failing call (every call within the cap), a
 (the files of it BASE has) runs again, in the same job on the same host with the same workers, memory cap and cap, in a detached
 worktree of BASE (`git worktree add` in a temporary folder; the tree's untracked inputs LINK_DIRS and every submodule whose gitlink is
 unchanged can link to this tree, but BASE builds in its own directory; any other submodule is checked out; the worktree is removed
-after). A failure needs matching phase, exception class and normalized message for its pytest node id as printed (a parametrized id as is); a collection error is its file path
-(`ERROR tests/x.py`) on both sides. Verdict: PASS when fail(TIP) - fail(BASE) is empty; the last line names the new, shared and
+after). Each failing tip node needs matching evidence at BASE for every failed phase, including the qualified exception type
+and first nonblank normalized message line. Collection uses the file path. Missing proof fails. The last line names the new, shared and
 BASE-only failures with their counts (`mergetests: N test files passed vs BASE X: 0 new; M shared: ...; K BASE-only: ...` or
 `mergetests: FAILED vs BASE X: N new: ...; ...`; --failed gets the new ids only). Each shared failure prints `mergetests: KNOWN DATE MJS
 JOB BASE SHA ID` (JOB: $MJS_JOB_ID, else none); --known FILE marks those already listed `(listed)`. The list
@@ -753,7 +753,7 @@ def make_calls(run):
     return calls
 
 
-def failure_proofs(events, cwd):
+def failure_proofs(events):
     """One complete failed/proof/traceback triple per phase, in emission order.
     Only compare hook data. Terminal sections can be ambiguous or truncated."""
     result = {}
@@ -783,12 +783,6 @@ def failure_proofs(events, cwd):
                 return {}
             if not name.strip() or not message.strip():
                 unavailable.add(node)
-            # Keep the filename, assertion operands and ordinary numbers.
-            # Only erase the worktree prefix and recognizable volatile fields.
-            message = message.replace(str(Path(cwd).resolve()) + "/", "<root>/")
-            message = re.sub(r"/(?:var/)?tmp/(?:pytest-of-[^/ ]+/)?pytest-\d+/", "<tmp>/", message)
-            message = re.sub(r"(?<= at )0x[0-9a-fA-F]+(?=>)", "<addr>", message)
-            message = re.sub(r"\b\d+\.\d+ *(?:ms|seconds?|s)\b", "<time>", message)
             pending = (node, when, name, message)
         else:
             node, when, name, message = pending
@@ -821,11 +815,12 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
             break
         left = round(left, 3)
         rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, "-v", "-p", "no:cacheprovider", "-p",
-                                                 "mergetests_hook", "-rfE", *files], left, xenv, **({"cwd": cwd} if cwd else {}))
+                                                 "mergetests_hook", "-rfE", *(["--continue-on-collection-errors"] if keep_going else []),
+                                                 *files], left, xenv, **({"cwd": cwd} if cwd else {}))
         texts.append(out)
         if rc and keep_going:
-            evidence = failure_proofs(events, cwd or os.getcwd())
-            if rc == 1 or (rc == 2 and evidence and all(p[0][0] == "collect" for p in evidence.values())):
+            evidence = failure_proofs(events)
+            if rc == 1:
                 proofs.update(evidence)
             elif not capped and rc != 124:
                 ids.append(f"pytest exit {rc} without comparable results")
@@ -980,7 +975,7 @@ def print_tracebacks(text, nodes, tbs=None):
             print(TB_PREFIX + line)
 
 
-# m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure needs matching phase, exception class and normalized message for its pytest node id as pytest prints it (a
+# m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure needs matching phase, qualified exception class and normalized first nonblank line for its pytest node id as pytest prints it (a
 # parametrized id as is); a collection error is its file path (`ERROR tests/x.py`), on both sides alike.
 NODE_KEY = re.compile(r"tests/[^\s:]+\.py(?:::.*)?")
 # the untracked top-level inputs of the tree under test that the BASE worktree reads through a symlink (same host, separate builds):

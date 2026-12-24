@@ -501,7 +501,7 @@ def test_proof_closed_records():
     triple = [["failed", node], ["proof", [node, "call", "ValueError", "bad"]], ["traceback", [node, "call", "body"]]]
 
     def read(rows, suffix=""):
-        return mt.failure_proofs("".join(json.dumps(row) + "\n" for row in rows) + suffix, "/tree")
+        return mt.failure_proofs("".join(json.dumps(row) + "\n" for row in rows) + suffix)
 
     assert read(triple) == {node: [("call", "ValueError", "bad")]}
     assert not read(triple, '{"torn"')
@@ -555,3 +555,99 @@ def test_proof_child_failure(repo, capsys, monkeypatch, child):
     monkeypatch.setattr(subprocess, "run", fault)
     rc, out = run(capsys, "--base-compare")
     assert rc == 3 and "MJS GAP" in out and "UNPROVED" in out and "git" in out, out
+
+
+@pytest.mark.parametrize("workers", [0, 2])
+@pytest.mark.parametrize("regress", [False, True])
+def test_launcher_proof(repo, capsys, monkeypatch, workers, regress):
+    """Exercise the real launcher and both checkouts, including collection."""
+    monkeypatch.delenv("MERGETESTS_PYTEST")
+    monkeypatch.setenv("MERGETESTS_WORKERS", str(workers))
+    monkeypatch.setenv("MERGETESTS_MEMMAX", "0")
+    monkeypatch.setenv("MML_TMPDIR", str(repo.parent / "scratch"))
+    (repo / ".venv").symlink_to(sys.prefix)
+    base = r"""
+import os
+import pytest
+from pathlib import Path
+
+def test_file(tmp_path): (tmp_path / "missing").read_text()
+def test_root(): raise ValueError(f"no repo at {Path.cwd()}")
+def test_tail(): raise ValueError(f"same cause\nchild pid {os.getpid()}")
+def test_long(): raise ValueError("\n \nfirst\n" + "a" * 21000)
+def test_prefix(): raise ValueError("a" * 21000 + "end")
+def test_kind(): raise ValueError("unchanged")
+def test_named(): raise RuntimeError("unchanged")
+def test_outside(): raise ValueError(f"{Path.cwd()}-sibling")
+@pytest.mark.xfail(strict=True, reason="issue A")
+def test_unexpected(): pass
+def test_regression(): pass
+"""
+    # Outside roots must differ only in the negative trial.
+    positive = base.replace('f"{Path.cwd()}-sibling"', '"/outside"')
+    negative = (base.replace('"missing"', '"other"').replace("same cause", "other cause")
+                .replace("first", "second").replace('"end"', '"changed"')
+                .replace('ValueError("unchanged")', 'TypeError("unchanged")')
+                .replace("test_named", "test_new").replace("issue A", "issue B")
+                .replace("test_regression(): pass", "test_regression(): assert False"))
+    error = "raise RuntimeError('collection')\n"
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": error, "tests/test_b.py": base if regress else positive},
+                {"tests/test_a.py": error + "# tip\n", "tests/test_b.py": "# tip\n" + (negative if regress else positive)})
+    rc, out = run(capsys, "--base-compare")
+    verdict = out.rstrip().splitlines()[-1]
+    assert rc == int(regress), out
+    assert "tests/test_a.py" in verdict and "mml-pytest-" in out, out
+    if regress:
+        for name in ("file", "tail", "long", "prefix", "kind", "new", "outside", "unexpected", "regression"):
+            assert f"mergetests: UNPROVED tests/test_b.py::test_{name} (" in out, out
+        assert "9 new:" in verdict and "2 shared:" in verdict, verdict
+    else:
+        assert "0 new; 10 shared:" in verdict and "UNPROVED" not in out, verdict
+
+
+def test_logged_first_lines():
+    """Replay mergetip.log diagnostics with two independent run contexts."""
+    from pytest_hook.mergetests_hook import failure_line
+    cases = [
+        (2520073, "[Errno 2] No such file or directory: '{tmp}/test_an_interruption_stops_the0/kid-interrupt'"),
+        (2606981, "fatal: Not a valid commit name 8698d0f06d66975517b7820edb54c812d27a50ff"),
+        (2607175, "assert [] == ['expected/us...objdiff.json']"),
+        (2695459, "/usr/bin/ld: {scratch}/{obj}: in function `leave_vulkan':"),
+        (2695625, "[Errno 2] No such file or directory: '{root}/build/pc/desktop/applications/org.mml1.MegaManLegends.desktop'"),
+        (2907917, "optionpairs: setup error: {root}/src/pc/features/options/option_checks.yaml: no entry for "
+                  "['controls.crosshair_color', 'controls.crosshair_opacity', 'controls.crosshair_size', "
+                  "'graphics.fix_flicker'], or one for no option: []"),
+        (2928767, "add each to mt.SCANS (its prefixes) or NOT_SCANNERS (why not)"),
+        (2937748, "tests/pc_steady.c:160:13: error: ‘to_scale’ defined but not used [-Werror=unused-function]"),
+        (2937829, "Command '['{root}/build/pc/pc_launcher_demo', '--test']' timed out after 30 seconds"),
+        (2938053, "--out {root}/build/pc/vram-test: {root}/build is a symbolic link, so the output is not under "
+                  "build/ by its own spelling: every output of this tool is a plain file in a real directory tree under build/"),
+        (2938102, "the scratch directory {root}/build/pc/vram-work: {root}/build is a symbolic link, so the output is not "
+                  "under build/ by its own spelling: every output of this tool is a plain file in a real directory tree under build/"),
+    ]
+    runs = [
+        ("/job/repo", "/job/t/mml-pytest-508pwlvh", 5, "ccY49BAF.o", "pid=124 09:50:30 127.0.0.1:46123 <X at 0xa829> 1.2s"),
+        ("/job/base/tree", "/other/mml-pytest-jqpwtiui", 1, "ccJzQuf1.o", "pid=202 11:01:41 127.0.0.1:55200 <X at 0xbefe> 3.1s"),
+    ]
+    for number, template in cases:
+        pair = []
+        for root, scratch, worker, obj, volatile in runs:
+            tmp = f"{scratch}/pytest/popen-gw{worker}"
+            line = template.format(root=root, scratch=scratch, tmp=tmp, obj=obj)
+            pair.append((failure_line(line, root, tmp, scratch), failure_line(line + " " + volatile, root, tmp, scratch)))
+        assert pair[0] == pair[1] and all(pair[0]), number
+        assert pair[0][0] != failure_line(line + " changed", root, tmp, scratch), number
+        print(number, "same in both runs, changed cause refused")
+
+
+@pytest.mark.parametrize("left,right", [
+    ("/run/repo-1", "/run/repo-2"), ("/other/run/repo", "/run/repo"), ("/run/repo", "<root>"),
+    ("/run/repo/data", "/run/repo/other"), ("0x1000", "0x2000"), ("timeout 30 seconds", "timeout 31 seconds"),
+    ("port 80", "port 81"), ("127.0.0.1:8080", "127.0.0.1:8081"), ("pidfile 1", "pidfile 2"),
+    ("12:99:00", "12:98:00"), ("assert 43 == 2", "assert 42 == 2"),
+    ("/scratch/ccY49BAF.o", "/scratch/ccJzQuf1.o"),
+])
+def test_keep_literals(left, right):
+    from pytest_hook.mergetests_hook import failure_line
+    assert failure_line(left, "/run/repo", None, "/scratch") != failure_line(right, "/run/repo", None, "/scratch")
