@@ -284,7 +284,7 @@ MUTANTS = {
     "picture-uncached": ("src/pc/gpu/vk/present.c", "(usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0), mem)", "0), mem)", ("memory",), "in the wrong memory"),
     # no second choice on a device without cached memory
     "no-uncached-choice": ("src/pc/gpu/vk/vk_device.c", "    return read && vkdev_memory_type(dev, type_bits, cached) >= 0 ? cached : mapped;",
-                           "    return read ? cached : mapped;", ("memory",), "start refused"),
+                           "    (void)dev; (void)type_bits;\n    return read ? cached : mapped;", ("memory",), "start refused"),
     # the presenter closes its device under the renderer
     "device-closed-under-the-renderer": ("src/pc/gpu/vk/present.c", "        (void)gpu_vk_move(NULL, why, sizeof(why));", "        (void)why;", ("lost",), None),
     # the presenter asks whether the renderer is well on its device, not whether it is there: a failed one stays on a closed device
