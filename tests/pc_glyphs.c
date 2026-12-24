@@ -127,13 +127,6 @@ u16 Moji_colour_cluts[16];
 static void (*draw)(void *, void *);
 void pc_hooks_set_key_name(void (*fn)(void *, void *)) { draw = fn; }
 
-/* The isolated GPU has no palette upload. Supply a visible ramp for font detection. */
-static void palette(int on) {
-    u32 clut = Moji_colour_cluts[0];
-    u32 load_words[] = {0xa0000000u, (clut % 64 * 16) | ((clut / 64) << 16), 4 | (1 << 16),
-                        on ? 0x21080000u : 0, on ? 0x7fff4210u : 0};
-    gpu_soft_gp0(load_words, 5);
-}
 
 static void cross_name(const char *expected, int initial) {
     MojiSlot box = {.x = 10, .wcells = 20};
@@ -146,6 +139,7 @@ static void cross_name(const char *expected, int initial) {
         assert(!pc_key_names() && cross.u0 == 24 && cross.v0 == 48 && cross.w == 12 && next.x0 == 32);
         return;
     }
+    fprintf(stderr, "checking %s with button advance %d\n", expected, Moji_glyph_advances[86]);
     assert(pc_key_names() && !strcmp(pc_key_names()[2].name, expected));
     assert(cross.v0 >= 84 && cross.h == 12 && cross.x0 == 20 && cross.x0 + cross.w == next.x0);
     assert(next.x0 + next.w <= 250);
@@ -276,7 +270,6 @@ int main(void) {
     assert(!memcmp(ram + 304 * 1024 + 960, base + 304 * 1024 + 960, 48));
     kai[14][0] ^= 1;
     load(kai);
-    palette(1);
     pc_key_names_install();
     event.type = SDL_EVENT_KEY_DOWN;
     use_pad = 0;
@@ -309,7 +302,6 @@ int main(void) {
         pc_glyph_refresh();
     }
     cross_name("Left click", 32);
-    palette(0);
     ok_input();
     assert(!pc_glyph_option("off"));
     assert(!memcmp(ram, base, sizeof(base)));
