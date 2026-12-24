@@ -228,11 +228,32 @@ def test_a_launch_row_holds_what_the_slot_was_left_with():
 
 
 def ended(flight, left, **more):
-    return dict(t=1, flight=flight, left=left, end=flight[-1], on_map=True, solid=0, **more)
+    return dict(dict(t=1, flight=flight, left=left, end=flight[-1], on_map=True, solid=0, slot=1, level=0), **more)
 
 
-def test_the_surface_of_one_push_gives_a_point():
-    assert foes.contact(ended([(0, 0, 0), (100, 10, 0)], (60, 10, 0))) == ((60, 6, 0),) * 2
+def spans(line):
+    return pytest.approx(line[0], abs=0.01), pytest.approx(line[1], abs=0.01)
+
+
+def test_a_wall_met_head_on_is_a_point_but_for_whole_units():
+    assert foes.contact(ended([(0, 0, 0), (100, 0, 0)], (60, 0, 0))) == spans(((58, 0, 0), (62, 0, 0)))
+
+
+def test_a_grazed_wall_is_met_along_the_way_that_near_to_it():
+    # the shot of weapon 2 in stage 13, seed 11: z falls 4 in 100, the wall at 1249 is crossed at x = -939
+    flight = [(-1263, -213, 1263), (-1263, -213, 1263), (-1164, -218, 1258), (-1064, -222, 1254), (-964, -226, 1250), (-864, -231, 1246)]
+    near, far = foes.contact(ended(flight, (-864, -231, 1249), slot=2))
+    assert near[0] < -1000 and -876 < far[0] < -840
+    assert foes.contact(ended(flight, (-864, -231, 1249)))[1][0] < far[0]   # weapon 1 has no spread
+    assert near[0] > -1040 and far[0] < -830   # and no farther
+
+
+def test_the_spread_grows_with_the_way():
+    near = foes.contact(ended([(0, 0, 0), (0, 0, 0), (100, 0, 10)], (100, 0, 5), slot=8))
+    long = foes.contact(ended([(-900, 0, -90), (0, 0, 0), (100, 0, 10)], (100, 0, 5), slot=8))
+    assert near[1][0] < long[1][0] and near[0][0] > long[0][0]
+    # flatter than the spread: the shot may have missed that wall altogether
+    assert foes.contact(ended([(0, 0, 0), (0, 0, 0), (200, 0, 2)], (200, 0, 1), slot=8))[1][0] > 5000
 
 
 @pytest.mark.parametrize("left", [(60, 4, 0), (100, -5, 0), (100, 15, 0), (100, 10, 0)])
@@ -253,24 +274,6 @@ def test_the_distance_to_a_point():
     assert foes.off_line((3, 4), VIEW, ((0, 0, 100),) * 2) == pytest.approx(5)
 
 
-def test_a_standing_foe_moves_the_end_along_the_same_wall():
-    shot = ended([(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)], (150, 0, 0))
-    assert foes.standing_end(shot, [(0, 0, 0), (100, 10, 0), (200, 20, 0), (300, 30, 0)]) == ((150, 15, 0),) * 2
-    with pytest.raises(ValueError, match="no telling"):   # 75 units along the wall: it may be another one
-        foes.standing_end(shot, [(0, 0, 0), (100, 50, 0), (200, 100, 0), (300, 150, 0)])
-    with pytest.raises(ValueError, match="no telling"):   # never reaches it
-        foes.standing_end(shot, [(0, 0, 0), (40, 0, 0), (80, 0, 0), (120, 0, 0)])
-
-
-def test_a_standing_foe_and_an_end_that_is_no_wall():
-    shot = ended([(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)], (200, 0, 0))
-    points = [(0, 0, 0), (100, 10, 0), (200, 20, 0), (300, 30, 0)]
-    assert foes.standing_end(shot, points) == ((100, 10, 0), (200, 20, 0))   # uneven ground: the step
-    assert foes.standing_end(dict(shot, solid=4), points) == ((200, 20, 0),) * 2
-    with pytest.raises(ValueError, match="no telling"):
-        foes.standing_end(dict(shot, solid=4), [(0, 0, 0), (100, 60, 0), (200, 120, 0)])
-
-
 # ---- a shot that a foe came to meet: where it would have ended had nobody moved ----
 
 def struck(foe_at, points, wall=None, **more):
@@ -278,7 +281,7 @@ def struck(foe_at, points, wall=None, **more):
     flight = [(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)]
     own = [[], *(pair(SHOT | JOIN | 8, 0x10, at, before) for before, at in zip(flight, flight[1:]))]
     at = ("64", "1152", "32", "4", *map(str, foe_at), "01000000", "0")
-    shot = dict(t=1, k=0, flight=flight, own=own, end=flight[-1], struck=1, solid=0, on_map=False, rest=False, foe=at, near=[at], aims=[None], masks=MASKS, ident=0x10,
+    shot = dict(t=1, k=0, flight=flight, own=own, end=flight[-1], struck=1, solid=0, on_map=False, rest=False, foe=at, near=[at], aims=[None], masks=MASKS, ident=0x10, slot=2, level=0, life=60, left_steps=40, answer="free", play=True, passes=3,
                 launch=[row(FOE | 8, 0x40, foe_at)], place=1, ahead=None if points is None else (points, wall))
     return dict(shot, **more)
 
@@ -337,6 +340,57 @@ def test_a_steering_shot_is_judged_as_far_as_its_foe_stood():
     assert 1400 < at[0] <= 1500 and abs(at[1]) < 32
 
 
-def test_a_steering_shot_at_the_wall_in_its_last_step():
-    line = foes.expected(homing((1500, 5, 0), (1500, 0, 0), (ON[:1], ((140, 0, 0), (143, 0, 0)))), 1)
-    assert line[0] == pytest.approx((100, 0, 0)) and line[1] == pytest.approx((200, 0, 0))
+def test_the_map_answers_for_the_flight_at_the_standing_foe():
+    shot = homing((1500, 5, 0), (1500, 0, 0))
+    assert foes.expected(dict(shot, answer=(4, WALL)), 1) == WALL
+    assert foes.expected(dict(shot, answer=(20, WALL)), 1)[0][0] <= 1500   # behind the foe
+    met = foes.expected(shot, 1)[0]
+    assert foes.expected(dict(shot, answer=(round(met[0]) // 100, WALL)), 1) == (met, met)   # in the same step: the foe's mark comes first
+    (end, _) = foes.expected(dict(shot, life=6), 1)
+    assert end[0] == pytest.approx(600, abs=1)   # its range ends before both
+
+
+@pytest.mark.parametrize("more, says", [(dict(answer=None), "no answer"), (dict(life=6, answer=(9, WALL)), "an answer for step 9"),
+                                        (dict(life=65), "a range of 65"), (dict(life=-1), "a range of -1"), (dict(way=None), "no direction")])
+def test_a_steering_shot_without_its_facts_is_refused(more, says):
+    with pytest.raises(ValueError, match=says):
+        foes.expected(dict(homing((1500, 5, 0), (1500, 0, 0)), **more), 1)
+
+
+def test_the_questions_name_the_flight_at_the_standing_foe(monkeypatch):
+    shot = homing((1500, 5, 0), (1500, 0, 0))
+    monkeypatch.setattr(foes, "launches", lambda lines: lines)
+    (asked,) = foes.questions([dict(shot, life=8), struck((900, 0, 0), ON)], 1)
+    t, k, *points = asked.split()
+    assert (t, k, len(points), points[0], points[-1]) == ("4", "0", 9, "0,0,0", "800,0,0")
+    assert foes.questions([dict(shot, life=8, play=False)], 1) == []
+
+
+@pytest.mark.parametrize("row", [["-2"], ["3"], ["3", "1,2,3"], ["0", "1,2,3,4,5,6"], ["-1", "1,2,3,4,5,6"], []])
+def test_a_broken_answer_is_refused(row):
+    with pytest.raises((ValueError, IndexError)):
+        foes.answered(row)
+
+
+def test_an_answer():
+    assert foes.answered(["-1"]) == "free"
+    assert foes.answered(["3", "1,2,3,4,5,6"]) == (3, ((1, 2, 3), (4, 5, 6)))
+
+
+# ---- the range ----
+
+def test_a_shot_ends_with_its_range():
+    # the shot of weapon 1 at the boss, seed 7: nine steps left, the wall lay farther on
+    assert foes.expected(struck((9000, 0, 0), ON, WALL, left_steps=3), 2) == ((500, 0, 0),) * 2
+    assert foes.expected(struck((9000, 0, 0), ON, WALL, left_steps=11), 2) == WALL
+    assert foes.expected(struck((9000, 0, 0), ON, None, left_steps=11), 2) == ((1300, 0, 0),) * 2
+    assert foes.expected(struck((500, 0, 0), ON, WALL, left_steps=3), 2) == ((500, 0, 0),) * 2
+    with pytest.raises(ValueError, match="no telling"):
+        foes.expected(struck((9000, 0, 0), ON, None, left_steps=-1), 2)
+
+
+def test_the_level_of_weapon_2():
+    assert foes.level_of(["WEAPON 2 1"]) == 1
+    with pytest.raises(ValueError, match="no level"):
+        foes.level_of(["WEAPON 2"])
+    assert [foes.spread(dict(slot=s, level=n)) for s, n in ((2, 0), (2, 1), (2, 2), (8, 0), (1, 0), (10, 0))] == [3, 7, 15, 8, 0, 0]
