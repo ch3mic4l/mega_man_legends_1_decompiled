@@ -339,6 +339,8 @@ void pc_targets_begin(int slot, const s32 *bounds) {
     memset(SHOT_REC, 0, SHOT_SIZE);
     AT8(SHOT_REC, 0) = 0x2B;
     AT8(SHOT_REC, 1) = SHOT_ID;
+    /* Weapons 5 and 11 set it at the launch: such a shot is not taken onto an object's top (Contact_test_object). */
+    AT8(SHOT_REC, 0x74) = shot_slot == 5 || shot_slot == 11;
     shot_bounds = (s32)PS1_A(bounds);
     AT32(SHOT_REC, 0x78) = shot_bounds;
 }

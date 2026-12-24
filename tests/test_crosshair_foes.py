@@ -273,7 +273,7 @@ def struck(foe_at, points, wall=None, **more):
     flight = [(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)]
     own = [[], *(pair(SHOT | JOIN | 8, 0x10, at, before) for before, at in zip(flight, flight[1:]))]
     at = ("64", "1152", "32", "4", *map(str, foe_at), "01000000", "0")
-    shot = dict(calm=False, strayed=[], asked=None, flown=None, stood=None, t=1, k=0, flight=flight, own=own, end=flight[-1], struck=1, solid=0, on_map=False, rest=False, foe=at, near=[at], aims=[None], masks=MASKS, ident=0x10, slot=10, life=60, left_steps=40, answer="free", play=True, passes=3,
+    shot = dict(nudged={}, ahead_nudged={}, calm=False, strayed=[], asked=None, flown=None, stood=None, t=1, k=0, flight=flight, own=own, end=flight[-1], struck=1, solid=0, on_map=False, rest=False, foe=at, near=[at], aims=[None], masks=MASKS, ident=0x10, slot=10, life=60, left_steps=40, answer="free", play=True, passes=3,
                 launch=[row(FOE | 8, 0x40, foe_at)], place=1, ahead=None if points is None else (points, wall))
     return dict(shot, **more)
 
@@ -491,3 +491,33 @@ def test_a_shot_ends_with_its_range():
     assert foes.expected(struck((500, 0, 0), ON, WALL, left_steps=3), 10) == ((500, 0, 0),) * 2
     with pytest.raises(ValueError, match="no telling"):
         foes.expected(struck((9000, 0, 0), ON, None, left_steps=-1), 10)
+
+
+# ---- an object that takes a shot onto its top without a hit ----
+
+def test_the_step_after_a_nudge_starts_where_the_object_put_the_shot():
+    past, onto = turned((970, 54, 0), 8, answer=(12, WALL)), {9: (930, 80, 0)}
+    assert foes.expected(past, 8) == WALL
+    assert foes.expected(dict(past, nudged=onto), 8) == ((1000, -10, 0),) * 2
+    way = [(100 * n, -n, 0) for n in range(2, 13)]
+    shot = struck((970, 54, 0), way, WALL, end=way[0])
+    shot = dict(shot, flight=[*shot["flight"][:-1], way[0]], own=[*shot["own"][:-1], pair(SHOT | JOIN | 8, 0x10, way[0], (100, 0, 0))])
+    assert foes.expected(shot, 10) == WALL
+    assert foes.expected(dict(shot, ahead_nudged={7: (930, 80, 0)}), 10) == ((1000, -10, 0),) * 2
+
+
+def test_a_flight_without_its_nudges_row_is_refused():
+    with pytest.raises(ValueError, match="no answer for the flight"):
+        foes.expected(turned((900, 0, 0), 8, nudged=None), 8)
+    with pytest.raises(ValueError, match="no AHEADNUDGED row"):
+        foes.expected(struck((1300, 0, 0), ON, ahead_nudged=None), 10)
+
+
+def test_the_nudges_of_a_flight():
+    assert foes.nudges(["NUDGED 5 0", "NUDGED 6 0 3,1,2,3 5,4,5,6"], "NUDGED") == {(5, 0): {}, (6, 0): {3: (1, 2, 3), 5: (4, 5, 6)}}
+
+
+@pytest.mark.parametrize("line", ["NUDGED 5 0 1,2,3", "NUDGED 5 0 3,1,2,3 3,1,2,3", "NUDGED 5 0 5,1,2,3 3,1,2,3", "NUDGED 5 0\nNUDGED 5 0"])
+def test_a_broken_nudges_row_is_refused(line):
+    with pytest.raises(ValueError):
+        foes.nudges(line.split("\n"), "NUDGED")
