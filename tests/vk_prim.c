@@ -224,6 +224,448 @@ static int unseen(void) {
     return bad;
 }
 
+/* ---- m7-shadowscope20afix1: polygons with a vertex outside VRAM's rows and columns -------------------------------------------
+ * The Cardon scene's ground polygons have a vertex at y = 1023 under the drawing offset 256: the sum wraps to -769 (gpu_soft.c,
+ * R14), the polygon is some 1,780 rows tall, and the two renderers disagreed about one pixel along its edge. Here such polygons
+ * go through both renderers flat and white on black, so that every pixel is exact:
+ *   - the two game commands' vertices (triangle and quad), each also with its vertices in the other order (the other winding),
+ *     and with the wrapping vertex at 767 (the sum 1023: the last that does not wrap) and 768 (the first that does);
+ *   - the same on the other axis (x under the offset 256);
+ *   - a hunt: random triangles and quads under random offsets and drawing areas, with and without the wrap;
+ *   - the two game commands word for word, textured, through the harness's judge (no far pixel).
+ * Three sides must agree on every pixel: the software GPU's VRAM, the Vulkan GPU's native VRAM, and an oracle written here from
+ * the rule alone (a pixel at an integer position is inside, or on a top or a left edge; psx-spx's size limit; the sum wrapped to
+ * 11 signed bits or not). At scale N the Vulkan GPU's large picture is judged by the scale's own rule: the same rule on the
+ * vertices times N, at every pixel of the drawing area times N.
+ * A planted fault (`pc_vkprim --wrapped FAULT`) must end with 1 and its line `wrapped: FAULT ... found`. */
+typedef struct {
+    s32 x, y;
+} WPt;
+
+typedef struct {
+    const char *name;
+    int quad;
+    WPt v[4];           /* as the command holds them, before the offset */
+    s32 off_x, off_y;
+    s32 ax0, ay0, aw, ah;
+} WCase;
+
+/* the list's drawing area is read at every scale up to 8, the hunt's (larger) up to 4: both fit w_disp */
+enum { W_AREA_W = 320, W_AREA_H = 240, W_MAX_SCALE = 8, W_HUNT_W = 512, W_HUNT_H = 256, W_HUNT = 200, W_HUNT_MIN = 20 };
+enum { WF_NONE, WF_PIXEL, WF_DISPLAY, WF_ORACLE, WF_VACANT, WF_TEXTURE };
+
+static u16 w_disp[(size_t)W_AREA_W * W_MAX_SCALE * W_AREA_H * W_MAX_SCALE];
+static int w_fault;
+static u32 w_seed;
+
+static u32 w_rand(void) {
+    w_seed ^= w_seed << 13;
+    w_seed ^= w_seed >> 17;
+    w_seed ^= w_seed << 5;
+    return w_seed;
+}
+
+static s32 w_range(s32 lo, s32 hi) {
+    return lo + (s32)(w_rand() % (u32)(hi - lo + 1));
+}
+
+static s32 w_clamp11(s32 v) {
+    return v < -1024 ? -1024 : v > 1023 ? 1023 : v;
+}
+
+/* the oracle's own sum of a vertex and the offset */
+static s32 w_sum(s32 v, s32 off, int wrap) {
+    s32 s = v + off;
+
+    return wrap ? ((s + 1024) & 2047) - 1024 : s;
+}
+
+/* the oracle: is the pixel at (px, py) of the picture `n` times as large covered by the triangle a, b, c times n? */
+static int w_tri_covers(WPt a, WPt b, WPt c, s32 n, s32 px, s32 py) {
+    WPt p[3];
+    int64_t area;
+    int k;
+
+    p[0] = a;
+    p[1] = b;
+    p[2] = c;
+    area = (int64_t)(b.x - a.x) * (c.y - a.y) - (int64_t)(b.y - a.y) * (c.x - a.x);
+    if (area == 0) {
+        return 0;
+    }
+    if (area < 0) {
+        p[1] = c;
+        p[2] = b;
+    }
+    for (k = 0; k < 3; k++) {
+        WPt s = p[k], e = p[(k + 1) % 3];
+        int64_t ex = (int64_t)(e.x - s.x) * n, ey = (int64_t)(e.y - s.y) * n;
+        int64_t w = ex * (py - (int64_t)s.y * n) - ey * (px - (int64_t)s.x * n);
+
+        if (w < 0 || (w == 0 && !(ey < 0 || (ey == 0 && ex > 0)))) {
+            return 0;       /* outside, or on an edge that is neither a top nor a left one */
+        }
+    }
+    return 1;
+}
+
+static int w_far(WPt a, WPt b) {
+    s32 dx = a.x > b.x ? a.x - b.x : b.x - a.x, dy = a.y > b.y ? a.y - b.y : b.y - a.y;
+
+    return dx > 1023 || dy > 511;
+}
+
+/* the oracle for a whole command: the summed vertices in `s`, and 0 when psx-spx's size limit leaves the polygon undrawn */
+static int w_drawn(const WCase *c, int wrap, WPt s[4]) {
+    int i, nv = c->quad ? 4 : 3;
+
+    for (i = 0; i < nv; i++) {
+        s[i].x = w_sum(c->v[i].x, c->off_x, wrap);
+        s[i].y = w_sum(c->v[i].y, c->off_y, wrap);
+    }
+    if (w_fault == WF_ORACLE) {
+        s[1].x += 1;
+    }
+    if (w_far(c->v[0], c->v[1]) || w_far(c->v[1], c->v[2]) || w_far(c->v[2], c->v[0])) {
+        return 0;
+    }
+    return !(c->quad && (w_far(c->v[1], c->v[2]) || w_far(c->v[2], c->v[3]) || w_far(c->v[3], c->v[1])));
+}
+
+static int w_covers(const WCase *c, const WPt s[4], int drawn, s32 n, s32 px, s32 py) {
+    return drawn && (w_tri_covers(s[0], s[1], s[2], n, px, py) || (c->quad && w_tri_covers(s[1], s[2], s[3], n, px, py)));
+}
+
+/* One polygon through both renderers. Returns the number of sides that disagree somewhere (0: all agree), or -1 when a
+ * renderer failed; *covered: the pixels the oracle has inside the drawing area at scale 1. */
+static int w_case(const WCase *c, u32 scale, int wrap, long *covered, int spoil) {
+    u32 words[16], n = 0, i;
+    WPt s[4];
+    int drawn, bad = 0, said = 0;
+    s32 x, y;
+    u16 white = 0;
+    const u16 *soft;
+
+    gpu_soft_set_offset_wrap(wrap);
+    gpu_soft_reset();
+    gpu_vk_reset();
+    words[n++] = E3(c->ax0, c->ay0);
+    words[n++] = E4(c->ax0 + c->aw - 1, c->ay0 + c->ah - 1);
+    words[n++] = E5(c->off_x, c->off_y);
+    words[n++] = CMD(c->quad ? 0x28 : 0x20, RGB(255, 255, 255));
+    for (i = 0; i < (c->quad ? 4u : 3u); i++) {
+        words[n++] = ((((u32)c->v[i].y) & 0x7FFu) << 16) | (((u32)c->v[i].x) & 0x7FFu);
+    }
+    if (gpu_soft_gp0(words, n) != n || gpu_vk_gp0(words, n) != n) {
+        return -1;
+    }
+    drawn = w_drawn(c, wrap, s);
+    soft = gpu_soft_vram();
+    *covered = 0;
+    /* the software GPU against the oracle, over all of VRAM */
+    for (y = 0; y < (s32)VRAM_H; y++) {
+        for (x = 0; x < (s32)VRAM_W; x++) {
+            int in = x >= c->ax0 && x < c->ax0 + c->aw && y >= c->ay0 && y < c->ay0 + c->ah && w_covers(c, s, drawn, 1, x, y);
+            u16 got = soft[(size_t)y * VRAM_W + x];
+
+            *covered += in;
+            if (in && white == 0) {
+                white = got;
+                if (spoil && !gpu_vk_write_vram((u32)x, (u32)y, 1, 1, &(u16){0x0001})) {
+                    return -1;
+                }
+            }
+            if ((got != 0) != in || (in && got != white)) {
+                if (!said) {
+                    printf("wrapped: %s scale %u wrap %d: the software GPU and the oracle differ at (%d, %d): %04X, oracle %s\n", c->name,
+                           (unsigned)scale, wrap, x, y, (unsigned)got, in ? "inside" : "outside");
+                }
+                said = 1;
+            }
+        }
+    }
+    bad += said;
+    /* the Vulkan GPU's native VRAM against the software GPU's, word for word */
+    if (!gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, cur)) {
+        return -1;
+    }
+    if (w_fault != WF_DISPLAY) {
+        for (i = 0, said = 0; i < VRAM_WORDS && !said; i++) {
+            if (cur[i] != soft[i]) {
+                printf("wrapped: %s scale %u wrap %d: native VRAM differs at (%u, %u): original %04X, vulkan %04X\n", c->name,
+                       (unsigned)scale, wrap, (unsigned)(i % VRAM_W), (unsigned)(i / VRAM_W), (unsigned)soft[i], (unsigned)cur[i]);
+                said = 1;
+            }
+        }
+        bad += said;
+    }
+    /* the large picture against the oracle at this scale, over the drawing area */
+    if (!gpu_vk_read_display((u32)c->ax0 * scale, (u32)c->ay0 * scale, (u32)c->aw * scale, (u32)c->ah * scale, w_disp)) {
+        return -1;
+    }
+    for (y = 0, said = 0; y < c->ah * (s32)scale && !said; y++) {
+        for (x = 0; x < c->aw * (s32)scale && !said; x++) {
+            int in = w_covers(c, s, drawn, (s32)scale, c->ax0 * (s32)scale + x, c->ay0 * (s32)scale + y);
+            u16 got = w_disp[(size_t)y * (size_t)(c->aw * (s32)scale) + (size_t)x];
+
+            if (got != (in ? white : 0)) {
+                printf("wrapped: %s scale %u wrap %d: the large picture differs from the scale's rule at (%d, %d): %04X, oracle %s\n",
+                       c->name, (unsigned)scale, wrap, c->ax0 * (s32)scale + x, c->ay0 * (s32)scale + y, (unsigned)got,
+                       in ? "inside" : "outside");
+                said = 1;
+            }
+        }
+    }
+    return bad + said;
+}
+
+#define WV(x, y) {x, y}
+#define W_Y(name, quad, a, b, c, d) {name, quad, {a, b, c, d}, 0, 256, 0, 256, W_AREA_W, W_AREA_H}
+#define W_X(name, quad, a, b, c, d) {name, quad, {a, b, c, d}, 256, 0, 704, 0, W_AREA_W, W_AREA_H}
+/* the drawing area and offset of the y cases are the Cardon scene's (E3040000 E407BD3F E5080000); `draws`: a pixel is expected
+ * with the wrap (1), without it (2), both (3) or never (0), which the oracle must confirm (no case passes by drawing nothing
+ * where it is meant to draw) */
+static const struct {
+    WCase c;
+    int draws;
+} w_fixed[] = {
+    {W_Y("triangle of the game (y 1023)", 0, WV(209, 550), WV(286, 1023), WV(230, 754), WV(0, 0)), 1},
+    {W_Y("triangle of the game, turned", 0, WV(209, 550), WV(230, 754), WV(286, 1023), WV(0, 0)), 1},
+    {W_Y("quad of the game (y 1023)", 1, WV(231, 734), WV(401, 734), WV(287, 1023), WV(592, 1023)), 1},
+    {W_Y("quad of the game, turned", 1, WV(401, 734), WV(231, 734), WV(592, 1023), WV(287, 1023)), 1},
+    {W_Y("triangle, y 767 (the sum 1023 does not wrap)", 0, WV(209, 550), WV(286, 767), WV(230, 754), WV(0, 0)), 0},
+    {W_Y("triangle, y 768 (the sum 1024 wraps)", 0, WV(209, 550), WV(286, 768), WV(230, 754), WV(0, 0)), 1},
+    {W_Y("triangle, y 768, turned", 0, WV(209, 550), WV(230, 754), WV(286, 768), WV(0, 0)), 1},
+    {W_Y("quad, y 767", 1, WV(231, 734), WV(401, 734), WV(287, 767), WV(592, 767)), 0},
+    {W_Y("quad, y 768", 1, WV(231, 734), WV(401, 734), WV(287, 768), WV(592, 768)), 1},
+    {W_Y("quad, y 768, turned", 1, WV(401, 734), WV(231, 734), WV(592, 768), WV(287, 768)), 1},
+    {W_X("triangle, x 767 (no wrap)", 0, WV(550, 100), WV(767, 180), WV(700, 220), WV(0, 0)), 3},
+    {W_X("triangle, x 768 (wraps)", 0, WV(550, 100), WV(768, 180), WV(700, 220), WV(0, 0)), 3},
+    {W_X("triangle, x 1023", 0, WV(550, 100), WV(1023, 180), WV(700, 220), WV(0, 0)), 3},
+    {W_X("triangle, x 1023, turned", 0, WV(550, 100), WV(700, 220), WV(1023, 180), WV(0, 0)), 3},
+    {W_X("quad, x 767", 1, WV(550, 60), WV(550, 200), WV(767, 90), WV(767, 230)), 3},
+    {W_X("quad, x 768", 1, WV(550, 60), WV(550, 200), WV(768, 90), WV(768, 230)), 3},
+    {W_X("quad, x 1023", 1, WV(550, 60), WV(550, 200), WV(1023, 90), WV(1023, 230)), 3},
+    {W_X("quad, x 1023, turned", 1, WV(550, 200), WV(550, 60), WV(1023, 230), WV(1023, 90)), 3},
+};
+
+/* a random polygon of the hunt; *beyond: a summed vertex lies outside twice a viewport of VRAM's size (-512..1535, -256..767) */
+static void w_random(WCase *c, int wrap, int *beyond) {
+    s32 cx, cy;
+    int i;
+
+    c->name = "hunt";
+    c->quad = (int)(w_rand() & 1u);
+    c->off_x = w_range(-1024, 1023);
+    c->off_y = w_range(-1024, 1023);
+    c->aw = W_HUNT_W;
+    c->ah = W_HUNT_H;
+    c->ax0 = w_range(0, (s32)VRAM_W - c->aw);
+    c->ay0 = w_range(0, (s32)VRAM_H - c->ah);
+    cx = w_range(-1024, 1023);
+    cy = w_range(-1024, 1023);
+    if (w_fault == WF_VACANT) {         /* the fault `vacant` keeps every polygon inside VRAM */
+        c->off_x = c->off_y = 0;
+        cx = w_range(300, 700);
+        cy = w_range(150, 350);
+    } else if (w_rand() & 1u) {
+        /* half of them aimed: the middle's sum inside VRAM on one axis and, on the other, about the seam of the wrap (the sum
+         * 1023 | -1024) or, without the wrap, about the edge of twice VRAM's size */
+        s32 tx = w_range(100, 900), ty = w_range(50, 450);
+        int side = (int)(w_rand() & 1u);
+
+        if (w_rand() & 1u) {
+            tx = wrap ? w_range(963, 1083) : side ? w_range(-700, -400) : w_range(1400, 1700);
+        } else {
+            ty = wrap ? w_range(963, 1083) : side ? w_range(-450, -150) : w_range(650, 950);
+        }
+        c->off_x = w_clamp11(tx / 2 + w_range(-100, 100));
+        c->off_y = w_clamp11(ty / 2 + w_range(-100, 100));
+        cx = w_clamp11(tx - c->off_x);
+        cy = w_clamp11(ty - c->off_y);
+    }
+    do {
+        for (i = 0; i < 4; i++) {
+            c->v[i].x = w_clamp11(cx + w_range(-500, 500));
+            c->v[i].y = w_clamp11(cy + w_range(-250, 250));
+        }
+        /* not a rectangle with sides along the axes: the Vulkan GPU keeps those on the original grid at every scale */
+    } while (c->quad && (c->v[1].x == c->v[0].x || c->v[1].x == c->v[3].x));
+    *beyond = 0;
+    for (i = 0; i < (c->quad ? 4 : 3); i++) {
+        s32 x = w_sum(c->v[i].x, c->off_x, wrap), y = w_sum(c->v[i].y, c->off_y, wrap);
+
+        *beyond |= x < -512 || x > 1535 || y < -256 || y > 767;
+    }
+}
+
+/* the two commands of the Cardon scene word for word (frames 4895 and 4899 of the run m7-shadowscope20a reported), on a made-up
+ * texture and palette, through the harness's judge: no far pixel, every differing pixel judged */
+static int w_textured(u32 scale) {
+    static const u32 env[] = {0xE3040000u, 0xE407BD3Fu, 0xE5080000u, 0xE100041Du, 0xE2000000u};
+    static const u32 tri[] = {0x24808080u, 0x022600D1u, 0x7E4000FFu, 0x03FF011Eu, 0x001D1FFFu, 0x02F200E6u, 0x000010FFu};
+    static const u32 quad[] = {0x2C808080u, 0x02DE00E7u, 0x7E4000C0u, 0x02DE0191u, 0x001D00DFu, 0x03FF011Fu, 0x00001FC0u, 0x03FF0250u,
+                               0x00001FDFu};
+    static u32 up[3 + 64 * 32 / 2];
+    u32 clut[3 + 8], i;
+    int k;
+
+    gpu_soft_set_offset_wrap(1);
+    gpu_soft_reset();
+    gpu_vk_reset();
+    memset(rows, 0, sizeof(rows));
+    up[0] = 0xA0000000u;
+    up[1] = (256u << 16) | 832u;        /* the page 1Dh: (832, 256), 4 bits a texel */
+    up[2] = (32u << 16) | 64u;
+    for (i = 0; i < 64u * 32u / 2u; i++) {
+        up[3 + i] = 0x11111111u * (1u + (i + i / 32u) % 15u);       /* every texel an entry 1 to 15: none transparent */
+    }
+    clut[0] = 0xA0000000u;
+    clut[1] = (505u << 16) | 0u;        /* the palette 7E40h: (0, 505) */
+    clut[2] = (1u << 16) | 16u;
+    for (i = 0; i < 8; i++) {
+        clut[3 + i] = P5(2 * i + 1, 31 - 2 * i, 10 + i) | (P5(31 - i, 2 * i + 2, 20 - i) << 16);
+    }
+    if (gpu_soft_gp0(env, 5) != 5 || gpu_vk_gp0(env, 5) != 5 || gpu_soft_gp0(up, 3 + 64 * 32 / 2) != 3 + 64 * 32 / 2
+        || gpu_vk_gp0(up, 3 + 64 * 32 / 2) != 3 + 64 * 32 / 2 || gpu_soft_gp0(clut, 11) != 11 || gpu_vk_gp0(clut, 11) != 11) {
+        return -1;
+    }
+    for (k = 0; k < 2; k++) {
+        const u32 *w = k ? quad : tri;
+        u32 n = k ? 9u : 7u, code = w[0] >> 24;
+        GpuSoftEnv e;
+
+        memcpy(prev, gpu_soft_vram(), sizeof(prev));
+        gpu_soft_env(&e);
+        if (gpu_soft_gp0(w, n) != n || gpu_vk_gp0(w, n) != n) {
+            return -1;
+        }
+        if (w_fault == WF_TEXTURE) {    /* the game's fault itself: the Vulkan side leaves the background at one covered pixel */
+            const u16 *soft = gpu_soft_vram();
+
+            for (i = 0; i < VRAM_WORDS && soft[i] == prev[i]; i++) {
+            }
+            if (i == VRAM_WORDS || !gpu_vk_write_vram(i % VRAM_W, i / VRAM_W, 1, 1, &prev[i])) {
+                return -1;
+            }
+        }
+        if (compare(code, w, n, &e) != 0) {
+            return -1;
+        }
+        if (rows[code].touched == 0 || rows[code].far != 0 || rows[code].tested != rows[code].differ || rows[code].mask != 0) {
+            printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, %llu far, %llu without a verdict, %llu mask\n",
+                   k ? "quad 2Ch" : "triangle 24h", (unsigned)scale, (unsigned long long)rows[code].touched,
+                   (unsigned long long)rows[code].differ, (unsigned long long)rows[code].far,
+                   (unsigned long long)(rows[code].differ - rows[code].tested), (unsigned long long)rows[code].mask);
+            return 1;
+        }
+        printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, all near, 0 far\n", k ? "quad 2Ch" : "triangle 24h",
+               (unsigned)scale, (unsigned long long)rows[code].touched, (unsigned long long)rows[code].differ);
+    }
+    return 0;
+}
+
+/* everything at one scale: 0 equal, 1 a difference (or a case that proves nothing), -1 a renderer failed */
+static int w_scale(u32 scale) {
+    int wrap, bad = 0, r;
+    u32 i;
+    long covered;
+
+    for (wrap = 1; wrap >= 0; wrap--) {
+        u32 failed = 0, beyond_draws = 0, hunt_failed = 0;
+
+        for (i = 0; i < sizeof(w_fixed) / sizeof(w_fixed[0]); i++) {
+            int spoil = (w_fault == WF_PIXEL || w_fault == WF_DISPLAY) && i == 0 && wrap == 1;
+
+            r = w_case(&w_fixed[i].c, scale, wrap, &covered, spoil);
+            if (r < 0) {
+                return -1;
+            }
+            if (((w_fixed[i].draws >> (wrap ? 0 : 1)) & 1) != (covered > 0)) {
+                printf("wrapped: %s scale %u wrap %d: the oracle has %ld pixels in the drawing area, the case is listed as %s\n",
+                       w_fixed[i].c.name, (unsigned)scale, wrap, covered, ((w_fixed[i].draws >> (wrap ? 0 : 1)) & 1) ? "drawing" : "empty");
+                r++;
+            }
+            failed += r != 0;
+        }
+        printf("wrapped: scale %u wrap %d: %u polygons of the list, %u differ\n", (unsigned)scale, wrap,
+               (unsigned)(sizeof(w_fixed) / sizeof(w_fixed[0])), (unsigned)failed);
+        bad |= failed != 0;
+        if (scale > 4) {
+            continue;       /* the hunt at 1, 2 and 4 (the large picture of a scale above is read for the list only) */
+        }
+        w_seed = 0x20261223u + scale * 16u + (u32)wrap;
+        for (i = 0; i < W_HUNT; i++) {
+            WCase c;
+            int beyond;
+
+            w_random(&c, wrap, &beyond);
+            r = w_case(&c, scale, wrap, &covered, 0);
+            if (r < 0) {
+                return -1;
+            }
+            if (r != 0) {
+                printf("wrapped: hunt %u (seed %08X) scale %u wrap %d: %s offset (%d, %d) area (%d, %d) vertices (%d, %d) (%d, %d) (%d, %d) "
+                       "(%d, %d)\n", (unsigned)i, 0x20261223u + scale * 16u + (u32)wrap, (unsigned)scale, wrap, c.quad ? "quad" : "triangle",
+                       c.off_x, c.off_y, c.ax0, c.ay0, c.v[0].x, c.v[0].y, c.v[1].x, c.v[1].y, c.v[2].x, c.v[2].y, c.v[3].x, c.v[3].y);
+            }
+            hunt_failed += r != 0;
+            beyond_draws += beyond && covered > 0;
+        }
+        printf("wrapped: scale %u wrap %d: hunt of %u random polygons, %u with a vertex outside twice VRAM's size and a pixel in the "
+               "drawing area, %u differ\n", (unsigned)scale, wrap, (unsigned)W_HUNT, (unsigned)beyond_draws, (unsigned)hunt_failed);
+        if (beyond_draws < W_HUNT_MIN) {
+            printf("wrapped: scale %u wrap %d: the hunt holds fewer than %u such polygons: it proves nothing\n", (unsigned)scale, wrap,
+                   (unsigned)W_HUNT_MIN);
+            bad = 1;
+        }
+        bad |= hunt_failed != 0;
+    }
+    gpu_soft_set_offset_wrap(1);
+    r = w_textured(scale);
+    return r < 0 ? -1 : (bad || r);
+}
+
+static int wrapped(const char *fault) {
+    static const char *const names[] = {"", "pixel", "display", "oracle", "vacant", "texture"};
+    static const u32 scales[] = {1, 2, 4, 8};
+    char err[512];
+    u32 i;
+    int bad = 0;
+
+    for (w_fault = WF_NONE; fault != NULL && strcmp(fault, names[w_fault]) != 0;) {
+        if (++w_fault > WF_TEXTURE) {
+            fprintf(stderr, "wrapped: no such fault: %s\n", fault);
+            return 2;
+        }
+    }
+    for (i = 0; i < sizeof(scales) / sizeof(scales[0]); i++) {
+        int r;
+
+        if (w_fault != WF_NONE && scales[i] != (w_fault == WF_DISPLAY ? 2u : 1u)) {
+            continue;       /* a fault is planted at one scale: the large picture's at 2, the others at 1 */
+        }
+        if (gpu_vk_init(scales[i], NULL, err, sizeof(err))) {
+            fprintf(stderr, "wrapped: scale %u: %s\n", (unsigned)scales[i], err);
+            return 3;
+        }
+        r = w_scale(scales[i]);
+        if (r < 0) {
+            fprintf(stderr, "wrapped: scale %u: %s\n", (unsigned)scales[i], gpu_vk_error() ? gpu_vk_error() : "a renderer did not take its words");
+            gpu_vk_shutdown();
+            return 3;
+        }
+        gpu_vk_shutdown();
+        bad |= r;
+    }
+    if (w_fault != WF_NONE) {
+        printf("wrapped: FAULT %s: %s\n", names[w_fault], bad ? "found" : "NOT FOUND");
+    } else {
+        printf("wrapped: %s\n", bad ? "FAIL" : "PASS (scales 1, 2, 4, 8; with and without the wrap)");
+    }
+    return bad;
+}
+
 int main(int argc, char **argv) {
     SweepChecks checks = {0};
     u32 scenes;
@@ -232,6 +674,9 @@ int main(int argc, char **argv) {
     char err[512];
     int rc;
 
+    if ((argc == 2 || argc == 3) && strcmp(argv[1], "--wrapped") == 0) {
+        return wrapped(argc == 3 ? argv[2] : NULL);
+    }
     if (argc != 2 || !(data = read_file(argv[1], &size))) {
         return 2;
     }

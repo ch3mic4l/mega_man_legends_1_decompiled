@@ -392,6 +392,12 @@ ifndef VK_REPORT
 		-Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk tests/vk_prim.c build/pc/libpcrt.a \
 		-T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkprim
 	$(PC_VK_ENV) build/pc/pc_vkprim build/pc/vkcmp/scenes.bin
+	# Polygons with a vertex outside VRAM (the wrapped sum of the Cardon scene), then the planted faults: each must be found.
+	$(PC_VK_ENV) build/pc/pc_vkprim --wrapped
+	for f in pixel display oracle vacant texture; do \
+		$(PC_VK_ENV) build/pc/pc_vkprim --wrapped $$f >build/pc/vkcmp/wrapped-$$f.txt; rc=$$?; tail -n 1 build/pc/vkcmp/wrapped-$$f.txt; \
+		[ $$rc -eq 1 ] && [ "$$(tail -n 1 build/pc/vkcmp/wrapped-$$f.txt)" = "wrapped: FAULT $$f: found" ] || { echo "pc-vk-test: the planted fault $$f was not found (exit status $$rc)"; exit 1; }; \
+	done
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp --strict --wrong-pixel 20 build/pc/vkcmp/scenes.bin >build/pc/vkcmp/control.txt; rc=$$?; \
 		grep -E 'negative control|^  20h|exact classes|the tolerance' build/pc/vkcmp/control.txt; \
 		if [ $$rc -eq 1 ] && grep -Eq '^  exact classes: [0-9]+ commands, 1 differing pixels ' build/pc/vkcmp/control.txt; then \
