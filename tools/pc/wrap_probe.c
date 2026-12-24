@@ -55,6 +55,9 @@
 #define gpu_soft_state_set second_state_set
 #define gpu_soft_write_vram second_write_vram
 #define gpu_soft_xfers second_xfers
+#define gpu_soft_unseen_at second_unseen_at
+#define gpu_soft_frames_old second_frames_old
+#define gpu_soft_picture_old second_picture_old
 #include "../../src/pc/gpu/gpu_soft.c"
 #undef gpu_soft_env
 #undef gpu_soft_vram

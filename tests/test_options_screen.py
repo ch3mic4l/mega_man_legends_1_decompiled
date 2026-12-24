@@ -424,16 +424,31 @@ def test_the_comparison_sees_the_screen_opened(twin):
 
 TWIN = r'''
 #include "gpu_soft.h"
-#include "png.h"
 #include "video.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* A run with the window, unpaced: sums of every picture the game made, of every picture in the window and of the memory, until 300 pictures
  * after the START menu was closed. */
 extern u8 ps1ram[], Game_work[];
-static u32 count, menu, after, overlays, pictures, shown, ram;
+static u32 count, menu, after, overlays;
+static uint64_t pictures, shown, ram;
+
+/* Eight bytes at a time, for this goes over every picture. Each step can be undone, so two inputs that differ in one word never give one sum. */
+static uint64_t sum(uint64_t h, const void *data, size_t n) {
+    const u8 *p = data;
+    uint64_t word;
+
+    for (; n != 0; n -= SDL_min(n, 8), p += 8) {
+        word = 0;
+        memcpy(&word, p, SDL_min(n, 8));
+        h = (h ^ word) * 0x9E3779B97F4A7C15u;
+        h ^= h >> 29;
+    }
+    return h;
+}
 
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n) {
@@ -455,7 +470,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
     SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
     if ((s = SDL_RenderReadPixels(r, NULL)) == NULL) exit(3);
     SDL_SetRenderLogicalPresentation(r, w, h, m);
-    for (int y = 0; y < s->h; y++) shown = pc_png_crc32(shown, (const u8 *)s->pixels + y * s->pitch, (size_t)s->w * SDL_BYTESPERPIXEL(s->format));
+    for (int y = 0; y < s->h; y++) shown = sum(shown, (const u8 *)s->pixels + y * s->pitch, (size_t)s->w * SDL_BYTESPERPIXEL(s->format));
     SDL_DestroySurface(s);
     return __real_SDL_RenderPresent(r);
 }
@@ -463,12 +478,12 @@ int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     int r = __real_pc_video_present(v, rgb, w, h, err, n);
 
-    pictures = pc_png_crc32(pictures, rgb, (size_t)w * h * 3);
-    if (++count % 60 == 0) ram = pc_png_crc32(ram, ps1ram, 0x200000);
+    pictures = sum(pictures, rgb, (size_t)w * h * 3);
+    if (++count % 60 == 0) ram = sum(ram, ps1ram, 0x200000);
     if (Game_work[0] == 4) menu++;
     else if (menu != 0 && ++after == 300) {
-        printf("twin count=%u menu=%u pictures=%08x window=%08x ram=%08x overlays=%u\n", count, menu, pictures, shown,
-               pc_png_crc32(ram, ps1ram, 0x200000), overlays);
+        printf("twin count=%u menu=%u pictures=%016lx window=%016lx ram=%016lx overlays=%u\n", count, menu, pictures, shown,
+               sum(ram, ps1ram, 0x200000), overlays);
         fflush(stdout);
         _Exit(0);
     }

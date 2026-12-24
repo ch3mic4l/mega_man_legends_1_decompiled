@@ -15,9 +15,14 @@
 #include "features/skip/skip.h"
 #include "gpu_soft.h"
 #include <SDL3/SDL.h>
+#include <fcntl.h>
 #include <math.h>
+#include <poll.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 void __real_pc_hook_frame(void);
 extern MojiSlot Moji_work[];
@@ -343,11 +348,120 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     return status;
 }
 
+/* --- one game start for many runs of a scene (class Served in skip_prompt_shots.py) --- */
+
+static void stop(const char *why) {
+    printf("SERVE %s\n", why);
+    fflush(stdout);
+    _Exit(4);
+}
+
+/* A forked process shares the place in each open file with its parent and the other children: open them anew, at the same place. A file open for
+ * writing cannot be shared, so there may be none. */
+static void own_files(void) {
+    struct stat st;
+    char path[64];
+
+    for (int fd = 3; fd < 1024; fd++) {
+        int flags = fcntl(fd, F_GETFL), now;
+        off_t at;
+
+        if (flags < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+        if ((flags & O_ACCMODE) != O_RDONLY) stop("a file is open for writing");
+        at = lseek(fd, 0, SEEK_CUR);
+        snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+        now = open(path, O_RDONLY);
+        if (now < 0 || lseek(now, at, SEEK_SET) != at || dup2(now, fd) != fd) stop("a file does not open again");
+        close(now);
+    }
+}
+
+static void one_thread(void) {
+    char line[256];
+    int threads = 0;
+    FILE *f = fopen("/proc/self/status", "r");
+
+    while (f != NULL && fgets(line, sizeof(line), f) != NULL) (void)sscanf(line, "Threads: %d", &threads);
+    if (f != NULL) fclose(f);
+    if (threads != 1) stop("the game has other threads: a fork would lose them");
+}
+
+/* The game stands at the first pass of the scene. A line "NUMBER<tab>OUTPUT<tab>NAME=VALUE<tab>..." starts a run from here, with PROMPT_NAME set and its
+ * output in OUTPUT; "DONE NUMBER STATUS" says that it ended. The parent never plays on: it ends with its input. */
+static void serve(void) {
+    static struct { pid_t pid; int number; } child[256];
+    static char line[16384];
+    size_t used = 0;
+    int open_ = 1, running = 0, i, status;
+    pid_t pid;
+
+    if (trace != NULL) fclose(trace);       /* what came before the scene, the same for all */
+    trace = NULL;
+    one_thread();
+    printf("SERVE ready\n");
+    while (open_ || running > 0) {
+        struct pollfd in = {open_ ? 0 : -1, POLLIN, 0};
+        char *end;
+
+        fflush(NULL);
+        if (poll(&in, 1, 20) > 0) {
+            ssize_t n = read(0, line + used, sizeof(line) - 1 - used);
+
+            if (n <= 0) open_ = 0;
+            else used += (size_t)n;
+            line[used] = 0;
+            if (used == sizeof(line) - 1 && strchr(line, '\n') == NULL) stop("a line is too long");
+        }
+        while ((end = strchr(line, '\n')) != NULL) {
+            char *word[64];
+            int words = 0;
+
+            *end = 0;
+            for (char *p = strtok(line, "\t"); p != NULL; p = strtok(NULL, "\t")) {
+                if (words == 64) stop("too many words");
+                word[words++] = p;
+            }
+            if (words < 2 || running == 256) stop("a line that is no run, or too many runs");
+            pid = fork();
+            if (pid < 0) stop("no fork");
+            if (pid == 0) {
+                int fd = open(word[1], O_WRONLY | O_CREAT | O_EXCL, 0666);
+
+                if (fd < 0 || dup2(fd, 1) != 1 || dup2(fd, 2) != 2) _Exit(5);
+                close(fd);
+                own_files();
+                for (i = 2; i < words; i++) {
+                    char *value = strchr(word[i], '='), name[64];
+
+                    if (value == NULL) stop("a word without a value");
+                    *value = 0;
+                    snprintf(name, sizeof(name), "PROMPT_%s", word[i]);
+                    if (setenv(name, value + 1, 1) != 0) stop("no environment");
+                }
+                return;
+            }
+            child[running].pid = pid;
+            child[running++].number = atoi(word[0]);
+            used -= (size_t)(end + 1 - line);
+            memmove(line, end + 1, used + 1);
+        }
+        while (running > 0 && (pid = waitpid(-1, &status, WNOHANG)) > 0) {
+            for (i = 0; i < running && child[i].pid != pid; i++) {}
+            if (i == running) stop("a child nobody knows");
+            printf("DONE %d %d\n", child[i].number, WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status));
+            child[i] = child[--running];
+        }
+    }
+    fflush(stdout);
+    _Exit(0);
+}
+
 void __wrap_pc_hook_frame(void) {
     unsigned stage, mode;
 
     if (began == 0 && sscanf(text("PROMPT_SCENE", ""), "%x/%x", &stage, &mode) == 2 && D_800C4C48[0] && D_800C4C48[1] == mode &&
         Game_work[0x50] == stage && Game_work[0] == 3) {
+        if (*text("PROMPT_SERVE", "") != 0) serve();        /* returns in a child only */
         began = pc_clock_vblanks();
         gpu_soft_set_observer(watch_gpu, NULL);
         (void)pc_pad_set_source(held);

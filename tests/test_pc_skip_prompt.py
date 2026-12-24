@@ -6,15 +6,18 @@ screen (tools/pc/skip_prompt_shots.py, skip_prompt_probe.c); they need `make pc`
 `faults`, and the probe can break the prompt to show that they see it.
 """
 from concurrent.futures import ThreadPoolExecutor
+import json
 import os
 from pathlib import Path
 import random
 import re
 import shlex
 import subprocess
+import sys
 
 import pytest
 
+from shared_build import once
 from tools.pc import skip_prompt_shots as shots
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,12 +119,22 @@ def test_a_wrong_input_is_refused(tmp_path, name, line, fault):
 
 # --- the running game ---
 
+# the runs of one scene share a game start, so their tests go to one pytest worker; the window runs each have their own
+SCENES, WINDOW_RUNS = (pytest.mark.xdist_group(f"skip_prompt_{runs}") for runs in ("scenes", "windows"))
+
+
+def prepare(folder):
+    """The program and the start cards: the routes' commands in `folder`."""
+    shots.link()
+    (folder / "commands").write_text(json.dumps(shots.skip.prepare([route for route, _ in ROUTES.values()], 3, 900, shots.PROGRAM)[3], default=str))
+
+
 @pytest.fixture(scope="module")
-def game(tmp_path_factory):
+def alone(tmp_path_factory):
+    """A run with a game start of its own."""
     if not (ROOT / "build/pc/pc_game").is_file() or not (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file():
         pytest.skip("make pc and the disc first")
-    shots.link()
-    commands = shots.skip.prepare([route for route, _ in ROUTES.values()], 3, 900, shots.PROGRAM)[3]
+    commands = json.loads((once(tmp_path_factory, "skip-prompt", prepare) / "commands").read_text())
     folder = tmp_path_factory.mktemp("prompt")
 
     def play(name, place="dark", **told):
@@ -130,13 +143,34 @@ def game(tmp_path_factory):
         route, scene = ROUTES[place]
         text = shots.run(commands[route], out / "trace", **{"SCENE": scene, "SHOTS": out, "QUICK": "" if place == "dark" else 1, **told})
         return text, shots.rows(out / "trace"), out
+    play.commands, play.folder = commands, folder
     return play
+
+
+@pytest.fixture(scope="module")
+def game(alone):
+    """A run from the game start all runs of its scene share. A run that fails, or a game that ends, fails the tests that wanted it and no other scene's."""
+    served = {}
+    try:
+        for place, (route, scene) in ROUTES.items():
+            (alone.folder / f"served-{place}").mkdir()
+            served[place] = shots.Served(alone.commands[route], alone.folder / f"served-{place}", SCENE=scene, QUICK="" if place == "dark" else 1)
+
+        def play(name, place="dark", **told):
+            out = alone.folder / name
+            out.mkdir()
+            return *served[place].play(out, **{"SHOTS": out, **told}), out
+        yield play
+    finally:
+        for one in served.values():
+            one.close()
 
 
 def in_scene(rows):
     return [r for r in rows if r["t"] is not None]
 
 
+@SCENES
 def test_life_in_a_real_scene(game):
     """Shown, half, let go, full, skipping, and gone with the scene."""
     text, rows, _ = game("life", **LIFE)
@@ -163,6 +197,7 @@ def test_life_in_a_real_scene(game):
     assert int(count) > 200 and empty - 12 + float(width) + 6 <= 312, (count, width, empty)
 
 
+@SCENES
 def test_it_goes_away_by_itself(game):
     _, rows, _ = game("idle", HOLD=START, END=420)
     assert shots.faults(rows) == []
@@ -170,6 +205,7 @@ def test_it_goes_away_by_itself(game):
     assert 30 <= up[0] <= 34 and 326 <= up[-1] <= 336, (up[0], up[-1])
 
 
+@SCENES
 @pytest.mark.parametrize("fault, says", [("late", "ring"), ("left", "drawn outside a scene")])
 def test_a_planted_fault_is_seen_in_the_game(game, fault, says):
     _, rows, _ = game(f"fault-{fault}", FAULT=fault, **LIFE)
@@ -178,6 +214,7 @@ def test_a_planted_fault_is_seen_in_the_game(game, fault, says):
     assert found and says in found[0]
 
 
+@SCENES
 def test_a_text_box_and_the_prompt(game):
     """Start is pressed when the scene's first text box is up, found in a run without it."""
     _, rows, _ = game("boxes", "box", HOLD="", END=1200)
@@ -216,6 +253,7 @@ def any_buttons(seed):
     return ",".join(out)
 
 
+@SCENES
 def test_any_buttons(game):
     """Random buttons in three scenes, first viewings and seen ones: no ring, skip or prompt but what they earned, and never over a letter."""
     told = {f"{place}-{seed}": (place, any_buttons(f"{place}{seed}"), seed % 2) for place in ROUTES for seed in range(4)}
@@ -235,6 +273,7 @@ def test_any_buttons(game):
     assert total["ring"] > 2000 and min(total[k] for k in ("skip", "end", "own", "letters", "after")) > 0, total
 
 
+@SCENES
 def test_a_prompt_over_a_text_is_seen_by_the_letters(game):
     _, rows, _ = game("boxes-again", "box", HOLD="", END=1200)
     inside = [r for r in in_scene(rows) if any(a < q and b > p for a, b in r["boxes"] for p, q in r["letters"])]
@@ -245,6 +284,56 @@ def test_a_prompt_over_a_text_is_seen_by_the_letters(game):
     assert any("over the letters" in f for f in shots.faults(rows))
 
 
+@SCENES
+def test_a_run_leaves_the_next_one_of_its_start_alone(game, alone):
+    """The same run before and after a run that dies and one with other buttons, and with a start of its own: the same trace each time."""
+    told = {"HOLD": f"{START},60-100:{CROSS}", "END": 120}
+    first = game("same-1", **told)[1]
+    with pytest.raises(RuntimeError, match="exit 134"):                         # no folder for its picture: the probe aborts
+        game("dies", HOLD=START, SHOT_AT="40", END=120, SHOTS=alone.folder / "nowhere")
+    other = game("other", HOLD="30-90:1000", SEEN=1, END=120)[1]
+    assert first == game("same-2", **told)[1] == alone("same-3", **told)[1] != other and len(in_scene(first)) > 40
+
+
+FAKE = """
+import os, sys, time
+print("SERVE ready", flush=True)
+for line in sys.stdin:
+    number, said, *words = line.rstrip("\\n").split("\\t")
+    told = dict(w.split("=", 1) for w in words)
+    if told["HOLD"] == "end": os._exit(0)
+    open(said, "w").write("said " + told["HOLD"])
+    if told["HOLD"] != "no-trace": open(told["TRACE"], "w").write("")
+    if told["HOLD"] != "hang": print("DONE", number, 7 if told["HOLD"] == "bad" else 0, flush=True)
+"""
+
+
+def test_a_run_without_an_end_or_a_trace_is_an_error(tmp_path):
+    (tmp_path / "way").write_text("")
+    (tmp_path / "fake.py").write_text(FAKE)
+    game = shots.Served([sys.executable, str(tmp_path / "fake.py"), "--frames", "1"], tmp_path, timeout=3, SCENE="00/01")
+
+    def play(hold):
+        (tmp_path / hold).mkdir(exist_ok=True)
+        return game.play(tmp_path / hold, HOLD=hold)
+    try:
+        assert play("good") == ("said good", [])
+        for hold, why in (("bad", "exit 7: said bad"), ("hang", "no end after 3 s"), ("end", "the game ended before the run"), ("late", "the game is over")):
+            with pytest.raises(RuntimeError, match=why):
+                play(hold)
+    finally:
+        game.close()
+    game = shots.Served([sys.executable, str(tmp_path / "fake.py"), "--frames", "1"], tmp_path, timeout=3, SCENE="00/01")
+    try:
+        with pytest.raises(FileNotFoundError):
+            play("no-trace")
+        with pytest.raises(AssertionError):
+            game.play(tmp_path, SCALE=3)                    # only looked at when the game starts
+    finally:
+        game.close()
+
+
+@SCENES
 def test_the_devices(game):
     told = {"pad": {"DEVICE": "pad"}, "key": {"DEVICE": "key"}, "mouse": {"DEVICE": "mouse"}, "none": {}}
     with ThreadPoolExecutor(4) as pool:
@@ -276,11 +365,12 @@ WINDOWS = {f"{place}-{name}-{FITS[fit]}": (fit, place, {"OPTION": f"graphics.sca
            {"1": {"SCALE": 1}, "3": {"SCALE": 3}, "wide": {"SCALE": 1, "SIZE": "1000x600"}, "full": {"FULL": 1}}.items()}
 
 
-def test_window_sizes_and_scaling(game):
+@WINDOW_RUNS
+def test_window_sizes_and_scaling(alone):
     """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read."""
     with ThreadPoolExecutor(6) as pool:
-        runs = dict(zip(WINDOWS, pool.map(lambda k: game(k.replace(":", ""), WINDOWS[k][1], HOLD=f"{START},60-150:{CROSS}", END=155,
-                                                         SHOT_AT="148", **WINDOWS[k][2]), WINDOWS)))
+        runs = dict(zip(WINDOWS, pool.map(lambda k: alone(k.replace(":", ""), WINDOWS[k][1], HOLD=f"{START},60-150:{CROSS}", END=155,
+                                                          SHOT_AT="148", QUICK=1, **WINDOWS[k][2]), WINDOWS)))
     for name, (_, rows, out) in runs.items():
         fit, place, _ = WINDOWS[name]
         files = sorted(out.glob("*-prompt.ppm"))
@@ -315,10 +405,12 @@ def test_window_sizes_and_scaling(game):
         assert contrast >= 4.5, (name, contrast)
 
 
-def test_without_start_nothing_differs(game):
-    """The option on and Start never pressed in the scene: the same memory and the same pictures as with the option off."""
+@SCENES
+def test_without_start_nothing_differs(game, alone):
+    """The option on and Start never pressed in the scene: the same memory and the same pictures as with the option off. The run with the option off
+    has a game start of its own, so this is also the shared start against another one."""
     with ThreadPoolExecutor(2) as pool:
-        runs = list(pool.map(lambda on: game(f"untouched-{int(on)}", on=on, HOLD="", END=1500)[1], (False, True)))
+        runs = [run.result()[1] for run in (pool.submit(alone, "untouched-0", on=False, HOLD="", END=1500), pool.submit(game, "untouched-1", HOLD="", END=1500))]
     assert len(runs[0]) > 1000 and not any(r["drawn"] for run in runs for r in run)
     assert [(r["ram"], r["picture"]) for r in runs[0]] == [(r["ram"], r["picture"]) for r in runs[1]]
 
