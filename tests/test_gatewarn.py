@@ -156,7 +156,7 @@ def test_warn_report_cli(tmp_path, kind, field, rc, extra, ok):
                       f"# rev: {tip}\n# dirty: 0\n# exit: {rc}\n{warning}# ---\nbranchclash: CONFLICT src/a.c with {base}{extra}\n")
     # A textual PASS can itself clear H11. Exercise the retained run separately.
     for claim, rules in [("", ["H11"]), (": PASS", ["U1", "K3"])]:
-        body = f"- {kind}{claim}" + (f" (`.team/{record.name}` exit 0)" if claim else "")
+        body = f"- {kind}{claim} (`.team/{record.name}` exit 0)" if claim else f"- {kind}: retained record"
         report.write_text(f"Worktree: {tmp_path}, branch main, tip {tip}\n# m7-x r1 report\nReview range: {base}..{tip}\n"
                           f"## Checks\n{body}\nTested: {tip}\nSTATUS: DONE\n")
         p = subprocess.run([sys.executable, str(ROOT / "tools/reportlint.py"), str(report), "--brief", str(brief),
