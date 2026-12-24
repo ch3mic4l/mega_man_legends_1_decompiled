@@ -1072,6 +1072,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-evidnamep3a r1: tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md | released |
 | evid-name | m7-evidnamep3afix2 r1: tools/pytestargs.py, tools/checksummary.py, tests/test_filenames.py, tests/test_checksummary.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
 | evid-name | m7-evidnamep3afix3 r1: tools/pytestargs.py, tests/test_filenames.py, docs/commands/reports.md; local test: lane tip (orchestrator) | released |
+| option-pairs | m7-optionpairs20afix3 r1: m7-optionpairs20afix3 r1: `docs/claims.md` (own row), `tools/pc/optionpairs.py`, `tools/pc/optionpairs_observer.c`, `src/pc/features/options/option_checks.yaml`, `config/pc_options_routes.yaml`, `config/pc_options_*.press`, `config/pc_options_*.hands`, `tests/optionpairs_rows.py`, `tests/test_optionpairs.py`, `tests/test_optionrules.py`, `tests/data/optionpairs_mutant.c`, `tests/data/optionpairs_mutant.yaml`, `docs/commands.md`, `docs/commands/pc.md`, `docs/pc-port.md`, `Makefile` (own target) | live |
 
 ## Coordination point: `game_80037534.c`
 
