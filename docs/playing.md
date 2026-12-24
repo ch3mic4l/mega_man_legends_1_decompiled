@@ -24,10 +24,11 @@ After Start the game reads its first files from the disc and has no picture of i
 that time the window shows **Loading...** at the bottom right, in the game's own font (read from your
 disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
 
-At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
-to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
-then shows the player, HUD and Roll's tutorial messages; Z also advances those messages.
-Keep the default controls below in mind: the arrow keys move, and Q/W (L1/R1) turn.
+At the title, press Return (Start) or click, then use the arrow keys to choose New Game and Z (Cross; Space in
+control scheme 2.0) or a click to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
+then shows the player, HUD and Roll's tutorial messages; Z (Space) or a click also advances those messages.
+Keep the default controls below in mind: in scheme 1.0 the arrow keys move, and Q/W (L1/R1) turn; in scheme 2.0
+W/A/S/D move and the mouse aims.
 
 If an X11 launch exits with `X_GLXCreateContext` / `BadValue` on a remote or restricted display,
 try SDL's EGL context path and software renderer:
@@ -267,6 +268,8 @@ binding. Escape and F11 are reserved for the window.
 The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
+The arrow keys move the choice in every menu and question, beside WASD; in play they do nothing. An arrow key you gave to a button is that button
+everywhere, menus included.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
 For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
 In 2.0 with button layout 1, Left and Right still strafe when a swap moves them automatically

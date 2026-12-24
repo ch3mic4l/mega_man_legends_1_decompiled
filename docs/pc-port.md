@@ -1022,6 +1022,7 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 - **OK** follows Cross's key, gamepad button and mouse button until `ok` is bound. The mouse button bound to OK (left by default) counts only if it goes down while a text box or a menu is up.
   There it is Cross in the pad mask too, in both schemes; in 1.0 a mouse button the player gave to a pad button stays that button. One held as play begins or ends does nothing until it is pressed again.
   Presses come from the events of keys, gamepad buttons and mouse buttons, so one shorter than a vblank counts; a trigger bound to OK has no such event and is looked at once a vblank.
+- **Arrow keys in 2.0** (`pc_pad_sdl_menu_arrows`): scheme 2.0 moves with W, A, S and D and binds no arrow key. While a menu or a text box is up an arrow key without a binding is a direction too; one with a binding is that button only, everywhere. One held as play begins or ends counts from its next press.
 - **Without the focus** look and OK are neutral on every pass, and nothing pressed or moved then arrives when the focus is back (a button still held is held, not pressed). The pad bytes do not follow this rule:
   they are 1.0's, a background gamepad included.
 - **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A]. For OK the wheel is counted apart from the pad bytes: only what is turned with the focus,

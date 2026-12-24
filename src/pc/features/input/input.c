@@ -118,6 +118,7 @@ void pc_input_set_screen(PcInputScreen now) {
         forget_look();
     }
     screen = now;
+    pc_pad_sdl_menu_arrows(modern && screen != PC_INPUT_PLAY);
     if (screen == PC_INPUT_PLAY) ok_mouse = false;
     update_capture();
 }
@@ -428,6 +429,7 @@ void pc_input_reset(void) {
 void pc_input_scheme(int enabled) {
     modern = enabled != 0;
     pc_pad_sdl_scheme(enabled);
+    pc_pad_sdl_menu_arrows(modern && screen != PC_INPUT_PLAY);
     pc_input_reset();
     look_mouse = false;
     ok_pad = false;
