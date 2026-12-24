@@ -341,9 +341,11 @@ static int w_covers(const WCase *c, const WPt s[4], int drawn, s32 n, s32 px, s3
 static int w_case(const WCase *c, u32 scale, int wrap, long *covered, int spoil) {
     u32 words[16], n = 0, i;
     WPt s[4];
-    int drawn, bad = 0, said = 0;
+    int drawn, bad = 0, said = 0, first = 1;
     s32 x, y;
-    u16 white = 0;
+    /* the command's colour as VRAM holds it, known here and not taken from a renderer: a polygon that covers no pixel of the
+     * original grid can still cover pixels of the large picture (hunt 55 of the seed 5EEDCAFE at scale 4, a sliver between two rows) */
+    const u16 white = 0x7FFF;
     const u16 *soft;
 
     gpu_soft_set_offset_wrap(wrap);
@@ -370,8 +372,8 @@ static int w_case(const WCase *c, u32 scale, int wrap, long *covered, int spoil)
             u16 got = soft[(size_t)y * VRAM_W + x];
 
             *covered += in;
-            if (in && white == 0) {
-                white = got;
+            if (in && first) {
+                first = 0;
                 if (spoil && !gpu_vk_write_vram((u32)x, (u32)y, 1, 1, &(u16){0x0001})) {
                     return -1;
                 }
@@ -550,11 +552,14 @@ static void w_random(WCase *c, int wrap, int *beyond) {
     }
 }
 
-/* the two commands of the Cardon scene word for word (frames 4895 and 4899 of the run m7-shadowscope20a reported), on a made-up
- * texture and palette, through the harness's judge: no far pixel, every differing pixel judged */
+/* the commands of the Cardon scene word for word (frames 4895 and 4899 of the run m7-shadowscope20a reported; frame 4897, the far
+ * pixel left after the viewport's repair: at (248, 457) the software GPU's v is 21.0015 and takes texel 21, the exact v is 20.986
+ * and the Vulkan GPU takes texel 20, one texel apart), on a made-up texture and palette, through the harness's judge: no far
+ * pixel, every differing pixel judged */
 static int w_textured(u32 scale) {
     static const u32 env[] = {0xE3040000u, 0xE407BD3Fu, 0xE5080000u, 0xE100041Du, 0xE2000000u};
     static const u32 tri[] = {0x24808080u, 0x022600D1u, 0x7E4000FFu, 0x03FF011Eu, 0x001D1FFFu, 0x02F200E6u, 0x000010FFu};
+    static const u32 tri2[] = {0x24808080u, 0x022000D1u, 0x7E4000FFu, 0x03FF011Fu, 0x001D1FFFu, 0x02E800E7u, 0x000010FFu};
     static const u32 quad[] = {0x2C808080u, 0x02DE00E7u, 0x7E4000C0u, 0x02DE0191u, 0x001D00DFu, 0x03FF011Fu, 0x00001FC0u, 0x03FF0250u,
                                0x00001FDFu};
     static u32 up[3 + 64 * 32 / 2];
@@ -581,11 +586,13 @@ static int w_textured(u32 scale) {
         || gpu_vk_gp0(up, 3 + 64 * 32 / 2) != 1 || gpu_soft_gp0(clut, 11) != 1 || gpu_vk_gp0(clut, 11) != 1) {
         return -1;
     }
-    for (k = 0; k < 2; k++) {
-        const u32 *w = k ? quad : tri;
-        u32 n = k ? 9u : 7u, code = w[0] >> 24;
+    for (k = 0; k < 3; k++) {
+        static const char *const names[] = {"triangle 24h", "quad 2Ch", "triangle 24h of frame 4897"};
+        const u32 *w = k == 0 ? tri : k == 1 ? quad : tri2;
+        u32 n = k == 1 ? 9u : 7u, code = w[0] >> 24;
         GpuSoftEnv e;
 
+        memset(&rows[code], 0, sizeof(rows[code]));     /* each command its own figures */
         memcpy(prev, gpu_soft_vram(), sizeof(prev));
         gpu_soft_env(&e);
         if (gpu_soft_gp0(w, n) != 1 || gpu_vk_gp0(w, n) != 1) {
@@ -605,12 +612,12 @@ static int w_textured(u32 scale) {
         }
         if (rows[code].touched == 0 || rows[code].far != 0 || rows[code].tested != rows[code].differ || rows[code].mask != 0) {
             printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, %llu far, %llu without a verdict, %llu mask\n",
-                   k ? "quad 2Ch" : "triangle 24h", (unsigned)scale, (unsigned long long)rows[code].touched,
+                   names[k], (unsigned)scale, (unsigned long long)rows[code].touched,
                    (unsigned long long)rows[code].differ, (unsigned long long)rows[code].far,
                    (unsigned long long)(rows[code].differ - rows[code].tested), (unsigned long long)rows[code].mask);
             return 1;
         }
-        printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, all near, 0 far\n", k ? "quad 2Ch" : "triangle 24h",
+        printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, all near, 0 far\n", names[k],
                (unsigned)scale, (unsigned long long)rows[code].touched, (unsigned long long)rows[code].differ);
     }
     return 0;
