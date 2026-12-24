@@ -402,6 +402,8 @@ def main(argv):
         options = options[:index] + options[index + 2:]
     # m7-buildonce20a: a trial job starts from the one stored build of REV (tools/mjs/built.py)
     built_kind = None
+    if any(option.startswith('--built=') for option in options):
+        raise ValueError('write --built KIND, not --built=KIND')
     if '--built' in options:
         index = options.index('--built')
         if options.count('--built') != 1 or options[index + 1:index + 2] not in [[k] for k in built.RECIPES]:

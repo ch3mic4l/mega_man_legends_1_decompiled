@@ -121,18 +121,24 @@ def settle(tree):
     return True
 
 
-# Ninja goes by file times. A source that CMD puts in with an old time (cp -p, tar, mv) is newer than nothing in the unpacked
-# build, while a build from nothing would compile it. So in a trial job `ninja` is this script: it first gives every tracked
-# file that differs from the stored revision, whatever its time, a new time, once. Git sees a replaced file by its inode data.
+# Ninja goes by file times and by the inputs it knows. A source that CMD puts in with an old time (cp -p, tar, mv) looks older
+# than the unpacked outputs, and a changed build tool, Makefile or config may be no input at all, while a build from nothing
+# would see both. So in a trial job `ninja` is this script: a changed file under SOURCES gets a new time, once, whatever its time
+# is; any other changed tracked file, or a new file among the sources, ends the build loudly.
+SOURCES = ('src/', 'include/', 'docs/', 'tests/')
 NINJA = """#!/bin/bash
 set -eo pipefail
 cd {repo}
-git diff --name-only -z --no-renames --ignore-submodules {rev} -- >{tree}/changed.$$ || {{
-    echo 'MJS GAP: built: git cannot compare the sources; nothing built' >&2; exit 2; }}
+list={tree}/changed.$$
+fail() {{ echo "MJS GAP: built: $1" >&2; rm -f "$list"; exit 2; }}
+git diff --name-only -z --no-renames --ignore-submodules {rev} -- >"$list" || fail 'git cannot compare the sources; nothing built'
 while IFS= read -r -d '' file; do
+    case $file in {sources}) ;; *) fail "$file differs from the stored revision and is no source; submit without --built";; esac
     if [[ -e $file && ! $file -nt {tree}/unpacked ]]; then touch -- "$file"; fi
-done <{tree}/changed.$$
-rm -f {tree}/changed.$$
+done <"$list"
+git ls-files --others --exclude-standard -- src include >"$list" || fail 'git cannot list the sources; nothing built'
+if [[ -s $list ]]; then fail "$(head -n 1 "$list") is a new source; submit without --built"; fi
+rm -f "$list"
 cd "$OLDPWD"
 exec {ninja} "$@"
 """
@@ -144,7 +150,8 @@ def watch_sources(tree, rev):
         raise SystemExit('MJS GAP: built: the checkout differs from its revision; nothing run')
     ninja = shutil.which('ninja')
     (tree / 'path').mkdir()
-    (tree / 'path/ninja').write_text(NINJA.format(repo=tree / 'repo', tree=tree, rev=rev, ninja=ninja))
+    (tree / 'path/ninja').write_text(NINJA.format(repo=tree / 'repo', tree=tree, rev=rev, ninja=ninja,
+                                                sources='|'.join(d + '*' for d in SOURCES)))
     (tree / 'path/ninja').chmod(0o755)
     (tree / 'unpacked').touch()
     os.environ['PATH'] = f'{tree}/path:{os.environ["PATH"]}'
@@ -177,7 +184,7 @@ def pack(name, text):
     t0 = time.monotonic()
     for step in fields['recipe']:
         say('$ ' + step)
-        code = subprocess.run(['bash', '-o', 'pipefail', '-ec', step + ' >"$TMPDIR/built.log" 2>&1 || '
+        code = subprocess.run(['bash', '-o', 'pipefail', '-ec', f'( {step} ) >"$TMPDIR/built.log" 2>&1 || '
                                '{ rc=$?; tail -n 60 "$TMPDIR/built.log"; exit $rc; }']).returncode
         if code:
             raise SystemExit(f'built: the build failed (exit {code}): {step}')

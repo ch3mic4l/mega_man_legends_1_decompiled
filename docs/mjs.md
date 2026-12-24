@@ -325,7 +325,8 @@ done
 
 * KIND: `ps1` (`make`), `pc` (`make`, `make pc`), `vk` (`make`, `make pc-vk-sdk`, `make pc-vk-game`), `san` (`make`, `make pc-san`).
   Keep the make lines in the command: after a good copy they find nothing to do, and they build whatever the command changes in a
-  source, a planted fault included. The command runs in `/var/tmp/mml-built/repo`.
+  file of `src/` or `include/`, a planted fault included. A command that changes a build tool, the Makefile or a config, or adds a
+  source, and then builds ends with `MJS GAP: built: ...`, exit 2: submit it without `--built`. The command runs in `/var/tmp/mml-built/repo`.
 * The first submit finds no build, submits one keyed build job (`mml-built-KIND-REV`) and waits for it before the trial goes out; every
   other submit of that build waits for the same job. Start the loop as a Servbot job or in the background; a broken-off submit is
   repeated with the same line. The trial's MJS key is `KEY-built`.

@@ -22,8 +22,8 @@ GIT = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COM
 NINJA = """builddir = build
 rule cc
   command = echo $out >> build/ran.txt; echo "$$PWD" > $out; cat $in >> $out
-build build/a.o: cc a.c
-build build/b.o: cc b.c
+build build/a.o: cc src/a.c
+build build/b.o: cc src/b.c
 build build/game: cc build/a.o build/b.o
 """
 
@@ -38,8 +38,9 @@ def world(tmp_path):
     src = tmp_path / 'src'
     src.mkdir()
     git(src, 'init', '-q')
-    for name, text in {'a.c': 'one\n', 'b.c': 'two\n', 'spare.c': 'bad\n', 'build.ninja': NINJA, 'Makefile': 'all:\n\tninja\n',
-                       '.gitignore': '/build/\n'}.items():
+    for name, text in {'src/a.c': 'one\n', 'src/b.c': 'two\n', 'src/spare.c': 'bad\n', 'gen.py': '', 'build.ninja': NINJA,
+                       'Makefile': 'all:\n\tninja\n', '.gitignore': '/build/\n'}.items():
+        (src / name).parent.mkdir(exist_ok=True)
         (src / name).write_text(text)
     git(src, 'add', '.')
     git(src, 'commit', '-qm', 'x')
@@ -102,17 +103,18 @@ def test_a_stored_build_is_used_and_changed_sources_are_built_again(world):
     assert 'ran: \n' in out and f'env: {name}' in out
     assert f'game: {world.tree}/repo {world.tree}/repo one {world.tree}/repo two' in out     # the path compiled in is the one it runs at
     # a planted fault in a source reaches the program: only what depends on it is made again
-    code, out, _ = world.use(made, name, 'bash', '-c', 'echo bad > a.c; ' + SHOW[2])
+    code, out, _ = world.use(made, name, 'bash', '-c', 'echo bad > src/a.c; ' + SHOW[2])
     assert code == 0 and 'ran: build/a.o build/game \n' in out and 'bad' in out and 'one' not in out.split('game: ')[1]
 
 
 PUT = {
-    'an editor': 'sed -i s/one/bad/ a.c',
-    'cp -p of an old file': 'echo bad > new; touch -d 2010-01-01 new; cp -p new a.c',
-    "a tar of yesterday's file": 'mkdir d; echo bad > d/a.c; touch -d yesterday d/a.c; tar -C d -cf t.tar a.c; tar xf t.tar',
-    'mv of a file of the revision': 'mv spare.c a.c',
-    'another commit': 'echo bad > a.c; git -c user.name=t -c user.email=t@t commit -qam y; touch -d 2010-01-01 a.c',
-    'after a first make': 'make >/dev/null; echo bad > new; touch -d 2010-01-01 new; mv new a.c',
+    'an editor': 'sed -i s/one/bad/ src/a.c',
+    'cp -p of an old file': 'echo bad > new; touch -d 2010-01-01 new; cp -p new src/a.c',
+    "a tar of yesterday's file": 'mkdir -p d/src; echo bad > d/src/a.c; touch -d yesterday d/src/a.c; '
+                                 'tar -C d -cf t.tar src/a.c; tar xf t.tar',
+    'mv of a file of the revision': 'mv src/spare.c src/a.c',
+    'another commit': 'echo bad > src/a.c; git -c user.name=t -c user.email=t@t commit -qam y; touch -d 2010-01-01 src/a.c',
+    'after a first make': 'make >/dev/null; echo bad > new; touch -d 2010-01-01 new; mv new src/a.c',
 }
 
 
@@ -124,6 +126,14 @@ def test_a_changed_source_is_built_whatever_its_time(world, how):
     code, out, _ = world.use(made, name, 'bash', '-ec', script)
     assert code == 0 and 'built: using' in out and out.split('ready after')[1].split('\n')[1] == '1'
     assert 'bad' in out and 'one' not in out.split('ready after')[1]
+
+
+@pytest.mark.parametrize('change, text', [('echo >> gen.py', 'gen.py differs'), ('echo >> Makefile', 'Makefile differs'),
+                                          ('rm gen.py', 'gen.py differs'), ('echo x > src/new.h', 'src/new.h is a new source')])
+def test_a_change_ninja_may_not_see_ends_the_build(world, change, text):
+    _, _, made, name = world.pack()
+    code, out, _ = world.use(made, name, 'bash', '-ec', change + '; make')
+    assert code == 2 and f'MJS GAP: built: {text}' in out and 'no work to do' not in out
 
 
 def test_a_tree_git_cannot_compare_is_not_built(world):
@@ -218,7 +228,7 @@ def test_a_pack_that_does_not_unpack_ends_the_job(world):
 @pytest.mark.parametrize('recipe, text', [(['make', 'exit 3'], 'the build failed (exit 3): exit 3'),
                                           (['false | cat'], 'the build failed (exit 1)'),
                                           (['true'], 'the build made no files'),
-                                          (['make', 'echo x >> a.c'], 'changed a tracked file')])
+                                          (['make', 'echo x >> src/a.c'], 'changed a tracked file')])
 def test_a_build_that_fails_leaves_no_pack(world, recipe, text):
     code, out, made, _ = world.pack(recipe=recipe)
     assert code != 0 and text in out and not made.exists()
@@ -391,12 +401,12 @@ def test_each_mjs_call_that_fails_is_a_gap(host, broken, text):
 
 
 @pytest.mark.parametrize('what', DAMAGE)
-def test_a_damaged_build_in_the_store_is_removed_and_made_anew(host, what, capsys):
+def test_a_damaged_build_in_the_store_is_removed_and_made_anew(host, what, capfd):
     _, name = host.prepare()
     DAMAGE[what](host.store / name)
     shutil.rmtree(built.JOBS / host.jobs()[0]['id'])             # the builder's own files are long gone
     host.prepare()
-    assert f'REFUSED {name} in the store' in capsys.readouterr().err
+    assert f'REFUSED {name} in the store' in capfd.readouterr().err
     built_entry.check(host.store / name, name)
     assert len(host.jobs()) == 2
 
