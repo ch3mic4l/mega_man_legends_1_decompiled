@@ -12,7 +12,7 @@ typedef struct {
     int16_t input[3];
     uint16_t h;         /* the projection plane's distance (control register H) the corner was projected with; 0: not known. In
                          * the two bytes that were padding: the size and every other field's place are as before. */
-    uint32_t number, projection; /* one-based within one history pass, zero on overflow */
+    uint32_t number, projection; /* one-based within one history pass, zero on overflow and for a corner made from others */
 } PcVertex;
 
 void pc_precise_enable(int on);

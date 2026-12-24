@@ -650,6 +650,13 @@ static void test_device_callback(void) {
     CHECK(s.device == 1 && s.frames_in == 40u * PC_SOUND_VBLANK_FRAMES);
     CHECK(s.frames_device > 0u); /* the callback drained */
     CHECK(s.frames_in == s.frames_device + s.queued_bytes / 4u + s.dropped);
+    pc_audio_set_muted(out, 1); /* Skip cutscene: counted, not played */
+    pc_audio_put(out, lr, PC_SOUND_VBLANK_FRAMES);
+    pc_audio_set_muted(out, 0);
+    pc_audio_put(out, lr, PC_SOUND_VBLANK_FRAMES);
+    s = pc_audio_stats(out);
+    CHECK(s.muted == PC_SOUND_VBLANK_FRAMES && s.frames_in == 42u * PC_SOUND_VBLANK_FRAMES);
+    CHECK(s.frames_in == s.frames_device + s.queued_bytes / 4u + s.dropped + s.muted);
     CHECK(pc_audio_test_drain(out, lr, 1) == 0u); /* a device output has its one consumer already */
     CHECK(pc_audio_close(out, 0) == 0);
     SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);

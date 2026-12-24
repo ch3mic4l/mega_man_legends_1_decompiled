@@ -104,7 +104,7 @@ def test_a_tools_change_selects_the_tools_scanner():
 
 
 def test_a_change_outside_every_scope_selects_no_scanner():
-    paths = ["docs/hard.md", "include/zz_none.h"]
+    paths = ["docs/hard.md", "docs/zz_none.h"]
     assert not any(p.startswith(q) for p in paths for qs in mt.SCANS.values() for q in qs)
     # no scope picks a scanner (the guard file may still name such a path itself: rule b, reason "names ...")
     assert not [r for r in mt.select(paths, real_tests()).values() if r.startswith("scans ")]

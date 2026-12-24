@@ -45,20 +45,20 @@ static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp"}, {.
 
 static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_SCHEME] = {.key = "controls.scheme", .page = PC_OPTION_CONTROLS, .label = "Control scheme", .help = "",
-        CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_MOUSE_SENSITIVITY] = {.key = "controls.mouse_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Mouse sensitivity", .help = "",
-        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_STICK_SENSITIVITY] = {.key = "controls.stick_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Stick sensitivity", .help = "",
-        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
-        TOGGLE, .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
         CHOICE(pictures), .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",
         .kind = PC_OPTION_ACTION, .built = PC_OPTION_LATER},
 
     [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "",
-        CHOICE(displays), .setting = "[game] fullscreen", .built = PC_OPTION_LATER},
+        CHOICE(displays), .setting = "[game] fullscreen", .built = 1},
     [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
         .help = "Takes effect when the game is started again.",
         CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
@@ -80,12 +80,12 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         .help = "3D shapes stop wobbling when the camera turns.",
         TOGGLE, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
-        CHOICE(scalings), .setting = "[display] fit", .built = PC_OPTION_LATER},
+        CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
-        CHOICE(filters), .setting = "[display] filter", .built = PC_OPTION_LATER},
+        CHOICE(filters), .setting = "[display] filter", .built = 1},
 
     [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
-        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_FAST_LOADING] = {.key = "game.fast_loading", .page = PC_OPTION_GAME, .label = "Fast loading",
         .help = "Takes effect at the next load.",
         TOGGLE, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
@@ -95,9 +95,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
 };
 
 static struct {

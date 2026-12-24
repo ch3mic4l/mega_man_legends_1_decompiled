@@ -43,7 +43,9 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-IN_USE = ("game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler", "graphics.steady_models")
+LOOK = ("controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.upscaler", "graphics.steady_models", *ELSEWHERE,
+          *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -82,7 +84,7 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, "-" if key in IN_USE else NOT_BUILT)
+        assert got[key] == (*row, SCHEME if key in LOOK else "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
 
 
@@ -98,7 +100,7 @@ def test_every_feature_reads_as_off_by_default(run, build):
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
-    assert run("set", "game.mash_text=on", "start", "get", "game.mash_text", build="shipped") == [f"0/1 {NOT_BUILT}"]
+    assert run("set", "graphics.renderer=high", "start", "get", "graphics.renderer", build="shipped") == [f"0/1 {NOT_BUILT}"]
 
 
 def test_needs_and_reasons(run):
@@ -263,9 +265,9 @@ def test_command_line_of_the_game(game, run):
                       (["--cd-timing", "off", "--option", "game.fast_loading=on"], "give only one --cd-timing")):
         p = game(*args)
         assert p.returncode == 2 and why in p.stderr
-    p = game("--option", "game.mash_text=on", "--option", "game.play_timer=off", "--chd", "missing.chd")
+    p = game("--option", "graphics.renderer=high", "--option", "game.play_timer=off", "--chd", "missing.chd")
     assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
-        f"pc_game: --option game.mash_text has no effect: {NOT_BUILT}"]
+        f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}"]
 
 
 def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_path):
@@ -300,3 +302,13 @@ def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_p
         assert got[name][0] == fast and got[name][1].count("fast loading: on") == 1, name
     for name in ("no_option", "option_off", "config_on_option_off", "config_on_switch_cpu"):
         assert got[name][0] == default and "fast loading" not in got[name][1], name
+
+
+def test_scheme_and_run_shoot_close_independently(run):
+    scheme, shoot = "controls.scheme", "game.run_and_shoot"
+    both = ("get", scheme, "get", shoot)
+    assert run("start", "set", shoot + "=on", *both, "close", *both,
+               "set", scheme + "=2.0", *both, "close", *both,
+               "set", scheme + "=1.0", "close", *both, build="shipped") == [
+        "0/0 -", "0/1 -", "0/0 -", "1/1 -", "0/1 -", "1/1 -",
+        "1/1 -", "1/1 -", "0/0 -", "1/1 -"]

@@ -10,7 +10,7 @@
  * that moment reaches the game before it has been let go.
  *
  * What the cells say is what the input layer does: pressing an input does what each row showing it says, and nothing else. An input is in one
- * row of its column. OK alone may share: with any button in the mouse column (it counts in menus and text boxes, the button everywhere), and
+ * row of its column. The default 2.0 right click pairs L2 and R2. OK may share: with any button in the mouse column (it counts in menus and text boxes, the button everywhere), and
  * with Cross on the keyboard and the gamepad, which it follows until it has an input of its own.
  *
  * A change writes the lines of the cells it changes. Every other line of the settings file stays as it is, unless the file would then give
@@ -33,7 +33,7 @@ typedef struct {
 /* Takes the bindings of the settings and puts them into force. A bad value, and an input two rows ask for, take the default with a line on
  * stderr. Changes go into `config`; NULL (a developer run) keeps none. `path` is 2.0's settings file. */
 void pc_bindings_start(PcUserConfig *config, const char *path);
-/* The mouse's defaults follow the control scheme: call it when the scheme has changed. */
+/* The keyboard and mouse defaults follow the control scheme: call it when the scheme has changed. */
 void pc_bindings_refresh(void);
 /* Writes the changes, through pc_user_config_save. 0, or -1 with a message; the changes then stay in force and the next call tries again. */
 int pc_bindings_save(char *err, size_t size);

@@ -13,6 +13,7 @@
 #include "gte_state.h"
 #include "runtime.h"
 #if __has_include("../features/precise/record.h")
+#include "../features/interp/history.h"
 #include "../features/precise/record.h"
 #include "pc_hooks.h"
 #include <time.h>
@@ -1486,7 +1487,8 @@ static void test_packet_records(void) {
     PC_HOOK(precise_splice, p + ++evaluated);
     PC_HOOK(precise_reflect, p + ++evaluated, &c);
     EQ(evaluated, 0);
-    pc_precise_enable(1);
+    EQ(pc_history_enable(true), 1);     /* the record goes on with it; its samples number the projected corners */
+    pc_history_begin();
     /* Half-pixel inputs (-2.5,1.5), (4.5,5.5) and (1.5,3.5). */
     p[2] = 0x1fffd;
     p[4] = 0x10004;
@@ -1500,10 +1502,14 @@ static void test_packet_records(void) {
     pc_hook_precise_store(13, p + 8, p[8]);
     pc_hook_precise_store(14, &c, c);
     PC_HOOK(precise_splice, p);
+    EQ(pc_precise_lookup(p + 2, p[2], &v), 1);
+    EQ(v.projection == 1 && v.number == 1 && v.input[0] == 5, 1);
     EQ(pc_precise_lookup(p + 4, p[4], &v), 1);
     EQ(v.x == 4.5 && v.y == 1.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     EQ(pc_precise_lookup(p + 6, p[6], &v), 1);
     EQ(v.x == -2.5 && v.y == 5.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     EQ(memcmp(saved, p, sizeof p), 0);
     p[4] = p[8];
     pc_hook_precise_store(13, p + 4, p[4]);
@@ -1512,12 +1518,14 @@ static void test_packet_records(void) {
     PC_HOOK(precise_reflect, p, &c);
     EQ(pc_precise_lookup(p + 6, p[6], &v), 1);
     EQ(v.x == -1.5 && v.y == 1.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     EQ(pc_precise_lookup(p + 8, p[8], &v), 1);
     EQ(v.x == 5.5 && v.y == 5.5 && v.view[2] == 512, 1);
+    EQ(v.projection | v.number | (unsigned)v.input[0], 0);
     c++;
     PC_HOOK(precise_reflect, p, &c);
     EQ(pc_precise_lookup(p + 8, p[8], &v), 0);
-    pc_precise_enable(0);
+    pc_history_enable(false);
 }
 
 static void test_record(void) {

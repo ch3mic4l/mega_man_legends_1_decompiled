@@ -170,6 +170,13 @@ void pc_precise_copy(const void *dst, const void *src) {
     replace(dst, live && packed(src) == word ? &v : NULL);
 }
 
+/* A corner made from two others was never projected itself: it must not
+ * name one of their samples in the draw history (../interp/history.h). */
+static void unnamed(PcVertex *v) {
+    v->number = v->projection = 0;
+    memset(v->input, 0, sizeof v->input);
+}
+
 /* FT4 corners are eight bytes apart. The two diagonal projections share
  * depth. Take both screen and view components from the corresponding axis. */
 void pc_precise_splice(const void *packet) {
@@ -189,6 +196,7 @@ void pc_precise_splice(const void *packet) {
         v.x = x->x;
         v.view[0] = x->view[0];
         v.screen = (v.screen & 0xffff0000u) | (x->screen & 0xffff);
+        unnamed(&v);
         replace(dst, packed(dst) == v.screen ? &v : NULL);
     }
 }
@@ -212,6 +220,7 @@ void pc_precise_reflect(const void *packet, const void *centre) {
             a.view[k] = 2 * c.view[k] - a.view[k];
         a.screen = ((2 * c.screen - a.screen) & 0xffff) |
                    ((2 * (c.screen >> 16) - (a.screen >> 16)) << 16);
+        unnamed(&a);
         replace(dst, packed(dst) == a.screen ? &a : NULL);
     }
 }

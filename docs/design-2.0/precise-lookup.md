@@ -124,6 +124,10 @@ A run without a picture (no window, no dump) has no GPU: its report says `precis
 
 ## Counts per stage, beside P1's
 
+This is the count before P5. Since the hand-made corners report themselves (P5, joined in m7-precisejoin20a) `stages`
+judges by P5's own table (`gte-record.md`, "Continue sweep after P5"): exact corners, all corners and the whole-pixel
+corners by group, per stage. The table below is kept as the record of what the lookup found without P5.
+
 `precise_check.py stages --stages 0-30 --frames 12000` (MJS 261222-125003-6e8863 at 5df4144e96; the same Continue
 routes and frame count as P1's first sample, whose table the tool parses from `gte-record.md`). **Every row is P1's:
 the same hits, the same corners, the same miss groups, in all 31 stages; no difference to explain.** P1 counted at the
@@ -235,7 +239,7 @@ the game around it.
 
 A check that cannot judge fails. `precise_check.py`'s header lists each way a run could leave something out (a run
 that stops early, a log without trace lines, a GPU that heard nothing, a lookup that looked nothing up, an "off" run
-that counted, a missing picture or hash chain, a table that overflowed, a stage without its line, P1's table not
-found, a Vulkan run that was not on its renderer from its first line to its last); `tests/test_precise_check.py` has a
+that counted, a missing picture or hash chain, a table that overflowed, a stage without its line, P1's or P5's table
+not found or not agreeing, a Vulkan run that was not on its renderer from its first line to its last); `tests/test_precise_check.py` has a
 test for each. `tests/test_pc_precise.py` builds mutants of the sources
 and requires each to fail, and requires every kind of polygon class to have occurred in the random streams.

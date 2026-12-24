@@ -224,6 +224,18 @@ def test_an_empty_layer_does_no_work(program, tmp_path):
     assert counts["cleared"]["destroys"] == n + 1 and counts["cleared"]["textures"] == 1
 
 
+def test_layers_lie_in_their_order_and_a_full_picture_loses_the_lowest(tmp_path):
+    """The slots of overlay.h: the checks are in tests/pc_overlay_layers.c."""
+    program = build_program("tests/pc_overlay_layers.c", tmp_path / "layers",
+                            ["SDL_RenderTexture", "SDL_SetRenderLogicalPresentation", "SDL_RenderPresent", "pc_overlay_font_read"])
+    p = subprocess.run([program], env=DUMMY, capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0 and p.stdout.splitlines() == ["pairs 6", "pc-overlay-layers: PASS"], p.stdout + p.stderr
+    before, after = p.stderr.split("now too much\n")
+    assert before.startswith("pc_game: video=") and before.count("\n") == 1        # the window's own line, and nothing about a full picture
+    assert after == ("pc_game: the overlay is full (64 elements, 1024 letters): the end of the play timer and anything below it is left out\n")
+    # once, though six pictures were too full
+
+
 def ppm(path, w, h, data):
     path.write_bytes(b"P6\n%d %d\n255\n" % (w, h) + bytes(data))
 
@@ -561,7 +573,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (p % 100 == 0 || (Card_screen_work.active && *label != '-'))
         printf("timer %u %u.%u stage=%u card=%u.%d.%d.%d cursor=%d font=%d %s\n", p, Game_work[0], Game_work[1], Game_work[0x50],
                Card_screen_work.active, Card_screen_work.state, Card_screen_work.sub, Card_screen_work.step,
-               Moji_work[2].b71, layer && layer->font->from_game, label);
+               Moji_work[2].b71, layer && layer->count > 1 && layer->item[1].look.font && layer->item[1].look.font->from_game, label);
     if (samples) {
         char token[32];
         snprintf(token, sizeof(token), ",%u,", p);

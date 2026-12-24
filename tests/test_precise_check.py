@@ -136,15 +136,40 @@ def test_a_document_without_the_table_fails():
         pck.p1_sample("## First sample\n\n| 0 | 5 | 10 | 2C |\n| 1 | — | 0 | no sample |\n\n## Next\n| 2 | 1 | 2 | 2C |\n")
 
 
+def test_p5s_table_is_read_from_the_document():
+    p5 = pck.p5_sample((ROOT / pck.P1_DOC).read_text())
+    assert p5[0] == (11866887, 12602475, {"24h": 0, "28h": 48152, "2Ch": 618816, "38h": 68620})      # its own "after" column
+    assert p5[4] == (3567213, 3845533, {"24h": 0, "28h": 0, "2Ch": 278320, "38h": 0})                # "=": as before P5
+    assert p5[20][0] == 6729942 and p5[10] == (None, 0, {}) and p5[17] == (None, 0, {})
+
+
+@pytest.mark.parametrize("old, new, word", [
+    ("### Continue sweep after P5", "### Another sweep", "no section `Continue sweep after P5`"),
+    ("| 6 | 24589452 | 2042712 | 24588972 |", "| 6 | 24589452 | 2042712 | 24588971 |", "stage 6: 24588971 exact"),
+    ("| 6 | 24589452 | 2042712 | 24588972 |", "| 6 | 24589452 | 2042711 | 24588972 |", "stage 6: before P5 2042711"),
+    ("| 7 | 3866285 | 3504001 | = |", "| 7 | 3866285 | 3504001 | ? |", "has 30 rows"),
+    ("| 10 | 0 | — | — | no sample | — |", "| 10 | 4 | 0 | 4 | 0/0/4/0 | 0/0/0/0 |", "before P5 0 of 4"),
+])
+def test_a_p5_table_that_cannot_be_trusted_fails(old, new, word):
+    text = (ROOT / pck.P1_DOC).read_text()
+    assert text.count(old) == 1
+    with pytest.raises(pck.Fail) as e:
+        pck.p5_sample(text.replace(old, new))
+    assert word in str(e.value)
+
+
 def test_a_stage_row_is_equal_different_or_a_failure():
     c = pck.counts(REPORT)
-    assert pck.stage_row(3, (60, 100, "24 2C"), c)[0] == "equal"
-    verdict, text = pck.stage_row(3, (61, 104, "24 2C"), c)
+    groups = {"24h": 10, "28h": 0, "2Ch": 30, "38h": 0}
+    assert pck.stage_row(3, (60, 100, groups), c)[0] == "equal"
+    verdict, text = pck.stage_row(3, (61, 104, groups), c)
     assert verdict == "DIFFERENT" and "exact -1, corners -4" in text
-    assert pck.stage_row(4, (60, 100, "2C"), c)[0] == "FAIL"            # P1 has the stage, the run has no line for it
-    assert pck.stage_row(4, (None, 0, "no sample"), c)[0] == "equal"
-    assert pck.stage_row(3, (None, 0, "no sample"), c)[0] == "DIFFERENT"
-    assert pck.stage_row(3, (60, 100, "2C"), None)[0] == "FAIL"
+    verdict, text = pck.stage_row(3, (60, 100, {"24h": 0, "28h": 10, "2Ch": 30, "38h": 0}), c)      # the same sums, another group
+    assert verdict == "DIFFERENT" and "P5's whole-pixel corners 28:10 2C:30" in text
+    assert pck.stage_row(4, (60, 100, groups), c)[0] == "FAIL"            # P5 has the stage, the run has no line for it
+    assert pck.stage_row(4, (None, 0, {}), c)[0] == "equal"
+    assert pck.stage_row(3, (None, 0, {}), c)[0] == "DIFFERENT"
+    assert pck.stage_row(3, (60, 100, groups), None)[0] == "FAIL"
 
 
 def test_a_case_is_a_route_and_a_seed():

@@ -3,10 +3,13 @@
  *
  *     Pressing an input holds exactly the buttons whose cells show it, and OK when OK's cell shows it.
  *
+ * Scheme twin: after a trip to the other scheme and back, the same sequence of key downs and ups gives
+ * identical pad and OK states on every pass and every cell is unchanged. Nothing is held at the switch.
+ *
  * What a cell shows is read from its text alone, never from the model's table.
  *
  *     pc_bindings random SEED STEPS | cases | load | names | twin SEED PASSES [start] | one-change |
- *     press FILE... | edits SEED FILE...
+ *     scheme | press FILE... | edits SEED FILE...
  *
  * `press` tells for each settings file which inputs press each button, by pressing them all; the caller compares that with the launcher's
  * window. `edits` changes each file in the launcher's way and in the page's, in turns, and checks what each leaves in the file.
@@ -216,9 +219,11 @@ static void check_input(const Page *page, PcBindColumn column, int input, const 
     frame();
     CHECK(mask == (u16)want, "%s: %s gives %04x, the page says %04x", when, text, mask, (u16)want);
     CHECK(!pc_input_ok_held() == !(want & PC_INPUT_OK_BIT), "%s: %s gives ok %d", when, text, pc_input_ok_held());
+    CHECK(pc_input_ok_bits() == (want & PC_INPUT_OK_BIT ? (u16)want : 0), "%s: %s: OK puts %04x into the mask", when, text, pc_input_ok_bits());
     put(column, input, 0);
     for (i = 0; i < (input >= WHEEL_UP && column == PC_BIND_MOUSE ? 2 * PC_INPUT_WHEEL_VBLANKS + PC_BIND_WHEEL_QUIET : 1); i++) frame();
     CHECK(mask == 0 && !pc_input_ok_held(), "%s: after %s: mask %04x", when, text, mask);
+    CHECK(pc_input_ok_bits() == 0, "%s: after %s: OK still puts %04x", when, text, pc_input_ok_bits());
 }
 
 static void check_all(const char *when) {
@@ -258,6 +263,9 @@ static void check_rules(const Page *page, const char *when) {
     for (column = 0; column < PC_BIND_COLUMNS; column++) {
         for (a = 0; a < pc_bindings_rows(); a++) {
             for (b = 0; b < a; b++) {
+                if (column == PC_BIND_MOUSE && pc_option(PC_OPT_SCHEME) && a == row_named("r2") && b == row_named("l2") &&
+                    !strcmp(page->text[a][column], "Right button") && !strcmp(page->text[b][column], "Right button") &&
+                    !config.mouse[9][0] && !config.mouse[8][0]) continue;
                 if (a == ok && (column == PC_BIND_MOUSE || b == cross)) continue;
                 CHECK(!page->text[a][column][0] || strcmp(page->text[a][column], page->text[b][column]) != 0, "%s: %s twice", when,
                       page->text[a][column]);
@@ -719,6 +727,7 @@ static void load_file(const char *path) {
     }
     pc_option_set(PC_OPT_SCHEME, config.options[PC_OPT_SCHEME]);
     pc_option_moment(PC_OPTION_ON_CLOSE);
+    pc_input_scheme(pc_option(PC_OPT_SCHEME));
 }
 
 static const char *settings_name(PcBindColumn column, int input) {
@@ -982,6 +991,108 @@ static void edits(uint32_t seed, int count, char **files) {
     printf("lines kept=%lu needed=%lu\n", kept_lines, needed_lines);
 }
 
+static void select_scheme(int modern) {
+    CHECK(pc_option_set(PC_OPT_SCHEME, modern) == 0, "cannot set scheme");
+    pc_option_moment(PC_OPTION_ON_CLOSE);
+    CHECK(pc_option(PC_OPT_SCHEME) == modern, "scheme %d not applied", modern);
+    pc_input_scheme(modern);
+    pc_bindings_refresh();
+    frame();
+}
+
+static void scheme_pass(const char *when) {
+    static Page page;
+    u32 bits = 0;
+    read_page(&page);
+    for (int row = 0; row < pc_bindings_rows(); row++) bits |= pc_bindings_bit(row);
+    CHECK(bits == 0x1ffff && pc_bindings_rows() == 17, "%s: incomplete rows %x", when, bits);
+    check_rules(&page, when);
+    for (int key = 1; key < SDL_SCANCODE_COUNT; key++) check_input(&page, PC_BIND_KEYBOARD, key, when);
+    check_input(&page, PC_BIND_MOUSE, SDL_BUTTON_RIGHT, when);
+    check_input(&page, PC_BIND_MOUSE, SDL_BUTTON_MIDDLE, when);
+    put(PC_BIND_MOUSE, SDL_BUTTON_LEFT, 1);
+    frame();
+    CHECK(mask == (pc_option(PC_OPT_SCHEME) ? PC_PAD_CROSS : 0) && pc_input_ok_held(), "%s: menu click %04x", when, mask);
+    put(PC_BIND_MOUSE, SDL_BUTTON_LEFT, 0);
+    frame();
+}
+
+static void schemes(void) {
+    static const char *const rows[] = {"ok", "ok", "ok", "l3", "r3", "r1"};
+    static const char *const keys[] = {"Space", "E", "F", "E", "E", "E"};
+    static Shown before, after;
+    static PcUserConfig original, saved;
+    original = config;
+    for (int i = 0; i < 6; i++) {
+        config = original;
+        strcpy(line_of(&config, row_named(rows[i]), PC_BIND_KEYBOARD), keys[i]);
+        if (i == 5) strcpy(line_of(&config, row_named("square"), PC_BIND_KEYBOARD), "W");
+        select_scheme(0);
+        read_shown(&before);
+        scheme_pass("before");
+        select_scheme(1);
+        SHOWS("cross", PC_BIND_KEYBOARD, "Space");
+        SHOWS("ok", PC_BIND_KEYBOARD, "Space");
+        SHOWS("triangle", PC_BIND_KEYBOARD, i == 5 ? "4" : "E");
+        SHOWS("square", PC_BIND_KEYBOARD, i == 5 ? "W" : "F");
+        SHOWS("up", PC_BIND_KEYBOARD, i == 5 ? "F" : "W");
+        SHOWS("r1", PC_BIND_KEYBOARD, i == 5 ? "E" : "4");
+        SHOWS("l2", PC_BIND_MOUSE, "Right button");
+        SHOWS("r2", PC_BIND_MOUSE, "Right button");
+        scheme_pass("modern");
+        select_scheme(0);
+        read_shown(&after);
+        CHECK(!memcmp(&before, &after, sizeof(before)), "%s=%s changed on return", rows[i], keys[i]);
+        scheme_pass("return");
+        printf("round trip %s=%s failures=%d\n", rows[i], keys[i], failures);
+    }
+    config = original;
+    strcpy(config.mouse[9], "none");
+    select_scheme(1);
+    SHOWS("r2", PC_BIND_MOUSE, "");
+    scheme_pass("R2 cleared");
+    config = original;
+    strcpy(config.mouse[8], "middle");
+    select_scheme(1);
+    SHOWS("r2", PC_BIND_MOUSE, "");
+    scheme_pass("L2 moved");
+    config = original;
+    select_scheme(0);
+    rng = 20261222;
+    int switches = 0, changes_done = 0;
+    for (int step = 1; step <= 500 && !failures; step++) {
+        char when[64], label[32];
+        snprintf(when, sizeof(when), "seed 20261222 step %d", step);
+        if (!rnd(4)) {
+            select_scheme(!pc_option(PC_OPT_SCHEME));
+            switches++;
+        } else {
+            read_shown(&before);
+            int attempts = 0;
+            do {
+                CHECK(++attempts <= 100, "%s: no edit accepted", when);
+                int row = (int)rnd(17);
+                pc_bindings_label(row, label, sizeof(label));
+                bind(label, PC_BIND_KEYBOARD, SDL_SCANCODE_A + (int)rnd(26));
+                if (pc_bindings_pass() == PC_BINDINGS_CONFLICT) pc_bindings_answer(1);
+                read_shown(&after);
+            } while (!failures && !memcmp(&before, &after, sizeof(before)));
+            changes_done++;
+        }
+        int modern = pc_option(PC_OPT_SCHEME);
+        saved = config;
+        read_shown(&before);
+        scheme_pass(when);
+        select_scheme(!modern);
+        select_scheme(modern);
+        read_shown(&after);
+        CHECK(!memcmp(&before, &after, sizeof(before)) && !memcmp(&saved, &config, sizeof(saved)), "%s: round trip changed settings", when);
+        scheme_pass(when);
+    }
+    CHECK(changes_done + switches == 500 && switches && changes_done, "incomplete sequence");
+    printf("seed 20261222 edits %d switches %d\n", changes_done, switches);
+}
+
 int main(int argc, char **argv) {
     const char *mode = argc > 1 ? argv[1] : "";
     char err[512];
@@ -1003,7 +1114,9 @@ int main(int argc, char **argv) {
         return 0;
     }
     load();
-    if (strcmp(mode, "random") == 0) {
+    if (strcmp(mode, "scheme") == 0) {
+        schemes();
+    } else if (strcmp(mode, "random") == 0) {
         random_run((uint32_t)atoi(argv[2]), atoi(argv[3]));
     } else if (strcmp(mode, "cases") == 0) {
         cases();

@@ -203,6 +203,7 @@ int p5_test(const char *mode) {
     enum { REC = 0x120000, PRIM = 0x121000, OT = 0x130000, TRIALS = 512 };
     for (int i = 0; i < 3; i++)
         if (!strcmp(mode, names[i])) p5_fault = i;
+    if (!strcmp(mode, "view")) p5_fault = 3;    /* the splice keeps the packet word and spoils the record's depth */
     if (p5_fault < 0 && strcmp(mode, "all")) return 2;
     pc_precise_enable(1);
     for (int writer = 0; writer < 3; writer++) {

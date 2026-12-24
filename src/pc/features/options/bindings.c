@@ -94,7 +94,7 @@ static int normal(int row, PcBindColumn column, int n) {
         if (pc_bind_row(row) == PC_PAD_SQUARE) return pc_bind_input(PC_BIND_MOUSE, "left");
         if (pc_bind_row(row) == PC_PAD_L2) return pc_bind_input(PC_BIND_MOUSE, "right");
     }
-    return pc_bind_default(column, pc_bind_row(row), n);
+    return pc_bind_default(column, pc_bind_row(row), n, scheme_2());
 }
 
 /* The n-th input of a cell; OK's own only, not the one it follows. */
@@ -138,6 +138,7 @@ static void tidy(Table *t) {
         for (row = 0; row < rows; row++) {
             Cell *c = &t->cell[row][column];
 
+            if (column == PC_BIND_MOUSE && pc_bind_row(row) == PC_PAD_R2 && scheme_2()) continue;
             if (!is_ok(row) && c->own && c->input == normal(row, column, 0) && normal(row, column, 1) == PC_BIND_NONE) c->own = 0;
         }
         if (column != PC_BIND_MOUSE && t->cell[ok][column].own && has(t, cross, column, t->cell[ok][column].input)) t->cell[ok][column].own = 0;
@@ -267,16 +268,23 @@ static const char *cell_name(const Table *t, int row, PcBindColumn column) {
     return c->own ? pc_bind_name(column, c->input) : "";
 }
 
+/* Right click also enters the stance needed for lock-on. L2 owns the
+ * button for swaps. Giving either row a different binding breaks the pair. */
+static int paired(const Table *t, int row, PcBindColumn column) {
+    return column == PC_BIND_MOUSE && pc_bind_row(row) == PC_PAD_R2 && scheme_2() &&
+           !t->cell[row][column].own && !t->cell[row_of(PC_PAD_L2)][column].own;
+}
+
 static void put_into_force(void) {
     int row, column, rows = pc_bindings_rows();
 
     for (row = 0; row < rows; row++) {
         for (column = 0; column < PC_BIND_COLUMNS; column++) {
             const char *name = cell_name(&table, row, (PcBindColumn)column);
-            int input = normal(row, (PcBindColumn)column, 0);
-
-            /* a default that is this file's, not the input layer's */
-            if (*name == 0 && input != pc_bind_default((PcBindColumn)column, pc_bind_row(row), 0)) name = pc_bind_name((PcBindColumn)column, input);
+            if (column == PC_BIND_MOUSE && !*name && !is_ok(row)) {
+                int input = paired(&table, row, column) ? row_of(PC_PAD_L2) : row;
+                name = pc_bind_name(PC_BIND_MOUSE, normal(input, PC_BIND_MOUSE, 0));
+            }
             pc_bind_apply((PcBindColumn)column, pc_bind_row(row), name);
         }
     }
@@ -324,9 +332,9 @@ void pc_bindings_start(PcUserConfig *settings, const char *path) {
 }
 
 void pc_bindings_refresh(void) {
+    if (in_launcher || config == NULL) return;
     pc_bindings_cancel();
-    if (config != NULL) load();
-    else put_into_force();
+    load();
     pc_bind_let_go();
 }
 
@@ -400,6 +408,8 @@ void pc_bindings_cell(int row, PcBindColumn column, PcBindingCell *cell) {
     cell->is_default = !table.cell[row][column].own;
     cell->follows = is_ok(row) && column != PC_BIND_MOUSE && cell->is_default;
     if (is_ok(row) && column != PC_BIND_MOUSE) usual = row_of(PC_PAD_CROSS);
+    if (paired(&table, row, column)) shown = row_of(PC_PAD_L2);
+    if (paired(&defaults, row, column)) usual = row_of(PC_PAD_L2);
     if (cell->follows) shown = usual;
     inputs_text(&table, shown, column, cell->text, sizeof(cell->text));
     if (is_ok(row) && column == PC_BIND_MOUSE && cell->is_default) {    /* until it is changed, Cross's button is OK too */
@@ -412,7 +422,7 @@ void pc_bindings_cell(int row, PcBindColumn column, PcBindingCell *cell) {
         }
     }
     /* OK's default is to follow Cross, whatever Cross has now */
-    inputs_text(usual != row ? &table : &defaults, usual, column, cell->normal, sizeof(cell->normal));
+    inputs_text(is_ok(row) && usual != row ? &table : &defaults, usual, column, cell->normal, sizeof(cell->normal));
 }
 
 const char *pc_bindings_message(void) {

@@ -677,7 +677,7 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h,
         }
     }
     if (p->vram_made != made) {
-        bind_picture(p, p->vram_set, view, VK_IMAGE_LAYOUT_GENERAL);
+        bind_picture(p, p->vram_set, view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         p->vram_made = made;
     }
     if (!from_vram(p, x, y, scale)) {

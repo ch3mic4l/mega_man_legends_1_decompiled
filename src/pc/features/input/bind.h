@@ -14,7 +14,7 @@ typedef enum { PC_BIND_KEYBOARD, PC_BIND_MOUSE, PC_BIND_GAMEPAD, PC_BIND_COLUMNS
 u32 pc_bind_row(int index);
 /* The n-th input a row has by default; PC_BIND_NONE past the last (START has two keys). OK has the left mouse button and, on the keyboard and
  * the gamepad, none of its own: it follows Cross. */
-int pc_bind_default(PcBindColumn column, u32 bit, int n);
+int pc_bind_default(PcBindColumn column, u32 bit, int n, int modern);
 /* An input by its name, PC_BIND_NONE for "none"; -1 when there is none of this name. */
 int pc_bind_input(PcBindColumn column, const char *name);
 /* The name; "" for an input that has none it could be saved by. */

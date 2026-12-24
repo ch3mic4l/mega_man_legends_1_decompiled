@@ -39,6 +39,9 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
 PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
 /* Desktop fullscreen; 0, or -1 with SDL's error. F11 toggles this at run time. */
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size);
+int pc_video_fullscreen(const PcVideo *v);
+/* How the picture fills the window and how it is enlarged, from the next picture on. */
+void pc_video_set_picture(PcVideo *v, PcUserFit fit, PcUserFilter filter);
 /* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask or PC_INPUT_OK_BIT. Before opening the window. */
 int pc_video_bind(int gamepad, u32 bit, const char *name);
 
@@ -83,6 +86,10 @@ void pc_video_scale_keys(void (*step)(int delta));
  * present; NULL when nothing was kept (no Vulkan presenter, or nothing shown yet). */
 void pc_video_keep_shown(int on);
 const u8 *pc_video_shown(PcVideo *v, u32 *w, u32 *h);
+
+/* While on, a present neither waits for its deadline nor counts against the 60 Hz schedule, which starts anew when this goes off, and a
+ * present less than a 30th of a second after the last one shows nothing (0 all the same). For Skip cutscene (features/skip/). */
+void pc_video_set_unpaced(PcVideo *v, int on);
 
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */

@@ -204,10 +204,10 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-25 rows, 40 calls. A call the list does not have fails the test, and so does any listed call of a function that
+25 rows, 38 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
-none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch: 25 calls in
-6 files, among them the Psy-Q HLE and the frontend, and the picture of `--dump-gpu-at`, which now starts from the renderer
+none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
+Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
 that draws.)
 
 | Where (`file:lines`) | Call | Class |
@@ -228,11 +228,12 @@ that draws.)
 | `src/pc/features/renderer_opt.c:51` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:52` | `vkback_stop` | through the switch |
 | `src/pc/features/steady_models.c:249` | `vkback_exact_counts` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:361, 401` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:379, 430` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:269` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:150` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:178, 306, 387` | `gpu_soft_env` | state the software GPU keeps in every mode |
-| `src/pc/gpu/fbcensus.c:505, 515` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:674, 684` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:143` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:142` | `gpu_soft_env` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
@@ -243,8 +244,8 @@ The three classes:
 - **through the switch**: the calls above. `renderer_opt.c` starts and stops the Vulkan back end once, to ask whether this
   system has a device (the greyed row), only while the original renderer runs.
 - **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
-  and the display state; no pixel), `--dump-gpu-at` (the tap, the environment, the display state; its starting VRAM comes
-  from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+  and the display state; no pixel), `--precise-trace` (the observer: the input words; no pixel), `--dump-gpu-at` (the tap, the
+  environment, the display state; its starting VRAM comes from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
 - **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
   (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
   `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:
@@ -272,14 +273,16 @@ instead of each pixel, a box instead of the pixels drawn, a write made when the 
 The list of every such place, collected by one rule that a test applies to the tree (`tests/test_sink_wiring.py`,
 `test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed`): every function of `gpu_select.c` whose body
 names a `Box`, a `Span` or a `Patch`, a `TOL_*` number, `PATCHES`, a `JOURNAL_*` number, `s.every`, `j_big`,
-`patch_lost`, `patches_late`, `pixels_carried` or `pixels_stray`. The rule gives 28 functions. "Exact" means the
+`patch_lost`, `patches_late`, `pixels_carried`, `pixels_stray` or `ends_unread`. The rule gives 29 functions. The test's reader
+knows file scope by the braces, not by the column a line starts in, and fails (`unparsed`) on anything there that it
+cannot name (m7-sinkmerge20afix3). "Exact" means the
 decision is the one the pixels (or the input's order) give; anything else says why no wrong pixel is called fine by it.
 
 | Function | Decides by | Exact, or why it is safe |
 |---|---|---|
-| `span_add` | the union of the boxes of a call's commands | safe: it only makes the compared box larger; a pixel that differs outside it is found at the next compared frame (`compare_carried`: stray, no verdict) |
+| `span_add` | the union of the boxes of a call's commands | safe: it only makes the compared box larger; a pixel that differs outside it is found when its compared frame ends (`frame_end`: stray, no verdict) |
 | `span_rect` | a fill's, copy's or upload's rectangle; one that wraps is the whole VRAM | exact for a rectangle, a superset for a wrap |
-| `span_clip` | the vertices' box, moved by the offset, cut to the drawing area | safe: a superset of what the software GPU draws (it draws no pixel outside it), used only to bound what is read |
+| `span_clip` | the vertices' box, cut to the drawing area: a rectangle's corner moved by the offset; a polygon's or line's vertices each with the offset and the sum wrapped to 11 signed bits, as both renderers wrap it (`gpu_soft.c`, R14) | safe: a superset of what the software GPU draws (it draws no pixel outside it), used only to bound what is read. Until m7-sinkmerge20afix3 the sums were not wrapped: the box of a polygon with a vertex past 1023 lay where nothing was drawn (the town replay at `shadow:15`: 346 pixels of one ground quad in frame 6645, found once the leftover was asked at the frame's end); control `sampled_wrapped`, mutant `box-without-the-wrap` |
 | `command_span` | the three above, per command | as above |
 | `span_box` | the box cut to the VRAM | exact |
 | `watch_command` | whether a primitive's box reaches the watched corner: only whether to ask `watch_exact`; a fill, a copy and an upload by their rectangle | exact: no pixel of a primitive lies outside its box, and the original renderer reports fills, copies and uploads by the same rectangle |
@@ -290,16 +293,17 @@ decision is the one the pixels (or the input's order) give; anything else says w
 | `journal_start`, `journal_add`, `vulkan_call` | a count: the journal's size (`j_big`) | exact: a full journal has the picture read back and starts again; a call larger than the journal has it read back right after the call; no input is lost (cases `streams`, `cuts`) |
 | `journal_patch` | a count: the room kept for a call's patches (4,096 words) | exact while it fits (the button pictures: 184 words a call). The stated limit above: a larger write is not journalled and the picture is read back after the call, so only a failure inside that very call loses it |
 | `journal_replay` | the place (`at`) of each patch in its call | exact |
-| `fall_back`, `gpu_select_set_mode` | they clear the patches and the counts | exact: nothing is pending between two calls |
+| `fall_back`, `gpu_select_set_mode` | they clear the patches and the counts | exact: nothing is pending between two calls. A failure that ends shadow mode in a compared frame counts that frame as `ends_unread` (its leftover was never asked): no verdict |
 | `judge`, `box_get` | the box, as the part of the software VRAM to draw in and put back | exact: the polygon draws nowhere else |
 | `tex_step`, `row_outside` | the numbers of the tolerance (`TOL_*`) | the reference test's rule and numbers (`vkcmp.c`): each differing pixel near or far, then the share; `tests/test_sink_wiring.py` holds the two files' numbers equal |
 | `compare` | the box of the call; whether the call can be judged | safe: outside the box see `span_add`; a call that cannot be judged has its differing pixels counted as not judged (no verdict) |
-| `compare_carried` | a count of pixels that differ at the start of a compared frame, then put right | after a compared frame: stray, no verdict. After frames that were not compared: `carried`, printed and not part of the verdict. That is the sampling `shadow:N` asks for: only every N-th frame is judged, and the line says so; `shadow:1` judges every frame |
+| `compare_carried` | a count of pixels that differ between two calls, over the whole VRAM, then put right | where a compared frame ends: stray, no verdict. At the start of a compared frame behind frames that were not compared: `carried`, printed and not part of the verdict. That is the sampling `shadow:N` asks for: only every N-th frame is judged, and the line says so; `shadow:1` judges every frame |
+| `frame_end` | where a compared frame ends: its GP1(05h) word, a change of mode, the report when no frame boundary follows | exact: the leftover is asked before a frame that is not compared can add to it, so under `shadow:N` a stray pixel is never called carried (cases `sampled` at 4 and 15). A picture that cannot be read there is counted (`ends_unread`): no verdict |
 | `call_span` | the class of a call is its first drawing command's | safe: with more than one drawing command a differing pixel of an interpolated class is not judged, and any differing pixel of an exact class fails its row |
 | `vk_feed` | the union of the upload rectangles completed in a call, compared when the call is over | exact: both copies are compared at the same moment, the end of the call (before, an upload was compared in the middle of the call against the software picture at its end) |
 | `shadow_call` | a fill and a copy count their whole rectangle as touched | safe: `touched` only feeds the share of interpolated rows; these rows are exact |
-| `gpu_select_gp1` | `s.every`: which frames are compared | the sampling, as `compare_carried` |
-| `gpu_select_report` | the counts, into one verdict | `inside` only when no row is outside and nothing was left unjudged, stray or late |
+| `gpu_select_gp1` | `s.every`: which frames are compared | the sampling, as `compare_carried`; the frame that ends is asked first (`frame_end`) |
+| `gpu_select_report` | the counts, into one verdict | `inside` only when no row is outside and nothing was left unjudged, stray, late or unread; it ends the compared frame under way first (`frame_end`) |
 
 ### One state (m7-vksink20afix1)
 
@@ -367,7 +371,10 @@ the call into the journal, and uploads through the switch instead of the Vulkan 
 ### Shadow mode
 
 `--renderer shadow:N` compares every N-th frame (default 30). At the start of a compared frame the whole VRAMs are
-compared: what the frames in between left different is counted as "carried" and put right. Then, after each call that
+compared: what the frames in between left different is counted as "carried" and put right. Where a compared frame ends
+(the next frame's start, a change of mode, the report) they are compared again: what differs then lies outside every
+compared call, was judged by nobody and is counted as stray (m7-sinkmerge20afix3: asked there and not at the next
+compared frame, which under N > 1 could not tell it from carried pixels). In between, after each call that
 draws (one ordering-table packet, or one library call), the box of that call is read from both VRAMs. The pixels the
 software GPU changed are the "touched" ones; the pixels that differ are charged to the call's GP0 code; and the Vulkan
 VRAM's box is set to the software result, so a difference is charged once. The first difference of a run is printed at
@@ -392,13 +399,17 @@ What the comparison cannot judge is never called fine. It is counted, printed as
 
     gpu_select: shadow: not judged: N differing pixels of interpolated polygons, in calls that cannot be drawn again one command at a time: <codes>
     gpu_select: shadow: not judged: N pixels differing outside every compared call
+    gpu_select: shadow: found K times; the first: N pixels in frame F, inside x=X y=Y w=W h=H
     gpu_select: shadow: not judged: N writes of a listener reached the Vulkan copy late
+    gpu_select: shadow: not judged: N compared frames ended with the Vulkan picture unreadable
 
 The first: a call that holds more than the one polygon (a second drawing command, an upload), a call a listener wrote
 pixels in, or any call while the flicker recorder holds the software GPU's paint history (the redrawing would enter it);
-the row ends in `NOT JUDGED`. The second: pixels found different at the start of a compared frame that follows a compared
-frame. Pixels left by frames that were not compared are counted apart (`carried`) and are not part of the verdict:
-`shadow:N` judges every N-th frame.
+the row ends in `NOT JUDGED`. The second: pixels found different where a compared frame ends. The line behind it names
+the first find. To learn which call left them, run with `PC_GPUSELECT_STRAY=1` in the environment: the picture is then asked behind every compared call too
+(slow), and the first 16 finds are printed with their call's first words (`gpu_select: stray: frame F: ...`). The fourth: the Vulkan
+picture could not be read there, or a failure ended shadow mode in a compared frame. Pixels left by frames that were not
+compared are counted apart (`carried`) and are not part of the verdict: `shadow:N` judges every N-th frame.
 The three kinds V4 to V6 brought have rows of their own (`... under dithering`, `... under a texture window`, lines) and
 one line each after the table, so that a run says whether each kind came at all:
 
@@ -605,6 +616,74 @@ Still open, found by reading the merged tree (not run; a task of its own):
   `pc_renderer_option()` returns what `--renderer` chose; `renderer_opt.c`'s own row of the same key is read by the test
   program only. `--renderer` is the one way to the switch.
 
+## Framebuffer census
+
+The census half of V11 (m7-fbcensus20a, m7-fbcensus20afix1; study R1 (c)): where does the game use the picture itself as a texture, copy it, read it
+back or upload over it? At a scale above 1 each such place breaks unless the renderer knows it.
+
+**How it is taken.** `src/pc/gpu/fbcensus.c` is a developer hook at the software GPU's input (an observer beside the capture tap of
+`gpu_soft`; nothing is installed unless the environment names a folder, `PC_FBCENSUS_DIR`). It sees every GP0 command and GP1 word
+before it runs and keeps the "picture": the display rectangle now and the one before, and the areas drawn to in this frame and the
+last (the drawing area in force at each primitive, each fill, each copy's destination). It records six classes: `TEX` (a textured
+primitive whose sampled texels overlap the picture), `TEXPAGE` (only its 256-texel page does), `CLUT` (its palette row does),
+`COPY` (every GP0 80h), `READ` (every GP0 C0h) and `UPLOAD` (a GP0 A0h over the picture), each with the frame, the pass, the stage,
+the command byte, the areas and who built it: the packet's address for an ordering-table packet, the call chain for a command sent
+directly. The stage is part of a row's key: the same packet met in two stages is two rows, each named from its own stage's overlay.
+Every area is a region, the rectangles of VRAM the access really touches: one function (`fbcensus_access`) splits every command's
+areas where the GPU wraps them (a transfer, a fill and a palette row at x 1024 and y 512; texture coordinates at 256 inside the page
+and through the texture window; a page at the VRAM's right edge), so an access whose wrapped part alone lies in the picture is a row
+like any other. A region holds six rectangles; an access that would need more is counted (`split_over`) and is a `GAP:`. `tools/pc/vk_fbcensus.py merge` reads one table per replay of `config/release_milestones.yaml`, checks every field, names
+the builders and prints the coverage and a `GAP:` line for whatever it could not read as clean; `report` groups the rows into cases.
+
+**The run** (MJS 261222-133244-0e7711 at `ec7813131e`: `PC_FBCENSUS_DIR=... tools/pc/release_check.py --jobs 8 --timeout 10800`, then `merge` and `report`;
+the second census, with the stage in the key and the wraps followed):
+372 of the 373 replays gave a table: 10,139,122 frames, 6,246,189,934 GP0 commands, 6,044,617,067 textured primitives,
+20,980,470 uploads, 2,909,938 VRAM copies, 0 VRAM reads, 10,042,479 fills. Rows (occurrences): `TEX` 576,570 (16,086,930), `TEXPAGE` 8,010
+(130,466,089), `CLUT` 20 (4,470), `COPY` 20,442 (2,909,938), `READ` 0, `UPLOAD` 0. No access had more parts than a region holds
+(`split_over=0` in all 372 heads) and no row of the merged table has a region of more than one rectangle: in these replays no
+access that the census records wraps. `merge` ended with 210 `GAP:` lines of two kinds: 1 replay without a table
+(limit 3), and 209 whose head list of distinct drawing areas is cut at 32 entries (`seen_over`: the list is a summary only, the
+detection does not read it, but the list of drawn areas printed for those replays is not complete). No `GAP:` line names a dropped
+row; the count of drawn areas past the sixteen a frame keeps (`area_over`) is 0 in the 163 heads without a `GAP:` line and in the
+199 of the 209 `seen_over` lines the job's log shows (it prints the first 200 lines; the other 10 were not read, and the tables went
+with the job's scratch).
+
+**Against the first census** (MJS 261222-012150-8fec8e at `b1176e2cd5`, 371 replays, format 1: the stage outside the key, boxes cut
+at the VRAM's edge and at U or V 255): the rows and occurrences of every class are the same numbers, and so are the stage lists and
+the areas of each case in the table below. The second run adds `long-play` (the totals grow by 483,061 frames, its frame count when run alone, and 191,643,414 GP0 commands; no row of any
+class). A key with the stage in it can only split rows, so the equal row counts say that no key of the first census was met in two
+stages of one replay: its stage lists were right. Following the wraps added no row: nothing in these replays reaches the picture
+through a wrap. No negative sentence below changes; each now also holds for a wrapped access.
+
+**Limits.** (1) The builder of an ordering-table packet is its address, and every case found lies in a frame's primitive buffer, so
+the table below names the functions from the code (the only callers of `SetDrawMove`, the one writer of a 15-bit page word that
+points at a display buffer), not from the hook. The stage is in each row's key, so the stage lists
+below, and the overlay symbol file a packet is looked up in, are those of every occurrence. (2) Exact regions: the transfers (upload, read, copy), the fill and a textured rectangle without a texture window (the texels of its pixels
+inside the drawing area). Upper bounds, so a row may name a texel that was not read but never misses one that was: a textured polygon (the box of its corners' coordinates),
+a primitive under a texture window (the box between the lowest and the highest coordinate the window leaves) and the palette row (16 or 256 entries, whichever are read).
+`tests/fbcensus_driver.c` (`regions`) compares the regions with the words the software GPU reads and writes: 500 random accesses of each of eleven kinds with a fixed seed. (3) The census covers what the replays visit: all 31 stages (0 to 30) were
+visited; `support-continue-save3` gave no table (its parent
+`support-save2` failed its card check in the census run; the parent's own table was written and is counted).
+`support-save2` fails the same card check with and without the census (MJS 261222-072705-68727f at `6ce2d01d19`), so not because of the hook. The stage is the game's
+stage byte read at every frame, whether or not a stage is loaded: the value it holds before the first stage loads counts as a visit
+(so "stage 0 visited" also rests on the replay list, which has replays that play in it). The hook records
+the stage, not the screen, so coverage by screen is only what the replay list says (title, the options menu, pause, shops, save and
+Continue, game over, the ending and the epilogue of stage 30 are in it); whether the map, the status and item screens and each movie
+were on screen is not measured.
+
+### The cases, and what the renderer must do
+
+| What a player sees | Where (census) | Built by | Size in VRAM | At scale 2 and 4 |
+|---|---|---|---|---|
+| Moving surfaces of five stages (water and the like): a texture strip rotated a few rows per frame | stages 9, 11, 14, 17 and 20: 2,909,938 `COPY` (GP0 80h from the ordering table, `DR_MOVE`), each strip in two parts (the wrap); source and destination both in texture pages (x 320 to 895, y 256 to 511), never in a display buffer. The `TEX` and `TEXPAGE` rows with target `drawn` or `drawn-last` (146,176,277 occurrences, polygons 24h, 26h, 2Ch, 2Eh) are the polygons that sample those strips in the frame of the copy or the next | `Stg_vram_strip_scroll` (`src/ovl/st09/sprite_fx.c`, `st0e/switches_and_objects.c`, `st11/vram_strip_scroll.c`, `st14/boss_and_lake_group.c`), `Stg_scroll_vram_strips` (`st0b/lake_encounter.c`) | strips 8 or 16 wide, 1 to 64 high | **Scale the copy.** The copy runs in the scaled VRAM image, N times each coordinate and size, in stream order: a polygon later in the same ordering table samples the moved strip, so the copy image must be brought up to date after it (`tex_sync`). Texels there were uploaded as N x N blocks, so the scaled copy is exact. This is V6's copy (GP0 80h) with one rule added: source and destination may overlap (a strip moves inside its own column), so the copy goes through the second image, never in place |
+| The round distortion of the scene in the last stage (a lens over the picture: eleven rings of sixteen quads) | stage 26: 376,696 `TEX` and 46 `TEXPAGE` occurrences (7 replays), polygon 2Ch on the 15-bit pages 100h, 101h, 110h and 111h (x 0 or 64, y 0 or 256), target `display-last`: the buffer being drawn, sampled while it is drawn | `Effect_draw_radial_mesh` (`src/main/world_draw.c`), called by `Scene_draw_step` for each live record of pool class 60 | up to 320 x 240 of the draw buffer per frame, 176 quads | **Special case, small.** The texel fetch already reads the copy image, which is brought up to date before a textured primitive, so the picture drawn so far is there at scale N. Two things to add: the page word must count as "reads the draw buffer" even when batching (V14) would put the quads in one draw with the scene, and the fetch must sample between PS1 pixels (V9's sampling for 3D) or the lens shows the scaled picture in PS1-pixel blocks |
+| Nothing known (a palette inside the picture) | stage 30 (the ending): 4,470 polygons 2Ch on page 1Dh whose palette word is 4 or 5: 16 entries at (64, 0) or (80, 0), line 0 of the first display buffer | not identified (a primitive buffer packet; no upload wrote a palette there in these replays) | 16 x 1 | **Read at scale 1, and look first.** A palette entry is fetched at N times its PS1 coordinate (the top-left sample), which is what the shader does today; that equals the PS1's value only where the line was uploaded or drawn flat. V11 finds the builder and decides whether these polygons show at all (texels of index 0 are transparent) before anything is built for it |
+| Screen fades | no case: the fade is untextured semi-transparent polygons; its draw-mode packets carry a 15-bit page word (`GetTPage(2, ...)`, `src/main/game.c`, `src/main/cd_loader.c`) but no primitive samples it | `Fade_overlay_draw_modes` | - | **Nothing** (blending reads the scaled picture already, V2) |
+| Wipes, reflections, the pause picture, the map | no case in any replay read: no `READ` at all (the game's C never calls `StoreImage` or `MoveImage`), no `UPLOAD` over a display buffer or a drawn area, no `COPY` from or to a display buffer; none of the three through a wrapped part either (the second census) | - | - | **Nothing**, as far as the replays go (limit 3) |
+
+**For V6 and V9.** VRAM reads by the CPU (GP0 C0h) do not occur, so `gpu_vk_read_vram`'s top-left sample is a debug path only; an
+upload never lands on the picture, so no upload has to be merged with scaled drawing.
+
 ## What R1 must keep open
 
 For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):
@@ -654,6 +733,14 @@ four free words for R2's record ids, one per vertex (`framelist_last` gives the 
 since P2 they hold the ids of the side table of exact corners while the lookup is on, 0 for a whole-pixel corner and
 while it is off: [precise-lookup.md](precise-lookup.md), "The side table").
 
+A listener's pixels (`gpu_select_write_rect`: the button pictures) are no input of the game, but the picture has them: they
+are kept as an upload under no mask bit, at the place where the renderer got them, before the command whose report the
+listener answered (m7-precisejoin20a). A list drawn again is heard by no listener, and none is drawn again in shadow
+mode while a recorder holds the software GPU's pixels (`gpu_select_hold_soft_pixels`). A listener must not write between two
+pieces of one upload: the Vulkan side writes an upload whole at its end, over such a picture, while the list would hold
+the picture on top. Nothing does today: `LoadImage` (`src/pc/psyq/libgpu.c`) sends its pieces in one loop, and the reports
+come with the upload's command and behind its last word.
+
 **What a frame is.** A frame begins right after a GP1(05h) word (the display start: the game's flip) and ends with the
 next one. The definition is by the picture: *drawing list N again onto the VRAM as it was when frame N began gives the
 VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown is the display rectangle of that VRAM.
@@ -671,7 +758,7 @@ VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown
 | the change from the original renderer, or between Vulkan and shadow mode | the lists begin again in the middle of the frame: the current one is `FRAMELIST_PARTIAL` (the equality holds from where it began, but it is not a whole game frame), the previous one is none; the first flip makes whole lists again |
 | a lost device (any failure of the Vulkan GPU) | both lists are gone; the original renderer goes on |
 | `gpu_select_reset` (the GPU reset at start), a cleared VRAM | as a change of renderer: the lists begin again |
-| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is |
+| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is. The drawing a skipped scene leaves out (`gpu_soft_set_unseen`) is left out only on the original renderer, which keeps no list |
 
 **The ceiling.** Each of the two lists has room for 16,384 entries and 2,097,152 words (command words and upload
 data), fixed arrays of about 9.4 MiB each on a 64-bit host (static storage: pages never written cost nothing, so a run
@@ -716,7 +803,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V8 (built: m7-vksink20a; "The sink switch" above) | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
 | V9 | [Renderer half implemented](renderer-scale.md), in-play selection pending. Scale N > 1: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
 | V10 | **Done (m7-framelist20a).** The frame's primitive list kept across the flip (item 4 above), no behaviour change: "The kept frame lists" above | `src/pc/gpu/vk/framelist.c` (new), `gpu_select.c` (the feed and the replay check; no line of `gpu_vk.c`) | V8 | harness unchanged; every list of random streams and of the game's replays drawn again equals the direct run (`make pc-vk-select-test`, `tools/pc/vk_shadow.py --frame-list N`) |
-| V11 | Framebuffer effects: capture a stage, list every textured primitive whose page overlaps a display buffer (study R1 (c), "not checked"), make the cases work at N > 1 | `gpu_vk.c` (texture sync), a census script `tools/pc/vk_fbcensus.py` (new) | V9 | the census in this note; each case right at N = 2 |
+| V11 | Framebuffer effects at N > 1, from the census ("Framebuffer census" above; the census itself is done, m7-fbcensus20a and m7-fbcensus20afix1). (1) The texture-strip copies: V6's copy through the second image, a test with an overlapping source and destination, the five stages' strips equal to `gpu_soft` at N = 1 and the same picture at N = 2 and 4 (0.3 day). (2) The radial mesh of stage 26: the draw buffer as a 15-bit texture, sampled between PS1 pixels, never batched with what it reads (0.4 day). (3) The ending's palette in line 0 of the picture: find the builder (a write watch on the packet, or the census row's pass in a capture), decide (0.2 day). (4) Rerun the census when a replay of a screen not yet visited exists (0.1 day) | `gpu_vk.c` (texture sync), `src/pc/gpu/vk/copy.c` (with V6), `tools/pc/vk_fbcensus.py` | V6, V9 | each case of the census table right at N = 2 and 4 against `gpu_soft` scaled up; the census has no `GAP:` line that hides a case |
 | V12 | Options in the game's menu: renderer, scale, fullscreen and resolution | `src/pc/features/renderer_opt.c`, the option table rows | V8, the options-menu task | options change between frames without a restart where possible |
 | V13 (built: m7-winvk20a; the run on the PC is open) | Windows: MinGW compile and link with `MML_VK=1`, the notice in the Windows package, a run on the Windows PC by the orchestrator | `tools/pc/win/configure_win.py` (the M11 block), `tools/pc/win/win_check.sh`, `tools/pc/win/vk_run.py` (new), `docs/pc-windows.md` | V7 | `make win` with the renderer; first frame on the Windows PC |
 | V14 | Speed and layouts: optimal image layouts instead of GENERAL, fewer copies between the two VRAM images, one submit per frame | `gpu_vk.c` | V8 | frame time at N = 4 on the user's machine on record |
@@ -729,7 +816,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record (done, m7-precise20a: [precise-lookup.md](precise-lookup.md); every stage's share is P1's, and the note names P5's goal) |
 | P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged; **built** (m7-steady20a: [steady-models.md](steady-models.md); the option `graphics.steady_models`) |
 | P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
-| P5 | The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
+| P5 | **Done (m7-precisewriters20a, joined in m7-precisejoin20a).** The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
 | P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
 
 ### Order and what can run in parallel

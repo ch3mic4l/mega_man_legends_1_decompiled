@@ -23,6 +23,12 @@ for writer in sprites squares billboard; do
     fi
     grep -Ex "P5 $writer trial [0-9]+ corner [0-3] miss" build/pc/fault.log
 done
+# A record that is found, under the right packet word, and wrong.
+if P5_TEST=view "$game" > build/pc/fault.log 2>&1; then
+    echo "P5 missed planted fault: view" >&2
+    exit 1
+fi
+grep -Ex "P5 sprites trial [0-9]+ corner [12] axis 0 mismatch" build/pc/fault.log
 
 check_sample() {
     awk -v stage="$1" '

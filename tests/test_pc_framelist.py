@@ -42,6 +42,36 @@ MUTANTS = {
         "    frames[cur ^ 1u] = frames[cur];\n    open_list(FRAMELIST_WHOLE, gp1_word);"),
 }
 
+# Faults of the switch (gpu_select.c): the modes it is run in, what `events` then says, the lines changed (each there exactly once).
+SELECT = ROOT / "src/pc/gpu/gpu_select.c"
+FEED = """            framelist_command(env, words + i, n, s.fl_source != NULL ? s.fl_source + i : NULL);
+"""
+AT = "        s.call_pos = i;\n        if (s.mode == GPU_SELECT_SHADOW) {"
+STOP = """        if (s.fl_on) {
+            framelist_drop();
+        }
+        stop_vulkan();"""
+START = """    if (s.fl_on) {      /* another renderer's pixels from here: the lists begin again */
+        list_begin();"""
+SELECT_MUTANTS = {
+    "a listener's pixels are not kept": (MODES, "a picture over a complete upload: the list drawn again gives 1", [
+        ("    if (!s.fl_on) {\n        return;\n    }\n    packed[n - 1u] = 0;", "    if (n != 0) {\n        return;\n    }\n    packed[n - 1u] = 0;")]),
+    "a listener's pixels are kept behind the command": (MODES, "a picture, then the fill that was told: the list drawn again gives 1", [
+        (FEED, "            (void)0;\n"), (AT, "        if (s.fl_on) {\n" + FEED + "        }\n" + AT)]),
+    "a picture that found no place is not kept": (("shadow",), "seventy pictures in one call: the list drawn again gives 1", [
+        ("        list_pixels(0, 0, VW, VH, gpu_soft_vram());\n", "")]),
+    "a listener hears the list drawn again": (MODES, "a listener heard the list drawn again", [
+        ("    s.watch = NULL;     /* and no", "    /* and no")]),
+    "a recorder's hold is ignored": (("shadow",), "a list was drawn again under a recorder's hold", [
+        ("    if (s.mode == GPU_SELECT_SHADOW && s.soft_holds != 0) {", "    if (s.mode == GPU_SELECT_SHADOW && s.soft_holds < 0) {")]),
+    "the list of before an unseen stretch is kept over it": (MODES, "a list is left on the original renderer", [
+        (STOP, "        stop_vulkan();"), (START, START.replace("s.fl_on", "s.fl_on && 0"))]),
+    "after an unseen stretch no new list begins": (MODES, "after a stretch nobody saw the list is not a new one", [
+        (START, START.replace("s.fl_on", "s.fl_on && 0"))]),
+    "the reset does not begin the list again": (MODES, "after the reset the list is not a new one", [
+        ("    if (s.fl_on) {      /* a cleared VRAM", "    if (s.fl_on && 0) {      /* a cleared VRAM")]),
+}
+
 
 def build(out, sources=()):
     return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-no-pie",
@@ -76,6 +106,31 @@ def test_the_original_renderer_keeps_nothing(program):
 @pytest.mark.parametrize("mode", MODES)
 def test_an_entry_holds_its_state_its_words_and_its_source(program, mode):
     run(program, "entries", mode)
+
+
+@vulkan
+@pytest.mark.parametrize("mode", MODES)
+def test_listeners_reads_unseen_stretches_changes_and_the_reset(program, mode):
+    run(program, "events", mode)
+
+
+@vulkan
+@pytest.mark.parametrize("name", sorted(SELECT_MUTANTS))
+def test_a_fault_of_the_switch_is_told(name, tmp_path):
+    modes, says, changes = SELECT_MUTANTS[name]
+    text = SELECT.read_text()
+    for old, new in changes:
+        assert text.count(old) == 1, (name, old)
+        text = text.replace(old, new)
+    (tmp_path / "gpu_select.c").write_text(text)
+    out = tmp_path / "pc_framelist_mutant"
+    p = build(out, [tmp_path / "gpu_select.c"])
+    assert p.returncode == 0, p.stderr
+    for mode in modes:
+        p = run(out, "events", mode, check=False)
+        assert p.returncode == 1 and "framelist: FAIL events: " in p.stdout and says in p.stdout and "PASS" not in p.stdout, \
+            name + "\n" + p.stdout + p.stderr
+        print(f"{name} ({mode}): {p.stdout.strip()}")
 
 
 @vulkan

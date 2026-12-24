@@ -361,7 +361,7 @@ pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_flickcap.py tests/test_pc_framelist.py tests/test_pc_precise.py
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_framelist.py tests/test_pc_precise.py tests/test_pc_flickcap.py
 pc-vk-shadow: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
 pc-vk-sdk:

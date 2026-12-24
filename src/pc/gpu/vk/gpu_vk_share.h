@@ -21,7 +21,7 @@ int gpu_vk_on(const VkDev *dev);
 int gpu_vk_move(const VkDev *onto, char *err, size_t err_size);
 
 /* Finishes what was drawn and gives the scaled VRAM image (1024 `scale` x 512 `scale`, VK_FORMAT_R8G8B8A8_UNORM, a 5-bit
- * channel c stored as c / 31, always in the GENERAL layout, usable as a sampled image) and a number that changes
+ * channel c stored as c / 31, left in the SHADER_READ_ONLY_OPTIMAL layout until the renderer is called again) and a number that changes
  * whenever the image is made again (a view kept from before is then gone). 1, or 0 when the renderer does not run. */
 int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made);
 

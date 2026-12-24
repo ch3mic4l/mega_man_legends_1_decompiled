@@ -54,7 +54,7 @@ MUTANTS = {
     "the ids are not put into the kept entry": (
         SELECT, "                memcpy(e->record, record, sizeof(record));", "                (void)e;", ("kept", "shadow"), True),
     "with the lookup on the original renderer's sink stays the software GPU's own (nobody is told)": (
-        SELECT, "    if (s.mode == GPU_SELECT_SOFT && s.watch_fn == NULL) {", "    if (s.mode == GPU_SELECT_SOFT) {", ("classes",), False),
+        SELECT, "    } else if (s.mode == GPU_SELECT_SOFT && s.watch_fn == NULL) {", "    } else if (s.mode == GPU_SELECT_SOFT) {", ("classes",), False),
     "a corner asked for one word off": (
         LOOKUP, "            if (pc_precise_lookup(source + at, words[at], &found[i])) {",
         "            if (pc_precise_lookup(source + at + (i == 3), words[at], &found[i])) {", ("classes",), False),
@@ -101,6 +101,19 @@ MUTANTS = {
     "the model of the test: a polygon with some corners counted as all": (
         LOOKUP, "        out->cls = out->exact == (1u << corners) - 1u ? PC_PRECISE_ALL : out->exact != 0 ? PC_PRECISE_SOME : PC_PRECISE_NONE;",
         "        out->cls = out->exact != 0 ? PC_PRECISE_ALL : PC_PRECISE_NONE;", ("twin", "soft", "0", str(MUTANT_STREAMS)), False),
+}
+
+# The faults of case `mix` (m7-precisejoin20a): (source, what it says, [(old, new)])
+MIX_STREAMS = 30
+MIX_MUTANTS = {
+    "the lists of before a stretch on the original renderer are kept over it": (SELECT, "one too many", [
+        ("        if (s.fl_on) {\n            framelist_drop();\n        }\n        stop_vulkan();", "        stop_vulkan();")]),
+    "the reset does not begin the lists again": (SELECT, "the lists did not begin again", [
+        ("    if (s.fl_on) {      /* a cleared VRAM", "    if (s.fl_on && 0) {      /* a cleared VRAM")]),
+    "a listener's pixels are not kept": (SELECT, "drawn again is not its frame", [
+        ("    if (!s.fl_on) {\n        return;\n    }\n    packed[n - 1u] = 0;", "    if (n != 0) {\n        return;\n    }\n    packed[n - 1u] = 0;")]),
+    "a list that is gone still owns its ids": (LOOKUP, "an id of a list that is gone still answers", [
+        ("    return 0;\n}\n\n/* a record answers while", "    return 1;\n}\n\n/* a record answers while")]),
 }
 
 
@@ -195,6 +208,31 @@ def test_the_table_follows_the_kept_frame_lists(program, mode):
     assert m and int(m[1]) >= 30 and int(m[2]) > 500 and int(m[3]) >= 15, p.stdout
 
 
+@vulkan
+@pytest.mark.parametrize("mode", MODES)
+def test_no_order_of_switches_resets_and_unseen_stretches_gives_another_frame(program, mode):
+    p = run(program, "mix", mode, "0", str(MIX_STREAMS))
+    assert f"precise: mix {mode} 0 to {MIX_STREAMS - 1}: " in p.stdout, p.stdout
+    print(p.stdout)
+
+
+@vulkan
+@pytest.mark.parametrize("name", sorted(MIX_MUTANTS))
+def test_the_random_orders_tell_a_fault(name, tmp_path):
+    source, says, changes = MIX_MUTANTS[name]
+    text = source.read_text()
+    for old, new in changes:
+        assert text.count(old) == 1, (name, old)
+        text = text.replace(old, new)
+    (tmp_path / source.name).write_text(text)
+    out = tmp_path / "pc_precise_mutant"
+    p = build(out, [tmp_path / source.name])
+    assert p.returncode == 0, p.stderr
+    p = run(out, "mix", "shadow", "0", str(MIX_STREAMS), check=False)
+    assert p.returncode == 1 and "precise: FAIL mix: " in p.stdout and says in p.stdout and "PASS" not in p.stdout, name + "\n" + p.stdout + p.stderr
+    print(f"{name}: {p.stdout.strip()}")
+
+
 def test_the_cost_is_printed(program):
     p = run(program, "bench")
     lines = re.findall(r"^precise: bench: (\d+) quads a frame, every corner recorded: the walk takes ([\d.]+) us with the lookup off, "
@@ -228,6 +266,6 @@ def test_every_case_of_the_program_is_run_here():
     usage = re.search(r'usage: pc_precise ([^\\]+?) \(MODE', (ROOT / "tests/pc_precise.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
-    assert cases == {"off", "classes", "stale", "bounds", "owned", "twin", "kept", "bench"}
+    assert cases == {"off", "classes", "stale", "bounds", "owned", "twin", "kept", "mix", "bench"}
     for case in cases:
         assert f'"{case}"' in here, case

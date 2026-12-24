@@ -136,12 +136,14 @@ typedef struct {
     u32 frames_compared;    /* shadow mode */
     u32 calls_compared;
     u32 pixels_differing;   /* over every compared call, any class */
-    u32 pixels_carried;     /* found different at the start of a compared frame: left by the frames not compared */
+    u32 pixels_carried;     /* found different at the start of a compared frame behind frames that were not compared: left by those */
     u32 rows_outside;       /* classes outside the tolerance (gpu_select_report names them) */
     u32 rows_unjudged;      /* classes with differing pixels that got no verdict (gpu_select_report names them) */
     u32 pixels_unjudged;    /* those pixels: of an interpolated polygon in a call that cannot be drawn again by itself */
-    u32 pixels_stray;       /* found different at the start of a compared frame that follows a compared frame: outside every
-                             * compared call's box, so nobody judged them */
+    u32 pixels_stray;       /* found different where a compared frame ends (its GP1(05h) word, a change of mode, the report):
+                             * outside every compared call's box, so nobody judged them */
+    u32 ends_unread;        /* compared frames that ended with the Vulkan VRAM unreadable (a failed read there, or the failure
+                             * that ended shadow mode): their leftover pixels are not known */
     u32 patches_late;       /* a listener's writes that reached the Vulkan copy only at the end of their call (none is expected) */
     u32 fallbacks;          /* times the Vulkan GPU failed and the software GPU took over */
 } GpuSelectStats;
@@ -195,7 +197,8 @@ int gpu_select_framelist_on(void);
  * GPU_SELECT_SHADOW, the Vulkan GPU in GPU_SELECT_VULKAN (through the switch's own decoder, copies and uploads included). The
  * VRAM, the GPU's state, the switch's counters and the lists are afterwards as before the call. Returns 0 equal, 1 different (the
  * first differing pixel in *bad_x, *bad_y; either may be NULL), -1 not done: GPU_SELECT_SOFT, a list that is FRAMELIST_NONE or not
- * replayable, or a failure of the Vulkan GPU. */
+ * replayable, GPU_SELECT_SHADOW while gpu_select_hold_soft_pixels holds (the recorder would take the commands drawn again for the
+ * game's), or a failure of the Vulkan GPU. No listener (gpu_select_watch, the packet and polygon listeners) hears what is drawn again. */
 int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 *bad_x, u32 *bad_y);
 
 /* the checks at the flips since the program started */
@@ -203,7 +206,7 @@ typedef struct {
     u32 checked;            /* lists drawn again and compared */
     u32 differing;          /* of those: not equal to the direct run */
     u32 not_replayable;     /* lists due for a check that were over the ceiling: not checked */
-    u32 unsure;             /* checks that could not be finished (a failure of the Vulkan GPU): no verdict */
+    u32 unsure;             /* checks not done or not finished (a recorder's hold, a failure of the Vulkan GPU): no verdict */
 } GpuSelectListCheck;
 
 void gpu_select_framelist_checks(GpuSelectListCheck *out);
@@ -219,8 +222,10 @@ void gpu_select_framelist_checks(GpuSelectListCheck *out);
  * its texture coordinates moved), and the row's share of differing pixels is limited. So one wrong pixel, a wrong mask bit or an
  * arbitrary colour, fails its row in every class. What the comparison could not judge is never counted as fine: the differing
  * pixels of an interpolated polygon in a call that holds more than that one drawing command (or an upload, or a listener's write,
- * or while the software GPU's paint history is recorded), pixels found different outside every compared call, and a listener's
- * write that came late are counted, printed as `not judged`, and the verdict is then `no verdict` (or `outside`), never `inside`.
+ * or while the software GPU's paint history is recorded), pixels found different outside every compared call, a listener's
+ * write that came late and a compared frame whose end could not be read are counted, printed as `not judged`, and the verdict is
+ * then `no verdict` (or `outside`), never `inside`. Pixels outside every compared call are looked for where each compared frame
+ * ends, and here for the last one (no frame boundary follows it), so under `shadow:N` a frame that is not compared cannot hide them.
  * Pixels left by frames that were not compared are counted apart (`carried`): shadow mode compares every N-th frame and says so.
  * Returns the number of rows outside plus the number of things not judged: 0 only with the verdict `inside`. */
 u32 gpu_select_report(FILE *out);

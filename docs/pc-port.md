@@ -1042,8 +1042,8 @@ at every change. Its rules are in `bindings.h`; the page that will draw it is in
 ### 2.0 aim
 
 `src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
-aims, standing or walking. **Off by default.** Until the option table holds its row it is turned on by the developer switch `pc_game --aim-2.0`; the one place that reads the option is `aim_on()` in
-`aim.c`. Off, `pc_game` installs no handler and no pass start: every hook below returns at once and a run is the same as before the hooks existed.
+aims, standing or walking. **Off by default.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
+between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--option controls.scheme=2.0` and `--option game.run_and_shoot=on`. Run and shoot is independent.
 - **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; up is positive). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
   places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
 - **Once a pass:** `pc_game` calls `pc_aim_pass`, then `pc_input_pass`, at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
@@ -1118,6 +1118,8 @@ HOLD tops later it is cleared. Presses may overlap (ORed) and each fires once; o
 `pc_game: pad mask 0x.... (press|release) at pass=.. cd=.. since=.. vblank=.. stage=.. window=..`; `--trace-state` prints `pc_game: state at ...` whenever `Game_stage` or the stage window's word
 changes (the run to a menu). Each press also prints its own events, `pc_game: press K MOMENT BUTTONS down|up at pass=.. cd=.. since=.. vblank=.. stage=.. window=..` (K = the press's
 number in the order of the program's arguments, so a press given after `--` to `game_run.py` is numbered before its own `--press` pairs; `pc_pad_script_events`): the observations the Redux comparison checks, below. MOMENT and BUTTONS are **rendered from the parsed press**, not kept from the text given: the buttons in the order of the list above, each once (`redux_frame.load_presses` normalises the moments file's `button` the same way, so both sides print one text), so no chord is refused for its length (all 14 buttons are 72 characters). `--press` is refused with `--window` (the SDL input owns the mask there).
+**`PC_FBCENSUS_DIR=DIR`** (environment; a developer hook, m7-fbcensus20a) starts the framebuffer census (`src/pc/gpu/fbcensus.h`): an observer at the software GPU's input that changes nothing the game or the picture sees (a headless run, which has no software GPU, gets it installed for the census) and writes `DIR/<name of the last --press-file, without .press>.fbcensus.tsv` when the program exits (`run` without a press file; written under a temporary name and renamed, so a table with the final name is whole). Unset or empty: nothing is installed. Measured on three replays (MJS 261222-072705-68727f at `6ce2d01d19`; `long-play`, `support-card`, `support-save2`): each ends with the same verdict and the same message with and without the census (`long-play` and `support-card` pass; `support-save2` fails the same card check in both), and takes about 4.7 times as long with it (`long-play` 468 s against 2,211 s: a headless run draws every primitive then), so a replay under a time limit needs a longer one. A folder that cannot take the table's name is a set-up error. The table's name is the press file's bare name (a name with path syntax left in it is refused), and the table is created only inside `DIR`. The Windows build has no writer: with the variable set it prints one line, takes no census and installs no software GPU. The tables (format 2 since m7-fbcensus20afix1; a table of format 1 is refused) are read by `tools/pc/vk_fbcensus.py` (`docs/commands/pc.md`; `docs/design-2.0/renderer-plan.md`, "Framebuffer census").
+
 **`--press-file FILE`** (repeatable; `m7-jevpc`) reads presses from a press script, the file `tools/pc/pressscript.py` writes and `jev_play.py` leaves behind: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, two whitespace-separated words, `#` comments, blank lines, `\r` and tabs accepted, a line of at most 1,022 characters. The parser and the rendering are `--press`'s (`pc_pad_script_add_file` hands each line to `pc_pad_script_add`), so the numbering rules are the same: **a file's presses are numbered where the option stands among the `--press` options, in the order given on the command line** (`--press A --press-file F --press B` is presses 1, 2..n+1, n+2: the choice made for `m7-jevpc`; mixing is allowed, not refused). A bad line, an unreadable file or a script over the bound is `pc_game: setup error: --press-file FILE: line N ...` (exit 2) and **none** of that file's presses are kept (a rollback to the count before the file). `--press-file` is refused with `--window`, like `--press`. The Redux side of the bound: `redux/frame_probe.lua` and `redux/jev_probe.lua` have no count limit, but get the presses through one environment string (`MML_FRAME_PRESS`, `MML_JEV_PRESS`, `tools/pc/pressscript.press_env`), which Linux caps at 131,072 bytes (`MAX_ARG_STRLEN`): about 4,200 presses at 29 bytes (the user's 172-press route is 5 KB). `jev_run.run_probe` refuses a longer script before it starts Redux, with that said (`SetupError`, exit 2).
 `game_run.py --press MOMENT BUTTON[,HOLD]`, `--press-file FILE` and `--trace-state` pass them on (the options keep the order given; a file after `--` is expanded for the summary too); `make pc-game PRESS="cd:9+400 START" TRACE=1` (one press from `make`; several: `game_run.py` or `--` arguments).
 
@@ -2375,8 +2377,8 @@ referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title run
 ## Option table
 
 Every setting of a 2.0 feature is one row of `src/pc/features/options/option_table.c`, in the order the options page will show them
-(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and later the options
-page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
+(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
+pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
 * **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
   default (GPU-Q3).
@@ -2396,6 +2398,10 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 `game.fast_loading` during stage or area entry sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
+
+### Options pages
+
+The pages Controls, Graphics and Game in the game's Options screen: [pc-options-pages.md](pc-options-pages.md).
 
 ## FSR 1
 
@@ -2707,10 +2713,17 @@ pixel comparison with Redux at one game frame is task 17, not this one.
 ### Overlay layer
 
 2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
-segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses
-it yet, so nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game, writes
-neither the game's memory nor the VRAM, and the dumps never hold it.
+segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. The Options
+pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
+writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
+- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom play timer, crosshair, Skip
+  prompt, Options window. It gives its slot a function once, with `pc_overlay_layer_set`; `pc_overlay_compose` asks each for its list once a
+  picture, and `on_vblank` in `frontend.c` hands the joined list to the presenter. That is the only place, so a new feature adds no line
+  there (`overlay.h` shows what each slot's owner calls). The developer's test card has a slot too and replaces all others.
+  - A picture holds 64 elements and 1,024 letters. If the layers want more, the upper ones keep theirs: the end of the lowest is left out,
+    and the log says so once.
+  - If no layer has anything, the presenter gets no list and works as without the overlay; the font is not even looked at.
 - **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
   corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
   `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter places and blends those bitmaps, and mixes a
@@ -2742,6 +2755,10 @@ neither the game's memory nor the VRAM, and the dumps never hold it.
   mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
   It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
   the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
+
+### Skip cutscene
+
+In a file of its own: [pc-skip.md](pc-skip.md).
 
 ### Flicker capture
 

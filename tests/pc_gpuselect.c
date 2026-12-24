@@ -27,6 +27,15 @@
  *               writes there drops them. First: one GP0 call that uploads the font and draws from it, in a shadow frame that is
  *               not compared: both copies show the pictures in the drawing
  *   late        the same call under shadow every 2, then a compared frame: no listener's write came late, the verdict is inside
+ *   sampled     shadow mode comparing every 4th and every 15th frame: a pixel that a compared frame leaves outside its compared
+ *               calls is counted as stray when that frame ends (its frame boundary, the report when none follows, a change of
+ *               mode), never as carried, and the run has no verdict; one left by a frame that is not compared stays carried;
+ *               a compared frame whose end cannot be read, or that a failure cuts short, has no verdict either
+ *   errors      the error branches of the listeners' calls, each run: the Vulkan picture unreadable before a watched primitive
+ *               (the triangle beside the font page and the one into it), a listener's write between two calls and a read inside
+ *               a call while the Vulkan GPU fails, a shadow call with the listener's writes whose Vulkan side fails, more writes
+ *               in one call than the list holds, a write that does not fit the journal (in a call and between two)
+ *   rects       (any build) the two rectangle calls refuse a rectangle that does not lie in the VRAM
  *   listener-soft, glyphs-soft
  *               (any build) the parts of the two cases above that need no Vulkan driver
  *   carry       the state crosses a change of mode: a textured polygon's own texture page and blend mode (set after the last
@@ -2245,6 +2254,499 @@ static void case_glyphs(void) {
     vkback_inject_failure(NULL);
 }
 
+/* ---- sampled: shadow mode comparing every N-th frame, N > 1 (the m7-sinkmerge20afix2 r1 review, finding 1) ------------------ */
+
+#define LOST "the device was lost (test)"
+#define MUST(c, text) do { if (!(c)) { printf("gpuselect: FAIL %s (line %d: %s)\n", text, __LINE__, #c); exit(1); } } while (0)
+
+/* Shadow mode comparing every `every`-th frame, started afresh, and the frames up to the first compared one (the switch's frame
+ * number `every`), a fill in each: on return that compared frame is under way and nothing differs. */
+static void sampled_begin(u32 every) {
+    GpuSelectStats st;
+    u32 i;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, every);
+    for (i = 0; i < every; i++) {
+        frame(i);
+        if (i == 0) {
+            set_env();
+        }
+        GP0(CMD(0x02, 0x102030), XY(0, 0), XY(64, 64));
+    }
+    gpu_select_stats(&st);
+    CHECK(st.frames == every && st.frames_compared == 1 && st.calls_compared == 1);
+    CHECK(st.pixels_carried == 0 && st.pixels_stray == 0 && st.pixels_differing == 0);
+}
+
+/* one pixel of the Vulkan VRAM made wrong, outside every call (the review's pixel is (900, 500)) */
+static void sampled_plant(u32 x, u32 y) {
+    const u16 magenta = 0x7C1Fu;
+
+    CHECK(gpu_soft_vram()[y * 1024u + x] != magenta);
+    CHECK(vkback_write(x, y, 1, 1, &magenta) == 1);
+}
+
+/* `n` more frames, a fill in each */
+static void sampled_frames(u32 n) {
+    u32 i;
+
+    for (i = 0; i < n; i++) {
+        frame(i);
+        GP0(CMD(0x02, 0x302010), XY(0, 0), XY(64, 64));
+    }
+}
+
+static void sampled_title(const char *what, u32 every) {
+    printf("gpuselect: sampled %s every %u\n", what, every);
+}
+
+/* The review's run: the pixel appears in a compared frame, outside the compared calls, and stays through the frames that are not
+ * compared. It is counted when its own frame ends, as stray, and never as carried; the run has no verdict. */
+static void sampled_stray(u32 every) {
+    GpuSelectStats st;
+
+    sampled_begin(every);
+    GP0(CMD(0x02, 0x203040), XY(0, 0), XY(64, 64));
+    sampled_plant(900, 500);
+    GP0(CMD(0x02, 0x304050), XY(0, 0), XY(64, 64));
+    sampled_frames(1);                  /* the compared frame ends */
+    gpu_select_stats(&st);
+    MUST(st.pixels_stray == 1, "a pixel left by a compared frame is stray when that frame ends");
+    sampled_frames(every - 1u);         /* the rest of the frames that are not compared, and the next compared one */
+    gpu_select_stats(&st);
+    CHECK(st.frames == 2u * every && st.frames_compared == 2);
+    MUST(st.pixels_stray == 1 && st.pixels_carried == 0, "a pixel left by a compared frame is not carried at the next compared frame");
+    sampled_title("stray", every);
+    MUST(gpu_select_report(stdout) == 1, "a stray pixel under a sampled run: the report's answer");
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
+/* A polygon whose vertex leaves 11 signed bits with the drawing offset is drawn, by both renderers, where the wrapped sums lie
+ * (gpu_soft.c, R14): raw (400, 10), (-500, 10), (-500, 100) under the offset (700, 0) is the triangle (-948, 10), (200, 10),
+ * (200, 100), left of x = 200, and the sums without the wrap would put it right of x = 200. The call's box must be the first: a
+ * wrong pixel of the Vulkan copy at (5, 95), in that box and beside the triangle, is charged to the call (a flat class: its row
+ * fails), not left for the frame's end as a pixel outside every compared call. The town replay at shadow:15 ended without a
+ * verdict over 346 such pixels. Where the triangle lies is read from the software VRAM here, not from the switch. */
+static void sampled_wrapped(void) {
+    static u16 was[1024 * 512];
+    const u16 *soft = gpu_soft_vram();
+    GpuSelectStats st, st0;
+    u32 i, drawn = 0, right = 0;
+
+    sampled_begin(4);
+    GP0(0xE5000000u | 700u);
+    memcpy(was, soft, sizeof(was));
+    sampled_plant(5, 95);
+    gpu_select_stats(&st0);
+    GP0(CMD(0x20, 0x00FF00), XY(400, 10), XY(-500, 10), XY(-500, 100));
+    for (i = 0; i < 1024u * 512u; i++) {
+        if (was[i] != soft[i]) {
+            drawn++;
+            right += i % 1024u >= 200u;
+        }
+    }
+    CHECK(drawn > 1000 && right == 0 && was[95u * 1024u + 5u] == soft[95u * 1024u + 5u] && was[95u * 1024u + 190u] != soft[95u * 1024u + 190u]);
+    gpu_select_stats(&st);
+    MUST(st.calls_compared == st0.calls_compared + 1 && st.pixels_differing == st0.pixels_differing + 1,
+         "a wrong pixel in the box of a polygon the offset wraps is charged to its call");
+    GP0(0xE5000000u);
+    sampled_frames(1);
+    gpu_select_stats(&st);
+    MUST(st.pixels_stray == 0, "a polygon the offset wraps leaves nothing outside its call's box");
+    printf("gpuselect: wrapped drew %u pixels\n", drawn);
+    sampled_title("wrapped", 4);
+    CHECK(gpu_select_report(stdout) == 1);
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
+static void case_sampled(void) {
+    GpuSelectStats st;
+
+    sampled_stray(4);
+    sampled_stray(15);
+    sampled_wrapped();
+    /* the pixel appears in the last compared frame and no frame boundary follows: the report itself asks */
+    sampled_begin(4);
+    sampled_plant(900, 500);
+    sampled_title("last", 4);
+    MUST(gpu_select_report(stdout) == 1, "a stray pixel in the last compared frame: the report's answer");
+    gpu_select_stats(&st);
+    MUST(st.pixels_stray == 1 && st.pixels_carried == 0, "a stray pixel in the last compared frame is counted by the report");
+    sampled_title("last, asked again", 4);      /* counted once: the report put it right */
+    CHECK(gpu_select_report(stdout) == 1);
+    gpu_select_stats(&st);
+    CHECK(st.pixels_stray == 1);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* the twin: the pixel appears in a frame that is NOT compared: carried, as before, and the verdict stands */
+    sampled_begin(4);
+    sampled_frames(1);
+    sampled_plant(900, 500);
+    sampled_frames(3);
+    gpu_select_stats(&st);
+    CHECK(st.frames == 8 && st.frames_compared == 2);
+    MUST(st.pixels_carried == 1 && st.pixels_stray == 0, "a pixel left by a frame that is not compared is carried");
+    sampled_title("carried", 4);
+    MUST(gpu_select_report(stdout) == 0, "a carried pixel: the report's answer");
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* one of each in one run: told apart */
+    sampled_begin(4);
+    sampled_plant(900, 500);
+    sampled_frames(1);
+    sampled_plant(901, 500);
+    sampled_frames(3);
+    gpu_select_stats(&st);
+    MUST(st.pixels_stray == 1 && st.pixels_carried == 1, "a stray pixel and a carried pixel in one run are told apart");
+    sampled_title("both", 4);
+    CHECK(gpu_select_report(stdout) == 1);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* shadow mode is left in a compared frame (to the original renderer, to Vulkan): the frame ends there */
+    sampled_begin(4);
+    sampled_plant(900, 500);
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_stats(&st);
+    MUST(st.pixels_stray == 1, "a stray pixel is counted when shadow mode is left in a compared frame");
+    sampled_title("left", 4);
+    CHECK(gpu_select_report(stdout) == 1);
+    sampled_begin(4);
+    sampled_plant(900, 500);
+    to_mode(GPU_SELECT_VULKAN, 0);
+    gpu_select_stats(&st);
+    MUST(st.pixels_stray == 1, "a stray pixel is counted when shadow mode is left for Vulkan in a compared frame");
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* the Vulkan picture cannot be read where a compared frame ends: not known, so no verdict. First at the report ... */
+    sampled_begin(4);
+    vkback_inject_failure(LOST);
+    sampled_title("unread", 4);
+    MUST(gpu_select_report(stdout) == 1, "a compared frame whose end cannot be read: the report's answer");
+    gpu_select_stats(&st);
+    MUST(st.ends_unread == 1, "a compared frame whose end cannot be read is counted by the report");
+    vkback_inject_failure(NULL);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* ... then at the frame boundary, where the failure ends shadow mode */
+    sampled_begin(4);
+    vkback_inject_failure(LOST);
+    sampled_frames(1);
+    vkback_inject_failure(NULL);
+    gpu_select_stats(&st);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT && st.fallbacks == 1);
+    MUST(st.ends_unread == 1, "a failure that ends shadow mode in a compared frame is counted");
+    sampled_title("cut short", 4);
+    MUST(gpu_select_report(stdout) == 1, "a failure in a compared frame: the report's answer");
+    /* ... and where shadow mode is left in a compared frame (no failure is met on that way: the Vulkan GPU is only stopped) */
+    sampled_begin(4);
+    vkback_inject_failure(LOST);
+    to_mode(GPU_SELECT_SOFT, 0);
+    vkback_inject_failure(NULL);
+    gpu_select_stats(&st);
+    CHECK(st.fallbacks == 0);
+    MUST(st.ends_unread == 1, "a compared frame left while its end cannot be read is counted");
+    sampled_title("left unread", 4);
+    MUST(gpu_select_report(stdout) == 1, "a compared frame left while its end cannot be read: the report's answer");
+    /* the nearest case that is not counted: the failure comes in a frame that is not compared; the compared frame before it was
+     * whole, and its verdict stands (the fallback is on the report's first line) */
+    sampled_begin(4);
+    sampled_frames(1);
+    vkback_inject_failure(LOST);
+    sampled_frames(1);
+    vkback_inject_failure(NULL);
+    gpu_select_stats(&st);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT && st.fallbacks == 1);
+    MUST(st.ends_unread == 0, "a failure in a frame that is not compared ends no compared frame");
+    sampled_title("failed outside", 4);
+    CHECK(gpu_select_report(stdout) == 0);
+}
+
+/* ---- rects: the two rectangle calls refuse what does not lie in the VRAM (any build) ------------------------------------------ */
+
+static void case_rects(void) {
+    static const u32 bad[6][4] = {{1023, 0, 2, 1}, {0, 511, 1, 2}, {1024, 0, 1, 1}, {0, 512, 1, 1}, {10, 10, 0, 4}, {10, 10, 4, 0}};
+    u16 px[8], was[8];
+    u32 i, hash;
+
+    gpu_select_reset();
+    frame(0);
+    set_env();
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(1023, 511));
+    hash = gpu_select_vram_hash();
+    for (i = 0; i < 6; i++) {
+        memset(px, 0x5A, sizeof(px));
+        memcpy(was, px, sizeof(px));
+        MUST(gpu_select_read_rect(bad[i][0], bad[i][1], bad[i][2], bad[i][3], px) == 0, "a read outside the VRAM is refused");
+        CHECK(memcmp(px, was, sizeof(px)) == 0);
+        MUST(gpu_select_write_rect(bad[i][0], bad[i][1], bad[i][2], bad[i][3], px) == 0, "a write outside the VRAM is refused");
+        CHECK(gpu_select_vram_hash() == hash);
+    }
+    /* the nearest ones that are taken: the last pixel, the last two of the last row */
+    px[0] = 0x1234u;
+    px[1] = 0x4321u;
+    CHECK(gpu_select_write_rect(1023, 511, 1, 1, px) == 1 && gpu_select_write_rect(1022, 510, 2, 1, px) == 1);
+    CHECK(gpu_select_read_rect(1022, 510, 2, 2, was) == 1 && was[0] == 0x1234u && was[1] == 0x4321u && was[3] == 0x1234u);
+}
+
+/* ---- errors: the error branches of the listeners' calls, each run (m7-sinkmerge20afix3) --------------------------------------- */
+
+static void errors_story(GpuSelectMode mode, int steps) {
+    int step;
+
+    glyph_begin(mode);
+    for (step = 0; step < steps; step++) {
+        glyph_step(step, 0, 0);
+    }
+    CHECK(gpu_select_mode() == mode);
+}
+
+static void errors_failed(const char *what) {
+    GpuSelectStats st;
+
+    gpu_select_stats(&st);
+    MUST(gpu_select_mode() == GPU_SELECT_SOFT && st.fallbacks == 1, what);
+    vkback_inject_failure(NULL);
+}
+
+/* a watch of the test's own: what it is armed for, once */
+enum { ARM_NONE, ARM_FAIL_THEN_READ, ARM_FLOOD, ARM_BIG };
+static int errors_arm;
+static int errors_read = -1;
+static u16 errors_big[128 * 128];
+
+static void errors_watch(GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+    static u16 got[64];
+    u32 i;
+
+    (void)x;
+    (void)y;
+    (void)w;
+    (void)h;
+    if (errors_arm == ARM_FAIL_THEN_READ && event == GPU_UPLOAD_BEGIN) {
+        vkback_inject_failure(LOST);        /* the Vulkan GPU fails in the middle of the call */
+    } else if (errors_arm == ARM_FAIL_THEN_READ && event == GPU_UPLOAD_END) {
+        errors_arm = ARM_NONE;
+        memset(got, 0x5A, sizeof(got));
+        errors_read = gpu_select_read_rect(600, 300, 8, 8, got);
+        for (i = 0; i < 64; i++) {
+            errors_read += got[i] != 0x5A5Au ? 100 : 0;
+        }
+    } else if (errors_arm == ARM_FLOOD && event == GPU_WRITE) {
+        errors_arm = ARM_NONE;
+        for (i = 0; i < 65; i++) {          /* one more than the list of a call's patches holds */
+            const u16 own = (u16)(0x0101u * (i + 1u));
+
+            CHECK(gpu_select_write_rect(100 + i, 400, 1, 1, &own) == 1);
+        }
+    } else if (errors_arm == ARM_BIG && event == GPU_WRITE) {
+        errors_arm = ARM_NONE;
+        CHECK(gpu_select_write_rect(512, 300, 128, 128, errors_big) == 1);
+    }
+}
+
+/* One GP0 call that uploads an 8 x 8 block to (600, 300). */
+static void errors_upload(void) {
+    u32 call[3 + 32], i;
+
+    call[0] = 0xA0000000u;
+    call[1] = XY(600, 300);
+    call[2] = XY(8, 8);
+    for (i = 0; i < 32; i++) {
+        call[3 + i] = 0x00010001u * (i + 1u);
+    }
+    (void)gpu_select_gp0(call, 3 + 32);
+}
+
+/* One GP0 call that uploads the whole font, as font_then_draw's, without the drawing. */
+static void errors_font_call(void) {
+    static u32 call[3 + FONT_N / 2];
+    u32 i;
+
+    call[0] = 0xA0000000u;
+    call[1] = XY(FONT_X, FONT_Y);
+    call[2] = XY(FONT_W, FONT_H);
+    for (i = 0; i < FONT_N; i += 2) {
+        call[3 + i / 2u] = (u32)font[i] | ((u32)font[i + 1u] << 16);
+    }
+    (void)gpu_select_gp0(call, 3 + FONT_N / 2);
+}
+
+/* The journal filled to 7,159 words from its end by uploads that are never looked at (2 words for the frame's GP1 word, 7 for the
+ * environment, 33 calls of 125,004 and one of 62,004 out of 4,194,304), then a listener's write of 128 x 128 pixels (8,198 journal
+ * words: more than are left, and more than the 4,096 the journal keeps free for a call's own), from a watch inside a fill's call
+ * (`in_call`) or between two calls, then a second fill over a corner of it. On the original renderer this is the reference.
+ * `fail_early`: the Vulkan GPU fails between the write and the second fill, so nothing but the read right behind the write can
+ * have kept its pixels (a call that ends reads the picture back too, and would hide a write between two calls that did not). */
+static void errors_big_run(GpuSelectMode mode, int in_call, int fail_early) {
+    static u32 up[3 + 125000];
+    u32 i, k;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_watch(NULL);
+    gpu_select_reset();
+    if (mode != GPU_SELECT_SOFT) {
+        to_mode(mode, 1);
+    }
+    frame(0);
+    set_env();
+    for (k = 0; k < 34; k++) {
+        u32 n = k < 33 ? 125000u : 62000u;
+
+        up[0] = 0xA0000000u;
+        up[1] = k < 33 ? XY(0, 0) : XY(0, 256);
+        up[2] = XY(1000, k < 33 ? 250 : 124);
+        for (i = 0; i < n; i++) {
+            up[3 + i] = ((i * 2654435761u + k * 40503u) >> 7) & 0x7FFF7FFFu;
+        }
+        (void)gpu_select_gp0(up, 3 + n);
+    }
+    for (i = 0; i < 128u * 128u; i++) {
+        errors_big[i] = (u16)((i * 7u + 3u) & 0x7FFFu);
+    }
+    if (in_call) {
+        gpu_select_watch(errors_watch);
+        errors_arm = ARM_BIG;
+    }
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(64, 64));
+    if (in_call) {
+        CHECK(errors_arm == ARM_NONE);
+        gpu_select_watch(NULL);
+    } else {
+        CHECK(gpu_select_write_rect(512, 300, 128, 128, errors_big) == 1);
+    }
+    if (fail_early && mode != GPU_SELECT_SOFT) {
+        CHECK(gpu_select_mode() == mode);
+        vkback_inject_failure(LOST);
+    }
+    GP0(CMD(0x02, 0x00FF00), XY(624, 412), XY(32, 32));
+}
+
+static void case_errors(void) {
+    static u16 want[PIXELS], vk[PIXELS];
+    static const GpuSelectMode both[2] = {GPU_SELECT_VULKAN, GPU_SELECT_SHADOW};
+    const u32 corner[] = {CMD(0x20, 0x00FFFF), XY(970, 300), XY(1010, 300), XY(970, 340)};
+    GpuSelectStats st;
+    u32 x, y, i;
+    int m, k;
+
+    case_glyphs_soft();
+    /* 1. watch_exact, the Vulkan VRAM unreadable before the watched primitive. The triangle beside the font page (step 3): its
+     * pixels are not known, so its box in the corner is reported as written and the listener gives the cells back; the fallback
+     * then shows the original renderer's picture of that step with the font's own eight cells (the forged font's words, and
+     * glyph_ref[3] from the original renderer's run: neither comes from the switch) */
+    errors_story(GPU_SELECT_VULKAN, 3);
+    vkback_inject_failure(LOST);
+    glyph_step(3, 0, 0);
+    errors_failed("the Vulkan mode ends when the picture cannot be read before a watched primitive");
+    memcpy(want, glyph_ref[3], sizeof(want));
+    for (y = 0; y < 12; y++) {
+        for (x = 0; x < 24; x++) {
+            want[(FONT_Y + 48u + y) * 1024u + FONT_X + x] = font[(48u + y) * FONT_W + x];
+        }
+    }
+    CHECK(memcmp(want, glyph_ref[3], sizeof(want)) != 0);
+    equal_vram(want, "after a triangle beside the font page that could not be read: the font's own cells, the rest as the original");
+    glyph_step(4, 0, 1);
+    glyph_step(5, 0, 1);
+    glyph_step(6, 0, 1);        /* the font again: the pictures are back */
+    /* the triangle that draws into the page (step 4), the same way: the original renderer's picture of that step */
+    errors_story(GPU_SELECT_VULKAN, 4);
+    vkback_inject_failure(LOST);
+    glyph_step(4, 0, 0);
+    errors_failed("the Vulkan mode ends when the picture cannot be read before a primitive that draws into the font page");
+    equal_vram(glyph_ref[4], "after a triangle into the font page that could not be read");
+    glyph_step(5, 0, 1);
+    glyph_step(6, 0, 1);
+    /* 2. a listener's write between two calls while the Vulkan GPU fails (a change of layout), in both modes */
+    for (m = 0; m < 2; m++) {
+        errors_story(both[m], 1);
+        vkback_inject_failure(LOST);
+        glyph_step(1, 0, 0);
+        errors_failed(m == 0 ? "a listener's write between two calls meets the failure (Vulkan mode)"
+                             : "a listener's write between two calls meets the failure (shadow mode)");
+        glyph_same(1, "after a change of layout that met the failure");
+        glyph_step(2, 0, 1);
+    }
+    /* 3. a read inside a call whose Vulkan side has failed: refused, nothing delivered; after the call the software GPU has the
+     * call's pixels */
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(pc_glyph_option("off") == 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_VULKAN, 0);
+    frame(0);
+    set_env();
+    gpu_select_watch(errors_watch);
+    errors_arm = ARM_FAIL_THEN_READ;
+    errors_upload();
+    gpu_select_watch(NULL);
+    CHECK(errors_arm == ARM_NONE);
+    MUST(errors_read == 0, "a read inside a call is refused when the Vulkan picture cannot be read, and delivers nothing");
+    errors_failed("the Vulkan mode ends after a call in which the Vulkan GPU failed");
+    CHECK(gpu_select_read_rect(600, 300, 8, 8, want) == 1);
+    for (i = 0; i < 64; i++) {
+        MUST(want[i] == (u16)(i / 2u + 1u), "the software GPU has the upload of the call in which the Vulkan GPU failed");
+    }
+    /* 4. shadow mode: a call in which the listener wrote (the font in one call: the pictures) while the Vulkan side fails */
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(pc_glyph_option("off") == 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 1);
+    frame(0);
+    set_env();
+    GP0(CMD(0x02, 0x102030), XY(0, 0), XY(320, 240));
+    CHECK(pc_glyph_option("YBAX") == 0);
+    vkback_inject_failure(LOST);
+    errors_font_call();
+    errors_failed("shadow mode ends after a call in which the Vulkan GPU failed");
+    glyph_same(0, "the software GPU after a font upload whose Vulkan side failed");
+    CHECK(pc_glyph_option("off") == 0);
+    /* 5. shadow mode: more writes of a listener in one call than the list holds (65): the one too many reaches the Vulkan copy
+     * with the whole picture at the end of the call, is counted as late, and the run has no verdict */
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 1);
+    frame(0);
+    set_env();
+    gpu_select_watch(errors_watch);
+    errors_arm = ARM_FLOOD;
+    (void)gpu_select_gp0(corner, 4);
+    gpu_select_watch(NULL);
+    CHECK(errors_arm == ARM_NONE);
+    gpu_select_stats(&st);
+    MUST(st.patches_late == 1, "the write that did not fit the list is counted as late");
+    CHECK(vkback_read(0, 0, 1024, 512, vk) == 1);
+    for (i = 0; i < 65; i++) {
+        CHECK(gpu_soft_vram()[400u * 1024u + 100u + i] == (u16)(0x0101u * (i + 1u)));
+        MUST(vk[400u * 1024u + 100u + i] == (u16)(0x0101u * (i + 1u)), "every write of the listener is on the Vulkan copy after the call");
+    }
+    printf("gpuselect: errors flood\n");
+    MUST(gpu_select_report(stdout) == 1, "a late write: the report's answer");
+    gpu_select_stats(&st);
+    CHECK(st.pixels_stray == 0 && st.pixels_differing == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+    /* 6. Vulkan mode: a listener's write that does not fit the journal, inside a call and between two; then a failure, a call
+     * later or (between two calls) before any call has ended: the software GPU's picture is the original renderer's run of the
+     * same input */
+    for (k = 0; k < 3; k++) {
+        static const char *const what[3] = {
+            "the software GPU after a failure behind a write in a call that did not fit the journal",
+            "the software GPU after a failure a call behind a write between two calls that did not fit the journal",
+            "the software GPU after a failure behind a write between two calls that did not fit the journal",
+        };
+        int in_call = k == 0, early = k == 2;
+
+        errors_big_run(GPU_SELECT_SOFT, in_call, early);
+        memcpy(want, gpu_soft_vram(), sizeof(want));
+        CHECK(want[300u * 1024u + 512u] == errors_big[0] && want[412u * 1024u + 624u] == 0x03E0u);
+        errors_big_run(GPU_SELECT_VULKAN, in_call, early);
+        if (!early) {
+            CHECK(gpu_select_mode() == GPU_SELECT_VULKAN);
+            vkback_inject_failure(LOST);
+            GP0(0xE1000000u | 0x0400u);
+        }
+        errors_failed("the Vulkan mode ends at the failure behind a write that did not fit the journal");
+        equal_vram(want, what[k]);
+    }
+    case_rects();
+}
+
 static void case_cannot(void) {
     make_reference();
     gpu_select_reset();
@@ -2266,7 +2768,8 @@ int main(int argc, char **argv) {
                  {"switch", case_switch}, {"shadow", case_shadow}, {"fallback", case_fallback}, {"cannot", case_cannot},
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
-                 {"glyphs-soft", case_glyphs_soft}, {"late", case_late}};
+                 {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
+                 {"rects", case_rects}};
     size_t i;
 
     if (argc == 4 && (strcmp(argv[1], "streams") == 0 || strcmp(argv[1], "cuts") == 0)) {
@@ -2283,6 +2786,6 @@ int main(int argc, char **argv) {
         }
     }
     printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
-           "glyphs-soft|late|streams FIRST COUNT|cuts FIRST COUNT\n");
+           "glyphs-soft|late|sampled|errors|rects|streams FIRST COUNT|cuts FIRST COUNT\n");
     return 2;
 }

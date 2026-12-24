@@ -113,12 +113,14 @@ SCANS = {
     "tests/test_interp_keys.py": ("src/main/", "src/ovl/"),    # all Pool_take_ definitions
     "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
     "tests/test_branches_servbot.py": ("config/branches.yaml", "config/servbot.yaml"),   # git.base = integration (m7-cutprep1)
+    "tests/test_extentlint.py": ("src/", "include/"),           # every byte buffer mark that stands in src/ and include/ is accepted
     "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
     "tests/test_gatecode.py": ("config/splat.us.",),           # every config/splat.us.*.yaml has the C scan codesnap keys (m7-codesnapkey1)
     "tests/test_gitrec_guard.py": ("tools/", "tests/"),        # no hand-written tab split of git output (m7-toolfix20a)
     "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
     "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
     "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
+    "tests/test_pc_skip.py": ("src/main/", "src/ovl/", "src/logo/"),   # every game function that reads the pad is in its table
     "tests/test_permute.py": ("src/",),                         # a real INCLUDE_ASM function of src/**.c is refused
     "tests/test_redux_gtemat.py": ("src/pc/psyq/",),            # no *_table.h of library results in src/pc/psyq/
     "tests/test_release_check.py": ("config/pc_play_",),        # every config/pc_play_seg_*.press file has a milestone

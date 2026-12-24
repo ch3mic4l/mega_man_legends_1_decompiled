@@ -101,7 +101,8 @@ What is left to choose is how the two sets of settings share the screen.
   leave Options for the next sub-screen from any page, as in 1.0; on the title they do nothing, as in 1.0.
 - **How the player finds them.** The heading window has free space to the right of the word `Options`. The overlay
   writes the page name there between the pictures of L2 and R2, on the game's page too: `L2 General 1/4 R2`. That one
-  line is all that changes on the game's page.
+  line is all that changes on the game's page. *Built otherwise (m7-optmenu20a):* the game centres `Options`, which leaves too
+  little room at its right, so the line is split around it: `L2 General` at the left end, `1/4 R2` at the right, on every page.
 - **Which passes count as open.** START menu: main state 4 with `Start_menu_step` at screen 6, sub-step 2. Title: the
   title task in state 6, step 2. Both are only read; no game C and no new hook is needed.
 - **Which buttons reach the game on a new page.** Start, Triangle, L1 and R1 pass: the game's step then closes the
@@ -183,7 +184,8 @@ Details of D3:
 - **The windows.** The same three as the game's page, at the same places: the heading with the page name, the list,
   and the help text (which also carries a greyed entry's reason). They cover the game's own windows exactly and are
   opaque there, so the waiting game page does not show through. The colours are read from the game's window, not
-  guessed. In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
+  guessed. *Built otherwise (m7-optmenu20a):* the game's windows are translucent, so ours are too, and the packets of the
+  waiting game page are left out of the picture instead (`docs/pc-options-pages.md`). In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
   nine entries, uses 12. (Since m7-steady20a Graphics has ten: nine lines do not hold them. The page task decides
   between a list that scrolls and a smaller step; nothing draws this page yet.) Label left, value right, the inactive
   value shaded as the game does it.
@@ -402,5 +404,5 @@ None for the user. OPT-Q1 (one Options screen on both menus), OPT-Q2 (the game's
 button of its own) were answered on 2026-12-21; OPT-Q3 (`Fix flicker`) is settled by GPU-Q3.
 
 Gaps left for the build tasks: whether the heading
-window has room for the longest page name with both pictures, and which characters the font lacks (task 3); whether
+window has room for the longest page name with both pictures (it has, split around `Options`: m7-optmenu20a), and which characters the font lacks (task 3); whether
 the renderer can switch without a restart (the renderer task).

@@ -42,7 +42,7 @@ int pc_pad_sdl_bind_default(int gamepad, u32 bit);
 int pc_pad_sdl_source_named(int gamepad, const char *name);           /* "none": SDL's unknown key or invalid button */
 const char *pc_pad_sdl_source_name(int gamepad, int source);          /* "" for one without a name */
 u32 pc_pad_sdl_row(int index);                                        /* the bits of the mapping table, each once; 0 past the last */
-int pc_pad_sdl_default_source(int gamepad, u32 bit, int n);           /* the n-th; past the last SDL's unknown key or invalid button */
+int pc_pad_sdl_default_source(int gamepad, u32 bit, int n, int modern);           /* the n-th; past the last SDL's unknown key or invalid button */
 /* The gamepad open in a slot below PC_PAD_SDL_MAX_GAMEPADS, or NULL. */
 SDL_Gamepad *pc_pad_sdl_gamepad(int slot);
 /* Lets go of every key. */
@@ -63,8 +63,12 @@ void pc_pad_sdl_handle_event(const SDL_Event *event);
 /* The mask now: the held keys ORed with every open gamepad's current state (SDL's state as of its last update) and the mouse buttons
  * the player bound (none by default). */
 u16 pc_pad_sdl_mask(void);
+void pc_pad_sdl_scheme(int modern);
+void pc_pad_sdl_side_buttons(int shoulders);
 /* 1 while a key (gamepad 0) or a gamepad button (1) bound to OK is held. */
 int pc_pad_sdl_ok(int gamepad);
+/* pc_input_ok_bits (../features/input/input.h). */
+u16 pc_pad_sdl_ok_bits(void);
 /* 1 while OK is bound to a gamepad's trigger and one is held; a button's presses come from its events instead. */
 int pc_pad_sdl_ok_trigger(void);
 /* The right stick of the open gamepad that pushes it furthest, SDL's axes (-32768..32767, down and right positive); 0, 0 without one. */
