@@ -182,12 +182,43 @@ HAND_MADE = {
 @pytest.mark.parametrize("name", HAND_MADE)
 def test_a_hand_made_gate_whose_cited_step_runs_something_else_is_refused(name):
     """The forger's best case: gate.py's script, a plan id rebuilt for the changed command, a whole log, failed/1."""
-    job, log, head = gate_job(REV, results_of(("branchclash",)), cmds=HAND_MADE[name])
+    steps = (*STEPS, "make hygiene")
+    assert set(HAND_MADE[name]) <= set(steps), "the changed step is not in the gate: the case would test nothing"
+    job, log, head = gate_job(REV, results_of(("branchclash",), steps=steps), cmds=HAND_MADE[name])
+    assert all(shlex.quote(c) in job["argv"][4] for c in HAND_MADE[name].values()), "the hand-made command is not in the job"
     got, why = judge(job, log, header=head)
     assert got is None and "is not gate.py's" in why, (name, got, why)
     # the control: the same job with gate.py's commands counts
-    job, log, head = gate_job(REV, results_of(("branchclash",)))
+    job, log, head = gate_job(REV, results_of(("branchclash",), steps=steps))
     assert judge(job, log, header=head) == (["branchclash"], None)
+
+
+def reforge(job, log, head, fn=lambda b: b, line_rev=REV):
+    """(job, log, plan line) as a forger would make them: the script changed by FN, the plan id rebuilt for the changed script
+    and LINE_REV, the plan line in the command and in the log replaced by the new one."""
+    body = fn("\n".join(job["argv"][4].removeprefix("set -o pipefail\n").split("\n")[1:]))
+    head2 = gateplan.header(gateplan.plan_id(TASK, "tip", line_rev, [("single", body)]), TASK, "tip", line_rev, "single")
+    argv = [*job["argv"][:4], "set -o pipefail\n" + f"echo {shlex.quote(head2)}\n" + body]
+    return {**job, "argv": argv, "cmd": shlex.join(argv)}, log.replace(head, head2), head2
+
+
+def test_each_layer_refuses_by_itself():
+    """Three of the conditions are asked twice (a later check would also refuse the same job). Each is shown here to refuse
+    by its own words, so taking one out is seen (planted faults 2, 3, 6)."""
+    job, log, head = gate_job(REV, results_of(("branchclash",)))
+    other = "2" * 40
+    assert judge(*reforge(job, log, head)[:2]) == (["branchclash"], None)        # the control: reforge alone changes nothing
+    # the entry argument names another revision
+    j2 = {**job, "argv": [job["argv"][0], other, *job["argv"][2:]]}
+    assert f"command runs {other[:10]}, not {REV[:10]}" in judge(j2, log)[1]
+    # the plan line names another revision, its id rebuilt for that revision
+    j3, log3, _h = reforge(job, log, head, line_rev=other)
+    assert f"plan line names rev {other[:10]}, not {REV[:10]}" in judge(j3, log3)[1]
+    # a run() that prints PASS whatever happens, the plan id rebuilt for the changed script
+    always = lambda b: b.replace('echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1))', 'echo "gate: $1: PASS"')
+    j6, log6, h6 = reforge(job, log, head, always)
+    assert j6["argv"][4] != job["argv"][4]
+    assert "is not gate.py's script of its own checks" in judge(j6, log6, header=h6)[1]
 
 
 def test_the_written_commands_are_gate_pys(monkeypatch):
