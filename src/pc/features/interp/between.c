@@ -6,6 +6,7 @@
 #include "../steady_models.h"
 #include "gpu_select.h"
 #include "runtime.h"
+#include "pc_hooks.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,6 +36,54 @@ typedef struct {
 
 static Frame *frames, *building, *display, *armed;
 static double fraction;
+int pc_between_recording;
+static struct {
+    unsigned path;
+    bool reset, sampled, direct, tracking;
+    PcInterpPoint player;
+} shot, last_shot;
+static PcFollowHistory follow;
+
+/* Event numbers match N7. 105..107 denote continuous paths 5..7. */
+void pc_between_event(unsigned event) {
+    switch (event) {
+    case 43:
+        shot.reset |= !last_shot.tracking;
+        shot.tracking = true;
+        break;
+    case 46:
+        shot.reset |= !last_shot.direct;
+        shot.direct = true;
+        break;
+    case 105: case 107:
+        shot.reset |= last_shot.path != 5 && last_shot.path != 36 &&
+                      last_shot.path != 7 && last_shot.path != 40;
+        shot.path = event - 100;
+        break;
+    case 106:
+        shot.reset |= last_shot.path != 39 && last_shot.path != 6;
+        shot.path = 6;
+        break;
+    case 36: case 37: case 38: case 39: case 40:
+        shot.reset |= event == 36 || last_shot.path != event;
+        shot.path = event;
+        break;
+    default:
+        shot.reset = true;
+    }
+}
+
+void pc_between_sample(int x, int y, int z) {
+    shot.sampled = true;
+    shot.player = (PcInterpPoint){x,y,z};
+}
+
+void pc_between_target(int active, int x, int y, int z, int dx, int dy, int dz) {
+    if (!active) return;
+    int64_t next[] = {(int64_t)x+dx, (int64_t)y+dy, (int64_t)z+dz};
+    for (int i = 0; i < 3; ++i)
+        shot.reset |= next[i] < INT32_MIN || next[i] > INT32_MAX;
+}
 
 static void observe(size_t index) {
     const PcInterpKey *key = pc_interp_key_current();
@@ -168,6 +217,7 @@ bool pc_between_enable(double t) {
     building = frames;
     display = frames + 1;
     fraction = t;
+    pc_between_recording = 1;
     pc_interp_keys_enable(true);
     gpu_select_motion_lists();
     pc_history_observe(observe);
@@ -178,8 +228,20 @@ bool pc_between_enable(double t) {
 void pc_between_frame(PcInterpPass pass) {
     if (!frames) return;
     const PcHistory *now = pc_history_finish(pass), *old = pc_history_old();
+    if (!now || now->views != 1 || !old || old->pass.stage != pass.stage || old->pass.area != pass.area)
+        follow = (PcFollowHistory){0};
+    if (now && now->views == 1 && shot.sampled) {
+        unsigned p = shot.path;
+        shot.reset |= pc_interp_follow_cut(&follow, shot.player, p == 5 || p == 7 || p == 36 || p == 38 || p == 40);
+    } else {
+        follow = (PcFollowHistory){0};
+    }
+    pass.camera_reset |= shot.reset;
+    pass.has_camera = now && now->views == 1;
+    last_shot = shot;
+    memset(&shot, 0, sizeof shot);
     building->eligible = now && old && !now->lost && !old->lost &&
-                         pc_interp_eligible(&old->pass, &now->pass) == PC_INTERP_OK;
+                         pc_interp_eligible(&old->pass, &pass) == PC_INTERP_OK;
     building->count = now ? now->count : 0;
     if (building->eligible)
         for (unsigned i = 0; i < now->count; ++i) resolve(now, old, i);

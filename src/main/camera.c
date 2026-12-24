@@ -553,6 +553,7 @@ void Camera_distances_reset(void);
  * Independent assembly model and mutant checks: src/pc/functest/Camera_scene_reset.c. */
 /* FAKEMATCH(ps1-split, edited body): the byte fields at +4..+7 and +8..+0xB are each cleared with one word store through PS1_SET_BYTE_QUAD_WORD before the byte stores (R1, user 2026-11-19); the table clear stands ahead of the tuning words, which are written in address order ([M7]); functest Camera_scene_reset */
 void Camera_scene_reset(void) {
+    PC_HOOK(interp_event, 0);
     CameraWork *cam = &Camera_work;
     s32 x, y, z;
     s32 i;
@@ -682,6 +683,7 @@ void Camera_scene_step(void) {
     /* PC canonical value for the merged register temp; each goto turn overwrites it. PS1 emits no store (H-Q1). */
     PS1_RESIDUE(step);
     Camera_run_queued_command();
+    PC_HOOK(interp_sample, Player_work_pos[0], D_800B51C6[0], D_800B51C8[0]);
     if (Camera_work.f04 != 1) {
         Camera_build_eye();
         Camera_follow_frames = 0;
@@ -717,6 +719,7 @@ void Camera_scene_step(void) {
                 /* Reread state: caching misses by 9 lines (formlint). */
                 if (cam->state == 3) {
                     cam->heading = D_800B5206[0] + 0x800;
+                    PC_HOOK(interp_event, 37);
                 } else {
                     /* Reread goal: caching misses by 13 lines (formlint). */
                     cam->heading = (cam->yaw * fade + cam->goal * other) >> 6;
@@ -730,6 +733,7 @@ void Camera_scene_step(void) {
                 cam->home.w[1] = cam->target.w[1];
                 if (cam->state == 3) {
                     cam->heading = D_800B5206[0] + 0x800;
+                    PC_HOOK(interp_event, 37);
                 } else {
                     cam->heading = cam->goal;
                 }
@@ -742,10 +746,12 @@ void Camera_scene_step(void) {
         } else if ((u8)cam->mode == 0) {
             if (cam->state == 3) {
                 cam->heading = D_800B5206[0] + 0x800;
+                PC_HOOK(interp_event, 37);
             } else {
                 CAM_FOLLOW_PLAYER();
                 if (Camera_follow_frames == 1) {
                     cam->heading = D_800B5206[0] + 0x800;
+                    PC_HOOK(interp_event, 36);
                 } else {
                     speed = D_800B5264[0] >= 0 ? D_800B5264[0] : -D_800B5264[0];
                     Camera_player_speed = speed;
@@ -770,6 +776,7 @@ void Camera_scene_step(void) {
                         }
                     }
                     cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200);
+                    PC_HOOK(interp_event, 105);
                 }
                 if (Player_camera_probe_mode[0] == 1) {
                     PS1_SET_CAMERA_PROBE(Camera_probe_origin, D_80098662, D_80098664, cam->probeX, cam->probeY, cam->probeZ);
@@ -809,6 +816,7 @@ void Camera_scene_step(void) {
         if (cam->followObj != 0) {
             CAM_FOLLOW_TARGET();
             cam->heading = CAM_TARGET()->rot.y + 0x800;
+            PC_HOOK(interp_event, 39);
         }
         break;
     case 3:
@@ -818,6 +826,7 @@ void Camera_scene_step(void) {
         }
         if (cam->followObj != 0) {
             CAM_FOLLOW_TARGET();
+            PC_HOOK(interp_event, 106);
         }
         break;
     case 4:
@@ -845,6 +854,7 @@ void Camera_scene_step(void) {
         cam->heading += step;
     turned:
         CAM_FOLLOW_PLAYER();
+        PC_HOOK(interp_event, 107);
         break;
     case 6:
         break;
@@ -855,6 +865,7 @@ void Camera_scene_step(void) {
     follow:
         CAM_FOLLOW_PLAYER();
         cam->heading = D_800B5206[0] + 0x800;
+        PC_HOOK(interp_event, 40);
         break;
     }
     total = 0x100 - cam->f03;
@@ -931,6 +942,7 @@ void Camera_step_behind_player(void) {
     PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2;
     PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0];
     PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800;
+    PC_HOOK(interp_event, 38);
     if (Camera_distance_blend_active != 0) {
         s32 remaining = --Camera_distance_blend_frames;
         if (remaining == 0) {
@@ -1015,6 +1027,7 @@ void Camera_reset_aim_view(void) {
         camera->moveStartPitch = camera->pitch;
         /* NEEDED: caching the two home copies gives 48 differing lines, 316 -> 360 B. */
         camera->position = camera->home;
+        PC_HOOK(interp_event, 6);
         camera->distance = 0x200;
         camera->destinationPitch = 0x30;
         camera->target = camera->home;
@@ -1028,6 +1041,7 @@ void Camera_reset_aim_view(void) {
         return;
     }
     camera->pitch = 0x30;
+    PC_HOOK(interp_event, 42);
     camera->followDistance = 0x200;
     camera->ticks = 0;
 }
@@ -1036,6 +1050,7 @@ void Camera_reset_aim_view(void) {
 /* Restore the camera's default follow distance, pitch and height at actor
  * action setup, clearing the move state and mode for ordinary follow. */
 void Camera_reset_follow_state(void) {
+    PC_HOOK(interp_event, 7);
     D_800A396C[0] = 0x30;
     D_800A3964[0] = 0x200;
     Camera_blend_ticks[0] = -1;
@@ -1074,6 +1089,7 @@ void Camera_set_aim_pitch(s32 pitch, s32 unused) {
             camera->destinationPitch = pitch;
             if (camera->ticks <= 0) {
                 camera->home.w[0] = Player_work_pos[0];
+                PC_HOOK(interp_event, 46);
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
                 camera->home.w[2] = D_800B51C8[0];
             }
@@ -1105,6 +1121,7 @@ extern s8 D_800A3959[];
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
  * test src/pc/functest/Camera_reset_to_player.c is kept. */
 void Camera_reset_to_player(void) {
+    PC_HOOK(interp_event, 1);
     PC_HOOK(key_cut);
     D_800A396C[0] = 0x30;
     Camera_follow_distance = 0x200;
@@ -1207,6 +1224,7 @@ void Camera_run_queued_command(void) {
     case 4:
         PC_HOOK(key_cut);
         Camera_work = Camera_saved_work;
+        PC_HOOK(interp_event, 4);
         Camera_work.follow_state = 4;
         break;
     case 2:
@@ -1256,6 +1274,7 @@ extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute 
 /* Copy the current follow position and store the distance, yaw and pitch
  * used to aim the camera each frame. */
 void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {
+    PC_HOOK(interp_event, 8);
     memcpy(Camera_follow_position, position, 16);
     D_800A3964[0] = distance;
     Camera_yaw[0] = yaw;
@@ -1283,6 +1302,7 @@ extern s32 Camera_move_start_pitch[]; /* extent unknown; incomplete array preser
 /* Copy the starting position and set the distance, yaw and pitch for
  * the camera move. The st05 title setup calls this at player handoff. */
 void Camera_set_move_start(VECTOR *position, s32 distance, s32 yaw, s32 pitch) {
+    PC_HOOK(interp_event, 5);
     memcpy(Camera_eye_target, position, 16);
     Camera_move_start_distance[0] = distance;
     Camera_move_start_yaw[0] = yaw;
@@ -1362,6 +1382,7 @@ s32 Camera_move_end_scene_restore(void) {
 /* Starts the camera on the player using its home position. Lowers the target by 0x96
  * and points opposite the player's heading, taking the shorter turn. */
 void Camera_start_player(void) {
+    PC_HOOK(interp_event, 2);
     CameraWork *camera = &Camera_work;
     s32 cur, yaw;
 
@@ -1561,6 +1582,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw) {
  * lowered by 0x96. Aims opposite the player's heading along the shorter arc,
  * keeping the yaw values on exact half-turn ties. */
 void Camera_reset_behind_player(void) {
+    PC_HOOK(interp_event, 3);
     CameraWork *camera = &Camera_work;
     s32 current, goal;
     PC_HOOK(key_cut);

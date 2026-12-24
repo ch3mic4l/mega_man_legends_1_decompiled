@@ -1,6 +1,13 @@
 #ifndef PC_HOOKS_H
 #define PC_HOOKS_H
 void pc_hook_interp_camera(void);
+extern int pc_between_recording;
+void pc_between_event(unsigned event);
+void pc_between_sample(int x, int y, int z);
+void pc_between_target(int active, int x, int y, int z, int dx, int dy, int dz);
+#define pc_hook_interp_event(n) ((void)(pc_between_recording && (pc_between_event(n), 1)))
+#define pc_hook_interp_sample(...) ((void)(pc_between_recording && (pc_between_sample(__VA_ARGS__), 1)))
+#define pc_hook_interp_target(...) ((void)(pc_between_recording && (pc_between_target(__VA_ARGS__), 1)))
 void pc_hook_interp_tile(const void *model, const void *face, const void *pos, unsigned flags, unsigned shift, unsigned first, unsigned line);
 
 /* N8. Do not evaluate the model or scratchpad arguments when disabled. */

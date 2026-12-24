@@ -16,7 +16,7 @@ def between(tmp_path_factory):
     return out
 
 
-@pytest.mark.parametrize("case", ["start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip"])
+@pytest.mark.parametrize("case", ["start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim"])
 @pytest.mark.parametrize("scale", [1, 4])
 def test_between(between, case, scale):
     subprocess.run([between, case, str(scale)], check=True)

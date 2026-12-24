@@ -28,6 +28,17 @@ static void build(unsigned bank) {
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     pc_hook_interp_camera();
+    if (CASE("track")) pc_hook_interp_event(43);
+    if (CASE("follow") || CASE("resume")) {
+        pc_hook_interp_sample(bank ? 129 : 0, 0, 0);
+        if (bank || CASE("follow")) pc_hook_interp_event(105);
+    }
+    if (CASE("placed") && bank) pc_hook_interp_event(0);
+    if (CASE("overflow") && bank) pc_hook_interp_target(1, 0, INT32_MAX, 0, 0, 1, 0);
+    if (CASE("aim")) {
+        pc_hook_interp_event(37);
+        if (bank) pc_hook_interp_event(46);
+    }
     if ((!bank && CASE("appear")) || (bank && CASE("vanish"))) return;
     ctrl[5] = left;
     short root = bank && CASE("jump") ? 500 : left;
@@ -90,12 +101,13 @@ int main(int argc, char **argv) {
     assert(vkback_picture_pixels(live, 0));
     flip(pass);
     assert(vkback_picture_pixels(result, 0) && !memcmp(result, live, bytes));
-    if (CASE("skip") || CASE("camera")) {
+    if (CASE("skip") || CASE("camera") || CASE("placed") || CASE("follow") ||
+        CASE("overflow") || CASE("resume") || CASE("aim")) {
         assert(!gpu_select_between_ready());
         return 0;
     }
     assert(gpu_select_between_pixels(result));
-    if (CASE("half")) {
+    if (CASE("half") || CASE("track")) {
         for (unsigned y = 8*scale; y < 16*scale; ++y) {
             u32 *row = live + y*1024*scale;
             assert(row[48*scale] && !row[32*scale]);

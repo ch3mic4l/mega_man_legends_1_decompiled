@@ -266,6 +266,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
         St08_init_introduction_actor(r);
         Camera_init_scene_motion(0, 0, 0);
         *(s32 *)(obj + 0x10) = 0xFF6D0000; /* PS1-layout */
+        PC_HOOK(interp_event, 32);
         *(s32 *)(obj + 0x14) = 0xFF200000; /* PS1-layout */
         *(s32 *)(obj + 0x18) = 0x018A0000; /* PS1-layout */
         *(s32 *)(obj + 0x40) = 0x06F20000; /* PS1-layout */
@@ -326,6 +327,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
             Moji_start_stage_message(0, 0x2B);
             Actor_anim_select_yaw_pose((u8 *)r, 8, 0);
             *(s32 *)(obj + 0x14) = 0xFF9C0000; /* PS1-layout */
+            PC_HOOK(interp_event, 41);
             *(s32 *)(obj + 0x40) = 0x0EEE0000; /* PS1-layout */
             *(s32 *)(obj + 0x10) = 0; /* PS1-layout */
             *(s32 *)(obj + 0x18) = 0; /* PS1-layout */

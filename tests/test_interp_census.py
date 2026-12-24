@@ -61,6 +61,7 @@ def test_all_placements():
         lines = (Path("src") / name).read_text().splitlines(True)
         Observer(lines).insert(fn, statement, "mark();")
         i, = [i for i, line in enumerate(lines) if line.endswith("\nmark();\n")]
+        assert lines[i+1].strip() == f"PC_HOOK(interp_event, {bit});"
         original = lines[i].removesuffix("mark();\n")
         lines[i] = original
         shifted = lines[:i]+["/* shift */\n"]+lines[i:]
