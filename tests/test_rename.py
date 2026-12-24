@@ -1,5 +1,6 @@
 """tools/rename.py: function / global / file renames through every consumer (a made-up tree in tmp_path, not the repository)."""
 import re
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -274,7 +275,16 @@ def test_the_real_tree_dry_run_works():
     """A smoke run on the repository itself: a rename that only lists edits."""
     stem = real_main_stem(ROOT)
     rc, out = go(ROOT, "file", stem, "zz_pool", "--unit", "main", "--dry-run")
-    assert rc == 0 and f"git mv src/main/{stem}.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out
+    assert rc == 0, out
+    assert f"git mv src/main/{stem}.c src/main/zz_pool.c" in out and "config/splat.us.main.yaml" in out, out
+
+
+def test_a_program_that_crashes_in_a_test_leaves_no_core_file(tmp_path):
+    """A core dump in the checkout made the real-tree dry run above refuse (tests/conftest.py sets the limit the children inherit)."""
+    r = subprocess.run([sys.executable, "-c", "import os, resource; print(resource.getrlimit(resource.RLIMIT_CORE)[0], flush=True); os.abort()"],
+                       cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == -signal.SIGABRT and r.stdout == "0\n", (r.returncode, r.stdout, r.stderr)
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_a_line_marked_rename_keep_is_neither_rewritten_nor_a_leftover(tree):

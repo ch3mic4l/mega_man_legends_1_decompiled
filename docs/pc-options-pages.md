@@ -34,3 +34,11 @@ picture on show must be the same with the pages and with `--no-options-pages`. `
 `tests/test_options_live.py` is a player at the keyboard, the mouse and a gamepad of the running program (`tests/pc_options_live.c` has the script's
 words): it switches the options in these pages from the title and from START, reads the settings file, starts again, and checks that each
 option acts when on and does not when off. `python tests/test_options_live.py FOLDER SCRIPT...` plays a script of your own and prints what it saw.
+
+`tests/test_fix_flicker_screen.py` switches `Fix flicker` on this screen, once from the title and once from START in the fight with the first boss,
+and plays on to the two scenes that flickered most (the door scene; after the first boss). Two runs with the same presses differ only in what the
+settings file said before, so the press turns the row on in one and off in the other: on, no shape is torn from that pass on; off, the
+passes `docs/design-2.0/flicker.md` names are; the game's memory is the same after every pass. It also checks that the row acts in the pass of the press
+and that the choice is saved and read back; and it plays with random buttons from three fixed seeds, the row on in one run and off in the other: the
+memory must be the same on every pass. `python tests/test_fix_flicker_screen.py FOLDER PASS...` prints, for a visit from START at each of these
+passes, whether the replay still gets past the boss: `VISIT_AT` and `SHIFT` come from there.

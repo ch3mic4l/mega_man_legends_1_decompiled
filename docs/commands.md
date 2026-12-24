@@ -61,6 +61,7 @@ stays one line. The groups: [Build, check and setup](commands/build.md), [PC bui
 | `make pc-frame` | the PC's display area against Redux's at the same **game** moment (`docs/pc-port.md`, "Same-moment frames"; M7 task 17; needs `make redux` … | [pc](commands/pc.md#frames-ram-hashes-and-performance) |
 | `.venv/bin/python tools/pc/frame_card.py [--moments FILE] [--program build/pc/pc_game] [--cue CUE] [NAME ...]` | makes or reuses the cards of `make pc-frame`'s card moments (m7-cardframe1; the `cards:` section of `config/pc_frame_moments.yaml`, see the … | [pc](commands/pc.md#frames-ram-hashes-and-performance) |
 | `pc_game --perf-log FILE`; `.venv/bin/python tools/pc/perf_report.py CSV... [--first P] [--last P] [--stage N] [--window ID]` | Opt-in field timing | [pc](commands/pc.md#frames-ram-hashes-and-performance) |
+| `.venv/bin/python tools/pc/elemcensus.py [--check \| --write] [--root DIR]` | N9: the table of every place of the game C that queues a shadow, a sprite or a line, and the checks of its identity declarations | [pc](commands/pc.md#frames-ram-hashes-and-performance) |
 | `make pc-test` | `make pc`, then `build/pc/pc_selftest`, `build/pc/pc_gputest`, then `build/pc/pc_gpusoft`, then `build/pc/pc_gtetest` (its `--replay IN OUT` mode is … | [pc](commands/pc.md#pc-test-suites) |
 | `build/pc/pc_chdcheck [--hashes] IMAGE CUE` | local whole-disc comparison through the production sector reader: every raw sector and per-track SHA-1 equal, then bounds and backwards/cache reads | [pc](commands/pc.md#pc-test-suites) |
 | `make pc-test-quick` | **the quick tier of `make pc-test`, for iterating** (~85 s at `PC_JOBS=12` measured, against ~7.3 min; of which `make pc` with nothing to build is … | [pc](commands/pc.md#pc-test-suites) |
@@ -73,6 +74,7 @@ stays one line. The groups: [Build, check and setup](commands/build.md), [PC bui
 | `tools/pc/win/configure_win.py` | `.venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--elf build/us/main.elf] [--repo-root /MML1/mml]` … | [release](commands/release.md#windows) |
 | `tools/pc/win/run_remote.py` | Use `--dir C:\MML1\mml-<task>`. | [release](commands/release.md#windows) |
 | `tools/pc/skip_compare.py` | Watch and skip the same scenes and compare how they end. | [release](commands/release.md) |
+| `tools/pc/wrap_compare.py` | Compare the drawing with "Fix flicker" off and on over the replays. | [release](commands/release.md) |
 | `tools/pc/win/release_replay.py` | Build both games at the same clean revision. | [release](commands/release.md#windows) |
 | `tools/pc/win/win_window.py` | Use `--dir C:\MML1\mml-<task> [--no-build] [--frames N] [--dump V,V,...] [--launcher-seconds S] [--no-game] [--no-launcher]`. | [release](commands/release.md#windows) |
 | `tools/pc/win/vk_run.py` | Use `--dir 'C:\MML1\mml-<task>' --failures\|--window [--seconds N] [--build DIR] [--rerun]`. | [release](commands/release.md#windows) |

@@ -391,10 +391,25 @@ static int tri_too_big(const Vtx *a, const Vtx *b, const Vtx *c) {
 
 /* The drawing offset is added to a polygon or line vertex.
  * R14 (copied from PCSX-Redux, measured: psx-spx gives the offset 11 signed bits and says nothing about a sum beyond
- * them): the sum is wrapped to a signed 11-bit value, so vertex -1000 + offset -100 lands at x = 948. */
+ * them): the sum is wrapped to a signed 11-bit value, so vertex -1000 + offset -100 lands at x = 948.
+ * Without the wrap (gpu_soft_set_offset_wrap, "Fix flicker") the sum stays as it is, -2048..2046. */
+static int offset_wrap = 1;
+
+void gpu_soft_set_offset_wrap(int on) {
+    offset_wrap = on;
+}
+
+int gpu_soft_offset_wrap(void) {
+    return offset_wrap;
+}
+
 static void add_offset(Vtx *v) {
-    v->x = sext11((u32)(v->x + g.off_x));
-    v->y = sext11((u32)(v->y + g.off_y));
+    v->x += g.off_x;
+    v->y += g.off_y;
+    if (offset_wrap) {
+        v->x = sext11((u32)v->x);
+        v->y = sext11((u32)v->y);
+    }
 }
 
 /* ---- triangles ---------------------------------------------------------------------------------------------- */

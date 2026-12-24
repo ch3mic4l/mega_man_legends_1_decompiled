@@ -185,6 +185,7 @@ u32 *Effect_take_sprite_primitive(void) {
     Effect_sprite_queue_count = count + 1;
     Effect_sprite_queue[count] = prim;
     *cursor = prim + 0x28;
+    PC_HOOK(key_prim, count, PS1_P(u32, prim));
     return PS1_P(u32, prim);
 }
 
@@ -205,6 +206,7 @@ u32 *Effect_take_line_primitive(void) {
     Effect_sprite_queue_count = count + 1;
     Effect_sprite_queue[count] = primitive_address;
     *cursor = primitive_address + 0x20;
+    PC_HOOK(key_prim, count, PS1_P(u32, primitive_address));
     return PS1_P(u32, primitive_address);
 }
 
@@ -250,6 +252,7 @@ void Effect_draw_queued_sprites(void) {
     gte_ctc2_tr(SPAD(8));
     for (i = 0; i < n; i++) {
         rec = PS1_P(u8, Effect_sprite_queue[i]);
+        PC_HOOK(key_element, 8, i, rec);
         if ((rec[7] >> 5) == 1) {
             xy = *(u32 *)(rec + 8); /* PS1-layout */
             zw = *(u32 *)(rec + 0x10); /* PS1-layout */
@@ -348,6 +351,7 @@ void Effect_draw_queued_sprites(void) {
             gte_swc2(13, rec + 0x10, 0); /* PS1-layout */
         }
     }
+    PC_HOOK(key_end);
 }
 #else
 /* PS1EXACT(FP5-Q5 / P5 unset-local): the line path leaves all three components of the third RTPT vertex unset. */
@@ -380,6 +384,7 @@ void Effect_draw_queued_sprites(void) {
     gte_ctc2_tr(SPAD(8));
     for (i = 0; i < n; i++) {
         rec = PS1_P(u8, Effect_sprite_queue[i]);
+        PC_HOOK(key_element, 8, i, rec);
         if ((rec[7] >> 5) == 1) { /* PS1-layout */
             xy = *(u32 *)(rec + 8); /* PS1-layout */
             zw = *(u32 *)(rec + 0x10); /* PS1-layout */
@@ -468,6 +473,7 @@ void Effect_draw_queued_sprites(void) {
             gte_swc2(13, rec + 0x10, 0); /* PS1-layout */
         }
     }
+    PC_HOOK(key_end);
 }
 #endif
 #undef SPAD
@@ -515,6 +521,7 @@ void Effect_draw_queued_squares(void) {
 
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+        PC_HOOK(key_element, 10, i, PS1_P(EffectSquare, Effect_sprite_queue[i]));
         PS1_SET_HALF_PAIR_WORD(corners[0].vx, corners[0].vy, PS1_P(EffectSquare, Effect_sprite_queue[i])->xy);
         PS1_SET_HALF_PAIR_WORD(corners[0].vz, corners[0].pad, PS1_P(EffectSquare, Effect_sprite_queue[i])->z);
         gte_ldv0(&corners[0]);
@@ -563,6 +570,7 @@ void Effect_draw_queued_squares(void) {
         rec->radius = ((u32)(s32)sxy1.vy << 16) | (u16)sxy0.vx;
         PC_HOOK(precise_splice, rec);
     }
+    PC_HOOK(key_end);
 }
 
 /* Reads pair number `pair` of sublist number `sub` of a stage node (`node` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at

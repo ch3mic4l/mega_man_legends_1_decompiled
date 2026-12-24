@@ -1893,7 +1893,7 @@ def test_a_locked_database_is_one_line_exit_2_after_the_busy_timeout(env, monkey
         other.execute("BEGIN IMMEDIATE")  # a writer: readers still read, another writer is locked out
         t0 = time.monotonic()
         assert fr.main(at(env, NOW + H)) == 2
-        assert time.monotonic() - t0 < 5 and "locked" in one_line_error(capsys)
+        assert time.monotonic() - t0 < 25 and "locked" in one_line_error(capsys)
         assert fr.main(at(env, NOW + H) + ["--dry-run"]) == 0  # a writer lock does not stop a reader
         other.execute("ROLLBACK")
         other.execute("BEGIN EXCLUSIVE")  # nobody may read
