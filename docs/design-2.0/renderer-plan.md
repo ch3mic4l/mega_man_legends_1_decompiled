@@ -59,7 +59,11 @@ developer switch ("The sink switch" below); the picture then reaches the window 
   do not apply to scaled 3D): R10, a textured Gouraud polygon without dither takes its colour once per two pixels, counted from the
   first pixel of its row inside the draw area; and R15's lone last pixel of a span of odd length. The shader gets the
   triangle's three vertices and the draw area's columns for this and solves the row's first and last pixel itself.
-- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass).
+- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass). Its buffer lies in cached
+  memory (`vkdev_mapped_flags`, m7-vkread20a): from uncached memory each read of the VRAM is slow, and the window makes one per vblank.
+  RTX 5080, a window on Xvfb, the first 1,147 pictures of a new game, without and with it (MJS 261224-021301-3e664a): 8.9 and 59.9 a
+  second at scale 1, 7.3 and 26.5 at scale 4; the longest single picture 453 and 59 ms, 527 and 119 ms. Full screen is the same within
+  4 %. Xvfb takes each picture through its socket, about 30 ms of processor time at scale 4, so scale 4 there says nothing about a desktop.
 - **Dither and texture window (V4, V5)** use original pixel coordinates for the 4×4 pattern and apply E2 to
   texture coordinates before lookup. Above N = 1 sprites retain the native pattern. For 3D the pattern defaults off and `gpu_vk_scaled_dither(1)` enables it.
 - **Lines and transfers (V6)** use integer line steps for each segment and PS1-resolution words for transfers.
@@ -107,9 +111,9 @@ draws with it after the picture needs that test.
   Here: one image per item slot, filled when its look changes; then, in `record()` after the picture's quad and in the same
   render pass, one quad per item with a second pipeline (blend ONE, ONE_MINUS_SRC_ALPHA). It is drawn in window pixels, after
   any upscaler, so text stays sharp.
-- **m7-fsr1a's filter** replaces `SDL_RenderTexture` for the picture. Here: its two passes run in `record()` between the
-  picture's upload and the render pass, into an image of the size `vkpresent_fit_rect` gives, made again with the swapchain;
-  the quad then shows that image one to one. The filter's own maths is shared, only the pass code is new.
+- **FSR 1** is attached (m7-fsr1vk20a; [pc-port.md](../pc-port.md), "FSR 1"). `picture_filters()` runs it after the shrink of
+  Smooth edges and before the window's render pass. Only its first pass, EASU, writes an image, of the picture's size in the window
+  and made again when that size changes. The second, RCAS, is the shader of the window's own quad and draws straight into the window.
 - **V9** (moved from V8, which shows the Vulkan VRAM through a readback: "The sink switch") gives the presenter the Vulkan
   renderer's output: `gpu_vk.c` and `present.c` share one `VkDev` (opened with the surface), and the picture image is filled
   by a copy from the scaled VRAM instead of the upload in `record()`. A 24-bit picture keeps the upload.
@@ -221,10 +225,10 @@ that draws.)
 | `src/pc/features/glyphs.c:100, 104, 148` | `gpu_select_read_rect` | through the switch |
 | `src/pc/features/glyphs.c:195` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:105` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
-| `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
+| `src/pc/features/renderer_opt.c:37` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:69` | `vkback_device` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:46` | `vkback_start` | through the switch |
+| `src/pc/features/renderer_opt.c:47` | `vkback_stop` | through the switch |
 | `src/pc/game/frontend.c:385, 436` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:275` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |

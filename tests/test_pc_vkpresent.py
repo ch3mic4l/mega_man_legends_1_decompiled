@@ -57,6 +57,12 @@ def test_picture_and_window(program, case):
 
 
 @vulkan
+def test_a_capture_waits_long_and_a_player_does_not(program):
+    p = run(program, "waits", MML_VK_PRESENT="1")
+    assert "cannot start" not in p.stderr and "stopped" not in p.stderr, p.stderr
+
+
+@vulkan
 @pytest.mark.parametrize("case, reason", [("device-lost", "the device was lost"), ("surface-lost", "the window's surface was lost")])
 def test_a_loss_is_opened_again(program, case, reason):
     p = run(program, case, MML_VK_PRESENT="1")

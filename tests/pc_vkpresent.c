@@ -253,6 +253,75 @@ static void case_lost(u32 first, u32 second) {
     pc_video_close(v);
 }
 
+#define MS 1000000ull
+
+/* what a dump of the window gets for a new picture: 1 that picture, 0 none; an older picture is a failure */
+static int dumped(PcVideo *v, u32 seed) {
+    const u8 *px;
+    u32 w = 0, h = 0, i;
+
+    fill(320, 240, seed);
+    present(v, 320, 240);
+    px = pc_video_shown(v, &w, &h);
+    if (px == NULL) {
+        return 0;
+    }
+    CHECK(w == 320 && h == 240, "a window of %ux%u", w, h);
+    for (i = 0; i < 320 * 240; i++) {
+        CHECK(memcmp(px + i * 4, pic + i * 3, 3) == 0, "seed %u: pixel %u is of another picture", seed, i);
+    }
+    return 1;
+}
+
+static int player_show(VkPresent *p) {
+    CHECK(vkpresent_draw(p, pic, 320, 240, 320, 240) == 0, "%s", vkpresent_error(p));
+    return vkpresent_show(p);
+}
+
+/* How long the window system and the device are waited for. The delays are the presenter's test hook, never the machine's load. */
+static void case_waits(void) {
+    PcVideo *v;
+    VkPresent *p;
+
+    /* a player's window: 20 ms, none after a picture left out, and 2 s for the device */
+    vkpresent_test_capture(0);
+    v = open_window(PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST);
+    p = vkpresent_test_current();
+    CHECK(p != NULL, "not on Vulkan");
+    fill(320, 240, 1);
+    vkpresent_test_slow(20 * MS, 0);
+    CHECK(player_show(p) == 1, "an image after 20 ms was not waited for");
+    vkpresent_test_slow(20 * MS + 1, 0);
+    CHECK(player_show(p) == 0, "waited longer than 20 ms");
+    vkpresent_test_slow(1, 0);
+    CHECK(player_show(p) == 0, "waited after a picture left out");
+    vkpresent_test_slow(0, 0);
+    CHECK(player_show(p) == 1, "a free image was not taken");
+    vkpresent_test_slow(20 * MS, 2000 * MS);
+    CHECK(player_show(p) == 1, "the wait did not come back");
+    vkpresent_test_slow(0, 2000 * MS + 1);
+    CHECK(vkpresent_draw(p, pic, 320, 240, 320, 240) == -1, "waited longer than 2 s for the device");
+    vkpresent_test_slow(0, 0);
+    pc_video_close(v);
+
+    /* a captured window (--dump-shown): 10 s, also after a picture left out, and 30 s for the device */
+    vkpresent_test_capture(1);
+    v = open_window(PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST);
+    CHECK(dumped(v, 2) == 1, "no picture");
+    vkpresent_test_slow(10000 * MS, 0);
+    CHECK(dumped(v, 3) == 1, "an image after 10 s was not waited for");
+    vkpresent_test_slow(10000 * MS + 1, 0);
+    CHECK(dumped(v, 4) == 0, "a picture that was left out was dumped");
+    vkpresent_test_slow(10000 * MS, 0);
+    CHECK(dumped(v, 5) == 1, "no long wait after a picture left out");
+    vkpresent_test_slow(0, 30000 * MS);
+    CHECK(dumped(v, 6) == 1 && dumped(v, 7) == 1, "the device was not waited for 30 s");
+    vkpresent_test_slow(0, 30000 * MS + 1);
+    CHECK(dumped(v, 8) == 0, "a device that does not answer gave a picture");
+    vkpresent_test_slow(0, 0);
+    pc_video_close(v);
+}
+
 /* A window that says it has no area while it is minimised (the stand-in loader's "minimised": 5 times): the pictures are left
  * out and no swapchain is asked for; then it has one again and gets its swapchain. */
 static void case_minimised(void) {
@@ -353,6 +422,7 @@ int main(int argc, char **argv) {
 #endif
     else if (strcmp(name, "picture") == 0) case_picture();
     else if (strcmp(name, "resize") == 0) case_resize();
+    else if (strcmp(name, "waits") == 0) case_waits();
     else if (strcmp(name, "minimised") == 0) case_minimised();
     else if (strcmp(name, "stops") == 0) case_stops();
     else if (strcmp(name, "device-lost") == 0) case_lost(VKPRESENT_FAULT_DEVICE_LOST, 0);

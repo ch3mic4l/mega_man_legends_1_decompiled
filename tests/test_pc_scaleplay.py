@@ -63,10 +63,10 @@ def sanitized(tmp_path_factory):
     return out
 
 
-def run(program, *case, check=True):
+def run(program, *case, check=True, timeout=3000):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE", "SDL_VULKAN_LIBRARY")}
     env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0", ASAN_OPTIONS=SAN_OPTIONS)
-    p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=3000)
+    p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=timeout)
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
     return p
@@ -227,6 +227,14 @@ def test_the_switch_rules(program):
     run(program, "rules")
 
 
+def test_what_is_read_back_lies_in_cached_memory(program):
+    p = run(program, "memory")
+    seen = re.findall(r"memory: (with a cached type|without one): read back from uncached (\d+), cached (\d+);", p.stdout)
+    assert [s[0] for s in seen] == ["with a cached type", "without one"], p.stdout
+    assert int(seen[0][1]) == 0 < int(seen[0][2]) and int(seen[1][2]) == 0 < int(seen[1][1]), p.stdout
+    assert quiet(p), p.stderr
+
+
 # ---- planted faults: each must make its case fail ---------------------------------------------------------------------------
 
 # where a change of scale or of device writes VRAM back (gpu_vk.c, rebuild), and one line of it lost under a condition
@@ -270,6 +278,13 @@ MUTANTS = {
     # the shadow mode takes a scale
     "shadow-takes-a-scale": ("src/pc/gpu/gpu_select.c", "    if (s.mode == GPU_SELECT_SHADOW && scale > 1) {", "    if (0 && s.mode == GPU_SELECT_SHADOW && scale > 1) {",
                              ("rules",), "shadow and scale 2"),
+    # VRAM read back from uncached memory, as before m7-vkread20a: a tenth of the speed on NVIDIA's cards
+    "vram-uncached": ("src/pc/gpu/vk/gpu_vk.c", "(usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0));", "0));", ("memory",), "in the wrong memory"),
+    # the same for the window's picture
+    "picture-uncached": ("src/pc/gpu/vk/present.c", "(usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0), mem)", "0), mem)", ("memory",), "in the wrong memory"),
+    # no second choice on a device without cached memory
+    "no-uncached-choice": ("src/pc/gpu/vk/vk_device.c", "    return read && vkdev_memory_type(dev, type_bits, cached) >= 0 ? cached : mapped;",
+                           "    (void)dev; (void)type_bits;\n    return read ? cached : mapped;", ("memory",), "start refused"),
     # the presenter closes its device under the renderer
     "device-closed-under-the-renderer": ("src/pc/gpu/vk/present.c", "        (void)gpu_vk_move(NULL, why, sizeof(why));", "        (void)why;", ("lost",), None),
     # the presenter asks whether the renderer is well on its device, not whether it is there: a failed one stays on a closed device
@@ -325,16 +340,28 @@ def mutant(tmp_path_factory):
     return make
 
 
-@pytest.mark.parametrize("name", sorted(MUTANTS))
-def test_a_planted_fault_fails(mutant, name, capsys):
-    case, says = MUTANTS[name][3:]
-    p = run(mutant(name), *case, check=False)
+def caught(program, case, says, timeout=600):
+    """How the program with a planted fault failed, as one line. A fault with no message of its own (says None: it leaves the renderer
+    on a closed device, and what the driver does then is not defined) may also never end; with a message a hang is an error."""
+    try:
+        p = run(program, *case, check=False, timeout=timeout if says is None else 3000)
+    except subprocess.TimeoutExpired:
+        if says is not None:
+            raise
+        return f"did not end in {timeout} s"
     assert p.returncode != 0 and "scaleplay: PASS" not in p.stdout, p.stdout[-2000:]
     fail = [line for line in p.stdout.splitlines() if line.startswith("FAIL ")]
     if says is not None:
         assert fail and says in fail[0], p.stdout[-2000:] + p.stderr[-2000:]
+    return f"exit status {p.returncode}: {fail[0][:300] if fail else p.stderr.strip().splitlines()[-1:]}"
+
+
+@pytest.mark.parametrize("name", sorted(MUTANTS))
+def test_a_planted_fault_fails(mutant, name, capsys):
+    case, says = MUTANTS[name][3:]
+    how = caught(mutant(name), case, says)
     with capsys.disabled():
-        print(f"\nplanted fault {name} ({' '.join(map(str, case))}): exit status {p.returncode}: {fail[0][:300] if fail else p.stderr.strip().splitlines()[-1:]}")
+        print(f"\nplanted fault {name} ({' '.join(map(str, case))}): {how}")
 
 
 # ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------
@@ -389,3 +416,21 @@ def test_the_layer_names_a_planted_fault(mutant, monkeypatch, capsys, name):
     assert lines, name
     with capsys.disabled():
         print(f"\nplanted fault {name}: {len(lines)} lines, the first: {lines[0][:330]}")
+
+
+def test_what_counts_as_a_caught_fault(tmp_path, monkeypatch):
+    def program(body):
+        path = tmp_path / "program"
+        path.write_text("#!/bin/sh\n" + body)
+        path.chmod(0o755)
+        return path
+
+    assert caught(program("exec sleep 60\n"), ("lost",), None, timeout=1) == "did not end in 1 s"
+    with pytest.raises(AssertionError):     # a fault nobody noticed
+        caught(program("echo scaleplay: PASS\n"), ("lost",), None)
+    with pytest.raises(AssertionError):     # it failed for another reason
+        caught(program("echo FAIL another; exit 1\n"), ("lost",), "VRAM changed")
+    short = run
+    monkeypatch.setitem(globals(), "run", lambda *a, timeout, **k: short(*a, timeout=1, **k))
+    with pytest.raises(subprocess.TimeoutExpired):      # a fault with a message must say it
+        caught(program("exec sleep 60\n"), ("lost",), "VRAM changed")

@@ -72,11 +72,16 @@ needs, whole, once, before the first edit; their rules bind whether or not you r
   merge's commit gate and the range lints) fails on a lost one. Kept is only the same line in the same file, or a plain list of file names (or Python imports) with both sides' elements: a line
   you wrote anew (a number, a comment, another wrapping) needs a reason too: `Merge-dropped: PATH: why` in the merge's message, or
   `Merge-dropped: MERGE_SHA PATH: why` in a later commit's; `PATH /REGEX/` names only the lines the pattern fits (prefer it;
-  a reason that closes nothing is a finding for good, so read `--commit MERGE --table` before you write one).
+  a reason that closes nothing produces a gate WARN, so read `--commit MERGE --table` before you write one).
 - Then `make check` and `make pc-check` before the merge commit; list each resolution in the report. BLOCKED only when a function your
   own range changed conflicts: name it and the master commit.
 
-**Skip rule** [C4]: after each function's commit run `.venv/bin/python tools/branchclash.py`. On `branchclash: CONFLICT <file> with
+**Gate warnings** [C4]: Report open-lane clashes with the file, lane and resolution. A clash with integration still
+fails and requires a merge. A surplus reason alone warns. Any unexplained loss, invalid reason or crashed check fails.
+The successful count includes warnings and the summary shows their count (`gate: 5/5 passed, 1 WARN`).
+For open 2.0 lanes keep both additions or list extensions and raise a question on competing logic edits.
+
+**Standalone skip rule** [C4] (subject to the open-lane ruling): after each function's commit run `.venv/bin/python tools/branchclash.py`. On `branchclash: CONFLICT <file> with
 <branch>` for game code (`src/`, `include/`, not the functest registry), `git revert` that function's commits, skip it and name file and
 branch in the report. "Not counted" conflicts are fine. Put the last `branchclash:` line in the report.
 

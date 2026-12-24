@@ -27,8 +27,12 @@ def test_the_list_has_every_built_option_and_no_other():
     built = {key for key, body in rows if re.search(r"\.built = 1\b", body)}
     later = {key for key, body in rows if ".built = PC_OPTION_LATER" in body}
     assert built and later and len(built) + len(later) == len(rows)
+    needs = dict(re.findall(r"^#define (NEEDS_\w+) \{(PC_OPT_\w+),", table, re.M))
+    keys = dict(re.findall(r'\[(PC_OPT_\w+)\] = \{\.key = "([^"]+)"', table))
+    # a row that needs another one cannot be used before that one is built
+    waits = {key for key, body in rows for need in re.findall(r"\.needs = (NEEDS_\w+)", body) if keys[needs[need]] in later}
     listed = [row["option"] for row in version20.load()[1] if "option" in row]
-    assert len(listed) == len(set(listed)) and set(listed) == built
+    assert len(listed) == len(set(listed)) and set(listed) == built - waits
 
 
 def test_the_list_names_no_brand():

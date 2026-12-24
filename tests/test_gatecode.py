@@ -980,3 +980,31 @@ def test_split_final_plan_passes_only_when_every_half_passed():
     rec["halves"][2]["job"] = None
     rc, _l = gateplan.evaluate(rec, fetch_with())
     assert rc == 2
+
+
+# Pre-WARN merge scripts, frozen independently of gate.script and its step definitions.
+OLD_START = """fail=0; n=0
+run() { n=$((n+1)); echo "gate: >>> $1"; if bash -o pipefail -c "$2"; then echo "gate: $1: PASS"; else e=$?; echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1)); fi; }"""
+OLD_CODE = r"""run 'code build' 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 20'
+run 'code payloads' 't="${TMPDIR:-/tmp}/gate-code-payloads.sha1"; grep -E " build/us/(ROCK_NEO\.EXE|ovl/[^/ ]+\.bin)$" config/check.us.sha1 >"$t"; n=$(grep -c . "$t"); [ "$n" -ge 45 ] && sha1sum -c --quiet "$t" && echo "make check (code): all $n code payloads byte-identical (ROCK_NEO.EXE, overlays)"'
+run gprobe 'ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" gprobe 2>&1 | tail -n 5 && .venv/bin/python tools/gprobe.py --version us --summary'
+run absrefs '.venv/bin/python tools/absrefs.py --version us --check --summary 2>&1 | tail -n 5'
+run functest_names '.venv/bin/python tools/pc/functest_names.py'
+run dataclash '.venv/bin/python tools/dataclash.py --version us'
+run dualentry '.venv/bin/python tools/dualentry.py --version us --quiet'"""
+OLD_SINGLE = """run 'make check' 'f="${TMPDIR:-/tmp}/gate-make-check.log"; make check >"$f" 2>&1; rc=$?; grep -E "^make check: all [0-9]+ files" "$f"; tail -n 30 "$f" | grep -v -E "^make check: all [0-9]+ files"; exit $rc'"""
+OLD_END = r"""run 'tab-split guard' '.venv/bin/python -c '"'"'import sys; sys.path.insert(0, "tests"); import test_gitrec_guard as g; bad = g.findings(g.scan(g.ROOT), g.ALLOWED); print(*bad or ["tab-split guard: clean"], sep="\n"); sys.exit(bool(bad))'"'"''
+run mergeloss '.venv/bin/python tools/mergeloss.py --commit aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+echo "gate: $((n-fail))/$n passed"; [ "$fail" -eq 0 ]"""
+
+
+@pytest.mark.parametrize("half,steps,reader", [("code", OLD_CODE, gate.code_commit_gate),
+                                               ("single", OLD_SINGLE, gate.home_commit_gate)])
+def test_legacy_merge_body(half, steps, reader):
+    script = "\n".join([OLD_START, steps, OLD_END])
+    plan = gateplan.plan_id("test", "commit", R, [(half, script)])
+    body = f"echo 'gate: plan {plan} task test kind commit rev {R} half {half}'\n{script}"
+    argv = code_gate_argv(body=body) if half == "code" else ["/opt/mml/entry.sh", R, "bash", "-c", body]
+    assert reader(argv) == R
+    argv[-1] = body.replace("-eq 0", "-eq 1")
+    assert reader(argv) is None

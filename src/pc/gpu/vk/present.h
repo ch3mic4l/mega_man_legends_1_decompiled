@@ -44,10 +44,12 @@ int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 
  * times the scale in samples), without a trip through memory; the window modes place it as a picture of w x h, so at scale 1
  * the window shows what vkpresent_draw shows for the same picture. The first call brings the Vulkan GPU onto the window's
  * device. When the Vulkan GPU does not run, or the device cannot hold a picture that large, `rgb` (the same area at the
- * original size) is shown as by vkpresent_draw. */
+ * original size) is shown as by vkpresent_draw. A picture drawn larger than it is to be shown (gpu_vk_set_picture) is shrunk
+ * here; without the memory for that the renderer goes on at the size shown, with a shrink of 1. */
 int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h);
 
-/* the scale of the last picture taken if it came straight from the Vulkan GPU, else 0 */
+/* The scale the last picture taken is shown at if it came straight from the Vulkan GPU, else 0. With "Smooth edges" it is drawn
+ * larger (gpu_vk_shrink) and shrunk to that before the window's filter. */
 u32 vkpresent_direct(const VkPresent *p);
 
 /* The overlay's items (overlay.h), drawn over every picture from now on, in the window's own pixels after the picture's filter:
@@ -79,9 +81,14 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #define VKPRESENT_FAULT_FSR(index) (1u << (6 + (index)))
 void vkpresent_test_faults(u32 faults);
 
-/* 1: presenters opened from now on also copy what they show back to memory. */
+/* 1: presenters opened from now on also copy what they show back to memory. They wait long for the window system and the device
+ * (10 and 30 s, not 20 ms and 2 s, and no less after a picture left out), so that a loaded machine loses no picture. */
 void vkpresent_test_capture(int on);
-/* The window's pixels as last shown, RGBA; NULL before the first or without capture. Waits for the GPU. */
+/* From now on an image of the window is free, and a picture drawn, only after so many ns: a wait that is shorter ends as timed
+ * out, at once, and a longer one goes on as always. 0, 0: no delay. */
+void vkpresent_test_slow(uint64_t image_ns, uint64_t gpu_ns);
+/* The window's pixels of the last vkpresent_show, RGBA; NULL when it left the picture out, before the first and without capture.
+ * Waits for the GPU. */
 const u8 *vkpresent_test_shown(VkPresent *p, u32 *w, u32 *h);
 /* the presenter opened last and not closed yet, and the swapchains it has made */
 VkPresent *vkpresent_test_current(void);
