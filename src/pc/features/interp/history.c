@@ -8,6 +8,11 @@
 
 static PcHistory *pair, *now, *old;
 static bool recording;
+static PcProjectionObserver observe;
+
+void pc_history_observe(PcProjectionObserver observer) {
+    observe = observer;
+}
 static struct {
     uintptr_t model, face;
     int32_t world[4][3];
@@ -120,6 +125,7 @@ void pc_history_project(PcVertex *v, const uint32_t ctrl[32], bool normal) {
     PcSample *s = &now->sample[now->count++];
     v->projection = now->count;
     *s = (PcSample){.point = *v};
+    if (observe) observe(now->count - 1);
     if (tagged) {
         s->model = tile.model;
         s->face = tile.face;

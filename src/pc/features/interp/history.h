@@ -37,6 +37,9 @@ typedef struct {
 /* At frame top finish the pass, inspect both, then begin the next one.
  * Old pointers expire on begin. No active history until explicitly enabled. */
 bool pc_history_enable(bool on);
+/* Observe a new projection while its draw key is still in scope. */
+typedef void (*PcProjectionObserver)(size_t index);
+void pc_history_observe(PcProjectionObserver observer);
 void pc_history_begin(void);
 const PcHistory *pc_history_finish(PcInterpPass pass);
 const PcHistory *pc_history_old(void);

@@ -1,0 +1,195 @@
+/* The pass being constructed, the OT being walked, and the display flip
+ * run one pass apart. Freeze the answer before either history rotates. */
+#include "between.h"
+#include "keys.h"
+#include "../precise/lookup.h"
+#include "../steady_models.h"
+#include "gpu_select.h"
+#include "runtime.h"
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct {
+    PcInterpKey key;
+    int16_t root[3];
+    unsigned group, shift;
+    PcInterpPoint origin;
+    unsigned next;
+} Part;
+
+typedef struct {
+    PcVertex vertex;
+    PcInterpMotion motion;
+    GpuVkCorner previous;
+    bool exact;
+} Answer;
+
+typedef struct {
+    Part parts[PC_HISTORY_POINTS];
+    unsigned heads[4096];
+    Answer answers[PC_HISTORY_POINTS];
+    unsigned count;
+    bool eligible;
+} Frame;
+
+static Frame *frames, *building, *display, *armed;
+static double fraction;
+
+static void observe(size_t index) {
+    const PcInterpKey *key = pc_interp_key_current();
+    Part *part = &building->parts[index];
+    part->key.object = NULL;
+    if (!key || !key->object || key->site > PC_KEY_PLACED) return;
+    const u8 *owner = key->object;
+    unsigned id = owner[1]; /* PS1-layout */
+    bool interior = key->site == PC_KEY_PLACED && id >= 32 && !(id >= 96 && id < 128);
+    part->key = *key;
+    part->group = id & (id < 32 ? 0xf0 : 0xe0);
+    part->shift = key->site == PC_KEY_AIR || key->site == PC_KEY_JOINT ? g_scratch[0x74] & 31 : 0;
+    memcpy(part->root, owner + (interior ? 56 : 20), sizeof part->root);
+    part->origin = *pc_interp_key_origin();
+    unsigned slot = (key->generation * 131 + key->part * 17 + key->site) % 4096;
+    part->next = building->heads[slot];
+    building->heads[slot] = index + 1;
+}
+
+static const Part *previous_part(const Part *p) {
+    const PcInterpKey *a = &p->key;
+    unsigned slot = (a->generation * 131 + a->part * 17 + a->site) % 4096;
+    for (unsigned n = display->heads[slot]; n; ) {
+        const Part *q = &display->parts[n-1];
+        const PcInterpKey *b = &q->key;
+        if (a->object == b->object && a->generation == b->generation && a->kind == b->kind &&
+            a->part == b->part && a->site == b->site && a->model == b->model && a->mesh == b->mesh &&
+            a->draw == b->draw && a->where == b->where && p->group == q->group) return q;
+        n = q->next;
+    }
+    return NULL;
+}
+
+/* N8 measured kinds. Both bounds are inclusive, in world units. */
+static bool continuous(const Part *a, const Part *b) {
+    static const unsigned limits[][3] = {
+        {0,216,192}, {0x2000,30,32}, {0x2003,256,160}, {0x2005,24,32}, {0x200a,256,32},
+        {0x2011,0,16}, {0x201d,186,96}, {0x201f,0,8}, {0x2025,18,32}, {0x2027,0,0},
+        {0x2035,0,0}, {0x4002,96,128}, {0x4004,42,160}, {0x4005,192,160}, {0x4006,0,128},
+        {0x4007,0,8}, {0x4008,6,144}, {0x600a,240,0}, {0x8080,0,0}, {0xe001,0,0},
+        {0xe002,0,0}, {0xe003,0,0}, {0xe005,0,0}, {0xe007,0,0}, {0xe008,0,0}, {0xe00d,256,0}
+    };
+    for (unsigned i = 0; i < sizeof limits / sizeof *limits; ++i) {
+        if (limits[i][0] != a->group * 256 + a->key.kind) continue;
+        int x[] = {a->origin.x, a->origin.y, a->origin.z};
+        int y[] = {b->origin.x, b->origin.y, b->origin.z};
+        for (int j = 0; j < 3; ++j) {
+            int root = b->root[j] - a->root[j];
+            double step = ldexp(y[j], -(int)b->shift) - ldexp(x[j], -(int)a->shift);
+            if (fabs((double)root) > limits[i][1] || fabs(step - root) > limits[i][2]) return false;
+        }
+        return true;
+    }
+    return false;
+}
+
+static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) {
+    const PcSample *s = &now->sample[index];
+    const PcVertex *v = &s->point;
+    const Part *part = &building->parts[index];
+    Answer *a = &building->answers[index];
+    a->motion.rule = PC_INTERP_NONE;
+    if (!s->stored || s->wrapped) return;
+    const PcProjection *p = &now->matrix[v->number - 1];
+    if (!p->normal) return;
+    unsigned old_h;
+    if (part->key.object) {
+        const PcInterpTransform *prior = pc_interp_key_previous(&part->key, NULL);
+        const Part *q = prior ? previous_part(part) : NULL;
+        if (!q || !continuous(q, part)) return;
+        const PcSample *last = &old->sample[q - display->parts];
+        const PcProjection *lens = &old->matrix[last->point.number - 1];
+        if (!lens->normal || last->wrapped) return;
+        PcInterpCamera before = old->camera, after = now->camera;
+        old_h = before.h = lens->h;
+        after.h = p->h;
+        memcpy(before.offset, lens->offset, sizeof before.offset);
+        memcpy(after.offset, p->offset, sizeof after.offset);
+        PcInterpVertex in = {.newest = {v->x, v->y, v->screen}, .keyed = true,
+                             .previous = prior, .current = p->rt, .object = PC_INTERP_OK};
+        memcpy(in.model, v->input, sizeof in.model);
+        memcpy(in.view, v->view, sizeof in.view);
+        a->motion = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+    } else {
+        if (p->form != PC_SCALED_WORLD) return;
+        a->motion = pc_history_resolve(index, SIZE_MAX, PC_UNKNOWN_FORM).motion;
+        old_h = old->matrices ? old->matrix[0].h : 0;
+    }
+    if (a->motion.rule == PC_INTERP_NONE) return;
+    a->vertex = *v;
+    PcVertex from = {.x = a->motion.from.x, .y = a->motion.from.y,
+                     .h = old_h};
+    memcpy(from.view, a->motion.previous, sizeof from.view);
+    a->exact = pc_steady_corner(&from, a->motion.from.screen, &a->previous) != PC_STEADY_SATURATED;
+}
+
+static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
+    if (fraction == 1) return;
+    unsigned code = words[0] >> 24;
+    unsigned stride = 1 + ((code >> 2) & 1) + ((code >> 4) & 1);
+    unsigned count = code & 8 ? 4 : 3;
+    for (unsigned i = 0; i < count; ++i) {
+        const PcVertex *v = record[i] ? pc_precise_vertex(record[i]) : NULL;
+        if (!v || !v->projection || v->projection > armed->count) continue;
+        Answer *a = &armed->answers[v->projection-1];
+        const PcInterpMotion *m = &a->motion;
+        u32 *word = &words[1 + stride*i];
+        if (m->rule == PC_INTERP_NONE || *word != v->screen ||
+            memcmp(v, &a->vertex, sizeof *v) || (exact && !a->exact)) continue;
+        *word = pc_interp_blend(m, fraction).screen;
+        if (exact) {
+            double depth = (1 - fraction)*m->depth_from + fraction*m->depth_to;
+            double w = fraction*m->depth_to / depth;
+            exact[i].x = (float)((1-w)*a->previous.x + w*exact[i].x);
+            exact[i].y = (float)((1-w)*a->previous.y + w*exact[i].y);
+            exact[i].depth = (float)((1-fraction)*a->previous.depth + fraction*exact[i].depth);
+        }
+    }
+}
+
+bool pc_between_enable(double t) {
+    if (!(t >= 0 && t <= 1) || frames) return false;
+    frames = calloc(2, sizeof *frames);
+    if (!frames || !pc_history_enable(true) || pc_precise_lookup_enable(1)) {
+        pc_precise_lookup_enable(0);
+        pc_history_enable(false);
+        free(frames);
+        frames = NULL;
+        return false;
+    }
+    building = frames;
+    display = frames + 1;
+    fraction = t;
+    pc_interp_keys_enable(true);
+    gpu_select_motion_lists();
+    pc_history_observe(observe);
+    pc_history_begin();
+    return true;
+}
+
+void pc_between_frame(PcInterpPass pass) {
+    if (!frames) return;
+    const PcHistory *now = pc_history_finish(pass), *old = pc_history_old();
+    building->eligible = now && old && !now->lost && !old->lost &&
+                         pc_interp_eligible(&old->pass, &now->pass) == PC_INTERP_OK;
+    building->count = now ? now->count : 0;
+    if (building->eligible)
+        for (unsigned i = 0; i < now->count; ++i) resolve(now, old, i);
+    /* At this frame top the previous OT has been drawn, but its ending
+     * flip is still ahead. Preserve display until the flip consumes it. */
+    armed = display;
+    gpu_select_between(armed->eligible ? blend : NULL);
+    Frame *spare = display;
+    display = building;
+    building = spare;
+    memset(building->heads, 0, sizeof building->heads);
+    pc_history_begin();
+}

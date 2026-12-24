@@ -105,12 +105,12 @@ def sdk_include():
     return Path(vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)) / "include"
 
 
-def build(out, sources=()):
+def build(out, sources=(), fixture="tests/pc_steady.c"):
     vk = ["-DMML_VK", "-isystem", str(sdk_include()), "-Ibuild/pc/vk"] if WITH_VULKAN else []
     return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", *vk, "-funsigned-char",
                            "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk", "-Isrc/pc/gte", "-Isrc/pc/features",
-                           "-Isrc/pc/features/precise", "-Isrc/pc/features/options", "tests/pc_steady.c", *map(str, sources), str(LIB), "-lm",
+                           "-Isrc/pc/features/precise", "-Isrc/pc/features/options", fixture, *map(str, sources), str(LIB), "-lm",
                            "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
 
 

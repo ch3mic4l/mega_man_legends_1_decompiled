@@ -208,6 +208,7 @@
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
 #include "../features/precise/lookup.h"
+#include "../features/interp/between.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
@@ -736,7 +737,10 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 }
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
+static int between_draw;
+
 static void on_feature_pass(const PcPassEvent *ev) {
+    if (between_draw) pc_between_pass(pc_clock_vblanks());
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
@@ -1123,7 +1127,9 @@ int main(int argc, char **argv) {
     pc_cpu_setup_charge_enable(1);
 
     for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--play") == 0) {
+        if (strcmp(argv[i], "--between-draw") == 0) {
+            between_draw = 1;
+        } else if (strcmp(argv[i], "--play") == 0) {
             player = 1;
 #ifdef PC_GAME_LAUNCHER
         } else if (strcmp(argv[i], "--launcher") == 0 || strcmp(argv[i], "--no-launcher") == 0) {
@@ -1934,6 +1940,9 @@ int main(int argc, char **argv) {
             return setup_error("--flicker-log", err);
         }
         atexit(close_flicker_log);
+    }
+    if (between_draw && !pc_between_enable(0.5)) {
+        return setup_error("--between-draw", "cannot allocate the interpolation history");
     }
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
