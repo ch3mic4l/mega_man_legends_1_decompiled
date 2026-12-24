@@ -16,8 +16,8 @@
 #define TITLE_X 104           /* from the heading's left to the game's word "Options" */
 #define BAR_W 60
 #define BAR_H 4
+#define POSITION_W 1          /* the bar beside a page with more rows than lines */
 #define NUMBER_W 18           /* room for "10" beside the bar */
-#define SCROLL_W 2            /* the bar beside a list longer than its window */
 
 static const PcOverlayColor bright = {255, 255, 255, 255}, dark = {128, 128, 128, 255}; /* the game's shades 0x80 and 0x40 */
 
@@ -242,6 +242,16 @@ static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, P
     return NULL;
 }
 
+/* Which part of the page is on show: a thin bar in the window's right margin. */
+static void draw_position(PcOverlay *o, const PcOptionsWindow *w, int first, int shown, int n) {
+    float x = (float)(w->x + w->w) + (float)(w->margin - POSITION_W) / 2.0f, line = (float)w->h / (float)n;
+    float y = (float)w->y + line * (float)first, h = line * (float)shown;
+
+    pc_overlay_box(o, at(x, (float)w->y, POSITION_W, (float)w->h), POSITION_W * PC_OVERLAY_GAME_PIXEL, (float)w->h * PC_OVERLAY_GAME_PIXEL,
+                   0.0f, (PcOverlayColor){64, 64, 64, 255});
+    pc_overlay_box(o, at(x, y, POSITION_W, h), POSITION_W * PC_OVERLAY_GAME_PIXEL, h * PC_OVERLAY_GAME_PIXEL, 0.0f, bright);
+}
+
 void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons) {
     const PcOptionsWindow *list = &layout->list;
     const char *help = "";
@@ -258,16 +268,9 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
     draw_place(o, &layout->heading, icons);
     step = n * 3 * LINE / 2 <= list->h ? 3 * LINE / 2 : LINE; /* the game's 18 pixels a line where they fit */
     top = list->y + (step - LINE) / 2;
-    /* A page with more rows than lines shows as many as fit and moves on with the cursor: the first row stays at the top until the
-     * cursor goes past the last line. The bar in the window's right margin says which part of the page is on show. */
-    shown = n * step <= list->h ? n : list->h / step;
+    shown = n * step <= list->h ? n : list->h / step; /* a page with more rows than lines moves on with the cursor */
     first = menu.cursor < shown ? 0 : menu.cursor - shown + 1;
-    if (shown < n) {
-        float h = (float)(list->h * shown) / (float)n, y = (float)list->y + (float)(list->h * first) / (float)n;
-
-        pc_overlay_box(o, at((float)(list->x + list->w + 1), y, SCROLL_W, h), SCROLL_W * PC_OVERLAY_GAME_PIXEL, h * PC_OVERLAY_GAME_PIXEL, 0.0f,
-                       bright);
-    }
+    if (shown < n) draw_position(o, list, first, shown, n);
     for (int i = first; i < first + shown; i++) {
         PcOptionId id = (PcOptionId)row_at(menu.page, i);
         float y = (float)(top + (i - first) * step);

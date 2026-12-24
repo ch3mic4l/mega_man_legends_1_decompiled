@@ -140,7 +140,7 @@ static const char *greyed(int value) {
     if (pc_renderer_active() != PC_RENDERER_VULKAN) {
         return "Needs the High resolution renderer";
     }
-    if (pc_render_scale_now() < 2) {
+    if (pc_render_scale_now() * gpu_select_shrink() < 2) {
         return "Needs a resolution above the original";
     }
     return NULL;
@@ -225,7 +225,7 @@ static void trace_pass(u32 pass, int stage) {
 
 void pc_steady_models_pass(u32 pass, int stage) {
     /* the Vulkan renderer draws (not shadow mode, whose picture is the original renderer's) at a scale above 1 */
-    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() > 1;
+    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() * gpu_select_shrink() > 1;
 
     g.pass = pass;
     g.stage = stage;

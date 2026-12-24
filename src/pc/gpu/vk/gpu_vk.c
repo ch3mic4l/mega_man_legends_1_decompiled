@@ -20,6 +20,7 @@
 #include "gpu_vk.h"
 #include "../gpu_soft.h"
 
+#include "../gpu_soft.h"
 #include "vk_device.h"
 #include "gpu_vk_share.h"
 #include "dither.h"
@@ -93,7 +94,8 @@ static struct {
     char error[256];
     VkDev dev;
     int borrowed;               /* the device is another owner's (gpu_vk_move): never closed here */
-    u32 scale;
+    u32 scale;                  /* the size the images have */
+    u32 shrink;                 /* ... and the presenter shows the picture this many times smaller (gpu_vk_set_picture); 0 before a start: 1 */
     int scaled_pattern, filter;
     u32 limit;
     VkDeviceSize allocated;
@@ -564,6 +566,9 @@ static void tex_setup(Tex *t, u32 clut, int raw) {
     cl.y0 = (s32)t->clut_y;
     cl.x1 = (s32)(t->clut_x + clut_w);
     cl.y1 = (s32)(t->clut_y + 1u);
+    if (gpu_soft_unseen_at(g.area_x2)) {
+        return; /* put_primitive draws nothing that needs the copy */
+    }
     /* a source that wraps past the VRAM edge is rare: copy rather than work the wrapped pieces out */
     if (page.x1 > VRAM_W || page.y1 > VRAM_H || dirty_touch(page)
         || (depth < 2 && (cl.x1 > VRAM_W || dirty_touch(cl)))) {
@@ -643,7 +648,7 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     int reads = (t->mode & MODE_READS) != 0, folded = 0;
     u32 i;
 
-    if (g.failed || rect_empty(a)) {
+    if (g.failed || rect_empty(a) || gpu_soft_unseen_at(g.area_x2)) {
         return;
     }
     box.x0 = box.x1 = v[0].x;
@@ -1417,6 +1422,10 @@ u32 gpu_vk_scale(void) {
     return g.scale;
 }
 
+u32 gpu_vk_shrink(void) {
+    return g.shrink > 1 ? g.shrink : 1u;
+}
+
 /* ---- set-up ------------------------------------------------------------------------------------------------- */
 
 static int make_image(u32 w, u32 h, VkImageUsageFlags usage, VkImage *image, VkDeviceMemory *mem) {
@@ -1961,7 +1970,8 @@ void gpu_vk_shutdown(void) {
 
 /* ---- another size, another device (gpu_vk.h, gpu_vk_share.h) -------------------------------------------------- */
 
-/* The renderer made again at `scale` (or the largest scale below it that the device gives), on the device it has
+/* The renderer made again at `scale`, its picture to be shown `shrink` times smaller (or, where the device has no room for
+ * that, at scale / shrink and shown as it is, or the largest scale below that it gives), on the device it has
  * (`move` 0) or on `onto` (borrowed; NULL: a device of its own). What the game sees is carried: VRAM as its 1024 x 512
  * words, read before and written after (each word fills its block of the new image, so a picture drawn before shows
  * as enlarged original pixels until it is drawn again), the drawing environment, an upload or a read half done, the
@@ -1976,7 +1986,7 @@ static void leave_borrowed(void) {
     }
 }
 
-static int rebuild(const VkDev *onto, int move, u32 scale, char *err, size_t err_size) {
+static int rebuild(const VkDev *onto, int move, u32 scale, u32 shrink, char *err, size_t err_size) {
     static u16 words[VRAM_W * VRAM_H];
     GpuVkStats stats = g.stats;
     u32 n;
@@ -2020,8 +2030,13 @@ static int rebuild(const VkDev *onto, int move, u32 scale, char *err, size_t err
             }
         }
         objects_drop();
+        if (shrink > 1) {       /* no room for the larger picture: next the size it is shown at, without it */
+            n = n / shrink + 1;
+            shrink = 1;
+        }
     }
     g.stats = stats;
+    g.shrink = shrink;
     if (n == 0) {       /* g.error: why the smallest size could not be made */
         g.failed = 1;
         snprintf(err, err_size, "%s", g.error);
@@ -2031,15 +2046,20 @@ static int rebuild(const VkDev *onto, int move, u32 scale, char *err, size_t err
     return 0;
 }
 
-int gpu_vk_set_scale(u32 scale, char *err, size_t err_size) {
-    if (scale < 1 || scale > GPU_VK_MAX_SCALE) {
-        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)scale);
+int gpu_vk_set_picture(u32 shown, u32 shrink, char *err, size_t err_size) {
+    if (shown < 1 || shrink < 1 || shown > GPU_VK_MAX_SCALE || shrink > GPU_VK_MAX_SCALE / shown) {
+        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u x %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)shown, (unsigned)shrink);
         return -1;
     }
-    if (g.ready && !g.failed && scale == g.scale) {
+    if (g.ready && !g.failed && shown * shrink == g.scale) {
+        g.shrink = shrink;      /* the images have that size: only what the presenter makes of them changes */
         return 0;
     }
-    return rebuild(NULL, 0, scale, err, err_size);
+    return rebuild(NULL, 0, shown * shrink, shrink, err, err_size);
+}
+
+int gpu_vk_set_scale(u32 scale, char *err, size_t err_size) {
+    return gpu_vk_set_picture(scale, 1, err, err_size);
 }
 
 int gpu_vk_on(const VkDev *dev) {
@@ -2055,7 +2075,7 @@ int gpu_vk_running(void) {
 }
 
 int gpu_vk_move(const VkDev *onto, char *err, size_t err_size) {
-    return rebuild(onto, 1, g.scale, err, err_size);
+    return rebuild(onto, 1, g.scale, gpu_vk_shrink(), err, err_size);
 }
 
 int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made) {

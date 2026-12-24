@@ -58,9 +58,9 @@ MUTANTS = {
     "the y of the exact place is the whole pixel's": (
         STEADY, "    out->y = (float)(y - HALF_PIXEL);", "    out->y = (float)sy;", ("draw", "on"), True),
     "the option on with the original renderer switches the lookup on": (
-        STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() > 1;", "    int can = 1;", ("off",), False),
+        STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() * gpu_select_shrink() > 1;", "    int can = 1;", ("off",), False),
     "at scale 1 the lookup runs": (
-        STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() > 1;",
+        STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() * gpu_select_shrink() > 1;",
         "    int can = gpu_select_mode() == GPU_SELECT_VULKAN;", ("off",), True),
     "switched off, the lookup this feature switched on stays on": (
         STEADY, "        if (g.mine) {\n            (void)pc_precise_lookup_enable(0);\n        }", "", ("off",), True),

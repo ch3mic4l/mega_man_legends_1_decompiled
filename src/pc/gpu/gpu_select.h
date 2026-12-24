@@ -72,8 +72,15 @@ void gpu_select_on_mode(GpuModeChanged changed);
 #define GPU_SELECT_MAX_SCALE 8u
 int gpu_select_set_scale(u32 scale, char *why, size_t why_size);
 
-/* the scale in force: 1 unless the Vulkan GPU draws (GPU_SELECT_VULKAN) */
+/* The same for "Smooth edges" (docs/design-2.0/smooth-edges.md): the scene drawn `shrink` times larger still than `scale` and
+ * shrunk to `scale` by the window's presenter. scale x shrink is at most GPU_SELECT_MAX_SCALE. A device without the memory for
+ * the larger picture gets `scale` with a shrink of 1: gpu_select_shrink says which. gpu_select_set_scale(N) is (N, 1). */
+int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size);
+
+/* The scale in force, the one the picture is shown at: 1 unless the Vulkan GPU draws (GPU_SELECT_VULKAN); and how many times
+ * larger than that it is drawn. */
 u32 gpu_select_scale(void);
+u32 gpu_select_shrink(void);
 
 /* gpu_soft_reset, and the Vulkan GPU's reset when it runs */
 void gpu_select_reset(void);
@@ -90,6 +97,16 @@ u32 gpu_select_gpuread(void);
 /* The 1024x512 VRAM the picture is read from, as gpu_soft_vram: the software GPU's own, or in GPU_SELECT_VULKAN a copy of the Vulkan
  * VRAM brought up to date by this call (valid until the next call of this file). */
 const u16 *gpu_select_vram(void);
+
+/* Nobody sees the frame buffers from now on (Skip cutscene; 0: they are seen again). In GPU_SELECT_SOFT and GPU_SELECT_VULKAN a polygon,
+ * line or rectangle whose draw area lies in the frame buffers is then decoded and not drawn, by the one rule gpu_soft_unseen_at; all
+ * other input (uploads, copies, fills, reads, drawing elsewhere in VRAM) is carried out, and state and counters are as ever.
+ * GPU_SELECT_SHADOW draws everything: it compares full pictures. The flag outlives a reset, a change of mode and a fallback. */
+void gpu_select_set_unseen(int on);
+
+/* 1 while the display shows a frame buffer that was not cleared since the flag above went off: it holds a picture from before the run, or one
+ * drawn over it. */
+int gpu_select_picture_old(void);
 
 /* gpu_soft_vram_hash over gpu_select_vram() */
 u32 gpu_select_vram_hash(void);

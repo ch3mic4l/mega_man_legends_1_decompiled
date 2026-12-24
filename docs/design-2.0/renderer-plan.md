@@ -111,9 +111,9 @@ draws with it after the picture needs that test.
   Here: one image per item slot, filled when its look changes; then, in `record()` after the picture's quad and in the same
   render pass, one quad per item with a second pipeline (blend ONE, ONE_MINUS_SRC_ALPHA). It is drawn in window pixels, after
   any upscaler, so text stays sharp.
-- **m7-fsr1a's filter** replaces `SDL_RenderTexture` for the picture. Here: its two passes run in `record()` between the
-  picture's upload and the render pass, into an image of the size `vkpresent_fit_rect` gives, made again with the swapchain;
-  the quad then shows that image one to one. The filter's own maths is shared, only the pass code is new.
+- **FSR 1** is attached (m7-fsr1vk20a; [pc-port.md](../pc-port.md), "FSR 1"). `picture_filters()` runs it after the shrink of
+  Smooth edges and before the window's render pass. Only its first pass, EASU, writes an image, of the picture's size in the window
+  and made again when that size changes. The second, RCAS, is the shader of the window's own quad and draws straight into the window.
 - **V9** (moved from V8, which shows the Vulkan VRAM through a readback: "The sink switch") gives the presenter the Vulkan
   renderer's output: `gpu_vk.c` and `present.c` share one `VkDev` (opened with the surface), and the picture image is filled
   by a copy from the scaled VRAM instead of the upload in `record()`. A 24-bit picture keeps the upload.
@@ -230,13 +230,13 @@ that draws.)
 | `src/pc/features/glyphs.c:195` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:105` | `gpu_select_write_rect` | through the switch |
 | `src/pc/features/precise/lookup.c:288` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:42` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:88` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:51` | `vkback_start` | through the switch |
-| `src/pc/features/renderer_opt.c:52` | `vkback_stop` | through the switch |
+| `src/pc/features/renderer_opt.c:43` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:89` | `vkback_device` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:52` | `vkback_start` | through the switch |
+| `src/pc/features/renderer_opt.c:53` | `vkback_stop` | through the switch |
 | `src/pc/features/steady_models.c:298` | `vkback_exact_counts` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:385, 436` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:275` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:386, 437` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:276` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
@@ -246,13 +246,16 @@ that draws.)
 | `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:130` | `gpu_soft_xfer_pending` | state the software GPU keeps in every mode |
 
-The three classes:
+The four classes:
 
 - **through the switch**: the calls above. `renderer_opt.c` starts and stops the Vulkan back end once, to ask whether this
   system has a device (the greyed row), only while the original renderer runs.
 - **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
   and the display state; no pixel), `--precise-trace` (the observer: the input words; no pixel), `--dump-gpu-at` (the tap, the
   environment, the display state; its starting VRAM comes from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+- **leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all**: Skip cutscene's flag
+  (`gpu_select_set_unseen`; `docs/pc-skip.md`, "What is not drawn"). The rule is one function, `gpu_soft_unseen_at`, asked by
+  the software GPU for each polygon, line and rectangle and by the Vulkan GPU where it would put one into its vertex buffer.
 - **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
   (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
   `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:

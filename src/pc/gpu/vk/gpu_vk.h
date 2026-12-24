@@ -43,6 +43,15 @@ u32 gpu_vk_scale(void);
  * be made: the renderer has then failed (gpu_vk_error). */
 int gpu_vk_set_scale(u32 scale, char *err, size_t err_size);
 
+/* The same for a picture drawn larger than it is shown (docs/design-2.0/smooth-edges.md): drawn at shown x shrink, which is
+ * gpu_vk_scale() then and at most GPU_VK_MAX_SCALE, and to be shrunk to `shown` by whoever presents it (gpu_vk_shrink).
+ * Without the memory for that the next size tried is `shown` with a shrink of 1, then the scales below. gpu_vk_set_scale(N)
+ * is (N, 1). */
+int gpu_vk_set_picture(u32 shown, u32 shrink, char *err, size_t err_size);
+
+/* how many times smaller than drawn the picture is to be shown: 1 as drawn */
+u32 gpu_vk_shrink(void);
+
 /* At scale > 1, opt into one 3D dither offset per original pixel (default off).
  * For native VRAM and 2D the command stream always decides. Applies to subsequent draws. */
 void gpu_vk_scaled_dither(int enabled);

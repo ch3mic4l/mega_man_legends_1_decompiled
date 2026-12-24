@@ -9,6 +9,7 @@
 #include "common.h"
 #include "gpu_select.h"
 #include "precise/lookup.h"
+#include "smooth_edges.h"
 #include "vk/vk_backend.h"
 
 static PcRenderer chosen = PC_RENDERER_ORIGINAL;
@@ -158,6 +159,7 @@ void pc_renderer_opt_args(int *argc, char **argv) {
         }
     }
     if (!seen) {
+        pc_smooth_edges_unused();
         return;
     }
     argv[out] = NULL;

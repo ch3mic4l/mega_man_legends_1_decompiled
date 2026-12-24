@@ -508,6 +508,147 @@ def test_a_probe_that_was_not_linked_is_an_error(tmp_path, monkeypatch, broken, 
     assert {p.name for p in folder.iterdir()} <= {"build.ninja", "probe"}
 
 
+# ---- the comparison of what a skip leaves undrawn (skip_compare.py --unseen, --endings): each way it must not call a fault fine ----
+def rows(n=6, hidden=3, **changes):
+    """A trace: `hidden` black passes with the flag on, then pictures. changes: row number -> {column: value}, as r3={7: 'ff'}."""
+    out = [[str(100 + i), "1", "3,2", "2" if i < hidden else "0", str(int(i < hidden)), f"{i:016x}", "a" * 16, f"{i + 1:016x}", str(int(i < hidden)),
+            "-" if i < hidden else f"{i + 1:016x}"] for i in range(n)]
+    for key, columns in changes.items():
+        for k, v in columns.items():
+            out[int(key[1:])][k] = v
+    return out
+
+
+def info(**changes):
+    return {"INFO": {**dict(flags="1", flag="0", lithidden="0", blacks="9", blackreads="0", direct="0", blackdirect="0", uploads="4", mode="0", began="100", passes="3"), **changes}, "log": ["run fast"],
+            "forced": ["over forced at pass 100, flag 1"]}
+
+
+FAILED = {**info(), "forced": ["fail forced at pass 100, flag 1"]}
+ALL = {"memory": skip_compare.RAM, "VRAM": skip_compare.VRAM, "the window": skip_compare.SHOWN}
+
+
+@pytest.mark.parametrize("other, told", [
+    (rows(r4={5: "f" * 16}), "memory differs first in pass 104"), (rows(r2={6: "b" * 16}), "VRAM differs first in pass 102"),
+    (rows(r5={7: "0" * 16}), "the window differs first in pass 105"), (rows(5), "6 and 5 passes"), ([], "missing or empty"), (None, "missing or empty"),
+    ([*rows(5), ["105", "1"]], "broken row"),
+], ids=["memory", "upload", "picture", "cut", "empty", "missing", "broken"])
+def test_two_traces_that_differ_are_a_finding(other, told):
+    assert skip_compare.same_passes(rows(), rows(), ALL) == ""
+    assert told in skip_compare.same_passes(rows(), other, ALL)
+
+
+@pytest.mark.parametrize("run, trace, told", [
+    (info(blackreads="2"), rows(), "2 black pictures asked for the VRAM"), (info(flag="1"), rows(), "still on"),
+    (info(mode="1", direct="9", blackdirect="3"), rows(), "take 3 black pictures from the graphics device"),
+    (info(mode="1"), rows(), "no picture of the Vulkan run was taken from the graphics device"),
+    (info(lithidden="1"), rows(), "1 pictures given out while the flag was on were not black"),
+    (info(), rows(r5={4: "1", 8: "1"}), "still on"), (info(), rows(r1={8: "0"}), "pass 101 was not black"),
+    (info(), rows(hidden=0), "nothing was hidden"), (info(blacks="0"), rows(), "nothing was hidden"), (info(), None, "nothing was hidden"),
+], ids=["readback", "left on", "from the device", "none from the device", "picture counted", "left on in the trace", "picture", "nothing", "no black picture", "no trace"])
+def test_a_skip_that_shows_or_reads_or_stays_on_is_a_finding(run, trace, told):
+    assert skip_compare.black_while_hidden(info(), rows()) == ""
+    assert skip_compare.black_while_hidden(info(mode="1", direct="9"), rows()) == ""
+    assert told in skip_compare.black_while_hidden(run, trace)
+
+
+@pytest.mark.parametrize("how, run, trace, told", [
+    ("over", info(), rows(r5={4: "1"}), "the flag was on in pass 105"), ("over", info(), [], "the flag was on"),
+    ("over", info(), rows(hidden=1, r1={8: "1"}, r2={8: "1"}, r3={8: "1"}, r4={8: "1"}, r5={8: "1"}), "no picture came back"),
+    ("menu", info(), rows(hidden=1), "not forced"), ("over", {**info(), "forced": ["over forced at pass 100, flag 0"]}, rows(hidden=1), "not forced"),
+    ("over", "exit 5", None, "exit 5"), ("fail", {**info(mode="1"), "forced": ["fail forced at pass 100, flag 1"]}, rows(hidden=1), "did not stop"),
+    ("fail", FAILED, rows(hidden=1), "nothing was hidden after"), ("fail", {**FAILED, "INFO": {**FAILED["INFO"], "flag": "1"}}, rows(), "stayed on"),
+    ("fail", FAILED, rows(r5={4: "1"}), "stayed on"), ("fail", FAILED, rows(r3={8: "1"}, r4={8: "1"}, r5={8: "1"}), "no picture came back"),
+], ids=["stays on", "no trace", "stays black", "another ending", "not hidden", "no run", "no failure", "shown after the failure", "on at the end", "on in the last pass", "black for good"])
+def test_an_ending_that_leaves_the_flag_on_is_a_finding(how, run, trace, told):
+    assert skip_compare.ending_verdict("over", info(), rows(hidden=1), rows(hidden=1)) == "" and skip_compare.ending_verdict("fail", FAILED, rows(), rows()) == ""
+    assert told in skip_compare.ending_verdict(how, run, trace, trace)
+
+
+@pytest.mark.parametrize("how, run, hidden", [("over", info(), 1), ("fail", FAILED, 3)])
+def test_a_picture_after_an_ending_that_lacks_something_is_a_finding(how, run, hidden):
+    for other in (rows(hidden=hidden, r5={7: "f" * 16}), rows(hidden=hidden, r5={6: "f" * 16}), rows(5, hidden=hidden), None):
+        assert "against all drawn" in skip_compare.ending_verdict(how, run, rows(hidden=hidden), other)
+
+
+def test_the_pictures_after_a_skip_may_begin_black_and_no_more():
+    """Black passes at the start alone, no more of them than the window waits; any other picture, and black later on, is a finding."""
+    seen = rows(20, hidden=0)
+
+    def black(*at):
+        return [[*row[:skip_compare.SHOWN], "7cd4", "1", "-"] if i in at else row for i, row in enumerate(seen)]
+    assert skip_compare.same_pictures(seen, black()) == (0, "") and skip_compare.same_pictures(seen, black(*range(6))) == (6, "")
+    assert skip_compare.same_pictures(seen, black(*range(7))) == (7, "the window stays black for 7 passes")
+    assert skip_compare.same_pictures([[*seen[0][:7], "7cd4", "1", "-"], *seen[1:]], black(0, 1, 2)) == (3, "")         # both black at first
+    none = [[*seen[0][:7], "0" * 16, "0", "none"], *black(1, 2)[1:]]
+    assert skip_compare.same_pictures([none[0], *seen[1:]], none) == (3, "")                                    # no picture in the first pass
+    dark = [[*row[:7], "7cd4", "1", "-"] for row in seen]
+    assert skip_compare.same_pictures(dark, dark) == (0, "") and "stays black for 9" in skip_compare.same_pictures([*dark[:8], *seen[8:]], [*dark[:9], *seen[9:]])[1]
+    assert "pass 103 (3 after" in skip_compare.same_pictures(seen, black(3))[1]
+    assert "pass 103" in skip_compare.same_pictures(seen, black(0, 1, 3))[1]
+    assert "pass 100" in skip_compare.same_pictures(seen, rows(20, hidden=0, r0={7: "f" * 16}))[1]
+    assert "missing or empty" in skip_compare.same_pictures(seen, [])[1] and "20 and 19 passes" in skip_compare.same_pictures(seen, seen[:19])[1]
+
+
+def test_the_black_time_may_end_between_two_pictures_of_a_pass():
+    """Then the pictures behind it are compared one by one: another one, a black one more, one too few, or a pass with too many to tell is a finding."""
+    def seen(each="aa,bb,cc", shown="5ee1"):
+        return [[*row[:skip_compare.SHOWN], shown, "0", each] if i == 3 else row for i, row in enumerate(rows(20, hidden=0))]
+
+    def skipped(each, dark=(0, 1, 2)):
+        return [[*row[:skip_compare.SHOWN], "7cd4", "1", "-"] if i in dark else row for i, row in enumerate(seen(each, "d1ff"))]
+    for each in "-,bb,cc", "-,-,cc":
+        assert skip_compare.same_pictures(seen(), skipped(each)) == (4, "")
+    for each in "-,bb,dd", "-,dd,cc", "-,bb,-", "-,cc", "-,bb,cc,cc", "aa,bb,dd", "aa,-,cc", "dd,bb,cc", "many":
+        tail, why = skip_compare.same_pictures(seen(), skipped(each))
+        assert tail == 3 and "pass 103" in why, each
+    assert "pass 104" in skip_compare.same_pictures(seen(), [*skipped("-,bb,cc")[:4], [*rows(20)[4][:7], "f00d", "0", "-,5"], *rows(20, hidden=0)[5:]])[1]
+    later = [[*row[:7], "d1ff", "0", "-,5"] if i == 5 else row for i, row in enumerate(skipped("aa,bb,cc", ()))]
+    later[3] = seen()[3]
+    assert "pass 105" in skip_compare.same_pictures(seen(), later)[1]           # black again later on: not the black start
+    assert "stays black for 7" in skip_compare.same_pictures(rows(20, hidden=0), skipped("-,bb,cc", range(7)))[1]
+
+
+def test_only_a_picture_that_differs_by_chance_is_none_of_the_skips_doing():
+    why = "the window differs first in pass 103 (3 after the start of the scene): 1 and 2"
+
+    def run(calls):
+        return {**info(), "END": {} if calls is None else {"rand_calls": calls}}
+    assert skip_compare.by_chance(why, "", run("7"), run("8")).startswith(skip_compare.RANDOM)
+    for other in (why, "", run("7"), run("7")), (why, "VRAM differs", run("7"), run("8")), (why, "", run(None), run("8")), (why, "", run("7"), run(None)), \
+            ("6 and 5 passes", "", run("7"), run("8")), ("the window stays black for 7 passes", "", run("7"), run("8")), \
+            ("a trace is missing or empty", "", run("7"), run("8")), ("", "", run("7"), run("8")):
+        assert skip_compare.by_chance(*other) == other[0]
+
+
+def test_a_picture_torn_in_the_other_buffer_needs_an_equal_run_in_the_same_one():
+    """The nearest cases that stay a finding: the same buffer, no second run, one that failed, ended in the wrong buffer or state, or differs too."""
+    def run(lower, zenny="1", **changes):
+        return {**info(lower=lower, skipped="9", **changes), "END": end(zenny=zenny)["END"]}
+    torn, last = rows(r5={7: "f" * 16}), "watched against skipped, the pictures"
+    base = {"skip": (run("0"), rows()), "drawn": (run("0"), rows()), "watched": (run("1"), torn)}
+
+    def told(**arms):
+        (what, why), = [row for row in skip_compare.unseen("m", "06/1a", {"original": {**base, **arms}}) if last in row[0]]
+        return what, why
+    assert skip_compare.wants_again(base) and not skip_compare.wants_again({**base, "watched": (run("0"), torn)})
+    assert not skip_compare.wants_again({**base, "watched": (run("1"), rows())}) and not skip_compare.wants_again({**base, "watched": ("exit 1", None)})
+    assert not skip_compare.wants_again({**base, "watched": (info(), torn)})           # a run that does not say its buffer
+    what, why = told(again=(run("0"), rows()))
+    assert why == "" and "in the other one the window differs first in pass 105" in what
+    for arms in {}, {"again": (run("1"), rows())}, {"again": (run("0"), torn)}, {"again": (run("0", zenny="2"), rows())}, {"again": ("exit 5", None)}, {"again": (info(), rows())}, \
+            {"again": (run("0"), None)}, {"again": (run("0", mode="1"), rows())}, {"watched": (run("0"), torn)}:
+        assert told(**arms)[1] != "", arms
+
+
+def test_a_run_on_another_renderer_is_a_finding():
+    arms = {arm: (info(), rows()) for arm in ("skip", "drawn", "watched")}
+    assert "the renderer was mode 0" in skip_compare.unseen("m", "00/01", {"vulkan": arms})[0][1]
+    none = {arm: ({**info(), "INFO": {**info()["INFO"], "lens": "9" if arm != "drawn" else "0"}}, rows()) for arm in arms}
+    assert skip_compare.unseen("m", "00/01", {"original": none}, True) == [("original: the runs", "drawn: the lens was never drawn")]
+    assert skip_compare.unseen("m", "00/01", {"original": {**arms, "watched": ("exit 1: x", None)}}) == [("original: the runs", "watched: exit 1: x")]
+
+
 def test_a_route_starts_from_the_card_its_parent_left(monkeypatch):
     entries = {"first": {"id": "first", "card": {"generate": True}}, "second": {"id": "second", "start": "first", "card": {"files": 2}},
                "third": {"id": "third", "start": "second", "card": {"files": 3}}, "new": {"id": "new"}}

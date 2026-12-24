@@ -344,7 +344,7 @@ pc:
 # pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
 # each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
-.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-steady-test
+.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
 pc-vk-steady-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -362,6 +362,15 @@ pc-vk-scaleplay-layer:
 	rm -rf build/pc/vk-layer
 	bash tools/pc/vk_layer.sh build/pc/vk-layer
 	$(PC_VK_ENV) MML_VK_TEST=1 MML_VK_LAYER="$(CURDIR)/build/pc/vk-layer" $(PYTHON) -m pytest -q -rs -s -k layer tests/test_pc_scaleplay.py
+# pc-vk-smoothedges-test (m7-smoothedge20a): the option "Smooth edges" on synthetic input (tests/pc_smoothedges.c; PYTEST_ARGS: a part of it).
+pc-vk-smoothedges-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_smoothedges.py $(PYTEST_ARGS)
+# pc-vk-smoothedges: the game's captured frames and replays (tools/pc/smooth_edges.py; needs the disc; SMOOTH_ARGS: its arguments).
+pc-vk-smoothedges: pc-vk-game
+	$(PC_VK_ENV) $(PYTHON) tools/pc/smooth_edges.py $(SMOOTH_ARGS)
 pc-vk-scaleplay: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
 pc-vk-select-test:
@@ -369,6 +378,10 @@ pc-vk-select-test:
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
 	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_framelist.py tests/test_pc_precise.py tests/test_pc_flickcap.py
+# pc-vk-skip (m7-vkunseen20a): what Skip cutscene leaves undrawn, on both renderers (tools/pc/skip_compare.py; needs the disc; SKIP_ARGS: --unseen,
+# --times or --endings, and --scene).
+pc-vk-skip: pc-vk-game
+	$(PC_VK_ENV) MML_VK=1 $(PYTHON) tools/pc/skip_compare.py $(SKIP_ARGS)
 pc-vk-shadow: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
 pc-vk-sdk:

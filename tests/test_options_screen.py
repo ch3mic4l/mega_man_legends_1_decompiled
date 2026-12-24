@@ -137,18 +137,18 @@ def test_turning_the_pages_leaves_them_alone(title):
 
 
 def bar_fits(margin):
-    """The bar of a long page lies 1 pixel right of the list's text and is 2 wide (tests/test_options_menu.py): inside the window's edge?"""
-    return 1 + 2 <= margin
+    """The centred one-pixel bar needs a pixel of clearance at each side."""
+    return (margin - 1) / 2 >= 1
 
 
-def test_the_tenth_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in_the_window(game, tmp_path):
-    downs = [f"cd:9+{700 + 40 * i} DOWN,4" for i in range(9)]
-    run = play(game, tmp_path / "ten", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")})
+def test_the_eleventh_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in_the_window(game, tmp_path):
+    downs = [f"cd:9+{700 + 40 * i} DOWN,4" for i in range(10)]
+    run = play(game, tmp_path / "eleven", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")})
     rows = [s["row"] for s in run.screens if s["page"] == "2"]
-    assert len(rows) == len(set(rows)) == 10, rows                              # every row of the page, the tenth too
+    assert len(rows) == len(set(rows)) == 11, rows                              # every row of the page, the eleventh too
     assert [s for s in run.screens if s["page"] == "2"][-1]["shown"] == "1"
     under = [int(u["items"]) for u in run.under if u["page"] == "2"]
-    assert len(under) == 10 and all(0 < n < 64 for n in under), under            # drawn on each row; nothing left out of the list (64 items)
+    assert len(under) == 11 and all(0 < n < 64 for n in under), under            # drawn on each row; nothing left out of the list (64 items)
     slots = [dict(part.split("=") for part in line.split()[2:]) for line in run.text.splitlines() if line.startswith("slot ")]
     lists = {int(slot["margin"].split(",")[0]) + 1 for slot in slots if slot["cells"] == "22,9"}     # the list window: 22 x 9 cells
     assert len(lists) == 1 and bar_fits(*lists), slots

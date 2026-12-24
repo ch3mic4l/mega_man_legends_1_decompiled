@@ -23,11 +23,13 @@ def build(out, sources=(), extra=()):
 
 @pytest.mark.parametrize("source,old,new,message", [
     (None, "", "", "renderall: PASS"),
+    ("gpu/vk/gpu_vk.c", "exec_polygon(words + i);\n            g.exact_n = 0;",
+     "exec_polygon(words + i);\n            if (!gpu_soft_unseen_at(g.area_x2)) g.exact_n = 0;", "visible polygon inherited corners"),
     ("gpu/vk/framelist.c", "memcpy(pool[cur] + e->at, words, n * sizeof(u32));",
      "memcpy(pool[cur] + e->at, words, n * sizeof(u32)); if (n == 4) pool[cur][e->at+1] *= 4;", "scaled packet retained"),
     ("features/steady_models.c", "if (before != now) gpu_select_reset_history();",
      "if (before != now && 0) gpu_select_reset_history();", "FSR kept old list"),
-    ("gpu/gpu_select.c", "if (gpu_select_scale() != before) gpu_select_reset_history();",
+    ("gpu/gpu_select.c", "if (gpu_select_scale() != before || gpu_select_shrink() != before_shrink) gpu_select_reset_history();",
      "if (gpu_select_scale() != before && 0) gpu_select_reset_history();", "scale kept old list"),
     ("gpu/gpu_select.c", "if (forget_corners != NULL) forget_corners();\n    s.mode = mode;",
      "s.mode = mode;", "loss kept history"),

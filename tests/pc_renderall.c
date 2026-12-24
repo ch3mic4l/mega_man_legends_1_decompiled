@@ -25,6 +25,26 @@ static void restarted(unsigned clears, const char *why) {
     CHECK(pc_precise_clears != clears, "%s kept corners", why);
 }
 
+static void skip_then_see(void) {
+    const GpuVkCorner at[] = {{10.25f, 10, 1}, {40.25f, 10, 1}, {10.25f, 40, 1}};
+    GpuVkStats before, hidden, visible;
+    u16 pixel;
+
+    GP0(CMD(0xE3, 0), CMD(0xE4, 319 | (239 << 10)));
+    gpu_select_set_unseen(1);
+    gpu_vk_stats(&before);
+    gpu_vk_exact(3, at);
+    GP0(CMD(0x20, 0xFF), XY(10, 10), XY(40, 10), XY(10, 40));
+    gpu_vk_stats(&hidden);
+    gpu_select_set_unseen(0);
+    GP0(CMD(0x20, 0xFF00), XY(60, 10), XY(90, 10), XY(60, 40));
+    gpu_vk_stats(&visible);
+    CHECK(hidden.exact == before.exact + 1, "skipped polygon missed corners");
+    CHECK(visible.exact == hidden.exact, "visible polygon inherited corners");
+    CHECK(gpu_vk_read_vram(15, 15, 1, 1, &pixel) && !pixel, "hidden triangle drawn");
+    CHECK(gpu_vk_read_vram(65, 15, 1, 1, &pixel) && pixel == 992, "visible triangle missing");
+}
+
 int main(void) {
     unsigned clears;
     static u16 expected[PIXELS];
@@ -51,6 +71,8 @@ int main(void) {
         to_scale(i ? 4 : 2);
         restarted(clears, "scale");
     }
+    remember();
+    skip_then_see();
     remember();
     memcpy(expected, gpu_select_vram(), sizeof(expected));
     clears = pc_precise_clears;
