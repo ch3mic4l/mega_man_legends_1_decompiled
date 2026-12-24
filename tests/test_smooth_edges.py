@@ -247,6 +247,29 @@ def judge_windows(w, dumps=(100, 200, 300)):
     return se.judge_play("t", list(dumps), [(101, 1), (201, 0)], *(w[k].__getitem__ for k in ("on", "two", "off", "switched")))
 
 
+@pytest.fixture
+def replays(world, monkeypatch, tmp_path):
+    """`pictures` with every replay replaced by the good world's pictures: only what the command itself decides is left."""
+    monkeypatch.setattr(se, "CAPTURES", CAPTURES)
+    monkeypatch.setattr(se, "OUT", tmp_path)
+    monkeypatch.setattr(se, "WHOLE_SCENE", ())
+    monkeypatch.setattr(se, "compile_harness", lambda dest, base=None: Path(dest))
+    monkeypatch.setattr(se, "harness", lambda program, dest, n, k, files: "")
+    monkeypatch.setattr(se, "read_pnm", lambda path: world[str(Path(path).relative_to(tmp_path / "pictures"))])
+    for name in CAPTURES:
+        (tmp_path / f"{name}.scn").write_bytes(b"")
+    return ["pictures", "--captures", str(tmp_path)]
+
+
+def test_pictures_without_a_base_is_refused(replays, capsys):
+    """The comparison with BASE cannot be left out by leaving out the option: exit 1 and the reason."""
+    assert se.main(replays) == 1
+    out = capsys.readouterr().out
+    assert "no --base: that off is BASE's picture was not checked" in out and "smooth-edges: FAIL" in out
+    assert se.main([*replays, "--base", "HEAD"]) == 0           # nothing else was wrong
+    assert "smooth-edges: PASS" in capsys.readouterr().out
+
+
 def test_play_passes(windows):
     problems, report = judge_windows(windows)
     assert problems == [] and len(report) == 4 and "24 of 48 pixels from equal samples, 0 wrong" in report[0]

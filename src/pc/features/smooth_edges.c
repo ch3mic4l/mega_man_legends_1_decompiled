@@ -5,6 +5,7 @@
 #include "render_scale.h"
 #include "options/option_table.h"
 
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -68,7 +69,7 @@ void pc_smooth_edges_args(int *argc, char **argv) {
             char *end = NULL;
             unsigned long vblank = strtoul(value, &end, 10);
 
-            if (value[0] < '0' || value[0] > '9' || vblank < 1 || vblank > 100000000ul || (strcmp(end, ":0") != 0 && strcmp(end, ":1") != 0)) {
+            if (!isdigit((unsigned char)*value) || vblank < 1 || vblank > 100000000ul || (strcmp(end, ":0") != 0 && strcmp(end, ":1") != 0)) {
                 bad("--smooth-edges-at takes VBLANK:0 or VBLANK:1 (a vblank from 1 on)", value);
             }
             if (nplan == MAX_PLAN) {
