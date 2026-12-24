@@ -9,13 +9,15 @@
 #                      support-save2): the SUPPORT screen at the car, Data's choice (Energy Charge / Save / Tell me / Nothing),
 #                      the save screen with memory card 1 and its five files, the write (that file's moments `save-talk`,
 #                      `save-files`, `save-done` at cd:13+1900, +3200, +4100). The save goes to the tool's scratch copy of the card
-#   special-weapon     the release entry seg_heal_street1_big (config/pc_play_seg_heal_street1.press) cut at pass 6200: sub-city
-#                      1's street, the special weapon of slot 13 fired (TRIANGLE held) until the first of its four records
-#                      leaves the pool at pass 6102 (that entry's check at pass 6110)
+#   special-weapon     the release entry card-lake-earned-mb-street1-foes (config/pc_play_seg_lake_earned_mb_street1_foes.press)
+#                      cut at pass 6420: sub-city 1's street from the earned arrival save, the special weapon (the Active
+#                      Buster, weapon 8) fired locked on (R2+TRIANGLE from pass 5936) until the first of the four 0x57
+#                      records is down at pass 6404 (that entry's check at pass 6410). An earned card: the card tool
+#                      refuses a card with a forged ancestor (seg_ch9_heal_subcity1_card has one)
 moments:
   - {name: map-start-options, spec: "pass:4280", what: "the map of the first ruin, then the options page of the START screen with Free Look changed"}
   - {name: save-screen,       spec: "cd:13+4100", card: support-car, what: "the save screen at the support car after the write: Save complete"}
-  - {name: special-weapon,    spec: "pass:6200", card: heal-street1, what: "sub-city 1's street: the special weapon fired until the first record is gone"}
+  - {name: special-weapon,    spec: "pass:6420", card: street1-foes, what: "sub-city 1's street: the special weapon fired, locked on, until the first record is down"}
 press: []
 run_press_file: config/pc_scale_play_screens.press
 cards:
@@ -28,8 +30,8 @@ cards:
     car: "3,1"
     press: []
     run_press_file: config/pc_play_savepoint.press
-  heal-street1:
-    what: "the earned save at sub-city 1's street, with the committed route of its fight (the release entry seg_heal_street1_big)"
-    release_card: seg_ch9_heal_subcity1_card
+  street1-foes:
+    what: "the earned Sub-city 1 arrival save, with the committed route of the street's fight (the release entry card-lake-earned-mb-street1-foes)"
+    release_card: card-lake-earned-mb-subcity1
     press: []
-    run_press_file: config/pc_play_seg_heal_street1.press
+    run_press_file: config/pc_play_seg_lake_earned_mb_street1_foes.press

@@ -572,8 +572,8 @@ from power-on the title menu's Options screen, New Game, the soft reset, the pau
 `config/pc_shadow_situations_fight.yaml` (`lock-on-fight`: the first ruin's first two fights, locked on and firing), and
 `config/pc_shadow_situations_screens.yaml` (`map-start-options`: the map and the options page of the START screen, the run
 of `config/pc_scale_play_screens.yaml`; `save-screen`: that file's card at the support car, Data's choice and the game's own
-save screen up to "Save complete"; `special-weapon`: sub-city 1's street, the special weapon fired until its first record
-is gone). A file has one press script from power-on, hence three files. They carry no `shadow_kinds:`; each is run with
+save screen up to "Save complete"; `special-weapon`: sub-city 1's street from an earned save, the special weapon fired locked on
+until its first record is down). A file has one press script from power-on, hence three files. They carry no `shadow_kinds:`; each is run with
 every frame compared in both states of "Fix flicker".
 
 **Limits.** `held=` means the command's box meets the drawing area, not that it changed a pixel. A call's differing
