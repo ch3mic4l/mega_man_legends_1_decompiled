@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-from pc import probe_link, release_check as release  # noqa: E402
+from pc import gpu_run, probe_link, release_check as release  # noqa: E402
 
 EQUAL = 'stage area win x y z yaw chapter pending_chapter hp items save request zenny music flagbits'.split()
 # 04/09 (card-road-stage10) is not here: its question comes back after each of the first three choices, so watching it does not end either
@@ -107,6 +107,21 @@ def route_command(e, entries, options, work, cards):
     return release.command(e, options, work, cards)
 
 
+def launch(cmd, env, options):
+    """One run of the probe with the renderer asked for: (the process, why it does not count or None)."""
+    renderer = getattr(options, 'renderer', None)
+    if renderer:
+        cmd = [*cmd, '--renderer', renderer]
+    p = subprocess.run(cmd, cwd=ROOT, env=gpu_run.child_env(env, cmd), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout,
+                       text=True, errors='replace')
+    text = p.stdout + '\n' + p.stderr
+    if renderer == 'vulkan' and p.returncode == 0:
+        ends = re.findall(r'^gpu_select: renderer=(\S+) .*fallbacks=(\d+)$', text, re.M)
+        if ends != [('vulkan', '0')] or 'using the standard renderer' in text:
+            return p, f'not drawn and shown by the Vulkan renderer to the end: {ends}'
+    return p, gpu_run.check_run(text, cmd, f'skip_compare {env.get("SKIP_TRIAL", "")}') if p.returncode == 0 else None
+
+
 def keep(path):
     """Into the MJS job's folder, which outlives the run."""
     folder = Path('/mjs/jobs') / os.environ.get('MJS_JOB_ID', '-')
@@ -137,7 +152,9 @@ def untouched(entry, full, options, work, since):
             shutil.copyfile(card, cmd[at])
         cmd += ['--skip-cutscene', '--jev-log', str(log), '--jev-from', '1', '--jev-step', '1']
         env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort', SKIP_TRIAL='idle:' + arm)
-        p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout, text=True, errors='replace')
+        p, wrong = launch(cmd, env, options)
+        if wrong:
+            return None, f'{arm}: {wrong}'
         idle = re.findall(r'^IDLE (.*)$', p.stdout, re.M)
         if p.returncode != 0 or len(idle) != 1:
             return None, f'{arm}: exit {p.returncode}: ' + (p.stdout + p.stderr)[-600:]
@@ -167,11 +184,12 @@ def replay(entry, full, options, work, scene, seen, skip, window=False):
     if window:
         env['SKIP_PICTURE'] = str(picture)
     try:
-        p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout, text=True,
-                           errors='replace')
+        p, wrong = launch(cmd, env, options)
     except subprocess.TimeoutExpired:
         return 'wall timeout'
     keep(picture)
+    if wrong:
+        return wrong
     result = parse(p.stdout + '\n' + p.stderr) if p.returncode == 0 else None
     if result is None:
         lines = (p.stdout + '\n' + p.stderr).splitlines()
@@ -452,6 +470,7 @@ def main(argv=None):
     ap.add_argument('--let-go', action='store_true', help='each scene once more: OK held for two seconds and let go, then watched')
     ap.add_argument('--untouched', nargs='*', metavar='MILESTONE', help='instead: whole routes with menus, shop, saves, fights, title and demo, option\n'
                     'off against on; all of the list, or the ones named')
+    ap.add_argument('--renderer', choices=('vulkan',), help='every compared run on this renderer (needs `make pc-vk-sdk` and a Vulkan driver)')
     ap.add_argument('--unseen', action='store_true', help='instead: what a skip leaves undrawn, original and Vulkan: the skip against the same skip with\n'
                     'everything drawn and against watching, pass by pass, and 600 passes of play after each')
     ap.add_argument('--times', action='store_true', help='instead: each scene skipped in the original, Vulkan and shadow mode, one after the other, and where the time goes')
@@ -466,6 +485,13 @@ def main(argv=None):
         ap.error('--scene with @N needs --unseen, --times or --endings')
     if a.lens and not a.unseen:
         ap.error('--lens needs --unseen')
+    if a.unseen or a.times or a.endings:        # they start their windowed runs by themselves, some of them made to leave the renderer
+        if a.renderer:
+            ap.error('--unseen, --times and --endings choose their renderers themselves: no --renderer')
+        if gpu_run.CARD in os.environ:
+            ap.error('--unseen, --times and --endings do not run on the card: nothing would check their devices')
+    if a.renderer:
+        os.environ['MML_VK'] = '1'      # link() configures and builds pc_game itself: without this, one that has no Vulkan renderer
     link()
     if a.untouched is not None:
         scenes = [row for row in UNTOUCHED if not a.untouched or row[0] in a.untouched]
@@ -474,6 +500,7 @@ def main(argv=None):
     ended = [*scenes, *([SUPPORT_SCENE] if a.endings and SUPPORT_SCENE not in scenes else [])]
     entries, options, work, commands = prepare([name for name, _ in ended], a.jobs, a.timeout)
     options.lens = a.lens
+    options.renderer = a.renderer
 
     if a.untouched is not None:
         bad = 0

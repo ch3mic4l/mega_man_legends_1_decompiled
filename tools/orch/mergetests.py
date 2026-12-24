@@ -119,6 +119,7 @@ SCANS = {
     "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
     "tests/test_gatecode.py": ("config/splat.us.",),           # every config/splat.us.*.yaml has the C scan codesnap keys (m7-codesnapkey1)
     "tests/test_gitrec_guard.py": ("tools/", "tests/"),        # no hand-written tab split of git output (m7-toolfix20a)
+    "tests/test_gpu_run.py": ("tools/pc/",),                    # no tool of tools/pc/ has the name of one in tools/pc/win/
     "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
     "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
     "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes
