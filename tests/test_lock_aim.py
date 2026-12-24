@@ -77,6 +77,32 @@ def passes(locks, own=35, **change):
     return [dict(n=n, own=own, locked=n in locks, read=True, on=1, shots=[own if n not in locks else 90], cpitch=own if n not in locks else 90) | change for n in range(300)]
 
 
+def hold_log(steps):
+    """Three holds of 41 passes to `steps`, a pass without the stance after each."""
+    out, n = [], 0
+    for to in steps:
+        for g in [min(i * 4, to) for i in range(41)]:
+            out += ["H 0", f"A 1 {g}", row(n)]
+            n += 1
+        out += ["H 0", row(n)]
+        n += 1
+    return lock.read("\n".join(out) + "\n")
+
+
+def test_the_hold_is_the_originals():
+    lock.same_hold("x", hold_log((40, 80, 120)), hold_log((40, 80, 120)), 3)
+    for a, b, says in [((40, 80, 121), (40, 80, 120), "hold 2, pass 31: the game's pitch is 121, the original's 120"), ((40, 80), (40, 80, 120), "2 and 3 holds, 3 places"),
+                       ((0, 0, 40), (0, 0, 40), "too few holds")]:
+        with pytest.raises(ValueError, match=says):
+            lock.same_hold("x", hold_log(a), hold_log(b), 3)
+
+
+def test_a_shot_not_launched_yet_has_no_pitch_of_its_own():
+    """The first row still holds the last shot's velocity; the way says where it goes: 100 forward, 100 down."""
+    rows = ["T 2 129 0 0 0 0 0 -9000 -9000", row(0), "T 2 129 1 0 0 0 0 100 -100", row(1), "T 2 129 1 0 100 -100 0 100 -100", row(2), "T 3 129 1 0 0 0 0 5 0", row(3)]
+    assert [f["pitch"] for f in lock.flights(lock.read("\n".join(rows) + "\n"))] == [512, None]
+
+
 def test_twins():
     lock.twins("x", passes(range(50)), passes(()))
     for a, b, says in [(passes(range(50), own=90), passes(()), "own 90 with the button, 35 without"), (passes(range(50)), passes(range(1)), "without the button locked on"),

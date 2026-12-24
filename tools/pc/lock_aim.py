@@ -11,7 +11,8 @@ The definition (judge), kept by a model of its own from the events of tests/pc_l
     LOCKED  from the aim stance's step with a target up to the next pass that reads the pad, or that ends without having read it.
     A shot asks for its pitch: locked, it is told the game's own +0x108; else OWN. The crosshair says the same, and his heading.
 TWIN (twins): the same script with and without the lock-on button gives the same OWN on every pass, and the same shot pitch wherever neither is locked.
-The runs with scheme 1.0 are the original: R2 alone locks there. They are the comparison for how near a locked shot comes to its target."""
+HOLD (same_hold): at the same staged place the game's own pitch +0x108 takes the same steps in every pass of the hold as in the original (scheme 1.0, where
+R2 alone locks)."""
 from concurrent.futures import ThreadPoolExecutor
 import math
 import os
@@ -88,7 +89,8 @@ def judge(log):
 
 
 def flights(log):
-    """Each shot of his from its first row to its last: launch pitch (from its velocity), places, the pass it was first seen in."""
+    """Each shot of his from its first row to its last: launch pitch (from its first two places: the velocity of a shot not launched yet is an
+    earlier shot's; None: it never moved), places, the pass it was first seen in."""
     live, out, now = {}, [], {}
     for kind, v in log:
         if kind == "T":
@@ -97,13 +99,14 @@ def flights(log):
             for slot, t in now.items():
                 f = live.get(slot)
                 if f is None or f["type"] != t[1]:
-                    speed = math.hypot(*t[6:9])
-                    if not speed:
+                    if not any(t[6:9]):
                         continue
-                    f = live[slot] = {"type": t[1], "n": v["n"], "way": [], "pitch": round(math.asin(t[7] / speed) * 4096 / math.tau),
+                    f = live[slot] = {"type": t[1], "n": v["n"], "way": [], "pitch": None,
                                       "foe": (v["tx"], v["ty"], v["tz"]) if v["target"] else None}
                     out.append(f)
                 f["way"].append(tuple(t[3:6]))
+                if f["pitch"] is None and (long := math.dist(f["way"][0], f["way"][-1])):
+                    f["pitch"] = round(math.asin((f["way"][-1][1] - f["way"][0][1]) / long) * 4096 / math.tau)
             for slot in [s for s in live if s not in now]:
                 del live[slot]
             now = {}
@@ -150,6 +153,35 @@ def survey(name, log):
               f"flew {[round(math.dist(f['way'][0], f['way'][-1])) for f in mine][:6]}" + (f" miss {[round(x) for x in near][:8]}" if near else ""))
 
 
+def holds(log):
+    """The long holds with a target: the game's own pitch after each step of the stance, pass by pass."""
+    out, step, before = [], -1, -1
+    for kind, v in log:
+        if kind == "A":
+            step = v[0]
+            if step == 1:
+                if before != 1:
+                    out.append([])
+                out[-1].append(v[1])
+        elif kind == "P":
+            before, step = step, -1
+    return [h for h in out if len(h) >= 40]
+
+
+def same_hold(name, mine, original, places):
+    """Every place's hold takes the original's steps, as long as both last."""
+    a, b = holds(mine), holds(original)
+    if not len(a) == len(b) == places:
+        raise ValueError(f"{name}: {len(a)} and {len(b)} holds, {places} places")
+    for i, (x, y) in enumerate(zip(a, b)):
+        for n, (p, q) in enumerate(zip(x, y)):
+            if p != q:
+                raise ValueError(f"{name}: hold {i}, pass {n}: the game's pitch is {p}, the original's {q}")
+    if sum(map(any, a)) < 3:
+        raise ValueError(f"{name}: too few holds move the pitch")
+    print(f"{name} hold PASS: {places} places, {sum(min(map(len, h)) for h in zip(a, b))} passes with the original's pitch steps")
+
+
 # --- the cases: name -> (script, arguments, scheme) ---
 PLACES = {"near": (250, 0, 0), "far": (1500, 0, 0), "lower": (400, 0, 300), "low_near": (120, 0, 200), "higher": (700, 0, -400), "over": (0, 0, -300), "same": (0, 0, 0),
           "under": (0, 0, 150), "behind": (-600, 0, 0), "behind_low": (-250, 0, 200), "side": (0, 700, 100)}
@@ -181,12 +213,19 @@ def natural(on):
     return s
 
 
-def weapons(slots, lock="+2+1"):
-    """Every special weapon (Triangle): at a low target, let go, standing, running."""
-    s = START + "*foe:none "
-    for slot in slots:
-        s += (f"=weapon{slot} *weapon:{slot} .70 *foe:300,0,250 {lock} .16 {lock}+S .50 - .10 +S .30 - .10 +Up .6 +Up+S .16 - .10 *foe:none .30 ")
-    return s
+def weapon(slot, lock="+2+1"):
+    """A special weapon (Triangle): at a low target, let go, standing, running. One a run: its program must not go while its shots are up."""
+    return START + (f"*foe:none *weapon:{slot} .90 *foe:300,0,250 {lock} .16 {lock}+S .60 - .10 +S .40 - .10 +Up .6 +Up+S .24 - .10 *foe:none .30 ")
+
+
+def switch(lock="+2+1"):
+    """The nearest target changes in the hold: the game has none for its 24 passes (Nearobj_pick_nearest), then the next one."""
+    return START + f"*foe:120,0,200 {lock} .16 {lock}+A .24 *foe:none .24 *foe:700,0,0 .40 *foe:700,0,-300 .30 - .4 +A .20 - .10 "
+
+
+def kill(lock="+2+1"):
+    """The enemies the route meets, shot in a long hold until none is left, and on."""
+    return f"*pad .1400 *look:0,30 .4 {lock} .10 {lock}+A .400 - .4 +A .30 - .10 +Up+A .20 - .10 "
 
 
 def devices(on):
@@ -203,14 +242,20 @@ def keys(on):
     s = ".1400 *calm .4 *foe:300,0,250 *look:0,-30 .6 +2+Q .20 +2+Q+F .20 - .4 +F .20 - .4 "
     s += "*right:1 .20 menu~Return .20 play~Return .10 *down .16 *up .4 *right:0 .4 *down .16 *up .4 "
     s += "*right:1 .20 menu~Return .25 *right:0 .10 play~Return .4 *down .16 *up .4 "
-    s += "*right:1 .20 menu~Return .25 Up Up .12 Space ?options .20 *look:0,90 .4 LShift .20 play~Return .10 *right:0 .6 *down .16 *up .4 "
+    s += "*right:1 .20 menu~Return .25 *right:0 .4 W W .12 Space ?options .20 *right:1 *look:0,90 .4 *right:0 .4 E ?menu .10 *right:1 .4 play~Return .10 *right:0 .6 *down .16 *up .4 "
     s += "*right:1 .20 *focus:0 .20 *right:0 .4 *focus:1 .6 *down .16 *up .4 *right:1 .10 *right:0 .4 *down .16 *up .10 "
     return s
 
 
+def saving():
+    """The save screen of save anywhere, entered out of a hold and left into one."""
+    return (".1400 *calm .4 *foe:300,0,250 *look:0,-30 .4 *right:1 .20 menu~Return .25 *right:0 .4 W W .12 Space ?main6 *right:1 *look:0,60 .60 *right:0 .4 E .60 *right:1 .4 "
+            "play~E .10 *down .16 *up .4 *right:0 .6 *down .16 *up .10")
+
+
 def scene():
     """New Game: the button held into and out of the scene, a text box, the first door."""
-    return ("title~Return .30 Return ?game *right:1 scene~Space .60 *look:0,40 .10 free~Space .10 *down .10 *up *right:0 .4 *look:3,-20 .6 *right:1 .10 free~Space "
+    return ("*right:1 .200 *right:0 title~Return .30 Return ?game *right:1 scene~Space .60 *look:0,40 .10 free~Space .10 *down .10 *up *right:0 .4 *look:3,-20 .6 *right:1 .10 free~Space "
             "*right:0 text~W *right:1 .20 *foe:200,0,200 .10 *right:0 play~D,Space .20 *down .16 *up .10")
 
 
@@ -220,16 +265,28 @@ CASES = {
     "geometry1": (geometry(list(PLACES)[:6]), DEATH + KEEN, "2.0"), "geometry2": (geometry(list(PLACES)[6:]), DEATH + KEEN, "2.0"),
     "original1": (geometry(list(PLACES)[:6], "+2"), DEATH, "1.0"), "original2": (geometry(list(PLACES)[6:], "+2"), DEATH, "1.0"),
     "mouse1": (mouse(list(PLACES)[:6]), DEATH + KEEN, "2.0"), "mouse2": (mouse(list(PLACES)[6:]), DEATH + KEEN, "2.0"),
-    "weapons1": (weapons(range(2, 8)), DEATH + KEEN, "2.0"), "weapons2": (weapons(range(8, 14)), DEATH + KEEN, "2.0"),
+    **{f"weapon{n}": (weapon(n), DEATH + KEEN, "2.0") for n in range(2, 14)}, **{f"weapon{n}_original": (weapon(n, "+2"), DEATH, "1.0") for n in range(2, 14)},
+    "switch": (switch(), DEATH + KEEN, "2.0"), "switch_original": (switch("+2"), DEATH, "1.0"),
+    "kill": (kill(), DEATH + KEEN, "2.0"), "kill_original": (kill("+2"), DEATH, "1.0"),
+    "saving": (saving(), DEATH + KEEN + ["--option", "game.save_anywhere=on"], "2.0"),
+    # nobody presses anything but the lock: the title's demos
+    "demo": ("*right:1 *look:0,40 .5000 *right:0 .4", [], "2.0"),
     "devices": (devices(True), DEATH + KEEN, "2.0"), "keys": (keys(True), DEATH + KEEN, "2.0"),
     "scene": (scene(), KEEN + ["--option", "game.fast_loading=on"], "2.0"),
-    # the last enemies of the route: he dies in the hold, GAME OVER, the title
-    "dying": (".1347 *look:0,-20 *right:1 ?act12 .3 *right:0 ?act0 .4 *right:1 .30 *right:0 .4 *right:1 ?main9 .60 *right:0 .30", join.route("death") + KEEN, "2.0"),
+    # hit once on the route, then his life is 1: the next hit throws him out of the hold, GAME OVER
+    "dying": (".1347 *look:0,-20 ?act12 *life:1 *right:1 .30 *right:0 .2 *right:1 ?main9 .60 *right:0 .30", join.route("death") + KEEN, "2.0"),
     # recorded in scheme 1.0: 2.0 comes on at the place itself
-    "area": (".3966 *scheme:1 *look:0,-20 .20 *right:1 ?main2 ?play .20 *right:0 .6 *foe:300,0,250 *right:1 .30 *right:0 .6", join.route("area2", 4000, (3966, 24)) + KEEN, "1.0"),
+    # a lock, let go before the door's button comes, and pressed again before the door takes the pad
+    "area": (".3966 *scheme:1 *look:0,-20 *right:1 .8 *right:0 .11 *right:1 ?main2 ?play .20 *right:0 .6 *foe:300,0,250 *right:1 .30 *right:0 .6",
+             join.route("area2", 4000, (3966, 24)) + KEEN, "1.0"),
+    # into the town, where he has no weapon
+    "stage": (".32646 *scheme:1 *look:0,-20 *right:1 .6 *right:0 ?main1 *right:1 ?stage4 .40 *foe:300,0,250 .20 *right:0 .10 *down .10 *up .10", join.route("stage4") + KEEN, "1.0"),
     "boss": (".11000 *scheme:1 *look:0,-20 " + "*right:1 .16 *down .40 *up .4 *right:0 .4 *down .20 *up .4 +W .6 *down .16 *up .4 - .4 +S .10 - .6 " * 6,
              join.route("kattelox", 11000) + KEEN, "1.0"),
     "natural": (natural(True), DEATH + KEEN, "2.0"), "natural_original": (natural(False), DEATH, "1.0")}
+
+
+PAIRS = [("geometry1", "original1", 6), ("geometry2", "original2", 5), ("mouse1", "original1", 6), ("mouse2", "original2", 5)]
 
 
 def dice(seed, lock):
@@ -269,16 +326,19 @@ def twins(name, with_lock, without):
 
 
 AIM = "src/pc/features/aim/aim.c"
+HOLD_FAULT = "lock steps unlike the original's"
 FAULTS = {
     "pitch left where the lock put it": [("        locked = 1;\n", "        locked = 1;\n        aim_pitch = REC16(rec, REC_AIM_PITCH);\n")],
     "look lost during the lock": [("    used = 1;\n    locked = 0;", "    int was = locked;\n    used = 1;\n    locked = 0;"),
                                   ("aim_pitch + pc_input_look_y()", "aim_pitch + (was ? 0 : pc_input_look_y())")],
     "lock without a target": [("    used = 1;\n    locked = 0;", "    used = 1;")],
-    "crosshair keeps the player's pitch": [("    out->pitch = shot_pitch();", "    out->pitch = aim_pitch;")]}
+    "crosshair keeps the player's pitch": [("    out->pitch = shot_pitch();", "    out->pitch = aim_pitch;")],
+    HOLD_FAULT: [("        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) += 1;\n        locked = 1;\n")]}
 
 
 def faults(folder):
-    """Each fault, built and played in turn, must turn the judge of `devices` red; the program without them is green first."""
+    """Each fault, built and played in turn, must turn the judge of `devices` red (HOLD_FAULT: the comparison of `geometry1` with the original);
+    the program without them is green first."""
     source = (ROOT / AIM).read_text()
     try:
         for name, edits in {"none": [], **FAULTS}.items():
@@ -290,9 +350,13 @@ def faults(folder):
             (ROOT / AIM).write_text(text)
             join.make(name)
             here = folder / name.replace(" ", "-").replace("'", "")
-            log = play(join.build(here, "pc_lock_live.c", WRAPS), here, "devices", CASES["devices"])
+            game = join.build(here, "pc_lock_live.c", WRAPS)
+            logs = {n: play(game, here, n, CASES[n]) for n in ("devices", "geometry1", "original1") if n == "devices" or name in ("none", HOLD_FAULT)}
             try:
-                judge(log)
+                if name != HOLD_FAULT:
+                    judge(logs["devices"])
+                if len(logs) > 1:
+                    same_hold(name, logs["geometry1"], logs["original1"], 6)
             except ValueError as exc:
                 if not edits:
                     raise RuntimeError(f"red without a fault: {exc}") from exc
@@ -338,10 +402,10 @@ if __name__ == "__main__":
     program = join.build(here, "pc_lock_live.c", WRAPS)
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         runs = {n: pool.submit(play, program, here, n, CASES[n]) for n in names}
-    bad, judged = 0, {}
+    bad, judged, logs = 0, {}, {}
     for n in names:
         try:
-            played = runs[n].result()
+            played = logs[n] = runs[n].result()
             if mode != "--twins":
                 survey(n, played)
             if mode != "--survey":
@@ -352,4 +416,11 @@ if __name__ == "__main__":
         except ValueError as exc:
             print(f"{n} FAIL {exc}")
             bad = 1
+    for n, other, places in PAIRS if mode in ("", "--survey") else ():
+        if n in logs and other in logs:
+            try:
+                same_hold(n, logs[n], logs[other], places)
+            except ValueError as exc:
+                print(f"{n} hold FAIL {exc}")
+                bad = 1
     raise SystemExit(bad)
