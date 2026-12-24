@@ -30,6 +30,10 @@
 #define MAX_IMAGES 16u
 #define GPU_TIMEOUT_NS 2000000000ull    /* a frame of one quad that takes longer: the device hangs */
 #define IMAGE_TIMEOUT_NS 20000000ull    /* a little over one 60 Hz field: the wait for a free image of a visible window */
+/* While the pictures are captured (--dump-shown), each one asked for must be there: a loaded machine is waited for, and only a
+ * window or a device that really does not answer ends the wait. */
+#define CAPTURE_IMAGE_TIMEOUT_NS 10000000000ull
+#define CAPTURE_GPU_TIMEOUT_NS 30000000000ull
 #define SUBOPTIMAL_FRAMES 30u           /* a window system that calls every swapchain suboptimal gets no new one each frame */
 
 /* the push constants of every shader here (std430: the vec4 starts at a multiple of 16) */
@@ -163,6 +167,7 @@ struct VkPresent {
 
 static u32 test_faults;
 static int test_capture;
+static uint64_t test_image_ns, test_gpu_ns;
 static VkPresent *test_current;
 
 void vkpresent_test_faults(u32 faults) {
@@ -171,6 +176,11 @@ void vkpresent_test_faults(u32 faults) {
 
 void vkpresent_test_capture(int on) {
     test_capture = on;
+}
+
+void vkpresent_test_slow(uint64_t image_ns, uint64_t gpu_ns) {
+    test_image_ns = image_ns;
+    test_gpu_ns = gpu_ns;
 }
 
 VkPresent *vkpresent_test_current(void) {
@@ -465,10 +475,12 @@ static void drop_targets(VkPresent *p) {
 
 /* the frame before is finished */
 static int wait_frame(VkPresent *p) {
+    const uint64_t wait = p->capture ? CAPTURE_GPU_TIMEOUT_NS : GPU_TIMEOUT_NS;
+
     if (!p->pending) {
         return 1;
     }
-    if (!ok(p, vkWaitForFences(p->dev.device, 1, &p->fence, VK_TRUE, GPU_TIMEOUT_NS), "waiting for the last picture")
+    if (!ok(p, test_gpu_ns > wait ? VK_TIMEOUT : vkWaitForFences(p->dev.device, 1, &p->fence, VK_TRUE, wait), "waiting for the last picture")
         || !ok(p, vkResetFences(p->dev.device, 1, &p->fence), "vkResetFences")) {
         return 0;
     }
@@ -1090,6 +1102,8 @@ static int record(VkPresent *p, const Target *t) {
 }
 
 static VkResult acquire(VkPresent *p, u32 *image) {
+    const uint64_t wait = p->capture ? CAPTURE_IMAGE_TIMEOUT_NS : p->starved ? 0 : IMAGE_TIMEOUT_NS;
+
     if (fault(VKPRESENT_FAULT_ACQUIRE_OLD)) {
         return VK_ERROR_OUT_OF_DATE_KHR;
     }
@@ -1099,7 +1113,10 @@ static VkResult acquire(VkPresent *p, u32 *image) {
     if (fault(VKPRESENT_FAULT_SURFACE_LOST)) {
         return VK_ERROR_SURFACE_LOST_KHR;
     }
-    return vkAcquireNextImageKHR(p->dev.device, p->chain, p->starved ? 0 : IMAGE_TIMEOUT_NS, p->acquired, VK_NULL_HANDLE, image);
+    if (test_image_ns > wait) {
+        return VK_TIMEOUT;
+    }
+    return vkAcquireNextImageKHR(p->dev.device, p->chain, wait, p->acquired, VK_NULL_HANDLE, image);
 }
 
 int vkpresent_show(VkPresent *p) {
@@ -1110,6 +1127,7 @@ int vkpresent_show(VkPresent *p) {
     Target *t;
     u32 image = 0;
 
+    p->captured = 0;    /* a picture that is left out is no capture: the one before must not pass for it */
     if (p->chain == VK_NULL_HANDLE) {
         return 0;
     }

@@ -81,9 +81,14 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #define VKPRESENT_FAULT_FSR(index) (1u << (6 + (index)))
 void vkpresent_test_faults(u32 faults);
 
-/* 1: presenters opened from now on also copy what they show back to memory. */
+/* 1: presenters opened from now on also copy what they show back to memory. They wait long for the window system and the device
+ * (10 and 30 s, not 20 ms and 2 s, and no less after a picture left out), so that a loaded machine loses no picture. */
 void vkpresent_test_capture(int on);
-/* The window's pixels as last shown, RGBA; NULL before the first or without capture. Waits for the GPU. */
+/* From now on an image of the window is free, and a picture drawn, only after so many ns: a wait that is shorter ends as timed
+ * out, at once, and a longer one goes on as always. 0, 0: no delay. */
+void vkpresent_test_slow(uint64_t image_ns, uint64_t gpu_ns);
+/* The window's pixels of the last vkpresent_show, RGBA; NULL when it left the picture out, before the first and without capture.
+ * Waits for the GPU. */
 const u8 *vkpresent_test_shown(VkPresent *p, u32 *w, u32 *h);
 /* the presenter opened last and not closed yet, and the swapchains it has made */
 VkPresent *vkpresent_test_current(void);
