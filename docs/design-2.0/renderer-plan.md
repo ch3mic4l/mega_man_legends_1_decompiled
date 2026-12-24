@@ -200,7 +200,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-26 rows, 39 calls. A call the list does not have fails the test, and so does any listed call of a function that
+26 rows, 40 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -217,9 +217,9 @@ that draws.)
 | `src/pc/features/flickcap/flickcap.c:327, 388, 873` | `gpu_soft_set_history_id` | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c:874, 887` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c:395, 863` | `gpu_soft_stats` | state the software GPU keeps in every mode |
-| `src/pc/features/glyphs.c:98, 142` | `gpu_select_read_rect` | through the switch |
-| `src/pc/features/glyphs.c:189` | `gpu_select_watch` | through the switch |
-| `src/pc/features/glyphs.c:99` | `gpu_select_write_rect` | through the switch |
+| `src/pc/features/glyphs.c:100, 104, 148` | `gpu_select_read_rect` | through the switch |
+| `src/pc/features/glyphs.c:195` | `gpu_select_watch` | through the switch |
+| `src/pc/features/glyphs.c:105` | `gpu_select_write_rect` | through the switch |
 | `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |

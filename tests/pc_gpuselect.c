@@ -2015,6 +2015,20 @@ static void glyph_cell(int ref, int cell, GlyphLayout layout) {
     }
 }
 
+/* a prompt's own copy of the font's shapes is the font's own pixels */
+static void glyph_shapes(void) {
+    u16 words[12][3];
+    int cell;
+    u32 i;
+
+    for (cell = 0; cell < 8; cell++) {
+        pc_glyph_pixels(&(Glyph){.style = GLYPH_ORIGINAL, .original = cell}, words);
+        for (i = 0; i < 36; i++) {
+            CHECK(words[i / 3][i % 3] == font[(48u + i / 3) * FONT_W + (u32)cell * 3u + i % 3]);
+        }
+    }
+}
+
 /* One step of the story: with `record` the original renderer's picture after it is kept as the reference (and checked for what it
  * must show), else the picture of the mode that runs is compared with it; `look` 0: nothing is read (a journal is left to grow). */
 static void glyph_step(int step, int record, int look) {
@@ -2086,6 +2100,9 @@ static void glyph_step(int step, int record, int look) {
     } else if (look) {
         glyph_same(step, names[step]);
     }
+    if ((record || look) && step != 5) {        /* whatever stands on the page (step 5 filled the shapes over) */
+        glyph_shapes();
+    }
 }
 
 static void glyph_begin(GpuSelectMode mode) {
@@ -2098,6 +2115,23 @@ static void glyph_begin(GpuSelectMode mode) {
     frame(0);
     set_env();
     GP0(CMD(0x02, 0x102030), XY(0, 0), XY(320, 240));
+}
+
+/* The shapes with button pictures off, so that nothing of the page is kept and they are read from the VRAM, in a renderer that alone
+ * has the font: the software GPU's VRAM is another copy of it in every other step (watch_exact and a change of renderer write it). */
+static void glyph_shapes_alone(GpuSelectMode mode) {
+    u32 y, other = 0;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(pc_glyph_option("off") == 0);
+    GP0(CMD(0x02, 0x102030), XY(FONT_X, FONT_Y), XY(FONT_W, FONT_H));
+    glyph_begin(mode);
+    font_upload(0, 0, FONT_W, FONT_H);
+    for (y = 48; y < 60; y++) {
+        other += memcmp(gpu_soft_vram() + (FONT_Y + y) * 1024u + FONT_X, font + y * FONT_W, 24u * sizeof(u16)) != 0;
+    }
+    CHECK(other == (mode == GPU_SELECT_VULKAN ? 12u : 0u));     /* else the test proves nothing */
+    glyph_shapes();
 }
 
 static void case_glyphs_soft(void) {
@@ -2213,6 +2247,9 @@ static void case_glyphs(void) {
 
     case_glyphs_soft();
     glyph_one_call();
+    for (m = 0; m < 2; m++) {
+        glyph_shapes_alone(modes[m]);
+    }
     for (m = 0; m < 2; m++) {
         GpuSelectMode other = modes[m] == GPU_SELECT_VULKAN ? GPU_SELECT_SOFT : GPU_SELECT_VULKAN;
 
