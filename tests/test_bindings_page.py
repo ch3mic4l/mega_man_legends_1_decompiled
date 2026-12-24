@@ -47,10 +47,11 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "a controller button held since it was bound counts": (INPUT, "return capture.state == PC_CAPTURE_OFF && (dead == NULL || !(*dead >> source & 1));",
                                                            "return capture.state == PC_CAPTURE_OFF;", None),
     # a controller's button that is a button of the game is kept from it twice: by the line above, and by the screen, which hides every
-    # button held as a page closes until it is let go. Either alone keeps Up's new button from walking; this fault takes both away
-    "a controller button held since it was bound counts, and the screen forgets the held buttons": (
+    # button held as a page closes until it is let go. Either alone keeps Up's new button from walking; this fault takes both away (the
+    # second only for Up and only once the screen is closed: forgetting every held button also breaks the page, and the check stops earlier)
+    "a controller button held since it was bound counts, and the closed screen lets a held Up through": (
         INPUT, "return capture.state == PC_CAPTURE_OFF && (dead == NULL || !(*dead >> source & 1));", "return capture.state == PC_CAPTURE_OFF;", None,
-        (SCREEN, "s.hidden &= raw;", "s.hidden = 0;")),
+        (SCREEN, "withheld = s.hidden;", "withheld = is_open() ? s.hidden : s.hidden & ~PC_PAD_UP;")),
     "the controller column has another layout's names": (SCREEN, "return layout == GLYPH_YBAX ? 1 : layout == GLYPH_XABY ? 2 : 0;",
                                                          "return layout == GLYPH_YBAX ? 2 : layout == GLYPH_XABY ? 1 : 0;", "the Controller column shows"),
 }
@@ -62,7 +63,7 @@ FOUND_BY = {
     "a held OK is a press in every pass": [("ok key", "OK did not answer No")],
     "a held key's repeats are presses": [("ok key", "held since it was bound, started a change"), ("held through", "never let go since it was bound, walked")],
     "a controller button held since it was bound counts": [("ok pad", "held since it was bound, started a change")],
-    "a controller button held since it was bound counts, and the screen forgets the held buttons": [("held through pad", "never let go since it was bound, walked")],
+    "a controller button held since it was bound counts, and the closed screen lets a held Up through": [("held through pad", "never let go since it was bound, walked")],
     "the controller column has another layout's names": [("column", "the Controller column shows")],
     "buttons reach the game": [("random", "reached the game")],
     "Start may lose its only key": [("rows", "Start lost its only key")],
