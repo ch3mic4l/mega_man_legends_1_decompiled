@@ -13,7 +13,7 @@ import subprocess
 import pytest
 
 from test_gfx_rows import CRASHED, NEEDS, NO_DEVICE, SCALES, STOPPED, fitting
-from test_options_live import BUILD, DISC, NEW_GAME, build, ok, play, saved
+from test_options_live import BUILD, DISC, NEW_GAME, ROOT, build, ok, play, saved
 from test_option_table import names
 
 pytestmark = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1" or not (BUILD / "pc_game").is_file() or not DISC.is_file(),
@@ -223,9 +223,27 @@ SEEDS = [int(s) for s in os.environ.get("GFXROWS_SEEDS", "1 2 3 4").split()]
 CHANGE = f"free~Z {START_PAGE}Down Down Right .10 Right .10 Left .10 S ?menu play~Return "      # one visit that changes the scale from any value
 
 
+# the keys of control scheme 2.0 for the same buttons (pad_sdl.c, default_key); the others are the same
+TWO = {"Z": "Space", "X": "Left_Shift", "S": "E", "A": "F", "Q": "3", "W": "4", "1": "Q", "Up": "W", "Down": "S", "Left": "A", "Right": "D"}
+
+
+def in_scheme_2(script):
+    """The script with each key replaced by scheme 2.0's key for its button: KEY, KEY+KEY:N and STATE~KEY,KEY."""
+    out = []
+    for word in script.split():
+        state, tilde, keys = word.rpartition("~")
+        if word[0] not in ".*?=!-":
+            keys, colon, held = keys.partition(":")
+            word = state + tilde + "".join(TWO.get(k, k) for k in re.split(r"([+,])", keys)) + colon + held
+        out.append(word)
+    return " ".join(out)
+
+
 def twins(game, folder, seed, passes, **env):
     """The same player on the original renderer and on High resolution; the first pass whose RAM differs, or None."""
     script = f"{NEW_GAME}{CHANGE}{random_player(seed, passes)}"
+    if seed % 2 == 0:
+        script = in_scheme_2(script)
     start = random.Random(seed).choice(VALUES)
     runs = {}
     for name, rows in (("original", []), ("high", ["graphics.renderer=high", f"graphics.resolution={start}"])):
@@ -282,6 +300,17 @@ def test_the_default_game_is_the_one_before():
     assert first is None and len(before[0]) == len(now[0]) > 2000, first
     assert len(before[1]) > 10 and before[1:] == now[1:]
     print(f"{len(now[0])} passes, {len(now[1])} pictures, files {sorted(now[2])}")
+
+
+def test_the_keys_of_scheme_2_are_the_programs():
+    """TWO against the program's own table: every key a script presses that scheme 2.0 moves, and no other."""
+    source = (ROOT / "src/pc/sdl/pad_sdl.c").read_text()
+    plain = dict(re.findall(r"MAP\(SDL_SCANCODE_(\w+), (PC_PAD_\w+)\)", source[:source.index("static bool modern_keys;")]))
+    table = source[source.index("static int default_key("):]
+    moved = {bit: key for key, bit in re.findall(r"MAP\(SDL_SCANCODE_(\w+), (PC_PAD_\w+)\)", table[:table.index("};")])}
+    assert len(moved) == 11 and {k: moved.get(plain[k.upper()], k.upper()) for k in KEYS} == {
+        k: {"Left_Shift": "LSHIFT"}.get(TWO.get(k, k), TWO.get(k, k).upper()) for k in KEYS}
+    assert in_scheme_2("title~Z,Return .30 ?play *size:1,2 A+Up+W:4 2 =S") == "title~Space,Return .30 ?play *size:1,2 F+W+4:4 2 =S"
 
 
 def test_the_names_used_here_are_the_tables():
