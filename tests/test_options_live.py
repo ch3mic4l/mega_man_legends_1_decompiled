@@ -28,10 +28,10 @@ class Live:
         self.marks = {m[1]: dict(re.findall(r"(\w+)=(\[.*?\]|\S+)", m[2])) for m in re.finditer(r"^mark (\S+) (.*)$", text, re.M)}
 
 
-def play(game, home, script, *options, shots=None, timeout=900):
+def play(game, home, script, *options, shots=None, timeout=900, more=None):
     """The player's program in a home folder of its own, which the next run may take over."""
     home.mkdir(parents=True, exist_ok=True)
-    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script}
+    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script, **(more or {})}
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
@@ -118,14 +118,14 @@ def test_on_from_start(game, tmp_path):
                   "menu~Return .20 Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
     assert "Skip Cutscene" not in m["prompt"]["overlay"] and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
-    assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and timer(m["on"])
+    assert m["on"]["options"].startswith("3101111") and timer(m["menuon"]) and timer(m["on"])
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     assert m["save"]["main"] == m["save2"]["main"] == "6" and m["again"]["main"] == "4" and m["back"]["main"] == "3"
     assert {k: saved(tmp_path).get(k) for k in GAME} == dict.fromkeys(GAME, "on")
     slow = moves(run, "text", "read")
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
     assert slow > moves(run, "text", "read") * 3 // 2 and "fast wait begin" in run.text + run.errors
-    assert run.marks["prompt"]["options"].startswith("0111111") and "Skip Cutscene" in run.marks["prompt"]["overlay"] and "run fast" in run.errors
+    assert run.marks["prompt"]["options"].startswith("3111111") and "Skip Cutscene" in run.marks["prompt"]["overlay"] and "run fast" in run.errors
 
 
 def test_button_pictures_with_a_gamepad(game, tmp_path):
