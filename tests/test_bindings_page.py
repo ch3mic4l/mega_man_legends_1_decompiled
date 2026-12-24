@@ -41,7 +41,7 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "OK's own controller button is no press": (PADS, "return ((keyboard_mask() | gamepads_mask()) & PC_INPUT_OK_BIT) != 0;",
                                                "return (keyboard_mask() & PC_INPUT_OK_BIT) != 0;", "OK's own controller button, let go and pressed again, started no change"),
     "OK's own mouse button is no press": (INPUT, "return pc_pad_sdl_ok_alone() || (focused && ok_bound && !as_cross && source_down(ok_source));",
-                                          "return pc_pad_sdl_ok_alone();", None),
+                                          "return pc_pad_sdl_ok_alone() || (as_cross && !focused && !ok_bound);", None),
     "a held OK is a press in every pass": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "if (ok) pressed |= PC_PAD_CROSS;", "OK did not answer No"),
     # a keyboard repeats a key that stays down: two places drop the repeats of one held since it was bound, and this line passes both
     "a held key's repeats are presses": (PADS, "if (pc_input_gate_event(event)) return;",
@@ -311,10 +311,19 @@ OK_KEY = (TITLE + HELD_OPEN + up(3) + ".10 =onok Z .10 *key:J:1 .20 =bound *ini:
 OK_PAD = ("*pad .20 " + TITLE + HELD_OPEN + up(3) + "Right Right .10 =cell Z .10 =listen *pb:5:1 .20 =bound *ini:bound .10 =held Up .10 =moved *pb:5:0 .6 "
           "*pb:5:1 .4 *pb:5:0 .10 =listen2 *pb:5:1 .4 *pb:5:0 .20 =ask *pb:5:1 .4 *pb:5:0 .20 =kept "
           "Down Down Right .10 *pb:5:1 .20 =back *pb:5:0 .10 =after *pb:5:1 .4 *pb:5:0 .20 =reopened")
-# the same with the mouse's middle button, in both control schemes (in 2.0 the mouse's own mask gives OK's button as Cross on a menu)
+# the same with the mouse's middle button, in both control schemes (in 2.0 the mouse's own mask gives OK's button as Cross on a menu).
+# OK may share any mouse button with another row (bindings.c may_share), so no row asks about it: the question it answers is Reset all's
 OK_MOUSE = (TITLE + HELD_OPEN + up(3) + "Right .10 =cell Z .10 =listen *mb:2:1 .20 =bound *ini:bound .10 =held Up .10 =moved *mb:2:0 .6 "
-            "*mb:2:1 .4 *mb:2:0 .10 =listen2 *mb:2:1 .4 *mb:2:0 .20 =ask *mb:2:1 .4 *mb:2:0 .20 =kept "
-            "Down Down Right .10 *mb:2:1 .20 =back *mb:2:0 .10 =after *mb:2:1 .4 *mb:2:0 .20 =reopened")
+            "*mb:2:1 .4 *mb:2:0 .10 =listen2 Escape .20 =esc Down Down .10 =onreset *mb:2:1 .4 *mb:2:0 .20 =askreset *mb:2:1 .4 *mb:2:0 .20 =noreset "
+            "Right .10 *mb:2:1 .20 =back *mb:2:0 .10 =after *mb:2:1 .4 *mb:2:0 .20 =reopened")
+# the control scheme 2.0 has other default keys (pad_sdl.c default_key): W A S D for the directions, Space for Cross
+SCHEME_2_KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "Z": "Space", "+Z": "+Space"}
+
+
+def in_scheme(script, scheme):
+    """The script with the default keys of the control scheme: written for 1.0, its direction and Cross presses renamed for 2.0."""
+    assert scheme in ("1.0", "2.0"), scheme
+    return script if scheme == "1.0" else " ".join(SCHEME_2_KEYS.get(word, word) for word in script.split(" "))
 # OK's own key in the START menu's Options, the other place the page is
 OK_START = START + HELD_OPEN + up(3) + "Z .10 *key:J:1 .20 =bound *ini:bound *key:J:0 .6 Up J .10 =listen Escape .20 =esc"
 
@@ -433,20 +442,21 @@ def check_ok_pad(game, folder):
 
 def check_ok_mouse(game, folder, scheme="1.0"):
     """OK on its own, by the mouse: the middle button, in the control scheme given."""
-    run = played(game, folder / "home", f"ok mouse {scheme}", OK_MOUSE, "--option", f"controls.scheme={scheme}")
+    run = played(game, folder / "home", f"ok mouse {scheme}", in_scheme(OK_MOUSE, scheme), "--option", f"controls.scheme={scheme}")
     assert run.table("cell")[1] == ("OK", 1) and "Press the new mouse button." in run.texts("listen"), run.table("cell")[1]
     assert run.cell("bound", "OK", 1).startswith("Middle") and run.saved("bound", "mouse", "ok") == "middle", f"OK's mouse button is not in the settings file: {run.files.get('bound')}"
     assert idle(run, "bound") and idle(run, "held"), f"OK's new mouse button, held since it was bound, started a change: {run.texts('held')}"
     assert idle(run, "moved") and run.table("moved")[1] == ("R3", 1), f"OK's new mouse button, held since it was bound, started a change on the next row: {run.texts('moved')}"
     assert "Press the new mouse button." in run.texts("listen2"), f"OK's own mouse button, let go and pressed again, started no change: {run.texts('listen2')}"
-    assert {"Already used by OK.", "Swap the two?"} <= set(run.texts("ask")), run.texts("ask")
-    question(run, "ask", "No")
-    assert idle(run, "kept") and (run.cell("kept", "R3", 1), run.cell("kept", "OK", 1)) == (run.cell("cell", "R3", 1), run.cell("bound", "OK", 1)), f"OK did not answer No: {run.table('kept')}"
+    assert idle(run, "esc") and run.cell("esc", "R3", 1) == run.cell("cell", "R3", 1), f"Escape did not end the change: {run.texts('esc')}"
+    assert "Every row gets its default back." in " ".join(run.texts("onreset")), run.texts("onreset")
+    question(run, "askreset", "No")
+    assert idle(run, "noreset") and run.cell("noreset", "OK", 1) == run.cell("bound", "OK", 1), f"OK did not answer No: {run.table('noreset')}"
     b = run.at("back")
     assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
     assert run.at("after")["sub"] == "0", "OK's mouse button, held on Back, opened the page again"
     assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
-    run.nothing_reached_the_game("bound", "kept", "reopened")
+    run.nothing_reached_the_game("bound", "noreset", "reopened")
     assert run.live.code == 0
     return run
 
@@ -653,6 +663,14 @@ def test_ok_on_its_own_by_the_mouse(game, tmp_path, scheme):
 
 def test_ok_on_its_own_in_the_start_menu(game, tmp_path):
     check_ok_start(game, tmp_path)
+
+
+def test_the_scheme_2_script_presses_its_own_keys():
+    """PLANTED in the helper: a script left as it was written would press 1.0's keys, which 2.0 does not have."""
+    assert in_scheme("+Z .20 Up Down Z ?options 2 *mb:2:1", "2.0") == "+Space .20 W S Space ?options 2 *mb:2:1"
+    assert in_scheme(OK_MOUSE, "1.0") == OK_MOUSE and in_scheme(OK_MOUSE, "2.0").split(" ").count("Z") == 0
+    with pytest.raises(AssertionError):
+        in_scheme(OK_MOUSE, "2")
 
 
 def test_the_lock_out_reading_fails_on_a_file_without_start():
