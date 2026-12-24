@@ -29,6 +29,21 @@ static bool moved(PcInterpPoint a, PcInterpPoint b, int limit, bool camera) {
     return x*x + y*y + z*z > (int64_t)limit * limit;
 }
 
+bool pc_interp_follow_cut(PcFollowHistory *history, PcInterpPoint position, bool follows) {
+    PcInterpPoint start = history->position;
+    PcInterpPoint step = {
+        (int32_t)displacement(start.x, position.x, true),
+        (int32_t)displacement(start.y, position.y, true),
+        (int32_t)displacement(start.z, position.z, true)
+    };
+    /* During a long fall speed exceeds 128 but gravity adds only three.
+     * Compare vectors so a reversal at the same speed is still a cut. */
+    bool cut = follows && history->sampled && moved(start, position, 128, true) &&
+               (!history->stepped || moved(history->step, step, 3, false));
+    *history = (PcFollowHistory){position, step, true, history->sampled && !cut};
+    return cut;
+}
+
 static bool turned(unsigned a, unsigned b) {
     unsigned delta = (b - a) & 0xfffu;
     return delta > PC_INTERP_TURN_LIMIT && delta < 0x1000u - PC_INTERP_TURN_LIMIT;

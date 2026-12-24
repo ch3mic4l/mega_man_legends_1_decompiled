@@ -73,6 +73,14 @@ void gpu_vk_gp1(u32 word);
 /* A GpuPrimSink (gpu_classic.h): the same sink signature as gpu_soft_sink. */
 void gpu_vk_sink(const u32 *words, u32 count, void *user);
 
+/* Seed at the preceding flip. Between begin and end issue only draw,
+ * environment, fill and decoded writes. No GPUREAD, copy or masked upload.
+ * Only the separate test readback submits and waits. */
+int gpu_vk_between_seed(void);
+int gpu_vk_between_begin(void);
+int gpu_vk_between_end(void);
+int gpu_vk_between_pixels(u32 *out);
+
 /* Transfer the whole drawing attachment, in unconverted RGBA bytes. */
 int gpu_vk_picture_pixels(u32 *pixels, int write);
 

@@ -144,6 +144,24 @@ static struct {
     GpuVkStats stats;
 } g;
 
+/* The alternate colour attachments share the pipeline and command stream.
+ * A switch ends the render pass. Sampled mirrors are invalidated on both
+ * switches, so the next reader refreshes from the correct attachment. */
+typedef struct {
+    VkImage image;
+    VkImageView view;
+    VkDeviceMemory memory;
+    VkFramebuffer fb;
+    VkImageLayout layout;
+} Alternate;
+
+static struct {
+    Alternate colour, native, finished;
+    int seeded, active, valid, overflow;
+    u32 env[6];
+    int port_valid;
+} between;
+
 static u32 generation;          /* counts the image sets made: a presenter's descriptor of rt is stale when it changed */
 
 /* ---- helpers ------------------------------------------------------------------------------------------------ */
@@ -494,6 +512,10 @@ static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride)
         return;
     }
     if (g.stage_used + bytes > STAGE_BYTES) {
+        if (between.active) {
+            between.overflow = 1;
+            return;
+        }
         submit_wait();
     }
     if (!transfer_begin()) {
@@ -683,6 +705,10 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
         tex_sync();
     }
     if (g.vtx_count + 6u > MAX_VERTICES) {
+        if (between.active) {
+            between.overflow = 1;
+            return;
+        }
         submit_wait();
     }
     if (g.failed) {
@@ -1314,9 +1340,11 @@ static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display, u32 *raw
     if (!g.ready || g.failed) {
         return 0;
     }
-    if (g.stage_used + bytes > STAGE_BYTES) {
-        submit_wait();
+    if (between.active) {
+        between.overflow = 1;
+        return 0;
     }
+    if (g.stage_used + bytes > STAGE_BYTES) submit_wait();
     if (!transfer_begin()) {
         return 0;
     }
@@ -1836,12 +1864,128 @@ static int make_commands(void) {
     return 1;
 }
 
+static void drop_alternate(VkDevice device, Alternate *a) {
+    vkDestroyFramebuffer(device, a->fb, NULL);
+    vkDestroyImageView(device, a->view, NULL);
+    vkDestroyImage(device, a->image, NULL);
+    vkFreeMemory(device, a->memory, NULL);
+}
+
+static int make_alternate(Alternate *a, u32 scale) {
+    VkFramebufferCreateInfo fi = {0};
+    VkImageUsageFlags use = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT |
+                            VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+
+    if (a->fb) return 1;
+    fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
+    fi.renderPass = g.pass;
+    fi.attachmentCount = 1;
+    fi.pAttachments = &a->view;
+    fi.width = VRAM_W * scale;
+    fi.height = VRAM_H * scale;
+    fi.layers = 1;
+    if (!make_image(fi.width, fi.height, use, &a->image, &a->memory) || !make_view(a->image, &a->view)) return 0;
+    if (!ok(vkCreateFramebuffer(g.dev.device, &fi, NULL, &a->fb), "between framebuffer")) {
+        a->fb = VK_NULL_HANDLE;
+        return 0;
+    }
+    return 1;
+}
+
+static void exchange(Alternate *a, VkImage *image, VkFramebuffer *fb, VkImageLayout *layout) {
+    VkImage i = *image;
+    VkFramebuffer f = *fb;
+    VkImageLayout l = *layout;
+
+    *image = a->image;
+    *fb = a->fb;
+    *layout = a->layout;
+    a->image = i;
+    a->fb = f;
+    a->layout = l;
+}
+
+static void switch_target(void) {
+    exchange(&between.colour, &g.rt, &g.fb, &g.layouts[0]);
+    exchange(&between.native, &g.stage, &g.native_fb, &g.layouts[2]);
+}
+
+int gpu_vk_between_seed(void) {
+    VkImageCopy copy = {0};
+
+    between.seeded = 0;
+    if (!g.ready || g.failed || !make_alternate(&between.colour, g.scale) ||
+        !make_alternate(&between.native, 1) || !transfer_begin()) return 0;
+    prepare_images(SOURCE, 0, g.scale > 1 ? SOURCE : 0, 0);
+    switch_target();
+    prepare_images(DEST, 0, g.scale > 1 ? DEST : 0, 0);
+    set_layers(&copy.srcSubresource);
+    set_layers(&copy.dstSubresource);
+    copy.extent.width = VRAM_W * g.scale;
+    copy.extent.height = VRAM_H * g.scale;
+    copy.extent.depth = 1;
+    vkCmdCopyImage(g.cmd, between.colour.image, SOURCE, g.rt, DEST, 1, &copy);
+    if (g.scale > 1) {
+        copy.extent.width = VRAM_W;
+        copy.extent.height = VRAM_H;
+        vkCmdCopyImage(g.cmd, between.native.image, SOURCE, g.stage, DEST, 1, &copy);
+    }
+    switch_target();
+    between.seeded = 1;
+    return 1;
+}
+
+int gpu_vk_between_begin(void) {
+    if (!between.seeded || g.wr_active || g.exact_n || !transfer_begin()) return 0;
+    between.seeded = between.overflow = between.valid = 0;
+    between.env[0] = 0xe1000000u | g.draw_mode;
+    between.env[1] = 0xe2000000u | g.tex_window;
+    between.env[2] = 0xe3000000u | (u32)g.area_x1 | ((u32)g.area_y1 << 10);
+    between.env[3] = 0xe4000000u | (u32)g.area_x2 | ((u32)g.area_y2 << 10);
+    between.env[4] = 0xe5000000u | ((u32)g.off_x & 2047) | (((u32)g.off_y & 2047) << 11);
+    between.env[5] = 0xe6000000u | g.mask_set | (g.mask_check << 1);
+    between.port_valid = g.port.valid;
+    switch_target();
+    dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
+    between.active = 1;
+    return 1;
+}
+
+int gpu_vk_between_end(void) {
+    if (!between.active) return 0;
+    batch_emit();
+    pass_end();
+    switch_target();
+    for (unsigned i = 0; i < 6; i++) exec_env(between.env[i]);
+    g.exact_n = 0;
+    dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
+    g.port.valid = between.port_valid;
+    between.active = 0;
+    Alternate spare = between.finished;
+    between.finished = between.colour;
+    between.colour = spare;
+    between.valid = !between.overflow && !g.failed;
+    return between.valid;
+}
+
+int gpu_vk_between_pixels(u32 *out) {
+    if (!between.valid || !transfer_begin()) return 0;
+    exchange(&between.finished, &g.rt, &g.fb, &g.layouts[0]);
+    int ok_read = gpu_vk_picture_pixels(out, 0);
+    exchange(&between.finished, &g.rt, &g.fb, &g.layouts[0]);
+    return ok_read;
+}
+
 /* Everything made on the device, not the device: afterwards every handle is null and nothing is recorded. */
 static void objects_drop(void) {
     VkDevice d = g.dev.device;
 
     if (d != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(d);
+        drop_alternate(d, &between.colour);
+        drop_alternate(d, &between.native);
+        drop_alternate(d, &between.finished);
+        memset(&between, 0, sizeof(between));
         vkDestroyFence(d, g.fence, NULL);
         vkDestroyCommandPool(d, g.cpool, NULL);
         vkDestroyDescriptorPool(d, g.dpool, NULL);

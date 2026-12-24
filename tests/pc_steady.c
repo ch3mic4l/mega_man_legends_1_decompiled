@@ -771,6 +771,18 @@ static void case_draw(const char *mode, u32 scale, u32 shrink) {
         }
         if (scale == 4 && on && shrink == 1) {
             u32 checked = c.checked, unsure = c.unsure;
+            GpuVkStats start_stats, end_stats;
+            const u32 black[] = {CMD(0x02, 0), XY(0, 0), XY(16, 1)};
+
+            gpu_vk_stats(&start_stats);
+            CHECK(gpu_vk_between_seed() && gpu_vk_between_begin());
+            CHECK(gpu_vk_gp0(black, 3) == 1);
+            CHECK(gpu_vk_between_end() && gpu_vk_between_seed());
+            gpu_vk_stats(&end_stats);
+            CHECK(start_stats.submits == end_stats.submits);
+            CHECK(gpu_vk_between_pixels(after));
+            CHECK(before[0] && !after[0] && before[16 * scale] == after[16 * scale]);
+            CHECK(gpu_vk_picture_pixels(after, 0) && !memcmp(before, after, bytes));
 
             GP0(0xA0000000u, XY(0, 0), XY(4, 1), 0x11112222u);
             gpu_select_gp1(0x05000000u);

@@ -192,6 +192,9 @@ def test_kept_picture(program, mode, scale, shrink):
 
 @vulkan
 @pytest.mark.parametrize("fault,old,new,says", [
+    ("private pixels", "int ok_read = gpu_vk_picture_pixels(out, 0);",
+     "int ok_read = gpu_vk_picture_pixels(out, 0); out[0] ^= 1;", "!after[0]"),
+    ("wait", "    between.active = 0;", "    submit_wait(); between.active = 0;", "start_stats.submits"),
     ("split end", "which ? split_start[0] : upload_pending()", "which ? split_start[0] : 0", "c.unsure =="),
     ("split start", "motion_only || split_start[which]", "motion_only", "c.unsure =="),
     ("stale shrink", "list_scale != vkback_scale() || list_shrink != vkback_shrink())) {",
@@ -210,7 +213,7 @@ def test_kept_picture(program, mode, scale, shrink):
      "if (scale > 1) { live_picture[0] ^= 1; ok = vkback_picture_pixels(live_picture, 1) && ok; }", "first differing pass 1"),
 ])
 def test_kept_fault(tmp_path, fault, old, new, says):
-    path = STEADY if fault == "steady switch" else SELECT
+    path = GPU if fault in ("private pixels", "wait") else STEADY if fault == "steady switch" else SELECT
     source = path.read_text()
     assert source.count(old) == 1
     mutant = tmp_path / path.name
