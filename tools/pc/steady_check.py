@@ -48,6 +48,26 @@ original renderer. Only the picture at scale differs. No exception. Where two ru
            by any part of a pixel. Printed for every moment: the count of differing pixels and their box. A --flat name that
            is no moment of the run, and the part without any --flat, are setup errors: the part would judge nothing.
 
+  played   headless, no turn: the situations of --moments (a file with a `situations:` section, config/pc_steady_situations.yaml:
+           per moment `passes`, the window's length from the moment's pass, optional `press`, more input for the run, and
+           `needs`, what the run must show there). Per card one replay holds all its situations: `off`, `plain`, `measure`
+           and `on` as in the path part, each with the program's state line per pass (--jev-log, --jev-recs), the trace over
+           the passes from the first situation to the last. Judged: the definition, the native pictures, the whole trace, the
+           places, the state lines equal in all four runs, and every need by the state lines of `plain` (NEEDS below).
+           Printed per situation: the passes that hold each need, the polygons asked about and drawn exactly, the distance
+           drawn to exact off and on, the shared edges. --scheme V runs every run with `--option controls.scheme=V`.
+           --scout: only `off`, the state lines summed up per situation, nothing judged (to pick the passes of a new file).
+
+NEEDS (the played part; every count is read from the state lines the program wrote, the input from the run's own press list):
+  KEY: V       a field of the state line (lock, fire, gmode, mode, wsel, stage, ...) is V in at least one pass of the window
+  turn: N      the heading changes by N or more (of 4096 a full turn) within TURN_SPAN following passes
+  lock_then_turn: N   the same, and the turn starts in or after a pass with lock=1 and ends with lock=0 or after it
+  special_shot: true  a shot record is in use in a pass of the window, the run pressed TRIANGLE in or up to SHOT_LEAD passes before
+               it and no SQUARE there (so the shot is the special weapon's)
+  no_special: true    wsel and mode are 0 in every pass of the window (no special weapon chosen or armed) and fire=1 in one
+  colours24: true     the native picture at the moment has a colour no 15-bit pixel has (a 24-bit display: a movie's frame)
+  exact: some|none    polygons drawn exactly in the window with the option on: at least one, or none at all
+
 EXACT: a corner's exact place as this file computes it, from the trace's copy of the record alone: the record's unrounded x plus
 H * view x / view depth minus the GTE's own product (its division is written out here a second time, from the published
 algorithm), half a pixel taken off; the record's own place less the half where the program must fall back (H unknown, depth
@@ -78,7 +98,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/steady"
 MOMENTS = "config/pc_steady_moments.yaml"
-PARTS = ("path", "twins", "shown", "flat")
+PARTS = ("path", "twins", "shown", "flat", "played")
+TURN_SPAN = 12          # passes a quick turn may take (played part, need `turn`)
+SHOT_LEAD = 60          # passes before a situation's window in which its TRIANGLE press may lie
+STATE_RE = re.compile(r"^S pass=(\d+) cd=\d+ (.*)$", re.M)
+FIVE_BIT = frozenset((c << 3) | (c >> 2) for c in range(32)) | frozenset(round(c * 255 / 31) for c in range(32))
 PICTURE = (320, 240)    # the game's picture in original pixels (every scene of this game)
 MARGIN = 8              # pixels around it in which an edge still counts as reaching it
 RESULTS = ("exact", "no record", "some corners", "expired", "clipped")
@@ -710,6 +734,250 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
     return problems, report
 
 
+def state_rows(text):
+    """{pass: {field: value}} of a --jev-log's state lines (numbers as int, `shots` and the other texts as they stand)."""
+    rows = {}
+    for m in STATE_RE.finditer(text):
+        row = {}
+        for k, v in re.findall(r"(\w+)=(\S+)", m.group(2)):
+            row[k] = int(v) if re.fullmatch(r"-?\d+", v) else v
+        rows[int(m.group(1))] = row
+    return rows
+
+
+def load_situations(path, moments):
+    """{moment name: {first, last, press, needs}} of the file's `situations:` section; a SetupError (redux_frame's) otherwise."""
+    import redux_frame as rf
+    doc = rf._read_doc(path)
+    raw = doc.get("situations") if isinstance(doc, dict) else None
+    if not isinstance(raw, dict):
+        raise rf.SetupError(f"{path}: no `situations:` section (the played part's windows and needs)")
+    out = {}
+    for m in moments:
+        e, where = raw.get(m["name"]), f"{path}: situation {m['name']}"
+        if not isinstance(e, dict) or set(e) - {"passes", "press", "needs"} or not isinstance(e.get("passes"), int) or not 1 <= e["passes"] <= 2000:
+            raise rf.SetupError(f"{where} needs passes (1..2000) and optionally press and needs")
+        if not m["spec"].startswith("pass:"):
+            raise rf.SetupError(f"{where}: the moment is not pass:P")
+        needs = e.get("needs") or {}
+        if not isinstance(needs, dict) or not needs:
+            raise rf.SetupError(f"{where}: no needs: a situation nothing proves was reached")
+        first = int(m["spec"][5:])
+        out[m["name"]] = {"first": first, "last": first + e["passes"] - 1, "press": rf.parse_presses(e.get("press"), path, f"situation {m['name']} press"),
+                          "needs": needs}
+    unknown = sorted(set(raw) - {m["name"] for m in rf.load_moments(path)})
+    if unknown:
+        raise rf.SetupError(f"{path}: situations without a moment: {', '.join(unknown)}")
+    return out
+
+
+def fast_turn(rows, first, last, need):
+    """(pass the turn starts at, pass it ends at, its size) of the first change of heading by `need` or more within TURN_SPAN
+    following passes of the window, or None."""
+    for p in range(first, last + 1):
+        for q in range(p + 1, min(p + TURN_SPAN, last) + 1):
+            if p in rows and q in rows:
+                d = abs(rows[q]["yaw"] - rows[p]["yaw"]) % 4096
+                d = min(d, 4096 - d)
+                if d >= need:
+                    return p, q, d
+    return None
+
+
+def pressed(presses, button, first, last):
+    """Whether a press of the list holds `button` in a pass first..last (pass: specs only; another spec counts as held: unknown)."""
+    for e in presses:
+        if button not in e["button"].split("+"):
+            continue
+        if not e["spec"].startswith("pass:"):
+            return True
+        at = int(e["spec"][5:])
+        if at <= last and at + int(e.get("hold") or 6) - 1 >= first:
+            return True
+    return False
+
+
+def judge_needs(name, sit, rows, presses, picture, exact):
+    """(problems, lines) of one situation: each need held against the state lines `rows` of its window, the run's own press
+    list, the native picture (w, h, rgb) at its moment and the count of polygons drawn exactly in it."""
+    problems, lines = [], []
+    first, last = sit["first"], sit["last"]
+    window = [rows[p] for p in range(first, last + 1) if p in rows]
+    if len(window) != last - first + 1:
+        return [f"{name}: {len(window)} state lines for the {last - first + 1} passes {first}..{last}"], lines
+    for key, want in sit["needs"].items():
+        got = None
+        if key in ("turn", "lock_then_turn"):
+            hit = fast_turn(rows, first, last, want)
+            if hit and key == "lock_then_turn":
+                locked = [p for p in range(first, hit[0] + 1) if rows[p].get("lock") == 1]
+                if not locked:
+                    hit = None
+            got = hit and f"the heading turns by {hit[2]} of 4096 over the passes {hit[0]}..{hit[1]}" + (
+                f" (lock=1 from pass {locked[0]}, {len(locked)} passes before it)" if key == "lock_then_turn" else "")
+        elif key == "special_shot":
+            shots = [p for p in range(first, last + 1) if rows[p].get("shots", "-") != "-"]
+            tri = pressed(presses, "TRIANGLE", first - SHOT_LEAD, last)
+            square = pressed(presses, "SQUARE", first - SHOT_LEAD, last)
+            got = shots and tri and not square and (f"a shot record in use in {len(shots)} passes (first {shots[0]}), TRIANGLE pressed, no SQUARE; "
+                                                  f"armed weapon mode={rows[shots[0]].get('mode')} wsel={rows[shots[0]].get('wsel')}")
+        elif key == "no_special":
+            bare = all(r.get("wsel") == 0 and r.get("mode") == 0 for r in window)
+            fired = [p for p in range(first, last + 1) if rows[p].get("fire") == 1]
+            got = bare and fired and f"wsel=0 and mode=0 in all {len(window)} passes, fire=1 in {len(fired)} (first {fired[0]})"
+        elif key == "colours24":
+            odd = picture and sum(1 for v in picture[2] if v not in FIVE_BIT)
+            got = odd and f"{odd} of the native picture's {len(picture[2])} colour values are none a 15-bit pixel has"
+        elif key == "exact":
+            if want not in ("some", "none"):
+                problems.append(f"{name}: need exact: {want!r} is not some or none")
+                continue
+            got = (exact > 0) == (want == "some") and f"{exact} polygons drawn exactly"
+            want = f"{want} (got {exact})"
+        else:
+            held = [p for p in range(first, last + 1) if rows[p].get(key) == want]
+            got = held and f"{key}={want} in {len(held)} of {len(window)} passes (first {held[0]})"
+        if got:
+            lines.append(f"need    {name}: {key}: {got}")
+        else:
+            problems.append(f"{name}: the need {key}: {want} is not met in the passes {first}..{last}: the run did not reach the situation")
+    return problems, lines
+
+
+def state_summary(name, sit, rows):
+    """The scout's lines: what the state lines hold over a situation's window."""
+    out, first, last = [], sit["first"], sit["last"]
+    window = [(p, rows[p]) for p in range(first, last + 1) if p in rows]
+    for key in ("stage", "gmode", "mode", "wsel", "lock", "fire", "hp", "msg", "title"):
+        runs = []
+        for p, r in window:
+            if runs and runs[-1][0] == r.get(key):
+                runs[-1][2] = p
+            else:
+                runs.append([r.get(key), p, p])
+        out.append(f"scout   {name}: {key}: " + " ".join(f"{v}@{a}" + (f"-{b}" if b != a else "") for v, a, b in runs[:24])
+                   + (f" ... ({len(runs)} runs)" if len(runs) > 24 else ""))
+    shots = [p for p, r in window if r.get("shots", "-") != "-"]
+    best = None
+    for p, _ in window:
+        for q in range(p + 1, min(p + TURN_SPAN, last) + 1):
+            if q in rows:
+                d = abs(rows[q]["yaw"] - rows[p]["yaw"]) % 4096
+                d = min(d, 4096 - d)
+                if best is None or d > best[2]:
+                    best = (p, q, d)
+    out.append(f"scout   {name}: shots in use in {len(shots)} passes" + (f" (first {shots[0]}, last {shots[-1]})" if shots else "")
+               + (f"; the largest change of heading within {TURN_SPAN} passes: {best[2]} over {best[0]}..{best[1]}" if best else ""))
+    return out
+
+
+def part_played(a, sp, program, out, label, moments, presses, card_opts, rng):
+    problems, report = [], []
+    sits = {m["name"]: a.situations[m["name"]] for m in moments}
+    first, last = min(s["first"] for s in sits.values()), max(s["last"] for s in sits.values())
+    pr = presses + [e for s in sits.values() for e in s["press"]]
+    frames = last + 2
+    scheme = ["--option", f"controls.scheme={a.scheme}"] if a.scheme else []
+    report.append(f"probe   {label}: {len(sits)} situations over the passes {first}..{last}; the runs end at pass {frames}"
+                  + (f"; control scheme {a.scheme}" if a.scheme else ""))
+
+    def run(mode, trace=None):
+        log = out / label / mode / "state.jev"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.unlink(missing_ok=True)
+        args = ([] if mode == "off" else steady_args(a, mode, trace)) + scheme + [
+            "--jev-log", os.path.relpath(log, ROOT), "--jev-from", str(first), "--jev-step", "1", "--jev-recs"]
+        r = sp.Run(a, program, out, label, mode, args, moments, pr, card_opts, frames)
+        r.states = state_rows(log.read_text(errors="replace")) if log.is_file() else {}
+        return r
+
+    runs = {"off": run("off")}
+    if a.scout:
+        report.append(runs["off"].line())
+        for name, sit in sits.items():
+            report += state_summary(name, sit, runs["off"].states)
+        return ([] if runs["off"].ok else [f"{runs['off'].name}: the run did not end at its frame bound ({runs['off'].msg})"]), report
+    traces = {}
+    for mode in ("plain", "measure", "on"):
+        trace = None
+        if mode != "plain":
+            traces[mode] = out / label / mode / "steady.trace"
+            traces[mode].parent.mkdir(parents=True, exist_ok=True)
+            traces[mode].unlink(missing_ok=True)
+            trace = (traces[mode], first, last)
+        runs[mode] = run(mode, trace)
+    for r in runs.values():
+        report.append(r.line())
+        if not r.ok:
+            problems.append(f"{r.name}: the run did not end at its frame bound ({r.msg}; log {r.log})")
+    if problems:
+        return problems, report
+    for mode in ("plain", "measure", "on"):
+        r = runs[mode]
+        problems += [f"{r.name}: {p}" for p in sp.judge_vulkan(r, [a.scale])]
+        got, lines = sp.judge_definition(runs["off"], r)
+        problems += got
+        report += lines
+        problems += judge_feature_lines(r, mode)
+        if mode != "plain":
+            problems += judge_gpu_words(runs["plain"], r)
+        for m in moments:
+            ref, pic = runs["plain"].picture(m["name"]), r.picture(m["name"])
+            if ref is None or pic is None:
+                problems.append(f"{r.name}: no picture of {m['name']}")
+            elif pic != ref:
+                problems.append(f"{r.name}: the picture of {m['name']} at the original size is not plain's")
+        if r.states != runs["off"].states or not r.states:
+            problems.append(f"{r.name}: the state lines of the passes {first}..{frames} are not off's (or there are none)")
+    report.append(f"states  {label}: {len(runs['off'].states)} state lines, " + ("equal in off, plain, measure, on"
+                  if not any("state lines" in p for p in problems) else "DIFFERENT"))
+    polys = {}
+    for mode in ("measure", "on"):
+        if not traces[mode].is_file() or traces[mode].stat().st_size == 0:
+            problems.append(f"{label} {mode}: no trace")
+            continue
+        polys[mode], begun, closing = parse_window(traces[mode].read_text())
+        got = judge_window(polys[mode], begun, closing, first, last, runs[mode].text)
+        problems += [f"{label} {mode}: {p}" for p in got]
+        report.append(f"whole   {label} {mode}: the trace holds " + (f"every pass {first}..{last} and {len(polys[mode])} polygons; "
+                      "the program's count and the lookup's own count of the window are the same number" if not got else "NOT the whole window"))
+    if len(polys) < 2:
+        return problems, report
+    strip = lambda ps: [(p["pass"], p["stage"], p["code"], p["result"], p["corners"]) for p in ps]     # noqa: E731
+    if strip(polys["measure"]) != strip(polys["on"]):
+        problems.append(f"{label}: measure's and on's traces differ ({len(polys['measure'])} and {len(polys['on'])} polygons)")
+    if any(p["drawn"] for p in polys["measure"]) or not all(p["drawn"] == (p["result"] == 0) for p in polys["on"]):
+        problems.append(f"{label}: the traces' drawn marks are not none in measure and every exact polygon in on")
+    for m in moments:
+        name, sit = m["name"], sits[m["name"]]
+        part = {mode: [p for p in polys[mode] if sit["first"] <= p["pass"] <= sit["last"]] for mode in polys}
+        exact = sum(1 for p in part["on"] if p["drawn"])
+        got, lines = judge_needs(name, sit, runs["plain"].states, pr, runs["plain"].picture(name), exact)
+        problems += got
+        report += lines
+        dist = {}
+        for mode in ("measure", "on"):
+            got, rows = judge_places(part[mode])
+            problems += [f"{label} {name} {mode}: {p}" for p in got]
+            dist[mode] = distances(rows, a.scale)
+        c = cracks(part["on"], a.scale)
+        report.append(f"played  {name}: the passes {sit['first']}..{sit['last']}: {len(part['on'])} polygons asked about, {exact} drawn exactly; "
+                      f"{dist['on'][0]} corners, drawn place to exact place at {a.scale}x: off largest {dist['measure'][1]:.4f} px, mean {dist['measure'][2]:.4f}; "
+                      f"on largest {dist['on'][1]:.4f} px, mean {dist['on'][2]:.4f}; shared edges: {c['mixed']} mixed (at most {c['mixed_max']:.3f} px apart, "
+                      f"{c['seen']} of them reach the picture, at most {c['seen_max']:.3f}), {c['exact']} between exact polygons, {c['exact_differ']} of them with different places")
+    try:
+        whole = {mode: program_counts(runs[mode].text) for mode in ("measure", "on")}
+        if whole["measure"] != whole["on"]:
+            problems.append(f"{label}: measure's and on's counts per stage differ")
+        bad = compare_counts(whole["measure"], lookup_counts(runs["measure"].text))
+        problems += [f"{label} measure: {b}" for b in bad[:6]]
+        report.append(f"stages  {label}: the whole run by the program's count, " + ("equal to the lookup's own count per stage and code" if not bad else "NOT the lookup's"))
+        report += ["        " + ln for ln in stage_table(whole["on"])]
+    except Problem as e:
+        problems.append(f"{label}: {e}")
+    return problems, report
+
+
 def part_twins(a, sp, program, out, label, moments, presses, card_opts, rng):
     problems, report = [], []
     end, _, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
@@ -867,6 +1135,9 @@ def main(argv=None):
                     help="the shown part's crop, in pixels of the original size")
     ap.add_argument("--seeds", type=int, nargs="+", default=[11, 12], help="the twins part's seeds")
     ap.add_argument("--random-passes", type=int, default=1200, help="the twins part: passes of random input after the moment")
+    ap.add_argument("--scheme", choices=("1.0", "2.0"), help="the played part: every run with --option controls.scheme=V")
+    ap.add_argument("--scout", action="store_true", help="the played part: only the run of the original renderer, its state lines "
+                    "summed up per situation, nothing judged")
     ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
     ap.add_argument("--pictures", metavar="DIR", help="the shown part's sheets (outside the checkout; game output)")
     a = ap.parse_args(argv)
@@ -901,6 +1172,9 @@ def main(argv=None):
         if unknown or ("flat" in parts) != bool(a.flat_boxes):
             raise rf.SetupError(f"--flat names no moment of this run: {', '.join(unknown)}" if unknown else
                                 "the flat part and --flat go together: without a named moment the part judges nothing")
+        a.situations = load_situations(ROOT / a.moments, moments) if "played" in parts else {}
+        if (a.scout or a.scheme) and parts != ["played"]:
+            raise rf.SetupError("--scout and --scheme go with --part played alone")
         cards = rf.load_cards(ROOT / a.moments, listed)
         presses = sp.power_on_presses(ROOT / a.moments, a.press_file)
         out = rf.under_build(ROOT / a.out, "--out")
@@ -932,7 +1206,7 @@ def main(argv=None):
         for label, ms, pr, card_opts in plan:
             rng = random.Random(f"steady-{part}-{label}")
             try:
-                got, report = {"path": part_path, "twins": part_twins, "shown": part_shown, "flat": part_flat}[part](a, sp, program, out / part, label, ms, pr, card_opts, rng)
+                got, report = {"path": part_path, "twins": part_twins, "shown": part_shown, "flat": part_flat, "played": part_played}[part](a, sp, program, out / part, label, ms, pr, card_opts, rng)
             except (Problem, sp.Problem) as e:
                 got, report = [f"{label}: {e}"], []
             print("\n".join(report), flush=True)
