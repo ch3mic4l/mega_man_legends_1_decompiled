@@ -7,6 +7,8 @@ layout(push_constant) uniform Push {
     float uv_round;     /* added to u and v before the floor: 0.5 at N = 1 (the software renderer's rule), 0 above */
     int clip_x0;        /* the draw area's first and last column inside VRAM (prim.frag: the span rules) */
     int clip_x1;
+    float view_lo;      /* the viewport: a square of PS1 coordinates [view_lo, view_lo + view_size) on both axes, which holds */
+    float view_size;    /* every position a vertex can have, so the driver clips no triangle (gpu_vk.c, objects_make) */
 } pc;
 
 layout(location = 0) in ivec2 a_pos;    /* VRAM x, y (drawing offset already added) */
@@ -30,7 +32,7 @@ layout(location = 7) flat out ivec4 v_uv01;
 layout(location = 8) flat out ivec4 v_uv23;
 
 void main() {
-    vec2 p = (vec2(a_pos) * pc.scale + 0.5) / (vec2(1024.0, 512.0) * pc.scale);
+    vec2 p = ((vec2(a_pos) - pc.view_lo) * pc.scale + 0.5) / (pc.view_size * pc.scale);
 
     gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
     v_col = vec3(a_col.rgb);

@@ -78,6 +78,7 @@ typedef struct {
     float scale;
     float uv_round;
     s32 clip_x0, clip_x1;       /* the draw area's first and last column */
+    float view_lo, view_size;   /* the viewport's first PS1 coordinate and its length, the same on both axes (objects_make) */
 } Push;
 
 /* one pixel of the staging buffer (VK_FORMAT_R8G8B8A8_UNORM: four bytes in this order; `a` holds the mask bit) */
@@ -94,6 +95,8 @@ static struct {
     u32 scale;
     int scaled_pattern, filter;
     u32 limit;
+    s32 view_lo;        /* the viewport in PS1 coordinates, a square [view_lo, view_lo + view_size) on both axes (objects_make) */
+    u32 view_size;
     VkDeviceSize allocated;
     VkImage words;
     VkDeviceMemory words_mem;
@@ -297,8 +300,8 @@ static void pass_begin(u32 n) {
         g.bound = 1;
     }
     memset(&vp, 0, sizeof(vp));
-    vp.width = (float)(VRAM_W * n);
-    vp.height = (float)(VRAM_H * n);
+    vp.x = vp.y = (float)(g.view_lo * (s32)n);
+    vp.width = vp.height = (float)(g.view_size * n);
     vp.maxDepth = 1.0f;
     vkCmdSetViewport(g.cmd, 0, 1, &vp);
     g.in_pass = 1;
@@ -333,6 +336,8 @@ static void draw_batch(u32 n) {
         push.uv_round = n == 1 ? 0.5f : 0.0f;
         push.clip_x0 = a.x0;
         push.clip_x1 = a.x1 - 1;
+        push.view_lo = (float)g.view_lo;
+        push.view_size = (float)g.view_size;
         vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
         vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
     }
@@ -1813,6 +1818,23 @@ static int objects_make(u32 scale) {
         g.failed = 1;
         snprintf(g.error, sizeof(g.error), "the device allows VRAM scale up to %u", (unsigned)g.limit);
         return 0;
+    }
+    /* The viewport holds every position a vertex can have, not only VRAM: -1024..1023 with the offset's wrap (gpu_soft.c, R14),
+     * -2048..2046 without it ("Fix flicker"). A triangle with a vertex outside the viewport may be clipped by the driver (how far
+     * outside is the driver's choice), and a clipped edge no longer runs through the game's integer vertices: the ground polygons of the Cardon scene whose vertex sum wraps
+     * to y = -769 lost or gained a pixel along an edge (m7-shadowscope20afix1). Inside the viewport nothing is clipped, and the
+     * scissor keeps the pixels to the drawing area as before. The largest square the device takes at this scale: 4096 (every
+     * sum), else 2048 (every wrapped sum), else VRAM's width as before. */
+    g.view_lo = 0;
+    g.view_size = VRAM_W;
+    for (width = 4096; width >= 2048; width /= 2) {
+        if (width * scale <= limits->maxViewportDimensions[0] && width * scale <= limits->maxViewportDimensions[1]
+            && -(float)(width / 2 * scale) >= limits->viewportBoundsRange[0]
+            && (float)(width / 2 * scale) <= limits->viewportBoundsRange[1]) {
+            g.view_lo = -(s32)(width / 2);
+            g.view_size = width;
+            break;
+        }
     }
     memset(&sc, 0, sizeof(sc));
     sc.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
