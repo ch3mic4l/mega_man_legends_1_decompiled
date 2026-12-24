@@ -169,6 +169,38 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
   one push constant (t); a picture target of its own for in-between pictures (renderer-plan item 3: never VRAM). The
   previous position is also what P6 needs for motion vectors: P6 should be built on this resolver.
 
+#### The kept list, as N4 reads it
+
+V10 is built (`src/pc/gpu/vk/framelist.h`; [renderer-plan.md](renderer-plan.md), "The kept frame lists"). The 60 FPS
+task asks for "this frame's list with other vertex positions" like this:
+
+- **When.** Right after the flip that ends pass N, list 1 (`framelist_info(1)`, the previous list) is pass N's whole
+  list and stays unchanged until the next flip. It must be `FRAMELIST_WHOLE` and `replayable`; a partial list (the
+  renderer was just switched), none, or one over the ceiling means no in-between picture for this pass: show the pass
+  as it is (rule 3's "not eligible").
+- **What.** Walk the entries with `framelist_entry` and `framelist_words`. A `FRAMELIST_DRAW` entry's words are the
+  PS1 packet's (colour and command, then per vertex the position word and, by the command's bits, a texture or colour
+  word); `vertices` says how many; `framelist_state` gives the area, offset, window, mask, page and blend it was drawn
+  under. The entry's own copy of the words is what to draw from: the arena behind `source` is the game's and is
+  already being rewritten by pass N+1.
+- **Other positions.** Vertex v of an entry was read by the game from `source` + its word index; that address is the
+  key R2's records are found by (gterec20a: `pc_precise_lookup(address, screen word)`), and `record[v]` holds the
+  record's id once P2 fills it at the moment the entry is added (`framelist_last`; the lookup must happen then: it
+  answers for the current addresses only, and pass N+1 writes over them). N4
+  resolves each record to its previous position (N3) and gives the renderer both positions and t as vertex data; the
+  position word in the list is never changed, so the list stays the proof of what the game drew. An entry with
+  `record[v]` = 0 keeps its own position (no motion).
+- **Where.** Into the in-between picture's own target, never VRAM (renderer-plan item 3): start from the display
+  rectangle as it was when pass N began, then draw the entries whose drawing area lies in pass N's display buffer.
+  `framelist_replay`'s filter (`draw`) skips the rest: uploads, copies and fills into texture pages are already in
+  VRAM when the in-between picture is drawn, and must not be sent again. `framelist_replay` itself sends unchanged
+  words to a GP0 receiver (the equality test's path); N4 adds a second walker beside it that fills the Vulkan vertex
+  buffer directly, from the same entries.
+- **What it cannot give.** Two passes without a flip between them are one list (the game showed neither alone). A
+  frame over the ceiling (16,384 entries or 2,097,152 words: a load) has no usable list. Fills, uploads and copies
+  inside the display buffer (the screen clear, a film frame, a framebuffer effect) are entries in draw order and must be
+  drawn at their place in the order, unmoved.
+
 ### C. Pair primitives of two passes and blend their screen corners
 
 Works on the two kept lists alone: pair each primitive of the newest pass with one of the previous pass by opcode,

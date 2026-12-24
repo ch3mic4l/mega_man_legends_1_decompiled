@@ -10,7 +10,9 @@ typedef struct {
     uint32_t transform[8];
     uint32_t screen;
     int16_t input[3];
-    uint32_t number, projection; /* one-based within one history pass, zero on overflow */
+    uint16_t h;         /* the projection plane's distance (control register H) the corner was projected with; 0: not known. In
+                         * the two bytes that were padding: the size and every other field's place are as before. */
+    uint32_t number, projection; /* one-based within one history pass, zero on overflow and for a corner made from others */
 } PcVertex;
 
 void pc_precise_enable(int on);
@@ -20,6 +22,9 @@ void pc_precise_begin_history(void);
 int pc_precise_lookup(const void *address, uint32_t screen, PcVertex *out);
 
 extern int pc_precise_enabled;
+/* Counts the clears: every pc_precise_clear, the lazy one of a new pass included. A reader that keeps copies of records
+ * (lookup.h's side table) begins a new frame of its own when this has moved. */
+extern unsigned pc_precise_clears;
 void pc_hook_precise_project(const int64_t view[3], int64_t scale, int32_t ir1, int32_t ir2,
                              const uint32_t ctrl[32], uint32_t screen, const int64_t input[3], int normal);
 void pc_hook_precise_write(unsigned reg);

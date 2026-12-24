@@ -760,6 +760,11 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         free(f);
         return NULL;
     }
+    if (pc_render_scale_unpaced() && !(o->window && pc_render_scale_dump_shown())) {
+        snprintf(err, err_size, "--unpaced needs --window and --dump-shown");
+        free(f);
+        return NULL;
+    }
     if (o->window) {
         char why[256];
 
@@ -768,7 +773,7 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         if (getenv("MML_SCALE_KEYS") != NULL) {             /* developer keys: F9 and F10, one scale down and up */
             pc_video_scale_keys(pc_render_scale_step);
         }
-        f->video = pc_video_open_player(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen, why, sizeof(why));
+        f->video = pc_video_open_player(o->scale != 0 ? o->scale : 2, !pc_render_scale_unpaced(), o->player_config, o->fullscreen, why, sizeof(why));
         if (f->video == NULL) {
             snprintf(err, err_size, "--window: %s", why);
             free(f);
