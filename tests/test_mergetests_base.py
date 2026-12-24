@@ -515,6 +515,22 @@ def test_proof_closed_records():
         assert read(triple[:-1] + [["traceback", [node, when, "body"]]]) == {}
 
 
+def test_worker_collection_proofs():
+    node = "tests/test_a.py"
+
+    def error(message):
+        return "".join(json.dumps(row) + "\n" for row in [
+            ["failed", node], ["proof", [node, "collect", "builtins.ValueError", message]],
+            ["traceback", [node, "collect", "body"]]])
+
+    one = error("bad")
+    assert mt.failure_proofs(one * 2, 2) == {node: [("collect", "builtins.ValueError", "bad")]}
+    assert not mt.failure_proofs(one * 2)
+    assert not mt.failure_proofs(one * 3, 2)
+    assert not mt.failure_proofs(one + error("different"), 2)
+    assert not mt.failure_proofs(one + error(""), 2)
+
+
 def test_proof_teardown(repo, capsys):
     code = FAIL + "\ndef teardown_function(): raise RuntimeError('later')\n"
     two_commits(repo, {"tests/test_a.py": FAIL}, {"tests/test_a.py": code})

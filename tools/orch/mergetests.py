@@ -753,11 +753,12 @@ def make_calls(run):
     return calls
 
 
-def failure_proofs(events):
+def failure_proofs(events, workers=0):
     """One complete failed/proof/traceback triple per phase, in emission order.
     Only compare hook data. Terminal sections can be ambiguous or truncated."""
     result = {}
     unavailable = set()
+    collections = {}
     pending = None
     phases = ("collect", "setup", "call", "teardown")
     for line in events.splitlines():
@@ -790,6 +791,15 @@ def failure_proofs(events):
                     or value[:2] != [node, when] or not isinstance(value[2], str) or not value[2]):
                 return {}
             seen = result.setdefault(node, [])
+            # xdist deduplicates by rendered longrepr, which can vary
+            # between workers even for one identical collection error.
+            if when == "collect":
+                collections[node] = collections.get(node, 0) + 1
+                if collections[node] > max(1, workers):
+                    return {}
+                if seen == [(when, name, message)]:
+                    pending = None
+                    continue
             if seen and (when != "teardown" or seen[-1][0] not in ("setup", "call")):
                 return {}
             seen.append((when, name, message))
@@ -819,7 +829,7 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
                                                  *files], left, xenv, **({"cwd": cwd} if cwd else {}))
         texts.append(out)
         if rc and keep_going:
-            evidence = failure_proofs(events)
+            evidence = failure_proofs(events, workers)
             if rc == 1:
                 proofs.update(evidence)
             elif not capped and rc != 124:
