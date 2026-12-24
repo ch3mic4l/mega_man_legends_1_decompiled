@@ -1,0 +1,35 @@
+# Four more situations of the real game for the side-by-side check of the 2.0 renderer (m7-shadowscope20afix1; see
+# config/pc_shadow_situations.yaml). The same form, read by tools/pc/vk_shadow.py; every frame compared, both states of Fix flicker:
+#     make pc-vk-shadow VK_SWDRIVER=1 VK_SHADOW_ARGS="--moments config/pc_shadow_situations_screens.yaml --every 1 --only map-start-options --only save-screen --only special-weapon"
+#   map-start-options  from power-on, the run of config/pc_scale_play_screens.yaml (config/pc_scale_play_screens.press): New Game,
+#                      the walk through the first ruin, the map (SELECT at pass 3480, away again at 3680), then the options
+#                      page of the START screen with its second line changed (that file's moments `map`, `options`,
+#                      `options-changed` at passes 3600, 4120, 4280)
+#   save-screen        that file's card `support-car` and its route config/pc_play_savepoint.press (the release entry
+#                      support-save2): the SUPPORT screen at the car, Data's choice (Energy Charge / Save / Tell me / Nothing),
+#                      the save screen with memory card 1 and its five files, the write (that file's moments `save-talk`,
+#                      `save-files`, `save-done` at cd:13+1900, +3200, +4100). The save goes to the tool's scratch copy of the card
+#   special-weapon     the release entry seg_heal_street1_big (config/pc_play_seg_heal_street1.press) cut at pass 6200: sub-city
+#                      1's street, the special weapon of slot 13 fired (TRIANGLE held) until the first of its four records
+#                      leaves the pool at pass 6102 (that entry's check at pass 6110)
+moments:
+  - {name: map-start-options, spec: "pass:4280", what: "the map of the first ruin, then the options page of the START screen with Free Look changed"}
+  - {name: save-screen,       spec: "cd:13+4100", card: support-car, what: "the save screen at the support car after the write: Save complete"}
+  - {name: special-weapon,    spec: "pass:6200", card: heal-street1, what: "sub-city 1's street: the special weapon fired until the first record is gone"}
+press: []
+run_press_file: config/pc_scale_play_screens.press
+cards:
+  support-car:
+    what: "the City Gate walk saved beside the support car, which waits in stage 3, area 1 (the card of config/pc_scale_play_screens.yaml)"
+    press_file: config/pc_play_citygate.press
+    save_at: "pass:26716"
+    entry: 1
+    pos: "-3306,-1,1664,1024"
+    car: "3,1"
+    press: []
+    run_press_file: config/pc_play_savepoint.press
+  heal-street1:
+    what: "the earned save at sub-city 1's street, with the committed route of its fight (the release entry seg_heal_street1_big)"
+    release_card: seg_ch9_heal_subcity1_card
+    press: []
+    run_press_file: config/pc_play_seg_heal_street1.press
