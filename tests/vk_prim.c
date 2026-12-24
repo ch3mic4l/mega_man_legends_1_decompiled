@@ -356,7 +356,8 @@ static int w_case(const WCase *c, u32 scale, int wrap, long *covered, int spoil)
     for (i = 0; i < (c->quad ? 4u : 3u); i++) {
         words[n++] = ((((u32)c->v[i].y) & 0x7FFu) << 16) | (((u32)c->v[i].x) & 0x7FFu);
     }
-    if (gpu_soft_gp0(words, n) != n || gpu_vk_gp0(words, n) != n) {
+    /* gp0 returns the commands it ran: the three settings and the polygon */
+    if (gpu_soft_gp0(words, n) != 4 || gpu_vk_gp0(words, n) != 4) {
         return -1;
     }
     drawn = w_drawn(c, wrap, s);
@@ -526,8 +527,8 @@ static int w_textured(u32 scale) {
     for (i = 0; i < 8; i++) {
         clut[3 + i] = P5(2 * i + 1, 31 - 2 * i, 10 + i) | (P5(31 - i, 2 * i + 2, 20 - i) << 16);
     }
-    if (gpu_soft_gp0(env, 5) != 5 || gpu_vk_gp0(env, 5) != 5 || gpu_soft_gp0(up, 3 + 64 * 32 / 2) != 3 + 64 * 32 / 2
-        || gpu_vk_gp0(up, 3 + 64 * 32 / 2) != 3 + 64 * 32 / 2 || gpu_soft_gp0(clut, 11) != 11 || gpu_vk_gp0(clut, 11) != 11) {
+    if (gpu_soft_gp0(env, 5) != 5 || gpu_vk_gp0(env, 5) != 5 || gpu_soft_gp0(up, 3 + 64 * 32 / 2) != 1
+        || gpu_vk_gp0(up, 3 + 64 * 32 / 2) != 1 || gpu_soft_gp0(clut, 11) != 1 || gpu_vk_gp0(clut, 11) != 1) {
         return -1;
     }
     for (k = 0; k < 2; k++) {
@@ -537,7 +538,7 @@ static int w_textured(u32 scale) {
 
         memcpy(prev, gpu_soft_vram(), sizeof(prev));
         gpu_soft_env(&e);
-        if (gpu_soft_gp0(w, n) != n || gpu_vk_gp0(w, n) != n) {
+        if (gpu_soft_gp0(w, n) != 1 || gpu_vk_gp0(w, n) != 1) {
             return -1;
         }
         if (w_fault == WF_TEXTURE) {    /* the game's fault itself: the Vulkan side leaves the background at one covered pixel */
