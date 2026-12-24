@@ -1044,7 +1044,7 @@ at every change. Its rules are in `bindings.h`; the page that will draw it is in
 `src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
 aims, standing or walking. **Off by default.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
 between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--option controls.scheme=2.0` and `--option game.run_and_shoot=on`. Run and shoot is independent.
-- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; up is positive). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
+- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; a positive pitch shoots **down**: `Projectile_init_homing` turns (0, 0, -1) by it and y grows downwards). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
   places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
 - **Once a pass:** `pc_game` calls `pc_aim_pass`, then `pc_input_pass`, at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
   a look that hook did not use is dropped at the next top: a scene, a menu or a text box, where the game does not read the pad for him, never sees mouse or stick, also not afterwards.
@@ -1066,9 +1066,96 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 - **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
-  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). Ask after the pass's update, as a draw does. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
+  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
+  The overlay keeps a projection per draw page and selects the displayed page at presentation. A mark goes to the window one pass after its capture (`pc_frontend_sight_pass`):
+  while the frame loop waits at the top of a pass, the page that pass will draw on still shows the picture of two passes ago. The white cross and black outline scale with picture height.
+  Options and the Skip prompt hide the sight, and so do the player's long actions in which no shot can start (`no_shot_for_long`, `src/pc/game/frontend.c`; table below).
+  Changing the control scheme clears both pages. A fresh mouse look is needed after switching back to 2.0.
+  The sight steps from the muzzle to first map contact or expiry. It calls
+  `Map_probe_move_blocked` with the projectile bounds. For slot 5 it first calls
+  `Contact_move_effect` at each point and stops on the first bounce. The sight
+  restores the scratchpad before returning.
+  The damage handler never runs for the sight. At frame top the game's contact
+  queues have already been emptied, so enemies can intercept a shot before the
+  mark. Steering after launch and bounces are outside this prediction.
+  At a corner the sight takes the current surface each pass. A change in depth
+  can shift its projection because the muzzle is offset from the camera.
+  For an ordinary blocked stride after launch the sight tries its 128 parts in
+  order from the last free position and takes the first blocked one. (Seven
+  halvings did this before; past a corner the way can be free again, and in a
+  jump they found the wall behind it, 8 pixels off for one pass.) A wrap or a
+  blocked muzzle has no such parts. There is no time smoothing.
+  A bounce of weapon 5 stays on the shot's whole step, where the game itself
+  bounces it. So its mark can step 3 to 6 pixels along a side wall, also
+  backwards, while he turns: on a side wall at x = 2569 the bounce moved in
+  steps of about 45 units in depth. Halving that step was tried and refused:
+  against real shots the error grew from 1.131 to 6.621 pixels (limit 4).
+
+  Stage 0, buster without firing, passes 1351–1496 inclusive. Each cell gives
+  the largest one-pass move on one surface in PS1 pixels and the number of
+  passes with a rightward or upward component (the original turn test).
+  Zero counts of mouse motion means 146 passes standing still.
+
+  | Tilt | −4 counts | −1 count | Still | +1 count | +4 counts |
+  |---|---|---|---|---|---|
+  | −40 | 1.414 / 26 | 1.414 / 28 | 1.414 / 12 | 1.414 / 26 | 1.414 / 21 |
+  | +120 | 1.414 / 15 | 1 / 8 | 1 / 2 | 1.414 / 11 | 2.236 / 12 |
+
+  The surface changes moved the mark at most one pixel (+120, +1 at 1415).
+  At −40, +1 the mark stays at (151,135) across 1442–1443. It moves one
+  right at 1444. Small reversals remain as the animated muzzle changes the
+  contact and the projection rounds to pixels, even at rest. No rightward
+  or upward component exceeded one pixel. The largest move at +120, +4
+  was one left and two down at 1415, both hits on x = 2576. See the
+  `TURN` lines from `tools/pc/crosshair.py` for each hit and screen delta.
+  Actions without a free shot (4, 7, 12) use the buster sight.
+
+  Launch and flight rules from `src/main/weapon_attacks.c` and the numbered
+  `src/ovl/shl_*` handlers follow. R is `Weapon_get_slot_range` for that slot.
+  Speed is in world units per update, gravity is positive down and one turn
+  is 4096. The sight stops after 256 advances for 10 and 11 and hides the
+  mark if the map probe still has no hit.
+
+  | Slot | Speed and acceleration | Pitch relative to aim | Flight limit | Spread and steering |
+  |---|---|---|---|---|
+  | 1 | Homing speed table at player +4FE | 0 | R updates | Straight until homing flag +03 and target |
+  | 2 | 100, or 120 at signed +507 ≥ 3 | Random | R updates | Pitch and yaw each twice a draw from −2…1, −4…3 or −8…7, mean −1 each |
+  | 3 | From rest +8 for 15 updates, then 120 | 0 | R updates | Straight |
+  | 4 | Follows owner, extends by four times the displacement | Owner | Owner timer +51A | None |
+  | 5 | R from launch table, gravity 2, components limited to ±96 | 0 | 151 advances or landing | Can bounce |
+  | 6 | R + 0…31, gravity 2 | −16…−31 | 90 advances | Centre yaw unchanged, pairs at ±128 and optionally ±256 and ±384 plus 0…31 each. Sight uses centre yaw, pitch −24 and speed R + 16 |
+  | 7 | Attraction speed table within radius R | Owner | Owner timer +532 | Pulls objects |
+  | 8 | Speed table at level +536 | Random | R updates | Pitch and yaw each twice a draw from −4…3, mean −1 each. The sight uses zero spread. Homes with target |
+  | 9 | 50 | 0 | R / 50 − 1 advances | Attaches |
+  | 10 | R, gravity 2 | −128 | Until contact | None |
+  | 11 | 40, gravity 2 | Forced horizontal | Bounces, grounded timers 240 and 60 | None |
+  | 12 | Owner aim vector scaled by 160 | Owner | Owner timer +55A | None |
+  | 13 | Starts 30 ahead, extends by eight times the level factor per update | 0 | Up to 64 segments | Straight |
+
+- **Crosshair by action** (the action byte +9; a shot starts only where the action's first step asks `Actor_try_weapon_request`, `src/main/actor_actions.c`). Short actions keep the sight: one
+  that blinks at every jump or roll is worse than one that is early by a moment. The mode byte `kind` other than 1 (out of life, posed by a scene) hides it too.
+  So does an area without weapons (a town: `Stage_enter_selected_area` clears both slots, +0x170 and +0x171), where the button kicks.
+
+  | Action | What he does | Can a shot start? | Sight |
+  |---|---|---|---|
+  | 0, 1, 2 | stands, walks, runs or turns in place | yes | shown |
+  | 3 | skates, as long as the button is held | no | hidden |
+  | 4, 6 | held turn, side step | yes | shown |
+  | 5 | quick turn | no, short | shown |
+  | 7 | jumps | yes | shown |
+  | 8 | falls, lands | yes | shown |
+  | 8 with animation 0x25 or 0x29 | gets up after action 0xC | no | hidden |
+  | 9 | leaps sideways | no, short | shown |
+  | 0xA | is pushed off a wall part | no, short | shown |
+  | 0xB, 0xC | is hit, is thrown on his back | no | hidden |
+  | 0xD | hangs from a ledge until a button | no | hidden |
+  | 0xE | aim stance, lock-on | yes | shown |
+  | 0xF | holds the saved pose, then 0xC (no code that starts it was found) | no | hidden |
+  | 0x10 to 0x14 | is held or posed for a scene | no | hidden |
 - **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
-- **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
+- **Open: up and down.** `pc_input_pass` gives a mouse moved up (or a stick pushed up) a positive look, and `aim.c` adds it to the pitch, so without the invert setting a mouse moved up aims down
+  (seen in the game: `*look:0,120`, SDL's down, gives pitch -120 and a crosshair in the upper half; m7-crosshairjoin20afix1).
+- **Not measured at run time** (no play test was made): the look of a turn that skips the
   turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
 
 Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values on a record of its own: exact angles per pass, the sum over 300 passes, both pitch limits, the shot's pitch against the
@@ -2723,7 +2810,7 @@ segments and pictures at the window's own resolution, for the skip prompt, the p
 pages and the Skip prompt (pc-skip.md) use it; nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
 writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
-- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom play timer, crosshair, Skip
+- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom crosshair, play timer, Skip
   prompt, Options window. It gives its slot a function once, with `pc_overlay_layer_set`; `pc_overlay_compose` asks each for its list once a
   picture, and `on_vblank` in `frontend.c` hands the joined list to the presenter. That is the only place, so a new feature adds no line
   there (`overlay.h` shows what each slot's owner calls). The developer's test card has a slot too and replaces all others.

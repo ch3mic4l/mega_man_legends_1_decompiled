@@ -146,6 +146,11 @@ static s32 sext11(u32 v) {
     return (s32)((v & 0x7FFu) ^ 0x400u) - 0x400;
 }
 
+static s32 drawing_coord(u32 word, u32 offset) {
+    s32 sum = sext11(word) + sext11(offset);
+    return gpu_soft_offset_wrap() ? sext11((u32)sum) : sum;
+}
+
 static u32 xfer_w(u32 size_word) {
     return (((size_word & 0xFFFFu) - 1u) & 0x3FFu) + 1u;
 }
@@ -342,10 +347,7 @@ static Span span_rect(u32 x, u32 y, u32 w, u32 h) {
 
 /* The pixels a polygon, rectangle or line can reach: the box of its corners, cut to the drawing area. `wrapped` 0: the corners
  * come without the drawing offset, which is added here (a rectangle: gpu_soft.c's exec_rect adds it and wraps nothing). 1: they
- * hold it already, each vertex's sum wrapped to 11 signed bits as both renderers wrap it (a polygon, a line: gpu_soft.c's R14,
- * add_offset). A box taken from the sums without the wrap lies where neither renderer draws once a sum leaves -1024..1023: the
- * town replay has such quads (the ground under the camera), and what the two renderers drew of them differently was outside
- * every compared call. */
+ * hold it already, following both renderers (R14 unless Fix flicker is on). */
 static Span span_clip(s32 x0, s32 y0, s32 x1, s32 y1, const u32 *env, int wrapped) {
     Span a = {0, 0, 0, 0, 0};
     s32 ox = wrapped ? 0 : sext11(env[4]), oy = wrapped ? 0 : sext11(env[4] >> 11);
@@ -397,8 +399,8 @@ static Span command_span(const u32 *w, u32 n, const u32 *env) {
             if (!poly && (cmd & 0x08u) && i >= 3 && (w[i] & 0xF000F000u) == 0x50005000u) {
                 break;      /* a polyline's terminator */
             }
-            x = sext11((u32)(sext11(w[i]) + sext11(env[4])));
-            y = sext11((u32)(sext11(w[i] >> 16) + sext11(env[4] >> 11)));
+            x = drawing_coord(w[i], env[4]);
+            y = drawing_coord(w[i] >> 16, env[4] >> 11);
             x0 = x < x0 ? x : x0;
             y0 = y < y0 ? y : y0;
             x1 = x > x1 ? x : x1;
@@ -990,8 +992,19 @@ static void stop_vulkan(void) {
     }
 }
 
-/* the Vulkan GPU failed: one line, and the software GPU goes on: from the last picture that was read, with everything since drawn
- * by itself */
+static GpuModeChanged mode_changed;
+
+void gpu_select_on_mode(GpuModeChanged changed) {
+    mode_changed = changed;
+    if (changed) changed(s.mode);
+}
+
+static void set_active_mode(GpuSelectMode mode) {
+    s.mode = mode;
+    if (mode_changed) mode_changed(mode);
+}
+
+/* Replay the journal under the previous drawing rule before changing the default. */
 static void fall_back(void) {
     const char *why = vkback_error();
 
@@ -1002,7 +1015,7 @@ static void fall_back(void) {
         s.stats.ends_unread++;
         s.comparing = 0;
     }
-    s.mode = GPU_SELECT_SOFT;
+    set_active_mode(GPU_SELECT_SOFT);
     s.xfer_left = 0;
     s.up_live = 0;
     s.n_patch = 0;
@@ -1064,7 +1077,7 @@ static int near_px(u32 a, u32 b, u32 tol) {
 
 /* The rates of the two texture coordinates of the textured polygon `words` (code `cmd`), in whole texels per pixel: rate[0] the
  * larger of |du/dx| and |du/dy|, rate[1] of |dv/dx| and |dv/dy|, over its triangles (vkcmp.c: tex_rates). The vertices are taken
- * where the polygon is drawn: with the drawing offset of `env`, each sum wrapped to 11 signed bits (span_clip); the reference test
+ * where the polygon is drawn: with the drawing offset of `env`, each sum wrapped only under R14 (span_clip); the reference test
  * draws without an offset, where that is the vertex as it came. */
 static void tex_rates(u32 cmd, const u32 *words, const u32 *env, long long rate[2]) {
     u32 gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u, idx = 1, v, t;
@@ -1073,8 +1086,8 @@ static void tex_rates(u32 cmd, const u32 *words, const u32 *env, long long rate[
     rate[0] = rate[1] = 0;
     for (v = 0; v < nv; v++) {
         idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
-        x[v] = sext11((u32)(sext11(words[idx - 1]) + sext11(env[4])));
-        y[v] = sext11((u32)(sext11(words[idx - 1] >> 16) + sext11(env[4] >> 11)));
+        x[v] = drawing_coord(words[idx - 1], env[4]);
+        y[v] = drawing_coord(words[idx - 1] >> 16, env[4] >> 11);
         a[0][v] = (s32)(words[idx] & 0xFFu);
         a[1][v] = (s32)((words[idx] >> 8) & 0xFFu);
         idx++;
@@ -1842,7 +1855,7 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
             gpu_soft_write_vram(0, 0, VW, VH, mirror);
             gpu_soft_set_drawing(1);
         }
-        s.mode = GPU_SELECT_SOFT;
+        set_active_mode(GPU_SELECT_SOFT);
         s.xfer_left = 0;
         s.up_live = 0;
         s.j_used = 0;
@@ -1892,7 +1905,7 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         journal_start();
     }
     gpu_soft_set_drawing(mode != GPU_SELECT_VULKAN);
-    s.mode = mode;
+    set_active_mode(mode);
     s.every = every != 0 ? every : 30u;
     s.comparing = 0;
     s.call_pos = ~0u;
