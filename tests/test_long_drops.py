@@ -17,7 +17,7 @@ FLAGS = ["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude", "-f
 FEATURE = "src/pc/features/long_drops.c"
 WAIT, BLINK = 150, range(30, 38)      # the original's
 ORIGINAL_END = WAIT + min(BLINK)      # passes after coming to rest from which the original can have freed a drop (the shortest blink)
-SEEDS = (1, 2, 3, 5, 8, 13, 21, 34)
+SEEDS = tuple(range(1, 13))
 
 # name: (text of the feature to replace, replacement, the check that must fail)
 MUTANTS = {
@@ -122,18 +122,22 @@ PASS = r"pass (?P<number>\d+) digest (?P<digest>[0-9a-f]{8}) drops (?P<drops>\d+
 def check_twin(exe):
     """The definition: with the same input, all pool memory, the rand() count, the sounds and the pick-ups are the same with the option
     on as with it off on every pass before the first pass in which a drop's original wait ends; that pass differs."""
-    firsts, taken = [], 0
+    firsts, taken, none_ended = [], 0, []
     for seed in SEEDS:
         off, on = (rows(run(exe, mode, "twin", seed), PASS) for mode in ("off", "on"))
         assert len(off) == len(on) == 1200 and [row["number"] for row in off] == list(range(1, 1201))
         ends = [row["number"] for row in off if row["blinking"]]
-        assert ends, f"seed {seed}: no drop's wait ended: nothing compared"
+        if not ends:     # the player took every drop before its wait ended: the two runs must then be the same to the end
+            assert [(a["digest"], a["rand"], a["taken"]) for a in off] == [(b["digest"], b["rand"], b["taken"]) for b in on], f"seed {seed}: no wait ended, yet on differs from off"
+            none_ended.append(seed)
+            continue
         differs = [a["number"] for a, b in zip(off, on) if (a["digest"], a["rand"], a["taken"]) != (b["digest"], b["rand"], b["taken"])]
         assert differs and differs[0] == ends[0] > WAIT, f"seed {seed}: first differing pass {differs[:1]}, the first wait ends at {ends[0]}"
         taken += max(row["taken"] for row in off)
         firsts.append(ends[0])
     assert taken > 0, "no drop was ever taken by the player"
-    return f"twin: {len(SEEDS)} seeds, the same until the first wait's end (passes {firsts})"
+    assert len(firsts) >= 8, f"a wait ended with only {len(firsts)} of {len(SEEDS)} seeds: too little compared"
+    return f"twin: {len(firsts)} seeds the same until the first wait's end (passes {firsts}); seeds {none_ended}: no wait ended, the same to the end"
 
 
 DROP = r"drop slot (?P<slot>\d+) state (?P<state>\d+) countdown (?P<countdown>\d+) age (?P<age>-?\d+)"
@@ -194,7 +198,7 @@ def trace(*passes, closing="end passes 400 high 9 at 3 full 0 gave 0"):
 
 def a_life(wait, blink, countdown, start=10):
     """Slot 4, kind 0, size 1: two passes falling, `wait` passes lying, `blink` passes blinking from `countdown`, one pass freed."""
-    samples = ["4:0:1:1:255:1"] * 2 + [f"4:0:1:2:{(wait - k - 1) % 150 + 1}:1" for k in range(wait)]
+    samples = ["4:0:1:1:255:1", "4:0:1:1:254:1"] + [f"4:0:1:2:{(wait - k - 1) % 150 + 1}:1" for k in range(wait)]
     samples += [f"4:0:1:3:{countdown if k == 0 else blink - k}:{k % 2}" for k in range(blink)] + ["4:0:1:4:0:0"]
     return [(start + k, 0, [sample]) for k, sample in enumerate(samples)]
 
