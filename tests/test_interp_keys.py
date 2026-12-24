@@ -388,7 +388,7 @@ def test_scene_outcome_is_the_release_checks_own(tmp_path, monkeypatch):
     monkeypatch.setattr(rc.savesum_check, "check_card", lambda data: list(files))
     one, two = ("BASLUS-00603-DASH00", []), ("BASLUS-00603-DASH01", [])
     for what, there, rows, reason in [
-            ("the card was never written", False, [one, two], "card was not written"),
+            ("the card was never written", False, [one, two], "2.0 card saved-2.0.mcd was not written"),
             ("only the first file: the second save did not happen", True, [one], "card entries ['BASLUS-00603-DASH00'], expected"),
             ("a third file", True, [one, two, ("BASLUS-00603-DASH02", [])], "card entries"),
             ("the second file's seal is wrong", True, [one, ("BASLUS-00603-DASH01", [3])], "invalid save seal")]:
@@ -419,7 +419,7 @@ def test_scene_outcome_is_the_release_checks_own(tmp_path, monkeypatch):
     real = rc.savesum_check.check_card
     monkeypatch.setattr(rc.savesum_check, "check_card", lambda data: [one, two] if data == b"two" else [one])
     copy.write_bytes(b"two")
-    with pytest.raises(ValueError, match="card was not written"):
+    with pytest.raises(ValueError, match="2.0 card scene-played-2.0.mcd was not written"):
         outcome(rc, played, args, cards, text, 0, trace)
     sibling.write_bytes(b"one")
     with pytest.raises(ValueError) as error:
@@ -432,7 +432,7 @@ def test_scene_outcome_is_the_release_checks_own(tmp_path, monkeypatch):
     lock = tmp_path / "scene-played-2.0.mcd.lock"
     lock.write_bytes(b"")
     assert check["card_fresh"](played, cards) == sibling and not sibling.exists() and not lock.exists() and copy.exists()
-    with pytest.raises(ValueError, match="card was not written"):       # after the removal an unsaved run cannot pass
+    with pytest.raises(ValueError, match="2.0 card scene-played-2.0.mcd was not written"):       # after the removal an unsaved run cannot pass
         outcome(rc, played, args, cards, text, 0, trace)
     assert check["card_fresh"](entry, {}) is None
     for what, bad, where in [("a card entry from a new game that does not make its card", {**played, "start": "new_game"}, cards),
