@@ -568,7 +568,7 @@ void foe_watch(void) {
                 (u16)AT16(q, 0x7C), q[3], q[1]);
         foe_real_touch(pass, k, q, slot == 10 ? 2 : 0);
         if (q[8] != 0 && foe_flown_steps[k] < 0) {
-            fprintf(stderr, "MODE %u %d %d %d\n", pass, k, AT8(SHOT_REC, 0x74), q[0x74]); /* the sight's record and the shot's: 0 rests on objects, else not */
+            fprintf(stderr, "MODE %u %d %d %d\n", pass, k, foe_sight_mode, q[0x74]); /* the sight's record as it set it up and the shot's: 0 rests on objects, else not */
             memcpy(foe_first[k], q, 268);
             if (slot == 2 || slot == 8) foe_middle(slot, q, foe_middles[k]);
             foe_flown_steps[k] = 0;
@@ -668,7 +668,8 @@ static s32 observed_move(u8 *rec) {""")
     base.patch(Path("src/main/pool_alloc.c"), take, "void (*foe_take_observer)(s32);\n" + take)
     slot = "            u8 *slot = Pool_child_effect_records + slot_index * 0x10C;\n"
     base.patch(Path("src/main/pool_alloc.c"), slot, slot + "            if (foe_take_observer) foe_take_observer(slot_index);\n")
-    base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
+    base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\nstatic int foe_sight_mode = -1; /* the record lies in the scratchpad: it is the game's again after the trace */\n")
+    base.patch(targets, "    shot_bounds = (s32)PS1_A(bounds);\n", "    foe_sight_mode = AT8(SHOT_REC, 0x74);\n    shot_bounds = (s32)PS1_A(bounds);\n")
     base.patch(targets, "    int hit = 0;\n", "    int hit = 0;\n    if (no_targets) return 0;\n")
     base.patch(targets, "    if (!homes) return 0;", "    if (!homes || no_targets || planted_straight()) return 0;")
     # the planted faults: every sphere 300 larger ("wideN": N, also below 0), and a sight that goes through the map
@@ -749,6 +750,7 @@ def make_card(place):
         place = spawn_args(int(stage), int(place.split("/")[1]) if "/" in place else None)
     args = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "8100", "--save-at", "pass:8000", "0",
             "--save-card", name, "--save-stage", stage, *place]
+    (base.BUILD / "cards" / name).unlink(missing_ok=True)   # one of an earlier run in this checkout: the game never writes over a card
     proc = subprocess.run(base.GAME + args, env=dict(os.environ, GENERATE="1", BEGIN="99999", SLOT="1"),
                           capture_output=True, text=True, timeout=600)
     if proc.returncode or not any("pc_game: saved " in line and "result 0" in line for line in proc.stdout.splitlines()):
@@ -1802,6 +1804,7 @@ def judge_faults(lines, want, kinds, least, slot):
             ("a launch with a mark its slot did not hold", lambda: judge([re.sub(r"^(SHOT \d+ \d+ 0 \S+ \S+ \S+) \d+ ", r"\1 64 ", x) for x in lines], want, kinds, least, slot), "its slot was left with"),
             ("the solid objects' test turned round in one pass", lambda: judge([re.sub(r"^(TOUCH %s) \d" % " ".join(touch), lambda m: f"{m[1]} {1 - int(touch_said)}", x) for x in lines], want, kinds, least, slot), "the probe's test of the solid objects"),
             ("a sight that rests on objects as the shot does not", lambda: judge([re.sub(r"^(MODE \d+ \d+) \d+ ", r"\1 1 ", x) for x in lines], want, kinds, least, slot), "have the modes"),
+            ("a shot without the modes", lambda: judge(without(lines, "MODE"), want, kinds, least, slot), "have the modes"),
             ("a shot without its range", lambda: judge(without(lines, "LIFE"), want, kinds, least, slot), "the steps it has left"),
             ("too few shots", lambda: judge(lines, want, kinds, 1000, slot)),
             ("no mark at a shot in play", lambda: judge(hide(lines), want, kinds, 1, slot)),
