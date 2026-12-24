@@ -17,15 +17,7 @@ Selection, from the paths the merge changes (base revision -> the index, includi
       starts with one of its prefixes, reason `scans PREFIX` (m7-mergesel1).
 Rules (b) and (c) leave out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
 suites and the pc-san cases); rule (a) takes them (m7-mergetests1fix), test_pc_shutdown.py with the gate's filter `-k 'not san'` in a
-pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The run is capped (default 1200 s, MERGETESTS_CAP overrides;
-the cap is also the hard timeout of the whole run): each file costs its seconds in TIMES (.team/orch/pytest-times.tsv, `secs<TAB>file`,
-as the gate records) or 10 s (LONG_SECS for the two long suites). The files run in order: the changed test files first, then the rest,
-each group in stored-time order (cheapest first, then by name). Over the cap, the files are taken in that order while they fit; without
-TIMES only the changed test files are (at 10 s each, or LONG_SECS), none of the rest; every file left out is logged as
-`mergetests: skipped FILE (cap N s; the gate covers it)`. The pytest calls keep that order: a run of plain files is one call, a filtered
-file a call of its own where it stands; each call's timeout is what is left of the cap, and once it is used up no call starts (the run
-fails with `timeout: the N s cap was used up before FILES started`; m7-orchharden1).
-
+pytest call of its own (FILTERS; its pc-san cases stay with the gate, logged). The cap is a hang guard only. Every selected file runs.
 usage: mergetests.py --base REV [--cap SECS] [--times TSV] [--failed FILE] [--dry-run] [--base-compare [--known FILE]]
        mergetests.py --record-known LOG --known FILE [--job ID]
 exit 0: no selection, or every selected test passed; 1: a test failed (the ids `tests/x.py::name` one per line in FILE and on the last
@@ -82,7 +74,7 @@ closes its descriptors or leaves them open cannot cut the wait short. The failur
 pytest's own report hooks (tools/orch/pytest_hook/mergetests_hook.py, `-p mergetests_hook`: whole node ids, spaces too, as in
 `test_x[MML Coder]`), then from the progress text.
 At the cap the active identities are captured before SIGINT teardown finishes their hook events; the result explicitly says
-`cut off`, retains those names, and keeps the existing INCONCLUSIVE (exit 0) versus observed failure (exit 1) policy.
+`cut off`, retains those names, and fails the merge even without a failure before the cutoff.
 """
 import argparse
 import contextlib
@@ -98,7 +90,9 @@ import sys
 import tempfile
 import time
 
-DEFAULT_CAP = 1200.0
+DEFAULT_CAP = 10800.0
+PART = JOURNAL = None
+PRIOR = {}
 DEFAULT_SECS = 10.0
 EXCLUDED = {"tests/test_team_sh.py", "tests/test_session_cycle.py", "tests/test_pc_shutdown.py"}
 FILTERS = {"tests/test_pc_shutdown.py": "not san"}      # a changed file run with the gate's -k filter (gate_pytest.sh)
@@ -683,9 +677,11 @@ def main(argv=None):
     except subprocess.CalledProcessError as e:
         print(f"mergetests: git failed: {e.stderr.strip()[:200]}")
         return 2
-    tests = {f: Path(f).read_text(errors="replace") for f in files if Path(f).is_file()}
+    tests = {f: Path(f).read_text(errors="replace") for f in files}
     sel = select(paths, tests)
-    run, skipped = plan(sel, load_times(a.times), a.cap, workers)
+    run, skipped = plan(sel, load_times(a.times), float("inf"), workers)
+    if PART is not None:
+        run = list(PART)
     for f in run:
         print(f"mergetests: selected {f} ({sel[f]})" + (f" with -k '{FILTERS[f]}' (its other cases: the gate)" if f in FILTERS else ""))
     for f in skipped:
@@ -726,8 +722,11 @@ def run_and_judge(a, run, prefix, xenv, xargs, workers):
     calls = make_calls(run)
     res = run_selection(calls, a.cap, prefix, xenv, xargs, workers, keep_going=a.base_compare)
     if res["inconclusive"] and not res["ids"]:
-        return 0
+        if a.failed:
+            Path(a.failed).write_text(res["missing"] + "\n")
+        return 1
     ids = res["ids"]
+    ids.extend(n for n, row in PRIOR.items() if row[2] == "failed")
     if not ids:
         print(f"mergetests: {len(run)} test files passed")
         return 0
@@ -768,8 +767,14 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
             capped_any = True
             break
         left = round(left, 3)
-        rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, "-v", "-p", "no:cacheprovider", "-p",
-                                                 "mergetests_hook", "-rfE", *files], left, xenv, **({"cwd": cwd} if cwd else {}))
+        plugins, env = [], xenv
+        if JOURNAL and not cwd:
+            prior = [n for n in PRIOR if n.split("::")[0] in files]
+            env = dict(xenv, MT_JOURNAL=str(JOURNAL), MT_PRIOR=json.dumps(prior),
+                       MT_STREAM=f"/proc/{os.getpid()}/fd/1")
+            plugins = ["-p", "merge_progress"]
+        rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, *plugins, "-v", "-p", "no:cacheprovider", "-p",
+                                                 "mergetests_hook", "-rfE", *files], left, env, **({"cwd": cwd} if cwd else {}))
         texts.append(out)
         for node, tb in hook_tracebacks(events).items():
             tbs[node] = tbs[node] + "\n" + tb if node in tbs else tb
@@ -781,6 +786,10 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
         if rc == UNSETTLED:             # m7-harden3: never inconclusive, never a pass
             ids.append(f"unsettled: the pytest process group of {' '.join(files)} did not empty within {KILL_WAIT:g} s after SIGKILL")
             break
+        if JOURNAL and not cwd and rc == 5 and prior and not capped:
+            # All items were completed on the preceding attempt. Collection
+            # and exact node-set checks still have to agree in the parent.
+            rc = 0
         capped = capped or rc == 124
         capped_any = capped_any or capped
         if rc != 0 or capped:
@@ -795,11 +804,10 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
                         running = node
             found = list(dict.fromkeys(FAILED.findall(out) + bad))
             if capped and not found:
-                # the cap ran out with no failure seen: inconclusive, not a failure (t193/t194 2026-11-20 aborted on bare timeouts);
-                # the merge goes on and the gate runs the full suite
+                missing = "cut off running " + (running or " ".join(files))
                 print(f"mergetests: {label}INCONCLUSIVE timeout after {left} s with no failure; cut off (running: "
-                      f"{running or 'not known'}; stopped with SIGINT, SIGKILL after {GRACE:g} s); the gate covers the rest")
-                return {"ids": ids, "inconclusive": True, "capped": True, "out": "".join(texts), "tbs": tbs}
+                      f"{running or 'not known'}; stopped with SIGINT, SIGKILL after {GRACE:g} s); merge refused")
+                return {"ids": ids, "missing": missing, "inconclusive": True, "capped": True, "out": "".join(texts), "tbs": tbs}
             if capped:
                 print(f"mergetests: {label}the {left} s cap hit; cut off (running: {running or 'not known'}) after a failure; "
                       "the run FAILED")
@@ -1056,7 +1064,7 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
     def part(name, xs):
         return f"{len(xs)} {name}" + (f": {' '.join(xs)}" if xs else "")
     tail = f"{part('shared', shared)}; {part('BASE-only', base_only)}"
-    if new and incomplete:
+    if incomplete:
         why = "; ".join(base_notes) or "the BASE run hit the cap"
         if a.failed:
             Path(a.failed).write_text(f"no verdict: BASE run incomplete ({why})\n")
