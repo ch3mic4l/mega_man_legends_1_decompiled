@@ -214,4 +214,17 @@ void pc_hook_draw_tile(unsigned cell, int depth);
 void pc_hook_draw_source(int kind, const void *obj, int depth);
 void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23);
 
+/* 2.0 "Drops last longer" (src/pc/features/long_drops.c; the option row game.long_drops). `rec` is the drop's record (a u8 *). With the
+ * option off the first three change nothing and the fourth answers 0.
+ *   drop_rest: Stage_pickup_move (src/main/stage_fx.c), where a drop comes to rest and its countdown +0xB is set to 0x96.
+ *   drop_wait: the entry of Stage_pickup_wait, before the countdown's step: the wait runs a second time.
+ *   drop_blink: the entry of Stage_pickup_blink, before the countdown's step: the blink starts at twice its number.
+ *   drop_give_way: Pool_take_small_effect (src/main/pool_bearing.c), where all 64 records are in use: a drop whose original time is
+ *     over is freed and its slot returned in place of the 0. */
+void pc_hook_drop_rest(unsigned char *rec);
+void pc_hook_drop_wait(unsigned char *rec);
+void pc_hook_drop_blink(unsigned char *rec);
+unsigned char *pc_long_drops_give_way(void);
+#define pc_hook_drop_give_way() do { unsigned char *given = pc_long_drops_give_way(); if (given != 0) return given; } while (0)
+
 #endif /* PC_HOOKS_H */

@@ -19,6 +19,8 @@
  * --version (alone) prints what this build is (config/pc_version.yaml and the commit); every run's first line says the same.
  * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
  * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
+ * --drop-trace FILE (under build/; docs/pc-port.md, "Drops last longer") writes one line per pass in which a drop lies in the effect pool, and the
+ * pool's highest use at the end, a developer option.
  * --flicker-log FILE (under build/; docs/pc-port.md, "Flicker capture") records what flickered in each pass and why, a developer option;
  * --flicker-passes limits its lines to a range of passes. It draws with the software GPU and changes nothing of the game's state.
  *
@@ -205,6 +207,7 @@
 #include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
+#include "../features/long_drops.h"
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
 #include "../features/options/option_table.h"
@@ -362,6 +365,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
+                    "                [--drop-trace FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
                     "                [--run-shoot]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
@@ -400,6 +404,7 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
 
 static void on_options_pass(void) {
     pc_option_pass(Game_work[0], Game_work[1]);
+    pc_long_drops_pass(pc_hooks_frames_completed() + 1);
 }
 
 /* The option table comes into force: the config file's, and over them those of --option (given[row], already stored). */
@@ -464,6 +469,12 @@ extern u32 D_80098934[];  /* the address of the display buffer being filled (src
 static void close_flicker_log(void) {
     if (pc_flickcap_stop() != 0) {
         fprintf(stderr, "pc_game: --flicker-log: the log could not be written whole\n");
+    }
+}
+
+static void close_drop_trace(void) {
+    if (pc_long_drops_trace_end() != 0) {
+        fprintf(stderr, "pc_game: --drop-trace: the trace could not be written whole\n");
     }
 }
 
@@ -945,7 +956,7 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player
 
 /* Every file the run can write: the run's own outputs [0, nouts), then the cards' files, then the picture files (check_outputs adds those). With a
  * suffix, an entry is the stem of files numbered as the run goes (stem + number + suffix). */
-#define OUT_OWN (PC_RAMHASH_NAMES + 8)
+#define OUT_OWN (PC_RAMHASH_NAMES + 9)
 static PcOutName out_name[OUT_OWN + PC_CARDHOST_NAMES + PC_FRONTEND_MAX_DUMPS + 1];
 static const char *out_option[OUT_OWN], *out_suffix[OUT_OWN];
 static int nouts;
@@ -1082,7 +1093,8 @@ int main(int argc, char **argv) {
     float audio_gain = 1.0f;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
-    const char *flicker_log = NULL, *flicker_passes = NULL;
+    const char *flicker_log = NULL, *flicker_passes = NULL, *drop_trace = NULL;
+    int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
     int flicker_name = -1;          /* the flicker log's place in out_name */
     const char *spu_snap_dir = NULL; /* --spu-snaps' DIR */
@@ -1184,6 +1196,9 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--perf-log") == 0 && i + 1 < argc) {
             if (fe_opts.perf_file != NULL) return usage("--perf-log given twice");
             fe_opts.perf_file = argv[++i];
+        } else if (strcmp(argv[i], "--drop-trace") == 0 && i + 1 < argc) {
+            if (drop_trace != NULL) return usage("--drop-trace given twice");
+            drop_trace = argv[++i];
         } else if (strcmp(argv[i], "--flicker-log") == 0 && i + 1 < argc) {
             if (flicker_log != NULL) return usage("--flicker-log given twice");
             flicker_log = argv[++i];
@@ -1620,6 +1635,7 @@ int main(int argc, char **argv) {
     if (headless && (!player || fe_opts.window)) {
         return usage("--headless needs --play and excludes --window");
     }
+    pc_option_player_start(player);
     if (player) {
         int *create_config = &config_created;
 #ifdef PC_GAME_LAUNCHER
@@ -1818,6 +1834,10 @@ int main(int argc, char **argv) {
         (have_jev && jev.log != NULL && add_output("--jev-log", jev.log, NULL) != 0)) {
         return 2;
     }
+    if (drop_trace != NULL) {
+        drop_name = nouts;
+        if (add_output("--drop-trace", drop_trace, NULL) != 0) return 2;
+    }
     if (have_jev && jev.log != NULL && jev.ram_n != 0) {
         if (snprintf(out_file, sizeof(out_file), "%s.", jev.log) >= (int)sizeof(out_file) || add_output("--jev-ramdump", out_file, ".ram") != 0) {
             return 2;
@@ -1928,6 +1948,15 @@ int main(int argc, char **argv) {
             return setup_error("--flicker-log", err);
         }
         atexit(close_flicker_log);
+    }
+    if (drop_trace != NULL) {
+        FILE *f = pc_out_open(out_name[drop_name].path, err, sizeof(err));
+
+        if (f == NULL) {
+            return setup_error("--drop-trace", err);
+        }
+        pc_long_drops_trace(f);
+        atexit(close_drop_trace);
     }
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);

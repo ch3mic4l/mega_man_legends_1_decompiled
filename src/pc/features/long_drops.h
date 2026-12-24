@@ -1,0 +1,17 @@
+#ifndef PC_LONG_DROPS_H
+#define PC_LONG_DROPS_H
+
+/* 2.0 "Drops last longer" (the option row game.long_drops; docs/pc-port.md, "Drops last longer"): a drop that has come to rest lies
+ * 300 passes and blinks twice its 30 to 37, not 150 and once. The hooks are in include/pc_hooks.h. */
+
+#include <stdio.h>
+
+/* Developer (pc_game --drop-trace FILE): one line per pass with a drop in the pool, and a closing line with the pool's highest use, how
+ * often the pool was full and how often a drop gave way. The lines are read from game memory: they do not know whether the option is on. */
+void pc_long_drops_trace(FILE *file);
+/* Once per pass, at its top. */
+void pc_long_drops_pass(unsigned pass);
+/* Writes the trace's closing line and closes the file. Returns -1 when a write failed (the trace is then not whole). */
+int pc_long_drops_trace_end(void);
+
+#endif

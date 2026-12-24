@@ -1,0 +1,174 @@
+/* 2.0 "Drops last longer" (the option row game.long_drops; docs/pc-port.md, "Drops last longer").
+ *
+ * A drop (a refractor shard or a life cube: the kind 0x87 records Stage_pickup_spray makes, src/main/stage_fx.c) that has come to
+ * rest waits 0x96 = 150 passes (Stage_pickup_wait), blinks 30 to 37 (Stage_pickup_blink) and is freed. Its countdown is one byte
+ * (+0xB), so 300 does not fit. With the option on the wait runs twice and the blink starts at twice its number:
+ *   - at the pass that would end the first wait (the byte is 1 on entry) the byte is put back to 0x97, so the game's own step
+ *     leaves 0x96 and no rand() is called: 150 + 150 passes;
+ *   - at the first pass of the blink the byte (30 to 37, as rand() gave it) is doubled: 60 to 74 passes.
+ * Nothing else is touched: the fall, the bounce, the spin, the blink's rhythm (one flip a pass), the pick-up test and the amounts
+ * are the game's. Until a drop's first wait ends, game memory is the same with the option on and off.
+ *
+ * Which wait a drop is in is kept here, one byte per slot of the pool (64 records of 0x48 bytes, Pool_class80_records), set back
+ * when the drop comes to rest (Stage_pickup_move).
+ *
+ * The pool is shared with shot effects, sparks and explosions, and a full pool gives nothing (Pool_take_small_effect returns 0
+ * and the caller leaves the piece out). So that nothing new goes missing because old drops lie longer, a drop gives way when the
+ * pool is full: the one whose original time (150 + at most 37 passes after it came to rest) is over and who has the least time
+ * left is freed on the spot and its slot handed out. A drop whose original time is not over stays, as it would without the option. */
+#include "long_drops.h"
+
+#include <stdio.h>
+#include <string.h>
+
+#include "common.h"
+#include "pc_hooks.h"
+#include "options/option_table.h"
+
+extern u8 Pool_class80_records[];
+extern s32 Pool_class80_in_use[];
+extern s32 Pool_class80_pending[];
+
+enum {
+    SLOTS = 64,
+    RECORD = 0x48,
+    DROP_ID = 0x87,   /* the record's byte +2 */
+    STATE = 8,        /* the byte offsets of a drop's record (StgFxSpray, src/main/stage_fx.c) */
+    TIMER = 0xB,
+    WAITING = 2,      /* the states: Stage_pickup_wait and Stage_pickup_blink (Stage_pickup_handlers) */
+    BLINKING = 3,
+    REST = 0x96,      /* the wait's passes, as Stage_pickup_move sets them */
+    BLINK_MOST = 37   /* the longest blink: 0x1E + (rand() & 7) */
+};
+
+/* A slot's drop: in its first wait, in its second one, or blinking twice as long. */
+enum { FIRST, SECOND, LONG_BLINK };
+static u8 phase[SLOTS];
+
+/* The option's state, in one place. */
+static int drops_on(void) {
+    return pc_option(PC_OPT_LONG_DROPS);
+}
+
+static int slot_of(const u8 *rec) {
+    return (int)((rec - Pool_class80_records) / RECORD);
+}
+
+static int in_pool(const u8 *rec) {
+    return rec >= Pool_class80_records && rec < Pool_class80_records + SLOTS * RECORD && (rec - Pool_class80_records) % RECORD == 0;
+}
+
+void pc_hook_drop_rest(u8 *rec) {
+    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;
+}
+
+void pc_hook_drop_wait(u8 *rec) {
+    if (!in_pool(rec) || rec[TIMER] != 1 || phase[slot_of(rec)] != FIRST || !drops_on()) return;
+    phase[slot_of(rec)] = SECOND;
+    rec[TIMER] = REST + 1; /* the step that follows leaves REST */
+}
+
+void pc_hook_drop_blink(u8 *rec) {
+    if (!in_pool(rec) || phase[slot_of(rec)] != SECOND) return;
+    phase[slot_of(rec)] = LONG_BLINK; /* whatever the option says now: the doubling is tried once */
+    if (drops_on() && rec[TIMER] <= BLINK_MOST) rec[TIMER] *= 2;
+}
+
+static int used(int slot) {
+    return (int)(((u32)Pool_class80_in_use[slot / 32] << (slot % 32)) >> 31);
+}
+
+static int pending(int slot) {
+    return (int)(((u32)Pool_class80_pending[slot / 32] << (slot % 32)) >> 31);
+}
+
+/* How soon the slot's drop would go, when its original time is over; -1: it is no such drop. */
+static int time_left(int slot) {
+    const u8 *rec = Pool_class80_records + slot * RECORD;
+
+    if (!used(slot) || pending(slot) || rec[0] == 0 || rec[2] != DROP_ID) return -1; /* PS1-layout: the flag byte +0 and the id byte +2 */
+    if (rec[STATE] == BLINKING && phase[slot] == LONG_BLINK) return rec[TIMER];
+    if (rec[STATE] == WAITING && phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_MOST) return 0x100 + rec[TIMER];
+    return -1;
+}
+
+static struct {
+    FILE *file;
+    int failed;
+    unsigned passes, high, high_pass, full, gave;
+} trace;
+
+u8 *pc_long_drops_give_way(void) {
+    int best = -1, least = 0;
+    u8 *rec;
+
+    trace.full++;
+    if (!drops_on()) return NULL;
+    for (int slot = 0; slot < SLOTS; slot++) {
+        int left = time_left(slot);
+
+        if (left >= 0 && (best < 0 || left < least)) {
+            best = slot;
+            least = left;
+        }
+    }
+    if (best < 0) return NULL;
+    trace.gave++;
+    /* The drop is freed (Pool_release_small_effect's cleared first byte) and the slot is taken again at once, its head set as
+     * Pool_take_small_effect sets it: the in-use bit stays as it is. */
+    rec = Pool_class80_records + best * RECORD;
+    phase[best] = FIRST;
+    pc_hook_key_free(rec);
+    /* PS1-layout: the flag byte +0, the halfword +2 and the words +4 to +0x10, the byte +6 */
+    rec[0] = 0;
+    memset(rec + 2, 0, 0x12);
+    rec[6] = 3;
+    pc_hook_key_take(rec, 0x14);
+    return rec;
+}
+
+void pc_long_drops_trace(FILE *file) {
+    trace.file = file;
+}
+
+void pc_long_drops_pass(unsigned pass) {
+    unsigned use = 0, drops = 0;
+
+    if (trace.file == NULL) return;
+    trace.passes++;
+    for (int slot = 0; slot < SLOTS; slot++) {
+        use += (unsigned)used(slot);
+        drops += used(slot) && Pool_class80_records[slot * RECORD + 2] == DROP_ID;
+    }
+    if (use > trace.high) {
+        trace.high = use;
+        trace.high_pass = pass;
+    }
+    if (drops == 0) return;
+    if (fprintf(trace.file, "pass %u use %u drops %u:", pass, use, drops) < 0) trace.failed = 1;
+    for (int slot = 0; slot < SLOTS; slot++) {
+        const u8 *rec = Pool_class80_records + slot * RECORD;
+
+        /* PS1-layout: slot:kind:size:state:countdown:shown, the record's bytes +3, +0xA, +8, +0xB and bit 1 of +0; the id byte +2 */
+        if (used(slot) && rec[2] == DROP_ID &&
+            fprintf(trace.file, " %d:%u:%u:%u:%u:%u", slot, rec[3], rec[0xA], rec[STATE], rec[TIMER], (rec[0] >> 1) & 1u) < 0) {
+            trace.failed = 1;
+        }
+    }
+    if (fputc('\n', trace.file) == EOF) trace.failed = 1;
+}
+
+int pc_long_drops_trace_end(void) {
+    int failed;
+
+    if (trace.file == NULL) return 0;
+    if (fprintf(trace.file, "end passes %u high %u at %u full %u gave %u\n", trace.passes, trace.high, trace.high_pass, trace.full,
+                trace.gave) < 0) {
+        trace.failed = 1;
+    }
+    if (fclose(trace.file) != 0) trace.failed = 1;
+    trace.file = NULL;
+    failed = trace.failed;
+    trace.failed = 0;
+    return failed ? -1 : 0;
+}

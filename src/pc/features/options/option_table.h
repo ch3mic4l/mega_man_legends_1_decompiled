@@ -40,6 +40,7 @@ typedef enum {
     PC_OPT_PLAY_TIMER,
     PC_OPT_SKIP_CUTSCENES,
     PC_OPT_MASH_TEXT,
+    PC_OPT_LONG_DROPS,
     PC_OPT_COUNT
 } PcOptionId;
 
@@ -91,6 +92,8 @@ typedef struct {
     const PcOptionValue *values; /* a toggle's or choice's; a value is an index into it */
     int low, high;               /* a toggle or choice: 0 and its last index */
     int fallback;                /* the row's default, or PC_OPTION_FOLLOWS */
+    int player;                  /* of a PC_OPTION_FOLLOWS row: a player's default (a developer run's is `off`), or PC_OPTION_FOLLOWS: the
+                                  * renderer in force decides. Unused in the other rows */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
     int built;                   /* 0: the feature is not in this build, the row is shown greyed */
     PcOptionNeed needs;
@@ -102,8 +105,11 @@ typedef struct {
 
 const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
-/* The row's default. A PC_OPTION_FOLLOWS row has the one of the renderer in force, for as long as nobody chose a value. */
+/* The row's default. A PC_OPTION_FOLLOWS row has a player's or a developer run's, or the one of the renderer in force, for as long as
+ * nobody chose a value. */
 int pc_option_default(PcOptionId id);
+/* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, whose defaults are all 1.0's. */
+void pc_option_player_start(int player);
 /* The active renderer can differ from the configured one (startup override or fallback). */
 void pc_option_active_renderer(int high);
 /* The row with this key, or -1. */
@@ -142,7 +148,7 @@ int pc_option_parse(PcOptionId id, const char *text);
 int pc_option_name(PcOptionId id, int value, char *out, size_t size);
 /* --option KEY=VALUE: stores the value and returns the row, or -1 with a message. */
 int pc_option_command(const char *text, char *err, size_t size);
-/* --list-options: one line per row, tab-separated: key, values, default, page, label, when it applies, why it is greyed ("-": it is not). */
+/* --list-options: one line per row, tab-separated: key, values, a player's default, page, label, when it applies, why it is greyed ("-": it is not). */
 void pc_option_list(FILE *out);
 
 #ifdef __cplusplus

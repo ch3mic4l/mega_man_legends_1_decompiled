@@ -104,7 +104,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
         .help = "Stops shapes below the screen from flashing across the picture.",
-        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .built = 1},
+        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = PC_OPTION_FOLLOWS, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
         CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
@@ -124,6 +124,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
         TOGGLE, .built = 1},
+    /* on for a player who has not chosen, off in a developer run (the user, 2026-12-24) */
+    [PC_OPT_LONG_DROPS] = {.key = "game.long_drops", .page = PC_OPTION_GAME, .label = "Drops last longer",
+        .help = "Dropped items stay twice as long before they vanish.",
+        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},
 };
 
 static struct {
@@ -178,11 +182,24 @@ void pc_option_active_renderer(int high) {
     tell_changes();
 }
 
-/* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3). */
-int pc_option_default(PcOptionId id) {
+static int player_start;
+
+void pc_option_player_start(int player) {
+    player_start = player;
+    tell_changes();
+}
+
+/* The one place that tells a player's start from a developer run. */
+static int default_of(PcOptionId id, int player) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
+    if (rows[id].player != PC_OPTION_FOLLOWS) return player ? rows[id].player : rows[id].off;
+    /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3) */
     if (active_high >= 0) return active_high;
     return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+}
+
+int pc_option_default(PcOptionId id) {
+    return default_of(id, player_start);
 }
 
 /* A value as read: one nobody chose is the row's default of the moment. */
@@ -344,7 +361,7 @@ void pc_option_list(FILE *out) {
         const char *reason = pc_option_reason((PcOptionId)i);
         char fallback[32] = "-";
 
-        pc_option_name((PcOptionId)i, row->fallback, fallback, sizeof(fallback));
+        pc_option_name((PcOptionId)i, default_of((PcOptionId)i, 1), fallback, sizeof(fallback));
         fprintf(out, "%s\t", row->key);
         print_values(row, out);
         fprintf(out, "\t%s\t%s\t%s\t%s\t%s\n", fallback, pc_option_page_name(row->page), row->label, moments[row->applies],
