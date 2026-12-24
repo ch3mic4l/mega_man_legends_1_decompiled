@@ -11,7 +11,7 @@ static inline int vk_depth_requested(void) {
 }
 
 #ifdef MML_VK
-#include <vulkan/vulkan.h>
+#include "vk_device.h"
 
 typedef struct {
     VkImage image;

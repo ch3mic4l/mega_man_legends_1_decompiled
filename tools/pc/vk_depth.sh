@@ -11,7 +11,7 @@ build_depth() {
         tests/vk_depth.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkdepth
 }
 build_depth
-build/pc/pc_vkdepth
+stdbuf -oL build/pc/pc_vkdepth
 fault() {
     local name=$1 expected=$2 dir=build/depth-$1 rc=0
     mkdir -p "$dir"

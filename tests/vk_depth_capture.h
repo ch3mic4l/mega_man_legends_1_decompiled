@@ -1,6 +1,6 @@
 /* Included only in a disposable MJS build, at the end of gpu_vk.c. */
-#include "../display.h"
-#include "../../runtime/runtime.h"
+#include "display.h"
+#include "runtime.h"
 
 void capture_pass(u32 pass);
 void capture_pass(u32 pass) {
