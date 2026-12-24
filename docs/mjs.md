@@ -461,6 +461,8 @@ before it, and nothing is built twice). Farm, MJS 261224-072010-696537 at `f3a1c
 nothing (kit 1 s, build 224 s, programs 15 s, restore 0 s), 291 s and 307 s after `make pc` on the same shared node
 (build 271 s and 289 s; the same build, slower beside other jobs). Home, MJS 261224-052541-84d466 at `f726aabe61` (before
 the build was moved aside): build 133 s, programs 11 s. A red step ends sooner (a broken program: 96 s to 133 s on the farm).
+The FSR build adds most of a second build: 145 s before it, 273 s with it, in one job (MJS 261224-114346-47eb99: kits 4 s, build 133 s,
+programs 11 s, fsr 120 s); 248 s in MJS 261224-124553-d71057; 509 s on a slower shared farm node (MJS 261224-133408-eac7cb: build 255 s, fsr 217 s).
 
 **Not compiled by the step** (it can break and every gate stays green): `src/pc/win/vk_loader_win.c`, which only the Windows build
 compiles (the job image has no Windows compiler). The step prints it on every run and names it in its result line
