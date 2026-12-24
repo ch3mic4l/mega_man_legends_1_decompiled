@@ -2482,6 +2482,10 @@ static void case_feats(void) {
                                        XY(-300, -260), 0};
     static const u32 rect_tri_in[] = {7, CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), CMD(0x22, 0x808080), XY(140, 20), XY(180, 20),
                                       XY(140, 60), 0};
+    /* the other order (the command without a pixel first, the rectangle behind it) and another mode */
+    static const u32 line_out_rect[] = {6, CMD(0x40, 0x808080), XY(-300, -300), XY(-200, -250), CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), 0};
+    static const u32 tri_out_rect[] = {7, CMD(0x22, 0x808080), XY(-300, -300), XY(-260, -300), XY(-300, -260), CMD(0x60, 0x808080),
+                                       XY(100, 20), XY(16, 16), 0};
     int k;
 
     for (k = 0; k < 4; k++) {
@@ -2504,6 +2508,9 @@ static void case_feats(void) {
     feats_run("dither-inside", dither_pre, 1, rect_line, 0);
     feats_run("semi-outside", semi_pre[1], 4, rect_tri_out, 0);
     feats_run("semi-inside", semi_pre[1], 4, rect_tri_in, 0);
+    feats_run("dither-outside-first", dither_pre, 1, line_out_rect, 0);
+    feats_run("semi-outside-first", semi_pre[1], 4, tri_out_rect, 0);
+    feats_run("semi-3-outside", semi_pre[3], 4, rect_tri_out, 0);
     /* met only in a frame that is not compared: seen, and no verdict */
     gpu_select_reset();
     to_mode(GPU_SELECT_SHADOW, 2);

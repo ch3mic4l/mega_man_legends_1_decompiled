@@ -565,6 +565,9 @@ FEATS_RUNS = {
     # m7-shadowscope20afix1: a feature of a command with no pixel inside the drawing area, behind a rectangle whose call is compared
     "dither-outside": {FEATS[6]: NOT_JUDGED_1}, "dither-inside": {FEATS[6]: JUDGED_1},
     "semi-outside": {FEATS[1]: NOT_JUDGED_1}, "semi-inside": {FEATS[1]: JUDGED_1},
+    # the other order (the command without a pixel first, the rectangle behind it), and another mode
+    "dither-outside-first": {FEATS[6]: NOT_JUDGED_1}, "semi-outside-first": {FEATS[1]: NOT_JUDGED_1},
+    "semi-3-outside": {FEATS[3]: NOT_JUDGED_1},
     "not-compared": {FEATS[3]: "seen in 1 commands, none in a compared call (no verdict)",
                      FEATS[4]: "seen in 1 commands, none in a compared call (no verdict)"},
 }
@@ -596,7 +599,7 @@ def test_shadow_mode_names_the_semi_transparency_modes_the_mask_bit_dithered_lin
     p = run(program, "feats")
     assert vulkan_lines(p) == [], p.stderr
     assert feats_problems(p.stdout) == [], p.stdout
-    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 19
+    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 22
 
 
 @vulkan
