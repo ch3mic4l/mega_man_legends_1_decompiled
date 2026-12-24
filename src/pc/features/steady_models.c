@@ -71,7 +71,7 @@ PcSteadyHow pc_steady_corner(const PcVertex *v, u32 word, GpuVkCorner *out) {
 }
 
 /* gpu_select_draw_exact's: one polygon of the game's input, right before the Vulkan GPU gets it */
-static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4], GpuVkCorner out[4]) {
+static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4], GpuVkCorner out[4], int replay) {
     u32 code = words[0] >> 24;
     u32 stride = 1u + ((code >> 2) & 1u) + ((code >> 4) & 1u);
     u32 corners = (code & 0x08u) != 0 ? 4u : 3u;
@@ -111,6 +111,8 @@ static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4]
         }
         ideal += how[i] == PC_STEADY_IDEAL;
     }
+    /* A replay is not another polygon from the game or another trace row. */
+    if (replay) return result == PC_STEADY_EXACT && !g.measure;
     g.st.polygons[stage][code - 0x20u][result]++;
     if (result == PC_STEADY_EXACT) {
         g.st.ideal += ideal;

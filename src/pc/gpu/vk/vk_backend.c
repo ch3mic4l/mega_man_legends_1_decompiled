@@ -9,6 +9,16 @@
 
 static const char *injected;
 
+int vkback_picture_pixels(u32 *pixels, int write) {
+#ifdef MML_VK
+    return injected == NULL && gpu_vk_picture_pixels(pixels, write);
+#else
+    (void)pixels;
+    (void)write;
+    return 0;
+#endif
+}
+
 void vkback_inject_failure(const char *why) {
     injected = why;
 }

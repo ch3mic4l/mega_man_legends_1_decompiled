@@ -173,6 +173,38 @@ def test_off_and_where_it_does_nothing_no_lookup_no_record_no_count(program):
 
 
 @vulkan
+@pytest.mark.parametrize("mode", ["off", "on"])
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("shrink", [1, 2])
+def test_kept_picture(program, mode, scale, shrink):
+    p = run(program, "draw", mode, scale, shrink)
+    assert f"kept: {mode} {scale * shrink}x shrink {shrink} " in p.stdout, p.stdout
+    print(next(line for line in p.stdout.splitlines() if line.startswith("kept:")))
+
+
+@vulkan
+@pytest.mark.parametrize("fault,old,new,says", [
+    ("wrong corner", "memcpy(e->record, record, sizeof(record));",
+     "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = record[1];", "differing 1"),
+    ("lost record", "memcpy(e->record, record, sizeof(record));",
+     "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = 0;", "differing 1 lost 1"),
+    ("native restore", "if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;", "", "!memcmp(before, after, bytes)"),
+    ("low bit", "ok = vkback_picture_pixels(replayed, 0);", "ok = vkback_picture_pixels(replayed, 0); replayed[pixels - 1] ^= 1;", "differing 1"),
+])
+def test_kept_fault(tmp_path, fault, old, new, says):
+    source = SELECT.read_text()
+    assert source.count(old) == 1
+    mutant = tmp_path / SELECT.name
+    mutant.write_text(source.replace(old, new))
+    out = tmp_path / "kept"
+    p = build(out, [mutant])
+    assert p.returncode == 0, p.stderr
+    p = run(out, "draw", "on", 4, 1, check=False)
+    print(fault, p.stdout.splitlines()[-2:])
+    assert p.returncode == 1 and says in p.stdout and "steady: FAIL" in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
 @pytest.mark.parametrize("scale", SCALES)
 def test_recorded_polygons_are_drawn_at_their_exact_corners_and_nothing_else_moves(program, scale):
     faults, text = compare_runs(program, scale)

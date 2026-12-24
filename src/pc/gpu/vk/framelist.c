@@ -251,8 +251,8 @@ static void send_upload(const FrameListEntry *e, const u32 *words, FrameListGp0 
         piece[0] = 0xA0u << 24;
         piece[1] = (e->y << 16) | e->x;
         piece[2] = (e->h << 16) | e->w;
-        gp0(user, piece, 3);
-        gp0(user, words, e->count);
+        gp0(user, piece, 3, NULL);
+        gp0(user, words, e->count, NULL);
         return;
     }
     for (p = e->first; p < end; p += run) {
@@ -268,7 +268,7 @@ static void send_upload(const FrameListEntry *e, const u32 *words, FrameListGp0 
 
             piece[3 + i / 2u] |= ((words[q / 2u] >> (16u * (q & 1u))) & 0xFFFFu) << (16u * (i & 1u));
         }
-        gp0(user, piece, 3 + (run + 1u) / 2u);
+        gp0(user, piece, 3 + (run + 1u) / 2u, NULL);
     }
 }
 
@@ -300,12 +300,12 @@ int framelist_replay(u32 which, FrameListGp0 gp0, FrameListFilter draw, void *us
         }
         have = 1;
         if (k != 0) {
-            gp0(user, out, k);
+            gp0(user, out, k, NULL);
         }
         if (e->kind == FRAMELIST_UPLOAD) {
             send_upload(e, words, gp0, user);
         } else {
-            gp0(user, words, e->count);
+            gp0(user, words, e->count, e);
             sent[0] = mode_after(sent[0], e, words);
         }
         n++;

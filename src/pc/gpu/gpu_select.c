@@ -1615,7 +1615,8 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
             if (s.exact_fn != NULL && s.mode == GPU_SELECT_VULKAN) {    /* plan row P3: this one polygon's exact corners */
                 GpuVkCorner at[4];
 
-                if (s.exact_fn(s.exact_user, words + i, n, record, at)) {
+                if (s.exact_fn(s.exact_user, words + i, n, record, at, 0)) {
+                    if (e != NULL) e->exact = 1;
                     vkback_exact((words[i] & 0x08000000u) != 0 ? 4u : 3u, at);
                 }
             }
@@ -1808,12 +1809,28 @@ static struct {
     u32 env[6];
 } redraw;
 
-static void redraw_vulkan(void *user, const u32 *words, u32 count) {
+/* Current and previous starting images, the live target and replay readback.
+ * The previous list ends exactly where the current one starts. */
+static u32 *boundary[2], *live_picture, *replayed;
+static int captured[2];
+static u32 picture_scale;
+
+static void redraw_vulkan(void *user, const u32 *words, u32 count, const FrameListEntry *entry) {
     (void)user;
+    if (entry != NULL && entry->exact) {
+        GpuVkCorner at[4];
+
+        if (s.exact_fn && s.exact_fn(s.exact_user, words, count, entry->record, at, 1)) {
+            vkback_exact((words[0] & 0x08000000u) ? 4u : 3u, at);
+        } else {
+            s.fl.lost++;
+        }
+    }
     (void)vk_feed(words, count, &redraw.up, redraw.env);
 }
 
-static void redraw_soft(void *user, const u32 *words, u32 count) {
+static void redraw_soft(void *user, const u32 *words, u32 count, const FrameListEntry *entry) {
+    (void)entry;
     (void)user;
     (void)gpu_soft_gp0(words, count);
 }
@@ -1826,9 +1843,9 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
     const u16 *got;
     GpuSelectWatch watch = s.watch;
     int on = s.fl_on, sent, result = 0;
-    u32 i;
+    u32 i, width = VW, pixels = VRAM_PIXELS;
 
-    if (s.mode == GPU_SELECT_SOFT || info->state == FRAMELIST_NONE || !info->replayable) {
+    if (which > 1 || s.mode == GPU_SELECT_SOFT || info->state == FRAMELIST_NONE || !info->replayable) {
         return -1;
     }
     if (s.mode == GPU_SELECT_SHADOW && s.soft_holds != 0) {     /* a recorder would take the commands drawn again for the game's */
@@ -1857,22 +1874,40 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         gpu_soft_state_set(&state);
     } else {
         GpuSelectStats stats = s.stats;
+        u32 scale = vkback_scale();
+        const u32 *direct = which ? boundary[0] : live_picture;
         int up_live = s.up_live;
         u32 up_first = s.up_first, up_end = s.up_end, call_pos = s.call_pos;
         u32 env[6];
         int ok;
 
+        if (scale > 1 && (scale != picture_scale || !captured[which] || (which && !captured[0]) ||
+                          !vkback_picture_pixels(live_picture, 0))) {
+            s.watch = watch;
+            s.fl_on = on;
+            (void)failed();
+            return -1;
+        }
         memcpy(rows, s.rows, sizeof(rows));
         up_words = up_store[1];
         s.up_live = 0;
         memset(&redraw, 0, sizeof(redraw));
         ok = vkback_write(0, 0, VW, VH, begin);
-        sent = framelist_replay(which, redraw_vulkan, NULL, NULL);
+        if (scale > 1) ok = ok && vkback_picture_pixels(boundary[which], 1);
+        sent = ok ? framelist_replay(which, redraw_vulkan, NULL, NULL) : -1;
         ok = ok && vkback_read(0, 0, VW, VH, got_vk);
         for (i = 0; i < VRAM_PIXELS && got_vk[i] == end[i]; i++) {
         }
+        if (ok && i == pixels && scale > 1) {
+            pixels *= scale * scale;
+            width *= scale;
+            ok = vkback_picture_pixels(replayed, 0);
+            for (i = 0; ok && i < pixels && replayed[i] == direct[i]; i++) {
+            }
+        }
         env_now(env);
         ok = vkback_write(0, 0, VW, VH, now) && ok;
+        if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;
         ok = vkback_gp0(env, 6) == 6 && ok;
         up_words = up_store[0];
         s.up_live = up_live;
@@ -1883,7 +1918,8 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         memcpy(s.rows, rows, sizeof(rows));
         s.mirror_fresh = 1;     /* `mirror` is `now`, and so is the Vulkan VRAM again */
         s.watch = watch;
-        if (!ok || failed()) {
+        s.fl_on = on;
+        if (failed() || !ok) {
             result = -1;
         }
     }
@@ -1892,12 +1928,12 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
     if (result != 0 || sent < 0) {
         return -1;
     }
-    if (i < VRAM_PIXELS) {
+    if (i < pixels) {
         if (bad_x != NULL) {
-            *bad_x = i % VW;
+            *bad_x = i % width;
         }
         if (bad_y != NULL) {
-            *bad_y = i / VW;
+            *bad_y = i / width;
         }
         return 1;
     }
@@ -1906,7 +1942,28 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
 
 /* the keeping begins (again) in the middle of a frame: a partial list, not checked at its flip */
 static void list_begin(void) {
+    u32 scale = s.mode == GPU_SELECT_VULKAN ? vkback_scale() : 1;
+
     framelist_begin();
+    captured[0] = captured[1] = 0;
+    if (scale != picture_scale) {
+        size_t bytes = VRAM_PIXELS * scale * scale * sizeof(u32);
+
+        free(boundary[0]);
+        free(boundary[1]);
+        free(live_picture);
+        free(replayed);
+        boundary[0] = boundary[1] = live_picture = replayed = NULL;
+        picture_scale = scale;
+        if (scale > 1) {
+            boundary[0] = malloc(bytes);
+            boundary[1] = malloc(bytes);
+            live_picture = malloc(bytes);
+            replayed = malloc(bytes);
+            if (!boundary[0] || !boundary[1] || !live_picture || !replayed) picture_scale = 0;
+        }
+    }
+    if (picture_scale > 1) captured[0] = vkback_picture_pixels(boundary[0], 0);
     s.fl_flips = 0;
     s.fl_have = 0;
 }
@@ -1946,6 +2003,15 @@ static void list_flip(u32 word) {
             memcpy(fl_begin, fl_end, sizeof(fl_begin));
         }
         s.fl_have = next;
+    }
+    if (picture_scale > 1) {
+        u32 *old = boundary[1];
+
+        boundary[1] = boundary[0];
+        boundary[0] = old;
+        captured[1] = captured[0];
+        captured[0] = vkback_picture_pixels(boundary[0], 0);
+        if (failed()) return;
     }
     framelist_flip(word);
 }
@@ -2409,6 +2475,7 @@ u32 gpu_select_report(FILE *out) {
         if (s.fl_every != 0) {
             fprintf(out, "gpu_select: frame list: drawn again every %u: checked=%u differing=%u not replayable=%u unsure=%u\n", s.fl_every,
                     s.fl.checked, s.fl.differing, s.fl.not_replayable, s.fl.unsure);
+            fprintf(out, "gpu_select: frame list: exact polygons missing records=%u\n", s.fl.lost);
         }
     }
     s.stats.rows_unjudged = open;
