@@ -302,9 +302,9 @@ CASES = {
     "switch": (switch(), DEATH + KEEN, "2.0"), "switch_original": (switch("+2"), DEATH, "1.0"),
     "kill": (kill(), DEATH + KEEN, "2.0"), "kill_original": (kill("+2"), DEATH, "1.0"),
     "saving": (saving(), DEATH + KEEN + ["--option", "game.save_anywhere=on"], "2.0"),
-    # Roll's Yes / No and her list of answers at the Flutter: a hold before the talk, one through its texts and lists, one after it
-    "choice": (".65950 *scheme:1 *look:0,-20 *foe:300,0,250 *right:1 .14 *right:0 ?text *right:1 ?choice *look:0,40 .40 *right:0 .4 *right:1 ?play .20 *right:0 .4 *down .16 *up .4 "
-               "*right:1 .20 *down .20 *up .4 *right:0 .4 *down .16 *up .10", join.route("uptown", 67424) + KEEN, "1.0"),
+    # Roll's Yes / No and her list of answers at the Flutter: a hold in front of her, one through the talk's texts and lists, one after it
+    "choice": (".56226 ?play *scheme:1 *look:0,-20 *foe:300,0,250 *right:1 .14 *right:0 ?text *right:1 ?choice *look:0,40 .40 *right:0 .4 *right:1 ?play .20 *right:0 .4 *down .16 *up .4 "
+               "*right:1 .20 *down .20 *up .4 *right:0 .4 *down .16 *up .10", join.route("uptown", 62000, (56235, 40)) + KEEN, "1.0"),
     "skates": (START + "*foe:300,0,250 *look:0,-15 .4 *skates +X .60 +X+Up .30 +X+Up+2+1 .20 +X+2+1+A .30 +X+Up .20 +X+Up+A .20 - .4 +A .20 - .20 +2+1 .20 +X+2+1 .20 +X+1+A .20 - .20 +A .20 - .20",
                DEATH + KEEN, "2.0"),
     # nobody presses anything but the lock: the title's demos
@@ -402,6 +402,7 @@ def twins(name, with_lock, without):
 AIM = "src/pc/features/aim/aim.c"
 HOLD_FAULT = "lock steps unlike the original's"
 TURN_FAULT = "lock turns him unlike the original's"
+HEADING_FAULT = "heading rewritten without a look"
 FAULTS = {
     "pitch left where the lock put it": [("        locked = 1;\n", "        locked = 1;\n        aim_pitch = REC16(rec, REC_AIM_PITCH);\n")],
     "look lost during the lock": [("    used = 1;\n    locked = 0;", "    int was = locked;\n    used = 1;\n    locked = 0;"),
@@ -409,7 +410,8 @@ FAULTS = {
     "lock without a target": [("    used = 1;\n    locked = 0;", "    used = 1;")],
     "crosshair keeps the player's pitch": [("    out->pitch = shot_pitch();", "    out->pitch = aim_pitch;")],
     HOLD_FAULT: [("        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) += 1;\n        locked = 1;\n")],
-    TURN_FAULT: [("        locked = 1;\n", "        ((PL_WORK *)rec)->rot.y += 1;\n        locked = 1;\n")]}
+    TURN_FAULT: [("        locked = 1;\n", "        ((PL_WORK *)rec)->rot.y += 1;\n        locked = 1;\n")],
+    HEADING_FAULT: [("        if (pc_input_look_x() != 0) pl->rot.y", "        pl->rot.y")]}
 
 
 # what a run must have shown, or it is no test of its name: a pass that fits
@@ -427,7 +429,7 @@ def shown(name, rows):
 
 def faults(folder):
     """Each fault, built and played in turn, must turn the judge of `devices` red (HOLD_FAULT: the comparison of `geometry1` with the original;
-    TURN_FAULT: random holds against the original's);
+    TURN_FAULT and HEADING_FAULT: random holds against the original's);
     the program without them is green first."""
     source = (ROOT / AIM).read_text()
     try:
@@ -441,13 +443,13 @@ def faults(folder):
             join.make(name)
             here = folder / name.replace(" ", "-").replace("'", "")
             game = join.build(here, "pc_lock_live.c", WRAPS)
-            wanted = ["devices"] + ["geometry1", "original1"] * (name in ("none", HOLD_FAULT)) + ["held1", "held1_original"] * (name in ("none", TURN_FAULT))
+            wanted = ["devices"] + ["geometry1", "original1"] * (name in ("none", HOLD_FAULT)) + ["held2", "held2_original"] * (name in ("none", TURN_FAULT, HEADING_FAULT))
             logs = {n: play(game, here, n, CASES[n]) for n in wanted}
             try:
-                if name not in (HOLD_FAULT, TURN_FAULT):
+                if name not in (HOLD_FAULT, TURN_FAULT, HEADING_FAULT):
                     judge(logs["devices"])
-                if "held1" in logs:
-                    same_play(name, logs["held1"], logs["held1_original"])
+                if "held2" in logs:
+                    same_play(name, logs["held2"], logs["held2_original"])
                 if "geometry1" in logs:
                     same_hold(name, logs["geometry1"], logs["original1"], 6)
             except ValueError as exc:
@@ -478,7 +480,7 @@ def play(game, folder, name, case):
     return read(log.read_text())
 
 
-CASES |= held_cases([1])
+CASES |= held_cases([1, 2])
 if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")

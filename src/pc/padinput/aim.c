@@ -195,6 +195,13 @@ static void test_mouse(void) {
     game_pass(PLAY, TURN_LEFT | TURN_RIGHT);
     for (i = 0; i < 4; i++) CHECK(r16(INPUT + 2 * i) == 0);
     CHECK(aim_is(heading, -0x1FE));
+    /* no look: the heading is left as the game wrote it, also a negative one; the next look turns from there */
+    rec.rot.y = -0x80;
+    game_pass(PLAY, 0);
+    CHECK(aim_is(-0x80, -0x1FE));
+    motion(1, 0);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0xF81, -0x1FE));
     rec.rot.y = 0x0800;
 }
 

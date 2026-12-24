@@ -72,7 +72,8 @@ void pc_aim_player_input(void *rec) {
     if (pending) {
         /* once a pass: the look pc_input_pass took at the top of this pass */
         pending = 0;
-        pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);
+        /* without a look the heading stays as the game wrote it: -0x80 and 0xF80 are one direction, but the game's own steps round them differently */
+        if (pc_input_look_x() != 0) pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);
         aim_pitch = aim_pitch + pc_input_look_y();
         if (aim_pitch > PITCH_MAX) aim_pitch = PITCH_MAX;
         if (aim_pitch < -PITCH_MAX) aim_pitch = -PITCH_MAX;
