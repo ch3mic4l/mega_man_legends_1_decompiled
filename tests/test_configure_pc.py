@@ -299,7 +299,8 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/spu/mix.o",
         "build/pc/obj/src/pc/spu/reverb.o",
         "build/pc/obj/src/pc/spu/spu_ram.o",
-        "build/pc/obj/src/pc/spu/voice.o"]
+        "build/pc/obj/src/pc/spu/voice.o",
+        "build/pc/obj/src/pc/features/upscale/upscale.o"]
     assert e["build/pc/libgame.a"][0] == "ar"
 
 
@@ -864,6 +865,9 @@ def test_unique_keeps_the_first_occurrence():
 
 @pytest.mark.skipif(shutil.which("ninja") is None, reason="needs ninja")
 def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
+    source = tmp_path / "src/pc/features/upscale/upscale.cpp"
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.touch()
     text, _ = generate(tmp_path)
     marker = tmp_path / "bin" / ".sdl3-src.sha256"
     marker.parent.mkdir(parents=True)
@@ -889,6 +893,7 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
+    assert "CXX src/pc/features/upscale/upscale.cpp" in r.stdout
     # 72 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) + the 2.0 input layer (m7-input20a)
     # + the version text in both programs (m7-testbuild20a) + the 2.0 aim feature (m7-aim20a)
     assert r.stdout.count("CC ") == 72 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
