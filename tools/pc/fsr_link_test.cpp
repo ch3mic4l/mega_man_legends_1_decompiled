@@ -74,6 +74,8 @@ static std::map<VkDeviceMemory, VkDeviceSize> live;
 static VkDeviceSize bytes;
 static int contexts, created, destroyed;
 static bool conventional, noMemory, dispatchFailure, loseDuringDispatch;
+static bool directKit, expectedReset;
+static float expectedX, expectedY;
 static PFN_vkAllocateMemory allocateReal;
 static PFN_vkFreeMemory freeReal;
 static PFN_vkGetDeviceProcAddr resolveReal;
@@ -160,7 +162,7 @@ ffxReturnCode_t __wrap_ffxCreateContext(ffxContext *ctx, ffxCreateContextDescHea
     resolveReal = backend.deviceContext.vkDeviceProcAddr;
     backend.deviceContext.vkDeviceProcAddr = resolveTracked;
     desc.header.pNext = &backend.header;
-    if (desc.flags) REQUIRE(desc.flags == (FFX_UPSCALE_ENABLE_DEPTH_INVERTED | FFX_UPSCALE_ENABLE_DEPTH_INFINITE));
+    if (!directKit) REQUIRE(desc.flags == (FFX_UPSCALE_ENABLE_DEPTH_INVERTED | FFX_UPSCALE_ENABLE_DEPTH_INFINITE));
     if (conventional) desc.flags = 0;
     auto rc = __real_ffxCreateContext(ctx, &desc.header, cb);
     if (!rc) { ++contexts; ++created; }
@@ -176,6 +178,9 @@ ffxReturnCode_t __wrap_ffxDestroyContext(ffxContext *ctx, const ffxAllocationCal
 ffxReturnCode_t __wrap_ffxDispatch(ffxContext *ctx, const ffxDispatchDescHeader *header) {
     auto d = *reinterpret_cast<const ffxDispatchDescUpscale *>(header);
     REQUIRE(d.cameraNear == 1 && d.cameraFar > 1 && fabs(d.cameraFovAngleVertical - kFovY) < 1e-5);
+    REQUIRE(d.jitterOffset.x == expectedX && d.jitterOffset.y == expectedY);
+    REQUIRE(d.motionVectorScale.x == 1 && d.motionVectorScale.y == 1);
+    REQUIRE(bool(d.reset) == expectedReset);
     REQUIRE(!d.flags && d.frameTimeDelta == 33 && d.preExposure == 1);
     if (conventional) {
         d.cameraNear = kNear;
@@ -364,6 +369,9 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
         auto idle = vkDeviceWaitIdle;
         dispatchFailure = (mode == Fail || mode == Lost) && i == (reverse ? 7 : 1);
         loseDuringDispatch = dispatchFailure && mode == Lost;
+        expectedX = frame.jitter_x;
+        expectedY = frame.jitter_y;
+        expectedReset = !i || frame.reset;
         auto error = upscale_run(&frame);
         if (dispatchFailure) {
             REQUIRE(error && !strcmp(error, loseDuringDispatch ? "Upscaler device lost" : "Upscaler dispatch failed"));
@@ -394,7 +402,8 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
         }
         if (cut) score.cut = score.frames.back();
     }
-    if (mode != Fail && mode != Lost) REQUIRE(score.frames.size() == count + 1);
+    if (mode == Fail || mode == Lost) REQUIRE(score.frames.size() == (reverse ? 7u : 1u));
+    else REQUIRE(score.frames.size() == count + 1);
     if (mode == Normal) printf("submit+readback %.2f ms/frame\n", elapsed / (count+1));
     REQUIRE(!upscale_close());
     closed();
@@ -458,7 +467,9 @@ int main() {
         if (!pass) changes(dev, other);
         else vkdev_close(&other);
         REQUIRE(ffx_loader_ready());
+        directKit = true;
         exercise(dev);
+        directKit = false;
         closed();
         for (auto v : {UPSCALE_23, UPSCALE_31}) comparePictures(dev, v, pass);
         if (!pass) vkDeviceWaitIdle = lose;
