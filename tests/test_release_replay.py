@@ -1,7 +1,9 @@
 """Manifest subsets, capture provenance and ownership of the native replay timeout."""
 import json
 import math
+import os
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -62,6 +64,34 @@ def test_native_timeout_belongs_to_mjs(monkeypatch, tmp_path):
     monkeypatch.setattr(release_check, 'run_local', run)
     monkeypatch.setattr(replay.remote.win, 'step', step)
     assert replay.main() == 1
+
+
+@pytest.mark.parametrize('scratch', [False, True])
+def test_windows_replay_brings_back_the_2_0_card(monkeypatch, tmp_path, scratch):
+    # 2.0 saves beside the card it is given: that file comes back, under the name release_check reads
+    monkeypatch.setenv(replay.SIDE, 'windows')
+    monkeypatch.setenv(replay.FOLDER, 'test')
+    given = tmp_path / 'release-run-1-second.mcd'
+    seen = {}
+
+    def step(label, folder, commands, *, inputs, outputs, **kwargs):
+        seen.update(outputs)
+        name = tmp_path.name + '-route'
+        assert inputs[f'build/{name}.card1.mcd'] == given and f'--card1 build/{name}.card1.mcd' in commands[-1]
+        return 0, []
+
+    monkeypatch.setattr(replay.remote.win, 'step', step)
+    replay.play(['--press-file', str(tmp_path / 'route.press'), '--chd', 'test.chd', '--card1', str(given), *['--card1-scratch'] * scratch])
+    cards = {target: local for target, local in seen.items() if target.endswith('.mcd')}
+    assert cards == ({} if scratch else {f'build/{tmp_path.name}-route.card1-2.0.mcd': tmp_path / 'release-run-1-second-2.0.mcd'})
+
+
+def test_the_replay_starts_as_a_program_without_yaml(tmp_path):
+    # release_check starts the replay like pc_game, by its `env python3` line: a Python without the project's packages
+    (tmp_path / 'yaml.py').write_text("raise ModuleNotFoundError('No module named yaml')")
+    env = {**os.environ, 'PYTHONPATH': str(tmp_path), replay.SIDE: 'windows', replay.FOLDER: 'test'}
+    p = subprocess.run([str(replay.THIS), '--press-file', str(tmp_path / 'not a name.press')], env=env, capture_output=True, text=True, timeout=60)
+    assert (p.returncode, p.stderr) == (1, 'release-replay: invalid replay name\n')
 
 
 def test_zip_exe_is_gated_and_checked(monkeypatch, tmp_path, capsys):
