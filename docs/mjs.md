@@ -404,17 +404,22 @@ plan stays byte-identical. A code half passes it to its preparation job too (a f
 by its key). Without the flag a keyed resubmit returns the old failed job. `tools/mjs/run.py` takes it on every route, only with
 `--key`. Never re-key a gate by hand.
 
-### The step `vk compile` and the kept Vulkan kit (m7-gatevk20a)
+### The step `vk compile` and the kept Vulkan kit (m7-gatevk20a, m7-gatevk20afix1)
 
 Without `MML_VK=1` the files of `src/pc/gpu/vk/` are empty translation units and every test that needs a Vulkan driver is
 skipped, so no other check compiles the 2.0 renderer or its tests' C programs (mml1-2.0 at `e1ccf0837a` held a test program
 that did not compile, and every gate was green). The step is `make pc-vk-compile` (`tools/pc/vk_compile.py`;
-`docs/commands/pc.md`): the kit, the `MML_VK=1` build with its shaders, the test programs through each test's own build
-function; nothing is run, and `build/pc` is the ordinary build again afterwards.
+`docs/commands/pc.md`): the two kits, the `MML_VK=1` build with its shaders, the test programs through each test's own build
+function, then the `MML_VK=1 MML_FSR=1` build (`ffx_loader.c` against AMD's kit, `tools/pc/fsr_link_test.cpp`); nothing is run, and `build/pc` is the ordinary build again afterwards.
 
 **When.** A `tip` or `final` gate has the step when a changed path of `BASE..REV` is one of: `src/pc/**`,
-`tools/pc/configure_pc.py`, `tools/pc/vk_*`, `tests/vk_*`, `Makefile`, `tools/tools.lock`, or a program or test file of the
-step's census at BASE or at REV (so a deleted one counts; the census of a revision is read from `git archive`). A range of
+`tools/pc/configure_pc.py`, `tools/pc/vk_*`, `tools/pc/fsr_*`, `tools/pc/fsr/**`, `tests/vk_*`, `pytest.ini`, `Makefile`,
+`tools/tools.lock`, or an input of the step's census at BASE or at REV (so a deleted or renamed one counts; the census of a
+revision is read from `git archive`): its programs and test files, every header those or the renderer's sources include and every
+module the tests import, however deep. Before a build there is no compiler list, so the headers are read from the text
+(`tools/pc/vk_inputs.py`: every `#include` line, whatever `#if` surrounds it; every file the name could mean; text that cannot be
+followed selects every source). The step then compares that with what gcc, ninja and Python say they really read, and FAILS on a
+file the selection would have missed. A range of
 documents and game C has no such step and spends no time. A revision that cannot be read: the step runs, and the gate says
 so. The merge check (`tools/orch/mjs_checks.sh merge`: `tools/orch/mergetip.sh` and the automerge) asks
 `vk_compile.py --needed BASE TIP...` in the job: per merged tip, what either side changed since the merge base; exit 0 runs
@@ -434,12 +439,20 @@ lock's sha256, every header against the archive, the compiler starts) and copies
 refused kit is said and the kit is downloaded and built; without a kept kit and without a network the step is RED with one
 sentence (`vk-compile: FAIL: kit: no Vulkan kit: ...`), never skipped.
 
+**The kept FSR kit** (m7-gatevk20afix1): the same for AMD's kit, `tools/pc/fsr_kept.py`, `tools-fsrkit-<key>`, `MML_FSR_KIT_NAME`,
+`--fsr-kit`. `<key>` is `fsr_sdk.py`'s identity: both pin groups, the bytes of `fsr_sdk.py` and of `tools/pc/fsr/*`, and the settings;
+so REV's own script is run to name it. It holds the Linux build's records and files, the kit's unpacked MIT-listed source and the
+licences. A job checks it against `SHA256SUMS`, every record's identity and checksums, and the licence rule.
+
 After a change of a `vk` pin in `tools/tools.lock`, publish the new kit once, from a checkout at that revision (the name
 exists only as a whole checked kit: written beside it, then renamed; a second publisher takes the first's):
 
     make pc-vk-sdk && .venv/bin/python tools/pc/vk_sdk.py keep /mjs/runs/mml-gamedata
 
-Until then the jobs of that pin download and build it (`vk-compile: kit: downloaded and built in N s`).
+After a change of any part of the FSR kit's key, the same with `make pc-vk-sdk pc-fsr-sdk` and `tools/pc/fsr_kept.py keep`, built in
+the job image (its g++ makes the library): a job on the image route that keeps it in its own output folder, then a copy to the store.
+
+Until then the jobs of that pin download and build it (`vk-compile: kit: downloaded and built in N s`; `fsr kit: ...`).
 
 **Cost** (8 CPUs, kept kit; the ordinary build is moved aside and back, so the step costs the same whatever was built
 before it, and nothing is built twice). Farm, MJS 261224-072010-696537 at `f3a1ce0292`: 241 s in a job that had built
@@ -447,10 +460,9 @@ nothing (kit 1 s, build 224 s, programs 15 s, restore 0 s), 291 s and 307 s afte
 (build 271 s and 289 s; the same build, slower beside other jobs). Home, MJS 261224-052541-84d466 at `f726aabe61` (before
 the build was moved aside): build 133 s, programs 11 s. A red step ends sooner (a broken program: 96 s to 133 s on the farm).
 
-**Not compiled by the step** (each can break and every gate stays green; tried in MJS 261224-072010-696537, cases Q1e
-and Q1f): `src/pc/win/vk_loader_win.c`, which only the Windows build compiles (the job image has no Windows compiler), and
-`src/pc/gpu/vk/ffx_loader.c`, which only the `MML_FSR=1` build compiles, against AMD's kit (`make pc-fsr-sdk`,
-`make pc-fsr-link-test`); the step names the second in each run (`EXEMPT_SOURCES`).
+**Not compiled by the step** (it can break and every gate stays green): `src/pc/win/vk_loader_win.c`, which only the Windows build
+compiles (the job image has no Windows compiler). The step prints it on every run and names it in its result line
+(`NOT_COMPILED`); any other `*.c` of `src/` that names Vulkan or `MML_FSR` and that neither build compiles is a FAIL.
 
 ### Gate routing
 
