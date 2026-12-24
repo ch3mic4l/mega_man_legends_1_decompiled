@@ -587,9 +587,10 @@ pc-san-test-farm: pc-san
 
 # the 2.0 options together (docs/pc-port.md, "Options together"): each alone, then every pair of their values, over scripted routes of the real game;
 # needs the disc image; QUICK=1: each alone only; SAN=1: the sanitized program; OPTIONS_ARGS: more arguments; PLANTED=1: in place of the rows, the
-# wrong options and entries that the test has to find in the real game (tests/test_optionpairs.py). Never part of make check or pc-test
+# wrong options and entries that the test has to find in the real game (tests/test_optionpairs.py). First step: the rules of the entries, before the build. Never part of make check or pc-test
 .PHONY: pc-options-test
 pc-options-test:
+	$(PYTHON) tools/pc/optionpairs.py --rules
 	$(PYTHON) tools/pc/configure_pc.py $(if $(SAN),--sanitize)
 	nice -n 19 ninja -f build/pc$(if $(SAN),-san)/build.ninja -j$(PC_JOBS) build/pc$(if $(SAN),-san)/pc_game
 	$(if $(PLANTED),OPTIONPAIRS_REAL=1 $(PYTHON) -m pytest -q -p no:cacheprovider tests/test_optionpairs.py -k test_wrong_options_are_found,$(PYTHON) tools/pc/optionpairs.py $(if $(QUICK),--quick) $(if $(SAN),--sanitize) $(OPTIONS_ARGS))

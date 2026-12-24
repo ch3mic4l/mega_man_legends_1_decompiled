@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
-  .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list]
+  .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules]
                                            [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
@@ -19,7 +19,7 @@ show nothing beside the value of the other option it names there (and something 
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
 options (each value still runs alone; the others are printed as not covered beside other options).
 The rules themselves need no program: every row of option_table.c that is built has an entry, and no entry is there for anything else (`rules`,
-the first thing the command does, and tests/test_optionpairs.py's first test).
+the first thing the command does, --rules alone before `make pc-options-test` builds, and tests/test_optionpairs.py's first test).
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
 same state at the marks), each `changes play` option (above), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
 exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than the defaults and its own options alone, the
@@ -1093,6 +1093,7 @@ def main(argv=None):
     ap.add_argument("--sanitize", action="store_true", help="the program of build/pc-san")
     ap.add_argument("--runs-only", action="store_true", help="with --sanitize: run each row, compare it with no other row")
     ap.add_argument("--list", action="store_true", help="print the rows and what is not covered, run nothing")
+    ap.add_argument("--rules", action="store_true", help="only the rules: every built row of option_table.c has its entry, no entry is for anything else; no program is needed")
     ap.add_argument("--jobs", type=int, default=0, help="runs at once (default: one a CPU)")
     ap.add_argument("--routes", nargs="+", help="only these routes")
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one: the defaults)")
@@ -1106,9 +1107,13 @@ def main(argv=None):
         if a.runs_only and not a.sanitize:
             raise SetupError("--runs-only: only with --sanitize; the options are not compared then")
         checks = load_checks(a.checks)
-        wrong = rules(checks, built(OPTION_TABLE.read_text(), OPTION_HEADER.read_text()))      # before anything is built or run: it is the cheapest to say
+        rows = built(OPTION_TABLE.read_text(), OPTION_HEADER.read_text())
+        wrong = rules(checks, rows)      # before anything is built or run: it is the cheapest to say
         if wrong:
             raise SetupError("\n".join(wrong))
+        if a.rules:
+            print(f"optionpairs: rules: {sum(rows.values())} built rows of option_table.c that hold a value, each with its entry; {len(checks)} entries, none for anything else")
+            return 0
         recipe, routes, waits = load_routes()
         check_used(checks, routes, a.checks)
         names, not_run = chosen(routes, a.routes, a.quick)

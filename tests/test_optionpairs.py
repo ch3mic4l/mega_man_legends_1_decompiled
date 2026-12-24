@@ -40,13 +40,18 @@ def test_every_built_option_has_its_entry_and_no_entry_is_for_nothing():
     assert not wrong, "\n".join(wrong)
 
 
+# the rows built since 2026-12-22, written here by hand (never read from the table or the checks file)
+NEWEST = ("controls.crosshair_color", "controls.crosshair_size", "controls.crosshair_opacity", "graphics.fix_flicker", "graphics.smooth_edges")
+
+
 def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named():
     """The real files with one thing wrong each: the newest entry gone; a row that is not built yet built; a built row taken back."""
     source, header, checks = op.OPTION_TABLE.read_text(), op.OPTION_HEADER.read_text(), op.load_checks()
-    less = {k: e for k, e in checks.items() if k != "graphics.fix_flicker"}
-    assert op.rules(less, op.built(source, header)) == [
-        "option_checks.yaml: no entry for graphics.fix_flicker, whose row in option_table.c is built: add `graphics.fix_flicker: {kind: draws only | changes time | "
-        "changes play, why: ...}` to src/pc/features/options/option_checks.yaml in the option's own commit (docs/commands/pc.md, \"A new option's entry\")"]
+    for key in NEWEST:      # also the one the program greys (graphics.smooth_edges): its row is built, so it has its entry
+        less = {k: e for k, e in checks.items() if k != key}
+        assert op.rules(less, op.built(source, header)) == [
+            f"option_checks.yaml: no entry for {key}, whose row in option_table.c is built: add `{key}: {{kind: draws only | changes time | "
+            "changes play, why: ...}` to src/pc/features/options/option_checks.yaml in the option's own commit (docs/commands/pc.md, \"A new option's entry\")"]
     later = 'CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER}'
     assert later in source
     said = op.rules(checks, op.built(source.replace(later, later.replace("PC_OPTION_LATER", "1")), header))
@@ -906,6 +911,11 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
     said = capsys.readouterr()
     assert says in said.err and (not ends or said.err.count("\n") == 1), said
     assert linked == ([] if (key, row) == ("g.b", "g.b") else [1])     # the rule of the source fails first, before anything is built
+    assert op.main(["--rules", "--checks", str(tmp_path / "checks.yaml")]) == (2 if (key, row) == ("g.b", "g.b") else 0)      # the rules alone: the source, no program
+    said = capsys.readouterr()
+    assert (says in said.err and said.err.count("\n") == 1 and not said.out if (key, row) == ("g.b", "g.b") else
+            said.out == f"optionpairs: rules: {len({'g.a', row})} built rows of option_table.c that hold a value, each with its entry; 1 entries, none for anything else\n"), said
+    assert len(linked) <= 1
 
 
 def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, kinds=("draws only",)):

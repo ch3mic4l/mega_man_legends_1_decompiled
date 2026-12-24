@@ -2544,9 +2544,12 @@ with no other: only what the run itself shows is looked at (sanitizer lines, the
 * a connected controller's buttons and left stick (`hands` move only the right one), the graphics card (SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
 
 **The rules need no program.** Every row of `option_table.c` with `.built = 1` that holds a value has an entry, and no entry is for anything else (one with
-`switch` may be for a row that is not built yet). `optionpairs.py` reads this from the table's source before it builds or runs anything, and the first test of
+`switch` may be for a row that is not built yet). `optionpairs.py` reads this from the table's source before it links or runs anything (`--rules`: only this,
+the first step of `make pc-options-test`, before the build), and the first test of
 `tests/test_optionpairs.py` does the same in the merge check, in well under a second: `option_checks.yaml: no entry for KEY, whose row in option_table.c is built: add ...`.
 A row it cannot read for sure (no `.built`, two, another word than `1`, `0` or `PC_OPTION_LATER`, not the ids of `option_table.h` in their order) stops it.
+A built row that the program greys has its entry too, and no row of the test: Smooth edges (`graphics.smooth_edges`) needs the High resolution renderer,
+whose row is not built, so it is printed as not covered with the program's reason; `tools/pc/smooth_edges.py` is its test until then.
 
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
 `make pc-options-test PLANTED=1` runs, in the real game, four wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs

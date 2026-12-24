@@ -155,6 +155,12 @@ options:
       src/pc/features/fix_flicker/fix_flicker.c), so a shape torn across the picture is gone. It changes pixels of the display buffers in video memory
       and nothing else; the game never reads video memory back (docs/design-2.0/renderer.md), it only draws from it. Of the test's routes only
       `ruin` has such a shape (measured 2026-12-23; its pictures are other ones from cd:28+668 on, after GAME OVER), so its memory is checked there
+  graphics.smooth_edges:
+    kind: draws only
+    why: with the High resolution renderer the scene is drawn twice as large and the window's presenter shrinks it (src/pc/features/smooth_edges.c,
+      src/pc/gpu/vk/present.c); the game gets nothing back. The row is built and greyed for as long as the Renderer row is not built, so the
+      test's program cannot set it and no row holds it (printed as not covered, with the program's reason); the day the program takes the value, its
+      rows are run under this kind. Until then its own test stands for it (make pc-vk-smoothedges, tools/pc/smooth_edges.py)
   graphics.scaling:
     kind: draws only
     why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
