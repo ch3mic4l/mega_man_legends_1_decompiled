@@ -305,6 +305,14 @@ def test_the_map_counts_in_the_step_a_foe_came_to_meet():
     assert foes.expected(struck((400, 0, 0), ON[:1], here), 2) == here
 
 
+@pytest.mark.parametrize("slot, end", [(2, 300), (10, 400)])
+def test_a_straight_shot_met_before_its_first_step_flies_on(slot, end):
+    # weapon 2 registers the point a step ahead of the one it is at, so it meets the same foe a step earlier than weapon 10
+    shot = struck((400, 0, 0), [(100 * n, 0, 0) for n in range(12)], slot=slot)
+    shot = dict(shot, flight=[(0, 0, 0)] * 2, own=[[], pair(SHOT | JOIN | 8, 0x10, (0, 0, 0), (0, 0, 0))], end=(0, 0, 0), passes=1)
+    assert foes.expected(shot, slot) == ((end, 0, 0),) * 2
+
+
 @pytest.mark.parametrize("points, says", [(None, "no AHEAD row"), (ON[1:], "starts elsewhere"), (ON[:1] * 5, "stands still"), (ON, "no telling")])
 def test_a_way_on_that_tells_nothing_is_refused(points, says):
     with pytest.raises(ValueError, match=says):

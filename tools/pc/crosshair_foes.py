@@ -1078,6 +1078,8 @@ def onward(shot):
     for n, (before, point) in enumerate(zip(way[1:], way[2:]), 1):
         # the shot's first row goes with the point, the second with the point before
         shifts = [[p - q for p, q in zip(point, way[1])]] + [[p - q for p, q in zip(before, way[0])]] * (len(shot["own"][-1]) - 1)
+        if shot["slot"] == 2 and way[0] == way[1]:   # struck before its first step. Its rows are the point a step on and the point (Stg_near_obj_register)
+            shifts = [[2 * p - q - r for p, q, r in zip(point, before, way[1])], shifts[0]]
         if meets(shot, [(*r[:2], *(v + d for v, d in zip(r[2:5], shift)), r[5]) for r, shift in zip(shot["own"][-1], shifts)]):
             ends(n)
             return point, point
