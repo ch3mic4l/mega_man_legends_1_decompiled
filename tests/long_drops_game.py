@@ -353,6 +353,38 @@ def case_area():
                 f"{sorted({d['gone'] for d in old if d['end'] == 'cut'})}); {sum(d['end'] == 'timeout' for d in new)} drops of the new area lay {WAIT * factor}; modes seen {modes}")
 
 
+def survey():
+    """`survey DIR FACTOR`: the traces of a release check run with PC_DROP_TRACE_DIR=DIR (every recorded route): where the pool was fullest,
+    where the most drops lay at once, how the drops ended, what they did while a scene ran, and every timeout drop's passes (FACTOR 1: the
+    option off, 2: on). A trace that cannot be read fails the survey."""
+    folder, factor = Path(sys.argv[2]), int(sys.argv[3])
+    rows, ends, problems, scene_run, scene_still, timed = [], {}, [], 0, 0, 0
+    for path in sorted(folder.glob("*.droptrace")):
+        try:
+            got, closing = drop_trace.read(str(path))
+        except drop_trace.Broken as err:
+            problems.append(str(err))
+            continue
+        most = max((int(m.group(9)) for m in map(drop_trace.LINE.match, path.read_text().splitlines()) if m), default=0)
+        rows.append((closing["high"], most, closing["full"], closing["gave"], len(got), closing["at"], path.name.rsplit(".", 2)[0]))
+        for d in got:
+            ends[d["end"]] = ends.get(d["end"], 0) + 1
+        scene_run += sum(d["scene_run"] for d in got)
+        scene_still += sum(d["scene_still"] for d in got)
+        timed += sum(d["end"] == "timeout" for d in got)
+        problems += [f"{path.name}: {text}" for text in wrong_lives(got, factor)]
+    if not rows:
+        problems.append(f"no trace in {folder}")
+    print(f"survey: {len(rows)} traces, {sum(1 for r in rows if r[4])} with drops, {sum(r[4] for r in rows)} drops, ends {dict(sorted(ends.items()))}; "
+          f"{timed} ran out their time; with a scene running {scene_run} passes counted down and {scene_still} stood still; "
+          f"pool full in {sum(1 for r in rows if r[2])} traces ({sum(r[2] for r in rows)} takes), {sum(r[3] for r in rows)} drops gave way")
+    for title, key in (("pool's highest use", 0), ("most drops at once", 1)):
+        for row in sorted(rows, key=lambda r: r[key], reverse=True)[:8]:
+            print(f"survey: {title}: {row[key]} in {row[6]} (pool high {row[0]} at pass {row[5]}, most drops {row[1]}, full {row[2]}, gave {row[3]}, {row[4]} drops)")
+    verdict(f"survey of {folder}, the passes of every drop that ran out its time (x{factor})", problems, f"{timed} drops")
+    return 1 if failures else 0
+
+
 def check():
     stand = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else STAND
     row = case_kinds(stand)
@@ -369,7 +401,7 @@ def check():
 if __name__ == "__main__":
     SCRATCH.mkdir(parents=True, exist_ok=True)
     try:
-        sys.exit({"explore": explore, "check": check}[sys.argv[1]]())
+        sys.exit({"explore": explore, "check": check, "survey": survey}[sys.argv[1]]())
     finally:
-        if "--keep" not in sys.argv:
+        if "--keep" not in sys.argv and sys.argv[1] != "survey":
             shutil.rmtree(SCRATCH, ignore_errors=True)
