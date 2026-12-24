@@ -447,7 +447,18 @@ def main(argv):
             raise ValueError('--home-reason requires exactly one non-empty TEXT')
         home_reason = ' '.join(options[index + 1].split())
         options = options[:index] + options[index + 2:]
-    dry_run = '--dry-run' in options
+    # m7-gatevk20a: `--vk-kit NAME` stages the kept Vulkan kit NAME (tools/pc/vk_sdk.py keep; in game_data.STORE) into the
+    # job's folder, for `make pc-vk-compile` there (MML_VK_KIT_NAME, set by whoever names it: the name is part of the job's
+    # command, so a keyed submit is the same before and after a kit is published). The image route only.
+    vk_kit = None
+    if '--vk-kit' in options:
+        index = options.index('--vk-kit')
+        if options.count('--vk-kit') != 1 or index + 1 == len(options):
+            raise ValueError('--vk-kit requires exactly one NAME')
+        vk_kit = options[index + 1]
+        options = options[:index] + options[index + 2:]
+        if not re.fullmatch(r'tools-vkkit-[0-9a-f]{16}', vk_kit) or not (game_data.STORE / vk_kit).is_dir():
+            raise ValueError(f'--vk-kit {vk_kit}: no kept Vulkan kit of that name in {game_data.STORE}')
     options = [v for v in options if v != '--dry-run']
     code_only = '--code-only' in options
     options = [v for v in options if v != '--code-only']
@@ -483,6 +494,8 @@ def main(argv):
         raise ValueError('--code-portable requires run, without --code-only, --kind, --home-only or --servbot-snapshot')
     if home_reason is not None and (code_portable or code_only or kind is not None):
         raise ValueError('--home-reason is for the home route only (not --code-portable, --code-only or --kind)')
+    if vk_kit is not None and (code_portable or code_only or kind is not None or mode != 'run'):
+        raise ValueError('--vk-kit is for the image route only (run; not --code-portable, --code-only or --kind)')
     home_only = bool(home_options)
     if not home_only:
         rows, _ = farmfirst.classify(command, ROOT, include_fallbacks=False)
@@ -546,6 +559,7 @@ def main(argv):
               + ' home-only=' + ('yes' if home_only else 'no')
               + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')
               + (' rerun-failed=yes' if '--rerun-failed' in options else '')
+              + (f' vk-kit={vk_kit}' if vk_kit is not None else '')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else f' code-only verified {found[2]} snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' private image; verified disc and extract inputs' if private
@@ -573,7 +587,7 @@ def main(argv):
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     found = codesnap.resolve(sha, ROOT) if code_only else None
     return submit_image(sha, options, command, mode=mode, home_only=home_only, snap_env=snap_env,
-                        tip_submit=tip_submit, found=found, fallback=code_only and found is None)
+                        tip_submit=tip_submit, found=found, fallback=code_only and found is None, vk_kit=vk_kit)
 
 
 def dry_snapshot(sha):
@@ -638,8 +652,10 @@ def wait_script_input(sha, command):
 
 
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
-                 found=None, fallback=False, refs=()):
+                 found=None, fallback=False, refs=(), vk_kit=None):
     options = list(options)
+    if vk_kit is not None:      # m7-gatevk20a: the kept Vulkan kit, staged by name like the game inputs (main() checked it)
+        options += ['--input', str(game_data.STORE / vk_kit)]
     private = not home_only and found is None
     if fallback:
         # The game entry supplies extract but no graph. Keep caller argv separate from shell text.

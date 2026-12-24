@@ -20,7 +20,9 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
           `mergeloss --range BASE..REV` (without the merges the integration branch brought in), `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
           present at REV with pytest (a deleted test file is left out), the function tests' objects compiled (no link, no run) when the
-          range touches a file of FUNCTEST_INPUTS, and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
+          range touches a file of FUNCTEST_INPUTS, `vk compile` (`make pc-vk-compile`: the Vulkan renderer, its shaders and its
+          tests' C programs compiled with MML_VK=1, nothing run; m7-gatevk20a) when the range touches what that compiles
+          (vk_needed; in `final` too), and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
           ([C7]); -c 4 -m 12G -t 90m (40m timed out on a farm host once the plain route could leave home, m7-dualpath1).
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h as one home job; on the split route below their parts
           spread over the halves, m7-homeshrink1).
@@ -241,6 +243,48 @@ FUNCTEST_STEP = ("functest objects", f"{PY} tools/pc/functest_mjs.py --prepare-c
                  'xargs ninja -f build/pc/build.ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 40')
 
 
+# m7-gatevk20a: without MML_VK=1 the renderer's files are empty translation units and its tests are skipped, so no other check
+# compiles them (mml1-2.0 at e1ccf0837a held a test program that did not compile). `make pc-vk-compile` compiles the renderer,
+# its shaders and every C program of its tests with the test's own build function; it runs nothing and leaves build/pc as the
+# ordinary build (tools/pc/vk_compile.py). Only for a range that touches what it compiles; a tree that cannot be read: it runs.
+VK_STEP = ("vk compile", "make pc-vk-compile 2>&1 | tail -n 60")
+VK_KIT_RE = re.compile(r"\bMML_VK_KIT_NAME=(tools-vkkit-[0-9a-f]{16}) make pc-vk-compile\b")
+
+
+def vk_kit(rev, show=None, store=None):
+    """The kept Vulkan kit's name for REV's tools/tools.lock when the store holds it (tools/pc/vk_sdk.py keep; docs/mjs.md,
+    "The kept Vulkan kit"), else None: the job then downloads and builds the kit, or is red without a network."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import vk_sdk
+    text = (show or (lambda r: git("show", f"{r}:tools/tools.lock", check=False)))(rev)
+    if not text:
+        return None
+    try:
+        return vk_sdk.kept_in_store(text, store)
+    except vk_sdk.Problem as e:
+        print(f"gate: vk compile: no kept kit looked up ({e}); the job downloads and builds it", file=sys.stderr)
+        return None
+
+
+def vk_step(rev, kit=None):
+    """VK_STEP for REV, naming the kept kit when there is one: the name is in the job's script, so the plan's key and
+    run.py's `--vk-kit` (run_argv) follow it."""
+    name = (kit or vk_kit)(rev)
+    return (VK_STEP[0], f"MML_VK_KIT_NAME={name} {VK_STEP[1]}") if name else VK_STEP
+
+
+def vk_needed(files, base, rev, touched=None):
+    """True when the range's changed FILES can break what only the Vulkan build compiles (vk_compile.touched: the static
+    paths, or a program or test of the census at BASE or REV). Unsure (a revision that cannot be read) is True, and said."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import vk_compile
+    try:
+        return bool((touched or vk_compile.touched)(files, [r for r in (base, rev) if r], ROOT))
+    except vk_compile.Unsure as e:
+        print(f"gate: vk compile: cannot tell whether the range needs it ({e}); the step runs", file=sys.stderr)
+        return True
+
+
 def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
@@ -274,6 +318,8 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
         out.append(("pytest", pytest_cmd(tests)))
     if kind == "tip" and any(FUNCTEST_INPUTS.fullmatch(p) for p in files):      # a final gate runs the whole pc-test
         out.append(FUNCTEST_STEP)
+    if vk_needed(files, base, rev):                                             # tip and final: no suite builds with MML_VK=1
+        out.append(vk_step(rev))
     if any(p.startswith(("config/", "tests/")) for p in files):
         # m7-dualpath1fix1: the plain route places gates on farm hosts, where the selection outruns mergetests' own 1200 s
         # default (MJS 261214-013718-64458e on white-box cut it at the cap): the gate gives it MERGETESTS_CAP (inside the
@@ -516,6 +562,8 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=Fal
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
         ["--code-only"] if half == "suite" else ["--game-data"]
     extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
+    kit = VK_KIT_RE.search(body) if route == ["--game-data"] else None      # m7-gatevk20a: stage the kit the script names
+    extra += ["--vk-kit", kit.group(1)] if kit else []
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 

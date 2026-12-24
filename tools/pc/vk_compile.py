@@ -2,13 +2,15 @@
 """Compile everything only the Vulkan build compiles; run nothing (m7-gatevk20a; `make pc-vk-compile`, the gate's step `vk compile`).
 
     .venv/bin/python tools/pc/vk_compile.py [-j N] [--keep] [--list]
+    .venv/bin/python tools/pc/vk_compile.py --needed BASE TIP [TIP...]
 
 Without MML_VK=1 the files of src/pc/gpu/vk/ are empty translation units and every test that needs a Vulkan driver is
 skipped, so a merge could break the whole renderer and stay green (mml1-2.0 at e1ccf0837a: a test program that did not
 compile). This step needs no driver, no card and no disc data. In order:
 
   kit       the pinned kit (tools/pc/vk_sdk.py): the folder as it is when complete; else a kept kit (vk_sdk.py restore: the
-            folder MML_VK_KIT names, checked against the lock's pins and its own checksums); else download and build
+            folder MML_VK_KIT names, or $GAME_WORK/$MML_VK_KIT_NAME in a job that had it staged; checked against the
+            lock's pins and its own checksums); else download and build
             (`make pc-vk-sdk`). None of the three: FAIL in one sentence, never a skip.
   build     MML_VK=1 tools/pc/configure_pc.py, then ninja: build/pc/pc_game, pc_gpuvkcmp, libpcsdl.a, libpcrt.a and every
             shader header. Counted against the tree: each *.c of src/pc/gpu/vk/ and src/pc/gpuvk/ must be an input of what
@@ -30,6 +32,14 @@ compile). This step needs no driver, no card and no disc data. In order:
             configure_pc.py without MML_VK; what the step found built before is built again, what it made itself is removed.
             `--keep` leaves the Vulkan build.
 
+When the step is needed (the gate, tools/mjs/gate.py, and the merge check, tools/orch/mjs_checks.sh, ask; otherwise they
+have no such step and spend no time): a changed path of the range is one of
+  STATIC    src/pc/**, tools/pc/configure_pc.py, tools/pc/vk_*, tests/vk_*, the Makefile, tools/tools.lock
+  census    a program of the census or a test file whose build function the step calls, at either end of the range (so a
+            deleted program or test counts too). The census of a revision is taken from `git archive` of it.
+`--needed BASE TIP...` answers for a merge: per TIP, what either side changed since `git merge-base BASE TIP`. Exit 0 and the
+paths: needed; exit 10: not needed; a revision or tree that cannot be read: exit 2, and the callers then run the step.
+
 Every child process's exit status is collected. A status other than 0, a compiler nobody waited for, a test that failed
 before its build, a collection error, a missing log, a script whose function is not found: each is a FAIL line. Last line
 `vk-compile: PASS (...)`, exit 0; or `vk-compile: FAIL (N findings)`, exit 1; 2 on a usage error.
@@ -43,6 +53,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,7 +73,8 @@ EXEMPT_SOURCES = {
 PROGRAM = re.compile(r"tests/((?:pc|vk)_\w+\.c)\b")
 TEST_MARK = re.compile(r"\b(?:WITH_VULKAN|MML_VK_TEST)\b")
 MARK = re.compile(r'\bMML_VK\b|\bWITH_VULKAN\b|#\s*include\s*[<"][^>"\n]*(?:vulkan/|gpu_vk|vk_device|vk_backend|present\.h|video_vk)')
-KIT_ENV = "MML_VK_KIT"
+KIT_ENV = "MML_VK_KIT"              # a kept kit's folder
+KIT_NAME_ENV = "MML_VK_KIT_NAME"    # its name, staged into the job's folder $GAME_WORK
 # the shell scripts' own compile functions: (script, the lines that set what the function reads, the function, its call)
 SCRIPTS = (
     ("tools/pc/vk_scale.sh", (), "build_scale", "build_scale"),
@@ -141,6 +153,80 @@ def census(root=ROOT):
     return named, marked, missing
 
 
+# ---------------------------------------------------------------------------------------------------------------- needed
+
+STATIC = re.compile(r"src/pc/.+|tools/pc/configure_pc\.py|tools/pc/vk_[^/]+|tests/vk_[^/]+|Makefile|tools/tools\.lock")
+# the only other paths a census can name: a C program or header of tests/, a test file
+CANDIDATE = re.compile(r"tests/[^/]+\.(?:c|h|py)")
+ARCHIVED = ("tests", "tools/pc", "Makefile")
+
+
+class Unsure(Exception):
+    """A revision or tree that cannot be read: whoever asks runs the step."""
+
+
+def git_out(args, cwd=ROOT):
+    try:
+        p = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    except OSError as e:
+        raise Unsure(f"git could not be started ({e})")
+    if p.returncode != 0:
+        raise Unsure(f"git {' '.join(args[:3])} ended with exit status {p.returncode}: {p.stderr.strip()[:200]}")
+    return p.stdout
+
+
+def census_paths(root):
+    """Every path the census of the tree ROOT gives: its programs and the test files that build them."""
+    named, marked, _missing = census(root)
+    return set(named) | set(marked) | set(test_files(root))
+
+
+def census_at(rev, cwd=ROOT):
+    """census_paths of the revision REV, from `git archive` (both ends of the pipe have their status collected)."""
+    with tempfile.TemporaryDirectory(prefix="vk-census-") as tmp:
+        try:
+            archive = subprocess.Popen(["git", "archive", "--format=tar", rev, "--", *ARCHIVED], cwd=cwd, stdout=subprocess.PIPE,
+                                       stderr=subprocess.PIPE)
+            unpack = subprocess.run(["tar", "-x", "-C", tmp], stdin=archive.stdout, capture_output=True)
+            archive.stdout.close()
+            err = archive.stderr.read().decode(errors="replace")
+            status = archive.wait()
+        except OSError as e:
+            raise Unsure(f"git archive could not be started ({e})")
+        if status != 0 or unpack.returncode != 0:
+            raise Unsure(f"the tree of {rev} cannot be read (git archive {status}, tar {unpack.returncode}): {err.strip()[:200]}")
+        if not (Path(tmp) / "tests").is_dir():
+            raise Unsure(f"the tree of {rev} holds no tests/")
+        return census_paths(tmp)
+
+
+def touched(files, revs, cwd=ROOT, at=None):
+    """The paths of FILES that make the step needed (sorted; empty: not needed). REVS: the ends whose census counts; read
+    only when a path of FILES could be in one. Unsure when one cannot be read."""
+    files = sorted(set(files))
+    hits = {p for p in files if STATIC.fullmatch(p)}
+    maybe = [p for p in files if p not in hits and CANDIDATE.fullmatch(p)]
+    if maybe:
+        paths = set()
+        for rev in dict.fromkeys(revs):
+            paths |= (at or census_at)(rev, cwd)
+        hits |= {p for p in maybe if p in paths}
+    return sorted(hits)
+
+
+def needed_for_merge(base, tips, cwd=ROOT):
+    """touched() for a merge of TIPS onto BASE: per tip, what either side changed since the merge base."""
+    files, revs = set(), [base]
+    for tip in tips:
+        fork = git_out(["merge-base", base, tip], cwd).strip()
+        if not re.fullmatch(r"[0-9a-f]{40,64}", fork):
+            raise Unsure(f"no merge base of {base} and {tip}")
+        revs += [fork, tip]
+        for end in (base, tip):
+            files |= {p for p in git_out(["diff", "--no-renames", "--name-only", "-z", fork, end], cwd).split("\0") if p}
+    return touched(files, revs, cwd)
+
+
 # ------------------------------------------------------------------------------------------------------------------- kit
 
 def kit(findings, njobs, env=None):
@@ -157,6 +243,12 @@ def kit(findings, njobs, env=None):
         return dest
     tried = []
     kept = env.get(KIT_ENV)
+    if not kept and env.get(KIT_NAME_ENV):
+        # a gate or merge job: the submit helper staged the kept kit into the job's folder under its name (tools/mjs/run.py --vk-kit)
+        if vk_sdk.KEPT_NAME.fullmatch(env[KIT_NAME_ENV]) and env.get("GAME_WORK"):
+            kept = str(Path(env["GAME_WORK"]) / env[KIT_NAME_ENV])
+        else:
+            tried.append(f"{KIT_NAME_ENV}={env[KIT_NAME_ENV]} names no kept kit of this job (GAME_WORK={env.get('GAME_WORK', '')})")
     if kept:
         try:
             vk_sdk.restore(Path(kept), dest, entries)
@@ -164,8 +256,8 @@ def kit(findings, njobs, env=None):
             return dest
         except vk_sdk.Problem as e:
             tried.append(f"the kept kit {kept} was refused ({e})")
-    else:
-        tried.append(f"no kept kit ({KIT_ENV} is not set)")
+    elif not tried:
+        tried.append(f"no kept kit ({KIT_ENV} and {KIT_NAME_ENV} are not set)")
     start = time.monotonic()
     try:
         vk_sdk.fetch(dest, entries)
@@ -243,13 +335,13 @@ def read_log(path, findings):
     except (OSError, ValueError) as e:
         findings.add(f"programs: the compile log {path} cannot be read ({e})")
         return []
-    if not records or records[-1].get("kind") != "end":
-        findings.add(f"programs: the compile log {path} has no end record: pytest did not finish")
-        return []
     for r in records:
         if not isinstance(r, dict) or r.get("kind") not in ("compile", "variant", "other", "collect-error", "test-failed", "end"):
             findings.add(f"programs: a record of {path} is of no known kind: {str(r)[:200]}")
             return []
+    if not records or records[-1]["kind"] != "end":
+        findings.add(f"programs: the compile log {path} has no end record: pytest did not finish")
+        return []
     return records
 
 
@@ -261,7 +353,7 @@ def pytest_programs(findings, work, tests):
                PYTHONPATH=os.pathsep.join(filter(None, [str(ROOT / "tools/pc"), os.environ.get("PYTHONPATH")])))
     for name in ("MML_VK_VALIDATION", "MML_VK_LAYER", "MML_FSR"):
         env.pop(name, None)
-    argv = [PY, "-m", "pytest", "-q", "-p", "vk_compile_plugin", "-p", "no:cacheprovider", "-p", "no:randomly", "-n0",
+    argv = [PY, "-m", "pytest", "-q", "-p", "vk_compile_plugin", "-p", "no:cacheprovider", "-n0",
             "--basetemp", str(work / "tmp"), *tests]
     try:
         p = subprocess.run(argv, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -312,7 +404,8 @@ def script_programs(findings, sdk, root=ROOT):
             continue
         parts = [shell_assignment(text, v) for v in variables] + [shell_function(text, function)]
         if any(part is None for part in parts):
-            findings.add(f"programs: {script} has no `{function}() {{` function or no `{'=(, '.join(variables)}=(` line any more: "
+            lines = "".join(f" or no `{v}=(` line" for v in variables)
+            findings.add(f"programs: {script} has no `{function}() {{` function{lines} any more: "
                          f"tools/pc/vk_compile.py (SCRIPTS) takes its compile lines from them")
             continue
         body = "set -euo pipefail\nmkdir -p build\ncc() { echo \"vk-compile-cc: $*\"; command cc \"$@\"; }\n" \
@@ -420,7 +513,21 @@ def main(argv=None):
     ap.add_argument("-j", type=int, default=jobs.PC_JOBS, help=f"parallel jobs (at most {jobs.PC_JOBS})")
     ap.add_argument("--keep", action="store_true", help="leave build/pc as the Vulkan build (no restore)")
     ap.add_argument("--list", action="store_true", help="print the census of programs and stop")
+    ap.add_argument("--needed", nargs="+", metavar="REV", help="BASE TIP [TIP...]: is the step needed for this merge? (exit 0 / 10)")
     a = ap.parse_args(argv)
+    if a.needed:
+        if len(a.needed) < 2:
+            ap.error("--needed takes BASE and at least one TIP")
+        try:
+            hits = needed_for_merge(a.needed[0], a.needed[1:])
+        except Unsure as e:
+            say(f"needed: cannot tell ({e})")
+            return 2
+        if not hits:
+            say("needed: no (the range touches nothing the Vulkan build or its test programs compile)")
+            return 10
+        say(f"needed: yes ({len(hits)} paths: {', '.join(hits[:6])}{' ...' if len(hits) > 6 else ''})")
+        return 0
     njobs = max(1, min(a.j, jobs.PC_JOBS))
     start = time.monotonic()
     findings = Findings()

@@ -53,6 +53,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -92,9 +93,14 @@ class Problem(Exception):
         self.code = code
 
 
-def lock_entries(lock=LOCK):
-    """The `vk` entries of tools/tools.lock by name; both must be there and pinned."""
-    tools = {t["name"]: t for t in json.loads(Path(lock).read_text())["tools"] if t.get("optional") == GROUP}
+def lock_entries(lock=LOCK, text=None):
+    """The `vk` entries of tools/tools.lock by name; both must be there and pinned. TEXT: the lock's text instead of the file
+    (a revision's lock: `git show REV:tools/tools.lock`)."""
+    try:
+        tools = {t["name"]: t for t in json.loads(Path(lock).read_text() if text is None else text)["tools"]
+                 if t.get("optional") == GROUP}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        raise Problem(f"tools/tools.lock cannot be read ({e})", 2)
     for name in (HEADERS, GLSLANG):
         if name not in tools:
             raise Problem(f"tools/tools.lock has no {name!r} entry with \"optional\": \"{GROUP}\"", 2)
@@ -300,6 +306,17 @@ def missing(dest, entries):
 KEPT_PREFIX = "tools-vkkit-"       # `tools-*`: a name MJS keeps in the farm's cache (docs/mjs.md, "Data paths")
 KEPT_TREES = ("include", "licenses")
 KEPT_SUMS = "SHA256SUMS"
+# where the publisher puts a kept kit and the submit helpers look for it (tools/mjs/game_data.py's STORE: MJS stages a job's
+# inputs from there and keeps `tools-*` names in the farm's cache)
+KEPT_STORE = Path("/mjs/runs/mml-gamedata")
+KEPT_NAME = re.compile(r"tools-vkkit-[0-9a-f]{16}")
+
+
+def kept_in_store(lock_text, store=None):
+    """The name of the kept kit for the lock LOCK_TEXT when STORE holds it, else None (no kit kept for this pin). The job
+    that takes it checks it (check_kept); here only its presence is read. A lock that cannot be read raises Problem."""
+    name = kept_name(lock_entries(text=lock_text))
+    return name if (Path(KEPT_STORE if store is None else store) / name).is_dir() else None
 
 
 def kept_name(entries):
