@@ -901,7 +901,7 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
     monkeypatch.setattr(op, "ROOT", tmp_path)
     linked = []
     monkeypatch.setattr(op, "link", lambda build, out, mutant: linked.append(1) or program)
-    table(tmp_path, monkeypatch, [row])
+    table(tmp_path, monkeypatch, sorted({"g.a", row}))
     assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends
     said = capsys.readouterr()
     assert says in said.err and (not ends or said.err.count("\n") == 1), said
