@@ -63,7 +63,7 @@ def summarize(text, target, end):
         misses = Counter()
         for f in fields[14:]:
             k, v = map(int, f.split("="))
-            if k in misses or v <= 0 or k not in {0, *range(1, 8), *range(11, 27), *range(42, 47)}:
+            if k in misses or v <= 0 or k not in {0, *range(1, 9), *range(11, 27), *range(42, 47)}:
                 raise ValueError(row)
             misses[k] = v
         if (not math.isfinite(worst) or worst != 0 or bool(found) != (line > 0)
@@ -85,6 +85,8 @@ def summarize(text, target, end):
             g[5] = (worst, frame, line)
     if last != end:
         raise ValueError(f"incomplete history {last} vs {end}")
+    # Bucket zero counts resolved, unverified corners without an old link.
+    print("resolved, unverified", sum(g[4][0] for g in groups.values()))
     print("target", target, "peak", peak, "by scene", groups, flush=True)
     if not groups or not any(g[2] for g in groups.values()):
         raise ValueError("no camera twin")

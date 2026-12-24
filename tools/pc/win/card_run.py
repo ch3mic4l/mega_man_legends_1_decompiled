@@ -13,7 +13,18 @@ import os
 import shlex
 import subprocess
 from pathlib import Path
+import sys
+
 import run_remote as rr
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from game_run import card20_name
+
+SAVE_END = 8192 + 0x1F00    # the one save is the card's first data block; its last 256 bytes hold 2.0's own record (card20.h)
+
+
+def without_record(card):
+    return card[:SAVE_END] + card[2 * 8192:]
 
 
 def main():
@@ -79,12 +90,21 @@ def main():
         print(f'{label} save: {len(data)} bytes SHA256 {hashlib.sha256(data).hexdigest()}', flush=True)
     if win != lin or len(win) != 131072:
         raise RuntimeError('saved images differ')
+    # Continue plays, and could change, the 2.0 card beside the one it is given: that is the file to look at
+    card20, local_card20 = card20_name(card), Path(card20_name(local_card))
+    if local_card20.exists():
+        raise RuntimeError(f'remove task-owned previous run {local_card20} before rerunning')
     continued = out / 'windows-continued.mcd'
     run(prefix + ' '.join(common + ['--chd', 'disks/MEGAMAN_LEGENDS.chd'] + cont), 'win-continue.log',
         home_only=True, inputs={card: win_card, 'config/pc_play_attack_card.press': rr.ROOT / 'config/pc_play_attack_card.press'},
-        outputs={card: continued})
+        outputs={card20: continued})
     linux(cont, 'linux-continue.log')
-    if continued.read_bytes() != win or local_card.read_bytes() != lin:
+    if not local_card20.is_file():
+        raise RuntimeError(f'Linux Continue wrote no 2.0 card {local_card20}')
+    played = [continued.read_bytes(), local_card20.read_bytes()]
+    if played[0] != played[1]:
+        raise RuntimeError('2.0 cards differ after Continue')
+    if len(played[0]) != 131072 or without_record(played[0]) != without_record(win) or local_card.read_bytes() != lin:
         raise RuntimeError('Continue unexpectedly changed image')
     # Assert the game's loaded stage/area from the ordinary trace, on both hosts.
     for platform in ['win', 'linux']:

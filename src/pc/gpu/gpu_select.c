@@ -22,6 +22,7 @@
 
 #include "gpu_classic.h"
 #include "gpu_soft.h"
+#include "vk/framelist.h"
 #include "vk/vk_backend.h"
 
 #define VW 1024u
@@ -111,6 +112,18 @@ static struct {
     u32 call_patches;       /* shadow mode: the listener's writes the call under way got */
     int up_cmp;             /* shadow mode: uploads of the Vulkan GPU's own became complete in this compared call (up_cmp_box) */
     Box up_cmp_box;
+    int fl_on;              /* the frame lists are kept (vk/framelist.h; gpu_select_framelist) */
+    u32 fl_every;           /* not 0: every fl_every-th list is drawn again at its flip and compared with the direct run */
+    const u32 *fl_source;   /* the words of the ordering-table packet the call in hand came in, or NULL */
+    u32 fl_flips;           /* flips met since the keeping began */
+    int fl_have;            /* fl_begin holds the VRAM the current list began on */
+    GpuSelectListCheck fl;
+    GpuSelectPolygonFn watch_fn;    /* gpu_select_watch_polygons: NULL (the default), nobody is told */
+    void *watch_user;
+    const u32 *watch_source;        /* the words of the ordering-table packet the call in hand came in, or NULL (a libgpu call) */
+    int watch_live;                 /* the call in hand is the game's input (not a frame list drawn again) */
+    GpuSelectExactFn exact_fn;      /* gpu_select_draw_exact: NULL (the default), nobody is asked */
+    void *exact_user;
     GpuSelectStats stats;
     Row rows[256][SCOPE_COUNT];
 } s;
@@ -125,7 +138,11 @@ static Patch patches[PATCHES];
 static u32 diff_at[VRAM_PIXELS];        /* compare: the differing pixels of the box, as indices into it (row by row) */
 static u8 diff_near[VRAM_PIXELS];       /* judge: by differing pixel, 1: near */
 static u8 covered[VRAM_PIXELS];         /* judge: by pixel of the box, 1: the polygon covers it */
-static u32 up_words[VRAM_PIXELS / 2];   /* an upload's data words at their own place: word i holds the pixels 2i and 2i + 1 */
+static u32 up_store[2][VRAM_PIXELS / 2];
+static u32 *up_words = up_store[0];     /* an upload's data words at their own place: word i holds the pixels 2i and 2i + 1 (the
+                                         * second store: a frame list drawn again while an upload waits, gpu_select_framelist_check) */
+static u16 fl_begin[VRAM_PIXELS];       /* the frame-list check: the VRAM when the current list began, and when it ended */
+static u16 fl_end[VRAM_PIXELS];
 
 /* The journal (GPU_SELECT_VULKAN): every GP0 call and GP1 word since `mirror` was last read back, in order, each behind a head
  * word (the count; JOURNAL_GP1 set for a GP1 word), and the software GPU's state at that moment. A full journal reads the picture
@@ -748,6 +765,21 @@ int gpu_select_read_rect(u32 x, u32 y, u32 w, u32 h, u16 *out) {
 static void journal_patch(u32 x, u32 y, u32 w, u32 h, const u16 *in);
 static int failed(void);
 
+/* A listener's pixels in the kept frame list, at the place where the Vulkan VRAM gets them: they are no input of the game, but a
+ * list drawn again without them is not the direct run. An upload that sets and heeds no mask bit, as gpu_select_write_rect does. */
+static void list_pixels(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
+    static const u32 plain[6] = {0xE1000000u, 0xE2000000u, 0xE3000000u, 0xE4000000u, 0xE5000000u, 0xE6000000u};
+    static u32 packed[VRAM_PIXELS / 2];
+    u32 n = (w * h + 1u) / 2u;
+
+    if (!s.fl_on) {
+        return;
+    }
+    packed[n - 1u] = 0;
+    memcpy(packed, in, w * h * sizeof(u16));
+    framelist_upload(plain, x, y, w, h, 0, packed, n);
+}
+
 /* shadow mode, the Vulkan side of a call (vk_feed) at the word `at`: the pixels a listener wrote while the software GPU stood
  * there go to the Vulkan VRAM now, with the values it wrote: before the command at `at` (`after` 0: the software GPU's watch is
  * told before the command's pixels are stored), or behind the upload data taken from `at` that completed the upload (`after` 1).
@@ -760,6 +792,7 @@ static void patch_apply(u32 at, int after) {
 
         if (p->box.w != 0 && p->at == at && p->after == after) {
             (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
+            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
             p->box.w = 0;
         }
     }
@@ -775,11 +808,13 @@ static void patch_rest(void) {
 
         if (p->box.w != 0) {
             (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
+            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);
             late++;
         }
     }
     if (s.patch_lost) {
         (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());
+        list_pixels(0, 0, VW, VH, gpu_soft_vram());
         late++;
     }
     s.stats.patches_late += late;
@@ -798,6 +833,7 @@ int gpu_select_write_rect(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
     if (s.mode == GPU_SELECT_SHADOW) {
         if (!s.soft_part) {
             (void)vkback_write(x, y, w, h, in);
+            list_pixels(x, y, w, h, in);
             if (!s.in_call) {
                 (void)failed();
             }
@@ -823,6 +859,7 @@ int gpu_select_write_rect(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
             gpu_soft_write_vram(x, y, w, h, in);
         }
         (void)vkback_write(x, y, w, h, in);
+        list_pixels(x, y, w, h, in);
         s.mirror_fresh = 0;
         journal_patch(x, y, w, h, in);
         if (!s.in_call) {
@@ -861,14 +898,15 @@ static void listen_sink(const u32 *words, u32 count, void *user) {
     }
 }
 
-/* the walker's sink as the mode and the listener ask for it (after gpu_select_install) */
+/* the walker's sink as the mode, the packet listener and the polygon watcher ask for it (after gpu_select_install): the software
+ * GPU's own when it draws alone and nobody listens or watches, exactly as without this file */
 static void sink_place(void) {
     if (!s.installed) {
         return;
     }
     if (s.packet_before != NULL || s.packet_after != NULL) {
         gpu_set_prim_sink(listen_sink, NULL);
-    } else if (s.mode == GPU_SELECT_SOFT) {
+    } else if (s.mode == GPU_SELECT_SOFT && s.watch_fn == NULL) {
         gpu_soft_install();
     } else {
         gpu_set_prim_sink(select_sink, NULL);
@@ -1022,6 +1060,9 @@ static void fall_back(void) {
     s.patch_px_used = 0;
     s.patch_lost = 0;
     s.stats.fallbacks++;
+    if (s.fl_on) {
+        framelist_drop();
+    }
     stop_vulkan();
     sink_place();
     watch_place();
@@ -1423,17 +1464,40 @@ static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoft
     return found;
 }
 
+/* The watcher's side of one GP0 call while the software GPU draws alone (gpu_select_watch_polygons): the call's polygons, found as
+ * the software GPU is about to find them (the upload it waits in, if any, takes its data words first; a command that runs past
+ * the call ends it). Reads only. */
+static void watch_feed(const u32 *words, u32 count, const u32 *source) {
+    GpuSoftXfer up;
+    u32 record[4];
+    u32 i, n;
+
+    gpu_soft_xfers(&up, NULL);
+    i = up_left(&up) < count ? up_left(&up) : count;
+    while (i < count && (n = command_words(words + i, count - i)) != 0) {
+        u32 group = words[i] >> 29;
+
+        if (group == 1) {
+            s.watch_fn(s.watch_user, source != NULL ? source + i : NULL, words + i, n, record);
+        } else if (group == 5) {
+            u32 data = (xfer_w(words[i + 2]) * xfer_h(words[i + 2]) + 1u) / 2u;
+
+            n += data < count - i - n ? data : count - i - n;
+        }
+        i += n;
+    }
+}
+
 /* The Vulkan side of one GP0 call the software GPU has taken (or, in shadow mode, drawn): its commands one by one, from the
  * environment `env0` and the upload `up0` the software GPU held before the call. A copy is done here. A read is the software GPU's
  * (gpu_select_gpuread). An upload's data is kept in up_words and, complete, written here under the mask rules; in shadow mode an
  * upload whose command word the Vulkan GPU got is the Vulkan GPU's own work beside that (it is one of the things compared).
  * Returns the commands it met. */
-static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u32 *env0) {
+static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
     GpuSoftXfer up = *up0;
-    u32 env[6];
+    u32 *env = env0;        /* stepped in place: the caller's state is the state after these words */
     u32 i = 0, executed = 0;
 
-    memcpy(env, env0, sizeof(env));
     while (i < count) {
         u32 cmd, n, group;
 
@@ -1445,6 +1509,9 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
             }
             n = up_left(&up) < count - i ? up_left(&up) : count - i;
             up_keep(up.idx / 2u, words + i, n);
+            if (s.fl_on) {
+                framelist_upload(env, up.x, up.y, up.w, up.h, up.idx, words + i, n);
+            }
             if (own) {
                 vkback_gp0(words + i, n);
                 s.xfer_left -= n;
@@ -1505,6 +1572,27 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
             patch_apply(i, 0);
         }
         watch_command(words + i, n, env);
+        /* kept behind what a listener has just written: those pixels were there before the command's (list_pixels) */
+        if (s.fl_on) {
+            framelist_command(env, words + i, n, s.fl_source != NULL ? s.fl_source + i : NULL);
+        }
+        if (s.watch_live && group == 1) {
+            /* the polygon's ids (plan row P2) go into its entry, when the list kept one; the drawing task (P3) takes them here too */
+            FrameListEntry *e = s.fl_on ? framelist_last() : NULL;
+            u32 record[4] = {0, 0, 0, 0};
+
+            s.watch_fn(s.watch_user, s.watch_source != NULL ? s.watch_source + i : NULL, words + i, n, record);
+            if (e != NULL) {
+                memcpy(e->record, record, sizeof(record));
+            }
+            if (s.exact_fn != NULL && s.mode == GPU_SELECT_VULKAN) {    /* plan row P3: this one polygon's exact corners */
+                GpuVkCorner at[4];
+
+                if (s.exact_fn(s.exact_user, words + i, n, record, at)) {
+                    vkback_exact((words[i] & 0x08000000u) != 0 ? 4u : 3u, at);
+                }
+            }
+        }
         if (group == 4) {
             s.stats.copies++;
             vk_copy(words + i, env);
@@ -1538,6 +1626,7 @@ static u32 vk_feed(const u32 *words, u32 count, const GpuSoftXfer *up0, const u3
         patch_rest();
     }
     s.mirror_fresh = 0;
+    *up0 = up;
     return executed;
 }
 
@@ -1571,6 +1660,9 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
     u32 cmd = 0, executed = 0;
     int scope = SCOPE_IN, have = 0, whole = 0;
 
+    if (s.fl_on) {
+        s.fl_source = from_ot ? words : NULL;
+    }
     gpu_soft_xfers(&up, NULL);
     env_now(env);
     s.in_call = 1;
@@ -1596,7 +1688,10 @@ static u32 shadow_call(const u32 *words, u32 count, int from_ot) {
         executed = gpu_soft_gp0(words, count);
     }
     s.soft_part = 0;
+    s.watch_source = from_ot ? words : NULL;
+    s.watch_live = s.watch_fn != NULL;
     (void)vk_feed(words, count, &up, env);
+    s.watch_live = 0;
     if (s.up_cmp) {
         compare(&s.up_cmp_box, 0xA0, SCOPE_IN, NULL, NULL);
     }
@@ -1619,11 +1714,17 @@ static u32 vulkan_call(const u32 *words, u32 count, int from_ot) {
 
     journal_add(0, words, count);
     if (s.mode != GPU_SELECT_VULKAN) {      /* the journal's readback found a failure: the software GPU draws again */
+        if (s.watch_fn != NULL) {
+            watch_feed(words, count, from_ot ? words : NULL);
+        }
         if (from_ot) {
             gpu_soft_sink(words, count, NULL);
             return 0;
         }
         return gpu_soft_gp0(words, count);
+    }
+    if (s.fl_on) {
+        s.fl_source = from_ot ? words : NULL;
     }
     gpu_soft_xfers(&up, NULL);
     env_now(env);
@@ -1633,7 +1734,10 @@ static u32 vulkan_call(const u32 *words, u32 count, int from_ot) {
         executed = gpu_soft_gp0(words, count);
     }
     s.in_call = 1;
+    s.watch_source = from_ot ? words : NULL;
+    s.watch_live = s.watch_fn != NULL;
     (void)vk_feed(words, count, &up, env);
+    s.watch_live = 0;
     s.in_call = 0;
     s.call_pos = ~0u;
     if (s.j_big) {
@@ -1644,9 +1748,23 @@ static u32 vulkan_call(const u32 *words, u32 count, int from_ot) {
     return executed;
 }
 
+void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) {
+    s.exact_fn = fn;
+    s.exact_user = fn != NULL ? user : NULL;
+}
+
+void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user) {
+    s.watch_fn = fn;
+    s.watch_user = fn != NULL ? user : NULL;
+    sink_place();
+}
+
 static void select_sink(const u32 *words, u32 count, void *user) {
     (void)user;
-    if (s.mode == GPU_SELECT_SOFT) {    /* under a packet listener (listen_sink) */
+    if (s.mode == GPU_SELECT_SOFT) {    /* under a packet listener (listen_sink) or with a watcher */
+        if (s.watch_fn != NULL) {
+            watch_feed(words, count, words);
+        }
         gpu_soft_sink(words, count, NULL);
     } else if (s.mode == GPU_SELECT_SHADOW) {
         (void)shadow_call(words, count, 1);
@@ -1655,10 +1773,185 @@ static void select_sink(const u32 *words, u32 count, void *user) {
     }
 }
 
+/* ---- the frame lists (vk/framelist.h; renderer-plan.md, row V10) ------------------------------------------------------------ */
+
+/* the receiver of a list drawn again on the Vulkan GPU: vk_feed, from a transfer state and an environment of its own */
+static struct {
+    GpuSoftXfer up;
+    u32 env[6];
+} redraw;
+
+static void redraw_vulkan(void *user, const u32 *words, u32 count) {
+    (void)user;
+    (void)vk_feed(words, count, &redraw.up, redraw.env);
+}
+
+static void redraw_soft(void *user, const u32 *words, u32 count) {
+    (void)user;
+    (void)gpu_soft_gp0(words, count);
+}
+
+int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 *bad_x, u32 *bad_y) {
+    static u16 now[VRAM_PIXELS];
+    static u16 got_vk[VRAM_PIXELS];
+    static Row rows[256][SCOPE_COUNT];
+    const FrameListInfo *info = framelist_info(which);
+    const u16 *got;
+    GpuSelectWatch watch = s.watch;
+    int on = s.fl_on, sent, result = 0;
+    u32 i;
+
+    if (s.mode == GPU_SELECT_SOFT || info->state == FRAMELIST_NONE || !info->replayable) {
+        return -1;
+    }
+    if (s.mode == GPU_SELECT_SHADOW && s.soft_holds != 0) {     /* a recorder would take the commands drawn again for the game's */
+        return -1;
+    }
+    got = gpu_select_vram();
+    if (s.mode == GPU_SELECT_SOFT) {
+        return -1;
+    }
+    memcpy(now, got, sizeof(now));
+    s.fl_on = 0;        /* what is drawn again is not kept again, */
+    s.watch = NULL;     /* and no listener hears it a second time */
+    if (s.mode == GPU_SELECT_SHADOW) {
+        GpuSoftState state;
+
+        gpu_soft_state_get(&state);
+        gpu_soft_set_quiet(1);
+        gpu_soft_gp1(0x01u << 24);      /* the receiver has no transfer pending */
+        gpu_soft_write_vram(0, 0, VW, VH, begin);
+        sent = framelist_replay(which, redraw_soft, NULL, NULL);
+        got = gpu_soft_vram();
+        for (i = 0; i < VRAM_PIXELS && got[i] == end[i]; i++) {
+        }
+        gpu_soft_write_vram(0, 0, VW, VH, now);
+        gpu_soft_set_quiet(0);
+        gpu_soft_state_set(&state);
+    } else {
+        GpuSelectStats stats = s.stats;
+        int up_live = s.up_live;
+        u32 up_first = s.up_first, up_end = s.up_end, call_pos = s.call_pos;
+        u32 env[6];
+        int ok;
+
+        memcpy(rows, s.rows, sizeof(rows));
+        up_words = up_store[1];
+        s.up_live = 0;
+        memset(&redraw, 0, sizeof(redraw));
+        ok = vkback_write(0, 0, VW, VH, begin);
+        sent = framelist_replay(which, redraw_vulkan, NULL, NULL);
+        ok = ok && vkback_read(0, 0, VW, VH, got_vk);
+        for (i = 0; i < VRAM_PIXELS && got_vk[i] == end[i]; i++) {
+        }
+        env_now(env);
+        ok = vkback_write(0, 0, VW, VH, now) && ok;
+        ok = vkback_gp0(env, 6) == 6 && ok;
+        up_words = up_store[0];
+        s.up_live = up_live;
+        s.up_first = up_first;
+        s.up_end = up_end;
+        s.call_pos = call_pos;
+        s.stats = stats;
+        memcpy(s.rows, rows, sizeof(rows));
+        s.mirror_fresh = 1;     /* `mirror` is `now`, and so is the Vulkan VRAM again */
+        s.watch = watch;
+        if (!ok || failed()) {
+            result = -1;
+        }
+    }
+    s.watch = watch;
+    s.fl_on = on;
+    if (result != 0 || sent < 0) {
+        return -1;
+    }
+    if (i < VRAM_PIXELS) {
+        if (bad_x != NULL) {
+            *bad_x = i % VW;
+        }
+        if (bad_y != NULL) {
+            *bad_y = i / VW;
+        }
+        return 1;
+    }
+    return 0;
+}
+
+/* the keeping begins (again) in the middle of a frame: a partial list, not checked at its flip */
+static void list_begin(void) {
+    framelist_begin();
+    s.fl_flips = 0;
+    s.fl_have = 0;
+}
+
+/* a GP1(05h) word while the lists are kept: the check of the list that ends here, then the flip */
+static void list_flip(u32 word) {
+    s.fl_flips++;
+    if (s.fl_every != 0) {
+        int due = s.fl_have, next = (s.fl_flips + 1u) % s.fl_every == 0;
+
+        if (due || next) {
+            const u16 *v = gpu_select_vram();
+
+            if (s.mode == GPU_SELECT_SOFT) {    /* the readback found a failure: the lists are gone */
+                return;
+            }
+            memcpy(fl_end, v, sizeof(fl_end));
+        }
+        if (due) {
+            const FrameListInfo *info = framelist_info(0);
+            u32 x = 0, y = 0;
+            int r = info->replayable ? gpu_select_framelist_check(0, fl_begin, fl_end, &x, &y) : -2;
+
+            s.fl.checked += r == 0 || r == 1;
+            s.fl.differing += r == 1;
+            s.fl.not_replayable += r == -2;
+            s.fl.unsure += r == -1;
+            if (r == 1 && s.fl.differing <= 5) {
+                fprintf(stderr, "gpu_select: frame list: list %u (%u entries, %u words) drawn again differs from the direct run, first at "
+                        "(%u, %u)\n", info->number, info->entries, info->words, x, y);
+            }
+            if (s.mode == GPU_SELECT_SOFT) {
+                return;
+            }
+        }
+        if (next) {
+            memcpy(fl_begin, fl_end, sizeof(fl_begin));
+        }
+        s.fl_have = next;
+    }
+    framelist_flip(word);
+}
+
+void gpu_select_framelist(int on, u32 check_every) {
+    if (!on && !s.fl_on) {
+        return;
+    }
+    s.fl_on = on != 0;
+    s.fl_every = on ? check_every : 0u;
+    s.fl_have = 0;
+    if (!on) {
+        framelist_drop();
+    } else if (s.mode != GPU_SELECT_SOFT) {
+        list_begin();
+    }
+}
+
+int gpu_select_framelist_on(void) {
+    return s.fl_on;
+}
+
+void gpu_select_framelist_checks(GpuSelectListCheck *out) {
+    *out = s.fl;
+}
+
 /* ---- the ports ------------------------------------------------------------------------------------------------------------- */
 
 u32 gpu_select_gp0(const u32 *words, u32 count) {
     if (s.mode == GPU_SELECT_SOFT) {
+        if (s.watch_fn != NULL) {
+            watch_feed(words, count, NULL);
+        }
         return gpu_soft_gp0(words, count);
     }
     if (s.mode == GPU_SELECT_SHADOW) {
@@ -1668,25 +1961,40 @@ u32 gpu_select_gp0(const u32 *words, u32 count) {
 }
 
 void gpu_select_gp1(u32 word) {
-    u32 cmd;
+    GpuSoftXfer up = {0, 0, 0, 0, 0, 0};
+    u32 env[6] = {0, 0, 0, 0, 0, 0};
+    u32 cmd = (word >> 24) & 0x3Fu;
 
     up_cancel(word);
     if (s.mode == GPU_SELECT_VULKAN) {
         journal_add(JOURNAL_GP1, &word, 1);
     }
+    if (s.mode != GPU_SELECT_SOFT) {
+        gpu_soft_xfers(&up, NULL);
+        env_now(env);
+    }
     gpu_soft_gp1(word);
     if (s.mode == GPU_SELECT_SOFT) {
         return;
     }
-    cmd = (word >> 24) & 0x3Fu;
     vkback_gp1(word);
     if (cmd == 0x00 || cmd == 0x01) {       /* the software GPU has dropped its transfers: the data kept for one goes too */
+        if (up.active && s.up_live) {       /* the pixels that had arrived stay drawn, as in the software GPU's VRAM (m7-framelist20a) */
+            up_apply(&up, up.idx, env[5], NULL);
+            s.mirror_fresh = 0;
+        }
         s.xfer_left = 0;
         s.up_live = 0;
     } else if (cmd == 0x05) {
         s.stats.frames++;
         if (failed()) {
             return;
+        }
+        if (s.fl_on) {
+            list_flip(word);
+            if (s.mode == GPU_SELECT_SOFT) {
+                return;
+            }
         }
         if (s.mode == GPU_SELECT_SHADOW) {
             int was = s.comparing;
@@ -1845,6 +2153,9 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         s.n_patch = 0;
         s.patch_px_used = 0;
         s.patch_lost = 0;
+        if (s.fl_on) {
+            framelist_drop();
+        }
         stop_vulkan();
         sink_place();
         watch_place();
@@ -1892,6 +2203,9 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
     s.every = every != 0 ? every : 30u;
     s.comparing = 0;
     s.call_pos = ~0u;
+    if (s.fl_on) {      /* another renderer's pixels from here: the lists begin again */
+        list_begin();
+    }
     sink_place();
     watch_place();
     if (!s.reported) {
@@ -1921,6 +2235,9 @@ void gpu_select_reset(void) {
         memset(mirror, 0, sizeof(mirror));
         s.mirror_fresh = 1;
         journal_start();
+    }
+    if (s.fl_on) {      /* a cleared VRAM is no entry of a list */
+        list_begin();
     }
     (void)failed();
 }
@@ -2027,6 +2344,18 @@ u32 gpu_select_report(FILE *out) {
         }
     }
     s.stats.rows_outside = bad;
+    if (s.fl_on) {
+        FrameListStats fs;
+
+        framelist_stats(&fs);
+        fprintf(out, "gpu_select: frame list: lists=%u ended whole=%u partial=%u not replayable=%u; largest list: %u entries, %u words "
+                "(%u without upload data); ceiling: %u entries, %u words\n", fs.lists, fs.whole, fs.partial, fs.not_replayable,
+                fs.max_entries, fs.max_words, fs.max_draw_words, FRAMELIST_MAX_ENTRIES, FRAMELIST_MAX_WORDS);
+        if (s.fl_every != 0) {
+            fprintf(out, "gpu_select: frame list: drawn again every %u: checked=%u differing=%u not replayable=%u unsure=%u\n", s.fl_every,
+                    s.fl.checked, s.fl.differing, s.fl.not_replayable, s.fl.unsure);
+        }
+    }
     s.stats.rows_unjudged = open;
     open += s.stats.pixels_stray != 0;
     open += s.stats.patches_late != 0;

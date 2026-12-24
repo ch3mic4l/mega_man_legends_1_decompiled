@@ -3,6 +3,7 @@
 #include "vk_backend.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "gpu_vk.h"
 
@@ -37,6 +38,22 @@ void vkback_reset(void) {
 
 u32 vkback_gp0(const u32 *words, u32 count) {
     return injected != NULL ? 0 : gpu_vk_gp0(words, count);
+}
+
+void vkback_exact(u32 corners, const GpuVkCorner *at) {
+    if (injected == NULL) {
+        gpu_vk_exact(corners, at);
+    }
+}
+
+void vkback_exact_counts(u32 out[3]) {
+    GpuVkStats stats;
+
+    memset(&stats, 0, sizeof(stats));
+    gpu_vk_stats(&stats);
+    out[0] = stats.exact;
+    out[1] = stats.exact_wrapped;
+    out[2] = stats.exact_refused;
 }
 
 void vkback_gp1(u32 word) {
@@ -89,6 +106,15 @@ u32 vkback_gp0(const u32 *words, u32 count) {
     (void)words;
     (void)count;
     return 0;
+}
+
+void vkback_exact(u32 corners, const GpuVkCorner *at) {
+    (void)corners;
+    (void)at;
+}
+
+void vkback_exact_counts(u32 out[3]) {
+    out[0] = out[1] = out[2] = 0;
 }
 
 void vkback_gp1(u32 word) {

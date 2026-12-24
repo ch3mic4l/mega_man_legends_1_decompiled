@@ -48,6 +48,166 @@ LAYER_FILES = {"binutils": {"bin/ninja": "ninja", "bin/make": "make"}, "python":
 
 
 @pytest.fixture
+def pin(tmp_path, monkeypatch):
+    source = tmp_path / "dependency"
+    git(tmp_path, "init", "-q", source)
+    for value in ("old", "new"):
+        (source / "value").write_text(value)
+        git(source, "add", "value")
+        git(source, "commit", "-qm", value)
+    share = tmp_path / "share"
+    monkeypatch.setattr(runner, "SHARE", share)
+    return source, share / "mml-submodules/tool.git", git(source, "rev-parse", "HEAD")
+
+
+def test_pin_reuse(pin, monkeypatch):
+    source, target, sha = pin
+    git(source, "clone", "-q", "--bare", source, target)
+    git(target, "update-ref", "refs/mjs/legacy", sha)
+    before = git(target, "for-each-ref", "--format=%(refname) %(objectname)").splitlines()
+    tag = "refs/tags/pin-" + sha
+    runner.publish_all([pin], "refs/mjs/one")
+    assert git(target, "for-each-ref", "--format=%(refname) %(objectname)").splitlines() == before + [f"{tag} {sha}"]
+    git(target, "pack-refs", "--all")
+    old = git(source, "rev-parse", "HEAD^")
+    runner.publish_all([(source, target, old)], "refs/mjs/two")
+    other = target.with_name("other.git")
+    runner.publish_all([(source, other, sha)], "refs/mjs/three")
+    assert git(other, "rev-parse", tag) == sha
+    assert git(target, "rev-parse", "refs/tags/pin-" + old) == old
+    real = subprocess.run
+
+    def reads(cmd, **kwargs):
+        assert "for-each-ref" in cmd or "rev-list" in cmd
+        return real(cmd, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", reads)
+    assert runner.publish_all([pin], "refs/mjs/four", audit=False) == 0
+
+
+@pytest.mark.parametrize("warm", [False, True])
+def test_pin_race(pin, monkeypatch, warm):
+    from concurrent.futures import ThreadPoolExecutor
+    source, target, sha = pin
+    if warm:
+        git(source, "clone", "-q", "--bare", source, target)
+    barrier = threading.Barrier(2, timeout=20)
+    original, real, writes = runner.published, subprocess.run, []
+
+    def together(*args):
+        ready = original(*args)
+        barrier.wait()
+        return ready
+
+    def track(cmd, **kwargs):
+        if "push" in cmd or "update-ref" in cmd:
+            writes.append("push" if "push" in cmd else "update-ref")
+        return real(cmd, **kwargs)
+
+    monkeypatch.setattr(runner, "published", together)
+    monkeypatch.setattr(subprocess, "run", track)
+    with ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(lambda n: runner.publish_all([pin], f"refs/mjs/{n}"), range(2))) == [1, 1]
+    assert writes == ["update-ref" if warm else "push"]
+    assert git(target, "tag") == "pin-" + sha
+    assert git(target, "show", f"refs/tags/pin-{sha}:value") == "new"
+
+
+@pytest.mark.parametrize("incomplete", [False, True])
+def test_pin_damaged_ancestor(pin, monkeypatch, incomplete):
+    source, target, sha = pin
+    git(source, "init", "--bare", "-q", target)
+    git(source, "push", "-q", target, "HEAD^:refs/mjs/legacy")
+    blob = git(source, "rev-parse", "HEAD^:value")
+    (target / "objects" / blob[:2] / blob[2:]).unlink()
+    if incomplete:
+        real = subprocess.run
+
+        def skip_transfer(cmd, **kwargs):
+            if "fetch" in cmd:
+                return subprocess.CompletedProcess(cmd, 0)
+            return real(cmd, **kwargs)
+
+        monkeypatch.setattr(subprocess, "run", skip_transfer)
+        with pytest.raises(subprocess.CalledProcessError):
+            runner.publish_all([pin], "refs/mjs/failed")
+        assert git(target, "tag") == ""
+    else:
+        runner.publish_all([pin], "refs/mjs/repaired")
+        assert git(target, "show", "refs/tags/pin-" + sha + "^:value") == "old"
+        assert git(target, "show", "refs/mjs/legacy:value") == "old"
+
+
+def test_pin_noncommit(pin):
+    source, target, _ = pin
+    git(source, "clone", "-q", "--bare", source, target)
+    blob = git(source, "rev-parse", "HEAD:value")
+    with pytest.raises(ValueError, match="unexpected pin object"):
+        runner.publish_all([(source, target, blob)], "refs/mjs/blob")
+    assert git(target, "tag") == ""
+
+
+def test_pin_shallow(pin, tmp_path):
+    source, target, sha = pin
+    shallow = tmp_path / "shallow"
+    git(source, "clone", "-q", "--depth=1", source.as_uri(), shallow)
+    runner.publish_all([(shallow, target, sha)], "refs/mjs/shallow")
+    assert git(target, "rev-parse", "--is-shallow-repository") == "true"
+    assert git(target, "show", f"refs/tags/pin-{sha}:value") == "new"
+
+
+@pytest.mark.parametrize("damage", ["wrong", "broken", "blob", "tree", "commit", "symbolic"])
+def test_pin_damage(pin, damage):
+    source, target, sha = pin
+    git(source, "clone", "-q", "--bare", "--no-hardlinks", source, target)
+    tag = "refs/tags/pin-" + sha
+    git(target, "update-ref", tag, "HEAD^" if damage == "wrong" else sha)
+    if damage in ("wrong", "broken", "symbolic"):
+        if damage == "broken":
+            (target / tag).write_text("truncated\n")
+        if damage == "symbolic":
+            git(target, "symbolic-ref", tag, git(target, "symbolic-ref", "HEAD"))
+        before = (target / tag).read_bytes()
+        with pytest.raises(ValueError, match="refusing unexpected pin"):
+            runner.publish_all([pin], "refs/mjs/bad")
+        assert (target / tag).read_bytes() == before
+        return
+    oid = git(target, "rev-parse", {"blob": "HEAD:value", "tree": "HEAD^{tree}", "commit": "HEAD"}[damage])
+    (target / "objects" / oid[:2] / oid[2:]).unlink()
+    assert runner.publish_all([pin], "refs/mjs/repair") == 1
+    assert git(target, "show", tag + ":value") == "new"
+    assert git(target, "rev-parse", tag) == sha
+
+
+@pytest.mark.parametrize("bad", ["HEAD", "abc123", "A" * 40, "a" * 41, ""])
+def test_pin_invalid(pin, bad):
+    with pytest.raises(ValueError, match="invalid submodule pin"):
+        runner.publish_all([(*pin[:2], bad)], "refs/mjs/invalid")
+
+
+@pytest.mark.parametrize("child", ["init", "for-each-ref", "cat-file", "config", "push", "fetch", "rev-list", "update-ref"])
+def test_pin_child_failure(pin, child, monkeypatch):
+    source, target, sha = pin
+    if child in ("fetch", "update-ref", "rev-list"):
+        git(source, "clone", "-q", "--bare", "--no-hardlinks", source, target)
+        if child == "fetch":
+            git(target, "update-ref", "refs/tags/pin-" + sha, sha)
+            blob = git(target, "rev-parse", "HEAD:value")
+            (target / "objects" / blob[:2] / blob[2:]).unlink()
+    real = subprocess.run
+
+    def fail(cmd, **kwargs):
+        if child in cmd:
+            return real([sys.executable, "-c", "raise SystemExit(37)"], **kwargs)
+        return real(cmd, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", fail)
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        runner.publish_all([pin], "refs/mjs/fail")
+    assert error.value.returncode == 37
+
+
+@pytest.fixture
 def closure(tmp_path, monkeypatch):
     """The four tool layers' sources (m7-toollayers1: layers.sources, portable_code's former tool_sources split by layer)
     faked as small files (real write_tar, fingerprint, index, cache and cross-key linking); no ldd/objdump scan and no hygiene

@@ -1,0 +1,57 @@
+# The situations of tools/pc/steady_check.py --part played ("Steady models": m7-steady20afix1; docs/design-2.0/steady-models.md,
+# "Proof and tools"): what a player does that the turn of the camera in config/pc_steady_moments.yaml does not hold. One replay per
+# card holds several. The moments without a card are one run from power-on with --press-file config/pc_play_death.press (New Game,
+# the first fight) and the presses added below. `situations:` gives each moment its window (`passes` from the moment's pass), more
+# input (`press`, in the passes the route waits) and what the run must show there (`needs`: the tool's NEEDS). Passes and
+# button timings only; no game data.
+moments:
+  - {name: boot,        spec: "pass:1",    what: "power-on to the title: the opening"}
+  - {name: opening-skip, spec: "pass:780", what: "only with --game-arg=--skip-cutscene: the opening scene skipped (START, then CROSS held) and the passes after it"}
+  - {name: pause,       spec: "pass:1880", what: "START pressed in the first ruin, and again"}
+  - {name: buster,      spec: "pass:2000", what: "the buster fired with no special weapon owned"}
+  - {name: lock-turn,   spec: "pass:2100", what: "R2 held by the enemies, the buster fired (lock-on), R2 let go, then the quick turn: DOWN and, two passes into the step back, CIRCLE (half a turn)"}
+  - {name: turn-side,   spec: "pass:2300", what: "the quick turn to the side: LEFT, then CIRCLE (a quarter turn)"}
+  - {name: turn-button, spec: "pass:2345", what: "L1 held: the game's own turn button, which control scheme 2.0 takes away"}
+  - {name: mines,       spec: "pass:7200", card: woods-mines, what: "the woods' boss, Splash Mines thrown with R2 held"}
+  - {name: machine,     spec: "pass:5500", card: mb-door, what: "the Main Gate with the Machine Buster"}
+  - {name: save-a,      spec: "pass:1500", card: support-car, what: "the support car's route, part 1: Continue chosen at the title"}
+  - {name: save-b,      spec: "pass:3500", card: support-car, what: "the support car's route, part 2: the load of the card's stage (main state 1, then 2), the car reached"}
+  - {name: save-c,      spec: "pass:5500", card: support-car, what: "the support car's route, part 3: CIRCLE at the car: the SUPPORT screen (main state 5)"}
+  - {name: save-d,      spec: "pass:7500", card: support-car, what: "the support car's route, part 4: Save chosen, the card screen"}
+  - {name: save-e,      spec: "pass:9500", card: support-car, what: "the support car's route, part 5: file 2, Yes: the save written, back in the SUPPORT screen"}
+situations:
+  boot:      {passes: 1400, needs: {gmode: 0}}
+  opening-skip: {passes: 700, needs: {exact: some}, press: [{spec: "pass:800", button: START, hold: 6}, {spec: "pass:812", button: CROSS, hold: 200}]}
+  pause:     {passes: 110, needs: {gmode: 4}, press: [{spec: "pass:1890", button: START, hold: 6}, {spec: "pass:1960", button: START, hold: 6}]}
+  buster:    {passes: 100, needs: {no_special: true}, press: [{spec: "pass:2010", button: SQUARE, hold: 4}, {spec: "pass:2030", button: SQUARE, hold: 4}, {spec: "pass:2050", button: SQUARE, hold: 4}]}
+  lock-turn: {passes: 200, needs: {lock: 1, lock_then_turn: 1536}, press: [{spec: "pass:2110", button: R2, hold: 150}, {spec: "pass:2140", button: SQUARE, hold: 4}, {spec: "pass:2160", button: SQUARE, hold: 4}, {spec: "pass:2180", button: SQUARE, hold: 4}, {spec: "pass:2270", button: DOWN, hold: 14}, {spec: "pass:2272", button: CIRCLE, hold: 10}]}
+  turn-side: {passes: 40, needs: {turn: 768}, press: [{spec: "pass:2305", button: LEFT, hold: 14}, {spec: "pass:2307", button: CIRCLE, hold: 10}]}
+  turn-button: {passes: 50, needs: {l1_turns: true}, press: [{spec: "pass:2350", button: L1, hold: 30}]}
+  mines:     {passes: 400, needs: {special_shot: true}}
+  machine:   {passes: 300, needs: {special_shot: true}}
+  save-a:    {passes: 2000, needs: {stage: 1, title: 2}}
+  save-b:    {passes: 2000, needs: {gmode: 1, stage: 3}}
+  save-c:    {passes: 2000, needs: {gmode: 5}}
+  save-d:    {passes: 2000, needs: {gmode: 5, msg: 3}}
+  save-e:    {passes: 2000, needs: {gmode: 5, msg: 15}}
+cards:
+  woods-mines:
+    what: "the earned road card, then the committed route to the woods' boss, which throws six Splash Mines (R2 + TRIANGLE)"
+    release_card: card-road-stage10
+    press: []
+    run_press_file: config/pc_play_woods_boss_mines.press
+  mb-door:
+    what: "the earned Machine Buster branch Main Gate door save, with its committed route through the first phase (TRIANGLE: the Machine Buster)"
+    release_card: card-lake-earned-mb-maingate-door
+    press: []
+    run_press_file: config/pc_play_seg_lake_earned_mb_maingate_phase1.press
+  support-car:
+    what: "the release list's support-card remade as a card of this file (its save is forged, which a release_card may not be): config/pc_play_citygate.press saved at pass 26716 at the support car; then the committed route of the game's own save: the SUPPORT screen, Save, the card screen, file 2"
+    press_file: config/pc_play_citygate.press
+    save_at: "pass:26716"
+    entry: 1
+    pos: "-3306,-1,1664,1024"
+    car: "3,1"
+    cd_timing: "cpu"
+    press: []
+    run_press_file: config/pc_play_savepoint.press
