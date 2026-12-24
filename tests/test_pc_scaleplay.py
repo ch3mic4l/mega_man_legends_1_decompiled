@@ -231,7 +231,14 @@ def test_the_switch_rules(program):
     run(program, "rules")
 
 
+def one_memory_type_only():
+    """The `memory` case stands the lists of other devices on the CPU driver's one memory type; a card has its own list."""
+    if card_run.CARD in os.environ:
+        pytest.skip("the case needs the CPU driver's one memory type")
+
+
 def test_what_is_read_back_lies_in_cached_memory(program):
+    one_memory_type_only()
     p = run(program, "memory")
     seen = re.findall(r"memory: (with a cached type|without one): read back from uncached (\d+), cached (\d+);", p.stdout)
     assert [s[0] for s in seen] == ["with a cached type", "without one"], p.stdout
@@ -363,6 +370,8 @@ def caught(program, case, says, timeout=600):
 @pytest.mark.parametrize("name", sorted(MUTANTS))
 def test_a_planted_fault_fails(mutant, name, capsys):
     case, says = MUTANTS[name][3:]
+    if case == ("memory",):
+        one_memory_type_only()
     how = caught(mutant(name), case, says)
     with capsys.disabled():
         print(f"\nplanted fault {name} ({' '.join(map(str, case))}): {how}")
