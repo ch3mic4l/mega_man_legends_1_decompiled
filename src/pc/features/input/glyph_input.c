@@ -38,7 +38,7 @@ static void key_name(Glyph *g, int key) {
     static const struct { const char *name, *shorter; } forms[] = {
         {"Backspace","Bksp"}, {"PrintScreen","PrtSc"}, {"PageUp","PgUp"}, {"PageDown","PgDn"},
         {"ScrollLock","ScrLk"}, {"CapsLock","Caps"}, {"Numlock","NumLk"}, {"Insert","Ins"}, {"Delete","Del"},
-        {"NonUSBackslash","ISO slash"}, {"Application","App"}, {"VolumeUp","Vol+"}, {"VolumeDown","Vol-"},
+        {"NonUSBackslash","ISO \\"}, {"Application","App"}, {"VolumeUp","Vol+"}, {"VolumeDown","Vol-"},
         {"Keypad = (AS400)","AS400 ="}, {"Keypad Backspace","KP Bksp"}, {"Keypad MemStore","KP MS"},
         {"Keypad MemRecall","KP MR"}, {"Keypad MemClear","KP MC"}, {"Keypad MemAdd","KP M+"},
         {"Keypad MemSubtract","KP M-"}, {"Keypad MemMultiply","KP M*"}, {"Keypad MemDivide","KP M/"},

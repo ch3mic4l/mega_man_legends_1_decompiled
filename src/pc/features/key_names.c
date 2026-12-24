@@ -1,5 +1,5 @@
 /* Option B. The watched US font has 240 x 156 spare texels below the letters.
- * Eight rows hold long and compact names. Five hold narrow copies of the
+ * Eight rows hold long, compact and narrow names. Five hold narrow copies of the
  * ordinary letters for crowded lines. The debug font starts at x = 240. */
 #include "key_names.h"
 #include "overlay/overlay.h"
@@ -13,9 +13,9 @@
 extern const u8 Moji_glyph_advances[], Moji_window_colours[], Moji_window_gradients[];
 extern const u16 Moji_colour_cluts[];
 
-enum { TOP = 84, WIDTH = 240, SHORT = 156, LETTERS = 96, BUTTON = 0x54, CODES = 132 };
+enum { TOP = 84, WIDTH = 240, SHORT = 116, TIGHT = 192, LETTERS = 96, BUTTON = 0x54, CODES = 132 };
 static u16 strips[156][WIDTH / 4];
-static int step[2][8], narrow[CODES];
+static int step[3][8], narrow[CODES];
 static const Glyph *active;
 
 const Glyph *pc_key_names(void) {
@@ -59,7 +59,8 @@ static void update(const Glyph *keys) {
                                                          Moji_window_colours, Moji_window_gradients});
         for (int i = 0; i < 8; i++) {
             step[0][i] = label(&font, i, 0, SHORT, keys[i].name);
-            step[1][i] = label(&font, i, SHORT, WIDTH - SHORT, keys[i].compact);
+            step[1][i] = label(&font, i, SHORT, TIGHT - SHORT, keys[i].compact);
+            step[2][i] = label(&font, i, TIGHT, WIDTH - TIGHT, keys[i].compact);
         }
         for (int i = 0; i < CODES; i++) {
             int advance = Moji_glyph_advances[i];
@@ -99,7 +100,7 @@ static void fit(const MojiSlot *slot) {
             buttons++;
             extra[0] += step[0][k] - 12;
             extra[1] += step[1][k] - 12;
-            extra[2] += step[1][k] - 12;
+            extra[2] += step[2][k] - 12;
         } else {
             extra[2] += narrow[code] - Moji_glyph_advances[code];
         }
@@ -114,9 +115,9 @@ static void fit(const MojiSlot *slot) {
         int code = code_of(s), k = code - BUTTON;
         s->x0 += dx;
         if ((unsigned)k < 8) {
-            s->u0 = mode ? SHORT : 0;
+            s->u0 = mode == 2 ? TIGHT : mode ? SHORT : 0;
             s->v0 = TOP + k * 12;
-            s->w = step[mode != 0][k];
+            s->w = step[mode][k];
             dx += s->w - 12;
         } else if (mode == 2) {
             s->u0 = code % 30 * 8;

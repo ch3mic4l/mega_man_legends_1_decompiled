@@ -225,7 +225,7 @@ that draws.)
 | `src/pc/features/glyphs.c:106, 110, 156` | `gpu_select_read_rect` | through the switch |
 | `src/pc/features/glyphs.c:203` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:111` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/key_names.c:78` | `gpu_select_write_rect` | through the switch |
+| `src/pc/features/key_names.c:79` | `gpu_select_write_rect` | through the switch |
 | `src/pc/features/renderer_opt.c:37` | `vkback_built` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:69` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:46` | `vkback_start` | through the switch |
