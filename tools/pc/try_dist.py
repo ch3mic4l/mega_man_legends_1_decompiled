@@ -1,0 +1,65 @@
+"""Run the checked Linux release from a private copy with the CPU Vulkan driver."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+import dist
+
+
+def play(game, chd, icd, scale, options):
+    args = [str(game), "--chd", str(chd), "--no-card1", "--no-audio", "--frames", "120",
+            "--renderer", "vulkan", "--scale", str(scale), *options]
+    env = dict(os.environ, SDL_VIDEO_DRIVER="offscreen", SDL_VIDEODRIVER="offscreen",
+               VK_ICD_FILENAMES=str(icd), VK_DRIVER_FILES=str(icd))
+    print("try_dist:", *args, flush=True)
+    result = subprocess.run(args, cwd=game.parent, env=env, capture_output=True, text=True, timeout=180)
+    print(result.stdout, end="")
+    print(result.stderr, end="", file=sys.stderr)
+    if result.returncode:
+        raise dist.Refusal(f"game exited {result.returncode}")
+    lines = result.stderr.splitlines()
+    starts = [line for line in lines if line.startswith("pc_game: renderer=")]
+    if ("using the original renderer" in result.stderr or len(starts) != 1 or
+            not re.fullmatch(r"pc_game: renderer=vulkan \(.+\)", starts[0])):
+        raise dist.Refusal("expected one Vulkan start and no fallback")
+    scales = [line for line in lines if line.startswith("pc_game: scale ")]
+    if scales != [f"pc_game: scale {scale}"] or lines.index(scales[0]) < lines.index(starts[0]):
+        raise dist.Refusal(f"missing scale {scale}")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--icd", type=Path, required=True, help="driver file from vk_sdk.py swdriver")
+    parser.add_argument("--chd", type=Path, default=dist.ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
+    args = parser.parse_args(argv)
+    try:
+        if not args.archive.name.endswith("-linux-x86_64.tar.gz"):
+            raise dist.Refusal("expected the Linux tar.gz")
+        with tempfile.TemporaryDirectory() as tmp:
+            archive = Path(tmp) / args.archive.name
+            shutil.copyfile(args.archive, archive)
+            dist.check_archive(archive)
+            game = Path(tmp) / dist.RELEASE_EXE["linux"]
+            with tarfile.open(archive, "r:gz") as tar:
+                member = archive.name.removesuffix(".tar.gz") + "/" + game.name
+                game.write_bytes(tar.extractfile(member).read())
+            game.chmod(0o700)
+            chd, icd = args.chd.resolve(), args.icd.resolve()
+            play(game, chd, icd, 4, ["--window"])
+            play(game, chd, icd, 2, ["--fullscreen", "--option", "graphics.upscaler=fsr1"])
+    except (dist.Refusal, OSError, EOFError, tarfile.TarError, subprocess.TimeoutExpired, ValueError) as err:
+        print(f"try_dist: FAIL: {err}", file=sys.stderr)
+        return 1
+    print("try_dist: PASS (scale 4 and FSR 1)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

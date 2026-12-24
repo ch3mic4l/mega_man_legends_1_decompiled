@@ -194,6 +194,7 @@
 #include "wav_out.h"
 #include "user_config.h"
 #include "../features/renderer_opt.h"
+#include "../gpu/vk/vk_backend.h"
 #include "../features/settings/settings_import.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
@@ -1044,7 +1045,7 @@ int main(int argc, char **argv) {
         silent |= strcmp(argv[a], "--list-options") == 0;
         version_only |= argc == 2 && strcmp(argv[a], "--version") == 0;
     }
-    if (!silent) printf("%s %s\n", PC_APP_TITLE, pc_version());
+    if (!silent) printf("%s %s  renderers: original%s\n", PC_APP_TITLE, pc_version(), vkback_built() ? ", vulkan" : "");
     if (version_only) return 0;
 #ifdef _WIN32
     /* Resolve before defaults or any output option is processed. Explicit --data-root overrides

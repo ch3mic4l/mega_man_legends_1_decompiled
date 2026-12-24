@@ -96,7 +96,9 @@ def test_the_program_says_what_it_is(program, tmp_path):
     p = run("--version")
     header = (ROOT / "build/pc" / version20.HEADER).read_text()
     label = re.search(r'"(.+)"', header).group(1)
-    assert p.returncode == 0 and not p.stderr and p.stdout == f"Mega Man Legends 2.0 test build {label}\n"
+    extra = ", vulkan" if b"no usable Vulkan device (%u found" in program.read_bytes() else ""
+    assert p.returncode == 0 and not p.stderr
+    assert p.stdout == f"Mega Man Legends 2.0 test build {label}  renderers: original{extra}\n"
     assert not list(tmp_path.iterdir())
     assert run("--play", "--headless", "--chd", "missing.chd").stdout.splitlines()[0] == p.stdout.strip()
     assert "test build" not in run("--list-options").stdout
