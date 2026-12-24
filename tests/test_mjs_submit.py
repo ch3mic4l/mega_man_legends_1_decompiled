@@ -11,9 +11,12 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
@@ -28,7 +31,7 @@ JOB = '261202-201500-abcdef'
 @pytest.fixture
 def fake_run(tmp_path, monkeypatch):
     """A fake tools/mjs/run.py under a fake ROOT: it records each call's arguments, sleeps for the first
-    $FAKE_SLOW calls (past the tiny test timeout), then prints a job id (or a map group) the way MJS does."""
+    $FAKE_SLOW calls (past the tiny test timeout, which begins when it says so: ready_clock.run), then prints a job id (or a map group) the way MJS does."""
     calls = tmp_path / 'calls.jsonl'
     helper = tmp_path / 'tools/mjs/run.py'
     helper.parent.mkdir(parents=True)
@@ -37,7 +40,8 @@ calls = pathlib.Path({str(calls)!r})
 with calls.open('a') as f:
     f.write(json.dumps(sys.argv[1:]) + '\\n')
 if len(calls.read_text().splitlines()) <= int(os.environ.get('FAKE_SLOW', '0')):
-    time.sleep(30)
+    calls.with_name('slow').touch()
+    time.sleep(600)
 if sys.argv[1] == '--map':
     print('g{JOB}')
     print('{JOB}', sys.argv[-1])
@@ -45,6 +49,9 @@ else:
     print('{JOB}')
 ''')
     monkeypatch.setenv(submit.TIMEOUT_ENV, '1')
+    shim = SimpleNamespace(**vars(subprocess))
+    shim.run = lambda args, **kw: ready_clock.run(args, mark=calls.with_name('slow'), **kw)
+    monkeypatch.setattr(submit, 'subprocess', shim)
     monkeypatch.setattr(suite, 'ROOT', tmp_path)
     monkeypatch.setattr(tip, 'ROOT', tmp_path)
 
@@ -197,7 +204,7 @@ with submit_lock(Path(sys.argv[1])):
     finally:
         proc.kill()
         proc.wait(timeout=HELPER_WAIT)
-        reader.join(timeout=HELPER_WAIT)
+        ready_clock.join(reader, "the reader of a killed helper's output", HELPER_WAIT)
         proc.stdin.close()
         proc.stdout.close()
 
@@ -562,11 +569,11 @@ def test_two_racing_submitters_push_once_and_both_get_their_ref(mirror, monkeypa
         except BaseException as error:  # noqa: BLE001 - reported below
             errors.append(error)
 
-    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',)) for i in (1, 2)]
+    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',), daemon=True) for i in (1, 2)]
     for t in threads:
         t.start()
     for t in threads:
-        t.join(60)
+        ready_clock.join(t, "a racing submitter")
     assert not errors and pushed == [1, 1]          # both found it missing outside the lock
     assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push']   # base + one push of the raced commit
     for i in (1, 2):

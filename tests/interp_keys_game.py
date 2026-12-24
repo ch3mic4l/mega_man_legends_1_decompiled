@@ -4,6 +4,7 @@ With the same input every Jev state line must match the hook-free control, with 
 The observer build is separate from the three timing builds.
 """
 from pathlib import Path
+import os
 import random
 import re
 import shutil
@@ -12,12 +13,47 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import interp_elements_game as elements  # noqa: E402  (the N9 half)
+
 GAME = Path("build/pc/pc_game")
+# The second route (N9): a fight in the ruin, GAME OVER, the attract demo and the title, from boot.
+FIGHT = Path("config/pc_play_death.press")
+FIGHT_END = 6900
 KEYS = Path("src/pc/features/interp/keys.c")
 END = 26660
+PLANT_END = 4000
+# The situations the two routes above do not hold, one MJS job each (N9_SCENE=name): the release check's entry whose
+# last leg is played (config/release_milestones.yaml; the legs before it make its card with the hook-free control)
+# and what the leg holds. Each: the control, the twins and the observer with equal state lines on every pass, the
+# observer green, and the planted faults whose scene is there (elements.PLANT_SCENES). The last leg runs to its own
+# end in every binary and each run is judged by the release check's own rules for that entry (outcome, below): its
+# facts at their passes, its presses, its end and its card. Equal state lines alone never say the scene happened.
+SCENES = {
+    "attack": ("route-attack_robots", "the attack on the city in stage 5: two of the robots brought down"),
+    "continue": ("attack-unforged-win-continue", "Continue from the title into stage 5"),
+    "gameover": ("death-continue-title", "GAME OVER, then Continue"),
+    "weapon": ("seg_maingate_win", "a special weapon fired at the Main Gate's boss until it is down"),
+    "boss": ("seg_lake_bosskill", "the boss of the Lake Jyun sub-gate, brought down"),
+    "start": ("pause-return", "the START screen opened and closed in the first ruin"),
+    "landing": ("route-attack_unforged", "the attack on the city in stage 5 to its end (the robots and what lands after them)"),
+    # The last leg of this entry ends below its frame count in passes (the stage loads' frames are no passes): the
+    # third item is the least number of passes its trace must hold.
+    "shop": ("card-road-stage10", "the Junk Shop (two parts bought), the START screen (both equipped), the road", 30300),
+    "save": ("support-save2", "the SUPPORT screen and the game's own save to file 2"),
+}
 
 # Frozen Kattelox root p95 and allowed change of part offset, in world
 # units. A bad pair must never enlarge its own envelope. See the N8 table.
+# The planted failures of the scenes' outcome (N9_SCENE_PLANT=1 with N9_SCENE=name): the last so many presses of the
+# entry are left out in every binary alike, so the named thing never happens and the state lines stay equal; the
+# release check's rules must refuse each run with this text. Pause-return's last two presses open and close the START
+# screen; support-save2's last presses choose and confirm the second file.
+SCENE_PLANTS = {
+    "start": (2, "gmode=3, expected 4"),
+    "save": (8, "card entries ['BASLUS-00603-DASH00'], expected ['BASLUS-00603-DASH00', 'BASLUS-00603-DASH01']"),
+}
+
 LIMITS = {
     "00/00": (36, 192),
     "20/00": (5, 32), "20/03": (48, 160), "20/05": (4, 32),
@@ -25,7 +61,7 @@ LIMITS = {
     "20/1f": (0, 8), "20/25": (3, 32), "20/27": (0, 0), "20/35": (0, 0),
     "40/02": (16, 128), "40/04": (7, 160), "40/05": (32, 160),
     "40/06": (0, 128), "40/07": (0, 8), "40/08": (1, 144),
-    "60/0a": (40, 448), "80/80": (0, 0),
+    "60/0a": (40, 0), "80/80": (0, 0),
     "e0/01": (0, 0), "e0/02": (0, 0), "e0/03": (0, 0),
     "e0/05": (0, 0), "e0/07": (0, 0), "e0/08": (0, 0), "e0/0d": (52, 0),
 }
@@ -39,12 +75,13 @@ REVIEWED = {
        for first in (1378, 1485, 1580) for i in range(8)},
     ("40/05", 16190, 651, True): (18, "src/ovl/st00/scene_cues.c:398 St00_cue_set_actor_modes_8_and_0"),
     ("20/0a", 18198, 1633, False): (2, UNKNOWN),
-    ("20/0a", 20658, 636, False): (2, UNKNOWN),
+    ("20/0a", 20658, 636, False): (2, FLIGHT+"778-780 St02_step_flight_reset_and_effect_ramp"),
     ("40/05", 18858, 264, False): (18, FLIGHT+"385-387 St02_place_flight_actor_and_step_modes"),
     ("40/05", 21197, 270, False): (18, FLIGHT+"883-886 St02_flight_scene_E_1_place_actor_mode_7"),
     **{("40/06", t, 44, False): (18, FLIGHT+"2346 St02_scene_move_z_until_frame_17")
        for t in range(21861, 21866)},
-    ("00/00", 22272, 4584, False): (18, UNKNOWN),
+    ("00/00", 22272, 4584, False): (18, "src/ovl/st03/area_spawns_and_forest_scenes.c:970 "
+                                        "Stg_step_forest_arrival_scene, state 2"),
 }
 
 
@@ -53,7 +90,7 @@ def instrument(path, changes):
 void audit_cut(void);
 void audit_frame(int);
 void audit_mesh(unsigned, const unsigned char *, unsigned, unsigned, unsigned, const void *, unsigned);
-"""
+""" + elements.DECL
     source = path.read_text()
     for anchor, code, count in changes:
         if source.count(anchor) != count:
@@ -62,7 +99,56 @@ void audit_mesh(unsigned, const unsigned char *, unsigned, unsigned, unsigned, c
     path.write_text(decl + source)
 
 
+# The stores the fix3 review named as candidate causes of three listed snaps (its P3 1 and 2): each is logged with its
+# pass by the audit run, so the list names the one that fired. Line -> the text that line must hold.
+NOTES = {
+    Path("src/ovl/st03/area_spawns_and_forest_scenes.c"): {
+        970: "player->savedFix.x = 0xEE180000;", 1005: "player->savedFix.x = 0xEE180000;",
+        1097: "player->savedFix.x = 0xEE180000;"},
+    Path("src/ovl/st02/opening_flight_scene.c"): {
+        711: "rec->f1C = 0;", 750: "rec->f1C = 0;", 778: "rec->f1C = 0;", 963: "linked_actor->f1C = 0;"},
+}
+
+
+# Listed snap pass -> the logged stores that ran on it or one pass before, as the logged run showed. The causes named
+# in REVIEWED rest on this; none of the four flight stores runs at 18198, whose cause stays unknown.
+STORES_AT = {18198: [], 20658: ["opening_flight_scene.c:778"], 22272: ["area_spawns_and_forest_scenes.c:970"]}
+
+
+def note_stores():
+    for path, lines in NOTES.items():
+        source = path.read_text().split("\n")
+        for number in sorted(lines, reverse=True):
+            if source[number-1].strip() != lines[number]:
+                raise ValueError((path, number, source[number-1]))
+            source.insert(number-1, f'audit_note("{path.name}:{number}");')
+        path.write_text("void audit_note(const char *);\n" + "\n".join(source))
+
+
+def notes(output, passes):
+    """Print which logged stores ran on (or one pass before) each of the given passes; every label's total too."""
+    seen = {}
+    for line in output.decode().splitlines():
+        if line.startswith("note pass="):
+            _, tick, label = line.split()
+            seen.setdefault(label, []).append(int(tick.removeprefix("pass=")))
+    expected = {f"{path.name}:{number}" for path, lines in NOTES.items() for number in lines}
+    if not seen or seen.keys() - expected:
+        raise ValueError(("missing or unknown store notes", sorted(seen)))
+    for label in sorted(expected):
+        ticks = seen.get(label, [])
+        print("store", label, "runs", len(ticks), "first", ticks[:1], "last", ticks[-1:])
+    if set(passes) != set(STORES_AT):
+        raise ValueError(("passes without an expected store list", passes))
+    for tick in passes:
+        ran = sorted(label for label, ticks in seen.items() if tick in ticks or tick-1 in ticks)
+        print("store-at", tick, ran)
+        if ran != STORES_AT[tick]:
+            raise ValueError(("a listed snap's named store did not run there, or another did", tick, ran, STORES_AT[tick]))
+
+
 def observe():
+    note_stores()
     main = Path("src/main")
     instrument(main/"pool_alloc.c", [("return slot;", "audit_birth(slot);", 4)])
     instrument(main/"pool_bearing.c", [("return slot;", "audit_birth(slot);", 3),
@@ -94,8 +180,10 @@ def observe():
          "audit_mesh(4, rec, 0, *(u16 *)(rec+42), *(u32 *)rec, SPAD(192), 0);", 1),
         ("Mesh_draw_textured(PS1_P(MeshList, SW(0xE8)),",
          "audit_mesh(4, rec, 0, 0, *(u32 *)rec, SPAD(192), 0);", 1)])
+    elements.observe(instrument)
     KEYS.write_text(KEYS.read_text() + root_guard() +
-                    '\n#define N8_AUDIT\n#include "../../../../tests/interp_keys.c"\n')
+                    '\n#define N8_AUDIT\n#define N9_AUDIT\n#include "../../../../tests/interp_keys.c"\n'
+                    '#include "../../../../tests/interp_elements.c"\n')
 
 
 def build(name):
@@ -112,16 +200,19 @@ def control(source):
     return b"".join(line for line in lines if line not in hooks)
 
 
-def binaries():
-    if sys.flags.optimize or Path("build/audit").exists():
+def binaries(scene=None):
+    """Every binary of the verdict run; with a scene's name only that scene's (no Kattelox observer, its own plants)."""
+    plants = [name for name, (where, _) in elements.PLANT_SCENES.items() if (where == scene if scene else where not in SCENES)]
+    greens = [name for name, (where, _) in elements.GREEN.items() if where == scene]
+    if sys.flags.optimize or Path("build/audit").exists() or Path("build/audit2").exists():
         raise RuntimeError("requires assertions and fresh MJS build")
     # Other tasks can land above N8 while its gate runs. Keep their changes
     # identical in both twins and remove only the N8 game hooks for the control.
     paths = [Path(p) for p in subprocess.check_output(
         ["git", "grep", "-l", "-F", "PC_HOOK(key_", "--", "src/main", "src/ovl"],
         text=True).splitlines()]
-    assert len(paths) == 8
-    saved = {p: p.read_bytes() for p in [*paths, KEYS]}
+    assert len(paths) == 13
+    saved = {p: p.read_bytes() for p in {*paths, KEYS, *NOTES, *map(Path, elements.PARTS), Path(elements.DROP_FILE)}}
     try:
         build("off")
         KEYS.write_text(KEYS.read_text() + """
@@ -130,8 +221,23 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
         build("on")
         KEYS.write_bytes(saved[KEYS])
         observe()
-        build("audit")
+        if not scene:
+            build("audit")
+        # The fight route's observer (N8's Kattelox figures not judged there) and one binary per planted wrong join.
+        audit = KEYS.read_text()
+        other = audit.replace("\n#define N8_AUDIT\n", "\n#define N8_AUDIT\n#define N9_OTHER_ROUTE\n")
+        assert other != audit
+        for name in ["audit2", *greens, *plants]:
+            text = other if name == "audit2" or name in greens else elements.plant(other, name)
+            if name in elements.DROPS:
+                dropping = text.replace("\n#define N9_OTHER_ROUTE\n", "\n#define N9_OTHER_ROUTE\n#define N9_DROP_FIRST\n")
+                assert dropping != text
+                text = dropping
+            KEYS.write_text(text)
+            build(name)
         KEYS.write_bytes(saved[KEYS])
+        for p in NOTES:
+            p.write_bytes(saved[p])
         for p in paths:
             p.write_bytes(control(saved[p]))
         build("base")
@@ -140,7 +246,9 @@ __attribute__((constructor)) static void enable_test(void) { pc_interp_keys_enab
             p.write_bytes(data)
 
 
-def states(path, end):
+def states(path, end, reason="end_pass"):
+    """The S lines of a state log, numbered from 1 without a gap, and its one end line (no error, the stated reason).
+    END is the number of lines it must hold; None (a run that ends by itself): as many as it has, the end line's pass."""
     rows = []
     last = []
     for line in path.read_bytes().splitlines():
@@ -150,10 +258,78 @@ def states(path, end):
             rows.append(line)
         elif line.startswith(b"end "):
             last.append(line)
-    if len(rows) != end or len(last) != 1 or not last[0].startswith(
-            f"end pass={end} errors=0 midpass=0 reason=end_pass ".encode()):
+    if end is None:
+        end = len(rows)
+    if not rows or len(rows) != end or len(last) != 1 or not last[0].startswith(
+            f"end pass={end} errors=0 midpass=0 reason={reason} ".encode()):
         raise ValueError((path, len(rows), last))
     return rows
+
+
+def scene_states(path, frames, least):
+    """A scene's last leg, run to its own end: every pass of it, at least LEAST and never more than the entry's frames
+    plus one. A run that ends by --frames N writes the state line at the top of pass N+1 before the bound ends it
+    (pc_hook_frame, src/pc/runtime/hooks.c: the observers, then the limit; the N passes ran whole), so it holds N+1
+    lines; one that ends at its save holds fewer."""
+    rows = states(path, None, "run_ended")
+    if not least <= len(rows) <= frames + 1:
+        raise ValueError((path, "the leg ended at pass", len(rows), "expected", least, "to", frames + 1))
+    return rows
+
+
+def stated(entry):
+    """What a manifest entry states about its own end, for the scene's line; None when it states nothing a run could
+    fail (no fact and no card: such a scene is never printed as ok)."""
+    parts = []
+    checks = entry.get("checks", [])
+    if checks:
+        passes = sorted(c["pass"] for c in checks)
+        parts.append(f"{sum(len(c['facts']) for c in checks)} facts at passes {passes}")
+    if entry.get("card"):
+        parts.append(f"card files {entry['card']['files']}")
+    return "; ".join(parts) or None
+
+
+def card_written(entry, cards):
+    """The file a run of ENTRY leaves its card in; None for an entry without a card. An entry that makes its card
+    (--save-card) writes the named file. One that plays on from a copy of an earlier card (--card1 COPY, not scratch)
+    never changes COPY: the 2.0 program takes it as the import source and writes every change to its sibling
+    `COPY-stem-2.0.ext`, seeded once from it (src/pc/card/card20.h, card20_path; pc_main.c, "The memory cards"). So the
+    sibling is the card to judge, and it must be removed before each run: one left by an earlier run would be played
+    instead of the copy, and would still hold that run's save."""
+    card = entry.get("card")
+    if not card:
+        return None
+    path = cards[entry["id"]]
+    if card.get("generate"):
+        return path
+    if entry.get("start", "new_game") == "new_game" or path.stem.endswith("-2.0"):
+        raise ValueError(("an entry with a card that neither makes it nor starts from one, or a 2.0 name as the source",
+                          entry["id"], path.name))
+    return path.with_name(path.stem + "-2.0" + path.suffix)
+
+
+def card_fresh(entry, cards):
+    """Before a run of ENTRY: no card of an earlier run where this run writes its own (and no lock file of it)."""
+    path = card_written(entry, cards)
+    if path:
+        path.unlink(missing_ok=True)
+        path.with_name(path.name + ".lock").unlink(missing_ok=True)
+    return path
+
+
+def outcome(rc, entry, args, cards, text, returncode, trace):
+    """One finished run of a scene's last entry, judged by the release check's own rules (release_check.judge: the
+    exit, the end or the save, every press, the windows, the facts read from TRACE, the card). Raises when the run
+    did not do what the manifest states. The card it judges is the one the run wrote (card_written)."""
+    try:
+        written = card_written(entry, cards)
+        why = rc.judge(entry, args, {**cards, entry["id"]: written} if written else cards, text, returncode, Path(trace))
+    except (OSError, ValueError, rc.gr.SetupError) as error:
+        why = str(error) or repr(error)
+    if why:
+        raise ValueError(("the scene's entry did not do what its manifest states", entry["id"], why))
+    return True
 
 
 def compare(left, right):
@@ -171,8 +347,180 @@ def route(rows):
     assert flight < len(points)-1 and points[-1][:2] == (3, 1)
 
 
+def measure():
+    """N9_MEASURE=1: one logged audit of each route and the plants, every judgement tried and its refusal printed.
+    Never a verdict: it always ends red (exit 3). The limits of the tables are read from its measure9 lines."""
+    def attempt(what, judge):
+        try:
+            judge()
+        except (ValueError, KeyError, AssertionError) as error:
+            print("measure-refused", what, repr(error)[:600])
+    census = os.environ.get("N9_CENSUS")
+    if census:
+        # name=press:end,... : the other-route observer on each (side by side), only to see which route holds which scenes.
+        runs = []
+        for item in census.split(","):
+            name, rest = item.split("=")
+            press, end = rest.rsplit(":", 1)
+            out = open(f"build/census-{name}.out", "wb")
+            runs.append((name, out, subprocess.Popen(
+                ["build/audit2", "--chd", "disks/us/MEGAMAN_LEGENDS.chd", "--no-card1", "--no-audio", "--frames",
+                 str(int(end)+1), "--press-file", press, "--jev-log", f"build/census-{name}.jev", "--jev-step", "1",
+                 "--jev-from", "1", "--jev-end-pass", end], stdout=out, stderr=subprocess.DEVNULL)))
+        for name, out, process in runs:
+            print("census-exit", name, process.wait())
+            out.close()
+            output = Path(out.name).read_bytes()
+            elements.LIMITS.setdefault(name, {})
+            attempt("census " + name, lambda: elements.require(output, name, measure=True))
+        sys.exit(3)
+    _, result = play("audit", Path("config/pc_play_kattelox.press"), END, "measure", stdout=subprocess.PIPE)
+    print("measure-exit audit", result.returncode)
+    attempt("N8 audit", lambda: require_audit(result.stdout))
+    attempt("store notes", lambda: notes(result.stdout, (18198, 20658, 22272)))
+    attempt("N9 kattelox", lambda: elements.require_scenes(
+        "kattelox", elements.require(result.stdout, "kattelox", measure=True)[0]))
+    _, second = play("audit2", FIGHT, FIGHT_END, "measure", stdout=subprocess.PIPE)
+    print("measure-exit audit2", second.returncode)
+    attempt("N9 death", lambda: elements.require_scenes(
+        "death", elements.require(second.stdout, "death", measure=True)[0]))
+    for name in (p for p, (where, _) in elements.PLANT_SCENES.items() if where not in SCENES):
+        planted = play_plant(name, "measure")
+        attempt("plant " + name, lambda: elements.require_plant(name, planted.returncode, planted.stdout, planted.stderr))
+    sys.exit(3)
+
+
+def scene_run(name):
+    """N9_SCENE=name: one situation of SCENES. With N9_MEASURE=1 every judgement is tried and its refusal printed, and
+    the run ends red (exit 3), never a verdict."""
+    from types import SimpleNamespace
+    sys.path.insert(0, "tools/pc")
+    import release_check as rc
+    measuring = bool(os.environ.get("N9_MEASURE"))
+    binaries(name)
+    doc, _ = rc.load(charged=True)
+    entries = {e["id"]: e for e in doc["milestones"]}
+    chain, at = [], SCENES[name][0]
+    while at != "new_game":
+        chain.insert(0, entries[at])
+        at = entries[at].get("start", "new_game")
+    work = Path(f"build/scene-{name}").absolute()
+    work.mkdir()
+    carddir = Path("build/pc/cards").absolute()
+    carddir.mkdir(parents=True, exist_ok=True)
+    cards = {e["id"]: carddir / f"scene-{name}-{e['id']}.mcd" for e in chain if e.get("card")}
+    args = SimpleNamespace(program=Path("build/base").absolute(), cue=None, chd="disks/us/MEGAMAN_LEGENDS.chd",
+                           cd_timing="cpu", stage_setup_charge=True, timeout=3000)
+    with rc.gr.smoke.terminate_guard() as guard:
+        for e in chain[:-1]:
+            result = rc.run_one(e, args, work, cards, guard)
+            print("scene-card", name, e["id"], "frames", e["frames"], "PASS" if result["pass"] else "FAIL", result["detail"],
+                  flush=True)
+            if not result["pass"]:
+                raise ValueError(("the scene's card was not made", name, e["id"], result["detail"]))
+    last = chain[-1]
+    least = SCENES[name][2] if len(SCENES[name]) > 2 else last["frames"] + 1
+    told = stated(last)
+    planting = os.environ.get("N9_SCENE_PLANT")
+    if planting:
+        if planting != "1" and not re.fullmatch(r"drop:[1-9][0-9]*", planting) or planting == "1" and name not in SCENE_PLANTS:
+            raise ValueError(("no planted failure of this scene, or an unknown form", name, planting))
+        drop = SCENE_PLANTS[name][0] if planting == "1" else int(planting.removeprefix("drop:"))
+        if drop >= len(last["_presses"]):
+            raise ValueError(("more presses to leave out than the entry has", name, drop, len(last["_presses"])))
+        last = {**last, "_presses": last["_presses"][:-drop]}
+    env = {**os.environ, "SDL_VIDEODRIVER": "dummy", "SDL_AUDIODRIVER": "dummy", "MML_PC_MISSING": "abort"}
+
+    def leg(binary, **pipes):
+        # command() writes the press script and, for an entry that plays on a copy of its card, a fresh copy
+        # Each leg writes its own card: pc_game refuses an existing --save-card name (exit 2), and a played-on card's
+        # 2.0 sibling left by the leg before would be played, and judged, in place of this leg's (card_written).
+        card_fresh(last, cards)
+        cmd = rc.command(last, args, work, cards)
+        if "--jev-log" in cmd:
+            at = cmd.index("--jev-log")
+            assert cmd[at+2] == "--jev-from" and cmd[at+4] == "--jev-step"
+            del cmd[at:at+6]
+        assert cmd[:3] == ["nice", "-n", "19"] and cmd[3] == str(args.program)
+        cmd[3] = str(Path("build/" + binary).absolute())
+        path = Path(f"build/scene-{name}-{binary}.jev")
+        # every pass, to the run's own end (the entry's frames or its save): the release check's facts are read from it
+        cmd += ["--jev-log", str(path.absolute()), "--jev-step", "1", "--jev-from", "1"]
+        path.unlink(missing_ok=True)
+        return path, subprocess.run(cmd, env=env, **pipes)
+
+    def attempt(what, judge):
+        if not measuring:
+            return judge()
+        try:
+            return judge()
+        except (ValueError, KeyError, AssertionError, subprocess.CalledProcessError) as error:
+            print("measure-refused", what, repr(error)[:600])
+
+    traces = {}
+    refused = {}
+    for binary in ("base", "off", "on") if planting else ("base", "off", "on", "audit2"):
+        path, result = leg(binary, stdout=subprocess.PIPE, stderr=subprocess.STDOUT if binary != "audit2" else None)
+        print("scene-exit", name, binary, result.returncode, flush=True)
+        if result.returncode and not measuring:
+            raise ValueError(("scene run failed", name, binary, result.returncode, result.stdout[-600:]))
+        traces[binary] = attempt("states " + binary, lambda: scene_states(path, last["frames"], least))
+        text = result.stdout.decode(errors="replace")
+        if planting:
+            try:
+                outcome(rc, last, args, cards, text, result.returncode, path)
+            except ValueError as error:
+                refused[binary] = error.args[0][2]
+                print("scene-plant", name, planting, "red in", binary + ":", refused[binary], flush=True)
+        else:
+            if attempt("outcome " + binary, lambda: outcome(rc, last, args, cards, text, result.returncode, path)):
+                print("scene-outcome", name, binary, "all facts:" if told else "judged, but the entry states no outcome:",
+                      told, flush=True)
+        if binary == "audit2":
+            output = result.stdout
+    end = len(traces["base"]) if traces["base"] else 0
+    if planting:
+        # the planted failure's premise: the twins are as equal as ever; only the outcome's judgement can see it
+        for binary in ("off", "on"):
+            compare(traces["base"], traces[binary])
+        want = SCENE_PLANTS[name][1] if planting == "1" else None
+        if set(refused) != set(traces) or want and any(want not in why for why in refused.values()):
+            raise ValueError(("a planted failure of the scene's outcome was not refused, or not for its reason", name,
+                              planting, refused, want))
+        print("scene-plant", name, planting, "red in every binary, state lines equal to pass", end)
+        return
+    for binary in ("off", "on", "audit2"):
+        attempt("chain " + binary, lambda: compare(traces["base"], traces[binary]))
+        attempt("statecmp " + binary, lambda: subprocess.run(
+            [sys.executable, "tools/statecmp.py", "lines", f"build/scene-{name}-base.jev",
+             f"build/scene-{name}-{binary}.jev"], check=True))
+        print("scene-chain", name, binary, "passes", end, flush=True)
+    dropped = None
+    for device in (d for d, (where, _) in elements.GREEN.items() if where == name):
+        _, run = leg(device, stdout=subprocess.PIPE)
+        print("scene-exit", name, device, run.returncode, flush=True)
+        dropped = attempt("N9 " + name + " " + device,
+                          lambda: elements.require_green(device, run.returncode, run.stdout, name))
+    attempt("N9 " + name, lambda: elements.require_scenes(name, elements.require(output, name, measure=measuring)[0], dropped))
+    for plant in (p for p, (where, _) in elements.PLANT_SCENES.items() if where == name):
+        _, planted = leg(plant, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        attempt("plant " + plant, lambda: elements.require_plant(plant, planted.returncode, planted.stdout, planted.stderr))
+    if measuring:
+        sys.exit(3)
+    if not told:
+        print("scene", name, "NOT judged: its manifest entry", last["id"], "states no outcome (no fact, no card);",
+              "the state lines are equal, which does not say the scene happened")
+        sys.exit(4)
+    print("scene", name, "ok:", SCENES[name][1], "| the entry", last["id"], "judged by the release check in each of the four runs:",
+          told, "| passes", end)
+
+
 def run():
+    if os.environ.get("N9_SCENE"):
+        return scene_run(os.environ["N9_SCENE"])
     binaries()
+    if os.environ.get("N9_MEASURE"):
+        measure()
     times = {name: [] for name in ["base", "off", "on"]}
     prefix = "".join(line for line in Path("config/pc_play_area2.press").read_text().splitlines(True)
                      if line.startswith("pass:") and int(line.split(":")[1].split()[0]) < 740)
@@ -201,6 +549,8 @@ def run():
             elapsed = time.monotonic() - start
             if name == "audit":
                 require_audit(result.stdout)
+                notes(result.stdout, (18198, 20658, 22272))
+                elements.require_scenes("kattelox", elements.require(result.stdout, "kattelox")[0])
             if seed:
                 times[name].append(round(elapsed, 4))
             traces[name] = states(path, end)
@@ -211,8 +561,44 @@ def run():
                 compare(traces["base"], traces[name])
                 subprocess.run([sys.executable, "tools/statecmp.py", "lines",
                                 f"build/base-{seed}.jev", f"build/{name}-{seed}.jev"], check=True)
+    fight()
     for name, runs in times.items():
         print(name, runs, "median", statistics.median(runs))
+
+
+def play(name, press, end, tag, **pipes):
+    path = Path(f"build/{name}-{tag}.jev")
+    result = subprocess.run(["build/" + name, "--chd", "disks/us/MEGAMAN_LEGENDS.chd",
+                             "--no-card1", "--no-audio", "--frames", str(end+1),
+                             "--press-file", press, "--jev-log", path, "--jev-step", "1",
+                             "--jev-from", "1", "--jev-end-pass", str(end)], **pipes)
+    return path, result
+
+
+def play_plant(name, tag):
+    """One planted binary on the route that holds its scene (the Kattelox replay only as far as its first sprites)."""
+    press, end = {"death": (FIGHT, FIGHT_END),
+                  "kattelox": (Path("config/pc_play_kattelox.press"), PLANT_END)}[elements.PLANT_SCENES[name][0]]
+    return play(name, press, end, tag, stdout=subprocess.PIPE, stderr=subprocess.PIPE)[1]
+
+
+def fight():
+    """N9's second route: the twins, the observer and the three planted faults of the game run."""
+    traces = {}
+    for name in ("base", "off", "on", "audit2"):
+        path, result = play(name, FIGHT, FIGHT_END, "fight", check=True,
+                            stdout=subprocess.PIPE if name == "audit2" else None)
+        traces[name] = states(path, FIGHT_END)
+        if name == "audit2":
+            totals, _, _ = elements.require(result.stdout, "death")
+            elements.require_scenes("death", totals)
+    for name in ("off", "on", "audit2"):
+        compare(traces["base"], traces[name])
+        subprocess.run([sys.executable, "tools/statecmp.py", "lines",
+                        "build/base-fight.jev", f"build/{name}-fight.jev"], check=True)
+    for name in (p for p, (where, _) in elements.PLANT_SCENES.items() if where not in SCENES):
+        result = play_plant(name, "fight")
+        elements.require_plant(name, result.returncode, result.stdout, result.stderr)
 
 
 def movement(values):
@@ -319,9 +705,11 @@ def require_audit(output):
         if sum(hist.values()) != pairs:
             raise ValueError(("missing pair evidence", kind))
         origins, roots = Counter(), Counter()
+        widest = 0
         for (part, root, changed, relative), n in hist.items():
             origins[part] += n
             roots[root] += n
+            widest = max(widest, relative)
         ordinary, speed = p95(origins), p95(roots)
         if kind not in LIMITS:
             raise ValueError(("unreviewed kind", kind))
@@ -332,7 +720,8 @@ def require_audit(output):
             if cause != "ordinary":
                 above[cause, changed] += n
         print("distribution", kind, samples, pairs, "part95/max", ordinary, max(origins, default=0),
-              "root95/max", speed, max(roots, default=0), "above", dict(above))
+              "root95/max", speed, max(roots, default=0), "above", dict(above),
+              "relative max/limit", widest, LIMITS[kind][1])
     for event, count in events.items():
         kind, tick, root, changed = event
         if root > root_limit(LIMITS[kind][0]):
