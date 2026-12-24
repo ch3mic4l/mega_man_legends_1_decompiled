@@ -108,6 +108,11 @@ void pc_hook_aim_pitch(void *rec, int lock_on);
 int pc_hook_shot_pitch(int *pitch);
 int pc_hook_manual_aim(void *rec, int *manual);
 void pc_hook_player_placed(void *rec);
+/* The crosshair's look at what a shot can hit (src/pc/features/aim/targets.h), in Game_step_frame (src/main/game_states.c):
+ * solids_queued right before Contact_run_queue, spheres_queued right before Nearobj_collide_pairs. Each list is complete there and empty
+ * after the call. They read it only, and do nothing until pc_game installs the handlers. */
+void pc_hook_solids_queued(void);
+void pc_hook_spheres_queued(void);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
