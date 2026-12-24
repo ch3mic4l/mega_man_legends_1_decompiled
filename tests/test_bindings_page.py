@@ -81,7 +81,8 @@ FOUND_BY = {
     "buttons reach the game": [("random", "reached the game")],
     # each question on its own: the first run asks only Reset all, the second comes to a swap first
     "a question takes Left and Right only": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes"),
-                                             ("yes reset pad", "Reset all: the cursor did not go to Yes"), ("yes swap pad", "the swap: the cursor did not go to Yes")],
+                                             ("yes reset pad", "Reset all: the cursor did not go to Yes"), ("yes swap pad", "the swap: the cursor did not go to Yes"),
+                                             ("yes reset 2.0", "Reset all: the cursor did not go to Yes"), ("yes swap 2.0", "the swap: the cursor did not go to Yes")],
     "a question does not take Up": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes")],
     "a question does not take Down": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes")],
     "Start may lose its only key": [("rows", "Start lost its only key")],
@@ -753,6 +754,9 @@ KEYBOARD = {"Up": ["Up"], "Down": ["Down"], "Left": ["Left"], "Right": ["Right"]
             "R1": ["W"], "L2": ["1"], "R2": ["2"], "Start": ["Return", "Keypad_Enter"], "Select": ["Right_Shift"], "L3": [], "R3": []}
 # the controller's default buttons, each by the key whose button the script presses on it (pc_options_live.c, pad_key); *N: SDL's button N (the sticks)
 CONTROLLER = {**{a: k[:1] for a, k in KEYBOARD.items()}, "L3": ["*7"], "R3": ["*8"]}
+# control scheme 2.0's default keys (docs/playing.md; SCHEME_2_KEYS above has the five the older scripts press): the other buttons keep the keys of 1.0
+KEYBOARD_2 = {**KEYBOARD, "Up": ["W"], "Down": ["S"], "Left": ["A"], "Right": ["D"], "Cross": ["Space"], "Circle": ["Left_Shift"], "Square": ["F"],
+              "Triangle": ["E"], "L1": ["3"], "R1": ["4"], "L2": ["Q"]}
 KEPT = ("Up", "Down", "Cross", "Triangle", "Start")     # the buttons that keep a key or mouse button (docs/playing.md, "Key bindings"); not read from the program
 RESET_ALL, BACK, LINES_OF_PAGE = 16 + 1, 16 + 2, 16 + 3     # sixteen buttons and OK, then the page's two lines
 PAIRS = [("Up", "Down"), ("Cross", "Triangle"), ("Down", "Triangle"), ("Up", "Cross"), ("Circle", "L1")]
@@ -791,13 +795,17 @@ class Player:
     page's rules as the documents have them (a clear empties the cell; a swap gives the cell the pressed input and its other row what the cell
     had), and presses a button only by an input that button still has: the controller's while one is plugged in, else a key, else a mouse
     button. With none left it raises Unbound. Every mark is checked against the program: the cursor's line and column, the cell's text, the
-    settings file."""
+    settings file. `scheme`: the control scheme the game is started in, with its own default keys. Scheme 2.0 also gives the mouse two
+    buttons of its own (the left click is Square, the right one L2 and R2): the player's table leaves them out, so it never presses them
+    (a press that would need one raises Unbound) and a run in 2.0 edits the keys only; its file's mouse lines must still be the normal ones."""
 
-    def __init__(self, pad=False, first=None):
+    def __init__(self, pad=False, first=None, scheme="1.0"):
+        assert scheme in ("1.0", "2.0") and not (pad and scheme == "2.0"), scheme
+        self.scheme, self.usual = scheme, KEYBOARD if scheme == "1.0" else KEYBOARD_2
         self.pad = self.pad_at_start = pad
         self.first = first or os.environ.get("BINDPAGE_FIRST", "Up")       # the key of each question's first answer; `Down` for a run the other way
         self.asked = {}
-        self.keys = {0: {a: list(k) for a, k in KEYBOARD.items()}, 1: {a: [] for a in KEYBOARD}, 2: {a: list(k) for a, k in CONTROLLER.items()}}
+        self.keys = {0: {a: list(k) for a, k in self.usual.items()}, 1: {a: [] for a in KEYBOARD}, 2: {a: list(k) for a, k in CONTROLLER.items()}}
         self.line = self.column = self.n = 0
         self.words, self.checks = [], []
 
@@ -945,13 +953,14 @@ class Player:
         self.n += 1
         name = f"file{self.n}"
         self.words.append(f"*ini:{name}")
+        usual_keys = self.usual
 
         def check(run, _):
             ini = run.ini(name)
             for column, section in SECTIONS.items():
                 for action in ACTIONS:
                     value, now = ini.get(section, {}).get(action.lower()), keys[column][action]
-                    usual = {0: KEYBOARD, 1: {}, 2: CONTROLLER}[column].get(action, [])
+                    usual = {0: usual_keys, 1: {}, 2: CONTROLLER}[column].get(action, [])
                     if now == usual:
                         ok = value in (None, "default", "", *(k.replace("_", " ") for k in usual[:1]))
                     elif not now:
@@ -970,17 +979,18 @@ class Player:
         self.goto(RESET_ALL)
         self.press("Cross")
         self.answer_yes("Reset all", ["Reset all?"])
-        self.keys = Player(self.pad).keys
+        self.keys = Player(self.pad, scheme=self.scheme).keys
         self.n += 1
         name = f"defaults{self.n}"
         self.words.append(f"*ini:{name}")
+        usual_keys = self.usual
 
         def check(run, _):
             ini = run.ini(name)
             for section in SECTIONS.values():
                 for key, value in ini.get(section, {}).items():
                     if key in [a.lower() for a in ACTIONS] + ["ok"]:
-                        usual = KEYBOARD.get(key.capitalize(), []) if section == "keyboard" else []
+                        usual = usual_keys.get(key.capitalize(), []) if section == "keyboard" else []
                         assert value in ("default", "", *(k.replace("_", " ") for k in usual[:1])), f"{run.name} {name}: after Reset all, answered Yes, {section}.{key} is {value!r}: {run.files[name]}"
         self.checks.append((name, check))
         self.here("reset", lambda run, mark: None if "Reset all?" not in run.texts(mark) else pytest.fail(f"{run.name} {mark}: the question is still up"))
@@ -1010,8 +1020,8 @@ class Player:
     def play(self, game, home, name, opening=None):
         """`opening`: the way to the page (the title's Options; START for the START menu's, with the keys only)."""
         assert opening is None or not self.pad_at_start
-        opening = ("*pad .20 " if self.pad_at_start else "") + (opening or TITLE) + HELD_OPEN
-        run = played(game, home, name, opening + " ".join(self.words) + " =last")
+        opening = ("*pad .20 " if self.pad_at_start else "") + in_scheme((opening or TITLE) + HELD_OPEN, self.scheme)
+        run = played(game, home, name, opening + " ".join(self.words) + " =last", *(("--option", "controls.scheme=2.0") if self.scheme == "2.0" else ()))
         for mark, check in self.checks:
             check(run, mark)
         assert run.at("last")["leak"] == "0000" and run.live.code == 0, f"{name}: {run.at('last')['leak']} reached the game, exit {run.live.code}"
@@ -1024,9 +1034,9 @@ def clearable(p, column):
     return [a for a in ACTIONS if p.keys[column][a] and not (column == 0 and a in KEPT and not p.keys[1][a]) and not (column == 1 and a in KEPT and not p.keys[0][a])]
 
 
-def sets_of(column):
+def sets_of(column, scheme="1.0"):
     """Each cell the page lets a player clear alone, then all of them together (Square, which clears, last)."""
-    alone = clearable(Player(), column)
+    alone = clearable(Player(scheme=scheme), column)
     return [[a] for a in alone] + [[a for a in alone if a != "Square"] + ["Square"]]
 
 
@@ -1039,13 +1049,13 @@ def a_swap(p, column, n):
     raise AssertionError(f"no swap is possible: {p.keys}")
 
 
-def check_yes(game, folder, what, pad):
+def check_yes(game, folder, what, pad, scheme="1.0"):
     """THE INVARIANT: for each set of cells the page lets a player clear (each alone, all together), by presses of inputs still bound alone:
     `reset`: the page is left (by Triangle and by Back in turn) and opened again, Reset all is reached, Yes is answered, every default is back.
     `swap`: a swap is asked for and answered Yes first; then the same."""
     column = 2 if pad else 0
-    p = Player(pad)
-    sets = sets_of(column)
+    p = Player(pad, scheme=scheme)
+    sets = sets_of(column, scheme)
     for n, cells in enumerate(sets):
         for action in cells:
             p.clear(action, column)
@@ -1055,7 +1065,7 @@ def check_yes(game, folder, what, pad):
         p.leave("back" if n % 2 else "triangle")
         p.reset_all()
     p.leave("triangle")
-    p.play(game, folder / "home", f"yes {what}{' pad' if pad else ''}")
+    p.play(game, folder / "home", f"yes {what}{' pad' if pad else ''}{' 2.0' if scheme == '2.0' else ''}")
     return len(sets), len(p.words)
 
 
@@ -1121,6 +1131,27 @@ def test_yes_can_be_answered_by_mouse_buttons_that_are_up_and_down(game, tmp_pat
     p.leave("triangle")
     p.play(game, tmp_path / "home", "yes mouse")
     print(f"YES mouse: Up the middle button, Down side button 1, no key for Up, Down, Left, Right; a swap and Reset all answered Yes ({len(p.words)} words)")
+
+
+@pytest.mark.parametrize("what", ["reset", "swap"])
+def test_yes_can_be_answered_in_control_scheme_2(game, tmp_path, what):
+    """The invariant in control scheme 2.0, with that scheme's own keys (W and S are Up and Down, A and D Left and Right, Space is Cross): every
+    key the page lets a player clear, alone and all together; Reset all (and a swap) answered Yes; the page left."""
+    assert sets_of(0, "2.0") == sets_of(0)          # the same buttons may lose their key in both schemes: none of the kept ones has a mouse button in 2.0
+    sets, words = check_yes(game, tmp_path, what, False, "2.0")
+    print(f"YES scheme 2.0 {what}: {sets} sets of cleared keys, each followed by Yes to {'a swap and ' if what == 'swap' else ''}Reset all ({words} words)")
+
+
+def test_the_scheme_2_run_fails_when_the_player_has_the_keys_of_scheme_1(game, tmp_path):
+    """PLANTED in the test: a player with the keys of scheme 1.0 in a game started in 2.0 (the arrow keys are no button there): the first
+    mark after a press is not where the player thinks it is."""
+    p = Player(scheme="2.0")
+    p.keys[0].update({a: list(KEYBOARD[a]) for a in ("Up", "Down", "Left", "Right")})
+    p.goto(3)
+    p.here("wrong")
+    with pytest.raises(AssertionError, match="the player's presses lead to") as found:
+        p.play(game, tmp_path / "home", "planted scheme")
+    print(f"PLANTED the keys of scheme 1.0 in scheme 2.0: {str(found.value).splitlines()[0][:200]}")
 
 
 def test_yes_can_be_answered_in_the_start_menu(game, tmp_path):
@@ -1228,7 +1259,8 @@ def test_a_planted_fault_is_found(tmp_path, fault):
               "ok start": lambda f: check_ok_start(faulty, f), "held through": lambda f: check_held_through(faulty, f),
               "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY"),
               "yes reset": lambda f: check_yes(faulty, f, "reset", False), "yes swap": lambda f: check_yes(faulty, f, "swap", False),
-              "yes reset pad": lambda f: check_yes(faulty, f, "reset", True), "yes swap pad": lambda f: check_yes(faulty, f, "swap", True)}
+              "yes reset pad": lambda f: check_yes(faulty, f, "reset", True), "yes swap pad": lambda f: check_yes(faulty, f, "swap", True),
+              "yes reset 2.0": lambda f: check_yes(faulty, f, "reset", False, "2.0"), "yes swap 2.0": lambda f: check_yes(faulty, f, "swap", False, "2.0")}
     for n, (check, words) in enumerate(FOUND_BY.get(fault, [("keys", FAULTS[fault][3])])):
         with pytest.raises(AssertionError) as found:
             checks[check](tmp_path / f"run{n}")
