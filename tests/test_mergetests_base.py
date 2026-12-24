@@ -432,3 +432,52 @@ def test_tracebacks_stop_at_the_failure_cap(capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "traceback of tests/a.py::test_w:" in out and "traceback of tests/a.py::test_z" not in out
     assert out.rstrip().endswith(f"{mt.TB_PREFIX}1 more failure(s): their tracebacks are in the full output above")
+
+
+@pytest.mark.parametrize("other", ["ValueError('different')", "TypeError('same')"])
+def test_proof_different_errors(repo, capsys, other):
+    code = "def test_bad():\n    raise "
+    two_commits(repo, {"tests/test_a.py": code + "ValueError('same')"}, {"tests/test_a.py": code + other})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "UNPROVED" in out and "mergetests: KNOWN" not in out, out
+
+
+def test_proof_paths(repo, capsys):
+    code = "from pathlib import Path\ndef test_bad():\n    raise ValueError(Path.cwd() / 'data')\n"
+    two_commits(repo, {"tests/test_a.py": code}, {"tests/test_a.py": "# tip\n" + code})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and "1 shared" in out and "mergetests: KNOWN" in out, out
+    assert "ValueError:" in "\n".join(tb_lines(out)), out
+
+
+def test_proof_phase(repo, capsys):
+    code = "def test_bad():\n    raise ValueError('same')\n"
+    setup = code.replace("test_bad", "setup_function") + "def test_bad(): pass\n"
+    two_commits(repo, {"tests/test_a.py": code}, {"tests/test_a.py": setup})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "UNPROVED" in out and "mergetests: KNOWN" not in out, out
+
+
+def test_proof_link(repo, capsys):
+    code = "from pathlib import Path\ndef test_link(): assert not Path('build').is_symlink()\n" + FAIL
+    two_commits(repo, {"tests/test_a.py": code}, {"tests/test_a.py": "# tip\n" + code})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and "0 BASE-only" in out and "linked build" in out, out
+
+
+def test_proof_hundred(capsys):
+    nodes = [f"tests/test_a.py::test_{i}" for i in range(100)]
+    mt.print_tracebacks("", nodes, {n: "context\n" * 300 + f"E   ValueError: number-{i}!" for i, n in enumerate(nodes)})
+    log = capsys.readouterr().out
+    print("100 long failures", len(log.encode()), "bytes")
+    assert log.count("traceback of ") == 100 and log.count("left out") == 100
+    for i in range(100):
+        assert f"ValueError: number-{i}!" in log
+
+
+def test_proof_clean(monkeypatch, capsys):
+    from types import SimpleNamespace
+    monkeypatch.setattr(mt, "run_call", lambda *a, **kw: (0, "clean\n", "", False, ""))
+    monkeypatch.setattr(mt, "run_base", lambda *a: pytest.fail("BASE on clean tip"))
+    assert mt.run_and_judge(SimpleNamespace(cap=30, base_compare=True), ["tests/test_a.py"], [], {}, [], 0) == 0
+    assert capsys.readouterr().out == "clean\nmergetests: 1 test files passed\n"
