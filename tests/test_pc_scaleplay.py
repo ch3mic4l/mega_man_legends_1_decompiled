@@ -72,6 +72,7 @@ def run(program, *case, check=True, timeout=3000):
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=timeout)
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
+    if check or "renderer=" in p.stderr:    # a planted fault may end the program before it names a device
         card_run.check_program(p.stderr, f"scaleplay {' '.join(map(str, case))}")
     return p
 
@@ -375,6 +376,23 @@ def test_a_planted_fault_fails(mutant, name, capsys):
     how = caught(mutant(name), case, says)
     with capsys.disabled():
         print(f"\nplanted fault {name} ({' '.join(map(str, case))}): {how}")
+
+
+def test_a_planted_fault_that_ran_on_another_device_is_refused(tmp_path, monkeypatch):
+    """In a card run also a program that is meant to fail must have run on the card."""
+    monkeypatch.setenv(card_run.CARD, "Some Card")
+    monkeypatch.setenv(card_run.SCREEN, ":0")
+    monkeypatch.setenv(card_run.LEDGER, str(tmp_path / "ledger"))
+    fake = tmp_path / "program"
+    for device in ("Some Card", "llvmpipe (LLVM 20.1.2, 256 bits)"):
+        fake.write_text(f"#!/bin/sh\necho 'pc_game: video=x11 renderer=vulkan ({device})' >&2\necho 'FAIL planted'\nexit 1\n")
+        fake.chmod(0o755)
+        if device == "Some Card":
+            assert run(fake, "x", check=False).returncode == 1
+        else:
+            with pytest.raises(card_run.CardError, match="draws on llvmpipe"):
+                run(fake, "x", check=False)
+    assert "1 not on the card" in card_run.verdict(tmp_path / "ledger", 0)[1]
 
 
 # ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------
