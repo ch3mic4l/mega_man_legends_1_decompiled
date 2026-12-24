@@ -4765,12 +4765,14 @@ void Moji_run_windows(void) {
                         spr->v0 = (*PS1_P(u8, r->draw) / 21) * 12;
                         MOJI_LINK_OWN(r->layer, spr)
                         r->cx += Moji_glyph_advances[*PS1_P(u8, r->draw)];
+                        PC_HOOK(key_name, r, spr);
                     }
                     r->draw++;
                 } else {
                     PS1_FN(MojiDrawFn, Moji_draw_handlers[cmd])(r);
                 }
             }
+            PC_HOOK(key_name, r, 0);
             /* the window's own clip rectangle for what the handlers draw after this */
             rect.x = r->x;
             rect.y = r->y + (MOJI_BUF << 8);

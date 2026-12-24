@@ -4,6 +4,7 @@
 #include "pad_sdl.h"
 
 #include <string.h>
+#include <stdio.h>
 
 static GlyphLayout automatic(SDL_GamepadType type) {
     switch (type) {
@@ -29,6 +30,62 @@ static void label(Glyph *g, const char *s) {
 static void number(Glyph *g, char prefix, int n) {
     g->label[0] = n < 10 ? prefix : '0' + n / 10;
     g->label[1] = '0' + n % 10;
+}
+
+/* Prefer the name used by bindings. Tight lines use the legends found on keys, keeping
+ * keypad, side and direction distinctions even for the unusual SDL names. */
+static void key_name(Glyph *g, int key) {
+    static const struct { const char *name, *shorter; } forms[] = {
+        {"Backspace","Bksp"}, {"PrintScreen","PrtSc"}, {"PageUp","PgUp"}, {"PageDown","PgDn"},
+        {"ScrollLock","ScrLk"}, {"CapsLock","Caps"}, {"Numlock","NumLk"}, {"Insert","Ins"}, {"Delete","Del"},
+        {"NonUSBackslash","ISO slash"}, {"Application","App"}, {"VolumeUp","Vol+"}, {"VolumeDown","Vol-"},
+        {"Keypad = (AS400)","AS400 ="}, {"Keypad Backspace","KP Bksp"}, {"Keypad MemStore","KP MS"},
+        {"Keypad MemRecall","KP MR"}, {"Keypad MemClear","KP MC"}, {"Keypad MemAdd","KP M+"},
+        {"Keypad MemSubtract","KP M-"}, {"Keypad MemMultiply","KP M*"}, {"Keypad MemDivide","KP M/"},
+        {"Keypad ClearEntry","KP CE"}, {"Keypad Binary","KP Bin"}, {"Keypad Octal","KP Oct"},
+        {"Keypad Decimal","KP Dec"}, {"Keypad Hexadecimal","KP Hex"}, {"Clear / Again","Clr/Again"},
+        {"ThousandsSeparator","1000 sep"}, {"DecimalSeparator","Dec sep"}, {"CurrencyUnit","Curr unit"},
+        {"CurrencySubUnit","Curr sub"}, {"ChannelUp","Ch+"}, {"ChannelDown","Ch-"},
+        {"MediaPlay","Play"}, {"MediaPause","AV Pause"}, {"MediaRecord","Record"}, {"MediaFastForward","Fast fwd"},
+        {"MediaRewind","Rewind"}, {"MediaTrackNext","Next trk"}, {"MediaTrackPrevious","Prev trk"},
+        {"MediaStop","AV Stop"}, {"MediaPlayPause","Play/Pause"}, {"MediaSelect","AV Select"},
+        {"AC Properties","AC Props"}, {"AC Bookmarks","AC Marks"}, {"AC Forward","AC Fwd"}, {"AC Refresh","AC Reload"}
+    };
+    static const struct { const char *prefix, *abbr; } prefixes[] = {
+        {"Left ","L "}, {"Right ","R "}, {"International ","Intl "}, {"Language ","Lang "}, {"Keypad ","KP "}
+    };
+    const char *name = key == SDL_SCANCODE_UNKNOWN ? "Unbound" : key == SDL_SCANCODE_RETURN ? "Enter" :
+                       SDL_GetScancodeName((SDL_Scancode)key);
+    snprintf(g->name, sizeof(g->name), "%s", name);
+    for (size_t i = 0; i < SDL_arraysize(forms); i++) {
+        if (!strcmp(name, forms[i].name)) {
+            snprintf(g->compact, sizeof(g->compact), "%s", forms[i].shorter);
+            return;
+        }
+    }
+    for (size_t i = 0; i < SDL_arraysize(prefixes); i++) {
+        size_t n = strlen(prefixes[i].prefix);
+        if (!strncmp(name, prefixes[i].prefix, n)) {
+            snprintf(g->compact, sizeof(g->compact), "%s%s", prefixes[i].abbr, name + n);
+            return;
+        }
+    }
+    snprintf(g->compact, sizeof(g->compact), "%s", name);
+}
+
+static void mouse_name(Glyph *g, int mouse) {
+    static const char *const names[] = {"", "Left click", "Middle click", "Right click", "Side 1", "Side 2"};
+    static const char *const brief[] = {"", "L-click", "Mid-click", "R-click", "Side 1", "Side 2"};
+    if (mouse <= 5) {
+        snprintf(g->name, sizeof(g->name), "%s", names[mouse]);
+        snprintf(g->compact, sizeof(g->compact), "%s", brief[mouse]);
+    } else if (mouse > PC_INPUT_MOUSE_BUTTONS) {
+        snprintf(g->name, sizeof(g->name), "Wheel %s", mouse == 33 ? "up" : "down");
+        snprintf(g->compact, sizeof(g->compact), "Wheel %s", mouse == 33 ? "up" : "dn");
+    } else {
+        snprintf(g->name, sizeof(g->name), "Mouse %d", mouse);
+        snprintf(g->compact, sizeof(g->compact), "Mouse %d", mouse);
+    }
 }
 
 static void keycap(Glyph *g, int key) {
@@ -123,12 +180,14 @@ void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]) {
         if (device == PC_DEVICE_PAD || device == PC_DEVICE_NONE) {
             pad_picture(out + i, layout, pc_pad_sdl_source(1, bits[i]));
         } else if (mouse && (device == PC_DEVICE_MOUSE || !key)) {
+            mouse_name(out + i, mouse);
             if (mouse > 32) label(out + i, mouse == 33 ? "W^" : "Wv");
             else {
                 if (mouse >= 10) out[i].style = GLYPH_MOUSE_NUMBER;
                 number(out + i, 'M', mouse);
             }
         } else {
+            key_name(out + i, key);
             keycap(out + i, key);
         }
     }

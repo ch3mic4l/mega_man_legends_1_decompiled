@@ -10,6 +10,7 @@ typedef struct {
     GlyphStyle style;
     char label[3];
     int original;
+    char name[32], compact[32]; /* empty for a controller picture */
 } Glyph;
 
 /* The SDL adapter supplies the eight descriptions in font order. */
@@ -19,6 +20,7 @@ void pc_glyph_script_pad(void);
 int pc_glyph_option(const char *name);
 GlyphLayout pc_glyph_layout(void);
 void pc_glyph_refresh(void);
+void pc_glyph_on_names(void (*update)(const Glyph *));
 void pc_glyph_art(const Glyph *glyph, u16 words[12][3]);
 /* Any description, the console's own shapes too: those come from the game's font page as the game loaded it. */
 void pc_glyph_pixels(const Glyph *glyph, u16 words[12][3]);

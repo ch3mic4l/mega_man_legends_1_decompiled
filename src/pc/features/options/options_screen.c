@@ -1,6 +1,7 @@
 /* The new pages on the game's Options screen: when it is open, the buttons, the picture and saving (options_screen.h). */
 #include "options_screen.h"
 #include "options_menu.h"
+#include "../key_names.h"
 
 #include "gpu_classic.h"
 #include "gpu_select.h"
@@ -134,6 +135,7 @@ static const PcOptionsIcons *icons(void) {
                                 .r2 = {cell_pixels(r2, 12, CODE_R2), 12, 12, s.font.version},
                                 .shapes = {shapes, 48, 12, s.font.version}};
     }
+    made.keys = pc_key_names();
     return &made;
 }
 
@@ -182,7 +184,8 @@ static int on_walk(void) {
 
 /* The game's page is six packets a window and a 12x12 sprite a letter. */
 static int keep_packet(const u32 *tag) {
-    if ((tag[1] >> 24 & 0xFC) == 0x64 && tag[4] == (PC_OVERLAY_CELL << 16 | PC_OVERLAY_CELL)) return 0;
+    if ((tag[1] >> 24 & 0xFC) == 0x64 && (tag[4] == (PC_OVERLAY_CELL << 16 | PC_OVERLAY_CELL) ||
+        ((tag[4] >> 16) == 12 && (tag[3] >> 8 & 255) >= 84 && (tag[3] >> 8 & 255) < 240))) return 0;
     for (int i = 0; i < SLOTS; i++) {
         for (int k = 0; k < 6; k++) {
             if ((Moji_work[i].flags & SLOT_SHOWN) && PS1_P(const u32, Moji_work[i].prim[k]) == tag) return 0;
