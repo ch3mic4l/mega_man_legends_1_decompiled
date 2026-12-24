@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 import pytest
 
@@ -409,6 +410,29 @@ def test_a_start_card_whose_run_failed_is_not_used(small_tree):
     small_tree(1, code=1)
     with pytest.raises(RuntimeError, match="a start card is not to be trusted: .*/run-.*/results.json"):
         skip_compare.prepare(["route"], 1, 60)
+
+
+def test_a_prepared_route_starts_from_the_card_its_parent_left(small_tree, monkeypatch):
+    """`second` saves on into a copy, so the card it leaves is the 2.0 one beside the copy (release-card); both runs keep to their own."""
+    release = skip_compare.release
+    doc, _ = release.load()
+    doc["milestones"] += [{**doc["milestones"][1], "id": name, "start": start, "card": {"files": files}}
+                          for name, start, files in (("second", "card", 2), ("third", "second", 3))]
+
+    def run_local(doc, options, made):
+        assert [e["id"] for e in doc["milestones"]] == ["card", "second"]
+        base = skip_compare.ROOT / "build/pc/release-check"
+        base.mkdir(parents=True, exist_ok=True)
+        made.append(Path(tempfile.mkdtemp(prefix="run-", dir=base)))
+        folder = skip_compare.ROOT / "build/pc/cards"
+        folder.mkdir(exist_ok=True)
+        for name in ("card", "second", "second-2.0"):
+            (folder / f"release-{made[0].name}-{name}.mcd").write_text(f"{made[0].name} {name}")
+        return 0
+    monkeypatch.setattr(release, "run_local", run_local)
+    for _, _, work, commands in prepare_at_once(["third"], 3):
+        command = commands["third"]
+        assert Path(command[command.index("--card1") + 1]).read_text() == f"{work.name} second-2.0"
 
 
 SLOW_LINK = """set -e
