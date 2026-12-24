@@ -251,6 +251,7 @@ def judge_windows(w, dumps=(100, 200, 300)):
 def replays(world, monkeypatch, tmp_path):
     """`pictures` with every replay replaced by the good world's pictures: only what the command itself decides is left."""
     monkeypatch.setattr(se, "CAPTURES", CAPTURES)
+    monkeypatch.setattr(se.judge_pictures, "__defaults__", (CAPTURES, True))
     monkeypatch.setattr(se, "OUT", tmp_path)
     monkeypatch.setattr(se, "WHOLE_SCENE", ())
     monkeypatch.setattr(se, "compile_harness", lambda dest, base=None: Path(dest))

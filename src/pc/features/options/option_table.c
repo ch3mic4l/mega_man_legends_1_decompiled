@@ -64,9 +64,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
     [PC_OPT_RESOLUTION] = {.key = "graphics.resolution", .page = PC_OPTION_GRAPHICS, .label = "Resolution", .help = "",
         CHOICE(resolutions), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    /* in the build, and greyed for as long as the Renderer row is */
     [PC_OPT_SMOOTH_EDGES] = {.key = "graphics.smooth_edges", .page = PC_OPTION_GRAPHICS, .label = "Smooth edges",
         .help = "Draws the scene larger and shrinks it. Up to 4 times the original resolution.",
-        TOGGLE, .needs = NEEDS_RENDERER, .built = 1}, /* greyed for as long as the Renderer row is */
+        TOGGLE, .needs = NEEDS_RENDERER, .built = 1},
     [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "",
         CHOICE(upscalers), .built = 1},
     [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "",
