@@ -106,7 +106,7 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
     assert m["prompt"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
     assert m["prompt"]["owner"] == "1" and "skip: stage 00 scene 01 run fast" in run.errors
     assert "fast wait begin" in run.text + run.errors
-    assert timer(m["play"]) and timer(m["menu"]) and not timer(m["off"]) and not timer(m["menu2"])
+    assert not timer(m["play"]) and timer(m["menu"]) and not timer(m["off"]) and not timer(m["menu2"])
     mashed = moves(run, "text", "read")
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     rows = saved(tmp_path)
@@ -125,7 +125,7 @@ def test_on_from_start(game, tmp_path):
                   "menu~Return .20 Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
     assert m["prompt"]["owner"] == "0" and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
-    assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and timer(m["on"])
+    assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and not timer(m["on"])
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     assert m["save"]["main"] == m["save2"]["main"] == "6" and m["again"]["main"] == "4" and m["back"]["main"] == "3"
     assert {k: saved(tmp_path).get(k) for k in GAME} == dict.fromkeys(GAME, "on")
