@@ -193,3 +193,66 @@ def test_the_digest_of_a_kept_log_holds_every_input(monkeypatch):
 def test_other_arguments_print_the_usage(args, tmp_path):
     proc = subprocess.run([sys.executable, str(ROOT / "tools/pc/crosshair_foes.py"), *args], cwd=tmp_path, capture_output=True, text=True, timeout=60)
     assert proc.returncode == 1 and proc.stderr.startswith("usage: ")
+
+
+# ---- the launch row, and where the mark belongs ----
+
+def two_in_one_slot(second="0"):
+    """Two shots in slot 0, the first left with mark 5, the second launched with `second` in its row."""
+    return ["WEAPON 2", "TAKEN 12 0 130", "SHOT 12 0 0 0 0 0 0 0 0 16", "SHOT 13 0 1 0 0 0 5 0 0 16", "SPARK 14 0 0 0 0 0",
+            "TAKEN 16 0 130", f"SHOT 16 0 0 0 0 0 {second} 0 0 16", "SHOT 17 0 1 0 0 0 0 0 0 16", "SPARK 18 0 0 0 0 0"]
+
+
+def left_in_slots(lines):
+    live = {key: list(map(int, data)) for key, data in foes.keyed(lines, "SHOT").items()}
+    return foes.leftovers(lines, foes.tracks(lines, PASSES), live)
+
+
+def test_a_launch_row_holds_what_the_slot_was_left_with():
+    assert left_in_slots(two_in_one_slot()) == {(16, 0): 5}
+    assert left_in_slots(two_in_one_slot() + ["TAKEN 15 0 131"]) == {}   # another effect had the slot in between
+    assert left_in_slots(two_in_one_slot() + ["TAKEN 15 1 131"]) == {(16, 0): 5}
+
+
+def ended(flight, left, **more):
+    return dict(t=1, flight=flight, left=left, end=flight[-1], on_map=True, solid=0, **more)
+
+
+def test_the_surface_of_one_push_gives_a_point():
+    assert foes.contact(ended([(0, 0, 0), (100, 10, 0)], (60, 10, 0))) == ((60, 6, 0),) * 2
+
+
+@pytest.mark.parametrize("left", [(60, 4, 0), (100, -5, 0), (100, 15, 0), (100, 10, 0)])
+def test_uneven_ground_gives_the_last_step(left):
+    # pushed along two axes, back past the step's start, on past its end, not at all
+    assert foes.contact(ended([(0, 0, 0), (100, 10, 0)], left)) == ((0, 0, 0), (100, 10, 0))
+
+
+VIEW = [4096, 0, 0, 0, 0, 4096, 0, 0, 0, 0, 4096, 0, 100, 0, 0, 0]   # one pixel for each unit at depth 100
+
+
+@pytest.mark.parametrize("mark, off", [((5, 0), 0), ((5, 3), 3), ((-4, 3), 5), ((13, 4), 5)])
+def test_the_distance_to_a_step_counts_past_its_ends(mark, off):
+    assert foes.off_line(mark, VIEW, ((0, 0, 100), (10, 0, 100))) == pytest.approx(off)
+
+
+def test_the_distance_to_a_point():
+    assert foes.off_line((3, 4), VIEW, ((0, 0, 100),) * 2) == pytest.approx(5)
+
+
+def test_a_standing_foe_moves_the_end_along_the_same_wall():
+    shot = ended([(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)], (150, 0, 0))
+    assert foes.standing_end(shot, [(0, 0, 0), (100, 10, 0), (200, 20, 0), (300, 30, 0)]) == ((150, 15, 0),) * 2
+    with pytest.raises(ValueError, match="no telling"):   # 75 units along the wall: it may be another one
+        foes.standing_end(shot, [(0, 0, 0), (100, 50, 0), (200, 100, 0), (300, 150, 0)])
+    with pytest.raises(ValueError, match="no telling"):   # never reaches it
+        foes.standing_end(shot, [(0, 0, 0), (40, 0, 0), (80, 0, 0), (120, 0, 0)])
+
+
+def test_a_standing_foe_and_an_end_that_is_no_wall():
+    shot = ended([(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)], (200, 0, 0))
+    points = [(0, 0, 0), (100, 10, 0), (200, 20, 0), (300, 30, 0)]
+    assert foes.standing_end(shot, points) == ((100, 10, 0), (200, 20, 0))   # uneven ground: the step
+    assert foes.standing_end(dict(shot, solid=4), points) == ((200, 20, 0),) * 2
+    with pytest.raises(ValueError, match="no telling"):
+        foes.standing_end(dict(shot, solid=4), [(0, 0, 0), (100, 60, 0), (200, 120, 0)])
