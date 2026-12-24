@@ -174,6 +174,20 @@ def test_the_way_to_the_row_follows_the_table(steps, tmp_path):
         assert len(longer) == len(page) + 1 and steps_up(longer) == steps + more
 
 
+@pytest.mark.parametrize("old,new,command", [
+    (f'"{KEY}"', '"graphics.renamed"', "rows"),      # no such row: the small program ends 1
+    ("    [PC_OPT_FIX_FLICKER] = ", "    [PC_OPT_NOT_THERE] = ", "gcc"),     # a table that does not compile
+])
+def test_a_table_without_the_row_stops_the_test(tmp_path, old, new, command):
+    (tmp_path / "option_table.h").write_text((TABLE / "option_table.h").read_text())
+    source = (TABLE / "option_table.c").read_text()
+    assert source.count(old) == 1
+    (tmp_path / "option_table.c").write_text(source.replace(old, new))
+    with pytest.raises(subprocess.CalledProcessError) as failed:
+        page_rows(tmp_path, tmp_path)
+    assert Path(failed.value.cmd[0]).name == command
+
+
 def test_a_page_of_twelve_rows_has_room_and_a_longer_one_is_refused():
     others = [f"graphics.row{n}" for n in range(MOST_ROWS)]
     for at in range(MOST_ROWS):
