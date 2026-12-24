@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Reads traces of `pc_game --drop-trace FILE` (docs/pc-port.md, "Drops last longer") and prints each drop's life.
+
+A drop is a kind 0x87 record of the 64-record effect pool. Its states (the record's byte +8): 0 start, 1 move, 2 wait (lying),
+3 blink, 4 free, 5 to 7 taken by the player. The trace samples game memory at the top of each pass. A pass in which the record
+did not change (START open, a text box, a scene: time stands still) is counted as `still`, not as a pass of the wait or blink.
+
+One line per drop: `drop slot S from P rest R kind K size Z wait W blink B still T end E`, where E is
+  timeout  it lay, blinked and was freed by the game (state 4 seen)
+  taken    the player picked it up
+  gave     it went straight from lying or blinking in a pass in which the pool's give-way count rose
+  cut      it went straight from another state with no give-way (an area change empties the pool)
+  open     it was still there in the trace's last pass
+then one summary line per (kind, size, end), and the trace's closing figures.
+
+--expect-wait N and --expect-blink A-B[:twice] fail (exit 1) when a `timeout` drop has another count, or when there is no
+`timeout` drop at all to judge. The blink must also be the countdown the game's rand() gave it (read at the blink's first
+sample, 30 to 37), or with `:twice` two times that. A trace without its closing line, with a line that does not parse, or whose passes do not
+rise by one where drops lie on both sides, is refused (exit 1): nothing is reported clean from a broken trace.
+"""
+import argparse
+import re
+import sys
+from collections import defaultdict
+
+LINE = re.compile(r"pass (\d+) use (\d+) full (\d+) gave (\d+) drops (\d+):((?: \d+:\d+:\d+:\d+:\d+:\d+)+)$")
+END = re.compile(r"end passes (\d+) high (\d+) at (\d+) full (\d+) gave (\d+)$")
+SLOTS = 64
+
+
+class Broken(Exception):
+    pass
+
+
+def read(path):
+    """The trace's drops (dicts) and its closing figures."""
+    live, done, closing, last_pass, last_gave, n = {}, [], None, None, 0, 0
+    with open(path) as lines:
+        for n, text in enumerate(lines, 1):
+            text = text.rstrip("\n")
+            if closing is not None:
+                raise Broken(f"{path}:{n}: a line after the closing line")
+            end = END.match(text)
+            if end:
+                closing = dict(zip(("passes", "high", "at", "full", "gave"), map(int, end.groups())))
+                continue
+            m = LINE.match(text)
+            if not m:
+                raise Broken(f"{path}:{n}: unparsed: {text[:80]!r}")
+            number, use, _full, gave, count = (int(m.group(k)) for k in range(1, 6))
+            items = [tuple(map(int, item.split(":"))) for item in m.group(6).split()]
+            if count != len(items) or len({item[0] for item in items}) != count or any(item[0] >= SLOTS for item in items):
+                raise Broken(f"{path}:{n}: {count} drops announced, {len(items)} items or a slot twice or out of range")
+            if use < count or use > SLOTS:
+                raise Broken(f"{path}:{n}: pool use {use} with {count} drops")
+            if last_pass is not None and number <= last_pass:
+                raise Broken(f"{path}:{n}: pass {number} after pass {last_pass}")
+            gap = last_pass is not None and number != last_pass + 1     # passes without a line: no drop lay in the pool
+            seen = {}
+            for slot, kind, size, state, timer, shown in items:
+                seen[slot] = (kind, size, state, timer, shown)
+            for slot in list(live):
+                drop = live[slot]
+                now = seen.get(slot)
+                # the same drop goes on: no gap, same kind and size, and its state did not go back to 0 or 1 from a later one
+                if now is not None and not gap and now[:2] == (drop["kind"], drop["size"]) and not (now[2] < 2 <= drop["state"]):
+                    continue
+                if drop["state"] == 4:
+                    drop["end"] = "timeout"
+                elif drop["state"] >= 5:
+                    drop["end"] = "taken"
+                elif drop["state"] in (2, 3) and gave > last_gave and not gap:
+                    drop["end"] = "gave"
+                else:
+                    drop["end"] = "cut"
+                drop["gone"] = number
+                done.append(live.pop(slot))
+            for slot, (kind, size, state, timer, shown) in seen.items():
+                drop = live.get(slot)
+                if drop is None:
+                    drop = live[slot] = {"slot": slot, "from": number, "rest": None, "kind": kind, "size": size, "wait": 0, "blink": 0,
+                                         "still": 0, "state": None, "sample": None, "first_blink": None, "end": "open"}
+                sample = (state, timer, shown)
+                if sample == drop["sample"]:
+                    drop["still"] += 1
+                else:
+                    if state == 2:
+                        drop["wait"] += 1
+                        if drop["rest"] is None:
+                            drop["rest"] = number
+                    elif state == 3:
+                        drop["blink"] += 1
+                        if drop["first_blink"] is None:
+                            drop["first_blink"] = timer
+                drop["state"], drop["sample"] = state, sample
+            last_pass, last_gave = number, gave
+    if closing is None:
+        raise Broken(f"{path}: no closing line: the trace is not whole ({n} lines)")
+    # a drop of the last line stays `open`; the others ended in a pass that has no line
+    for slot in list(live):
+        drop = live.pop(slot)
+        if last_pass is not None and last_pass < closing["passes"]:
+            drop["end"] = "timeout" if drop["state"] == 4 else "taken" if drop["state"] >= 5 else "cut"
+            drop["gone"] = last_pass + 1
+        done.append(drop)
+    done.sort(key=lambda d: (d["from"], d["slot"]))
+    return done, closing
+
+
+def span(values):
+    return f"{min(values)}" if min(values) == max(values) else f"{min(values)}-{max(values)}"
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("traces", nargs="+")
+    ap.add_argument("--expect-wait", type=int, help="every timeout drop lay this many passes")
+    ap.add_argument("--expect-blink", help="A-B or A-B:twice: every timeout drop blinked that many passes: its own countdown, or twice that")
+    ap.add_argument("--quiet", action="store_true", help="no line per drop")
+    args = ap.parse_args(argv)
+    blink = None
+    if args.expect_blink:
+        m = re.fullmatch(r"(\d+)-(\d+)(:twice)?", args.expect_blink)
+        if not m:
+            ap.error("--expect-blink A-B[:twice]")
+        blink = (int(m.group(1)), int(m.group(2)), bool(m.group(3)))
+    status = 0
+    for path in args.traces:
+        try:
+            drops, closing = read(path)
+        except (Broken, OSError) as err:
+            print(f"drop_trace: FAIL: {err}")
+            status = 1
+            continue
+        groups = defaultdict(list)
+        for d in drops:
+            if not args.quiet:
+                print(f"drop slot {d['slot']} from {d['from']} rest {d['rest'] if d['rest'] is not None else '-'} kind {d['kind']} size {d['size']} "
+                      f"wait {d['wait']} blink {d['blink']} still {d['still']} end {d['end']}")
+            groups[(d["kind"], d["size"], d["end"])].append(d)
+        for (kind, size, end), group in sorted(groups.items()):
+            print(f"{path}: kind {kind} size {size} end {end}: {len(group)} drops, wait {span([d['wait'] for d in group])}, "
+                  f"blink {span([d['blink'] for d in group])}, still {span([d['still'] for d in group])}")
+        print(f"{path}: {len(drops)} drops; pool high {closing['high']} of {SLOTS} at pass {closing['at']}, full {closing['full']}, "
+              f"gave {closing['gave']}, {closing['passes']} passes")
+        judged = [d for d in drops if d["end"] == "timeout"]
+        if args.expect_wait is not None or blink is not None:
+            bad = [d for d in judged if (args.expect_wait is not None and d["wait"] != args.expect_wait) or
+                   (blink is not None and (not blink[0] <= d["blink"] <= blink[1] or d["blink"] != d["first_blink"] * (2 if blink[2] else 1)))]
+            for d in bad:
+                print(f"drop_trace: FAIL: {path}: the drop of slot {d['slot']} from pass {d['from']} lay {d['wait']} and blinked {d['blink']} "
+                      f"(countdown {d['first_blink']} at the blink's start)")
+            if not judged:
+                print(f"drop_trace: FAIL: {path}: no drop ran out its time: nothing to judge")
+            if bad or not judged:
+                status = 1
+            else:
+                print(f"drop_trace: OK: {path}: {len(judged)} drops ran out their time as expected")
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())
