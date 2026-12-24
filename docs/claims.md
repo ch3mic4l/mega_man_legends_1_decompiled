@@ -1123,6 +1123,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | effect-keys | m7-effectkeys20afix2 r1: tests/interp_keys_game.py tests/test_interp_keys.py tools/pc/release_check.py tests/test_release_check.py docs/design-2.0/interpolation.md (fix round 2: the last entry of every scene judged by the release check's own rules; no change under src/), local test: lane tip (orchestrator) | released |
 | tip-guard | m7-tipguard20a r1: m7-tipguard20a r1: tools/orch/tipguard.py, tools/orch/tippick.py, tools/orch_automerge.py, tests/test_orch_tipguard.py, tests/test_orch_tippick.py, tests/test_orch_automerge.py, tests/test_orch_mjs.py, tests/test_orch_batchmerge.py, tests/test_mergeharden.py, docs/commands/orch.md; local test: lane tip (orchestrator) | released |
 | tip-guard | m7-tipguard20afix1 r1: tools/orch/tipguard.py, tools/orch/tippick.py, tools/orch_automerge.py, tests/test_orch_tipguard.py, tests/test_orch_automerge.py, tests/test_orch_mjs.py, docs/commands/orch.md, docs/claims.md; local test: lane tip (orchestrator) | released |
+| scale-tip | m7-scaletip20afix1 r1: m7-scaletip20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/present.c, src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk_share.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/design-2.0/scale-play.md, docs/commands/pc.md, `Makefile` | live |
 
 ## Coordination point: `game_80037534.c`
 
