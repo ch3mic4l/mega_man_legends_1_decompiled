@@ -161,15 +161,23 @@ def main():
         play("ruin", rf.load_moments(path), sp.power_on_presses(path, "config/pc_play_death.press"),
              game_run.card_args([], "pc_steady"), "matrix" in sys.argv)
     if "cards" in sys.argv:
-        path = Path("config/pc_steady_moments.yaml")
-        moments = rf.load_moments(path)
-        cards = rf.load_cards(path, moments)
-        groups = list(rf.card_groups(moments))
-        require(sorted(card for card, _ in groups) == ["ruin-boss", "town"], "missing card scene")
-        for card, ms in groups:
+        # The old town tree timing can land on the scripted police car.
+        # Take the earned City Hall route up to the street, then turn by hand.
+        for label, config, card, name in (
+                ("ruin-boss", "pc_steady_moments", "ruin-boss", "boss-room"),
+                ("town", "pc_scale_play_moments", "junk-shop", "shop-street")):
+            source = Path(f"config/{config}.yaml")
+            moments = rf.load_moments(source)
+            moment, = [m for m in moments if m["name"] == name and m.get("card") == card]
+            spec = rf.load_cards(source, moments)[card]
+            presses = spec["press"]
+            if label == "town":
+                end = int(moment["spec"].removeprefix("pass:"))
+                presses = [p for p in presses if p["spec"].startswith("cd:") or
+                           int(p["spec"].removeprefix("pass:")) + p["hold"] <= end]
             os.environ.pop("P4_MODE", None)
-            path, _, _ = frame_card.ensure(card, cards[card], NORMAL, A.cue)
-            play(card, ms, cards[card]["press"], ["--card1", str(path), "--card1-scratch"], False)
+            path, _, _ = frame_card.ensure(card, spec, NORMAL, A.cue)
+            play(label, [moment], presses, ["--card1", str(path), "--card1-scratch"], False)
 
 
 if __name__ == "__main__":
