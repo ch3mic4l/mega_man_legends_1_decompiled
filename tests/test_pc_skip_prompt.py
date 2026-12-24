@@ -393,6 +393,7 @@ def test_window_sizes_and_scaling(game, alone):
         assert files, name
         t = int(files[0].name.split("-")[0])
         w, h, on = picture(files[0])
+        assert (w, h) == {"1": (320, 240), "3": (960, 720), "wide": (1000, 600), "full": (1024, 768)}[name.split("-")[1]], (name, w, h)
         _, _, off = picture(out / f"{t}-plain.ppm")
         x0, y0, pw, ph = shown(fit, w, h)
         top, bottom, left = next(r["drawn"] for r in rows if r["t"] == t)
