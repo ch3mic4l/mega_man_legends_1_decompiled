@@ -1,7 +1,9 @@
 /* Linked into the real game by tests/test_options_live.py: a player at the keyboard of `pc_game --play` with a window (SDL's dummy one). It waits for
  * what the game shows, not for pass numbers, so the same script works whatever the options do to the game's timing.
  *
- * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, and A+B are two keys at once:
+ * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, or Mouse for its left button, and A+B are two
+ * keys at once. LIVE_DROP names a key that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
+ * picture on every pass as checksums:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
  *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns; a KEY *key:NAME, *mb:N or *pb:N is that device's
@@ -52,6 +54,8 @@ extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
 extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor */
 
+#define LEFT_BUTTON SDL_SCANCODE_COUNT    /* the key name Mouse: its left button */
+
 static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
@@ -86,6 +90,7 @@ static int there(const char *state) {
     int free = Game_work[0] == 3 && !at_title && D_800C4C48[0] == 0 && (pl->f00 & pl->f06 & 1);
 
     if (strcmp(state, "title") == 0) return at_title && Title_task_rec.b.state == 4 && !options_up();
+    if (strcmp(state, "start") == 0) return Title_task_rec.b.state == 2;    /* PRESS START */
     if (strcmp(state, "options") == 0) return options_up();
     if (strcmp(state, "closed") == 0) return !options_up();
     if (strcmp(state, "game") == 0) return !at_title;
@@ -146,9 +151,21 @@ static void plug(void) {
     pad_key(SDL_SCANCODE_2, false);
 }
 
+static void mouse(const char *word);
+
+static SDL_Scancode named(const char *name) {
+    return strcmp(name, "Mouse") == 0 ? LEFT_BUTTON : SDL_GetScancodeFromName(name);
+}
+
 static void key(SDL_Scancode code, bool pressed) {
+    const char *lost = getenv("LIVE_DROP");
     SDL_Event e;
 
+    if (pressed && owner != PC_INPUT_PLAY && lost != NULL && code == named(lost)) return;
+    if (code == LEFT_BUTTON) {
+        mouse(pressed ? "*down" : "*up");
+        return;
+    }
     if (pad != NULL) {
         pad_key(code, pressed);
         return;
@@ -174,7 +191,7 @@ static void press(const char *keys) {
     snprintf(text, sizeof(text), "%s", keys);
     for (name = strtok(text, "+"); name != NULL && n < 4; name = strtok(NULL, "+")) {
         for (char *c = name; *c != '\0'; c++) if (*c == '_') *c = ' ';
-        down[n] = SDL_GetScancodeFromName(name);
+        down[n] = named(name);
         if (down[n] == SDL_SCANCODE_UNKNOWN) {
             fprintf(stderr, "live: no key %s\n", name);
             exit(8);
@@ -209,9 +226,9 @@ static void say(const char *kind, const char *name) {
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
 
-    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
+    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d/%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
            "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d overlay=[%s] drawn=[%s]\n", kind, name,
-           pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
+           pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2], overlay, drawn);
     fflush(stdout);
@@ -474,6 +491,11 @@ void __wrap_pc_hook_frame(void) {
         if (count == 0 || !SDL_PushEvent(&e)) exit(9);
     }
     __real_pc_hook_frame();
+    if (getenv("LIVE_TWIN")) {
+        printf("twin %u %08x %08x\n", pc_hooks_frames_completed() + 1,
+               (unsigned)SDL_crc32(0, ps1ram, 2 * 1024 * 1024),
+               (unsigned)SDL_crc32(0, gpu_soft_vram(), 1024 * 512 * sizeof(u16)));
+    }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
     for (i = 0; i < 5; i++) {

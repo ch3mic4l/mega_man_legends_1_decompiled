@@ -1014,12 +1014,13 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 
 `src/pc/features/input/` adds three actions that are not PS1 buttons: look X, look Y and OK (`docs/design-2.0/controls.md`). `input.h` is what a feature includes (no SDL type);
 `input_sdl.h` is for `src/pc/sdl/`. `pad_sdl.c` hands every event on to it and ORs in the PS1 buttons the player bound to the mouse (none by default). `video.c` attaches the window.
-- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim calls these, and only while it is on
-  ("2.0 aim" below); otherwise the mouse is never captured and the pad bytes are 1.0's.
+- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim wants a look, and only while it is on
+  ("2.0 aim" below); otherwise the mouse is never captured. `input_screen` (`pc_main.c`) answers the screen in both control schemes: the title counts as a menu from PRESS START on (its intro and demo do not).
 - **Look** is in the game's angle units (4096 a turn), whole units with the fraction carried: one unit a mouse count, up to 72 (0x48) a pass from the right stick [A]; right and up are positive.
   The stick has a round dead zone of 8000 of 32767 and a squared curve [A]. Motion is summed between passes and used once.
 - **Relative mouse mode** is on only while look is wanted, the window has the focus and the screen is not a menu.
 - **OK** follows Cross's key, gamepad button and mouse button until `ok` is bound. The mouse button bound to OK (left by default) counts only if it goes down while a text box or a menu is up.
+  There it is Cross in the pad mask too, in both schemes; in 1.0 a mouse button the player gave to a pad button stays that button. One held as play begins or ends does nothing until it is pressed again.
   Presses come from the events of keys, gamepad buttons and mouse buttons, so one shorter than a vblank counts; a trigger bound to OK has no such event and is looked at once a vblank.
 - **Without the focus** look and OK are neutral on every pass, and nothing pressed or moved then arrives when the focus is back (a button still held is held, not pressed). The pad bytes do not follow this rule:
   they are 1.0's, a background gamepad included.

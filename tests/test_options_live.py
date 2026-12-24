@@ -107,7 +107,7 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
 
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
     assert moves(run, "text", "read") > mashed * 3 // 2, (mashed, moves(run, "text", "read"))     # a mashed line is there at once, not letter by letter
-    assert run.marks["prompt"]["options"].startswith("0000000") and run.marks["prompt"]["owner"] == "0"
+    assert run.marks["prompt"]["options"].startswith("0000000") and "Skip Cutscene" not in run.marks["prompt"]["overlay"]
     assert "run fast" not in run.errors and "fast wait begin" not in run.text + run.errors
 
 
@@ -117,7 +117,7 @@ def test_on_from_start(game, tmp_path):
                   f"{SIX.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
                   "menu~Return .20 Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
-    assert m["prompt"]["owner"] == "0" and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
+    assert "Skip Cutscene" not in m["prompt"]["overlay"] and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
     assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and timer(m["on"])
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     assert m["save"]["main"] == m["save2"]["main"] == "6" and m["again"]["main"] == "4" and m["back"]["main"] == "3"
@@ -125,7 +125,7 @@ def test_on_from_start(game, tmp_path):
     slow = moves(run, "text", "read")
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
     assert slow > moves(run, "text", "read") * 3 // 2 and "fast wait begin" in run.text + run.errors
-    assert run.marks["prompt"]["options"].startswith("0111111") and run.marks["prompt"]["owner"] == "1" and "run fast" in run.errors
+    assert run.marks["prompt"]["options"].startswith("0111111") and "Skip Cutscene" in run.marks["prompt"]["overlay"] and "run fast" in run.errors
 
 
 def test_button_pictures_with_a_gamepad(game, tmp_path):
