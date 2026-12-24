@@ -72,7 +72,7 @@ static void disconnected() {
 // reached through the backend's proc table, independently of kit statistics.
 static std::map<VkDeviceMemory, VkDeviceSize> live;
 static VkDeviceSize bytes;
-static int contexts;
+static int contexts, created, destroyed;
 static bool conventional, noMemory, dispatchFailure, loseDuringDispatch;
 static PFN_vkAllocateMemory allocateReal;
 static PFN_vkFreeMemory freeReal;
@@ -117,6 +117,7 @@ decltype(ffxDispatch) __real_ffxDispatch;
 
 ffxReturnCode_t __wrap_ffxCreateContext(ffxContext *ctx, ffxCreateContextDescHeader *header,
                                         const ffxAllocationCallbacks *cb) {
+    REQUIRE(!contexts && !bytes && live.empty());
     if (noMemory) return FFX_API_RETURN_ERROR_MEMORY;
     auto desc = *reinterpret_cast<ffxCreateContextDescUpscale *>(header);
     auto backend = *reinterpret_cast<ffxCreateBackendVKDesc *>(header->pNext);
@@ -125,13 +126,13 @@ ffxReturnCode_t __wrap_ffxCreateContext(ffxContext *ctx, ffxCreateContextDescHea
     desc.header.pNext = &backend.header;
     if (conventional) desc.flags = 0;
     auto rc = __real_ffxCreateContext(ctx, &desc.header, cb);
-    if (!rc) ++contexts;
+    if (!rc) { ++contexts; ++created; }
     return rc;
 }
 
 ffxReturnCode_t __wrap_ffxDestroyContext(ffxContext *ctx, const ffxAllocationCallbacks *cb) {
     auto rc = __real_ffxDestroyContext(ctx, cb);
-    if (!rc) --contexts;
+    if (!rc) { --contexts; ++destroyed; }
     return rc;
 }
 
@@ -173,7 +174,9 @@ static void changes(VkDev &dev, VkDev &other) {
         UpscaleSize s = base;
         if (i % 2) s.width += 1 + rng() % 32;
         if (i && i < 50 && !(i % 2)) s.output_height += 2;
+        int starts = created, stops = destroyed;
         REQUIRE(!upscale_open(i % 3 ? &dev : &other, (i && i < 50 && rng() % 2) ? UPSCALE_31 : UPSCALE_23, s));
+        REQUIRE(created == starts + 1 && destroyed == stops + (i != 0));
         REQUIRE(contexts == 1 && bytes);
         if (!i) first = bytes;
     }
@@ -306,7 +309,7 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
     return score;
 }
 
-static void pictures(VkDev &dev, UpscaleVersion v, bool reverse) {
+static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
     for (int scale = 1; scale <= 4; ++scale) {
         if (reverse && scale != 2) continue;
         auto a = draw(dev, v, scale, Normal, reverse);
@@ -357,7 +360,7 @@ int main() {
         REQUIRE(ffx_loader_ready());
         exercise(dev);
         closed();
-        for (auto v : {UPSCALE_23, UPSCALE_31}) pictures(dev, v, pass);
+        for (auto v : {UPSCALE_23, UPSCALE_31}) comparePictures(dev, v, pass);
         if (!pass) vkDeviceWaitIdle = lose;
         vkdev_close(&dev);
         REQUIRE(lost);
