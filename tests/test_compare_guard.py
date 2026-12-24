@@ -23,7 +23,7 @@ def make(tmp_path):
         began = Started(output)
         if write:
             output.write_text("written")
-        return Side(**{**dict(name=name, data=list(data) if isinstance(data, tuple) else data, program=program, how=(name,), log="acted" if name == "new" else "ran",
+        return Side(**{**dict(name=name, data=list(data) if isinstance(data, tuple) else data, expect=len(data or ()), program=program, how=(name,), log="acted" if name == "new" else "ran",
                               output=output, began=began), **changes})
     return one
 
@@ -53,6 +53,7 @@ def test_a_whole_pair_is_counted(make):
     (dict(data=()), "is missing or empty"),
     (dict(data=b""), "is missing or empty"),
     (dict(expect=4), "has 3 rows of 4"),
+    (dict(expect=None), "nothing says how long"),
     (dict(end=(99, 100)), "ended at 99, not at 100"),
     (dict(end=(None, 100)), "ended at None"),
     (dict(data=(7, 7, 7)), "is one value throughout"),
@@ -218,7 +219,7 @@ def test_random_faults_are_never_counted(make):
     """2,000 pairs with up to three faults at once (seed 20): counted exactly when there is none."""
     rng = random.Random(20)
     faults = [dict(data=()), dict(data=(1, 2)), dict(data=(5, 5, 5)), dict(log=""), dict(log="pc_game: FSR 1 unavailable at 9x9, using Filter"),
-              dict(program=None), dict(began=None), dict(expect=9), dict(end=(1, 2)), dict(size=(2, 1))]
+              dict(program=None), dict(began=None), dict(expect=9), dict(expect=None), dict(end=(1, 2)), dict(size=(2, 1))]
     counted = 0
 
     def clear(path):                                    # no old file, no wait for the clock

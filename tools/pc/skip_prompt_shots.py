@@ -173,12 +173,14 @@ def to_png(ppm, png):
 
 
 def side(trace, began, log, on, frames):
-    """(a run for the guard: memory and picture of each row, its rows). It has to have ended at the --frames of its command, by the game's own line and by the last picture's pass."""
+    """(a run for the guard: memory and picture of each row, its rows). It has to have ended at the --frames of its command, by the game's own line and by the
+    last picture's pass (they count from 0), and to have every picture the probe says it wrote."""
     seen = rows(trace) if trace.is_file() else []
     told = re.findall(r'^pc_game: frames (\d+) reached$', log, re.M)
-    end = seen[-1]['pass'] if seen and told == [str(frames)] else None
+    wrote = re.findall(r'^PROMPT pictures (\d+)$', log, re.M)
+    end = seen[-1]['pass'] + 1 if seen and told == [str(frames)] else None
     return Side('on' if on else 'off', [(r['ram'], r['picture']) for r in seen], program=PROGRAM, how=('--skip-cutscene',) if on else (), log=log, output=trace, began=began,
-                end=(end, frames)), seen
+                expect=int(wrote[0]) if len(wrote) == 1 else -1, end=(end, frames)), seen
 
 
 def compare(off, on, guard, name):

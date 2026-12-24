@@ -7,8 +7,8 @@
     print(guard.done(every_name_there_should_be))
 
 It raises Refused, a sentence that names the side. It does not judge whether two sides are equal: that stays the tool's.
-What it cannot know, the caller says: `expect` (how many items a whole side has) and `end` (where the run got to, where it had to)
-come from somewhere else than the compared data, or two sides that lost the same part look whole."""
+What it cannot know, the caller has to say: `expect` (how many items a whole side has) or `end` (where the run got to, where it had to),
+from somewhere else than the compared data, or two sides that lost the same part look whole."""
 from dataclasses import dataclass
 import hashlib
 import os
@@ -152,6 +152,8 @@ class Guard:
         if s.output is None or s.began is None:
             raise Refused(f'{what}: no output file was named, or no time its run began')
         s.began.fresh(s.name, s.output)
+        if s.expect is None and s.end is None:
+            raise Refused(f'{what}: nothing says how long a whole one is')
         if not s.log:
             raise Refused(f'{what}: no log')
         for line in s.log.splitlines():

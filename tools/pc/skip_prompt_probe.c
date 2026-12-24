@@ -36,6 +36,7 @@ static PcOverlay kept;
 static PcOverlayLayerFn layer;
 static PcSkipHost host;
 static FILE *trace;
+static u32 pictures;                /* the lines handed to the trace */
 static unsigned began;          /* the vblank the scene began at; 0 before */
 static int waits;               /* the skip is to come on with the first walk (1) or with the scene (2) */
 static const char *shot;
@@ -280,6 +281,15 @@ static void widest(const PcOverlayFont *font) {
     printf("WIDEST %d %.1f %s\n", count, (double)widest, most);
 }
 
+/* Says how many lines the trace has to have; a trace that could not be written whole (a full disk) ends the run as failed. */
+static void trace_ends(void) {
+    if (fflush(trace) != 0 || ferror(trace)) {
+        fprintf(stderr, "PROMPT the trace could not be written\n");
+        _Exit(1);
+    }
+    printf("PROMPT pictures %u\n", pictures);
+}
+
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     static u32 last;
     static int told;
@@ -288,8 +298,10 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     PcSkipState state = pc_skip_state();
     int i, status = 0;
 
-    if (trace == NULL) trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
-    if (trace == NULL) abort();
+    if (trace == NULL) {
+        trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
+        if (trace == NULL || atexit(trace_ends) != 0) abort();
+    }
     if (began == 0 && *text("PROMPT_QUICK", "") != 0) return 0;     /* on to the scene, unshown and unpaced */
     /* t | the scene | the skip | what is drawn: top row, bottom row, left column from the right, ring, texts | the rows of the
      * boxes | those of the letters | hashes */
@@ -319,6 +331,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     }
     letter_rows(trace);
     fprintf(trace, " ram=%08x picture=%08x\n", hash(ps1ram, PS1_RAM_SIZE), hash(rgb, (size_t)w * h * 3));
+    pictures++;
 
     if (began != 0 && due(last, t)) {
         int ww, wh, count;

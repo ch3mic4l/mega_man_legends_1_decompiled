@@ -392,21 +392,21 @@ def test_a_picture_that_was_not_taken_is_told(tmp_path):
 ON = "PROMPT the option is on\n"
 
 
-def judged(tmp_path, off, on, frames=None, log_off="", log_on=ON, stale=False, options=(False, True)):
-    """compare() on two made-up traces that both end with the game's own line; the program is any file."""
+def judged(tmp_path, off, on, frames=None, log_off="", log_on=ON, stale=False, options=(False, True), lost=0, told=True):
+    """compare() on two made-up traces that both end with the game's own line and the probe's; `lost`: so many pictures fewer than it says."""
     sides = []
     for name, trace, log, option in zip(("off", "on"), (off, on), (log_off, log_on), options):
         path = tmp_path / name
         text = "".join(f"{i} 0 0 scene=1 play=3 show={r['show']} unseen=0 asks=0 progress={r['progress']} "
                        + (f"drawn={','.join(map(str, r['drawn']))} ring={r['ring']} text= " if r["drawn"] else "")
-                       + f"ram={r['ram']} picture={r['picture']}\n" for i, r in enumerate(trace, 1))
+                       + f"ram={r['ram']} picture={r['picture']}\n" for i, r in enumerate(trace))
         if stale:
             path.write_text(text)
         began = shots.Started(path)
         if not stale:
             path.write_text(text)
         n = frames or max(len(off), len(on))
-        sides.append(shots.side(path, began, f"{log}pc_game: frames {n} reached\n", option, n))
+        sides.append(shots.side(path, began, f"{log}pc_game: frames {n} reached\n" + f"PROMPT pictures {len(trace) + lost}\n" * told, option, n))
     guard = shots.Guard("skip_prompt", "pictures")
     return *shots.compare(*sides, guard, "route"), guard
 
@@ -442,7 +442,8 @@ def test_two_runs_that_lost_the_same_end_are_no_pass(tmp_path, program, n):
 def test_a_pair_that_shows_nothing_is_no_pass(tmp_path, program):
     assert "nobody" not in judged(tmp_path, PLAIN, PLAIN)[1]
     for says, changes in {"has to be in the log of the on side": dict(log_on=""), "and not of the off side": dict(log_off=ON),
-                          "the same run as the off side": dict(options=(True, True)), "older than the run": dict(stale=True),
+                          "is the same run as the": dict(options=(True, True)), "older than the run": dict(stale=True),
+                          "the off side has 9 pictures of 10": dict(lost=1), "the off side has 9 pictures of -1": dict(told=False),
                           "fell back": dict(log_on=ON + "pc_game: Vulkan stopped: lost; using the original renderer\n")}.items():
         verdict, why, guard = judged(tmp_path, PLAIN, PLAIN, **changes)
         assert verdict == "FINDING" and says in why
