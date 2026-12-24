@@ -361,6 +361,9 @@ def run_plan(redux, exe_key, cue, steps, work, timeout, log=None):
         raise SetupError(str(e)) from e
 
 
+REQUIRED_SYMBOLS = ("CdGetSector", "CdSync")
+
+
 def _run_plan(redux, exe_key, cue, steps, work, timeout, log):
     exe, elf, hook_name = EXES[exe_key]
     for p in (exe, elf, Path(cue)):
@@ -368,7 +371,7 @@ def _run_plan(redux, exe_key, cue, steps, work, timeout, log):
             raise SetupError(f"{p} is missing: run `make` (and `make disc` for the default image) first")
     image = cue_bin(cue)
     symbols = {n: a for n, a, _, _ in smoke.elf_symbols(elf)}
-    for name in (hook_name, "CdGetSector"):
+    for name in (hook_name, *REQUIRED_SYMBOLS):
         if name not in symbols:
             raise SetupError(f"{elf}: no symbol {name}")
     flat, syms = build_stub(work)

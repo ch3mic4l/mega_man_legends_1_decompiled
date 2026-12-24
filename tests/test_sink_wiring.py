@@ -4,6 +4,7 @@ One test per feature (m7-sinkmerge20a: git merged pc_main.c without a conflict a
 tree itself, like tests/test_aim_wiring.py, never a fixture: a line a merge drops makes its test fail. What the features do is
 tested where they live (tests/test_pc_gpuselect.py, test_pc_vkpresent.py, test_vk_fbcensus.py, test_fsr_sdk.py, test_pc_flickcap.py).
 """
+import os
 import re
 import sys
 from pathlib import Path
@@ -39,7 +40,9 @@ def test_the_renderer_switch_is_built_and_every_gpu_call_of_the_game_goes_throug
     assert "gpu_select_reset();\n    gpu_select_install();" in frontend
     # the picture, the frame dumps, the hash and the overlay's font are read from the renderer that draws
     assert "gpu_soft_vram" not in frontend and "gpu_soft_install" not in frontend
-    assert frontend.count("gpu_select_vram()") >= 4 and "gpu_select_vram_hash()" in frontend
+    assert frontend.count("gpu_select_vram()") == 3 and "gpu_select_vram_hash()" in frontend
+    assert "Moji_window_gradients}, gpu_select_vram);" in body(frontend, "static void start_overlay(const PcFrontend *f) {")
+    assert "PcOverlayGameFont){gpu_select_vram()," in text("src/pc/features/options/options_screen.c")
     libgpu = text("src/pc/psyq/libgpu.c")
     assert libgpu.count("gpu_select_gpuread()") == 2 and "gpu_soft_gpuread" not in libgpu
 
@@ -92,7 +95,9 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     assert "static const FbCensusContext fbctx = {pc_hooks_frames_completed, fbcensus_stage};" in block
     # a headless run draws: the switch is installed, once, for the census and the flicker recorder alike (not the software GPU
     # behind its back, and not twice)
-    assert re.search(r"if \(frontend == NULL && \(\(fbdir != NULL && \*fbdir != '\\0'\) \|\| flicker_log != NULL\)\) \{\s+"
+    assert block.index("fbcensus_begin_dir(") < block.index("fbcensus_active()")
+    assert block.count("gpu_select_install();") == 1
+    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL\)\) \{\s+"
                      r"gpu_select_reset\(\);\s+gpu_select_install\(\);", block)
     assert "gpu_soft_reset" not in main and "gpu_soft_install" not in main and main.count("gpu_select_reset();") == 1
     assert "fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0" in block
@@ -138,6 +143,9 @@ THROUGH = "through the switch"
 STATE = "state the software GPU keeps in every mode"
 ORIGINAL = "the original renderer's pixels: refused on Vulkan before the start"
 SITES = {
+    ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_select_on_mode"): (1, THROUGH),
+    ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_soft_set_offset_wrap"): (1, STATE),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_soft_offset_wrap"): (1, STATE),
     ("src/pc/features/flickcap/flickcap.c", "gpu_select_hold_soft_pixels"): (3, ORIGINAL),
     ("src/pc/features/flickcap/flickcap.c", "gpu_select_set_packet_listener"): (2, THROUGH),
     ("src/pc/features/flickcap/flickcap.c", "gpu_soft_set_history"): (2, ORIGINAL),
@@ -153,12 +161,13 @@ SITES = {
     ("src/pc/features/renderer_opt.c", "vkback_stop"): (1, THROUGH),
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
+    ("src/pc/game/frontend.c", "gpu_soft_set_unseen"): (1, STATE),
     ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/classcensus.c", "gpu_soft_env"): (1, STATE),
     ("src/pc/gpu/classcensus.c", "gpu_soft_set_tap"): (2, STATE),
     ("src/pc/gpu/classcensus.c", "gpu_soft_stats"): (3, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_display"): (1, STATE),
-    ("src/pc/gpu/fbcensus.c", "gpu_soft_env"): (3, STATE),
+    ("src/pc/gpu/fbcensus.c", "gpu_soft_env"): (1, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_set_observer"): (2, STATE),
     ("src/pc/gpu/gpucap.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/gpucap.c", "gpu_soft_env"): (1, STATE),
@@ -168,7 +177,7 @@ SITES = {
 THE_GPUS = ("src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c")
 FOLDERS_OF_TESTS = ("src/pc/gpusoft/", "src/pc/gpuvk/", "src/pc/gputest/", "src/pc/videotest/", "src/pc/functest/")
 SITE_RE = re.compile(r"\b(gpu_soft_[a-z0-9_]+|vkback_[a-z0-9_]+|gpu_vk_[a-z0-9_]+|gpu_set_prim_sink|"
-                     r"gpu_select_(?:watch|set_packet_listener|hold_soft_pixels|read_rect|write_rect))\(")
+                     r"gpu_select_(?:watch|on_mode|set_packet_listener|hold_soft_pixels|read_rect|write_rect))\(")
 # the calls that would draw, read or change pixels behind the switch: none of them may stand in SITES at all
 PIXELS_PAST_THE_SWITCH = re.compile(r"gpu_soft_(gp0|gp1|gpuread|sink|install|reset|vram|vram_hash|read_vram|write_vram|watch|set_drawing|"
                                     r"state_get|state_set)$|gpu_set_prim_sink$|gpu_vk_|vkback_(gp0|gp1|read|write|reset)$")
@@ -190,7 +199,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 44
+    assert sum(len(v) for v in found.values()) == 46
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -200,7 +209,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 44 calls" in plan
+    assert f"{len(found)} rows, 46 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
@@ -356,12 +365,14 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
-    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 73 with `feats_of`, m7-shadowscope20a). A function
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 73 with `feats_of`, m7-shadowscope20a; 78 with
+    `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a, and with `drawing_coord`, `gpu_select_on_mode` and
+    `set_active_mode`, m7-vkflicker20afix1). A function
     the two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 73
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 78
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
@@ -478,6 +489,15 @@ def test_the_renderer_option_row_and_its_developer_switch():
     assert "return chosen;" in body(opt, "PcRenderer pc_renderer_option(void) {")
 
 
+def test_the_resolution_row_and_the_scale():
+    """The option table's Resolution row is not built yet (greyed, always `original`): --scale is the one way to a scale. This
+    fails, to be rewritten, when the row is live: pc_render_scale_option() must then read it, the command line still first."""
+    table = text("src/pc/features/options/option_table.c")
+    row = table[table.index('[PC_OPT_RESOLUTION] = {.key = "graphics.resolution"'):]
+    assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
+    assert "return chosen;" in body(text("src/pc/features/render_scale.c"), "int pc_render_scale_option(void) {")
+
+
 def test_the_make_targets_of_the_package_and_of_2_0_are_all_there():
     make = text("Makefile")
     for target in ("pc-vk-sdk", "pc-vk", "pc-vk-game", "pc-vk-present-test", "pc-vk-select-test", "pc-vk-shadow", "pc-vk-test",
@@ -498,3 +518,25 @@ def test_the_upscaler_kit_is_pinned_and_has_its_tools():
         assert (ROOT / rel).is_file(), rel
     make = text("Makefile")
     assert "tools/pc/fsr_sdk.py fetch" in make and "tools/pc/fsr_sdk.py check" in make
+
+
+def test_no_direct_software_vram_or_install_outside_gpu_and_its_programs():
+    """Check identifiers, including function pointers and calls split over lines, also in headers."""
+    forbidden = re.compile(r"\bgpu_soft_(?:vram(?:_hash)?|install|reset)\b")
+    excluded = {"gpu", "gpusoft", "gpuvk", "videotest"}
+    hits = []
+
+    def unreadable(error):
+        raise error
+
+    for base in ("src", "include"):
+        for folder, dirs, files in os.walk(ROOT / base, onerror=unreadable):
+            here = Path(folder)
+            if here == ROOT / "src/pc":
+                dirs[:] = [d for d in dirs if d not in excluded]
+            for name in files:
+                path = here / name
+                if path.suffix in {".c", ".cpp", ".cc", ".h", ".hpp", ".inc", ".inl"}:
+                    for match in forbidden.finditer(path.read_text().replace("\\\n", "")):
+                        hits.append((str(path.relative_to(ROOT)), match.group()))
+    assert not hits, hits

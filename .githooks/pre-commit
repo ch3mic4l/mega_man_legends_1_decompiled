@@ -7,6 +7,11 @@ python3 "$(git rev-parse --show-toplevel)/tools/claimslint.py" --staged-coverage
 python3 "$(git rev-parse --show-toplevel)/tools/commitorder.py" --staged || exit 1
 # In a task whose brief says `Scope: rename-only`, refuse a change under src/ or tools/ beyond identifiers and paths (retro 2026-12-21).
 python3 "$(git rev-parse --show-toplevel)/tools/renamescope.py" --staged || exit 1
+# Refuse a staged line under src/ or include/ that extentlint or xdeclcheck reports, and a new pc_game switch without its row in
+# docs/commands/pc.md (m7-hooklint20a; retro 2026-12-22 #3). The lints read YAML: the project's Python where the worktree has it.
+top="$(git rev-parse --show-toplevel)"
+if [ -x "$top/.venv/bin/python" ]; then py="$top/.venv/bin/python"; else py=python3; fi
+"$py" "$top/tools/stagedlint.py" --staged || exit 1
 # Static call-site contract lint for tools/*.py calls in Makefile, .githooks/* and tools/**/*.sh (m7-retrotool31; retro 2026-12-15 #2).
 python3 "$(git rev-parse --show-toplevel)/tools/callsitelint.py" --staged || exit 1
 # Refuse to commit anything that looks like game data (see docs/legal.md).

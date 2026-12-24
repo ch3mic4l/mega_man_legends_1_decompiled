@@ -241,7 +241,7 @@ import claimslint  # noqa: E402
 import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
-import filenames  # noqa: E402
+import commitgate  # noqa: E402
 import gitrec  # noqa: E402
 import namepreflight  # noqa: E402
 import protectlint  # noqa: E402
@@ -4393,7 +4393,7 @@ def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     stem = task_stem_of(text, report_path)
     if tree and stem:
         found += checksummary.retained_files(tree, stem, text)
-        found.append(Path(tree) / ".team" / filenames.cap(f"commitgate-{checksummary.task_stem(stem)}", ".txt"))     # [H6]'s snapshot
+        found.append(commitgate.default_snapshot(tree, stem))     # [H6] snapshot
     own_task = own_task_id(text, report_path)
     if tree and own_task:
         dirs = []
@@ -4445,7 +4445,7 @@ def evidence_job(jid):
 
 
 def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=(),
-              pre_review=False):
+              pre_review=False, job_facts=None):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
     tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
     UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence).
@@ -4507,9 +4507,13 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
 
     absent = ([], [])
     inventory = []
-    reader = evidence_job if shutil.which(checksummary.mjs_client()[0]) else None
+    if job_facts is not None:
+        reader, log_reader = rowproof.snapshot_readers(job_facts)
+    else:
+        reader = evidence_job if shutil.which(checksummary.mjs_client()[0]) else None
+        log_reader = lambda jid: checksummary.mjs_out("logs", jid)
     errors, gaps, verified = rowproof.check(lines, brief, source, picture, reader,
-                                           lambda jid: checksummary.mjs_out("logs", jid),
+                                           log_reader,
                                            absent=absent, inventory=inventory)
     if errors or gaps or verified or any(absent):
         infos.append(f"[Z8] rows={len(inventory)} proven={verified} "
@@ -5086,6 +5090,9 @@ def main(argv=None):
                     help="repeatable: a host log a changed document cites that the MJS submit left out on purpose "
                          "(tools/mjs/reportlint_job.py's job.json `unchecked_evidence`); its missing-log [V1] becomes an "
                          "unchecked note, not a finding. Absent (every host run): no such note")
+    ap.add_argument("--job-facts", metavar="PATH",
+                    help="read-only JSON snapshot of MJS job records and log lines staged by tools/mjs/reportlint_job.py "
+                         "(used by [Z8] in place of the live MJS client)")
     ap.add_argument("--list-inputs", action="store_true",
                     help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
@@ -5132,9 +5139,16 @@ def main(argv=None):
         if found:
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
+    job_facts = None
+    if a.job_facts:
+        try:
+            job_facts = rowproof.load_snapshot(a.job_facts)
+        except rowproof.SnapshotError as error:
+            print(f"reportlint: [Z8] {a.job_facts}: cannot read job facts: {error}", file=sys.stderr)
+            return 2
     notes, infos = [], []
     found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
-                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review)
+                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review, job_facts=job_facts)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)

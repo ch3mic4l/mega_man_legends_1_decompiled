@@ -177,6 +177,7 @@ def submit(folder, key, image, name):
     args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--priority", str(mjs_priority.DEFAULT),
             "--image", image, "-n", name, "--key", PREFIX + key,
             "--input", str(folder), "--", "bash", "-c", command]
+    shared.filenames.check_inputs(args)
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode or not out.stdout.split():
         raise shared.Refused("mjs run failed: " + (out.stderr or out.stdout).strip())

@@ -1,8 +1,12 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/aim/aim.h"
+#include "../features/aim/crosshair.h"
+#include "../features/skip/skip.h"
+#include "../features/input/input.h"
 #include "../features/fast_loading.h"
 #include "../features/timer_display.h"
-
+#include "../features/render_scale.h"   /* on this line: the lines below are named in docs/design-2.0/renderer-plan.md */
 #include "cd_drive.h"
 #include "clock.h"
 #include "display.h"
@@ -11,7 +15,11 @@
 #include "gpu_select.h"
 #include "gpu_soft.h"
 #include "hooks.h"
+#include "../features/options/option_table.h"
+#include "../features/options/options_screen.h"
 #include "loading.h"
+#include "pad.h"
+#include "plwork.h"
 #include "runtime.h"
 #include "video.h"
 
@@ -30,7 +38,12 @@ struct PcFrontend {
     u32 perf_rows;
     PcAudioOut *audio;
     uint64_t last_present, last_cpu;
+    int fullscreen;          /* the window, as last seen */
+    int unseen, blank;                                   /* the picture is black; for this many vblanks more */
 };
+
+/* after a run unseen both frame buffers hold old pictures: two passes of the game draw them again */
+#define UNSEEN_BLANK 6
 
 static PcFrontend *active;
 
@@ -255,6 +268,18 @@ void pc_frontend_audio(PcFrontend *f, PcAudioOut *audio) {
     }
 }
 
+void pc_frontend_unseen(PcFrontend *f, int on) {
+    if (f != NULL) {
+        f->unseen = on;
+        f->blank = on ? 0 : UNSEEN_BLANK;
+        gpu_soft_set_unseen(on && gpu_select_mode() == GPU_SELECT_SOFT);
+        pc_audio_set_muted(f->audio, on);
+        if (f->video != NULL) {
+            pc_video_set_unpaced(f->video, on);
+        }
+    }
+}
+
 /* CPU between observers includes game logic, software GPU and sound mixing; SDL's presentation and sleep are separate. */
 static void perf_row(PcFrontend *f, u32 vblank, uint64_t cpu, uint64_t draw_begin) {
     PcVideoTiming t = {stamp(CLOCK_MONOTONIC), 0, 0, 0};
@@ -371,6 +396,16 @@ static void on_pass_gpu(PcFrontend *f, int i, const PcPassEvent *ev) {
     }
 }
 
+/* F11 and the desktop change the window too: the row follows. A window that has not yet done what the row asked is no such change. */
+static void follow_fullscreen(PcFrontend *f) {
+    int now = pc_video_fullscreen(f->video);
+
+    if (now != f->fullscreen) {
+        f->fullscreen = now;
+        pc_option_set(PC_OPT_DISPLAY, now);
+    }
+}
+
 static void pump_window(PcFrontend *f) {
     if (pc_video_pump(f->video)) {
         printf("pc_game: window closed\n");
@@ -378,6 +413,7 @@ static void pump_window(PcFrontend *f) {
         /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
         exit(0);
     }
+    follow_fullscreen(f);
 }
 
 /* once per top of the game's frame loop, from the hooks: the dumps at a game moment. The display area is read as it is now: the loop top
@@ -414,20 +450,165 @@ static void on_pass(const PcPassEvent *ev) {
     }
 }
 
-/* The game loads the font after startup. Refresh it before laying out text. */
-static void show_overlay(PcFrontend *f) {
-    static PcOverlayFont font;
-    static PcOverlay card;
-    const PcOverlayGameFont game = {gpu_select_vram(), Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients};
+/* --- what is drawn over the picture (overlay.h, "the layers of a picture") --- */
 
-    pc_overlay_font_read(&font, &game);
-    if (f->o.overlay_test_card) {
-        pc_overlay_test_card(&card, &font);
-    } else {
-        pc_overlay_clear(&card, &font);
-        pc_timer_display(&card);
+static const PcOverlay *test_card(void) {
+    PcOverlay *card = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TEST_CARD);
+
+    pc_overlay_test_card(card, card->font);
+    return card;
+}
+
+/* The Options window comes first: the timer would lie over its help line. */
+static const PcOverlay *play_timer(void) {
+    PcOverlay *timer;
+
+    if (!pc_timer_visible() || pc_options_screen_overlay() != NULL) return NULL;
+    timer = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TIMER);
+    pc_timer_display(timer);
+    return timer;
+}
+
+/* The displayed page can be one pass behind the page being drawn. */
+static PcDisplayArea shown_area;
+
+/* He is in an action that lasts and lets no new shot start, or on his way out of one: the mark would point where nothing can go. The game
+ * reads the pad for him in all of these. Short actions without a shot (a turn, a leap, a push off a wall, landing) keep the mark: it would blink.
+ * docs/pc-port.md, "Crosshair", has every action. */
+static int no_shot_for_long(void) {
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+
+    if (pl->kind != 1) return 1;    /* 1: Actor_action_step runs his action; 2: out of life, before main state 9; 3: a scene poses him */
+    if (pl->f170 == 0 && pl->f171 == 0) return 1; /* no weapon in this area (Stage_enter_selected_area, a town): the button kicks */
+    switch (pl->f09) {
+    case 0x03:                      /* Actor_action_steer_forward: skates for as long as the button is held */
+    case 0x0B:                      /* Actor_action_slide_from_hit */
+    case 0x0C:                      /* Actor_action_reel_from_hit: thrown on his back, also by the hit that kills him */
+    case 0x0D:                      /* Actor_action_step_ledge: hangs there until a button is pressed */
+    case 0x0F:                      /* Actor_action_hold_saved_pose, then 0x0C */
+    case 0x10:                      /* Actor_action_hold_for_scene */
+    case 0x11: case 0x12: case 0x13: case 0x14: /* Actor_action_start_anim_33 to _36: poses of the award scenes */
+        return 1;
+    case 0x08:                      /* Actor_action_jump_land: also where 0x0C sends him to get up, in these two animations */
+        return PLW_U8(0xAC) == 0x25 || PLW_U8(0xAC) == 0x29;
+    default:
+        return 0;
     }
-    pc_video_set_overlay(f->video, &card);
+}
+
+/* The mark of a pass belongs on the picture of that pass, and Game_run_frame_loop turns to the picture of the pass before only after its wait:
+ * while it waits at the top of a pass, the page the pass will draw on still shows what was drawn two passes ago. So the marks go to the window
+ * one pass late: here, before pc_crosshair_capture takes the new one. */
+static PcOverlay sight[2];
+
+static void drop_sight(void) {
+    pc_crosshair_clear();
+    sight[0].count = sight[1].count = 0;
+}
+
+void pc_frontend_sight_pass(void) {
+    PcAimCrosshair aim;
+
+    pc_aim_crosshair(&aim);
+    if (!aim.shown || no_shot_for_long()) {
+        drop_sight();
+        return;
+    }
+    for (unsigned page = 0; page < 2; page++) {
+        pc_overlay_clear(&sight[page], NULL);
+        pc_crosshair_draw(&sight[page], page);
+    }
+}
+
+static const PcOverlay *crosshair_layer(void) {
+    const PcDisplayArea *area = &shown_area;
+
+    if (!pc_aim_on() || pc_options_screen_up() || pc_options_screen_overlay() != NULL ||
+        pc_skip_state().show != PC_SKIP_HIDDEN || !pc_input_mouse_captured() || no_shot_for_long()) {
+        drop_sight();
+        return NULL;
+    }
+    if (area->blank || area->depth24 || area->w != 320 || area->h != 240 ||
+        area->x != 0 || (area->y != 0 && area->y != 256)) return NULL;
+    return &sight[area->y / 256];
+}
+
+static void start_overlay(const PcFrontend *f) {
+    pc_overlay_layers_font(&(PcOverlayGameFont){NULL, Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients}, gpu_select_vram);
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, play_timer);
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_CROSSHAIR, crosshair_layer);
+    if (f->o.overlay_test_card) pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, test_card);
+}
+
+/* --- the display rows of the option table --- */
+
+static void on_display(int before, int now) {
+    char why[256];
+
+    (void)before;
+    if (pc_video_fullscreen(active->video) != now && pc_video_set_fullscreen(active->video, now, why, sizeof(why)) != 0) {
+        fprintf(stderr, "pc_game: %s\n", why);
+    }
+}
+
+static void on_picture(int before, int now) {
+    (void)before;
+    (void)now;
+    pc_video_set_picture(active->video, (PcUserFit)pc_option(PC_OPT_SCALING), (PcUserFilter)pc_option(PC_OPT_FILTER));
+}
+
+static void start_display_options(PcFrontend *f) {
+    f->fullscreen = pc_video_fullscreen(f->video);
+    pc_option_on_change(PC_OPT_DISPLAY, on_display);
+    pc_option_on_change(PC_OPT_SCALING, on_picture);
+    pc_option_on_change(PC_OPT_FILTER, on_picture);
+    on_picture(0, 0); /* --option may have said otherwise than the config the window was opened with */
+}
+
+/* --dump-shown: the window's pixels as a binary PPM */
+typedef struct {
+    const u8 *rgba;
+    u32 w, h;
+} Shown;
+NATIVE_ONLY(Shown);
+
+static int fill_shown(FILE *out, void *user, char *err, size_t err_size) {
+    const Shown *s = user;
+    u32 i;
+
+    fprintf(out, "P6\n%u %u\n255\n", (unsigned)s->w, (unsigned)s->h);
+    for (i = 0; i < s->w * s->h; i++) {
+        fwrite(s->rgba + (size_t)i * 4, 1, 3, out);
+    }
+    if (ferror(out)) {
+        set_err(err, err_size, "the picture could not be written");
+        return -1;
+    }
+    return 0;
+}
+
+/* after the present of `vblank`: the --dump-frame destinations of that vblank get the window as it was just shown */
+static void dump_shown(PcFrontend *f, u32 vblank) {
+    char err[256];
+    int i;
+
+    for (i = 0; i < f->o.ndumps; i++) {
+        if (!f->o.dump_is_moment[i] && !f->done[i] && f->o.dump_vblank[i] == vblank) {
+            Shown s = {NULL, 0, 0};
+
+            f->done[i] = 1;
+            s.rgba = pc_video_shown(f->video, &s.w, &s.h);
+            if (s.rgba == NULL) {
+                ps1_fatal("--dump-shown: the window's picture of vblank %u was not shown through Vulkan", vblank);
+            }
+            if (pc_frametarget_write_with(&f->target[i], fill_shown, &s, err, sizeof(err)) != 0) {
+                ps1_fatal("--dump-frame %u: %s", vblank, err);
+            }
+            printf("pc_game: dumped the window of vblank %u (%ux%u, scale %u) to %s\n", vblank, (unsigned)s.w, (unsigned)s.h,
+                   (unsigned)pc_video_direct(f->video), f->target[i].path);
+            fflush(stdout);
+        }
+    }
 }
 
 /* once per counted vblank, from the clock */
@@ -438,8 +619,9 @@ static void on_vblank(u32 vblank) {
     int i;
     uint64_t cpu = f->perf ? stamp(CLOCK_THREAD_CPUTIME_ID) : 0, draw_begin = 0;
 
+    pc_render_scale_frame(vblank);      /* the frame edge: a change of the renderer's scale is made before anything reads the picture */
     pc_display_area(&area);
-    for (i = 0; i < f->o.ndumps; i++) {
+    for (i = 0; i < f->o.ndumps && !pc_render_scale_dump_shown(); i++) {
         if (!f->o.dump_is_moment[i] && !f->done[i] && f->o.dump_vblank[i] == vblank) {
             f->done[i] = 1;
             if (pc_frametarget_write(&f->target[i], gpu_select_vram(), &area, err, sizeof(err)) != 0) {
@@ -456,6 +638,10 @@ static void on_vblank(u32 vblank) {
         pump_window(f);
     } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
+        if (f->unseen || f->blank > 0) {     /* a skip runs: black, whatever the frame buffers hold */
+            f->blank -= f->blank > 0;
+            area.blank = 1;
+        }
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
         size_t n = pc_display_rgb(gpu_select_vram(), &area, rgb, sizeof(rgb));
 
@@ -471,18 +657,27 @@ static void on_vblank(u32 vblank) {
         }
         pump_window(f);
         u32 w = area.w, h = area.h;
+        int game_picture = n != 0 && !area.depth24 && !area.blank && pc_render_scale_direct();
 
-        if (n != 0) {
-            (void)pc_loading_draw(rgb, &w, &h, vblank);
+        if (n != 0 && pc_loading_draw(rgb, &w, &h, vblank)) {
+            game_picture = 0;       /* the start-up text is a picture of ours, from memory */
         }
-        if (f->o.overlay_test_card || pc_timer_visible()) {
-            show_overlay(f);
-        } else {
-            pc_video_set_overlay(f->video, NULL);
+        if (game_picture) {         /* the Vulkan renderer's own picture: from the graphics device, at its scale (video.h) */
+            const PcVideoArea at = {area.x, area.y};
+
+            pc_video_set_area(f->video, &at);
         }
+        shown_area = area;
+        pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
             ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
+        }
+        if (game_picture) {
+            pc_render_scale_shown(pc_video_direct(f->video));
+        }
+        if (pc_render_scale_dump_shown()) {
+            dump_shown(f, vblank);
         }
     }
     if (f->perf) {
@@ -558,9 +753,19 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             return NULL;
         }
     }
+    if (pc_render_scale_dump_shown() && !o->window) {
+        snprintf(err, err_size, "--dump-shown needs --window");
+        free(f);
+        return NULL;
+    }
     if (o->window) {
         char why[256];
 
+        pc_video_prefer_vulkan(pc_render_scale_direct());   /* the Vulkan renderer's picture stays on the graphics device */
+        pc_video_keep_shown(pc_render_scale_dump_shown());
+        if (getenv("MML_SCALE_KEYS") != NULL) {             /* developer keys: F9 and F10, one scale down and up */
+            pc_video_scale_keys(pc_render_scale_step);
+        }
         f->video = pc_video_open_player(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen, why, sizeof(why));
         if (f->video == NULL) {
             snprintf(err, err_size, "--window: %s", why);
@@ -568,6 +773,11 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             return NULL;
         }
         start_loading_text();
+        if (pc_render_scale_dump_shown()) {
+            /* the test window has no player: its pad is the press script's mask, as in a headless run (the SDL source would
+             * answer every vblank with "nothing held" and the script's presses would never reach the game) */
+            pc_pad_set_source(NULL);
+        }
     }
     gpu_select_reset();
     gpu_select_install();
@@ -583,6 +793,10 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         if (f->video != NULL) pc_video_measure(f->video);
     }
     active = f;
+    if (f->video != NULL) {
+        start_display_options(f);
+        start_overlay(f);
+    }
     atexit(shutdown_video);
     pc_clock_set_vblank_observer(on_vblank);
     pc_hooks_set_pass_observer(on_pass);

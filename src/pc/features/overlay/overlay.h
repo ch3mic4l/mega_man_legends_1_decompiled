@@ -82,17 +82,20 @@ int pc_overlay_text_code(char c);
 /* Reads the font again if the game's differs from the one held; cheap when nothing changed. Call it before filling a list with text. */
 void pc_overlay_font_read(PcOverlayFont *font, const PcOverlayGameFont *game);
 
-#define PC_OVERLAY_MAX_ITEMS 32
+/* What a picture can hold, all its layers together; a list holds as many items. Controls uses up to 40. */
+#define PC_OVERLAY_MAX_ITEMS 64
+#define PC_OVERLAY_MAX_LETTERS 1024
 #define PC_OVERLAY_MAX_TEXT 64 /* with the terminator */
 #define PC_OVERLAY_MAX_W 4.0f  /* the widest item; the tallest is 1, the picture's height */
 
-typedef enum { PC_OVERLAY_TEXT, PC_OVERLAY_WINDOW, PC_OVERLAY_BOX, PC_OVERLAY_RING, PC_OVERLAY_PICTURE } PcOverlayKind;
+typedef enum { PC_OVERLAY_TEXT, PC_OVERLAY_WINDOW, PC_OVERLAY_BOX, PC_OVERLAY_RING, PC_OVERLAY_PICTURE, PC_OVERLAY_CROSS } PcOverlayKind;
 
 /* What an item looks like; two items with equal looks have equal pixels (compared as bytes, so unused fields are 0). */
 typedef struct {
     PcOverlayKind kind;
     PcOverlayColor color;
     float w, h;
+    float cross_side;   /* opaque arm: centre within the same square as the faded mask */
     float radius;       /* box */
     float thickness;    /* ring */
     float start, sweep; /* ring, in turns clockwise from the top */
@@ -122,7 +125,7 @@ typedef struct {
 } PcOverlayRect;
 NATIVE_ONLY(PcOverlayRect);
 
-/* For features. Each call adds one item and returns 0, or adds nothing and returns -1: the list is full or a size is out of range. */
+/* For features. Each int drawing call adds one item and returns 0, or adds nothing and returns -1: the list is full or a size is out of range. */
 /* An empty list whose text and windows will use `font`, which the caller owns and has read (pc_overlay_font_read). */
 void pc_overlay_clear(PcOverlay *o, const PcOverlayFont *font);
 /* One line of printable ASCII (anything else shows as '?') in the game's font; `size` is a cell's height (PC_OVERLAY_GAME_TEXT: as in the
@@ -132,12 +135,53 @@ int pc_overlay_text(PcOverlay *o, PcOverlayPlace place, float size, PcOverlayCol
 int pc_overlay_window(PcOverlay *o, PcOverlayPlace place, float w, float h);
 /* A filled box; radius rounds its corners (half the smaller side makes a pill or a disc). */
 int pc_overlay_box(PcOverlay *o, PcOverlayPlace place, float w, float h, float radius, PcOverlayColor color);
+/* Size 1 to 10, side 2 * size + 3 game pixels. Adds one item when faded or four when opaque. No result. */
+void pc_overlay_cross(PcOverlay *o, PcOverlayPlace place, int size, PcOverlayColor color);
 /* `sweep` turns (0..1; 1 = the whole ring) clockwise from `start` turns past the top, inside a square of side `diameter`. */
 int pc_overlay_ring(PcOverlay *o, PcOverlayPlace place, float diameter, float thickness, float start, float sweep, PcOverlayColor color);
 /* The picture scaled to w x h; colour and alpha multiply it (white, 255 = as it is). */
 int pc_overlay_picture(PcOverlay *o, PcOverlayPlace place, float w, float h, const PcOverlayPicture *picture, PcOverlayColor color);
 /* The width a line of text of this size takes. */
 float pc_overlay_text_width(const PcOverlayFont *font, float size, const char *text);
+
+/* --- the layers of a picture (overlay_layers.c) --- */
+
+/* From the bottom to the top. A layer lies over all of the layers before it; with a test card up, nothing else is drawn or asked. */
+typedef enum {
+    PC_OVERLAY_LAYER_CROSSHAIR,
+    PC_OVERLAY_LAYER_TIMER,
+    PC_OVERLAY_LAYER_SKIP,      /* the Skip prompt */
+    PC_OVERLAY_LAYER_OPTIONS,   /* the Options window */
+    PC_OVERLAY_LAYER_TEST_CARD, /* for developers */
+    PC_OVERLAY_LAYER_COUNT
+} PcOverlayLayer;
+
+/* A feature's layer: asked once for each picture shown in the window, before it is drawn. Returns the list to draw, which must stay as it is
+ * until the next call, or NULL (or an empty list) for nothing. */
+typedef const PcOverlay *(*PcOverlayLayerFn)(void);
+
+/* A feature puts its function in its slot once, when it starts; NULL empties the slot. It needs no line in frontend.c. What each calls:
+ *
+ * Play timer:   PcOverlay *o = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TIMER);
+ *               pc_timer_display(o);  return o;            (before both: if (!pc_timer_visible()) return NULL;)
+ *               pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, timer_layer);
+ * Crosshair:    PcOverlay *o = pc_overlay_layer_begin(PC_OVERLAY_LAYER_CROSSHAIR);
+ *               pc_overlay_ring(o, ...);  return o;        (before both: return NULL while not aiming)
+ *               pc_overlay_layer_set(PC_OVERLAY_LAYER_CROSSHAIR, crosshair_layer);
+ * Skip prompt:  PcOverlay *o = pc_overlay_layer_begin(PC_OVERLAY_LAYER_SKIP);
+ *               pc_overlay_ring(o, ..., pc_skip_state().progress, ...);  return o;   (before both: return NULL while PC_SKIP_HIDDEN)
+ *               pc_overlay_layer_set(PC_OVERLAY_LAYER_SKIP, skip_layer); */
+void pc_overlay_layer_set(PcOverlayLayer slot, PcOverlayLayerFn fn);
+
+/* For use inside a layer's function: the slot's own list, empty, its text in the game's font as it is now. */
+PcOverlay *pc_overlay_layer_begin(PcOverlayLayer slot);
+
+/* For the frontend: register the tables and a VRAM reader. The reader supplies game->vram at each use. */
+void pc_overlay_layers_font(const PcOverlayGameFont *game, const u16 *(*vram)(void));
+/* For the frontend, once for each picture: all layers as one list, the lowest first; NULL when no layer has anything, and then nothing was
+ * read or copied. When the layers together pass PC_OVERLAY_MAX_ITEMS or PC_OVERLAY_MAX_LETTERS, the upper ones are kept: what is left out is
+ * the end of the lowest that has any, which the log says once. */
+const PcOverlay *pc_overlay_compose(void);
 
 /* The developer test card (pc_game --overlay-test-card): every kind of item, one at each anchor. */
 void pc_overlay_test_card(PcOverlay *o, const PcOverlayFont *font);

@@ -113,10 +113,16 @@ class Elf:
             body = data[off: off + size] if typ != 8 else None     # SHT_NOBITS
             self.sections.append((nm, addr, size, flags, body))
             if typ == 2:
-                symtab = (off, size, link)
+                symtab = (off, size, link, entsize)
         self.symbols = []                        # (name, value, size, type, bind, shndx)
         if symtab:
-            off, size, link = symtab
+            off, size, link, sym_entsize = symtab
+            if sym_entsize != 16:
+                raise SetupError(f"{path}: invalid .symtab entsize {sym_entsize} (expected 16)")
+            if off + size > len(data):
+                raise SetupError(f"{path}: truncated .symtab")
+            if size % 16 != 0:
+                raise SetupError(f"{path}: partial .symtab record (size {size} is not a multiple of 16)")
             sstr = data[raw[link][4]: raw[link][4] + raw[link][5]]
             for o in range(off + 16, off + size, 16):
                 n, value, sz, info, _, shndx = struct.unpack_from("<IIIBBH", data, o)

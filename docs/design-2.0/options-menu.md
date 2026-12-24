@@ -101,7 +101,8 @@ What is left to choose is how the two sets of settings share the screen.
   leave Options for the next sub-screen from any page, as in 1.0; on the title they do nothing, as in 1.0.
 - **How the player finds them.** The heading window has free space to the right of the word `Options`. The overlay
   writes the page name there between the pictures of L2 and R2, on the game's page too: `L2 General 1/4 R2`. That one
-  line is all that changes on the game's page.
+  line is all that changes on the game's page. *Built otherwise (m7-optmenu20a):* the game centres `Options`, which leaves too
+  little room at its right, so the line is split around it: `L2 General` at the left end, `1/4 R2` at the right, on every page.
 - **Which passes count as open.** START menu: main state 4 with `Start_menu_step` at screen 6, sub-step 2. Title: the
   title task in state 6, step 2. Both are only read; no game C and no new hook is needed.
 - **Which buttons reach the game on a new page.** Start, Triangle, L1 and R1 pass: the game's step then closes the
@@ -111,7 +112,53 @@ What is left to choose is how the two sets of settings share the screen.
 - **Leaving.** As soon as the game's step leaves sub-step 2 the overlay stops drawing, the config file is written and
   the next visit starts at `General`.
 - **The bindings sub-page** is the one place that holds back every button (it must be able to read them all); it ends
-  by its own `Back` line or Escape.
+  by its own `Back` line or Triangle.
+
+#### The bindings sub-page, for whoever draws it
+
+The launcher's Controls page is on the same model (`src/pc/features/options/bindings_launcher.h`, m7-bindings20afix1): the same table, swap
+and settings lines, without the question before a swap. A change in either place writes the lines of the cells it changes and no other,
+unless the file would then give something else than is shown.
+
+The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The row
+`Key bindings` stays `Not included in this build` until the page is there.
+
+- **Rows:** `pc_bindings_rows()`, 17 today: the sixteen buttons of the input layer's table in its order, then `OK`. Text:
+  `pc_bindings_label`. Then two lines of the page's own, `Reset all` and `Back`. 19 lines do not fit one window: show 8 and
+  scroll with the cursor, `Reset all` and `Back` always in sight below them.
+- **Columns:** `Keyboard`, `Mouse`, `Controller`. The text of a cell is `pc_bindings_cell(row, column).text`; empty shows as `-`. The longest
+  default is `Return, Keypad Enter`: cut it off at the column, and show the whole text of the cursor's cell in the help line.
+- **A cell that is not the default** (`is_default` 0) is in the colour of a changed value. `follows` is OK without an input of its own: its
+  text is Cross's, shaded, and its `normal` is Cross's present input too.
+- **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,
+  Select `pc_bindings_reset`, Triangle leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`; call the save after each
+  change too, for Escape still closes the game except while a press is waited for (it writes only when something changed). Call
+  `pc_bindings_pass` once a pass.
+
+| State (`pc_bindings_pass`) | Shown in the help line | What the page does |
+|---|---|---|
+| `IDLE`, no message | `Cross: change   Square: clear   Select: reset`, and `Default: ` with the cell's `normal` | moves the cursor |
+| `IDLE`, a message | `pc_bindings_message()` until the cursor moves | moves the cursor |
+| `LET_GO` | `Let go of everything.` | nothing; no input reaches it |
+| `LISTENING` | `Press the new key.` / `Press the new mouse button.` / `Press the new controller button.`, then `Esc: cancel` and `pc_bindings_seconds()` | nothing; no input reaches it |
+| `CONFLICT` | `Already used by Circle.` (the message), then `Swap the two?` with `Yes` and `No`, the cursor on `No` | `pc_bindings_answer(1)` or `(0)` |
+
+**The other messages** (all from `pc_bindings_message`):
+
+| Text | When |
+|---|---|
+| `Nothing changed.` | Escape, 5 seconds without a press, the window lost the focus, the controller was unplugged |
+| `This key closes the game.` | Escape as a key (the wait already ends on it, so only a caller that asks for it by itself sees this) |
+| `This key turns full screen on and off.` | F11 |
+| `This key cannot be used.`, `This button cannot be used.` | it has no name the settings file could keep |
+| `No controller is connected.` | the Controller column without one |
+| `Used by L1, which has no other. Change L1 first.` | a swap would leave the other row with nothing |
+| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up and Down | the change would leave menus without a confirm, a way back or a way to the other lines. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too |
+
+**Rules the page can rely on:** a change acts at once; what is held at that moment, the new input included, reaches nobody before it is let go and
+pressed again (the wheel: until it has rested for a quarter of a second). An input is in one row of its column; only OK may share, with Cross, and on the mouse with any button (the left button is OK in
+menus and may fire in play). The mouse's defaults are none under control scheme 1.0; under 2.0 Square has the left button and L2 the
+right one (`pc_bindings_refresh` when the scheme changes).
 
 ### How the pages are drawn
 
@@ -137,7 +184,8 @@ Details of D3:
 - **The windows.** The same three as the game's page, at the same places: the heading with the page name, the list,
   and the help text (which also carries a greyed entry's reason). They cover the game's own windows exactly and are
   opaque there, so the waiting game page does not show through. The colours are read from the game's window, not
-  guessed. In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
+  guessed. *Built otherwise (m7-optmenu20a):* the game's windows are translucent, so ours are too, and the packets of the
+  waiting game page are left out of the picture instead (`docs/pc-options-pages.md`). In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
   nine entries, uses 12. Label left, value right, the inactive value shaded as the game does it.
 - **One software rasteriser.** The module draws into its own RGBA buffer at a whole-number scale; the presenter
   uploads it as a second SDL texture after the game's (later a last Vulkan pass). A test can therefore draw the page
@@ -216,10 +264,9 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   setting anywhere else (foundation.md, option C, rule 1).
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
-- **`Fix flicker` is the one feature row whose default is not its `off` value** (GPU-Q3: on by default with the new
-  renderer, off with the original one). It needs no special code: the default is On, and with `Renderer` at Original
-  the row is disabled, so it reads as Off and is shown so. Once High resolution is in force the row is enabled and
-  reads On unless the player has set it to Off; a stored Off is never overwritten.
+- **`Fix flicker` is the one feature row whose default follows another row** (GPU-Q3: on by default with the new
+  renderer, off with the original one). It can be used with both (m7-flickfix1). Until the player sets it, it reads On
+  once High resolution is in force and Off with Original (`pc_option_default`); a value the player set holds with both.
 - **Config keys.** A new section `[options]` in the existing INI, one line per row, the key without quotes and the
   value by name: `game.run_and_shoot = on`, `graphics.upscaler = fsr1`, `controls.mouse_sensitivity = 5`. Names, not
   numbers, so a list can be reordered. `user_config.c` gets the section as one generic field kind that asks the
@@ -231,14 +278,13 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   value is a usage error (exit 2), a disabled one is accepted and reads as its `off` value with one warning line.
   `--list-options` prints the table (key, values, default, page, label), for tests and for the documentation.
   Developer runs do not read the player's file; they start from the listed defaults unless `--option` says otherwise.
-  With those, every feature reads as its `off` value (`Fix flicker` too, since `Renderer` is Original), which keeps the
+  With those, every feature reads as its `off` value (`Fix flicker` too, since `Renderer` is Original and its default follows it), which keeps the
   release replay on 1.0 behaviour now that the separate "1.0 mode" switch is dropped. `--option` is each feature's
   test handle.
 - **Self-tests** (no disc): keys unique and well formed; every `fallback` and `off` value valid; **every row's default
   equals the one listed in the tables below** (the test holds its own copy of the list, so changing a default means
   changing both); with all defaults in force every feature row reads as its `off` value; `Fix flicker` reads On with
-  `graphics.renderer` at High resolution, Off there once set to Off, and Off with the renderer at Original whatever is
-  stored; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
+  `graphics.renderer` at High resolution and Off with Original while nobody set it, and as set with both once it is; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
   page's width in the game's font widths; a lint over every text a player can see (labels, values, help, reasons, the
   prompt line) that refuses the brand words Sony, PlayStation, Microsoft, Xbox, Nintendo and Switch and the name
   `mml2`; the INI round trip of every row; `--option` for every row.
@@ -263,6 +309,9 @@ parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a featu
 | `Mouse sensitivity` | bar, 1 to 10 | 5 | `controls.mouse_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Stick sensitivity` | bar, 1 to 10 | 5 | `controls.stick_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Invert right stick` | `Off` / `On` | `Off` | `controls.invert_stick` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Crosshair color` | white / red / orange / yellow / green / cyan / blue / pink | white | `controls.crosshair_color` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Crosshair size` | 1..10 | 4 | `controls.crosshair_size` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Crosshair opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | `controls.crosshair_opacity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Follows the type of the connected controller.` | `△○×□` (the original) | `controls.button_pictures` | now | |
 | `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (none: an action) | (action) | now | |
 
@@ -292,7 +341,7 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
 | `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `The game itself still runs at 30. Only the drawing is smoothed.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
-| `Fix flicker` | `Off` / `On` | **`On`** (GPU-Q3); reads Off while the renderer is Original | `graphics.fix_flicker` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Fix flicker` | `Off` / `On` | follows the renderer until set: Original `Off`, High resolution **`On`** (GPU-Q3) | `graphics.fix_flicker` | now | |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
 | `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |
 
@@ -353,5 +402,5 @@ None for the user. OPT-Q1 (one Options screen on both menus), OPT-Q2 (the game's
 button of its own) were answered on 2026-12-21; OPT-Q3 (`Fix flicker`) is settled by GPU-Q3.
 
 Gaps left for the build tasks: whether the heading
-window has room for the longest page name with both pictures, and which characters the font lacks (task 3); whether
+window has room for the longest page name with both pictures (it has, split around `Options`: m7-optmenu20a), and which characters the font lacks (task 3); whether
 the renderer can switch without a restart (the renderer task).

@@ -1,5 +1,6 @@
 /* Synthetic scenes for the flicker capture (src/pc/features/flickcap/; tests/test_pc_flickcap.py): `SCENE LOG` plays 12 passes of a small frame
- * loop, two display buffers and two ordering tables as in the game, whose even and odd pictures differ in one way, and writes the log.
+ * loop, two display buffers and two ordering tables as in the game, whose even and odd pictures differ in one way, and writes the log. A third
+ * argument `fixed` turns "Fix flicker" on.
  * The drawing goes through the renderer switch, as the game's does. FLICKCAP_RENDERER in the environment (a build with the Vulkan
  * renderer): `shadow` plays the scene in shadow mode, every frame compared, and prints the switch's report; `shadow-plain` the same
  * without the capture (the comparisons a capture must leave as they are); `vulkan` asks for the capture on the Vulkan renderer,
@@ -176,6 +177,10 @@ int main(int argc, char **argv) {
     u32 first = 1, last = 0;
     const u32 white[3] = {0x02FFFFFFu, 512, 256u << 16 | 256u};
 
+    if (argc > 3 && strcmp(argv[3], "fixed") == 0) {
+        gpu_soft_set_offset_wrap(0);
+        argc--;
+    }
     if (argc < 3 || (f = fopen(argv[2], "w")) == NULL || (argc > 3 && pc_flickcap_parse_passes(argv[3], &first, &last) != 0)) {
         fprintf(stderr, "bad arguments\n");
         return 2;

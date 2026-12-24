@@ -102,11 +102,14 @@ MENTION = re.compile(r"(?=((?:(?<![A-Za-z0-9_])m7-|(?<![A-Za-z0-9_-]))[A-Za-z0-9
 ROLE = re.compile(r"-(?:report|task|review)$")
 
 
-def mentions(subject):
-    """Every task mention of SUBJECT as task_key reads it, overlapping starts included: [(NAME, attempt or None)]."""
+def mentions(subject, prefixed=False):
+    """Every task mention of SUBJECT as task_key reads it, overlapping starts included: [(NAME, attempt or None)]. PREFIXED: only
+    those written with `m7-` (tools/orch/tipguard.py asks which tasks a subject names, and there every bare word is no task)."""
     res = []
     for m in MENTION.finditer(subject):
         text = m.group(1)
+        if prefixed and not text.startswith("m7-"):
+            continue
         if subject.startswith(".md", m.start() + len(text)) and not m.group(2):
             text = ROLE.sub("", text)
         try:

@@ -55,7 +55,7 @@ insn count and on the order of its movables:
 |---|---|---|---|---|---|---|---|
 | P00 / S00 BASE bodies | var | var / giv | prim / ptr | bitfields | 44 / 47 | 5 (2 constants) / 4 (1 constant) | 53 / 60 |
 | P02 | var | giv | ptr | bitfields | 46 | 5 (2 constants) | 55 |
-| P03 / S03 | var | giv | ptr | word | 42 | 6, frame 8 | 64 / 64 |
+| P03 / S03 | var | giv | ptr | word | 42 / 43 | 6, frame 8 | 64 / 64 |
 | PN1 / SN1 | var | giv | prim | word | 42 / 43 | 6, frame 8 | 64 / 64 |
 | PN2 / SN2 | var | var | prim | word | 40 / 41 | 7 / 6, frame 8 | 66 / 63 |
 | P04 / S04 | re | var | prim | bitfields | 46 / 47 | 5 (target set) / 4 | 53 / 54 (256 B: bitfield tag) |

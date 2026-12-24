@@ -214,11 +214,15 @@ disc is committed.
 
 ## Decisions for the first release of this option
 
-The layout entries are **YBAX**, **XABY**, **△○×□** and **Auto**. Read each four-symbol label clockwise
+The user's answers are CTL-Q6 (2026-12-06: the entries are the layouts themselves, no console maker's name in anything the
+player sees, key caps for keys, our own art) and the six glyph questions of 2026-12-02 (the study's recommendations).
+
+The layout entries are **YBAX**, **XABY**, **△○×□** and **Auto**, in the row `Button pictures` on the Controls page of the
+game's own Options screen. Read each four-symbol label clockwise
 from the top button. Auto follows the connected pad type. After a rebind show the actual bound input.
 Keyboard or mouse input switches the pictures to short key caps, still 12×12. Keep Start, Select and
 directional wording unchanged. List tutorials whose instructions need review when implementing the new
-controls. Leave substitutions off by default.
+controls. The default is △○×□, the original pictures; keys still show as caps while the keyboard or mouse is in use.
 
 ## Prerequisites before implementation
 

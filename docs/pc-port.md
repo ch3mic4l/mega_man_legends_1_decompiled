@@ -954,6 +954,8 @@ buffer is `{00 41 b0 b1}`). No Sony header, library or reference text and no oth
 | `src/pc/sdl/pad_sdl.{h,c}` | SDL3 keyboard and gamepad into the mask: the one mapping table; its own archive `libpcsdl.a` (needs the SDL3 headers; `libpcrt.a` does not) |
 | `src/pc/features/input/input.{h,c}`, `input_sdl.h` | the 2.0 input layer ("The 2.0 actions" below): look, OK, mouse bindings; in `libpcsdl.a` |
 | `src/pc/features/aim/aim.{h,c}` | 2.0 mouse and right-stick aim ("2.0 aim" below): the handlers of the game's aim hooks; in `libpcsdl.a` |
+| `src/pc/features/input/bind.h` | what can be bound and by which input, and the capture of the next press ("Changing the bindings" below); in `input.c` and `pad_sdl.c` |
+| `src/pc/features/options/bindings.{c,h}` | the bindings page's model: rules, messages, settings file; in `libpcrt.a` |
 | `src/pc/padtest/padtest.c` | `pc_padtest`, `make pc-test` (no SDL3) |
 | `src/pc/padinput/{padinput,base_pad,actions,aim}.c` | `pc_padinput`, M6 exit test 5, `make pc-test` (SDL3, dummy video driver, virtual gamepad) |
 | `src/pc/runtime/sound_clock.{h,c}` | the sound side of the clock (D9 S6, "Sound clock (D9 S6)" below): the 49/10 frame accumulator, the sink, the sequencer tick per vblank; in `libpcrt.a` |
@@ -1027,12 +1029,22 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 
 `pc_padinput` tests it: `base_pad.c` drives random keys, gamepad and mouse input and compares port 1's bytes with a frozen copy of 1.0.1's input code; `actions.c` scripts the actions.
 
+### Changing the bindings
+
+`bindings.c` holds the table the player sees and puts it into the input layer through `bind.h`, at the start (`pc_bindings_start`, after the options) and
+at every change. Its rules are in `bindings.h`; the page that will draw it is in [options-menu.md](design-2.0/options-menu.md), "The bindings sub-page, for whoever draws it".
+- **The gate** (`pc_input_gate_event`, `pc_input_gate_pad`) sits in front of `pad_sdl.c`'s keys, mouse and polled gamepads. While a press is captured nothing passes. At its
+  end, and at every change, all that is held counts as let go until it really is (`pc_bind_let_go`), the rest of a flick of the wheel included. The pump asks `pc_input_owns_key` first, so a captured Escape or F11 does not act.
+- **A settings file that asks for the impossible:** a bad name, and an input a second row has too, take the default with one `using default` line. A default
+  that another row's saved input took is swapped with that row's default, without a line. Cross, Triangle, Up and Down without a key or mouse button of their own get their default key back.
+- **Tests:** `tests/test_pc_bindings.py` drives the real pump with SDL events: after random changes, pressing an input holds what the rows showing it say and nothing else.
+
 ### 2.0 aim
 
 `src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
-aims, standing or walking. **Off by default.** Until the option table holds its row it is turned on by the developer switch `pc_game --aim-2.0`; the one place that reads the option is `aim_on()` in
-`aim.c`. Off, `pc_game` installs no handler and no pass start: every hook below returns at once and a run is the same as before the hooks existed.
-- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; up is positive). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
+aims, standing or walking. **Off by default.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
+between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--option controls.scheme=2.0` and `--option game.run_and_shoot=on`. Run and shoot is independent.
+- **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; a positive pitch shoots **down**: `Projectile_init_homing` turns (0, 0, -1) by it and y grows downwards). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
   places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
 - **Once a pass:** `pc_game` calls `pc_aim_pass`, then `pc_input_pass`, at the top of each pass (`pc_hooks_set_pass_start`). The look taken there reaches Mega Man only through `PC_HOOK(player_input)`, and
   a look that hook did not use is dropped at the next top: a scene, a menu or a text box, where the game does not read the pad for him, never sees mouse or stick, also not afterwards.
@@ -1054,9 +1066,96 @@ aims, standing or walking. **Off by default.** Until the option table holds its 
 - **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
-  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). Ask after the pass's update, as a draw does. Drawing it is the overlay layer's (m7-overlay20a): **not drawn yet**.
+  `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
+  The overlay keeps a projection per draw page and selects the displayed page at presentation. A mark goes to the window one pass after its capture (`pc_frontend_sight_pass`):
+  while the frame loop waits at the top of a pass, the page that pass will draw on still shows the picture of two passes ago. The white cross and black outline scale with picture height.
+  Options and the Skip prompt hide the sight, and so do the player's long actions in which no shot can start (`no_shot_for_long`, `src/pc/game/frontend.c`; table below).
+  Changing the control scheme clears both pages. A fresh mouse look is needed after switching back to 2.0.
+  The sight steps from the muzzle to first map contact or expiry. It calls
+  `Map_probe_move_blocked` with the projectile bounds. For slot 5 it first calls
+  `Contact_move_effect` at each point and stops on the first bounce. The sight
+  restores the scratchpad before returning.
+  The damage handler never runs for the sight. At frame top the game's contact
+  queues have already been emptied, so enemies can intercept a shot before the
+  mark. Steering after launch and bounces are outside this prediction.
+  At a corner the sight takes the current surface each pass. A change in depth
+  can shift its projection because the muzzle is offset from the camera.
+  For an ordinary blocked stride after launch the sight tries its 128 parts in
+  order from the last free position and takes the first blocked one. (Seven
+  halvings did this before; past a corner the way can be free again, and in a
+  jump they found the wall behind it, 8 pixels off for one pass.) A wrap or a
+  blocked muzzle has no such parts. There is no time smoothing.
+  A bounce of weapon 5 stays on the shot's whole step, where the game itself
+  bounces it. So its mark can step 3 to 6 pixels along a side wall, also
+  backwards, while he turns: on a side wall at x = 2569 the bounce moved in
+  steps of about 45 units in depth. Halving that step was tried and refused:
+  against real shots the error grew from 1.131 to 6.621 pixels (limit 4).
+
+  Stage 0, buster without firing, passes 1351–1496 inclusive. Each cell gives
+  the largest one-pass move on one surface in PS1 pixels and the number of
+  passes with a rightward or upward component (the original turn test).
+  Zero counts of mouse motion means 146 passes standing still.
+
+  | Tilt | −4 counts | −1 count | Still | +1 count | +4 counts |
+  |---|---|---|---|---|---|
+  | −40 | 1.414 / 26 | 1.414 / 28 | 1.414 / 12 | 1.414 / 26 | 1.414 / 21 |
+  | +120 | 1.414 / 15 | 1 / 8 | 1 / 2 | 1.414 / 11 | 2.236 / 12 |
+
+  The surface changes moved the mark at most one pixel (+120, +1 at 1415).
+  At −40, +1 the mark stays at (151,135) across 1442–1443. It moves one
+  right at 1444. Small reversals remain as the animated muzzle changes the
+  contact and the projection rounds to pixels, even at rest. No rightward
+  or upward component exceeded one pixel. The largest move at +120, +4
+  was one left and two down at 1415, both hits on x = 2576. See the
+  `TURN` lines from `tools/pc/crosshair.py` for each hit and screen delta.
+  Actions without a free shot (4, 7, 12) use the buster sight.
+
+  Launch and flight rules from `src/main/weapon_attacks.c` and the numbered
+  `src/ovl/shl_*` handlers follow. R is `Weapon_get_slot_range` for that slot.
+  Speed is in world units per update, gravity is positive down and one turn
+  is 4096. The sight stops after 256 advances for 10 and 11 and hides the
+  mark if the map probe still has no hit.
+
+  | Slot | Speed and acceleration | Pitch relative to aim | Flight limit | Spread and steering |
+  |---|---|---|---|---|
+  | 1 | Homing speed table at player +4FE | 0 | R updates | Straight until homing flag +03 and target |
+  | 2 | 100, or 120 at signed +507 ≥ 3 | Random | R updates | Pitch and yaw each twice a draw from −2…1, −4…3 or −8…7, mean −1 each |
+  | 3 | From rest +8 for 15 updates, then 120 | 0 | R updates | Straight |
+  | 4 | Follows owner, extends by four times the displacement | Owner | Owner timer +51A | None |
+  | 5 | R from launch table, gravity 2, components limited to ±96 | 0 | 151 advances or landing | Can bounce |
+  | 6 | R + 0…31, gravity 2 | −16…−31 | 90 advances | Centre yaw unchanged, pairs at ±128 and optionally ±256 and ±384 plus 0…31 each. Sight uses centre yaw, pitch −24 and speed R + 16 |
+  | 7 | Attraction speed table within radius R | Owner | Owner timer +532 | Pulls objects |
+  | 8 | Speed table at level +536 | Random | R updates | Pitch and yaw each twice a draw from −4…3, mean −1 each. The sight uses zero spread. Homes with target |
+  | 9 | 50 | 0 | R / 50 − 1 advances | Attaches |
+  | 10 | R, gravity 2 | −128 | Until contact | None |
+  | 11 | 40, gravity 2 | Forced horizontal | Bounces, grounded timers 240 and 60 | None |
+  | 12 | Owner aim vector scaled by 160 | Owner | Owner timer +55A | None |
+  | 13 | Starts 30 ahead, extends by eight times the level factor per update | 0 | Up to 64 segments | Straight |
+
+- **Crosshair by action** (the action byte +9; a shot starts only where the action's first step asks `Actor_try_weapon_request`, `src/main/actor_actions.c`). Short actions keep the sight: one
+  that blinks at every jump or roll is worse than one that is early by a moment. The mode byte `kind` other than 1 (out of life, posed by a scene) hides it too.
+  So does an area without weapons (a town: `Stage_enter_selected_area` clears both slots, +0x170 and +0x171), where the button kicks.
+
+  | Action | What he does | Can a shot start? | Sight |
+  |---|---|---|---|
+  | 0, 1, 2 | stands, walks, runs or turns in place | yes | shown |
+  | 3 | skates, as long as the button is held | no | hidden |
+  | 4, 6 | held turn, side step | yes | shown |
+  | 5 | quick turn | no, short | shown |
+  | 7 | jumps | yes | shown |
+  | 8 | falls, lands | yes | shown |
+  | 8 with animation 0x25 or 0x29 | gets up after action 0xC | no | hidden |
+  | 9 | leaps sideways | no, short | shown |
+  | 0xA | is pushed off a wall part | no, short | shown |
+  | 0xB, 0xC | is hit, is thrown on his back | no | hidden |
+  | 0xD | hangs from a ledge until a button | no | hidden |
+  | 0xE | aim stance, lock-on | yes | shown |
+  | 0xF | holds the saved pose, then 0xC (no code that starts it was found) | no | hidden |
+  | 0x10 to 0x14 | is held or posed for a scene | no | hidden |
 - **Sensitivity and invert** are the input layer's (`[mouse]` and stick keys of the config file).
-- **Not measured at run time** (no play test was made): which way +0x108 tilts the aim camera (up is taken as positive, as the game's forward button raises it), the look of a turn that skips the
+- **Open: up and down.** `pc_input_pass` gives a mouse moved up (or a stick pushed up) a positive look, and `aim.c` adds it to the pitch, so without the invert setting a mouse moved up aims down
+  (seen in the game: `*look:0,120`, SDL's down, gives pitch -120 and a crosshair in the upper half; m7-crosshairjoin20afix1).
+- **Not measured at run time** (no play test was made): the look of a turn that skips the
   turning animation, and turns during modes the game itself never turns in (a ladder, a hit reaction): the hook turns him on every pass that reads the pad.
 
 Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values on a record of its own: exact angles per pass, the sum over 300 passes, both pitch limits, the shot's pitch against the
@@ -1106,6 +1205,8 @@ HOLD tops later it is cleared. Presses may overlap (ORed) and each fires once; o
 `pc_game: pad mask 0x.... (press|release) at pass=.. cd=.. since=.. vblank=.. stage=.. window=..`; `--trace-state` prints `pc_game: state at ...` whenever `Game_stage` or the stage window's word
 changes (the run to a menu). Each press also prints its own events, `pc_game: press K MOMENT BUTTONS down|up at pass=.. cd=.. since=.. vblank=.. stage=.. window=..` (K = the press's
 number in the order of the program's arguments, so a press given after `--` to `game_run.py` is numbered before its own `--press` pairs; `pc_pad_script_events`): the observations the Redux comparison checks, below. MOMENT and BUTTONS are **rendered from the parsed press**, not kept from the text given: the buttons in the order of the list above, each once (`redux_frame.load_presses` normalises the moments file's `button` the same way, so both sides print one text), so no chord is refused for its length (all 14 buttons are 72 characters). `--press` is refused with `--window` (the SDL input owns the mask there).
+**`PC_FBCENSUS_DIR=DIR`** (environment; a developer hook, m7-fbcensus20a) starts the framebuffer census (`src/pc/gpu/fbcensus.h`): an observer at the software GPU's input that changes nothing the game or the picture sees (a headless run, which has no software GPU, gets it installed for the census) and writes `DIR/<name of the last --press-file, without .press>.fbcensus.tsv` when the program exits (`run` without a press file; written under a temporary name and renamed, so a table with the final name is whole). Unset or empty: nothing is installed. Measured on three replays (MJS 261222-072705-68727f at `6ce2d01d19`; `long-play`, `support-card`, `support-save2`): each ends with the same verdict and the same message with and without the census (`long-play` and `support-card` pass; `support-save2` fails the same card check in both), and takes about 4.7 times as long with it (`long-play` 468 s against 2,211 s: a headless run draws every primitive then), so a replay under a time limit needs a longer one. A folder that cannot take the table's name is a set-up error. The table's name is the press file's bare name (a name with path syntax left in it is refused), and the table is created only inside `DIR`. The Windows build has no writer: with the variable set it prints one line, takes no census and installs no software GPU. The tables (format 2 since m7-fbcensus20afix1; a table of format 1 is refused) are read by `tools/pc/vk_fbcensus.py` (`docs/commands/pc.md`; `docs/design-2.0/renderer-plan.md`, "Framebuffer census").
+
 **`--press-file FILE`** (repeatable; `m7-jevpc`) reads presses from a press script, the file `tools/pc/pressscript.py` writes and `jev_play.py` leaves behind: one `MOMENT BUTTON[+BUTTON...][,HOLD]` a line, two whitespace-separated words, `#` comments, blank lines, `\r` and tabs accepted, a line of at most 1,022 characters. The parser and the rendering are `--press`'s (`pc_pad_script_add_file` hands each line to `pc_pad_script_add`), so the numbering rules are the same: **a file's presses are numbered where the option stands among the `--press` options, in the order given on the command line** (`--press A --press-file F --press B` is presses 1, 2..n+1, n+2: the choice made for `m7-jevpc`; mixing is allowed, not refused). A bad line, an unreadable file or a script over the bound is `pc_game: setup error: --press-file FILE: line N ...` (exit 2) and **none** of that file's presses are kept (a rollback to the count before the file). `--press-file` is refused with `--window`, like `--press`. The Redux side of the bound: `redux/frame_probe.lua` and `redux/jev_probe.lua` have no count limit, but get the presses through one environment string (`MML_FRAME_PRESS`, `MML_JEV_PRESS`, `tools/pc/pressscript.press_env`), which Linux caps at 131,072 bytes (`MAX_ARG_STRLEN`): about 4,200 presses at 29 bytes (the user's 172-press route is 5 KB). `jev_run.run_probe` refuses a longer script before it starts Redux, with that said (`SetupError`, exit 2).
 `game_run.py --press MOMENT BUTTON[,HOLD]`, `--press-file FILE` and `--trace-state` pass them on (the options keep the order given; a file after `--` is expanded for the summary too); `make pc-game PRESS="cd:9+400 START" TRACE=1` (one press from `make`; several: `game_run.py` or `--` arguments).
 
@@ -2363,14 +2464,14 @@ referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title run
 ## Option table
 
 Every setting of a 2.0 feature is one row of `src/pc/features/options/option_table.c`, in the order the options page will show them
-(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and later the options
-page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
+(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
+pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
-  default (GPU-Q3).
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. One row has no default of its own (`PC_OPTION_FOLLOWS`):
+  until the player chooses, `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
+  `pc_option_default` alone. The config file gets its key only when its value is changed.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
-  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept. So Fix flicker is off with the
-  original renderer without a special case.
+  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
   `pc_option_moment` puts waiting values into force. `pc_option_pass`, called at every top of the frame loop through
   `pc_hooks_set_features_pass`, finds the area load in the game's state and step bytes: states 0 to 2, and steps 3 to 6 of play (3).
@@ -2381,9 +2482,16 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
   read the config file and start from the defaults, with which every feature reads as off.
 
+`graphics.fix_flicker` (`src/pc/features/fix_flicker/`) takes the 11-bit wrap (R14) out of the software renderer
+(`gpu_soft_set_offset_wrap`, `docs/design-2.0/flicker.md`, F4). `tools/pc/wrap_compare.py` compares the two drawings over the replays.
+
 `game.fast_loading` during stage or area entry sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
+
+### Options pages
+
+The pages Controls, Graphics and Game in the game's Options screen: [pc-options-pages.md](pc-options-pages.md).
 
 ## FSR 1
 
@@ -2652,7 +2760,7 @@ does. Interlaced 480-line modes show the whole 480-row frame (VRAM is 512 rows),
 
 **Through Vulkan (developer switch).** `MML_VK_PRESENT=1` in a build made with `make pc-vk-game` replaces SDL's renderer by
 `src/pc/sdl/video_vk.c` and `src/pc/gpu/vk/present.c` for the same picture, fits and filters; off, and in every ordinary build, the path here is
-unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter").
+unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter"). With `--renderer vulkan` the window takes the game's picture from the renderer's image at its scale: `docs/design-2.0/scale-play.md`.
 
 **The hook.** The picture is taken from a vblank observer of the virtual clock (`pc_clock_set_vblank_observer`, `src/pc/runtime/clock.h`, step 4):
 called once for every counted vblank, in order, right after the counter and the pad refresh and before that vblank's VSyncCallback function. The
@@ -2695,10 +2803,17 @@ pixel comparison with Redux at one game frame is task 17, not this one.
 ### Overlay layer
 
 2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
-segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses
-it yet, so nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game, writes
-neither the game's memory nor the VRAM, and the dumps never hold it.
+segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. The Options
+pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
+writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
+- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom crosshair, play timer, Skip
+  prompt, Options window. It gives its slot a function once, with `pc_overlay_layer_set`; `pc_overlay_compose` asks each for its list once a
+  picture, and `on_vblank` in `frontend.c` hands the joined list to the presenter. That is the only place, so a new feature adds no line
+  there (`overlay.h` shows what each slot's owner calls). The developer's test card has a slot too and replaces all others.
+  - A picture holds 64 elements and 1,024 letters. If the layers want more, the upper ones keep theirs: the end of the lowest is left out,
+    and the log says so once.
+  - If no layer has anything, the presenter gets no list and works as without the overlay; the font is not even looked at.
 - **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
   corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
   `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter places and blends those bitmaps, and mixes a
@@ -2730,6 +2845,10 @@ neither the game's memory nor the VRAM, and the dumps never hold it.
   mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
   It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
   the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
+
+### Skip cutscene
+
+In a file of its own: [pc-skip.md](pc-skip.md).
 
 ### Flicker capture
 

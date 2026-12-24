@@ -9,6 +9,8 @@
  * (`shadow`: gpu_select.h's developer mode, both renderers with a comparison every N-th frame, default 30; not a value of the
  * player's option). Everything else reads the choice through pc_renderer_option(), the one function to change then. */
 
+#include "render_scale.h"       /* the Vulkan renderer's scale: its switches are read with this one's */
+
 typedef enum {
     PC_RENDERER_ORIGINAL = 0,
     PC_RENDERER_VULKAN = 1

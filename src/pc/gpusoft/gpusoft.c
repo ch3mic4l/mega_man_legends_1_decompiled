@@ -1532,6 +1532,33 @@ static void test_measured_rules(void) {
     GP0(E5(1000, 0));
     GP0(CMD(0x20, RGB(255, 255, 255)), XY(1000, 200), XY(1020, 200), XY(1000, 230));
     CHECK(count_all() == 0);
+    /* "Fix flicker" (gpu_soft_set_offset_wrap(0)): the sum is not wrapped, so the first of these is out of sight. A wall below the screen, y 760
+     * to 780, in the lower display buffer: wrapped, 1016 stays and 1036 becomes -1012, and it is torn through the whole buffer; not wrapped, it
+     * draws nothing, and nor does a line there. What does not wrap is the same either way, and a reset keeps the setting */
+    {
+        int wrap;
+
+        for (wrap = 1; wrap >= 0; wrap--) {
+            u32 torn, line;
+
+            gpu_soft_set_offset_wrap(wrap);
+            setup();
+            CHECK(gpu_soft_offset_wrap() == wrap);
+            GP0(E5(-100, 0));
+            GP0(CMD(0x20, RGB(255, 255, 255)), XY(-1000, 100), XY(-960, 100), XY(-1000, 140));
+            CHECK(count_all() == (wrap ? 820u : 0u));
+            GP0(E5(0, 256));
+            GP0(CMD(0x28, RGB(255, 255, 255)), XY(100, 760), XY(150, 760), XY(100, 780), XY(150, 780));
+            torn = count_all();
+            CHECK(wrap ? torn > 820u + 10000u : torn == 0);
+            GP0(CMD(0x40, RGB(255, 255, 255)), XY(400, 760), XY(400, 780));
+            line = count_all() - torn;
+            CHECK(wrap ? line > 200u : line == 0);
+            GP0(CMD(0x20, RGB(255, 255, 255)), XY(600, 100), XY(640, 100), XY(600, 140));
+            CHECK(px(600, 356) != 0 && count_all() == torn + line + 820u);
+        }
+        gpu_soft_set_offset_wrap(1);
+    }
     /* the size check (psx-spx, 1023 x 511) reads the arriving vertices, not the wrapped ones. Offset (-1000,0): (-1000,100)
      * (1000,100) (-1000,120) has a horizontal edge of 2000, so it is undrawn, although the wrapped x = 48, 0 and 48 are 48 apart */
     setup();

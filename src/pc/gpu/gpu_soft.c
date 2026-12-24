@@ -346,13 +346,23 @@ static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh, int lone
     write_pixel(x, y, (u16)px, sh->semi);
 }
 
-/* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty */
+static int unseen;
+
+void gpu_soft_set_unseen(int on) {
+    unseen = on;
+}
+
+static int draws_unseen(void) {
+    return unseen && g.area_x2 < 320;
+}
+
+/* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty, or when nothing is to be drawn there now */
 static int clip_box(s32 *x0, s32 *y0, s32 *x1, s32 *y1) {
     *x0 = imax(*x0, imax(g.area_x1, 0));
     *y0 = imax(*y0, imax(g.area_y1, 0));
     *x1 = imin(*x1, imin(g.area_x2, VRAM_W - 1));
     *y1 = imin(*y1, imin(g.area_y2, VRAM_H - 1));
-    return *x0 <= *x1 && *y0 <= *y1;
+    return *x0 <= *x1 && *y0 <= *y1 && !draws_unseen();
 }
 
 /* ---- vertices ----------------------------------------------------------------------------------------------- */
@@ -381,10 +391,25 @@ static int tri_too_big(const Vtx *a, const Vtx *b, const Vtx *c) {
 
 /* The drawing offset is added to a polygon or line vertex.
  * R14 (copied from PCSX-Redux, measured: psx-spx gives the offset 11 signed bits and says nothing about a sum beyond
- * them): the sum is wrapped to a signed 11-bit value, so vertex -1000 + offset -100 lands at x = 948. */
+ * them): the sum is wrapped to a signed 11-bit value, so vertex -1000 + offset -100 lands at x = 948.
+ * Without the wrap (gpu_soft_set_offset_wrap, "Fix flicker") the sum stays as it is, -2048..2046. */
+static int offset_wrap = 1;
+
+void gpu_soft_set_offset_wrap(int on) {
+    offset_wrap = on;
+}
+
+int gpu_soft_offset_wrap(void) {
+    return offset_wrap;
+}
+
 static void add_offset(Vtx *v) {
-    v->x = sext11((u32)(v->x + g.off_x));
-    v->y = sext11((u32)(v->y + g.off_y));
+    v->x += g.off_x;
+    v->y += g.off_y;
+    if (offset_wrap) {
+        v->x = sext11((u32)v->x);
+        v->y = sext11((u32)v->y);
+    }
 }
 
 /* ---- triangles ---------------------------------------------------------------------------------------------- */
@@ -584,6 +609,9 @@ static void raster_line(const Vtx *a, const Vtx *b, const Shade *sh) {
     s32 dx, dy, n, i;
     int major_x;
 
+    if (draws_unseen()) {
+        return;
+    }
     if (a->x > b->x || (a->x == b->x && a->y > b->y)) {
         l = b;
         r = a;
@@ -1438,6 +1466,9 @@ void gpu_soft_sink(const u32 *words, u32 count, void *user) {
         obs_fn(GPU_SOFT_TAP_OT_PACKET, words, count, obs_user);
     }
     gpu_soft_gp0(words, count);
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_OT_PACKET, NULL, 0, obs_user);     /* the packet's end: words it did not use (an overrun) belong to no later command */
+    }
 }
 
 void gpu_soft_install(void) {

@@ -57,6 +57,7 @@ u8 *Pool_take_class20_actor(void) {
             *(u32 *)(slot + 8) = 0;
             slot[6] = 3;
             *(u32 *)(slot + 0x74) = 0;
+            PC_HOOK(key_take, slot, 0);
             return slot;
         }
     }
@@ -82,6 +83,7 @@ u8 *Pool_take_class40_actor(void) {
             *(u32 *)(slot + 8) = 0;
             slot[6] = 3;
             *(u32 *)(slot + 0x74) = 0;
+            PC_HOOK(key_take, slot, 0);
             return slot;
         }
     }
@@ -107,6 +109,7 @@ u8 *Pool_take_class60_actor(void) {
             *(u32 *)(slot + 8) = 0;
             slot[6] = 3;
             *(u32 *)(slot + 0x74) = 0;
+            PC_HOOK(key_take, slot, 0x88);
             return slot;
         }
     }
@@ -133,6 +136,7 @@ u8 *Pool_take_child_effect_slot(void) {
             *(u32 *)(slot + 8) = 0;
             slot[6] = 3;
             *(u32 *)(slot + 0x74) = 0;
+            PC_HOOK(key_take, slot, 0x88);
             return slot;
         }
     }

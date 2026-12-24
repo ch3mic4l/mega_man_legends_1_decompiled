@@ -97,6 +97,8 @@ struct PcAudioOut {
     char fail_msg[160];
     uint64_t frames_in;         /* producer-owned: */
     uint64_t dropped;
+    uint64_t muted_frames;
+    int muted;
     uint64_t skipped;
     int unpaced;
     u32 hold_fill, saved, played_tail, fade_in;
@@ -493,7 +495,17 @@ void pc_audio_put(PcAudioOut *out, const s16 *lr, u32 nframes) {
         (void)pc_wav_write(out->wav, lr, nframes);
     }
     if (out->ring_on) {
-        put_ring(out, lr, nframes);
+        if (out->muted) {
+            out->muted_frames += nframes;
+        } else {
+            put_ring(out, lr, nframes);
+        }
+    }
+}
+
+void pc_audio_set_muted(PcAudioOut *out, int on) {
+    if (out != NULL) {
+        out->muted = on;
     }
 }
 
@@ -571,6 +583,7 @@ PcAudioStats pc_audio_stats(const PcAudioOut *out) {
     s.frames_in = out->frames_in;
     s.frames_device = tail;
     s.dropped = out->dropped;
+    s.muted = out->muted_frames;
     s.skipped = out->skipped;
     s.cd_in = out->cd_in;
     s.cd_dropped = out->cd_dropped;

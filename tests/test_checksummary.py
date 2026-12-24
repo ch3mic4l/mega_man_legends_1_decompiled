@@ -83,7 +83,7 @@ def test_summary_marks_missing_and_reads_older_outputs(tree):
                                   f"range unrecorded at {base[:10]} (file name); lane refs: unrecorded; output "
                                   f"`.team/m7-x-r1-devicelint-head-{base[:10]}.txt`)")
     assert all("MISSING" in by[k] for k in ("- fakematch", "- pytest test_a", "- farm", "- reportlint"))
-    assert out[-1] == "checksummary: 7 required check(s): 2 retained, 5 missing; 2 output(s) read; 0 failed (non-zero exit or failed closed), 1 with no recorded exit status"
+    assert out[-1] == "checksummary: 7 required check(s): 2 retained, 5 missing; 2 output(s) read; 0 failed (non-zero exit or failed closed), 1 inconclusive"
 
 
 def test_two_runs_in_one_file_are_named(tree):
@@ -109,7 +109,7 @@ def test_usage_errors(tree):
 def test_no_brief_and_nothing_retained(tree):
     (tree / ".team/m7-x-r1-task.md").unlink()
     code, out = run(["summary", "--task", "m7-y-r1", "--tree", str(tree)])
-    assert code == 1 and out[-1] == "checksummary: 0 required check(s): 0 retained, 0 missing; 0 output(s) read; 0 failed (non-zero exit or failed closed), 0 with no recorded exit status"
+    assert code == 1 and out[-1] == "checksummary: 0 required check(s): 0 retained, 0 missing; 0 output(s) read; 0 failed (non-zero exit or failed closed), 0 inconclusive"
 
 
 def test_git_diff_range_and_an_empty_output(tree):
@@ -143,7 +143,8 @@ def test_a_recorded_check_without_a_summary_line_quotes_its_last_line(tree):
 
 
 def test_one_pytest_run_answers_each_test_file_it_ran():
-    assert cs.covers("pytest test_a", "pytest test_b test_a") and cs.covers("pytest", "pytest test_a")
+    assert cs.covers("pytest test_a", "pytest test_b test_a")
+    assert not cs.covers("pytest", "pytest test_a")         # one file is a part of the whole suite (m7-evidnamep3afix1)
     assert not cs.covers("pytest test_c", "pytest test_b test_a") and not cs.covers("formlint", "devicelint")
 
 
@@ -209,14 +210,14 @@ def test_retrotool4_item1_a_required_checks_exit_counts_on_its_own(tree, exit, f
     hrec(tree, "m7-x-r1-reportlint.txt", "reportlint", "reportlint: 0 findings", rev=head)
     code, out = summary(tree, "Checks: `make hygiene`.\n")
     assert code == failed and out[-1].endswith(f"0 missing; 2 output(s) read; {failed} failed (non-zero exit or failed closed), "
-                                               "0 with no recorded exit status"), out[-1]
+                                               "0 inconclusive"), out[-1]
 
 
 def test_retrotool4_item1_an_unrecorded_exit_is_no_pass(tree):
     """An older plain output answers the check but records no exit status: counted apart, never as passed."""
     (tree / ".team/m7-x-r1-devicelint.txt").write_text("devicelint --range: 0 finding(s)\n")
     code, out = summary(tree, "Checks: devicelint.\n")
-    assert "0 failed (non-zero exit or failed closed), 1 with no recorded exit status" in out[-1], out[-1]
+    assert "0 failed (non-zero exit or failed closed), 1 inconclusive" in out[-1], out[-1]
 
 
 @pytest.mark.parametrize("spelling", ["pc-san-test-farm", "make pc-test-farm", "farm-test", "farmtest", "pc-test-farm"])
@@ -393,7 +394,7 @@ def test_record_retains_a_finished_job_like_a_run(tree, mjs):
     code, out = run(["summary", "--task", "mml-m7-x-r1", "--tree", str(tree)])
     # reportlint (always required) is the one missing check; the job record answers `make check` and passed
     assert out[-1].endswith("1 retained, 1 missing; 1 output(s) read; 0 failed (non-zero exit or failed closed), "
-                            "0 with no recorded exit status"), out
+                            "0 inconclusive"), out
     assert any(x.startswith("- make check: `make check: all 12") and "MJS job j1 done" in x for x in out), out
 
 
@@ -515,16 +516,23 @@ def test_record_reads_only_its_gate_section(tree, mjs, check, line, count):
     assert f"`{line}`" in out[0], out
 
 
-def test_each_gate_label_gets_its_own_line(tree, mjs):
-    """The slmjs1 gap: recording pytest from a gate log that also ran mergetests showed mergetests' 2978; now each check's own."""
-    head = git(tree, "rev-parse", "HEAD")
-    fake_job(mjs, "jg", head, log=gate_log())
+def test_each_gate_label_gets_its_own_line(tree, mjs, monkeypatch):
+    """The slmjs1 gap: recording pytest from a gate log that also ran mergetests showed mergetests' 2978; now each check's own.
+    Compare only the backticked result text (the line also carries the commit id and job id, which can hold `2978`)."""
+    head = "5129783c" + "a" * 32
+    monkeypatch.setattr(cs, "git", lambda _tree, *args: head if args[:2] == ("rev-parse", "HEAD") else "" if args[:1] == ("status",) else None)
+    monkeypatch.setattr(cs, "resolve", lambda _tree, ref: head if ref in ("HEAD", head) else None)
+    monkeypatch.setattr(cs, "is_ancestor", lambda _tree, rev, tip: rev == head and tip == head)
+    fake_job(mjs, "jg-2978", head, log=gate_log())
     lines = {}
     for check in ("make check", "pytest tests/test_x.py", "make mergetests-range"):
-        code, out = record(tree, "jg", check)
+        code, out = record(tree, "jg-2978", check)
         assert code == 0, out
         lines[check] = out[0]
-    assert "4 passed" in lines["pytest tests/test_x.py"] and "2978" not in lines["pytest tests/test_x.py"], lines
+    pytest_line = lines["pytest tests/test_x.py"]
+    assert "2978" in pytest_line
+    result = pytest_line.split("`")[1]
+    assert result == "4 passed in 0.50s" and "2978 passed" not in result and "2978 passed" not in pytest_line, lines
     assert "31 test files" in lines["make mergetests-range"] and "byte-identical" in lines["make check"], lines
     assert len(set(lines.values())) == 3
 

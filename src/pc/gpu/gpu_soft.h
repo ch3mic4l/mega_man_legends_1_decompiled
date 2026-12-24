@@ -80,6 +80,16 @@ u32 gpu_soft_vram_hash(void);
  * is returned. Returns 1 on success. */
 int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
 
+/* While on, a polygon, line or rectangle whose draw area lies in the frame buffers (left of x = 320) is decoded but not drawn: for a run nobody
+ * sees (Skip cutscene). Fills, transfers and drawing elsewhere go on. The game reads no VRAM back, so its state cannot depend on it. */
+void gpu_soft_set_unseen(int on);
+
+/* On (the default, and what gpu_soft_reset leaves alone), a polygon or line corner plus the drawing offset wraps to 11 signed bits, as in
+ * PCSX-Redux (R14). Off is 2.0's "Fix flicker" (docs/design-2.0/flicker.md, F4): with the wrap a shape far below the screen comes out torn
+ * across the picture while the lower display buffer is drawn. The size check comes before the offset and is the same either way. */
+void gpu_soft_set_offset_wrap(int on);
+int gpu_soft_offset_wrap(void);
+
 /* ---- the GPU ports ------------------------------------------------------------------------------------------ */
 
 /* GP0 (the draw and transfer port): decodes and executes the commands in words[0..count). Commands run back to
@@ -147,7 +157,8 @@ void gpu_soft_set_history_id(u16 id);
 /* A second listener with the tap's calls, for a tool that must run beside a capture (the framebuffer census, fbcensus.h): the tap's
  * owners (gpucap.c, the scene players) replace each other's tap and never touch this one. It is called after the tap, with the same
  * arguments, except that GPU_SOFT_TAP_OT_PACKET hands it the packet's words (`words` points at the `count` words inside the arena, so
- * the packet's address is known). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
+ * the packet's address is known), and it gets a second GPU_SOFT_TAP_OT_PACKET call with no words and `count` 0 when the packet's words have
+ * been through the GPU (the packet's end). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
  * command meets. NULL (the default) calls nothing. */
 void gpu_soft_set_observer(GpuSoftTap observer, void *user);
 
