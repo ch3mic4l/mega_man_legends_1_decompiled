@@ -382,6 +382,7 @@ pc-vk-present-test:
 	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_vkpresent.py
 PC_VK_ENV = $(if $(VK_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
 pc-vk-test: pc-vk
+	$(PC_VK_ENV) build/pc/pc_gpuvkcmp --flicker
 	mkdir -p build/pc/vkcmp
 	build/pc/pc_gpusoft --export-scenes build/pc/vkcmp >/dev/null
 	$(PC_VK_ENV) build/pc/pc_gpuvkcmp $(if $(VK_REPORT),,--strict) build/pc/vkcmp/scenes.bin

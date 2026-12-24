@@ -197,10 +197,10 @@ same in every mode, and a feature may read them from it directly.
 
 The list, collected by one rule that a test applies to the tree (`tests/test_sink_wiring.py`,
 `test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch`): every call, in `src/pc/**/*.c` and `*.cpp`,
-of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
+of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-26 rows, 40 calls. A call the list does not have fails the test, and so does any listed call of a function that
+27 rows, 41 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -208,7 +208,8 @@ that draws.)
 
 | Where (`file:lines`) | Call | Class |
 |---|---|---|
-| `src/pc/features/fix_flicker/fix_flicker.c:10` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
+| `src/pc/features/fix_flicker/fix_flicker.c:21` | `gpu_select_on_mode` | through the switch |
+| `src/pc/features/fix_flicker/fix_flicker.c:13` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c:367` | `gpu_soft_offset_wrap` | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c:838, 854, 890` | `gpu_select_hold_soft_pixels` | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c:875, 889` | `gpu_select_set_packet_listener` | through the switch |
@@ -224,8 +225,8 @@ that draws.)
 | `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
-| `src/pc/game/frontend.c:380, 431` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:270` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:385, 436` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:275` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
