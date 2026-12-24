@@ -526,6 +526,24 @@ came) and two more planted faults: `texel2` (the Vulkan side takes a texel two r
 `move` (the software GPU moves two rows more than asked: every case of the device fails). The hunt takes another seed
 with `VKPRIM_HUNT_SEED=HEX` (eight hex digits, not 0; anything else is refused with exit 2).
 
+**A folded quad is judged triangle by triangle (m7-shadowscope20afix1).** The situation runs (every frame, "Fix flicker"
+off) found one far pixel each in two more wrapped quads: a 2Ch of the town (frame 6295, at (178, 346)) and a
+semi-transparent 2Eh of the arena (frame 7615, at (61, 473)). In both, vertex sums wrap, the quad folds, and its two
+triangles lie over each other ("One primitive can overlap itself", above). The Vulkan GPU already draws the second
+triangle over the first as the software GPU does (`put_primitive`), so the renderer needed no change. The far pixels
+were the judge's: in the overlap a pixel holds a texel of each triangle, the second blended over the first (2Eh) or the
+first seen through the second's transparent texel (2Ch), and each renderer may take either one a texel apart by itself;
+the judge moved both triangles' texels by the same move. `judge` (`gpu_select.c`) and `far_pixels` (`gpuvk/vkcmp.c`)
+now also draw a quad that is not steep (both steps 1) with a move for each triangle
+(`gpu_soft_set_texel_move_second`), the 72 pairs of two different moves, for the pixels no single move made near. A
+steep quad gets no pairs and its pixels stay far; a pixel that needs a move of two texels in either triangle stays far.
+`pc_vkprim --wrapped` holds both quads word for word (the arena's: 11 far pixels at every scale before this change) and
+the town's once more on a palette with transparent entries (1 far pixel without the pairs), and three planted faults:
+`pairs` (no pairs tried: the arena's 11 and the town's 1 are far again), `steep` (the folded quads judged as steep
+ones: far) and `pair2` (the Vulkan side holds a pixel only a move of two rows in the first triangle gives: far in both
+quads). `make pc-vk-select-test` holds the arena's quad through shadow mode (case `folded`) and the mutant
+`pairs-not-tried`, which calls the same run outside the tolerance.
+
 **A feature is judged only by its own pixels (m7-shadowscope20afix1, review finding 2).** `call_span` books a command's
 features (dithering, the semi-transparency mode, the mask bits, a texture window) as judged only when the command's own
 span has a pixel inside the drawing area, the rule of `held`: a dithered line parked outside the area behind a visible
