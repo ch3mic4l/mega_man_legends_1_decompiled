@@ -137,6 +137,7 @@ THROUGH = "through the switch"
 STATE = "state the software GPU keeps in every mode"
 ORIGINAL = "the original renderer's pixels: refused on Vulkan before the start"
 SITES = {
+    ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_select_on_mode"): (1, THROUGH),
     ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_soft_set_offset_wrap"): (1, STATE),
     ("src/pc/features/flickcap/flickcap.c", "gpu_soft_offset_wrap"): (1, STATE),
     ("src/pc/features/flickcap/flickcap.c", "gpu_select_hold_soft_pixels"): (3, ORIGINAL),
@@ -167,7 +168,7 @@ SITES = {
 THE_GPUS = ("src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c")
 FOLDERS_OF_TESTS = ("src/pc/gpusoft/", "src/pc/gpuvk/", "src/pc/gputest/", "src/pc/videotest/", "src/pc/functest/")
 SITE_RE = re.compile(r"\b(gpu_soft_[a-z0-9_]+|vkback_[a-z0-9_]+|gpu_vk_[a-z0-9_]+|gpu_set_prim_sink|"
-                     r"gpu_select_(?:watch|set_packet_listener|hold_soft_pixels|read_rect|write_rect))\(")
+                     r"gpu_select_(?:watch|on_mode|set_packet_listener|hold_soft_pixels|read_rect|write_rect))\(")
 # the calls that would draw, read or change pixels behind the switch: none of them may stand in SITES at all
 PIXELS_PAST_THE_SWITCH = re.compile(r"gpu_soft_(gp0|gp1|gpuread|sink|install|reset|vram|vram_hash|read_vram|write_vram|watch|set_drawing|"
                                     r"state_get|state_set)$|gpu_set_prim_sink$|gpu_vk_|vkback_(gp0|gp1|read|write|reset)$")
@@ -189,7 +190,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 39
+    assert sum(len(v) for v in found.values()) == 40
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -199,7 +200,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 39 calls" in plan
+    assert f"{len(found)} rows, 40 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
@@ -355,13 +356,14 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
-    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 74 with
-    `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a). A function
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 77 with
+    `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a, and with `drawing_coord`, `gpu_select_on_mode` and
+    `set_active_mode`, m7-vkflicker20afix1). A function
     the two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 74
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 77
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():

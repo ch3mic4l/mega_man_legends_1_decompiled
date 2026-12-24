@@ -119,7 +119,7 @@ argument above; the comparison pictures against PCSX-Redux need the option off, 
 on shows no flicker, with it off the frames are today's byte for byte.
 
 **F4 is built** (m7-flickfix1): the option `graphics.fix_flicker`, "Fix flicker" (`src/pc/features/fix_flicker/`), off with the original renderer,
-on with the high-resolution one until the player chooses. The one place is `add_offset` in `src/pc/gpu/gpu_soft.c`, which serves these kinds:
+on with the high-resolution one until the player chooses. Both `gpu_soft.c` and `vk/gpu_vk.c` use `add_offset` with the same wrap flag. The active renderer sets the default even after a switch or fallback. Shadow displays the original and uses its default on both sides. The rule covers these kinds:
 
 | Kind | Included | Why |
 |---|---|---|
