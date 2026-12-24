@@ -1535,7 +1535,6 @@ def test_the_page_is_reached_again_after_random_edits(game, tmp_path, seed, pad,
 
 
 @pytest.mark.parametrize("scheme", ["1.0", "2.0"])
-@pytest.mark.parametrize("scheme", ["1.0", "2.0"])
 def test_the_edits_that_would_leave_r2_without_an_input_are_refused(game, tmp_path, scheme):
     check_refusals(game, tmp_path, scheme)
 
