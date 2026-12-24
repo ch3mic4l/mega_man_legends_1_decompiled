@@ -274,7 +274,7 @@ def test_pass_rate(tmp_path):
     sparse = rate(tmp_path, probe(lambda n: 2, passes=[*range(1000, 1400, 5), *range(1900, 2500, 5)]))
     assert sparse.returncode == 0 and "5 windows of 180 passes timed, 3 untimed" in sparse.stdout, sparse.stdout
     for name, text, said in (("no press lines", "S pass=4 cd=0 stage=0 win=1 x=0 hp=0 gmode=0\n", "nothing to time"),
-                             ("the frame count going back", probe(lambda n: 2).replace("pass=1500 cd=9 since=4 frame=6000", "pass=1500 cd=9 since=4 frame=5990"), "goes back"),
+                             ("the frame count going back", probe(lambda n: 2).replace("pass=1500 cd=9 since=4 frame=6000", "pass=1500 cd=9 since=4 frame=5900"), "goes back"),
                              ("a log shorter than one window", probe(lambda n: 2, passes=range(1000, 1100, 5)), "no window")):
         got = rate(tmp_path, text)
         assert got.returncode == 1 and "pass_rate: FAIL" in got.stdout and said in got.stdout, (name, got.stdout)

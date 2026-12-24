@@ -99,7 +99,7 @@ def test_every_feature_reads_as_off_by_default(run, build):
         key, fields = line.split(" ", 1)
         row = dict(f.split("=", 1) for f in re.sub(r"(setting=)(.*)( read=)", lambda m: m[1] + m[2].replace(" ", "_") + m[3], fields).split())
         assert row["read"] == row["off"], line
-        assert row["fallback"] == ("-1" if key == "graphics.fix_flicker" else row["off"])     # -1: it follows the renderer
+        assert row["fallback"] == ("-1" if key in ("graphics.fix_flicker", "game.long_drops") else row["off"])     # -1: it follows the renderer, or who started the program
         assert row["setting"].replace("_", " ") == ELSEWHERE.get(key, "-")
         assert row["built"] == ("1" if build == "all" or key in IN_USE else "0")
 
@@ -249,7 +249,7 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     got, warnings = config(run, path, err=True)
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
-                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1"}
+                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1", "game.long_drops": "-1"}
     run("save", path, "game.fast_loading=off")
     assert path.read_text() == text
 
