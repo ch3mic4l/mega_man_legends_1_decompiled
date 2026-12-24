@@ -158,7 +158,7 @@ def test_the_eleventh_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in
 def test_a_changed_row_is_kept_in_the_config(title):
     runs, base = title
     assert options(base / "leave-off") == options(base / "five-on") == []
-    assert any(s["page"] == "3" and s["row"] == "19" for s in runs["fast"].screens)
+    assert any(s["page"] == "3" and s["row"] == "21" for s in runs["fast"].screens)
     assert options(base / "fast") == options(base / "quit") == ["game.fast_loading=on"]
     assert runs["quit"].screens[-1]["page"] == "3"
     assert runs["fast"].screens[-1]["shown"] == "0" and runs["fast"].screens[-1]["page"] == "0"

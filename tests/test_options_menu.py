@@ -90,7 +90,9 @@ def test_every_page_fits_its_windows(programs, build, page):
     seen = set()
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
-        assert len(items) < (41 if page == 1 else 32) + 2 * (len(KEYS[page]) > LINES)                                          # the list was not full: nothing was left out
+        # Graphics has 8 window and heading items, 2 scroll boxes, 9 label/value pairs,
+        # 3 extra toggle values, a cursor and up to 2 help lines.
+        assert len(items) <= {1: 40, 2: 34, 3: 31}[page]
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]

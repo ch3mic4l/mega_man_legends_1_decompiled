@@ -30,7 +30,7 @@ def build(out, sources=(), extra=()):
     ("features/steady_models.c", "if (before != now) gpu_select_reset_history();",
      "if (before != now && 0) gpu_select_reset_history();", "FSR kept old list"),
     ("gpu/gpu_select.c", "if (gpu_select_scale() != before || gpu_select_shrink() != before_shrink) gpu_select_reset_history();",
-     "if (gpu_select_scale() != before && 0) gpu_select_reset_history();", "scale kept old list"),
+     "if ((gpu_select_scale() != before || gpu_select_shrink() != before_shrink) && 0) gpu_select_reset_history();", "scale kept old list"),
     ("gpu/gpu_select.c", "if (forget_corners != NULL) forget_corners();\n    s.mode = mode;",
      "s.mode = mode;", "loss kept history"),
 ])
