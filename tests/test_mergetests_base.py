@@ -573,15 +573,19 @@ def test_proof_child_failure(repo, capsys, monkeypatch, child):
     assert rc == 3 and "MJS GAP" in out and "UNPROVED" in out and "git" in out, out
 
 
-@pytest.mark.parametrize("workers", [0, 2])
-@pytest.mark.parametrize("regress", [False, True])
-def test_launcher_proof(repo, capsys, monkeypatch, workers, regress):
-    """Exercise the real launcher and both checkouts, including collection."""
+def launcher(repo, monkeypatch, workers):
     monkeypatch.delenv("MERGETESTS_PYTEST")
     monkeypatch.setenv("MERGETESTS_WORKERS", str(workers))
     monkeypatch.setenv("MERGETESTS_MEMMAX", "0")
     monkeypatch.setenv("MML_TMPDIR", str(repo.parent / "scratch"))
     (repo / ".venv").symlink_to(sys.prefix)
+
+
+@pytest.mark.parametrize("workers", [0, 2])
+@pytest.mark.parametrize("regress", [False, True])
+def test_launcher_proof(repo, capsys, monkeypatch, workers, regress):
+    """Exercise the real launcher and both checkouts, including collection."""
+    launcher(repo, monkeypatch, workers)
     base = r"""
 import os
 import pytest
@@ -627,6 +631,100 @@ def test_regression(): pass
         assert "0 new; 10 shared:" in verdict and "UNPROVED" not in out, verdict
 
 
+@pytest.mark.parametrize("workers", [0, 2])
+def test_launcher_review_probe(repo, capsys, monkeypatch, workers):
+    """Review probe and changed causes in the same selection, including imports."""
+    launcher(repo, monkeypatch, workers)
+    prelude = """
+import os, subprocess, tempfile
+from pathlib import Path
+root = str(Path.cwd())
+"""
+    # Each pair changes only the marked part. Keep the long mutation in the
+    # middle so clipped, identical prefix/suffix text cannot prove equality.
+    cases = {
+        "constant": 'raise ValueError("bad")',
+        "checkout": 'raise ValueError("no repo at " + root + "/bad")',
+        "include": 'subprocess.run(["false", "-I" + root + "/include"], check=True)',
+        "fixture": 'subprocess.run(["false", "-I" + str(tmp_path)], check=True)',
+        "start": r'out = "start\n" + root + "/x.c:1: error: bad\n"; assert "fine" in out',
+        "end": r'out = "bad at " + root + "\nend\n"; assert "fine" in out',
+        "pid": r'out = f"bad\npid {os.getpid()}\n"; assert "fine" in out',
+        "process": r'out = f"bad\n{os.getpid()}\n"; assert "fine" in out',
+        "long": 'out = "a"*5000 + root + "/bad" + "b"*5000; assert "fine" in out',
+        "scratch": '(Path(tempfile.mkdtemp()) / "bad").read_text()',
+        "message": 'out = root + "/bad"; assert "fine" in out, out',
+        "equal": 'out = root + "/bad"; assert out == ""',
+    }
+
+    def source(change):
+        lines = [prelude]
+        for name, body in cases.items():
+            lines.append(f"def test_{name}(tmp_path): {body}")
+            near = body
+            if change:
+                near = (body.replace('"/include"', '"/other"').replace("str(tmp_path)", 'str(tmp_path) + "/other"')
+                        .replace("bad", "other"))
+            lines.append(f"def test_{name}_near(tmp_path): {near}")
+        return "\n".join(lines) + "\n"
+
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": "import nope_a\n", "tests/test_b.py": source(False),
+                       "tests/test_c.py": "import nope_c\n"},
+                {"tests/test_a.py": "import nope_b\n", "tests/test_b.py": source(True),
+                 "tests/test_c.py": "import nope_c\n# tip\n"})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1, out
+    shared = {line.split()[-1] for line in out.splitlines() if line.startswith("mergetests: KNOWN ")}
+    refused = {line.split()[2] for line in out.splitlines() if line.startswith("mergetests: UNPROVED ")}
+    nodes = {"tests/test_b.py::test_" + name for name in cases}
+    assert shared == nodes | {"tests/test_c.py"}, (shared, out[-3000:])
+    assert refused == {node + "_near" for node in nodes} | {"tests/test_a.py"}, (refused, out[-3000:])
+    print(workers, "shared", sorted(shared), "UNPROVED", sorted(refused))
+
+
+def test_path_boundaries(monkeypatch):
+    from pytest_hook import mergetests_hook as hook
+
+    def key(root, text):
+        monkeypatch.setattr(hook, "_home", root + "/home")
+        return hook.failure_line(text, root, root + "/pytest", root + "/scratch", Path(root + "/pytest/test_x0"))
+
+    for prefix in ("-I", "-L", "-B", "-DROOT=", "\\n", "\\r", "\\t", "'", ""):
+        for path in ("", "/home", "/pytest", "/pytest/test_x0", "/scratch"):
+            left, right = prefix + "/a" + path, prefix + "/b" + path
+            for tail in ("", "\\n", "/file", ".", ")", ":"):
+                assert key("/a", left + tail) == key("/b", right + tail)
+                assert key("/a", left + tail) != key("/b", right + tail + "!")
+            # A continued subdirectory can still have a known parent.
+            for suffix in ("x", "0", "_", ".c", "-"):
+                assert key("/a", left + suffix) != key("/b", right)
+                if not path:
+                    assert key("/a", left + suffix) != key("/b", right + suffix)
+                assert key("/a", left + suffix) != key("/b", right + suffix + "2")
+    for left, right in [(r"\npid 103", r"\npid 456"), (r"\r10:33:00", r"\r11:34:01"),
+                        (r"\t1.2s", r"\t2.3s"), (r"\n127.0.0.1:46123", r"\n127.0.0.1:55200")]:
+        assert key("/a", left) == key("/b", right)
+        assert key("/a", left) != key("/b", right + "x")
+
+
+def test_changed_diagnostic_twins():
+    from random import Random
+    from pytest_hook.mergetests_hook import failure_line
+
+    rng = Random(2441)
+    for trial in range(100):
+        prefix = rng.choice(["-isystem", "--sysroot=", r"\n", "(", ""])
+        paths = ["/workspace/lane", "/other/long/base"]
+        rng.shuffle(paths)
+        file = f"/unit_{rng.randrange(10000)}.c"
+        first, second = paths
+        expected = failure_line(prefix + first + file, first, None, None)
+        for change in ("", "/other", "-extra", ".h"):
+            actual = failure_line(prefix + second + file + change, second, None, None)
+            assert (expected == actual) == (change == ""), (trial, prefix, file, change)
+
+
 def test_logged_first_lines():
     """Replay mergetip.log diagnostics with two independent run contexts."""
     from pytest_hook.mergetests_hook import failure_line
@@ -670,6 +768,12 @@ def test_logged_first_lines():
     ("/run/repo/pid=123", "/run/repo/pid=456"), ("/outside/1.2s", "/outside/2.3s"),
     ("/outside/09:00:00", "/outside/10:00:00"), ("/outside/127.0.0.1:46123", "/outside/127.0.0.1:55200"),
     ("timed out after 1.0 seconds", "timed out after 2.0 seconds"), ("timeout 1.0s", "timeout 2.0s"),
+    ("rapid 123", "rapid 456"), ("pid 12a", "pid 34a"), ("pid 12.py", "pid 34.py"),
+    ("/scratch/tmpabcdefgh/x", "/scratch/x"),
+    ("/scratch/tmpabcdefgh/x", "/scratch/tmpabcdefgh/y"),
+    ("/scratch/dir/tmpabcdefgh/x", "/scratch/dir/tmpijklmnop/x"),
+    ("/scratch/tmpabcdefgh0/x", "/scratch/tmpijklmnop0/x"),
+    ("/scratch/tmpabcdefgh", "/scratch/tmpijklmnop"),
     ("/scratch/ccY49BAF.o", "/scratch/ccJzQuf1.o"),
 ])
 def test_keep_literals(left, right):

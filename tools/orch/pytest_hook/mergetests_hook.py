@@ -1,18 +1,8 @@
-"""pytest plugin for tools/orch/mergetests.py (m7-orchtool1fix, review P2 #2): pytest's own report hooks write each test's start, end
-and failure as one JSON line `[event, nodeid]` to $MERGETESTS_EVENTS, so a node id with spaces (`test_x[MML Coder]`) is read whole,
-not parsed from the -v progress text. mergetests.py loads it with `-p mergetests_hook` and this folder on PYTHONPATH. No extra
-dependencies; nothing is written without $MERGETESTS_EVENTS.
+"""Report whole pytest node IDs and bounded tracebacks to mergetests.py.
 
-m7-parpytest1 (pytest-xdist, `-n N`): the controller alone writes. xdist calls these hooks on the controller for every worker's
-test (its own start, finish and report hooks forward them), and the workers load this plugin too; a worker (one with
-`config.workerinput`) writes nothing, so no event is written twice or out of order. Several tests run at once then: each start
-stays open until its finish. At the end the controller writes `["peak", [bytes, max]]`, the memory high-water mark of the
-cgroup it runs in, when $MERGETESTS_MEMCAP is set (mergetests.py runs the call in a systemd scope with that MemoryMax) and the
-cgroup's memory.max is that value.
-
-m7-sigintflake1fix1 (r1 review P2 #2): a failed report also writes `["traceback", [nodeid, when, text]]`, its long report text
-(a bounded head and tail), so tools/orch/mergetests.py prints each failure's own traceback by its whole node id, never by a section
-title two files can share."""
+Only the controller writes MERGETESTS_EVENTS. Workers attach proof fields
+before xdist serializes reports. Starts can overlap across workers.
+"""
 import json
 import os
 import re
@@ -20,6 +10,7 @@ import pytest
 from pathlib import Path
 
 _worker = False
+_home = os.environ.get("HOME")
 TB_CHARS = 20000
 
 
@@ -70,37 +61,34 @@ def pytest_make_collect_report(collector):
     # Capture before pytest discards call and xdist flattens longrepr.
     report = yield
     if report.failed:
-        _exception(report, getattr(report, "call", None), collector.config)
+        _exception(report, getattr(report, "call", None), collector.config, collect=True)
     return report
 
 
 def failure_line(message, checkout, basetemp, scratch, tmp_path=None):
-    """Keep the first meaningful line intact except for run-specific fields.
-
-    Use the actual paths, including xdist's worker basetemp. Encode literals
-    separately so a message containing a marker cannot impersonate a path.
-    """
+    """Encode literal spans separately from run-specific fields."""
     line = next((s for s in message.splitlines() if s.strip()), "")
     if not line:
         return ""
-    fields = {}
-    # Pytest numbers fixture directories by prefix. Running test_10 before
-    # test_1 can change test_1's suffix. Keep every component below it.
-    if not isinstance(tmp_path, Path) or not basetemp or tmp_path.parent != Path(basetemp):
-        tmp_path = None
-    for key, path in (("fixture", tmp_path), ("pytest", basetemp), ("scratch", scratch), ("checkout", checkout)):
-        if path:
-            fields[key] = r"(?<![\w./-])" + re.escape(str(path)) + r"""(?=$|[/\s'":,)\]}]|[.]$)"""
+    paths = dict(checkout=checkout, scratch=scratch, pytest=basetemp, home=_home)
+    if isinstance(tmp_path, Path) and basetemp and tmp_path.parent == Path(basetemp):
+        paths["fixture"] = tmp_path
+    end = r"(?![\w-]|\.[^\W\d_])"
+    fields = {key: re.escape(str(path)) + end for key, path in
+              sorted(paths.items(), key=lambda item: len(str(item[1])), reverse=True) if path}
+    if scratch:
+        root = re.escape(str(scratch))
+        fields = {"object": r"(?<=/usr/bin/ld: )" + root + r"/cc[A-Za-z0-9]{6}\.o(?=:)",
+                  "temporary": root + r"/tmp[a-z0-9_]{8}(?=/)", **fields}
+    boundary = r"(?:(?<![\w./-])|(?<=\\[nrt]))"
     fields.update(
         address=r"(?<= at )0x[0-9a-fA-F]+(?=>)",
-        elapsed=r"(?<!timeout )(?<!after )(?<![\w./-])\d+\.\d+ *(?:ms|seconds?|s)\b",
-        clock=r"(?<![\w:/.-])(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?![\d:])",
-        pid=r"(?<![/.-])(?i:\bpid[ =:]+\d+\b)",
-        port=r"(?<![\w/.-])127\.0\.0\.1:(?:[3-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])\b",
+        elapsed=boundary + r"(?<!timeout )(?<!after )\d+\.\d+ *(?:ms|seconds?|s)\b",
+        clock=boundary + r"(?<!:)(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?![\d:])",
+        pid=boundary + r"(?i:pid[ =:]+\d+)" + end,
+        process=boundary + str(os.getpid()) + end,
+        port=boundary + r"127\.0\.0\.1:(?:[3-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])\b",
     )
-    if scratch:
-        # gcc uses TMPDIR/ccXXXXXX.o for the intermediate linker input.
-        fields = {"object": r"(?<=/usr/bin/ld: )" + re.escape(str(scratch)) + r"/cc[A-Za-z0-9]{6}\.o(?=:)", **fields}
     pattern = "|".join(f"(?P<{key}>{expr})" for key, expr in fields.items())
     parts = []
     start = 0
@@ -110,7 +98,7 @@ def failure_line(message, checkout, basetemp, scratch, tmp_path=None):
     return json.dumps([*parts, line[start:]])
 
 
-def _exception(report, call, config, tmp_path=None):
+def _exception(report, call, config, tmp_path=None, *, collect=False):
     if call is None or call.excinfo is None:
         return
     cls = call.excinfo.type
@@ -119,6 +107,8 @@ def _exception(report, call, config, tmp_path=None):
         message = str(call.excinfo.value)
     except Exception:
         return
+    if collect:
+        message = next((s for s in reversed(message.splitlines()) if s.strip()), "")
     report.merge_exception = name
     report.merge_message = failure_line(message, config.invocation_params.dir, config.option.basetemp, _scratch, tmp_path)
 

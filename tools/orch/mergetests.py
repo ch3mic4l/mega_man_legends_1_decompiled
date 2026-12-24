@@ -39,7 +39,7 @@ With it the tip's run goes on past a failing call (every call within the cap), a
 worktree of BASE (`git worktree add` in a temporary folder; the tree's untracked inputs LINK_DIRS and every submodule whose gitlink is
 unchanged can link to this tree, but BASE builds in its own directory; any other submodule is checked out; the worktree is removed
 after). Each failing tip node needs matching evidence at BASE for every failed phase, including the qualified exception type
-and first nonblank normalized message line. Collection uses the file path. Missing proof fails. The last line names the new, shared and
+and first nonblank normalized message line. Collection uses the file path and last nonblank line. Missing proof fails. The last line names the new, shared and
 BASE-only failures with their counts (`mergetests: N test files passed vs BASE X: 0 new; M shared: ...; K BASE-only: ...` or
 `mergetests: FAILED vs BASE X: N new: ...; ...`; --failed gets the new ids only). Each shared failure prints `mergetests: KNOWN DATE MJS
 JOB BASE SHA ID` (JOB: $MJS_JOB_ID, else none); --known FILE marks those already listed `(listed)`. The list
@@ -825,7 +825,9 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
             break
         left = round(left, 3)
         rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, "-v", "-p", "no:cacheprovider", "-p",
-                                                 "mergetests_hook", "-rfE", *(["--continue-on-collection-errors"] if keep_going else []),
+                                                 "mergetests_hook", "-rfE",
+                                                 *(["--continue-on-collection-errors", "-o", "verbosity_assertions=2"]
+                                                   if keep_going else []),
                                                  *files], left, xenv, **({"cwd": cwd} if cwd else {}))
         texts.append(out)
         if rc and keep_going:
@@ -985,7 +987,7 @@ def print_tracebacks(text, nodes, tbs=None):
             print(TB_PREFIX + line)
 
 
-# m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure needs matching phase, qualified exception class and normalized first nonblank line for its pytest node id as pytest prints it (a
+# m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure needs matching phase, qualified exception class and normalized message line for its pytest node id as pytest prints it (a
 # parametrized id as is); a collection error is its file path (`ERROR tests/x.py`), on both sides alike.
 NODE_KEY = re.compile(r"tests/[^\s:]+\.py(?:::.*)?")
 # the untracked top-level inputs of the tree under test that the BASE worktree reads through a symlink (same host, separate builds):
