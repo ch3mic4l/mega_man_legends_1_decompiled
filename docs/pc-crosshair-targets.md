@@ -15,36 +15,50 @@ to the middle column of the picture (`Nearobj_pick_screen_centre`,
 `Projectile_step_homing`, `Shl08_update_homing_shot`). The sight makes the
 same choice from the copied spheres and bends its path as the shot's, so the mark
 lies where the bent shot ends. `Math_steer_direction`'s work objects in game
-memory are put back.
+memory are put back. A steering shot that comes down on an object's top reads that
+object's address as the target's z in its next step, and the pass then empties the
+word, so leaving the top does not end it; the sight does both.
 The aim does not change: no lock, no pull, no other colour.
 The copy belongs to the pass whose picture the mark is drawn on. The shot meets
 the target its flight time later, so at a target that walks the mark shows
 where the shot would meet it if it stood still. A copy counts only at the frame
 top right after its pass.
-`tools/pc/crosshair_foes.py` measures it with real shots; `--part K/N` runs an
-independent part of the cases, `--survey` prints shots without a verdict,
-`--routes` plays recorded routes to their end with and without the sight and
-compares the RAM of every pass, `--sheet FILE` makes a picture of enemies that
-walk through the line (game output, never committed), and
-`--chain` / `--compare` hold the RAM of two revisions with the option off
-against each other.
 
-## Measured (2026-12-23, revision b2f83b9087)
+## The check
+`tools/pc/crosshair_foes.py` measures it with real shots. It shares no code with
+`targets.c`: it follows the pair walk from the game's own table of every pass
+(merge bits, `8 >> merge` weights, signed division), holds that walk against the
+mark the game left on each shot, and lets the game's own routines fly the shot at the target
+as it stood at the launch; that flight must equal the real one while the target stands.
+Every row belongs to one launch, and the launches are counted against the weapon
+charge the game keeps. A log with a missing, doubled or unfinished row is refused.
+
+- `--part K/N` runs an independent part of the cases; `--random SEED` turns the look at random.
+- `--keep DIR` keeps the logs, `--judge DIR` judges kept logs again without the game.
+- `--tops` puts the stage's own object under steering shots at several heights, with and without the two rules of a top in the sight.
+- `--survey` prints shots without a verdict.
+- `--routes` plays recorded routes with and without the sight and compares the RAM of every pass.
+- `--sheet FILE` makes a picture of enemies that walk through the line (game output, never committed).
+- `--chain` / `--compare` hold the RAM of two revisions with the option off against each other.
+
+## Measured (2026-12-24)
 Distance in PS1 pixels from the mark to where the real shot ended (at an enemy that
-walked during the flight: to where that flight meets it as it stood at the launch).
-The limit is 4, the walls' own; weapon 8 also gets its random launch spread.
+walked during the flight: to where that flight meets it as it stood at the launch;
+weapons 2 and 8: the launch without its random turn). The limit is 4, the walls' own.
 
 | Target | Weapons | Largest |
 | --- | --- | --- |
-| entry object of stage 14 | 1, 2, 10 | 1.3 |
+| entry object of stage 14 | 1, 2, 10 | 0.8 |
 | other solid objects (stages 20, 29) | 1, 2, 10 | 1.4 |
-| standing enemy of the first ruin | 2, 10 | 2.7 |
-| the same | 8 | 6.5 |
-| small enemies that cross (stages 19, 29) | 1, 2, 10 | 1.6 |
-| boss of the first ruin | 1, 2, 8, 10 | 2.1 |
-| breakable object (stage 13) | 2, 10 | 2.1 |
-| enemy behind a wall, mark on the wall | 1, 2 | 2.2 |
-| enemy beside the line, mark on the wall | 2, 10 | 3.2 |
+| standing enemy of the first ruin | 2, 8, 10 | 1.4 |
+| small enemies that cross (stages 19, 29) | 1, 2, 10 | 1.4 |
+| boss of the first ruin | 1, 2, 8, 10 | 1.4 |
+| breakable object (stage 13) | 2, 10 | 0.9 |
+| enemy behind a wall, mark on the wall | 1, 2 | 1.3 |
+| enemy beside the line, mark on the wall | 2, 10 | 1.4 |
+
+At an enemy that walks, the real end was up to 40 pixels from the mark in these cases
+(92 in the random runs): the mark does not lead the target.
 
 Limits: weapon 5's mark is its first bounce. A target does not stop weapon 13,
 whose beam goes on to the wall. Weapon 9 has no mark, at walls neither.
