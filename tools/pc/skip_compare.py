@@ -277,6 +277,28 @@ def same_pictures(watched, skipped):
 RANDOM = 'the random numbers went another way'
 
 
+AGAIN = (2, 4, 6)       # vblanks the watched scene's first box waits longer, tried in turn
+
+
+def other_buffer(watched, skipped):
+    """The two runs drew into different display buffers when the player walked again. The lower one alone tears a polygon close to the camera (the
+    game's own flicker, docs/design-2.0/flicker.md, `wrap`): only a run in the same buffer can say whether the skip changed the picture."""
+    return {watched['INFO'].get('lower'), skipped['INFO'].get('lower')} == {'0', '1'}
+
+
+def same_buffer(again, skipped):
+    """Both runs say which buffer, and the same one."""
+    return again['INFO'].get('lower') in ('0', '1') and again['INFO']['lower'] == skipped['INFO'].get('lower')
+
+
+def wants_again(arms):
+    """The pictures after watching differ, and they were drawn into the other buffer."""
+    if any(isinstance(run, str) or 'INFO' not in run for run, _ in arms.values()):
+        return False
+    (skip, rows), (watched, seen) = arms['skip'], arms['watched']
+    return other_buffer(watched, skip) and same_pictures(after_settling(watched, seen or []), after_settling(skip, rows or []))[1] != ''
+
+
 def by_chance(why, unlike_drawn, watched, skipped):
     """`why`, or with RANDOM in front when it is not the drawing left out: the same skip with everything drawn gives the same pictures in every pass, and
     the game has asked for more or fewer random numbers than when it was watched, which it may (SKIP-Q1b). Only for a picture that differs."""
@@ -306,7 +328,15 @@ def unseen(name, scene, runs, lens=False):
         verdict, detail = judge(watched, skip)
         out.append((f'{renderer}: watched against skipped, how the scene ends', '' if verdict == 'PASS' else detail))
         tail, why = same_pictures(after_settling(watched, seen or []), after_settling(skip, rows or []))
-        out.append((f'{renderer}: watched against skipped, the pictures of {SETTLE} passes and {PLAY} of play, but for {tail} still black at the start',
+        note = ''
+        if why and 'again' in arms:     # the scene watched once more, a little longer: the same buffer as the skip, and all the rest as strict
+            again, seen = arms['again']
+            if isinstance(again, str) or 'INFO' not in again or not same_buffer(again, skip) or judge(again, skip)[0] != 'PASS':
+                why += f'; watched again for the same display buffer: {again if isinstance(again, str) else "it did not end in it, or in another state"}'
+            else:
+                watched, note = again, f' (watched again to end in the same display buffer; in the other one {why})'
+                tail, why = same_pictures(after_settling(again, seen or []), after_settling(skip, rows or []))
+        out.append((f'{renderer}: watched against skipped, the pictures of {SETTLE} passes and {PLAY} of play, but for {tail} still black at the start{note}',
                     by_chance(why, unlike, watched, skip)))
     if 'original' in runs and 'vulkan' in runs:
         out.append(('original against vulkan, the skip, memory in every pass',
@@ -481,8 +511,22 @@ def main(argv=None):
         bad = 0
         with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
             done = dict(zip(todo, pool.map(one, todo)))
+
+            def once_more(item):
+                (name, scene), renderer = item
+                run = 'not tried', None
+                for wait in AGAIN:
+                    run = windowed(entries[name], commands[name], options, work, scene, renderer, f'again{wait}', 0, SKIP_TRACE='1', SKIP_PLAY=str(PLAY), SKIP_WAIT=str(wait))
+                    if not isinstance(run[0], str) and same_buffer(run[0], done[(name, scene), renderer, 'skip'][0]):
+                        break
+                return run
+            torn = [(s, r) for s in scenes for r in ('original', 'vulkan') if wants_again({arm: done[s, r, arm] for arm in arms})]
+            again = dict(zip(torn, pool.map(once_more, torn)))
         for name, scene in scenes:
             runs = {r: {arm: done[(name, scene), r, arm] for arm in arms} for r in ('original', 'vulkan')}
+            for r in runs:
+                if ((name, scene), r) in again:
+                    runs[r]['again'] = again[(name, scene), r]
             for what, why in unseen(name, scene, runs, a.lens):
                 chance = why.startswith(RANDOM)
                 bad += why != '' and not chance

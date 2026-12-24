@@ -450,6 +450,26 @@ def test_only_a_picture_that_differs_by_chance_is_none_of_the_skips_doing():
         assert skip_compare.by_chance(*other) == other[0]
 
 
+def test_a_picture_torn_in_the_other_buffer_needs_an_equal_run_in_the_same_one():
+    """The nearest cases that stay a finding: the same buffer, no second run, one that failed, ended in the wrong buffer or state, or differs too."""
+    def run(lower, zenny="1", **changes):
+        return {**info(lower=lower, skipped="9", **changes), "END": end(zenny=zenny)["END"]}
+    torn, last = rows(r5={7: "f" * 16}), "watched against skipped, the pictures"
+    base = {"skip": (run("0"), rows()), "drawn": (run("0"), rows()), "watched": (run("1"), torn)}
+
+    def told(**arms):
+        (what, why), = [row for row in skip_compare.unseen("m", "06/1a", {"original": {**base, **arms}}) if last in row[0]]
+        return what, why
+    assert skip_compare.wants_again(base) and not skip_compare.wants_again({**base, "watched": (run("0"), torn)})
+    assert not skip_compare.wants_again({**base, "watched": (run("1"), rows())}) and not skip_compare.wants_again({**base, "watched": ("exit 1", None)})
+    assert not skip_compare.wants_again({**base, "watched": (info(), torn)})           # a run that does not say its buffer
+    what, why = told(again=(run("0"), rows()))
+    assert why == "" and "in the other one the window differs first in pass 105" in what
+    for arms in {}, {"again": (run("1"), rows())}, {"again": (run("0"), torn)}, {"again": (run("0", zenny="2"), rows())}, {"again": ("exit 5", None)}, {"again": (info(), rows())}, \
+            {"again": (run("0"), None)}, {"watched": (run("0"), torn)}:
+        assert told(**arms)[1] != "", arms
+
+
 def test_a_run_on_another_renderer_is_a_finding():
     arms = {arm: (info(), rows()) for arm in ("skip", "drawn", "watched")}
     assert "the renderer was mode 0" in skip_compare.unseen("m", "00/01", {"vulkan": arms})[0][1]

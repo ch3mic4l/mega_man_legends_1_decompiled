@@ -19,6 +19,8 @@
  * SKIP_ENDING_AT=N: N passes after its start instead of 60.
  * SKIP_LENS=1 draws the effect that samples the picture (Effect_draw_radial_mesh, a lens over it) in every pass from the scene's first on: in the
  * game it is in the last stage's fight only, never in a scene.
+ * SKIP_WAIT=N answers the first waiting box N vblanks later: a scene watched that ends in the other display buffer (INFO lower=1: the game drew into
+ * the lower one when the settle time began). A polygon close to the camera is torn in the lower one alone (docs/design-2.0/flicker.md, `wrap`).
  * SKIP_LATE=N watches the first N vblanks of the scene, then asks for the skip: one that begins in its middle.
  * INFO then also has: flag= the unseen flag at the end, flags= how often it was set, lithidden= pictures given out while it was set that
  * were not black, blacks= pictures given out black, blackreads= those of them
@@ -113,7 +115,7 @@ static struct {
     int lit;
 } un;
 static FILE *trace;
-static unsigned play_passes, ended_at, late, ending_at = 60;
+static unsigned play_passes, ended_at, late, ending_at = 60, lower, first_wait;
 static const char *ending;
 
 static void soft_counts(int sign) {        /* the software GPU reads every command, whoever draws */
@@ -264,6 +266,13 @@ static void trace_pass(int scene) {
     un.lit = 0;
 }
 
+static unsigned lower_buffer(void) {
+    GpuSoftEnv env;
+
+    gpu_soft_env(&env);
+    return (env.e[4] >> 11 & 0x7FF) >= 256;         /* the drawing offset's y */
+}
+
 /* Counted in every pass and read for the picture alone: the blinking of the text layer, and the way of the clouds behind the city. */
 static void free_counters(void) {
     if (play_passes != 0) Moji_frame_counter = Backdrop_frame_count[0] = Backdrop_parallax_drift[0] = 0;
@@ -410,6 +419,13 @@ static u16 source(void) {
         asking = 0;
         return held = 0;
     }
+    if (first_wait != 0) {
+        static unsigned since;
+
+        if (since == 0) since = pc_clock_vblanks();
+        if (pc_clock_vblanks() - since < first_wait) return held = 0;
+        first_wait = 0;
+    }
     if (waiting() == 2) {
         if (!asking) {
             asking = 1;
@@ -497,10 +513,10 @@ static void end(void) {
                                    Sound_player_slots[i * 8 + 6]);
     printf("%02x%02x\n", Sound_sequence_level[1], Sound_sequence_level[0]);
     printf("INFO began=%u wasseen=%u allowed=%u passes=%u wall=%.2f skipped=%u skipwall=%.2f settle=%.2f settlevblanks=%u voice=%d choice=%d stages=%d pictures=%d picture=%u plays=%d playsbegan=%d"
-           " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u uploads=%u fills=%u mode=%d\n",
+           " flag=%d flags=%d lithidden=%u blacks=%u blackreads=%u hidden=%.2f reads=%u read=%.2f gp0=%.2f drawn=%u submits=%u syncs=%u lens=%u uploads=%u fills=%u lower=%u mode=%d\n",
            began, was_seen, was_allowed, settle - began, t_settle - t_began, skipped, skipped ? t_settle - t_skipped : 0.0, now() - t_settle,
            pc_clock_vblanks() - settle_vblank, voice, choice, stages, pictures, picture, plays, plays_began,
-           un.on, un.times, un.lit_hidden, un.blacks, un.black_reads, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens, un.uploads, un.fills,
+           un.on, un.times, un.lit_hidden, un.blacks, un.black_reads, un.hidden, un.reads, un.read, un.gp0, un.drawn, un.submits, un.syncs, un.lens, un.uploads, un.fills, lower,
            (int)gpu_select_mode());
     fflush(stdout);
     exit(0);
@@ -540,6 +556,7 @@ void __wrap_pc_hook_frame(void) {
         ending = getenv("SKIP_ENDING");
         if (getenv("SKIP_ENDING_AT") != NULL) ending_at = (unsigned)strtoul(getenv("SKIP_ENDING_AT"), NULL, 10);
         late = getenv("SKIP_LATE") != NULL ? (unsigned)strtoul(getenv("SKIP_LATE"), NULL, 10) : 0;
+        first_wait = getenv("SKIP_WAIT") != NULL ? (unsigned)strtoul(getenv("SKIP_WAIT"), NULL, 10) : 0;
         play_passes = getenv("SKIP_PLAY") != NULL ? (unsigned)strtoul(getenv("SKIP_PLAY"), NULL, 10) : 0;
         if (getenv("SKIP_TRACE") != NULL && (trace = fopen(getenv("SKIP_TRACE"), "w")) == NULL) _Exit(2);
         atexit(quit_line);
@@ -587,6 +604,7 @@ void __wrap_pc_hook_frame(void) {
             settle_vblank = pc_clock_vblanks();
             t_settle = now();
             take_state();
+            lower = lower_buffer();
             free_counters();
         }
         if (pass - began > LIMIT) {
