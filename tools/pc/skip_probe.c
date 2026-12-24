@@ -9,9 +9,11 @@
  *
  * What the drawing nobody sees may change (skip_compare.py --unseen):
  * SKIP_DRAW=1 keeps every drawing command drawn during a skip: the run the others are compared with.
- * SKIP_TRACE=FILE writes a line per pass from the scene's first on: `pass scene state show flag ram vram shown black`, the hashes of the game's
- * memory, of the VRAM right of the frame buffers and of all pictures given to the window since the line before (0: none), and 1 if they were black.
- * SKIP_PLAY=N plays N passes more after the settle time, with buttons from a fixed seed.
+ * SKIP_TRACE=FILE writes a line per pass from the scene's first on: `pass scene state show flag ram vram shown black pictures`, the hashes of the
+ * game's memory, of the VRAM right of the frame buffers and of all pictures given to the window since the line before (0: none), 1 if they were
+ * black, and those pictures one by one: `-` a black one, else its hash (`none`; `many` past PICTURES_KEPT).
+ * SKIP_PLAY=N plays N passes more after the settle time, with buttons from a fixed seed. The counters that run on with the passes and move the
+ * picture (free_counters) start the settle time from 0: a scene watched has more passes than the same scene skipped, which it may (SKIP-Q1b).
  * SKIP_ENDING=over|support|menu|reset|off|fail|quit makes the skip end that way 60 passes after its start, then lets the game run 600 passes
  * (fail: the Vulkan device is lost and the skip goes on, so the run ends as any other).
  * SKIP_ENDING_AT=N: N passes after its start instead of 60.
@@ -74,6 +76,7 @@ extern void __real_Scene_draw_step(void);
 void __wrap_Scene_draw_step(void);
 extern void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h);
 extern s32 Frame_skip_scene_draw[];
+extern s32 Moji_frame_counter, Backdrop_frame_count[], Backdrop_parallax_drift[];
 int __wrap_pc_input_ok_held(void);
 u16 __wrap_pc_input_ok_bits(void);
 int __wrap_pc_video_present(PcVideo *, const u8 *, u32, u32, char *, size_t);
@@ -100,12 +103,13 @@ static unsigned hash(const u8 *p, size_t n) {
 }
 
 /* ---- the drawing nobody sees: counters, the trace, forced endings ---- */
-enum { PLAY_SEED = 20261223, ENDING_RUN = 600, FRAME_BUFFERS = 320, VRAM_W = 1024, VRAM_H = 512 };
+enum { PICTURES_KEPT = 8, PLAY_SEED = 20261223, ENDING_RUN = 600, FRAME_BUFFERS = 320, VRAM_W = 1024, VRAM_H = 512 };
 static struct {
     int on, times, in_black;
     unsigned lit_hidden, blacks, black_reads, reads, drawn, submits, syncs, lens, uploads, fills;
     double since, hidden, read, gp0;
-    u64 shown;
+    u64 shown, each[PICTURES_KEPT];     /* each: 0 a black one */
+    unsigned pictures;
     int lit;
 } un;
 static FILE *trace;
@@ -242,10 +246,27 @@ static void trace_pass(int scene) {
     if (trace == NULL) return;
     vram = __real_gpu_select_vram();
     for (y = 0; y < VRAM_H; y++) right = mix(right, hash64(vram + y * VRAM_W + FRAME_BUFFERS, (VRAM_W - FRAME_BUFFERS) * 2));
-    fprintf(trace, "%u %d %d,%d %d %d %016llx %016llx %016llx %d\n", pass, scene, Game_work[0], Game_work[1], (int)pc_skip_state().show, un.on,
+    fprintf(trace, "%u %d %d,%d %d %d %016llx %016llx %016llx %d ", pass, scene, Game_work[0], Game_work[1], (int)pc_skip_state().show, un.on,
             hash64(ps1ram, PS1_RAM_SIZE), right, un.shown, un.shown != 0 && !un.lit);
+    if (un.pictures == 0 || un.pictures > PICTURES_KEPT) {
+        fprintf(trace, "%s\n", un.pictures == 0 ? "none" : "many");
+    } else {
+        unsigned i;
+
+        for (i = 0; i < un.pictures; i++) {
+            if (un.each[i] == 0) fprintf(trace, "-");
+            else fprintf(trace, "%016llx", un.each[i]);
+            fprintf(trace, i + 1 < un.pictures ? "," : "\n");
+        }
+    }
+    un.pictures = 0;
     un.shown = 0;
     un.lit = 0;
+}
+
+/* Counted in every pass and read for the picture alone: the blinking of the text layer, and the way of the clouds behind the city. */
+static void free_counters(void) {
+    if (play_passes != 0) Moji_frame_counter = Backdrop_frame_count[0] = Backdrop_parallax_drift[0] = 0;
 }
 
 /* The buttons of the time after: from the seed and the vblank alone, held 12 vblanks; no Start and no Select, which open screens. */
@@ -421,6 +442,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         un.lit |= i < n;
         un.lit_hidden += un.on && i < n;
         un.shown = mix(un.shown + 1, hash64(rgb, n));
+        if (un.pictures < PICTURES_KEPT) un.each[un.pictures] = i < n ? hash64(rgb, n) | 1 : 0;
+        un.pictures++;
     }
     if (pc_skip_state().show == PC_SKIP_SKIPPING) {
         size_t i, n = (size_t)w * h * 3;
@@ -564,6 +587,7 @@ void __wrap_pc_hook_frame(void) {
             settle_vblank = pc_clock_vblanks();
             t_settle = now();
             take_state();
+            free_counters();
         }
         if (pass - began > LIMIT) {
             printf("\nTIMEOUT stage=%02x scene=%d state=%d,%d waiting=%d\n", Game_work[0x50], scene, Game_work[0], Game_work[1], waiting());

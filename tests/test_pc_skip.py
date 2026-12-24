@@ -343,8 +343,8 @@ def test_a_whole_route_may_differ_from_its_own_prompt_on():
 # ---- the comparison of what a skip leaves undrawn (skip_compare.py --unseen, --endings): each way it must not call a fault fine ----
 def rows(n=6, hidden=3, **changes):
     """A trace: `hidden` black passes with the flag on, then pictures. changes: row number -> {column: value}, as r3={7: 'ff'}."""
-    out = [[str(100 + i), "1", "3,2", "2" if i < hidden else "0", str(int(i < hidden)), f"{i:016x}", "a" * 16, f"{i + 1:016x}", str(int(i < hidden))]
-           for i in range(n)]
+    out = [[str(100 + i), "1", "3,2", "2" if i < hidden else "0", str(int(i < hidden)), f"{i:016x}", "a" * 16, f"{i + 1:016x}", str(int(i < hidden)),
+            "-" if i < hidden else f"{i + 1:016x}"] for i in range(n)]
     for key, columns in changes.items():
         for k, v in columns.items():
             out[int(key[1:])][k] = v
@@ -405,18 +405,37 @@ def test_the_pictures_after_a_skip_may_begin_black_and_no_more():
     seen = rows(20, hidden=0)
 
     def black(*at):
-        return [[*row[:skip_compare.SHOWN], "7cd4", "1"] if i in at else row for i, row in enumerate(seen)]
+        return [[*row[:skip_compare.SHOWN], "7cd4", "1", "-"] if i in at else row for i, row in enumerate(seen)]
     assert skip_compare.same_pictures(seen, black()) == (0, "") and skip_compare.same_pictures(seen, black(*range(6))) == (6, "")
     assert skip_compare.same_pictures(seen, black(*range(7))) == (7, "the window stays black for 7 passes")
-    assert skip_compare.same_pictures([[*seen[0][:7], "7cd4", "1"], *seen[1:]], black(0, 1, 2)) == (3, "")         # both black at first
-    none = [[*seen[0][:7], "0" * 16, "0"], *black(1, 2)[1:]]
+    assert skip_compare.same_pictures([[*seen[0][:7], "7cd4", "1", "-"], *seen[1:]], black(0, 1, 2)) == (3, "")         # both black at first
+    none = [[*seen[0][:7], "0" * 16, "0", "none"], *black(1, 2)[1:]]
     assert skip_compare.same_pictures([none[0], *seen[1:]], none) == (3, "")                                    # no picture in the first pass
-    dark = [[*row[:7], "7cd4", "1"] for row in seen]
+    dark = [[*row[:7], "7cd4", "1", "-"] for row in seen]
     assert skip_compare.same_pictures(dark, dark) == (0, "") and "stays black for 9" in skip_compare.same_pictures([*dark[:8], *seen[8:]], [*dark[:9], *seen[9:]])[1]
     assert "pass 103 (3 after" in skip_compare.same_pictures(seen, black(3))[1]
     assert "pass 103" in skip_compare.same_pictures(seen, black(0, 1, 3))[1]
     assert "pass 100" in skip_compare.same_pictures(seen, rows(20, hidden=0, r0={7: "f" * 16}))[1]
     assert "missing or empty" in skip_compare.same_pictures(seen, [])[1] and "20 and 19 passes" in skip_compare.same_pictures(seen, seen[:19])[1]
+
+
+def test_the_black_time_may_end_between_two_pictures_of_a_pass():
+    """Then the pictures behind it are compared one by one: another one, a black one more, one too few, or a pass with too many to tell is a finding."""
+    def seen(each="aa,bb,cc", shown="5ee1"):
+        return [[*row[:skip_compare.SHOWN], shown, "0", each] if i == 3 else row for i, row in enumerate(rows(20, hidden=0))]
+
+    def skipped(each, dark=(0, 1, 2)):
+        return [[*row[:skip_compare.SHOWN], "7cd4", "1", "-"] if i in dark else row for i, row in enumerate(seen(each, "d1ff"))]
+    for each in "-,bb,cc", "-,-,cc":
+        assert skip_compare.same_pictures(seen(), skipped(each)) == (4, "")
+    for each in "-,bb,dd", "-,dd,cc", "-,bb,-", "-,cc", "-,bb,cc,cc", "aa,bb,dd", "aa,-,cc", "dd,bb,cc", "many":
+        tail, why = skip_compare.same_pictures(seen(), skipped(each))
+        assert tail == 3 and "pass 103" in why, each
+    assert "pass 104" in skip_compare.same_pictures(seen(), [*skipped("-,bb,cc")[:4], [*rows(20)[4][:7], "f00d", "0", "-,5"], *rows(20, hidden=0)[5:]])[1]
+    later = [[*row[:7], "d1ff", "0", "-,5"] if i == 5 else row for i, row in enumerate(skipped("aa,bb,cc", ()))]
+    later[3] = seen()[3]
+    assert "pass 105" in skip_compare.same_pictures(seen(), later)[1]           # black again later on: not the black start
+    assert "stays black for 7" in skip_compare.same_pictures(rows(20, hidden=0), skipped("-,bb,cc", range(7)))[1]
 
 
 def test_only_a_picture_that_differs_by_chance_is_none_of_the_skips_doing():

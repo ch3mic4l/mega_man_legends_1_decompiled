@@ -214,15 +214,15 @@ def windowed(entry, full, options, work, scene, renderer, tag, skip=1, **probe):
     return result, rows
 
 
-# a row of the trace: pass, scene, state, show, flag, ram, vram (right of the frame buffers), shown, black
-PASS, FLAG, RAM, VRAM, SHOWN, BLACK = 0, 4, 5, 6, 7, 8
+# a row of the trace: pass, scene, state, show, flag, ram, vram (right of the frame buffers), shown, black, the pictures one by one ('-': black)
+PASS, FLAG, RAM, VRAM, SHOWN, BLACK, EACH = 0, 4, 5, 6, 7, 8, 9
 
 
 def same_passes(a, b, columns):
     """'' when two traces have the same rows in these columns, else the first that differs. A missing, empty or cut trace is a difference."""
     if not a or not b:
         return 'a trace is missing or empty'
-    if any(len(row) != 9 for row in a + b):
+    if any(len(row) != 10 for row in a + b):
         return 'a trace has a broken row'
     for i, (x, y) in enumerate(zip(a, b)):
         for name, k in columns.items():
@@ -256,16 +256,22 @@ def after_settling(run, rows):
 
 def same_pictures(watched, skipped):
     """(passes up to the last one the skipped run's window was still black in and the watched one's was not, '' or the difference behind them).
-    A pass that gives no picture, or is black in both, does not end the black start; the first lit picture does."""
-    tail = 0
+    A pass that gives no picture, or is black in both, does not end the black start; the first lit picture does. The black time can end between two
+    pictures of one pass: then those behind its last black one must be the watched run's, one by one."""
+    tail, start = 0, 0
     for i, (a, b) in enumerate(zip(watched, skipped)):
         if b[BLACK] != '1' and b[SHOWN] != '0' * 16:
+            seen, given = a[EACH].split(','), b[EACH].split(',')
+            dark = next(k for k, picture in enumerate(given) if picture != '-')
+            if dark > 0 and len(seen) == len(given) and seen[dark:] == given[dark:]:
+                start = i + 1
             break
         if a[SHOWN] != b[SHOWN]:
             tail = i + 1
     if tail > BLACK_TAIL:
         return tail, f'the window stays black for {tail} passes'
-    return tail, same_passes(watched[tail:], skipped[tail:], {'the window': SHOWN})
+    start = max(start, tail)
+    return start, same_passes(watched[start:], skipped[start:], {'the window': SHOWN})
 
 
 RANDOM = 'the random numbers went another way'
