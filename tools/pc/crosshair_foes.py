@@ -59,12 +59,13 @@ static void foe_solid_hit(u32 target, u32 obj, s32 hit) {
 }
 /* Every shot's record right before and right after Contact_run_queue of the pass. */
 static u8 foe_entry[16][268], foe_exit[16][268];
-static int foe_kept[16]; /* the object whose top it rested on after the pass before: 1 it still has it before this test, 0 lost, -1 it rested on none */
+static int foe_kept[16]; /* the object whose top it rested on after the pass before: 1 it still has it before this test, 0 lost, -1 it rested on none.
+                         * The mark at +0x76 can outlast the top: +0xC0 is then the z of its home, no address */
 static int foe_entered;
 static void foe_queue_run(int after) {
     for (int k = 0; k < 16; k++) {
         const u8 *q = Pool_child_effect_records + 268 * k, *was = foe_exit[k];
-        if (!after) foe_kept[k] = (was[0] & 1) && (q[0] & 1) && was[2] == q[2] && was[8] != 0 && was[0x76] != 0 && ATU32(was, 0xC0) != 0 ? ATU32(q, 0xC0) == ATU32(was, 0xC0) : -1;
+        if (!after) foe_kept[k] = (was[0] & 1) && (q[0] & 1) && was[2] == q[2] && was[8] != 0 && was[0x76] != 0 && ATU32(was, 0xC0) >> 24 == 0x80 ? ATU32(q, 0xC0) == ATU32(was, 0xC0) : -1;
     }
     memcpy(after ? foe_exit : foe_entry, Pool_child_effect_records, sizeof(foe_entry));
     foe_entered = 1;
