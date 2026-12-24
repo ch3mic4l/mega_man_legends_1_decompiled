@@ -5,8 +5,8 @@ Options and on the START menu's. What the page shows is read from what the Optio
 own pad record (`seen`, `leak`, `late`), what was saved from the settings file at that moment (`*ini`). The expected keys, names and file
 lines are written down here; none is taken from the program. Needs `make pc` and the disc.
 
-PLANTED: seven faults, each in a copy of one source file linked in place of the real one; the checks of the real page must then fail, each
-at its own line."""
+PLANTED: twelve faults, each in a copy of one source file linked in place of the real one; the checks of the real page must then fail, each
+at its own line, each by the check that is there for it."""
 import re
 import shlex
 import subprocess
@@ -25,6 +25,8 @@ HEAD_GAP = 5    # the least room between the head's count and Keyboard, in the g
 SCREEN = "src/pc/features/options/options_screen.c"
 PAGE = "src/pc/features/options/bindings_page.c"
 MODEL = "src/pc/features/options/bindings.c"
+PADS = "src/pc/sdl/pad_sdl.c"
+INPUT = "src/pc/features/input/input.c"
 FAULTS = {      # name: (file, the line as it is, the line with the fault, the words of the check that must fail)
     "held button leaks on closing": (SCREEN, "if (pc_options_menu_page() != page || pc_options_menu_sub() != sub) s.hidden = raw;",
                                      "if (pc_options_menu_page() != page || (0 && pc_options_menu_sub() != sub)) s.hidden = raw;", "held as the page closed"),
@@ -35,6 +37,28 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "the head's count has no room of its own": (PAGE, "if (count > label) label = count;", "(void)count;", "stands too near"),
     "Start may lose its only key": (MODEL, "|| bit == PC_PAD_DOWN || bit == PC_PAD_START;", "|| bit == PC_PAD_DOWN;", "Start lost its only key"),
     "buttons reach the game": (SCREEN, "s.hidden |= raw & (pc_options_menu_sub() ? 0xFFFF :", "s.hidden |= raw & (0 ? 0xFFFF :", "reached the game"),
+    "OK's own key is no press": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "(void)ok;", "OK's own key, let go and pressed again, started no change"),
+    "OK's own controller button is no press": (PADS, "return ((keyboard_mask() | gamepads_mask()) & PC_INPUT_OK_BIT) != 0;",
+                                               "return (keyboard_mask() & PC_INPUT_OK_BIT) != 0;", "OK's own controller button, let go and pressed again, started no change"),
+    "a held OK is a press in every pass": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "if (ok) pressed |= PC_PAD_CROSS;", "held on Back, opened the page again"),
+    # a keyboard repeats a key that stays down: two places drop the repeats of one held since it was bound, and this line passes both
+    "a held key's repeats are presses": (PADS, "if (pc_input_gate_event(event)) return;",
+                                         "if (pc_input_gate_event(event) && !(event->type == SDL_EVENT_KEY_DOWN && event->key.repeat)) return;\n    switched = false;", None),
+    "a controller button held since it was bound counts": (INPUT, "return capture.state == PC_CAPTURE_OFF && (dead == NULL || !(*dead >> source & 1));",
+                                                           "return capture.state == PC_CAPTURE_OFF;", None),
+    "the controller column has another layout's names": (SCREEN, "return layout == GLYPH_YBAX ? 1 : layout == GLYPH_XABY ? 2 : 0;",
+                                                         "return layout == GLYPH_YBAX ? 2 : layout == GLYPH_XABY ? 1 : 0;", "the Controller column shows"),
+}
+# the check that must find each fault, and its words there (a fault two checks are there for is run by both)
+FOUND_BY = {
+    "OK's own key is no press": [("ok key", "OK's own key, let go and pressed again, started no change")],
+    "OK's own controller button is no press": [("ok pad", "OK's own controller button, let go and pressed again, started no change")],
+    "a held OK is a press in every pass": [("ok key", "held on Back, opened the page again")],
+    "a held key's repeats are presses": [("ok key", "held since it was bound, started a change"), ("held through", "never let go since it was bound, walked")],
+    "a controller button held since it was bound counts": [("ok pad", "held since it was bound, started a change"), ("held through pad", "never let go since it was bound, walked")],
+    "the controller column has another layout's names": [("column", "the Controller column shows")],
+    "buttons reach the game": [("random", "reached the game")],
+    "Start may lose its only key": [("rows", "Start lost its only key")],
 }
 
 
@@ -153,13 +177,7 @@ class Run:
     def ini(self, name):
         """{section: {key: value}} of the settings file as it was at `*ini:name`."""
         assert name in self.files, f"{self.name}: no `ini {name}` line (exit {self.live.code}):\n{self.live.text[-800:]}"
-        sections, here = {}, None
-        for line in self.files[name].split("|"):
-            if (m := re.match(r"\s*\[(\w+)\]", line)):
-                here = sections.setdefault(m[1], {})
-            elif here is not None and (m := re.match(r"\s*(\w+)\s*=\s*(.*?)\s*$", line)):
-                here[m[1]] = m[2]
-        return sections
+        return sections_of(self.files[name].split("|"))
 
     def saved(self, name, section, key):
         return self.ini(name).get(section, {}).get(key)
@@ -168,6 +186,17 @@ class Run:
         for mark in marks:
             m = self.at(mark)
             assert m["leak"] == "0000", f"{self.name} {mark}: with the page up a button reached the game: {m['leak']} ({m['subn']} passes)"
+
+
+def sections_of(lines):
+    """{section: {key: value}} of a settings file's lines."""
+    sections, here = {}, None
+    for line in lines:
+        if (m := re.match(r"\s*\[(\w+)\]", line)):
+            here = sections.setdefault(m[1], {})
+        elif here is not None and (m := re.match(r"\s*(\w+)\s*=\s*(.*?)\s*$", line)):
+            here[m[1]] = m[2]
+    return sections
 
 
 def played(game, home, name, script, *options):
@@ -251,9 +280,25 @@ ROWS = (TITLE + HELD_OPEN + down(12) + "A .20 =startclear *ini:startclear " + ch
         + "".join(hold(NEW[label], "new" + label) for label in NEW if label != "Start")
         + "".join(hold(key, "old" + key) for key in OLD) + "=stillmenu " + hold(NEW["Start"], "newStart"))
 
-# the new key stays down from the moment it is bound until the game plays again: it walks only after it was let go
-HELD_THROUGH = (START + HELD_OPEN + "Z .10 *key:I:1 .20 =bound *ini:a S .20 =closed S ?menu .20 play~Return .30 =h0 .12 =h1 *key:I:0 .6 *key:I:1 .12 =h2 "
-                "*key:I:0 .10 K J *mb:2:1 .4 *mb:2:0 .10 *ini:b =end")
+# the new key stays down from the moment it is bound until the game plays again, repeating as a keyboard's key does: it walks only after it was let go
+HELD_THROUGH = (START + HELD_OPEN + "Z .10 *key:I:1 .20 =bound *ini:a S .20 =closed S ?menu .20 play~Return .30 =h0 *key:I:2 .6 *key:I:2 .6 =h1 "
+                "*key:I:0 .6 *key:I:1 .12 =h2 *key:I:0 .10 K J *mb:2:1 .4 *mb:2:0 .10 *ini:b =end")
+# the same with a controller's button (Guide, SDL's button 5, which no row has): Up's controller cell
+HELD_THROUGH_PAD = ("*pad .20 " + START + HELD_OPEN + "Right Right Z .10 *pb:5:1 .20 =bound *ini:a S .20 =closed S ?menu .20 play~Return .30 =h0 .12 =h1 "
+                    "*pb:5:0 .6 *pb:5:1 .12 =h2 *pb:5:0 .10 *ini:b =end")
+
+# OK gets a key of its own, J (the page's last row; three lines up from the first). Held since it was bound it does nothing, repeating or not; let go
+# and pressed again it does what Cross does: starts a change, answers a question where the cursor stands, chooses Reset all and Back, and
+# on the Controls page opens the page and changes a row. The game's own menu does not take it.
+OK_KEY = (TITLE + HELD_OPEN + up(3) + ".10 =onok Z .10 *key:J:1 .20 =bound *ini:bound *key:J:2 .10 =held Up *key:J:2 .10 =moved *key:J:0 .6 "
+          + up(2) + "J .10 =listen L .20 =select *ini:select "                  # Select: the key L
+          + up(2) + "J .10 L .20 =ask J .20 =kept J .10 L .20 Left .5 =yes J .20 =swapped *ini:swapped "    # R2 asks for L: No, then Yes
+          + down(6) + "=onreset J .20 =askreset J .20 =noreset Right .10 +J .20 =back - .10 =after J .20 =reopened S .20 =closed "
+          "Up .10 =pic0 J .20 =pic1 S ?title .20 =title J .20 =jtitle")
+# the same with a controller: Guide. Pressed for another row it is asked about (only Cross may share with OK), and it answers that question
+OK_PAD = ("*pad .20 " + TITLE + HELD_OPEN + up(3) + "Right Right .10 =cell Z .10 =listen *pb:5:1 .20 =bound *ini:bound .10 =held Up .10 =moved *pb:5:0 .6 "
+          "*pb:5:1 .4 *pb:5:0 .10 =listen2 *pb:5:1 .4 *pb:5:0 .20 =ask *pb:5:1 .4 *pb:5:0 .20 =kept "
+          "Down Down Right .10 *pb:5:1 .20 =back *pb:5:0 .10 =after *pb:5:1 .4 *pb:5:0 .20 =reopened")
 
 
 def locked_out(ini):
@@ -307,15 +352,123 @@ def check_keys(game, folder):
 FEWEST = 15     # random presses may leave the page by Back: a run shorter than this shows too little
 
 
-def check_random(game, folder, seed, opening=TITLE):
-    """TWIN: with the page up the game's pad record is that of no input on every pass, whatever is pressed (the cue sounds are the page's own)."""
-    run = played(game, folder / f"home{seed}", f"random {seed}", opening + HELD_OPEN + f"*rand:{seed}:600 =r *ini:r")
+WAITING = ("Press the new key.", "Press the new mouse button.", "Press the new controller button.", "Let go of everything.")
+
+
+def idle(run, mark):
+    """The page waits for no press and asks nothing."""
+    texts = run.texts(mark)
+    return run.at(mark)["sub"] == "1" and not any(t in texts for t in (*WAITING, "Yes", "No"))
+
+
+def check_ok_key(game, folder):
+    """OK on its own, by keyboard: a key bound to OK and to nothing else does on the pages what Cross does, once it was let go and pressed again."""
+    run = played(game, folder / "home", "ok key", OK_KEY)
+    assert run.table("onok")[1:] == (("OK", 0), "17/17") and run.cell("onok", "OK", 0) == "Z", run.table("onok")
+    assert run.cell("bound", "OK", 0) == "J" and run.saved("bound", "keyboard", "ok") == "J", f"OK's key is not in the settings file: {run.files.get('bound')}"
+    assert idle(run, "bound"), f"OK's new key, held since it was bound, started a change: {run.texts('bound')}"
+    assert idle(run, "held") and run.table("held")[1] == ("OK", 0), f"OK's new key, repeating while held since it was bound, started a change: {run.texts('held')}"
+    assert idle(run, "moved") and run.table("moved")[1] == ("R3", 0), f"OK's new key, held since it was bound, started a change on the next row: {run.texts('moved')}"
+    assert "Press the new key." in run.texts("listen"), f"OK's own key, let go and pressed again, started no change: {run.texts('listen')}"
+    assert run.cell("select", "Select", 0) == "L" and run.saved("select", "keyboard", "select") == "L", run.files.get("select")
+    assert {"Already used by Select.", "Swap the two?"} <= set(run.texts("ask")), run.texts("ask")
+    question(run, "ask", "No")
+    assert idle(run, "kept") and (run.cell("kept", "R2", 0), run.cell("kept", "Select", 0)) == ("2", "L"), f"OK did not answer No: {run.texts('kept')}"
+    question(run, "yes", "Yes")
+    assert idle(run, "swapped") and (run.cell("swapped", "R2", 0), run.cell("swapped", "Select", 0)) == ("L", "2"), f"OK did not answer Yes: {run.table('swapped')}"
+    assert (run.saved("swapped", "keyboard", "r2"), run.saved("swapped", "keyboard", "select")) == ("L", "2"), run.files["swapped"]
+    assert "Every row gets its default back." in " ".join(run.texts("onreset"))
+    question(run, "askreset", "No")
+    assert idle(run, "noreset") and run.cell("noreset", "OK", 0) == "J", f"OK on No reset the rows: {run.table('noreset')}"
+    b = run.at("back")
+    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
+    assert run.at("after")["sub"] == "0", "OK's key, held on Back, opened the page again"
+    assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
+    c, p0, p1 = run.at("closed"), run.at("pic0"), run.at("pic1")
+    assert (c["sub"], p0["row"], p1["row"], p1["sub"]) == ("0", "4", "4", "0"), (c["sub"], p0["row"], p1["row"])
+    assert run.texts("pic0") != run.texts("pic1"), f"OK on the row above (Button pictures) changed nothing: {run.texts('pic1')}"
+    assert (run.at("title")["title"], run.at("jtitle")["title"]) == ("4", "4"), "OK's own key chose an entry of the game's own menu"
+    run.nothing_reached_the_game("bound", "listen", "swapped", "noreset", "reopened")
+    assert run.at("jtitle")["leak"] == "0000" and run.live.code == 0
+    return run
+
+
+def check_ok_pad(game, folder):
+    """OK on its own, by controller: the button Guide."""
+    run = played(game, folder / "home", "ok pad", OK_PAD)
+    assert run.table("cell")[1] == ("OK", 2) and "Press the new controller button." in run.texts("listen"), run.table("cell")[1]
+    assert run.cell("bound", "OK", 2) == "Guide" and run.saved("bound", "gamepad", "ok") == "guide", f"OK's button is not in the settings file: {run.files.get('bound')}"
+    assert idle(run, "bound") and idle(run, "held"), f"OK's new controller button, held since it was bound, started a change: {run.texts('held')}"
+    assert idle(run, "moved") and run.table("moved")[1] == ("R3", 2), f"OK's new controller button, held since it was bound, started a change on the next row: {run.texts('moved')}"
+    assert "Press the new controller button." in run.texts("listen2"), f"OK's own controller button, let go and pressed again, started no change: {run.texts('listen2')}"
+    assert {"Already used by OK.", "Swap the two?"} <= set(run.texts("ask")), run.texts("ask")
+    question(run, "ask", "No")
+    assert idle(run, "kept") and (run.cell("kept", "R3", 2), run.cell("kept", "OK", 2)) == (run.cell("cell", "R3", 2), "Guide"), f"OK did not answer No: {run.table('kept')}"
+    b = run.at("back")
+    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
+    assert run.at("after")["sub"] == "0", "OK's controller button, held on Back, opened the page again"
+    assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
+    run.nothing_reached_the_game("bound", "kept", "reopened")
+    assert run.live.code == 0
+    return run
+
+
+def check_random(game, folder, seed, opening=TITLE, first=""):
+    """TWIN: with the page up the game's pad record is that of no input on every pass, whatever is pressed (the cue sounds are the page's own).
+    `first`: presses on the page before the random ones."""
+    run = played(game, folder / f"home{seed}", f"random {seed}", opening + HELD_OPEN + first + f"*rand:{seed}:600 =r *ini:r")
     run.nothing_reached_the_game("open", "r")
     assert locked_out(run.ini("r")) == [], f"seed {seed}: the random presses left no key for {locked_out(run.ini('r'))}: {run.files['r']}"
     assert run.live.code == 0 and run.rand and run.rand[0][0] == seed, run.live.text[-600:]
     passes = run.rand[0][1]
     assert passes >= FEWEST and int(run.at("r")["subn"]) >= passes, f"seed {seed}: the page was up for {passes} random passes only"
     return passes
+
+
+# what the settings file calls a key or mouse button, as the player's script presses it (SDL's key names; the mouse's numbers)
+MOUSE_BUTTONS = {"left": 1, "middle": 2, "right": 3}
+USUAL = {"start": "Return", "up": "Up", "down": "Down", "cross": "Z", "triangle": "S", "l2": "1", "r2": "2"}
+
+
+def press_of(ini, button):
+    """The script's word for the button's key, else its mouse button, as a settings file ({section: {key: value}}) has them; None: neither."""
+    key = ini.get("keyboard", {}).get(button, "default")
+    key = USUAL[button] if key == "default" else key.removeprefix("moved:")
+    if key != "none":
+        return key.replace(" ", "_") + " "
+    mouse = ini.get("mouse", {}).get(button, "none")
+    assert mouse in ("none", "default", *MOUSE_BUTTONS), f"the settings file has a mouse button the script cannot press: {mouse}"
+    return f"*mb:{MOUSE_BUTTONS[mouse]}:1 .4 *mb:{MOUSE_BUTTONS[mouse]}:0 .12 " if mouse in MOUSE_BUTTONS else None
+
+
+def check_way_out(game, home, name, ini=None):
+    """With the bindings a run left in its settings file, without a gamepad: Start leaves the title picture, Down and Cross reach and open
+    Options, a button that turns the pages (R2, else L2) and Up reach the row, Cross opens the page, Triangle leaves it and then the screen.
+    Returns what the file's own inputs could do: "page" (all of it), or "options" when no key or mouse button turns a page.
+    `ini`: what the caller says the file has, for a planted fault."""
+    if ini is None:
+        ini = sections_of((home / "config/mml-pc/config-2.0.ini").read_text().splitlines())
+    keys = {button: press_of(ini, button) for button in USUAL}
+    for button in ("start", "up", "down", "cross", "triangle"):
+        assert keys[button], f"{name}: no key and no mouse button for {button}: the menus cannot be used ({ini})"
+    start, down_, cross, leave = keys["start"].strip(), keys["down"], keys["cross"], keys["triangle"]
+    if "*mb" in start:
+        start = None
+    assert start, f"{name}: Start has a mouse button only: the script's wait for the title cannot press it"
+    script = f"title~{start} .30 {down_}{down_}{cross}?options .30 =options "
+    turn = keys["r2"] or keys["l2"]
+    if turn:
+        # R2 turns to Controls; L2 goes the other way round the pages, to the same one after as many presses as there are other pages
+        script += (turn if keys["r2"] else turn * 3) + f".20 =controls {keys['up']}.10 =row {cross}.30 =open {leave}.20 =left "
+    script += f"{leave}?title .20 =title"
+    run = played(game, home, name, script)
+    assert run.at("options")["title"] == "6", f"{name}: Start, Down and Cross did not open Options"
+    if turn:
+        assert (run.at("row")["page"], run.at("row")["row"]) == ("1", "5"), f"{name}: the row Key bindings was not reached: {run.at('row')['page']} {run.at('row')['row']}"
+        assert run.at("open")["sub"] == "1", f"{name}: Cross did not open the page"
+        assert run.at("left")["sub"] == "0", f"{name}: Triangle did not leave the page"
+    assert run.at("title")["title"] == "4" and run.live.code == 0, f"{name}: Triangle did not leave Options"
+    return "page" if turn else "options"
 
 
 def test_keys_and_the_mouse_on_the_title_then_the_same_page_after_a_restart(game, tmp_path):
@@ -415,14 +568,32 @@ def test_every_row_does_what_it_shows_and_start_keeps_a_key(game, tmp_path):
     check_rows(game, tmp_path)
 
 
-def test_a_new_key_held_until_the_game_plays_again_walks_only_after_it_was_let_go(game, tmp_path):
-    run = played(game, tmp_path / "home", "held through", HELD_THROUGH)
-    assert run.cell("bound", "Up", 0) == "I" and run.at("closed")["sub"] == "0" and run.at("h0")["main"] != "4"
-    assert moved(run, "h0", "h1") == 0, f"Up's new key, never let go since it was bound, walked {moved(run, 'h0', 'h1')}"
-    assert run.at("h1")["late"] == "0000" and moved(run, "h1", "h2") > 0, (run.at("h1")["late"], moved(run, "h1", "h2"))
+def check_held_through(game, folder, script=HELD_THROUGH, column=0, shown="I"):
+    """A new input of Up, held from the moment it is bound until the game plays again, walks only after it was let go."""
+    run = played(game, folder / "home", "held through", script)
+    assert run.cell("bound", "Up", column) == shown and run.at("closed")["sub"] == "0" and run.at("h0")["main"] != "4", run.table("bound")
+    assert moved(run, "h0", "h1") == 0, f"Up's new input, never let go since it was bound, walked {moved(run, 'h0', 'h1')}"
+    assert run.at("h1")["late"] == "0000" and moved(run, "h1", "h2") > 0, f"Up's new input, let go and pressed again, did not walk: {run.at('h1')['late']} {moved(run, 'h1', 'h2')}"
     assert run.files["a"] == run.files["b"], "a press in the game changed the settings file after the page closed"
     run.nothing_reached_the_game("bound")
     assert run.live.code == 0
+    return run
+
+
+def test_a_new_key_held_until_the_game_plays_again_walks_only_after_it_was_let_go(game, tmp_path):
+    check_held_through(game, tmp_path)
+
+
+def test_a_new_controller_button_held_until_the_game_plays_again_walks_only_after_it_was_let_go(game, tmp_path):
+    check_held_through(game, tmp_path, HELD_THROUGH_PAD, 2, "Guide")
+
+
+def test_ok_on_its_own_by_keyboard(game, tmp_path):
+    check_ok_key(game, tmp_path)
+
+
+def test_ok_on_its_own_by_controller(game, tmp_path):
+    check_ok_pad(game, tmp_path)
 
 
 def test_the_lock_out_reading_fails_on_a_file_without_start():
@@ -434,10 +605,16 @@ def test_the_lock_out_reading_fails_on_a_file_without_start():
 
 @pytest.mark.parametrize("layout, names", [("shapes", "####"), ("ybax", "ABXY"), ("xaby", "BAYX")])
 def test_the_controller_column_has_the_names_of_button_pictures(game, tmp_path, layout, names):
+    check_column(game, tmp_path, layout, names)
+
+
+def check_column(game, folder, layout, names):
     """Cross, Circle, Square, Triangle: the game's four pictures, or the letters at the same places of the two other layouts."""
-    run = played(game, tmp_path / "home", layout, TITLE + HELD_OPEN, "--option", f"controls.button_pictures={layout}")
-    assert "".join(run.cell("open", label, 2) for label in ("Cross", "Circle", "Square", "Triangle")) == names
+    run = played(game, folder / "home", layout, TITLE + HELD_OPEN, "--option", f"controls.button_pictures={layout}")
+    shown = "".join(run.cell("open", label, 2) for label in ("Cross", "Circle", "Square", "Triangle"))
+    assert shown == names, f"with the button pictures {layout} the Controller column shows {shown} for Cross, Circle, Square, Triangle, not {names}"
     assert run.cell("open", "Up", 2) == "Up"
+    return run
 
 
 @pytest.mark.parametrize("seed", [11, 23, 47])
@@ -449,16 +626,46 @@ def test_random_input_with_the_page_up_reaches_no_game_in_start(game, tmp_path):
     print(f"seed 5: {check_random(game, tmp_path, 5, START)} random passes with the page up in START, none reached the game")
 
 
+OK_FIRST = up(3) + "Z .10 J .20 " + down(3)       # OK gets the key J, one of the random keys: it then acts on the page as Cross does
+
+
+@pytest.mark.parametrize("seed, first", [(11, ""), (23, ""), (47, ""), (61, OK_FIRST), (83, OK_FIRST), (97, OK_FIRST), (131, OK_FIRST)])
+def test_after_random_input_the_page_and_the_options_can_still_be_left_and_confirmed(game, tmp_path, seed, first):
+    """The reviewer's question: can the player end up unable to leave the page or to confirm, with bindings the page itself allows? Random
+    presses on the page (OK's own key among them in four runs), then a new run with what they left in the settings file, played with the
+    file's own keys and mouse buttons and no gamepad."""
+    passes = check_random(game, tmp_path, seed, TITLE, first)
+    did = check_way_out(game, tmp_path / f"home{seed}", f"way out {seed}")
+    print(f"WAY OUT seed {seed}{' with a key for OK' if first else ''}: {passes} random passes; then with the file's own inputs: {did}")
+
+
+def test_the_way_out_fails_on_a_file_that_leaves_no_way(game, tmp_path):
+    """PLANTED: a settings file without any input for Cross is named, and a way out whose key is not Triangle's (the caller's file says K,
+    the program has S) does not leave the page."""
+    assert press_of({"keyboard": {"cross": "none"}, "mouse": {"cross": "none"}}, "cross") is None
+    assert press_of({"keyboard": {"cross": "none"}, "mouse": {"cross": "middle"}}, "cross").startswith("*mb:2:1")
+    assert press_of({"keyboard": {"left": "moved:F"}}, "up") == "Up " and press_of({"keyboard": {"up": "Right Shift"}}, "up") == "Right_Shift "
+    with pytest.raises(AssertionError, match="no key and no mouse button for cross") as found:
+        check_way_out(game, tmp_path / "none", "planted none", {"keyboard": {"cross": "none"}, "mouse": {"cross": "none"}})
+    print(f"PLANTED no input for Cross: {str(found.value).splitlines()[0][:200]}")
+    with pytest.raises(AssertionError, match="Triangle did not leave the page") as found:      # the script presses K, which is no button of the program's
+        check_way_out(game, tmp_path / "other", "planted other", {"keyboard": {"triangle": "K"}})
+    print(f"PLANTED a key that is not Triangle's: {str(found.value).splitlines()[0][:200]}")
+
+
 @pytest.mark.parametrize("fault", list(FAULTS))
 def test_a_planted_fault_is_found(tmp_path, fault):
     faulty = build(tmp_path / "build", fault)
-    with pytest.raises(AssertionError) as found:
-        if fault == "buttons reach the game":
-            check_random(faulty, tmp_path, 11)
-        elif fault == "Start may lose its only key":
-            check_rows(faulty, tmp_path)
-        else:
-            check_keys(faulty, tmp_path)
-    said = str(found.value).splitlines()[0]
-    print(f"PLANTED {fault}: {said[:300]}")
-    assert FAULTS[fault][3] in said, said
+    checks = {"keys": lambda f: check_keys(faulty, f), "random": lambda f: check_random(faulty, f, 11), "rows": lambda f: check_rows(faulty, f),
+              "ok key": lambda f: check_ok_key(faulty, f), "ok pad": lambda f: check_ok_pad(faulty, f), "held through": lambda f: check_held_through(faulty, f),
+              "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY")}
+    for n, (check, words) in enumerate(FOUND_BY.get(fault, [("keys", FAULTS[fault][3])])):
+        with pytest.raises(AssertionError) as found:
+            checks[check](tmp_path / f"run{n}")
+        said = str(found.value).splitlines()[0]
+        print(f"PLANTED {fault} / {check}: {said[:300]}")
+        assert words in said, said
+
+
+def test_every_fault_has_its_check():
+    assert FOUND_BY.keys() <= FAULTS.keys() and all(words or fault in FOUND_BY for fault, (_, _, _, words) in FAULTS.items())

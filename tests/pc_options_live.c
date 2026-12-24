@@ -12,7 +12,7 @@
  *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
- *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too
+ *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too; D 2: the event a keyboard repeats while the key stays down
  *     *mb:N:D     the mouse's button N (SDL's numbers: 1 left, 2 middle, 3 right)     *wheel:N    turns the wheel N notches up
  *     *pb:N:D     the gamepad's button N (SDL_GamepadButton)    *unplug     takes the gamepad away
  *     *focus:D    the window gets (1) or loses (0) the focus    *quit       the window is closed
@@ -242,6 +242,7 @@ static void device(const char *word) {
         e.type = d ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
         e.key.scancode = SDL_GetScancodeFromName(name);
         e.key.down = d != 0;
+        e.key.repeat = d == 2;
         if (e.key.scancode == SDL_SCANCODE_UNKNOWN) exit(8);
     } else if (sscanf(word, "*mb:%d:%d", &n, &d) == 2) {
         e.type = d ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
