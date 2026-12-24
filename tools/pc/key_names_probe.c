@@ -92,7 +92,7 @@ static void check_rows(const char *binding, FILE *sheet) {
                 int button = old->v0 == 48 && old->u0 < 96;
                 int ink = 0;
                 if (button && phase) {
-                    if (s->v0 != 84 + old->u0 || s->x0 < box->x || s->x0 + s->w > end ||
+                    if (s->v0 != 84 + old->u0 || s->x0 < box->x + (r == 0 ? 60 : 0) || s->x0 + s->w > end ||
                         (i + 1 < rows[r].n && s->x0 + s->w > sprites[i + 1].x0)) {
                         fprintf(stderr, "%s row %d name %d..%d outside %d..%d or overlaps next sprite\n",
                                 binding, r, s->x0, s->x0 + s->w, box->x, end);
@@ -138,6 +138,11 @@ static void defaults(SDL_Event *key) {
         click.button.down = true;
         pc_pad_sdl_handle_event(&click);
         check_rows("mouse", sheet);
+        if (modern) {
+            const Glyph *names = pc_key_names(), *pages = pc_glyph_page_keys(names);
+            assert(!strcmp(names[5].name, "Right click") && !strcmp(names[7].name, "Right click"));
+            assert(!strcmp(pages[5].name, "Q") && !strcmp(pages[7].name, "2"));
+        }
     }
     if (sheet) assert(!fclose(sheet));
     pc_input_scheme(0);

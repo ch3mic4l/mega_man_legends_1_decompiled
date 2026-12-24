@@ -193,6 +193,21 @@ void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]) {
     }
 }
 
+/* Lock-on can use one click for both shoulders. The Options page turn accepts
+ * just one shoulder at a time, so show the separate keyboard inputs there. */
+const Glyph *pc_glyph_page_keys(const Glyph *keys) {
+    static Glyph pages[8];
+    if (!keys || strcmp(keys[5].name, keys[7].name)) return keys;
+    int left = pc_pad_sdl_source(0, PC_PAD_L2), right = pc_pad_sdl_source(0, PC_PAD_R2);
+    int mouse = pc_input_mouse_source(PC_PAD_L2), other = pc_input_mouse_source(PC_PAD_R2);
+    memcpy(pages, keys, sizeof(pages));
+    if (mouse && mouse != other) mouse_name(pages + 5, mouse);
+    else key_name(pages + 5, left != right ? left : SDL_SCANCODE_UNKNOWN);
+    if (other && other != mouse) mouse_name(pages + 7, other);
+    else key_name(pages + 7, left != right ? right : SDL_SCANCODE_UNKNOWN);
+    return pages;
+}
+
 PcBindColumn pc_glyph_ok(int *input, Glyph *picture) {
     SDL_GamepadType type;
     PcDevice device = pc_pad_sdl_device(&type);

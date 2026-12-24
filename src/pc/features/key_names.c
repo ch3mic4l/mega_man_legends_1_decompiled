@@ -106,6 +106,9 @@ static void fit(const MojiSlot *slot) {
         }
     }
     if (!buttons) return;
+    /* The Turn label in the left column can be drawn separately from its
+     * choices. Leave the label and cursor their first five cells. */
+    if (start >= left + 60 && code_of(line[0]) == BUTTON + 4) left += 60;
     int end = line[count - 1]->x0 + Moji_glyph_advances[code_of(line[count - 1])];
     int mode = 0;
     while (mode < 2 && end + extra[mode] - start > right - left) mode++;

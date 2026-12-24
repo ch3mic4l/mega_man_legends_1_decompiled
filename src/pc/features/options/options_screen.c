@@ -135,7 +135,7 @@ static const PcOptionsIcons *icons(void) {
                                 .r2 = {cell_pixels(r2, 12, CODE_R2), 12, 12, s.font.version},
                                 .shapes = {shapes, 48, 12, s.font.version}};
     }
-    made.keys = pc_key_names();
+    made.keys = pc_glyph_page_keys(pc_key_names());
     return &made;
 }
 

@@ -15,6 +15,7 @@ typedef struct {
 
 /* The SDL adapter supplies the eight descriptions in font order. */
 void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]);
+const Glyph *pc_glyph_page_keys(const Glyph *keys);
 void pc_glyph_install(int switch_given);
 void pc_glyph_script_pad(void);
 int pc_glyph_option(const char *name);
