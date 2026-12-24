@@ -415,11 +415,13 @@ void Game_step_frame(void) {
     Actor_step_pool_60();
     Effect_step_stage_pool();
     Actor_step_pool_E0();
+    PC_HOOK(solids_queued);
     Contact_run_queue();
     Player_records_update();
     Actor_step_pool_10();
     Effect_step_main_pool();
     Camera_scene_step();
+    PC_HOOK(spheres_queued);
     Nearobj_collide_pairs();
     Stage_idx_drain_break_cells();
     Map_step_stage_marker();
