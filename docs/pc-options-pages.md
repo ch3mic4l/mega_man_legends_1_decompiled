@@ -15,6 +15,11 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 * **Buttons.** The game never sees L2 or R2 on this screen. On a new page it sees only Start, Triangle, L1 and R1, so leaving the screen and
   turning to another START page are the game's own doing. A button held while the page turns counts once it has been let go. The pad's
   buffer is the only game memory written, besides the sound queue (the game's cursor and change sounds, `0x81` and `0x82`).
+* **OK.** A key or controller button the player bound to OK alone is in no pad mask (`PC_INPUT_OK_BIT` is not one of the sixteen bits), so
+  the screen asks for it by itself in every pass (`pc_options_screen_ok`, given `pc_input_ok_alone` by `pc_main.c`) and hands its press to
+  the pages as a press of Cross: on a new page it changes the row or opens the Key bindings page, and on that page it does all that Cross
+  does. Only the press counts, never the hold. The game's own page and the game never get it. A mouse button bound to OK counts the same
+  way in scheme 1.0; in scheme 2.0 the mouse's mask already gives it as Cross (next point). While OK follows Cross there is no such input.
 * **Mouse.** In control scheme 2.0 the mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
   owner is the menu while the screen is up (`input_screen` in `pc_main.c`). A button still held when the screen closes does nothing until it
   is pressed again. In scheme 1.0 the mouse does nothing here unless it is bound.
@@ -67,16 +72,23 @@ the row again.
 * **Buttons.** While the page is up the game sees no button at all (`pc_options_menu_sub` in `options_screen.c`). A button held when
   the page opens or closes counts for nobody until it has been let go: the Cross that opened it starts no change, and the Triangle that
   closed it does not close the Options screen. While a press is waited for the input layer's capture has every input (`bind.h`), Escape
-  included, so the page itself does nothing then.
+  included, so the page itself does nothing then. Where this page says Cross, an input bound to OK alone does the same ("OK" above): it
+  starts a change, answers a question, chooses `Reset all` and `Back`. One that was just bound to OK, and is still held, does nothing until
+  it has been let go and pressed again: the input layer leaves out what is held since a binding changed (`pc_bind_let_go`), a repeating
+  key too.
 * **No way to lock oneself out.** The model refuses a change that leaves Cross, Triangle, Up, Down or Start without a key or mouse button of
   its own (`must_stay` in `bindings.c`; a controller does not count, it can be unplugged). Start is among them since this page: the title
   picture and the START menu, where the page is, open by Start alone. A settings file that says otherwise gets the default key back.
   The one-edit comparison with 2.0's model (`tests/test_pc_bindings.py`, `compare`) names both as differences it allows: an edit 2.0 allowed
   and this model refuses with Start's sentence, and a settings file 2.0 read with Start empty (the two tables differ before the edit, so
-  that case is counted and not compared). Before any allowed difference it reads every refused edit of either model by itself: the whole
-  table as it was, and one of that model's refusal sentences about a row the sentence may name.
+  that case is counted and not compared). Before any allowed difference it reads every refused edit of either model by itself, the
+  ones that are not compared too: the whole table as it was, and a sentence that this edit and this table call for (`called_for`: the row
+  a sentence names must be the one that would lose its last input, by the edited cell, the input put there and what the row has besides).
+  What the tables call an input is read from the tables of allowed edits; an input no such table shows is a fault, not a pass.
 * **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
   changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
 
 Tests: `tests/test_bindings_page.py` plays it with `tests/pc_options_live.c`, the player at the keyboard, the mouse and a gamepad (SDL events
-through the program's own event loop), on both menus. `tests/test_options_menu.py` has the row without its page.
+through the program's own event loop), on both menus: OK with a key and with a controller button of its own among the cases, a new input
+held from its binding until the game plays again (a repeating key, a controller button), and after random presses a second run that leaves
+the page and the screen with the inputs the settings file then has. `tests/test_options_menu.py` has the row without its page.

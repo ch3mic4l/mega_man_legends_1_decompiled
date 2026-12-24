@@ -134,7 +134,9 @@ and the row `Key bindings` is live.
 - **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,
   Select `pc_bindings_reset`, Triangle leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`; call the save after each
   change too, for Escape still closes the game except while a press is waited for (it writes only when something changed). Call
-  `pc_bindings_pass` once a pass.
+  `pc_bindings_pass` once a pass. OK here is also an input bound to OK alone, which no pad mask holds: the screen hands its press to the
+  page as Cross's (`pc_options_screen_ok`; `docs/pc-options-pages.md`, "OK"), on the other new pages too. The page has no Back or Cancel
+  binding of its own: Triangle is the only way back besides the line `Back`, and the model never lets Triangle lose its last key.
 
 | State (`pc_bindings_pass`) | Shown in the help line | What the page does |
 |---|---|---|
