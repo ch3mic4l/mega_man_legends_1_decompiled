@@ -340,7 +340,11 @@ key; repairing code produces a new revision/key. Preparation retry does not repl
 (m7-slmjs1; session review 2026-12-07 item 1d: 1,845 hand-built `run.py` lines, 109 jobs dead within 60 s) submits the committed
 REV (default HEAD) through `run.py REV --game-data -d` (a tip or final gate with a code-only snapshot: two jobs, "Gate routing") with the key `mml-<task>-gate-<kind>-<sha12>-<plan12>` (`<plan12>`: a digest of the job script, so a changed BASE,
 `--also` or other-tip list at one revision is a new job, not an MJS `KeyConflict`; deleted test files never reach pytest) and one script that runs every
-check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)` per check and `gate: N/M passed` last:
+check, keeps going after a failure and prints one `gate: <check>: PASS`, `WARN` or `FAIL (exit N)` per check.
+The last line counts successful steps including warnings, e.g. `gate: 4/5 passed, 1 WARN` means three clean steps, one
+warning and one failure. Zero warnings omit the suffix. An open-lane conflict or a surplus merge reason alone warns.
+Integration conflicts, unexplained losses, other findings and check errors fail even when there are warnings too.
+The same policy applies to a merge commit and a range. Standalone lint exits are unchanged.
 
 | kind | checks | size |
 |---|---|---|
@@ -367,7 +371,7 @@ is finished. Collection writes those records itself (m7-gaterecords1): `gate.py 
 half's exact plan line (an empty, unreadable or foreign log records nothing: `gate: not recorded ...`; m7-gaterecords1fix1);
 a section with no result line of its own is recorded failed closed (a green job's exit is no section result), and newer evidence (a later revision, or a later
 job at the same one) is never replaced. `--verdict PATH --no-record` gives the verdict alone. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c <= 4` job with `-t` of 15 minutes or less ahead
-of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
+of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). An unpublished comparison ref stops submission with a GAP.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
 
 Name preflight (m7-scratchwork1fix2): an `--also` that runs `tools/namepreflight.py` is refused at submit (exit 2, nothing
@@ -467,7 +471,7 @@ marks the plan `complete` after the last. Every job prints `gate: plan PLAN task
 `.venv/bin/python tools/mjs/gate.py --verdict PLAN_FILE` reads each half's MJS record and log and prints one line per half and
 `gate: combined: PASS|FAIL|NO VERDICT (plan ..., N half(s); M checks)`: PASS (exit 0) only when the plan is complete, its
 halves are distinct, no job ID is named twice, and every half's job has the half's key, is `done` with exit 0, prints the
-half's exact plan line and exactly its checks, each PASS, and `gate: N/N passed`; a failed half is FAIL (exit 1); an
+half's exact plan line and exactly its checks, each PASS or permitted WARN, and `gate: N/N passed` with the matching warning count; a failed half is FAIL (exit 1); an
 incomplete plan (a submit that did not return), a missing or repeated job, a job of another revision or plan, or a half
 still running is NO VERDICT (exit 2). A free list of job IDs is refused. The waiter line names every job of the plan.
 

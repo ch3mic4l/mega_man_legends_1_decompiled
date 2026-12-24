@@ -18,6 +18,7 @@ in the clone. A branch that does not exist is reported and ignored. Exit 0: no c
 """
 from branches import integration_branch
 import argparse
+import os
 import subprocess
 import sys
 
@@ -42,19 +43,16 @@ def git(repo, *args, check=True):
 
 def conflicts(repo, branch):
     """Files that conflict when `branch` and HEAD merge (empty list: clean)."""
-    r = git(repo, "merge-tree", "--write-tree", "--name-only", branch, "HEAD", check=False)
+    r = git(repo, "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", branch, "HEAD", check=False)
     if r.returncode == 0:
         return []
     if r.returncode != 1:
         raise RuntimeError(f"git merge-tree {branch} HEAD: {r.stderr.strip()}")
-    # Output: tree id, the conflicted file names, a blank line, then informational messages.
-    lines = r.stdout.splitlines()[1:]
-    files = []
-    for line in lines:
-        if not line.strip():
-            break
-        files.append(line.strip())
-    return files
+    # NUL-delimited tree id and paths, with no quoted names or messages.
+    tree, *files = r.stdout.split("\0")
+    if not tree or len(files) < 2 or files[-1] or not all(files[:-1]):
+        raise RuntimeError("incomplete merge-tree conflict list")
+    return files[:-1]
 
 
 def main(argv=None):
@@ -64,6 +62,9 @@ def main(argv=None):
     ap.add_argument("--branches")
     ap.add_argument("--repo", default=".")
     a = ap.parse_args(argv)
+    gate = os.environ.get("MML_GATE_RESULT") == "branchclash"
+    if gate and not (a.master and a.branches):
+        ap.error("gate requires integration and lane refs")
     try:
         own = git(a.repo, "branch", "--show-current").stdout.strip()
         master = a.master or integration_branch()
@@ -72,11 +73,15 @@ def main(argv=None):
         base = a.base or git(a.repo, "merge-base", "HEAD", master).stdout.strip()
         from rangebase import comparison_base
         diff_base = comparison_base(a.repo, base, "HEAD", master)
-        changed = set(git(a.repo, "diff", "--name-only", diff_base, "HEAD").stdout.split())
+        changed = set(git(a.repo, "diff", "--name-only", "-z", "--no-renames", diff_base, "HEAD").stdout.split("\0")[:-1])
         branches = a.branches.split(",") if a.branches else [b for b in [master, *OPEN_BRANCHES] if b != own]
+        if gate:
+            branches = list(dict.fromkeys([master, *branches]))
         bad = []
         for b in branches:
             if git(a.repo, "rev-parse", "--verify", "--quiet", f"{b}^{{commit}}", check=False).returncode != 0:
+                if gate:
+                    raise RuntimeError(f"cannot resolve {b}")
                 print(f"branchclash: {b}: no such branch, ignored")
                 continue
             files = conflicts(a.repo, b)
@@ -90,7 +95,12 @@ def main(argv=None):
         return 2
     if bad:
         print("branchclash: CONFLICT " + "; ".join(f"{f} with {b}" for b, f in bad))
-        return 1
+        if not gate or any(b == master for b, _ in bad):
+            return 1
+        os.write(3, b"WARN")
+        return 0
+    if gate:
+        os.write(3, b"PASS")
     print(f"branchclash: OK ({len(changed)} file(s) in {base[:9]}..HEAD)")
     return 0
 

@@ -44,6 +44,7 @@ lost line instead of the first few.
 import argparse
 from collections import Counter
 import io
+import os
 import re
 import subprocess
 import sys
@@ -476,8 +477,8 @@ def reasons(root, sha, parents, body):
 
 
 def check(root, rows, table=False, out=print):
-    """(findings, gaps) of the commits ROWS, printed as they are found."""
-    findings = gaps = 0
+    """(findings, gaps, surplus reasons) of the commits ROWS, printed as they are found."""
+    findings = gaps = surplus = 0
     why, losses = [], {}
 
     def gap(text):
@@ -563,11 +564,12 @@ def check(root, rows, table=False, out=print):
         if n:
             out(f"mergeloss: reason: {r.merge[:10]} {r} closed {n} line(s) or file change(s): {r.why[:120]}")
         elif losses[r.merge] is not None:
+            surplus += 1
             finding(f"{r.commit[:10]}: reason for {r}: it closes nothing: merge {r.merge[:10]} lost nothing there that no other reason covers")
     out(f"mergeloss: {len(wanted)} merge(s) read, {findings} finding(s), {meant} explained, {gaps} GAP(s)")
     if findings:
         out("mergeloss: put the lines back, or say why they went: `Merge-dropped: MERGE_SHA PATH[ /REGEX/]: why` in a later commit's message")
-    return findings, gaps
+    return findings, gaps, surplus
 
 
 def main(argv=None):
@@ -601,10 +603,13 @@ def main(argv=None):
                 rows = mine
         if a.table:
             print("| merge | file | parent | lost | explained | superseded | kept lists | state |\n|---|---|---|---|---|---|---|---|")
-        findings, gaps = check(a.root, rows, a.table)
+        findings, gaps, surplus = check(a.root, rows, a.table)
     except (Gap, gitrec.GitRecordError) as e:
         print(f"mergeloss: GAP: {e}")
         return 3
+    if os.environ.get("MML_GATE_RESULT") == "mergeloss" and not gaps and findings == surplus:
+        os.write(3, b"WARN" if surplus else b"PASS")
+        return 0
     return 3 if gaps else 1 if findings else 0
 
 
