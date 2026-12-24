@@ -1944,6 +1944,7 @@ int main(int argc, char **argv) {
         pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
         atexit(pc_options_screen_close);
     }
+    if (fe_opts.window) pc_frontend_menu_install();
     skip_window = fe_opts.window;
     pc_option_on_change(PC_OPT_SKIP_CUTSCENES, on_skip_option);  /* here, so that its handler stands in front of the Options pages' */
     if (trace_sound) {

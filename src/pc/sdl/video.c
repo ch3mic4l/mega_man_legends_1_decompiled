@@ -48,7 +48,7 @@ struct PcVideo {
     bool has_area;
     u32 direct;                /* pc_video_direct */
     PcOverlaySdl overlay_sdl;
-    int pace, unpaced, quit, pad;
+    int pace, unpaced, quit, pad, escape, escape_down, unfocused;
     int pace_kept;             /* pace, while unpaced has it at 0 */
     Uint64 next_ns, last_ns;   /* absolute deadline and last completion */
     Uint64 present_cost_ns[PRESENT_HISTORY];
@@ -314,6 +314,16 @@ int pc_video_bind(int gamepad, u32 bit, const char *name) {
     return pc_pad_sdl_bind(gamepad, bit, name);
 }
 
+int pc_video_escape(PcVideo *v) {
+    int edge = v->escape;
+    v->escape = 0;
+    return edge;
+}
+
+u16 pc_video_buttons(PcVideo *v) {
+    return v->unfocused ? 0 : pc_pad_sdl_mask();
+}
+
 int pc_video_pump(PcVideo *v) {
     SDL_Event ev;
 
@@ -323,8 +333,16 @@ int pc_video_pump(PcVideo *v) {
             pc_pad_sdl_handle_event(&ev);
             continue;
         }
-        if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED ||
-            (ev.type == SDL_EVENT_KEY_DOWN && ev.key.key == SDLK_ESCAPE)) {
+        if (ev.type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+            v->unfocused = 1;
+            v->escape = v->escape_down = 0;
+        } else if (ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
+            v->unfocused = 0;
+        }
+        if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) && ev.key.scancode == SDL_SCANCODE_ESCAPE) {
+            if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat && !v->escape_down && !v->unfocused) v->escape = 1;
+            v->escape_down = ev.type == SDL_EVENT_KEY_DOWN;
+        } else if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
             v->quit = 1;
         } else if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) && ev.key.scancode == SDL_SCANCODE_F11) {
             if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) {

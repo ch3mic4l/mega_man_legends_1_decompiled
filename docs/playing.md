@@ -13,7 +13,7 @@ Run the built program with no arguments, using its absolute path if you are outs
 ```
 
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
-your settings and open the game. Close the game window or press Escape to quit. F11 toggles
+your settings and open the game. Escape opens START in play and backs out one step in that menu. Choose Quit game, then Yes to leave. At the title use Escape or Select for the same question. No keeps playing. Closing the window quits immediately. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
 **Mega Man Legends**, with a blue `MML` icon (a source build's program is `build/pc/pc_game`; in the
 release archive it is called `Mega Man Legends`). GNOME's dock
@@ -262,7 +262,7 @@ these defaults. Keyboard values are SDL scancode names, such as `Z`, `Space`, `R
 or `Up`. Gamepad values are SDL mapping names, such as `a`, `b`, `x`, `y`, `back`, `start`, `leftstick`,
 `rightstick`, `leftshoulder`, `rightshoulder`, `dpup`, `dpright`, `dpdown`, `dpleft`; the positional aliases
 `south`, `east`, `west`, `north` and the axes `left_trigger`, `right_trigger` also work. `none` disables a
-binding. Escape and F11 are reserved for the window.
+binding. Escape and F11 are reserved. Escape cancels a binding wait.
 
 The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting

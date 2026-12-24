@@ -229,7 +229,7 @@ def test_layers_lie_in_their_order_and_a_full_picture_loses_the_lowest(tmp_path)
     program = build_program("tests/pc_overlay_layers.c", tmp_path / "layers",
                             ["SDL_RenderTexture", "SDL_SetRenderLogicalPresentation", "SDL_RenderPresent", "pc_overlay_font_read"])
     p = subprocess.run([program], env=DUMMY, capture_output=True, text=True, timeout=120)
-    assert p.returncode == 0 and p.stdout.splitlines() == ["pairs 6", "pc-overlay-layers: PASS"], p.stdout + p.stderr
+    assert p.returncode == 0 and p.stdout.splitlines() == ["pairs 10", "pc-overlay-layers: PASS"], p.stdout + p.stderr
     before, after = p.stderr.split("now too much\n")
     assert before.startswith("pc_game: video=") and before.count("\n") == 1        # the window's own line, and nothing about a full picture
     assert after == ("pc_game: the overlay is full (64 elements, 1024 letters): the end of the play timer and anything below it is left out\n")

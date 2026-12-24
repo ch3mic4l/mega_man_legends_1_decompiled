@@ -84,6 +84,10 @@ int main(int argc, char **argv) {
         event.key.key = SDLK_ESCAPE;
         event.key.scancode = SDL_SCANCODE_ESCAPE;
         event.key.down = true;
+        assert(SDL_PushEvent(&event));
+        pc_clock_advance(60 * 150);
+        assert(pc_clock_vblanks() == 63);
+        event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
     } else if (strcmp(argv[1], "quit") == 0) {
         event.type = SDL_EVENT_QUIT;
     } else {

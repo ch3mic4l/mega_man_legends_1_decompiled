@@ -98,6 +98,7 @@ void pc_frontend_audio(PcFrontend *f, PcAudioOut *audio);
 void pc_frontend_unseen(PcFrontend *f, int on);
 
 /* At the top of a pass in control scheme 2.0, before pc_crosshair_capture: the window takes the marks of the passes whose pictures come up now. */
+void pc_frontend_menu_install(void);
 void pc_frontend_sight_pass(void);
 
 /* The dumps asked for and not taken: the run ended before their vblank or moment. Prints one line each (`pc_game: --dump-frame N: the run

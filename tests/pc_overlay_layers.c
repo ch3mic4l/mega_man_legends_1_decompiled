@@ -57,7 +57,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
 
 /* --- the layers --- */
 
-static const PcOverlayColor color[PC_OVERLAY_LAYER_COUNT] = {{200, 0, 0, 255}, {0, 200, 0, 255}, {0, 0, 200, 255}, {200, 200, 0, 255}, {0, 200, 200, 255}};
+static const PcOverlayColor color[PC_OVERLAY_LAYER_COUNT] = {{200, 0, 0, 255}, {0, 200, 0, 255}, {0, 0, 200, 255}, {200, 200, 0, 255}, {0, 200, 200, 255}, {200, 0, 200, 255}};
 
 static const PcOverlay *layer(PcOverlayLayer slot) {
     PcOverlay *o = pc_overlay_layer_begin(slot);
@@ -72,8 +72,9 @@ static const PcOverlay *timer(void) { return layer(PC_OVERLAY_LAYER_TIMER); }
 static const PcOverlay *crosshair(void) { return layer(PC_OVERLAY_LAYER_CROSSHAIR); }
 static const PcOverlay *skip(void) { return layer(PC_OVERLAY_LAYER_SKIP); }
 static const PcOverlay *options(void) { return layer(PC_OVERLAY_LAYER_OPTIONS); }
+static const PcOverlay *quit_menu(void) { return layer(PC_OVERLAY_LAYER_QUIT); }
 static const PcOverlay *card(void) { return layer(PC_OVERLAY_LAYER_TEST_CARD); }
-static const PcOverlayLayerFn feature[PC_OVERLAY_LAYER_COUNT] = {crosshair, timer, skip, options, card};
+static const PcOverlayLayerFn feature[PC_OVERLAY_LAYER_COUNT] = {crosshair, timer, skip, options, quit_menu, card};
 
 static const PcOverlay *nothing(void) { return NULL; }
 static const PcOverlay *empty(void) { return pc_overlay_layer_begin(PC_OVERLAY_LAYER_SKIP); }
@@ -190,7 +191,7 @@ int main(void) {
     REQUIRE(present()->count == 2 && shows(W / 2, H / 2, color[PC_OVERLAY_LAYER_TEST_CARD]));
     for (a = 0; a < FEATURES; a++) REQUIRE(asked[a] == 0 && shows(a * 96 + 24, 24, back));
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, NULL);
-    REQUIRE(present()->count == 2 * FEATURES && shows(W / 2, H / 2, color[PC_OVERLAY_LAYER_OPTIONS]) && own_box(0) && own_box(1) && own_box(2));
+    REQUIRE(present()->count == 2 * FEATURES && shows(W / 2, H / 2, color[PC_OVERLAY_LAYER_QUIT]) && own_box(0) && own_box(1) && own_box(2));
 
     /* a black picture asks for no VRAM: the font held is used; the next picture that shows something reads it again */
     a = requests;

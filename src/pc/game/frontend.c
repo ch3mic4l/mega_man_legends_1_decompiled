@@ -1,5 +1,10 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+#include "../features/start_menu_save.h"
+#include "../features/input/bind.h"
+#include "taskrec.h"
+#include "padstate.h"
+#include "stage_id.h"
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
 #include "../features/skip/skip.h"
@@ -407,13 +412,15 @@ static void follow_fullscreen(PcFrontend *f) {
     }
 }
 
+static void close_window(void) {
+    printf("pc_game: window closed\n");
+    fflush(stdout);
+    /* atexit closes audio before video and flushes the card. */
+    exit(0);
+}
+
 static void pump_window(PcFrontend *f) {
-    if (pc_video_pump(f->video)) {
-        printf("pc_game: window closed\n");
-        fflush(stdout);
-        /* atexit closes audio before video: SDL_Quit would destroy its live stream here. */
-        exit(0);
-    }
+    if (pc_video_pump(f->video)) close_window();
     follow_fullscreen(f);
 }
 
@@ -534,9 +541,11 @@ static const PcOverlay *crosshair_layer(void) {
     return &sight[area->y / 256];
 }
 
+static const PcOverlay *quit_layer(void);
 static void start_overlay(const PcFrontend *f) {
     pc_overlay_layers_font(&(PcOverlayGameFont){NULL, Moji_glyph_advances, Moji_colour_cluts, Moji_window_colours, Moji_window_gradients}, gpu_select_vram);
     pc_overlay_layer_set(PC_OVERLAY_LAYER_TIMER, play_timer);
+    pc_overlay_layer_set(PC_OVERLAY_LAYER_QUIT, quit_layer);
     pc_overlay_layer_set(PC_OVERLAY_LAYER_CROSSHAIR, crosshair_layer);
     if (f->o.overlay_test_card) pc_overlay_layer_set(PC_OVERLAY_LAYER_TEST_CARD, test_card);
 }
@@ -612,6 +621,7 @@ static void dump_shown(PcFrontend *f, u32 vblank) {
     }
 }
 
+static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h);
 /* once per counted vblank, from the clock */
 static void on_vblank(u32 vblank) {
     PcFrontend *f = active;
@@ -637,6 +647,7 @@ static void on_vblank(u32 vblank) {
     pc_audio_set_unpaced(f->audio, unpaced);
     if (unpaced) {
         pump_window(f);
+        (void)pc_video_escape(f->video);
     } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
         if (f->unseen || f->blank > 0 || gpu_select_picture_old()) {     /* a skip runs: black, whatever the frame buffers hold */
@@ -669,6 +680,8 @@ static void on_vblank(u32 vblank) {
             pc_video_set_area(f->video, &at);
         }
         shown_area = area;
+        if (n && !area.blank) menu_input(f, rgb, w, h);
+        else (void)pc_video_escape(f->video);
         pc_overlay_layers_hold(area.blank);
         pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
@@ -823,4 +836,90 @@ int pc_frontend_missed_dumps(const PcFrontend *f) {
         }
     }
     return missed;
+}
+
+/* Title_menu_step clears Game_stage when it displays the tabs. The title
+ * task record survives the transition to play, so never use it alone. */
+static int on_title(void) {
+    return Title_task_rec.b.sub == 3 &&
+           ((Title_task_rec.b.state == 2 && (Game_stage == STAGE_TITLE || Game_stage == 0)) ||
+            (Title_task_rec.b.state == 4 && Game_stage == 0));
+}
+
+static int asking, yes;
+static u16 menu_button;
+static PcHookFn next_sample;
+extern u8 Pad_state_port1[];
+
+static void menu_sample(void) {
+    PadState *pad = (PadState *)Pad_state_port1;
+    if (next_sample) next_sample();
+    if (menu_button && menu_button == pc_menu_escape_button() && !on_title())
+        pad->raw = (u16)~menu_button;
+    menu_button = 0;
+}
+
+void pc_frontend_menu_install(void) {
+    next_sample = pc_hooks_set_pads_update(menu_sample);
+}
+
+static PcOverlayPlace centre(int x, int y) {
+    return (PcOverlayPlace){PC_OVERLAY_CENTRE, x * PC_OVERLAY_GAME_PIXEL, y * PC_OVERLAY_GAME_PIXEL};
+}
+
+static const PcOverlay *quit_layer(void) {
+    const PcOverlayColor white = {255, 255, 255, 255};
+    if (!asking && !on_title()) return NULL;
+    PcOverlay *o = pc_overlay_layer_begin(PC_OVERLAY_LAYER_QUIT);
+    if (!asking) {
+        pc_overlay_window(o, centre(0, 103), 0.68f, 0.09f);
+        pc_overlay_text(o, centre(0, 103), PC_OVERLAY_GAME_TEXT, white, "Select   Quit game");
+        return o;
+    }
+    pc_overlay_box(o, centre(0, 0), 1.14f, 0.44f, 0, (PcOverlayColor){0, 0, 0, 220});
+    pc_overlay_window(o, centre(0, 0), 1.14f, 0.44f);
+    pc_overlay_text(o, centre(0, -36), PC_OVERLAY_GAME_TEXT, white, "Quit the game?");
+    pc_overlay_text(o, centre(0, -12), PC_OVERLAY_GAME_TEXT, white, "Progress since the last save");
+    pc_overlay_text(o, centre(0, 2), PC_OVERLAY_GAME_TEXT, white, "will be lost.");
+    pc_overlay_text(o, centre(-44, 30), PC_OVERLAY_GAME_TEXT, white, yes ? "No" : "> No");
+    pc_overlay_text(o, centre(44, 30), PC_OVERLAY_GAME_TEXT, white, yes ? "> Yes" : "Yes");
+    return o;
+}
+
+/* Hold this picture and the entire game, including the title's idle
+ * countdown. Sample physical buttons here because the game clock is held. */
+static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h) {
+    static int select_down;
+    int escape = pc_video_escape(f->video);
+    int title = on_title();
+    int select = title && (pc_video_buttons(f->video) & PC_PAD_SELECT);
+    int request = pc_quit_requested() || (title && (escape || (select && !select_down)));
+    select_down = select;
+    if (!request) {
+        if (escape) menu_button = pc_menu_escape_button();
+        return;
+    }
+    menu_button = 0;
+    asking = 1;
+    yes = 0;
+    u16 last = pc_video_buttons(f->video);
+    for (;;) {
+        char err[256];
+        pc_video_set_overlay(f->video, quit_layer());
+        if (pc_video_present(f->video, rgb, w, h, err, sizeof(err)))
+            ps1_fatal("the window: %s", err);
+        pump_window(f);
+        u16 held = pc_video_buttons(f->video);
+        u16 edge = held & ~last;
+        last = held;
+        if (pc_video_escape(f->video) || (edge & PC_PAD_TRIANGLE)) break;
+        if (edge & PC_PAD_CROSS) {
+            if (yes) close_window();
+            break;
+        }
+        if (edge & (PC_PAD_LEFT | PC_PAD_UP)) yes = 0;
+        else if (edge & (PC_PAD_RIGHT | PC_PAD_DOWN)) yes = 1;
+    }
+    asking = 0;
+    pc_bind_let_go();
 }
