@@ -40,15 +40,19 @@ Safety rules for all commands: [the index](../commands.md).
 
 ### The 2.0 options together
 
-One command tests a merge of options: `make pc-options-test` on the merged revision, as one MJS job (`--game-data -c 8 -m 12G -t 2h`; it builds
-the program itself). Whole set on 8 CPUs: 58 minutes (12 rows, 7 routes; 2026-12-22); `QUICK=1`: 23 minutes. Green is exit 0 and the last line
-`optionpairs: PASS: ...`; read its `not covered:` lines too. A new option adds one row alone, and often one or two for its pairs.
+One command tests a merge of options: `make pc-options-test` on the merged revision (`--game-data -c 8 -m 12G`; it builds the program itself). Green is exit 0 and
+the last line `optionpairs: PASS: ...`; read its `not covered:` lines too. A new option adds one row alone, and often one or two for its pairs.
 
-**With the sanitizer** (`SAN=1`) the whole set does not fit one job: send independent jobs at once. Rows of one option: `OPTIONS_ARGS="--only ROW ROW ... --routes field again ROUTE"`
-(keep `field`, where Run and shoot shows), 26 to 43 minutes each on 8 CPUs. Rows of several options are long because of their comparisons, and a sanitizer looks for memory errors, not
-for pairs: add `--runs-only` (each row run once and compared with nothing; refused without `SAN=1`), one job for each row and route, 4 CPUs. Measured: about 0.06 s a
-frame of the route (`door`, 2800 frames: 173 s), and 21 minutes before it for the build and the card. A route that goes on from another one's save needs that one in the same job
-(`--routes save load`). A line `ran ROUTE | ROW | N s | ...` is printed as each route ends, so a job that was stopped still says how far it came; it is not a pass.
+The whole set (28 rows over 9 routes, 2026-12-23) is about 11 hours on 8 CPUs: send it **by row**, as independent jobs at one revision
+(`OPTIONS_ARGS="--only ROW ROW ..."`, the rows as `--list` prints them, joined by commas; `''` is the defaults). Measured, 8 CPUs, build not counted: the defaults and the
+20 rows of one option, 4 or 5 a job: 7 to 23 minutes a job (`-t 1h`); a row of several options, one a job, because it is compared with many smaller rows: 36 to
+124 minutes (`-t 4h`). The set is covered when the rows judged in all the jobs are the rows of `--list`, each job with its own `PASS`; a job that was stopped is not a pass.
+`QUICK=1` is each option alone, without the routes that go on from another one's save.
+
+**With the sanitizer** (`SAN=1`) add `--runs-only`: each row is run once over the routes and compared with nothing (a sanitizer looks for memory errors, not for pairs;
+refused without `SAN=1`). One build serves many rows, so a job for each route is a waste. Measured: a row of several options over all 9 routes takes 27 to 60 minutes on 4 CPUs
+(longest with FSR 1), `-c 4 -m 12G -t 150m`; put 3 to 5 rows of one option into one job (`-c 8 -m 20G -t 2h`). A route that goes on from another one's save needs
+that one in the same job (`--routes save load`). A line `ran ROUTE | ROW | N s | ...` is printed as each route ends, so a job that was stopped still says how far it came.
 
 **A new option's entry.** Once its row in `option_table.c` is built, the command stops (exit 2, `no entry for ['KEY']`) until
 `src/pc/features/options/option_checks.yaml` has one, in the same commit as the option:
