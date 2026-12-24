@@ -60,7 +60,11 @@ scale, word for word what scale 1 has; the scaled image is a second view that on
 1. The renderer and the presenter share **one device**: the presenter (`present.c`) opens it for the window, and at
    the first picture the renderer moves onto it (`gpu_vk_move`: VRAM read as words, its objects made again on the new
    device, the words written back). When the presenter closes or is lost the renderer moves back to a device of its
-   own first. A renderer that cannot be moved has failed, and the switch falls back by its own rule.
+   own first. A renderer that cannot be moved has failed, and the switch falls back by its own rule. A renderer that **has
+   failed** leaves too: its objects stay on the presenter's device until then, and the switch may notice the failure only
+   after the presenter has closed. So `vkpresent_close` asks who has objects on its device (`gpu_vk_borrows`), not whether
+   the renderer is well (`gpu_vk_on`). It is the one place that closes a presenter's device: a restart, other picture
+   settings, the end of the window and a presenter given up all come through it.
 2. `vkpresent_draw_vram` draws the display area of the renderer's image into the presenter's picture with
    `present_vram.frag` (the 5-bit channels widened as `pc_display_rgb` does, the area wrapping at the VRAM's edges), and
    waits for it: the renderer may draw on at once. No pixel passes through memory.
@@ -114,10 +118,12 @@ allocation at every allocation of a short play in turn.
 ## Tests
 
 - `make pc-vk-scaleplay-test [VK_SWDRIVER=1]` (`tests/test_pc_scaleplay.py`, `tests/pc_scaleplay.c`): synthetic frames
-  through the switch, the game's window code and the presenter on SDL's offscreen driver; thirteen planted faults, each
+  through the switch, the game's window code and the presenter on SDL's offscreen driver; eighteen planted faults, each
   failing its case. Where a case asks whether a change of scale or a move to another device kept VRAM it reads the
   Vulkan GPU's own VRAM (`gpu_vk_read_vram`): the switch's copy (`gpu_select_vram`) is renewed only after a command,
   and neither is one.
+  The `order` cases (`tests/pc_scaleplay.c`, `case_order`) fail a submit and then close, restart, resize and fall back in
+  every order named in the test and in random ones; the test keeps its own list of open devices and the images on each.
 - `make pc-vk-scaleplay [VK_SWDRIVER=1] [SCALE_PLAY_ARGS=...]` (`tools/pc/scale_play.py`, needs the disc): the
   moments of `tools/pc/vk_shadow.py` at scale 1, 2 and 4, with changes of scale at random vblanks, with random input,
   and in a window; a second set of moments (`config/pc_scale_play_moments.yaml` with `--press-file
@@ -129,7 +135,7 @@ allocation at every allocation of a short play in turn.
   config/pc_scale_play_screens.press`) holds the map, the options page and the save screen.
 - `tests/test_scale_play.py` plants one fault in each thing `scale_play.py` judges: a bit of one pass's RAM hash, a page of
   one checkpoint, a sound of the same length, a fall back, another scale, a missing picture, a picture of another size.
-- `make pc-vk-scaleplay-layer [VK_SWDRIVER=1]`: above, with four planted faults the layer must name.
+- `make pc-vk-scaleplay-layer [VK_SWDRIVER=1]`: above, with five planted faults the layer must name.
 
 ## Limits, on record
 
