@@ -173,10 +173,15 @@ PcDevice __wrap_pc_pad_sdl_device(SDL_GamepadType *type) {
     return *want == 'p' ? PC_DEVICE_PAD : *want == 'k' ? PC_DEVICE_KEY : *want == 'm' ? PC_DEVICE_MOUSE : device;
 }
 
+static void start_skip(void) {
+    printf("PROMPT the option is on\n");      /* skip_prompt_shots.py: a run without this line is no run with the option */
+    __real_pc_skip_start(&host);
+}
+
 void __wrap_pc_skip_start(const PcSkipHost *h) {
     host = *h;
     waits = *text("PROMPT_FROM", "") == 'w' ? 1 : *text("PROMPT_FROM", "") == 's' ? 2 : 0;
-    if (!waits) __real_pc_skip_start(&host);
+    if (!waits) start_skip();
 }
 
 static const PcOverlay *watched(void) {
@@ -354,12 +359,12 @@ void __wrap_pc_hook_frame(void) {
         if (*text("PROMPT_SEEN", "") != 0) Sce_flag_set(0x380 + mode);
         if (waits == 2) {
             waits = 0;
-            __real_pc_skip_start(&host);
+            start_skip();
         }
     }
     if (waits == 1 && !D_800C4C48[0] && Game_work[0] == 3 && (Player_work[0] & Player_work[6] & 1)) {
         waits = 0;
-        __real_pc_skip_start(&host);
+        start_skip();
     }
     __real_pc_hook_frame();
 }

@@ -19,12 +19,14 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 from pc import probe_link  # noqa: E402
 from pc import skip_compare as skip  # noqa: E402
+from pc.compare_guard import Guard, Refused, Side, Started  # noqa: E402
 
 PROGRAM = ROOT / 'build/pc/skip_prompt_probe'
 WRAPS = ('pc_hook_frame', 'pc_frontend_wanted', 'pc_frontend_start', 'pc_pad_sdl_init', 'pc_pad_sdl_device', 'pc_skip_start', 'pc_overlay_layer_set',
          'pc_video_set_overlay', 'pc_video_present', 'SDL_RenderPresent')
 START, CROSS = '30-34:8', '4000'
 HALF = f'{START},60-150:{CROSS}'
+ACTED = r'(?m)^PROMPT the option is on$'
 DUMMY = {'SDL_VIDEO_DRIVER': 'dummy', 'SDL_RENDER_DRIVER': 'software', 'SDL_AUDIODRIVER': 'dummy', 'MML_PC_MISSING': 'abort'}
 # name: the route, the scene, what the probe is told. XBOX360 is SDL's gamepad type 2.
 SHOTS = {
@@ -57,7 +59,8 @@ def run(command, trace, on=True, timeout=2700, **told):
         cmd += ['--option', told.pop('OPTION')]
     if on:
         cmd.append('--skip-cutscene')
-    env = {**os.environ, **DUMMY, 'PROMPT_TRACE': str(trace), **{'PROMPT_' + k: str(v) for k, v in told.items()}}
+    kept = {k: v for k, v in os.environ.items() if not k.startswith('PROMPT_')}     # one left over in the shell would end a run early
+    env = {**kept, **DUMMY, 'PROMPT_TRACE': str(trace), **{'PROMPT_' + k: str(v) for k, v in told.items()}}
     p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, text=True, errors='replace')
     if p.returncode != 0:
         raise RuntimeError(f'exit {p.returncode}: {p.stdout[-1500:]}')
@@ -169,10 +172,22 @@ def to_png(ppm, png):
                     + chunk(b'IEND', b''))
 
 
-def compare(off, on):
-    """(verdict, detail) of one route. PROMPT: equal up to the first picture with the prompt, which a Start press of the route's own brought up."""
-    if not off or not on:
-        return 'FINDING', 'a run without pictures'
+def side(trace, began, log, on, frames):
+    """(a run for the guard: memory and picture of each row, its rows). It has to have ended at the --frames of its command, by the game's own line and by the last picture's pass."""
+    seen = rows(trace) if trace.is_file() else []
+    told = re.findall(r'^pc_game: frames (\d+) reached$', log, re.M)
+    end = seen[-1]['pass'] if seen and told == [str(frames)] else None
+    return Side('on' if on else 'off', [(r['ram'], r['picture']) for r in seen], program=PROGRAM, how=('--skip-cutscene',) if on else (), log=log, output=trace, began=began,
+                end=(end, frames)), seen
+
+
+def compare(off, on, guard, name):
+    """(verdict, detail) of one route, from what side() gives; the guard refuses runs that cannot be compared or are not whole. PROMPT: equal up to the first picture with the prompt, which a Start press of the route's own brought up."""
+    try:
+        guard.pair(name, off[0], on[0], same_program='the option is what differs', same_output='the option may change nothing', acted=ACTED)
+    except Refused as why:
+        return 'FINDING', str(why)
+    off, on = off[1], on[1]
     bad = faults(on) + (['the prompt is drawn with the option off'] if any(r['drawn'] for r in off) else [])
     if bad:
         return 'FINDING', '; '.join(bad[:3])
@@ -180,10 +195,9 @@ def compare(off, on):
     first = same.index(False) if False in same else None
     prompt = next((i for i, r in enumerate(on) if r['drawn']), None)
     told = f'{len(off)} and {len(on)} pictures, {sum(r["drawn"] is not None for r in on)} with the prompt'
-    if len(off) != len(on):     # both play the same passes, so one of them lost pictures: no prompt explains that
-        return 'FINDING', told
     if first is None:
         return 'PASS', told
+    guard.only(name, first)
     # the press that brings the prompt up is kept from the game a pass or two before the first picture with the prompt
     return ('PROMPT' if prompt is not None and prompt <= first + 3 else 'FINDING'), f'{told}; the first difference is picture {first}, the first prompt {prompt}'
 
@@ -238,20 +252,34 @@ def main(argv=None):
             def play(arm):
                 name, on = arm
                 trace = (a.out if a.untouched is None else scratch) / f'{name}-{int(on)}'
+                began = Started(trace)
                 try:
-                    run(commands[name], trace, on, a.timeout, FROM='walk' if known[name] == 'play' else '')
+                    log = run(commands[name], trace, on, a.timeout, FROM='walk' if known[name] == 'play' else '')
                 except (RuntimeError, subprocess.TimeoutExpired) as why:
                     return str(why)[-300:]
-                return rows(trace) if a.untouched is not None else [] if trace.stat().st_size else 'an empty trace'
+                cmd = commands[name]
+                return side(trace, began, log, on, int(cmd[cmd.index('--frames') + 1]))
+            guard = Guard('skip_prompt', 'pictures')
             runs = dict(zip(arms, pool.map(play, arms)))
             results = []
             for name in names:
                 wrong = [runs[arm] for arm in arms if arm[0] == name and isinstance(runs[arm], str)]
                 if wrong:
                     verdict = 'UNKNOWN', wrong[0]
+                elif a.untouched is not None:
+                    verdict = compare(runs[name, False], runs[name, True], guard, name)
                 else:
-                    verdict = compare(runs[name, False], runs[name, True]) if a.untouched is not None else ('PASS', 'traced')
+                    verdict = 'PASS', 'traced'
+                    try:
+                        guard.whole(runs[name, False][0])
+                    except Refused as why:
+                        verdict = 'FINDING', str(why)
                 results.append((verdict[0], name, verdict[1]))
+            if a.untouched is not None:
+                try:
+                    print(guard.done(names), flush=True)
+                except Refused as why:
+                    results.append(('FINDING', 'all routes', str(why)))
     for verdict, name, detail in results:
         print(f'skip_prompt: {verdict} {name}: {detail}', flush=True)
     return int(any(verdict not in ('PASS', 'PROMPT') for verdict, _, _ in results))

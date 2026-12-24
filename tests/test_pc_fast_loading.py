@@ -2,6 +2,10 @@
 import subprocess
 from pathlib import Path
 
+import pytest
+
+from tools.pc import fast_loading as tool
+
 
 def test_load_boundary(tmp_path):
     root = Path(__file__).resolve().parents[1]
@@ -81,3 +85,51 @@ int main(void) {
                     "-Iinclude", "-Isrc/pc/cd", "-Isrc/pc/runtime", "-Isrc/pc/features",
                     source, "src/pc/features/fast_loading.c", "-o", exe], cwd=root, check=True)
     subprocess.run([exe], check=True)
+
+
+WAIT = "pc_game: fast wait begin at pass=700 cd=9\n"
+IMAGE = bytes(i * 7 % 251 for i in range(0x1D00))
+
+
+def judged(tmp_path, monkeypatch, a=IMAGE, b=IMAGE, logs=("pc_game: play\n", WAIT), hows=("game.fast_loading=off", "game.fast_loading=on"), write=True):
+    """compare() on two made-up saves; the program is any file."""
+    (tmp_path / "game").write_text("the program")
+    monkeypatch.setattr(tool, "PROGRAM", tmp_path / "game")
+    monkeypatch.setattr(tool, "card_image", lambda path: Path(path).read_bytes())
+    sides = []
+    for name, image, log, how in zip(("off", "on"), (a, b), logs, hows):
+        card = tmp_path / name
+        if not write:
+            card.write_bytes(image)
+        began = tool.Started(card)
+        if write:
+            card.write_bytes(image)
+        sides.append(tool.side(name, [how], log, card, began))
+    guard = tool.Guard("fast_loading", "saved bytes")
+    tool.compare(*sides, guard, "stage4")
+    return guard.done(["stage4"])
+
+
+def test_equal_saves_are_counted_and_each_part_is_looked_at(tmp_path, monkeypatch):
+    size = 12 + 4 + 10 + 3 + 5 + 2 + 0x124 + 0x80 + 0x100
+    assert judged(tmp_path, monkeypatch) == f"fast_loading: compared {size} saved bytes in 1 pairs"
+    for name, start, end in tool.SAVED:
+        for at in (start, end - 1):
+            with pytest.raises(RuntimeError, match=f"different saved {name}$"):
+                judged(tmp_path, monkeypatch, b=IMAGE[:at] + bytes([IMAGE[at] ^ 1]) + IMAGE[at + 1:])
+
+
+@pytest.mark.parametrize("says, changes", [
+    ("missing or empty", dict(a=b"", b=b"")),
+    ("the off side has .* saved bytes of", dict(a=IMAGE[:0x400], b=IMAGE[:0x400])),
+    ("the on side has .* saved bytes of", dict(b=IMAGE[:-1])),
+    ("one value throughout", dict(a=bytes(0x1D00), b=bytes(0x1D00))),
+    ("in the log of the on side", dict(logs=("pc_game: play\n", "pc_game: play\n"))),
+    ("not of the off side", dict(logs=(WAIT, WAIT))),
+    ("the same run as the off side", dict(hows=("game.fast_loading=on",) * 2)),
+    ("older than the run", dict(write=False)),
+    ("fell back: .*has no effect", dict(logs=("pc_game: play\n", WAIT + "pc_game: --option game.fast_loading has no effect: x\n"))),
+])
+def test_saves_that_prove_nothing_are_refused(tmp_path, monkeypatch, says, changes):
+    with pytest.raises(tool.Refused, match=says):
+        judged(tmp_path, monkeypatch, **changes)
