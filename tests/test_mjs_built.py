@@ -19,12 +19,13 @@ import built_entry  # noqa: E402
 import run as runner  # noqa: E402
 
 GIT = {**os.environ, 'GIT_AUTHOR_NAME': 't', 'GIT_AUTHOR_EMAIL': 't@t', 'GIT_COMMITTER_NAME': 't', 'GIT_COMMITTER_EMAIL': 't@t'}
+FILE = ('-c', 'protocol.file.allow=always')
 NINJA = """builddir = build
 rule cc
   command = echo $out >> build/ran.txt; echo "$$PWD" > $out; cat $in >> $out
 build build/a.o: cc src/a.c
-build build/b.o: cc src/b.c
-build build/game: cc build/a.o build/b.o
+build build/b.o: cc src/b.c | lib/.git
+build build/game: cc build/a.o build/b.o | objdiff.json
 """
 
 
@@ -39,9 +40,14 @@ def world(tmp_path):
     src.mkdir()
     git(src, 'init', '-q')
     for name, text in {'src/a.c': 'one\n', 'src/b.c': 'two\n', 'src/spare.c': 'bad\n', 'gen.py': '', 'build.ninja': NINJA,
-                       'Makefile': 'all:\n\tninja\n', '.gitignore': '/build/\n'}.items():
+                       'Makefile': 'all:\n\techo units > objdiff.json\n\tninja\n', '.gitignore': '/build/\n/objdiff.json\n'}.items():
         (src / name).parent.mkdir(exist_ok=True)
         (src / name).write_text(text)
+    lib = tmp_path / 'lib'
+    lib.mkdir()
+    git(lib, 'init', '-q')
+    git(lib, 'commit', '-qm', 'x', '--allow-empty')
+    git(src, *FILE, 'submodule', '--quiet', 'add', str(lib), 'lib')
     git(src, 'add', '.')
     git(src, 'commit', '-qm', 'x')
 
@@ -60,6 +66,7 @@ def world(tmp_path):
             repo, tmp = tmp_path / f'job{self.count}' / 'repo', tmp_path / f'tmp{self.count}'
             tmp.mkdir()
             git(tmp_path, 'clone', '-q', str(src), str(repo))
+            git(repo, *FILE, 'submodule', '--quiet', 'update', '--init')
             (repo / 'bin').symlink_to('/usr/bin')
             (repo.parent / 'extract').mkdir()
             (repo.parent / 'extract/disc').write_text('data')
@@ -107,6 +114,17 @@ def test_a_stored_build_is_used_and_changed_sources_are_built_again(world):
     assert code == 0 and 'ran: build/a.o build/game \n' in out and 'bad' in out and 'one' not in out.split('game: ')[1]
 
 
+def test_a_generated_file_with_the_same_bytes_and_a_submodules_link_build_nothing(world):
+    """Trial 261223-221319-fb81e3: `make pc` on a stored build made libchdr and the closure again, for their new file times."""
+    _, _, made, name = world.pack()
+    ran = 'echo "ran$N: $(cat build/ran.txt 2>/dev/null | tr "\\n" " ")"; rm -f build/ran.txt; '
+    code, out, _ = world.use(made, name, 'bash', '-ec', 'cat lib/.git >/dev/null; rm build/ran.txt; make; N=1; ' + ran +
+                             'echo other > objdiff.json; ninja; N=2; ' + ran + 'make; N=3; ' + ran + 'make; N=4; ' + ran)
+    assert code == 0, out
+    # another content is built, and so is the way back from it
+    assert [line for line in out.split('\n') if line.startswith('ran')][:3] == ['ran1: ', 'ran2: build/game ', 'ran3: build/game ']
+
+
 PUT = {
     'an editor': 'sed -i s/one/bad/ src/a.c',
     'cp -p of an old file': 'echo bad > new; touch -d 2010-01-01 new; cp -p new src/a.c',
@@ -145,7 +163,7 @@ def test_a_tree_git_cannot_compare_is_not_built(world):
 def test_the_links_are_not_packed_and_extract_moves_with_the_checkout(world):
     _, _, made, name = world.pack()
     listed = subprocess.check_output(f'zstd -dc {made / built_entry.PACK} | tar -t', shell=True, text=True).split()
-    assert sorted(f for f in listed if '.ninja' not in f) == ['repo/build/' + f for f in ('a.o', 'b.o', 'game', 'ran.txt')]
+    assert sorted(f for f in listed if '.ninja' not in f) == ['repo/build/' + f for f in ('a.o', 'b.o', 'game', 'ran.txt')] + ['repo/objdiff.json']
     code, out, _ = world.use(made, name, 'bash', '-c', 'pwd; readlink extract bin; cat extract/disc; find . extract/ -name a.c -newermt 2002-01-01')
     assert code == 0 and out.split('ready after')[1].split('\n')[1:] == [f'{world.tree}/repo', f'{world.tree}/extract', '/usr/bin', 'data']
 

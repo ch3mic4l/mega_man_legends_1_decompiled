@@ -119,9 +119,10 @@ def settle(tree):
     (tree / 'cache').mkdir()
     os.environ.update(PWD=str(repo), XDG_CACHE_HOME=str(tree / 'cache'))
     # disks and bin are links to shared inputs, whose times stay.
+    # A submodule's .git is a file, and an input of the PC build (libchdr): it gets the old time too.
     for root in ('.', 'extract/'):
         if Path(root).is_dir():
-            run(['find', root, '-name', '.git', '-prune', '-o', '-exec', 'touch', '-h', '-d', f'@{OLD}', '{}', '+'])
+            run(['find', root, '-name', '.git', '-type', 'd', '-prune', '-o', '-exec', 'touch', '-h', '-d', f'@{OLD}', '{}', '+'])
     return True
 
 
@@ -130,6 +131,9 @@ def settle(tree):
 # would see both. So in a trial job `ninja` is this script: a changed file under SOURCES gets a new time, once, whatever its time
 # is; any other changed tracked file, or a new file among the sources, ends the build loudly.
 SOURCES = ('src/', 'include/', 'docs/', 'tests/')
+# `make` writes this file anew each time and the PC build's closure step reads it: the same bytes keep the stored time, until
+# the file was once another one (an output may then be made from that).
+GENERATED = 'objdiff.json'
 NINJA = """#!/bin/bash
 set -eo pipefail
 cd {repo}
@@ -143,6 +147,7 @@ done <"$list"
 git ls-files --others --exclude-standard -- src include >"$list" || fail 'git cannot list the sources; nothing built'
 if [[ -s $list ]]; then fail "$(head -n 1 "$list") is a new source; submit without --built"; fi
 rm -f "$list"
+if cmp -s {generated} {tree}/generated; then touch -r {tree}/generated {generated}; else rm -f {tree}/generated; fi
 cd "$OLDPWD"
 exec {ninja} "$@"
 """
@@ -154,7 +159,9 @@ def watch_sources(tree, rev):
         raise SystemExit('MJS GAP: built: the checkout differs from its revision; nothing run')
     ninja = shutil.which('ninja')
     (tree / 'path').mkdir()
-    (tree / 'path/ninja').write_text(NINJA.format(repo=tree / 'repo', tree=tree, rev=rev, ninja=ninja,
+    if Path(GENERATED).is_file():
+        shutil.copy2(GENERATED, tree / 'generated')
+    (tree / 'path/ninja').write_text(NINJA.format(generated=GENERATED, repo=tree / 'repo', tree=tree, rev=rev, ninja=ninja,
                                                 sources='|'.join(d + '*' for d in SOURCES)))
     (tree / 'path/ninja').chmod(0o755)
     (tree / 'unpacked').touch()
