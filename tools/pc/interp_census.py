@@ -87,6 +87,8 @@ class Observer:
             before = [s.strip() for s in self.source[:index] if s.strip()]
             if before[-len(expected):] != expected:
                 raise ValueError(f"observer site {fn}: {statement} #{occurrence} expected after {expected}")
+        if not code:
+            return
         self.lines[index] += code + "\n"
 
 
@@ -117,6 +119,9 @@ ENTRIES = {
 
 def instrument_camera(lines, observer=None):
     mark = (observer or Observer(lines)).insert
+    # Check the branches without an event too. Their order determines the other sites.
+    mark(STEP, "CAM_FOLLOW_TARGET();", "", 1, 2)
+    mark(STEP, "CAM_FOLLOW_PLAYER();", "", 3, 3)
     mark(STEP, "Camera_run_queued_command();", """
     n7_previous = n7_path;
     n7_path = 1;
