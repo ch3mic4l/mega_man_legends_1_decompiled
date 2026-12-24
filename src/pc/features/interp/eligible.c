@@ -14,8 +14,16 @@ static PcInterpReason picture(const PcInterpPass *p) {
     return PC_INTERP_OK;
 }
 
-static bool moved(PcInterpPoint a, PcInterpPoint b, int limit) {
-    int64_t x = (int64_t)b.x - a.x, y = (int64_t)b.y - a.y, z = (int64_t)b.z - a.z;
+static int64_t displacement(int32_t a, int32_t b, bool camera) {
+    /* Camera_position_block stores sign-extended halfwords. Objects use full words. */
+    if (camera) return (int32_t)(((uint32_t)b - (uint32_t)a + 32768u) & 65535u) - 32768;
+    return (int64_t)b - a;
+}
+
+static bool moved(PcInterpPoint a, PcInterpPoint b, int limit, bool camera) {
+    int64_t x = displacement(a.x, b.x, camera);
+    int64_t y = displacement(a.y, b.y, camera);
+    int64_t z = displacement(a.z, b.z, camera);
     /* Bound each component before squaring even for opposite int32 extremes. */
     if (x < -limit || x > limit || y < -limit || y > limit || z < -limit || z > limit) return true;
     return x*x + y*y + z*z > (int64_t)limit * limit;
@@ -36,7 +44,7 @@ PcInterpReason pc_interp_eligible(const PcInterpPass *previous, const PcInterpPa
     if (previous->area != current->area) return PC_INTERP_AREA;
     if (current->vblanks < 2 || current->vblanks > 4) return PC_INTERP_INTERVAL;
     if (current->camera_reset) return PC_INTERP_RESET;
-    if (moved(previous->eye, current->eye, PC_INTERP_EYE_LIMIT)) return PC_INTERP_EYE;
+    if (moved(previous->eye, current->eye, PC_INTERP_EYE_LIMIT, true)) return PC_INTERP_EYE;
     if (turned(previous->yaw, current->yaw)) return PC_INTERP_YAW;
     if (turned(previous->pitch, current->pitch)) return PC_INTERP_PITCH;
     return PC_INTERP_OK;
@@ -46,7 +54,7 @@ PcInterpReason pc_interp_object(const PcInterpPoint *previous, const PcInterpPoi
                                 bool same_generation) {
     if (!previous) return PC_INTERP_NEW_OBJECT;
     if (!same_generation) return PC_INTERP_REUSED_SLOT;
-    return moved(*previous, *current, PC_INTERP_OBJECT_LIMIT) ? PC_INTERP_TELEPORT : PC_INTERP_OK;
+    return moved(*previous, *current, PC_INTERP_OBJECT_LIMIT, false) ? PC_INTERP_TELEPORT : PC_INTERP_OK;
 }
 
 const char *pc_interp_reason(PcInterpReason reason) {
