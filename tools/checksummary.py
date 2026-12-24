@@ -258,6 +258,17 @@ MJS_FINISHED = ("done", "failed")
 MJS_PASSING = "done"     # m7-checksumjob1fix1: only `done` with exit 0 passes; `failed` is the scheduler's failure verdict
 
 
+def record_red(fields):
+    """The red steps a record names for its gate job (`# gate red steps:`), when the record is one a ruling can count: a
+    gate section that itself passed (exit 0) in a job MJS marked failed, every named step one of gateresult.ACCEPTED_RED, none
+    twice. Else [] (a field naming any other step, or on a record of a red step, counts for nothing)."""
+    red = [x.strip() for x in (fields.get("gate red steps") or "").split(",") if x.strip()]
+    if (not red or len(set(red)) != len(red) or any(x not in gateresult.ACCEPTED_RED for x in red) or fields.get("exit") != "0"
+            or not fields.get("gate section") or fields.get("mjs state") != "failed" or not fields.get("mjs job")):
+        return []
+    return red
+
+
 def failed_closed(fields, body):
     """Why the run failed closed (its record's `failed closed` field, a memory cap the output says was not set, an MJS job
     record with no finished result, or an MJS job the scheduler marked `failed`, whatever its exit code); None."""
@@ -270,8 +281,17 @@ def failed_closed(fields, body):
         if state != MJS_PASSING:
             # m7-checksumjob1 r1 review P2 #1: MJS marks a job failed when it cannot collect its results or the exit file is
             # missing, so a zero exit with state `failed` is no pass (probe 261204-222336-73e011)
-            return (f"MJS job {fields['mjs job']} is {state} (recorded exit {fields['exit']}): the scheduler's verdict is a "
-                    "failure, whatever the exit code")
+            why = (f"MJS job {fields['mjs job']} is {state} (recorded exit {fields['exit']}): the scheduler's verdict is a "
+                   "failure, whatever the exit code")
+            red = record_red(fields)
+            if red:
+                # m7-gatesteps20a: still failed closed here (this tool reads no report); reportlint lifts it for the tip's own
+                # gate when the report quotes the ruling for each red step
+                why += (f"; this step passed in a gate red only by {', '.join(red)}: it counts once the report quotes the "
+                        f"ruling for each red step as `{gateresult.RULING_FORM}`")
+            elif fields.get("gate red refused"):
+                why += f"; its passed steps do not count: {fields['gate red refused']}"
+            return why
     m = MEMCAP_FAILED_RE.search(body)
     if m:
         return f"memory cap not established ({(m.group(1) or m.group(2) or '').strip()[:160]})"
@@ -517,6 +537,9 @@ def parse_output(path, text, tree=None, rng=None):
         "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
         "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body) or gap, "pytest_gap": gap,
         "mjs_job": fields.get("mjs job") or None, "mjs_state": fields.get("mjs state") or None,
+        "gate_red": record_red(fields),
+        # what else fails this record closed once a ruling counts its job's red steps (reportlint Runs.gate_rulings)
+        "closed_else": (failed_closed({**fields, "mjs state": MJS_PASSING}, body) or gap) if record_red(fields) else None,
     }
 
 
@@ -814,6 +837,108 @@ def gate_section(log, check):
     return body, (0 if word in ("PASS", "WARN") else int(code or 1) or 1), name
 
 
+GATE_ENTRIES = ("/opt/mml/entry.sh", "./game/entry.sh")
+GATE_TIP_HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-Za-z0-9._-]*) kind (tip|final) rev ([0-9a-f]{40}) "
+                                r"half single")
+GATE_LINE_RE = re.compile(r"^gate: (?:plan |>>> |\d+/\d+ passed)|" + gateresult.STEP.pattern)
+
+
+def gate_red_steps(job, log, rev, header=None):
+    """m7-gatesteps20a: (red steps, None) when finished MJS JOB with LOG is a one-job tip or final gate that tools/mjs/gate.py
+    started for exactly REV and that is red only by steps of gateresult.ACCEPTED_RED; else (None, why). All of this holds then:
+    - the job's own command is `ENTRY REV bash -c BODY` with BODY gate.py's script() of the checks BODY itself lists, under
+      the plan line of that very plan (kind tip or final, rev REV, half `single`; the plan id rebuilt with gateplan.plan_id
+      from the command, not read from the log); HEADER (the plan file's line), when given, is that same line;
+    - MJS ended the job `failed` with exit 1 (the script's own status when a step failed; a timeout, a kill or a lost job is
+      another state or status), and every revision the job or its log names is REV;
+    - the log holds that one plan line, then for each check of the command, in the command's order, one `gate: >>> NAME` line
+      followed by one result line of NAME, then one `gate: N/M passed` line and no gate line after it; M is the number of
+      checks in the command and N the number of result lines that are not FAIL (the counts come from the command and the
+      lines, never from the total they are compared with);
+    - at least one step is FAIL and every FAIL step is one of ACCEPTED_RED.
+    A split gate (home/code/suite halves) is not judged here: one job cannot prove the plan id of several."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "mjs"))
+    import gate  # noqa: PLC0415
+    import gateplan  # noqa: PLC0415
+    jid = job.get("id")
+    argv = job.get("argv")
+    if not isinstance(argv, list) or len(argv) != 5 or not all(isinstance(a, str) for a in argv) \
+            or argv[0] not in GATE_ENTRIES or argv[2:4] != ["bash", "-c"]:
+        return None, f"MJS job {jid} was not started by gate.py as a one-job gate (its command is not `ENTRY REV bash -c SCRIPT`)"
+    if not rev or argv[1] != rev:
+        return None, f"MJS job {jid}'s command runs {argv[1][:10]}, not {str(rev)[:10]}"
+    lines = argv[4].removeprefix("set -o pipefail\n").split("\n")
+    try:
+        first = shlex.split(lines[0])
+    except ValueError:
+        first = []
+    m = GATE_TIP_HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
+    if not m:
+        return None, (f"MJS job {jid}'s command does not start with the plan line of a one-job tip or final gate "
+                      "(`gate: plan ID task T kind tip|final rev SHA half single`)")
+    head = m[0]
+    if m[4] != rev:
+        return None, f"MJS job {jid}'s plan line names rev {m[4][:10]}, not {rev[:10]}"
+    if header is not None and header != head:
+        return None, f"MJS job {jid}'s command carries the plan line `{head}`, not the plan's `{header}`"
+    if lines[0] != f"echo {shlex.quote(head)}" or len(lines) < 5:
+        return None, f"MJS job {jid}'s command is not gate.py's script"
+    try:
+        words = shlex.split("\n".join(lines[3:-1]))
+    except ValueError:
+        words = []
+    if not words or len(words) % 3 or any(w != "run" for w in words[0::3]):
+        return None, f"MJS job {jid}'s command is not gate.py's script (its check lines are not `run NAME COMMAND`)"
+    checks = list(zip(words[1::3], words[2::3]))
+    names = [n for n, _c in checks]
+    if len(set(names)) != len(names):
+        return None, f"MJS job {jid}'s command names a check twice"
+    body = "\n".join(lines[1:])
+    form = next((legacy for legacy in (False, True) if body == gate.script(checks, legacy=legacy)), None)
+    if form is None:
+        return None, f"MJS job {jid}'s command is not gate.py's script of its own checks"
+    if m[1] != gateplan.plan_id(m[2], m[3], rev, [("single", body)]):
+        return None, f"MJS job {jid}'s plan id {m[1]} is not the id of its own command"
+    state, status = job.get("state"), job.get("exit")
+    if state != "failed" or job.get("active") or status != 1 or isinstance(status, bool):
+        return None, (f"MJS job {jid} ended {state} exit {status}, not `failed` exit 1 (a gate that ran to its end with a red "
+                      "step)")
+    named = job_revisions(job, log or "")
+    if any(n != rev for n in named):
+        return None, f"MJS job {jid} names the revision(s) {', '.join(n[:10] for n in named)}, not only {rev[:10]}"
+    gl = [x for x in (log or "").splitlines() if GATE_LINE_RE.match(x)]
+    if not gl or gl[0] != head or sum(x.startswith("gate: plan ") for x in gl) != 1:
+        return None, f"MJS job {jid}'s log does not hold exactly the one plan line of its command, first"
+    results, k = [], 1
+    for name in names:
+        if k >= len(gl) or gl[k] != f"gate: >>> {name}":
+            got = gl[k] if k < len(gl) else "the end of the log"
+            return None, f"MJS job {jid}'s log has {got!r} where the command's step `{name}` starts (cut, or another order)"
+        r = gateresult.STEP.fullmatch(gl[k + 1]) if k + 1 < len(gl) else None
+        if not r or r[1] != name or (r[2] == "FAIL") != (r[3] is not None) or (r[3] is not None and int(r[3]) == 0):
+            got = gl[k + 1] if k + 1 < len(gl) else "the end of the log"
+            return None, f"MJS job {jid}'s log has {got!r} where the one result line of step `{name}` belongs (cut inside it?)"
+        results.append((name, r[2]))
+        k += 2
+    total = gateresult.TOTAL.fullmatch(gl[k]) if k < len(gl) else None
+    if not total or k != len(gl) - 1:
+        got = gl[k] if k < len(gl) else "the end of the log"
+        return None, (f"MJS job {jid}'s log has {got!r} where its one last line `gate: N/M passed` belongs (the gate did not "
+                      "run to its end, or gate lines follow it)")
+    good = sum(w != "FAIL" for _n, w in results)
+    if (int(total[1]), int(total[2])) != (good, len(names)) or gateresult.warning_count(log) is None:
+        return None, (f"MJS job {jid}'s total `{total[0]}` disagrees with the command's {len(names)} step(s) and the "
+                      f"{good} result line(s) that are not FAIL")
+    red = [n for n, w in results if w == "FAIL"]
+    if not red:
+        return None, f"MJS job {jid} ended failed although no step of its log is FAIL"
+    never = [n for n in red if n not in gateresult.ACCEPTED_RED]
+    if never:
+        return None, (f"MJS job {jid}'s red step(s) {', '.join(never)} are never accepted (only "
+                      f"{', '.join(gateresult.ACCEPTED_RED)} can be)")
+    return red, None
+
+
 def cmd_record(a):
     """Retain MJS job A.mjs_job's result as check A.check (the record `run` writes; see the module docstring)."""
     tree = Path(a.tree).resolve()
@@ -865,7 +990,8 @@ def script_line(cmd):
     return re.sub(r"\s*\n\s*", " ; ", re.sub(r"(?<=[ \t])\\\n", " ", str(cmd)).strip())
 
 
-def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):
+def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False,
+                 header=None):
     """Write the record of finished MJS JOB (its record dict) and LOG as check CHECK_ARG at REV; print its canonical line; exit
     0 pass, 1 no pass, 2 refused (nothing written). CLOSED: write the record failed closed with that reason instead of refusing
     when the gate log has no result line for CHECK_ARG (m7-gaterecords1: a section inside a job that failed). NEED_SECTION
@@ -919,6 +1045,11 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
         head_lines.append(f"# gate section: {gate_name}")
         if f"gate: {gate_name}: WARN" in lines:
             head_lines.append("# gate result: WARN")
+        if not closed and status == 0 and state == "failed":
+            # m7-gatesteps20a: this step passed in a job that failed: name the red steps when they are only accepted ones
+            # (gate_red_steps: a gate.py job of exactly REV that ran to its end), else why its passed steps do not count
+            red, why = gate_red_steps(job, log, rev, header)
+            head_lines.append(f"# gate red steps: {', '.join(red)}" if red else f"# gate red refused: {one(why)}")
     if closed:
         head_lines.append(f"# failed closed: {one(closed)}")
     head_lines.append(HEADER_END)
@@ -1013,7 +1144,8 @@ def record_gate(tree, task, job, log, rev, checks, label=None, header=None):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             rc = write_record(tree, task, c, job, log or "", rev, rev_from, label=label, need_section=True, closed=closed or
-                              f"MJS job {jid} ended {state} exit {status} with no result line for this section")
+                              f"MJS job {jid} ended {state} exit {status} with no result line for this section",
+                              header=header)
         out.append((c, rc, buf.getvalue().strip()))
     return out
 
