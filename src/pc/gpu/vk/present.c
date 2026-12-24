@@ -1464,7 +1464,7 @@ void vkpresent_close(VkPresent *p) {
     if (p == NULL) {
         return;
     }
-    if (gpu_vk_on(&p->dev)) {   /* the renderer leaves the device before it closes; a failure is its own (gpu_vk_share.h) */
+    if (gpu_vk_borrows(&p->dev)) {      /* the renderer, failed or not, leaves the device before it closes (gpu_vk_share.h) */
         (void)gpu_vk_move(NULL, why, sizeof(why));
     }
     d = p->dev.device;

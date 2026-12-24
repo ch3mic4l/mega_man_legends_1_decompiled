@@ -1966,6 +1966,10 @@ int gpu_vk_on(const VkDev *dev) {
     return g.ready && !g.failed && g.dev.device == dev->device;
 }
 
+int gpu_vk_borrows(const VkDev *dev) {
+    return g.borrowed && g.dev.device == dev->device;
+}
+
 int gpu_vk_running(void) {
     return g.ready && !g.failed;
 }

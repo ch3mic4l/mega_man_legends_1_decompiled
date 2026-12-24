@@ -14,6 +14,10 @@ int gpu_vk_running(void);
 /* 1 while it runs on this device */
 int gpu_vk_on(const VkDev *dev);
 
+/* 1 while it has objects on this device, which is its owner's: also after the renderer failed there, until gpu_vk_move or
+ * gpu_vk_shutdown. The owner asks this before it closes the device, never gpu_vk_on. */
+int gpu_vk_borrows(const VkDev *dev);
+
 /* Moves the running renderer onto `onto`, a device its owner keeps open until it has moved it away again, or (NULL) onto
  * a device of its own; scale and everything gpu_vk_set_scale keeps are kept. The queue is used by one thread and every
  * submit of the renderer is waited for, so the owner may submit work of its own between two calls of the renderer.
