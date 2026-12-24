@@ -14,8 +14,10 @@
  *
  * The pool is shared with shot effects, sparks and explosions, and a full pool gives nothing (Pool_take_small_effect returns 0
  * and the caller leaves the piece out). So that nothing new goes missing because old drops lie longer, a drop gives way when the
- * pool is full: the one whose original time (150 + at most 37 passes after it came to rest) is over and who has the least time
- * left is freed on the spot and its slot handed out. A drop whose original time is not over stays, as it would without the option. */
+ * pool is full: the one whose original time is over and who has the least time left is freed on the spot and its slot handed out.
+ * The original time counts as over 150 + 30 passes after the drop came to rest, the shortest blink there is: which of the 30 to 37
+ * this drop would have had is not drawn yet, and with the longest a slot the original had free again would be kept for up to 7
+ * passes, a new drop or shot effect missing for it. A drop younger than that stays, as it would without the option. */
 #include "long_drops.h"
 
 #include <stdio.h>
@@ -24,11 +26,13 @@
 #include "common.h"
 #include "pc_hooks.h"
 #include "playerpos.h"
+#include "scene.h"
 #include "options/option_table.h"
 
 extern u8 Pool_class80_records[];
 extern s32 Pool_class80_in_use[];
 extern s32 Pool_class80_pending[];
+extern u8 Game_work[];
 
 enum {
     SLOTS = 64,
@@ -39,7 +43,8 @@ enum {
     WAITING = 2,      /* the states: Stage_pickup_wait and Stage_pickup_blink (Stage_pickup_handlers) */
     BLINKING = 3,
     REST = 0x96,      /* the wait's passes, as Stage_pickup_move sets them */
-    BLINK_MOST = 37   /* the longest blink: 0x1E + (rand() & 7) */
+    BLINK_LEAST = 30, /* the blink's countdown: 0x1E + (rand() & 7) */
+    BLINK_MOST = 37
 };
 
 /* A slot's drop: in its first wait, in its second one, or blinking twice as long. */
@@ -90,7 +95,7 @@ static int time_left(int slot) {
     if (!used(slot) || pending(slot) || rec[0] == 0 || rec[2] != DROP_ID) return -1; /* PS1-layout: the flag byte +0 and the id byte +2 */
     if (rec[STATE] == BLINKING && phase[slot] == LONG_BLINK) return rec[TIMER];
     if (rec[STATE] == BLINKING && phase[slot] == SECOND) return 2 * rec[TIMER]; /* its second wait has just ended */
-    if (rec[STATE] == WAITING && phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_MOST) return 0x100 + rec[TIMER];
+    if (rec[STATE] == WAITING && phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_LEAST) return 0x100 + rec[TIMER];
     return -1;
 }
 
@@ -175,7 +180,10 @@ void pc_long_drops_pass(unsigned pass, unsigned vblanks) {
         trace.high_pass = pass;
     }
     if (drops == 0) return;
-    if (fprintf(trace.file, "pass %u vb %u use %u full %u gave %u drops %u:", pass, vblanks, use, trace.full, trace.gave, drops) < 0) trace.failed = 1;
+    if (fprintf(trace.file, "pass %u vb %u use %u full %u gave %u mode %u.%u scene %u drops %u:", pass, vblanks, use, trace.full, trace.gave,
+                Game_work[0], Game_work[1], Scene_work.active, drops) < 0) {
+        trace.failed = 1;
+    }
     for (int slot = 0; slot < SLOTS; slot++) {
         const u8 *rec = Pool_class80_records + slot * RECORD;
 

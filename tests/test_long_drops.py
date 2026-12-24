@@ -16,7 +16,7 @@ FLAGS = ["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude", "-f
          "-fno-inline", "-ffunction-sections", "-fdata-sections", "-O1"]
 FEATURE = "src/pc/features/long_drops.c"
 WAIT, BLINK = 150, range(30, 38)      # the original's
-ORIGINAL_END = WAIT + max(BLINK)      # passes after coming to rest by which the original has freed every drop
+ORIGINAL_END = WAIT + min(BLINK)      # passes after coming to rest from which the original can have freed a drop (the shortest blink)
 SEEDS = (1, 2, 3, 5, 8, 13, 21, 34)
 
 # name: (text of the feature to replace, replacement, the check that must fail)
@@ -28,7 +28,8 @@ MUTANTS = {
     "the option leaking into a developer run": ("    return pc_option(PC_OPT_LONG_DROPS);\n", "    return 1;\n", "life"),
     "the second wait one pass short": ("    rec[TIMER] = REST + 1; /* the step that follows leaves REST */", "    rec[TIMER] = REST;", "life"),
     "a slot's state kept from the drop before": ("    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;\n", "    (void)rec;\n", "reuse"),
-    "a drop gives way before its original time is over": ("phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_MOST)", "phase[slot] == SECOND)", "full"),
+    "a drop gives way before its original time is over": ("phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_LEAST)", "phase[slot] == SECOND)", "full"),
+    "a drop is kept past the original's shortest time (a slot the original had free)": ("rec[TIMER] <= REST - BLINK_LEAST)", "rec[TIMER] <= REST - BLINK_MOST)", "full"),
     "the newest drop gives way first": ("(best < 0 || left < least)", "(best < 0 || left > least)", "full"),
     "a drop that gave way leaves its record's head": ("    memset(rec + 2, 0, 0x12);\n", "", "full"),
     "the second wait calls rand()": ("    rec[TIMER] = REST + 1; /* the step that follows leaves REST */",
@@ -141,7 +142,7 @@ TAKE = r"take (?P<n>\d+) slot (?P<slot>\d+) was (?P<was>\w+) age (?P<age>-?\d+) 
 
 def check_full(exe):
     """A full pool. Off: a take gets nothing, as in the original. On: the drops whose original time is over (lying or blinking more
-    than 150 + 37 passes after they came to rest) give way, the blinking ones first and then the longest lying, and no other record
+    than 150 + 30 passes after they came to rest: the original's shortest time) give way, the blinking ones first and then the longest lying, and no other record
     is touched; when none is left a take gets nothing."""
     gave = younger = 0
     for seed in SEEDS:
@@ -151,7 +152,7 @@ def check_full(exe):
             assert drops and out[-1] == f"take {len(takes)} none", out[-3:]
             due = {d["slot"]: d for d in drops if d["state"] in (2, 3) and d["age"] >= ORIGINAL_END}
             if mode == "off":
-                assert not takes and not due, (seed, takes, due)
+                assert not takes, (seed, takes)
                 continue
             assert {t["slot"] for t in takes} == set(due) and len(takes) == len(due), (seed, takes, due)
             assert all(t["was"] == "drop" and t["clean"] == 1 and t["kept"] == 1 for t in takes), takes
@@ -188,7 +189,7 @@ def test_planted_fault(tmp_path, game_objects, name):
 # --- tools/pc/drop_trace.py ---
 
 def trace(*passes, closing="end passes 400 high 9 at 3 full 0 gave 0"):
-    return "".join(f"pass {n} vb {2 * n + n // 50} use 9 full 0 gave {gave} drops {len(items)}: {' '.join(items)}\n" for n, gave, items in passes) + (closing + "\n" if closing else "")
+    return "".join(f"pass {n} vb {2 * n + n // 50} use 9 full 0 gave {gave} mode 2.1 scene 0 drops {len(items)}: {' '.join(items)}\n" for n, gave, items in passes) + (closing + "\n" if closing else "")
 
 
 def a_life(wait, blink, countdown, start=10):
@@ -223,7 +224,7 @@ def test_drop_trace(tmp_path):
         "a blink that is not the game's countdown": (trace(*a_life(150, 34, 33)), off, "blinked 34 (countdown 33"),
         "the long wait with the option off": (trace(*a_life(300, 33, 33)), off, "lay 300"),
         "no closing line": (trace(*a_life(150, 33, 33), closing=None), off, "no closing line"),
-        "a line that does not parse": (trace(*a_life(150, 33, 33)).replace("pass 20 use", "pass 20 uses"), off, "unparsed"),
+        "a line that does not parse": (trace(*a_life(150, 33, 33)).replace("pass 20 vb", "pass 20 vbs"), off, "unparsed"),
         "a pass twice": (trace(*a_life(150, 33, 33)).replace("pass 21 ", "pass 20 "), off, "pass 20 after pass 20"),
         "fewer items than announced": (trace(*a_life(150, 33, 33)).replace("drops 1: 4:0:1:2:140:1", "drops 2: 4:0:1:2:140:1"), off, "2 drops announced"),
         "nothing to judge": (trace((10, 0, ["4:0:1:1:255:1"]), (11, 0, ["4:0:1:5:255:1"])), off, "nothing to judge"),
