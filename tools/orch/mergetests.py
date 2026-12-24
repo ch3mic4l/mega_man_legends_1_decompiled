@@ -127,6 +127,7 @@ SCANS = {
     "tests/test_redux_gtemat.py": ("src/pc/psyq/",),            # no *_table.h of library results in src/pc/psyq/
     "tests/test_release_check.py": ("config/pc_play_",),        # every config/pc_play_seg_*.press file has a milestone
     "tests/test_rename.py": ("src/",),                          # live src/**.c stems; a rename of the real main file in a tree copy
+    "tests/test_sink_wiring.py": ("src/pc/", "tests/"),         # drawing sites and C test programs that include other tests
 }
 DEFAULT_WORKERS = 8   # pytest-xdist workers per call (m7-parpytest1); MERGETESTS_WORKERS overrides, 0 = serial
 DEFAULT_MEMMAX = "16G"   # the cap of a call with workers; MERGETESTS_MEMMAX overrides, 0 or none = no cap

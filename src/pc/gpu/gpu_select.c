@@ -93,6 +93,7 @@ static struct {
     GpuSelectMode mode;
     int vk_started;
     int installed;          /* gpu_select_install was called */
+    int unseen;             /* gpu_select_set_unseen */
     int reported;           /* the exit report is registered */
     u32 every;
     int comparing;          /* shadow mode: this frame is compared */
@@ -923,6 +924,23 @@ static void sink_place(void) {
     }
 }
 
+/* the software GPU keeps the flag for both renderers; shadow mode compares full draws */
+static void unseen_place(void) {
+    gpu_soft_set_unseen(s.unseen && s.mode != GPU_SELECT_SHADOW);
+}
+
+void gpu_select_set_unseen(int on) {
+    if (s.unseen && !on) {
+        gpu_soft_frames_old();
+    }
+    s.unseen = on != 0;
+    unseen_place();
+}
+
+int gpu_select_picture_old(void) {
+    return gpu_soft_picture_old();
+}
+
 void gpu_select_set_packet_listener(GpuSelectPacketFn before, GpuSelectPacketFn after, void *user) {
     s.packet_before = before;
     s.packet_after = after;
@@ -999,6 +1017,7 @@ static void journal_replay(void) {
     gpu_soft_state_set(&journal_state);
     gpu_soft_set_quiet(1);
     gpu_soft_set_drawing(1);
+    gpu_soft_set_unseen(0);     /* the journal may begin before the run nobody sees: all of it is drawn (fall_back sets the flag again) */
     while (i < s.j_used) {
         u32 head = journal[i++], n = head & JOURNAL_COUNT;
 
@@ -1073,6 +1092,7 @@ static void fall_back(void) {
     stop_vulkan();
     sink_place();
     watch_place();
+    unseen_place();
 }
 
 static int failed(void) {
@@ -2009,6 +2029,7 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
         stop_vulkan();
         sink_place();
         watch_place();
+        unseen_place();
         return 0;
     }
     if (!s.vk_started) {
@@ -2058,6 +2079,7 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
     s.call_pos = ~0u;
     sink_place();
     watch_place();
+    unseen_place();
     if (!s.reported) {
         s.reported = 1;
         atexit(report_at_exit);

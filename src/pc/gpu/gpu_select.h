@@ -97,6 +97,16 @@ u32 gpu_select_gpuread(void);
  * VRAM brought up to date by this call (valid until the next call of this file). */
 const u16 *gpu_select_vram(void);
 
+/* Nobody sees the frame buffers from now on (Skip cutscene; 0: they are seen again). In GPU_SELECT_SOFT and GPU_SELECT_VULKAN a polygon,
+ * line or rectangle whose draw area lies in the frame buffers is then decoded and not drawn, by the one rule gpu_soft_unseen_at; all
+ * other input (uploads, copies, fills, reads, drawing elsewhere in VRAM) is carried out, and state and counters are as ever.
+ * GPU_SELECT_SHADOW draws everything: it compares full pictures. The flag outlives a reset, a change of mode and a fallback. */
+void gpu_select_set_unseen(int on);
+
+/* 1 while the display shows a frame buffer that was not cleared since the flag above went off: it holds a picture from before the run, or one
+ * drawn over it. */
+int gpu_select_picture_old(void);
+
 /* gpu_soft_vram_hash over gpu_select_vram() */
 u32 gpu_select_vram_hash(void);
 

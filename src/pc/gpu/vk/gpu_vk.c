@@ -20,6 +20,7 @@
 #include "gpu_vk.h"
 #include "../gpu_soft.h"
 
+#include "../gpu_soft.h"
 #include "vk_device.h"
 #include "gpu_vk_share.h"
 #include "dither.h"
@@ -563,6 +564,9 @@ static void tex_setup(Tex *t, u32 clut, int raw) {
     cl.y0 = (s32)t->clut_y;
     cl.x1 = (s32)(t->clut_x + clut_w);
     cl.y1 = (s32)(t->clut_y + 1u);
+    if (gpu_soft_unseen_at(g.area_x2)) {
+        return; /* put_primitive draws nothing that needs the copy */
+    }
     /* a source that wraps past the VRAM edge is rare: copy rather than work the wrapped pieces out */
     if (page.x1 > VRAM_W || page.y1 > VRAM_H || dirty_touch(page)
         || (depth < 2 && (cl.x1 > VRAM_W || dirty_touch(cl)))) {
@@ -632,7 +636,7 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     int reads = (t->mode & MODE_READS) != 0, folded = 0;
     u32 i;
 
-    if (g.failed || rect_empty(a)) {
+    if (g.failed || rect_empty(a) || gpu_soft_unseen_at(g.area_x2)) {
         return;
     }
     box.x0 = box.x1 = v[0].x;
