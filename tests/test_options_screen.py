@@ -142,10 +142,29 @@ def test_turning_the_pages_leaves_them_alone(title):
     assert {s["page"] for s in runs["triangle-on"].screens} == {"0", "1"}       # L1 and R1 turn no page
 
 
+def bar_fits(margin):
+    """The centred one-pixel bar needs a pixel of clearance at each side."""
+    return (margin - 1) / 2 >= 1
+
+
+def test_the_eleventh_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in_the_window(game, tmp_path):
+    downs = [f"cd:9+{700 + 40 * i} DOWN,4" for i in range(10)]
+    run = play(game, tmp_path / "eleven", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")})
+    rows = [s["row"] for s in run.screens if s["page"] == "2"]
+    assert len(rows) == len(set(rows)) == 11, rows                              # every row of the page, the eleventh too
+    assert [s for s in run.screens if s["page"] == "2"][-1]["shown"] == "1"
+    under = [int(u["items"]) for u in run.under if u["page"] == "2"]
+    assert len(under) == 11 and all(0 < n < 64 for n in under), under            # drawn on each row; nothing left out of the list (64 items)
+    slots = [dict(part.split("=") for part in line.split()[2:]) for line in run.text.splitlines() if line.startswith("slot ")]
+    lists = {int(slot["margin"].split(",")[0]) + 1 for slot in slots if slot["cells"] == "22,9"}     # the list window: 22 x 9 cells
+    assert len(lists) == 1 and bar_fits(*lists), slots
+    assert not bar_fits(2)
+
+
 def test_a_changed_row_is_kept_in_the_config(title):
     runs, base = title
     assert options(base / "leave-off") == options(base / "five-on") == []
-    assert any(s["page"] == "3" and s["row"] == "19" for s in runs["fast"].screens)
+    assert any(s["page"] == "3" and s["row"] == "21" for s in runs["fast"].screens)
     assert options(base / "fast") == options(base / "quit") == ["game.fast_loading=on"]
     assert runs["quit"].screens[-1]["page"] == "3"
     assert runs["fast"].screens[-1]["shown"] == "0" and runs["fast"].screens[-1]["page"] == "0"

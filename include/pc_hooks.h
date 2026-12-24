@@ -49,6 +49,14 @@ void pc_hook_save_spawn(const void *request);
 void pc_hook_save_modal(void);
 void pc_hook_save_pack(unsigned char *image);
 
+extern int pc_precise_enabled;
+void pc_precise_copy(const void *dst, const void *src);
+void pc_precise_splice(const void *packet);
+void pc_precise_reflect(const void *packet, const void *centre);
+#define pc_hook_precise_copy(dst, src) ((void)(pc_precise_enabled && (pc_precise_copy(dst, src), 1)))
+#define pc_hook_precise_splice(p) ((void)(pc_precise_enabled && (pc_precise_splice(p), 1)))
+#define pc_hook_precise_reflect(p, c) ((void)(pc_precise_enabled && (pc_precise_reflect(p, c), 1)))
+
 void pc_mash_text_enable(int on);
 void pc_hook_mash_input(unsigned held, unsigned edge);
 typedef struct { unsigned remaining; int printing; } PcMashPass;

@@ -52,7 +52,7 @@ def test_glyphs(tmp_path):
                     "-Iinclude", "-Isrc/pc",
                     "-Isrc/pc/runtime", "-Isrc/pc/sdl", "-Isrc/pc/gpu", f"-I{install}/include",
                     "tests/pc_glyphs.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c",
-                    "src/pc/gpu/vk/vk_backend.c", "src/pc/features/glyphs.c",
+                    "src/pc/gpu/vk/vk_backend.c", "src/pc/gpu/vk/framelist.c", "src/pc/features/glyphs.c",
                     "src/pc/features/options/option_table.c",
                     "src/pc/features/input/glyph_input.c", "src/pc/features/input/input.c",
                     "src/pc/sdl/pad_sdl.c", "-o", exe, *shlex.split(libs)], check=True)
