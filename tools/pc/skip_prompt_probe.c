@@ -354,7 +354,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (began != 0 && over == 0 && !D_800C4C48[0]) over = pc_clock_vblanks();
     if (began != 0 && (t >= strtoul(text("PROMPT_END", "4000000000"), NULL, 10) ||
                        (over != 0 && pc_clock_vblanks() - over >= strtoul(text("PROMPT_AFTER", "4000000000"), NULL, 10)))) {
-        fclose(trace);
+        trace_ends();               /* _Exit runs no atexit handler */
         fflush(stdout);
         _Exit(0);
     }
