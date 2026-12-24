@@ -643,6 +643,47 @@ def test_a_changed_rule_of_the_held_commands_is_found_in_its_own_run(switch_muta
     assert any(pr.startswith(f"{run_name}: ") for pr in problems), problems
 
 
+# ---- m7-shadowscope20a: the case `hunt` (the twin test of the verdict) ---------------------------------------------------------
+# The nine kinds of command the case draws from, written from case_hunt's list (tests/pc_gpuselect.c), not from a run.
+HUNT_KINDS = ["20h", "60h", "40h", "30h", "64h", "24h", "22h", "48h", "50h"]
+HUNT_SEEDS = 240
+
+
+def hunt_result(out):
+    """(seeds, clean_inside, called_inside, {kind: (first, behind)}) of the case's lines; an AssertionError when a line is missing
+    or there twice."""
+    last = re.findall(r"^gpuselect: hunt: seeds=(\d+) clean_inside=(\d+) wrong_pixel_called_inside=(\d+)$", out, re.M)
+    kinds = re.findall(r"^gpuselect: hunt: kind (\w+): wrong pixel in its box (\d+) times as the call's first command, (\d+) times "
+                       r"behind another$", out, re.M)
+    assert len(last) == 1 and [k for k, _, _ in kinds] == HUNT_KINDS, out[-3000:]
+    return (*map(int, last[0]), {k: (int(a), int(b)) for k, a, b in kinds})
+
+
+@vulkan
+def test_one_wrong_pixel_in_a_random_call_is_never_called_inside_the_tolerance(program):
+    p = run(program, "hunt")
+    seeds, clean, called, kinds = hunt_result(p.stdout)
+    assert seeds == HUNT_SEEDS and called == 0 and "hunt: seed " not in p.stdout, p.stdout
+    # the test looked: every seed put its pixel in some command's box, each kind both at the head of a call and behind another
+    # command, and at least half the calls were inside the tolerance before the pixel (a call that is outside anyway proves nothing)
+    assert sum(a + b for a, b in kinds.values()) == HUNT_SEEDS, kinds
+    assert all(a >= 5 and b >= 5 for a, b in kinds.values()), kinds
+    assert clean >= HUNT_SEEDS // 2, clean
+
+
+@vulkan
+@pytest.mark.parametrize("name", [
+    "far-not-counted",              # a far pixel of an interpolated polygon passes inside the class's share
+    "not-judged-called-fine",       # a call that cannot be drawn again one command at a time
+    "kind-not-judged",              # the form before m7-sinkmerge20afix1: three kinds booked as a known gap
+])
+def test_a_switch_that_lets_a_wrong_pixel_pass_is_found_by_the_hunt(switch_mutant, name):
+    p = run(switch_mutant(name), "hunt", check=False)
+    seeds, _, called, _ = hunt_result(p.stdout)
+    first = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: hunt: seed ")]
+    assert p.returncode == 1 and seeds == HUNT_SEEDS and called >= 1 and len(first) == 1 and "PASS" not in p.stdout, p.stdout[-3000:]
+
+
 @vulkan
 def test_the_first_command_without_a_pixel_of_a_class_is_printed_once_with_its_words(program):
     p = run(program, "feats")

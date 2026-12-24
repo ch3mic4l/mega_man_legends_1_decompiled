@@ -41,6 +41,12 @@
  *               upload), a dithered line, a read (named, never compared), a feature of a call's second command, and a feature
  *               met only in a frame that is not compared (seen, no verdict); a line behind another command of its call (held
  *               by the compared call: judged) and a line with no pixel in the drawing area (seen, never judged)
+ *   hunt        (m7-shadowscope20a) the twin test of the verdict, on HUNT_SEEDS random calls of one to three commands of nine
+ *               kinds (flat, Gouraud, textured and semi-transparent polygons, rectangles, lines, a polyline, a shaded line)
+ *               under a random draw mode (dithering, the four semi-transparency modes, a texture window): the call drawn
+ *               clean, then again with one pixel of the Vulkan VRAM made wrong inside the box of one of its commands (a wrong
+ *               mask bit or a wrong colour kept by the mask check). The second report must never say `inside the tolerance`,
+ *               wherever the command stands in its call; the first seed that does is printed with its call
  *   listener-soft, glyphs-soft
  *               (any build) the parts of the two cases above that need no Vulkan driver
  *   carry       the state crosses a change of mode: a textured polygon's own texture page and blend mode (set after the last
@@ -2499,6 +2505,135 @@ static void case_feats(void) {
     to_mode(GPU_SELECT_SOFT, 0);
 }
 
+/* ---- hunt (m7-shadowscope20a): one wrong pixel is never called equal, on random calls ------------------------------------------ */
+
+enum { HUNT_KINDS = 9, HUNT_SEEDS = 240, HUNT_MOST = 3 };
+static const char *const hunt_name[HUNT_KINDS] = {"20h", "60h", "40h", "30h", "64h", "24h", "22h", "48h", "50h"};
+
+/* one random command of kind `k` written at `w`, the box of its corners to `box` (x, y, w, h); returns its words */
+static u32 hunt_command(u32 k, u32 *w, u32 *box) {
+    u32 x = rnd() % 400u, y = rnd() % 180u, a = 8u + rnd() % 52u, b = 8u + rnd() % 52u, c = rnd() & 0xFFFFFFu;
+
+    box[0] = x;
+    box[1] = y;
+    box[2] = a;
+    box[3] = b;
+    switch (k) {
+    case 0:
+    case 6:
+        w[0] = CMD(k == 0 ? 0x20 : 0x22, c);
+        w[1] = XY(x, y);
+        w[2] = XY(x + a, y);
+        w[3] = XY(x, y + b);
+        return 4;
+    case 1:
+        w[0] = CMD(0x60, c);
+        w[1] = XY(x, y);
+        w[2] = XY(a, b);
+        return 3;
+    case 2:
+        w[0] = CMD(0x40, c);
+        w[1] = XY(x, y);
+        w[2] = XY(x + a - 1u, y + b - 1u);
+        return 3;
+    case 3:
+        w[0] = CMD(0x30, c);
+        w[1] = XY(x, y);
+        w[2] = rnd() & 0xFFFFFFu;
+        w[3] = XY(x + a, y);
+        w[4] = rnd() & 0xFFFFFFu;
+        w[5] = XY(x, y + b);
+        return 6;
+    case 4:
+        w[0] = CMD(0x64, 0x808080);
+        w[1] = XY(x, y);
+        w[2] = UV(0, 0, 0);
+        w[3] = XY(a, b);
+        return 4;
+    case 5:
+        w[0] = CMD(0x24, 0x808080);
+        w[1] = XY(x, y);
+        w[2] = UV(0, 0, 0);
+        w[3] = XY(x + a, y);
+        w[4] = UV(a, 0, 0x010A);
+        w[5] = XY(x, y + b);
+        w[6] = UV(0, b, 0);
+        return 7;
+    case 7:
+        w[0] = CMD(0x48, c);
+        w[1] = XY(x, y);
+        w[2] = XY(x + a - 1u, y);
+        w[3] = XY(x + a - 1u, y + b - 1u);
+        w[4] = 0x55555555u;
+        return 5;
+    default:
+        w[0] = CMD(0x50, c);
+        w[1] = XY(x, y);
+        w[2] = rnd() & 0xFFFFFFu;
+        w[3] = XY(x + a - 1u, y + b - 1u);
+        return 4;
+    }
+}
+
+/* The definition under test: a call with one wrong pixel of the Vulkan VRAM inside the box of one of its commands never ends
+ * `inside the tolerance`, whatever the command's kind, its place in the call and the draw mode. The wrong pixel is one the second
+ * draw cannot put right: the mask check is on for it, and the pixel carries the mask bit on the Vulkan side only (with the
+ * software GPU's own colour, or with an arbitrary one). */
+static void case_hunt(void) {
+    FILE *quiet = fopen("/dev/null", "w");
+    u32 seed, clean_inside = 0, called_inside = 0, at_head[HUNT_KINDS] = {0}, behind[HUNT_KINDS] = {0}, k;
+
+    CHECK(quiet != NULL);
+    for (seed = 1; seed <= HUNT_SEEDS; seed++) {
+        u32 call[HUNT_MOST * 8], boxes[HUNT_MOST][4], kinds[HUNT_MOST], pre[2], n_pre = 1, n = 0, count, i, j, px, py;
+        u16 soft, wrong;
+
+        rnd_state = 0x9E3779B9u * seed;
+        pre[0] = 0xE1000000u | 0x0400u | 0x010Au | (rnd() % 2u) * 0x0200u | (rnd() % 4u) << 5;
+        if (rnd() % 3u == 0) {
+            pre[n_pre++] = 0xE2000000u | 0x00421u;
+        }
+        count = 1u + rnd() % HUNT_MOST;
+        for (i = 0; i < count; i++) {
+            kinds[i] = rnd() % HUNT_KINDS;
+            n += hunt_command(kinds[i], call + n, boxes[i]);
+        }
+        scope_begin(pre, n_pre);
+        (void)gpu_select_gp0(call, n);
+        clean_inside += gpu_select_report(quiet) == 0;
+        j = rnd() % count;
+        px = boxes[j][0] + rnd() % boxes[j][2];
+        py = boxes[j][1] + rnd() % boxes[j][3];
+        soft = gpu_soft_vram()[py * 1024u + px];
+        CHECK((soft & 0x8000u) == 0);
+        wrong = (rnd() & 1u) != 0 ? 0xFC1Fu : (u16)(soft | 0x8000u);
+        CHECK(vkback_write(px, py, 1, 1, &wrong) == 1);
+        GP0(0xE6000002u);
+        (void)gpu_select_gp0(call, n);
+        GP0(0xE6000000u);
+        (j == 0 ? at_head : behind)[kinds[j]]++;
+        if (gpu_select_report(quiet) == 0) {
+            if (called_inside++ == 0) {
+                printf("gpuselect: hunt: seed %u: a wrong pixel 0x%04X at (%u, %u), in the box of command %u of %u (%s), was called "
+                       "inside the tolerance; draw mode %08X, %u word(s) before the call; the call:", seed, wrong, px, py, j + 1u,
+                       count, hunt_name[kinds[j]], pre[0], n_pre);
+                for (i = 0; i < n; i++) {
+                    printf(" %08X", call[i]);
+                }
+                printf("\n");
+            }
+        }
+        to_mode(GPU_SELECT_SOFT, 0);
+    }
+    for (k = 0; k < HUNT_KINDS; k++) {
+        printf("gpuselect: hunt: kind %s: wrong pixel in its box %u times as the call's first command, %u times behind another\n",
+               hunt_name[k], at_head[k], behind[k]);
+    }
+    printf("gpuselect: hunt: seeds=%u clean_inside=%u wrong_pixel_called_inside=%u\n", (u32)HUNT_SEEDS, clean_inside, called_inside);
+    CHECK(fclose(quiet) == 0);
+    CHECK(called_inside == 0);
+}
+
 /* ---- listener: the packet listener and the hold (finding 1) ------------------------------------------------------------------- */
 
 static u32 heard_before, heard_after, heard_bad;
@@ -3523,7 +3658,7 @@ int main(int argc, char **argv) {
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
                  {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
-                 {"rects", case_rects}, {"feats", case_feats}};
+                 {"rects", case_rects}, {"feats", case_feats}, {"hunt", case_hunt}};
     size_t i;
 
     if (argc == 3 && strcmp(argv[1], "control") == 0) {
