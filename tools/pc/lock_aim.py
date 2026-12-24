@@ -462,7 +462,8 @@ def shown(name, rows):
         raise ValueError(f"pages: START showed its steps {steps} only")
     if name == "shop" and not steps:
         raise ValueError("shop: START was never open")
-    print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}" + (f", START steps {steps}" if steps else ""))
+    print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}" + (f", START steps {steps}" if steps else "")
+          + "".join(f", list {op:#x} in {sum(p['choice'] == op for p in rows)} passes" for op in sorted({p["choice"] for p in rows} - {0})))
 
 
 def faults(folder):

@@ -60,12 +60,13 @@ s32 __wrap_Camera_get_shot_pitch(void) {
     return pitch;
 }
 
-/* The text command a list of answers waits in (Moji_cmd_97_choice_select and its two siblings), 0: none is up. */
+/* The text command a list of answers waits in, 0: none is up. Moji_cmd_97_choice_select (three opcodes) serves the shops, Moji_cmd_D9_choice_answer and
+ * Moji_cmd_DC_list_choice_answer the talks of the scenes (pc_skip_waits lists them too). */
 static int choice_op(void) {
     for (int i = 0; i < 5; i++) {
         int op = Moji_work[i].flags >> 31 && Moji_work[i].w6C != 0 ? *PS1_P(u8, Moji_work[i].w6C) : 0;
 
-        if (op == 0x97 || op == 0xE8 || op == 0xEA) return op;
+        if (op == 0x97 || op == 0xE8 || op == 0xEA || op == 0xD9 || op == 0xDC) return op;
     }
     return 0;
 }
