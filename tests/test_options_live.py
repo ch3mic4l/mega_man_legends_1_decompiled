@@ -13,7 +13,8 @@ import pytest
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, build_game
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
-WRAPS = ["pc_hook_frame", "pc_video_open_player", "pc_video_set_overlay", "pc_input_set_screen", "SDL_RenderPresent"]
+WRAPS = ["pc_hook_frame", "pc_video_open_player", "pc_video_set_overlay", "pc_input_set_screen", "SDL_RenderPresent",
+         "pc_video_present", "vkback_set_scale", "vkback_start"]
 WORKERS = min(8, len(os.sched_getaffinity(0)))
 
 
@@ -28,16 +29,16 @@ class Live:
         self.marks = {m[1]: dict(re.findall(r"(\w+)=(\[.*?\]|\S+)", m[2])) for m in re.finditer(r"^mark (\S+) (.*)$", text, re.M)}
 
 
-def play(game, home, script, *options, shots=None):
+def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900):
     """The player's program in a home folder of its own, which the next run may take over."""
     home.mkdir(parents=True, exist_ok=True)
-    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script}
+    env = {**driver, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script}
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
     p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
                         "--trace-state", *options], cwd=ROOT,
-                       env=env, capture_output=True, text=True, timeout=900)
+                       env=env, capture_output=True, text=True, timeout=timeout)
     return Live(p.stdout, p.stderr, p.returncode)
 
 
@@ -59,7 +60,7 @@ TEXT = "free~Z text~Up =text @8~A:140 =read "        # the first door, and the b
 
 def saved(home):
     """The option rows of the settings file."""
-    return dict(re.findall(r"^((?:game|controls)\.\w+)\s*=\s*(\S+)", next((home / "config").rglob("config-2.0.ini")).read_text(), re.M))
+    return dict(re.findall(r"^((?:game|controls|graphics)\.\w+)\s*=\s*(\S+)", next((home / "config").rglob("config-2.0.ini")).read_text(), re.M))
 
 
 def walked(run, name):

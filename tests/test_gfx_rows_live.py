@@ -1,0 +1,249 @@
+"""The rows Renderer and Resolution in the running game, by a player at the keyboard (tests/pc_options_live.c): `make pc-vk-gfxrows-test`, which
+builds the game with the Vulkan renderer and sets MML_VK_TEST=1 (VK_SWDRIVER=1: the pinned CPU driver). Needs the disc.
+
+GFXROWS_SHOTS=DIR keeps the pictures of the Graphics page (game pictures: never commit them). MML_GFXROWS_BASE=PROGRAM is a pc_game of an earlier
+revision: the default game is compared with it."""
+import os
+from pathlib import Path
+import random
+import re
+import subprocess
+
+import pytest
+
+from test_gfx_rows import CRASHED, NEEDS, NO_DEVICE, SCALES, STOPPED, fitting
+from test_options_live import BUILD, DISC, NEW_GAME, build, ok, play, saved
+from test_option_table import names
+
+pytestmark = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1" or not (BUILD / "pc_game").is_file() or not DISC.is_file(),
+                                reason="run by make pc-vk-gfxrows-test, with the disc")
+
+OFFSCREEN = {**{k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT")},
+             "SDL_VIDEO_DRIVER": "offscreen", "SDL_RENDER_DRIVER": "software", "SDL_FRAMEBUFFER_ACCELERATION": "0"}
+TITLE_PAGE = "title~Return .30 Down Down Z ?options .30 2 .10 2 .20 "          # the Graphics page, on Display
+START_PAGE = "menu~Return .20 Up Up Up .10 Z ?options .30 2 .10 2 .20 "
+VALUES = [*SCALES, "display"]
+WALK = "free~Z play~Right,Z .20 "
+
+
+@pytest.fixture(scope="module")
+def game(tmp_path_factory):
+    return build(tmp_path_factory.mktemp("gfxlive"))
+
+
+def go(game, home, script, *options, env={}, code=0, **more):
+    run = play(game, home, script, *options, driver={**OFFSCREEN, **env}, timeout=3000, **more)
+    assert run.code == code, (run.code, run.text[-900:], run.errors[-1500:])
+    return run
+
+
+def settings(home, *rows, text=None):
+    path = home / "config/mml-pc/config-2.0.ini"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text if text is not None else "\n".join(["[options]", *rows, ""]))
+    return path
+
+
+def said(mark):
+    return mark["overlay"].replace("|", " ")
+
+
+def window(mark):
+    return tuple(map(int, mark["window"].split("x")))
+
+
+def fits(mark):
+    """The scale `display` must have in this window with the 4:3 fit: the picture is the largest 4:3 rectangle in it."""
+    w, h = window(mark)
+    return fitting(min(w, h * 4 // 3), min(h, w * 3 // 4))
+
+
+def on_vulkan(run):
+    return "pc_game: renderer=vulkan (" in run.errors and "using the original renderer" not in run.errors
+
+
+def test_a_player_turns_it_on_from_a_fresh_settings_file(game, tmp_path):
+    a = go(game, tmp_path, f"{TITLE_PAGE}Down =before Right .20 =chosen Down Right .20 =greyed S ?title .20 =title")
+    m = a.marks
+    assert "renderer=vulkan" not in a.errors and "Vulkan" not in a.errors
+    assert [m[k]["renderer"] for k in ("before", "chosen", "greyed")] == ["0/0", "0/1", "0/1"] and {v["scale"] for v in m.values()} == {"1"}
+    assert "Takes effect when the game is started again." in said(m["chosen"]) and NEEDS in said(m["greyed"]) and m["greyed"]["resolution"] == "0/0"
+    rows = saved(tmp_path)
+    assert rows["graphics.renderer"] == "high" and "graphics.resolution" not in rows
+
+    steps = " ".join(f"Right .20 =v{i}" for i in range(1, len(VALUES)))
+    b = go(game, tmp_path, f"{TITLE_PAGE}Down Down .10 =v0 {steps} S ?title .20 =title")
+    assert on_vulkan(b)
+    for i, name in enumerate(VALUES):
+        mark = b.marks[f"v{i}"]
+        assert mark["renderer"] == "1/1" and mark["resolution"] == f"{i}/{i}" and int(mark["scale"]) == (SCALES.get(name) or fits(mark)), (name, mark)
+    assert saved(tmp_path)["graphics.resolution"] == "display" and b.marks["title"]["scale"] == str(fits(b.marks["title"]))
+    c = go(game, tmp_path, "?title .20 =title")
+    assert on_vulkan(c) and c.marks["title"]["resolution"] == "6/6" and c.marks["title"]["scale"] == b.marks["title"]["scale"]
+    assert not list(tmp_path.rglob("*.renderer-start"))
+
+
+def test_an_old_settings_file_is_the_original_game_and_stays_as_it_is(game, tmp_path):
+    text = "# mine\n[game]\nscale=2\n\n[options]\ngame.play_timer=on\n"
+    path = settings(tmp_path, text=text)
+    run = go(game, tmp_path, f"{TITLE_PAGE}Down =r Down =s S ?title .20")
+    assert run.marks["r"]["renderer"] == "0/0" and NEEDS in said(run.marks["s"]) and path.read_text() == text and "ulkan" not in run.errors
+
+
+def test_the_scale_changes_in_play_in_start_and_in_a_scene(game, tmp_path):
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=display")
+    sizes = [(1280, 960), (320, 240), (1000, 500), (641, 481)]
+    scene = " ".join(f"*size:{w},{h} .6 =s{i}" for i, (w, h) in enumerate(sizes))
+    run = go(game, tmp_path, f"{NEW_GAME}?scene .60 {scene} {WALK}*size:960,720 .6 =play {START_PAGE}Down Down .10 =page Left .20 =eight Left Left .20 =four "
+             "S ?menu .20 =menu play~Return .30 =after .60 =later *size:640,480 .6 =fixed")
+    m = run.marks
+    assert on_vulkan(run)
+    for i, size in enumerate(sizes):
+        assert window(m[f"s{i}"]) == size and int(m[f"s{i}"]["scale"]) == fits(m[f"s{i}"]) and m[f"s{i}"]["main"] == "3", m[f"s{i}"]
+    assert [m[k]["scale"] for k in ("play", "page", "eight", "four", "menu", "after", "later", "fixed")] == ["3", "3", "8", "4", "4", "4", "4", "4"]
+    assert "Follows the window. Now 3x." in said(m["page"]) and saved(tmp_path)["graphics.resolution"] == "4x"
+
+
+def test_display_in_full_screen(game, tmp_path):
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=display")
+    run = go(game, tmp_path, "?title .20 =w0 F11 .20 =full F11 .20 =w1")
+    m = run.marks
+    assert window(m["full"]) != window(m["w0"]) == window(m["w1"]) and all(int(v["scale"]) == fits(v) for v in m.values()), m
+
+
+def test_too_little_graphics_memory(game, tmp_path):
+    settings(tmp_path, "graphics.renderer=high")
+    run = go(game, tmp_path, f"*room:3 {TITLE_PAGE}Down Down Right .10 =two Right Right Right Right .20 =eight S ?title .20 =title")
+    m = run.marks
+    assert (m["two"]["scale"], m["eight"]["scale"], m["eight"]["resolution"]) == ("2", "3", "5/5")
+    assert "Not enough graphics memory for 8x. Now 3x." in said(m["eight"]) and saved(tmp_path)["graphics.resolution"] == "8x"
+
+
+def test_the_device_is_lost_in_play(game, tmp_path):
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x")
+    run = go(game, tmp_path, f"{NEW_GAME}{WALK}=on *lose .30 =lost +Up .30 - =walked {START_PAGE}Down .20 =row Down .10 =scale S ?menu play~Return .20 =end")
+    m = run.marks
+    assert (m["on"]["renderer"], m["on"]["scale"], m["on"]["flicker"]) == ("1/1", "4", "1")
+    assert (m["lost"]["renderer"], m["lost"]["scale"], m["lost"]["flicker"]) == ("0/1", "1", "0")
+    assert (m["lost"]["x"], m["lost"]["z"]) != (m["walked"]["x"], m["walked"]["z"])
+    assert STOPPED in said(m["row"]) and NEEDS in said(m["scale"])
+    assert on_vulkan(go(game, tmp_path, "?title .20"))              # the next start tries it again
+
+
+NO_DRIVER = {"VK_ICD_FILENAMES": "/no-driver.json", "VK_DRIVER_FILES": "/no-driver.json"}
+
+
+def test_settings_from_a_machine_with_vulkan_on_one_without(game, tmp_path):
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x", "graphics.upscaler=fsr1")
+    run = go(game, tmp_path, f"{NEW_GAME}{WALK}=play {START_PAGE}Down .20 =row Left .20 =back S ?menu play~Return .20 =end", env=NO_DRIVER)
+    m = run.marks
+    assert run.errors.count("Vulkan cannot start") == 1 and m["play"]["renderer"] == "0/1" and m["play"]["scale"] == "1" and m["play"]["fsr"] == "1"
+    assert NO_DEVICE in said(m["row"]) and m["back"]["renderer"] == "0/0" and saved(tmp_path)["graphics.renderer"] == "original"
+    again = go(game, tmp_path, "?title .20 =title", env=NO_DRIVER)
+    assert "Vulkan" not in again.errors and saved(tmp_path)["graphics.resolution"] == "4x"
+
+
+def test_a_driver_that_takes_the_game_down(game, tmp_path):
+    settings(tmp_path, "graphics.renderer=high")
+    crash = {"LIVE_CRASH": "1"}
+    go(game, tmp_path, "?title .20", env=crash, code=-9)
+    for _ in range(2):
+        run = go(game, tmp_path, f"{TITLE_PAGE}Down .20 =row S ?title .20", env=crash)
+        assert run.marks["row"]["renderer"] == "0/1" and CRASHED in said(run.marks["row"])
+    go(game, tmp_path, f"{TITLE_PAGE}Down Left Right .20 S ?title .20", env=crash)
+    assert on_vulkan(go(game, tmp_path, "?title .90"))              # chosen again: tried again
+
+
+def test_the_command_line_wins_and_is_not_saved(game, tmp_path):
+    path = settings(tmp_path, "graphics.renderer=high", "graphics.resolution=8x")
+    text = path.read_text()
+    run = go(game, tmp_path, f"?title =title {TITLE_PAGE}Down .20 =row S ?title .20", "--renderer", "original")
+    assert "ulkan" not in run.errors and run.marks["row"]["renderer"] == "0/1" and run.marks["title"]["scale"] == "1"
+    run = go(game, tmp_path, f"?title .20 =title {TITLE_PAGE}Down Down .20 =row S ?title .20 =end", "--scale", "2")
+    assert on_vulkan(run) and {v["scale"] for v in run.marks.values()} == {"2"} and "This run was started with a fixed scale: 2x." in said(run.marks["row"])
+    assert path.read_text() == text
+    text = settings(tmp_path, "graphics.resolution=4x").read_text()
+    run = go(game, tmp_path, f"{TITLE_PAGE}.20 =page S ?title .20", "--renderer", "vulkan")
+    assert on_vulkan(run) and run.marks["page"]["renderer"] == "1/0" and run.marks["page"]["scale"] == "4" and path.read_text() == text
+
+
+def test_pictures_of_the_page(game, tmp_path):
+    """The page the player sees in each renderer; not black and not the same picture."""
+    shots = Path(os.environ.get("GFXROWS_SHOTS", tmp_path / "shots"))
+    for name, rows in (("original", []), ("high", ["graphics.renderer=high", "graphics.resolution=4x"])):
+        home = tmp_path / name
+        settings(home, *rows)
+        go(game, home, f"*size:1280,960 {TITLE_PAGE}Down Down .30 !graphics-{name}", shots=shots)
+    a, b = ((shots / f"graphics-{name}.png").read_bytes() for name in ("original", "high"))
+    assert len(a) > 5000 and len(b) > 5000 and a != b
+
+
+KEYS = "Up Down Left Right Z X S A Q W 1 2 Return".split()
+
+
+def random_player(seed, passes):
+    """Presses, chords and window sizes; START, the options pages and everything in them come up as they may."""
+    rng, out, used = random.Random(seed), [], 0
+    while used < passes:
+        kind = rng.random()
+        if kind < .04:
+            out.append(f"*size:{rng.randint(100, 1500)},{rng.randint(100, 1100)}")
+            used += 1
+        elif kind < .07:        # to the Graphics page the way a player goes, then some presses there
+            words = ["Return", ".30", "Up", "Up", "Up", "Z", ".30", "2", ".10", "2", ".10", "Down", "Down"]
+            words += [rng.choice(["Left", "Right", "Z", "Down", "Up"]) for _ in range(rng.randint(1, 8))] + ["S", ".20", "Return", ".30"]
+            out += words
+            used += 16 * len(words)
+        else:
+            held = rng.randint(1, 40) if rng.random() < .5 else 4
+            out.append(f"{'+'.join(rng.sample(KEYS, rng.choice([1, 1, 1, 2, 3])))}:{held}")
+            used += held + 3
+    return " ".join(out)
+
+
+PASS = re.compile(r"^pc_game: pass (\d+) ram=(\w+) scale=(\d)$", re.M)
+SEEDS = [int(s) for s in os.environ.get("GFXROWS_SEEDS", "1 2 3 4").split()]
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_the_renderer_and_its_scale_change_nothing_else(game, tmp_path, seed):
+    """THE DEFINITION: with the same input, the whole of the game's RAM is the same at the top of every pass of the frame loop, whatever the rows
+    Renderer and Resolution say, whatever is chosen in them on the way and whatever size the window has. No exception."""
+    passes = int(os.environ.get("GFXROWS_PASSES", "5000"))
+    script = f"{NEW_GAME}{random_player(seed, passes)}"
+    start = random.Random(seed).choice(VALUES)
+    runs = {}
+    for name, rows in (("original", []), ("high", ["graphics.renderer=high", f"graphics.resolution={start}"])):
+        settings(tmp_path / name, *rows)
+        runs[name] = go(game, tmp_path / name, script, "--trace-passes")
+    a, b = (PASS.findall(runs[name].text) for name in ("original", "high"))
+    first = next((x[0] for x, y in zip(a, b) if x[:2] != y[:2]), None)
+    assert first is None and len(a) == len(b) > passes, f"first differing pass {first}; {len(a)} and {len(b)} passes"
+    assert on_vulkan(runs["high"]) and {s for *_, s in a} == {"1"} and len({s for *_, s in b}) > 1, "no change of scale on the way"
+    print(f"seed {seed}: {len(a)} passes equal, scales {sorted({s for *_, s in b})}, from {start}")
+
+
+@pytest.mark.skipif("MML_GFXROWS_BASE" not in os.environ, reason="MML_GFXROWS_BASE=PROGRAM of the start revision")
+def test_the_default_game_is_the_one_before(tmp_path):
+    """A player who chose nothing: memory at every pass, the pictures and the settings file, against the program of the start revision."""
+    got = {}
+    for name, program in (("before", os.environ["MML_GFXROWS_BASE"]), ("now", BUILD / "pc_game")):
+        home = tmp_path / name
+        settings(home, "game.play_timer=on")
+        dumps = [word for v in range(300, 4200, 150) for word in ("--dump-frame", str(v), str(home / f"{v}.png"))]
+        presses = [w for at, b in ((400, "START"), (700, "START"), *((900 + 60 * i, "CROSS") for i in range(50))) for w in ("--press", f"cd:9+{at}", b)]
+        p = subprocess.run([str(program), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--trace-passes", "--frames", "2600", *presses,
+                            *dumps], env={**OFFSCREEN, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")},
+                           capture_output=True, text=True, timeout=3000)
+        assert p.returncode == 0, p.stderr[-1500:]
+        got[name] = (PASS.findall(p.stdout), {f.name: f.read_bytes() for f in sorted(home.glob("*.png"))},
+                     {str(f.relative_to(home)): f.read_bytes() for f in home.rglob("*") if f.is_file() and f.suffix != ".png"}, p.stderr)
+    before, now = got["before"], got["now"]
+    first = next((x[0] for x, y in zip(before[0], now[0]) if x != y), None)
+    assert first is None and len(before[0]) == len(now[0]) > 2000, first
+    assert len(before[1]) > 10 and before[1:] == now[1:]
+    print(f"{len(now[0])} passes, {len(now[1])} pictures, files {sorted(now[2])}")
+
+
+def test_the_names_used_here_are_the_tables():
+    assert VALUES == names("graphics.resolution")

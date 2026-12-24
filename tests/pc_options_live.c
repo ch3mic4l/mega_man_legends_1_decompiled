@@ -12,8 +12,13 @@
  *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
+ *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
+ *     *lose       the graphics device fails
+ * With LIVE_CRASH set the graphics driver takes the program down when it is started.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/option_table.h"
+#include "../features/renderer_opt.h"
+#include "../gpu/vk/vk_backend.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
 #include "clock.h"
@@ -27,6 +32,7 @@
 #include "video.h"
 #include <SDL3/SDL.h>
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,12 +45,13 @@ extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
 extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor */
 
-static char *words[400];
+static char *words[6000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
-static char shot[64], overlay[512];
+static char shot[64], overlay[2048];
 static PcInputScreen owner;
+static u32 room = 8;
 
 static int window_up(void) {
     int i;
@@ -181,14 +188,21 @@ static void say(const char *kind, const char *name) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     char options[SDL_arraysize(ids) + 1];
     size_t i;
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    int w = 0, h = 0;
+
+    if (windows != NULL && windows[0] != NULL) SDL_GetWindowSizeInPixels(windows[0], &w, &h);
+    SDL_free(windows);
 
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x overlay=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x renderer=%d/%d resolution=%d/%d scale=%d flicker=%d fsr=%d window=%dx%d overlay=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0), overlay);
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0),
+           pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
+           pc_render_scale_now(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, overlay);
     fflush(stdout);
 }
 
@@ -230,6 +244,22 @@ static int step(char *word) {
     if (strcmp(word, "*support") == 0) {
         if (Game_work[0] != 3) exit(8);
         Game_work[0x81] = 1; /* PS1-layout: the game record's request byte (support_at.c) */
+        return 1;
+    }
+    if (strncmp(word, "*size:", 6) == 0) {
+        SDL_Window **windows = SDL_GetWindows(NULL);
+        int w, h;
+
+        if (sscanf(word, "*size:%d,%d", &w, &h) != 2 || windows == NULL || windows[0] == NULL || !SDL_SetWindowSize(windows[0], w, h)) exit(8);
+        SDL_free(windows);
+        return 1;
+    }
+    if (strncmp(word, "*room:", 6) == 0) {
+        room = (u32)atoi(word + 6);
+        return 1;
+    }
+    if (strcmp(word, "*lose") == 0) {
+        vkback_inject_failure("the device was lost (test)");
         return 1;
     }
     if (strcmp(word, "*pad") == 0) {
@@ -352,6 +382,7 @@ void __wrap_pc_input_set_screen(PcInputScreen now) {
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n) {
     (void)pace;
+    if (getenv("LIVE_SHOTS") != NULL) pc_video_keep_shown(1);
     return __real_pc_video_open_player(scale, 0, config, fullscreen, err, n);
 }
 
@@ -367,14 +398,52 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
     __real_pc_video_set_overlay(v, o);
 }
 
+static void picture(const char *name, const u8 *rgb, u32 w, u32 h) {
+    char path[512];
+    FILE *f;
+
+    snprintf(path, sizeof(path), "%s/%s.png", getenv("LIVE_SHOTS"), name);
+    if ((f = fopen(path, "wb")) == NULL || pc_png_write_rgb(f, rgb, w, h) != 0) exit(9);
+    fclose(f);
+}
+
+/* The Vulkan presenter's window; the other one's is below. */
+int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+    int result = __real_pc_video_present(v, rgb, w, h, err, n);
+    u32 ww, wh, i;
+    const u8 *shown = shot[0] != '\0' ? pc_video_shown(v, &ww, &wh) : NULL;
+
+    if (shown != NULL) {
+        u8 *three = malloc((size_t)ww * wh * 3);
+
+        if (three == NULL) exit(9);
+        for (i = 0; i < ww * wh; i++) memcpy(three + i * 3, shown + i * 4, 3);
+        picture(shot, three, ww, wh);
+        free(three);
+        shot[0] = '\0';
+    }
+    return result;
+}
+
+int __real_vkback_set_scale(u32 scale, char *why, size_t why_size);
+int __wrap_vkback_set_scale(u32 scale, char *why, size_t why_size) {
+    return __real_vkback_set_scale(scale < room ? scale : room, why, why_size);
+}
+
+/* The driver takes the program down (LIVE_CRASH), as a broken one does. */
+int __real_vkback_start(u32 scale, char *why, size_t why_size);
+int __wrap_vkback_start(u32 scale, char *why, size_t why_size) {
+    if (getenv("LIVE_CRASH") != NULL) raise(SIGKILL);
+    return __real_vkback_start(scale, why, why_size);
+}
+
 bool __real_SDL_RenderPresent(SDL_Renderer *r);
 bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
     if (shot[0] != '\0') {
         const char *folder = getenv("LIVE_SHOTS");
         SDL_RendererLogicalPresentation mode;
         SDL_Surface *s, *rgb;
-        char path[512];
-        FILE *f;
         int w, h;
 
         SDL_GetRenderLogicalPresentation(r, &w, &h, &mode);
@@ -383,12 +452,8 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
         SDL_SetRenderLogicalPresentation(r, w, h, mode);
         rgb = s != NULL ? SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGB24) : NULL;
         if (rgb == NULL) exit(9);
-        if (folder != NULL) {
-            snprintf(path, sizeof(path), "%s/%s.png", folder, shot);
-            if ((f = fopen(path, "wb")) == NULL) exit(9);
-            if (rgb->pitch != rgb->w * 3 || pc_png_write_rgb(f, rgb->pixels, (u32)rgb->w, (u32)rgb->h) != 0) exit(9);
-            fclose(f);
-        }
+        if (rgb->pitch != rgb->w * 3) exit(9);
+        if (folder != NULL) picture(shot, rgb->pixels, (u32)rgb->w, (u32)rgb->h);
         SDL_DestroySurface(rgb);
         SDL_DestroySurface(s);
         shot[0] = '\0';
