@@ -2512,6 +2512,10 @@ used, its test says where the game has to be, not the mark.
 A value that is as the default on the test's machine is named under `same` in its entry (`button_pictures=auto`: no controller is connected).
 It then has to run as the default does, pictures too, and is printed as not covered where it differs. A drawing option that shows nothing beside one
 value of another option says so under `hidden` (`filter=linear` beside `upscaler=fsr1`): there the pictures have to be the same, everywhere else they may not.
+A drawing option may say under `seen` on which routes it is in the picture, and from which moment (the sight's colour, size and opacity on `look`, from the
+pass at which the hands first move the mouse): there the pictures have to be other ones than without it, and none before that moment. Under `pairs` it names
+the values that stand in the rows of several options (the sight's colour: `pink`, the last of the table; its opacity: `10`); every value still runs alone,
+and the others are printed as not covered beside other options.
 An option that changes play may name under `once` another option's value beside which some fields differ on one single pass where it is not used
 (`scheme=2.0` beside `skip_cutscenes=on`: OK is held for three seconds one pass later); a second pass or another field is a finding.
 What a press file cannot say, a route's `hands` do: a key held or tapped, the left mouse button, the mouse moved, the right stick (`config/pc_options_*.hands`,
@@ -2529,16 +2533,25 @@ with no other: only what the run itself shows is looked at (sanitizer lines, the
 
 **It does not see:**
 
-* the values inside a range (ends and default only), and three options that fail only together where no row holds all three;
-* whether a picture is the right one: only that a drawing option changes some picture, somewhere on the routes, also beside the others;
+* the values inside a range (ends and default only), the values an entry's `pairs` leaves out beside other options, and three options that fail only together where no row holds all three;
+* whether a picture is the right one: only that a drawing option changes some picture, somewhere on the routes or where its `seen` says, also beside the others;
+* what the sight of scheme 2.0 itself leaves in memory when it looks for the place a shot would hit (`src/pc/features/aim/crosshair.c`): the sight is
+  there with every colour, size and opacity and cannot be switched off beside the scheme, so no row is without it. That is the crosshair's own test (`tools/pc/crosshair_join.py`);
 * at the marks of an option that changes time, the rest of the memory (it holds the clocks): compared are the story flags, the stages' piece
   states, the player's and the game's records, the list of enemies and actors (kind, life, place, step) and the state line. Of the sound only
   whether anything is heard in the second before a mark, and what was dropped;
 * of an option that changes play, what its test does not look at; where a test takes the run without the option as its measure, a fault both share;
 * a connected controller's buttons and left stick (`hands` move only the right one), the graphics card (SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
 
-Tests: `tests/test_optionpairs.py`, with three wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, and two pairs
-that are right alone and wrong together (`--mutant alone`, `together`, `play`).
+**The rules need no program.** Every row of `option_table.c` with `.built = 1` that holds a value has an entry, and no entry is for anything else (one with
+`switch` may be for a row that is not built yet). `optionpairs.py` reads this from the table's source before it builds or runs anything, and the first test of
+`tests/test_optionpairs.py` does the same in the merge check, in well under a second: `option_checks.yaml: no entry for KEY, whose row in option_table.c is built: add ...`.
+A row it cannot read for sure (no `.built`, two, another word than `1`, `0` or `PC_OPTION_LATER`, not the ids of `option_table.h` in their order) stops it.
+
+Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
+`make pc-options-test PLANTED=1` runs, in the real game, four wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
+that are right alone and wrong together, and Fix flicker writing a byte of the game's memory (`--mutant alone`, `together`, `play`, `memory`); an entry that says the
+sight is seen on a route where no mouse aims; and the same rows with nothing planted, which pass.
 
 ## FSR 1
 
