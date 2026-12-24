@@ -358,11 +358,11 @@ static s32 test_solid(const Solid *s) {
     }
     const u8 *obj = PS1_P(u8, s->obj);
     u8 *work = WORK_REC;
-    memcpy(work + 0x14, Contact_queue_work, 0x78);
-    memcpy(work + 0x14, obj + 0x38, 6);
-    memcpy(work + 0x2C, obj + 0x38, 6);
-    memset(work + 0x44, 0, 6);
-    memset(work + 0x54, 0, 6);
+    memcpy(work + 0x14, Contact_queue_work, 0x78); /* PS1-layout */
+    memcpy(work + 0x14, obj + 0x38, 6); /* PS1-layout */
+    memcpy(work + 0x2C, obj + 0x38, 6); /* PS1-layout */
+    memset(work + 0x44, 0, 6); /* PS1-layout */
+    memset(work + 0x54, 0, 6); /* PS1-layout */
     for (int i = 0; i < 3; i++) {
         u32 fixed = (u32)AT16(obj, 0x38 + 2 * i) << 16;
         ATU32(work, 0x1C + 4 * i) = fixed;
@@ -416,15 +416,15 @@ int pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]) {
     if (has_solids && solid_count != 0) {
         u8 *shot = SHOT_REC;
         s32 fixed[3];
-        memcpy(shot + 0x14, point, 6);
-        memcpy(shot + 0x2C, previous, 6);
+        memcpy(shot + 0x14, point, 6); /* PS1-layout */
+        memcpy(shot + 0x2C, previous, 6); /* PS1-layout */
         for (int i = 0; i < 3; i++) {
             fixed[i] = AT32(shot, 0x1C + 4 * i) = (s32)((u32)pos[i] << 8);
             AT32(shot, 0x34 + 4 * i) = (s32)((u32)(s32)previous[i] << 16);
         }
         /* A target pushes the shot out as it stops it: the mark takes the point where they met, as at a wall. */
         if (solids_stop(previous)) return 1;
-        memcpy(point, shot + 0x14, 6);
+        memcpy(point, shot + 0x14, 6); /* PS1-layout */
         for (int i = 0; i < 3; i++) {
             if (AT32(shot, 0x1C + 4 * i) != fixed[i]) pos[i] = AT32(shot, 0x1C + 4 * i) >> 8;
         }
