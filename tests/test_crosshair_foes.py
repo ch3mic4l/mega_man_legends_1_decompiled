@@ -691,7 +691,8 @@ def test_no_row_of_any_stream_is_lost_doubled_broken_or_out_of_order(tag):
 
 
 @pytest.mark.parametrize("line, says", [("TOPSET 5 1 2 3 box 1 2 3 4 top 5", None), ("TOPSET 5 1 2 3 box 1 2 3 top 5", "broken TOPSET"), ("WHOLE 0 9 0 1 5 5", None), ("WHOLE 0 9 0 1 5", "broken WHOLE"),
-                                        ("SHOTS 5 1", "no known name"), ("pc_game: any words 5", None)])
+                                        ("SHOTS 5 1", "no row of a known name"), ("pc_game: any words 5", None), ("Mega Man Legends 2.0 build", None),
+                                        ("3a", "no row of a known name"), (" 5 1", "no row of a known name"), ("", "no row of a known name"), ("pc_gam", "no row of a known name")])
 def test_the_forms_of_the_other_rows(line, says):
     if says is None:
         return foes.formed([line])
@@ -707,6 +708,38 @@ def test_the_streams_of_routes_and_tops_are_counted_too():
             with pytest.raises(ValueError):
                 foes.whole(broken)
                 pytest.fail(f"accepted: {what}")
+
+
+@pytest.mark.parametrize("tag", STREAMS)
+def test_a_row_torn_in_two_is_refused_wherever_it_tears(tag):
+    # torn inside its last number, the first piece still has the row's form and its count of fields
+    for lines in LOGGED.values():
+        at = [n for n, x in enumerate(lines) if x.startswith(tag + " ")]
+        for n in {at[0], at[-1]} if at else ():
+            for cut in range(1, len(lines[n])):
+                with pytest.raises(ValueError):
+                    foes.launches(lines[:n] + [lines[n][:cut], lines[n][cut:]] + lines[n + 1:])
+                    pytest.fail(f"accepted: {lines[n]} torn at {cut}")
+
+
+def test_two_foes_of_a_pass_may_stand_in_either_order():
+    lines = list(LOGGED[1])
+    for n, x in enumerate(lines):   # another foe far off in each pass, after the first
+        f = x.split(" ")
+        if f[0] == "TABLE":
+            lines[n] += " " + ",".join(map(str, row(FOE | 8, 0x41, (3000, 0, 9000))))
+        elif f[0] == "MARK":
+            f[6] = str(int(f[6]) + 1)
+            lines[n] = " ".join(f)
+        elif f[0] == "FOE":
+            f[2], f[6:9] = "65", ["3000", "0", "9000"]
+            lines[n] = x + "\n" + " ".join(f)
+    lines = sealed([x for part in lines for x in ("END " + part.split()[1] if part.startswith("ROWS ") else part).split("\n")])
+    at = next(n for n, x in enumerate(lines) if x.startswith("FOE "))
+    turned = lines[:at] + [lines[at + 1], lines[at]] + lines[at + 2:]
+    assert turned != lines and [s["end"] for s in foes.launches(turned)] == [s["end"] for s in foes.launches(lines)]
+    with pytest.raises(ValueError, match="FOE"):   # the nearest that is refused: one of the two twice, the other gone
+        foes.launches(lines[:at] + [lines[at]] * 2 + lines[at + 2:])
 
 
 def test_the_order_inside_one_pass_is_free():

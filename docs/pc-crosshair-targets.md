@@ -35,7 +35,8 @@ charge the game keeps.
 
 The replay's probe ends each pass with a `ROWS` row: how many rows of each name it wrote since the last one, and their
 fields. A log is refused when a row is missing, doubled, not of its form or of an unknown name, or when a stream's
-passes go backwards; the order inside one pass is the game's and free. Where another stream says which rows there must
+passes go backwards; the order inside one pass is the game's and free. The only other lines a log may hold are the game's
+own (`pc_game: ...` and its title line): anything else is a piece of a torn row and refused. Where another stream says which rows there must
 be, the message names the shot, slot and pass: every step of a shot that steers has one `AIMS` row, `1 x y z` with a
 home and `0` without. A kept log without `ROWS` is of an older probe and a GAP. With `OLD` set by hand such a log is
 judged by what its rows prove of each other; weapons 1 and 8 are refused even then, for their steps without a home left no row.

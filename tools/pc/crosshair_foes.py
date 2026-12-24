@@ -1003,6 +1003,7 @@ FORMS = {tag: re.compile(form.replace("POINT", POINT).replace("INT", INT).replac
     "ANSWER": r"\d+ \d+ (-1|\d+ S POINT|\d+ POINT,POINT)", "FLOWN": r"\d+ \d+( POINT)+", "STOOD": r"\d+ \d+( POINT)+", "ASKED": r"\d+ \d+ POINT", "NUDGED": r"\d+ \d+( INT,POINT)*",
 }.items()}
 ANSWERS = ("ANSWER", "FLOWN", "STOOD", "ASKED", "NUDGED")   # run() adds them from the second replay, whose own ROWS counted them
+OTHERS = re.compile(r"pc_game: .*|Mega Man Legends \d.*")   # the game's own lines, which share the log; anything else is a piece of a row
 SLOTTED = ("SHOT", "SPARK", "TAKEN", "MODE", "LIFE", "AIMS", "TOUCH", "RESTS", "AHEAD", "AHEADNUDGED", "SOLIDHIT", "MAPHIT", *ANSWERS)   # pass and pool slot first
 
 
@@ -1022,8 +1023,8 @@ def formed(lines):
     for line in lines:
         tag, _, rest = line.partition(" ")
         if tag not in FORMS:
-            if re.fullmatch(r"[A-Z]+", tag):
-                raise ValueError(f"a row of no known name: {line[:80]}")
+            if not OTHERS.fullmatch(line):
+                raise ValueError(f"a line that is no row of a known name and none of the game's: {line[:80]!r}")
             continue
         if not FORMS[tag].fullmatch(rest):
             at = re.match(r"(\d+) (\d+)\b", rest) if tag in SLOTTED else None
@@ -1385,7 +1386,7 @@ def consistent(lines, passes, shots, live, marks, tables, masks, slot):
                 raise ValueError(f"pass {t}: {got} in {tag}, there were {want}")
         if len(set(map(tuple, held))) != len(held):
             raise ValueError(f"pass {t}: two SOLID rows of one object")
-        if near != foes_in(spheres, masks):
+        if sorted(near) != sorted(foes_in(spheres, masks)):
             raise ValueError(f"pass {t}: its FOE rows are not those of its TABLE")
 
 
@@ -2307,7 +2308,12 @@ def verdict(part=1, parts=1, all_cases=CASES, weapons=None):
             checks.append(("a mark of the game deleted", lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(unmarked(a), w, k, n, s), "the walk gives"))
     if twins and twins[0] in passes:
         o = tuple(next(c[5] for c in cases if c[:2] == twins[0]).items())
-        checks.append(("a write to RAM", lambda: same(states(logs[(*twins[0], "", o, "write", False)], len(passes[twins[0]])), passes[twins[0]])))
+        written = logs[(*twins[0], "", o, "write", False)]
+        if isinstance(written, Exception):
+            print(f"{'GAP: no old log of' if OLD else 'no run of'} a write to RAM, {twins[0]}: {str(written)[:200]}")
+            bad += [] if OLD else ["a write to RAM: no run"]
+        else:
+            checks.append(("a write to RAM", lambda: same(states(written, len(passes[twins[0]])), passes[twins[0]]), "RAM differs first"))
     for place, slot, want, fault in faults:
         case = next(c for c in cases if c[:3] == (place, slot, want))
         lines = logs[place, slot, want, tuple(case[5].items()), fault, True]
