@@ -842,6 +842,7 @@ def judge_needs(name, sit, rows, presses, picture, exact):
                     f"L1 pressed, the heading goes from {window[0]['yaw']} to {window[-1]['yaw']} ({len(yaws)} values)")
             else:
                 got = l1 and len(yaws) == 1 and f"L1 pressed, the heading is {yaws[0]} in all {len(window)} passes"
+        elif key == "colours24":
             odd = picture and sum(1 for v in picture[2] if v not in FIVE_BIT)
             got = odd and f"{odd} of the native picture's {len(picture[2])} colour values are none a 15-bit pixel has"
         elif key == "exact":

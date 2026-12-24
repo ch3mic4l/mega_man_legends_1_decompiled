@@ -14,11 +14,11 @@ moments:
   - {name: turn-button, spec: "pass:2345", what: "L1 held: the game's own turn button, which control scheme 2.0 takes away"}
   - {name: mines,       spec: "pass:7200", card: woods-mines, what: "the woods' boss, Splash Mines thrown with R2 held"}
   - {name: machine,     spec: "pass:5500", card: mb-door, what: "the Main Gate with the Machine Buster"}
-  - {name: save-a,      spec: "pass:1500", card: support-car, what: "the support car's route, part 1"}
-  - {name: save-b,      spec: "pass:3500", card: support-car, what: "part 2"}
-  - {name: save-c,      spec: "pass:5500", card: support-car, what: "part 3"}
-  - {name: save-d,      spec: "pass:7500", card: support-car, what: "part 4"}
-  - {name: save-e,      spec: "pass:9500", card: support-car, what: "part 5"}
+  - {name: save-a,      spec: "pass:1500", card: support-car, what: "the support car's route, part 1: Continue chosen at the title"}
+  - {name: save-b,      spec: "pass:3500", card: support-car, what: "the support car's route, part 2: the load of the card's stage (main state 1, then 2), the car reached"}
+  - {name: save-c,      spec: "pass:5500", card: support-car, what: "the support car's route, part 3: CIRCLE at the car: the SUPPORT screen (main state 5)"}
+  - {name: save-d,      spec: "pass:7500", card: support-car, what: "the support car's route, part 4: Save chosen, the card screen"}
+  - {name: save-e,      spec: "pass:9500", card: support-car, what: "the support car's route, part 5: file 2, Yes: the save written, back in the SUPPORT screen"}
 situations:
   boot:      {passes: 1400, needs: {gmode: 0}}
   opening-skip: {passes: 700, needs: {exact: some}, press: [{spec: "pass:800", button: START, hold: 6}, {spec: "pass:812", button: CROSS, hold: 200}]}
@@ -29,11 +29,11 @@ situations:
   turn-button: {passes: 50, needs: {l1_turns: true}, press: [{spec: "pass:2350", button: L1, hold: 30}]}
   mines:     {passes: 400, needs: {special_shot: true}}
   machine:   {passes: 300, needs: {special_shot: true}}
-  save-a:    {passes: 2000, needs: {gmode: 6}}
-  save-b:    {passes: 2000, needs: {gmode: 6}}
-  save-c:    {passes: 2000, needs: {gmode: 6}}
-  save-d:    {passes: 2000, needs: {gmode: 6}}
-  save-e:    {passes: 2000, needs: {gmode: 6}}
+  save-a:    {passes: 2000, needs: {stage: 1, title: 2}}
+  save-b:    {passes: 2000, needs: {gmode: 1, stage: 3}}
+  save-c:    {passes: 2000, needs: {gmode: 5}}
+  save-d:    {passes: 2000, needs: {gmode: 5, msg: 3}}
+  save-e:    {passes: 2000, needs: {gmode: 5, msg: 15}}
 cards:
   woods-mines:
     what: "the earned road card, then the committed route to the woods' boss, which throws six Splash Mines (R2 + TRIANGLE)"
