@@ -83,6 +83,7 @@ def cancel_mutant(tmp_path_factory):
 # The faults of the m7-sinkmerge20a r1 review and of the code that closed them (m7-sinkmerge20afix1), one mutant of gpu_select.c
 # each: (the text, what replaces it). Every one must make a case of the three below fail.
 SWITCH_MUTANTS = {
+    "lose-flicker": ("    if (mode_changed) mode_changed(mode);", "    if (mode_changed) mode_changed(mode);\n    gpu_soft_set_offset_wrap(1);"),
     # finding 3: a drawing kind outside "the scope" was never judged
     "kind-not-judged": ("                if (row_outside(cmd, r)) {", "                if (scope == SCOPE_IN && row_outside(cmd, r)) {"),
     # finding 1: the recorder's sink handed the packets to the software GPU, past the switch
@@ -145,13 +146,15 @@ SWITCH_MUTANTS = {
     # ... the box of a polygon taken from the sums of vertex and offset without their wrap to 11 bits (the code before this task's
     # last commit): the town replay's 346 pixels
     "box-without-the-wrap": (
-        "            x = sext11((u32)(sext11(w[i]) + sext11(env[4])));\n"
-        "            y = sext11((u32)(sext11(w[i] >> 16) + sext11(env[4] >> 11)));\n",
+        "            x = drawing_coord(w[i], env[4]);\n"
+        "            y = drawing_coord(w[i] >> 16, env[4] >> 11);\n",
         "            x = sext11(w[i]) + sext11(env[4]);\n            y = sext11(w[i] >> 16) + sext11(env[4] >> 11);\n"),
     "stray-place-turned": ("            u32 x = i % VW, y = i / VW;", "            u32 x = i / VW, y = i % VW;"),
     "unread-end-not-counted": ("        if (!ok) {\n            s.stats.ends_unread++;\n        }", "        if (!ok) {\n        }"),
-    "cut-short-not-counted": ("        s.stats.ends_unread++;\n        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;",
-                              "        s.comparing = 0;\n    }\n    s.mode = GPU_SELECT_SOFT;"),
+    "always-cut": ("return gpu_soft_offset_wrap() ? sext11((u32)sum) : sum;", "return sext11((u32)sum);"),
+    "stale-mirror": ("if (!s.mirror_fresh) {", "if (0) {"),
+    "cut-short-not-counted": ("        s.stats.ends_unread++;\n        s.comparing = 0;\n    }\n    set_active_mode(GPU_SELECT_SOFT);",
+                              "        s.comparing = 0;\n    }\n    set_active_mode(GPU_SELECT_SOFT);"),
     # finding 3: watch_exact without its handling of the picture that cannot be read
     "unreadable-picture-not-reported": (
         "        s.watch(GPU_WRITE, x, y, b->x + b->w - x, b->y + b->h - y);\n        return;",
@@ -600,6 +603,9 @@ def test_a_polygon_the_offset_wraps_is_compared_where_it_is_drawn(program, switc
     row = [ln for ln in part if ln.startswith("gpu_select: class 20h ")]
     assert len(row) == 1 and f" compared=1 with_difference=1 touched={drew} differing=1 " in row[0] and drew > 1000, part
     assert part[-1].startswith("gpu_select: shadow: outside the tolerance: ") and not any("not judged" in ln for ln in part), part
+    q = run(switch_mutant("always-cut"), "sampled", check=False)
+    print(q.stdout)
+    assert failed(q) and "FAIL a wrong pixel in the unwrapped box" in q.stdout, q.stdout + q.stderr
     q = run(switch_mutant("box-without-the-wrap"), "sampled", check=False)
     assert failed(q) and "FAIL a wrong pixel in the box of a polygon the offset wraps is charged to its call" in q.stdout, q.stdout + q.stderr
 
@@ -687,3 +693,14 @@ def test_the_rectangle_calls_refuse_what_is_not_in_the_vram(program):
 def test_the_rectangle_mutants_fail_without_a_driver(switch_mutant, name, line):
     p = run(switch_mutant(name), "rects", check=False)
     assert failed(p) and line in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_flicker_follows_active_renderer_until_chosen(program, switch_mutant):
+    run(program, "flicker")
+    q = run(switch_mutant("stale-mirror"), "flicker", check=False)
+    print(q.stdout)
+    assert failed(q) and "FAIL journal across flicker change" in q.stdout, q.stdout + q.stderr
+    p = run(switch_mutant("lose-flicker"), "flicker", check=False)
+    print(p.stdout)
+    assert p.returncode == 1 and "!gpu_soft_offset_wrap()" in p.stdout, p.stdout + p.stderr
