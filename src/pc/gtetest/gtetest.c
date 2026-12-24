@@ -1480,7 +1480,7 @@ static void test_packet_records(void) {
     PcVertex v = {0};
     uint32_t ctrl[32] = {0};
     uint32_t p[10] = {0}, c = 0x30001, saved[10];
-    int64_t view[3] = {0, 0, 4096 * 512};
+    int64_t view[3] = {0, 0, 4096 * 512}, input[3] = {5, 6, 7};
     int evaluated = 0;
     PC_HOOK(precise_copy, p + ++evaluated, p);
     PC_HOOK(precise_splice, p + ++evaluated);
@@ -1493,9 +1493,9 @@ static void test_packet_records(void) {
     p[6] = 0x5fffd;
     p[8] = 0x50004;
     memcpy(saved, p, sizeof p);
-    pc_hook_precise_project(view, 32768, -5, 3, ctrl, p[2]);
-    pc_hook_precise_project(view, 32768, 9, 11, ctrl, p[8]);
-    pc_hook_precise_project(view, 32768, 3, 7, ctrl, c);
+    pc_hook_precise_project(view, 32768, -5, 3, ctrl, p[2], input, 0);
+    pc_hook_precise_project(view, 32768, 9, 11, ctrl, p[8], input, 0);
+    pc_hook_precise_project(view, 32768, 3, 7, ctrl, c, input, 0);
     pc_hook_precise_store(12, p + 2, p[2]);
     pc_hook_precise_store(13, p + 8, p[8]);
     pc_hook_precise_store(14, &c, c);

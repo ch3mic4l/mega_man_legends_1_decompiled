@@ -134,8 +134,9 @@ static u32 diff_at[VRAM_PIXELS];        /* compare: the differing pixels of the 
 static u8 diff_near[VRAM_PIXELS];       /* judge: by differing pixel, 1: near */
 static u8 covered[VRAM_PIXELS];         /* judge: by pixel of the box, 1: the polygon covers it */
 static u32 up_store[2][VRAM_PIXELS / 2];
-static u32 *up_words = up_store[0];     /* an upload's data words at their own place: word i holds the pixels 2i and 2i + 1 (the
-                                         * second store: a frame list drawn again while an upload waits, gpu_select_framelist_check) */
+/* an upload's data words at their own place: word i holds the pixels 2i and 2i + 1 (the second store: a frame list drawn again while
+ * an upload waits, gpu_select_framelist_check) */
+static u32 *up_words = up_store[0];
 static u16 fl_begin[VRAM_PIXELS];       /* the frame-list check: the VRAM when the current list began, and when it ended */
 static u16 fl_end[VRAM_PIXELS];
 
