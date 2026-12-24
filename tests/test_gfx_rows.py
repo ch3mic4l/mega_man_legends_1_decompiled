@@ -119,7 +119,7 @@ def test_no_device_is_the_original_game_and_says_why(run, tmp_path):
     got = run(*HIGH, "set", f"{S}=4x", "set", "graphics.upscaler=fsr1", "start", settings, "pass", 100, "scale", "get", R, "get", S,
               "get", "graphics.upscaler", "wrap", DEVICE="none")
     assert got == ["driver asked", "scale 1 1", f"{R} 0/1 - | {NO_DEVICE}", f"{S} 0/3 {NEEDS} | {NEEDS}", "graphics.upscaler 1/1 - | "
-                   "Enlarges the picture with smooth, sharpened edges instead of the Filter.", "wrap 1"]
+                   "Enlarges and sharpens. Uses Filter if the picture fills either dimension.", "wrap 1"]
     assert run.errors.count("\n") == 1 and "Vulkan cannot start: no device; using the original renderer" in run.errors
     assert not list(tmp_path.iterdir())
     # the player can still go back: only the value that did not work is greyed
@@ -136,11 +136,12 @@ def test_a_device_that_stops_in_play(run):
     assert got == ["driver asked", "wrap 0", "scale 1 1", "wrap 1", f"{R} 0/1 - | {STOPPED}", f"{S} 0/3 {NEEDS} | {NEEDS}", "scale 1 1"]
 
 
-def test_fsr_1_goes_with_the_original_renderer(run):
+def test_fsr_1_goes_with_either_renderer(run):
+    """Both presenters have it, so the row stays as chosen when High resolution starts, when it cannot, and when it is lost in play."""
     fsr = ("set", "graphics.upscaler=fsr1", "start", "-", "get", "graphics.upscaler")
-    assert run(*HIGH, *fsr, "lose", "pass", 1, "get", "graphics.upscaler")[1:] == [
-        "graphics.upscaler 0/1 - | Not available with High resolution yet",
-        "graphics.upscaler 1/1 - | Enlarges the picture with smooth, sharpened edges instead of the Filter."]
+    live = "graphics.upscaler 1/1 - | Enlarges and sharpens. Uses Filter if the picture fills either dimension."
+    assert run(*fsr) == [live] and run(*HIGH, *fsr, DEVICE="none")[1:] == [live]
+    assert run(*HIGH, *fsr, "lose", "pass", 1, "get", "graphics.upscaler")[1:] == [live, live]
     for later in ("fsr2.3", "fsr3.1"):
         assert run("set", f"graphics.upscaler={later}", "start", "-", "get", "graphics.upscaler")[0].endswith(f"- | {NEEDS}")
         assert run(*HIGH, "set", f"graphics.upscaler={later}", "start", "-", "get", "graphics.upscaler")[1].endswith(f"- | {NOT_BUILT}")
@@ -240,7 +241,7 @@ def test_no_chain_of_starts_locks_the_player_out(run, tmp_path):
 
 def test_what_the_rows_say_fits_and_names_no_one():
     source = "".join((ROOT / f"src/pc/features/{name}.c").read_text() for name in ("renderer_opt", "render_scale"))
-    texts = [CRASHED, STOPPED, NO_DEVICE, "Not available with High resolution yet", "This window can only show the original size.",
+    texts = [CRASHED, STOPPED, NO_DEVICE, "This window can only show the original size.",
              "This run was started with a fixed scale: %dx.", "Not enough graphics memory for %dx. Now %dx.", "Follows the window. Now %dx."]
     for text in texts:
         assert f'"{text}"' in source and len(text) <= 82 and not re.search(r"vulkan|sony|playstation|microsoft|xbox|nintendo|mml2", text, re.I), text

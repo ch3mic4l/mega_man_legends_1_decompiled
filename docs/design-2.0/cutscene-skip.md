@@ -271,6 +271,8 @@ release chain.
 
 ### The hold-to-skip prompt
 
+Built in m7-skipprompt20a: `docs/pc-skip.md`, "The prompt on screen", has what it does now.
+
 - **Where it draws:** in the PC presentation layer, over the finished picture and at window resolution (bottom right:
   "Skip Cutscene", the OK button's picture or key name, a ring that fills in 3 seconds). Not through the game's
   ordering tables: those primitives are game memory, and adding to them would change state and could overflow a buffer.

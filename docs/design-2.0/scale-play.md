@@ -85,7 +85,7 @@ the loss under the Khronos validation layer: a software driver shows none of the
 
 **The one place for picture filters** is `picture_filters()` in `present.c`: the scaled picture comes in (`pic`, w N x
 h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" and FSR 1 on this presenter go
-there (the next tasks); today it passes the picture on unchanged.
+there in that order. The place for Smooth edges is reserved before EASU. RCAS writes the window before the overlay.
 
 ## A change of scale while running
 
@@ -146,8 +146,7 @@ allocation at every allocation of a short play in turn.
 
 ## Limits, on record
 
-- FSR 1 (`src/pc/features/fsr1`) works on the SDL presenter only; while the High resolution renderer runs its row says `Not available with High
-  resolution yet` (`pc_fsr1_refuse`, called by `renderer_opt.c`).
+- FSR 1 runs on either presenter. Vulkan keeps the usual Filter when either input dimension already fills the picture area.
 - The frontend still converts the display area to RGB from VRAM words every vblank (the picture any other presenter
   shows, and `pc_video_last`): a readback of 1024 x 512 words a frame that the direct path does not need. Removing it
   is speed work still to do (m7-vkspeed20a cut the recording's costs, not this one).

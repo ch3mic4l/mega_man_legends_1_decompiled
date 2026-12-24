@@ -172,7 +172,7 @@ def test_the_line_of_help(run):
     assert run(*renderer, *own, *renderer, "nocheck", "graphics.renderer", *renderer, build="shipped") == [
         "Takes effect when the game is started again.", "as things stand", "no such thing"]
     assert run("set", "graphics.upscaler=fsr1", "help", "graphics.upscaler", "help", "graphics.resolution", build="shipped") == [
-        "Enlarges the picture with smooth, sharpened edges instead of the Filter.", RENDERER]
+        "Enlarges and sharpens. Uses Filter if the picture fills either dimension.", RENDERER]
 
 
 def test_changes_are_told_once_in_force(run):
