@@ -1159,7 +1159,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
 | known-proof | m7-knownproof20a r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tools/mjs/gate.py tools/checksummary.py tests/test_mergetests_base.py tests/test_orch_mergetests.py tests/test_gatesteps.py docs/commands/orch.md (BASE failure proof and log retention) | released |
 | known-proof | m7-knownproof20afix1 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (shared failure proof fixes) | released |
-| known-proof | m7-knownproof20afix2 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (failure identity) | live |
+| known-proof | m7-knownproof20afix2 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (failure identity) | released |
 
 ## Coordination point: `game_80037534.c`
 
