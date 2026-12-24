@@ -529,3 +529,54 @@ def test_moved_marks_counts_every_mark_that_must_be_refused():
     assert set(foes.moved_marks(clean, broken, 5.3)) == {(2, 0), (3, 0), (4, 0)}
     with pytest.raises(ValueError, match="not the same shots"):
         foes.moved_marks(clean, {key: broken[key] for key in list(broken)[1:]}, 5.3)
+
+
+# ---- every child's exit status ----
+
+CHILDREN = {   # what starts it: the word its command holds, and the call
+    "a replay": ("--press-file", lambda: foes.play("ruin", 1)),
+    "a card": ("--save-card", lambda: foes.make_card("14@0,1,2,3,4")),
+    "a route": ("--press-file", lambda: foes.routes()),
+    "a chain": ("--press-file", lambda: foes.chain("chain.txt")),
+    "the sources' names": ("rev-parse", lambda: foes.digest([], {}, None)),
+    "the symbols of an overlay": ("mipsel-linux-gnu-nm", lambda: foes.named_table("x Table_a[", [foes.re.compile(r"x (\w+)\[")], "st14 table")),
+}
+
+
+@pytest.mark.parametrize("what", CHILDREN)
+def test_a_child_that_fails_is_told(what, monkeypatch, tmp_path):
+    word, call = CHILDREN[what]
+    met = []
+
+    def run(cmd, check=False, stdout=None, **_):
+        # its output is that of a run that went well: only the exit status tells
+        met.append(any(word in str(part) for part in cmd))
+        good = "pc_game: saved card result 0\n80100000 D Table_a\n" + "".join(f"STATE {t} 0\n" for t in range(9000))
+        if hasattr(stdout, "write"):
+            stdout.write(good)
+        done = subprocess.CompletedProcess(cmd, 7 if met[-1] else 0, good, good)
+        if check:
+            done.check_returncode()
+        return done
+    monkeypatch.setattr(foes.subprocess, "run", run)
+    monkeypatch.setattr(foes, "LOGS", tmp_path)
+    monkeypatch.setattr(foes.base, "patch", lambda *_: None)
+    monkeypatch.setattr(foes.base, "compile_game", lambda: None)
+    monkeypatch.setattr(foes.base, "BUILD", tmp_path)
+    monkeypatch.setenv("GAME_WORK", "1")
+    monkeypatch.chdir(ROOT)
+    with pytest.raises((ValueError, subprocess.CalledProcessError), match=r"exit (status )?7|not saved"):
+        call()
+    assert any(met)
+
+
+@pytest.mark.parametrize("sights, says", [("0 0", "0 sights, 0 at a target: nothing was tried"), ("5 0", "5 sights, 0 at a target: nothing was tried")])
+def test_a_route_without_a_sight_at_a_target_is_no_pass(sights, says, monkeypatch, tmp_path):
+    def run(cmd, stdout, **_):
+        stdout.write("".join(f"STATE {t} 0\n" for t in range(int(cmd[cmd.index("--frames") + 1]) + 1)) + f"WHOLE 0 9 0 1 {sights}\n")
+        return subprocess.CompletedProcess(cmd, 0)
+    monkeypatch.setattr(foes.subprocess, "run", run)
+    monkeypatch.setattr(foes, "LOGS", tmp_path)
+    monkeypatch.setattr(foes, "ROUTES", {"death": 50})
+    with pytest.raises(ValueError, match=says):
+        foes.routes()
