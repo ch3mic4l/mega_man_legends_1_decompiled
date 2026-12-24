@@ -49,6 +49,8 @@ ROCKNEO_PATH = ROOT / "extract" / "us" / "disc" / "ROCK_NEO.EXE"
 OVERLAYS_PATH = ROOT / "config" / "overlays.us.yaml"
 LOGO_SYMS_PATH = ROOT / "config" / "symbols.us.logo.psyq.txt"
 MAIN_SYMS_PATH = ROOT / "config" / "symbols.us.main.psyq.txt"
+LOGO_REQUIRED_SYMBOLS = ("LoadExec",)
+MAIN_REQUIRED_SYMBOLS = ("FlushCache", "OpenTh", "CdIntToPos")
 DISC_XML_PATH = ROOT / "extract" / "us" / "disc.xml"
 DISC_CONFIG_PATH = ROOT / "config" / "disc.us.yaml"
 DOC_PATH = ROOT / "docs" / "boot-flow.md"
@@ -95,6 +97,12 @@ def load_symbols(path: Path) -> dict:
         if m:
             syms[m.group(1)] = int(m.group(2), 16)
     return syms
+
+
+def require_symbol(syms: dict, name: str, where: str) -> int:
+    if name not in syms:
+        raise RuntimeError(f"{where}: missing required symbol {name!r}")
+    return syms[name]
 
 
 def read_word(header: exeinfo.PsxExeHeader, data: bytes, vaddr: int) -> int | None:
@@ -643,9 +651,7 @@ def find_logo_teardown(header: exeinfo.PsxExeHeader, code: bytes, logo_syms: dic
     The enclosing function starts at `0x80012300` (not `0x800124A0`, which is mid-function); both
     `0x80017A34` calls turn up in `other_calls` (they belong to an *earlier* call to this same state
     machine, not the path that reaches `LoadExec`) with `a3` resolved for both."""
-    loadexec_target = logo_syms.get("LoadExec")
-    if loadexec_target is None:
-        return None
+    loadexec_target = require_symbol(logo_syms, "LoadExec", str(LOGO_SYMS_PATH))
     game_code = code[: header.pc0 - header.t_addr]
     calls = psyq_detect.find_calls(game_code, header.t_addr)
     loadexec_call = next((c.caller for c in calls if c.target == loadexec_target), None)
@@ -894,7 +900,7 @@ def find_openth_registration(header: exeinfo.PsxExeHeader, code: bytes,
         OPENTH_CALL_SITE, call_target, call_target_is_wrapper,
         OPENTH_PRESERVE_SITE, preserves,
         OPENTH_CALL_TO_OPENTH, openth_target, forwards,
-        openth_target is not None and openth_target == main_syms.get("OpenTh"))
+        openth_target is not None and openth_target == require_symbol(main_syms, "OpenTh", str(MAIN_SYMS_PATH)))
 
 
 @dataclasses.dataclass
@@ -2177,7 +2183,7 @@ def gather_facts() -> Facts:
 
     logo_game_code = logo_code[: logo_h.pc0 - logo_h.t_addr]
     logo_calls = psyq_detect.find_calls(logo_game_code, logo_h.t_addr)
-    load_exec_target = LOGO_SYMS.get("LoadExec")
+    load_exec_target = require_symbol(LOGO_SYMS, "LoadExec", str(LOGO_SYMS_PATH))
     load_exec_call = next((c.caller for c in logo_calls if c.target == load_exec_target), None)
     logo_teardown = find_logo_teardown(logo_h, logo_code, LOGO_SYMS)
 
@@ -2204,7 +2210,7 @@ def gather_facts() -> Facts:
     ft_refs = sorted(h.site_vaddr for h in file_table_refs(rockneo_h, rockneo_code))
     dispatch_table = read_pointer_table(rockneo_h, rockneo_data, ARCHIVE_DISPATCH_TABLE_ADDR, 11)
 
-    flush_cache_target = MAIN_SYMS.get("FlushCache", 0x8007FE80)
+    flush_cache_target = require_symbol(MAIN_SYMS, "FlushCache", str(MAIN_SYMS_PATH))
     all_flush_calls = flush_cache_calls(rockneo_h, rockneo_code, flush_cache_target)
     in_loader = sorted(c for c in all_flush_calls if LOADER_REGION[0] <= c < LOADER_REGION[1])
     in_library = sorted(c for c in all_flush_calls if LIBRARY_ENVELOPE[0] <= c < LIBRARY_ENVELOPE[1])
@@ -2226,7 +2232,7 @@ def gather_facts() -> Facts:
     main_reach = find_main_reachability(
         rockneo_h, main_blob, bounds, 0x8001B89C, 0x8001CC7C, table_dispatches, openth_registration)
 
-    cd_int_to_pos_target = MAIN_SYMS.get("CdIntToPos")
+    cd_int_to_pos_target = require_symbol(MAIN_SYMS, "CdIntToPos", str(MAIN_SYMS_PATH))
     cd_int_to_pos = classify_cd_int_to_pos_calls(rockneo_h, rockneo_code, cd_int_to_pos_target, bounds)
 
     type0_target = dispatch_table[0] if dispatch_table else None

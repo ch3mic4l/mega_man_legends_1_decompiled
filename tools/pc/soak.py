@@ -28,7 +28,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/pc"))
-from soak_control import Controller, saved_card
+from soak_control import Controller, given_card, played_card, saved_card
 
 
 def build_observed(out, repo_root=None):
@@ -102,7 +102,7 @@ def sample_process(pid, controller_pid, directory, start, stop, digest_socket):
                     next_sample += 60
                 # The real SUPPORT save has no stdout marker. Watch the private
                 # card in this process; validate only after its atomic replacement.
-                card = directory / 'xdg/data/mml-pc/card1.mcd'
+                card = played_card(directory)
                 info = card.stat() if card.exists() else None
                 changed = (info.st_ino, info.st_mtime_ns, info.st_size) if info else None
                 if changed != card_stamp:
@@ -235,7 +235,7 @@ def run_one(mode, out, binary, args):
     (config / 'config.ini').write_text(f'disc={args.disc}\nscale=1\n')
     if mode == 'menu' and args.card:
         import shutil
-        shutil.copyfile(args.card, data / 'card1.mcd')
+        shutil.copyfile(args.card, given_card(directory))
     parent, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
     controller = Controller(mode, ROOT, directory)
     env = dict(os.environ, XDG_CONFIG_HOME=str(xdg / 'config'), XDG_DATA_HOME=str(xdg / 'data'),

@@ -9,10 +9,12 @@ import os
 import shutil
 import subprocess
 import sys
+import textwrap
 import time
 from pathlib import Path
 
 import pytest
+import ready_clock
 
 # These tests share the process table. Worlds committed in the same second can
 # have identical SHAs and tree names, so another worker's process can protect
@@ -169,7 +171,15 @@ def test_disc_symlink_target_untouched_even_as_a_directory(world):
     assert (target / "MML.bin").read_text() == "keep me\n"
 
 
-def wait_for(cond, timeout=5.0):
+def lives(args, **kw):
+    """A process of the test that lives until it is killed (or the test process is gone): ARGS reads its standard input to the end."""
+    return subprocess.Popen(args, stdin=subprocess.PIPE, **kw)
+
+
+FAKE_RUN = "#!/usr/bin/env bash\nread -r _\n"       # a ci_local.sh or servbot_farmtest.sh that lives like that
+
+
+def wait_for(cond, timeout=120.0):
     end = time.time() + timeout
     while time.time() < end:
         if cond():
@@ -228,7 +238,7 @@ def test_in_use_cwd_kept(world):
     w = world
     t = w.tree()
     (t / "sub").mkdir()
-    p = subprocess.Popen(["sleep", "60"], cwd=t / "sub")
+    p = lives(["cat"], cwd=t / "sub")
     try:
         assert wait_for(lambda: os.readlink(f"/proc/{p.pid}/cwd") == str(t / "sub"))
         r = w.prune()
@@ -245,7 +255,7 @@ def test_in_use_cwd_kept(world):
 def test_in_use_open_file_kept(world):
     w = world
     t = w.tree()
-    p = subprocess.Popen(["bash", "-c", 'exec 3<"$1"; exec sleep 60', "x", str(t / "build/out.o")], cwd=w.tmp)
+    p = lives(["bash", "-c", 'exec 3<"$1"; exec cat', "x", str(t / "build/out.o")], cwd=w.tmp)
     try:
         assert wait_for(lambda: str(t / "build/out.o") in fd_targets(p.pid))
         r = w.prune()
@@ -261,9 +271,9 @@ def test_in_use_command_line_kept(world, relative):
     t = w.tree()
     other = w.tree(stamp="20200101-000001")
     # names the tree's log directory only: that is not a use of the tree
-    q = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", f"{other}.logs/01-setup.log"], cwd=w.tmp)
+    q = lives([*ready_clock.HOLD, f"{other}.logs/01-setup.log"], cwd=w.tmp)
     arg = f"{t.name}/build" if relative else f"{t}/build"
-    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", arg], cwd=w.cache if relative else w.tmp)
+    p = lives([*ready_clock.HOLD, arg], cwd=w.cache if relative else w.tmp)
     try:
         assert wait_for(lambda: arg in Path(f"/proc/{p.pid}/cmdline").read_text())
         assert wait_for(lambda: str(other) in Path(f"/proc/{q.pid}/cmdline").read_text())
@@ -284,9 +294,9 @@ def test_live_farm_run_of_the_commit_kept(world):
     unrelated = w.tree(sha9="0000000ab")
     fake = w.tmp / "bin" / "servbot_farmtest.sh"
     fake.parent.mkdir()
-    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
+    fake.write_text(FAKE_RUN)
     fake.chmod(0o755)
-    p = subprocess.Popen(["bash", str(fake), w.sha], cwd=w.repo, env=w.env)
+    p = lives(["bash", str(fake), w.sha], cwd=w.repo, env=w.env)
     try:
         assert wait_for(lambda: "servbot_farmtest.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
         r = w.prune()
@@ -306,9 +316,9 @@ def test_identical_tree_names_in_another_cache_do_not_protect_ours(world):
     ours, theirs = w.tree(), other.tree()
     assert ours.name == theirs.name
     fake = other.tmp / "servbot_farmtest.sh"
-    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
-    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", f"{theirs}/build"], cwd=other.tmp)
-    q = subprocess.Popen(["bash", str(fake), other.sha], cwd=other.repo, env=other.env)
+    fake.write_text(FAKE_RUN)
+    p = lives([*ready_clock.HOLD, f"{theirs}/build"], cwd=other.tmp)
+    q = lives(["bash", str(fake), other.sha], cwd=other.repo, env=other.env)
     try:
         assert wait_for(lambda: str(theirs) in Path(f"/proc/{p.pid}/cmdline").read_text())
         assert wait_for(lambda: "servbot_farmtest.sh" in Path(f"/proc/{q.pid}/cmdline").read_text())
@@ -335,7 +345,7 @@ def test_run_exiting_after_command_line_scan_does_not_protect_ours(world, script
     os.mkfifo(fifo)
     fake = w.tmp / script
     fake.write_text(f'#!/usr/bin/env bash\nread -r line < "{fifo}"\n')
-    p = subprocess.Popen(["bash", str(fake), w.sha, str(other)], cwd=w.repo,
+    p = lives(["bash", str(fake), w.sha, str(other)], cwd=w.repo,
                          env=dict(w.env, XDG_CACHE_HOME=str(w.tmp / "other-cache")))
     realpath = shutil.which("realpath")
     shim = w.tmp / "shim"
@@ -349,7 +359,7 @@ import sys
 import time
 if sys.argv[-1] == {str(other)!r}:
     os.kill({p.pid}, signal.SIGTERM)
-    deadline = time.monotonic() + 5
+    deadline = time.monotonic() + 120
     while time.monotonic() < deadline:
         try:
             state = Path('/proc/{p.pid}/stat').read_text().rsplit(') ', 1)[1].split()[0]
@@ -379,6 +389,119 @@ os.execv({realpath!r}, [{realpath!r}, *sys.argv[1:]])
         p.wait()
 
 
+UNREADABLE = """import ctypes, sys
+assert ctypes.CDLL(None).prctl(4, 0, 0, 0, 0) == 0        # PR_SET_DUMPABLE 0: its /proc files are root's from here on
+open(sys.argv[1], "w").close()
+sys.stdin.read()
+"""
+
+
+@pytest.mark.parametrize("how", ["empty", "refused"])
+@pytest.mark.parametrize("script", ["ci_local.sh", "servbot_farmtest.sh"])
+def test_a_live_run_whose_environment_cannot_be_read_keeps_its_tree(world, script, how):
+    """m7-flaketest1fix3: the tool deletes trees, so a process it cannot read is never taken for one that is gone, however often it has read it
+    again: the tree stays and the reason names the process. Two ways to be unreadable: an empty environment, and a refused one (which names
+    ANOTHER cache, as only a reader who is allowed to would know)."""
+    w = world
+    t = w.tree()
+    fake, up = w.tmp / script, w.tmp / "up"
+    if how == "empty":
+        fake.write_text("#!/usr/bin/env bash\n: > \"$2\"\nread -r _\n")
+        p = lives([shutil.which("bash"), str(fake), w.sha, str(up)], cwd=w.repo, env={})
+    else:
+        p = lives([sys.executable, "-c", UNREADABLE, str(up), str(fake), w.sha], cwd=w.repo,
+                  env=dict(w.env, XDG_CACHE_HOME=str(w.tmp / "other-cache")))
+    try:
+        assert wait_for(up.exists)
+        environ = Path(f"/proc/{p.pid}/environ")
+        if how == "empty":
+            assert environ.read_bytes() == b""
+        else:
+            try:
+                environ.read_bytes()
+            except PermissionError:
+                pass
+            else:
+                pytest.skip("this user may read every process (root): nothing is refused here; the empty environment is the other case")
+        r = w.prune()
+        assert p.poll() is None and t.is_dir(), r.stdout + r.stderr
+        assert summary(r) == "ci_prune: removed 0, kept 1 in use, 0 recent", r.stdout + r.stderr
+        assert f"pid {p.pid} " in r.stderr and "its environment cannot be read)" in r.stderr, r.stderr
+    finally:
+        p.kill()
+        p.wait()
+
+
+def between_reads(w, code):
+    """Python CODE runs once, when the prune waits before it reads a process again (the tool's own `sleep`). The file returned is there only
+    when CODE has run to its end: the prune does not look at how a `sleep` ends, so a guard in CODE that runs out shows in this file alone."""
+    shim = w.tmp / "shim"
+    shim.mkdir()
+    begun, once = w.tmp / "waiting", w.tmp / "waited"
+    (shim / "sleep").write_text(f"#!{sys.executable}\nimport os, sys, time\nfrom pathlib import Path\n"
+                                f"if not os.path.exists({str(begun)!r}):\n    open({str(begun)!r}, 'w').close()\n"
+                                + textwrap.indent(textwrap.dedent(code), "    ")
+                                + f"\n    open({str(once)!r}, 'w').close()"
+                                + f"\nos.execv({shutil.which('sleep')!r}, ['sleep', *sys.argv[1:]])\n")
+    (shim / "sleep").chmod(0o755)
+    w.env["PATH"] = f"{shim}:{w.env['PATH']}"
+    return once
+
+
+@pytest.mark.parametrize("script", ["ci_local.sh", "servbot_farmtest.sh"])
+def test_a_run_that_ends_while_it_is_read_again_does_not_protect_ours(world, script):
+    """What turned these tests red on a busy machine: another test's ci_local.sh, seen while it ended, has no environment any more but is no
+    zombie yet. It was taken for a live run at the first look."""
+    w = world
+    t = w.tree()
+    fake = w.tmp / script
+    fake.write_text(FAKE_RUN)
+    p = lives([shutil.which("bash"), str(fake), w.sha], cwd=w.repo, env={})
+    once = between_reads(w, f"""
+        os.kill({p.pid}, 9)
+        end = time.monotonic() + 120
+        while Path('/proc/{p.pid}/stat').read_text().rsplit(') ', 1)[1][0] not in 'ZX':
+            assert time.monotonic() < end, 'the fixture process did not end'
+            time.sleep(0.01)
+        """)
+    try:
+        assert wait_for(lambda: script in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert once.exists(), r.stdout + r.stderr
+        assert summary(r) == "ci_prune: removed 1, kept 0 in use, 0 recent", r.stdout + r.stderr
+        assert not t.exists()
+    finally:
+        p.kill()
+        p.wait()
+
+
+@pytest.mark.parametrize("cache, kept", [("xdg", 1), ("other-cache", 0)])
+def test_a_run_that_can_be_read_at_the_second_look_is_judged_by_its_cache(world, cache, kept):
+    w = world
+    t = w.tree()
+    fake, go = w.tmp / "ci_local.sh", w.tmp / "go"
+    os.mkfifo(go)
+    fake.write_text('#!/usr/bin/env bash\nif [[ -z ${XDG_CACHE_HOME:-} ]]; then read -r _ <"$1"; exec env XDG_CACHE_HOME="$2" bash "$0"; fi\nread -r _\n')
+    p = lives([shutil.which("bash"), str(fake), str(go), str(w.tmp / cache)], cwd=w.repo, env={})
+    once = between_reads(w, f"""
+        with open({str(go)!r}, 'w') as f:
+            f.write('go\\n')
+        end = time.monotonic() + 120
+        while b'XDG_CACHE_HOME=' not in Path('/proc/{p.pid}/environ').read_bytes():
+            assert time.monotonic() < end, 'the fixture process did not start again'
+            time.sleep(0.01)
+        """)
+    try:
+        assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
+        r = w.prune()
+        assert once.exists(), r.stdout + r.stderr
+        assert summary(r) == f"ci_prune: removed {1 - kept}, kept {kept} in use, 0 recent", r.stdout + r.stderr
+        assert t.exists() is bool(kept) and "cannot be read" not in r.stderr
+    finally:
+        p.kill()
+        p.wait()
+
+
 def test_live_ci_local_without_a_pin_keeps_every_candidate(world):
     # a ci_local.sh with no pin (starting up, or an older ci_local.sh): its REV is never resolved again, every candidate stays
     w = world
@@ -386,11 +509,11 @@ def test_live_ci_local_without_a_pin_keeps_every_candidate(world):
     unrelated = w.tree(sha9="0000000ab")
     fake = w.tmp / "bin" / "ci_local.sh"
     fake.parent.mkdir()
-    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
+    fake.write_text(FAKE_RUN)
     fake.chmod(0o755)
-    p = subprocess.Popen(["bash", str(fake), "--steps", "base", "--rev", "HEAD"], cwd=w.repo, env=w.env)
+    p = lives(["bash", str(fake), "--steps", "base", "--rev", "HEAD"], cwd=w.repo, env=w.env)
     # the same, with another cache (another XDG_CACHE_HOME): it owns none of this cache's trees
-    q = subprocess.Popen(["bash", str(fake), "--rev", "HEAD"], cwd=w.repo, env=dict(w.env, XDG_CACHE_HOME=str(w.tmp / "other")))
+    q = lives(["bash", str(fake), "--rev", "HEAD"], cwd=w.repo, env=dict(w.env, XDG_CACHE_HOME=str(w.tmp / "other")))
     try:
         assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
         assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{q.pid}/cmdline").read_text())
@@ -411,7 +534,7 @@ def test_live_ci_local_without_a_pin_keeps_every_candidate(world):
 FAKE_MAKE = """#!/usr/bin/env bash
 # a ci_local.sh step that leaves the tree at once: from the prune's view the run is between steps
 echo "$PWD" >"$FAKE_MAKE_STARTED.tmp" && mv "$FAKE_MAKE_STARTED.tmp" "$FAKE_MAKE_STARTED"
-cd / && exec sleep 60
+cd / && exec cat "$FAKE_MAKE_HOLD"     # a fifo the test keeps open: until this step is stopped, or the test process is gone
 """
 
 
@@ -428,16 +551,20 @@ def start_ci_local(w, *args):
     (fakebin / "make").write_text(FAKE_MAKE)
     (fakebin / "make").chmod(0o755)
     started = w.tmp / f"make-started-{len(list(w.tmp.glob('make-started-*')))}"
-    env = dict(w.env, PATH=f"{fakebin}:{os.environ['PATH']}", FAKE_MAKE_STARTED=str(started))
+    env = dict(w.env, PATH=f"{fakebin}:{os.environ['PATH']}", FAKE_MAKE_STARTED=str(started), FAKE_MAKE_HOLD=f"{started}.hold")
+    os.mkfifo(f"{started}.hold")
+    hold = os.open(f"{started}.hold", os.O_RDWR)
     p = subprocess.Popen(["bash", str(w.repo / "tools/ci_local.sh"), *args], cwd=w.repo, env=env,
                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    assert wait_for(started.exists, timeout=20), "ci_local.sh never reached its first step"
+    p.hold = hold
+    assert wait_for(started.exists), "ci_local.sh never reached its first step"
     return p, Path(started.read_text().strip())
 
 
 def stop_ci_local(p):
     p.terminate()   # ci_local.sh's TERM handler stops the step's process group and exits 130 (its EXIT trap removes the pin)
-    out, _ = p.communicate(timeout=20)
+    out, _ = p.communicate(timeout=120)
+    os.close(p.hold)
     assert p.returncode == 130, out
 
 
@@ -587,7 +714,7 @@ def test_farmtest_prunes_before_the_build(world):
 def test_farmtest_skips_prune_when_locked(world):
     w = world
     t = w.tree()
-    p = subprocess.Popen(["flock", str(w.cache / "ci-prune.lock"), "sleep", "60"])
+    p = lives(["flock", str(w.cache / "ci-prune.lock"), "cat"])
     try:
         assert wait_for(lambda: run(["flock", "-n", str(w.cache / "ci-prune.lock"), "true"]).returncode != 0)
         r = farmtest(w, "0" * 40, "pc-check")
@@ -604,7 +731,7 @@ def test_toolcarry6fix1_embedded_relative_tree_kept(world, form):
     w = world
     tree = w.tree()
     arg = f"--out={tree.name}/build" if form == "option" else f"cd {tree.name} && make"
-    p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)", arg], cwd=w.cache)
+    p = lives([*ready_clock.HOLD, arg], cwd=w.cache)
     try:
         assert wait_for(lambda: arg in Path(f"/proc/{p.pid}/cmdline").read_text())
         r = w.prune()
@@ -619,8 +746,8 @@ def test_toolcarry6fix1_non_dry_failure_has_busy_reason(world):
     w = world
     tree = w.tree()
     fake = w.tmp / "ci_local.sh"
-    fake.write_text("#!/usr/bin/env bash\nsleep 60\n")
-    p = subprocess.Popen(["bash", str(fake)], cwd=w.repo, env=w.env)
+    fake.write_text(FAKE_RUN)
+    p = lives(["bash", str(fake)], cwd=w.repo, env=w.env)
     try:
         assert wait_for(lambda: "ci_local.sh" in Path(f"/proc/{p.pid}/cmdline").read_text())
         r = w.prune()

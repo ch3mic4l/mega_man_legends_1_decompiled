@@ -176,6 +176,7 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
     # compile against the pinned headers (the same plain C headers; `vulkan-1.dll` is opened at run time) and the SPIR-V headers the
     # host's pinned compiler makes; without it they are empty translation units. The comparison harness is not built for Windows yet.
     vk = cp.vk_build(root)
+    fsr = cp.fsr_build(n, b, vk, "windows", tc)
     vk_flags, vk_headers = [], []
     if vk:
         n.rule("glsl", command=f"{vk['glslang']} -V --quiet --vn $vn -o $out $in", description="GLSL $in")
@@ -183,6 +184,9 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
             stem = shader.replace(".", "_")
             vk_headers.append(edge(f"{b}/vk/{stem}.spv.h", "glsl", f"{cp.VK_SRC_DIR}shaders/{shader}", variables={"vn": f"{stem}_spv"}))
         vk_flags = ["-DMML_VK", "-isystem", f"{vk['sdk']}/include", f"-I{b}/vk"]
+    if fsr:
+        vk_flags.append("-DMML_FSR")
+        src["runtime"].append(cp.VK_SRC_DIR + "ffx_loader.c")
     rt_objs = objects([r for r in src["runtime"] if not r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags)
     rt_objs += objects([r for r in src["runtime"] if r.startswith(cp.VK_SRC_DIR)], lambda rel: rt_flags + vk_flags,
                        order_only=vk_headers or None)
@@ -208,9 +212,13 @@ def generate(root, b, mingw, flags_of, elf, out, repo_root=DEFAULT_REPO_ROOT):
 
     def program(name, objs, libs, with_syms=True, with_sdl=False, rule="link", order_only=None):
         exe = f"{b}/{name}.exe"
+        force = ""
+        if fsr and name in (cp.PCGAME_NAME, PCGAME_RELEASE):
+            libs = [*libs, *fsr]
+            force = "-Wl,-u,ffxCreateContext "
         progs.append(edge(exe, rule, objs, order_only=order_only, implicit=[*libs, *chdr_libs, cp.ARENA_LD, *([syms] if with_syms else []),
                                                          *(sdl_stamp if with_sdl else [])],
-                          variables={"objs": " ".join(objs), "libs": " ".join(libs), "syms": syms if with_syms else "",
+                          variables={"objs": " ".join(objs), "libs": force + " ".join(libs), "syms": syms if with_syms else "",
                                      "sdl": f"$$({sdl_libs})" if with_sdl else ""}))
 
     child_objs = objects(["src/pc/win/child_test_win.c"], lambda rel: rt_flags)

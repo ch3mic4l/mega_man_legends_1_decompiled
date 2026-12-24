@@ -41,8 +41,8 @@ NSTAGES = 31               # stages 0..30, overlays st00..st1e
 ENT_SIZE = 0x18            # Stg_ent
 SPAWN_SIZE = 0x14          # a spawn-list entry (actor_math.c, Stage_spawn_entry_list)
 
-ENT_RE = (re.compile(r"SCRATCHPAD\(0x50\)\) = (D_[0-9A-F]{8})\["), re.compile(r"extra = &(D_[0-9A-F]{8})\["))
-SPAWN_RE = re.compile(r"Stage_spawn_entry_list\(PS1_P\(\w+, (D_[0-9A-F]{8})\[")
+ENT_RE = (re.compile(r"SCRATCHPAD\(0x50\)\) = ([A-Za-z_]\w*)\["), re.compile(r"extra = &([A-Za-z_]\w*)\["))
+SPAWN_RE = re.compile(r"Stage_spawn_entry_list\(PS1_P\(\w+, ([A-Za-z_]\w*)\[")
 # the default candidate where 0 does not keep the player in the stage (docs/pc-stagecards.md, "Stops"): stage 22's areas 0 and 2 run a scene that
 # transfers to stage 19 / 27 within about 1,000 passes, its area 1 stays; stage 24 area 0 reads st18's cursor D_801078B4 while it is 0 (st18
 # Stg_step_slot5_vertex_scripts, a NULL host pointer on the PC: SIGSEGV), its area 1 stands
@@ -122,8 +122,10 @@ class Overlay:
             if not f.is_file():
                 raise SetupError(f"{f.relative_to(root)} not found (run `make` for the matching build's overlays)")
         text = src.read_text()
-        return cls(n, binf.read_bytes(), elf_symbols(elf), table_symbol(text, ENT_RE, f"{name}: the entry table of Stg_entry_setup"),
-                   table_symbol(text, SPAWN_RE, f"{name}: the spawn-list table of Stg_entry_setup"))
+        syms, sym_map = elf_symbol_table(elf)
+        return cls(n, binf.read_bytes(), syms,
+                   table_symbol(text, ENT_RE, f"{name}: the entry table of Stg_entry_setup", sym_map),
+                   table_symbol(text, SPAWN_RE, f"{name}: the spawn-list table of Stg_entry_setup", sym_map))
 
     def word(self, addr, fmt="<I"):
         return struct.unpack_from(fmt, self.data, addr - BASE)
@@ -169,29 +171,79 @@ class Overlay:
         return out
 
 
-def elf_symbols(path):
-    """the symbol values at or above BASE of a 32-bit little-endian ELF's .symtab (read directly: a few ms, where a symbol walk takes seconds)"""
+def elf_symbol_table(path):
+    """(sorted symbol values >= BASE, {name: value}) of a 32-bit little-endian ELF's .symtab (read directly: a few ms)."""
     data = Path(path).read_bytes()
-    if data[:6] != b"\x7fELF\x01\x01":
+    if len(data) < 0x34 or data[:6] != b"\x7fELF\x01\x01":
         raise SetupError(f"{path}: not a 32-bit little-endian ELF")
     shoff, = struct.unpack_from("<I", data, 0x20)
     shentsize, shnum = struct.unpack_from("<HH", data, 0x2E)
+    if shentsize < 40 or shoff + shnum * shentsize > len(data):
+        raise SetupError(f"{path}: truncated section header table")
     for k in range(shnum):
-        sh_type, _flags, _addr, off, size, _link, _info, _align, entsize = struct.unpack_from("<IIIIIIIII", data, shoff + k * shentsize + 4)
+        sh_type, _flags, _addr, off, size, link, _info, _align, entsize = struct.unpack_from("<IIIIIIIII", data, shoff + k * shentsize + 4)
         if sh_type == 2:                                           # SHT_SYMTAB
-            entsize = entsize or 16
-            values = {struct.unpack_from("<I", data, off + i * entsize + 4)[0] for i in range(size // entsize)}
-            return sorted(v for v in values if v >= BASE)
+            if entsize != 16:
+                raise SetupError(f"{path}: invalid .symtab entsize {entsize} (expected 16)")
+            if off + size > len(data):
+                raise SetupError(f"{path}: truncated .symtab")
+            if size % 16 != 0:
+                raise SetupError(f"{path}: partial .symtab record (size {size} is not a multiple of 16)")
+            strtab = None
+            if link:
+                if link >= shnum:
+                    raise SetupError(f"{path}: invalid .symtab sh_link {link}")
+                st_type, _, _, st_off, st_size = struct.unpack_from("<IIIII", data, shoff + link * shentsize + 4)
+                if st_type != 3 or st_off + st_size > len(data):   # SHT_STRTAB
+                    raise SetupError(f"{path}: invalid .strtab section {link}")
+                strtab = data[st_off:st_off + st_size]
+            values, by_name, conflicts = set(), {}, {}
+            for i in range(size // entsize):
+                st_name, st_value = struct.unpack_from("<II", data, off + i * entsize)
+                if st_value >= BASE:
+                    values.add(st_value)
+                if st_name:
+                    if strtab is None:
+                        raise SetupError(f"{path}: symbol has st_name={st_name} without .strtab")
+                    if st_name >= len(strtab):
+                        raise SetupError(f"{path}: st_name {st_name} past .strtab")
+                    end = strtab.find(b"\0", st_name)
+                    if end < 0:
+                        raise SetupError(f"{path}: unterminated symbol name at {st_name}")
+                    sname = strtab[st_name:end].decode("ascii", "replace")
+                    if st_value >= BASE:
+                        if sname in by_name and by_name[sname] != st_value:
+                            conflicts[sname] = (by_name[sname], st_value)
+                        else:
+                            by_name[sname] = st_value
+            for sname, (a, b) in conflicts.items():
+                by_name[sname] = (a, b)
+            return sorted(values), by_name
     raise SetupError(f"{path}: no symbol table")
 
 
-def table_symbol(text, patterns, what):
+def elf_symbols(path):
+    """the symbol values at or above BASE of a 32-bit little-endian ELF's .symtab (read directly: a few ms, where a symbol walk takes seconds)"""
+    return elf_symbol_table(path)[0]
+
+
+def table_symbol(text, patterns, what, sym_map=None):
     if not isinstance(patterns, tuple):
         patterns = (patterns,)
     found = {m for pat in patterns for m in pat.findall(text)}
     if len(found) != 1:
         raise SetupError(f"{what}: {len(found)} candidates in the C ({', '.join(sorted(found)) or 'none'}), need one")
-    return int(found.pop()[2:], 16)
+    name = found.pop()
+    if sym_map is not None:
+        if name not in sym_map:
+            raise SetupError(f"{what}: symbol {name!r} is not in the overlay ELF")
+        val = sym_map[name]
+        if isinstance(val, tuple):
+            raise SetupError(f"{what}: symbol {name!r} has multiple addresses in the overlay ELF (0x{val[0]:08X}, 0x{val[1]:08X})")
+        return val
+    if re.fullmatch(r"D_[0-9A-F]{8}", name):
+        return int(name[2:], 16)
+    raise SetupError(f"{what}: symbol {name!r} needs an ELF symbol table to resolve")
 
 
 def candidates(root, n, overlays=None):

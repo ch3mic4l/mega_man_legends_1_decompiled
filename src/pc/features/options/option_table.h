@@ -19,6 +19,9 @@ typedef enum {
     PC_OPT_MOUSE_SENSITIVITY,
     PC_OPT_STICK_SENSITIVITY,
     PC_OPT_INVERT_STICK,
+    PC_OPT_CROSSHAIR_COLOR,
+    PC_OPT_CROSSHAIR_SIZE,
+    PC_OPT_CROSSHAIR_OPACITY,
     PC_OPT_BUTTON_PICTURES,
     PC_OPT_BINDINGS,
     PC_OPT_DISPLAY,
@@ -74,6 +77,9 @@ typedef struct {
     PcOptionNeed needs;
 } PcOptionValue;
 
+/* A `fallback`, and so a stored value, that is no value: nobody chose one, and it reads as pc_option_default(). pc_option_set refuses it. */
+#define PC_OPTION_FOLLOWS (-1)
+
 typedef struct {
     const char *key; /* page.name */
     PcOptionPage page;
@@ -83,7 +89,7 @@ typedef struct {
     PcOptionMoment applies;
     const PcOptionValue *values; /* a toggle's or choice's; a value is an index into it */
     int low, high;               /* a toggle or choice: 0 and its last index */
-    int fallback;                /* the row's default */
+    int fallback;                /* the row's default, or PC_OPTION_FOLLOWS */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
     int built;                   /* 0: the feature is not in this build, the row is shown greyed */
     PcOptionNeed needs;
@@ -95,6 +101,10 @@ typedef struct {
 
 const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
+/* The row's default. A PC_OPTION_FOLLOWS row has the one of the renderer in force, for as long as nobody chose a value. */
+int pc_option_default(PcOptionId id);
+/* The active renderer can differ from the configured one (startup override or fallback). */
+void pc_option_active_renderer(int high);
 /* The row with this key, or -1. */
 int pc_option_find(const char *key);
 /* 1 when [options] holds the row's value. */
@@ -127,7 +137,7 @@ void pc_option_on_change(PcOptionId id, PcOptionChanged changed);
 
 /* A value by its config name; -1 when the row has no such value. */
 int pc_option_parse(PcOptionId id, const char *text);
-/* The config name of a value; -1 when the row has no such value or it does not fit. */
+/* The config name of a value (of PC_OPTION_FOLLOWS: the default's); -1 when the row has no such value or it does not fit. */
 int pc_option_name(PcOptionId id, int value, char *out, size_t size);
 /* --option KEY=VALUE: stores the value and returns the row, or -1 with a message. */
 int pc_option_command(const char *text, char *err, size_t size);

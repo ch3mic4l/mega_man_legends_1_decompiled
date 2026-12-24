@@ -11,9 +11,12 @@ import subprocess
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
@@ -28,7 +31,7 @@ JOB = '261202-201500-abcdef'
 @pytest.fixture
 def fake_run(tmp_path, monkeypatch):
     """A fake tools/mjs/run.py under a fake ROOT: it records each call's arguments, sleeps for the first
-    $FAKE_SLOW calls (past the tiny test timeout), then prints a job id (or a map group) the way MJS does."""
+    $FAKE_SLOW calls (past the tiny test timeout, which begins when it says so: ready_clock.run), then prints a job id (or a map group) the way MJS does."""
     calls = tmp_path / 'calls.jsonl'
     helper = tmp_path / 'tools/mjs/run.py'
     helper.parent.mkdir(parents=True)
@@ -37,7 +40,8 @@ calls = pathlib.Path({str(calls)!r})
 with calls.open('a') as f:
     f.write(json.dumps(sys.argv[1:]) + '\\n')
 if len(calls.read_text().splitlines()) <= int(os.environ.get('FAKE_SLOW', '0')):
-    time.sleep(30)
+    calls.with_name('slow').touch()
+    time.sleep(600)
 if sys.argv[1] == '--map':
     print('g{JOB}')
     print('{JOB}', sys.argv[-1])
@@ -45,6 +49,9 @@ else:
     print('{JOB}')
 ''')
     monkeypatch.setenv(submit.TIMEOUT_ENV, '1')
+    shim = SimpleNamespace(**vars(subprocess))
+    shim.run = lambda args, **kw: ready_clock.run(args, mark=calls.with_name('slow'), **kw)
+    monkeypatch.setattr(submit, 'subprocess', shim)
     monkeypatch.setattr(suite, 'ROOT', tmp_path)
     monkeypatch.setattr(tip, 'ROOT', tmp_path)
 
@@ -197,7 +204,7 @@ with submit_lock(Path(sys.argv[1])):
     finally:
         proc.kill()
         proc.wait(timeout=HELPER_WAIT)
-        reader.join(timeout=HELPER_WAIT)
+        ready_clock.join(reader, "the reader of a killed helper's output", HELPER_WAIT)
         proc.stdin.close()
         proc.stdout.close()
 
@@ -562,11 +569,11 @@ def test_two_racing_submitters_push_once_and_both_get_their_ref(mirror, monkeypa
         except BaseException as error:  # noqa: BLE001 - reported below
             errors.append(error)
 
-    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',)) for i in (1, 2)]
+    threads = [threading.Thread(target=submitter, args=(f'refs/mjs/racer{i}',), daemon=True) for i in (1, 2)]
     for t in threads:
         t.start()
     for t in threads:
-        t.join(60)
+        ready_clock.join(t, "a racing submitter")
     assert not errors and pushed == [1, 1]          # both found it missing outside the lock
     assert (source / '.git/pushes').read_text().splitlines() == ['push', 'push']   # base + one push of the raced commit
     for i in (1, 2):
@@ -602,7 +609,8 @@ def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch)
     ref = git('for-each-ref', '--format=%(refname)', cwd=target)
     assert ref.startswith('refs/mjs/')
     assert git('rev-parse', ref, cwd=target) == sha
-    assert git('rev-parse', ref, cwd=target.parent / 'mml-submodules/pinned.git') == pin
+    assert git('for-each-ref', '--format=%(refname) %(objectname)', cwd=target.parent / 'mml-submodules/pinned.git') == (
+        f'refs/tags/pin-{pin} {pin}')
 
 
 # --- m7-evidsnap1: `--servbot-snapshot` (Servbot tasks + tips for namepreflight in an MJS job) ------------------------------------
@@ -706,3 +714,73 @@ def test_without_the_option_no_servbot_and_no_snapshot_env(mirror, monkeypatch):
 def test_servbot_snapshot_refused_on_portable_kinds():
     with pytest.raises(ValueError, match='nonportable route only'):
         mjs_run.main(['HEAD', '--servbot-snapshot', '--kind', 'pytest', '--portable', '--', 'x'])
+
+
+# --- m7-smalltools20a: a test job carries MJS's mjswake.py ------------------------------------------------------------------------
+
+def wait_repo(tmp_path, monkeypatch, body):
+    """(a revision whose WAIT_LOOKUP is BODY (None: it has none), mjswake.py) with run.py reading that repository."""
+    import gate
+    repo, script = tmp_path / 'repo', tmp_path / 'mjswake.py'
+    repo.mkdir()
+    script.write_text('# the other project\n')
+    mjs_run.git('init', '-q', cwd=repo)
+    if body is not None:
+        (repo / 'tests').mkdir()
+        (repo / mjs_run.WAIT_LOOKUP).write_text(body)
+        mjs_run.git('add', '-A', cwd=repo)
+    monkeypatch.setattr(mjs_run, 'ROOT', repo)
+    real = mjs_run.git                      # its default folder was bound to this checkout
+    monkeypatch.setattr(mjs_run, 'git', lambda *a, cwd=repo: real(*a, cwd=cwd))
+    monkeypatch.setattr(gate, 'WAKE', str(script))
+    return commit(repo, 'x'), script
+
+
+@pytest.mark.parametrize('command, sent', [
+    (['bash', '-c', '.venv/bin/python -m pytest -q tests/test_a.py'], True),
+    (['bash', '-c', 'MERGETESTS_CAP=1 make mergetests-range BASE=x'], True),
+    (['bash', 'tools/orch/mjs_checks.sh', 'merge', 'x'], True),
+    (['make', 'check'], False)])
+def test_a_test_job_gets_the_wait_script(tmp_path, monkeypatch, command, sent):
+    sha, script = wait_repo(tmp_path, monkeypatch, 'MJSWAKE_SCRIPT')
+    assert mjs_run.wait_script_input(sha, command) == (['--input', str(script)] if sent else [])
+
+
+def test_an_older_revision_submits_as_before(tmp_path, monkeypatch, capsys):
+    sha, _script = wait_repo(tmp_path, monkeypatch, 'MJS_INPUTS')
+    assert mjs_run.wait_script_input(sha, ['pytest']) == [] and capsys.readouterr().err == ''
+
+
+@pytest.mark.parametrize('body, rev', [(None, None), ('MJSWAKE_SCRIPT', '1' * 40)])
+def test_a_conftest_git_cannot_read_is_said(tmp_path, monkeypatch, capsys, body, rev):
+    sha, _script = wait_repo(tmp_path, monkeypatch, body)
+    assert mjs_run.wait_script_input(rev or sha, ['pytest']) == []
+    assert f'tests/conftest.py not read at {rev or sha} (git exit 128' in capsys.readouterr().err
+
+
+def test_a_host_without_the_wait_script_says_so(tmp_path, monkeypatch, capsys):
+    sha, script = wait_repo(tmp_path, monkeypatch, 'MJSWAKE_SCRIPT')
+    script.unlink()
+    assert mjs_run.wait_script_input(sha, ['pytest']) == []
+    assert str(script) in capsys.readouterr().err
+
+
+def test_the_submit_passes_the_wait_script_and_the_test_looks_for_it(tmp_path, monkeypatch):
+    """The gate's own job line at this checkout's conftest."""
+    import gate
+    sha, script = wait_repo(tmp_path, monkeypatch, (Path(__file__).parent / 'conftest.py').read_text())
+    (tmp_path / 'repo/requirements.txt').write_text('')
+    mjs_run.git('add', '-A', cwd=tmp_path / 'repo')
+    sha = commit(tmp_path / 'repo', 'pins')
+    monkeypatch.setattr(mjs_run, 'image_tag', lambda: 'synthetic')
+    monkeypatch.setattr(mjs_run, 'game_options', lambda _sha: ['--portable', '--game-data'])
+    monkeypatch.setattr(mjs_run, 'publish_all', lambda *_a, **_k: 0)
+    monkeypatch.setattr(mjs_run.verdicts, 'publish_rev', lambda *_: (None, []))
+    seen = []
+    monkeypatch.setattr(mjs_run, 'timed_submit', lambda args, *_a, **_k: seen.append(args) or (1, '', False))
+    for checks in ([('pytest', gate.pytest_cmd([mjs_run.WAIT_TEST]))], [('make check', gate.MAKE_CHECK)]):
+        argv = gate.run_argv('tip', 'm7-x-r1', sha, gate.script(checks))
+        assert mjs_run.main(argv[2:]) == 1
+    with_tests, without = (a[:a.index('--')] for a in seen)
+    assert with_tests[with_tests.index('--input') + 1] == str(script) and script.name == 'mjswake.py'
+    assert '--input' not in without

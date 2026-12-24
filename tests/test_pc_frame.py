@@ -2179,6 +2179,22 @@ def test_the_committed_ending_continuation_fits_and_preserves_its_short_hold():
     assert len(rf.press_env(presses)) > 128 * 1024
 
 
+def test_a_card_may_park_the_support_car(card_root):
+    """`car: "STAGE,AREA"` reaches pc_game as --save-car and is part of the card's key; a card without it passes no such option."""
+    p = card_root.root / "car.yaml"
+    p.write_text(CARDS_YAML.replace("entry: 3", 'entry: 3, car: "3,1"'))
+    boss = rf.load_cards(p, rf.load_moments(p))["boss-card"]
+    args = frame_card.generator_args(boss)
+    assert args[args.index("--save-car") + 1] == "3,1" and "--save-car" not in frame_card.generator_args(card_root.cards["boss-card"])
+    keys = {frame_card.card_key(spec, card_root.program, card_root.root)[0]
+            for spec in (boss, dict(boss, car="3,2"), card_root.cards["boss-card"])}
+    assert len(keys) == 3
+    for bad in ('"31,1"', '"3"', '"3,1,2"', '"-3,1"', '"3,100"', "31", '"3,1\\n"'):
+        p.write_text(CARDS_YAML.replace("entry: 3", f"entry: 3, car: {bad}"))
+        with pytest.raises(rf.SetupError, match="is not .STAGE,AREA."):
+            rf.load_cards(p, rf.load_moments(p))
+
+
 def test_a_run_press_file_follows_the_card_presses(card_root, monkeypatch):
     """m7-cardframe2: a card's run_press_file (a committed press script) is appended to its `press:` list, past the 32-entry bound."""
     route = "".join(f"cd:11+{400 + 6 * i} UP\n" for i in range(40)) + "cd:11+1770 L1+CROSS,4  # the last press\n"

@@ -17,6 +17,8 @@ WORK = Path("build/n2")
 DISC = "disks/us/MEGAMAN_LEGENDS.chd"
 GAME = Path("build/pc/pc_game")
 START = ["--press", "cd:9+400", "START,6"]
+SPAWN_STAGES = (5, 3, 4)
+SPAWN_SYMBOLS = {stage: f"St{stage:02x}_entry_spawn_lists" for stage in SPAWN_STAGES}
 NEW = START + ["--press", "cd:9+700", "CROSS,6"]
 LOAD = START + [arg for p in (700, 800, 1100, 1300, 1500)
                 for arg in ("--press", f"cd:9+{p}", "DOWN,6" if p == 700 else "CROSS,6")]
@@ -61,7 +63,7 @@ def summarize(text, target, end):
         misses = Counter()
         for f in fields[14:]:
             k, v = map(int, f.split("="))
-            if k in misses or v <= 0 or k not in {0, *range(1, 8), *range(11, 27), *range(42, 47)}:
+            if k in misses or v <= 0 or k not in {0, *range(1, 9), *range(11, 27), *range(42, 47)}:
                 raise ValueError(row)
             misses[k] = v
         if (not math.isfinite(worst) or worst != 0 or bool(found) != (line > 0)
@@ -83,6 +85,8 @@ def summarize(text, target, end):
             g[5] = (worst, frame, line)
     if last != end:
         raise ValueError(f"incomplete history {last} vs {end}")
+    # Bucket zero counts resolved, unverified corners without an old link.
+    print("resolved, unverified", sum(g[4][0] for g in groups.values()))
     print("target", target, "peak", peak, "by scene", groups, flush=True)
     if not groups or not any(g[2] for g in groups.values()):
         raise ValueError("no camera twin")
@@ -130,27 +134,31 @@ def twin(name, args, end, target):
 
 
 def spawn_args(stage):
-    # These three overlays have named tables. The generic door census still
-    # expects anonymous D_ names. Only the player spawn in area zero is needed.
+    # Only the player spawn in area zero is needed for the three comparison stages.
     import re
     sys.path.insert(0, str(Path("tools/pc").resolve()))
     from stage_spawns import Overlay, elf_symbols
 
     name = f"st{stage:02x}"
+    sym = SPAWN_SYMBOLS.get(stage, f"St{stage:02x}_entry_spawn_lists")
     symbols = Path(f"config/symbols.us.ovl.{name}.txt").read_text()
-    table, = re.findall(rf"^St{stage:02x}_entry_spawn_lists = (0x[\da-fA-F]+);", symbols, re.M)
-    addr = int(table, 16)
+    matches = re.findall(rf"^{re.escape(sym)} = (0x[\da-fA-F]+);", symbols, re.M)
+    if len(matches) != 1:
+        raise ValueError(f"{name}: expected 1 symbol {sym}, found {len(matches)}")
+    addr = int(matches[0], 16)
     base = Path("build/us/ovl") / name
     syms = elf_symbols(base.with_suffix(".elf"))
     if addr not in syms:
-        raise ValueError(f"{name} missing spawn symbol")
+        raise ValueError(f"{name}: missing spawn symbol {sym} (0x{addr:08X}) in ELF")
     overlay = Overlay(stage, base.with_suffix(".bin").read_bytes(), syms, None, addr)
-    point, = [p for p in overlay.player_spawns() if p[0] == 0]
-    return ["--save-entry", "0", "--save-pos", ",".join(map(str, point[1:]))]
+    points = [p for p in overlay.player_spawns() if p[0] == 0]
+    if len(points) != 1:
+        raise ValueError(f"{name}: expected 1 area-0 player spawn from {sym}, found {len(points)}")
+    return ["--save-entry", "0", "--save-pos", ",".join(map(str, points[0][1:]))]
 
 
 def compare():
-    spawns = {stage: spawn_args(stage) for stage in (5, 3, 4)}
+    spawns = {stage: spawn_args(stage) for stage in SPAWN_STAGES}
     args = ["--no-card1", "--press-file", "config/pc_play_area2.press"]
     times = {"off": [], "probe": []}
     for _ in range(5):

@@ -123,14 +123,17 @@ blends. This is a regression limit. Full native VRAM must match exactly.
 Also search in reverse for each native word in the enlarged grid using
 that same neighbourhood and tolerance. Missing strokes can leave ordinary
 window colours that pass the forward test. Allow at most nine reverse
-misses, the measured peak on lavapipe (261222-153824-09faf5). At scales
-1 through 8 the counts were 0/0/7/0/4/6/9/0 for talk, 0/0/5/0/3/5/8/0
-for shop, 0/0/1/0/2/1/0/0 for stage, one at 7x for street and zero
-elsewhere. In street every sample at x 12–27 and y 150–179 inclusive
-must match the opaque gauge body exactly. At 4x remove letters with
-nearby window ground and the gauge with wall and floor colours on
-separate copies. Count ink from native red above five and gauge pixels
-by a channel difference above two from the corresponding background.
+misses, the peak measured on lavapipe only (`talk`, N = 7;
+261222-153824-09faf5); a red reverse count on a hardware GPU calls for a
+measurement there first, not for a higher limit. At scales 1 through 8
+the counts were 0/0/7/0/4/6/9/0 for talk, 0/0/5/0/3/5/8/0 for shop,
+0/0/1/0/2/1/0/0 for stage, one at 7x for street and zero elsewhere. In
+street every sample at x 12–27 and y 150–179 inclusive must match the
+opaque gauge body exactly. At 4x remove letters with nearby window
+ground and the gauge with wall and floor colours on separate copies.
+Count ink from native red above five and gauge pixels by a channel
+difference above two from the corresponding background (the bar check
+also excludes pixels within two of that wall/floor background).
 
 Timing is the median of three replays for title and stage. Each measures
 through full native readback divided by four passes, including the initial

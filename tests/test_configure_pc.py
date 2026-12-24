@@ -804,8 +804,12 @@ def test_sanitize_cli_defaults_to_its_own_tree(tmp_path, monkeypatch, capsys):
     header = root / "build/pc-san/gen/pc_build_version.h"
     assert '#define PC_BUILD_VERSION "2.0-x (abababababab)"' in header.read_text()
     assert (root / "build" / "pc-san" / "build.ninja").is_file() and not (root / "build" / "pc" / "build.ninja").exists()
-    assert configure_pc.main([]) == 0
-    assert (root / "build" / "pc" / "build.ninja").is_file()
+    (root / "build/pc").mkdir()
+    (root / "build/pc/build.ninja").write_text("an older one")
+    with open(root / "build/pc/build.ninja") as reader:     # one that is being read stays whole: the new file takes its place in one step
+        assert configure_pc.main([]) == 0
+        assert reader.read() == "an older one"
+    assert [p.name for p in (root / "build/pc").iterdir() if p.is_file()] == ["build.ninja"]
     assert "-fsanitize" not in (root / "build" / "pc" / "build.ninja").read_text()
 
 def test_sound_stub_test_program_links_the_runtime_only(tmp_path):

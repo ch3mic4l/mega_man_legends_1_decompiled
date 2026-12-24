@@ -96,6 +96,9 @@ def load(path=ROOT / CONFIG, root=ROOT, charged=False):
             parent = next(x for x in entries if x['id'] == e['start'])
             if not parent.get('card'):
                 raise ValueError(f'{name}: dependency produces no card')
+            if not parent['card'].get('generate') and (not e.get('card') or e['card'].get('generate') and 'chain' not in e['card']):
+                # the parent leaves a 2.0 card (written_card), a name pc_game refuses as --card1/--card2: only a copy can be handed on
+                raise ValueError(f'{name}: starts from the card the game saved in {e["start"]}: needs a card of its own')
         seen.add(name)
         if type(e['frames']) is not int or not 1 <= e['frames'] <= 2_000_000:
             raise ValueError(f'{name}: invalid pass bound')
@@ -262,9 +265,27 @@ def stage_visits(text):
     return list(visits.values())
 
 
+def written_card(cmd):
+    """The card file the pc_game command CMD saves the player's card to, or None (no card 1, a scratch one, or --save-card's new card,
+    which keeps its name). A 2.0 card already there is an error: the program would play it instead of the card it is given."""
+    if '--card1' not in cmd or '--card1-scratch' in cmd:
+        return None
+    path = Path(gr.card20_name(cmd[cmd.index('--card1') + 1]))
+    if path.exists():
+        raise ValueError(f'2.0 card {path.name} exists before the run')
+    return path
+
+
+def left_card(e, given):
+    """The file that holds the card entry E leaves, when GIVEN is the card file run_local names for it: the 2.0 card beside it if the game
+    saved on into a copy, GIVEN itself if --save-card made it. For the tools that start their own runs from a replay's cards."""
+    card = e.get('card')
+    return Path(gr.card20_name(given)) if card and not card.get('generate') else Path(given)
+
+
 def card_error(path, count):
     if not path.is_file():
-        return 'card was not written'
+        return f'2.0 card {path.name} was not written' if path.stem.endswith('-2.0') else 'card was not written'
     rows = savesum_check.check_card(path.read_bytes())
     names = {n for n, _ in rows}
     expected = {f'BASLUS-00603-DASH{i:02d}' for i in range(count)}
@@ -319,6 +340,48 @@ def uses_equipment(doc):
     return any('equipment' in e.get('card', {}) for e in doc['milestones'])
 
 
+def judge(e, a, cards, text, returncode, state):
+    """The verdict on one finished replay of entry E: None, or the first thing that is wrong. TEXT is the program's output, RETURNCODE its
+    exit status, STATE the Jev log the entry's `checks` are read from, CARDS the card paths by entry id. An entry with a survey card is
+    forged here, before its card is checked. run_one's own judgement, factored out unchanged (m7-effectkeys20afix2) so that another
+    runner of an entry (tests/interp_keys_game.py, the scenes) judges it by the same rules. It raises what the card steps raise (OSError,
+    ValueError, gr.SetupError): the caller reports that as the failure."""
+    why = None
+    if returncode:
+        why = f'process exit {returncode}: ' + next((s for s in reversed(text.splitlines()) if 'setup error' in s or 'pc_missing_' in s or 'ps1:' in s), 'see log')
+    elif e.get('card', {}).get('generate'):
+        if not re.search(r'^pc_game: saved .* result 0', text, re.M):
+            why = 'save did not succeed'
+    elif f'pc_game: frames {e["frames"]} reached' not in text.splitlines():
+        why = 'pass bound was not reached'
+    if not why:
+        # Count actual down events, not releases, and require every recorded press.
+        down = re.findall(r'^pc_game: press (\d+) .* down at pass=', text, re.M)
+        if set(map(int, down)) != set(range(1, len(e['_presses']) + 1)):
+            why = f'{len(set(down))}/{len(e["_presses"])} presses went down'
+    if not why:
+        seen = {int(w, 16) for w in re.findall(r'^pc_game: state at .* window=0x([0-9a-f]+)$', text, re.M)}
+        missing = set(e.get('windows', [])) - seen
+        if missing:
+            why = f'overlay window(s) never loaded: {sorted(missing)}'
+    if not why:
+        why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '', text)
+    card = e.get('card', {})
+    if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment', 'player_bytes')):
+        # Forge only this invocation's fresh survey card, before unlocking consumers.
+        path = cards[e['id']]
+        table, energy = equipment_tables(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
+        forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
+                                  sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
+                                  player=tuple(card.get('player_bytes', {}).items()),
+                                  equipment=card.get('equipment'), table=table, energy=energy)
+        story_card.buildpath.publish_confined(path, forged, 'release survey card', build=data_root(a.program) / 'build',
+                                              error=ValueError)
+    if not why and e.get('card'):
+        why = card_error(cards[e['id']], e['card']['files'])
+    return why
+
+
 def run_one(e, a, work, cards, guard):
     start = time.monotonic()
     log = work / (e['id'] + '.log')
@@ -335,6 +398,10 @@ def run_one(e, a, work, cards, guard):
             source = cards.get(e['start'])
             ident['start_card_sha256'] = hashlib.sha256(source.read_bytes()).hexdigest() if source and source.is_file() else None
         cmd = command(e, a, work, cards)
+        # from here on the entry's card is the file the program writes: it is checked, hashed and handed to the entries that start from it
+        written = written_card(cmd)
+        if written:
+            cards[e['id']] = written
         with log.open('wb') as out:
             proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
             timed_out = False
@@ -352,39 +419,7 @@ def run_one(e, a, work, cards, guard):
         text = log.read_text(errors='replace')
         traced = bool(STAGE_VISIT.search(text))
         visits = stage_visits(text)
-        if proc.returncode:
-            why = f'process exit {proc.returncode}: ' + next((s for s in reversed(text.splitlines()) if 'setup error' in s or 'pc_missing_' in s or 'ps1:' in s), 'see log')
-        elif e.get('card', {}).get('generate'):
-            if not re.search(r'^pc_game: saved .* result 0', text, re.M):
-                why = 'save did not succeed'
-        elif f'pc_game: frames {e["frames"]} reached' not in text.splitlines():
-            why = 'pass bound was not reached'
-        if not why:
-            # Count actual down events, not releases, and require every recorded press.
-            down = re.findall(r'^pc_game: press (\d+) .* down at pass=', text, re.M)
-            if set(map(int, down)) != set(range(1, len(e['_presses']) + 1)):
-                why = f'{len(set(down))}/{len(e["_presses"])} presses went down'
-        if not why:
-            seen = {int(w, 16) for w in re.findall(r'^pc_game: state at .* window=0x([0-9a-f]+)$', text, re.M)}
-            missing = set(e.get('windows', [])) - seen
-            if missing:
-                why = f'overlay window(s) never loaded: {sorted(missing)}'
-        if not why:
-            state = work / (e['id'] + '.jev')
-            why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '', text)
-        card = e.get('card', {})
-        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment', 'player_bytes')):
-            # Forge only this invocation's fresh survey card, before unlocking consumers.
-            path = cards[e['id']]
-            table, energy = equipment_tables(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
-            forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
-                                      sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
-                                      player=tuple(card.get('player_bytes', {}).items()),
-                                      equipment=card.get('equipment'), table=table, energy=energy)
-            story_card.buildpath.publish_confined(path, forged, 'release survey card', build=data_root(a.program) / 'build',
-                                                  error=ValueError)
-        if not why and e.get('card'):
-            why = card_error(cards[e['id']], e['card']['files'])
+        why = judge(e, a, cards, text, proc.returncode, work / (e['id'] + '.jev'))
         if not why and e.get('card'):
             ident['card_sha256'] = hashlib.sha256(cards[e['id']].read_bytes()).hexdigest()
     except (OSError, ValueError, gr.SetupError) as exc:
@@ -453,11 +488,15 @@ def keep_in_mjs(results):
     return dest / 'results.json'
 
 
-def run_local(doc, a):
+def run_local(doc, a, made=None):
+    """Replay the entries of DOC; 0 if all pass. The run's own folder is appended to the list MADE: other runs may share this tree, so a
+    caller never looks for it by listing run-*."""
     base = data_root(a.program)
     workbase = base / 'build/pc/release-check'
     workbase.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='run-', dir=workbase))
+    if made is not None:
+        made.append(work)
     token = work.name
     carddir = base / 'build/pc/cards'
     carddir.mkdir(parents=True, exist_ok=True)
@@ -524,10 +563,15 @@ def check_timing_option(program, charged=True):
 
 
 def build():
+    """pc_game of this tree. One caller at a time: ninja does not expect a second one in its build folder."""
+    import fcntl    # not on Windows, whose release_replay.py imports this file and never builds
     # The outer ninja limit does not cap nested SDL3/libchdr builds.
     env = {**os.environ, 'PC_JOBS': '8'}
-    subprocess.run(['nice', '-n', '19', sys.executable, 'tools/pc/configure_pc.py'], cwd=ROOT, env=env, check=True)
-    subprocess.run(['nice', '-n', '19', 'ninja', '-f', 'build/pc/build.ninja', '-j8', 'build/pc/pc_game'], cwd=ROOT, env=env, check=True)
+    (ROOT / 'build/pc').mkdir(parents=True, exist_ok=True)
+    with open(ROOT / 'build/pc/.release-build.lock', 'w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        subprocess.run(['nice', '-n', '19', sys.executable, 'tools/pc/configure_pc.py'], cwd=ROOT, env=env, check=True)
+        subprocess.run(['nice', '-n', '19', 'ninja', '-f', 'build/pc/build.ninja', '-j8', 'build/pc/pc_game'], cwd=ROOT, env=env, check=True)
 
 
 def main(argv=None):

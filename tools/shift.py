@@ -673,21 +673,29 @@ def read_object_info(path, symbols=True):
             return data[table + off:data.index(b"\0", table + off)].decode("ascii", "replace")
 
         sections, symtab = {}, None
-        for idx, (nm, typ, flags, _, off, size, link, _, _, _) in enumerate(heads):
+        for idx, (nm, typ, flags, _, off, size, link, _, _, sh_entsize) in enumerate(heads):
             name = name_at(heads[strndx][4], nm)
             if typ == SHT_SYMTAB:
-                symtab = (off, size, link)
+                symtab = (off, size, link, sh_entsize)
             if flags & SHF_ALLOC and typ in (SHT_PROGBITS, SHT_NOBITS):
                 if name in sections:
                     raise ShiftError(f"object {path}: two allocated sections named {name}")
                 sections[name] = (idx, size, typ, flags)
         syms = []
         if symbols and symtab:
-            off, size, link = symtab
+            off, size, link, sh_entsize = symtab
+            if sh_entsize != 16:
+                raise ShiftError(f"object {path}: invalid .symtab entsize {sh_entsize} (expected 16)")
+            if off + size > len(data):
+                raise ShiftError(f"object {path}: truncated .symtab")
+            if size % 16 != 0:
+                raise ShiftError(f"object {path}: partial .symtab record (size {size} is not a multiple of 16)")
             table = heads[link][4]
             for k in range(size // 16):
                 name_off, value, _, info, _, shndx = struct.unpack_from("<IIIBBH", data, off + 16 * k)
                 syms.append((name_at(table, name_off), value, info & 0xF, shndx))
+    except ShiftError:
+        raise
     except (struct.error, ValueError, IndexError):
         raise ShiftError(f"object {path}: truncated or malformed ELF object") from None
     return ObjectInfo(str(path), sections, syms)

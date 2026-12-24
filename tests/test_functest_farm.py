@@ -19,6 +19,8 @@ from pathlib import Path
 import importlib.util
 import pytest
 
+import ready_clock
+
 ROOT = Path(__file__).resolve().parents[1]
 if "functest_farm" in sys.modules:      # one module object (and one FarmError) for every test file and for the tools that bind it at import time
     ff = sys.modules["functest_farm"]
@@ -40,11 +42,17 @@ with open(os.path.join(state, "ssh.log"), "a") as f:
 with open(os.path.join(state, "hosts.log"), "a") as f:
     f.write(host + "\n")
 cfg = json.load(open(os.path.join(state, "cfg.json")))
+def save_cfg():
+    # renamed into place, one temporary name per process: another call reading cfg.json never sees half a file (m7-flaketest1)
+    new = os.path.join(state, "cfg.json.%d" % os.getpid())
+    with open(new, "w") as f:
+        json.dump(cfg, f)
+    os.replace(new, os.path.join(state, "cfg.json"))
 down = cfg.get("down")                  # {"host", "times" (-1: always), "rc", "err"}: the next `times` calls to that host fail as ssh itself would
 if down and host == down["host"] and down["times"] != 0:
     if down["times"] > 0:
         down["times"] -= 1
-        json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+        save_cfg()
     sys.stderr.write(down["err"] + "\n")
     sys.exit(down["rc"])
 fail = cfg.get("fail_cmd")              # [host, text]: that command on that host fails without running
@@ -54,12 +62,12 @@ if fail and host == fail[0] and fail[1] in cmd:
 p = subprocess.run(["bash", "-c", cmd], stdin=sys.stdin, capture_output=True)
 if "farm map" in cmd and cfg.get("drop_map_reply", 0) > 0 and p.returncode == 0:
     cfg["drop_map_reply"] -= 1
-    json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+    save_cfg()
     sys.exit(255)                       # the jobs were submitted, the reply was lost
 lose = cfg.get("lose_reply")
 if lose and lose in cmd and p.returncode == 0 and not cfg.get("lost_once"):
     cfg["lost_once"] = True
-    json.dump(cfg, open(os.path.join(state, "cfg.json"), "w"))
+    save_cfg()
     sys.exit(255)                       # the command ran, the reply was lost
 sys.stdout.buffer.write(p.stdout)
 sys.stderr.buffer.write(p.stderr)
@@ -226,7 +234,7 @@ b = cfg.get("behaviour", {{}}).get(f, "pass")
 def time_out():
     if os.environ.get("FAKE_FUNCTEST_TIMEOUT"):
         sys.exit(124)
-    time.sleep(60)
+    time.sleep(600)
 
 if cfg.get("echo_env"):
     with open(os.environ["FAKE_FARM"] + "/env.log", "a") as log:
@@ -271,8 +279,9 @@ elif b in ("diag_then_hang", "faildiag_then_hang", "san_then_hang"):     # a rea
             print("src/x.c:7:3: runtime error: shift exponent 32 is too large", file=sys.stderr, flush=True)
         time_out()
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
-elif b == "slow":
-    time.sleep(2)
+elif b == "slow":              # it needs 2 s: past a cap of 1
+    if float(os.environ.get("FAKE_FUNCTEST_TIMEOUT", "inf")) < 2:
+        sys.exit(124)
     print("pc-functest: PASS (%d checks, 1 function(s))" % (len(f) + 1))
 elif b == "san":
     print("pc-functest: PASS (3 checks, 1 function(s))")
@@ -345,7 +354,7 @@ class Env:
 
     def args(self, *extra, san=False):
         return (["--san"] if san else []) + ["--binary", str(self.binary), "--ssh", str(self.bin / "ssh"), "--remote", "fake@host",
-                "--where", "nfs", "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--min-job", "1", "--timeout", "20", "--deadline", "60"] + list(extra)
+                "--where", "nfs", "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--min-job", "1", "--timeout", "300", "--deadline", "300"] + list(extra)     # hang guards, and below any rerun's -t (302 s)
 
     def node_args(self, *extra):
         return ["--where", "any", "--node-host", "node@box", "--node-config", str(self.node_cfg), "--node-runs-dir", str(self.node_runs),
@@ -370,7 +379,7 @@ def fake_timeout(env):
         "timeout": r'''#!/bin/sh
 cap=$3
 shift 3
-FAKE_FUNCTEST_TIMEOUT=1 "$@"
+FAKE_FUNCTEST_TIMEOUT=$cap "$@"
 rc=$?
 elapsed=200000000
 if [ "$rc" -eq 124 ]; then
@@ -471,6 +480,7 @@ def test_verdict_rules_match_functest_par(env, capsys, behaviour, reason):
     assert runs_left(env) == []
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_timeout_is_a_failure_of_that_function(env, capsys):
     env.cfg(behaviour={"f_e": "hang"})
     assert env.run("--timeout", "1") == 1
@@ -653,6 +663,7 @@ def test_timeouts_retry_in_serial_waves_without_host_constraints(env, capsys):
     ("diag_then_hang", "FAIL line: src/pc/functest/x.c:12: FAILED: obj->f20 == 3"),
     ("faildiag_then_hang", "FAIL line: pc-functest: FAIL (1 of 9 checks, 1 function(s))"),
 ])
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_failure_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, capsys, behaviour, line):
     """Review P1 (m7-fttimeout1 r2): a failed check, then a timeout, then a clean run on a Ryzen must never pass: the function is not rerun, its first
     output is kept and printed, and the gate fails naming the failure."""
@@ -668,6 +679,7 @@ def test_a_failure_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, caps
     assert runs_left(env) == []
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(env, capsys):
     """Review P1, --san: a UBSan `runtime error:` (recoverable), then a timeout, then a clean run on a Ryzen still fails the sanitizer gate."""
     env.cfg(behaviour={"f_d": "san_then_hang"})
@@ -681,6 +693,7 @@ def test_a_sanitizer_report_before_a_timeout_is_kept_whatever_a_rerun_would_say(
     assert len(env.calls("map")) == 1
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_a_runtime_error_line_before_a_timeout_is_rerun_without_san(env, capsys):
     """Without --san a `runtime error:` line is no failure (test_plain_mode_has_no_sanitizer_pattern), so the timeout reruns as before."""
     env.cfg(behaviour={"f_d": "san_then_hang"}, retry_node="big-box")
@@ -712,7 +725,7 @@ def test_a_failure_that_is_not_a_timeout_is_not_rerun(env, capsys):
 @pytest.mark.usefixtures("fake_timeout")
 def test_no_rerun_when_the_deadline_has_no_room(env, capsys):
     env.cfg(behaviour={"f_e": "hang_off_ryzen"})
-    assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 60 is below any rerun's -t.
+    assert env.run("--no-avx2", "--timeout", "1") == 1        # Env's --deadline 300 is below any rerun's -t.
     assert "no rerun: --deadline leaves less than" in capsys.readouterr().err and len(env.calls("map")) == 1
 
 
@@ -1084,10 +1097,10 @@ def test_stale_folder_removal_is_verified(env, capsys):
 
 def test_sigint_cancels_and_cleans_up(env, tmp_path):
     env.cfg(hold=True)
-    argv = [sys.executable, "-c", "import sys; sys.path.insert(0, " + repr(str(ROOT / "tools/pc")) + "); import functest_farm; sys.exit(functest_farm.legacy_main())"] + env.args("--deadline", "120")
+    argv = [sys.executable, "-c", "import sys; sys.path.insert(0, " + repr(str(ROOT / "tools/pc")) + "); import functest_farm; sys.exit(functest_farm.legacy_main())"] + env.args()
     p = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=dict(os.environ, PYTHONPATH=""))
     t0 = time.time()
-    while time.time() - t0 < 60:
+    while time.time() - t0 < ready_clock.GUARD:
         if env.st()["jobs"] and any(j["state"] == "running" for j in env.st()["jobs"]) and env.st()["waits"] >= 1:
             break
         time.sleep(0.1)
@@ -1095,7 +1108,7 @@ def test_sigint_cancels_and_cleans_up(env, tmp_path):
         p.kill()
         pytest.fail("the run never reached its wait")
     p.send_signal(signal.SIGINT)
-    out, err = p.communicate(timeout=60)
+    out, err = p.communicate(timeout=ready_clock.GUARD)
     assert p.returncode == 130, err
     st = env.st()
     assert all(not j["active"] for j in st["jobs"]) and sorted(st["cancels"]) == sorted(j["id"] for j in st["jobs"])
@@ -1218,6 +1231,7 @@ def test_caps_scale_the_plain_time_between_the_timeout_and_the_deadline():
     assert ff.job_seconds(["a", "b"], {"a": 10.0, "b": 10.0}, 1800, 1, caps) == 8000 + 80 + 120   # the batch's longest cap
 
 
+@pytest.mark.usefixtures("fake_timeout")
 def test_cap_times_let_a_slow_function_pass_that_the_plain_timeout_kills(env, capsys):
     env.cfg(behaviour={"f_e": "slow"})
     assert env.run("--timeout", "1") == 1
@@ -1641,7 +1655,7 @@ def test_the_local_fallback_keeps_the_local_timeout_policy(env, capsys, monkeypa
     monkeypatch.setenv("FUNCTEST_FARM_TEST_FORCE_FULL", "1")
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
     seen = spy_local_run(monkeypatch)
-    assert env.run("--local-in-window", "--avx2") == 0              # the harness's farm --timeout 20 is not passed on: the local default 1800
+    assert env.run("--local-in-window", "--avx2") == 0              # the harness's farm --timeout 300 is not passed on: the local default 1800
     assert seen == [(1800, {})]
     assert_ran_locally(env, capsys, "window + farm wait 0.5h (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)")
 
@@ -1738,13 +1752,19 @@ def test_the_window_closing_during_the_cleanup_means_no_local_run(env, capsys, m
 
 
 def test_queued_jobs_outside_the_window_wait_on_until_the_deadline(env, capsys, monkeypatch):
-    monkeypatch.setattr(ff, "window", lambda: (False, "outside the local window (Sun 21:00; next opens 23:00)"))
+    looked = []                                 # one entry per question for the window: had the jobs been submitted by then?
+
+    def closed():
+        looked.append(bool(env.calls("map")))
+        return False, "outside the local window (Sun 21:00; next opens 23:00)"
+    monkeypatch.setattr(ff, "window", closed)
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
-    # one injected 2 h step, so the second look is past the farm wait, and an 8 s deadline: under load the upload, the submit and
-    # four 30-min looks (each a farm call) did not fit in 1 s, and the run ended on its deadline before the line (m7-pcplay55)
+    # one injected 2 h step, so the second look is past the farm wait and asks for the window: the deadline's clock begins there, however
+    # long the upload, the submit and the looks took
+    ready_clock.install(monkeypatch, ff, lambda: any(looked))
     monkeypatch.setenv("FUNCTEST_FARM_TEST_CLOCK", "7200")
     env.cfg(queue=True)
-    assert env.run("--local-in-window", "--avx2", "--deadline", "8") == 2
+    assert env.run("--local-in-window", "--avx2", "--deadline", "1") == 2
     cap = capsys.readouterr()
     assert "staying on the farm" in cap.err and "deadline" in cap.err and "running locally" not in cap.err and no_verdict_only(cap.out)
     assert re.search(r"^pc-functest FARM: NO VERDICT: deadline: .*\d+ of \d+ job\(s\) still queued\)$", cap.out, re.M), cap.out     # m7-tiptest1

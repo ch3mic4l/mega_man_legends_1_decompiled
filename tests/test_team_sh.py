@@ -78,6 +78,8 @@ import pytest
 REPO = Path(__file__).resolve().parent.parent
 TEAM_SH = REPO / "tools" / "team.sh"
 
+HANG = 600     # seconds; only a guard against a script that never ends (a run under load took over 60)
+
 STUB = textwrap.dedent(
     r'''
     #!/usr/bin/env python3
@@ -90,7 +92,10 @@ STUB = textwrap.dedent(
     st.setdefault("raw_calls", []).append(args)  # `calls` shows a prompt's target by the agent name registered there; this is what was typed
 
     def save():
-        json.dump(st, open(state_path, "w"))
+        new = state_path + ".%d" % os.getpid()  # renamed into place: a reader, or a kill in the middle, never finds half a file
+        with open(new, "w") as f:
+            json.dump(st, f)
+        os.replace(new, state_path)
 
     # raw `agent list` / `pane get` answers (PANE / TERM stand for the reviewer pane / its terminal)
     LIST_MODES = {
@@ -726,7 +731,7 @@ def run_team(tmp_path, start_failures=(), prompt_failures=(), brief_failures=(),
     if env_extra:
         env.update(env_extra)
     (tmp_path / "env.json").write_text(json.dumps(env))
-    proc = subprocess.run(["bash", str(TEAM_SH)], env=env, capture_output=True, text=True, timeout=60)
+    proc = subprocess.run(["bash", str(TEAM_SH)], env=env, capture_output=True, text=True, timeout=HANG)
     return proc, json.loads(state.read_text())
 
 
@@ -738,7 +743,7 @@ def run_again(tmp_path, mutate):
     mutate(st)
     state.write_text(json.dumps(st))
     env = json.loads((tmp_path / "env.json").read_text())
-    proc = subprocess.run(["bash", str(TEAM_SH)], env=env, capture_output=True, text=True, timeout=60)
+    proc = subprocess.run(["bash", str(TEAM_SH)], env=env, capture_output=True, text=True, timeout=HANG)
     return proc, json.loads(state.read_text())
 
 
@@ -4816,7 +4821,7 @@ def test_a_hook_from_outside_a_herdr_pane_leaves_the_team_alone(tmp_path):
     run_team(tmp_path)
     calls = _calls(tmp_path)
     proc = subprocess.run(["bash", str(TEAM_SH), "--background"], env=_hook_env(tmp_path, "fakeserv"),
-                          input='{"source":"startup"}', capture_output=True, text=True, timeout=60)
+                          input='{"source":"startup"}', capture_output=True, text=True, timeout=HANG)
     assert "hook fired (source=startup" in (tmp_path / "cache" / "mml-team.log").read_text()
     _assert_left_alone(tmp_path, proc, calls)
 
@@ -4828,7 +4833,7 @@ def test_an_ancestor_whose_arguments_only_name_the_server_does_not_count(tmp_pat
     code = "import subprocess, sys; sys.exit(subprocess.run(sys.argv[1:4]).returncode)"
     proc = subprocess.run([sys.executable, "-c", code, "bash", str(TEAM_SH), "--background", "/x/fakeserv", "server"],
                           env=_hook_env(tmp_path, "fakeserv"), input='{"source":"startup"}',
-                          capture_output=True, text=True, timeout=60)
+                          capture_output=True, text=True, timeout=HANG)
     _assert_left_alone(tmp_path, proc, calls)
 
 
@@ -4841,9 +4846,9 @@ def test_a_hook_below_the_server_process_runs_team_sh(tmp_path):
     (srv / "fakeserv").symlink_to(shutil.which("bash"))
     (srv / "server").write_text(f'bash "{TEAM_SH}" --background\n')
     proc = subprocess.run([str(srv / "fakeserv"), "server"], cwd=srv, env=_hook_env(tmp_path, "fakeserv"),
-                          input='{"source":"startup"}', capture_output=True, text=True, timeout=60)
+                          input='{"source":"startup"}', capture_output=True, text=True, timeout=HANG)
     assert proc.returncode == 0, proc.stderr
-    deadline = time.time() + 30
+    deadline = time.time() + HANG
     # past the hook gate: the team run_team built (mml-coder and mml-reviewer, the only roles in the run) is intact, so
     # team.sh logs "team intact" and stops (m7-teamintact1); a broken team would log "team setup starting" instead
     ran = ("team intact", "team setup starting")

@@ -57,6 +57,7 @@
  * It prints counts and, on request, positions, never pixels; a capture's VRAM (game data) is read and never written anywhere. */
 #include "gpu_soft.h"
 #include "gpu_vk.h"
+#include "../gpusoft/words.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -765,6 +766,52 @@ static int print_rows(void) {
     return outside;
 }
 
+
+/* F4. Disjoint x ranges make each primitive observable even if a later one is correct.
+ * Compare the entire native target and sample the physical display independently. */
+static int flicker_wall(u32 scale) {
+    static const u32 scene[] = {
+        E3(0, 0), E4(1023, 511), E5(-100, 0),
+        CMD(0x20, RGB(255, 255, 255)), XY(-1000, 100), XY(-960, 100), XY(-1000, 140),
+        E5(0, 256),
+        CMD(0x28, RGB(255, 255, 255)), XY(100, 760), XY(150, 760), XY(100, 780), XY(150, 780),
+        CMD(0x40, RGB(255, 255, 255)), XY(400, 760), XY(400, 780),
+        CMD(0x48, RGB(255, 255, 255)), XY(480, 760), XY(500, 760), XY(500, 780), TERM,
+        CMD(0x20, RGB(255, 255, 255)), XY(600, 100), XY(640, 100), XY(600, 140)
+    };
+    const u32 count = sizeof(scene) / sizeof(scene[0]);
+    static const u32 probes[][2] = {{950, 105}, {125, 300}, {400, 300}, {500, 300}, {605, 360}};
+
+    for (int wrap = 1; wrap >= 0; wrap--) {
+        gpu_soft_set_offset_wrap(wrap);
+        gpu_soft_reset();
+        gpu_vk_reset();
+        if (gpu_soft_gp0(scene, count) != 9 || gpu_vk_gp0(scene, count) != 9 ||
+            !gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, cur)) {
+            fprintf(stderr, "flicker: incomplete scene or readback\n");
+            return 1;
+        }
+        for (u32 i = 0; i < VRAM_WORDS; i++) {
+            if (cur[i] != gpu_soft_vram()[i]) {
+                fprintf(stderr, "flicker: scale %u wrap %d mismatch at %u,%u\n", scale, wrap, i % VRAM_W, i / VRAM_W);
+                return 1;
+            }
+        }
+        for (u32 i = 0; i < sizeof(probes) / sizeof(probes[0]); i++) {
+            u32 x = probes[i][0], y = probes[i][1];
+            u16 pixel;
+            if (!gpu_vk_read_display(x * scale + scale / 2, y * scale + scale / 2, 1, 1, &pixel) ||
+                pixel != cur[y * VRAM_W + x] || (pixel != 0) != (wrap || i == 4)) {
+                fprintf(stderr, "flicker: scale %u wrap %d bad display probe %u,%u\n", scale, wrap, x, y);
+                return 1;
+            }
+        }
+        printf("flicker: scale %u wrap %d exact native VRAM, five display probes OK\n", scale, wrap);
+    }
+    gpu_soft_set_offset_wrap(1);
+    return 0;
+}
+
 int main(int argc, char **argv) {
     const char *file = NULL, *device = NULL;
     u32 scale = 1, scenes = 0;
@@ -774,6 +821,18 @@ int main(int argc, char **argv) {
     u8 *data;
     GpuVkStats st;
 
+    if (argc == 2 && strcmp(argv[1], "--flicker") == 0) {
+        for (scale = 1; scale <= 4; scale *= 4) {
+            if (gpu_vk_init(scale, NULL, err, sizeof(err)) != 0) {
+                fprintf(stderr, "flicker: %s\n", err);
+                return 3;
+            }
+            r = flicker_wall(scale);
+            gpu_vk_shutdown();
+            if (r) return r;
+        }
+        return 0;
+    }
     for (i = 1; i < argc; i++) {
         if (strcmp(argv[i], "--strict") == 0) {
             strict = 1;

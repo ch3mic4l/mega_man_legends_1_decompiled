@@ -118,6 +118,9 @@ class FakeShell:
     def merge_running(self):
         return self.merging
 
+    def check_settings(self, root, now, save):                   # tests/test_staleset.py runs the real one through the poll
+        return ow.staleset.Result("stopped", None)
+
     def automerge_running(self):
         return self.automerging
 

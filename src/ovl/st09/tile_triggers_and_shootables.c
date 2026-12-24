@@ -718,6 +718,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
         Effect_sprite_queue[n] = a;
         *prim_ptr = a + 0x28;
         Effect_sprite_queue_count = n + 1;
+        PC_HOOK(overlay_sprite, rec, n, p, 0);
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = rec->f09;
         x = St09_tile_trigger_sprite_red_levels[t];

@@ -155,13 +155,19 @@ def run_redux(redux, plan, work, timeout, log, grace=5.0, bios=None):
     return False, f"Redux stopped (status {run.returncode}): {text or 'no result'}", [], bios
 
 
+RAND_SYMBOL = "rand"
+
+
 def return_sites(elfs):
     """Every `jal rand` + 8 of the ELFs' text (objdump -d)."""
     sites = set()
+    pat = re.compile(rf"^\s*([0-9a-f]{{8}}):\s+[0-9a-f]{{8}}\s+jal\s+[0-9a-f]+ <{re.escape(RAND_SYMBOL)}>", re.M)
     for elf in elfs:
         text = subprocess.run(["mipsel-linux-gnu-objdump", "-d", str(elf)], capture_output=True, text=True, check=True).stdout
-        for m in re.finditer(r"^\s*([0-9a-f]{8}):\s+[0-9a-f]{8}\s+jal\s+[0-9a-f]+ <rand>", text, re.M):
+        for m in pat.finditer(text):
             sites.add(int(m.group(1), 16) + 8)
+    if not sites:
+        raise SetupError(f"no jal <{RAND_SYMBOL}> call sites found in ELFs")
     return sorted(sites)
 
 
@@ -261,7 +267,10 @@ def run_game(args, out):
     # the preflight has passed: create the directories the run writes into before any process starts
     parent.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
-    rand_addr = {n: a for n, a, _, _ in smoke.elf_symbols(elfs[0])}["rand"]
+    by_name = {n: a for n, a, _, _ in smoke.elf_symbols(elfs[0])}
+    if RAND_SYMBOL not in by_name:
+        raise SetupError(f"{elfs[0]}: missing symbol {RAND_SYMBOL}")
+    rand_addr = by_name[RAND_SYMBOL]
     sites = return_sites(elfs)
     work = Path(tempfile.mkdtemp(prefix="mml-randgame-", dir=parent))
     try:

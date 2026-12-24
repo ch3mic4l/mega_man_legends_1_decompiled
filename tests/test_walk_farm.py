@@ -64,7 +64,7 @@ if b.startswith("stop:"):
 if b == "crash":
     os.kill(os.getpid(), signal.SIGSEGV)
 if b == "hang":
-    time.sleep(60)
+    sys.exit(124)            # GNU timeout's status, from the test's own `timeout`
 if b == "fatal":
     print("ps1: bad access")
     sys.stdout.flush()
@@ -128,7 +128,7 @@ class Env(tf.Env):
     def walk_args(self, stages="1,9", seeds="1-3", *extra):
         return ["--stages", stages, "--seeds", seeds, "--binary", str(self.game), "--cue", str(self.disc / "MML.cue"), "--cards-dir", str(self.cards),
                 "--out", str(self.report), "--results", str(self.results), "--ssh", str(self.bin / "ssh"), "--remote", "fake@host", "--where", "nfs",
-                "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--timeout", "20", "--deadline", "60", *extra]
+                "--data-dir", str(self.data), "--runs-dir", str(self.runs), "--timeout", "3600", "--deadline", "3600", *extra]     # hang guards only
 
     def go(self, stages="1,9", seeds="1-3", *extra):
         return wf.main(self.walk_args(stages, seeds, *extra))
@@ -220,6 +220,9 @@ def test_failures_are_listed_and_exit_1(env, capsys, behaviour, text):
 def test_a_hang_is_that_walks_fail(env, capsys):
     env.give_cards([1])
     env.cfg(walks={"s01x1": "hang"})
+    fake = env.bin / "timeout"                            # no real clock: the hanging walk ends with timeout's status, its sibling takes its time
+    fake.write_text('#!/bin/sh\n[ "$1 $2 $3" = "-k 10 1.0" ] || [ "$1 $2 $3" = "-k 10 1" ] || exit 125\nshift 3\nexec "$@"\n')
+    fake.chmod(0o755)
     assert env.go("1", "1-2", "--timeout", "1") == 1
     assert "no exit within 1 s: hang" in walks(env)["s01x1"]["msg"]
     assert walks(env)["s01x2"]["kind"] == "reached"

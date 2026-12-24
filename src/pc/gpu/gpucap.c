@@ -1,6 +1,7 @@
 /* The GPU input capture (gpucap.h). */
 #include "gpucap.h"
 
+#include "gpu_select.h"
 #include "gpu_soft.h"
 
 #include <stdlib.h>
@@ -137,7 +138,7 @@ int gpucap_begin(char *err, size_t err_size) {
             return -1;
         }
     }
-    memcpy(snap, gpu_soft_vram(), (size_t)VRAM_WORDS * sizeof(u16));
+    memcpy(snap, gpu_select_vram(), (size_t)VRAM_WORDS * sizeof(u16));     /* the drawing renderer's pixels (the sink switch) */
     gpu_soft_env(&snap_env);
     gpu_soft_display(&snap_disp);
     ev_n = 0;

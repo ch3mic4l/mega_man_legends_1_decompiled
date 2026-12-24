@@ -32,6 +32,8 @@ Wakes (exit 0, the event on stdout, the same first words as wake2.sh):
   STALLED        a running task's pane sat idle/done/blocked for 15 polls (not counting a pane waiting on its own background shell)
   LIMITED        a running task's pane stopped on its provider's usage limit (m7-waitlimit1): said once per task and pane (`limited` in the
                  state), then silent, never STALLED, until the pane works again or the limit text is gone
+  SETTINGS       the running servbot-dispatch holds other settings than today's files, or that cannot be told (tools/orch/staleset.py): once
+                 per service instance and line, together with whatever else the poll found
   TIMEOUT        --max seconds (default $MAX, else 10800) passed since this run started: time for the stuck-worker check
 
 Handled here, with no wake (each one a line in `.team/orch/wake-events.log`, printed at the next wake under "Handled without waking"):
@@ -73,6 +75,7 @@ from pathlib import Path
 
 from orch_gatelock import gate_running
 from orch_automerge import NO_VERDICT_RE, load_retests, retest_due
+from orch import staleset
 
 ROOT = Path(__file__).resolve().parents[1]
 STALL_POLLS = 15
@@ -228,6 +231,9 @@ class Shell:
     def automerge_running(self):
         return self._pgrep("[o]rch_automerge.py|[a]utomerge.sh")
 
+    def check_settings(self, root, now, save):
+        return staleset.check(root, now, save)
+
 
 def write_atomic(path, text):
     fd, tmp = tempfile.mkstemp(dir=str(Path(path).parent), prefix=Path(path).name + ".")
@@ -261,6 +267,10 @@ class Watcher:
         self.limited = set(st.get("limited", []))
         # TIP READY once per tip and revision (m7-slwake1): tip id -> the rev said; dropped once the tip is no longer ready
         self.ready_said = dict(st.get("ready_said", {}))
+        # SETTINGS once per service instance and line (m7-staleset20a): the instance and the keys of the lines said for it
+        said = st.get("settings_said")
+        self.settings_said = [str(k) for k in said] if isinstance(said, list) and said else [""]
+        self.settings_line = []
         # A set saved by the last run still holds what finished since; what is live now joins it, and the first poll reports the rest
         for cur, mine in ((self._live_tasks(), self.tasks), (self._open_jobs(), self.jobs)):
             if cur is not None:
@@ -283,7 +293,7 @@ class Watcher:
                                                       "events_seen": self.events_seen, "gates_since": self.gates_since,
                                                       "gates_reported": self.gates_reported, "merge_said": self.merge_said,
                                                       "config_said": self.config_said, "limited": sorted(self.limited),
-                                                      "ready_said": self.ready_said}))
+                                                      "ready_said": self.ready_said, "settings_said": self.settings_said}))
 
     def _event_count(self):
         try:
@@ -441,9 +451,28 @@ class Watcher:
         self.config_said = {k: v for k, v in self.config_said.items() if k in seen}
         return lines
 
+    def settings_stale(self):
+        """-> [the SETTINGS line] when the running servbot-dispatch holds other settings than today's or that cannot be told (tools/orch/staleset.py),
+        once per instance and line, else []. Never raises: no settings file may end the poll loop."""
+        try:
+            res = self.sh.check_settings(self.root, self.now(), not self.dry)
+            status, instance, line, key = res.status, res.instance, res.line, res.key
+        except Exception as e:  # noqa: BLE001
+            status, instance, key = "unknown", None, f"unknown:{type(e).__name__}"
+            line = f"SETTINGS could not compare: unexpected {type(e).__name__} in tools/orch/staleset.py"
+        if instance and instance != self.settings_said[0]:
+            self.settings_said = [instance]
+        if status == "same":                       # set back: the next change is a new one
+            self.settings_said = [self.settings_said[0]] + [k for k in self.settings_said[1:] if not k.startswith("changed:")]
+        if not line or key in self.settings_said:
+            return []
+        self.settings_said.append(key)
+        return [line]
+
     def poll(self):
         """-> the text to wake with, or None."""
         hm = time.strftime("%H:%M", time.localtime(self.now()))
+        self.settings_line = self.settings_stale()   # first: a start is recorded at the first poll after it, whatever else that poll finds
         mh = self.root / ".git/MERGE_HEAD"
         if mh.exists() and not self.sh.merge_running():
             sha = self._read(mh).strip()
@@ -514,7 +543,7 @@ class Watcher:
         cfg = self.config_errors(live)
         if cfg:
             out += [f"PRE-REVIEW CONFIG ERROR {hm}"] + cfg
-        if out:
+        if out or self.settings_line:
             return self._wake(out)
         if live is not None:
             self.limited &= {f"{r['id']} {r.get('pane')}" for r in live.values() if r.get("state") == "running"}
@@ -602,7 +631,7 @@ class Watcher:
 
     def _wake(self, lines):
         hm = time.strftime("%H:%M", time.localtime(self.now()))
-        lines = lines + self.gate_ended(hm) + self._unreported()
+        lines = lines + self.gate_ended(hm) + self.settings_line + self._unreported()
         self._save_state()
         return "\n".join(lines)
 

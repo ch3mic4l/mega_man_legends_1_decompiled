@@ -75,26 +75,32 @@ class Clock:
     def sleep(self, s):
         time.sleep(s)
 
+    def child_timeout(self, s):
+        """The real seconds a child process may run when `s` seconds of this clock are left for it: the same here. A clock
+        that does not run with the machine's (the tests' virtual one) answers with a hang guard instead."""
+        return s
+
 
 class Herdr:
     """The few herdr CLI calls the cycle makes. `session` (a herdr test session) is put in front of every one."""
 
-    def __init__(self, session=None, timeout=30):
+    def __init__(self, session=None, timeout=30, clock=None):
         self.prefix = ["herdr"] + (["--session", session] if session else [])
         self.timeout = timeout
-        self.limit = None  # time.monotonic() value after which no call may run (the cycle's overall deadline)
+        self.clock = clock or Clock()
+        self.limit = None  # `clock.now()` value after which no call may run (the cycle's overall deadline)
 
     def run(self, *args):
         """(exit code, parsed JSON or None, raw stdout+stderr). A hung call counts as exit 124, and so does a call
         that would end after `limit`: its timeout is cut to the time left."""
         timeout = self.timeout
         if self.limit is not None:
-            left = self.limit - time.monotonic()
+            left = self.limit - self.clock.now()
             if left <= 0:
                 return 124, None, "past the overall deadline"
             timeout = min(timeout, left)
         try:
-            p = subprocess.run(self.prefix + list(args), capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+            p = subprocess.run(self.prefix + list(args), capture_output=True, text=True, timeout=self.clock.child_timeout(timeout), stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             return 124, None, "timeout"
         except OSError as e:
@@ -493,7 +499,7 @@ class Cycle:
         self.names = {None, ORCH_NAME}  # the names the orchestrator's agent may have (run() adds the one seen at the start)
         self.deadline = clock.now() + opts.timeout * 60
         if hasattr(herdr, "limit"):
-            herdr.limit = self.deadline  # the same monotonic clock: no herdr call outlives the overall deadline
+            herdr.limit = self.deadline  # the same clock (main gives both one): no herdr call outlives the overall deadline
 
     # -- helpers -----------------------------------------------------------------------------------------------
     def check_time(self, what):
@@ -921,12 +927,13 @@ def preflight(args, herdr, checkout):
 def main(argv=None):
     args = parse(sys.argv[1:] if argv is None else argv)
     checkout = Path(args.checkout or REPO).resolve()
-    herdr = Herdr(args.session)
+    clock = Clock()
+    herdr = Herdr(args.session, clock=clock)
     log = Log(log_path(), echo=args.foreground and sys.stderr.isatty())  # a detached copy's stderr is the log itself
     try:
         pane, terminal = preflight(args, herdr, checkout)
         if args.dry_run:
-            Cycle(herdr, log, Clock(), pane, terminal, checkout, args).run()
+            Cycle(herdr, log, clock, pane, terminal, checkout, args).run()
             return 0
         if not args.foreground:
             fd = lock_cycle()
@@ -943,7 +950,7 @@ def main(argv=None):
         fd = lock_cycle()
         if fd is None:
             raise Refused("another cycle is running (lock held)")
-        Cycle(herdr, log, Clock(), pane, terminal, checkout, args).run()
+        Cycle(herdr, log, clock, pane, terminal, checkout, args).run()
         return 0
     except Refused as e:
         log(f"REFUSED: {e}")

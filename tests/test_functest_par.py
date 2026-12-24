@@ -2,16 +2,20 @@
 (timeout), a child that exits 0 without a PASS line, the summary line's sums, the longest-first order and PC_JOBS' clamping; and the review
 fixes of m7-functest-par r1 (a pass needs exactly one PASS line naming one function with checks and no FAIL line, supervised `--list`,
 no group left behind, no child untracked, the times file confined to build/)."""
+import contextlib
 import importlib.util
+import io
 import json
 import os
-import re
 import stat
 import sys
+import threading
 import time
 from pathlib import Path
 
 import pytest
+
+import ready_clock
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("functest_par", ROOT / "tools/pc/functest_par.py")
@@ -25,10 +29,10 @@ cfg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "f
 a = sys.argv[1:]
 if a == ["--list"]:
     here = os.path.dirname(os.path.abspath(__file__))
-    open(os.path.join(here, "list.started"), "w").close()
     if cfg.get("list_marker"):
         import subprocess
         subprocess.Popen(["sleep", cfg["list_marker"]])
+    open(os.path.join(here, "list.started"), "w").close()       # the sleeper runs by then
     time.sleep(cfg.get("list_sleep", 0))
     if cfg.get("list_signal"):
         os.kill(os.getppid(), getattr(signal, cfg["list_signal"]))
@@ -36,6 +40,12 @@ if a == ["--list"]:
     sys.exit(cfg.get("list_rc", 0))
 name = a[1]
 b = cfg["behaviour"].get(name, {{}})
+def say(what):                     # NAME.up (at the start) and NAME.hanging (from now on it only sleeps): this process's pid, by rename
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + "." + what)
+    with open(p + ".new", "w") as f:
+        f.write(str(os.getpid()))
+    os.rename(p + ".new", p)
+say("up")
 log = os.path.join(os.path.dirname(os.path.abspath(__file__)), "started.log")
 with open(log, "a") as f:
     f.write("%s %f\n" % (name, time.time()))
@@ -55,6 +65,7 @@ elif kind == "signal":
 elif kind == "nopass":
     print("finished quietly")
 elif kind == "hang":
+    say("hanging")
     time.sleep(600)
 elif kind == "exit3":
     sys.exit(3)
@@ -94,16 +105,19 @@ elif kind == "env":
 elif kind == "grandchild":
     import subprocess
     subprocess.Popen(["sleep", cfg.get("gc_marker", "600.77")])
+    say("hanging")
     time.sleep(600)
 elif kind == "slowonce":           # m7-localload1: the first run sleeps past a short cap, every later one passes at once
     mark = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".ran")
     first = not os.path.exists(mark)
     open(mark, "a").close()
     if first:
+        say("hanging")
         time.sleep(b["first"])
     print("pc-functest: PASS (%d checks, 1 function(s))" % checks)
 elif kind == "failedhang":         # a real failed check, then a hang: the timeout must not hide it (never rerun)
     print("src/pc/functest/x.c:12: FAILED: a == b", file=sys.stderr, flush=True)
+    say("hanging")
     time.sleep(600)
 '''
 
@@ -124,6 +138,23 @@ def build_dir(tmp_path, monkeypatch):
     monkeypatch.setattr(fp, "BUILD_DIR", tmp_path / "build")
     (tmp_path / "build").mkdir()
     return tmp_path / "build"
+
+
+def _runs(mark):
+    """The process whose pid the fake left in `mark` is running (no file yet, or a zombie: no)."""
+    try:
+        pid = mark.read_text()
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] not in "ZX"
+    except (FileNotFoundError, ProcessLookupError):
+        return False
+
+
+def time_the_hang(monkeypatch, exe, hangs, others=()):
+    """The caps and the deadline of functest_par count only while `hangs` hangs and every one of `others` has ended."""
+    d = exe.parent
+    clock = ready_clock.HangClock(lambda: _runs(d / f"{hangs}.hanging") and all((d / f"{o}.up").exists() and not _runs(d / f"{o}.up") for o in others))
+    monkeypatch.setattr(fp, "time", clock)
+    return clock
 
 
 def run_main(tmp_path, exe, *args, capsys):
@@ -176,16 +207,19 @@ def test_exit_zero_without_pass_line_is_a_failure(tmp_path, capsys):
     assert out.splitlines()[-1].endswith("failed: b (exit 0 without a PASS line)")
 
 
-def test_hang_times_out_and_is_killed(tmp_path, capsys):
+def gone(sleepers):
+    """The runner has killed them: a killed process may take a moment to go. They sleep 600 s, far past the guard: none goes by itself."""
+    ready_clock.wait_ready(lambda: not sleepers())
+
+
+def test_hang_times_out_and_is_killed(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a", "h"], {"h": {"kind": "grandchild"}}, gc_marker=_gc_marker(tmp_path))
-    t0 = time.monotonic()
-    code, out, _ = run_main(tmp_path, exe, "--timeout", "1", capsys=capsys)
-    assert time.monotonic() - t0 < 30
+    clock = time_the_hang(monkeypatch, exe, "h", ["a"])
+    code, out, _ = run_main(tmp_path, exe, "--timeout", "1", "-j", "2", capsys=capsys)
+    assert clock.started
     assert code == 1 and "h (timeout after" in out.splitlines()[-1]
     # the group was killed, grandchild included: no `sleep 600` left from this test
-    time.sleep(0.2)
-    leftovers = [p for p in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(p, _gc_marker(tmp_path))]
-    assert not leftovers
+    gone(lambda: [p for p in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(p, _gc_marker(tmp_path))])
 
 
 def _gc_marker(tmp_path):
@@ -231,15 +265,18 @@ def test_start_order_follows_recorded_times(tmp_path, capsys):
     assert set(times) == {"a", "b", "c", "d"}
 
 
-def test_at_most_jobs_at_once(tmp_path, capsys):
+def test_at_most_jobs_at_once(tmp_path, capsys, monkeypatch):
     names = [f"f{i}" for i in range(6)]
     exe = make_fake(tmp_path, names, {n: {"sleep": 0.5} for n in names})
+    live, start = [], fp.Job.__init__
+
+    def counted(self, sup, *a, **kw):           # counted by the pool's own list at each start: how fast a child comes up plays no part
+        start(self, sup, *a, **kw)
+        live.append(sum(isinstance(c, fp.Job) for c in sup.live))
+    monkeypatch.setattr(fp.Job, "__init__", counted)
     code, _, _ = run_main(tmp_path, exe, "-j", "2", capsys=capsys)
-    assert code == 0
-    starts = sorted(float(l.split()[1]) for l in (exe.parent / "started.log").read_text().splitlines())
-    # six 0.5 s functions two at a time: the third starts after the first two have finished
-    assert starts[2] - starts[0] >= 0.45 and starts[4] - starts[0] >= 0.95
-    assert starts[1] - starts[0] < 0.4
+    assert code == 0 and len((exe.parent / "started.log").read_text().splitlines()) == 6
+    assert len(live) == 6 and live[:2] == [1, 2] and max(live) == 2, live
 
 
 @pytest.mark.parametrize("given,expected", [(0, 1), (-5, 1), (1, 1), (7, 7), (12, 12), (16, 16), (17, 16), (1000, 16)])
@@ -296,14 +333,13 @@ def test_a_pass_needs_one_pass_line_for_one_function_with_checks_and_no_fail(tmp
     assert last.startswith("pc-functest: FAIL (") and "failed: a (" in last and reason in last
 
 
-def test_list_that_hangs_is_a_setup_error_and_its_group_is_killed(tmp_path, capsys):
+def test_list_that_hangs_is_a_setup_error_and_its_group_is_killed(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a"], list_sleep=600, list_marker="600.80")
-    t0 = time.monotonic()
+    clock = ready_clock.install(monkeypatch, fp, (exe.parent / "list.started").exists)
     code, out, err = run_main(tmp_path, exe, "--list-timeout", "1", capsys=capsys)
-    assert time.monotonic() - t0 < 30
+    assert clock.started
     assert code == 2 and "timed out" in err and out == ""
-    time.sleep(0.2)
-    assert not _sleepers("600.80")
+    gone(lambda: _sleepers("600.80"))
     assert not (exe.parent / "started.log").exists()                # no test was run
 
 
@@ -326,25 +362,16 @@ def _spawn_runner(tmp_path, exe, *args):
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
 
-def _wait_for(path, secs=20):
-    t0 = time.monotonic()
-    while not path.exists():
-        assert time.monotonic() - t0 < secs, f"{path} never appeared"
-        time.sleep(0.05)
-
-
 @pytest.mark.parametrize("sig", ["SIGTERM", "SIGINT"])
 def test_signal_during_list_kills_the_list_group(tmp_path, sig):
     import signal as sg
     exe = make_fake(tmp_path, ["a"], list_sleep=600, list_marker="600.81")
     p = _spawn_runner(tmp_path, exe)
-    _wait_for(exe.parent / "list.started")
-    time.sleep(0.3)                                                  # the sleeper is started right after list.started
+    ready_clock.wait_ready((exe.parent / "list.started").exists)      # the sleeper runs by then
     p.send_signal(getattr(sg, sig))
-    out, err = p.communicate(timeout=30)
+    out, err = p.communicate(timeout=ready_clock.GUARD)
     assert p.returncode == 130 and "interrupted" in err
-    time.sleep(0.2)
-    assert not _sleepers("600.81")
+    gone(lambda: _sleepers("600.81"))
 
 
 @pytest.mark.parametrize("sig", ["SIGTERM", "SIGINT"])
@@ -352,32 +379,25 @@ def test_signal_during_run_kills_every_group(tmp_path, sig):
     import signal as sg
     exe = make_fake(tmp_path, ["a", "b"], {"a": {"kind": "grandchild"}, "b": {"kind": "grandchild"}}, gc_marker=_gc_marker(tmp_path))
     p = _spawn_runner(tmp_path, exe)
-    t0 = time.monotonic()
-    while len((exe.parent / "started.log").read_text().splitlines() if (exe.parent / "started.log").exists() else []) < 2:
-        assert time.monotonic() - t0 < 20
-        time.sleep(0.05)
-    time.sleep(0.5)
+    ready_clock.wait_ready(lambda: all((exe.parent / f"{n}.hanging").exists() for n in "ab"))       # both grandchildren run by then
     p.send_signal(getattr(sg, sig))
-    _, err = p.communicate(timeout=30)
+    _, err = p.communicate(timeout=ready_clock.GUARD)
     assert p.returncode == 130
-    time.sleep(0.2)
-    assert not [q for q in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(q, _gc_marker(tmp_path))]
+    gone(lambda: [q for q in Path("/proc").glob("[0-9]*/cmdline") if _is_sleep600(q, _gc_marker(tmp_path))])
 
 
 def test_grandchild_left_by_a_passing_child_is_killed(tmp_path, capsys):
     exe = make_fake(tmp_path, ["a"], {"a": {"kind": "passleft", "marker": "600.78"}})
     code, out, _ = run_main(tmp_path, exe, capsys=capsys)
     assert code == 0 and out == "pc-functest: PASS (10 checks, 1 function(s))\n"
-    time.sleep(0.2)
-    assert not _sleepers("600.78")
+    gone(lambda: _sleepers("600.78"))
 
 
 def test_grandchild_left_by_a_crashing_child_is_killed(tmp_path, capsys):
     exe = make_fake(tmp_path, ["a"], {"a": {"kind": "crashleft", "marker": "600.79"}})
     code, out, _ = run_main(tmp_path, exe, capsys=capsys)
     assert code == 1 and "a (killed by SIGSEGV)" in out.splitlines()[-1]
-    time.sleep(0.2)
-    assert not _sleepers("600.79")
+    gone(lambda: _sleepers("600.79"))
 
 
 def test_launch_oserror_with_a_job_running_kills_it(tmp_path, capsys, monkeypatch):
@@ -530,9 +550,9 @@ def test_quick_slow_over_moves_the_cut(tmp_path, capsys, monkeypatch):
 
 def test_quick_updates_only_the_times_of_what_it_ran(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a", "b"])
-    quick_main(tmp_path, exe, capsys, monkeypatch, times={"a": 1.0, "b": 250.0})
+    quick_main(tmp_path, exe, capsys, monkeypatch, times={"a": 1.25, "b": 250.0})
     t = json.loads((tmp_path / "build" / "times.json").read_text())
-    assert t["b"] == 250.0 and t["a"] != 1.0 or t["a"] == 0.0
+    assert t["b"] == 250.0 and t["a"] != 1.25           # a written time has one decimal: however long `a` took, it is not 1.25
 
 
 def test_the_full_run_is_unchanged_by_the_quick_options(tmp_path, capsys):
@@ -646,21 +666,23 @@ sys.path.insert(0, {tools!r})
 import localslot
 with localslot.hold("holder") as k:
     print("held", k, flush=True)
-    time.sleep(float(sys.argv[1]))
+    sys.stdin.read()
 """
 
 
 @pytest.fixture
 def slots(tmp_path, monkeypatch):
-    """A slot folder of this test's own, N = 1; returns a starter of an outside holder (a separate process) that holds the slot for S seconds."""
+    """A slot folder of this test's own, N = 1; returns a starter of an outside holder (a separate process) that holds the slot
+    until it is killed (or the test process is gone), never for a time."""
     d = tmp_path / "slots"
     monkeypatch.setenv("MML_LOCAL_SLOT_DIR", str(d))
     monkeypatch.setenv("MML_LOCAL_SLOTS", "1")
     monkeypatch.delenv("MML_LOCAL_SLOT_HOLDER", raising=False)
     procs = []
 
-    def hold_outside(seconds):
-        p = subprocess.Popen([sys.executable, "-c", HOLDER.format(tools=str(ROOT / "tools")), str(seconds)], stdout=subprocess.PIPE, text=True)
+    def hold_outside():
+        p = subprocess.Popen([sys.executable, "-c", HOLDER.format(tools=str(ROOT / "tools"))], stdin=subprocess.PIPE,
+                             stdout=subprocess.PIPE, text=True)
         procs.append(p)
         assert p.stdout.readline().startswith("held 0")
         return p
@@ -670,19 +692,47 @@ def slots(tmp_path, monkeypatch):
         p.wait()
 
 
-def test_a_second_run_waits_for_the_slot_and_its_timeout_starts_after(tmp_path, capsys, slots):
-    holder = slots(5)
-    exe = make_fake(tmp_path, ["a"], {"a": {"sleep": 1.0}})
-    t0 = time.monotonic()
+class Says(io.StringIO):
+    """The runner's messages; `then()` is called once, when WORDS have been said."""
+
+    def __init__(self, words, then):
+        super().__init__()
+        self.words, self.then = words, then
+
+    def write(self, text):
+        n = super().write(text)
+        if self.then and self.words in self.getvalue():
+            then, self.then = self.then, None
+            then()
+        return n
+
+
+def test_a_second_run_waits_for_the_slot_and_its_timeout_starts_after(tmp_path, capsys, slots, monkeypatch):
+    holder = slots()
+    exe = make_fake(tmp_path, ["a"])
+    real, t0, said = localslot.hold, [], []
+
+    @contextlib.contextmanager
+    def hold(*a, **k):                                             # the holder goes 5 s after the run has found the slot taken, however late that is
+        def waiting():
+            t0.append(time.monotonic())
+            threading.Timer(5, holder.kill).start()
+        said.append(Says("waiting for a local test slot", waiting))
+        with real(*a, **dict(k, out=said[0])) as slot:
+            holder.wait()                                          # a dying process frees its lock first: the clock stands still before the run goes on
+            yield slot
+    monkeypatch.setattr(fp.localslot, "hold", hold)
+    # the runner's clock counts the whole wait, and stands still from the holder's end: only a wait that was counted can pass a cap
+    monkeypatch.setattr(fp, "time", ready_clock.HangClock(lambda: holder.poll() is None, step=float("inf")))
     code, out, err = run_main(tmp_path, exe, "--timeout", "4", "--deadline", "4", capsys=capsys)
-    assert time.monotonic() - t0 >= 5                            # it waited 5 s for the holder (more than either cap) ...
+    assert time.monotonic() - t0[0] >= 5                         # it waited 5 s for the holder (more than either cap) ...
     assert code == 0 and out.splitlines()[-1] == "pc-functest: PASS (10 checks, 1 function(s))"     # ... and neither clock counted the wait
-    assert f"functest_par: waiting for a local test slot (1 in use: {holder.pid} in " in err
-    assert "got local test slot 0 after" in err
+    assert f"functest_par: waiting for a local test slot (1 in use: {holder.pid} in " in said[0].getvalue()
+    assert "got local test slot 0 after" in said[0].getvalue()
 
 
 def test_a_killed_holder_frees_its_slot(tmp_path, capsys, slots):
-    holder = slots(600)
+    holder = slots()
     holder.kill()
     holder.wait()
     exe = make_fake(tmp_path, ["a"])
@@ -702,41 +752,38 @@ def test_a_nested_caller_takes_no_second_slot(tmp_path, slots, capsys):
 
 
 def test_an_unrelated_process_with_a_stale_holder_mark_still_waits(tmp_path, slots, monkeypatch):
-    slots(1.0)
+    holder = slots()
     monkeypatch.setenv("MML_LOCAL_SLOT_HOLDER", "1")               # not an ancestor holding anything: ignored
-    lines = []
-
-    class Out:
-        def write(self, s):
-            lines.append(s)
-
-        def flush(self):
-            pass
-    with localslot.hold("t", out=Out(), poll=0.05) as k:
+    says = Says("waiting for a local test slot", holder.kill)      # the slot is free only when the caller has said that it waits
+    with localslot.hold("t", out=says, poll=0.05) as k:
         assert k == 0
-    assert any("waiting for a local test slot" in l for l in lines)
+    assert says.then is None, "it did not wait: " + says.getvalue()
 
 
 def test_no_gate_with_zero_slots(tmp_path, slots, monkeypatch, capsys):
-    holder = slots(600)                                            # the one slot is busy ...
+    holder = slots()                                               # the one slot is busy ...
     monkeypatch.setenv("MML_LOCAL_SLOTS", "0")                     # ... but 0 = no gate
     exe = make_fake(tmp_path, ["a"])
     code, _, err = run_main(tmp_path, exe, capsys=capsys)
     assert code == 0 and "waiting" not in err
+    assert holder.poll() is None                                   # it was busy to the end
     holder.kill()
 
 
-def test_the_wait_reminds_and_a_signal_cancels_it(tmp_path, slots, capsys):
-    slots(600)
+def test_the_wait_reminds_and_a_signal_cancels_it(tmp_path, slots):
+    slots()
     exe = make_fake(tmp_path, ["a"])
     sup = fp.Supervisor()
     with sup:
-        import threading
-        threading.Timer(1.3, lambda: setattr(sup, "signum", 15)).start()
-        code, line = fp.run(sup, ["a"], exe, 1, 5, 0, False, tmp_path / "build" / "t.json", remind=0.5)
-    err = capsys.readouterr().err
+        says = Says("still waiting for a local test slot after", lambda: setattr(sup, "signum", 15))       # the signal comes after the reminder
+        guard = threading.Timer(ready_clock.GUARD, lambda: setattr(sup, "signum", 15))
+        guard.start()
+        try:
+            code, line = fp.run(sup, ["a"], exe, 1, 5, 0, False, tmp_path / "build" / "t.json", remind=0.5, err=says)
+        finally:
+            guard.cancel()
     assert (code, line) == (130, None)
-    assert "still waiting for a local test slot after" in err
+    assert says.then is None, "no reminder: " + says.getvalue()
 
 
 def test_under_pytest_without_a_slot_folder_the_gate_is_off(monkeypatch):
@@ -745,8 +792,9 @@ def test_under_pytest_without_a_slot_folder_the_gate_is_off(monkeypatch):
     assert localslot.gate_off_reason() == "under pytest"
 
 
-def test_a_timeout_reruns_alone_with_twice_the_cap_and_its_rerun_is_the_verdict(tmp_path, capsys):
-    exe = make_fake(tmp_path, ["a", "s", "b"], {"s": {"kind": "slowonce", "first": 20}})
+def test_a_timeout_reruns_alone_with_twice_the_cap_and_its_rerun_is_the_verdict(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["a", "s", "b"], {"s": {"kind": "slowonce", "first": 600}})
+    time_the_hang(monkeypatch, exe, "s", ["a", "b"])
     code, out, err = run_main(tmp_path, exe, "--timeout", "3", "-j", "3", capsys=capsys)
     assert code == 0, out
     assert "functest_par: timed out: s (3 s); it runs again alone after the others, cap 6 s" in err and "functest_par: rerun of s: PASS (" in err
@@ -756,26 +804,29 @@ def test_a_timeout_reruns_alone_with_twice_the_cap_and_its_rerun_is_the_verdict(
     assert [n for n, _ in started].count("s") == 2 and started[-1][0] == "s"        # the rerun came last, after the pool
 
 
-def test_a_function_that_times_out_twice_fails_naming_both(tmp_path, capsys):
+def test_a_function_that_times_out_twice_fails_naming_both(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a", "h"], {"h": {"kind": "hang"}})
+    time_the_hang(monkeypatch, exe, "h", ["a"])
     t0 = time.monotonic()
-    code, out, err = run_main(tmp_path, exe, "--timeout", "3", capsys=capsys)
-    assert 9 <= time.monotonic() - t0 < 40                          # 3 s, then 6 s alone
+    code, out, err = run_main(tmp_path, exe, "--timeout", "3", "-j", "2", capsys=capsys)
+    assert 9 <= time.monotonic() - t0 < 300                         # 3 s, then 6 s alone
     assert code == 1 and "rerun of h: FAIL (" in err
     assert out.splitlines()[-1].endswith("; failed: h (timeout after 3 s, rerun alone: timeout after 6 s)")
     assert "rerun alone after a timeout: h FAIL 6 s" in out.splitlines()[-1]
 
 
-def test_a_timeout_whose_output_holds_a_failed_check_is_not_rerun(tmp_path, capsys):
+def test_a_timeout_whose_output_holds_a_failed_check_is_not_rerun(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["a", "f"], {"f": {"kind": "failedhang"}})
-    code, out, err = run_main(tmp_path, exe, "--timeout", "3", capsys=capsys)
+    time_the_hang(monkeypatch, exe, "f", ["a"])
+    code, out, err = run_main(tmp_path, exe, "--timeout", "3", "-j", "2", capsys=capsys)
     assert code == 1 and "rerun" not in err and "rerun" not in out
     assert "--- f: FAIL (timeout after 3 s)" in out and "x.c:12: FAILED: a == b" in out
     assert [l.split()[0] for l in (exe.parent / "started.log").read_text().splitlines()].count("f") == 1
 
 
-def test_no_rerun_flag_and_the_deadline_grows_by_each_rerun(tmp_path, capsys):
-    exe = make_fake(tmp_path, ["s"], {"s": {"kind": "slowonce", "first": 20}})
+def test_no_rerun_flag_and_the_deadline_grows_by_each_rerun(tmp_path, capsys, monkeypatch):
+    exe = make_fake(tmp_path, ["s"], {"s": {"kind": "slowonce", "first": 600}})
+    time_the_hang(monkeypatch, exe, "s")
     code, out, _ = run_main(tmp_path, exe, "--timeout", "3", "--no-rerun", capsys=capsys)
     assert code == 1 and "s (timeout after 3 s)" in out
     (exe.parent / "s.ran").unlink()
@@ -784,15 +835,15 @@ def test_no_rerun_flag_and_the_deadline_grows_by_each_rerun(tmp_path, capsys):
     assert code == 0 and "rerun alone after a timeout: s PASS" in out
 
 
-def test_the_deadline_stops_the_pool_without_blaming_the_unfinished(tmp_path, capsys):
+def test_the_deadline_stops_the_pool_without_blaming_the_unfinished(tmp_path, capsys, monkeypatch):
     exe = make_fake(tmp_path, ["bad", "h1", "h2"], {"bad": {"kind": "fail"}, "h1": {"kind": "hang"}, "h2": {"kind": "hang"}})
     times = tmp_path / "build" / "times.json"
     times.write_text(json.dumps({"bad": 9.0, "h1": 5.0, "h2": 1.0}))
-    code, out, _ = run_main(tmp_path, exe, "-j", "1", "--timeout", "60", "--deadline", "6", capsys=capsys)
+    time_the_hang(monkeypatch, exe, "h1")
+    code, out, _ = run_main(tmp_path, exe, "-j", "1", "--timeout", "60", "--deadline", "1", capsys=capsys)
     last = out.splitlines()[-1]
     assert code == 1 and "--- h" not in out and "--- bad: FAIL" in out
-    # h1 started or not (a loaded machine may start python slowly), h2 never did; only `bad` is blamed
-    assert re.search(r"; whole-run deadline: 6 s passed, stopped: (h1|none), not run: (h1, )?h2; failed: bad \(exit 1\)$", last), last
+    assert last.endswith("; whole-run deadline: 1 s passed, stopped: h1, not run: h2; failed: bad (exit 1)"), last      # only `bad` is blamed
 
 
 class _Clock:

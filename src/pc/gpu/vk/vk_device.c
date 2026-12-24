@@ -2,6 +2,11 @@
 #ifdef MML_VK
 
 #include "vk_device.h"
+#ifdef MML_FSR
+#include "ffx_loader.h"
+#else
+#line 4  /* Keep the Vulkan-only debug line table stable. */
+#endif
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -59,6 +64,12 @@ static PFN_vkGetInstanceProcAddr open_loader(void) {
 #endif
 }
 
+static void (*after_load)(void);
+
+void vkdev_test_after_load(void (*fn)(void)) {
+    after_load = fn;
+}
+
 static int load_instance_functions(VkInstance instance, int surface, char *err, size_t err_size) {
 #define VKDEV_LOAD(name)                                                                                                  \
     name = (PFN_##name)get_proc(instance, #name);                                                                         \
@@ -71,6 +82,9 @@ static int load_instance_functions(VkInstance instance, int surface, char *err, 
         VKDEV_SURFACE_FUNCS(VKDEV_LOAD)
     }
 #undef VKDEV_LOAD
+    if (after_load != NULL) {
+        after_load();
+    }
     return 0;
 }
 
@@ -306,10 +320,20 @@ int vkdev_open_surface(VkDev *dev, VkFormat format, const char *want, const VkDe
         return -1;
     }
     vkGetDeviceQueue(dev->device, dev->queue_family, 0, &dev->queue);
+#ifdef MML_FSR
+    ffx_loader_open(dev->instance, get_proc);
+#else
+#line 308
+#endif
     return 0;
 }
 
 void vkdev_close(VkDev *dev) {
+#ifdef MML_FSR
+    ffx_loader_close(dev->instance);
+#else
+#line 312
+#endif
     if (dev->device != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(dev->device);
         vkDestroyDevice(dev->device, NULL);

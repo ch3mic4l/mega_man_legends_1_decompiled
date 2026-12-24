@@ -926,6 +926,7 @@ void St05_step_attack_actor_shadow(ObjHdr *h) {
     if (*(u16 *)sub & 0x100) {
         v = *(SVECTOR *)((u8 *)obj + 0x180); /* PS1-layout */
         v.vy += 0x1E0;
+        PC_HOOK(key_part, 0);
         Shadow_queue_at_ground(&v, 0x12C, 0x200, 0);
     }
     if (*(u16 *)sub & 0x80) {
@@ -933,6 +934,7 @@ void St05_step_attack_actor_shadow(ObjHdr *h) {
         do {
             v = *(SVECTOR *)((u8 *)obj + i * 8 + 0x180); /* PS1-layout */
             v.vy += 0xA0;
+            PC_HOOK(key_part, i);
             Shadow_queue_at_ground(&v, 0xC8, 0x155, obj->f56);
             i += 3;
         } while (i < 0xD);

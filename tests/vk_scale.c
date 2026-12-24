@@ -329,6 +329,7 @@ static void remove_part(int index, const u16 *ref, const u16 *samples, const cha
         for (int x = left; x < right; x++) {
             u16 *block = copy+y*320*n*n+x*n;
             u16 fill = 2 | (2<<5) | (2<<10);
+            u16 bg = ref[(y < 190 ? 130 : 200)*1024+60];
             if (kind == SUBPIXEL) {
                 block[1] ^= 1;
                 affected++;
@@ -344,10 +345,11 @@ static void remove_part(int index, const u16 *ref, const u16 *samples, const cha
                 CHECK(ground >= 0);
                 fill = row[ground];
             } else if (kind == GAUGE) {
-                fill = ref[(y < 190 ? 130 : 200)*1024+60];
+                fill = bg;
             }
             /* Count visible native pixels, ignoring the mask bit. */
-            if (!near_px(row[x]&32767,fill&32767,kind == GAUGE ? 2 : 0)) affected++;
+            if (!near_px(row[x]&32767,fill&32767,kind == GAUGE ? 2 : 0) &&
+                (kind != BAR || !near_px(row[x]&32767,bg&32767,2))) affected++;
             for (u32 j = 0; j < n; j++)
                 for (u32 i = 0; i < n; i++) block[j*320*n+i] = fill;
         }

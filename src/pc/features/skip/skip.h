@@ -28,6 +28,7 @@ typedef enum { PC_SKIP_HIDDEN, PC_SKIP_SHOWN, PC_SKIP_SKIPPING } PcSkipShow;
 typedef struct {
     PcSkipShow show;
     float progress;             /* 0 to 1: how much of the hold is done; 1 while skipping */
+    int unseen;                 /* the scene runs fast behind a black window; its own skip keeps its picture */
 } PcSkipState;
 NATIVE_ONLY(PcSkipState);
 PcSkipState pc_skip_state(void);

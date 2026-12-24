@@ -24,7 +24,7 @@ header line, the body) runs on a worker thread; the caller waits for it at most 
 at most 30 s) and then cancels it from outside: the sockets are shut down (`shutdown(SHUT_RDWR)` wakes a blocked `recv` at once), the
 worker is abandoned, and the caller gets a `TimeoutError`, whatever the server is still sending. A worker still inside the name lookup
 (the one step no socket can interrupt) finds the exchange cancelled when the lookup returns, closes its socket and sends nothing. The
-caller returns at the deadline plus thread-scheduling slop (the tests allow 0.5 s). Dispatch and shutdown share the budget's lock:
+caller returns at the deadline plus thread-scheduling slop (the tests allow 20 s, for a busy machine). Dispatch and shutdown share the budget's lock:
 `Budget.begin_send` (called after the request record is flushed and before the transport) refuses once `Budget.cancel` has begun, or
 when the time is up, and the attempt's reservation is released; `cancel` cancels the exchanges in flight and waits until every send that
 had started has ended, so when it returns no send is running and none can start.

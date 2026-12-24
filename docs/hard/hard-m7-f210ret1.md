@@ -15,8 +15,9 @@ retyped and no private prototype was added ([M11], [P5]). F210 stays FUNCTIONAL.
   `0x80030198 andi v0,v0,0x1` (after `0x80030188 lw v0,8(a0)` and `0x80030194 sra v0,v0,0xf`), so at
   `0x800301A0 jr ra` `$v0` holds `(fix[2] >> 15) & 1`, the z word's rounding bit, and not a result.
 - `func_8002FEA4` (0x8002FEA4-0x8002FF30): it ends with `0x8002FF18 jal func_80030150` and then the epilogue
-  `lw ra / lw s0 / addiu sp / jr ra / nop`, which leaves `$v0` as it is. `Player_move_saved_position` (0x8002FFBC) and
-  `Position_add_rotated_offset` (0x80030050) have the same tail.
+  `lw ra / lw s0 / addiu sp / jr ra / nop`, which leaves `$v0` as it is. `Player_move_saved_position` (entry
+  0x8002FF34, `jr ra` at 0x8002FFBC) and `Position_add_rotated_offset` (entry 0x8002FFC4, `jr ra` at 0x80030050) have the
+  same tail.
   The only value left in `$v0` is that leftover rounding bit.
 - Callers, all 46 built ELFs (main and every overlay; one scan of every `jal` to `func_8002FEA4`, `func_80030150`,
   `Position_add_rotated_offset` and `Player_move_saved_position`, followed linearly to the first use of `$v0`):

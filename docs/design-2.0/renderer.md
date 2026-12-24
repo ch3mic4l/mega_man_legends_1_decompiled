@@ -156,6 +156,12 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 **Settled by capture 2026-12-21: [flicker.md](flicker.md).** In both named scenes the cause is a fourth one, not listed here (polygons torn by
 the drawing offset; fix F4). The hypotheses below are kept as they were written.
 
+**F4 in the Vulkan renderer (to do there):** two functions of `src/pc/gpu/vk/gpu_vk.c` wrap a corner plus `g.off_x` / `g.off_y` with `sext11`:
+`exec_polygon` (`v[i]`) and `exec_line` (both ends, `a` and `b`). Both must leave the sum as it is while `gpu_soft_offset_wrap()` is 0, as
+`add_offset` in `gpu_soft.c` does; the size checks stay before it. It needs no option of its own: `src/pc/features/fix_flicker/` sets that
+switch, and its default is already on with that renderer (`pc_option_default`). `exec_rect` wraps the corner before the offset, never the sum:
+nothing to change.
+
 **Proven in the code:**
 
 1. **Whole-primitive near rejection.** A primitive whose depth is under a threshold is dropped whole (`0x30` for the

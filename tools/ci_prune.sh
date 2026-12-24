@@ -22,7 +22,9 @@ before now. It is kept when it is in use:
     written before the tree exists, removed on exit) names it and that process still lives (same pid, boot id
     and start time). The pin is found in the cache, or beside the run's --dir. A live ci_local.sh process with
     no valid pin (starting up, or an older ci_local.sh) keeps every candidate: its REV (HEAD, a branch) may name
-    another commit by now, so it is never resolved again;
+    another commit by now, so it is never resolved again. One whose environment (it says which cache is the run's)
+    cannot be read is read again for about 10 s: it is ignored only when it is gone by then or names another cache;
+    unreadable to the end it keeps every candidate, and the reason names it;
   - a live farm test using this cache still waiting for a slot tests its commit (a servbot_farmtest.sh REV process, whether it
     holds a ticket in farmtest-queue or not: REV resolved in that process's cwd; an unresolvable REV keeps
     every candidate).
@@ -108,6 +110,21 @@ run_live() {
     [[ -d /proc/$1 ]]
   fi
 }
+# owner_cache PID: run_cache into C, for a decision. A process that is starting or ending has no readable environment for a moment, so it is
+# read again after a short wait, REREADS times in all for one prune. 0: C is its cache. 1: the process is gone. 2: it lives and still cannot be
+# read: nobody knows what it uses, so the caller KEEPS the trees and says so.
+REREADS=500
+C=
+UNREAD=", its environment cannot be read"
+owner_cache() {
+  while :; do
+    C=$(run_cache "$1") && return 0
+    run_live "$1" || return 1
+    ((REREADS > 0)) || return 2
+    REREADS=$((REREADS - 1))
+    sleep 0.02
+  done
+}
 mark() { [[ -n ${OLDSET[$1]:-} && -z ${BUSY[$1]:-} ]] && BUSY[$1]=$2; return 0; }
 
 if [[ ${#OLD[@]} -gt 0 ]]; then
@@ -192,11 +209,12 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
       continue
     fi
     if [[ -z $d ]]; then
-      if c=$(run_cache "$pid"); then
-        [[ $c == "$CACHE" ]] || continue
-      elif ! run_live "$pid"; then
-        continue
-      fi
+      owner_cache "$pid"
+      case $? in
+        0) [[ $C == "$CACHE" ]] || continue ;;
+        1) continue ;;
+        *) why+=$UNREAD ;;
+      esac
     fi
     for n in "${OLD[@]}"; do mark "$n" "$why"; done
   done
@@ -204,20 +222,21 @@ if [[ ${#OLD[@]} -gt 0 ]]; then
   # a farm test still waiting for a slot: keep its commit's candidates in its
   # own cache. An unreadable environment remains conservative, like ci_local.
   for pr in "${REVS[@]}"; do
-    pid=${pr%% *} rev=${pr#* }
-    if c=$(run_cache "$pid"); then
-      [[ $c == "$CACHE" ]] || continue
-    elif ! run_live "$pid"; then
-      continue
-    fi
+    pid=${pr%% *} rev=${pr#* } unread=
+    owner_cache "$pid"
+    case $? in
+      0) [[ $C == "$CACHE" ]] || continue ;;
+      1) continue ;;
+      *) unread=$UNREAD ;;
+    esac
     if [[ $rev =~ ^[0-9a-f]{40}$ ]]; then
       sha=$rev
     else
       sha=$(git -C "/proc/$pid/cwd" rev-parse --verify --quiet "${rev}^{commit}" 2>/dev/null) || sha=
     fi
     for n in "${OLD[@]}"; do
-      if [[ -z $sha ]]; then mark "$n" "pid $pid run of unresolved rev $rev"
-      elif [[ $sha == "${n%%-*}"* ]]; then mark "$n" "pid $pid run of $rev"; fi
+      if [[ -z $sha ]]; then mark "$n" "pid $pid run of unresolved rev $rev$unread"
+      elif [[ $sha == "${n%%-*}"* ]]; then mark "$n" "pid $pid run of $rev$unread"; fi
     done
   done
 fi

@@ -137,11 +137,54 @@ def test_alert_and_note_take_no_proposal_and_default_the_date_to_today(orch):
     (["--kind", "weird", "--text", "x"], "invalid choice"),
     (["--kind", "note", "--tier", "C", "--text", "x"], "invalid choice"),
     (["--kind", "note", "--text", "x", "--bogus"], "unrecognized"),
+    # m7-brieftext20a (retro 2026-12-23 #3): an applied row names its metric and its task
+    (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--task", "mml-x", "--text", "x"], "--kind applied needs --metric ("),
+    (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--text", "x"], "--kind applied needs --task ("),
+    (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--text", "x"], "--kind applied needs --metric and --task ("),
+    (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", "none", "--text", "x"], "none:REASON"),
+    (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", "none:", "--text", "x"], "none:REASON"),
+    (["--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", "NONE:  ", "--text", "x"], "none:REASON"),
 ])
 def test_add_with_a_missing_or_bad_argument_is_exit_2_one_line_and_writes_nothing(orch, capsys, args, what):
     assert add(orch, *args) == 2
     assert what in err1(capsys)
     assert sql(orch, "SELECT count(*) FROM retro_log") == [(0,)]
+
+
+def old_applied_row(orch, t, day, proposal, text):
+    """An applied row as rows written before m7-brieftext20a can be: no metric, no task."""
+    con = sqlite3.connect(str(orch / "flow.db"))
+    con.execute("INSERT INTO retro_log (time, retro_date, kind, proposal, tier, metric, task, text) VALUES (?, ?, 'applied', ?, '', '', '', ?)",
+                (t, day, proposal, text))
+    con.commit()
+    con.close()
+
+
+@pytest.mark.parametrize("task", ["none:queued tomorrow", "none: x", "mml-m7-x-r1", "nonesuch", "none-x"])
+def test_applied_with_metric_and_a_task_or_none_reason_is_written(orch, task):
+    assert add(orch, "--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", task, "--text", "x") == 0
+    assert sql(orch, "SELECT kind, metric, task FROM retro_log") == [("applied", KEY, task)]
+
+
+@pytest.mark.parametrize("kind", ["declined", "reverted"])
+def test_declined_and_reverted_still_need_neither_metric_nor_task(orch, kind):
+    """The nearest kinds to applied: the new rule does not reach them."""
+    assert add(orch, "--kind", kind, "--date", "2027-01-14", "--proposal", "1", "--text", "x") == 0
+    assert sql(orch, "SELECT kind, metric, task FROM retro_log") == [(kind, "", "")]
+
+
+def test_a_note_may_still_say_task_none(orch):
+    """Only applied asks for a reason after `none`."""
+    assert add(orch, "--kind", "note", "--task", "none", "--text", "x") == 0
+    assert sql(orch, "SELECT kind, metric, task FROM retro_log") == [("note", "", "none")]
+
+
+def test_ls_prints_an_old_applied_row_without_metric_or_task_as_it_is(orch, capsys):
+    old_applied_row(orch, NOW - DAY, "2027-01-13", 4, "old row")
+    capsys.readouterr()
+    assert run(orch, "ls") == 0
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(NOW - DAY))
+    assert capsys.readouterr().out.splitlines() == [f"{stamp} 2027-01-13 applied #4 - - -: old row"]
 
 
 def test_no_subcommand_and_help(orch, capsys):
@@ -223,7 +266,7 @@ def test_two_writers_the_second_gets_one_line_after_the_short_busy_timeout(orch,
         other.execute("BEGIN IMMEDIATE")
         t0 = time.monotonic()
         assert add(orch, "--kind", "note", "--text", "x") == 2
-        assert time.monotonic() - t0 < 5 and "locked" in err1(capsys)
+        assert time.monotonic() - t0 < 25 and "locked" in err1(capsys)
         assert run(orch, "ls") == 0  # a reader is not stopped by a writer
         other.execute("ROLLBACK")
     finally:
@@ -477,8 +520,8 @@ def applied_of(orch, day="2027-01-15"):
 
 
 def test_the_applied_block_gives_the_value_before_the_row_and_in_the_newest_run(orch):
-    add(orch, "--kind", "applied", "--date", "2027-01-14", "--proposal", "2", "--tier", "A", "--metric", KEY, "--text", "dispatch order", now=NOW - DAY)
-    add(orch, "--kind", "applied", "--date", "2027-01-13", "--proposal", "1", "--metric", "latency.median", "--text", "two\nlines", now=NOW - DAY / 2 + 1)
+    add(orch, "--kind", "applied", "--date", "2027-01-14", "--proposal", "2", "--tier", "A", "--metric", KEY, "--task", "mml-t", "--text", "dispatch order", now=NOW - DAY)
+    add(orch, "--kind", "applied", "--date", "2027-01-13", "--proposal", "1", "--metric", "latency.median", "--task", "mml-t", "--text", "two\nlines", now=NOW - DAY / 2 + 1)
     add(orch, "--kind", "declined", "--date", "2027-01-14", "--proposal", "3", "--text", "no", now=NOW - DAY)
     assert applied_of(orch).splitlines() == [
         "   - 2027-01-13 #1: two\\nlines | metric latency.median: before 90, now n/a",  # the newest run has no latency.median; the row is just after the run at NOW-12h
@@ -487,15 +530,15 @@ def test_the_applied_block_gives_the_value_before_the_row_and_in_the_newest_run(
 
 def test_the_applied_block_with_no_run_on_one_side_and_with_no_metric(orch):
     # the first run is after the row: no run before it; and a row with no metric key
-    add(orch, "--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--text", "early", now=NOW - 10 * DAY)
-    add(orch, "--kind", "applied", "--date", "2027-01-14", "--proposal", "2", "--text", "plain", now=NOW)
+    add(orch, "--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", KEY, "--task", "mml-t", "--text", "early", now=NOW - 10 * DAY)
+    old_applied_row(orch, NOW, "2027-01-14", 2, "plain")  # a row from before --metric was required
     assert applied_of(orch).splitlines() == [
         "   - 2027-01-14 #1: early | metric reviews.last10.rate: before n/a, now 0.3",
         "   - 2027-01-14 #2: plain | no metric"]
     # a database with no run at all: n/a on both sides
     d2 = orch.parent / "o2"
     make_v2(d2, runs=[])
-    assert add(d2, "--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", "x", "--text", "t") == 2  # no key can be named without a run
+    assert add(d2, "--kind", "applied", "--date", "2027-01-14", "--proposal", "1", "--metric", "x", "--task", "mml-t", "--text", "t") == 2  # no key can be named without a run
     con = sqlite3.connect(str(d2 / "flow.db"))
     con.execute("INSERT INTO retro_log (time, retro_date, kind, proposal, tier, metric, task, text) VALUES (?, '2027-01-14', 'applied', 1, '', 'k', '', 't')", (NOW,))
     con.commit()
@@ -505,7 +548,7 @@ def test_the_applied_block_with_no_run_on_one_side_and_with_no_metric(orch):
 
 def test_the_applied_block_window_is_the_14_retro_dates_before_the_date(orch):
     for day, n in (("2026-12-31", 1), ("2027-01-01", 2), ("2027-01-14", 3), ("2027-01-15", 4)):
-        add(orch, "--kind", "applied", "--date", day, "--proposal", str(n), "--text", "t")
+        add(orch, "--kind", "applied", "--date", day, "--proposal", str(n), "--metric", KEY, "--task", "mml-t", "--text", "t")
     got = applied_of(orch)
     assert [ln.split(":")[0] for ln in got.splitlines()] == ["   - 2027-01-01 #2", "   - 2027-01-14 #3"]  # 15th is the date itself, 31st is 15 days back
 

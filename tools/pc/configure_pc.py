@@ -129,7 +129,7 @@ VK_SRC_DIR = "src/pc/gpu/vk/"
 GPUVK_DIR = "src/pc/gpuvk/"
 GPUVK_NAME = "pc_gpuvkcmp"
 VK_ENV = "MML_VK"
-VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag")
+VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "overlay.frag", "easu.frag", "rcas.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
@@ -840,6 +840,8 @@ def pc_sources(root):
               (DATACHECK_DIR, datacheck), (SANTEST_DIR, santest), (THREADTEST_DIR, threadtest), (PCGAME_DIR, pcgame),
               (LIBGTETEST_DIR, libgtetest), (SNDTEST_DIR, sndtest), (SPUTEST_DIR, sputest), (VIDEOTEST_DIR, videotest), (FUNCTEST_DIR, functest), (CARDTEST_DIR, cardtest), (SDL_SRC_DIR, sdl), (INPUT_FEATURE_DIR, sdl), (AIM_FEATURE_DIR, sdl), (VERSION_DIR, pcgame)]
     for rel in every:
+        if rel == VK_SRC_DIR + "ffx_loader.c":
+            continue  # explicit opt-in only
         top = rel.split("/")[1]
         if top == "logo" or rel.startswith(CALLMAP_DIR) or rel.startswith(WIN_DIR) or rel.startswith(GPUVK_DIR):
             continue        # GPUVK_DIR: the Vulkan comparison harness, built only with MML_VK=1 (vk_build)
@@ -894,6 +896,16 @@ def repo_root_define(root):
     """The `-DPC_REPO_ROOT="<absolute root>"` flag as one shell word that survives ninja (`$` doubled) and the C string literal."""
     path = str(Path(root).resolve()).replace("\\", "\\\\").replace('"', '\\"')
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
+
+
+def fsr_build(n, b, vk, target, prefix=""):
+    if os.environ.get("MML_FSR", "") in ("", "0"):
+        return []
+    import fsr_link
+    try:
+        return fsr_link.configure(n, b, vk, target, PYTHON, prefix)
+    except (fsr_link.sdk.Problem, OSError) as e:
+        raise SetupError(str(e)) from e
 
 
 def vk_build(root, env=None):
@@ -1060,6 +1072,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # the Vulkan renderer's sources: with MML_VK=1 they see the pinned headers (outside the checkout) and the SPIR-V the pinned
     # compiler makes of src/pc/gpu/vk/shaders/ (C headers under <build>/vk); without it they are empty translation units
     vk = vk_build(root)
+    fsr = fsr_build(n, b, vk, "linux")
     vk_flags, vk_headers = [], []
     if vk:
         n.rule("glsl", command=f"{vk['glslang']} -V --quiet --vn $vn -o $out $in", description="GLSL $in")
@@ -1067,6 +1080,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             stem = shader.replace(".", "_")
             vk_headers.append(edge(f"{b}/vk/{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}", variables={"vn": f"{stem}_spv"}))
         vk_flags = ["-DMML_VK", "-isystem", f"{vk['sdk']}/include", f"-I{b}/vk"]
+    if fsr:
+        vk_flags.append("-DMML_FSR")
+        runtime.append(VK_SRC_DIR + "ffx_loader.c")
     rt_objs = objects([r for r in runtime if not r.startswith(VK_SRC_DIR)], lambda rel: rt_flags)
     rt_objs += objects([r for r in runtime if r.startswith(VK_SRC_DIR)], lambda rel: rt_flags + vk_flags, order_only=vk_headers or None)
     gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"]) if vk else []
@@ -1251,6 +1267,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             pcg_objs.extend([launcher_object_file, desktop_object, banner_object])
             game_libs.append(libimgui)
             driver = "g++ -static-libstdc++ -static-libgcc"
+        if fsr:
+            game_libs.extend(fsr)
+            driver = "g++ -static-libstdc++ -static-libgcc -Wl,-u,ffxCreateContext"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
                           order_only=[notice] if with_launcher else [],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms,
@@ -1342,7 +1361,10 @@ def main(argv=None):
         return 2
     path = ROOT / args.build_dir / "build.ninja"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text.getvalue())
+    # in one step: another test may be reading the old one (`ninja -t commands`)
+    whole = path.with_name(f"build.ninja.{os.getpid()}")
+    whole.write_text(text.getvalue())
+    os.replace(whole, path)
     version20.write_header(args.build_dir, ROOT)
     if not (ROOT / SDL_MARKER).is_file():
         print(f"configure_pc: warning: {SDL_MARKER} missing: `make tools` fetches the SDL3 source; until then only "

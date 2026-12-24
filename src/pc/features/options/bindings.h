@@ -25,7 +25,7 @@ typedef enum {
 
 typedef struct {
     char text[48];       /* the input as shown; "" for none */
-    char normal[48];     /* what a reset gives, likewise; for an OK that follows Cross, Cross's present input */
+    char normal[48];     /* page default (R2 needs L2 at default for right click); for an OK that follows Cross, Cross's present input */
     int is_default;
     int follows;         /* OK without an input of its own: `text` is Cross's */
 } PcBindingCell;

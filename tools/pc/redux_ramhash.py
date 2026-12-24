@@ -480,14 +480,17 @@ def publish(path, text, what):
         raise SetupError(str(e)) from e
 
 
+GP_SYMBOL = "_gp"
+
+
 def probe_syms(symbols):
     """{probe name: address} plus Main_gp (the ELF's `_gp`); a missing symbol is a SetupError."""
     by_name = {n: a for n, a, _, _ in symbols}
-    missing = [e for e in (*PROBE_SYMBOLS.values(), "_gp") if e not in by_name]
+    missing = [e for e in (*PROBE_SYMBOLS.values(), GP_SYMBOL) if e not in by_name]
     if missing:
         raise SetupError("symbol(s) not in the ELF: " + ", ".join(missing))
     out = {k: by_name[e] for k, e in PROBE_SYMBOLS.items()}
-    out["Main_gp"] = by_name["_gp"]
+    out["Main_gp"] = by_name[GP_SYMBOL]
     return out
 
 

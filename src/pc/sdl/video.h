@@ -64,6 +64,33 @@ void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay);
  * present less than a 30th of a second after the last one shows nothing (0 all the same). For Skip cutscene (features/skip/). */
 void pc_video_set_unpaced(PcVideo *v, int on);
 
+/* --- the Vulkan presenter and the game's own picture (docs/design-2.0/scale-play.md) --- */
+
+/* Before the window opens: 1 asks for the Vulkan presenter, as the developer switch MML_VK_PRESENT does. The game asks when
+ * its renderer is the Vulkan one, so that the picture can stay on the graphics device. A presenter that cannot start, or
+ * stops, leaves the SDL renderer as before. */
+void pc_video_prefer_vulkan(int on);
+
+/* For the next pc_video_present only: its picture is the display area that starts at word x, y of the Vulkan GPU's VRAM
+ * (w and h as passed there). The Vulkan presenter then takes it from the graphics device at the scale it was drawn at and
+ * shows it at that size; `rgb` is still passed, and is what any other presenter shows and what pc_video_last keeps. */
+typedef struct {
+    u32 x, y;
+} PcVideoArea;
+void pc_video_set_area(PcVideo *v, const PcVideoArea *area);
+
+/* The scale of the picture last presented if it went from the Vulkan GPU to the window on the device, else 0. */
+u32 pc_video_direct(const PcVideo *v);
+
+/* Developer keys: F9 calls step(-1) and F10 step(+1), each once per press; NULL (the default): the keys are the game's. */
+void pc_video_scale_keys(void (*step)(int delta));
+
+/* For developer runs and tests. pc_video_keep_shown(1) before the window opens: the Vulkan presenter copies every picture it
+ * shows back to memory. pc_video_shown: the window's pixels as last shown, overlay included, RGBA, valid until the next
+ * present; NULL when nothing was kept (no Vulkan presenter, or nothing shown yet). */
+void pc_video_keep_shown(int on);
+const u8 *pc_video_shown(PcVideo *v, u32 *w, u32 *h);
+
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */
 void pc_video_set_late(PcVideo *v, uint64_t ns);

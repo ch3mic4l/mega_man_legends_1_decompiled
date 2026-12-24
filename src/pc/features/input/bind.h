@@ -23,6 +23,8 @@ const char *pc_bind_name(PcBindColumn column, int input);
 const char *pc_bind_refused(PcBindColumn column, int input);
 /* Binds the row at once; "" gives back the default. 0, or -1 for a bad name or bit. */
 int pc_bind_apply(PcBindColumn column, u32 bit, const char *name);
+/* Bind an automatically moved key so Left and Right keep strafing. */
+int pc_bind_moved_key(u32 bit, const char *name);
 
 /* Whatever is held now counts as let go, for the pad and for OK, until it has really been let go. A wheel is held while its notches come less
  * than PC_BIND_WHEEL_QUIET vblanks apart: the rest of a flick is nobody's. */

@@ -255,7 +255,7 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   2026-12-18 #3): on its first pass after the coder's `servbot done` (else at dispatch) Servbot runs the batch below over the report's
   review range (a fix round: its own range) as ONE MJS job and collects it into `<Servbot data dir>/reviewlint/<review>.rangelint.txt`
   (normally `~/.local/share/servbot/reviewlint/`; your prompt and brief name it). Read that file: per lint its exit code, verdict and
-  last lines (PENDING with the job id while the job runs: wait once with the ONE `mjswake.py` waiter your prompt names, never a polling loop;
+  last lines (PENDING with the job id while the job runs: wait once with the ONE `mjswake.py --out /dev/null` waiter your prompt names — `review_rangelint_wait` / `review_lint_wait` in `config/servbot.yaml`; `--out /dev/null` avoids the read-only `~/.cache/mjswake` in the Codex reviewer sandbox, leaves no file behind, and keeps the wait's exit status: 0 done, 1 failed/lost/unknown; coders' own waits keep the default path — never a polling loop;
   no job id, or still PENDING after the waiter: an `MJS GAP:` for the batch, and you run the lints). Run a lint yourself only
   when the file shows an `MJS GAP:` line for it or for the whole batch; that run is then your evidence as before. The batch is the range lints of the next two bullets (extentlint, xdeclcheck,
   devicelint, tablecheck, `git diff --check`, routelint) and mergeloss (m7-mergeguard20a); the report lint keeps its own job.

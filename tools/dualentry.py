@@ -554,20 +554,32 @@ def r4_entries(root, version, link, elf):
 def elf_tables(data):
     """(sections [(type, flags, addr, offset, size, link)], function symbols [(name, value, size, shndx)], data symbols' start
     addresses) of an ELF32 little-endian file's bytes. Read by hand: pyelftools takes a minute over the 275 files of a build, this a second."""
-    if data[:6] != b"\x7fELF\x01\x01":
+    if len(data) < 0x34 or data[:6] != b"\x7fELF\x01\x01":
         raise InputError("not an ELF32 little-endian file")
     shoff, = struct.unpack_from("<I", data, 0x20)
     shentsize, shnum, _ = struct.unpack_from("<HHH", data, 0x2E)
+    if shentsize < 40 or shoff + shnum * shentsize > len(data):
+        raise InputError("truncated ELF section header table")
     secs = []
+    entsizes = []
     for i in range(shnum):
-        _, typ, flags, addr, off, size, link, _, _, _ = struct.unpack_from("<10I", data, shoff + i * shentsize)
+        _, typ, flags, addr, off, size, link, _, _, entsize = struct.unpack_from("<10I", data, shoff + i * shentsize)
         secs.append((typ, flags, addr, off, size, link))
+        entsizes.append(entsize)
     syms, objects = [], set()
-    for typ, _, _, off, size, link in secs:
+    for (typ, _, _, off, size, link), entsize in zip(secs, entsizes):
         if typ != 2:                                     # SHT_SYMTAB
             continue
+        if entsize != 16:
+            raise InputError(f"invalid .symtab entsize {entsize} (expected 16)")
+        if off + size > len(data):
+            raise InputError("truncated .symtab")
+        if size % 16 != 0:
+            raise InputError(f"partial .symtab record (size {size} is not a multiple of 16)")
+        if link >= len(secs):
+            raise InputError(f"invalid .symtab sh_link {link}")
         stroff = secs[link][3]
-        for name, value, ssize, info, _, shndx in struct.iter_unpack("<IIIBBH", data[off:off + size - size % 16]):
+        for name, value, ssize, info, _, shndx in struct.iter_unpack("<IIIBBH", data[off:off + size]):
             if info & 15 == 2 and ssize:                 # STT_FUNC with a size
                 end = data.index(b"\0", stroff + name)
                 syms.append((data[stroff + name:end].decode(), value, ssize, shndx))

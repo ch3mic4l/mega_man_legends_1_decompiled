@@ -98,7 +98,6 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import pressscript  # noqa: E402
 import smoke  # noqa: E402  (its group cleanup and signal guard)
-import yaml  # noqa: E402
 
 DUMPS_DONE_RE = re.compile(r"^pc_game: dumps done$", re.M)
 STOP_RE = re.compile(r"^pc_missing_(?:func|lib): ")
@@ -130,6 +129,7 @@ class SetupError(Exception):
 
 def exe_sha1(root=ROOT):
     """ROCK_NEO.EXE's SHA-1 from config/disc.us.yaml (the file the other disc checks read)."""
+    import yaml     # here only: release_check starts win/release_replay.py with the system's Python, which need not have it
     try:
         doc = yaml.safe_load((Path(root) / DISC_CONFIG).read_text())
         sha = str(doc["files"][EXE_NAME]).lower()
@@ -169,6 +169,19 @@ def card_args(extra, name, root=ROOT):
     if any(o in extra for o in CARD_OPTIONS):
         return []
     return ["--card1", str(Path(root) / CARD_DIR / f"{name}.mcd"), "--card1-scratch"]
+
+
+def card20_name(path):
+    """The file 2.0 keeps a player's card in when it is given `--card1 PATH` (or --card2) without scratch: PATH with "-2.0" before its
+    extension. PATH itself is only the import source and is never written. The rule is card20_path in src/pc/card/card20.h, refusals
+    included (tests/test_release_check.py compares the two)."""
+    s = str(path)
+    first = s.rfind("/") + 1
+    dot = s.rfind(".")
+    stem = dot if dot > first else len(s)
+    if not s or s.endswith("/") or s[:stem].endswith("-2.0") or s.endswith("-2.0"):
+        raise ValueError(f"{s!r}: no card file name, or already a 2.0 card's")
+    return s[:stem] + "-2.0" + s[stem:]
 
 
 def frames_args(frames, extra):

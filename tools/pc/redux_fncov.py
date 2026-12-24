@@ -503,13 +503,16 @@ def checked_destination(path, what):
     return p
 
 
+PROBE_SYMBOLS = ("Game_stage", "_gp")
+
+
 def probe_syms(symbols):
     """{name for the probe: value} from smoke.elf_symbols' result: Game_stage and ROCK_NEO's gp (`_gp`)."""
     by_name = {n: a for n, a, _, _ in symbols}
-    missing = [n for n in ("Game_stage", "_gp") if n not in by_name]
+    missing = [n for n in PROBE_SYMBOLS if n not in by_name]
     if missing:
         raise SetupError("symbol(s) not in the ELF: " + ", ".join(missing))
-    return {"Game_stage": by_name["Game_stage"], "Main_gp": by_name["_gp"]}
+    return {"Game_stage": by_name[PROBE_SYMBOLS[0]], "Main_gp": by_name[PROBE_SYMBOLS[1]]}
 
 
 def run_pass(index, addrs, cue, elf, frames, dwell, timeout, out, redux, log=None, grace=5.0):

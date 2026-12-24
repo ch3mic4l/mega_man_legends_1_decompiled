@@ -11,6 +11,9 @@ import sys
 
 import run_remote as remote
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from game_run import card20_name
+
 ROOT = remote.ROOT
 THIS = Path(__file__).resolve()
 LINUX = ROOT / 'build/pc/pc_game'
@@ -87,8 +90,10 @@ def play(args):
         args[i] = target
         if option != '--ramhash':
             inputs[target] = local
-        if option == '--ramhash' or option == '--card1' and '--card1-scratch' not in args:
+        if option == '--ramhash':
             outputs[target] = local
+        elif option == '--card1' and '--card1-scratch' not in args:
+            outputs[card20_name(target)] = Path(card20_name(local))     # the player's card is saved beside the given one
     if '--save-card' in args:
         name = args[args.index('--save-card') + 1]
         outputs['build/pc/cards/' + name] = ROOT / 'build/pc/cards' / name

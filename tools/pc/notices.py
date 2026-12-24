@@ -71,6 +71,7 @@ def archive_members(map_text):
 # (component, regex on the archive's path); first match wins
 ARCHIVES = [
     ("project", r"(^|/)build/[^/]+/lib(pcsdl|pcrt|game|pcovl|pcstubs)\.a$"),
+    ("fsr", r"(^|/)libmml_ffx_fsr_vk\.a$"),
     ("imgui", r"(^|/)libimgui\.a$"),
     ("sdl3", r"(^|/)libSDL3(-static)?\.a$"),
     ("libchdr", r"(^|/)libchdr-static\.a$"),
@@ -499,6 +500,23 @@ def vk_sections(comps):
                     read(lic / "LICENSE.md"), read(lic / "LICENSES" / "MIT.txt"))]
 
 
+def fsr_sections(comps, platform):
+    if "fsr" not in comps:
+        return []
+    members = set().union(*comps["fsr"].values())
+    if "00_ffx_api.o" not in members or "c_miniz.o" not in members:
+        raise Refusal("incomplete FidelityFX archive member list (expected API and miniz)")
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import fsr_link
+    try:
+        licences = fsr_link.checked(platform) / "licenses"
+    except fsr_link.sdk.Problem as e:
+        raise Refusal(str(e)) from e
+    return [section("FidelityFX SDK (MIT-listed sources)", "FidelityFX SDK 2.4.0, docs/license.md",
+                    read(licences / "FidelityFX-SDK/MIT.txt")),
+            section("miniz 3.0.2 (FidelityFX backend)", "miniz 3.0.2 LICENSE", read(licences / "miniz/LICENSE"))]
+
+
 def generate(map_path, platform, sdl_build, mingw):
     comps = classify(archive_members(read(map_path)), platform)
     sections = []
@@ -514,8 +532,9 @@ def generate(map_path, platform, sdl_build, mingw):
     sections += fsr1
     vulkan = vk_sections(comps)
     sections += vulkan
+    sections += fsr_sections(comps, platform)
     sections += toolchain_sections(comps, platform, mingw)
-    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps) + (", fsr1" if fsr1 else "") + (", vulkan-headers" if vulkan else "")
+    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "fsr", "gccrt", "glibc", "mingw") if c in comps) + (", fsr1" if fsr1 else "") + (", vulkan-headers" if vulkan else "")
     text = HEADER.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)
     bad = host_paths(text, sdl_build, mingw)
     if bad:

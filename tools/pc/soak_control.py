@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import savesum_check
+from game_run import card20_name
 
 BUTTONS = dict(zip('SELECT L3 R3 START UP RIGHT DOWN LEFT L2 R2 L1 R1 TRIANGLE CIRCLE CROSS SQUARE'.split(),
                    (1 << i for i in range(16))))
@@ -24,6 +25,16 @@ def presses(path):
         numbers = tuple(map(int, re.findall(r'\d+', moment)))
         result.append((moment.split(':')[0], numbers, mask, int(hold)))
     return result
+
+
+def given_card(directory):
+    """The player's card path, where the seed goes: 2.0 only imports from it."""
+    return directory / 'xdg/data/mml-pc/card1.mcd'
+
+
+def played_card(directory):
+    """The card file the game saves to."""
+    return Path(card20_name(given_card(directory)))
 
 
 def saved_card(path):
@@ -67,7 +78,7 @@ class Controller:
         self.timeout = timeout_passes
         self.pending = []
         self.scheduled = []
-        self.digest = self.last_digest = saved_card(directory / 'xdg/data/mml-pc/card1.mcd')
+        self.digest = self.last_digest = saved_card(given_card(directory))
         self.events = (directory / 'cycles.jsonl').open('w')
         self.failure = None
         self.positions = set()
