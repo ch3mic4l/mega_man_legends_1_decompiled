@@ -179,6 +179,7 @@ def test_when_a_start_counts_as_good(run, tmp_path):
 
 def test_random_orders_keep_the_rows_with_the_renderer(run):
     """Whatever the order of choices, windows and failures: the rows that need the renderer live exactly while it runs, and the scale is the row's."""
+    lost = 0
     for seed in range(60):
         rng, steps, want = random.Random(seed), [], []
         chosen, row, area, runs = rng.choice(["original", "high"]), rng.choice([*SCALES, "display"]), (640, 480), None
@@ -195,6 +196,7 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
                 area = (rng.randint(1, 3200), rng.randint(1, 2400))
                 steps += ["window", *area]
             else:
+                lost += runs
                 runs = False
                 steps += ["lose"]
             steps += ["window", *area, "pass", 1, "scale", "get", S]
@@ -203,6 +205,7 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
         got = [line for line in run(*steps) if line != "driver asked"]
         seen = [(int(a.split()[1]), re.match(r"\S+ \S+ (.*?) \|", b)[1]) for a, b in zip(got[::2], got[1::2], strict=True)]
         assert seen == want, seed
+    assert lost >= 5, "too few runs lose a device that was running"
 
 
 def test_what_the_rows_say_fits_and_names_no_one():

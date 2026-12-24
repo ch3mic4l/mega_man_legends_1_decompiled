@@ -99,8 +99,8 @@ static void start(void) {
     fprintf(stderr, "pc_game: renderer=%s (%s)\n", mode == GPU_SELECT_SHADOW ? "original, shadowed by vulkan" : "vulkan", vkback_device());
 }
 
-static void tell_running(void) {
-    pc_option_set_running(PC_OPT_RENDERER, (int)pc_renderer_active());
+/* The rows that need the renderer go by the one that runs: fix_flicker.c hears of every change and tells the option table. */
+static void tell_fsr1(void) {
     /* FSR 1 works on the window that the original renderer's picture goes through */
     pc_fsr1_refuse(pc_renderer_active() == PC_RENDERER_VULKAN ? "Not available with High resolution yet" : NULL);
 }
@@ -121,7 +121,7 @@ void pc_renderer_opt_start(const char *settings) {
         start();
     }
     pc_render_scale_install();
-    tell_running();
+    tell_fsr1();
 }
 
 void pc_renderer_opt_pass(void) {
@@ -130,7 +130,7 @@ void pc_renderer_opt_pass(void) {
     }
     if (vulkan_ran && trouble == NULL && pc_renderer_active() != PC_RENDERER_VULKAN) {
         trouble = "The graphics device stopped. Original is used until the next start.";
-        tell_running();
+        tell_fsr1();
     }
 }
 

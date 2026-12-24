@@ -2796,9 +2796,18 @@ static void flicker_loss(int on) {
 }
 
 static void case_flicker(void) {
+    char why[256];
+
     pc_fix_flicker_install();
     pc_option_start();
     CHECK(gpu_soft_offset_wrap());
+    /* Nobody chose a value, and the device is lost while Vulkan is entered: inside the readback of the change to "on". */
+    to_mode(GPU_SELECT_SHADOW, 1);
+    vkback_inject_failure(LOST);
+    (void)gpu_select_set_mode(GPU_SELECT_VULKAN, 0, why, sizeof(why));
+    errors_failed("lost Vulkan while entering it");
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT && !pc_option(PC_OPT_FIX_FLICKER));
+    CHECK(gpu_soft_offset_wrap() == !pc_option(PC_OPT_FIX_FLICKER));
     to_mode(GPU_SELECT_VULKAN, 0);
     CHECK(!gpu_soft_offset_wrap());
     to_mode(GPU_SELECT_SHADOW, 1);

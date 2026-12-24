@@ -145,17 +145,9 @@ const char *pc_option_page_name(PcOptionPage page) {
     return names[page];
 }
 
-static int active_high = -1;
-
-void pc_option_active_renderer(int high) {
-    active_high = high;
-    tell_changes();
-}
-
 /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3). */
 int pc_option_default(PcOptionId id) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
-    if (active_high >= 0) return active_high;
     return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
 }
 

@@ -213,8 +213,8 @@ that draws.)
 
 | Where (`file:lines`) | Call | Class |
 |---|---|---|
-| `src/pc/features/fix_flicker/fix_flicker.c:21` | `gpu_select_on_mode` | through the switch |
-| `src/pc/features/fix_flicker/fix_flicker.c:13` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
+| `src/pc/features/fix_flicker/fix_flicker.c:23` | `gpu_select_on_mode` | through the switch |
+| `src/pc/features/fix_flicker/fix_flicker.c:15` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c:367` | `gpu_soft_offset_wrap` | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c:838, 854, 890` | `gpu_select_hold_soft_pixels` | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c:875, 889` | `gpu_select_set_packet_listener` | through the switch |

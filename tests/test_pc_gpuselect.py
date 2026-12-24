@@ -704,3 +704,19 @@ def test_flicker_follows_active_renderer_until_chosen(program, switch_mutant):
     p = run(switch_mutant("lose-flicker"), "flicker", check=False)
     print(p.stdout)
     assert p.returncode == 1 and "!gpu_soft_offset_wrap()" in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_the_flicker_rule_is_the_one_after_the_readback(tmp_path):
+    """The rule taken from the value before the readback, as it was: a device lost inside it leaves the wrong rule behind."""
+    folder = ROOT / "src/pc/features/fix_flicker"
+    source = (folder / "fix_flicker.c").read_text()
+    old = "gpu_soft_set_offset_wrap(!pc_option(PC_OPT_FIX_FLICKER));"
+    assert source.count(old) == 1
+    source = source.replace('"fix_flicker.h"', f'"{folder}/fix_flicker.h"').replace('"../options/', f'"{folder.parent}/options/')
+    (tmp_path / "fix_flicker.c").write_text(source.replace(old, "gpu_soft_set_offset_wrap(!on);"))
+    b = build(tmp_path / "mutant", [tmp_path / "fix_flicker.c"])
+    assert b.returncode == 0, b.stderr
+    p = run(tmp_path / "mutant", "flicker", check=False)
+    print(p.stdout)
+    assert p.returncode == 1 and "gpu_soft_offset_wrap() == !pc_option(PC_OPT_FIX_FLICKER)" in p.stdout, p.stdout + p.stderr

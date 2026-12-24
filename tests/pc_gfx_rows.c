@@ -20,6 +20,7 @@ u8 ps1ram[PS1_RAM_SIZE];
 static GpuSelectMode mode;
 static u32 scale = 1;
 static int wrap = 1;
+static GpuModeChanged mode_changed;
 
 static int is(const char *name, const char *value) {
     const char *v = getenv(name);
@@ -33,6 +34,13 @@ GpuSelectMode gpu_select_mode(void) { return mode; }
 u32 gpu_select_scale(void) { return mode == GPU_SELECT_VULKAN ? scale : 1; }
 void gpu_soft_set_offset_wrap(int on) { wrap = on; }
 
+const u16 *gpu_select_vram(void) { return NULL; }
+
+void gpu_select_on_mode(GpuModeChanged changed) {
+    mode_changed = changed;
+    changed(mode);
+}
+
 int gpu_select_set_mode(GpuSelectMode to, u32 every, char *why, size_t size) {
     (void)every;
     printf("driver asked\n");
@@ -44,6 +52,7 @@ int gpu_select_set_mode(GpuSelectMode to, u32 every, char *why, size_t size) {
         return -1;
     }
     mode = to;
+    if (mode_changed != NULL) mode_changed(mode);
     return 0;
 }
 
@@ -101,6 +110,7 @@ int main(int argc, char **argv) {
             pc_render_scale_shown((u32)atoi(argv[++i]));
         } else if (strcmp(step, "lose") == 0) {                          /* the device fails in play */
             mode = GPU_SELECT_SOFT;
+            mode_changed(mode);
         } else if (strcmp(step, "chosen") == 0) {                        /* the pages closed after a change of the row */
             pc_renderer_opt_chosen();
         } else if (strcmp(step, "scale") == 0) {                         /* in force, asked for */
