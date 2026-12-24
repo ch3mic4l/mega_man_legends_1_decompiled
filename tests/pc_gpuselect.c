@@ -2481,6 +2481,10 @@ static void case_feats(void) {
     static const u32 behind[] = {7, CMD(0x20, 0x808080), XY(20, 20), XY(60, 20), XY(20, 60), CMD(0x40, 0x808080), XY(100, 20), XY(140, 45), 0};
     /* a line with no pixel inside the drawing area behind a rectangle: its call is compared, and nothing of the line was */
     static const u32 outside[] = {6, CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), CMD(0x40, 0x808080), XY(-300, -300), XY(-200, -250), 0};
+    /* the same call with a drawing offset behind it that would bring the line inside: the offset is the next call's, and the walk
+     * that books the call's commands goes by the state the call met (not the state behind it, which the switch holds by then) */
+    static const u32 outside_then_offset[] = {7, CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), CMD(0x40, 0x808080), XY(-300, -300),
+                                              XY(-200, -250), 0xE5000000u | 320u | 320u << 11, 0};
     static const u32 rect_line[] = {6, CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), CMD(0x40, 0x808080), XY(140, 20), XY(180, 45), 0};
     static const u32 rect_tri_out[] = {7, CMD(0x60, 0x808080), XY(100, 20), XY(16, 16), CMD(0x22, 0x808080), XY(-300, -300), XY(-260, -300),
                                        XY(-300, -260), 0};
@@ -2505,6 +2509,7 @@ static void case_feats(void) {
     feats_run("two", semi_pre[1], 4, two, 0);
     feats_run("line-behind", none_pre, 1, behind, 0);
     feats_run("line-outside", none_pre, 1, outside, 0);
+    feats_run("line-outside-then-offset", none_pre, 1, outside_then_offset, 0);
     /* m7-shadowscope20afix1 (the review's finding 2): the same call under dithering: the dithered line has no pixel that was
      * compared, so its feature is seen and not judged; moved inside the drawing area it is judged. And a semi-transparent
      * triangle outside the area behind the rectangle, and inside */

@@ -162,6 +162,10 @@ SWITCH_MUTANTS = {
     # m7-shadowscope20afix1 (the review's finding 2): the form before, a feature booked for a command with no pixel of its own
     "feat-of-a-command-without-a-pixel-judged": ("            if (draws_here) {\n                info->feats |= feats_of(words + i, n, env);",
                                                  "            if (1) {\n                info->feats |= feats_of(words + i, n, env);"),
+    # m7-shadowscope20afix1 (the merge of mml1-2.0 at 711034946e, where vk_feed steps the caller's state): the commands of a
+    # compared call booked by the state behind the call
+    "held-by-the-state-after-the-call": ("        (void)call_span(words, count, env0, &up0, &span2, &cmd2, &scope2, &again, 1);",
+                                         "        (void)call_span(words, count, env, &up, &span2, &cmd2, &scope2, &again, 1);"),
     # m7-shadowscope20afix1: the judge before the pairs (a quad's two triangles each with a texel move of its own)
     "pairs-not-tried": ("        if (nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu",
                         "        if (0 && nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu"),
@@ -626,7 +630,7 @@ FEATS_RUNS = {
     "line": {},
     "read": {FEATS[7]: READ_1},
     "two": {FEATS[1]: JUDGED_1},
-    "line-behind": {}, "line-outside": {},
+    "line-behind": {}, "line-outside": {}, "line-outside-then-offset": {},
     # m7-shadowscope20afix1: a feature of a command with no pixel inside the drawing area, behind a rectangle whose call is compared
     "dither-outside": {FEATS[6]: NOT_JUDGED_1}, "dither-inside": {FEATS[6]: JUDGED_1},
     "semi-outside": {FEATS[1]: NOT_JUDGED_1}, "semi-inside": {FEATS[1]: JUDGED_1},
@@ -664,7 +668,7 @@ def test_shadow_mode_names_the_semi_transparency_modes_the_mask_bit_dithered_lin
     p = run(program, "feats")
     assert vulkan_lines(p) == [], p.stderr
     assert feats_problems(p.stdout) == [], p.stdout
-    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 22
+    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 23
 
 
 @vulkan
@@ -690,6 +694,9 @@ LINE_RUNS = {
     "line-behind": ("judged in 1 of 1 commands, in compared calls (0 of the calls charged to the kind)", " compared=0 ", " held=1 no_pixels=0"),
     "line-outside": ("seen in 1 commands (1 with no pixel in the drawing area), none in a compared call (no verdict)", " compared=0 ",
                      " held=0 no_pixels=1 (not compared: no verdict)"),
+    # the same call with a drawing offset as its last word that would bring the line inside: booked by the state the call met
+    "line-outside-then-offset": ("seen in 1 commands (1 with no pixel in the drawing area), none in a compared call (no verdict)", " compared=0 ",
+                                 " held=0 no_pixels=1 (not compared: no verdict)"),
 }
 
 
@@ -710,6 +717,17 @@ def line_problems(out):
 def test_a_line_behind_another_command_of_its_call_is_judged_and_one_without_a_pixel_is_not(program):
     p = run(program, "feats")
     assert line_problems(p.stdout) == [], p.stdout
+
+
+@vulkan
+def test_the_commands_of_a_compared_call_are_booked_by_the_state_the_call_met(switch_mutant):
+    """A call that ends with a drawing offset: the offset is the next call's. The walk that books the call's commands runs behind
+    the comparison, when the switch already holds the state behind the call; taken from there (the planted fault), the line with
+    no pixel inside the drawing area is moved inside and booked as held. Only the run that holds such a call may say so."""
+    p = run(switch_mutant("held-by-the-state-after-the-call"), "feats")
+    problems = line_problems(p.stdout)
+    assert problems and all(pr.startswith("line-outside-then-offset: ") for pr in problems), problems
+    assert any("held=1 no_pixels=0" in pr for pr in problems), problems
     # the first command's row holds its own command too: one call charged, one command held
     behind = reports(p.stdout, "gpuselect: feats line-behind")
     tri = [ln for ln in behind if ln.startswith("gpu_select: class 20h ")]
