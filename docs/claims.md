@@ -1151,6 +1151,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
 | gpu-card | m7-gpujobs20a r1: tools/mjs/run.py, tools/mjs/Containerfile.gpu, tests/test_mjs_gpu.py, tools/pc/card_run.py, tests/test_card_run.py, tools/pc/game_run.py, tools/pc/scale_play.py, tests/test_scale_play.py, tools/pc/skip_compare.py, tools/pc/vk_speed.py, tools/pc/vk_speed.sh, src/pc/game/frontend.c, src/pc/features/render_scale.c, src/pc/features/render_scale.h, docs/mjs.md, docs/commands/pc.md, docs/design-2.0/scale-play.md, docs/claims.md (own row) | live |
 | vk-readback | m7-vkread20a r1: src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/present.c, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, docs/claims.md (own row) | live |
+| vk-readback | m7-vkread20a r1: src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/present.c, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 

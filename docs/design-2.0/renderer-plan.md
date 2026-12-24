@@ -61,6 +61,9 @@ developer switch ("The sink switch" below); the picture then reaches the window 
   triangle's three vertices and the draw area's columns for this and solves the row's first and last pixel itself.
 - **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass). Its buffer lies in cached
   memory (`vkdev_mapped_flags`, m7-vkread20a): from uncached memory each read of the VRAM is slow, and the window makes one per vblank.
+  RTX 5080, a window on Xvfb, the first 1,147 pictures of a new game, without and with it (MJS 261224-021301-3e664a): 8.9 and 59.9 a
+  second at scale 1, 7.3 and 26.5 at scale 4; the longest single picture 453 and 59 ms, 527 and 119 ms. Full screen is the same within
+  4 %. Xvfb takes each picture through its socket, about 30 ms of processor time at scale 4, so scale 4 there says nothing about a desktop.
 - **Dither and texture window (V4, V5)** use original pixel coordinates for the 4×4 pattern and apply E2 to
   texture coordinates before lookup. Above N = 1 sprites retain the native pattern. For 3D the pattern defaults off and `gpu_vk_scaled_dither(1)` enables it.
 - **Lines and transfers (V6)** use integer line steps for each segment and PS1-resolution words for transfers.
