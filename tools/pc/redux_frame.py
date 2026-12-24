@@ -267,10 +267,8 @@ def load_cards(path=MOMENTS_FILE, moments=None):
         if car is not None and (not isinstance(car, str) or not CAR_RE.fullmatch(car) or int(car.split(",")[0]) > 30):
             raise SetupError(f"{where}: car {car!r} is not \"STAGE,AREA\" with a stage of 0..30 and an area of 0..99")
         out[name] = {"what": e["what"].strip(), "press_file": pf, "save_at": e["save_at"], "stage": e.get("stage"),
-                     "entry": e.get("entry"), "pos": pos, "cd_timing": e.get("cd_timing"), "run_press_file": run,
+                     "entry": e.get("entry"), "pos": pos, "car": car, "cd_timing": e.get("cd_timing"), "run_press_file": run,
                      "press": presses}
-        if car is not None:         # only where given (m7-steady20afix1): where the saved support car is parked
-            out[name]["car"] = car
     if moments is not None:
         used = {m["card"] for m in moments if m.get("card")}
         missing = sorted(used - set(out))
