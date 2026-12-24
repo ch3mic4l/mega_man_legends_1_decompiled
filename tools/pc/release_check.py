@@ -340,6 +340,48 @@ def uses_equipment(doc):
     return any('equipment' in e.get('card', {}) for e in doc['milestones'])
 
 
+def judge(e, a, cards, text, returncode, state):
+    """The verdict on one finished replay of entry E: None, or the first thing that is wrong. TEXT is the program's output, RETURNCODE its
+    exit status, STATE the Jev log the entry's `checks` are read from, CARDS the card paths by entry id. An entry with a survey card is
+    forged here, before its card is checked. run_one's own judgement, factored out unchanged (m7-effectkeys20afix2) so that another
+    runner of an entry (tests/interp_keys_game.py, the scenes) judges it by the same rules. It raises what the card steps raise (OSError,
+    ValueError, gr.SetupError): the caller reports that as the failure."""
+    why = None
+    if returncode:
+        why = f'process exit {returncode}: ' + next((s for s in reversed(text.splitlines()) if 'setup error' in s or 'pc_missing_' in s or 'ps1:' in s), 'see log')
+    elif e.get('card', {}).get('generate'):
+        if not re.search(r'^pc_game: saved .* result 0', text, re.M):
+            why = 'save did not succeed'
+    elif f'pc_game: frames {e["frames"]} reached' not in text.splitlines():
+        why = 'pass bound was not reached'
+    if not why:
+        # Count actual down events, not releases, and require every recorded press.
+        down = re.findall(r'^pc_game: press (\d+) .* down at pass=', text, re.M)
+        if set(map(int, down)) != set(range(1, len(e['_presses']) + 1)):
+            why = f'{len(set(down))}/{len(e["_presses"])} presses went down'
+    if not why:
+        seen = {int(w, 16) for w in re.findall(r'^pc_game: state at .* window=0x([0-9a-f]+)$', text, re.M)}
+        missing = set(e.get('windows', [])) - seen
+        if missing:
+            why = f'overlay window(s) never loaded: {sorted(missing)}'
+    if not why:
+        why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '', text)
+    card = e.get('card', {})
+    if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment', 'player_bytes')):
+        # Forge only this invocation's fresh survey card, before unlocking consumers.
+        path = cards[e['id']]
+        table, energy = equipment_tables(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
+        forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
+                                  sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
+                                  player=tuple(card.get('player_bytes', {}).items()),
+                                  equipment=card.get('equipment'), table=table, energy=energy)
+        story_card.buildpath.publish_confined(path, forged, 'release survey card', build=data_root(a.program) / 'build',
+                                              error=ValueError)
+    if not why and e.get('card'):
+        why = card_error(cards[e['id']], e['card']['files'])
+    return why
+
+
 def run_one(e, a, work, cards, guard):
     start = time.monotonic()
     log = work / (e['id'] + '.log')
@@ -377,39 +419,7 @@ def run_one(e, a, work, cards, guard):
         text = log.read_text(errors='replace')
         traced = bool(STAGE_VISIT.search(text))
         visits = stage_visits(text)
-        if proc.returncode:
-            why = f'process exit {proc.returncode}: ' + next((s for s in reversed(text.splitlines()) if 'setup error' in s or 'pc_missing_' in s or 'ps1:' in s), 'see log')
-        elif e.get('card', {}).get('generate'):
-            if not re.search(r'^pc_game: saved .* result 0', text, re.M):
-                why = 'save did not succeed'
-        elif f'pc_game: frames {e["frames"]} reached' not in text.splitlines():
-            why = 'pass bound was not reached'
-        if not why:
-            # Count actual down events, not releases, and require every recorded press.
-            down = re.findall(r'^pc_game: press (\d+) .* down at pass=', text, re.M)
-            if set(map(int, down)) != set(range(1, len(e['_presses']) + 1)):
-                why = f'{len(set(down))}/{len(e["_presses"])} presses went down'
-        if not why:
-            seen = {int(w, 16) for w in re.findall(r'^pc_game: state at .* window=0x([0-9a-f]+)$', text, re.M)}
-            missing = set(e.get('windows', [])) - seen
-            if missing:
-                why = f'overlay window(s) never loaded: {sorted(missing)}'
-        if not why:
-            state = work / (e['id'] + '.jev')
-            why = wrong_fact(e.get('checks', []), state.read_text() if state.is_file() else '', text)
-        card = e.get('card', {})
-        if not why and any(k in card for k in ('chapter', 'set_flags', 'clear_flags', 'equipment', 'player_bytes')):
-            # Forge only this invocation's fresh survey card, before unlocking consumers.
-            path = cards[e['id']]
-            table, energy = equipment_tables(getattr(a, 'exe', None)) if 'equipment' in card else (None, None)
-            forged = story_card.forge(path.read_bytes(), chapter=card.get('chapter'),
-                                      sets=card.get('set_flags', ()), clears=card.get('clear_flags', ()),
-                                      player=tuple(card.get('player_bytes', {}).items()),
-                                      equipment=card.get('equipment'), table=table, energy=energy)
-            story_card.buildpath.publish_confined(path, forged, 'release survey card', build=data_root(a.program) / 'build',
-                                                  error=ValueError)
-        if not why and e.get('card'):
-            why = card_error(cards[e['id']], e['card']['files'])
+        why = judge(e, a, cards, text, proc.returncode, work / (e['id'] + '.jev'))
         if not why and e.get('card'):
             ident['card_sha256'] = hashlib.sha256(cards[e['id']].read_bytes()).hexdigest()
     except (OSError, ValueError, gr.SetupError) as exc:

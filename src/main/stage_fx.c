@@ -1344,6 +1344,7 @@ void Stage_pickup_update(u8 *rec) {
         uv1 = Stage_pickup_frame_uv1[frame];
         uv2 = Stage_pickup_frame_uv2[frame];
         uv3 = Stage_pickup_frame_uv3[frame];
+        PC_HOOK(key_part, 0);
         packet = Effect_take_sprite_primitive();
         packet[1] = 0x2C808080;
         packet[2] = *(u32 *)(rec + 0x38); /* PS1-layout: the record's position words, at.x and at.y read as one word */

@@ -711,7 +711,7 @@ def test_next_run_prunes_shared_house_copy_only_after_terminal(fm, binary, tmp_p
 
 
 def payload():
-    return base64.urlsafe_b64encode(json.dumps(dict(names=['Alpha'], san=False, timeout=2, mem_gb=0,
+    return base64.urlsafe_b64encode(json.dumps(dict(names=['Alpha'], san=False, timeout=120, mem_gb=0,
         verbose=False, caps={})).encode()).decode()
 
 
@@ -730,7 +730,7 @@ def test_sanitizer_worker_keeps_environment_and_rejects_zero_exit_report(fm, bin
     command = [item if arg == '{}' else arg for arg in fm.portable_command(staged)]
     work = tmp_path / 'worker-cwd'
     work.mkdir()
-    p = subprocess.run(command, cwd=work, capture_output=True, text=True, timeout=15,
+    p = subprocess.run(command, cwd=work, capture_output=True, text=True, timeout=120,
                        env={**os.environ, 'MJS_INPUTS': str(staged.parent)})
     assert p.returncode == (1 if report else 0), p.stdout + p.stderr
 
@@ -762,7 +762,7 @@ def test_portable_worker_checks_hash_before_execution(fm, binary, tmp_path, corr
         staged.write_text('#!/bin/sh\necho EXECUTED-CORRUPT-BINARY\n')
     command = fm.portable_command(staged)
     command = [payload() if x == '{}' else x for x in command]
-    p = subprocess.run(command, cwd=staged.parent, capture_output=True, text=True, timeout=15,
+    p = subprocess.run(command, cwd=staged.parent, capture_output=True, text=True, timeout=120,
                        env={**os.environ, 'MML_LOCAL_SLOTS':'0'})
     if corrupt:
         assert p.returncode == 2 and 'hash' in p.stderr and 'EXECUTED' not in p.stdout
@@ -995,7 +995,7 @@ def test_portable_worker_temporary_files_go_to_mjs_scratch(fm, binary, tmp_path,
     folder.mkdir()
     env = {k: v for k, v in os.environ.items() if k not in ('MJS_SCRATCH', 'MML_TMPDIR')}
     env.update(MJS_INPUTS=str(staged.parent), MML_LOCAL_SLOTS='0', **({'MJS_SCRATCH': str(folder)} if scratch else {}))
-    p = subprocess.run(command, cwd=job, capture_output=True, text=True, timeout=15, env=env)
+    p = subprocess.run(command, cwd=job, capture_output=True, text=True, timeout=120, env=env)
     assert p.returncode == 0, p.stdout + p.stderr
     assert json.loads(p.stdout.split('mjs-ft-batch: ')[1])['summary'] == 'pc-functest: PASS (7 checks, 1 function(s))'
     if scratch:

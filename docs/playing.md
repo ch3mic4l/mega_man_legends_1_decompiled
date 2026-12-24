@@ -266,6 +266,8 @@ Space to jump, left Shift to walk and E for the special weapon. For a quick turn
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
 For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
+In 2.0 with button layout 1, Left and Right still strafe when a swap moves them automatically
+(marked `moved:` in settings), while a key you choose directly for Left or Right turns you.
 
 The same keys work in `[mouse]`, where 1.0 has no default bindings. Mouse values are `left`, `middle`, `right`,
 `x1`, `x2` (the side buttons), `button6` to `button32`, `wheel_up` and `wheel_down`; one wheel notch is one short press.

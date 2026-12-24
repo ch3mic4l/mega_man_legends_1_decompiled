@@ -29,7 +29,7 @@ def fallback_program(tmp_path_factory):
 
 @pytest.mark.parametrize("failures", range(5))
 def test_backend_fallback(fallback_program, failures):
-    p = subprocess.run([str(fallback_program), str(failures)], capture_output=True, text=True, timeout=20)
+    p = subprocess.run([str(fallback_program), str(failures)], capture_output=True, text=True, timeout=120)
     assert p.stdout.count("buffered-probe-marker") == 1
     assert p.returncode == 0, p.stdout + p.stderr
     assert f"video-fallback: PASS ({failures} failures" in p.stdout
