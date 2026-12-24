@@ -323,6 +323,11 @@ def test_without_start_nothing_differs(game):
     assert [(r["ram"], r["picture"]) for r in runs[0]] == [(r["ram"], r["picture"]) for r in runs[1]]
 
 
+def test_a_trace_that_cannot_be_written_fails_the_run(game):
+    with pytest.raises(RuntimeError, match="exit 1: (.|\n)*PROMPT the trace could not be written"):
+        game("full-disk", HOLD="", END=20, TRACE="/dev/full")
+
+
 def test_a_trace_line_that_does_not_parse_is_an_error(tmp_path):
     (tmp_path / "trace").write_text("12 0 0 nonsense\n")
     with pytest.raises((TypeError, KeyError)):
@@ -451,6 +456,24 @@ def test_a_pair_that_shows_nothing_is_no_pass(tmp_path, program):
             guard.done(["route"])
     frozen = [{**r, "ram": "0", "picture": "0"} for r in PLAIN]
     assert "one value throughout" in judged(tmp_path, frozen, frozen)[1]
+
+
+@pytest.mark.parametrize("arm, body, says", [("on", "exit 3", "exit 3"), ("off", "exit 3", "exit 3"), ("on", "exec sleep 20", "timed out"), ("off", "kill -9 $$", "exit -9")])
+def test_a_game_that_fails_in_one_arm_is_no_pass(tmp_path, monkeypatch, capsys, arm, body, says):
+    """The other arm ends well; the failed one is named UNKNOWN and the tool ends with 1."""
+    game = tmp_path / "probe"
+    test = "*--skip-cutscene*) " if arm == "on" else "*--skip-cutscene*) exit 0;; *) "
+    game.write_text(f'#!/bin/sh\ncase "$*" in {test}{body};; esac\n')
+    game.chmod(0o755)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    route = next(iter(dict(shots.skip.UNTOUCHED)))
+    for name, value in {"ROOT": tmp_path, "PROGRAM": game, "link": lambda: None}.items():
+        monkeypatch.setattr(shots, name, value)
+    monkeypatch.setattr(shots.skip, "playable", lambda command: list(command))
+    monkeypatch.setattr(shots.skip, "prepare", lambda *a: (None, None, None, {route: [str(game), "--frames", "9"]}))
+    assert shots.main(["--untouched", route, "--timeout", "2"]) == 1
+    out = capsys.readouterr().out
+    assert f"skip_prompt: UNKNOWN {route}: " in out and says in out and "compared" not in out.replace("nothing was compared", "")
 
 
 def test_a_variable_left_in_the_shell_ends_no_run(tmp_path, monkeypatch):

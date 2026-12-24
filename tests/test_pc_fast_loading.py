@@ -152,3 +152,51 @@ def test_the_last_line_needs_every_leg(tmp_path, monkeypatch, capsys, argv, legs
     else:
         tool.main(argv)
         assert capsys.readouterr().out == f"fast_loading: compared {5 * len(legs)} saved bytes in {len(legs)} pairs\n"
+
+
+def program(path, body):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(body)
+    path.chmod(0o755)
+    return path
+
+
+# It also writes the Jev log the tool hashes.
+SAYS = 'while [ $# -gt 0 ]; do [ "$1" = --jev-log ] && echo x > "$2"; shift; done\necho "pc_game: saved x result 0"\necho "seq 0/0 playing 1"\necho "stage=0 win=19 area=1 "\n'
+
+
+@pytest.mark.parametrize("child", ["first game", "first statecmp", "timed game", "later statecmp", "later look", "none"])
+def test_each_child_that_fails_ends_the_tool(tmp_path, monkeypatch, child):
+    """One child at a time ends with 3, after it said everything a good one says."""
+    def code(name):
+        return 3 if name == child else 0
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "build/pc/cards").mkdir(parents=True)
+    monkeypatch.setattr(tool, "PROGRAM", program(tmp_path / "first", f"#!/bin/sh\n{SAYS}exit {code('first game')}\n"))
+    program(tmp_path / "build/pc/pc_game", f'#!/bin/sh\nall="$*"\necho "pc_game: main state 3 step 0 at pass=7 x stage=4 "\n{SAYS}'
+            f"case \"$all\" in *--save-at*) exit {code('timed game')};; *) exit {code('later look')};; esac\n")
+    monkeypatch.setattr(tool, "side", lambda *a: None)
+    monkeypatch.setattr(tool, "compare", lambda *a: None)
+
+    def first():
+        program(tmp_path / "tools/statecmp.py", f"import sys; sys.exit({code('first statecmp')})\n")
+        tool.first_door(None)
+
+    def timed():
+        tool.run(Path("build/pc/loads"), "off", False, [], 5, False)
+
+    def later():
+        program(tmp_path / "tools/statecmp.py", f"import sys; sys.exit({code('later statecmp')})\n")
+        spawned = {p: (3, 0, 0.0) for p in (7, 32811, 32812)}
+        monkeypatch.setattr(tool, "walk", lambda *a: [])
+        monkeypatch.setattr(tool, "run", lambda *a: (spawned, "log", type("Card", (), {"output": "card"})()))
+        tool.later(Path("build/pc/loads"), None)
+
+    step = {"first": first, "timed": timed, "later": later}
+    if child == "none":
+        for go in step.values():
+            go()
+        return
+    with pytest.raises((subprocess.CalledProcessError, RuntimeError), match="exit status 3|exit 3"):
+        step[child.split()[0]]()
