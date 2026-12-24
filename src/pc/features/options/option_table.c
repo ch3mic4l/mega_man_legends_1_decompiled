@@ -119,7 +119,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
     [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "",
         TOGGLE, PLAYER_ON, .applies = PC_OPTION_ON_CLOSE, .built = 1},
-    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Show elapsed time during play. Loads do not count.",
+    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Shown in the START menu and when saving or loading.",
         TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Press Start in a cutscene, then hold OK for 3 seconds.",

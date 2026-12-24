@@ -6,9 +6,11 @@ five backgrounds, and a window of the running game against ours over the same pi
 and off. Needs `make pc`; the two that run the game need the disc. MML_OVERLAY_SHOTS=DIR keeps the pictures (those of the running game's
 window are game data: keep DIR out of the repository). MML_VK_TEST=1 makes a missing Vulkan driver a failure instead of a skip.
 """
+from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 from pathlib import Path
+import random
 import re
 import shlex
 import subprocess
@@ -548,6 +550,13 @@ extern ScreenWork Card_screen_work;
 extern MojiSlot Moji_work[];
 extern u8 Game_work[];
 static const PcOverlay *layer;
+static int start_passes;        /* the tops in a row that found the game in START's own steps */
+
+void __real_pc_hook_frame(void);
+void __wrap_pc_hook_frame(void) {
+    start_passes = Game_work[0] == 4 && Game_work[1] == 2 ? start_passes + 1 : 0;
+    __real_pc_hook_frame();
+}
 
 int __wrap_pc_frontend_wanted(const PcFrontendOptions *o) { (void)o; return 1; }
 PcFrontend *__real_pc_frontend_start(const PcFrontendOptions *, const char *, const PcOutName *, int, char *, size_t);
@@ -570,6 +579,15 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     const char *label = layer && layer->count == 2 ? layer->item[1].look.text : "-";
     if (last == p) return 0;
     last = p;
+    if (getenv("MML_TIMER_ALL")) {
+        int clock = 0, others = 0;
+        for (int i = 0; layer && i < layer->count; i++) {
+            const char *text = layer->item[i].look.text, *time = strstr(text, " time ");
+            if (time && layer->item[i].look.font && layer->item[i].look.font->from_game && strspn(time + 6, "0123456789:") >= 8) clock++;
+            else others++;
+        }
+        printf("pass %u %d %d %d %d %d %d\n", p, Game_work[0], Game_work[1], start_passes, Card_screen_work.active, clock, others);
+    }
     if (p % 100 == 0 || (Card_screen_work.active && *label != '-'))
         printf("timer %u %u.%u stage=%u card=%u.%d.%d.%d cursor=%d font=%d %s\n", p, Game_work[0], Game_work[1], Game_work[0x50],
                Card_screen_work.active, Card_screen_work.state, Card_screen_work.sub, Card_screen_work.step,
@@ -600,7 +618,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
 
 
 def link_timer_probe(tmp_path):
-    return build_game(tmp_path, TIMER_PROBE, ["pc_frontend_wanted", "pc_frontend_start", "pc_pad_sdl_init",
+    return build_game(tmp_path, TIMER_PROBE, ["pc_hook_frame", "pc_frontend_wanted", "pc_frontend_start", "pc_pad_sdl_init",
                                              "pc_video_set_overlay", "pc_video_present", "SDL_RenderPresent"])
 
 
@@ -616,6 +634,52 @@ def test_new_game_timer(tmp_path):
         lines = run.stdout.splitlines()
         samples = [line for line in lines if line.startswith("timer ")]
         assert samples and samples[0].endswith(" -")
-        assert any(re.search(r"font=1 \d+:\d\d:\d\d$", line) for line in samples) == (value == "on"), samples[-5:]
+        assert not any(re.search(r"\d+:\d\d:\d\d", line) for line in samples), samples[-5:]       # play shows none
         traces.append([line for line in lines if line.startswith("pc_game: state ")])
     assert traces[0] and traces[0] == traces[1]
+
+
+def random_start(seed):
+    """New Game, then START and the menu's buttons at random moments (config/pc_r5_bgm.press's way in)."""
+    rng = random.Random(seed)
+    lines, at = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START"], 4300
+    while at < 10500:
+        lines.append(f"pass:{at} {rng.choice(['START', 'START', 'START', 'TRIANGLE', 'L1', 'R1', 'UP', 'DOWN', 'CROSS', 'SQUARE'])},4")
+        at += rng.choice([5, 9, 30, 60, 120, 200])
+    return "\n".join(lines) + "\n"
+
+
+def wrong_clock(rows):
+    """The passes with a clock where the game is not in START, or without one while START is on show. A row: pass, main state, step, tops in a row
+    in START's steps, card screen, clocks, other things drawn. The first two tops: START's first picture is not on show yet. The Options pages
+    take START's picture for themselves (their help line is where the clock is)."""
+    return [r for r in rows if not r[4] and (r[5] != 0 if r[3] < 3 else r[5] != (r[6] == 1))]
+
+
+def test_the_judge_of_the_clock_sees_each_fault():
+    good = [(1, 3, 1, 0, 0, 0, 0), (2, 4, 2, 2, 0, 0, 0), (3, 4, 2, 3, 0, 1, 1), (4, 4, 2, 9, 0, 0, 14), (5, 6, 0, 0, 1, 1, 1)]
+    assert wrong_clock(good) == []
+    for bad in [(1, 3, 1, 0, 0, 1, 1), (2, 4, 2, 2, 0, 1, 1), (4, 4, 3, 0, 0, 1, 1), (4, 4, 2, 9, 0, 1, 14)]:
+        assert wrong_clock([*good, bad]) == [bad]
+    assert wrong_clock([(3, 4, 2, 3, 0, 0, 1)]) == [(3, 4, 2, 3, 0, 0, 1)]
+
+
+def test_the_clock_is_drawn_in_start_and_nowhere_else(tmp_path):
+    """Random START presses from fixed seeds, every pass judged by the game's own state."""
+    game = link_timer_probe(tmp_path)
+
+    def played(seed):
+        script = tmp_path / f"{seed}.press"
+        script.write_text(random_start(seed))
+        run = subprocess.run([game, "--chd", DISC, "--no-audio", "--no-card1", "--frames", "10800", "--option", "game.play_timer=on",
+                              "--press-file", script], cwd=ROOT, text=True, capture_output=True, timeout=900, env={**DUMMY, "MML_TIMER_ALL": "1"})
+        assert run.returncode == 0, run.stderr[-800:]
+        return [tuple(map(int, line.split()[1:])) for line in run.stdout.splitlines() if line.startswith("pass ")]
+
+    with ThreadPoolExecutor(min(4, len(os.sched_getaffinity(0)))) as pool:
+        for seed, rows in zip((1, 2, 3, 4), pool.map(played, (1, 2, 3, 4))):
+            clock = sum(r[5] for r in rows)
+            opened = sum(a[3] == 0 and b[3] == 1 for a, b in zip(rows, rows[1:]))
+            print(f"seed {seed}: {len(rows)} passes, START opened {opened} times, the clock on {clock}, play {sum(r[1] == 3 for r in rows)}")
+            assert len(rows) > 10000 and opened >= 3 and clock > 300 and sum(r[1] == 3 for r in rows) > 1500, seed
+            assert wrong_clock(rows) == [], (seed, wrong_clock(rows)[:8])
