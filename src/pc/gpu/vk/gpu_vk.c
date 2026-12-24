@@ -155,11 +155,21 @@ typedef struct {
     VkImageLayout layout;
 } Alternate;
 
-static struct {
+/* The selector resolves copies and masked transfers once, on the live
+ * image. Keep those writes in draw order, including listener patches.
+ * A replay cannot issue a read or reconstruct a transfer from newer VRAM. */
+typedef struct {
+    u32 draws, x, y, w, h, at;
+} SavedWrite;
+
+static struct Between {
     Alternate colour, native, finished;
     int seeded, active, valid, overflow;
     u32 env[6];
     int port_valid;
+    u32 draws, count, used, next, replayed;
+    SavedWrite writes[16384];
+    u16 pixels[4 * VRAM_W * VRAM_H];
 } between;
 
 static u32 generation;          /* counts the image sets made: a presenter's descriptor of rt is stale when it changed */
@@ -1178,6 +1188,13 @@ static void exec_env(u32 w) {
     }
 }
 
+static void replay_writes(void) {
+    while (between.next < between.count && between.writes[between.next].draws == between.replayed) {
+        const SavedWrite *w = &between.writes[between.next++];
+        write_region(w->x, w->y, w->w, w->h, between.pixels + w->at, w->w);
+    }
+}
+
 u32 gpu_vk_gp0(const u32 *words, u32 count) {
     u32 i = 0;
     u32 executed = 0;
@@ -1235,6 +1252,16 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         }
         if (need > avail) {
             break;      /* an overrun: the rest of the call is skipped, as gpu_soft does */
+        }
+        if (cmd == 2 || (cmd >= 0x20 && cmd < 0x80)) {
+            if (between.seeded) between.draws++;
+            if (between.active) {
+                replay_writes();
+                between.replayed++;
+            }
+        } else if (between.active && cmd >= 0x80 && cmd < 0xe0) {
+            between.overflow = 1;
+            return executed;
         }
         g.stats.commands++;
         executed++;
@@ -1437,6 +1464,16 @@ void gpu_vk_filter_3d(int enabled) {
 int gpu_vk_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
     if (!g.ready || g.failed || w == 0 || h == 0 || x + w > VRAM_W || y + h > VRAM_H) {
         return 0;
+    }
+    if (between.seeded) {
+        if (between.count >= sizeof(between.writes) / sizeof(SavedWrite) ||
+            w * h > sizeof(between.pixels) / sizeof(u16) - between.used) {
+            between.seeded = 0;
+        } else {
+            between.writes[between.count++] = (SavedWrite){between.draws, x, y, w, h, between.used};
+            memcpy(between.pixels + between.used, in, w * h * sizeof(u16));
+            between.used += w * h;
+        }
     }
     write_region(x, y, w, h, in, w);
     return !g.failed;
@@ -1910,6 +1947,10 @@ static void switch_target(void) {
     exchange(&between.native, &g.stage, &g.native_fb, &g.layouts[2]);
 }
 
+void gpu_vk_between_discard(void) {
+    between.seeded = between.valid = 0;
+}
+
 int gpu_vk_between_seed(void) {
     VkImageCopy copy = {0};
 
@@ -1931,6 +1972,7 @@ int gpu_vk_between_seed(void) {
         vkCmdCopyImage(g.cmd, between.native.image, SOURCE, g.stage, DEST, 1, &copy);
     }
     switch_target();
+    between.draws = between.used = between.count = between.replayed = between.next = 0;
     between.seeded = 1;
     return 1;
 }
@@ -1953,6 +1995,8 @@ int gpu_vk_between_begin(void) {
 
 int gpu_vk_between_end(void) {
     if (!between.active) return 0;
+    replay_writes();
+    if (between.next != between.count || between.draws != between.replayed) between.overflow = 1;
     batch_emit();
     pass_end();
     switch_target();
@@ -1985,7 +2029,7 @@ static void objects_drop(void) {
         drop_alternate(d, &between.colour);
         drop_alternate(d, &between.native);
         drop_alternate(d, &between.finished);
-        memset(&between, 0, sizeof(between));
+        memset(&between, 0, offsetof(struct Between, writes));
         vkDestroyFence(d, g.fence, NULL);
         vkDestroyCommandPool(d, g.cpool, NULL);
         vkDestroyDescriptorPool(d, g.dpool, NULL);

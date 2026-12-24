@@ -11,6 +11,11 @@
 
 /* 1 when this build holds the Vulkan renderer */
 int vkback_built(void);
+void vkback_between_discard(void);
+int vkback_between_seed(void);
+int vkback_between_begin(void);
+int vkback_between_end(void);
+int vkback_between_pixels(u32 *out);
 
 /* Starts the renderer at `scale` (gpu_vk_init, the device from MML_VK_DEVICE or the best kind). 0, or -1 with the reason in
  * `err`; after a failure nothing is left open. */

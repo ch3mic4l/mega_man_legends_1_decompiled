@@ -76,6 +76,7 @@ void gpu_vk_sink(const u32 *words, u32 count, void *user);
 /* Seed at the preceding flip. Between begin and end issue only draw,
  * environment, fill and decoded writes. No GPUREAD, copy or masked upload.
  * Only the separate test readback submits and waits. */
+void gpu_vk_between_discard(void);
 int gpu_vk_between_seed(void);
 int gpu_vk_between_begin(void);
 int gpu_vk_between_end(void);

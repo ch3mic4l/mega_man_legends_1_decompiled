@@ -530,6 +530,12 @@ static double elapsed_ms(void) {
     return 1000.0 * t.tv_sec + 1e-6 * t.tv_nsec;
 }
 
+static void move_left(u32 *words, const u32 record[4], GpuVkCorner *exact) {
+    (void)record;
+    (void)exact;
+    for (unsigned i = 1; i <= 4; ++i) words[i] -= 16;
+}
+
 static void case_draw(const char *mode, u32 scale, u32 shrink) {
     static u16 native[1024u * 512u];
     static u16 begin[1024u * 512u];
@@ -775,13 +781,24 @@ static void case_draw(const char *mode, u32 scale, u32 shrink) {
             const u32 black[] = {CMD(0x02, 0), XY(0, 0), XY(16, 1)};
 
             gpu_vk_stats(&start_stats);
-            CHECK(gpu_vk_between_seed() && gpu_vk_between_begin());
+            const u32 white[] = {CMD(0x02, WHITE), XY(0, 0), XY(16, 1)};
+            const u16 red = 31;
+
+            CHECK(gpu_vk_between_seed());
+            CHECK(gpu_vk_gp0(white, 3) == 1);
+            CHECK(gpu_vk_write_vram(16, 0, 1, 1, &red));
+            before[0] = 0x00ffffff;
+            for (unsigned y = 0; y < scale; ++y)
+                for (unsigned x = 16 * scale; x < 17 * scale; ++x)
+                    before[y * 1024 * scale + x] = 255;
+            CHECK(gpu_vk_between_begin());
             CHECK(gpu_vk_gp0(black, 3) == 1);
             CHECK(gpu_vk_between_end() && gpu_vk_between_seed());
             gpu_vk_stats(&end_stats);
             CHECK(start_stats.submits == end_stats.submits);
             CHECK(gpu_vk_between_pixels(after));
-            CHECK(before[0] && !after[0] && before[16 * scale] == after[16 * scale]);
+            CHECK(before[0] && !after[0] && after[16 * scale] == 255u);
+            CHECK(after[17 * scale] == before[17 * scale]);
             CHECK(gpu_vk_picture_pixels(after, 0) && !memcmp(before, after, bytes));
 
             GP0(0xA0000000u, XY(0, 0), XY(4, 1), 0x11112222u);
@@ -801,6 +818,20 @@ static void case_draw(const char *mode, u32 scale, u32 shrink) {
             gpu_select_gp1(0x05000000u);
             CHECK(framelist_info(1)->state == FRAMELIST_WHOLE);
             CHECK(gpu_select_framelist_check(1, begin, native, NULL, NULL) == -1);
+            GP0(0xE3000000u, 0xE4000000u | (511u << 10) | 1023u, 0xE5000000u, 0xE6000000u);
+            GP0(CMD(0x02, 0), XY(0, 0), XY(128, 32));
+            GP0(CMD(0x28, WHITE), XY(32, 0), XY(48, 0), XY(32, 16), XY(48, 16));
+            gpu_select_between(move_left);
+            gpu_vk_stats(&start_stats);
+            gpu_select_gp1(0x05000000u);
+            gpu_vk_stats(&end_stats);
+            CHECK(start_stats.submits == end_stats.submits);
+            CHECK(gpu_select_between_pixels(after) && gpu_vk_picture_pixels(before, 0));
+            CHECK(after[20 * scale] && !after[36 * scale] && !before[20 * scale] && before[36 * scale]);
+            CHECK(framelist_words(1, framelist_entry(1, 1))[1] == XY(32, 0));
+            gpu_select_between(move_left);
+            gpu_select_gp1(0x05000000u);
+            CHECK(!gpu_select_between_ready());
             CHECK(vkback_set_picture(2, 2, why, sizeof(why)) == 0);
             gpu_select_gp1(0x05000000u);
             CHECK(framelist_info(1)->state == FRAMELIST_PARTIAL);

@@ -213,6 +213,13 @@ void gpu_select_framelist(int on, u32 check_every);
 /* Keep commands without diagnostic image snapshots. Manual scaled checks
  * return -1 in this mode and at either end of a split scaled upload. */
 void gpu_select_motion_lists(void);
+/* Arm the next flip only. The callback gets a private copy of a polygon
+ * and may change its position words and, for a steady polygon, its corners.
+ * A NULL callback disarms replay. Pixels are for the test reader only. */
+typedef void (*GpuBetweenFn)(u32 *words, const u32 record[4], GpuVkCorner *exact);
+void gpu_select_between(GpuBetweenFn blend);
+int gpu_select_between_ready(void);
+int gpu_select_between_pixels(u32 *out);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
 typedef void (*GpuHistoryReset)(void);

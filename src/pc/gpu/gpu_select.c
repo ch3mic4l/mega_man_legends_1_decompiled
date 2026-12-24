@@ -1820,6 +1820,59 @@ static int captured[2];
 static u32 picture_scale;
 static u32 list_scale, list_shrink;
 static int motion_only, split_start[2];
+static GpuBetweenFn between_fn;
+static int between_ready;
+
+void gpu_select_between(GpuBetweenFn blend) {
+    between_fn = blend;
+    between_ready = 0;
+}
+
+int gpu_select_between_ready(void) {
+    return between_ready && s.mode == GPU_SELECT_VULKAN && list_scale == vkback_scale() &&
+           list_shrink == vkback_shrink() && !vkback_error();
+}
+
+int gpu_select_between_pixels(u32 *out) {
+    return gpu_select_between_ready() && vkback_between_pixels(out);
+}
+
+/* Copies and uploads are the writes captured by the backend. Replay no
+ * GPUREAD or transfer command. Send the original state even for a polygon
+ * whose own page will replace part of E1. */
+static int draw_between(void) {
+    const FrameListInfo *list = framelist_info(1);
+    int ok = 1, drew = 0;
+    if (!between_fn || list->state != FRAMELIST_WHOLE || !list->replayable ||
+        split_start[0] || split_start[1] || !vkback_between_begin()) return 0;
+    for (u32 i = 0; ok && i < list->entries; ++i) {
+        const FrameListEntry *e = framelist_entry(1, i);
+        if (e->kind != FRAMELIST_DRAW && e->kind != FRAMELIST_FILL) continue;
+        const u32 *words = framelist_words(1, e);
+        u32 copy[12];
+        GpuVkCorner at[4];
+        if (e->unseen || vkback_gp0(e->env, 6) != 6) {
+            ok = 0;
+            break;
+        }
+        if (e->kind == FRAMELIST_DRAW) drew = 1;
+        if ((e->code >> 5) == 1) {
+            if (e->count > 12 || (e->exact && (!s.exact_fn ||
+                !s.exact_fn(s.exact_user, words, e->count, e->record, at, 1)))) {
+                ok = 0;
+                break;
+            }
+            memcpy(copy, words, e->count * sizeof(u32));
+            between_fn(copy, e->record, e->exact ? at : NULL);
+            if (e->exact) vkback_exact(e->vertices, at);
+            words = copy;
+        }
+        gpu_soft_set_unseen(0);
+        ok = vkback_gp0(words, e->count) == 1;
+    }
+    unseen_place();
+    return vkback_between_end() && ok && drew;
+}
 
 static int upload_pending(void) {
     GpuSoftXfer up;
@@ -1971,6 +2024,8 @@ static void list_begin(void) {
     split_start[0] = split_start[1] = list_scale > 1 && upload_pending();
     scale = motion_only ? 1 : list_scale;
 
+    gpu_select_between(NULL);
+    vkback_between_discard();
     if (s.fl_on) framelist_begin();
     captured[0] = captured[1] = 0;
     if (scale != picture_scale) {
@@ -2045,8 +2100,14 @@ static void list_flip(u32 word) {
         if (failed()) return;
     }
     split_start[1] = split_start[0];
-    split_start[0] = list_scale > 1 && upload_pending();
+    split_start[0] = (motion_only || list_scale > 1) && upload_pending();
     framelist_flip(word);
+    if (motion_only && s.mode == GPU_SELECT_VULKAN) {
+        between_ready = draw_between();
+        between_fn = NULL;
+        if (!upload_pending()) (void)vkback_between_seed();
+        else vkback_between_discard();
+    }
 }
 
 /* A new presentation cannot use the previous frame as its interpolation partner. */
