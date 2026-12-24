@@ -1445,6 +1445,12 @@ void gpu_vk_exact(u32 corners, const GpuVkCorner *at) {
         }
     }
     memcpy(g.exact, at, corners * sizeof(*at));
+    /* Reserve zero for vertices without a record, even at the near limit. */
+    if (g.depth.image) {
+        for (i = 0; i < corners; ++i) {
+            if (g.exact[i].depth < 1.0f) g.exact[i].depth = 1.0f;
+        }
+    }
     g.exact_n = corners;
 }
 

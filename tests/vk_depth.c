@@ -51,6 +51,8 @@ static void plane(unsigned n) {
 static void scene(void) {
     SEND(0xe3000000,0xe407ffff);
     plane(gpu_vk_scale());
+    triangle(8,0,0);
+    pixel("near clamp",12,12,1);
     triangle(8,2,0);
     triangle(8,8,0);
     pixel("far last",12,12,.125f);

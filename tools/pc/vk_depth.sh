@@ -31,6 +31,8 @@ fault() {
         nearest)
             # Inverted depth test at the R32 output: retain max(old,new).
             sed -i '/ci.renderPass = g.depth.pass;/a\        ba.blendEnable = VK_TRUE; ba.colorBlendOp = VK_BLEND_OP_MAX;' "$dir/gpu_vk.c" ;;
+        clamp)
+            sed -i '/if (g.exact[i].depth < 1.0f)/d' "$dir/gpu_vk.c" ;;
         stale)
             sed -i '/depth_clear(.*count, rects);/d' "$dir/gpu_vk.c" ;;
     esac
@@ -44,3 +46,4 @@ fault z plane
 fault nearest 'far last'
 fault semi blend
 fault stale 'scene clear'
+fault clamp 'near clamp'
