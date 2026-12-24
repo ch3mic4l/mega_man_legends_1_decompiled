@@ -88,6 +88,7 @@ static int time_left(int slot) {
 
     if (!used(slot) || pending(slot) || rec[0] == 0 || rec[2] != DROP_ID) return -1; /* PS1-layout: the flag byte +0 and the id byte +2 */
     if (rec[STATE] == BLINKING && phase[slot] == LONG_BLINK) return rec[TIMER];
+    if (rec[STATE] == BLINKING && phase[slot] == SECOND) return 2 * rec[TIMER]; /* its second wait has just ended */
     if (rec[STATE] == WAITING && phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_MOST) return 0x100 + rec[TIMER];
     return -1;
 }

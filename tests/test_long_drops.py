@@ -1,0 +1,240 @@
+"""2.0 "Drops last longer" (src/pc/features/long_drops.c): the game's own drop handlers run with the option off and on.
+
+tests/long_drops.c reports; the expected numbers are here, from the brief and the reading of the original (a drop lies 0x96 = 150
+passes and blinks 0x1E + (rand() & 7) = 30 to 37): none is taken from the feature's code. Each check has a planted fault that
+must turn it red (the mutants below).
+"""
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+FLAGS = ["gcc", "-std=gnu17", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude", "-funsigned-char", "-fno-strict-aliasing", "-fwrapv",
+         "-fno-inline", "-ffunction-sections", "-fdata-sections", "-O1"]
+FEATURE = "src/pc/features/long_drops.c"
+WAIT, BLINK = 150, range(30, 38)      # the original's
+ORIGINAL_END = WAIT + max(BLINK)      # passes after coming to rest by which the original has freed every drop
+SEEDS = (1, 2, 3, 5, 8, 13, 21, 34)
+
+# name: (text of the feature to replace, replacement, the check that must fail)
+MUTANTS = {
+    "blink not doubled": ("if (drops_on() && rec[TIMER] <= BLINK_MOST) rec[TIMER] *= 2;", ";", "life"),
+    "the byte overflowing (the start value doubled)": (
+        "    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;\n",
+        "    if (in_pool(rec)) phase[slot_of(rec)] = LONG_BLINK;\n    if (drops_on()) rec[TIMER] = (u8)(REST * 2);\n", "life"),
+    "the option leaking into a developer run": ("    return pc_option(PC_OPT_LONG_DROPS);\n", "    return 1;\n", "life"),
+    "the second wait one pass short": ("    rec[TIMER] = REST + 1; /* the step that follows leaves REST */", "    rec[TIMER] = REST;", "life"),
+    "a slot's state kept from the drop before": ("    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;\n", "    (void)rec;\n", "reuse"),
+    "a drop gives way before its original time is over": ("phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_MOST)", "phase[slot] == SECOND)", "full"),
+    "the newest drop gives way first": ("(best < 0 || left < least)", "(best < 0 || left > least)", "full"),
+    "a drop that gave way leaves its record's head": ("    memset(rec + 2, 0, 0x12);\n", "", "full"),
+    "the second wait calls rand()": ("    rec[TIMER] = REST + 1; /* the step that follows leaves REST */",
+                                     "    rec[TIMER] = REST + 1; psyq_rand();", "life"),
+    "the first wait already differs": ("rec[TIMER] != 1 ||", "rec[TIMER] != 100 ||", "twin"),
+}
+
+
+@pytest.fixture(scope="module")
+def game_objects(tmp_path_factory):
+    """The two game files as the PC build compiles them, hook lines and all."""
+    folder = tmp_path_factory.mktemp("game")
+    objects = []
+    for unit in ("stage_fx", "pool_bearing"):
+        obj = folder / f"{unit}.o"
+        subprocess.run([*FLAGS, "-c", f"src/main/{unit}.c", "-o", obj], cwd=ROOT, check=True)
+        objects.append(obj)
+    return objects
+
+
+def build(tmp_path, name, feature_text, objects):
+    folder = tmp_path / name
+    folder.mkdir()
+    feature = folder / "long_drops.c"
+    feature.write_text("int psyq_rand(void);\n" + feature_text)
+    exe = folder / "drops"
+    subprocess.run([*FLAGS, "-Isrc/pc/features", "-Wl,--gc-sections", "tests/long_drops.c", feature, "src/pc/features/options/option_table.c",
+                    *objects, "-o", exe], cwd=ROOT, check=True)
+    return exe
+
+
+def run(exe, *args):
+    out = subprocess.run([exe, *map(str, args)], check=True, capture_output=True, text=True).stdout.splitlines()
+    assert out and out[0] == f"option {int(args[0] == 'on')}", out[:1]
+    assert not [line for line in out if line.startswith("BROKEN")], out
+    return out[1:]
+
+
+def rows(lines, pattern):
+    found = [m.groupdict() for m in map(re.compile(pattern).fullmatch, lines) if m]
+    return [{k: int(v) if re.fullmatch(r"-?\d+", v) else v for k, v in row.items()} for row in found]
+
+
+LIFE = r"(?P<label>.+) wait (?P<wait>\d+) blink (?P<blink>\d+) countdown (?P<countdown>\d+) flips (?P<flips>\d+) rand (?P<rand>\d+)"
+
+
+def check_life(exe):
+    """Every kind and size lies and blinks the original time with the option off, twice that with it on; the blink's rhythm (one
+    flip a pass), the countdown rand() gave and the number of rand() calls are the same."""
+    off, on = (rows(run(exe, mode, "life"), LIFE) for mode in ("off", "on"))
+    assert [row["label"] for row in off] == [f"kind {kind} size {size}" for kind in (0, 1) for size in range(5)] == [row["label"] for row in on]
+    assert len({row["countdown"] for row in off}) > 1, "one blink length only: the countdowns prove nothing"
+    for a, b in zip(off, on):
+        assert a["wait"] == WAIT and a["countdown"] in BLINK and a["blink"] == a["countdown"] == a["flips"], a
+        assert b["wait"] == 2 * WAIT and b["countdown"] == a["countdown"] and b["blink"] == 2 * a["countdown"] == b["flips"], (a, b)
+        assert a["rand"] == b["rand"], (a, b)
+    return f"life: {len(off)} kinds and sizes, off {WAIT} + countdown, on {2 * WAIT} + 2 x countdown"
+
+
+def check_switch(exe):
+    off, on = (rows(run(exe, mode, "switch"), LIFE) for mode in ("off", "on"))
+    assert [row["label"] for row in off] == ["switched at 100", "switched at 200"] == [row["label"] for row in on]
+    # off, then on during the first wait: the long time. On, then off during the first wait: the original time.
+    assert off[0]["wait"] == 2 * WAIT and off[0]["blink"] == 2 * off[0]["countdown"], off[0]
+    assert on[0]["wait"] == WAIT and on[0]["blink"] == on[0]["countdown"], on[0]
+    # off until the drop is gone: the original time. On, then off in the second wait: that wait ends as begun, the blink is the original's.
+    assert off[1]["wait"] == WAIT and off[1]["blink"] == off[1]["countdown"], off[1]
+    assert on[1]["wait"] == 2 * WAIT and on[1]["blink"] == on[1]["countdown"], on[1]
+    assert all(row["countdown"] in BLINK for row in off + on)
+    return "switch: the option switched during a drop's life"
+
+
+def check_reuse(exe):
+    """A drop taken in its second wait leaves nothing behind for the next drop of its slot."""
+    for mode, factor in (("off", 1), ("on", 2)):
+        out = run(exe, mode, "reuse")
+        second = rows(out, LIFE)
+        assert len(second) == 1 and second[0]["label"] == "second", out
+        assert second[0]["wait"] == factor * WAIT and second[0]["blink"] == factor * second[0]["countdown"], (mode, second)
+        if mode == "on":
+            assert "first lying 200 state 2" in out and "first taken 1" in out, out   # it was lying past the original time, and was taken
+        else:
+            assert "first taken 0" in out, out
+    return "reuse: the slot of a taken drop"
+
+
+PASS = r"pass (?P<number>\d+) digest (?P<digest>[0-9a-f]{8}) drops (?P<drops>\d+) lying (?P<lying>\d+) blinking (?P<blinking>\d+) rand (?P<rand>\d+) taken (?P<taken>\d+)"
+
+
+def check_twin(exe):
+    """The definition: with the same input, all pool memory, the rand() count, the sounds and the pick-ups are the same with the option
+    on as with it off on every pass before the first pass in which a drop's original wait ends; that pass differs."""
+    firsts, taken = [], 0
+    for seed in SEEDS:
+        off, on = (rows(run(exe, mode, "twin", seed), PASS) for mode in ("off", "on"))
+        assert len(off) == len(on) == 1200 and [row["number"] for row in off] == list(range(1, 1201))
+        ends = [row["number"] for row in off if row["blinking"]]
+        assert ends, f"seed {seed}: no drop's wait ended: nothing compared"
+        differs = [a["number"] for a, b in zip(off, on) if (a["digest"], a["rand"], a["taken"]) != (b["digest"], b["rand"], b["taken"])]
+        assert differs and differs[0] == ends[0] > WAIT, f"seed {seed}: first differing pass {differs[:1]}, the first wait ends at {ends[0]}"
+        taken += max(row["taken"] for row in off)
+        firsts.append(ends[0])
+    assert taken > 0, "no drop was ever taken by the player"
+    return f"twin: {len(SEEDS)} seeds, the same until the first wait's end (passes {firsts})"
+
+
+DROP = r"drop slot (?P<slot>\d+) state (?P<state>\d+) countdown (?P<countdown>\d+) age (?P<age>-?\d+)"
+TAKE = r"take (?P<n>\d+) slot (?P<slot>\d+) was (?P<was>\w+) age (?P<age>-?\d+) clean (?P<clean>\d) kept (?P<kept>\d)"
+
+
+def check_full(exe):
+    """A full pool. Off: a take gets nothing, as in the original. On: the drops whose original time is over (lying or blinking more
+    than 150 + 37 passes after they came to rest) give way, the blinking ones first and then the longest lying, and no other record
+    is touched; when none is left a take gets nothing."""
+    gave = younger = 0
+    for seed in SEEDS:
+        for mode in ("off", "on"):
+            out = run(exe, mode, "full", seed)
+            drops, takes = rows(out, DROP), rows(out, TAKE)
+            assert drops and out[-1] == f"take {len(takes)} none", out[-3:]
+            due = {d["slot"]: d for d in drops if d["state"] in (2, 3) and d["age"] >= ORIGINAL_END}
+            if mode == "off":
+                assert not takes and not due, (seed, takes, due)
+                continue
+            assert {t["slot"] for t in takes} == set(due) and len(takes) == len(due), (seed, takes, due)
+            assert all(t["was"] == "drop" and t["clean"] == 1 and t["kept"] == 1 for t in takes), takes
+            states = [due[t["slot"]]["state"] for t in takes]
+            assert states == sorted(states, reverse=True), f"seed {seed}: a lying drop gave way before a blinking one"
+            lying = [t["age"] for t in takes if due[t["slot"]]["state"] == 2]
+            assert lying == sorted(lying, reverse=True), f"seed {seed}: not the longest lying first: {lying}"
+            younger += len([d for d in drops if d["state"] in (2, 3) and WAIT <= d["age"] < ORIGINAL_END])
+            gave += len(takes)
+    assert gave > 20 and younger > 0, f"{gave} gave way; {younger} drops between the wait's end and the original end stayed"
+    return f"full: {len(SEEDS)} seeds, {gave} drops past their original time gave way, no other"
+
+
+CHECKS = {"life": check_life, "switch": check_switch, "reuse": check_reuse, "twin": check_twin, "full": check_full}
+
+
+def test_long_drops(tmp_path, game_objects):
+    exe = build(tmp_path, "normal", (ROOT / FEATURE).read_text(), game_objects)
+    for name, check in CHECKS.items():
+        print(check(exe))
+
+
+@pytest.mark.parametrize("name", sorted(MUTANTS))
+def test_planted_fault(tmp_path, game_objects, name):
+    old, new, check = MUTANTS[name]
+    text = (ROOT / FEATURE).read_text()
+    assert text.count(old) == 1, f"the feature no longer has the text this fault replaces: {old!r}"
+    exe = build(tmp_path, "mutant", text.replace(old, new), game_objects)
+    with pytest.raises(AssertionError) as caught:
+        CHECKS[check](exe)
+    print(f"planted fault: {name}: {check} failed: {str(caught.value).splitlines()[0][:200]}")
+
+
+# --- tools/pc/drop_trace.py ---
+
+def trace(*passes, closing="end passes 400 high 9 at 3 full 0 gave 0"):
+    return "".join(f"pass {n} use 9 full 0 gave {gave} drops {len(items)}: {' '.join(items)}\n" for n, gave, items in passes) + (closing + "\n" if closing else "")
+
+
+def a_life(wait, blink, countdown, start=10):
+    """Slot 4, kind 0, size 1: two passes falling, `wait` passes lying, `blink` passes blinking from `countdown`, one pass freed."""
+    samples = ["4:0:1:1:255:1"] * 2 + [f"4:0:1:2:{(wait - k - 1) % 150 + 1}:1" for k in range(wait)]
+    samples += [f"4:0:1:3:{countdown if k == 0 else blink - k}:{k % 2}" for k in range(blink)] + ["4:0:1:4:0:0"]
+    return [(start + k, 0, [sample]) for k, sample in enumerate(samples)]
+
+
+def reader(tmp_path, text, *args):
+    path = tmp_path / "trace.txt"
+    path.write_text(text)
+    return subprocess.run([sys.executable, ROOT / "tools/pc/drop_trace.py", path, *args], capture_output=True, text=True)
+
+
+def test_drop_trace(tmp_path):
+    off = ["--expect-wait", "150", "--expect-blink", "30-37"]
+    on = ["--expect-wait", "300", "--expect-blink", "60-74:twice"]
+    good = reader(tmp_path, trace(*a_life(150, 33, 33)), *off)
+    assert good.returncode == 0 and "wait 150 blink 33 still 0 end timeout" in good.stdout and "pool high 9 of 64 at pass 3" in good.stdout, good.stdout
+    assert reader(tmp_path, trace(*a_life(300, 66, 33)), *on).returncode == 0
+    # START open for 40 passes while the drop lies: the same sample again and again is not time
+    held = a_life(150, 30, 30)
+    held = held[:50] + [(held[50][0] + k, 0, held[49][2]) for k in range(40)] + [(n + 40, g, i) for n, g, i in held[50:]]
+    still = reader(tmp_path, trace(*held), *off)
+    assert still.returncode == 0 and "wait 150 blink 30 still 40 end timeout" in still.stdout, still.stdout
+    # the planted faults: each wrong trace is refused, by name
+    wrong = {
+        "the old wait with the option on": (trace(*a_life(150, 66, 33)), on, "lay 150"),
+        "the blink not doubled": (trace(*a_life(300, 33, 33)), on, "blinked 33"),
+        "a blink that is not the game's countdown": (trace(*a_life(150, 34, 33)), off, "blinked 34 (countdown 33"),
+        "the long wait with the option off": (trace(*a_life(300, 33, 33)), off, "lay 300"),
+        "no closing line": (trace(*a_life(150, 33, 33), closing=None), off, "no closing line"),
+        "a line that does not parse": (trace(*a_life(150, 33, 33)).replace("pass 20 use", "pass 20 uses"), off, "unparsed"),
+        "a pass twice": (trace(*a_life(150, 33, 33)).replace("pass 21 ", "pass 20 "), off, "pass 20 after pass 20"),
+        "fewer items than announced": (trace(*a_life(150, 33, 33)).replace("drops 1: 4:0:1:2:140:1", "drops 2: 4:0:1:2:140:1"), off, "2 drops announced"),
+        "nothing to judge": (trace((10, 0, ["4:0:1:1:255:1"]), (11, 0, ["4:0:1:5:255:1"])), off, "nothing to judge"),
+    }
+    for name, (text, args, said) in wrong.items():
+        got = reader(tmp_path, text, *args)
+        assert got.returncode == 1 and said in got.stdout and "drop_trace: FAIL" in got.stdout, (name, got.stdout[-400:])
+        print(f"planted fault: {name}: drop_trace.py said: {[line for line in got.stdout.splitlines() if 'FAIL' in line][0][:160]}")
+    # how a drop ended
+    taken = a_life(150, 30, 30)[:60] + [(70, 0, ["4:0:1:5:100:1"]), (71, 0, ["9:1:2:1:255:1"])]
+    gave = a_life(300, 60, 30)[:250] + [(260, 1, ["9:1:2:1:255:1"])]
+    cut = a_life(150, 30, 30)[:40] + [(50, 0, ["9:1:2:1:255:1"])]
+    for text, word in ((taken, "end taken"), (gave, "end gave"), (cut, "end cut")):
+        got = reader(tmp_path, trace(*text))
+        assert got.returncode == 0 and word in got.stdout and "kind 1 size 2 wait 0 blink 0 still 0 end cut" in got.stdout, (word, got.stdout)
