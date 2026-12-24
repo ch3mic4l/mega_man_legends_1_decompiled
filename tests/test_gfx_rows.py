@@ -208,6 +208,36 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
     assert lost >= 5, "too few runs lose a device that was running"
 
 
+def test_no_chain_of_starts_locks_the_player_out(run, tmp_path):
+    """Starts one after the other on one settings file, the driver good, missing or deadly as it comes, the row chosen again now and then: a start that
+    ends in the driver is always followed by one that reaches the game, until High resolution is chosen again; and the rows go with what runs."""
+    deaths = tries = 0
+    for seed in range(12):
+        rng, settings = random.Random(1000 + seed), tmp_path / f"{seed}.ini"
+        high, blocked = True, False
+        for n in range(20):
+            device = rng.choice(["good", "good", "none", "crash", "fatal"])
+            tried = high and not blocked
+            dies = tried and device in ("crash", "fatal")
+            steps = ["set", f"{R}={'high' if high else 'original'}", "set", f"{S}=2x", "start", settings]
+            if dies:
+                run(*steps, "pass", 1, DEVICE=device, code=-signal.SIGKILL if device == "crash" else -signal.SIGABRT)
+                blocked, deaths = True, deaths + 1
+                continue
+            again = rng.random() < .4       # the player goes to the page in this run and changes the row, there and perhaps back
+            got = run(*steps, "pass", rng.choice([1, 59, 60, 200]), "scale", "get", R, "get", S, *(["chosen"] if again else []), DEVICE=device)
+            tries += tried
+            runs = tried and device == "good"
+            assert ("driver asked" in got) == tried, (seed, n, device, got)
+            assert got[-3] == f"scale {2 if runs else 1} {2 if runs else 1}" and got[-2].startswith(f"{R} {int(runs)}/{int(high)} - |"), (seed, n, device, got)
+            assert got[-1] == (f"{S} 1/1 - | " if runs else f"{S} 0/1 {NEEDS} | {NEEDS}"), (seed, n, device, got)
+            if not high or again:
+                blocked = False
+            if again:
+                high = rng.random() < .7
+    assert deaths >= 10 and tries >= 30, (deaths, tries)
+
+
 def test_what_the_rows_say_fits_and_names_no_one():
     source = "".join((ROOT / f"src/pc/features/{name}.c").read_text() for name in ("renderer_opt", "render_scale"))
     texts = [CRASHED, STOPPED, NO_DEVICE, "Not available with High resolution yet", "This window can only show the original size.",
