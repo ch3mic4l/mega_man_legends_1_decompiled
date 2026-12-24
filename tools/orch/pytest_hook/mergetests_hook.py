@@ -89,10 +89,10 @@ def failure_line(message, checkout, basetemp, scratch):
             fields[key] = r"(?<![\w./-])" + re.escape(str(path)) + r"""(?=$|[/\s'":,)\]}]|[.]$)"""
     fields.update(
         address=r"(?<= at )0x[0-9a-fA-F]+(?=>)",
-        elapsed=r"(?<![\w.])\d+\.\d+ *(?:ms|seconds?|s)\b",
-        clock=r"(?<![\d:])(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?![\d:])",
-        pid=r"(?i:\bpid[ =:]+\d+\b)",
-        port=r"(?<=\b127\.0\.0\.1:)(?:[3-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])\b",
+        elapsed=r"(?<!timeout )(?<!after )(?<![\w./-])\d+\.\d+ *(?:ms|seconds?|s)\b",
+        clock=r"(?<![\w:/.-])(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?![\d:])",
+        pid=r"(?<![/.-])(?i:\bpid[ =:]+\d+\b)",
+        port=r"(?<![\w/.-])127\.0\.0\.1:(?:[3-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])\b",
     )
     if scratch:
         # gcc uses TMPDIR/ccXXXXXX.o for the intermediate linker input.

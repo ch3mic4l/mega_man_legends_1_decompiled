@@ -662,6 +662,9 @@ def test_logged_first_lines():
     ("/run/repo/data", "/run/repo/other"), ("0x1000", "0x2000"), ("timeout 30 seconds", "timeout 31 seconds"),
     ("port 80", "port 81"), ("127.0.0.1:8080", "127.0.0.1:8081"), ("pidfile 1", "pidfile 2"),
     ("12:99:00", "12:98:00"), ("assert 43 == 2", "assert 42 == 2"),
+    ("/run/repo/pid=123", "/run/repo/pid=456"), ("/outside/1.2s", "/outside/2.3s"),
+    ("/outside/09:00:00", "/outside/10:00:00"), ("/outside/127.0.0.1:46123", "/outside/127.0.0.1:55200"),
+    ("timed out after 1.0 seconds", "timed out after 2.0 seconds"), ("timeout 1.0s", "timeout 2.0s"),
     ("/scratch/ccY49BAF.o", "/scratch/ccJzQuf1.o"),
 ])
 def test_keep_literals(left, right):
