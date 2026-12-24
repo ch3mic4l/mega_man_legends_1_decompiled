@@ -358,7 +358,9 @@ while :; do
   fi
   rollback=0
   build_job=$job
-  for job in "${result[@]}"; do record_known; done
+  for job in "${result[@]}"; do
+    record_known
+  done
   job=$build_job
   if (( batch )); then                                       # one merge.log line per tip, each naming its own merge commit
     for k in "${!stacked[@]}"; do

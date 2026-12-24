@@ -316,18 +316,17 @@ def test_mergetip_drops_a_tip_that_conflicts_with_an_earlier_one(repo):
     assert subprocess.run(["git", "merge-base", "--is-ancestor", t2, "HEAD"], cwd=r).returncode == 1
 
 
-def test_mergetip_red_batch_merges_nothing_and_keeps_no_scratch_merge(repo):
+@pytest.mark.parametrize("cut", [False, True])
+def test_mergetip_red_batch_merges_nothing_and_keeps_no_scratch_merge(repo, cut):
     r, fake, tmp = repo
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
-                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
     t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
     t2 = lane(r, "l2", "include/value.h", "#define VALUE 2\n")
     head = git(r, "rev-parse", "HEAD")
-    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", MERGETESTS_PYTEST=str(fp))
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", MERGETESTS_CAP="0.001" if cut else "180")
     assert res.returncode == 1, res.stdout + res.stderr
-    assert res.stdout.strip().splitlines()[-1].startswith("CHECK FAILED (pytest: tests/test_value.py::test_value) in batch (nothing merged")
+    last = res.stdout.strip().splitlines()[-1]
+    assert "CHECK FAILED (" in last and "in batch (nothing merged" in last, last
+    assert ("tests/test_value.py" if cut else "tests/test_value.py::test_value") in last, last
     assert git(r, "rev-parse", "HEAD") == head and git(r, "status", "--porcelain") == ""
     assert not (r / ".team/orch/merge-conflict").exists() and not (r / ".team/orch/merge.log").exists()
 

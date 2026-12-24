@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def install(repo):
-    for name in ("mjs_job.py", "mjs_checks.sh", "merge_candidate.sh"):
+    for name in ("mjs_job.py", "mjs_checks.sh", "merge_candidate.sh", "merge_parts.py", "merge_dispatch.py"):
         shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
     (repo / "tools/mjs").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "tools/mjs/submit.py", repo / "tools/mjs/submit.py")
@@ -90,7 +90,8 @@ def main(argv):
             else:
                 rc = worker(job, directory)
                 moved = directory / "hand-merge"
-                if os.environ.get("FAKE_MOVE_MASTER_ONCE") and not moved.exists():
+                move_part = os.environ.get("FAKE_MOVE_DURING_PART") and job["key"].startswith("mml-mergetests-")
+                if (os.environ.get("FAKE_MOVE_MASTER_ONCE") or move_part) and not moved.exists():
                     subprocess.run(["git", "commit", "--allow-empty", "-qm", "hand merge"], cwd=job["repo"], check=True)
                     moved.touch()
                 job.update(state="failed" if rc else "done", exit=rc, active=False)

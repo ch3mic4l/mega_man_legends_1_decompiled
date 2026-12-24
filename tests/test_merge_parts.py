@@ -143,3 +143,23 @@ def test_b():
     Path("retry").touch()
     assert parts.worker("base", [FILE], prior, journal) == 0
     assert Path("marks").read_text() == "ab"
+
+
+def test_random_completion_orders_against_uninterrupted_result():
+    """At every cut, the resumed verdict must equal the complete run for this seed."""
+    import random
+    rng = random.Random(711034)
+    ids = [f"{FILE}::test_case[case {i}]@same" for i in range(30)]
+    expected = {n: ["done", n, rng.choice(["passed", "skipped", "failed"]), "", rng.random()] for n in ids}
+    for cut in range(len(ids) + 1):
+        order = rng.sample(ids, len(ids))
+        first = [["selected", ids], *(expected[n] for n in order[:cut])]
+        prior, missing = host.reconcile([FILE], [], stream(*first), False)
+        assert missing == sorted(order[cut:]), cut
+        rest = [["selected", missing], *(expected[n] for n in order[cut:])]
+        log = stream(*rest).replace("mt-complete 2", "mt-complete 30")
+        rows, left = host.reconcile([FILE], prior, log, True)
+        assert not left and parts.read_rows(rows)[1] == expected, cut
+        if missing:
+            with pytest.raises(ValueError, match="not run"):
+                host.reconcile([FILE], prior, log.replace(stream(rest[-1]).splitlines()[0], ""), True)

@@ -53,8 +53,9 @@ def terminal(record, job, key):
     state = record.get("state", "unknown")
     if state == "done" and type(record.get("exit")) is int and record["exit"] == 0:
         return True
-    if state in ("lost", "cancelled") or state == "failed" and re.search(
-            "time limit|timeout|killed|exit code (137|143)", record.get("reason") or "", re.I):
+    if state in ("lost", "cancelled") or state == "failed" and (
+            record.get("exit") in (137, 143) or re.search(
+                "time limit|timeout|killed|exit code (137|143)", record.get("reason") or "", re.I)):
         return False
     raise ValueError(job + " " + state + " " + str(record.get("reason")))
 
@@ -83,6 +84,7 @@ def run_part(index, files, identity, runner, log, replay):
         if reply.returncode or len(ids) != 1:
             raise ValueError("part submission: " + reply.stdout[-500:])
         job, = ids
+        print(f"orch-mjs: {key} job {job}", file=log)
         print(f"mergetests: part {index} MJS {job} files={len(files)} retry={retry}", file=log, flush=True)
         if replay and "--submit" in sys.argv:
             return job
@@ -93,7 +95,8 @@ def run_part(index, files, identity, runner, log, replay):
         try:
             ok = terminal(record, job, key)
         except ValueError as error:
-            why = [l for l in text.splitlines() if "running:" in l or "not run=" in l or "FAILED" in l]
+            why = [line for line in text.splitlines() if "running:" in line or "not run=" in line
+                   or line.startswith(("mergetests: FAILED", "mergetests: NO VERDICT"))]
             raise ValueError(f"{error}: " + (" ".join(why[-4:]) or " ".join(files))) from error
         if ok and wait.returncode:
             raise ValueError("waiter failed " + job)
@@ -122,13 +125,20 @@ def dispatch(files, identity, runner, log, times, replay=False):
         return
     all_done = {}
     jobs = []
-    for future in futures:
+    errors = []
+    for group, future in zip(groups, futures):
+        if future.exception():
+            errors.append(f"{future.exception()} (unverified: {' '.join(group)})")
+            continue
         job, rows, text = future.result()
         _, done = parts.read_rows(rows)
         if done.keys() & all_done.keys():
             raise ValueError("overlapping parts")
         all_done.update(done)
         jobs.append(job)
+    if errors:
+        print("mergetests: FAILED " + " | ".join(errors), file=log, flush=True)
+        raise ValueError(" | ".join(errors))
     with redirect_stdout(log):
         times.update(parts.summary(all_done))
         print(f"mergetests: {len(files)} files wall={time.monotonic()-start:.2f}s jobs={jobs}")

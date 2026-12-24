@@ -30,15 +30,14 @@ With it the tip's run goes on past a failing call (every call within the cap), a
 (the files of it BASE has) runs again, in the same job on the same host with the same workers, memory cap and cap, in a detached
 worktree of BASE (`git worktree add` in a temporary folder; the tree's untracked inputs LINK_DIRS and every submodule whose gitlink is
 unchanged are symlinks to this tree's, so BASE sees the same builds; any other submodule is checked out; the worktree is removed
-after). A failure is keyed by its pytest node id as printed (a parametrized id as is); a collection error is its file path
-(`ERROR tests/x.py`) on both sides. Verdict: PASS when fail(TIP) - fail(BASE) is empty; the last line names the new, shared and
+after). A failure is keyed by its pytest node id as printed (a parametrized id as is); a collection error refuses the merge. Verdict: PASS when fail(TIP) - fail(BASE) is empty; the last line names the new, shared and
 BASE-only failures with their counts (`mergetests: N test files passed vs BASE X: 0 new; M shared: ...; K BASE-only: ...` or
 `mergetests: FAILED vs BASE X: N new: ...; ...`; --failed gets the new ids only). Each shared failure prints `mergetests: KNOWN DATE MJS
 JOB BASE SHA ID` (JOB: $MJS_JOB_ID, else none); --known FILE marks those already listed `(listed)`. The list
 (docs/mergetests-known-failures.md) is information, never a skip list: a listed test that fails on the tip only is a new failure.
 --record-known LOG appends LOG's KNOWN lines (of MJS job --job when given) to --known as table rows, once per job and id
 (mergetip.sh does it on the host after each merge). No verdict (exit 3), never PASS: the BASE worktree or a submodule cannot be set
-up, or the tip has a failure BASE did not show while the BASE run was incomplete (cap, unsettled group, unreadable output). A tip
+up, or the BASE run was incomplete (cap, unsettled group, unreadable output). A tip
 failure that is no node id (timeout, unsettled, `pytest exit N`, unreadable progress) cannot be compared: FAILED as in strict mode;
 so is a TIP run the cap cut off after a failure (m7-mergebase1fix1), with no BASE run. --base is needed by every mode but
 --record-known (the merge hook's call names none).
@@ -52,9 +51,7 @@ memory on 2026-11-23): in a systemd user scope (`systemd-run --user --scope -p M
 command keeps its pid and process group, so the supervision below is unchanged), else the memory.max the cgroup we run in already
 has (an MJS job's container, its -m; m7-mjsgap1: prlimit there broke ASan), else `prlimit --as=M` (each process at most M),
 each probed first; when neither works the run stops before pytest with `mergetests: SETUP FAILED: ...` (exit 2; fail closed,
-m7-parpytest1fix), and only an explicit 0 or `none` runs uncapped; the summary line names it and the scope's peak memory (mergetests_hook reads the cgroup's memory.peak). The plan
-budgets the call's wall time: a file's stored (serial) seconds divided by PAR_SPEEDUP (5 at 8 workers, measured on the
-2026-11-24 merge set; WORKERS * PAR_SPEEDUP / 8 for other counts, at least 1). Under xdist several tests run at once: the
+m7-parpytest1fix), and only an explicit 0 or `none` runs uncapped; the summary line names it and the scope's peak memory (mergetests_hook reads the cgroup's memory.peak). Under xdist several tests run at once: the
 INCONCLUSIVE line names every test that had started and not finished (the hook's events, else xdist's -v start lines without
 their `[gwN] [ NN%] OUTCOME` completion line).
 
@@ -673,6 +670,7 @@ def main(argv=None):
     ap.add_argument("--cap", type=float, default=float(os.environ.get("MERGETESTS_CAP") or DEFAULT_CAP))
     ap.add_argument("--times", default=".team/orch/pytest-times.tsv")
     ap.add_argument("--failed", help="write the failing test ids here")
+    ap.add_argument("--write-plan", help="emit the file selection for the host controller instead of running pytest")
     ap.add_argument("--dry-run", action="store_true", help="print the selection only")
     ap.add_argument("--base-compare", action="store_true",
                     help="PASS when the tip adds no failure over BASE (same host; m7-mergebase1); default: strict, any failure fails")
@@ -706,21 +704,18 @@ def main(argv=None):
         return 2
     tests = {f: Path(f).read_text(errors="replace") for f in files}
     sel = select(paths, tests)
-    run, skipped = plan(sel, load_times(a.times), a.cap, workers)
+    run, _ = plan(sel, load_times(a.times), a.cap, workers)
     if PART is not None:
         run = list(PART)
     for f in run:
         print(f"mergetests: selected {f} ({sel[f]})" + (f" with -k '{FILTERS[f]}' (its other cases: the gate)" if f in FILTERS else ""))
-    for f in skipped:
-        print(f"mergetests: skipped {f} (cap {a.cap:g} s; the gate covers it)")
     if a.failed:
         Path(a.failed).write_text("")
     if not run:
         print(f"mergetests: no test to run ({len(paths)} changed paths, {len(sel)} selected)")
         return 0
-    plan_path = os.environ.pop("MT_PLAN", None)
-    if plan_path and len(run) > 1:
-        Path(plan_path).write_text(json.dumps(run))
+    if a.write_plan:
+        Path(a.write_plan).write_text(json.dumps(run))
         return 0
     if a.dry_run:
         return 0
@@ -757,8 +752,6 @@ def run_and_judge(a, run, prefix, xenv, xargs, workers):
             Path(a.failed).write_text(res["missing"] + "\n")
         return 1
     ids = res["ids"]
-    if res["capped"] and a.base_compare:
-        ids.append(res.get("missing", "cut off"))
     ids.extend(n for n, row in PRIOR.items() if row[2] == "failed")
     if not ids:
         print(f"mergetests: {len(run)} test files passed")

@@ -1,6 +1,7 @@
 """Whole-file merge shards and their independent collection/result reconciliation."""
 from collections import Counter, defaultdict
 import json
+import fcntl
 import os
 from pathlib import Path
 import sys
@@ -77,4 +78,7 @@ if __name__ == "__main__":
     spec = "".join(chunks)
     data = json.loads(zlib.decompress(base64.b64decode(spec)))
     journal = Path(os.environ["GAME_WORK"]) / "merge.jsonl"
+    # If stdout is a regular log, the plugin writes via another open file
+    # description. Keep this process from overwriting that progress.
+    fcntl.fcntl(1, fcntl.F_SETFL, fcntl.fcntl(1, fcntl.F_GETFL) | os.O_APPEND)
     sys.exit(worker(base, data["files"], data["prior"], journal))

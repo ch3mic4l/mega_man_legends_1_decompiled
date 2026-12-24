@@ -89,3 +89,9 @@ def test_a_range_that_changes_a_pinned_config_runs_the_pinning_test(repo):
     # control: nothing in the range, nothing to run
     none = sh(repo, "make", "--no-print-directory", "mergetests-range", "BASE=HEAD")
     assert none.returncode == 0 and "no test to run" in none.stdout, none.stdout + none.stderr
+
+
+def test_range_cut_before_first_result_refuses_push(repo):
+    result = sh(repo, "make", "--no-print-directory", "mergetests-range", "BASE=HEAD~1",
+                env={"MERGETESTS_CAP": "0.001", "MERGETESTS_PYTEST": f"{sys.executable} -m pytest"})
+    assert result.returncode != 0 and "cut off" in result.stdout, result.stdout

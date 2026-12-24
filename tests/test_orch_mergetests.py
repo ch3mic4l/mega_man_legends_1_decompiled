@@ -299,11 +299,13 @@ def repo(tmp_path):
     shutil.copyfile(ROOT / "tools/gitrec.py", r / "tools/gitrec.py")       # mergetests.py --base-compare imports it
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
-    for f in ("mergetip.sh", "mergetests.py", "merge_parts.py", "merge_dispatch.py"):
+    for f in ("mergetip.sh", "mergetests.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")     # -p mergetests_hook (m7-orchtool1fix)
     (r / ".venv/bin").mkdir(parents=True)
-    (r / ".venv/bin/python").symlink_to(sys.executable)
+    py = r / ".venv/bin/python"
+    py.write_text(f"#!/bin/sh\nexec '{sys.executable}' \"$@\"\n")
+    py.chmod(0o755)
     (r / "configure.py").write_text("")
     (r / ".gitignore").write_text(".venv/\n.team/\n")
     (r / "include").mkdir()
@@ -339,22 +341,15 @@ def mergetip(r, fake, tmp, tip, **env):
 
 
 def test_a_failing_selected_test_aborts_the_merge(repo):
-    """review m7-mergetests1 #1 and #4: a fake pytest records its arguments and fails one id; the merge is aborted (HEAD, index and
-    tree as before), the id in the log and on the wake line. m7-mergebase1: the gate compares with BASE, so the fake fails only in
+    """review m7-mergetests1 #1 and #4: real pytest fails one id; the merge is aborted (HEAD, index and
+    tree as before), the id in the log and on the wake line. m7-mergebase1: the gate compares with BASE, so the test fails only in
     the tree with the lane's change (VALUE 2) and passes in the BASE worktree: a failure the tip adds."""
     r, fake, tmp = repo
-    args = tmp / "pytest.args"
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
-                  f'printf "%s\\n" "$@" > {args}\n'
-                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
     head = git(r, "rev-parse", "HEAD")
-    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
     assert res.returncode == 1, res.stdout + res.stderr
     last = res.stdout.strip().splitlines()[-1]
-    assert last.startswith("CHECK FAILED (pytest: tests/test_value.py::test_value) in lane (nothing merged; MJS "), last
-    assert args.read_text().split()[-1] == "tests/test_value.py"
+    assert last.startswith("CHECK FAILED (") and "tests/test_value.py::test_value" in last and "nothing merged" in last, last
     assert git(r, "rev-parse", "HEAD") == head and not (r / ".git/MERGE_HEAD").exists()
     assert git(r, "status", "--porcelain") == "" and (r / "include/value.h").read_text() == "#define VALUE 1\n"
     log = (r / ".team/orch/mergetip.log").read_text()
@@ -366,10 +361,9 @@ def test_a_failure_base_shares_merges(repo):
     """m7-mergebase1 (user ruling 2026-12-14): a selected test that fails at BASE as well (same job, same host) is no failure of
     the tip: the merge commits and the log names it as shared."""
     r, fake, tmp = repo
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\necho "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
-    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    (r / "tests/test_value.py").write_text("# include/value.h\ndef test_value():\n    assert False\n")
+    git(r, "commit", "-qam", "inherited failure")
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
     assert res.returncode == 0, res.stdout + res.stderr
     assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
     log = (r / ".team/orch/mergetip.log").read_text()
@@ -1596,3 +1590,13 @@ def test_mergetip_waits_for_both_parts(repo, cut):
         assert "selected=2 passed=2" in log
         times = mt.load_times(r / ".team/orch/pytest-times.tsv")
         assert set(times) == {"tests/test_value.py", "tests/test_second.py"}
+
+
+def test_moved_during_part_rebuilds_and_discards_success(repo):
+    r, fake, tmp = repo
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    result = mergetip(r, fake, tmp, tip, FAKE_MOVE_DURING_PART="1")
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert result.returncode == 0 and "moved during MJS" in log, log
+    assert log.count("part 0 MJS") == 2
+    assert git(r, "log", "-1", "--format=%s", "HEAD^1").strip() == "hand merge"

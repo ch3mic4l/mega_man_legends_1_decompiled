@@ -94,8 +94,8 @@ step 'make pc-check' make pc-check
 step 'make pc' make pc
 if [[ $mode == merge ]]; then
   # BASE compare (m7-mergebase1): fails only on a failure the merge adds over $base, run in this job on this host; exit 3 = no verdict
-  if ! MT_PLAN="$tmp/plan" .venv/bin/python tools/orch/mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md \
-       --failed "$tmp/failed"; then
+  if ! .venv/bin/python tools/orch/mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md \
+       --write-plan "$tmp/plan" --failed "$tmp/failed"; then
     ids=$(paste -sd ' ' "$tmp/failed" 2>/dev/null || true)
     fail "pytest: ${ids:-no ids}"
   fi

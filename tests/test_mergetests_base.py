@@ -323,7 +323,7 @@ def test_the_merge_gate_runs_the_base_compare_and_records_the_list():
     checks = (ROOT / "tools/orch/mjs_checks.sh").read_text()
     assert 'mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md' in checks
     tip = (ROOT / "tools/orch/mergetip.sh").read_text()
-    assert "--record-known" in tip and "\n  record_known\n" in tip
+    assert "--record-known" in tip and 'for job in "${result[@]}"; do\n    record_known\n' in tip
 
 
 def test_the_base_run_gets_the_local_temp_folder_too(repo, capsys, monkeypatch, tmp_path):

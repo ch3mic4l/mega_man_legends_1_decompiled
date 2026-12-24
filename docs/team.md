@@ -492,7 +492,7 @@ would tell the orchestrator the worker is done when it may still be editing.
    it would build.
 
    The merge lock covers the scratch build, all pytest parts and the final base check. A second merger exits 3 and
-   ready tips wait for the next poll. The build returns a file list for multi-file selections. The host submits up
+   ready tips wait for the next poll. The build returns a file list for every nonempty selection. The host submits up
    to four eight-core jobs and waits for all of them. See the part IDs in `.team/orch/mergetip.log`. On interruption
    the caller uses the checkpoint to run only missing nodes. A timeout, missing result or collection error blocks
    integration. A changed integration HEAD restarts the merge against the new base.
