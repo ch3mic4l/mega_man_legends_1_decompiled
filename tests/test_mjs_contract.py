@@ -736,3 +736,37 @@ def test_overlapping_cold_preparations_submit_one_canonical_base(tmp_path, monke
     manifests = [json.loads((inputs_of(ch)[0] / "manifest.json").read_text())["base"] for ch in children]
     assert manifests[0] == manifests[1] and manifests[0]["folder"] == bases[0][0].name
     assert [clones_rev(tmp_path, ch, f"clone-{i}") for i, ch in enumerate(children)] == [c["l1"], c["l2"]]
+
+
+# ------------------------------------------------------------------- the kept Vulkan kit (m7-gatevk20a: run.py --vk-kit)
+
+from test_vk_compile import kit as vk_kit_folder  # noqa: E402,F401  (the fixture: a complete stand-in kit folder)
+
+
+def test_two_publishers_of_one_kept_kit_meet_and_a_job_never_sees_half_a_kit(vk_kit_folder, tmp_path, monkeypatch):
+    """The shared state of `run.py --vk-kit`: the store's folder `tools-vkkit-<key>`, which `vk_sdk.py keep` writes and every
+    job's staging reads. Two publishers at once: the second finishes inside the first's write. The name exists only as a
+    whole checked kit (written beside it, then renamed), the loser removes its own part and takes the winner's."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import vk_sdk
+    entries, dest = vk_kit_folder
+    store = tmp_path / "store"
+    out = store / vk_sdk.kept_name(entries)
+    real, seen = vk_sdk.obtain, []
+
+    def obtain(tool, folder):
+        if not seen:                                   # the first publisher is past its `exists` test: the other one runs whole
+            seen.append("first")
+            assert not out.exists()
+            assert vk_sdk.keep(dest, entries, store) == out
+            seen.append(vk_sdk.kept_sums(out))
+        return real(tool, folder)
+
+    monkeypatch.setattr(vk_sdk, "obtain", obtain)
+    assert vk_sdk.keep(dest, entries, store) == out
+    assert seen[0] == "first" and vk_sdk.kept_sums(out) == seen[1] == (out / vk_sdk.KEPT_SUMS).read_text()
+    assert sorted(p.name for p in store.iterdir()) == [out.name]          # no part of either publisher is left
+    vk_sdk.check_kept(out, entries)
+    # a part another publisher left behind (killed) is no kit: the name the jobs are given is never it
+    (store / (out.name + ".part999")).mkdir()
+    assert vk_sdk.kept_in_store(json.dumps({"tools": [dict(e, optional=vk_sdk.GROUP) for e in entries.values()]}), store) == out.name

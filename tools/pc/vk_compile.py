@@ -26,6 +26,9 @@ compile). This step needs no driver, no card and no disc data. In order:
                       MML_VK_TEST, of a tools/pc/vk_*.sh, or of the Makefile
               marked  every tests/*.c whose text uses the renderer (MARK: MML_VK, WITH_VULKAN, a Vulkan or renderer header)
                       and every tests/vk_*.c
+              listed  the test files of rule `named` must be exactly TEST_FILES, a list written out in this file: a test
+                      file that is gone, or lost its mark, FAILS (its programs would leave the census with it); so does a
+                      new one that the list does not hold
             Each program of either rule must have been compiled, with exit status 0, as a source of a logged compiler
             command. A program one rule finds and nothing compiled FAILS: a new program is covered or the step is red.
   restore   build/pc goes back to the ordinary configuration (the tests after this step expect a build without Vulkan):
@@ -81,6 +84,17 @@ SCRIPTS = (
     ("tools/pc/vk_speed.sh", ("flags",), "compile", "compile src/pc/gpu/vk/gpu_vk.c vk-compile-speed"),
 )
 MAKE_PROGRAMS = (("pc-vk-test", "tests/vk_prim.c"),)
+# The test files whose build functions the step calls, written out here: the rule `named` reads the tree, so a test file that
+# is deleted (or loses its mark) would take its programs out of the census with it and the step would stay green. The files
+# the rule finds must be exactly these: one more or one less FAILS (a new Vulkan test file gets its line here in its commit).
+TEST_FILES = (
+    "tests/test_pc_flickcap.py",
+    "tests/test_pc_gpuselect.py",
+    "tests/test_pc_overlay.py",
+    "tests/test_pc_scaleplay.py",
+    "tests/test_pc_smoothedges.py",
+    "tests/test_pc_vkpresent.py",
+)
 
 
 class Findings:
@@ -144,6 +158,20 @@ def marked_programs(root=ROOT):
         if p.name.startswith("vk_") or MARK.search(p.read_text(errors="replace")):
             out.append(p.relative_to(root).as_posix())
     return out
+
+
+def judge_test_files(found, findings, table=TEST_FILES, root=ROOT):
+    """The test files the rule finds are exactly the table's (module text at TEST_FILES)."""
+    for name in sorted(set(table) - set(found)):
+        why = "is no file" if not (Path(root) / name).is_file() else \
+            "no longer holds WITH_VULKAN or MML_VK_TEST and a program's name (tests/pc_*.c, tests/vk_*.c)"
+        findings.add(f"census: {name} {why}: the step calls its build function for its programs; bring it back, or take "
+                     f"its line out of TEST_FILES (tools/pc/vk_compile.py) with its programs")
+    for name in sorted(set(found) - set(table)):
+        findings.add(f"census: {name} is a new Vulkan test file (WITH_VULKAN / MML_VK_TEST and a program's name) that "
+                     f"TEST_FILES (tools/pc/vk_compile.py) does not list: add its line")
+    if len(set(table)) != len(table):
+        findings.add("census: TEST_FILES lists a file twice")
 
 
 def census(root=ROOT):
@@ -541,6 +569,7 @@ def main(argv=None):
         return 0
     if not tests or not named:
         findings.add("census: no Vulkan test file or no program found: the rule reads nothing")
+    judge_test_files(tests, findings)
     times = {}
     sdk = kit(findings, njobs)
     times["kit"] = time.monotonic() - start

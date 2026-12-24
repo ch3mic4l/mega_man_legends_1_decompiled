@@ -139,6 +139,39 @@ def test_a_new_program_no_rule_of_names_covers_fails(tmp_path):
     assert "it uses the renderer (rule `marked`) and nothing names it" in f.items[0]
 
 
+def test_the_test_files_found_must_be_the_ones_written_out(tmp_path):
+    """A test file that is gone would take its programs out of rule `named` with it: the list is written in the tool."""
+    table = ("tests/test_a.py", "tests/test_b.py")
+    root = tree(tmp_path, {"tests/test_a.py": "x\n", "tests/test_b.py": "x\n"})
+    f = findings()
+    vc.judge_test_files(list(table), f, table, root)
+    assert f.items == []
+    f = findings()
+    vc.judge_test_files(["tests/test_a.py"], f, table, root)                              # found no longer: the mark or the name is gone
+    assert len(f.items) == 1 and "tests/test_b.py no longer holds" in f.items[0]
+    (root / "tests/test_b.py").unlink()
+    f = findings()
+    vc.judge_test_files(["tests/test_a.py"], f, table, root)                              # the file is gone
+    assert len(f.items) == 1 and "tests/test_b.py is no file" in f.items[0]
+    f = findings()
+    vc.judge_test_files([*table, "tests/test_new.py"], f, table, root)                    # a new one the list does not hold
+    assert len(f.items) == 1 and "tests/test_new.py is a new Vulkan test file" in f.items[0]
+    f = findings()
+    vc.judge_test_files(["tests/test_a.py"], f, ("tests/test_a.py", "tests/test_a.py"), root)
+    assert "twice" in texts(f)
+
+
+def test_the_written_out_test_files_are_this_trees(monkeypatch):
+    f = findings()
+    vc.judge_test_files(vc.test_files(ROOT), f)
+    assert f.items == []
+    assert len(vc.TEST_FILES) == 6
+    # the step itself is red, before any kit or build, when one of them is not found
+    monkeypatch.setattr(vc, "test_files", lambda root=ROOT: [t for t in vc.TEST_FILES if "flickcap" not in t])
+    monkeypatch.setattr(vc, "kit", lambda *a, **k: pytest.fail("the kit is not asked for after a census finding"))
+    assert vc.main([]) == 1
+
+
 # ------------------------------------------------------------------------------------------------------------ the plugin
 
 @pytest.mark.parametrize("argv, want", [
