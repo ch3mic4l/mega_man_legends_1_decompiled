@@ -17,13 +17,14 @@ LAUNCHER_DEMO = ROOT / "build/pc/pc_launcher_demo"
 CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
 
 
-def run(args, **kwargs):
-    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=30, **kwargs)
+def run(args, timeout=30, **kwargs):
+    return subprocess.run([str(a) for a in args], capture_output=True, text=True, timeout=timeout, **kwargs)
 
 
 @pytest.mark.skipif(not LAUNCHER_DEMO.is_file(), reason="build pc_launcher_demo first")
 def test_launcher_demo_warns_about_invalid_scale(tmp_path):
-    p = run([LAUNCHER_DEMO, "--test"], env={**os.environ, "TMPDIR": str(tmp_path)})
+    # it draws every page: 5.9 s on a free computer, 11.7 and 14.7 s in two test jobs, more than 30 s on a full one
+    p = run([LAUNCHER_DEMO, "--test"], timeout=180, env={**os.environ, "TMPDIR": str(tmp_path)})
     assert p.returncode == 0, p.stdout + p.stderr
     prefix = f"pc_game: config {tmp_path}/launcher-"
     suffix = "/settings.ini:3: invalid scale; using default"
