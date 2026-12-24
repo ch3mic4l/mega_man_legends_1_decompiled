@@ -79,6 +79,18 @@ def test_dry_run_submits_nothing(gpu, capsys):
     assert mjs_calls(gpu) == [] and 'gpu=yes' in capsys.readouterr().out
 
 
+def test_a_refused_submission_is_not_sent_again(gpu, monkeypatch):
+    """The user can switch the card off at any time: MJS's answer is passed on, once."""
+    real = runner.subprocess.run
+
+    def refuse(args, **kw):
+        done = real(args, **kw)
+        return subprocess.CompletedProcess(args, 1, '') if args[:1] == ['mjs'] else done
+    monkeypatch.setattr(runner.subprocess, 'run', refuse)
+    assert runner.main(['HEAD', *GOOD, '--', 'true']) == 1
+    assert len(mjs_calls(gpu)) == 1
+
+
 def test_other_images_do_not_change(monkeypatch):
     """The hidden screen is a layer of its own: the farm's and every other job's image tag does not depend on it."""
     one, own = runner.image_tag(), runner.gpu_image_tag()

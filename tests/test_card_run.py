@@ -319,6 +319,40 @@ def test_the_window_manager(job, tmp_path, manager, code, says):
     assert p.returncode == code and says in out, out
 
 
+@pytest.mark.parametrize("answer, says", [
+    ("echo 'no devices were found'; exit 6", "nvidia-smi name: exit 6"),
+    ("printf 'Card One\\nCard Two\\n'", "exit 0, 2 answers"),        # which of the two?
+    ("true", "exit 0, 0 answers"),
+    ("echo", "exit 0, 1 answers"),
+])
+def test_a_card_that_cannot_be_named(job, tmp_path, answer, says):
+    """The card's name is what every device is compared with: without it nothing runs."""
+    (tmp_path / "nvidia-smi").write_text("#!/bin/sh\n" + answer + "\n")
+    p = job("touch", str(tmp_path / "ran"))
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 2 and says in out and "PASS" not in out and not (tmp_path / "ran").exists(), out
+
+
+@pytest.mark.parametrize("files", [[], ["a.json", "b.json"]])
+def test_the_cards_driver_file(tmp_path, monkeypatch, capsys, files):
+    """None, or two: both would let a run choose."""
+    for f in files:
+        (tmp_path / f).touch()
+    monkeypatch.setenv("MJS_GPU", "1")
+    monkeypatch.setattr(cr, "ICDS", tuple(str(tmp_path / f) for f in ("a.json", "b.json")))
+    monkeypatch.setattr(cr, "query", lambda field: CARD)
+    monkeypatch.setattr(cr.signal, "signal", lambda *a: None)
+    assert cr.main(["--", "touch", str(tmp_path / "ran")]) == 2
+    assert f"{len(files)} Vulkan driver files of the card, not 1" in capsys.readouterr().err and not (tmp_path / "ran").exists()
+
+
+@pytest.mark.parametrize("code, out", [(1, "x.json"), (0, "")])
+def test_a_selftest_without_the_cpu_driver_fails(tmp_path, monkeypatch, code, out):
+    monkeypatch.setattr(cr.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, code, out, "gone"))
+    with pytest.raises(cr.CardError, match=f"swdriver: exit {code}"):
+        cr.selftest({}, tmp_path)
+
+
 def test_a_stopped_job_is_no_result(job, tmp_path):
     p = job("sh", "-c", f"touch {tmp_path}/up; exec sleep 50")
     import time
