@@ -1148,6 +1148,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | gate-warn | m7-gatewarn20afix1 r1: Gate warning review fixes tools/*.py, tools/mjs/gate.py, tests/test_*.py, docs/commands/*.md | released |
 | pin-ref | m7-pinref20a r1: tools/mjs/run.py, tests/test_mjs_contract.py, tests/test_mjs_submit.py, docs/mjs.md, docs/claims.md (own row) | released |
 | scale-tip | m7-scaletip20afix1 r1: m7-scaletip20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/present.c, src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk_share.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/design-2.0/scale-play.md, docs/commands/pc.md, `Makefile` | released |
+| build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
 
 ## Coordination point: `game_80037534.c`
 
