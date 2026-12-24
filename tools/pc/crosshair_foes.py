@@ -387,24 +387,31 @@ static int fault(const char *name) {
 }
 static u8 foe_flying[16];
 
-/* TOP "step,below": the stage's own solid object (the first of kind 4 or more) is moved under the flight: its top lies `below` units under the point the first
- * launch's sight had at that step, its near edge 20 before it. It stands there from the end of that first flight on, for the game and for the sight. */
+/* TOP "step,below": the stage's own solid object (the first of kind 4 or more) is moved under the flight: its top lies `below` units under the point a
+ * launch's sight had at that step, its near edge 20 before it. The player may stand on that object, so it goes far away after the first flight, the next launch
+ * gives the line, and after that flight it stands under it, for the game and for the sight. */
 static s16 top_line[2][3];
-static int top_known, top_set;
+static int top_flown, top_away, top_known, top_set;
 void foe_place_top(void);
 void foe_place_top(void) {
     static s16 at[3];
     int step, below, k;
-    if (getenv("TOP") == NULL || !top_known) return;
+    if (getenv("TOP") == NULL || !top_flown) return;
     if (sscanf(getenv("TOP"), "%d,%d", &step, &below) != 2) abort();
     u8 *rec = Hit_test_queue, *end = PS1_P(u8, Hit_test_queue_tail[0]);
     while (rec < end && AT16(rec, 4) < 4) rec += 12;
     if (rec >= end) return;
     u8 *obj = PS1_P(u8, ATU32(rec, 0));
     for (k = 0; k < 16 && !top_set; k++) {
-        if (foe_flying[k]) return;
+        if (!foe_flying[k]) continue;
+        if (top_away) memcpy(obj + 0x38, at, 6);
+        return;
     }
-    if (!top_set) {
+    if (!top_known) {
+        if (!top_away) memcpy(at, obj + 0x38, 6);
+        top_away = 1;
+        at[1] = 20000;
+    } else if (!top_set) {
         const u8 *box = PS1_P(u8, *PS1_P(u32, ATU32(obj, 0x14))), *part = PS1_P(u8, ATU32(box, 8));
         int along = abs(top_line[1][0] - top_line[0][0]) < abs(top_line[1][2] - top_line[0][2]), top = 0x7FFF;
         for (int n = AT32(box, 12); n > 0; n--, part += 8) top = AT16(part, 0) < top ? AT16(part, 0) : top;
@@ -606,7 +613,8 @@ void foe_watch(void) {
             muzzle_rise[0] = (s16)(AT16(q, 20) - pl->pos.x);
             muzzle_rise[1] = (s16)(AT16(q, 22) - pl->pos.y);
             muzzle_rise[2] = (s16)(AT16(q, 24) - pl->pos.z);
-            if (getenv("TOP") && !top_known && atoi(getenv("TOP")) < foe_steps && atoi(getenv("TOP")) > 0) {
+            top_flown = 1;
+            if (getenv("TOP") && top_away && !top_known && atoi(getenv("TOP")) < foe_steps && atoi(getenv("TOP")) > 0) {
                 memcpy(top_line, foe_path[atoi(getenv("TOP")) - 1], sizeof(top_line));
                 top_known = 1;
             }
@@ -2047,7 +2055,7 @@ def tops():
             return run(place, slot, hold=130, top=top, fault=fault)
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             return exc
-    jobs = [(slot, f"{step},{below}", fault) for slot in STEERS for step in (2, 3, 4) for below in (0, 1, 2, 3, 6) for fault in ("", "owner", "bend")]
+    jobs = [(slot, f"{step},{below}", fault) for slot in STEERS for step in (2, 3, 4) for below in (0, 1, 2, 3, 6, 12, 24) for fault in ("", "owner", "bend")]
     with ThreadPoolExecutor(8) as pool:
         logs = dict(zip(jobs, pool.map(one, jobs)))
     count = {slot: 0 for slot in STEERS}
