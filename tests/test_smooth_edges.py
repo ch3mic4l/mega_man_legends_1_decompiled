@@ -262,6 +262,21 @@ def replays(world, monkeypatch, tmp_path):
     return ["pictures", "--captures", str(tmp_path)]
 
 
+def test_the_sheet_of_the_two_filters(tmp_path):
+    rng = np.random.default_rng(3)
+    small = rng.integers(0, 256, (240, 320, 3), np.uint8)
+    pics = {"talk-4-1.ppm": se.enlarge(small, 4), "talk-4-2.ppm": se.enlarge(small // 2, 4)}
+    pics |= {f"talk-filters-{i}.ppm": se.enlarge(small // (i + 1), 6) for i in range(4)}
+    assert all(set(text) <= set(se.GLYPHS) for text in se.FILTERED)
+    assert se.filter_sheet(pics.__getitem__, tmp_path, "talk") == ([], "talk-filters.png")
+    assert (tmp_path / "talk-filters.png").read_bytes()[16:24] == (2 * 64 * 18).to_bytes(4, "big") + (2 * (48 * 18 + 36)).to_bytes(4, "big")
+    pics["talk-filters-3.ppm"] = pics["talk-filters-1.ppm"]     # FSR 1 left out where the option is on
+    assert se.filter_sheet(pics.__getitem__, tmp_path, "talk")[0] == ["talk: the same window with SCALE 4 + BOTH and SCALE 4 + SMOOTH EDGES"]
+    pics["talk-filters-3.ppm"] = se.enlarge(small, 4)
+    with pytest.raises(se.Problem, match="a filtered window of"):
+        se.filter_sheet(pics.__getitem__, tmp_path, "talk")
+
+
 def test_pictures_without_a_base_is_refused(replays, capsys):
     """The comparison with BASE cannot be left out by leaving out the option: exit 1 and the reason."""
     assert se.main(replays) == 1

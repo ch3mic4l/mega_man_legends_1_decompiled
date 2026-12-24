@@ -17,7 +17,8 @@ pictures  the nine captured frames (tools/pc/vk_scale.sh captures: title stage s
             * off is BASE: at N = 1 to 8 the window with the option off equals the window of the renderer and presenter of --base;
             * seams: dark_lines below, on and off, at N = 1 to 4; more of them with the option on, over all captures, is a failure;
             * something changed: a picture with a scene in it that is the same on and off is a failure.
-          --sheets DIR (outside the checkout: game output): the picture sheets for people.
+          --sheets DIR (outside the checkout: game output): the picture sheets for people; with them one of the talk's close-up at
+          scale 4 in a window of 1920 x 1440: neither filter, the option, FSR 1, both. Two of these four alike are a failure.
 moments   the same rules, without the comparison with BASE, on captures made here at other moments (MOMENTS below: the save screen's pages,
           a fight, the game over, the story after it, the shop's choice and list, a START page, indoors). Two of them that show one
           picture are a failure: a moment was not reached.
@@ -191,7 +192,8 @@ GLYPHS = {      # 5 x 7, a row a number
     "4": (2, 6, 10, 18, 31, 2, 2), "+": (0, 4, 4, 31, 4, 4, 0), " ": (0, 0, 0, 0, 0, 0, 0), "S": (15, 16, 16, 14, 1, 1, 30),
     "C": (14, 17, 16, 16, 16, 17, 14), "A": (14, 17, 17, 31, 17, 17, 17), "L": (16, 16, 16, 16, 16, 16, 31), "E": (31, 16, 16, 30, 16, 16, 31),
     "M": (17, 27, 21, 21, 17, 17, 17), "O": (14, 17, 17, 17, 17, 17, 14), "T": (31, 4, 4, 4, 4, 4, 4), "H": (17, 17, 17, 31, 17, 17, 17),
-    "D": (28, 18, 17, 17, 17, 18, 28), "G": (14, 17, 16, 23, 17, 17, 15)}
+    "D": (28, 18, 17, 17, 17, 18, 28), "G": (14, 17, 16, 23, 17, 17, 15),
+    "F": (31, 16, 16, 30, 16, 16, 16), "R": (30, 17, 17, 30, 20, 18, 17), "B": (30, 17, 17, 30, 17, 17, 30)}
 SHEETS = ("stage", "street", "talk", "shop", "map", "title")
 VIEWS = ((2, 1, "SCALE 2"), (2, 2, "SCALE 2 + SMOOTH EDGES"), (4, 1, "SCALE 4"), (4, 2, "SCALE 4 + SMOOTH EDGES"))
 
@@ -240,6 +242,26 @@ def sheets(read, dest, names):
     return made
 
 
+FILTERED = ("SCALE 4", "SCALE 4 + SMOOTH EDGES", "SCALE 4 + FSR 1", "SCALE 4 + BOTH")     # pc_smoothedges filters: NAME-filters-0 to -3
+
+
+def filter_sheet(read, dest, name):
+    """(problems, the file made): the close-up of `sheets` in the four windows of 1920 x 1440, each pixel three times as large."""
+    x, y = busiest(read(f"{name}-4-2.ppm"), read(f"{name}-4-1.ppm"), 64, 48)
+    pics = [read(f"{name}-filters-{i}.ppm") for i in range(4)]
+    for pic in pics:
+        if pic.shape != (1440, 1920, 3):
+            raise Problem(f"{name}: a filtered window of {pic.shape}")
+    alike = [f"{name}: the same window with {FILTERED[i]} and {FILTERED[j]}" for i in range(4) for j in range(i) if np.array_equal(pics[i], pics[j])]
+    cells = []
+    for pic, text in zip(pics, FILTERED):
+        part = enlarge(pic[y * 6:(y + 48) * 6, x * 6:(x + 64) * 6], 3)
+        cells.append(np.vstack([label(text, part.shape[1]), part]))
+    sheet = np.vstack([np.hstack(cells[:2]), np.hstack(cells[2:])])
+    sp.write_png(dest / f"{name}-filters.png", sheet.shape[1], sheet.shape[0], sheet.tobytes())
+    return alike, f"{name}-filters.png"
+
+
 # ---- the program -------------------------------------------------------------------------------------------------------------------
 
 def compile_harness(out, base=None):
@@ -269,12 +291,17 @@ def compile_harness(out, base=None):
 
 
 def harness(program, dest, n, k, files):
+    return run_harness(program, dest, [str(n), str(k)], files)
+
+
+def run_harness(program, dest, how, files):
+    """`scenes` at how = [N, K], or `filters` at how = []."""
     dest.mkdir(parents=True, exist_ok=True)
     env = {x: y for x, y in os.environ.items() if x not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE")}
     env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0")
-    p = subprocess.run([str(program), "scenes", str(dest), str(n), str(k), *map(str, files)], env=env, capture_output=True, text=True, timeout=1800)
+    p = subprocess.run([str(program), "scenes" if how else "filters", str(dest), *how, *map(str, files)], env=env, capture_output=True, text=True, timeout=1800)
     if p.returncode or "smoothedges: PASS" not in p.stdout:
-        raise Problem(f"{program.name} scale {n} drawn {k} times larger: exit status {p.returncode}\n{(p.stdout + p.stderr)[-2000:]}")
+        raise Problem(f"{program.name} {'scale {} drawn {} times larger'.format(*how) if how else 'filters'}: exit status {p.returncode}\n{(p.stdout + p.stderr)[-2000:]}")
     return p.stdout
 
 
@@ -304,7 +331,11 @@ def pictures(a):
     if not before:
         problems.append("no --base: that off is BASE's picture was not checked")
     if a.sheets:
-        print("sheets  " + " ".join(sheets(lambda name: read_pnm(dest / name), sheets_dir(a), SHEETS)))
+        made = sheets(lambda name: read_pnm(dest / name), sheets_dir(a), SHEETS)
+        run_harness(tip, dest, [], [f for f in files if f.stem == "talk"])
+        alike, path = filter_sheet(lambda name: read_pnm(dest / name), sheets_dir(a), "talk")
+        problems += alike
+        print("sheets  " + " ".join([*made, path]))
     return problems, f"pictures: {len(CAPTURES)} captures, {len(todo)} replays"
 
 

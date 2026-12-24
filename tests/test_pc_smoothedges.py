@@ -127,6 +127,21 @@ def test_random_changes_in_play(program, shard):
     assert not said, (p.stdout + p.stderr)[-4000:]
 
 
+@pytest.mark.parametrize("scale", [1, 2, 3, 4])
+def test_fsr1_works_on_the_shrunk_picture(program, scale):
+    p = run(program, "fsr", scale)
+    assert f"fsr: scale {scale}, 6 windows of FSR 1 on the shrunk picture and 6 it leaves to the filter" in p.stdout, p.stdout
+    assert sp.quiet(p) and "FSR 1 unavailable" not in p.stderr, p.stderr
+
+
+@pytest.mark.parametrize("shard", range(SHARDS))
+def test_random_changes_with_both_filters(program, shard):
+    p = run(program, "both", shard * ORDERS, ORDERS, validation=VALIDATION)
+    assert len(re.findall(r"^both: order \d+, 16 steps", p.stdout, re.M)) == ORDERS, p.stdout
+    assert sp.quiet(p) and "FSR 1 unavailable" not in p.stderr, p.stderr
+    assert not LAYER.findall(p.stdout + p.stderr), (p.stdout + p.stderr)[-4000:]
+
+
 PRESENT = "src/pc/gpu/vk/present.c"
 VK = "src/pc/gpu/vk/gpu_vk.c"
 SHADER = "src/pc/gpu/vk/shaders/shrink.frag"
@@ -149,6 +164,14 @@ MUTANTS = {
     "small-image-leaks": (PRESENT, "    vkDestroyImage(d, p->small, NULL);\n    vkFreeMemory(d, p->small_mem, NULL);\n", "", ("random", 0, 3), "leaks"),
     "option-change-ignored": (VK, "        g.shrink = shrink;      /* the images have that size: only what the presenter makes of them changes */\n", "",
                               ("random", 0, 5), "in force"),
+    "fsr1-enlarges-the-unshrunk-picture": (PRESENT, "    return enlarge(p, out, at);", "    return enlarge(p, (Shown){p->dset, p->pic_w, p->pic_h}, at);",
+                                           ("fsr", 2), "from memory shows"),
+    "fsr1-left-out-with-the-option": (PRESENT, "    return enlarge(p, out, at);", "    return p->direct && p->shrink > 1 ? out : enlarge(p, out, at);",
+                                      ("fsr", 1), "from memory shows"),
+    "fsr1-on-the-shrunk-picture-before": (PRESENT, "    if (p->direct && p->shrink > 1) {", "    static u32 calls;\n    if (p->direct && p->shrink > 1 && ++calls % 5 == 0) {\n"
+                                          "        out = (Shown){p->small_set, p->small_w, p->small_h};\n    } else if (p->direct && p->shrink > 1) {",
+                                          ("both", 0, 5), "both"),
+    "enlarged-image-leaks": (PRESENT, "    vkDestroyImage(d, f->image, NULL);\n    vkFreeMemory(d, f->mem, NULL);\n", "", ("both", 0, 1), "leaks"),
 }
 BARRIER = (PRESENT, "    ci.dependencyCount = 2;\n    ci.pDependencies = deps;\n    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, pass)",
            "    ci.dependencyCount = 0;\n    (void)deps;\n    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, pass)")

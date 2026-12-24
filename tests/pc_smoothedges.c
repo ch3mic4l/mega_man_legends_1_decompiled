@@ -12,7 +12,10 @@
  *   memory          a 24-bit picture and one from memory: the same bytes in the window with the option on and off
  *   limit           the option's factor, its reason and its lines at the scales 1 to 8, and the picture above 4
  *   room            a device with room for the picture at N and not at 2N
+ *   fsr N           with FSR 1 on as well: the window is what FSR 1 makes of the shrunk picture handed to it from memory
+ *   both FIRST COUNT  random changes of scale, option, FSR 1 and window size: the first picture after each is that same one
  *   alloc MODE      a failed memory allocation planted at each allocation in turn (MODE once: that one; from: it and all later)
+ *   filters DIR FILE...   the same frames at scale 4 in a window of 1920 x 1440: neither filter, the option, FSR 1, both (for the sheet)
  *   scenes DIR N K FILE...   captured frames of the game (tools/pc/smooth_edges.py makes and judges them): each replayed at scale N,
  *                   drawn K times larger, shown in a window of N times its size, which is written to DIR/NAME-N-K.ppm; with K = 0 the
  *                   flat mask instead, DIR/NAME-mask.pgm (scene_mask), the half-texel ties, DIR/NAME-ties.pgm (tie_mask), and the
@@ -25,6 +28,7 @@
 #undef main
 
 #ifndef BEFORE
+#include "../src/pc/features/options/option_table.h"
 #include "../src/pc/features/smooth_edges.h"
 #endif
 
@@ -295,6 +299,98 @@ static void case_limit4(void) {
     printf("limit: %u window pixels compared above scale 4\n", n_pixels);
 }
 
+/* ---- FSR 1 on the shrunk picture ------------------------------------------------------------------------------------------ */
+
+static void upscaler(int on) {
+    CHECK(pc_option_set(PC_OPT_UPSCALER, on) == 0 && pc_option(PC_OPT_UPSCALER) == on, "the row Upscaler refused %d", on);
+}
+
+/* The picture at its own size, as three bytes a pixel: no filter of the window touches it there, FSR 1 on or off, and with the
+ * option on it is the mean worked out in this program. The caller frees it. */
+static u8 *own_size(PcVideo *v, u32 n, u32 shrink, const char *what) {
+    u32 w, h, p;
+    u8 *shown;
+
+    resize((int)(LW * n), (int)(LH * n));
+    show(v, 1);
+    if (shrink == 2) {
+        (void)check_shrunk(v, n, what);
+    } else {
+        check_direct(v, n, 2, PC_USER_FILTER_NEAREST, what);
+    }
+    shown = copy_shown(v, &w, &h);
+    CHECK(w == LW * n && h == LH * n, "%s: %ux%u", what, w, h);
+    for (p = 0; p < w * h; p++) {
+        memmove(shown + (size_t)p * 3, shown + (size_t)p * 4, 3);
+    }
+    return shown;
+}
+
+/* `got`, a window the renderer's own picture was shown in, against the window of `rgb` (the picture at n) given from memory: the
+ * presenter then has nothing to shrink, and what FSR 1 makes of such a picture is compared with AMD's in test_pc_vkpresent.py */
+static void check_twin(PcVideo *v, const u8 *got, u32 w, u32 h, const u8 *rgb, u32 n, const char *what) {
+    const u8 *twin;
+    u32 tw = 0, th = 0, p;
+
+    resize((int)w, (int)h);
+    CHECK(pc_video_present(v, rgb, LW * n, LH * n, err, sizeof(err)) == 0 && pc_video_direct(v) == 0, "%s: %s", what, err);
+    twin = pc_video_shown(v, &tw, &th);
+    CHECK(twin != NULL && tw == w && th == h, "%s: the twin is %ux%u, not %ux%u", what, tw, th, w, h);
+    for (p = 0; p < w * h; p++) {
+        CHECK(memcmp(got + (size_t)p * 4, twin + (size_t)p * 4, 3) == 0, "%s: %u,%u of %ux%u is %u,%u,%u; the picture given from memory shows %u,%u,%u", what,
+              p % w, p / w, w, h, got[p * 4], got[p * 4 + 1], got[p * 4 + 2], twin[p * 4], twin[p * 4 + 1], twin[p * 4 + 2]);
+    }
+    n_pixels += w * h;
+}
+
+static void case_fsr(u32 n) {
+    const u32 pw = LW * n, ph = LH * n;
+    const u32 sizes[][3] = {{pw * 5 / 3, ph * 5 / 3, 1}, {pw + 1, ph + 1, 1}, {pw * 9 / 4, ph + 7, 1}, {pw * 2, ph, 0}, {pw, ph * 2, 0}, {pw * 3 / 4, ph * 2, 0}};
+    u32 filter, i, larger = 0, passed_on = 0;
+
+    pc_option_start();
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_picture(n, 2);
+    for (filter = 0; filter < 2; filter++) {
+        PcVideo *v = open_window(PC_USER_FIT_STRETCH, filter ? PC_USER_FILTER_LINEAR : PC_USER_FILTER_NEAREST);
+        u8 *rgb;
+        char what[96];
+
+        show(v, 1);
+        frame(filter, 400 + n, 40, 0);
+        snprintf(what, sizeof(what), "FSR 1 scale %u filter %u", n, filter);
+        upscaler(1);
+        rgb = own_size(v, n, 2, what);
+        for (i = 0; i < SDL_arraysize(sizes); i++) {
+            u32 w, h, w0, h0;
+            u8 *on, *off;
+
+            resize((int)sizes[i][0], (int)sizes[i][1]);
+            upscaler(0);
+            show(v, 1);
+            CHECK(pc_video_direct(v) == n, "%s: direct %u", what, pc_video_direct(v));
+            off = copy_shown(v, &w0, &h0);
+            upscaler(1);
+            show(v, 1);
+            CHECK(pc_video_direct(v) == n, "%s: direct %u", what, pc_video_direct(v));
+            on = copy_shown(v, &w, &h);
+            CHECK(w == w0 && h == h0 && w == sizes[i][0] && h == sizes[i][1], "%s: %ux%u and %ux%u", what, w, h, w0, h0);
+            check_twin(v, on, w, h, rgb, n, what);
+            CHECK((memcmp(on, off, (size_t)w * h * 4) != 0) == (int)sizes[i][2], "%s: FSR 1 %s a window of %ux%u", what,
+                  sizes[i][2] ? "left alone" : "changed", w, h);
+            larger += sizes[i][2];
+            passed_on += !sizes[i][2];
+            free(on);
+            free(off);
+        }
+        free(rgb);
+        upscaler(0);
+        pc_video_close(v);
+    }
+    printf("fsr: scale %u, %u windows of FSR 1 on the shrunk picture and %u it leaves to the filter, %u pixels compared\n", n, larger, passed_on, n_pixels);
+}
+
 /* ---- room -------------------------------------------------------------------------------------------------------------- */
 
 static void case_room(void) {
@@ -542,6 +638,69 @@ static void case_random(u32 first, u32 count) {
     CHECK(on >= count && (count < 5 || (soft >= count && halves >= 1)), "the option on in %u steps, the original renderer in %u, %u changes at the same image size",
           on, soft, halves);
     printf("random: %u orders, %u steps, %u with the option on, %u on the original renderer, %u changes at the same image size\n", count, steps, on, soft, halves);
+}
+
+/* the live objects of one fixed state: scale 1, nothing on, a picture from memory shown and then the renderer's own */
+static void at_rest(PcVideo *v, char *line, size_t size) {
+    upscaler(0);
+    to_picture(1, 1);
+    resize(320, 240);
+    frame(0, 1, 4, 1);
+    show(v, 0);
+    show(v, 1);
+    live_line(line, size);
+}
+
+static void case_both(u32 first, u32 count) {
+    static const int sizes[][2] = {{640, 480}, {641, 487}, {1000, 333}, {1100, 900}, {1501, 1130}, {300, 700}};
+    u32 order, k, together = 0;
+
+    pc_option_start();
+    vkdev_test_after_load(count_live);
+    for (order = first; order < first + count; order++) {
+        u32 n = 1, smooth = 0, fsr = 0, state = order * 6151u + 5u;
+        int si = 0;
+        char before[160], after[160];
+        PcVideo *v;
+
+        fresh();
+        to_mode(GPU_SELECT_VULKAN);
+        v = open_window(PC_USER_FIT_STRETCH, order % 2 ? PC_USER_FILTER_LINEAR : PC_USER_FILTER_NEAREST);
+        at_rest(v, before, sizeof(before));
+        for (k = 0; k < 16; k++) {
+            char what[128];
+            u32 w, h, change, old_n = n;
+            u8 *got, *rgb;
+
+            rnd_state = state;
+            change = k == 0 ? 7 : 1 + below(15);        /* one bit or more: several changes on one frame */
+            if (change & 1) smooth ^= 1;
+            if (change & 2) fsr ^= 1;
+            if (change & 4) while (n == old_n) n = 1 + below(5);
+            if (change & 8) si = (int)below(SDL_arraysize(sizes));
+            state = rnd();
+            snprintf(what, sizeof(what), "both %u step %u: scale %u option %u FSR 1 %u window %d", order, k, n, smooth, fsr, si);
+            to_picture(n, smooth && n <= 4 ? 2 : 1);
+            upscaler((int)fsr);
+            resize(sizes[si][0], sizes[si][1]);
+            frame(k, 7000 + order, 24, 0);
+            show(v, 1);                                 /* the first picture after the change, before anything else is shown */
+            CHECK(pc_video_direct(v) == n, "%s: direct %u", what, pc_video_direct(v));
+            got = copy_shown(v, &w, &h);
+            rgb = own_size(v, n, gpu_select_shrink(), what);
+            check_twin(v, got, w, h, rgb, n, what);
+            together += gpu_select_shrink() == 2 && fsr && w > LW * n && h > LH * n;
+            free(got);
+            free(rgb);
+        }
+        at_rest(v, after, sizeof(after));
+        CHECK(strcmp(before, after) == 0, "both %u leaks: %s, before the changes %s", order, after, before);
+        pc_video_close(v);
+        to_mode(GPU_SELECT_SOFT);
+        printf("both: order %u, %u steps, alive %s\n", order, k, after);
+    }
+    CHECK(together >= count, "both filters at work in %u steps only", together);
+    printf("both: %u orders, both filters at work in %u steps, %u pixels compared\n", count, together, n_pixels);
 }
 
 #endif /* BEFORE */
@@ -849,6 +1008,52 @@ static void case_scenes(const char *dir, u32 n, u32 k, char **files, int count) 
 }
 
 #ifndef BEFORE
+/* Each captured frame at scale 4 in a window of 1920 x 1440 with the sharp filter, in one window for all four: neither filter,
+ * "Smooth edges", FSR 1, both. Written to DIR/NAME-filters-0.ppm to -3.ppm (bit 0: Smooth edges, bit 1: FSR 1). */
+static void case_filters(const char *dir, char **files, int count) {
+    PcVideo *v;
+    int i;
+    u32 how;
+
+    pc_option_start();
+    to_mode(GPU_SELECT_VULKAN);
+    v = open_window(PC_USER_FIT_4_3, PC_USER_FILTER_NEAREST);
+    resize(1920, 1440);
+    for (i = 0; i < count; i++) {
+        const char *slash = strrchr(files[i], '/'), *base = slash ? slash + 1 : files[i], *dot = strrchr(base, '.');
+        const int len = dot ? (int)(dot - base) : (int)strlen(base);
+
+        for (how = 0; how < 4; how++) {
+            char out[512];
+            u8 *shown;
+            u32 w, h, p;
+
+            to_picture(4, how & 1 ? 2 : 1);
+            upscaler(how >> 1);
+            for (p = 0; p < 2; p++) {
+                PcVideoArea at;
+
+                play_scene(files[i], AS_DRAWN);
+                CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == (size_t)area.w * area.h * 3, "the picture");
+                at.x = area.x;
+                at.y = area.y;
+                pc_video_set_area(v, &at);
+                CHECK(pc_video_present(v, native_rgb, area.w, area.h, err, sizeof(err)) == 0, "%s", err);
+            }
+            CHECK(pc_video_direct(v) == 4, "%s: direct %u", files[i], pc_video_direct(v));
+            shown = copy_shown(v, &w, &h);
+            CHECK(w == 1920 && h == 1440, "%s: a window of %ux%u", files[i], w, h);
+            for (p = 0; p < w * h; p++) {
+                memmove(shown + (size_t)p * 3, shown + (size_t)p * 4, 3);
+            }
+            snprintf(out, sizeof(out), "%s/%.*s-filters-%u.ppm", dir, len, base, how);
+            write_file(out, "P6\n1920 1440\n255\n", shown, (size_t)w * h * 3);
+            free(shown);
+        }
+    }
+    pc_video_close(v);
+}
+
 /* the marked pixels of one quad at (x, y), w x h, texture (u, v) to (u + du, v + dv), as they are in VRAM */
 static u32 marked(s32 x, s32 y, s32 w, s32 h, u32 u, u32 v, u32 du, u32 dv, u32 dv3, u32 want_row) {
     const u32 q[9] = {CMD(0x2C, 0x808080), XY(x, y), UV(u, v, 0), XY(x + w, y), UV(u + du, v, 0x010A), XY(x, y + h), UV(u, v + dv, 0),
@@ -942,6 +1147,7 @@ int main(int argc, char **argv) {
     if (strcmp(name, "scenes") == 0 && argc >= 6) case_scenes(argv[2], (u32)atoi(argv[3]), (u32)atoi(argv[4]), argv + 5, argc - 5);
 #ifndef BEFORE
     else if (strcmp(name, "cost") == 0 && argc >= 6) case_cost((u32)atoi(argv[2]), (u32)atoi(argv[3]), (u32)atoi(argv[4]), argv + 5, argc - 5);
+    else if (strcmp(name, "filters") == 0 && argc >= 4) case_filters(argv[2], argv + 3, argc - 3);
     else if (strcmp(name, "ties") == 0) case_ties();
     else if (strcmp(name, "flat") == 0 && argc == 3) case_flat((u32)atoi(argv[2]));
     else if (strcmp(name, "shrink") == 0 && argc == 3) case_shrink((u32)atoi(argv[2]));
@@ -949,6 +1155,8 @@ int main(int argc, char **argv) {
     else if (strcmp(name, "limit") == 0) case_limit4();
     else if (strcmp(name, "room") == 0) case_room();
     else if (strcmp(name, "alloc") == 0 && argc == 3) case_smooth_alloc(argv[2]);
+    else if (strcmp(name, "fsr") == 0 && argc == 3) case_fsr((u32)atoi(argv[2]));
+    else if (strcmp(name, "both") == 0 && argc == 4) case_both((u32)atoi(argv[2]), (u32)atoi(argv[3]));
     else if (strcmp(name, "random") == 0 && argc == 4) case_random((u32)atoi(argv[2]), (u32)atoi(argv[3]));
 #endif
     else {
