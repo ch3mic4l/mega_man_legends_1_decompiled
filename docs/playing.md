@@ -267,6 +267,8 @@ binding. Escape and F11 are reserved for the window.
 The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
+While you hold lock-on, Mega Man stands still, turns to the nearest target and shoots at it; with no target nothing changes.
+When you let go, he keeps facing that way and your shots go as high or low as you aimed before.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
 For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
 In 2.0 with button layout 1, Left and Right still strafe when a swap moves them automatically
