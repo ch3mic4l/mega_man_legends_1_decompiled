@@ -326,11 +326,8 @@ EXPECTED_FAILURES = {
     867: ("by choice", "after op 59 (34h, a textured polygon) the Vulkan GPU's pixel (215, 65) is 0x2566, the original's is 0x10E5: no move of the texture coordinates within the polygon's steps gives that pixel (1342 such pixels of 1629 differing)"),
     1033: ("by choice", "after op 31 (2Dh, a textured polygon) the Vulkan GPU's pixel (251, 256) is 0x0000, the original's is 0xEDEA: no move of the texture coordinates within the polygon's steps gives that pixel (307 such pixels of 1217 differing)"),
     1095: ("by choice", "after op 60 (2Eh, a textured polygon) the Vulkan GPU's pixel (175, 82) is 0x0000, the original's is 0x0BF2: no move of the texture coordinates within the polygon's steps gives that pixel (1046 such pixels of 1195 differing)"),
-    # The edge of a polygon with a vertex far outside the drawing area, one pixel: stream 20, a Gouraud quad (a vertex at
-    # (-518, -265)) leaves out a pixel the original draws; stream 986, the flat triangle of op 30 (class 21h, drawn to the bit by
-    # the design; a vertex at (-537, 15)) draws a pixel the original does not, found at the next whole comparison.
-    20: ("by a forced failure", "after op 20 (38h, a Gouraud polygon) the Vulkan GPU's pixel (76, 62) is 0x0000, the original's is 0x3D8C: a channel is more than 1 step away"),
-    986: ("by a forced failure", "before op 31 the Vulkan GPU's pixel (30, 69) is 0x6346, the original's is 0x0000, and no command the design tolerates a difference for has drawn since the last proof"),
+    # Streams 20 and 986 (the edge of a polygon with a vertex far outside the drawing area, one pixel) left this table with
+    # m7-shadowscope20afix1: the Vulkan GPU's viewport holds every vertex position, so the driver clips no polygon.
 }
 SELF_READING = "and itself changes "
 
@@ -719,12 +716,17 @@ def test_a_switch_that_lets_a_wrong_pixel_pass_is_found_by_the_hunt(switch_mutan
 def test_the_first_command_without_a_pixel_of_a_class_is_printed_once_with_its_words(program):
     p = run(program, "feats")
     lines = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: shadow: first command with no pixel of 40h (line, flat)")]
-    # one session of the case holds a line outside the drawing area (line-outside); the sessions whose lines draw print none
-    assert len(lines) == 1 and re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
-                                         r"command: 40[0-9A-F]{6}( [0-9A-F]{8}){2}$", lines[0]), p.stderr
-    rows = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 40h line, flat: ") and not ln.endswith(" no_pixels=0")
-            and " no_pixels=0 " not in ln]
-    assert len(rows) == 1, rows      # the one row that counts a command without a pixel is that session's
+    # two sessions of the case hold a line outside the drawing area (line-outside and, since m7-shadowscope20afix1, dither-outside:
+    # the two feats_run calls of case_feats with the list `outside`); each prints its own line once, the sessions whose lines draw none
+    assert len(lines) == 2 and all(re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
+                                             r"command: 40[0-9A-F]{6}( [0-9A-F]{8}){2}$", ln) for ln in lines), p.stderr
+    for name in ("line-outside", "dither-outside"):
+        rows = [ln for ln in reports(p.stdout, f"gpuselect: feats {name}") if ln.startswith("gpu_select: class 40h line, flat")
+                and " no_pixels=1" in ln]
+        assert len(rows) == 1, (name, rows)      # that session's row counts its one command without a pixel
+    rows = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 40h line, flat") and " no_pixels=" in ln
+            and " no_pixels=0" not in ln]
+    assert len(rows) == 2, rows                  # and no other session's row counts one
 
 
 @vulkan
