@@ -53,11 +53,15 @@ def test_glyphs(tmp_path):
                     "-Isrc/pc/runtime", "-Isrc/pc/sdl", "-Isrc/pc/gpu", f"-I{install}/include",
                     "tests/pc_glyphs.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_select.c", "src/pc/gpu/gpu_classic.c",
                     "src/pc/gpu/vk/vk_backend.c", "src/pc/features/glyphs.c",
+                    "src/pc/features/key_names.c", "src/pc/features/overlay/overlay_font.c",
                     "src/pc/features/options/option_table.c",
                     "src/pc/features/input/glyph_input.c", "src/pc/features/input/input.c",
-                    "src/pc/sdl/pad_sdl.c", "-o", exe, *shlex.split(libs)], check=True)
+                    "src/pc/sdl/pad_sdl.c", "-o", exe, *shlex.split(libs), "-lm"], check=True)
     fonts = b"".join(walk_archive((folder / name).read_bytes())[0].payload for name in ("KAIFONT.BIN", "FONT.BIN"))
-    result = subprocess.run([exe], input=fonts, capture_output=True)
+    game = (ROOT / "disc/ROCK_NEO.EXE").read_bytes()
+    tables = b"".join(game[a - 0x8000F800:a - 0x8000F800 + n] for a, n in (
+        (0x8008AE7C, 132), (0x80097F30, 32), (0x80097F6C, 6), (0x80097F78, 16)))
+    result = subprocess.run([exe], input=fonts + tables, capture_output=True)
     assert result.returncode == 0, result.stderr
     # Independent baseline: untile the input directly into a cleared 1024x512 GPU.
     ram = bytearray(1024 * 512 * 2)

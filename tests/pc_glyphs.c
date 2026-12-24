@@ -4,6 +4,9 @@
 #include "features/input/input_sdl.h"
 #include "pad_sdl.h"
 #include "gpu_soft.h"
+#include "features/key_names.h"
+#include "mojislot.h"
+#include "psyq/libgpu.h"
 
 #include <assert.h>
 #include <stdio.h>
@@ -119,6 +122,48 @@ static void ok_input(void) {
     use_pad = 0;
 }
 
+u8 Moji_glyph_advances[132], Moji_window_colours[6], Moji_window_gradients[16];
+u16 Moji_colour_cluts[16];
+static void (*draw)(void *, void *);
+void pc_hooks_set_key_name(void (*fn)(void *, void *)) { draw = fn; }
+
+/* The isolated GPU has no palette upload. Supply a visible ramp for font detection. */
+static void palette(int on) {
+    u32 clut = Moji_colour_cluts[0];
+    u32 load_words[] = {0xa0000000u, (clut % 64 * 16) | ((clut / 64) << 16), 4 | (1 << 16),
+                        on ? 0x21080000u : 0, on ? 0x7fff4210u : 0};
+    gpu_soft_gp0(load_words, 5);
+}
+
+static void cross_name(const char *expected, int initial) {
+    MojiSlot box = {.x = 10, .wcells = 20};
+    SPRT cross = {.x0 = 20, .u0 = 24, .v0 = 48, .w = 12, .h = 12};
+    SPRT next = {.x0 = 32, .u0 = 0, .v0 = 12, .w = 12, .h = 12};
+    draw(&box, &cross);
+    draw(&box, &next);
+    draw(&box, NULL);
+    if (!expected) {
+        assert(!pc_key_names() && cross.u0 == 24 && cross.v0 == 48 && cross.w == 12 && next.x0 == 32);
+        return;
+    }
+    assert(pc_key_names() && !strcmp(pc_key_names()[2].name, expected));
+    assert(cross.v0 >= 84 && cross.h == 12 && cross.x0 == 20 && cross.x0 + cross.w == next.x0);
+    assert(next.x0 + next.w <= 250);
+    /* Independently sample the leading capital from the untouched KAIFONT page. */
+    int seen = 0;
+    for (int y = 0; y < 12; y++) {
+        for (int x = 0; x < Moji_glyph_advances[initial]; x++) {
+            int u = initial % 21 * 12 + x, v = initial / 21 * 12 + y;
+            int ink = base[(256 + v) * 1024 + 960 + u / 4] >> (u % 4 * 4) & 15;
+            u = cross.u0 + 1 + x;
+            int actual = gpu_soft_vram()[(256 + cross.v0 + y) * 1024 + 960 + u / 4] >> (u % 4 * 4) & 15;
+            assert(ink == actual);
+            seen |= ink;
+        }
+    }
+    assert(seen);
+}
+
 int main(void) {
     static const char *const ybax[] = {"B","Y","A","X","LB","LT","RB","RT"};
     static const char *const xaby[] = {"A","X","B","Y","L","ZL","R","ZR"};
@@ -132,6 +177,10 @@ int main(void) {
 
     assert(fread(kai, sizeof(kai), 1, stdin) == 1);
     assert(fread(other, sizeof(other), 1, stdin) == 1);
+    assert(fread(Moji_glyph_advances, 132, 1, stdin) == 1);
+    assert(fread(Moji_colour_cluts, 32, 1, stdin) == 1);
+    assert(fread(Moji_window_colours, 6, 1, stdin) == 1);
+    assert(fread(Moji_window_gradients, 16, 1, stdin) == 1);
     gpu_soft_reset();
     load(other);
     font_hash = gpu_soft_vram_hash();
@@ -227,6 +276,8 @@ int main(void) {
     assert(!memcmp(ram + 304 * 1024 + 960, base + 304 * 1024 + 960, 48));
     kai[14][0] ^= 1;
     load(kai);
+    palette(1);
+    pc_key_names_install();
     event.type = SDL_EVENT_KEY_DOWN;
     use_pad = 0;
     event.key.scancode = SDL_SCANCODE_Z;
@@ -234,9 +285,11 @@ int main(void) {
     pc_pad_sdl_handle_event(&event);
     pc_glyph_refresh();
     for (i = 0; i < 8; i++) picture(i, keys[i], GLYPH_CAP);
+    cross_name("Z", 47);
     assert(!pc_pad_sdl_bind(0, PC_PAD_CROSS, "Space"));
     pc_glyph_refresh();
     picture(2, "Sp", GLYPH_CAP);
+    cross_name("Space", 39);
     assert(!pc_input_bind_mouse(PC_PAD_CROSS, "left"));
     event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     event.button.button = SDL_BUTTON_LEFT;
@@ -249,11 +302,14 @@ int main(void) {
         picture(2, "M1", GLYPH_CAP);
         use_pad = 1;
         pc_glyph_refresh();
+        cross_name(NULL, 0);
         if (i) picture(2, i == 2 ? "A" : "B", GLYPH_FACE);
         else assert(!memcmp(ram + 304 * 1024 + 966, base + 304 * 1024 + 960, 6));
         use_pad = 0;
         pc_glyph_refresh();
     }
+    cross_name("Left click", 32);
+    palette(0);
     ok_input();
     assert(!pc_glyph_option("off"));
     assert(!memcmp(ram, base, sizeof(base)));
