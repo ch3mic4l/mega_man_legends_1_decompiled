@@ -2,6 +2,7 @@
 #include "options_menu.h"
 
 #include "pad.h"
+#include "../aim/crosshair.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -297,7 +298,19 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
             help = whole != NULL && *said == 0 ? whole : said;
         }
     }
-    draw_help(o, &layout->help, help);
+    int selected = pc_options_menu_row();
+    PcOptionsWindow hint = layout->help;
+    if (selected >= PC_OPT_CROSSHAIR_COLOR && selected <= PC_OPT_CROSSHAIR_OPACITY) {
+        /* Reserve the end of the help window even when it explains a disabled row. */
+        float x = (float)(hint.x + hint.w - 48), y = (float)hint.y;
+        hint.w -= 48 + GAP;
+        pc_overlay_box(o, at(x, y, 24, 24), 24 * PC_OVERLAY_GAME_PIXEL, 24 * PC_OVERLAY_GAME_PIXEL, 0,
+                       (PcOverlayColor){32, 32, 32, 255});
+        pc_overlay_box(o, at(x + 24, y, 24, 24), 24 * PC_OVERLAY_GAME_PIXEL, 24 * PC_OVERLAY_GAME_PIXEL, 0,
+                       (PcOverlayColor){224, 224, 224, 255});
+        pc_crosshair_mark(o, at(x, y, 48, 24));
+    }
+    draw_help(o, &hint, help);
 }
 
 /* --- for a row's own page --- */

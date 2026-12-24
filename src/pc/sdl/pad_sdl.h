@@ -52,6 +52,8 @@ void pc_pad_sdl_release_keys(void);
 
 /* Current source, including overrides. Trigger ids start at SDL_GAMEPAD_BUTTON_COUNT. */
 int pc_pad_sdl_source(int gamepad, u32 bit);
+/* OK's: Cross's until OK is bound by itself. SDL's unknown key or invalid button for none. */
+int pc_pad_sdl_ok_source(int gamepad);
 typedef enum { PC_DEVICE_NONE, PC_DEVICE_PAD, PC_DEVICE_KEY, PC_DEVICE_MOUSE } PcDevice;
 PcDevice pc_pad_sdl_device(SDL_GamepadType *type);
 

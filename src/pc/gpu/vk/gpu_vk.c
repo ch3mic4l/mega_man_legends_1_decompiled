@@ -18,8 +18,10 @@
 #ifdef MML_VK
 
 #include "gpu_vk.h"
+#include "../gpu_soft.h"
 
 #include "vk_device.h"
+#include "gpu_vk_share.h"
 #include "dither.h"
 #include "prim.h"
 
@@ -88,6 +90,7 @@ static struct {
     int failed;
     char error[256];
     VkDev dev;
+    int borrowed;               /* the device is another owner's (gpu_vk_move): never closed here */
     u32 scale;
     int scaled_pattern, filter;
     u32 limit;
@@ -133,6 +136,8 @@ static struct {
     VkReadPort port;
     GpuVkStats stats;
 } g;
+
+static u32 generation;          /* counts the image sets made: a presenter's descriptor of rt is stale when it changed */
 
 /* ---- helpers ------------------------------------------------------------------------------------------------ */
 
@@ -706,6 +711,16 @@ static int sprite_quad(const Vtx v[4]) {
     return 1;
 }
 
+/* Share R14 with the software GPU, including shadow draws. Only the sum is optional. */
+static void add_offset(Vtx *v) {
+    v->x += g.off_x;
+    v->y += g.off_y;
+    if (gpu_soft_offset_wrap()) {
+        v->x = sext11((u32)v->x);
+        v->y = sext11((u32)v->y);
+    }
+}
+
 /* 20h..3Fh, as gpu_soft.c's exec_polygon reads it */
 static void exec_polygon(const u32 *w) {
     u32 c = w[0] >> 24;
@@ -746,9 +761,8 @@ static void exec_polygon(const u32 *w) {
         }
     }
     big = tri_too_big(&v[0], &v[1], &v[2]) || (quad && tri_too_big(&v[1], &v[2], &v[3]));
-    for (i = 0; i < nv; i++) {      /* R14: the sum with the drawing offset wraps to 11 signed bits */
-        v[i].x = sext11((u32)(v[i].x + g.off_x));
-        v[i].y = sext11((u32)(v[i].y + g.off_y));
+    for (i = 0; i < nv; i++) {
+        add_offset(&v[i]);
     }
     if (tex) {
         int plain = (c & 1u) == 0 && !dither;    /* modulated and not dithered (page bits 9-10 stay) */
@@ -1017,10 +1031,8 @@ static void exec_line(const u32 *w, u32 count) {
         } else {
             Vtx a = prev, b = next;
 
-            a.x = sext11((u32)(a.x + g.off_x));
-            a.y = sext11((u32)(a.y + g.off_y));
-            b.x = sext11((u32)(b.x + g.off_x));
-            b.y = sext11((u32)(b.y + g.off_y));
+            add_offset(&a);
+            add_offset(&b);
             vk_line_segment(a, b, mode);
         }
         prev = next;
@@ -1708,7 +1720,8 @@ static int make_commands(void) {
     return 1;
 }
 
-static void destroy_all(void) {
+/* Everything made on the device, not the device: afterwards every handle is null and nothing is recorded. */
+static void objects_drop(void) {
     VkDevice d = g.dev.device;
 
     if (d != VK_NULL_HANDLE) {
@@ -1742,32 +1755,54 @@ static void destroy_all(void) {
         vkFreeMemory(d, g.tex_mem, NULL);
         vkFreeMemory(d, g.stage_mem, NULL);
     }
-    vkdev_close(&g.dev);
+    g.fence = VK_NULL_HANDLE;
+    g.cpool = VK_NULL_HANDLE;
+    g.cmd = VK_NULL_HANDLE;
+    g.dpool = VK_NULL_HANDLE;
+    g.dset = VK_NULL_HANDLE;
+    g.pipeline = VK_NULL_HANDLE;
+    g.layout = VK_NULL_HANDLE;
+    g.dsl = VK_NULL_HANDLE;
+    g.vs = g.fs = VK_NULL_HANDLE;
+    g.fb = g.native_fb = VK_NULL_HANDLE;
+    g.pass = VK_NULL_HANDLE;
+    g.sampler = VK_NULL_HANDLE;
+    g.vbuf = g.sbuf = VK_NULL_HANDLE;
+    g.vbuf_mem = g.sbuf_mem = VK_NULL_HANDLE;
+    g.rt_view = g.tex_view = g.words_view = g.stage_view = VK_NULL_HANDLE;
+    g.words = g.rt = g.tex = g.stage = VK_NULL_HANDLE;
+    g.words_mem = g.rt_mem = g.tex_mem = g.stage_mem = VK_NULL_HANDLE;
+    g.vmap = NULL;
+    g.smap = NULL;
+    /* what was kept about the objects goes with them: the next images start UNDEFINED, the next command buffer unbound */
+    g.recording = g.in_pass = g.bound = g.pending = 0;
+    memset(g.layouts, 0, sizeof(g.layouts));
+    g.vtx_count = g.batch_start = g.stage_used = 0;
+    memset(&g.dirty, 0, sizeof(g.dirty));
+    g.port.valid = 0;
+    g.allocated = 0;
+    g.ready = 0;
+}
+
+static void destroy_all(void) {
+    objects_drop();
+    if (!g.borrowed) {
+        vkdev_close(&g.dev);
+    }
     free(g.wr_buf);
     memset(&g, 0, sizeof(g));
 }
 
-int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size) {
+/* The images, the pipeline and the buffers at `scale` on g.dev, VRAM not yet written. 1 and g.ready, or 0 with g.failed and
+ * g.error (what was made is still there: objects_drop). */
+static int objects_make(u32 scale) {
     VkSamplerCreateInfo sc;
     void *vmap = NULL, *smap = NULL;
     const VkImageUsageFlags transfer = VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-
-    if (g.ready) {
-        snprintf(err, err_size, "the Vulkan renderer is already running");
-        return -1;
-    }
-    if (scale < 1 || scale > GPU_VK_MAX_SCALE) {
-        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)scale);
-        return -1;
-    }
-    memset(&g, 0, sizeof(g));
-    if (vkdev_open(&g.dev, VRAM_FORMAT, device, err, err_size) != 0) {
-        memset(&g, 0, sizeof(g));
-        return -1;
-    }
-    g.scale = scale;
     const VkPhysicalDeviceLimits *limits = &g.dev.props.limits;
     u32 width = limits->maxImageDimension2D, height = width;
+
+    g.scale = scale;
     if (width > limits->maxFramebufferWidth) width = limits->maxFramebufferWidth;
     if (height > limits->maxFramebufferHeight) height = limits->maxFramebufferHeight;
     if (width > limits->maxViewportDimensions[0]) width = limits->maxViewportDimensions[0];
@@ -1775,21 +1810,19 @@ int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size) {
     g.limit = width / VRAM_W;
     if (g.limit > height / VRAM_H) g.limit = height / VRAM_H;
     if (scale > g.limit) {
-        snprintf(err, err_size, "%s allows VRAM scale up to %u", g.dev.props.deviceName, (unsigned)g.limit);
-        destroy_all();
-        return -1;
+        g.failed = 1;
+        snprintf(g.error, sizeof(g.error), "the device allows VRAM scale up to %u", (unsigned)g.limit);
+        return 0;
     }
-    g.wr_buf = malloc((size_t)VRAM_W * VRAM_H * sizeof(u16));
     memset(&sc, 0, sizeof(sc));
     sc.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
     sc.magFilter = sc.minFilter = VK_FILTER_NEAREST;
     sc.mipmapMode = VK_SAMPLER_MIPMAP_MODE_NEAREST;
     sc.addressModeU = sc.addressModeV = sc.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    if (g.wr_buf == NULL) {
-        (void)fail("allocating the upload buffer", VK_ERROR_OUT_OF_HOST_MEMORY);
-    }
+    /* the sampled bit on rt: a presenter on the same device reads the display area out of it (gpu_vk_share.h) */
     if (!g.failed
-        && make_image(VRAM_W * scale, VRAM_H * scale, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | transfer, &g.rt, &g.rt_mem)
+        && make_image(VRAM_W * scale, VRAM_H * scale, VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | transfer, &g.rt,
+                      &g.rt_mem)
         && make_image(VRAM_W * scale, VRAM_H * scale, VK_IMAGE_USAGE_SAMPLED_BIT | transfer, &g.tex, &g.tex_mem)
         && make_image(VRAM_W, VRAM_H, transfer | VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT, &g.stage, &g.stage_mem)
         && (scale == 1 || (make_image(VRAM_W, VRAM_H, transfer | VK_IMAGE_USAGE_SAMPLED_BIT, &g.words, &g.words_mem)
@@ -1803,11 +1836,42 @@ int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size) {
         g.vmap = vmap;
         g.smap = smap;
         g.ready = 1;
+        generation++;
+    }
+    if (g.failed) {
+        g.ready = 0;
+    }
+    return g.ready;
+}
+
+int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size) {
+    if (g.ready || g.dev.device != VK_NULL_HANDLE) {
+        snprintf(err, err_size, "the Vulkan renderer is already running");
+        return -1;
+    }
+    if (scale < 1 || scale > GPU_VK_MAX_SCALE) {
+        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)scale);
+        return -1;
+    }
+    memset(&g, 0, sizeof(g));
+    if (vkdev_open(&g.dev, VRAM_FORMAT, device, err, err_size) != 0) {
+        memset(&g, 0, sizeof(g));
+        return -1;
+    }
+    g.wr_buf = malloc((size_t)VRAM_W * VRAM_H * sizeof(u16));
+    if (g.wr_buf == NULL) {
+        (void)fail("allocating the upload buffer", VK_ERROR_OUT_OF_HOST_MEMORY);
+    }
+    if (objects_make(scale)) {
         gpu_vk_reset();
         submit_wait();
     }
     if (g.failed || !g.ready) {
-        snprintf(err, err_size, "%s on %s", g.failed ? g.error : "set-up failed", g.dev.props.deviceName);
+        if (scale > g.limit && g.limit != 0) {
+            snprintf(err, err_size, "%s allows VRAM scale up to %u", g.dev.props.deviceName, (unsigned)g.limit);
+        } else {
+            snprintf(err, err_size, "%s on %s", g.failed ? g.error : "set-up failed", g.dev.props.deviceName);
+        }
         destroy_all();
         return -1;
     }
@@ -1815,10 +1879,129 @@ int gpu_vk_init(u32 scale, const char *device, char *err, size_t err_size) {
 }
 
 void gpu_vk_shutdown(void) {
-    if (g.ready) {
+    if (g.ready && !g.failed) {
         submit_wait();
+    }
+    if (g.ready || g.dev.device != VK_NULL_HANDLE || g.wr_buf != NULL) {
         destroy_all();
     }
+}
+
+/* ---- another size, another device (gpu_vk.h, gpu_vk_share.h) -------------------------------------------------- */
+
+/* The renderer made again at `scale` (or the largest scale below it that the device gives), on the device it has
+ * (`move` 0) or on `onto` (borrowed; NULL: a device of its own). What the game sees is carried: VRAM as its 1024 x 512
+ * words, read before and written after (each word fills its block of the new image, so a picture drawn before shows
+ * as enlarged original pixels until it is drawn again), the drawing environment, an upload or a read half done, the
+ * counters. 0, or -1 with the reason: the renderer has then failed (gpu_vk_error) and holds nothing on any device
+ * but its own. */
+/* a device that is not ours is let go of, with nothing of ours left on it */
+static void leave_borrowed(void) {
+    if (g.borrowed) {
+        objects_drop();
+        memset(&g.dev, 0, sizeof(g.dev));
+        g.borrowed = 0;
+    }
+}
+
+static int rebuild(const VkDev *onto, int move, u32 scale, char *err, size_t err_size) {
+    static u16 words[VRAM_W * VRAM_H];
+    GpuVkStats stats = g.stats;
+    u32 n;
+
+    if (!g.ready || g.failed || !gpu_vk_read_vram(0, 0, VRAM_W, VRAM_H, words)) {
+        if (g.ready && !g.failed) {
+            g.failed = 1;
+            snprintf(g.error, sizeof(g.error), "VRAM could not be read for the change");
+        }
+        snprintf(err, err_size, "%s", g.failed ? g.error : "the Vulkan renderer is not running");
+        if (move) {     /* the owner is about to close its device */
+            leave_borrowed();
+        }
+        return -1;
+    }
+    objects_drop();
+    if (move) {
+        if (!g.borrowed) {
+            vkdev_close(&g.dev);
+        }
+        memset(&g.dev, 0, sizeof(g.dev));
+        g.borrowed = 0;
+        if (onto != NULL) {
+            g.dev = *onto;
+            g.borrowed = 1;
+        } else if (vkdev_open(&g.dev, VRAM_FORMAT, NULL, err, err_size) != 0) {
+            memset(&g.dev, 0, sizeof(g.dev));
+            g.failed = 1;
+            snprintf(g.error, sizeof(g.error), "%.200s", err);
+            return -1;
+        }
+    }
+    for (n = scale; n >= 1; n--) {
+        g.failed = 0;
+        if (objects_make(n)) {
+            write_region(0, 0, VRAM_W, VRAM_H, words, VRAM_W);
+            tex_sync();
+            submit_wait();
+            if (!g.failed) {
+                break;
+            }
+        }
+        objects_drop();
+    }
+    g.stats = stats;
+    if (n == 0) {       /* g.error: why the smallest size could not be made */
+        g.failed = 1;
+        snprintf(err, err_size, "%s", g.error);
+        leave_borrowed();
+        return -1;
+    }
+    return 0;
+}
+
+int gpu_vk_set_scale(u32 scale, char *err, size_t err_size) {
+    if (scale < 1 || scale > GPU_VK_MAX_SCALE) {
+        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)scale);
+        return -1;
+    }
+    if (g.ready && !g.failed && scale == g.scale) {
+        return 0;
+    }
+    return rebuild(NULL, 0, scale, err, err_size);
+}
+
+int gpu_vk_on(const VkDev *dev) {
+    return g.ready && !g.failed && g.dev.device == dev->device;
+}
+
+int gpu_vk_borrows(const VkDev *dev) {
+    return g.borrowed && g.dev.device == dev->device;
+}
+
+int gpu_vk_running(void) {
+    return g.ready && !g.failed;
+}
+
+int gpu_vk_move(const VkDev *onto, char *err, size_t err_size) {
+    return rebuild(onto, 1, g.scale, err, err_size);
+}
+
+int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made) {
+    if (!g.ready || g.failed) {
+        return 0;
+    }
+    batch_emit();       /* first: what still waits is drawn into the image, which changes its layout */
+    if (g.layouts[0] != SAMPLE && transfer_begin()) {   /* the presenter samples it; the next use here takes it back from there */
+        prepare_images(SAMPLE, 0, 0, 0);
+    }
+    submit_wait();
+    if (g.failed) {
+        return 0;
+    }
+    *view = g.rt_view;
+    *scale = g.scale;
+    *made = generation;
+    return 1;
 }
 
 #else /* !MML_VK */

@@ -44,6 +44,9 @@ struct PcVideo {
     u8 *last;               /* the picture of the last present */
     u32 last_w, last_h;
     const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
+    PcVideoArea area;          /* pc_video_set_area: where the next picture lies in the Vulkan GPU's VRAM */
+    bool has_area;
+    u32 direct;                /* pc_video_direct */
     PcOverlaySdl overlay_sdl;
     int pace, unpaced, quit, pad;
     int pace_kept;             /* pace, while unpaced has it at 0 */
@@ -56,6 +59,8 @@ struct PcVideo {
     PcVideoTiming timing;
     PcFsr1Sdl *fsr1;           /* the upscaler while it is in use */
 };
+
+static void (*scale_step)(int delta);   /* pc_video_scale_keys */
 
 static void set_err(char *err, size_t n, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
 
@@ -328,6 +333,9 @@ int pc_video_pump(PcVideo *v) {
                     fprintf(stderr, "pc_game: %s\n", err);
                 }
             }
+        } else if (scale_step != NULL && (ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) &&
+                   (ev.key.scancode == SDL_SCANCODE_F9 || ev.key.scancode == SDL_SCANCODE_F10)) {
+            if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat) scale_step(ev.key.scancode == SDL_SCANCODE_F10 ? 1 : -1);
         } else {
             pc_pad_sdl_handle_event(&ev);
         }
@@ -351,7 +359,8 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
     if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
         /* Vulkan has no texture, so each of its pictures comes here; when it gives up, this picture gets the SDL renderer's. */
         if (v->vk != NULL) {
-            if (pc_video_vk_draw(v->vk, rgb, w, h, why, sizeof(why)) == 0) goto drawn;
+            pc_video_vk_overlay(v->vk, v->overlay);
+            if (pc_video_vk_draw(v->vk, rgb, w, h, v->has_area ? &v->area : NULL, why, sizeof(why)) == 0) goto drawn;
             if (leave_vulkan(v, why, err, err_size) != 0) return -1;
         }
         if (v->texture != NULL) {
@@ -368,6 +377,8 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         v->tex_h = h;
     }
 drawn:
+    v->direct = v->vk != NULL ? pc_video_vk_direct(v->vk) : 0;
+    v->has_area = false;
     {
         u8 *copy = realloc(v->last, bytes);
 
@@ -386,7 +397,7 @@ drawn:
         set_err(err, err_size, "drawing the picture: %s", SDL_GetError());
         return -1;
     }
-    if (v->vk == NULL) pc_overlay_sdl_draw(&v->overlay_sdl, v->renderer, v->overlay);  /* the Vulkan presenter has no overlay yet */
+    if (v->vk == NULL) pc_overlay_sdl_draw(&v->overlay_sdl, v->renderer, v->overlay);  /* the Vulkan presenter draws its own (video_vk.h) */
     if (v->pace) {
         Uint64 now = SDL_GetTicksNS();
         Uint64 due = v->next_ns;
@@ -459,6 +470,33 @@ void pc_video_set_unpaced(PcVideo *v, int on) {
         v->pace = v->pace_kept;
         v->next_ns = SDL_GetTicksNS();
     }
+}
+
+void pc_video_prefer_vulkan(int on) {
+    pc_video_vk_prefer(on);
+}
+
+void pc_video_set_area(PcVideo *v, const PcVideoArea *area) {
+    v->has_area = area != NULL;
+    if (area != NULL) {
+        v->area = *area;
+    }
+}
+
+u32 pc_video_direct(const PcVideo *v) {
+    return v->direct;
+}
+
+void pc_video_scale_keys(void (*step)(int delta)) {
+    scale_step = step;
+}
+
+void pc_video_keep_shown(int on) {
+    vkpresent_test_capture(on);
+}
+
+const u8 *pc_video_shown(PcVideo *v, u32 *w, u32 *h) {
+    return v->vk != NULL ? pc_video_vk_shown(v->vk, w, h) : NULL;
 }
 
 void pc_video_measure(PcVideo *v) {

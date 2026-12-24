@@ -2,6 +2,7 @@
 #define PC_GLYPHS_H
 
 #include "common.h"
+#include "input/bind.h"
 
 typedef enum { GLYPH_OFF, GLYPH_AUTO, GLYPH_YBAX, GLYPH_XABY, GLYPH_SHAPES } GlyphLayout;
 typedef enum { GLYPH_CAP, GLYPH_FACE, GLYPH_MOUSE_NUMBER, GLYPH_ORIGINAL } GlyphStyle;
@@ -25,5 +26,12 @@ GlyphLayout pc_glyph_pad_layout(void);
 /* The game's own picture i of the eight (the font's order: Circle, Triangle, Cross, Square, L1, L2, R1, R2), whatever is shown in its place now.
  * 0 while none is kept: the font page then holds the game's own. */
 int pc_glyph_original(int i, u16 words[12][3]);
+/* Any description, the console's own shapes too: those come from the game's font page as the game loaded it. */
+void pc_glyph_pixels(const Glyph *glyph, u16 words[12][3]);
+
+/* What to hold for OK, on the device used last; on another one if that device has none, or only the wheel, which lets go between its notches.
+ * For a gamepad `picture` is its button by the option "Button pictures", for a key or a mouse button `input` is its number (bind.h). OK
+ * follows Cross until it has an input of its own. */
+PcBindColumn pc_glyph_ok(int *input, Glyph *picture);
 
 #endif

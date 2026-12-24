@@ -65,6 +65,8 @@
 
 #include "common.h"
 #include "../src/pc/features/glyphs.h"
+#include "../src/pc/features/fix_flicker/fix_flicker.h"
+#include "../src/pc/features/options/option_table.h"
 #include "../src/pc/features/renderer_opt.h"
 #include "../src/pc/gpu/gpu_classic.h"
 #include "../src/pc/gpu/gpu_select.h"
@@ -2015,6 +2017,20 @@ static void glyph_cell(int ref, int cell, GlyphLayout layout) {
     }
 }
 
+/* a prompt's own copy of the font's shapes is the font's own pixels */
+static void glyph_shapes(void) {
+    u16 words[12][3];
+    int cell;
+    u32 i;
+
+    for (cell = 0; cell < 8; cell++) {
+        pc_glyph_pixels(&(Glyph){.style = GLYPH_ORIGINAL, .original = cell}, words);
+        for (i = 0; i < 36; i++) {
+            CHECK(words[i / 3][i % 3] == font[(48u + i / 3) * FONT_W + (u32)cell * 3u + i % 3]);
+        }
+    }
+}
+
 /* One step of the story: with `record` the original renderer's picture after it is kept as the reference (and checked for what it
  * must show), else the picture of the mode that runs is compared with it; `look` 0: nothing is read (a journal is left to grow). */
 static void glyph_step(int step, int record, int look) {
@@ -2086,6 +2102,9 @@ static void glyph_step(int step, int record, int look) {
     } else if (look) {
         glyph_same(step, names[step]);
     }
+    if ((record || look) && step != 5) {        /* whatever stands on the page (step 5 filled the shapes over) */
+        glyph_shapes();
+    }
 }
 
 static void glyph_begin(GpuSelectMode mode) {
@@ -2098,6 +2117,23 @@ static void glyph_begin(GpuSelectMode mode) {
     frame(0);
     set_env();
     GP0(CMD(0x02, 0x102030), XY(0, 0), XY(320, 240));
+}
+
+/* The shapes with button pictures off, so that nothing of the page is kept and they are read from the VRAM, in a renderer that alone
+ * has the font: the software GPU's VRAM is another copy of it in every other step (watch_exact and a change of renderer write it). */
+static void glyph_shapes_alone(GpuSelectMode mode) {
+    u32 y, other = 0;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    CHECK(pc_glyph_option("off") == 0);
+    GP0(CMD(0x02, 0x102030), XY(FONT_X, FONT_Y), XY(FONT_W, FONT_H));
+    glyph_begin(mode);
+    font_upload(0, 0, FONT_W, FONT_H);
+    for (y = 48; y < 60; y++) {
+        other += memcmp(gpu_soft_vram() + (FONT_Y + y) * 1024u + FONT_X, font + y * FONT_W, 24u * sizeof(u16)) != 0;
+    }
+    CHECK(other == (mode == GPU_SELECT_VULKAN ? 12u : 0u));     /* else the test proves nothing */
+    glyph_shapes();
 }
 
 static void case_glyphs_soft(void) {
@@ -2214,6 +2250,9 @@ static void case_glyphs(void) {
     case_glyphs_soft();
     glyph_one_call();
     for (m = 0; m < 2; m++) {
+        glyph_shapes_alone(modes[m]);
+    }
+    for (m = 0; m < 2; m++) {
         GpuSelectMode other = modes[m] == GPU_SELECT_VULKAN ? GPU_SELECT_SOFT : GPU_SELECT_VULKAN;
 
         glyph_begin(modes[m]);
@@ -2328,35 +2367,42 @@ static void sampled_stray(u32 every) {
  * (200, 100), left of x = 200, and the sums without the wrap would put it right of x = 200. The call's box must be the first: a
  * wrong pixel of the Vulkan copy at (5, 95), in that box and beside the triangle, is charged to the call (a flat class: its row
  * fails), not left for the frame's end as a pixel outside every compared call. The town replay at shadow:15 ended without a
- * verdict over 346 such pixels. Where the triangle lies is read from the software VRAM here, not from the switch. */
-static void sampled_wrapped(void) {
+ * verdict over 346 such pixels. Where the triangle lies is read from the software VRAM here, not from the switch. With the fix, the left edge is x = 600:
+ * the drawing area starts at 601, so cutting the right vertex to -948 hides the whole polygon. */
+static void sampled_wrapped(int wrap) {
+    int left = wrap ? -500 : -100;
     static u16 was[1024 * 512];
     const u16 *soft = gpu_soft_vram();
     GpuSelectStats st, st0;
     u32 i, drawn = 0, right = 0;
 
     sampled_begin(4);
+    gpu_soft_set_offset_wrap(wrap);
+    if (!wrap) GP0(0xE3000000u | 601u);
     GP0(0xE5000000u | 700u);
     memcpy(was, soft, sizeof(was));
-    sampled_plant(5, 95);
+    sampled_plant(wrap ? 5 : 950, 95);
     gpu_select_stats(&st0);
-    GP0(CMD(0x20, 0x00FF00), XY(400, 10), XY(-500, 10), XY(-500, 100));
+    GP0(CMD(0x20, 0x00FF00), XY(400, 10), XY(left, 10), XY(left, 100));
     for (i = 0; i < 1024u * 512u; i++) {
         if (was[i] != soft[i]) {
             drawn++;
             right += i % 1024u >= 200u;
         }
     }
-    CHECK(drawn > 1000 && right == 0 && was[95u * 1024u + 5u] == soft[95u * 1024u + 5u] && was[95u * 1024u + 190u] != soft[95u * 1024u + 190u]);
+    if (!wrap) {
+        CHECK(drawn > 1000 && right == drawn && was[95u * 1024u + 950u] == soft[95u * 1024u + 950u] &&
+              was[95u * 1024u + 610u] != soft[95u * 1024u + 610u]);
+    } else CHECK(drawn > 1000 && right == 0 && was[95u * 1024u + 5u] == soft[95u * 1024u + 5u] && was[95u * 1024u + 190u] != soft[95u * 1024u + 190u]);
     gpu_select_stats(&st);
     MUST(st.calls_compared == st0.calls_compared + 1 && st.pixels_differing == st0.pixels_differing + 1,
-         "a wrong pixel in the box of a polygon the offset wraps is charged to its call");
+         wrap ? "a wrong pixel in the box of a polygon the offset wraps is charged to its call" : "a wrong pixel in the unwrapped box");
     GP0(0xE5000000u);
     sampled_frames(1);
     gpu_select_stats(&st);
     MUST(st.pixels_stray == 0, "a polygon the offset wraps leaves nothing outside its call's box");
-    printf("gpuselect: wrapped drew %u pixels\n", drawn);
-    sampled_title("wrapped", 4);
+    printf("gpuselect: %s drew %u pixels\n", wrap ? "wrapped" : "unwrapped", drawn);
+    sampled_title(wrap ? "wrapped" : "unwrapped", 4);
     CHECK(gpu_select_report(stdout) == 1);
     to_mode(GPU_SELECT_SOFT, 0);
 }
@@ -2366,7 +2412,9 @@ static void case_sampled(void) {
 
     sampled_stray(4);
     sampled_stray(15);
-    sampled_wrapped();
+    sampled_wrapped(1);
+    sampled_wrapped(0);
+    gpu_soft_set_offset_wrap(1);
     /* the pixel appears in the last compared frame and no frame boundary follows: the report itself asks */
     sampled_begin(4);
     sampled_plant(900, 500);
@@ -2760,6 +2808,57 @@ static void case_cannot(void) {
     equal_vram(reference, "the original renderer after Vulkan could not start");
 }
 
+/* The same two triangles on the original GPU and on Vulkan. Lose the device
+ * after the switch, before any observer can refresh the second picture. */
+static void flicker_loss(int on) {
+    for (int vk = 0; vk <= 1; vk++) {
+        CHECK(pc_option_set(PC_OPT_FIX_FLICKER, on) == 0);
+        gpu_select_reset();
+        if (vk) to_mode(GPU_SELECT_VULKAN, 0);
+        set_env();
+        GP0(0xE5000000u | 700u);
+        GP0(CMD(0x20, 0x00FF00), XY(400, 10), XY(-100, 10), XY(-100, 100));
+        CHECK(pc_option_set(PC_OPT_FIX_FLICKER, !on) == 0);
+        GP0(CMD(0x20, 0x0000FF), XY(400, 110), XY(-100, 110), XY(-100, 200));
+        if (!vk) {
+            memcpy(reference, gpu_soft_vram(), sizeof(reference));
+            CHECK((reference[20 * 1024 + 610] != 0) == on);
+            CHECK((reference[120 * 1024 + 610] != 0) == !on);
+        } else {
+            CHECK(gpu_select_mode() == GPU_SELECT_VULKAN);
+            vkback_inject_failure(LOST);
+            (void)gpu_select_vram();
+            errors_failed("lost Vulkan after flicker change");
+            equal_vram(reference, "journal across flicker change");
+        }
+    }
+}
+
+static void case_flicker(void) {
+    pc_fix_flicker_install();
+    pc_option_start();
+    CHECK(gpu_soft_offset_wrap());
+    to_mode(GPU_SELECT_VULKAN, 0);
+    CHECK(!gpu_soft_offset_wrap());
+    to_mode(GPU_SELECT_SHADOW, 1);
+    CHECK(gpu_soft_offset_wrap());
+    for (int on = 1; on >= 0; on--) {
+        CHECK(pc_option_set(PC_OPT_FIX_FLICKER, on) == 0);
+        to_mode(GPU_SELECT_SOFT, 0);
+        CHECK(gpu_soft_offset_wrap() == !on);
+        to_mode(GPU_SELECT_VULKAN, 0);
+        CHECK(gpu_soft_offset_wrap() == !on);
+        gpu_select_reset();
+        pc_option_pass(1, 0);
+        CHECK(gpu_soft_offset_wrap() == !on);
+        to_mode(GPU_SELECT_SHADOW, 1);
+        CHECK(gpu_soft_offset_wrap() == !on);
+    }
+    to_mode(GPU_SELECT_SOFT, 0);
+    flicker_loss(0);
+    flicker_loss(1);
+}
+
 int main(int argc, char **argv) {
     static const struct {
         const char *name;
@@ -2769,7 +2868,7 @@ int main(int argc, char **argv) {
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
                  {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
-                 {"rects", case_rects}};
+                 {"rects", case_rects}, {"flicker", case_flicker}};
     size_t i;
 
     if (argc == 4 && (strcmp(argv[1], "streams") == 0 || strcmp(argv[1], "cuts") == 0)) {
@@ -2786,6 +2885,6 @@ int main(int argc, char **argv) {
         }
     }
     printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
-           "glyphs-soft|late|sampled|errors|rects|streams FIRST COUNT|cuts FIRST COUNT\n");
+           "glyphs-soft|late|sampled|errors|rects|flicker|streams FIRST COUNT|cuts FIRST COUNT\n");
     return 2;
 }

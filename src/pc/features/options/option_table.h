@@ -19,6 +19,9 @@ typedef enum {
     PC_OPT_MOUSE_SENSITIVITY,
     PC_OPT_STICK_SENSITIVITY,
     PC_OPT_INVERT_STICK,
+    PC_OPT_CROSSHAIR_COLOR,
+    PC_OPT_CROSSHAIR_SIZE,
+    PC_OPT_CROSSHAIR_OPACITY,
     PC_OPT_BUTTON_PICTURES,
     PC_OPT_BINDINGS,
     PC_OPT_DISPLAY,
@@ -100,6 +103,8 @@ const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
 /* The row's default. A PC_OPTION_FOLLOWS row has the one of the renderer in force, for as long as nobody chose a value. */
 int pc_option_default(PcOptionId id);
+/* The active renderer can differ from the configured one (startup override or fallback). */
+void pc_option_active_renderer(int high);
 /* The row with this key, or -1. */
 int pc_option_find(const char *key);
 /* 1 when [options] holds the row's value. */

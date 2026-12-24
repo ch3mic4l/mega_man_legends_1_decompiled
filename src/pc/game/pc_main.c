@@ -201,10 +201,12 @@
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
 #include "../features/skip/skip.h"
+#include "../features/skip/skip_prompt.h"
 #include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
+#include "../features/aim/crosshair.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
 #include "../features/options/bindings.h"
@@ -347,6 +349,7 @@ static void on_skip_option(int before, int now) {
     } else if (now) {
         started = 1;
         pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
+        pc_skip_prompt_start();
     }
 }
 
@@ -736,7 +739,7 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static void on_feature_pass(const PcPassEvent *ev) {
-    (void)ev;
+    pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
 }
@@ -778,6 +781,8 @@ static void on_aim_pass(void) {
     pc_input_settings(&look);
     poll_input_owner();
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
+    pc_frontend_sight_pass();   /* before the capture: it hands the window the marks of the passes before */
+    pc_crosshair_capture();
     pc_input_pass();
 }
 
@@ -787,6 +792,7 @@ static void change_scheme(int before, int now) {
     pc_bindings_refresh();
     pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
+    pc_crosshair_clear();
     input_latched = now;
     if (now) {
         pc_hooks_set_aim(&aim_hooks);
@@ -1731,7 +1737,7 @@ int main(int argc, char **argv) {
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
-    if (fe_opts.scale != 0 && !fe_opts.window) {
+    if (fe_opts.scale != 0 && !fe_opts.window && !pc_render_scale_headless()) {
         return usage("--scale needs --window");
     }
     if (fe_opts.nlate > 0 && !fe_opts.window) {
@@ -1754,8 +1760,8 @@ int main(int argc, char **argv) {
     if (have_jev && fe_opts.window && !jev.record) {
         return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask), except --jev-record");
     }
-    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record) {
-        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), or --jev-record");
+    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record && !pc_render_scale_dump_shown()) {
+        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), --jev-record or --dump-shown");
     }
     if (pad_phase_trace != NULL) {
         if (fe_opts.window) {

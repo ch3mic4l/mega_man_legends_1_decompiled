@@ -1,0 +1,22 @@
+# The third set of moments of `make pc-vk-scaleplay` (tools/pc/scale_play.py --moments THIS --press-file config/pc_scale_play_screens.press;
+# m7-scaletip20a; docs/design-2.0/scale-play.md, "Tests"): the map, the options page of the START screen, and the save screen at the
+# support car. The first two come in one run from power-on; the save screen after Continue from a card parked by the car, walking
+# config/pc_play_savepoint.press (the route of the release entry support-save2), whose save goes to a scratch copy of the card.
+# Moments only, picked from strips of pictures of the two routes; no game data.
+moments:
+  - {name: map,             spec: "pass:3600", what: "the map of the first ruin after the walk through it (SELECT)"}
+  - {name: options,         spec: "pass:4120", what: "the options page of the START screen, the hand on Turn"}
+  - {name: options-changed, spec: "pass:4280", what: "the same page with Free Look changed"}
+  - {name: save-talk,       spec: "cd:13+1900", card: support-car, what: "at the support car: Data's question with the choice Energy Charge / Save / Tell me / Nothing"}
+  - {name: save-files,      spec: "cd:13+3200", card: support-car, what: "the save screen: memory card 1 and its list of five files over the scene"}
+  - {name: save-done,       spec: "cd:13+4100", card: support-car, what: "the save screen after the write: the second file's name and time, Save complete"}
+cards:
+  support-car:
+    what: "the City Gate walk saved beside the support car, which waits in stage 3, area 1 (config/pc_play_savepoint.press names this card)"
+    press_file: config/pc_play_citygate.press
+    save_at: "pass:26716"
+    entry: 1
+    pos: "-3306,-1,1664,1024"
+    car: "3,1"
+    press: []
+    run_press_file: config/pc_play_savepoint.press

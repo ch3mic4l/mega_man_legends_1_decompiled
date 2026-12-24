@@ -367,7 +367,7 @@ def check_keys(game, folder):
     assert "Press the new mouse button." in run.texts("listenmouse")
     assert run.cell("mouse", "Cross", 1).startswith("Middle") and run.saved("mouse", "mouse", "cross") == "middle", run.files["mouse"]
     h = run.at("held")
-    assert (h["sub"], h["page"], h["row"], h["title"]) == ("0", "1", "5", "6") and "Key bindings" in run.texts("held"), \
+    assert (h["sub"], h["page"], h["row"], h["title"]) == ("0", "1", "8", "6") and "Key bindings" in run.texts("held"), \
         f"Triangle, held as the page closed, closed the Options screen too: {h}"
     assert run.at("let")["late"] == "0000" and run.at("title")["title"] == "4"
     run.nothing_reached_the_game("open", "mouse", "let")
@@ -408,7 +408,7 @@ def check_ok_key(game, folder):
     question(run, "askreset", "No")
     assert idle(run, "noreset") and run.cell("noreset", "OK", 0) == "J", f"OK on No reset the rows: {run.table('noreset')}"
     b = run.at("back")
-    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
+    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "8"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
     assert run.at("after")["sub"] == "0", "OK's key, held on Back, opened the page again"
     assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
     c, p0, p1 = run.at("closed"), run.at("pic0"), run.at("pic1")
@@ -432,7 +432,7 @@ def check_ok_pad(game, folder):
     question(run, "ask", "No")
     assert idle(run, "kept") and (run.cell("kept", "R3", 2), run.cell("kept", "OK", 2)) == (run.cell("cell", "R3", 2), "Guide"), f"OK did not answer No: {run.table('kept')}"
     b = run.at("back")
-    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
+    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "8"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
     assert run.at("after")["sub"] == "0", "OK's controller button, held on Back, opened the page again"
     assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
     run.nothing_reached_the_game("bound", "kept", "reopened")
@@ -453,7 +453,7 @@ def check_ok_mouse(game, folder, scheme="1.0"):
     question(run, "askreset", "No")
     assert idle(run, "noreset") and run.cell("noreset", "OK", 1) == run.cell("bound", "OK", 1), f"OK did not answer No: {run.table('noreset')}"
     b = run.at("back")
-    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
+    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "8"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
     assert run.at("after")["sub"] == "0", "OK's mouse button, held on Back, opened the page again"
     assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
     run.nothing_reached_the_game("bound", "noreset", "reopened")
@@ -524,7 +524,7 @@ def check_way_out(game, home, name, ini=None):
     run = played(game, home, name, script)
     assert run.at("options")["title"] == "6", f"{name}: Start, Down and Cross did not open Options"
     if turn:
-        assert (run.at("row")["page"], run.at("row")["row"]) == ("1", "5"), f"{name}: the row Key bindings was not reached: {run.at('row')['page']} {run.at('row')['row']}"
+        assert (run.at("row")["page"], run.at("row")["row"]) == ("1", "8"), f"{name}: the row Key bindings was not reached: {run.at('row')['page']} {run.at('row')['row']}"
         assert run.at("open")["sub"] == "1", f"{name}: Cross did not open the page"
         assert run.at("left")["sub"] == "0", f"{name}: Triangle did not leave the page"
     assert run.at("title")["title"] == "4" and run.live.code == 0, f"{name}: Triangle did not leave Options"
@@ -543,7 +543,7 @@ def test_keys_and_the_mouse_on_the_title_then_the_same_page_after_a_restart(game
     for section, key, usual in (("keyboard", "cross", "Z"), ("keyboard", "circle", "X"), ("keyboard", "r1", "W"), ("mouse", "cross", "none")):
         assert normal(run.saved("reset", section, key), usual), run.files["reset"]
     b = run.at("back")
-    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5") and run.at("after")["sub"] == "0", f"Cross, held on Back, opened the page again: {b}"
+    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "8") and run.at("after")["sub"] == "0", f"Cross, held on Back, opened the page again: {b}"
     run.nothing_reached_the_game("defaults", "after")
     assert run.live.code == 0 and run.at("title")["title"] == "4"
 
@@ -584,7 +584,7 @@ def check_start(game, folder):
     assert run.cell("up", "Up", 0) == "I" and run.saved("up", "keyboard", "up") == "I", run.files.get("up")
     assert run.cell("fire", "Square", 1).startswith("Right") and run.saved("fire", "mouse", "square") == "right", run.files.get("fire")
     h = run.at("held")
-    assert (h["sub"], h["page"], h["row"], h["main"]) == ("0", "1", "5", "4") and "Key bindings" in run.texts("held"), \
+    assert (h["sub"], h["page"], h["row"], h["main"]) == ("0", "1", "8", "4") and "Key bindings" in run.texts("held"), \
         f"Triangle, held as the page closed, closed the Options screen too: {h}"
     assert run.at("let")["late"] == "0000"
     run.nothing_reached_the_game("still", "fire", "let")

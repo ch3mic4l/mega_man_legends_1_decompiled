@@ -1,6 +1,7 @@
 /* Driver of tests/test_options_menu.py: the real page model over the real option table and a made-up font. Arguments are steps: `BUTTON` or
  * `BUTTON*N` (held for N passes, then let go), `open`, `draw`; `set:KEY=VALUE` is in force from the start, wherever it stands. Each button step prints every sound it made, then the state. */
 #include "../src/pc/features/options/options_menu.h"
+#include "../src/pc/features/aim/crosshair.h"
 #include "pad.h"
 
 #include <stdio.h>
@@ -67,6 +68,105 @@ static void draw(void) {
     }
 }
 
+/* Composite over transparent black. Report every pixel including the empty border. */
+static void pixels(void) {
+    PcOverlay list;
+    PcOverlayRect shown = {0, 0, 320, 240};
+    u8 canvas[25][25][4] = {0}, image[25 * 25 * 4];
+
+    pc_overlay_clear(&list, NULL);
+    pc_crosshair_mark(&list, (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0});
+    for (int i = 0; i < list.count; i++) {
+        PcOverlayRect rect;
+        pc_overlay_item_rect(&list.item[i], &shown, &rect);
+        if (rect.x < 147 || rect.y < 107 || rect.x + rect.w > 172 || rect.y + rect.h > 132) exit(3);
+        pc_overlay_item_draw(&list.item[i].look, 240, rect.w, rect.h, image);
+        for (int y = 0; y < rect.h; y++) {
+            for (int x = 0; x < rect.w; x++) {
+                u8 *src = image + 4 * (y * rect.w + x);
+                u8 *dst = canvas[rect.y + y - 107][rect.x + x - 147];
+                for (int c = 0; c < 4; c++) dst[c] = src[c] + (dst[c] * (255 - src[3]) + 127) / 255;
+            }
+        }
+    }
+    printf("pixels ");
+    for (size_t i = 0; i < sizeof(canvas); i++) printf("%02x", ((u8 *)canvas)[i]);
+    puts("");
+}
+
+/* Compare actual positioned pixels. Keep an empty margin around the largest sight (207 at 2160). */
+static void shape(int height, int width, int size, int alpha, u8 *canvas) {
+    PcOverlay list;
+    PcOverlayRect shown = {0, 0, width, height};
+    static u8 image[211 * 211 * 4];
+    int ink = 0, edge = 0;
+
+    memset(canvas, 0, 211 * 211);
+    pc_overlay_clear(&list, NULL);
+    pc_overlay_cross(&list, (PcOverlayPlace){PC_OVERLAY_CENTRE, 0, 0}, size, (PcOverlayColor){255, 255, 255, alpha});
+    if (list.count != (alpha == 255 ? 4 : 1)) exit(4);
+    for (int i = 0; i < list.count; i++) {
+        PcOverlayRect r;
+        pc_overlay_item_rect(&list.item[i], &shown, &r);
+        r.x += 105 - width / 2;
+        r.y += 105 - height / 2;
+        if (r.x < 0 || r.y < 0 || r.x + r.w > 211 || r.y + r.h > 211) exit(5);
+        pc_overlay_item_draw(&list.item[i].look, height, r.w, r.h, image);
+        for (int y = 0; y < r.h; y++) {
+            for (int x = 0; x < r.w; x++) {
+                const u8 *pixel = image + 4 * (y * r.w + x);
+                if (!pixel[3]) continue;
+                if (pixel[3] != alpha) exit(6);
+                canvas[(r.y + y) * 211 + r.x + x] = pixel[0] ? 2 : 1;
+            }
+        }
+    }
+    for (int i = 0; i < 211 * 211; i++) {
+        ink += canvas[i] == 2;
+        edge += canvas[i] == 1;
+    }
+    if (!ink || !edge) exit(7);
+}
+
+/* A 20 by 10 box, inset 12 and 6 pixels from each anchor on a translated picture. */
+static void anchors(void) {
+    const PcOverlayRect shown = {7, 9, 320, 240};
+    const int expected[][2] = {{19, 15}, {295, 15}, {19, 233}, {295, 233}, {169, 130}};
+    for (int i = 0; i < 5; i++) {
+        PcOverlay list;
+        PcOverlayRect r;
+        pc_overlay_clear(&list, NULL);
+        if (pc_overlay_box(&list, (PcOverlayPlace){i, 12.0f / 240, 6.0f / 240},
+                           20.0f / 240, 10.0f / 240, 0, (PcOverlayColor){255, 255, 255, 255}) < 0) exit(9);
+        pc_overlay_item_rect(&list.item[0], &shown, &r);
+        if (r.x != expected[i][0] || r.y != expected[i][1]) {
+            fprintf(stderr, "anchor %d at %d,%d, expected %d,%d\n", i, r.x, r.y, expected[i][0], expected[i][1]);
+            exit(9);
+        }
+    }
+    puts("anchors 5");
+}
+
+static void shapes(int height) {
+    static u8 opaque[211 * 211], faded[211 * 211];
+    for (int width = height; width <= height + 1; width++) {
+        for (int size = 1; size <= 10; size++) {
+            shape(height, width, size, 255, opaque);
+            for (int percent = 90; percent >= 10; percent -= 10) {
+                shape(height, width, size, (percent * 255 + 50) / 100, faded);
+                for (int i = 0; i < 211 * 211; i++) {
+                    if (opaque[i] != faded[i]) {
+                        fprintf(stderr, "height %d width %d size %d opacity %d pixel %d,%d: %d vs %d\n",
+                                height, width, size, percent, i % 211 - 105, i / 211 - 105, opaque[i], faded[i]);
+                        exit(8);
+                    }
+                }
+            }
+        }
+    }
+    printf("shapes %d\n", height);
+}
+
 int main(int argc, char **argv) {
     char err[256];
 
@@ -82,6 +182,12 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "open") == 0) {
             pc_options_menu_open();
             state();
+        } else if (strcmp(argv[i], "pixels") == 0) {
+            pixels();
+        } else if (strcmp(argv[i], "anchors") == 0) {
+            anchors();
+        } else if (strncmp(argv[i], "shapes:", 7) == 0) {
+            shapes(atoi(argv[i] + 7));
         } else if (strcmp(argv[i], "draw") == 0) {
             draw();
         } else {
