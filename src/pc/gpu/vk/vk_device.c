@@ -358,6 +358,13 @@ int vkdev_memory_type(const VkDev *dev, u32 type_bits, VkMemoryPropertyFlags fla
     return -1;
 }
 
+VkMemoryPropertyFlags vkdev_mapped_flags(const VkDev *dev, u32 type_bits, int read) {
+    const VkMemoryPropertyFlags mapped = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    const VkMemoryPropertyFlags cached = mapped | VK_MEMORY_PROPERTY_HOST_CACHED_BIT;
+
+    return read && vkdev_memory_type(dev, type_bits, cached) >= 0 ? cached : mapped;
+}
+
 #else /* !MML_VK */
 typedef int vk_device_not_built;    /* ISO C wants a declaration in every translation unit */
 #endif
