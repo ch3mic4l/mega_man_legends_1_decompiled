@@ -412,7 +412,7 @@ def check_ok_key(game, folder):
     assert run.at("after")["sub"] == "0", "OK's key, held on Back, opened the page again"
     assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
     c, p0, p1 = run.at("closed"), run.at("pic0"), run.at("pic1")
-    assert (c["sub"], p0["row"], p1["row"], p1["sub"]) == ("0", "4", "4", "0"), (c["sub"], p0["row"], p1["row"])
+    assert (c["sub"], p0["row"], p1["row"], p1["sub"]) == ("0", "7", "7", "0"), (c["sub"], p0["row"], p1["row"])
     assert run.texts("pic0") != run.texts("pic1"), f"OK on the row above (Button pictures) changed nothing: {run.texts('pic1')}"
     assert (run.at("title")["title"], run.at("jtitle")["title"]) == ("4", "4"), "OK's own key chose an entry of the game's own menu"
     run.nothing_reached_the_game("bound", "listen", "swapped", "noreset", "reopened")
