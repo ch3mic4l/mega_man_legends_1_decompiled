@@ -84,6 +84,13 @@ static VKAPI_ATTR VkResult VKAPI_CALL allocateTracked(VkDevice d, const VkMemory
     if (r == VK_SUCCESS) {
         REQUIRE(live.emplace(*out, i->allocationSize).second);
         bytes += i->allocationSize;
+        // Fresh Vulkan memory has unspecified contents. Give both CPU runs
+        // the same initial bytes, without clearing anything between frames.
+        auto unmap = reinterpret_cast<PFN_vkUnmapMemory>(resolveReal(d, "vkUnmapMemory"));
+        void *addr = nullptr;
+        REQUIRE(unmap && vkMapMemory(d, *out, 0, VK_WHOLE_SIZE, 0, &addr) == VK_SUCCESS);
+        memset(addr, 0, i->allocationSize);
+        unmap(d, *out);
     }
     return r;
 }
