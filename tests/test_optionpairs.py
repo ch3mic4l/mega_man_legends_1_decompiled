@@ -1246,8 +1246,44 @@ def test_text_that_is_mashed_through_ends_the_same():
     assert said(talk(100), talk(9999)) == ["GAP: without the option the question never came"]
 
 
+def test_all_that_a_row_is_compared_with_is_started_before_it_is_judged():
+    """`judge` waits for each run it asks for: one that is not started yet runs alone, on one CPU of eight (the single rows did: 2 h for a row)."""
+    runs = {"none": made(), "draw": made(pictures="p1"), "time": made(vblank=5), "draw_time": made(vblank=5, pictures="p1")}
+    row, singles, started, asked = {"g.draw": "on", "g.time": "on"}, [{"g.draw": "on"}, {"g.time": "on"}, {"g.play": "on"}], [], []
+
+    class Seen(Runs):
+        def start(self, row, name, again=False, less=None):
+            started.append((op.show(row), name))
+
+        def get(self, row, name, again=False, less=None):
+            asked.append((op.show(row), name))
+            return super().get(row, name)
+
+    runner = Seen(**runs)
+    runner.routes = {"r": ROUTES["r"], "s": ROUTES["r"]}
+    op.ahead(runner, CHECKS, row, ["r", "s"], singles, free)
+    assert op.judge(runner, CHECKS, WAITS, row, ["r", "s"], singles, free) == []
+    assert set(asked) - set(started) == {(op.show(row), n) for n in "rs"}       # the row itself: main starts it
+    assert {(op.show(s), n) for s in ({}, *singles[:2]) for n in "rs"} <= set(started) and ("g.play=on", "r") not in started
+
+
+@pytest.mark.parametrize("found", [[("r", "x")], [("all", "x"), ("r", "y")]])
+def test_what_was_found_stands_in_the_log_before_the_search(tmp_path, monkeypatch, capsys, found):
+    """The search is long: a job stopped in it has said what is wrong."""
+    seen = []
+    monkeypatch.setattr(op, "judge", lambda runner, checks, waits, row, names, singles, ask: found if len(row) > 1 else [])
+    monkeypatch.setattr(op, "shortest", lambda runner, checks, waits, row, names, singles, ask: seen.append((names, capsys.readouterr().out)) or (row, []))
+    assert command(tmp_path, monkeypatch, capsys, "", [], kinds=THREE)[0] == 1
+    assert [names for names, _ in seen] == [["r"]] and all(f"      {n}: {f}\n" in seen[0][1] for n, f in found)
+
+
+def test_the_shortest_set_is_looked_for_where_the_row_fails():
+    assert op.failing([("s", "x"), ("s", "y")], ["r", "s"]) == ["s"] and op.failing([("s", "x"), ("all", "y")], ["r", "s"]) == ["r", "s"]
+
+
 def test_the_shortest_set(monkeypatch):
     bad = {"g.b": "y", "g.c": "on"}
+    monkeypatch.setattr(op, "ahead", lambda *a: None)
     monkeypatch.setattr(op, "judge", lambda runner, checks, waits, row, names, singles, ask: [("r", "x")] if bad.items() <= row.items() else [])
     assert op.shortest(None, {}, {}, {**bad, "g.a": "on"}, ["r"], [], ask)[0] == bad
     monkeypatch.setattr(op, "judge", lambda *a: [])

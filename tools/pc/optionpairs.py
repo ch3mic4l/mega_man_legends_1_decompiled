@@ -835,7 +835,12 @@ def played(runner, checks, waits, row, plain, name, run, ask):
     return out
 
 
-def ahead(runner, checks, row, names, ask):
+def smaller(row, singles):
+    """The rows whose dropped sound this one may reach: the defaults and each of its own options alone."""
+    return [{}, *(s for s in singles if s.items() < row.items())] if row else []
+
+
+def ahead(runner, checks, row, names, singles, ask):
     """Start the runs that judging this row will ask for, so that they run side by side; what is not started here `judge` starts itself."""
     of = {kind: {k for k in row if checks[k]["kind"] == kind} for kind in KINDS}
     try:
@@ -843,7 +848,7 @@ def ahead(runner, checks, row, names, ask):
         rests = [plain, *([without(row, of["draws only"] | of["changes time"], ask)] if of["changes time"] else []), *(drop(plain, k, ask) for k in of["changes play"])]
         firsts = [drop(row, k, ask) for k in row if k not in of["changes play"]]        # one route is mostly enough to see a difference
         for name in names:
-            for rest in rests + (firsts if name == names[0] else []):
+            for rest in rests + smaller(row, singles) + (firsts if name == names[0] else []):
                 runner.start(rest, name)
             for use in (checks[k]["used"][name] for k in used_on(checks, row, name)):
                 if "twin" in use:
@@ -867,7 +872,7 @@ def judge(runner, checks, waits, row, names, singles, ask):
     for rest, gone in ((plain, of["draws only"]), (base, of["draws only"] | of["changes time"])):
         if gone & set(rest):
             out.append(("all", f"GAP: {', '.join(sorted(gone & set(rest)))} cannot be taken out, another option needs it, so it is not compared"))
-    allowed = [{}, *(s for s in singles if s.items() < row.items())] if row else []
+    allowed = smaller(row, singles)
     for name in names:
         run = runner.get(row, name)
         found = wrong_with(run)
@@ -928,8 +933,14 @@ def judge_alone(runner, checks, row, names):
     return out
 
 
+def failing(found, names):
+    """The routes a row failed on; a finding of no route ("all") needs each of them."""
+    where = {route for route, _ in found}
+    return names if "all" in where else [n for n in names if n in where]
+
+
 def shortest(runner, checks, waits, row, names, singles, ask):
-    """The smallest part of a failing row that fails too, and its findings."""
+    """The smallest part of a failing row that fails too on these routes, and its findings."""
     tried = 0
     for size in range(1, len(row)):
         for part in itertools.combinations(sorted(row.items()), size):
@@ -939,6 +950,7 @@ def shortest(runner, checks, waits, row, names, singles, ask):
             tried += 1
             if tried > SHRINK:
                 return None, []
+            ahead(runner, checks, part, names, singles, ask)
             found = [f for f in judge(runner, checks, waits, part, names, singles, ask) if "nothing shows" not in f[1]]
             if found:
                 return part, found
@@ -1083,7 +1095,7 @@ def main(argv=None):
         for row in rows:
             runner.start(row, name)
     for row in rows if not a.runs_only else []:
-        ahead(runner, checks, row, names, ask)
+        ahead(runner, checks, row, names, singles, ask)
     failed, table = 0, []
     for name in names if not a.runs_only else []:
         (one, bad), (two, worse) = compared(runner, {}, name), compared(runner, {}, name, again=True)
@@ -1104,12 +1116,12 @@ def main(argv=None):
         table.append({"row": row, "kind": kind, "seconds": round(took), "dropped": drops, "found": found})
         print(f"optionpairs: {'FAIL' if found else 'ok  '} {show(row)} | {kind} | dropped {drops} | {took:.0f} s", flush=True)
         for name, f in found:
-            print(f"optionpairs:      {name}: {f}")
+            print(f"optionpairs:      {name}: {f}", flush=True)       # the search below is long
         if found:
             failed += 1
             if len(row) > 1 and not a.runs_only:
                 try:
-                    part, why = shortest(runner, checks, waits, row, names, singles, ask)
+                    part, why = shortest(runner, checks, waits, row, failing(found, names), singles, ask)
                 except (SetupError, subprocess.SubprocessError) as e:
                     part, why = row, [("all", f"GAP: no smaller set was judged: {e}")]
                 print(f"optionpairs:      shortest set that fails: {show(part) if part is not None else f'not found in {SHRINK} tries'}")
