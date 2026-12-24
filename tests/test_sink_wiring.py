@@ -68,7 +68,9 @@ def test_the_drawing_nobody_sees_is_one_flag_and_one_rule():
     """The flag is set by the switch alone, and both GPUs ask the same function: no second list of what is left out."""
     select, soft, vk = (text("src/pc/gpu/" + f) for f in ("gpu_select.c", "gpu_soft.c", "vk/gpu_vk.c"))
     assert "gpu_soft_set_unseen(s.unseen && s.mode != GPU_SELECT_SHADOW);" in body(select, "static void unseen_place(void) {")
-    assert select.count("gpu_soft_set_unseen(") == 2 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
+    assert select.count("gpu_soft_set_unseen(") == 3 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
+    replay = body(select, "static void redraw_vulkan(void *user,")
+    assert replay.index("if (entry) gpu_soft_set_unseen(entry->unseen);") < replay.index("vk_feed(") < replay.index("if (entry) unseen_place();")
     assert soft.count("unseen && area_x2 < 320") == 1 and "return gpu_soft_unseen_at(g.area_x2);" in body(soft, "static int draws_unseen(void) {")
     assert vk.count("gpu_soft_unseen_at(g.area_x2)") == 2 and vk.count("unseen_at(") == 2
 
