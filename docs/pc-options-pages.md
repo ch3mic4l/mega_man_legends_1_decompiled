@@ -86,10 +86,19 @@ the row again.
   ones that are not compared too: the whole table as it was, and a sentence that this edit and this table call for (`called_for`: the row
   a sentence names must be the one that would lose its last input, by the edited cell, the input put there and what the row has besides).
   What the tables call an input is read from the tables of allowed edits; an input no such table shows is a fault, not a pass.
+* **Not kept: a key that turns the Options pages.** L2 and R2 alone turn the pages (`options_menu.c`), and the page lets a player clear the
+  key of both. On the page nothing is lost by that (Reset all is a line of it, and Yes is answered by Up or Down), but once the page is
+  left, a player without a controller no longer comes to Controls, where the row Key bindings is: the settings file must be edited
+  (`[keyboard]`, the lines `l2` and `r2`), or a controller plugged in. The General page is the game's own and takes Up, Down, Cross,
+  Triangle and Start itself, so no button the model keeps is free to turn a page: closing this needs a rule of the model (L2 or R2 keeps
+  a key or a mouse button that is not the right click the two share). `test_the_page_is_reached_again_after_l2_and_r2_lost_their_keys`
+  is the wanted rule, marked as an expected failure until then (m7-bindpage20afix2).
 * **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
   changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
 
 Tests: `tests/test_bindings_page.py` plays it with `tests/pc_options_live.c`, the player at the keyboard, the mouse and a gamepad (SDL events
 through the program's own event loop), on both menus: OK with a key and with a controller button of its own among the cases, a new input
 held from its binding until the game plays again (a repeating key, a controller button), and after random presses a second run that leaves
-the page and the screen with the inputs the settings file then has. `tests/test_options_menu.py` has the row without its page.
+the page and the screen with the inputs the settings file then has; and for every set of cells the page lets a player clear (alone,
+together, after random clears and swaps), a player who presses only inputs that are still bound answers Yes to a swap and to Reset all
+and leaves (keyboard, controller, mouse, the controller unplugged in the question). `tests/test_options_menu.py` has the row without its page.
