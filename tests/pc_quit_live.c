@@ -19,10 +19,11 @@ int __wrap_pc_video_pump(PcVideo *v) {
         release();
         snprintf(shot, sizeof(shot), "question%d", index);
     }
-    if (tick == 3) key(SDL_SCANCODE_RIGHT, true);
+    SDL_Scancode right = answer == 'm' ? SDL_SCANCODE_D : SDL_SCANCODE_RIGHT;
+    if (tick == 3) key(right, true);
     if (tick == 4) {
         if (!strstr(overlay, "> Yes|")) exit(23);
-        key(SDL_SCANCODE_RIGHT, false);
+        key(right, false);
     }
     if (answer == 'n') {
         if (tick == 5) key(SDL_SCANCODE_LEFT, true);
