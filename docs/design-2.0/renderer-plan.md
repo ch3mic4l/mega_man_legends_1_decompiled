@@ -363,8 +363,8 @@ dithering, under a texture window or as a line: lines, rectangles, fills, copies
 exact; a Gouraud or textured polygon pixel by pixel, then by its share (15 or 30 permille of the touched pixels plus 8).
 A differing pixel of such a polygon must be covered by it and be near: the mask bit equal, a Gouraud colour within one
 5-bit step, a texture's colour that of a texel at most the polygon's step away (the software GPU draws the command again,
-in its own VRAM and state, both put back, with the texture coordinates moved: the texel-distance test, run live only for
-calls that differ). A pixel that is not near is far, and one far pixel fails its row: a wrong mask bit, an arbitrary
+in its own VRAM and state, both put back, with every pixel's texel moved, `gpu_soft_set_texel_move`: the texel-distance
+test, run live only for calls that differ). A pixel that is not near is far, and one far pixel fails its row: a wrong mask bit, an arbitrary
 colour, a pixel beside the polygon.
 
 What the comparison cannot judge is never called fine. It is counted, printed as `not judged`, and the run then ends
@@ -494,7 +494,7 @@ and the scissor keeps the pixels to the drawing area as before. Nothing else in 
 The direct test is `pc_vkprim --wrapped` in `make pc-vk-test` (`tests/vk_prim.c`): the two game polygons' vertices (a
 triangle and a quad with a vertex at y = 1023 under the offset 256) in both windings, the same with the vertex at 767
 (the sum 1023, the last that does not wrap) and 768 (the first that does), the same on the x axis, flat white on black
-so that every pixel is exact; a hunt of 200 random triangles and quads a scale and offset rule; and the two game
+so that every pixel is exact; a hunt of 200 random triangles and quads a scale and offset rule; and the game's
 commands word for word with a texture, through the harness's judge. Three sides must agree on every pixel: the software
 GPU, the Vulkan GPU's native VRAM, and an oracle written in the test from the rule alone; at scale N the large picture
 is judged by the scale's own rule, the same edge rule on the vertices times N. The hunt counts the polygons that have a
@@ -503,6 +503,24 @@ the device takes only the 2048 square (scale 8 on a device whose largest viewpor
 which only "Fix flicker" on can make, may still be clipped by the driver; the game's options offer scales up to 4.
 The scene `cardon-ground` (`config/pc_shadow_scenes.yaml`) is `cardon-line` cut at pass 5200 (the shadow run's frame 5001; a cut at pass 5000 ends at frame 4801, before the frames 4895 and 4899): the passes with these
 polygons, for both states of "Fix flicker".
+
+**The last far pixel was the judge's (m7-shadowscope20afix1).** With the viewport repaired the scene kept one far pixel
+of the 26: a 24h triangle of frame 4897 (vertices (209, 800), (287, -769), (231, 1000) after the wrap; u 255 at all
+three, v 0, 31, 16), at (248, 457). There the exact v is 20.986. The Vulkan GPU takes texel 20. The software GPU's R9
+steps v down the left edge by a truncated 16.16 slope, once a row, and after 1,226 rows of this wrapped polygon (the
+PS1's size limit allows 511) it stands 0.016 too high: 21.0015, texel 21. One texel apart is what the tolerance allows
+("Tolerance", textured polygons). The judge tried it by drawing the command with its texture coordinates moved by one,
+and a coordinate at 0 cannot go to -1: v 0, 31, 16 became 0, 30, 15, a stretched texture and not a moved one, and R9 on
+it gives 19.994, texel 19. So neither move gave texel 20 and the pixel was far. The judge (`gpu_select.c`, `judge`) and
+the reference test (`gpuvk/vkcmp.c`, `far_pixels`) now ask the software GPU for the texel (du, dv) away at every pixel
+(`gpu_soft_set_texel_move`, for these two callers only: the game never sets it), each coordinate kept inside 0..255, so
+a texel past the end of the range is no neighbour and nothing wraps to the other side. For a polygon whose coordinates
+all can move, that is the same picture word for word as moving them (R9's edge and row steps do not depend on a common
+offset). `pc_vkprim --wrapped` holds the triangle of frame 4897 word for word (red before this change: 1 far), the
+device's own cases (texels moved against vertices moved; u 255 or v 0 everywhere moved outward is the picture as it
+came) and two more planted faults: `texel2` (the Vulkan side takes a texel two rows away where the step is one: far) and
+`move` (the software GPU moves two rows more than asked: every case of the device fails). The hunt takes another seed
+with `VKPRIM_HUNT_SEED=HEX` (eight hex digits, not 0; anything else is refused with exit 2).
 
 **A feature is judged only by its own pixels (m7-shadowscope20afix1, review finding 2).** `call_span` books a command's
 features (dithering, the semi-transparency mode, the mask bits, a texture window) as judged only when the command's own
@@ -563,7 +581,7 @@ Every row of the table (one GP0 code) is judged by itself.
 |---|---|---|
 | Exact: fills, uploads, lines, VRAM copies, flat untextured polygons, every rectangle; opaque, semi-transparent or under the mask test | 0 pixels | Lines use integer arithmetic and copies preserve words subject to mask settings. For other exact draws, coverage follows the same top-left rule at pixel centres, and colours, texels and the four blends are computed in integers. A difference here is a bug |
 | Gouraud polygons without a texture | every differing pixel near: the mask bit equal, each 5-bit channel at most 1 step away; at most 15 permille of the row's touched pixels, plus 8 pixels | `gpu_soft` interpolates in fixed point with the rounding fitted to PCSX-Redux (its rules R9, R10); a GPU interpolates in floating point with barycentric weights. The two agree except where a value falls on a rounding boundary, and there by one step. Measured: at most 6.67 permille (a game capture), 2.01 in the synthetic scenes |
-| Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when every texture coordinate of the command is moved by -1, 0 or +1 (the texel-distance test: the command is drawn again eight times; a coordinate at 0 or 255 stays there); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
+| Textured polygons, one colour | every differing pixel near: equal to the pixel the software renderer draws when the texel of every pixel is moved by -1, 0 or +1 in u and in v (the texel-distance test: the command is drawn again eight times with `gpu_soft_set_texel_move`; a pixel's coordinate at 0 or 255 stays there; until m7-shadowscope20afix1 the command's own coordinates were moved, which stretches the texture when one of them is at 0 or 255); at most 30 permille, plus 8 pixels | the texture coordinate falls on the other side of a texel boundary: the pixel takes the neighbour texel, whose colour may be anything (step 31 is normal here, and so is a different mask bit). Measured: at most 13.63 permille |
 | Textured Gouraud polygons | the same test, the colour within 1 step of such a pixel; at most 30 permille, plus 8 pixels | both effects together. Measured: at most 7.53 permille |
 | Steep textured polygons | judged like the others, with a larger move (m7-vkcore20afix1): the texel-distance test moves u by up to S_u and v by up to S_v whole texels, where S is 1 while that coordinate runs at most 64 texels per pixel (in x and in y, from the polygon's vertices), one more texel per further 64 texels per pixel, and never more than 64 (a quarter of a coordinate's range). Their differing pixels also have their own column, as information, and count in the row's share | one rule for every polygon: the two renderers may take their sample 1/64 of a pixel apart, and at least one texel is allowed. Where the texture runs faster than 64 texels per pixel that difference of position is more than one texel, so the step follows the polygon's own rate. Only synthetic scenes have such polygons (41 differing pixels, 0 far): thin triangles whose texture runs 700 to 4,400 texels per pixel; with a ceiling of 4 texels 12 of those pixels were far, with 64 none. No polygon of the two game captures is steep |
 | Outside the primitive, mask bit | a differing pixel the polygon does not cover is far in every interpolated class, whatever its colour (the coverage test: the software renderer draws the polygon's outline twice more, flat and opaque, in black and in white, without the mask test; the pixels the two pictures differ in are the covered ones). A wrong mask bit is far unless a texel within the step has that bit | neither is interpolation rounding |
