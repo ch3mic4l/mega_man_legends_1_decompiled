@@ -192,6 +192,13 @@ def test_kept_picture(program, mode, scale, shrink):
 
 @vulkan
 @pytest.mark.parametrize("fault,old,new,says", [
+    ("split end", "which ? split_start[0] : upload_pending()", "which ? split_start[0] : 0", "c.unsure =="),
+    ("split start", "motion_only || split_start[which]", "motion_only", "c.unsure =="),
+    ("stale shrink", "list_scale != vkback_scale() || list_shrink != vkback_shrink())) {",
+     "list_scale != vkback_scale())) {", "state == FRAMELIST_PARTIAL"),
+    ("stale scale", "list_scale != vkback_scale() || list_shrink != vkback_shrink())) {",
+     "list_shrink != vkback_shrink())) {", "state == FRAMELIST_PARTIAL"),
+    ("steady switch", "    gpu_select_reset_history();\n    g.active = on;", "    g.active = on;", "state == FRAMELIST_PARTIAL"),
     ("wrong corner", "memcpy(e->record, record, sizeof(record));",
      "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = record[1];", "differing 1"),
     ("lost record", "memcpy(e->record, record, sizeof(record));",
@@ -203,9 +210,10 @@ def test_kept_picture(program, mode, scale, shrink):
      "if (scale > 1) { live_picture[0] ^= 1; ok = vkback_picture_pixels(live_picture, 1) && ok; }", "first differing pass 1"),
 ])
 def test_kept_fault(tmp_path, fault, old, new, says):
-    source = SELECT.read_text()
+    path = STEADY if fault == "steady switch" else SELECT
+    source = path.read_text()
     assert source.count(old) == 1
-    mutant = tmp_path / SELECT.name
+    mutant = tmp_path / path.name
     mutant.write_text(source.replace(old, new))
     out = tmp_path / "kept"
     p = build(out, [mutant])

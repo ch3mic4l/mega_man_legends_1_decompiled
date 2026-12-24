@@ -769,6 +769,34 @@ static void case_draw(const char *mode, u32 scale, u32 shrink) {
             CHECK(c.lost == 17);
             CHECK(gpu_vk_picture_pixels(after, 0) && !memcmp(before, after, bytes));
         }
+        if (scale == 4 && on && shrink == 1) {
+            u32 checked = c.checked, unsure = c.unsure;
+
+            GP0(0xA0000000u, XY(0, 0), XY(4, 1), 0x11112222u);
+            gpu_select_gp1(0x05000000u);
+            GP0(0x33334444u);
+            gpu_select_gp1(0x05000000u);
+            gpu_select_framelist_checks(&c);
+            CHECK(c.unsure == unsure + 2 && c.checked == checked);
+            gpu_select_gp1(0x05000000u);
+            gpu_select_framelist_checks(&c);
+            CHECK(c.checked == checked + 1 && !c.differing);
+            pc_steady_models_force(0);
+            pc_steady_models_pass(2, 7);
+            CHECK(framelist_info(0)->state == FRAMELIST_PARTIAL);
+            gpu_select_motion_lists();
+            gpu_select_gp1(0x05000000u);
+            gpu_select_gp1(0x05000000u);
+            CHECK(framelist_info(1)->state == FRAMELIST_WHOLE);
+            CHECK(gpu_select_framelist_check(1, begin, native, NULL, NULL) == -1);
+            CHECK(vkback_set_picture(2, 2, why, sizeof(why)) == 0);
+            gpu_select_gp1(0x05000000u);
+            CHECK(framelist_info(1)->state == FRAMELIST_PARTIAL);
+            CHECK(vkback_set_picture(1, 2, why, sizeof(why)) == 0);
+            gpu_select_gp1(0x05000000u);
+            CHECK(framelist_info(1)->state == FRAMELIST_PARTIAL);
+            gpu_select_framelist(1, 1);
+        }
         to_scale(scale == 2 ? 3 : 2);
         CHECK(framelist_info(1)->state == FRAMELIST_NONE);
         CHECK(gpu_select_framelist_check(1, begin, native, NULL, NULL) == -1);

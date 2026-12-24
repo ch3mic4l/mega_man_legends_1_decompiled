@@ -210,6 +210,9 @@ void gpu_select_draw_exact(GpuSelectExactFn fn, void *user);
  * VRAM as it was when the list began, and the result is compared with the VRAM the direct run left
  * (gpu_select_framelist_check). Above 1x keep both list boundaries at drawing size even for manual checks. */
 void gpu_select_framelist(int on, u32 check_every);
+/* Keep commands without diagnostic image snapshots. Manual scaled checks
+ * return -1 in this mode and at either end of a split scaled upload. */
+void gpu_select_motion_lists(void);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
 typedef void (*GpuHistoryReset)(void);

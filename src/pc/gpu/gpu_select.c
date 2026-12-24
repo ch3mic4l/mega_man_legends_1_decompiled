@@ -1818,6 +1818,15 @@ static u32 *live_picture;
 static u32 *replayed;
 static int captured[2];
 static u32 picture_scale;
+static u32 list_scale, list_shrink;
+static int motion_only, split_start[2];
+
+static int upload_pending(void) {
+    GpuSoftXfer up;
+
+    gpu_soft_xfers(&up, NULL);
+    return up.active;
+}
 
 static void redraw_vulkan(void *user, const u32 *words, u32 count, const FrameListEntry *entry) {
     (void)user;
@@ -1855,6 +1864,13 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         return -1;
     }
     if (s.mode == GPU_SELECT_SHADOW && s.soft_holds != 0) {     /* a recorder would take the commands drawn again for the game's */
+        return -1;
+    }
+    /* A live upload reaches the scaled image only on completion. Replaying
+     * either fragment separately would make a false difference. */
+    if (s.mode == GPU_SELECT_VULKAN &&
+        (list_scale != vkback_scale() || list_shrink != vkback_shrink() ||
+         (list_scale > 1 && (motion_only || split_start[which] || (which ? split_start[0] : upload_pending()))))) {
         return -1;
     }
     got = gpu_select_vram();
@@ -1948,7 +1964,12 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
 
 /* the keeping begins (again) in the middle of a frame: a partial list, not checked at its flip */
 static void list_begin(void) {
-    u32 scale = s.fl_on && s.mode == GPU_SELECT_VULKAN ? vkback_scale() : 1;
+    u32 scale;
+
+    list_scale = s.fl_on && s.mode == GPU_SELECT_VULKAN ? vkback_scale() : 1;
+    list_shrink = gpu_select_shrink();
+    split_start[0] = split_start[1] = list_scale > 1 && upload_pending();
+    scale = motion_only ? 1 : list_scale;
 
     if (s.fl_on) framelist_begin();
     captured[0] = captured[1] = 0;
@@ -1976,6 +1997,10 @@ static void list_begin(void) {
 
 /* a GP1(05h) word while the lists are kept: the check of the list that ends here, then the flip */
 static void list_flip(u32 word) {
+    if (s.mode == GPU_SELECT_VULKAN && (list_scale != vkback_scale() || list_shrink != vkback_shrink())) {
+        gpu_select_reset_history();
+        if (failed()) return;
+    }
     s.fl_flips++;
     if (s.fl_every != 0) {
         int due = s.fl_have, next = (s.fl_flips + 1u) % s.fl_every == 0;
@@ -2019,6 +2044,8 @@ static void list_flip(u32 word) {
         captured[0] = vkback_picture_pixels(boundary[0], 0);
         if (failed()) return;
     }
+    split_start[1] = split_start[0];
+    split_start[0] = list_scale > 1 && upload_pending();
     framelist_flip(word);
 }
 
@@ -2028,7 +2055,8 @@ void gpu_select_reset_history(void) {
     if (forget_corners != NULL) forget_corners();
 }
 
-void gpu_select_framelist(int on, u32 check_every) {
+static void keep_lists(int on, u32 check_every, int motion) {
+    motion_only = motion;
     if (!on && !s.fl_on) {
         return;
     }
@@ -2041,6 +2069,14 @@ void gpu_select_framelist(int on, u32 check_every) {
     } else if (s.mode != GPU_SELECT_SOFT) {
         list_begin();
     }
+}
+
+void gpu_select_framelist(int on, u32 check_every) {
+    keep_lists(on, check_every, 0);
+}
+
+void gpu_select_motion_lists(void) {
+    keep_lists(1, 0, 1);
 }
 
 int gpu_select_framelist_on(void) {

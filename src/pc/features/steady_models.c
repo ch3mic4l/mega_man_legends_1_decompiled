@@ -178,6 +178,7 @@ static void switch_work(int on) {
     if (on == g.active) {
         return;
     }
+    gpu_select_reset_history();
     g.active = on;
     g.st.switched++;
     if (on) {
