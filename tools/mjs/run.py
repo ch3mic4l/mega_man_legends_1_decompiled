@@ -447,6 +447,7 @@ def main(argv):
             raise ValueError('--home-reason requires exactly one non-empty TEXT')
         home_reason = ' '.join(options[index + 1].split())
         options = options[:index] + options[index + 2:]
+    dry_run = '--dry-run' in options
     # m7-gatevk20a: `--vk-kit NAME` stages the kept Vulkan kit NAME (tools/pc/vk_sdk.py keep; in game_data.STORE) into the
     # job's folder, for `make pc-vk-compile` there (MML_VK_KIT_NAME, set by whoever names it: the name is part of the job's
     # command, so a keyed submit is the same before and after a kit is published). The image route only.
