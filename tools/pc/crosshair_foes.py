@@ -696,8 +696,10 @@ void pc_input_pass(void) {
         foe_stops += hit != 0;""")
     # WHOLE: a recorded route played to its end with the option off, the sight drawn all the same wherever he could aim
     aim = base.ROOT / "features/aim/aim.c"
-    base.patch(aim, "static int option_on;\n", "#include <stdlib.h>\nstatic PL_WORK *whole;\nstatic int option_on;\n")
-    base.patch(aim, "    if (!aim_on()) return;\n    used = 1;", "    if (getenv(\"WHOLE\")) whole = rec;\n    if (!aim_on()) return;\n    used = 1;")
+    base.patch(aim, "static int option_on;\n", "#include <stdlib.h>\nstatic PL_WORK *whole, *whole_next;\nstatic int option_on;\n")
+    # taken over once a pass: the window and the sight both ask for the aim
+    base.patch(aim, "void pc_aim_pass(void) {\n", "void pc_aim_pass(void) {\n    whole = whole_next, whole_next = NULL;\n")
+    base.patch(aim, "    if (!aim_on()) return;\n    used = 1;", "    if (getenv(\"WHOLE\")) whole_next = rec;\n    if (!aim_on()) return;\n    used = 1;")
     base.patch(aim, "void pc_aim_crosshair(PcAimCrosshair *out) {", """void pc_aim_crosshair(PcAimCrosshair *out) {
     if (getenv("WHOLE")) {
         out->shown = whole != NULL;
@@ -705,7 +707,6 @@ void pc_input_pass(void) {
             out->yaw = whole->rot.y & 0xFFF;
             out->pitch = REC16(whole, REC_AIM_PITCH);
         }
-        whole = NULL;
         return;
     }""")
     base.patch(aim, "int pc_aim_on(void) {", "int pc_aim_in_play(void);\nint pc_aim_in_play(void) {\n    return in_play;\n}\n\nint pc_aim_on(void) {")
