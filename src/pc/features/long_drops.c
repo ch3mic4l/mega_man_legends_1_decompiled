@@ -23,6 +23,7 @@
 
 #include "common.h"
 #include "pc_hooks.h"
+#include "playerpos.h"
 #include "options/option_table.h"
 
 extern u8 Pool_class80_records[];
@@ -132,9 +133,37 @@ void pc_long_drops_trace(FILE *file) {
     trace.file = file;
 }
 
+/* Developer (pc_game --drop-spray PASS:SPEC[:DX]): the game's own Stage_pickup_spray at the top of a pass, DX units beside the player,
+ * so that a test sees every kind and size of drop, and a full pool, in the real game. It calls rand() as the game's sprays do. */
+enum { SPRAYS = 64 };
+static struct {
+    unsigned pass;
+    u32 spec;
+    int dx;
+} sprays[SPRAYS];
+static int spray_count;
+
+void Stage_pickup_spray(void *pos, u32 spec);
+
+int pc_long_drops_spray(unsigned pass, unsigned spec, int dx) {
+    if (spray_count == SPRAYS) return -1;
+    sprays[spray_count].pass = pass;
+    sprays[spray_count].spec = spec;
+    sprays[spray_count].dx = dx;
+    spray_count++;
+    return 0;
+}
+
 void pc_long_drops_pass(unsigned pass, unsigned vblanks) {
     unsigned use = 0, drops = 0;
 
+    for (int k = 0; k < spray_count; k++) {
+        if (sprays[k].pass == pass) {
+            s16 at[4] = {(s16)(Player_work_pos[0] + sprays[k].dx), D_800B51C6[0], D_800B51C8[0], 0};
+
+            Stage_pickup_spray(at, sprays[k].spec);
+        }
+    }
     if (trace.file == NULL) return;
     trace.passes++;
     for (int slot = 0; slot < SLOTS; slot++) {

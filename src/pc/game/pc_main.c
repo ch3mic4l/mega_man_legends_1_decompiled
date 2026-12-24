@@ -365,7 +365,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
-                    "                [--drop-trace FILE]\n"
+                    "                [--drop-trace FILE] [--drop-spray PASS:SPEC[:DX]]...\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
                     "                [--run-shoot]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
@@ -1199,6 +1199,16 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--drop-trace") == 0 && i + 1 < argc) {
             if (drop_trace != NULL) return usage("--drop-trace given twice");
             drop_trace = argv[++i];
+        } else if (strcmp(argv[i], "--drop-spray") == 0 && i + 1 < argc) {
+            unsigned at_pass, spec;
+            int dx = 0, used_chars = 0;
+            const char *text = argv[++i];
+
+            if (sscanf(text, "%u:%x%n:%d%n", &at_pass, &spec, &used_chars, &dx, &used_chars) < 2 || text[used_chars] != '\0' || at_pass == 0 ||
+                dx < -4096 || dx > 4096) {
+                return usage("--drop-spray is not PASS:SPEC[:DX] (PASS from 1, SPEC in hex, DX -4096 to 4096)");
+            }
+            if (pc_long_drops_spray(at_pass, spec, dx) != 0) return usage("--drop-spray given more than 64 times");
         } else if (strcmp(argv[i], "--flicker-log") == 0 && i + 1 < argc) {
             if (flicker_log != NULL) return usage("--flicker-log given twice");
             flicker_log = argv[++i];
@@ -1833,6 +1843,21 @@ int main(int argc, char **argv) {
         (flicker_log != NULL && add_output("--flicker-log", flicker_log, NULL) != 0) ||
         (have_jev && jev.log != NULL && add_output("--jev-log", jev.log, NULL) != 0)) {
         return 2;
+    }
+    if (drop_trace == NULL) {
+        /* developer: a folder for the traces of many runs (a survey of every recorded route), DIR/<the last press file's name>.<pid>.droptrace */
+        const char *dir = getenv("PC_DROP_TRACE_DIR");
+        static char path[PATH_MAX];
+
+        if (dir != NULL && *dir != '\0') {
+            const char *leg = fbcensus_leg != NULL ? fbcensus_leg : "run";
+
+            if (strrchr(leg, '/') != NULL) leg = strrchr(leg, '/') + 1;
+            if (snprintf(path, sizeof(path), "%s/%s.%ld.droptrace", dir, leg, (long)getpid()) >= (int)sizeof(path)) {
+                return setup_error("PC_DROP_TRACE_DIR", "the path is too long");
+            }
+            drop_trace = path;
+        }
     }
     if (drop_trace != NULL) {
         drop_name = nouts;
