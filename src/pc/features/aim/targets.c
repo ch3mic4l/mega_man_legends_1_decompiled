@@ -369,8 +369,8 @@ static s32 test_solid(const Solid *s) {
     const u8 *obj = PS1_P(u8, s->obj);
     u8 *work = WORK_REC;
     memcpy(work + 0x14, Contact_queue_work, 0x78); /* PS1-layout */
-    memcpy(work + 0x14, obj + 0x38, 6); /* PS1-layout */
-    memcpy(work + 0x2C, obj + 0x38, 6); /* PS1-layout */
+    memcpy(work + 0x14 /* PS1-layout */, obj + 0x38, 6); /* PS1-layout */
+    memcpy(work + 0x2C /* PS1-layout */, obj + 0x38, 6); /* PS1-layout */
     memset(work + 0x44, 0, 6); /* PS1-layout */
     memset(work + 0x54, 0, 6); /* PS1-layout */
     for (int i = 0; i < 3; i++) {
