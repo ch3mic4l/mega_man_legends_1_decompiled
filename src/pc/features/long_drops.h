@@ -9,8 +9,8 @@
 /* Developer (pc_game --drop-trace FILE): one line per pass with a drop in the pool, and a closing line with the pool's highest use, how
  * often the pool was full and how often a drop gave way. The lines are read from game memory: they do not know whether the option is on. */
 void pc_long_drops_trace(FILE *file);
-/* Once per pass, at its top. */
-void pc_long_drops_pass(unsigned pass);
+/* Once per pass, at its top; `vblanks` is the clock's count of vblanks so far (the time a player sees). */
+void pc_long_drops_pass(unsigned pass, unsigned vblanks);
 /* Writes the trace's closing line and closes the file. Returns -1 when a write failed (the trace is then not whole). */
 int pc_long_drops_trace_end(void);
 

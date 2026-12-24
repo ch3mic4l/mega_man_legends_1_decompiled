@@ -23,7 +23,7 @@ import re
 import sys
 from collections import defaultdict
 
-LINE = re.compile(r"pass (\d+) use (\d+) full (\d+) gave (\d+) drops (\d+):((?: \d+:\d+:\d+:\d+:\d+:\d+)+)$")
+LINE = re.compile(r"pass (\d+) vb (\d+) use (\d+) full (\d+) gave (\d+) drops (\d+):((?: \d+:\d+:\d+:\d+:\d+:\d+)+)$")
 END = re.compile(r"end passes (\d+) high (\d+) at (\d+) full (\d+) gave (\d+)$")
 SLOTS = 64
 
@@ -47,8 +47,8 @@ def read(path):
             m = LINE.match(text)
             if not m:
                 raise Broken(f"{path}:{n}: unparsed: {text[:80]!r}")
-            number, use, _full, gave, count = (int(m.group(k)) for k in range(1, 6))
-            items = [tuple(map(int, item.split(":"))) for item in m.group(6).split()]
+            number, vb, use, _full, gave, count = (int(m.group(k)) for k in range(1, 7))
+            items = [tuple(map(int, item.split(":"))) for item in m.group(7).split()]
             if count != len(items) or len({item[0] for item in items}) != count or any(item[0] >= SLOTS for item in items):
                 raise Broken(f"{path}:{n}: {count} drops announced, {len(items)} items or a slot twice or out of range")
             if use < count or use > SLOTS:
@@ -74,12 +74,15 @@ def read(path):
                 else:
                     drop["end"] = "cut"
                 drop["gone"] = number
+                if not gap and drop["rest_vb"] is not None:
+                    drop["vblanks"] = vb - drop["rest_vb"]
                 done.append(live.pop(slot))
             for slot, (kind, size, state, timer, shown) in seen.items():
                 drop = live.get(slot)
                 if drop is None:
                     drop = live[slot] = {"slot": slot, "from": number, "rest": None, "kind": kind, "size": size, "wait": 0, "blink": 0,
-                                         "still": 0, "state": None, "sample": None, "first_blink": None, "end": "open"}
+                                         "still": 0, "state": None, "sample": None, "first_blink": None, "end": "open",
+                                         "rest_vb": None, "vblanks": None}
                 sample = (state, timer, shown)
                 if sample == drop["sample"]:
                     drop["still"] += 1
@@ -87,7 +90,7 @@ def read(path):
                     if state == 2:
                         drop["wait"] += 1
                         if drop["rest"] is None:
-                            drop["rest"] = number
+                            drop["rest"], drop["rest_vb"] = number, vb
                     elif state == 3:
                         drop["blink"] += 1
                         if drop["first_blink"] is None:
@@ -136,7 +139,7 @@ def main(argv=None):
         for d in drops:
             if not args.quiet:
                 print(f"drop slot {d['slot']} from {d['from']} rest {d['rest'] if d['rest'] is not None else '-'} kind {d['kind']} size {d['size']} "
-                      f"wait {d['wait']} blink {d['blink']} still {d['still']} end {d['end']}")
+                      f"wait {d['wait']} blink {d['blink']} still {d['still']} end {d['end']}" + (f" vblanks {d['vblanks']}" if d["vblanks"] is not None else ""))
             groups[(d["kind"], d["size"], d["end"])].append(d)
         for (kind, size, end), group in sorted(groups.items()):
             print(f"{path}: kind {kind} size {size} end {end}: {len(group)} drops, wait {span([d['wait'] for d in group])}, "
@@ -144,6 +147,11 @@ def main(argv=None):
         print(f"{path}: {len(drops)} drops; pool high {closing['high']} of {SLOTS} at pass {closing['at']}, full {closing['full']}, "
               f"gave {closing['gave']}, {closing['passes']} passes")
         judged = [d for d in drops if d["end"] == "timeout"]
+        timed = [d for d in judged if d["vblanks"] is not None and d["still"] == 0]
+        if timed:     # the time a player sees: vblanks from the pass a drop came to rest to the pass it is gone
+            rates = sorted(d["vblanks"] / (d["wait"] + d["blink"]) for d in timed)
+            print(f"{path}: {len(timed)} drops ran out their time unheld: {span([d['vblanks'] for d in timed])} vblanks, "
+                  f"{rates[0]:.3f} to {rates[-1]:.3f} vblanks a pass (median {rates[len(rates) // 2]:.3f})")
         if args.expect_wait is not None or blink is not None:
             bad = [d for d in judged if (args.expect_wait is not None and d["wait"] != args.expect_wait) or
                    (blink is not None and (not blink[0] <= d["blink"] <= blink[1] or d["blink"] != d["first_blink"] * (2 if blink[2] else 1)))]

@@ -188,7 +188,7 @@ def test_planted_fault(tmp_path, game_objects, name):
 # --- tools/pc/drop_trace.py ---
 
 def trace(*passes, closing="end passes 400 high 9 at 3 full 0 gave 0"):
-    return "".join(f"pass {n} use 9 full 0 gave {gave} drops {len(items)}: {' '.join(items)}\n" for n, gave, items in passes) + (closing + "\n" if closing else "")
+    return "".join(f"pass {n} vb {2 * n + n // 50} use 9 full 0 gave {gave} drops {len(items)}: {' '.join(items)}\n" for n, gave, items in passes) + (closing + "\n" if closing else "")
 
 
 def a_life(wait, blink, countdown, start=10):
@@ -208,13 +208,14 @@ def test_drop_trace(tmp_path):
     off = ["--expect-wait", "150", "--expect-blink", "30-37"]
     on = ["--expect-wait", "300", "--expect-blink", "60-74:twice"]
     good = reader(tmp_path, trace(*a_life(150, 33, 33)), *off)
-    assert good.returncode == 0 and "wait 150 blink 33 still 0 end timeout" in good.stdout and "pool high 9 of 64 at pass 3" in good.stdout, good.stdout
+    assert good.returncode == 0 and "wait 150 blink 33 still 0 end timeout vblanks 370" in good.stdout, good.stdout     # 2 x 183 + 4
+    assert "pool high 9 of 64 at pass 3" in good.stdout and "1 drops ran out their time unheld: 370 vblanks, 2.022 to 2.022" in good.stdout, good.stdout
     assert reader(tmp_path, trace(*a_life(300, 66, 33)), *on).returncode == 0
     # START open for 40 passes while the drop lies: the same sample again and again is not time
     held = a_life(150, 30, 30)
     held = held[:50] + [(held[50][0] + k, 0, held[49][2]) for k in range(40)] + [(n + 40, g, i) for n, g, i in held[50:]]
     still = reader(tmp_path, trace(*held), *off)
-    assert still.returncode == 0 and "wait 150 blink 30 still 40 end timeout" in still.stdout, still.stdout
+    assert still.returncode == 0 and "wait 150 blink 30 still 40 end timeout vblanks" in still.stdout and "unheld" not in still.stdout, still.stdout
     # the planted faults: each wrong trace is refused, by name
     wrong = {
         "the old wait with the option on": (trace(*a_life(150, 66, 33)), on, "lay 150"),
@@ -238,3 +239,42 @@ def test_drop_trace(tmp_path):
     for text, word in ((taken, "end taken"), (gave, "end gave"), (cut, "end cut")):
         got = reader(tmp_path, trace(*text))
         assert got.returncode == 0 and word in got.stdout and "kind 1 size 2 wait 0 blink 0 still 0 end cut" in got.stdout, (word, got.stdout)
+
+
+# --- tools/pc/pass_rate.py ---
+
+def probe(rate_of, passes=range(1000, 2500, 5), stage=3):
+    """A probe log whose pass P ends rate_of(P) vblanks after the one before; a press line and a state line every 5 passes."""
+    lines, frame, last = ["jev 1 mode=replay"], 5000, passes[0]
+    for n in passes:
+        frame += sum(rate_of(k) for k in range(last, n))
+        last = n
+        lines.append(f"press {n} pass:{n} R2+SQUARE down pass={n} cd=9 since=4 frame={frame}")
+        lines.append(f"S pass={n} cd=9 stage={stage} win=1 x=0 y=0 z=0 yaw=0 hp={100 - (n > 1800) * 7} gmode=1 mode=1 rand_calls=3")
+    return "\n".join(lines) + "\n"
+
+
+def rate(tmp_path, text, *args):
+    path = tmp_path / "probe.log"
+    path.write_text(text)
+    return subprocess.run([sys.executable, ROOT / "tools/pc/pass_rate.py", path, *args], capture_output=True, text=True)
+
+
+def test_pass_rate(tmp_path):
+    # 2 vblanks a pass, but 3 in passes 1720-1899 (one window of 180 from pass 1000: the fifth)
+    got = rate(tmp_path, probe(lambda n: 3 if 1720 <= n < 1900 else 2))
+    assert got.returncode == 0, got.stdout + got.stderr
+    assert "8 windows of 180 passes timed, 0 untimed" in got.stdout and "least 2.000, median 2.000" in got.stdout, got.stdout
+    assert "most 3.000; windows over 2.02: 1, over 2.1: 1, over 2.25: 1, over 2.5: 1" in got.stdout, got.stdout
+    assert "passes 1720-1900 stage 3 life lost 7: 540 vblanks, 3.000 a pass; a drop's 180 passes take 9.00 s there (6.00 s at 2 a pass)" in got.stdout
+    assert "the 1 windows in which life was lost: least 3.000" in got.stdout, got.stdout
+    even = rate(tmp_path, probe(lambda n: 2))
+    assert even.returncode == 0 and "2.0000 vblanks a pass over all" in even.stdout and "windows over 2.02: 0" in even.stdout, even.stdout
+    # a window without press lines near its ends is not timed, not guessed
+    sparse = rate(tmp_path, probe(lambda n: 2, passes=[*range(1000, 1400, 5), *range(1900, 2500, 5)]))
+    assert sparse.returncode == 0 and "5 windows of 180 passes timed, 3 untimed" in sparse.stdout, sparse.stdout
+    for name, text, said in (("no press lines", "S pass=4 cd=0 stage=0 win=1 x=0 hp=0 gmode=0\n", "nothing to time"),
+                             ("the frame count going back", probe(lambda n: 2).replace("pass=1500 cd=9 since=4 frame=6000", "pass=1500 cd=9 since=4 frame=5990"), "goes back"),
+                             ("a log shorter than one window", probe(lambda n: 2, passes=range(1000, 1100, 5)), "no window")):
+        got = rate(tmp_path, text)
+        assert got.returncode == 1 and "pass_rate: FAIL" in got.stdout and said in got.stdout, (name, got.stdout)

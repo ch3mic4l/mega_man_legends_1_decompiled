@@ -132,7 +132,7 @@ void pc_long_drops_trace(FILE *file) {
     trace.file = file;
 }
 
-void pc_long_drops_pass(unsigned pass) {
+void pc_long_drops_pass(unsigned pass, unsigned vblanks) {
     unsigned use = 0, drops = 0;
 
     if (trace.file == NULL) return;
@@ -146,7 +146,7 @@ void pc_long_drops_pass(unsigned pass) {
         trace.high_pass = pass;
     }
     if (drops == 0) return;
-    if (fprintf(trace.file, "pass %u use %u full %u gave %u drops %u:", pass, use, trace.full, trace.gave, drops) < 0) trace.failed = 1;
+    if (fprintf(trace.file, "pass %u vb %u use %u full %u gave %u drops %u:", pass, vblanks, use, trace.full, trace.gave, drops) < 0) trace.failed = 1;
     for (int slot = 0; slot < SLOTS; slot++) {
         const u8 *rec = Pool_class80_records + slot * RECORD;
 

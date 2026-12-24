@@ -404,7 +404,7 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
 
 static void on_options_pass(void) {
     pc_option_pass(Game_work[0], Game_work[1]);
-    pc_long_drops_pass(pc_hooks_frames_completed() + 1);
+    pc_long_drops_pass(pc_hooks_frames_completed() + 1, pc_clock_vblanks());
 }
 
 /* The option table comes into force: the config file's, and over them those of --option (given[row], already stored). */
