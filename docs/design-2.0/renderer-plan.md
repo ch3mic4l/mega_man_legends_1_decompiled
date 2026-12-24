@@ -218,8 +218,8 @@ that draws.)
 | `src/pc/features/flickcap/flickcap.c:327, 388, 873` | `gpu_soft_set_history_id` | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c:874, 887` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c:395, 863` | `gpu_soft_stats` | state the software GPU keeps in every mode |
-| `src/pc/features/glyphs.c:100, 104, 148` | `gpu_select_read_rect` | through the switch |
-| `src/pc/features/glyphs.c:195` | `gpu_select_watch` | through the switch |
+| `src/pc/features/glyphs.c:100, 104, 154` | `gpu_select_read_rect` | through the switch |
+| `src/pc/features/glyphs.c:201` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:105` | `gpu_select_write_rect` | through the switch |
 | `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
