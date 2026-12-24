@@ -152,11 +152,12 @@ def test_the_original_presses_the_same_but_for_the_lock_button():
 
 
 def test_a_case_must_show_what_it_is_named_for():
-    p = dict(n=1, act=0, read=True, shots=[], main=3, stage=0, window=0, scene=0)
+    p = dict(n=1, act=0, read=True, shots=[], main=3, stage=0, window=0, scene=0, choice=0)
     menu, shot, skate = p | {"main": 4}, p | {"shots": [5]}, p | {"act": 3}
     lock.shown("keys", [p, menu, shot])
     lock.shown("skates", [skate, shot])
     lock.shown("dying", [p, p | {"main": 9}])
+    lock.shown("choice", [p | {"choice": 0x97}, shot])
     for name, rows in [("keys", [p, shot]), ("keys", [shot, menu, p]), ("skates", [skate | {"read": False}, shot]), ("dying", [p]), ("choice", [p | {"window": 1}, shot])]:
         with pytest.raises(ValueError, match="never came"):
             lock.shown(name, rows)

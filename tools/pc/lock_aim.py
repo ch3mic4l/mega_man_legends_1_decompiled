@@ -30,7 +30,7 @@ sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
 import crosshair_join as join  # noqa: E402
 
 WRAPS = ("pc_hook_player_input", "pc_hook_aim_pitch", "pc_hook_player_placed", "Camera_get_shot_pitch", "Nearobj_pick_nearest")
-FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch").split()
+FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice").split()
 SIZES = {"H": 1, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
 LIMIT = 0x200
 SKATE = 0x03         # his action on the Jet Skates
@@ -302,9 +302,9 @@ CASES = {
     "switch": (switch(), DEATH + KEEN, "2.0"), "switch_original": (switch("+2"), DEATH, "1.0"),
     "kill": (kill(), DEATH + KEEN, "2.0"), "kill_original": (kill("+2"), DEATH, "1.0"),
     "saving": (saving(), DEATH + KEEN + ["--option", "game.save_anywhere=on"], "2.0"),
-    # the support car's list of choices, opened out of a hold and left into one
-    "choice": (START + "*foe:300,0,250 *look:0,-15 .4 +2+1 .20 *support .90 +2+1+Down .6 - .10 +2+1+Up .6 - .10 play~X,S .10 +A .12 - .20 +2+1 .20 +2+1+A .20 - .4 +A .20 - .20",
-               DEATH + KEEN, "2.0"),
+    # Roll's Yes / No and her list of answers at the Flutter: a hold before the talk, one through its texts and lists, one after it
+    "choice": (".65950 *scheme:1 *look:0,-20 *foe:300,0,250 *right:1 .14 *right:0 ?text *right:1 ?choice *look:0,40 .40 *right:0 .4 *right:1 ?play .20 *right:0 .4 *down .16 *up .4 "
+               "*right:1 .20 *down .20 *up .4 *right:0 .4 *down .16 *up .10", join.route("uptown", 67424) + KEEN, "1.0"),
     "skates": (START + "*foe:300,0,250 *look:0,-15 .4 *skates +X .60 +X+Up .30 +X+Up+2+1 .20 +X+2+1+A .30 +X+Up .20 +X+Up+A .20 - .4 +A .20 - .20 +2+1 .20 +X+2+1 .20 +X+1+A .20 - .20 +A .20 - .20",
                DEATH + KEEN, "2.0"),
     # nobody presses anything but the lock: the title's demos
@@ -413,7 +413,7 @@ FAULTS = {
 
 
 # what a run must have shown, or it is no test of its name: a pass that fits
-NEED = {"choice": lambda p: p["window"] and not p["read"], "saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
+NEED = {"choice": lambda p: p["choice"], "saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
         "dying": lambda p: p["main"] == 9, "stage": lambda p: p["stage"] == 4, "skates": lambda p: p["read"] and p["act"] == SKATE}
 
 

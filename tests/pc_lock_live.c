@@ -60,6 +60,16 @@ s32 __wrap_Camera_get_shot_pitch(void) {
     return pitch;
 }
 
+/* The text command a list of answers waits in (Moji_cmd_97_choice_select and its two siblings), 0: none is up. */
+static int choice_op(void) {
+    for (int i = 0; i < 5; i++) {
+        int op = Moji_work[i].flags >> 31 && Moji_work[i].w6C != 0 ? *PS1_P(u8, Moji_work[i].w6C) : 0;
+
+        if (op == 0x97 || op == 0xE8 || op == 0xEA) return op;
+    }
+    return 0;
+}
+
 /* The place of a staged target is written into a record of the enemies' pool that nothing uses: the aim step reads +0x14 of it and no more. */
 u32 __real_Nearobj_pick_nearest(u8 *actor);
 u32 __wrap_Nearobj_pick_nearest(u8 *actor) {
@@ -98,10 +108,10 @@ static void before_pass(void) {
         memcpy(&g108, Player_work + 0x108, 2);
         memcpy(&held, Player_work + 0x11C, 2);
         pc_aim_crosshair(&cross);
-        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
+        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
                 Game_work[0], Game_stage, D_800C4C48[0], window_up(), pl->kind, pl->f09, held, pl->f174 & 0xC0, pl->life, pl->pos.x, pl->pos.y, pl->pos.z,
                 pl->rot.y & 0xFFF, g108, tgt, t != NULL ? t[2] : -1, at_foe[0], at_foe[1], at_foe[2], (Hud_drawn_gauges[0] & 2) != 0, D_800A396C[0],
-                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch);
+                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch, choice_op());
     }
     begun = 1;
     if (calm) {
@@ -192,13 +202,14 @@ static int extra(const char *word, int first) {
     return 0;
 }
 
-/* lock: the game has a target; nolock: it has none; actN: his action is N. */
+/* lock: the game has a target; nolock: it has none; choice: a list of answers waits; actN: his action is N. */
 static int extra_state(const char *state, int *is) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int here = !at_title && Game_work[0] == 3 && pl->kind == 1;
 
     if (strcmp(state, "lock") == 0) *is = here && Nearobj_target[0] != 0;
     else if (strcmp(state, "nolock") == 0) *is = here && Nearobj_target[0] == 0;
+    else if (strcmp(state, "choice") == 0) *is = Game_work[0] == 3 && choice_op() != 0;
     else if (strncmp(state, "act", 3) == 0) *is = here && pl->f09 == atoi(state + 3);
     else return 0;
     return 1;
