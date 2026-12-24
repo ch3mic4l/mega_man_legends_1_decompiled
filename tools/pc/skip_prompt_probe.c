@@ -15,6 +15,7 @@
 #include "features/skip/skip.h"
 #include "gpu_soft.h"
 #include <SDL3/SDL.h>
+#include <dirent.h>
 #include <fcntl.h>
 #include <math.h>
 #include <poll.h>
@@ -367,9 +368,15 @@ static void own_files(void) {
         off_t at;
 
         if (flags < 0 || fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) continue;
-        if ((flags & O_ACCMODE) != O_RDONLY) stop("a file is open for writing");
-        at = lseek(fd, 0, SEEK_CUR);
         snprintf(path, sizeof(path), "/proc/self/fd/%d", fd);
+        if ((flags & O_ACCMODE) != O_RDONLY) {
+            char name[256] = "";
+
+            if (readlink(path, name, sizeof(name) - 1) < 0) name[0] = 0;
+            printf("SERVE open for writing: %s\n", name);
+            stop("a file is open for writing");
+        }
+        at = lseek(fd, 0, SEEK_CUR);
         now = open(path, O_RDONLY);
         if (now < 0 || lseek(now, at, SEEK_SET) != at || dup2(now, fd) != fd) stop("a file does not open again");
         close(now);
@@ -377,12 +384,22 @@ static void own_files(void) {
 }
 
 static void one_thread(void) {
-    char line[256];
     int threads = 0;
-    FILE *f = fopen("/proc/self/status", "r");
+    DIR *all = opendir("/proc/self/task");
 
-    while (f != NULL && fgets(line, sizeof(line), f) != NULL) (void)sscanf(line, "Threads: %d", &threads);
-    if (f != NULL) fclose(f);
+    for (struct dirent *e; all != NULL && (e = readdir(all)) != NULL;) {
+        char path[64], name[64] = "?\n";
+        FILE *f;
+
+        if (e->d_name[0] == '.') continue;
+        threads++;
+        snprintf(path, sizeof(path), "/proc/self/task/%.20s/comm", e->d_name);
+        f = fopen(path, "r");
+        if (f != NULL && fgets(name, sizeof(name), f) == NULL) name[0] = 0;
+        if (f != NULL) fclose(f);
+        printf("SERVE thread %s", name);
+    }
+    if (all != NULL) closedir(all);
     if (threads != 1) stop("the game has other threads: a fork would lose them");
 }
 
