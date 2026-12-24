@@ -44,12 +44,60 @@ def image_tag():
     return 'localhost/mml-job:' + digest.hexdigest()[:16]
 
 
+def pin_present(mirror, tag, sha):
+    """Read the direct, unpeeled ref even when its object needs repair."""
+    result = subprocess.run([*mirror, 'for-each-ref', '--format=%(refname) %(objectname) %(symref)', tag],
+                            capture_output=True, check=True, text=True)
+    if result.stderr or result.stdout not in ('', f'{tag} {sha} \n'):
+        raise ValueError(f'{mirror[-1]}: refusing unexpected pin {tag}: {result.stderr or result.stdout!r}')
+    return bool(result.stdout)
+
+
+def publish_pin(source, target, sha, *, locked=False):
+    """Warm pins need only reads. Serialize creation and repair with pushes, checking again after admission."""
+    if not re.fullmatch('[0-9a-f]{40}', sha):
+        raise ValueError(f'invalid submodule pin: {sha!r}')
+    tag = 'refs/tags/pin-' + sha
+    mirror = ['git', '--git-dir', str(target)]
+    walk = [*mirror, 'rev-list', '--objects', '--quiet', sha, '--']
+    # A concurrent init creates the directory before HEAD.
+    if not locked and not (target / 'HEAD').exists():
+        return False
+    if not target.exists():
+        subprocess.run(['git', 'init', '--bare', '-q', str(target)], check=True)
+    present = pin_present(mirror, tag, sha)
+    if not locked:
+        return present and subprocess.run(walk, stderr=subprocess.DEVNULL).returncode == 0
+
+    if subprocess.run(walk, stderr=subprocess.DEVNULL).returncode:
+        kind = subprocess.run([*mirror, 'cat-file', '--batch-check=%(objecttype)'], input=sha + '\n',
+                              text=True, capture_output=True, check=True)
+        if kind.stderr or kind.stdout not in ('commit\n', f'{sha} missing\n'):
+            raise ValueError(f'{target}: unexpected pin object: {kind.stderr or kind.stdout!r}')
+        # An advertised commit can lack descendants. Repair without negotiating or writing refs.
+        if present or kind.stdout == 'commit\n':
+            subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', '--update-shallow',
+                            str(source), sha], check=True)
+        else:
+            subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
+            subprocess.run(['git', '-C', str(source), 'push', '--no-follow-tags', str(target), f'{sha}:{tag}'], check=True)
+            present = True
+    subprocess.run(walk, check=True)
+    if not present:
+        subprocess.run([*mirror, 'update-ref', '--no-deref', tag, sha, ''], check=True)
+    if not pin_present(mirror, tag, sha):
+        raise ValueError(f'{target}: missing pin after publication: {tag}')
+    return True
+
+
 def published(source, target, sha, ref, audit=True):
-    """True when the mirror TARGET already holds every object of SHA: then the tip layout rule is checked (main repository;
+    """Submodules require a complete tagged pin. For ROOT, when TARGET holds every object of SHA the tip layout rule is checked (
     only when AUDIT) and this submission's private REF points at SHA, without a push. False (nothing changed) when anything is
     missing. Needs no submit lock: rev-list only reads, and update-ref writes only this submission's own new ref. AUDIT=False
     is for a caller whose keyed MJS job runs the same layout rule itself (`prep_submit`: portable_code.stage -> check_layout),
     so the submitting host only publishes (m7-gatefarm2fix2); a real push still runs the git pre-push hook either way."""
+    if source != ROOT:
+        return publish_pin(source, target, sha)
     if not target.exists():
         return False
     # rev-list checks the commit, its trees, blobs and parents up to any shallow boundary.
@@ -66,7 +114,7 @@ def published(source, target, sha, ref, audit=True):
 
 
 def publish_all(items, ref, audit=True):
-    """Publish each (source, target, sha) of ITEMS (the pinned submodules first, the main repository last) under REF. Each is
+    """Publish each (source, target, sha) under its pin tag (submodules) or REF (ROOT). Each is
     first tested OUTSIDE the submit lock (`published`); the lock is taken only when one needs a real push, and `publish` tests
     again inside it, so two racing submitters push once and neither skips a needed push. Returns the number pushed or repaired
     under the lock. Before m7-slmjs2 the lock covered every test too: 260 submits waited on it, 8.8 h in all (slmjs1). AUDIT
@@ -82,6 +130,9 @@ def publish_all(items, ref, audit=True):
 def publish(source, target, sha, ref, audit=True):
     """Make TARGET hold SHA under REF: nothing to push when `published` finds it (also the re-test under the lock), else a push
     of REF (and a refetch when the mirror's copy is damaged). The caller holds the submit lock (`publish_all`)."""
+    if source != ROOT:
+        publish_pin(source, target, sha, locked=True)
+        return
     target.parent.mkdir(parents=True, exist_ok=True)
     mirror = ['git', '--git-dir', str(target)]
     check_objects = [*mirror, 'rev-list', '--objects', '--quiet', sha, '--']
