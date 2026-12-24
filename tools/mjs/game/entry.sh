@@ -240,6 +240,11 @@ if (( EUID == 0 )); then
         mkdir -p functest-build
         chown 1000:1000 functest-build
     fi
+    # m7-buildonce20a: the build job of tools/mjs/built.py returns its pack the same way.
+    if [[ ${2:-} == bash && ${5:-} == built-pack ]]; then
+        mkdir -p built
+        chown 1000:1000 built
+    fi
     cp -R game "$MJS_SCRATCH/"
     export GAME_WORK="$PWD"
     chown -R 1000:1000 "$MJS_SCRATCH"

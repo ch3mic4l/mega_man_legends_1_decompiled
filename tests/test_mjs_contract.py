@@ -576,3 +576,42 @@ def test_overlapping_cold_preparations_submit_one_canonical_base(tmp_path, monke
     manifests = [json.loads((inputs_of(ch)[0] / "manifest.json").read_text())["base"] for ch in children]
     assert manifests[0] == manifests[1] and manifests[0]["folder"] == bases[0][0].name
     assert [clones_rev(tmp_path, ch, f"clone-{i}") for i, ch in enumerate(children)] == [c["l1"], c["l2"]]
+
+
+def test_two_trials_at_once_share_one_stored_build(tmp_path, monkeypatch):
+    """m7-buildonce20a: the store of tools/mjs/built.py is state two submitters meet. Both wait for the ONE keyed build job, the
+    first publishes, the second finds the build published and leaves it alone; a third, later, submits no build job."""
+    import built
+    import built_entry
+    monkeypatch.setattr(built, "STORE", tmp_path / "store")
+    monkeypatch.setattr(built, "JOBS", tmp_path / "jobs")
+    keys, both, renamed = {}, threading.Barrier(2, timeout=30), []
+
+    def submit(options, command):
+        key = options[options.index("--key") + 1]
+        job = keys.setdefault(key, "J1")
+        made = tmp_path / "jobs" / job / "work/built" / command[-2]
+        both.wait()                       # neither has published when the other asks
+        if both.n_waiting == 0 and not made.exists():
+            try:
+                made.mkdir(parents=True)
+            except FileExistsError:
+                pass
+        (made / built_entry.PACK).write_bytes(b"pack")
+        text = json.dumps(dict(fields=json.loads(command[-1]), size=4, sha256=built_entry.sha256(made / built_entry.PACK), job=job, seconds=1))
+        (made / f"m{threading.get_ident()}").write_text(text)
+        os.replace(made / f"m{threading.get_ident()}", made / "manifest.json")
+        both.wait()
+        return job
+    monkeypatch.setattr(built.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0))
+    monkeypatch.setattr(built, "state", lambda job: ("done", 0))
+    real = Path.rename
+    monkeypatch.setattr(Path, "rename", lambda self, to: (renamed.append(Path(to).name), real(self, to))[1])
+    got = []
+    args = ("pc", "a" * 40, [], "img", [Path(x) for x in "abcd"], "entry-1", submit)
+    threads = [threading.Thread(target=lambda: got.append(built.prepare(*args))) for _ in range(2)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(got) == 2 and got[0] == got[1] and len(keys) == 1
+    assert [n for n in renamed if n.startswith("build-")] == [got[0][1]]
+    assert built.prepare(*args[:-1], lambda *a: pytest.fail("a third trial built again")) == got[0]

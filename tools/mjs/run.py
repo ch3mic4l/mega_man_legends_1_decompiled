@@ -28,6 +28,7 @@ import game_data
 import farmfirst
 import gateplan
 import runprune
+import built
 
 ROOT = Path(__file__).resolve().parents[2]
 SHARE = Path('/mjs/repos')
@@ -181,18 +182,22 @@ def rerun_failed(options):
 # entry + configure wrapper) than a snapshot hit does, and MJS refuses a known key with another command: the fallback route
 # always runs under gateplan.plain_key(KEY) (KEY + '-plain'), so the two routes never share a key in either order.
 def with_plain_key(options):
+    return with_key_suffix(options, gateplan.PLAIN_SUFFIX)
+
+
+def with_key_suffix(options, suffix):
     """OPTIONS with every `--key` value (any spelling MJS resolves to --key, `--key K` or `--key=K`) suffixed by
-    gateplan.PLAIN_SUFFIX, and the new key (None when there is no key)."""
+    SUFFIX, and the new key (None when there is no key)."""
     out, key, i = [], None, 0
     while i < len(options):
         v = options[i]
         spelling, eq, value = v.partition('=')
         if mjs_option(spelling) == '--key':
             if eq:
-                key = gateplan.plain_key(value)
+                key = value + suffix
                 out.append(spelling + '=' + key)
             elif i + 1 < len(options):
-                key = gateplan.plain_key(options[i + 1])
+                key = options[i + 1] + suffix
                 out += [v, key]
                 i += 1
             else:
@@ -395,6 +400,15 @@ def main(argv):
             raise ValueError('--home-reason requires exactly one non-empty TEXT')
         home_reason = ' '.join(options[index + 1].split())
         options = options[:index] + options[index + 2:]
+    # m7-buildonce20a: a trial job starts from the one stored build of REV (tools/mjs/built.py)
+    built_kind = None
+    if '--built' in options:
+        index = options.index('--built')
+        if options.count('--built') != 1 or options[index + 1:index + 2] not in [[k] for k in built.RECIPES]:
+            raise ValueError('--built requires exactly one kind: ' + ', '.join(built.RECIPES))
+        built_kind = options[index + 1]
+        options = options[:index] + options[index + 2:]
+        built.refuse_proof(command)
     dry_run = '--dry-run' in options
     options = [v for v in options if v != '--dry-run']
     code_only = '--code-only' in options
@@ -432,6 +446,8 @@ def main(argv):
     if home_reason is not None and (code_portable or code_only or kind is not None):
         raise ValueError('--home-reason is for the home route only (not --code-portable, --code-only or --kind)')
     home_only = bool(home_options)
+    if built_kind and (mode != 'run' or home_only or code_only or code_portable or kind is not None or snapshot or tip_submit):
+        raise ValueError('--built is for a plain game-data run: no --map, --home-only, code-only, --kind or tip submit')
     if not home_only:
         rows, _ = farmfirst.classify(command, ROOT, include_fallbacks=False)
         if rows:
@@ -494,6 +510,7 @@ def main(argv):
               + ' home-only=' + ('yes' if home_only else 'no')
               + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')
               + (' rerun-failed=yes' if '--rerun-failed' in options else '')
+              + (f' built={built_kind} (the stored build of this revision, made first when missing)' if built_kind else '')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
                  else f' code-only verified {found[2]} snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' private image; verified disc and extract inputs' if private
@@ -519,9 +536,32 @@ def main(argv):
             print(f'mjs-submit: --servbot-snapshot failed, nothing submitted: {error}', file=sys.stderr)
             return 2
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
+    if built_kind:
+        return built_submit(built_kind, sha, options, command)
     found = codesnap.resolve(sha, ROOT) if code_only else None
     return submit_image(sha, options, command, mode=mode, home_only=home_only, snap_env=snap_env,
                         tip_submit=tip_submit, found=found, fallback=code_only and found is None)
+
+
+def built_submit(kind, sha, options, command):
+    """Submit trial COMMAND on the stored build of SHA (m7-buildonce20a; docs/mjs.md, "One build for the trial jobs of a
+    revision"). Without one, for whatever reason, the plain job goes out and builds from nothing."""
+    def submit(opts, cmd):
+        out = []
+        if submit_image(sha, opts, cmd, output_to=out) or not re.fullmatch(r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}', ''.join(out).strip()):
+            raise built.Gap('the build job was not submitted')
+        return ''.join(out).strip()
+    try:
+        inputs = game_paths(sha)
+        if inputs is None:
+            raise built.Gap('no published game inputs')
+        extra, name = built.prepare(kind, sha, options, image_tag(), inputs, game_scripts(sha)[0].parent.name, submit)
+    except built.Gap as gap:
+        print(f'MJS GAP: --built: {gap}; the job builds from nothing', file=sys.stderr)
+        return submit_image(sha, options, command)
+    # Another command than the plain route's: MJS refuses one key with two commands.
+    options, _ = with_key_suffix(options, '-built')
+    return submit_image(sha, [*options, *extra], built.job_command('use', name, kind, sha, '--', *command))
 
 
 def dry_snapshot(sha):
@@ -586,7 +626,7 @@ def wait_script_input(sha, command):
 
 
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
-                 found=None, fallback=False, refs=()):
+                 found=None, fallback=False, refs=(), output_to=None):
     options = list(options)
     private = not home_only and found is None
     if fallback:
@@ -655,6 +695,9 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
     if not is_detached:
         print('mjs-submit: not detached (-d): no submission record written (tools/commitorder.py)', file=sys.stderr)
     code, output, _ = timed_submit(args, is_detached, cwd=submit_dir)
+    if output_to is not None:              # an extra job of the submit (built_submit's build job): the caller wants its id
+        output_to.append(output)
+        return code
     print(output, end='', flush=True)
     if code == 0 and is_detached:
         record_submission(output.strip(), sha, entry)
