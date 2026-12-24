@@ -17,10 +17,10 @@
  *                 arithmetic, the software GPU with the fixed-point rules measured on PCSX-Redux. Each such row (one command
  *                 code) is judged by itself, in two ways. Every differing pixel must be NEAR: for an
  *                 untextured polygon, the mask bit equal and each 5-bit channel at most TOL_STEP away; for a textured one, equal (a Gouraud
- *                 modulated one: within TOL_STEP) to the pixel, including its mask bit, the software GPU draws when every texture coordinate of
- *                 the command is moved by a whole number of texels, u by at most S_u and v by at most S_v (the
- *                 texel-distance test: the command is drawn again once per such move; a coordinate that would leave
- *                 0..255 stops there). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
+ *                 modulated one: within TOL_STEP) to the pixel, including its mask bit, the software GPU draws when the texel of
+ *                 every pixel is moved by a whole number of texels, u by at most S_u and v by at most S_v (the
+ *                 texel-distance test: the command is drawn again once per such move, gpu_soft_set_texel_move; a pixel's
+ *                 coordinate that would leave 0..255 stops there). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
  *                 TOL_STEEP texels per pixel (in x and in y, from its vertices), then one more texel per further
  *                 TOL_STEEP texels per pixel, and never more than TOL_STEEP_MAX. That is one rule for every
  *                 polygon: the two renderers may take their sample 1/TOL_STEEP of a pixel apart, and never less
@@ -367,8 +367,8 @@ static void soft_restore(const u16 *img, const GpuSoftEnv *env) {
 
 /* Gives every differing pixel diff_at[0..n) of the interpolated polygon `words` (code `cmd`, drawn from the
  * picture `prev` under `env`) its verdict, and returns how many are far (the file comment). `cur` is the Vulkan picture,
- * step[0] and step[1] the polygon's S_u and S_v. For a textured polygon the software GPU draws the command again with its
- * texture coordinates moved, nearest moves first, and is left as it was found. `reach` (at least the steps) is how far
+ * step[0] and step[1] the polygon's S_u and S_v. For a textured polygon the software GPU draws the command again with every
+ * pixel's texel moved, nearest moves first, and is left as it was found. `reach` (at least the steps) is how far
  * the moves go: a pixel that is near only under a move beyond its step is far, and diff_du, diff_dv keep that move.
  * `covered` is the polygon's (coverage()): a pixel it does not cover is far and no move is tried for it. */
 static uint64_t far_pixels(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env, size_t n, const s32 step[2], s32 reach) {
@@ -395,26 +395,16 @@ static uint64_t far_pixels(u32 cmd, const u32 *words, u32 count, const GpuSoftEn
     for (ring = 1; ring <= rings && left != 0; ring++) {
         for (dv = -ring; dv <= ring && left != 0; dv++) {
             for (du = -ring; du <= ring && left != 0; du++) {
-                u32 w[MAX_POLY_WORDS], idx = 1, v;
-
                 if ((du != -ring && du != ring && dv != -ring && dv != ring) || du < -reach_u || du > reach_u || dv < -reach_v ||
                     dv > reach_v) {
                     continue;
                 }
-                memcpy(w, words, count * sizeof(u32));
-                for (v = 0; v < nv; v++) {
-                    s32 tu, tv;
-
-                    idx += (v > 0 && gouraud) + 1u;     /* past the vertex's colour word and its position word */
-                    tu = (s32)(w[idx] & 0xFFu) + du;
-                    tv = (s32)((w[idx] >> 8) & 0xFFu) + dv;
-                    tu = tu < 0 ? 0 : tu > 255 ? 255 : tu;
-                    tv = tv < 0 ? 0 : tv > 255 ? 255 : tv;
-                    w[idx] = (w[idx] & ~0xFFFFu) | (u32)tu | ((u32)tv << 8);
-                    idx++;
-                }
+                /* the texel (du, dv) away at every pixel (gpu_soft_set_texel_move), not the command with its vertices' coordinates
+                 * moved: one at 0 or 255 cannot move outward, and the texture is then stretched, not moved */
                 soft_restore(prev, env);
-                (void)gpu_soft_gp0(w, count);
+                gpu_soft_set_texel_move(du, dv);
+                (void)gpu_soft_gp0(words, count);
+                gpu_soft_set_texel_move(0, 0);
                 for (i = 0; i < n; i++) {
                     if (!diff_near[i] && covered[diff_at[i]] && near_px(soft[diff_at[i]], cur[diff_at[i]], tol)) {
                         diff_near[i] = 1;

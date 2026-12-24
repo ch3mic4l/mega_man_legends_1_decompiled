@@ -1184,9 +1184,9 @@ static void box_get(const Box *box, u16 *out) {
  * software VRAM's `box` before the call and `vk` the Vulkan VRAM's now, row by row. A pixel is NEAR when the polygon covers it and
  * the Vulkan pixel has the mask bit and, within `tol` 5-bit steps a channel (TOL_STEP for a Gouraud colour or a Gouraud modulated
  * texture, else 0), the colour of the pixel the software GPU draws there: as the command came, or, for a textured polygon, with
- * every texture coordinate of the command moved by a whole number of texels, u by at most S_u and v by at most S_v (1, or more on
- * a steep polygon: tex_step). Coverage: the software GPU draws the polygon's outline flat and opaque, in black and in white,
- * without the mask test; the pixels the two pictures differ in are the ones it covers. So a differing pixel beside the polygon, a
+ * the texel of every pixel moved by a whole number of texels inside the coordinates' range 0..255 (gpu_soft_set_texel_move), u by
+ * at most S_u and v by at most S_v (1, or more on a steep polygon: tex_step). Coverage: the software GPU draws the polygon's
+ * outline flat and opaque, in black and in white, without the mask test; the pixels the two pictures differ in are the ones it covers. So a differing pixel beside the polygon, a
  * wrong mask bit and a colour no texel within the step gives are far, whatever their share.
  *
  * The software GPU draws all of that itself, from `before`, in its own VRAM, which is put back as it was found, like its state; its
@@ -1198,7 +1198,7 @@ static u32 judge(const Box *box, const u16 *before, const CallInfo *info, const 
     u32 count = info->n, cmd = words[0] >> 24;
     u32 tex = (cmd >> 2) & 1u, raw = cmd & 1u, gouraud = (cmd >> 4) & 1u, nv = (cmd & 0x08u) ? 4u : 3u;
     u32 tol = gouraud && !(tex && raw) ? TOL_STEP : 0u, mask_off = 0xE6000000u;
-    u32 flat[5], moved[MAX_POLY_WORDS], i, v, idx = 1, pass, left = 0, nfar = 0, size = box->w * box->h;
+    u32 flat[5], i, v, idx = 1, pass, left = 0, nfar = 0, size = box->w * box->h;
     s32 step[2] = {1, 1}, rings, ring, du, dv;
     long long rate[2];
     GpuSoftState now, at_cmd;
@@ -1245,22 +1245,15 @@ static u32 judge(const Box *box, const u16 *before, const CallInfo *info, const 
                         dv > step[1]) {
                         continue;
                     }
-                    memcpy(moved, words, count * sizeof(u32));
-                    idx = 1;
-                    for (v = 0; v < nv; v++) {
-                        s32 tu, tv;
-
-                        idx += (v > 0 && gouraud) + 1u;
-                        tu = (s32)(moved[idx] & 0xFFu) + du;
-                        tv = (s32)((moved[idx] >> 8) & 0xFFu) + dv;
-                        tu = tu < 0 ? 0 : tu > 255 ? 255 : tu;
-                        tv = tv < 0 ? 0 : tv > 255 ? 255 : tv;
-                        moved[idx] = (moved[idx] & ~0xFFFFu) | (u32)tu | ((u32)tv << 8);
-                        idx++;
-                    }
+                    /* the texel (du, dv) away at every pixel. Not the command with its vertices' coordinates moved: a
+                     * coordinate at 0 or 255 cannot move outward, the polygon's texture is then stretched and not moved, and R9's
+                     * rounding moves with it (the Cardon triangle of frame 4897: the software GPU takes texel 21 at (248, 457),
+                     * the Vulkan GPU texel 20, and the command with v 0, 31, 16 as 0, 30, 15 gave 19) */
                     gpu_soft_state_set(&at_cmd);
                     gpu_soft_write_vram(box->x, box->y, box->w, box->h, before);
-                    (void)gpu_soft_gp0(moved, count);
+                    gpu_soft_set_texel_move(du, dv);
+                    (void)gpu_soft_gp0(words, count);
+                    gpu_soft_set_texel_move(0, 0);
                     for (i = 0; i < n; i++) {
                         u32 k = diff_at[i];
 

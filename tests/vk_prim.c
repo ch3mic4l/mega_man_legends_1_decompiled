@@ -252,7 +252,7 @@ typedef struct {
 
 /* the list's drawing area and the hunt's (larger) are read at every scale up to 8: both fit w_disp */
 enum { W_AREA_W = 320, W_AREA_H = 240, W_MAX_SCALE = 8, W_HUNT_W = 512, W_HUNT_H = 256, W_HUNT = 200, W_HUNT_MIN = 20 };
-enum { WF_NONE, WF_PIXEL, WF_DISPLAY, WF_ORACLE, WF_VACANT, WF_TEXTURE };
+enum { WF_NONE, WF_PIXEL, WF_DISPLAY, WF_ORACLE, WF_VACANT, WF_TEXTURE, WF_TEXEL2, WF_MOVE };
 
 static u16 w_disp[(size_t)W_HUNT_W * W_MAX_SCALE * W_HUNT_H * W_MAX_SCALE];
 static int w_fault;
@@ -556,20 +556,14 @@ static void w_random(WCase *c, int wrap, int *beyond) {
  * pixel left after the viewport's repair: at (248, 457) the software GPU's v is 21.0015 and takes texel 21, the exact v is 20.986
  * and the Vulkan GPU takes texel 20, one texel apart), on a made-up texture and palette, through the harness's judge: no far
  * pixel, every differing pixel judged */
-static int w_textured(u32 scale) {
-    static const u32 env[] = {0xE3040000u, 0xE407BD3Fu, 0xE5080000u, 0xE100041Du, 0xE2000000u};
-    static const u32 tri[] = {0x24808080u, 0x022600D1u, 0x7E4000FFu, 0x03FF011Eu, 0x001D1FFFu, 0x02F200E6u, 0x000010FFu};
-    static const u32 tri2[] = {0x24808080u, 0x022000D1u, 0x7E4000FFu, 0x03FF011Fu, 0x001D1FFFu, 0x02E800E7u, 0x000010FFu};
-    static const u32 quad[] = {0x2C808080u, 0x02DE00E7u, 0x7E4000C0u, 0x02DE0191u, 0x001D00DFu, 0x03FF011Fu, 0x00001FC0u, 0x03FF0250u,
-                               0x00001FDFu};
+static const u32 w_env[] = {0xE3040000u, 0xE407BD3Fu, 0xE5080000u, 0xE100041Du, 0xE2000000u};
+static u32 w_pal[16];       /* the made-up palette: a texel's entry is 1 to 15, entry e of row v and column word c is 1 + (c + v) % 15 */
+
+/* the scene's settings, the made-up texture and its palette, to the software GPU and (vk) the Vulkan GPU: 0, or -1 */
+static int w_texture(int vk) {
     static u32 up[3 + 64 * 32 / 2];
     u32 clut[3 + 8], i;
-    int k;
 
-    gpu_soft_set_offset_wrap(1);
-    gpu_soft_reset();
-    gpu_vk_reset();
-    memset(rows, 0, sizeof(rows));
     up[0] = 0xA0000000u;
     up[1] = (256u << 16) | 832u;        /* the page 1Dh: (832, 256), 4 bits a texel */
     up[2] = (32u << 16) | 64u;
@@ -581,9 +575,115 @@ static int w_textured(u32 scale) {
     clut[2] = (1u << 16) | 16u;
     for (i = 0; i < 8; i++) {
         clut[3 + i] = P5(2 * i + 1, 31 - 2 * i, 10 + i) | (P5(31 - i, 2 * i + 2, 20 - i) << 16);
+        w_pal[2 * i] = clut[3 + i] & 0xFFFFu;
+        w_pal[2 * i + 1] = clut[3 + i] >> 16;
     }
-    if (gpu_soft_gp0(env, 5) != 5 || gpu_vk_gp0(env, 5) != 5 || gpu_soft_gp0(up, 3 + 64 * 32 / 2) != 1
-        || gpu_vk_gp0(up, 3 + 64 * 32 / 2) != 1 || gpu_soft_gp0(clut, 11) != 1 || gpu_vk_gp0(clut, 11) != 1) {
+    if (gpu_soft_gp0(w_env, 5) != 5 || gpu_soft_gp0(up, 3 + 64 * 32 / 2) != 1 || gpu_soft_gp0(clut, 11) != 1) {
+        return -1;
+    }
+    return vk && (gpu_vk_gp0(w_env, 5) != 5 || gpu_vk_gp0(up, 3 + 64 * 32 / 2) != 1 || gpu_vk_gp0(clut, 11) != 1) ? -1 : 0;
+}
+
+static const u32 w_tri[] = {0x24808080u, 0x022600D1u, 0x7E4000FFu, 0x03FF011Eu, 0x001D1FFFu, 0x02F200E6u, 0x000010FFu};
+static const u32 w_tri2[] = {0x24808080u, 0x022000D1u, 0x7E4000FFu, 0x03FF011Fu, 0x001D1FFFu, 0x02E800E7u, 0x000010FFu};
+static const u32 w_quad[] = {0x2C808080u, 0x02DE00E7u, 0x7E4000C0u, 0x02DE0191u, 0x001D00DFu, 0x03FF011Fu, 0x00001FC0u, 0x03FF0250u,
+                             0x00001FDFu};
+static u16 w_pic[2][VRAM_WORDS];
+
+/* the software GPU's picture of the textured polygon `w` on the made-up texture, its texels moved by (du, dv): 0, or -1 */
+static int w_picture(const u32 *w, u32 n, s32 du, s32 dv, u16 *out) {
+    int r;
+
+    gpu_soft_set_offset_wrap(1);
+    gpu_soft_reset();
+    if (w_texture(0) != 0) {
+        return -1;
+    }
+    gpu_soft_set_texel_move(du, dv);
+    r = gpu_soft_gp0(w, n) == 1 ? 0 : -1;
+    gpu_soft_set_texel_move(0, 0);
+    memcpy(out, gpu_soft_vram(), sizeof(w_pic[0]));
+    return r;
+}
+
+/* The judge's device itself (gpu_soft_set_texel_move), on the software GPU alone, by one definition: a polygon drawn with its
+ * texels moved by (du, dv) is, word for word, the polygon drawn with every vertex's texture coordinates moved by (du, dv), as long
+ * as no coordinate leaves 0..255; a pixel's coordinate that would leave the range stays at its end (a triangle whose u is 255, or
+ * whose v is 0, everywhere is the same picture when moved outward: a wrap to the other side would take another column or row of
+ * the made-up texture). Each case also has to differ from the polygon as it came, or it proves nothing. The fault `move` asks the
+ * software GPU for two more rows than the case says: every case must then fail. Returns the cases that failed, or -1. */
+static int w_moved(void) {
+    static const u32 flat_v[] = {0x24808080u, 0x022000D1u, 0x7E4000FFu, 0x03FF011Fu, 0x001D00FFu, 0x02E800E7u, 0x000000FFu};
+    static const struct {
+        const char *name;
+        const u32 *w;
+        u32 n;
+        s32 du, dv;
+        int shifted;        /* 1: against the vertices' coordinates moved; 0: against the polygon as it came (the range's end) */
+    } cases[] = {
+        {"quad 2Ch, texels (1, 1) against its vertices moved", w_quad, 9, 1, 1, 1},
+        {"quad 2Ch, texels (-1, 1) against its vertices moved", w_quad, 9, -1, 1, 1},
+        {"triangle 24h, texels (0, 1) against its vertices moved", w_tri, 7, 0, 1, 1},
+        {"triangle 24h of frame 4897, texels (-1, 1) against its vertices moved", w_tri2, 7, -1, 1, 1},
+        {"triangle with u 255 everywhere, texels (1, 0): the picture as it came", w_tri2, 7, 1, 0, 0},
+        {"triangle with v 0 everywhere, texels (0, -1): the picture as it came", flat_v, 7, 0, -1, 0},
+    };
+    u32 i, k, failed = 0;
+
+    for (i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        u32 w[9], idx = 1, nv = cases[i].n == 9 ? 4u : 3u, v;
+        size_t differ = 0, moved_px = 0;
+        s32 other_dv = cases[i].shifted ? cases[i].dv : 1;     /* a move that is no clamp, to see that the case can differ */
+
+        memcpy(w, cases[i].w, cases[i].n * sizeof(u32));
+        for (v = 0; v < nv && cases[i].shifted; v++) {
+            s32 tu, tv;
+
+            idx += 1;       /* past the position word (a flat polygon: no colour words) */
+            tu = (s32)(w[idx] & 0xFFu) + cases[i].du;
+            tv = (s32)((w[idx] >> 8) & 0xFFu) + cases[i].dv;
+            if (tu < 0 || tu > 255 || tv < 0 || tv > 255) {
+                printf("wrapped: moved: %s: a coordinate leaves 0..255: not a case of this kind\n", cases[i].name);
+                return -1;
+            }
+            w[idx] = (w[idx] & ~0xFFFFu) | (u32)tu | ((u32)tv << 8);
+            idx++;
+        }
+        if (w_picture(w, cases[i].n, 0, 0, w_pic[0]) != 0
+            || w_picture(cases[i].w, cases[i].n, cases[i].du, cases[i].dv + 2 * (w_fault == WF_MOVE), w_pic[1]) != 0) {
+            return -1;
+        }
+        for (k = 0; k < VRAM_WORDS; k++) {
+            differ += w_pic[0][k] != w_pic[1][k];
+        }
+        /* the control: the polygon as it came against a move inside the range */
+        if (w_picture(cases[i].w, cases[i].n, 0, 0, w_pic[0]) != 0
+            || w_picture(cases[i].w, cases[i].n, cases[i].shifted ? cases[i].du : 0, other_dv, w_pic[1]) != 0) {
+            return -1;
+        }
+        for (k = 0; k < VRAM_WORDS; k++) {
+            moved_px += w_pic[0][k] != w_pic[1][k];
+        }
+        printf("wrapped: moved: %s: %zu pixels differ (a move inside the range changes %zu)%s\n", cases[i].name, differ, moved_px,
+               differ != 0 || moved_px == 0 ? ": FAIL" : "");
+        failed += differ != 0 || moved_px == 0;
+    }
+    if (w_fault == WF_MOVE) {       /* found only when every case saw it */
+        return failed == sizeof(cases) / sizeof(cases[0]) ? (int)failed : 0;
+    }
+    return (int)failed;
+}
+
+static int w_textured(u32 scale) {
+    const u32 *const tri = w_tri, *const tri2 = w_tri2, *const quad = w_quad;
+    u32 i;
+    int k;
+
+    gpu_soft_set_offset_wrap(1);
+    gpu_soft_reset();
+    gpu_vk_reset();
+    memset(rows, 0, sizeof(rows));
+    if (w_texture(1) != 0) {
         return -1;
     }
     for (k = 0; k < 3; k++) {
@@ -604,6 +704,22 @@ static int w_textured(u32 scale) {
             for (i = 0; i < VRAM_WORDS && soft[i] == prev[i]; i++) {
             }
             if (i == VRAM_WORDS || !gpu_vk_write_vram(i % VRAM_W, i / VRAM_W, 1, 1, &prev[i])) {
+                return -1;
+            }
+        }
+        if (w_fault == WF_TEXEL2 && k == 0) {
+            /* a texel two rows away where the step is one: the Vulkan side gets, at the first covered pixel, the palette entry two
+             * after the software GPU's (this triangle's u is 255 everywhere, so a move in u changes no entry, a row changes it by
+             * one, and two is out of the judge's reach) */
+            const u16 *soft = gpu_soft_vram();
+            u32 e2;
+
+            for (i = 0; i < VRAM_WORDS && soft[i] == prev[i]; i++) {
+            }
+            for (e2 = 1; e2 < 16 && (i == VRAM_WORDS || w_pal[e2] != soft[i]); e2++) {
+            }
+            if (i == VRAM_WORDS || e2 == 16 || !gpu_vk_write_vram(i % VRAM_W, i / VRAM_W, 1, 1, &(u16){(u16)w_pal[(e2 + 1) % 15 + 1]})) {
+                printf("wrapped: FAULT texel2: no covered pixel with an entry of the palette to plant it on\n");
                 return -1;
             }
         }
@@ -691,18 +807,23 @@ static int w_scale(u32 scale) {
     }
     gpu_soft_set_offset_wrap(1);
     r = w_textured(scale);
+    if (r >= 0 && scale == 1) {     /* the software GPU alone: once */
+        int m = w_moved();
+
+        r = m < 0 ? -1 : (r || m);
+    }
     return r < 0 ? -1 : (bad || r);
 }
 
 static int wrapped(const char *fault) {
-    static const char *const names[] = {"", "pixel", "display", "oracle", "vacant", "texture"};
+    static const char *const names[] = {"", "pixel", "display", "oracle", "vacant", "texture", "texel2", "move"};
     static const u32 scales[] = {1, 2, 4, 8};
     char err[512];
     u32 i;
     int bad = 0;
 
     for (w_fault = WF_NONE; fault != NULL && strcmp(fault, names[w_fault]) != 0;) {
-        if (++w_fault > WF_TEXTURE) {
+        if (++w_fault > WF_MOVE) {
             fprintf(stderr, "wrapped: no such fault: %s\n", fault);
             return 2;
         }
