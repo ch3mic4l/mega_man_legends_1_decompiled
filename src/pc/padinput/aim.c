@@ -76,14 +76,17 @@ static int aim_is(int heading, int pitch) {
     return 0;
 }
 
-/* the shot's rotation (the heading and what PC_HOOK(shot_pitch) answers) is the crosshair's, and the crosshair is shown or not */
-static int shot_is_crosshair(int shown) {
+/* the shot's rotation (the heading and what PC_HOOK(shot_pitch) answers) is the crosshair's, its pitch is `want` (the player's own but in a
+ * lock), and the crosshair is shown or not */
+static int shot_goes(int shown, int want) {
     PcAimCrosshair cross;
     int pitch = 0x7777;
 
     pc_aim_crosshair(&cross);
-    return pc_aim_shot_pitch(&pitch) == 1 && pitch == cross.pitch && pitch == pc_aim_pitch() && cross.yaw == rec.rot.y &&
-           cross.shown == shown;
+    return pc_aim_shot_pitch(&pitch) == 1 && pitch == cross.pitch && pitch == want && cross.yaw == rec.rot.y && cross.shown == shown;
+}
+static int shot_is_crosshair(int shown) {
+    return shot_goes(shown, (int)pc_aim_pitch());
 }
 
 enum { TURN_LEFT = 0x0004, TURN_RIGHT = 0x0008, FORWARD = 0x1000, FIRE = 0x8000, LOCK = 0x0100 };
@@ -209,19 +212,45 @@ static void test_stance_and_lock(void) {
     CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
     w16(INPUT, FORWARD | LOCK);
     CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0);
-    /* locked on, the game moves its pitch towards the target; the 2.0 pitch follows it, and so do the shot and the crosshair */
+    /* locked on, the game moves its pitch towards the target: the shot and the crosshair take it, the player's own pitch stays */
     w16(PITCH, 0x1C0);
     w16(PITCH_SPEED, 9);
     pc_aim_stance_pitch(&rec, 1);
-    CHECK(r16(PITCH) == 0x1C0 && r16(PITCH_SPEED) == 9 && pc_aim_pitch() == 0x1C0 && shot_is_crosshair(1));
-    /* let go: the aim carries on from there */
-    w16(PITCH, 0);
+    CHECK(r16(PITCH) == 0x1C0 && r16(PITCH_SPEED) == 9 && aim_is(0x0800, -0x1FE) && shot_goes(1, 0x1C0));
+    /* the look moves his own meanwhile; the next step of the lock is what the shot takes */
+    motion(0, -10);
+    game_pass(PLAY, LOCK);
+    CHECK(aim_is(0x0800, -0x1F4));
+    w16(PITCH, 0x1A0);
+    pc_aim_stance_pitch(&rec, 1);
+    CHECK(aim_is(0x0800, -0x1F4) && shot_goes(1, 0x1A0));
+    /* the target is gone while the button is held, or it is let go: the stance's manual path, his own pitch at once, with what he moved */
+    motion(0, -4);
+    game_pass(PLAY, LOCK);
+    CHECK(shot_is_crosshair(1));
     pc_aim_stance_pitch(&rec, 0);
-    CHECK(r16(PITCH) == 0x1C0);
-    motion(0, 16);
+    CHECK(aim_is(0x0800, -0x1F0) && r16(PITCH) == -0x1F0 && shot_is_crosshair(1));
+    /* let go out of a lock into a walk: no stance step comes any more */
+    w16(PITCH, 0x1C0);
+    pc_aim_stance_pitch(&rec, 1);
+    CHECK(shot_goes(1, 0x1C0));
     game_pass(PLAY, 0);
-    pc_aim_stance_pitch(&rec, 0);
-    CHECK(aim_is(0x0800, 0x1B0) && r16(PITCH) == 0x1B0);
+    CHECK(shot_is_crosshair(1));
+    /* a scene or a menu takes the pad away in the lock: the pass it stops in is the lock's last */
+    pc_aim_stance_pitch(&rec, 1);
+    CHECK(shot_goes(1, 0x1C0));
+    game_pass(SCENE, 0);
+    game_pass(SCENE, 0);
+    CHECK(shot_goes(0, -0x1F0));
+    /* placed at a spawn point out of a lock */
+    game_pass(PLAY, LOCK);
+    pc_aim_stance_pitch(&rec, 1);
+    pc_aim_player_placed(&rec);
+    CHECK(shot_goes(0, 0));
+    motion(0, 0x1F0);
+    game_pass(PLAY, 0);
+    game_pass(PLAY, 0);
+    CHECK(aim_is(0x0800, -0x1F0) && shot_is_crosshair(1));
 }
 
 static void test_ignored(void) {
@@ -233,16 +262,16 @@ static void test_ignored(void) {
     for (i = 0; i < 3; i++) {
         motion(30, -5);
         game_pass(SCENE, 0);
-        CHECK(aim_is(0x0800, 0x1B0));
+        CHECK(aim_is(0x0800, -0x1F0));
     }
     pc_aim_crosshair(&cross);
     CHECK(!cross.shown);
     pc_input_set_screen(PC_INPUT_PLAY);
     game_pass(PLAY, 0);
-    CHECK(aim_is(0x0800, 0x1B0));
+    CHECK(aim_is(0x0800, -0x1F0));
     motion(1, 0);
     game_pass(PLAY, 0);
-    CHECK(aim_is(0x0801, 0x1B0) && shot_is_crosshair(1));
+    CHECK(aim_is(0x0801, -0x1F0) && shot_is_crosshair(1));
     /* a menu: the mouse is let go; even a pass that reads the pad gets nothing */
     pc_input_set_screen(PC_INPUT_MENU);
     CHECK(!pc_input_mouse_captured());
@@ -250,17 +279,17 @@ static void test_ignored(void) {
     game_pass(PLAY, 0);
     motion(30, -5);
     game_pass(SCENE, 0);
-    CHECK(aim_is(0x0801, 0x1B0));
+    CHECK(aim_is(0x0801, -0x1F0));
     pc_input_set_screen(PC_INPUT_PLAY);
     game_pass(PLAY, 0);
-    CHECK(aim_is(0x0801, 0x1B0));
+    CHECK(aim_is(0x0801, -0x1F0));
     /* without the focus */
     focus(0);
     motion(30, -5);
     game_pass(PLAY, 0);
     focus(1);
     game_pass(PLAY, 0);
-    CHECK(aim_is(0x0801, 0x1B0));
+    CHECK(aim_is(0x0801, -0x1F0));
     /* placed at a spawn point, and the option switched: the pitch starts at 0 */
     pc_aim_player_placed(&rec);
     CHECK(aim_is(0x0801, 0));

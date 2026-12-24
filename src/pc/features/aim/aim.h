@@ -8,7 +8,8 @@
  *
  * The look of a pass (src/pc/features/input/) turns Mega Man and moves the 2.0 aim pitch, a value this file keeps: the game's own pitch
  * field (+0x108 of the player record) is zeroed by the game in several places and is only a copy of it in the aim stance. Shots take the
- * 2.0 pitch, standing and walking. The game's lock-on runs only while the lock-on button (the game's L2 action, +0x13E) is held. */
+ * 2.0 pitch, standing and walking. The game's lock-on runs only while the lock-on button (the game's L2 action, +0x13E) is held. While it
+ * follows a target, shots and crosshair take the game's pitch; the 2.0 pitch stays the player's own, and is the shots' again afterwards. */
 
 /* The option: 1 turns the scheme on. Each change sets the 2.0 pitch to 0 and starts with no look pending. */
 void pc_aim_set(int on);
@@ -27,13 +28,13 @@ int pc_aim_shot_pitch(int *pitch);              /* hook 2: 1 and the shot's pitc
 int pc_aim_manual(void *rec, int *manual);      /* hook 3: 1 and the answer, or 0 for the game's own */
 void pc_aim_player_placed(void *rec);           /* the player was put at a spawn point: the 2.0 pitch starts at 0 */
 
-/* The 2.0 aim pitch, in the game's units (4096 a turn), -0x200 .. 0x200 (the game's own manual limits). */
+/* The 2.0 aim pitch, in the game's units (4096 a turn), -0x200 .. 0x200 (the game's own manual limits): the player's own, also during a lock. */
 s32 pc_aim_pitch(void);
 
 /* The crosshair: where a shot fired now goes. `shown` is 1 only while the scheme is on, the mouse is what aims (not the stick) and the
  * game read the pad for Mega Man in the last pass (no scene, menu or text box). yaw and pitch are the rotation a shot is launched with: his
  * heading at the time of the call, so after every turn the game itself gave him in the pass (lock-on, quick turn), and the pitch hook 2
- * answers. Ask after the pass's update, as the draw does. Drawing it is the overlay layer's (m7-overlay20a). */
+ * answers (the lock-on's while it follows a target). Ask after the pass's update, as the draw does. Drawing it is the overlay layer's (m7-overlay20a). */
 typedef struct {
     int shown;
     s32 yaw, pitch;
