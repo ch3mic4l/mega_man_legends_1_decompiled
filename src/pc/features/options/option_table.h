@@ -95,7 +95,7 @@ typedef struct {
     int player;                  /* of a PC_OPTION_FOLLOWS row: a player's default (a developer run's is `off`), or PC_OPTION_FOLLOWS: the
                                   * renderer in force decides. Unused in the other rows */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
-    int built;                   /* 0: the feature is not in this build, the row is shown greyed */
+    int built;                   /* 0: the feature is not in this build (pc_option_shown) */
     PcOptionNeed needs;
     /* Where the value lives when it is not the row's own key in [options]; at most one of the two is set. */
     unsigned game_byte;  /* the offset in Game_work of the game's own saved setting (the pad layout, ...), or 0. No row uses it yet: the
@@ -135,6 +135,10 @@ void pc_option_pass(int game_state, int game_step);
 /* Why the row (or this value of it) is greyed, as shown to the player; NULL when it can be used. */
 const char *pc_option_reason(PcOptionId id);
 const char *pc_option_value_reason(PcOptionId id, int value);
+/* 0: the feature is not in this build and a player started the program, so the pages leave the row (or this value of it) out. A developer
+ * run shows it greyed. What a player can change, such as the control scheme, never hides a row. */
+int pc_option_shown(PcOptionId id);
+int pc_option_value_shown(PcOptionId id, int value);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);

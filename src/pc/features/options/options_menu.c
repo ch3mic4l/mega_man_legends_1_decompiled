@@ -33,7 +33,7 @@ static struct {
 
 static int row_at(int page, int index) {
     for (int i = 0; i < PC_OPT_COUNT; i++) {
-        if ((int)pc_option_row((PcOptionId)i)->page == page - 1 && index-- == 0) return i;
+        if ((int)pc_option_row((PcOptionId)i)->page == page - 1 && pc_option_shown((PcOptionId)i) && index-- == 0) return i;
     }
     return -1;
 }
@@ -79,6 +79,15 @@ static PcOptionsCue set(PcOptionId id, int value) {
     if (pc_option_reason(id) != NULL || value == before || pc_option_set(id, value) != 0) return PC_OPTIONS_CUE_NONE;
     if (menu.changed != NULL) menu.changed(id);
     return PC_OPTIONS_CUE_CHANGE;
+}
+
+/* The next value on that side which the page offers; one past the end, which the table refuses, when there is none. */
+static int beside(PcOptionId id, int value, int step) {
+    const PcOptionRow *row = pc_option_row(id);
+
+    do value += step;
+    while (value >= row->low && value <= row->high && !pc_option_value_shown(id, value));
+    return value;
 }
 
 static PcOptionsCue move(int step) {
@@ -131,8 +140,8 @@ PcOptionsCue pc_options_menu_pass(u16 held, u16 pressed) {
     id = (PcOptionId)pc_options_menu_row();
     row = pc_option_row(id);
     value = pc_option_stored(id);
-    if (way & PC_PAD_LEFT) return set(id, value - 1); /* the table refuses a value past either end */
-    if (way & PC_PAD_RIGHT) return set(id, value + 1);
+    if (way & PC_PAD_LEFT) return set(id, beside(id, value, -1)); /* the table refuses a value past either end */
+    if (way & PC_PAD_RIGHT) return set(id, beside(id, value, 1));
     if ((pressed & PC_PAD_CROSS) && row->kind == PC_OPTION_ACTION) {
         if (menu.sub[id] == NULL || pc_option_reason(id) != NULL) return PC_OPTIONS_CUE_NONE;
         menu.up = menu.sub[id];
@@ -140,7 +149,11 @@ PcOptionsCue pc_options_menu_pass(u16 held, u16 pressed) {
         menu.up->open();
         return PC_OPTIONS_CUE_CHANGE;
     }
-    if (pressed & PC_PAD_CROSS) return set(id, value < row->high ? value + 1 : row->low);
+    if (pressed & PC_PAD_CROSS) {
+        int next = beside(id, value, 1);
+
+        return set(id, next <= row->high ? next : row->low); /* the first value is always offered */
+    }
     return PC_OPTIONS_CUE_NONE;
 }
 

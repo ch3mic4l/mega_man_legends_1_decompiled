@@ -208,6 +208,23 @@ int pc_option_read(PcOptionId id, int value) {
     return value == PC_OPTION_FOLLOWS ? pc_option_default(id) : value;
 }
 
+/* A row that waits for one that is not in the build is not there either. The renderer can run without its row (--renderer vulkan). */
+static int in_build(PcOptionId id) {
+    if (!rows[id].built) return id == PC_OPT_RENDERER && active_high == 1;
+    if (id == PC_OPT_STEADY_MODELS) return in_build(PC_OPT_RENDERER); /* its own test asks for the renderer, not a `needs` */
+    return rows[id].needs.reason == NULL || in_build(rows[id].needs.row);
+}
+
+int pc_option_shown(PcOptionId id) {
+    return !player_start || (rows[id].built && in_build(id));
+}
+
+int pc_option_value_shown(PcOptionId id, int value) {
+    const PcOptionNeed *need = rows[id].values != NULL ? &rows[id].values[value].needs : NULL;
+
+    return !player_start || need == NULL || need->reason == NULL || in_build(need->row);
+}
+
 const PcOptionRow *pc_option_row(PcOptionId id) {
     return &rows[id];
 }

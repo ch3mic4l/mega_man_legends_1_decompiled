@@ -129,6 +129,33 @@ def test_a_greyed_row_says_why(programs):
         assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
 
 
+HIDDEN = ["graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.upscaler_quality", "graphics.frame_rate", "graphics.steady_models"]
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("page", [1, 2, 3])
+def test_a_player_never_meets_a_row_whose_feature_is_not_in_the_build(programs, build, page):
+    """The cursor goes once round the page. A row a player can wake (control scheme 2.0) stays, greyed and with its reason."""
+    want = [key for key in KEYS[page] if build == "all" or key not in HIDDEN]
+    seen = states(run(programs, "player", *["r2"] * page, *["down"] * len(want), "up", build=build))[page - 1:]
+    assert [s[1] for s in seen] == [*want, want[0], want[-1]]
+    for n, key in enumerate(want):
+        texts = [i.split(" ", 6)[6] for i in of(run(programs, "player", *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
+        assert not [t for t in texts if t.startswith("Not included")], key
+        if build == "shipped":
+            assert not {ROWS[k][3] for k in HIDDEN} & set(texts), key
+            assert ("Needs control scheme 2.0" in texts) == (key in LOOK), key
+
+
+def test_a_player_never_meets_an_upscaler_whose_renderer_is_not_in_the_build(programs):
+    there = [*["r2"] * 2, *["down"] * [k for k in KEYS[2] if k not in HIDDEN].index("graphics.upscaler")]
+    walk = lambda *steps, **how: [s[2] for s in states(run(programs, "player", *steps, **how))][-6:]
+    assert walk(*there, *["right"] * 3, *["cross"] * 3) == ["fsr1", "fsr1", "fsr1", "off", "fsr1", "off"]
+    assert walk("set:graphics.upscaler=fsr3.1", *there, *["right"] * 4, "left", "left") == ["fsr3.1"] * 4 + ["fsr1", "off"]      # chosen in another build
+    there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.upscaler")]
+    assert walk("set:graphics.renderer=high", *there, *["right"] * 3, *["cross"] * 3, build="all") == ["fsr1", "fsr2.3", "fsr3.1", "off", "fsr1", "fsr2.3"]
+
+
 def test_key_bindings_is_a_row_in_use_that_waits_for_its_page(programs):
     """The row is live and says what it is for. Its page is the game's to give (options_screen.c): without one, Cross does nothing."""
     lines = run(programs, "r2", "up", "cross", "left", "right", "draw")

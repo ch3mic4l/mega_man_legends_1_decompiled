@@ -253,7 +253,7 @@ game.fast_loading=on
 
 `pc_game --list-options` prints every option with its values, its default and the reason it cannot be used yet. The
 options of features still to come are in that list with `Not included in this build`; you can set them, but they do
-nothing. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
+nothing, and the Options screen leaves their rows out. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
 
 ## Controls

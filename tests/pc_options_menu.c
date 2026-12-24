@@ -185,6 +185,10 @@ int main(int argc, char **argv) {
         if (strncmp(argv[i], "scale:", 6) == 0) scale = atoi(argv[i] + 6);
         if (strncmp(argv[i], "set:", 4) == 0 && pc_option_command(argv[i] + 4, err, sizeof(err)) < 0) return fprintf(stderr, "%s\n", err), 2;
     }
+    if (argc > 1 && strcmp(argv[1], "player") == 0) {
+        pc_option_player_start(1);
+        argv++, argc--;
+    }
     pc_smooth_edges_args(&one, none);   /* its row's own check */
     pc_option_start();
     pc_options_menu_open();
