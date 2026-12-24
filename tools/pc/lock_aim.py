@@ -330,8 +330,9 @@ CASES = {
     "switch": (switch(), DEATH + KEEN, "2.0"), "switch_original": (switch("+2"), DEATH, "1.0"),
     "kill": (kill(), DEATH + KEEN, "2.0"), "kill_original": (kill("+2"), DEATH, "1.0"),
     "saving": (saving(), DEATH + KEEN + ["--option", "game.save_anywhere=on"], "2.0"),
-    # Roll's Yes / No and her list of answers at the Flutter: a hold in front of her, one through the talk's texts and lists, one after it
-    "choice": (".56226 ?play *scheme:1 *look:0,-20 *foe:300,0,250 *right:1 .14 *right:0 ?text *right:1 ?choice *look:0,40 .40 *right:0 .4 *right:1 ?play .20 *right:0 .4 *down .16 *up .4 "
+    # Roll's Yes / No and her list of answers at the Flutter: a hold in front of her, one through the talk's texts and lists, one after it (the recording's own press
+    # opens the talk, in its scheme 1.0)
+    "choice": (".56226 ?play *scheme:1 *look:0,-20 *foe:300,0,250 *right:1 .14 *right:0 .2 *scheme:0 ?text *scheme:1 *right:1 ?choice *look:0,40 .40 *right:0 .4 *right:1 ?play .20 *right:0 .4 *down .16 *up .4 "
                "*right:1 .20 *down .20 *up .4 *right:0 .4 *down .16 *up .10", join.route("uptown", 62000, (56235, 40)) + KEEN, "1.0"),
     "skates": (START + "*foe:300,0,250 *look:0,-15 .4 *skates +X .60 +X+Up .30 +X+Up+2+1 .20 +X+2+1+A .30 +X+Up .20 +X+Up+A .20 - .4 +A .20 - .20 +2+1 .20 +X+2+1 .20 +X+1+A .20 - .20 +A .20 - .20",
                DEATH + KEEN, "2.0"),
