@@ -139,9 +139,9 @@ def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
     """No settings: scheme 2.0 and the six Game options. All seven put back to 1.0's in the Options screen are written and there at the next start; so are the new
     ones chosen again. A choice from START is written the same way."""
     old, new = dict(dict.fromkeys(GAME, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(GAME, "on"), **{"controls.scheme": "2.0"})
-    run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 2 .20 A .20 2 .20 2 .20 {SIX.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
+    run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 =page 2 .20 A .20 2 .20 2 .20 {SIX.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
                   new=True))
-    assert run.marks["fresh"]["options"].startswith("01111111") and run.marks["fresh"]["owner"] == "2" and run.marks["fresh"]["captured"] == "0"
+    assert run.marks["fresh"]["options"].startswith("01111111") and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
     assert saved(tmp_path) == old
     run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {SIX.format('Right')} .20 S ?title .30", new=True))
     assert run.marks["kept"]["options"].startswith("00000000") and "fast loading" not in run.text + run.errors

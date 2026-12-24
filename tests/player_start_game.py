@@ -2,7 +2,8 @@
 
 Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bin/python tests/player_start_game.py FOLDER [NAME...]
 Developer runs of kept press files make the cards: each is the save of the moment before a talk, a shop or a fight. Then tests/pc_options_live.c plays the
-script of each place twice from a settings folder of its own: without settings (a new player) and with 1.0's.
+script of each place twice from a settings folder of its own: without settings (a new player) and with 1.0's. A script's part in [[ ]] is for the new
+player alone (there is no Save in START without the option).
 """
 from concurrent.futures import ThreadPoolExecutor
 import os
@@ -69,15 +70,15 @@ def shop(folder):
 
 
 def car(folder):
-    dev("--press-file", "config/pc_play_citygate.press", "--no-card1", "--frames", 26800, "--save-at", "pass:26716", 0, "--save-card", "start-car.mcd",
+    dev("--press-file", "config/pc_play_citygate.press", "--frames", 26800, "--save-at", "pass:26716", 0, "--save-card", "start-car.mcd",
         "--save-entry", 1, "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1") if not (CARDS / "start-car.mcd").exists() else None
     return CARDS / "start-car.mcd"
 
 
 def boss(folder):
     if not (CARDS / "arena.mcd").exists():
-        dev("--no-card1", "--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0, "--save-card",
-            "arena-seed.mcd", "--save-stage", 26, "--save-entry", 2, "--save-pos=0,-1,-3072,0")
+        dev("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0, "--save-card",
+            "arena-seed.mcd", "--save-stage", 26, "--save-entry", 2, "--save-pos", "0,-1,-3072,0")
         subprocess.run([sys.executable, "tools/pc/story_card.py", CARDS / "arena-seed.mcd", CARDS / "arena.mcd", "--chapter", "8"], cwd=ROOT, check=True)
     return before(folder, "boss", "config/pc_play_seg_maingate.press", 9900, lambda s: s["area"] == 15 and s["gmode"] == 3, CARDS / "arena.mcd", back=-4)
 
@@ -88,6 +89,9 @@ KEYS = {"on": dict(OK="Space", TRI="E", CIR="Left_Shift", SQU="F", U="W", D="S",
 CONTINUE = "title~Return .30 {D} .10 {OK} .300 {OK} .200 {OK} .200 {OK} ?main3 "
 FIRST = "title~Return .30 Return ?game scene~{OK} .60 "       # New Game, in its first scene
 SKIP = "Return .30 {OK}:120 .10 ?free "
+SAVE = "[[ menu~Return .60 =start !start {D} {D} {D} {D} {D} {OK} ?main6 .400 =card !card {OK} .400 {OK} .400 =slot !slot {OK} .400 {OK} .600 =saved !saved " \
+       "{D} .60 {D} .60 {OK} .300 Return .60 ?play =back !back ]] "
+COPIED = "[keyboard]\ntriangle=W\nr1=E\n[mouse]\ncross=left\n"      # a 1.0 player's own: two keys and a mouse button that 2.0 uses for something else
 PLACES = {      # name -> (card, on's way through the opening scene or None, script)
     "gate": (gate, CONTINUE + "?play .30 =in !in {CIR} ?text .20 =talk !talk %play~{SQU} .20 =end !end {CIR} ?text %play~{OK} .20 =end2 {CIR} ?text %play~{TRI} .20 =end3 "
                    "{CIR} ?text %play~{CIR} .20 =end4 *down *up menu~Return .30 =start !start play~Return .20 =out"),
@@ -96,8 +100,14 @@ PLACES = {      # name -> (card, on's way through the opening scene or None, scr
     "boss": (boss, CONTINUE + ".60 =in !in .200 =scene !scene Return .30 =prompt !prompt {OK}:120 .60 =fight !fight +Return .8 - .60 =start !start "
                    "{D} {D} {D} {D} {D} {OK} .60 =save !save Return .60 =out !out"),
     "ruin": (None, FIRST + "@8~{OK}:200 =mashed !mashed +{OK} .10 +{OK}+Return .10 =held !held .60 =held2 !held2 - .20 =let !let {OK}:120 .60 =skipped !skipped ?free "
-                   "text~{U} =text !text @8~{SQU}:400 .30 =ask !ask {R} .10 {OK} %play~{SQU} .20 =end !end "
-                   "+{U} .200 =walk !walk - {U} .60 menu~Return .30 =start !start play~Return .60 +{U} ?main9 - .60 =over !over ?title .60 =title !title"),
+                   "text~{U} =text !text @8~{SQU}:800 .30 =ask !ask {R} .20 {OK} .60 =end !end ?play +{U} .15 =w0 +{U}+{SQU} .20 =w1 - .30 {OK}:2 =jump !jump .60 "
+                   "+{L} .3 +{L}+{CIR} .12 =quick !quick - .40 +{L2}+{R2} .20 =lock !lock - .40 {TRI} .10 =special .60 " + SAVE),
+    "over": (None, FIRST + SKIP + "text~{U} @8~{OK}:800 play~{OK},{U} +{U} .200 - %main9~{U} .200 =over !over title~Return .30 =title !title [[ {D} .10 {OK} .300 =list !list {OK} .200 {OK} .200 {OK} ?main3 ?play .60 =cont !cont "
+                   "menu~Return .60 =start2 !start2 ]]"),
+    "pages": (gate, CONTINUE + "?play .30 menu~Return .60 =top !top {OK} .60 =items !items {TRI} .60 {D} {OK} .60 =special !special {TRI} .60 {D} {D} {OK} .60 =parts !parts "
+                    "{TRI} .60 {D} {D} {D} {OK} .60 =weapons !weapons {TRI} .60 {D} {D} {D} {D} {OK} ?options .30 =general !general 2 .30 =controls !controls {TRI} ?menu .30 "
+                    "play~Return .30 =play !play *blur .30 =blur *focus .30 =focus"),
+    "copied": (gate, CONTINUE + "?play .30 +W .3 =W - .20 +E .3 =E - .20 +4 .3 =4 - .20 *down .3 =left *up .30 menu~Return .60 {D} {D} {D} {D} {OK} ?options .30 2 .30 =controls !controls"),
     "demo": (None, ".300 =d0 !d0 .600 =d1 !d1 .2000 =d2 !d2 .1000 =d3 !d3 .600 =d4 !d4 .1000 =d5 !d5 .1000 =d6 !d6 title~Return .30 =menu !menu .60 *blur .30 =blur *focus .30 =focus"),
 }
 
@@ -110,7 +120,10 @@ def one(job):
     if card is not None:
         shutil.copy(card, home / "card.mcd")
         options = ["--card1", str(home / "card.mcd")]
-    script = PLACES[name][1].format(**KEYS[mode])
+    if name == "copied":
+        (home / "config/mml-pc").mkdir(parents=True)
+        (home / "config/mml-pc/config.ini").write_text(COPIED)
+    script = re.sub(r"\[\[(.*?)\]\]", r"\1" if new else "", PLACES[name][1].format(**KEYS[mode]))
     return name, mode, live.play(program, home, script, *options, shots=folder / f"shots-{name}-{mode}", new=new, timeout=1500)
 
 
@@ -122,7 +135,7 @@ def main(folder, *names):
     names = names or list(PLACES)
     with ThreadPoolExecutor(3) as pool:
         cards = dict(zip(names, pool.map(lambda n: PLACES[n][0](folder) if PLACES[n][0] else None, names)))
-        for name, mode, run in pool.map(one, [(folder, program, n, mode, cards[n]) for n in names for mode in KEYS]):
+        for name, mode, run in pool.map(one, [(folder, program, n, mode, cards[n]) for n in names for mode in KEYS if (n, mode) != ("copied", "off")]):
             print(f"== {name} {mode}: exit {run.code}")
             (folder / f"{name}-{mode}.txt").write_text(run.text + run.errors)
             print("\n".join(line for line in run.text.splitlines() if re.match(r"mark|state|stuck|pc_game: fast", line)))

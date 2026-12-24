@@ -328,7 +328,7 @@ ninja -f build/win/build.ninja -j8
 without `--chd`, `--cue` or `--data-root`. A second run uses the `bin/` executable with `--data-root C:\MML1\mml-winpaths1\portable`.
 The second folder differs from the configured `/MML1/mml-winpaths1` path; neither game run uses the configured root.
 Both use `--play --headless --no-card1 --no-card2 --no-audio --frames 3000 --ramhash build/NAME.hash` and compare the entire hash log
-with a Linux run using the same flags and explicit local CHD. The ramhash stop rule ends these title runs before the frame limit.
+with a Linux run using the same flags (since 2026-12-24 also 1.0's options, `tools/pc/original.py`) and explicit local CHD. The ramhash stop rule ends these title runs before the frame limit.
 
 ```text
 pc-selftest: PASS (1111 checks; SDL 3.4.16, arena 2097408 bytes)

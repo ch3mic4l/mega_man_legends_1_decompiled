@@ -194,6 +194,9 @@ Run the release checklist at the tag revision. Release 1.0 keeps the original ga
 **Headless check.** Set `SDL_VIDEO_DRIVER=dummy` and `SDL_AUDIO_DRIVER=dummy` in the environment. Use empty
 scratch directories for `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Run from an empty directory outside the
 clone and set `R` to its absolute checkout path. The first command skips the interactive disc picker.
+The button files of the later rows were recorded with 1.0's options, and a player's start has 2.0's: before them add
+`[options]` with `controls.scheme=1.0`, and `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`,
+`game.play_timer`, `game.skip_cutscenes` and `game.mash_text` each `=off`, to the new `config-2.0.ini`.
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |
