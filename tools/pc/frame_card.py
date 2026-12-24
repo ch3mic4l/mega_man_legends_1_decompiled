@@ -5,7 +5,7 @@
 
 A moment of `config/pc_frame_moments.yaml` with `card: NAME` is taken after Continue from card 1, on both sides from the same card bytes.
 The card is the `cards:` entry NAME (redux_frame.load_cards): a committed press file played from power-on and a save at one `pass:P`
-moment, optionally forged (`stage`, `entry`, `pos`: pc_game's --save-stage / --save-entry / --save-pos), under a CD timing (`cd_timing`,
+moment, optionally forged (`stage`, `entry`, `pos`, `car`: pc_game's --save-stage / --save-entry / --save-pos / --save-car), under a CD timing (`cd_timing`,
 the one the press file was recorded with). It is made by pc_game's own card generator (`--save-at pass:P 0 --save-card`, a new card in
 build/pc/cards/ under a temporary name, then moved here) and kept as build/pc/frame/cards/NAME.mcd beside NAME.json, which records the key
 it was made for: the SHA-256 of the PC program, of the press file and of the generator's arguments. A card whose key still holds is reused;
@@ -71,6 +71,8 @@ def generator_args(spec):
         args += ["--save-entry", str(spec["entry"])]
     if spec.get("pos") is not None:
         args += ["--save-pos", spec["pos"]]
+    if spec.get("car") is not None:
+        args += ["--save-car", spec["car"]]
     if spec.get("cd_timing") is not None:
         args += ["--cd-timing", spec["cd_timing"]]
     return args

@@ -225,7 +225,7 @@ def test_the_trace_accounts_for_its_window(program, tmp_path):
     p = run(program, "trace", tmp_path / "t", "closed")
     polys, begun, closing = sc.parse_window((tmp_path / "t").read_text())
     assert begun == [(2, 7, 1), (3, 7, 1), (4, 7, 1)] and closing == (3, 5)
-    assert [(q["pass"], q["result"]) for q in polys] == [(2, 0), (2, 0), (4, 0), (4, 1), (4, 0)]    # the fourth shape has no record
+    assert [(q["pass"], q["result"]) for q in polys] == [(2, 0), (2, 0), (4, 1), (4, 0), (4, 0)]    # the fourth shape of the run (the first of pass 4) has no record
     assert "steady: trace window 2..4: closed; 3 passes (2..4), 5 polygons asked about, 5 by the lookup's own count\n" in p.stderr
     assert "could not be written" not in p.stderr
     assert sc.judge_window(polys, begun, closing, 2, 4, p.stderr) == []

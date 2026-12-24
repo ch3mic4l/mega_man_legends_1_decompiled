@@ -66,6 +66,10 @@ NEEDS (the played part; every count is read from the state lines the program wro
                it and no SQUARE there (so the shot is the special weapon's)
   no_special: true    wsel and mode are 0 in every pass of the window (no special weapon chosen or armed) and fire=1 in one
   colours24: true     the native picture at the moment has a colour no 15-bit pixel has (a 24-bit display: a movie's frame)
+  l1_turns: true      the run pressed L1 in the window and the heading at its end is not the heading at its start (the game's own
+               turn button works: control scheme 1.0)
+  l1_no_turn: true    the run pressed L1 in the window and the heading is the same in every pass of it (control scheme 2.0 takes
+               the turn buttons from the player's input: src/pc/features/aim/aim.c, pc_aim_player_input)
   exact: some|none    polygons drawn exactly in the window with the option on: at least one, or none at all
 
 EXACT: a corner's exact place as this file computes it, from the trace's copy of the record alone: the record's unrounded x plus
@@ -829,7 +833,14 @@ def judge_needs(name, sit, rows, presses, picture, exact):
             bare = all(r.get("wsel") == 0 and r.get("mode") == 0 for r in window)
             fired = [p for p in range(first, last + 1) if rows[p].get("fire") == 1]
             got = bare and fired and f"wsel=0 and mode=0 in all {len(window)} passes, fire=1 in {len(fired)} (first {fired[0]})"
-        elif key == "colours24":
+        elif key in ("l1_turns", "l1_no_turn"):
+            yaws = sorted({r["yaw"] for r in window})
+            l1 = pressed(presses, "L1", first, last)
+            if key == "l1_turns":
+                got = l1 and window[0]["yaw"] != window[-1]["yaw"] and (
+                    f"L1 pressed, the heading goes from {window[0]['yaw']} to {window[-1]['yaw']} ({len(yaws)} values)")
+            else:
+                got = l1 and len(yaws) == 1 and f"L1 pressed, the heading is {yaws[0]} in all {len(window)} passes"
             odd = picture and sum(1 for v in picture[2] if v not in FIVE_BIT)
             got = odd and f"{odd} of the native picture's {len(picture[2])} colour values are none a 15-bit pixel has"
         elif key == "exact":

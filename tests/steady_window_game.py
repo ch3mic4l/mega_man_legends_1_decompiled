@@ -24,7 +24,12 @@ from pathlib import Path
 
 DISC = "disks/us/MEGAMAN_LEGENDS.chd"
 SCALE = 4
-WALK, LOST, BACK, AGAIN, PAUSE, RESUME, END = 740, 765, 800, 812, 860, 960, 1020
+# The walks are short on purpose: a run of about 40 passes from the start reaches the place where the game takes the pad away
+# for a scene (the first job's runs stood still from pass 785 on, with and without the focus, and START did nothing). The
+# whole way stays inside what tests/bindings_game.py walks (18 passes) before its START at pass 800.
+WALK, LOST, BACK, AGAIN, PAUSE, RESUME, END = 740, 750, 766, 772, 800, 900, 960
+STILL = 6               # passes after the focus is lost before the player must stand
+AGAIN_FOR = 10          # passes Up is held after the focus is back
 FOCUS = {"lost": "(int)SDL_EVENT_WINDOW_FOCUS_LOST", "gained": "(int)SDL_EVENT_WINDOW_FOCUS_GAINED"}
 
 
@@ -33,7 +38,7 @@ def events(lose_focus=True):
     import bindings_game as bg
     keys = bg.KEYS
     out = [(at + (0 if down else hold), "key", keys[b], down) for at, buttons, hold in bg.schedule() if at < WALK for b in buttons for down in (1, 0)]
-    out += [(WALK, "key", keys["UP"], 1), (BACK + 6, "key", keys["UP"], 0), (AGAIN, "key", keys["UP"], 1), (AGAIN + 28, "key", keys["UP"], 0)]
+    out += [(WALK, "key", keys["UP"], 1), (BACK + 2, "key", keys["UP"], 0), (AGAIN, "key", keys["UP"], 1), (AGAIN + AGAIN_FOR, "key", keys["UP"], 0)]
     if lose_focus:
         out += [(LOST, "focus", "lost", 0), (BACK, "focus", "gained", 0)]
     for at in (PAUSE, RESUME):
@@ -70,14 +75,14 @@ def places(states, first, last):
 def faults_of(states, lose_focus=True):
     """What the run does not hold of the way: [] or the texts. Counted from the states gdb read, not from the program's output."""
     faults = []
-    held, gone, again = places(states, WALK + 6, LOST), places(states, LOST + 20, BACK), places(states, AGAIN + 4, AGAIN + 28)
+    held, gone, again = places(states, WALK + 6, LOST), places(states, LOST + STILL, BACK), places(states, AGAIN + 4, AGAIN + AGAIN_FOR)
     paused = {states[p][0] for p in range(PAUSE + 20, RESUME)}
-    if states[WALK][0] != 3 or held < 10:
+    if states[WALK][0] != 3 or held < 4:
         faults.append(f"no walk while Up is held with the focus: state {states[WALK][0]}, {held} places over the passes {WALK + 6}..{LOST}")
     if lose_focus and gone != 1:
-        faults.append(f"the player does not stand still without the focus: {gone} places over the passes {LOST + 20}..{BACK}")
-    if again < 10:
-        faults.append(f"no walk after the focus is back: {again} places over the passes {AGAIN + 4}..{AGAIN + 28}")
+        faults.append(f"the player does not stand still without the focus: {gone} places over the passes {LOST + STILL}..{BACK}")
+    if again < 5:
+        faults.append(f"no walk after the focus is back: {again} places over the passes {AGAIN + 4}..{AGAIN + AGAIN_FOR}")
     if paused != {4} or states[END - 2][0] != 3:
         faults.append(f"not paused between the two STARTs: main states {sorted(paused)} over the passes {PAUSE + 20}..{RESUME - 1}, {states[END - 2][0]} at the end")
     return faults
@@ -100,13 +105,13 @@ def main():
     faults += sc.judge_feature_lines(types.SimpleNamespace(text=on[2], name="on"), "on")
     faults += sc.judge_feature_lines(types.SimpleNamespace(text=plain[2], name="plain"), "plain")
     print(f"window: plain and on, {len(plain[1])} passes each at {SCALE}x: walking over {places(plain[1], WALK + 6, LOST)} places with the focus, "
-          f"{places(plain[1], LOST + 20, BACK)} place over the passes {LOST + 20}..{BACK} without it, {places(plain[1], AGAIN + 4, AGAIN + 28)} places after it is back; "
+          f"{places(plain[1], LOST + STILL, BACK)} place over the passes {LOST + STILL}..{BACK} without it, {places(plain[1], AGAIN + 4, AGAIN + AGAIN_FOR)} places after it is back; "
           f"main state {sorted({plain[1][p][0] for p in range(PAUSE + 20, RESUME)})} over the passes {PAUSE + 20}..{RESUME - 1} (4: paused)")
     print(f"window: on against plain: pads {'equal' if on[0] == plain[0] else 'DIFFERENT'} ({len(on[0])} changes), states and positions "
           f"{'equal' if on[1] == plain[1] else 'DIFFERENT'} on {len(on[1])} passes, RAM hash file {'equal' if on[3] == plain[3] else 'DIFFERENT'} ({len(on[3])} bytes)")
     print("window: on:", " | ".join(line for line in on[2].splitlines() if line.startswith("steady: renderer")))
     planted = faults_of(kept[1])
-    print(f"planted fault (the focus is never taken; {places(kept[1], LOST + 20, BACK)} places over the passes {LOST + 20}..{BACK}):", planted)
+    print(f"planted fault (the focus is never taken; {places(kept[1], LOST + STILL, BACK)} places over the passes {LOST + STILL}..{BACK}):", planted)
     if not any("does not stand still without the focus" in f for f in planted):
         faults.append("the planted fault was not found: a run that keeps the focus passes the standing-still check")
     if kept[1] == plain[1]:

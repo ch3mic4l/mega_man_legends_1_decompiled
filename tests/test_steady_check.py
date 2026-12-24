@@ -653,6 +653,60 @@ def test_a_run_that_does_not_reach_its_situation_fails(need, want, kwargs, plant
     assert lines == [] and len(problems) == 1 and "did not reach the situation" in problems[0] and f"the need {need}:" in problems[0], planted
 
 
+L1 = [dict(spec="pass:105", button="L1", hold=20)]
+
+
+def test_the_turn_button_needs_tell_the_two_control_schemes_apart():
+    """l1_turns (scheme 1.0) and l1_no_turn (scheme 2.0): the same press, opposite needs. Planted per need: the other scheme's run,
+    and the run that never pressed L1 (a heading that stands, or moves, for another reason proves nothing about the button)."""
+    turning, standing = played_rows(), played_rows()
+    for p, r in standing.items():
+        r["yaw"] = 1000
+    for p, r in turning.items():
+        r["yaw"] = 1000 + 16 * max(0, min(p, 125) - 105)
+    ok = lambda got: got[0] == [] and len(got[1]) == 1                                    # noqa: E731
+    refused = lambda got, need: got[1] == [] and len(got[0]) == 1 and f"the need {need}:" in got[0][0]    # noqa: E731
+    got = needs_of(dict(l1_turns=True), turning, L1)
+    assert ok(got) and "L1 pressed, the heading goes from 1000 to 1320 (21 values)" in got[1][0]
+    got = needs_of(dict(l1_no_turn=True), standing, L1)
+    assert ok(got) and "L1 pressed, the heading is 1000 in all 61 passes" in got[1][0]
+    assert refused(needs_of(dict(l1_turns=True), standing, L1), "l1_turns")               # scheme 2.0's run
+    assert refused(needs_of(dict(l1_no_turn=True), turning, L1), "l1_no_turn")            # scheme 1.0's run
+    assert refused(needs_of(dict(l1_turns=True), turning, []), "l1_turns")                # no L1 press at all
+    assert refused(needs_of(dict(l1_no_turn=True), standing, []), "l1_no_turn")
+    assert refused(needs_of(dict(l1_no_turn=True), standing, [dict(spec="pass:161", button="L1", hold=6)]), "l1_no_turn")   # a press after the window
+    one = dict(standing)
+    one[130] = dict(one[130], yaw=1001)                                                     # one pass, one unit
+    assert refused(needs_of(dict(l1_no_turn=True), one, L1), "l1_no_turn")
+
+
+def test_a_card_may_park_the_support_car(tmp_path, monkeypatch):
+    """A card's `car` (the save screen's replay needs the support car beside the player) reaches pc_game as --save-car; a value
+    that is no "STAGE,AREA" of 0..127 each is refused, and so is a release card with it (no state overrides there)."""
+    import frame_card
+    import redux_frame as rf
+    monkeypatch.setattr(rf, "ROOT", tmp_path)
+    (tmp_path / "config").mkdir()
+    (tmp_path / "config/a.press").write_text("pass:10 CROSS\n")
+
+    def cards(extra):
+        (tmp_path / "m.yaml").write_text('moments:\n  - {name: here, spec: "pass:5", card: c, what: x}\ncards:\n'
+                                         f'  c: {{what: x, press: [], {extra}}}\n')
+        return rf.load_cards(tmp_path / "m.yaml", rf.load_moments(tmp_path / "m.yaml"))
+
+    own = 'press_file: config/a.press, save_at: "pass:8", entry: 1, pos: "-3306,-1,1664,1024"'
+    spec = cards(own + ', car: "3,1"')["c"]
+    args = frame_card.generator_args(spec)
+    assert spec["car"] == "3,1" and args[args.index("--save-car") + 1] == "3,1"
+    plain = cards(own)["c"]
+    assert "car" not in plain and "--save-car" not in frame_card.generator_args(plain)
+    for bad in ('"3"', '"3,128"', '"3,1,0"', '"-3,1"', "3", '"a,b"'):
+        with pytest.raises(rf.SetupError, match="car .* is not"):
+            cards(own + f", car: {bad}")
+    with pytest.raises(rf.SetupError, match="release_card must name one milestone with no state overrides"):
+        cards('release_card: some-card, car: "3,1"')
+
+
 def test_a_window_without_all_its_state_lines_judges_nothing():
     rows = played_rows()
     del rows[120]
