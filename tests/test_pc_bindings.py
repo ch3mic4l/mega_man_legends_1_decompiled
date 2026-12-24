@@ -744,8 +744,11 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
     for row, rule in (("Start", REPAIRED), ("R2", REPAIRED_R2)):
         a, b = next((a, b) for a, b in zip(two_0, tip) if a.before != b.before and repaired(a, b) == rule and not a.refused and not b.refused)
         assert compare([a], [b]) == ([], {(rule, a.row): 1})
+        # no key and no mouse button of its own, and not 2.0's table again (that would be one edit on one table, no case of this rule)
+        gone = "" if a.before[row, MOUSE] != "" else b.before["OK", MOUSE].strip("*").split(", ")[0]
+        assert gone != a.before[row, MOUSE] and not menu_hand({**b.before, (row, KEY): "", (row, MOUSE): gone}, row), (row, gone)
         nearest = [(a._replace(before={**a.before, (row, KEY): "K"}), b),                                   # 2.0's table has a key: nothing to repair
-                   (a, b._replace(before={**b.before, (row, KEY): "", (row, MOUSE): ""})),                    # this version's has none
+                   (a, b._replace(before={**b.before, (row, KEY): "", (row, MOUSE): gone})),                  # this version's has none
                    (a._replace(before={**a.before, (row, MOUSE): "Side button 2"}), b),                      # 2.0's has a mouse button of its own
                    (a, b._replace(before={**b.before, (row, MOUSE): "Side button 2"})),                      # the repair gave more than the key
                    (a, b._replace(before={**b.before, ("L3", PAD): "K"})),                                    # a cell no repair touches
@@ -758,9 +761,16 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
             with pytest.raises(AssertionError, match="does not start alike"):
                 compare([pair[0]], [pair[1]])
     a, b = next((a, b) for a, b in zip(two_0, tip) if a.before != b.before and repaired(a, b) == REPAIRED_R2)
-    half = b._replace(before={**b.before, ("R2", KEY): "", ("R2", MOUSE): b.before["L2", MOUSE] or "Middle button", ("L2", MOUSE): b.before["L2", MOUSE] or "Middle button"})
-    with pytest.raises(AssertionError, match="does not start alike"):      # the button R2 has with L2 is not a repair
-        compare([a], [half])
+    halves = 0
+    for button in (b.before["L2", MOUSE] or "Middle button", "Middle button", "Side button 2"):
+        half = b._replace(before={**b.before, ("R2", KEY): "", ("R2", MOUSE): button, ("L2", MOUSE): button})
+        if half.before == a.before:      # 2.0's own table (its R2 had the right click with L2): one edit on one table, no case of this rule
+            continue
+        halves += 1
+        assert not menu_hand(half.before, "R2")
+        with pytest.raises(AssertionError, match="does not start alike"):      # the button R2 has with L2 is not a repair
+            compare([a], [half])
+    assert halves >= 2, halves
 
 
 SIDES = {R2_LAST: "this version", R2_HALF_ONLY: "this version", "a reset to an empty default": "this version", "Start's last key or mouse button": "this version",

@@ -1556,7 +1556,9 @@ def test_the_page_is_reached_again_through_the_start_menu(game, tmp_path, scheme
     p.way_out(True)
     p.play(game, tmp_path / "home", f"again start {scheme}, the edits")
     run = back_to_reset_all(game, tmp_path / "home", f"again start {scheme}", scheme, start_menu=True)
-    assert run.at("open")["main"] == "4", f"the page was not up in the START menu: {run.at('open')['main']}"
+    opened = [m for m in run.marks if re.fullmatch(r"open\d+", m)]      # the player's marks carry their number (Player.mark)
+    assert len(opened) == 1, f"the walk has not one mark where the page opens: {sorted(run.marks)}"
+    assert run.at(opened[0])["main"] == "4", f"the page was not up in the START menu: {run.at(opened[0])['main']}"
     print(f"AGAIN START menu {scheme}: every key the page lets go cleared in the START menu; a new run: a new game, START, Options, R2, the page, "
           f"Reset all Yes, out, the menu closed, Up walks")
 

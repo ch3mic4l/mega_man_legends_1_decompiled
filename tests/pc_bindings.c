@@ -569,7 +569,9 @@ static void r2_keeps_an_input(void) {
         SAYS("Already used by R2.");
         pc_bindings_answer(1);
         SHOWS("r2", PC_BIND_KEYBOARD, modern ? "3" : "Q");
-        /* a mouse button of its own: then the key may go; a button that is OK's too is not enough, nor one given to OK later */
+        /* a mouse button of its own: then the key may go; a button that is OK's too is not enough, nor one given to OK later.
+         * In 2.0 the left button is Square's as well, which would ask about a swap: Square lets it go first */
+        if (modern) CHECK(pc_bindings_clear(row_named("square"), PC_BIND_MOUSE) == 0, "Square's left button cannot be cleared: %s", pc_bindings_message());
         bind("r2", PC_BIND_MOUSE, SDL_BUTTON_LEFT);
         SHOWS("r2", PC_BIND_MOUSE, "Left button");
         CHECK(pc_bindings_clear(r2, PC_BIND_KEYBOARD) != 0, "scheme %d: R2 is left on OK's button alone", modern);
@@ -586,7 +588,16 @@ static void r2_keeps_an_input(void) {
         CHECK(mask == PC_PAD_R2, "scheme %d: R2's own mouse button gives %04x", modern, mask);
         put(PC_BIND_MOUSE, SDL_BUTTON_X1, 0);
         frame();
-        check_all(modern ? "R2 on the mouse, scheme 2.0" : "R2 on the mouse");
+        if (!modern) {
+            check_all("R2 on the mouse");
+        } else {
+            /* 2.0 with a menu up: the left button is Cross whatever the page says (scheme_pass has that press), so not every input here */
+            read_page(&after);
+            check_input(&after, PC_BIND_MOUSE, SDL_BUTTON_X1, "R2 on the mouse, scheme 2.0");
+            check_input(&after, PC_BIND_MOUSE, SDL_BUTTON_RIGHT, "R2 on the mouse, scheme 2.0");
+            check_input(&after, PC_BIND_MOUSE, SDL_BUTTON_MIDDLE, "R2 on the mouse, scheme 2.0");
+            check_input(&after, PC_BIND_KEYBOARD, SDL_SCANCODE_2, "R2 on the mouse, scheme 2.0");
+        }
         check_reload(modern ? "R2 on the mouse, scheme 2.0" : "R2 on the mouse");
         if (modern) {
             /* back to the right click with L2: that is no input of R2's own */
