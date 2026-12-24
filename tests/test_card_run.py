@@ -107,15 +107,46 @@ def test_the_verdict(tmp_path):
     assert cr.verdict(ledger, 0)[0] == 1            # none
     ledger.write_text("")
     assert cr.verdict(ledger, 0)[0] == 1            # nothing judged: no card run
-    good, bad = json.dumps({"run": "a", "problems": []}), json.dumps({"run": "b", "problems": ["shows on llvmpipe"]})
+    good = json.dumps({"run": "a", "problems": [], "game": True})
+    bad = json.dumps({"run": "b", "problems": ["shows on llvmpipe"], "game": True})
     ledger.write_text(good + "\n")
     assert cr.verdict(ledger, 0) == (0, "card-run: PASS 1 runs judged, 0 not on the card")
     assert cr.verdict(ledger, 7)[0] == 7 and cr.verdict(ledger, -11)[0] == 1
     ledger.write_text(good + "\n" + bad + "\n")     # a tool that swallowed the refusal still fails
     assert cr.verdict(ledger, 0)[0] == 1 and "shows on llvmpipe" in cr.verdict(ledger, 0)[1]
+    ledger.write_text(good + "\n")                  # two runs started, one judged; a program that is not the game does not stand for one
+    assert cr.verdict(ledger, 0, ["x"])[0] == 0 and cr.verdict(ledger, 0, ["x", "y"])[0] == 1
+    ledger.write_text(good + "\n" + good.replace("true", "false") + "\n")
+    assert cr.verdict(ledger, 0, ["x", "y"])[0] == 1 and "2 runs on the Vulkan renderer were started and 1 judged" in cr.verdict(ledger, 0, ["x", "y"])[1]
     for broken in ('{"run"', "[]", '{"run": "a"}'):
         ledger.write_text(good + "\n" + broken + "\n")
         assert cr.verdict(ledger, 0)[0] == 1
+
+
+def test_a_run_nobody_judged_is_seen(tmp_path):
+    """The planted fault: a tool that starts the game by itself inside a card run, beside one judged run."""
+    import shutil
+    import time
+    build = tmp_path / "build"
+    build.mkdir()
+    starts = cr.Starts(build)
+    shutil.copy(shutil.which("bash"), build / "game")
+    shutil.copy(shutil.which("bash"), tmp_path / "other")
+    wait = ["-c", "read x", "game"]
+    procs = [subprocess.Popen([exe, *wait, *args], stdin=subprocess.PIPE) for exe, args in
+             [(build / "game", WINDOW), (build / "game", ["--renderer", "original"]), (tmp_path / "other", WINDOW)]]
+    try:
+        starts.start()
+        end = time.monotonic() + 20
+        while not starts.seen and time.monotonic() < end:
+            time.sleep(0.05)
+        time.sleep(0.5)
+    finally:
+        starts.stop.set()
+        starts.join(20)
+        for p in procs:
+            p.communicate(b"\n", timeout=20)
+    assert len(starts.seen) == 1 and "vulkan" in list(starts.seen.values())[0]
 
 
 def test_the_window_goes_to_the_hidden_screen():
@@ -124,6 +155,28 @@ def test_the_window_goes_to_the_hidden_screen():
     assert cr.child_env(env, HEADLESS) == env
     outside = {k: v for k, v in env.items() if k != cr.CARD}
     assert cr.child_env(outside, WINDOW) == outside
+    none = cr.child_env({**env, cr.PLANT: "no-surface"}, WINDOW)            # the self-test's two plants
+    assert none["SDL_VIDEO_DRIVER"] == "dummy"
+    two = cr.child_env({**env, cr.PLANT: "cpu-presenter", "VK_DRIVER_FILES": "card", "MML_CARD_CPU_ICD": "cpu"}, WINDOW)
+    assert two["SDL_VIDEO_DRIVER"] == "x11" and two["VK_DRIVER_FILES"] == two["VK_ICD_FILENAMES"] == "cpu"
+
+
+@pytest.mark.parametrize("args, build", [([], None), (["--renderer", "vulkan"], "1")])
+def test_skip_compare_builds_the_renderer_it_is_asked_for(monkeypatch, args, build):
+    """It builds pc_game itself: a build without Vulkan would replace the one the job made (MJS 261224-015655-3723f1)."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from pc import skip_compare
+    monkeypatch.setenv("MML_VK", "x")       # so that it is put back afterwards
+    monkeypatch.delenv("MML_VK")
+    seen = []
+
+    def link():
+        seen.append(os.environ.get("MML_VK"))
+        raise InterruptedError
+    monkeypatch.setattr(skip_compare, "link", link)
+    with pytest.raises(InterruptedError):
+        skip_compare.main(args)
+    assert seen == [build]
 
 
 def test_outside_a_gpu_job():

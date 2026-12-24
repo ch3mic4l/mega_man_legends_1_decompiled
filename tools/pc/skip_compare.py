@@ -245,11 +245,13 @@ def main(argv=None):
     ap.add_argument('--let-go', action='store_true', help='each scene once more: OK held for two seconds and let go, then watched')
     ap.add_argument('--untouched', nargs='*', metavar='MILESTONE', help='instead: whole routes with menus, shop, saves, fights, title and demo, option\n'
                     'off against on; all of the list, or the ones named')
-    ap.add_argument('--renderer', choices=('vulkan',), help='every compared run on this renderer (needs `make pc-vk-game` and a Vulkan driver)')
+    ap.add_argument('--renderer', choices=('vulkan',), help='every compared run on this renderer (needs `make pc-vk-sdk` and a Vulkan driver)')
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('--timeout', type=float, default=1800)
     a = ap.parse_args(argv)
     scenes = [tuple(s.split(':')) for s in a.scene] if a.scene else SCENES
+    if a.renderer:
+        os.environ['MML_VK'] = '1'      # link() configures and builds pc_game itself: without this, one that has no Vulkan renderer
     link()
     if a.untouched is not None:
         scenes = [row for row in UNTOUCHED if not a.untouched or row[0] in a.untouched]
