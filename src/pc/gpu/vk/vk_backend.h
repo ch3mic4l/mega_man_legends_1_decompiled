@@ -32,8 +32,10 @@ int vkback_write(u32 x, u32 y, u32 w, u32 h, const u16 *in);
 const char *vkback_error(void);
 void vkback_inject_failure(const char *why);
 
-/* gpu_vk_set_scale and gpu_vk_scale: another scale while the renderer runs. 0, or -1 with the reason (it has then failed). */
-int vkback_set_scale(u32 scale, char *err, size_t err_size);
+/* gpu_vk_set_picture, gpu_vk_scale (the scale drawn at) and gpu_vk_shrink: another scale while the renderer runs. 0, or -1
+ * with the reason (it has then failed). */
+int vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size);
 u32 vkback_scale(void);
+u32 vkback_shrink(void);
 
 #endif /* PC_GPU_VK_BACKEND_H */

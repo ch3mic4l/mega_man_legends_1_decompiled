@@ -20,7 +20,7 @@ renderer's own is (`renderer_opt.c`):
 | `--scale N` | as ever the window's first size; with `--renderer vulkan` also the scale the scene is drawn at (allowed without a window then) |
 | `--scale-at VBLANK:N` | another scale from that vblank on, up to 32 times: what the option's apply function will do |
 | `MML_SCALE_KEYS=1` (environment, with `--window`) | developer keys: F9 one scale down, F10 one up |
-| `--dump-shown` (with `--window`) | every `--dump-frame V FILE` writes the window as shown at vblank V (PPM, the window's size) instead of the display area; the pad is then the press script's (`--press`, `--press-file`), not the window's keys, so a window run takes the same input as a headless one. Only the Vulkan presenter keeps what it showed: a window on the original renderer (or after the presenter stopped) ends the run at the first such picture with the line `--dump-shown: the window's picture of vblank V was not shown through Vulkan`, never with another picture in its place |
+| `--dump-shown` (with `--window`) | every `--dump-frame V FILE` writes the window as shown at vblank V (PPM, the window's size) instead of the display area; the pad is then the press script's (`--press`, `--press-file`), not the window's keys, so a window run takes the same input as a headless one. Only the Vulkan presenter keeps what it showed: a window on the original renderer (or after the presenter stopped) ends the run at the first such picture with the line `--dump-shown: the window's picture of vblank V was not shown through Vulkan`, never with another picture in its place. The presenter waits up to 10 s for a free image and 30 s for the device then (a player's window: 20 ms and 2 s), so a loaded machine is waited for; a picture that is left out all the same is never answered with the one before it (`test_a_capture_waits_long_and_a_player_does_not`) |
 | `--unpaced` (with `--window --dump-shown`) | the test window does not wait for the next 1/60 s (`scale_play.py --part pace`: same memory, sound and pictures) |
 | `--trace-passes` | one line a pass with a hash of the game's RAM (the twin test below) |
 
@@ -83,8 +83,8 @@ scale, a move or a lost device every new image starts undefined. `make pc-vk-sca
 the loss under the Khronos validation layer: a software driver shows none of these faults in a pixel.
 
 **The one place for picture filters** is `picture_filters()` in `present.c`: the scaled picture comes in (`pic`, w N x
-h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" and FSR 1 on this presenter go
-there in that order. The place for Smooth edges is reserved before EASU. RCAS writes the window before the overlay.
+h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" ([smooth-edges.md](smooth-edges.md))
+and FSR 1 on this presenter stand there in that order. RCAS writes the window before the overlay.
 
 ## A change of scale while running
 
