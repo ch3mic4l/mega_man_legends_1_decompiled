@@ -6,7 +6,8 @@ there are two lists, and the second proves the first on every run of the step:
 
   closure()   from a revision's text alone: the files the ROOTS include, and what those include, to the end. It may name too
               much, never too little: every `#include` line counts whatever `#if` surrounds it, and a name is taken for EVERY
-              file of the tree it could mean under any -I folder. The Python side is the same for `import`, at any level.
+              file of the tree it could mean under any -I folder. The Python side is the same for `import`, at any level, and for
+              the files a test's Python, helpers included, or a root names in a string (a table it reads, a script it starts).
               Text it cannot follow (`#include MACRO`, a Python file with a syntax error) raises Opaque: the caller then takes
               every candidate path as an input, never none.
   recorded()  from the step's own run: what gcc wrote (DEPENDENCIES_OUTPUT), what ninja recorded (`ninja -t deps`) and the
@@ -21,6 +22,9 @@ import re
 TREES = ("tests", "tools", "src", "include")       # where an input of the step can lie, besides the Makefile
 INCLUDE = re.compile(r"^[ \t]*#[ \t]*(?:include|include_next|import|embed)\b[ \t]*(.*)$", re.M)
 NAME = re.compile(r'"([^"\n]+)"|<([^>\n]+)>')
+# a file of the tree named in a text: a source it compiles, a table it reads
+FILE_NAME = re.compile(r"\b(?:tests|tools|src|include)/(?:[\w-]+/)*[\w-]+(?:\.\w+)+")
+END_OF_PATH = re.compile(r"(?:[\w.-]+/)*[\w-]+(?:\.\w+)+")        # a string that is a path's end, as in ROOT / "tests" / "a.txt"
 C_SUFFIXES = (".c", ".h", ".cpp", ".cc", ".hpp", ".inc", ".S")
 # folders of the checkout that git ignores: what lies there is generated, or a pinned tool, and never in a range
 IGNORED = ("build/", "bin/", "asm/", "assets/", "expected/", "extract/", "disks/", ".venv/")
@@ -103,9 +107,39 @@ def py_closure(tree, roots):
     return seen
 
 
+def named_files(tree, rel):
+    """The files of the tree that the strings of the Python file REL name (its docstrings and comments do not count): by their path
+    from the root, by a path's end (`ROOT / "tests" / "a.txt"`), or, below tests/, by their folder (`(ROOT / "tests/d").glob(...)`).
+    A file outside tests/ and src/pc/ that is C is taken only from a file of tests/: a tool that names game C does not read it here."""
+    module = ast.parse(tree.text(rel))          # it parsed in py_closure
+    docs = {id(n.body[0].value) for n in ast.walk(module) if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef))
+            and n.body and isinstance(n.body[0], ast.Expr)}
+    out = set()
+    for node in ast.walk(module):
+        if not isinstance(node, ast.Constant) or not isinstance(node.value, str) or id(node) in docs:
+            continue
+        out |= set(FILE_NAME.findall(node.value)) & tree.files
+        if END_OF_PATH.fullmatch(node.value):
+            out |= tree.meant("", node.value)
+        folder = node.value.strip("/")
+        if folder.startswith("tests/"):
+            out |= {f for f in tree.files if f.startswith(folder + "/")}
+    if not rel.startswith("tests/"):
+        out = {f for f in out if not f.endswith(C_SUFFIXES) or f.startswith(("tests/", "src/pc/"))}
+    return out
+
+
 def closure(root, c_roots, py_roots):
     tree = Tree(root)
-    return c_closure(tree, c_roots) | py_closure(tree, py_roots)
+    python, named = set(py_roots), set()
+    while True:
+        loaded = py_closure(tree, python)
+        named = {n for f in loaded if f.endswith(".py") and (f.startswith("tests/") or f in py_roots) for n in named_files(tree, f)}
+        more = {n for n in named if n.endswith(".py")} - python
+        if not more:
+            break
+        python |= more
+    return c_closure(tree, set(c_roots) | {n for n in named if n.endswith(C_SUFFIXES)}) | loaded | named
 
 
 # ---------------------------------------------------------------------------------------------- what the step's run read

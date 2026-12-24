@@ -1080,9 +1080,11 @@ HEADER_TREE = {
     "tests/pc_a.c": '#include "direct.h"\nint main(void) { return 0; }\n', "tests/direct.h": '  #  include <sub/deep.h> // x\n',
     "include/sub/deep.h": "int deep;\n", "include/nobody.h": "int nobody;\n",
     "src/pc/gpu/vk/r.c": '#ifdef NEVER\n#include "render.h"\n#endif\n', "include/render.h": '#include "render2.h"\n', "include/render2.h": "",
-    "tests/conftest.py": "from helper import x\n", "tests/helper.py": "x = 1\n", "tests/unrelated.py": "x = 1\n",
+    "tests/conftest.py": "from helper import x\n", "tests/helper.py": 'x = open("tests/data/table.txt")\n',
+    "tests/data/table.txt": "1\n", "tests/data/unread.txt": "1\n", "tests/unrelated.py": "x = 1\n",
 }
-BOTH = [("tests/direct.h", True), ("include/sub/deep.h", True), ("include/render.h", True), ("include/render2.h", True), ("tests/helper.py", True),
+BOTH = [("tests/direct.h", True), ("include/sub/deep.h", True), ("include/render.h", True), ("include/render2.h", True), ("tests/helper.py", True), ("tests/data/table.txt", True),
+        ("tests/data/unread.txt", False),
         ("include/nobody.h", False), ("tests/unrelated.py", False), ("src/main/a.c", False)]
 
 
@@ -1124,6 +1126,14 @@ def test_inputs_that_cannot_be_listed_select_every_source_and_no_document(repo, 
     assert vc.touched(["include/nobody.h", "docs/a.md"], [base, tip], repo) == ["include/nobody.h"]
     assert "cannot be listed" in capsys.readouterr().err
     assert vc.touched(["docs/a.md", "config/a.yaml"], [base, tip], repo) == []
+
+
+def test_a_revision_without_a_makefile_is_read_and_an_unreadable_file_is_unsure(repo, monkeypatch):
+    tip = commit(repo, {"docs/a.md": "c\n"}, "no makefile", ("Makefile",))
+    assert "tests/pc_a.c" in vc.census_at(tip, repo) and vc.touched(["Makefile"], [tip], repo) == ["Makefile"]
+    monkeypatch.setattr(vc, "census_paths", lambda _root: open("/no/such/file"))
+    with pytest.raises(vc.Unsure, match="cannot be read"):
+        vc.census_at(tip, repo)
 
 
 def test_needed_answers_with_three_exit_statuses():

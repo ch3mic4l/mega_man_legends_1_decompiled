@@ -50,8 +50,8 @@ have no such step and spend no time): a changed path of the range is one of
             Makefile, tools/tools.lock
   census    at either end of the range (so a deleted file counts too): a program of the census or a test file whose build
             function the step calls; every file those programs, the renderer's sources and the sources the tests name
-            include, however deep; every file a test names; every module those tests and the configure step import (vk_inputs.closure). Where that
-            cannot be listed (`#include MACRO`, a Python file that does not parse) every candidate path counts. The census
+            include, however deep; every module those tests and the configure step import, and every file that a test, a
+            helper it imports, the configure step or this step names in a string (vk_inputs.closure). Where that cannot be listed (`#include MACRO`, a Python file that does not parse) every candidate path counts. The census
             of a revision is taken from `git archive` of it.
 `--needed BASE TIP...` answers for a merge: per TIP, what either side changed since `git merge-base BASE TIP`. Exit 0 and the
 paths: needed; exit 10: not needed; a revision or tree that cannot be read: exit 2 (the merge check then fails; the gate,
@@ -159,7 +159,7 @@ def named_programs(root=ROOT):
     """{program: [the files that name it]} by the rule `named` (module text)."""
     root = Path(root)
     readers = [p for p in sorted((root / "tests").glob("test_*.py")) if TEST_MARK.search(p.read_text(errors="replace"))]
-    readers += sorted((root / "tools/pc").glob("vk_*.sh")) + [root / "Makefile"]
+    readers += sorted((root / "tools/pc").glob("vk_*.sh")) + [p for p in [root / "Makefile"] if p.is_file()]
     out = {}
     for reader in readers:
         for name in sorted(set(PROGRAM.findall(reader.read_text(errors="replace")))):
@@ -212,8 +212,6 @@ STATIC = re.compile(r"src/pc/.+|tools/pc/configure_pc\.py|tools/pc/(?:vk|fsr)_[^
 # the only other paths a census can name: what a C or Python file of these folders is or includes
 CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)")
 ARCHIVED = (*vk_inputs.TREES, "Makefile")
-# a file of the tree named in a test's or script's text: a source it compiles, a table it reads
-FILE_NAME = re.compile(r"\b(?:tests|tools|src|include)/(?:[\w-]+/)*[\w-]+(?:\.\w+)+")
 # the Python the step runs, besides the test files: its imports count (the step itself, the configure step, pytest's conftest)
 PYTHON_ROOTS = ("tests/conftest.py", "tools/pc/configure_pc.py", "tools/pc/vk_compile.py", "tools/pc/vk_compile_plugin.py")
 
@@ -239,7 +237,7 @@ def census_paths(root):
     named, marked, _missing = census(root)
     tests = test_files(root)
     readers = tests + [p.relative_to(root).as_posix() for p in sorted((root / "tools/pc").glob("vk_*.sh"))]
-    sources = {s for r in readers for s in FILE_NAME.findall((root / r).read_text(errors="replace"))}
+    sources = {s for r in readers for s in vk_inputs.FILE_NAME.findall((root / r).read_text(errors="replace"))}
     sources |= set(renderer_sources(root)) | {program for _target, program in FSR_PROGRAMS}
     programs = set(named) | set(marked)
     return programs | set(tests) | vk_inputs.closure(root, programs | sources, set(tests) | set(PYTHON_ROOTS))
@@ -270,7 +268,10 @@ def census_at(rev, cwd=ROOT):
             raise Unsure(f"git archive could not be started ({e})")
         if status != 0 or unpack.returncode != 0:
             raise Unsure(f"the tree of {rev} cannot be read (git archive {status}, tar {unpack.returncode}): {err.strip()[:200]}")
-        return census_paths(tmp)
+        try:
+            return census_paths(tmp)
+        except OSError as e:
+            raise Unsure(f"the tree of {rev} cannot be read ({e})")
 
 
 def touched(files, revs, cwd=ROOT, at=None):

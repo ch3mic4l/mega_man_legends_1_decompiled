@@ -54,6 +54,26 @@ def test_a_package_is_followed_and_python_that_does_not_parse_is_opaque(tmp_path
         vi.closure(tmp_path, [], ["tests/test_a.py"])
 
 
+@pytest.mark.parametrize("line, want", [
+    ('T = "tests/data/t.txt"', "tests/data/t.txt"), ('T = ROOT / "tests" / "data" / "t.txt"', "tests/data/t.txt"), ('T = HERE / "data/t.txt"', "tests/data/t.txt"),
+    ('T = (ROOT / "tests/data").glob("*")', "tests/data/t.txt"), ('T = f"{ROOT}/tests/data/t.txt"', "tests/data/t.txt"),
+    ('run(["python", "tools/gen.py"])', "tools/gen.py"), ('T = "tests/data/gone.txt"', None), ('T = "t.text"', None), ('def f():\n    "tests/data/t.txt"', None),
+    ("# tests/data/t.txt", None)])
+def test_a_file_that_a_helper_names_in_a_string_is_an_input(tmp_path, line, want):
+    """The step's own run found the case: tests/fsr1's table, named by a module a Vulkan test imports, not by the test itself."""
+    tree(tmp_path, {"tests/test_a.py": "def f():\n    from help_a import x\n", "tests/help_a.py": line + "\n", "tests/data/t.txt": "1\n",
+                    "tests/other.txt": "", "tools/gen.py": "import gen_b\n", "tools/gen_b.py": "", "tools/other.py": ""})
+    got = vi.closure(tmp_path, [], ["tests/test_a.py"]) - {"tests/test_a.py", "tests/help_a.py"}
+    assert got == ({want} if want else set()) | ({"tools/gen_b.py"} if want == "tools/gen.py" else set())
+
+
+def test_a_source_that_a_helper_names_is_followed_and_game_c_that_a_tool_names_is_not_read(tmp_path):
+    tree(tmp_path, {"tests/test_a.py": 'S = "src/main/a.c"\n', "src/main/a.c": '#include "a.h"\n', "include/a.h": "", "src/main/b.c": "", "src/pc/c.c": "",
+                    "tools/root.py": 'S = ["src/main/b.c", "src/pc/c.c"]\nimport deep\n', "tools/deep.py": 'S = "tests/t.txt"\n', "tests/t.txt": ""})
+    got = vi.closure(tmp_path, [], ["tests/test_a.py", "tools/root.py"])
+    assert got == {"tests/test_a.py", "src/main/a.c", "include/a.h", "tools/root.py", "src/pc/c.c", "tools/deep.py"}
+
+
 def test_a_submodules_files_are_no_part_of_the_tree(tmp_path):
     tree(tmp_path, {"tools/sub/.git": "gitdir: x\n", "tools/sub/h.h": "", "tests/__pycache__/h.h": "", "include/h.h": ""})
     assert vi.tree_files(tmp_path) == ["include/h.h"]
