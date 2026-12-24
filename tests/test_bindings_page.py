@@ -1007,8 +1007,10 @@ class Player:
         self.words += ["*unplug", ".10"]
         self.pad = False
 
-    def play(self, game, home, name):
-        opening = ("*pad .20 " if self.pad_at_start else "") + TITLE + HELD_OPEN
+    def play(self, game, home, name, opening=None):
+        """`opening`: the way to the page (the title's Options; START for the START menu's, with the keys only)."""
+        assert opening is None or not self.pad_at_start
+        opening = ("*pad .20 " if self.pad_at_start else "") + (opening or TITLE) + HELD_OPEN
         run = played(game, home, name, opening + " ".join(self.words) + " =last")
         for mark, check in self.checks:
             check(run, mark)
@@ -1119,6 +1121,25 @@ def test_yes_can_be_answered_by_mouse_buttons_that_are_up_and_down(game, tmp_pat
     p.leave("triangle")
     p.play(game, tmp_path / "home", "yes mouse")
     print(f"YES mouse: Up the middle button, Down side button 1, no key for Up, Down, Left, Right; a swap and Reset all answered Yes ({len(p.words)} words)")
+
+
+def test_yes_can_be_answered_in_the_start_menu(game, tmp_path):
+    """The same page from the START menu of a game that is being played: Left and Right lose their keys, a swap and Reset all are answered
+    Yes (one by Up, one by Down), the page is left by Back and by Triangle."""
+    p = Player()
+    p.clear("Left", 0)
+    p.clear("Right", 0)
+    p.swap("Cross", "Triangle", 0)
+    p.saved()
+    p.leave("back")
+    p.swap("Circle", "L1", 0)
+    p.reset_all()
+    p.saved()
+    p.leave("triangle")
+    run = p.play(game, tmp_path / "home", "yes start", START)
+    assert moved(run, "p0", "p1") > 0 and (run.at("open")["sub"], run.at("open")["main"], run.at("last")["main"]) == ("1", "4", "4"), \
+        f"the page was not up in the START menu of a played game: {run.at('open')}"
+    print(f"YES in the START menu: Left and Right without a key; two swaps and Reset all answered Yes ({len(p.words)} words)")
 
 
 @pytest.mark.parametrize("what", ["reset", "swap"])
