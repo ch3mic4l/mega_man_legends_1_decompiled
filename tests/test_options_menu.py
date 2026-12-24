@@ -88,11 +88,12 @@ def test_every_page_fits_its_windows(programs, build, page):
     seen = set()
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
-        assert len(items) < (41 if page == 1 else 32)                   # Controls adds three rows and a preview
+        labels = [ROWS[k][3] for k in KEYS[page]]
+        # Controls adds three rows and a preview; a page longer than the window adds its bar (the list holds 64: overlay.h)
+        assert len(items) < (41 if page == 1 else 32) + (len(labels) > LINES)
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
-        labels = [ROWS[k][3] for k in KEYS[page]]
         first = max(0, n + 1 - LINES)                                   # the page moves on only when the cursor leaves the last line
         assert [t for t in texts if t in labels] == labels[first:first + LINES]
         seen.update(labels[first:first + LINES])
