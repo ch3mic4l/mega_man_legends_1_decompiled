@@ -1037,9 +1037,9 @@ void gpu_select_on_mode(GpuModeChanged changed) {
     if (changed) changed(s.mode);
 }
 
-static void (*forget_corners)(void);
+static GpuHistoryReset forget_corners;
 
-void gpu_select_on_history_reset(void (*forget)(void)) {
+void gpu_select_on_history_reset(GpuHistoryReset forget) {
     forget_corners = forget;
 }
 

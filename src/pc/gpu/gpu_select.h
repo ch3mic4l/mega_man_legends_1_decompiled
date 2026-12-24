@@ -195,7 +195,8 @@ void gpu_select_draw_exact(GpuSelectExactFn fn, void *user);
 void gpu_select_framelist(int on, u32 check_every);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
-void gpu_select_on_history_reset(void (*forget)(void));
+typedef void (*GpuHistoryReset)(void);
+void gpu_select_on_history_reset(GpuHistoryReset forget);
 int gpu_select_framelist_on(void);
 
 /* Draws list `which` (0 current, 1 previous) again onto `begin` (a whole VRAM, as gpu_select_vram gave it when the list began)
