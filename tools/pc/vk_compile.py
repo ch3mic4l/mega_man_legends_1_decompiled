@@ -29,6 +29,8 @@ compile). This step needs no driver, no card and no disc data. In order:
             result line; anything else FAILS, and so does an entry of NOT_COMPILED that is gone or compiled.
   inputs    every file of the checkout that the step's compilers and Python really read (gcc's own list, ninja's, the
             modules it loaded and files it opened) must be one whose change would bring the step; one that is not FAILS (tools/pc/vk_inputs.py).
+  names     every external name `nm` finds in the renderer's objects and in AMD's archive must be one that the selection reads from the
+            text (renderer_names, NAME_FAMILY): game C that takes such a name breaks this link and no other, so it brings the step.
   census    by which rule the programs are found, and how many (printed; --list prints it and stops):
               named   tests/pc_*.c and tests/vk_*.c named in the text of a tests/test_*.py that holds WITH_VULKAN or
                       MML_VK_TEST, of a tools/pc/vk_*.sh, or of the Makefile
@@ -41,7 +43,7 @@ compile). This step needs no driver, no card and no disc data. In order:
             command. A program one rule finds and nothing compiled FAILS: a new program is covered or the step is red.
   restore   build/pc is the ordinary build again (the tests after this step expect a build without Vulkan), at no compile:
             before the build the step moves build/pc and ninja's records aside (build/pc.vk-compile-aside), builds in an empty
-            build/pc, removes that and moves the first back. A run that was cut leaves the folder aside: the next run puts it
+            build/pc without a record, removes that and moves the first back. A run that was cut leaves the folder aside: the next run puts it
             back first. `--keep` builds in build/pc as it is and leaves the Vulkan build there.
 
 When the step is needed (the gate, tools/mjs/gate.py, and the merge check, tools/orch/mjs_checks.sh, ask; otherwise they
@@ -52,7 +54,8 @@ have no such step and spend no time): a changed path of the range is one of
   census    at either end of the range (so a deleted file counts too): a program of the census or a test file whose build
             function the step calls; every file those programs, the renderer's sources and the sources the tests name
             include, however deep; every module those tests and the configure step import; every file that a test, a helper
-            it imports, the configure step or this step names in a string (vk_inputs.closure). Where that cannot be listed
+            it imports, the configure step or this step names in a string (vk_inputs.closure); every file of the game's own C and
+            headers and every config/symbols.* that holds an external name of the renderer (renderer_names). Where that cannot be listed
             (`#include MACRO`, a Python file that does not parse) every candidate path counts. The census
             of a revision is taken from `git archive` of it.
 `--needed BASE TIP...` answers for a merge: per TIP, what either side changed since `git merge-base BASE TIP`. Exit 0 and the
@@ -216,9 +219,13 @@ SUBMODULE = re.compile(r"(tools/(?:imgui|libchdr))/.+")         # a file of one 
 # The game's own C, unless the renderer's rules name it: both builds give it the same command as the ordinary build (the switches
 # add flags to src/pc/gpu/vk/ and src/pc/gpuvk/ only), so `make pc` answers for it, in the merge check too.
 GAME_C = re.compile(r"src/(?!pc/).+")
-# the only other paths a census can name: what a C or Python file of these folders is or includes
-CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)|[^/]+\.py")
-ARCHIVED = re.compile("|".join((*vk_inputs.TREES, "Makefile", r"[^/]+\.py")))         # the names at a revision's top that a census reads
+# An external name of the renderer: one of these families (made by a macro, the shader compiler or AMD's kit) or one that a line of
+# its C defines. `main` is each program's own.
+NAME_FAMILY = re.compile(r"mml_ffx_\w+|ffx\w+|vk[A-Z]\w*|\w+_spv")
+DEFINES = re.compile(r"^(?!(?:static|typedef|extern)\b)[A-Za-z_][\w \t*]*?\b(\w+)[ \t]*[(\[=;,]", re.M)
+# the only other paths a census can name: what a C or Python file of these folders is or includes, and the game's symbol files
+CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)|config/symbols\.[^/]+|[^/]+\.py")
+ARCHIVED = re.compile("|".join((*vk_inputs.TREES, "config", "Makefile", r"[^/]+\.py")))         # the names at a revision's top that a census reads
 # the Python the step runs, besides the test files: its imports count (the step itself, the configure step, pytest's conftest)
 PYTHON_ROOTS = ("tests/conftest.py", "tools/pc/configure_pc.py", "tools/pc/vk_compile.py", "tools/pc/vk_compile_plugin.py")
 
@@ -247,7 +254,28 @@ def census_paths(root):
     sources = {s for r in readers for s in vk_inputs.FILE_NAME.findall((root / r).read_text(errors="replace"))}
     sources |= set(renderer_sources(root)) | {program for _target, program in FSR_PROGRAMS}
     programs = set(named) | set(marked)
-    return programs | set(tests) | vk_inputs.closure(root, programs | sources, set(tests) | set(PYTHON_ROOTS))
+    return programs | set(tests) | name_takers(root) | vk_inputs.closure(root, programs | sources, set(tests) | set(PYTHON_ROOTS))
+
+
+def renderer_names(root):
+    """The names that the C of SOURCE_DIRS defines at the start of a line, `main` left out (judge_names proves them with nm)."""
+    return {n for d in SOURCE_DIRS for q in (Path(root) / d).rglob("*.c") for n in DEFINES.findall(q.read_text(errors="replace"))} - {"main"}
+
+
+def name_takers(root):
+    """The files of the game's own C, headers and symbol files (src/ outside src/pc/, include/, config/symbols.*) that hold an
+    external name of the renderer. Without MML_VK=1 most of those names are absent, so the ordinary build does not answer for such a
+    file: tools/pc/closure.py refuses a game function or variable that libpcrt.a defines too."""
+    root = Path(root)
+    names, out = renderer_names(root), set()
+    for top, form in (("src", "*"), ("include", "*"), ("config", "symbols.*")):
+        for q in (root / top).rglob(form):
+            rel = q.relative_to(root).as_posix()
+            if rel.startswith("src/pc/") or not q.is_file():
+                continue
+            if any(w in names or NAME_FAMILY.fullmatch(w) for w in set(re.findall(r"\w+", q.read_text(errors="replace")))):
+                out.add(rel)
+    return out
 
 
 def renderer_sources(root):
@@ -497,21 +525,45 @@ def judge_sources(findings, built):
 
 def renderer_deps(findings, read, whole=True):
     """Adds to READ ({file: who read it}) what ninja recorded for the renderer's objects. WHOLE (after both builds): each source of
-    the renderer must have a record."""
+    the renderer must have a record. A stale record of the renderer is a finding; one of an object this step does not build (left
+    by an earlier build, with --keep) is nobody's. Returns the objects of SOURCE_DIRS."""
     p = ninja(["-t", "deps"], findings, "ninja -t deps")
     if p is None or p.returncode != 0:
-        return
+        return []
     try:
-        deps = vk_inputs.ninja_deps(p.stdout)
+        deps, stale = vk_inputs.ninja_deps(p.stdout)
     except ValueError as e:
         findings.add(f"inputs: `ninja -t deps` cannot be read ({e})")
-        return
-    for source in renderer_sources(ROOT):
+        return []
+    renderer = renderer_sources(ROOT)
+    for o, inputs in stale.items():
+        if inputs[:1] and inputs[0] in renderer:
+            findings.add(f"inputs: ninja's record of {o} ({inputs[0]}) is stale")
+    for source in renderer:
         objects = [o for o, inputs in deps.items() if source in inputs[:1]]
         if whole and not objects and source not in NOT_COMPILED:
             findings.add(f"inputs: ninja has no record of what {source} includes")
         for o in objects:
             read.update({rel: source for path in deps[o] if (rel := vk_inputs.in_checkout(path, ROOT))})
+    return sorted(o for o, inputs in deps.items() if inputs and inputs[0].startswith(tuple(d + "/" for d in SOURCE_DIRS)))
+
+
+def judge_names(findings, objects):
+    """Each external name that nm finds in OBJECTS and in AMD's archive is one name_takers() looks for (C++ names, `_Z...`, cannot be
+    game C's). Returns how many there are."""
+    names, known = set(), renderer_names(ROOT)
+    for path in [*objects, FSR_LIBRARY]:
+        p = run(["nm", "-g", "--defined-only", "--format=just-symbols", path], findings, f"names: nm {path}")
+        if p is None or p.returncode != 0:
+            return 0
+        names |= {w for line in p.stdout.splitlines() if (w := line.strip()) and re.fullmatch(r"\w+", w) and not w.startswith("_Z")}
+    if not objects or not names:
+        findings.add("names: no object or no external name of the renderer was found")
+    for n in sorted(names - known - {"main"}):
+        if not NAME_FAMILY.fullmatch(n):
+            findings.add(f"names: the renderer defines {n}, and game C that took the name would not bring this step: add its form to "
+                         f"NAME_FAMILY or DEFINES (tools/pc/vk_compile.py)")
+    return len(names)
 
 
 def program_deps(findings, path, programs, read):
@@ -735,6 +787,8 @@ def set_aside(findings):
         if (ROOT / BUILD).exists():
             os.rename(ROOT / BUILD, aside / "pc")
         (aside / "moved").write_text("build/pc is the step's from here on\n")
+        for name in NINJA_STATE:        # after the mark, so a cut finds them in ASIDE: the ordinary build's records name
+            (ROOT / name).unlink(missing_ok=True)       # objects that are not there now, which ninja calls stale
     except OSError as e:
         findings.add(f"restore: build/pc could not be set aside in {ASIDE} ({e})")
         return False
@@ -863,7 +917,7 @@ def compile_all(findings, njobs, sdk, found, tests, times):
     if fsr is None or findings.items:
         return 0, vk[1], done, 0
     compiled = judge_sources(findings, vk[0] | fsr[0])
-    renderer_deps(findings, read)
+    judge_names(findings, renderer_deps(findings, read))
     program_deps(findings, deps, {*named, *marked, *(program for _target, program in FSR_PROGRAMS)}, read)
     return compiled, vk[1], done, judge_inputs(findings, read)
 

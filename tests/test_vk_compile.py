@@ -598,8 +598,12 @@ def test_the_renderers_record_is_ninjas_and_a_source_without_one_is_a_finding(tm
     (vc.ROOT / "src/pc/gpuvk/vkcmp.c").unlink()
     deps_run(monkeypatch, DEPS)
     f, read = findings(), {}
-    vc.renderer_deps(f, read)
+    assert vc.renderer_deps(f, read) == ["build/pc/obj/gpu_vk.o", "build/pc/obj/present.o"]
     assert not f.items and set(read) == {"src/pc/gpu/vk/gpu_vk.c", "include/version.h", "src/pc/gpu/vk/present.c"}
+    # --keep in a tree whose build/pc was removed by hand: the record of an object this step does not build is stale, and nobody's
+    deps_run(monkeypatch, DEPS + "build/pc/obj/replay.o: #deps 1, deps mtime 3 (STALE)\n    src/pc/gtetest/replay.c\n\n")
+    assert len(vc.renderer_deps(f, {})) == 2 and not f.items
+    deps_run(monkeypatch, DEPS)
     tree(vc.ROOT, {"src/pc/gpu/vk/lines.c": ""})
     vc.renderer_deps(f, {}, whole=False)
     assert not f.items
@@ -607,7 +611,7 @@ def test_the_renderers_record_is_ninjas_and_a_source_without_one_is_a_finding(tm
     assert f.items == ["inputs: ninja has no record of what src/pc/gpu/vk/lines.c includes"]
 
 
-@pytest.mark.parametrize("out, rc, says", [(DEPS.replace("VALID", "STALE"), 0, "stale or cut"), (DEPS.replace("#deps 3", "#deps 9"), 0, "stale or cut"),
+@pytest.mark.parametrize("out, rc, says", [(DEPS.replace("VALID", "STALE"), 0, "gpu_vk.c) is stale"), (DEPS.replace("#deps 3", "#deps 9"), 0, "is cut"),
                                            ("something else\n", 0, "no head line"), ("", 1, "exit status 1"), ("", 0, "ninja has no record")])
 def test_a_record_of_ninja_that_cannot_be_read_is_a_finding(tmp_path, monkeypatch, out, rc, says):
     build_tree(tmp_path, monkeypatch)
@@ -679,6 +683,7 @@ def test_the_ordinary_build_is_back_file_for_file_and_the_steps_build_is_gone(tm
     was = snapshot(root)
     f = findings()
     assert vc.set_aside(f) and not (root / "build/pc").exists() and (root / "build/us/main.elf").is_file()
+    assert not (root / ".ninja_deps").exists() and not (root / ".ninja_log").exists()       # no record of an object that is not there
     tree(root, {"build/pc/pc_game": "vulkan game", "build/pc/vk/prim_frag.spv.h": "shader", ".ninja_log": "vulkan log",
                 ".ninja_deps": "vulkan deps"})
     assert vc.put_back(f) and f.items == []
@@ -712,6 +717,11 @@ def test_a_run_cut_while_setting_aside_loses_nothing(tmp_path, monkeypatch):
     tree(root, {vc.ASIDE + "/.ninja_log": "ordinary log"})                              # the copy was made, build/pc not yet moved
     f = findings()
     assert vc.put_back(f) and f.items == [] and snapshot(root) == was
+    real, gone = vc.Path.unlink, []
+    monkeypatch.setattr(vc.Path, "unlink", lambda self, *a, **k: gone.append(self) or (_ for _ in ()).throw(OSError("cut")))
+    assert not vc.set_aside(f) and len(gone) == 1                                       # moved and marked, the records still there
+    monkeypatch.setattr(vc.Path, "unlink", real)
+    assert vc.put_back(findings()) and snapshot(root) == was
 
 
 def test_a_build_aside_without_its_mark_or_one_that_cannot_be_moved_is_a_finding(tmp_path, monkeypatch):
@@ -735,6 +745,7 @@ def test_the_step_with_a_failed_restore_is_red(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(vc, "build_fsr", lambda f, n, read: ({"b"}, 9))
     monkeypatch.setattr(vc, "judge_sources", lambda f, built: 7 if built == {"a", "b"} else 0)
     monkeypatch.setattr(vc, "renderer_deps", lambda *a, **k: None)
+    monkeypatch.setattr(vc, "judge_names", lambda *a: 3)
     monkeypatch.setattr(vc, "program_deps", lambda *a: None)
     monkeypatch.setattr(vc, "judge_inputs", lambda *a: 5)
     monkeypatch.setattr(vc, "pytest_programs", lambda *a: [])
@@ -1126,6 +1137,52 @@ def test_an_include_brings_the_step_in_the_gate_and_in_the_merge_check(repo, mon
     git(repo, "checkout", "-q", "main")
     main = commit(repo, {"docs/main.md": "x\n"}, "main")
     assert bool(vc.needed_for_merge(main, [tip], repo)) == want
+
+
+RENDERER = """static int hidden(void);
+extern int elsewhere;
+VkPresent *vkpresent_open(const char *x) {
+    int local = 0;
+}
+u32 vk_shared, *vk_second;
+VKDEV_FUNCS(VKDEV_DEFINE)
+int main(void) { return 0; }
+"""
+
+
+@pytest.mark.parametrize("path", ["src/main/a.c", "src/ovl/st05/b.c", "include/g.h", "config/symbols.us.main.txt"])
+@pytest.mark.parametrize("name, want", [("vkpresent_open", True), ("vk_shared", True), ("mml_ffx_vkCreateImage", True), ("ffxCreateContext", True), ("vkCreateImage", True),
+                                        ("prim_frag_spv", True), ("hidden", False), ("elsewhere", False), ("local", False), ("main", False),
+                                        ("vkpresent_open2", False)])
+def test_game_c_that_takes_a_name_of_the_renderer_brings_the_step(repo, monkeypatch, path, name, want):
+    """The ordinary build of such a file is green and the Vulkan link refuses it (`defined by both libgame.a and libpcrt.a`): found by
+    building one tree both ways."""
+    base = commit(repo, {**HEADER_TREE, "src/pc/gpu/vk/p.c": RENDERER}, "renderer")
+    tip = commit(repo, {path: f"int {name}(void) {{ return 0; }}\n"}, "name")
+    monkeypatch.setattr(gate, "ROOT", repo)
+    files = gate.changed(base, tip)
+    assert files == [path] and gate.vk_needed(files, base, tip) == want
+    assert bool(vc.needed_for_merge(base, [tip], repo)) == want
+
+
+def nm_run(monkeypatch, names, rc=0):
+    monkeypatch.setattr(vc, "run", lambda argv, f, what, **_k: (rc and f.add(f"{what}: exit status {rc}")) or
+                        subprocess.CompletedProcess(argv, rc, "\n".join(names) + "\n", ""))
+
+
+def test_each_name_nm_finds_must_be_one_the_selection_looks_for(tmp_path, monkeypatch):
+    monkeypatch.setattr(vc, "ROOT", tree(tmp_path, {"src/pc/gpu/vk/p.c": RENDERER}))
+    nm_run(monkeypatch, ["vkpresent_open", "main", "vkCreateImage", "_ZN3ffx1aEv", "", "a.o:"])
+    f = findings()
+    assert vc.judge_names(f, ["p.o"]) == 3 and not f.items
+    nm_run(monkeypatch, ["vkpresent_open", "made_by_a_macro"])
+    vc.judge_names(f, ["p.o"])
+    assert len(f.items) == 1 and "the renderer defines made_by_a_macro" in f.items[0]
+    for names, rc, objects, says in (([], 0, ["p.o"], "no object or no external name"), (["main"], 0, [], "no object or"), (["main"], 1, ["p.o"], "nm p.o: exit status 1")):
+        nm_run(monkeypatch, names, rc)
+        g = findings()
+        vc.judge_names(g, objects)
+        assert len(g.items) == 1 and says in g.items[0]
 
 
 def test_a_new_header_of_the_same_name_that_would_be_found_first_brings_the_step(repo):

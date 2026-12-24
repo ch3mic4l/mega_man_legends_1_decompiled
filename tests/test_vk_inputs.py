@@ -90,8 +90,9 @@ def test_make_rules():
 
 def test_ninja_deps():
     good = "a.o: #deps 2, deps mtime 5 (VALID)\n    a.c\n    b.h\n\nold.o: deps not found\nc.o: #deps 0, deps mtime 5 (VALID)\n\n"
-    assert vi.ninja_deps(good) == {"a.o": ["a.c", "b.h"], "c.o": []} and vi.ninja_deps("") == {}
-    for bad in (good.replace("VALID", "STALE"), good.replace("#deps 2", "#deps 3"), "ninja: error: x\n", "a.o: #deps 2, deps mtime 5 (VALID)\n    a.c\n"):
+    assert vi.ninja_deps(good) == ({"a.o": ["a.c", "b.h"], "c.o": []}, {}) and vi.ninja_deps("") == ({}, {})
+    assert vi.ninja_deps(good.replace("5 (VALID)\n    a", "5 (STALE)\n    a")) == ({"c.o": []}, {"a.o": ["a.c", "b.h"]})
+    for bad in (good.replace("VALID", "ODD"), good.replace("#deps 2", "#deps 3"), "ninja: error: x\n", "a.o: #deps 2, deps mtime 5 (VALID)\n    a.c\n"):
         with pytest.raises(ValueError):
             vi.ninja_deps(bad)
 

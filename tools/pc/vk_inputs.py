@@ -167,9 +167,10 @@ def make_rules(text):
 
 
 def ninja_deps(text):
-    """{object: [input]} of `ninja -t deps`: a head line `OBJECT: #deps N, deps mtime M (VALID)`, N indented lines, a blank one.
-    An object whose record is stale or short raises ValueError; `OBJECT: deps not found` is no record."""
-    out, lines, i = {}, text.splitlines(), 0
+    """({object: [input]}, the same of the stale records) of `ninja -t deps`: a head line `OBJECT: #deps N, deps mtime M (VALID)` (or
+    `(STALE)`: the object is gone or newer, as after a build/pc removed by hand), N indented lines, a blank one. A record of
+    another form or a short one raises ValueError; `OBJECT: deps not found` is no record."""
+    out, stale, lines, i = {}, {}, text.splitlines(), 0
     while i < len(lines):
         if not lines[i].strip():
             i += 1
@@ -182,11 +183,11 @@ def ninja_deps(text):
             raise ValueError(f"no head line of ninja -t deps: {lines[i][:120]!r}")
         n = int(m.group(2))
         block = lines[i + 1:i + 1 + n]
-        if m.group(3) != "VALID" or len(block) != n or any(not b.startswith("    ") for b in block):
-            raise ValueError(f"the record of {m.group(1)} is stale or cut")
-        out[m.group(1)] = [b.strip() for b in block]
+        if len(block) != n or any(not b.startswith("    ") for b in block):
+            raise ValueError(f"the record of {m.group(1)} is cut")
+        (out if m.group(3) == "VALID" else stale)[m.group(1)] = [b.strip() for b in block]
         i += 1 + n
-    return out
+    return out, stale
 
 
 def in_checkout(path, root, cwd=None):

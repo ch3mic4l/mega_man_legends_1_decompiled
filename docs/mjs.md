@@ -421,8 +421,11 @@ module the tests import, however deep, and every file a test, such a module, the
 table, a script). Before a build there is no compiler list, so the headers are read from the text
 (`tools/pc/vk_inputs.py`: every `#include` line, whatever `#if` surrounds it; every file the name could mean; text that cannot be
 followed selects every source). The step then compares that with what gcc, ninja and Python say they really read, and FAILS on a
-file the selection would have missed (the game's own C under `src/` counts as the ordinary build's: the switches change no flag of it). A range of
-documents and game C has no such step and spends no time. A revision that cannot be read: the step runs, and the gate says
+file the selection would have missed (the game's own C under `src/` counts as the ordinary build's: the switches change no flag of it).
+One thing in game C can break this link alone: a function or variable that takes an external name of the renderer
+(`defined by both libgame.a and libpcrt.a`). So a file of `src/`, `include/` or `config/symbols.*` that holds such a name brings the step too
+(`renderer_names`, `NAME_FAMILY`), and the step FAILS when `nm` finds a name in the renderer's objects or AMD's archive that this rule would miss.
+Any other range of documents and game C has no such step. A revision that cannot be read: the step runs, and the gate says
 so. The merge check (`tools/orch/mjs_checks.sh merge`: `tools/orch/mergetip.sh` and the automerge) asks
 `vk_compile.py --needed BASE TIP...` in the job: per merged tip, what either side changed since the merge base; exit 0 runs
 the step, 10 leaves it out, anything else fails the check. A commit gate never has it. It is a step of the gate's one job
