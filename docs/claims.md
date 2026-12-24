@@ -1157,7 +1157,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
 | vk-readback | m7-vkread20a r1: src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/present.c, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, docs/claims.md (own row) | released |
 | gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
-| test-speed | m7-testspeed20a r1: docs/claims.md (own row), tests/test_options_screen.py, tests/test_fix_flicker_screen.py, tests/test_pc_bindings.py, tests/test_pc_overlay.py; local test: lane tip (orchestrator) | live |
+| test-speed | m7-testspeed20a r1: docs/claims.md (own row), tests/test_options_screen.py, tests/test_fix_flicker_screen.py, tests/test_pc_bindings.py, tests/test_pc_overlay.py; local test: lane tip (orchestrator); tests/shared_build.py, tests/test_shared_build.py | live |
 
 ## Coordination point: `game_80037534.c`
 
