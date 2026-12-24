@@ -136,6 +136,7 @@ static s32 take_units(float *carry, float units) {
 }
 
 static bool cross_mouse_down(void);
+static bool source_down(int source);
 
 void pc_input_pass(void) {
     u32 want = focused ? wanted() : 0;    /* without the focus every action is neutral */
