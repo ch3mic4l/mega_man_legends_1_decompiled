@@ -433,7 +433,7 @@ pc-fsr-link-test:
 	sdk="$$($(PYTHON) tools/pc/fsr_sdk.py path)" && vk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && \
 	    kit="$$sdk/src/kit/Kits/FidelityFX" && g++ -std=c++20 -DVERSION_PC -DMML_VK -D_Static_assert=static_assert \
 	    -D'__declspec(x)=' -Wno-literal-suffix -Iinclude -Isrc/pc/gpu/vk -I"$$vk/include" -I"$$kit/api/include" \
-	    -I"$$kit/upscalers/include" -no-pie tools/pc/fsr_link_test.cpp -Wl,--start-group build/pc/libpcrt.a \
+	    -I"$$kit/upscalers/include" -O2 -Isrc/pc/features/upscale -Wl,--wrap=ffxCreateContext,--wrap=ffxDestroyContext,--wrap=ffxDispatch -no-pie tools/pc/fsr_link_test.cpp -Wl,--start-group build/pc/libpcrt.a \
 	    build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group -ldl -pthread -o build/pc/pc_fsr_link_test
 	$(PC_FSR_ENV) build/pc/pc_fsr_link_test
 

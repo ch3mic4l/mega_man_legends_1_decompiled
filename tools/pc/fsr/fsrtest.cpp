@@ -286,13 +286,13 @@ static std::vector<float> render_reference(const Cam &cam, int w, int h, Picture
 }
 
 // Plain bilinear 2x scaling of an RGBA8 picture (pixel centres at half positions, edges clamped), as RGBA8.
-static std::vector<uint8_t> bilinear_2x(const std::vector<uint8_t> &src, int w, int h)
+static std::vector<uint8_t> bilinear_scale(const std::vector<uint8_t> &src, int w, int h, int scale = 2)
 {
-    std::vector<uint8_t> out((size_t)w * 2 * h * 2 * 4);
-    for (int y = 0; y < h * 2; y++)
-        for (int x = 0; x < w * 2; x++)
+    std::vector<uint8_t> out((size_t)w * scale * h * scale * 4);
+    for (int y = 0; y < h * scale; y++)
+        for (int x = 0; x < w * scale; x++)
         {
-            double fx = (x + 0.5) / 2.0 - 0.5, fy = (y + 0.5) / 2.0 - 0.5;
+            double fx = (x + 0.5) / scale - 0.5, fy = (y + 0.5) / scale - 0.5;
             int x0 = ifloor(fx), y0 = ifloor(fy);
             double ax = fx - x0, ay = fy - y0;
             auto at = [&](int xx, int yy, int ch) {
@@ -303,7 +303,7 @@ static std::vector<uint8_t> bilinear_2x(const std::vector<uint8_t> &src, int w, 
             for (int ch = 0; ch < 4; ch++)
             {
                 double v = (at(x0, y0, ch) * (1 - ax) + at(x0 + 1, y0, ch) * ax) * (1 - ay) + (at(x0, y0 + 1, ch) * (1 - ax) + at(x0 + 1, y0 + 1, ch) * ax) * ay;
-                out[((size_t)y * w * 2 + x) * 4 + ch] = (uint8_t)std::lround(v);
+                out[((size_t)y * w * scale + x) * 4 + ch] = (uint8_t)std::lround(v);
             }
         }
     return out;
@@ -495,6 +495,7 @@ static void upload(Gpu &g, Image &img, Buffer &staging, const void *data, size_t
     to_layout(g, img, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 }
 
+#ifndef MML_UPSCALE_TEST
 static std::vector<std::string> list_devices(Gpu &g, std::vector<VkPhysicalDevice> &devices)
 {
     uint32_t n = 0;
@@ -619,6 +620,7 @@ static void open_gpu(Gpu &g, const std::string &want, bool listOnly)
     begin(g);
 }
 
+#endif
 // ------------------------------------------------------------------------------------------------ one run
 
 enum RunKind
@@ -716,6 +718,7 @@ static Cam camera_at(RunKind kind, int frame, int frames, bool reverse)
     return c;
 }
 
+#ifndef MML_UPSCALE_TEST
 static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w, int h,
                      Picture picture, Colour colour, bool reverse, std::vector<uint8_t> &baseline)
 {
@@ -873,7 +876,7 @@ static RunResult run(Gpu &g, uint64_t versionId, RunKind kind, int frames, int w
     }
 
     LowFrame plain = render_low(cam, cam, 0.0, 0.0, w, h, 0.0, picture);
-    auto bilinear = bilinear_2x(plain.color, w, h);
+    auto bilinear = bilinear_scale(plain.color, w, h);
     auto ref = render_reference(cam, W, H, picture, false);
     res.psnr = psnr(out, ref, W, H);
     res.bilinear = psnr(bilinear, ref, W, H);
@@ -1155,3 +1158,4 @@ int main(int argc, char **argv)
         die(1, "cannot write colour table");
     return 0;
 }
+#endif
