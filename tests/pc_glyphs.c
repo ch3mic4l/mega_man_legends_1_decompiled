@@ -81,6 +81,44 @@ static void sheet(void) {
     }
 }
 
+/* What the Skip prompt shows for OK. Cross is Space and the left button here; the last event was the mouse's. */
+static void ok_input(void) {
+    static const struct { int option; const char *label; } faces[] = {{1, "B"}, {2, "A"}, {3, "A"}};
+    SDL_Event event = {.type = SDL_EVENT_KEY_DOWN};
+    Glyph g;
+    u16 words[12][3];
+    int input, i, y;
+
+    assert(pc_glyph_ok(&input, &g) == PC_BIND_MOUSE && input == SDL_BUTTON_LEFT);
+    assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "right") && pc_glyph_ok(&input, &g) == PC_BIND_MOUSE && input == SDL_BUTTON_RIGHT);
+    assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "wheel_up") && pc_glyph_ok(&input, &g) == PC_BIND_KEYBOARD && input == SDL_SCANCODE_SPACE);
+    assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "none") && pc_glyph_ok(&input, &g) == PC_BIND_KEYBOARD && input == SDL_SCANCODE_SPACE);
+    assert(!pc_input_bind_mouse(PC_INPUT_OK_BIT, "left"));
+    event.key.scancode = SDL_SCANCODE_LSHIFT;
+    event.key.down = true;
+    pc_pad_sdl_handle_event(&event);
+    assert(pc_glyph_ok(&input, &g) == PC_BIND_KEYBOARD && input == SDL_SCANCODE_SPACE);     /* Cross's until OK has its own */
+    assert(!pc_pad_sdl_bind(0, PC_INPUT_OK_BIT, "Return") && pc_glyph_ok(&input, &g) == PC_BIND_KEYBOARD && input == SDL_SCANCODE_RETURN);
+    use_pad = 1;
+    model = SDL_GAMEPAD_TYPE_STANDARD;
+    assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, 0));
+    assert(pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.style == GLYPH_ORIGINAL && g.original == 0);      /* Cross is on east here */
+    assert(!pc_pad_sdl_bind(1, PC_INPUT_OK_BIT, "a") && pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.original == 2);
+    pc_glyph_pixels(&g, words);
+    for (y = 0; y < 12; y++) assert(!memcmp(words[y], base + (304 + y) * 1024 + 966, 6));
+    assert(!pc_pad_sdl_bind(1, PC_INPUT_OK_BIT, "b") && pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.original == 0);
+    for (i = 0; i < 3; i++) {
+        assert(!pc_option_set(PC_OPT_BUTTON_PICTURES, faces[i].option));
+        model = i == 2 ? SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO : SDL_GAMEPAD_TYPE_STANDARD;
+        pc_glyph_refresh();                             /* the page has other pictures now; the prompt's does not come from there */
+        assert(pc_glyph_ok(&input, &g) == PC_BIND_GAMEPAD && g.style == GLYPH_FACE && strcmp(g.label, faces[i].label) == 0);
+    }
+    g = (Glyph){.style = GLYPH_ORIGINAL, .original = 2};
+    pc_glyph_pixels(&g, words);
+    for (y = 0; y < 12; y++) assert(!memcmp(words[y], base + (304 + y) * 1024 + 966, 6));
+    use_pad = 0;
+}
+
 int main(void) {
     static const char *const ybax[] = {"B","Y","A","X","LB","LT","RB","RT"};
     static const char *const xaby[] = {"A","X","B","Y","L","ZL","R","ZR"};
@@ -216,6 +254,7 @@ int main(void) {
         use_pad = 0;
         pc_glyph_refresh();
     }
+    ok_input();
     assert(!pc_glyph_option("off"));
     assert(!memcmp(ram, base, sizeof(base)));
     fprintf(stderr, "glyphs: off=%08x restored=%08x changed=%02x\n", hash, gpu_soft_vram_hash(), changed);

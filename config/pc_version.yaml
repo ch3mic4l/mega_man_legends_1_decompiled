@@ -15,7 +15,7 @@ features:
   - option: game.play_timer
     text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
   - option: game.skip_cutscenes
-    text: Turn on Skip cutscenes, then press Start in a cutscene and hold OK for three seconds. The prompt is not drawn yet.
+    text: Turn on Skip cutscenes, then press Start in a cutscene and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.
   - option: game.mash_text
     text: Turn on Mash through text to finish or advance text with any of the four face buttons.
   - option: graphics.upscaler

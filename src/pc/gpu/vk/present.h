@@ -77,6 +77,8 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #define VKPRESENT_FAULT_SURFACE_LOST 8u
 #define VKPRESENT_FAULT_DEVICE_LOST 16u
 #define VKPRESENT_FAULT_OPEN 32u            /* vkpresent_open fails */
+/* Bits 6 through 18 fail the optional filter objects in creation order (pass through framebuffer). */
+#define VKPRESENT_FAULT_FSR(index) (1u << (6 + (index)))
 void vkpresent_test_faults(u32 faults);
 
 /* 1: presenters opened from now on also copy what they show back to memory. */

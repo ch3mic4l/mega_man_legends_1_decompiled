@@ -13,7 +13,7 @@
 #define LOOK_MAX 32767.0f
 
 /* Mouse sources: 0 none, SDL's button numbers 1..32, then the wheel. */
-enum { MOUSE_NONE, MOUSE_BUTTONS = 32, WHEEL_UP, WHEEL_DOWN };
+enum { MOUSE_NONE, MOUSE_BUTTONS = PC_INPUT_MOUSE_BUTTONS, WHEEL_UP, WHEEL_DOWN };
 enum { WHEEL_PERIOD = 2 * PC_INPUT_WHEEL_VBLANKS };
 
 static int button_source[16];                  /* by PC_PAD_ bit number */
@@ -276,6 +276,13 @@ int pc_input_mouse_source(u32 bit) {
     for (i = 0; i < 16; i++)
         if (bit == (1u << i)) return source_for(i);
     return 0;
+}
+
+int pc_input_mouse_ok_source(void) {
+    int cross = ok_bound ? MOUSE_NONE : pc_input_mouse_source(PC_PAD_CROSS);
+
+    if (ok_source != MOUSE_NONE && ok_source <= MOUSE_BUTTONS) return ok_source;
+    return cross != MOUSE_NONE && (cross <= MOUSE_BUTTONS || ok_source == MOUSE_NONE) ? cross : ok_source;
 }
 
 u16 pc_input_mouse_mask(void) {

@@ -82,8 +82,8 @@ scale, a move or a lost device every new image starts undefined. `make pc-vk-sca
 the loss under the Khronos validation layer: a software driver shows none of these faults in a pixel.
 
 **The one place for picture filters** is `picture_filters()` in `present.c`: the scaled picture comes in (`pic`, w N x
-h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" is the first one there
-([smooth-edges.md](smooth-edges.md)); FSR 1 on this presenter follows it.
+h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" ([smooth-edges.md](smooth-edges.md))
+and FSR 1 on this presenter stand there in that order. RCAS writes the window before the overlay.
 
 ## A change of scale while running
 
@@ -139,7 +139,7 @@ allocation at every allocation of a short play in turn.
 
 ## Limits, on record
 
-- FSR 1 (`src/pc/features/fsr1`) works on the SDL presenter only; with the Vulkan presenter it does nothing yet.
+- FSR 1 runs on either presenter. Vulkan keeps the usual Filter when either input dimension already fills the picture area.
 - The frontend still converts the display area to RGB from VRAM words every vblank (the picture any other presenter
   shows, and `pc_video_last`): a readback of 1024 x 512 words a frame that the direct path does not need. Removing it
   is speed work still to do (m7-vkspeed20a cut the recording's costs, not this one).

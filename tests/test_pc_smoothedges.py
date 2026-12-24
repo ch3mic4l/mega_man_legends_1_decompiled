@@ -150,8 +150,8 @@ MUTANTS = {
     "option-change-ignored": (VK, "        g.shrink = shrink;      /* the images have that size: only what the presenter makes of them changes */\n", "",
                               ("random", 0, 5), "in force"),
 }
-BARRIER = (PRESENT, "    ci.dependencyCount = 2;\n    ci.pDependencies = dep;\n    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, &p->pic_pass)",
-           "    ci.dependencyCount = 0;\n    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, &p->pic_pass)")
+BARRIER = (PRESENT, "    ci.dependencyCount = 2;\n    ci.pDependencies = deps;\n    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, pass)",
+           "    ci.dependencyCount = 0;\n    (void)deps;\n    if (!ok(p, vkCreateRenderPass(p->dev.device, &ci, NULL, pass)")
 
 
 # name: (the barrier taken away, the random orders that need it)

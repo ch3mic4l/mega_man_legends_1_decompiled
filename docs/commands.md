@@ -74,6 +74,7 @@ stays one line. The groups: [Build, check and setup](commands/build.md), [PC bui
 | `tools/pc/win/configure_win.py` | `.venv/bin/python tools/pc/win/configure_win.py [--mingw PREFIX] [--build-dir build/win] [--elf build/us/main.elf] [--repo-root /MML1/mml]` … | [release](commands/release.md#windows) |
 | `tools/pc/win/run_remote.py` | Use `--dir C:\MML1\mml-<task>`. | [release](commands/release.md#windows) |
 | `tools/pc/skip_compare.py` | Watch and skip the same scenes and compare how they end. | [release](commands/release.md) |
+| `tools/pc/skip_prompt_shots.py` | Pictures of the Skip Cutscene prompt in real scenes; whole routes with the option off against on. | [release](commands/release.md) |
 | `tools/pc/wrap_compare.py` | Compare the drawing with "Fix flicker" off and on over the replays. | [release](commands/release.md) |
 | `tools/pc/win/release_replay.py` | Build both games at the same clean revision. | [release](commands/release.md#windows) |
 | `tools/pc/win/win_window.py` | Use `--dir C:\MML1\mml-<task> [--no-build] [--frames N] [--dump V,V,...] [--launcher-seconds S] [--no-game] [--no-launcher]`. | [release](commands/release.md#windows) |
