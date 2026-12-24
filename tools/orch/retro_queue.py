@@ -195,18 +195,21 @@ NOTHING_APPLIED = "   (nothing was applied in the last 14 days)"
 
 def applied_block(store, d0):
     """The `applied` template value: one line for each `applied` row of the retro log whose retro date is one of the APPLIED_DAYS days before the
-    date object D0: retro date and proposal number, the text, the metric key and its value in the last run before the row was written and in
-    the newest run (`n/a` when that run has no such key or does not exist). STORE None or still version 1 (a dry run may meet one) holds no row."""
+    date object D0 without a later `reverted` row for the same retro date and proposal number: retro date and proposal number, the text, the
+    metric key and its value in the last run before the row was written and in the newest run (`n/a` when that run has no such key or does not
+    exist), plus a closing `(N taken back, not listed)` line when N > 0. STORE None or still version 1 (a dry run may meet one) holds no row."""
     if store is None or store.version < 2:
         return NOTHING_APPLIED
     first = d0 - timedelta(days=APPLIED_DAYS) if d0 - _date.min >= timedelta(days=APPLIED_DAYS) else _date.min  # the earliest dates have fewer days before them
-    rows = store.applied_figures(first.isoformat(), d0.isoformat())
+    rows, taken_back = store.applied_figures(first.isoformat(), d0.isoformat())
     lines = []
     for day, proposal, text, metric, before, now in rows:
         figs = f"metric {metric}: before {flowstore.fmt_value(before) if before is not None else 'n/a'}, " \
                f"now {flowstore.fmt_value(now) if now is not None else 'n/a'}" if metric else "no metric"
         flag = f" | {STALE_FLAG}" if stale(day, d0, metric, before, now) else ""
         lines.append(f"   - {day} #{proposal}: {one_line(text)} | {figs}{flag}")
+    if taken_back:
+        lines.append(f"   ({taken_back} taken back, not listed)")
     return "\n".join(lines) or NOTHING_APPLIED
 
 

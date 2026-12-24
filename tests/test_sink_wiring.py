@@ -578,3 +578,17 @@ def test_a_test_program_built_on_another_defines_no_name_twice():
             both = names(source) & names((ROOT / "tests" / other).read_text())
             assert both <= {"main"}, f"{path.name} and {other} both define {sorted(both - {'main'})}"
     assert pairs >= 1
+
+
+def not_renamed(soft, probe):
+    """The functions gpu_soft.c gives to other files that wrap_probe.c, which holds a second copy of it, does not rename: each would exist
+    twice in the probe's program, and it would not link."""
+    given = re.findall(r"^(?!static\b)[A-Za-z_][\w *]*?\b(gpu_\w+)\([^;{]*\)\s*\{", soft, re.M)
+    return sorted(set(given) - set(re.findall(r"^#define (gpu_\w+) second_\w+$", probe, re.M)))
+
+
+def test_the_second_gpu_of_the_wrap_probe_renames_every_function():
+    soft, probe = text("src/pc/gpu/gpu_soft.c"), text("tools/pc/wrap_probe.c")
+    assert "gpu_soft_gp0" in not_renamed(soft, "")      # the search finds the functions at all
+    assert not_renamed(soft + "\nint gpu_soft_new(void) {\n}\n", probe) == ["gpu_soft_new"]
+    assert not_renamed(soft, probe) == []
