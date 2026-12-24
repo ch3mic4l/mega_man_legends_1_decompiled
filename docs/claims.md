@@ -1149,7 +1149,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | pin-ref | m7-pinref20a r1: tools/mjs/run.py, tests/test_mjs_contract.py, tests/test_mjs_submit.py, docs/mjs.md, docs/claims.md (own row) | released |
 | scale-tip | m7-scaletip20afix1 r1: m7-scaletip20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/present.c, src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk_share.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/design-2.0/scale-play.md, docs/commands/pc.md, `Makefile` | released |
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
-| gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | live |
+| gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
 
 ## Coordination point: `game_80037534.c`
 
