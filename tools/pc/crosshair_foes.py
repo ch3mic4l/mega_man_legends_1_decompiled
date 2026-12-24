@@ -684,7 +684,7 @@ void pc_input_pass(void) {
         foe_stops += hit != 0;""")
     # WHOLE: a recorded route played to its end with the option off, the sight drawn all the same wherever he could aim
     aim = base.ROOT / "features/aim/aim.c"
-    base.patch(aim, "static int option_on; ", "#include <stdlib.h>\nstatic PL_WORK *whole;\nstatic int option_on; ")
+    base.patch(aim, "static int option_on;\n", "#include <stdlib.h>\nstatic PL_WORK *whole;\nstatic int option_on;\n")
     base.patch(aim, "    if (!aim_on()) return;\n    used = 1;", "    if (getenv(\"WHOLE\")) whole = rec;\n    if (!aim_on()) return;\n    used = 1;")
     base.patch(aim, "void pc_aim_crosshair(PcAimCrosshair *out) {", """void pc_aim_crosshair(PcAimCrosshair *out) {
     if (getenv("WHOLE")) {
