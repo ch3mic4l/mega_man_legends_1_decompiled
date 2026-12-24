@@ -602,6 +602,7 @@ def test_gate_tips_take_the_lock_only_for_a_push(repo, monkeypatch, capsys):
     assert gate.publish_tips(tips + late) == tips + late and len(locks) == 2
     set_hook(repo.tree, "#!/bin/sh\nexit 1\n")
     gone = list(branches(repo.tree, 1, prefix="bad").items())
-    assert gate.publish_tips(tips + gone) == tips                                # a refused tip is dropped with its note
-    assert "not published, left out of branchclash" in capsys.readouterr().err
+    with pytest.raises(SystemExit, match="cannot publish"):
+        gate.publish_tips(tips + gone)
+    assert "not published, branchclash incomplete" in capsys.readouterr().err
     assert os.path.isdir(repo.mirror)

@@ -199,7 +199,7 @@ def test_the_entry_rev_line_names_the_revision_when_there_is_no_plan_line(tree):
     ("missing", None, "gave no log"),
     ("empty", "", "gave no log"),
     ("no_revision", "gate: make check: FAIL (exit 1)\ngate: 0/1 passed\n", "names no revision"),
-    ("no_steps", "gate: plan 0123456789ab task t kind tip rev {tip} half home\nkilled\n", "no `gate: CHECK: PASS|FAIL` line"),
+    ("no_steps", "gate: plan 0123456789ab task t kind tip rev {tip} half home\nkilled\n", "no `gate: CHECK: PASS|WARN|FAIL` line"),
     ("no_total", "gate: plan 0123456789ab task t kind tip rev {tip} half home\ngate: make check: PASS\n", "no `gate: N/M passed`"),
     ("bad_total", "gate: plan 0123456789ab task t kind tip rev {tip} half home\ngate: make check: PASS\ngate: 2/2 passed\n",
      "disagrees with its 1 step"),

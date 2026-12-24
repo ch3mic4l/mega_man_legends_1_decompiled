@@ -2079,8 +2079,8 @@ def unruled_carries(lines, brief, in_fence, status, paths=None):
 # handed in as the tip). --pre-review only; no ack: only a ruling cited on a line that names the step waives it.
 H13_GATE_RE = re.compile(r"\b(?:tip|final)[- ]gate\b|--kind\s+(?:tip|final)\b", re.I)
 H13_PLAN_RE = re.compile(r"^gate: plan [0-9a-f]{12} task \S+ kind (\S+) rev ([0-9a-f]{40})\b", re.M)
-H13_STEP_RE = re.compile(r"^gate: (.+?): (PASS|FAIL)(?: \(exit (\d+)\))?\s*$", re.M)
-H13_TOTAL_RE = re.compile(r"^gate: (\d+)/(\d+) passed\b", re.M)
+H13_STEP_RE = checksummary.gateresult.STEP
+H13_TOTAL_RE = checksummary.gateresult.TOTAL
 
 
 def h13_gate_log(log, tree, tip):
@@ -2102,12 +2102,14 @@ def h13_gate_log(log, tree, tip):
             return "other", rev, []
     steps = [(m.group(1), m.group(2), m.group(3)) for m in H13_STEP_RE.finditer(log)]
     if not steps:
-        return "gap: the log has no `gate: CHECK: PASS|FAIL` line (unparsed, or the job ended before its first check)", rev, []
+        return "gap: the log has no `gate: CHECK: PASS|WARN|FAIL` line (unparsed, or the job ended before its first check)", rev, []
     totals = H13_TOTAL_RE.findall(log)
     if not totals:
         return "gap: the log has no `gate: N/M passed` line (the job is unfinished or was killed inside a check)", rev, steps
-    good, n = map(int, totals[-1])
-    if n != len(steps) or good != sum(w == "PASS" for _n, w, _e in steps):
+    if len(totals) != 1 or checksummary.gateresult.warning_count(log) is None:
+        return "gap: invalid gate warnings or repeated total", rev, steps
+    good, n = map(int, totals[-1][:2])
+    if n != len(steps) or good != sum(w != "FAIL" for _n, w, _e in steps):
         return f"gap: the log's total `{good}/{n} passed` disagrees with its {len(steps)} step line(s)", rev, steps
     return "ok", rev, steps
 
@@ -2178,7 +2180,7 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=Non
     passed = {}
     for jid, _i, steps in at_tip:
         for name, word, _e in steps:
-            if word == "PASS":
+            if word in ("PASS", "WARN"):
                 passed.setdefault(name, []).append(jid)
     report = [(i, diagnostic_cut(x)) for i, x in logical_lines(lines, in_fence)]
     times = {}
@@ -2225,9 +2227,15 @@ def line_failure(o):
     swallows the status): FAIL / NO VERDICT / CONFLICT / `N failed`, or a finding count above 0 for a lint whose count is its
     findings (m7-retrotool7 r1, class 1: a claim must agree with the cited output's exit code and its result line). Else None."""
     line = o.get("line")
+    if not line and (o.get("last") or "").startswith("branchclash: CONFLICT"):
+        line = o["last"]  # A mismatched check header cannot hide a conflict.
     if not line or o.get("exit") != 0:
         return None
-    if U_LINE_FAIL_RE.search(line):
+    # Only the leading marker is advisory. Keep any additional failure visible.
+    checked = line
+    if o.get("kind") == "branchclash" and o.get("gate_result") == "WARN":
+        checked = line.removeprefix("branchclash: CONFLICT ")
+    if U_LINE_FAIL_RE.search(checked):
         return line
     if o.get("kind") in K4_FINDING_KINDS and (o.get("count") or 0) > 0:
         return line

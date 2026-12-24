@@ -8,7 +8,7 @@ commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py
 `--key` that names task, kind, revision and a digest of the job script (the same plan at the same revision is the same job; a
 changed BASE, `--also` or other-tip list is a new key, since MJS refuses one key with another command: `KeyConflict`;
 m7-slmjs1fix1), and one bash script that runs
-each check in order, keeps going after a failure and prints one `gate: <check>: PASS|FAIL (exit N)` line per check and a last
+each check in order, keeps going after a failure and prints one `gate: <check>: PASS|WARN|FAIL (exit N)` line per check and a last
 `gate: N/M passed` line; the job exits non-zero when any check failed.
 
 Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
@@ -136,6 +136,8 @@ def other_tips(current):
         sha = git("rev-parse", "--verify", "-q", f"refs/heads/{n}^{{commit}}", check=False)
         if sha:
             out.append((n, sha))
+    if out and out[0][0] != names[0]:
+        raise SystemExit("gate: GAP: missing integration ref")
     return out
 
 
@@ -285,14 +287,29 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     return out
 
 
-def script(checks, head=None):
+def script(checks, head=None, *, legacy=False):
     """One bash script: every check runs (pipefail), one verdict line each, a summary line, exit 1 if any failed. HEAD: the
     plan's `gate: plan ...` line (gateplan.header), printed first."""
     lines = ([f"echo {shlex.quote(head)}"] if head else []) + ["fail=0; n=0",
              'run() { n=$((n+1)); echo "gate: >>> $1"; if bash -o pipefail -c "$2"; then echo "gate: $1: PASS"; '
              'else e=$?; echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1)); fi; }']
+    # Only the two policy-aware checks send a verdict on fd 3. stdout stays live.
+    # Any child failure wins, even after a complete WARN. Keep ordinary scripts
+    # byte-identical for commitorder's exact command allowlist.
+    policy = not legacy and any(name in ("branchclash", "mergeloss") for name, _ in checks)
+    if policy:
+        lines[-2:] = [
+            'fail=0; n=0; warn=0; exec 4>&1',
+            'run() { n=$((n+1)); echo "gate: >>> $1"; e=0; case "$1" in '
+            'branchclash|mergeloss) result=$(MML_GATE_RESULT="$1" bash -o pipefail -c "$2" 3>&1 >&4) || e=$?;; '
+            '*) result=PASS; bash -o pipefail -c "$2" || e=$?;; esac; '
+            'if [ "$e" = 0 ]; then case "$result" in PASS) ;; WARN) warn=$((warn+1));; *) '
+            'echo "gate: $1: no valid verdict on fd 3 (older tool at this revision?)"; e=2;; esac; fi; '
+            'if [ "$e" = 0 ]; then echo "gate: $1: $result"; else echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1)); fi; }']
     lines += [f"run {shlex.quote(name)} {shlex.quote(cmd)}" for name, cmd in checks]
     lines.append('echo "gate: $((n-fail))/$n passed"; [ "$fail" -eq 0 ]')
+    if policy:
+        lines[-1] = 'suffix=""; if [ "$warn" -gt 0 ]; then suffix=", $warn WARN"; fi; echo "gate: $((n-fail))/$n passed$suffix"; [ "$fail" -eq 0 ]'
     return "\n".join(lines)
 
 
@@ -675,6 +692,8 @@ def code_commit_gate(argv):
         return None
     m = HEADER_RE.fullmatch(first[1]) if len(first) == 2 and first[0] == "echo" else None
     forms = [script([CODE_BUILD, *COMMIT_CODE, *guard], first[1]) for guard in ([GUARD_STEP], [], [GUARD_STEP, merge_step(m[3])])] if m else []
+    if m:
+        forms.append(script([CODE_BUILD, *COMMIT_CODE, GUARD_STEP, merge_step(m[3])], first[1], legacy=True))
     if not m or (sha is not None and m[3] != sha) or body not in forms:
         return None
     return m[3]
@@ -724,9 +743,10 @@ def home_commit_gate(argv):
     checks = list(zip(words[1::3], words[2::3]))
     if checks[0] != ("make check", MAKE_CHECK) or any(MOVES_RE.search(n + "\n" + c) for n, c in checks):
         return None
-    if m and m[1] != gateplan.plan_id(m[2], "commit", sha, [("single", script(checks))]):
+    legacy = body != script(checks, m[0] if m else None)
+    if m and m[1] != gateplan.plan_id(m[2], "commit", sha, [("single", script(checks, legacy=legacy))]):
         return None
-    if body != script(checks, m[0] if m else None):
+    if body != script(checks, m[0] if m else None, legacy=legacy):
         return None
     return sha
 
@@ -869,8 +889,7 @@ def record_sections(rec, fetch, tree="."):
 
 
 def publish_tips(tips):
-    """Put each other branch's SHA in the job mirror under a private ref (as run.py does for REV); a refused one is dropped
-    with a note (the share's pre-push hook refuses, e.g., a tip that still tracks a `.team/` file). Each tip is first tested
+    """Put each other branch's SHA in the job mirror under a private ref (as run.py does for REV); a refused one blocks submission (the share's pre-push hook refuses, e.g., a tip that still tracks a `.team/` file). Each tip is first tested
     OUTSIDE the submit lock (`run.published`: the mirror holds it already, the usual case, since its own lane submits
     gates); the lock is taken only for the ones that need a real push, each tested again inside it (run.py `publish_all`'s
     pattern; m7-mirrorpush1: before, every tip's test and push ran under the lock)."""
@@ -881,7 +900,7 @@ def publish_tips(tips):
         try:
             ready = run.published(ROOT, mirror, sha, "refs/mjs/" + uuid.uuid4().hex)
         except (OSError, subprocess.CalledProcessError, ValueError) as e:
-            print(f"gate: note: branch {name} ({sha[:10]}) not published, left out of branchclash: {e}", file=sys.stderr)
+            print(f"gate: note: branch {name} ({sha[:10]}) not published, branchclash incomplete: {e}", file=sys.stderr)
             continue
         (kept if ready else missing).append((name, sha))
     if missing:
@@ -891,10 +910,11 @@ def publish_tips(tips):
                     run.publish(ROOT, mirror, sha, "refs/mjs/" + uuid.uuid4().hex)
                     kept.append((name, sha))
                 except (OSError, subprocess.CalledProcessError, ValueError) as e:
-                    print(f"gate: note: branch {name} ({sha[:10]}) not published, left out of branchclash: {e}",
+                    print(f"gate: note: branch {name} ({sha[:10]}) not published, branchclash incomplete: {e}",
                           file=sys.stderr)
-    order = {sha: i for i, (_n, sha) in enumerate(tips)}
-    return sorted(kept, key=lambda t: order[t[1]])
+    if not tips or len(kept) != len(tips):
+        raise SystemExit("gate: GAP: cannot publish all branchclash refs")
+    return list(tips)
 
 
 def submit_saved(path, defer=False, refresh_prep=False):
