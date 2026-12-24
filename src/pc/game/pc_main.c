@@ -207,6 +207,7 @@
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
+#include "../features/aim/targets.h"
 #include "../features/precise/lookup.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
@@ -797,9 +798,11 @@ static void change_scheme(int before, int now) {
     input_latched = now;
     if (now) {
         pc_hooks_set_aim(&aim_hooks);
+        pc_hooks_set_targets(pc_targets_keep_solids, pc_targets_keep_spheres);
         pc_hooks_set_pass_start(on_aim_pass);
     } else {
         pc_hooks_set_aim(NULL);
+        pc_hooks_set_targets(NULL, NULL);
         pc_hooks_set_pass_start(NULL);
         pc_input_settings(&look_defaults);
         pc_input_set_screen(PC_INPUT_PLAY);
