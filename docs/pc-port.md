@@ -2673,7 +2673,7 @@ does. Interlaced 480-line modes show the whole 480-row frame (VRAM is 512 rows),
 
 **Through Vulkan (developer switch).** `MML_VK_PRESENT=1` in a build made with `make pc-vk-game` replaces SDL's renderer by
 `src/pc/sdl/video_vk.c` and `src/pc/gpu/vk/present.c` for the same picture, fits and filters; off, and in every ordinary build, the path here is
-unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter").
+unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter"). With `--renderer vulkan` the window takes the game's picture from the renderer's image at its scale: `docs/design-2.0/scale-play.md`.
 
 **The hook.** The picture is taken from a vblank observer of the virtual clock (`pc_clock_set_vblank_observer`, `src/pc/runtime/clock.h`, step 4):
 called once for every counted vblank, in order, right after the counter and the pad refresh and before that vblank's VSyncCallback function. The

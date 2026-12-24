@@ -1,0 +1,24 @@
+# The second set of moments of `make pc-vk-scaleplay` (tools/pc/scale_play.py --moments THIS --press-file config/pc_play_death.press;
+# m7-scaleplay20a; docs/design-2.0/scale-play.md, "Tests"). The first set is tools/pc/vk_shadow.py's six of config/pc_frame_moments.yaml.
+# This one adds what a player does most between the fights: a shop, talking, the START screen, a change of stage, and the game over.
+# The moments without a card are taken in one run from power-on with the presses of config/pc_play_death.press (its header: GAME OVER
+# at pass 2749, the attract at 4146, the title again at 6759); the others after Continue from the release card of
+# config/release_milestones.yaml, walking config/pc_play_road_stage10_shop.press (which holds its own Continue presses).
+# Passes only, picked from a strip of pictures of that route; no game data.
+moments:
+  - {name: death-fight,     spec: "pass:2500", what: "New Game's first fight, the player standing among the enemies shortly before the last hit"}
+  - {name: death-game-over, spec: "pass:2900", what: "GAME OVER after the death (main state 9 from pass 2749)"}
+  - {name: death-attract,   spec: "pass:5000", what: "the attract scene the game plays after the game over (from pass 4146)"}
+  - {name: death-title,     spec: "pass:6900", what: "the title screen the game returns to (from pass 6759)"}
+  - {name: shop-street,     spec: "pass:6560", card: junk-shop, what: "running down a street of the town toward the Junk Shop, the life gauge at the left"}
+  - {name: shop-choice,     spec: "pass:7580", card: junk-shop, what: "inside the Junk Shop, talking: the shopkeeper's line in the message window and the Buy / Sell / Cancel choice"}
+  - {name: shop-list,       spec: "pass:7920", card: junk-shop, what: "the shop's list of parts over the scene, a description in the message window"}
+  - {name: start-items,     spec: "pass:8600", card: junk-shop, what: "the START screen's first page: its menu, life, zenny and the play time"}
+  - {name: start-parts,     spec: "pass:9280", card: junk-shop, what: "the START screen's Buster Parts page with the Equip / Sort / Close menu open"}
+  - {name: shop-indoors,    spec: "pass:10980", card: junk-shop, what: "indoors after the START screen is closed: the player and a man at a door"}
+cards:
+  junk-shop:
+    what: "the earned City Hall heal card (P-S53's start), then its committed route: into the Junk Shop, two purchases, the START screen, out to the street"
+    release_card: card-cityhall-unforged-heal
+    press: []
+    run_press_file: config/pc_play_road_stage10_shop.press

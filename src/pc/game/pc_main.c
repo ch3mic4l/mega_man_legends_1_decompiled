@@ -731,7 +731,7 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static void on_feature_pass(const PcPassEvent *ev) {
-    (void)ev;
+    pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
 }
@@ -1726,7 +1726,7 @@ int main(int argc, char **argv) {
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
-    if (fe_opts.scale != 0 && !fe_opts.window) {
+    if (fe_opts.scale != 0 && !fe_opts.window && !pc_render_scale_headless()) {
         return usage("--scale needs --window");
     }
     if (fe_opts.nlate > 0 && !fe_opts.window) {
@@ -1749,8 +1749,8 @@ int main(int argc, char **argv) {
     if (have_jev && fe_opts.window && !jev.record) {
         return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask), except --jev-record");
     }
-    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record) {
-        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), or --jev-record");
+    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record && !pc_render_scale_dump_shown()) {
+        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), --jev-record or --dump-shown");
     }
     if (pad_phase_trace != NULL) {
         if (fe_opts.window) {

@@ -1772,6 +1772,38 @@ static void report_at_exit(void) {
     (void)gpu_select_report(stderr);
 }
 
+/* ---- the Vulkan GPU's scale (gpu_select.h; docs/design-2.0/scale-play.md) -------------------------------------------------- */
+
+static u32 scale_wanted = 1;    /* kept across the modes: a renderer started later starts with it */
+
+u32 gpu_select_scale(void) {
+    return s.mode == GPU_SELECT_VULKAN && s.vk_started ? vkback_scale() : 1u;
+}
+
+int gpu_select_set_scale(u32 scale, char *why, size_t why_size) {
+    if (scale < 1 || scale > GPU_SELECT_MAX_SCALE) {
+        snprintf(why, why_size, "the scale must be 1..%u, not %u", GPU_SELECT_MAX_SCALE, (unsigned)scale);
+        return -1;
+    }
+    if (s.mode == GPU_SELECT_SHADOW && scale > 1) {
+        snprintf(why, why_size, "the shadow mode compares the two renderers at the original size: its scale stays 1");
+        return -1;
+    }
+    scale_wanted = scale;
+    if (s.mode != GPU_SELECT_VULKAN) {
+        return 0;
+    }
+    if (failed()) {
+        snprintf(why, why_size, "the Vulkan GPU failed");
+        return -1;
+    }
+    if (vkback_set_scale(scale, why, why_size) != 0) {
+        (void)failed();     /* the software GPU goes on, with the line of every failure */
+        return -1;
+    }
+    return 0;
+}
+
 int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_size) {
     GpuSoftEnv env;
 
@@ -1852,6 +1884,11 @@ int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_siz
     if (!s.reported) {
         s.reported = 1;
         atexit(report_at_exit);
+    }
+    if (mode == GPU_SELECT_VULKAN && scale_wanted != vkback_scale()) {      /* asked for before this renderer ran */
+        char note[256];
+
+        (void)gpu_select_set_scale(scale_wanted, note, sizeof(note));
     }
     return 0;
 }
