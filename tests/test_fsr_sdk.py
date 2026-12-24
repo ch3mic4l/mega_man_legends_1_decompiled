@@ -33,12 +33,26 @@ FI_RESOURCES = f"{K}/framegeneration/fsr3/include/gpu/frameinterpolation/ffx_fra
 # the shape of the kit function edit 3 extends: a skip inside the loop, an early return, the final return
 VK_CPP = ("int vk;\nunsigned findMemoryTypeIndex()\n{\n    for (;;) {\n        if (0)\n            continue;\n"
           "                return bestCandidate;\n    }\n\n    return bestCandidate;\n}\n")
+VK_CPP += ("            endMarkerVK(backendContext, vkCommandBuffer);\n        }\n    }\n\n    // check the execute function returned cleanly.\n"
+           "backendInterface->fpCreateResource(backendInterface, &uploadDesc, effectContextId, &copySrc);\n"
+           "backendInterface->fpQueryNextGpuJobDesc(backendInterface, &copyJob);\n"
+           "backendInterface->fpGetDeviceCapabilities(backendInterface, &capabilities);\n")
+
+def dispatcher(name, schedule, register, stage, helper):
+    base = "context->contextDescription.backendInterface."
+    return ("static void scheduleDispatch() {\n" + base + "fpScheduleGpuJob(&context->contextDescription.backendInterface, &dispatchJob);\n}\n"
+            + f"static FfxErrorCode {name}Dispatch() {{\n" + (base + "fpScheduleGpuJob(job);\n") * schedule
+            + (base + "fpRegisterResource(image);\n") * register + (base + "fpStageConstantBufferDataFunc(\n data);\n") * stage
+            + "scheduleDispatch(pass);\n" * helper + base + "fpExecuteGpuJobs(list);\n" + base + "fpUnregisterResources(list);\n}\n")
+
 KIT_FILES = {
     f"{K}/api/internal/ffx_provider.h": "#pragma once\nstruct InternalContextHeader\n{\n};\n",
     f"{K}/api/internal/ffx_internal_types.h": "#pragma once\n#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)\n",
-    **{f"{K}/api/internal/a{n}.cpp": f"int a{n};\n" for n in range(4)},
+    **{f"{K}/api/internal/a{n}.cpp": f"int a{n};\n" for n in range(2)},
     f"{K}/api/include/ffx_api.h": "#pragma once\n",
     f"{K}/backend/vk/ffx_vk.cpp": VK_CPP,
+    f"{K}/upscalers/fsr3/internal/ffx_fsr2.cpp": dispatcher("fsr2", 7, 8, 4, 6),
+    f"{K}/upscalers/fsr3/internal/ffx_fsr3upscaler.cpp": dispatcher("fsr3upscaler", 12, 10, 3, 9),
     f"{K}/upscalers/fsr3/internal/ffx_fsr3upscaler_shaderblobs.cpp":
         "".join(f"#include <ffx_fsr3upscaler_one_pass{v}_permutations.h>\n" for v in ("", "_wave64", "_16bit", "_wave64_16bit"))
         + "void f() { key.FFX_FSR3UPSCALER_OPTION_A = 1; key.FFX_FSR3UPSCALER_OPTION_B = 0; }\n",
@@ -705,6 +719,9 @@ def test_fetch_refuses_the_single_file_from_outside_when_it_is_not_on_the_mit_li
      "#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)\n#define FFX_SDK_DEFAULT_CONTEXT_SIZE (1024 * 128)\n", "edit 2 .*2 times"),
     (f"{K}/backend/vk/ffx_vk.cpp", "int vk;\n", "edit 3 .*0 times"),
     (f"{K}/backend/vk/ffx_vk.cpp", VK_CPP + VK_CPP, "edit 3 .*2 times"),
+    (f"{K}/upscalers/fsr3/internal/ffx_fsr2.cpp", dispatcher("fsr2", 7, 7, 4, 6), "fpRegisterResource expected 8, found 7"),
+    (f"{K}/upscalers/fsr3/internal/ffx_fsr3upscaler.cpp", dispatcher("fsr3upscaler", 12, 10, 4, 9), "fpStageConstantBufferDataFunc expected 3, found 4"),
+    (f"{K}/backend/vk/ffx_vk.cpp", VK_CPP.replace("endMarkerVK", "other"), "job result .*0 times"),
 ])
 def test_fetch_refuses_a_kit_whose_edit_anchor_is_not_there_once(tmp_path, path, text, match):
     dest, entries, arch = refetch(tmp_path, kit_files={**KIT_FILES, path: text})

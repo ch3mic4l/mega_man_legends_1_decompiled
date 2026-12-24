@@ -92,8 +92,6 @@ VkResult ffx_loader_error(void) {
 #define VOID(name, params, args) FORWARD(void, name, params, args, return)
 
 FORWARD(PFN_vkVoidFunction, vkGetDeviceProcAddr, (VkDevice d, const char *name), (d, name), return NULL);
-RESULT(vkEnumerateDeviceExtensionProperties,
-       (VkPhysicalDevice d, const char *layer, uint32_t *count, VkExtensionProperties *out), (d, layer, count, out));
 RESULT(vkAllocateMemory, (VkDevice d, const VkMemoryAllocateInfo *info, const VkAllocationCallbacks *a, VkDeviceMemory *out),
        (d, info, a, out));
 RESULT(vkCreateBuffer, (VkDevice d, const VkBufferCreateInfo *info, const VkAllocationCallbacks *a, VkBuffer *out),
@@ -108,4 +106,20 @@ VOID(vkGetPhysicalDeviceFeatures2, (VkPhysicalDevice d, VkPhysicalDeviceFeatures
 VOID(vkGetPhysicalDeviceMemoryProperties, (VkPhysicalDevice d, VkPhysicalDeviceMemoryProperties *out), (d, out));
 VOID(vkGetPhysicalDeviceProperties, (VkPhysicalDevice d, VkPhysicalDeviceProperties *out), (d, out));
 VOID(vkGetPhysicalDeviceProperties2, (VkPhysicalDevice d, VkPhysicalDeviceProperties2 *out), (d, out));
+#endif
+
+#ifdef MML_FSR
+/* The kit sizes scratch from one enumeration and fills it from a later
+ * one. After failure keep the count zero for the rest of this create. */
+static VkResult enumeration;
+void ffx_loader_begin_create(void) { enumeration = VK_SUCCESS; }
+VkResult ffx_loader_enumeration(void) { return enumeration; }
+VKAPI_ATTR VkResult VKAPI_CALL mml_ffx_vkEnumerateDeviceExtensionProperties(
+    VkPhysicalDevice d, const char *layer, uint32_t *count, VkExtensionProperties *out) {
+    if (!active) return VK_ERROR_INITIALIZATION_FAILED;
+    if (enumeration == VK_SUCCESS)
+        enumeration = table.vkEnumerateDeviceExtensionProperties(d, layer, count, out);
+    if (enumeration != VK_SUCCESS) *count = 0;
+    return enumeration;
+}
 #endif

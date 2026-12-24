@@ -10,6 +10,8 @@ void ffx_loader_close(VkInstance instance);
 int ffx_loader_select(VkInstance instance);
 int ffx_loader_ready(void);
 VkResult ffx_loader_error(void);
+void ffx_loader_begin_create(void);
+VkResult ffx_loader_enumeration(void);
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL mml_ffx_vkGetDeviceProcAddr(VkDevice device, const char *name);
 
 #endif

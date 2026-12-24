@@ -76,48 +76,7 @@ static int contexts, created, destroyed;
 static bool conventional, noMemory, dispatchFailure, loseDuringDispatch;
 static bool directKit, expectedReset;
 static float expectedX, expectedY;
-static PFN_vkAllocateMemory allocateReal;
-static PFN_vkFreeMemory freeReal;
-static PFN_vkGetDeviceProcAddr resolveReal;
-
-static VKAPI_ATTR VkResult VKAPI_CALL allocateTracked(VkDevice d, const VkMemoryAllocateInfo *i,
-                                                      const VkAllocationCallbacks *a, VkDeviceMemory *out) {
-    VkResult r = allocateReal(d, i, a, out);
-    if (r == VK_SUCCESS) {
-        REQUIRE(live.emplace(*out, i->allocationSize).second);
-        bytes += i->allocationSize;
-        // Fresh Vulkan memory has unspecified contents. Give both CPU runs
-        // the same initial bytes, without clearing anything between frames.
-        auto unmap = reinterpret_cast<PFN_vkUnmapMemory>(resolveReal(d, "vkUnmapMemory"));
-        void *addr = nullptr;
-        REQUIRE(unmap && vkMapMemory(d, *out, 0, VK_WHOLE_SIZE, 0, &addr) == VK_SUCCESS);
-        memset(addr, 0, i->allocationSize);
-        unmap(d, *out);
-    }
-    return r;
-}
-
-static VKAPI_ATTR void VKAPI_CALL freeTracked(VkDevice d, VkDeviceMemory mem, const VkAllocationCallbacks *a) {
-    if (mem) {
-        REQUIRE(live.count(mem));
-        bytes -= live.at(mem);
-        live.erase(mem);
-    }
-    freeReal(d, mem, a);
-}
-
-static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL resolveTracked(VkDevice d, const char *name) {
-    auto fn = resolveReal(d, name);
-    if (!strcmp(name, "vkAllocateMemory")) {
-        allocateReal = reinterpret_cast<PFN_vkAllocateMemory>(fn);
-        return reinterpret_cast<PFN_vkVoidFunction>(allocateTracked);
-    }
-    if (!strcmp(name, "vkFreeMemory")) {
-        freeReal = reinterpret_cast<PFN_vkFreeMemory>(fn);
-        return reinterpret_cast<PFN_vkVoidFunction>(freeTracked);
-    }
-    return fn;
-}
+#include "fsr_faults.h"
 
 extern "C" {
 decltype(ffxQuery) __real_ffxQuery;
@@ -155,12 +114,10 @@ decltype(ffxDispatch) __real_ffxDispatch;
 
 ffxReturnCode_t __wrap_ffxCreateContext(ffxContext *ctx, ffxCreateContextDescHeader *header,
                                         const ffxAllocationCallbacks *cb) {
-    REQUIRE(!contexts && !bytes && live.empty());
+    REQUIRE(contexts == 0 || (probing && contexts == 1));
     if (noMemory) return FFX_API_RETURN_ERROR_MEMORY;
     auto desc = *reinterpret_cast<ffxCreateContextDescUpscale *>(header);
     auto backend = *reinterpret_cast<ffxCreateBackendVKDesc *>(header->pNext);
-    resolveReal = backend.deviceContext.vkDeviceProcAddr;
-    backend.deviceContext.vkDeviceProcAddr = resolveTracked;
     desc.header.pNext = &backend.header;
     if (!directKit) REQUIRE(desc.flags == (FFX_UPSCALE_ENABLE_DEPTH_INVERTED | FFX_UPSCALE_ENABLE_DEPTH_INFINITE));
     if (conventional) desc.flags = 0;
@@ -187,14 +144,14 @@ ffxReturnCode_t __wrap_ffxDispatch(ffxContext *ctx, const ffxDispatchDescHeader 
         d.cameraFar = kFar;
     }
     auto rc = __real_ffxDispatch(ctx, &d.header);
-    REQUIRE(!rc);
+    REQUIRE(!rc || injected);
     if (loseDuringDispatch) vkDeviceWaitIdle = lose;
     return dispatchFailure ? FFX_API_RETURN_ERROR_RUNTIME_ERROR : rc;
 }
 }
 
 static void closed() {
-    REQUIRE(contexts == 0 && bytes == 0 && live.empty());
+    REQUIRE(contexts == 0 && bytes == 0 && live.empty() && objects.empty());
     REQUIRE(!strcmp(upscale_run(nullptr), "Upscaler closed"));
 }
 
@@ -300,7 +257,7 @@ static void changes(VkDev &dev, VkDev &other) {
 }
 
 using Pixels = std::vector<uint8_t>;
-enum Mode { Normal, Forward, DepthFault, MotionFault, JitterFault, WithoutReset, OtherHistory, Fail, Lost };
+enum Mode { Normal, Forward, DepthFault, MotionFault, JitterFault, WithoutReset, OtherHistory, Fail, Lost, Probe, Refusal };
 struct Score {
     double quality, plain;
     Pixels cut;
@@ -372,7 +329,20 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
         expectedX = frame.jitter_x;
         expectedY = frame.jitter_y;
         expectedReset = !i || frame.reset;
+        if (mode == Probe && i == 1) {
+            probing = true;
+            char name[32];
+            REQUIRE(!upscale_probe(&dev, version == UPSCALE_23 ? UPSCALE_31 : UPSCALE_23, 1, name));
+            REQUIRE(*name && contexts == 1);
+            probing = false;
+        }
+        if (mode == Refusal && i == failFrame) armed = true;
         auto error = upscale_run(&frame);
+        if (armed) {
+            checkRefusal(error);
+            closed();
+            break; // destroy the pool without submitting any of the failed picture
+        }
         if (dispatchFailure) {
             REQUIRE(error && !strcmp(error, loseDuringDispatch ? "Upscaler device lost" : "Upscaler dispatch failed"));
             vkDeviceWaitIdle = idle;
@@ -402,7 +372,8 @@ static Score draw(VkDev &dev, UpscaleVersion version, int scale, Mode mode, bool
         }
         if (cut) score.cut = score.frames.back();
     }
-    if (mode == Fail || mode == Lost) REQUIRE(score.frames.size() == (reverse ? 7u : 1u));
+    if (mode == Refusal) REQUIRE(score.frames.size() == size_t(failFrame));
+    else if (mode == Fail || mode == Lost) REQUIRE(score.frames.size() == (reverse ? 7u : 1u));
     else REQUIRE(score.frames.size() == count + 1);
     if (mode == Normal) printf("submit+readback %.2f ms/frame\n", elapsed / (count+1));
     REQUIRE(!upscale_close());
@@ -423,10 +394,11 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
         printf("%s %dx reverse=%d inverted %.5f forward %.5f delta %+.5f bilinear %.5f cut identical=%d\n",
                v == UPSCALE_23 ? "2.3" : "3.1", scale, reverse, a.quality, b.quality,
                a.quality-b.quality, a.plain, a.cut == twin.cut);
+        REQUIRE(fabs(a.quality - b.quality) < 0.001);
         REQUIRE(a.plain == b.plain && a.quality > a.plain);
         REQUIRE(!a.cut.empty() && a.frames.front() != twin.frames.front() && a.cut == twin.cut);
         if (scale != 2) continue;
-        auto repeat = draw(dev, v, scale, Normal, reverse);
+        auto repeat = draw(dev, v, scale, Probe, reverse);
         for (size_t i = 0; i < a.frames.size(); ++i)
             if (a.frames[i] != repeat.frames[i]) {
                 const auto &p = a.frames[i], &q = repeat.frames[i];
@@ -441,6 +413,8 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
             size_t i = 0;
             while (i < a.frames.size() && a.frames[i] == bad.frames[i]) ++i;
             REQUIRE(i < a.frames.size());
+            if (fault == DepthFault) REQUIRE(fabs(bad.quality - b.quality) > 0.001);
+            else REQUIRE(a.quality - bad.quality > 3);
             printf("RED wrong %s at frame %zu, %.5f vs %.5f dB\n",
                    fault == DepthFault ? "depth" : fault == MotionFault ? "motion" : "jitter", i, bad.quality, a.quality);
         }
@@ -449,8 +423,36 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
     }
 }
 
-int main() {
+int main(int argc, char **argv) {
     setbuf(stdout, nullptr);
+    if (argc != 1) {
+        REQUIRE(argc == 6);
+        VkDev dev{};
+        char err[512]{};
+        REQUIRE(!vkdev_open(&dev, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err)));
+        REQUIRE(dev.props.deviceType == VK_PHYSICAL_DEVICE_TYPE_CPU);
+        auto v = *argv[1] == '2' ? UPSCALE_23 : UPSCALE_31;
+        failFrame = std::stoi(argv[2]);
+        target = argv[3];
+        ordinal = std::stoi(argv[4]);
+        if (*argv[5] == 'l') refusal = VK_ERROR_DEVICE_LOST;
+        if (*argv[5] == 'h') refusal = VK_ERROR_OUT_OF_HOST_MEMORY;
+        UpscaleSize size{64,64,128,128};
+        if (failFrame >= 0) draw(dev, v, 2, Refusal, true);
+        else {
+            char name[32] = "stale";
+            armed = true;
+            auto error = failFrame == -1 ? upscale_open(&dev, v, size) : upscale_probe(&dev, v, 1, name);
+            if (failFrame == -2) REQUIRE(!*name);
+            checkRefusal(error);
+        }
+        closed();
+        REQUIRE(!upscale_open(&dev, v, size));
+        REQUIRE(!upscale_close());
+        closed();
+        vkdev_close(&dev);
+        return 0;
+    }
     controls();
     print_change(23, {}); print_change(24, {}); puts("");
     disconnected();
@@ -464,6 +466,15 @@ int main() {
         printf("CPU %s, after loss %d\n", dev.props.deviceName, pass);
         REQUIRE(!vkdev_open(&other, VK_FORMAT_R8G8B8A8_UNORM, nullptr, err, sizeof(err)));
         if (pass) std::swap(dev, other);
+        if (!pass) for (auto v : {UPSCALE_23, UPSCALE_31}) {
+            calls.clear();
+            armed = true;
+            REQUIRE(!upscale_open(&dev, v, {64,64,128,128}));
+            armed = false;
+            REQUIRE(!upscale_close());
+            closed();
+            for (auto [call, n] : calls) printf("control %s %s %d\n", v == UPSCALE_23 ? "23" : "31", call.c_str(), n);
+        }
         if (!pass) changes(dev, other);
         else vkdev_close(&other);
         REQUIRE(ffx_loader_ready());

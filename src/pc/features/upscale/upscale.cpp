@@ -13,6 +13,9 @@ const char *upscale_close() { return nullptr; }
 #include <cmath>
 #include <cstring>
 #include <new>
+#include <cstdlib>
+#include <tuple>
+#include <iterator>
 extern "C" {
 #include "vk_device.h"
 #include "ffx_loader.h"
@@ -33,14 +36,145 @@ History current{};
 const char unsupported[] = "Not supported by this graphics card";
 const char memory[] = "Not enough memory for upscaling";
 
+// Creation is synchronous on the renderer thread. The kit publishes no
+// context on failure. Keep enough information to unwind without one.
+// Descriptor sets are owned by their pool. Freeing memory also unmaps it.
+struct Opening {
+    struct Entry {
+        void *handle;
+        void (*release)(VkDevice, void *);
+    };
+    Entry entries[512];
+    unsigned count = 0;
+
+    void forget(void *handle) {
+        for (unsigned i = count; i; --i) {
+            if (entries[i-1].handle == handle) {
+                entries[i-1].handle = nullptr;
+                return;
+            }
+        }
+    }
+    void unwind(VkDevice device) {
+        while (count) {
+            auto &e = entries[--count];
+            if (e.handle) e.release(device, e.handle);
+        }
+    }
+};
+
+Opening *opening;
+VkResult firstError;
+
+void remember(VkResult result) {
+    if (firstError == VK_SUCCESS) firstError = result;
+}
+
+const char *reason(VkResult result) {
+    switch (result) {
+    case VK_ERROR_OUT_OF_HOST_MEMORY:
+    case VK_ERROR_OUT_OF_DEVICE_MEMORY:
+    case VK_ERROR_OUT_OF_POOL_MEMORY: return memory;
+    case VK_ERROR_DEVICE_LOST: return "Upscaler device lost";
+    default: return "Upscaler graphics operation failed";
+    }
+}
+
+void *allocateHost(void *, uint64_t size) {
+    if (opening->count == std::size(opening->entries)) throw std::bad_alloc();
+    void *p = std::malloc(size);
+    if (!p) throw std::bad_alloc();
+    opening->entries[opening->count++] = {p, [](VkDevice, void *ptr) { std::free(ptr); }};
+    return p;
+}
+
+void freeHost(void *, void *p) {
+    if (opening) opening->forget(p);
+    std::free(p);
+}
+
+const ffxAllocationCallbacks host{nullptr, allocateHost, freeHost};
+
+#define OBJECTS(X) \
+    X(CreateBuffer, DestroyBuffer) X(CreateImage, DestroyImage) X(CreateImageView, DestroyImageView) \
+    X(CreateDescriptorPool, DestroyDescriptorPool) X(CreateDescriptorSetLayout, DestroyDescriptorSetLayout) \
+    X(CreateSampler, DestroySampler) X(CreatePipelineLayout, DestroyPipelineLayout) \
+    X(CreateShaderModule, DestroyShaderModule) X(CreateComputePipelines, DestroyPipeline) X(AllocateMemory, FreeMemory)
+
+template<class T> T proc(VkDevice device, const char *name) {
+    return reinterpret_cast<T>(mml_ffx_vkGetDeviceProcAddr(device, name));
+}
+
+// Resolve against the selected instance on each call. A probe can use
+// a different device while an earlier history is still live.
+template<class Tag, class Fn> struct Checked;
+template<class Tag, class... Args>
+struct Checked<Tag, VkResult (VKAPI_PTR *)(VkDevice, Args...)> {
+    static VKAPI_ATTR VkResult VKAPI_CALL call(VkDevice device, Args... args) {
+        using Fn = VkResult (VKAPI_PTR *)(VkDevice, Args...);
+        if (opening && opening->count == std::size(opening->entries)) throw std::bad_alloc();
+        auto result = proc<Fn>(device, Tag::name)(device, args...);
+        remember(result);
+        if constexpr (requires { Tag::destroy; }) {
+            auto out = std::get<sizeof...(Args)-1>(std::tie(args...));
+            if (result == VK_SUCCESS && opening) {
+                using Handle = std::remove_reference_t<decltype(*out)>;
+                opening->entries[opening->count++] = {*out, [](VkDevice d, void *p) {
+                    proc<typename Tag::Release>(d, Tag::destroy)(d, static_cast<Handle>(p), nullptr);
+                }};
+            }
+            // Vulkan leaves failed output handles undefined. Dynamic view
+            // slots can already be reserved when the kit tears down.
+            if (result != VK_SUCCESS) *out = VK_NULL_HANDLE;
+        }
+        return result;
+    }
+};
+
+#define CREATE(make, drop) struct make { \
+    static constexpr auto name = "vk" #make; \
+    static constexpr auto destroy = "vk" #drop; \
+    using Release = PFN_vk##drop; \
+};
+OBJECTS(CREATE)
+#undef CREATE
+
+// A shader module is temporary even during a successful open.
+static VKAPI_ATTR void VKAPI_CALL dropShader(VkDevice d, VkShaderModule module, const VkAllocationCallbacks *a) {
+    if (opening) opening->forget(module);
+    proc<PFN_vkDestroyShaderModule>(d, "vkDestroyShaderModule")(d, module, a);
+}
+
+#define RESULTS(X) X(BindBufferMemory) X(BindImageMemory) X(MapMemory) X(FlushMappedMemoryRanges) X(AllocateDescriptorSets) X(FreeDescriptorSets)
+#define RESULT(fn) struct fn { static constexpr auto name = "vk" #fn; };
+RESULTS(RESULT)
+#undef RESULT
+
+static VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL resolve(VkDevice device, const char *name) {
+#define ROUTE(fn) if (!std::strcmp(name, "vk" #fn)) \
+        return reinterpret_cast<PFN_vkVoidFunction>(Checked<fn, PFN_vk##fn>::call);
+#define CREATE(make, drop) ROUTE(make)
+    OBJECTS(CREATE)
+    RESULTS(ROUTE)
+    if (!std::strcmp(name, "vkDestroyShaderModule")) return reinterpret_cast<PFN_vkVoidFunction>(dropShader);
+    return mml_ffx_vkGetDeviceProcAddr(device, name);
+#undef RESULT
+#undef CREATE
+#undef ROUTE
+}
+#undef RESULTS
+#undef OBJECTS
+
 const char *destroy(History &h) {
     History old = h;
     h = {};
     if (!old.context) return nullptr;
     if (!ffx_loader_select(old.instance)) return "Upscaler device closed";
     VkResult idle = vkDeviceWaitIdle(old.device);
-    auto result = ffxDestroyContext(&old.context, nullptr);
-    if (idle != VK_SUCCESS) return "Upscaler device lost";
+    firstError = VK_SUCCESS;
+    auto result = ffxDestroyContext(&old.context, &host);
+    if (idle != VK_SUCCESS) return reason(idle);
+    if (firstError != VK_SUCCESS) return reason(firstError);
     return result == FFX_API_RETURN_OK ? nullptr : "Upscaler shutdown failed";
 }
 
@@ -75,7 +209,7 @@ const char *create(History &h, VkDev *dev, UpscaleVersion version, UpscaleSize s
         !supported(dev, VK_FORMAT_R32_SFLOAT, VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) ||
         !supported(dev, VK_FORMAT_R32G32_SFLOAT, VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)) return unsupported;
 
-    VkDeviceContext device{dev->device, dev->physical, mml_ffx_vkGetDeviceProcAddr};
+    VkDeviceContext device{dev->device, dev->physical, resolve};
     uint64_t n = 0, ids[2]{};
     const char *names[2]{};
     ffxQueryDescGetVersions q{};
@@ -112,13 +246,27 @@ const char *create(History &h, VkDev *dev, UpscaleVersion version, UpscaleSize s
     desc.header.pNext = &backend.header;
     backend.header.pNext = &choice.header;
     h = {dev->instance, dev->device, size, nullptr, true};
-    auto result = ffxCreateContext(&h.context, &desc.header, nullptr);
-    if (result == FFX_API_RETURN_OK && h.context) {
-        if (name) std::strcpy(name, names[found]);
-        return nullptr;
+    Opening pending;
+    opening = &pending;
+    firstError = VK_SUCCESS;
+    ffx_loader_begin_create();
+    ffxReturnCode_t result;
+    try {
+        result = ffxCreateContext(&h.context, &desc.header, &host);
+    } catch (const std::bad_alloc &) {
+        result = FFX_API_RETURN_ERROR_MEMORY;
     }
-    destroy(h);
-    return result == FFX_API_RETURN_ERROR_MEMORY ? memory : unsupported;
+    opening = nullptr;
+    auto failure = ffx_loader_enumeration();
+    if (failure == VK_SUCCESS) failure = firstError;
+    if (failure != VK_SUCCESS || result != FFX_API_RETURN_OK || !h.context) {
+        pending.unwind(h.device);
+        h = {};
+        if (failure != VK_SUCCESS) return reason(failure);
+        return result == FFX_API_RETURN_ERROR_MEMORY ? memory : unsupported;
+    }
+    if (name) std::strcpy(name, names[found]);
+    return nullptr;
 }
 
 FfxApiResource image(VkImage handle, VkFormat format, unsigned w, unsigned h, bool output = false) {
@@ -161,7 +309,9 @@ const char *record(const UpscaleFrame *f) {
     d.cameraFar = 65535; // SZ range. Infinite projection uses only the smaller distance.
     d.cameraFovAngleVertical = 2 * std::atan(120.f / f->projection_h);
     d.viewSpaceToMetersFactor = 1;
+    firstError = VK_SUCCESS;
     auto result = ffxDispatch(&current.context, &d.header);
+    if (firstError != VK_SUCCESS) return reason(firstError);
     if (result == FFX_API_RETURN_ERROR_MEMORY) return memory;
     if (result != FFX_API_RETURN_OK) return "Upscaler dispatch failed";
     current.first = false;
