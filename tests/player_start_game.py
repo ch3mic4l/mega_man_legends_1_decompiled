@@ -6,12 +6,12 @@ script of each place twice from a settings folder of its own: without settings (
 player alone (there is no Save in START without the option).
 """
 from concurrent.futures import ThreadPoolExecutor
-import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
+from threading import Lock
 
 import yaml
 
@@ -21,6 +21,7 @@ import test_options_live as live
 ROOT = live.ROOT
 CARDS = ROOT / "build/pc/cards"
 CITY = "card-cityhall-unforged-heal"
+CITY_LOCK = Lock()
 DEV = ["build/pc/pc_game", "--chd", str(live.DISC), "--no-audio", "--no-card2"]
 
 
@@ -47,6 +48,16 @@ def before(folder, name, press, frames, found, card=None, back=0):
 
 
 def city_card(folder):
+    """The card of the city's milestone, made once: two places start from it."""
+    with CITY_LOCK:
+        if (folder / "city.mcd").exists():
+            return folder / "city.mcd"
+        made = make_city_card(folder)
+        shutil.copy(made, folder / "city.mcd")
+        return folder / "city.mcd"
+
+
+def make_city_card(folder):
     rows = {r["id"]: r for r in yaml.safe_load((ROOT / "config/release_milestones.yaml").read_text())["milestones"]}
     chain, name = [], CITY
     while name != "new_game":
@@ -76,15 +87,9 @@ def car(folder):
 
 
 def door(folder):
-    """Before the last stage change on foot of the way to the city gate."""
-    log = folder / "door-way.jev"
-    dev("--press-file", "config/pc_play_citygate.press", "--no-card1", "--frames", 26700, "--jev-log", log, "--jev-step", 1)
-    rows, last = list(states(log)), None
-    for a, b in zip(rows, rows[1:]):
-        if a["gmode"] == 3 and b["gmode"] != 3 and b["gmode"] != 4:
-            print("play ends at pass", a["pass"], "stage", a["stage"], "area", a["area"], "to state", b["gmode"], "msg", a["msg"], flush=True)
-            last = a["pass"] if a["msg"] == 0 and a["pass"] > 5000 else last
-    return before(folder, "door", "config/pc_play_citygate.press", 26700, lambda s: s["pass"] == last, back=20)
+    """In front of the first door into another stage on the way to the shop: Circle opens it."""
+    return before(folder, "door", "config/pc_play_road_stage10_shop.press", 6000, lambda s: s["pass"] > 5230 and s["stage"] == 6 and s["gmode"] == 1,
+                  city_card(folder), back=61)
 
 
 def boss(folder):
@@ -115,13 +120,13 @@ PLACES = {      # name -> (card, on's way through the opening scene or None, scr
     "ruin": (None, FIRST + "@8~{OK}:200 =mashed !mashed +{OK} .10 +{OK}+Return .10 =held !held .60 =held2 !held2 - .20 =let !let {OK}:120 .60 =skipped !skipped ?free "
                    + READ + "+{U} .15 =w0 +{U}+{SQU} .20 =w1 - .30 {OK}:2 =jump !jump .60 "
                    "+{L} .3 +{L}+{CIR} .12 =quick !quick - .40 +{L2}+{R2} .20 =lock !lock - .40 {TRI} .10 =special .60 " + SAVE),
-    "over": (None, FIRST + SKIP + READ + SAVE + "+{U} .60 - main9~{U},{D} .200 =over !over title~Return .30 =title !title [[ {D} .10 {OK} .300 =list !list {OK} .200 {OK} .200 {OK} ?main3 ?play .60 =cont !cont "
+    "over": (None, FIRST + SKIP + READ + SAVE + "+{U} .60 - text~{U},{D} .240 {OK} .60 @8~{OK}:200 main9~{OK} .260 =over !over title~Return .30 =title !title [[ {D} .10 {OK} .300 =list !list {OK} .200 {OK} .200 {OK} ?main3 ?play .60 =cont !cont "
                    "menu~Return .60 =start2 !start2 ]]"),
     "pages": (gate, CONTINUE + "?play .30 menu~Return .60 =top !top {OK} .60 =items !items {TRI} .60 {D} {OK} .60 =special !special {TRI} .60 {D} {D} {OK} .60 =parts !parts "
-                    "{TRI} .60 {D} {D} {D} {OK} .60 =weapons !weapons {TRI} .60 {D} {D} {D} {D} {OK} ?options .30 =general !general 2 .30 =controls !controls 2 .30 =game !game 2 .30 =graphics !graphics {TRI} ?menu .30 "
+                    "{TRI} .60 {D} {D} {D} {OK} .60 =weapons !weapons {TRI} .60 {D} {D} {D} {D} {OK} ?options .30 =general !general 2 .30 =controls !controls 2 .30 =graphics !graphics 2 .30 =game !game {TRI} ?menu .30 "
                     "play~Return .30 =play !play *blur .30 =blur *focus .30 =focus"),
     "copied": (gate, CONTINUE + "?play .30 +W .3 =W - .20 +E .3 =E - .20 +4 .3 =4 - .20 *down .3 =left *up .30 menu~Return .60 {D} {D} {D} {D} {OK} ?options .30 2 .30 =controls !controls"),
-    "door": (door, CONTINUE + "?play .30 =in !in main1~{U},{CIR} =gone ?play .30 =there !there menu~Return .60 =start !start play~Return .30 =play !play"),
+    "door": (door, CONTINUE + "?play .30 =in !in {CIR} ?main1 =gone ?play .30 =there !there +{U} .40 =walked - .20 menu~Return .60 =start !start play~Return .30 =play !play"),
     "demo": (None, ".300 =d0 !d0 .600 =d1 !d1 .2000 =d2 !d2 .1000 =d3 !d3 .600 =d4 !d4 .1000 =d5 !d5 .1000 =d6 !d6 title~Return .30 =menu !menu .60 *blur .30 =blur *focus .30 =focus"),
     # scheme 2.0's own devices: only for the new player
     "mouse": (None, FIRST + "*look:50,0 .3 " + SKIP + READ + "=m0 *look:200,0 .6 =m1 *look:0,60 .6 =m2 *down .4 =fire .30 *up .30 +W .15 =w0 *down .20 =w1 *up - .30 "
@@ -160,7 +165,6 @@ def faults(run, script, shots):
 def main(folder, *names):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    os.environ["LIVE_TRACE"] = "1"
     program = live.build(folder)
     names = names or list(PLACES)
     with ThreadPoolExecutor(3) as pool:

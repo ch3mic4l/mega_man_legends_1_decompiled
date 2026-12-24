@@ -642,12 +642,12 @@ def test_new_game_timer(tmp_path):
 def random_start(seed):
     """New Game, START's Options, then START and the menu's buttons at random moments (config/pc_r5_bgm.press's way in)."""
     rng = random.Random(seed)
-    lines, at = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START"], 4300
+    lines, at = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START"], 5200
     for wait, button in [(100, "START"), *[(20, "DOWN")] * 4, (70, "CROSS"), (70, "R2"), (60, "TRIANGLE"), (60, "START"), (80, None)]:
         if button:
             lines.append(f"pass:{at} {button},4")       # first two of the Options pages
         at += wait
-    while at < 10500:
+    while at < 11500:
         lines.append(f"pass:{at} {rng.choice(['START', 'START', 'START', 'TRIANGLE', 'L1', 'R1', 'UP', 'DOWN', 'CROSS', 'SQUARE'])},4")
         at += rng.choice([5, 9, 30, 60, 120, 200])
     return "\n".join(lines) + "\n"
@@ -675,7 +675,7 @@ def test_the_clock_is_drawn_in_start_and_nowhere_else(tmp_path):
     def played(seed):
         script = tmp_path / f"{seed}.press"
         script.write_text(random_start(seed))
-        run = subprocess.run([game, "--chd", DISC, "--no-audio", "--no-card1", "--frames", "10800", "--option", "game.play_timer=on",
+        run = subprocess.run([game, "--chd", DISC, "--no-audio", "--no-card1", "--frames", "11800", "--option", "game.play_timer=on",
                               "--press-file", script], cwd=ROOT, text=True, capture_output=True, timeout=900, env={**DUMMY, "MML_TIMER_ALL": "1"})
         assert run.returncode == 0, run.stderr[-800:]
         return [tuple(map(int, line.split()[1:])) for line in run.stdout.splitlines() if line.startswith("pass ")]
