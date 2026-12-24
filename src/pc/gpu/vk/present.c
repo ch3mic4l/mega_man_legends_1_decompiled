@@ -254,7 +254,7 @@ static int make_buffer(VkPresent *p, VkDeviceSize size, VkBufferUsageFlags usage
         return 0;
     }
     vkGetBufferMemoryRequirements(p->dev.device, *buf, &req);
-    return allocate(p, &req, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, mem)
+    return allocate(p, &req, vkdev_mapped_flags(&p->dev, req.memoryTypeBits, (usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0), mem)
            && ok(p, vkBindBufferMemory(p->dev.device, *buf, *mem, 0), "vkBindBufferMemory")
            && ok(p, vkMapMemory(p->dev.device, *mem, 0, VK_WHOLE_SIZE, 0, map), "vkMapMemory");
 }

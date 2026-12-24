@@ -88,6 +88,11 @@ void vkdev_close(VkDev *dev);
 /* The index of a memory type among `type_bits` with all of `flags`, or -1. */
 int vkdev_memory_type(const VkDev *dev, u32 type_bits, VkMemoryPropertyFlags flags);
 
+/* The flags to ask vkdev_memory_type for, for a mapped buffer: always a coherent type, so no flush or invalidate is needed (the
+ * specification promises one). `read`: the program reads the buffer, so a cached type comes first. The specification makes a
+ * driver list the type with fewer flags first, so a plain search finds the uncached one, which the processor reads very slowly. */
+VkMemoryPropertyFlags vkdev_mapped_flags(const VkDev *dev, u32 type_bits, int read);
+
 /* For tests (tests/pc_scaleplay.c): `fn` is called each time the entry points above have been loaded, so a test can put its
  * own function in the place of one (a planted failure) and keep it there across a new device. NULL: no call. */
 void vkdev_test_after_load(void (*fn)(void));
