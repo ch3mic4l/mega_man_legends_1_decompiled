@@ -139,7 +139,9 @@ allocation at every allocation of a short play in turn.
   one checkpoint, a sound of the same length, a fall back, another scale, a missing picture, a picture of another size.
 - `tests/test_gfx_rows.py` (the two rows over a made-up device: every choice, order and failure) and `make pc-vk-gfxrows-test [VK_SWDRIVER=1]`
   (`tests/test_gfx_rows_live.py`, needs the disc: a player at the keyboard of the running game). `scale_play.py --by-rows` runs the replays with
-  the rows in place of the switches.
+  the rows in place of the switches. The live twin test has one exception to the definition above: the menu's sound for a press that changes a row
+  of the Graphics page. A row that is greyed in one renderer refuses the press, so only the other run plays it. The twins run with that sound
+  silent, and `test_the_menus_sound_is_the_only_exception` shows that with it they part at that very press.
 - `make pc-vk-scaleplay-layer [VK_SWDRIVER=1]`: above, with five planted faults the layer must name.
 
 ## Limits, on record
