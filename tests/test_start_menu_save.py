@@ -52,17 +52,19 @@ def test_start_menu_save(tmp_path):
                     ("idx[0].node = node;", "idx[0].node == 0"),
                     ("memcpy(Stage_choice_words, choices, sizeof choices);", "memcmp(choices,"),
                     ("memcpy(Game_work + 0x28, totals, sizeof totals);", "memcmp(totals,"),
-                    ("memcpy(Game_work + 0x66, counts, sizeof counts);", "memcmp(counts,")]:
+                    ("memcpy(Game_work + 0x66, counts, sizeof counts);", "memcmp(counts,"),
+                    ("quit_row = enabled() ? 6 : 5;", "m[10] == count")]:
                 source = feature.read_text()
                 assert source.count(store) == 1
                 mutant = tmp_path / feature.name
-                mutant.write_text(source.replace(store, ""))
+                missing_quit = store.startswith("quit_row")
+                mutant.write_text(source.replace(store, "if (!enabled()) return; quit_row = 6;" if missing_quit else ""))
                 run(*flags, "-iquote", feature.parent, "-c", mutant,
                     "-o", tmp_path / "src_pc_features_start_menu_save.o")
                 run(*flags, "-Wl,--gc-sections", *objects, *aliases, "-o", exe)
-                result = subprocess.run([exe, "on"], cwd=tmp_path, capture_output=True)
+                result = subprocess.run([exe, "off" if missing_quit else "on"], cwd=tmp_path, capture_output=True)
                 assert result.returncode == -6 and failure.encode() in result.stderr, result.stderr
-                print("Downtown caught omitted", store)
+                print("START caught", store, failure)
     # Five original commands, Close, Triangle, START and Select. Compare
     # both sides of each action, omitting only the separate Quit trial.
     stride = 2 * (4 + 0x210 + 4)

@@ -170,7 +170,8 @@ def test_confirm(quit_game, tmp_path, monkeypatch, case):
     if case in ("keyboard", "window"):
         if case == "window":
             options += ["--window", "--frames", "5000"]
-        script = "title~Return .45 !title =title Escape:90 .65 =alive Escape .65 Escape .65 Escape .65"
+        script = ("title~Return .45 !title =title *blur Escape .65 *focus *repeat .65 =focused "
+                  "Escape:90 .65 =alive Escape .65 Escape .65 Escape .65")
         answers = "ncey"
     elif case == "mouse":
         options += ["--option", "controls.scheme=2.0"]
@@ -191,8 +192,12 @@ def test_confirm(quit_game, tmp_path, monkeypatch, case):
     assert run.code == 0 and "pc_game: window closed" in run.text
     assert run.text.count("question open ") == run.text.count("answer send ") == len(answers)
     assert "alive" in run.marks and "end" not in run.marks
+    if case in ("keyboard", "window"):
+        assert run.text.index("mark focused ") < run.text.index("question open ")
     if case in ("start", "save"):
         assert [run.marks[k]["main"] for k in ("alive", "closed", "back")] == ["4", "3", "4"]
+        choices = 8 if case == "save" else 7
+        assert f"START cursor={choices-2} choices={choices} edge=4000" in run.errors
     else:
         assert "Select   Quit game" in run.marks["alive"]["overlay"]
 

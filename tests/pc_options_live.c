@@ -222,6 +222,18 @@ static int step(char *word) {
         return shot[0] == '\0';
     }
     if (word[0] == '.') return began > atoi(word + 1);
+    if (!strcmp(word, "*blur") || !strcmp(word, "*focus") || !strcmp(word, "*repeat")) {
+        SDL_Event event = {0};
+        if (!strcmp(word, "*repeat")) {
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.scancode = SDL_SCANCODE_ESCAPE;
+            event.key.down = event.key.repeat = true;
+        } else {
+            event.type = !strcmp(word, "*blur") ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        }
+        if (!SDL_PushEvent(&event)) exit(9);
+        return 1;
+    }
     if (word[0] == '+') {
         release();
         press(word + 1);
