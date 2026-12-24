@@ -203,7 +203,7 @@ static void case_shrink(u32 n) {
 
 /* ---- memory ------------------------------------------------------------------------------------------------------------ */
 
-static void case_memory(void) {
+static void case_from_memory(void) {
     static u8 deep[LW * LH * 3];
     PcVideo *v;
     u32 n, i, same = 0;
@@ -1151,7 +1151,7 @@ int main(int argc, char **argv) {
     else if (strcmp(name, "ties") == 0) case_ties();
     else if (strcmp(name, "flat") == 0 && argc == 3) case_flat((u32)atoi(argv[2]));
     else if (strcmp(name, "shrink") == 0 && argc == 3) case_shrink((u32)atoi(argv[2]));
-    else if (strcmp(name, "memory") == 0) case_memory();
+    else if (strcmp(name, "memory") == 0) case_from_memory();
     else if (strcmp(name, "limit") == 0) case_limit4();
     else if (strcmp(name, "room") == 0) case_room();
     else if (strcmp(name, "alloc") == 0 && argc == 3) case_smooth_alloc(argv[2]);

@@ -560,3 +560,19 @@ def test_no_direct_software_vram_or_install_outside_gpu_and_its_programs():
                     for match in forbidden.finditer(path.read_text().replace("\\\n", "")):
                         hits.append((str(path.relative_to(ROOT)), match.group()))
     assert not hits, hits
+
+
+def test_a_test_program_built_on_another_defines_no_name_twice():
+    """tests/pc_smoothedges.c includes tests/pc_scaleplay.c. Both are compiled only where a Vulkan driver is, so two branches that each
+    added a `case_memory` met in mml1-2.0 (e1ccf0837a) without a red test. `main` is renamed by the including file."""
+    def names(source):
+        return {m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m}
+
+    pairs = 0
+    for path in sorted((ROOT / "tests").glob("*.c")):
+        source = path.read_text()
+        for other in re.findall(r'^#include "(\w+\.c)"$', source, re.M):
+            pairs += 1
+            both = names(source) & names((ROOT / "tests" / other).read_text())
+            assert both <= {"main"}, f"{path.name} and {other} both define {sorted(both - {'main'})}"
+    assert pairs >= 1
