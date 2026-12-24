@@ -47,11 +47,13 @@ compile). This step needs no driver, no card and no disc data. In order:
 When the step is needed (the gate, tools/mjs/gate.py, and the merge check, tools/orch/mjs_checks.sh, ask; otherwise they
 have no such step and spend no time): a changed path of the range is one of
   STATIC    src/pc/**, tools/pc/configure_pc.py, tools/pc/vk_*, tools/pc/fsr_*, tools/pc/fsr/**, tests/vk_*, pytest.ini, the
-            Makefile, tools/tools.lock
+            Makefile, tools/tools.lock, the tables under config/ that the configure step and the link read, the two submodules
+            and the picture the game is built from
   census    at either end of the range (so a deleted file counts too): a program of the census or a test file whose build
             function the step calls; every file those programs, the renderer's sources and the sources the tests name
-            include, however deep; every module those tests and the configure step import, and every file that a test, a
-            helper it imports, the configure step or this step names in a string (vk_inputs.closure). Where that cannot be listed (`#include MACRO`, a Python file that does not parse) every candidate path counts. The census
+            include, however deep; every module those tests and the configure step import; every file that a test, a helper
+            it imports, the configure step or this step names in a string (vk_inputs.closure). Where that cannot be listed
+            (`#include MACRO`, a Python file that does not parse) every candidate path counts. The census
             of a revision is taken from `git archive` of it.
 `--needed BASE TIP...` answers for a merge: per TIP, what either side changed since `git merge-base BASE TIP`. Exit 0 and the
 paths: needed; exit 10: not needed; a revision or tree that cannot be read: exit 2 (the merge check then fails; the gate,
@@ -208,10 +210,15 @@ def census(root=ROOT):
 # ---------------------------------------------------------------------------------------------------------------- needed
 
 STATIC = re.compile(r"src/pc/.+|tools/pc/configure_pc\.py|tools/pc/(?:vk|fsr)_[^/]+|tools/pc/fsr/.+|tests/vk_[^/]+|pytest\.ini|Makefile"
-                    r"|tools/tools\.lock")
+                    r"|tools/tools\.lock|config/(?:compilers|overlays\.us|pc_version|splat\.us\.main|units\.us)\.yaml|config/link_aliases\.us\.txt"
+                    r"|docs/images/banner\.jpg|tools/(?:imgui|libchdr)|\.gitmodules")
+SUBMODULE = re.compile(r"(tools/(?:imgui|libchdr))/.+")         # a file of one is in a range only as its folder (the pin)
+# The game's own C, unless the renderer's rules name it: both builds give it the same command as the ordinary build (the switches
+# add flags to src/pc/gpu/vk/ and src/pc/gpuvk/ only), so `make pc` answers for it, in the merge check too.
+GAME_C = re.compile(r"src/(?!pc/).+")
 # the only other paths a census can name: what a C or Python file of these folders is or includes
-CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)")
-ARCHIVED = (*vk_inputs.TREES, "Makefile")
+CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)|[^/]+\.py")
+ARCHIVED = re.compile("|".join((*vk_inputs.TREES, "Makefile", r"[^/]+\.py")))         # the names at a revision's top that a census reads
 # the Python the step runs, besides the test files: its imports count (the step itself, the configure step, pytest's conftest)
 PYTHON_ROOTS = ("tests/conftest.py", "tools/pc/configure_pc.py", "tools/pc/vk_compile.py", "tools/pc/vk_compile_plugin.py")
 
@@ -254,7 +261,7 @@ def renderer_sources(root):
 def census_at(rev, cwd=ROOT):
     """census_paths of the revision REV, from `git archive` (both ends of the pipe have their status collected)."""
     with tempfile.TemporaryDirectory(prefix="vk-census-") as tmp:
-        have = git_out(["ls-tree", "--name-only", rev, "--", *ARCHIVED], cwd).split()      # git archive refuses a path that is not there
+        have = [n for n in git_out(["ls-tree", "--name-only", "-z", rev], cwd).split("\0") if ARCHIVED.fullmatch(n)]
         if "tests" not in have:
             raise Unsure(f"the tree of {rev} holds no tests/")
         try:
@@ -407,13 +414,32 @@ def ninja(args, findings, what, njobs=None):
     return run(argv, findings, what)
 
 
-def configure_and_build(findings, njobs, what, extra, **switches):
+def configured(findings, what, env, read):
+    """tools/pc/configure_pc.py, under vk_inputs.py: the files of the checkout it loads and opens go into READ. False with a finding."""
+    with tempfile.TemporaryDirectory(prefix="vk-configure-") as tmp:
+        listed = Path(tmp) / "read.json"
+        p = run([PY, "tools/pc/vk_inputs.py", str(listed), "tools/pc/configure_pc.py"], findings, what, env=env)
+        if p is None or p.returncode != 0:
+            return False
+        try:
+            files = json.loads(listed.read_text())
+        except (OSError, ValueError) as e:
+            findings.add(f"inputs: the list of what the configure step read cannot be read ({e})")
+            return False
+    mine = [rel for f in files if (rel := vk_inputs.in_checkout(f, ROOT))]
+    if "tools/pc/configure_pc.py" not in mine:
+        findings.add("inputs: the list of what the configure step read does not name the script itself")
+        return False
+    read.update(dict.fromkeys(mine, what))
+    return True
+
+
+def configure_and_build(findings, njobs, what, extra, read, **switches):
     """Configure with the SWITCHES, build TARGETS, every shader header and EXTRA. Returns (the inputs of all that, how many
-    shaders), or None with a finding."""
+    shaders), or None with a finding. What was read goes into READ ({file: who read it})."""
     env = {k: v for k, v in os.environ.items() if k not in ("MML_VK", "MML_FSR")} | switches
     given = " ".join(f"{k}={v}" for k, v in switches.items())
-    p = run([PY, "tools/pc/configure_pc.py"], findings, f"configure ({given})", env=env)
-    if p is None or p.returncode != 0:
+    if not configured(findings, f"configure ({given})", env, read):
         return None
     p = ninja(["-t", "targets", "all"], findings, "ninja -t targets")
     if p is None or p.returncode != 0:
@@ -436,17 +462,19 @@ def configure_and_build(findings, njobs, what, extra, **switches):
     for t in targets + sorted(want):
         if not (ROOT / t).is_file():
             findings.add(f"{t} is missing after the build")
-    return set(p.stdout.split()), len(shaders)
+    inputs = set(p.stdout.split())
+    read.update({rel: what for f in inputs if (rel := vk_inputs.in_checkout(f, ROOT)) and (ROOT / rel).is_file()})
+    return inputs, len(shaders)
 
 
-def build(findings, njobs):
+def build(findings, njobs, read):
     """The MML_VK=1 build: its inputs and how many shaders, or None."""
-    return configure_and_build(findings, njobs, "the Vulkan build", (), MML_VK="1")
+    return configure_and_build(findings, njobs, "the Vulkan build", (), read, MML_VK="1")
 
 
-def build_fsr(findings, njobs):
+def build_fsr(findings, njobs, read):
     """The MML_VK=1 MML_FSR=1 build, in the same folder: only what those switches change is compiled again."""
-    return configure_and_build(findings, njobs, "the FSR build", (FSR_LIBRARY,), MML_VK="1", MML_FSR="1")
+    return configure_and_build(findings, njobs, "the FSR build", (FSR_LIBRARY,), read, MML_VK="1", MML_FSR="1")
 
 
 def judge_sources(findings, built):
@@ -511,7 +539,12 @@ def judge_inputs(findings, read):
     except vk_inputs.Opaque as e:
         say(f"inputs: {e}: every changed source brings the step")
         return len(read)
-    for f, who in vk_inputs.unselected(read, lambda f: STATIC.fullmatch(f) or (CANDIDATE.fullmatch(f) and f in paths)).items():
+    renderer = set(renderer_sources(ROOT))
+
+    def selects(f):
+        f = m.group(1) if (m := SUBMODULE.fullmatch(f)) else f
+        return STATIC.fullmatch(f) or (CANDIDATE.fullmatch(f) and f in paths) or (GAME_C.fullmatch(f) and f not in renderer)
+    for f, who in vk_inputs.unselected(read, selects).items():
         findings.add(f"inputs: {f} was read for {who}, and a change of it would not bring this step: the selection "
                      f"(tools/pc/vk_compile.py census_paths, tools/pc/vk_inputs.py) misses it")
     return len(read)
@@ -800,7 +833,7 @@ def compile_all(findings, njobs, sdk, found, tests, times):
     read = {}
     t0 = time.monotonic()
     run([PY, "tools/pc/functest_mjs.py", "--prepare-checkout"], findings, "prepare-checkout")
-    vk = build(findings, njobs) if not findings.items else None
+    vk = build(findings, njobs, read) if not findings.items else None
     if vk is not None:
         renderer_deps(findings, read, whole=False)      # the second build replaces the records of what it compiles again
     times["build"] = time.monotonic() - t0
@@ -820,7 +853,7 @@ def compile_all(findings, njobs, sdk, found, tests, times):
             return 0, vk[1], done, 0
         t0 = time.monotonic()
         del os.environ["DEPENDENCIES_OUTPUT"]           # ninja's own edges have their depfiles
-        fsr = build_fsr(findings, njobs)
+        fsr = build_fsr(findings, njobs, read)
         if fsr is not None:
             os.environ["DEPENDENCIES_OUTPUT"] = str(deps)
             make_programs(findings, programs=FSR_PROGRAMS)

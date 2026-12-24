@@ -11,13 +11,20 @@ there are two lists, and the second proves the first on every run of the step:
               Text it cannot follow (`#include MACRO`, a Python file with a syntax error) raises Opaque: the caller then takes
               every candidate path as an input, never none.
   recorded()  from the step's own run: what gcc wrote (DEPENDENCIES_OUTPUT), what ninja recorded (`ninja -t deps`) and the
-              modules Python had loaded and the files it had opened. unselected() gives each file of the checkout in it that the selection would miss.
+              modules Python had loaded and the files it had opened, in pytest and in the configure step. unselected() gives each
+              file of the checkout in it that the selection would miss.
+
+    .venv/bin/python tools/pc/vk_inputs.py LIST SCRIPT [ARG ...]    runs the Python SCRIPT as `python SCRIPT ARG ...` would and
+                                                                     writes the files it loaded or opened to read to LIST (JSON)
 """
 import ast
+import json
 import os
 from pathlib import Path
 import posixpath
 import re
+import runpy
+import sys
 
 TREES = ("tests", "tools", "src", "include")       # where an input of the step can lie, besides the Makefile
 INCLUDE = re.compile(r"^[ \t]*#[ \t]*(?:include|include_next|import|embed)\b[ \t]*(.*)$", re.M)
@@ -27,7 +34,7 @@ FILE_NAME = re.compile(r"\b(?:tests|tools|src|include)/(?:[\w-]+/)*[\w-]+(?:\.\w
 END_OF_PATH = re.compile(r"(?:[\w.-]+/)*[\w-]+(?:\.\w+)+")        # a string that is a path's end, as in ROOT / "tests" / "a.txt"
 C_SUFFIXES = (".c", ".h", ".cpp", ".cc", ".hpp", ".inc", ".S")
 # folders of the checkout that git ignores: what lies there is generated, or a pinned tool, and never in a range
-IGNORED = ("build/", "bin/", "asm/", "assets/", "expected/", "extract/", "disks/", ".venv/")
+IGNORED = ("build/", "bin/", "asm/", "assets/", "expected/", "extract/", "disks/", ".venv/", "objdiff.json")
 
 
 class Opaque(Exception):
@@ -35,8 +42,10 @@ class Opaque(Exception):
 
 
 def tree_files(root):
-    """Every file below the TREES of ROOT, relative (posix), without the submodules' (a range names those by their folder only)."""
-    root, out = Path(root), []
+    """Every file below the TREES of ROOT and the Python files beside them (configure.py), relative (posix), without the submodules'
+    (a range names those by their folder only)."""
+    root = Path(root)
+    out = [p.name for p in root.glob("*.py") if p.is_file()]
     for tree in TREES:
         for folder, dirs, names in os.walk(root / tree):
             dirs[:] = [d for d in dirs if d != "__pycache__" and not os.path.lexists(os.path.join(folder, d, ".git"))]
@@ -187,9 +196,34 @@ def in_checkout(path, root, cwd=None):
         rel = p.relative_to(Path(os.path.normpath(root))).as_posix()
     except ValueError:
         return None
-    return None if rel.startswith(IGNORED) or "__pycache__" in rel.split("/") else rel
+    return None if rel == "." or rel.startswith(IGNORED) or "__pycache__" in rel.split("/") else rel
 
 
 def unselected(read, selects):
     """{file: who read it} for the files of READ ({file: reader}) for which SELECTS(file) is false."""
     return {f: who for f, who in sorted(read.items()) if not selects(f)}
+
+
+def record(out, argv):
+    """Runs the script ARGV[0] in this process and writes what it loaded and opened to OUT, also when it fails. Its own children are
+    not seen."""
+    opened = set()
+
+    def note(event, args):
+        if event == "open" and isinstance(args[0], (str, bytes)) and not (args[2] or 0) & (os.O_WRONLY | os.O_RDWR):
+            opened.add(os.path.abspath(os.fsdecode(args[0])))
+
+    sys.addaudithook(note)
+    sys.argv = list(argv)
+    sys.path[0] = os.path.dirname(os.path.abspath(argv[0]))
+    try:
+        runpy.run_path(argv[0], run_name="__main__")
+    finally:
+        loaded = {os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)}
+        Path(out).write_text(json.dumps(sorted(loaded | opened | {os.path.abspath(argv[0])})))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 3:
+        sys.exit("usage: vk_inputs.py LIST SCRIPT [ARG ...]")
+    record(sys.argv[1], sys.argv[2:])

@@ -414,12 +414,14 @@ function, then the `MML_VK=1 MML_FSR=1` build (`ffx_loader.c` against AMD's kit,
 
 **When.** A `tip` or `final` gate has the step when a changed path of `BASE..REV` is one of: `src/pc/**`,
 `tools/pc/configure_pc.py`, `tools/pc/vk_*`, `tools/pc/fsr_*`, `tools/pc/fsr/**`, `tests/vk_*`, `pytest.ini`, `Makefile`,
-`tools/tools.lock`, or an input of the step's census at BASE or at REV (so a deleted or renamed one counts; the census of a
+`tools/tools.lock`, `.gitmodules`, the submodules `tools/imgui` and `tools/libchdr`, `docs/images/banner.jpg`, the six tables of
+`config/` that the configure step and the link read, or an input of the step's census at BASE or at REV (so a deleted or renamed one counts; the census of a
 revision is read from `git archive`): its programs and test files, every header those or the renderer's sources include and every
-module the tests import, however deep. Before a build there is no compiler list, so the headers are read from the text
+module the tests import, however deep, and every file a test, such a module, the configure step or the step names in a string (a
+table, a script). Before a build there is no compiler list, so the headers are read from the text
 (`tools/pc/vk_inputs.py`: every `#include` line, whatever `#if` surrounds it; every file the name could mean; text that cannot be
 followed selects every source). The step then compares that with what gcc, ninja and Python say they really read, and FAILS on a
-file the selection would have missed. A range of
+file the selection would have missed (the game's own C under `src/` counts as the ordinary build's: the switches change no flag of it). A range of
 documents and game C has no such step and spends no time. A revision that cannot be read: the step runs, and the gate says
 so. The merge check (`tools/orch/mjs_checks.sh merge`: `tools/orch/mergetip.sh` and the automerge) asks
 `vk_compile.py --needed BASE TIP...` in the job: per merged tip, what either side changed since the merge base; exit 0 runs

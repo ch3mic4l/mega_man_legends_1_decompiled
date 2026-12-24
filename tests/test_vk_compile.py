@@ -453,7 +453,8 @@ def test_the_real_scripts_and_makefile_still_have_what_the_step_takes():
 
 class Ninja:
     """Stand-in for vc.run: answers configure and the three ninja calls for a tmp tree."""
-    def __init__(self, root, headers, inputs, fail=None):
+    def __init__(self, root, headers, inputs, fail=None, listed='["tools/pc/configure_pc.py", "config/a.yaml", "/usr/x.py", "build/pc/y"]'):
+        self.listed = listed
         self.root, self.headers, self.inputs, self.fail, self.calls = root, headers, inputs, fail, []
 
     def __call__(self, argv, findings, what, env=None, cwd=None, quiet=True):
@@ -466,6 +467,8 @@ class Ninja:
                 if t.startswith("build/"):
                     (self.root / t).parent.mkdir(parents=True, exist_ok=True)
                     (self.root / t).write_text("")
+        elif what.startswith("configure (") and rc == 0 and self.listed is not None:
+            Path(argv[2]).write_text(self.listed)
         elif what == "ninja -t inputs":
             out = "\n".join(self.inputs) + "\n"
         if rc:
@@ -490,19 +493,24 @@ def test_the_two_builds_and_the_switches_each_is_configured_with(tmp_path, monke
     monkeypatch.setattr(vc, "run", ninja)
     monkeypatch.setenv("MML_FSR", "1")                                       # the caller's own switch reaches neither build
     f = findings()
-    assert vc.build(f, 4) == (set(INPUTS), 2) and not f.items, texts(f)
+    read = {}
+    assert vc.build(f, 4, read) == (set(INPUTS), 2) and not f.items, texts(f)
+    assert read == {"tools/pc/configure_pc.py": "configure (MML_VK=1)", "config/a.yaml": "configure (MML_VK=1)",
+                    **{s: "the Vulkan build" for s in INPUTS if s != "src/main.c"}}         # src/main.c is no file of this tree
     what, argv, env = ninja.calls[0]
-    assert argv == [vc.PY, "tools/pc/configure_pc.py"] and env["MML_VK"] == "1" and "MML_FSR" not in env
+    assert argv[:2] == [vc.PY, "tools/pc/vk_inputs.py"] and argv[3:] == ["tools/pc/configure_pc.py"] and env["MML_VK"] == "1" and "MML_FSR" not in env
     built = ninja.calls[2][1]
     assert set(vc.TARGETS) | set(HEADERS) <= set(built) and "-j4" in built and "-k" in built and vc.FSR_LIBRARY not in built
     ninja.calls.clear()
-    assert vc.build_fsr(f, 4) == (set(INPUTS), 2) and not f.items, texts(f)
+    assert vc.build_fsr(f, 4, {}) == (set(INPUTS), 2) and not f.items, texts(f)
     assert ninja.calls[0][2]["MML_VK"] == ninja.calls[0][2]["MML_FSR"] == "1" and vc.FSR_LIBRARY in ninja.calls[2][1]
 
 
 @pytest.mark.parametrize("change, says", [
     (dict(headers=HEADERS[:1]), "shader src/pc/gpu/vk/shaders/prim.vert has no build edge"),
     (dict(fail="configure (MML_VK=1)"), "configure (MML_VK=1): exit status 1"),
+    (dict(listed=None), "what the configure step read cannot be read"), (dict(listed="[cut"), "what the configure step read cannot be read"),
+    (dict(listed='["tools/pc/other.py"]'), "does not name the script itself"),
     (dict(fail="ninja -t targets"), "ninja -t targets: exit status 1"),
     (dict(fail="ninja (the Vulkan build)"), "ninja (the Vulkan build): exit status 1"),
     (dict(fail="ninja -t inputs"), "ninja -t inputs: exit status 1"),
@@ -511,15 +519,15 @@ def test_a_shader_or_child_that_is_left_out_is_a_finding(tmp_path, monkeypatch, 
     root = build_tree(tmp_path, monkeypatch)
     monkeypatch.setattr(vc, "run", Ninja(root, **{"headers": HEADERS, "inputs": INPUTS, **change}))
     f = findings()
-    got = vc.build(f, 4)
-    assert says in texts(f) and (got is None) == ("fail" in change)
+    got = vc.build(f, 4, {})
+    assert says in texts(f) and (got is None) == ("headers" not in change)
 
 
 @pytest.mark.parametrize("fail", ["configure (MML_VK=1 MML_FSR=1)", "ninja (the FSR build)"])
 def test_a_failed_fsr_build_is_a_finding(tmp_path, monkeypatch, fail):
     monkeypatch.setattr(vc, "run", Ninja(build_tree(tmp_path, monkeypatch), HEADERS, INPUTS, fail=fail))
     f = findings()
-    assert vc.build_fsr(f, 4) is None and f.items == [f"{fail}: exit status 1"]
+    assert vc.build_fsr(f, 4, {}) is None and f.items == [f"{fail}: exit status 1"]
 
 
 LEFT = "src/pc/win/vk_loader_win.c"
@@ -630,6 +638,12 @@ def test_a_file_the_step_read_that_no_rule_selects_is_a_finding(tmp_path, monkey
     assert vc.judge_inputs(f, {"tests/pc_a.c": "x", "tests/a.h": "tests/pc_a.c", "src/pc/a.c": "x"}) == 3 and not f.items
     vc.judge_inputs(f, {"tests/other.h": "tests/pc_a.c", "config/a.yaml": "the tests' Python"})
     assert len(f.items) == 2 and "config/a.yaml was read for the tests' Python, and a change of it would not bring" in f.items[0]
+    f = findings()          # the game's own C is the ordinary build's; a submodule's file counts as its folder; a table by its name
+    tree(tmp_path, {"src/main/v.c": "/* Vulkan */\n"})
+    vc.judge_inputs(f, {"src/main/a.c": "x", "src/main/v.c": "x", "tools/imgui/imgui.cpp": "x", "tools/libchdr/src/a.c": "x", "config/units.us.yaml": "x"})
+    assert not f.items, texts(f)
+    vc.judge_inputs(f, {"tools/other/a.c": "x", "config/units.us.yaml.bak": "x"})
+    assert len(f.items) == 2
     f = findings()
     assert vc.judge_inputs(f, {}) == 0 and f.items == ["inputs: no input was recorded"]
     (tmp_path / "tests/a.h").write_text("#include NAME\n")                       # then every source brings the step: nothing can be missed
@@ -984,7 +998,9 @@ def test_a_range_of_documents_and_game_c_has_no_such_step():
 @pytest.mark.parametrize("path", ["src/pc/gpu/vk/present.c", "src/pc/gpu/vk/vk_device.h", "src/pc/gpu/vk/shaders/prim.frag",
                                   "src/pc/game/pc_main.c", "src/pc/sdl/video_vk.c", "src/pc/features/smooth_edges.c",
                                   "tools/pc/configure_pc.py", "tools/pc/fsr_sdk.py", "tools/pc/fsr/mml_ffx_provider_external.h", "pytest.ini", "tools/pc/vk_sdk.py", "tools/pc/vk_scale.sh", "tools/pc/vk_compile.py",
-                                  "tests/vk_prim.c", "tests/vk_cost.h", "Makefile", "tools/tools.lock"])
+                                  "tests/vk_prim.c", "tests/vk_cost.h", "Makefile", "tools/tools.lock", "config/units.us.yaml", "config/compilers.yaml",
+                                  "config/overlays.us.yaml", "config/splat.us.main.yaml", "config/pc_version.yaml", "config/link_aliases.us.txt",
+                                  "docs/images/banner.jpg", "tools/imgui", "tools/libchdr", ".gitmodules"])
 def test_each_path_the_step_compiles_brings_the_step(path, monkeypatch):
     assert vc.touched(DOCS_AND_GAME_C + [path], [B, R], at=no_census) == [path]
     monkeypatch.setattr(gate, "vk_kit", lambda _rev: None)
@@ -1081,10 +1097,11 @@ HEADER_TREE = {
     "include/sub/deep.h": "int deep;\n", "include/nobody.h": "int nobody;\n",
     "src/pc/gpu/vk/r.c": '#ifdef NEVER\n#include "render.h"\n#endif\n', "include/render.h": '#include "render2.h"\n', "include/render2.h": "",
     "tests/conftest.py": "from helper import x\n", "tests/helper.py": 'x = open("tests/data/table.txt")\n',
+    "tools/pc/configure_pc.py": "import configure\n", "configure.py": "import deep_tool\n", "tools/deep_tool.py": "", "other.py": "",
     "tests/data/table.txt": "1\n", "tests/data/unread.txt": "1\n", "tests/unrelated.py": "x = 1\n",
 }
 BOTH = [("tests/direct.h", True), ("include/sub/deep.h", True), ("include/render.h", True), ("include/render2.h", True), ("tests/helper.py", True), ("tests/data/table.txt", True),
-        ("tests/data/unread.txt", False),
+        ("configure.py", True), ("tools/deep_tool.py", True), ("other.py", False), ("tests/data/unread.txt", False),
         ("include/nobody.h", False), ("tests/unrelated.py", False), ("src/main/a.c", False)]
 
 

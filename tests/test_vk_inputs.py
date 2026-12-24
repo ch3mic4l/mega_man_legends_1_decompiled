@@ -1,5 +1,6 @@
 """tools/pc/vk_inputs.py (m7-gatevk20afix1): which files an input of the Vulkan step reads, from text and from what a run recorded.
 Tmp trees and written-out records only; the last test asks the machine's own gcc for its list."""
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -98,7 +99,7 @@ def test_ninja_deps():
 def test_what_lies_in_the_checkout(tmp_path):
     inside = lambda p, cwd=None: vi.in_checkout(p, tmp_path, cwd)  # noqa: E731
     assert inside("tests/a.h") == inside(tmp_path / "tests/a.h") == inside("../tests/a.h", tmp_path / "src") == "tests/a.h"
-    for out in ("/usr/include/x.h", "../x.h", "build/pc/gen.h", ".venv/lib/x.py", "tests/__pycache__/a.pyc"):
+    for out in ("/usr/include/x.h", "../x.h", "build/pc/gen.h", ".venv/lib/x.py", "tests/__pycache__/a.pyc", "objdiff.json", "."):
         assert inside(out) is None
     assert vi.unselected({"b": "x", "a": "y"}, lambda f: f == "a") == {"b": "x"}
 
@@ -113,3 +114,14 @@ def test_the_closure_holds_all_that_gcc_itself_lists(tmp_path):
     assert [inputs[0] for _t, inputs in rules] == ["tests/a.c", "src/b.c"]         # one rule per source, also of a line with two
     listed = {rel for _t, inputs in rules for p in inputs if (rel := vi.in_checkout(p, tmp_path))}
     assert listed == vi.closure(tmp_path, ["tests/a.c", "src/b.c"], []) and len(listed) == 5
+
+
+@pytest.mark.parametrize("end, rc", [("", 0), ("sys.exit(3)", 3), ("raise ValueError('x')", 1)])
+def test_a_recorded_script_runs_as_itself_and_its_files_are_listed(tmp_path, end, rc):
+    tree(tmp_path, {"tools/s.py": "import sys, helper\nassert __name__ == '__main__' and sys.argv[1:] == ['a', '-b']\nopen('config/t.yaml').read()\n"
+                                  "open('out.txt', 'w').write('x')\n" + end + "\n", "tools/helper.py": "", "tools/unused.py": "", "config/t.yaml": ""})
+    p = subprocess.run([sys.executable, str(ROOT / "tools/pc/vk_inputs.py"), "list.json", "tools/s.py", "a", "-b"], cwd=tmp_path, capture_output=True, text=True)
+    assert p.returncode == rc, p.stderr
+    listed = {rel for f in json.loads((tmp_path / "list.json").read_text()) if (rel := vi.in_checkout(f, tmp_path))}
+    assert listed == {"tools/s.py", "tools/helper.py", "config/t.yaml"}
+    assert subprocess.run([sys.executable, str(ROOT / "tools/pc/vk_inputs.py"), "x"], capture_output=True).returncode == 1
