@@ -574,6 +574,17 @@ if "--save-card" in a:      # making the card
         pathlib.Path("build/pc/cards", a[a.index("--save-card") + 1]).write_bytes((bytes(128) + bytes([0x51]) + bytes(127) + bytes([0 if mode == "one save" else 0x51])).ljust(0x20000, bytes(1)))
     sys.exit(mode == "exit")
 pathlib.Path({asked!r}).write_text(" ".join(a))
+if mode.startswith("nth "):     # "nth N KIND": only the Nth run has this wrong
+    number = 0
+    while True:
+        try:
+            os.close(os.open(pathlib.Path({asked!r}).parent / ("nth%d" % number), os.O_CREAT | os.O_EXCL))
+            break
+        except FileExistsError:
+            number += 1
+    mode = mode.split(" ", 2)[2] if number == int(mode.split()[1]) else ""
+if mode == "killed":
+    os.kill(os.getpid(), 9)
 if mode == "slow":
     time.sleep(60)
 data, config = home / ".local/share/mml-pc", home / ".config/mml-pc"
@@ -804,6 +815,23 @@ def test_every_run_that_is_no_selected_row_is_looked_at(tmp_path):
     runner.start({}, "r")
     assert sorted({(what, name) for what, name, _ in op.side_runs(runner, [{"g.a": "on"}], ["r"])}) == sorted([
         ("g.a=on", "s"), ("g.a=on again", "r"), ("g.a=on again", "s"), ("g.a=on without START", "r"), ("the defaults", "r"), ("the defaults", "s")])
+
+
+def test_whatever_is_wrong_with_any_one_run_fails_the_command(tmp_path, monkeypatch, capsys):
+    """Every run the command starts, whatever for, in turn: it alone has one thing wrong, two kinds each. The number of runs is the stand-in's own count."""
+    def ends(name, mode):
+        (tmp_path / name).mkdir()
+        with monkeypatch.context() as patch:
+            code, said = command(tmp_path / name, patch, capsys, mode, ["--jobs", "1"], kinds=THREE)
+        return code, said.out, len(list((tmp_path / name).glob("nth*")))
+
+    code, out, runs = ends("clean", "nth -1 x")
+    assert code == 0 and runs == out.count("optionpairs: ran ") > 6, out      # five rows, the defaults again, and the pairs one is compared with
+    kinds = ("exit row", "sanitizer", "killed", "no record", "cut", "press", "early", "no sound")
+    for n in range(runs):
+        for kind in (kinds[n % len(kinds)], kinds[(n + 4) % len(kinds)]):
+            code, out, _ = ends(f"{n} {kind}", f"nth {n} {kind}")
+            assert code == 1 and "optionpairs: FAIL" in out, (n, kind, out)
 
 
 def test_a_route_that_goes_on_from_another_needs_it_and_no_other():
