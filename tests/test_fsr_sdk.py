@@ -721,7 +721,7 @@ def test_fetch_refuses_the_single_file_from_outside_when_it_is_not_on_the_mit_li
     (f"{K}/backend/vk/ffx_vk.cpp", VK_CPP + VK_CPP, "edit 3 .*2 times"),
     (f"{K}/upscalers/fsr3/internal/ffx_fsr2.cpp", dispatcher("fsr2", 7, 7, 4, 6), "fpRegisterResource expected 8, found 7"),
     (f"{K}/upscalers/fsr3/internal/ffx_fsr3upscaler.cpp", dispatcher("fsr3upscaler", 12, 10, 4, 9), "fpStageConstantBufferDataFunc expected 3, found 4"),
-    (f"{K}/backend/vk/ffx_vk.cpp", VK_CPP.replace("endMarkerVK", "other"), "job result .*0 times"),
+    (f"{K}/backend/vk/ffx_vk.cpp", VK_CPP.replace("endMarkerVK", "other"), "job result: .*0 times"),
 ])
 def test_fetch_refuses_a_kit_whose_edit_anchor_is_not_there_once(tmp_path, path, text, match):
     dest, entries, arch = refetch(tmp_path, kit_files={**KIT_FILES, path: text})
