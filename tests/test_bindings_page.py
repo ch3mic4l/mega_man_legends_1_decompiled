@@ -760,6 +760,28 @@ SECTIONS = {0: "keyboard", 1: "mouse", 2: "gamepad"}
 MOUSE_NAMES = {"2": "middle", "3": "right", "4": "x1", "5": "x2"}
 
 
+def cell_shows(text, want, texts, where):
+    """The cell under the cursor shows the key's name. A name its column has no room for is cut there (`Right S`), and then the help window
+    has it whole (bindings_page.c, draw_cell_help): so a cut is a name only as the beginning of the wanted one, with the whole one drawn too."""
+    if text == want:
+        return
+    assert text and text != "-" and want.startswith(text) and any(want in t for t in texts), \
+        f"{where} shows `{text}`, the edits give it `{want}` (a cut name begins the whole one, which the help then shows: {texts})"
+
+
+def test_a_cut_name_passes_only_as_the_beginning_of_the_whole_one_in_the_help():
+    """PLANTED in the check of a cell's text: the nearest texts that are not the wanted name, one for each thing the rule reads."""
+    cell_shows("Right Shift", "Right Shift", [], "x")
+    cell_shows("Right S", "Right Shift", ["Select", "Right S", "Default: ", "Right Shift"], "x")
+    for text, texts in (("Right S", ["Right S", "Default: ", "Right"]),       # cut, and the help has not the whole name
+                        ("Left S", ["Left S", "Right Shift"]),                # another key's beginning
+                        ("ight Shift", ["ight Shift", "Right Shift"]),        # the end of the name, not its beginning
+                        ("", ["Right Shift"]), ("-", ["-", "Right Shift"]),   # nothing shown, a cleared cell
+                        ("Right Shift, X", ["Right Shift, X"])):              # more than the name
+        with pytest.raises(AssertionError, match="the edits give it `Right Shift`"):
+            cell_shows(text, "Right Shift", texts, "x")
+
+
 class Unbound(AssertionError):
     """The script would need an input that no button has any more: the trap this test is there for."""
 
@@ -771,11 +793,13 @@ class Player:
     button. With none left it raises Unbound. Every mark is checked against the program: the cursor's line and column, the cell's text, the
     settings file."""
 
-    def __init__(self, pad=False):
+    def __init__(self, pad=False, first=None):
         self.pad = self.pad_at_start = pad
+        self.first = first or os.environ.get("BINDPAGE_FIRST", "Up")       # the key of each question's first answer; `Down` for a run the other way
+        self.asked = {}
         self.keys = {0: {a: list(k) for a, k in KEYBOARD.items()}, 1: {a: [] for a in KEYBOARD}, 2: {a: list(k) for a, k in CONTROLLER.items()}}
         self.line = self.column = self.n = 0
-        self.words, self.checks, self.flip = [], [], 0
+        self.words, self.checks = [], []
 
     # what is bound
 
@@ -854,7 +878,7 @@ class Player:
             if not keys:
                 assert text == "-", f"{run.name} {mark}: {action} column {column} was cleared and shows `{text}`"
             elif column == 0:
-                assert text == ", ".join(k.replace("_", " ") for k in keys), f"{run.name} {mark}: {action} shows `{text}`, the edits give it {keys}"
+                cell_shows(text, ", ".join(k.replace("_", " ") for k in keys), run.texts(mark), f"{run.name} {mark}: {action}")
             else:
                 assert text not in ("", "-"), f"{run.name} {mark}: {action} column {column} shows no input, the edits give it {keys}"
         return check
@@ -876,7 +900,8 @@ class Player:
         self.here("give", self.shown(action, column))
 
     def answer_yes(self, what, words):
-        """A question is up, its cursor on No: Up or Down (by turns) takes it to Yes, Cross answers."""
+        """A question is up, its cursor on No: Up or Down takes it to Yes, Cross answers. Each question (`what`) takes the two by turns on a
+        count of its own: in one run the swap is answered by both and Reset all by both, whatever order the two questions come in."""
         def asked(run, mark):
             assert set(words) <= set(run.texts(mark)), f"{run.name} {mark}: {what}: no question: {run.texts(mark)}"
             question(run, mark, "No")
@@ -888,8 +913,8 @@ class Player:
                 raise AssertionError(f"{run.name} {mark}: {what}: the cursor did not go to Yes by {key}: {e}") from None
 
         self.mark("ask", asked)
-        self.flip += 1
-        key = "Up" if self.flip % 2 else "Down"
+        self.asked[what] = self.asked.get(what, 0) + 1
+        key = self.first if self.asked[what] % 2 else {"Up": "Down", "Down": "Up"}[self.first]
         self.press(key)
         self.mark("yes", lambda run, mark: on_yes(run, mark, key))
         self.press("Cross")
