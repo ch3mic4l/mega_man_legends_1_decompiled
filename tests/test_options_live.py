@@ -3,6 +3,7 @@
 The program runs as a player starts it, with a window of SDL's dummy driver; tests/pc_options_live.c is the player. Needs `make pc` and the disc."""
 from concurrent.futures import ThreadPoolExecutor
 import os
+import random
 from pathlib import Path
 import re
 import subprocess
@@ -35,7 +36,8 @@ def play(game, home, script, *options, shots=None, timeout=900):
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
-    p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
+    mode = [] if "--window" in options else ["--play"]
+    p = subprocess.run([str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
                         "--trace-state", *options], cwd=ROOT,
                        env=env, capture_output=True, text=True, timeout=timeout)
     return Live(p.stdout, p.stderr, p.returncode)
@@ -161,11 +163,13 @@ def quit_game(tmp_path_factory):
     return build_game(tmp_path_factory.mktemp("quit"), probe, [*WRAPS, "pc_video_pump"])
 
 
-@pytest.mark.parametrize("case", ["keyboard", "mouse", "pad", "start", "save"])
+@pytest.mark.parametrize("case", ["keyboard", "mouse", "pad", "start", "save", "window"])
 def test_confirm(quit_game, tmp_path, monkeypatch, case):
     shots = Path(os.environ.get("QUIT_SHOTS", tmp_path)) / case
     options = ["--scale", "2"]
-    if case == "keyboard":
+    if case in ("keyboard", "window"):
+        if case == "window":
+            options += ["--window", "--frames", "5000"]
         script = "title~Return .45 !title =title Escape:90 .65 =alive Escape .65 Escape .65 Escape .65"
         answers = "ncey"
     elif case == "mouse":
@@ -191,6 +195,29 @@ def test_confirm(quit_game, tmp_path, monkeypatch, case):
         assert [run.marks[k]["main"] for k in ("alive", "closed", "back")] == ["4", "3", "4"]
     else:
         assert "Select   Quit game" in run.marks["alive"]["overlay"]
+
+
+@pytest.mark.parametrize("scheme,seed", [("1.0", 403), ("2.0", 827)])
+def test_escape_twins(quit_game, tmp_path, monkeypatch, scheme, seed):
+    """Random directions during boot and the opening script. Escape must be inert on every pass."""
+    monkeypatch.setitem(DUMMY, "LIVE_TWIN", "1")
+    rng = random.Random(seed)
+    changes = [(rng.choice(["Left", "Up", "Right", "Down"]), rng.randrange(2, 14)) for _ in range(24)]
+
+    def trace(escape):
+        words = [f"{key}{'+Escape' if escape else ''}:{length}" for key, length in changes]
+        script = " ".join(words[:5] + ["=boot .65", NEW_GAME, "?scene =scene"] + words[5:] + [".65 =alive"])
+        run = ok(play(quit_game, tmp_path / str(escape), script, "--option", "controls.scheme=" + scheme))
+        assert run.marks["scene"]["scene"].split("/")[0] != "0"
+        assert int(run.marks["alive"]["pass"]) > int(run.marks["scene"]["pass"]) + 65
+        rows = re.findall(r"^twin (\d+) ([0-9a-f]{8}) ([0-9a-f]{8})$", run.text, re.M)
+        assert [int(row[0]) for row in rows] == list(range(1, int(run.marks["end"]["pass"]) + 1))
+        return rows
+
+    baseline, attempted = trace(False), trace(True)
+    for a, b in zip(baseline, attempted, strict=True):
+        assert a == b, f"seed {seed}, first differing pass {a[0]}: {a} vs {b}"
+    print("Escape twins", seed, len(baseline), "passes")
 
 
 if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints what it saw, to write a new one

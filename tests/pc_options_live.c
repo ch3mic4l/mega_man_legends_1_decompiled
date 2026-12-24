@@ -319,6 +319,11 @@ void __wrap_pc_hook_frame(void) {
         if (count == 0 || !SDL_PushEvent(&e)) exit(9);
     }
     __real_pc_hook_frame();
+    if (getenv("LIVE_TWIN")) {
+        printf("twin %u %08x %08x\n", pc_hooks_frames_completed() + 1,
+               (unsigned)SDL_crc32(0, ps1ram, 2 * 1024 * 1024),
+               (unsigned)SDL_crc32(0, gpu_soft_vram(), 1024 * 512 * sizeof(u16)));
+    }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
     for (i = 0; i < 5; i++) {
