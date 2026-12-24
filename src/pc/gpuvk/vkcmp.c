@@ -499,9 +499,11 @@ static int compare(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env) 
 
             row->tested += diff_tested[i];
             if (show_far != 0 && (!diff_near[i] || au > step[0] || av > step[1])) {
-                printf("pc_gpuvkcmp: far pixel: scene %u, a %02Xh command, x %u, y %u, texture rates %lld and %lld, steps %d and %d, ",
+                printf("pc_gpuvkcmp: far pixel: scene %u, a %02Xh command, x %u, y %u, software %04Xh, Vulkan %04Xh, texture rates %lld and "
+                       "%lld, steps %d and %d, ",
                        (unsigned)scene_no, (unsigned)cmd, (unsigned)(diff_at[i] % VRAM_W), (unsigned)(diff_at[i] / VRAM_W),
-                       (long long)rate[0], (long long)rate[1], (int)step[0], (int)step[1]);
+                       (unsigned)soft[diff_at[i]], (unsigned)cur[diff_at[i]], (long long)rate[0], (long long)rate[1], (int)step[0],
+                       (int)step[1]);
                 if (!covered[diff_at[i]]) {
                     printf("outside the polygon\n");
                 } else if (diff_near[i]) {

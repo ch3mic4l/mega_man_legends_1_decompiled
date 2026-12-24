@@ -588,6 +588,67 @@ static const u32 w_tri[] = {0x24808080u, 0x022600D1u, 0x7E4000FFu, 0x03FF011Eu, 
 static const u32 w_tri2[] = {0x24808080u, 0x022000D1u, 0x7E4000FFu, 0x03FF011Fu, 0x001D1FFFu, 0x02E800E7u, 0x000010FFu};
 static const u32 w_quad[] = {0x2C808080u, 0x02DE00E7u, 0x7E4000C0u, 0x02DE0191u, 0x001D00DFu, 0x03FF011Fu, 0x00001FC0u, 0x03FF0250u,
                              0x00001FDFu};
+/* Two more commands of the game word for word, each the one far pixel of a situation run with "Fix flicker" off (2026-12-24): a
+ * 2Ch quad of the town (frame 6295; page 1Ch, palette 7C40h; the third vertex's sum wraps: y 785 + 256) and a semi-transparent 2Eh
+ * quad of the arena (frame 7615; page 5 with mode 2, background minus texel, palette 3EF4h; three of its sums wrap, so its two
+ * triangles lie over each other). */
+static const u32 w_quad_town[] = {0x2C808080u, 0x02C1FFC2u, 0x7C406FC0u, 0x02A9011Bu, 0x001C6FDFu, 0x0311FFC2u, 0x000077C0u, 0x02F9011Bu,
+                                  0x000077DFu};
+static const u32 w_quad_arena[] = {0x2E808080u, 0x03050002u, 0x3EF4E0E0u, 0x02F20053u, 0x0045E0FFu, 0x034A0001u, 0x2E80FFE0u, 0x03320060u,
+                                   0x3EF4FFFFu};
+
+/* one GP0(A0h) of 4-bit texels to both renderers: the VRAM words x0..x0+w-1, y0..y0+h-1 of the page at (px, py); the texel (u, v)
+ * is the palette entry 1 + (u + 4 v) % 15, so the texel one or two away in either direction is another entry */
+static int w_texels(u32 px, u32 py, u32 x0, u32 y0, u32 w, u32 h) {
+    static u32 up[3 + 512];
+    u32 i, j, n = w * h / 2;
+
+    if ((w & 1u) != 0 || n > 512) {
+        return -1;
+    }
+    up[0] = 0xA0000000u;
+    up[1] = (y0 << 16) | x0;
+    up[2] = (h << 16) | w;
+    for (i = 0; i < n; i++) {
+        up[3 + i] = 0;
+        for (j = 0; j < 8; j++) {
+            u32 u = 4 * (x0 + (2 * i) % w - px) + j, v = y0 + (2 * i) / w - py;
+
+            up[3 + i] |= (1u + (u + 4 * v) % 15u) << (4 * j);
+        }
+    }
+    return gpu_soft_gp0(up, 3 + n) == 1 && gpu_vk_gp0(up, 3 + n) == 1 ? 0 : -1;
+}
+
+/* the textures and palettes of the two quads above, and a grey ground under the drawing area for the semi-transparent one; the
+ * arena's palette has the semi-transparency bit in every entry and channels of at most 12, so that grey 25 minus one texel and
+ * minus two are told apart: 0, or -1 */
+static int w_texture2(void) {
+    static const u32 fill[] = {0x02C8C8C8u, (256u << 16) | 0u, (240u << 16) | 320u};
+    u32 clut[2][3 + 8], i;
+
+    for (i = 0; i < 2; i++) {
+        clut[i][0] = 0xA0000000u;
+        clut[i][1] = i == 0 ? (497u << 16) | 0u : (251u << 16) | 832u;      /* the palettes 7C40h: (0, 497), and 3EF4h: (832, 251) */
+        clut[i][2] = (1u << 16) | 16u;
+    }
+    for (i = 0; i < 16; i++) {
+        u32 town = w_pal[i], arena = 0x8000u | P5(i % 13u, (3 * i) % 13u, (5 * i) % 13u);
+
+        clut[0][3 + i / 2] = (i & 1u) ? clut[0][3 + i / 2] | (town << 16) : town;
+        clut[1][3 + i / 2] = (i & 1u) ? clut[1][3 + i / 2] | (arena << 16) : arena;
+    }
+    if (w_texels(768, 256, 814, 364, 12, 16) != 0 || w_texels(320, 0, 374, 216, 10, 40) != 0) {
+        return -1;
+    }
+    for (i = 0; i < 2; i++) {
+        if (gpu_soft_gp0(clut[i], 11) != 1 || gpu_vk_gp0(clut[i], 11) != 1) {
+            return -1;
+        }
+    }
+    return gpu_soft_gp0(fill, 3) == 1 && gpu_vk_gp0(fill, 3) == 1 ? 0 : -1;
+}
+
 static u16 w_pic[2][VRAM_WORDS];
 
 /* the software GPU's picture of the textured polygon `w` on the made-up texture, its texels moved by (du, dv): 0, or -1 */
@@ -677,7 +738,7 @@ static int w_moved(void) {
 static int w_textured(u32 scale) {
     const u32 *const tri = w_tri, *const tri2 = w_tri2, *const quad = w_quad;
     u32 i;
-    int k;
+    int k, bad = 0;
 
     gpu_soft_set_offset_wrap(1);
     gpu_soft_reset();
@@ -686,12 +747,17 @@ static int w_textured(u32 scale) {
     if (w_texture(1) != 0) {
         return -1;
     }
-    for (k = 0; k < 3; k++) {
-        static const char *const names[] = {"triangle 24h", "quad 2Ch", "triangle 24h of frame 4897"};
-        const u32 *w = k == 0 ? tri : k == 1 ? quad : tri2;
-        u32 n = k == 1 ? 9u : 7u, code = w[0] >> 24;
+    for (k = 0; k < 5; k++) {
+        static const char *const names[] = {"triangle 24h", "quad 2Ch", "triangle 24h of frame 4897", "quad 2Ch of the town",
+                                            "quad 2Eh of the arena"};
+        const u32 *w = k == 0 ? tri : k == 1 ? quad : k == 2 ? tri2 : k == 3 ? w_quad_town : w_quad_arena;
+        u32 n = k == 0 || k == 2 ? 7u : 9u, code = w[0] >> 24;
         GpuSoftEnv e;
 
+        if (k == 3 && w_texture2() != 0) {
+            return -1;
+        }
+        show_far = w_fault == WF_NONE ? 4 : 0;      /* a far pixel is printed with what it would need (vkcmp.c, compare) */
         memset(&rows[code], 0, sizeof(rows[code]));     /* each command its own figures */
         memcpy(prev, gpu_soft_vram(), sizeof(prev));
         gpu_soft_env(&e);
@@ -726,17 +792,19 @@ static int w_textured(u32 scale) {
         if (compare(code, w, n, &e) != 0) {
             return -1;
         }
+        show_far = 0;
         if (rows[code].touched == 0 || rows[code].far != 0 || rows[code].tested != rows[code].differ || rows[code].mask != 0) {
             printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, %llu far, %llu without a verdict, %llu mask\n",
                    names[k], (unsigned)scale, (unsigned long long)rows[code].touched,
                    (unsigned long long)rows[code].differ, (unsigned long long)rows[code].far,
                    (unsigned long long)(rows[code].differ - rows[code].tested), (unsigned long long)rows[code].mask);
-            return 1;
+            bad = 1;        /* the next command is still drawn and judged: each prints its own line */
+            continue;
         }
         printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, all near, 0 far\n", names[k],
                (unsigned)scale, (unsigned long long)rows[code].touched, (unsigned long long)rows[code].differ);
     }
-    return 0;
+    return bad;
 }
 
 /* everything at one scale: 0 equal, 1 a difference (or a case that proves nothing), -1 a renderer failed */
