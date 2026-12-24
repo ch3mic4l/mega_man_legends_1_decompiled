@@ -20,7 +20,7 @@ WINDOW = ["--window", *HEADLESS]
 
 
 def log(draws=CARD, shows=CARD, ends=CARD, falls=0, frames=10, commands=99, window=True):
-    return "\n".join([f"pc_game: renderer=vulkan ({draws})", *([f"pc_game: video=wayland renderer=vulkan ({shows})"] if window else []),
+    return "\n".join([f"pc_game: renderer=vulkan ({draws})", *([f"pc_game: video=x11 renderer=vulkan ({shows})"] if window else []),
                       "pc_game: frames 10 reached", f"gpu_select: renderer=vulkan ({ends}) frames={frames} commands={commands} fallbacks={falls}"]) + "\n"
 
 
@@ -120,7 +120,7 @@ def test_the_verdict(tmp_path):
 
 def test_the_window_goes_to_the_hidden_screen():
     env = {cr.CARD: CARD, cr.SCREEN: "s", "SDL_VIDEO_DRIVER": "offscreen", "SDL_VIDEODRIVER": "dummy", "DISPLAY": ":0", "X": "1"}
-    assert cr.child_env(env, WINDOW) == {cr.CARD: CARD, cr.SCREEN: "s", "X": "1", "SDL_VIDEO_DRIVER": "wayland", "WAYLAND_DISPLAY": "s"}
+    assert cr.child_env(env, WINDOW) == {cr.CARD: CARD, cr.SCREEN: "s", "X": "1", "SDL_VIDEO_DRIVER": "x11", "DISPLAY": "s"}
     assert cr.child_env(env, HEADLESS) == env
     outside = {k: v for k, v in env.items() if k != cr.CARD}
     assert cr.child_env(outside, WINDOW) == outside
@@ -134,8 +134,7 @@ def test_outside_a_gpu_job():
 
 
 STUBS = {"nvidia-smi": '#!/bin/sh\ncase "$1" in *memory*) echo 100;; *) echo "' + CARD + '";; esac\n',
-         "weston": "#!" + sys.executable + "\nimport os, socket, time\ns = socket.socket(socket.AF_UNIX)\n"
-                   "s.bind(os.environ['XDG_RUNTIME_DIR'] + '/mml-card')\ntime.sleep(60)\n"}
+         "Xvfb": "#!" + sys.executable + "\nimport os, sys, time\nos.write(int(sys.argv[2]), b'7\\n')\ntime.sleep(60)\n"}
 
 
 @pytest.fixture
@@ -171,6 +170,18 @@ def test_the_whole_program(job, command, code, says):
     p = job(*command)
     out = p.communicate(timeout=60)[0]
     assert p.returncode == code and says in out, out
+
+
+@pytest.mark.parametrize("screen, says", [
+    ("exit 1", "no hidden screen"),                             # it does not start
+    ("echo x >&$2; sleep 60", "cannot be read"),                # a number nobody can read
+    ("echo 7 >&$2; sleep 1", "FAIL the hidden screen ended"),   # it ends under the runs
+])
+def test_a_broken_screen(job, tmp_path, screen, says):
+    (tmp_path / "Xvfb").write_text("#!/bin/bash\n" + screen + "\n")
+    p = job(sys.executable, "-c", runs(CARD) + "\nimport time; time.sleep(3)")
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode in (1, 2) and says in out and "PASS" not in out, out
 
 
 def test_a_stopped_job_is_no_result(job, tmp_path):

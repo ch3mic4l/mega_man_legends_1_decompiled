@@ -95,7 +95,7 @@ def test_the_entry_refuses_an_unverified_input(tmp_path, var):
     shutil.copytree(ROOT / 'tools/mjs/game', work / 'game')
     shutil.copy(ROOT / 'tools/mjs/game_data.py', work)
     env = {**os.environ, **dict(p.split('=', 1) for p in PIN_ENV), var: var.lower() + '-planted', 'MJS_INPUTS': str(work),
-           'MJS_SCRATCH': str(tmp_path), 'TMPDIR': str(tmp_path)}
+           'MJS_SCRATCH': str(tmp_path), 'TMPDIR': str(tmp_path), 'MJS_CPUS': '1'}
     p = subprocess.run(['bash', '-c', runner.GPU_BOOTSTRAP, 'gpu-entry', SHA, 'touch', str(tmp_path / 'ran')], cwd=here, env=env,
                        capture_output=True, text=True, timeout=120)
     assert p.returncode != 0 and not (tmp_path / 'ran').exists()

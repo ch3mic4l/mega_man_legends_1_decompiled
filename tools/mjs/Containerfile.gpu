@@ -3,4 +3,4 @@
 # driver comes from the host. BASE is `run.py --image-tag`.
 ARG BASE
 FROM ${BASE}
-RUN apt-get update -qq && apt-get install -y --no-install-recommends weston libvulkan1 libegl1 libgles2 libgbm1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update -qq && apt-get install -y --no-install-recommends xvfb libvulkan1 libx11-xcb1 && rm -rf /var/lib/apt/lists/*

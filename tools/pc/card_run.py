@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/card_run.py [--selftest] [-- CMD ARG ...]
 
-It starts a hidden screen (Weston's headless backend: a real Wayland window and swapchain, so the shipped presenter is what runs),
+It starts a hidden screen (Xvfb: a real X11 window and swapchain, so the shipped presenter is what runs),
 names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (game_run.run, skip_compare.py) is judged by the game's
 own lines: the device that draws AND the device that shows must be that card, from the start to the end. A fall back to the
 standard or original renderer, a CPU driver in either place, or a line that is missing or cannot be read fails that run, and one
@@ -19,6 +19,7 @@ import contextlib
 import json
 import os
 import re
+import select
 import signal
 import subprocess
 import sys
@@ -124,7 +125,7 @@ def child_env(env, args):
     env = {k: v for k, v in env.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER", "SDL_VIDEO_DRIVER")}
     plant = env.get(PLANT)
     if plant is None:
-        return {**env, "SDL_VIDEO_DRIVER": "wayland", "WAYLAND_DISPLAY": env[SCREEN]}
+        return {**env, "SDL_VIDEO_DRIVER": "x11", "DISPLAY": env[SCREEN]}
     env["SDL_VIDEO_DRIVER"] = "offscreen"       # NVIDIA's driver has no surface for it, Mesa's has
     if plant == "cpu-presenter":
         env.pop("MML_VK_DEVICE", None)
@@ -142,27 +143,36 @@ def query(field):
 
 @contextlib.contextmanager
 def hidden_screen(folder):
-    """Weston without a display, its windows unscaled; yields (its socket's name, the process)."""
-    log = open(folder / "weston.log", "wb")
-    proc = subprocess.Popen(["weston", "--backend=headless", "--renderer=gl", "--width=3840", "--height=2160", "--socket=mml-card",
-                             "--idle-time=0", "--no-config"], stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                            env={**{k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")},
-                                 "XDG_RUNTIME_DIR": str(folder)})
+    """Xvfb, a screen in memory; yields (its display's name, the process). The number is the first free one Xvfb finds itself."""
+    read, write = os.pipe()
+    with open(folder / "screen.log", "wb") as log:
+        try:
+            proc = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", "3840x2160x24", "-nolisten", "tcp"], stdout=log,
+                                    stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, pass_fds=(write,))
+        except OSError:
+            os.close(read)
+            raise
+        finally:
+            os.close(write)
     try:
-        end = time.monotonic() + 20
-        while not (folder / "mml-card").is_socket():
-            if proc.poll() is not None or time.monotonic() > end:
-                raise CardError("no hidden screen: " + (folder / "weston.log").read_text(errors="replace")[-600:])
-            time.sleep(0.05)
-        yield "mml-card", proc
+        said, end = b"", time.monotonic() + 20
+        while not said.endswith(b"\n"):
+            ready = select.select([read], [], [], max(0, end - time.monotonic()))[0]
+            got = os.read(read, 64) if ready else b""
+            if not got:             # it ended, or said nothing in time
+                raise CardError("no hidden screen: " + (folder / "screen.log").read_text(errors="replace")[-600:])
+            said += got
+        if not re.fullmatch(rb"\d+\n", said):
+            raise CardError(f"the hidden screen's number cannot be read: {said!r}")
+        yield f":{int(said)}", proc
     finally:
+        os.close(read)
         proc.terminate()
         try:
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
-        log.close()
 
 
 class Memory(threading.Thread):
@@ -263,7 +273,7 @@ def main(argv=None):
             if len(icd) != 1:
                 raise CardError(f"{len(icd)} Vulkan driver files of the card, not 1")
             (folder / "ledger").touch()
-            with hidden_screen(folder) as (screen, weston):
+            with hidden_screen(folder) as (screen, xvfb):
                 print(f"card-run: {card}, driver {query('driver_version')}, hidden screen up", flush=True)
                 env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, "XDG_RUNTIME_DIR": tmp, "MML_VK_DEVICE": card,
                        "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
@@ -281,8 +291,8 @@ def main(argv=None):
                 memory.stop.set()
                 memory.join(40)
                 print(f"card-run: {time.monotonic() - began:.0f} s, card memory {memory.line()}")
-                if weston.poll() is not None:
-                    print(f"card-run: FAIL the hidden screen ended (status {weston.returncode})")
+                if xvfb.poll() is not None:
+                    print(f"card-run: FAIL the hidden screen ended (status {xvfb.returncode})")
                     return 1
                 code, line = verdict(folder / "ledger", rc)
                 print(line)
