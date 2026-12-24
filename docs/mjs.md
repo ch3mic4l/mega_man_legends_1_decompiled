@@ -272,7 +272,7 @@ wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its 
 
 ### GPU jobs
 
-Use `tools/mjs/run.py --gpu -d -c 4 -m 8G -t TIME --key K -- CMD` for a long drawing test, with CMD run through `tools/pc/card_run.py -- CMD` after the build.
+Use `.venv/bin/python tools/mjs/run.py REV --gpu -d -c 4 -m 8G -t TIME --key K -- CMD` for a long drawing test, with CMD run through `tools/pc/card_run.py -- CMD` after the build.
 Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: `docs/commands/pc.md`, `card_run.py`.
 One job for all cases of a revision: one GPU job runs at a time, at home only, and starts when the card has been quiet for two minutes.
 The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.

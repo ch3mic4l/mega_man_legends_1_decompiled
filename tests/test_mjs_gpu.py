@@ -24,7 +24,7 @@ def mjs_calls(calls):
 
 
 def test_the_job(gpu):
-    assert runner.main([*GOOD, '--', 'make', 'x']) == 0
+    assert runner.main(['HEAD', *GOOD, '--', 'make', 'x']) == 0
     args, = mjs_calls(gpu)
     at = args.index('--')
     assert args[:4] == ['mjs', 'run', '--image', 'synthetic-gpu-image']
@@ -36,7 +36,7 @@ def test_the_job(gpu):
 def test_the_inputs_are_the_home_routes(gpu):
     """Nothing the home route checks is missing here: the same entry scripts and the same pinned names."""
     home = runner.home_inputs()
-    assert runner.main([*GOOD, '--', 'true']) == 0
+    assert runner.main(['HEAD', *GOOD, '--', 'true']) == 0
     args, = mjs_calls(gpu)
     text = '\0'.join(args)
     assert home[0] == '--portable' and '\0'.join(home[1:]) in text
@@ -47,11 +47,10 @@ def test_the_inputs_are_the_home_routes(gpu):
 @pytest.mark.parametrize('extra', [['--portable'], ['--home-only'], ['--game-data'], ['--when', 'farm-open'], ['--when=farm-open'],
                                    ['--input', 'x'], ['--porta'], ['--code-only'], ['--code-portable'], ['--kind', 'commit'],
                                    ['--home-reason', 'x']])
-def test_the_farm_routes_are_refused(gpu, capsys, extra):
-    with pytest.raises((ValueError, SystemExit)) as error:
-        runner.main([*GOOD, *extra, '--', 'true'])
+def test_the_farm_routes_are_refused(gpu, extra):
+    with pytest.raises(ValueError, match='--gpu'):
+        runner.main(['HEAD', *GOOD, *extra, '--', 'true'])
     assert mjs_calls(gpu) == []
-    assert '--gpu' in str(error.value) + capsys.readouterr().err
 
 
 @pytest.mark.parametrize('options', [
@@ -64,18 +63,19 @@ def test_the_farm_routes_are_refused(gpu, capsys, extra):
     [*GOOD, '--env=MML_DISC=x'],
 ])
 def test_what_else_is_refused(gpu, options):
-    with pytest.raises((ValueError, SystemExit)):
-        runner.main([*options, '--', 'true'])
+    mode, options = (options[:1], options[1:]) if options[0] == '--map' else ([], options)
+    with pytest.raises(ValueError, match='--gpu'):
+        runner.main([*mode, 'HEAD', *options, '--', 'true'])
     assert mjs_calls(gpu) == []
 
 
 def test_an_own_variable_passes(gpu):
-    assert runner.main([*GOOD, '-e', 'V14_GPU=1', '--', 'true']) == 0
+    assert runner.main(['HEAD', *GOOD, '-e', 'V14_GPU=1', '--', 'true']) == 0
     assert 'V14_GPU=1' in mjs_calls(gpu)[0]
 
 
 def test_dry_run_submits_nothing(gpu, capsys):
-    assert runner.main(['--dry-run', *GOOD, '--', 'true']) == 0
+    assert runner.main(['HEAD', '--dry-run', *GOOD, '--', 'true']) == 0
     assert mjs_calls(gpu) == [] and 'gpu=yes' in capsys.readouterr().out
 
 
