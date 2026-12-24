@@ -353,7 +353,7 @@ once with its class:
     gpu_select: shadow: first difference in frame F: 2Ch (quad, flat, texture): D of T pixels, largest step S, first at (X, Y) original=0x.... vulkan=0x....
 
 At exit the switch prints one row per class (`gpu_select: class ...`: commands, compared, touched, differing, permille,
-step, far, not_judged) and one verdict: `gpu_select: shadow: inside the tolerance`, `outside the tolerance: <codes>` or
+step, far, not_judged, held, no_pixels) and one verdict: `gpu_select: shadow: inside the tolerance`, `outside the tolerance: <codes>` or
 `no verdict: pixels were not judged`. The tolerance is the one below ("Tolerance"), and every pixel is judged the way the
 renderer's own reference test judges it (`src/pc/gpuvk/vkcmp.c`; m7-sinkmerge20afix2), whether it was drawn under
 dithering, under a texture window or as a line: lines, rectangles, fills, copies, uploads and flat untextured polygons
@@ -393,8 +393,106 @@ a row that was never compared ends in `(not compared: no verdict)`. Negative con
 rectangle under a texture window, for a dithered Gouraud triangle (a pixel beside it, one step away in colour) and, each
 by itself, for a wrong mask bit and for an arbitrary colour in a textured quad under a texture window and in a dithered
 textured triangle; two polygons in one call, one polygon under the recorder's hold, one in a call a listener wrote in
-and a pixel outside every compared call end `no verdict`. Real scenes for
-each kind are m7-shadowscope20a's.
+and a pixel outside every compared call end `no verdict`.
+
+`compared=` counts the calls charged to the row: a call is charged to its first command's class. `held=` counts the row's
+commands in compared calls that have a pixel inside the drawing area, at whatever place in the call, and `no_pixels=` its
+commands with none (m7-shadowscope20a: the game sends its lines behind other commands, and parks unused ones outside the
+area). A row with `held=0` ends `(not compared: no verdict)`. The first command of a class without a pixel and the first
+far pixels of a class are printed once each, with the drawing state and the command's words:
+
+    gpu_select: shadow: first command with no pixel of 52h (...): frame F; drawing area ... offset ...; command: ...
+    gpu_select: shadow: first far pixels of 24h (...): frame F, K far of D differing in the box ..., first at (X, Y) ...
+
+The real scenes for each kind are under "Scenes for the side-by-side check".
+
+### Scenes for the side-by-side check (m7-shadowscope20a)
+
+Shadow mode says of every kind of drawing whether it came and was judged; this part says where in the real game each kind
+comes, and what the check found there with every frame compared (`--renderer shadow:1`).
+
+**How the scenes were found.** The class census (`src/pc/gpu/classcensus.c`, a developer hook on the software GPU's tap;
+`tools/pc/vk_classcensus.py`; command row in `docs/commands/pc.md`) counts, per run, the GP0 commands of 20 kinds and the
+pass each first came in. Which kinds a command is of is decided from psx-spx's rules alone (`classcensus_kinds`), with no
+code of either renderer, and each run's table is checked against two counts made by other code (the software GPU's own
+decoder and the framebuffer census). Two searches, headless:
+
+| Search | Runs | Passes | Kinds seen |
+| --- | --- | --- | --- |
+| the 31 stages (`tools/pc/ssweep.sh`, New Game placed in each stage of the overlay table, 20,000 passes each) | 31 of 31 | 620,000 | 7 of 18: polygon, rectangle, fill, upload, semi-0, semi-1, semi-2 |
+| the 373 entries of `config/release_milestones.yaml` (every replay, card and Continue run of the release check) | 372 of 373 | 10,213,911 | 11 of 19: those seven, and line, copy, dither-polygon, button-cell |
+| the same 373 entries again, with the kind `line-inside` | 372 of 373 | 10,213,911 | 12 of 20: those eleven and line-inside (72 runs of the 84 with a line; 577,804 of 995,948 line commands) |
+
+The one run without a table is `support-continue-save3`: it depends on `support-save2`, whose card check fails on plain
+`mml1-2.0` (the release check still reads the 1.0 card file; m7-releasecard20a repairs it). It is a `GAP:` line of the
+merge and is in no figure.
+
+**Kinds no run holds**, in 372 runs and 31 stages: polylines, GP0(C0h) reads, dithered lines, textured polygons and
+rectangles under a texture window, semi-transparency mode 3, the mask bit set and the mask bit checked. The stage sweep
+sees less than the replays because its runs stand still in each stage. For these eight kinds `tests/vk_prim.c` (`make
+pc-vk-test`) sends a made-up list through both renderers, where nothing may differ, with one control per kind: the first
+command of the kind gets one wrong pixel on the Vulkan side and the run must count it.
+
+**The scenes** (`config/pc_shadow_scenes.yaml`, read by `tools/pc/vk_shadow.py --moments`; each is the input of the run
+the census named, up to a pass behind the kind's first command). `shadow_kinds:` makes the shadow run itself say that
+the kind came in a compared frame and was judged: a row is judged by `held=` (its commands in compared calls that have a
+pixel inside the drawing area), never by `commands=` or `compared=` alone.
+
+| Scene | Kind | From | Result at N = 1 |
+| --- | --- | --- | --- |
+| `button-text` | button pictures in a talk; semi-transparency modes 0, 1, 2 | power on, the tutorial window of the first ruin (pass 1300) | inside the tolerance, with the default pictures and with `controls.button_pictures=ybax`: seven kinds judged; the text's sprites (64h) 27,041 compared, 0 differing |
+| `lake-copy` | VRAM-to-VRAM copies (80h) | the lake, stage 20 area 2 (pass 5300) | inside: 464 copies, 464 held, 0 differing; modes 0, 1, 2 judged |
+| `museum-dither` | dithered polygons | the museum route from the Forest entrance (pass 5400) | inside: 3Ah under dithering, 120 commands, 119 held (1 with no pixel in the drawing area), 0 differing |
+| `lake-line` | lines (52h) | the lake, stage 20 area 4 (pass 5300) | inside: 1,812 line commands, 1,812 held, 31,246 pixels touched, 0 differing; modes 0, 1, 2 judged |
+| `cardon-line` | lines (52h) on an earned save | Cardon Forest's underground on the chapter 4 route (pass 6300) | the lines: 11,084 commands, 1,072 held, 16,558 pixels touched, 0 differing (10,012 with no pixel in the drawing area). The scene **fails**: `outside the tolerance: 24h, 2Ch` (the finding below) |
+
+**The button pictures** (the picture pair of `button-text`): the window reads "Use the [button] button to fire!"; the
+picture is a square by default and a circle with a letter under `ybax`, in both renderers. The Vulkan picture differs from
+the original's in 98 of 76,800 pixels (largest channel difference 116 of 255), all in rows the tolerance allows (Gouraud
+and textured polygons of the room behind the window); the text's sprites are equal to the bit.
+
+**Lines.** The census's kind `line` counts commands. The 1,040 line commands (52h) of the Cardon run's first 5,200 passes all lie outside the
+drawing area: the first, in frame 4887, runs from (1023, 698) to (1023, 715) before the offset, with the drawing area
+x 0 to 319, y 256 to 495 and the offset (0, 256). The game parks unused lines at x = 1023. So a count of line commands
+does not show that a line draws, and shadow mode's row said `commands=1040 compared=0`. Two things follow. Shadow mode
+now books every command of a compared call (a call was charged to its first command only, and the game sends its lines
+behind other commands), prints `held=` and `no_pixels=` per row, and prints the first command of a class with no pixel in
+the drawing area with its words (`gpu_select: shadow: first command with no pixel of XXh ...`). And the census has the
+kind `line-inside`: a line or polyline with a segment inside the size limit whose box, with the drawing offset wrapped,
+meets the drawing area.
+The second search with that kind names 72 runs of the 84; the earliest is `seg_lake_key` (pass 5103), the scene
+`lake-line`: 1,812 line commands, every one held, 31,246 pixels touched, none differing. The Cardon run's first line
+inside the area comes at pass 6173, so `cardon-line` runs to pass 6300: of its 11,084 line commands 1,072 are held, with
+16,558 pixels touched and none differing. The lines of both scenes are semi-transparent Gouraud lines (52h) under mode 1.
+
+**Finding in the drawing (not fixed here: `src/pc/gpu/vk/gpu_vk.c` is m7-vkscale20afix1's).** The Cardon scene ends
+`outside the tolerance: 24h, 2Ch`: 7 far pixels of textured triangles and 19 of textured quads in 6,101 compared frames.
+The first of each (frame 4895, a 24h triangle; frame 4899, a 2Ch quad) is a ground polygon with a vertex at y = 1023:
+with the drawing offset 256 the sum passes 1023 and wraps to 11 signed bits (R14: `src/pc/gpu/gpu_soft.c:385`,
+`src/pc/gpu/vk/gpu_vk.c:643`), so the polygon is about 1,780 rows tall after the wrap, of which the drawing area shows
+240. The size check reads the fields as they arrive (`gpu_soft.c:664`, `gpu_vk.c:641`) and lets it through in both
+renderers. One pixel of 45 differing (the triangle) and one of 153 (the quad) is far: a pixel along an edge that one
+renderer covers and the other leaves as background (the original leaves it in the first, Vulkan in the second). The judge
+already takes the wrapped vertices (`gpu_select.c`, `tex_rates`), and the texture's rate along the edge is small (u
+constant, v over 32 texels), so it is no steep polygon: the two renderers disagree about the edge of a wrapped polygon
+this tall by one pixel. The scene is kept as it is and fails until the drawing is put right.
+
+**One wrong pixel is never called equal** (the twin test of the verdict: `make pc-vk-select-test`, case `hunt` of
+`tests/pc_gpuselect.c`). 240 random calls of one to three commands of nine kinds (flat, Gouraud, textured and
+semi-transparent polygons, flat and textured rectangles, a line, a polyline, a shaded line) under a random draw mode
+(dithering, the four semi-transparency modes, a texture window) are drawn clean, then again with one pixel of the Vulkan
+VRAM made wrong inside the box of one of the call's commands: the mask bit set on the Vulkan side only, with the software
+GPU's colour or an arbitrary one, and the mask check on, so the second draw cannot put it right. The second report must
+never say `inside the tolerance`, whichever command of the call the pixel belongs to.
+Result: 240 seeds, 229 calls inside the tolerance before the pixel, 0 wrong pixels called inside; each of the nine kinds
+held the pixel at least 10 times as the call's first command and at least 8 times behind another. Three planted faults of
+the switch (a far pixel not counted, a call that cannot be judged called fine, the three kinds booked as a known gap)
+each make the case fail with the first seed printed.
+
+**Limits.** `held=` means the command's box meets the drawing area, not that it changed a pixel. A call's differing
+pixels are charged to its first command's class. A read (C0h) is the original renderer's in shadow mode and is never
+compared. The census's runs are the release check's and the stage sweep's: a kind that only another route shows is not
+found by it, and is named above as not seen with the extent of the search, never as absent from the game.
 
 ### What the switch still does itself
 
