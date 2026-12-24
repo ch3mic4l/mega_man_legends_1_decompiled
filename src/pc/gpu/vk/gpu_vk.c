@@ -490,7 +490,7 @@ static void tex_setup(Tex *t, u32 clut, int raw) {
     t->page_y = ((g.draw_mode >> 4) & 1u) * 256u;
     t->clut_x = (clut & 0x3Fu) * 16u;
     t->clut_y = (clut >> 6) & 0x1FFu;
-    if (rect_empty(g.dirty) || gpu_soft_unseen_at(g.area_x2)) {    /* unseen: put_primitive draws nothing that needs the copy */
+    if (rect_empty(g.dirty)) {
         return;
     }
     page_w = depth == 0 ? 64u : depth == 1 ? 128u : 256u;
@@ -503,6 +503,9 @@ static void tex_setup(Tex *t, u32 clut, int raw) {
     cl.y0 = (s32)t->clut_y;
     cl.x1 = (s32)(t->clut_x + clut_w);
     cl.y1 = (s32)(t->clut_y + 1u);
+    if (gpu_soft_unseen_at(g.area_x2)) {
+        return; /* put_primitive draws nothing that needs the copy */
+    }
     /* a source that wraps past the VRAM edge is rare: copy rather than work the wrapped pieces out */
     if (page.x1 > VRAM_W || page.y1 > VRAM_H || rects_touch(page, g.dirty)
         || (depth < 2 && (cl.x1 > VRAM_W || rects_touch(cl, g.dirty)))) {
