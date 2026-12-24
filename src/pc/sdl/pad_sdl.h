@@ -69,6 +69,9 @@ void pc_pad_sdl_scheme(int modern);
 void pc_pad_sdl_side_buttons(int shoulders);
 /* 1 while a key (gamepad 0) or a gamepad button (1) bound to OK is held. */
 int pc_pad_sdl_ok(int gamepad);
+/* 1 while a key or a gamepad button that the player bound to OK is held: an input of OK's own row, so never one that only follows Cross.
+ * What the mask leaves out counts here neither: a key or button held since a binding changed, until it was let go (bind.h). */
+int pc_pad_sdl_ok_alone(void);
 /* pc_input_ok_bits (../features/input/input.h). */
 u16 pc_pad_sdl_ok_bits(void);
 /* 1 while OK is bound to a gamepad's trigger and one is held; a button's presses come from its events instead. */

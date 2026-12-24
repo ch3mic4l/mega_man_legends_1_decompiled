@@ -39,6 +39,8 @@ static struct {
     int dirty, open;
     int left_page;      /* closed from a new page: the game's page stays out of the picture until its windows are gone */
     u16 raw;            /* the buttons held in the last pass */
+    int (*ok)(void);    /* an input that is OK alone is held (pc_options_screen_ok); NULL: there is none */
+    int ok_held;        /* its answer in the last pass */
     u16 hidden;         /* buttons kept from the game, and from a page they turned to, until they are let go */
     PcOverlayFont font;
     PcOverlay list[2];
@@ -72,6 +74,11 @@ static void note_change(PcOptionId id) {
     s.dirty = 1;
 }
 
+void pc_options_screen_ok(int (*held)(void)) {
+    s.ok = held;
+    s.ok_held = 0;
+}
+
 void pc_options_screen_close(void) {
     if (!s.open) return;
     s.open = 0;
@@ -86,11 +93,17 @@ void pc_options_screen_close(void) {
 static void on_pads_update(void) {
     PadState *pad = (PadState *)Pad_state_port1;
     u16 raw, pressed, withheld;
+    int ok;
 
     if (s.next != NULL) s.next();
     raw = pc_pad_mask();
     pressed = raw & ~s.raw;
     s.raw = raw;
+    /* OK's own input is in no pad mask: its press is a press of Cross for the pages, and nothing for the game. It is read in every pass, so
+     * one held as the screen opens, or since it was bound, is no press. */
+    ok = s.ok != NULL && s.ok();
+    if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;
+    s.ok_held = ok;
     s.hidden &= raw;
     if (is_open()) {
         s.open = 1;

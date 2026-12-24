@@ -14,6 +14,9 @@
 /* `save` keeps the rows the player changed (changed[row] != 0); called when the screen closes and, for a program that ends on it, at
  * pc_options_screen_close. NULL: nothing is kept. Install after every other handler of the pads_update hook. */
 void pc_options_screen_install(void (*save)(const unsigned char changed[PC_OPT_COUNT]));
+/* `held` answers 1 while an input that is OK and not Cross is held (pc_input_ok_alone): its press then does on every new page, and on a row's
+ * own page, what a press of Cross does ("Cross or OK", docs/design-2.0/options-menu.md). The game never gets it. NULL: no such input. */
+void pc_options_screen_ok(int (*held)(void));
 void pc_options_screen_close(void);
 /* The screen is open now, on any page. */
 int pc_options_screen_up(void);
