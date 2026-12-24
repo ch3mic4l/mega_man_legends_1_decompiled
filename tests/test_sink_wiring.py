@@ -355,12 +355,13 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
-    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added). A function
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 74 with
+    `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a). A function
     the two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 72
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 74
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
@@ -475,6 +476,15 @@ def test_the_renderer_option_row_and_its_developer_switch():
     row = table[table.index('[PC_OPT_RENDERER] = {.key = "graphics.renderer"'):]
     assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
     assert "return chosen;" in body(opt, "PcRenderer pc_renderer_option(void) {")
+
+
+def test_the_resolution_row_and_the_scale():
+    """The option table's Resolution row is not built yet (greyed, always `original`): --scale is the one way to a scale. This
+    fails, to be rewritten, when the row is live: pc_render_scale_option() must then read it, the command line still first."""
+    table = text("src/pc/features/options/option_table.c")
+    row = table[table.index('[PC_OPT_RESOLUTION] = {.key = "graphics.resolution"'):]
+    assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
+    assert "return chosen;" in body(text("src/pc/features/render_scale.c"), "int pc_render_scale_option(void) {")
 
 
 def test_the_make_targets_of_the_package_and_of_2_0_are_all_there():
