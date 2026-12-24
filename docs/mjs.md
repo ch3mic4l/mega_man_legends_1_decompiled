@@ -273,11 +273,26 @@ wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its 
 ### GPU jobs
 
 Use `.venv/bin/python tools/mjs/run.py REV --gpu -d -c 4 -m 8G -t TIME --key K -- CMD` for a long drawing test, with CMD run through `tools/pc/card_run.py -- CMD` after the build.
-Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: `docs/commands/pc.md`, `card_run.py`.
+Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: the table below.
 One job for all cases of a revision: one GPU job runs at a time, at home only, and starts when the card has been quiet for two minutes.
 The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.
 A pass needs the last line `card-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer, and no run was started that nobody judged.
 A window there is limited by the hidden screen, not by the card: Xvfb takes every finished picture through its socket (29 ms at 1280x960, 7.5 ms at 640x480, both drawn at scale 4; MJS 261224-024440-bcac9c). Its speed says nothing about a player's desktop.
+
+Seconds of each long command, once on each driver, builds not counted (m7-gpujobs20a). The CPU driver ran on chris-compiler with 8 CPUs except where noted.
+
+| Command | CPU driver | Card | Use |
+| --- | --- | --- | --- |
+| `scale_play.py --part chains` | 1,568 | 403 (RTX 2080) | card |
+| `scale_play.py --part twins` | 1,089 | 426 (RTX 2080) | card |
+| `scale_play.py --part shown` | 2,258 | over 2,400, stopped (RTX 2080) | CPU driver: a window at scale 4 waits for Xvfb |
+| `fsr_play.py shop` | 322 | 510 (RTX 5080) | CPU driver: a window waits for Xvfb |
+| `steady_check.py --part path` | 1,026 | 320 (RTX 2080) | card |
+| `skip_compare.py --renderer vulkan`, 4 scenes | 523 (farm) | 273 (RTX 5080) | card |
+| `vk_shadow.py` | 293 | 317 (RTX 2080) | CPU driver |
+| `vk_speed.sh time` | 534 | 503 (RTX 5080) | CPU driver; the card only for figures of the card itself, on a machine that is otherwise idle (it refuses its figures when more than its limit is busy) |
+
+`--part shown` and the pictures of `chains` differ between the drivers in a few pixels: compare runs of one driver only.
 
 The image is `tools/mjs/Containerfile.gpu` on top of the job image (`run.py --gpu-image-tag`), built like it:
 `docker build --build-arg BASE=$(tools/mjs/run.py --image-tag) -t $(tools/mjs/run.py --gpu-image-tag) -f tools/mjs/Containerfile.gpu tools/mjs`.
