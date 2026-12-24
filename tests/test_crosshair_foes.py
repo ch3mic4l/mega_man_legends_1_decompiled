@@ -521,3 +521,11 @@ def test_the_nudges_of_a_flight():
 def test_a_broken_nudges_row_is_refused(line):
     with pytest.raises(ValueError):
         foes.nudges(line.split("\n"), "NUDGED")
+
+
+def test_moved_marks_counts_every_mark_that_must_be_refused():
+    clean = {(1, 0): (100, 100), (2, 0): (100, 100), (3, 0): None, (4, 0): (100, 100), (5, 0): None}
+    broken = {(1, 0): (105, 100), (2, 0): (106, 100), (3, 0): (100, 100), (4, 0): None, (5, 0): None}
+    assert set(foes.moved_marks(clean, broken, 5.3)) == {(2, 0), (3, 0), (4, 0)}
+    with pytest.raises(ValueError, match="not the same shots"):
+        foes.moved_marks(clean, {key: broken[key] for key in list(broken)[1:]}, 5.3)

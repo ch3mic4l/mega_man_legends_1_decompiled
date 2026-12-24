@@ -2047,6 +2047,14 @@ def verdict(part=1, parts=1, all_cases=CASES):
     print(f"crosshair foes PASS, part {part}/{parts}: {len(cases)} of {len(all_cases)} cases, {len(twins)} twins, {len(checks)} planted faults refused")
 
 
+def moved_marks(clean, broken, far):
+    """The shots whose mark a fault takes away, adds, or moves by more than `far`. The right mark lies within `worst` of the shot's real end, so
+    one moved by more than LIMIT + worst lies over LIMIT from it and must be refused."""
+    if clean.keys() != broken.keys():
+        raise ValueError(f"not the same shots: {sorted(clean.keys() ^ broken.keys())[:4]}")
+    return {key: (a, broken[key]) for key, a in clean.items() if a != broken[key] and (None in (a, broken[key]) or math.dist(a, broken[key]) > far)}
+
+
 def tops():
     """Shots that steer onto an object's top and off it again: the stage's own solid object stands under the flight at several heights. The mark must be right in
     every run, and a sight without either rule of that top ("owner", "bend") must be refused wherever it moves a mark."""
@@ -2088,8 +2096,7 @@ def tops():
         clean = {(s["t"], s["k"]): s["mark"] for s in launches(runs[0]) if s["play"]}
         for fault, log in zip(("owner", "bend"), runs[1:]):
             same(*([x for x in rows if x.startswith("STATE ")] for rows in (runs[0], log)))
-            off = {key: (clean[key], s["mark"]) for s in launches(log) if s["play"] for key in [(s["t"], s["k"])]
-                   if None in (clean[key], s["mark"]) and clean[key] != s["mark"] or None not in (clean[key], s["mark"]) and math.dist(clean[key], s["mark"]) > 2 * LIMIT}
+            off = moved_marks(clean, {(s["t"], s["k"]): s["mark"] for s in launches(log) if s["play"]}, LIMIT + worst)
             if off:
                 print(f"{fault} moves marks, {name}: {list(off.items())[:2]}")
                 if refused(f"{fault}, {name}", lambda a=log, s=slot: judge(a, "any", (), 1, s), "over"):
