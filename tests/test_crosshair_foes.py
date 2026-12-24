@@ -1,4 +1,5 @@
 """The verdict of tools/pc/crosshair_foes.py on small logs written by hand: the game's sphere walk, the shots' tracks, broken logs."""
+import ast
 import gzip
 from pathlib import Path
 import subprocess
@@ -523,12 +524,23 @@ def test_a_broken_nudges_row_is_refused(line):
         foes.nudges(line.split("\n"), "NUDGED")
 
 
-def test_moved_marks_counts_every_mark_that_must_be_refused():
+def test_marks_off_counts_every_mark_that_must_be_refused():
     clean = {(1, 0): (100, 100), (2, 0): (100, 100), (3, 0): None, (4, 0): (100, 100), (5, 0): None}
     broken = {(1, 0): (105, 100), (2, 0): (106, 100), (3, 0): (100, 100), (4, 0): None, (5, 0): None}
-    assert set(foes.moved_marks(clean, broken, 5.3)) == {(2, 0), (3, 0), (4, 0)}
+    assert set(foes.marks_off(clean, broken, 5.3)) == {(2, 0), (3, 0), (4, 0)}
     with pytest.raises(ValueError, match="not the same shots"):
-        foes.moved_marks(clean, {key: broken[key] for key in list(broken)[1:]}, 5.3)
+        foes.marks_off(clean, {key: broken[key] for key in list(broken)[1:]}, 5.3)
+
+
+def doubled(source):
+    """The names a module's top level defines twice: the later one silently takes the earlier one's calls."""
+    names = [n.name for n in ast.parse(source).body if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+    return sorted({n for n in names if names.count(n) > 1})
+
+
+def test_no_function_takes_the_name_of_another():
+    assert doubled("def a(): pass\ndef b(): pass\ndef a(x): pass\n") == ["a"]
+    assert doubled(Path(foes.__file__).read_text(encoding="utf-8")) == []
 
 
 # ---- every child's exit status ----
