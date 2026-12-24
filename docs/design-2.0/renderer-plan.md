@@ -562,6 +562,14 @@ held the pixel at least 10 times as the call's first command and at least 8 time
 the switch (a far pixel not counted, a call that cannot be judged called fine, the three kinds booked as a known gap)
 each make the case fail with the first seed printed.
 
+**Situations beside the scenes (m7-shadowscope20afix1).** The scenes are picked by kind of drawing; a part of the game
+no scene or moment passes through has two files of the same form: `config/pc_shadow_situations.yaml` (`title-options-pause`:
+from power-on the title menu's Options screen, New Game, the soft reset, the pause screen and the return from it;
+`shop-start-menu`: the earned City Hall save, the Junk Shop's buy list and the START screen with two parts equipped) and
+`config/pc_shadow_situations_fight.yaml` (`lock-on-fight`: the first ruin's first two fights, locked on and firing). A file
+has one press script from power-on, hence the second file. They carry no `shadow_kinds:`; each is run with every frame
+compared in both states of "Fix flicker". No committed route opens the save screen, so no file holds it.
+
 **Limits.** `held=` means the command's box meets the drawing area, not that it changed a pixel. A call's differing
 pixels are charged to its first command's class. A read (C0h) is the original renderer's in shadow mode and is never
 compared. The census's runs are the release check's and the stage sweep's: a kind that only another route shows is not
