@@ -21,6 +21,7 @@ renderer's own is (`renderer_opt.c`):
 | `--scale-at VBLANK:N` | another scale from that vblank on, up to 32 times: what the option's apply function will do |
 | `MML_SCALE_KEYS=1` (environment, with `--window`) | developer keys: F9 one scale down, F10 one up |
 | `--dump-shown` (with `--window`) | every `--dump-frame V FILE` writes the window as shown at vblank V (PPM, the window's size) instead of the display area; the pad is then the press script's (`--press`, `--press-file`), not the window's keys, so a window run takes the same input as a headless one. Only the Vulkan presenter keeps what it showed: a window on the original renderer (or after the presenter stopped) ends the run at the first such picture with the line `--dump-shown: the window's picture of vblank V was not shown through Vulkan`, never with another picture in its place |
+| `--unpaced` (with `--window --dump-shown`) | the test window does not wait for the next 1/60 s (`scale_play.py --part pace`: same memory, sound and pictures) |
 | `--trace-passes` | one line a pass with a hash of the game's RAM (the twin test below) |
 
 Everything reads the choice through **one function**, `pc_render_scale_option()` in

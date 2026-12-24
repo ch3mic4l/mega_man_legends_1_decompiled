@@ -271,3 +271,20 @@ def test_the_pictures_are_held_against_the_original_renderers():
     # the original renderer's own pixels may differ (two renderers): said, not failed
     problems, report = judge(off=(2, 1, px(A, (40, 50, 68))))
     assert problems == [] and "differ from off in 1 pixels (largest channel difference 8 of 255)" in report[0]
+
+
+def test_an_unpaced_run_is_held_to_its_paced_twin():
+    """judge_pace: a picture that differs, one that is missing, and a "paced" run that never waited (then nothing was compared)."""
+    class Twin:
+        def __init__(self, name, seconds, pictures):
+            self.name, self.seconds, self.pictures = name, seconds, pictures
+
+        def window(self, v):
+            return self.pictures.get(v)
+
+    one = {60: (1, 1, b"abc"), 90: (1, 1, b"abd")}
+    paced = Twin("paced", 10.2, one)
+    assert sp.judge_pace(paced, Twin("free", 2.0, dict(one)), 600, [60, 90]) == []
+    assert "vblank 90 differs" in sp.judge_pace(paced, Twin("free", 2.0, {**one, 90: (1, 1, b"abe")}), 600, [60, 90])[0]
+    assert "no picture" in sp.judge_pace(paced, Twin("free", 2.0, {60: one[60]}), 600, [60, 90])[0]
+    assert "not paced" in sp.judge_pace(Twin("paced", 9.0, one), Twin("free", 2.0, dict(one)), 600, [60, 90])[0]

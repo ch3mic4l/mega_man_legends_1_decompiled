@@ -24,6 +24,7 @@ static int asked;               /* pc_render_scale_set: the scale waiting for th
 static Change plan[MAX_PLAN];
 static int nplan;
 static int dump_shown;
+static int unpaced;             /* --unpaced */
 static int trace_passes;
 static int told_small;
 static int told_scale = 1;      /* the scale the last line named as the one in force */
@@ -45,6 +46,10 @@ int pc_render_scale_direct(void) {
 
 int pc_render_scale_headless(void) {
     return pc_renderer_option() == PC_RENDERER_VULKAN;
+}
+
+int pc_render_scale_unpaced(void) {
+    return unpaced;
 }
 
 int pc_render_scale_dump_shown(void) {
@@ -77,6 +82,8 @@ void pc_render_scale_args(int *argc, char **argv) {
     for (in = 1; in < *argc; in++) {
         if (strcmp(argv[in], "--dump-shown") == 0) {
             dump_shown = 1;
+        } else if (strcmp(argv[in], "--unpaced") == 0) {
+            unpaced = 1;
         } else if (strcmp(argv[in], "--trace-passes") == 0) {
             trace_passes = 1;
         } else if (strcmp(argv[in], "--scale-at") == 0) {

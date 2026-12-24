@@ -96,6 +96,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import card_run  # noqa: E402
 import pressscript  # noqa: E402
 import smoke  # noqa: E402  (its group cleanup and signal guard)
 
@@ -375,7 +376,7 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
     interruption then raises `smoke.Terminated`."""
     def child():
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
-    env = {**os.environ, "MML_PC_MISSING": "abort"}
+    env = {**card_run.child_env(dict(os.environ), extra), "MML_PC_MISSING": "abort"}
     timed_out = False
     with open(log, "wb") as out, smoke.terminate_guard() as guard:
         guard.check()
@@ -402,7 +403,10 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
         guard.check()
     if timed_out:
         return False, f"pc-game: FAIL (no exit within {timeout:g} s: hang)"
-    return classify(code, Path(log).read_text(errors="replace"))
+    text = Path(log).read_text(errors="replace")
+    ok, message = classify(code, text)
+    elsewhere = card_run.check_run(text, extra, str(log)) if ok else None     # a --gpu job: drawn and shown on the card?
+    return (False, f"pc-game: FAIL ({elsewhere})") if elsewhere else (ok, message)
 
 
 class OrderedPress(argparse.Action):

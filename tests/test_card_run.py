@@ -1,0 +1,184 @@
+"""tools/pc/card_run.py: which runs of the game count as drawn and shown on the graphics card (made-up logs and programs; the runs
+themselves need a card: `card_run.py --selftest` in a --gpu job)."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import card_run as cr  # noqa: E402
+import game_run  # noqa: E402
+
+CARD = "NVIDIA GeForce RTX 5080"
+CPU = "llvmpipe (LLVM 20.1.2, 256 bits)"
+HEADLESS = ["--renderer", "vulkan", "--frames", "10"]
+WINDOW = ["--window", *HEADLESS]
+
+
+def log(draws=CARD, shows=CARD, ends=CARD, falls=0, frames=10, commands=99, window=True):
+    return "\n".join([f"pc_game: renderer=vulkan ({draws})", *([f"pc_game: video=wayland renderer=vulkan ({shows})"] if window else []),
+                      "pc_game: frames 10 reached", f"gpu_select: renderer=vulkan ({ends}) frames={frames} commands={commands} fallbacks={falls}"]) + "\n"
+
+
+def test_a_run_on_the_card():
+    assert cr.judge(log(), WINDOW, CARD) == []
+    assert cr.judge(log(window=False), HEADLESS, CARD) == []
+    shadow = log(window=False).replace("renderer=vulkan (", "renderer=original, shadowed by vulkan (", 1).replace("gpu_select: renderer=vulkan", "gpu_select: renderer=shadow")
+    assert cr.judge(shadow, ["--renderer", "shadow:5"], CARD) == []
+
+
+def test_the_original_renderer_is_not_counted():
+    assert cr.judge("pc_game: frames 10 reached\n", ["--frames", "10"], CARD) is None
+    # ... but a log that shows Vulkan is judged, whatever was asked
+    assert cr.judge(log(draws=CPU, window=False), ["--frames", "10"], CARD)
+
+
+@pytest.mark.parametrize("text, args, says", [
+    (log(shows=CPU), WINDOW, "shows on llvmpipe"),
+    (log(draws=CPU), WINDOW, "draws on llvmpipe"),
+    (log(ends=CPU), WINDOW, "ended drawing on llvmpipe"),
+    (log(draws=CPU, shows=CPU, ends=CPU), WINDOW, "draws on llvmpipe"),
+    (log(shows="NVIDIA GeForce RTX 2080"), WINDOW, "shows on NVIDIA GeForce RTX 2080"),
+    (log(shows=CARD + " (llvmpipe)"), WINDOW, "shows on"),
+    (log(falls=1), WINDOW, "1 falls back"),
+    (log(frames=0), WINDOW, "no frame"),
+    (log(commands=0), WINDOW, "no frame"),
+    (log(window=False), WINDOW, "0 lines of the window's device"),
+    (log(window=False) + "pc_game: video=offscreen renderer=software startup=0.10\n", WINDOW, "not shown through Vulkan"),
+    (log(window=False) + "pc_game: Vulkan cannot start: the window has no Vulkan surface; using the standard renderer\n", WINDOW, "fell back"),
+    (log() + "pc_game: Vulkan stopped: device lost; using the original renderer\n", WINDOW, "fell back"),
+    (log() + f"pc_game: Vulkan: device lost; started again on {CPU}\n", WINDOW, "started again on llvmpipe"),
+    (log() + "pc_game: renderer=something new\n", WINDOW, "cannot be read"),
+    (log() + f"pc_game: upscaler on {CPU}\n", WINDOW, "a CPU driver is named"),
+    (log().replace("gpu_select:", "gpu_sel"), WINDOW, "0 lines of the end"),
+    (log() + log(), WINDOW, "2 lines of the start"),
+    ("", HEADLESS, "0 lines of the start"),
+])
+def test_what_is_refused(text, args, says):
+    assert says in "; ".join(cr.judge(text, args, CARD))
+
+
+def program(tmp_path, text):
+    """A stand-in for pc_game that writes `text` and ends like a run at its frame bound."""
+    exe = tmp_path / "game"
+    exe.write_text("#!/bin/sh\ncat <<'END'\n" + text + "END\n")
+    exe.chmod(0o755)
+    return exe
+
+
+@pytest.mark.parametrize("shows, good", [(CARD, True), (CPU, False)])
+def test_the_common_launcher_judges_every_run(tmp_path, monkeypatch, shows, good):
+    monkeypatch.setattr(game_run, "classify", lambda code, text: (code == 0, "pc-game: PASS"))
+    monkeypatch.setenv(cr.CARD, CARD)
+    monkeypatch.setenv(cr.SCREEN, "s")
+    monkeypatch.setenv(cr.LEDGER, str(tmp_path / "ledger"))
+    ok, msg = game_run.run(program(tmp_path, log(shows=shows)), 10, tmp_path / "log", WINDOW)
+    assert ok is good and ("not on the card" in msg) is not good
+    rows = [json.loads(line) for line in (tmp_path / "ledger").read_text().splitlines()]
+    assert len(rows) == 1 and bool(rows[0]["problems"]) is not good
+
+
+def test_a_gpu_job_without_the_wrapper_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(game_run, "classify", lambda code, text: (code == 0, "pc-game: PASS"))
+    monkeypatch.delenv(cr.CARD, raising=False)
+    monkeypatch.setenv("MJS_GPU", "1")
+    exe = program(tmp_path, log(draws=CPU, ends=CPU, window=False))
+    ok, msg = game_run.run(exe, 10, tmp_path / "log", HEADLESS)
+    assert not ok and "outside tools/pc/card_run.py" in msg
+    monkeypatch.delenv("MJS_GPU")       # and an ordinary job is left alone
+    assert game_run.run(exe, 10, tmp_path / "log", HEADLESS)[0]
+
+
+def test_a_program_with_one_device(tmp_path):
+    env = {cr.CARD: CARD, cr.LEDGER: str(tmp_path / "ledger")}
+    cr.check_device(CARD, "speed", env)
+    with pytest.raises(cr.CardError, match="draws on llvmpipe"):
+        cr.check_device(CPU, "speed", env)
+    assert cr.verdict(tmp_path / "ledger", 0)[0] == 1
+    cr.check_device(CPU, "speed", {})
+
+
+def test_the_verdict(tmp_path):
+    ledger = tmp_path / "ledger"
+    assert cr.verdict(ledger, 0)[0] == 1            # none
+    ledger.write_text("")
+    assert cr.verdict(ledger, 0)[0] == 1            # nothing judged: no card run
+    good, bad = json.dumps({"run": "a", "problems": []}), json.dumps({"run": "b", "problems": ["shows on llvmpipe"]})
+    ledger.write_text(good + "\n")
+    assert cr.verdict(ledger, 0) == (0, "card-run: PASS 1 runs judged, 0 not on the card")
+    assert cr.verdict(ledger, 7)[0] == 7 and cr.verdict(ledger, -11)[0] == 1
+    ledger.write_text(good + "\n" + bad + "\n")     # a tool that swallowed the refusal still fails
+    assert cr.verdict(ledger, 0)[0] == 1 and "shows on llvmpipe" in cr.verdict(ledger, 0)[1]
+    for broken in ('{"run"', "[]", '{"run": "a"}'):
+        ledger.write_text(good + "\n" + broken + "\n")
+        assert cr.verdict(ledger, 0)[0] == 1
+
+
+def test_the_window_goes_to_the_hidden_screen():
+    env = {cr.CARD: CARD, cr.SCREEN: "s", "SDL_VIDEO_DRIVER": "offscreen", "SDL_VIDEODRIVER": "dummy", "DISPLAY": ":0", "X": "1"}
+    assert cr.child_env(env, WINDOW) == {cr.CARD: CARD, cr.SCREEN: "s", "X": "1", "SDL_VIDEO_DRIVER": "wayland", "WAYLAND_DISPLAY": "s"}
+    assert cr.child_env(env, HEADLESS) == env
+    outside = {k: v for k, v in env.items() if k != cr.CARD}
+    assert cr.child_env(outside, WINDOW) == outside
+
+
+def test_outside_a_gpu_job():
+    env = {k: v for k, v in os.environ.items() if k != "MJS_GPU"}
+    p = subprocess.run([sys.executable, cr.__file__, "--", "true"], capture_output=True, text=True, env=env)
+    assert p.returncode == 2 and "--gpu" in p.stderr
+    assert subprocess.run([sys.executable, cr.__file__], capture_output=True, env=env).returncode == 2
+
+
+STUBS = {"nvidia-smi": '#!/bin/sh\ncase "$1" in *memory*) echo 100;; *) echo "' + CARD + '";; esac\n',
+         "weston": "#!" + sys.executable + "\nimport os, socket, time\ns = socket.socket(socket.AF_UNIX)\n"
+                   "s.bind(os.environ['XDG_RUNTIME_DIR'] + '/mml-card')\ntime.sleep(60)\n"}
+
+
+@pytest.fixture
+def job(tmp_path, monkeypatch):
+    """main() in a made-up --gpu job: stand-ins for nvidia-smi and the hidden screen."""
+    for name, text in STUBS.items():
+        (tmp_path / name).write_text(text)
+        (tmp_path / name).chmod(0o755)
+    (tmp_path / "icd.json").touch()
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+    monkeypatch.setenv("MJS_GPU", "1")
+    code = "import sys; sys.path.insert(0, sys.argv.pop(1)); import card_run as c; c.ICDS = (sys.argv.pop(1),); sys.exit(c.main())"
+
+    def start(*command):
+        return subprocess.Popen([sys.executable, "-c", code, str(ROOT / "tools/pc"), str(tmp_path / "icd.json"), "--", *command],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    return start
+
+
+def runs(device):
+    return ("import sys; sys.path.insert(0, %r); import card_run as c\ntry: c.check_device(%r, 'x')\nexcept c.CardError: pass"
+            % (str(ROOT / "tools/pc"), device))
+
+
+@pytest.mark.parametrize("command, code, says", [
+    ([sys.executable, "-c", runs(CARD)], 0, "card-run: PASS 1 runs judged"),
+    ([sys.executable, "-c", runs(CPU)], 1, "card-run: FAIL 1 runs judged, 1 not on the card"),
+    (["true"], 1, "card-run: FAIL 0 runs judged"),
+    (["sh", "-c", "exit 3"], 3, "ended with status 3"),
+    (["no-such-program"], 2, "card-run: error"),
+])
+def test_the_whole_program(job, command, code, says):
+    p = job(*command)
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == code and says in out, out
+
+
+def test_a_stopped_job_is_no_result(job, tmp_path):
+    p = job("sh", "-c", f"touch {tmp_path}/up; exec sleep 50")
+    import time
+    end = time.monotonic() + 30
+    while not (tmp_path / "up").exists() and time.monotonic() < end:
+        time.sleep(0.05)
+    p.terminate()
+    out = p.communicate(timeout=30)[0]
+    assert p.returncode == cr.STOPPED and "NO RESULT" in out and "FAIL" not in out and "PASS" not in out

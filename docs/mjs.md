@@ -270,6 +270,17 @@ adds `--priority 40` (`DEFAULT` in `tools/mjs/mjs_priority.py`) when its caller 
 (`REPORT_LINT`), tip tests 50 (m7-tipprio1) and merges 50 (`tools/orch/mjs_job.py`); an explicit `--priority`, 0 included,
 wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its key comparison).
 
+### GPU jobs
+
+Use `tools/mjs/run.py --gpu -d -c 4 -m 8G -t TIME --key K -- CMD` for a long drawing test, with CMD run through `tools/pc/card_run.py -- CMD` after the build.
+Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: `docs/commands/pc.md`, `card_run.py`.
+One job for all cases of a revision: one GPU job runs at a time, at home only, and starts when the card has been quiet for two minutes.
+The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.
+A pass needs the last line `card-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer.
+
+The image is `tools/mjs/Containerfile.gpu` on top of the job image (`run.py --gpu-image-tag`), built like it:
+`docker build --build-arg BASE=$(tools/mjs/run.py --image-tag) -t $(tools/mjs/run.py --gpu-image-tag) -f tools/mjs/Containerfile.gpu tools/mjs`.
+
 ### Farm-first check
 
 (m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
