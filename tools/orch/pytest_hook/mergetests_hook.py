@@ -40,14 +40,8 @@ def _traceback(nodeid, when, report):
     except Exception:                   # a report pytest cannot render: no traceback event; mergetests says it found none
         return
 
-    crash = getattr(report.longrepr, "reprcrash", None)
-    message = getattr(crash, "message", "")
     name = getattr(report, "merge_exception", "")
-    if when == "collect" and message:
-        # Collection has no CallInfo on the controller. Only accept a named exception.
-        kind, _, _ = message.partition(":")
-        if all(p.isidentifier() for p in kind.split(".")):
-            name = kind
+    message = getattr(report, "merge_message", "")
     if len(message) > TB_CHARS:
         name = ""  # never compare two clipped messages
     if len(text) > TB_CHARS:
@@ -62,10 +56,31 @@ def pytest_runtest_makereport(item, call):
     # xdist serializes report attributes. Rewritten asserts need not name
     # AssertionError in the rendered message, so use the real exception.
     report = yield
-    if report.failed and call.excinfo is not None:
-        cls = call.excinfo.type
-        report.merge_exception = f"{cls.__module__}.{cls.__qualname__}"
+    if report.failed:
+        _exception(report, call)
     return report
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_make_collect_report(collector):
+    # Capture before pytest discards call and xdist flattens longrepr.
+    report = yield
+    if report.failed:
+        _exception(report, getattr(report, "call", None))
+    return report
+
+
+def _exception(report, call):
+    if call is None or call.excinfo is None:
+        return
+    cls = call.excinfo.type
+    name = f"{cls.__module__}.{cls.__qualname__}"
+    try:
+        message = str(call.excinfo.value)
+    except Exception:
+        return
+    report.merge_exception = name
+    report.merge_message = name + ": " + message
 
 
 def pytest_configure(config):

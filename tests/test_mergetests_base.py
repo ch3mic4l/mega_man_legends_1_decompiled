@@ -520,3 +520,38 @@ def test_proof_teardown(repo, capsys):
     two_commits(repo, {"tests/test_a.py": FAIL}, {"tests/test_a.py": code})
     rc, out = run(capsys, "--base-compare")
     assert rc == 1 and "UNPROVED" in out and "RuntimeError: later" in "\n".join(tb_lines(out)), out
+
+
+def test_proof_both_long_phases(capsys):
+    node = "tests/test_a.py::test_bad"
+    events = "\n".join(json.dumps(["traceback", [node, phase, phase + " begins\n" + "line\n" * 400 + phase + " error"]])
+                       for phase in ("call", "teardown"))
+    mt.print_tracebacks("", [node], mt.hook_tracebacks(events))
+    text = capsys.readouterr().out
+    assert text.count("lines left out") == 2
+    for phase in ("call", "teardown"):
+        assert phase + " begins" in text and phase + " error" in text
+
+
+@pytest.mark.parametrize("child", ["clone", "checkout", "timeout"])
+def test_proof_child_failure(repo, capsys, monkeypatch, child):
+    (repo / "build/pc").mkdir()
+    (repo / "tools/imgui").mkdir(parents=True)
+    (repo / "tools/imgui/x").touch()
+    two_commits(repo, {"tests/test_a.py": FAIL}, {"tests/test_a.py": "# tip\n" + FAIL})
+    real = subprocess.run
+
+    def fault(cmd, **kwargs):
+        if cmd[:2] == ["git", "ls-tree"]:
+            return subprocess.CompletedProcess(cmd, 0, "160000 commit " + "a" * 40 + "\ttools/imgui\0")
+        if cmd[:2] == ["git", "clone"] and child == "timeout":
+            raise subprocess.TimeoutExpired(cmd, 600)
+        if cmd[:2] == ["git", child]:
+            raise subprocess.CalledProcessError(9, cmd)
+        if cmd[:2] == ["git", "clone"]:
+            return subprocess.CompletedProcess(cmd, 0)
+        return real(cmd, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", fault)
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 3 and "MJS GAP" in out and "UNPROVED" in out and "git" in out, out

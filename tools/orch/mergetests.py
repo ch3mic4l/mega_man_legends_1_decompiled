@@ -757,6 +757,7 @@ def failure_proofs(events, cwd):
     """One complete failed/proof/traceback triple per phase, in emission order.
     Only compare hook data. Terminal sections can be ambiguous or truncated."""
     result = {}
+    unavailable = set()
     pending = None
     phases = ("collect", "setup", "call", "teardown")
     for line in events.splitlines():
@@ -775,11 +776,13 @@ def failure_proofs(events, cwd):
             pending = (value,)
         elif len(pending) == 1:
             if (kind != "proof" or not isinstance(value, list) or len(value) != 4
-                    or not all(isinstance(s, str) and s.strip() for s in value)):
+                    or not all(isinstance(s, str) for s in value)):
                 return {}
             node, when, name, message = value
             if node != pending[0] or when not in phases:
                 return {}
+            if not name.strip() or not message.strip():
+                unavailable.add(node)
             # Keep the filename, assertion operands and ordinary numbers.
             # Only erase the worktree prefix and recognizable volatile fields.
             message = message.replace(str(Path(cwd).resolve()) + "/", "<root>/")
@@ -797,6 +800,8 @@ def failure_proofs(events, cwd):
                 return {}
             seen.append((when, name, message))
             pending = None
+    for node in unavailable:
+        result.pop(node, None)
     return result if pending is None else {}
 
 
@@ -819,7 +824,11 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
                                                  "mergetests_hook", "-rfE", *files], left, xenv, **({"cwd": cwd} if cwd else {}))
         texts.append(out)
         if rc and keep_going:
-            proofs.update(failure_proofs(events, cwd or os.getcwd()))
+            evidence = failure_proofs(events, cwd or os.getcwd())
+            if rc == 1 or (rc == 2 and evidence and all(p[0][0] == "collect" for p in evidence.values())):
+                proofs.update(evidence)
+            elif not capped and rc != 124:
+                ids.append(f"pytest exit {rc} without comparable results")
         for node, tb in hook_tracebacks(events).items():
             tbs[node] = tbs[node] + "\n" + tb if node in tbs else tb
         sys.stdout.write(out[-20000:])
@@ -889,7 +898,10 @@ def hook_tracebacks(events):
             continue
         if kind != "traceback" or not (isinstance(val, list) and len(val) == 3 and all(isinstance(v, str) for v in val)):
             continue
-        parts.setdefault(val[0], []).append((val[1], val[2].rstrip("\n")))
+        lines = val[2].splitlines()
+        if len(lines) > TB_LINES:
+            lines = lines[:40] + [f"... {len(lines) - TB_LINES} lines left out ..."] + lines[40 - TB_LINES:]
+        parts.setdefault(val[0], []).append((val[1], "\n".join(lines)))
     return {node: "\n".join(f"{TB_RULE} {node} ({w}) {TB_RULE}\n{t}" for w, t in ps) for node, ps in parts.items()}
 
 
@@ -955,6 +967,11 @@ def print_tracebacks(text, nodes, tbs=None):
             print(f"{TB_PREFIX}traceback of {node}: not found in the TIP output (not printed by pytest, or cut)")
             continue
         lines = found[node].splitlines()
+        if node in tbs and found[node].startswith(TB_RULE):
+            print(f"{TB_PREFIX}traceback of {node}:")
+            for line in lines:
+                print(TB_PREFIX + line)
+            continue
         if len(found[node]) > 24000:
             lines = (found[node][:12000] + "\n... traceback middle cut ...\n" + found[node][-12000:]).splitlines()
         cut = len(lines) - TB_LINES
@@ -1048,9 +1065,10 @@ def build_base(root, dest):
         targets.append("pc")
     if not targets:
         return
+    jobs = os.environ.get("MJS_CPUS", "8")
     for goal in targets:
         print(f"mergetests: BASE make {goal}", flush=True)
-        result = subprocess.run(["make", goal], cwd=dest, stdin=subprocess.DEVNULL, text=True,
+        result = subprocess.run(["make", goal, f"JOBS={jobs}", f"PC_JOBS={jobs}"], cwd=dest, stdin=subprocess.DEVNULL, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1800)
         if result.returncode:
             raise RuntimeError(f"BASE make {goal} exit {result.returncode}: {result.stdout[-2000:]}")
@@ -1109,11 +1127,13 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
     notes = [i for i in tip_ids if not is_node(i)]
     tip_nodes = [i for i in tip_ids if is_node(i)]
     if notes:
+        print("mergetests: UNPROVED", *tip_nodes)
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in tip_ids))
         print(f"mergetests: FAILED (not comparable with BASE: {'; '.join(notes)}) " + " ".join(tip_ids))
         return 1
     if tip.get("capped"):
+        print("mergetests: UNPROVED", *tip_nodes)
         # m7-mergebase1fix1 (review P2 #1): the cap cut the TIP run off after a failure (the failing call itself, or a later call
         # with none of its own): what it did not run is unknown, so it FAILS as in strict mode, whatever BASE shares; no BASE run
         if a.failed:
