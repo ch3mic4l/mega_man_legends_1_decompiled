@@ -571,3 +571,209 @@ def test_a_log_without_gate_markers_is_recorded_whole_as_before(tree, mjs):
     code, out = record(tree, "jw")
     fields, body = cs.read_header((tree / ".team/m7-x-r1-make-check.txt").read_text())
     assert code == 0 and "gate section" not in fields and body.splitlines()[0] == "first", (fields, body)
+
+
+# --- m7-stepnames20a: a gate step under another name of a check is held to gate.py's own command ---------------------------------
+# gate_red_steps compared a step with gate.py's command only under the exact spelling `make check` (`make pc-check`, `make
+# hygiene`, `make mergetests-range`): a hand-made job whose step `check` ran `true` counted. The oracle side here is written out:
+# the four names, every spelling check_name folds into them, and gate.py's commands of the four (test_sn_the_written_commands_are
+# _gate_pys compares those with gate.steps).
+sys.path.insert(0, str(ROOT / "tools" / "mjs"))
+import gate  # noqa: E402
+import gateplan  # noqa: E402
+import shlex  # noqa: E402
+
+SN_TASK = "m7-x-r1"
+SN_JID = "261224-120000-cccccc"
+SN_REV = "3" * 40
+SN_BASE = "4" * 40
+SN_FOUR = ("make check", "make pc-check", "make hygiene", "make mergetests-range")
+# every other spelling of the four: each CHECK_ALIASES key that names one of them (test_sn_the_list_holds_every_alias proves
+# none is missing), the same with `make ` in front, case and whitespace, and the command forms check_name reads as the check
+SN_SPELLINGS = {
+    "make check": ["check", "make-check", "make make-check", "make  check", " check ", "Make Check", "CHECK", "MAKE-CHECK",
+                   "make check 2>&1", "make check -j4", "nice make check", "make\tcheck"],
+    "make pc-check": ["pc-check", "make-pc-check", "make make-pc-check", "Make PC-Check", "PC-CHECK", "tools/pc_check.py",
+                      "make pc-check 2>&1"],
+    "make hygiene": ["hygiene", "make-hygiene", "make make-hygiene", "Make Hygiene", "HYGIENE", "make hygiene -k"],
+    "make mergetests-range": ["mergetests", "mergetests-range", "make-mergetests-range", "make mergetests",
+                              "make make-mergetests-range", "Make Mergetests-Range", "MERGETESTS", "tools/orch/mergetests.py"],
+}
+SN_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
+           '| head -n 1200 || true; { grep -v -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" || true; } | tail -n 30; '
+           'exit $rc')
+SN_OWN = {"make check": ('f="${TMPDIR:-/tmp}/gate-make-check.log"; make check >"$f" 2>&1; rc=$?; grep -E "^make check: all [0-9]+ '
+                         'files" "$f"; tail -n 30 "$f" | grep -v -E "^make check: all [0-9]+ files"; exit $rc'),
+          "make pc-check": "make pc-check 2>&1 | tail -n 30", "make hygiene": "make hygiene 2>&1 | tail -n 30",
+          "make mergetests-range": f"MERGETESTS_CAP=2700 make mergetests-range BASE={SN_BASE} {SN_KEEP}"}
+# a tip gate's steps in gate.py's order (the forger's best case keeps them all)
+SN_STEPS = [("make check", SN_OWN["make check"]), ("make pc-check", SN_OWN["make pc-check"]),
+            ("make hygiene", SN_OWN["make hygiene"]), ("git diff --check", f"git diff --check {SN_BASE} {SN_REV}"),
+            ("claimslint", "echo claimslint"), ("branchclash", "echo branchclash"), ("pytest", "echo pytest"),
+            ("make mergetests-range", SN_OWN["make mergetests-range"])]
+
+
+def sn_job(checks, red=("branchclash",), kind="tip", rev=SN_REV, legacy=False):
+    """(job, log, plan line) of a one-job gate with CHECKS [(name, command)] as gate.py would submit it, its plan id rebuilt
+    for exactly these commands (a forger computes it the same way), a whole log, ended failed exit 1 by the RED steps."""
+    body = gate.script(checks, legacy=legacy)
+    head = gateplan.header(gateplan.plan_id(SN_TASK, kind, rev, [("single", body)]), SN_TASK, kind, rev, "single")
+    argv = ["./game/entry.sh", rev, "bash", "-c", "set -o pipefail\n" + gate.script(checks, head, legacy=legacy)]
+    job = {"id": SN_JID, "key": "K", "state": "failed", "exit": 1, "active": False, "argv": argv, "cmd": shlex.join(argv),
+           "cwd": "/w", "started": 1.0, "ended": 2.0}
+    out = [f"mjs-entry: rev={rev} cpus=4 uid=1000", head]
+    for name, _c in checks:
+        out += [f"gate: >>> {name}", "ok", f"gate: {name}: FAIL (exit 1)" if name in red else f"gate: {name}: PASS"]
+    out += [f"gate: {sum(n not in red for n, _c in checks)}/{len(checks)} passed", f"mjs-entry: exit=1 wall=5s rev={rev}"]
+    return job, "\n".join(out) + "\n", head
+
+
+def sn_renamed(old, new, cmd=None):
+    """SN_STEPS with step OLD named NEW (and running CMD when given)."""
+    return [(new if n == old else n, (cmd if cmd is not None else c) if n == old else c) for n, c in SN_STEPS]
+
+
+def test_sn_check_name_answers_each_of_the_four_with_itself():
+    """Brief item 1: the keys of gate_red_steps' dictionary have to be check_name's answer for them."""
+    assert [cs.check_name(n) for n in SN_FOUR] == list(SN_FOUR)
+
+
+def test_sn_the_list_holds_every_alias_of_the_four():
+    """Every CHECK_ALIASES key check_name folds into one of the four is in SN_SPELLINGS (a new alias fails here), and every
+    spelling listed is one check_name folds into its row (else the case would test nothing)."""
+    for key, value in cs.CHECK_ALIASES.items():
+        if value in SN_FOUR:
+            assert key in SN_SPELLINGS[value], (key, value)
+    for value, spellings in SN_SPELLINGS.items():
+        for s in spellings:
+            assert cs.check_name(s) == value, (s, value)
+
+
+def test_sn_the_written_commands_are_gate_pys(monkeypatch):
+    monkeypatch.setattr(gate, "has_mergeloss", lambda rev: True)
+    monkeypatch.setattr(gate, "has_guard", lambda rev: False)
+    got = dict(gate.steps("tip", SN_TASK, SN_BASE, SN_REV, ["tests/test_x.py"], [("mml1-2.0", "c" * 40)], []))
+    assert {n: got[n] for n in SN_FOUR} == SN_OWN
+
+
+def test_sn_the_forged_check_true_job_is_refused():
+    """The carried finding: gate.py's script, every step of a tip gate, but `make check` named `check` and running `true`; the
+    plan id rebuilt for it, a whole log, failed exit 1 only by branchclash. At 21408e9cde it counted (["branchclash"], None)."""
+    job, log, head = sn_job(sn_renamed("make check", "check", "true"))
+    assert "run check true" in job["argv"][4]
+    got, why = cs.gate_red_steps(job, log, SN_REV, head)
+    assert got is None and "its step(s) check do not run gate.py's command of that name" in why, (got, why)
+    # the control: the same job with gate.py's name and command counts
+    job, log, head = sn_job(SN_STEPS)
+    assert cs.gate_red_steps(job, log, SN_REV, head) == (["branchclash"], None)
+
+
+def test_sn_the_forged_job_end_to_end_through_the_record(tree, monkeypatch):
+    """`checksummary.py record --check 'make check' --mjs-job` of the forged job (the record finds the section `check`: one
+    name of make check): the record names no counted red step and fails closed with the refusal; gate.py's own job through
+    the same path counts."""
+    tip = git(tree, "rev-parse", "HEAD")
+    for steps, counted in ((sn_renamed("make check", "check", "true"), False), (SN_STEPS, True)):
+        job, log, _head = sn_job([(n, c.replace(SN_REV, tip)) for n, c in steps], rev=tip)
+        monkeypatch.setattr(cs, "mjs_job", lambda jid, job=job: job)
+        monkeypatch.setattr(cs, "mjs_out", lambda *a, log=log: log)
+        assert cs.main(["record", "--task", SN_TASK, "--check", "make check", "--mjs-job", SN_JID, "--tree", str(tree)]) == 1
+        p = cs.record_path(tree, SN_TASK, "make check")
+        o = cs.parse_output(p, p.read_text(), tree, None)
+        assert cs.passed(o) is False
+        if counted:
+            assert o["gate_red"] == ["branchclash"] and "red only by branchclash" in o["failed_closed"]
+        else:
+            assert o["gate_red"] == [] and "do not run gate.py's command of that name" in o["failed_closed"], o
+            assert "red only by" not in o["failed_closed"]
+
+
+@pytest.mark.parametrize("check,spelling", [(k, s) for k, ss in SN_SPELLINGS.items() for s in ss])
+def test_sn_every_other_spelling_is_held_to_gate_pys_command(check, spelling):
+    """Brief item 3: each spelling of each of the four, running `true`, is refused; running gate.py's command of that check
+    it is no forgery of the command (it reaches the script comparison: gate.py's script of these names counts)."""
+    job, log, head = sn_job(sn_renamed(check, spelling, "true"))
+    got, why = cs.gate_red_steps(job, log, SN_REV, head)
+    assert got is None and "do not run gate.py's command of that name" in why and spelling in why, (got, why)
+    job, log, head = sn_job(sn_renamed(check, spelling))
+    assert cs.gate_red_steps(job, log, SN_REV, head) == (["branchclash"], None)
+
+
+@pytest.mark.parametrize("check", SN_FOUR)
+@pytest.mark.parametrize("how", ["exact and alias", "two aliases", "alias first"])
+def test_sn_two_spellings_of_one_check_in_one_job_are_refused(check, how):
+    """Brief item 2: two steps whose names mean the same check, both running gate.py's command, are refused as a check named
+    twice, as two equal names are."""
+    a, b = SN_SPELLINGS[check][0], SN_SPELLINGS[check][1]
+    extra = {"exact and alias": (check, a), "two aliases": (a, b), "alias first": (a, check)}[how]
+    steps = [(n, c) for n, c in SN_STEPS if n != check]
+    steps = [(extra[0], SN_OWN[check]), *steps, (extra[1], SN_OWN[check])]
+    job, log, head = sn_job(steps)
+    got, why = cs.gate_red_steps(job, log, SN_REV, head)
+    assert got is None and "names a check twice" in why and check in why, (got, why)
+
+
+def test_sn_real_gate_py_jobs_of_each_kind_are_judged_as_before(monkeypatch):
+    """Brief item 3, last case: gate.py's own steps for tip and final gates (every step, an `--also` lint and a pytest
+    file, legacy script form too) still count; a commit gate is refused for its kind, as before (not as a forgery)."""
+    monkeypatch.setattr(gate, "has_mergeloss", lambda rev: True)
+    monkeypatch.setattr(gate, "has_guard", lambda rev: True)
+    monkeypatch.setattr(gate, "is_merge", lambda rev: True)
+    files = ["tests/test_x.py", "config/a.yaml", "tools/a.py", "src/pc/functest/a.c"]
+    also = ["tools/formlint.py --range A..B", "tools/formlint.py --unit x", ".venv/bin/python -m pytest tests/test_y.py"]
+    for kind in ("tip", "final"):
+        for legacy in (False, True):
+            steps = gate.steps(kind, SN_TASK, SN_BASE, SN_REV, files, [("mml1-2.0", "c" * 40), ("lane1", "d" * 40)],
+                               also)
+            names = [n for n, _c in steps]
+            assert set(SN_FOUR) <= set(names) and "branchclash" in names, names
+            job, log, head = sn_job(steps, legacy=legacy, kind=kind)
+            assert cs.gate_red_steps(job, log, SN_REV, head) == (["branchclash"], None), (kind, legacy)
+    steps = gate.steps("commit", SN_TASK, SN_BASE, SN_REV, files, [], ["tools/formlint.py --range A..B"])
+    job, log, head = sn_job(steps, red=("make check",), kind="commit")
+    got, why = cs.gate_red_steps(job, log, SN_REV, head)
+    assert got is None and "one-job tip or final gate" in why
+
+
+def test_sn_the_recorded_real_gates_are_judged_as_before():
+    """The four recorded MJS gates (tests/data/gatesteps_real.json): the two red only by an accepted step still count."""
+    import json  # noqa: PLC0415
+    real = json.loads((ROOT / "tests" / "data" / "gatesteps_real.json").read_text())
+    want = {"vkread": ["claimslint"], "distvk": ["branchclash"], "mergetests_red": None, "timeout": None}
+    for name, red in want.items():
+        r = real[name]
+        got, why = cs.gate_red_steps(r["job"], "\n".join(r["gate_lines"]) + "\n", r["job"]["argv"][1])
+        assert got == red and ("not gate.py's" not in (why or "")) and ("twice" not in (why or "")), (name, got, why)
+
+
+def test_sn_random_names_agree_with_an_independent_rule():
+    """Twin run, fixed seeds: a tip gate whose steps get random names (the four's spellings, other names, odd strings) and,
+    sometimes, `true` for a command. The oracle is written here: a job counts exactly when no spelling of one of the four
+    (SN_SPELLINGS, the four themselves) runs another command than gate.py's of that check and no two steps spell one check.
+    The first differing case is printed."""
+    import random  # noqa: PLC0415
+    spelled = {s: k for k, ss in SN_SPELLINGS.items() for s in ss} | {k: k for k in SN_FOUR}
+    others = ["lint", "formlint", "check-x", "pc check", "makecheck", "make checks", "hygiene2", "make pc-check-help",
+              "make 'check", "tools/x/check.py", "pytest (code)", "functest objects", "make expected", "git diff --check"]
+    seen = {True: 0, False: 0}
+    for seed in range(500):
+        rng = random.Random(seed)
+        steps, used = [], set()
+        for name, cmd in SN_STEPS:
+            if name == "branchclash" or rng.random() < 0.5:
+                new = name
+            else:
+                new = rng.choice([*spelled, *others])
+            if new in used:
+                new = name if name not in used else f"x{seed}-{len(steps)}"
+            used.add(new)
+            steps.append((new, "true" if rng.random() < 0.15 else (SN_OWN.get(spelled.get(new)) or cmd)))
+        if len({n for n, _c in steps}) != len(steps):
+            continue
+        kinds = [spelled[n] for n, _c in steps if n in spelled]
+        want = len(set(kinds)) == len(kinds) and all(c == SN_OWN[spelled[n]] for n, c in steps if n in spelled)
+        job, log, head = sn_job(steps)
+        got, why = cs.gate_red_steps(job, log, SN_REV, head)
+        assert (got == ["branchclash"]) == want, (seed, steps, got, why)
+        seen[want] += 1
+    assert seen[True] >= 50 and seen[False] >= 50, seen

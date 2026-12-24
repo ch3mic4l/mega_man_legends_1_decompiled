@@ -899,7 +899,20 @@ def gate_red_steps(job, log, rev, header=None):
     own = {"make check": re.escape(gate.MAKE_CHECK), "make pc-check": re.escape("make pc-check 2>&1 | tail -n 30"),
            "make hygiene": re.escape("make hygiene 2>&1 | tail -n 30"),
            "make mergetests-range": r"MERGETESTS_CAP=\d+ make mergetests-range BASE=[0-9a-f]{40} " + re.escape(gate.MERGETESTS_KEEP)}
-    other = [n for n, c in checks if n in own and not re.fullmatch(own[n], c)]
+    # m7-stepnames20a: a step is held to that command under every name check_name folds into one of the four (`check`,
+    # `make-check`, `Make Check`, `tools/pc_check.py`, ...: CHECK_ALIASES and the command forms), which are the names a record
+    # and the summary credit; check_name answers each key with the key itself. Two steps meaning one of them: refused as a
+    # check named twice. (Other names are not folded here: an `--also` step's name is its whole command, and two lint runs of
+    # one tool would fold to one name in a real gate.)
+    try:
+        held = [(n, check_name(n), c) for n, c in checks]
+    except ValueError as e:
+        return None, f"MJS job {jid}'s step names cannot be read ({e})"
+    held = [(n, k, c) for n, k, c in held if k in own]
+    if len({k for _n, k, _c in held}) != len(held):
+        return None, (f"MJS job {jid}'s command names a check twice (its steps "
+                      f"{', '.join(repr(n) for n, _k, _c in held)} mean {', '.join(sorted({k for _n, k, _c in held}))})")
+    other = [n for n, k, c in held if not re.fullmatch(own[k], c)]
     if other or any(gate.MOVES_RE.search(n + "\n" + c) for n, c in checks):
         return None, (f"MJS job {jid}'s command is not gate.py's: " + (f"its step(s) {', '.join(other)} do not run gate.py's "
                       "command of that name" if other else "a step moves the tree (git checkout/switch/reset/worktree)"))
