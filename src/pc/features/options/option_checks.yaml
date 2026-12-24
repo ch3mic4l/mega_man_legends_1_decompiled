@@ -58,6 +58,7 @@ options:
       again:
         from: cd:9+790
         test: tests/optionpairs_rows.py::saved_anywhere
+        with: [game.skip_cutscenes]
   controls.scheme:
     kind: changes play
     why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
@@ -143,6 +144,10 @@ options:
         from: cd:12+140
         test: tests/optionpairs_rows.py::scene_skipped
         with: [game.run_and_shoot, game.save_anywhere]
+      again:
+        from: cd:9+790
+        test: tests/optionpairs_rows.py::saved_after_scene
+        with: [game.save_anywhere]
       look:
         from: cd:12+140
         test: tests/optionpairs_rows.py::scene_skipped

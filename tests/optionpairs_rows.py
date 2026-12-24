@@ -105,6 +105,29 @@ def saved_anywhere(case):
     return out
 
 
+def times_and_seals():
+    """The bytes of a save's block that a longer way to the same place changes: the play time in its four places, and the sums over them. Each of the
+    game's sums starts from two rand() values (Save_image_seal)."""
+    spans = [(0x28, 0x10), (0x101, 8), (0x180, 4), (0x1F0C, 8)]     # the title's and the list's digits, the game's counter, 2.0's milliseconds
+    spans += [(4 * seed, 0x10) for _, seed, *_ in savesum_check.BLOCKS] + [(0x1EF0, 0x10), (0x1F14, 0x14)]
+    return {at + i for at, size in spans for i in range(size)}
+
+
+def saved_after_scene(case):
+    """Continue from a save made after the scene that was skipped: the scene's time is in it and nothing else is another one, so every pass is as without
+    the option but for the memory's hash, which holds the save's image. Without a save not even that."""
+    run, off = case.run, case.without
+    if run["files"] != off["files"]:
+        return [f"{run['files']} saves on the card, {off['files']} without the option"]
+    if "game.save_anywhere" not in case.row:
+        return op.every_pass(run, off)
+    a, b = (image(r["card_path"], SLOT) for r in (run, off))
+    wrong = [i for i in range(len(b)) if a[i] != b[i] and i not in times_and_seals()]
+    out = [f"the save holds 0x{i:X} {b[i]:02x} -> {a[i]:02x}" for i in wrong[:4]]
+    kept = [{"passes": [{**p, "ram": ""} for p in r["passes"]], "wav": r["wav"]} for r in (run, off)]
+    return out + op.every_pass(*kept)
+
+
 # --- the 2.0 controls -------------------------------------------------------------------------------------------------------------------------
 
 LOOKS = (590, 848)          # the passes of cd:14 in which the route `look` moves the mouse and the stick (config/pc_options_look.hands)

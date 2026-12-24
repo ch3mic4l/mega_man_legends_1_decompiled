@@ -1114,6 +1114,41 @@ def test_continue_from_that_save_is_at_the_entrance():
     assert case(want, want) == ["without the option the game is there too, so this route does not show it"]
 
 
+def test_a_save_after_a_skipped_scene_differs_in_its_time_only(tmp_path):
+    def held(name, change=(), sealed=True):
+        card = bytearray(card_of(tmp_path / name).read_bytes())
+        for at, value in dict(change).items():
+            card[0x4000 + at] ^= value
+        if sealed:
+            card[0x4000:0x4000 + savesum_check.IMAGE] = savesum_check.seal(bytes(card[0x4000:0x4000 + savesum_check.IMAGE]))
+        (tmp_path / name).write_bytes(card)
+        return tmp_path / name
+
+    def said(card, change=(), save=True, wav="w", files=3, n=3):
+        ends = []
+        for path, more, sound, count, passes in ((card, dict(change), wav, files, n), (held("off"), {}, "w", 3, 3)):
+            ends.append({"passes": [{**STATE, "ram": "1"}, *[{**STATE, **more}] * (passes - 1)], "card_path": path, "wav": sound, "files": count, "card": path.name})
+        case = Row(*ends)
+        case.row = {"game.skip_cutscenes": "on", **({"game.save_anywhere": "on"} if save else {})}
+        return rows.saved_after_scene(case)
+    times = {0x29: 1, 0x37: 1, 0x101: 1, 0x108: 1, 0x180: 1, 0x183: 1, 0x170: 1, 0x1F0C: 1, 0x1F13: 1, 0x1F14: 1, 0x1F27: 1}
+    good = held("on", times)
+    assert said(good) == [] and said(good, {"ram": "9"}) == []
+    for at in (0x27, 0x38, 0x100, 0x109, 0x17F + 5, 0x194, 0x1CC, 0x380, 0x1D40, 0x1EDF, 0x1F0B, 0x1F28):       # beside each span, and what a save is for
+        found = said(held("wrong", {**times, at: 1}))
+        assert len(found) == 1 and found[0].startswith(f"the save holds 0x{at:X} "), found
+    assert said(good, {"hp": "73"}) == ["pass 1: hp 80 -> 73"]
+    assert said(good, {"player": "0"})[0].startswith("pass 1: player")
+    assert said(good, wav="x") == ["the sound is another one"]
+    assert said(good, n=4) == ["4 passes, not 3"]
+    assert said(good, files=2) == ["2 saves on the card, 3 without the option"]
+    with pytest.raises(ValueError, match="sums are wrong"):
+        said(held("sum", {0x180: 1}, sealed=False))
+    # without a save not even the memory may be another one, nor the card
+    assert said(held("off2"), {"ram": "9"}, save=False)[0].startswith("pass 1: ram ")
+    assert said(held("off2"), save=False) == ["the memory card is another one"]
+
+
 # --- the tests of the controls, of Skip cutscene and of Mash through text, the same way ---------------------------------------------------------------
 
 HANDS = {"hands": "config/pc_options_look.hands"}
