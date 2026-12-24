@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-from pc import card_run, probe_link, release_check as release  # noqa: E402
+from pc import gpu_run, probe_link, release_check as release  # noqa: E402
 
 EQUAL = 'stage area win x y z yaw chapter pending_chapter hp items save request zenny music flagbits'.split()
 # 04/09 (card-road-stage10) is not here: its question comes back after each of the first three choices, so watching it does not end either
@@ -112,14 +112,14 @@ def launch(cmd, env, options):
     renderer = getattr(options, 'renderer', None)
     if renderer:
         cmd = [*cmd, '--renderer', renderer]
-    p = subprocess.run(cmd, cwd=ROOT, env=card_run.child_env(env, cmd), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout,
+    p = subprocess.run(cmd, cwd=ROOT, env=gpu_run.child_env(env, cmd), stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=options.timeout,
                        text=True, errors='replace')
     text = p.stdout + '\n' + p.stderr
     if renderer == 'vulkan' and p.returncode == 0:
         ends = re.findall(r'^gpu_select: renderer=(\S+) .*fallbacks=(\d+)$', text, re.M)
         if ends != [('vulkan', '0')] or 'using the standard renderer' in text:
             return p, f'not drawn and shown by the Vulkan renderer to the end: {ends}'
-    return p, card_run.check_run(text, cmd, f'skip_compare {env.get("SKIP_TRIAL", "")}') if p.returncode == 0 else None
+    return p, gpu_run.check_run(text, cmd, f'skip_compare {env.get("SKIP_TRIAL", "")}') if p.returncode == 0 else None
 
 
 def keep(path):
@@ -485,6 +485,11 @@ def main(argv=None):
         ap.error('--scene with @N needs --unseen, --times or --endings')
     if a.lens and not a.unseen:
         ap.error('--lens needs --unseen')
+    if a.unseen or a.times or a.endings:        # they start their windowed runs by themselves, some of them made to leave the renderer
+        if a.renderer:
+            ap.error('--unseen, --times and --endings choose their renderers themselves: no --renderer')
+        if gpu_run.CARD in os.environ:
+            ap.error('--unseen, --times and --endings do not run on the card: nothing would check their devices')
     if a.renderer:
         os.environ['MML_VK'] = '1'      # link() configures and builds pc_game itself: without this, one that has no Vulkan renderer
     link()

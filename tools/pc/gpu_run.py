@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A test command on the real graphics card, inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, "GPU jobs"; m7-gpujobs20a).
 
-    .venv/bin/python tools/pc/card_run.py [--selftest] [--window-manager] [-- CMD ARG ...]
+    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager] [-- CMD ARG ...]
 
 It starts a hidden screen (Xvfb: a real X11 window and swapchain, so the shipped presenter is what runs),
 names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (game_run.run, skip_compare.py) is judged by the game's
@@ -16,7 +16,7 @@ that was started with `--renderer vulkan` or `shadow` (or `--option graphics.ren
 `--selftest` (needs pc_game, the disc and `vk_sdk.py swdriver`): one good run and two planted ones that must be refused: the window
 on llvmpipe, and a window without a Vulkan surface (the standard renderer).
 
-Last line `card-run: PASS|FAIL|NO RESULT ...`. Exit status: 0 pass, CMD's own when it failed, 1 a run was not on the card or none was judged,
+Last line `gpu-run: PASS|FAIL|NO RESULT ...`. Exit status: 0 pass, CMD's own when it failed, 1 a run was not on the card or none was judged,
 2 set-up, 75 the job was stopped (the user may switch the card off at any time): no result, neither good nor bad."""
 import argparse
 import contextlib
@@ -96,7 +96,7 @@ def judge(text, args, card):
 
 
 def note(what, problems, env=os.environ, game=False):
-    """One line of the ledger card_run.py's verdict is made from; `game`: a run of the game, which Starts counts too."""
+    """One line of the ledger gpu_run.py's verdict is made from; `game`: a run of the game, which Starts counts too."""
     with open(env[LEDGER], "a") as f:
         f.write(json.dumps({"run": what, "problems": problems, "game": game}) + "\n")
 
@@ -105,7 +105,7 @@ def check_run(text, args, what, env=os.environ):
     """For a tool that has just run the game: None when all is well (or this is no card run), else the reason the run does not count."""
     if CARD not in env:
         if env.get("MJS_GPU") == "1" and asks_vulkan(args):
-            return "a run on the Vulkan renderer in a --gpu job outside tools/pc/card_run.py: nothing checks its devices"
+            return "a run on the Vulkan renderer in a --gpu job outside tools/pc/gpu_run.py: nothing checks its devices"
         return None
     problems = judge(text, args, env[CARD])
     if problems is None:
@@ -246,7 +246,7 @@ class Memory(threading.Thread):
 class Starts(threading.Thread):
     """The programs of `build` that were started with the Vulkan renderer, looked for in /proc ten times a second: the judged runs are
     known from the tools' own notes, so a run nobody noted is found only here. A run lasts seconds; one that ends within a tenth of a
-    second has drawn nothing. Two kinds are no run of ours: a process that names another card_run.py's ledger (that one counts it; one
+    second has drawn nothing. Two kinds are no run of ours: a process that names another gpu_run.py's ledger (that one counts it; one
     that names none is everybody's), and the copy the game forks of itself to try the window (video.c, probe_video): same program, same
     arguments as its parent."""
 
@@ -290,17 +290,17 @@ def verdict(ledger, rc, started=()):
         bad = [r for r in rows if r["problems"]]
         games = sum(bool(r["game"]) for r in rows)
     except (OSError, ValueError, KeyError, TypeError) as e:
-        return 1, f"card-run: FAIL the ledger of the runs cannot be read: {e}"
+        return 1, f"gpu-run: FAIL the ledger of the runs cannot be read: {e}"
     said = f"{len(rows)} runs judged, {len(bad)} not on the card"
     if bad:
         said += f" (the first: {bad[0]['run']}: {'; '.join(bad[0]['problems'])[:300]})"
     if len(started) > games:
         said += f"; {len(started)} runs on the Vulkan renderer were started and {games} judged, so {len(started) - games} may have been drawn anywhere"
     if rc != 0:
-        return (rc if 0 < rc < 256 else 1), f"card-run: FAIL the command ended with status {rc}; {said}"
+        return (rc if 0 < rc < 256 else 1), f"gpu-run: FAIL the command ended with status {rc}; {said}"
     if bad or not rows or len(started) > games:
-        return 1, f"card-run: FAIL {said}"
-    return 0, f"card-run: PASS {said}"
+        return 1, f"gpu-run: FAIL {said}"
+    return 0, f"gpu-run: PASS {said}"
 
 
 def selftest(env, folder):
@@ -323,7 +323,7 @@ def selftest(env, folder):
             os.environ.update(env if plant is None else {**env, PLANT: plant})
             ok, msg = game_run.run(ROOT / "build/pc/pc_game", 60, out / f"selftest-{plant or 'good'}.log", args)
             right = ok if plant is None else not ok and "not on the card" in msg and must in msg
-            print(f"card-run: selftest {plant or 'good run'}: {'as expected' if right else 'WRONG'}: {msg[:400]}", flush=True)
+            print(f"gpu-run: selftest {plant or 'good run'}: {'as expected' if right else 'WRONG'}: {msg[:400]}", flush=True)
             if not right:
                 print((out / f"selftest-{plant or 'good'}.log").read_text(errors="replace")[-1500:], flush=True)
                 problems.append(f"selftest {plant or 'good run'}")
@@ -352,7 +352,7 @@ def main(argv=None):
     if not command and not a.selftest:
         ap.error("no command after --")
     if os.environ.get("MJS_GPU") != "1":
-        print("card-run: error: only inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, \"GPU jobs\")", file=sys.stderr)
+        print("gpu-run: error: only inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, \"GPU jobs\")", file=sys.stderr)
         return 2
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
         signal.signal(s, stop)
@@ -367,16 +367,16 @@ def main(argv=None):
             (folder / "ledger").touch()
             with hidden_screen(folder) as (screen, xvfb), \
                     window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager:
-                print(f"card-run: {card}, driver {query('driver_version')}, hidden screen up", flush=True)
+                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen up", flush=True)
                 env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, "XDG_RUNTIME_DIR": tmp,
                        "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
                 env.pop("MML_VK_DEVICE", None)      # the driver file names the card already; a step pinned to the CPU driver must still start
                 wrong = selftest(env, folder) if a.selftest else []
                 if wrong:
-                    print(f"card-run: FAIL {', '.join(wrong)}")
+                    print(f"gpu-run: FAIL {', '.join(wrong)}")
                     return 1
                 if not command:
-                    print("card-run: PASS selftest")
+                    print("gpu-run: PASS selftest")
                     return 0
                 memory, starts, began = Memory(), Starts(folder / "ledger"), time.monotonic()
                 memory.start()
@@ -386,12 +386,12 @@ def main(argv=None):
                 for t in (memory, starts):
                     t.stop.set()
                     t.join(40)
-                print(f"card-run: {time.monotonic() - began:.0f} s, card memory {memory.line()}")
+                print(f"gpu-run: {time.monotonic() - began:.0f} s, card memory {memory.line()}")
                 if xvfb.poll() is not None:
-                    print(f"card-run: FAIL the hidden screen ended (status {xvfb.returncode})")
+                    print(f"gpu-run: FAIL the hidden screen ended (status {xvfb.returncode})")
                     return 1
                 if manager is not None and manager.poll() is not None:
-                    print(f"card-run: FAIL the window manager ended (status {manager.returncode})")
+                    print(f"gpu-run: FAIL the window manager ended (status {manager.returncode})")
                     return 1
                 code, line = verdict(folder / "ledger", rc, list(starts.seen.values()))
                 print(line)
@@ -399,10 +399,10 @@ def main(argv=None):
     except Stopped as e:
         if proc is not None and proc.poll() is None:
             proc.terminate()
-        print(f"card-run: NO RESULT (stopped by {e}): neither a pass nor a failure", flush=True)
+        print(f"gpu-run: NO RESULT (stopped by {e}): neither a pass nor a failure", flush=True)
         return STOPPED
     except (CardError, OSError, subprocess.SubprocessError) as e:
-        print(f"card-run: error: {e}", file=sys.stderr)
+        print(f"gpu-run: error: {e}", file=sys.stderr)
         return 2
 
 

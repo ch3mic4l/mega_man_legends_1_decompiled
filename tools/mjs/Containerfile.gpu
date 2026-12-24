@@ -1,6 +1,6 @@
-# The image of a `tools/mjs/run.py --gpu` job: the job image (tools/mjs/Containerfile) and a hidden screen for the game's window
-# (tools/pc/card_run.py; openbox is the window manager its full-screen tests need; docs/mjs.md, "GPU jobs"). A layer of its own, so that no other job's image tag changes. The card's
-# driver comes from the host. BASE is `run.py --image-tag`.
+# The image of a `tools/mjs/run.py --gpu` job (docs/mjs.md, "GPU jobs"): the job image (tools/mjs/Containerfile) and a hidden screen for the
+# game's window, with openbox as the window manager its full-screen tests need. A layer of its own, so that no other job's image tag changes.
+# The card's driver comes from the host. BASE is `run.py --image-tag`.
 ARG BASE
 FROM ${BASE}
 RUN apt-get update -qq && apt-get install -y --no-install-recommends xvfb openbox libvulkan1 libx11-xcb1 && rm -rf /var/lib/apt/lists/*

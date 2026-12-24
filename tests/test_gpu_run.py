@@ -1,5 +1,5 @@
-"""tools/pc/card_run.py: which runs of the game count as drawn and shown on the graphics card (made-up logs and programs; the runs
-themselves need a card: `card_run.py --selftest` in a --gpu job)."""
+"""tools/pc/gpu_run.py: which runs of the game count as drawn and shown on the graphics card (made-up logs and programs; the runs
+themselves need a card: `gpu_run.py --selftest` in a --gpu job)."""
 import json
 import os
 import random
@@ -11,7 +11,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
-import card_run as cr  # noqa: E402
+import gpu_run as cr  # noqa: E402
 import game_run  # noqa: E402
 
 CARD = "NVIDIA GeForce RTX 5080"
@@ -118,7 +118,7 @@ def test_a_gpu_job_without_the_wrapper_is_refused(tmp_path, monkeypatch):
     monkeypatch.setenv("MJS_GPU", "1")
     exe = program(tmp_path, log(draws=CPU, ends=CPU, window=False))
     ok, msg = game_run.run(exe, 10, tmp_path / "log", HEADLESS)
-    assert not ok and "outside tools/pc/card_run.py" in msg
+    assert not ok and "outside tools/pc/gpu_run.py" in msg
     monkeypatch.delenv("MJS_GPU")       # and an ordinary job is left alone
     assert game_run.run(exe, 10, tmp_path / "log", HEADLESS)[0]
 
@@ -166,7 +166,7 @@ def test_the_verdict(tmp_path):
     good = json.dumps({"run": "a", "problems": [], "game": True})
     bad = json.dumps({"run": "b", "problems": ["shows on llvmpipe"], "game": True})
     ledger.write_text(good + "\n")
-    assert cr.verdict(ledger, 0) == (0, "card-run: PASS 1 runs judged, 0 not on the card")
+    assert cr.verdict(ledger, 0) == (0, "gpu-run: PASS 1 runs judged, 0 not on the card")
     assert cr.verdict(ledger, 7)[0] == 7 and cr.verdict(ledger, -11)[0] == 1
     ledger.write_text(good + "\n" + bad + "\n")     # a tool that swallowed the refusal still fails
     assert cr.verdict(ledger, 0)[0] == 1 and "shows on llvmpipe" in cr.verdict(ledger, 0)[1]
@@ -181,7 +181,7 @@ def test_the_verdict(tmp_path):
 
 def test_a_run_nobody_judged_is_seen(tmp_path):
     """The planted fault: a tool that starts the game by itself inside a card run. Not counted are the original renderer, a program from
-    elsewhere, a run of the card_run.py beside this one and the game's own forked copy; counted are their nearest cases: a run that
+    elsewhere, a run of the gpu_run.py beside this one and the game's own forked copy; counted are their nearest cases: a run that
     names no ledger, and a game started by a game with other arguments."""
     import shutil
     import time
@@ -248,6 +248,35 @@ def test_skip_compare_builds_the_renderer_it_is_asked_for(monkeypatch, args, bui
     assert seen == [build]
 
 
+@pytest.mark.parametrize("mode", ["--unseen", "--times", "--endings"])
+def test_skip_compares_own_window_runs_are_refused(monkeypatch, capsys, mode):
+    """On the card, and with --renderer; without either they begin."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    from pc import skip_compare
+
+    def link():
+        raise InterruptedError
+    monkeypatch.setattr(skip_compare, "link", link)
+    monkeypatch.setenv("MML_VK", "1")
+    monkeypatch.delenv(cr.CARD, raising=False)
+    with pytest.raises(InterruptedError):
+        skip_compare.main([mode])
+    with pytest.raises(SystemExit):
+        skip_compare.main([mode, "--renderer", "vulkan"])
+    assert "no --renderer" in capsys.readouterr().err
+    monkeypatch.setenv(cr.CARD, CARD)
+    with pytest.raises(SystemExit):
+        skip_compare.main([mode])
+    assert "do not run on the card" in capsys.readouterr().err
+
+
+def test_no_tool_has_the_name_of_a_windows_tool():
+    """tests/test_run_remote.py imports the Windows tools by name with both folders in sys.path: this tool was card_run.py first, and was
+    imported instead of tools/pc/win/card_run.py (MJS 261224-070654-10de25)."""
+    here, there = ({p.stem for p in (ROOT / "tools/pc" / d).glob("*.py")} for d in (".", "win"))
+    assert "gpu_run" in here and "card_run" in there and not here & there
+
+
 def test_outside_a_gpu_job():
     env = {k: v for k, v in os.environ.items() if k != "MJS_GPU"}
     p = subprocess.run([sys.executable, cr.__file__, "--", "true"], capture_output=True, text=True, env=env)
@@ -268,7 +297,7 @@ def job(tmp_path, monkeypatch):
     (tmp_path / "icd.json").touch()
     monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
     monkeypatch.setenv("MJS_GPU", "1")
-    code = "import sys; sys.path.insert(0, sys.argv.pop(1)); import card_run as c; c.ICDS = (sys.argv.pop(1),); sys.exit(c.main())"
+    code = "import sys; sys.path.insert(0, sys.argv.pop(1)); import gpu_run as c; c.ICDS = (sys.argv.pop(1),); sys.exit(c.main())"
 
     def start(*command, options=()):
         return subprocess.Popen([sys.executable, "-c", code, str(ROOT / "tools/pc"), str(tmp_path / "icd.json"), *options, "--", *command],
@@ -277,16 +306,16 @@ def job(tmp_path, monkeypatch):
 
 
 def runs(device):
-    return ("import sys; sys.path.insert(0, %r); import card_run as c\ntry: c.check_device(%r, 'x')\nexcept c.CardError: pass"
+    return ("import sys; sys.path.insert(0, %r); import gpu_run as c\ntry: c.check_device(%r, 'x')\nexcept c.CardError: pass"
             % (str(ROOT / "tools/pc"), device))
 
 
 @pytest.mark.parametrize("command, code, says", [
-    ([sys.executable, "-c", runs(CARD)], 0, "card-run: PASS 1 runs judged"),
-    ([sys.executable, "-c", runs(CPU)], 1, "card-run: FAIL 1 runs judged, 1 not on the card"),
-    (["true"], 1, "card-run: FAIL 0 runs judged"),
+    ([sys.executable, "-c", runs(CARD)], 0, "gpu-run: PASS 1 runs judged"),
+    ([sys.executable, "-c", runs(CPU)], 1, "gpu-run: FAIL 1 runs judged, 1 not on the card"),
+    (["true"], 1, "gpu-run: FAIL 0 runs judged"),
     (["sh", "-c", "exit 3"], 3, "ended with status 3"),
-    (["no-such-program"], 2, "card-run: error"),
+    (["no-such-program"], 2, "gpu-run: error"),
 ])
 def test_the_whole_program(job, command, code, says):
     p = job(*command)
@@ -307,7 +336,7 @@ def test_a_broken_screen(job, tmp_path, screen, says):
 
 
 @pytest.mark.parametrize("manager, code, says", [
-    ('eval "$3"; exec sleep 60', 0, "card-run: PASS 1 runs judged"),        # --sm-disable --startup CMD
+    ('eval "$3"; exec sleep 60', 0, "gpu-run: PASS 1 runs judged"),        # --sm-disable --startup CMD
     ("echo no screen; exit 1", 2, "no window manager: no screen"),
     ('eval "$3"; sleep 1', 1, "FAIL the window manager ended"),
 ])

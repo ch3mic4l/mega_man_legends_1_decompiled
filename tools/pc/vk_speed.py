@@ -10,7 +10,7 @@ from statistics import median
 from tempfile import TemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import card_run  # noqa: E402
+import gpu_run  # noqa: E402
 
 names = "title stage street talk items parts options map shop".split()
 keys = [(name, n) for n in range(1, 9) for name in names]
@@ -134,7 +134,7 @@ def main():
             f"others peak {max(loads):.6f} CPUs")
     figures = 0
     print("V14 device", device)
-    card_run.check_device(device, "vk_speed")
+    gpu_run.check_device(device, "vk_speed")
     print("V14 counts: passes pipelines sets barriers copies pixels blits submits waits reads bytes")
     print("V14 ms/pass: metric base_median/spread tip_median/spread tip-base")
     for key in keys:
