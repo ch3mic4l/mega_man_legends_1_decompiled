@@ -1538,10 +1538,10 @@ NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long 
 
 @pytest.mark.skipif(not os.environ.get(REAL), reason="the real game, minutes a case: `make pc-options-test PLANTED=1` runs it (an MJS job, --game-data), not the merge check")
 @pytest.mark.parametrize("mutant,routes,rows,wrong,says", [
-    ("memory", ["start"], ["graphics.fix_flicker=on"], ["graphics.fix_flicker=on"], ["not as without its drawing options: pass 1200: ", "ram "]),
+    ("memory", ["ruin"], ["graphics.fix_flicker=on"], ["graphics.fix_flicker=on"], ["not as without its drawing options: pass 1200: ", "ram "]),
     (NOWHERE, ["door", "look"], ["controls.crosshair_size=10,controls.scheme=2.0"], [],
      ["door: controls.crosshair_size=10 has to be seen here from cd:11+90 on (`seen` in the checks file: planted): no picture is another one than with controls.scheme=2.0"]),
-    ("", ["look"], ["controls.crosshair_size=10,controls.scheme=2.0", "graphics.fix_flicker=on"], None, ["optionpairs: PASS: 2 rows over 1 routes, 0 failed"]),
+    ("", ["look", "ruin"], ["controls.crosshair_size=10,controls.scheme=2.0", "graphics.fix_flicker=on"], None, ["optionpairs: PASS: 2 rows over 2 routes, 0 failed"]),
     ("alone", ["start"], ["game.play_timer=on"], ["game.play_timer=on"], ["pass 1200: ram"]),
     ("together", ["start"], ["game.play_timer=on", "controls.button_pictures=ybax", "game.play_timer=on,controls.button_pictures=ybax,game.fast_loading=on"], [],
      ["shortest set that fails: controls.button_pictures=ybax game.play_timer=on\n"]),
@@ -1550,7 +1550,7 @@ NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long 
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
-    rows with nothing planted pass. `wrong`: the rows of one option that fail; None: no row fails."""
+    rows with nothing planted pass (on `look`, where the mouse aims, and `ruin`, the route on which Fix flicker changes a picture). `wrong`: the rows of one option that fail; None: no row fails."""
     assert (ROOT / "build/pc/pc_game").is_file() and (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(), "asked for, and there is no program or no disc image"
     subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)      # not an old one
     how = ["--mutant", mutant] if mutant and mutant != NOWHERE else []

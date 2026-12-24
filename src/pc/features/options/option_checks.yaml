@@ -153,7 +153,8 @@ options:
     kind: draws only
     why: on, the renderer no longer wraps a corner that lies below the screen after it adds the drawing offset (gpu_soft_set_offset_wrap, set by
       src/pc/features/fix_flicker/fix_flicker.c), so a shape torn across the picture is gone. It changes pixels of the display buffers in video memory
-      and nothing else; the game never reads video memory back (docs/design-2.0/renderer.md), it only draws from it
+      and nothing else; the game never reads video memory back (docs/design-2.0/renderer.md), it only draws from it. Of the test's routes only
+      `ruin` has such a shape (measured 2026-12-23: its pictures are other ones from cd:28+668 on, after GAME OVER), so its memory is checked there
   graphics.scaling:
     kind: draws only
     why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
