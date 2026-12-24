@@ -1,6 +1,8 @@
 """The options pages' model and drawing (src/pc/features/options/options_menu.c; docs/pc-options-pages.md): tests/pc_options_menu.c
 runs them over the real option table, built as shipped and with every feature in the build. No disc and no built game needed."""
+import re
 import subprocess
+import textwrap
 
 import pytest
 
@@ -122,6 +124,26 @@ def test_a_greyed_row_says_why(programs):
         assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
 
 
+LINE_CHARS = 34     # "Draws the scene larger and shrinks" fills a line of the help window in the game's own font (a page of the game, m7-smoothtip20a)
+
+
+UPSCALER = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."     # narrow letters: read on the game's page
+
+
+def lines_of(text):
+    """The lines draw_help makes of a text at LINE_CHARS letters a line (the made-up font here is narrower than the game's)."""
+    return textwrap.wrap(text, LINE_CHARS, break_long_words=False, break_on_hyphens=False)
+
+
+def test_every_help_text_fits_its_two_lines():
+    """The window has two lines and draw_help leaves out what is past them: the last word of Smooth edges' text was once lost."""
+    texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c") for t in
+             re.findall(r'(?:\.help = |, |[?:] |return )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
+    assert len(texts) >= 14 and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
+    assert [t for t in texts if len(lines_of(t)) > 2] == [UPSCALER]
+    assert len(lines_of("Draws the scene larger and shrinks it. Up to 4 times the original resolution.")) == 3     # what the game cut
+
+
 def smooth_page(programs, *steps, build="all"):
     """(help text, brightness of the word On) with the cursor on Smooth edges."""
     there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.smooth_edges")]
@@ -133,7 +155,7 @@ def smooth_page(programs, *steps, build="all"):
 @pytest.mark.parametrize("scale", range(1, 9))
 def test_smooth_edges_says_what_it_does_at_every_scale(programs, scale):
     high = [f"scale:{scale}", "set:graphics.renderer=high"]
-    offer = "Draws the scene larger and shrinks it. Up to 4 times the original resolution."
+    offer = "Draws the scene larger and shrinks it. Up to 4 times the size."
     assert smooth_page(programs, *high) == (offer, "128")
     said, on = smooth_page(programs, *high, "set:graphics.smooth_edges=on")
     assert said == (offer if scale <= 4 else "Only up to 4 times the original resolution")
