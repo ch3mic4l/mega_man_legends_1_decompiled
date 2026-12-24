@@ -1156,7 +1156,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | tip-guard | m7-tipguard20afix1 r1: tools/orch/tipguard.py, tools/orch/tippick.py, tools/orch_automerge.py, tests/test_orch_tipguard.py, tests/test_orch_automerge.py, tests/test_orch_mjs.py, docs/commands/orch.md, docs/claims.md; local test: lane tip (orchestrator) | released |
 | pin-ref | m7-pinref20a r1: tools/mjs/run.py, tests/test_mjs_contract.py, tests/test_mjs_submit.py, docs/mjs.md, docs/claims.md (own row) | released |
 | scale-tip | m7-scaletip20afix1 r1: m7-scaletip20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/present.c, src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk_share.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/design-2.0/scale-play.md, docs/commands/pc.md, `Makefile` | released |
-| dist-vk | m7-distvk20a r1: `Makefile` dist targets, tools/pc/dist.py, tools/pc/try_dist.py, src/pc/game/pc_main.c version output, tests/test_pc_dist.py, tests/test_pc_try_dist.py, docs/commands/release.md, docs/pc-windows.md shared M11, docs/legal.md; tests/test_version20.py | live |
+| dist-vk | m7-distvk20a r1: `Makefile` dist targets, tools/pc/dist.py, tools/pc/try_dist.py, src/pc/game/pc_main.c version output, tests/test_pc_dist.py, tests/test_pc_try_dist.py, docs/commands/release.md, docs/pc-windows.md shared M11, docs/legal.md; tests/test_version20.py; config/pc_version.yaml renderer launch text | live |
 
 ## Coordination point: `game_80037534.c`
 
