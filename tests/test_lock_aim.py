@@ -1,0 +1,98 @@
+"""The judge of tools/pc/lock_aim.py on logs made up here: what it must accept, and each fault it must refuse. Needs neither the game nor the disc."""
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import lock_aim as lock
+
+
+def row(n, **change):
+    p = dict.fromkeys(lock.FIELDS, 0) | dict(n=n, main=3, kind=1, on=1, yaw=700, cyaw=700) | change
+    return "P " + " ".join(str(p[k]) for k in lock.FIELDS)
+
+
+def log(change=None):
+    """By hand: he looks to 30, a lock takes the shots to 40 and 90 while he moves his own by 5, then it ends in the stance and he walks."""
+    passes = [["H 30", "S 30", row(0, cpitch=30)], ["H 0", "A 1 40", "S 40", row(1, cpitch=40, g108=40, target=9)],
+              ["H 5", "A 1 90", "S 90", row(2, cpitch=90, g108=90, target=9)], ["H 0", "A 0 35", "S 35", row(3, cpitch=35, g108=35)],
+              ["H 0", "S 35", row(4, cpitch=35)]]
+    if change:
+        change(passes)
+    return "\n".join(x for p in passes for x in p) + "\n"
+
+
+def judged(change=None):
+    return lock.judge(lock.read(log(change)))
+
+
+def test_a_right_run_is_accepted():
+    out = judged()
+    assert [(p["own"], p["locked"], p["shots"]) for p in out] == [(30, False, [30]), (30, True, [40]), (35, True, [90]), (35, False, [35]), (35, False, [35])]
+
+
+@pytest.mark.parametrize("at, i, line, says", [
+    (4, 1, "S 90", "a shot has 90, the definition says 35"),                    # the pitch stays where the lock put it
+    (4, 1, "S 30", "a shot has 30, the definition says 35"),                    # the look during the lock is lost
+    (2, 2, "S 35", "a shot has 35, the definition says 90"),                    # the lock does not reach the shots
+    (3, 1, "A 0 90", "the stance has 90, the definition says 35"),              # the target is gone, the stance keeps its pitch
+    (2, 3, row(2, cpitch=35, target=9), "the crosshair has 35, the definition says 90"),
+    (4, 2, row(4, cpitch=35, cyaw=690), "the crosshair's heading has 690, the definition says 700")])
+def test_a_wrong_pitch_is_refused(at, i, line, says):
+    def change(passes):
+        passes[at][i] = line
+    with pytest.raises(ValueError, match=says):
+        judged(change)
+
+
+def test_a_lock_ends_with_a_pass_that_does_not_read_the_pad():
+    """A scene in the hold: the shot of the pass right after is still the lock's, the next is his own."""
+    def scene(shot):
+        def change(passes):
+            passes[3:] = [["S 90", row(3)], [f"S {shot}", row(4)]]
+        return change
+    judged(scene(35))
+    with pytest.raises(ValueError, match="the definition says 35"):
+        judged(scene(90))
+
+
+def test_the_pitch_has_the_games_limits_and_starts_at_nought_at_a_spawn_point():
+    def change(passes):
+        passes[:] = [["H 600", "S 512", row(0, cpitch=512)], ["H -10", "S 502", row(1, cpitch=502)], ["Z", "H 0", "S 0", row(2)]]
+    assert [p["own"] for p in judged(change)] == [512, 502, 0]
+
+
+@pytest.mark.parametrize("spoil, says", [
+    (lambda t: t.replace("A 1 40", "A 1"), "unparsed"), (lambda t: t.replace("S 40", "Q 40"), "unparsed"), (lambda t: t[:-1], "ends inside a line"),
+    (lambda t: "\n".join(x for x in t.split("\n") if not x.startswith("P 2 ")), "missing passes"), (lambda t: "S 1\n", "no pass"),
+    (lambda t: t.replace("S 40", "S 4x"), "invalid literal")])
+def test_a_damaged_log_is_refused(spoil, says):
+    with pytest.raises(ValueError, match=says):
+        lock.read(spoil(log()))
+
+
+def passes(locks, own=35, **change):
+    return [dict(n=n, own=own, locked=n in locks, read=True, on=1, shots=[own if n not in locks else 90], cpitch=own if n not in locks else 90) | change for n in range(300)]
+
+
+def test_twins():
+    lock.twins("x", passes(range(50)), passes(()))
+    for a, b, says in [(passes(range(50), own=90), passes(()), "own 90 with the button, 35 without"), (passes(range(50)), passes(range(1)), "without the button locked on"),
+                       (passes(range(3)), passes(()), "prove nothing"), (passes(range(50)), passes(())[:-1], "300 against 299"),
+                       (passes(range(50))[:-1] + [passes(())[-1] | {"cpitch": 90}], passes(()), r"pitches \[35, 90\]")]:
+        with pytest.raises(ValueError, match=says):
+            lock.twins("x", a, b)
+
+
+def test_the_twin_script_differs_in_the_button_alone():
+    a, b = (lock.dice(5, on).split() for on in (True, False))
+    assert len(a) == len(b) and {(x, y) for x, y in zip(a, b) if x != y} == {("*l2:1", "*l2:0")}
+
+
+def test_a_flight_and_its_miss():
+    """By hand: 100 units a pass level along -z, past a target 30 below the way."""
+    text = "\n".join(f"T 2 129 1 0 0 {-100 * n} 0 0 -25600\n{row(n, target=5, ty=30, tz=-250)}" for n in range(5)) + "\n" + row(5) + "\n"
+    shot, = lock.flights(lock.read(text))
+    assert shot["pitch"] == 0 and shot["way"][-1] == (0, 0, -400) and lock.miss(shot, shot["foe"]) == 30

@@ -124,7 +124,8 @@ static void before_pass(void) {
 static void after_pass(void) {
 }
 
-/* 1: `word` was one of the words above, or *right:1 / *right:0 (the right mouse button), *scheme:N, and is done. */
+/* 1: `word` was one of the words above, or *right:N (the right mouse button), *l2:N, *r2:N (the pad's triggers, whatever its other buttons do),
+ * *focus:N, *scheme:N, and is done. */
 static int extra(const char *word, int first) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int n, f, r, d;
@@ -161,6 +162,17 @@ static int extra(const char *word, int first) {
         e.type = n ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
         e.button.button = SDL_BUTTON_RIGHT;
         e.button.down = n != 0;
+        if (!SDL_PushEvent(&e)) exit(9);
+        return 1;
+    }
+    if (sscanf(word, "*l2:%d", &n) == 1 || sscanf(word, "*r2:%d", &n) == 1) {
+        if (pad == NULL) exit(8);
+        pad_key(word[1] == 'l' ? SDL_SCANCODE_1 : SDL_SCANCODE_2, n != 0);
+        return 1;
+    }
+    if (sscanf(word, "*focus:%d", &n) == 1) {
+        memset(&e, 0, sizeof(e));
+        e.type = n ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
         if (!SDL_PushEvent(&e)) exit(9);
         return 1;
     }

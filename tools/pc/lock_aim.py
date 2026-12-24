@@ -2,7 +2,8 @@
 
     lock_aim.py CASE...          plays the cases and judges them; `all` is every case
     lock_aim.py --survey CASE... the same runs, their table only: nothing is judged (how the fault was reproduced)
-    lock_aim.py --fault NAME...  breaks the program on purpose (the checkout's source): passes when the check goes red
+    lock_aim.py --twins SEED...  random play, each seed with and without the lock-on button
+    lock_aim.py --fault          breaks the program on purpose (the checkout's source): passes when the check goes red, each fault of FAULTS
 
 The definition (judge), kept by a model of its own from the events of tests/pc_lock_live.c, never from aim.c:
     OWN     the player's pitch: 0 at a spawn point, plus the look of every pass in which the game read the pad for him, within +-0x200. Nothing else
@@ -180,13 +181,128 @@ def natural(on):
     return s
 
 
+def weapons(slots, lock="+2+1"):
+    """Every special weapon (Triangle): at a low target, let go, standing, running."""
+    s = START + "*foe:none "
+    for slot in slots:
+        s += (f"=weapon{slot} *weapon:{slot} .70 *foe:300,0,250 {lock} .16 {lock}+S .50 - .10 +S .30 - .10 +Up .6 +Up+S .16 - .10 *foe:none .30 ")
+    return s
+
+
+def devices(on):
+    """L2 alone (the quick turn), the keys, the stick; a tap of every length; a target that dies in the hold; hold in a jump."""
+    s = START + "*foe:300,0,250 *look:0,-15 .4 +1 .20 - .20 +A .10 - .10 +1+A .30 - .20 "
+    s += "".join(f"+2+1 .{n} - .3 +A .12 - .12 " for n in (1, 2, 3, 5, 8, 13))
+    s += "+2+1 .20 +2+1+A .20 *foe:none .20 *foe:300,0,250 .20 *look:0,25 .10 *stick:0,12000 .20 *stick:0,0 .10 - .10 +A .20 - .20 "
+    s += "+Up+Z .4 +2+1 .6 +2+1+A .30 - .20 +Up+Z .4 +1+A .30 - .30 +A .16 - .10 "
+    return s
+
+
+def keys(on):
+    """No pad: the keys of 2.0 (2 the stance, Q L2, F fire) and the mouse's right button, through START, the Options screen and a lost focus."""
+    s = ".1400 *calm .4 *foe:300,0,250 *look:0,-30 .6 +2+Q .20 +2+Q+F .20 - .4 +F .20 - .4 "
+    s += "*right:1 .20 menu~Return .20 play~Return .10 *down .16 *up .4 *right:0 .4 *down .16 *up .4 "
+    s += "*right:1 .20 menu~Return .25 *right:0 .10 play~Return .4 *down .16 *up .4 "
+    s += "*right:1 .20 menu~Return .25 Up Up .12 Space ?options .20 *look:0,90 .4 LShift .20 play~Return .10 *right:0 .6 *down .16 *up .4 "
+    s += "*right:1 .20 *focus:0 .20 *right:0 .4 *focus:1 .6 *down .16 *up .4 *right:1 .10 *right:0 .4 *down .16 *up .10 "
+    return s
+
+
+def scene():
+    """New Game: the button held into and out of the scene, a text box, the first door."""
+    return ("title~Return .30 Return ?game *right:1 scene~Space .60 *look:0,40 .10 free~Space .10 *down .10 *up *right:0 .4 *look:3,-20 .6 *right:1 .10 free~Space "
+            "*right:0 text~W *right:1 .20 *foe:200,0,200 .10 *right:0 play~D,Space .20 *down .16 *up .10")
+
+
 DEATH = join.route("death", 1395) if (ROOT / "config/pc_play_death.press").is_file() else []
 KEEN = ["--option", "game.run_and_shoot=on"]
 CASES = {
     "geometry1": (geometry(list(PLACES)[:6]), DEATH + KEEN, "2.0"), "geometry2": (geometry(list(PLACES)[6:]), DEATH + KEEN, "2.0"),
     "original1": (geometry(list(PLACES)[:6], "+2"), DEATH, "1.0"), "original2": (geometry(list(PLACES)[6:], "+2"), DEATH, "1.0"),
     "mouse1": (mouse(list(PLACES)[:6]), DEATH + KEEN, "2.0"), "mouse2": (mouse(list(PLACES)[6:]), DEATH + KEEN, "2.0"),
+    "weapons1": (weapons(range(2, 8)), DEATH + KEEN, "2.0"), "weapons2": (weapons(range(8, 14)), DEATH + KEEN, "2.0"),
+    "devices": (devices(True), DEATH + KEEN, "2.0"), "keys": (keys(True), DEATH + KEEN, "2.0"),
+    "scene": (scene(), KEEN + ["--option", "game.fast_loading=on"], "2.0"),
+    # the last enemies of the route: he dies in the hold, GAME OVER, the title
+    "dying": (".1347 *look:0,-20 *right:1 ?act12 .3 *right:0 ?act0 .4 *right:1 .30 *right:0 .4 *right:1 ?main9 .60 *right:0 .30", join.route("death") + KEEN, "2.0"),
+    # recorded in scheme 1.0: 2.0 comes on at the place itself
+    "area": (".3966 *scheme:1 *look:0,-20 .20 *right:1 ?main2 ?play .20 *right:0 .6 *foe:300,0,250 *right:1 .30 *right:0 .6", join.route("area2", 4000, (3966, 24)) + KEEN, "1.0"),
+    "boss": (".11000 *scheme:1 *look:0,-20 " + "*right:1 .16 *down .40 *up .4 *right:0 .4 *down .20 *up .4 +W .6 *down .16 *up .4 - .4 +S .10 - .6 " * 6,
+             join.route("kattelox", 11000) + KEEN, "1.0"),
     "natural": (natural(True), DEATH + KEEN, "2.0"), "natural_original": (natural(False), DEATH, "1.0")}
+
+
+def dice(seed, lock):
+    """Random play in the first ruin with staged targets; `lock` False: the same without the lock-on button."""
+    rng = random.Random(seed)
+    s = START
+    for _ in range(70):
+        s += rng.choice(("*foe:none ", *["*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-500, 500))] * 3, "", "", ""))
+        press = rng.random() < .5       # drawn in both runs: everything else stays the same
+        s += f"*l2:{int(press and lock)} *r2:{int(rng.random() < .6)} "
+        s += rng.choice(("", f"*look:{rng.randrange(-90, 91)},{rng.randrange(-60, 61)} ", f"*look:0,{rng.randrange(-60, 61)} "))
+        if rng.random() < .1:
+            s += f"*stick:0,{rng.randrange(-20000, 20000)} .5 *stick:0,0 "
+        s += f"+{'+'.join(rng.sample(['Up', 'Down', 'Left', 'Z', 'A', 'A', 'S'], rng.choice((1, 2))))} .{rng.randrange(1, 22)} - .{rng.randrange(1, 9)} "
+    return s + "*l2:0 *r2:0 .20 +A .20 - .10"
+
+
+def twins(name, with_lock, without):
+    """The player's own pitch is the same on every pass; so is the shot's and the crosshair's where the game followed no target in either run."""
+    if len(with_lock) != len(without):
+        raise ValueError(f"{name}: {len(with_lock)} against {len(without)} passes")
+    free = 0
+    for a, b in zip(with_lock, without):
+        if b["locked"]:
+            raise ValueError(f"{name}: the run without the button locked on at pass {b['n']}")
+        if a["read"] != b["read"] or a["own"] != b["own"]:
+            raise ValueError(f"{name}: twins: first difference at pass {a['n']}: own {a['own']} with the button, {b['own']} without")
+        if a["on"] and a["read"] and not a["locked"]:
+            free += 1
+            told = {*a["shots"], *b["shots"], a["cpitch"], b["cpitch"]}
+            if told != {a["own"]}:
+                raise ValueError(f"{name}: twins: pass {a['n']}: pitches {sorted(told)}, his own is {a['own']}")
+    locked = sum(a["locked"] for a in with_lock)
+    if locked < 40 or free < 200:
+        raise ValueError(f"{name}: {locked} passes locked and {free} free prove nothing")
+    print(f"{name} twins PASS: {locked} passes locked, {free} free, {sum(len(a['shots']) for a in with_lock)} shots asked")
+
+
+AIM = "src/pc/features/aim/aim.c"
+FAULTS = {
+    "pitch left where the lock put it": [("        locked = 1;\n", "        locked = 1;\n        aim_pitch = REC16(rec, REC_AIM_PITCH);\n")],
+    "look lost during the lock": [("    used = 1;\n    locked = 0;", "    int was = locked;\n    used = 1;\n    locked = 0;"),
+                                  ("aim_pitch + pc_input_look_y()", "aim_pitch + (was ? 0 : pc_input_look_y())")],
+    "lock without a target": [("    used = 1;\n    locked = 0;", "    used = 1;")],
+    "crosshair keeps the player's pitch": [("    out->pitch = shot_pitch();", "    out->pitch = aim_pitch;")]}
+
+
+def faults(folder):
+    """Each fault, built and played in turn, must turn the judge of `devices` red; the program without them is green first."""
+    source = (ROOT / AIM).read_text()
+    try:
+        for name, edits in {"none": [], **FAULTS}.items():
+            text = source
+            for old, new in edits:
+                if text.count(old) != 1:
+                    raise RuntimeError(f"fault {name}: {text.count(old)} sites")
+                text = text.replace(old, new)
+            (ROOT / AIM).write_text(text)
+            join.make(name)
+            here = folder / name.replace(" ", "-").replace("'", "")
+            log = play(join.build(here, "pc_lock_live.c", WRAPS), here, "devices", CASES["devices"])
+            try:
+                judge(log)
+            except ValueError as exc:
+                if not edits:
+                    raise RuntimeError(f"red without a fault: {exc}") from exc
+                print(f"fault {name}: RED: {exc}")
+            else:
+                if edits:
+                    raise RuntimeError(f"fault {name}: the check stayed green")
+                print("without a fault: green")
+    finally:
+        (ROOT / AIM).write_text(source)
 
 
 def play(game, folder, name, case):
@@ -209,18 +325,30 @@ if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     mode = sys.argv.pop(1) if sys.argv[1].startswith("--") else ""
-    names = list(CASES) if sys.argv[1:] == ["all"] else sys.argv[1:]
     here = ROOT / "build/pc/lock"
+    if mode not in ("", "--survey", "--twins", "--fault"):
+        raise SystemExit(__doc__)
+    if mode == "--fault":
+        faults(here)
+        raise SystemExit(0)
+    names = list(CASES) if sys.argv[1:] == ["all"] else sys.argv[1:]
+    if mode == "--twins":
+        CASES = {f"dice{seed}{'' if lock else '-without'}": (dice(int(seed), lock), DEATH + KEEN, "2.0") for seed in names for lock in (True, False)}
+        names = list(CASES)
     program = join.build(here, "pc_lock_live.c", WRAPS)
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         runs = {n: pool.submit(play, program, here, n, CASES[n]) for n in names}
-    bad = 0
+    bad, judged = 0, {}
     for n in names:
         try:
             played = runs[n].result()
-            survey(n, played)
+            if mode != "--twins":
+                survey(n, played)
             if mode != "--survey":
-                print(f"{n} PASS: {len(judge(played))} passes")
+                judged[n] = judge(played)
+                print(f"{n} PASS: {len(judged[n])} passes")
+            if n.endswith("-without") and n[:-8] in judged:
+                twins(n[:-8], judged[n[:-8]], judged[n])
         except ValueError as exc:
             print(f"{n} FAIL {exc}")
             bad = 1
