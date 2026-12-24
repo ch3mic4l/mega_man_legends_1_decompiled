@@ -6,7 +6,7 @@
 # button timings only; no game data.
 moments:
   - {name: boot,        spec: "pass:1",    what: "power-on to the title: the opening"}
-  - {name: opening-skip, spec: "pass:780", what: "only with --game-arg=--skip-cutscene: the opening scene skipped (START, then CROSS held) and the passes after it"}
+  - {name: opening-skip, spec: "pass:600", what: "only with --game-arg=--skip-cutscene: the opening scene skipped (the route's own START at pass 626 brings the prompt, then CROSS held) and the passes after it"}
   - {name: pause,       spec: "pass:1880", what: "START pressed in the first ruin, and again"}
   - {name: buster,      spec: "pass:2000", what: "the buster fired with no special weapon owned"}
   - {name: lock-turn,   spec: "pass:2100", what: "R2 held by the enemies, the buster fired (lock-on), R2 let go, then the quick turn: DOWN and, two passes into the step back, CIRCLE (half a turn)"}
@@ -14,14 +14,14 @@ moments:
   - {name: turn-button, spec: "pass:2345", what: "L1 held: the game's own turn button, which control scheme 2.0 takes away"}
   - {name: mines,       spec: "pass:7200", card: woods-mines, what: "the woods' boss, Splash Mines thrown with R2 held"}
   - {name: machine,     spec: "pass:5500", card: mb-door, what: "the Main Gate with the Machine Buster"}
-  - {name: save-a,      spec: "pass:1500", card: support-car, what: "the support car's route, part 1: Continue chosen at the title"}
-  - {name: save-b,      spec: "pass:3500", card: support-car, what: "the support car's route, part 2: the load of the card's stage (main state 1, then 2), the car reached"}
-  - {name: save-c,      spec: "pass:5500", card: support-car, what: "the support car's route, part 3: CIRCLE at the car: the SUPPORT screen (main state 5)"}
-  - {name: save-d,      spec: "pass:7500", card: support-car, what: "the support car's route, part 4: Save chosen, the card screen"}
-  - {name: save-e,      spec: "pass:9500", card: support-car, what: "the support car's route, part 5: file 2, Yes: the save written, back in the SUPPORT screen"}
+  - {name: save-a,      spec: "pass:3300", card: support-car, what: "the support car's route, part 1: Continue chosen at the title"}
+  - {name: save-b,      spec: "pass:4900", card: support-car, what: "the support car's route, part 2: the load of the card's stage (main state 1, then 2), the first passes in it"}
+  - {name: save-c,      spec: "pass:6950", card: support-car, what: "the support car's route, part 3: CIRCLE at the car: the SUPPORT screen (main state 5)"}
+  - {name: save-d,      spec: "pass:8780", card: support-car, what: "the support car's route, part 4: Save chosen, the card screen"}
+  - {name: save-e,      spec: "pass:10500", card: support-car, what: "the support car's route, part 5: file 2, Yes: the save written, back in the SUPPORT screen"}
 situations:
   boot:      {passes: 1400, needs: {gmode: 0}}
-  opening-skip: {passes: 700, needs: {exact: some}, press: [{spec: "pass:800", button: START, hold: 6}, {spec: "pass:812", button: CROSS, hold: 200}]}
+  opening-skip: {passes: 880, needs: {exact: some}, press: [{spec: "pass:632", button: CROSS, hold: 130}]}
   pause:     {passes: 110, needs: {gmode: 4}, press: [{spec: "pass:1890", button: START, hold: 6}, {spec: "pass:1960", button: START, hold: 6}]}
   buster:    {passes: 100, needs: {no_special: true}, press: [{spec: "pass:2010", button: SQUARE, hold: 4}, {spec: "pass:2030", button: SQUARE, hold: 4}, {spec: "pass:2050", button: SQUARE, hold: 4}]}
   lock-turn: {passes: 200, needs: {lock: 1, lock_then_turn: 1536}, press: [{spec: "pass:2110", button: R2, hold: 150}, {spec: "pass:2140", button: SQUARE, hold: 4}, {spec: "pass:2160", button: SQUARE, hold: 4}, {spec: "pass:2180", button: SQUARE, hold: 4}, {spec: "pass:2270", button: DOWN, hold: 14}, {spec: "pass:2272", button: CIRCLE, hold: 10}]}
@@ -29,11 +29,11 @@ situations:
   turn-button: {passes: 50, needs: {l1_turns: true}, press: [{spec: "pass:2350", button: L1, hold: 30}]}
   mines:     {passes: 400, needs: {special_shot: true}}
   machine:   {passes: 300, needs: {special_shot: true}}
-  save-a:    {passes: 2000, needs: {stage: 1, title: 2}}
-  save-b:    {passes: 2000, needs: {gmode: 1, stage: 3}}
-  save-c:    {passes: 2000, needs: {gmode: 5}}
-  save-d:    {passes: 2000, needs: {gmode: 5, msg: 3}}
-  save-e:    {passes: 2000, needs: {gmode: 5, msg: 15}}
+  save-a:    {passes: 200, needs: {stage: 1, title: 2}}
+  save-b:    {passes: 300, needs: {gmode: 1, stage: 3}}
+  save-c:    {passes: 300, needs: {gmode: 5}}
+  save-d:    {passes: 300, needs: {gmode: 5, msg: 3}}
+  save-e:    {passes: 300, needs: {gmode: 5, msg: 15}}
 cards:
   woods-mines:
     what: "the earned road card, then the committed route to the woods' boss, which throws six Splash Mines (R2 + TRIANGLE)"

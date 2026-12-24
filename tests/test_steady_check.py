@@ -199,6 +199,64 @@ def test_a_trace_that_lost_its_end_a_pass_or_a_polygon_is_not_the_whole_window()
         assert "does not parse" in judged([bad] + lines, 100, 105, log)[0], bad
 
 
+def test_the_lines_that_are_not_kept_are_read_counted_and_compared_all_the_same(tmp_path):
+    """A long replay keeps only the polygons of its situations (parse_window's `keep`). What is not kept is not out of the
+    check: a cut, a bad line, a stray pass, a difference between the twins and a wrong drawn mark there are found as before."""
+    lines, log = window_text(100, 105, [3, 0, 2, 4, 0, 1])
+    text = "\n".join(lines) + "\n"
+    whole, begun, closing = sc.parse_window(text)
+    kept, begun2, closing2 = sc.parse_window(text, [(102, 102), (103, 103)])
+    assert len(whole) == 10 and [p["pass"] for p in kept] == [102, 102, 103, 103, 103, 103] and kept == whole[3:9]
+    assert (kept.total, kept.exact, kept.drawn, kept.passes) == (10, 10, 10, {100, 102, 103, 105})
+    assert (whole.total, whole.exact, whole.drawn, whole.passes, whole.digest) == (10, 10, 10, kept.passes, kept.digest)
+    assert (begun2, closing2) == (begun, closing) and sc.judge_window(kept, begun, closing, 100, 105, log) == []
+    (tmp_path / "t").write_text(text)           # the open file is read as its text is
+    with open(tmp_path / "t") as f:
+        filed = sc.parse_window(f, [(102, 103)])
+    assert filed == (kept, begun, closing) and (filed[0].total, filed[0].digest) == (10, kept.digest)
+    keep = [(102, 103)]
+    judged_kept = lambda ls, lg=log: sc.judge_window(*sc.parse_window("\n".join(ls) + "\n", keep), 100, 105, lg)     # noqa: E731
+
+    # planted, each in a pass that is NOT kept (100, 105). A polygon's line cut:
+    got = judged_kept(lines[:1] + lines[2:])
+    assert any("the lookup counted 10 polygons in the window and the trace has 9" in g for g in got), got
+    assert any("closing line counts 6 passes and 10 polygons; the window has 6 passes and the trace 9 polygons' lines" in g for g in got), got
+    # a line that does not parse:
+    with pytest.raises(sc.Problem, match="trace line 2 does not parse"):
+        sc.parse_window("\n".join(lines[:1] + [lines[1] + " 7"] + lines[2:]) + "\n", keep)
+    # a polygon marked drawn that is not exact:
+    with pytest.raises(sc.Problem, match="not exact is marked drawn"):
+        sc.parse_window("\n".join(lines[:1] + [line(100, 3, 0x20, 1, 1, [corner(1), corner(2), corner(3)])] + lines[2:]) + "\n", keep)
+    # a pass outside the window, with its polygon:
+    got = judged_kept(["B 99 3 1", lines[1].replace("P 100 ", "P 99 ")] + lines)
+    assert "a traced polygon in pass 99, outside the window" in got, got
+
+    # the twins: measure (no drawn mark) and on (every exact polygon drawn)
+    undrawn = lambda ln: ln.replace(" 20 0 1 | ", " 20 0 0 | ") if ln.startswith("P ") else ln       # noqa: E731
+    on = sc.parse_window(text, keep)[0]
+    measure = sc.parse_window("\n".join(undrawn(ln) for ln in lines) + "\n", keep)[0]
+    assert (measure.drawn, measure.digest) == (0, on.digest) and sc.judge_twin_traces(measure, on) == []
+    last = len(lines) - 2                       # the one polygon of pass 105
+    assert lines[last].startswith("P 105 ")
+    a, _, _ = exact_corner(10, 10)
+    other, _, _ = exact_corner(11, 10)
+    moved = lines[:last] + [lines[last].replace(a, other)] + lines[last + 1:]
+    assert moved != lines
+    got = sc.judge_twin_traces(measure, sc.parse_window("\n".join(moved) + "\n", keep)[0])
+    assert got == ["measure's and on's traces differ (10 and 10 polygons)"], got
+    # ... also when only its stage, its code or its result differs, and when one twin has a polygon more in a pass that is not kept
+    for change in ((" 3 20 0 1 | ", " 4 20 0 1 | "), (" 3 20 0 1 | ", " 3 30 0 1 | ")):
+        other_on = sc.parse_window("\n".join(lines[:last] + [lines[last].replace(*change)] + lines[last + 1:]) + "\n", keep)[0]
+        assert sc.judge_twin_traces(measure, other_on)[:1] == ["measure's and on's traces differ (10 and 10 polygons)"], change
+    more = sc.parse_window("\n".join(lines[:last] + [lines[last]] + lines[last:]) + "\n", keep)[0]
+    assert sc.judge_twin_traces(measure, more) == ["measure's and on's traces differ (10 and 11 polygons)"]
+    # the drawn marks outside the kept passes: one in measure; one exact polygon of on without its mark
+    marked = sc.parse_window("\n".join(ln if i != 1 else lines[1] for i, ln in enumerate(undrawn(ln) for ln in lines)) + "\n", keep)[0]
+    assert sc.judge_twin_traces(marked, on) == ["the traces' drawn marks are not none in measure and every exact polygon in on"]
+    unmarked = sc.parse_window("\n".join(lines[:last] + [undrawn(lines[last])] + lines[last + 1:]) + "\n", keep)[0]
+    assert sc.judge_twin_traces(measure, unmarked) == ["the traces' drawn marks are not none in measure and every exact polygon in on"]
+
+
 def test_a_base_program_that_is_the_tip_program_is_refused(tmp_path, capsys):
     """The review's finding 2: `--program X --base-program X` compared the tip with itself and called it the base."""
     exe = "tools/pc/steady_check.py"        # any file stands in for the program: the refusal comes before anything is run

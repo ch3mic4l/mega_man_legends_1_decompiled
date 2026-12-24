@@ -129,7 +129,8 @@ the first ruin's boss room and the town from cards) and after each holds R1: a s
   turn to the side, the turn button. From cards: the woods' boss with Splash Mines, the Main Gate with the Machine Buster,
   the support car's own save (the SUPPORT screen, Save, the card screen). Four runs each: the original renderer, then
   Vulkan at 4x with the option off, measured and on. Judged: the definition below, the native pictures, the whole trace, the
-  places, and every need **by the state lines of the run itself** (lock, fire, the heading, the shot records, the main
+  places (of a long replay only the situations' polygons are kept in memory; every other line of the trace is read, checked
+  and counted all the same, and a hash over every polygon's line must be equal in measure and on), and every need **by the state lines of the run itself** (lock, fire, the heading, the shot records, the main
   state): a replay that does not reach its situation fails. `--scheme 2.0` with `config/pc_steady_situations_scheme2.yaml`
   is the same under the other control scheme; there the need of the turn button is the opposite one (L1 pressed and the
   heading must not move: the scheme takes the turn buttons away), which proves the scheme was in force.
