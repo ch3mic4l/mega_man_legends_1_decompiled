@@ -487,11 +487,11 @@ def test_the_reader_of_the_list_fails_on_a_form_it_does_not_know(form):
 def test_the_live_tolerance_has_the_reference_tests_numbers():
     """The live comparison's numbers are the reference test's, each read from its own file (and from this table: a change of
     both files alike still fails here)."""
-    want = {"GOURAUD_PERMILLE": "15u", "SLACK": "8u", "STEP": "1u", "STEEP": "64", "STEEP_MAX": "64", "TEXTURED_PERMILLE": "30u"}
+    want = {"GOURAUD_PERMILLE": "15u", "SLACK": "8u", "STEP": "1u", "STEEP": "64", "STEEP_MAX": "64", "TEXTURED_PERMILLE": "30u", "PAIR_STEP": "2"}
     live = dict(re.findall(r"^#define TOL_([A-Z_]+?)(?:_PIXELS)? +(\w+)", text("src/pc/gpu/gpu_select.c"), re.M))
     ref = dict(re.findall(r"^#define TOL_([A-Z_]+) +(\w+)", text("src/pc/gpuvk/vkcmp.c"), re.M))
     assert live == want
-    assert {k: ref[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX")} == {k: want[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX")}
+    assert {k: ref[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX", "PAIR_STEP")} == {k: want[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX", "PAIR_STEP")}
     assert ref["TEX_PERMILLE"] == ref["TEX_GOURAUD_PERMILLE"] == want["TEXTURED_PERMILLE"] and ref["SMALL"] == want["SLACK"]
 
 

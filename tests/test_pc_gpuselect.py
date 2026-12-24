@@ -717,6 +717,16 @@ def line_problems(out):
 def test_a_line_behind_another_command_of_its_call_is_judged_and_one_without_a_pixel_is_not(program):
     p = run(program, "feats")
     assert line_problems(p.stdout) == [], p.stdout
+    # the first command's row holds its own command too: one call charged, one command held
+    behind = reports(p.stdout, "gpuselect: feats line-behind")
+    tri = [ln for ln in behind if ln.startswith("gpu_select: class 20h ")]
+    assert len(tri) == 1 and " compared=1 " in tri[0] and tri[0].endswith(" held=1 no_pixels=0"), behind
+    # an upload's row: held as often as compared
+    up = [ln for ln in reports(p.stdout, "gpuselect: feats mask-upload") if ln.startswith("gpu_select: class A0h upload: ")]
+    assert len(up) == 1 and re.search(r" compared=(\d+) .* held=\1 no_pixels=0$", up[0]), up
+    # a command met only in a frame that is not compared is held by no compared call
+    late = reports(p.stdout, "gpuselect: feats not-compared")
+    assert [ln for ln in late if ln.startswith("gpu_select: class 22h ") and ln.endswith(" held=0 no_pixels=0 (not compared: no verdict)")], late
 
 
 @vulkan
@@ -728,16 +738,6 @@ def test_the_commands_of_a_compared_call_are_booked_by_the_state_the_call_met(sw
     problems = line_problems(p.stdout)
     assert problems and all(pr.startswith("line-outside-then-offset: ") for pr in problems), problems
     assert any("held=1 no_pixels=0" in pr for pr in problems), problems
-    # the first command's row holds its own command too: one call charged, one command held
-    behind = reports(p.stdout, "gpuselect: feats line-behind")
-    tri = [ln for ln in behind if ln.startswith("gpu_select: class 20h ")]
-    assert len(tri) == 1 and " compared=1 " in tri[0] and tri[0].endswith(" held=1 no_pixels=0"), behind
-    # an upload's row: held as often as compared
-    up = [ln for ln in reports(p.stdout, "gpuselect: feats mask-upload") if ln.startswith("gpu_select: class A0h upload: ")]
-    assert len(up) == 1 and re.search(r" compared=(\d+) .* held=\1 no_pixels=0$", up[0]), up
-    # a command met only in a frame that is not compared is held by no compared call
-    late = reports(p.stdout, "gpuselect: feats not-compared")
-    assert [ln for ln in late if ln.startswith("gpu_select: class 22h ") and ln.endswith(" held=0 no_pixels=0 (not compared: no verdict)")], late
 
 
 @vulkan
@@ -802,18 +802,19 @@ def test_a_switch_that_lets_a_wrong_pixel_pass_is_found_by_the_hunt(switch_mutan
 def test_the_first_command_without_a_pixel_of_a_class_is_printed_once_with_its_words(program):
     p = run(program, "feats")
     lines = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: shadow: first command with no pixel of 40h (line, flat)")]
-    # three sessions of the case hold a line outside the drawing area (line-outside and, since m7-shadowscope20afix1, dither-outside:
-    # the two feats_run calls of case_feats with the list `outside`; and dither-outside-first, the list `line_out_rect`: the line
-    # before the rectangle); each prints its own line once, the sessions whose lines draw none
-    assert len(lines) == 3 and all(re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
+    # four sessions of the case hold a line outside the drawing area (line-outside and, since m7-shadowscope20afix1, dither-outside:
+    # the two feats_run calls of case_feats with the list `outside`; line-outside-then-offset, the list `outside_then_offset`; and
+    # dither-outside-first, the list `line_out_rect`: the line before the rectangle); each prints its own line once, the sessions
+    # whose lines draw none
+    assert len(lines) == 4 and all(re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
                                              r"command: 40[0-9A-F]{6}( [0-9A-F]{8}){2}$", ln) for ln in lines), p.stderr
-    for name in ("line-outside", "dither-outside", "dither-outside-first"):
+    for name in ("line-outside", "line-outside-then-offset", "dither-outside", "dither-outside-first"):
         rows = [ln for ln in reports(p.stdout, f"gpuselect: feats {name}") if ln.startswith("gpu_select: class 40h line, flat")
                 and " no_pixels=1" in ln]
         assert len(rows) == 1, (name, rows)      # that session's row counts its one command without a pixel
     rows = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 40h line, flat") and " no_pixels=" in ln
             and " no_pixels=0" not in ln]
-    assert len(rows) == 3, rows                  # and no other session's row counts one
+    assert len(rows) == 4, rows                  # and no other session's row counts one
 
 
 @vulkan

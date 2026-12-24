@@ -256,7 +256,7 @@ def test_a_game_argument_reaches_the_probe_and_every_run(tmp_path, monkeypatch):
     monkeypatch.setattr(vs.game_run, "run", fake_run)
     monkeypatch.setattr(vs.game_run, "disc_args", lambda cue, rest: [])
     monkeypatch.setattr(vs.rf, "checked_destination", lambda path, what: Path(path))
-    a = SimpleNamespace(cue="x.cue", timeout=5.0, base_program=None, every=1, game_arg=["--glyphs", "YBAX"])
+    a = SimpleNamespace(cue="x.cue", timeout=5.0, base_program=None, every=1, frame_list=0, game_arg=["--glyphs", "YBAX"])
     moments = [{"name": "m", "spec": "pass:7"}]
     problems, report = vs.run_group(a, tmp_path / "pc_game", tmp_path, None, moments, [], ["--card-opt"])
     assert len(calls) == 4 and all(c[-4:-2] == ["--glyphs", "YBAX"] and c[-2] == "--press-file" for c in calls), calls
