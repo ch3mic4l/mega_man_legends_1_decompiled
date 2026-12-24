@@ -358,7 +358,9 @@ FAULTS = {
                                        ("src/pc/game/pc_main.c", "    pc_frontend_sight_pass(); ", "    pc_crosshair_capture();\n    pc_frontend_sight_pass(); ")])}
 
 
-def build(folder):
+def build(folder, live="pc_crosshair_live.c",
+          wraps=("pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear")):
+    """The game with the scripted player and the probe tests/`live`, which defines what the lines below declare."""
     from test_options_live import WRAPS, build_game
     source = (ROOT / "tests/pc_options_live.c").read_text()
     for site, text in [
@@ -373,8 +375,7 @@ def build(folder):
             raise ValueError(f"probe site {site!r}")
         source = source.replace(site, text)
     folder.mkdir(parents=True, exist_ok=True)
-    return build_game(folder, source + (ROOT / "tests/pc_crosshair_live.c").read_text(), WRAPS + [
-        "pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear"])
+    return build_game(folder, source + (ROOT / "tests" / live).read_text(), WRAPS + list(wraps))
 
 
 RENDERER = []      # --renderer vulkan
