@@ -241,14 +241,14 @@ without the desktop shortcut.
    (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
 3. Choose your own CHD or CUE on the Disc page and select **Start**. The launcher saves
    `"$T/config/mml-pc/config-2.0.ini"` and opens the game. The logos lead to the title with music. F11 goes fullscreen and back.
-4. Press Return, choose New Game with the arrow keys, press Z. The opening scene plays (Return skips it).
-   In the first ruin: the arrow keys walk, Q/W turn, Z advances Roll's messages, sound effects play. A
+4. Press Return, choose New Game with W and S, press Space. The opening scene plays (Return, then Space held for
+   3 seconds, skips it). In the first ruin: W, A, S and D walk, the mouse turns, Space advances Roll's messages, sound effects play. A
    gamepad, if one is plugged in, moves Mega Man too.
 5. Press Escape: the window closes, the terminal shows `pc_game: window closed`, `echo $?` prints 0, and
    `"$T/data/mml-pc/card1.mcd"` exists (131,072 bytes).
 6. `cp "$R/build/pc/cards/desk-sp.mcd" "$T/data/mml-pc/card1.mcd"` and run `"$R/build/pc/pc_game" --no-launcher`. At the title:
-   Return, Down to Continue, Z, then Z on Memory card 1, file 1 and the confirmations. Mega Man stands by
-   Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
+   Return, S to Continue, Space, then Space on Memory card 1, file 1 and the confirmations. Mega Man stands by
+   Roll's support car: press left Shift (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
    file 2, "Yes". Press Escape.
 7. Run `"$R/build/pc/pc_game" --no-launcher` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
    Press Escape; `echo $?` prints 0. Then end the scratch session in the same terminal:

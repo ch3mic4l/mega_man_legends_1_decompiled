@@ -202,7 +202,8 @@ First run
      It adds a "Mega Man Legends 2.0" shortcut to your desktop folder, beside
      the one of 1.0; if GNOME shows it greyed out, right-click it and choose
      Allow Launching.
-  4. At the title press Return (Start); the arrow keys move, Z is Cross.
+  4. At the title press Return (Start). W, A, S and D move, the mouse aims and
+     fires, Space is Cross: it confirms and jumps.
      Escape or closing the window quits, F11 toggles fullscreen.
 
 Settings are saved in $XDG_CONFIG_HOME/mml-pc/config-2.0.ini (else
@@ -270,7 +271,8 @@ First run
    retain every BIN referenced by the CUE beside it.
 3. Double-click "Mega Man Legends.exe" (the blue MML icon). Choose your disc
    under Disc, adjust display, audio and controls, then Start. Return is
-   Start, arrows move, Z is Cross; Escape quits and F11 toggles fullscreen.
+   Start, W, A, S and D move, the mouse aims and fires, Space is Cross (it
+   confirms and jumps); Escape quits and F11 toggles fullscreen.
 
 The default data root is the folder containing the program, independent of
 where it is started. Keep that folder writable: build holds output files.

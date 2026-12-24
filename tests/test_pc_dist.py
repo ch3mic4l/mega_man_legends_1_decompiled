@@ -715,6 +715,14 @@ def test_check_refuses_the_pre_rename_archives(tmp_path):
         dist.check_archive(windows_zip(tmp_path, files))
 
 
+def test_readmes_name_the_keys_of_a_players_start():
+    """Control scheme 2.0's, which a new player has (tests/pc_bindings.c holds the defaults); the readmes named 1.0's arrow keys and Z."""
+    for readme in dist.README, dist.README_WINDOWS:
+        text = " ".join(readme.split())
+        assert "W, A, S and D move, the mouse aims and fires, Space is Cross" in text
+        assert not re.search(r"\barrows?\b|\bZ is\b", text)
+
+
 def test_readmes_quote_the_program_name():
     linux = dist.README.format(version="1.0", revision="x", glibc="2.43", glibc_example="", features="")
     windows = dist.README_WINDOWS.format(version="1.0", revision="x", features="")

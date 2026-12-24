@@ -24,10 +24,11 @@ After Start the game reads its first files from the disc and has no picture of i
 that time the window shows **Loading...** at the bottom right, in the game's own font (read from your
 disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
 
-At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
-to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
-then shows the player, HUD and Roll's tutorial messages; Z also advances those messages.
-Keep the default controls below in mind: the arrow keys move, and Q/W (L1/R1) turn.
+At the title, press Return (Start), then use W and S to choose New Game and Space (Cross)
+to confirm the menus. Wait through the opening scene, or press Start and hold Space for 3 seconds to skip it. The first ruin
+then shows the player, HUD and Roll's tutorial messages; Space also advances those messages.
+Keep the default controls below in mind: W, A, S and D move, the mouse aims and its left button fires.
+With control scheme 1.0 the arrow keys move, Q/W (L1/R1) turn and Z is Cross.
 
 If an X11 launch exits with `X_GLXCreateContext` / `BadValue` on a remote or restricted display,
 try SDL's EGL context path and software renderer:
@@ -309,7 +310,7 @@ the input that presses the button in the game, whatever wrote the file, and a ke
 Each configured button replaces its default binding (including both Enter keys for Start). In each
 section an input belongs to one button. If two lines name the same one, the button further down the list of
 bindings gets its default back, and the program says so. If a line names another button's default, the two are swapped:
-with `cross=X`, Circle is on Z (the launcher shows it too). A button without a default (`l3`, `r3`)
+in scheme 1.0 with `cross=X`, Circle is on Z (the launcher shows it too). A button without a default (`l3`, `r3`)
 has none to give: `l3=Q` is refused, and the program says so. Only `ok` may share: with `cross`, and in `[mouse]` with any button.
 `cross`, `triangle`, `up` and `down` always keep a key or mouse button of their own, so that the menus can be used without a gamepad.
 Left-stick directions remain active alongside configured digital D-pad
