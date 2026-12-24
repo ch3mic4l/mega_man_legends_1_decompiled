@@ -191,6 +191,8 @@ def test_confirm(quit_game, tmp_path, monkeypatch, case):
         assert [run.marks[k]["main"] for k in ("alive", "closed", "back")] == ["4", "3", "4"]
     else:
         assert "Select   Quit game" in run.marks["alive"]["overlay"]
+
+
 if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints what it saw, to write a new one
     folder = Path(sys.argv[1]).resolve()
     program = build(folder)
