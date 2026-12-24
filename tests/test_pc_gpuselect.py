@@ -152,6 +152,9 @@ SWITCH_MUTANTS = {
     # m7-shadowscope20afix1 (the review's finding 2): the form before, a feature booked for a command with no pixel of its own
     "feat-of-a-command-without-a-pixel-judged": ("            if (draws_here) {\n                info->feats |= feats_of(words + i, n, env);",
                                                  "            if (1) {\n                info->feats |= feats_of(words + i, n, env);"),
+    # m7-shadowscope20afix1: the judge before the pairs (a quad's two triangles each with a texel move of its own)
+    "pairs-not-tried": ("        if (nv == 4 && step[0] == 1 && step[1] == 1) {\n            s32 m1, m2;",
+                        "        if (0 && nv == 4 && step[0] == 1 && step[1] == 1) {\n            s32 m1, m2;"),
     "held-in-a-frame-not-compared": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
                                      "                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;\n"
                                      "                s.rows[cmd][scope].held += !s.comparing;"),
@@ -759,6 +762,24 @@ def test_a_changed_rule_of_the_feature_lines_is_found_in_its_own_run(switch_muta
     """The planted faults of the feature lines: each changes one rule of gpu_select.c and must be named by the run that holds it."""
     p = run(switch_mutant(name), "feats")
     assert any(pr.startswith(f"{run_name}: {feat}: ") for pr in feats_problems(p.stdout)), feats_problems(p.stdout)
+
+
+@vulkan
+def test_a_folded_quad_is_judged_triangle_by_triangle(program, switch_mutant):
+    """The arena's wrapped semi-transparent quad (case `folded`): its differing pixels are near, none far, the run inside the
+    tolerance; the judge without the pairs calls the same run outside by far pixels of the 2Eh row."""
+    p = run(program, "folded")
+    assert vulkan_lines(p) == [], p.stderr
+    differing = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: folded: ")]
+    assert len(differing) == 1 and int(differing[0].split()[2]) > 0, p.stdout
+    row = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+    assert len(row) == 1 and " far=0 " in row[0] and " not_judged=0 " in row[0] and " differing=0 " not in row[0], p.stdout
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+    m = run(switch_mutant("pairs-not-tried"), "folded", check=False)
+    assert failed(m), m.stdout + m.stderr
+    row = [ln for ln in m.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+    assert len(row) == 1 and " far=0 " not in row[0] and row[0].endswith(" OUTSIDE"), m.stdout
+    assert "gpu_select: shadow: outside the tolerance: 2Eh" in m.stdout, m.stdout
 
 
 @vulkan

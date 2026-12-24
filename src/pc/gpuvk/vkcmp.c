@@ -20,7 +20,10 @@
  *                 modulated one: within TOL_STEP) to the pixel, including its mask bit, the software GPU draws when the texel of
  *                 every pixel is moved by a whole number of texels, u by at most S_u and v by at most S_v (the
  *                 texel-distance test: the command is drawn again once per such move, gpu_soft_set_texel_move; a pixel's
- *                 coordinate that would leave 0..255 stops there). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
+ *                 coordinate that would leave 0..255 stops there; a quad that is not steep is also drawn with a move for each
+ *                 of its two triangles, every pair of them: where the triangles of a folded quad lie over each other a pixel
+ *                 holds a texel of each, the second blended over the first or seen through its transparent texels, and each
+ *                 may be a texel apart by itself). S_u and S_v are the polygon's own: 1 while that coordinate runs at most
  *                 TOL_STEEP texels per pixel (in x and in y, from its vertices), then one more texel per further
  *                 TOL_STEEP texels per pixel, and never more than TOL_STEEP_MAX. That is one rule for every
  *                 polygon: the two renderers may take their sample 1/TOL_STEEP of a pixel apart, and never less
@@ -119,6 +122,8 @@ static int wrong_steep = STEEP_NONE;
 
 /* --show-far: how many far pixels are still to be named, and the scene being played (from 1) */
 static u32 show_far;
+static int no_pairs;        /* the direct test's planted fault `pairs` (tests/vk_prim.c): a quad's triangles get no moves of their own */
+static s32 step_floor;      /* its fault `steep`: a polygon's steps are at least this (0: as its rates give them) */
 static u32 scene_no;
 
 /* the four bytes of a little-endian word of the scene file */
@@ -365,6 +370,9 @@ static void soft_restore(const u16 *img, const GpuSoftEnv *env) {
     (void)gpu_soft_gp0(&env->e[5], 1);
 }
 
+/* the move that made the differing pixel i near lies beyond the step: far all the same */
+#define FAR_MOVE(i, step) (diff_du[i] > (step)[0] || -diff_du[i] > (step)[0] || diff_dv[i] > (step)[1] || -diff_dv[i] > (step)[1])
+
 /* Gives every differing pixel diff_at[0..n) of the interpolated polygon `words` (code `cmd`, drawn from the
  * picture `prev` under `env`) its verdict, and returns how many are far (the file comment). `cur` is the Vulkan picture,
  * step[0] and step[1] the polygon's S_u and S_v. For a textured polygon the software GPU draws the command again with every
@@ -416,6 +424,36 @@ static uint64_t far_pixels(u32 cmd, const u32 *words, u32 count, const GpuSoftEn
             }
         }
     }
+    /* A quad that is not steep: each triangle with a move of its own (the file comment), every pair of two different moves within
+     * the step, for the pixels no single move made near. A steep quad gets none: its pairs would be thousands of pictures. */
+    if (nv == 4 && step[0] == 1 && step[1] == 1 && !no_pairs) {
+        size_t todo = 0;
+        s32 m1, m2;
+
+        for (i = 0; i < n; i++) {
+            todo += covered[diff_at[i]] && (!diff_near[i] || FAR_MOVE(i, step));
+        }
+        for (m1 = 0; m1 < 9 && todo != 0; m1++) {
+            for (m2 = 0; m2 < 9 && todo != 0; m2++) {
+                if (m1 == m2) {
+                    continue;
+                }
+                soft_restore(prev, env);
+                gpu_soft_set_texel_move(m1 % 3 - 1, m1 / 3 - 1);
+                gpu_soft_set_texel_move_second(m2 % 3 - 1, m2 / 3 - 1);
+                (void)gpu_soft_gp0(words, count);
+                gpu_soft_set_texel_move(0, 0);
+                for (i = 0; i < n; i++) {
+                    if (covered[diff_at[i]] && (!diff_near[i] || FAR_MOVE(i, step)) && near_px(soft[diff_at[i]], cur[diff_at[i]], tol)) {
+                        diff_near[i] = 1;
+                        diff_du[i] = (s8)(m1 % 3 - 1);      /* the first triangle's */
+                        diff_dv[i] = (s8)(m1 / 3 - 1);
+                        todo--;
+                    }
+                }
+            }
+        }
+    }
     soft_restore(fin, env);
     for (i = 0; i < n; i++) {
         s32 au = diff_du[i] < 0 ? -diff_du[i] : diff_du[i], av = diff_dv[i] < 0 ? -diff_dv[i] : diff_dv[i];
@@ -441,6 +479,8 @@ static int compare(u32 cmd, const u32 *words, u32 count, const GpuSoftEnv *env) 
         tex_rates(cmd, words, count, rate);
         step[0] = tex_step(rate[0]);
         step[1] = tex_step(rate[1]);
+        step[0] = step[0] < step_floor ? step_floor : step[0];
+        step[1] = step[1] < step_floor ? step_floor : step[1];
     }
     steep = step[0] > 1 || step[1] > 1;
     if (cmd == wrong_code && !wrong_done && spoil_pixel() != 0) {

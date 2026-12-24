@@ -394,7 +394,7 @@ ifndef VK_REPORT
 	$(PC_VK_ENV) build/pc/pc_vkprim build/pc/vkcmp/scenes.bin
 	# Polygons with a vertex outside VRAM (the wrapped sum of the Cardon scene), then the planted faults: each must be found.
 	$(PC_VK_ENV) build/pc/pc_vkprim --wrapped
-	for f in pixel display oracle vacant texture texel2 move; do \
+	for f in pixel display oracle vacant texture texel2 move pairs steep pair2; do \
 		$(PC_VK_ENV) build/pc/pc_vkprim --wrapped $$f >build/pc/vkcmp/wrapped-$$f.txt; rc=$$?; tail -n 1 build/pc/vkcmp/wrapped-$$f.txt; \
 		[ $$rc -eq 1 ] && [ "$$(tail -n 1 build/pc/vkcmp/wrapped-$$f.txt)" = "wrapped: FAULT $$f: found" ] || { echo "pc-vk-test: the planted fault $$f was not found (exit status $$rc)"; exit 1; }; \
 	done

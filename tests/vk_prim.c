@@ -252,7 +252,7 @@ typedef struct {
 
 /* the list's drawing area and the hunt's (larger) are read at every scale up to 8: both fit w_disp */
 enum { W_AREA_W = 320, W_AREA_H = 240, W_MAX_SCALE = 8, W_HUNT_W = 512, W_HUNT_H = 256, W_HUNT = 200, W_HUNT_MIN = 20 };
-enum { WF_NONE, WF_PIXEL, WF_DISPLAY, WF_ORACLE, WF_VACANT, WF_TEXTURE, WF_TEXEL2, WF_MOVE };
+enum { WF_NONE, WF_PIXEL, WF_DISPLAY, WF_ORACLE, WF_VACANT, WF_TEXTURE, WF_TEXEL2, WF_MOVE, WF_PAIRS, WF_STEEP, WF_PAIR2, WF_LAST = WF_PAIR2 };
 
 static u16 w_disp[(size_t)W_HUNT_W * W_MAX_SCALE * W_HUNT_H * W_MAX_SCALE];
 static int w_fault;
@@ -649,7 +649,59 @@ static int w_texture2(void) {
     return gpu_soft_gp0(fill, 3) == 1 && gpu_vk_gp0(fill, 3) == 1 ? 0 : -1;
 }
 
+/* For the town's quad once more: the ground again, and its palette with the entries 4, 8 and 12 transparent (0000h), so that in
+ * the strip where its two triangles lie over each other the first shows through the second's holes: 0, or -1 */
+static int w_holes(void) {
+    static const u32 fill[] = {0x02C8C8C8u, (256u << 16) | 0u, (240u << 16) | 320u};
+    u32 clut[3 + 8], i;
+
+    clut[0] = 0xA0000000u;
+    clut[1] = (497u << 16) | 0u;
+    clut[2] = (1u << 16) | 16u;
+    for (i = 0; i < 16; i++) {
+        u32 c = i != 0 && i % 4u == 0 ? 0u : w_pal[i];
+
+        clut[3 + i / 2] = (i & 1u) ? clut[3 + i / 2] | (c << 16) : c;
+    }
+    return gpu_soft_gp0(clut, 11) == 1 && gpu_vk_gp0(clut, 11) == 1 && gpu_soft_gp0(fill, 3) == 1 && gpu_vk_gp0(fill, 3) == 1 ? 0 : -1;
+}
+
 static u16 w_pic[2][VRAM_WORDS];
+
+/* The fault `pair2`, for the quad `w` about to be drawn from the picture `prev` under `e`: the software GPU's picture with the
+ * first triangle's texels two rows away (out of the judge's reach) and the second's as they are, and the first pixel where that
+ * picture is none of the 81 the judge accepts (each triangle's texels moved by -1, 0 or 1 in u and in v). Leaves the software GPU
+ * as it found it. The pixel's VRAM index and, in *colour, its colour in that picture; VRAM_WORDS when there is none. */
+static u32 w_pair2(const u32 *w, u32 n, const GpuSoftEnv *e, u16 *colour) {
+    static u8 other[VRAM_WORDS];
+    const u16 *soft = gpu_soft_vram();
+    u32 i;
+    s32 m1, m2;
+
+    soft_restore(prev, e);
+    gpu_soft_set_texel_move(0, 2);
+    gpu_soft_set_texel_move_second(0, 0);
+    (void)gpu_soft_gp0(w, n);
+    memcpy(w_pic[0], soft, sizeof(w_pic[0]));
+    memset(other, 1, sizeof(other));
+    for (m1 = 0; m1 < 9; m1++) {
+        for (m2 = 0; m2 < 9; m2++) {
+            soft_restore(prev, e);
+            gpu_soft_set_texel_move(m1 % 3 - 1, m1 / 3 - 1);
+            gpu_soft_set_texel_move_second(m2 % 3 - 1, m2 / 3 - 1);
+            (void)gpu_soft_gp0(w, n);
+            for (i = 0; i < VRAM_WORDS; i++) {
+                other[i] &= soft[i] != w_pic[0][i];
+            }
+        }
+    }
+    gpu_soft_set_texel_move(0, 0);
+    soft_restore(prev, e);
+    for (i = 0; i < VRAM_WORDS && !other[i]; i++) {
+    }
+    *colour = i < VRAM_WORDS ? w_pic[0][i] : 0;
+    return i;
+}
 
 /* the software GPU's picture of the textured polygon `w` on the made-up texture, its texels moved by (du, dv): 0, or -1 */
 static int w_picture(const u32 *w, u32 n, s32 du, s32 dv, u16 *out) {
@@ -737,8 +789,9 @@ static int w_moved(void) {
 
 static int w_textured(u32 scale) {
     const u32 *const tri = w_tri, *const tri2 = w_tri2, *const quad = w_quad;
-    u32 i;
-    int k, bad = 0;
+    u32 i, planted = VRAM_WORDS;
+    u16 planted_colour = 0;
+    int k, bad = 0, folded_bad = 0;
 
     gpu_soft_set_offset_wrap(1);
     gpu_soft_reset();
@@ -747,21 +800,36 @@ static int w_textured(u32 scale) {
     if (w_texture(1) != 0) {
         return -1;
     }
-    for (k = 0; k < 5; k++) {
+    for (k = 0; k < 6; k++) {
         static const char *const names[] = {"triangle 24h", "quad 2Ch", "triangle 24h of frame 4897", "quad 2Ch of the town",
-                                            "quad 2Eh of the arena"};
-        const u32 *w = k == 0 ? tri : k == 1 ? quad : k == 2 ? tri2 : k == 3 ? w_quad_town : w_quad_arena;
+                                            "quad 2Eh of the arena", "quad 2Ch of the town on a texture with transparent texels"};
+        const u32 *w = k == 0 ? tri : k == 1 ? quad : k == 2 ? tri2 : k == 4 ? w_quad_arena : w_quad_town;
         u32 n = k == 0 || k == 2 ? 7u : 9u, code = w[0] >> 24;
+        int folded = k >= 4;        /* the two whose far pixels lay where the quad's triangles lie over each other */
         GpuSoftEnv e;
 
-        if (k == 3 && w_texture2() != 0) {
+        if ((k == 3 && w_texture2() != 0) || (k == 5 && w_holes() != 0)) {
             return -1;
         }
+        /* the faults of the judge's pairs (vkcmp.c, far_pixels): `pairs` tries none, `steep` judges the quad as a steep one (which
+         * gets none), `pair2` plants what only a pair out of reach gives. Each must leave far pixels in a folded quad. */
+        no_pairs = w_fault == WF_PAIRS && folded;
+        step_floor = w_fault == WF_STEEP && folded ? 2 : 0;
         show_far = w_fault == WF_NONE ? 4 : 0;      /* a far pixel is printed with what it would need (vkcmp.c, compare) */
         memset(&rows[code], 0, sizeof(rows[code]));     /* each command its own figures */
         memcpy(prev, gpu_soft_vram(), sizeof(prev));
         gpu_soft_env(&e);
+        if (w_fault == WF_PAIR2 && folded) {
+            planted = w_pair2(w, n, &e, &planted_colour);
+            if (planted == VRAM_WORDS) {
+                printf("wrapped: FAULT pair2: the game's %s: no pixel that only a pair out of reach gives\n", names[k]);
+                return -1;
+            }
+        }
         if (gpu_soft_gp0(w, n) != 1 || gpu_vk_gp0(w, n) != 1) {
+            return -1;
+        }
+        if (w_fault == WF_PAIR2 && folded && !gpu_vk_write_vram(planted % VRAM_W, planted / VRAM_W, 1, 1, &planted_colour)) {
             return -1;
         }
         if (w_fault == WF_TEXTURE) {    /* the game's fault itself: the Vulkan side leaves the background at one covered pixel */
@@ -793,6 +861,9 @@ static int w_textured(u32 scale) {
             return -1;
         }
         show_far = 0;
+        no_pairs = 0;
+        step_floor = 0;
+        folded_bad += folded && rows[code].far != 0;
         if (rows[code].touched == 0 || rows[code].far != 0 || rows[code].tested != rows[code].differ || rows[code].mask != 0) {
             printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, %llu far, %llu without a verdict, %llu mask\n",
                    names[k], (unsigned)scale, (unsigned long long)rows[code].touched,
@@ -803,6 +874,12 @@ static int w_textured(u32 scale) {
         }
         printf("wrapped: the game's %s scale %u: %llu pixels touched, %llu differ, all near, 0 far\n", names[k],
                (unsigned)scale, (unsigned long long)rows[code].touched, (unsigned long long)rows[code].differ);
+    }
+    if (w_fault == WF_PAIR2) {      /* planted in both folded quads: found only when both saw it */
+        return folded_bad == 2;
+    }
+    if (w_fault == WF_PAIRS || w_fault == WF_STEEP) {       /* found by a folded quad, not by anything else */
+        return folded_bad != 0;
     }
     return bad;
 }
@@ -884,14 +961,14 @@ static int w_scale(u32 scale) {
 }
 
 static int wrapped(const char *fault) {
-    static const char *const names[] = {"", "pixel", "display", "oracle", "vacant", "texture", "texel2", "move"};
+    static const char *const names[] = {"", "pixel", "display", "oracle", "vacant", "texture", "texel2", "move", "pairs", "steep", "pair2"};
     static const u32 scales[] = {1, 2, 4, 8};
     char err[512];
     u32 i;
     int bad = 0;
 
     for (w_fault = WF_NONE; fault != NULL && strcmp(fault, names[w_fault]) != 0;) {
-        if (++w_fault > WF_MOVE) {
+        if (++w_fault > WF_LAST) {
             fprintf(stderr, "wrapped: no such fault: %s\n", fault);
             return 2;
         }

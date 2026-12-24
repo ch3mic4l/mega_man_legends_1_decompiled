@@ -417,12 +417,20 @@ static void add_offset(Vtx *v) {
 /* For the comparison tools only (gpu_select.c's judge, gpuvk/vkcmp.c's far_pixels): while (du, dv) is not (0, 0), every pixel of
  * a textured polygon takes the texel du columns and dv rows from the one R9 gives it, each coordinate kept inside 0..255 (a texel
  * past the end of the range is no neighbour: no wrap to the other side). Nothing else changes: coverage, colours, R10's pairs.
- * The game never sets it. */
-static s32 texel_move[2];
+ * The game never sets it. A quad's second triangle (1,2,3) may be given a move of its own (gpu_soft_set_texel_move_second): where
+ * the two triangles of a quad lie over each other (a folded quad: R16) a pixel holds a texel of each, and each renderer may have
+ * taken either one a texel apart. */
+static s32 texel_moves[2][2];               /* [0]: a triangle, a quad's first triangle; [1]: a quad's second triangle */
+static const s32 *texel_move = texel_moves[0];
 
 void gpu_soft_set_texel_move(s32 du, s32 dv) {
-    texel_move[0] = du;
-    texel_move[1] = dv;
+    texel_moves[0][0] = texel_moves[1][0] = du;
+    texel_moves[0][1] = texel_moves[1][1] = dv;
+}
+
+void gpu_soft_set_texel_move_second(s32 du, s32 dv) {
+    texel_moves[1][0] = du;
+    texel_moves[1][1] = dv;
 }
 
 /* One triangle. CHOICE (psx-spx says only "up to excluding the lower-right coordinates", the vertex order does not
@@ -742,7 +750,9 @@ static void exec_polygon(const u32 *w) {
     } else if (!draw_off) {
         raster_tri(&v[0], &v[1], &v[2], &sh);
         if (quad) {
+            texel_move = texel_moves[1];
             raster_tri(&v[1], &v[2], &v[3], &sh);
+            texel_move = texel_moves[0];
         }
     }
 }

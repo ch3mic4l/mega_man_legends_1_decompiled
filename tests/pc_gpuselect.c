@@ -41,6 +41,8 @@
  *               upload), a dithered line, a read (named, never compared), a feature of a call's second command, and a feature
  *               met only in a frame that is not compared (seen, no verdict); a line behind another command of its call (held
  *               by the compared call: judged) and a line with no pixel in the drawing area (seen, never judged)
+ *   folded      (m7-shadowscope20afix1) a quad whose two triangles lie over each other (the arena's wrapped 2Eh): a pixel of both
+ *               is near when each triangle's texel is within the step by itself (case_folded)
  *   hunt        (m7-shadowscope20a) the twin test of the verdict, on HUNT_SEEDS random calls of one to three commands of nine
  *               kinds (flat, Gouraud, textured and semi-transparent polygons, rectangles, lines, a polyline, a shaded line)
  *               under a random draw mode (dithering, the four semi-transparency modes, a texture window): the call drawn
@@ -3767,6 +3769,60 @@ static void case_flicker(void) {
     flicker_loss(1);
 }
 
+/* (m7-shadowscope20afix1) A folded quad through shadow mode: the arena's semi-transparent 2Eh of frame 7615 word for word (three
+ * of its vertex sums wrap under R14, so its two triangles lie over each other and the second is blended over the first), on a
+ * made-up texture (the texel (u, v) is the palette entry 1 + (u + 4 v) % 15), a made-up palette with the semi-transparency bit
+ * in every entry, and a grey ground. The two renderers differ in pixels of it, each within a texel in each triangle by itself:
+ * the judge's pairs (gpu_select.c, judge) call them near, and the run is inside the tolerance. Without the pairs it is not (the
+ * mutant `pairs-not-tried`). */
+static void case_folded(void) {
+    static const u32 env[] = {0xE1000400u, 0xE2000000u, 0xE3040000u, 0xE407BD3Fu, 0xE5080000u, 0xE6000000u};
+    static const u32 quad[] = {0x2E808080u, 0x03050002u, 0x3EF4E0E0u, 0x02F20053u, 0x0045E0FFu, 0x034A0001u, 0x2E80FFE0u, 0x03320060u,
+                               0x3EF4FFFFu};
+    static u32 tex[3 + 200], clut[3 + 8];
+    int wrap = gpu_soft_offset_wrap();
+    GpuSelectStats st;
+    u32 i, j;
+
+    gpu_soft_set_offset_wrap(1);
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 1);
+    CHECK(gpu_soft_offset_wrap());
+    frame(0);
+    set_env();
+    tex[0] = 0xA0000000u;
+    tex[1] = XY(374, 216);      /* the page 5 at (320, 0), 4 bits a texel: u 216..255, v 216..255 */
+    tex[2] = XY(10, 40);
+    for (i = 0; i < 200; i++) {
+        tex[3 + i] = 0;
+        for (j = 0; j < 8; j++) {
+            u32 u = 4 * (374 + (2 * i) % 10 - 320) + j, v = 216 + (2 * i) / 10;
+
+            tex[3 + i] |= (1u + (u + 4 * v) % 15u) << (4 * j);
+        }
+    }
+    clut[0] = 0xA0000000u;
+    clut[1] = XY(832, 251);     /* the palette 3EF4h */
+    clut[2] = XY(16, 1);
+    for (i = 0; i < 16; i++) {
+        u32 c = 0x8000u | (i % 13u) | (((3 * i) % 13u) << 5) | (((5 * i) % 13u) << 10);
+
+        clut[3 + i / 2] = (i & 1u) ? clut[3 + i / 2] | (c << 16) : c;
+    }
+    (void)gpu_select_gp0(tex, 3 + 200);
+    (void)gpu_select_gp0(clut, 3 + 8);
+    GP0(CMD(0x02, 0xC8C8C8), XY(0, 256), XY(320, 240));
+    (void)gpu_select_gp0(env, 6);
+    (void)gpu_select_gp0(quad, 9);
+    gpu_select_stats(&st);
+    printf("gpuselect: folded: %u differing\n", st.pixels_differing);
+    CHECK(st.pixels_differing != 0);    /* or the pairs were never asked */
+    CHECK(gpu_select_report(stdout) == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_soft_set_offset_wrap(wrap);
+}
+
 int main(int argc, char **argv) {
     static const struct {
         const char *name;
@@ -3776,7 +3832,8 @@ int main(int argc, char **argv) {
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
                  {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
-                 {"rects", case_rects}, {"feats", case_feats}, {"hunt", case_hunt}, {"flicker", case_flicker}};
+                 {"rects", case_rects}, {"feats", case_feats}, {"hunt", case_hunt}, {"flicker", case_flicker},
+                 {"folded", case_folded}};
     size_t i;
 
     if (argc == 3 && strcmp(argv[1], "control") == 0) {
