@@ -1157,7 +1157,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
 | vk-readback | m7-vkread20a r1: src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/present.c, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, docs/claims.md (own row) | released |
 | gate-vk | m7-gatevk20a r1: the merge gate compiles the Vulkan renderer and its test programs: tools/pc/vk_compile.py, tools/pc/vk_compile_plugin.py, tools/pc/vk_sdk.py, tools/mjs/gate.py, tools/mjs/run.py, tools/orch/mjs_checks.sh, tools/orch/mjs_job.py, tools/orch/mergetip.sh, `Makefile`, tests/test_vk_compile.py, tests/test_mjs_gate.py, tests/test_vk_sdk.py, tests/test_mjs_contract.py, tests/orch_mjs.py, config/gate_pytest.tsv, docs/commands.md, docs/commands/pc.md, docs/mjs.md, docs/claims.md; tests/test_orch_gate_rev.py | released |
-| gate-vk | m7-gatevk20a r1: tests/test_gatecode.py, docs/claims.md; reopened for tests/test_gatecode.py after the tip gate failure | live |
+| gate-vk | m7-gatevk20a r1: tests/test_gatecode.py, docs/claims.md; reopened for tests/test_gatecode.py after the tip gate failure | released |
 | gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
 
 ## Coordination point: `game_80037534.c`
