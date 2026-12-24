@@ -232,6 +232,9 @@ such section and works unchanged.
 | `controls.mouse_sensitivity` | 1–10 | 5 | Each step is 20% of your base mouse speed in 2.0. |
 | `controls.stick_sensitivity` | 1–10 | 5 | Each step is 20% of your base right stick speed in 2.0. |
 | `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
+| `controls.crosshair_color` | white / red / orange / yellow / green / cyan / blue / pink | white | Choose the ink color. The outline stays black. |
+| `controls.crosshair_size` | 1..10 | 4 | Change the size of the crosshair. |
+| `controls.crosshair_opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | Set the opacity of both the cross and its outline in percent. |
 | `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `shapes` | The buttons shown in texts and menus: the console's shapes, or the letters of your controller. `auto` follows the controller, or shows your assigned keys while you use the keyboard or mouse. |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. It softens text and menus too and uses more of the processor, most of all in a large window. |
 | `graphics.fix_flicker` | `off` / `on` | `off` | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
@@ -239,7 +242,7 @@ such section and works unchanged.
 | `game.fast_loading` | `off` / `on` | `off` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
 | `game.save_anywhere` | `off` / `on` | `off` | Adds Save to the START menu, outside boss fights and locked rooms. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
 | `game.play_timer` | `off` / `on` | `off` | Show elapsed time at bottom right, including time in START and excluding loads. It hides while text is on screen. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
-| `game.skip_cutscenes` | `off` / `on` | `off` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. The prompt itself is not drawn yet. |
+| `game.skip_cutscenes` | `off` / `on` | `off` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `off` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
 
 ```ini

@@ -23,7 +23,7 @@ disagrees with `--rev`, and a revision that is not HEAD or an ancestor of HEAD. 
 code, 0 included (MJS marks a job failed when it cannot collect its results; m7-checksumjob1fix1). A record whose `mjs state` is
 not finished or is `failed`, or whose revision the tip does not contain, is no pass (`failed closed`) for `summary` and
 tools/reportlint.py alike.
-A multi-check gate log (tools/mjs/gate.py's job script: `gate: >>> CHECK` opens each check's section, `gate: CHECK: PASS|FAIL
+A multi-check gate log (tools/mjs/gate.py's job script: `gate: >>> CHECK` opens each check's section, `gate: CHECK: PASS|WARN|FAIL
 (exit N)` ends it, `gate: N/M passed` ends the log; m7-slmjs2) gives `record` only the section of `--check` (the marker's name as
 gate.py prints it, or the same canonical name): its lines are the record's body and its own PASS/FAIL line its exit code (the
 job's state still applies: a `failed` job fails closed). A gate log without that check's section, with two sections of the same
@@ -71,6 +71,7 @@ import time
 from pathlib import Path
 
 import farm_gate
+import gateresult
 import filenames
 import gitrec
 import pathroot
@@ -499,6 +500,8 @@ def parse_output(path, text, tree=None, rng=None):
         label = label_of(name, rev, rng, tree)
         label_from = None if not label else "revision" if rev and rng and (same(tree, rev, rng[0]) or same(tree, rev, rng[1])) \
             else "file name"
+    if fields.get("gate result") == "WARN":
+        notes.append("gate: WARN (1 warning)")
     exit_status = fields.get("exit")
     gap = pytest_gap(kind, fields) if fields else None
     scope = pytestargs.scope_of(fields.get("input") or "") if fields else None
@@ -510,6 +513,7 @@ def parse_output(path, text, tree=None, rng=None):
         "path": str(path), "kind": kind, "label": label, "label_from": label_from, "command": fields.get("command") or None,
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
+        "gate_result": fields.get("gate result"),
         "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
         "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body) or gap, "pytest_gap": gap,
         "mjs_job": fields.get("mjs job") or None, "mjs_state": fields.get("mjs state") or None,
@@ -782,7 +786,7 @@ GATE_TOTAL_RE = re.compile(r"^gate: \d+/\d+ passed\b")
 
 
 def gate_section(log, check):
-    """(lines, exit, name) of CHECK's section of a multi-check gate log (`gate: >>> NAME` ... `gate: NAME: PASS|FAIL (exit N)`);
+    """(lines, exit, name) of CHECK's section of a multi-check gate log (`gate: >>> NAME` ... `gate: NAME: PASS|WARN|FAIL (exit N)`);
     None when the log has no `gate: >>> ` marker (record it whole); a str saying why when it has markers but no single section of
     CHECK with a result line. A section runs to the next marker or the `gate: N/M passed` line."""
     lines = log.splitlines()
@@ -801,11 +805,13 @@ def gate_section(log, check):
     end = marks[k + 1][0] if k + 1 < len(marks) else next((j for j in range(start + 1, len(lines)) if GATE_TOTAL_RE.match(lines[j])),
                                                          len(lines))
     body = lines[start:end]
-    result = [m for x in body for m in [re.match(rf"^gate: {re.escape(name)}: (PASS|FAIL)(?: \(exit (\d+)\))?\s*$", x)] if m]
+    result = [m for x in body if (m := gateresult.STEP.fullmatch(x)) and m[1] == name]
+    if len(result) > 1 or gateresult.warning_count(log) is None:
+        return f"invalid gate results or warning count for {name}"
     if not result:
         return f"the gate log's `{name}` section has no `gate: {name}: PASS|FAIL` line (the job ended inside it?)"
-    word, code = result[-1].group(1), result[-1].group(2)
-    return body, (0 if word == "PASS" else int(code) if code else 1), name
+    word, code = result[0][2], result[0][3]
+    return body, (0 if word in ("PASS", "WARN") else int(code or 1) or 1), name
 
 
 def cmd_record(a):
@@ -911,6 +917,8 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
                   f"# mjs log lines: {len(tail)} of {len(log.splitlines())}"]
     if gate_name:
         head_lines.append(f"# gate section: {gate_name}")
+        if f"gate: {gate_name}: WARN" in lines:
+            head_lines.append("# gate result: WARN")
     if closed:
         head_lines.append(f"# failed closed: {one(closed)}")
     head_lines.append(HEADER_END)

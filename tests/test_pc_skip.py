@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 import pytest
 
@@ -338,6 +339,173 @@ def test_a_whole_route_may_differ_from_its_own_prompt_on():
     assert route([b"a", b"b", b"c"], [b"a", b"b", b"x"], "prompts=1 first=3 states=3,")[0] == "PROMPT"
     assert route([b"a", b"b", b"c"], [b"a", b"x", b"x"], "prompts=1 first=3 states=3,")[0] == "FINDING"
     assert route([b"a", b"b"], [b"a", b"x"], "prompts=0 first=0 states=3,")[0] == "FINDING"
+    # a run that lost its end: no prompt explains that
+    assert route([b"a", b"b", b"c"], [b"a", b"b"], "prompts=1 first=3 states=3,")[0] == "FINDING"
+    assert route([b"a", b"b"], [b"a", b"b", b"x"], "prompts=1 first=3 states=3,")[0] == "FINDING"
+
+
+# --- two runs at once in one tree ---
+
+FAKE_GAME = """#!%s
+import sys, time
+from pathlib import Path
+script = Path(sys.argv[sys.argv.index("--press-file") + 1])
+(script.parent / "here").touch()
+end = time.monotonic() + 60
+while len(list(Path("build/pc/release-check").glob("*/here"))) < %d:      # both runs are at work at the same time
+    if time.monotonic() > end:
+        sys.exit("the other run never came")
+    time.sleep(0.01)
+Path("build/pc/cards", sys.argv[sys.argv.index("--save-card") + 1]).write_text(script.parent.name)
+print("pc_game: press 1 pass:2 START down at pass=2\\npc_game: saved card result 0")
+sys.exit(%d)
+"""
+
+
+@pytest.fixture
+def small_tree(tmp_path, monkeypatch):
+    """A tree with a made-up pc_game: the entry `card` leaves a start card, `route` starts from it. Returns a function that writes the game."""
+    release = skip_compare.release
+    presses = release.pressscript.parse_script("pass:2 START")
+    doc = {"_charged": [], "milestones": [
+        {"id": "card", "start": "new_game", "frames": 20, "_presses": presses, "card": {"generate": True, "at": 10, "files": 1}},
+        {"id": "route", "start": "card", "frames": 20, "_presses": presses}]}
+    for module in (skip_compare, release):
+        monkeypatch.setattr(module, "ROOT", tmp_path)
+    monkeypatch.setattr(release, "load", lambda **_: (doc, []))
+    monkeypatch.setattr(release, "card_error", lambda path, files: None if path.is_file() else "card was not written")
+    monkeypatch.setattr(release.gr, "disc_args", lambda *_: [])
+    monkeypatch.setenv("MML_RELEASE_REVISION", "a" * 40)
+
+    def game(runs, code=0):
+        path = tmp_path / "build/pc/pc_game"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(FAKE_GAME % (sys.executable, runs, code))
+        path.chmod(0o700)
+    return game
+
+
+def prepare_at_once(names, n):
+    with concurrent.futures.ThreadPoolExecutor(n) as pool:
+        return [f.result() for f in [pool.submit(skip_compare.prepare, names, 1, 60) for _ in range(n)]]
+
+
+@pytest.mark.parametrize("n", [2, 5])
+def test_runs_at_once_keep_their_own_folder_and_card(small_tree, n):
+    small_tree(n)
+    runs = prepare_at_once(["route"], n)
+    assert len({work for _, _, work, _ in runs}) == n
+    for _, _, work, commands in runs:
+        command = commands["route"]
+        card = Path(command[command.index("--card1") + 1])
+        assert card.read_text() == work.name                        # written by this run's own game
+        assert Path(command[command.index("--press-file") + 1]).parent == work
+
+
+def test_runs_at_once_without_a_start_card_keep_their_own_folder(small_tree):
+    assert len({work for _, _, work, _ in prepare_at_once(["card"], 4)}) == 4
+
+
+def test_a_start_card_whose_run_failed_is_not_used(small_tree):
+    small_tree(1, code=1)
+    with pytest.raises(RuntimeError, match="a start card is not to be trusted: .*/run-.*/results.json"):
+        skip_compare.prepare(["route"], 1, 60)
+
+
+def test_a_prepared_route_starts_from_the_card_its_parent_left(small_tree, monkeypatch):
+    """`second` saves on into a copy, so the card it leaves is the 2.0 one beside the copy (release-card); both runs keep to their own."""
+    release = skip_compare.release
+    doc, _ = release.load()
+    doc["milestones"] += [{**doc["milestones"][1], "id": name, "start": start, "card": {"files": files}}
+                          for name, start, files in (("second", "card", 2), ("third", "second", 3))]
+
+    def run_local(doc, options, made):
+        assert [e["id"] for e in doc["milestones"]] == ["card", "second"]
+        base = skip_compare.ROOT / "build/pc/release-check"
+        base.mkdir(parents=True, exist_ok=True)
+        made.append(Path(tempfile.mkdtemp(prefix="run-", dir=base)))
+        folder = skip_compare.ROOT / "build/pc/cards"
+        folder.mkdir(exist_ok=True)
+        for name in ("card", "second", "second-2.0"):
+            (folder / f"release-{made[0].name}-{name}.mcd").write_text(f"{made[0].name} {name}")
+        return 0
+    monkeypatch.setattr(release, "run_local", run_local)
+    for _, _, work, commands in prepare_at_once(["third"], 3):
+        command = commands["third"]
+        assert Path(command[command.index("--card1") + 1]).read_text() == f"{work.name} second-2.0"
+
+
+SLOW_LINK = """set -e
+out=$2; shift 2
+gcc -o $out.whole "$@"
+size=$(stat -c %s $out.whole)
+rm -f $out
+head -c $((size / 2)) $out.whole > $out
+chmod +x $out
+sleep 0.2
+tail -c +$((size / 2 + 1)) $out.whole >> $out
+"""
+
+
+def test_a_probe_linked_again_can_be_started_all_the_time(tmp_path, monkeypatch):
+    """Two callers link one probe again and again, with a linker that takes its time over the file, while others start it."""
+    link = skip_compare.probe_link
+    monkeypatch.setattr(link.release, "ROOT", tmp_path)
+    monkeypatch.setattr(link.release, "build", lambda: None)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    (tmp_path / "build/pc/build.ninja").write_text("rule link\n  command = sh link.sh -o $out $in\nbuild build/pc/pc_game: link game.c\n")
+    (tmp_path / "link.sh").write_text(SLOW_LINK)
+    (tmp_path / "probe.c").write_text("int __wrap_number(void) { return 7; }\n")
+    (tmp_path / "game.c").write_text("extern int number(void);\nint main(void) { return number(); }\n")
+    program = tmp_path / "build/pc/probe"
+
+    def again(_):
+        for _ in range(3):
+            link.link("probe.c", program, ["number"], ["-O2", "-Wall"])
+    again(0)
+    with concurrent.futures.ThreadPoolExecutor(2) as pool:
+        jobs = [pool.submit(again, k) for k in range(2)]
+        codes = []
+        while not all(j.done() for j in jobs):
+            codes.append(subprocess.run([program]).returncode)
+        for j in jobs:
+            j.result()
+    assert len(codes) > 20 and set(codes) == {7}
+    assert sorted(p.name for p in (tmp_path / "build/pc").iterdir()) == ["build.ninja", "probe"]
+
+
+@pytest.mark.parametrize("broken, error, failed", [
+    (None, None, None),
+    ("no build.ninja", subprocess.CalledProcessError, "-t commands"),
+    ("another link rule", ValueError, None),
+    ("probe.c does not compile", subprocess.CalledProcessError, "-c probe.c"),
+    ("the link fails", subprocess.CalledProcessError, "-Wl,--wrap=number")])
+def test_a_probe_that_was_not_linked_is_an_error(tmp_path, monkeypatch, broken, error, failed):
+    """Each program link() starts fails alone: the caller is told which one (`failed`: a failed gcc must not first show as a link without
+    its probe.o), the probe of before stays, and nothing half done is left."""
+    link = skip_compare.probe_link
+    monkeypatch.setattr(link.release, "ROOT", tmp_path)
+    monkeypatch.setattr(link.release, "build", lambda: None)
+    folder, program = tmp_path / "build/pc", tmp_path / "build/pc/probe"
+    folder.mkdir(parents=True)
+    out = "-o elsewhere/pc_game" if broken == "another link rule" else "-o $out"
+    if broken != "no build.ninja":
+        (folder / "build.ninja").write_text(f"rule link\n  command = gcc {out} $in\nbuild build/pc/pc_game: link game.c\n")
+    (tmp_path / "probe.c").write_text("int __wrap_number(void) { return 7; }\n" + ("no C\n" if broken == "probe.c does not compile" else ""))
+    (tmp_path / "game.c").write_text("extern int number(void);\nint main(void) { return number()" + (" + nowhere()" if broken == "the link fails" else "")
+                                     + "; }\n")
+    program.write_text("the one of before")
+    if error is None:
+        link.link("probe.c", program, ["number"], ["-O2"])
+        assert subprocess.run([program]).returncode == 7
+        return
+    with pytest.raises(error) as told:
+        link.link("probe.c", program, ["number"], ["-O2"])
+    if failed:
+        command = told.value.cmd
+        assert failed in (command if isinstance(command, str) else " ".join(command))
+    assert program.read_text() == "the one of before"
+    assert {p.name for p in folder.iterdir()} <= {"build.ninja", "probe"}
 
 
 # ---- the comparison of what a skip leaves undrawn (skip_compare.py --unseen, --endings): each way it must not call a fault fine ----

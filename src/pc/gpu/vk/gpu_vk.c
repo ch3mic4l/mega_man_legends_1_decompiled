@@ -18,6 +18,7 @@
 #ifdef MML_VK
 
 #include "gpu_vk.h"
+#include "../gpu_soft.h"
 
 #include "../gpu_soft.h"
 #include "vk_device.h"
@@ -714,6 +715,16 @@ static int sprite_quad(const Vtx v[4]) {
     return 1;
 }
 
+/* Share R14 with the software GPU, including shadow draws. Only the sum is optional. */
+static void add_offset(Vtx *v) {
+    v->x += g.off_x;
+    v->y += g.off_y;
+    if (gpu_soft_offset_wrap()) {
+        v->x = sext11((u32)v->x);
+        v->y = sext11((u32)v->y);
+    }
+}
+
 /* 20h..3Fh, as gpu_soft.c's exec_polygon reads it */
 static void exec_polygon(const u32 *w) {
     u32 c = w[0] >> 24;
@@ -754,9 +765,8 @@ static void exec_polygon(const u32 *w) {
         }
     }
     big = tri_too_big(&v[0], &v[1], &v[2]) || (quad && tri_too_big(&v[1], &v[2], &v[3]));
-    for (i = 0; i < nv; i++) {      /* R14: the sum with the drawing offset wraps to 11 signed bits */
-        v[i].x = sext11((u32)(v[i].x + g.off_x));
-        v[i].y = sext11((u32)(v[i].y + g.off_y));
+    for (i = 0; i < nv; i++) {
+        add_offset(&v[i]);
     }
     if (tex) {
         int plain = (c & 1u) == 0 && !dither;    /* modulated and not dithered (page bits 9-10 stay) */
@@ -1025,10 +1035,8 @@ static void exec_line(const u32 *w, u32 count) {
         } else {
             Vtx a = prev, b = next;
 
-            a.x = sext11((u32)(a.x + g.off_x));
-            a.y = sext11((u32)(a.y + g.off_y));
-            b.x = sext11((u32)(b.x + g.off_x));
-            b.y = sext11((u32)(b.y + g.off_y));
+            add_offset(&a);
+            add_offset(&b);
             vk_line_segment(a, b, mode);
         }
         prev = next;

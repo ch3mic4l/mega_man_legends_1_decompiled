@@ -57,6 +57,9 @@ typedef enum {
 int gpu_select_set_mode(GpuSelectMode mode, u32 every, char *why, size_t why_size);
 
 GpuSelectMode gpu_select_mode(void);
+/* Report the current mode immediately and each subsequent change, including fallback. */
+typedef void (*GpuModeChanged)(GpuSelectMode);
+void gpu_select_on_mode(GpuModeChanged changed);
 
 /* The scale the Vulkan GPU draws at (docs/design-2.0/scale-play.md): the 3D scene is drawn `scale` times as large in each
  * direction; what the game reads, copies and gets back from this file stays the 1024 x 512 words of the original size. May be

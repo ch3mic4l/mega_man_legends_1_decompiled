@@ -73,7 +73,7 @@ static const PcOverlay *crosshair(void) { return layer(PC_OVERLAY_LAYER_CROSSHAI
 static const PcOverlay *skip(void) { return layer(PC_OVERLAY_LAYER_SKIP); }
 static const PcOverlay *options(void) { return layer(PC_OVERLAY_LAYER_OPTIONS); }
 static const PcOverlay *card(void) { return layer(PC_OVERLAY_LAYER_TEST_CARD); }
-static const PcOverlayLayerFn feature[PC_OVERLAY_LAYER_COUNT] = {timer, crosshair, skip, options, card};
+static const PcOverlayLayerFn feature[PC_OVERLAY_LAYER_COUNT] = {crosshair, timer, skip, options, card};
 
 static const PcOverlay *nothing(void) { return NULL; }
 static const PcOverlay *empty(void) { return pc_overlay_layer_begin(PC_OVERLAY_LAYER_SKIP); }
