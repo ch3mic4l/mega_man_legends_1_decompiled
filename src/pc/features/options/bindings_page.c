@@ -118,7 +118,8 @@ static PcOptionsCue pass(u16 held, u16 pressed, int *stay) {
         return page.state == PC_BINDINGS_CONFLICT || pc_bindings_message()[0] == 0 ? PC_OPTIONS_CUE_CHANGE : PC_OPTIONS_CUE_NONE;
     }
     if (asking()) {
-        if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT)) {
+        /* Up and Down too: a player may clear Left and Right, and the model keeps Up and Down an input (bindings.c, must_stay) */
+        if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_UP | PC_PAD_DOWN)) {
             page.yes = !page.yes;
             return PC_OPTIONS_CUE_MOVE;
         }

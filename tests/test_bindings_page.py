@@ -5,8 +5,10 @@ Options and on the START menu's. What the page shows is read from what the Optio
 own pad record (`seen`, `leak`, `late`), what was saved from the settings file at that moment (`*ini`). The expected keys, names and file
 lines are written down here; none is taken from the program. Needs `make pc` and the disc.
 
-PLANTED: fourteen faults, each in a copy of one source file (one of them in two) linked in place of the real one; the checks of the real page must then fail, each
+PLANTED: the faults of FAULTS, each in a copy of one source file (one of them in two) linked in place of the real one; the checks of the real page must then fail, each
 at its own line, each by the check that is there for it."""
+import os
+import random
 import re
 import shlex
 import subprocess
@@ -54,6 +56,13 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "a controller button held since it was bound counts, and the closed screen lets a held Up through": (
         INPUT, "return capture.state == PC_CAPTURE_OFF && (dead == NULL || !(*dead >> source & 1));", "return capture.state == PC_CAPTURE_OFF;", None,
         (SCREEN, "withheld = s.hidden;", "withheld = is_open() ? s.hidden : s.hidden & ~PC_PAD_UP;")),
+    # m7-bindpage20afix2: Left and Right may be cleared on the page, Up and Down may not: a question must take them
+    "a question takes Left and Right only": (PAGE, "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_UP | PC_PAD_DOWN)) {",
+                                             "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT)) {", None),
+    "a question does not take Up": (PAGE, "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_UP | PC_PAD_DOWN)) {",
+                                    "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_DOWN)) {", None),
+    "a question does not take Down": (PAGE, "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_UP | PC_PAD_DOWN)) {",
+                                      "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_UP)) {", None),
     "the controller column has another layout's names": (SCREEN, "return layout == GLYPH_YBAX ? 1 : layout == GLYPH_XABY ? 2 : 0;",
                                                          "return layout == GLYPH_YBAX ? 2 : layout == GLYPH_XABY ? 1 : 0;", "the Controller column shows"),
 }
@@ -70,6 +79,11 @@ FOUND_BY = {
     "a controller button held since it was bound counts, and the closed screen lets a held Up through": [("held through pad", "never let go since it was bound, walked")],
     "the controller column has another layout's names": [("column", "the Controller column shows")],
     "buttons reach the game": [("random", "reached the game")],
+    # each question on its own: the first run asks only Reset all, the second comes to a swap first
+    "a question takes Left and Right only": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes"),
+                                             ("yes reset pad", "Reset all: the cursor did not go to Yes"), ("yes swap pad", "the swap: the cursor did not go to Yes")],
+    "a question does not take Up": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes")],
+    "a question does not take Down": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes")],
     "Start may lose its only key": [("rows", "Start lost its only key")],
 }
 
@@ -731,13 +745,444 @@ def test_the_way_out_fails_on_a_file_that_leaves_no_way(game, tmp_path):
     print(f"PLANTED a key that is not Triangle's: {str(found.value).splitlines()[0][:200]}")
 
 
+# --- Yes can always be answered (m7-bindpage20afix2): the player below presses only inputs that are still bound ---
+
+ACTIONS = "Up Down Left Right Cross Circle Square Triangle L1 R1 L2 R2 Start Select L3 R3".split()      # the page's rows, from the top; OK follows them
+# the default keys (docs/playing.md), as the script names them
+KEYBOARD = {"Up": ["Up"], "Down": ["Down"], "Left": ["Left"], "Right": ["Right"], "Cross": ["Z"], "Circle": ["X"], "Square": ["A"], "Triangle": ["S"], "L1": ["Q"],
+            "R1": ["W"], "L2": ["1"], "R2": ["2"], "Start": ["Return", "Keypad_Enter"], "Select": ["Right_Shift"], "L3": [], "R3": []}
+# the controller's default buttons, each by the key whose button the script presses on it (pc_options_live.c, pad_key); *N: SDL's button N (the sticks)
+CONTROLLER = {**{a: k[:1] for a, k in KEYBOARD.items()}, "L3": ["*7"], "R3": ["*8"]}
+KEPT = ("Up", "Down", "Cross", "Triangle", "Start")     # the buttons that keep a key or mouse button (docs/playing.md, "Key bindings"); not read from the program
+RESET_ALL, BACK, LINES_OF_PAGE = 16 + 1, 16 + 2, 16 + 3     # sixteen buttons and OK, then the page's two lines
+PAIRS = [("Up", "Down"), ("Cross", "Triangle"), ("Down", "Triangle"), ("Up", "Cross"), ("Circle", "L1")]
+SECTIONS = {0: "keyboard", 1: "mouse", 2: "gamepad"}
+MOUSE_NAMES = {"2": "middle", "3": "right", "4": "x1", "5": "x2"}
+
+
+class Unbound(AssertionError):
+    """The script would need an input that no button has any more: the trap this test is there for."""
+
+
+class Player:
+    """Writes the script of a player on the page and the checks of its marks. It keeps what each button's inputs are after every edit, by the
+    page's rules as the documents have them (a clear empties the cell; a swap gives the cell the pressed input and its other row what the cell
+    had), and presses a button only by an input that button still has: the controller's while one is plugged in, else a key, else a mouse
+    button. With none left it raises Unbound. Every mark is checked against the program: the cursor's line and column, the cell's text, the
+    settings file."""
+
+    def __init__(self, pad=False):
+        self.pad = self.pad_at_start = pad
+        self.keys = {0: {a: list(k) for a, k in KEYBOARD.items()}, 1: {a: [] for a in KEYBOARD}, 2: {a: list(k) for a, k in CONTROLLER.items()}}
+        self.line = self.column = self.n = 0
+        self.words, self.checks, self.flip = [], [], 0
+
+    # what is bound
+
+    def tap(self, column, name):
+        """One press of an input, in the script's words."""
+        if column == 2:
+            return f"*pb:{name[1:]}:1 .4 *pb:{name[1:]}:0 .12" if name.startswith("*") else name
+        if column == 1:
+            return f"*mb:{name}:1 .4 *mb:{name}:0 .12"
+        return f"*key:{name}:1 .4 *key:{name}:0 .12" if self.pad else name       # with a controller plugged in a plain word is its button
+
+    def inputs(self, action):
+        return [(c, self.keys[c][action][0]) for c in ((2, 0, 1) if self.pad else (0, 1)) if self.keys[c][action]]
+
+    def can(self, action):
+        return bool(self.inputs(action))
+
+    def press(self, action):
+        if not self.can(action):
+            raise Unbound(f"no input is left for {action}: {self.keys}")
+        self.words.append(self.tap(*self.inputs(action)[0]))
+
+    def wait(self, passes):
+        self.words.append(f".{passes}")
+
+    def mark(self, kind, check):
+        """A mark, and its check: check(run, mark)."""
+        self.n += 1
+        name = f"{kind}{self.n}"
+        self.words.append(f"={name}")
+        self.checks.append((name, check))
+        return name
+
+    def here(self, kind, more=None):
+        """A mark where the cursor must stand where the player thinks it does."""
+        line, column = self.line, self.column
+
+        def check(run, mark):
+            at = run.at(mark)
+            assert at["sub"] == "1", f"{run.name} {mark}: the page is not up"
+            assert at["bind"].split(",")[:2] == [str(line), str(column)], f"{run.name} {mark}: the cursor is at {at['bind']}, the player's presses lead to {line},{column}"
+            if more:
+                more(run, mark)
+        return self.mark(kind, check)
+
+    # moving
+
+    def goto(self, line):
+        steps = (line - self.line) % LINES_OF_PAGE
+        for _ in range(min(steps, LINES_OF_PAGE - steps)):
+            self.press("Down" if steps <= LINES_OF_PAGE - steps else "Up")
+        self.line = line
+
+    def reach(self, column):
+        return column == self.column or self.can("Right") or self.can("Left")
+
+    def to_column(self, column):
+        assert self.line < RESET_ALL
+        while self.column != column:
+            step = 1 if self.can("Right") else -1
+            self.press("Right" if step == 1 else "Left")       # Unbound when neither is left
+            self.column = (self.column + step) % 3
+
+    def cell(self, action, column):
+        self.goto(ACTIONS.index(action))
+        self.to_column(column)
+
+    # the edits
+
+    def shown(self, action, column):
+        """A check of the cell's text under the cursor: a key's name, `-` for none; a button's own picture or name is not compared."""
+        keys = list(self.keys[column][action])
+
+        def check(run, mark):
+            text = run.cell(mark, action, column)
+            if not keys:
+                assert text == "-", f"{run.name} {mark}: {action} column {column} was cleared and shows `{text}`"
+            elif column == 0:
+                assert text == ", ".join(k.replace("_", " ") for k in keys), f"{run.name} {mark}: {action} shows `{text}`, the edits give it {keys}"
+            else:
+                assert text not in ("", "-"), f"{run.name} {mark}: {action} column {column} shows no input, the edits give it {keys}"
+        return check
+
+    def clear(self, action, column):
+        self.cell(action, column)
+        self.press("Square")
+        self.keys[column][action] = []
+        self.here("clear", self.shown(action, column))
+
+    def give(self, action, column, name):
+        """A new input that no button has."""
+        self.cell(action, column)
+        self.press("Cross")
+        self.wait(10)
+        self.words.append(self.tap(column, name))
+        self.wait(20)
+        self.keys[column][action] = [name]
+        self.here("give", self.shown(action, column))
+
+    def answer_yes(self, what, words):
+        """A question is up, its cursor on No: Up or Down (by turns) takes it to Yes, Cross answers."""
+        def asked(run, mark):
+            assert set(words) <= set(run.texts(mark)), f"{run.name} {mark}: {what}: no question: {run.texts(mark)}"
+            question(run, mark, "No")
+
+        def on_yes(run, mark, key):
+            try:
+                question(run, mark, "Yes")
+            except AssertionError as e:
+                raise AssertionError(f"{run.name} {mark}: {what}: the cursor did not go to Yes by {key}: {e}") from None
+
+        self.mark("ask", asked)
+        self.flip += 1
+        key = "Up" if self.flip % 2 else "Down"
+        self.press(key)
+        self.mark("yes", lambda run, mark: on_yes(run, mark, key))
+        self.press("Cross")
+        self.wait(20)
+
+    def swap(self, a, b, column):
+        """The cell of `a` gets the input `b` has: the page asks, and Yes swaps the two."""
+        assert self.keys[column][a] and self.keys[column][b] and a != b
+        mine, other = self.keys[column][a][0], self.keys[column][b][0]
+        self.cell(a, column)
+        self.press("Cross")
+        self.wait(10)
+        self.words.append(self.tap(column, other))
+        self.wait(20)
+        self.answer_yes("the swap", [f"Already used by {b}.", "Swap the two?"])
+        self.keys[column][a], self.keys[column][b] = [other], [mine]
+
+        shows = self.shown(a, column)
+
+        def swapped(run, mark):
+            assert "Swap the two?" not in run.texts(mark), f"{run.name} {mark}: the swap's question is still up"
+            shows(run, mark)
+        self.here("swapped", swapped)
+
+    def saved(self):
+        """The settings file has what the player thinks the edits came to (so the player's own account of the rules is checked too)."""
+        keys = {c: {a: list(k) for a, k in column.items()} for c, column in self.keys.items()}
+        self.n += 1
+        name = f"file{self.n}"
+        self.words.append(f"*ini:{name}")
+
+        def check(run, _):
+            ini = run.ini(name)
+            for column, section in SECTIONS.items():
+                for action in ACTIONS:
+                    value, now = ini.get(section, {}).get(action.lower()), keys[column][action]
+                    usual = {0: KEYBOARD, 1: {}, 2: CONTROLLER}[column].get(action, [])
+                    if now == usual:
+                        ok = value in (None, "default", "", *(k.replace("_", " ") for k in usual[:1]))
+                    elif not now:
+                        ok = value == "none"
+                    elif column == 0:
+                        ok = value is not None and value.removeprefix("moved:") == now[0].replace("_", " ")
+                    elif column == 1:
+                        ok = value == MOUSE_NAMES[now[0]]
+                    else:
+                        ok = value not in (None, "default", "", "none")
+                    assert ok, f"{run.name} {name}: {section}.{action.lower()} is {value!r} in the settings file, the edits give it {now} (default {usual}): {run.files[name]}"
+        self.checks.append((name, check))
+
+    def reset_all(self):
+        """To Reset all, Cross, Yes: every default is back, in the file and for the next presses."""
+        self.goto(RESET_ALL)
+        self.press("Cross")
+        self.answer_yes("Reset all", ["Reset all?"])
+        self.keys = Player(self.pad).keys
+        self.n += 1
+        name = f"defaults{self.n}"
+        self.words.append(f"*ini:{name}")
+
+        def check(run, _):
+            ini = run.ini(name)
+            for section in SECTIONS.values():
+                for key, value in ini.get(section, {}).items():
+                    if key in [a.lower() for a in ACTIONS] + ["ok"]:
+                        usual = KEYBOARD.get(key.capitalize(), []) if section == "keyboard" else []
+                        assert value in ("default", "", *(k.replace("_", " ") for k in usual[:1])), f"{run.name} {name}: after Reset all, answered Yes, {section}.{key} is {value!r}: {run.files[name]}"
+        self.checks.append((name, check))
+        self.here("reset", lambda run, mark: None if "Reset all?" not in run.texts(mark) else pytest.fail(f"{run.name} {mark}: the question is still up"))
+
+    def leave(self, by):
+        """Out of the page by Triangle, or by Down to Back and Cross; then in again by Cross: the row Key bindings is still under the cursor."""
+        if by == "back":
+            self.goto(BACK)
+            self.press("Cross")
+        else:
+            self.press("Triangle")
+        self.wait(20)
+
+        def left(run, mark):
+            at = run.at(mark)
+            assert (at["sub"], at["page"], at["row"]) == ("0", "1", "8"), f"{run.name} {mark}: the page was not left by {by}: sub {at['sub']} page {at['page']} row {at['row']}"
+        self.mark("left", left)
+        self.press("Cross")
+        self.wait(20)
+        self.line = self.column = 0
+        self.here("again")
+
+    def unplug(self):
+        self.words += ["*unplug", ".10"]
+        self.pad = False
+
+    def play(self, game, home, name):
+        opening = ("*pad .20 " if self.pad_at_start else "") + TITLE + HELD_OPEN
+        run = played(game, home, name, opening + " ".join(self.words) + " =last")
+        for mark, check in self.checks:
+            check(run, mark)
+        assert run.at("last")["leak"] == "0000" and run.live.code == 0, f"{name}: {run.at('last')['leak']} reached the game, exit {run.live.code}"
+        return run
+
+
+def clearable(p, column):
+    """The cells of a column the page lets a player clear: every one that has an input, but a key that is the only key or mouse button of
+    a button that must keep one."""
+    return [a for a in ACTIONS if p.keys[column][a] and not (column == 0 and a in KEPT and not p.keys[1][a]) and not (column == 1 and a in KEPT and not p.keys[0][a])]
+
+
+def sets_of(column):
+    """Each cell the page lets a player clear alone, then all of them together (Square, which clears, last)."""
+    alone = clearable(Player(), column)
+    return [[a] for a in alone] + [[a for a in alone if a != "Square"] + ["Square"]]
+
+
+def a_swap(p, column, n):
+    """A swap the bindings still allow, the n-th pair first: in the column, else among the keys."""
+    for c in (column, 0):
+        for a, b in PAIRS[n % len(PAIRS):] + PAIRS[:n % len(PAIRS)]:
+            if p.keys[c][a] and p.keys[c][b] and p.reach(c):
+                return p.swap(a, b, c)
+    raise AssertionError(f"no swap is possible: {p.keys}")
+
+
+def check_yes(game, folder, what, pad):
+    """THE INVARIANT: for each set of cells the page lets a player clear (each alone, all together), by presses of inputs still bound alone:
+    `reset`: the page is left (by Triangle and by Back in turn) and opened again, Reset all is reached, Yes is answered, every default is back.
+    `swap`: a swap is asked for and answered Yes first; then the same."""
+    column = 2 if pad else 0
+    p = Player(pad)
+    sets = sets_of(column)
+    for n, cells in enumerate(sets):
+        for action in cells:
+            p.clear(action, column)
+        if what == "swap":
+            a_swap(p, column, n)
+        p.saved()
+        p.leave("back" if n % 2 else "triangle")
+        p.reset_all()
+    p.leave("triangle")
+    p.play(game, folder / "home", f"yes {what}{' pad' if pad else ''}")
+    return len(sets), len(p.words)
+
+
+@pytest.mark.parametrize("what", ["reset", "swap"])
+@pytest.mark.parametrize("pad", [False, True], ids=["keyboard", "controller"])
+def test_yes_can_be_answered_after_every_set_of_cells_the_page_lets_a_player_clear(game, tmp_path, what, pad):
+    sets, words = check_yes(game, tmp_path, what, pad)
+    print(f"YES {what} {'controller' if pad else 'keyboard'}: {sets} sets of cleared cells ({sets - 1} of one cell, one of all), {words} words of script; every question answered Yes by Up or Down")
+
+
+def check_yes_random(game, folder, seed, pad, edits=14):
+    """Random orders of clears and swaps (answered Yes), the page left and opened again now and then; then the file is compared, the page is
+    left, opened, Reset all answered Yes. With a controller the edits are in its column and among the keys."""
+    rng = random.Random(seed)
+    p = Player(pad)
+    done = []
+    for _ in range(edits):
+        columns = [c for c in ((0, 2) if pad else (0,)) if p.reach(c)]
+        column = rng.choice(columns)
+        clears = [("clear", a) for a in clearable(p, column)] if p.can("Square") else []
+        bound = [a for a in ACTIONS if p.keys[column][a]]
+        swaps = [("swap", a, b) for a in bound for b in bound if a != b]
+        if not clears and not swaps:       # a controller with one button left: nothing to edit in its column
+            continue
+        kind = rng.choice([k for k, some in (("clear", clears), ("swap", swaps)) for _ in range(2 if k == "swap" else 1) if some])
+        edit = rng.choice(clears if kind == "clear" else swaps)
+        getattr(p, edit[0])(*edit[1:], column)
+        done.append(" ".join([*edit, SECTIONS[column]]))
+        if rng.random() < 0.2:
+            p.leave(rng.choice(["triangle", "back"]))
+    p.saved()
+    p.leave(rng.choice(["triangle", "back"]))
+    p.reset_all()
+    p.leave("back")
+    p.play(game, folder / f"home{seed}", f"yes random {seed}{' pad' if pad else ''}")
+    return done
+
+
+SEEDS = [(3, False), (17, False), (29, False), (41, False), (7, True), (19, True), (31, True)]
+if os.environ.get("BINDPAGE_SEEDS"):       # more seeds for one job: `S` a keyboard run, `Sp` one with a controller
+    SEEDS = [(int(s.rstrip("p")), s.endswith("p")) for s in os.environ["BINDPAGE_SEEDS"].split()]
+
+
+@pytest.mark.parametrize("seed, pad", SEEDS)
+def test_yes_can_be_answered_after_random_clears_and_swaps(game, tmp_path, seed, pad):
+    done = check_yes_random(game, tmp_path, seed, pad, int(os.environ.get("BINDPAGE_EDITS", "14")))
+    print(f"YES random seed {seed}{' controller' if pad else ''}: {len(done)} edits ({'; '.join(done)}); then Reset all answered Yes")
+
+
+def test_yes_can_be_answered_by_mouse_buttons_that_are_up_and_down(game, tmp_path):
+    """Up and Down may lose their keys once they have a mouse button: the questions then take the mouse's Up and Down. Left and Right are
+    cleared too; a swap among the keys and Reset all are answered Yes, the page is left by Back."""
+    p = Player()
+    p.give("Up", 1, "2")
+    p.give("Down", 1, "4")
+    p.to_column(0)
+    for action in ("Down", "Up", "Left", "Right"):
+        p.clear(action, 0)
+    p.swap("Cross", "Triangle", 0)
+    p.saved()
+    p.leave("back")
+    p.reset_all()
+    p.leave("triangle")
+    p.play(game, tmp_path / "home", "yes mouse")
+    print(f"YES mouse: Up the middle button, Down side button 1, no key for Up, Down, Left, Right; a swap and Reset all answered Yes ({len(p.words)} words)")
+
+
+@pytest.mark.parametrize("what", ["reset", "swap"])
+def test_yes_can_be_answered_by_the_keys_when_the_controller_is_unplugged_in_the_question(game, tmp_path, what):
+    """The controller's Left and Right are cleared, a question is asked with the controller, which is then taken away: the keys answer Yes."""
+    p = Player(True)
+    p.clear("Left", 2)
+    p.clear("Right", 2)
+    if what == "swap":
+        p.cell("Circle", 2)
+        p.press("Cross")
+        p.wait(10)
+        p.words.append(p.tap(2, p.keys[2]["Square"][0]))
+        p.wait(20)
+        p.unplug()
+        p.answer_yes("the swap", ["Already used by Square.", "Swap the two?"])
+        p.keys[2]["Circle"], p.keys[2]["Square"] = p.keys[2]["Square"], p.keys[2]["Circle"]
+        p.saved()
+    p.goto(RESET_ALL)
+    p.press("Cross")
+    if what == "reset":
+        p.unplug()
+    p.answer_yes("Reset all", ["Reset all?"])
+    p.keys = Player().keys
+    p.saved()
+    p.leave("triangle")
+    p.play(game, tmp_path / "home", f"yes unplugged {what}")
+    print(f"YES unplugged in the question ({what}): answered Yes by the keys, the defaults are back")
+
+
+@pytest.mark.xfail(strict=True, reason="OPEN (m7-bindpage20afix2 report): L2 and R2 alone turn the Options pages and both keys may be cleared; "
+                                       "the model would have to keep one of them a key or mouse button")
+def test_the_page_is_reached_again_after_l2_and_r2_lost_their_keys(game, tmp_path):
+    """The wanted rule, which does not hold yet: after any edits the page allows, the file's own keys and mouse buttons reach the page again
+    (and so Reset all). L2's and R2's keys are cleared, the page is left; a new run with that file must reach the row Key bindings."""
+    p = Player()
+    p.clear("L2", 0)
+    p.clear("R2", 0)
+    p.saved()
+    p.leave("triangle")
+    p.play(game, tmp_path / "home", "no page turn")
+    did = check_way_out(game, tmp_path / "home", "no page turn, again")
+    print(f"NO PAGE TURN: with L2 and R2 without a key the file's own inputs reach: {did}")
+    assert did == "page", f"with L2 and R2 without a key or mouse button the Options pages cannot be turned: the file's own inputs reach only `{did}`"
+
+
+def test_the_player_of_the_yes_tests_refuses_a_press_nothing_is_bound_to():
+    """PLANTED in the test's own player: a script that needs an input no button has fails, it is never written."""
+    p = Player()
+    p.keys[0]["Square"] = []
+    with pytest.raises(Unbound, match="no input is left for Square"):
+        p.clear("Left", 0)
+    p = Player(True)
+    p.keys[2]["Up"] = []
+    p.goto(RESET_ALL)       # two lines up: the controller's Up is gone, the key's is taken
+    assert p.words == ["*key:Up:1 .4 *key:Up:0 .12"] * 2
+    assert sets_of(0)[:-1] == [["Left"], ["Right"], ["Circle"], ["Square"], ["L1"], ["R1"], ["L2"], ["R2"], ["Select"]] and len(sets_of(2)) == 17
+
+
+def test_the_yes_tests_fail_on_a_settings_file_that_is_not_what_the_edits_give(game, tmp_path):
+    """PLANTED in the test's own account of the rules: the player thinks a clear left the key (one wrong cell): the file's check fails; and it
+    thinks Reset all left a cell changed: the next press's mark fails."""
+    p = Player()
+    p.clear("Circle", 0)
+    p.keys[0]["Circle"] = ["X"]
+    p.saved()
+    with pytest.raises(AssertionError, match="keyboard.circle is 'none' in the settings file") as found:
+        p.play(game, tmp_path / "file", "planted file")
+    print(f"PLANTED a wrong cell in the player's table: {str(found.value).splitlines()[0][:200]}")
+    p = Player()
+    p.clear("Left", 0)
+    p.reset_all()
+    p.keys[0]["Down"], p.keys[0]["Up"] = ["Up"], ["Down"]        # as if Reset all had left Up and Down swapped
+    p.goto(0)
+    p.here("wrong")
+    with pytest.raises(AssertionError, match="the player's presses lead to") as found:
+        p.play(game, tmp_path / "moves", "planted moves")
+    print(f"PLANTED a wrong table after Reset all: {str(found.value).splitlines()[0][:200]}")
+
+
 @pytest.mark.parametrize("fault", list(FAULTS))
 def test_a_planted_fault_is_found(tmp_path, fault):
     faulty = build(tmp_path / "build", fault)
     checks = {"keys": lambda f: check_keys(faulty, f), "random": lambda f: check_random(faulty, f, 11), "rows": lambda f: check_rows(faulty, f),
               "ok key": lambda f: check_ok_key(faulty, f), "ok pad": lambda f: check_ok_pad(faulty, f), "ok mouse": lambda f: check_ok_mouse(faulty, f),
               "ok start": lambda f: check_ok_start(faulty, f), "held through": lambda f: check_held_through(faulty, f),
-              "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY")}
+              "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY"),
+              "yes reset": lambda f: check_yes(faulty, f, "reset", False), "yes swap": lambda f: check_yes(faulty, f, "swap", False),
+              "yes reset pad": lambda f: check_yes(faulty, f, "reset", True), "yes swap pad": lambda f: check_yes(faulty, f, "swap", True)}
     for n, (check, words) in enumerate(FOUND_BY.get(fault, [("keys", FAULTS[fault][3])])):
         with pytest.raises(AssertionError) as found:
             checks[check](tmp_path / f"run{n}")

@@ -68,7 +68,8 @@ the row again.
   (`Cross: change   Square: clear   Select: reset`) do not fit one line of this window. After a refusal: the model's message, until the
   cursor moves. While it waits: `Let go of everything.`, then `Press the new key.` (mouse button, controller button) and `Esc: cancel` with the
   seconds left. The two questions, `Swap the two?` and `Reset all?`, have `Yes` and `No` with the cursor on `No`: Left and Right move it,
-  Cross answers, Triangle says no.
+  and so do Up and Down (a player may clear Left and Right on this page; Up and Down keep a key or mouse button, as Cross does:
+  `must_stay` in `bindings.c`). Cross answers, Triangle says no.
 * **Buttons.** While the page is up the game sees no button at all (`pc_options_menu_sub` in `options_screen.c`). A button held when
   the page opens or closes counts for nobody until it has been let go: the Cross that opened it starts no change, and the Triangle that
   closed it does not close the Options screen. While a press is waited for the input layer's capture has every input (`bind.h`), Escape

@@ -51,7 +51,7 @@ extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
 extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor */
 
-static char *words[400];
+static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
