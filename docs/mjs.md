@@ -312,6 +312,12 @@ For a home requirement the table misses, give `--home-reason TEXT`. The reason i
 `MML_HOME_REASON`. Use `--code-portable` for code checks with a usable snapshot and `--game-data` for disc checks.
 
 
+## No shared build for trial jobs (measured 2026-12-23)
+
+Each trial job builds the game itself. A store that gives the trial jobs of one revision one build was written and measured
+(m7-buildonce20a; code at 30c6d07f36, taken out again): over 24 h (593 h of job time, 1,234 building trials) it would save 5.6 to 9.3 %
+of the wall time, under the 10 % asked for. Put more cases of a revision into one job instead: one build, then the cases.
+
 ## Gate jobs
 
 **Default route since m7-dualpath1 (user 2026-12-13): `--route plain`, one `--game-data` job per gate (commit, tip, final),
