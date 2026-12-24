@@ -861,6 +861,25 @@ def test_the_button_picture_mutants_fail(switch_mutant, name, line):
     assert failed(p) and line in p.stdout, p.stdout + p.stderr
 
 
+@vulkan
+def test_a_font_shape_read_past_the_switch_fails(tmp_path):
+    """The planted fault: the Skip prompt's copy of a font shape (pc_glyph_pixels) from the software GPU's VRAM. That one is right on the
+    original renderer and does not have the font on the Vulkan one."""
+    text = (ROOT / "src/pc/features/glyphs.c").read_text()
+    for old, new in (("else (void)gpu_select_read_rect((u32)(X + glyph->original * 3), ROW, 3, 12, &words[0][0]);",
+                      "else for (int y = 0; y < 12; y++) memcpy(words[y], gpu_soft_vram() + (ROW + y) * 1024 + X + glyph->original * 3, 6);"),
+                     ('#include "../gpu/gpu_select.h"', '#include "gpu_select.h"\n#include "gpu_soft.h"'),
+                     ('#include "glyphs.h"', '#include "features/glyphs.h"'), ('#include "options/', '#include "features/options/')):
+        assert text.count(old) == 1, old
+        text = text.replace(old, new)
+    (tmp_path / "glyphs.c").write_text(text)
+    p = build(tmp_path / "past", [tmp_path / "glyphs.c", "-Isrc/pc"])
+    assert p.returncode == 0, p.stderr
+    run(tmp_path / "past", "glyphs-soft")
+    p = run(tmp_path / "past", "glyphs", check=False)
+    assert failed(p) and "words[i / 3][i % 3] == font" in p.stdout, p.stdout + p.stderr
+
+
 # ---- m7-sinkmerge20afix3: a sampled shadow run, and the error branches of the listeners' calls ---------------------------------
 
 STRAY = "gpu_select: shadow: not judged: 1 pixels differing outside every compared call"

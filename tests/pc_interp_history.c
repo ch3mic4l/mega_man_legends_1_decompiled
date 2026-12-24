@@ -49,14 +49,14 @@ static void measure(unsigned frame, const PcHistory *h) {
         total++;
         unsigned j = bucket[hash(s)];
         while (j && !same(s, &a->sample[j-1])) j = link_index[j-1];
-        if (!j) { reasons[0]++; continue; }
-        const PcSample *prior = &a->sample[j-1];
-        PcHistoryResult r = pc_history_resolve(i, j-1, PC_UNKNOWN_FORM);
+        const PcSample *prior = j ? &a->sample[j-1] : NULL;
+        PcHistoryResult r = pc_history_resolve(i, j ? j-1 : SIZE_MAX, PC_UNKNOWN_FORM);
         if (r.reason) { reasons[r.reason]++; continue; }
         PcInterpMotion m = r.motion;
         if (m.why == PC_REJECTED) { reasons[10+m.verdict]++; continue; }
         if (m.why != PC_RESOLVED) { reasons[40+m.why]++; continue; }
         assert(m.rule == PC_INTERP_WORLD);
+        if (!prior) { reasons[0]++; continue; } /* resolved, unverified */
         found++;
         double d = hypot(m.from.x-prior->point.x, m.from.y-prior->point.y);
         assert(isfinite(d));
@@ -91,6 +91,9 @@ void __wrap_pc_hook_frame(void) {
         };
         const PcHistory *h = pc_history_finish(p);
         if (compare) measure(frame, h);
+#ifdef N7_GAME
+        n7_observe(frame, h, D_800C4C48[0] != 0);
+#endif
     }
     last = ticks;
     frame++;
@@ -149,6 +152,7 @@ int main(void) {
     for (unsigned i = 0; i <= PC_HISTORY_MATRICES; i++) { ctrl[24] = i; point(12); }
     h = pc_history_finish(play);
     assert(h->count == PC_HISTORY_MATRICES && h->lost == 1);
+    assert(pc_history_resolve(0, SIZE_MAX, PC_SCALED_WORLD).reason == PC_HISTORY_LOST);
     pc_history_enable(false);
     pc_hook_interp_camera();
     assert(!pc_history_finish(play) && !pc_history_old() && !pc_precise_enabled);

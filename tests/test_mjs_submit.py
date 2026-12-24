@@ -609,7 +609,8 @@ def test_submit_pins_submodule_and_releases_lock_before_mjs(mirror, monkeypatch)
     ref = git('for-each-ref', '--format=%(refname)', cwd=target)
     assert ref.startswith('refs/mjs/')
     assert git('rev-parse', ref, cwd=target) == sha
-    assert git('rev-parse', ref, cwd=target.parent / 'mml-submodules/pinned.git') == pin
+    assert git('for-each-ref', '--format=%(refname) %(objectname)', cwd=target.parent / 'mml-submodules/pinned.git') == (
+        f'refs/tags/pin-{pin} {pin}')
 
 
 # --- m7-evidsnap1: `--servbot-snapshot` (Servbot tasks + tips for namepreflight in an MJS job) ------------------------------------

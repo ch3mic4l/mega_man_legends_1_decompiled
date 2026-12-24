@@ -202,6 +202,7 @@
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
 #include "../features/skip/skip.h"
+#include "../features/skip/skip_prompt.h"
 #include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
@@ -344,6 +345,7 @@ static void on_skip_option(int before, int now) {
     } else if (now) {
         started = 1;
         pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
+        pc_skip_prompt_start();
     }
 }
 
