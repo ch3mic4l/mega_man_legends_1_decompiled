@@ -141,7 +141,7 @@ def play(label, ms, presses, opts, matrix):
                     for k in (12, 36):
                         _, d = read(mode, k, n)
                         require(all(0 <= v <= 1 for v in d) and any(d), "invalid or empty picture")
-        (PC / "twin.bin").unlink()
+        (PC / "twin.bin.gz").unlink()
         if matrix and n in (1, 4) and not steady:
             for enabled in ("0", "1"):
                 os.environ.update(P4_MODE="t", MML_VK_DEPTH=enabled)

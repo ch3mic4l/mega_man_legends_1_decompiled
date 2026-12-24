@@ -32,7 +32,10 @@ void capture_pass(u32 pass) {
     if (!n || n>4 || w*h>sizeof(colour)/2 || !gpu_vk_read_display(n*a.x,n*a.y,w,h,colour)) abort();
     if (*mode != 'm') {
         int writing = *mode == 'w';
-        if (!stream) stream = fopen("build/pc/twin.bin",writing ? "wb" : "rb");
+        /* The job's temporary filesystem counts against its memory limit.
+         * Compress losslessly, still comparing every byte on every pass. */
+        if (!stream) stream = writing ? popen("gzip -1 > build/pc/twin.bin.gz","w")
+                                      : popen("gzip -dc build/pc/twin.bin.gz","r");
         if (!stream) abort();
         unsigned header[] = {pass,n,a.x,a.y,w,h,a.depth24,a.blank};
         const void *data[] = {header,ps1ram,colour};
@@ -50,6 +53,11 @@ void capture_pass(u32 pass) {
                 fprintf(stderr,"FAIL pass %u %s\n",pass,i==0?"area":i==1?"RAM":"colour");
                 exit(1);
             }
+        }
+        if (pass == start+145) {
+            if (!writing && (fgetc(stream)!=EOF || ferror(stream))) abort();
+            if (pclose(stream)!=0) abort();
+            stream = NULL;
         }
     }
     printf("P4 %u %u\n",pass,n);
