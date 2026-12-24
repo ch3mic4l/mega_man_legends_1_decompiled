@@ -847,6 +847,10 @@ static int on_title(void) {
 }
 
 static int asking, yes;
+
+int pc_frontend_quit_open(void) {
+    return asking;
+}
 static u16 menu_button;
 static PcHookFn next_sample;
 extern u8 Pad_state_port1[];

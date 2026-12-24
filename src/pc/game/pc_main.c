@@ -746,6 +746,7 @@ static PcInputSettings look_defaults = {100, 100, 0, 0};
 extern MojiSlot Moji_work[];
 
 static PcInputScreen input_screen(void) {
+    if (pc_frontend_quit_open()) return PC_INPUT_MENU;
     if (Game_work[0] != 3 || pc_options_screen_up()) return PC_INPUT_MENU;    /* the title's Options screen is in state 3 */
     if (skip_prompt_up) return PC_INPUT_TEXT;
     const PL_WORK *pl = (const PL_WORK *)Player_work;
