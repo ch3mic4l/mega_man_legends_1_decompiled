@@ -568,7 +568,8 @@ from power-on the title menu's Options screen, New Game, the soft reset, the pau
 `shop-start-menu`: the earned City Hall save, the Junk Shop's buy list and the START screen with two parts equipped) and
 `config/pc_shadow_situations_fight.yaml` (`lock-on-fight`: the first ruin's first two fights, locked on and firing). A file
 has one press script from power-on, hence the second file. They carry no `shadow_kinds:`; each is run with every frame
-compared in both states of "Fix flicker". No committed route opens the save screen, so no file holds it.
+compared in both states of "Fix flicker". The save screen has no file: the release routes' cards are written by
+`pc_game`'s card generator at a pass, and a search of their notes found no route that opens the screen.
 
 **Limits.** `held=` means the command's box meets the drawing area, not that it changed a pixel. A call's differing
 pixels are charged to its first command's class. A read (C0h) is the original renderer's in shadow mode and is never
