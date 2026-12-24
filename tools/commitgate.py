@@ -508,7 +508,7 @@ def packer_commit(sha):
     return _gate().packer_commit(sha)
 
 
-GATE_SUM_RE = re.compile(r"^gate: (\d+)/(\d+) passed$", re.M)
+GATE_SUM_RE = checksummary.gateresult.TOTAL
 
 
 def _cut_tail(log, jid, cut_info):
@@ -543,7 +543,9 @@ def code_gate_run(job, log, *, cut=False, cut_info=None):
     sums = GATE_SUM_RE.findall(text)
     if not sums:
         return None
-    n, m = map(int, sums[-1])
+    n, m = map(int, sums[-1][:2])
+    if (sums[-1][2] and int(sums[-1][2]) > n) or ("gate: >>>" in text and checksummary.gateresult.warning_count(text) is None):
+        return None
     if job.get("state") == "done" and job.get("exit") == 0 and n == m and m > 0:
         return 0
     if n < m:
