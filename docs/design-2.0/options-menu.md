@@ -156,7 +156,7 @@ and the row `Key bindings` is live.
 | `This key cannot be used.`, `This button cannot be used.` | it has no name the settings file could keep |
 | `No controller is connected.` | the Controller column without one |
 | `Used by L1, which has no other. Change L1 first.` | a swap would leave the other row with nothing |
-| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up, Down and Start | the change would leave menus without a confirm, a way back or a way to the other lines, or (Start, m7-bindpage20a) the game without a way past the title picture and into the START menu, where this page is. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too |
+| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up, Down, Start and R2 | the change would leave menus without a confirm, a way back or a way to the other lines, or (Start, m7-bindpage20a) the game without a way past the title picture and into the START menu, where this page is, or (R2, m7-bindpage20afix3) the Options screen without a way to its Controls page, where this page is. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too; nor, for R2, the right click it has together with L2 under control scheme 2.0 |
 
 **Rules the page can rely on:** a change acts at once; what is held at that moment, the new input included, reaches nobody before it is let go and
 pressed again (the wheel: until it has rested for a quarter of a second). An input is in one row of its column; only OK may share, with Cross, and on the mouse with any button (the left button is OK in

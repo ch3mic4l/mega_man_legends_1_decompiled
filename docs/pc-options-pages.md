@@ -78,22 +78,40 @@ the row again.
   starts a change, answers a question, chooses `Reset all` and `Back`. One that was just bound to OK, and is still held, does nothing until
   it has been let go and pressed again: the input layer leaves out what is held since a binding changed (`pc_bind_let_go`), a repeating
   key too.
-* **No way to lock oneself out.** The model refuses a change that leaves Cross, Triangle, Up, Down or Start without a key or mouse button of
+* **No way to lock oneself out.** The model refuses a change that leaves Cross, Triangle, Up, Down, Start or R2 without a key or mouse button of
   its own (`must_stay` in `bindings.c`; a controller does not count, it can be unplugged). Start is among them since this page: the title
   picture and the START menu, where the page is, open by Start alone. A settings file that says otherwise gets the default key back.
   The one-edit comparison with 2.0's model (`tests/test_pc_bindings.py`, `compare`) names both as differences it allows: an edit 2.0 allowed
   and this model refuses with Start's sentence, and a settings file 2.0 read with Start empty (the two tables differ before the edit, so
-  that case is counted and not compared). Before any allowed difference it reads every refused edit of either model by itself, the
+  that case is counted and not compared). The same two hold for R2, each under its own name and for its own cause (`repaired`), and one
+  more: another row takes R2's last key while R2 has the right click with L2, which 2.0 refused as `Used by R2` and this model refuses as
+  `R2 must keep`. Before any allowed difference it reads every refused edit of either model by itself, the
   ones that are not compared too: the whole table as it was, and a sentence that this edit and this table call for (`called_for`: the row
   a sentence names must be the one that would lose its last input, by the edited cell, the input put there and what the row has besides).
   What the tables call an input is read from the tables of allowed edits; an input no such table shows is a fault, not a pass.
-* **Not kept: a key that turns the Options pages.** L2 and R2 alone turn the pages (`options_menu.c`), and the page lets a player clear the
-  key of both. On the page nothing is lost by that (Reset all is a line of it, and Yes is answered by Up or Down), but once the page is
-  left, a player without a controller no longer comes to Controls, where the row Key bindings is: the settings file must be edited
-  (`[keyboard]`, the lines `l2` and `r2`), or a controller plugged in. The General page is the game's own and takes Up, Down, Cross,
-  Triangle and Start itself, so no button the model keeps is free to turn a page: closing this needs a rule of the model (L2 or R2 keeps
-  a key or a mouse button that is not the right click the two share). `test_the_page_is_reached_again_after_l2_and_r2_lost_their_keys`
-  is the wanted rule, marked as an expected failure until then (m7-bindpage20afix2).
+* **The way back to Reset all.** R2 is among the buttons that stay since m7-bindpage20afix3: alone it turns the Options screen to
+  Controls, where the row Key bindings is, and the General page is the game's own, so no other kept button could turn a page. The
+  right click R2 has together with L2 under control scheme 2.0 is not its own input: it presses both, and both together turn no page
+  (`options_menu.c`, `pc_options_menu_pass`). L2 is free to clear. Every step from a new run to Reset all answered Yes and back into
+  the game is then taken by a button that keeps a key or a mouse button of its own, in both control schemes:
+
+  | Step | Buttons that take it | Kept by |
+  |---|---|---|
+  | title picture to the title's menu | Start | `must_stay` |
+  | title's menu to Options (or New Game, Continue) | Up or Down, then Cross or OK (New Game: Start too) | `must_stay` (Up, Down, Cross) |
+  | new game to play: its first scene and prompt | Cross, Start | `must_stay` |
+  | play to the START menu, and back | Start | `must_stay` |
+  | START menu to Options | Up or Down, then Cross | `must_stay` |
+  | Options, General to Controls | R2 alone (L2 alone, three times) | `must_stay` (R2); L2: nothing, not needed |
+  | to the row Key bindings | Up or Down | `must_stay` |
+  | the page opened | Cross or OK | `must_stay` (Cross) |
+  | to Reset all, and chosen | Up or Down, Cross or OK | `must_stay` |
+  | the question to Yes, answered | Up, Down, Left or Right; Cross or OK | `must_stay` (Up, Down, Cross) |
+  | the page left | Triangle, or Back with Cross or OK | `must_stay` |
+  | Options left | Triangle (Start, L1 or R1 as well) | `must_stay` (Triangle, Start) |
+
+  `tests/test_bindings_page.py` walks this table (`Player.way_in`, `way_out`, `back_to_reset_all`): after every set of edits the page
+  allows, a new run with the settings file those edits left is played by a player who has that file's inputs and no others.
 * **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
   changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
 
