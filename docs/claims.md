@@ -1153,7 +1153,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | pin-ref | m7-pinref20a r1: tools/mjs/run.py, tests/test_mjs_contract.py, tests/test_mjs_submit.py, docs/mjs.md, docs/claims.md (own row) | released |
 | scale-tip | m7-scaletip20afix1 r1: m7-scaletip20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/present.c, src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk_share.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/design-2.0/scale-play.md, docs/commands/pc.md, `Makefile` | released |
 | dist-vk | m7-distvk20a r1: `Makefile` dist targets, tools/pc/dist.py, tools/pc/try_dist.py, src/pc/game/pc_main.c version output, tests/test_pc_dist.py, tests/test_pc_try_dist.py, docs/commands/release.md, docs/pc-windows.md shared M11, docs/legal.md; tests/test_version20.py; config/pc_version.yaml renderer launch text; src/pc/features/renderer_opt.c, src/pc/features/renderer_opt.h, docs/design-2.0/renderer-plan.md capability query | released |
-| dist-vk | m7-distvk20afix1 r1: tools/pc/try_dist.py, tools/pc/fsr_play.py, tools/pc/vk_window.py, tests/test_pc_try_dist.py, tests/test_fsr_play.py, docs/commands/release.md, docs/claims.md (own row) | live |
+| dist-vk | m7-distvk20afix1 r1: tools/pc/try_dist.py, tools/pc/fsr_play.py, tools/pc/vk_window.py, tests/test_pc_try_dist.py, tests/test_fsr_play.py, docs/commands/release.md, docs/claims.md (own row) | released |
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
 
 ## Coordination point: `game_80037534.c`
