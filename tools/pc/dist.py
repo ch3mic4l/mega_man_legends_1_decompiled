@@ -131,7 +131,7 @@ NOTICE_TEXTS_PLATFORM = {
 # in the source it stands for); every other section of NOTICE_TEXTS is always needed. The section and the text go together: one
 # without the other is refused, so a text that has changed in the source cannot switch the check off.
 NOTICES_BY_MARK = {
-    "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Enlarges and sharpens. Uses Filter if the picture fills either dimension.",
+    "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Clean edges when the picture is enlarged. Works at once.",
     'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': b"no usable Vulkan device (%u found",
     "FidelityFX SDK (MIT-listed sources)": b"mml_ffx_vkGetDeviceProcAddr",
     "miniz 3.0.2 (FidelityFX backend)": b"mml_ffx_mz_uncompress",

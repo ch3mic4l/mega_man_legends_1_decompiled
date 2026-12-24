@@ -315,7 +315,7 @@ parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a featu
 | `Crosshair color` | white / red / orange / yellow / green / cyan / blue / pink | white | `controls.crosshair_color` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Crosshair size` | 1..10 | 4 | `controls.crosshair_size` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Crosshair opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | `controls.crosshair_opacity` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Follows the type of the connected controller.` | `Auto` (first `△○×□`; the user, 2026-12-24) | `controls.button_pictures` | now | |
+| `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Shows what is on your controller or keyboard. Works at once.` | `Auto` (first `△○×□`; the user, 2026-12-24) | `controls.button_pictures` | now | |
 | `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (none: an action) | (action) | now | |
 
 **`Auto`** (config name `auto`; the others are `shapes`, `ybax`, `xaby`) follows the connected pad's type, as the user
@@ -344,9 +344,9 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Smooth edges` | `Off` / `On` | `Off` | `graphics.smooth_edges` | now | renderer is Original: `Needs the High resolution renderer`; above 4 times: `Only up to 4 times the original resolution` |
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
-| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `The game itself still runs at 30. Only the drawing is smoothed.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. The game keeps its speed. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
 | `Fix flicker` | `Off` / `On` | follows the renderer until set: Original `Off`, High resolution **`On`** (GPU-Q3) | `graphics.fix_flicker` | now | |
-| `Steady models` | `Off` / `On`; help line: `3D shapes stop wobbling when the camera turns.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; resolution is Original: `Needs a resolution above the original` (m7-steady20a; `steady-models.md`) |
+| `Steady models` | `Off` / `On`; help line: `3D shapes stop wobbling when the camera turns. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; resolution is Original: `Needs a resolution above the original` (m7-steady20a; `steady-models.md`) |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
 | `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |
 
@@ -363,7 +363,7 @@ be filled by a function.
 | `Fast loading` | `Off` / `On` | `Off` | `game.fast_loading` | next load | |
 | `Save anywhere` | `Off` / `On` | `Off` | `game.save_anywhere` | on close | |
 | `Play timer` | `Off` / `On` | `Off` | `game.play_timer` | now | |
-| `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | `Off` | `game.skip_cutscenes` | now | |
+| `Skip cutscenes` | `Off` / `On`; help line: `In a cutscene press Start, then hold OK 3 seconds. Works at once.` | `Off` | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | `Off` | `game.mash_text` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had

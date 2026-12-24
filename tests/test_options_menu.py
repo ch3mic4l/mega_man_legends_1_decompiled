@@ -134,13 +134,10 @@ def test_key_bindings_is_a_row_in_use_that_waits_for_its_page(programs):
     lines = run(programs, "r2", "up", "cross", "left", "right", "draw")
     assert set(states(lines)[1:]) == {("1", "controls.bindings", "-")} and not of(lines, "changed")       # [0]: the page turn, on its first row
     assert of(lines, "cue") == ["0 change", "0 move"]          # the page turn and the cursor, nothing after them
-    assert "Change the keys, mouse buttons and controller buttons." in " ".join(i.split(" ", 6)[6] for i in of(lines, "item"))     # on two lines
+    assert "Change keys, mouse and controller buttons. Works at once." in " ".join(i.split(" ", 6)[6] for i in of(lines, "item"))     # on two lines
 
 
 LINE_CHARS = 34     # "Draws the scene larger and shrinks" fills a line of the help window in the game's own font (a page of the game, m7-smoothtip20a)
-
-
-UPSCALER = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."     # narrow letters: read on the game's page
 
 
 def lines_of(text):
@@ -151,10 +148,32 @@ def lines_of(text):
 def test_every_help_text_fits_its_two_lines():
     """The window has two lines and draw_help leaves out what is past them: the last word of Smooth edges' text was once lost."""
     texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c") for t in
-             re.findall(r'(?:\.help = |, |[?:] |return )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
-    assert len(texts) >= 14 and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
-    assert [t for t in texts if len(lines_of(t)) > 2] == [UPSCALER]
+             re.findall(r'(?:\.help = |, |[?:] |return )"([A-Z0-9][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
+    assert len(texts) >= 14 and any("jagged" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
+    assert not [t for t in texts if len(lines_of(t)) > 2]
     assert len(lines_of("Draws the scene larger and shrinks it. Up to 4 times the original resolution.")) == 3     # what the game cut
+
+
+def help_shown(programs, key, *steps):
+    """The help window's text with the cursor on the row, in the build that has every feature."""
+    page = PAGES.index(ROWS[key][2]) + 1
+    items = [i.split(" ", 6) for i in of(run(programs, *steps, *["r2"] * page, *["down"] * KEYS[page].index(key), "draw", build="all"), "item")]
+    return " ".join(i[6] for i in items if i[0] == "0" and float(i[2]) >= 187.9)
+
+
+WORKS = {"now": "Works at once.", "on close": "Works when you leave Options.", "restart": "Works at the next start.", "next load": "Works from the next load."}
+CROSSHAIR_CHARS = 27        # the sample of the crosshair takes the end of the window
+
+
+@pytest.mark.parametrize("key", list(ROWS))
+def test_every_row_and_value_says_what_it_does_and_when(programs, key):
+    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"]
+    choice = "|" in ROWS[key][0]
+    said = [help_shown(programs, key, *ready, *([f"set:{key}={v}"] if choice else [])) for v in ROWS[key][0].split("|")]
+    for text in said:
+        assert text.endswith(" " + WORKS[ROWS[key][4]]), text
+        assert len(text) > len(WORKS[ROWS[key][4]]) + 10, text          # and something before it
+        assert "crosshair" not in key or len(textwrap.wrap(text, CROSSHAIR_CHARS)) <= 2, text
 
 
 def smooth_page(programs, *steps, build="all"):
@@ -168,7 +187,7 @@ def smooth_page(programs, *steps, build="all"):
 @pytest.mark.parametrize("scale", range(1, 9))
 def test_smooth_edges_says_what_it_does_at_every_scale(programs, scale):
     high = [f"scale:{scale}", "set:graphics.renderer=high"]
-    offer = "Draws the scene larger and shrinks it. Up to 4 times the size."
+    offer = "Softens jagged edges. Works at once."
     assert smooth_page(programs, *high) == (offer, "128")
     said, on = smooth_page(programs, *high, "set:graphics.smooth_edges=on")
     assert said == (offer if scale <= 4 else "Only up to 4 times the original resolution")

@@ -23,25 +23,25 @@
 
 static const PcOptionValue toggle[] = {{.name = "off", .text = "Off"}, {.name = "on", .text = "On"}};
 static const PcOptionValue schemes[] = {
-    {.name = "1.0", .text = "1.0 (original)"}, {.name = "2.0", .text = "2.0 (mouse and stick aim)"}};
+    {.name = "1.0", .text = "1.0 (original)", .help = "The original game's controls. Works when you leave Options."}, {.name = "2.0", .text = "2.0 (mouse and stick aim)", .help = "The mouse or right stick aims. Works when you leave Options."}};
 static const PcOptionValue pictures[] = {
-    {.name = "shapes", .text = "△○×□"}, {.name = "ybax", .text = "YBAX"}, {.name = "xaby", .text = "XABY"},
-    {.name = "auto", .text = "Auto", .help = "Follows the type of the connected controller."}};
+    {.name = "shapes", .text = "△○×□", .help = "Shows controller buttons as these shapes. Works at once."}, {.name = "ybax", .text = "YBAX", .help = "Shows controller buttons as these letters. Works at once."}, {.name = "xaby", .text = "XABY", .help = "Shows controller buttons as these letters. Works at once."},
+    {.name = "auto", .text = "Auto", .help = "Shows what is on your controller or keyboard. Works at once."}};
 static const PcOptionValue displays[] = {{.name = "windowed", .text = "Windowed"}, {.name = "fullscreen", .text = "Full screen"}};
 static const PcOptionValue renderers[] = {{.name = "original", .text = "Original"}, {.name = "high", .text = "High resolution"}};
 static const PcOptionValue resolutions[] = { /* the sizes in between come with the renderer, which knows the display */
     {.name = "original", .text = "Original (320x240)"}, {.name = "display", .text = "Display"}};
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
-    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."},
+    {.name = "fsr1", .text = "FSR 1", .help = "Clean edges when the picture is enlarged. Works at once."},
     {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER}, {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER}};
 static const PcOptionValue qualities[] = {
     {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
     {.name = "performance", .text = "Performance"}, {.name = "ultra", .text = "Ultra performance"}};
 static const PcOptionValue frame_rates[] = {{.name = "30", .text = "30 FPS (original)"}, {.name = "60", .text = "60 FPS"}};
 static const PcOptionValue scalings[] = { /* the names of [display] fit */
-    {.name = "4:3", .text = "4:3"}, {.name = "integer", .text = "Whole multiples"}, {.name = "stretch", .text = "Stretch"}};
-static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp"}, {.name = "linear", .text = "Smooth"}};
+    {.name = "4:3", .text = "4:3", .help = "The largest picture in the original shape. Works at once."}, {.name = "integer", .text = "Whole multiples", .help = "Every pixel the same size, with a border. Works at once."}, {.name = "stretch", .text = "Stretch", .help = "Stretches the picture to fill the window. Works at once."}};
+static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp", .help = "Hard, square pixels. Works at once."}, {.name = "linear", .text = "Smooth", .help = "Blends the pixels together. Works at once."}};
 
 static const PcOptionValue sight_colors[] = {
     {.name = "white", .text = "White"},
@@ -67,68 +67,68 @@ static const PcOptionValue opacity[] = {
 static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_SCHEME] = {.key = "controls.scheme", .page = PC_OPTION_CONTROLS, .label = "Control scheme", .help = "",
         CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = 1},
-    [PC_OPT_MOUSE_SENSITIVITY] = {.key = "controls.mouse_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Mouse sensitivity", .help = "",
+    [PC_OPT_MOUSE_SENSITIVITY] = {.key = "controls.mouse_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Mouse sensitivity", .help = "How fast the mouse aims. Works at once.",
         RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
-    [PC_OPT_STICK_SENSITIVITY] = {.key = "controls.stick_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Stick sensitivity", .help = "",
+    [PC_OPT_STICK_SENSITIVITY] = {.key = "controls.stick_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Stick sensitivity", .help = "How fast the right stick aims. Works at once.",
         RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
-    [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
+    [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "Swaps up and down on the right stick. Works at once.",
         TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
-    [PC_OPT_CROSSHAIR_COLOR] = {.key = "controls.crosshair_color", .page = PC_OPTION_CONTROLS, .label = "Crosshair color", .help = "",
+    [PC_OPT_CROSSHAIR_COLOR] = {.key = "controls.crosshair_color", .page = PC_OPTION_CONTROLS, .label = "Crosshair color", .help = "The color of the aiming mark. Works at once.",
         CHOICE(sight_colors), .needs = NEEDS_SCHEME, .built = 1},
-    [PC_OPT_CROSSHAIR_SIZE] = {.key = "controls.crosshair_size", .page = PC_OPTION_CONTROLS, .label = "Crosshair size", .help = "",
+    [PC_OPT_CROSSHAIR_SIZE] = {.key = "controls.crosshair_size", .page = PC_OPTION_CONTROLS, .label = "Crosshair size", .help = "The size of the aiming mark. Works at once.",
         RANGE(1, 10, 4), .needs = NEEDS_SCHEME, .built = 1},
-    [PC_OPT_CROSSHAIR_OPACITY] = {.key = "controls.crosshair_opacity", .page = PC_OPTION_CONTROLS, .label = "Crosshair opacity", .help = "",
+    [PC_OPT_CROSSHAIR_OPACITY] = {.key = "controls.crosshair_opacity", .page = PC_OPTION_CONTROLS, .label = "Crosshair opacity", .help = "How solid the aiming mark is. Works at once.",
         CHOICE(opacity), .fallback = 9, .off = 9, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
         CHOICE(pictures), .fallback = PC_OPTION_FOLLOWS, .player = 3, .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings",
-        .help = "Change the keys, mouse buttons and controller buttons.",
+        .help = "Change keys, mouse and controller buttons. Works at once.",
         .kind = PC_OPTION_ACTION, .built = 1},
 
-    [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "",
+    [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "A window or the whole screen. F11 also switches. Works at once.",
         CHOICE(displays), .setting = "[game] fullscreen", .built = 1},
     [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
-        .help = "Takes effect when the game is started again.",
+        .help = "High resolution draws finer 3D. Works at the next start.",
         CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
-    [PC_OPT_RESOLUTION] = {.key = "graphics.resolution", .page = PC_OPTION_GRAPHICS, .label = "Resolution", .help = "",
+    [PC_OPT_RESOLUTION] = {.key = "graphics.resolution", .page = PC_OPTION_GRAPHICS, .label = "Resolution", .help = "How finely the game is drawn. Works at once.",
         CHOICE(resolutions), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     /* in the build, and greyed for as long as the Renderer row is */
     [PC_OPT_SMOOTH_EDGES] = {.key = "graphics.smooth_edges", .page = PC_OPTION_GRAPHICS, .label = "Smooth edges",
-        .help = "Draws the scene larger and shrinks it. Up to 4 times the size.",
+        .help = "Softens jagged edges. Works at once.",
         TOGGLE, .needs = NEEDS_RENDERER, .built = 1},
-    [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "",
+    [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "Enlarges the picture with clean edges. Works at once.",
         CHOICE(upscalers), .built = 1},
-    [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "",
+    [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "Faster or finer upscaling. Works at once.",
         CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER},
     [PC_OPT_FRAME_RATE] = {.key = "graphics.frame_rate", .page = PC_OPTION_GRAPHICS, .label = "Frame rate",
-        .help = "The game itself still runs at 30. Only the drawing is smoothed.",
+        .help = "Smoother motion at 60. The game keeps its speed. Works at once.",
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
-        .help = "Stops shapes below the screen from flashing across the picture.",
+        .help = "Stops shapes flashing across the picture. Works at once.",
         TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = PC_OPTION_FOLLOWS, .built = 1},
     /* Greyed by its own test while the original renderer draws or the scale is 1 (src/pc/features/steady_models.c): there it
      * would do nothing. No `needs`: the Renderer row is a developer switch until it is joined to the table. */
     [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
-        .help = "3D shapes stop wobbling when the camera turns.",
+        .help = "3D shapes stop wobbling when the camera turns. Works at once.",
         TOGGLE, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
         CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
         CHOICE(filters), .setting = "[display] filter", .built = 1},
 
-    [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
+    [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "Fire the buster while you walk. Works when you leave Options.",
         TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_FAST_LOADING] = {.key = "game.fast_loading", .page = PC_OPTION_GAME, .label = "Fast loading",
-        .help = "Takes effect at the next load.",
+        .help = "Shorter loading times. Works from the next load.",
         TOGGLE, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
-    [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "",
+    [PC_OPT_SAVE_ANYWHERE] = {.key = "game.save_anywhere", .page = PC_OPTION_GAME, .label = "Save anywhere", .help = "Adds Save to the START menu. Works when you leave Options.",
         TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
-    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Show elapsed time during play. Loads do not count.",
+    [PC_OPT_PLAY_TIMER] = {.key = "game.play_timer", .page = PC_OPTION_GAME, .label = "Play timer", .help = "Your play time in START and the save lists. Works at once.",
         TOGGLE, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
-        .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
+        .help = "In a cutscene press Start, then hold OK 3 seconds. Works at once.",
         TOGGLE, .built = 1},
-    [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
+    [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "All four face buttons move texts on. Works at once.",
         TOGGLE, .built = 1},
 };
 
