@@ -2227,9 +2227,15 @@ def line_failure(o):
     swallows the status): FAIL / NO VERDICT / CONFLICT / `N failed`, or a finding count above 0 for a lint whose count is its
     findings (m7-retrotool7 r1, class 1: a claim must agree with the cited output's exit code and its result line). Else None."""
     line = o.get("line")
+    if not line and (o.get("last") or "").startswith("branchclash: CONFLICT"):
+        line = o["last"]  # A mismatched check header cannot hide a conflict.
     if not line or o.get("exit") != 0:
         return None
-    if U_LINE_FAIL_RE.search(line):
+    # Only the leading marker is advisory. Keep any additional failure visible.
+    checked = line
+    if o.get("kind") == "branchclash" and o.get("gate_result") == "WARN":
+        checked = line.removeprefix("branchclash: CONFLICT ")
+    if U_LINE_FAIL_RE.search(checked):
         return line
     if o.get("kind") in K4_FINDING_KINDS and (o.get("count") or 0) > 0:
         return line

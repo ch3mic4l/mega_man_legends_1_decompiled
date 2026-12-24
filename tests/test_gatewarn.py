@@ -66,7 +66,9 @@ def test_loss(tmp_path, lost, surplus, mode):
                                  "printf WARN >&3; kill -KILL $$", "false | true", "printf WARNWARN >&3"])
 @pytest.mark.parametrize("name", ["branchclash", "mergeloss"])
 def test_crash(name, cmd):
-    assert f"gate: {name}: FAIL" in run([(name, cmd)], 1, "gate: 0/1 passed")
+    log = run([(name, cmd)], 1, "gate: 0/1 passed")
+    assert f"gate: {name}: FAIL" in log
+    assert log.count(f"gate: {name}: no valid verdict on fd 3") == int(cmd in ("true", "echo bogus >&3", "printf WARNWARN >&3"))
 
 
 def verdict(log):
@@ -115,3 +117,51 @@ def test_bad_reason(tmp_path):
     cmd = command("mergeloss", "--root", str(tmp_path), "--commit", tip)
     log = run([("mergeloss", cmd)], 1, "gate: 0/1 passed")
     assert "unreadable reason" in log and "closes nothing" in log
+
+
+def test_clash_integration_rename(tmp_path):
+    repo = Repo(tmp_path)
+    tail = "".join(f"unchanged {i}\n" for i in range(20))
+    base = repo.commit({"src/a.c": "base\n" + tail})
+    mine = repo.commit({"src/a.c": "mine\n" + tail}, base)
+    repo.git("update-ref", "HEAD", mine)
+    master = repo.commit({"src/b.c": "integration\n" + tail}, base)
+    cmd = command("branchclash", "--repo", str(tmp_path), "--base", base, "--master", master, "--branches", base)
+    log = run([("branchclash", cmd)], 1, "gate: 0/1 passed")
+    assert f"branchclash: CONFLICT src/b.c with {master}" in log
+
+
+@pytest.mark.parametrize("kind,field,rc,extra,ok", [
+    ("branchclash", "WARN", 0, "", True),
+    ("branchclash", None, 0, "", False),
+    ("branchclash", "PASS", 0, "", False),
+    ("branchclash", "UNKNOWN", 0, "", False),
+    ("branchclash", "WARN", 1, "", False),
+    ("claimslint", "WARN", 0, "", False),
+    ("branchclash", "WARN", 0, " FAIL", False),
+])
+def test_warn_report_cli(tmp_path, kind, field, rc, extra, ok):
+    repo = Repo(tmp_path)
+    base = repo.commit({"x.md": "old"})
+    tip = repo.commit({"x.md": "new"}, base)
+    repo.git("update-ref", "HEAD", tip)
+    team = tmp_path / ".team"
+    team.mkdir()
+    report = team / "m7-x-r1-report.md"
+    brief = team / "m7-x-r1-task.md"
+    brief.write_text(f"# Task m7-x (attempt r1)\nChecks: `tools/{kind}.py`\n")
+    record = team / "m7-x-r1-check.txt"
+    warning = f"# gate result: {field}\n" if field else ""
+    record.write_text(f"# checksummary: record v1\n# check: {kind}\n# label: tip\n# command: tools/{kind}.py\n"
+                      f"# rev: {tip}\n# dirty: 0\n# exit: {rc}\n{warning}# ---\nbranchclash: CONFLICT src/a.c with {base}{extra}\n")
+    # A textual PASS can itself clear H11. Exercise the retained run separately.
+    for claim, rules in [("", ["H11"]), (": PASS", ["U1", "K3"])]:
+        body = f"- {kind}{claim}" + (f" (`.team/{record.name}` exit 0)" if claim else "")
+        report.write_text(f"Worktree: {tmp_path}, branch main, tip {tip}\n# m7-x r1 report\nReview range: {base}..{tip}\n"
+                          f"## Checks\n{body}\nTested: {tip}\nSTATUS: DONE\n")
+        p = subprocess.run([sys.executable, str(ROOT / "tools/reportlint.py"), str(report), "--brief", str(brief),
+                            "--tree", str(tmp_path)], capture_output=True, text=True)
+        print(p.stdout)
+        assert p.returncode == int(not ok), (p.stdout, p.stderr)
+        for rule in rules:
+            assert (f"reportlint: [{rule}]" in p.stdout) == (not ok), p.stdout

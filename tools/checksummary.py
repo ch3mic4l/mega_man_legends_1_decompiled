@@ -513,6 +513,7 @@ def parse_output(path, text, tree=None, rng=None):
         "path": str(path), "kind": kind, "label": label, "label_from": label_from, "command": fields.get("command") or None,
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
+        "gate_result": fields.get("gate result"),
         "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
         "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body) or gap, "pytest_gap": gap,
         "mjs_job": fields.get("mjs job") or None, "mjs_state": fields.get("mjs state") or None,

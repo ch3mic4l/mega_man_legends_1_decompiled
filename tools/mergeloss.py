@@ -4,6 +4,7 @@
     .venv/bin/python tools/mergeloss.py --range BASE..TIP [--integration SHA] [--table] [--root DIR]
     .venv/bin/python tools/mergeloss.py --commit REV [--table] [--root DIR]
 
+With `MML_GATE_RESULT=mergeloss`, surplus reasons alone give WARN on fd 3 and exit 0, while lost lines and gaps still fail.
 Why: merge 8934d0bccb (2026-12-22) took one side whole in five conflicted files; an approved feature's wiring went away together with its
 test rows, so every quick check stayed green.
 

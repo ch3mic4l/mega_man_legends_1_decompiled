@@ -303,7 +303,8 @@ def script(checks, head=None, *, legacy=False):
             'run() { n=$((n+1)); echo "gate: >>> $1"; e=0; case "$1" in '
             'branchclash|mergeloss) result=$(MML_GATE_RESULT="$1" bash -o pipefail -c "$2" 3>&1 >&4) || e=$?;; '
             '*) result=PASS; bash -o pipefail -c "$2" || e=$?;; esac; '
-            'if [ "$e" = 0 ]; then case "$result" in PASS) ;; WARN) warn=$((warn+1));; *) e=2;; esac; fi; '
+            'if [ "$e" = 0 ]; then case "$result" in PASS) ;; WARN) warn=$((warn+1));; *) '
+            'echo "gate: $1: no valid verdict on fd 3 (older tool at this revision?)"; e=2;; esac; fi; '
             'if [ "$e" = 0 ]; then echo "gate: $1: $result"; else echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1)); fi; }']
     lines += [f"run {shlex.quote(name)} {shlex.quote(cmd)}" for name, cmd in checks]
     lines.append('echo "gate: $((n-fail))/$n passed"; [ "$fail" -eq 0 ]')

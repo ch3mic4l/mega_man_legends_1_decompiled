@@ -6,15 +6,16 @@
 The skip rule (user 2026-11-11, `docs/lane-rules.md`, "Skip rule") lets a lane edit a file that another open branch or master
 also changed, as long as the edits merge without a conflict. After committing a function, run this: for master and every other
 open branch it runs `git merge-tree --write-tree --name-only <branch> HEAD` (no working tree is touched) and lists the
-conflicting files. A conflict in a game-code file (`src/`, `include/`, not the functest registry) that `BASE..HEAD` changed fails
+conflicting files. A conflict in a game-code file (`src/`, `include/`, not the functest registry) on integration (including renames) or in a path `BASE..HEAD` changed fails
 the check; the lane then reverts its own commit for that function (`git revert`, never reset) and skips it. Other conflicts (docs,
 registries, config lists) are listed as "not counted": the orchestrator resolves them at merge time, keeping both sides.
 
 `--base` defaults to the merge base of HEAD and master. `--branches` defaults to the open lane branches below, minus the current
 branch. In a detached job clone use `--master SHA` for the integration commit. To include
 other lanes without named refs, pass `--branches MASTER_SHA,LANE_SHA,...` with commits present
-in the clone. A branch that does not exist is reported and ignored. Exit 0: no conflict in a file the range changed; 1: at least one;
+in the clone. A branch that does not exist is reported and ignored. Exit 0: no counted conflict; 1: at least one;
 2: usage or git error. Last line `branchclash: OK|CONFLICT ...`.
+With `MML_GATE_RESULT=branchclash`, open-lane conflicts alone give WARN on fd 3 and exit 0, unresolved refs fail, and integration conflicts still fail.
 """
 from branches import integration_branch
 import argparse
@@ -85,7 +86,7 @@ def main(argv=None):
                 print(f"branchclash: {b}: no such branch, ignored")
                 continue
             files = conflicts(a.repo, b)
-            mine = sorted(f for f in files if f in changed and counts(f))
+            mine = sorted(f for f in files if counts(f) and (b == master or f in changed))
             other = sorted(f for f in files if f not in mine)
             print(f"branchclash: {b}: " + (", ".join(mine) if mine else "clean")
                   + (f" (not counted: {', '.join(other)})" if other else ""))
