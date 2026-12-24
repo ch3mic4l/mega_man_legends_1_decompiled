@@ -26,6 +26,17 @@ def test_dispatch_and_skip():
     assert census.effects('if (Game_zenny != 0) {}') == 'UNKNOWN'
 
 
+def test_a_trial_starts_from_the_card_its_entry_started_from(tmp_path):
+    entries = {'first': {'card': {'generate': True}}, 'second': {'start': 'first', 'card': {'files': 2}},
+               'third': {'start': 'second', 'card': {'files': 3}}, 'walk': {'start': 'first'},
+               'chained': {'start': 'first', 'card': {'generate': True, 'chain': 'copy'}},
+               'slot2': {'start': 'first', 'card': {'generate': True}}, 'after': {'start': 'second'}}
+    first = tmp_path / 'release-run-1-first.mcd'
+    want = {'first': None, 'second': tmp_path / 'release-run-1-second.mcd', 'third': tmp_path / 'release-run-1-third.mcd', 'walk': first,
+            'chained': first, 'slot2': ('slot2', first), 'after': tmp_path / 'release-run-1-second-2.0.mcd'}
+    assert {n: probe.start_card(dict(e, id=n), entries, tmp_path, 'run-1') for n, e in entries.items()} == want
+
+
 def endpoint(frame=10):
     return f'\nLOAD 1\nREQUEST 2\nRESULT 3 0\nend pass={frame} ' + ' '.join(k + '=1' for k in sorted(probe.REQUIRED))
 

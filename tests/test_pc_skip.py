@@ -478,6 +478,16 @@ def test_a_run_on_another_renderer_is_a_finding():
     assert skip_compare.unseen("m", "00/01", {"original": {**arms, "watched": ("exit 1: x", None)}}) == [("original: the runs", "watched: exit 1: x")]
 
 
+def test_a_route_starts_from_the_card_its_parent_left(monkeypatch):
+    entries = {"first": {"id": "first", "card": {"generate": True}}, "second": {"id": "second", "start": "first", "card": {"files": 2}},
+               "third": {"id": "third", "start": "second", "card": {"files": 3}}, "new": {"id": "new"}}
+    cards = {name: Path(f"cards/{name}.mcd") for name in entries}
+    monkeypatch.setattr(skip_compare.release, "command", lambda e, options, work, cards: (str(cards.get(e.get("start"))), str(cards[e["id"]])))
+    got = {name: skip_compare.route_command(e, entries, None, None, cards) for name, e in entries.items()}
+    assert got == {"first": ("None", "cards/first.mcd"), "second": ("cards/first.mcd", "cards/second.mcd"),
+                   "third": ("cards/second-2.0.mcd", "cards/third.mcd"), "new": ("None", "cards/new.mcd")}
+
+
 def test_the_opening_scene(capfd):
     if not (ROOT / "build/pc/pc_game").is_file() or not DISC.is_file():
         pytest.skip("make pc and the disc first")

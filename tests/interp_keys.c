@@ -47,7 +47,7 @@ unsigned Pool_classC0_in_use, Pool_classC0_pending, Pool_classE0_in_use, Pool_cl
 unsigned char *Pool_take_class40_actor(void);
 void Pool_defer_class40_free(unsigned char *);
 void Pool_flush_pending_frees(void);
-signed char Game_stage[1], D_800C1B61[1];
+signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_queue_count[4];
 static unsigned char player[2 * 0x5F4], actor[0x600], mat[32];
 
 static PcInterpKey draw(unsigned mesh) {
@@ -218,11 +218,20 @@ void audit_birth(const void *base) {
     abort();
 }
 
+#ifdef N9_AUDIT
+void audit9_invalidate(unsigned why);
+void audit9_frame(void);
+#endif
 static void invalidate(unsigned why) {
     if (why > reason) reason = why;
     for (unsigned i = 0; i < length[tick % 2]; i++) frames[tick % 2][i].invalid = reason;
+#ifdef N9_AUDIT
+    audit9_invalidate(reason);
+#endif
 }
 void audit_cut(void) { invalidate(CUT); }
+/* A store the audit script asked to see (tests/interp_keys_game.py, NOTES). */
+void audit_note(const char *label) { printf("note pass=%u %s\n", tick, label); }
 static void location(void) {
     unsigned p = (unsigned char)Game_stage[0] * 256u + (unsigned char)D_800C1B61[0];
     if (last_place != p) invalidate(AREA);
@@ -232,6 +241,9 @@ void audit_frame(int load) {
     VERIFY(!pc_interp_key_current());
     length[++tick % 2] = 0;
     reason = NONE;
+#ifdef N9_AUDIT
+    audit9_frame();
+#endif
     location();
     if (load) invalidate(LOAD);
 }
@@ -344,7 +356,7 @@ void audit_mesh(unsigned site, const unsigned char *rec, unsigned part, unsigned
 }
 
 #ifdef N8_REFILL
-signed char Game_stage[1], D_800C1B61[1];
+signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_queue_count[4];
 
 int main(int argc, char **argv) {
     unsigned char actor[0x5a4] = {1, 0x40, 2}, matrix[32] = {0};
@@ -380,15 +392,19 @@ int main(int argc, char **argv) {
 static void audit_done(void) {
     PcInterpKeyCounts c = pc_interp_key_counts();
     VERIFY(samples == c.draws && samples == c.keyed && matches + c.no_previous == samples);
+#ifndef N9_OTHER_ROUTE
     VERIFY(tick == 26659 && stages[0] && stages[2] && stages[3] && boss && matches);
     VERIFY(sites[1] && sites[3] && sites[4]);
+#endif
     for (int i = 0; i < 256; i++)
         for (int j = 0; j < 256; j++) {
             Stat s = stats[i][j];
             if (s.n)
                 printf("kind %02x/%02x %u/%u pairs=%u changed=%u\n", i,j,s.ok,s.n,s.pairs,s.changes);
         }
+#ifndef N9_OTHER_ROUTE
     VERIFY(retakes);
+#endif
     Seen probe = {.spawn=1, .site=3}, prior[] = {probe, probe};
     prior[0].part++;
     prior[1].draw++;
@@ -408,6 +424,11 @@ static void audit_done(void) {
            boss,matches,(unsigned long long)c.no_previous,(unsigned long long)c.unknown_owner,
            (unsigned long long)c.unsupported,(unsigned long long)c.full,failures);
     fflush(stdout);
+#ifdef N9_OTHER_ROUTE
+    /* The part limits and snaps above are Kattelox's: on another route the N8
+     * line is printed and only the N9 observer judges. */
+    return;
+#endif
     if (failures) _Exit(2);
 }
 __attribute__((constructor)) static void observe(void) {

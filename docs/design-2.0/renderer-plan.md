@@ -200,7 +200,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-24 rows, 37 calls. A call the list does not have fails the test, and so does any listed call of a function that
+26 rows, 39 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -208,6 +208,8 @@ that draws.)
 
 | Where (`file:lines`) | Call | Class |
 |---|---|---|
+| `src/pc/features/fix_flicker/fix_flicker.c:10` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c:367` | `gpu_soft_offset_wrap` | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c:838, 854, 890` | `gpu_select_hold_soft_pixels` | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c:875, 889` | `gpu_select_set_packet_listener` | through the switch |
 | `src/pc/features/flickcap/flickcap.c:366, 427` | `gpu_soft_env` | state the software GPU keeps in every mode |
@@ -222,8 +224,8 @@ that draws.)
 | `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
-| `src/pc/game/frontend.c:380, 431` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:270` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
+| `src/pc/game/frontend.c:381, 432` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:271` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
@@ -634,7 +636,8 @@ a primitive under a texture window (the box between the lowest and the highest c
 `tests/fbcensus_driver.c` (`regions`) compares the regions with the words the software GPU reads and writes: 500 random accesses of each of eleven kinds with a fixed seed. (3) The census covers what the replays visit: all 31 stages (0 to 30) were
 visited; `support-continue-save3` gave no table (its parent
 `support-save2` failed its card check in the census run; the parent's own table was written and is counted).
-`support-save2` fails the same card check with and without the census (MJS 261222-072705-68727f at `6ce2d01d19`), so not because of the hook. The stage is the game's
+That was a fault of the check, not of the game or the hook: it read the 1.0 card, not the `-2.0` one the program saves to (repaired by m7-releasecard20a,
+2026-12-23), so a new census should have all 373. The stage is the game's
 stage byte read at every frame, whether or not a stage is loaded: the value it holds before the first stage loads counts as a visit
 (so "stage 0 visited" also rests on the replay list, which has replays that play in it). The hook records
 the stage, not the screen, so coverage by screen is only what the replay list says (title, the options menu, pause, shops, save and

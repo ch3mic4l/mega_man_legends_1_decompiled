@@ -172,6 +172,10 @@ PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm f
         out.reason = PC_HISTORY_OK;
         return out;
     }
+    if (old_index == SIZE_MAX && old->lost) {
+        out.reason = PC_HISTORY_LOST;
+        return out;
+    }
     if (!old->matrices || (old_index != SIZE_MAX && old_index >= old->count)) return out;
     const PcSample *prior = old_index == SIZE_MAX ? NULL : &old->sample[old_index];
     const PcProjection *q = &old->matrix[prior ? prior->point.number-1 : 0];

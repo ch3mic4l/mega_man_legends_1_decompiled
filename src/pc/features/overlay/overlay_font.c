@@ -278,7 +278,7 @@ static void build(PcOverlayFont *f, const PcOverlayGameFont *game) {
         for (x = 0; x < 3; x++) {
             int v = f->clut[i] >> (5 * x) & 31;
 
-            f->palette[i][x] = (u8)(v << 3 | v >> 2);
+            f->palette[i][x] = (u8)((u32)v << 3 | (u32)v >> 2);
         }
     }
     for (c = 0; c < PC_OVERLAY_CHARS; c++) {

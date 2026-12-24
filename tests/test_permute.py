@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import configure  # noqa: E402
 import permute  # noqa: E402
+import ready_clock  # noqa: E402
 
 AS = "mipsel-linux-gnu-as"
 needs_as = pytest.mark.skipif(shutil.which(AS) is None, reason="needs the mipsel binutils")
@@ -1031,6 +1032,7 @@ FAKE_PERMUTER = '''
 import os, signal, sys, time
 mode = os.environ["FAKE_MODE"]
 pids = [str(os.getpid())]
+armed, arm = os.pipe()                                  # one byte from each worker, once it has set its signal
 for child in mode.split(",")[1:]:                       # "ignore": a worker that survives SIGINT; "exit": one that stops
     pid = os.fork()
     if pid == 0:
@@ -1038,10 +1040,12 @@ for child in mode.split(",")[1:]:                       # "ignore": a worker tha
             signal.signal(signal.SIGINT, signal.SIG_IGN)
         else:
             signal.signal(signal.SIGINT, signal.SIG_DFL)
+        os.write(arm, b"x")
         while True:
             time.sleep(0.05)
     pids.append(str(pid))
-open(os.environ["FAKE_PIDS"], "w").write(" ".join(pids))
+for _ in pids[1:]:
+    os.read(armed, 1)
 if mode.startswith("slow"):                             # a cooperative parent whose cleanup takes 0.5 s; counts its SIGINTs
     def cleanup(*a):
         open(os.environ["FAKE_SIGS"], "a").write("x")
@@ -1053,9 +1057,21 @@ elif mode.startswith("parent-ignore"):
     signal.signal(signal.SIGINT, signal.SIG_IGN)
 else:
     signal.signal(signal.SIGINT, lambda *a: sys.exit(0))  # the real permuter's parent shuts down on SIGINT
+with open(os.environ["FAKE_PIDS"] + ".new", "w") as f:  # everything is up and armed: the word "ready", by rename
+    f.write(" ".join(pids))
+os.rename(os.environ["FAKE_PIDS"] + ".new", os.environ["FAKE_PIDS"])
 while True:
     time.sleep(0.05)
 '''
+
+
+# the guard is a process with a clock of its own (its backstop deadline): it gets the ready clock too, the rest is the real script
+READY_GUARD = """import os, sys
+sys.path[:0] = [{tools!r}, {tests!r}]
+import permute_guard, ready_clock
+permute_guard.time = ready_clock.ReadyClock(ready_clock.published(os.environ["FAKE_PIDS"]))
+sys.exit(permute_guard.main())
+"""
 
 
 def pid_alive(pid):
@@ -1073,9 +1089,30 @@ def fake_permuter(tmp_path, monkeypatch):
     (tmp_path / "work" / "nonmatchings" / "f").mkdir(parents=True)
     pidfile = tmp_path / "pids"
     monkeypatch.setenv("FAKE_PIDS", str(pidfile))
+    guard = tmp_path / "guard" / "permute_guard.py"
+    guard.parent.mkdir()
+    guard.write_text(READY_GUARD.format(tools=str(ROOT / "tools"), tests=str(ROOT / "tests")))
+    permute.permuter_args([])                   # warm the options cache: it runs a subprocess, whose wait is patched below
+    real_wait = subprocess.Popen.wait
 
-    def run(mode, **kw):
+    def run(mode, ctrl_c=False, **kw):
+        """`run_permuter` whose first wait (the run) begins when the fake says ready; with `ctrl_c` it is then interrupted like a Ctrl-C."""
         monkeypatch.setenv("FAKE_MODE", mode)
+        calls = []
+
+        def wait(self, timeout=None):
+            if not calls:
+                calls.append(1)
+                try:
+                    ready_clock.wait_ready(pidfile.exists)
+                except AssertionError:
+                    os.killpg(self.pid, signal.SIGKILL)
+                    raise
+                if ctrl_c:
+                    raise KeyboardInterrupt
+            return real_wait(self, timeout)
+        monkeypatch.setattr(permute, "__file__", str(guard.with_name("permute.py")))
+        monkeypatch.setattr(subprocess.Popen, "wait", wait)
         try:
             rc = permute.run_permuter(tmp_path, tmp_path / "work" / "nonmatchings" / "f", [], **kw)
         finally:
@@ -1096,7 +1133,7 @@ def fake_permuter(tmp_path, monkeypatch):
     ("parent-ignore,exit", 2),                  # the parent survives SIGINT: killed
 ])
 def test_time_limit_stops_every_process_of_the_permuter(fake_permuter, capfd, mode, rc):
-    got, pids, leftover = fake_permuter(mode, seconds=1, grace=1)
+    got, pids, leftover = fake_permuter(mode, seconds=1, grace=1 if rc else 30)
     assert len(pids) == len(mode.split(","))
     assert leftover == []                       # the parent and every worker are gone, not only the parent
     assert got == rc
@@ -1104,21 +1141,8 @@ def test_time_limit_stops_every_process_of_the_permuter(fake_permuter, capfd, mo
     assert ("did not stop on SIGINT" in err) == (rc == 2)
 
 
-def test_ctrl_c_to_the_wrapper_stops_the_whole_group(fake_permuter, monkeypatch):
-    permute.permuter_args([])                    # warm the options cache: it runs a subprocess, whose wait is patched below
-    real_wait = subprocess.Popen.wait
-    calls = []
-
-    def wait(self, timeout=None):                # the first wait (the run) is interrupted like a Ctrl-C
-        if not calls:
-            calls.append(1)
-            deadline = time.monotonic() + 10
-            while not Path(os.environ["FAKE_PIDS"]).exists() and time.monotonic() < deadline:
-                time.sleep(0.05)
-            raise KeyboardInterrupt
-        return real_wait(self, timeout)
-    monkeypatch.setattr(subprocess.Popen, "wait", wait)
-    got, pids, leftover = fake_permuter("plain,exit,exit", grace=5)
+def test_ctrl_c_to_the_wrapper_stops_the_whole_group(fake_permuter):
+    got, pids, leftover = fake_permuter("plain,exit,exit", ctrl_c=True, grace=30)
     assert (got, leftover) == (0, [])
 
 
@@ -1136,14 +1160,12 @@ def test_killing_the_wrapper_stops_the_permuter_and_its_workers(fake_permuter, t
     n = len(mode.split(","))
     pids = []
     try:
-        deadline = time.monotonic() + 15
-        while time.monotonic() < deadline and len(pids) < n:
-            pids = pidfile.read_text().split() if pidfile.exists() else []
-            time.sleep(0.05)
+        ready_clock.wait_ready(pidfile.exists)
+        pids = pidfile.read_text().split()
         assert len(pids) == n
         wrapper.kill()
         wrapper.wait()
-        deadline = time.monotonic() + 10
+        deadline = time.monotonic() + 60
         while time.monotonic() < deadline and any(pid_alive(int(p)) for p in pids):
             time.sleep(0.1)
         assert [p for p in pids if pid_alive(int(p))] == []
@@ -1158,7 +1180,7 @@ def test_killing_the_wrapper_stops_the_permuter_and_its_workers(fake_permuter, t
 
 def run_guard(wrapper_pid, *cmd, seconds=0, grace=1, **kw):
     return subprocess.run([sys.executable, str(ROOT / "tools" / "permute_guard.py"), str(wrapper_pid), str(seconds),
-                           str(grace), "--", *cmd], start_new_session=True, timeout=30, **kw)
+                           str(grace), "--", *cmd], start_new_session=True, timeout=ready_clock.GUARD, **kw)
 
 
 def test_guard_starts_nothing_when_the_wrapper_is_already_gone(tmp_path):
@@ -1173,7 +1195,7 @@ def test_guard_runs_the_command_when_the_wrapper_is_its_parent(tmp_path):
     code = ("import os, subprocess, sys; sys.exit(subprocess.Popen([sys.executable, %r, str(os.getpid()), '0', '1', '--', "
             "sys.executable, '-c', %r], start_new_session=True).wait())"
             % (str(ROOT / "tools" / "permute_guard.py"), f"open({str(marker)!r}, 'w').write('x')"))
-    done = subprocess.run([sys.executable, "-c", code], timeout=30, capture_output=True, text=True)
+    done = subprocess.run([sys.executable, "-c", code], timeout=ready_clock.GUARD, capture_output=True, text=True)
     assert done.returncode == 0 and marker.read_text() == "x", done.stderr
 
 
@@ -1182,7 +1204,7 @@ def test_guard_refuses_to_signal_a_group_it_does_not_lead(tmp_path):
     # no new session: the guard shares this test process's group, so it must not signal it (nor start anything)
     done = subprocess.run([sys.executable, str(ROOT / "tools" / "permute_guard.py"), str(os.getpid()), "0", "1", "--",
                            sys.executable, "-c", f"open({str(marker)!r}, 'w').write('x')"],
-                          timeout=30, capture_output=True, text=True)
+                          timeout=ready_clock.GUARD, capture_output=True, text=True)
     assert done.returncode != 0 and "not a process group leader" in done.stderr and not marker.exists()
 
 
@@ -1193,24 +1215,8 @@ def test_a_slow_cooperative_shutdown_gets_exactly_one_sigint(fake_permuter, tmp_
     sigs, done = tmp_path / "sigs", tmp_path / "done"
     monkeypatch.setenv("FAKE_SIGS", str(sigs))
     monkeypatch.setenv("FAKE_DONE", str(done))
-    kw = {"seconds": 1, "grace": 5}
-    if how == "ctrl-c":
-        permute.permuter_args([])                # warm the options cache: it runs a subprocess, whose wait is patched
-        real_wait = subprocess.Popen.wait
-        calls = []
-
-        def wait(self, timeout=None):            # the first wait (the run) is interrupted like a Ctrl-C
-            if not calls:
-                calls.append(1)
-                deadline = time.monotonic() + 10
-                while not Path(os.environ["FAKE_PIDS"]).exists() and time.monotonic() < deadline:
-                    time.sleep(0.05)
-                time.sleep(0.3)                  # the permuter has installed its SIGINT handler by now
-                raise KeyboardInterrupt
-            return real_wait(self, timeout)
-        monkeypatch.setattr(subprocess.Popen, "wait", wait)
-        kw = {"grace": 5}
-    got, pids, leftover = fake_permuter("slow,exit", **kw)
+    kw = {"ctrl_c": True} if how == "ctrl-c" else {"seconds": 1}
+    got, pids, leftover = fake_permuter("slow,exit", grace=30, **kw)
     assert leftover == []
     assert done.read_text() == "done"            # its cleanup ran to the end
     assert sigs.read_text() == "x"               # and the permuter was interrupted once

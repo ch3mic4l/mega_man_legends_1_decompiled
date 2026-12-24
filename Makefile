@@ -338,7 +338,24 @@ pc:
 # pc-vk-select-test (m7-vksink20a): the sink switch (src/pc/gpu/gpu_select.c) and the Renderer option on synthetic input, every mode on a
 # Vulkan driver (VK_SWDRIVER=1 as above). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
 # (tools/pc/vk_shadow.py; needs the disc; VK_SHADOW_ARGS: its arguments).
-.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip
+# pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
+# each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
+# replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
+.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay
+pc-vk-scaleplay-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py
+pc-vk-scaleplay-layer:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
+	rm -rf build/pc/vk-layer
+	bash tools/pc/vk_layer.sh build/pc/vk-layer
+	$(PC_VK_ENV) MML_VK_TEST=1 MML_VK_LAYER="$(CURDIR)/build/pc/vk-layer" $(PYTHON) -m pytest -q -rs -s -k layer tests/test_pc_scaleplay.py
+pc-vk-scaleplay: pc-vk-game
+	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
 pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -398,6 +415,18 @@ endif
 # with the project's MinGW instead). pc-fsr-test: the test program on four synthetic frames (both versions, 2x: must beat bilinear moving and
 # standing, a cut with the reset flag, wrong motion vectors as the negative control; FSR_SWDRIVER=1 uses the pinned Mesa CPU driver, for a
 # machine or job image without any driver). pc-fsr-gpu: the same on the first real GPU (fails when there is none), with more frames.
+.PHONY: pc-fsr-link-test
+pc-fsr-link-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 MML_FSR=1 $(PYTHON) tools/pc/configure_pc.py
+	ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a
+	sdk="$$($(PYTHON) tools/pc/fsr_sdk.py path)" && vk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && \
+	    kit="$$sdk/src/kit/Kits/FidelityFX" && g++ -std=c++20 -DVERSION_PC -DMML_VK -D_Static_assert=static_assert \
+	    -D'__declspec(x)=' -Wno-literal-suffix -Iinclude -Isrc/pc/gpu/vk -I"$$vk/include" -I"$$kit/api/include" \
+	    -I"$$kit/upscalers/include" -no-pie tools/pc/fsr_link_test.cpp -Wl,--start-group build/pc/libpcrt.a \
+	    build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group -ldl -pthread -o build/pc/pc_fsr_link_test
+	$(PC_FSR_ENV) build/pc/pc_fsr_link_test
+
 .PHONY: pc-fsr-sdk pc-fsr-test pc-fsr-gpu
 FSR_TARGET ?= linux
 pc-fsr-sdk:

@@ -164,6 +164,8 @@ STATE = "state the software GPU keeps in every mode"
 ORIGINAL = "the original renderer's pixels: refused on Vulkan before the start"
 HIDES = "leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all"
 SITES = {
+    ("src/pc/features/fix_flicker/fix_flicker.c", "gpu_soft_set_offset_wrap"): (1, STATE),
+    ("src/pc/features/flickcap/flickcap.c", "gpu_soft_offset_wrap"): (1, STATE),
     ("src/pc/features/flickcap/flickcap.c", "gpu_select_hold_soft_pixels"): (3, ORIGINAL),
     ("src/pc/features/flickcap/flickcap.c", "gpu_select_set_packet_listener"): (2, THROUGH),
     ("src/pc/features/flickcap/flickcap.c", "gpu_soft_set_history"): (2, ORIGINAL),
@@ -214,7 +216,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 37
+    assert sum(len(v) for v in found.values()) == 39
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -224,7 +226,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 37 calls" in plan
+    assert f"{len(found)} rows, 39 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
@@ -380,12 +382,14 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
-    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 75, `gpu_select_picture_old` the last added). A function
+    pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 74 with
+    `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a; 77 with `unseen_place`, `gpu_select_set_unseen` and `gpu_select_picture_old`,
+    m7-vkunseen20a). A function
     the two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 75
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 77
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
@@ -500,6 +504,15 @@ def test_the_renderer_option_row_and_its_developer_switch():
     row = table[table.index('[PC_OPT_RENDERER] = {.key = "graphics.renderer"'):]
     assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
     assert "return chosen;" in body(opt, "PcRenderer pc_renderer_option(void) {")
+
+
+def test_the_resolution_row_and_the_scale():
+    """The option table's Resolution row is not built yet (greyed, always `original`): --scale is the one way to a scale. This
+    fails, to be rewritten, when the row is live: pc_render_scale_option() must then read it, the command line still first."""
+    table = text("src/pc/features/options/option_table.c")
+    row = table[table.index('[PC_OPT_RESOLUTION] = {.key = "graphics.resolution"'):]
+    assert ".built = PC_OPTION_LATER" in row[:row.index("},\n")]
+    assert "return chosen;" in body(text("src/pc/features/render_scale.c"), "int pc_render_scale_option(void) {")
 
 
 def test_the_make_targets_of_the_package_and_of_2_0_are_all_there():

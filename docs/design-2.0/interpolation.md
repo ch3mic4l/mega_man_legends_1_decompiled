@@ -98,15 +98,14 @@ Two facts decide the design:
 | Backdrop layers | yes, as a 2D shift by half the scroll change | a hook in `Backdrop_draw_layers` naming the layer and its scroll |
 | HUD, text windows, menus, fade, debug text, the map window's 2D | **never** | every primitive of the 8-entry table outside the main table's chain and outside a hooked backdrop chain |
 | 3D points computed by hand (the radial mesh, split-tile points without records) | no: drawn at the newest position | no GTE record (R2's "miss") |
-| A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` (`src/main/camera.c:555`, `:1106`, `:1356`, `:1554`, `:1190`) |
+| A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` (`src/main/camera.c:555`, `:1106`, `:1361`, `:1559`, `:1206`) |
 | A teleport of one object | **never** for that object | its origin moved more than a limit in world space; or its slot was taken anew (a generation counter bumped by a hook in the `Pool_take_*` functions, `src/main/pool_alloc.c:43` to `:119`); or it has no previous transform |
 | Stage and area changes, loading screens, movies, boot | **never**: interpolation is off for the pass and the presenter follows the game's own flip | any of: `Frame_skip_scene_draw`, `Frame_skip_draw_otag` or `Frame_skip_put_env` set (`src/main/cd_loader.c:610`; `src/main/game.c:172`, `:167`); `Frame_prim_bank` not 0; the stage number changed; a 24-bit display mode; the walked list does not begin with the buffer's full clear; no camera record was made this pass (nothing 3D was drawn) |
 
-**The two limits** (camera, object) are set from a capture, not guessed: a tool logs the camera's change and every keyed
-object's movement per pass over the release chain's replay and prints the distribution; ordinary motion and cuts are far
-apart (the follow camera's scripted turn is at most `0x60` of `0x1000` a pass, `src/main/camera.c:672` comment; a cut
-moves the eye across a room). A cut taken for motion gives one smeared in-between picture; fast motion taken for a cut
-gives one repeated picture. Both last 16.7 ms.
+**The two limits** come from separate captures. Camera placements and motion
+overlap even at zero displacement (see Camera fallback below). A missed cut
+smears one picture. Rejecting fast motion repeats one picture for 16.7 ms.
+The object limit awaits keyed motion data.
 
 **Textures and palettes** are not blended: the in-between picture samples VRAM as it is when the newest list is drawn.
 
@@ -307,8 +306,12 @@ track the actor at Shadow_queue_actor and its unclamped sibling. Shadow_queue_at
 needs the caller's owner when the position is temporary.
 
 In shl_08/homing_shot.c, Shl08_draw_trail packs **both z values** alongside
-saved xy pairs. These are still 3D lines. Tag the two allocation sites with shot
-generation and segment (0 or loop index + 1), retaining endpoint history too.
+saved xy pairs. These are 3D lines, but segment number measures age. The copies
+at lines 139–142 move the old head to +0xD4, then on successive updates to
++0xDC, +0xE4 and +0xEC. The oldest sample drops out. A surviving sample
+changes slots and brightness, and allocation may skip a segment. Neither
+allocation site declares a part. Leave all four lines unkeyed until there
+is a way to carry sample identities through the shift.
 In support/support_screen.c, Support_draw_models passes SUPPORT_CMD_A/B to
 Model_draw_jointed. Use buffer identity plus model lifetime and joint. In
 Support_draw_weapon_list tag Model_draw_placed with record_index (0–39) and
@@ -350,7 +353,7 @@ queued changes. The names below omit Camera_.
 | Script | init_scene_motion 89, step_scene_script 105 | Cut on placement, keep continuous motion. |
 | Dialogue and handoff | move_start 5, move_start_scene_hold 59, move_end_scene_restore 63, set_move_start 1 | Keep blends, cut on a new starting pose or restore. |
 | Reset | reset_behind_player 7, reset_to_player 57, scene_reset 2, start_player 5 | Cut. |
-| Follow and aim in main/actor_actions.c | replace_queued_command 2, reset_aim_view 2, reset_follow_state 2, set_aim_pitch 1 | Check the applied command and final pose. Keep gradual aiming. |
+| Follow and aim in main/actor_actions.c | replace_queued_command 2, reset_aim_view 2, reset_follow_state 2, set_aim_pitch 1 | Check the applied command and final pose. Cut on the first direct aim heading, even during a position blend. Keep subsequent tracking. |
 | Frame and view | scene_step 1 (Game_step_frame), aim_at_target 1 (Title_update_scene_frame), build_orbit_matrix 1 (Scene_view_draw) | Keep each view separate and cut on a change of view. |
 | Area | translate 1 (Game_play_state) | Cut as described below. |
 | Shake | set_shake_from_distance 38, set_shake_offset 5 | Keep decaying shake eligible. |
@@ -396,6 +399,163 @@ overlays can write Camera_eye_object directly. Keep continuous pans eligible.
 | Tracking or staged shots | st05/roamers_and_spawns.c Stg_step_downtown_camera_scene, st08/near_actors.c Stg_step_painter_scene, st08/walkers_and_painter.c Stg_step_actor_introduction, st08/area_spawns_and_score_scene.c Stg_update_score_scene |
 | Offset shake (D_800BC7D4 is y) | st02/opening_flight_scene.c Stg_scene_step_start, st05/title_intro_raid_scenes.c Title_step_disc_loader, st0b/scene_and_near_actors.c St0b_step_scene_cue_color_flash and St0b_step_cued_jitter, st17/air_battle_timeline.c St17_cue_06_request_entry_1_with_jitter, st19/cutscene_cues.c phases 00–05 including St19_step_phase_03_linked_actor_cues |
 
+### N7 camera placement sites
+
+The observer records the incoming pass. Each bit below records execution, even
+when the replacement pose equals the previous pose. A stage or area change
+also invalidates the pair. Paths start at `src/`. The observer injects these
+markers only in its disposable build. The presenter should set
+`PcInterpPass.camera_reset` for a placement and clear it at the pass boundary.
+
+| Bits | File and line | Placement, in bit order |
+|---|---|---|
+| 0–4 | main/camera.c:555,1106,1361,1559,1206 | Camera_scene_reset, Camera_reset_to_player, Camera_start_player (also Camera_move_end_scene_restore at 1349), Camera_reset_behind_player, Camera_run_queued_command restore |
+| 5–8 | main/camera.c:1282,1016,1037,1255 | Camera_set_move_start, Camera_reset_aim_view home copy, Camera_reset_follow_state pitch and distance, Camera_set_follow_pose |
+| 9 | main/scene_script.c:372 | Camera_init_scene_motion seeds the scripted camera |
+| 10–17 | main/scene_script.c:606,610,614,618,622,626,635,640 | Camera_step_scene_script commands 03, 04, 05, 06, 10, 11, 14, 15 hex. Count even repeated subject and mode selections conservatively. Rate commands remain motion. |
+| 18 | main/game_states.c:270 | Game_play_state seamless area transfer |
+| 19–20 | ovl/st06/license_scene.c:356,390 | Stg_city_hall_step_scene replaces the eye twice |
+| 21 | ovl/st04/gate_tour_actors.c:892 | St04_step_face_player_message sets the talk shot |
+| 22–23 | main/scene_script.c:400,411 | Camera_set_motion_position, Camera_set_motion_angles |
+| 24–25 | ovl/st03/area_spawns_and_forest_scenes.c:2115,2269 | Stg_step_forest_turn_scene, Stg_step_forest_north_scene |
+| 26 | ovl/st04/gate_tour_actors.c:277 | Stg_step_north_gate_camera |
+| 27–29 | ovl/st05/stage_objects.c:7292, tossed_object.c:859, roamers_and_spawns.c:254 | St05_step_actor_camera_cut, St05_step_scene_670, Stg_step_downtown_camera_scene setup. See bit 43 for tracking entry. |
+| 30–33 | ovl/st08/near_actors.c:204,260, walkers_and_painter.c:268, area_spawns_and_score_scene.c:912 | Stg_step_painter_scene twice, Stg_step_actor_introduction, Stg_update_score_scene |
+| 34–35 | ovl/st0d/boat_shop_scenes.c:1170, ovl/st1b/flutter_story_scenes.c:109 | St0d_animation_preview_setup, Flutter_begin_scene_dialogue |
+| 36 | main/camera.c:747 | First follow pass after the scene releases control (Camera_follow_frames == 1). Covers mode-only endings without a separate reset. |
+| 37 | main/camera.c:718,731,743 | First direct aim heading. All three branches share one entry state across the transition, endpoint and settled tracking. |
+| 38 | main/camera.c:932 | First locked position and heading in Camera_step_behind_player. Apply the player step test during lock. |
+| 39–40 | main/camera.c:810,856 | First direct target heading in case 2 and first direct player heading in the default follow arm. Apply the player step test in the latter. |
+| 41 | ovl/st08/walkers_and_painter.c:328 | Second shot in Stg_step_actor_introduction. |
+| 42 | main/camera.c:1029 | Idle pitch reset in Camera_reset_aim_view. |
+| 43 | ovl/st05/roamers_and_spawns.c:288 | First downtown tracking update after a gap. |
+| 44–45 | main/camera.c:745,846 and 819 | Player or target position tracking resumes after another path. Bit 36 already covers initial follow. |
+| 46 | main/camera.c:1075–1077 | First direct aim position after blending. Heading entry (37) can precede it by eight passes. |
+| 47 | main/scene_script.c:355–357,669–671 and tests/pc_interp_census.c | Script target overflow or look-at origin crossing a signed boundary with a half turn. |
+
+A single mask can include both a seed and the direct writes that follow it.
+Count the pair once. Compare only consecutive single-view passes of the same
+run. The overlap ledger gives run, destination pass, stage, area, scene flag,
+squared eye distance, absolute shortest yaw and pitch changes and all matching
+sites. Unmarked entries distinguish ongoing scene motion from ordinary play.
+This measures agreement with the placement rule. It cannot detect an unknown
+writer whose movement also falls inside the fallback limits.
+
+### Camera fallback
+
+**N4 follow cuts.** For adjacent single-view passes in the same map, keep
+the existing entry bits. Also compare the player positions sampled at
+`Camera_scene_step` after the queued command. When the destination
+follows the player (normal 5 or first 36, turning 7, locked 38, default
+40), take each signed 16-bit modular difference and sum its square in
+64 bits. Above 128², show the new picture immediately, even inside the
+camera limits. Equality is motion. Scripted shots and target tracking
+can hold still while the player moves elsewhere.
+
+Across the played runs, after map and bit cuts, the fastest followed
+step apart from the known Flutter restore is an Uptown run. In
+`card-lake-chained-chapter7` at 32463, UP is held before the jump at
+32470. The player and eye both move (104, 2, 7), length √10869 ≈ 104.25.
+The next two steps are 52 units each. Rounding up to the next power of
+two leaves 23.75 units of margin. Turning and locked maxima are 77.67
+and 68.07. In contrast, `Flutter_step_post_maingate_scene`
+(`ovl/st1b/flutter_story_scenes.c:1054–1059`) saves (−3648, −1, −135).
+The step from (0, −1, 0) occurs **after** bit 36, on path 5 at pass
+79797 of `seg_ch9_clozer_mb_ending`. All seven copies are caught cuts.
+
+On consecutive path 5 passes also cut when shortest yaw exceeds 512
+and the destination consumed no horizontal mouse turn. This catches
+eight copies of the Clozer lift snap without cutting deliberate flicks.
+In `seg_clozer_boss_card` at 133652 the player stays at (256, −1154,
+−2335). The lift sets saved facing to 0x7ff in
+`Stg_entry_object_wait_player_use` (`ovl/st13/objects_and_actors.c:757–767`).
+`Player_step_input` restores rotation with the pose (actor_actions.c:175–202).
+The facing is inferred from code. The captured yaw sequence checks it.
+Adding 0x800 gives 4095, so from 1044 the shorter arc goes down 1045.
+`Camera_yaw_limit` (camera.c:771,1475–1517) snaps to 4095 + 512 modulo
+4096 = 511. The following steps to 383, 287 and 215 match the stationary
+turn rate. Only the initial 533-unit turn is a cut.
+
+Run `tools/pc/interp_census.py` after the PS1 and PC builds. The charged
+manifest supplied 373 runs, including generated cards and Continue chains.
+Opening, snap turns (96 handler passes) and 500% aim bring that to 376.
+Split off a run when the player's signed modular Y step is greater than
+1024 downward for 128 consecutive passes. That travels more than two full
+16-bit spans without landing. This catches 25 runs, including the 21 void
+falls that generated 157,626 rejections at 1024 / 96 before the player test.
+The stage Continue
+cards retain a start position without a floor (see ../pc-stagecards.md).
+The player rule flags 294,906 fall pairs as jumps. Keep that column
+separate. It contains stageNN-continue for NN = 02, 04–09, 11–16,
+19, 20, 22–26, 28 and 30, plus `card-lake-earned-life-clozer-air-win-survey`,
+`card-lake-earned-mb-city-gauge` and `card-lake-earned-mb-clozer-air-win`.
+The 351 remaining runs have 9,708,381 passes, 351 starts and 877,750
+other passes without one view on both sides. Of 8,830,280 comparable
+pairs, 120,516 are cuts including the 15 observed follow cuts.
+The unmarked play maximum is 1393 / 1488 / 126 (Euclidean eye rounded
+up, absolute shortest yaw and pitch, independent maxima).
+
+A false rejection repeats one picture for 16.7 ms. Minimize integer eye
+distance first, then integer angle, allowing at most one false rejection
+per thousand comparable pairs overall and one per hundred separately
+for runs entering aim (path 37) and the mouse replay. The flick column
+adds a separate one-percent budget to the ruling for consumed flicks.
+Count each pair once per applicable column. Only unmarked motion can
+be falsely rejected. The last column never enters the budget.
+
+| Eye | Angle | Played (8830280) | Aim (6606846) | Mouse (657) | Flick (20) | Fall (485663) |
+|---:|---:|---:|---:|---:|---:|---:|
+| 64 | 64 | 114032 | 89925 | 83 | 20 | 10037 |
+| 64 | 96 | 91505 | 68191 | 68 | 20 | 9882 |
+| 64 | 128 | 90321 | 67007 | 68 | 20 | 9882 |
+| 64 | 256 | 90311 | 66997 | 68 | 20 | 9882 |
+| 128 | 64 | 74989 | 68782 | 78 | 20 | 331 |
+| 128 | 96 | 34362 | 32666 | 40 | 20 | 79 |
+| 128 | 128 | 9081 | 7431 | 24 | 20 | 77 |
+| 128 | 256 | 9071 | 7421 | 24 | 20 | 77 |
+| 256 | 64 | 72267 | 66312 | 78 | 20 | 289 |
+| 256 | 96 | 30267 | 29472 | 40 | 20 | 7 |
+| 256 | 128 | 856 | 603 | 20 | 20 | 5 |
+| 256 | 256 | 406 | 351 | 20 | 20 | 0 |
+| 512 | 64 | 72239 | 66284 | 78 | 20 | 289 |
+| 512 | 96 | 30239 | 29444 | 40 | 20 | 7 |
+| 512 | 128 | 802 | 575 | 20 | 20 | 5 |
+| 512 | 256 | 325 | 305 | 20 | 20 | 0 |
+| 1024 | 64 | 71954 | 65999 | 78 | 20 | 289 |
+| 1024 | 96 | 29954 | 29159 | 40 | 20 | 7 |
+| 1024 | 128 | 517 | 290 | 20 | 20 | 5 |
+| 1024 | 256 | 40 | 20 | 20 | 20 | 0 |
+| 1393 | 1488 | 0 | 0 | 0 | 0 | 0 |
+| 1392 | 2048 | 2 | 0 | 2 | 2 | 0 |
+| 1393 | 1487 | 20 | 0 | 20 | 20 | 0 |
+
+Overall and with aim alone added, 130 / 128 fits. The mouse replay
+raises that to 989 / 1488. The 20 alternating ±2000 flicks at 500%
+sensitivity permit zero rejections. They force 1393 / 1488 even when
+searching beyond the grid. Accept equality. Use modular eye differences
+per axis, keeping object displacement full width with its own 1024 limit.
+The worst false rejection rate is zero per minute across all 351 runs.
+The 8,709,764 motion pairs split into 6,005,543 ordinary play pairs
+and 2,704,221 scene pairs. Scene maxima are 694 / 1207 / 79.
+The overlap ledger covers 7,675,657 pairs
+across 1,883 distinct motion triples.
+
+The 451 rows in `tests/camera_stores.tsv` classify main and overlay stores.
+The independent address scan distinguishes eye-object z at +0x18 from
+the unused work field at the same offset. The score scene seeds z under
+bit 33 and then pans to a clamp. The overlap ledger records every shared
+triple with its destination and sites. The outlier audit reconstructs all
+fields, including raw and wrapped displacements and signed angles.
+
+In `seg_ch9_clozer_mb_ending` the scripted target stays at (5, −700, 0)
+with rate (0, 0, 0). Before orbit reconstruction the look-at origin is
+(0, −700, z). Its z decreases by 16 each pass. At 91041 and 95137 it
+wraps from −32756 to 32764, one 65536 / 16 period apart. The displayed
+eye stays at (0, −700, 0) but yaw flips from 2048 to 0. Mark both as cuts.
+At 93087–93090 z runs through 28, 12, −4, −20 and yaw through 3981,
+3839, 2632, 2208. The closest sampled horizontal distance is √41,
+so the 142, 1207 and 424 steps are continuous motion past the target.
+
 ## Recommendation
 
 Build **B** with present point **P1**, the option off by default (`graphics.frame_rate = 30`, the 1.0 picture), in this
@@ -430,12 +590,12 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | Id | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
 | N1 | Pass eligibility and cut rules as one module of pure functions, with unit tests; the per-pass log line | `src/pc/features/interp/eligible.c` (new) | none | tests green without a GPU |
-| N2 | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c` | P1 | RAM-hash test equal; record sizes on record |
+| N2 (done) | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c:1619,1686`, two passes in `src/pc/features/interp/history.c` and `history.h` | P1 | RAM-hash test equal; record sizes on record |
 | N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
 | N4 | The in-between draw: the kept list drawn with a previous-position attribute and t into its own target | `src/pc/gpu/vk/framelist.c`, `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | V10, P3, N3 | test 3 |
-| N5 | Presenter pacing: P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
+| N5 | Presenter pacing (timing decision built, not wired): P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
 | N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
-| N7 | Limits from a capture: the tool, the replay run, the two limits and their table in this note | `tools/pc/interp_census.py` (new), this note | N1, N2 | test 5 |
+| N7 (camera measured, object pending) | Limits from a capture, replay run and tables | `tools/pc/interp_census.py`, this note | N1, N2 | test 5 |
 | N8 | Object keys 1: Mega Man's parts, jointed models' joints, placed models; generation hooks in the `Pool_take_*` functions; rule 1 | hook lines in `src/main/world_draw.c`, `src/main/pool_alloc.c`; `resolve.c` | N3 | test 4's object scene; test 6 for one stage |
 | N9 | Object keys 2: the `Model_slot_draw_handlers` handlers, effect sprites and squares, shadows (the actor address kept beside the queue, outside game memory) | hook lines in `src/main/world_draw.c`, `src/main/model_tables.c`, `src/main/shadow.c` | N8 | test 6 |
 | N10 | Backdrop layers: the hook, the two-chain draw | hook line in `src/main/world_draw.c`, `framelist.c` | N4 | a turning camera shows no step in the sky and no bare strip |
@@ -444,6 +604,53 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 
 N3 uses synthetic inputs ahead of N2. N2 supplies records and N8 supplies the first real keys. N4 and N5 wait for V7 and V10. N8, N9 and N10 own different hook
 lines of the same game files: one coder takes them in turn. P6 (motion vectors) should start after N3 and use it.
+
+### N5 timing decision
+
+```
+After walk N at V, read each cell left to right from V+1 through
+the present immediately BEFORE the next walk. Row p is the previous
+interval, column q the actual next interval. Digit d means d/p of
+N-1 to N, N means N itself (p/p), D means the current display (0/1).
+
+p / q    1      2      3      4      5
+1        N      NN     NNN    NNNN   NNNNN
+2        1      1N     1NN    1NNN   1NNNN
+3        1      12     12N    12NN   12NNN
+4        1      12     123    123N   123NN
+5        1      12     123    1234   1234N
+fallback D      DD     DDD    DDDD   DDDDD
+reset    HOLD if available, otherwise D
+no flip  D until a flipped display walk
+
+Chosen here
+Trust the supplied pair verdict. Rows 1 and 5 exercise OK timing
+in isolation. Today's evaluator rejects those intervals (D row).
+Drop the unshown suffix on early replacement. Hold N on a late
+walk. No spare refresh can fit the suffix and no future endpoint
+is available to replace a hold. On OK to display, N is repeated
+if reached, otherwise the flip completes N after skipping any
+remaining interior steps. Display to OK drops the previous full
+endpoint and begins motion from it immediately, avoiding a stall.
+Reset cancels pending steps and preserves the pass floor. Pause, focus
+loss and missed walks reset with picture_lost=false. HOLD preserves the
+last available picture, including a blend, with 0/1 and the latest ID.
+A renderer switch loses the target. DISPLAY seeds a new one.
+
+The picture never goes back a pass between losses. A renderer switch or
+a pass without a flip starts the order again. Supply flipped from the
+actual PutDispEnv call, independently of the pair reason. A walk without
+a flip loses the picture even if another reason masks skip-env. Present
+the current display with FIRST until a flipped display walk anchors
+timing again. A flipped skip-env can itself be that walk. Before any
+walk the ID is 0 and the reason FIRST.
+
+Start or resume with FIRST or another display reason and a positive
+interval. OK without a measured predecessor gives PC_PACE_NO_PAIR.
+The anchor interval never drives t. Count presents to the next walk.
+While anchored an increasing jump gives PC_PACE_PASS_GAP, so reset
+before reporting a gap. Repeated and decreasing IDs remain invalid.
+```
 
 ### N3 inputs for N2
 
@@ -606,7 +813,7 @@ hide a replacement if both allocation observers miss it.
 | 40/06 | 0 | 0 | 128 |
 | 40/07 | 0 | 0 | 8 |
 | 40/08 | 1 | 6 | 144 |
-| 60/0a | 40 | 240 | 448 |
+| 60/0a | 40 | 240 | 0 |
 | 80/80, e0/01, e0/02, e0/03, e0/05, e0/07, e0/08 | 0 | 0 | 0 |
 | e0/0d | 52 | 256 | 0 |
 
@@ -619,12 +826,25 @@ Only 16190 changes scale. The flight references below are in
 |---|---|---:|---|---|
 | 20/1f | 1378–1385, 1485–1492, 1580–1587 | 4 | 1 first, then 2 in each run | cause unknown, shown as it is |
 | 40/05 | 16190 | 651 | 18 | `St00_cue_set_actor_modes_8_and_0` (`src/ovl/st00/scene_cues.c:398`) sets Z from −341 to −992. |
-| 20/0a | 18198 | 1633 | 2 | cause unknown, shown as it is |
+| 20/0a | 18198 | 1633 | 2 | cause unknown, shown as it is. None of the four flight stores that zero the `f30` record (711, 750, 778, 963) runs on this pass or the one before. |
 | 40/05 | 18858 | 264 | 18 | Flight cue `St02_place_flight_actor_and_step_modes` (385–387) sets Z from −88 to −352. |
-| 20/0a | 20658 | 636 | 2 | Reset from X = −636 to zero, cause unknown, shown as it is |
+| 20/0a | 20658 | 636 | 2 | `St02_step_flight_reset_and_effect_ramp` (778–780) zeroes the `f30` record's position: X from −636 to zero. |
 | 40/05 | 21197 | 270 | 18 | Flight cue `St02_flight_scene_E_1_place_actor_mode_7` (883–886) sets Z from −144 to −414. |
 | 40/06 | 21861–21865 | 44 | 18 | `St02_scene_move_z_until_frame_17` (2346) adds 44 to fixed-point Z on each animation step. |
-| 00/00 | 22272 | 4584 | 18 | Move to (−4584, −1, 1431), cause unknown, shown as it is |
+| 00/00 | 22272 | 4584 | 18 | `Stg_step_forest_arrival_scene` (`src/ovl/st03/area_spawns_and_forest_scenes.c:970`, state 2) places the player at (−4584, −1, 1431). Its state 4 store (1005) runs on 22441 and moves nothing; the skip store (1097) never runs. |
+
+The causes of 20658 and 22272 come from one logged run: the audit build logs
+the seven candidate stores (`NOTES` in `tests/interp_keys_game.py`) with their
+pass, and the test is red unless exactly the named store ran on the listed
+pass or the one before (`STORES_AT`). Each flight store ran at most once: 711
+on 20478, 778 on 20658, 963 on 21497, 750 never.
+
+The part limits were set by hand above the replay's largest change of part
+offset, which the audit's `distribution` line prints beside each limit
+(`relative max/limit`). The margin is not a rule: it runs from 0 (40/07: 8 of
+8) to 85 units (40/06: 43 of 128; 20/1d: 12 of 96), and a part-only jump
+inside it stays green. 60/0a had 448 for a motion the replay never shows; its
+part offset never changes there, so its limit is 0.
 
 The draw number distinguishes repeated appearances of one part in submission
 order. A player part uses its mesh ordinal, bone and vertex address. A joint
@@ -632,3 +852,206 @@ uses its index, selected block and model head, independent of distance LOD.
 Placed meshes use the containing slot, model head and selected mesh. The
 uncalled unflagged sweep and records without a known allocation are counted
 misses. Other slot handlers and queued shadows belong to N9.
+
+### N9 as built: element keys
+
+N9 hands the N8 store (`src/pc/features/interp/keys.c`) one key per drawn
+element of six more sites. The owner, its generation and the element's identity
+live in the store, never in game memory; the game C has `PC_HOOK()` lines only.
+
+**The rule: a wrong pair is worse than no pair.** An element's key is what the
+game itself tells it apart by, never a count of what its owner queued before
+it. An element without a certain identity gets no key: it is drawn as the
+original draws it, without an in-between place, and is counted by reason.
+
+| Site | Hook at the drawer | Owner | `key.part` |
+|---|---|---|---|
+| billboard | `Model_draw_billboard`, at its last load before the packets | the slot whose model block the handler was given | 0 (the picture word is `key.model`) |
+| stage | the three `Stg_model_draw_*` handlers, before the mesh call | the same | the handler's number (4, 5, 6); the mesh is `key.mesh` |
+| sprite, line | `Effect_draw_queued_sprites`, per entry (a line is the entry whose type is not 1) | the actor a pool walk was stepping when the allocator returned the packet | the number the place declared (`PC_HOOK(key_part, n);` on the line before the call), with the place in `key.where`; no declaration: no key |
+| square | `Effect_draw_queued_squares`, per entry | the same | the same (the kind is off: nothing calls the drawer) |
+| shadow | `Shadow_draw_queue`, per record | the record the writer was given (`Shadow_queue_actor`, `Shadow_queue_actor_unclamped`), or the stepped actor for `Shadow_queue_at_ground` | a record's own shadow: 0, the record is the identity; `Shadow_queue_at_ground`: the declared number and place, as a sprite |
+
+The owner is saved where the element is queued and used up where it is drawn:
+
+- The eight pool walks of `src/main/game_states.c` (nine indirect calls) name
+  the actor being stepped before each call and clear it after.
+- `Effect_take_sprite_primitive` and `Effect_take_line_primitive` record the
+  packet's address and queue place for that actor. The three shadow writers
+  record the queue place and the twelve bytes of the record just written.
+- A record is believed at the drawer only in the pass it was written in, and
+  only if it still names what the game draws: the same packet address, or the
+  same twelve bytes. Nothing is ever paired by queue order or by a count.
+- **Identity.** A record's shadow is told by its record. Every other queued
+  element is told by the place that queued it and the number the game's own
+  code gives it there: the line before the call declares it
+  (`PC_HOOK(key_part, n);`, `n` the game's part index or 0 for a place with
+  one element). Three places declare today: the pickup's sprite
+  (`src/main/stage_fx.c`) and the body shadow and the four part shadows of
+  the st05 landing actor (`src/ovl/st05/stage_objects.c`, parts 0 and 3, 6,
+  9, 12). Every place is listed in [element-sites.md](element-sites.md), which
+  `tools/pc/elemcensus.py` makes from the game C and checks (a declaration not
+  directly before its call, a constant number in a loop, a writer whose
+  address is taken, an append outside the writers).
+- **What the declaration cannot promise is checked as the game runs.** One
+  owner, place and number twice in a pass: the place queues several elements
+  its number does not tell apart, and none of its elements gets a key for the
+  rest of the run (`ambiguous`). A record with two shadows in a pass: neither
+  gets a key, nor any later one of that record until its slot is taken anew.
+  A model drawn twice in a pass by a pool drawer (billboard, stage): neither
+  draw gets a key and the next pass cannot join the first.
+- **A kind carries keys only when a run of the real game has shown its pairs
+  right.** One table in `keys.c` (`kinds[]`) holds a switch and a reason per
+  kind; `PROVEN` in `tests/interp_elements_game.py` names the run of each kind
+  that is on, and `tests/test_interp_elements.py` holds the two lists against
+  each other. Off today: lines (every place of the real game that queues one
+  declares no part, so no pair of a line has been seen) and squares (nothing
+  calls `Effect_draw_queued_squares`).
+
+An element without a sure owner gets no key, is drawn at its new place and is
+counted under one of seven names (`PcInterpElementReason`):
+
+| Name | Meaning |
+|---|---|
+| `no_step_owner` | queued while no pool walk was stepping an actor |
+| `no_record` | no record of this pass fits the entry: an overlay appended it without the allocator, a shadow record was rewritten after its writer, or the entry is left from an earlier pass |
+| `unknown_owner` | the owner has no allocation generation (not seen by an allocator hook, or it queued after its own free in the same step) |
+| `full` | the pass store is full |
+| `no_identity` | queued at a position by a place that declares no part |
+| `ambiguous` | its identity was in the pass twice (see above) |
+| `kind_withheld` | its kind's switch is off |
+
+A consumer reads a hit as the table in `keys.h` says (origin and `transform.tr`
+per site). A key is a statement of identity only: a joined element that moved
+far (a shadow whose ground changed height, an actor a scene placed elsewhere)
+is still the same element, and the consumer decides whether to blend or snap.
+
+**Inline sprites (N11).** Two overlay files append to the effect queue themselves,
+without the allocator: `src/ovl/st00/ruin_objects.c` and
+`src/ovl/st09/tile_triggers_and_shootables.c`. Each Stg_tile_trigger_wait queues
+one corner sprite at most. The overlay_sprite hook supplies its own record,
+site and part 0. Byte +9 cycles through colours. It does not identify a part.
+The same generation, site and part must survive to join. An unregistered
+record gets unknown_owner even inside a known actor's step.
+
+Game_stage and the area byte are checked at frame start and again before
+each draw. A change calls pc_keys_cut, clearing both passes even for an
+unchanged slot. Loading frames cut too. Game_init_state and Title_start_scene
+also reset the pools through Pool_reset_actor_pools and key_reset. Ordinary
+area entry need not reset every pool. Model_draw_jointed_st17 already uses
+the N8 AIR site around Model_draw_block_bounded, with joint i and its mesh.
+
+**Shadows of an earlier pass.** The fight route draws 64 shadows whose record
+was written in an earlier pass (no writer wrote that queue place in the pass
+it was drawn in; which scene does it is not named). They get `no_record` and no key; the observer counts them by itself
+(`shadow_stale=64` in its `N9` line, with `shadow_changed` and
+`queue_unrecorded` for the other two causes, both 0 on the two routes).
+
+**Proof** (`tests/interp_keys_game.py` with `tests/interp_elements_game.py`,
+an MJS game-data job; the synthetic half is `tests/test_interp_elements.py`).
+Two routes from boot: the Kattelox replay of N8 and `config/pc_play_death.press`
+(a fight in the ruin, GAME OVER, the attract demo, the title). On each:
+
+- the state chain of the build with the hooks compiled out, of keys off and of
+  keys on is equal line for line (the instrumented build's too);
+- an observer that never reads the store gives the expected key of every drawn
+  element: the owner from the allocators' returns and the pool walks' calls, a
+  packet by its address, a shadow by its queue place with the actor's x and z
+  as a check. Key, join and reason must agree element by element, and the
+  per-site counts at the end;
+- per site and owner kind, the largest move of a joined element in one pass is
+  held against a limit frozen from the measuring run (`LIMITS`). A longer move
+  is red unless `REVIEWED` lists that pass and size with its count and a cause
+  class (`ground`, `placed`, `unknown`) that the pair's own values must fit. A
+  kind without a limit and a limit without its kind are both red;
+- the observer's expected identity of a queued element comes from its own
+  names of the declared places (`PARTS` in `tests/interp_elements_game.py`,
+  written from the game's code by hand, never read from the `key_part` lines)
+  and never from a count: an element at an unnamed place must have no key, and
+  a key that the same owner's other named element had a pass before is a
+  **wrong pair** (`N9 wrong pair`, counted apart from the mismatches);
+- planted faults of the store, one binary each, must end the observer red:
+  on these two routes two shadows swapped (`shadows_swapped`), a freed slot's
+  next owner given its predecessor's generation (`slot_rejoined`) and a queue
+  record written one place late (`queue_record_shifted`).
+
+**Scenes** (`N9_SCENE=name`, one MJS job each; `SCENES` in
+`tests/interp_keys_game.py`). A scene is the last entry of a chain of the
+release check's cards (`config/release_charged.yaml`), played to its end by the
+build without the hooks, keys off, keys on and the observer: the four state
+chains must be equal line for line, and the observer green. A scene has no
+table of limits; its figures are printed.
+
+Equal chains do not say that the scene happened: four runs whose save failed
+alike are equal too. So each of the four runs of the last entry is also judged
+by the release check's own rules for that entry (`release_check.judge`, the
+judging part of `run_one`: the exit, the frame bound or the save, every press
+gone down, the facts at their passes, the card's files and seals). The run
+goes to its own end and its state log holds every pass, the last fact's
+included (a run bound by N frames holds N+1 lines: the top of pass N+1 is
+logged before the bound ends it; exactly that count is required, or for the
+entry that ends at its save the stated least). The scene's line names what was judged; an entry that states no
+fact and no card is printed as not judged and the job ends red (none of the
+nine is such an entry). Two planted failures (`N9_SCENE_PLANT=1`, table
+`SCENE_PLANTS`) leave out the entry's last presses in every binary alike and
+must be refused with equal chains: `start` without the two START presses
+(`gmode=3, expected 4`), `save` without the presses of the second save (the
+card keeps its one file).
+
+The card judged is the one the run wrote (`card_written`). The `save` entry
+plays on from a copy of the first card, and the 2.0 program never changes the
+file it is given: it writes to that file's `-2.0` sibling (`card20_path`). Read
+from the copy, the second save could not be seen at all (the first whole run of
+the scene was refused for a save that had happened, with the planted failure's
+own text); and a sibling left by the run before would be played and judged in
+place of the next run's. So the sibling is removed before each of the four
+runs and judged after it; a run that writes none is refused (`card was not
+written`).
+
+| Scene | Entry | What it holds |
+|---|---|---|
+| `attack` | `route-attack_robots` | stage 5, two robots brought down |
+| `landing` | `route-attack_unforged` | the whole attack: the st05 landing actor's body and part shadows (the declared places 2 and 3), pickups' sprites, up to three queue elements in a pass |
+| `continue` | `attack-unforged-win-continue` | Continue from the title into stage 5 |
+| `gameover` | `death-continue-title` | GAME OVER, then Continue |
+| `weapon` | `seg_maingate_win` | a special weapon at the Main Gate's boss: 17,306 sprites and 10,967 lines, all from places without a declaration (`no_identity`) |
+| `boss` | `seg_lake_bosskill` | the Lake Jyun sub-gate's boss: 8,456 lines (`no_identity`), 396 pickup sprites keyed, two queue elements in a pass |
+| `start` | `pause-return` | the START screen opened and closed |
+| `shop` | `card-road-stage10` | the Junk Shop, the START screen's equipping, the road (the entry ends at its save, below its frame count in passes: at least 30300) |
+| `save` | `support-save2` | the SUPPORT screen and the game's own save |
+
+Two plants run in a scene:
+
+- `queue_shifted` (an element joined to the record of its queue neighbour) in
+  `boss`, which holds two queue elements in a pass;
+- `count_identity` (the fault of the first review: an element told from its
+  owner's others by how many the owner queued before it) in `landing`. The
+  landing actor queues its body shadow under one flag (0x100) and its four
+  part shadows under another (0x80), but the game's code sets and clears the
+  two together, so on a played route the first never goes while the others
+  stay. The reviewed fault's scene is therefore made in the real scene by the
+  observer's game C: in the binaries `first_dropped` and `count_identity` the
+  body shadow is left out on every odd pass (`N9_DROP_FIRST`). `first_dropped`
+  is the store as it is and must stay green with the scene counted
+  (`first_gone` 1,511, no wrong pair); `count_identity` must be red **with
+  wrong pairs** (12,093, the first at pass 27970: the body shadow's key is the
+  key the part shadow of part 3 had a pass before).
+
+Six more plants run against the synthetic test only (`SYNTHETIC_ONLY`:
+`many_forgotten`, `record_twice_forgotten`, `declaration_waits`,
+`twice_numbered`, `kind_on`, `ended_owner_refused`); every plant, the game ones
+too, must fail the synthetic test (`test_planted_fault`). The synthetic test
+gives each element a number of its own in the scene's table, apart from the
+order it is queued in, and plays one owner's first element removed, one in the
+middle removed, two swapped and one added in front.
+
+The measuring mode (`N9_MEASURE=1`, with `N9_CENSUS=name=press:end,...` for
+other routes) prints every histogram and tries every judgement; it always
+exits 3 and is never a verdict.
+
+**What the real game does not show.** No pair of a line: the lines of the
+`boss` and `weapon` scenes come from places that declare no part, so the kind
+is off. No square: nothing calls its drawer. No place that queues one owner,
+place and number twice in a pass (`many` is 0 on every route and scene; the
+game run refuses to pass the day one does while `many_forgotten` is still
+synthetic-only). The landing actor's first shadow never goes by itself (above).

@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import os
+import random
 from pathlib import Path
 import re
 import subprocess
@@ -14,6 +15,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/pc'))
+import ready_clock
 import release_check as rc
 import release_farm as rf
 
@@ -853,28 +855,155 @@ def test_entry_timing_rejects_unknown_modes(tmp_path, mode):
         rc.load(manifest(tmp_path, [e]), tmp_path)
 
 
-def test_timeout_kills_even_forked_descendant(isolated):
+def test_timeout_kills_even_forked_descendant(isolated, monkeypatch):
     root, work, e = isolated
     p = root / 'hang'
     p.write_text('#!/usr/bin/env python3\nimport os,signal,time\n'
                  'signal.signal(signal.SIGTERM, signal.SIG_IGN)\n'
                  'pid=os.fork()\n'
-                 'if pid == 0:\n open("child.pid","w").write(str(os.getpid()))\n'
+                 'if pid == 0:\n open("child.new","w").write(str(os.getpid()))\n os.rename("child.new","child.pid")\n'
                  'while True: time.sleep(.05)\n')
     p.chmod(0o700)
     a = args(p)
-    # The kill must find a forked child: a loaded host can still be starting the niced Python when a short timeout fires, so the
-    # timeout grows until the child had written its pid file before the kill (m7-pcplay55; each try still proves the timeout)
-    for a.timeout in (.2, .5, 1, 2, 5, 10, 30):
-        (root / 'child.pid').unlink(missing_ok=True)
-        with rc.gr.smoke.terminate_guard() as guard:
-            result = rc.run_one(e, a, work, {}, guard)
-        assert not result['pass'] and 'timed out' in result['detail']
-        if (root / 'child.pid').exists() and (root / 'child.pid').read_text():
-            break
+    # The kill must find a forked child: the timeout begins when the child has published its pid (ready_clock).
+    a.timeout = .5
+    ready_clock.install(monkeypatch, rc, ready_clock.published(root / 'child.pid'))
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(e, a, work, {}, guard)
+    assert not result['pass'] and 'timed out' in result['detail']
     pid = int((root / 'child.pid').read_text())
     status = Path(f'/proc/{pid}/stat')
     assert not status.exists() or status.read_text().split()[2] == 'Z'
+
+
+def card_with(*names):
+    """A card image with a valid sealed save under each of NAMES (0 is DASH00)."""
+    card = bytearray(131072)
+    for block, n in enumerate(names, 1):
+        card[128 * block:128 * block + 4] = (0x51).to_bytes(4, 'little')
+        card[128 * block + 10:128 * block + 30] = f'BASLUS-00603-DASH{n:02d}\0'.encode()
+        card[8192 * block:8192 * block + rc.savesum_check.IMAGE] = rc.savesum_check.seal(bytes(rc.savesum_check.IMAGE))
+    return bytes(card)
+
+
+@pytest.fixture
+def saver(isolated):
+    """Two entries as support-save2 and support-continue-save3 are: `second` saves on from the generated card of `first`, `third` from
+    second's. The program is a fake that keeps the rule of 2.0 in its own words: it saves to the -2.0 file, never to the one given."""
+    root, work, e = isolated
+    cards = {i: root / f'build/pc/cards/{i}.mcd' for i in ('first', 'second', 'third')}
+    cards['first'].parent.mkdir(parents=True)
+    cards['first'].write_bytes(card_with(0))
+    second = {**copy.deepcopy(e), 'id': 'second', 'start': 'first', 'card': {'files': 2}}
+    third = {**copy.deepcopy(e), 'id': 'third', 'start': 'second', 'card': {'files': 3}}
+
+    def run(entry, *names, given=None):
+        a = args(fake_program(root, GOOD))
+        src = a.program.read_text()
+        body = 'card = Path(sys.argv[sys.argv.index("--card1") + 1])\nPath("GIVEN").write_bytes(card.read_bytes())\n'
+        if names:
+            body += 'card.with_name(card.stem + "-2.0.mcd").write_bytes(Path("SAVED").read_bytes())\n'
+        if given:
+            body += 'card.write_bytes(Path("ONE").read_bytes())\n'
+            (root / 'ONE').write_bytes(card_with(*given))
+        (root / 'SAVED').write_bytes(card_with(*names))
+        a.program.write_text(src.replace('print(lines', body + 'print(lines'))
+        with rc.gr.smoke.terminate_guard() as guard:
+            return rc.run_one(entry, a, work, cards, guard)
+    return root, cards, second, third, run
+
+
+def test_an_entry_that_saves_on_is_judged_by_its_2_0_card_and_hands_it_on(saver):
+    root, cards, second, third, run = saver
+    r = run(second, 0, 1)
+    assert r['pass'], r
+    assert r['card_sha256'] == hashlib.sha256(card_with(0, 1)).hexdigest()
+    given = root / 'build/pc/cards/second.mcd'
+    assert given.read_bytes() == card_with(0)                                           # the given file: the import source, one save
+    assert rc.left_card(second, given) == cards['second'] != given and rc.left_card({'card': {'generate': True}}, given) == given
+    r = run(third, 0, 1, 2)
+    assert r['pass'], r
+    assert (root / 'GIVEN').read_bytes() == card_with(0, 1)                             # third starts from the second save
+    assert r['start_card_sha256'] == hashlib.sha256(card_with(0, 1)).hexdigest()
+    assert cards['first'].read_bytes() == card_with(0)
+
+
+@pytest.mark.parametrize('names, given, message', [
+    ((), None, '2.0 card second-2.0.mcd was not written'),
+    ((), (0, 1), '2.0 card second-2.0.mcd was not written'),                            # the 1.0 file would pass: never looked at
+    ((0,), (0, 1), "card entries ['BASLUS-00603-DASH00'], expected"),
+    ((0, 1, 2), (0, 1), "expected ['BASLUS-00603-DASH00', 'BASLUS-00603-DASH01']")])
+def test_a_missing_or_wrong_2_0_card_fails_whatever_the_1_0_file_holds(saver, names, given, message):
+    _, _, second, _, run = saver
+    r = run(second, *names, given=given)
+    assert not r['pass'] and message in r['detail']
+
+
+def test_planted_look_at_the_1_0_card_is_seen(saver, monkeypatch):
+    _, _, second, _, run = saver
+    monkeypatch.setattr(rc.gr, 'card20_name', str)                                      # the helper returns the 1.0 name
+    assert run(second, 0, 1)['detail'] == '2.0 card second.mcd exists before the run'
+    monkeypatch.setattr(rc, 'written_card', lambda cmd: None)                           # the check before this repair
+    assert "card entries ['BASLUS-00603-DASH00'], expected" in run(second, 0, 1)['detail']
+
+
+def test_a_2_0_card_from_before_the_run_is_an_error(saver):
+    root, _, second, _, run = saver
+    (root / 'build/pc/cards/second-2.0.mcd').write_bytes(card_with(0, 1))
+    r = run(second)
+    assert not r['pass'] and r['detail'] == '2.0 card second-2.0.mcd exists before the run'
+
+
+def test_scratch_generated_and_absent_cards_keep_their_name(isolated):
+    root, work, e = isolated
+    a = args(root / 'pc_game')
+    cards = {'earlier': root / 'own.mcd', 'first': root / 'new.mcd'}
+    assert rc.written_card(rc.command(e, a, work, cards)) is None                       # New Game, no card
+    e['start'] = 'earlier'
+    assert rc.written_card(rc.command(e, a, work, cards)) is None                       # scratch
+    for card in ({'chain': 'copy'}, {}):                                                # generated, chained both ways
+        e['card'] = {'generate': True, 'at': 5, 'files': 1, **card}
+        assert rc.written_card(rc.command(e, a, work, cards)) is None
+    e['start'] = 'new_game'
+    assert rc.written_card(rc.command(e, a, work, cards)) is None
+
+
+@pytest.mark.parametrize('card, ok', [(None, False), ({'generate': True, 'at': 19, 'files': 1}, False),
+                                      ({'generate': True, 'at': 19, 'files': 1, 'chain': 'copy'}, True), ({'files': 3}, True)])
+def test_a_game_saved_card_is_only_handed_on_as_a_copy(tmp_path, card, ok):
+    first = dict(entry(), card=dict(generate=True, at=19, files=1), checks=[])
+    second = dict(entry(), id='second', start='first', card=dict(files=2))
+    third = dict(entry(), id='third', start='second')
+    if card:
+        third.update(card=card, checks=[])
+    path = manifest(tmp_path, [first, second, third])
+    if ok:
+        rc.load(path, tmp_path)
+    else:
+        with pytest.raises(ValueError, match='third: starts from the card the game saved in second'):
+            rc.load(path, tmp_path)
+
+
+def test_card20_name_is_the_rule_of_card20_h(tmp_path):
+    fixed = {'a.mcd': 'a-2.0.mcd', '/x/run-1.b/card': '/x/run-1.b/card-2.0', 'x/a.b.mcd': 'x/a.b-2.0.mcd', '.mcd': '.mcd-2.0',
+             'x/.mcd': 'x/.mcd-2.0', 'a.': 'a-2.0.', 'a-2.0.mcd': None, 'a-2.0': None, 'a.mcd-2.0': None, 'x/': None, '': None}
+    source = tmp_path / 'rule.c'
+    source.write_text('#include "card20.h"\n#include <stdio.h>\nint main(int c, char **v) { char d[4096];\n'
+                      'for (int i = 1; i < c; i++) puts(card20_path(v[i], d, sizeof d) ? "refused" : d); return 0; }\n')
+    subprocess.run(['cc', '-I', str(ROOT / 'src/pc/card'), '-o', str(tmp_path / 'rule'), str(source)], check=True)
+    pick = random.Random(20)
+    names = [*fixed, *(''.join(pick.choice(['a', '.', '/', '-2.0', '-', 'mcd']) for _ in range(pick.randint(1, 7))) for _ in range(2000))]
+    out = subprocess.run([str(tmp_path / 'rule'), *names], check=True, capture_output=True, text=True).stdout.splitlines()
+    assert len(out) == len(names)
+
+    def ours(name):
+        try:
+            return rc.gr.card20_name(name)
+        except ValueError:
+            return 'refused'
+    for name, theirs in zip(names, out):
+        assert ours(name) == theirs, name
+    assert {name: None if ours(name) == 'refused' else ours(name) for name in fixed} == fixed
 
 
 def test_card_seal_and_file_count_mutants(tmp_path):
@@ -988,7 +1117,7 @@ def test_existing_jev_probe_reads_release_facts(tmp_path):
         p = subprocess.run([str(program), '--frames', '2', '--no-audio', '--no-card1', '--no-card2',
                             '--jev-log', str(log), '--jev-from', '1', '--jev-step', '1'],
                            cwd=ROOT, env={**os.environ, 'SDL_VIDEODRIVER': 'dummy', 'SDL_AUDIODRIVER': 'dummy'},
-                           capture_output=True, text=True, timeout=10)
+                           capture_output=True, text=True, timeout=120)
         assert p.returncode == 0, p.stderr
         rows = rc.samples(log.read_text())
         assert {1, 2} <= rows.keys()

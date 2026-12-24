@@ -197,6 +197,7 @@
 #include "../features/settings/settings_import.h"
 #include "../features/version/version.h"
 #include "../features/fast_loading/fast_loading.h"
+#include "../features/fix_flicker/fix_flicker.h"
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
 #include "../features/skip/skip.h"
@@ -418,6 +419,7 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
         pc_option_set(PC_OPT_FAST_LOADING, 0);
     }
     pc_fsr1_install();
+    pc_fix_flicker_install();
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_option_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
@@ -729,7 +731,7 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static void on_feature_pass(const PcPassEvent *ev) {
-    (void)ev;
+    pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
 }
@@ -937,7 +939,7 @@ static int plan_card(uint32_t slot, const CardOpt *o, int is_default, int player
 
 /* Every file the run can write: the run's own outputs [0, nouts), then the cards' files, then the picture files (check_outputs adds those). With a
  * suffix, an entry is the stem of files numbered as the run goes (stem + number + suffix). */
-#define OUT_OWN (PC_RAMHASH_NAMES + 7)
+#define OUT_OWN (PC_RAMHASH_NAMES + 8)
 static PcOutName out_name[OUT_OWN + PC_CARDHOST_NAMES + PC_FRONTEND_MAX_DUMPS + 1];
 static const char *out_option[OUT_OWN], *out_suffix[OUT_OWN];
 static int nouts;
@@ -1724,7 +1726,7 @@ int main(int argc, char **argv) {
     if (fe_opts.fullscreen && !fe_opts.window) {
         return usage("--fullscreen needs a window");
     }
-    if (fe_opts.scale != 0 && !fe_opts.window) {
+    if (fe_opts.scale != 0 && !fe_opts.window && !pc_render_scale_headless()) {
         return usage("--scale needs --window");
     }
     if (fe_opts.nlate > 0 && !fe_opts.window) {
@@ -1747,8 +1749,8 @@ int main(int argc, char **argv) {
     if (have_jev && fe_opts.window && !jev.record) {
         return usage("--jev-* needs a headless run (the SDL input of --window owns the pad mask), except --jev-record");
     }
-    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record) {
-        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), or --jev-record");
+    if (pc_pad_script_count() != 0 && fe_opts.window && !jev.record && !pc_render_scale_dump_shown()) {
+        return usage("--press and --press-file need a headless run (the SDL input of --window owns the pad mask), --jev-record or --dump-shown");
     }
     if (pad_phase_trace != NULL) {
         if (fe_opts.window) {
@@ -1822,11 +1824,15 @@ int main(int argc, char **argv) {
         }
     }
     if (player) {       /* the user's own settings file, outside build/ as a rule: not confined */
-        snprintf(out_name[nouts].path, sizeof(out_name[nouts].path), "%s", user_paths.config);
-        if (realpath(user_paths.config, out_name[nouts].real) == NULL) {
-            snprintf(out_name[nouts].real, sizeof(out_name[nouts].real), "%s", user_paths.config);
+        const char *settings[2] = {user_paths.config, user_paths.config_1_0};
+
+        for (i = 0; i < 2; i++) {       /* and the 1.0 file beside it, which nothing here may write */
+            snprintf(out_name[nouts].path, sizeof(out_name[nouts].path), "%s", settings[i]);
+            if (realpath(settings[i], out_name[nouts].real) == NULL) {
+                snprintf(out_name[nouts].real, sizeof(out_name[nouts].real), "%s", settings[i]);
+            }
+            out_option[nouts++] = i == 0 ? "the player settings" : "the 1.0 player settings";
         }
-        out_option[nouts++] = "the player settings";
     }
     pc_card_reset();
     if (nsaves != 0) {
