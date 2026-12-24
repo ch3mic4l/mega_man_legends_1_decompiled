@@ -722,24 +722,36 @@ def test_a_row_torn_in_two_is_refused_wherever_it_tears(tag):
                     pytest.fail(f"accepted: {lines[n]} torn at {cut}")
 
 
-def test_two_foes_of_a_pass_may_stand_in_either_order():
+@pytest.mark.parametrize("ident", [0x40, 0x41])   # a second sphere of the same object, or another object
+def test_two_foes_of_a_pass_may_stand_in_either_order(ident):
     lines = list(LOGGED[1])
     for n, x in enumerate(lines):   # another foe far off in each pass, after the first
         f = x.split(" ")
         if f[0] == "TABLE":
-            lines[n] += " " + ",".join(map(str, row(FOE | 8, 0x41, (3000, 0, 9000))))
+            lines[n] += " " + ",".join(map(str, row(FOE | 8, ident, (3000, 0, 9000))))
         elif f[0] == "MARK":
             f[6] = str(int(f[6]) + 1)
             lines[n] = " ".join(f)
         elif f[0] == "FOE":
-            f[2], f[6:9] = "65", ["3000", "0", "9000"]
+            f[2], f[6:9] = str(ident), ["3000", "0", "9000"]
             lines[n] = x + "\n" + " ".join(f)
     lines = sealed([x for part in lines for x in ("END " + part.split()[1] if part.startswith("ROWS ") else part).split("\n")])
     at = next(n for n, x in enumerate(lines) if x.startswith("FOE "))
-    turned = lines[:at] + [lines[at + 1], lines[at]] + lines[at + 2:]
-    assert turned != lines and [s["end"] for s in foes.launches(turned)] == [s["end"] for s in foes.launches(lines)]
+    turned = list(lines)
+    for n, x in enumerate(lines[:-1]):
+        if x.startswith("FOE ") and lines[n + 1].startswith("FOE ") and turned[n] == x:
+            turned[n], turned[n + 1] = lines[n + 1], x
+    assert turned != lines and foes.launches(turned) == foes.launches(lines)   # all it tells of a shot, the place of a sphere among its object's too
     with pytest.raises(ValueError, match="FOE"):   # the nearest that is refused: one of the two twice, the other gone
         foes.launches(lines[:at] + [lines[at]] * 2 + lines[at + 2:])
+
+
+@pytest.mark.parametrize("broken", ["STATE", "STATE 3", "STATE 7f", "STATE 3 0 0", "STATE x 0"])
+def test_a_state_row_that_is_not_whole_is_a_finding(broken):
+    log = [f"STATE {t} {t:x}" for t in range(6)]
+    assert foes.states(log, 6) == [f"{t:x}" for t in range(6)]
+    with pytest.raises(ValueError, match="a broken STATE row"):
+        foes.states([*log[:3], broken, *log[4:]], 6)
 
 
 def test_the_order_inside_one_pass_is_free():

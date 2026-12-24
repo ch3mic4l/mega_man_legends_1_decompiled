@@ -1356,6 +1356,21 @@ def foes_in(rows, masks):
             for flags, ident, x, y, z, value in rows if ident >= 0x20 and value >> 24 and masks[flags >> 13] << 2 & 0x80]
 
 
+def foe_key(f):
+    """A FOE row as foes_in() has it: all but the kind."""
+    return int(f[0]), *map(int, f[2:7]), f[7], int(f[8])
+
+
+def in_table_order(foes, tables, masks):
+    """The FOE rows of each pass in the order of its TABLE, whatever order the log has them in: which sphere of an object a shot met is told by its place
+    among them. After consistent(), which held the two to be the same rows."""
+    out = {}
+    for t, rows in foes.items():
+        want = foes_in(spheres_table(tables[t][0]), masks)
+        out[t] = sorted(rows, key=lambda f: want.index(foe_key(f)))
+    return out
+
+
 def consistent(lines, passes, shots, live, marks, tables, masks, slot):
     """What the streams say of each other: each row that another one calls for is there once, and none besides."""
     moving = {key for key, data in live.items() if data[0] != 0}
@@ -1378,7 +1393,7 @@ def consistent(lines, passes, shots, live, marks, tables, masks, slot):
             raise ValueError(f"{tag}: rows outside the measured passes")
     for t in passes:
         spheres, mark = spheres_table(tables[t][0]), marks[t][0]
-        near = [(int(f[0]), *map(int, f[2:7]), f[7], int(f[8])) for f in foes.get(t, [])]
+        near = [foe_key(f) for f in foes.get(t, [])]
         held = objects.get(t, [])
         for tag, got, want in (("PATH", len(paths.get(t, [])), fired[t]), ("TABLE", len(spheres), int(mark[4])), ("PLACE", len(places.get(t, [])), int(t % 50 == 0)),
                                ("SOLID", len(held), int(mark[5]) if t in busy or t % 50 == 0 else 0)):
@@ -1409,6 +1424,7 @@ def launches(lines):
     if len(masks) != 8:
         raise ValueError("MASKS: not eight")
     consistent(lines, passes, shots, live, marks, tables, masks, slot)
+    foes = in_table_order(foes, tables, masks)
     leftover, ahead = leftovers(lines, shots, live, masks, tables), ways_on(lines)
     paths, looks = table(lines, "PATH"), table(lines, "LOOK")
     aims = {key: tuple(map(int, row[1:])) if row[0] == "1" else None for key, row in keyed(lines, "AIMS").items()}   # None: the row says "no home"
@@ -1794,6 +1810,9 @@ def judge(lines, want, kinds, least, slot):
 
 def states(lines, passes):
     rows = [row for row in (line.split() for line in lines) if row and row[0] == "STATE"]
+    broken = next((row for row in rows if len(row) != 3 or not row[1].isdigit()), None)   # asked before the forms of all rows are
+    if broken:
+        raise ValueError(f"a broken STATE row: {' '.join(broken)[:80]}")
     if [int(row[1]) for row in rows] != list(range(passes)):
         raise ValueError(f"{len(rows)} states, need {passes} in order")
     return [row[2] for row in rows]
