@@ -387,17 +387,18 @@ static int fault(const char *name) {
 }
 static u8 foe_flying[16];
 
-/* TOP "step,below": the stage's own solid object (the first of kind 4 or more) is moved under the flight: its top lies `below` units under the point a
- * launch's sight had at that step, its near edge 20 before it. The player may stand on that object, so it goes far away after the first flight, the next launch
+/* TOP "step,below,side": the stage's own solid object (the first of kind 4 or more) is moved under the flight: its top lies `below` units under the point a
+ * launch's sight had at that step, its near edge 20 before it; across the flight its middle
+ * there (side 0), or its edge 10 past that point on the side the flight goes to (side 1), so the next step leaves the top. The player may stand on that object, so it goes far away after the first flight, the next launch
  * gives the line, and after that flight it stands under it, for the game and for the sight. */
 static s16 top_line[2][3];
 static int top_flown, top_away, top_known, top_set;
 void foe_place_top(void);
 void foe_place_top(void) {
     static s16 at[3];
-    int step, below, k;
+    int step, below, side, k;
     if (getenv("TOP") == NULL || !top_flown) return;
-    if (sscanf(getenv("TOP"), "%d,%d", &step, &below) != 2) abort();
+    if (sscanf(getenv("TOP"), "%d,%d,%d", &step, &below, &side) != 3) abort();
     u8 *rec = Hit_test_queue, *end = PS1_P(u8, Hit_test_queue_tail[0]);
     while (rec < end && AT16(rec, 4) < 4) rec += 12;
     if (rec >= end) return;
@@ -417,7 +418,9 @@ void foe_place_top(void) {
         for (int n = AT32(box, 12); n > 0; n--, part += 8) top = AT16(part, 0) < top ? AT16(part, 0) : top;
         for (int i = 0; i < 2; i++) {
             int a = AT16(box, 4 * i), b = AT16(box, 4 * i + 2), here = top_line[1][2 * i], low = a < b ? a : b, high = a < b ? b : a;
-            at[2 * i] = (s16)(i != along ? here - (a + b) / 2 : here > top_line[0][2 * i] ? here - 20 - low : here + 20 - high);
+            int on = here > top_line[0][2 * i];
+            if (i != along) at[2 * i] = (s16)(!side ? here - (a + b) / 2 : on ? here + 10 - high : here - 10 - low);
+            else at[2 * i] = (s16)(here > top_line[0][2 * i] ? here - 20 - low : here + 20 - high);
         }
         at[1] = (s16)(top_line[1][1] + below - top);
         top_set = 1;
@@ -2055,7 +2058,8 @@ def tops():
             return run(place, slot, hold=130, top=top, fault=fault)
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
             return exc
-    jobs = [(slot, f"{step},{below}", fault) for slot in STEERS for step in (2, 3, 4) for below in (0, 1, 2, 3, 6, 12, 24) for fault in ("", "owner", "bend")]
+    # a shot is 16 thick, and a top takes it from 4 over that: from 16 to 19 it lands at that very step, at 24 later, at 12 it hits the front
+    jobs = [(slot, f"{step},{below},{side}", fault) for slot in STEERS for side in (0, 1) for step in (2, 3) for below in (12, 16, 17, 18, 19, 24) for fault in ("", "owner", "bend")]
     with ThreadPoolExecutor(8) as pool:
         logs = dict(zip(jobs, pool.map(one, jobs)))
     count = {slot: 0 for slot in STEERS}
