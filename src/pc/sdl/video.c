@@ -349,7 +349,7 @@ int pc_video_pump(PcVideo *v) {
         }
         if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) && ev.key.scancode == SDL_SCANCODE_ESCAPE) {
             if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat && !v->escape_down && !v->unfocused) v->escape = 1;
-            v->escape_down = ev.type == SDL_EVENT_KEY_DOWN;
+            if (!ev.key.repeat) v->escape_down = ev.type == SDL_EVENT_KEY_DOWN;
         } else if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) {
             v->quit = 1;
         } else if ((ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_KEY_UP) && ev.key.scancode == SDL_SCANCODE_F11) {
