@@ -87,7 +87,11 @@ def move(old, new):
     try:
         old.rename(new)
     except OSError:                        # another file system
-        run(['cp', '-a', str(old), str(new)])
+        # Not `cp -a`: a folder of the share has an access list, which the local disk refuses (cp then fails).
+        try:
+            run(['cp', '-dR', '--preserve=timestamps', str(old), str(new)])
+        except subprocess.CalledProcessError as error:
+            raise SystemExit(f'MJS GAP: built: cannot copy {old} to {new} (exit {error.returncode}); nothing run') from None
         shutil.rmtree(old)
 
 

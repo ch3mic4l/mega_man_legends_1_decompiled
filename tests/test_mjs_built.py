@@ -150,6 +150,34 @@ def test_the_links_are_not_packed_and_extract_moves_with_the_checkout(world):
     assert code == 0 and out.split('ready after')[1].split('\n')[1:] == [f'{world.tree}/repo', f'{world.tree}/extract', '/usr/bin', 'data']
 
 
+CP = """#!/bin/bash
+case " $* " in *' -a '*|*preserve=all*|*preserve=*mode*) /usr/bin/cp "$@"; echo 'cp: preserving permissions: Operation not supported' >&2; exit 1;; esac
+[ -z "$CP_FAILS" ] || exit 1
+exec /usr/bin/cp "$@"
+"""
+
+
+@pytest.mark.parametrize('fails', ['', '1'])
+def test_a_checkout_on_another_disk_is_copied_without_its_access_list(world, tmp_path, monkeypatch, fails):
+    """Trial 261223-204229-377634: the entry's folder lay on the share, `cp -a` could not keep its access list and failed."""
+    _, _, made, name = world.pack()
+    (tmp_path / 'path').mkdir()
+    (tmp_path / 'path/cp').write_text(CP)
+    (tmp_path / 'path/cp').chmod(0o755)
+    monkeypatch.setitem(GIT, 'PATH', f'{tmp_path}/path:{os.environ["PATH"]}')
+    monkeypatch.setitem(GIT, 'CP_FAILS', fails)
+    tree = Path('/dev/shm') / f'mml-built-test-{os.getpid()}'
+    assert os.stat('/dev/shm').st_dev != os.stat(tmp_path).st_dev, 'the test needs two file systems'
+    try:
+        code, out, _ = world.use(made, name, 'bash', '-c', 'cat extract/disc; ' + SHOW[2], tree=tree)
+    finally:
+        shutil.rmtree(tree, ignore_errors=True)
+    if fails:
+        assert code == 1 and 'MJS GAP: built: cannot copy' in out and 'ran:' not in out
+    else:
+        assert code == 0 and 'data' in out and 'built: using' in out and 'ran: \n' in out
+
+
 def test_the_job_ends_with_the_exit_of_its_command(world):
     _, _, made, name = world.pack()
     assert world.use(made, name, 'bash', '-c', 'exit 7')[0] == 7
