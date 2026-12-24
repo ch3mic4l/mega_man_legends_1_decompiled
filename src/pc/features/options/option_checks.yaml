@@ -15,6 +15,10 @@
 # `hidden`: {value: {OPTION=VALUE: why}}, of an option that draws only: beside that other value this one shows nothing, which is checked.
 # `once`: {OPTION=VALUE: {fields: [...], why}}, of an option that changes play: beside that other value these fields may differ on one single pass
 # where the option is not used; a second pass or another field is a finding.
+# `seen`: {ROUTE: {from: cd:N+K, why}}, of an option that draws only: on that route its pictures have to be other ones than without it, and none before
+# that moment. Without `seen` a picture has to differ on some route, whichever.
+# `pairs`: {values: [...], why}, of an option that draws only: only these values (and the default) stand in the rows of several options; every value
+# still runs alone, and the others are printed as not covered beside other options.
 # `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
 version: 1
 options:
@@ -24,6 +28,35 @@ options:
   game.fast_loading:
     kind: changes time
     why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
+  controls.crosshair_color:
+    kind: draws only
+    why: the colour of the sight that scheme 2.0 draws over the finished picture while the mouse aims (src/pc/features/aim/crosshair.h); where the
+      sight stands is the scheme's own (crosshair.c), with any colour
+    seen:
+      look:
+        from: cd:14+600
+        why: from there on the route's hands move the mouse (config/pc_options_look.hands), and the sight is shown only while the mouse aims
+    pairs:
+      values: [pink]
+      why: a colour is one row of a table of eight that only the sight reads (crosshair.h, `colors`), so beside other options each is as the last
+        one, pink
+  controls.crosshair_size:
+    kind: draws only
+    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)
+    seen:
+      look:
+        from: cd:14+600
+        why: as controls.crosshair_color
+  controls.crosshair_opacity:
+    kind: draws only
+    why: how much of the picture shows through that sight (src/pc/features/aim/crosshair.h, the colour's alpha)
+    seen:
+      look:
+        from: cd:14+600
+        why: as controls.crosshair_color
+    pairs:
+      values: ['10']
+      why: the value is one number, the alpha the sight is blended with, so beside other options each is as the one furthest from the default, 10
   controls.button_pictures:
     kind: draws only
     why: it repaints the button pictures in the copy of the font page in video memory (src/pc/features/glyphs.c), which the game only draws from
@@ -116,6 +149,11 @@ options:
   graphics.display:
     kind: draws only
     why: it makes the window as large as the screen (src/pc/sdl/video.c); the game's picture and its pace stay the same
+  graphics.fix_flicker:
+    kind: draws only
+    why: on, the renderer no longer wraps a corner that lies below the screen after it adds the drawing offset (gpu_soft_set_offset_wrap, set by
+      src/pc/features/fix_flicker/fix_flicker.c), so a shape torn across the picture is gone. It changes pixels of the display buffers in video memory
+      and nothing else; the game never reads video memory back (docs/design-2.0/renderer.md), it only draws from it
   graphics.scaling:
     kind: draws only
     why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)

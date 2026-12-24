@@ -2,6 +2,7 @@
 runs of the real program are `make pc-options-test`; its wrong options are test_wrong_options_are_found (skipped without the disc and build)."""
 from array import array
 import itertools
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -20,6 +21,78 @@ import optionpairs_rows as rows  # noqa: E402
 CHECKS = {"g.draw": {"kind": "draws only"}, "g.time": {"kind": "changes time"}, "g.play": {"kind": "changes play", "used": {"r": {"from": "cd:1+1", "marks": "w"}}}}
 OPTIONS = [("g.a", ["off", "on"], "off", "-"), ("g.b", ["x", "y", "z"], "x", "-"), ("g.c", ["off", "on"], "off", "Needs b"),
            ("g.d", ["off", "on"], "off", "Not included in this build"), ("g.e", ["1", "5", "10"], "5", "Needs c")]
+
+
+def table(folder, monkeypatch, keys, state="1"):
+    """A made-up option table and its header for the command: one built row a key."""
+    ids = [f"PC_OPT_{k[2:].upper()}" for k in keys]
+    (folder / "table.h").write_text("typedef enum {\n" + "".join(f"    {i},\n" for i in ids) + "    PC_OPT_COUNT\n} PcOptionId;\n")
+    (folder / "table.c").write_text("".join(f'    [{i}] = {{.key = "{k}", .built = {state}}},\n' for i, k in zip(ids, keys)) + "};\n")
+    monkeypatch.setattr(op, "OPTION_TABLE", folder / "table.c")
+    monkeypatch.setattr(op, "OPTION_HEADER", folder / "table.h")
+
+
+# --- the rules, without a program: the first tests of the file, so that an option without its entry is the first thing a coder reads ----------------
+
+def test_every_built_option_has_its_entry_and_no_entry_is_for_nothing():
+    """The real table against the real checks file. A line of `wrong` says what to write."""
+    wrong = op.rules(op.load_checks(), op.built(op.OPTION_TABLE.read_text(), op.OPTION_HEADER.read_text()))
+    assert not wrong, "\n".join(wrong)
+
+
+def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named():
+    """The real files with one thing wrong each: the newest entry gone; a row that is not built yet built; a built row taken back."""
+    source, header, checks = op.OPTION_TABLE.read_text(), op.OPTION_HEADER.read_text(), op.load_checks()
+    less = {k: e for k, e in checks.items() if k != "graphics.fix_flicker"}
+    assert op.rules(less, op.built(source, header)) == [
+        "option_checks.yaml: no entry for graphics.fix_flicker, whose row in option_table.c is built: add `graphics.fix_flicker: {kind: draws only | changes time | "
+        "changes play, why: ...}` to src/pc/features/options/option_checks.yaml in the option's own commit (docs/commands/pc.md, \"A new option's entry\")"]
+    later = 'CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER}'
+    assert later in source
+    said = op.rules(checks, op.built(source.replace(later, later.replace("PC_OPTION_LATER", "1")), header))
+    assert len(said) == 1 and said[0].startswith("option_checks.yaml: no entry for graphics.frame_rate, whose row")
+    gone = '.help = "",\n        TOGGLE, .built = 1},\n};'
+    assert gone in source       # the table's last row, game.mash_text
+    said = op.rules(checks, op.built(source.replace(gone, gone.replace("= 1", "= PC_OPTION_LATER")), header))
+    assert said == ["option_checks.yaml: game.mash_text: an entry for no row of option_table.c that is built (or, with `switch`, not built yet): take it out, "
+                    "or build the row in the same commit"]
+
+
+HEADER = "typedef enum {\n    PC_OPT_A,\n    PC_OPT_B,\n    PC_OPT_C,\n    PC_OPT_COUNT\n} PcOptionId;\n"
+SOURCE = ('static const PcOptionRow rows[PC_OPT_COUNT] = {\n    [PC_OPT_A] = {.key = "g.a", .label = "A",\n        TOGGLE, .built = 1},\n'
+          '    [PC_OPT_B] = {.key = "g.b", TOGGLE, .built = PC_OPTION_LATER},\n\n    [PC_OPT_C] = {.key = "g.c", .kind = PC_OPTION_ACTION, .built = 1},\n};\n')
+
+
+def test_the_rows_of_the_table_are_read_from_its_source():
+    """Built, not built in each of its two forms, and a row that holds no value, which is no option to check."""
+    assert op.built(SOURCE, HEADER) == {"g.a": True, "g.b": False}
+    assert op.built(SOURCE.replace("PC_OPTION_LATER", "0"), HEADER) == {"g.a": True, "g.b": False}
+    assert op.built(SOURCE.replace("PC_OPTION_LATER", "1").replace(".kind = PC_OPTION_ACTION, ", ""), HEADER) == {"g.a": True, "g.b": True, "g.c": True}
+
+
+@pytest.mark.parametrize("old,new", [
+    (", .built = PC_OPTION_LATER", ""), (".built = PC_OPTION_LATER", ".built = 1, .built = 1"), (".built = PC_OPTION_LATER", ".built = 2"),
+    (".built = PC_OPTION_LATER", ".built = PC_OPTION_SOON"), (".built = PC_OPTION_LATER", ".built = !PC_OPTION_LATER"), ('"g.b"', '"g.a"'),
+    ('    [PC_OPT_B] = {.key = "g.b", TOGGLE, .built = PC_OPTION_LATER},\n', ""), ("[PC_OPT_B]", "[PC_OPT_D]"), ("    [PC_OPT_B]", "        [PC_OPT_B]"),
+    ("    PC_OPT_B,\n", ""), ("    PC_OPT_A,\n    PC_OPT_B,\n", "    PC_OPT_B,\n    PC_OPT_A,\n"), ("    PC_OPT_COUNT\n", ""), ("typedef enum", "enum"),
+    ('.key = "g.b"', '.label = "b"')])
+def test_a_table_that_is_not_read_for_sure_stops(old, new):
+    """A row without its `built`, with two, with another word, a key twice, a row or an id missing, in another order or indented otherwise."""
+    assert old in SOURCE + HEADER
+    with pytest.raises(op.SetupError):
+        op.built(SOURCE.replace(old, new), HEADER.replace(old, new))
+
+
+@pytest.mark.parametrize("checks,says", [
+    ({"g.a": {}}, []), ({}, ["no entry for g.a, whose row in option_table.c is built: add `g.a: {kind: draws only | changes time | changes play, why: ...}` to src/pc"]),
+    ({"g.a": {}, "g.b": {}}, ["g.b: an entry for no row of option_table.c that is built (or, with `switch`, not built yet)"]),
+    ({"g.a": {}, "g.b": {"switch": {"on": "--b"}}}, []), ({"g.a": {}, "g.c": {}}, ["g.c: an entry for no row of option_table.c that is built: take it out"]),
+    ({"g.a": {}, "g.x": {"switch": {"on": "--x"}}}, ["g.x: an entry for no row of option_table.c that is built: take it out"]),
+    ({"g.b": {}}, ["no entry for g.a", "g.b: an entry for no row"])])
+def test_a_built_row_needs_an_entry_and_an_entry_a_row(checks, says):
+    """g.a is built, g.b is not, g.c holds no value, g.x is no row. Each thing wrong is one line."""
+    said = op.rules(checks, op.built(SOURCE, HEADER))
+    assert len(said) == len(says) and all(want in line for want, line in zip(says, said)), said
 
 
 def ask(row):
@@ -412,6 +485,106 @@ def test_a_value_hidden_beside_another_has_to_be_and_only_there(runs, row, says)
     assert any(says in f for f in found) if says else found == [], found
 
 
+def shown(*pictures, end=None, **more):
+    """A run of one pass a picture hash: cd:1+1, cd:1+2, ...; a pass line holds the pictures before it."""
+    run = made(pictures=end or pictures[-1], **more)
+    run["passes"] = [{**run["passes"][0], "pass": str(i), "since": str(i), "pictures": p} for i, p in enumerate(pictures, 1)]
+    return run
+
+
+SEEN = {"g.draw": {"kind": "draws only", "seen": {"r": {"from": "cd:1+2", "why": "the mouse moves"}}}, "g.by": {"kind": "draws only"}}
+
+
+@pytest.mark.parametrize("draw,says", [
+    (shown("a", "a", "b"), None), (shown("a", "a", "a", end="b"), None),
+    (shown("a", "b", "b"), "g.draw=on has to be seen here from cd:1+2 on (`seen` in the checks file: the mouse moves): a picture is another one by pass 2 (cd:1+2), "
+                           "before cd:1+2 than with the defaults"),
+    (shown("b", "b", "b"), "a picture is another one by pass 1 (cd:1+1), before cd:1+2"),
+    (shown("a", "a", "a"), "no picture is another one than with the defaults, so nothing shows that g.draw ran"),
+    ({**shown("a", "a", "b"), "passes": [{**p, "since": str(int(p["since"]) + 5)} for p in shown("a", "a", "b")["passes"]]}, "pass 1: since 1 -> 6")])
+def test_an_option_that_has_to_be_seen_on_a_route_is_seen_there_and_not_before(draw, says):
+    found = [f for _, f in op.judge(Runs(none=shown("a", "a", "a"), draw=draw), SEEN, WAITS, {"g.draw": "on"}, ["r"], [], free)]
+    assert found == [] if says is None else any(says in f for f in found), found
+
+
+def test_what_is_seen_on_another_route_only_is_not_seen_here():
+    """The entry names r; the pictures differ on s alone: that shows that the option ran, and not that it is seen where the entry says."""
+    runs = Runs(**{"none": shown("a", "a", "a"), "draw@r": shown("a", "a", "a"), "draw@s": shown("a", "a", "b")})
+    runs.routes = {"r": ROUTES["r"], "s": ROUTES["r"]}
+    assert op.judge(runs, SEEN, WAITS, {"g.draw": "on"}, ["r", "s"], [], free) == [
+        ("r", "g.draw=on has to be seen here from cd:1+2 on (`seen` in the checks file: the mouse moves): no picture is another one than with the defaults")]
+    assert op.judge(runs, SEEN, WAITS, {"g.draw": "on"}, ["s"], [], free) == []      # r is not run (--routes): its `not covered` line says so
+    runs.runs["draw@r"] = shown("a", "a", "b")
+    assert op.judge(runs, SEEN, WAITS, {"g.draw": "on"}, ["r", "s"], [], free) == []
+
+
+def test_what_has_to_be_seen_is_compared_with_the_row_without_it_at_the_same_moment():
+    """Beside another option the reference is that option alone; a moment that is not there, or a reference with a finding, is no pass."""
+    runs = {"none": shown("a", "a", "a"), "by": shown("c", "c", "c"), "draw": shown("a", "a", "b"), "by_draw": shown("c", "c", "d")}
+    row = {"g.draw": "on", "g.by": "on"}
+    assert op.judge(Runs(**runs), SEEN, WAITS, row, ["r"], [], free) == []
+    assert "before cd:1+2 than with g.by=on" in op.judge(Runs(**{**runs, "by_draw": shown("c", "d", "d")}), SEEN, WAITS, row, ["r"], [], free)[0][1]
+    far = {"g.draw": {"kind": "draws only", "seen": {"r": {"from": "cd:1+9", "why": "w"}}}}
+    assert "GAP: cd:1+9 was not reached" in op.judge(Runs(**runs), far, WAITS, {"g.draw": "on"}, ["r"], [], free)[0][1]
+    assert op.not_seen(shown("a", "a", "b"), shown("a", "a"), "cd:1+2").startswith("GAP: cd:1+2 was not reached, or at another pass")
+    assert op.not_seen(shown("a", "b"), {**shown("a", "a"), "passes": shown("a", "a", "a")["passes"][1:]}, "cd:1+2").startswith("GAP")
+
+
+def test_a_value_that_is_hidden_is_not_asked_to_be_seen():
+    checks = {"g.draw": {**SEEN["g.draw"], "hidden": {"on": {"g.by=on": "w"}}}, "g.by": {"kind": "draws only"}}
+    runs = {"none": shown("a", "a", "a"), "by": shown("c", "c", "c"), "draw": shown("a", "a", "b"), "by_draw": shown("c", "c", "c")}
+    assert op.judge(Runs(**runs), checks, WAITS, {"g.draw": "on", "g.by": "on"}, ["r"], [], free) == []
+
+
+@pytest.mark.parametrize("entry,good", [
+    ("{kind: draws only, why: x, seen: {r: {from: 'cd:1+1', why: w}}}", True), ("{kind: changes time, why: x, seen: {r: {from: 'cd:1+1', why: w}}}", False),
+    ("{kind: draws only, why: x, seen: {}}", False), ("{kind: draws only, why: x, seen: {r: {from: 'pass:5', why: w}}}", False),
+    ("{kind: draws only, why: x, seen: {r: {from: 'cd:1+1'}}}", False), ("{kind: draws only, why: x, seen: {r: {from: 'cd:1+1', why: ''}}}", False),
+    ("{kind: draws only, why: x, seen: {r: {from: 'cd:1+1', why: w, to: 'cd:1+2'}}}", False), ("{kind: draws only, why: x, seen: [r]}", False),
+    ("{kind: draws only, why: x, seen: {q: {from: 'cd:1+1', why: w}}}", False),
+    ("{kind: draws only, why: x, pairs: {values: ['y'], why: w}}", True), ("{kind: changes play, why: x, pairs: {values: ['y'], why: w}}", False),
+    ("{kind: draws only, why: x, pairs: {values: [], why: w}}", False), ("{kind: draws only, why: x, pairs: {values: ['y']}}", False),
+    ("{kind: draws only, why: x, pairs: {values: ['y'], why: ''}}", False), ("{kind: draws only, why: x, pairs: {values: [10], why: w}}", False),
+    ("{kind: draws only, why: x, pairs: {values: ['y', 'y'], why: w}}", False), ("{kind: draws only, why: x, pairs: ['y']}", False),
+    ("{kind: draws only, why: x, pairs: {values: y, why: w}}", False)])
+def test_where_an_option_is_seen_and_what_stands_in_pairs_is_written_in_one_form(tmp_path, entry, good):
+    path = tmp_path / "c.yaml"
+    path.write_text(f"version: 1\noptions: {{g.a: {entry}}}")
+    try:
+        op.check_used(op.load_checks(path), {"r": {"marks": ["cd:1+1"]}}, path)
+        assert good
+    except op.SetupError:
+        assert not good
+
+
+def test_only_the_named_values_stand_in_pairs_and_each_value_still_runs_alone():
+    """g.b is x (the default), y or z; with `pairs: [y]`, z is in no row of several, y is beside every value it can be beside, and z has its row alone."""
+    needs, _ = op.usable(OPTIONS, ask)
+    default = {k: d for k, _, d, _ in OPTIONS}
+    checks = {"g.b": {"kind": "draws only", "pairs": {"values": ["y"], "why": "one table"}}}
+    only, left = op.paired(checks, needs, default)
+    assert only == {"g.b": ["y"]} and left == {"g.b=z beside the values of other options (it runs alone)": "one table"}
+    rows, never = op.cover(OPTIONS, needs, ask, only=only)
+    assert rows and all(row.get("g.b") != "z" for row in rows) and not any(("g.b", "z") in pair for pair in never)
+    assert {"g.b": "z"} in [{**more, k: v} for (k, v), more in needs.items()]      # the single rows are not cut
+    held = set()
+    for row in [{}, *({**more, k: v} for (k, v), more in needs.items()), *rows]:
+        full = {**default, **row}
+        held |= {frozenset(p) for p in itertools.combinations([(k, v) for k, v in full.items() if k not in ask(full)], 2)}
+    for other, values, *_ in (o for o in OPTIONS if o[0] not in ("g.b", "g.d")):
+        assert all(frozenset({("g.b", "y"), (other, v)}) in held for v in values), other
+    whole, _ = op.cover(OPTIONS, needs, ask)
+    assert any(len(row) > 1 and row.get("g.b") == "z" for row in whole)      # without `pairs` z does stand in rows of several
+
+
+@pytest.mark.parametrize("values", [["x"], ["w"], ["y", "z"], ["on"]])
+def test_values_for_pairs_that_say_nothing_stop(values):
+    """The default, no value of the option, every value (nothing is left out), a value of another option."""
+    needs, _ = op.usable(OPTIONS, ask)
+    with pytest.raises(op.SetupError):
+        op.paired({"g.b": {"kind": "draws only", "pairs": {"values": values, "why": "w"}}}, needs, {k: d for k, _, d, _ in OPTIONS})
+
+
 @pytest.mark.parametrize("hidden,ends", [("{'on': {g.b=on: why}}", 0), ("{'on': {g.b=off: why}}", 2), ("{'off': {g.b=on: why}}", 2), ("{'on': {g.b=x: why}}", 2),
                                          ("{'on': {g.c=on: why}}", 2), ("{'on': {g.a=on: why}}", 2), ("{'on': {g.b=on: ''}}", 2), ("{'on': {}}", 2), ("{}", 2),
                                          ("{'on': {g.b: why}}", 2), ("{on: {g.b=on: why}}", 2)])
@@ -444,9 +617,8 @@ def test_a_value_that_is_the_same_here_is_named_as_not_covered(tmp_path, monkeyp
     for name in ("build/pc/pc_game", "disc"):
         (tmp_path / name).write_text("")
     (tmp_path / "checks.yaml").write_text(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {{{value}: no controller}}}}}}\n")
-    (tmp_path / "table.c").write_text('    [PC_OPT_A] = {.key = "g.a"},\n};\n')
     monkeypatch.setattr(op, "ROOT", tmp_path)
-    monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
+    table(tmp_path, monkeypatch, ["g.a"])
     monkeypatch.setattr(op, "link", lambda build, out, mutant: stand_in(tmp_path, ""))
     assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends
     assert ends or "not covered: g.a=on where it is not as the default: no controller" in capsys.readouterr().out
@@ -712,9 +884,12 @@ def test_the_card_is_made_or_the_test_stops(tmp_path, monkeypatch, mode, good):
             op.make_card(program, recipe, "disc", tmp_path)
 
 
-@pytest.mark.parametrize("key,exit_status,ends", [("g.a", 0, 0), ("g.b", 0, 2), ("g.a", 1, 2), ("", 0, 2)])
-def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, monkeypatch, capsys, key, exit_status, ends):
-    """g.b has no entry in the checks file; an empty list, or one of a program that failed, is no list."""
+@pytest.mark.parametrize("key,row,exit_status,ends,says", [
+    ("g.a", "g.a", 0, 0, ""), ("g.b", "g.b", 0, 2, "option_checks.yaml: no entry for g.b, whose row in option_table.c is built: add `g.b: {kind:"),
+    ("g.b", "g.a", 0, 2, "no entry for ['g.b'], or one for no option: ['g.a']"), ("g.a", "g.a", 1, 2, "--list-options: exit 1"), ("", "g.a", 0, 2, "printed no option")])
+def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, monkeypatch, capsys, key, row, exit_status, ends, says):
+    """g.b has no entry in the checks file: the table's source says so before any program is linked (the line names what to write), and the program's own
+    list says so when the source did not; an empty list, or one of a program that failed, is no list."""
     (tmp_path / "build/pc").mkdir(parents=True)
     for name in ("build/pc/pc_game", "disc"):
         (tmp_path / name).write_text("")
@@ -724,10 +899,13 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
     program.chmod(0o755)
     (tmp_path / "checks.yaml").write_text("version: 1\noptions: {g.a: {kind: draws only, why: x}}\n")
     monkeypatch.setattr(op, "ROOT", tmp_path)
-    monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
-    (tmp_path / "table.c").write_text(f'    [PC_OPT_A] = {{.key = "{key}"}},\n}};\n')
-    monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
-    assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends, capsys.readouterr()
+    linked = []
+    monkeypatch.setattr(op, "link", lambda build, out, mutant: linked.append(1) or program)
+    table(tmp_path, monkeypatch, [row])
+    assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends
+    said = capsys.readouterr()
+    assert says in said.err and (not ends or said.err.count("\n") == 1), said
+    assert linked == ([] if (key, row) == ("g.b", "g.b") else [1])     # the rule of the source fails first, before anything is built
 
 
 def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, kinds=("draws only",)):
@@ -742,11 +920,10 @@ def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, k
                                      f"routes: {{r: {{press: p.press, hands: p.hands, frames: 5, marks: ['cd:0+0 {mark}'], card_files: {files}}}}}")
     keys = [f"g.{k}" for k in "abc"[:len(kinds)]]
     (tmp_path / "checks.yaml").write_text("version: 1\noptions:\n" + "".join(f"  {k}: {{kind: {kind}, why: x}}\n" for k, kind in zip(keys, kinds)))
-    (tmp_path / "table.c").write_text("".join(f'    [PC_OPT_{k[2:].upper()}] = {{.key = "{k}"}},\n' for k in keys) + "};\n")
     load = op.load_routes
     monkeypatch.setattr(op, "load_routes", lambda: load(tmp_path / "r.yaml", tmp_path))
     monkeypatch.setattr(op, "ROOT", tmp_path)
-    monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
+    table(tmp_path, monkeypatch, keys)
     program = stand_in(tmp_path, mode, keys)
     monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
     args = ["--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml"), "--jobs", "2", *more]
@@ -1354,21 +1531,38 @@ def test_the_shortest_set(monkeypatch):
     assert op.shortest(None, {}, {}, {f"g.{i}": "on" for i in range(7)}, ["r"], [], free) == (None, [])       # more than SHRINK sets
 
 
-@pytest.mark.skipif(not (ROOT / "build/pc/pc_game").is_file() or not (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(),
-                    reason="needs build/pc/pc_game and the disc image")
+REAL = "OPTIONPAIRS_REAL"
+NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)\n"
+           "    seen:\n")
+
+
+@pytest.mark.skipif(not os.environ.get(REAL), reason="the real game, minutes a case: `make pc-options-test PLANTED=1` runs it (an MJS job, --game-data), not the merge check")
 @pytest.mark.parametrize("mutant,routes,rows,wrong,says", [
+    ("memory", ["start"], ["graphics.fix_flicker=on"], ["graphics.fix_flicker=on"], ["not as without its drawing options: pass 1200: ", "ram "]),
+    (NOWHERE, ["door", "look"], ["controls.crosshair_size=10,controls.scheme=2.0"], [],
+     ["door: controls.crosshair_size=10 has to be seen here from cd:11+90 on (`seen` in the checks file: planted): no picture is another one than with controls.scheme=2.0"]),
+    ("", ["look"], ["controls.crosshair_size=10,controls.scheme=2.0", "graphics.fix_flicker=on"], None, ["optionpairs: PASS: 2 rows over 1 routes, 0 failed"]),
     ("alone", ["start"], ["game.play_timer=on"], ["game.play_timer=on"], ["pass 1200: ram"]),
     ("together", ["start"], ["game.play_timer=on", "controls.button_pictures=ybax", "game.play_timer=on,controls.button_pictures=ybax,game.fast_loading=on"], [],
      ["shortest set that fails: controls.button_pictures=ybax game.play_timer=on\n"]),
     ("play", ["field"], ["game.run_and_shoot=on", "game.save_anywhere=on", "game.run_and_shoot=on,game.save_anywhere=on"], [],
      ["shortest set that fails: game.run_and_shoot=on game.save_anywhere=on\n", "game.run_and_shoot: ", "not as without game.save_anywhere, which is not used yet"])])
-def test_wrong_options_are_found(mutant, routes, rows, wrong, says):
-    """Each option of a pair is right alone, and the two together are not."""
+def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
+    """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
+    says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
+    rows with nothing planted pass. `wrong`: the rows of one option that fail; None: no row fails."""
+    assert (ROOT / "build/pc/pc_game").is_file() and (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(), "asked for, and there is no program or no disc image"
     subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)      # not an old one
-    p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", "--mutant", mutant, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
+    how = ["--mutant", mutant] if mutant and mutant != NOWHERE else []
+    if mutant == NOWHERE:
+        text = op.CHECKS.read_text()
+        assert text.count(NOWHERE) == 1
+        (tmp_path / "checks.yaml").write_text(text.replace(NOWHERE, NOWHERE + "      door:\n        from: cd:11+90\n        why: planted\n"))
+        how = ["--checks", str(tmp_path / "checks.yaml")]
+    p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", *how, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
                        text=True, timeout=1800)
-    assert p.returncode == 1, p.stdout + p.stderr
+    assert p.returncode == (wrong is not None), p.stdout + p.stderr
     for row in rows:
         shown = " ".join(sorted(row.split(",")))
-        assert f"{'FAIL' if row in wrong or ',' in row else 'ok  '} {shown} |" in p.stdout, p.stdout
+        assert f"{'FAIL' if wrong is not None and (row in wrong or ',' in row) else 'ok  '} {shown} |" in p.stdout, p.stdout
     assert all(s in p.stdout for s in says), p.stdout

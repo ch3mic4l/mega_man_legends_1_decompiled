@@ -2,7 +2,7 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list]
-                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
@@ -15,7 +15,11 @@ What must hold for an option is its `kind` in src/pc/features/options/option_che
   changes play  the same on every pass as without it on a route where it is not used, and before it is used; from there on the test its entry names for
                 that route judges this row (its settings, its recorded runs), or the state at the marks is the same. No such entry: a GAP
 A value under an entry's `same` has to run as the default does, pictures too; what it does elsewhere is printed as not covered. One under `hidden` has to
-show nothing beside the value of the other option it names there (and something wherever that one is not set).
+show nothing beside the value of the other option it names there (and something wherever that one is not set). An entry's `seen` names the routes on
+which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
+options (each value still runs alone; the others are printed as not covered beside other options).
+The rules themselves need no program: every row of option_table.c that is built has an entry, and no entry is there for anything else (`rules`,
+the first thing the command does, and tests/test_optionpairs.py's first test).
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
 same state at the marks), each `changes play` option (above), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
 exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than the defaults and its own options alone, the
@@ -62,6 +66,10 @@ ROUTES = ROOT / "config/pc_options_routes.yaml"
 KINDS = ("draws only", "changes time", "changes play")   # from the strongest promise to the weakest
 SEED = 20
 OPTION_TABLE = ROOT / "src/pc/features/options/option_table.c"
+OPTION_HEADER = ROOT / "src/pc/features/options/option_table.h"
+BUILT = {"1": True, "0": False, "PC_OPTION_LATER": False}      # what a row's `.built` may say; PC_OPTION_LATER is 0 in the program (option_table.c)
+NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why: ...}}` to src/pc/features/options/option_checks.yaml in the option's own "
+             "commit (docs/commands/pc.md, \"A new option's entry\")")
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent")
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
@@ -125,10 +133,12 @@ def load_checks(path=CHECKS, root=ROOT):
     """{key: {kind, why, used, switch, same}} of the checks file; `same`: {value: why the test's runs must show no difference from the default};
     `used`: {route: {from, test or marks, twin, with, leaves}}, where an option that changes play acts; `switch`: {value: the program's own switch};
     `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only; `once`: {OPTION=VALUE: {fields, why}},
-    of one that changes play: beside that other value, these fields may differ on one single pass where this option is not used."""
+    of one that changes play: beside that other value, these fields may differ on one single pass where this option is not used; `seen`:
+    {route: {from, why}}, of one that draws only: there its pictures are other ones than without it, and not before that moment; `pairs`: {values, why},
+    of one that draws only: the values that stand in the rows of several options."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once", "seen", "pairs"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
         if "used" in e and (e["kind"] != "changes play" or not isinstance(e["used"], dict) or not e["used"]):
             raise SetupError(f"{path}: {key}: used: routes of a `changes play` option")
@@ -149,6 +159,15 @@ def load_checks(path=CHECKS, root=ROOT):
                 or not all(re.fullmatch(r"[a-z0-9_.]+=\S+", str(o)) and str(o).split("=")[0] != key and isinstance(w, dict) and set(w) == {"fields", "why"}
                            and isinstance(w["fields"], list) and w["fields"] and set(map(str, w["fields"])) <= set(FIELDS) and str(w["why"] or "").strip() for o, w in once.items())):
             raise SetupError(f"{path}: {key}: once: want OTHER=VALUE: {{fields: [...], why}}, for an option that changes play")
+        seen = e.get("seen", {"r": {"from": "cd:1+1", "why": "-"}})
+        if (not isinstance(seen, dict) or not seen or ("seen" in e and e["kind"] != "draws only")
+                or not all(isinstance(w, dict) and set(w) == {"from", "why"} and MOMENT.fullmatch(str(w["from"])) and str(w["why"] or "").strip() for w in seen.values())):
+            raise SetupError(f"{path}: {key}: seen: want ROUTE: {{from: cd:N+K, why}}, for an option that draws only")
+        pairs = e.get("pairs", {"values": ["-"], "why": "-"})
+        if (not isinstance(pairs, dict) or set(pairs) != {"values", "why"} or ("pairs" in e and e["kind"] != "draws only") or not str(pairs["why"] or "").strip()
+                or not isinstance(pairs["values"], list) or not pairs["values"] or not all(isinstance(v, str) for v in pairs["values"])
+                or len(set(pairs["values"])) != len(pairs["values"])):
+            raise SetupError(f"{path}: {key}: pairs: want {{values: [VALUE, ...], why}}, the values as text, for an option that draws only")
         for route, use in e.get("used", {}).items():
             if (not isinstance(use, dict) or not set(use) <= {"from", "test", "marks", "twin", "with", "leaves"} or ("test" in use) == ("marks" in use)
                     or not MOMENT.fullmatch(str(use.get("from"))) or not str(use.get("test", use.get("marks")) or "").strip()
@@ -175,6 +194,9 @@ def check_used(checks, routes, path=CHECKS):
                 part = PART.fullmatch(field)
                 if mark not in marks or not (field in FIELDS or part and int(part[2], 16) <= int(part[3], 16) < BYTES[part[1]]):
                     raise SetupError(f"{path}: {key}: used: {name}: leaves: {mark} {field}: no such mark or field")
+        for name in e.get("seen", {}):
+            if name not in routes:
+                raise SetupError(f"{path}: {key}: seen: {name}: no such route")
 
 
 def split_mark(mark):
@@ -254,6 +276,32 @@ def not_in_options(source, keys):
     return {k for k, rest in rows if re.search(r"\.(setting|game_byte)\b", rest)}
 
 
+def built(source, header):
+    """{key: is its row built} of the rows of option_table.c that hold a value, read from the source: no program is needed. The ids of
+    option_table.h say which rows there are; a row that cannot be read is an error, never a row left out."""
+    ids = re.search(r"^typedef enum \{\n((?: {4}PC_OPT_\w+,\n)+) {4}PC_OPT_COUNT\n\} PcOptionId;", header, re.M)
+    rows = re.findall(r'^    \[(PC_OPT_\w+)\] = \{\.key = "([^"]+)"(.*?)(?=^    \[PC_OPT_|^\};)', source, re.M | re.S)
+    if not ids or [i for i, _, _ in rows] != re.findall(r"PC_OPT_\w+", ids[1]):
+        raise SetupError("option_table.c: its rows are not the ids of option_table.h, each once and in their order")
+    out, keys = {}, [key for _, key, _ in rows]
+    for _, key, rest in rows:
+        state = re.findall(r"\.built = ([^,}\s]+)", rest)
+        if len(state) != 1 or state[0] not in BUILT or keys.count(key) != 1:
+            raise SetupError(f"option_table.c: {key}: want one row with one `.built = 1`, `0` or `PC_OPTION_LATER`")
+        if not re.search(r"\.kind = PC_OPTION_ACTION\b", rest):       # an action holds no value: nothing to set, nothing to compare
+            out[key] = BUILT[state[0]]
+    return out
+
+
+def rules(checks, rows):
+    """What is wrong between the checks file and the table, a line each: a built row without an entry, an entry for no row that is built. An entry
+    with `switch` is for a row the program still greys."""
+    out = [f"option_checks.yaml: no entry for {key}, whose row in option_table.c is built: {NEW_ENTRY.format(key=key)}"
+           for key, there in rows.items() if there and key not in checks]
+    return out + [f"option_checks.yaml: {key}: an entry for no row of option_table.c that is built" + (" (or, with `switch`, not built yet)" if key in rows else "")
+                  + ": take it out, or build the row in the same commit" for key, e in checks.items() if not rows.get(key) and not (key in rows and "switch" in e)]
+
+
 # --- what can be used, and the rows ---------------------------------------------------------------------------------------------------------
 
 def refusals(program, row, cache={}):  # noqa: B006
@@ -303,15 +351,30 @@ def usable(options, ask):
     return needs, reason
 
 
+def paired(checks, needs, default, path=CHECKS):
+    """({key: the values that stand in pairs}, {what that leaves out: why}) of the entries' `pairs`: values that can be used, none the default, and at
+    least one usable value left out, or the entry says nothing."""
+    only, left = {}, {}
+    for key, e in ((k, e) for k, e in checks.items() if "pairs" in e):
+        values = e["pairs"]["values"]
+        rest = [v for o, v in needs if o == key and v != default.get(key) and v not in values]
+        if not all((key, v) in needs and v != default[key] for v in values) or not rest:
+            raise SetupError(f"{path}: {key}: pairs: want values that can be used, besides the default, and at least one such value left out")
+        only[key] = values
+        left.update({f"{key}={v} beside the values of other options (it runs alone)": e["pairs"]["why"] for v in rest})
+    return only, left
+
+
 def pairs_of(row, keys):
     return {frozenset(p) for p in itertools.combinations([(k, row[k]) for k in keys], 2)}
 
 
-def cover(options, needs, ask, seed=SEED):
+def cover(options, needs, ask, seed=SEED, only=None):
     """(rows, impossible): full rows that together with the defaults and each value alone hold every pair of usable values; impossible:
-    {pair: reason} for two values the program itself does not take together."""
+    {pair: reason} for two values the program itself does not take together. `only`: {key: values}, of an option the values that stand in pairs
+    (and its default); its other values run alone."""
     default = {k: d for k, _, d, _ in options if any(o == k for o, _ in needs)}
-    domain = {k: [v for v in values if (k, v) in needs] for k, values, _, _ in options if k in default}
+    domain = {k: [v for v in values if (k, v) in needs and (k not in (only or {}) or v in only[k] or v == default[k])] for k, values, _, _ in options if k in default}
     keys, rng, impossible, rows = list(default), random.Random(seed), {}, []
     todo = set(itertools.chain(*(pairs_of(dict(zip((a, b), vs)), (a, b)) for a, b in itertools.combinations(keys, 2)
                                  for vs in itertools.product(domain[a], domain[b]))))
@@ -320,7 +383,7 @@ def cover(options, needs, ask, seed=SEED):
         no = ask(row)
         return pairs_of(row, [k for k in keys if k not in no])
 
-    for row in [default, *({**default, **more, k: v} for (k, v), more in needs.items())]:
+    for row in [default, *({**default, **more, k: v} for (k, v), more in needs.items() if v in domain[k])]:
         todo -= held(row)
     while todo:
         pair = rng.choice(sorted(todo, key=sorted))
@@ -847,8 +910,9 @@ def ahead(runner, checks, row, names, singles, ask):
         plain = without(row, of["draws only"], ask)
         rests = [plain, *([without(row, of["draws only"] | of["changes time"], ask)] if of["changes time"] else []), *(drop(plain, k, ask) for k in of["changes play"])]
         firsts = [drop(row, k, ask) for k in row if k not in of["changes play"]]        # one route is mostly enough to see a difference
+        seen = {k: drop(row, k, ask) for k in row if "seen" in checks[k]}
         for name in names:
-            for rest in rests + smaller(row, singles) + (firsts if name == names[0] else []):
+            for rest in rests + smaller(row, singles) + (firsts if name == names[0] else []) + [r for k, r in seen.items() if name in checks[k]["seen"]]:
                 runner.start(rest, name)
             for use in (checks[k]["used"][name] for k in used_on(checks, row, name)):
                 if "twin" in use:
@@ -861,6 +925,19 @@ def hidden_by(checks, row, key):
     """OPTION=VALUE of the row beside which this value has to show nothing, or None."""
     held = {f"{k}={v}" for k, v in row.items()}
     return next((o for o in checks[key].get("hidden", {}).get(row[key], {}) if o in held), None)
+
+
+def not_seen(run, ref, moment):
+    """Why the pictures of a run are not other ones than those of `ref` from `moment` on, as an entry's `seen` says they are; None when they are. Both
+    runs have the same passes (the option draws only), and a pass line holds the pictures up to it."""
+    at = [index_of(r, moment) for r in (run, ref)]
+    if None in at or at[0] != at[1] or len(run["passes"]) != len(ref["passes"]):
+        return f"GAP: {moment} was not reached, or at another pass, so nothing says from where the pictures have to differ"
+    first = next((i for i, (a, b) in enumerate(zip(run["passes"], ref["passes"])) if a["pictures"] != b["pictures"]), None)
+    if first is None:
+        return None if run["end"]["hash"] != ref["end"]["hash"] else "no picture is another one"
+    p = run["passes"][first]
+    return None if first > at[0] else f"a picture is another one by pass {p['pass']} (cd:{p['cd']}+{p['since']}), before {moment}"
 
 
 def judge(runner, checks, waits, row, names, singles, ask):
@@ -918,6 +995,13 @@ def judge(runner, checks, waits, row, names, singles, ask):
                 out.append(("all", f"{key}={row[key]} has to show nothing beside {by} (`hidden` in the checks file), and does"))
         elif same:
             out.append(("all", f"GAP: {'no picture' if draws else 'nothing'} is another one than with {show(less)}, so nothing shows that {key} ran"))
+        else:
+            for name, where in ((n, w) for n, w in checks[key].get("seen", {}).items() if n in names):
+                (ref, bad), run = compared(runner, less, name), runner.get(row, name)
+                why = bad[0] if bad else not_seen(run, ref, where["from"])
+                if why:
+                    out.append((name, f"{key}={row[key]} has to be seen here from {where['from']} on (`seen` in the checks file: {where['why']}): "
+                                      f"{why}{'' if bad or why.startswith('GAP') else f' than with {show(less)}'}"))
     return out
 
 
@@ -1014,7 +1098,7 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one: the defaults)")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", choices=("alone", "together", "play"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
+    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
     a = ap.parse_args(argv)
     began = time.monotonic()
@@ -1022,6 +1106,9 @@ def main(argv=None):
         if a.runs_only and not a.sanitize:
             raise SetupError("--runs-only: only with --sanitize; the options are not compared then")
         checks = load_checks(a.checks)
+        wrong = rules(checks, built(OPTION_TABLE.read_text(), OPTION_HEADER.read_text()))      # before anything is built or run: it is the cheapest to say
+        if wrong:
+            raise SetupError("\n".join(wrong))
         recipe, routes, waits = load_routes()
         check_used(checks, routes, a.checks)
         names, not_run = chosen(routes, a.routes, a.quick)
@@ -1050,7 +1137,9 @@ def main(argv=None):
             left["what an option changes"] = "--runs-only: no row is compared with another one, only its own runs are looked at"
         default = {k: d for k, _, d, _ in options}
         singles = [{**more, k: v} for (k, v), more in needs.items() if v != default[k]]
-        pairs, impossible = cover(options, needs, ask)
+        only, alone = paired(checks, needs, default, a.checks)
+        left.update(alone)
+        pairs, impossible = cover(options, needs, ask, only=only)
         unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
         if unruled or not set(checks) <= {o[0] for o in options}:
             raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")
