@@ -33,7 +33,7 @@ PcRenderer pc_renderer_active(void) {
 
 static void probe_failed(void) {
     probed = 1;
-    probe_reason = vkback_built() ? "This system has no supported graphics device" : "Not included in this build";
+    probe_reason = pc_renderer_vulkan_built() ? "This system has no supported graphics device" : "Not included in this build";
 }
 
 const char *pc_renderer_disabled(void) {
@@ -105,4 +105,8 @@ void pc_renderer_opt_args(int *argc, char **argv) {
     *argc = out;
     start();
     pc_render_scale_start();
+}
+
+int pc_renderer_vulkan_built(void) {
+    return vkback_built();
 }

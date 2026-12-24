@@ -28,6 +28,8 @@ typedef struct {
 } PcRendererRow;
 
 const PcRendererRow *pc_renderer_row(void);
+/* Build capability for the startup banner. Does not probe the driver. */
+int pc_renderer_vulkan_built(void);
 
 /* NULL when the Vulkan renderer can start on this system; else why not, as the row shows it greyed: "Not included in this build",
  * or "This system has no supported graphics device". Asked once: it starts and stops the renderer when it does not run already. */
