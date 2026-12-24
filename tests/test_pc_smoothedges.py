@@ -164,7 +164,7 @@ MUTANTS = {
     "small-image-leaks": (PRESENT, "    vkDestroyImage(d, p->small, NULL);\n    vkFreeMemory(d, p->small_mem, NULL);\n", "", ("random", 0, 3), "leaks"),
     "option-change-ignored": (VK, "        g.shrink = shrink;      /* the images have that size: only what the presenter makes of them changes */\n", "",
                               ("random", 0, 5), "in force"),
-    "fsr1-enlarges-the-unshrunk-picture": (PRESENT, "    return enlarge(p, out, at);", "    return enlarge(p, (Shown){p->dset, p->pic_w, p->pic_h}, at);",
+    "fsr1-enlarges-the-unshrunk-picture": (PRESENT, "    return enlarge(p, out, at);", "    return enlarge(p, at->w > (s32)out.w ? (Shown){p->dset, p->pic_w, p->pic_h} : out, at);",
                                            ("fsr", 2), "from memory shows"),
     "fsr1-left-out-with-the-option": (PRESENT, "    return enlarge(p, out, at);", "    return p->direct && p->shrink > 1 ? out : enlarge(p, out, at);",
                                       ("fsr", 1), "from memory shows"),
