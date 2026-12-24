@@ -777,3 +777,55 @@ def test_sn_random_names_agree_with_an_independent_rule():
         assert (got == ["branchclash"]) == want, (seed, steps, got, why)
         seen[want] += 1
     assert seen[True] >= 50 and seen[False] >= 50, seen
+
+
+SN_MT = f"make mergetests-range BASE={SN_BASE}"
+
+
+@pytest.mark.parametrize("also", [SN_MT, SN_MT[:-30], "make mergetests-range BASE=mml1-2.0", f"MERGETESTS_CAP=2400 {SN_MT}",
+                                  f"{SN_MT} 2>&1 | tail -15 | cut -c1-400", "make hygiene 2>&1 | tail -n 5", "make check 2>&1",
+                                  "make pc-check | tail -n 3"])
+@pytest.mark.parametrize("side", [None, "5" * 40])
+def test_sn_a_real_gates_also_run_of_a_check_still_counts(monkeypatch, also, side):
+    """gate.py's own steps with `--also ALSO` (the forms of real gates, MJS 261217-025303-a803d1, 261223-070918-b7fdd7), also in
+    a side-merge range (an export line before the command): an extra run beside gate.py's own step, never a second spelling."""
+    monkeypatch.setattr(gate, "has_mergeloss", lambda rev: True)
+    monkeypatch.setattr(gate, "has_guard", lambda rev: False)
+    steps = gate.steps("tip", SN_TASK, SN_BASE, SN_REV, ["tests/test_x.py"], [("mml1-2.0", "c" * 40)], [also], side=side)
+    assert steps[-1][0] == also and "make mergetests-range" in dict(steps)
+    job, log, head = sn_job(steps)
+    assert cs.gate_red_steps(job, log, SN_REV, head) == (["branchclash"], None)
+    # that run red: a check's failure is never accepted
+    job, log, head = sn_job(steps, red=("branchclash", also))
+    got, why = cs.gate_red_steps(job, log, SN_REV, head)
+    assert got is None and "are never accepted" in why, (got, why)
+
+
+def test_sn_a_real_gate_without_its_own_mergetests_step_counts_with_the_also_run_of_a_sha(monkeypatch):
+    """A range without config/ or tests/ (MJS 261222-051713-86c8cf): `--also` is the only run; its BASE has to be a sha."""
+    monkeypatch.setattr(gate, "has_mergeloss", lambda rev: False)
+    monkeypatch.setattr(gate, "has_guard", lambda rev: False)
+    for also, counts in ((SN_MT, True), (f"MERGETESTS_CAP=2700 {SN_MT}", True), ("make mergetests-range BASE=HEAD", False)):
+        steps = gate.steps("tip", SN_TASK, SN_BASE, SN_REV, ["tools/a.py"], [("mml1-2.0", "c" * 40)], [also])
+        assert "make mergetests-range" not in dict(steps)
+        job, log, head = sn_job(steps)
+        got, why = cs.gate_red_steps(job, log, SN_REV, head)
+        assert (got == ["branchclash"]) is counts and (counts or "do not run gate.py's command" in why), (also, got, why)
+
+
+@pytest.mark.parametrize("name,cmd", [
+    (SN_MT, "true"), (SN_MT, f"{SN_MT} || true"), (SN_MT, f"true\n{SN_MT}"), (SN_MT, f"{SN_MT}\ntrue"),
+    (SN_MT, f"export MML_RANGE_INTEGRATION=x; true\n{SN_MT}"), (SN_MT, f"make mergetests-range BASE={SN_REV}"),
+    *[(c, c) for c in ("make check || true", "make check 2>&1 | true", "make check -n", "make check\ntrue",
+                       "make hygiene | tail -n 3 || true", "make pc-check -k", f"{SN_MT} -n", f"{SN_MT} || true",
+                       "nice make check", "make mergetests-range")]])
+def test_sn_the_nearest_steps_that_are_no_also_run_are_refused(name, cmd):
+    """The exception's nearest refused cases, beside gate.py's own four steps: a command that is not the name, or a name that is
+    not a plain run of the target (its failure hidden, nothing run, no BASE)."""
+    job, log, head = sn_job([*SN_STEPS, (name, cmd)])
+    assert cs.gate_red_steps(job, log, SN_REV, head)[0] is None
+    # and in place of gate.py's own step a plain run of the check is still not gate.py's command
+    for check in SN_FOUR[:3]:
+        job, log, head = sn_job(sn_renamed(check, f"{check} 2>&1", f"{check} 2>&1"))
+        got, why = cs.gate_red_steps(job, log, SN_REV, head)
+        assert got is None and "do not run gate.py's command of that name" in why, (check, got, why)
