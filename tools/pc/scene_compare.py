@@ -109,6 +109,19 @@ def evaluate(watch, other, arm):
     return verdict
 
 
+def start_card(e, entries, folder, token):
+    """The card a trial of entry E starts from (always as a scratch card), or None for a new game."""
+    parent = e.get('start', 'new_game')
+    if parent == 'new_game':
+        return None
+    if e.get('card') and not e['card'].get('generate'):
+        # it saved on into a copy: the copy is still as it was given, and has a name pc_game takes (a -2.0 card's is refused)
+        return folder / f'release-{token}-{e["id"]}.mcd'
+    card = release.left_card(entries[parent], folder / f'release-{token}-{parent}.mcd')
+    # A generator loading card 2 must keep the same slot.
+    return ('slot2', card) if e.get('card') and e['card'].get('chain') != 'copy' else card
+
+
 def run(args):
     link()
     program = ROOT / 'build/pc/scene_probe'
@@ -163,11 +176,7 @@ def run(args):
         rec = output['scenes'][key]
         frame, name = rec['sample']
         e = entries[name]
-        parent = e.get('start', 'new_game')
-        card = None if parent == 'new_game' else ROOT / f'build/pc/cards/release-{work.name}-{parent}.mcd'
-        if e.get('card', {}).get('generate') and card and e['card'].get('chain') != 'copy':
-            # A generator loading card 2 must keep the same slot.
-            card = ('slot2', card)
+        card = start_card(e, entries, ROOT / 'build/pc/cards', work.name)
         visit = (frame, *(int(x, 16) for x in key.split('/')))
         def one(arm, phase=''):
             return trial(program, work / (name + '.press'), card, visit, arm, args.timeout,

@@ -97,8 +97,8 @@ Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
 
-`tools/mjs/run.py` publishes the submitted commit and its recursive submodule pins under a fresh
-`refs/mjs/<uuid>` in `/mjs/repos/mml.git` and the corresponding mirrors under `/mjs/repos/mml-submodules/`.
+`tools/mjs/run.py` creates a fresh `refs/mjs/<uuid>` in `/mjs/repos/mml.git` for each submission and retains each
+recursive submodule pin under one permanent `refs/tags/pin-<full sha>` in its mirror under `/mjs/repos/mml-submodules/`.
 Initialize the submitter's submodules first. The helper checks the local pins before entering the queue.
 The entry fetches the submitted SHA over Git file transport. Mirrors accept shallow boundaries for nested
 submodules, and MJS manages the private refs that retain the inputs for queued jobs.
