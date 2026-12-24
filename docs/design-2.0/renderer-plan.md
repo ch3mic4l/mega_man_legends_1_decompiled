@@ -240,8 +240,8 @@ that draws.)
 
 The three classes:
 
-- **through the switch**: the calls above. `renderer_opt.c` starts and stops the Vulkan back end once, to ask whether this
-  system has a device (the greyed row), only while the original renderer runs.
+- **through the switch**: the calls above. `renderer_opt.c` starts the Vulkan back end through it too, and never only to ask whether
+  this system has a device.
 - **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
   and the display state; no pixel), `--dump-gpu-at` (the tap, the environment, the display state; its starting VRAM comes
   from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
@@ -258,8 +258,8 @@ install the software GPU twice behind the switch's back.
 Limits. In Vulkan mode, if the Vulkan VRAM cannot be read when a primitive's box reaches the font's corner, the part of
 the box in the corner is reported as written (the pictures go back to the font's own; the failed read ends the mode at
 the end of that call). A feature's write of more than 4,096 journal words inside one call is
-not journalled; the picture is read back right after that call instead. The option table's Renderer row is not joined
-to the switch yet, so a change of renderer while a recorder holds the software pixels can only come from a test.
+not journalled; the picture is read back right after that call instead. The Renderer row applies at the
+program's start only, before a recorder begins, so a change of renderer while one holds the software pixels can only come from a test.
 
 Proof: `make pc-vk-select-test`, cases `listener`, `glyphs` and `scope` of `tests/pc_gpuselect.c`, and the recorder's
 scenes in shadow mode and its refusal (`tests/test_pc_flickcap.py`); seventeen mutants of `gpu_select.c`, each of which makes a

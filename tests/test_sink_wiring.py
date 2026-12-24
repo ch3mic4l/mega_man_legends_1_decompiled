@@ -464,7 +464,7 @@ def test_the_pass_order_of_the_features_is_the_one_2_0_has():
 
 def test_the_renderer_option_row_and_its_developer_switch():
     opt = text("src/pc/features/renderer_opt.c")
-    assert '"graphics.renderer"' in opt and "gpu_select_set_mode(mode, shadow_every, why, sizeof(why)) != 0" in opt
+    assert "PC_OPT_RENDERER" in opt and "gpu_select_set_mode(mode, shadow_every, why, sizeof(why)) != 0" in opt
     assert '"--renderer"' in opt
     # 2.0's option table is installed as before
     assert "pc_hooks_set_features_pass(on_options_pass);" in text("src/pc/game/pc_main.c")

@@ -7,6 +7,8 @@
 
 #include <math.h>
 
+/* SDL_render.c's UpdateLogicalPresentation as a rule: the same float operations, then the whole pixels its half-pixel
+ * offsets come out as when drawn (floor). */
 void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window_h, VkPresentRect *out) {
     const float lw = (float)w, lh = (float)h, ow = (float)window_w, oh = (float)window_h;
     const float want = lw / lh, real = ow / oh;
@@ -196,8 +198,6 @@ static int ok(VkPresent *p, VkResult r, const char *what) {
     return r == VK_SUCCESS ? 1 : fail(p, what, r);
 }
 
-/* SDL_render.c's UpdateLogicalPresentation as a rule: the same float operations, then the whole pixels its half-pixel
- * offsets come out as when drawn (floor). */
 /* ---- memory --------------------------------------------------------------------------------------------------- */
 
 static int allocate(VkPresent *p, const VkMemoryRequirements *req, VkMemoryPropertyFlags flags, VkDeviceMemory *mem) {

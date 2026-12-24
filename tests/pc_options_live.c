@@ -13,12 +13,14 @@
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
  *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
- *     *lose       the graphics device fails
- * With LIVE_CRASH set the graphics driver takes the program down when it is started.
+ *     *lose       the graphics device fails                    *lost       it fails for the window only
+ *     *blur *focus  the window loses the keyboard, and has it again
+ * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/option_table.h"
 #include "../features/renderer_opt.h"
 #include "../gpu/vk/vk_backend.h"
+#include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
 #include "clock.h"
@@ -262,6 +264,18 @@ static int step(char *word) {
         vkback_inject_failure("the device was lost (test)");
         return 1;
     }
+    if (strcmp(word, "*lost") == 0) {
+        vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST);
+        return 1;
+    }
+    if (strcmp(word, "*blur") == 0 || strcmp(word, "*focus") == 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = word[1] == 'b' ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        if (!SDL_PushEvent(&e)) exit(9);
+        return 1;
+    }
     if (strcmp(word, "*pad") == 0) {
         plug();
         return 1;
@@ -435,6 +449,7 @@ int __wrap_vkback_set_scale(u32 scale, char *why, size_t why_size) {
 int __real_vkback_start(u32 scale, char *why, size_t why_size);
 int __wrap_vkback_start(u32 scale, char *why, size_t why_size) {
     if (getenv("LIVE_CRASH") != NULL) raise(SIGKILL);
+    if (getenv("LIVE_NO_WINDOW") != NULL) vkpresent_test_faults(VKPRESENT_FAULT_OPEN);
     return __real_vkback_start(scale, why, why_size);
 }
 

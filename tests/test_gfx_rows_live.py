@@ -154,6 +154,17 @@ def test_a_driver_that_takes_the_game_down(game, tmp_path):
     assert on_vulkan(go(game, tmp_path, "?title .90"))              # chosen again: tried again
 
 
+@pytest.mark.parametrize("at_start", [True, False])
+def test_a_window_that_cannot_be_shown_through_the_device(game, tmp_path, at_start):
+    """The device draws but the window gets nothing from it, from the start on or later: the player sees the game, at the original size, and is told."""
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x")
+    run = go(game, tmp_path, f"title~Return .30 !first {'' if at_start else '*lost .20 '}{TITLE_PAGE}Down Down .30 =row !row S ?title .20 =title",
+             env={"LIVE_NO_WINDOW": "1"} if at_start else {}, shots=tmp_path / "shots")
+    assert "using the standard renderer" in run.errors and run.marks["row"]["renderer"] == "1/1"
+    assert "This window can only show the original size." in said(run.marks["row"])
+    assert all(len((tmp_path / f"shots/{name}.png").read_bytes()) > 5000 for name in ("first", "row"))
+
+
 def test_the_command_line_wins_and_is_not_saved(game, tmp_path):
     path = settings(tmp_path, "graphics.renderer=high", "graphics.resolution=8x")
     text = path.read_text()
@@ -189,7 +200,10 @@ def random_player(seed, passes):
         if kind < .04:
             out.append(f"*size:{rng.randint(100, 1500)},{rng.randint(100, 1100)}")
             used += 1
-        elif kind < .07:        # to the Graphics page the way a player goes, then some presses there
+        elif kind < .06:
+            out += ["*blur", f".{rng.randint(1, 60)}", rng.choice(KEYS), "*focus"]
+            used += 80
+        elif kind < .09:        # to the Graphics page the way a player goes, then some presses there
             words = ["Return", ".30", "Up", "Up", "Up", "Z", ".30", "2", ".10", "2", ".10", "Down", "Down"]
             words += [rng.choice(["Left", "Right", "Z", "Down", "Up"]) for _ in range(rng.randint(1, 8))] + ["S", ".20", "Return", ".30"]
             out += words
@@ -208,13 +222,13 @@ SEEDS = [int(s) for s in os.environ.get("GFXROWS_SEEDS", "1 2 3 4").split()]
 @pytest.mark.parametrize("seed", SEEDS)
 def test_the_renderer_and_its_scale_change_nothing_else(game, tmp_path, seed):
     """THE DEFINITION: with the same input, the whole of the game's RAM is the same at the top of every pass of the frame loop, whatever the rows
-    Renderer and Resolution say, whatever is chosen in them on the way and whatever size the window has. No exception."""
+    Renderer and Resolution say, whatever is chosen in them on the way and whatever size the window has. No exception. Even seeds play with control scheme 2.0, odd ones with 1.0."""
     passes = int(os.environ.get("GFXROWS_PASSES", "5000"))
     script = f"{NEW_GAME}{random_player(seed, passes)}"
     start = random.Random(seed).choice(VALUES)
     runs = {}
     for name, rows in (("original", []), ("high", ["graphics.renderer=high", f"graphics.resolution={start}"])):
-        settings(tmp_path / name, *rows)
+        settings(tmp_path / name, f"controls.scheme={'1.0' if seed % 2 else '2.0'}", *rows)
         runs[name] = go(game, tmp_path / name, script, "--trace-passes")
     a, b = (PASS.findall(runs[name].text) for name in ("original", "high"))
     first = next((x[0] for x, y in zip(a, b) if x[:2] != y[:2]), None)
