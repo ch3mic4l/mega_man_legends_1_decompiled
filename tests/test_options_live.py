@@ -93,7 +93,7 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
     assert {k: rows.get(k) for k in GAME} == dict.fromkeys(GAME, "on") and rows["controls.button_pictures"] == "ybax", rows
 
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
-                  f"Up Up Up .10 Z ?options .30 1 .20 {SIX.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
+                  f"Up Up Up Up .10 Z ?options .30 1 .20 {SIX.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
                   f"{WALKS.format('u')} menu~Return .20 =menu2"))
     m = run.marks
     assert m["prompt"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
@@ -113,9 +113,9 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
 
 def test_on_from_start(game, tmp_path):
     """The same from START: nothing acts before, everything after, Save and Options open and close in turn, and a restart finds them on."""
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up .10 Z ?options .30 1 .20 "
-                  f"{SIX.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
-                  "menu~Return .20 Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up Up .10 Z ?options .30 1 .20 "
+                  f"{SIX.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
+                  "menu~Return .20 Up Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
     assert m["prompt"]["owner"] == "0" and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
     assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and timer(m["on"])
@@ -142,7 +142,7 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
     still held as it closes fires nothing. The click is OK there, so it is made on the last row, which changes nothing."""
     two = scheme == "2.0"
     pick = "Down Down Z ?options .30 2 .20 Right .8 S ?title .20 =set W W " if two else ""
-    menu = ("menu~Return .20 W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
+    menu = ("menu~Return .20 W W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
             "*pad .20 =n0 *stick:0,-20000 .10 =n1 *stick:0,0 .10") if two else ""
     run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .60 Return .30 =prompt *down .200 =held *up .10 "
                   f"free~{'Space' if two else 'Z'} play~{'Space' if two else 'Z'} .100 =l0 *look:100,0 .3 =l1 *down .4 =shot *up .20 {menu}", "--option", "game.skip_cutscenes=on"))
