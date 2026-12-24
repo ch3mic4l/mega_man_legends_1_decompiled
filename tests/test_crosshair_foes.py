@@ -674,7 +674,7 @@ def faults(lines, tag):
 
 def test_the_log_here_has_every_stream_of_the_first_replay():
     assert set(STREAMS) == set(foes.FORMS) - set(foes.ANSWERS) - {"TOPSET", "WHOLE"}
-    said = {m for m in foes.re.findall(r'foe_say\("([A-Z]+) ', foes.PROBE)} | set(foes.re.findall(r'foe_points\("([A-Z]+)"', foes.PROBE)) | {"ROWS"}
+    said = {m for m in foes.re.findall(r'foe_say\("([A-Z]+) %', foes.PROBE)} | set(foes.re.findall(r'foe_points\("([A-Z]+)"', foes.PROBE)) | {"ROWS"}
     assert said == set(foes.FORMS)
 
 
