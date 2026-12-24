@@ -553,11 +553,11 @@ void Camera_distances_reset(void);
  * Independent assembly model and mutant checks: src/pc/functest/Camera_scene_reset.c. */
 /* FAKEMATCH(ps1-split, edited body): the byte fields at +4..+7 and +8..+0xB are each cleared with one word store through PS1_SET_BYTE_QUAD_WORD before the byte stores (R1, user 2026-11-19); the table clear stands ahead of the tuning words, which are written in address order ([M7]); functest Camera_scene_reset */
 void Camera_scene_reset(void) {
-    PC_HOOK(interp_event, 0);
     CameraWork *cam = &Camera_work;
     s32 x, y, z;
     s32 i;
 
+    PC_HOOK(interp_event, 0);
     PC_HOOK(key_cut);
     Memory_range_zero(cam, &cam->followObj);
     cam->f00 = 1;
@@ -1382,10 +1382,10 @@ s32 Camera_move_end_scene_restore(void) {
 /* Starts the camera on the player using its home position. Lowers the target by 0x96
  * and points opposite the player's heading, taking the shorter turn. */
 void Camera_start_player(void) {
-    PC_HOOK(interp_event, 2);
     CameraWork *camera = &Camera_work;
     s32 cur, yaw;
 
+    PC_HOOK(interp_event, 2);
     PC_HOOK(key_cut);
     camera->mode = 2;
     camera->ticks = 0x40;
@@ -1582,9 +1582,9 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw) {
  * lowered by 0x96. Aims opposite the player's heading along the shorter arc,
  * keeping the yaw values on exact half-turn ties. */
 void Camera_reset_behind_player(void) {
-    PC_HOOK(interp_event, 3);
     CameraWork *camera = &Camera_work;
     s32 current, goal;
+    PC_HOOK(interp_event, 3);
     PC_HOOK(key_cut);
     camera->mode = 2;
     camera->ticks = 0x40;
