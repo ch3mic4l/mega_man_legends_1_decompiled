@@ -16,6 +16,8 @@ features:
     text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges.
+  - option: graphics.steady_models
+    text: Steady models, off unless you turn it on. With the new renderer at 2x or more, the corners of 3D models no longer snap to whole pixels of the original picture, so edges and textures stop shaking as the camera moves.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: Mouse buttons and the wheel can be given game buttons in the settings file. Aiming with the mouse is not in yet.

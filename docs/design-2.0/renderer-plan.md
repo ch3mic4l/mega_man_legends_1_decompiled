@@ -204,7 +204,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-23 rows, 38 calls. A call the list does not have fails the test, and so does any listed call of a function that
+25 rows, 40 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch: 25 calls in
 6 files, among them the Psy-Q HLE and the frontend, and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -222,10 +222,12 @@ that draws.)
 | `src/pc/features/glyphs.c:98, 142` | `gpu_select_read_rect` | through the switch |
 | `src/pc/features/glyphs.c:189` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:99` | `gpu_select_write_rect` | through the switch |
+| `src/pc/features/precise/lookup.c:288` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
+| `src/pc/features/steady_models.c:249` | `vkback_exact_counts` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:360, 400` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:150` | `gpu_soft_display` | state the software GPU keeps in every mode |

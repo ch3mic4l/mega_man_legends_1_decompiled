@@ -142,10 +142,12 @@ SITES = {
     ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (2, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
+    ("src/pc/features/precise/lookup.c", "gpu_soft_set_observer"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_built"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_start"): (1, THROUGH),
     ("src/pc/features/renderer_opt.c", "vkback_stop"): (1, THROUGH),
     ("src/pc/features/renderer_opt.c", "vkback_device"): (1, STATE),
+    ("src/pc/features/steady_models.c", "vkback_exact_counts"): (1, STATE),      # three counters of the back end: no pixel
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
     ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_display"): (1, STATE),
@@ -181,7 +183,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 38
+    assert sum(len(v) for v in found.values()) == 40
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -191,7 +193,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 38 calls" in plan
+    assert f"{len(found)} rows, 40 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
