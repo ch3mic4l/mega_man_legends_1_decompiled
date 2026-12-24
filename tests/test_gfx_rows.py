@@ -143,6 +143,8 @@ def test_smooth_edges_without_the_memory_says_so(run):
     show = ("pass", 1, "shrink", "get", E)
     assert run(*HIGH, "set", f"{S}=2x", "set", f"{E}=on", "start", "-", *show, "set", f"{S}=original", *show, "set", f"{S}=2x", "set", f"{E}=off", *show, ROOM="3")[1:] == [
         "shrink 1", f"{E} 1/1 - | {NO_ROOM}", "shrink 2", f"{E} 1/1 - | {LARGER}", "shrink 1", f"{E} 0/0 - | {LARGER}"]
+    # switched off, it says so at once and not a frame later
+    assert run(*HIGH, "set", f"{S}=2x", "set", f"{E}=on", "start", "-", *show, "set", f"{E}=off", "get", E, ROOM="3")[2:] == [f"{E} 1/1 - | {NO_ROOM}", f"{E} 0/0 - | {LARGER}"]
 
 
 def test_steady_models_beside_the_other_rows(run):
