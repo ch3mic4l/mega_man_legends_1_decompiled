@@ -343,7 +343,7 @@ pc:
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
 # above; GFXROWS_ARGS: more arguments for pytest).
-.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges
+.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges
 pc-vk-scaleplay-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -374,6 +374,10 @@ pc-vk-select-test:
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
 	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_flickcap.py
+# pc-vk-skip (m7-vkunseen20a): what Skip cutscene leaves undrawn, on both renderers (tools/pc/skip_compare.py; needs the disc; SKIP_ARGS: --unseen,
+# --times or --endings, and --scene).
+pc-vk-skip: pc-vk-game
+	$(PC_VK_ENV) MML_VK=1 $(PYTHON) tools/pc/skip_compare.py $(SKIP_ARGS)
 pc-vk-shadow: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
 pc-vk-sdk:

@@ -232,8 +232,8 @@ that draws.)
 | `src/pc/features/glyphs.c:105` | `gpu_select_write_rect` | through the switch |
 | `src/pc/features/renderer_opt.c:34, 39, 112` | `vkback_built` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:99` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:385, 436` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:275` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:386, 437` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:276` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
@@ -243,13 +243,16 @@ that draws.)
 | `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:130` | `gpu_soft_xfer_pending` | state the software GPU keeps in every mode |
 
-The three classes:
+The four classes:
 
 - **through the switch**: the calls above. `renderer_opt.c` starts the Vulkan back end through it too, and never only to ask whether
   this system has a device.
 - **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
   and the display state; no pixel), `--dump-gpu-at` (the tap, the environment, the display state; its starting VRAM comes
   from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+- **leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all**: Skip cutscene's flag
+  (`gpu_select_set_unseen`; `docs/pc-skip.md`, "What is not drawn"). The rule is one function, `gpu_soft_unseen_at`, asked by
+  the software GPU for each polygon, line and rectangle and by the Vulkan GPU where it would put one into its vertex buffer.
 - **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
   (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
   `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:

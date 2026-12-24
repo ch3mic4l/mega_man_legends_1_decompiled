@@ -2793,6 +2793,251 @@ static void case_errors(void) {
     case_rects();
 }
 
+/* ---- unseen: Skip cutscene's flag (gpu_select_set_unseen) --------------------------------------------------------------------- */
+
+#define AREA(x1, y1, x2, y2) 0xE3000000u | (x1) | ((y1) << 10), 0xE4000000u | (x2) | ((y2) << 10), 0xE5000000u
+
+static u16 pixel(u32 x, u32 y) {
+    return gpu_select_vram()[y * 1024u + x];
+}
+
+/* One picture as a scene draws it, and what lies elsewhere: a polygon, a rectangle, a line and a textured rectangle in the frame buffers; the same
+ * kinds in a texture page and across the frame buffers' edge; an upload, a fill and a copy into the frame buffers and one out of them. */
+static void unseen_scene(void) {
+    const u32 up[] = {0xA0000000u, XY(100, 100), XY(2, 1), 0x12345678u};
+
+    GP0(0xE1000400u | TPF_15 | PAGE_A, 0xE2000000u, 0xE6000000u);
+    GP0(AREA(0u, 0u, 319u, 239u));
+    GP0(CMD(0x20, 0x0000F8), XY(10, 10), XY(40, 10), XY(10, 40));
+    GP0(CMD(0x60, 0x0000F8), XY(50, 10), XY(20, 20));
+    GP0(CMD(0x40, 0x0000F8), XY(80, 10), XY(99, 10));
+    GP0(CMD(0x65, 0x808080), XY(110, 10), UV(0, 0, 0), XY(8, 8));
+    (void)gpu_select_gp0(up, 4);
+    GP0(CMD(0x02, 0x00F800), XY(160, 100), XY(16, 8));
+    GP0(0x80000000u, XY(640, 0), XY(200, 100), XY(8, 8));
+    GP0(0x80000000u, XY(160, 100), XY(700, 100), XY(8, 8));
+    GP0(AREA(640u, 0u, 767u, 255u));
+    GP0(CMD(0x20, 0x0000F8), XY(650, 10), XY(680, 10), XY(650, 40));
+    GP0(CMD(0x60, 0x0000F8), XY(700, 10), XY(20, 20));
+    GP0(CMD(0x40, 0x0000F8), XY(730, 10), XY(749, 10));
+    GP0(AREA(0u, 240u, 320u, 479u));        /* one column more than the frame buffers: drawn */
+    GP0(CMD(0x60, 0x0000F8), XY(10, 260), XY(20, 20));
+}
+
+/* where the four kinds of drawing in the frame buffers put a pixel, and everything else the scene leaves */
+static void unseen_look(const char *who, int drawn) {
+    static const u16 in[4][2] = {{12, 12}, {55, 15}, {85, 10}, {112, 12}};
+    static const struct { u16 x, y, want; } out[] = {{100, 100, 0x5678}, {101, 100, 0x1234}, {161, 101, 0x03E0}, {201, 101, 0x2A15}, {701, 101, 0x03E0},
+                                                     {652, 12, 0x001F}, {705, 15, 0x001F}, {735, 10, 0x001F}, {15, 265, 0x001F}};
+    u32 i;
+
+    for (i = 0; i < 4; i++) {
+        if ((pixel(in[i][0], in[i][1]) != 0) != drawn) {
+            printf("gpuselect: FAIL unseen: %s: the drawing at (%u, %u) is %s\n", who, in[i][0], in[i][1], drawn ? "missing" : "there");
+            exit(1);
+        }
+    }
+    for (i = 0; i < sizeof(out) / sizeof(out[0]); i++) {
+        if (pixel(out[i].x, out[i].y) != out[i].want) {
+            printf("gpuselect: FAIL unseen: %s: (%u, %u) is 0x%04X, not 0x%04X: left out though something may need it\n", who, out[i].x, out[i].y,
+                   (unsigned)pixel(out[i].x, out[i].y), (unsigned)out[i].want);
+            exit(1);
+        }
+    }
+}
+
+static void unseen_page(void) {
+    u32 page[2 + 1 + 32], i;
+
+    page[0] = 0xA0000000u;                  /* the texture, and what the copy into the frame buffers takes */
+    page[1] = XY(640, 0);
+    page[2] = XY(8, 8);
+    for (i = 3; i < 35; i++) page[i] = 0x2A152A15u;
+    (void)gpu_select_gp0(page, 35);
+}
+
+static void unseen_start(GpuSelectMode mode) {
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_set_unseen(0);
+    gpu_select_reset();
+    to_mode(mode, 1);
+    unseen_page();
+}
+
+/* The stream of a seed with draw areas that lie in the frame buffers half of the time, and the flag changing at random calls: the VRAM, the answers and
+ * the state after each call. `flag` 0: never set. */
+static void unseen_run(u32 seed, GpuSelectMode mode, int flag, u32 *ret, u32 *sig, u16 *vram, u32 fail_at) {
+    u32 i, x, on = 0;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_set_unseen(0);
+    gpu_select_reset();
+    to_mode(mode, 0);
+    make_stream(seed, 1);
+    if ((seed & 1u) != 0) pool[2] = 0xE4000000u | (511u << 10) | 319u;      /* every other stream begins with the frame buffers as its draw area */
+    for (i = 3; i < n_pool; i++) {
+        if (what[i] == W_START && pool[i] >> 24 == 0xE4u && ((x = pool[i] * 2654435761u >> 16) & 1u) != 0) {
+            pool[i] = (pool[i] & ~0x3FFu) | (200u + (x >> 1) % 122u);     /* 200 to 321 */
+        }
+    }
+    for (i = 0; i < n_ops; i++) {
+        if (((seed * 31u + i) * 2654435761u >> 29) == 0 || i == 2) {
+            on ^= 1u;
+            gpu_select_set_unseen(flag && on);
+        }
+        if (i == fail_at) {
+            vkback_inject_failure("the device was lost (test)");
+        }
+        ret[i] = run_op(&ops[i]);
+        sig[i] = signature();
+    }
+    memcpy(vram, gpu_select_vram(), PIXELS * sizeof(u16));
+    vkback_inject_failure(NULL);
+    gpu_select_set_unseen(0);
+}
+
+/* Which frame buffer is old after a run nobody saw: `who` shows it at (x, y) */
+static void old_look(const char *who, u32 x, u32 y, int want) {
+    gpu_select_gp1(0x05000000u | y << 10 | x);
+    if (gpu_select_picture_old() != want) {
+        printf("gpuselect: FAIL unseen: %s: the frame buffer at (%u, %u) is called %s\n", who, x, y, want ? "new" : "old");
+        exit(1);
+    }
+}
+
+/* the fill that clears a frame buffer whole, the nearest that do not, and everything that only draws over what is there */
+static void old_frames(GpuSelectMode mode) {
+    static const struct { const char *name; u32 w[12], n, low, high; } what_draws[] = {
+        {"a clear", {CMD(0x02, 0), XY(0, 0), XY(320, 240)}, 3, 0, 1},
+        {"a clear below", {CMD(0x02, 0), XY(0, 256), XY(320, 240)}, 3, 1, 0},
+        {"a clear of both", {CMD(0x02, 0), XY(0, 0), XY(320, 496)}, 3, 0, 0},
+        {"a clear a column short", {CMD(0x02, 0), XY(0, 0), XY(304, 240)}, 3, 1, 1},
+        {"a clear a row short", {CMD(0x02, 0), XY(0, 0), XY(320, 239)}, 3, 1, 1},
+        {"a clear a column late", {CMD(0x02, 0), XY(16, 0), XY(320, 240)}, 3, 1, 1},
+        {"a clear a row late", {CMD(0x02, 0), XY(0, 1), XY(320, 240)}, 3, 1, 1},
+        {"a clear below a row late", {CMD(0x02, 0), XY(0, 257), XY(320, 240)}, 3, 1, 1},
+        {"a polygon", {AREA(0u, 0u, 319u, 239u), CMD(0x20, 0xF8), XY(0, 0), XY(9, 0), XY(0, 9)}, 7, 1, 1},
+        {"a rectangle over it all", {AREA(0u, 0u, 319u, 239u), CMD(0x62, 0xF8), XY(0, 0), XY(320, 240)}, 6, 1, 1},
+        {"a line", {AREA(0u, 0u, 319u, 239u), CMD(0x40, 0xF8), XY(0, 0), XY(9, 0)}, 6, 1, 1},
+        {"an upload", {0xA0000000u, XY(0, 0), XY(2, 1), 0}, 4, 1, 1},
+        {"a copy of the other one", {0x80000000u, XY(0, 256), XY(0, 0), XY(320, 240)}, 4, 1, 1},
+    };
+    u32 i;
+
+    for (i = 0; i < sizeof(what_draws) / sizeof(what_draws[0]); i++) {
+        unseen_start(mode);
+        old_look("before any skip", 0, 0, 0);
+        gpu_select_set_unseen(1);
+        (void)gpu_select_gp0(what_draws[2].w, what_draws[2].n);     /* a clear during the skip does not count */
+        gpu_select_set_unseen(0);
+        old_look("after a skip", 0, 0, 1);
+        old_look("after a skip", 0, 256, 1);
+        old_look("after a skip, right of them", 320, 0, 0);
+        (void)gpu_select_gp0(what_draws[i].w, what_draws[i].n);
+        old_look(what_draws[i].name, 0, 0, (int)what_draws[i].low);
+        old_look(what_draws[i].name, 0, 256, (int)what_draws[i].high);
+    }
+}
+
+static void case_unseen(void) {
+    static const struct { GpuSelectMode mode; const char *name; } modes[] = {{GPU_SELECT_SOFT, "original"}, {GPU_SELECT_VULKAN, "Vulkan"},
+                                                                          {GPU_SELECT_SHADOW, "shadow"}};
+    static u16 all[PIXELS], hid[PIXELS], got[PIXELS];
+    static u32 ret[3][MAX_OPS], sig[3][MAX_OPS];
+    u32 m, i, seed, left_out = 0, streams = 300;
+
+    for (m = 0; m < 3; m++) {
+        unseen_start(modes[m].mode);
+        gpu_select_set_unseen(1);
+        unseen_scene();
+        unseen_look(modes[m].name, modes[m].mode == GPU_SELECT_SHADOW);
+        gpu_select_reset();                 /* the flag is the player's side: a reset of the GPU leaves it on */
+        unseen_page();
+        unseen_scene();
+        unseen_look("after a reset", modes[m].mode == GPU_SELECT_SHADOW);
+        unseen_start(modes[m].mode);
+        unseen_scene();                     /* off again: everything is drawn */
+        unseen_look(modes[m].name, 1);
+        old_frames(modes[m].mode);
+        if (modes[m].mode == GPU_SELECT_SHADOW) {
+            CHECK(gpu_select_report(stdout) == 0);
+        }
+    }
+    printf("gpuselect: unseen: left out in the frame buffers alone, on both; shadow mode draws all\n");
+
+    /* the flag through a change of mode, both ways, and through shadow mode */
+    unseen_start(GPU_SELECT_VULKAN);
+    gpu_select_set_unseen(1);
+    to_mode(GPU_SELECT_SOFT, 0);
+    unseen_scene();
+    unseen_look("original, set under Vulkan", 0);
+    unseen_start(GPU_SELECT_SOFT);
+    gpu_select_set_unseen(1);
+    to_mode(GPU_SELECT_SHADOW, 1);
+    to_mode(GPU_SELECT_VULKAN, 0);
+    unseen_scene();
+    unseen_look("Vulkan, set under the original, through shadow mode", 0);
+
+    /* a failure during a skip: the picture before it is whole, what followed is hidden, and what comes after the skip is drawn */
+    unseen_start(GPU_SELECT_VULKAN);
+    unseen_scene();
+    gpu_select_set_unseen(1);
+    GP0(AREA(0u, 0u, 319u, 239u));
+    vkback_inject_failure("the device was lost (test)");
+    GP0(0xE1000400u | TPF_15 | PAGE_A);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+    vkback_inject_failure(NULL);
+    unseen_look("the original after a failure in a skip", 1);
+    GP0(CMD(0x60, 0x0000F8), XY(250, 200), XY(20, 20));
+    MUST(pixel(255, 205) == 0, "unseen: after a failure the skip goes on hidden");
+    gpu_select_set_unseen(0);
+    GP0(CMD(0x60, 0x0000F8), XY(250, 200), XY(20, 20));
+    MUST(pixel(255, 205) == 0x001F, "unseen: after a failure and the end of the skip the drawing is back");
+
+    /* a failure right after a skip: the journal, played again, draws what was drawn before; that makes no picture new */
+    unseen_start(GPU_SELECT_VULKAN);
+    gpu_select_set_unseen(1);
+    unseen_scene();
+    GP0(CMD(0x02, 0), XY(0, 0), XY(320, 496));
+    gpu_select_set_unseen(0);
+    vkback_inject_failure("the device was lost (test)");
+    GP0(0xE1000400u | TPF_15 | PAGE_A);
+    CHECK(gpu_select_mode() == GPU_SELECT_SOFT);
+    vkback_inject_failure(NULL);
+    old_look("a failure right after a skip", 0, 0, 1);
+
+    /* random streams with the flag changing: the Vulkan GPU leaves out what the original leaves out, to the pixel; answers and state are those of a
+     * run that draws everything; a run whose Vulkan side fails in the middle keeps its answers and state too */
+    for (seed = 1; seed <= streams; seed++) {
+        unseen_run(seed, GPU_SELECT_SOFT, 0, ret[0], sig[0], all, ~0u);
+        unseen_run(seed, GPU_SELECT_SOFT, 1, ret[1], sig[1], hid, ~0u);
+        unseen_run(seed, GPU_SELECT_VULKAN, 1, ret[2], sig[2], got, ~0u);
+        left_out += memcmp(all, hid, sizeof(all)) != 0;
+        for (i = 0; i < PIXELS; i++) {
+            if (got[i] != hid[i]) {
+                printf("gpuselect: FAIL unseen: stream %u: pixel (%u, %u) is 0x%04X on Vulkan, 0x%04X on the original\n", seed, i % 1024u, i / 1024u,
+                       (unsigned)got[i], (unsigned)hid[i]);
+                exit(1);
+            }
+        }
+        for (i = 0; i < n_ops; i++) {
+            if (ret[1][i] != ret[2][i] || sig[1][i] != sig[2][i] || sig[0][i] != sig[1][i]) {
+                printf("gpuselect: FAIL unseen: stream %u: the answer or the state after call %u of %u differs\n", seed, i, n_ops);
+                exit(1);
+            }
+        }
+        unseen_run(seed, GPU_SELECT_VULKAN, 1, ret[2], sig[2], got, 3u + seed % 5u);
+        for (i = 0; i < n_ops; i++) {
+            if (sig[1][i] != sig[2][i]) {
+                printf("gpuselect: FAIL unseen: stream %u: the state after call %u differs behind a failure\n", seed, i);
+                exit(1);
+            }
+        }
+    }
+    CHECK(left_out > streams / 4u);
+    printf("gpuselect: unseen: %u random streams, something left out in %u\n", streams, left_out);
+}
+
 static void case_cannot(void) {
     make_reference();
     gpu_select_reset();
@@ -2875,7 +3120,7 @@ int main(int argc, char **argv) {
                  {"carry", case_carry}, {"cancel", case_cancel}, {"overlap", case_overlap}, {"scope", case_scope},
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
                  {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
-                 {"rects", case_rects}, {"flicker", case_flicker}};
+                  {"rects", case_rects}, {"unseen", case_unseen}, {"flicker", case_flicker}};
     size_t i;
 
     if (argc == 4 && (strcmp(argv[1], "streams") == 0 || strcmp(argv[1], "cuts") == 0)) {
@@ -2892,6 +3137,6 @@ int main(int argc, char **argv) {
         }
     }
     printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
-           "glyphs-soft|late|sampled|errors|rects|flicker|streams FIRST COUNT|cuts FIRST COUNT\n");
+            "glyphs-soft|late|sampled|errors|rects|unseen|flicker|streams FIRST COUNT|cuts FIRST COUNT\n");
     return 2;
 }
