@@ -1942,9 +1942,9 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
 
 /* the keeping begins (again) in the middle of a frame: a partial list, not checked at its flip */
 static void list_begin(void) {
-    u32 scale = s.mode == GPU_SELECT_VULKAN ? vkback_scale() : 1;
+    u32 scale = s.fl_on && s.mode == GPU_SELECT_VULKAN ? vkback_scale() : 1;
 
-    framelist_begin();
+    if (s.fl_on) framelist_begin();
     captured[0] = captured[1] = 0;
     if (scale != picture_scale) {
         size_t bytes = VRAM_PIXELS * scale * scale * sizeof(u32);
@@ -2030,6 +2030,7 @@ void gpu_select_framelist(int on, u32 check_every) {
     s.fl_every = on ? check_every : 0u;
     s.fl_have = 0;
     if (!on) {
+        list_begin();   /* release drawing-size snapshots */
         framelist_drop();
     } else if (s.mode != GPU_SELECT_SOFT) {
         list_begin();

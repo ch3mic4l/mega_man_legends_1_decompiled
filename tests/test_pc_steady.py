@@ -173,6 +173,14 @@ def test_off_and_where_it_does_nothing_no_lookup_no_record_no_count(program):
 
 
 @vulkan
+@pytest.mark.parametrize("seed", [771, 9193])
+def test_kept_ring(program, seed):
+    p = run(program, "ring", seed)
+    assert f"seed {seed} 12 passes equal" in p.stdout, p.stdout
+    print(p.stdout)
+
+
+@vulkan
 @pytest.mark.parametrize("mode", ["off", "on"])
 @pytest.mark.parametrize("scale", [1, 2, 4])
 @pytest.mark.parametrize("shrink", [1, 2])
@@ -190,6 +198,8 @@ def test_kept_picture(program, mode, scale, shrink):
      "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = 0;", "differing 1 lost 1"),
     ("native restore", "if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;", "", "!memcmp(before, after, bytes)"),
     ("low bit", "ok = vkback_picture_pixels(replayed, 0);", "ok = vkback_picture_pixels(replayed, 0); replayed[pixels - 1] ^= 1;", "differing 1"),
+    ("ring", "if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;",
+     "if (scale > 1) { live_picture[0] ^= 1; ok = vkback_picture_pixels(live_picture, 1) && ok; }", "first differing pass 1"),
 ])
 def test_kept_fault(tmp_path, fault, old, new, says):
     source = SELECT.read_text()
@@ -199,7 +209,7 @@ def test_kept_fault(tmp_path, fault, old, new, says):
     out = tmp_path / "kept"
     p = build(out, [mutant])
     assert p.returncode == 0, p.stderr
-    p = run(out, "draw", "on", 4, 1, check=False)
+    p = run(out, "ring", 771, check=False) if fault == "ring" else run(out, "draw", "on", 4, 1, check=False)
     print(fault, p.stdout.splitlines()[-2:])
     assert p.returncode == 1 and says in p.stdout and "steady: FAIL" in p.stdout, p.stdout + p.stderr
 
@@ -328,6 +338,6 @@ def test_every_case_of_the_program_is_run_here():
     usage = re.search(r'usage: pc_steady ([^\\]+?)   \(draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
-    assert cases == {"corner", "off", "option", "draw", "trace"}
+    assert cases == {"corner", "off", "option", "draw", "ring", "trace"}
     for case in cases:
         assert f'"{case}"' in here, case

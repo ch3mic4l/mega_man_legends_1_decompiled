@@ -27,6 +27,7 @@
 #include "runtime.h"
 #include "../src/pc/features/options/option_table.h"
 #include "../src/pc/features/precise/lookup.h"
+#include "../src/pc/features/precise/record.h"
 #include "../src/pc/features/steady_models.h"
 #include "../src/pc/gpu/gpu_classic.h"
 #include "../src/pc/gpu/gpu_select.h"
@@ -454,6 +455,68 @@ static u32 check_shape(const Shape *s, int exact) {
     return decided;
 }
 
+/* The same packet address, a new projected triangle and a new colour every
+ * pass. Sixteen slots must wrap twice without lending a corner to a new list. */
+static void case_ring(u32 seed) {
+    enum { PASSES = 12, N = 1024 * 512 };
+    static u32 packet[4];
+    u32 *pictures = malloc((PASSES + 1u) * 4u * N * sizeof(u32));
+    u16 *native = malloc(PASSES * N * sizeof(u16));
+    GpuSelectListCheck c;
+
+    CHECK(pictures && native);
+    gpu_select_reset();
+    gpu_select_install();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(2);
+    pc_precise_lookup_capacity(16);
+    pc_steady_models_force(1);
+    pc_steady_models_pass(1, 7);
+    for (int keep = 0; keep <= 1; keep++) {
+        u32 r = seed, first = 0;
+
+        gpu_select_reset();
+        CHECK(pc_precise_lookup_enable(1) == 0);
+        gpu_select_framelist(keep, keep);
+        gpu_select_gp1(0x05000000u);
+        GP0(0xE3000000u, 0xE4000000u | (511u << 10) | 1023u);
+        for (u32 i = 0; i < PASSES; i++) {
+            u32 *ref = pictures + i * 4u * N, *got = pictures + PASSES * 4u * N;
+            s32 x, y;
+
+            r = r * 1664525u + 1013904223u;
+            x = (s32)(r % 400u);
+            y = (s32)((r >> 16) % 180u);
+            pc_precise_clear();
+            packet[0] = CMD(0x20, r & 0xFFFFFFu);
+            project(packet + 1, 10.7, 12.2, 300, 200, x, y);
+            project(packet + 2, 77.3, 15.6, 320, 200, x, y);
+            project(packet + 3, 17.1, 83.4, 340, 200, x, y);
+            ot(packet, 4);
+            if (keep) {
+                FrameListEntry *e = framelist_last();
+                CHECK(e && e->exact && e->record[0]);
+                if (!i) first = e->record[0];
+                if (i >= 6) CHECK(!pc_precise_vertex(first));
+            }
+            gpu_select_gp1(0x05000000u);
+            CHECK(gpu_vk_picture_pixels(keep ? got : ref, 0));
+            if (!keep) {
+                memcpy(native + i * N, gpu_select_vram(), N * sizeof(u16));
+            } else if (memcmp(ref, got, 4u * N * sizeof(u32)) || memcmp(native + i * N, gpu_select_vram(), N * sizeof(u16))) {
+                printf("steady: FAIL seed %u first differing pass %u\n", seed, i + 1);
+                exit(1);
+            }
+        }
+    }
+    gpu_select_framelist_checks(&c);
+    CHECK(c.checked == PASSES && !c.differing && !c.lost && !c.unsure && !c.not_replayable);
+    CHECK(pc_precise_lookup_stats()->ids == 6u * PASSES);
+    printf("steady: seed %u %u passes equal, 36 ids per run in 16 slots\n", seed, PASSES);
+    free(pictures);
+    free(native);
+}
+
 static double elapsed_ms(void) {
     struct timespec t;
     CHECK(clock_gettime(CLOCK_MONOTONIC, &t) == 0);
@@ -759,13 +822,15 @@ int main(int argc, char **argv) {
     } else if (argc == 2 && strcmp(argv[1], "option") == 0) {
         case_option();
 #ifdef MML_VK
+    } else if (argc == 3 && strcmp(argv[1], "ring") == 0) {
+        case_ring((u32)strtoul(argv[2], NULL, 10));
     } else if (argc >= 3 && argc <= 5 && strcmp(argv[1], "draw") == 0) {
         case_draw(argv[2], argc >= 4 ? (u32)strtoul(argv[3], NULL, 10) : 4u, argc == 5 ? (u32)strtoul(argv[4], NULL, 10) : 0u);
     } else if (argc == 4 && strcmp(argv[1], "trace") == 0) {
         case_trace(argv[2], argv[3]);
 #endif
     } else {
-        printf("usage: pc_steady corner | off | option | draw off|on|measure [SCALE] | trace FILE closed|open   (draw, trace: a build with Vulkan)\n");
+        printf("usage: pc_steady corner | off | option | draw off|on|measure [SCALE [SHRINK]] | ring SEED | trace FILE closed|open   (draw, ring, trace: a build with Vulkan)\n");
         return 2;
     }
     printf("steady: PASS %s\n", argv[1]);
