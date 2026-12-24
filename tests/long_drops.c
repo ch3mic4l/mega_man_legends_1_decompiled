@@ -228,7 +228,11 @@ static void full_case(unsigned seed) {
         if ((script >> 24) % 8 == 0 && made < 48 && drop((int)((script >> 8) & 1), (int)((script >> 10) % 5), 40) >= 0) made++;
         pass();
     }
-    while (other() >= 0) others++;
+    /* only the free slots are filled: a take from the full pool belongs to the takes below, which are judged */
+    for (int slot = 0; slot < SLOTS; slot++) others += !used(slot);
+    for (int n = 0; n < others; n++) {
+        if (other() < 0) fail("a free slot was not handed out");
+    }
     for (int slot = 0; slot < SLOTS; slot++) {
         u8 *rec = record(slot);
 

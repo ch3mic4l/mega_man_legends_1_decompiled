@@ -213,8 +213,8 @@ def test_drop_trace(tmp_path):
     off = ["--expect-wait", "150", "--expect-blink", "30-37"]
     on = ["--expect-wait", "300", "--expect-blink", "60-74:twice"]
     good = reader(tmp_path, trace(*a_life(150, 33, 33)), *off)
-    assert good.returncode == 0 and "wait 150 blink 33 still 0 end timeout vblanks 370" in good.stdout, good.stdout     # 2 x 183 + 4
-    assert "pool high 9 of 64 at pass 3" in good.stdout and "1 drops ran out their time unheld: 370 vblanks, 2.022 to 2.022" in good.stdout, good.stdout
+    assert good.returncode == 0 and "wait 150 blink 33 still 0 end timeout vblanks 369" in good.stdout, good.stdout     # passes 12 to 195: 2 x 183 + 3
+    assert "pool high 9 of 64 at pass 3" in good.stdout and "1 drops ran out their time unheld: 369 vblanks, 2.016 to 2.016" in good.stdout, good.stdout
     assert reader(tmp_path, trace(*a_life(300, 66, 33)), *on).returncode == 0
     # START open for 40 passes while the drop lies: the same sample again and again is not time
     held = a_life(150, 30, 30)

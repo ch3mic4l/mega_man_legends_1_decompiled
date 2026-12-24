@@ -75,8 +75,6 @@ def read(path):
                 else:
                     drop["end"] = "cut"
                 drop["gone"] = number
-                if not gap and drop["rest_vb"] is not None:
-                    drop["vblanks"] = vb - drop["rest_vb"]
                 done.append(live.pop(slot))
             for slot, (kind, size, state, timer, shown) in seen.items():
                 drop = live.get(slot)
@@ -98,6 +96,10 @@ def read(path):
                         drop["blink"] += 1
                         if drop["first_blink"] is None:
                             drop["first_blink"] = timer
+                if state == 4 and drop["vblanks"] is None and drop["rest_vb"] is not None:
+                    # from the pass it came to rest to the pass that frees it: exactly its wait + blink passes (the freeing pass
+                    # is often the trace's last line with a drop, so the time is taken here and not from a line after it)
+                    drop["vblanks"] = vb - drop["rest_vb"]
                 drop["state"], drop["sample"] = state, sample
             last_pass, last_gave = number, gave
     if closing is None:
@@ -154,7 +156,7 @@ def main(argv=None):
                   f"{sum(d['scene_still'] for d in drops)} passes of {sum(1 for d in drops if d['scene_still'])} drops stood still")
         judged = [d for d in drops if d["end"] == "timeout"]
         timed = [d for d in judged if d["vblanks"] is not None and d["still"] == 0]
-        if timed:     # the time a player sees: vblanks from the pass a drop came to rest to the pass it is gone
+        if timed:     # the time a player sees: vblanks from the pass a drop came to rest to the pass that frees it
             rates = sorted(d["vblanks"] / (d["wait"] + d["blink"]) for d in timed)
             print(f"{path}: {len(timed)} drops ran out their time unheld: {span([d['vblanks'] for d in timed])} vblanks, "
                   f"{rates[0]:.3f} to {rates[-1]:.3f} vblanks a pass (median {rates[len(rates) // 2]:.3f})")
