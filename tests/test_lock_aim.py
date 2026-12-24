@@ -122,3 +122,30 @@ def test_a_flight_and_its_miss():
     text = "\n".join(f"T 2 129 1 0 0 {-100 * n} 0 0 -25600\n{row(n, target=5, ty=30, tz=-250)}" for n in range(5)) + "\n" + row(5) + "\n"
     shot, = lock.flights(lock.read(text))
     assert shot["pitch"] == 0 and shot["way"][-1] == (0, 0, -400) and lock.miss(shot, shot["foe"]) == 30
+
+
+def play_log(change=None, passes=60):
+    """A hold with a shot in flight, as a list of lines."""
+    lines = []
+    for n in range(passes):
+        lines += ["H 0", "A 1 40", f"T 2 129 1 0 0 {-n} 0 0 -9", row(n, g108=40, target=9)]
+    if change:
+        change(lines)
+    return lock.read("\n".join(lines) + "\n")
+
+
+def test_the_play_is_the_originals():
+    lock.same_play("x", play_log(lambda s: s.__setitem__(7, row(1, g108=40, target=9, held=0x300, on=0, cyaw=1, cpitch=5))), play_log())
+    for at, line, says in [(7, row(1, g108=40, target=9, yaw=701), "pass 1: yaw 701, the original's 700"), (7, row(1, g108=41, target=9), "pass 1: g108 41"),
+                           (7, row(1, g108=40, target=9, camaim=1), "pass 1: camaim 1"), (6, "T 2 129 1 0 5 -1 0 0 -9", "pass 1: shots"), (6, "H 0", "pass 1: shots")]:
+        with pytest.raises(ValueError, match=says):
+            lock.same_play("x", play_log(lambda s: s.__setitem__(at, line)), play_log())
+    with pytest.raises(ValueError, match="60 against 59"):
+        lock.same_play("x", play_log(), play_log(passes=59))
+    with pytest.raises(ValueError, match="prove nothing"):
+        lock.same_play("x", play_log(passes=39), play_log(passes=39))
+
+
+def test_the_original_presses_the_same_but_for_the_lock_button():
+    a, b = lock.held_play(3, "+2+1"), lock.held_play(3, "+2")
+    assert a != b and a.replace("+2+1", "+2") == b

@@ -3,6 +3,8 @@
     lock_aim.py CASE...          plays the cases and judges them; `all` is every case
     lock_aim.py --survey CASE... the same runs, their table only: nothing is judged (how the fault was reproduced)
     lock_aim.py --twins SEED...  random play, each seed with and without the lock-on button
+    lock_aim.py --original SEED... random holds at random places, each seed in 2.0 and in the original
+    lock_aim.py --wild SEED...   random play with mouse and keys, real enemies, START and a lost focus in it, judged; odd seeds in the first ruin, even at a boss
     lock_aim.py --fault          breaks the program on purpose (the checkout's source): passes when the check goes red, each fault of FAULTS
 
 The definition (judge), kept by a model of its own from the events of tests/pc_lock_live.c, never from aim.c:
@@ -12,7 +14,9 @@ The definition (judge), kept by a model of its own from the events of tests/pc_l
     A shot asks for its pitch: locked, it is told the game's own +0x108; else OWN. The crosshair says the same, and his heading.
 TWIN (twins): the same script with and without the lock-on button gives the same OWN on every pass, and the same shot pitch wherever neither is locked.
 HOLD (same_hold): at the same staged place the game's own pitch +0x108 takes the same steps in every pass of the hold as in the original (scheme 1.0, where
-R2 alone locks)."""
+R2 alone locks).
+ORIGINAL (same_play): a player who never moves the look and holds only with a target gets the original's game: on every pass the same place, heading, pitch, action,
+camera and target, and the same shots in flight."""
 from concurrent.futures import ThreadPoolExecutor
 import math
 import os
@@ -182,6 +186,34 @@ def same_hold(name, mine, original, places):
     print(f"{name} hold PASS: {places} places, {sum(min(map(len, h)) for h in zip(a, b))} passes with the original's pitch steps")
 
 
+BUTTONS = {"held", "on", "cyaw", "cpitch"}      # all that may differ: L2 is held too, and the crosshair is 2.0's
+
+
+def same_play(name, mine, original):
+    """Each pass of the two runs, and each shot in flight, is the same but for BUTTONS."""
+    def passes(log):
+        out, shots = [], []
+        for kind, v in log:
+            if kind == "T":
+                shots.append(v)
+            elif kind == "P":
+                out.append(({k: x for k, x in v.items() if k not in BUTTONS}, shots))
+                shots = []
+        return out
+    a, b = passes(mine), passes(original)
+    if len(a) != len(b):
+        raise ValueError(f"{name}: {len(a)} against {len(b)} passes")
+    for (x, s), (y, r) in zip(a, b):
+        wrong = [f"{k} {x[k]}, the original's {y[k]}" for k in x if x[k] != y[k]] + ([f"shots {s}, the original's {r}"] if s != r else [])
+        if wrong:
+            raise ValueError(f"{name}: unlike the original at pass {x['n']}: {'; '.join(wrong)}")
+    locked = [sum(kind == "A" and v[0] == 1 for kind, v in log) for log in (mine, original)]
+    flying = sum(len(s) for _, s in a)
+    if min(locked) < 40 or flying < 20:
+        raise ValueError(f"{name}: {locked} passes locked and {flying} places of shots prove nothing")
+    print(f"{name} original PASS: {len(a)} passes the same, {locked[0]} locked, {len({x['yaw'] for x, _ in a})} headings, {flying} places of shots")
+
+
 # --- the cases: name -> (script, arguments, scheme) ---
 PLACES = {"near": (250, 0, 0), "far": (1500, 0, 0), "lower": (400, 0, 300), "low_near": (120, 0, 200), "higher": (700, 0, -400), "over": (0, 0, -300), "same": (0, 0, 0),
           "under": (0, 0, 150), "behind": (-600, 0, 0), "behind_low": (-250, 0, 200), "side": (0, 700, 100)}
@@ -286,6 +318,11 @@ CASES = {
     "natural": (natural(True), DEATH + KEEN, "2.0"), "natural_original": (natural(False), DEATH, "1.0")}
 
 
+def held_cases(seeds):
+    """2.0 without run and shoot, which the original has not."""
+    return {f"held{n}{'' if two else '_original'}": (held_play(int(n), "+2+1" if two else "+2"), DEATH, "2.0" if two else "1.0") for n in seeds for two in (True, False)}
+
+
 PAIRS = [("geometry1", "original1", 6), ("geometry2", "original2", 5), ("mouse1", "original1", 6), ("mouse2", "original2", 5)]
 
 
@@ -302,6 +339,37 @@ def dice(seed, lock):
             s += f"*stick:0,{rng.randrange(-20000, 20000)} .5 *stick:0,0 "
         s += f"+{'+'.join(rng.sample(['Up', 'Down', 'Left', 'Z', 'A', 'A', 'S'], rng.choice((1, 2))))} .{rng.randrange(1, 22)} - .{rng.randrange(1, 9)} "
     return s + "*l2:0 *r2:0 .20 +A .20 - .10"
+
+
+def held_play(seed, lock):
+    """Holds of random length at random places, with shots standing, running and jumping between them; the look stays still and every hold has a target."""
+    rng = random.Random(1000 + seed)
+    s = START + "*foe:none *stick:0,0 "
+    for _ in range(36):
+        s += "*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-400, 400))
+        s += rng.choice(("", "", "+Up+Z .5 ")) + f"{lock} .{rng.randrange(1, 40)} {lock}+A .{rng.randrange(1, 40)} - .{rng.randrange(1, 9)} "
+        s += rng.choice(("", "+A .12 - .4 ", "+Up .9 - .4 ", "+Up+A .14 - .4 ", "+Z .4 +A .10 - .20 "))
+    return s + "- .20"
+
+
+def wild(seed):
+    """Anything a player at mouse and keyboard may do with the right button, in any order."""
+    rng = random.Random(2000 + seed)
+    s = ".1400 *look:0,-20 " if seed % 2 else ".11000 *scheme:1 *look:0,-20 "
+    for _ in range(60):
+        s += "*life:0 " + rng.choice(("", "", "", "*right:1 ", "*right:1 ", "*right:0 "))
+        s += rng.choice(("", f"*look:{rng.randrange(-200, 201)},{rng.randrange(-60, 61)} ")) + rng.choice(("*down ", "*up ", ""))
+        what = rng.random()
+        if what < .08:
+            s += f"menu~Return .{rng.randrange(1, 20)} {rng.choice(('*right:0 ', '*right:1 ', ''))}*look:0,{rng.randrange(-60, 61)} play~Return "
+        elif what < .13:
+            s += f"*focus:0 .{rng.randrange(1, 12)} *focus:1 "
+        elif what < .4:
+            s += "*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-500, 500))
+        elif what < .6:
+            s += rng.choice(("*foe:none ", "*foe:real ", "*foe:real "))
+        s += f"+{'+'.join(rng.sample(['W', 'S', 'A', 'D', 'Space', 'E', 'Q', '2', 'F', 'Left_Shift'], rng.choice((1, 1, 2, 3))))} .{rng.randrange(1, 26)} - .{rng.randrange(1, 14)} "
+    return s + "*up *right:0 .20 *down .10 *up .10"
 
 
 def twins(name, with_lock, without):
@@ -327,17 +395,20 @@ def twins(name, with_lock, without):
 
 AIM = "src/pc/features/aim/aim.c"
 HOLD_FAULT = "lock steps unlike the original's"
+TURN_FAULT = "lock turns him unlike the original's"
 FAULTS = {
     "pitch left where the lock put it": [("        locked = 1;\n", "        locked = 1;\n        aim_pitch = REC16(rec, REC_AIM_PITCH);\n")],
     "look lost during the lock": [("    used = 1;\n    locked = 0;", "    int was = locked;\n    used = 1;\n    locked = 0;"),
                                   ("aim_pitch + pc_input_look_y()", "aim_pitch + (was ? 0 : pc_input_look_y())")],
     "lock without a target": [("    used = 1;\n    locked = 0;", "    used = 1;")],
     "crosshair keeps the player's pitch": [("    out->pitch = shot_pitch();", "    out->pitch = aim_pitch;")],
-    HOLD_FAULT: [("        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) += 1;\n        locked = 1;\n")]}
+    HOLD_FAULT: [("        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) += 1;\n        locked = 1;\n")],
+    TURN_FAULT: [("        locked = 1;\n", "        ((PL_WORK *)rec)->rot.y += 1;\n        locked = 1;\n")]}
 
 
 def faults(folder):
-    """Each fault, built and played in turn, must turn the judge of `devices` red (HOLD_FAULT: the comparison of `geometry1` with the original);
+    """Each fault, built and played in turn, must turn the judge of `devices` red (HOLD_FAULT: the comparison of `geometry1` with the original;
+    TURN_FAULT: random holds against the original's);
     the program without them is green first."""
     source = (ROOT / AIM).read_text()
     try:
@@ -351,11 +422,14 @@ def faults(folder):
             join.make(name)
             here = folder / name.replace(" ", "-").replace("'", "")
             game = join.build(here, "pc_lock_live.c", WRAPS)
-            logs = {n: play(game, here, n, CASES[n]) for n in ("devices", "geometry1", "original1") if n == "devices" or name in ("none", HOLD_FAULT)}
+            wanted = ["devices"] + ["geometry1", "original1"] * (name in ("none", HOLD_FAULT)) + ["held1", "held1_original"] * (name in ("none", TURN_FAULT))
+            logs = {n: play(game, here, n, CASES[n]) for n in wanted}
             try:
-                if name != HOLD_FAULT:
+                if name not in (HOLD_FAULT, TURN_FAULT):
                     judge(logs["devices"])
-                if len(logs) > 1:
+                if "held1" in logs:
+                    same_play(name, logs["held1"], logs["held1_original"])
+                if "geometry1" in logs:
                     same_hold(name, logs["geometry1"], logs["original1"], 6)
             except ValueError as exc:
                 if not edits:
@@ -385,12 +459,13 @@ def play(game, folder, name, case):
     return read(log.read_text())
 
 
+CASES |= held_cases([1])
 if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     mode = sys.argv.pop(1) if sys.argv[1].startswith("--") else ""
     here = ROOT / "build/pc/lock"
-    if mode not in ("", "--survey", "--twins", "--fault"):
+    if mode not in ("", "--survey", "--twins", "--original", "--wild", "--fault"):
         raise SystemExit(__doc__)
     if mode == "--fault":
         faults(here)
@@ -399,6 +474,12 @@ if __name__ == "__main__":
     if mode == "--twins":
         CASES = {f"dice{seed}{'' if lock else '-without'}": (dice(int(seed), lock), DEATH + KEEN, "2.0") for seed in names for lock in (True, False)}
         names = list(CASES)
+    if mode == "--original":
+        CASES = held_cases(names)
+        names = list(CASES)
+    if mode == "--wild":
+        CASES = {f"wild{n}": (wild(int(n)), (DEATH if int(n) % 2 else join.route("kattelox", 11000)) + KEEN, "2.0" if int(n) % 2 else "1.0") for n in names}
+        names = list(CASES)
     program = join.build(here, "pc_lock_live.c", WRAPS)
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         runs = {n: pool.submit(play, program, here, n, CASES[n]) for n in names}
@@ -406,16 +487,27 @@ if __name__ == "__main__":
     for n in names:
         try:
             played = logs[n] = runs[n].result()
-            if mode != "--twins":
+            if mode in ("", "--survey"):
                 survey(n, played)
             if mode != "--survey":
                 judged[n] = judge(played)
-                print(f"{n} PASS: {len(judged[n])} passes")
+                p = judged[n]
+                print(f"{n} PASS: {len(p)} passes, {sum(x['locked'] for x in p)} locked, {sum(len(x['shots']) for x in p if x['locked'])} + "
+                      f"{sum(len(x['shots']) for x in p if not x['locked'])} shots asked in the lock and outside, {sum(not x['read'] for x in p)} passes without the pad")
+                if mode == "--wild" and (sum(x["locked"] for x in p) < 40 or sum(len(x["shots"]) for x in p) < 10):
+                    raise ValueError("too little happened to prove anything")
             if n.endswith("-without") and n[:-8] in judged:
                 twins(n[:-8], judged[n[:-8]], judged[n])
         except ValueError as exc:
             print(f"{n} FAIL {exc}")
             bad = 1
+    for n in names if mode != "--survey" else ():
+        if n.startswith(("held", "weapon")) and n in logs and n + "_original" in logs:
+            try:
+                same_play(n, logs[n], logs[n + "_original"])
+            except ValueError as exc:
+                print(f"{n} original FAIL {exc}")
+                bad = 1
     for n, other, places in PAIRS if mode in ("", "--survey") else ():
         if n in logs and other in logs:
             try:
