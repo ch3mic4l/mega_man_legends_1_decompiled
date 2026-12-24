@@ -1,0 +1,165 @@
+{
+ "vkread": {
+  "job": {
+   "id": "261224-024415-ad1551",
+   "state": "failed",
+   "exit": 1,
+   "active": false,
+   "argv": [
+    "./game/entry.sh",
+    "f73b69357a1613a3ed877457506f51a26b4b62b9",
+    "bash",
+    "-c",
+    "set -o pipefail\necho 'gate: plan 2596538b6a78 task m7-vkread20a-r1 kind tip rev f73b69357a1613a3ed877457506f51a26b4b62b9 half single'\nfail=0; n=0; warn=0; exec 4>&1\nrun() { n=$((n+1)); echo \"gate: >>> $1\"; e=0; case \"$1\" in branchclash|mergeloss) result=$(MML_GATE_RESULT=\"$1\" bash -o pipefail -c \"$2\" 3>&1 >&4) || e=$?;; *) result=PASS; bash -o pipefail -c \"$2\" || e=$?;; esac; if [ \"$e\" = 0 ]; then case \"$result\" in PASS) ;; WARN) warn=$((warn+1));; *) echo \"gate: $1: no valid verdict on fd 3 (older tool at this revision?)\"; e=2;; esac; fi; if [ \"$e\" = 0 ]; then echo \"gate: $1: $result\"; else echo \"gate: $1: FAIL (exit $e)\"; fail=$((fail+1)); fi; }\nrun 'make check' 'f=\"${TMPDIR:-/tmp}/gate-make-check.log\"; make check >\"$f\" 2>&1; rc=$?; grep -E \"^make check: all [0-9]+ files\" \"$f\"; tail -n 30 \"$f\" | grep -v -E \"^make check: all [0-9]+ files\"; exit $rc'\nrun 'make pc-check' 'make pc-check 2>&1 | tail -n 30'\nrun 'make hygiene' 'make hygiene 2>&1 | tail -n 30'\nrun 'git diff --check' 'git diff --check 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73 f73b69357a1613a3ed877457506f51a26b4b62b9'\nrun claimslint '.venv/bin/python tools/claimslint.py --range 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73..f73b69357a1613a3ed877457506f51a26b4b62b9 --task m7-vkread20a-r1'\nrun mergeloss '.venv/bin/python tools/mergeloss.py --range 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73..f73b69357a1613a3ed877457506f51a26b4b62b9'\nrun branchclash 'git fetch -q --no-tags origin 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73 a4c79816fba804bdca16121694c577d63663895b f57a022a21215001602644765eb9a1161cfbaae5 23b7a09cad8e559582bd1afdcdf7e73cc684b2a1 e6d57e648d0f2ebbf83f09e43f7640124d41a4b5 2489d9084107605be2c0e7368dab5a35784a2c37 8283c3265a906c951eccf607c213efecbc9d1be4 15cfb4c088bdb8e7b6aa987a8aec1d3d464aab2f d432eed7ce49db879ec775cff64cebef4f1fd88e 0f99dcef49465fb0975c02fb74102f67ec027e7c && .venv/bin/python tools/branchclash.py --base 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73 --master 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73 --branches a4c79816fba804bdca16121694c577d63663895b,f57a022a21215001602644765eb9a1161cfbaae5,23b7a09cad8e559582bd1afdcdf7e73cc684b2a1,e6d57e648d0f2ebbf83f09e43f7640124d41a4b5,2489d9084107605be2c0e7368dab5a35784a2c37,8283c3265a906c951eccf607c213efecbc9d1be4,15cfb4c088bdb8e7b6aa987a8aec1d3d464aab2f,d432eed7ce49db879ec775cff64cebef4f1fd88e,0f99dcef49465fb0975c02fb74102f67ec027e7c'\nrun 'make expected' 'make expected 2>&1 | tail -n 5'\nrun pytest '.venv/bin/python -m pytest -q -n 4 tests/test_pc_scaleplay.py 2>&1 | tail -n 30'\nrun 'make mergetests-range' 'MERGETESTS_CAP=2700 make mergetests-range BASE=3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73 >\"${TMPDIR:-/tmp}/gate-mergetests.log\" 2>&1; rc=$?; grep -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" | head -n 1200 || true; { grep -v -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" || true; } | tail -n 30; exit $rc'\nsuffix=\"\"; if [ \"$warn\" -gt 0 ]; then suffix=\", $warn WARN\"; fi; echo \"gate: $((n-fail))/$n passed$suffix\"; [ \"$fail\" -eq 0 ]"
+   ],
+   "key": "mml-m7-vkread20a-r1-gate-tip-f73b69357a16-ffdea1f1934f"
+  },
+  "gate_lines": [
+   "mjs-entry: rev=f73b69357a1613a3ed877457506f51a26b4b62b9 cpus=4 uid=1000 scratch=/tmp/mjs-scratch.VdnhcN/tmp work=/var/tmp/mml-entry.jq5k0s",
+   "gate: plan 2596538b6a78 task m7-vkread20a-r1 kind tip rev f73b69357a1613a3ed877457506f51a26b4b62b9 half single",
+   "gate: >>> make check",
+   "gate: make check: PASS",
+   "gate: >>> make pc-check",
+   "gate: make pc-check: PASS",
+   "gate: >>> make hygiene",
+   "gate: make hygiene: PASS",
+   "gate: >>> git diff --check",
+   "gate: git diff --check: PASS",
+   "gate: >>> claimslint",
+   "gate: claimslint: FAIL (exit 1)",
+   "gate: >>> mergeloss",
+   "gate: mergeloss: PASS",
+   "gate: >>> branchclash",
+   "gate: branchclash: PASS",
+   "gate: >>> make expected",
+   "gate: make expected: PASS",
+   "gate: >>> pytest",
+   "gate: pytest: PASS",
+   "gate: >>> make mergetests-range",
+   "gate: make mergetests-range: PASS",
+   "gate: 9/10 passed",
+   "mjs-entry: exit=1 wall=1062s rev=f73b69357a1613a3ed877457506f51a26b4b62b9"
+  ]
+ },
+ "distvk": {
+  "job": {
+   "id": "261224-005347-2b4a33",
+   "state": "failed",
+   "exit": 1,
+   "active": false,
+   "argv": [
+    "./game/entry.sh",
+    "c830403c379bb09a93c31a82080730960a40b074",
+    "bash",
+    "-c",
+    "set -o pipefail\necho 'gate: plan 2b7990e52a41 task m7-distvk20a-r1 kind tip rev c830403c379bb09a93c31a82080730960a40b074 half single'\nfail=0; n=0\nrun() { n=$((n+1)); echo \"gate: >>> $1\"; if bash -o pipefail -c \"$2\"; then echo \"gate: $1: PASS\"; else e=$?; echo \"gate: $1: FAIL (exit $e)\"; fail=$((fail+1)); fi; }\nrun 'make check' 'f=\"${TMPDIR:-/tmp}/gate-make-check.log\"; make check >\"$f\" 2>&1; rc=$?; grep -E \"^make check: all [0-9]+ files\" \"$f\"; tail -n 30 \"$f\" | grep -v -E \"^make check: all [0-9]+ files\"; exit $rc'\nrun 'make pc-check' 'make pc-check 2>&1 | tail -n 30'\nrun 'make hygiene' 'make hygiene 2>&1 | tail -n 30'\nrun 'git diff --check' 'git diff --check 3635da877b969ea3d4bcedaeb342e1ea6b72a26a c830403c379bb09a93c31a82080730960a40b074'\nrun claimslint '.venv/bin/python tools/claimslint.py --range 3635da877b969ea3d4bcedaeb342e1ea6b72a26a..c830403c379bb09a93c31a82080730960a40b074 --task mml-m7-distvk20a-r1'\nrun mergeloss '.venv/bin/python tools/mergeloss.py --range 3635da877b969ea3d4bcedaeb342e1ea6b72a26a..c830403c379bb09a93c31a82080730960a40b074'\nrun branchclash 'git fetch -q --no-tags origin 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73 a4c79816fba804bdca16121694c577d63663895b f57a022a21215001602644765eb9a1161cfbaae5 23b7a09cad8e559582bd1afdcdf7e73cc684b2a1 e6d57e648d0f2ebbf83f09e43f7640124d41a4b5 2489d9084107605be2c0e7368dab5a35784a2c37 8283c3265a906c951eccf607c213efecbc9d1be4 15cfb4c088bdb8e7b6aa987a8aec1d3d464aab2f d432eed7ce49db879ec775cff64cebef4f1fd88e 0f99dcef49465fb0975c02fb74102f67ec027e7c && .venv/bin/python tools/branchclash.py --base 3635da877b969ea3d4bcedaeb342e1ea6b72a26a --master 3e6f5a111e6759c71521b4b2f25ebe9b1ccd2e73 --branches a4c79816fba804bdca16121694c577d63663895b,f57a022a21215001602644765eb9a1161cfbaae5,23b7a09cad8e559582bd1afdcdf7e73cc684b2a1,e6d57e648d0f2ebbf83f09e43f7640124d41a4b5,2489d9084107605be2c0e7368dab5a35784a2c37,8283c3265a906c951eccf607c213efecbc9d1be4,15cfb4c088bdb8e7b6aa987a8aec1d3d464aab2f,d432eed7ce49db879ec775cff64cebef4f1fd88e,0f99dcef49465fb0975c02fb74102f67ec027e7c'\nrun 'make expected' 'make expected 2>&1 | tail -n 5'\nrun pytest '.venv/bin/python -m pytest -q -n 4 tests/test_gitrec_guard.py tests/test_pc_dist.py tests/test_pc_try_dist.py tests/test_version20.py 2>&1 | tail -n 30'\nrun 'functest objects' '.venv/bin/python tools/pc/functest_mjs.py --prepare-checkout && .venv/bin/python tools/pc/configure_pc.py && ninja -f build/pc/build.ninja -t inputs build/pc/pc_functest | grep -E '\"'\"'^build/pc/obj/src/pc/functest/.*[.]o$'\"'\"' | xargs ninja -f build/pc/build.ninja -j\"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))\" 2>&1 | tail -n 40'\nrun 'make mergetests-range' 'MERGETESTS_CAP=2700 make mergetests-range BASE=3635da877b969ea3d4bcedaeb342e1ea6b72a26a >\"${TMPDIR:-/tmp}/gate-mergetests.log\" 2>&1; rc=$?; grep -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" | head -n 1200 || true; { grep -v -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" || true; } | tail -n 30; exit $rc'\necho \"gate: $((n-fail))/$n passed\"; [ \"$fail\" -eq 0 ]"
+   ],
+   "key": "mml-m7-distvk20a-r1-gate-tip-c830403c379b-8fc89f8275b4"
+  },
+  "gate_lines": [
+   "mjs-entry: rev=c830403c379bb09a93c31a82080730960a40b074 cpus=4 uid=1000 scratch=/tmp/mjs-scratch.havK3D/tmp work=/var/tmp/mml-entry.ZRH7q4",
+   "gate: plan 2b7990e52a41 task m7-distvk20a-r1 kind tip rev c830403c379bb09a93c31a82080730960a40b074 half single",
+   "gate: >>> make check",
+   "gate: make check: PASS",
+   "gate: >>> make pc-check",
+   "gate: make pc-check: PASS",
+   "gate: >>> make hygiene",
+   "gate: make hygiene: PASS",
+   "gate: >>> git diff --check",
+   "gate: git diff --check: PASS",
+   "gate: >>> claimslint",
+   "gate: claimslint: PASS",
+   "gate: >>> mergeloss",
+   "gate: mergeloss: PASS",
+   "gate: >>> branchclash",
+   "gate: branchclash: FAIL (exit 1)",
+   "gate: >>> make expected",
+   "gate: make expected: PASS",
+   "gate: >>> pytest",
+   "gate: pytest: PASS",
+   "gate: >>> functest objects",
+   "gate: functest objects: PASS",
+   "gate: >>> make mergetests-range",
+   "gate: make mergetests-range: PASS",
+   "gate: 10/11 passed",
+   "mjs-entry: exit=1 wall=1794s rev=c830403c379bb09a93c31a82080730960a40b074"
+  ]
+ },
+ "mergetests_red": {
+  "job": {
+   "id": "261222-054638-faf6cf",
+   "state": "failed",
+   "exit": 1,
+   "active": false,
+   "argv": [
+    "./game/entry.sh",
+    "91c0c89cd6ae620d03d4fac9b6c8e7fba1e8d53d",
+    "bash",
+    "-c",
+    "set -o pipefail\necho 'gate: plan 52751b898a4a task m7-saveany20afix1-r1 kind tip rev 91c0c89cd6ae620d03d4fac9b6c8e7fba1e8d53d half single'\nfail=0; n=0\nrun() { n=$((n+1)); echo \"gate: >>> $1\"; if bash -o pipefail -c \"$2\"; then echo \"gate: $1: PASS\"; else e=$?; echo \"gate: $1: FAIL (exit $e)\"; fail=$((fail+1)); fi; }\nrun 'make check' 'f=\"${TMPDIR:-/tmp}/gate-make-check.log\"; make check >\"$f\" 2>&1; rc=$?; grep -E \"^make check: all [0-9]+ files\" \"$f\"; tail -n 30 \"$f\" | grep -v -E \"^make check: all [0-9]+ files\"; exit $rc'\nrun 'make pc-check' 'make pc-check 2>&1 | tail -n 30'\nrun 'make hygiene' 'make hygiene 2>&1 | tail -n 30'\nrun 'git diff --check' 'git diff --check 1f9ac382b362353c551f990f8df48ec865417577 91c0c89cd6ae620d03d4fac9b6c8e7fba1e8d53d'\nrun claimslint '.venv/bin/python tools/claimslint.py --range 1f9ac382b362353c551f990f8df48ec865417577..91c0c89cd6ae620d03d4fac9b6c8e7fba1e8d53d --task mml-m7-saveany20afix1-r1'\nrun branchclash 'git fetch -q --no-tags origin 88fe302896e2e4617fb03da3c29c9fe03a61f9bb cf578683a9e3d90adbae157d34fc816d20dff2a7 1bfa12e4e6f6cc884081ae165105fd08c3791cda 74c4f79bd6418bf1d82fc25e1b96d5b12a706d86 5cdb334b59d0f7c1d6c0fd9deea9109e823a3400 c68d0bb502b29536bd08b4648f82ff29ce48af47 4fcc18ee3470f04a1b0a9bfc3b7425b0a7f8b39d fecad32b6b1d3a76573a3fc674860052d8a5e52c 35f4e5d1b8d94aaf091e0199bca436b8907e395f && .venv/bin/python tools/branchclash.py --base 1f9ac382b362353c551f990f8df48ec865417577 --master 88fe302896e2e4617fb03da3c29c9fe03a61f9bb --branches cf578683a9e3d90adbae157d34fc816d20dff2a7,1bfa12e4e6f6cc884081ae165105fd08c3791cda,74c4f79bd6418bf1d82fc25e1b96d5b12a706d86,5cdb334b59d0f7c1d6c0fd9deea9109e823a3400,c68d0bb502b29536bd08b4648f82ff29ce48af47,4fcc18ee3470f04a1b0a9bfc3b7425b0a7f8b39d,fecad32b6b1d3a76573a3fc674860052d8a5e52c,35f4e5d1b8d94aaf091e0199bca436b8907e395f'\nrun 'make expected' 'make expected 2>&1 | tail -n 5'\nrun pytest '.venv/bin/python -m pytest -q -n 4 tests/test_option_table.py tests/test_start_menu_save.py 2>&1 | tail -n 30'\nrun 'make mergetests-range' 'MERGETESTS_CAP=2700 make mergetests-range BASE=1f9ac382b362353c551f990f8df48ec865417577 >\"${TMPDIR:-/tmp}/gate-mergetests.log\" 2>&1; rc=$?; grep -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" | head -n 1200 || true; { grep -v -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" || true; } | tail -n 30; exit $rc'\necho \"gate: $((n-fail))/$n passed\"; [ \"$fail\" -eq 0 ]"
+   ],
+   "key": "mml-m7-saveany20afix1-r1-gate-tip-91c0c89cd6ae-46efa7f2e541"
+  },
+  "gate_lines": [
+   "mjs-entry: rev=91c0c89cd6ae620d03d4fac9b6c8e7fba1e8d53d cpus=4 uid=1000 scratch=/tmp/mjs-scratch.3DkrAW/tmp work=/var/tmp/mml-entry.v5x9SN",
+   "gate: plan 52751b898a4a task m7-saveany20afix1-r1 kind tip rev 91c0c89cd6ae620d03d4fac9b6c8e7fba1e8d53d half single",
+   "gate: >>> make check",
+   "gate: make check: PASS",
+   "gate: >>> make pc-check",
+   "gate: make pc-check: PASS",
+   "gate: >>> make hygiene",
+   "gate: make hygiene: PASS",
+   "gate: >>> git diff --check",
+   "gate: git diff --check: PASS",
+   "gate: >>> claimslint",
+   "gate: claimslint: PASS",
+   "gate: >>> branchclash",
+   "gate: branchclash: FAIL (exit 1)",
+   "gate: >>> make expected",
+   "gate: make expected: PASS",
+   "gate: >>> pytest",
+   "gate: pytest: PASS",
+   "gate: >>> make mergetests-range",
+   "gate: make mergetests-range: FAIL (exit 2)",
+   "gate: 7/9 passed",
+   "mjs-entry: exit=1 wall=2069s rev=91c0c89cd6ae620d03d4fac9b6c8e7fba1e8d53d"
+  ]
+ },
+ "timeout": {
+  "job": {
+   "id": "261222-042332-2776c0",
+   "state": "failed",
+   "exit": 124,
+   "active": false,
+   "argv": [
+    "./game/entry.sh",
+    "cbad01e970c7c351fddf384635a44be87c86c59c",
+    "bash",
+    "-c",
+    "set -o pipefail\necho 'gate: plan 48c24574c546 task m7-flaketest1-r1 kind tip rev cbad01e970c7c351fddf384635a44be87c86c59c half single'\nfail=0; n=0\nrun() { n=$((n+1)); echo \"gate: >>> $1\"; if bash -o pipefail -c \"$2\"; then echo \"gate: $1: PASS\"; else e=$?; echo \"gate: $1: FAIL (exit $e)\"; fail=$((fail+1)); fi; }\nrun 'make check' 'f=\"${TMPDIR:-/tmp}/gate-make-check.log\"; make check >\"$f\" 2>&1; rc=$?; grep -E \"^make check: all [0-9]+ files\" \"$f\"; tail -n 30 \"$f\" | grep -v -E \"^make check: all [0-9]+ files\"; exit $rc'\nrun 'make pc-check' 'make pc-check 2>&1 | tail -n 30'\nrun 'make hygiene' 'make hygiene 2>&1 | tail -n 30'\nrun 'git diff --check' 'git diff --check 2233503b9324d1426efa8be491df3952a76df502 cbad01e970c7c351fddf384635a44be87c86c59c'\nrun claimslint '.venv/bin/python tools/claimslint.py --range 2233503b9324d1426efa8be491df3952a76df502..cbad01e970c7c351fddf384635a44be87c86c59c --task mml-m7-flaketest1-r1'\nrun branchclash 'git fetch -q --no-tags origin 88fe302896e2e4617fb03da3c29c9fe03a61f9bb 4a1720e1243ca11dcd3f6912b46636da9cee3211 74c4f79bd6418bf1d82fc25e1b96d5b12a706d86 5cdb334b59d0f7c1d6c0fd9deea9109e823a3400 b1176e2cd5d9c8f4ef38455586b35801ae242b4f 5b15adc2354461e6c2037c37ff4dc5c59d7f7a80 873bdb0ae50b7f4d30fe305c04c25ced56e3b665 d2deaa5dcd42178ef1132ca56b084602c49739af 50b5f54653d50d4e873ff848c0d0ec1302c8576e && .venv/bin/python tools/branchclash.py --base 2233503b9324d1426efa8be491df3952a76df502 --master 88fe302896e2e4617fb03da3c29c9fe03a61f9bb --branches 4a1720e1243ca11dcd3f6912b46636da9cee3211,74c4f79bd6418bf1d82fc25e1b96d5b12a706d86,5cdb334b59d0f7c1d6c0fd9deea9109e823a3400,b1176e2cd5d9c8f4ef38455586b35801ae242b4f,5b15adc2354461e6c2037c37ff4dc5c59d7f7a80,873bdb0ae50b7f4d30fe305c04c25ced56e3b665,d2deaa5dcd42178ef1132ca56b084602c49739af,50b5f54653d50d4e873ff848c0d0ec1302c8576e'\nrun 'make expected' 'make expected 2>&1 | tail -n 5'\nrun pytest '.venv/bin/python -m pytest -q -n 4 tests/test_beside10.py tests/test_ci_prune.py tests/test_configure_pc.py tests/test_configure_win.py tests/test_extentlint.py tests/test_flowreport.py tests/test_fsr1.py tests/test_functest_farm.py tests/test_gitrec_guard.py tests/test_group_run.py tests/test_mkbrief.py tests/test_option_table.py tests/test_options_menu.py tests/test_options_screen.py tests/test_orch_wakeloop.py tests/test_pc_app_icon.py tests/test_pc_desktop.py tests/test_pc_dist.py tests/test_pc_farm_build.py tests/test_pc_flickcap.py tests/test_pc_overlay.py tests/test_pc_user.py tests/test_permute_farm.py tests/test_permute_sweep.py tests/test_player20_run.py tests/test_rename.py tests/test_renamedocs.py tests/test_renamescope.py tests/test_retro_log.py tests/test_run_remote.py tests/test_session_cycle.py tests/test_smoke.py tests/test_team_sh.py tests/test_version20.py tests/test_win_check.py tests/test_xdeclcheck.py 2>&1 | tail -n 30'\nrun 'make mergetests-range' 'MERGETESTS_CAP=2700 make mergetests-range BASE=2233503b9324d1426efa8be491df3952a76df502 >\"${TMPDIR:-/tmp}/gate-mergetests.log\" 2>&1; rc=$?; grep -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" | head -n 1200 || true; { grep -v -E \"^mergetests\\| \" \"${TMPDIR:-/tmp}/gate-mergetests.log\" || true; } | tail -n 30; exit $rc'\necho \"gate: $((n-fail))/$n passed\"; [ \"$fail\" -eq 0 ]"
+   ],
+   "key": "mml-m7-flaketest1-r1-gate-tip-cbad01e970c7-9ddf7990d6c2"
+  },
+  "gate_lines": [
+   "mjs-entry: rev=cbad01e970c7c351fddf384635a44be87c86c59c cpus=4 uid=1000 scratch=/tmp/mjs-scratch.Glifeh/tmp work=/var/tmp/mml-entry.MPsxph",
+   "gate: plan 48c24574c546 task m7-flaketest1-r1 kind tip rev cbad01e970c7c351fddf384635a44be87c86c59c half single",
+   "gate: >>> make check",
+   "gate: make check: PASS",
+   "gate: >>> make pc-check",
+   "gate: make pc-check: PASS",
+   "gate: >>> make hygiene",
+   "gate: make hygiene: PASS",
+   "gate: >>> git diff --check",
+   "gate: git diff --check: PASS",
+   "gate: >>> claimslint",
+   "gate: claimslint: PASS",
+   "gate: >>> branchclash",
+   "gate: branchclash: FAIL (exit 1)",
+   "gate: >>> make expected",
+   "gate: make expected: PASS",
+   "gate: >>> pytest",
+   "gate: pytest: PASS",
+   "gate: >>> make mergetests-range"
+  ]
+ }
+}
