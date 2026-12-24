@@ -10,6 +10,8 @@ import sys
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+import original
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, build_game
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -28,25 +30,30 @@ class Live:
         self.marks = {m[1]: dict(re.findall(r"(\w+)=(\[.*?\]|\S+)", m[2])) for m in re.finditer(r"^mark (\S+) (.*)$", text, re.M)}
 
 
-def play(game, home, script, *options, shots=None, timeout=900):
-    """The player's program in a home folder of its own, which the next run may take over."""
+def play(game, home, script, *options, shots=None, timeout=900, new=False):
+    """The player's program in a home folder of its own, which the next run may take over. Its settings start as 1.0's; `new`: there are none."""
     home.mkdir(parents=True, exist_ok=True)
+    settings = home / "config/mml-pc/config-2.0.ini"
+    if not new and not settings.exists():
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text(original.CONFIG)
     env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script}
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
-    p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
+    p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if new or "--card1" in options else ["--no-card1"]), "--no-audio",
                         "--trace-state", *options], cwd=ROOT,
                        env=env, capture_output=True, text=True, timeout=timeout)
     return Live(p.stdout, p.stderr, p.returncode)
 
 
 def played(folder, n, path):
-    """A script file; its first line may be `# OPTION...` for the program."""
+    """A script file; its first line may be `# OPTION...` for the program, `# new OPTION...` for a new player's start."""
     text = path.read_text()
     first, _, rest = text.partition("\n")
     options = first[1:].split() if first.startswith("#") else []
-    return play(program, folder / f"home{n}", rest if options else text, *options, shots=folder / f"shots{n}")
+    new = options[:1] == ["new"]
+    return play(program, folder / f"home{n}", rest if options else text, *options[new:], shots=folder / f"shots{n}", new=new)
 
 
 GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3, "game.play_timer": 4, "game.skip_cutscenes": 5, "game.mash_text": 6}

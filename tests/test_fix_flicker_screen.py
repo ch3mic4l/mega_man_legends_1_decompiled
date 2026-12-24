@@ -15,6 +15,7 @@ import pytest
 from test_pc_overlay import BUILD, DISC, ROOT, build_game
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
+import original  # noqa: E402
 import walkgen  # noqa: E402
 import wrap_compare  # noqa: E402
 
@@ -37,7 +38,7 @@ def play(game, folder, presses, frames, before="off", shadow="on", **more):
     config = settings(folder)
     config.parent.mkdir(parents=True, exist_ok=True)
     if before != "kept":
-        config.write_text(f"[options]\n{KEY}={before}\n" if before else "[options]\n")
+        config.write_text(original.CONFIG + (f"{KEY}={before}\n" if before else ""))
     script, report = folder / "presses", folder / f"report-{before}"
     script.write_text("\n".join(presses) + "\n")
     env = {**os.environ, "HOME": str(folder), "XDG_CONFIG_HOME": str(folder / "config"), "XDG_DATA_HOME": str(folder / "data"),

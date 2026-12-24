@@ -9,6 +9,7 @@
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
+ *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
  *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
@@ -186,9 +187,9 @@ static void say(const char *kind, const char *name) {
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x overlay=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d captured=%d cells=%08x font=%08x overlay=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0), overlay);
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, pc_input_mouse_captured(), font(1), font(0), overlay);
     fflush(stdout);
 }
 
@@ -230,6 +231,14 @@ static int step(char *word) {
     if (strcmp(word, "*support") == 0) {
         if (Game_work[0] != 3) exit(8);
         Game_work[0x81] = 1; /* PS1-layout: the game record's request byte (support_at.c) */
+        return 1;
+    }
+    if (strcmp(word, "*unplug") == 0) {
+        SDL_JoystickID id = SDL_GetJoystickID(pad);
+
+        SDL_CloseJoystick(pad);
+        pad = NULL;
+        if (!SDL_DetachVirtualJoystick(id)) exit(9);
         return 1;
     }
     if (strcmp(word, "*pad") == 0) {

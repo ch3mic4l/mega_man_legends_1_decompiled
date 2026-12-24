@@ -123,7 +123,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
-        TOGGLE, .built = 1},
+        TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
         TOGGLE, PLAYER_ON, .built = 1},
 };

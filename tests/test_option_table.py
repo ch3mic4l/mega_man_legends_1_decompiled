@@ -8,10 +8,14 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import original  # noqa: E402
+
 PROGRAM = ROOT / "build/pc/pc_game"
 CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
 NOT_BUILT = "Not included in this build"
@@ -43,7 +47,7 @@ ROWS = {
     "game.fast_loading": ("off|on", "on", "off", "Game", "Fast loading", "next load"),
     "game.save_anywhere": ("off|on", "on", "off", "Game", "Save anywhere", "on close"),
     "game.play_timer": ("off|on", "on", "off", "Game", "Play timer", "now"),
-    "game.skip_cutscenes": ("off|on", "off", "off", "Game", "Skip cutscenes", "now"),
+    "game.skip_cutscenes": ("off|on", "on", "off", "Game", "Skip cutscenes", "now"),
     "game.mash_text": ("off|on", "on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
@@ -115,7 +119,11 @@ def test_every_feature_reads_as_off_in_a_developer_run(run, build):
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
 def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
-    assert PLAYER_ON == ["controls.scheme", *(f"game.{k}" for k in ("run_and_shoot", "fast_loading", "save_anywhere", "play_timer", "mash_text"))]
+    assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 7
+    assert original.ROWS == {key: ROWS[key][2] for key in PLAYER_ON}        # what the tools with --play name
+    assert original.options() == [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]
+    assert original.options(True) == [arg for arg in original.options()[:4] + original.options()[6:]]
+    assert original.CONFIG.splitlines() == ["[options]", *original.options()[1::2]]
     gets = [step for key in ROWS for step in ("get", key)]
     for steps, column in ((["player", "start"], 1), (["start"], 2)):
         for (key, row), line in zip(ROWS.items(), run(*steps, *gets, build=build), strict=True):
@@ -136,7 +144,7 @@ def test_a_players_choice_of_the_old_way_is_written_and_kept(run, tmp_path, key)
     old, new = names(key)
     path.write_text("[options]\n")
     assert run("import", path, "player", "start", *get) == ["1/1 -"]
-    run("player", "save", path, "game.skip_cutscenes=on")
+    run("player", "save", path, "controls.invert_stick=on")
     assert key not in path.read_text() and run("player", "import", path, "start", *get) == ["1/1 -"]
     for value, now in ((old, "0/0 -"), (new, "1/1 -"), (old, "0/0 -")):
         run("player", "import", path, "start", "save", path, f"{key}={value}")
@@ -297,7 +305,7 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
                                                           "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1",
                                                           **dict.fromkeys(PLAYER_ON, "-1")}
-    run("save", path, "game.skip_cutscenes=off")
+    run("save", path, "controls.invert_stick=off")
     assert path.read_text() == text
 
 

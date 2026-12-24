@@ -16,6 +16,7 @@ from pathlib import Path
 import sys
 
 import run_remote as rr
+import original
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from game_run import card20_name
@@ -64,7 +65,7 @@ def main():
     local_card = rr.ROOT / 'build/pc/cards' / name
     if local_card.exists():
         raise RuntimeError(f'remove task-owned previous run {local_card} before rerunning')
-    common = ['--play', '--headless', '--no-card2', '--no-audio', '--cd-timing', 'cpu', '--trace-state']
+    common = ['--play', *original.options(cd_timing=True), '--headless', '--no-card2', '--no-audio', '--cd-timing', 'cpu', '--trace-state']
     save = ['--frames', '87284', '--press-file', 'config/pc_play_attack.press', '--save-at', 'pass:87281', '0', '--save-card', name]
     cont = ['--frames', '6000', '--press-file', 'config/pc_play_attack_card.press', '--card1', 'build/pc/cards/' + name]
     prefix = f'cd /d {wdir} && set SDL_VIDEO_DRIVER=dummy&& set SDL_AUDIO_DRIVER=dummy&& bin\\pc_game.exe '
