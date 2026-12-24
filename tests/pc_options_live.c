@@ -227,7 +227,7 @@ static void say(const char *kind, const char *name) {
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
 
-    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d/%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
+    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
            "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
