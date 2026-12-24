@@ -109,6 +109,12 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
   `make check | tail` without pipefail set before it ([H9]) and a check run in the pane without an `MJS GAP:` line ([H10]; not the two [C1a] exceptions) fail too (m7-retrotool22).
   A required check whose cited MJS job ended red, INCONCLUSIVE/timed out or is unfinished is an error, never a carried row ([H11]; no ack),
   and a brief step or required check marked carried / NOT THIS TASK needs an orchestrator ruling cited on its line ([H12]; m7-retrotool32).
+- [C7a] **A tip gate red only by claimslint, branchclash or mergeloss** (m7-gatesteps20a): its passed steps count ([H7], [H8], [U1],
+  [H11]); do not run `make check` or `make mergetests-range` again. For each red step put one line of its own in the report, outside a
+  fence: `Gate ruling: MJS JOB step STEP: orchestrator YYYY-MM-DD HH:MM, "the words of the ruling"`
+  (JOB the tip gate's MJS ID, the time as the ruling gives it, e.g. `19:2x`; the quotation at least 20 characters, copied from the
+  ruling). It counts only for a one-job gate that `gate.py` started for exactly the tip and that ran to its `gate: N/M passed` line;
+  any other red step (`make check`, `pc-check`, `hygiene`, `pytest`, `mergetests-range`, ...) is never accepted, whatever is quoted.
 - [C8] List-scoped retries: the brief's `## Retry pool` (one `- unit:function` per row, `Allowed exclusions:`, `Retry evidence:
   required`) gets a `Retry dispositions` table with result, evidence, counts and expected bytes per disposition, pending and excluded too.
 - [C9] A merge task or any stated state comparison: `.venv/bin/python tools/mergepreflight.py REPORT --brief BRIEF` (0 findings or each

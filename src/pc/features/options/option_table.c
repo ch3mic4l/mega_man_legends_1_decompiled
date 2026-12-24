@@ -91,6 +91,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
     [PC_OPT_RESOLUTION] = {.key = "graphics.resolution", .page = PC_OPTION_GRAPHICS, .label = "Resolution", .help = "",
         CHOICE(resolutions), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    /* in the build, and greyed for as long as the Renderer row is */
+    [PC_OPT_SMOOTH_EDGES] = {.key = "graphics.smooth_edges", .page = PC_OPTION_GRAPHICS, .label = "Smooth edges",
+        .help = "Draws the scene larger and shrinks it. Up to 4 times the size.",
+        TOGGLE, .needs = NEEDS_RENDERER, .built = 1},
     [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "",
         CHOICE(upscalers), .built = 1},
     [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "",
@@ -101,6 +105,11 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
         .help = "Stops shapes below the screen from flashing across the picture.",
         TOGGLE, .fallback = PC_OPTION_FOLLOWS, .built = 1},
+    /* Greyed by its own test while the original renderer draws or the scale is 1 (src/pc/features/steady_models.c): there it
+     * would do nothing. No `needs`: the Renderer row is a developer switch until it is joined to the table. */
+    [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
+        .help = "3D shapes stop wobbling when the camera turns.",
+        TOGGLE, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
         CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",

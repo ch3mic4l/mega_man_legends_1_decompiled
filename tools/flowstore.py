@@ -431,16 +431,23 @@ class FlowStore:
 
     @_guard
     def applied_figures(self, first_day, before_day):
-        """For each `applied` row whose retro date is in [first_day, before_day) (YYYY-MM-DD), oldest first: (retro_date, proposal, text,
-        metric, value in the last run before the row's time, value in the newest run). A value is None when that run has no such key or there is
-        no such run."""
+        """For each `applied` row whose retro date is in [first_day, before_day) (YYYY-MM-DD) without a later `reverted` row for the
+        same retro date and proposal number, oldest first: ([(retro_date, proposal, text, metric, value in the last run before the
+        row's time, value in the newest run)], taken_back). A value is None when that run has no such key or there is no such run."""
         self.require_v2()
         con = self.con
         newest = con.execute("SELECT id FROM runs ORDER BY time DESC, id DESC LIMIT 1").fetchone()
         out = []
-        for t, day, proposal, metric, text in con.execute(
-                "SELECT time, retro_date, proposal, metric, text FROM retro_log WHERE kind = 'applied' AND retro_date >= ? AND retro_date < ?"
+        taken_back = 0
+        for row_id, t, day, proposal, metric, text in con.execute(
+                "SELECT id, time, retro_date, proposal, metric, text FROM retro_log WHERE kind = 'applied' AND retro_date >= ? AND retro_date < ?"
                 " ORDER BY retro_date, proposal, id", (first_day, before_day)).fetchall():
+            if con.execute(
+                    "SELECT 1 FROM retro_log WHERE kind = 'reverted' AND retro_date = ? AND proposal = ?"
+                    " AND (time > ? OR (time = ? AND id > ?)) LIMIT 1",
+                    (day, proposal, t, t, row_id)).fetchone():
+                taken_back += 1
+                continue
             before = now = None
             if metric:
                 prior = con.execute("SELECT id FROM runs WHERE time < ? ORDER BY time DESC, id DESC LIMIT 1", (t,)).fetchone()
@@ -453,7 +460,7 @@ class FlowStore:
                             else:
                                 now = r[0]
             out.append((day, proposal, text, metric, before, now))
-        return out
+        return out, taken_back
 
     @_guard
     def store_classes(self, day, counts):

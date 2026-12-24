@@ -20,11 +20,13 @@
 #include "gpu_vk.h"
 #include "../gpu_soft.h"
 
+#include "../gpu_soft.h"
 #include "vk_device.h"
 #include "gpu_vk_share.h"
 #include "dither.h"
 #include "prim.h"
 
+#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -67,6 +69,7 @@ typedef struct {
     s16 tri[6];         /* the triangle's three positions (x, y each), the same on its three vertices */
     u8 mode, window[3];
     s16 corners[8];  /* UVs for integer-grid sampling across a sprite diagonal */
+    float exact[4];     /* x, y in VRAM pixels with their fraction, the view depth, and 1 when they are to be used (gpu_vk_exact) */
 } Vertex;
 
 /* x1 and y1 exclusive; empty when x0 >= x1 or y0 >= y1 */
@@ -91,7 +94,8 @@ static struct {
     char error[256];
     VkDev dev;
     int borrowed;               /* the device is another owner's (gpu_vk_move): never closed here */
-    u32 scale;
+    u32 scale;                  /* the size the images have */
+    u32 shrink;                 /* ... and the presenter shows the picture this many times smaller (gpu_vk_set_picture); 0 before a start: 1 */
     int scaled_pattern, filter;
     u32 limit;
     VkDeviceSize allocated;
@@ -134,6 +138,9 @@ static struct {
     u32 wr_x, wr_y, wr_w, wr_h, wr_idx;
     u16 *wr_buf;
     VkReadPort port;
+    /* the exact corners of the next polygon (gpu_vk_exact): for that one command only */
+    u32 exact_n;
+    GpuVkCorner exact[4];
     GpuVkStats stats;
 } g;
 
@@ -522,6 +529,8 @@ typedef struct {
     u32 mode;       /* MODE_* */
     u32 page_x, page_y, clut_x, clut_y;
     const Vtx *sprite;
+    const Vtx *first;           /* the polygon's vertex 0, when `exact` is set */
+    const GpuVkCorner *exact;   /* NULL: whole-pixel corners; else one exact place per vertex, the drawing offset added */
 } Tex;
 
 /* the mode bits every primitive takes from the command's semi-transparency bit and the environment: the blend mode is
@@ -557,6 +566,9 @@ static void tex_setup(Tex *t, u32 clut, int raw) {
     cl.y0 = (s32)t->clut_y;
     cl.x1 = (s32)(t->clut_x + clut_w);
     cl.y1 = (s32)(t->clut_y + 1u);
+    if (gpu_soft_unseen_at(g.area_x2)) {
+        return; /* put_primitive draws nothing that needs the copy */
+    }
     /* a source that wraps past the VRAM edge is rare: copy rather than work the wrapped pieces out */
     if (page.x1 > VRAM_W || page.y1 > VRAM_H || dirty_touch(page)
         || (depth < 2 && (cl.x1 > VRAM_W || dirty_touch(cl)))) {
@@ -598,6 +610,16 @@ static void put_vertex(const Vtx *v, const Vtx *const tri[3], const Tex *t) {
     for (i = 0; i < 3; i++) {
         o->window[i] = (u8)(g.tex_window >> (8 * i));
     }
+    if (t->exact != NULL) {     /* read by the pass at scale only (prim.vert): the native pass draws o->x, o->y */
+        const GpuVkCorner *e = &t->exact[v - t->first];
+
+        o->exact[0] = e->x;
+        o->exact[1] = e->y;
+        o->exact[2] = e->depth;
+        o->exact[3] = 1.0f;
+    } else {
+        o->exact[0] = o->exact[1] = o->exact[2] = o->exact[3] = 0.0f;
+    }
 }
 
 static void put_triangle(const Vtx *a, const Vtx *b, const Vtx *c, const Tex *t) {
@@ -626,7 +648,7 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     int reads = (t->mode & MODE_READS) != 0, folded = 0;
     u32 i;
 
-    if (g.failed || rect_empty(a)) {
+    if (g.failed || rect_empty(a) || gpu_soft_unseen_at(g.area_x2)) {
         return;
     }
     box.x0 = box.x1 = v[0].x;
@@ -636,6 +658,14 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
         box.y0 = imin(box.y0, v[i].y);
         box.x1 = imax(box.x1, v[i].x);
         box.y1 = imax(box.y1, v[i].y);
+    }
+    if (t->exact != NULL) {     /* the pixels the pass at scale may touch: the exact corners' box, a pixel wider, joined */
+        for (i = 0; i < n; i++) {
+            box.x0 = imin(box.x0, (s32)floorf(t->exact[i].x) - 1);
+            box.y0 = imin(box.y0, (s32)floorf(t->exact[i].y) - 1);
+            box.x1 = imax(box.x1, (s32)ceilf(t->exact[i].x) + 1);
+            box.y1 = imax(box.y1, (s32)ceilf(t->exact[i].y) + 1);
+        }
     }
     box.x0 = imax(box.x0, a.x0);
     box.y0 = imax(box.y0, a.y0);
@@ -733,6 +763,8 @@ static void exec_polygon(const u32 *w) {
     int dither = vk_dither_enabled(g.draw_mode, 1, 0);
     Vtx v[4];
     Tex t;
+    GpuVkCorner exact[4];
+    int have_exact = g.exact_n == nv && g.scale > 1;    /* at scale 1 the one pass is the native one: nothing to draw exactly */
 
     memset(v, 0, sizeof(v));
     memset(&t, 0, sizeof(t));
@@ -761,8 +793,21 @@ static void exec_polygon(const u32 *w) {
         }
     }
     big = tri_too_big(&v[0], &v[1], &v[2]) || (quad && tri_too_big(&v[1], &v[2], &v[3]));
-    for (i = 0; i < nv; i++) {
+    for (i = 0; i < nv; i++) {      /* R14: the sum with the drawing offset wraps to 11 signed bits (add_offset: unless Fix flicker says no) */
+        s32 x = v[i].x + g.off_x, y = v[i].y + g.off_y;
+
         add_offset(&v[i]);
+        if (have_exact && (v[i].x != x || v[i].y != y)) {
+            have_exact = 0;     /* a corner that wrapped: the whole polygon stays whole-pixel */
+            g.stats.exact_wrapped++;
+        }
+    }
+    if (have_exact) {       /* all corners or none: never a mix within a polygon */
+        for (i = 0; i < nv; i++) {
+            exact[i].x = g.exact[i].x + (float)g.off_x;
+            exact[i].y = g.exact[i].y + (float)g.off_y;
+            exact[i].depth = g.exact[i].depth;
+        }
     }
     if (tex) {
         int plain = (c & 1u) == 0 && !dither;    /* modulated and not dithered (page bits 9-10 stay) */
@@ -780,7 +825,15 @@ static void exec_polygon(const u32 *w) {
         g.stats.dropped_size++;
         return;
     }
-    if (quad && sprite_quad(v)) {
+    if (have_exact) {
+        /* a projected polygon (the caller has every corner's projection): never the sprite path, whose pixels keep the native
+         * grid; its corners at scale are the exact ones */
+        t.first = v;
+        t.exact = exact;
+        g.stats.exact++;
+        g.stats.polygons++;
+        if (g.filter) t.flags |= FLAG_FILTER;
+    } else if (quad && sprite_quad(v)) {
         g.stats.sprites++;
         t.flags |= FLAG_SPRITE;
         if (tex) t.sprite = v;
@@ -1115,6 +1168,9 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         }
         cmd = words[i] >> 24;
         avail = count - i;
+        if ((cmd >> 5) != 1) {
+            g.exact_n = 0;      /* gpu_vk_exact names the next command only if it is a polygon */
+        }
         switch (cmd >> 5) {     /* the command lengths: gpu_soft_gp0 */
         case 0:
             need = cmd == 0x02 ? 3u : 1u;
@@ -1164,6 +1220,7 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
             break;
         case 1:
             exec_polygon(words + i);
+            g.exact_n = 0;
             break;
         case 3:
             exec_rect(words + i);
@@ -1326,6 +1383,23 @@ const char *gpu_vk_error(void) {
     return g.failed ? g.error : NULL;
 }
 
+void gpu_vk_exact(u32 corners, const GpuVkCorner *at) {
+    g.exact_n = 0;
+    u32 i;
+
+    if (!g.ready || g.failed || at == NULL || (corners != 3 && corners != 4)) {
+        return;
+    }
+    for (i = 0; i < corners; i++) {     /* a place no screen coordinate can have (or not a number): refused whole */
+        if (!(fabsf(at[i].x) <= 2048.0f) || !(fabsf(at[i].y) <= 2048.0f) || !isfinite(at[i].depth)) {
+            g.stats.exact_refused++;
+            return;
+        }
+    }
+    memcpy(g.exact, at, corners * sizeof(*at));
+    g.exact_n = corners;
+}
+
 void gpu_vk_stats(GpuVkStats *out) {
     *out = g.stats;
     out->dimension_limit = g.limit;
@@ -1346,6 +1420,10 @@ void gpu_vk_scaled_dither(int enabled) {
 
 u32 gpu_vk_scale(void) {
     return g.scale;
+}
+
+u32 gpu_vk_shrink(void) {
+    return g.shrink > 1 ? g.shrink : 1u;
 }
 
 /* ---- set-up ------------------------------------------------------------------------------------------------- */
@@ -1429,7 +1507,7 @@ static int make_buffer(VkDeviceSize size, VkBufferUsageFlags usage, VkBuffer *bu
         return 0;
     }
     vkGetBufferMemoryRequirements(g.dev.device, *buf, &req);
-    type = vkdev_memory_type(&g.dev, req.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    type = vkdev_memory_type(&g.dev, req.memoryTypeBits, vkdev_mapped_flags(&g.dev, req.memoryTypeBits, (usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0));
     if (type < 0) {
         return fail("finding host-visible memory", VK_ERROR_OUT_OF_HOST_MEMORY);
     }
@@ -1524,7 +1602,7 @@ static int make_pipeline(void) {
     VkPipelineLayoutCreateInfo pl;
     VkPipelineShaderStageCreateInfo stages[2];
     VkVertexInputBindingDescription vb;
-    VkVertexInputAttributeDescription va[9];
+    VkVertexInputAttributeDescription va[10];
     VkPipelineVertexInputStateCreateInfo vi;
     VkPipelineInputAssemblyStateCreateInfo ia;
     VkPipelineViewportStateCreateInfo vp;
@@ -1606,11 +1684,14 @@ static int make_pipeline(void) {
     va[8].location = 8;
     va[8].format = VK_FORMAT_R16G16B16A16_SINT;
     va[8].offset = offsetof(Vertex, corners) + 4 * sizeof(s16);
+    va[9].location = 9;
+    va[9].format = VK_FORMAT_R32G32B32A32_SFLOAT;
+    va[9].offset = offsetof(Vertex, exact);
     memset(&vi, 0, sizeof(vi));
     vi.sType = VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO;
     vi.vertexBindingDescriptionCount = 1;
     vi.pVertexBindingDescriptions = &vb;
-    vi.vertexAttributeDescriptionCount = 9;
+    vi.vertexAttributeDescriptionCount = 10;
     vi.pVertexAttributeDescriptions = va;
     memset(&ia, 0, sizeof(ia));
     ia.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
@@ -1889,7 +1970,8 @@ void gpu_vk_shutdown(void) {
 
 /* ---- another size, another device (gpu_vk.h, gpu_vk_share.h) -------------------------------------------------- */
 
-/* The renderer made again at `scale` (or the largest scale below it that the device gives), on the device it has
+/* The renderer made again at `scale`, its picture to be shown `shrink` times smaller (or, where the device has no room for
+ * that, at scale / shrink and shown as it is, or the largest scale below that it gives), on the device it has
  * (`move` 0) or on `onto` (borrowed; NULL: a device of its own). What the game sees is carried: VRAM as its 1024 x 512
  * words, read before and written after (each word fills its block of the new image, so a picture drawn before shows
  * as enlarged original pixels until it is drawn again), the drawing environment, an upload or a read half done, the
@@ -1904,7 +1986,7 @@ static void leave_borrowed(void) {
     }
 }
 
-static int rebuild(const VkDev *onto, int move, u32 scale, char *err, size_t err_size) {
+static int rebuild(const VkDev *onto, int move, u32 scale, u32 shrink, char *err, size_t err_size) {
     static u16 words[VRAM_W * VRAM_H];
     GpuVkStats stats = g.stats;
     u32 n;
@@ -1948,8 +2030,13 @@ static int rebuild(const VkDev *onto, int move, u32 scale, char *err, size_t err
             }
         }
         objects_drop();
+        if (shrink > 1) {       /* no room for the larger picture: next the size it is shown at, without it */
+            n = n / shrink + 1;
+            shrink = 1;
+        }
     }
     g.stats = stats;
+    g.shrink = shrink;
     if (n == 0) {       /* g.error: why the smallest size could not be made */
         g.failed = 1;
         snprintf(err, err_size, "%s", g.error);
@@ -1959,15 +2046,20 @@ static int rebuild(const VkDev *onto, int move, u32 scale, char *err, size_t err
     return 0;
 }
 
-int gpu_vk_set_scale(u32 scale, char *err, size_t err_size) {
-    if (scale < 1 || scale > GPU_VK_MAX_SCALE) {
-        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)scale);
+int gpu_vk_set_picture(u32 shown, u32 shrink, char *err, size_t err_size) {
+    if (shown < 1 || shrink < 1 || shown > GPU_VK_MAX_SCALE || shrink > GPU_VK_MAX_SCALE / shown) {
+        snprintf(err, err_size, "the VRAM scale must be 1..%u, not %u x %u", (unsigned)GPU_VK_MAX_SCALE, (unsigned)shown, (unsigned)shrink);
         return -1;
     }
-    if (g.ready && !g.failed && scale == g.scale) {
+    if (g.ready && !g.failed && shown * shrink == g.scale) {
+        g.shrink = shrink;      /* the images have that size: only what the presenter makes of them changes */
         return 0;
     }
-    return rebuild(NULL, 0, scale, err, err_size);
+    return rebuild(NULL, 0, shown * shrink, shrink, err, err_size);
+}
+
+int gpu_vk_set_scale(u32 scale, char *err, size_t err_size) {
+    return gpu_vk_set_picture(scale, 1, err, err_size);
 }
 
 int gpu_vk_on(const VkDev *dev) {
@@ -1983,7 +2075,7 @@ int gpu_vk_running(void) {
 }
 
 int gpu_vk_move(const VkDev *onto, char *err, size_t err_size) {
-    return rebuild(onto, 1, g.scale, err, err_size);
+    return rebuild(onto, 1, g.scale, gpu_vk_shrink(), err, err_size);
 }
 
 int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made) {

@@ -3,6 +3,7 @@
 #include "vk_backend.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #include "gpu_vk.h"
 
@@ -39,6 +40,22 @@ u32 vkback_gp0(const u32 *words, u32 count) {
     return injected != NULL ? 0 : gpu_vk_gp0(words, count);
 }
 
+void vkback_exact(u32 corners, const GpuVkCorner *at) {
+    if (injected == NULL) {
+        gpu_vk_exact(corners, at);
+    }
+}
+
+void vkback_exact_counts(u32 out[3]) {
+    GpuVkStats stats;
+
+    memset(&stats, 0, sizeof(stats));
+    gpu_vk_stats(&stats);
+    out[0] = stats.exact;
+    out[1] = stats.exact_wrapped;
+    out[2] = stats.exact_refused;
+}
+
 void vkback_gp1(u32 word) {
     gpu_vk_gp1(word);
 }
@@ -55,8 +72,12 @@ const char *vkback_error(void) {
     return injected != NULL ? injected : gpu_vk_error();
 }
 
-int vkback_set_scale(u32 scale, char *err, size_t err_size) {
-    return gpu_vk_set_scale(scale, err, err_size);
+int vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size) {
+    return gpu_vk_set_picture(shown, shrink, err, err_size);
+}
+
+u32 vkback_shrink(void) {
+    return gpu_vk_shrink();
 }
 
 u32 vkback_scale(void) {
@@ -91,6 +112,15 @@ u32 vkback_gp0(const u32 *words, u32 count) {
     return 0;
 }
 
+void vkback_exact(u32 corners, const GpuVkCorner *at) {
+    (void)corners;
+    (void)at;
+}
+
+void vkback_exact_counts(u32 out[3]) {
+    out[0] = out[1] = out[2] = 0;
+}
+
 void vkback_gp1(u32 word) {
     (void)word;
 }
@@ -117,10 +147,15 @@ const char *vkback_error(void) {
     return injected != NULL ? injected : "this build has no Vulkan renderer";
 }
 
-int vkback_set_scale(u32 scale, char *err, size_t err_size) {
-    (void)scale;
+int vkback_set_picture(u32 shown, u32 shrink, char *err, size_t err_size) {
+    (void)shown;
+    (void)shrink;
     snprintf(err, err_size, "this build has no Vulkan renderer");
     return -1;
+}
+
+u32 vkback_shrink(void) {
+    return 1;
 }
 
 u32 vkback_scale(void) {

@@ -270,6 +270,34 @@ adds `--priority 40` (`DEFAULT` in `tools/mjs/mjs_priority.py`) when its caller 
 (`REPORT_LINT`), tip tests 50 (m7-tipprio1) and merges 50 (`tools/orch/mjs_job.py`); an explicit `--priority`, 0 included,
 wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its key comparison).
 
+### GPU jobs
+
+Use `.venv/bin/python tools/mjs/run.py REV --gpu -d -c 4 -m 8G -t TIME --key K -- CMD` for a long drawing test, with CMD run through `tools/pc/gpu_run.py -- CMD` after the build.
+Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: the table below.
+One job for all cases of a revision: one GPU job runs at a time, at home only, and starts when the card has been quiet for two minutes.
+The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.
+A pass needs the last line `gpu-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer, and no run was started that nobody judged.
+A window there is limited by the hidden screen, not by the card: Xvfb takes every finished picture through its socket (29 ms at 1280x960, 7.5 ms at 640x480, both drawn at scale 4; MJS 261224-024440-bcac9c). Its speed says nothing about a player's desktop.
+The window tests (`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py`, with `MML_VK_TEST=1`) run there too, with `gpu_run.py --window-manager`: resize, full screen, lost device and lost surface on the card (62 s and 628 s, RTX 5080). The `memory` case is skipped there: it needs the CPU driver's one memory type.
+
+Seconds of each long command, once on each driver, builds not counted (m7-gpujobs20a). The CPU driver ran on chris-compiler with 8 CPUs except where noted.
+
+| Command | CPU driver | Card | Use |
+| --- | --- | --- | --- |
+| `scale_play.py --part chains` | 1,568 | 403 (RTX 2080) | card |
+| `scale_play.py --part twins` | 1,089 | 426 (RTX 2080) | card |
+| `scale_play.py --part shown` | 2,258 | 1,704 with its three groups side by side (1,243, 1,357 and 1,704; RTX 5080) | CPU driver: a window at scale 4 waits for Xvfb |
+| `fsr_play.py shop` | 322 | 510 (RTX 5080) | CPU driver: a window waits for Xvfb |
+| `steady_check.py --part path` (branch `steady-models`, not merged; it failed alike on both: its town camera did not turn) | 1,026 | 320 (RTX 2080) | CPU driver until it passes on both, then the card |
+| `skip_compare.py --renderer vulkan`, 4 scenes | 523 (farm) | 273 (RTX 5080) | card |
+| `vk_shadow.py` | 293 | 317 (RTX 2080) | CPU driver |
+| `vk_speed.sh time` | 534 | 503 (RTX 5080) | CPU driver; the card only for figures of the card itself, on a machine that is otherwise idle (it refuses its figures when more than its limit is busy) |
+
+`--part shown` and the pictures of `chains` differ between the drivers in a few pixels: compare runs of one driver only.
+
+The image is `tools/mjs/Containerfile.gpu` on top of the job image (`run.py --gpu-image-tag`), built like it:
+`docker build --build-arg BASE=$(tools/mjs/run.py --image-tag) -t $(tools/mjs/run.py --gpu-image-tag) -f tools/mjs/Containerfile.gpu tools/mjs`.
+
 ### Farm-first check
 
 (m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
@@ -311,6 +339,12 @@ Submit the movable part separately on the plain route. Without a match, a run wi
 For a home requirement the table misses, give `--home-reason TEXT`. The reason is visible in MJS listings as
 `MML_HOME_REASON`. Use `--code-portable` for code checks with a usable snapshot and `--game-data` for disc checks.
 
+
+## No shared build for trial jobs (measured 2026-12-23)
+
+Each trial job builds the game itself. A store that gives the trial jobs of one revision one build was written and measured
+(m7-buildonce20a; code at 30c6d07f36, taken out again): over 24 h (593 h of job time, 1,234 building trials) it would save 5.6 to 9.3 %
+of the wall time, under the 10 % asked for. Put more cases of a revision into one job instead: one build, then the cases.
 
 ## Gate jobs
 

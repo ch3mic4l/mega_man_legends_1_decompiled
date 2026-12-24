@@ -17,6 +17,7 @@
 #ifdef MML_VK
 
 #include "common.h"
+#include "vk_backend.h"      /* GpuVkCorner */
 
 #include <stddef.h>
 
@@ -42,6 +43,15 @@ u32 gpu_vk_scale(void);
  * be made: the renderer has then failed (gpu_vk_error). */
 int gpu_vk_set_scale(u32 scale, char *err, size_t err_size);
 
+/* The same for a picture drawn larger than it is shown (docs/design-2.0/smooth-edges.md): drawn at shown x shrink, which is
+ * gpu_vk_scale() then and at most GPU_VK_MAX_SCALE, and to be shrunk to `shown` by whoever presents it (gpu_vk_shrink).
+ * Without the memory for that the next size tried is `shown` with a shrink of 1, then the scales below. gpu_vk_set_scale(N)
+ * is (N, 1). */
+int gpu_vk_set_picture(u32 shown, u32 shrink, char *err, size_t err_size);
+
+/* how many times smaller than drawn the picture is to be shown: 1 as drawn */
+u32 gpu_vk_shrink(void);
+
 /* At scale > 1, opt into one 3D dither offset per original pixel (default off).
  * For native VRAM and 2D the command stream always decides. Applies to subsequent draws. */
 void gpu_vk_scaled_dither(int enabled);
@@ -62,6 +72,18 @@ void gpu_vk_gp1(u32 word);
 
 /* A GpuPrimSink (gpu_classic.h): the same sink signature as gpu_soft_sink. */
 void gpu_vk_sink(const u32 *words, u32 count, void *user);
+
+/* The exact corners of the next polygon (docs/design-2.0/steady-models.md; renderer-plan.md, row P3): `corners` (3 or 4) places
+ * in the polygon's vertex order, in the space of its position words (the drawing offset is added here). They hold for the next
+ * command only, and only if it is a polygon (GP0 20h..3Fh) with that many corners; any other command forgets them. Then, at a
+ * scale above 1, the pass at scale draws the polygon with these corners in place of the whole-pixel ones: all of them or none,
+ * never a mix. The native pass, which textures, palettes, GPUREAD and gpu_vk_read_vram read, draws the whole-pixel corners as
+ * ever, so the native picture is the same with and without this call. Whole-pixel all the same (counted in GpuVkStats): at scale
+ * 1 (the one pass is the native one); a polygon beyond the size limit; a corner whose sum with the drawing offset wraps (R14); a
+ * place that is not a number or lies beyond +-2048. An exact polygon is never drawn by the sprite path (its pixels keep the
+ * native grid). A place may lie up to a few pixels from the whole-pixel corner: the box that is brought up to date for blending
+ * holds both. */
+void gpu_vk_exact(u32 corners, const GpuVkCorner *at);
 
 /* Reads the w x h rectangle at (x, y) of VRAM at PS1 resolution into out[w * h] as 16-bit words (bit 15 the mask bit):
  * the native pass at every scale. x + w <= 1024, y + h <= 512 (no wrap). Everything drawn so far is
@@ -91,6 +113,9 @@ typedef struct {
     u32 skipped;        /* reserved for unsupported drawing commands */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
+    u32 exact;          /* of `polygons`: drawn with exact corners in the pass at scale (gpu_vk_exact) */
+    u32 exact_wrapped;  /* given exact corners, drawn whole-pixel: a corner's sum with the drawing offset wrapped */
+    u32 exact_refused;  /* gpu_vk_exact calls refused: a place that is not a number or beyond +-2048 */
 } GpuVkStats;
 
 void gpu_vk_stats(GpuVkStats *out);

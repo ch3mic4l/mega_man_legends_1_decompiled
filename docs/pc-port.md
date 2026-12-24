@@ -2513,6 +2513,7 @@ it along its edges, RCAS sharpens the result (0.25 stops under the full strength
 * **When it cannot run.** Vulkan logs one warning per presenter, draws with Filter and retries after a resize.
   On SDL, without the memory or a texture of that size, the plain picture is shown, the option's row says `Not possible at this
   window size`, and the next change of size tries again.
+* **With Smooth edges on** FSR 1 works on the shrunk picture ([smooth-edges.md](design-2.0/smooth-edges.md)).
 * **Text and menus** already in the game picture pass through FSR 1. Window overlays are drawn afterward at window resolution.
 
 Tests: `tests/test_fsr1.py` and `tests/test_pc_vkpresent.py`. The filter is compared with AMD's own shader text compiled as C++ (`tests/fsr1_reference.py` writes
@@ -2763,7 +2764,7 @@ does. Interlaced 480-line modes show the whole 480-row frame (VRAM is 512 rows),
 
 **Through Vulkan (developer switch).** `MML_VK_PRESENT=1` in a build made with `make pc-vk-game` replaces SDL's renderer by
 `src/pc/sdl/video_vk.c` and `src/pc/gpu/vk/present.c` for the same picture, fits and filters; off, and in every ordinary build, the path here is
-unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter"). With `--renderer vulkan` the window takes the game's picture from the renderer's image at its scale: `docs/design-2.0/scale-play.md`.
+unchanged (`docs/design-2.0/renderer-plan.md`, "The presenter"). With `--renderer vulkan` the window takes the game's picture from the renderer's image at its scale: `docs/design-2.0/scale-play.md`; with `--smooth-edges` drawn twice as large and shrunk: `docs/design-2.0/smooth-edges.md`.
 
 **The hook.** The picture is taken from a vblank observer of the virtual clock (`pc_clock_set_vblank_observer`, `src/pc/runtime/clock.h`, step 4):
 called once for every counted vblank, in order, right after the counter and the pad refresh and before that vblank's VSyncCallback function. The
@@ -3397,7 +3398,7 @@ Redux). A moment is `pass:P` (the P-th arrival at the loop top, 1-based, counted
 
 **Card moments (m7-cardframe1).** A moment past the first fight is out of reach of a few presses from power-on, so the list may name a card:
 `card: NAME` takes the moment after Continue from card 1, in runs of its own on both sides, from the same card bytes. The `cards:` entry
-NAME is a committed press file played from power-on and a save at one `pass:P` (optionally forged with `stage`/`entry`/`pos`, under the
+NAME is a committed press file played from power-on and a save at one `pass:P` (optionally forged with `stage`/`entry`/`pos`/`car`, the last the stage and area the saved support car is parked in, under the
 `cd_timing` the press file was recorded with); `tools/pc/frame_card.py` makes it with pc_game's own card generator and caches it under
 `build/pc/frame/cards/`, keyed by the program, the press file and the arguments. The making is deterministic: the boss card and the
 area-4 card come out byte for byte as m7-p9pics1 and m7-gpunear1 made them. Redux gets a fresh copy in slot 1 per boot, the PC the file

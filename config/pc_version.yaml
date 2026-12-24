@@ -4,7 +4,7 @@
 # A task that finishes a feature adds one row to `features`: `text` is what a player reads (plain English, no brand names, at most 300
 # characters); `option` is its key in src/pc/features/options/option_table.c, for a feature with an option. tests/test_version20.py fails
 # when a built option has no row here. A new test archive gets a new `version`.
-version: 2.0-test2
+version: 2.0-test3
 features:
   - text: Its own memory cards. The first start copies your 1.0 card and marks the copied saves as imported; your 1.0 saves are never changed.
   - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
@@ -20,6 +20,8 @@ features:
     text: Turn on Mash through text to finish or advance text with any of the four face buttons.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges, and shows only where the window is larger than the drawn picture.
+  - option: graphics.steady_models
+    text: Steady models, off unless you turn it on. With the new renderer at 2x or more, the corners of 3D models no longer snap to whole pixels of the original picture, so edges and textures stop shaking as the camera moves.
   - text: A new renderer that draws on the graphics card, off unless you start the game with --play --renderer vulkan. Add --scale 4 and the 3D scene is drawn at four times the size (1 to 8 work). If it cannot start, the game uses the original renderer.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.

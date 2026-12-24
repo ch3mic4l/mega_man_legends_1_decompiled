@@ -92,16 +92,26 @@ SWITCH_MUTANTS = {
     "packets-dropped": ("    select_sink(words, count, user);\n    if (after != NULL) {", "    (void)user;\n    if (after != NULL) {"),
     "hold-not-kept": ("if (mode == GPU_SELECT_VULKAN && s.soft_holds != 0) {", "if (0 && s.soft_holds != 0) {"),
     # finding 2: the button pictures were written into the software GPU's VRAM alone
-    "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        s.mirror_fresh = 0;", "        s.mirror_fresh = 0;"),
+    "pictures-not-on-vulkan": ("        (void)vkback_write(x, y, w, h, in);\n        list_pixels(x, y, w, h, in);\n        s.mirror_fresh = 0;",
+                               "        list_pixels(x, y, w, h, in);\n        s.mirror_fresh = 0;"),
     "pictures-not-on-the-shadow-copy": (
-        "            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;",
-        "            p->box.w = 0;"),
+        "            (void)vkback_write(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n"
+        "            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;",
+        "            list_pixels(p->box.x, p->box.y, p->box.w, p->box.h, patch_px + p->px);\n            p->box.w = 0;"),
     "pictures-not-in-the-journal": ("    if (s.j_big) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {",
                                     "    if (n != 0) {\n        return;\n    }\n    if (n + 1u > JOURNAL_WORDS - s.j_used) {"),
     "vulkan-writes-not-reported": ("    if (s.watch == NULL || s.mode != GPU_SELECT_VULKAN) {\n        return;",
                                    "    if (n != 0) {\n        return;"),
     "vulkan-upload-end-not-reported": ("if (s.watch != NULL && s.mode == GPU_SELECT_VULKAN && (env[5] & 3u) == 0) {",
                                        "if (0 && s.watch != NULL) {"),
+    # ---- the drawing a skip leaves out (m7-vkunseen20a) ----
+    "unseen-on-the-original-alone": ("s.unseen && s.mode != GPU_SELECT_SHADOW", "s.unseen && s.mode == GPU_SELECT_SOFT"),
+    "unseen-in-shadow-mode": ("s.unseen && s.mode != GPU_SELECT_SHADOW", "s.unseen"),
+    "unseen-stays-on": ("    s.unseen = on != 0;", "    s.unseen |= on != 0;"),
+    "unseen-lost-at-a-failure": ("    watch_place();\n    unseen_place();\n}\n", "    watch_place();\n}\n"),
+    "unseen-in-the-journal": ("    gpu_soft_set_unseen(0);     /*", "    /*"),
+    "unseen-upload-left-out": ("    if (onto == NULL) {\n        (void)vk_rect(up->x", "    if (onto == NULL && !s.unseen) {\n        (void)vk_rect(up->x"),
+    "unseen-old-never": ("        gpu_soft_frames_old();\n", ""),
     # ---- the faults of the m7-sinkmerge20afix1 r1 review (m7-sinkmerge20afix2) ----
     # finding 1: a textured polygon's row was judged by its share alone (a far pixel did not count) ...
     "far-not-counted": ("    row->far += far;", "    row->far += kind == KIND_TEXTURED ? 0u : far;"),
@@ -164,15 +174,17 @@ SWITCH_MUTANTS = {
         "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }\n            (void)failed();",
         "            if (s.j_big) {\n                (void)gpu_select_vram();\n            }"),
     "write-between-calls-does-not-meet-the-failure-shadow": (
-        "            (void)vkback_write(x, y, w, h, in);\n            if (!s.in_call) {\n                (void)failed();\n            }",
-        "            (void)vkback_write(x, y, w, h, in);"),
+        "            (void)vkback_write(x, y, w, h, in);\n            list_pixels(x, y, w, h, in);\n"
+        "            if (!s.in_call) {\n                (void)failed();\n            }",
+        "            (void)vkback_write(x, y, w, h, in);\n            list_pixels(x, y, w, h, in);"),
     "failed-read-in-a-call-answers-yes": ("        return vkback_read(x, y, w, h, out);", "        (void)vkback_read(x, y, w, h, out);\n        return 1;"),
     "shadow-call-does-not-meet-the-failure": (
         "    s.in_call = 0;\n    (void)failed();\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN",
         "    s.in_call = 0;\n    return executed;\n}\n\n/* one GP0 call in GPU_SELECT_VULKAN"),
-    "lost-write-not-counted": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;",
-                               "        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());"),
-    "lost-write-not-written": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        late++;", "        late++;"),
+    "lost-write-not-counted": ("        list_pixels(0, 0, VW, VH, gpu_soft_vram());\n        late++;",
+                               "        list_pixels(0, 0, VW, VH, gpu_soft_vram());"),
+    "lost-write-not-written": ("        (void)vkback_write(0, 0, VW, VH, gpu_soft_vram());\n        list_pixels(0, 0, VW, VH, gpu_soft_vram());",
+                               "        list_pixels(0, 0, VW, VH, gpu_soft_vram());"),
     "big-write-in-a-call-not-read-back": (
         "    if (s.j_big) {\n        s.mirror_fresh = 0;\n        (void)gpu_select_vram();\n    }\n    (void)failed();\n    return executed;",
         "    (void)failed();\n    return executed;"),
@@ -204,6 +216,53 @@ def switch_mutant(tmp_path_factory):
             built[name] = tmp / "pc_gpuselect_mutant"
         return built[name]
     return make
+
+
+# the rule itself (gpu_soft.c) and the Vulkan GPU's use of it
+GPU_MUTANTS = {
+    "a-column-more": ("gpu_soft.c", "unseen && area_x2 < 320", "unseen && area_x2 <= 320"),
+    "texture-pages-too": ("gpu_soft.c", "unseen && area_x2 < 320", "unseen && area_x2 < 1024"),
+    "never": ("gpu_soft.c", "unseen && area_x2 < 320", "unseen && area_x2 < 0"),
+    "old-but-a-column": ("gpu_soft.c", "width >= 320", "width >= 304"),
+    "old-but-a-row": ("gpu_soft.c", "y1 >= i * 256u + 240u", "y1 >= i * 256u + 239u"),
+    "old-any-column": ("gpu_soft.c", "x == 0 && width", "x < 1024 && width"),
+    "old-any-row": ("gpu_soft.c", "y0 <= i * 256u && ", ""),
+    "old-both-at-once": ("gpu_soft.c", "            g.old[i] = 0;", "            g.old[0] = g.old[1] = 0;"),
+    "old-for-good": ("gpu_soft.c", "            g.old[i] = 0;", "            ;"),
+    "old-right-of-them-too": ("gpu_soft.c", "g.disp.start_x < 320 && g.old", "g.old"),
+    "vulkan-draws-on": ("vk/gpu_vk.c", "rect_empty(a) || gpu_soft_unseen_at(g.area_x2)", "rect_empty(a)"),
+}
+
+
+@vulkan
+@pytest.mark.parametrize("name", GPU_MUTANTS)
+def test_the_rule_of_what_a_skip_leaves_out_is_needed_as_it_is(tmp_path, name):
+    import sys
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import configure_pc
+    rel, old, new = GPU_MUTANTS[name]
+    text = (ROOT / "src/pc/gpu" / rel).read_text()
+    assert text.count(old) == 1, name
+    source = tmp_path / Path(rel).name
+    source.write_text(text.replace(old, new))
+    sdk = configure_pc.vk_build(ROOT, {**os.environ, "MML_VK": "1"})["sdk"]
+    p = build(tmp_path / "mutant", ["-DMML_VK", "-isystem", f"{sdk}/include", "-Ibuild/pc/vk", "-Isrc/pc/gpu/vk", "-iquote", ROOT / "src/pc/gpu/vk", source])
+    assert p.returncode == 0, p.stderr
+    p = run(tmp_path / "mutant", "unseen", check=False)
+    assert failed(p) and "unseen" in p.stdout, p.stdout + p.stderr
+
+
+@vulkan
+def test_a_skip_leaves_out_the_same_drawing_on_both_renderers(program):
+    p = run(program, "unseen")
+    assert "left out in the frame buffers alone, on both; shadow mode draws all" in p.stdout, p.stdout
+
+
+@vulkan
+@pytest.mark.parametrize("name", [n for n in SWITCH_MUTANTS if n.startswith("unseen-")])
+def test_a_fault_in_what_a_skip_leaves_out_is_found(switch_mutant, name):
+    p = run(switch_mutant(name), "unseen", check=False)
+    assert failed(p), p.stdout + p.stderr
 
 
 def failed(p):

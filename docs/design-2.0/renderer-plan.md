@@ -59,7 +59,11 @@ developer switch ("The sink switch" below); the picture then reaches the window 
   do not apply to scaled 3D): R10, a textured Gouraud polygon without dither takes its colour once per two pixels, counted from the
   first pixel of its row inside the draw area; and R15's lone last pixel of a span of odd length. The shader gets the
   triangle's three vertices and the draw area's columns for this and solves the row's first and last pixel itself.
-- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass).
+- **Readback:** `gpu_vk_read_vram` returns PS1 16-bit pixels (at N > 1 from the separate native pass). Its buffer lies in cached
+  memory (`vkdev_mapped_flags`, m7-vkread20a): from uncached memory each read of the VRAM is slow, and the window makes one per vblank.
+  RTX 5080, a window on Xvfb, the first 1,147 pictures of a new game, without and with it (MJS 261224-021301-3e664a): 8.9 and 59.9 a
+  second at scale 1, 7.3 and 26.5 at scale 4; the longest single picture 453 and 59 ms, 527 and 119 ms. Full screen is the same within
+  4 %. Xvfb takes each picture through its socket, about 30 ms of processor time at scale 4, so scale 4 there says nothing about a desktop.
 - **Dither and texture window (V4, V5)** use original pixel coordinates for the 4×4 pattern and apply E2 to
   texture coordinates before lookup. Above N = 1 sprites retain the native pattern. For 3D the pattern defaults off and `gpu_vk_scaled_dither(1)` enables it.
 - **Lines and transfers (V6)** use integer line steps for each segment and PS1-resolution words for transfers.
@@ -107,9 +111,9 @@ draws with it after the picture needs that test.
   Here: one image per item slot, filled when its look changes; then, in `record()` after the picture's quad and in the same
   render pass, one quad per item with a second pipeline (blend ONE, ONE_MINUS_SRC_ALPHA). It is drawn in window pixels, after
   any upscaler, so text stays sharp.
-- **m7-fsr1a's filter** replaces `SDL_RenderTexture` for the picture. Here: its two passes run in `record()` between the
-  picture's upload and the render pass, into an image of the size `vkpresent_fit_rect` gives, made again with the swapchain;
-  the quad then shows that image one to one. The filter's own maths is shared, only the pass code is new.
+- **FSR 1** is attached (m7-fsr1vk20a; [pc-port.md](../pc-port.md), "FSR 1"). `picture_filters()` runs it after the shrink of
+  Smooth edges and before the window's render pass. Only its first pass, EASU, writes an image, of the picture's size in the window
+  and made again when that size changes. The second, RCAS, is the shader of the window's own quad and draws straight into the window.
 - **V9** (moved from V8, which shows the Vulkan VRAM through a readback: "The sink switch") gives the presenter the Vulkan
   renderer's output: `gpu_vk.c` and `present.c` share one `VkDev` (opened with the surface), and the picture image is filled
   by a copy from the scaled VRAM instead of the upload in `record()`. A 24-bit picture keeps the upload.
@@ -153,7 +157,9 @@ renderer" and the switch needs no build flag.
 - **Uploads** (GP0 A0h, the game's twelve `LoadImage` call sites): the software GPU takes them word for word, the data in
   as many calls as the library sends it. In Vulkan mode the switch keeps the data words and, when the upload is
   complete, writes the rectangle into the Vulkan VRAM under the two mask settings (read, rule, write; no read when "check"
-  is off). In shadow mode the Vulkan GPU also runs the upload itself, which is what is compared.
+  is off). In shadow mode the Vulkan GPU also runs the upload itself, which is what is compared. An upload that GP1(00h)
+  or GP1(01h) ends in the middle keeps the pixels that arrived, as the software GPU's VRAM does (it writes each pixel as it
+  comes): the switch writes them before it passes the word on ("What waits" below; m7-vksink20afix2).
 - **Readbacks.** The game's code calls `StoreImage` and `MoveImage` nowhere (no call in the disassembly of the main
   program or of any overlay; `LoadImage` 12 times, `ClearImage` never), so no game state is read out of VRAM through the
   library. A GP0(C0h) read is still answered in every mode, always by the software GPU (the read's place, the GP1(10h)
@@ -162,7 +168,9 @@ renderer" and the switch needs no build flag.
 - **VRAM-to-VRAM copies** (GP0 80h) do occur: the stage's scrolling textures send `DR_MOVE` packets through the ordering
   table (`src/ovl/st09/sprite_fx.c` and its family). `gpu_vk` skips the command until V6, so in Vulkan and shadow mode the
   switch does the copy itself on the Vulkan VRAM (read, the two mask settings, write): exact at scale 1, slow, and to be
-  removed when V6's copy lands.
+  removed when V6's copy lands. A copy whose two rectangles meet (the VRAM's edges wrap) is done as `gpu_soft.c` does it,
+  forward and pixel by pixel in a read of the whole VRAM, so a pixel the copy has already written is read again (the
+  smear); V6's copy must keep that (case `overlap`).
 - **Save states: none exist** in the PC port (a save is the game's own memory card). **Films: none exist** in the game
   (no call of the MDEC library in its code; the opening is drawn in real time). The display's 24-bit mode keeps working in
   every mode, because the picture is always converted from 16-bit VRAM words.
@@ -200,7 +208,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of `gpu_select_on_mode` or the listener calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-27 rows, 41 calls. A call the list does not have fails the test, and so does any listed call of a function that
+29 rows, 43 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -221,12 +229,14 @@ that draws.)
 | `src/pc/features/glyphs.c:100, 104, 148` | `gpu_select_read_rect` | through the switch |
 | `src/pc/features/glyphs.c:195` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:105` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
-| `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
-| `src/pc/game/frontend.c:385, 436` | `gpu_soft_display` | state the software GPU keeps in every mode |
-| `src/pc/game/frontend.c:275` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
+| `src/pc/features/precise/lookup.c:288` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:43` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:89` | `vkback_device` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:52` | `vkback_start` | through the switch |
+| `src/pc/features/renderer_opt.c:53` | `vkback_stop` | through the switch |
+| `src/pc/features/steady_models.c:298` | `vkback_exact_counts` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:386, 437` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:276` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
@@ -236,13 +246,16 @@ that draws.)
 | `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
 | `src/pc/gpu/gpucap.c:130` | `gpu_soft_xfer_pending` | state the software GPU keeps in every mode |
 
-The three classes:
+The four classes:
 
 - **through the switch**: the calls above. `renderer_opt.c` starts and stops the Vulkan back end once, to ask whether this
   system has a device (the greyed row), only while the original renderer runs.
 - **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
-  and the display state; no pixel), `--dump-gpu-at` (the tap, the environment, the display state; its starting VRAM comes
-  from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+  and the display state; no pixel), `--precise-trace` (the observer: the input words; no pixel), `--dump-gpu-at` (the tap, the
+  environment, the display state; its starting VRAM comes from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+- **leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all**: Skip cutscene's flag
+  (`gpu_select_set_unseen`; `docs/pc-skip.md`, "What is not drawn"). The rule is one function, `gpu_soft_unseen_at`, asked by
+  the software GPU for each polygon, line and rectangle and by the Vulkan GPU where it would put one into its vertex buffer.
 - **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
   (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
   `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:
@@ -333,9 +346,36 @@ GPU's state is set back to the journal's start, it draws the journal with its li
 forward again: uploads, copies and primitives since the last picture are not lost, and they are the original renderer's
 own pixels.
 
+**What waits (m7-vksink20afix2).** The rule: after every single word the game can send (GP0, GP1, a read), a change of
+renderer at that point, by choice or by a failure, leaves the VRAM, GPUREAD and the drawing state as if the software GPU
+had taken every word alone (drawn pixels within the tolerance, uploads, fills and copies exactly). So everything that is
+received and not yet in a VRAM needs an owner at every event:
+
+| What waits, and where | What ends the wait | GP1(00h), GP1(01h) | Another GP1 word | A change by choice | A failure |
+|---|---|---|---|---|---|
+| an upload's data words (`gpu_select.c` `up_words`, from the first word received in this mode) | the upload's last word: written to the Vulkan VRAM under the mask setting | `up_cancel`: the pixels received are written to the Vulkan VRAM at the upload's place, under the mask setting in force before the word (GP1(00h) clears it afterwards); then dropped | stays | to the original: written into the picture read back (`gpu_select_vram`); to or from shadow mode: stays, the upload ends through `up_words` | the journal holds the words; the pixels sent before the journal's start are in its starting picture |
+| the Vulkan GPU's own copy of an upload (shadow mode only: `gpu_vk.c` `wr_buf`, counted by `xfer_left`) | the last word: written by `gpu_vk.c`, then compared | dropped by `gpu_vk_gp1` (the pixels come from `up_words`, row above) | stays | to Vulkan: ended with GP1(01h) to the Vulkan GPU alone, `up_words` goes on; to the original: dropped with the device | dropped with the device (the software GPU drew every pixel itself) |
+| vertices not yet drawn, an open render pass and command buffer (`gpu_vk.c`: the batch) | a change of the drawing area or environment (`batch_emit`), every read of the Vulkan VRAM (`submit_wait`) | GP1(00h): emitted under the old area (`env_reset`); GP1(01h): stays | stays | the change reads the VRAM, so drawn first | lost with the device: the journal draws those commands |
+| the journal (`gpu_select.c`: every GP0 call and GP1 word since the last picture read back, Vulkan mode only) | the next picture read back (once per shown vblank, or when it is full) | added like any word | added | to the original: the picture is read, the journal emptied; to shadow mode: the same | drawn by the software GPU over the last picture; `gpu_select_vram` meets a failure also when its picture is fresh, so no call can go on past one |
+| a read half done (GP0(C0h): the software GPU's place and count; no pixels wait) | its last GPUREAD | ended by the software GPU | stays | nothing to move: in Vulkan mode each GPUREAD fetches its two pixels from the Vulkan VRAM then | the fallback comes first, then the software GPU answers from its own VRAM |
+| a copy (GP0 80h) | nothing waits: done at once on the Vulkan VRAM by the switch | - | - | - | in the journal |
+| half a primitive, a polyline without its end | nothing waits: a command that does not end in its call is an overrun and the rest of the call is skipped, by both decoders | - | - | - | - |
+| the kept frame lists (`framelist.c`, where m7-framelist20a is present) | the flip after next | a cancelled upload's received pixels stay an entry | GP1(05h): the flip | begun again (towards the original: dropped) | dropped |
+
+GP1 words 40h to FFh are the words 00h to 3Fh again: the switch, the software GPU and `gpu_vk_gp1` all take the low six
+bits.
+
 Proof: `make pc-vk-select-test`, cases `carry` and `streams` (1,200 random streams cut at two random words, each changed
 by choice and by a forced failure and compared with its uninterrupted original run; a mutant that does not carry a
-textured polygon's page fails both). Cost in Vulkan mode: the software GPU's decoder per command (no pixel), one copy of
+textured polygon's page fails both), and since m7-vksink20afix2 `cancel`, `overlap` and `cuts` (20 short streams of the
+commands both renderers draw to the bit, the renderer changed after every word, before every GP1 word and before every
+read, each cut run four ways, every pixel compared and none taken from another run: 1,516 cuts, 23 of them right before
+and 23 right after a word that cancels an upload in the middle). The `streams` case compares the whole VRAM before
+every change and every read in Vulkan mode, and only then takes a differing pixel from the original run, and only inside
+the box of a command the Vulkan GPU draws within its tolerance or with a known gap; each such pixel is counted and
+printed, and one anywhere else fails. Its streams cancel uploads in the middle (1,298 times in the 1,200 streams, 83 to
+134 per run of 100), copy over a copy's own source and mirror GP1 words. A mutant of `gpu_select.c` that drops a
+cancelled upload fails `cancel`, `cuts` and `streams`. Cost in Vulkan mode: the software GPU's decoder per command (no pixel), one copy of
 the call into the journal, and uploads through the switch instead of the Vulkan GPU's own GP0(A0h).
 
 ### Shadow mode
@@ -672,10 +712,9 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
    PS1 semantics (a game that reads its framebuffer back gets what it drew).
 4. **A frame is a recorded list, not only pixels.** For interpolated 60 FPS the renderer must be able to draw the
    primitive list of a game frame twice with different vertex positions (the previous frame's and this frame's, blended
-   at t = 0.5). So the batcher keeps the decoded primitives of the current and the previous game frame (vertex words,
-   state, the R2 record ids) until the next flip, and drawing reads from that list. R1's batch buffer is already
-   "decode, then draw"; V10 makes the list outlive the frame. Game code never sees it: game logic, ordering tables and
-   `ps1ram` are untouched, and with the option off nothing is kept.
+   at t = 0.5). So the decoded primitives of the current and the previous game frame are kept (vertex words,
+   state, room for the R2 record ids) until the next flip. Built in V10: "The kept frame lists" below. Game code never
+   sees them: game logic, ordering tables and `ps1ram` are untouched, and with the option off nothing is kept.
 5. **Jitter.** FSR 2/3 needs a sub-pixel offset per presented frame: a planned addition of the upscaler work (U2). Today the push
    constants hold `scale`, `uv_round` and the draw area's two columns; the jitter adds an offset pair there, applied to 3D primitives only.
 6. **Motion vectors** come from R2's table (the same vertex key in two consecutive frames gives the screen motion);
@@ -685,6 +724,75 @@ For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: t
 8. **Options.** Renderer, scale, "Fix flicker" (GPU-Q3: one option, on by default with the GPU renderer), upscaler and
    "30 FPS (original)" / "60 FPS" register in the option table of [options-menu.md](options-menu.md); the renderer reads
    them through one settings struct, set between frames only.
+
+## The kept frame lists (V10, built in m7-framelist20a)
+
+`src/pc/gpu/vk/framelist.c` (interface and field list: `framelist.h`) holds what was drawn in the current game frame and
+in the one before it. Plain C in every build, no Vulkan type, nothing allocated; it draws nothing itself. Not a line of
+`gpu_vk.c` changed: the lists are fed by the sink switch (`gpu_select.c`) from the one decoder every word for the Vulkan
+renderer passes, so they hold exactly what that renderer was given, in Vulkan and in shadow mode. With the original
+renderer, or with the switch `--frame-list` off (the default), no function of the file is called.
+
+**An entry** is one whole command in draw order: a polygon, rectangle, line or polyline with its words; a fill; a
+VRAM-to-VRAM copy; an upload's pixels as they arrived (the rectangle, the first pixel, the data words); a read (it
+changes nothing and is not drawn again, but it marks where the game read between two primitives). Each entry carries
+the drawing state it met as the six GP0(E1h to E6h) words (page, blend, depth, dither; texture window; drawing area;
+offset; mask), decoded on request by `framelist_state`, which also applies a textured polygon's own page and blend
+mode. It carries the address its first word was read from when it came through an ordering table (inside the arena,
+behind the packet's tag; NULL for a libgpu call such as `LoadImage`), which is the key R2's vertex records use, and
+four free words for R2's record ids, one per vertex (`framelist_last` gives the entry just added to whoever fills them;
+since P2 they hold the ids of the side table of exact corners while the lookup is on, 0 for a whole-pixel corner and
+while it is off: [precise-lookup.md](precise-lookup.md), "The side table").
+
+A listener's pixels (`gpu_select_write_rect`: the button pictures) are no input of the game, but the picture has them: they
+are kept as an upload under no mask bit, at the place where the renderer got them, before the command whose report the
+listener answered (m7-precisejoin20a). A list drawn again is heard by no listener, and none is drawn again in shadow
+mode while a recorder holds the software GPU's pixels (`gpu_select_hold_soft_pixels`). A listener must not write between two
+pieces of one upload: the Vulkan side writes an upload whole at its end, over such a picture, while the list would hold
+the picture on top. Nothing does today: `LoadImage` (`src/pc/psyq/libgpu.c`) sends its pieces in one loop, and the reports
+come with the upload's command and behind its last word.
+
+**What a frame is.** A frame begins right after a GP1(05h) word (the display start: the game's flip) and ends with the
+next one. The definition is by the picture: *drawing list N again onto the VRAM as it was when frame N began gives the
+VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown is the display rectangle of that VRAM.
+
+| Event | What the lists do |
+|---|---|
+| a flip (GP1(05h)) | the current list becomes the previous one, the one before it is gone, a new whole list begins |
+| a vblank without a flip (the picture is presented again, or read) | nothing: the lists are as they were |
+| two flips with nothing between them | an empty list; drawing it again changes nothing, which is what happened |
+| a pass the game draws but never shows (no flip between two passes) | both passes are one frame: one list |
+| a load | its uploads are entries like any other; a frame with more data than the ceiling is marked not replayable (below) |
+| a movie | each film frame's uploads are entries; a film frame is a frame like any other |
+| an upload cut by a flip, or cancelled by GP1(00h/01h) | each list holds the pixels that arrived in its frame; the cancelled rest is in no list |
+| the change to the original renderer | both lists are gone (`FRAMELIST_NONE`); nothing is kept while it draws |
+| the change from the original renderer, or between Vulkan and shadow mode | the lists begin again in the middle of the frame: the current one is `FRAMELIST_PARTIAL` (the equality holds from where it began, but it is not a whole game frame), the previous one is none; the first flip makes whole lists again |
+| a lost device (any failure of the Vulkan GPU) | both lists are gone; the original renderer goes on |
+| `gpu_select_reset` (the GPU reset at start), a cleared VRAM | as a change of renderer: the lists begin again |
+| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is. The drawing a skipped scene leaves out (`gpu_soft_set_unseen`) is left out only on the original renderer, which keeps no list |
+
+**The ceiling.** Each of the two lists has room for 16,384 entries and 2,097,152 words (command words and upload
+data), fixed arrays of about 9.4 MiB each on a 64-bit host (static storage: pages never written cost nothing, so a run
+with the lists off pays for none of it); nothing is allocated in play. Measured on the three replay groups of
+`tools/pc/vk_shadow.py` (power-on, town, ruin and boss; 16,961 lists a mode, MJS 261222-055225-b2ec91): the largest
+list asked for 1,649 entries and 977,743 words, of which 13,794 were command words; the rest was the upload data of a
+load. The ceiling is about ten times those entries and twice those words (the first ceiling, 1,048,576 words, left 7%
+and was raised). A frame that asks for more is
+marked not replayable: the entries kept so far stay readable, `need_entries` and `need_words` go on counting what the
+frame asked for, `framelist_replay` refuses the list, and the next frame starts clean. A later feature must handle
+that state (show the frame as it is, without an in-between picture).
+
+**Drawing a list again.** `framelist_replay(which, gp0, draw, user)` sends list 0 (current) or 1 (previous) as GP0
+calls that carry their own state: before an entry the state words that differ from the last ones sent, then the
+command. `draw` may skip entries. `gpu_select_framelist_check` is the test of the definition on the live renderer: it
+puts back the VRAM a frame began on, draws the list again (with the software GPU in shadow mode, with the Vulkan GPU
+through the switch in Vulkan mode), compares the whole VRAM with what the direct run left, and restores everything.
+`--frame-list check[:N]` does that at every N-th flip of a run and prints `gpu_select: frame list: drawn again every N:
+checked=C differing=D not replayable=R unsure=U` at exit; `tools/pc/vk_shadow.py --frame-list N` runs the game's replays
+that way and fails without that line, with C = 0, D > 0 or U > 0.
+
+**How the 60 FPS task asks for "this frame's list with other vertex positions"**: [interpolation.md](interpolation.md),
+"The kept list, as N4 reads it".
 
 ## Tasks
 
@@ -705,7 +813,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V7 (built: m7-vkpresent20a; "The presenter" above) | Presenter: a Vulkan surface on the SDL window, swapchain, the display rectangle (GP1 05h to 08h) scaled into it with the modes of today's presenter (integer, aspect), window resize, device loss | `src/pc/gpu/vk/present.c` (new), `src/pc/sdl/video_vk.c` (new), a switch in `src/pc/sdl/video.c` | m7-vkbase1 | a game frame on screen through Vulkan with a developer switch; the software path untouched when the switch is off |
 | V8 (built: m7-vksink20a; "The sink switch" above) | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
 | V9 | [Renderer half implemented](renderer-scale.md), in-play selection pending. Scale N > 1: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
-| V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
+| V10 | **Done (m7-framelist20a).** The frame's primitive list kept across the flip (item 4 above), no behaviour change: "The kept frame lists" above | `src/pc/gpu/vk/framelist.c` (new), `gpu_select.c` (the feed and the replay check; no line of `gpu_vk.c`) | V8 | harness unchanged; every list of random streams and of the game's replays drawn again equals the direct run (`make pc-vk-select-test`, `tools/pc/vk_shadow.py --frame-list N`) |
 | V11 | Framebuffer effects at N > 1, from the census ("Framebuffer census" above; the census itself is done, m7-fbcensus20a and m7-fbcensus20afix1). (1) The texture-strip copies: V6's copy through the second image, a test with an overlapping source and destination, the five stages' strips equal to `gpu_soft` at N = 1 and the same picture at N = 2 and 4 (0.3 day). (2) The radial mesh of stage 26: the draw buffer as a 15-bit texture, sampled between PS1 pixels, never batched with what it reads (0.4 day). (3) The ending's palette in line 0 of the picture: find the builder (a write watch on the packet, or the census row's pass in a capture), decide (0.2 day). (4) Rerun the census when a replay of a screen not yet visited exists (0.1 day) | `gpu_vk.c` (texture sync), `src/pc/gpu/vk/copy.c` (with V6), `tools/pc/vk_fbcensus.py` | V6, V9 | each case of the census table right at N = 2 and 4 against `gpu_soft` scaled up; the census has no `GAP:` line that hides a case |
 | V12 | Options in the game's menu: renderer, scale, fullscreen and resolution | `src/pc/features/renderer_opt.c`, the option table rows | V8, the options-menu task | options change between frames without a restart where possible |
 | V13 (built: m7-winvk20a; the run on the PC is open) | Windows: MinGW compile and link with `MML_VK=1`, the notice in the Windows package, a run on the Windows PC by the orchestrator | `tools/pc/win/configure_win.py` (the M11 block), `tools/pc/win/win_check.sh`, `tools/pc/win/vk_run.py` (new), `docs/pc-windows.md` | V7 | `make win` with the renderer; first frame on the Windows PC |
@@ -716,10 +824,10 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | Id | Task | Owns | Needs | Done when |
 |---|---|---|---|---|
 | P1 | The GTE record: a `PC_HOOK` in `src/pc/gte/gte.c` stores sub-pixel x, y and depth for every projected vertex, keyed by the address the screen word is stored to; the table lives outside `ps1ram` and is cleared per frame | `src/pc/features/precise/record.c` (new), the hook lines in `src/pc/gte/gte.c` | none (can start now) | a test proves the game's RAM hash is unchanged with the record on |
-| P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record |
-| P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged |
+| P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record (done, m7-precise20a: [precise-lookup.md](precise-lookup.md); every stage's share is P1's, and the note names P5's goal) |
+| P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged; **built** (m7-steady20a: [steady-models.md](steady-models.md); the option `graphics.steady_models`) |
 | P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
-| P5 | The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
+| P5 | **Done (m7-precisewriters20a, joined in m7-precisejoin20a).** The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
 | P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
 
 ### Order and what can run in parallel

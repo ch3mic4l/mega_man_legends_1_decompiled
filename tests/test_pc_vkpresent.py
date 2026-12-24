@@ -2,7 +2,9 @@
 
 `make pc-vk-present-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one); it sets
 MML_VK_TEST=1, and then a presenter that does not start is a failure. In an ordinary build the Vulkan cases are skipped and the
-two that need none run: the switch off, and the switch on in a build without Vulkan. No display, no game data."""
+two that need none run: the switch off, and the switch on in a build without Vulkan. No display, no game data.
+In a card run (`tools/pc/gpu_run.py --window-manager`) the program runs on the hidden screen instead; the stand-in driver knows no real
+screen, so its cases stay offscreen."""
 import os
 from pathlib import Path
 import re
@@ -14,6 +16,8 @@ import sys
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import gpu_run  # noqa: E402
 SDL = ROOT / "build/pc/sdl3/install"
 NEEDED = [SDL / "lib/libSDL3.a", ROOT / "build/pc/libpcsdl.a", ROOT / "build/pc/libpcrt.a"]
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
@@ -41,10 +45,12 @@ def build_program(out):
 def run(program, case, **extra):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE")}
     env.pop("SDL_VULKAN_LIBRARY", None)
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
-               SDL_FRAMEBUFFER_ACCELERATION="0", **extra)     # no GPU renderer of SDL's own behind the software one: it would use the stand-in
+    env.update({**gpu_run.program_screen(), "SDL_AUDIO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software",
+                "SDL_FRAMEBUFFER_ACCELERATION": "0", **extra})     # no GPU renderer of SDL's own behind the software one: it would use the stand-in
     p = subprocess.run([str(program), case], env=env, capture_output=True, text=True, timeout=300)
     assert p.returncode == 0 and "vkpresent: PASS" in p.stdout, p.stdout + p.stderr
+    if "SDL_VIDEO_DRIVER" not in extra:
+        gpu_run.check_program(p.stderr, f"vkpresent {case}")
     return p
 
 
@@ -54,6 +60,12 @@ def test_picture_and_window(program, case):
     p = run(program, case, MML_VK_PRESENT="1")
     assert "renderer=vulkan (" in p.stderr
     assert "cannot start" not in p.stderr and "stopped" not in p.stderr and "started again" not in p.stderr, p.stderr
+
+
+@vulkan
+def test_a_capture_waits_long_and_a_player_does_not(program):
+    p = run(program, "waits", MML_VK_PRESENT="1")
+    assert "cannot start" not in p.stderr and "stopped" not in p.stderr, p.stderr
 
 
 @vulkan
@@ -103,6 +115,10 @@ def loaders(tmp_path_factory):
 
 
 def loader_env(loaders, loader):
+    return {"SDL_VIDEO_DRIVER": "offscreen", **loader_folders(loaders, loader)}
+
+
+def loader_folders(loaders, loader):
     if loader == "missing":
         return {"LD_LIBRARY_PATH": str(loaders / "ok"), "SDL_VULKAN_LIBRARY": str(loaders / "not-there/libvulkan.so.1")}
     if loader == "ours-broken":
@@ -167,10 +183,11 @@ def fsr_frames(program, tmp_path, frames, warnings=0):
         for w, h, ww, wh, on, fail, rgb in frames:
             assert len(rgb) == w*h*3
             stream.write(f"{w} {h} {ww} {wh} {on} {fail}\n".encode() + rgb)
-    env = dict(os.environ, SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
+    env = dict(os.environ, **gpu_run.program_screen(), SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                SDL_FRAMEBUFFER_ACCELERATION="0", MML_VK_PRESENT="1")
     p = subprocess.run([program, "fsr"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=180)
     assert p.returncode == 0 and f"FSR frames {len(frames)}\n" in p.stdout, p.stdout + p.stderr
+    gpu_run.check_program(p.stderr, "vkpresent fsr")
     assert p.stderr.count("FSR 1 unavailable") == warnings, p.stderr
     assert not re.search(r"Validation Error|VUID-|SYNC-HAZARD", p.stdout + p.stderr), p.stdout + p.stderr
     got = []
@@ -257,10 +274,11 @@ def direct_pixels(raw, reference):
 
 @vulkan
 def test_fsr_direct(program, tmp_path):
-    env = dict(os.environ, SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
+    env = dict(os.environ, **gpu_run.program_screen(), SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software",
                SDL_FRAMEBUFFER_ACCELERATION="0", MML_VK_PRESENT="1")
     p = subprocess.run([program, "scaled"], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=900)
     assert p.returncode == 0 and "direct scales 1..8, overlay, seeds 20701..20720 PASS" in p.stdout, p.stdout + p.stderr
+    gpu_run.check_program(p.stderr, "vkpresent scaled")
     assert not re.search(r"FSR 1 unavailable|Validation Error|VUID-|SYNC-HAZARD", p.stdout + p.stderr), p.stdout + p.stderr
     data = (tmp_path / "direct.out").read_bytes()
     reference = (ROOT / "tests/fsr1_scaled.txt").read_text()

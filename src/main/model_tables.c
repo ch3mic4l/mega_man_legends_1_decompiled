@@ -316,6 +316,7 @@ void Effect_draw_queued_sprites(void) {
             gte_swc2(13, sxy1, 0);
             *(u32 *)(rec + 0x10) = ((u32)(s32)sxy[1] << 16) | (u16)sxy1[0]; /* PS1-layout */
             *(u32 *)(rec + 0x18) = ((u32)(s32)sxy1[1] << 16) | (u16)sxy[0]; /* PS1-layout */
+            PC_HOOK(precise_splice, rec);
             gte_ctc2_rt(SPAD(8));
             gte_ctc2_tr(SPAD(8));
         } else {
@@ -567,6 +568,7 @@ void Effect_draw_queued_squares(void) {
         gte_swc2(13, &sxy1, 0);
         rec->z = ((u32)(s32)sxy0.vy << 16) | (u16)sxy1.vx;
         rec->radius = ((u32)(s32)sxy1.vy << 16) | (u16)sxy0.vx;
+        PC_HOOK(precise_splice, rec);
     }
     PC_HOOK(key_end);
 }
