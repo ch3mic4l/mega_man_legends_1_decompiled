@@ -154,7 +154,6 @@ progress-record: expected
 # reference that would not follow a shift of main (a numeric address in code or data, a symbol with a fixed address)
 # is more numerous than config/shift_acknowledged.<version>.yaml lists (docs/shift.md).
 check: disc
-	@if [ -n "$$MML_BUILT" ]; then echo "make check: FAIL: this job runs on the stored build $$MML_BUILT (tools/mjs/run.py --built); a check builds from nothing"; exit 2; fi
 	@rc=0; \
 	sha1sum -c --quiet config/check.$(VERSION).sha1 \
 		&& echo "make check: all $$(grep -c . config/check.$(VERSION).sha1) files byte-identical (EXEs, payloads, archives)" || rc=1; \

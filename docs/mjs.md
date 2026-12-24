@@ -312,35 +312,6 @@ For a home requirement the table misses, give `--home-reason TEXT`. The reason i
 `MML_HOME_REASON`. Use `--code-portable` for code checks with a usable snapshot and `--game-data` for disc checks.
 
 
-## One build for the trial jobs of a revision
-
-Use `run.py REV --built KIND` (m7-buildonce20a) when two or more **trial** jobs run at one committed revision and each would start with the same build.
-Never for a proof that a build works: gates, `make check`, merge checks and tip tests build from nothing, and `run.py` and the Makefile refuse them.
-
-```sh
-for c in moves menus death; do
-  .venv/bin/python tools/mjs/run.py REV --built pc -d -c 4 -m 8G -t 20m -n mml-x-$c --key mml-x-$c-REV -- bash -ec "make; make pc; python tools/pc/x.py $c"
-done
-```
-
-* KIND: `ps1` (`make`), `pc` (`make`, `make pc`), `vk` (`make`, `make pc-vk-sdk`, `make pc-vk-game`), `san` (`make`, `make pc-san`).
-  Keep the make lines in the command: after a good copy they find nothing to do, and they build whatever the command changes in a
-  file of `src/` or `include/`, a planted fault included. A command that changes a build tool, the Makefile or a config, or adds a
-  source, and then builds ends with `MJS GAP: built: ...`, exit 2: submit it without `--built`. The command runs in `/var/tmp/mml-built/repo`.
-* The first submit finds no build, submits one keyed build job (`mml-built-KIND-REV`) and waits for it before the trial goes out; every
-  other submit of that build waits for the same job. Start the loop as a Servbot job or in the background; a broken-off submit is
-  repeated with the same line. The trial's MJS key is `KEY-built`.
-* A build is stored under the hash of everything that decides it: revision, kind and its make lines, every `-e` setting, job image
-  (host compiler), the published disc, extract, tools (PS1 compilers) and expected folders, the game entry and the job script. It enters
-  the store by one rename after its hash was checked. The submitter and the job each check name, kind, revision, size and hash: a
-  wrong or damaged copy is removed and made anew by the submitter, and refused by the job, which then builds from nothing.
-* The job's log says which: `built: using build-pc-<sha> rev=... kind=... made by job ID ...` or `built: REFUSED ...`. When the submitter
-  gets no build, or the job image or a published input changed while it waited, it prints `MJS GAP: --built: WHY; the job builds from
-  nothing` and submits the plain job.
-* The store is `/mjs/runs/mml-builds` (game data: jobs are `--game-data`; never in git), at most 40 GB. The longest unused build goes first,
-  never one that a live job names or that was used in the last hour. Delete a `build-*` folder by hand at any time no job names it.
-* `tools/mjs/built.py` (submitting host), `tools/mjs/built_entry.py` (in the job), tests `tests/test_mjs_built.py`.
-
 ## Gate jobs
 
 **Default route since m7-dualpath1 (user 2026-12-13): `--route plain`, one `--game-data` job per gate (commit, tip, final),
