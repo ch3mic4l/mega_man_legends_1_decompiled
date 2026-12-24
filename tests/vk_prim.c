@@ -642,7 +642,20 @@ static int w_scale(u32 scale) {
         printf("wrapped: scale %u wrap %d: %u polygons of the list, %u differ\n", (unsigned)scale, wrap,
                (unsigned)(sizeof(w_fixed) / sizeof(w_fixed[0])), (unsigned)failed);
         bad |= failed != 0;
-        w_seed = 0x20261223u + scale * 16u + (u32)wrap;
+        /* VKPRIM_HUNT_SEED=HEX: another hunt (a seed of the caller's choice, eight hex digits, not 0); the line of a
+         * differing polygon prints the seed it ran under */
+        w_seed = 0x20261223u;
+        if (getenv("VKPRIM_HUNT_SEED") != NULL) {
+            char *end;
+            unsigned long given = strtoul(getenv("VKPRIM_HUNT_SEED"), &end, 16);
+
+            if (*end != '\0' || end - getenv("VKPRIM_HUNT_SEED") != 8 || (u32)given == 0) {
+                printf("wrapped: VKPRIM_HUNT_SEED is not eight hex digits above 0\n");
+                return 2;
+            }
+            w_seed = (u32)given;
+        }
+        w_seed += scale * 16u + (u32)wrap;
         for (i = 0; i < W_HUNT; i++) {
             WCase c;
             int beyond;
