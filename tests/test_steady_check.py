@@ -740,7 +740,7 @@ def test_the_turn_button_needs_tell_the_two_control_schemes_apart():
 
 def test_a_card_may_park_the_support_car(tmp_path, monkeypatch):
     """A card's `car` (the save screen's replay needs the support car beside the player) reaches pc_game as --save-car; a value
-    that is no "STAGE,AREA" of 0..127 each is refused, and so is a release card with it (no state overrides there)."""
+    that is no "STAGE,AREA" (a stage of 0..30, an area of 0..99: the rule of the integration branch, which added the same field) is refused, and so is a release card with it (no state overrides there)."""
     import frame_card
     import redux_frame as rf
     monkeypatch.setattr(rf, "ROOT", tmp_path)
@@ -757,8 +757,8 @@ def test_a_card_may_park_the_support_car(tmp_path, monkeypatch):
     args = frame_card.generator_args(spec)
     assert spec["car"] == "3,1" and args[args.index("--save-car") + 1] == "3,1"
     plain = cards(own)["c"]
-    assert "car" not in plain and "--save-car" not in frame_card.generator_args(plain)
-    for bad in ('"3"', '"3,128"', '"3,1,0"', '"-3,1"', "3", '"a,b"'):
+    assert plain["car"] is None and "--save-car" not in frame_card.generator_args(plain)
+    for bad in ('"3"', '"3,128"', '"31,1"', '"3,1,0"', '"-3,1"', "3", '"a,b"'):
         with pytest.raises(rf.SetupError, match="car .* is not"):
             cards(own + f", car: {bad}")
     with pytest.raises(rf.SetupError, match="release_card must name one milestone with no state overrides"):

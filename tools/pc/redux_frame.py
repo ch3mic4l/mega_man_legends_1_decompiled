@@ -184,8 +184,8 @@ def load_presses(path=MOMENTS_FILE):
     return parse_presses(doc.get("press", []) if isinstance(doc, dict) else [], path)
 
 
-CARD_KEYS = {"what", "press_file", "save_at", "stage", "entry", "pos", "car", "cd_timing", "press", "run_press_file", "release_card"}
-CAR_RE = re.compile(r"[0-9]{1,3},[0-9]{1,3}$")      # a card's `car`: pc_game's --save-car STAGE,AREA
+CARD_KEYS = {"what", "press_file", "save_at", "stage", "entry", "pos", "car", "cd_timing", "press", "run_press_file",
+             "release_card"}
 POS_RE = re.compile(r"-?[0-9]{1,5}(,-?[0-9]{1,5}){3}$")
 
 
@@ -208,12 +208,12 @@ def load_run_presses(value, where):
 
 
 def load_cards(path=MOMENTS_FILE, moments=None):
-    """{name: {what, press_file, save_at, stage, entry, pos, cd_timing, run_press_file, press}} from the optional `cards:` section (m7-cardframe1): the
+    """{name: {what, press_file, save_at, stage, entry, pos, car, cd_timing, run_press_file, press}} from the optional `cards:` section (m7-cardframe1): the
     cards the moments with `card:` are taken from, made on the PC by tools/pc/frame_card.py. Per card: `what` (one line), `press_file` (a
     committed press script, relative to the repository, played from power-on: it must exist), `save_at` (`pass:P`, the moment the save is
     written into the card's first file), optional `stage` (0..30), `entry` (0..127), `pos` ("X,Y,Z,ANG", each -32768..32767) forging the
-    save (pc_game's --save-stage / --save-entry / --save-pos), optional `car` ("STAGE,AREA", each 0..127: --save-car, where the saved
-    support car is parked; m7-steady20afix1), optional `cd_timing` (off|cpu: the timing the press file was recorded with;
+    save (pc_game's --save-stage / --save-entry / --save-pos), optional `car` ("STAGE,AREA": --save-car, the support car waits there),
+    optional `cd_timing` (off|cpu: the timing the press file was recorded with;
     default pc_game's), and `press` (the input after power-on with the card in slot 1, pressed on both sides: the Continue presses),
     optionally followed by the presses of `run_press_file` (m7-cardframe2: a committed press script, the route walked after the Continue;
     its presses are appended to `press`, so both sides and redux.json see one list). Alternatively, `release_card` names an earned
@@ -261,16 +261,14 @@ def load_cards(path=MOMENTS_FILE, moments=None):
         if pos is not None and (not isinstance(pos, str) or not POS_RE.fullmatch(pos)
                                 or not all(-32768 <= int(x) <= 32767 for x in pos.split(","))):
             raise SetupError(f"{where}: pos {pos!r} is not \"X,Y,Z,ANG\" with each in -32768..32767")
+        car = e.get("car")
+        if car is not None and (not isinstance(car, str) or not re.fullmatch(r"\d{1,2},\d{1,2}", car) or int(car.split(",")[0]) > 30):
+            raise SetupError(f"{where}: car {car!r} is not \"STAGE,AREA\" with a stage of 0..30 and an area of 0..99")
         if e.get("cd_timing") not in (None, "off", "cpu"):
             raise SetupError(f"{where}: cd_timing {e['cd_timing']!r} is not off or cpu")
-        car = e.get("car")
-        if car is not None and (not isinstance(car, str) or not CAR_RE.fullmatch(car) or not all(int(x) <= 127 for x in car.split(","))):
-            raise SetupError(f"{where}: car {car!r} is not \"STAGE,AREA\" with each in 0..127")
         out[name] = {"what": e["what"].strip(), "press_file": pf, "save_at": e["save_at"], "stage": e.get("stage"),
-                     "entry": e.get("entry"), "pos": pos, "cd_timing": e.get("cd_timing"), "run_press_file": run,
+                     "entry": e.get("entry"), "pos": pos, "car": car, "cd_timing": e.get("cd_timing"), "run_press_file": run,
                      "press": presses}
-        if car is not None:         # only where given (m7-steady20afix1): where the saved support car is parked
-            out[name]["car"] = car
     if moments is not None:
         used = {m["card"] for m in moments if m.get("card")}
         missing = sorted(used - set(out))

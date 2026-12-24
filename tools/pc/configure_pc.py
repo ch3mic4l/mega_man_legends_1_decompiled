@@ -129,7 +129,7 @@ VK_SRC_DIR = "src/pc/gpu/vk/"
 GPUVK_DIR = "src/pc/gpuvk/"
 GPUVK_NAME = "pc_gpuvkcmp"
 VK_ENV = "MML_VK"
-VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "overlay.frag")
+VK_SHADERS = ("prim.vert", "prim.frag", "present.vert", "present.frag", "present_vram.frag", "overlay.frag", "easu.frag", "rcas.frag")
 GTETEST_NAME = "pc_gtetest"
 LIBGTETEST_NAME = "pc_libgtetest"
 SNDTEST_NAME = "pc_sndtest"
@@ -1361,7 +1361,10 @@ def main(argv=None):
         return 2
     path = ROOT / args.build_dir / "build.ninja"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text.getvalue())
+    # in one step: another test may be reading the old one (`ninja -t commands`)
+    whole = path.with_name(f"build.ninja.{os.getpid()}")
+    whole.write_text(text.getvalue())
+    os.replace(whole, path)
     version20.write_header(args.build_dir, ROOT)
     if not (ROOT / SDL_MARKER).is_file():
         print(f"configure_pc: warning: {SDL_MARKER} missing: `make tools` fetches the SDL3 source; until then only "

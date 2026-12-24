@@ -23,6 +23,9 @@ ROWS = {
     "controls.mouse_sensitivity": ("1..10", "5", "Controls", "Mouse sensitivity", "now"),
     "controls.stick_sensitivity": ("1..10", "5", "Controls", "Stick sensitivity", "now"),
     "controls.invert_stick": ("off|on", "off", "Controls", "Invert right stick", "now"),
+    "controls.crosshair_color": ("white|red|orange|yellow|green|cyan|blue|pink", "white", "Controls", "Crosshair color", "now"),
+    "controls.crosshair_size": ("1..10", "4", "Controls", "Crosshair size", "now"),
+    "controls.crosshair_opacity": ("10|20|30|40|50|60|70|80|90|100", "100", "Controls", "Crosshair opacity", "now"),
     "controls.button_pictures": ("shapes|ybax|xaby|auto", "shapes", "Controls", "Button pictures", "now"),
     "controls.bindings": ("-", "-", "Controls", "Key bindings", "now"),
     "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
@@ -43,7 +46,7 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-LOOK = ("controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
+LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.upscaler", "graphics.fix_flicker", "graphics.steady_models",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
@@ -233,7 +236,7 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     got, warnings = config(run, path, err=True)
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
-                                                          "graphics.fix_flicker": "-1"}
+                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1"}
     run("save", path, "game.fast_loading=off")
     assert path.read_text() == text
 
@@ -338,3 +341,14 @@ def test_scheme_and_run_shoot_close_independently(run):
                "set", scheme + "=1.0", "close", *both, build="shipped") == [
         "0/0 -", "0/1 -", "0/0 -", "1/1 -", "0/1 -", "1/1 -",
         "1/1 -", "1/1 -", "0/0 -", "1/1 -"]
+
+
+@pytest.mark.parametrize("key,value,default", [("color", "purple", "0"), ("size", "0", "4"), ("size", "11", "4"),
+                                               ("opacity", "5", "9"), ("opacity", "105", "9"), ("opacity", "55", "9")])
+def test_invalid_crosshair_setting(run, tmp_path, key, value, default):
+    path = tmp_path / "config.ini"
+    name = "controls.crosshair_" + key
+    path.write_text(f"[options]\n{name}={value}\n")
+    got, warnings = config(run, path, err=True)
+    assert got[name] == default
+    assert len(warnings) == 1 and f":2: invalid {name};" in warnings[0]

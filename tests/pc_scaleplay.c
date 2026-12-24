@@ -11,7 +11,12 @@
  *                  start: VRAM word for word after every frame, the scaled image equal once both pages are drawn again
  *   alloc MODE     a failed memory allocation planted at each allocation in turn (MODE once: that one; from: it and all later)
  *   limit          a device without room above scale 3: the largest scale that fits is used
+ *   waiting        a picture asked for while triangles still wait to be drawn and the image was last sampled: they are in it
  *   lost           the presenter's device lost once, then for good: the renderer keeps its VRAM and its scale
+ *   order OPS N    a play written as letters (case_order), at scale N: the renderer's or the presenter's submit fails, the presenter
+ *                  closes, starts again, is resized, the switch falls back, in the order given: no call on a device that is gone, no
+ *                  device closed with an image on it, and VRAM as the original renderer draws it after every frame
+ *   orders A B     seeds A..A+B-1: the same with random letters
  *   rules          the switch's answers: range, the shadow mode, the scale kept for a later start */
 #include "video.h"
 #include "overlay_sdl.h"
@@ -573,6 +578,38 @@ static void case_edge(void) {
     printf("edge: %u changes, %u window pixels compared\n", (u32)SDL_arraysize(steps), n_pixels);
 }
 
+/* ---- waiting ------------------------------------------------------------------------------------------------------------- */
+
+/* Straight to the Vulkan GPU and the presenter: the switch reads VRAM for every picture, which draws what waits; nothing here does. */
+static void case_waiting(void) {
+    static const u32 red[] = {CMD(0x20, 0x0000F8), XY(10, 10), XY(200, 10), XY(10, 200)};
+    PcVideo *v;
+    const PcVideoArea at = {0, 0};
+    const u8 *shown;
+    u32 w = 0, h = 0, i;
+
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(2);
+    v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+    resize(640, 480);
+    frame(0, 7, 24, 0);
+    show(v, 1);
+    for (i = 0; i < 2; i++) {       /* the first picture leaves the image as the presenter samples it; then the triangle waits */
+        if (i == 1) {
+            CHECK(gpu_vk_gp0(red, 4) == 1, "the triangle was not executed");
+        }
+        pc_video_set_area(v, &at);
+        CHECK(pc_video_present(v, native_rgb, LW, LH, err, sizeof(err)) == 0, "%s", err);
+    }
+    shown = pc_video_shown(v, &w, &h);
+    CHECK(shown != NULL && w == 640 && h == 480 && pc_video_direct(v) == 2, "shown %ux%u direct %u", w, h, pc_video_direct(v));
+    shown += (size_t)(2 * 40 * 640 + 2 * 40) * 4;
+    CHECK(shown[0] > 200 && shown[1] < 8 && shown[2] < 8, "the waiting triangle is not in the window: %d,%d,%d", shown[0], shown[1], shown[2]);
+    pc_video_close(v);
+    puts("waiting: the triangle is in the window");
+}
+
 /* ---- change -------------------------------------------------------------------------------------------------------------- */
 
 #define FRAMES 8u
@@ -866,6 +903,333 @@ static void case_lost(void) {
     puts("lost: the renderer kept its VRAM and its scale through a presenter opened again and one given up");
 }
 
+/* ---- order ------------------------------------------------------------------------------------------------------------- */
+
+/* The devices that are open, kept here from the driver's own calls: what the program believes about them is not asked. */
+typedef struct {
+    VkDevice device;
+    VkQueue queue;
+    int window;         /* made with an extension: the presenter's */
+    int lost;
+    u32 hits;           /* planted losses that met it */
+    int images;         /* made on it and not destroyed */
+} Seen;
+
+enum { LOSS_NONE, LOSS_ONCE, LOSS_DEVICE, LOSS_WAIT };
+
+static Seen seen[16];
+static int loss;                /* the planted loss: the submit after `loss_in` more fails, alone or with everything after it on its
+                                 * device, or (LOSS_WAIT) is taken and the wait for it fails */
+static u32 loss_in, n_loss, n_opened, n_closed, n_closed_failed, n_wrong;
+
+static PFN_vkCreateDevice real_create_device;
+static PFN_vkDestroyDevice real_destroy_device;
+static PFN_vkGetDeviceQueue real_get_queue;
+static PFN_vkDeviceWaitIdle real_wait_idle;
+static PFN_vkQueueSubmit real_submit;
+static PFN_vkWaitForFences real_wait_fences;
+static PFN_vkCreateImage real_create_image;
+static PFN_vkDestroyImage real_destroy_image;
+
+/* A wrong call is said and counted, and then made: the sanitizer and the validation layer see it too. */
+static Seen *seen_device(VkDevice device, const char *call) {
+    size_t i;
+
+    for (i = 0; i < SDL_arraysize(seen); i++) {
+        if (device != VK_NULL_HANDLE && seen[i].device == device) {
+            return &seen[i];
+        }
+    }
+    printf("FAIL %s on a device that is closed\n", call);
+    n_wrong++;
+    return NULL;
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL seen_create_device(VkPhysicalDevice physical, const VkDeviceCreateInfo *info, const VkAllocationCallbacks *cb,
+                                                         VkDevice *device) {
+    const VkResult r = real_create_device(physical, info, cb, device);
+    size_t i;
+
+    if (r != VK_SUCCESS) {
+        return r;
+    }
+    for (i = 0; i < SDL_arraysize(seen) && seen[i].device != VK_NULL_HANDLE; i++) {
+    }
+    CHECK(i < SDL_arraysize(seen), "too many devices open");
+    memset(&seen[i], 0, sizeof(seen[i]));
+    seen[i].device = *device;
+    seen[i].window = info->enabledExtensionCount != 0;
+    n_opened++;
+    return r;
+}
+
+static VKAPI_ATTR void VKAPI_CALL seen_destroy_device(VkDevice device, const VkAllocationCallbacks *cb) {
+    Seen *d = seen_device(device, "vkDestroyDevice");
+
+    if (d != NULL) {
+        if (d->images != 0) {
+            printf("FAIL a device is closed with %d images on it\n", d->images);
+            n_wrong++;
+        }
+        n_closed_failed += d->window && d->hits != 0 && gpu_vk_error() != NULL;
+        n_closed++;
+        memset(d, 0, sizeof(*d));
+    }
+    real_destroy_device(device, cb);
+}
+
+static VKAPI_ATTR void VKAPI_CALL seen_get_queue(VkDevice device, u32 family, u32 index, VkQueue *queue) {
+    Seen *d = seen_device(device, "vkGetDeviceQueue");
+
+    real_get_queue(device, family, index, queue);
+    if (d != NULL) {
+        d->queue = *queue;
+    }
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL seen_wait_idle(VkDevice device) {
+    const Seen *d = seen_device(device, "vkDeviceWaitIdle");
+    const VkResult r = real_wait_idle(device);
+
+    return d != NULL && d->lost ? VK_ERROR_DEVICE_LOST : r;
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL seen_submit(VkQueue queue, u32 count, const VkSubmitInfo *info, VkFence fence) {
+    Seen *d = NULL;
+    size_t i;
+
+    for (i = 0; i < SDL_arraysize(seen); i++) {
+        if (seen[i].device != VK_NULL_HANDLE && seen[i].queue == queue) {
+            d = &seen[i];
+        }
+    }
+    if (d == NULL) {
+        puts("FAIL vkQueueSubmit on a device that is closed");
+        n_wrong++;
+        return real_submit(queue, count, info, fence);
+    }
+    if (d->lost) {
+        return VK_ERROR_DEVICE_LOST;
+    }
+    if (loss != LOSS_NONE && loss_in-- == 0) {
+        const int kind = loss;
+
+        loss = LOSS_NONE;
+        n_loss++;
+        d->hits++;
+        d->lost = kind != LOSS_ONCE;
+        if (kind != LOSS_WAIT) {
+            return VK_ERROR_DEVICE_LOST;
+        }
+    }
+    return real_submit(queue, count, info, fence);
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL seen_wait_fences(VkDevice device, u32 count, const VkFence *fences, VkBool32 all, uint64_t timeout) {
+    const Seen *d = seen_device(device, "vkWaitForFences");
+
+    return d != NULL && d->lost ? VK_ERROR_DEVICE_LOST : real_wait_fences(device, count, fences, all, timeout);
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL seen_create_image(VkDevice device, const VkImageCreateInfo *info, const VkAllocationCallbacks *cb, VkImage *image) {
+    Seen *d = seen_device(device, "vkCreateImage");
+    const VkResult r = real_create_image(device, info, cb, image);
+
+    if (d != NULL && r == VK_SUCCESS) {
+        d->images++;
+    }
+    return r;
+}
+
+static VKAPI_ATTR void VKAPI_CALL seen_destroy_image(VkDevice device, VkImage image, const VkAllocationCallbacks *cb) {
+    Seen *d = seen_device(device, "vkDestroyImage");
+
+    if (d != NULL && image != VK_NULL_HANDLE) {
+        d->images--;
+    }
+    real_destroy_image(device, image, cb);
+}
+
+static void plant_seen(void) {
+#define PLANT(name, real, mine) \
+    if (name != mine) { \
+        real = name; \
+        name = mine; \
+    }
+    PLANT(vkCreateDevice, real_create_device, seen_create_device)
+    PLANT(vkDestroyDevice, real_destroy_device, seen_destroy_device)
+    PLANT(vkGetDeviceQueue, real_get_queue, seen_get_queue)
+    PLANT(vkDeviceWaitIdle, real_wait_idle, seen_wait_idle)
+    PLANT(vkQueueSubmit, real_submit, seen_submit)
+    PLANT(vkWaitForFences, real_wait_fences, seen_wait_fences)
+    PLANT(vkCreateImage, real_create_image, seen_create_image)
+    PLANT(vkDestroyImage, real_destroy_image, seen_destroy_image)
+#undef PLANT
+    plant();
+}
+
+#define ORDER_FRAMES 12u
+
+static int any_lost(void) {
+    size_t i;
+
+    for (i = 0; i < SDL_arraysize(seen); i++) {
+        if (seen[i].device != VK_NULL_HANDLE && seen[i].lost) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The letters of `ops`, each with a digit behind it where it takes one (0 without):
+ *   f    the next frame drawn; VRAM is read and must be the original renderer's
+ *   s    the picture shown, as the frontend does it: VRAM read first, then the window, whose pixels are compared
+ *   zN   scale N        rN   window size N       c o  the window closed, opened      p    another fit and filter (a new presenter)
+ *   v w  the Vulkan renderer chosen, the original one chosen
+ *   xN dN tN   a loss after N more submits, whosever they are: that submit alone, its device, its device noticed at the wait
+ *   aN   the memory allocation after N more refused
+ *   P O  the presenter's next submit fails; its next start fails
+ * No letter asks the switch whether the renderer failed, but f, s, z and w, which do so in the game too: a failure met in s is
+ * still unknown to the switch when the next letter runs. */
+static void case_order(const char *ops, u32 scale) {
+    static const int sizes[][2] = {{640, 480}, {320, 240}, {300, 700}, {641, 481}};
+    static u16 words[ORDER_FRAMES + 1][PIXELS];
+    const char *at;
+    PcVideo *v = NULL;
+    u32 k = 0, n = 0, pictures = 0, fallbacks = 0, hits_before = n_loss, opened_before = n_opened, failed_before = n_closed_failed;
+    int fit = PC_USER_FIT_INTEGER, filter = PC_USER_FILTER_NEAREST;
+    char why[256] = "", what[160];
+
+    fresh();                                    /* the original renderer's run: the expected side */
+    memcpy(words[0], gpu_select_vram(), sizeof(words[0]));
+    for (at = ops; *at != '\0'; at++) {
+        if (*at == 'f') {
+            CHECK(n < ORDER_FRAMES, "too many frames in %s", ops);
+            frame(n, 4000, 10, 1);
+            n++;
+            memcpy(words[n], gpu_select_vram(), sizeof(words[n]));
+        }
+    }
+    vkdev_test_after_load(plant_seen);
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(scale);
+    for (at = ops; *at != '\0'; at++) {
+        const char op = *at;
+        const int vulkan = gpu_select_mode() == GPU_SELECT_VULKAN;
+        u32 arg = 0;
+
+        snprintf(what, sizeof(what), "%s scale %u, letter %d (%c)", ops, scale, (int)(at - ops) + 1, op);
+        if (at[1] >= '0' && at[1] <= '9') {
+            arg = (u32)(*++at - '0');
+        }
+        switch (op) {
+        case 'f':
+            frame(k++, 4000, 10, 1);
+            CHECK(memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "%s: VRAM is not the original renderer's", what);
+            break;
+        case 's':
+            CHECK(memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "%s: VRAM is not the original renderer's", what);
+            if (v != NULL) {
+                show(v, gpu_select_mode() == GPU_SELECT_VULKAN);
+                if (loss == LOSS_NONE && !any_lost() && gpu_vk_error() == NULL && vkpresent_test_current() != NULL) {
+                    u32 w, h;
+
+                    if (pc_video_shown(v, &w, &h) == NULL) {
+                        break;                  /* lost with its presenter, which has started again: the next one is shown */
+                    }
+                    if (pc_video_direct(v) != 0) {
+                        check_direct(v, gpu_select_scale(), fit, filter, what);
+                    } else {
+                        check_window(v, native_rgb, LW, LH, fit, filter, what);
+                    }
+                    pictures++;
+                }
+            }
+            break;
+        case 'z': (void)gpu_select_set_scale(arg, why, sizeof(why)); break;
+        case 'r':
+            CHECK(arg < SDL_arraysize(sizes), "%s: size %u", what, arg);
+            if (v != NULL) {
+                resize(sizes[arg][0], sizes[arg][1]);
+            }
+            break;
+        case 'c':
+            pc_video_close(v);
+            v = NULL;
+            break;
+        case 'o':
+            if (v == NULL) {
+                v = open_window(fit, filter);
+            }
+            break;
+        case 'p':
+            fit = (fit + 1) % 3;
+            filter = filter == PC_USER_FILTER_NEAREST ? PC_USER_FILTER_LINEAR : PC_USER_FILTER_NEAREST;
+            if (v != NULL) {
+                pc_video_set_picture(v, (PcUserFit)fit, (PcUserFilter)filter);
+            }
+            break;
+        case 'v': (void)gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof(why)); break;
+        case 'w': to_mode(GPU_SELECT_SOFT); break;
+        case 'x': case 'd': case 't':
+            loss = op == 'x' ? LOSS_ONCE : op == 'd' ? LOSS_DEVICE : LOSS_WAIT;
+            loss_in = arg;
+            break;
+        case 'a': alloc_at = alloc_calls + arg; break;
+        case 'P': vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST); break;
+        case 'O': vkpresent_test_faults(VKPRESENT_FAULT_OPEN); break;
+        default: CHECK(0, "%s: no such letter", what);
+        }
+        fallbacks += vulkan && op != 'w' && gpu_select_mode() == GPU_SELECT_SOFT;
+    }
+    loss = LOSS_NONE;
+    alloc_at = 0xFFFFFFFFu;
+    vkpresent_test_faults(0);
+    if (v != NULL) {
+        pc_video_close(v);
+    }
+    CHECK(memcmp(words[k], gpu_select_vram(), sizeof(words[k])) == 0, "%s: VRAM is not the original renderer's at the end", ops);
+    to_mode(GPU_SELECT_SOFT);
+    CHECK(n_wrong == 0, "%s scale %u: %u wrong calls", ops, scale, n_wrong);
+    CHECK(n_opened == n_closed, "%s scale %u: %u devices opened, %u closed", ops, scale, n_opened, n_closed);
+    printf("order: %s scale %u: %u frames as the original renderer's, %u windows compared, %u losses, %u fallbacks, %u window devices closed "
+           "after the renderer failed there, %u devices\n", ops, scale, k, pictures, n_loss - hits_before, fallbacks,
+           n_closed_failed - failed_before, n_opened - opened_before);
+}
+
+static void case_orders(u32 first, u32 count) {
+    static const char letters[] = "ffffsssssszzrrcooppvvwxxxdddttaPO";
+    u32 seed;
+
+    for (seed = first; seed < first + count; seed++) {
+        char ops[96] = "fos";
+        size_t at = 3;
+        u32 frames = 1, left, scale;
+
+        rnd_state = seed * 7919u + 11u;
+        scale = 1 + below(4);
+        for (left = 12 + below(20); left != 0; left--) {        /* the whole play first: frame() has its own random numbers */
+            const char op = letters[below((u32)sizeof(letters) - 1)];
+
+            if (op == 'f' && ++frames > ORDER_FRAMES) {
+                continue;
+            }
+            ops[at++] = op;
+            if (op == 'z') {
+                ops[at++] = (char)('1' + below(4));
+            } else if (op == 'r') {
+                ops[at++] = (char)('0' + below(4));
+            } else if (op == 'x' || op == 'd' || op == 't' || op == 'a') {
+                ops[at++] = (char)('0' + below(6));
+            }
+        }
+        ops[at] = '\0';
+        case_order(ops, scale);
+    }
+    printf("orders: %u seeds, %u losses, %u window devices closed after the renderer failed there\n", count, n_loss, n_closed_failed);
+}
+
 /* ---- rules ------------------------------------------------------------------------------------------------------------ */
 
 static void case_rules(void) {
@@ -896,13 +1260,18 @@ static void case_rules(void) {
 int main(int argc, char **argv) {
     const char *name = argc >= 2 ? argv[1] : "";
 
+    setvbuf(stdout, NULL, _IOLBF, 0);       /* what was said before a crash is read too */
+
     if (strcmp(name, "shown") == 0 && argc == 3) case_shown((u32)atoi(argv[2]));
     else if (strcmp(name, "overlay") == 0) case_overlay();
     else if (strcmp(name, "edge") == 0) case_edge();
     else if (strcmp(name, "change") == 0 && argc == 4) case_change((u32)atoi(argv[2]), (u32)atoi(argv[3]));
     else if (strcmp(name, "alloc") == 0 && argc == 3) case_alloc(argv[2]);
     else if (strcmp(name, "limit") == 0) case_limit();
+    else if (strcmp(name, "waiting") == 0) case_waiting();
     else if (strcmp(name, "lost") == 0) case_lost();
+    else if (strcmp(name, "order") == 0 && argc == 4) case_order(argv[2], (u32)atoi(argv[3]));
+    else if (strcmp(name, "orders") == 0 && argc == 4) case_orders((u32)atoi(argv[2]), (u32)atoi(argv[3]));
     else if (strcmp(name, "rules") == 0) case_rules();
     else CHECK(0, "no case \"%s\"", name);
     puts("scaleplay: PASS");

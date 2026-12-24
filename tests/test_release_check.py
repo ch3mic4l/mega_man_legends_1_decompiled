@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
+import time
 
 import pytest
 import yaml
@@ -665,6 +667,23 @@ def test_results_are_kept_in_the_mjs_job_folder(isolated, tmp_path_factory, caps
     assert kept.read_bytes() == evidence.read_bytes() and json.loads(kept.read_text())['results'][0]['pass']
 
 
+@pytest.mark.parametrize('text, code', [(GOOD, 0), (GOOD.replace('hp=80', 'hp=70'), 1)])
+def test_a_local_run_tells_its_folder_beside_its_exit_code(isolated, capsys, monkeypatch, text, code):
+    root = isolated[0]
+    monkeypatch.setenv('MML_RELEASE_REVISION', 'a' * 40)
+    path = manifest(root)
+    charged_overlay(root, [])
+    doc, _ = rc.load(path, root, charged=True)
+    a = args(fake_program(root, text))
+    assert rc.run_local(doc, a) == code
+    capsys.readouterr()
+    made = []
+    assert rc.run_local(doc, a, made) == code
+    folder, = made
+    assert f'release-check: evidence {folder.relative_to(root)}/results.json' in capsys.readouterr().out
+    assert len(list((root / 'build/pc/release-check').glob('run-*'))) == 2
+
+
 def test_data_root_follows_the_program(isolated, tmp_path_factory):
     # m7-relproc1 F2: the developer pc_game confines to the checkout's build/, a release build to its own folder's build/
     root = isolated[0]
@@ -1052,14 +1071,47 @@ def test_callmap_needs_farm(capsys):
     assert '--callmap needs --farm' in capsys.readouterr().err
 
 
-def test_local_build_caps_nested_builds_even_with_larger_inherited_limit(monkeypatch):
+def test_local_build_caps_nested_builds_even_with_larger_inherited_limit(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setenv('PC_JOBS', '16')
+    monkeypatch.setattr(rc, 'ROOT', tmp_path)
     monkeypatch.setattr(rc.subprocess, 'run', lambda cmd, **kw: calls.append((cmd, kw)))
     rc.build()
     assert len(calls) == 2
     assert all(cmd[:3] == ['nice', '-n', '19'] and kw['env']['PC_JOBS'] == '8' and kw['check'] for cmd, kw in calls)
     assert calls[1][0][-2:] == ['-j8', 'build/pc/pc_game']
+
+
+def test_two_builds_of_one_tree_take_turns(tmp_path, monkeypatch):
+    seen = []
+
+    def run(cmd, **kw):
+        seen.append((threading.get_ident(), cmd[-1]))
+        time.sleep(0.05)
+    monkeypatch.setattr(rc, 'ROOT', tmp_path)
+    monkeypatch.setattr(rc.subprocess, 'run', run)
+    threads = [threading.Thread(target=rc.build) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert len(seen) == 8 and all(a[0] == b[0] for a, b in zip(seen[::2], seen[1::2]))     # configure and ninja of one caller, then the next
+
+
+@pytest.mark.parametrize('broken, ran', [('tools/pc/configure_pc.py', 1), ('build/pc/pc_game', 2)])
+def test_a_failed_build_is_told_and_lets_the_next_one_in(tmp_path, monkeypatch, broken, ran):
+    real, seen = subprocess.run, []
+
+    def run(cmd, **kw):
+        seen.append(cmd[-1])
+        return real([sys.executable, '-c', f'raise SystemExit({int(cmd[-1] == broken)})'], check=kw.get('check', False))
+    monkeypatch.setattr(rc, 'ROOT', tmp_path)
+    monkeypatch.setattr(rc.subprocess, 'run', run)
+    for _ in range(2):      # the second call would wait for ever for a lock the first one kept
+        seen.clear()
+        with pytest.raises(subprocess.CalledProcessError):
+            rc.build()
+        assert len(seen) == ran
 
 
 @pytest.mark.parametrize('failed_upload, contradictory, expected', [(True, False, 2), (False, True, 2), (False, False, 0)])

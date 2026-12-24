@@ -201,10 +201,12 @@
 #include "../features/fsr1/fsr1.h"
 #include "../features/input/input.h"
 #include "../features/skip/skip.h"
+#include "../features/skip/skip_prompt.h"
 #include "mojislot.h"
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
+#include "../features/aim/crosshair.h"
 #include "../features/precise/lookup.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
@@ -344,6 +346,7 @@ static void on_skip_option(int before, int now) {
     } else if (now) {
         started = 1;
         pc_skip_start(&(PcSkipHost){skip_ok_held, skip_ok_bits, skip_prompt, skip_unseen});
+        pc_skip_prompt_start();
     }
 }
 
@@ -778,6 +781,8 @@ static void on_aim_pass(void) {
     pc_input_settings(&look);
     poll_input_owner();
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
+    pc_frontend_sight_pass();   /* before the capture: it hands the window the marks of the passes before */
+    pc_crosshair_capture();
     pc_input_pass();
 }
 
@@ -787,6 +792,7 @@ static void change_scheme(int before, int now) {
     pc_bindings_refresh();
     pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
+    pc_crosshair_clear();
     input_latched = now;
     if (now) {
         pc_hooks_set_aim(&aim_hooks);

@@ -33,7 +33,7 @@ static const PcOptionValue resolutions[] = { /* the sizes in between come with t
     {.name = "original", .text = "Original (320x240)"}, {.name = "display", .text = "Display"}};
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
-    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges the picture with smooth, sharpened edges instead of the Filter."},
+    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."},
     {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER}, {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER}};
 static const PcOptionValue qualities[] = {
     {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
@@ -42,6 +42,27 @@ static const PcOptionValue frame_rates[] = {{.name = "30", .text = "30 FPS (orig
 static const PcOptionValue scalings[] = { /* the names of [display] fit */
     {.name = "4:3", .text = "4:3"}, {.name = "integer", .text = "Whole multiples"}, {.name = "stretch", .text = "Stretch"}};
 static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp"}, {.name = "linear", .text = "Smooth"}};
+
+static const PcOptionValue sight_colors[] = {
+    {.name = "white", .text = "White"},
+    {.name = "red", .text = "Red"},
+    {.name = "orange", .text = "Orange"},
+    {.name = "yellow", .text = "Yellow"},
+    {.name = "green", .text = "Green"},
+    {.name = "cyan", .text = "Cyan"},
+    {.name = "blue", .text = "Blue"},
+    {.name = "pink", .text = "Pink"}};
+static const PcOptionValue opacity[] = {
+    {.name = "10", .text = "10%"},
+    {.name = "20", .text = "20%"},
+    {.name = "30", .text = "30%"},
+    {.name = "40", .text = "40%"},
+    {.name = "50", .text = "50%"},
+    {.name = "60", .text = "60%"},
+    {.name = "70", .text = "70%"},
+    {.name = "80", .text = "80%"},
+    {.name = "90", .text = "90%"},
+    {.name = "100", .text = "100%"}};
 
 static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_SCHEME] = {.key = "controls.scheme", .page = PC_OPTION_CONTROLS, .label = "Control scheme", .help = "",
@@ -52,6 +73,12 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
         TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_COLOR] = {.key = "controls.crosshair_color", .page = PC_OPTION_CONTROLS, .label = "Crosshair color", .help = "",
+        CHOICE(sight_colors), .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_SIZE] = {.key = "controls.crosshair_size", .page = PC_OPTION_CONTROLS, .label = "Crosshair size", .help = "",
+        RANGE(1, 10, 4), .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_OPACITY] = {.key = "controls.crosshair_opacity", .page = PC_OPTION_CONTROLS, .label = "Crosshair opacity", .help = "",
+        CHOICE(opacity), .fallback = 9, .off = 9, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
         CHOICE(pictures), .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",
@@ -145,9 +172,17 @@ const char *pc_option_page_name(PcOptionPage page) {
     return names[page];
 }
 
+static int active_high = -1;
+
+void pc_option_active_renderer(int high) {
+    active_high = high;
+    tell_changes();
+}
+
 /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3). */
 int pc_option_default(PcOptionId id) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
+    if (active_high >= 0) return active_high;
     return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
 }
 

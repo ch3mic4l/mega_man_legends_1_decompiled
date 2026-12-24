@@ -27,7 +27,8 @@ pass is printed.
   shown    in a window on SDL's offscreen video driver (set here), `--dump-shown`: the pictures are the window's own pixels.
            Per group three runs in a window of four times the original size: scale 4, scale 1, and `change`, which goes
            from 1 to 4 and back at --changes random vblanks. Around each change the window is written at the vblanks -1, 0,
-           1, 2, 3, 4, 8, 16, 64 and 256 from it (the later ones only while that scale is in force). Judged: the definition;
+           1, 4, 16, 64 and 256 from it (the later ones only while that scale is in force; with the moments' own at most
+           64 pictures a run, the program's bound: a plan over it is refused before any run). Judged: the definition;
            one vblank before a change the window equals the run that has the old scale throughout; from 16 vblanks after
            it, the run that has the new scale throughout, but for the pixels the game has not drawn again (kept_or_wrong:
            equal to the old scale's run, and unchanged in both runs since the change; a still picture during a load keeps
@@ -65,7 +66,9 @@ PASS_RE = re.compile(r"^pc_game: pass (\d+) ram=([0-9a-f]{16}) scale=(\d)$", re.
 MOMENT_RE = re.compile(r"^pc_game: dumped moment (\S+) .*: pass=(\d+) cd=\d+ since=\d+ vblank=(\d+) ", re.M)
 SHOWN_RE = re.compile(r"^pc_game: dumped the window of vblank (\d+) \((\d+)x(\d+), scale (\d)\) to ", re.M)
 SCALE_RE = re.compile(r"^pc_game: scale .*$", re.M)
-OFFSETS = (-1, 0, 1, 2, 3, 4, 8, 16, 64, 256)   # the vblanks around a change the `shown` part writes the window at
+OFFSETS = (-1, 0, 1, 4, 16, 64, 256)    # the vblanks around a change the `shown` part writes the window at
+MAX_DUMPS = 64                          # the pictures one run of pc_game writes (PC_FRONTEND_MAX_DUMPS; tests/test_scale_play.py
+                                        # reads the header and holds the two together)
 SETTLED = 16                            # ... and the one from which the window must equal the run with the new scale throughout,
                                         # but for what the game has not drawn again (kept_or_wrong)
 WINDOW = 4                              # the `shown` part's window: this many times the original size
@@ -167,6 +170,14 @@ def kept_or_wrong(got, new, old, new0, old0):
             else:
                 wrong += 1
     return kept, wrong
+
+
+def check_dumps(label, dumps):
+    """The `shown` part's plan of pictures for one run: pc_game writes at most MAX_DUMPS and refuses the run otherwise, so a plan
+    over it is named here, before the group's runs, with the way out."""
+    if len(dumps) > MAX_DUMPS:
+        raise Problem(f"{label}: the plan asks one run for {len(dumps)} pictures of the window, pc_game writes at most {MAX_DUMPS}: "
+                      "fewer --changes, or fewer moments in the group")
 
 
 def write_png(path, w, h, rgb):
@@ -284,6 +295,33 @@ def judge_definition(ref, run):
     return problems, report
 
 
+def judge_pictures(label, names, modes, pictures):
+    """The pictures at the original size, {(mode, name): (w, h, RGB bytes) or None} with the original renderer's under "off": each
+    is there, each has the size of off's, and the Vulkan runs' (`modes`, the first at the lowest scale) are equal to each other.
+    How far they lie from off's is only reported: two renderers may differ inside the tolerance vk_shadow.py holds."""
+    problems, report = [], []
+    for name in names:
+        ref, first = pictures.get(("off", name)), pictures.get((modes[0], name))
+        if ref is None:
+            problems.append(f"{label} off: no picture of {name}: nothing to hold the others against")
+        for mode in modes:
+            pic = pictures.get((mode, name))
+            if pic is None:
+                problems.append(f"{label} {mode}: no picture of {name}")
+                continue
+            if ref is not None and pic[:2] != ref[:2]:
+                problems.append(f"{label} {mode}: the picture of {name} is {pic[0]}x{pic[1]}, off's is {ref[0]}x{ref[1]}")
+            if first is not None and pic != first:
+                n, _ = vs.differing_pixels(first[2], pic[2]) if first[:2] == pic[:2] else (-1, 0)
+                problems.append(f"{label} {mode}: the picture of {name} at the original size differs from {modes[0]}'s in "
+                                + (f"{n} pixels" if n >= 0 else "its size"))
+        if ref is not None and first is not None and ref[:2] == first[:2]:
+            n, worst = vs.differing_pixels(ref[2], first[2])
+            report.append(f"picture {name}: {ref[0]}x{ref[1]}, equal among the Vulkan runs checked above; they differ from off in {n} pixels"
+                          + (f" (largest channel difference {worst} of 255)" if n else ""))
+    return problems, report
+
+
 def probe(a, program, out, label, moments, presses, card_opts):
     """vk_shadow's probe; returns (last pass, {moment name: vblank}, last vblank)."""
     end, msg = vs.probe(a, program, out / label, label, moments, presses, card_opts)
@@ -338,19 +376,10 @@ def part_chains(a, program, out, label, moments, presses, card_opts, rng):
         for m in moments:
             pictures[(mode, m["name"])] = run.picture(m["name"])
     for m in moments:
-        ref = off.picture(m["name"])
-        first = pictures.get((runs[0][0], m["name"]))
-        for mode, _, _ in runs:
-            pic = pictures.get((mode, m["name"]))
-            if pic is None:
-                problems.append(f"{label} {mode}: no picture of {m['name']}")
-            elif first is not None and pic != first:
-                n, worst = vs.differing_pixels(first[2], pic[2]) if first[:2] == pic[:2] else (-1, 0)
-                problems.append(f"{label} {mode}: the picture of {m['name']} at the original size differs from {runs[0][0]}'s in {n} pixels")
-        if ref and first and ref[:2] == first[:2]:
-            n, worst = vs.differing_pixels(ref[2], first[2])
-            report.append(f"picture {m['name']}: {ref[0]}x{ref[1]}, equal among the Vulkan runs checked above; they differ from off in {n} pixels"
-                          + (f" (largest channel difference {worst} of 255)" if n else ""))
+        pictures[("off", m["name"])] = off.picture(m["name"])
+    got, lines = judge_pictures(label, [m["name"] for m in moments], [mode for mode, _, _ in runs], pictures)
+    problems += got
+    report += lines
     return problems, report
 
 
@@ -393,6 +422,7 @@ def part_shown(a, program, out, label, moments, presses, card_opts, rng):
     if any(SETTLED not in ks for ks in offsets):
         raise Problem(f"{label}: a change of the plan has no {SETTLED} vblanks to itself")
     dumps = sorted({v + k for (v, _), ks in zip(plan, offsets) for k in ks} | set(at.values()))
+    check_dumps(label, dumps)
     report.append(f"probe   {label}: last moment at pass {end}, vblank {last}; changes: " + " ".join(f"{v}:{s}" for v, s in plan))
     common = (moments, presses, card_opts, frames)
     off = Run(a, program, out, label, "shown-off", [], *common)
@@ -540,7 +570,8 @@ def main(argv=None):
             changes += a.changes if part in ("chains", "shown") else len(a.seeds)
     for p in problems:
         print(f"FAIL    {p}")
-    summary = (f"parts {' '.join(parts)}, {len(moments)} moments in {len(plan)} groups, scales {' '.join(map(str, a.scales))}, "
+    ran = "; ".join(f"{part} at scales {' '.join(map(str, (1, WINDOW) if part == 'shown' else a.scales))}" for part in parts)
+    summary = (f"{ran}, {len(moments)} moments in {len(plan)} groups, "
                f"{changes} changes of scale while running")
     if problems:
         print(f"pc-vk-scaleplay: FAIL {summary}: {len(problems)} problems")

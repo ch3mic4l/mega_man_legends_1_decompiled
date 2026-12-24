@@ -323,7 +323,7 @@ void pc_skip_start(const PcSkipHost *host) {
 }
 
 PcSkipState pc_skip_state(void) {
-    PcSkipState state = {PC_SKIP_HIDDEN, 0.0f};
+    PcSkipState state = {PC_SKIP_HIDDEN, 0.0f, 0};
 
     if (s.phase == PROMPT) {
         state.show = PC_SKIP_SHOWN;
@@ -331,6 +331,7 @@ PcSkipState pc_skip_state(void) {
     } else if (s.phase == OWN || s.phase == FAST) {
         state.show = PC_SKIP_SKIPPING;
         state.progress = 1.0f;
+        state.unseen = s.phase == FAST;
     }
     return state;
 }

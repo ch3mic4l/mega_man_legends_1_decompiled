@@ -18,6 +18,7 @@
 #ifdef MML_VK
 
 #include "gpu_vk.h"
+#include "../gpu_soft.h"
 
 #include "vk_device.h"
 #include "gpu_vk_share.h"
@@ -735,6 +736,16 @@ static int sprite_quad(const Vtx v[4]) {
     return 1;
 }
 
+/* Share R14 with the software GPU, including shadow draws. Only the sum is optional. */
+static void add_offset(Vtx *v) {
+    v->x += g.off_x;
+    v->y += g.off_y;
+    if (gpu_soft_offset_wrap()) {
+        v->x = sext11((u32)v->x);
+        v->y = sext11((u32)v->y);
+    }
+}
+
 /* 20h..3Fh, as gpu_soft.c's exec_polygon reads it */
 static void exec_polygon(const u32 *w) {
     u32 c = w[0] >> 24;
@@ -777,11 +788,10 @@ static void exec_polygon(const u32 *w) {
         }
     }
     big = tri_too_big(&v[0], &v[1], &v[2]) || (quad && tri_too_big(&v[1], &v[2], &v[3]));
-    for (i = 0; i < nv; i++) {      /* R14: the sum with the drawing offset wraps to 11 signed bits */
+    for (i = 0; i < nv; i++) {      /* R14: the sum with the drawing offset wraps to 11 signed bits (add_offset: unless Fix flicker says no) */
         s32 x = v[i].x + g.off_x, y = v[i].y + g.off_y;
 
-        v[i].x = sext11((u32)x);
-        v[i].y = sext11((u32)y);
+        add_offset(&v[i]);
         if (have_exact && (v[i].x != x || v[i].y != y)) {
             have_exact = 0;     /* a corner that wrapped: the whole polygon stays whole-pixel */
             g.stats.exact_wrapped++;
@@ -1069,10 +1079,8 @@ static void exec_line(const u32 *w, u32 count) {
         } else {
             Vtx a = prev, b = next;
 
-            a.x = sext11((u32)(a.x + g.off_x));
-            a.y = sext11((u32)(a.y + g.off_y));
-            b.x = sext11((u32)(b.x + g.off_x));
-            b.y = sext11((u32)(b.y + g.off_y));
+            add_offset(&a);
+            add_offset(&b);
             vk_line_segment(a, b, mode);
         }
         prev = next;
@@ -2038,6 +2046,10 @@ int gpu_vk_on(const VkDev *dev) {
     return g.ready && !g.failed && g.dev.device == dev->device;
 }
 
+int gpu_vk_borrows(const VkDev *dev) {
+    return g.borrowed && g.dev.device == dev->device;
+}
+
 int gpu_vk_running(void) {
     return g.ready && !g.failed;
 }
@@ -2050,6 +2062,7 @@ int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made) {
     if (!g.ready || g.failed) {
         return 0;
     }
+    batch_emit();       /* first: what still waits is drawn into the image, which changes its layout */
     if (g.layouts[0] != SAMPLE && transfer_begin()) {   /* the presenter samples it; the next use here takes it back from there */
         prepare_images(SAMPLE, 0, 0, 0);
     }

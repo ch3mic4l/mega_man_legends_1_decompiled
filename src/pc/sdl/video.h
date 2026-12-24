@@ -60,6 +60,10 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
  * empty list draws nothing. pc_video_last stays the game's picture alone. */
 void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay);
 
+/* While on, a present neither waits for its deadline nor counts against the 60 Hz schedule, which starts anew when this goes off, and a
+ * present less than a 30th of a second after the last one shows nothing (0 all the same). For Skip cutscene (features/skip/). */
+void pc_video_set_unpaced(PcVideo *v, int on);
+
 /* --- the Vulkan presenter and the game's own picture (docs/design-2.0/scale-play.md) --- */
 
 /* Before the window opens: 1 asks for the Vulkan presenter, as the developer switch MML_VK_PRESENT does. The game asks when
@@ -86,10 +90,6 @@ void pc_video_scale_keys(void (*step)(int delta));
  * present; NULL when nothing was kept (no Vulkan presenter, or nothing shown yet). */
 void pc_video_keep_shown(int on);
 const u8 *pc_video_shown(PcVideo *v, u32 *w, u32 *h);
-
-/* While on, a present neither waits for its deadline nor counts against the 60 Hz schedule, which starts anew when this goes off, and a
- * present less than a 30th of a second after the last one shows nothing (0 all the same). For Skip cutscene (features/skip/). */
-void pc_video_set_unpaced(PcVideo *v, int on);
 
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */

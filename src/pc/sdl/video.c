@@ -458,6 +458,20 @@ void pc_video_set_overlay(PcVideo *v, const PcOverlay *overlay) {
     v->overlay = overlay;
 }
 
+void pc_video_set_unpaced(PcVideo *v, int on) {
+    if (!on == !v->unpaced) {
+        return;
+    }
+    v->unpaced = on;
+    if (on) {
+        v->pace_kept = v->pace;
+        v->pace = 0;
+    } else {
+        v->pace = v->pace_kept;
+        v->next_ns = SDL_GetTicksNS();
+    }
+}
+
 void pc_video_prefer_vulkan(int on) {
     pc_video_vk_prefer(on);
 }
@@ -483,20 +497,6 @@ void pc_video_keep_shown(int on) {
 
 const u8 *pc_video_shown(PcVideo *v, u32 *w, u32 *h) {
     return v->vk != NULL ? pc_video_vk_shown(v->vk, w, h) : NULL;
-}
-
-void pc_video_set_unpaced(PcVideo *v, int on) {
-    if (!on == !v->unpaced) {
-        return;
-    }
-    v->unpaced = on;
-    if (on) {
-        v->pace_kept = v->pace;
-        v->pace = 0;
-    } else {
-        v->pace = v->pace_kept;
-        v->next_ns = SDL_GetTicksNS();
-    }
 }
 
 void pc_video_measure(PcVideo *v) {

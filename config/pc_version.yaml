@@ -4,7 +4,7 @@
 # A task that finishes a feature adds one row to `features`: `text` is what a player reads (plain English, no brand names, at most 300
 # characters); `option` is its key in src/pc/features/options/option_table.c, for a feature with an option. tests/test_version20.py fails
 # when a built option has no row here. A new test archive gets a new `version`.
-version: 2.0-test1
+version: 2.0-test2
 features:
   - text: Its own memory cards. The first start copies your 1.0 card and marks the copied saves as imported; your 1.0 saves are never changed.
   - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
@@ -15,13 +15,14 @@ features:
   - option: game.play_timer
     text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
   - option: game.skip_cutscenes
-    text: Turn on Skip cutscenes, then press Start in a cutscene and hold OK for three seconds. The prompt is not drawn yet.
+    text: Turn on Skip cutscenes, then press Start in a cutscene and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.
   - option: game.mash_text
     text: Turn on Mash through text to finish or advance text with any of the four face buttons.
   - option: graphics.upscaler
-    text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges.
+    text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges, and shows only where the window is larger than the drawn picture.
   - option: graphics.steady_models
     text: Steady models, off unless you turn it on. With the new renderer at 2x or more, the corners of 3D models no longer snap to whole pixels of the original picture, so edges and textures stop shaking as the camera moves.
+  - text: A new renderer that draws on the graphics card, off unless you start the game with --play --renderer vulkan. Add --scale 4 and the 3D scene is drawn at four times the size (1 to 8 work). If it cannot start, the game uses the original renderer.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: The game's own Options screen has new pages for the 2.0 settings. L2 and R2 turn the pages, on the title and in the START menu.
@@ -41,6 +42,12 @@ features:
     text: Adjust right stick speed in 2.0.
   - option: controls.invert_stick
     text: Reverse vertical aim on the right stick in 2.0.
+  - option: controls.crosshair_color
+    text: Choose the ink color. The outline stays black.
+  - option: controls.crosshair_size
+    text: Change the size of the crosshair.
+  - option: controls.crosshair_opacity
+    text: Set the opacity of both the cross and its outline in percent.
   - option: game.run_and_shoot
     text: Turn on Run and shoot to keep moving while firing the buster with either control scheme.
   - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.
