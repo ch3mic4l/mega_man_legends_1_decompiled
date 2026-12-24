@@ -278,7 +278,7 @@ One job for all cases of a revision: one GPU job runs at a time, at home only, a
 The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.
 A pass needs the last line `card-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer, and no run was started that nobody judged.
 A window there is limited by the hidden screen, not by the card: Xvfb takes every finished picture through its socket (29 ms at 1280x960, 7.5 ms at 640x480, both drawn at scale 4; MJS 261224-024440-bcac9c). Its speed says nothing about a player's desktop.
-The window tests (`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py`, with `MML_VK_TEST=1`) run there too, with `card_run.py --window-manager`: resize, full screen, lost device and lost surface on the card.
+The window tests (`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py`, with `MML_VK_TEST=1`) run there too, with `card_run.py --window-manager`: resize, full screen, lost device and lost surface on the card (62 s and 628 s, RTX 5080). The `memory` case is skipped there: it needs the CPU driver's one memory type.
 
 Seconds of each long command, once on each driver, builds not counted (m7-gpujobs20a). The CPU driver ran on chris-compiler with 8 CPUs except where noted.
 
@@ -286,7 +286,7 @@ Seconds of each long command, once on each driver, builds not counted (m7-gpujob
 | --- | --- | --- | --- |
 | `scale_play.py --part chains` | 1,568 | 403 (RTX 2080) | card |
 | `scale_play.py --part twins` | 1,089 | 426 (RTX 2080) | card |
-| `scale_play.py --part shown` | 2,258 | over 2,400, stopped (RTX 2080) | CPU driver: a window at scale 4 waits for Xvfb |
+| `scale_play.py --part shown` | 2,258 | 1,704 with its three groups side by side (1,243, 1,357 and 1,704; RTX 5080) | CPU driver: a window at scale 4 waits for Xvfb |
 | `fsr_play.py shop` | 322 | 510 (RTX 5080) | CPU driver: a window waits for Xvfb |
 | `steady_check.py --part path` (branch `steady-models`, not merged; it failed alike on both: its town camera did not turn) | 1,026 | 320 (RTX 2080) | card |
 | `skip_compare.py --renderer vulkan`, 4 scenes | 523 (farm) | 273 (RTX 5080) | card |
