@@ -137,9 +137,9 @@ def lines_of(text):
 
 def test_every_help_text_fits_its_two_lines():
     """The window has two lines and draw_help leaves out what is past them: the last word of Smooth edges' text was once lost."""
-    texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c") for t in
-             re.findall(r'(?:\.help = |, |[?:] |return )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
-    assert len(texts) >= 14 and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
+    texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c", "render_scale.c") for t in
+             re.findall(r'(?:\.help = |, |[?:] |return |trouble = )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
+    assert len(texts) >= 21 and any(t.startswith("The graphics device stopped") for t in texts) and any("graphics memory" in t for t in texts) and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
     assert [t for t in texts if len(lines_of(t)) > 2] == [UPSCALER]
     assert len(lines_of("Draws the scene larger and shrinks it. Up to 4 times the original resolution.")) == 3     # what the game cut
 

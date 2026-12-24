@@ -10,12 +10,12 @@ import pytest
 
 from test_option_table import ROOT, names
 
-R, S = "graphics.renderer", "graphics.resolution"
+R, S, E = "graphics.renderer", "graphics.resolution", "graphics.smooth_edges"
 NEEDS, NOT_BUILT = "Needs the High resolution renderer", "Not included in this build"
 NO_DEVICE = "This system has no supported graphics device"
 RESTART = "Takes effect when the game is started again."
 CRASHED = "It stopped the game at its last start. Choose it again to retry."
-STOPPED = "The graphics device stopped. Original is used until the next start."
+STOPPED = "The graphics device stopped. Original is used until a restart."
 HIGH = ("set", f"{R}=high")
 SCALES = {"original": 1, "2x": 2, "3x": 3, "4x": 4, "6x": 6, "8x": 8}
 
@@ -94,6 +94,34 @@ def test_too_little_memory_says_so(run):
     assert run.errors.count("does not fit") == 1
     got = run(*HIGH, "set", f"{S}=display", "start", "-", "window", 2560, 1920, *["window", 2560, 1920] * 5, "get", S, ROOM="3")
     assert got[1:] == [more.replace("5/5", "6/6")] and run.errors.count("does not fit") == 1     # asked once, not at every frame
+
+
+def test_the_scale_that_fits_chosen_after_one_that_did_not(run):
+    """It is in force already, so nothing changes but what was asked for: the row stops talking of memory, and Smooth edges goes by the new choice."""
+    short = (*HIGH, "set", f"{S}=8x", "set", f"{E}=on", "start", "-", "pass", 2, "get", S, "get", E, "shrink", "set", f"{S}=4x", "pass", 2, "scale", "get", S, "get", E, "shrink")
+    limit, offer = "Only up to 4 times the original resolution", "Draws the scene larger and shrinks it. Up to 4 times the size."
+    assert run(*short, ROOM="4")[1:] == [f"{S} 5/5 - | Not enough graphics memory for 8x. Now 4x.", f"{E} 0/1 - | {limit}", "shrink 1",
+                                         "scale 4 4", f"{S} 3/3 - | ", f"{E} 1/1 - | {offer}", "shrink 1"]
+
+
+def test_smooth_edges_goes_with_the_scale_and_the_renderer(run):
+    show = ("pass", 1, "scale", "shrink")
+    assert run(*HIGH, "set", f"{S}=2x", "start", "-", *show, "set", f"{E}=on", *show, "set", f"{S}=6x", *show, "set", f"{S}=4x", *show,
+               "set", f"{E}=off", *show)[1:] == ["scale 2 2", "shrink 1", "scale 2 2", "shrink 2", "scale 6 6", "shrink 1", "scale 4 4", "shrink 2", "scale 4 4", "shrink 1"]
+    # Display across the limit and back; the device lost; the original renderer
+    assert run(*HIGH, "set", f"{S}=display", "set", f"{E}=on", "start", "-", "window", 640, 480, "shrink", "window", 1920, 1440, "scale", "shrink", "window", 960, 720,
+               "scale", "shrink", "lose", "pass", 1, "shrink", "get", E)[1:] == [
+        "shrink 2", "scale 6 6", "shrink 1", "scale 3 3", "shrink 2", "shrink 1", f"{E} 0/1 {NEEDS} | {NEEDS}"]
+    assert run("set", f"{E}=on", "start", "-", *show, "get", E) == ["scale 1 1", "shrink 1", f"{E} 0/1 {NEEDS} | {NEEDS}"] and run.errors == ""
+    # switched on when the scale already lacks memory: what Resolution says stays true
+    assert run(*HIGH, "set", f"{S}=4x", "start", "-", "pass", 1, "set", f"{E}=on", "pass", 1, "get", S, "shrink", ROOM="3")[1:] == [
+        f"{S} 3/3 - | Not enough graphics memory for 4x. Now 3x.", "shrink 1"] and run.errors.count("does not fit") == 1
+
+
+def test_the_smooth_edges_switch_says_when_it_does_nothing(run):
+    """The developers' switch with the renderer the settings choose: a line when that is the original one, none when it works."""
+    assert run("start", "-", "pass", 1, "shrink", args=["--smooth-edges"]) == ["shrink 1"] and run.errors == f"pc_game: no Smooth edges: {NEEDS}\n"
+    assert run(*HIGH, "start", "-", "pass", 1, "shrink", args=["--smooth-edges"]) == ["driver asked", "shrink 2"] and "no Smooth edges" not in run.errors
 
 
 def test_a_window_without_the_devices_picture_says_so(run):
@@ -185,15 +213,19 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
     for seed in range(60):
         rng, steps, want = random.Random(seed), [], []
         chosen, row, area, runs = rng.choice(["original", "high"]), rng.choice([*SCALES, "display"]), (640, 480), None
-        steps += ["set", f"{R}={chosen}", "set", f"{S}={row}", "start", "-"]
+        smooth = rng.random() < .5
+        steps += ["set", f"{R}={chosen}", "set", f"{S}={row}", "set", f"{E}={'on' if smooth else 'off'}", "start", "-"]
         runs = chosen == "high"
         for _ in range(40):
-            kind = rng.choice(["renderer", "row", "row", "window", "window", "lose"] if rng.random() < .1 else ["renderer", "row", "window"])
+            kind = rng.choice(["renderer", "row", "row", "window", "window", "lose"] if rng.random() < .1 else ["renderer", "row", "window", "smooth"])
             if kind == "renderer":
                 steps += ["set", f"{R}={rng.choice(['original', 'high'])}"]
             elif kind == "row":
                 row = rng.choice([*SCALES, "display"])
                 steps += ["set", f"{S}={row}"]
+            elif kind == "smooth":
+                smooth = not smooth
+                steps += ["set", f"{E}={'on' if smooth else 'off'}"]
             elif kind == "window":
                 area = (rng.randint(1, 3200), rng.randint(1, 2400))
                 steps += ["window", *area]
@@ -201,11 +233,11 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
                 lost += runs
                 runs = False
                 steps += ["lose"]
-            steps += ["window", *area, "pass", 1, "scale", "get", S]
+            steps += ["window", *area, "pass", 1, "scale", "shrink", "get", S]
             scale = SCALES.get(row) or fitting(*area)
-            want.append((scale if runs else 1, NEEDS if not runs else "-"))
+            want.append((scale if runs else 1, 2 if runs and smooth and scale <= 4 else 1, NEEDS if not runs else "-"))
         got = [line for line in run(*steps) if line != "driver asked"]
-        seen = [(int(a.split()[1]), re.match(r"\S+ \S+ (.*?) \|", b)[1]) for a, b in zip(got[::2], got[1::2], strict=True)]
+        seen = [(int(a.split()[1]), int(b.split()[1]), re.match(r"\S+ \S+ (.*?) \|", c)[1]) for a, b, c in zip(got[::3], got[1::3], got[2::3], strict=True)]
         assert seen == want, seed
     assert lost >= 5, "too few runs lose a device that was running"
 

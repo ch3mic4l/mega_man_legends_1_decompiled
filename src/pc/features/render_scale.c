@@ -167,7 +167,7 @@ void pc_render_scale_args(int *argc, char **argv) {
 /* asks the renderer for `scale`, with or without "Smooth edges", and says what came of it */
 static void apply(int scale, const char *when) {
     char why[256];
-    int now, was = pc_render_scale_now();
+    int now, was = pc_render_scale_now(), before = wanted;
 
     if (gpu_select_mode() == GPU_SELECT_SHADOW) {
         if (scale > 1) {
@@ -183,7 +183,9 @@ static void apply(int scale, const char *when) {
     told_small = 0;
     told_scale = now;
     if (now != scale) {
-        fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", scale, now, when);
+        if (now != was || scale != before || when[0] == '\0') {     /* told once, not again for a change of "Smooth edges" */
+            fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", scale, now, when);
+        }
     } else if (now != was || (scale > 1 && when[0] == '\0')) {
         fprintf(stderr, "pc_game: scale %d%s\n", scale, when);
     }
@@ -205,10 +207,11 @@ void pc_render_scale_frame(u32 vblank) {
             scale = plan[i].scale;
         }
     }
-    if (scale == 0 && smooth) {     /* the other half of the same picture: made again at the scale in force */
-        scale = pc_render_scale_now();
+    if (scale == 0 && smooth) {     /* the other half of the same picture: made again at the scale asked for, which the row still shows */
+        scale = wanted;
     }
-    if (scale != 0 && (scale != pc_render_scale_now() || smooth) && gpu_select_mode() != GPU_SELECT_SOFT) {
+    /* `wanted` too: after one that did not fit, the player may choose the very scale that is in force instead of it */
+    if (scale != 0 && (scale != pc_render_scale_now() || scale != wanted || smooth) && gpu_select_mode() != GPU_SELECT_SOFT) {
         snprintf(when, sizeof(when), " from vblank %u", (unsigned)vblank);
         apply(scale, when);
     }

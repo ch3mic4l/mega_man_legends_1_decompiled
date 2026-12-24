@@ -123,7 +123,7 @@ void pc_renderer_opt_pass(void) {
         (void)remove(marker);
     }
     if (vulkan_ran && trouble == NULL && pc_renderer_active() != PC_RENDERER_VULKAN) {
-        trouble = "The graphics device stopped. Original is used until the next start.";
+        trouble = "The graphics device stopped. Original is used until a restart.";
     }
 }
 

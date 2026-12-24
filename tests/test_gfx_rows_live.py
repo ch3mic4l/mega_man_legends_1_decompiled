@@ -120,6 +120,23 @@ def test_too_little_graphics_memory(game, tmp_path):
     assert "Not enough graphics memory for 8x. Now 3x." in said(m["eight"]) and saved(tmp_path)["graphics.resolution"] == "8x"
 
 
+def test_smooth_edges_beside_the_two_rows(game, tmp_path):
+    """The row under Resolution, chosen by the player: at once in play, off above 4x and back with 4x, gone with the device; and it needs its memory."""
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=2x")
+    run = go(game, tmp_path, f"{NEW_GAME}{WALK}{START_PAGE}Down Down Down .10 =off Right .20 =on Up Right Right Right .20 =six Left .20 =four S ?menu play~Return .30 =play "
+             "*lose .30 =lost")
+    m = run.marks
+    assert "pc_game: renderer=vulkan (" in run.errors
+    assert [(m[k]["scale"], m[k]["smooth"]) for k in ("off", "on", "six", "four", "play", "lost")] == [
+        ("2", "0/1"), ("2", "1/2"), ("6", "0/1"), ("4", "1/2"), ("4", "1/2"), ("1", "0/1")]
+    assert saved(tmp_path)["graphics.smooth_edges"] == "on"
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=2x", "graphics.smooth_edges=on")
+    run = go(game, tmp_path, f"*room:4 {TITLE_PAGE}Down Down Right Right .20 =four Left Left .20 =two S ?title .20")
+    assert [(run.marks[k]["scale"], run.marks[k]["smooth"]) for k in ("four", "two")] == [("4", "1/1"), ("2", "1/2")]
+    run = go(game, tmp_path, f"{TITLE_PAGE}Down Down Down .20 =row S ?title .20", "--renderer", "original")
+    assert run.marks["row"]["smooth"] == "0/1" and NEEDS in said(run.marks["row"])
+
+
 def test_the_device_is_lost_in_play(game, tmp_path):
     settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x")
     run = go(game, tmp_path, f"{NEW_GAME}{WALK}=on *lose .30 =lost +Up .30 - =walked {START_PAGE}Down .20 =row Down .10 =scale S ?menu play~Return .20 =end")

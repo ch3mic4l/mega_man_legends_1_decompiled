@@ -26,6 +26,7 @@
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
 #include "clock.h"
+#include "gpu_select.h"
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "mojislot.h"
@@ -202,11 +203,11 @@ static void say(const char *kind, const char *name) {
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x renderer=%d/%d resolution=%d/%d scale=%d flicker=%d fsr=%d window=%dx%d overlay=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u flicker=%d fsr=%d window=%dx%d overlay=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0),
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
-           pc_render_scale_now(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, overlay);
+           pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, overlay);
     fflush(stdout);
 }
 
@@ -454,9 +455,10 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     return result;
 }
 
-int __real_vkback_set_scale(u32 scale, char *why, size_t why_size);
-int __wrap_vkback_set_scale(u32 scale, char *why, size_t why_size) {
-    return __real_vkback_set_scale(scale < room ? scale : room, why, why_size);
+/* As the renderer does without room: first without the larger picture of "Smooth edges", then smaller. */
+int __real_vkback_set_picture(u32 scale, u32 shrink, char *why, size_t why_size);
+int __wrap_vkback_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
+    return __real_vkback_set_picture(scale < room ? scale : room, scale * shrink <= room ? shrink : 1, why, why_size);
 }
 
 /* The driver takes the program down (LIVE_CRASH), as a broken one does. */
