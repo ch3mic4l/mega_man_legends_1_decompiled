@@ -17,6 +17,7 @@
 #define BAR_W 60
 #define BAR_H 4
 #define NUMBER_W 18           /* room for "10" beside the bar */
+#define SCROLL_W 2            /* the bar beside a list longer than its window */
 
 static const PcOverlayColor bright = {255, 255, 255, 255}, dark = {128, 128, 128, 255}; /* the game's shades 0x80 and 0x40 */
 
@@ -244,7 +245,7 @@ static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, P
 void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons) {
     const PcOptionsWindow *list = &layout->list;
     const char *help = "";
-    int n = row_count(menu.page), step, top;
+    int n = row_count(menu.page), step, top, shown, first;
 
     if (menu.page == 0) {
         draw_place(o, &layout->heading, icons);
@@ -257,9 +258,19 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
     draw_place(o, &layout->heading, icons);
     step = n * 3 * LINE / 2 <= list->h ? 3 * LINE / 2 : LINE; /* the game's 18 pixels a line where they fit */
     top = list->y + (step - LINE) / 2;
-    for (int i = 0; i < n; i++) {
+    /* A page with more rows than lines shows as many as fit and moves on with the cursor: the first row stays at the top until the
+     * cursor goes past the last line. The bar in the window's right margin says which part of the page is on show. */
+    shown = n * step <= list->h ? n : list->h / step;
+    first = menu.cursor < shown ? 0 : menu.cursor - shown + 1;
+    if (shown < n) {
+        float h = (float)(list->h * shown) / (float)n, y = (float)list->y + (float)(list->h * first) / (float)n;
+
+        pc_overlay_box(o, at((float)(list->x + list->w + 1), y, SCROLL_W, h), SCROLL_W * PC_OVERLAY_GAME_PIXEL, h * PC_OVERLAY_GAME_PIXEL, 0.0f,
+                       bright);
+    }
+    for (int i = first; i < first + shown; i++) {
         PcOptionId id = (PcOptionId)row_at(menu.page, i);
-        float y = (float)(top + i * step);
+        float y = (float)(top + (i - first) * step);
         const char *whole = draw_value(o, list, y, id, icons), *said = help_of(id);
 
         text(o, (float)(list->x + LINE), y, pc_option_reason(id) != NULL ? dark : bright, pc_option_row(id)->label);
