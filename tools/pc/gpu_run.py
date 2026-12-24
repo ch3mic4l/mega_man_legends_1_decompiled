@@ -1,0 +1,410 @@
+#!/usr/bin/env python3
+"""A test command on the real graphics card, inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, "GPU jobs"; m7-gpujobs20a).
+
+    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager] [-- CMD ARG ...]
+
+It starts a hidden screen (Xvfb: a real X11 window and swapchain, so the shipped presenter is what runs),
+names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (game_run.run, skip_compare.py) is judged by the game's
+own lines: the device that draws AND the device that shows must be that card, from the start to the end. A fall back to the
+standard or original renderer, a CPU driver in either place, or a line that is missing or cannot be read fails that run, and one
+failed run fails the whole. Runs that ask for the original renderer are not judged and do not count. A program of this checkout's build/
+that was started with `--renderer vulkan` or `shadow` (or `--option graphics.renderer=high`) by anything else, so that nobody judged it, fails the whole too.
+
+`--window-manager` starts openbox on the hidden screen: full screen needs one (SDL asks it, and waits for its answer). The window tests
+(`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py` with MML_VK_TEST=1) then run their program there, each device it names checked.
+
+`--selftest` (needs pc_game, the disc and `vk_sdk.py swdriver`): one good run and two planted ones that must be refused: the window
+on llvmpipe, and a window without a Vulkan surface (the standard renderer).
+
+Last line `gpu-run: PASS|FAIL|NO RESULT ...`. Exit status: 0 pass, CMD's own when it failed, 1 a run was not on the card or none was judged,
+2 set-up, 75 the job was stopped (the user may switch the card off at any time): no result, neither good nor bad."""
+import argparse
+import contextlib
+import json
+import os
+import re
+import select
+import signal
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CARD, LEDGER, SCREEN, PLANT = "MML_CARD", "MML_CARD_LEDGER", "MML_CARD_SCREEN", "MML_CARD_PLANT"
+ICDS = ("/etc/vulkan/icd.d/nvidia_icd.json", "/usr/share/vulkan/icd.d/nvidia_icd.json")
+PLANTS = {"cpu-presenter": "shows on", "no-surface": "fell back"}   # and what the judge must say of each
+STOPPED = 75
+
+START_RE = re.compile(r"pc_game: renderer=(?:vulkan|original, shadowed by vulkan) \((.+)\)")
+WINDOW_RE = re.compile(r"pc_game: video=\S+ renderer=vulkan \((.+)\)")
+SDL_RE = re.compile(r"pc_game: video=\S+ renderer=(\S+) startup=\S+")
+AGAIN_RE = re.compile(r"pc_game: Vulkan: .+; started again on (.+)")
+END_RE = re.compile(r"gpu_select: renderer=(?:vulkan|shadow) \((.+)\) frames=(\d+) commands=(\d+) fallbacks=(\d+)")
+LEFT_RE = re.compile(r"Vulkan (?:cannot start|stopped)|using the (?:standard|original) renderer")
+PROGRAM_RE = re.compile(r"renderer=(?:vulkan|shadow|original) \((.+?)\)(?: startup=\S+| frames=\d.*)?")
+CPU_RE = re.compile(r"llvmpipe|lavapipe|swiftshader|softpipe", re.I)
+
+
+class CardError(Exception):
+    pass
+
+
+def asks_vulkan(args):
+    """1 when the game's arguments ask for the Vulkan renderer (alone or in shadow mode)."""
+    args = [str(a) for a in args]
+    return any(a == "--renderer" and re.match(r"vulkan$|shadow", b) or a == "--option" and b == "graphics.renderer=high"
+               for a, b in zip(args, args[1:]))
+
+
+def judge(text, args, card):
+    """The reasons why a run of the game with `args` and the log `text` is no run on `card`; [] when it is one, None when it asked for
+    no Vulkan and shows none. `card` comes from nvidia-smi, never from the log."""
+    window = "--window" in [str(a) for a in args]
+    lines = [line.rstrip() for line in text.splitlines()]
+    if not asks_vulkan(args) and not any("vulkan" in line.lower() for line in lines if "renderer=" in line or "Vulkan" in line):
+        return None
+    problems, starts, windows, ends, other = [], [], [], [], []
+    for line in lines:
+        for regex, to in ((START_RE, starts), (WINDOW_RE, windows), (END_RE, ends), (AGAIN_RE, other)):
+            m = regex.fullmatch(line)
+            if m:
+                to.append(m)        # its device is compared with the card below
+                break
+        else:
+            if CPU_RE.search(line):
+                problems.append(f"a CPU driver is named: {line[:120]}")
+            if SDL_RE.fullmatch(line):
+                problems.append(f"the window is not shown through Vulkan: {line}")
+            elif re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line):
+                problems.append(f"a renderer line that cannot be read: {line[:120]}")
+        if LEFT_RE.search(line):
+            problems.append(f"fell back: {line[:200]}")
+    for what, found, want in (("start of the drawing", starts, 1), ("window's", windows, int(window)), ("end of the drawing", ends, 1)):
+        if len(found) != want:
+            problems.append(f"{len(found)} lines of the {what} device, not {want}")
+    for what, found in (("draws on", starts), ("shows on", windows), ("started again on", other), ("ended drawing on", ends)):
+        problems += [f"{what} {m[1]}, not {card}" for m in found if m[1] != card]
+    for m in ends:
+        if int(m[2]) == 0 or int(m[3]) == 0:
+            problems.append("no frame was drawn")
+        if m[4] != "0":
+            problems.append(f"{m[4]} falls back to the original renderer")
+    return problems
+
+
+def note(what, problems, env=os.environ, game=False):
+    """One line of the ledger gpu_run.py's verdict is made from; `game`: a run of the game, which Starts counts too."""
+    with open(env[LEDGER], "a") as f:
+        f.write(json.dumps({"run": what, "problems": problems, "game": game}) + "\n")
+
+
+def check_run(text, args, what, env=os.environ):
+    """For a tool that has just run the game: None when all is well (or this is no card run), else the reason the run does not count."""
+    if CARD not in env:
+        if env.get("MJS_GPU") == "1" and asks_vulkan(args):
+            return "a run on the Vulkan renderer in a --gpu job outside tools/pc/gpu_run.py: nothing checks its devices"
+        return None
+    problems = judge(text, args, env[CARD])
+    if problems is None:
+        return None
+    note(what, problems, env, game=True)
+    return "not on the card: " + "; ".join(problems) if problems else None
+
+
+def check_device(name, what, env=os.environ):
+    """The same for a program without a window that names its one device."""
+    if CARD in env:
+        problems = [] if name == env[CARD] else [f"draws on {name}, not {env[CARD]}"]
+        note(what, problems, env)
+        if problems:
+            raise CardError("not on the card: " + problems[0])
+
+
+def check_program(stderr, what, env=os.environ):
+    """The same for a test program with the game's window code: every device its lines name. A program that names none must say that it
+    shows with the standard renderer (its test wanted that)."""
+    if CARD not in env:
+        return
+    lines = [line.rstrip().split("renderer=", 1)[1] for line in stderr.splitlines() if "renderer=" in line]
+    found = [PROGRAM_RE.fullmatch("renderer=" + line) for line in lines if not re.match(r"(?:software|original) (?!\()", line)]
+    found += [m for m in map(AGAIN_RE.fullmatch, map(str.rstrip, stderr.splitlines())) if m]
+    if None in found or not lines:
+        note(what, ["its lines name no device that can be read"], env)
+        raise CardError(f"{what}: no device that can be read: {lines[:3]}")
+    for name in dict.fromkeys(m[1] for m in found):
+        check_device(name, what, env)
+
+
+def program_screen(env=os.environ):
+    """The video driver such a program takes: none that shows anything, or in a card run the hidden screen."""
+    return {"SDL_VIDEO_DRIVER": "x11", "DISPLAY": env[SCREEN]} if CARD in env else {"SDL_VIDEO_DRIVER": "offscreen"}
+
+
+def child_env(env, args):
+    """The environment of a run of the game: unchanged outside a card run; in one, a window goes to the hidden screen, whatever video
+    driver the tool chose for a machine without one."""
+    if CARD not in env or "--window" not in [str(a) for a in args]:
+        return env
+    env = {k: v for k, v in env.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER", "SDL_VIDEO_DRIVER")}
+    env.update(SDL_VIDEO_DRIVER="x11", DISPLAY=env[SCREEN])
+    if env.get(PLANT) == "no-surface":
+        env["SDL_VIDEO_DRIVER"] = "dummy"       # SDL has no Vulkan there; "offscreen" with NVIDIA's driver alone does not end
+    elif env.get(PLANT) == "cpu-presenter":     # both drivers at once crash NVIDIA's on "offscreen", so the CPU driver is alone here
+        env["VK_DRIVER_FILES"] = env["VK_ICD_FILENAMES"] = env["MML_CARD_CPU_ICD"]
+    return env
+
+
+def query(field):
+    p = subprocess.run(["nvidia-smi", f"--query-gpu={field}", "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=30)
+    rows = [r.strip() for r in p.stdout.splitlines()]
+    if p.returncode != 0 or len(rows) != 1 or not rows[0]:
+        raise CardError(f"nvidia-smi {field}: exit {p.returncode}, {len(rows)} answers: {(p.stderr or p.stdout).strip()[:200]}")
+    return rows[0]
+
+
+@contextlib.contextmanager
+def hidden_screen(folder):
+    """Xvfb, a screen in memory; yields (its display's name, the process). The number is the first free one Xvfb finds itself."""
+    read, write = os.pipe()
+    with open(folder / "screen.log", "wb") as log:
+        try:
+            proc = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", "3840x2160x24", "-nolisten", "tcp"], stdout=log,
+                                    stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, pass_fds=(write,))
+        except OSError:
+            os.close(read)
+            raise
+        finally:
+            os.close(write)
+    try:
+        said, end = b"", time.monotonic() + 20
+        while not said.endswith(b"\n"):
+            ready = select.select([read], [], [], max(0, end - time.monotonic()))[0]
+            got = os.read(read, 64) if ready else b""
+            if not got:             # it ended, or said nothing in time
+                raise CardError("no hidden screen: " + (folder / "screen.log").read_text(errors="replace")[-600:])
+            said += got
+        if not re.fullmatch(rb"\d+\n", said):
+            raise CardError(f"the hidden screen's number cannot be read: {said!r}")
+        yield f":{int(said)}", proc
+    finally:
+        os.close(read)
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+@contextlib.contextmanager
+def window_manager(folder, screen):
+    """openbox on the hidden screen; yields its process once it manages windows (it runs the start-up command then)."""
+    up = folder / "managed"
+    with open(folder / "manager.log", "wb") as log:
+        proc = subprocess.Popen(["openbox", "--sm-disable", "--startup", f"touch {up}"], stdout=log, stderr=subprocess.STDOUT,
+                                stdin=subprocess.DEVNULL, env={**os.environ, "DISPLAY": screen})
+    try:
+        end = time.monotonic() + 20
+        while not up.exists():
+            if proc.poll() is not None or time.monotonic() > end:
+                raise CardError("no window manager: " + (folder / "manager.log").read_text(errors="replace")[-600:])
+            time.sleep(0.05)
+        yield proc
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+
+
+class Memory(threading.Thread):
+    """The card's memory in use, every two seconds (all programs on it: information, not a verdict)."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.stop, self.seen, self.failed = threading.Event(), [], 0
+
+    def run(self):
+        while True:
+            try:
+                self.seen.append(int(query("memory.used")))
+            except (CardError, ValueError, OSError, subprocess.SubprocessError):
+                self.failed += 1
+            if self.stop.wait(2):
+                return
+
+    def line(self):
+        seen = f"{self.seen[0]} MiB at the start, {max(self.seen)} at most" if self.seen else "not measured"
+        return seen + (f" ({self.failed} looks failed)" if self.failed else "")
+
+
+class Starts(threading.Thread):
+    """The programs of `build` that were started with the Vulkan renderer, looked for in /proc ten times a second: the judged runs are
+    known from the tools' own notes, so a run nobody noted is found only here. A run lasts seconds; one that ends within a tenth of a
+    second has drawn nothing. Two kinds are no run of ours: a process that names another gpu_run.py's ledger (that one counts it; one
+    that names none is everybody's), and the copy the game forks of itself to try the window (video.c, probe_video): same program, same
+    arguments as its parent."""
+
+    def __init__(self, ledger, build=ROOT / "build"):
+        super().__init__(daemon=True)
+        self.mark, self.build, self.stop, self.seen = f"{LEDGER}=".encode(), str(build.resolve()) + "/", threading.Event(), {}
+        self.ours = self.mark + os.fsencode(str(ledger))
+
+    def look(self):
+        for p in Path("/proc").glob("[0-9]*"):
+            try:
+                exe = os.readlink(p / "exe")
+                if not exe.startswith(self.build):
+                    continue
+                line = (p / "cmdline").read_bytes()
+                stat = (p / "stat").read_text().rsplit(")", 1)[1].split()
+                parent, began = Path("/proc", stat[1]), stat[19]
+                named = [e for e in (p / "environ").read_bytes().split(b"\0") if e.startswith(self.mark)]
+            except (OSError, IndexError):
+                continue        # it has ended, or is not ours
+            if named and self.ours not in named:
+                continue
+            try:
+                if os.readlink(parent / "exe") == exe and (parent / "cmdline").read_bytes() == line:
+                    continue
+            except OSError:
+                pass            # another user's, or gone: this one counts
+            args = line.decode(errors="replace").split("\0")
+            if asks_vulkan(args):
+                self.seen[p.name, began] = " ".join(args)
+
+    def run(self):
+        while not self.stop.wait(0.1):
+            self.look()
+
+
+def verdict(ledger, rc, started=()):
+    """(exit status, the last line) from CMD's exit status, the ledger and the runs Starts saw; a ledger that cannot be read is no pass."""
+    try:
+        rows = [json.loads(line) for line in Path(ledger).read_text().splitlines()]
+        bad = [r for r in rows if r["problems"]]
+        games = sum(bool(r["game"]) for r in rows)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return 1, f"gpu-run: FAIL the ledger of the runs cannot be read: {e}"
+    said = f"{len(rows)} runs judged, {len(bad)} not on the card"
+    if bad:
+        said += f" (the first: {bad[0]['run']}: {'; '.join(bad[0]['problems'])[:300]})"
+    if len(started) > games:
+        said += f"; {len(started)} runs on the Vulkan renderer were started and {games} judged, so {len(started) - games} may have been drawn anywhere"
+    if rc != 0:
+        return (rc if 0 < rc < 256 else 1), f"gpu-run: FAIL the command ended with status {rc}; {said}"
+    if bad or not rows or len(started) > games:
+        return 1, f"gpu-run: FAIL {said}"
+    return 0, f"gpu-run: PASS {said}"
+
+
+def selftest(env, folder):
+    """The good run and the planted ones; the problems found."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import game_run
+    p = subprocess.run([sys.executable, str(ROOT / "tools/pc/vk_sdk.py"), "swdriver"], capture_output=True, text=True)
+    if p.returncode != 0 or not p.stdout.strip():
+        raise CardError(f"--selftest: vk_sdk.py swdriver: exit {p.returncode}: {p.stderr.strip()[-200:]}")
+    env = {**env, "MML_CARD_CPU_ICD": p.stdout.strip().splitlines()[-1], LEDGER: str(folder / "selftest.ledger")}
+    args = ["--window", "--dump-shown", "--unpaced", "--renderer", "vulkan", "--scale", "2", "--no-audio", "--frames", "300",
+            *game_run.disc_args(game_run.DEFAULT_CUE, []), *game_run.card_args([], "card_selftest")]
+    problems, before = [], dict(os.environ)
+    out = ROOT / "build/pc/cardrun"
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        for plant, must in [(None, None), *PLANTS.items()]:
+            os.environ.clear()
+            os.environ.update(env if plant is None else {**env, PLANT: plant})
+            ok, msg = game_run.run(ROOT / "build/pc/pc_game", 60, out / f"selftest-{plant or 'good'}.log", args)
+            right = ok if plant is None else not ok and "not on the card" in msg and must in msg
+            print(f"gpu-run: selftest {plant or 'good run'}: {'as expected' if right else 'WRONG'}: {msg[:400]}", flush=True)
+            if not right:
+                print((out / f"selftest-{plant or 'good'}.log").read_text(errors="replace")[-1500:], flush=True)
+                problems.append(f"selftest {plant or 'good run'}")
+    finally:
+        os.environ.clear()
+        os.environ.update(before)
+    return problems
+
+
+class Stopped(Exception):
+    pass
+
+
+def stop(signum, _frame):
+    raise Stopped(signal.Signals(signum).name)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    split = argv.index("--") if "--" in argv else len(argv)
+    ap = argparse.ArgumentParser(description="Run a test command on the graphics card of a --gpu job and check that it was drawn and shown there.")
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--window-manager", action="store_true")
+    a = ap.parse_args(argv[:split])
+    command = argv[split + 1:]
+    if not command and not a.selftest:
+        ap.error("no command after --")
+    if os.environ.get("MJS_GPU") != "1":
+        print("gpu-run: error: only inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, \"GPU jobs\")", file=sys.stderr)
+        return 2
+    for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        signal.signal(s, stop)
+    proc = None
+    try:
+        with tempfile.TemporaryDirectory(prefix="card-") as tmp:
+            folder = Path(tmp)
+            card = query("name")
+            icd = [p for p in ICDS if Path(p).is_file()]
+            if len(icd) != 1:
+                raise CardError(f"{len(icd)} Vulkan driver files of the card, not 1")
+            (folder / "ledger").touch()
+            with hidden_screen(folder) as (screen, xvfb), \
+                    window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager:
+                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen up", flush=True)
+                env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, "XDG_RUNTIME_DIR": tmp,
+                       "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
+                env.pop("MML_VK_DEVICE", None)      # the driver file names the card already; a step pinned to the CPU driver must still start
+                wrong = selftest(env, folder) if a.selftest else []
+                if wrong:
+                    print(f"gpu-run: FAIL {', '.join(wrong)}")
+                    return 1
+                if not command:
+                    print("gpu-run: PASS selftest")
+                    return 0
+                memory, starts, began = Memory(), Starts(folder / "ledger"), time.monotonic()
+                memory.start()
+                starts.start()
+                proc = subprocess.Popen(command, env=env)
+                rc = proc.wait()
+                for t in (memory, starts):
+                    t.stop.set()
+                    t.join(40)
+                print(f"gpu-run: {time.monotonic() - began:.0f} s, card memory {memory.line()}")
+                if xvfb.poll() is not None:
+                    print(f"gpu-run: FAIL the hidden screen ended (status {xvfb.returncode})")
+                    return 1
+                if manager is not None and manager.poll() is not None:
+                    print(f"gpu-run: FAIL the window manager ended (status {manager.returncode})")
+                    return 1
+                code, line = verdict(folder / "ledger", rc, list(starts.seen.values()))
+                print(line)
+                return code
+    except Stopped as e:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+        print(f"gpu-run: NO RESULT (stopped by {e}): neither a pass nor a failure", flush=True)
+        return STOPPED
+    except (CardError, OSError, subprocess.SubprocessError) as e:
+        print(f"gpu-run: error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

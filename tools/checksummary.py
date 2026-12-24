@@ -843,6 +843,23 @@ GATE_TIP_HEADER_RE = re.compile(r"gate: plan ([0-9a-f]{12}) task ([A-Za-z0-9][A-
 GATE_LINE_RE = re.compile(r"^gate: (?:plan |>>> |\d+/\d+ passed)|" + gateresult.STEP.pattern)
 
 
+# m7-stepnames20a: gate.py names an `--also` step by its whole command, and briefs ask for `--also 'make mergetests-range BASE=SHA'`
+# (about 40 of 705 real tip and final gates of 2026-12-17..24): a plain run of the target, its output cut at most (the job's
+# pipefail keeps the status). A step of this form that runs exactly its own name is an extra run, not a disguised check.
+ALSO_RUN_RE = re.compile(r"(?:MERGETESTS_CAP=\d+ )?make (?:check|pc-check|hygiene|mergetests-range BASE=([\w./-]+))"
+                         r"(?: 2>&1)?(?: \| (?:tail|cut) [\w -]+)*")
+
+
+def also_run(name, cmd, kind, names):
+    """True when step NAME running CMD is gate.py's `--also` run of check KIND: the command is the name itself (after the export
+    line gate.py puts before it for a side-merge range) in ALSO_RUN_RE's form, and the job's step NAMES hold gate.py's own step
+    of KIND, or (gate.py leaves its mergetests step out of a range without config/ or tests/) it names its BASE by sha."""
+    m = ALSO_RUN_RE.fullmatch(name)
+    if not m or re.sub(r"\Aexport MML_RANGE_INTEGRATION=[0-9a-f]{40}\n", "", cmd) != name:
+        return False
+    return kind in names or bool(re.fullmatch(r"[0-9a-f]{7,40}", m[1] or ""))
+
+
 def gate_red_steps(job, log, rev, header=None):
     """m7-gatesteps20a: (red steps, None) when finished MJS JOB with LOG is a one-job tip or final gate that tools/mjs/gate.py
     started for exactly REV and that is red only by steps of gateresult.ACCEPTED_RED; else (None, why). All of this holds then:
@@ -899,7 +916,20 @@ def gate_red_steps(job, log, rev, header=None):
     own = {"make check": re.escape(gate.MAKE_CHECK), "make pc-check": re.escape("make pc-check 2>&1 | tail -n 30"),
            "make hygiene": re.escape("make hygiene 2>&1 | tail -n 30"),
            "make mergetests-range": r"MERGETESTS_CAP=\d+ make mergetests-range BASE=[0-9a-f]{40} " + re.escape(gate.MERGETESTS_KEEP)}
-    other = [n for n, c in checks if n in own and not re.fullmatch(own[n], c)]
+    # m7-stepnames20a: a step is held to that command under every name check_name folds into one of the four (`check`,
+    # `make-check`, `Make Check`, `tools/pc_check.py`, ...: CHECK_ALIASES and the command forms), which are the names a record
+    # and the summary credit; check_name answers each key with the key itself. Two steps meaning one of them: refused as a
+    # check named twice. An honest `--also` run of one (also_run) is neither. (Other names are not folded here: an `--also` step's name is its whole command, and two lint runs of
+    # one tool would fold to one name in a real gate.)
+    try:
+        held = [(n, check_name(n), c) for n, c in checks]
+    except ValueError as e:
+        return None, f"MJS job {jid}'s step names cannot be read ({e})"
+    held = [(n, k, c) for n, k, c in held if k in own and (n == k or not also_run(n, c, k, names))]
+    if len({k for _n, k, _c in held}) != len(held):
+        return None, (f"MJS job {jid}'s command names a check twice (its steps "
+                      f"{', '.join(repr(n) for n, _k, _c in held)} mean {', '.join(sorted({k for _n, k, _c in held}))})")
+    other = [n for n, k, c in held if not re.fullmatch(own[k], c)]
     if other or any(gate.MOVES_RE.search(n + "\n" + c) for n, c in checks):
         return None, (f"MJS job {jid}'s command is not gate.py's: " + (f"its step(s) {', '.join(other)} do not run gate.py's "
                       "command of that name" if other else "a step moves the tree (git checkout/switch/reset/worktree)"))

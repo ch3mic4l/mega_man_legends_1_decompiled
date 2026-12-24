@@ -14,6 +14,9 @@
  *     --dump-shown          with --window: each `--dump-frame V FILE` writes the window as shown at vblank V (the picture
  *                           the player sees, overlay included, at the window's size) as a binary PPM instead of the PNG
  *                           and the pad is the press script's (--press, --press-file), not the window's keys
+ *     --unpaced             with --window --dump-shown (refused without them): the window does not wait for the next 1/60 s, so
+ *                           a test run takes as long as its drawing; the game's memory and sound follow virtual time
+ *                           and stay the same on every pass
  *     --trace-passes        one line on stdout at the top of every pass of the frame loop, `pc_game: pass P ram=HASH scale=N`:
  *                           a hash of the whole of the game's RAM, for runs that must not differ in what the game computes
  *                           (tools/pc/scale_play.py; any renderer)
@@ -69,5 +72,8 @@ void pc_render_scale_pass(u32 pass);
 
 /* 1 with --dump-shown */
 int pc_render_scale_dump_shown(void);
+
+/* 1 with --unpaced: the test window presents without waiting (video.h, `pace`). */
+int pc_render_scale_unpaced(void);
 
 #endif /* PC_FEATURES_RENDER_SCALE_H */

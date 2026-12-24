@@ -6,6 +6,7 @@
 #include "../src/pc/features/fsr1/fsr1.h"
 #include "../src/pc/features/fix_flicker/fix_flicker.h"
 #include "../src/pc/features/options/option_table.h"
+#include "../src/pc/features/precise/lookup.h"
 #include "../src/pc/gpu/gpu_select.h"
 #include "../src/pc/gpu/vk/vk_backend.h"
 #include "runtime.h"
@@ -36,6 +37,12 @@ u32 gpu_select_shrink(void) { return mode == GPU_SELECT_VULKAN ? shrink : 1; }
 void gpu_soft_set_offset_wrap(int on) { wrap = on; }
 
 const u16 *gpu_select_vram(void) { return NULL; }
+
+/* the developers' switches --frame-list and --precise (renderer_opt.c); none of these tests gives them */
+void gpu_select_framelist(int on, u32 every) { (void)on, (void)every; }
+int pc_precise_lookup_enable(int on) { return on ? -1 : 0; }
+void pc_precise_trace(u32 every) { (void)every; }
+void pc_precise_lookup_report(FILE *out) { (void)out; }
 
 void gpu_select_on_mode(GpuModeChanged changed) {
     mode_changed = changed;

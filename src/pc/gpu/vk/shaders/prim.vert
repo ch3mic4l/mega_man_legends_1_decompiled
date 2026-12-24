@@ -18,6 +18,8 @@ layout(location = 5) in ivec2 a_tri2;   /* its third */
 layout(location = 6) in uvec4 a_mode;   /* the second flag byte (prim.frag: MODE_*), three bytes of E2 */
 layout(location = 7) in ivec4 a_uv01;
 layout(location = 8) in ivec4 a_uv23;
+layout(location = 9) in vec4 a_exact;   /* the corner's exact place (gpu_vk_exact): x, y in VRAM pixels with their fraction, the
+                                         * view depth (for the depth picture, plan row P4: not read yet), and 1 when set, else 0 */
 
 layout(location = 0) out vec3 v_col;
 layout(location = 1) out vec2 v_uv;
@@ -30,7 +32,10 @@ layout(location = 7) flat out ivec4 v_uv01;
 layout(location = 8) flat out ivec4 v_uv23;
 
 void main() {
-    vec2 p = (vec2(a_pos) * pc.scale + 0.5) / (vec2(1024.0, 512.0) * pc.scale);
+    /* The exact place only in the pass at scale: the native pass (scale 1), which textures and reads use, keeps the whole pixel.
+     * A whole-pixel corner x and an exact corner at x.0 give the same position. */
+    vec2 at = a_exact.w != 0.0 && pc.scale != 1.0 ? a_exact.xy : vec2(a_pos);
+    vec2 p = (at * pc.scale + 0.5) / (vec2(1024.0, 512.0) * pc.scale);
 
     gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
     v_col = vec3(a_col.rgb);

@@ -8,6 +8,7 @@
 
 #include "common.h"
 #include "gpu_select.h"
+#include "precise/lookup.h"
 #include "smooth_edges.h"
 #include "vk/vk_backend.h"
 #include "options/option_table.h"
@@ -21,6 +22,11 @@ static const char *trouble;             /* why High resolution does not run thou
 static int vulkan_ran;
 static char marker[4096 + 32];          /* the file that says "a start with Vulkan is under way"; "" for none */
 static u32 settling;                    /* passes left until it goes */
+static int list_on;                     /* developers: --frame-list, the kept frame lists (gpu_select_framelist) */
+static u32 list_every;
+static int precise_on;                  /* developers: --precise, the lookup of the exact corners (precise/lookup.h) */
+static int precise_count;
+static u32 precise_trace;               /* developers: --precise-trace N */
 
 PcRenderer pc_renderer_option(void) {
     return (PcRenderer)(chosen >= 0 ? chosen : pc_option_stored(PC_OPT_RENDERER));
@@ -85,6 +91,24 @@ void pc_renderer_opt_chosen(void) {
 
 /* ---- the start -------------------------------------------------------------------------------------------------------------- */
 
+static void precise_report(void) {
+    pc_precise_lookup_report(stderr);
+}
+
+/* The developer switches that do not choose the renderer: they work with either one, so also where start() is not reached. */
+static void switches(void) {
+    gpu_select_framelist(list_on, list_every);
+    if (precise_on && pc_precise_lookup_enable(1) != 0) {
+        fprintf(stderr, "pc_game: --precise: no memory for the table of exact corners; every corner stays whole-pixel\n");
+    }
+    if (precise_trace != 0) {
+        pc_precise_trace(precise_trace);
+    }
+    if (precise_count || precise_trace != 0) {
+        atexit(precise_report);
+    }
+}
+
 static void start(void) {
     char why[256];
     GpuSelectMode mode = shadow_every != 0 ? GPU_SELECT_SHADOW : GPU_SELECT_VULKAN;
@@ -105,6 +129,7 @@ void pc_renderer_opt_start(const char *settings) {
     if (settings == NULL || snprintf(marker, sizeof(marker), "%s.renderer-start", settings) >= (int)sizeof(marker)) {
         marker[0] = '\0';
     }
+    switches();
     if (chosen < 0 && !wanted) {
         pc_renderer_opt_chosen();       /* Original again, written into the file by hand perhaps: that settles an earlier crash too */
         pc_smooth_edges_unused();
@@ -133,9 +158,48 @@ void pc_renderer_opt_args(int *argc, char **argv) {
     pc_option_set_check(PC_OPT_RENDERER, check);        /* here, before --list-options is read */
     pc_render_scale_args(argc, argv);
     for (in = 1; in < *argc; in++) {
-        const char *value;
+        const char *value = "";         /* a string always: the argv string after an option, or "" when there is none */
         unsigned long number;
 
+        if (strcmp(argv[in], "--frame-list") == 0) {
+            value = in + 1 < *argc ? argv[++in] : "";
+            seen = 1;
+            list_on = 1;
+            list_every = 0;
+            if (strcmp(value, "off") == 0) {
+                list_on = 0;
+            } else if (strcmp(value, "check") == 0) {
+                list_every = 1;
+            } else if (strncmp(value, "check:", 6) == 0 && (number = strtoul(strchr(value, ':') + 1, NULL, 10)) >= 1 && number <= 100000) {
+                list_every = (u32)number;       /* the number: the text after the colon of an argv string */
+            } else if (strcmp(value, "on") != 0) {
+                fprintf(stderr, "pc_game: --frame-list takes off, on or check[:N] (N from 1 to 100000), not \"%s\"\n", value);
+                exit(2);
+            }
+            continue;
+        }
+        if (strcmp(argv[in], "--precise") == 0) {
+            value = in + 1 < *argc ? argv[++in] : "";
+            seen = 1;
+            precise_count = strcmp(value, "count") == 0;
+            precise_on = precise_count || strcmp(value, "on") == 0;
+            if (!precise_on && strcmp(value, "off") != 0) {
+                fprintf(stderr, "pc_game: --precise takes off, on or count, not \"%s\"\n", value);
+                exit(2);
+            }
+            continue;
+        }
+        if (strcmp(argv[in], "--precise-trace") == 0) {
+            value = in + 1 < *argc ? argv[++in] : "";
+            seen = 1;
+            number = strtoul(value, NULL, 10);
+            if (value[0] < '0' || value[0] > '9' || number > 100000) {
+                fprintf(stderr, "pc_game: --precise-trace takes a count of passes from 0 to 100000 (0: off), not \"%s\"\n", value);
+                exit(2);
+            }
+            precise_trace = (u32)number;        /* a count from an argv string */
+            continue;
+        }
         if (strcmp(argv[in], "--renderer") != 0) {
             argv[out++] = argv[in];
             continue;

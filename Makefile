@@ -336,19 +336,27 @@ pc:
 # pc-vk-game (m7-vkpresent20a): the game with the Vulkan presenter compiled in; MML_VK_PRESENT=1 in its environment turns it on.
 # pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; VK_SWDRIVER=1 as above).
 # pc-vk-select-test (m7-vksink20a): the sink switch (src/pc/gpu/gpu_select.c) and the Renderer option on synthetic input, every mode on a
-# Vulkan driver (VK_SWDRIVER=1 as above). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
+# Vulkan driver (VK_SWDRIVER=1 as above), the kept frame lists (m7-framelist20a: tests/test_pc_framelist.py) and the lookup of the exact corners (m7-precise20a: tests/test_pc_precise.py). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
 # (tools/pc/vk_shadow.py; needs the disc; VK_SHADOW_ARGS: its arguments).
+# pc-vk-steady-test (m7-steady20a): "Steady models" on synthetic input (tests/pc_steady.c: recorded polygons at their exact corners in the
+# picture at scale, checked pixel by pixel; the native picture and everything 2D unchanged; VK_SWDRIVER=1 as above). The game's runs:
+# tools/pc/steady_check.py (needs the disc).
 # pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
 # each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
 # above; GFXROWS_ARGS: more arguments for pytest).
-.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges
+.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
+pc-vk-steady-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_steady.py
 pc-vk-scaleplay-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py tests/test_renderall.py
 pc-vk-scaleplay-layer:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -373,7 +381,7 @@ pc-vk-select-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_flickcap.py
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_framelist.py tests/test_pc_precise.py tests/test_pc_flickcap.py
 # pc-vk-skip (m7-vkunseen20a): what Skip cutscene leaves undrawn, on both renderers (tools/pc/skip_compare.py; needs the disc; SKIP_ARGS: --unseen,
 # --times or --endings, and --scene).
 pc-vk-skip: pc-vk-game

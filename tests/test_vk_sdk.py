@@ -197,10 +197,16 @@ def test_harness_is_not_a_runtime_source_and_renderer_sources_are_guarded():
     assert not any(rel.startswith(configure_pc.GPUVK_DIR) for rel in every)
     runtime = configure_pc.pc_sources(ROOT)[1]
     vk = [rel for rel in runtime if rel.startswith(configure_pc.VK_SRC_DIR)]
-    assert vk == ["src/pc/gpu/vk/copy.c", "src/pc/gpu/vk/gpu_vk.c", "src/pc/gpu/vk/lines.c",
+    assert vk == ["src/pc/gpu/vk/copy.c", "src/pc/gpu/vk/framelist.c", "src/pc/gpu/vk/gpu_vk.c", "src/pc/gpu/vk/lines.c",
                   "src/pc/gpu/vk/present.c", "src/pc/gpu/vk/vk_backend.c", "src/pc/gpu/vk/vk_device.c"]
     for rel in vk:      # without MML_VK they compile without the Vulkan headers: empty, or (present.c) the answer "not in this build"
         text = (ROOT / rel).read_text()
+        if rel.endswith("/framelist.c"):        # the kept frame lists (m7-framelist20a): plain C in every build, no Vulkan type, no guard
+            header = (ROOT / rel).with_suffix(".h").read_text()
+            includes = [line for line in (text + header).splitlines() if line.lstrip().startswith("#include")]
+            assert includes and not any("vulkan" in line.lower() or "vk" in line.lower() for line in includes)
+            assert "MML_VK" not in text + header and "Vk" not in text + header
+            continue
         if rel.endswith("/vk_backend.c"):       # the switch's door: its includes hold no Vulkan type, both arms define every call
             assert "vulkan" not in text.split("#ifdef MML_VK", 1)[0] and "#else /* !MML_VK */" in text
             continue
