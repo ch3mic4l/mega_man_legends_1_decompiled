@@ -18,7 +18,7 @@
 u8 ps1ram[PS1_RAM_SIZE];
 
 static GpuSelectMode mode;
-static u32 scale = 1, shrink = 1;
+static u32 scale = 1, shrink = 1, asks;
 static int wrap = 1;
 static GpuModeChanged mode_changed;
 
@@ -62,6 +62,7 @@ int gpu_select_set_picture(u32 to, u32 larger, char *why, size_t size) {
     u32 room = getenv("ROOM") != NULL ? (u32)atoi(getenv("ROOM")) : 8;
 
     (void)why, (void)size;
+    asks++;
     scale = to < room ? to : room;
     shrink = to * larger <= room ? larger : 1;
     return 0;
@@ -120,6 +121,8 @@ int main(int argc, char **argv) {
             printf("scale %d %d\n", pc_render_scale_now(), pc_render_scale_option());
         } else if (strcmp(step, "shrink") == 0) {                        /* "Smooth edges" in force: 2, else 1 */
             printf("shrink %u\n", (unsigned)gpu_select_shrink());
+        } else if (strcmp(step, "asks") == 0) {                          /* pictures asked of the device so far */
+            printf("asks %u\n", (unsigned)asks);
         } else if (strcmp(step, "get") == 0) {                           /* value in force / stored, the row's reason, its help */
             PcOptionId id = row(argv[++i]);
 

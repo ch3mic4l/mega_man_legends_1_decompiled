@@ -92,8 +92,8 @@ def test_too_little_memory_says_so(run):
     assert run(*HIGH, "set", f"{S}=8x", "start", "-", "pass", 3, "scale", "get", S, "set", f"{S}=2x", "pass", 1, "get", S, ROOM="3")[1:] == [
         "scale 3 8", more, f"{S} 1/1 - | "]
     assert run.errors.count("does not fit") == 1
-    got = run(*HIGH, "set", f"{S}=display", "start", "-", "window", 2560, 1920, *["window", 2560, 1920] * 5, "get", S, ROOM="3")
-    assert got[1:] == [more.replace("5/5", "6/6")] and run.errors.count("does not fit") == 1     # asked once, not at every frame
+    got = run(*HIGH, "set", f"{S}=display", "start", "-", "window", 2560, 1920, "asks", *["window", 2560, 1920] * 5, "asks", "get", S, ROOM="3")
+    assert got[1:] == ["asks 2", "asks 2", more.replace("5/5", "6/6")] and run.errors.count("does not fit") == 1     # asked once, not at every frame
 
 
 def test_the_scale_that_fits_chosen_after_one_that_did_not(run):
@@ -108,6 +108,9 @@ def test_smooth_edges_goes_with_the_scale_and_the_renderer(run):
     show = ("pass", 1, "scale", "shrink")
     assert run(*HIGH, "set", f"{S}=2x", "start", "-", *show, "set", f"{E}=on", *show, "set", f"{S}=6x", *show, "set", f"{S}=4x", *show,
                "set", f"{E}=off", *show)[1:] == ["scale 2 2", "shrink 1", "scale 2 2", "shrink 2", "scale 6 6", "shrink 1", "scale 4 4", "shrink 2", "scale 4 4", "shrink 1"]
+    # over the limit and back with it on, then off: the table told no one of the first two, and the third must still arrive
+    assert run(*HIGH, "set", f"{S}=4x", "set", f"{E}=on", "start", "-", *show, "set", f"{S}=6x", *show, "set", f"{S}=4x", *show, "set", f"{E}=off", *show, "asks",
+               "pass", 9, "asks")[1:] == ["scale 4 4", "shrink 2", "scale 6 6", "shrink 1", "scale 4 4", "shrink 2", "scale 4 4", "shrink 1", "asks 4", "asks 4"]
     # Display across the limit and back; the device lost; the original renderer
     assert run(*HIGH, "set", f"{S}=display", "set", f"{E}=on", "start", "-", "window", 640, 480, "shrink", "window", 1920, 1440, "scale", "shrink", "window", 960, 720,
                "scale", "shrink", "lose", "pass", 1, "shrink", "get", E)[1:] == [

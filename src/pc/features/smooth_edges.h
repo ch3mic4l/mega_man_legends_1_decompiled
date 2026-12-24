@@ -10,7 +10,7 @@
  * The row is live while the High resolution renderer runs, and greyed with the reason otherwise; two developer switches
  * make the choice without it:
  *     --smooth-edges                on from the start
- *     --smooth-edges-at VBLANK:0|1  off or on from that vblank on, up to 32 times: what the row's change handler does */
+ *     --smooth-edges-at VBLANK:0|1  off or on from that vblank on, up to 32 times */
 
 #define PC_SMOOTH_EDGES_K 2
 
@@ -27,7 +27,7 @@ const char *pc_smooth_edges_reason(int scale);
 /* Takes the switches above out of the argument list. A bad value: one line and exit status 2. */
 void pc_smooth_edges_args(int *argc, char **argv);
 
-/* The frame edge: 1 when the option changed since the last call. */
+/* The frame edge: 1 when the option is another than the renderer was last asked for. */
 int pc_smooth_edges_frame(u32 vblank);
 
 /* What came of it, one line on stderr when that is another answer than the last one: `factor` is the renderer's own
