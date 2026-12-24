@@ -967,6 +967,22 @@ def test_two_builds_of_one_tree_take_turns(tmp_path, monkeypatch):
     assert len(seen) == 8 and all(a[0] == b[0] for a, b in zip(seen[::2], seen[1::2]))     # configure and ninja of one caller, then the next
 
 
+@pytest.mark.parametrize('broken, ran', [('tools/pc/configure_pc.py', 1), ('build/pc/pc_game', 2)])
+def test_a_failed_build_is_told_and_lets_the_next_one_in(tmp_path, monkeypatch, broken, ran):
+    real, seen = subprocess.run, []
+
+    def run(cmd, **kw):
+        seen.append(cmd[-1])
+        return real([sys.executable, '-c', f'raise SystemExit({int(cmd[-1] == broken)})'], check=kw.get('check', False))
+    monkeypatch.setattr(rc, 'ROOT', tmp_path)
+    monkeypatch.setattr(rc.subprocess, 'run', run)
+    for _ in range(2):      # the second call would wait for ever for a lock the first one kept
+        seen.clear()
+        with pytest.raises(subprocess.CalledProcessError):
+            rc.build()
+        assert len(seen) == ran
+
+
 @pytest.mark.parametrize('failed_upload, contradictory, expected', [(True, False, 2), (False, True, 2), (False, False, 0)])
 def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_upload, contradictory, expected):
     doc = dict(version=1, milestones=[entry()])

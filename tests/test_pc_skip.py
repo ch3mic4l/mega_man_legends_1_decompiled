@@ -450,6 +450,36 @@ def test_a_probe_linked_again_can_be_started_all_the_time(tmp_path, monkeypatch)
     assert sorted(p.name for p in (tmp_path / "build/pc").iterdir()) == ["build.ninja", "probe"]
 
 
+@pytest.mark.parametrize("broken, error", [
+    (None, None),
+    ("no build.ninja", subprocess.CalledProcessError),          # `ninja -t commands` fails
+    ("another link rule", ValueError),
+    ("probe.c does not compile", subprocess.CalledProcessError),
+    ("the link fails", subprocess.CalledProcessError)])
+def test_a_probe_that_was_not_linked_is_an_error(tmp_path, monkeypatch, broken, error):
+    """Each program link() starts fails alone: the caller is told, the probe of before stays, and nothing half done is left."""
+    link = skip_compare.probe_link
+    monkeypatch.setattr(link.release, "ROOT", tmp_path)
+    monkeypatch.setattr(link.release, "build", lambda: None)
+    folder, program = tmp_path / "build/pc", tmp_path / "build/pc/probe"
+    folder.mkdir(parents=True)
+    out = "-o elsewhere/pc_game" if broken == "another link rule" else "-o $out"
+    if broken != "no build.ninja":
+        (folder / "build.ninja").write_text(f"rule link\n  command = gcc {out} $in\nbuild build/pc/pc_game: link game.c\n")
+    (tmp_path / "probe.c").write_text("int __wrap_number(void) { return 7; }\n" + ("no C\n" if broken == "probe.c does not compile" else ""))
+    (tmp_path / "game.c").write_text("extern int number(void);\nint main(void) { return number()" + (" + nowhere()" if broken == "the link fails" else "")
+                                     + "; }\n")
+    program.write_text("the one of before")
+    if error is None:
+        link.link("probe.c", program, ["number"], ["-O2"])
+        assert subprocess.run([program]).returncode == 7
+        return
+    with pytest.raises(error):
+        link.link("probe.c", program, ["number"], ["-O2"])
+    assert program.read_text() == "the one of before"
+    assert {p.name for p in folder.iterdir()} <= {"build.ninja", "probe"}
+
+
 def test_the_opening_scene(capfd):
     if not (ROOT / "build/pc/pc_game").is_file() or not DISC.is_file():
         pytest.skip("make pc and the disc first")
