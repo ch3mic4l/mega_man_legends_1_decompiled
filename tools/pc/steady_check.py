@@ -168,12 +168,31 @@ def parse_trace(text):
     return parse_window(text)[0]
 
 
-def parse_window(text):
+class Polys(list):
+    """The polygons parse_window kept, with what it read of every polygon's line, kept or not: `total` lines, the `passes` they
+    stand in, how many are `exact` and how many marked `drawn`, and `digest`: a hash over every polygon's line without its drawn
+    mark, in the file's order (two traces with the same polygons have the same one)."""
+
+    def __init__(self):
+        super().__init__()
+        self.total = self.exact = self.drawn = 0
+        self.passes = set()
+        self.sum = hashlib.sha256()
+
+    @property
+    def digest(self):
+        return self.sum.hexdigest()
+
+
+def parse_window(text, keep=None):
     """A --steady-trace file whole: (the polygons as parse_trace gives them, the passes begun [(pass, stage, active)] in the
     file's order, the closing line (passes, polygons) or None when the file has none). The file's own order is held here: a
-    polygon's line stands under the line of its pass, and nothing stands behind the closing line."""
-    out, begun, closing = [], [], None
-    for n, line in enumerate(text.splitlines(), 1):
+    polygon's line stands under the line of its pass, and nothing stands behind the closing line.
+    `keep` [(first, last)]: only the polygons of these passes are kept in the list (a replay of ten thousand passes does not fit
+    in memory otherwise). Every other line is read, checked and counted just the same: see Polys. `text` may be the open file
+    instead of its text, read line by line for the same reason."""
+    out, begun, closing = Polys(), [], None
+    for n, line in enumerate(text.splitlines() if isinstance(text, str) else (ln.rstrip("\n") for ln in text), 1):
         parts = line.split(" | ")
         head = parts[0].split()
         if closing is not None:
@@ -219,7 +238,13 @@ def parse_window(text):
             raise Problem(f"trace line {n}: a polygon that is not exact is marked drawn exactly")
         if begun and begun[-1][0] != poly["pass"]:
             raise Problem(f"trace line {n}: a polygon of pass {poly['pass']} under the line of pass {begun[-1][0]}")
-        out.append(poly)
+        out.total += 1
+        out.exact += poly["result"] == 0
+        out.drawn += poly["drawn"]
+        out.passes.add(poly["pass"])
+        out.sum.update((" ".join(head[1:5]) + " | " + " | ".join(parts[1:]) + "\n").encode())
+        if keep is None or any(a <= poly["pass"] <= b for a, b in keep):
+            out.append(poly)
     return out, begun, closing
 
 
@@ -232,6 +257,8 @@ def judge_window(polys, begun, closing, first, last, log):
     problems = []
     want = list(range(first, last + 1))
     passes = [b[0] for b in begun]
+    total = polys.total if isinstance(polys, Polys) else len(polys)     # every polygon's line, also those parse_window did not keep
+    seen = polys.passes if isinstance(polys, Polys) else {p["pass"] for p in polys}
     if "steady: the trace could not be written whole" in log:
         problems.append("the program says the trace could not be written whole")
     if closing is None:
@@ -245,10 +272,10 @@ def judge_window(polys, begun, closing, first, last, log):
     idle = [b[0] for b in begun if not b[2]]
     if idle:
         problems.append(f"the feature was not at work in {len(idle)} passes of the window (the first: pass {idle[0]})")
-    if closing is not None and closing != (len(want), len(polys)):
+    if closing is not None and closing != (len(want), total):
         problems.append(f"the trace's closing line counts {closing[0]} passes and {closing[1]} polygons; the window has {len(want)} passes "
-                        f"and the trace {len(polys)} polygons' lines")
-    stray = [p["pass"] for p in polys if p["pass"] not in set(want)]
+                        f"and the trace {total} polygons' lines")
+    stray = sorted(seen - set(want))
     if stray:
         problems.append(f"a traced polygon in pass {stray[0]}, outside the window")
     m = WINDOW_RE.findall(log)
@@ -259,10 +286,22 @@ def judge_window(polys, begun, closing, first, last, log):
     asked = tuple(int(v) for v in m[0])
     if asked[:2] != (first, last) or asked[2:5] != (len(want), first, last):
         problems.append(f"the program's window is {asked[0]}..{asked[1]} with {asked[2]} passes ({asked[3]}..{asked[4]}), not the {len(want)} passes {first}..{last} asked for")
-    if asked[5] != len(polys):
-        problems.append(f"the program asked about {asked[5]} polygons in the window and the trace has {len(polys)} polygons' lines")
-    if asked[6] != len(polys):
-        problems.append(f"the lookup counted {asked[6]} polygons in the window and the trace has {len(polys)} polygons' lines")
+    if asked[5] != total:
+        problems.append(f"the program asked about {asked[5]} polygons in the window and the trace has {total} polygons' lines")
+    if asked[6] != total:
+        problems.append(f"the lookup counted {asked[6]} polygons in the window and the trace has {total} polygons' lines")
+    return problems
+
+
+def judge_twin_traces(measure, on):
+    """measure's and on's traces of one window hold the same polygons (every line of both, also the lines parse_window did not
+    keep: Polys.digest), and the drawn marks are none in measure and every exact polygon in on (a polygon that is not exact
+    never has one: parse_window)."""
+    problems = []
+    if measure.digest != on.digest or measure.total != on.total:
+        problems.append(f"measure's and on's traces differ ({measure.total} and {on.total} polygons)")
+    if measure.drawn or on.drawn != on.exact:
+        problems.append("the traces' drawn marks are not none in measure and every exact polygon in on")
     return problems
 
 
@@ -685,11 +724,7 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
             problems.append(f"{label} {mode}: the trace has no exact polygon")
     if len(polys) < 2 or problems:
         return problems, report
-    strip = lambda ps: [(p["pass"], p["stage"], p["code"], p["result"], p["corners"]) for p in ps]     # noqa: E731
-    if strip(polys["measure"]) != strip(polys["on"]):
-        problems.append(f"{label}: measure's and on's traces differ ({len(polys['measure'])} and {len(polys['on'])} polygons)")
-    if any(p["drawn"] for p in polys["measure"]) or not all(p["drawn"] == (p["result"] == 0) for p in polys["on"]):
-        problems.append(f"{label}: the traces' drawn marks are not none in measure and every exact polygon in on")
+    problems += [f"{label}: {p}" for p in judge_twin_traces(polys["measure"], polys["on"])]
     for mode in ("measure", "on"):
         got, rows = judge_places(polys[mode])
         problems += [f"{label} {mode}: {p}" for p in got]
@@ -760,8 +795,8 @@ def load_situations(path, moments):
     out = {}
     for m in moments:
         e, where = raw.get(m["name"]), f"{path}: situation {m['name']}"
-        if not isinstance(e, dict) or set(e) - {"passes", "press", "needs"} or not isinstance(e.get("passes"), int) or not 1 <= e["passes"] <= 2000:
-            raise rf.SetupError(f"{where} needs passes (1..2000) and optionally press and needs")
+        if not isinstance(e, dict) or set(e) - {"passes", "press", "needs"} or not isinstance(e.get("passes"), int) or not 1 <= e["passes"] <= 6000:
+            raise rf.SetupError(f"{where} needs passes (1..6000) and optionally press and needs")
         if not m["spec"].startswith("pass:"):
             raise rf.SetupError(f"{where}: the moment is not pass:P")
         needs = e.get("needs") or {}
@@ -1047,18 +1082,15 @@ def part_played(a, sp, program, out, label, moments, presses, card_opts, rng):
         if not traces[mode].is_file() or traces[mode].stat().st_size == 0:
             problems.append(f"{label} {mode}: no trace")
             continue
-        polys[mode], begun, closing = parse_window(traces[mode].read_text())
+        with open(traces[mode]) as f:
+            polys[mode], begun, closing = parse_window(f, [(s["first"], s["last"]) for s in sits.values()])
         got = judge_window(polys[mode], begun, closing, first, last, runs[mode].text)
         problems += [f"{label} {mode}: {p}" for p in got]
-        report.append(f"whole   {label} {mode}: the trace holds " + (f"every pass {first}..{last} and {len(polys[mode])} polygons; "
+        report.append(f"whole   {label} {mode}: the trace holds " + (f"every pass {first}..{last} and {polys[mode].total} polygons; "
                       "the program's count and the lookup's own count of the window are the same number" if not got else "NOT the whole window"))
     if len(polys) < 2:
         return problems, report
-    strip = lambda ps: [(p["pass"], p["stage"], p["code"], p["result"], p["corners"]) for p in ps]     # noqa: E731
-    if strip(polys["measure"]) != strip(polys["on"]):
-        problems.append(f"{label}: measure's and on's traces differ ({len(polys['measure'])} and {len(polys['on'])} polygons)")
-    if any(p["drawn"] for p in polys["measure"]) or not all(p["drawn"] == (p["result"] == 0) for p in polys["on"]):
-        problems.append(f"{label}: the traces' drawn marks are not none in measure and every exact polygon in on")
+    problems += [f"{label}: {p}" for p in judge_twin_traces(polys["measure"], polys["on"])]
     for m in moments:
         name, sit = m["name"], sits[m["name"]]
         part = {mode: [p for p in polys[mode] if sit["first"] <= p["pass"] <= sit["last"]] for mode in polys}

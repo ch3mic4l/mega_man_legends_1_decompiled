@@ -1361,7 +1361,10 @@ def main(argv=None):
         return 2
     path = ROOT / args.build_dir / "build.ninja"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text.getvalue())
+    # in one step: another test may be reading the old one (`ninja -t commands`)
+    whole = path.with_name(f"build.ninja.{os.getpid()}")
+    whole.write_text(text.getvalue())
+    os.replace(whole, path)
     version20.write_header(args.build_dir, ROOT)
     if not (ROOT / SDL_MARKER).is_file():
         print(f"configure_pc: warning: {SDL_MARKER} missing: `make tools` fetches the SDL3 source; until then only "

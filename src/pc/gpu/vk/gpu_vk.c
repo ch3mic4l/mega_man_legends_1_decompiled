@@ -788,7 +788,7 @@ static void exec_polygon(const u32 *w) {
         }
     }
     big = tri_too_big(&v[0], &v[1], &v[2]) || (quad && tri_too_big(&v[1], &v[2], &v[3]));
-    for (i = 0; i < nv; i++) {
+    for (i = 0; i < nv; i++) {      /* R14: the sum with the drawing offset wraps to 11 signed bits (add_offset: unless Fix flicker says no) */
         s32 x = v[i].x + g.off_x, y = v[i].y + g.off_y;
 
         add_offset(&v[i]);

@@ -2806,7 +2806,7 @@ pixel comparison with Redux at one game frame is task 17, not this one.
 
 2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
 segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. The Options
-pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
+pages and the Skip prompt (pc-skip.md) use it; nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
 writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
 - **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom crosshair, play timer, Skip
