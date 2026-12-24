@@ -118,7 +118,7 @@ PLACES = {      # name -> (card, on's way through the opening scene or None, scr
     "over": (None, FIRST + SKIP + READ + SAVE + "+{U} .60 - main9~{U},{D} .200 =over !over title~Return .30 =title !title [[ {D} .10 {OK} .300 =list !list {OK} .200 {OK} .200 {OK} ?main3 ?play .60 =cont !cont "
                    "menu~Return .60 =start2 !start2 ]]"),
     "pages": (gate, CONTINUE + "?play .30 menu~Return .60 =top !top {OK} .60 =items !items {TRI} .60 {D} {OK} .60 =special !special {TRI} .60 {D} {D} {OK} .60 =parts !parts "
-                    "{TRI} .60 {D} {D} {D} {OK} .60 =weapons !weapons {TRI} .60 {D} {D} {D} {D} {OK} ?options .30 =general !general 2 .30 =controls !controls {TRI} ?menu .30 "
+                    "{TRI} .60 {D} {D} {D} {OK} .60 =weapons !weapons {TRI} .60 {D} {D} {D} {D} {OK} ?options .30 =general !general 2 .30 =controls !controls 2 .30 =game !game 2 .30 =graphics !graphics {TRI} ?menu .30 "
                     "play~Return .30 =play !play *blur .30 =blur *focus .30 =focus"),
     "copied": (gate, CONTINUE + "?play .30 +W .3 =W - .20 +E .3 =E - .20 +4 .3 =4 - .20 *down .3 =left *up .30 menu~Return .60 {D} {D} {D} {D} {OK} ?options .30 2 .30 =controls !controls"),
     "door": (door, CONTINUE + "?play .30 =in !in main1~{U},{CIR} =gone ?play .30 =there !there menu~Return .60 =start !start play~Return .30 =play !play"),
@@ -145,7 +145,16 @@ def one(job):
         (home / "config/mml-pc").mkdir(parents=True)
         (home / "config/mml-pc/config.ini").write_text(COPIED)
     script = re.sub(r"\[\[(.*?)\]\]", r"\1" if new else "", PLACES[name][1].format(**KEYS[mode]))
-    return name, mode, live.play(program, home, script, *options, shots=folder / f"shots-{name}-{mode}", new=new, timeout=1500)
+    shots = folder / f"shots-{name}-{mode}"
+    run = live.play(program, home, script, *options, shots=shots, new=new, timeout=1500)
+    return name, mode, run, faults(run, script, shots)
+
+
+def faults(run, script, shots):
+    """What a run did not do of its script: a run that got stuck or lost a mark or a picture shows nothing about its place."""
+    marks = set(re.findall(r"(?<= )=(\w+)", " " + script)) - set(run.marks)
+    pictures = {n for n in re.findall(r"(?<= )!(\w+)", " " + script) if not (shots / f"{n}.png").is_file()}
+    return [*([f"exit {run.code}"] if run.code else []), *(f"no mark {m}" for m in sorted(marks)), *(f"no picture {p}" for p in sorted(pictures))]
 
 
 def main(folder, *names):
@@ -158,11 +167,16 @@ def main(folder, *names):
         makers = list({PLACES[n][0] for n in names} - {None})        # one card for all the places it is for
         made = dict(zip(makers, pool.map(lambda make: make(folder), makers)))
         cards = {n: made.get(PLACES[n][0]) for n in names}
-        for name, mode, run in pool.map(one, [(folder, program, n, mode, cards[n]) for n in names for mode in KEYS if mode == "on" or n not in ONLY_NEW]):
-            print(f"== {name} {mode}: exit {run.code}")
+        bad = []
+        for name, mode, run, wrong in pool.map(one, [(folder, program, n, mode, cards[n]) for n in names for mode in KEYS if mode == "on" or n not in ONLY_NEW]):
+            print(f"== {name} {mode}: {'; '.join(wrong) or 'ok'}")
+            bad += [f"{name} {mode}: {w}" for w in wrong]
             (folder / f"{name}-{mode}.txt").write_text(run.text + run.errors)
             print("\n".join(line for line in run.text.splitlines() if re.match(r"mark|state|stuck|pc_game: fast", line)))
             print("\n".join(line for line in run.errors.splitlines() if "START world" not in line)[-600:], flush=True)
+    if bad:
+        sys.exit("player_start_game: NOT DONE: " + ", ".join(bad))
+    print("player_start_game: every place played to its end", flush=True)
 
 
 if __name__ == "__main__":

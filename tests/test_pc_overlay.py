@@ -640,9 +640,13 @@ def test_new_game_timer(tmp_path):
 
 
 def random_start(seed):
-    """New Game, then START and the menu's buttons at random moments (config/pc_r5_bgm.press's way in)."""
+    """New Game, START's Options, then START and the menu's buttons at random moments (config/pc_r5_bgm.press's way in)."""
     rng = random.Random(seed)
     lines, at = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START"], 4300
+    for wait, button in [(100, "START"), *[(20, "DOWN")] * 4, (70, "CROSS"), (70, "R2"), (60, "TRIANGLE"), (60, "START"), (80, None)]:
+        if button:
+            lines.append(f"pass:{at} {button},4")       # first two of the Options pages
+        at += wait
     while at < 10500:
         lines.append(f"pass:{at} {rng.choice(['START', 'START', 'START', 'TRIANGLE', 'L1', 'R1', 'UP', 'DOWN', 'CROSS', 'SQUARE'])},4")
         at += rng.choice([5, 9, 30, 60, 120, 200])
@@ -651,15 +655,15 @@ def random_start(seed):
 
 def wrong_clock(rows):
     """The passes with a clock where the game is not in START, or without one while START is on show. A row: pass, main state, step, tops in a row
-    in START's steps, card screen, clocks, other things drawn. The first two tops: START's first picture is not on show yet. The Options pages
-    take START's picture for themselves (their help line is where the clock is)."""
-    return [r for r in rows if not r[4] and (r[5] != 0 if r[3] < 3 else r[5] != (r[6] == 1))]
+    in START's steps, card screen, clocks, other things drawn. The first two tops: START's first picture is not on show yet. The Options
+    pages, which draw many other things, are pages of START like the rest."""
+    return [r for r in rows if not r[4] and r[5] != (r[3] >= 3)]
 
 
 def test_the_judge_of_the_clock_sees_each_fault():
-    good = [(1, 3, 1, 0, 0, 0, 0), (2, 4, 2, 2, 0, 0, 0), (3, 4, 2, 3, 0, 1, 1), (4, 4, 2, 9, 0, 0, 14), (5, 6, 0, 0, 1, 1, 1)]
+    good = [(1, 3, 1, 0, 0, 0, 0), (2, 4, 2, 2, 0, 0, 0), (3, 4, 2, 3, 0, 1, 1), (4, 4, 2, 9, 0, 1, 14), (5, 6, 0, 0, 1, 1, 1)]
     assert wrong_clock(good) == []
-    for bad in [(1, 3, 1, 0, 0, 1, 1), (2, 4, 2, 2, 0, 1, 1), (4, 4, 3, 0, 0, 1, 1), (4, 4, 2, 9, 0, 1, 14)]:
+    for bad in [(1, 3, 1, 0, 0, 1, 1), (2, 4, 2, 2, 0, 1, 1), (4, 4, 3, 0, 0, 1, 1), (4, 4, 2, 9, 0, 0, 14), (4, 4, 2, 9, 0, 2, 14)]:
         assert wrong_clock([*good, bad]) == [bad]
     assert wrong_clock([(3, 4, 2, 3, 0, 0, 1)]) == [(3, 4, 2, 3, 0, 0, 1)]
 
@@ -681,5 +685,6 @@ def test_the_clock_is_drawn_in_start_and_nowhere_else(tmp_path):
             clock = sum(r[5] for r in rows)
             opened = sum(a[3] == 0 and b[3] == 1 for a, b in zip(rows, rows[1:]))
             print(f"seed {seed}: {len(rows)} passes, START opened {opened} times, the clock on {clock}, play {sum(r[1] == 3 for r in rows)}")
+            assert sum(r[3] >= 3 and r[6] > 5 for r in rows) > 60, f"seed {seed} was not in Options"
             assert len(rows) > 10000 and opened >= 3 and clock > 300 and sum(r[1] == 3 for r in rows) > 1500, seed
             assert wrong_clock(rows) == [], (seed, wrong_clock(rows)[:8])
