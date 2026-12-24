@@ -1498,7 +1498,7 @@ static int make_buffer(VkDeviceSize size, VkBufferUsageFlags usage, VkBuffer *bu
         return 0;
     }
     vkGetBufferMemoryRequirements(g.dev.device, *buf, &req);
-    type = vkdev_memory_type(&g.dev, req.memoryTypeBits, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+    type = vkdev_memory_type(&g.dev, req.memoryTypeBits, vkdev_mapped_flags(&g.dev, req.memoryTypeBits, (usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0));
     if (type < 0) {
         return fail("finding host-visible memory", VK_ERROR_OUT_OF_HOST_MEMORY);
     }

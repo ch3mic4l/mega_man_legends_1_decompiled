@@ -8,6 +8,7 @@ from test_option_table import ROWS, IN_USE, LOOK, ROOT
 
 PAGES = ["Controls", "Graphics", "Game"]
 KEYS = {n + 1: [key for key, row in ROWS.items() if row[2] == page] for n, page in enumerate(PAGES)}
+LINES = 9  # of 12 pixels in the list window, 108 pixels high (the game's own; `layout` in tests/pc_options_menu.c)
 
 
 @pytest.fixture(scope="module")
@@ -84,14 +85,26 @@ def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key)
 @pytest.mark.parametrize("build", ["shipped", "all"])
 @pytest.mark.parametrize("page", [1, 2, 3])
 def test_every_page_fits_its_windows(programs, build, page):
+    seen = set()
     for n, key in enumerate(KEYS[page]):
         items = [i.split(" ", 6) for i in of(run(programs, *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
-        assert len(items) < (41 if page == 1 else 32)                   # Controls adds three rows and a preview
+        labels = [ROWS[k][3] for k in KEYS[page]]
+        # Controls adds three rows and a preview; a page longer than the window adds its bar (the list holds 64: overlay.h)
+        assert len(items) < (41 if page == 1 else 32) + (len(labels) > LINES)
         assert [i[0] for i in items[:3]] == ["1", "1", "1"]             # the three windows, then what lies in them
         texts = [i[6] for i in items if i[0] == "0"]
         assert texts[0] == "Options" and texts[1:3] == [PAGES[page - 1], f"{page + 1}/4"]
-        assert [t for t in texts if t in [ROWS[k][3] for k in KEYS[page]]] == [ROWS[k][3] for k in KEYS[page]]
-        for kind, x, y, w, h, *_ in items[3:]:
+        first = max(0, n + 1 - LINES)                                   # the page moves on only when the cursor leaves the last line
+        assert [t for t in texts if t in labels] == labels[first:first + LINES]
+        seen.update(labels[first:first + LINES])
+        bar = [i for i in items[3:] if i[0] == "2" and float(i[1]) >= 292]
+        if len(labels) > LINES:                                         # a page longer than the window says which part is on show
+            (_, x, y, w, h, *_), = bar
+            assert (float(x), float(w)) == (293, 2) and float(h) == pytest.approx(108 * LINES / len(labels), abs=.11)
+            assert float(y) == pytest.approx(62 + 108 * first / len(labels), abs=.11) and float(y) + float(h) <= 170.1
+        else:
+            assert not bar
+        for kind, x, y, w, h, *_ in [i for i in items[3:] if i not in bar]:
             x, y, w, h = map(float, (x, y, w, h))
             assert x >= 27.9 and x + w <= 292.1, items
             assert any(top - .1 <= y and y + h <= top + height + .1 for top, height in ((32, 12), (62, 108), (188, 24))), items
@@ -103,6 +116,7 @@ def test_every_page_fits_its_windows(programs, build, page):
             assert all(float(i[1]) + float(i[3]) < 244 for i in hints)
         assert len(cursor) == 1 and cursor[0][2] == label[0][2]
         assert label[0][5] == ("128" if build == "shipped" and (key not in IN_USE or key in LOOK) else "255") or build == "all"
+    assert seen == {ROWS[k][3] for k in KEYS[page]}                      # no row that the cursor cannot bring into the window
 
 
 def test_a_greyed_row_says_why(programs):

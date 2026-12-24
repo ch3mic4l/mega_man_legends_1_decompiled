@@ -186,8 +186,9 @@ Details of D3:
   opaque there, so the waiting game page does not show through. The colours are read from the game's window, not
   guessed. *Built otherwise (m7-optmenu20a):* the game's windows are translucent, so ours are too, and the packets of the
   waiting game page are left out of the picture instead (`docs/pc-options-pages.md`). In the list window (nine lines of 12 pixels) Controls and Game keep the game's 18-pixel step; Graphics, with
-  nine entries, uses 12. (Since m7-steady20a Graphics has ten: nine lines do not hold them. The page task decides
-  between a list that scrolls and a smaller step; nothing draws this page yet.) Label left, value right, the inactive
+  nine entries, uses 12. (Since m7-steady20a Graphics has ten: nine lines do not hold them, and a step under the font's 12 pixels would lay one line over
+  the next. *Built (m7-steady20afix1):* a page longer than the window shows nine rows and moves on with the cursor; a bar in the
+  window's right margin shows the place: `docs/pc-options-pages.md`.) Label left, value right, the inactive
   value shaded as the game does it.
 - **One software rasteriser.** The module draws into its own RGBA buffer at a whole-number scale; the presenter
   uploads it as a second SDL texture after the game's (later a last Vulkan pass). A test can therefore draw the page
