@@ -343,7 +343,7 @@ pc:
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
 # pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
 # above; GFXROWS_ARGS: more arguments for pytest).
-.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay
+.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges
 pc-vk-scaleplay-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -358,6 +358,15 @@ pc-vk-scaleplay-layer:
 	$(PC_VK_ENV) MML_VK_TEST=1 MML_VK_LAYER="$(CURDIR)/build/pc/vk-layer" $(PYTHON) -m pytest -q -rs -s -k layer tests/test_pc_scaleplay.py
 pc-vk-gfxrows-test: pc-vk-game
 	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s $(GFXROWS_ARGS) tests/test_gfx_rows_live.py
+# pc-vk-smoothedges-test (m7-smoothedge20a): the option "Smooth edges" on synthetic input (tests/pc_smoothedges.c; PYTEST_ARGS: a part of it).
+pc-vk-smoothedges-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_smoothedges.py $(PYTEST_ARGS)
+# pc-vk-smoothedges: the game's captured frames and replays (tools/pc/smooth_edges.py; needs the disc; SMOOTH_ARGS: its arguments).
+pc-vk-smoothedges: pc-vk-game
+	$(PC_VK_ENV) $(PYTHON) tools/pc/smooth_edges.py $(SMOOTH_ARGS)
 pc-vk-scaleplay: pc-vk-game
 	$(PC_VK_ENV) $(PYTHON) tools/pc/scale_play.py $(SCALE_PLAY_ARGS)
 pc-vk-select-test:

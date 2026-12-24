@@ -8,6 +8,7 @@
 
 #include "common.h"
 #include "gpu_select.h"
+#include "smooth_edges.h"
 #include "vk/vk_backend.h"
 #include "options/option_table.h"
 
@@ -106,6 +107,7 @@ void pc_renderer_opt_start(const char *settings) {
     }
     if (chosen < 0 && !wanted) {
         pc_renderer_opt_chosen();       /* Original again, written into the file by hand perhaps: that settles an earlier crash too */
+        pc_smooth_edges_unused();
     }
     if (chosen < 0 && wanted && vkback_built() && crashed_before()) {
         fprintf(stderr, "pc_game: the last start with the High resolution renderer did not finish; using the original renderer\n");

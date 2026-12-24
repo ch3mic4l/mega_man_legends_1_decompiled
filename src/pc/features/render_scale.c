@@ -4,6 +4,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "renderer_opt.h"
+#include "smooth_edges.h"
 #include "../gpu/gpu_select.h"
 #include "options/option_table.h"
 
@@ -131,6 +132,7 @@ static void bad(const char *what, const char *value) {
 void pc_render_scale_args(int *argc, char **argv) {
     int in, out = 1;
 
+    pc_smooth_edges_args(argc, argv);
     for (in = 1; in < *argc; in++) {
         if (strcmp(argv[in], "--dump-shown") == 0) {
             dump_shown = 1;
@@ -162,10 +164,10 @@ void pc_render_scale_args(int *argc, char **argv) {
     *argc = out;
 }
 
-/* asks the renderer for `scale` and says what came of it */
+/* asks the renderer for `scale`, with or without "Smooth edges", and says what came of it */
 static void apply(int scale, const char *when) {
     char why[256];
-    int now;
+    int now, was = pc_render_scale_now();
 
     if (gpu_select_mode() == GPU_SELECT_SHADOW) {
         if (scale > 1) {
@@ -174,7 +176,7 @@ static void apply(int scale, const char *when) {
         return;
     }
     wanted = scale;
-    if (gpu_select_set_scale((u32)scale, why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
+    if (gpu_select_set_picture((u32)scale, pc_smooth_edges_factor(scale), why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
         return;     /* a failed renderer has said so itself (gpu_select.h); the original renderer has no scale */
     }
     now = pc_render_scale_now();
@@ -182,9 +184,10 @@ static void apply(int scale, const char *when) {
     told_scale = now;
     if (now != scale) {
         fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", scale, now, when);
-    } else if (scale > 1 || when[0] != '\0') {
+    } else if (now != was || (scale > 1 && when[0] == '\0')) {
         fprintf(stderr, "pc_game: scale %d%s\n", scale, when);
     }
+    pc_smooth_edges_tell(now, gpu_select_shrink(), when);
 }
 
 void pc_render_scale_start(void) {
@@ -194,7 +197,7 @@ void pc_render_scale_start(void) {
 
 void pc_render_scale_frame(u32 vblank) {
     char when[48];
-    int i, scale = asked;
+    int i, scale = asked, smooth = pc_smooth_edges_frame(vblank);
 
     asked = 0;
     for (i = 0; i < nplan; i++) {
@@ -202,7 +205,10 @@ void pc_render_scale_frame(u32 vblank) {
             scale = plan[i].scale;
         }
     }
-    if (scale != 0 && scale != pc_render_scale_now() && gpu_select_mode() != GPU_SELECT_SOFT) {
+    if (scale == 0 && smooth) {     /* the other half of the same picture: made again at the scale in force */
+        scale = pc_render_scale_now();
+    }
+    if (scale != 0 && (scale != pc_render_scale_now() || smooth) && gpu_select_mode() != GPU_SELECT_SOFT) {
         snprintf(when, sizeof(when), " from vblank %u", (unsigned)vblank);
         apply(scale, when);
     }
@@ -217,6 +223,9 @@ void pc_render_scale_shown(u32 direct) {
         told_scale = now;
     }
     small = direct == 0;
+    if (gpu_select_mode() == GPU_SELECT_VULKAN) {       /* the same for the larger picture of "Smooth edges" */
+        pc_smooth_edges_tell(now, gpu_select_shrink(), "");
+    }
     if (direct == 0 && pc_render_scale_now() > 1 && !told_small) {
         told_small = 1;
         fprintf(stderr, "pc_game: the window shows the picture at the original size: it is not shown through Vulkan\n");

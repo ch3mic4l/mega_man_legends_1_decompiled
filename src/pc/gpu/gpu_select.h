@@ -71,8 +71,15 @@ void gpu_select_on_mode(GpuModeChanged changed);
 #define GPU_SELECT_MAX_SCALE 8u
 int gpu_select_set_scale(u32 scale, char *why, size_t why_size);
 
-/* the scale in force: 1 unless the Vulkan GPU draws (GPU_SELECT_VULKAN) */
+/* The same for "Smooth edges" (docs/design-2.0/smooth-edges.md): the scene drawn `shrink` times larger still than `scale` and
+ * shrunk to `scale` by the window's presenter. scale x shrink is at most GPU_SELECT_MAX_SCALE. A device without the memory for
+ * the larger picture gets `scale` with a shrink of 1: gpu_select_shrink says which. gpu_select_set_scale(N) is (N, 1). */
+int gpu_select_set_picture(u32 scale, u32 shrink, char *why, size_t why_size);
+
+/* The scale in force, the one the picture is shown at: 1 unless the Vulkan GPU draws (GPU_SELECT_VULKAN); and how many times
+ * larger than that it is drawn. */
 u32 gpu_select_scale(void);
+u32 gpu_select_shrink(void);
 
 /* gpu_soft_reset, and the Vulkan GPU's reset when it runs */
 void gpu_select_reset(void);

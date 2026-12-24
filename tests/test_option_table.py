@@ -31,6 +31,7 @@ ROWS = {
     "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
     "graphics.renderer": ("original|high", "original", "Graphics", "Renderer", "restart"),
     "graphics.resolution": ("original|2x|3x|4x|6x|8x|display", "original", "Graphics", "Resolution", "now"),
+    "graphics.smooth_edges": ("off|on", "off", "Graphics", "Smooth edges", "now"),
     "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "Graphics", "Upscaler", "now"),
     "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
     "graphics.frame_rate": ("30|60", "30", "Graphics", "Frame rate", "now"),
@@ -46,7 +47,8 @@ ROWS = {
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.renderer", "graphics.resolution", "graphics.upscaler", "graphics.fix_flicker", *ELSEWHERE,
+HIGH = ("graphics.resolution", "graphics.smooth_edges")        # in the build, and usable while the High resolution renderer runs
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker", *ELSEWHERE,
           *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
@@ -86,7 +88,7 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, SCHEME if key in LOOK else RENDERER if key == "graphics.resolution" else "-" if key in IN_USE else NOT_BUILT)
+        assert got[key] == (*row, SCHEME if key in LOOK else RENDERER if key in HIGH else "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
 
 
@@ -106,6 +108,16 @@ def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
         f"0/1 {NOT_BUILT}"]
     # a value of its own can be missing too
     assert run("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr2.3", "start", "get", "graphics.upscaler", build="shipped") == [f"0/2 {NOT_BUILT}"]
+
+
+def test_smooth_edges_lives_and_dies_with_the_renderer_that_runs(run):
+    get = ("get", "graphics.smooth_edges")
+    chosen = ("set", "graphics.smooth_edges=on")
+    assert run("start", *get, build="shipped") == [f"0/0 {RENDERER}"]
+    assert run(*chosen, "set", "graphics.renderer=high", "start", *get, build="shipped") == ["1/1 -"]
+    assert run(*chosen, "start", *get, "set", "graphics.renderer=high", *get, "start", *get, "set", "graphics.renderer=original", "start", *get) == [
+        f"0/1 {RENDERER}", f"0/1 {RENDERER}", "1/1 -", f"0/1 {RENDERER}"]
+    assert run("set", "graphics.renderer=high", "start", *get) == ["0/0 -"]                 # live, and off until chosen
 
 
 def test_needs_and_reasons(run):

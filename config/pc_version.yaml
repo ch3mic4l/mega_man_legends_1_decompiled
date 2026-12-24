@@ -24,6 +24,8 @@ features:
     text: A new renderer, called High resolution, that draws on the graphics card. Choose it on the Graphics page of the Options screen; it takes effect when the game is started again. If it cannot start, the game uses the original renderer and the page says why.
   - option: graphics.resolution
     text: With the new renderer, the 3D scene can be drawn at up to eight times the size, or at the size of your window. Choose it on the Graphics page of the Options screen, while the game runs.
+  - option: graphics.smooth_edges
+    text: Smooth edges, off unless you turn it on. With the new renderer, at up to four times the size, the scene is drawn larger and shrunk, so edges look smoother.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: The game's own Options screen has new pages for the 2.0 settings. L2 and R2 turn the pages, on the title and in the START menu.

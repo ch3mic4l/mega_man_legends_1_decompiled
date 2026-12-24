@@ -25,6 +25,7 @@ def program(tmp_path_factory):
     out = tmp_path_factory.mktemp("gfxrows") / "rows"
     p = subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-Iinclude",
                         "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_gfx_rows.c", "src/pc/features/renderer_opt.c", "src/pc/features/render_scale.c",
+                        "src/pc/features/smooth_edges.c",
                         "src/pc/features/fsr1/fsr1.c", "src/pc/features/fix_flicker/fix_flicker.c", "src/pc/features/options/option_table.c", "-lm",
                         "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr

@@ -18,7 +18,7 @@
 u8 ps1ram[PS1_RAM_SIZE];
 
 static GpuSelectMode mode;
-static u32 scale = 1;
+static u32 scale = 1, shrink = 1;
 static int wrap = 1;
 static GpuModeChanged mode_changed;
 
@@ -32,6 +32,7 @@ int vkback_built(void) { return getenv("NO_VULKAN") == NULL; }
 const char *vkback_device(void) { return "a made-up device"; }
 GpuSelectMode gpu_select_mode(void) { return mode; }
 u32 gpu_select_scale(void) { return mode == GPU_SELECT_VULKAN ? scale : 1; }
+u32 gpu_select_shrink(void) { return mode == GPU_SELECT_VULKAN ? shrink : 1; }
 void gpu_soft_set_offset_wrap(int on) { wrap = on; }
 
 const u16 *gpu_select_vram(void) { return NULL; }
@@ -56,11 +57,13 @@ int gpu_select_set_mode(GpuSelectMode to, u32 every, char *why, size_t size) {
     return 0;
 }
 
-int gpu_select_set_scale(u32 to, char *why, size_t size) {
+/* as gpu_select.h says: without room for the larger picture of "Smooth edges" the scale comes without it */
+int gpu_select_set_picture(u32 to, u32 larger, char *why, size_t size) {
     u32 room = getenv("ROOM") != NULL ? (u32)atoi(getenv("ROOM")) : 8;
 
     (void)why, (void)size;
     scale = to < room ? to : room;
+    shrink = to * larger <= room ? larger : 1;
     return 0;
 }
 
@@ -115,6 +118,8 @@ int main(int argc, char **argv) {
             pc_renderer_opt_chosen();
         } else if (strcmp(step, "scale") == 0) {                         /* in force, asked for */
             printf("scale %d %d\n", pc_render_scale_now(), pc_render_scale_option());
+        } else if (strcmp(step, "shrink") == 0) {                        /* "Smooth edges" in force: 2, else 1 */
+            printf("shrink %u\n", (unsigned)gpu_select_shrink());
         } else if (strcmp(step, "get") == 0) {                           /* value in force / stored, the row's reason, its help */
             PcOptionId id = row(argv[++i]);
 

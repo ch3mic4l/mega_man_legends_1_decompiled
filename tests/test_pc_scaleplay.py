@@ -63,10 +63,10 @@ def sanitized(tmp_path_factory):
     return out
 
 
-def run(program, *case, check=True):
+def run(program, *case, check=True, timeout=3000):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE", "SDL_VULKAN_LIBRARY")}
     env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0", ASAN_OPTIONS=SAN_OPTIONS)
-    p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=3000)
+    p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=timeout)
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
     return p
@@ -340,16 +340,28 @@ def mutant(tmp_path_factory):
     return make
 
 
-@pytest.mark.parametrize("name", sorted(MUTANTS))
-def test_a_planted_fault_fails(mutant, name, capsys):
-    case, says = MUTANTS[name][3:]
-    p = run(mutant(name), *case, check=False)
+def caught(program, case, says, timeout=600):
+    """How the program with a planted fault failed, as one line. A fault with no message of its own (says None: it leaves the renderer
+    on a closed device, and what the driver does then is not defined) may also never end; with a message a hang is an error."""
+    try:
+        p = run(program, *case, check=False, timeout=timeout if says is None else 3000)
+    except subprocess.TimeoutExpired:
+        if says is not None:
+            raise
+        return f"did not end in {timeout} s"
     assert p.returncode != 0 and "scaleplay: PASS" not in p.stdout, p.stdout[-2000:]
     fail = [line for line in p.stdout.splitlines() if line.startswith("FAIL ")]
     if says is not None:
         assert fail and says in fail[0], p.stdout[-2000:] + p.stderr[-2000:]
+    return f"exit status {p.returncode}: {fail[0][:300] if fail else p.stderr.strip().splitlines()[-1:]}"
+
+
+@pytest.mark.parametrize("name", sorted(MUTANTS))
+def test_a_planted_fault_fails(mutant, name, capsys):
+    case, says = MUTANTS[name][3:]
+    how = caught(mutant(name), case, says)
     with capsys.disabled():
-        print(f"\nplanted fault {name} ({' '.join(map(str, case))}): exit status {p.returncode}: {fail[0][:300] if fail else p.stderr.strip().splitlines()[-1:]}")
+        print(f"\nplanted fault {name} ({' '.join(map(str, case))}): {how}")
 
 
 # ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------
@@ -404,3 +416,21 @@ def test_the_layer_names_a_planted_fault(mutant, monkeypatch, capsys, name):
     assert lines, name
     with capsys.disabled():
         print(f"\nplanted fault {name}: {len(lines)} lines, the first: {lines[0][:330]}")
+
+
+def test_what_counts_as_a_caught_fault(tmp_path, monkeypatch):
+    def program(body):
+        path = tmp_path / "program"
+        path.write_text("#!/bin/sh\n" + body)
+        path.chmod(0o755)
+        return path
+
+    assert caught(program("exec sleep 60\n"), ("lost",), None, timeout=1) == "did not end in 1 s"
+    with pytest.raises(AssertionError):     # a fault nobody noticed
+        caught(program("echo scaleplay: PASS\n"), ("lost",), None)
+    with pytest.raises(AssertionError):     # it failed for another reason
+        caught(program("echo FAIL another; exit 1\n"), ("lost",), "VRAM changed")
+    short = run
+    monkeypatch.setitem(globals(), "run", lambda *a, timeout, **k: short(*a, timeout=1, **k))
+    with pytest.raises(subprocess.TimeoutExpired):      # a fault with a message must say it
+        caught(program("exec sleep 60\n"), ("lost",), "VRAM changed")
