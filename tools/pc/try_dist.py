@@ -10,6 +10,7 @@ import tarfile
 import tempfile
 
 import dist
+import vk_window
 
 
 def play(game, chd, icd, scale, options):
@@ -30,14 +31,20 @@ def play(game, chd, icd, scale, options):
     print(result.stderr, end="", file=sys.stderr)
     if result.returncode:
         raise dist.Refusal(f"game exited {result.returncode}")
+    problem = vk_window.problem(result.stderr)
+    if problem:
+        raise dist.Refusal(problem)
     lines = result.stderr.splitlines()
     starts = [line for line in lines if line.startswith("pc_game: renderer=")]
-    if ("using the original renderer" in result.stderr or len(starts) != 1 or
+    if (len(starts) != 1 or
             not re.fullmatch(r"pc_game: renderer=vulkan \(.+\)", starts[0])):
         raise dist.Refusal("expected one Vulkan start and no fallback")
     scales = [line for line in lines if line.startswith("pc_game: scale ")]
     if scales != [f"pc_game: scale {scale}"] or lines.index(scales[0]) < lines.index(starts[0]):
         raise dist.Refusal(f"missing scale {scale}")
+    window = next(line for line in lines if line.startswith("pc_game: video="))
+    if lines.index(window) < lines.index(scales[0]):
+        raise dist.Refusal("window started before scale selection")
     if result.stdout.splitlines().count("pc_game: frames 120 reached") != 1:
         raise dist.Refusal("expected 120 completed frames")
 
@@ -67,7 +74,7 @@ def main(argv=None):
     except (dist.Refusal, OSError, EOFError, tarfile.TarError, subprocess.TimeoutExpired, ValueError) as err:
         print(f"try_dist: FAIL: {err}", file=sys.stderr)
         return 1
-    print("try_dist: PASS (scale 4 and FSR 1)")
+    print("try_dist: PASS (Vulkan drawing and window at scales 4 and 2, FSR 1 requested at scale 2 without refusal)")
     return 0
 
 

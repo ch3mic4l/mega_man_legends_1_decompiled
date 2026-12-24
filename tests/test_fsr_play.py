@@ -17,7 +17,8 @@ def test_replay_evidence(monkeypatch):
     row = (1, "cd_finish", 50, 0, 0, pages)
     chain = [(0, "main", 0, 0, 0, pages), row]
     passes = [(i, "ok") for i in range(1, 302)]
-    text = "gpu_select: renderer=vulkan fallbacks=0\n" + shown
+    video = "pc_game: video=offscreen renderer=vulkan (CPU)\n"
+    text = video + shown + "gpu_select: renderer=vulkan (CPU) frames=0 commands=1076 fallbacks=0\n"
     args = SimpleNamespace(scheme="1.0", sheets=None)
 
     def trial(**fault):
@@ -33,6 +34,13 @@ def test_replay_evidence(monkeypatch):
 
     trial()
     for bad, message in [
+        (dict(text=text.replace(video, "")), "expected one offscreen"),
+        (dict(text=video+text), "expected one offscreen"),
+        (dict(text=text.replace(video, "pc_game: video=offscreen renderer=software startup=default\n")), "expected one offscreen"),
+        (dict(text=text+"pc_game: Vulkan cannot start: lost\n"), "validation"),
+        (dict(text=text+"pc_game: Vulkan stopped: lost\n"), "validation"),
+        (dict(text=text+"pc_game: FSR 1 unavailable\n"), "validation"),
+        (dict(text=text+"pc_game: --option graphics.upscaler has no effect\n"), "validation"),
         (dict(text=text+shown), "dumps"),
         (dict(text=text+"pc_game: dumped the window ?"), "dumps"),
         (dict(text=text.replace(shown, "")), "dumps"),
