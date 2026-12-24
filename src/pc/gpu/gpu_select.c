@@ -35,6 +35,7 @@
 #define TOL_STEP 1u                 /* 5-bit steps of a channel an interpolated colour may be away */
 #define TOL_STEEP 64                /* texels per pixel a texture coordinate may run per texel of step */
 #define TOL_STEEP_MAX 64            /* the largest step, in texels */
+#define TOL_PAIR_STEP 2             /* the largest step of a quad whose triangles get a move each: at most 25 moves, 600 pairs */
 #define MAX_POLY_WORDS 12u          /* the longest polygon command (3Ch..3Fh) */
 
 /* what a GP0 code is judged as */
@@ -1205,8 +1206,8 @@ static void box_get(const Box *box, u16 *out) {
  * the Vulkan pixel has the mask bit and, within `tol` 5-bit steps a channel (TOL_STEP for a Gouraud colour or a Gouraud modulated
  * texture, else 0), the colour of the pixel the software GPU draws there: as the command came, or, for a textured polygon, with
  * the texel of every pixel moved by a whole number of texels inside the coordinates' range 0..255 (gpu_soft_set_texel_move), u by
- * at most S_u and v by at most S_v (1, or more on a steep polygon: tex_step), or, for a quad that is not steep, with a move
- * for each of its two triangles (gpu_soft_set_texel_move_second). Coverage: the software GPU draws the polygon's
+ * at most S_u and v by at most S_v (1, or more on a steep polygon: tex_step), or, for a quad whose steps are at most
+ * TOL_PAIR_STEP, with a move within the steps for each of its two triangles (gpu_soft_set_texel_move_second). Coverage: the software GPU draws the polygon's
  * outline flat and opaque, in black and in white, without the mask test; the pixels the two pictures differ in are the ones it covers. So a differing pixel beside the polygon, a
  * wrong mask bit and a colour no texel within the step gives are far, whatever their share.
  *
@@ -1287,23 +1288,25 @@ static u32 judge(const Box *box, const u16 *before, const CallInfo *info, const 
                 }
             }
         }
-        /* A quad that is not steep: each of its two triangles with a move of its own, every pair of two different moves within
-         * the step, for the pixels no single move made near. Where the triangles of a folded quad lie over each other (three
+        /* A quad whose steps are at most TOL_PAIR_STEP: each of its two triangles with a move of its own, every pair of two
+         * different moves within the steps, for the pixels no single move made near. Where the triangles of a folded quad lie over each other (three
          * sums wrapped under R14: the arena's 2Eh of frame 7615, the town's 2Ch of frame 6295) a pixel holds a texel of each,
          * the second blended over the first or seen through its transparent texels, and each may be a texel apart by itself.
-         * A steep quad gets none: its pairs would be thousands of pictures, and its pixels stay far. */
-        if (nv == 4 && step[0] == 1 && step[1] == 1) {
-            s32 m1, m2;
+         * A quad may fold without a wrapped sum and be steep by a little: sub-city 1's 2Eh of frame 5916, a sliver whose second
+         * triangle runs 66 texels of u a pixel (step 2), with the pixel (68, 120) on the edge both triangles share, half way
+         * between two texels in each. A steeper quad gets none: its pairs would be thousands of pictures, and its pixels stay far. */
+        if (nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {
+            s32 nu = 2 * step[0] + 1, moves = nu * (2 * step[1] + 1), m1, m2;
 
-            for (m1 = 0; m1 < 9 && left != 0; m1++) {
-                for (m2 = 0; m2 < 9 && left != 0; m2++) {
+            for (m1 = 0; m1 < moves && left != 0; m1++) {
+                for (m2 = 0; m2 < moves && left != 0; m2++) {
                     if (m1 == m2) {
                         continue;
                     }
                     gpu_soft_state_set(&at_cmd);
                     gpu_soft_write_vram(box->x, box->y, box->w, box->h, before);
-                    gpu_soft_set_texel_move(m1 % 3 - 1, m1 / 3 - 1);
-                    gpu_soft_set_texel_move_second(m2 % 3 - 1, m2 / 3 - 1);
+                    gpu_soft_set_texel_move(m1 % nu - step[0], m1 / nu - step[1]);
+                    gpu_soft_set_texel_move_second(m2 % nu - step[0], m2 / nu - step[1]);
                     (void)gpu_soft_gp0(words, count);
                     gpu_soft_set_texel_move(0, 0);
                     for (i = 0; i < n; i++) {

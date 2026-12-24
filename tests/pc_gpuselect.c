@@ -43,6 +43,8 @@
  *               by the compared call: judged) and a line with no pixel in the drawing area (seen, never judged)
  *   folded      (m7-shadowscope20afix1) a quad whose two triangles lie over each other (the arena's wrapped 2Eh): a pixel of both
  *               is near when each triangle's texel is within the step by itself (case_folded)
+ *   folded2     (m7-shadowscope20afix1) the same for a folded quad whose u step is 2 (sub-city 1's 2Eh, a sliver seen from its
+ *               edge, no sum wrapped): each triangle's texel within the quad's steps by itself (case_folded2)
  *   hunt        (m7-shadowscope20a) the twin test of the verdict, on HUNT_SEEDS random calls of one to three commands of nine
  *               kinds (flat, Gouraud, textured and semi-transparent polygons, rectangles, lines, a polyline, a shaded line)
  *               under a random draw mode (dithering, the four semi-transparency modes, a texture window): the call drawn
@@ -4068,6 +4070,59 @@ static void case_folded(void) {
     gpu_soft_set_offset_wrap(wrap);
 }
 
+/* (m7-shadowscope20afix1) A folded quad whose u step is 2 through shadow mode: sub-city 1's semi-transparent 2Eh of frame 5916
+ * word for word, under that frame's drawing area and offset (no sum wraps: the quad is a sliver seen from its edge, and its
+ * second triangle runs 66 texels of u a pixel). The pixel (68, 120) lies on the edge both triangles share, half way between two
+ * texels in each. The made-up texture (the texel (u, v) is the palette entry 1 + (u + 5 v) % 15) gives each of the 15 texels
+ * within the steps an entry of its own; the made-up palette (entry e, d = e - 8: after the command's colour red d*d % 8, green
+ * d*d / 8, blue d + 7) makes the sum of two entries on the black ground name both. The judge's pairs within the steps call the
+ * pixel near; the judge that gives pairs only to a quad whose steps are 1 does not (the mutant `pairs-only-at-step-1`). */
+static void case_folded2(void) {
+    static const u32 env[] = {0xE100042Eu, 0xE2000000u, 0xE3000000u, 0xE403BD3Fu, 0xE5000000u, 0xE6000000u};
+    static const u32 quad[] = {0x2E483030u, 0x00740047u, 0x3D08455Au, 0x007D0041u, 0x002E5E5Du, 0x00730047u, 0x00004544u, 0x007C0042u,
+                               0x00005E40u};
+    static u32 tex[3 + 216], clut[3 + 8];
+    GpuSelectStats st;
+    u32 i, j;
+
+    to_mode(GPU_SELECT_SOFT, 0);
+    gpu_select_reset();
+    to_mode(GPU_SELECT_SHADOW, 1);
+    frame(0);
+    set_env();
+    tex[0] = 0xA0000000u;
+    tex[1] = XY(910, 64);       /* the page Eh at (896, 0), 4 bits a texel: u 56..103, v 64..99 */
+    tex[2] = XY(12, 36);
+    for (i = 0; i < 216; i++) {
+        tex[3 + i] = 0;
+        for (j = 0; j < 8; j++) {
+            u32 u = 4 * (910 + (2 * i) % 12 - 896) + j, v = 64 + (2 * i) / 12;
+
+            tex[3 + i] |= (1u + (u + 5 * v) % 15u) << (4 * j);
+        }
+    }
+    clut[0] = 0xA0000000u;
+    clut[1] = XY(128, 244);     /* the palette 3D08h */
+    clut[2] = XY(16, 1);
+    for (i = 0; i < 16; i++) {
+        u32 sq = (i > 8 ? i - 8 : 8 - i) * (i > 8 ? i - 8 : 8 - i);
+        u32 c = i == 0 ? 0u : 0x8000u | (((sq % 8u) * 128u + 47u) / 48u) | ((((sq / 8u) * 128u + 47u) / 48u) << 5) |
+                                  ((((i - 1u) * 128u + 71u) / 72u) << 10);
+
+        clut[3 + i / 2] = (i & 1u) ? clut[3 + i / 2] | (c << 16) : c;
+    }
+    (void)gpu_select_gp0(tex, 3 + 216);
+    (void)gpu_select_gp0(clut, 3 + 8);
+    GP0(CMD(0x02, 0x000000), XY(0, 0), XY(320, 240));
+    (void)gpu_select_gp0(env, 6);
+    (void)gpu_select_gp0(quad, 9);
+    gpu_select_stats(&st);
+    printf("gpuselect: folded2: %u differing\n", st.pixels_differing);
+    CHECK(st.pixels_differing != 0);    /* or the pairs were never asked */
+    CHECK(gpu_select_report(stdout) == 0);
+    to_mode(GPU_SELECT_SOFT, 0);
+}
+
 int main(int argc, char **argv) {
     static const struct {
         const char *name;
@@ -4078,7 +4133,7 @@ int main(int argc, char **argv) {
                  {"listener", case_listener}, {"listener-soft", case_listener_soft}, {"glyphs", case_glyphs},
                  {"glyphs-soft", case_glyphs_soft}, {"late", case_late}, {"sampled", case_sampled}, {"errors", case_errors},
                  {"rects", case_rects}, {"feats", case_feats}, {"hunt", case_hunt}, {"unseen", case_unseen},
-                 {"flicker", case_flicker}, {"folded", case_folded}};
+                 {"flicker", case_flicker}, {"folded", case_folded}, {"folded2", case_folded2}};
     size_t i;
 
     if (argc == 3 && strcmp(argv[1], "control") == 0) {
@@ -4104,6 +4159,6 @@ int main(int argc, char **argv) {
         }
     }
     printf("usage: pc_gpuselect soft|no-vulkan|args|vulkan|switch|shadow|fallback|cannot|carry|cancel|overlap|scope|listener|listener-soft|glyphs|"
-           "glyphs-soft|late|sampled|errors|rects|feats|hunt|unseen|flicker|folded|streams FIRST COUNT [survey]|cuts FIRST COUNT|control NAME\n");
+           "glyphs-soft|late|sampled|errors|rects|feats|hunt|unseen|flicker|folded|folded2|streams FIRST COUNT [survey]|cuts FIRST COUNT|control NAME\n");
     return 2;
 }

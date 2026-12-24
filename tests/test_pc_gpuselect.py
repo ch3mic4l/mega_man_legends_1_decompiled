@@ -161,8 +161,11 @@ SWITCH_MUTANTS = {
     "feat-of-a-command-without-a-pixel-judged": ("            if (draws_here) {\n                info->feats |= feats_of(words + i, n, env);",
                                                  "            if (1) {\n                info->feats |= feats_of(words + i, n, env);"),
     # m7-shadowscope20afix1: the judge before the pairs (a quad's two triangles each with a texel move of its own)
-    "pairs-not-tried": ("        if (nv == 4 && step[0] == 1 && step[1] == 1) {\n            s32 m1, m2;",
-                        "        if (0 && nv == 4 && step[0] == 1 && step[1] == 1) {\n            s32 m1, m2;"),
+    "pairs-not-tried": ("        if (nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu",
+                        "        if (0 && nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu"),
+    # m7-shadowscope20afix1: the pairs as they first were, only for a quad whose steps are both 1
+    "pairs-only-at-step-1": ("        if (nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu",
+                             "        if (nv == 4 && step[0] == 1 && step[1] == 1) {\n            s32 nu"),
     "held-in-a-frame-not-compared": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
                                      "                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;\n"
                                      "                s.rows[cmd][scope].held += !s.comparing;"),
@@ -835,6 +838,27 @@ def test_a_folded_quad_is_judged_triangle_by_triangle(program, switch_mutant):
     row = [ln for ln in m.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
     assert len(row) == 1 and " far=0 " not in row[0] and row[0].endswith(" OUTSIDE"), m.stdout
     assert "gpu_select: shadow: outside the tolerance: 2Eh" in m.stdout, m.stdout
+
+
+@vulkan
+def test_a_folded_quad_whose_step_is_2_is_judged_triangle_by_triangle(program, switch_mutant):
+    """Sub-city 1's semi-transparent sliver (case `folded2`, u step 2): its differing pixels are near, none far, the run inside the
+    tolerance; the judge that gives pairs only to a quad whose steps are 1 calls the same run outside by far pixels of the 2Eh
+    row, and still passes the arena's quad (it is the rule before, not a judge without pairs)."""
+    p = run(program, "folded2")
+    assert vulkan_lines(p) == [], p.stderr
+    differing = [ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: folded2: ")]
+    assert len(differing) == 1 and int(differing[0].split()[2]) > 0, p.stdout
+    row = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+    assert len(row) == 1 and " far=0 " in row[0] and " not_judged=0 " in row[0] and " differing=0 " not in row[0], p.stdout
+    assert "gpu_select: shadow: inside the tolerance" in p.stdout, p.stdout
+    for name in ("pairs-only-at-step-1", "pairs-not-tried"):
+        m = run(switch_mutant(name), "folded2", check=False)
+        assert failed(m), name + m.stdout + m.stderr
+        row = [ln for ln in m.stdout.splitlines() if ln.startswith("gpu_select: class 2Eh ")]
+        assert len(row) == 1 and " far=0 " not in row[0] and row[0].endswith(" OUTSIDE"), name + m.stdout
+        assert "gpu_select: shadow: outside the tolerance: 2Eh" in m.stdout, name + m.stdout
+    run(switch_mutant("pairs-only-at-step-1"), "folded")
 
 
 @vulkan
