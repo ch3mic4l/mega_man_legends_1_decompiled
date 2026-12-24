@@ -276,7 +276,8 @@ Use `.venv/bin/python tools/mjs/run.py REV --gpu -d -c 4 -m 8G -t TIME --key K -
 Short exact pixel tests stay on the pinned CPU driver (`VK_SWDRIVER=1`); which long command gains what: `docs/commands/pc.md`, `card_run.py`.
 One job for all cases of a revision: one GPU job runs at a time, at home only, and starts when the card has been quiet for two minutes.
 The user may switch the card off at any time: a cancelled job is no result, not a failure. Look, then resubmit by hand, never in a loop.
-A pass needs the last line `card-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer.
+A pass needs the last line `card-run: PASS`: every run was drawn and shown on the card, none on a CPU driver or the standard renderer, and no run was started that nobody judged.
+A window there is limited by the hidden screen, not by the card: Xvfb takes every finished picture through its socket (29 ms at 1280x960, 7.5 ms at 640x480, both drawn at scale 4; MJS 261224-024440-bcac9c). Its speed says nothing about a player's desktop.
 
 The image is `tools/mjs/Containerfile.gpu` on top of the job image (`run.py --gpu-image-tag`), built like it:
 `docker build --build-arg BASE=$(tools/mjs/run.py --image-tag) -t $(tools/mjs/run.py --gpu-image-tag) -f tools/mjs/Containerfile.gpu tools/mjs`.
