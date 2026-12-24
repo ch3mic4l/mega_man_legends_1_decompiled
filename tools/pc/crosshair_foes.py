@@ -93,7 +93,7 @@ static void foe_fly(const u8 *first, int slot, s16 (*homes)[4], int stands, int 
     }
     for (int n = 1; n <= steps; n++) {
         const s16 *home = homes[stands ? 0 : n - 1];
-        VECTOR d = {home[0] - out[n - 1][0], home[1] - out[n - 1][1], home[2] - out[n - 1][2]};
+        VECTOR d = {home[0] - out[n - 1][0], home[1] - out[n - 1][1], home[2] - out[n - 1][2], 0};
         if (on && home[3] && (d.vx | d.vy | d.vz) != 0) {
             int count = slot == 1 ? AT8(first, 0x0B) + n : 1;
             if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) d.vx >>= 2, d.vy >>= 2, d.vz >>= 2;
