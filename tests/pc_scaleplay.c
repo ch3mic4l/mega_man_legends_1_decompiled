@@ -1230,6 +1230,113 @@ static void case_orders(u32 first, u32 count) {
     printf("orders: %u seeds, %u losses, %u window devices closed after the renderer failed there\n", count, n_loss, n_closed_failed);
 }
 
+/* ---- memory the program reads back ------------------------------------------------------------------------------------- */
+
+/* The CPU driver has one memory type, which is everything at once. This stand-in shows it as the list NVIDIA's driver gives
+ * (device memory, uncached, cached; the specification asks for the last two in that order), so a buffer in the wrong one is seen. `cached` 0: a device without the last. */
+enum { DEVICE_MEMORY, UNCACHED, CACHED, LISTED };
+#define MAPPED (VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
+static const VkMemoryPropertyFlags listed[LISTED] = {VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, MAPPED, MAPPED | VK_MEMORY_PROPERTY_HOST_CACHED_BIT};
+static int cached;
+static PFN_vkGetPhysicalDeviceMemoryProperties real_properties;
+static PFN_vkGetBufferMemoryRequirements real_buffer_needs;
+static PFN_vkGetImageMemoryRequirements real_image_needs;
+static PFN_vkCreateBuffer real_create_buffer;
+static PFN_vkBindBufferMemory real_bind;
+static struct { VkBuffer buffer; VkBufferUsageFlags usage; } made[64];
+static struct { VkDeviceMemory memory; u32 type; } given[256];
+static u32 n_made, n_given, n_read[LISTED], n_sent[LISTED];
+
+static VKAPI_ATTR void VKAPI_CALL listed_properties(VkPhysicalDevice d, VkPhysicalDeviceMemoryProperties *out) {
+    u32 i;
+
+    real_properties(d, out);
+    CHECK(out->memoryTypeCount == 1 && (out->memoryTypes[0].propertyFlags & (listed[DEVICE_MEMORY] | listed[CACHED])) == (listed[DEVICE_MEMORY] | listed[CACHED]),
+          "this case needs the CPU driver and its one memory type");
+    out->memoryTypeCount = cached ? LISTED : CACHED;
+    for (i = 0; i < out->memoryTypeCount; i++) {
+        out->memoryTypes[i].propertyFlags = listed[i];
+        out->memoryTypes[i].heapIndex = 0;
+    }
+}
+
+static VKAPI_ATTR void VKAPI_CALL listed_buffer_needs(VkDevice d, VkBuffer b, VkMemoryRequirements *out) {
+    real_buffer_needs(d, b, out);
+    out->memoryTypeBits = cached ? 7 : 3;
+}
+
+static VKAPI_ATTR void VKAPI_CALL listed_image_needs(VkDevice d, VkImage i, VkMemoryRequirements *out) {
+    real_image_needs(d, i, out);
+    out->memoryTypeBits = cached ? 7 : 3;
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL listed_allocate(VkDevice d, const VkMemoryAllocateInfo *info, const VkAllocationCallbacks *cb, VkDeviceMemory *memory) {
+    VkMemoryAllocateInfo real = *info;
+    VkResult r;
+
+    real.memoryTypeIndex = 0;
+    r = real_allocate(d, &real, cb, memory);
+    CHECK(r == VK_SUCCESS && n_given < 256, "allocation %u: %d", n_given, (int)r);
+    given[n_given].memory = *memory;
+    given[n_given++].type = info->memoryTypeIndex;
+    return r;
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL listed_create_buffer(VkDevice d, const VkBufferCreateInfo *info, const VkAllocationCallbacks *cb, VkBuffer *buffer) {
+    VkResult r = real_create_buffer(d, info, cb, buffer);
+
+    CHECK(r == VK_SUCCESS && n_made < 64, "buffer %u: %d", n_made, (int)r);
+    made[n_made].buffer = *buffer;
+    made[n_made++].usage = info->usage;
+    return r;
+}
+
+static VKAPI_ATTR VkResult VKAPI_CALL listed_bind(VkDevice d, VkBuffer buffer, VkDeviceMemory memory, VkDeviceSize at) {
+    u32 b = n_made, m = n_given;        /* the newest first: a handle is used again after its object is gone */
+
+    while (b > 0 && made[b - 1].buffer != buffer) b--;
+    while (m > 0 && given[m - 1].memory != memory) m--;
+    CHECK(b > 0 && m > 0, "a buffer or memory nobody made");
+    if (made[b - 1].usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) {
+        n_read[given[m - 1].type]++;
+    } else {
+        n_sent[given[m - 1].type]++;
+    }
+    return real_bind(d, buffer, memory, at);
+}
+
+#define PUT(name, with, keep) if (name != with) { keep = name; name = with; }
+static void plant_listed(void) {
+    PUT(vkGetPhysicalDeviceMemoryProperties, listed_properties, real_properties)
+    PUT(vkGetBufferMemoryRequirements, listed_buffer_needs, real_buffer_needs)
+    PUT(vkGetImageMemoryRequirements, listed_image_needs, real_image_needs)
+    PUT(vkAllocateMemory, listed_allocate, real_allocate)
+    PUT(vkCreateBuffer, listed_create_buffer, real_create_buffer)
+    PUT(vkBindBufferMemory, listed_bind, real_bind)
+}
+
+/* What the program reads back (the renderer's VRAM, the window's picture for the tests) lies in cached memory where the device has
+ * it, and the pictures are right with either list. */
+static void case_memory(void) {
+    char line[256];
+
+    pc_overlay_font_read(&font, &game_font);
+    pc_overlay_test_card(&card, &font);
+    vkdev_test_after_load(plant_listed);
+    for (cached = 1; cached >= 0; cached--) {
+        n_made = n_given = 0;
+        memset(n_read, 0, sizeof(n_read));
+        memset(n_sent, 0, sizeof(n_sent));
+        sequence(cached ? "cached memory" : "no cached memory", line, sizeof(line));
+        CHECK(strcmp(line, "started, ends in mode vulkan, scales 3 4 2, shown at 3 4 2, 0 fallback(s)") == 0, "%s", line);
+        printf("memory: %s: read back from uncached %u, cached %u; sent from uncached %u, cached %u\n", cached ? "with a cached type" : "without one",
+               n_read[UNCACHED], n_read[CACHED], n_sent[UNCACHED], n_sent[CACHED]);
+        CHECK(n_read[DEVICE_MEMORY] == 0 && n_sent[DEVICE_MEMORY] == 0, "a mapped buffer in device memory");
+        CHECK(n_read[cached ? UNCACHED : CACHED] == 0 && n_read[cached ? CACHED : UNCACHED] >= 2, "a buffer that is read back lies in the wrong memory");
+        CHECK(n_sent[CACHED] == 0 && n_sent[UNCACHED] >= 1, "a buffer that is only written has moved");
+    }
+}
+
 /* ---- rules ------------------------------------------------------------------------------------------------------------ */
 
 static void case_rules(void) {
@@ -1273,6 +1380,7 @@ int main(int argc, char **argv) {
     else if (strcmp(name, "order") == 0 && argc == 4) case_order(argv[2], (u32)atoi(argv[3]));
     else if (strcmp(name, "orders") == 0 && argc == 4) case_orders((u32)atoi(argv[2]), (u32)atoi(argv[3]));
     else if (strcmp(name, "rules") == 0) case_rules();
+    else if (strcmp(name, "memory") == 0) case_memory();
     else CHECK(0, "no case \"%s\"", name);
     puts("scaleplay: PASS");
     return 0;
