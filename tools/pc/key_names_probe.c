@@ -1,5 +1,47 @@
 /* Included by pc_glyphs.c. Rows come from the US script decoder, sprites from the installed hook. */
 #include <stdlib.h>
+#include "features/options/options_menu.h"
+
+int pc_render_scale_option(void) { return 1; }
+
+/* The heading's inner edges and title come from the game's own Options screen. */
+static void headings(void) {
+    static PcOverlayFont font;
+    static PcOverlay list;
+    const PcOptionsLayout layout = {{28, 32, 264, 12, 5}, {28, 62, 264, 108, 5}, {28, 188, 264, 24, 5}};
+    const PcOptionsIcons icons = {.keys = pc_key_names()};
+    pc_overlay_font_read(&font, &(PcOverlayGameFont){gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts,
+                                                    Moji_window_colours, Moji_window_gradients});
+    assert(font.from_game);
+    pc_options_menu_open();
+    for (int page = 0; page < 4; page++) {
+        int taken[50][320] = {{0}}, texts = 0, left = 0, right = 0;
+        pc_overlay_clear(&list, &font);
+        pc_options_menu_draw(&list, &layout, &icons);
+        for (int i = 0; i < list.count; i++) {
+            const PcOverlayItem *it = list.item + i;
+            if (it->look.kind != PC_OVERLAY_TEXT) continue;
+            PcOverlayRect rect;
+            pc_overlay_item_rect(it, &(PcOverlayRect){0, 0, 320, 240}, &rect);
+            if (rect.y >= 50 || !strcmp(it->look.text, "Options")) continue;
+            assert(rect.y >= 0 && rect.y + rect.h <= 50 && rect.x >= 28 && rect.w > 0 && rect.x + rect.w <= 292);
+            for (int y = rect.y; y < rect.y + rect.h; y++)
+                for (int x = rect.x; x < rect.x + rect.w; x++) {
+                    assert(y < 32 || x < 132 || x >= 184);
+                    assert(!taken[y][x]);
+                    taken[y][x] = 1;
+                }
+            const Glyph *key = icons.keys + (rect.x == 28 ? 5 : 7);
+            if (!strcmp(it->look.text, key->name) || !strcmp(it->look.text, key->compact)) {
+                left += rect.x == 28;
+                right += rect.x + rect.w == 292;
+            }
+            texts++;
+        }
+        assert(texts == 4 && left && right);
+        pc_options_menu_pass(PC_PAD_R2, PC_PAD_R2);
+    }
+}
 
 static struct {
     MojiSlot box;
@@ -11,7 +53,8 @@ static int nrows;
 static void read_rows(void) {
     int sites = 0;
     u8 header[4];
-    while (fread(header, 1, 4, stdin) == 4) {
+    size_t length;
+    while ((length = fread(header, 1, 4, stdin)) == 4) {
         assert(nrows < 39);
         rows[nrows].box.x = header[0] | header[1] << 8;
         rows[nrows].box.wcells = header[2];
@@ -26,13 +69,14 @@ static void read_rows(void) {
         }
         nrows++;
     }
-    assert(sites == 39 && feof(stdin));
+    assert(!length && nrows == 35 && sites == 39 && feof(stdin));
 }
 
 static void check_rows(const char *binding, FILE *sheet) {
     const u16 *ram = gpu_soft_vram();
     pc_glyph_refresh();
     assert(pc_key_names());
+    headings();
     for (int r = 0; r < nrows; r++) {
         MojiSlot *box = &rows[r].box;
         SPRT sprites[255];
@@ -42,6 +86,7 @@ static void check_rows(const char *binding, FILE *sheet) {
         draw(box, NULL);
         for (int phase = sheet ? 0 : 1; phase <= 1; phase++) {
             u8 pixels[12][320] = {{0}};
+            u8 names[12][320] = {{0}};
             for (int i = 0; i < rows[r].n; i++) {
                 SPRT *old = rows[r].original + i, *s = phase ? sprites + i : old;
                 int button = old->v0 == 48 && old->u0 < 96;
@@ -63,6 +108,11 @@ static void check_rows(const char *binding, FILE *sheet) {
                             fprintf(stderr, "%s row %d glyph %d pixel %d outside %d..%d\n", binding, r, i, dx, box->x, end);
                             abort();
                         }
+                        if (phase && ((button && pixels[y][dx]) || names[y][dx])) {
+                            fprintf(stderr, "%s row %d overlaps key at %d,%d\n", binding, r, dx, y);
+                            abort();
+                        }
+                        names[y][dx] = button;
                         pixels[y][dx] = shade;
                         ink++;
                     }
@@ -123,5 +173,5 @@ static void all_bindings(void) {
         check_rows(name, NULL);
     }
     fprintf(stderr, "key names: %d keyboard, 34 mouse, %d rows, 39 sites\n", tested, nrows);
-    assert(tested > 150);
+    assert(tested == 244);  /* pinned SDL3, named scancodes except Escape and F11 */
 }

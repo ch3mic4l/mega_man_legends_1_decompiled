@@ -89,7 +89,7 @@ def sheets(path):
     import zlib
     data = path.read_bytes()
     count, remainder = divmod(len(data), 4 * 2 * 320 * 12)
-    assert not remainder and 25 <= count <= 39
+    assert not remainder and count == 35
     palette = (b"\x17\x20\x35", b"\xff\xf8\xe3", b"\x98\xa9\xbc", b"\x52\x61\x7a")
 
     def chunk(tag, payload):
