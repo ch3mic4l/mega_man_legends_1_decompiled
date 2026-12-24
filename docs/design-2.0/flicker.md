@@ -138,8 +138,8 @@ The size check comes before the offset and is the same either way. Measured with
 (Pixels are counted in both display buffers, after every pass.) The game's memory is the same after every pass, and with the option off the pictures
 are those from before the option.
 
-**The replays of the release check**, 372 of 373 (`wrap_compare.py arm` and `judge`; `support-continue-save3` starts from a card the 2.0 settings
-folder no longer gives it and does not run with or without the option). The option changes the picture in 329 of them, in 1,220,114 of 10,214,283
+**The replays of the release check**, 372 of 373 (`wrap_compare.py arm` and `judge`; `support-continue-save3` did not run with or
+without the option: the release check handed it no card, because it looked for the save in the 1.0 file; repaired by m7-releasecard20a). The option changes the picture in 329 of them, in 1,220,114 of 10,214,283
 passes, always by a primitive the wrap tore:
 
 | Kind | Sent | Torn (part of it wrapped) | Moved whole | Pixels these painted, off | On |

@@ -117,7 +117,7 @@ static const char *state(void) {
     static char text[64];
     PcSkipState st = pc_skip_state();
 
-    snprintf(text, sizeof(text), "%s %.2f", names[st.show], (double)st.progress);
+    snprintf(text, sizeof(text), "%s %.2f%s", names[st.show], (double)st.progress, st.unseen == unseen ? "" : " (says otherwise)");
     return text;
 }
 

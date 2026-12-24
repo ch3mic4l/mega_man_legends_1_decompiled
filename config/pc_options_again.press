@@ -1,0 +1,11 @@
+# m7-optionpairs20afix1 (tools/pc/optionpairs.py): after config/pc_options_field.press in the same home, Continue from the card's second file, which
+# only Save anywhere has written: with it the area's entrance, without it an empty file and the title's screen. Button timings only; no game data.
+# Inherited forges: none
+cd:7+31 START,6
+cd:9+400 START,6
+cd:9+700 DOWN,6
+cd:9+800 CROSS,6
+cd:9+1100 CROSS,6
+cd:9+1250 DOWN,6
+cd:9+1350 CROSS,6
+cd:9+1550 CROSS,6

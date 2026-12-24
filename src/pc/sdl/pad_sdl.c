@@ -108,6 +108,10 @@ int pc_pad_sdl_source(int gamepad, u32 bit) {
 
 static u32 ok_bit[2] = {PC_PAD_CROSS, PC_PAD_CROSS};    /* keyboard, gamepad: OK is Cross until it is bound by itself */
 
+int pc_pad_sdl_ok_source(int gamepad) {
+    return pc_pad_sdl_source(gamepad, ok_bit[gamepad != 0]);
+}
+
 static PcPadSdlAdmit admit_filter;
 static void *admit_user;
 

@@ -33,7 +33,7 @@ static const PcOptionValue resolutions[] = { /* the sizes in between come with t
     {.name = "original", .text = "Original (320x240)"}, {.name = "display", .text = "Display"}};
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
-    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges the picture with smooth, sharpened edges instead of the Filter."},
+    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."},
     {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER}, {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER}};
 static const PcOptionValue qualities[] = {
     {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},

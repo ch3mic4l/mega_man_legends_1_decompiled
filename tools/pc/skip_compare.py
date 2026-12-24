@@ -11,11 +11,12 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
-from pc import release_check as release  # noqa: E402
+from pc import probe_link, release_check as release  # noqa: E402
 
 EQUAL = 'stage area win x y z yaw chapter pending_chapter hp items save request zenny music flagbits'.split()
 # 04/09 (card-road-stage10) is not here: its question comes back after each of the first three choices, so watching it does not end either
@@ -35,16 +36,8 @@ PROGRAM = ROOT / 'build/pc/skip_probe'
 
 
 def link():
-    release.build()
-    lines = subprocess.check_output(['ninja', '-f', 'build/pc/build.ninja', '-t', 'commands', 'build/pc/pc_game'], cwd=ROOT, text=True)
-    command = lines.splitlines()[-1]
-    if command.count('-o build/pc/pc_game ') != 1:
-        raise ValueError('unexpected pc_game link rule')
-    subprocess.run(['gcc', '-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char', '-Iinclude', '-Isrc/pc/runtime',
-                    '-c', 'tools/pc/skip_probe.c', '-o', 'build/pc/skip_probe.o'], cwd=ROOT, check=True)
-    wraps = ' '.join('-Wl,--wrap=' + w for w in WRAPS)
-    subprocess.run(command.replace('-o build/pc/pc_game ', f'-o build/pc/skip_probe build/pc/skip_probe.o {wraps} '), shell=True, cwd=ROOT,
-                   check=True)
+    probe_link.link('tools/pc/skip_probe.c', PROGRAM, WRAPS, ['-std=gnu17', '-O2', '-Wall', '-Wextra', '-Werror', '-DVERSION_PC', '-funsigned-char',
+                                                             '-Iinclude', '-Isrc/pc/runtime'])
 
 
 def parse(text):
@@ -97,6 +90,14 @@ def playable(full, window=False):
     return cmd
 
 
+def route_command(e, entries, options, work, cards):
+    """The release check's own command for entry E, from the card its parent left (CARDS: entry -> the card file the release check names)."""
+    parent = e.get('start', 'new_game')
+    if parent != 'new_game':
+        cards = {**cards, parent: release.left_card(entries[parent], cards[parent])}
+    return release.command(e, options, work, cards)
+
+
 def keep(path):
     """Into the MJS job's folder, which outlives the run."""
     folder = Path('/mjs/jobs') / os.environ.get('MJS_JOB_ID', '-')
@@ -108,9 +109,11 @@ def route_verdict(off, on, told):
     """PASS: equal in every pass. PROMPT: equal up to a Start press of the route's own in a scene, which the option answers with the prompt."""
     if off == on:
         return 'PASS', ''
-    first = 1 + next((i for i, (a, b) in enumerate(zip(off, on)) if a != b), min(len(off), len(on)))
+    if len(off) != len(on):     # both play the same passes: one of them lost some
+        return 'FINDING', f'; {len(off)} and {len(on)} lines'
+    first = 1 + next(i for i, (a, b) in enumerate(zip(off, on)) if a != b)
     prompt = int(re.search(r'\bfirst=(\d+)', told)[1])
-    return ('PROMPT' if 0 < prompt <= first else 'FINDING'), f'; the first difference is line {first} of {len(off)} and {len(on)}'
+    return ('PROMPT' if 0 < prompt <= first else 'FINDING'), f'; the first difference is line {first} of {len(off)}'
 
 
 def untouched(entry, full, options, work, since):
@@ -151,7 +154,7 @@ def replay(entry, full, options, work, scene, seen, skip, window=False):
     if skip:
         cmd.append('--skip-cutscene')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort', SKIP_TRIAL=f'{stage}:{mode}:{int(skip)}:{int(seen)}')
-    picture = ROOT / f'build/pc/skip-{stage}{mode}-{int(skip)}.ppm'
+    picture = ROOT / f'build/pc/skip-{work.name}-{stage}{mode}-{int(skip)}.ppm'
     if window:
         env['SKIP_PICTURE'] = str(picture)
     try:
@@ -194,6 +197,28 @@ def closure(doc, names):
     return [e for e in doc['milestones'] if e['id'] in wanted]
 
 
+def prepare(names, jobs, timeout, program=PROGRAM):
+    """The start cards the routes need, made by pc_game itself, and each route's command for `program`: (entries, options, work, commands)."""
+    doc, _ = release.load(charged=True)
+    entries = {e['id']: e for e in doc['milestones']}
+    options = SimpleNamespace(program=program, jobs=jobs, timeout=timeout, cue=None, chd=None, cd_timing='cpu', stage_setup_charge=True,
+                              exe=release.story_card.MAIN_EXE)
+    producers = closure(doc, names)
+    base = ROOT / 'build/pc/release-check'
+    parents = SimpleNamespace(**{**vars(options), 'program': ROOT / 'build/pc/pc_game'})
+    if producers:
+        made = []
+        if release.run_local({**doc, 'milestones': producers}, parents, made):
+            raise RuntimeError(f'a start card is not to be trusted: {made[0]}/results.json')
+        work, = made
+    else:
+        base.mkdir(parents=True, exist_ok=True)
+        work = Path(tempfile.mkdtemp(prefix=f'run-{program.name}-', dir=base))
+    cards = {e['id']: ROOT / f'build/pc/cards/release-{work.name}-{e["id"]}.mcd' for e in doc['milestones']}
+    # built once, before the runs that share it start: each call writes the route's input script again
+    return entries, options, work, {name: route_command(entries[name], entries, options, work, cards) for name in dict.fromkeys(names)}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--scene', action='append', metavar='MILESTONE:STAGE/MODE', help='instead of the built-in list; repeatable')
@@ -207,27 +232,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     scenes = [tuple(s.split(':')) for s in a.scene] if a.scene else SCENES
     link()
-    doc, _ = release.load(charged=True)
-    entries = {e['id']: e for e in doc['milestones']}
-    options = SimpleNamespace(program=PROGRAM, jobs=a.jobs, timeout=a.timeout, cue=None, chd=None, cd_timing='cpu', stage_setup_charge=True,
-                              exe=release.story_card.MAIN_EXE)
     if a.untouched is not None:
         scenes = [row for row in UNTOUCHED if not a.untouched or row[0] in a.untouched]
         if len(scenes) != len(a.untouched or UNTOUCHED):
             ap.error('--untouched: not in the list')
-    producers = closure(doc, [name for name, _ in scenes])
-    base = ROOT / 'build/pc/release-check'
-    before = set(base.glob('run-*'))
-    parents = SimpleNamespace(**{**vars(options), 'program': ROOT / 'build/pc/pc_game'})
-    if producers:
-        release.run_local({**doc, 'milestones': producers}, parents)
-        work, = set(base.glob('run-*')) - before
-    else:
-        work = base / f'run-skip{os.getpid()}'
-        work.mkdir(parents=True)
-    cards = {e['id']: ROOT / f'build/pc/cards/release-{work.name}-{e["id"]}.mcd' for e in doc['milestones']}
-    # built once, before the runs that share it start: each call writes the route's input script again
-    commands = {name: release.command(entries[name], options, work, cards) for name in dict.fromkeys(name for name, _ in scenes)}
+    entries, options, work, commands = prepare([name for name, _ in scenes], a.jobs, a.timeout)
 
     if a.untouched is not None:
         bad = 0

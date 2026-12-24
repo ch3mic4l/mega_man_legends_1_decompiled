@@ -1,0 +1,451 @@
+main/camera.c:Camera_build_orbit_matrix	*(VECTOR *)Camera_orbit_vector = *(VECTOR *)vec	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_view_angles[0].vx = (0u - (u32)pitch) & 0xFFF	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_orbit_distance = cam_dist	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_orbit_yaw = yaw	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_orbit_pitch = pitch	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_view_angles[0].vy = yaw & 0xFFF	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_view_angles[0].vz = 0	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	*(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_position_block[0] = (s16)(0u - (u32)p.vx)	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_position_block[1] = (s16)(0u - (u32)p.vy)	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_position_block[2] = (s16)(0u - (u32)p.vz)	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	*(VECTOR *)Camera_orbit_vector = *(VECTOR *)vec	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_view_angles[0].vx = (0u - (u32)pitch) & 0xFFF	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_orbit_distance = cam_dist	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_orbit_yaw = yaw	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_orbit_pitch = pitch	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_view_angles[0].vy = yaw & 0xFFF	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_view_angles[0].vz = 0	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	*(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_position_x[0] = (s16)(0u - (u32)p.vx)	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_position_block[1] = (s16)(0u - (u32)p.vy)	derived each orbit build
+main/camera.c:Camera_build_orbit_matrix	Camera_position_block[2] = (s16)(0u - (u32)p.vz)	derived each orbit build
+main/camera.c:Camera_set_orbit_view	memcpy(Camera_follow_position, origin, 16)	derived each scripted eye
+main/camera.c:Camera_aim_at_target	memcpy(Camera_follow_position, eye, 16)	derived each scripted eye
+main/camera.c:Camera_aim_scene_at_point	memcpy(Camera_follow_position, eye, 16)	derived each scripted eye
+main/camera.c:Camera_build_eye_matrix	Camera_view_angles[0].vx = -yaw & 0xFFF	unused direct eye builder
+main/camera.c:Camera_build_eye_matrix	Camera_view_angles[0].vy = pitch & 0xFFF	unused direct eye builder
+main/camera.c:Camera_build_eye_matrix	Camera_view_angles[0].vz = 0	unused direct eye builder
+main/camera.c:Camera_build_eye_matrix	Camera_position_block[0] = (s16)x	unused direct eye builder
+main/camera.c:Camera_build_eye_matrix	Camera_position_block[1] = (s16)y	unused direct eye builder
+main/camera.c:Camera_build_eye_matrix	Camera_position_block[2] = (s16)z	unused direct eye builder
+main/camera.c:Camera_scene_reset	Memory_range_zero(cam, &cam->followObj)	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->distance = 0x200	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->moveStartDistance = 0x200	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->followDistance = 0x200	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->destinationPitch = 0x30	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->moveStartPitch = 0x30	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->pitch = 0x30	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->height = 0x96	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->pitchOffset = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->headingOffset = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->goal = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->yaw = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->heading = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->followObj = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->target.w[0] = x	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->position.w[0] = x	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->home.w[0] = x	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->target.w[1] = y	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->position.w[1] = y	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->home.w[1] = y	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->target.w[2] = z	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->position.w[2] = z	place reset bit 0
+main/camera.c:Camera_scene_reset	cam->home.w[2] = z	place reset bit 0
+main/camera.c:Camera_scene_reset	Camera_orbit_vector[0] = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	Camera_orbit_pitch = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	Camera_orbit_yaw = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	Camera_orbit_distance = 0	place reset bit 0
+main/camera.c:Camera_scene_reset	Camera_follow_distance = 0x200	place reset bit 0
+main/camera.c:Camera_scene_step	cam->target.w[0] = Player_work_pos[0]	stage moving player each blend
+main/camera.c:Camera_scene_step	cam->target.w[1] = D_800B51C6[0] - cam->height	stage moving player each blend
+main/camera.c:Camera_scene_step	cam->target.w[2] = D_800B51C8[0]	stage moving player each blend
+main/camera.c:Camera_scene_step	cam->followDistance = (cam->moveStartDistance * fade + cam->distance * other) >> 6	blend each transition
+main/camera.c:Camera_scene_step	cam->pitch = (cam->moveStartPitch * fade + cam->destinationPitch * other) >> 6	blend each transition
+main/camera.c:Camera_scene_step	cam->home.w[1] = (cam->position.w[1] * fade + cam->target.w[1] * other) >> 6	blend each transition
+main/camera.c:Camera_scene_step	cam->heading = D_800B5206[0] + 0x800	place first aim bit 37 then track
+main/camera.c:Camera_scene_step	cam->heading = (cam->yaw * fade + cam->goal * other) >> 6	blend each transition
+main/camera.c:Camera_scene_step	cam->home.w[0] = (cam->position.w[0] * fade + cam->target.w[0] * (0x40 - fade)) >> 6	blend each transition
+main/camera.c:Camera_scene_step	cam->home.w[2] = (cam->position.w[2] * fade + cam->target.w[2] * (0x40 - fade)) >> 6	blend each transition
+main/camera.c:Camera_scene_step	cam->followDistance = cam->distance	blend endpoint
+main/camera.c:Camera_scene_step	cam->pitch = cam->destinationPitch	blend endpoint
+main/camera.c:Camera_scene_step	cam->home.w[1] = cam->target.w[1]	blend endpoint
+main/camera.c:Camera_scene_step	cam->heading = D_800B5206[0] + 0x800	place first aim bit 37 then track
+main/camera.c:Camera_scene_step	cam->heading = cam->goal	blend endpoint
+main/camera.c:Camera_scene_step	cam->home.w[0] = cam->target.w[0]	blend endpoint
+main/camera.c:Camera_scene_step	cam->home.w[2] = cam->target.w[2]	blend endpoint
+main/camera.c:Camera_scene_step	cam->heading = D_800B5206[0] + 0x800	place first aim bit 37 then track
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[0]	place first follow bit 36 or resumed position bit 44, check player step on continued follow
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[1]	place first follow bit 36 or resumed position bit 44, check player step on continued follow
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[2]	place first follow bit 36 or resumed position bit 44, check player step on continued follow
+main/camera.c:Camera_scene_step	cam->heading = D_800B5206[0] + 0x800	place first follow bit 36
+main/camera.c:Camera_scene_step	cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200)	limited follow can snap to facing boundary, check non-mouse yaw step
+main/camera.c:Camera_scene_step	Camera_follow_distance += 0xA	limited each follow with distance clamps
+main/camera.c:Camera_scene_step	Camera_follow_distance -= 0xA	limited each follow with distance clamps
+main/camera.c:Camera_scene_step	Camera_follow_distance -= 0xA	limited each follow with distance clamps
+main/camera.c:Camera_scene_step	Camera_follow_distance = 0x300	limited each follow with distance clamps
+main/camera.c:Camera_scene_step	Camera_follow_distance = 0x200	limited each follow with distance clamps
+main/camera.c:Camera_scene_step	cam->followDistance = Camera_follow_distance	limited each follow with distance clamps
+main/camera.c:Camera_scene_step	CAM_FOLLOW_TARGET() home[0]	place first target bit 39 then track
+main/camera.c:Camera_scene_step	CAM_FOLLOW_TARGET() home[1]	place first target bit 39 then track
+main/camera.c:Camera_scene_step	CAM_FOLLOW_TARGET() home[2]	place first target bit 39 then track
+main/camera.c:Camera_scene_step	cam->heading = CAM_TARGET()->rot.y + 0x800	place first target bit 39 then track
+main/camera.c:Camera_scene_step	CAM_FOLLOW_TARGET() home[0]	place on target change bit 45 then track retaining heading
+main/camera.c:Camera_scene_step	CAM_FOLLOW_TARGET() home[1]	place on target change bit 45 then track retaining heading
+main/camera.c:Camera_scene_step	CAM_FOLLOW_TARGET() home[2]	place on target change bit 45 then track retaining heading
+main/camera.c:Camera_scene_step	cam->heading = goal	limited each snap turn to goal
+main/camera.c:Camera_scene_step	cam->heading += step	limited each snap turn to goal
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[0]	place on player reentry bit 44 then limited snap turn with player step check
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[1]	place on player reentry bit 44 then limited snap turn with player step check
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[2]	place on player reentry bit 44 then limited snap turn with player step check
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[0]	place first default bit 40 then check player step
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[1]	place first default bit 40 then check player step
+main/camera.c:Camera_scene_step	CAM_FOLLOW_PLAYER() home[2]	place first default bit 40 then check player step
+main/camera.c:Camera_scene_step	cam->heading = D_800B5206[0] + 0x800	place first default bit 40 then check player step
+main/camera.c:Camera_scene_step	cam->home.w[1] = cam->home.w[1] - cam->homeLift	shake each follow
+main/camera.c:Camera_step_behind_player	PS1_RAM_REF(s32, Camera_follow_position[0]) = Player_work_pos[0]	place first lock bit 38 then check player step
+main/camera.c:Camera_step_behind_player	PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2	place first lock bit 38 then check player step
+main/camera.c:Camera_step_behind_player	PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0]	place first lock bit 38 then check player step
+main/camera.c:Camera_step_behind_player	PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800	place first lock bit 38 then check player step
+main/camera.c:Camera_step_behind_player	CAMW4(0xC) = (CAMW4(0xC) * remaining + Camera_distance_blend_target * (16 - remaining)) >> 4	blend or shake each lock
+main/camera.c:Camera_step_behind_player	camera->home.w[1] -= camera->homeLift	blend or shake each lock
+main/camera.c:Camera_reset_aim_view	camera->moveStartDistance = camera->followDistance	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->moveStartPitch = camera->pitch	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->position = camera->home	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->distance = 0x200	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->destinationPitch = 0x30	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->target = camera->home	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->height = 0x96	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->target.w[1] = D_800B51C6[0] - 0x96	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->goal = heading	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->yaw = heading	stage aim reset bit 6
+main/camera.c:Camera_reset_aim_view	camera->pitch = 0x30	place idle aim reset bit 42
+main/camera.c:Camera_reset_aim_view	camera->followDistance = 0x200	place idle aim reset bit 42
+main/camera.c:Camera_reset_follow_state	D_800A396C[0] = 0x30	place follow reset bit 7
+main/camera.c:Camera_reset_follow_state	D_800A3964[0] = 0x200	place follow reset bit 7
+main/camera.c:Camera_reset_follow_state	D_800A39B4[0] = 0x96	place follow reset bit 7
+main/camera.c:Camera_set_aim_pitch	camera->pitch = pitch	track pitch while locked bit 38 on entry
+main/camera.c:Camera_set_aim_pitch	Camera_follow_distance = 0x200	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->moveStartDistance = camera->followDistance	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->moveStartPitch = camera->pitch	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->position = camera->home	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->distance = 0x190	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->destinationPitch = pitch	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->target = camera->home	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->height = 0xD2	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->target.w[1] = D_800B51C6[0] - 0xD2	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->goal = heading	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->yaw = heading	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->pitch = pitch	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->destinationPitch = pitch	stage or track aim bit 37 on entry
+main/camera.c:Camera_set_aim_pitch	camera->home.w[0] = Player_work_pos[0]	track direct aim position bit 46 on entry
+main/camera.c:Camera_set_aim_pitch	camera->home.w[1] = D_800B51C6[0] - camera->height	track direct aim position bit 46 on entry
+main/camera.c:Camera_set_aim_pitch	camera->home.w[2] = D_800B51C8[0]	track direct aim position bit 46 on entry
+main/camera.c:Camera_distances_reset	D_800A396C[0] = 0x30	place each scene reset via caller bit 0
+main/camera.c:Camera_distances_reset	Camera_follow_distance = 0x200	place each scene reset via caller bit 0
+main/camera.c:Camera_distances_reset	D_800A3964[0] = 0x200	place each scene reset via caller bit 0
+main/camera.c:Camera_reset_to_player	D_800A396C[0] = 0x30	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_follow_distance = 0x200	place reset bit 1
+main/camera.c:Camera_reset_to_player	D_800A3964[0] = 0x200	place reset bit 1
+main/camera.c:Camera_reset_to_player	D_800A39B4[0] = 0x96	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_eye_target[0].tx = Player_work_pos[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_eye_target[0].x = Player_work_pos[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_follow_position[0] = Player_work_pos[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_eye_target[0].ty = D_800B51C6[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_eye_target[0].y = D_800B51C6[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_follow_position_y[0] = D_800B51C6[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_eye_target[0].tz = D_800B51C8[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_eye_target[0].z = D_800B51C8[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_follow_position_z[0] = D_800B51C8[0]	place reset bit 1
+main/camera.c:Camera_reset_to_player	Camera_yaw[0] = D_800B5206[0] + 0x800	place reset bit 1
+main/camera.c:Camera_run_queued_command	Camera_work = Camera_saved_work	place restore bit 4
+main/camera.c:Camera_set_follow_pose	memcpy(Camera_follow_position, position, 16)	place pose bit 8
+main/camera.c:Camera_set_follow_pose	D_800A3964[0] = distance	place pose bit 8
+main/camera.c:Camera_set_follow_pose	Camera_yaw[0] = yaw	place pose bit 8
+main/camera.c:Camera_set_follow_pose	D_800A396C[0] = pitch	place pose bit 8
+main/camera.c:Camera_set_follow_blend_origin	memcpy(Camera_follow_blend_position, position, 16)	stage blend parameters on request
+main/camera.c:Camera_set_follow_blend_origin	D_800A3988[0] = distance	stage blend parameters on request
+main/camera.c:Camera_set_follow_blend_origin	Camera_follow_blend_yaw[0] = yaw	stage blend parameters on request
+main/camera.c:Camera_set_follow_blend_origin	Camera_follow_blend_pitch[0] = pitch	stage blend parameters on request
+main/camera.c:Camera_set_move_start	memcpy(Camera_eye_target, position, 16)	place move start bit 5
+main/camera.c:Camera_set_move_start	Camera_move_start_distance[0] = distance	place move start bit 5
+main/camera.c:Camera_set_move_start	Camera_move_start_yaw[0] = yaw	place move start bit 5
+main/camera.c:Camera_set_move_start	Camera_move_start_pitch[0] = pitch	place move start bit 5
+main/camera.c:func_80039CA0	memcpy(D_800A39B0, vector, 16)	stage offsets on request
+main/camera.c:func_80039CA0	Camera_yaw_offset[0] = yaw_offset	stage offsets on request
+main/camera.c:func_80039CA0	Camera_pitch_offset[0] = pitch_offset	stage offsets on request
+main/camera.c:Camera_set_move_destination	memcpy(&Camera_eye_target[0].tx, target, 16)	stage blend destination on request
+main/camera.c:Camera_set_move_destination	Camera_move_destination_distance[0] = distance	stage blend destination on request
+main/camera.c:Camera_set_move_destination	Camera_move_destination_yaw[0] = yaw	stage blend destination on request
+main/camera.c:Camera_set_move_destination	Camera_move_destination_pitch[0] = pitch	stage blend destination on request
+main/camera.c:Camera_translate	Camera_eye_target[0].x += disp[0]	translate endpoints by displacement each call
+main/camera.c:Camera_translate	Camera_eye_target[0].y += disp[1]	translate endpoints by displacement each call
+main/camera.c:Camera_translate	Camera_eye_target[0].z += disp[2]	translate endpoints by displacement each call
+main/camera.c:Camera_translate	Camera_eye_target[0].tx += disp[0]	translate endpoints by displacement each call
+main/camera.c:Camera_translate	Camera_eye_target[0].ty += disp[1]	translate endpoints by displacement each call
+main/camera.c:Camera_translate	Camera_eye_target[0].tz += disp[2]	translate endpoints by displacement each call
+main/camera.c:Camera_restore_scene_state	Camera_follow_distance = 0x200	unused restore distance
+main/camera.c:Camera_start_player	camera->position = camera->home	stage player transition bit 2
+main/camera.c:Camera_start_player	Camera_follow_distance = 0x200	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->height = 0x96	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->distance = 0x200	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->destinationPitch = 0x30	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->moveStartDistance = camera->followDistance	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->target.w[0] = Player_work_pos[0]	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->yaw = cur	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->moveStartPitch = camera->pitch	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->target.w[1] = D_800B51C6[0] - 0x96	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->target.w[2] = D_800B51C8[0]	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->goal = yaw	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->goal = yaw + 0x1000	stage player transition bit 2
+main/camera.c:Camera_start_player	camera->yaw = cur + 0x1000	stage player transition bit 2
+main/camera.c:Camera_move_start	Camera_work.position = Camera_work.home	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_follow_distance = 0x200	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.moveStartDistance = Camera_work.followDistance	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.yaw = Camera_work.heading & 0xFFF	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.moveStartPitch = Camera_work.pitch	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.target = *(Vec16 *)target	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.distance = dist	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.goal = yaw	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.destinationPitch = pitch	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.goal = yaw + 0x1000	stage blend toward goal on request
+main/camera.c:Camera_move_start	Camera_work.yaw = cur + 0x1000	stage blend toward goal on request
+main/camera.c:Camera_reset_behind_player	memcpy(&camera->position, Camera_orbit_vector, sizeof(camera->position))	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	Camera_follow_distance = 0x200	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->height = 0x96	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->distance = 0x200	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->destinationPitch = 0x30	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->moveStartDistance = Camera_orbit_distance	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->target.w[0] = Player_work_pos[0]	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->yaw = current	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->moveStartPitch = Camera_orbit_pitch	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->target.w[1] = D_800B51C6[0] - 0x96	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->target.w[2] = D_800B51C8[0]	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->goal = goal	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->goal = goal + 0x1000	stage behind transition bit 3
+main/camera.c:Camera_reset_behind_player	camera->yaw = current + 0x1000	stage behind transition bit 3
+main/collide_moji_hud.c:Scene_door_phase0	*(u32 *)(Camera_eye_object + 0xC0) = Scene_door_start_camera_scripts[(s16)request->h10 >> 10]	script pointer on door entry or exit only
+main/collide_moji_hud.c:Scene_door_phase1	*(u32 *)(Camera_eye_object + 0xC0) = Scene_door_end_camera_scripts[(s16)req->ang >> 10]	script pointer on door entry or exit only
+main/game_states.c:Game_play_state	Camera_position_snapshot = Camera_position_block	snapshot before transfer
+main/game_states.c:Game_play_state	Camera_position_block.w[0] += vec[0]	place transfer bit 18
+main/game_states.c:Game_play_state	Camera_position_block_y += vec[1]	place transfer bit 18
+main/game_states.c:Game_play_state	Camera_position_block_z += vec[2]	place transfer bit 18
+main/scene_script.c:Camera_build_eye	Camera_motion_pos_x[0] = actor_words[7] + Camera_follow_offset_x	track actor each scripted pass
+main/scene_script.c:Camera_build_eye	Camera_motion_pos_y[0] = actor_words[8] + Camera_follow_offset_y	track actor each scripted pass
+main/scene_script.c:Camera_build_eye	Camera_motion_pos_z = eye_z_fixed	track actor each scripted pass
+main/scene_script.c:Camera_init_scene_motion	Camera_view_offset_x = (u32)offset_x << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC7D4 = (u32)offset_y << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_view_offset_z = (u32)offset_z << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC758 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC754 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC750 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC788 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC784 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC780 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC7B8 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC7B4 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	D_800BC7B0 = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_aim_mode = 0	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_motion_pos_x[0] = (u32)Camera_follow_position << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_motion_pos_y[0] = (u32)Camera_follow_position_y << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_motion_pos_z = (u32)Camera_follow_position_z << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_motion_angle_x = (Camera_yaw[0] & 0xFFF) << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_motion_angle_y = (D_800A396C & 0xFFF) << 16	place scene seed bit 9
+main/scene_script.c:Camera_init_scene_motion	Camera_motion_angle_z = (D_800A3964 & 0xFFF) << 16	place scene seed bit 9
+main/scene_script.c:Camera_set_motion_position	Camera_motion_pos_x[0] = (u32)x << 16	place scripted position bit 22
+main/scene_script.c:Camera_set_motion_position	Camera_motion_pos_y[0] = (u32)y << 16	place scripted position bit 22
+main/scene_script.c:Camera_set_motion_position	Camera_motion_pos_z = (u32)z << 16	place scripted position bit 22
+main/scene_script.c:Camera_set_motion_angles	Camera_motion_angle_x = (u32)x << 16	place scripted angles bit 23
+main/scene_script.c:Camera_set_motion_angles	Camera_motion_angle_y = (u32)y << 16	place scripted angles bit 23
+main/scene_script.c:Camera_set_motion_angles	Camera_motion_angle_z = (u32)z << 16	place scripted angles bit 23
+main/scene_script.c:Camera_step_scene_script	camera[8] = 0	place command bit 10
+main/scene_script.c:Camera_step_scene_script	camera[8] = 1	place command bit 11
+main/scene_script.c:Camera_step_scene_script	camera[3] = 0	place command bit 12
+main/scene_script.c:Camera_step_scene_script	camera[3] = 1	place command bit 13
+main/scene_script.c:Camera_step_scene_script	camera[3] = 0	place command bit 14
+main/scene_script.c:Camera_step_scene_script	OW(0x10)	place command bit 14
+main/scene_script.c:Camera_step_scene_script	OW(0x14)	place command bit 14
+main/scene_script.c:Camera_step_scene_script	OW(0x18)	place command bit 14
+main/scene_script.c:Camera_step_scene_script	OW(0x40)	place command bit 15
+main/scene_script.c:Camera_step_scene_script	OW(0x44)	place command bit 15
+main/scene_script.c:Camera_step_scene_script	OW(0x48)	place command bit 15
+main/scene_script.c:Camera_step_scene_script	OW(0x20)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x24)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x28)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x50)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x54)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x58)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	camera[3] = 1	place command bit 16
+main/scene_script.c:Camera_step_scene_script	camera[9] = (SCRIPT[0] & 0xFF0000) >> 16	place command bit 16
+main/scene_script.c:Camera_step_scene_script	OW(0xB0)	place command bit 16
+main/scene_script.c:Camera_step_scene_script	OW(0xB4)	place command bit 16
+main/scene_script.c:Camera_step_scene_script	OW(0xB8)	place command bit 16
+main/scene_script.c:Camera_step_scene_script	OW(0x70)	place command bit 17
+main/scene_script.c:Camera_step_scene_script	OW(0x74)	place command bit 17
+main/scene_script.c:Camera_step_scene_script	OW(0x78)	place command bit 17
+main/scene_script.c:Camera_step_scene_script	OW(0x80)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x84)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x88)	stage rates on command
+main/scene_script.c:Camera_step_scene_script	OW(0x10) += OW(0x20)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x14) += OW(0x24)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x18) += OW(0x28)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x40) += OW(0x50)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x44) += OW(0x54)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x48) += OW(0x58)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x70) += OW(0x80)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x74) += OW(0x84)	integrate scripted rates each step
+main/scene_script.c:Camera_step_scene_script	OW(0x78) += OW(0x88)	integrate scripted rates each step
+ovl/st00/ruin_objects.c:St00_step_fall_to_y0_then_land_fx	Camera_motion_pos_y[0] += 0x100000	pan by increment each step
+ovl/st00/ruin_objects.c:St00_scroll_back_16_and_advance_a	Camera_motion_pos_y[0] += 0xFFF00000	pan by increment each step
+ovl/st00/ruin_objects.c:St00_tick_scroll_and_spawn_side_effects	Camera_motion_pos_y[0] += 0x100000	pan by increment each step
+ovl/st00/ruin_objects.c:St00_scroll_back_16_and_advance_b	Camera_motion_pos_y[0] += 0xFFF00000	pan by increment each step
+ovl/st00/stage_entry_and_intro_cues.c:St00_step_cue_callback_with_scroll_sway	Camera_motion_pos_y[0] += 0x20000	pan by increment each step
+ovl/st00/stage_entry_and_intro_cues.c:St00_step_cue_callback_with_scroll_sway	Camera_motion_pos_y[0] += 0xFFFE0000	pan by increment each step
+ovl/st02/opening_flight_scene.c:Stg_scene_step_start	D_800BC7D4 = 0	shake offsets each cue
+ovl/st02/opening_flight_scene.c:Stg_scene_step_start	D_800BC7D4 = St02_start_scene_camera_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] * 0x10000	shake offsets each cue
+ovl/st02/opening_flight_scene.c:Stg_scene_step_start	Camera_view_offset_x = St02_start_scene_camera_x_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000	shake offsets each cue
+ovl/st02/opening_flight_scene.c:Stg_scene_step_start	D_800BC7D4 = 0	shake offsets each cue
+ovl/st02/opening_flight_scene.c:Stg_scene_step_start	D_800BC7D4 = St02_start_scene_camera_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] * 0x10000	shake offsets each cue
+ovl/st02/opening_flight_scene.c:Stg_scene_step_start	Camera_view_offset_x = St02_start_scene_camera_x_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000	shake offsets each cue
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_turn_scene	*(u32 *)(scene_obj + 0x10) = 0x19A10000	place forest turn bit 24
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_turn_scene	*(u32 *)(scene_obj + 0x14) = 0xFF740000	place forest turn bit 24
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_turn_scene	*(u32 *)(scene_obj + 0x18) = 0x41B20000	place forest turn bit 24
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_turn_scene	*(u32 *)(scene_obj + 0x40) = 0x0A8E0000	place forest turn bit 24
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_turn_scene	*(u32 *)(scene_obj + 0x44) = 0x00400000	place forest turn bit 24
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_turn_scene	*(u32 *)(scene_obj + 0x48) = 0	place forest turn bit 24
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_north_scene	Camera_motion_pos_x = 0xF6400000	place forest north bit 25
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_north_scene	Camera_motion_pos_y = 0xFF7C0000	place forest north bit 25
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_north_scene	Camera_motion_pos_z = 0xAEB90000	place forest north bit 25
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_north_scene	Camera_motion_angle_x = 0x08000000	place forest north bit 25
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_north_scene	Camera_motion_angle_y = 0	place forest north bit 25
+ovl/st03/area_spawns_and_forest_scenes.c:Stg_step_forest_north_scene	Camera_motion_angle_z = 0	place forest north bit 25
+ovl/st04/gate_tour_actors.c:Stg_step_north_gate_camera	camera->eye[0] = 0xF2180000	place north gate bit 26
+ovl/st04/gate_tour_actors.c:Stg_step_north_gate_camera	camera->eye[1] = 0xFF380000	place north gate bit 26
+ovl/st04/gate_tour_actors.c:Stg_step_north_gate_camera	camera->eye[2] = 0x0BDB0000	place north gate bit 26
+ovl/st04/gate_tour_actors.c:Stg_step_north_gate_camera	*(s32 *)((u8 *)camera + 0x44) = 0x01800000	place north gate bit 26
+ovl/st04/gate_tour_actors.c:Stg_step_north_gate_camera	*(s32 *)((u8 *)camera + 0x40) = 0	place north gate bit 26
+ovl/st04/gate_tour_actors.c:Stg_step_north_gate_camera	*(s32 *)((u8 *)camera + 0x48) = 0x02000000	place north gate bit 26
+ovl/st04/gate_tour_actors.c:St04_step_face_player_message	Camera_work.blendPosition.w[0] = obj->f180[0].vx	place talk bit 21
+ovl/st04/gate_tour_actors.c:St04_step_face_player_message	Camera_work.blendPosition.w[1] = obj->f180[0].vy	place talk bit 21
+ovl/st04/gate_tour_actors.c:St04_step_face_player_message	Camera_work.blendPosition.w[2] = obj->f180[0].vz	place talk bit 21
+ovl/st04/gate_tour_actors.c:St04_step_face_player_message	Camera_work.blendDistance = 0x100	place talk bit 21
+ovl/st04/gate_tour_actors.c:St04_step_face_player_message	Camera_work.blendYaw = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800	place talk bit 21
+ovl/st04/gate_tour_actors.c:St04_step_face_player_message	Camera_work.blendPitch = Camera_work.pitch	place talk bit 21
+ovl/st04/gate_tour_actors.c:St04_step_face_player_message	Camera_work.blendDistance = Camera_work.followDistance	stage current distance for blend
+ovl/st05/paprika_and_talkers.c:St05_step_message_0B_camera	D_800A3988 = D_800A3964	stage current distance for blend
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	*(s32 *)((u8 *)camera + 0x40) = (u32)(((PL_WORK *)Player_work)->rot.y + 0x800) << 16	place downtown setup bit 29
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	camera->eye[0] = ((PL_WORK *)Player_work)->savedFix.x - rsin(camera_yaw) * 0x3840	place downtown setup bit 29
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	*(s32 *)((u8 *)camera + 0x44) = 0x800000	place downtown setup bit 29
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	*(s32 *)((u8 *)camera + 0x48) = 0x2000000	place downtown setup bit 29
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	camera->eye[2] = ((PL_WORK *)Player_work)->savedFix.z - cos_yaw * 0x3840	place downtown setup bit 29
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	camera->eye[1] = ((PL_WORK *)Player_work)->savedFix.y - 0x2BC0000	place downtown setup bit 29
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	*(s32 *)((u8 *)camera + 0x40) = (u32)(((s16 *)(PL_WORK *)Player_work)[0x2B] + 0x800) << 16	place first downtown update bit 43 then track
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	camera->eye[0] = ((PL_WORK *)Player_work)->fix.x - rsin(camera_yaw) * 0x3840	place first downtown update bit 43 then track
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	camera->eye[2] = ((PL_WORK *)Player_work)->fix.z - rcos(camera_yaw) * 0x3840	place first downtown update bit 43 then track
+ovl/st05/roamers_and_spawns.c:Stg_step_downtown_camera_scene	camera->eye[1] = ((PL_WORK *)Player_work)->fix.y - 0x2BC0000	place first downtown update bit 43 then track
+ovl/st05/stage_objects.c:St05_step_actor_camera_cut	Camera_motion_pos_x[0] = (u32)(s32)actor->pos.x << 0x10	place actor shot bit 27
+ovl/st05/stage_objects.c:St05_step_actor_camera_cut	Camera_motion_pos_y[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10	place actor shot bit 27
+ovl/st05/stage_objects.c:St05_step_actor_camera_cut	Camera_motion_pos_z[0] = (u32)(s32)actor->pos.z << 0x10	place actor shot bit 27
+ovl/st05/stage_objects.c:St05_step_actor_camera_cut	Camera_motion_angle_y[0] = 0x01000000	place actor shot bit 27
+ovl/st05/stage_objects.c:St05_step_actor_camera_cut	Camera_motion_angle_z[0] = 0x03000000	place actor shot bit 27
+ovl/st05/stage_objects.c:St05_step_actor_camera_cut	Camera_motion_angle_x[0] = (u32)yaw << 0x10	place actor shot bit 27
+ovl/st05/title_intro_raid_scenes.c:Title_step_disc_loader	D_800BC7D4 = 0	shake offsets each cue
+ovl/st05/title_intro_raid_scenes.c:Title_step_disc_loader	D_800BC7D4 = (u32)St05_loader_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10	shake offsets each cue
+ovl/st05/tossed_object.c:St05_step_scene_670	*(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10	place scene 670 bit 28
+ovl/st05/tossed_object.c:St05_step_scene_670	*(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10	place scene 670 bit 28
+ovl/st05/tossed_object.c:St05_step_scene_670	*(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10	place scene 670 bit 28
+ovl/st05/tossed_object.c:St05_step_scene_670	*(s32 *)(obj + 0x40) = (u32)(s32)*(s16 *)(St05_scene_670_camera_yaws + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10	place scene 670 bit 28
+ovl/st05/tossed_object.c:St05_step_scene_670	*(s32 *)(obj + 0x44) = (u32)(s32)*(s16 *)(St05_scene_670_camera_pitches + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10	place scene 670 bit 28
+ovl/st05/tossed_object.c:St05_step_scene_670	*(s32 *)(obj + 0x48) = (u32)(s32)*(s16 *)(St05_scene_670_camera_distances + (s8)record->f0E * 8 + record->f03 * 0x20) << 0x10	place scene 670 bit 28
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[0] = (u32)(s32)PS1_P_LOW(StgRec, PS1_A(lead_actor))->pos.x << 0x10	place on scene seed bit 9
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[1] = (u32)(PS1_P_LOW(StgRec, PS1_A(lead_actor))->pos.y - 0x84) << 0x10	place on scene seed bit 9
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[2] = (u32)(PS1_P_LOW(StgRec, PS1_A(lead_actor))->pos.z + 0x120) << 0x10	place on scene seed bit 9
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[0] = 0x08000000	place on scene seed bit 9
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[1] = 0	place on scene seed bit 9
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[2] = 0xFFE00000	place on scene seed bit 9
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[0] = 0x09300000	place city hall bit 19
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[1] = 0xF8EB0000	place city hall bit 19
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[2] = 0x06DB0000	place city hall bit 19
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[0] = 0x06100000	place city hall bit 19
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[1] = 0x01540000	place city hall bit 19
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[2] = 0xFFE00000	place city hall bit 19
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[0] = 0x02FA0000	place city hall bit 20
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[1] = 0xFC720000	place city hall bit 20
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[2] = 0x08C60000	place city hall bit 20
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[0] = 0x08D00000	place city hall bit 20
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[1] = 0x00340000	place city hall bit 20
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[2] = 0xFFE00000	place city hall bit 20
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[0] += 880640.0	pan by increment each step
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->eye[2] += -802816.0	pan by increment each step
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[0] += 3223552.0	pan by increment each step
+ovl/st06/license_scene.c:Stg_city_hall_step_scene	camera->at[1] += 0x20000	pan by increment each step
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f14 = (u32)-0x01000000	place score setup bit 33
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f18 = 0x04900000	place score setup bit 33
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f40 = 0x08000000	place score setup bit 33
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f44 = 0x00700000	place score setup bit 33
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f10 = 0	place score setup bit 33
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f48 = 0x02000000	place score setup bit 33
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f18 += 0xFFEE0000u	limited score pan in z
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f18 = (u32)-0x020E0000	limited score pan clamp
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f40 += 0xFFD30000u	limited score pan to zero
+ovl/st08/area_spawns_and_score_scene.c:Stg_update_score_scene	motion->f40 = 0	limited score pan to zero
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x10) = 0xFC9B0000	place painter bit 30
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x14) = 0xFD2F0000	place painter bit 30
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x18) = 0x073C0000	place painter bit 30
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x40) = 0x0BA90000	place painter bit 30
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x44) = 0x00F00000	place painter bit 30
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x48) = 0	place painter bit 30
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x10) = 0xFAD20000	place painter bit 31
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x14) = 0xFD8F0000	place painter bit 31
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x18) = 0x06A10000	place painter bit 31
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x40) = 0x09F90000	place painter bit 31
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x44) = 0x00400000	place painter bit 31
+ovl/st08/near_actors.c:Stg_step_painter_scene	*(s32 *)(scene_object + 0x48) = 0x01500000	place painter bit 31
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x10) = 0xFF6D0000	place introduction bit 32
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x14) = 0xFF200000	place introduction bit 32
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x18) = 0x018A0000	place introduction bit 32
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x40) = 0x06F20000	place introduction bit 32
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x44) = 0x00B60000	place introduction bit 32
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x48) = 0x02000000	place introduction bit 32
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x14) = 0xFF9C0000	place second introduction shot bit 41
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x40) = 0x0EEE0000	place second introduction shot bit 41
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x10) = 0	place second introduction shot bit 41
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x18) = 0	place second introduction shot bit 41
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x44) = 0x00300000	place second introduction shot bit 41
+ovl/st08/walkers_and_painter.c:Stg_step_actor_introduction	*(s32 *)(obj + 0x48) = 0x00FA0000	place second introduction shot bit 41
+ovl/st0b/scene_and_near_actors.c:St0b_step_scene_cue_color_flash	D_800BC7D4 = St0b_flash_cue_camera_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16	shake offsets each cue
+ovl/st0b/scene_and_near_actors.c:St0b_step_cued_jitter	D_800BC7D4 = 0	shake offsets each cue
+ovl/st0b/scene_and_near_actors.c:St0b_step_cued_jitter	D_800BC7D4 = 0	shake offsets each cue
+ovl/st0b/scene_and_near_actors.c:St0b_step_cued_jitter	D_800BC7D4 = (u32)(s32)St0b_jitter_cue_camera_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16	shake offsets each cue
+ovl/st0d/boat_shop_scenes.c:St0d_animation_preview_setup	Camera_motion_pos_x = 0xFE610000	place preview setup bit 34
+ovl/st0d/boat_shop_scenes.c:St0d_animation_preview_setup	Camera_motion_pos_y = 0xFEE90000	place preview setup bit 34
+ovl/st0d/boat_shop_scenes.c:St0d_animation_preview_setup	Camera_motion_pos_z = 0xFF130000	place preview setup bit 34
+ovl/st0d/boat_shop_scenes.c:St0d_animation_preview_setup	Camera_motion_angle_x = 0x0C000000	place preview setup bit 34
+ovl/st0d/boat_shop_scenes.c:St0d_animation_preview_setup	Camera_motion_angle_y = 0x01500000	place preview setup bit 34
+ovl/st0d/boat_shop_scenes.c:St0d_animation_preview_setup	Camera_motion_angle_z = 0x02000000	place preview setup bit 34
+ovl/st17/air_battle_timeline.c:St17_cue_06_request_entry_1_with_jitter	D_800BC7D4 = 0	shake offsets each cue
+ovl/st17/air_battle_timeline.c:St17_cue_06_request_entry_1_with_jitter	D_800BC7D4 = (u32)(s32)St17_cue_06_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_phase_00_cue_13_spawn_opposed_effects	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_step_phase_01_clear_actor_bits_and_request_stage	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_step_phase_02_stage_request	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_step_phase_02_stage_request	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_step_phase_03_linked_actor_cues	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_step_phase_04_stage_request	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_step_phase_05_cd_scene	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_phase_05_cue_01_spawn_pair_and_restart_actors	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17)	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_phase_05_cue_02_spawn_pair_and_end_selector	D_800BC7D4 = 0	shake offsets each cue
+ovl/st19/cutscene_cues.c:St19_phase_05_cue_02_spawn_pair_and_end_selector	D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 15)	shake offsets each cue
+ovl/st1b/flutter_story_scenes.c:Flutter_begin_scene_dialogue	Camera_motion_pos_x = 0xFFEE0000	place dialogue bit 35
+ovl/st1b/flutter_story_scenes.c:Flutter_begin_scene_dialogue	Camera_motion_pos_y = 0xFF690000	place dialogue bit 35
+ovl/st1b/flutter_story_scenes.c:Flutter_begin_scene_dialogue	Camera_motion_pos_z = 0xFFCC0000	place dialogue bit 35
+ovl/st1b/flutter_story_scenes.c:Flutter_begin_scene_dialogue	Camera_motion_angle_x = 0x10000000	place dialogue bit 35
+ovl/st1b/flutter_story_scenes.c:Flutter_begin_scene_dialogue	Camera_motion_angle_y = 0	place dialogue bit 35
+ovl/st1b/flutter_story_scenes.c:Flutter_begin_scene_dialogue	Camera_motion_angle_z = 0	place dialogue bit 35
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x40) += 0xFF658000	pan by increment each step
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x10) += 0xFFE74000	pan by increment each step
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x14) += 0x52000	pan by increment each step
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x18) += 0xFFF7A000	pan by increment each step
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x10) = 0xFF280000	pan endpoint
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x14) = 0xFF920000	pan endpoint
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x18) = 0xFF890000	pan endpoint
+ovl/st1b/flutter_story_scenes.c:Flutter_step_scene_dialogue	*(u32 *)(camera + 0x40) = 0x0B2C0000	pan endpoint

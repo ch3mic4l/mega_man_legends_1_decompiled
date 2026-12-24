@@ -1,6 +1,11 @@
 """Exercise soak input provenance and release verdict failures without a long run."""
 import importlib.util
+import os
 from pathlib import Path
+import time
+from types import SimpleNamespace
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('soak', ROOT / 'tools/pc/soak.py')
@@ -141,7 +146,7 @@ def test_menu_waits_for_save_and_support_exit(tmp_path):
     c.step(state(7000, stage=3, win=22, main=5))
     c.step(state(11040, stage=3, win=22, main=5))
     assert c.phase == 'support' and c.cycles == 0
-    path = tmp_path/'xdg/data/mml-pc/card1.mcd'
+    path = tmp_path/'xdg/data/mml-pc/card1-2.0.mcd'
     path.parent.mkdir(parents=True)
     path.write_bytes(card_bytes())
     c.digest = sc.saved_card(path)
@@ -156,6 +161,32 @@ def test_menu_waits_for_save_and_support_exit(tmp_path):
     c.close()
     assert soak.coverage(tmp_path,'menu',1)[1] == []
     assert soak.coverage(tmp_path,'menu',2)[1]
+
+
+@pytest.mark.parametrize('given, played, seen', [(0, 1, 1), (None, 1, 1), (0, None, None)])
+def test_the_sampler_looks_at_the_card_the_game_saves_to(tmp_path, monkeypatch, given, played, seen):
+    """2.0 saves beside the seed (card1-2.0.mcd) and never into it: a save in the seed's file alone is no save."""
+    import soak_control as sc
+    data = tmp_path/'xdg/data/mml-pc'
+    data.mkdir(parents=True)
+    want = {}
+    for name, payload in (('card1.mcd', given), ('card1-2.0.mcd', played)):
+        if payload is not None:
+            (data/name).write_bytes(card_bytes(payload))
+            want[payload] = sc.saved_card(data/name)
+    monkeypatch.setattr(soak, 'snapshot', lambda *_: {})
+    sent = []
+
+    class Twice:                                            # the stop event: two passes of the sampler's loop
+        n = 0
+        def is_set(self):
+            return self.n == 2
+        def wait(self, _):
+            self.n += 1
+    soak.sample_process(os.getpid(), os.getpid(), tmp_path, time.monotonic(), Twice(),
+                        SimpleNamespace(send=lambda b: sent.append(b.decode()), close=lambda: None))
+    assert sent == ([want[seen]] if seen is not None else [])
+    assert len(set(want.values())) == len(want)
 
 
 def test_route_cannot_count_frozen_gameplay(tmp_path):

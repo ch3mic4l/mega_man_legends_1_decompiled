@@ -1,0 +1,166 @@
+# What an option may change in the game, checked by tools/pc/optionpairs.py (`make pc-options-test`) for each option and for all of them
+# together. An option whose row in option_table.c is built needs an entry here. The kinds, from the strongest promise to the weakest:
+#   draws only     memory, clock, sound and saves are the same on every pass as without it
+#   changes time   the same state at the marks of the test routes (config/pc_options_routes.yaml), the waits left out
+#   changes play   nothing before it is used, and on a route where it is not used; where it is, what its `used` entry says:
+#     used:
+#       ROUTE:                the routes of config/pc_options_routes.yaml on which it acts
+#         from: cd:N+K        the first moment at which it may change something
+#         test: FILE::NAME    def NAME(case) -> [finding, ...]: judges this row, with its settings and its recorded runs (optionpairs.Case), or
+#         marks: WHY          the same state at the route's marks as without it; `leaves: {cd:N+K FIELD: why}`: not compared at that one
+#         twin: BUTTON        case.twin is the same row with this button never pressed
+#         with: [OPTION, ...] the other options used on this route that the test judges together with this one
+#     An option without `used`, or two used on one route without `with`, is a failing GAP in each of its rows.
+# `switch`: {value: the program's own switch}, for an option whose row the program still greys while the feature can be had by a switch.
+# `hidden`: {value: {OPTION=VALUE: why}}, of an option that draws only: beside that other value this one shows nothing, which is checked.
+# `once`: {OPTION=VALUE: {fields: [...], why}}, of an option that changes play: beside that other value these fields may differ on one single pass
+# where the option is not used; a second pass or another field is a finding.
+# `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
+version: 1
+options:
+  graphics.upscaler:
+    kind: draws only
+    why: it enlarges the finished picture in the window (src/pc/sdl/fsr1_sdl.c) and gives nothing back to the game
+  game.fast_loading:
+    kind: changes time
+    why: it takes the disc's and the loader's modelled time away, so loads end earlier; what is loaded and what the player does stay the same
+  controls.button_pictures:
+    kind: draws only
+    why: it repaints the button pictures in the copy of the font page in video memory (src/pc/features/glyphs.c), which the game only draws from
+    same:
+      auto: it follows the connected controller, and the test has none, so it shows the default's pictures; the pictures a controller brings are not run
+  game.play_timer:
+    kind: draws only
+    why: it shows a clock over the finished picture (src/pc/features/timer_display.c); the clock itself runs with and without it
+  game.run_and_shoot:
+    kind: changes play
+    why: the player keeps running while the equipped buster fires (src/pc/features/run_shoot.h); the shots, their hits and the pose are the game's own
+    used:
+      field:
+        from: cd:14+640
+        test: tests/optionpairs_rows.py::run_and_shoot
+        twin: SQUARE
+        with: [game.save_anywhere, game.skip_cutscenes]
+  game.save_anywhere:
+    kind: changes play
+    why: it adds the row Save to START and opens the game's save screen from there (src/pc/features/start_menu_save.c); a load is at the area's entrance
+    used:
+      start:
+        from: cd:14+600
+        with: [game.skip_cutscenes]
+        marks: START has one row more, and nobody chooses it here
+        leaves:
+          cd:26+90 txt: the first page of START is written from the option's own text with the row Save, so the place the game has read up to is another one
+      field:
+        from: cd:14+720
+        test: tests/optionpairs_rows.py::save_anywhere
+        with: [game.run_and_shoot, game.skip_cutscenes]
+      again:
+        from: cd:9+790
+        test: tests/optionpairs_rows.py::saved_anywhere
+        with: [game.skip_cutscenes]
+  controls.scheme:
+    kind: changes play
+    why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
+    once:
+      game.skip_cutscenes=on:
+        fields: [ram]
+        why: the scheme takes the OK button once a pass, at its top, so OK is held for three seconds one pass later, and that pass of the scene is still drawn
+    used:
+      load:
+        from: cd:11+1201
+        with: [controls.mouse_sensitivity]
+        marks: the mouse turns him to the car in place of the turn button, to the same heading, and all that follows is the same
+        leaves:
+          cd:11+1390 player+0xB6..0xB7: the last step of the turn button (Actor_turn_accel), which only that button writes; no code reads it
+          cd:11+1401 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+1700 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+4020 player+0xB6..0xB7: as at cd:11+1390
+          cd:13+4500 player+0xB6..0xB7: as at cd:11+1390
+      look:
+        from: cd:14+600
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick, game.skip_cutscenes]
+      ruin:
+        from: cd:21+136
+        test: tests/optionpairs_rows.py::heading_rounded
+        with: [game.skip_cutscenes]
+  controls.mouse_sensitivity:
+    kind: changes play
+    why: how far a count of the mouse turns, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      load:
+        from: cd:11+1201
+        with: [controls.scheme]
+        marks: the player moves the mouse until he faces the car, whatever a count turns, and all that follows is the same
+      look:
+        from: cd:14+600
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.stick_sensitivity, controls.invert_stick, game.skip_cutscenes]
+  controls.stick_sensitivity:
+    kind: changes play
+    why: how fast the right stick turns, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      look:
+        from: cd:14+700
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.mouse_sensitivity, controls.invert_stick, game.skip_cutscenes]
+  controls.invert_stick:
+    kind: changes play
+    why: the right stick pushed up looks down, with scheme 2.0 (src/pc/features/input/input.h)
+    used:
+      look:
+        from: cd:14+750
+        test: tests/optionpairs_rows.py::look_turns
+        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity, game.skip_cutscenes]
+  graphics.display:
+    kind: draws only
+    why: it makes the window as large as the screen (src/pc/sdl/video.c); the game's picture and its pace stay the same
+  graphics.scaling:
+    kind: draws only
+    why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
+    hidden:
+      stretch:
+        graphics.display=fullscreen: the test's screen (SDL's dummy driver, 1024x768) has the picture's own 4:3, so there is nothing to stretch
+  graphics.filter:
+    kind: draws only
+    why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)
+    hidden:
+      linear:
+        graphics.upscaler=fsr1: FSR 1 draws the picture in place of this filter (docs/pc-port.md, "FSR 1")
+  game.skip_cutscenes:
+    kind: changes play
+    why: START in a scene asks, and OK held for three seconds runs the scene to its end unseen (docs/pc-skip.md); without it START is the game's own skip
+    used:
+      start:
+        from: cd:12+140
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [game.save_anywhere]
+      ruin:
+        from: cd:12+90
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [controls.scheme]
+      field:
+        from: cd:12+140
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [game.run_and_shoot, game.save_anywhere]
+      again:
+        from: cd:9+790
+        test: tests/optionpairs_rows.py::saved_after_scene
+        with: [game.save_anywhere]
+      look:
+        from: cd:12+140
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [controls.scheme, controls.mouse_sensitivity, controls.stick_sensitivity, controls.invert_stick]
+      talk:
+        from: cd:12+90
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [game.mash_text]
+  game.mash_text:
+    kind: changes play
+    why: a face button finishes a line of text or goes on to the next (src/pc/features/mash_text.c); what the text says and what is answered stay the same
+    used:
+      talk:
+        from: cd:15+8
+        test: tests/optionpairs_rows.py::text_mashed
+        with: [game.skip_cutscenes]

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
 import statecmp
-from pc import release_check as release
+from pc import probe_link, release_check as release
 
 ALLOW = ('pass', 'rand_calls', 'playtime', 'msg', 'txt', 'cd')
 REQUIRED = set('stage area win x y z chapter pending_chapter flags items save request zenny_check'.split())
@@ -42,19 +42,9 @@ def compare(left, right, pacing=False):
 
 
 def link():
-    release.build()
-    # Reuse the normal linker command, with an independent output and three wrappers.
-    command = subprocess.check_output(['ninja', '-f', 'build/pc/build.ninja', '-t', 'commands',
-                                       'build/pc/pc_game'], text=True).splitlines()[-1]
-    if command.count('-o build/pc/pc_game ') != 1:
-        raise ValueError('unexpected pc_game link rule')
-    subprocess.run(['gcc', '-O2', '-Wall', '-Werror', '-c', 'tools/pc/scene_probe.c',
-                    '-o', 'build/pc/scene_probe.o'], check=True)
-    args = ' '.join('-Wl,--wrap=' + fn for fn in
-                    ('pc_hook_frame', 'pc_hook_pads_update', 'Scene_check_skip_request'))
-    subprocess.run(command.replace('-o build/pc/pc_game ',
-                                   f'-o build/pc/scene_probe build/pc/scene_probe.o {args} '),
-                   shell=True, check=True)
+    # The normal linker command, with an independent output and three wrappers.
+    probe_link.link('tools/pc/scene_probe.c', ROOT / 'build/pc/scene_probe',
+                    ('pc_hook_frame', 'pc_hook_pads_update', 'Scene_check_skip_request'), ['-O2', '-Wall', '-Werror'])
 
 
 def trial(program, script, card, visit, arm, timeout, timing='cpu', phase=''):
@@ -68,7 +58,7 @@ def trial(program, script, card, visit, arm, timeout, timing='cpu', phase=''):
     cmd[cmd.index('--cd-timing') + 1] = timing
     cmd += ['--window'] if arm == 'p' else ['--no-audio']
     if arm in ('p', 'u'):
-        cmd += ['--jev-record', '--jev-log', f'build/pc/scene-{arm}.jev']
+        cmd += ['--jev-record', '--jev-log', f'build/pc/scene-{arm}-{os.getpid()}.jev']
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort',
                SCENE_TRIAL=arm + ':' + ':'.join(map(str, visit)), SCENE_PHASE=phase)
     try:
@@ -109,6 +99,19 @@ def evaluate(watch, other, arm):
     return verdict
 
 
+def start_card(e, entries, folder, token):
+    """The card a trial of entry E starts from (always as a scratch card), or None for a new game."""
+    parent = e.get('start', 'new_game')
+    if parent == 'new_game':
+        return None
+    if e.get('card') and not e['card'].get('generate'):
+        # it saved on into a copy: the copy is still as it was given, and has a name pc_game takes (a -2.0 card's is refused)
+        return folder / f'release-{token}-{e["id"]}.mcd'
+    card = release.left_card(entries[parent], folder / f'release-{token}-{parent}.mcd')
+    # A generator loading card 2 must keep the same slot.
+    return ('slot2', card) if e.get('card') and e['card'].get('chain') != 'copy' else card
+
+
 def run(args):
     link()
     program = ROOT / 'build/pc/scene_probe'
@@ -118,7 +121,7 @@ def run(args):
     if args.pacing_only:
         # Independent machinery check, with no prerequisite card chain.
         entry = next(e for e in doc['milestones'] if e['id'] == 'first-fights')
-        script = ROOT / 'build/pc/scene-first.press'
+        script = ROOT / f'build/pc/scene-first-{os.getpid()}.press'
         script.write_text(release.pressscript.format_script(entry['_presses'], min_hold=release.MIN_HOLD))
         trace = subprocess.check_output([str(program), *release.gr.disc_args(None, []),
                                          '--press-file', str(script), '--frames', str(entry['frames']),
@@ -130,10 +133,9 @@ def run(args):
         print('first-fights 00/01', frame, result)
         args.output.write_text(json.dumps(dict(frame=frame, result=result)))
         return 0
-    base = ROOT / 'build/pc/release-check'
-    old = set(base.glob('run-*'))
-    rc = release.run_local(doc, options)
-    work, = set(base.glob('run-*')) - old
+    made = []
+    rc = release.run_local(doc, options, made)
+    work, = made
     results = json.loads((work / 'results.json').read_text())
     entries = {e['id']: e for e in doc['milestones']}
     visits, choices = {}, set()
@@ -163,11 +165,7 @@ def run(args):
         rec = output['scenes'][key]
         frame, name = rec['sample']
         e = entries[name]
-        parent = e.get('start', 'new_game')
-        card = None if parent == 'new_game' else ROOT / f'build/pc/cards/release-{work.name}-{parent}.mcd'
-        if e.get('card', {}).get('generate') and card and e['card'].get('chain') != 'copy':
-            # A generator loading card 2 must keep the same slot.
-            card = ('slot2', card)
+        card = start_card(e, entries, ROOT / 'build/pc/cards', work.name)
         visit = (frame, *(int(x, 16) for x in key.split('/')))
         def one(arm, phase=''):
             return trial(program, work / (name + '.press'), card, visit, arm, args.timeout,

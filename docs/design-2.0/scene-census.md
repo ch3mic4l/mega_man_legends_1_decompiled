@@ -29,6 +29,9 @@ UNKNOWN choices include unobserved branches, number input and name entry.
 
 release-check: FAIL (371/373 milestones; 3671.558s wall; default cd-timing=cpu; stage set-up charge on, 66 charged entries)
 
+(The two were `support-save2` and `support-continue-save3`, by a fault of the check, not of the game: it read the 1.0 card, not the `-2.0` one the
+program saves to. Repaired by m7-releasecard20a, 2026-12-23.)
+
 Independent comparison 1 (`--pacing-only`, first-fights 00/01 at pass 534) PASS approved -
 
 Sampled stage/mode decisions excluding the FF sentinel — UNKNOWN 31, game's own path 24, run fast 14

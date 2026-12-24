@@ -33,6 +33,16 @@ int main(void) {
     CHECK_PAIR(yaw, 0xfff, PC_INTERP_OK);
     CHECK_PAIR(pitch, -PC_INTERP_TURN_LIMIT, PC_INTERP_OK);
     CHECK_PAIR(pitch, -PC_INTERP_TURN_LIMIT - 1, PC_INTERP_PITCH);
+    a.eye.x = 32767;
+    CHECK_PAIR(eye.x, -32768, PC_INTERP_OK);
+    CHECK_PAIR(eye.x, -32768 + 1392, PC_INTERP_OK);
+    CHECK_PAIR(eye.x, -32768 + 1393, PC_INTERP_EYE);
+    assert(pc_interp_object(&a.eye, &b.eye, true) == PC_INTERP_TELEPORT);
+    a.eye.x = 0;
+    a.eye.y = a.eye.z = -32768;
+    CHECK_PAIR(eye.y, 32767, PC_INTERP_OK);
+    CHECK_PAIR(eye.z, 32767, PC_INTERP_OK);
+    a.eye.y = a.eye.z = 0;
 #undef CHECK_PAIR
 
     b = a;
