@@ -1,0 +1,68 @@
+"""The merged Vulkan renderer. Run with make pc-vk-scaleplay-test."""
+import os
+import shlex
+import subprocess
+
+import pytest
+import test_pc_scaleplay as scale
+import test_pc_steady as steady
+
+ROOT, SDL, sdk_include = scale.ROOT, scale.SDL, scale.sdk_include
+pytestmark = pytest.mark.skipif(not scale.WITH_VULKAN, reason="requires the Vulkan build and driver")
+
+
+def build(out, sources=(), extra=()):
+    env = dict(os.environ, PKG_CONFIG_PATH=str(SDL / "lib/pkgconfig"))
+    flags = shlex.split(subprocess.check_output(["pkg-config", "--static", "--cflags", "--libs", "sdl3"], env=env, text=True))
+    return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char",
+                           "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
+                           "-isystem", str(sdk_include()), "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk",
+                           "-Isrc/pc/game", "-Ibuild/pc/vk", "-Isrc/pc/features", "-Isrc/pc/features/precise", "-Isrc/pc/features/options", "-Isrc/pc/gte", "tests/pc_renderall.c", *extra, *map(str, sources), "build/pc/libpcsdl.a", "build/pc/libpcrt.a",
+                           *flags, "-lm", "-o", str(out)], cwd=ROOT, env=env, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("source,old,new,message", [
+    (None, "", "", "renderall: PASS"),
+    ("gpu/vk/framelist.c", "memcpy(pool[cur] + e->at, words, n * sizeof(u32));",
+     "memcpy(pool[cur] + e->at, words, n * sizeof(u32)); if (n == 4) pool[cur][e->at+1] *= 4;", "scaled packet retained"),
+    ("features/steady_models.c", "if (before != now) gpu_select_reset_history();",
+     "if (before != now && 0) gpu_select_reset_history();", "FSR kept old list"),
+    ("gpu/gpu_select.c", "if (gpu_select_scale() != before) gpu_select_reset_history();",
+     "if (gpu_select_scale() != before && 0) gpu_select_reset_history();", "scale kept old list"),
+    ("gpu/gpu_select.c", "if (forget_corners != NULL) forget_corners();\n    s.mode = mode;",
+     "s.mode = mode;", "loss kept history"),
+])
+def test_switch(tmp_path, source, old, new, message):
+    sources = []
+    if source:
+        src = ROOT / "src/pc" / source
+        text = src.read_text()
+        assert text.count(old) == 1
+        sources.append(tmp_path / src.name)
+        sources[0].write_text(text.replace(old, new))
+    exe = tmp_path / "switch"
+    result = build(exe, sources)
+    assert result.returncode == 0, result.stderr
+    p = scale.run(exe, check=False)
+    print(p.stdout)
+    assert p.returncode == int(bool(source)) and message in p.stdout, p.stdout + p.stderr
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+def test_quarter_pixel(tmp_path, rounded):
+    sources = []
+    if rounded:
+        text = steady.GPU.read_text()
+        for i, axis in enumerate("xy"):
+            old = f"o->exact[{i}] = e->{axis};"
+            assert text.count(old) == 1
+            text = text.replace(old, f"o->exact[{i}] = __builtin_roundf(e->{axis});")
+        sources.append(tmp_path / "gpu_vk.c")
+        sources[0].write_text(text)
+    exe = tmp_path / "corner"
+    result = steady.build(exe, sources)
+    assert result.returncode == 0, result.stderr
+    p = steady.run(exe, "draw", "on", 4, check=not rounded)
+    print(p.stdout)
+    if rounded:
+        assert p.returncode == 1 and "steady: FAIL: shape in cell" in p.stdout, p.stdout + p.stderr

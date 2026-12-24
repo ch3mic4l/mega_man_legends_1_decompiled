@@ -1037,7 +1037,14 @@ void gpu_select_on_mode(GpuModeChanged changed) {
     if (changed) changed(s.mode);
 }
 
+static void (*forget_corners)(void);
+
+void gpu_select_on_history_reset(void (*forget)(void)) {
+    forget_corners = forget;
+}
+
 static void set_active_mode(GpuSelectMode mode) {
+    if (forget_corners != NULL) forget_corners();
     s.mode = mode;
     if (mode_changed) mode_changed(mode);
 }
@@ -1923,6 +1930,12 @@ static void list_flip(u32 word) {
     framelist_flip(word);
 }
 
+/* A new presentation cannot use the previous frame as its interpolation partner. */
+void gpu_select_reset_history(void) {
+    if (s.fl_on && s.mode != GPU_SELECT_SOFT) list_begin();
+    if (forget_corners != NULL) forget_corners();
+}
+
 void gpu_select_framelist(int on, u32 check_every) {
     if (!on && !s.fl_on) {
         return;
@@ -2102,6 +2115,8 @@ u32 gpu_select_scale(void) {
 }
 
 int gpu_select_set_scale(u32 scale, char *why, size_t why_size) {
+    u32 before = gpu_select_scale();
+
     if (scale < 1 || scale > GPU_SELECT_MAX_SCALE) {
         snprintf(why, why_size, "the scale must be 1..%u, not %u", GPU_SELECT_MAX_SCALE, (unsigned)scale);
         return -1;
@@ -2122,6 +2137,7 @@ int gpu_select_set_scale(u32 scale, char *why, size_t why_size) {
         (void)failed();     /* the software GPU goes on, with the line of every failure */
         return -1;
     }
+    if (gpu_select_scale() != before) gpu_select_reset_history();
     return 0;
 }
 

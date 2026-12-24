@@ -354,7 +354,7 @@ pc-vk-scaleplay-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcsdl.a build/pc/libpcrt.a
-	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s tests/test_pc_scaleplay.py tests/test_renderall.py
 pc-vk-scaleplay-layer:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py

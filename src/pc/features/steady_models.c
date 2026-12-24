@@ -150,7 +150,17 @@ int pc_steady_models_option(void) {
     return g.forced >= 0 ? g.forced : pc_option(PC_OPT_STEADY_MODELS);
 }
 
+static void forget_corners(void) {
+    if (pc_precise_enabled) pc_precise_clear();
+}
+
+static void upscaler_changed(int before, int now) {
+    if (before != now) gpu_select_reset_history();
+}
+
 void pc_steady_models_install(void) {
+    gpu_select_on_history_reset(forget_corners);
+    pc_option_on_change(PC_OPT_UPSCALER, upscaler_changed);
     pc_option_set_check(PC_OPT_STEADY_MODELS, greyed);
 }
 

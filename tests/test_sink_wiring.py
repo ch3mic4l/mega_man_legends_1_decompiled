@@ -361,12 +361,12 @@ def test_the_reader_finds_the_functions_a_second_rule_finds():
     pattern the reader used before), and a count made by hand (`grep -c` with that pattern: 72 at
     m7-sinkmerge20afix3, `stray_trace` the last added; 11 more with the kept frame lists, m7-precisejoin20a; 3 more with
     `gpu_select_draw_exact`, `gpu_select_scale` and `gpu_select_set_scale` of the "Steady models" branch, m7-steady20afix1: plus
-    three from flicker (drawing_coord, gpu_select_on_mode and set_active_mode), 89 total). A function the
+    three from flicker (drawing_coord, gpu_select_on_mode and set_active_mode), and two presentation history functions, 91 total). A function the
     two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 89
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 91
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
