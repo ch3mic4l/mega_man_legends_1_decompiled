@@ -670,6 +670,7 @@ def test_readmes_say_what_the_build_is_and_holds():
     for text in (linux, windows):
         assert text.startswith(f"Mega Man Legends PC {version} (") and "2.0 test build" in text and "Source revision: abc" in text
         assert features in text and "Beside an installed 1.0" in text and "--version" in text
+        assert "--play --renderer vulkan" in " ".join(text.split())
         assert "config-2.0.ini" in text and "card1-2.0.mcd" in text
         assert max(map(len, text.split("Close 1.0 before")[0].splitlines())) <= 80
 

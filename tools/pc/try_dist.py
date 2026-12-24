@@ -13,10 +13,17 @@ import dist
 
 
 def play(game, chd, icd, scale, options):
-    args = [str(game), "--chd", str(chd), "--no-card1", "--no-audio", "--frames", "120",
+    args = [str(game), "--play", "--no-launcher", "--chd", str(chd), "--card1-scratch", "--no-audio", "--frames", "120",
             "--renderer", "vulkan", "--scale", str(scale), *options]
     env = dict(os.environ, SDL_VIDEO_DRIVER="offscreen", SDL_VIDEODRIVER="offscreen",
                VK_ICD_FILENAMES=str(icd), VK_DRIVER_FILES=str(icd))
+    home = game.parent / f"home-{scale}"
+    home.mkdir()
+    env["HOME"] = str(home)
+    for key in ("CONFIG", "DATA", "CACHE", "STATE"):
+        folder = home / key.lower()
+        folder.mkdir()
+        env[f"XDG_{key}_HOME"] = str(folder)
     print("try_dist:", *args, flush=True)
     result = subprocess.run(args, cwd=game.parent, env=env, capture_output=True, text=True, timeout=180)
     print(result.stdout, end="")
@@ -31,6 +38,8 @@ def play(game, chd, icd, scale, options):
     scales = [line for line in lines if line.startswith("pc_game: scale ")]
     if scales != [f"pc_game: scale {scale}"] or lines.index(scales[0]) < lines.index(starts[0]):
         raise dist.Refusal(f"missing scale {scale}")
+    if result.stdout.splitlines().count("pc_game: frames 120 reached") != 1:
+        raise dist.Refusal("expected 120 completed frames")
 
 
 def main(argv=None):
@@ -51,8 +60,9 @@ def main(argv=None):
                 member = archive.name.removesuffix(".tar.gz") + "/" + game.name
                 game.write_bytes(tar.extractfile(member).read())
             game.chmod(0o700)
+            (game.parent / "build").mkdir()
             chd, icd = args.chd.resolve(), args.icd.resolve()
-            play(game, chd, icd, 4, ["--window"])
+            play(game, chd, icd, 4, [])
             play(game, chd, icd, 2, ["--fullscreen", "--option", "graphics.upscaler=fsr1"])
     except (dist.Refusal, OSError, EOFError, tarfile.TarError, subprocess.TimeoutExpired, ValueError) as err:
         print(f"try_dist: FAIL: {err}", file=sys.stderr)
