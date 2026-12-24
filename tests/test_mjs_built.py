@@ -425,6 +425,14 @@ def test_a_half_copied_build_never_has_a_name(host, monkeypatch):
     assert host.names() == set() and not list(host.store.glob('.part-*'))
 
 
+def test_what_a_killed_submitter_left_is_removed(host):
+    for left in ('.part-1', '.gone-2'):
+        (host.store / left).mkdir(parents=True)
+        (host.store / left / built_entry.PACK).write_bytes(b'x')
+    _, name = host.prepare()
+    assert {p.name for p in host.store.iterdir() if p.is_dir() and not p.name.startswith('built-script')} == {name}
+
+
 def aged(host, sha, hours):
     _, name = host.prepare(sha=sha)
     os.utime(host.store / name, (time.time() - 3600 * hours,) * 2)

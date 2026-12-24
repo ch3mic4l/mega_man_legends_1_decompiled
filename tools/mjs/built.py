@@ -89,6 +89,8 @@ def lock():
     STORE.mkdir(mode=0o755, exist_ok=True)
     with open(STORE / '.lock', 'w') as handle:
         fcntl.flock(handle, fcntl.LOCK_EX)
+        for left in [*STORE.glob('.part-*'), *STORE.glob('.gone-*')]:   # of a submitter that was killed: only a lock holder has one
+            shutil.rmtree(left, ignore_errors=True)
         yield
 
 
