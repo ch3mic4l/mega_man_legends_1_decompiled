@@ -227,6 +227,14 @@ def test_the_switch_rules(program):
     run(program, "rules")
 
 
+def test_what_is_read_back_lies_in_cached_memory(program):
+    p = run(program, "memory")
+    seen = re.findall(r"memory: (with a cached type|without one): read back from uncached (\d+), cached (\d+);", p.stdout)
+    assert [s[0] for s in seen] == ["with a cached type", "without one"], p.stdout
+    assert int(seen[0][1]) == 0 < int(seen[0][2]) and int(seen[1][2]) == 0 < int(seen[1][1]), p.stdout
+    assert quiet(p), p.stderr
+
+
 # ---- planted faults: each must make its case fail ---------------------------------------------------------------------------
 
 # where a change of scale or of device writes VRAM back (gpu_vk.c, rebuild), and one line of it lost under a condition
@@ -270,6 +278,13 @@ MUTANTS = {
     # the shadow mode takes a scale
     "shadow-takes-a-scale": ("src/pc/gpu/gpu_select.c", "    if (s.mode == GPU_SELECT_SHADOW && scale > 1) {", "    if (0 && s.mode == GPU_SELECT_SHADOW && scale > 1) {",
                              ("rules",), "shadow and scale 2"),
+    # VRAM read back from uncached memory, as before m7-vkread20a: a tenth of the speed on NVIDIA's cards
+    "vram-uncached": ("src/pc/gpu/vk/gpu_vk.c", "(usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0));", "0));", ("memory",), "in the wrong memory"),
+    # the same for the window's picture
+    "picture-uncached": ("src/pc/gpu/vk/present.c", "(usage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0), mem)", "0), mem)", ("memory",), "in the wrong memory"),
+    # no second choice on a device without cached memory
+    "no-uncached-choice": ("src/pc/gpu/vk/vk_device.c", "    return read && vkdev_memory_type(dev, type_bits, cached) >= 0 ? cached : mapped;",
+                           "    (void)dev; (void)type_bits;\n    return read ? cached : mapped;", ("memory",), "start refused"),
     # the presenter closes its device under the renderer
     "device-closed-under-the-renderer": ("src/pc/gpu/vk/present.c", "        (void)gpu_vk_move(NULL, why, sizeof(why));", "        (void)why;", ("lost",), None),
     # the presenter asks whether the renderer is well on its device, not whether it is there: a failed one stays on a closed device
