@@ -90,9 +90,13 @@ MERGETESTS_CAP = 2700  # seconds; the merge-test selection's cap inside a gate j
 PY = ".venv/bin/python"
 # m7-sigintflake1: the full output to a file; the traceback lines of a new failure (`mergetests| `, tools/orch/mergetests.py
 # print_tracebacks) are kept whole, then the last 30 other lines as before; the status is make's
-MERGETESTS_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
+OLD_MERGETESTS_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
                    '| head -n 1200 || true; { grep -v -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" || true; } | tail -n 30; '
                    'exit $rc')
+MERGETESTS_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; '
+                   "awk '/^mergetests\\| / {print; next} {tail[n++ % 30]=$0} "
+                   "END {for(i=(n>30?n-30:0);i<n;i++) print tail[i%30]}' "
+                   '"${TMPDIR:-/tmp}/gate-mergetests.log" || exit 2; exit $rc')
 WAKE = "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py"
 # the full output goes to a file; the summary line checksummary reads (`make check: all N files byte-identical`) is printed first, then the
 # tail without it (a plain `| tail` cut that line: 40 lines of absrefs notes follow it; job 261208-144308-1eac98), the status is make's

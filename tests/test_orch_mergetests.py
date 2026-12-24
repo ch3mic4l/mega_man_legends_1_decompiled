@@ -366,10 +366,9 @@ def test_a_failure_base_shares_merges(repo):
     """m7-mergebase1 (user ruling 2026-12-14): a selected test that fails at BASE as well (same job, same host) is no failure of
     the tip: the merge commits and the log names it as shared."""
     r, fake, tmp = repo
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\necho "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
-    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    (r / "tests/test_value.py").write_text("# include/value.h\ndef test_value(): assert False\n")
+    git(r, "commit", "-qam", "shared failure")
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
     assert res.returncode == 0, res.stdout + res.stderr
     assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
     log = (r / ".team/orch/mergetip.log").read_text()

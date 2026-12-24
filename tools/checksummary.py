@@ -898,7 +898,8 @@ def gate_red_steps(job, log, rev, header=None):
     # `make check`): a hand-made job whose `make check` step runs something else proves nothing; no step moves the tree
     own = {"make check": re.escape(gate.MAKE_CHECK), "make pc-check": re.escape("make pc-check 2>&1 | tail -n 30"),
            "make hygiene": re.escape("make hygiene 2>&1 | tail -n 30"),
-           "make mergetests-range": r"MERGETESTS_CAP=\d+ make mergetests-range BASE=[0-9a-f]{40} " + re.escape(gate.MERGETESTS_KEEP)}
+           "make mergetests-range": r"MERGETESTS_CAP=\d+ make mergetests-range BASE=[0-9a-f]{40} " +
+                                    "(?:" + re.escape(gate.MERGETESTS_KEEP) + "|" + re.escape(gate.OLD_MERGETESTS_KEEP) + ")"}
     other = [n for n, c in checks if n in own and not re.fullmatch(own[n], c)]
     if other or any(gate.MOVES_RE.search(n + "\n" + c) for n, c in checks):
         return None, (f"MJS job {jid}'s command is not gate.py's: " + (f"its step(s) {', '.join(other)} do not run gate.py's "

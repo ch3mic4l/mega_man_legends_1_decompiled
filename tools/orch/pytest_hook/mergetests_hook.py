@@ -1,7 +1,7 @@
 """pytest plugin for tools/orch/mergetests.py (m7-orchtool1fix, review P2 #2): pytest's own report hooks write each test's start, end
 and failure as one JSON line `[event, nodeid]` to $MERGETESTS_EVENTS, so a node id with spaces (`test_x[MML Coder]`) is read whole,
-not parsed from the -v progress text. mergetests.py loads it with `-p mergetests_hook` and this folder on PYTHONPATH. Standard
-library only; nothing is written without $MERGETESTS_EVENTS.
+not parsed from the -v progress text. mergetests.py loads it with `-p mergetests_hook` and this folder on PYTHONPATH. No extra
+dependencies; nothing is written without $MERGETESTS_EVENTS.
 
 m7-parpytest1 (pytest-xdist, `-n N`): the controller alone writes. xdist calls these hooks on the controller for every worker's
 test (its own start, finish and report hooks forward them), and the workers load this plugin too; a worker (one with
@@ -10,11 +10,12 @@ stays open until its finish. At the end the controller writes `["peak", [bytes, 
 cgroup it runs in, when $MERGETESTS_MEMCAP is set (mergetests.py runs the call in a systemd scope with that MemoryMax) and the
 cgroup's memory.max is that value.
 
-m7-sigintflake1fix1 (r1 review P2 #2): a failed report also writes `["traceback", [nodeid, when, text]]`, its long report text (the
-last TB_CHARS characters), so tools/orch/mergetests.py prints each failure's own traceback by its whole node id, never by a section
+m7-sigintflake1fix1 (r1 review P2 #2): a failed report also writes `["traceback", [nodeid, when, text]]`, its long report text
+(a bounded head and tail), so tools/orch/mergetests.py prints each failure's own traceback by its whole node id, never by a section
 title two files can share."""
 import json
 import os
+import pytest
 from pathlib import Path
 
 _worker = False
@@ -38,7 +39,33 @@ def _traceback(nodeid, when, report):
         text = report.longreprtext
     except Exception:                   # a report pytest cannot render: no traceback event; mergetests says it found none
         return
-    _write(["traceback", [nodeid, when, text[-TB_CHARS:]]])
+
+    crash = getattr(report.longrepr, "reprcrash", None)
+    message = getattr(crash, "message", "")
+    name = getattr(report, "merge_exception", "")
+    if when == "collect" and message:
+        # Collection has no CallInfo on the controller. Only accept a named exception.
+        kind, _, _ = message.partition(":")
+        if all(p.isidentifier() for p in kind.split(".")):
+            name = kind
+    if len(message) > TB_CHARS:
+        name = ""  # never compare two clipped messages
+    if len(text) > TB_CHARS:
+        half = TB_CHARS // 2
+        text = text[:half] + "\n... traceback middle cut ...\n" + text[-half:]
+    _write(["proof", [nodeid, when, name, message[:TB_CHARS]]])
+    _write(["traceback", [nodeid, when, text]])
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    # xdist serializes report attributes. Rewritten asserts need not name
+    # AssertionError in the rendered message, so use the real exception.
+    report = yield
+    if report.failed and call.excinfo is not None:
+        cls = call.excinfo.type
+        report.merge_exception = f"{cls.__module__}.{cls.__qualname__}"
+    return report
 
 
 def pytest_configure(config):

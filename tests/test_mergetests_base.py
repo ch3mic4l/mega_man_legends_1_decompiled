@@ -1,5 +1,6 @@
 """mergetests --base-compare (m7-mergebase1, retro 2026-12-14 #2, user ruling): the merge gate and `make mergetests-range` pass a tip
 that adds no failure over BASE, run in the same job on the same host. A tmp git repo with synthetic test files; no game data."""
+import json
 import os
 import subprocess
 import sys
@@ -195,13 +196,13 @@ def test_a_capped_tip_fails_even_when_base_shares_every_failure(repo, capsys, mo
     assert rc == 1 and "FAILED (the TIP run hit the cap after a failure" in out, out
 
 
-def test_an_uncapped_tip_with_shared_failures_still_passes(repo, capsys, monkeypatch):
+def test_an_uncapped_tip_with_only_ids_is_unproved(repo, capsys, monkeypatch):
     monkeypatch.setattr(mt, "run_selection", lambda *a, **k: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": False,
                                                               "capped": False})
     monkeypatch.setattr(mt, "run_base", lambda *a: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": False, "capped": False})
     two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
     rc, out = run(capsys, "--base-compare")
-    assert rc == 0 and "0 new; 1 shared: tests/test_a.py::test_bad" in out, out
+    assert rc == 1 and "UNPROVED" in out and "mergetests: KNOWN" not in out, out
 
 
 def test_a_tip_note_is_not_comparable_and_fails(repo, capsys, monkeypatch):
@@ -212,11 +213,11 @@ def test_a_tip_note_is_not_comparable_and_fails(repo, capsys, monkeypatch):
     assert rc == 1 and "not comparable with BASE" in out, out
 
 
-def test_the_base_tree_links_the_builds_and_is_removed(repo, tmp_path):
+def test_the_base_tree_isolates_the_builds_and_is_removed(repo, tmp_path):
     commit(repo, {"tests/test_a.py": PASS}, "base")
     links = mt.base_tree("HEAD", str(repo), tmp_path / "bt")
     try:
-        assert (tmp_path / "bt/build").is_symlink() and (tmp_path / "bt/build/marker").read_text() == "built\n"
+        assert not os.path.lexists(tmp_path / "bt/build")
     finally:
         mt.drop_tree(str(repo), tmp_path / "bt", links)
     assert not (tmp_path / "bt").exists() and (repo / "build/marker").read_text() == "built\n"
@@ -369,13 +370,13 @@ def test_a_new_failure_s_traceback_is_printed_above_the_verdict(repo, capsys):
     assert rc == 1 and lines[-1].startswith("mergetests: FAILED vs BASE "), out
     assert tb[0] == f"{mt.TB_PREFIX}traceback of tests/test_a.py::test_bad:" and tb[1].startswith(f"{mt.TB_PREFIX}___")
     assert any("assert x == 'fine'" in t for t in tb) and any(t.startswith(f"{mt.TB_PREFIX}E ") for t in tb), tb
-    assert lines.index(tb[-1]) == len(lines) - 2           # the block ends just above the verdict line
+    assert lines.index(tb[-1]) < lines.index(next(line for line in lines if "running the same selection" in line))
 
 
-def test_a_shared_failure_prints_no_traceback(repo, capsys):
+def test_a_shared_failure_keeps_its_traceback(repo, capsys):
     two_commits(repo, {"tests/test_a.py": PASS + LOUD}, {"tests/test_a.py": "# tip\n" + PASS + LOUD})
     rc, out = run(capsys, "--base-compare")
-    assert rc == 0 and tb_lines(out) == [], out
+    assert rc == 0 and any("assert x ==" in line for line in tb_lines(out)), out
 
 
 def test_the_strict_verdict_prints_the_traceback_too(repo, capsys):
@@ -426,12 +427,6 @@ def test_a_missing_section_is_said_and_long_ones_keep_their_end(capsys, monkeypa
     assert "not found in the TIP output" in capsys.readouterr().out
 
 
-def test_tracebacks_stop_at_the_failure_cap(capsys, monkeypatch):
-    monkeypatch.setattr(mt, "TB_FAILURES", 1)
-    mt.print_tracebacks(SAMPLE, ["tests/a.py::test_w", "tests/a.py::test_z"])
-    out = capsys.readouterr().out
-    assert "traceback of tests/a.py::test_w:" in out and "traceback of tests/a.py::test_z" not in out
-    assert out.rstrip().endswith(f"{mt.TB_PREFIX}1 more failure(s): their tracebacks are in the full output above")
 
 
 @pytest.mark.parametrize("other", ["ValueError('different')", "TypeError('same')"])
@@ -481,3 +476,47 @@ def test_proof_clean(monkeypatch, capsys):
     monkeypatch.setattr(mt, "run_base", lambda *a: pytest.fail("BASE on clean tip"))
     assert mt.run_and_judge(SimpleNamespace(cap=30, base_compare=True), ["tests/test_a.py"], [], {}, [], 0) == 0
     assert capsys.readouterr().out == "clean\nmergetests: 1 test files passed\n"
+
+
+@pytest.mark.parametrize("goal", ["private", "all", "pc", "missing", "symlink"])
+def test_proof_build(repo, capsys, goal):
+    (repo / "build/pc").mkdir()
+    (repo / "build/pc/pc_game").write_text("broken")
+    code = ("from pathlib import Path\ndef test_binary():\n"
+            "    assert Path('build/pc/pc_game').read_text() == 'working'\n")
+    make = ("all:\n\t" + {"all": "false", "symlink": "ln -s . build"}.get(goal, "mkdir -p build/pc")
+            + "\npc:\n\t" + {"pc": "false", "missing": "true"}.get(goal, "cp input build/pc/pc_game") + "\n")
+    two_commits(repo, {"tests/test_a.py": code, "Makefile": make, "input": "working"},
+                {"tests/test_a.py": "# tip\n" + code, "input": "broken"})
+    rc, out = run(capsys, "--base-compare")
+    if goal == "private":
+        assert rc == 1 and "1 new" in out and "0 shared" in out, out
+    else:
+        assert rc == 3 and "UNPROVED" in out and "BASE make" in out, out
+    assert (repo / "build/pc/pc_game").read_text() == "broken"
+
+
+def test_proof_closed_records():
+    node = "tests/test_a.py::test_bad"
+    triple = [["failed", node], ["proof", [node, "call", "ValueError", "bad"]], ["traceback", [node, "call", "body"]]]
+
+    def read(rows, suffix=""):
+        return mt.failure_proofs("".join(json.dumps(row) + "\n" for row in rows) + suffix, "/tree")
+
+    assert read(triple) == {node: [("call", "ValueError", "bad")]}
+    assert not read(triple, '{"torn"')
+    for rows in ([], triple[:1], triple[:2], triple[::-1], triple * 2, triple + [["unknown", node]], triple + [{}]):
+        assert not read(rows)
+    for index, value in enumerate(("tests/test_b.py", "bogus", "", None)):
+        corrupt = json.loads(json.dumps(triple))
+        corrupt[1][1][index] = value
+        assert not read(corrupt)
+    for when in ("setup", "teardown", "collect"):
+        assert read(triple[:-1] + [["traceback", [node, when, "body"]]]) == {}
+
+
+def test_proof_teardown(repo, capsys):
+    code = FAIL + "\ndef teardown_function(): raise RuntimeError('later')\n"
+    two_commits(repo, {"tests/test_a.py": FAIL}, {"tests/test_a.py": code})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "UNPROVED" in out and "RuntimeError: later" in "\n".join(tb_lines(out)), out
