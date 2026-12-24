@@ -572,3 +572,110 @@ def test_the_moments_files_name_three_scenes_and_cards_the_frame_list_has_too():
     assert held < at and after and after[0] > at + 240 + 2, (held, at, after[:1])
     by_name = {m["name"]: m["spec"] for m in rf.load_moments(theirs)}
     assert {m["name"]: m["spec"] for m in listed if m.get("card")} == {"boss-room": by_name["boss-dark-left"], "town-tree": by_name["tree-green"]}
+
+
+def state_log(rows):
+    """A --jev-log's text as src/pc/game/jev_link.c writes its state lines: {pass: {field: value}}."""
+    return "jev 1 mode=replay backend=pc\n" + "".join(
+        f"S pass={p} cd=3 " + " ".join(f"{k}={v}" for k, v in r.items()) + "\n" for p, r in sorted(rows.items()))
+
+
+def played_rows(first=100, last=160, **changes):
+    """The state lines of a window in which every situation of the tests below is reached: locked from 110 to 130, the buster
+    fired at 115, half a turn over the passes 131..137, a shot record in use from 140, the game paused (gmode 4) at 150..155."""
+    rows = {}
+    for p in range(first, last + 1):
+        yaw = 1000 if p <= 131 else min(1000 + 2048, 1000 + 350 * (p - 131))
+        rows[p] = dict(stage=0, gmode=4 if 150 <= p <= 155 else 3, mode=0, wsel=0, lock=int(110 <= p <= 130), fire=int(p == 115), yaw=yaw,
+                       shots="s0:139" if p >= 140 else "-")
+    for p, r in changes.items():
+        rows[int(p[1:])].update(r)
+    return sc.state_rows(state_log(rows))
+
+
+def needs_of(needs, rows, presses=(), picture=None, exact=5, first=100, last=160):
+    sit = dict(first=first, last=last, press=[], needs=needs)
+    return sc.judge_needs("here", sit, rows, list(presses), picture, exact)
+
+
+TRIANGLE = [dict(spec="pass:138", button="R2+TRIANGLE", hold=6)]
+SQUARE = [dict(spec="pass:90", button="SQUARE", hold=4)]
+
+
+def test_the_state_lines_are_read_as_the_program_writes_them():
+    rows = played_rows()
+    assert sorted(rows) == list(range(100, 161)) and rows[115]["fire"] == 1 and rows[140]["shots"] == "s0:139" and rows[139]["shots"] == "-"
+    assert rows[137]["yaw"] == 3048 and rows[150]["gmode"] == 4
+
+
+def test_each_need_is_met_by_the_run_that_reaches_it():
+    """The same window meets every need; the line says where, counted from the state lines."""
+    rows = played_rows()
+    movie = (2, 1, bytes([8, 16, 24, 9, 16, 24]))           # one value (9) no 15-bit pixel has
+    needs = dict(lock=1, gmode=4, turn=1024, lock_then_turn=1024, special_shot=True, no_special=True, colours24=True, exact="some")
+    problems, lines = needs_of(needs, rows, TRIANGLE, movie)
+    assert problems == [] and len(lines) == len(needs)
+    text = "\n".join(lines)
+    assert "lock=1 in 21 of 61 passes (first 110)" in text and "gmode=4 in 6 of 61 passes (first 150)" in text
+    assert "turns by 1050 of 4096 over the passes 131..134" in text and "(lock=1 from pass 110, 21 passes before it)" in text
+    assert "a shot record in use in 21 passes (first 140), TRIANGLE pressed, no SQUARE" in text
+    assert "wsel=0 and mode=0 in all 61 passes, fire=1 in 1 (first 115)" in text
+    assert "1 of the native picture's 6 colour values" in text and "5 polygons drawn exactly" in text
+
+
+@pytest.mark.parametrize("need,want,kwargs,planted", [
+    ("lock", 1, dict(rows=("lock", 0)), "the player never locks on"),
+    ("gmode", 4, dict(rows=("gmode", 3)), "the game is never paused"),
+    ("turn", 1024, dict(slow=True), "the heading turns at the ordinary rate only"),
+    ("lock_then_turn", 1024, dict(rows=("lock", 0)), "a quick turn with no lock-on before it"),
+    ("special_shot", True, dict(presses=[]), "a shot but no TRIANGLE press"),
+    ("special_shot", True, dict(presses=TRIANGLE + [dict(spec="pass:120", button="SQUARE", hold=4)]), "a buster shot in the same window"),
+    ("special_shot", True, dict(rows=("shots", "-")), "TRIANGLE pressed but no shot record"),
+    ("no_special", True, dict(rows=("wsel", 11)), "a special weapon is chosen"),
+    ("no_special", True, dict(rows=("fire", 0)), "the buster is never fired"),
+    ("colours24", True, dict(picture=(2, 1, bytes([8, 16, 24, 255, 0, 33]))), "a 15-bit picture"),
+    ("colours24", True, dict(picture=None), "no picture"),
+    ("exact", "some", dict(exact=0), "nothing drawn exactly"),
+    ("exact", "none", dict(exact=1), "one polygon drawn exactly on a flat screen"),
+], ids=lambda v: v if isinstance(v, str) and " " in v else None)
+def test_a_run_that_does_not_reach_its_situation_fails(need, want, kwargs, planted):
+    """The planted fault of each need: the nearest run that must be refused."""
+    rows = played_rows()
+    if "rows" in kwargs:
+        key, value = kwargs["rows"]
+        for r in rows.values():
+            r[key] = value
+    if kwargs.get("slow"):
+        for p, r in rows.items():
+            r["yaw"] = 1000 + 80 * (p - 100)                # 960 over 12 passes: under the need
+    movie = (2, 1, bytes([8, 16, 24, 9, 16, 24]))
+    problems, lines = needs_of({need: want}, rows, kwargs.get("presses", TRIANGLE), kwargs.get("picture", movie), kwargs.get("exact", 5))
+    assert lines == [] and len(problems) == 1 and "did not reach the situation" in problems[0] and f"the need {need}:" in problems[0], planted
+
+
+def test_a_window_without_all_its_state_lines_judges_nothing():
+    rows = played_rows()
+    del rows[120]
+    problems, lines = needs_of(dict(lock=1), rows)
+    assert lines == [] and problems == ["here: 60 state lines for the 61 passes 100..160"]
+
+
+def test_a_press_outside_the_window_is_not_the_windows():
+    assert sc.pressed(TRIANGLE, "TRIANGLE", 100, 160) and not sc.pressed(TRIANGLE, "TRIANGLE", 144, 160) and sc.pressed(TRIANGLE, "TRIANGLE", 143, 160)
+    assert not sc.pressed(SQUARE, "SQUARE", 94, 160) and sc.pressed(SQUARE, "SQUARE", 93, 160) and not sc.pressed(TRIANGLE, "SQUARE", 0, 999)
+    assert sc.pressed([dict(spec="cd:9+400", button="SQUARE", hold=6)], "SQUARE", 100, 160)     # a moment with no pass: counted as held
+
+
+def test_the_situations_file_gives_every_moment_a_window_and_a_need(tmp_path):
+    import redux_frame as rf
+    path = ROOT / "config/pc_steady_situations.yaml"
+    moments = rf.load_moments(path)
+    sits = sc.load_situations(path, moments)
+    assert set(sits) == {m["name"] for m in moments} and all(s["needs"] and s["last"] >= s["first"] for s in sits.values())
+    rf.load_cards(path, moments)
+    text = path.read_text()
+    for bad, why in ((text.replace("needs:", "wants:", 1), "passes (1..2000)"), (text.replace("\ncards:\n", "\n  nobody: {passes: 3, needs: {lock: 1}}\ncards:\n"), "without a moment")):
+        other = tmp_path / "s.yaml"
+        other.write_text(bad)
+        with pytest.raises(rf.SetupError, match=why.replace("(", r"\(").replace(")", r"\)")):
+            sc.load_situations(other, rf.load_moments(other))

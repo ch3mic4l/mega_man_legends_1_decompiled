@@ -780,6 +780,10 @@ def fast_turn(rows, first, last, need):
                 d = abs(rows[q]["yaw"] - rows[p]["yaw"]) % 4096
                 d = min(d, 4096 - d)
                 if d >= need:
+                    for later in range(q - 1, p, -1):      # the shortest span that ends there
+                        e = abs(rows[q]["yaw"] - rows[later]["yaw"]) % 4096 if later in rows else 0
+                        if min(e, 4096 - e) >= need:
+                            return later, q, min(e, 4096 - e)
                     return p, q, d
     return None
 
