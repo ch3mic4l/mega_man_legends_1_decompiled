@@ -42,7 +42,8 @@ struct PcFrontend {
     int unseen, blank;                                   /* the picture is black; for this many vblanks more */
 };
 
-/* after a run unseen both frame buffers hold old pictures: two passes of the game draw them again */
+/* After a run unseen both frame buffers hold old pictures: two passes of the game draw them again. A pass that loads takes longer, and a
+ * loading screen draws over the picture before it, so besides this least time gpu_select_picture_old is asked for each picture. */
 #define UNSEEN_BLANK 6
 
 static PcFrontend *active;
@@ -272,7 +273,7 @@ void pc_frontend_unseen(PcFrontend *f, int on) {
     if (f != NULL) {
         f->unseen = on;
         f->blank = on ? 0 : UNSEEN_BLANK;
-        gpu_soft_set_unseen(on && gpu_select_mode() == GPU_SELECT_SOFT);
+        gpu_select_set_unseen(on);
         pc_audio_set_muted(f->audio, on);
         if (f->video != NULL) {
             pc_video_set_unpaced(f->video, on);
@@ -638,12 +639,12 @@ static void on_vblank(u32 vblank) {
         pump_window(f);
     } else if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
-        if (f->unseen || f->blank > 0) {     /* a skip runs: black, whatever the frame buffers hold */
+        if (f->unseen || f->blank > 0 || gpu_select_picture_old()) {     /* a skip runs: black, whatever the frame buffers hold */
             f->blank -= f->blank > 0;
             area.blank = 1;
         }
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
-        size_t n = pc_display_rgb(gpu_select_vram(), &area, rgb, sizeof(rgb));
+        size_t n = pc_display_rgb(area.blank ? NULL : gpu_select_vram(), &area, rgb, sizeof(rgb)); /* black: nothing is read back */
 
         if (f->o.nlate > 0) {
             uint64_t late = 0;
@@ -668,6 +669,7 @@ static void on_vblank(u32 vblank) {
             pc_video_set_area(f->video, &at);
         }
         shown_area = area;
+        pc_overlay_layers_hold(area.blank);
         pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
         if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {

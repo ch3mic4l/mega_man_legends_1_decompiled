@@ -17,7 +17,7 @@ static struct {
     const u16 *(*vram)(void);
     PcOverlayFont font;
     PcOverlay picture;
-    int warned;
+    int warned, hold;
 } s;
 
 void pc_overlay_layer_set(PcOverlayLayer slot, PcOverlayLayerFn fn) {
@@ -30,8 +30,12 @@ void pc_overlay_layers_font(const PcOverlayGameFont *game, const u16 *(*vram)(vo
     s.vram = vram;
 }
 
+void pc_overlay_layers_hold(int on) {
+    s.hold = on;
+}
+
 PcOverlay *pc_overlay_layer_begin(PcOverlayLayer slot) {
-    if (s.vram != NULL) {
+    if (s.vram != NULL && !(s.hold && s.font.version != 0)) {
         PcOverlayGameFont game = s.game;
 
         game.vram = s.vram();
