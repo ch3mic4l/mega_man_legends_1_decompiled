@@ -8,10 +8,13 @@ import os
 import re
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools" / "pc"))
+import vk_shadow  # noqa: E402
 LIB = ROOT / "build/pc/libpcrt.a"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
 
@@ -142,17 +145,20 @@ SWITCH_MUTANTS = {
                                 "            s.feat_seen[feat] += (feats >> feat) & 1u;\n            s.feat_judged[feat] += (feats >> feat) & 1u;"),
     "feat-of-an-upload-not-judged": ("                    s.up_cmp_feats |= ", "                    s.up_cmp_feats |= 0u * "),
     # m7-shadowscope20a: the commands a compared call holds (Row.held), and the ones that cannot draw (Row.nodraw)
-    "held-first-command-only": ("                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;",
-                                "                s.rows[cmd][scope_of(cmd, env)].held += !found && span_box(&a, &own) != 0;"),
-    "held-without-a-pixel": ("                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;",
-                             "                s.rows[cmd][scope_of(cmd, env)].held += 1u + 0u * (u32)span_box(&a, &own);"),
+    "held-first-command-only": ("                s.rows[cmd][scope_of(cmd, env)].held += draws_here;",
+                                "                s.rows[cmd][scope_of(cmd, env)].held += !found && draws_here;"),
+    "held-without-a-pixel": ("                s.rows[cmd][scope_of(cmd, env)].held += draws_here;",
+                             "                s.rows[cmd][scope_of(cmd, env)].held += 1u + 0u * (u32)draws_here;"),
+    # m7-shadowscope20afix1 (the review's finding 2): the form before, a feature booked for a command with no pixel of its own
+    "feat-of-a-command-without-a-pixel-judged": ("            if (draws_here) {\n                info->feats |= feats_of(words + i, n, env);",
+                                                 "            if (1) {\n                info->feats |= feats_of(words + i, n, env);"),
     "held-in-a-frame-not-compared": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
                                      "                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;\n"
                                      "                s.rows[cmd][scope].held += !s.comparing;"),
     "no-pixels-not-counted": ("                s.rows[cmd][scope].nodraw += span_box(&a, &own) == 0;",
                               "                s.rows[cmd][scope].nodraw += 0u * (u32)span_box(&a, &own);"),
-    "feat-of-a-later-command-left-out": ("            info->feats |= feats_of(words + i, n, env);",
-                                         "            info->feats |= found ? 0u : feats_of(words + i, n, env);"),
+    "feat-of-a-later-command-left-out": ("                info->feats |= feats_of(words + i, n, env);",
+                                         "                info->feats |= found ? 0u : feats_of(words + i, n, env);"),
     "feat-dithered-line-without-the-bit": ("    if (group == 2 && (env[0] & 0x200u) != 0) {", "    if (group == 2) {"),
     "reads-not-counted": ("        s.reads_seen += group == 6;", "        s.reads_seen += 0u * group;"),
     "feat-not-seen-called-judged": ("        if (s.feat_seen[kind] == 0) {", "        if (0) {"),
@@ -546,6 +552,7 @@ FEATS = ("semi-transparency mode 0", "semi-transparency mode 1", "semi-transpare
          "mask bit set while drawing", "mask bit checked while drawing", "dithered lines", "reads")
 JUDGED_1 = "seen in 1 commands, judged in 1 compared calls"
 READ_1 = "seen in 1 commands, answered by the original renderer, not compared (no verdict)"
+NOT_JUDGED_1 = "seen in 1 commands, none in a compared call (no verdict)"
 # run -> the features its report must name as seen, each with the rest of its line; every other feature must be `not seen`.
 # Written from the lists of case_feats (tests/pc_gpuselect.c), not from a run.
 FEATS_RUNS = {
@@ -558,6 +565,9 @@ FEATS_RUNS = {
     "read": {FEATS[7]: READ_1},
     "two": {FEATS[1]: JUDGED_1},
     "line-behind": {}, "line-outside": {},
+    # m7-shadowscope20afix1: a feature of a command with no pixel inside the drawing area, behind a rectangle whose call is compared
+    "dither-outside": {FEATS[6]: NOT_JUDGED_1}, "dither-inside": {FEATS[6]: JUDGED_1},
+    "semi-outside": {FEATS[1]: NOT_JUDGED_1}, "semi-inside": {FEATS[1]: JUDGED_1},
     "not-compared": {FEATS[3]: "seen in 1 commands, none in a compared call (no verdict)",
                      FEATS[4]: "seen in 1 commands, none in a compared call (no verdict)"},
 }
@@ -589,7 +599,25 @@ def test_shadow_mode_names_the_semi_transparency_modes_the_mask_bit_dithered_lin
     p = run(program, "feats")
     assert vulkan_lines(p) == [], p.stderr
     assert feats_problems(p.stdout) == [], p.stdout
-    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 15
+    assert len([ln for ln in p.stdout.splitlines() if ln.startswith("gpuselect: feats ")]) == len(FEATS_RUNS) == 19
+
+
+@vulkan
+def test_a_feature_of_a_command_outside_the_drawing_area_is_not_judged_by_the_rest_of_its_call(program):
+    """The review's path (m7-shadowscope20a r1, finding 2): a visible rectangle and, behind it in the same call, a dithered line
+    with no pixel inside the drawing area. The call is compared (the rectangle's row is held), the line is not, and a scene listed
+    for dithered lines fails by the tool's own rule (vk_shadow.kind_judged); with the line moved inside it is judged. The same
+    for a semi-transparent triangle."""
+    p = run(program, "feats")
+    for kind, name in (("dither-line", "dither"), ("semi-1", "semi")):
+        outside = reports(p.stdout, f"gpuselect: feats {name}-outside")
+        inside = reports(p.stdout, f"gpuselect: feats {name}-inside")
+        # the call was compared in both runs: the rectangle's row holds one command
+        for lines in (outside, inside):
+            rect = [ln for ln in lines if ln.startswith("gpu_select: class 60h ")]
+            assert len(rect) == 1 and " held=1 no_pixels=0" in rect[0], lines
+        assert vk_shadow.kind_judged(kind, outside) == f"{vk_shadow.FEATURE_LINES[kind]}: {NOT_JUDGED_1}", outside
+        assert vk_shadow.kind_judged(kind, inside) is None, inside
 
 
 # the line `lines` and the row of the line's class in the two runs whose line is not its call's first command (case_feats)
@@ -715,6 +743,8 @@ def test_the_first_far_pixels_of_a_class_are_printed_with_their_command(program)
     ("feat-seen-called-judged", "not-compared", FEATS[3]),
     ("feat-of-an-upload-not-judged", "mask-upload", FEATS[4]),
     ("feat-of-a-later-command-left-out", "two", FEATS[1]),
+    ("feat-of-a-command-without-a-pixel-judged", "dither-outside", FEATS[6]),
+    ("feat-of-a-command-without-a-pixel-judged", "semi-outside", FEATS[1]),
     ("feat-dithered-line-without-the-bit", "line", FEATS[6]),
     ("reads-not-counted", "read", FEATS[7]),
     ("feat-not-seen-called-judged", "semi-0", FEATS[1]),

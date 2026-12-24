@@ -1485,13 +1485,18 @@ static int call_span(const u32 *words, u32 count, const u32 *env0, const GpuSoft
         } else if (kind_of(cmd) != KIND_NONE) {
             Span a = command_span(words + i, n, env);
             Box own;
+            int draws_here = span_box(&a, &own) != 0;   /* a pixel of its own inside the drawing area: the rule of `held` */
 
             if (book) {     /* the call was compared: each of its commands that can draw was in what was compared */
-                s.rows[cmd][scope_of(cmd, env)].held += span_box(&a, &own) != 0;
+                s.rows[cmd][scope_of(cmd, env)].held += draws_here;
             }
             span_add(out, &a);
             info->draws++;
-            info->feats |= feats_of(words + i, n, env);
+            /* a feature is judged by a command whose own span is compared: a dithered line parked outside the drawing area behind
+             * a rectangle had its feature booked as judged by the rectangle's pixels (m7-shadowscope20a r1 review, finding 2) */
+            if (draws_here) {
+                info->feats |= feats_of(words + i, n, env);
+            }
             if (!found) {
                 found = 1;
                 *cmd_out = cmd;
