@@ -2,6 +2,46 @@
 #define PC_HOOKS_H
 void pc_hook_interp_camera(void);
 void pc_hook_interp_tile(const void *model, const void *face, const void *pos, unsigned flags, unsigned shift, unsigned first, unsigned line);
+
+/* N8. Do not evaluate the model or scratchpad arguments when disabled. */
+extern int pc_interp_keys_enabled;
+void pc_keys_frame(int loading);
+void pc_keys_cut(void);
+void pc_keys_reset(int players, const void *player);
+void pc_keys_slot(const void *record, unsigned offset, int live);
+void pc_keys_draw(unsigned site, const void *record, unsigned part, unsigned mesh, unsigned geometry, const void *matrix);
+void pc_keys_end(void);
+void pc_keys_step(const void *actor);
+void pc_keys_prim(unsigned index, const void *prim);
+void pc_keys_overlay(const char *file, unsigned line, const void *owner, unsigned index, const void *prim, int part);
+void pc_keys_shadow(unsigned index, const void *rec, const void *actor);
+void pc_keys_part(const char *file, unsigned line, int part);
+void pc_keys_element(unsigned site, unsigned index, const void *rec);
+void pc_keys_model(unsigned site, const void *rec, unsigned part, unsigned mesh, unsigned model, const void *data, const void *origin);
+#define PC_KEYS_CALL(fn, ...) ((void)(pc_interp_keys_enabled && (fn(__VA_ARGS__), 1)))
+#define pc_hook_key_frame(...) PC_KEYS_CALL(pc_keys_frame, __VA_ARGS__)
+#define pc_hook_key_cut() PC_KEYS_CALL(pc_keys_cut)
+#define pc_hook_key_reset(...) PC_KEYS_CALL(pc_keys_reset, __VA_ARGS__)
+#define pc_hook_key_take(p, off) PC_KEYS_CALL(pc_keys_slot, p, off, 1)
+#define pc_hook_key_free(p) PC_KEYS_CALL(pc_keys_slot, p, 0, 0)
+#define pc_hook_key_draw(...) PC_KEYS_CALL(pc_keys_draw, __VA_ARGS__)
+#define pc_hook_key_end() PC_KEYS_CALL(pc_keys_end)
+/* N9 (src/pc/features/interp/keys.c): the actor a pool walk is stepping (0 after its call), a queued effect packet, a queued shadow
+ * (actor 0: the stepping actor), a queue element at its drawer (site 8 sprite or line, 10 square, 11 shadow) and a pool drawer's
+ * model (site 6 billboard, 7 stage model). */
+#define pc_hook_key_step(p) PC_KEYS_CALL(pc_keys_step, p)
+#define pc_hook_key_prim(...) PC_KEYS_CALL(pc_keys_prim, __VA_ARGS__)
+/* Inline writers have both the actual trigger record and the packet. */
+#define pc_hook_overlay_sprite(...) PC_KEYS_CALL(pc_keys_overlay, __FILE_NAME__, __LINE__, __VA_ARGS__)
+#define pc_hook_key_shadow(...) PC_KEYS_CALL(pc_keys_shadow, __VA_ARGS__)
+/* PC_HOOK(key_part, n); directly before a call that queues a sprite, a line or a shadow at a position: the element it queues is
+ * part n of this place in the code (n: the game's own number of the part, a loop's index; 0 where the place queues one). The
+ * place is the line itself (file name and line number), whatever the compiler does with the call. Without the line the
+ * element gets no key (tools/pc/elemcensus.py lists every place, checks the lines and that no two share a name and number). */
+#define pc_hook_key_part(n) PC_KEYS_CALL(pc_keys_part, __FILE_NAME__, __LINE__, (int)(n))
+#define pc_hook_key_element(...) PC_KEYS_CALL(pc_keys_element, __VA_ARGS__)
+#define pc_hook_key_model(...) PC_KEYS_CALL(pc_keys_model, __VA_ARGS__)
+
 void pc_hook_save_menu(unsigned text, const unsigned *scripts);
 void pc_hook_save_choice(int *flags);
 void pc_hook_save_pad(void *slot);

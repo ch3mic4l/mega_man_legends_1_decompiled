@@ -39,7 +39,8 @@ static int neighbour(void) {
 static int scaled_phase(void) {
     u32 triangle[] = {0x300a0807, 0, 0x0a0807, 24, 0x0a0807, 24u << 16};
     u32 area = 0xe407ffff, mode = 0xe1000200, off = 0xe1000000;
-    u16 got[16], ref[16];
+    u16 got[64], ref[16];
+    unsigned i;
     int enabled;
 
     for (enabled = 0; enabled < 2; enabled++) {
@@ -54,10 +55,15 @@ static int scaled_phase(void) {
         gpu_vk_gp0(&mode, 1);
         gpu_soft_gp0(triangle, 6);
         gpu_vk_gp0(triangle, 6);
-        if (!gpu_soft_read_vram(4, 4, 4, 4, ref) || !gpu_vk_read_vram(4, 4, 4, 4, got) ||
-            memcmp(ref, got, sizeof(ref))) {
+        if (!gpu_soft_read_vram(4, 4, 4, 4, ref) || !gpu_vk_read_display(8, 8, 8, 8, got)) {
             fprintf(stderr, "scale 2 dither mismatch (enabled=%d)\n", enabled);
             return 1;
+        }
+        for (i = 0; i < 64; i++) {
+            if (got[i] != ref[(i / 16) * 4 + (i % 8) / 2]) {
+                fprintf(stderr, "scale 2 dither pixel %u (enabled=%d)\n", i, enabled);
+                return 1;
+            }
         }
     }
     puts("Scale 2 dither: default off and original pixel phase PASS");

@@ -1678,8 +1678,8 @@ def chain(out):
         raise RuntimeError("probe edits require a disposable MJS game-data checkout")
     main = base.ROOT / "game/pc_main.c"
     base.patch(main, "static void on_aim_pass(void) {", CHAIN + "\nstatic void on_aim_pass(void) {")
-    base.patch(main, "        pc_hooks_set_pass_start(on_aim_pass);\n    }",
-               "        pc_hooks_set_pass_start(on_aim_pass);\n    } else {\n        pc_hooks_set_pass_start(chain_pass);\n    }")
+    scheme = "    pc_option_on_change(PC_OPT_SCHEME, change_scheme);"   # control scheme 1.0 leaves the pass start to this probe
+    base.patch(main, scheme, "    pc_hooks_set_pass_start(chain_pass);\n" + scheme)
     base.compile_game()
     passes = 4000
     text = []

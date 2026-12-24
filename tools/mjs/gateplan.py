@@ -12,21 +12,25 @@ before it submits anything and fills in each job ID as its submit returns:
 
 PLAN is 12 hex digits of SHA-256 over (task, kind, rev, each half's name and job script), so the same plan at the same
 revision is the same plan (and, with run.py's key, the same MJS jobs). Every MJS half's script prints a first line
-`gate: plan PLAN task TASK kind KIND rev SHA half HALF` (`header`), then `gate: <check>: PASS|FAIL` lines and `gate: N/M passed`.
+`gate: plan PLAN task TASK kind KIND rev SHA half HALF` (`header`), then `gate: <check>: PASS|WARN|FAIL` lines and `gate: N/M passed`.
 
 `evaluate(plan, fetch)` is PASS (exit 0) only when the plan is complete, has at least one half, its halves are distinct, every
 MJS half has its own job ID (no ID twice), and for each half: the MJS record has that ID and the half's key, is `done` with exit
-0, its log carries the half's exact header line (task, kind, revision, plan and half) and exactly the half's checks, each PASS,
-and a `gate: N/N passed` line with N the number of checks; a host half has exit 0 and a strict PASS line naming the plan's
+0, its log carries the half's exact header line (task, kind, revision, plan and half) and exactly the half's checks, each PASS or authorized WARN,
+and a warning-counted `gate: N/N passed` line with N the number of checks; a host half has exit 0 and a strict PASS line naming the plan's
 revision. A half that failed is FAIL (exit 1); a plan that is incomplete, has a missing or repeated job, or a half still
 running or unreadable is NO VERDICT (exit 2). Never PASS on part of a plan.
 """
 import hashlib
 import json
+import sys
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import filenames  # noqa: E402
+import gateresult  # noqa: E402
 PLANS = ROOT / ".team" / "gate-plans"
 VERSION = 1
 HALVES = ("single", "home", "code", "suite", "functest", "functest-san")   # suite: a final gate's suites (m7-homeshrink1)
@@ -60,7 +64,7 @@ def new(task, kind, rev, route, halves, plan):
 
 def path_for(rec, root=None):
     base = (Path(root) / ".team" / "gate-plans") if root else PLANS
-    return base / f"{rec['task']}-{rec['kind']}-{rec['rev'][:12]}-{rec['plan']}.json"
+    return base / filenames.cap(f"{rec['task']}-{rec['kind']}-{rec['rev'][:12]}-{rec['plan']}", ".json", limit=filenames.CAP - len(".tmp"))
 
 
 def save(rec, path):
@@ -84,9 +88,9 @@ def job_lines(log):
     """(header lines, {check: [PASS|FAIL, ...]}, [(passed, total)]) from one job's log."""
     heads = re.findall(r"^gate: plan .+$", log, re.M)
     checks = {}
-    for m in re.finditer(r"^gate: (.+): (PASS|FAIL)(?: \(exit \d+\))?$", log, re.M):
+    for m in gateresult.STEP.finditer(log):
         checks.setdefault(m[1], []).append(m[2])
-    sums = [tuple(map(int, s)) for s in re.findall(r"^gate: (\d+)/(\d+) passed$", log, re.M)]
+    sums = [(int(m[1]), int(m[2])) for m in gateresult.TOTAL.finditer(log)]
     return heads, checks, sums
 
 
@@ -128,9 +132,14 @@ def judge_job(rec, h, record, log):
         missing = sorted(set(h["checks"]) - set(checks))
         return ("FAIL" if state == "done" or rc not in (None, 0) else "WAIT"), \
             f"{label}: {state} exit {rc}; checks differ from the plan (missing: {', '.join(missing) or '-'})"
-    failed = sorted(c for c, v in checks.items() if v != ["PASS"])
-    ok = state == "done" and rc == 0 and not failed and sums[-1:] == [(n, n)]
+    warnings = gateresult.warning_count(log)
+    if warnings is None or list(checks) != h["checks"]:
+        return "FAIL", f"{label}: invalid warnings or checks out of order"
+    failed = sorted(c for c, v in checks.items() if v == ["FAIL"])
+    ok = state == "done" and rc == 0 and not failed and sums == [(n, n)]
     line = f"{label}: {state} exit {rc}; " + (f"{sums[-1][0]}/{sums[-1][1]} passed" if sums else "no summary line")
+    if warnings:
+        line += f", {warnings} WARN"
     if ok:
         return "PASS", line
     if failed or state in ("done", "failed") or rc not in (None, 0):
@@ -171,12 +180,14 @@ def evaluate(rec, fetch):
         problems.append("a half has no job ID")
     if len(set(j for j in jobs if j)) != len([j for j in jobs if j]):
         problems.append("one job ID is named for two halves")
+    warnings = 0
     for h in halves:
         if h.get("host"):
             st, line = judge_host(rec, h)
         elif h.get("job"):
             record, log = fetch(h["job"])
             st, line = judge_job(rec, h, record, log)
+            warnings += gateresult.warning_count(log or "") or 0
             if (isinstance(record, dict) and record.get("id") == h["job"] and record.get("key") == h["key"]
                     and record.get("state") == "failed" and record.get("exit") == 0
                     and re.search(r"work folder could not (?:all )?be copied back", str(record.get("reason")), re.I)):
@@ -194,7 +205,8 @@ def evaluate(rec, fetch):
         rc, word = 2, "NO VERDICT"
     else:
         rc, word = 0, "PASS"
-    lines.append(f"gate: combined: {word} ({tag}; {total} checks)")
+    suffix = f", {warnings} WARN" if warnings else ""
+    lines.append(f"gate: combined: {word} ({tag}; {total} checks{suffix})")
     return rc, lines
 
 

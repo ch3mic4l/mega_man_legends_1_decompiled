@@ -23,7 +23,7 @@ disagrees with `--rev`, and a revision that is not HEAD or an ancestor of HEAD. 
 code, 0 included (MJS marks a job failed when it cannot collect its results; m7-checksumjob1fix1). A record whose `mjs state` is
 not finished or is `failed`, or whose revision the tip does not contain, is no pass (`failed closed`) for `summary` and
 tools/reportlint.py alike.
-A multi-check gate log (tools/mjs/gate.py's job script: `gate: >>> CHECK` opens each check's section, `gate: CHECK: PASS|FAIL
+A multi-check gate log (tools/mjs/gate.py's job script: `gate: >>> CHECK` opens each check's section, `gate: CHECK: PASS|WARN|FAIL
 (exit N)` ends it, `gate: N/M passed` ends the log; m7-slmjs2) gives `record` only the section of `--check` (the marker's name as
 gate.py prints it, or the same canonical name): its lines are the record's body and its own PASS/FAIL line its exit code (the
 job's state still applies: a `failed` job fails closed). A gate log without that check's section, with two sections of the same
@@ -54,7 +54,7 @@ retained output is printed as MISSING. Each line:
   - KIND: `<the tool's summary line>`[ at BASE|at tip] (exit N; `COMMAND`; range A..B at REV; lane refs: L1 SHA, ...; output `PATH`)
 
 Last line `checksummary: N required check(s): M retained, K missing; R output(s) read; F failed (non-zero exit or failed closed),
-U with no recorded exit status` (each required check's exit status counts on its own, with or without a count). Exit 0 when
+U inconclusive` (each required check's exit status counts on its own, with or without a count). Exit 0 when
 nothing required is missing or failed, 1 when something is, 2 usage. tools/reportlint.py reads the same records ([K1]-[K3]: lane refs of one run, BASE and tip counts,
 a stated count or exit status against its retained output). Tests: tests/test_checksummary.py.
 """
@@ -71,9 +71,11 @@ import time
 from pathlib import Path
 
 import farm_gate
+import gateresult
 import filenames
 import gitrec
 import pathroot
+import pytestargs
 
 HEADER = "# checksummary: record v1"
 HEADER_END = "# ---"
@@ -126,7 +128,7 @@ def task_stem(task):
     return task[4:] if task.startswith("mml-") else task
 
 
-TASK_CAP = 160          # bytes of the task part of a record's name: the cap of the whole name (filenames.CAP) never cuts into it
+TASK_CAP = 136          # leave a readable check, digest and -base.txt
 
 
 def task_key(task):
@@ -135,8 +137,37 @@ def task_key(task):
     return filenames.cap(task_stem(task), limit=TASK_CAP)
 
 
-def _output_name(key, check, label):
-    return filenames.cap(f"{key}-{re.sub(r'[^A-Za-z0-9]+', '-', check).strip('-')}", f"-{label}.txt" if label else ".txt")
+def _output_name(key, check, label, *, legacy=False):
+    tail = f"-{label}.txt" if label else ".txt"
+    if not legacy:
+        if not check or len(check.splitlines()) != 1 or check != check.strip() or "\0" in check:
+            raise ValueError("expected a nonempty, single-line check name without surrounding whitespace")
+        if label not in (None, "", "base", "tip"):
+            raise ValueError("expected a base or tip label")
+        original, check = check, check_name(check)
+        paths = []
+        # Standard tool and test paths spell the canonical check. Keep the
+        # positions of nonstandard paths even in a multi-file pytest run. The
+        # selections and folders of a pytest run are in the canonical check.
+        if "/" in original:
+            try:
+                words = shlex.split(original)
+            except ValueError:
+                words = [original]
+            scope = pytestargs.scope_of(original)
+            if scope:
+                words = scope.files
+            paths = [(i, w) for i, w in enumerate(words) if "/" in w
+                     and not re.fullmatch(r"(?:tests/test_\w+|tools/\w+)\.py", w)]
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", check).strip("-")
+    if legacy:
+        return filenames.cap(f"{key}-{slug}", tail, limit=filenames.LEGACY_CAP)
+    stem = f"{key}-{slug or 'check'}"
+    if paths:
+        return filenames.cap(stem, tail, identity="\0".join((key, check, repr(paths), label or "")))
+    if check.isascii() and (check.isalnum() or check in ("git diff --check", "make hygiene") or check in {kind for kind, _, _ in SUMMARY_PATTERNS}):
+        return filenames.cap(stem, tail)
+    return filenames.cap(stem, tail, identity="\0".join((key, check, label or "")))
 
 
 def output_name(task, check, label=None):
@@ -150,7 +181,7 @@ def cut_stem_record(path, stem):
     if not re.search(r"-[0-9a-f]{12}(?:-[^/]*)?\.txt$", path.name):
         return False
     fields, _body = read_header(path.read_text(errors="replace"))
-    return bool(fields.get("check")) and path.name == _output_name(stem, fields["check"], fields.get("label"))
+    return bool(fields.get("check")) and path.name == _output_name(stem, fields["check"], fields.get("label"), legacy=True)
 
 
 def farm_command(text):
@@ -192,6 +223,8 @@ def check_name(name):
         return CHECK_ALIASES.get(low) or CHECK_ALIASES[bare]
     if re.fullmatch(r"(?:\S+/)?tests/test_\w+\.py", n):          # `--check tests/test_x.py` is the brief's `pytest test_x`
         return "pytest " + n.rsplit("/", 1)[1][:-3]
+    if pytestargs.canonical(str(name)):
+        return pytestargs.canonical(str(name))
     if low.startswith(("make ", "git ", "nice ", "servbot ")) or "/" in low:
         try:
             return kind_of_command(n) or n
@@ -245,23 +278,36 @@ def failed_closed(fields, body):
     return None
 
 
+def command_input(words):
+    """The check COMMAND runs when --check is omitted, with the paths and selections as typed, so that distinct runs never share
+    a record: a pytest command keeps every word of it, another tool outside tools/ its path."""
+    inner, _env, _gaps = pytestargs.unwrap(words)
+    if not inner:
+        return None
+    if pytestargs.is_pytest(inner[0]):
+        return shlex.join(words)
+    if "/" in inner[0] and not re.fullmatch(r"tools/\w+\.py", inner[0]):
+        return inner[0]
+    return kind_of_command(words)
+
+
 def kind_of_command(cmd):
     """The check a command line runs, by the same name the brief and the retained output use: `make check`, `git diff --check`,
     `formlint`, `namepreflight --evidence`, `pytest test_a test_b`, ...; None for an empty command."""
-    words = [w for w in (shlex.split(cmd) if isinstance(cmd, str) else list(cmd))
-             if w not in ("nice", "env", "-m", "-q", "python3", "python") and not w.endswith("/python")]
-    words = [w for w in words if not re.fullmatch(r"[A-Z_]+=\S*", w)]
+    typed = shlex.split(cmd) if isinstance(cmd, str) else list(cmd)
+    words, _env, gaps = pytestargs.unwrap(typed)
     if not words:
         return None
+    if gaps:
+        return shlex.join(typed)              # a pytest run behind a wrapper the reader does not know: no known check
     if words[0] == "make" and len(words) > 1:
         return "farm" if farm_command(words[1]) else f"make {words[1]}"
     if Path(words[0]).name == "servbot" and "farmtest" in words:
         return "farm"                    # `servbot job launch --kind command --type farmtest ...` runs pc-check,pc-test-farm
     if words[0] == "git" and len(words) > 1:
         return "git diff --check" if words[1] == "diff" and "--check" in words else f"git {words[1]}"
-    if words[0] == "pytest" or words[0].endswith("/pytest"):
-        tests = [Path(w).stem for w in words[1:] if w.endswith(".py")]
-        return "pytest" + ("".join(f" {t}" for t in tests))
+    if pytestargs.is_pytest(words[0]):
+        return pytestargs.scope_of(typed).name()
     stem = Path(words[0]).stem
     if stem == "namepreflight":
         for flag in ("--evidence", "--skipped"):
@@ -296,7 +342,7 @@ def brief_required(brief_text):
             if re.match(r"\s*Tested:", cmd):
                 k = "farm"                     # the brief's `Tested: <sha> (group <id>, PASS ...)` form: the farm's own line
             elif re.fullmatch(r"\s*tests/\S+\.py\s*", cmd):
-                k = f"pytest {Path(cmd.strip()).stem}"
+                k = kind_of_command(f"pytest {cmd}")
             elif farm_command(cmd):
                 k = "farm"
             else:
@@ -374,6 +420,28 @@ def lane_refs_of(text):
     return out
 
 
+def pytest_gap(kind, fields):
+    """Why the record header FIELDS of a pytest check KIND is no evidence for it: a word the reader cannot place, a typed check
+    that is not the header's, or a command that runs less than the check says (tools/pytestargs.py); None when there is no reason,
+    or when KIND is no pytest check. A gate section's command is the whole gate's: its name is the marker's."""
+    if not kind or not pytestargs.scope_of(kind):
+        return None
+    typed = fields.get("input") or kind
+    try:
+        words = [] if fields.get("gate section") else shlex.split(fields.get("command") or "")
+    except ValueError as e:
+        return f"its command cannot be split into words: {e}"
+    why = pytestargs.mismatch(path_check(typed), words) or pytestargs.mismatch(kind, [])
+    if not why and check_name(typed) != kind:
+        why = f"the check typed as `{typed}` is `{check_name(typed)}`, not `{kind}`"
+    return why
+
+
+def path_check(text):
+    """TEXT, with the one-file form `a/tests/test_x.py` written as the pytest run it stands for."""
+    return f"pytest {text}" if re.fullmatch(r"(?:\S+/)?tests/test_\w+\.py", text or "") else text
+
+
 def parse_output(path, text, tree=None, rng=None):
     """Every field one retained output gives, from the same run: {path, kind, label, command, exit, rev, range, lane_refs, line,
     count, recorded, runs, notes}. A field the file does not record is None (printed `unrecorded`)."""
@@ -432,14 +500,22 @@ def parse_output(path, text, tree=None, rng=None):
         label = label_of(name, rev, rng, tree)
         label_from = None if not label else "revision" if rev and rng and (same(tree, rev, rng[0]) or same(tree, rev, rng[1])) \
             else "file name"
+    if fields.get("gate result") == "WARN":
+        notes.append("gate: WARN (1 warning)")
     exit_status = fields.get("exit")
+    gap = pytest_gap(kind, fields) if fields else None
+    scope = pytestargs.scope_of(fields.get("input") or "") if fields else None
+    if scope and scope.stops and exit_status not in (None, "0"):
+        notes.append("it stops at a failure (-x / --maxfail): red for every file it names, how far it got is unknown")
     refs = lane_refs_of("lane refs: " + fields["lane refs"]) if fields.get("lane refs") else lane_refs_of(body)
     return {
+        "input": fields.get("input") or fields.get("check") or str(path),
         "path": str(path), "kind": kind, "label": label, "label_from": label_from, "command": fields.get("command") or None,
         "exit": int(exit_status) if exit_status and re.fullmatch(r"-?\d+", exit_status) else None,
         "rev": rev, "rev_from": rev_from, "range": span, "lane_refs": refs or None, "line": line, "count": count,
+        "gate_result": fields.get("gate result"),
         "recorded": bool(fields), "dirty": fields.get("dirty"), "notes": notes, "empty": not body.strip(), "last": last,
-        "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body),
+        "groups": groups, "farm_dirty": farm_dirty, "failed_closed": failed_closed(fields, body) or gap, "pytest_gap": gap,
         "mjs_job": fields.get("mjs job") or None, "mjs_state": fields.get("mjs state") or None,
     }
 
@@ -493,17 +569,29 @@ def label_of(name, rev, rng, tree):
     return runs.pop() if len(runs) == 1 else None
 
 
+def record_prefixes(task):
+    """Current and historical record prefixes, including the separator."""
+    stem = task_stem(task)
+    return tuple(key + "-" for key in (task_key(task), filenames.cap(stem, limit=160), stem))
+
+
 def retained_files(tree, task, report_text=None):
     """The task's retained outputs: `.team/<task>-*.txt|log|out` in the tree (not its brief, report or review; a long task by its
     task_key, and by the two names its records had before it) and every `.team/` file the report names."""
     stem, key = task_stem(task), task_key(task)
+    prefixes = record_prefixes(task)
     team = Path(tree) / ".team"
     out = []
     if team.is_dir():
         for p in sorted(team.iterdir()):
             if p.suffix in (".txt", ".log", ".out") and p.is_file() and (
-                    p.name.startswith((key + "-", stem + "-")) or key != stem and cut_stem_record(p, stem)):
+                    p.name.startswith(prefixes) or key != stem and cut_stem_record(p, stem)):
                 out.append(p)
+    return with_report_files(tree, out, report_text)
+
+
+def with_report_files(tree, files, report_text):
+    out = list(files)
     for m in re.finditer(r"(?<![\w/.-])((?:~|/)?[\w./~-]*\.team/[\w./-]+\.(?:txt|log|out))", report_text or ""):
         p = m.group(1).rstrip(".")
         q = pathroot.expand(p) if p.startswith(("/", "~")) else Path(tree) / p
@@ -533,7 +621,7 @@ def canonical(o, tree):
     cmd = f"`{o['command']}`" if o["command"] else f"command {UNRECORDED}"
     extra = "".join(f"; NOTE: {n}" for n in o["notes"])
     if o.get("dirty") not in (None, "0"):
-        extra += f"; NOTE: {o['dirty']} uncommitted file(s) when it ran"
+        extra += f"; NOTE: {o['dirty']} uncommitted file(s) when it ran" if o["dirty"] != "unknown" else ""
     if o.get("failed_closed"):
         extra += f"; NOTE: FAILED CLOSED: {o['failed_closed']}"
     elif o.get("exit") not in (None, 0):
@@ -544,8 +632,11 @@ def canonical(o, tree):
 
 
 def lane_refs_now(tree):
-    """`branch sha10, ...` for master and every branch a worktree of the repo has checked out (the open lanes), read now."""
-    wt = git(tree, "worktree", "list", "--porcelain") or ""
+    """`branch sha10, ...` for master and every branch a worktree of the repo has checked out (the open lanes), read now; `unknown`
+    when git cannot list them: a part of the list would read as all of it."""
+    wt = git(tree, "worktree", "list", "--porcelain")
+    if wt is None:
+        return "unknown"
     names = [integration_branch()] + [b for b in re.findall(r"^branch refs/heads/(\S+)$", wt, re.M) if b != integration_branch()]
     out = []
     for b in dict.fromkeys(names):
@@ -580,7 +671,20 @@ def cmd_run(a):
     if not words:
         print("checksummary: run: no command after --", file=sys.stderr)
         return 2
-    check = check_name(a.check or kind_of_command(words))
+    supplied = a.check if a.check is not None else command_input(words)
+    try:
+        out = record_path(tree, a.task, supplied, a.label)
+    except ValueError as e:
+        print(f"checksummary: run: {e}; command not started", file=sys.stderr)
+        return 2
+    check = check_name(supplied)
+    why = pytestargs.mismatch(path_check(supplied), words)
+    brings = [n for n in pytestargs.ENV_OPTIONS if os.environ.get(n)]
+    if not why and brings and (pytestargs.scope_of(path_check(supplied)) or pytestargs.runs_of(words)):
+        why = f"{' and '.join(brings)} in the environment can bring any pytest option"
+    if why:
+        print(f"checksummary: run: GAP: {why}; command not started", file=sys.stderr)
+        return 2
     head = git(tree, "rev-parse", "HEAD")
     rev = head
     if "--head" in words and words.index("--head") + 1 < len(words):
@@ -589,7 +693,8 @@ def cmd_run(a):
     if span:
         span = tuple(resolve(tree, x) or x for x in span)
     refs = lane_refs_now(tree)
-    dirty = len([x for x in (git(tree, "status", "--porcelain") or "").splitlines() if x.strip()])
+    changes = git(tree, "status", "--porcelain")
+    dirty = "unknown" if changes is None else len([x for x in changes.splitlines() if x.strip()])
     t0 = time.time()
     cap_lines, closed = [], None
     prefix, xenv = [], {}
@@ -610,12 +715,12 @@ def cmd_run(a):
         except OSError as e:
             output, status = f"checksummary: cannot run {words[0]}: {e}\n", 127
     secs = time.time() - t0
-    out = tree / ".team" / output_name(a.task, check, a.label)
+    unread = "`git status` failed: whether the tree had uncommitted files is unknown" if changes is None else None
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {a.check if a.check is not None else supplied}", f"# task: {a.task}", f"# label: {a.label or ''}", f"# command: {shlex.join(words)}", f"# cwd: {tree}",
                   f"# head: {head or ''}", f"# rev: {rev or ''}", f"# range: {'..'.join(span) if span else ''}",
                   f"# lane refs: {refs}", f"# dirty: {dirty}", f"# exit: {status}", f"# seconds: {secs:.1f}", *cap_lines,
-                  *([f"# failed closed: {closed}"] if closed else []), HEADER_END]
+                  *([f"# failed closed: {closed or unread}"] if closed or unread else []), HEADER_END]
     tmp = out.with_suffix(".tmp")
     tmp.write_text("\n".join(head_lines) + "\n" + output)
     os.replace(tmp, out)
@@ -681,7 +786,7 @@ GATE_TOTAL_RE = re.compile(r"^gate: \d+/\d+ passed\b")
 
 
 def gate_section(log, check):
-    """(lines, exit, name) of CHECK's section of a multi-check gate log (`gate: >>> NAME` ... `gate: NAME: PASS|FAIL (exit N)`);
+    """(lines, exit, name) of CHECK's section of a multi-check gate log (`gate: >>> NAME` ... `gate: NAME: PASS|WARN|FAIL (exit N)`);
     None when the log has no `gate: >>> ` marker (record it whole); a str saying why when it has markers but no single section of
     CHECK with a result line. A section runs to the next marker or the `gate: N/M passed` line."""
     lines = log.splitlines()
@@ -700,11 +805,13 @@ def gate_section(log, check):
     end = marks[k + 1][0] if k + 1 < len(marks) else next((j for j in range(start + 1, len(lines)) if GATE_TOTAL_RE.match(lines[j])),
                                                          len(lines))
     body = lines[start:end]
-    result = [m for x in body for m in [re.match(rf"^gate: {re.escape(name)}: (PASS|FAIL)(?: \(exit (\d+)\))?\s*$", x)] if m]
+    result = [m for x in body if (m := gateresult.STEP.fullmatch(x)) and m[1] == name]
+    if len(result) > 1 or gateresult.warning_count(log) is None:
+        return f"invalid gate results or warning count for {name}"
     if not result:
         return f"the gate log's `{name}` section has no `gate: {name}: PASS|FAIL` line (the job ended inside it?)"
-    word, code = result[-1].group(1), result[-1].group(2)
-    return body, (0 if word == "PASS" else int(code) if code else 1), name
+    word, code = result[0][2], result[0][3]
+    return body, (0 if word in ("PASS", "WARN") else int(code or 1) or 1), name
 
 
 def cmd_record(a):
@@ -712,6 +819,10 @@ def cmd_record(a):
     tree = Path(a.tree).resolve()
     jid = a.mjs_job
     refuse = lambda why: (print(f"checksummary: record: {why}; nothing recorded", file=sys.stderr), 2)[1]
+    try:
+        record_path(tree, a.task, a.check, a.label)
+    except ValueError as e:
+        return refuse(e)
     job = mjs_job(jid)
     if job is None:
         return refuse(f"the mjs client names no job {jid} (`mjs status {jid} --json`, `mjs ls -a --json`)")
@@ -738,12 +849,20 @@ def cmd_record(a):
                       "give the revision it ran at with --rev SHA")
     if not head or not is_ancestor(tree, rev, head):
         return refuse(f"MJS job {jid} ran at {rev[:10]}, which is not HEAD {(head or '?')[:10]} or an ancestor of it")
+    kept = kept_newer_record(tree, record_path(tree, a.task, a.check, a.label), rev, jid)
+    if kept:
+        return refuse(kept)
     return write_record(tree, a.task, a.check, job, log, rev, rev_from, label=a.label, tail=a.tail)
 
 
 def record_path(tree, task, check, label=None):
-    """The record file of CHECK (canonical name) for TASK: `.team/<stem>-<check>[-<label>].txt` in TREE."""
-    return Path(tree) / ".team" / output_name(task, check_name(check), label)
+    """The shared record file for CHECK and its aliases in TREE."""
+    return Path(tree) / ".team" / output_name(task, check, label)
+
+
+def script_line(cmd):
+    """CMD on one line with its line ends as `;`, so that the parts of a recorded script are still apart."""
+    return re.sub(r"\s*\n\s*", " ; ", re.sub(r"(?<=[ \t])\\\n", " ", str(cmd)).strip())
 
 
 def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tail=400, closed=None, need_section=False):
@@ -769,14 +888,28 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
         closed = None        # the section has its own result line (or the log no sections): CLOSED is only for a missing one
         if section is not None:
             lines, status, gate_name = section
+    if not gate_name:
+        argv = job.get("argv") if isinstance(job.get("argv"), list) else None
+        try:
+            words = list(map(str, argv)) if argv else shlex.split(str(job.get("cmd") or ""))
+            why = pytestargs.mismatch(path_check(check_arg), words)
+        except ValueError as e:
+            why = f"its command cannot be split into words: {e}" if pytestargs.scope_of(check) else None
+    else:
+        why = pytestargs.mismatch(path_check(check_arg), [])
+    if why:
+        return refuse(f"GAP: MJS job {jid}: {why}")
     tail = lines[-tail:] if tail > 0 else lines
     secs = (job["ended"] - job["started"]) if isinstance(job.get("ended"), (int, float)) and \
         isinstance(job.get("started"), (int, float)) else None
     cmd = job.get("cmd") or (shlex.join(map(str, job["argv"])) if isinstance(job.get("argv"), list) else "")
     one = lambda v: " ".join(str(v).split())
-    out = record_path(tree, task, check, label)
+    try:
+        out = record_path(tree, task, check_arg, label)
+    except ValueError as e:
+        return refuse(e)
     out.parent.mkdir(exist_ok=True)
-    head_lines = [HEADER, f"# check: {check}", f"# label: {label or ''}", f"# command: {one(cmd)}",
+    head_lines = [HEADER, f"# check: {check}", f"# input: {check_arg}", f"# task: {task}", f"# label: {label or ''}", f"# command: {one(script_line(cmd))}",
                   f"# cwd: {one(job.get('cwd') or '')}", f"# head: {head}", f"# rev: {rev}", "# range: ",
                   f"# lane refs: {lane_refs_now(tree)}", "# dirty: 0", f"# exit: {status}",
                   f"# seconds: {'' if secs is None else f'{secs:.1f}'}", f"# mjs job: {jid}", f"# mjs state: {state}",
@@ -784,6 +917,8 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
                   f"# mjs log lines: {len(tail)} of {len(log.splitlines())}"]
     if gate_name:
         head_lines.append(f"# gate section: {gate_name}")
+        if f"gate: {gate_name}: WARN" in lines:
+            head_lines.append("# gate result: WARN")
     if closed:
         head_lines.append(f"# failed closed: {one(closed)}")
     head_lines.append(HEADER_END)
@@ -796,6 +931,38 @@ def write_record(tree, task, check_arg, job, log, rev, rev_from, label=None, tai
 
 
 JOB_ID_RE = re.compile(r"^\d{6}-\d{6}")
+
+
+def job_stamp(jid):
+    """The submit-second prefix (`YYMMDD-HHMMSS`) of an MJS job ID, or None."""
+    m = JOB_ID_RE.match(str(jid or ""))
+    return m.group(0) if m else None
+
+
+def kept_newer_record(tree, path, rev, jid):
+    """Reason to keep an existing record at PATH instead of replacing it with REV/JID, or None to replace.
+    Fails closed (returns a GAP string) when the existing file cannot be read or ancestry cannot be decided."""
+    if not path.exists():
+        return None
+    try:
+        old = parse_output(path, path.read_text(errors="replace"), tree, None)
+    except OSError as e:
+        return f"GAP: kept `{rel(tree, path)}`: {e}"
+    orev = (resolve(tree, old["rev"]) or (old["rev"] if old["rev"] == rev else None)) if old.get("rev") else None
+    ojob = str(old.get("mjs_job") or "")
+    try:
+        newer = bool(orev and orev != rev and gitrec.is_ancestor(tree, rev, orev))
+    except gitrec.GitRecordError as e:              # never overwrite a record that may be the later one
+        return f"GAP: kept `{rel(tree, path)}`: {e}"
+    if newer:
+        return f"kept `{rel(tree, path)}`: it records {orev[:10]}, later than {rev[:10]}"
+    ostamp, nstamp = job_stamp(ojob), job_stamp(jid)
+    if orev == rev and ojob and ojob != str(jid) and ostamp and nstamp:
+        if ostamp > nstamp:
+            return f"kept `{rel(tree, path)}`: MJS job {ojob} at {rev[:10]} is later than {jid}"
+        if ostamp == nstamp and passed(old) is False:
+            return f"kept `{rel(tree, path)}`: MJS job {ojob} at {rev[:10]} shares submit second with {jid} and did not pass"
+    return None
 
 
 GATE_HEAD_RE = re.compile(r"^gate: plan .+$", re.M)
@@ -839,22 +1006,10 @@ def record_gate(tree, task, job, log, rev, checks, label=None, header=None):
         closed = f"MJS job {jid} ended {state} exit {status} before this section's own result"
     for c in checks:
         path = record_path(tree, task, c, label)
-        if path.exists():
-            old = parse_output(path, path.read_text(errors="replace"), tree, None)
-            orev = resolve(tree, old["rev"]) if old.get("rev") else None
-            ojob = str(old.get("mjs_job") or "")
-            try:
-                newer = bool(orev and orev != rev and gitrec.is_ancestor(tree, rev, orev))
-            except gitrec.GitRecordError as e:              # never overwrite a record that may be the later one
-                out.append((c, None, f"GAP: kept `{rel(tree, path)}`: {e}"))
-                continue
-            if newer:
-                out.append((c, None, f"kept `{rel(tree, path)}`: it records {orev[:10]}, later than {rev[:10]}"))
-                continue
-            if orev == rev and ojob and ojob != str(jid) and JOB_ID_RE.match(ojob) and JOB_ID_RE.match(str(jid)) \
-                    and ojob > str(jid):
-                out.append((c, None, f"kept `{rel(tree, path)}`: MJS job {ojob} at {rev[:10]} is later than {jid}"))
-                continue
+        kept = kept_newer_record(tree, path, rev, jid)
+        if kept:
+            out.append((c, None, kept))
+            continue
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
             rc = write_record(tree, task, c, job, log or "", rev, rev_from, label=label, need_section=True, closed=closed or
@@ -878,14 +1033,24 @@ def mem_cap(size):
 
 
 def covers(kind, okind):
-    """True when an output of check OKIND answers the required check KIND: the same check, or a pytest run whose test files
-    include every file KIND names (one run of three test files answers `pytest test_a`)."""
+    """True when an output of check OKIND answers the required check KIND: the same check, or a pytest run that holds every target
+    KIND names (one full run of three test files answers `pytest test_a`; pytestargs.answers). A part of a run (`-k`, `--lf`, a
+    `::` node, ...) answers only the same part, a word the reader cannot place nothing at all."""
     kind, okind = check_name(kind), check_name(okind)
-    if kind == okind:
-        return True
-    if kind.startswith("pytest") and (okind or "").split()[:1] == ["pytest"]:
-        return set(kind.split()[1:]) <= set(okind.split()[1:])
-    return False
+    want, run = pytestargs.scope_of(kind or ""), pytestargs.scope_of(okind or "")
+    if want is None or run is None:
+        return kind == okind
+    return pytestargs.answers(want, run)
+
+
+def other_folder(kind, as_written, o):
+    """True when O answers KIND by the names of its test files only: the files it ran are in another folder than the ones the brief
+    writes. A red one still counts, a green one is no pass of the required files."""
+    if not pytestargs.scope_of(kind or "") or not pytestargs.scope_of(o["kind"] or ""):
+        return False
+    want = pytestargs.scope_of(path_check(as_written)) or pytestargs.scope_of(kind)
+    run = pytestargs.scope_of(path_check(o["input"])) or pytestargs.scope_of(o["kind"])
+    return not pytestargs.answers(want, run)
 
 
 def find_brief(tree, task):
@@ -899,6 +1064,47 @@ def find_brief(tree, task):
     return None
 
 
+def latest_verdict(mine, wanted):
+    """Order by MJS job ID when both records name MJS jobs, else retained write
+    time; never filename order. Keep ties together so a green cannot break a
+    tie with a red. Old records lack an input field."""
+    by_key = {}
+    gap = False
+    for o in mine:
+        if o["label"] == "base":
+            continue
+        if not wanted or not o["rev"] or o["label"] not in (None, "tip"):
+            gap = True
+            continue
+        if o["rev"] != wanted:
+            continue
+        by_key.setdefault((o["kind"], o["input"]), []).append(o)
+    results = []
+    for recs in by_key.values():
+        mjs_recs = [o for o in recs if job_stamp(o.get("mjs_job"))]
+        other_recs = [o for o in recs if not job_stamp(o.get("mjs_job"))]
+        if mjs_recs:
+            best_job = max(job_stamp(o["mjs_job"]) for o in mjs_recs)
+            top_mjs = [o for o in mjs_recs if job_stamp(o["mjs_job"]) == best_job]
+        else:
+            top_mjs = []
+        if other_recs:
+            best_mtime = max(o["mtime"] for o in other_recs)
+            top_other = [o for o in other_recs if o["mtime"] == best_mtime]
+        else:
+            top_other = []
+        if top_mjs and top_other:
+            mjs_mtime = max(o["mtime"] for o in top_mjs)
+            other_mtime = top_other[0]["mtime"]
+            selected = top_mjs if mjs_mtime > other_mtime else top_other if other_mtime > mjs_mtime else top_mjs + top_other
+        else:
+            selected = top_mjs or top_other
+        results.extend(passed(o) for o in selected)
+    if False in results:
+        return False
+    return True if results and None not in results and not gap else None
+
+
 def cmd_summary(a):
     tree = Path(a.tree).resolve()
     stem = task_stem(a.task)
@@ -906,6 +1112,9 @@ def cmd_summary(a):
     report_text = report.read_text(errors="replace") if report.is_file() else ""
     brief = Path(a.brief) if a.brief else find_brief(tree, a.task)
     brief_text = brief.read_text(errors="replace") if brief and brief.is_file() else None
+    if (a.brief and brief_text is None) or (a.report and not report.is_file()):
+        print("checksummary: GAP: missing requested brief or report", file=sys.stderr)
+        return 1
     rng = None
     if a.range:
         if ".." not in a.range:
@@ -916,10 +1125,40 @@ def cmd_summary(a):
         m = re.search(r"review range[^\n]*?`?([0-9A-Za-z_./^~-]+)\.\.([0-9A-Za-z_./^~-]+?)`?(?=[\s.,;)`]|$)", report_text, re.I)
         if m:
             rng = (m.group(1), m.group(2))
-    files = retained_files(tree, a.task, report_text)
-    outs = [parse_output(p, p.read_text(errors="replace"), tree, rng) for p in files]
-    outs = [o for o in outs if o["kind"]]
+    retained = retained_files(tree, a.task)
+    own_files = set(retained)
+    files = with_report_files(tree, retained, report_text)
     head = git(tree, "rev-parse", "HEAD")
+    wanted = resolve(tree, rng[1]) if rng else head
+    outs, file_gaps, unrecognized = [], [], []
+    for p in files:
+        try:
+            with p.open(errors="replace") as f:
+                text = f.read()
+                stamp = os.fstat(f.fileno()).st_mtime_ns
+        except OSError as e:
+            print(f"checksummary: GAP: {p}: {e}", file=sys.stderr)
+            return 1
+        if not text.strip():
+            file_gaps.append(f"checksummary: GAP: empty retained file `{rel(tree, p)}`")
+            continue
+        o = parse_output(p, text, tree, rng)
+        if text.startswith(HEADER) and (not o["kind"] or HEADER_END not in text.splitlines()):
+            print(f"checksummary: GAP: incomplete record {p}", file=sys.stderr)
+            return 1
+        if text.lstrip().startswith("# checksummary:") and not o["kind"]:
+            file_gaps.append(f"checksummary: GAP: unknown record format `{rel(tree, p)}`")
+            continue
+        if o["kind"]:
+            o["mtime"] = stamp
+            if o["rev"] and not re.fullmatch(r"[0-9a-f]{40}", o["rev"]):
+                o["rev"] = resolve(tree, o["rev"]) if re.fullmatch(r"[0-9a-f]{7,39}", o["rev"]) else None
+            outs.append(o)
+            if o["pytest_gap"]:
+                file_gaps.append(f"checksummary: GAP: `{rel(tree, p)}`: {o['pytest_gap']}")
+        else:
+            unrecognized.append(f"checksummary: note: unrecognized retained file `{rel(tree, p)}` "
+                                "(no record header or known summary line)")
     for o in outs:
         why = mjs_foreign(tree, o, head)
         if why and not o["failed_closed"]:
@@ -949,29 +1188,32 @@ def cmd_summary(a):
             print(f"- {kind}: MISSING (no retained output of this task: `.team/{stem}-*`; the brief writes `{as_written}`{where}; "
                   f"retain it with `tools/checksummary.py run --task {stem} --check '{kind}' -- COMMAND`)")
             continue
-        # m7-retrotool4 r1 (retrotool2 review P2 #1): each required check's recorded exit status counts on its own, with or
-        # without a count: it passed when a run of it (BASE runs aside) exited 0 and did not fail closed
-        verdicts = [passed(o) for o in mine if o["label"] != "base"] or [passed(o) for o in mine]
-        if True in verdicts:
-            pass
-        elif False in verdicts:
+        verdict = latest_verdict(mine, wanted)
+        if verdict:
+            verdict = latest_verdict([o for o in mine if not other_folder(kind, as_written, o)], wanted)
+        if verdict is False:
             failed += 1
-        else:
+        elif verdict is None:
             unknown += 1
+            print(f"checksummary: GAP: {kind} has no conclusive result at {wanted or 'unresolved revision'}")
         for o in mine:
             if o["path"] not in shown:          # one pytest run answers several required test files: printed once
                 shown.add(o["path"])
                 print(canonical(o, tree))
     for o in outs:
         if o["path"] not in shown:
-            own = Path(o["path"]).name.startswith(stem + "-")
+            own = Path(o["path"]) in own_files
             print(canonical(o, tree) + ("" if own else " (another task's output, named in the report)")
                   + ("" if brief_text is None else " (not a check the brief names)"))
+    for line in file_gaps:
+        print(line)
+    for line in unrecognized:
+        print(line)
     if not outs and brief_text is None:
         print(f"- no retained output of this task (`.team/{stem}-*`) and no brief: nothing to summarize")
     print(f"checksummary: {len(required)} required check(s): {len(required) - missing} retained, {missing} missing; "
-          f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} with no recorded exit status")
-    return 1 if missing or failed or (brief_text is None and not outs) else 0
+          f"{len(outs)} output(s) read; {failed} failed (non-zero exit or failed closed), {unknown} inconclusive")
+    return 1 if missing or failed or unknown or file_gaps or (brief_text is None and not outs) else 0
 
 
 def main(argv=None):

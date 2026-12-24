@@ -1,0 +1,65 @@
+#ifndef PC_FEATURES_RENDER_SCALE_H
+#define PC_FEATURES_RENDER_SCALE_H
+
+#include "common.h"
+
+/* The Vulkan renderer's scale in play (docs/design-2.0/scale-play.md; docs/design-2.0/options-menu.md, the row
+ * `graphics.resolution`): the 3D scene drawn 1 to 8 times as large in each direction and shown at that size. Scale 1, and
+ * any scale with the original renderer, is the game exactly as it was.
+ *
+ * Until the "Resolution" row is live the choice comes from developer command-line switches:
+ *     --scale N             with `--renderer vulkan`: the scale from the start (and, as ever, the window's first size)
+ *     --scale-at VBLANK:N   another scale from that vblank on (up to 32 of them; what the option's apply function does)
+ *     --dump-shown          with --window: each `--dump-frame V FILE` writes the window as shown at vblank V (the picture
+ *                           the player sees, overlay included, at the window's size) as a binary PPM instead of the PNG
+ *                           and the pad is the press script's (--press, --press-file), not the window's keys
+ *     --trace-passes        one line on stdout at the top of every pass of the frame loop, `pc_game: pass P ram=HASH scale=N`:
+ *                           a hash of the whole of the game's RAM, for runs that must not differ in what the game computes
+ *                           (tools/pc/scale_play.py; any renderer)
+ * Everything else reads the choice through pc_render_scale_option(), the one function to change then. */
+
+#define PC_RENDER_SCALE_MAX 8
+
+/* The option's stored value, 1..8: the one place the option state is read. */
+int pc_render_scale_option(void);
+
+/* The option's apply function: the scale to use from the next frame edge on (pc_render_scale_frame). Out of range: ignored. */
+void pc_render_scale_set(int scale);
+/* The same, one step up (+1) or down (-1) from the scale in force: the developer keys. */
+void pc_render_scale_step(int delta);
+
+/* The scale the picture is drawn at now: 1 unless the Vulkan renderer draws. */
+int pc_render_scale_now(void);
+
+/* Reads the switches above: `--scale-at` and `--dump-shown` are taken out of the argument list, `--scale N` is read and left
+ * for the window. A bad value: one line and exit status 2. Called by pc_renderer_opt_args before it starts the renderer. */
+void pc_render_scale_args(int *argc, char **argv);
+
+/* After the renderer's start: gives it the chosen scale. One line on stderr when the scale is above 1,
+ *     pc_game: scale N
+ * and, when the graphics device has no room for it, instead
+ *     pc_game: scale N does not fit this graphics device; using scale M
+ * With `--renderer shadow` the scale stays 1 and one line says that `--scale` then sets the window's size only. */
+void pc_render_scale_start(void);
+
+/* 1 when `--scale` means something without a window: the Vulkan renderer was chosen. */
+int pc_render_scale_headless(void);
+
+/* The frame edge, once per counted vblank before anything reads the picture: a change asked for (pc_render_scale_set, or a
+ * `--scale-at` whose vblank has come) is made here, with the lines of pc_render_scale_start. */
+void pc_render_scale_frame(u32 vblank);
+
+/* 1 while the Vulkan renderer draws: the window then takes the game's picture from the graphics device (video.h). */
+int pc_render_scale_direct(void);
+
+/* After a picture of the game went to the window: `direct` is pc_video_direct's answer. While the scale is above 1 and the
+ * window could not take the picture from the graphics device, it shows the original size; one line says so, once. */
+void pc_render_scale_shown(u32 direct);
+
+/* The top of a pass of the frame loop: the `--trace-passes` line. */
+void pc_render_scale_pass(u32 pass);
+
+/* 1 with --dump-shown */
+int pc_render_scale_dump_shown(void);
+
+#endif /* PC_FEATURES_RENDER_SCALE_H */

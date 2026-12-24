@@ -13,6 +13,7 @@
 #include "psyq/libgpu.h"
 #include "cpu_time.h"
 #include "gpu_classic.h"
+#include "gpu_select.h"
 #include "gpu_soft.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -40,7 +41,7 @@
 
 /* GP1 command `cmd` with the 24-bit argument `arg` */
 static void gp1(u32 cmd, u32 arg) {
-    gpu_soft_gp1((cmd << 24) | (arg & ~(0xFFu << 24)));
+    gpu_select_gp1((cmd << 24) | (arg & ~(0xFFu << 24)));
 }
 
 /* an ordering table of n >= 1 words, 4-aligned, inside the arena (every host pointer a game builds is one: ps1ram or a
@@ -123,7 +124,7 @@ void AddPrim(void *ot, void *p) {
 }
 
 static void gp0_word(u32 word) {
-    gpu_soft_gp0(&word, 1);
+    gpu_select_gp0(&word, 1);
 }
 
 /* the XY word of a point or a size: y in the upper halfword, x in the lower */
@@ -224,7 +225,7 @@ void LoadImage(RECT *rect, u8 *p) {
     hdr[0] = GP0_LOAD_IMAGE;
     hdr[1] = xy_word(rect->x, rect->y);
     hdr[2] = xy_word(rect->w, rect->h);
-    gpu_soft_gp0(hdr, 3);
+    gpu_select_gp0(hdr, 3);
     left = (u32)rect->w * (u32)rect->h * 2u;
     if ((left + 3u) / 4u >= 16u) {
         gp1(0x04u, 2);
@@ -235,7 +236,7 @@ void LoadImage(RECT *rect, u8 *p) {
 
         memset(buf, 0, sizeof(buf));
         memcpy(buf, p + off, n);
-        gpu_soft_gp0(buf, (n + 3u) / 4u);
+        gpu_select_gp0(buf, (n + 3u) / 4u);
         off += n;
         left -= n;
     }
@@ -256,10 +257,10 @@ void StoreImage(RECT *rect, u8 *p) {
     hdr[0] = GP0_STORE_IMAGE;
     hdr[1] = xy_word(rect->x, rect->y);
     hdr[2] = xy_word(rect->w, rect->h);
-    gpu_soft_gp0(hdr, 3);
+    gpu_select_gp0(hdr, 3);
     left = (u32)rect->w * (u32)rect->h * 2u;
     while (left > 0) {
-        u32 word = gpu_soft_gpuread();
+        u32 word = gpu_select_gpuread();
         u32 n = left < 4u ? left : 4u;
 
         memcpy(p + off, &word, n);
@@ -279,7 +280,7 @@ void MoveImage(RECT *rect, s32 x, s32 y) {
     w[1] = xy_word(rect->x, rect->y);
     w[2] = xy_word(x, y);
     w[3] = xy_word(rect->w, rect->h);
-    gpu_soft_gp0(w, 4);
+    gpu_select_gp0(w, 4);
 }
 
 /* GP0(02h): the fill ignores the drawing area, the offset and the mask */
@@ -292,7 +293,7 @@ void ClearImage(RECT *rect, u8 r, u8 g, u8 b) {
     w[0] = (GP0_FILL << 24) | ((u32)b << 16) | ((u32)g << 8) | (u32)r;
     w[1] = xy_word(rect->x, rect->y);
     w[2] = xy_word(rect->w, rect->h);
-    gpu_soft_gp0(w, 3);
+    gpu_select_gp0(w, 3);
 }
 
 /* measured: idle, DrawSync returns 0 for mode 0 and for mode 1; with a transfer running (the DMA controller's busy bit read
@@ -320,7 +321,7 @@ void ResetGraph(s32 mode) {
     if ((mode & 7) == 0) {
         gp1(0x00u, 0);
         gp1(0x10u, 7);
-        if (gpu_soft_gpuread() == 2) {
+        if (gpu_select_gpuread() == 2) {
             gp0_word(GP0_E1 | 0x3000u);
         }
     } else if ((mode & 7) == 5) {
@@ -418,7 +419,7 @@ void *PutDrawEnv(void *env) {
     setlen(&e->dr_env, n);
     termPrim(&e->dr_env);
     gp1(0x04u, 2);
-    gpu_soft_gp0(c, n);
+    gpu_select_gp0(c, n);
     return env;
 }
 

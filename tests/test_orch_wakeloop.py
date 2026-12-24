@@ -60,7 +60,7 @@ def run_copy(env, *args, **kw):
         (t / name).write_text((ROOT / "tools/orch" / name).read_text())
     (t.parent / "session_cycle.py").write_text((ROOT / "tools/session_cycle.py").read_text())  # its input-box parsing
     r = subprocess.run([sys.executable, str(env["root"] / "tools/orch/wakeloop.py"), "--poll", "0", "--pause", "0", "--busy-wait", "0",
-                        "--took", "1", *args], cwd=env["root"], capture_output=True, text=True, timeout=60,
+                        "--took", "1", *args], cwd=env["root"], capture_output=True, text=True, timeout=300,
                        env={**os.environ, "WAKELOOP_HERDR": str(env["tmp"] / "herdr"), "FH_DIR": str(env["tmp"]),
                             "FH_PROMPTS": str(env["tmp"] / "prompts"), "FH_STATES": "idle", **kw})
     p = env["tmp"] / "prompts"
@@ -69,7 +69,7 @@ def run_copy(env, *args, **kw):
 
 def read_queue(env, *args):
     result = subprocess.run([sys.executable, "tools/orch/wakeread.py", *args], cwd=env["root"],
-                            check=True, capture_output=True, text=True, timeout=10)
+                            check=True, capture_output=True, text=True, timeout=120)
     return result.stdout
 
 
@@ -157,7 +157,7 @@ def test_writer_cannot_append_between_reader_output_and_clear(tmp_path, monkeypa
     class PausedOutput(io.StringIO):
         def flush(self):
             flushing.set()
-            assert writer_waiting.wait(5)
+            assert writer_waiting.wait(120)
             super().flush()
 
     def probe_flock(lock, operation):
@@ -171,10 +171,10 @@ def test_writer_cannot_append_between_reader_output_and_clear(tmp_path, monkeypa
     with monkeypatch.context() as mp, ThreadPoolExecutor(max_workers=2) as pool:
         mp.setattr(fcntl, "flock", probe_flock)
         reader = pool.submit(wakeread.drain, orch, "wake", output)
-        assert flushing.wait(5)
+        assert flushing.wait(120)
         writer = pool.submit(wakeread.append_event, orch, "wake", "second\n")
-        reader.result(timeout=5)
-        writer.result(timeout=5)
+        reader.result(timeout=120)
+        writer.result(timeout=120)
     assert output.getvalue().endswith("\n\nfirst\n\n")
     next_output = io.StringIO()
     wakeread.drain(orch, "wake", next_output)

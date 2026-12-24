@@ -1104,7 +1104,9 @@ void Actor_step_pool_20(void) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_20_cursor);
 
         if (actor->flag & actor->mask & 1) {
+            PC_HOOK(key_step, actor);
             PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
+            PC_HOOK(key_step, 0);
         }
     }
 }
@@ -1118,7 +1120,9 @@ void Actor_step_pool_40(void) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_40_cursor);
 
         if (actor->flag & actor->mask & 1) {
+            PC_HOOK(key_step, actor);
             PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[actor->kind])[actor->sub])(actor);
+            PC_HOOK(key_step, 0);
         }
     }
 }
@@ -1132,7 +1136,9 @@ void Actor_step_pool_10(void) {
         ObjHdr *slot = PS1_P(ObjHdr, Actor_pool_slot_cursor);
 
         if (slot->flag & slot->mask & 1) {
+            PC_HOOK(key_step, slot);
             PS1_FN(ObjCall, Actor_kind_handlers[slot->kind])(slot);
+            PC_HOOK(key_step, 0);
         }
     }
 }
@@ -1153,9 +1159,13 @@ void Actor_step_pool_60(void) {
                 u32 k = r->kind;
 
                 if (k < 0x80) {
+                    PC_HOOK(key_step, r);
                     PS1_FN(ObjCallR, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[k])(r);
+                    PC_HOOK(key_step, 0);
                 } else {
+                    PC_HOOK(key_step, r);
                     PS1_FN(ObjCall, Actor_kind_handlers[k])(r);
+                    PC_HOOK(key_step, 0);
                 }
             }
             Actor_pool_slot_cursor += 0x10C;
@@ -1175,7 +1185,9 @@ void Effect_step_stage_pool(void) {
             u32 kind = effect->kind; /* An s32 changes one instruction in the range check. */
 
             if (kind < 0x80) {
+                PC_HOOK(key_step, effect);
                 PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)))[kind])(effect);
+                PC_HOOK(key_step, 0);
             }
         }
     }
@@ -1191,7 +1203,9 @@ void Effect_step_main_pool(void) {
 
         if (slot->flag & slot->mask & 1) {
             if (slot->kind >= 0x80) {
+                PC_HOOK(key_step, slot);
                 PS1_FN(ObjCall, Effect_kind_handlers[slot->kind])(slot);
+                PC_HOOK(key_step, 0);
             }
         }
     }
@@ -1206,7 +1220,9 @@ void Actor_step_pool_C0(void) {
         ObjHdr *slot = PS1_P(ObjHdr, Actor_pool_C0_cursor);
 
         if (slot->flag & slot->mask & 1) {
+            PC_HOOK(key_step, slot);
             PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)))[slot->kind])(slot);
+            PC_HOOK(key_step, 0);
         }
     }
 }
@@ -1220,7 +1236,9 @@ void Actor_step_pool_E0(void) {
         ObjHdr *slot = PS1_P(ObjHdr, Actor_pool_E0_cursor);
 
         if (slot->flag & slot->mask & 1) {
+            PC_HOOK(key_step, slot);
             PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)))[slot->kind])(slot);
+            PC_HOOK(key_step, 0);
         }
     }
 }

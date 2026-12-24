@@ -23,6 +23,9 @@ ROWS = {
     "controls.mouse_sensitivity": ("1..10", "5", "Controls", "Mouse sensitivity", "now"),
     "controls.stick_sensitivity": ("1..10", "5", "Controls", "Stick sensitivity", "now"),
     "controls.invert_stick": ("off|on", "off", "Controls", "Invert right stick", "now"),
+    "controls.crosshair_color": ("white|red|orange|yellow|green|cyan|blue|pink", "white", "Controls", "Crosshair color", "now"),
+    "controls.crosshair_size": ("1..10", "4", "Controls", "Crosshair size", "now"),
+    "controls.crosshair_opacity": ("10|20|30|40|50|60|70|80|90|100", "100", "Controls", "Crosshair opacity", "now"),
     "controls.button_pictures": ("shapes|ybax|xaby|auto", "shapes", "Controls", "Button pictures", "now"),
     "controls.bindings": ("-", "-", "Controls", "Key bindings", "now"),
     "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
@@ -31,7 +34,7 @@ ROWS = {
     "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "Graphics", "Upscaler", "now"),
     "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
     "graphics.frame_rate": ("30|60", "30", "Graphics", "Frame rate", "now"),
-    "graphics.fix_flicker": ("off|on", "on", "Graphics", "Fix flicker", "now"),
+    "graphics.fix_flicker": ("off|on", "off", "Graphics", "Fix flicker", "now"),
     "graphics.scaling": ("4:3|integer|stretch", "4:3", "Graphics", "Scaling", "now"),
     "graphics.filter": ("nearest|linear", "nearest", "Graphics", "Filter", "now"),
     "game.run_and_shoot": ("off|on", "off", "Game", "Run and shoot", "on close"),
@@ -42,7 +45,9 @@ ROWS = {
     "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
-IN_USE = ("game.save_anywhere", "game.play_timer", "controls.button_pictures", "game.fast_loading", "graphics.upscaler")
+LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.upscaler", "graphics.fix_flicker", *ELSEWHERE,
+          *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -81,7 +86,7 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, "-" if key in IN_USE else NOT_BUILT)
+        assert got[key] == (*row, SCHEME if key in LOOK else "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
 
 
@@ -91,13 +96,13 @@ def test_every_feature_reads_as_off_by_default(run, build):
         key, fields = line.split(" ", 1)
         row = dict(f.split("=", 1) for f in re.sub(r"(setting=)(.*)( read=)", lambda m: m[1] + m[2].replace(" ", "_") + m[3], fields).split())
         assert row["read"] == row["off"], line
-        assert (row["fallback"] == row["off"]) == (key != "graphics.fix_flicker")
+        assert row["fallback"] == ("-1" if key == "graphics.fix_flicker" else row["off"])     # -1: it follows the renderer
         assert row["setting"].replace("_", " ") == ELSEWHERE.get(key, "-")
         assert row["built"] == ("1" if build == "all" or key in IN_USE else "0")
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
-    assert run("set", "game.mash_text=on", "start", "get", "game.mash_text", build="shipped") == [f"0/1 {NOT_BUILT}"]
+    assert run("set", "graphics.renderer=high", "start", "get", "graphics.renderer", build="shipped") == [f"0/1 {NOT_BUILT}"]
 
 
 def test_needs_and_reasons(run):
@@ -110,15 +115,41 @@ def test_needs_and_reasons(run):
         f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 -", "0/1 Not supported by this graphics device"]
 
 
-def test_fix_flicker_follows_the_renderer_and_keeps_an_off(run):
-    get = ("get", "graphics.fix_flicker")
-    assert run("start", *get, "set", "graphics.renderer=high", *get, "start", *get, "set", "graphics.fix_flicker=off", *get,
-               "set", "graphics.renderer=original", "start", *get) == [
-        f"0/1 {RENDERER}", f"0/1 {RENDERER}", "1/1 -", "0/0 -", f"0/0 {RENDERER}"]
+def test_fix_flicker_follows_the_renderer_until_chosen(run):
+    """Off by default with the original renderer and on with the other, from the restart on; what the player chose holds with both."""
+    get, high, original = ("get", "graphics.fix_flicker"), ("set", "graphics.renderer=high"), ("set", "graphics.renderer=original")
+    assert run("start", *get, *high, *get, "start", *get, *original, *get, "start", *get) == ["0/0 -", "0/0 -", "1/1 -", "1/1 -", "0/0 -"]
+    for value, want in (("off", "0/0 -"), ("on", "1/1 -")):
+        choose = ("set", f"graphics.fix_flicker={value}")
+        assert run(*choose, "start", *get, *high, "start", *get, *original, "start", *get) == [want] * 3
+    assert run("set", "graphics.fix_flicker=on", "start", *get, build="shipped") == ["1/1 -"]      # with the only renderer of this build
+    for renderer, default in (("original", "off"), ("high", "on")):
+        assert listed(run("set", f"graphics.renderer={renderer}", "start", "list"))["graphics.fix_flicker"][1] == default
+
+
+def test_fix_flicker_in_the_config_file(run, tmp_path):
+    """No key: the renderer decides, also after another option was saved. A key: it holds."""
+    path, get = tmp_path / "config.ini", ("get", "graphics.fix_flicker")
+    path.write_text("[options]\ngraphics.renderer=high\n")
+    run("save", path, "game.fast_loading=on")
+    assert "fix_flicker" not in path.read_text() and run("import", path, "start", *get) == ["1/1 -"]
+    run("save", path, "graphics.renderer=original")
+    assert "fix_flicker" not in path.read_text() and run("import", path, "start", *get) == ["0/0 -"]
+    for value, want in (("on", "1/1 -"), ("off", "0/0 -")):
+        run("save", path, f"graphics.fix_flicker={value}")
+        assert f"graphics.fix_flicker={value}\n" in path.read_text() and run("import", path, "start", *get) == [want]
+    run("save", path, "graphics.renderer=high")
+    assert run("import", path, "start", *get) == ["0/0 -"]
+    for value, renderer, other, want in (("off", "original", "high", "0/0 -"), ("on", "high", "original", "1/1 -")):
+        path.write_text(f"[options]\ngraphics.renderer={renderer}\n")     # the first choice is what the option was already
+        run("import", path, "start", "save", path, f"graphics.fix_flicker={value}")
+        assert f"graphics.fix_flicker={value}\n" in path.read_text()
+        run("save", path, f"graphics.renderer={other}")
+        assert run("import", path, "start", *get) == [want]
 
 
 def test_changes_are_told_once_in_force(run):
-    """The renderer waits for a restart, and the row that needs it hears of the change with it."""
+    """The renderer waits for a restart, and the row that follows it hears of the change with it."""
     assert run("watch", "graphics.renderer", "watch", "graphics.fix_flicker", "start", "set", "graphics.renderer=high",
                "close", "pass", 1, 0, "start", "start") == ["changed 0 1", "changed 0 1"]
     assert run("watch", "game.play_timer", "start", "set", "game.play_timer=on", "set", "game.play_timer=on") == ["changed 0 1"]
@@ -204,7 +235,7 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     got, warnings = config(run, path, err=True)
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
-                                                          "graphics.fix_flicker": "1"}
+                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1"}
     run("save", path, "game.fast_loading=off")
     assert path.read_text() == text
 
@@ -225,7 +256,7 @@ def test_bad_config_lines_warn_and_take_the_default(run, tmp_path):
     path.write_text("[options]\ngame.fast_loading=yes\ngraphics.fix_flicker=2\ncontrols.mouse_sensitivity=99\ngame.nothing=on\n"
                     "graphics.display=fullscreen\ncontrols.bindings=on\n game.mash_text = on \n")
     got, warnings = config(run, path, err=True)
-    assert (got["game.fast_loading"], got["graphics.fix_flicker"], got["controls.mouse_sensitivity"], got["game.mash_text"]) == ("0", "1", "5", "1")
+    assert (got["game.fast_loading"], got["graphics.fix_flicker"], got["controls.mouse_sensitivity"], got["game.mash_text"]) == ("0", "-1", "5", "1")
     assert [re.search(r":(\d+): invalid (\S+);", w).groups() for w in warnings] == [
         ("2", "game.fast_loading"), ("3", "graphics.fix_flicker"), ("4", "controls.mouse_sensitivity"), ("5", "game.nothing"),
         ("6", "graphics.display"), ("7", "controls.bindings")]
@@ -262,9 +293,9 @@ def test_command_line_of_the_game(game, run):
                       (["--cd-timing", "off", "--option", "game.fast_loading=on"], "give only one --cd-timing")):
         p = game(*args)
         assert p.returncode == 2 and why in p.stderr
-    p = game("--option", "game.mash_text=on", "--option", "game.play_timer=off", "--chd", "missing.chd")
+    p = game("--option", "graphics.renderer=high", "--option", "game.play_timer=off", "--chd", "missing.chd")
     assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
-        f"pc_game: --option game.mash_text has no effect: {NOT_BUILT}"]
+        f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}"]
 
 
 def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_path):
@@ -299,3 +330,24 @@ def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_p
         assert got[name][0] == fast and got[name][1].count("fast loading: on") == 1, name
     for name in ("no_option", "option_off", "config_on_option_off", "config_on_switch_cpu"):
         assert got[name][0] == default and "fast loading" not in got[name][1], name
+
+
+def test_scheme_and_run_shoot_close_independently(run):
+    scheme, shoot = "controls.scheme", "game.run_and_shoot"
+    both = ("get", scheme, "get", shoot)
+    assert run("start", "set", shoot + "=on", *both, "close", *both,
+               "set", scheme + "=2.0", *both, "close", *both,
+               "set", scheme + "=1.0", "close", *both, build="shipped") == [
+        "0/0 -", "0/1 -", "0/0 -", "1/1 -", "0/1 -", "1/1 -",
+        "1/1 -", "1/1 -", "0/0 -", "1/1 -"]
+
+
+@pytest.mark.parametrize("key,value,default", [("color", "purple", "0"), ("size", "0", "4"), ("size", "11", "4"),
+                                               ("opacity", "5", "9"), ("opacity", "105", "9"), ("opacity", "55", "9")])
+def test_invalid_crosshair_setting(run, tmp_path, key, value, default):
+    path = tmp_path / "config.ini"
+    name = "controls.crosshair_" + key
+    path.write_text(f"[options]\n{name}={value}\n")
+    got, warnings = config(run, path, err=True)
+    assert got[name] == default
+    assert len(warnings) == 1 and f":2: invalid {name};" in warnings[0]

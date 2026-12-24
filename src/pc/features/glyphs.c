@@ -1,16 +1,18 @@
 /* Text-box button pictures. Only the eight cells in row four are writable.
- * All coordinates below are VRAM words, except inside the pixel artist. */
+ * All coordinates below are VRAM words, except inside the pixel artist.
+ * The font page is watched, read and written through the renderer switch
+ * (gpu_select.h, "the listeners"): the pixels are the drawing renderer's. */
 #include "glyphs.h"
 #include "options/option_table.h"
-#include "../gpu/gpu_soft.h"
+#include "../gpu/gpu_select.h"
 
 #include <string.h>
 
-enum { X = 960, Y = 256, STRIDE = GPU_SOFT_VRAM_W, ROW = Y + 48 };
+enum { X = 960, Y = 256, ROW = Y + 48 };
 typedef u16 Cell[12][3];
 static Cell originals[8];
 static Glyph shown[8];
-static u16 *page;
+static int page; /* the recognised font is in VRAM and its cells are saved */
 static unsigned tiles;
 static GlyphLayout option;
 
@@ -92,20 +94,22 @@ void pc_glyph_art(const Glyph *glyph, u16 words[12][3]) {
     }
 }
 
+void pc_glyph_pixels(const Glyph *glyph, u16 words[12][3]) {
+    if (glyph->style != GLYPH_ORIGINAL) pc_glyph_art(glyph, words);
+    else if (page) memcpy(words, originals[glyph->original], sizeof(Cell));     /* on the page itself another picture may stand in its place */
+    else (void)gpu_select_read_rect((u32)(X + glyph->original * 3), ROW, 3, 12, &words[0][0]);
+}
+
 static void move_cell(int i, Cell cell, int save) {
-    int y;
-    for (y = 0; y < 12; y++) {
-        u16 *line = page + (ROW + y) * STRIDE + X + i * 3;
-        if (save) memcpy(cell[y], line, sizeof(cell[y]));
-        else memcpy(line, cell[y], sizeof(cell[y]));
-    }
+    if (save) (void)gpu_select_read_rect((u32)(X + i * 3), ROW, 3, 12, &cell[0][0]);
+    else (void)gpu_select_write_rect((u32)(X + i * 3), ROW, 3, 12, &cell[0][0]);
 }
 
 static void forget(void) {
     int i;
     if (page) {
         for (i = 0; i < 8; i++) move_cell(i, originals[i], 0);
-        page = NULL;
+        page = 0;
         memset(originals, 0, sizeof(originals));
     }
     tiles = 0;
@@ -137,12 +141,14 @@ void pc_glyph_refresh(void) {
     memcpy(shown, current, sizeof(shown));
 }
 
-static int recognised(const u16 *ram) {
+static int recognised(void) {
+    static u16 ram[64 * 256];
     u32 hash = 2166136261u;
     int x, y;
-    for (y = Y; y < Y + 256; y++) {
-        for (x = X; x < X + 64; x++) {
-            u16 word = ram[y * STRIDE + x];
+    if (!gpu_select_read_rect(X, Y, 64, 256, ram)) return 0;
+    for (y = 0; y < 256; y++) {
+        for (x = 0; x < 64; x++) {
+            u16 word = ram[y * 64 + x];
             hash = (hash ^ (word & 255u)) * 16777619u;
             hash = (hash ^ (word >> 8)) * 16777619u;
         }
@@ -150,18 +156,18 @@ static int recognised(const u16 *ram) {
     return hash == 0x7056c9f1u;  /* FNV-1a of the complete US KAIFONT page, low byte first. */
 }
 
-static void capture(u16 *ram) {
+static void capture(void) {
     int i;
-    if (!recognised(ram)) return;
-    page = ram;
+    if (!recognised()) return;
+    page = 1;
     for (i = 0; i < 8; i++) move_cell(i, originals[i], 1);
     memset(shown, 0, sizeof(shown));
     pc_glyph_refresh();
 }
 
-static void watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
+static void watch(GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
     if (event == GPU_WATCH_START) {
-        if (!page) capture(ram);
+        if (!page) capture();
         return;
     }
     /* Page runs to both VRAM edges, so this also catches wrapped writes. */
@@ -181,12 +187,12 @@ static void watch(u16 *ram, GpuWrite event, u32 x, u32 y, u32 w, u32 h) {
         return;
     }
     tiles = 0;
-    capture(ram);
+    capture();
 }
 
 static void apply(GlyphLayout layout) {
     option = layout;
-    gpu_soft_watch(layout == GLYPH_OFF ? NULL : watch);
+    gpu_select_watch(layout == GLYPH_OFF ? NULL : watch);
     pc_glyph_refresh();
 }
 

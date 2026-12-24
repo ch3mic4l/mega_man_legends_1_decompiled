@@ -377,7 +377,7 @@ void pc_hook_frame(void) {
     frame_calls++;
     tops_since_finish++;
     /* The order at the top of a pass, for every hook that shares it:
-     *   1. the option table sets the features up for this pass;
+     *   1. what sets the features up (the option table's slot, pc_hooks_set_features_pass: it may switch a feature on or off for this pass);
      *   2. the pass start: the features take the pass's input (pc_game: 2.0 aim closes its last pass, then the input layer takes the look);
      *   3. the observers, which see the pass as 1 and 2 left it: the scripted pad input first, then the pass observer (dumps, traces);
      *   4. the frame bound. */

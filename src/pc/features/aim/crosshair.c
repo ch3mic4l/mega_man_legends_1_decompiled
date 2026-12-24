@@ -111,22 +111,20 @@ static int endpoint(int slot, SVECTOR angles, double world[3]) {
         if (hit) break;
         hit = Map_probe_move_blocked((u8 *)point, (u8 *)previous, box, 0x10);
         /* A blocked launch or world wrap has no free segment to search.
-         * Keep Shl05's corrected bounce above. For ordinary map stops
-         * bisect the original stride so short axes don't accumulate error. */
+         * Shl05's bounce above stays on the shot's whole step, as in the game:
+         * its mark can step 3 to 6 pixels along a side wall, also backwards.
+         * Halving that step missed real shots by 6.621 pixels (limit 4).
+         * For ordinary map stops walk along the original stride so short axes
+         * don't accumulate error. The first blocked point counts: behind a
+         * corner the way can be free again, so halving would miss it. */
         if (hit > 0 && n && point[1] - previous[1] < 32768 && previous[1] - point[1] < 32768) {
-            int lo = 0, hi = 128;
             s16 sample[4] = {0};
-            while (hi - lo > 1) {
-                int mid = (lo + hi) / 2;
+            for (int part = 1; part <= 128; ++part) {
                 for (int i = 0; i < 3; ++i)
-                    sample[i] = previous[i] + (((point[i] - previous[i]) * mid + 64) >> 7);
-                if (Map_probe_move_blocked((u8 *)sample, (u8 *)previous, box, 0x10))
-                    hi = mid;
-                else
-                    lo = mid;
+                    sample[i] = previous[i] + (((point[i] - previous[i]) * part + 64) >> 7);
+                if (Map_probe_move_blocked((u8 *)sample, (u8 *)previous, box, 0x10)) break;
             }
-            for (int i = 0; i < 3; ++i)
-                point[i] = previous[i] + (((point[i] - previous[i]) * hi + 64) >> 7);
+            memcpy(point, sample, sizeof(sample)); /* part 128 is the blocked point itself */
         }
         if (hit || n == steps) break;
         memcpy(previous, point, sizeof(point));
@@ -187,14 +185,12 @@ void pc_crosshair_capture(void) {
     mark->visible = 1;
 }
 
+/* Neither display page can reuse a sight from before a change of controls. */
+void pc_crosshair_clear(void) {
+    memset(marks, 0, sizeof(marks));
+}
+
 void pc_crosshair_draw(PcOverlay *overlay, unsigned page) {
-    if (page > 1 || !marks[page].visible || !pc_aim_on() || overlay->count > PC_OVERLAY_MAX_ITEMS - 4) return;
-    PcOverlayPlace p = marks[page].centre;
-    for (int i = 0; i < 2; i++) {
-        PcOverlayColor ink = i ? (PcOverlayColor){255, 255, 255, 255} : (PcOverlayColor){0, 0, 0, 255};
-        float length = (i ? 9 : 11) * PC_OVERLAY_GAME_PIXEL;
-        float width = (i ? 1 : 3) * PC_OVERLAY_GAME_PIXEL;
-        pc_overlay_box(overlay, p, length, width, 0, ink);
-        pc_overlay_box(overlay, p, width, length, 0, ink);
-    }
+    if (page > 1 || !marks[page].visible || !pc_aim_on()) return;
+    pc_crosshair_mark(overlay, marks[page].centre);
 }

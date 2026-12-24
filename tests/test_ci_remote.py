@@ -5,6 +5,7 @@ No real host is touched: `CI_REMOTE_SSH` names a fake ssh that runs the remote c
 (the real `git push` into a bare mirror there, the real remote half of the script, a stub tools/ci_local.sh that prints what the real
 one prints). ci_local.sh itself runs in a scratch repo with a stub `make` that only records its targets.
 """
+import contextlib
 import os
 import re
 import shutil
@@ -18,6 +19,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
+import ready_clock  # noqa: E402
 import runner_hosts  # noqa: E402
 
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
@@ -439,28 +441,58 @@ def test_push_failure_is_an_error(world):
     assert r.returncode == 3 and "push to fakehost failed" in r.stderr
 
 
-def test_busy_host(world):
+@contextlib.contextmanager
+def lock_held(home):
+    """The runner's lock, held by another process from here until `ready_clock.release` (or the end of the block), however late the test is."""
+    lock = str(home / "mml-runner/lock")
+    with ready_clock.held(["flock", lock, "cat"]) as holder:
+        ready_clock.wait_ready(lambda: subprocess.run(["flock", "-n", lock, "true"]).returncode != 0)
+        yield holder
+
+
+@contextlib.contextmanager
+def ci_remote_started(world, *args):
+    """ci_remote.sh in the background, in a session of its own; stopped with everything it started if the block fails."""
     proj, home, env = world
-    holder = subprocess.Popen(["flock", str(home / "mml-runner/lock"), "sleep", "30"], start_new_session=True)
-    time.sleep(0.5)
+    p = subprocess.Popen([str(proj / "tools/ci_remote.sh"), *args], cwd=proj, env=env, text=True, stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, start_new_session=True)
     try:
-        r = ci_remote(world)
-        assert r.returncode == 2 and "busy" in r.stderr, r.stdout + r.stderr
+        yield p
     finally:
-        os.killpg(holder.pid, signal.SIGKILL)   # flock and its sleep: the child holds the lock too
-        holder.wait()
+        if p.poll() is None:
+            os.killpg(p.pid, signal.SIGKILL)
+        p.communicate()
+
+
+LATE = pytest.mark.parametrize("late", [0, 5])      # 5: the test process loses the machine for that long at each step of its own
+
+
+@LATE
+def test_busy_host(world, late):
+    proj, home, env = world
+    with lock_held(home):
+        time.sleep(late)
+        with ci_remote_started(world) as p:
+            out, err = p.communicate(timeout=ready_clock.GUARD)
+        assert p.returncode == 2 and "busy" in err, out + err
     assert ci_remote(world).returncode == 0   # free again
 
 
-def test_wait_queues_behind_the_lock(world):
+@LATE
+def test_wait_queues_behind_the_lock(world, late):
+    """The holder lets go only when the contender is blocked on the lock (the kernel's own list says so), so it has queued; --wait is a
+    guard here, longer than the test's own."""
     proj, home, env = world
-    holder = subprocess.Popen(["flock", str(home / "mml-runner/lock"), "sleep", "2"])
-    time.sleep(0.5)
-    try:
-        r = ci_remote(world, "--wait", "20")
-        assert r.returncode == 0, r.stdout + r.stderr
-    finally:
-        holder.wait()
+    with lock_held(home) as holder:
+        time.sleep(late)
+        with ci_remote_started(world, "--wait", str(int(2 * ready_clock.GUARD))) as p:
+            ready_clock.wait_ready(lambda: ready_clock.lock_waited_for(holder.pid) or p.poll() is not None)
+            assert p.poll() is None, "it did not wait for the held lock: " + "".join(p.communicate())
+            time.sleep(late)
+            assert p.poll() is None and ready_clock.lock_waited_for(holder.pid)
+            ready_clock.release(holder)
+            out, err = p.communicate(timeout=ready_clock.GUARD)
+            assert p.returncode == 0, out + err
 
 
 def test_other_host_and_revs(world):

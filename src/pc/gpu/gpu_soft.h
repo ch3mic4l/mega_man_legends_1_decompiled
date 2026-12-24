@@ -80,6 +80,16 @@ u32 gpu_soft_vram_hash(void);
  * is returned. Returns 1 on success. */
 int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
 
+/* While on, a polygon, line or rectangle whose draw area lies in the frame buffers (left of x = 320) is decoded but not drawn: for a run nobody
+ * sees (Skip cutscene). Fills, transfers and drawing elsewhere go on. The game reads no VRAM back, so its state cannot depend on it. */
+void gpu_soft_set_unseen(int on);
+
+/* On (the default, and what gpu_soft_reset leaves alone), a polygon or line corner plus the drawing offset wraps to 11 signed bits, as in
+ * PCSX-Redux (R14). Off is 2.0's "Fix flicker" (docs/design-2.0/flicker.md, F4): with the wrap a shape far below the screen comes out torn
+ * across the picture while the lower display buffer is drawn. The size check comes before the offset and is the same either way. */
+void gpu_soft_set_offset_wrap(int on);
+int gpu_soft_offset_wrap(void);
+
 /* ---- the GPU ports ------------------------------------------------------------------------------------------ */
 
 /* GP0 (the draw and transfer port): decodes and executes the commands in words[0..count). Commands run back to
@@ -147,9 +157,52 @@ void gpu_soft_set_history_id(u16 id);
 /* A second listener with the tap's calls, for a tool that must run beside a capture (the framebuffer census, fbcensus.h): the tap's
  * owners (gpucap.c, the scene players) replace each other's tap and never touch this one. It is called after the tap, with the same
  * arguments, except that GPU_SOFT_TAP_OT_PACKET hands it the packet's words (`words` points at the `count` words inside the arena, so
- * the packet's address is known). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
+ * the packet's address is known), and it gets a second GPU_SOFT_TAP_OT_PACKET call with no words and `count` 0 when the packet's words have
+ * been through the GPU (the packet's end). A GP0 command is announced before it runs: gpu_soft_env and gpu_soft_display still give the state the
  * command meets. NULL (the default) calls nothing. */
 void gpu_soft_set_observer(GpuSoftTap observer, void *user);
+
+/* ---- for the sink switch (src/pc/gpu/gpu_select.h) -------------------------------------------------------------- */
+
+/* Drawing off: every GP0 and GP1 word, every GPUREAD is decoded and changes the GPU's state exactly as with drawing on (the drawing
+ * environment, a textured polygon's own texture page, a transfer's progress, the latch, the IRQ flag, the counters; the tap and the
+ * observer hear the same), and no pixel of the VRAM is written: no primitive, fill or copy is rasterized and a GP0(A0h) upload's
+ * data is counted, not stored. This is how the software GPU stays the one keeper of the GPU's state while another renderer draws:
+ * whoever takes over later only has to bring the VRAM (gpu_soft_write_vram). On (the default): the software GPU as ever. The
+ * setting survives gpu_soft_reset. */
+void gpu_soft_set_drawing(int on);
+
+/* Everything the GPU holds between two commands but the VRAM (and the drawing switch above, the tap and the observer): a copy to
+ * take and to put back. Opaque; valid within one run of the program. */
+typedef struct {
+    u32 opaque[64];
+} GpuSoftState;
+
+void gpu_soft_state_get(GpuSoftState *out);
+void gpu_soft_state_set(const GpuSoftState *in);
+
+/* A transfer that waits for its words: a GP0(A0h) upload for data, a GP0(C0h) read for GPUREAD reads. `idx` pixels of the
+ * w x h rectangle at (x, y) (it wraps at the VRAM edges) are done, in row order. */
+typedef struct {
+    int active;
+    u32 x, y, w, h, idx;
+} GpuSoftXfer;
+
+/* either pointer may be NULL */
+void gpu_soft_xfers(GpuSoftXfer *upload, GpuSoftXfer *read);
+
+/* gpu_soft_read_vram's opposite: in[w * h] into the rectangle at (x, y), wrapping at the VRAM edges, as it is (no mask rule, no
+ * state read or changed, also with drawing off). */
+void gpu_soft_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in);
+
+/* For a write watch called from inside gpu_soft_gp0: the word of that call its decoder stands at, the first word of the command
+ * being run or of the upload data being taken (GPU_UPLOAD_END comes while the data that completes the upload is taken: the place
+ * is that data's first word). The switch uses it to give the other renderer a listener's pixels at the same place in the input.
+ * Outside a call: the place of the last one's last command or data. */
+u32 gpu_soft_gp0_at(void);
+/* 1: the tap and the observer hear nothing until 0 (the switch replays input they heard when it first arrived). Setting a tap or an
+ * observer in between is lost at 0. */
+void gpu_soft_set_quiet(int on);
 
 /* ---- the sink ----------------------------------------------------------------------------------------------- */
 

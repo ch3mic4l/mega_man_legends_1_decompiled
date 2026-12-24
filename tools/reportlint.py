@@ -241,7 +241,7 @@ import claimslint  # noqa: E402
 import pathroot  # noqa: E402
 from lint_accepted import SKIPPED_NOTE_RE  # noqa: E402
 import evidence  # noqa: E402
-import filenames  # noqa: E402
+import commitgate  # noqa: E402
 import gitrec  # noqa: E402
 import namepreflight  # noqa: E402
 import protectlint  # noqa: E402
@@ -2079,8 +2079,8 @@ def unruled_carries(lines, brief, in_fence, status, paths=None):
 # handed in as the tip). --pre-review only; no ack: only a ruling cited on a line that names the step waives it.
 H13_GATE_RE = re.compile(r"\b(?:tip|final)[- ]gate\b|--kind\s+(?:tip|final)\b", re.I)
 H13_PLAN_RE = re.compile(r"^gate: plan [0-9a-f]{12} task \S+ kind (\S+) rev ([0-9a-f]{40})\b", re.M)
-H13_STEP_RE = re.compile(r"^gate: (.+?): (PASS|FAIL)(?: \(exit (\d+)\))?\s*$", re.M)
-H13_TOTAL_RE = re.compile(r"^gate: (\d+)/(\d+) passed\b", re.M)
+H13_STEP_RE = checksummary.gateresult.STEP
+H13_TOTAL_RE = checksummary.gateresult.TOTAL
 
 
 def h13_gate_log(log, tree, tip):
@@ -2102,12 +2102,14 @@ def h13_gate_log(log, tree, tip):
             return "other", rev, []
     steps = [(m.group(1), m.group(2), m.group(3)) for m in H13_STEP_RE.finditer(log)]
     if not steps:
-        return "gap: the log has no `gate: CHECK: PASS|FAIL` line (unparsed, or the job ended before its first check)", rev, []
+        return "gap: the log has no `gate: CHECK: PASS|WARN|FAIL` line (unparsed, or the job ended before its first check)", rev, []
     totals = H13_TOTAL_RE.findall(log)
     if not totals:
         return "gap: the log has no `gate: N/M passed` line (the job is unfinished or was killed inside a check)", rev, steps
-    good, n = map(int, totals[-1])
-    if n != len(steps) or good != sum(w == "PASS" for _n, w, _e in steps):
+    if len(totals) != 1 or checksummary.gateresult.warning_count(log) is None:
+        return "gap: invalid gate warnings or repeated total", rev, steps
+    good, n = map(int, totals[-1][:2])
+    if n != len(steps) or good != sum(w != "FAIL" for _n, w, _e in steps):
         return f"gap: the log's total `{good}/{n} passed` disagrees with its {len(steps)} step line(s)", rev, steps
     return "ok", rev, steps
 
@@ -2178,7 +2180,7 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=Non
     passed = {}
     for jid, _i, steps in at_tip:
         for name, word, _e in steps:
-            if word == "PASS":
+            if word in ("PASS", "WARN"):
                 passed.setdefault(name, []).append(jid)
     report = [(i, diagnostic_cut(x)) for i, x in logical_lines(lines, in_fence)]
     times = {}
@@ -2225,9 +2227,15 @@ def line_failure(o):
     swallows the status): FAIL / NO VERDICT / CONFLICT / `N failed`, or a finding count above 0 for a lint whose count is its
     findings (m7-retrotool7 r1, class 1: a claim must agree with the cited output's exit code and its result line). Else None."""
     line = o.get("line")
+    if not line and (o.get("last") or "").startswith("branchclash: CONFLICT"):
+        line = o["last"]  # A mismatched check header cannot hide a conflict.
     if not line or o.get("exit") != 0:
         return None
-    if U_LINE_FAIL_RE.search(line):
+    # Only the leading marker is advisory. Keep any additional failure visible.
+    checked = line
+    if o.get("kind") == "branchclash" and o.get("gate_result") == "WARN":
+        checked = line.removeprefix("branchclash: CONFLICT ")
+    if U_LINE_FAIL_RE.search(checked):
         return line
     if o.get("kind") in K4_FINDING_KINDS and (o.get("count") or 0) > 0:
         return line
@@ -4393,7 +4401,7 @@ def list_inputs(report_path, brief_path=None, tree=None, revisions=()):
     stem = task_stem_of(text, report_path)
     if tree and stem:
         found += checksummary.retained_files(tree, stem, text)
-        found.append(Path(tree) / ".team" / filenames.cap(f"commitgate-{checksummary.task_stem(stem)}", ".txt"))     # [H6]'s snapshot
+        found.append(commitgate.default_snapshot(tree, stem))     # [H6] snapshot
     own_task = own_task_id(text, report_path)
     if tree and own_task:
         dirs = []
@@ -4445,7 +4453,7 @@ def evidence_job(jid):
 
 
 def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=(),
-              pre_review=False):
+              pre_review=False, job_facts=None):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
     tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
     UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence).
@@ -4507,9 +4515,13 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
 
     absent = ([], [])
     inventory = []
-    reader = evidence_job if shutil.which(checksummary.mjs_client()[0]) else None
+    if job_facts is not None:
+        reader, log_reader = rowproof.snapshot_readers(job_facts)
+    else:
+        reader = evidence_job if shutil.which(checksummary.mjs_client()[0]) else None
+        log_reader = lambda jid: checksummary.mjs_out("logs", jid)
     errors, gaps, verified = rowproof.check(lines, brief, source, picture, reader,
-                                           lambda jid: checksummary.mjs_out("logs", jid),
+                                           log_reader,
                                            absent=absent, inventory=inventory)
     if errors or gaps or verified or any(absent):
         infos.append(f"[Z8] rows={len(inventory)} proven={verified} "
@@ -5086,6 +5098,9 @@ def main(argv=None):
                     help="repeatable: a host log a changed document cites that the MJS submit left out on purpose "
                          "(tools/mjs/reportlint_job.py's job.json `unchecked_evidence`); its missing-log [V1] becomes an "
                          "unchecked note, not a finding. Absent (every host run): no such note")
+    ap.add_argument("--job-facts", metavar="PATH",
+                    help="read-only JSON snapshot of MJS job records and log lines staged by tools/mjs/reportlint_job.py "
+                         "(used by [Z8] in place of the live MJS client)")
     ap.add_argument("--list-inputs", action="store_true",
                     help="with REPORT: print the files outside git the lint would read (one absolute path a line), lint nothing")
     a = ap.parse_args(argv)
@@ -5132,9 +5147,16 @@ def main(argv=None):
         if found:
             return print_findings(a.report, found)
         print(f"reportlint: review packet Tested {revision}")
+    job_facts = None
+    if a.job_facts:
+        try:
+            job_facts = rowproof.load_snapshot(a.job_facts)
+        except rowproof.SnapshotError as error:
+            print(f"reportlint: [Z8] {a.job_facts}: cannot read job facts: {error}", file=sys.stderr)
+            return 2
     notes, infos = [], []
     found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
-                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review)
+                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review, job_facts=job_facts)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)

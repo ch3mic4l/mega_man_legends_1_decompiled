@@ -190,6 +190,7 @@ void Stg_entry_setup(void) {
     pl = (PL_WORK *)Player_work;
     switch (i) {
     case 0:
+        PC_HOOK(key_take, pl, 0);
         Pool_player_in_use = 1u << 31; /* bit 31 (not an address) */
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;

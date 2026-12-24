@@ -33,7 +33,7 @@ static const PcOptionValue resolutions[] = { /* the sizes in between come with t
     {.name = "original", .text = "Original (320x240)"}, {.name = "display", .text = "Display"}};
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
-    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges the picture with smooth, sharpened edges instead of the Filter."},
+    {.name = "fsr1", .text = "FSR 1", .help = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."},
     {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER}, {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER}};
 static const PcOptionValue qualities[] = {
     {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
@@ -43,22 +43,49 @@ static const PcOptionValue scalings[] = { /* the names of [display] fit */
     {.name = "4:3", .text = "4:3"}, {.name = "integer", .text = "Whole multiples"}, {.name = "stretch", .text = "Stretch"}};
 static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp"}, {.name = "linear", .text = "Smooth"}};
 
+static const PcOptionValue sight_colors[] = {
+    {.name = "white", .text = "White"},
+    {.name = "red", .text = "Red"},
+    {.name = "orange", .text = "Orange"},
+    {.name = "yellow", .text = "Yellow"},
+    {.name = "green", .text = "Green"},
+    {.name = "cyan", .text = "Cyan"},
+    {.name = "blue", .text = "Blue"},
+    {.name = "pink", .text = "Pink"}};
+static const PcOptionValue opacity[] = {
+    {.name = "10", .text = "10%"},
+    {.name = "20", .text = "20%"},
+    {.name = "30", .text = "30%"},
+    {.name = "40", .text = "40%"},
+    {.name = "50", .text = "50%"},
+    {.name = "60", .text = "60%"},
+    {.name = "70", .text = "70%"},
+    {.name = "80", .text = "80%"},
+    {.name = "90", .text = "90%"},
+    {.name = "100", .text = "100%"}};
+
 static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_SCHEME] = {.key = "controls.scheme", .page = PC_OPTION_CONTROLS, .label = "Control scheme", .help = "",
-        CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_MOUSE_SENSITIVITY] = {.key = "controls.mouse_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Mouse sensitivity", .help = "",
-        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_STICK_SENSITIVITY] = {.key = "controls.stick_sensitivity", .page = PC_OPTION_CONTROLS, .label = "Stick sensitivity", .help = "",
-        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
-        TOGGLE, .needs = NEEDS_SCHEME, .built = PC_OPTION_LATER},
+        TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_COLOR] = {.key = "controls.crosshair_color", .page = PC_OPTION_CONTROLS, .label = "Crosshair color", .help = "",
+        CHOICE(sight_colors), .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_SIZE] = {.key = "controls.crosshair_size", .page = PC_OPTION_CONTROLS, .label = "Crosshair size", .help = "",
+        RANGE(1, 10, 4), .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_OPACITY] = {.key = "controls.crosshair_opacity", .page = PC_OPTION_CONTROLS, .label = "Crosshair opacity", .help = "",
+        CHOICE(opacity), .fallback = 9, .off = 9, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
         CHOICE(pictures), .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",
         .kind = PC_OPTION_ACTION, .built = PC_OPTION_LATER},
 
     [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "",
-        CHOICE(displays), .setting = "[game] fullscreen", .built = PC_OPTION_LATER},
+        CHOICE(displays), .setting = "[game] fullscreen", .built = 1},
     [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
         .help = "Takes effect when the game is started again.",
         CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
@@ -71,16 +98,16 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_FRAME_RATE] = {.key = "graphics.frame_rate", .page = PC_OPTION_GRAPHICS, .label = "Frame rate",
         .help = "The game itself still runs at 30. Only the drawing is smoothed.",
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
-    /* On with the new renderer (the user's answer GPU-Q3); with the original one it is greyed and so reads as off. */
-    [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker", .help = "",
-        TOGGLE, .fallback = 1, .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
+        .help = "Stops shapes below the screen from flashing across the picture.",
+        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
-        CHOICE(scalings), .setting = "[display] fit", .built = PC_OPTION_LATER},
+        CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
-        CHOICE(filters), .setting = "[display] filter", .built = PC_OPTION_LATER},
+        CHOICE(filters), .setting = "[display] filter", .built = 1},
 
     [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
-        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = PC_OPTION_LATER},
+        TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
     [PC_OPT_FAST_LOADING] = {.key = "game.fast_loading", .page = PC_OPTION_GAME, .label = "Fast loading",
         .help = "Takes effect at the next load.",
         TOGGLE, .applies = PC_OPTION_NEXT_LOAD, .built = 1},
@@ -90,9 +117,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
 };
 
 static struct {
@@ -140,6 +167,25 @@ const char *pc_option_page_name(PcOptionPage page) {
     return names[page];
 }
 
+static int active_high = -1;
+
+void pc_option_active_renderer(int high) {
+    active_high = high;
+    tell_changes();
+}
+
+/* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3). */
+int pc_option_default(PcOptionId id) {
+    if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
+    if (active_high >= 0) return active_high;
+    return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+}
+
+/* A value as read: one nobody chose is the row's default of the moment. */
+static int read_value(PcOptionId id, int value) {
+    return value == PC_OPTION_FOLLOWS ? pc_option_default(id) : value;
+}
+
 const PcOptionRow *pc_option_row(PcOptionId id) {
     return &rows[id];
 }
@@ -169,13 +215,16 @@ const char *pc_option_value_reason(PcOptionId id, int value) {
 }
 
 int pc_option(PcOptionId id) {
+    int value;
+
     ready();
-    return pc_option_value_reason(id, table.in_force[id]) == NULL ? table.in_force[id] : rows[id].off;
+    value = read_value(id, table.in_force[id]);
+    return pc_option_value_reason(id, value) == NULL ? value : rows[id].off;
 }
 
 int pc_option_stored(PcOptionId id) {
     ready();
-    return table.stored[id];
+    return read_value(id, table.stored[id]);
 }
 
 int pc_option_set(PcOptionId id, int value) {
@@ -239,6 +288,7 @@ int pc_option_name(PcOptionId id, int value, char *out, size_t size) {
     const PcOptionRow *row = &rows[id];
     int n;
 
+    value = read_value(id, value);
     if (!has_value(row, value)) return -1;
     n = row->kind == PC_OPTION_RANGE ? snprintf(out, size, "%d", value) : snprintf(out, size, "%s", row->values[value].name);
     return n >= 0 && (size_t)n < size ? 0 : -1;

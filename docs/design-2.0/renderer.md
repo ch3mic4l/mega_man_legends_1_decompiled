@@ -67,12 +67,14 @@ draws; and the release-chain replay keeps running headless on the software rende
   - **What the player sees:** sharp 3D at the display's resolution; 2D (text, menus, sprites) stays pixel art, scaled.
   - **Touches:** new `src/pc/gpu/vk/` (device, VRAM image, pipelines, presenter), `src/pc/sdl/video.c` (a Vulkan window
     path beside today's SDL renderer), options in the game's menu ([README](README.md): options live in the game).
-  - **What breaks at N > 1, and the answer:** (a) VRAM reads and copies (GP0 C0h, 80h): the game uses none (census); keep
-    a 1x shadow copy for safety. (b) Texture-page tricks (a sprite reading another sprite's pixels, palettes in VRAM):
+  - **What breaks at N > 1, and the answer:** (a) VRAM reads and copies (GP0 C0h, 80h): the game reads nothing back, and copies
+    only inside its texture pages (the moving texture strips of five stages; the framebuffer census of
+    [renderer-plan.md](renderer-plan.md), m7-fbcensus20a; wrapped accesses followed, m7-fbcensus20afix1): the copy is scaled like a draw. (b) Texture-page tricks (a sprite reading another sprite's pixels, palettes in VRAM):
     textures are sampled from the scaled image at their own unscaled coordinates; the scaled VRAM handles it as long as
-    uploads are written at scale. (c) Framebuffer effects (an effect sampling the screen as a texture): **not checked**;
-    a capture with `src/pc/gpu/gpucap.c` over a stage would list every textured primitive whose page overlaps the two
-    display buffers. (d) Whole-pixel vertices: at N > 1 the edges are sharp but polygons still snap and wobble a full
+    uploads are written at scale. (c) Framebuffer effects (an effect sampling the screen as a texture): **checked** (the
+    framebuffer census, [renderer-plan.md](renderer-plan.md)): one effect samples the buffer it draws into (the round
+    distortion of the last stage, `Effect_draw_radial_mesh`), and one group of polygons in the ending takes its palette
+    from line 0 of the picture; nothing uploads over the picture, also not through a part wrapped at a VRAM edge. Both are small special cases of task V11. (d) Whole-pixel vertices: at N > 1 the edges are sharp but polygons still snap and wobble a full
     PS1 pixel, because the game stores integers. Fixing that is R2.
   - **Size:** 15 to 25 coder-days. **Risk:** semi-transparency modes, the mask bit and dithering need care to look like
     the software renderer; compare frames against `gpu_soft` downscaled, not byte for byte.
@@ -153,6 +155,12 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 
 **Settled by capture 2026-12-21: [flicker.md](flicker.md).** In both named scenes the cause is a fourth one, not listed here (polygons torn by
 the drawing offset; fix F4). The hypotheses below are kept as they were written.
+
+**F4 in the Vulkan renderer (to do there):** two functions of `src/pc/gpu/vk/gpu_vk.c` wrap a corner plus `g.off_x` / `g.off_y` with `sext11`:
+`exec_polygon` (`v[i]`) and `exec_line` (both ends, `a` and `b`). Both must leave the sum as it is while `gpu_soft_offset_wrap()` is 0, as
+`add_offset` in `gpu_soft.c` does; the size checks stay before it. It needs no option of its own: `src/pc/features/fix_flicker/` sets that
+switch, and its default is already on with that renderer (`pc_option_default`). `exec_rect` wraps the corner before the offset, never the sum:
+nothing to change.
 
 **Proven in the code:**
 

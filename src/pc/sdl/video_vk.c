@@ -11,7 +11,14 @@ struct PcVideoVk {
     VkPresentConfig config;
     VkPresent *present;
     u32 steady;     /* pictures since the last restart */
+    const PcOverlay *overlay;
 };
+
+static int preferred;
+
+void pc_video_vk_prefer(int on) {
+    preferred = on != 0;
+}
 
 #ifdef _WIN32
 void pc_win_vk_no_dialogs(void);    /* src/pc/win/vk_loader_win.c */
@@ -19,7 +26,7 @@ void pc_win_vk_no_dialogs(void);    /* src/pc/win/vk_loader_win.c */
 
 int pc_video_vk_wanted(void) {
     const char *v = getenv("MML_VK_PRESENT");
-    int wanted = v != NULL && *v != '\0' && SDL_strcmp(v, "0") != 0;
+    int wanted = preferred || (v != NULL && *v != '\0' && SDL_strcmp(v, "0") != 0);
 
 #ifdef _WIN32
     if (wanted) {
@@ -89,26 +96,45 @@ static int restart(PcVideoVk *vk, char *err, size_t err_size) {
     return 0;
 }
 
-int pc_video_vk_draw(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size) {
+/* the picture from memory, or (area) the game's own from the Vulkan GPU */
+static int take(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *area, u32 ww, u32 wh) {
+    return area != NULL ? vkpresent_draw_vram(vk->present, rgb, area->x, area->y, w, h, ww, wh)
+                        : vkpresent_draw(vk->present, rgb, w, h, ww, wh);
+}
+
+int pc_video_vk_draw(PcVideoVk *vk, const u8 *rgb, u32 w, u32 h, const PcVideoArea *area, char *err, size_t err_size) {
     int ww = 0, wh = 0;
 
     if (!SDL_GetWindowSizeInPixels(vk->window, &ww, &wh) || (SDL_GetWindowFlags(vk->window) & SDL_WINDOW_MINIMIZED) != 0) {
         ww = wh = 0;
     }
-    if (vkpresent_draw(vk->present, rgb, w, h, (u32)ww, (u32)wh) == 0) {
+    if (take(vk, rgb, w, h, area, (u32)ww, (u32)wh) == 0) {
         return 0;
     }
     if (restart(vk, err, err_size) != 0) {
         return -1;
     }
-    if (vkpresent_draw(vk->present, rgb, w, h, (u32)ww, (u32)wh) != 0) {
+    if (take(vk, rgb, w, h, area, (u32)ww, (u32)wh) != 0) {
         snprintf(err, err_size, "%s", vkpresent_error(vk->present));
         return -1;
     }
     return 0;
 }
 
+void pc_video_vk_overlay(PcVideoVk *vk, const PcOverlay *overlay) {
+    vk->overlay = overlay;
+}
+
+u32 pc_video_vk_direct(const PcVideoVk *vk) {
+    return vkpresent_direct(vk->present);
+}
+
+const u8 *pc_video_vk_shown(PcVideoVk *vk, u32 *w, u32 *h) {
+    return vkpresent_test_shown(vk->present, w, h);
+}
+
 int pc_video_vk_show(PcVideoVk *vk, char *err, size_t err_size) {
+    vkpresent_overlay(vk->present, vk->overlay);    /* each time: a restart made a new presenter */
     if (vkpresent_show(vk->present) < 0) {
         return restart(vk, err, err_size);
     }

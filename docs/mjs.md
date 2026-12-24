@@ -97,8 +97,8 @@ Unrelated downloads (including BIOS, signature data, Windows tools and external
 symlinks) are excluded from bin. Private game inputs stay on the share and are
 never tracked or put in an image. `--check` does not create anything.
 
-`tools/mjs/run.py` publishes the submitted commit and its recursive submodule pins under a fresh
-`refs/mjs/<uuid>` in `/mjs/repos/mml.git` and the corresponding mirrors under `/mjs/repos/mml-submodules/`.
+`tools/mjs/run.py` creates a fresh `refs/mjs/<uuid>` in `/mjs/repos/mml.git` for each submission and retains each
+recursive submodule pin under one permanent `refs/tags/pin-<full sha>` in its mirror under `/mjs/repos/mml-submodules/`.
 Initialize the submitter's submodules first. The helper checks the local pins before entering the queue.
 The entry fetches the submitted SHA over Git file transport. Mirrors accept shallow boundaries for nested
 submodules, and MJS manages the private refs that retain the inputs for queued jobs.
@@ -340,7 +340,11 @@ key; repairing code produces a new revision/key. Preparation retry does not repl
 (m7-slmjs1; session review 2026-12-07 item 1d: 1,845 hand-built `run.py` lines, 109 jobs dead within 60 s) submits the committed
 REV (default HEAD) through `run.py REV --game-data -d` (a tip or final gate with a code-only snapshot: two jobs, "Gate routing") with the key `mml-<task>-gate-<kind>-<sha12>-<plan12>` (`<plan12>`: a digest of the job script, so a changed BASE,
 `--also` or other-tip list at one revision is a new job, not an MJS `KeyConflict`; deleted test files never reach pytest) and one script that runs every
-check, keeps going after a failure and prints `gate: <check>: PASS|FAIL (exit N)` per check and `gate: N/M passed` last:
+check, keeps going after a failure and prints one `gate: <check>: PASS`, `WARN` or `FAIL (exit N)` per check.
+The last line counts successful steps including warnings, e.g. `gate: 4/5 passed, 1 WARN` means three clean steps, one
+warning and one failure. Zero warnings omit the suffix. An open-lane conflict or a surplus merge reason alone warns.
+Integration conflicts, unexplained losses, other findings and check errors fail even when there are warnings too.
+The same policy applies to a merge commit and a range. Standalone lint exits are unchanged.
 
 | kind | checks | size |
 |---|---|---|
@@ -367,7 +371,7 @@ is finished. Collection writes those records itself (m7-gaterecords1): `gate.py 
 half's exact plan line (an empty, unreadable or foreign log records nothing: `gate: not recorded ...`; m7-gaterecords1fix1);
 a section with no result line of its own is recorded failed closed (a green job's exit is no section result), and newer evidence (a later revision, or a later
 job at the same one) is never replaced. `--verdict PATH --no-record` gives the verdict alone. `-t` is honest per kind (jobs are killed at `-t`; MJS starts a `-c <= 4` job with `-t` of 15 minutes or less ahead
-of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). A branch the share's pre-push hook refuses is left out of branchclash with a `gate: note:` line.
+of same-priority jobs): commit gates ran 147-155 s, a tip gate's home half 923-1,044 s and its code half 346 s (m7-gatecode1). An unpublished comparison ref stops submission with a GAP.
 `--dry-run` prints the command and the check list and submits and publishes nothing.
 
 Name preflight (m7-scratchwork1fix2): an `--also` that runs `tools/namepreflight.py` is refused at submit (exit 2, nothing
@@ -467,7 +471,7 @@ marks the plan `complete` after the last. Every job prints `gate: plan PLAN task
 `.venv/bin/python tools/mjs/gate.py --verdict PLAN_FILE` reads each half's MJS record and log and prints one line per half and
 `gate: combined: PASS|FAIL|NO VERDICT (plan ..., N half(s); M checks)`: PASS (exit 0) only when the plan is complete, its
 halves are distinct, no job ID is named twice, and every half's job has the half's key, is `done` with exit 0, prints the
-half's exact plan line and exactly its checks, each PASS, and `gate: N/N passed`; a failed half is FAIL (exit 1); an
+half's exact plan line and exactly its checks, each PASS or permitted WARN, and `gate: N/N passed` with the matching warning count; a failed half is FAIL (exit 1); an
 incomplete plan (a submit that did not return), a missing or repeated job, a job of another revision or plan, or a half
 still running is NO VERDICT (exit 2). A free list of job IDs is refused. The waiter line names every job of the plan.
 
@@ -910,6 +914,16 @@ return under `/mjs/jobs/SEARCH_ID/work/permuter-work/result`, with the existing
 package, `output-<score>-<n>`, score and hit-message format. No farm result uses
 `/mjs/runs`. `--collect` validates scheduler state/exit, key, revision, function,
 seed and the returned manifest; repeat collection is supported.
+
+### The wait script of the test jobs (m7-smalltools20a)
+
+`tests/test_servbot_config.py` runs the reviewers' wait commands with MJS's own `mjswake.py`, which no job image holds. `tools/mjs/run.py`
+therefore adds `--input` with that file (the path is `WAKE` in `tools/mjs/gate.py`; read only, the file is MJS's) to every plain or
+`--code-portable` job whose command names `pytest`, `mergetests` or `mjs_checks` (gates, `make mergetests-range`, merge jobs), when
+`tests/conftest.py` at the submitted revision knows `MJSWAKE_SCRIPT`; an older revision submits exactly as before, so its keys stay valid.
+The conftest names the job's `$MJS_INPUTS/mjswake.py` as `MJSWAKE_SCRIPT` (it hides every `MJS_*` variable from tests); the test looks at
+the configured path, then there. Without a copy, or as root, it **fails**; it never skips. On a host without the file the submit prints
+`mjs-submit: no PATH on this host` and the job's test fails.
 
 ### Private game inputs (F79)
 
@@ -1462,9 +1476,18 @@ A parked task's waiter (`servbot job launch --kind local -- python3 .../mjswake.
 attachments, retained runs, the lane's other reports and briefs), so the helper stages them:
 
 - **What is staged.** Exactly what `reportlint.py REPORT --brief BRIEF --list-inputs` prints (the lint's own discovery code;
-  files read only to rule another lane's report out are left out, absent they are ruled out the same way). The copies go, under
+  files read only to rule another lane's report out are left out, absent they are ruled out the same way), plus one small
+  read-only JSON snapshot `jobfacts.json` (mode `0444`, m7-jobfacts20a) of the MJS jobs the report's `[Z8]` evidence tables
+  cite (`rowproof.cited_jobs`: one collection pass per lint, querying each unique job ID once for its status and, when final,
+  the guarded log lines matching the row quotes). `jobfacts.json` holds `format`, `captured_at` and per-job `status`
+  (`record`/`unknown`/`unavailable`), `record` (`id`, `state`, `exit`), `log_state` (`ok`/`empty`/`unreadable`/`cut`/`not_read`/`not_final`)
+  and `log_lines`; its semantic digest (`job_facts_sha256`, everything except `captured_at`) goes into `job.json` and the job key,
+  so a later submission after a running job finishes is a new job. `reportlint_entry.py` verifies `jobfacts.json` against that
+  digest (missing, symlinked, invalid or mismatched fails closed with `MJS GAP`) and passes `--job-facts` to `reportlint.py`,
+  where `rowproof.snapshot_readers` serves the same `(job, log)` interface as the live client. Non-final, unknown, unavailable
+  and cut/unreadable-log jobs keep their exact live findings or `could not look` notes (never PASS). The copies go, under
   their absolute paths, into one folder `~/.cache/mml-tmp/reportmjs/<key>/reportlint-<key>/` with `job.json` (paths, branch,
-  shas, reportlint's arguments) and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
+  shas, reportlint's arguments), `jobfacts.json` and the in-job entry `tools/mjs/reportlint_entry.py`; that folder is the job's one `--input`.
 - **Text-only guard.** Every input must be a regular file under a `.team/` folder, suffix `.md`,
   `.txt`, `.log` or `.out`, at most 64 MiB (256 MiB in all; a real lane run stages about 1,200 files, 57 MB, one report 43 MB), no NUL byte, nothing under `disks/`, `extract/` or `assets/`.
   Lane `.team` links resolving under `~/MML1/.team/` are staged from their guarded real paths,
@@ -1475,7 +1498,7 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
   that is not a file on the host, a log the report's own `Evidence:` line cites outside `.team/`, relative evidence outside
   `.team/`, release results and every other unsafe input are still refused: exit 2,
   `reportlint-job: MJS GAP: ...`, nothing submitted. MJS does not check input contents; this guard is the only check, and the
-  only route that gives an MML job `--input` (`tools/mjs/run.py` still refuses it).
+  only route on which a caller's own files become an `--input` (`tools/mjs/run.py` still refuses the option).
 - **Why no arguments.** Job command lines and `-e` values show in MJS listings; the staged text never goes there. The command
   is fixed: `/opt/venv/bin/python "$MJS_INPUTS/reportlint-<key>/entry.py" "$MJS_INPUTS/reportlint-<key>"`.
 - **Placement.** No `/opt/mml/entry.sh`, no disc, no `make extract`, no `--home-only`: the job uses the image's Python and git

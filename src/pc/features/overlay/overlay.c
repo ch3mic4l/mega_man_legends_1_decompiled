@@ -85,6 +85,27 @@ int pc_overlay_window(PcOverlay *o, PcOverlayPlace place, float w, float h) {
     return o->font == NULL || o->font->version == 0 || add_styled(o, PC_OVERLAY_WINDOW, place, w, h, none) == NULL ? -1 : 0;
 }
 
+void pc_overlay_cross(PcOverlay *o, PcOverlayPlace place, int size, PcOverlayColor color) {
+    float side = (float)(2 * size + 3) * PC_OVERLAY_GAME_PIXEL;
+
+    if (color.a < 255) {
+        /* One coverage mask so neither the centre nor the outline blends twice. */
+        add(o, PC_OVERLAY_CROSS, place, side, side, color);
+        return;
+    }
+    /* Keep the four opaque boxes in drawing order. Round their placement within the common square. */
+    if (o->count > PC_OVERLAY_MAX_ITEMS - 4) return;
+    for (int i = 0; i < 2; i++) {
+        PcOverlayColor ink = i ? color : (PcOverlayColor){0, 0, 0, 255};
+        float length = (float)(2 * size + 3 - 2 * i) * PC_OVERLAY_GAME_PIXEL;
+        float width = (i ? 1 : 3) * PC_OVERLAY_GAME_PIXEL;
+        if (pc_overlay_box(o, place, length, width, 0, ink) < 0) return;
+        o->item[o->count - 1].look.cross_side = side;
+        if (pc_overlay_box(o, place, width, length, 0, ink) < 0) return;
+        o->item[o->count - 1].look.cross_side = side;
+    }
+}
+
 int pc_overlay_box(PcOverlay *o, PcOverlayPlace place, float w, float h, float radius, PcOverlayColor color) {
     PcOverlayLook *look;
 
@@ -128,19 +149,29 @@ static int pixels(float length, int shown_h) {
     return n < 1 ? 1 : n;
 }
 
+static int inset(int side, int span) {
+    return (side - span) / 2;
+}
+
 void pc_overlay_item_rect(const PcOverlayItem *item, const PcOverlayRect *shown, PcOverlayRect *out) {
     int dx = (int)lroundf(item->place.x * (float)shown->h), dy = (int)lroundf(item->place.y * (float)shown->h);
     PcOverlayAnchor a = item->place.anchor;
 
     out->w = pixels(item->look.w, shown->h);
     out->h = pixels(item->look.h, shown->h);
-    if (a == PC_OVERLAY_CENTRE) {
-        out->x = shown->x + (shown->w - out->w) / 2 + dx;
-        out->y = shown->y + (shown->h - out->h) / 2 + dy;
-        return;
+    int w = out->w, h = out->h;
+    if (item->look.cross_side > 0) {
+        w = h = pixels(item->look.cross_side, shown->h);
     }
-    out->x = a == PC_OVERLAY_TOP_RIGHT || a == PC_OVERLAY_BOTTOM_RIGHT ? shown->x + shown->w - out->w - dx : shown->x + dx;
-    out->y = a == PC_OVERLAY_BOTTOM_LEFT || a == PC_OVERLAY_BOTTOM_RIGHT ? shown->y + shown->h - out->h - dy : shown->y + dy;
+    if (a == PC_OVERLAY_CENTRE) {
+        out->x = shown->x + (shown->w - w) / 2 + dx;
+        out->y = shown->y + (shown->h - h) / 2 + dy;
+    } else {
+        out->x = a == PC_OVERLAY_TOP_RIGHT || a == PC_OVERLAY_BOTTOM_RIGHT ? shown->x + shown->w - w - dx : shown->x + dx;
+        out->y = a == PC_OVERLAY_BOTTOM_LEFT || a == PC_OVERLAY_BOTTOM_RIGHT ? shown->y + shown->h - h - dy : shown->y + dy;
+    }
+    out->x += inset(w, out->w);
+    out->y += inset(h, out->h);
 }
 
 /* the part of a pixel that lies inside an edge `d` pixels away from its centre (inside is negative) */
@@ -148,7 +179,7 @@ static float cover(float d) {
     return d <= -0.5f ? 1.0f : d >= 0.5f ? 0.0f : 0.5f - d;
 }
 
-static void put(u8 *p, PcOverlayColor c, float coverage) {
+static void put(u8 p[4], PcOverlayColor c, float coverage) {
     float a = coverage * (float)c.a / 255.0f;
 
     p[0] = (u8)(a * (float)c.r + 0.5f);
@@ -201,6 +232,7 @@ static void picture_pixel(const PcOverlayPicture *pic, PcOverlayColor color, int
 
             area += part;
             for (i = 0; i < 4; i++) {
+                /* PS1-layout: a pixel buffer, R, G, B and A at 0 to 3, not a record */
                 sum[i] += part * (i < 3 ? (float)p[i] * (float)p[3] / 255.0f : (float)p[3]);
             }
         }
@@ -249,6 +281,7 @@ static u8 wide(u32 v) {
 }
 
 static PcOverlayColor flat_color(const u8 *c) {
+    /* PS1-layout: a colour's bytes R, G and B at 0 to 2 (font->window), not a record */
     return (PcOverlayColor){wide(c[0] >> 3), wide(c[1] >> 3), wide(c[2] >> 3), 255};
 }
 
@@ -275,6 +308,7 @@ void pc_overlay_inside_mix(const PcOverlayInside *inside, u8 *rgba, size_t count
 
             rgba[i] = wide(((v > taken[i] ? v - taken[i] : 0u) + added[i]) >> 1);
         }
+        /* PS1-layout: a pixel buffer, R, G, B and A at 0 to 3, not a record */
         rgba[3] = 255;
     }
 }
@@ -292,15 +326,23 @@ static void draw_window(const PcOverlayLook *look, int shown_h, int w, int h, u8
             float along = top || bottom ? ((float)x + 0.5f) / (float)w : ((float)y + 0.5f) / (float)h;
 
             if (top || bottom || left || right) {
+                /* PS1-layout: font->edges, 4 edges of 4 corner bytes, not a record */
                 const u8 *e = edge + 4 * (top ? 0 : bottom ? 1 : left ? 2 : 3);
                 int a = top || bottom ? 1 : 2; /* the corner at the edge's other end: right of the first, or below it */
+                /* PS1-layout: one edge's corner bytes, not a record */
                 float grey = (float)e[0] + ((float)e[a] - (float)e[0]) * along;
 
+                /* PS1-layout: a pixel buffer, R, G, B and A at 0 to 3, not a record */
                 rgba[0] = rgba[1] = rgba[2] = (u8)(grey + 0.5f);
                 rgba[3] = 255;
             }
         }
     }
+}
+
+static int in_span(int pos, int side, int span) {
+    int start = inset(side, span);
+    return pos >= start && pos < start + span;
 }
 
 void pc_overlay_item_draw(const PcOverlayLook *look, int shown_h, int w, int h, u8 *rgba) {
@@ -314,6 +356,23 @@ void pc_overlay_item_draw(const PcOverlayLook *look, int shown_h, int w, int h, 
     }
     if (look->kind == PC_OVERLAY_WINDOW) {
         draw_window(look, shown_h, w, h, rgba);
+        return;
+    }
+    if (look->kind == PC_OVERLAY_CROSS) {
+        int edge = pixels(3 * PC_OVERLAY_GAME_PIXEL, shown_h);
+        int stroke = pixels(PC_OVERLAY_GAME_PIXEL, shown_h);
+        int units = (int)lroundf(look->w * PC_OVERLAY_GAME_LINES);
+        int length = pixels((units - 2) * PC_OVERLAY_GAME_PIXEL, shown_h);
+        PcOverlayColor black = {0, 0, 0, look->color.a};
+
+        for (y = 0; y < h; y++) {
+            for (x = 0; x < w; x++, rgba += 4) {
+                int ink = (in_span(x, w, stroke) && in_span(y, h, length)) ||
+                          (in_span(y, h, stroke) && in_span(x, w, length));
+                int near = in_span(x, w, edge) || in_span(y, h, edge);
+                put(rgba, ink ? look->color : black, near ? 1.0f : 0.0f);
+            }
+        }
         return;
     }
     if (look->kind == PC_OVERLAY_PICTURE) {

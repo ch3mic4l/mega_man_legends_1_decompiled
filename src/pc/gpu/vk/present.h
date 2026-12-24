@@ -5,6 +5,7 @@
  * knows no window system and this header names no Vulkan type, so its caller (src/pc/sdl/video_vk.c) compiles the same in
  * every build; without MML_VK vkpresent_open always fails with a message and the other calls do nothing. Not game-facing. */
 #include "common.h"
+#include "../../features/overlay/overlay.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -38,6 +39,22 @@ VkPresent *vkpresent_open(const VkPresentConfig *config, char *err, size_t err_s
  * (minimised) is no error: nothing is shown. 0, or -1 when the presenter is lost (vkpresent_error): close it. */
 int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 window_h);
 
+/* The same for the game's own picture while the Vulkan GPU draws it (docs/design-2.0/scale-play.md): the display area of w x h
+ * words at x, y of VRAM is taken from the Vulkan GPU's image on the graphics device, at the scale it is drawn at (w and h
+ * times the scale in samples), without a trip through memory; the window modes place it as a picture of w x h, so at scale 1
+ * the window shows what vkpresent_draw shows for the same picture. The first call brings the Vulkan GPU onto the window's
+ * device. When the Vulkan GPU does not run, or the device cannot hold a picture that large, `rgb` (the same area at the
+ * original size) is shown as by vkpresent_draw. */
+int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h);
+
+/* the scale of the last picture taken if it came straight from the Vulkan GPU, else 0 */
+u32 vkpresent_direct(const VkPresent *p);
+
+/* The overlay's items (overlay.h), drawn over every picture from now on, in the window's own pixels after the picture's filter:
+ * as sharp at any scale as they are drawn. The list must stay valid until it is replaced; NULL or empty: nothing. An item that
+ * cannot be drawn is left out with one line on stderr. */
+void vkpresent_overlay(VkPresent *p, const PcOverlay *overlay);
+
 /* Shows it. 1 shown, 0 left out (no area, or the window system has no free image: a covered window), -1 lost. */
 int vkpresent_show(VkPresent *p);
 
@@ -58,6 +75,8 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #define VKPRESENT_FAULT_SURFACE_LOST 8u
 #define VKPRESENT_FAULT_DEVICE_LOST 16u
 #define VKPRESENT_FAULT_OPEN 32u            /* vkpresent_open fails */
+/* Bits 6 through 18 fail the optional filter objects in creation order (pass through framebuffer). */
+#define VKPRESENT_FAULT_FSR(index) (1u << (6 + (index)))
 void vkpresent_test_faults(u32 faults);
 
 /* 1: presenters opened from now on also copy what they show back to memory. */

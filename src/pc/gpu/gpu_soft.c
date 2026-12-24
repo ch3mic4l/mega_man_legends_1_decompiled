@@ -73,6 +73,9 @@ void gpu_soft_watch(GpuWriteWatch watch) {
     if (watch) watch(vram, GPU_WATCH_START, 0, 0, 1024, 512);
 }
 static Gpu g;
+/* gpu_soft_set_drawing(0): every command is decoded and changes `g` exactly as ever, and no pixel of `vram` is written. Not part of
+ * `g`: a reset and a state copy leave it alone. */
+static int draw_off;
 
 /* the recorder (gpu_soft.h, "the tap") */
 static GpuSoftTap tap_fn;
@@ -343,13 +346,23 @@ static void shade_pixel(s32 x, s32 y, const s32 *attr, const Shade *sh, int lone
     write_pixel(x, y, (u16)px, sh->semi);
 }
 
-/* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty */
+static int unseen;
+
+void gpu_soft_set_unseen(int on) {
+    unseen = on;
+}
+
+static int draws_unseen(void) {
+    return unseen && g.area_x2 < 320;
+}
+
+/* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty, or when nothing is to be drawn there now */
 static int clip_box(s32 *x0, s32 *y0, s32 *x1, s32 *y1) {
     *x0 = imax(*x0, imax(g.area_x1, 0));
     *y0 = imax(*y0, imax(g.area_y1, 0));
     *x1 = imin(*x1, imin(g.area_x2, VRAM_W - 1));
     *y1 = imin(*y1, imin(g.area_y2, VRAM_H - 1));
-    return *x0 <= *x1 && *y0 <= *y1;
+    return *x0 <= *x1 && *y0 <= *y1 && !draws_unseen();
 }
 
 /* ---- vertices ----------------------------------------------------------------------------------------------- */
@@ -378,10 +391,25 @@ static int tri_too_big(const Vtx *a, const Vtx *b, const Vtx *c) {
 
 /* The drawing offset is added to a polygon or line vertex.
  * R14 (copied from PCSX-Redux, measured: psx-spx gives the offset 11 signed bits and says nothing about a sum beyond
- * them): the sum is wrapped to a signed 11-bit value, so vertex -1000 + offset -100 lands at x = 948. */
+ * them): the sum is wrapped to a signed 11-bit value, so vertex -1000 + offset -100 lands at x = 948.
+ * Without the wrap (gpu_soft_set_offset_wrap, "Fix flicker") the sum stays as it is, -2048..2046. */
+static int offset_wrap = 1;
+
+void gpu_soft_set_offset_wrap(int on) {
+    offset_wrap = on;
+}
+
+int gpu_soft_offset_wrap(void) {
+    return offset_wrap;
+}
+
 static void add_offset(Vtx *v) {
-    v->x = sext11((u32)(v->x + g.off_x));
-    v->y = sext11((u32)(v->y + g.off_y));
+    v->x += g.off_x;
+    v->y += g.off_y;
+    if (offset_wrap) {
+        v->x = sext11((u32)v->x);
+        v->y = sext11((u32)v->y);
+    }
 }
 
 /* ---- triangles ---------------------------------------------------------------------------------------------- */
@@ -581,6 +609,9 @@ static void raster_line(const Vtx *a, const Vtx *b, const Shade *sh) {
     s32 dx, dy, n, i;
     int major_x;
 
+    if (draws_unseen()) {
+        return;
+    }
     if (a->x > b->x || (a->x == b->x && a->y > b->y)) {
         l = b;
         r = a;
@@ -692,7 +723,7 @@ static void exec_polygon(const u32 *w) {
      * which shows where the two triangles overlap (R16, kept as psx-spx) */
     if (big0 || big1) {
         g.stats.dropped_size++;
-    } else {
+    } else if (!draw_off) {
         raster_tri(&v[0], &v[1], &v[2], &sh);
         if (quad) {
             raster_tri(&v[1], &v[2], &v[3], &sh);
@@ -738,7 +769,7 @@ static void exec_line(const u32 *w, u32 nwords) {
         parse_xy(w[idx++], cur);
         if (edge_too_big(prev, cur)) {
             g.stats.dropped_size++;
-        } else {
+        } else if (!draw_off) {
             Vtx a = *prev;
             Vtx b = *cur;
 
@@ -787,7 +818,7 @@ static void exec_rect(const u32 *w) {
         break;
     }
     g.stats.textured += (u32)tex;
-    if (rw == 0 || rh == 0) {
+    if (rw == 0 || rh == 0 || draw_off) {
         return;
     }
     memset(&col, 0, sizeof(col));
@@ -842,6 +873,9 @@ static void exec_fill(const u32 *w) {
     u16 px = (u16)(((w[0] & 0xFFu) >> 3) | (((w[0] >> 8) & 0xFFu) >> 3 << 5) | (((w[0] >> 16) & 0xFFu) >> 3 << 10));
     u32 xx, yy;
 
+    if (draw_off) {
+        return;
+    }
     if (watch_write) watch_write(vram, GPU_WRITE, fx, fy, fw, fh);
     for (yy = 0; yy < fh; yy++) {
         for (xx = 0; xx < fw; xx++) {
@@ -864,7 +898,7 @@ static u32 copy_h(u32 size_word) {
 static void put_copy_pixel(u32 x, u32 y, u16 px) {
     u16 *dst = &vram[(y & (VRAM_H - 1u)) * VRAM_W + (x & (VRAM_W - 1u))];
 
-    if (g.mask_check && (*dst & 0x8000u) != 0) {
+    if (draw_off || (g.mask_check && (*dst & 0x8000u) != 0)) {
         return;
     }
     *dst = (u16)(px | (g.mask_set ? 0x8000u : 0u));
@@ -881,6 +915,9 @@ static void exec_vram_copy(const u32 *w) {
     u32 ch = copy_h(w[3]);
     u32 xx, yy;
 
+    if (draw_off) {
+        return;
+    }
     if (watch_write) watch_write(vram, GPU_WRITE, dx, dy, cw, ch);
     for (yy = 0; yy < ch; yy++) {
         for (xx = 0; xx < cw; xx++) {
@@ -966,6 +1003,13 @@ static void exec_env(u32 w) {
     }
 }
 
+/* gpu_soft_gp0_at: where the decoder of the call under way stands. Not part of `g`: it says nothing between two calls. */
+static u32 gp0_at;
+
+u32 gpu_soft_gp0_at(void) {
+    return gp0_at;
+}
+
 u32 gpu_soft_gp0(const u32 *words, u32 count) {
     u32 i = 0;
     u32 executed = 0;
@@ -973,6 +1017,7 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
     while (i < count) {
         u32 cmd, avail, need;
 
+        gp0_at = i;
         if (g.wr_active) {
             u32 used = wr_feed(words + i, count - i);
 
@@ -1349,6 +1394,69 @@ void gpu_soft_stats_reset(void) {
     memset(&g.stats, 0, sizeof(g.stats));
 }
 
+/* ---- for the sink switch (gpu_select.c) --------------------------------------------------------------------- */
+
+void gpu_soft_set_drawing(int on) {
+    draw_off = !on;
+}
+
+_Static_assert(sizeof(Gpu) <= sizeof(GpuSoftState), "GpuSoftState holds the whole of Gpu");
+
+void gpu_soft_state_get(GpuSoftState *out) {
+    memset(out, 0, sizeof(*out));
+    memcpy(out, &g, sizeof(g));
+}
+
+void gpu_soft_state_set(const GpuSoftState *in) {
+    memcpy(&g, in, sizeof(g));
+}
+
+void gpu_soft_xfers(GpuSoftXfer *upload, GpuSoftXfer *read) {
+    if (upload != NULL) {
+        upload->active = g.wr_active;
+        upload->x = g.wr_x;
+        upload->y = g.wr_y;
+        upload->w = g.wr_w;
+        upload->h = g.wr_h;
+        upload->idx = g.wr_idx;
+    }
+    if (read != NULL) {
+        read->active = g.rd_active;
+        read->x = g.rd_x;
+        read->y = g.rd_y;
+        read->w = g.rd_w;
+        read->h = g.rd_h;
+        read->idx = g.rd_idx;
+    }
+}
+
+void gpu_soft_write_vram(u32 x, u32 y, u32 w, u32 h, const u16 *in) {
+    u32 xx, yy;
+
+    for (yy = 0; yy < h; yy++) {
+        for (xx = 0; xx < w; xx++) {
+            vram[((y + yy) & (VRAM_H - 1u)) * VRAM_W + ((x + xx) & (VRAM_W - 1u))] = in[yy * w + xx];
+        }
+    }
+}
+
+/* the two listeners set aside while the switch replays input they have heard already */
+static GpuSoftTap quiet_tap, quiet_obs;
+static int quiet;
+
+void gpu_soft_set_quiet(int on) {
+    if (on && !quiet) {
+        quiet_tap = tap_fn;
+        quiet_obs = obs_fn;
+        tap_fn = NULL;
+        obs_fn = NULL;
+    } else if (!on && quiet) {
+        tap_fn = quiet_tap;
+        obs_fn = quiet_obs;
+    }
+    quiet = on != 0;
+}
+
 void gpu_soft_sink(const u32 *words, u32 count, void *user) {
     (void)user;
     if (tap_fn != NULL) {
@@ -1358,6 +1466,9 @@ void gpu_soft_sink(const u32 *words, u32 count, void *user) {
         obs_fn(GPU_SOFT_TAP_OT_PACKET, words, count, obs_user);
     }
     gpu_soft_gp0(words, count);
+    if (obs_fn != NULL) {
+        obs_fn(GPU_SOFT_TAP_OT_PACKET, NULL, 0, obs_user);     /* the packet's end: words it did not use (an overrun) belong to no later command */
+    }
 }
 
 void gpu_soft_install(void) {

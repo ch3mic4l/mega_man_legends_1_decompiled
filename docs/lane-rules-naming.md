@@ -43,8 +43,10 @@ no reason to demote or to drop the rename (user 2026-11-26 "Baseline them").
   hunk inside a function a live row claims). Also required: the range lint-clean at BASE (a `BASELINE` finding, [P20], does not count) and your own claim row before the first edit.
 - **Advisory evidence:** at Tested, paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>` (in MJS:
   `.venv/bin/python tools/mjs/run.py <tip> --servbot-snapshot -c 1 -m 2G -t 30m --key mml-<task>-evidence-<tip> -- .venv/bin/python
-  tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id>`, which reads the Servbot snapshot taken at submit; table and
-  last line, or the full output attached under `.team/` and named), with the revision and lane refs it ran at (`lane refs: lane3
+  tools/namepreflight.py BASE..<tip> --evidence --task <Servbot id> --master <sha> --lane <branch>`,
+  which reads the Servbot snapshot taken at submit; the job's clone has no integration branch and a detached HEAD, so give both:
+  `<sha>` is the full sha of the integration revision you merged at Step 0, an ancestor of `<tip>`, and `<branch>` your lane's branch;
+  table and last line, or the full output attached under `.team/` and named), with the revision and lane refs it ran at (`lane refs: lane3
   1a2b3c4d5e, ...`). It is advisory: for each `LIVE` row state your ruling-23 classification and why.
 - **`--skipped`:** also paste `.venv/bin/python tools/namepreflight.py BASE..<tip> --skipped <your report>` (table, skipped-file list,
   last line); give each `UNRELEASED` row its ruling-23 classification.
