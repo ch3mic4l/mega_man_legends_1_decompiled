@@ -32,6 +32,40 @@ def read(mode, k, n):
     return raw[:2*size], struct.unpack_from(f"<{size}f", raw, 2*size)
 
 
+def pass_list(text, n, frames):
+    seen = re.findall(r"^P4 (\d+) (\d+)$", text, re.M)
+    require(seen == [(str(i), str(n)) for i in range(1, frames+2)], f"pass gap {len(seen)} vs {frames+1}")
+
+
+def reject(action, expected):
+    try:
+        action()
+    except ValueError as e:
+        require(expected in str(e), str(e))
+        print("planted:", e)
+    else:
+        raise ValueError("accepted fault: " + expected)
+
+
+def faults():
+    reject(lambda: pass_list("P4 1 1", 1, 1), "pass gap")
+    for name, offset, data, why in (
+            ("r", 0, b"", "short capture"),
+            ("r", 153600, struct.pack("<f", -1), "invalid depth"),
+            ("m", 153600, struct.pack("<f", 1), "invalid opcode"),
+            ("m", 153600, bytes(307200), "empty depth"),
+            ("m", 0, None, "marker changed colour")):
+        path = PC / f"{name}12.bin"
+        original = path.read_bytes()
+        if data is None:
+            data = bytes([original[0] ^ 1])
+        try:
+            path.write_bytes(original[:offset] + data + original[offset+len(data):] if data else b"")
+            reject(lambda: sheet("fault"), why)
+        finally:
+            path.write_bytes(original)
+
+
 def sheet(label):
     rows = bytearray()
     for k in (12, 36):
@@ -41,11 +75,13 @@ def sheet(label):
         missing = Counter()
         known = 0
         left, right = bytearray(), bytearray()
-        for (word,), d, tag in zip(struct.iter_unpack("<H", colour), depth, mask, strict=True):
+        spots = {}
+        for index, ((word,), d, tag) in enumerate(zip(struct.iter_unpack("<H", colour), depth, mask, strict=True)):
             require(0 <= d <= 1, "invalid depth")
             left.extend(((word >> shift) & 31)*255//31 for shift in (0, 5, 10))
             value = min(255, round(math.sqrt(d)*4000))
             right.extend((value,)*3)
+            require(0 <= tag <= 1, "invalid opcode")
             if tag:
                 code = round(1/tag)
                 require(32 <= code < 64 and abs(code*tag-1)<1e-5, "invalid opcode")
@@ -53,11 +89,12 @@ def sheet(label):
                     known += 1
                 else:
                     missing[hex(code)] += 1
+                    spots.setdefault(hex(code), (index%320, index//320))
             else:
                 pass  # A sprite-shaped quad can itself have a record.
         total = known + sum(missing.values())
         require(known > 0, "empty depth")
-        print(label, k, known, total, f"{known/total:.2%} known", missing)
+        print(label, k, known, total, f"{known/total:.2%} known", missing, "first xy", spots)
         for y in range(240):
             rows += left[y*960:y*960+960] + right[y*960:y*960+960]
     dest = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"] / f"{label}.png"
@@ -82,24 +119,42 @@ def play(label, ms, presses, opts, matrix):
             print(run.line())
             require(run.ok, run.text[-1400:])
             require(not sp.judge_vulkan(run, [n]), sp.judge_vulkan(run, [n]))
-            seen = re.findall(r"^P4 (\d+) (\d+)$", run.text, re.M)
-            require(seen == [(str(i), str(n)) for i in range(1, frames+2)], f"pass gap {len(seen)} vs {frames+1}")
+            pass_list(run.text, n, frames)
             if mode == "w":
                 ref = run
+                if label == "ruin" and n == 1 and not steady:
+                    for fault in ("area", "RAM", "colour"):
+                        os.environ.update(P4_MODE="r", P4_FAULT=fault, MML_VK_DEPTH="1")
+                        bad = sp.Run(A, NORMAL, OUT, label, fault, args, ms, presses, opts, frames)
+                        del os.environ["P4_FAULT"]
+                        reason = "FAIL pass 2 " + fault
+                        require(not bad.ok and reason in bad.text, bad.text[-500:])
+                        print("planted:", reason)
             else:
                 errors, lines = sp.judge_definition(ref, run)
                 print(*lines, sep="\n")
                 require(not errors, errors)
                 if mode == "m":
+                    faults()
                     sheet(label)
                 else:
                     for k in (12, 36):
                         _, d = read(mode, k, n)
                         require(all(0 <= v <= 1 for v in d) and any(d), "invalid or empty picture")
         (PC / "twin.bin").unlink()
+        if matrix and n in (1, 4) and not steady:
+            for enabled in ("0", "1"):
+                os.environ.update(P4_MODE="t", MML_VK_DEPTH=enabled)
+                timed = sp.Run(A, NORMAL, OUT, label, f"time{n}-{enabled}", args, ms, presses, opts, frames)
+                require(timed.ok and not sp.judge_vulkan(timed, [n]), timed.text[-1000:])
+                lines = re.findall(r"^P4 time .*", timed.text, re.M)
+                require(len(lines) == 1, "missing timing")
+                print(n, enabled, lines[0])
 
 
 def main():
+    require(set(sys.argv[1:]) in ({"ruin"}, {"cards"}, {"ruin", "matrix"}, {"ruin", "matrix", "cards"}),
+            "expected ruin [matrix [cards]] or cards")
     OUT.mkdir(exist_ok=True)
     if "ruin" in sys.argv:
         path = Path("config/pc_steady_ruin_moments.yaml")
@@ -109,7 +164,9 @@ def main():
         path = Path("config/pc_steady_moments.yaml")
         moments = rf.load_moments(path)
         cards = rf.load_cards(path, moments)
-        for card, ms in rf.card_groups(moments):
+        groups = list(rf.card_groups(moments))
+        require(sorted(card for card, _ in groups) == ["ruin-boss", "town"], "missing card scene")
+        for card, ms in groups:
             os.environ.pop("P4_MODE", None)
             path, _, _ = frame_card.ensure(card, cards[card], NORMAL, A.cue)
             play(card, ms, cards[card]["press"], ["--card1", str(path), "--card1-scratch"], False)

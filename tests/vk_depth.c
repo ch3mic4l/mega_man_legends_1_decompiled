@@ -94,6 +94,47 @@ static void scene(void) {
     pixel("reset",12,252,0);
 }
 
+static VKAPI_ATTR VkResult VKAPI_CALL lose_device(VkQueue queue, uint32_t count,
+                                                  const VkSubmitInfo *info, VkFence fence) {
+    (void)queue;
+    (void)count;
+    (void)info;
+    (void)fence;
+    return VK_ERROR_DEVICE_LOST;
+}
+
+/* Reverse the buffer order, leave a transparent menu over a partial movie,
+ * then shrink with a draw pending and lose the next submit during readback. */
+static void interruptions(void) {
+    float d = -1;
+    PFN_vkQueueSubmit submit = vkQueueSubmit;
+    SEND(0xe3000000,0xe407ffff);
+    triangle(248,4,0);
+    triangle(8,8,0);
+    SEND(0xa0000000,XY(12,252),XY(2,1),0x12345678);
+    SEND(0x620000ff,XY(10,250),XY(8,8));
+    pixel("movie under blend",13,252,0);
+    pixel("beside movie",14,252,.25f);
+    SEND(0x600000ff,XY(14,252),XY(2,2));
+    pixel("menu over blend",14,252,0);
+    SEND(0x02000000,XY(0,240),XY(320,240));
+    pixel("other scene",16,252,0);
+    pixel("front retained",12,12,.125f);
+    triangle(248,2,0);
+    CHECK(!gpu_vk_set_scale(1,error,sizeof(error)));
+    CHECK(gpu_vk_scale()==1);
+    pixel("shrink front",12,12,0);
+    pixel("shrink back",12,252,0);
+    triangle(8,4,0);
+    pixel("before loss",12,12,.25f);
+    vkQueueSubmit = lose_device;
+    CHECK(!gpu_vk_read_depth(12,12,1,1,&d));
+    vkQueueSubmit = submit;
+    CHECK(gpu_vk_error() && strstr(gpu_vk_error(),"vkQueueSubmit"));
+    CHECK(!gpu_vk_read_depth(12,12,1,1,&d) && d==-1);
+    puts("reverse buffers, movie, menus, scene, shrink and lost submit PASS");
+}
+
 int main(void) {
     float d;
     CHECK(setenv("MML_VK_DEPTH","0",1)==0);
@@ -116,6 +157,7 @@ int main(void) {
     triangle(8,2,0);
     CHECK(!gpu_vk_move(NULL,error,sizeof(error)));
     pixel("device replacement",12,12,0);
+    interruptions();
     gpu_vk_shutdown();
     CHECK(!gpu_vk_read_depth(0,0,1,1,&d));
     puts("depth decisions PASS");
