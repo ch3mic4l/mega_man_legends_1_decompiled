@@ -1149,7 +1149,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | pin-ref | m7-pinref20a r1: tools/mjs/run.py, tests/test_mjs_contract.py, tests/test_mjs_submit.py, docs/mjs.md, docs/claims.md (own row) | released |
 | scale-tip | m7-scaletip20afix1 r1: m7-scaletip20afix1 r1: docs/claims.md (own row), src/pc/gpu/vk/present.c, src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk_share.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/design-2.0/scale-play.md, docs/commands/pc.md, `Makefile` | released |
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
-| gpu-card | m7-gpucard20a r1: tools/pc/card_run.py, tools/pc/card_display.js, tests/test_card_run.py, tools/pc/scale_play.py, tools/pc/fsr_play.py, tools/pc/vk_speed.sh, tools/reportlint.py, tests/test_reportlint_pane.py, docs/mjs.md, docs/commands/pc.md, docs/commands/reports.md, docs/claims.md (own row) | live |
+| gpu-card | m7-gpujobs20a r1: tools/mjs/run.py, tools/mjs/Containerfile.gpu, tests/test_mjs_gpu.py, tools/pc/card_run.py, tests/test_card_run.py, tools/pc/game_run.py, tools/pc/scale_play.py, tests/test_scale_play.py, tools/pc/skip_compare.py, tools/pc/vk_speed.py, tools/pc/vk_speed.sh, src/pc/game/frontend.c, src/pc/features/render_scale.c, src/pc/features/render_scale.h, docs/mjs.md, docs/commands/pc.md, docs/design-2.0/scale-play.md, docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
