@@ -135,6 +135,23 @@ def test_on_from_start(game, tmp_path):
     assert run.marks["prompt"]["options"].startswith("0111111") and run.marks["prompt"]["owner"] == "1" and "run fast" in run.errors
 
 
+def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
+    """No settings: scheme 2.0 and the six Game options. All seven put back to 1.0's in the Options screen are written and there at the next start; so are the new
+    ones chosen again. A choice from START is written the same way."""
+    old, new = dict(dict.fromkeys(GAME, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(GAME, "on"), **{"controls.scheme": "2.0"})
+    run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 2 .20 A .20 2 .20 2 .20 {SIX.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
+                  new=True))
+    assert run.marks["fresh"]["options"].startswith("01111111") and run.marks["fresh"]["owner"] == "2" and run.marks["fresh"]["captured"] == "0"
+    assert saved(tmp_path) == old
+    run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {SIX.format('Right')} .20 S ?title .30", new=True))
+    assert run.marks["kept"]["options"].startswith("00000000") and "fast loading" not in run.text + run.errors
+    assert saved(tmp_path) == new
+    run = ok(play(game, tmp_path, f"title~Return .30 =again Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space text~W @8~F:400 .30 D .10 Space "
+                  f"play~D,Space menu~Return .20 W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
+    assert run.marks["again"]["options"].startswith("01111111") and run.marks["old"]["options"][7] == "0"
+    assert saved(tmp_path) == {**new, "controls.scheme": "1.0"}
+
+
 def test_button_pictures_with_a_gamepad(game, tmp_path):
     """Each value has its own pictures, the first ones are back after a round, and the rest of that texture page is never touched."""
     run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes Down Down Down Down Down Down Down Right .20 =ybax Right .20 =xaby Left Left .20 =back"))
