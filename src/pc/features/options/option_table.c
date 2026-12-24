@@ -46,6 +46,27 @@ static const PcOptionValue scalings[] = { /* the names of [display] fit */
     {.name = "4:3", .text = "4:3"}, {.name = "integer", .text = "Whole multiples"}, {.name = "stretch", .text = "Stretch"}};
 static const PcOptionValue filters[] = {{.name = "nearest", .text = "Sharp"}, {.name = "linear", .text = "Smooth"}};
 
+static const PcOptionValue sight_colors[] = {
+    {.name = "white", .text = "White"},
+    {.name = "red", .text = "Red"},
+    {.name = "orange", .text = "Orange"},
+    {.name = "yellow", .text = "Yellow"},
+    {.name = "green", .text = "Green"},
+    {.name = "cyan", .text = "Cyan"},
+    {.name = "blue", .text = "Blue"},
+    {.name = "pink", .text = "Pink"}};
+static const PcOptionValue opacity[] = {
+    {.name = "10", .text = "10%"},
+    {.name = "20", .text = "20%"},
+    {.name = "30", .text = "30%"},
+    {.name = "40", .text = "40%"},
+    {.name = "50", .text = "50%"},
+    {.name = "60", .text = "60%"},
+    {.name = "70", .text = "70%"},
+    {.name = "80", .text = "80%"},
+    {.name = "90", .text = "90%"},
+    {.name = "100", .text = "100%"}};
+
 static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_SCHEME] = {.key = "controls.scheme", .page = PC_OPTION_CONTROLS, .label = "Control scheme", .help = "",
         CHOICE(schemes), .applies = PC_OPTION_ON_CLOSE, .built = 1},
@@ -55,6 +76,12 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         RANGE(1, 10, 5), .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_INVERT_STICK] = {.key = "controls.invert_stick", .page = PC_OPTION_CONTROLS, .label = "Invert right stick", .help = "",
         TOGGLE, .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_COLOR] = {.key = "controls.crosshair_color", .page = PC_OPTION_CONTROLS, .label = "Crosshair color", .help = "",
+        CHOICE(sight_colors), .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_SIZE] = {.key = "controls.crosshair_size", .page = PC_OPTION_CONTROLS, .label = "Crosshair size", .help = "",
+        RANGE(1, 10, 4), .needs = NEEDS_SCHEME, .built = 1},
+    [PC_OPT_CROSSHAIR_OPACITY] = {.key = "controls.crosshair_opacity", .page = PC_OPTION_CONTROLS, .label = "Crosshair opacity", .help = "",
+        CHOICE(opacity), .fallback = 9, .off = 9, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
         CHOICE(pictures), .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",

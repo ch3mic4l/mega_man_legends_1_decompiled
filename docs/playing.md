@@ -232,6 +232,9 @@ such section and works unchanged.
 | `controls.mouse_sensitivity` | 1–10 | 5 | Each step is 20% of your base mouse speed in 2.0. |
 | `controls.stick_sensitivity` | 1–10 | 5 | Each step is 20% of your base right stick speed in 2.0. |
 | `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
+| `controls.crosshair_color` | white / red / orange / yellow / green / cyan / blue / pink | white | Choose the ink color. The outline stays black. |
+| `controls.crosshair_size` | 1..10 | 4 | Change the size of the crosshair. |
+| `controls.crosshair_opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | Set the opacity of both the cross and its outline in percent. |
 | `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `shapes` | The buttons shown in texts and menus: the console's shapes, or the letters of your controller. `auto` follows the controller, or shows your assigned keys while you use the keyboard or mouse. |
 | `graphics.renderer` | `original` / `high` | `original` | `high` draws the game with your graphics card. It takes effect when the game is started again. If the card cannot do it, the game starts with the original renderer and the Options screen says why. Only in builds that include it. |
 | `graphics.resolution` | `original` / `2x` / `3x` / `4x` / `6x` / `8x` / `display` | `original` | With the `high` renderer: how much finer the 3D scenes are drawn. `display` follows the size of your window. A change shows at once. |

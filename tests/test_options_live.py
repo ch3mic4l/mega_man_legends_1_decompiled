@@ -89,12 +89,12 @@ def ok(run):
 
 def test_on_from_the_title_off_from_start(game, tmp_path):
     """Every option switched on from the title is saved and acts after a restart; switched off from START it stops acting, and stays off."""
-    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {SIX.format('Right')} .20 1 .20 1 .20 Down Down Down Down Right .20 S ?title .20"))
+    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {SIX.format('Right')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Right .20 S ?title .20"))
     rows = saved(tmp_path)
     assert {k: rows.get(k) for k in GAME} == dict.fromkeys(GAME, "on") and rows["controls.button_pictures"] == "ybax", rows
 
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
-                  f"Up Up Up .10 Z ?options .30 1 .20 {SIX.format('Left')} .20 1 .20 1 .20 Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
+                  f"Up Up Up .10 Z ?options .30 1 .20 {SIX.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
                   f"{WALKS.format('u')} menu~Return .20 =menu2"))
     m = run.marks
     assert m["prompt"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
@@ -131,7 +131,7 @@ def test_on_from_start(game, tmp_path):
 
 def test_button_pictures_with_a_gamepad(game, tmp_path):
     """Each value has its own pictures, the first ones are back after a round, and the rest of that texture page is never touched."""
-    run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes Down Down Down Down Right .20 =ybax Right .20 =xaby Left Left .20 =back"))
+    run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes Down Down Down Down Down Down Down Right .20 =ybax Right .20 =xaby Left Left .20 =back"))
     m = run.marks
     assert m["shapes"]["cells"] == m["back"]["cells"] and len({m[k]["cells"] for k in ("shapes", "ybax", "xaby")}) == 3
     assert len({v["font"] for v in m.values()}) == 1
@@ -143,7 +143,7 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
     still held as it closes fires nothing. The click is OK there, so it is made on the last row, which changes nothing."""
     two = scheme == "2.0"
     pick = "Down Down Z ?options .30 2 .20 Right .8 S ?title .20 =set W W " if two else ""
-    menu = ("menu~Return .20 W W .10 Space ?options .30 =general 2 .20 =page S S S S S .10 *down .10 =clicked E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
+    menu = ("menu~Return .20 W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
             "*pad .20 =n0 *stick:0,-20000 .10 =n1 *stick:0,0 .10") if two else ""
     run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .60 Return .30 =prompt *down .200 =held *up .10 "
                   f"free~{'Space' if two else 'Z'} play~{'Space' if two else 'Z'} .100 =l0 *look:100,0 .3 =l1 *down .4 =shot *up .20 {menu}", "--option", "game.skip_cutscenes=on"))

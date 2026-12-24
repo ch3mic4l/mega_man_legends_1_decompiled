@@ -309,6 +309,9 @@ parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a featu
 | `Mouse sensitivity` | bar, 1 to 10 | 5 | `controls.mouse_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Stick sensitivity` | bar, 1 to 10 | 5 | `controls.stick_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Invert right stick` | `Off` / `On` | `Off` | `controls.invert_stick` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Crosshair color` | white / red / orange / yellow / green / cyan / blue / pink | white | `controls.crosshair_color` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Crosshair size` | 1..10 | 4 | `controls.crosshair_size` | now | scheme is 1.0: `Needs control scheme 2.0` |
+| `Crosshair opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | `controls.crosshair_opacity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Follows the type of the connected controller.` | `△○×□` (the original) | `controls.button_pictures` | now | |
 | `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (none: an action) | (action) | now | |
 

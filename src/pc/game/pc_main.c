@@ -206,6 +206,7 @@
 #include "../features/glyphs.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
+#include "../features/aim/crosshair.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
 #include "../features/options/bindings.h"
@@ -779,6 +780,8 @@ static void on_aim_pass(void) {
     pc_input_settings(&look);
     poll_input_owner();
     pc_aim_pass();      /* first: it closes the last pass, and may drop the look's fraction before the new look is taken (aim.h) */
+    pc_frontend_sight_pass();   /* before the capture: it hands the window the marks of the passes before */
+    pc_crosshair_capture();
     pc_input_pass();
 }
 
@@ -788,6 +791,7 @@ static void change_scheme(int before, int now) {
     pc_bindings_refresh();
     pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
+    pc_crosshair_clear();
     input_latched = now;
     if (now) {
         pc_hooks_set_aim(&aim_hooks);

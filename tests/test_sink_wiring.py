@@ -355,7 +355,8 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
     pattern the reader used before), and a count made by hand (`grep -c` with that pattern at m7-sinkmerge20afix3: 72, `stray_trace` the last added; 77 with
-    `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a, and `drawing_coord`, `gpu_select_on_mode` and `set_active_mode`, m7-vkflicker20a). A function
+    `gpu_select_set_scale` and `gpu_select_scale`, m7-scaletip20a, and with `drawing_coord`, `gpu_select_on_mode` and
+    `set_active_mode`, m7-vkflicker20afix1). A function
     the two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
