@@ -139,7 +139,23 @@ def test_merge_submit_timeout_after_the_scheduler_accepts(repo, tmp_path, delaye
     tip = lane(root)
     attempts = tmp_path / "submit-attempts.jsonl"
     runner = tmp_path / "delayed_submit.py"
-    # Let the fake scheduler accept the job before delaying its reply to the controller.
+    # The timeout of a submit begins when the fake scheduler has accepted the job and delays its reply (the mark): every python the
+    # script starts takes `subprocess.run` of this runner from tests/ready_clock.py.
+    slow, site = tmp_path / "slow", tmp_path / "site"
+    site.mkdir()
+    (site / "sitecustomize.py").write_text(f"""\
+import subprocess
+import sys
+sys.path.append({str(Path(__file__).resolve().parent)!r})
+import ready_clock
+real = subprocess.run
+
+def run(args, *a, **kw):
+    if {str(runner)!r} in args and kw.get("timeout"):
+        return ready_clock.run(args, mark={str(slow)!r}, **kw)
+    return real(args, *a, **kw)
+subprocess.run = run
+""")
     runner.write_text(f"""\
 import json
 from pathlib import Path
@@ -152,11 +168,12 @@ attempts = Path({str(attempts)!r})
 with attempts.open("a") as stream:
     print(json.dumps([sys.argv[1:], reply.strip()]), file=stream)
 if len(attempts.read_text().splitlines()) <= {delayed_replies}:
-    time.sleep(3)
+    Path({str(slow)!r}).touch()
+    time.sleep(600)
 print(reply, end="")
 """)
     result, cmds = run("mergetip.sh", "lane", tip, "feature",
-                       MML_ORCH_MJS_RUN=str(runner), MML_MJS_SUBMIT_TIMEOUT="1")
+                       MML_ORCH_MJS_RUN=str(runner), MML_MJS_SUBMIT_TIMEOUT="1", PYTHONPATH=str(site))
     assert attempts.is_file(), result.stdout + result.stderr
     (first, first_id), (second, second_id) = [json.loads(line) for line in attempts.read_text().splitlines()]
     job, = records()

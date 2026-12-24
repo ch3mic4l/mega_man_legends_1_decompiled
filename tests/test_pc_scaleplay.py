@@ -29,13 +29,13 @@ def sdk_include():
     return Path(vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)) / "include"
 
 
-def build(out, sources=()):
+def build(out, sources=(), extra=()):
     env = dict(os.environ, PKG_CONFIG_PATH=str(SDL / "lib/pkgconfig"))
     flags = shlex.split(subprocess.check_output(["pkg-config", "--static", "--cflags", "--libs", "sdl3"], env=env, text=True))
     return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-DMML_VK", "-funsigned-char",
                            "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                            "-isystem", str(sdk_include()), "-Iinclude", "-Isrc/pc/sdl", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk",
-                           "-Isrc/pc/game", "-Ibuild/pc/vk", "tests/pc_scaleplay.c", *map(str, sources), "build/pc/libpcsdl.a", "build/pc/libpcrt.a",
+                           "-Isrc/pc/game", "-Ibuild/pc/vk", "tests/pc_scaleplay.c", *extra, *map(str, sources), "build/pc/libpcsdl.a", "build/pc/libpcrt.a",
                            *flags, "-lm", "-o", str(out)], cwd=ROOT, env=env, capture_output=True, text=True)
 
 
@@ -47,9 +47,25 @@ def program(tmp_path_factory):
     return out
 
 
+# under the address sanitizer: the test, the switch, the renderer, the presenter and its window code (SDL and the driver are not built
+# so: freed memory is filled for them, so that neither can go on with a handle that is gone)
+SANITIZED = [ROOT / p for p in ("src/pc/gpu/gpu_select.c", "src/pc/gpu/vk/gpu_vk.c", "src/pc/gpu/vk/present.c", "src/pc/gpu/vk/vk_device.c",
+                                "src/pc/gpu/vk/vk_backend.c", "src/pc/sdl/video_vk.c")]
+SAN = ("-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE")
+SAN_OPTIONS = "detect_leaks=0:max_free_fill_size=1048576:free_fill_byte=221"
+
+
+@pytest.fixture(scope="module")
+def sanitized(tmp_path_factory):
+    out = tmp_path_factory.mktemp("scaleplay-san") / "pc_scaleplay_san"
+    p = build(out, SANITIZED, SAN)
+    assert p.returncode == 0, p.stderr
+    return out
+
+
 def run(program, *case, check=True):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE", "SDL_VULKAN_LIBRARY")}
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0")
+    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0", ASAN_OPTIONS=SAN_OPTIONS)
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=3000)
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
@@ -141,6 +157,72 @@ def test_the_presenter_lost(program):
     assert "using the standard renderer" in p.stderr and "using the original renderer" not in p.stderr, p.stderr
 
 
+# Orders of failure, close, restart, resize and fall back (the letters: tests/pc_scaleplay.c, case_order). Each: the letters, the
+# window devices that must have closed after the renderer failed on them, the fall backs. Both by the order itself, not by a run.
+ORDERS = {
+    # the device goes in the renderer's own submit for the picture; the presenter fails on it next, starts again, and only then
+    # does the switch look at the renderer
+    "restarted": ("fosfd0sfsfs", 1, 1),
+    # the same, noticed at the wait for the submit
+    "restarted-wait": ("fosft0sfsfs", 1, 1),
+    # the presenter cannot start again: SDL's renderer goes on
+    "given-up": ("fosfd0Osfsfs", 1, 1),
+    # the renderer's submit alone fails: the presenter is well, and its window closes, or it starts anew with other settings
+    "closed": ("fosfx0scfofs", 1, 1),
+    "settings": ("fosfx0spfsfs", 1, 1),
+    "resized-closed": ("fosfx0sr1cf", 1, 1),
+    # the presenter's submit is the one that fails; the renderer finds the device gone on its way out
+    "presenter-first": ("fosfd1sfsfs", 1, 1),
+    # the switch falls back while the presenter lives, which is then resized, restarted and closed
+    "fallback-first": ("fosfx0sfr1spsPsfsc", 0, 1),
+    # the failure is met in the middle of the game's drawing
+    "in-a-frame": ("fosx0fscfofs", 0, 1),
+    # a change of scale is what meets the failure
+    "scale-change": ("fosfx0z2sr2scf", 0, 1),
+    # the renderer's way onto the window's device: its own device fails, the window's fails
+    "on-the-way-out": ("fod0sfscf", 0, 1),
+    "on-the-way-in": ("fod1sfsfs", 1, 1),
+    # and the Vulkan renderer chosen again after it all, in a new window
+    "chosen-again": ("fosfd0sfsvfsz4fscofs", 1, 1),
+}
+ORDER_LINE = re.compile(r"^order: (\S+) scale (\d): (\d+) frames as the original renderer's, (\d+) windows compared, (\d+) losses, (\d+) fallbacks, "
+                        r"(\d+) window devices closed after the renderer failed there, (\d+) devices$", re.M)
+
+
+def check_order(p, name, scale):
+    ops, closed, fallbacks = ORDERS[name]
+    m = ORDER_LINE.search(p.stdout)
+    assert m and m.group(1) == ops and int(m.group(2)) == scale, p.stdout
+    assert int(m.group(3)) == ops.count("f") and int(m.group(4)) >= 1, p.stdout
+    assert [int(m.group(i)) for i in (5, 6, 7)] == [1, fallbacks, closed], p.stdout
+    assert p.stderr.count("; using the original renderer") == fallbacks, p.stderr
+
+
+def check_orders(p, count):
+    rows = ORDER_LINE.findall(p.stdout)
+    assert len(rows) == count and all(int(r[2]) == r[0].count("f") for r in rows), p.stdout
+    # the random plays must have met what they are for
+    assert sum(int(r[4]) for r in rows) >= count // 2 and sum(int(r[6]) for r in rows) >= 1, p.stdout
+
+
+@pytest.mark.parametrize("scale", [1, 4])
+@pytest.mark.parametrize("name", sorted(ORDERS))
+def test_a_failure_in_every_order(sanitized, name, scale):
+    check_order(run(sanitized, "order", ORDERS[name][0], scale), name, scale)
+
+
+ORDER_SHARDS, ORDER_SEEDS = 3, 20
+
+
+@pytest.mark.parametrize("shard", range(ORDER_SHARDS))
+def test_failures_in_random_orders(sanitized, shard):
+    check_orders(run(sanitized, "orders", shard * ORDER_SEEDS, ORDER_SEEDS), ORDER_SEEDS)
+
+
+def test_triangles_that_wait_are_in_the_picture(program):
+    assert "waiting: the triangle is in the window" in run(program, "waiting").stdout
+
+
 def test_the_switch_rules(program):
     run(program, "rules")
 
@@ -190,6 +272,38 @@ MUTANTS = {
                              ("rules",), "shadow and scale 2"),
     # the presenter closes its device under the renderer
     "device-closed-under-the-renderer": ("src/pc/gpu/vk/present.c", "        (void)gpu_vk_move(NULL, why, sizeof(why));", "        (void)why;", ("lost",), None),
+    # the presenter asks whether the renderer is well on its device, not whether it is there: a failed one stays on a closed device
+    "failed-renderer-left-behind": ("src/pc/gpu/vk/present.c", "    if (gpu_vk_borrows(&p->dev)) {", "    if (gpu_vk_on(&p->dev)) {",
+                                    ("order", "fosfd0sfsfs", 1), "a device is closed with"),
+    # a failed renderer is asked to leave and does not
+    "failed-renderer-stays": ("src/pc/gpu/vk/gpu_vk.c", "        if (move) {     /* the owner is about to close its device */\n            leave_borrowed();\n        }\n",
+                              "", ("order", "fosfx0scf", 1), "a device is closed with"),
+    # it leaves with its objects and keeps the device's handle: closed a second time by the fall back
+    "device-kept-after-leaving": ("src/pc/gpu/vk/gpu_vk.c", "        objects_drop();\n        memset(&g.dev, 0, sizeof(g.dev));\n        g.borrowed = 0;\n    }\n}",
+                                  "        objects_drop();\n        g.borrowed = 0;\n    }\n}", ("order", "fosfx0scf", 1), "on a device that is closed"),
+    # the fall back without what was drawn since the last picture
+    "fallback-loses-a-frame": ("src/pc/gpu/gpu_select.c", "    while (i < s.j_used) {\n        u32 head", "    while (0 && i < s.j_used) {\n        u32 head",
+                               ("order", "fosx0fscf", 1), "VRAM is not the original renderer's"),
+    # the window after the failure
+    "window-after-a-failure": ("src/pc/gpu/vk/present.c", "        p->map[i].b = in[i].b;", "        p->map[i].b = in[i].b ^ 255;", ("order", "fosfx0scfofs", 1),
+                               "the picture's sample"),
+}
+
+
+# Faults no pixel of a software driver shows: only the Khronos validation layer does (MML_VK_LAYER, below). Same form, but for
+# the last entry: the case and the check the layer names in its message.
+LAYER_MUTANTS = {
+    # After a change of scale the new images are taken for ones already in the old images' layouts.
+    "layouts-kept": ("src/pc/gpu/vk/gpu_vk.c", "    memset(g.layouts, 0, sizeof(g.layouts));\n", "", ("edge",)),
+    # The presenter samples the image in whatever layout the last drawing left it.
+    "picture-left-as-drawn": ("src/pc/gpu/vk/gpu_vk.c", "        prepare_images(SAMPLE, 0, 0, 0);\n", "", ("shown", 2)),
+    # What waits is drawn after the layout was looked at.
+    "layout-before-the-waiting": ("src/pc/gpu/vk/gpu_vk.c", "    batch_emit();       /* first:", "    /* first:", ("waiting",)),
+    # The presenter's descriptor kept over a change: it names the view of an image that is gone.
+    "old-view-kept": ("src/pc/gpu/vk/present.c", "    if (p->vram_made != made) {", "    if (p->vram_made == 0) {", ("edge",)),
+    # MUTANTS' failed-renderer-left-behind, as the layer sees it
+    "failed-renderer-left-behind-layer": ("src/pc/gpu/vk/present.c", "    if (gpu_vk_borrows(&p->dev)) {", "    if (gpu_vk_on(&p->dev)) {",
+                                          ("order", "fosfd0sfsfs", 1)),
 }
 
 
@@ -199,7 +313,7 @@ def mutant(tmp_path_factory):
 
     def make(name):
         if name not in built:
-            path, old, new = MUTANTS[name][:3]
+            path, old, new = {**MUTANTS, **LAYER_MUTANTS}[name][:3]
             tmp = tmp_path_factory.mktemp("scaleplay-" + name)
             text = (ROOT / path).read_text()
             assert text.count(old) == 1, name
@@ -221,3 +335,57 @@ def test_a_planted_fault_fails(mutant, name, capsys):
         assert fail and says in fail[0], p.stdout[-2000:] + p.stderr[-2000:]
     with capsys.disabled():
         print(f"\nplanted fault {name} ({' '.join(map(str, case))}): exit status {p.returncode}: {fail[0][:300] if fail else p.stderr.strip().splitlines()[-1:]}")
+
+
+# ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------
+
+LAYER = os.environ.get("MML_VK_LAYER")      # the folder tools/pc/vk_layer.sh unpacked the layer into
+needs_layer = pytest.mark.skipif(not LAYER, reason="run by make pc-vk-scaleplay-layer")
+SAID = re.compile(r"Validation Error|VUID-|SYNC-HAZARD|UNASSIGNED-")
+
+
+def layer_env(monkeypatch):
+    monkeypatch.setenv("VK_LAYER_PATH", f"{LAYER}/usr/share/vulkan/explicit_layer.d")
+    monkeypatch.setenv("LD_LIBRARY_PATH", f"{LAYER}/usr/lib/x86_64-linux-gnu:" + os.environ.get("LD_LIBRARY_PATH", ""))
+    monkeypatch.setenv("VK_INSTANCE_LAYERS", "VK_LAYER_KHRONOS_validation")
+    monkeypatch.setenv("VK_LAYER_ENABLES", "VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT")
+
+
+def said(p):
+    return [ln for ln in (p.stdout + p.stderr).splitlines() if SAID.search(ln)]
+
+
+@needs_layer
+@pytest.mark.parametrize("case", [("shown", 1), ("shown", 2), ("edge",), ("change", 0, 2), ("waiting",), ("lost",), ("overlay",)], ids=lambda c: "-".join(map(str, c)))
+def test_the_layer_has_nothing_to_say(program, monkeypatch, case):
+    layer_env(monkeypatch)
+    assert said(run(program, *case)) == []
+
+
+@needs_layer
+@pytest.mark.parametrize("scale", [1, 4])
+@pytest.mark.parametrize("name", sorted(ORDERS))
+def test_the_layer_has_nothing_to_say_after_a_failure(sanitized, monkeypatch, name, scale):
+    layer_env(monkeypatch)
+    p = run(sanitized, "order", ORDERS[name][0], scale)
+    check_order(p, name, scale)
+    assert said(p) == []
+
+
+@needs_layer
+def test_the_layer_has_nothing_to_say_in_random_orders(sanitized, monkeypatch):
+    layer_env(monkeypatch)
+    p = run(sanitized, "orders", 1000, ORDER_SEEDS)
+    check_orders(p, ORDER_SEEDS)
+    assert said(p) == []
+
+
+@needs_layer
+@pytest.mark.parametrize("name", sorted(LAYER_MUTANTS))
+def test_the_layer_names_a_planted_fault(mutant, monkeypatch, capsys, name):
+    """It also shows that the layer was loaded at all in the runs above."""
+    layer_env(monkeypatch)
+    lines = said(run(mutant(name), *LAYER_MUTANTS[name][3], check=False))
+    assert lines, name
+    with capsys.disabled():
+        print(f"\nplanted fault {name}: {len(lines)} lines, the first: {lines[0][:330]}")

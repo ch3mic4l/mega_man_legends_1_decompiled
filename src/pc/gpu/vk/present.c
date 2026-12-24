@@ -698,7 +698,7 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h,
         }
     }
     if (p->vram_made != made) {
-        bind_picture(p, p->vram_set, view, VK_IMAGE_LAYOUT_GENERAL);
+        bind_picture(p, p->vram_set, view, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         p->vram_made = made;
     }
     if (!from_vram(p, x, y, scale)) {
@@ -819,7 +819,7 @@ static void overlay_upload(VkPresent *p) {
         }
         s->fresh = 0;
         image_barrier(p, s->image, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                      VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
         memset(&c, 0, sizeof(c));
         c.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         c.imageSubresource.layerCount = 1;
@@ -922,8 +922,9 @@ static int record(VkPresent *p, const Target *t) {
     c.imageSubresource.layerCount = 1;
     c.imageExtent.depth = 1;
     if (!p->direct) {       /* the game's own picture is in the image already (from_vram) */
+        /* after the drawing that read the picture before, for the reason the capture's copy gives below */
         image_barrier(p, p->pic, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                      VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+                      VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
         c.imageExtent.width = p->pic_w;
         c.imageExtent.height = p->pic_h;
         vkCmdCopyBufferToImage(p->cmd, p->buf, p->pic, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &c);
@@ -974,6 +975,12 @@ static int record(VkPresent *p, const Target *t) {
 
         c.imageExtent.width = p->extent.width;
         c.imageExtent.height = p->extent.height;
+        /* after the copy of the picture before, in the queue's own order too: the fence between them is not enough for the
+         * validation layer, which takes that copy up again with the semaphore of the acquired image */
+        memset(&mb, 0, sizeof(mb));
+        mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        mb.srcAccessMask = mb.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        vkCmdPipelineBarrier(p->cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &mb, 0, NULL, 0, NULL);
         vkCmdCopyImageToBuffer(p->cmd, t->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, p->shot, 1, &c);
         image_barrier(p, t->image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, 0, 0,
                       VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
@@ -1168,6 +1175,9 @@ static int make_pass(VkPresent *p) {
     dep[0].srcSubpass = VK_SUBPASS_EXTERNAL;    /* the layout change waits for the acquired image */
     dep[0].srcStageMask = dep[0].dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     dep[0].dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+    if (p->capture) {
+        dep[0].srcStageMask |= VK_PIPELINE_STAGE_TRANSFER_BIT;      /* ... and for the copy that read it last */
+    }
     dep[1].dstSubpass = VK_SUBPASS_EXTERNAL;    /* the capture's copy */
     dep[1].srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     dep[1].dstStageMask = VK_PIPELINE_STAGE_TRANSFER_BIT;
@@ -1609,7 +1619,7 @@ void vkpresent_close(VkPresent *p) {
     if (p == NULL) {
         return;
     }
-    if (gpu_vk_on(&p->dev)) {   /* the renderer leaves the device before it closes; a failure is its own (gpu_vk_share.h) */
+    if (gpu_vk_borrows(&p->dev)) {      /* the renderer, failed or not, leaves the device before it closes (gpu_vk_share.h) */
         (void)gpu_vk_move(NULL, why, sizeof(why));
     }
     d = p->dev.device;

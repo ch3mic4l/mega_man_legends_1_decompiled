@@ -14,10 +14,23 @@ features:
     text: Turn on Save anywhere to save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.
   - option: game.play_timer
     text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
+  - option: game.skip_cutscenes
+    text: Turn on Skip cutscenes, then press Start in a cutscene and hold OK for three seconds. The prompt is not drawn yet.
+  - option: game.mash_text
+    text: Turn on Mash through text to finish or advance text with any of the four face buttons.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
+  - text: The game's own Options screen has new pages for the 2.0 settings. L2 and R2 turn the pages, on the title and in the START menu.
+  - option: graphics.display
+    text: Fullscreen or window can be chosen on the Graphics page of the Options screen, while the game runs.
+  - option: graphics.fix_flicker
+    text: Fix flicker can be turned on or off on the Graphics page of the Options screen, while the game runs. Until you choose, it follows the renderer, off with the original one. Shapes below the screen no longer flash across the picture in some scenes, such as the door scene at the start.
+  - option: graphics.scaling
+    text: How the picture fills the window can be chosen on the Graphics page of the Options screen, while the game runs.
+  - option: graphics.filter
+    text: Sharp or smooth enlarging can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: controls.scheme
     text: Choose original controls or use 2.0 for mouse and right stick aim. You can assign mouse buttons and the wheel in the settings file.
   - option: controls.mouse_sensitivity

@@ -29,7 +29,10 @@ static int told_small;
 static int told_scale = 1;      /* the scale the last line named as the one in force */
 
 int pc_render_scale_option(void) {
-    return chosen;      /* with the option table: the multiple the value of pc_option(PC_OPT_RESOLUTION) names */
+    /* The command line's scale. The option table's row `graphics.resolution` is not live yet (option_table.c, PC_OPTION_LATER: always
+     * `original`, scale 1) and its other value, `display`, has no scale of its own so far. When it is live its scale is the answer
+     * here if the command line gave none; tests/test_sink_wiring.py fails on that day. */
+    return chosen;
 }
 
 int pc_render_scale_now(void) {

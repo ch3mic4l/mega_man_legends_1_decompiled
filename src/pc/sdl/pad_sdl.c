@@ -157,6 +157,12 @@ int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name) {
     return found ? 0 : -1;
 }
 
+int pc_pad_sdl_moved_key(u32 bit, const char *name) {
+    if (pc_pad_sdl_bind(0, bit, name) != 0) return -1;
+    explicit_keys &= ~bit;
+    return 0;
+}
+
 static bool modern_keys;
 
 static int default_key(const Mapping *key, int modern) {
@@ -247,10 +253,31 @@ static void close_gamepad(SDL_JoystickID id) {
     }
 }
 
+/* the buttons on the input that has the row `ok` */
+static u32 same_input(const Mapping *map, size_t count, u32 ok) {
+    u32 m = 0;
+    size_t i, j;
+
+    for (i = 0; i < count; i++) {
+        for (j = 0; map[i].bit == ok && j < count; j++) {
+            if (map[j].source == map[i].source) m |= map[j].bit;
+        }
+    }
+    return m;
+}
+
+static u16 ok_bits;
+
+u16 pc_pad_sdl_ok_bits(void) {
+    return ok_bits;
+}
+
 /* the pad core's source, asked at each vblank */
 static u16 vblank_mask(void) {
     u16 m = pc_pad_sdl_mask();
 
+    ok_bits = (u16)(pc_input_mouse_ok_mask() | (pc_pad_sdl_ok(0) ? same_input(k_keys, N_KEYS, ok_bit[0]) : 0) |
+                    (pc_pad_sdl_ok(1) ? same_input(k_buttons, N_BUTTONS, ok_bit[1]) : 0));
     pc_input_vblank();
     pc_input_capture_vblank();
     return m;

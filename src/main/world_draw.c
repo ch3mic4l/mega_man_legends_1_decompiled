@@ -4532,6 +4532,7 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         }
         size = PS1_SLLV((u32)PS1_GET_BYTES_HALF(rec + 0x10), *(u8 *)SPAD(0x74)); /* PS1-layout */
     }
+    PC_HOOK(key_model, 6, rec, 0, 0, PS1_GET_BYTE_QUAD_WORD(rec[0] /* PS1-layout */, rec[1] /* PS1-layout */, rec[2] /* PS1-layout */, rec[3] /* PS1-layout */), view, rec + 8); /* PS1-layout */
     identity[0] = 0x1000;
     identity[1] = 0;
     identity[2] = 0x1000;
@@ -4602,6 +4603,7 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
     gte_swc2(13, &prim->x1, 0);
     PS1_SET_HALF_PAIR_WORD(prim->x2, prim->y2, ((u32)(screen[2].y * 2 - screen[1].y) << 16) | (u16)(screen[2].x * 2 - screen[1].x));
     PS1_SET_HALF_PAIR_WORD(prim->x3, prim->y3, ((u32)(screen[2].y * 2 - screen[0].y) << 16) | (u16)(screen[2].x * 2 - screen[0].x));
+    PC_HOOK(key_end);
 }
 #undef SPAD
 
@@ -4905,6 +4907,7 @@ void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
     *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + rotated_position[0];
     *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + rotated_position[1];
     *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + rotated_position[2];
+    PC_HOOK(key_model, 7, rec, 4, (flags & 0x20) ? (u16)rec->pos.pad : 0, rec->lists, SPAD(0xC0), &rec->pos);
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
@@ -4912,6 +4915,7 @@ void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
     } else {
         Mesh_draw_colour_attributes(*(u32 *)SPAD(0xE8), rec->w30);
     }
+    PC_HOOK(key_end);
 }
 #undef SPAD
 
@@ -5074,6 +5078,7 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
     *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + rotated_position[0];
     *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + rotated_position[1];
     *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + rotated_position[2];
+    PC_HOOK(key_model, 7, rec, 5, (flags & 0x20) ? (u16)rec->pos.pad : 0, rec->lists, SPAD(0xC0), &rec->pos);
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
@@ -5081,6 +5086,7 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
     } else {
         Mesh_draw_indexed_colours(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
     }
+    PC_HOOK(key_end);
 }
 #undef SPAD
 
@@ -5261,6 +5267,7 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
     *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + rotated_position[0];
     *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + rotated_position[1];
     *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + rotated_position[2];
+    PC_HOOK(key_model, 7, rec, 6, (flags & 0x20) ? (u16)rec->pos.pad : 0, rec->lists, SPAD(0xC0), &rec->pos);
     gte_ctc2_rt(SPAD(0xC0));
     gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
@@ -5268,6 +5275,7 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
     } else {
         Mesh_draw_sequential_colours(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
     }
+    PC_HOOK(key_end);
 }
 #undef SPAD
 

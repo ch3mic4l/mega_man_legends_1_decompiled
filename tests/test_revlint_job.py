@@ -399,11 +399,11 @@ def test_item5_servbot_config_runs_the_batch_detached_beside_the_report_lint():
     import yaml
     cfg = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())
     rl = cfg["review_rangelint"]
-    assert rl["command"][1].endswith("tools/mjs/revlint_job.py") and "{out}" in rl["command"] and "{review}" in rl["command"]
+    assert rl["command"][6].endswith("tools/mjs/revlint_job.py") and "{out}" in rl["command"] and "{review}" in rl["command"]
     assert "{report}" in rl["command"] and "{worktree}" in rl["command"]
     assert rl["timeout"] > rj.WAIT + 600              # Servbot's kill comes after the script's own wait gap
     assert rl["job"] == r"revlint-job: MJS job (\S+)"
-    assert cfg["review_lint"]["command"][1].endswith("tools/mjs/reportlint_job.py")   # the report lint stays as it is
+    assert cfg["review_lint"]["command"][6].endswith("tools/mjs/reportlint_job.py")   # the report lint stays as it is
 
 
 def test_item6_lean_reviews_says_read_the_collected_file():
@@ -480,7 +480,7 @@ def test_fix3_servbot_identity_is_the_resolve_mode_of_the_same_script():
     import yaml
     rl = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())["review_rangelint"]
     ident = rl["identity"]
-    assert ident[:2] == rl["command"][:2] and "--resolve" in ident      # the same resolver (review_range), not a third one
+    assert ident[:7] == rl["command"][:7] and "--resolve" in ident      # the same resolver (review_range), not a third one
     assert "{report}" in ident and "{worktree}" in ident and "{out}" not in ident
 
 

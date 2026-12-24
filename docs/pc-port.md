@@ -2377,14 +2377,14 @@ referenced by C code (st01: 20 functions, 14 C and 6 stubs; the 14 the title run
 ## Option table
 
 Every setting of a 2.0 feature is one row of `src/pc/features/options/option_table.c`, in the order the options page will show them
-(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and later the options
-page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
+(design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
+pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. They differ in one row: `graphics.fix_flicker` is on by
-  default (GPU-Q3).
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. One row has no default of its own (`PC_OPTION_FOLLOWS`):
+  until the player chooses, `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
+  `pc_option_default` alone. The config file gets its key only when its value is changed.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
-  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept. So Fix flicker is off with the
-  original renderer without a special case.
+  has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
   `pc_option_moment` puts waiting values into force. `pc_option_pass`, called at every top of the frame loop through
   `pc_hooks_set_features_pass`, finds the area load in the game's state and step bytes: states 0 to 2, and steps 3 to 6 of play (3).
@@ -2395,9 +2395,16 @@ page all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no se
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
   read the config file and start from the defaults, with which every feature reads as off.
 
+`graphics.fix_flicker` (`src/pc/features/fix_flicker/`) takes the 11-bit wrap (R14) out of the software renderer
+(`gpu_soft_set_offset_wrap`, `docs/design-2.0/flicker.md`, F4). `tools/pc/wrap_compare.py` compares the two drawings over the replays.
+
 `game.fast_loading` during stage or area entry sets what `--cd-timing off` sets ("The default since 2026-11-11"). `--cd-timing`
 fixes the timing of its run: the config file's `game.fast_loading` is then ignored, and giving both on the command line is a usage error.
 Tests: `tests/test_option_table.py`.
+
+### Options pages
+
+The pages Controls, Graphics and Game in the game's Options screen: [pc-options-pages.md](pc-options-pages.md).
 
 ## FSR 1
 
@@ -2711,10 +2718,17 @@ pixel comparison with Redux at one game frame is task 17, not this one.
 ### Overlay layer
 
 2.0's layer over the finished picture (m7-overlay20a; `docs/design-2.0/renderer.md`, option O): text, message windows, filled boxes, ring
-segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. Nothing uses
-it yet, so nothing draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game, writes
-neither the game's memory nor the VRAM, and the dumps never hold it.
+segments and pictures at the window's own resolution, for the skip prompt, the play timer, the crosshair and the save messages. The Options
+pages use it; nothing else draws by default. No game hook: it reads the game's font from the software VRAM and four tables of the game,
+writes neither the game's memory nor the VRAM, and the dumps never hold it.
 
+- **Layers of a picture** (`overlay_layers.c`, m7-optmenu20afix1): each feature has a fixed slot, from the bottom play timer, crosshair, Skip
+  prompt, Options window. It gives its slot a function once, with `pc_overlay_layer_set`; `pc_overlay_compose` asks each for its list once a
+  picture, and `on_vblank` in `frontend.c` hands the joined list to the presenter. That is the only place, so a new feature adds no line
+  there (`overlay.h` shows what each slot's owner calls). The developer's test card has a slot too and replaces all others.
+  - A picture holds 64 elements and 1,024 letters. If the layers want more, the upper ones keep theirs: the end of the lowest is left out,
+    and the log says so once.
+  - If no layer has anything, the presenter gets no list and works as without the overlay; the font is not even looked at.
 - **Interface** (`src/pc/features/overlay/overlay.h`, no SDL type): a feature fills a `PcOverlay`, a fixed-size list. An item hangs from a
   corner (or the centre) of the shown picture; every length is a fraction of the picture's height, so nothing is stretched, also in the
   `stretch` fit. `pc_overlay_item_draw` turns an item into an RGBA bitmap; a presenter places and blends those bitmaps, and mixes a
@@ -2746,6 +2760,10 @@ neither the game's memory nor the VRAM, and the dumps never hold it.
   mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
   It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
   the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
+
+### Skip cutscene
+
+In a file of its own: [pc-skip.md](pc-skip.md).
 
 ### Flicker capture
 

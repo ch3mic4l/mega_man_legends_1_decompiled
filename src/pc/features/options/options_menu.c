@@ -1,0 +1,271 @@
+/* The new pages of the game's Options screen: page, cursor, presses and drawing (options_menu.h). */
+#include "options_menu.h"
+
+#include "pad.h"
+
+#include <stdio.h>
+#include <string.h>
+
+/* As the game's own list: a held direction repeats after 13 passes, then every second one (Moji_draw_AD_choice_toggle_cursor). */
+#define REPEAT_AFTER 13
+#define DIRECTIONS (PC_PAD_UP | PC_PAD_DOWN | PC_PAD_LEFT | PC_PAD_RIGHT)
+
+#define LINE PC_OVERLAY_CELL  /* a line of text, in the game's pixels */
+#define GAP 6                 /* between two texts of one line */
+#define TITLE_X 104           /* from the heading's left to the game's word "Options" */
+#define BAR_W 60
+#define BAR_H 4
+#define NUMBER_W 18           /* room for "10" beside the bar */
+
+static const PcOverlayColor bright = {255, 255, 255, 255}, dark = {128, 128, 128, 255}; /* the game's shades 0x80 and 0x40 */
+
+static struct {
+    int page, cursor;
+    int repeat; /* passes the direction has been held */
+    void (*changed)(PcOptionId id);
+} menu;
+
+/* --- the rows of a page --- */
+
+static int row_at(int page, int index) {
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        if ((int)pc_option_row((PcOptionId)i)->page == page - 1 && index-- == 0) return i;
+    }
+    return -1;
+}
+
+static int row_count(int page) {
+    int n = 0;
+
+    while (row_at(page, n) >= 0) n++;
+    return n;
+}
+
+void pc_options_menu_open(void) {
+    menu.page = menu.cursor = menu.repeat = 0;
+}
+
+int pc_options_menu_page(void) {
+    return menu.page;
+}
+
+int pc_options_menu_row(void) {
+    return menu.page == 0 ? -1 : row_at(menu.page, menu.cursor);
+}
+
+void pc_options_menu_on_change(void (*changed)(PcOptionId id)) {
+    menu.changed = changed;
+}
+
+/* --- presses --- */
+
+static PcOptionsCue set(PcOptionId id, int value) {
+    int before = pc_option_stored(id);
+
+    if (pc_option_reason(id) != NULL || value == before || pc_option_set(id, value) != 0) return PC_OPTIONS_CUE_NONE;
+    if (menu.changed != NULL) menu.changed(id);
+    return PC_OPTIONS_CUE_CHANGE;
+}
+
+static PcOptionsCue move(int step) {
+    int n = row_count(menu.page);
+
+    menu.cursor = (menu.cursor + step + n) % n;
+    return PC_OPTIONS_CUE_MOVE;
+}
+
+/* The direction that counts in this pass, or 0. */
+static u16 direction(u16 held, u16 pressed) {
+    if (pressed & DIRECTIONS) {
+        menu.repeat = 0;
+        return pressed & DIRECTIONS;
+    }
+    if ((held & DIRECTIONS) == 0) {
+        menu.repeat = 0;
+        return 0;
+    }
+    if (menu.repeat < REPEAT_AFTER) {
+        menu.repeat++;
+        return 0;
+    }
+    menu.repeat = REPEAT_AFTER - 1;
+    return held & DIRECTIONS;
+}
+
+PcOptionsCue pc_options_menu_pass(u16 held, u16 pressed) {
+    u16 turn = pressed & (PC_PAD_L2 | PC_PAD_R2), way;
+    PcOptionId id;
+    const PcOptionRow *row;
+    int value;
+
+    if (turn == PC_PAD_L2 || turn == PC_PAD_R2) {
+        menu.page = (menu.page + (turn == PC_PAD_R2 ? 1 : PC_OPTIONS_PAGES - 1)) % PC_OPTIONS_PAGES;
+        menu.cursor = menu.repeat = 0;
+        return PC_OPTIONS_CUE_CHANGE;
+    }
+    if (menu.page == 0) return PC_OPTIONS_CUE_NONE;
+    way = direction(held, pressed);
+    if (way & PC_PAD_UP) return move(-1);
+    if (way & PC_PAD_DOWN) return move(1);
+    id = (PcOptionId)pc_options_menu_row();
+    row = pc_option_row(id);
+    value = pc_option_stored(id);
+    if (way & PC_PAD_LEFT) return set(id, value - 1); /* the table refuses a value past either end */
+    if (way & PC_PAD_RIGHT) return set(id, value + 1);
+    if (pressed & PC_PAD_CROSS) return set(id, value < row->high ? value + 1 : row->low);
+    return PC_OPTIONS_CUE_NONE;
+}
+
+/* --- drawing --- */
+
+/* A place for an item w x h whose top left corner is x, y, in the game's pixels. It is given from the picture's middle, so the page stays
+ * there when the picture is stretched. The hundredth keeps an odd width from being rounded away from its pixel. */
+static PcOverlayPlace at(float x, float y, float w, float h) {
+    return (PcOverlayPlace){PC_OVERLAY_CENTRE, (x + w / 2.0f - 160.0f + 0.01f) * PC_OVERLAY_GAME_PIXEL,
+                            (y + h / 2.0f - PC_OVERLAY_GAME_LINES / 2.0f + 0.01f) * PC_OVERLAY_GAME_PIXEL};
+}
+
+static float width(const PcOverlay *o, const char *text) {
+    return pc_overlay_text_width(o->font, PC_OVERLAY_GAME_TEXT, text) * PC_OVERLAY_GAME_LINES;
+}
+
+static void text(PcOverlay *o, float x, float y, PcOverlayColor color, const char *s) {
+    if (*s != 0) pc_overlay_text(o, at(x, y, width(o, s), LINE), PC_OVERLAY_GAME_TEXT, color, s);
+}
+
+static void picture(PcOverlay *o, float x, float y, PcOverlayColor color, const PcOverlayPicture *p) {
+    if (p->rgba != NULL) {
+        pc_overlay_picture(o, at(x, y, (float)p->w, (float)p->h), (float)p->w * PC_OVERLAY_GAME_PIXEL, (float)p->h * PC_OVERLAY_GAME_PIXEL,
+                           p, color);
+    }
+}
+
+static void box(PcOverlay *o, float x, float y, float w, PcOverlayColor color) {
+    pc_overlay_box(o, at(x, y, w, BAR_H), w * PC_OVERLAY_GAME_PIXEL, BAR_H * PC_OVERLAY_GAME_PIXEL, 0.0f, color);
+}
+
+static void window(PcOverlay *o, const PcOptionsWindow *w) {
+    float full_w = (float)(w->w + 2 * w->margin), full_h = (float)(w->h + 2 * w->margin);
+
+    pc_overlay_window(o, at((float)(w->x - w->margin), (float)(w->y - w->margin), full_w, full_h), full_w * PC_OVERLAY_GAME_PIXEL,
+                      full_h * PC_OVERLAY_GAME_PIXEL);
+}
+
+/* The heading's text around the game's "Options", which stands in the middle: "L2 General" at the left, "1/4 R2" at the right. */
+static void draw_place(PcOverlay *o, const PcOptionsWindow *w, const PcOptionsIcons *icons) {
+    char line[PC_OVERLAY_MAX_TEXT];
+    float y = (float)w->y + (float)(w->h - LINE) / 2.0f, right = (float)(w->x + w->w);
+
+    picture(o, (float)w->x, y, bright, &icons->l2);
+    text(o, (float)(w->x + LINE + GAP), y, bright, menu.page == 0 ? "General" : pc_option_page_name((PcOptionPage)(menu.page - 1)));
+    snprintf(line, sizeof(line), "%d/%d", menu.page + 1, PC_OPTIONS_PAGES);
+    text(o, right - LINE - GAP - width(o, line), y, bright, line);
+    picture(o, right - LINE, y, bright, &icons->r2);
+}
+
+/* A value too long for its line loses what stands in brackets; the help then shows it whole. */
+static int shorten(const PcOverlay *o, char *out, size_t size, const char *value, float room) {
+    char *cut;
+
+    snprintf(out, size, "%s", value);
+    if (width(o, out) <= room || (cut = strstr(out, " (")) == NULL) return 0;
+    *cut = 0;
+    return 1;
+}
+
+static void draw_help(PcOverlay *o, const PcOptionsWindow *w, const char *help) {
+    float y = (float)w->y;
+
+    for (int line = 0; line < w->h / LINE && *help != 0; line++, y += LINE) {
+        char part[PC_OVERLAY_MAX_TEXT];
+        size_t n = strlen(help), fits;
+
+        /* the longest start of the text that ends at a word and fits */
+        for (fits = n; fits > 0; fits--) {
+            if (fits >= sizeof(part) || (help[fits] != 0 && help[fits] != ' ')) continue;
+            memcpy(part, help, fits);
+            part[fits] = 0;
+            if (width(o, part) <= (float)w->w) break;
+        }
+        if (fits == 0) return;
+        text(o, (float)w->x, y, bright, part);
+        help += fits;
+        help += *help == ' ';
+    }
+}
+
+static const char *help_of(PcOptionId id) {
+    const PcOptionRow *row = pc_option_row(id);
+    int value = pc_option_stored(id);
+    const char *reason = pc_option_value_reason(id, value);
+
+    if (reason != NULL) return reason;
+    return row->values != NULL && row->values[value].help != NULL ? row->values[value].help : row->help;
+}
+
+/* The row's value, right-aligned. Returns the help it asks for, or NULL. */
+static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, PcOptionId id, const PcOptionsIcons *icons) {
+    const PcOptionRow *row = pc_option_row(id);
+    int greyed = pc_option_reason(id) != NULL, value = greyed ? pc_option(id) : pc_option_stored(id);
+    PcOverlayColor color = pc_option_value_reason(id, value) != NULL ? dark : bright;
+    float right = (float)(w->x + w->w);
+    char line[PC_OVERLAY_MAX_TEXT];
+
+    switch (row->kind) {
+    case PC_OPTION_TOGGLE:
+        text(o, right - width(o, "On"), y, value ? color : dark, "On");
+        text(o, right - width(o, "On") - 2 * GAP - width(o, "Off"), y, value ? dark : color, "Off");
+        break;
+    case PC_OPTION_RANGE:
+        snprintf(line, sizeof(line), "%d", value);
+        text(o, right - width(o, line), y, color, line);
+        right -= NUMBER_W + BAR_W;
+        y += (float)(LINE - BAR_H) / 2.0f;
+        box(o, right, y, BAR_W, (PcOverlayColor){64, 64, 64, 255});
+        box(o, right, y, (float)(BAR_W * (value - row->low + 1)) / (float)(row->high - row->low + 1), color);
+        break;
+    case PC_OPTION_CHOICE:
+        if ((unsigned char)row->values[value].text[0] >= 0x80) { /* the four shapes, which are pictures in the game's font */
+            picture(o, right - (float)icons->shapes.w, y, color, &icons->shapes);
+        } else {
+            int cut = shorten(o, line, sizeof(line), row->values[value].text, (float)w->w - LINE - width(o, row->label) - GAP);
+
+            text(o, right - width(o, line), y, color, line);
+            if (cut) return row->values[value].text;
+        }
+        break;
+    case PC_OPTION_ACTION:
+        break;
+    }
+    return NULL;
+}
+
+void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons) {
+    const PcOptionsWindow *list = &layout->list;
+    const char *help = "";
+    int n = row_count(menu.page), step, top;
+
+    if (menu.page == 0) {
+        draw_place(o, &layout->heading, icons);
+        return;
+    }
+    window(o, &layout->heading);
+    window(o, list);
+    window(o, &layout->help);
+    text(o, (float)(layout->heading.x + TITLE_X), (float)layout->heading.y + (float)(layout->heading.h - LINE) / 2.0f, bright, "Options");
+    draw_place(o, &layout->heading, icons);
+    step = n * 3 * LINE / 2 <= list->h ? 3 * LINE / 2 : LINE; /* the game's 18 pixels a line where they fit */
+    top = list->y + (step - LINE) / 2;
+    for (int i = 0; i < n; i++) {
+        PcOptionId id = (PcOptionId)row_at(menu.page, i);
+        float y = (float)(top + i * step);
+        const char *whole = draw_value(o, list, y, id, icons), *said = help_of(id);
+
+        text(o, (float)(list->x + LINE), y, pc_option_reason(id) != NULL ? dark : bright, pc_option_row(id)->label);
+        if (i == menu.cursor) {
+            picture(o, (float)list->x, y, bright, &icons->cursor);
+            help = whole != NULL && *said == 0 ? whole : said;
+        }
+    }
+    draw_help(o, &layout->help, help);
+}

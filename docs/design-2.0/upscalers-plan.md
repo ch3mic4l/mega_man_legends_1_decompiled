@@ -71,7 +71,12 @@ builds on the Vulkan build ground (`make pc-vk-sdk`: the pinned Vulkan headers a
    list of Vulkan functions the objects call (no file of a Vulkan SDK or of Windows is needed).
 7. **Linking the Vulkan loader.** The kit's backend calls the instance-level Vulkan functions directly (device-level
    ones go through `vkGetDeviceProcAddr`). Our renderer opens the loader at run time and links none
-   (`renderer-plan.md`, "Build ground"), so the game cannot link this library as it is: see task U2-1.
+   (`renderer-plan.md`, "Build ground"). With `MML_VK=1 MML_FSR=1`, `tools/pc/fsr_link.py` compares the kit calls
+   with the compiled wrappers and gives those calls and the kit’s miniz private names in a build-local copy.
+   `ffx_loader.c` resolves the whole table through the renderer on open and disables it before teardown.
+   An incomplete table returns `VK_ERROR_INITIALIZATION_FAILED`, NULL for a procedure address, or no action
+   for void functions (`ffx_loader_error()` reports the error). Only `make pc-fsr-link-test FSR_SWDRIVER=1`
+   creates contexts through this bridge. The game links both providers without invoking either.
 
 ## Measured
 
@@ -131,7 +136,7 @@ images). "As the test gives it" is what `fsrtest` proved working.
 
 | Input | What the kit wants | As the test gives it | From our renderer |
 |---|---|---|---|
-| Colour | the 3D picture at render size, before the 2D layer; any colour format. Without flags: linear, 0 to 1. A gamma-encoded picture sets `FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE` at creation and `FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB` per dispatch | `R8G8B8A8_UNORM`, no flags | the presenter's 3D image (plan item 3); PS1 colours are display-referred: use the non-linear flags (to be tried in U2-3) |
+| Colour | The shaders assume linear RGB. Both pinned versions ignore `FFX_UPSCALE_ENABLE_NON_LINEAR_COLORSPACE` at creation and `FFX_UPSCALE_FLAG_NON_LINEAR_COLOR_SRGB` at dispatch. | `R8G8B8A8_UNORM`, no flags | Use the presenter's display codes at render size before the 2D layer (U2-3 below). |
 | Depth | one channel at render size; default 0 = near, 1 = far, finite far plane (flags exist for inverted and infinite) | `R32_SFLOAT`, 0 near to 1 far, near 0.1, far 100 | **P4** (the depth attachment written from the R2 record). The PS1 has no near and far plane: U2-2 fixes a mapping from the GTE's `SZ` (16-bit) to 0..1 and the two numbers passed as `cameraNear` and `cameraFar` |
 | Motion vectors | two channels at render size (or display size with a flag): where the surface was in the previous frame **minus** where it is now, multiplied by `motionVectorScale` to give pixels of the render size; without jitter unless `..._JITTER_CANCELLATION` is set | `R32G32_SFLOAT`, in pixels, scale (1, 1), no jitter | **P6** (the velocity attachment: the same R2 vertex key in two frames). `R16G16_SFLOAT` is enough. Primitives without a record: zero |
 | Jitter | a sub-pixel offset of the projection per frame, in pixels, from `ffxQuery` (a Halton(2, 3) sequence, `8 x (display width / render width)^2` phases: 32 at 2x, 18 at 1.5x); the same numbers go into `jitterOffset` | the picture is moved by (jx, jy): the pixel centre samples the unjittered position (x + 0.5 - jx, y + 0.5 - jy), y down | plan item 5: an offset pair in the push constants, 3D primitives only, never in the game's GTE result. The sign convention above is the one that scored; a wrong sign blurs, which the test's scores would show |
@@ -194,7 +199,7 @@ the menu shows what was really built. The option's text names the technique and 
 - miniz is MIT.
 - For a release that links the library: the MIT text (saved as `licenses/FidelityFX-SDK/MIT.txt`, with the kit's
   whole `license.md` beside it) and miniz's `LICENSE` go into the third-party list (`docs/legal.md`, "Third-party
-  tools"; `tools/pc/notices.py` gains the two sections with task U2-1). The SPIR-V blobs are compiled from MIT files.
+  tools"; `tools/pc/notices.py` uses the linked API and miniz archive members). The SPIR-V blobs are compiled from MIT files.
 - AMD's signed DLLs (`signedbin`) are not used and not fetched into the build.
 - "FSR" and "FidelityFX" are AMD's names. A menu entry naming the technique is descriptive use; the release's
   notices carry the licence text. No AMD logo or artwork is used.
@@ -243,3 +248,52 @@ Each needs P4 and P6 unless it says otherwise. Order as listed.
   is never reached on a discrete GPU is read from the code, not yet seen on one.
 - **Scores on game pictures.** The synthetic scene is ray-cast (a checkered floor, a striped wall, a sphere); it
   proves the inputs' conventions, not how the game's flat-shaded, low-resolution-texture pictures gain. U2-4 measures that.
+
+## U2-3. Display colours
+
+The pinned kit declares two bits in `Kits/FidelityFX/upscalers/include/ffx_upscale.h` (57, 64, 80, 111).
+Bit 8 at creation means perceptual colour. Bit 1 at dispatch specifies sRGB. Neither pinned provider
+uses the pair for colour conversion. Paths below are relative to `Kits/FidelityFX/upscalers/fsr3/`.
+
+| Provider | Creation and upscale dispatch | Shader input |
+|---|---|---|
+| 2.3.4 | `internal/ffx_provider_fsr2.cpp:30-49,96,287-319` drops bit 8 and copies no dispatch flags. Line 336 belongs to reactive mask generation. | `include/gpu/fsr2/ffx_fsr2_depth_clip.h:207-217` assumes linear RGB, loads it and applies exposure preparation before YCoCg. |
+| 3.1.6 | `internal/ffx_provider_fsr3upscale.cpp:32-51,104,393-403` drops bit 8 and forwards only the debug view bit. Line 421 is for reactive masks. | `include/gpu/fsr3upscaler/ffx_fsr3upscaler_prepare_inputs.h:127-134` assumes linear RGB and computes luma directly from loaded channels. |
+
+`--colour all` starts fresh histories for raw display bytes (UNORM), the same bytes with both flags,
+and explicit sRGB decoding to RGBA32F with one sRGB encoding after float readback. This avoids shadow
+quantisation in an intermediate linear byte buffer. The flagged run checks the descriptors and compares
+every RGB byte on every frame against raw. A difference calls for a new provider audit.
+
+The four synthetic views use hard-edged tiles, a dark palette, bright lamps on dark surfaces and a ramp
+across texels. Night and ramp use the 4×4 signed offsets before truncation to five bits
+(`src/pc/gpu/vk/shaders/prim.frag:39,140-142,241`). The test uses a cell per pixel in each grid.
+The scaled renderer can instead anchor dither to original pixels. Its 4× drawing still blends and clamps
+channel codes directly (`prim.frag:219-243`). Thus **encoded** is the closer reference for averaging
+its samples. A 4× draw alone does not perform a 16-sample resolve. **Light** assumes an sRGB display,
+decodes each sample, averages in linear light and re-encodes. Both use the same 4×4 subpixel positions
+at output resolution and score in display RGB. Bilinear uses an unjittered input. Flicker is the mean
+absolute change in 8-bit RGB between adjacent frames, zero for still bilinear. Start-up covers the
+first seven pairs (or all available if shorter). Settled covers the last eight pairs from 16 frames
+onward. Shorter runs print “no settled window”. This split measures time since reset. The 16-frame
+tail can still catch decay in FSR 2, so use 32 frames for the decision. The cut resets on the last frame.
+
+**U2-2 should use raw display codes without flags for both 2.3.4 and 3.1.6.** The settled figure
+supports the same choice. On lavapipe at 320×240 → 640×480 (`--colour all --frames 32`), the
+four still views give these final-frame PSNRs in dB (mean / worst, higher is better) and changes
+in channel codes (lower is better). Flagged output matched raw byte for byte on every frame.
+
+| Version | Setting | Encoded | Light | Start-up | Settled |
+|---|---|---|---|---:|---:|
+| 2.3.4 | Raw or flagged | 28.77 / 23.57 | 27.35 / 22.40 | 6.4200 | 0.2047 |
+| 2.3.4 | Linear | 26.78 / 22.22 | 27.47 / 22.90 | 6.8560 | 0.2152 |
+| 3.1.6 | Raw or flagged | 27.57 / 22.21 | 26.27 / 21.36 | 0.6197 | 0.1313 |
+| 3.1.6 | Linear | 26.40 / 21.12 | 26.86 / 21.67 | 0.7261 | 0.1367 |
+| Both | Bilinear | 24.18 / 18.91 | 23.78 / 18.69 | 0 | 0 |
+
+Against encoded, raw leads linear by 1.99 dB for FSR 2 and 1.18 dB for FSR 3 on average.
+Against light, linear leads by 0.13 and 0.58 dB respectively. In motion raw leads on both
+references (encoded / light gains of 1.41 / 0.22 and 1.52 / 0.16 dB respectively).
+Revisit each choice if the renderer starts blending in linear light, a provider acts on the flags,
+or GPU captures of game scenes show that linear improves the renderer-matched score or visibly
+reduces shimmer without sacrificing detail.

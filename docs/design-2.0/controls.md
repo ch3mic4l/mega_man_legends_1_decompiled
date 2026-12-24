@@ -138,7 +138,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   4. Run-and-shoot is independent and off by default. With it on, the row 1 buster adds shots to the same
      ground movement as the identical input without fire. Both action handlers see the original movement
      inputs during movement with buster requests and shots hidden, so each chooser retains its own direction priority.
-     A stationary shot keeps its original stance. During movement the interact button works mid-shot just as it does without fire.
+     A stationary shot keeps its original stance. The interact button also works during a buster shot, standing or moving (run at a door).
      Holding aim plants the feet for the aiming stance. A fresh jump press keeps the original takeoff
      rules, but a jump button still held after landing is no new press. Airborne shots keep the original
      air and landing physics. Specials and the row 0 kick retain their own attack movement and recoil.

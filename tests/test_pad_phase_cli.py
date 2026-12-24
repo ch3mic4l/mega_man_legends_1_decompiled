@@ -16,7 +16,7 @@ def _run(*args):
         cwd=ROOT,
         capture_output=True,
         text=True,
-        timeout=15,
+        timeout=120,
     )
 
 

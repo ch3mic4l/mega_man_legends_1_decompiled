@@ -58,7 +58,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         .kind = PC_OPTION_ACTION, .built = PC_OPTION_LATER},
 
     [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "",
-        CHOICE(displays), .setting = "[game] fullscreen", .built = PC_OPTION_LATER},
+        CHOICE(displays), .setting = "[game] fullscreen", .built = 1},
     [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
         .help = "Takes effect when the game is started again.",
         CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
@@ -71,13 +71,13 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_FRAME_RATE] = {.key = "graphics.frame_rate", .page = PC_OPTION_GRAPHICS, .label = "Frame rate",
         .help = "The game itself still runs at 30. Only the drawing is smoothed.",
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
-    /* On with the new renderer (the user's answer GPU-Q3); with the original one it is greyed and so reads as off. */
-    [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker", .help = "",
-        TOGGLE, .fallback = 1, .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
+    [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
+        .help = "Stops shapes below the screen from flashing across the picture.",
+        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
-        CHOICE(scalings), .setting = "[display] fit", .built = PC_OPTION_LATER},
+        CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
-        CHOICE(filters), .setting = "[display] filter", .built = PC_OPTION_LATER},
+        CHOICE(filters), .setting = "[display] filter", .built = 1},
 
     [PC_OPT_RUN_AND_SHOOT] = {.key = "game.run_and_shoot", .page = PC_OPTION_GAME, .label = "Run and shoot", .help = "",
         TOGGLE, .applies = PC_OPTION_ON_CLOSE, .built = 1},
@@ -90,9 +90,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, .built = 1},
     [PC_OPT_SKIP_CUTSCENES] = {.key = "game.skip_cutscenes", .page = PC_OPTION_GAME, .label = "Skip cutscenes",
         .help = "Press Start in a cutscene, then hold OK for 3 seconds.",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
-        TOGGLE, .built = PC_OPTION_LATER},
+        TOGGLE, .built = 1},
 };
 
 static struct {
@@ -140,6 +140,17 @@ const char *pc_option_page_name(PcOptionPage page) {
     return names[page];
 }
 
+/* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3). */
+int pc_option_default(PcOptionId id) {
+    if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
+    return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+}
+
+/* A value as read: one nobody chose is the row's default of the moment. */
+static int read_value(PcOptionId id, int value) {
+    return value == PC_OPTION_FOLLOWS ? pc_option_default(id) : value;
+}
+
 const PcOptionRow *pc_option_row(PcOptionId id) {
     return &rows[id];
 }
@@ -169,13 +180,16 @@ const char *pc_option_value_reason(PcOptionId id, int value) {
 }
 
 int pc_option(PcOptionId id) {
+    int value;
+
     ready();
-    return pc_option_value_reason(id, table.in_force[id]) == NULL ? table.in_force[id] : rows[id].off;
+    value = read_value(id, table.in_force[id]);
+    return pc_option_value_reason(id, value) == NULL ? value : rows[id].off;
 }
 
 int pc_option_stored(PcOptionId id) {
     ready();
-    return table.stored[id];
+    return read_value(id, table.stored[id]);
 }
 
 int pc_option_set(PcOptionId id, int value) {
@@ -239,6 +253,7 @@ int pc_option_name(PcOptionId id, int value, char *out, size_t size) {
     const PcOptionRow *row = &rows[id];
     int n;
 
+    value = read_value(id, value);
     if (!has_value(row, value)) return -1;
     n = row->kind == PC_OPTION_RANGE ? snprintf(out, size, "%d", value) : snprintf(out, size, "%s", row->values[value].name);
     return n >= 0 && (size_t)n < size ? 0 : -1;

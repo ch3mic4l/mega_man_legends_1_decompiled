@@ -188,6 +188,10 @@ int pc_input_ok_pressed(void) {
     return ok_pressed;
 }
 
+u16 pc_input_ok_bits(void) {
+    return pc_pad_sdl_ok_bits();
+}
+
 int pc_input_mouse_captured(void) {
     return captured;
 }
@@ -285,6 +289,22 @@ u16 pc_input_mouse_mask(void) {
         if (source_down(source)) mask |= (u16)(1u << i);
     }
     if (modern && screen != PC_INPUT_PLAY && source_down(ok_source)) mask |= PC_PAD_CROSS;
+    return mask;
+}
+
+u16 pc_input_mouse_ok_mask(void) {
+    bool ok_is_cross = modern && screen != PC_INPUT_PLAY; /* as in pc_input_mouse_mask */
+    int i, cross = ok_bound ? MOUSE_NONE : pc_input_mouse_source(PC_PAD_CROSS);
+    u16 mask = ok_is_cross && source_down(ok_source) ? PC_PAD_CROSS : 0;
+
+    if (modern && !focused) return 0;
+    for (i = 0; i < 16; i++) {
+        int source = source_for(i);
+
+        if ((source == ok_source && !ok_is_cross) || (source == cross && source != ok_source)) {
+            if (source_down(source)) mask |= (u16)(1u << i);
+        }
+    }
     return mask;
 }
 
@@ -491,6 +511,10 @@ const char *pc_bind_refused(PcBindColumn column, int input) {
         return column == PC_BIND_KEYBOARD ? "This key cannot be used." : "This button cannot be used.";
     }
     return NULL;
+}
+
+int pc_bind_moved_key(u32 bit, const char *name) {
+    return pc_pad_sdl_moved_key(bit, name);
 }
 
 int pc_bind_apply(PcBindColumn column, u32 bit, const char *name) {

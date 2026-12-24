@@ -8,7 +8,8 @@ tree's). Feature definitions and the user's fixed answers: [README](README.md). 
 
 1. **The game already has a cutscene skip.** Each scene's code contains a hand-written skip path by Capcom (stop the text
    and voice, set the flags the scene would have set, place the player, go to the scene's last step). It is taken on a
-   Start press, but only for a scene the save has already seen, or with a debug byte set.
+   Start press for a scene the save has already seen or with the byte `Game_scene_skip_allowed` set, and that byte is 1
+   from New Game on (measured, m7-skipcore20a): the released game takes it on a first viewing too.
 2. **Recommended skip:** use Capcom's own skip paths for every scene where a replay test shows they leave the right
    state, and fall back to "run the scene fast, unseen and muted" for the rest (option C below).
 3. **Text boxes already advance while a face button is held**, after a 10-pass minimum, and Triangle held prints twice as
@@ -48,8 +49,8 @@ overlay (two are in the main program), driven once per game pass.
 | Claim | Where | Read as |
 |---|---|---|
 | `Scene_check_skip_request()` returns 1 when **Start** (pad bit `0x08`) was pressed this pass **and** either the byte `Game_work +0x5A` (`D_800C1B6A`) is nonzero or the flag `0x380 + mode` is set (the scene has been seen). | `src/main/game_8001DDE4.c:64`; Start = `0x0008` in `src/pc/runtime/pad.h:16` | C |
-| So today a player can skip, with Start, a scene their save has already completed (for example a boss introduction after dying and loading). A first viewing cannot be skipped. | follows from the two rows above | C |
-| `Game_work +0x5A` is restored from the save (`Game_restore_saved_work`). No code that sets it nonzero was found by name in the C or in the remaining assembly: most likely a development switch. | `src/main/game_80064060.c:843`; search in Evidence | C; the writer is **not found** |
+| So today a player can skip, with Start, a scene their save has already completed (for example a boss introduction after dying and loading). A first viewing can be skipped too: see the next row (this row said the opposite until m7-skipcore20a). | follows from the rows around it | C |
+| `Game_work +0x5A` is restored from the save (`Game_restore_saved_work`). No code that sets it nonzero was found by name in the C or in the remaining assembly: **It is 1 in every run measured, from New Game on** (m7-skipcore20a, m7-skipcensus1fix1), so Start skips first viewings in the released game. Skip cutscene must not take it for "seen". | `src/main/memcard_save.c:858`; search in Evidence; `tools/pc/skip_compare.py` prints it (`allowed`) | C + run; the writer is **not found** |
 | The check is called from about 87 places in 42 C files: the main program and 24 of the stage overlays; two more callers are still assembly (st02, st06). | Evidence, census | C + asm |
 | Each call site is followed by a **hand-written skip block**. Typical (stage 3): stop all text windows, clear the player's request, cancel the disc stream, key off the voice channels, queue a sound command, set the flag the scene would have set (`0xA`, `0x607`), put the player at the scene's end position, jump to the last steps. | `src/ovl/st03/area_spawns_and_forest_scenes.c:1082` to `:1094`, `:1716` to `:1728` | C |
 | A skip is accepted only in some steps of a scene (`f06 - 3 < 8`, `f06 < 0x10`, ...): not while it loads, not once it is ending. | same lines | C |
@@ -286,6 +287,43 @@ release chain.
   still works there).
 - **Size:** 3 to 4 coder-days with its tests (a scripted-pad test of the three states, a picture test of the overlay).
 
+## Where running fast stops
+
+A skip runs unseen until the game waits for the player. These are all the places where the game reads controller 1 (m7-skipcore20afix1; found from the
+code). `tests/test_pc_skip.py` holds the same list by function name and fails when the game has a reader that is not in it. It searches twice: the C
+code by the names of the pad's variables, and the original object code of all programs by the addresses of the two pad records, the player's copy and
+the windows' copies. The object search cannot follow an address that comes in as an argument; the search by names covers those.
+
+In the replays compared, a running scene gave the pad to the player in 00/00 (a door: 2 of 160 passes, from pass 20) and 0d/22 (its last pass of 590).
+No replay reaches a round of a mini-game: that stop is tested on a made-up game only. `St0d_animation_preview_step` belongs to scene mode `0x53`;
+nothing found starts that mode (by reading). It would not end by itself, so a skip in it would give up as described below.
+
+| Reads the pad | Waits for | The skip |
+|---|---|---|
+| `0x97`, `0xE8`, `0xEA`: `Moji_cmd_97_choice_select` | Cross newly pressed (Triangle where the list may be left) | stops |
+| `0xCE`: `Moji_cmd_CE_name_entry` | new presses, a name letter by letter | stops |
+| `0xD9`: `Moji_cmd_D9_choice_answer` (yes / no and other lists) | Cross or Triangle newly pressed | stops |
+| `0xDC`: `Moji_cmd_DC_list_choice_answer` (shop lists) | Cross newly pressed; Triangle, read by `Moji_draw_B7_scroll_choice_cursor`, leaves | stops |
+| `0xE2`, `0xE4`, `0xEC`: `Moji_cmd_E2_answer_branch`, `Moji_cmd_E4_answer_swap`, `Moji_cmd_EC_swap_answers` (equipment lists) | Cross newly pressed | stops |
+| `0xE9`: `Moji_cmd_E9_number_entry` | Cross or Triangle newly pressed | stops |
+| `Player_step_input` while a scene runs: the player walks, or plays a round of a mini-game. `Stg_step_score_round` reads the pad itself too, `Effect_radial_check_gate` and `Shl_test_player_effect_end` the player's copy | the player | stops while the pad moves the player: record active, normal mode, and none of the flags "no input", "scripted input" and "held still" (`pc_skip_player_plays`) |
+| Main states 4 and up: START pages, support screen, card screens, map, game over, debug menu | new presses | ends there ("stopped at a menu") |
+| `0x9F`: `Moji_cmd_9F_wait_button` | any face button **held** | goes on: Cross and Triangle are held |
+| Printing speed and voice cut (`Moji_run_windows`) | nothing; Triangle held shortens | goes on |
+| Cursors of the lists above (`Moji_draw_96_`, `AD_`, `B7_`, `D7_`, `DD_`...) | nothing by themselves: their window stands at one of the commands above | stops there |
+| `St04_step_held_player_message_music` | a button held, or the voice's end | goes on |
+| `St15_step_timed_epilogue_transitions` | Start, or 1,500 passes | goes on, by time |
+| `Scene_check_skip_request` | nothing: optional | goes on; the scene's own skip uses it |
+| `Camera_step_behind_player` (SELECT: the camera's distance), soft reset (Start and SELECT) | nothing | goes on; neither button reaches the game |
+| `Game_play_state` (Start, SELECT) | asked only while no scene runs | not reached |
+| Title task, its demo and intro (`Title_*`) | Start or Cross | not reached: modes `0x47` and `0x0A` are left out |
+| Controller 2, debug tools, `St0d_animation_preview_step` | debug input | not reached |
+
+The other waiting commands wait for time or for the game: `0x84`, `0x87`, `0x8B`, `0x9D`, `0xA4` (passes), `0x8D` (another window), `0x8F` (disc), `0x93`,
+`0xA5`, `0xA8` (camera and draw handlers), `0xB2`, `0xB3`, `0xB4` (gauges). The scene timeline and the camera script (`Scene_step_script_record`,
+`Camera_step_scene_script`) read frame counts only. If something is still missing here, a skip gives up after 60 seconds of game time without progress and
+says so in the log.
+
 ## Recommendation
 
 **Skip C, text T1, the prompt as above; build order: the scene census and the two comparisons first** (they decide how
@@ -339,8 +377,11 @@ by the merge `mml1-1.0` -> `mml1-2.0`; it does not apply to a 2.0 hook, even tho
 - **The overlay's place in the renderer's frame:** the prompt must be drawn after the game's picture and, with an
   upscaler on, after the upscale, at display resolution. The renderer study (3/4) has to offer that layer; the timer
   and the save study's messages use the same one.
-- **Unpaced speed:** how many passes a second B reaches, and whether the rasteriser can be skipped while unseen (only if
-  the game never reads the picture back). Measured when B is built.
+- **Unpaced speed (measured, m7-skipcore20a):** B runs about 580 to 840 passes a second in a window, 19 to 28 times the
+  game's 30: the 99 s opening takes 5.1 s, a 67 s scene 2.4 s. The frame buffers are not drawn meanwhile (the opening
+  took 18 s when they were). That is safe: the game never reads the picture back into memory, and its only VRAM copies
+  (`SetDrawMove`, 25 calls in five overlays) scroll texture strips in place. The scenes compared and their times come
+  from `tools/pc/skip_compare.py`.
 - **The census:** which of the 73 overlay scene modes have a native skip path (27 found, 34 behind step dispatchers,
   12 none found) is completed by the first implementation task.
 

@@ -24,9 +24,11 @@ renderer's own is (`renderer_opt.c`):
 | `--trace-passes` | one line a pass with a hash of the game's RAM (the twin test below) |
 
 Everything reads the choice through **one function**, `pc_render_scale_option()` in
-`src/pc/features/render_scale.c`. When the row is live its one line `return chosen;` becomes
-`return pc_option("graphics.resolution")`, and the row's apply function calls `pc_render_scale_set(N)`. The change is
-made at the next frame edge (`pc_render_scale_frame`, first thing in the frontend's vblank).
+`src/pc/features/render_scale.c`. The option table's row `graphics.resolution` is not live in mml1-2.0 yet: it reads as
+`original`, scale 1, and its other value, `display`, has no scale of its own so far. When it is live that function answers
+with the row's scale unless `--scale` gave one, and the row's change calls `pc_render_scale_set(N)`;
+`tests/test_sink_wiring.py` (`test_the_resolution_row_and_the_scale`) fails on that day. The change is made at the next
+frame edge (`pc_render_scale_frame`, first thing in the frontend's vblank).
 
 What the player is told, one line each on stderr: `pc_game: scale N` (N above 1, or a change);
 `pc_game: scale N does not fit this graphics device; using scale M`; with `--renderer shadow` that the scale then sets
@@ -47,7 +49,7 @@ scale, word for word what scale 1 has; the scaled image is a second view that on
 | Films | none exist in this game ([renderer-plan.md](renderer-plan.md), "The sink switch": no call of the MDEC library; the opening is drawn in real time) | read |
 | The 24-bit display mode | the original size from VRAM words (`frontend.c`: an area with `depth24` is never handed over as the renderer's picture) | read; no moment of the replays uses the mode |
 | Backgrounds the game copies inside VRAM (save screen, menus: GP0 80h) | the copy works in words; each written word fills its block of the scaled image (enlarged pixels, as at scale 1) | renderer-scale.md's tests; `pc_scaleplay change` (copies in the random frames) |
-| The frame list (m7-framelist20a) | not in this base (the branch starts at `smooth-base`); it keeps commands, not pixels, so the scale does not reach it | read |
+| The frame list (m7-framelist20a) | not in this base; it keeps commands, not pixels, so the scale does not reach it | read |
 | The game's own VRAM reads (GP0 C0h) | words | renderer-scale.md's tests; `scale_play.py` (RAM equal on every pass) |
 | The software GPU as state keeper (`gpu_select_vram`, GPUSTAT, the display area) | words; the overlay's font, the capture tools (`gpucap.c`, `flickcap.c`) and the frontend read through it | `pc_scaleplay` (every case compares `gpu_select_vram`) |
 | The fall back when Vulkan fails in play | the software GPU gets the VRAM words and draws on; the scale is 1 from then on and the window shows the original size | `pc_scaleplay alloc` (each failure that ends there), `pc_gpuselect fallback` |
@@ -58,7 +60,11 @@ scale, word for word what scale 1 has; the scaled image is a second view that on
 1. The renderer and the presenter share **one device**: the presenter (`present.c`) opens it for the window, and at
    the first picture the renderer moves onto it (`gpu_vk_move`: VRAM read as words, its objects made again on the new
    device, the words written back). When the presenter closes or is lost the renderer moves back to a device of its
-   own first. A renderer that cannot be moved has failed, and the switch falls back by its own rule.
+   own first. A renderer that cannot be moved has failed, and the switch falls back by its own rule. A renderer that **has
+   failed** leaves too: its objects stay on the presenter's device until then, and the switch may notice the failure only
+   after the presenter has closed. So `vkpresent_close` asks who has objects on its device (`gpu_vk_borrows`), not whether
+   the renderer is well (`gpu_vk_on`). It is the one place that closes a presenter's device: a restart, other picture
+   settings, the end of the window and a presenter given up all come through it.
 2. `vkpresent_draw_vram` draws the display area of the renderer's image into the presenter's picture with
    `present_vram.frag` (the 5-bit channels widened as `pc_display_rgb` does, the area wrapping at the VRAM's edges), and
    waits for it: the renderer may draw on at once. No pixel passes through memory.
@@ -68,6 +74,12 @@ scale, word for word what scale 1 has; the scaled image is a second view that on
 4. The overlay (play timer, the options and prompts to come) is drawn by the presenter itself in the window's own
    pixels, after the picture's filter: it is as sharp at every scale as it was (`overlay.frag`, the items rasterised by
    the same `pc_overlay_item_draw` the SDL presenter uses).
+
+**The images' layouts** are tracked at each use (`prepare_images` in `gpu_vk.c`, from the V14 speed work). `gpu_vk_picture`
+draws what still waits and leaves the image in the layout a shader samples, which the presenter's descriptor names; the
+renderer's next use takes it back from there. `objects_drop` forgets the layouts with the images, so after a change of
+scale, a move or a lost device every new image starts undefined. `make pc-vk-scaleplay-layer` runs the changes, the move and
+the loss under the Khronos validation layer: a software driver shows none of these faults in a pixel.
 
 **The one place for picture filters** is `picture_filters()` in `present.c`: the scaled picture comes in (`pic`, w N x
 h N), the picture for the window goes out, between step 2 and step 3. "Smooth edges" and FSR 1 on this presenter go
@@ -106,10 +118,12 @@ allocation at every allocation of a short play in turn.
 ## Tests
 
 - `make pc-vk-scaleplay-test [VK_SWDRIVER=1]` (`tests/test_pc_scaleplay.py`, `tests/pc_scaleplay.c`): synthetic frames
-  through the switch, the game's window code and the presenter on SDL's offscreen driver; thirteen planted faults, each
+  through the switch, the game's window code and the presenter on SDL's offscreen driver; eighteen planted faults, each
   failing its case. Where a case asks whether a change of scale or a move to another device kept VRAM it reads the
   Vulkan GPU's own VRAM (`gpu_vk_read_vram`): the switch's copy (`gpu_select_vram`) is renewed only after a command,
   and neither is one.
+  The `order` cases (`tests/pc_scaleplay.c`, `case_order`) fail a submit and then close, restart, resize and fall back in
+  every order named in the test and in random ones; the test keeps its own list of open devices and the images on each.
 - `make pc-vk-scaleplay [VK_SWDRIVER=1] [SCALE_PLAY_ARGS=...]` (`tools/pc/scale_play.py`, needs the disc): the
   moments of `tools/pc/vk_shadow.py` at scale 1, 2 and 4, with changes of scale at random vblanks, with random input,
   and in a window; a second set of moments (`config/pc_scale_play_moments.yaml` with `--press-file
@@ -117,14 +131,18 @@ allocation at every allocation of a short play in turn.
   screen, a change of stage, the first fight, the game over, the attract scene, the title again) runs the same
   parts. Its definition: with the same input, a run on the Vulkan renderer at any scale, with or without
   changes of scale, gives on every pass the same game RAM as the original renderer, the same RAM hash chain and the
-  same sound. No exception.
+  same sound. No exception. A third set (`config/pc_scale_play_screens.yaml` with `--press-file
+  config/pc_scale_play_screens.press`) holds the map, the options page and the save screen.
+- `tests/test_scale_play.py` plants one fault in each thing `scale_play.py` judges: a bit of one pass's RAM hash, a page of
+  one checkpoint, a sound of the same length, a fall back, another scale, a missing picture, a picture of another size.
+- `make pc-vk-scaleplay-layer [VK_SWDRIVER=1]`: above, with five planted faults the layer must name.
 
 ## Limits, on record
 
 - FSR 1 runs on either presenter. Vulkan keeps the usual Filter when either input dimension already fills the picture area.
 - The frontend still converts the display area to RGB from VRAM words every vblank (the picture any other presenter
   shows, and `pc_video_last`): a readback of 1024 x 512 words a frame that the direct path does not need. Removing it
-  is speed work (m7-vkspeed20a).
+  is speed work still to do (m7-vkspeed20a cut the recording's costs, not this one).
 - A change of scale costs a full VRAM read and write and new images: tens of milliseconds, one frame late at most.
 - The overlay's blend inside the window is the graphics device's 8-bit blend, as with SDL's GPU renderers; against
   SDL's software drawing, which does the game's own sum on the 5-bit values and cuts off the half of an odd sum, a

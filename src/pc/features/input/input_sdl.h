@@ -23,6 +23,8 @@ void pc_input_handle_event(const SDL_Event *event);
 u16 pc_input_mouse_mask(void);
 /* SDL button 1..32, wheel up/down 33/34, or zero. */
 int pc_input_mouse_source(u32 bit);
+/* Those of them that a mouse button bound to OK holds too. */
+u16 pc_input_mouse_ok_mask(void);
 /* A key or a gamepad button bound to OK went down. Without the focus it is no press. */
 void pc_input_ok_press(void);
 /* After each vblank's pad refresh: the wheel's holds run on, and a trigger bound to OK is looked at (it has no button event). */

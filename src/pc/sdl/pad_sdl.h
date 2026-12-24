@@ -34,6 +34,8 @@ void pc_pad_sdl_set_admit_filter(PcPadSdlAdmit admit, void *user);
  * Escape and F11 belong to the window. Invalid values return -1 and leave the mapping alone.
  * bit is a PC_PAD_ bit, or PC_INPUT_OK_BIT (../features/input/input.h), which follows CROSS until it is bound. */
 int pc_pad_sdl_bind(int gamepad, u32 bit, const char *name);
+/* Bind an automatically moved key so Left and Right keep strafing. */
+int pc_pad_sdl_moved_key(u32 bit, const char *name);
 /* Gives the button its default sources back; OK follows CROSS again. 0, or -1 for a bad bit. */
 int pc_pad_sdl_bind_default(int gamepad, u32 bit);
 
@@ -67,6 +69,8 @@ void pc_pad_sdl_scheme(int modern);
 void pc_pad_sdl_side_buttons(int shoulders);
 /* 1 while a key (gamepad 0) or a gamepad button (1) bound to OK is held. */
 int pc_pad_sdl_ok(int gamepad);
+/* pc_input_ok_bits (../features/input/input.h). */
+u16 pc_pad_sdl_ok_bits(void);
 /* 1 while OK is bound to a gamepad's trigger and one is held; a button's presses come from its events instead. */
 int pc_pad_sdl_ok_trigger(void);
 /* The right stick of the open gamepad that pushes it furthest, SDL's axes (-32768..32767, down and right positive); 0, 0 without one. */
