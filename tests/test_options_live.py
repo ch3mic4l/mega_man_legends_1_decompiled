@@ -139,10 +139,11 @@ def test_button_pictures_with_a_gamepad(game, tmp_path):
 @pytest.mark.parametrize("scheme", ["1.0", "2.0"])
 def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
     """Holding the prompt's button skips in both schemes. Only 2.0 turns and fires with the mouse, and Options takes the mouse from play: a button
-    still held as it closes fires nothing. The click is OK there, so it is made on the last row, which changes nothing."""
+    still held as it closes fires nothing. The click is OK there, so it is made on the last row: it opens the Key bindings page, which changes nothing
+    by being opened, and Triangle's key closes that page, then Options."""
     two = scheme == "2.0"
     pick = "Down Down Z ?options .30 2 .20 Right .8 S ?title .20 =set W W " if two else ""
-    menu = ("menu~Return .20 W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
+    menu = ("menu~Return .20 W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E .10 =page2 E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
             "*pad .20 =n0 *stick:0,-20000 .10 =n1 *stick:0,0 .10") if two else ""
     run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .60 Return .30 =prompt *down .200 =held *up .10 "
                   f"free~{'Space' if two else 'Z'} play~{'Space' if two else 'Z'} .100 =l0 *look:100,0 .3 =l1 *down .4 =shot *up .20 {menu}", "--option", "game.skip_cutscenes=on"))
@@ -153,6 +154,7 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
         assert saved(tmp_path)["controls.scheme"] == "2.0"
         assert m["general"]["owner"] == m["page"]["owner"] == m["clicked"]["owner"] == m["inmenu"]["owner"] == "2" and m["closed"]["owner"] == "0"
         assert m["closed"]["fire"] == "00" and m["again"]["fire"] != "00" and m["n0"]["pitch"] != m["n1"]["pitch"]
+        assert (m["clicked"]["sub"], m["page2"]["sub"], m["page2"]["page"], m["page2"]["row"]) == ("1", "0", "1", "8"), (m["clicked"], m["page2"])
 
 
 if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints what it saw, to write a new one

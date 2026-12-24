@@ -81,8 +81,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(opacity), .fallback = 9, .off = 9, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
         CHOICE(pictures), .built = 1},
-    [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings", .help = "",
-        .kind = PC_OPTION_ACTION, .built = PC_OPTION_LATER},
+    [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings",
+        .help = "Change the keys, mouse buttons and controller buttons.",
+        .kind = PC_OPTION_ACTION, .built = 1},
 
     [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "",
         CHOICE(displays), .setting = "[game] fullscreen", .built = 1},

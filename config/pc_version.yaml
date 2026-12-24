@@ -36,6 +36,8 @@ features:
     text: Sharp or smooth enlarging can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: controls.scheme
     text: Choose original controls or use 2.0 for mouse and right stick aim. You can assign mouse buttons and the wheel in the settings file.
+  - option: controls.bindings
+    text: Change keys, mouse buttons and controller buttons inside the game. Open Key bindings on the Controls page of the Options screen.
   - option: controls.mouse_sensitivity
     text: Adjust mouse speed in 2.0.
   - option: controls.stick_sensitivity

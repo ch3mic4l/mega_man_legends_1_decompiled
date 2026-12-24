@@ -49,7 +49,7 @@ ROWS = {
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.smooth_edges",)        # in the build, and usable once the Renderer row is
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", *HIGH, "graphics.upscaler", "graphics.fix_flicker", "graphics.steady_models",
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", *HIGH, "graphics.upscaler", "graphics.fix_flicker", "graphics.steady_models",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 

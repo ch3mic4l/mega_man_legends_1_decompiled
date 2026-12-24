@@ -94,6 +94,17 @@ static void pad_picture(Glyph *g, GlyphLayout layout, int source) {
     else number(g, 'P', source);
 }
 
+GlyphLayout pc_glyph_pad_layout(void) {
+    GlyphLayout layout = pc_glyph_layout();
+    SDL_GamepadType type;
+
+    if (layout == GLYPH_AUTO) {
+        pc_pad_sdl_device(&type);
+        layout = pc_pad_sdl_gamepad_count() != 0 ? automatic(type) : GLYPH_SHAPES;
+    }
+    return layout == GLYPH_YBAX || layout == GLYPH_XABY ? layout : GLYPH_SHAPES;
+}
+
 /* Headless replays have no SDL events. A real device always takes precedence. */
 static int script_pad;
 

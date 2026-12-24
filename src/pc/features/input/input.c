@@ -136,6 +136,7 @@ static s32 take_units(float *carry, float units) {
 }
 
 static bool cross_mouse_down(void);
+static bool source_down(int source);
 
 void pc_input_pass(void) {
     u32 want = focused ? wanted() : 0;    /* without the focus every action is neutral */
@@ -186,6 +187,12 @@ int pc_input_ok_held(void) {
 
 int pc_input_ok_pressed(void) {
     return ok_pressed;
+}
+
+int pc_input_ok_alone(void) {
+    bool as_cross = modern && screen != PC_INPUT_PLAY; /* as in pc_input_mouse_mask */
+
+    return pc_pad_sdl_ok_alone() || (focused && ok_bound && !as_cross && source_down(ok_source));
 }
 
 u16 pc_input_ok_bits(void) {

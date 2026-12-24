@@ -285,7 +285,13 @@ In control scheme 2.0 the mouse OK button (left by default) presses Cross in
 menus, questions and dialogue that takes control. During radio messages you can still move, shoot and hold lock-on.
 Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
 
-The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file. Its other cells show
+You can change all of this inside the game: on the Options screen (title or START menu) turn to Controls with R2 and open
+`Key bindings`. Move to a cell, press Cross and then the new key, mouse button or controller button; Square clears the cell,
+Select gives it its default back, `Reset all` does that for every row, and Triangle or `Back` returns. The game asks before it
+swaps an input that another button has, and each change is written to the settings file at once. Cross, Triangle, Up, Down,
+Start and R2 always keep a key or mouse button, so the menus and this page stay within reach without a controller.
+
+The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file or on that page. Its other cells show
 the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.
 
 | PS1 button / config key | Keyboard | SDL gamepad |
@@ -306,7 +312,9 @@ section an input belongs to one button. If two lines name the same one, the butt
 bindings gets its default back, and the program says so. If a line names another button's default, the two are swapped:
 with `cross=X`, Circle is on Z (the launcher shows it too). A button without a default (`l3`, `r3`)
 has none to give: `l3=Q` is refused, and the program says so. Only `ok` may share: with `cross`, and in `[mouse]` with any button.
-`cross`, `triangle`, `up` and `down` always keep a key or mouse button of their own, so that the menus can be used without a gamepad.
+`cross`, `triangle`, `up`, `down`, `start` and `r2` always keep a key or mouse button of their own, so that the menus and the Key
+bindings page can be reached without a gamepad: a line that leaves one of them with none gets the default key back, and the program
+says so (for `r2` the right click it has together with `l2` under control scheme 2.0 does not count).
 Left-stick directions remain active alongside configured digital D-pad
 bindings. The bindings change host input only; the game's controls and menus are unchanged.
 

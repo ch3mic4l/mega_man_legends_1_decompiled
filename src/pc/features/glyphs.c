@@ -119,6 +119,12 @@ GlyphLayout pc_glyph_layout(void) {
     return option;
 }
 
+int pc_glyph_original(int i, u16 words[12][3]) {
+    if (!page || i < 0 || i >= 8) return 0;
+    memcpy(words, originals[i], sizeof(originals[i]));
+    return 1;
+}
+
 void pc_glyph_refresh(void) {
     Glyph current[8];
     int i;

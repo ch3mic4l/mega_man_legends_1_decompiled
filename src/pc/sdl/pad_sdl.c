@@ -528,6 +528,10 @@ int pc_pad_sdl_ok(int gamepad) {
     return ((gamepad ? gamepads_mask() : keyboard_mask()) & ok_bit[gamepad != 0]) != 0;
 }
 
+int pc_pad_sdl_ok_alone(void) {
+    return ((keyboard_mask() | gamepads_mask()) & PC_INPUT_OK_BIT) != 0;
+}
+
 int pc_pad_sdl_ok_trigger(void) {
     int source = ok_button();
 

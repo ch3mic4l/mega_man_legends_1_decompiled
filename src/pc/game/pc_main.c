@@ -323,6 +323,11 @@ static int skip_ok_held(void) {
     return skip_window ? pc_input_ok_held() : (pc_pad_mask() & PC_PAD_CROSS) != 0; /* no window, no focus: the pad script's CROSS */
 }
 
+/* The Options pages' OK of its own (options_screen.h). No window: the pad script has no such input. */
+static int options_ok(void) {
+    return skip_window && pc_input_ok_alone();
+}
+
 static u16 skip_ok_bits(void) {
     return skip_window ? pc_input_ok_bits() : pc_pad_mask() & PC_PAD_CROSS;
 }
@@ -1951,6 +1956,7 @@ int main(int argc, char **argv) {
     }
     if (options_pages) {
         pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
+        pc_options_screen_ok(options_ok);
         atexit(pc_options_screen_close);
     }
     skip_window = fe_opts.window;

@@ -25,6 +25,8 @@ static struct {
     int page, cursor;
     int repeat; /* passes the direction has been held */
     void (*changed)(PcOptionId id);
+    const PcOptionsSubPage *sub[PC_OPT_COUNT];
+    const PcOptionsSubPage *up; /* the row's own page that is open, or NULL */
 } menu;
 
 /* --- the rows of a page --- */
@@ -44,7 +46,17 @@ static int row_count(int page) {
 }
 
 void pc_options_menu_open(void) {
+    if (menu.up != NULL) menu.up->close();
+    menu.up = NULL;
     menu.page = menu.cursor = menu.repeat = 0;
+}
+
+void pc_options_menu_sub_page(PcOptionId row, const PcOptionsSubPage *page) {
+    menu.sub[row] = page;
+}
+
+int pc_options_menu_sub(void) {
+    return menu.up != NULL;
 }
 
 int pc_options_menu_page(void) {
@@ -100,6 +112,13 @@ PcOptionsCue pc_options_menu_pass(u16 held, u16 pressed) {
     const PcOptionRow *row;
     int value;
 
+    if (menu.up != NULL) {
+        int stay = 1;
+        PcOptionsCue cue = menu.up->pass(held, pressed, &stay);
+
+        if (!stay) menu.up = NULL;
+        return cue;
+    }
     if (turn == PC_PAD_L2 || turn == PC_PAD_R2) {
         menu.page = (menu.page + (turn == PC_PAD_R2 ? 1 : PC_OPTIONS_PAGES - 1)) % PC_OPTIONS_PAGES;
         menu.cursor = menu.repeat = 0;
@@ -114,6 +133,13 @@ PcOptionsCue pc_options_menu_pass(u16 held, u16 pressed) {
     value = pc_option_stored(id);
     if (way & PC_PAD_LEFT) return set(id, value - 1); /* the table refuses a value past either end */
     if (way & PC_PAD_RIGHT) return set(id, value + 1);
+    if ((pressed & PC_PAD_CROSS) && row->kind == PC_OPTION_ACTION) {
+        if (menu.sub[id] == NULL || pc_option_reason(id) != NULL) return PC_OPTIONS_CUE_NONE;
+        menu.up = menu.sub[id];
+        menu.repeat = 0;
+        menu.up->open();
+        return PC_OPTIONS_CUE_CHANGE;
+    }
     if (pressed & PC_PAD_CROSS) return set(id, value < row->high ? value + 1 : row->low);
     return PC_OPTIONS_CUE_NONE;
 }
@@ -261,6 +287,10 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
         draw_place(o, &layout->heading, icons);
         return;
     }
+    if (menu.up != NULL) {
+        menu.up->draw(o, layout, icons);
+        return;
+    }
     window(o, &layout->heading);
     window(o, list);
     window(o, &layout->help);
@@ -295,4 +325,30 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
         pc_crosshair_mark(o, at(x, y, 48, 24));
     }
     draw_help(o, &hint, help);
+}
+
+/* --- for a row's own page --- */
+
+float pc_options_draw_width(const PcOverlay *o, const char *s) {
+    return width(o, s);
+}
+
+void pc_options_draw_text(PcOverlay *o, float x, float y, PcOverlayColor color, const char *s) {
+    text(o, x, y, color, s);
+}
+
+void pc_options_draw_picture(PcOverlay *o, float x, float y, PcOverlayColor color, const PcOverlayPicture *p) {
+    picture(o, x, y, color, p);
+}
+
+void pc_options_draw_window(PcOverlay *o, const PcOptionsWindow *w) {
+    window(o, w);
+}
+
+void pc_options_draw_help(PcOverlay *o, const PcOptionsWindow *w, const char *help) {
+    draw_help(o, w, help);
+}
+
+u16 pc_options_menu_direction(u16 held, u16 pressed) {
+    return direction(held, pressed);
 }

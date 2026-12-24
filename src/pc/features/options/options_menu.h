@@ -32,13 +32,42 @@ typedef struct {
     PcOptionsWindow heading, list, help;
 } PcOptionsLayout;
 
-/* 12x12 pictures of the font page that are no letters. `shapes` is the four face buttons in one picture, 48x12. */
+/* 12x12 pictures of the font page that are no letters. `shapes` is the four face buttons in one picture, 48x12, as the font page has them
+ * now; `own` is each of them alone (Triangle, Circle, Cross, Square) as the game itself draws them, whatever the option "Button pictures"
+ * shows in their place. */
 typedef struct {
     PcOverlayPicture cursor, l2, r2, shapes;
+    PcOverlayPicture own[4];
 } PcOptionsIcons;
 NATIVE_ONLY(PcOptionsIcons);
 
 /* Adds the page to the list: on the game's page only its name and place among the pages, else all three windows. */
 void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons);
+
+/* --- a page of a row's own (bindings_page.h) --- */
+
+/* An action row's page. Cross on the row opens it; from then on it has every pass and the whole picture, until its `pass` says it has
+ * closed (the cursor is then on the row again) or the screen closes under it. */
+typedef struct {
+    void (*open)(void);
+    /* As pc_options_menu_pass, for every button. *stay = 0: the page has closed itself. */
+    PcOptionsCue (*pass)(u16 held, u16 pressed, int *stay);
+    void (*draw)(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons);
+    /* The screen closes, or the program ends, with the page up. */
+    void (*close)(void);
+} PcOptionsSubPage;
+void pc_options_menu_sub_page(PcOptionId row, const PcOptionsSubPage *page);
+/* 1 while a row's own page is up: no button is the game's then, and L2 and R2 turn no page. */
+int pc_options_menu_sub(void);
+
+/* What such a page draws and moves with, the same as the pages here: x and y are the game's pixels from the picture's top left. */
+float pc_options_draw_width(const PcOverlay *o, const char *text);
+void pc_options_draw_text(PcOverlay *o, float x, float y, PcOverlayColor color, const char *text);
+void pc_options_draw_picture(PcOverlay *o, float x, float y, PcOverlayColor color, const PcOverlayPicture *picture);
+void pc_options_draw_window(PcOverlay *o, const PcOptionsWindow *window);
+/* The text over the window's lines, broken at blanks. */
+void pc_options_draw_help(PcOverlay *o, const PcOptionsWindow *window, const char *help);
+/* The direction (PC_PAD_UP ...) that counts in this pass, or 0: a press, and a held one's repeats as the game's lists have them. */
+u16 pc_options_menu_direction(u16 held, u16 pressed);
 
 #endif /* PC_OPTIONS_MENU_H */

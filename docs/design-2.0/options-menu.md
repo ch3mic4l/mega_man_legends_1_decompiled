@@ -120,8 +120,9 @@ The launcher's Controls page is on the same model (`src/pc/features/options/bind
 and settings lines, without the question before a swap. A change in either place writes the lines of the cells it changes and no other,
 unless the file would then give something else than is shown.
 
-The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The row
-`Key bindings` stays `Not included in this build` until the page is there.
+The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The page
+is built (m7-bindpage20a: `bindings_page.c`; `docs/pc-options-pages.md`, "Key bindings", says where it differs from this list and why),
+and the row `Key bindings` is live.
 
 - **Rows:** `pc_bindings_rows()`, 17 today: the sixteen buttons of the input layer's table in its order, then `OK`. Text:
   `pc_bindings_label`. Then two lines of the page's own, `Reset all` and `Back`. 19 lines do not fit one window: show 8 and
@@ -133,7 +134,9 @@ The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is
 - **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,
   Select `pc_bindings_reset`, Triangle leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`; call the save after each
   change too, for Escape still closes the game except while a press is waited for (it writes only when something changed). Call
-  `pc_bindings_pass` once a pass.
+  `pc_bindings_pass` once a pass. OK here is also an input bound to OK alone, which no pad mask holds: the screen hands its press to the
+  page as Cross's (`pc_options_screen_ok`; `docs/pc-options-pages.md`, "OK"), on the other new pages too. The page has no Back or Cancel
+  binding of its own: Triangle is the only way back besides the line `Back`, and the model never lets Triangle lose its last key.
 
 | State (`pc_bindings_pass`) | Shown in the help line | What the page does |
 |---|---|---|
@@ -153,7 +156,7 @@ The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is
 | `This key cannot be used.`, `This button cannot be used.` | it has no name the settings file could keep |
 | `No controller is connected.` | the Controller column without one |
 | `Used by L1, which has no other. Change L1 first.` | a swap would leave the other row with nothing |
-| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up and Down | the change would leave menus without a confirm, a way back or a way to the other lines. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too |
+| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up, Down, Start and R2 | the change would leave menus without a confirm, a way back or a way to the other lines, or (Start, m7-bindpage20a) the game without a way past the title picture and into the START menu, where this page is, or (R2, m7-bindpage20afix3) the Options screen without a way to its Controls page, where this page is. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too; nor, for R2, the right click it has together with L2 under control scheme 2.0 |
 
 **Rules the page can rely on:** a change acts at once; what is held at that moment, the new input included, reaches nobody before it is let go and
 pressed again (the wheel: until it has rested for a quarter of a second). An input is in one row of its column; only OK may share, with Cross, and on the mouse with any button (the left button is OK in

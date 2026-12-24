@@ -1036,7 +1036,7 @@ at every change. Its rules are in `bindings.h`; the page that will draw it is in
 - **The gate** (`pc_input_gate_event`, `pc_input_gate_pad`) sits in front of `pad_sdl.c`'s keys, mouse and polled gamepads. While a press is captured nothing passes. At its
   end, and at every change, all that is held counts as let go until it really is (`pc_bind_let_go`), the rest of a flick of the wheel included. The pump asks `pc_input_owns_key` first, so a captured Escape or F11 does not act.
 - **A settings file that asks for the impossible:** a bad name, and an input a second row has too, take the default with one `using default` line. A default
-  that another row's saved input took is swapped with that row's default, without a line. Cross, Triangle, Up and Down without a key or mouse button of their own get their default key back.
+  that another row's saved input took is swapped with that row's default, without a line. Cross, Triangle, Up, Down and Start without a key or mouse button of their own get their default key back.
 - **Tests:** `tests/test_pc_bindings.py` drives the real pump with SDL events: after random changes, pressing an input holds what the rows showing it say and nothing else.
 
 ### 2.0 aim
