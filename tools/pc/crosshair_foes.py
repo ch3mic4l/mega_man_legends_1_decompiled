@@ -5,6 +5,9 @@ replay copy steers the mouse at the nearest target the game has registered,
 keeps the player alive and fires; the game launches and ends every shot.
 """
 from concurrent.futures import ThreadPoolExecutor
+import gzip
+import hashlib
+import inspect
 import math
 import os
 from pathlib import Path
@@ -18,6 +21,7 @@ import redux_frame
 import stage_spawns
 
 LOGS = base.BUILD / "foes"
+KEEP = JUDGE = None   # --keep DIR: every log of a run is also kept there; --judge DIR: the kept logs are judged again, no game runs
 
 PROBE = r"""
 #include "actorhelpers.h"
@@ -58,6 +62,13 @@ static void foe_steer_step(const void *cur) {
     const u8 *rec = (const u8 *)cur - (ENV("SLOT") == 1 ? 0xA4 : 0x44);
     int k = foe_shot(rec);
     if (k >= 0) fprintf(stderr, "AIMS %u %d %d %d %d\n", pc_hooks_frames_completed(), k, AT16(rec, 0xBC), AT16(rec, 0xBE), AT16(rec, 0xC0));
+}
+
+/* Every slot the game takes for a new shot or effect of a weapon, told by its own allocator. */
+extern void (*foe_take_observer)(s32);
+static unsigned foe_taken;
+static void foe_take(s32 k) {
+    foe_taken |= 1u << k;
 }
 
 static int fault(const char *name) {
@@ -158,6 +169,11 @@ void foe_watch(void) {
     foe_solid_observer = foe_solid_hit;
     foe_map_observer = foe_map_hit;
     foe_steer_observer = foe_steer_step;
+    foe_take_observer = foe_take;
+    for (int k = 0; k < 16; k++) {
+        if (foe_taken >> k & 1) fprintf(stderr, "TAKEN %u %d %d\n", pass, k, Pool_child_effect_records[268 * k + 2]);
+    }
+    foe_taken = 0;
     /* the recorded routes were played without the option: it comes on where the measuring starts */
     if (pass < begin && pc_aim_on()) pc_aim_set(0);
     if (pass == begin) pc_aim_set(1);
@@ -215,6 +231,19 @@ void foe_watch(void) {
     fprintf(stderr, "VIEW %u", pass);
     for (int i = 0; i < 3; i++) fprintf(stderr, " %d %d %d %d", m->m[i][0], m->m[i][1], m->m[i][2], t[i]);
     fprintf(stderr, " %u %d %d 0\n", pc_gte.ctrl[26] & 65535u, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25]);
+    /* the weapon's charge, which the game lowers by one for a shot */
+    fprintf(stderr, "CHARGE %u %d %d\n", pass, AT16(Player_work, 0x4FA + slot * 8), Weapon_get_slot_max_charge(Player_work, slot));
+    if (pass == begin) {
+        fprintf(stderr, "WEAPON %d\n", slot);
+        fprintf(stderr, "MASKS %u", pass);
+        for (int k = 0; k < 8; k++) fprintf(stderr, " %u", Nearobj_pair_class_masks[k]);
+        fprintf(stderr, "\n");
+    }
+    /* the whole table of the pass as Nearobj_collide_pairs found it, in its order: flags (radius, merge bits, class), id, position, value */
+    fprintf(stderr, "TABLE %u", pass);
+    for (unsigned k = 0; k < sphere_count; k++)
+        fprintf(stderr, " %u,%u,%d,%d,%d,%u", spheres[k].flags, (unsigned)(spheres[k].link >> 24), spheres[k].x, spheres[k].y, spheres[k].z, sphere_values[k]);
+    fprintf(stderr, "\n");
     int busy = 0;
     for (int k = 0; k < 16; k++) {
         const u8 *q = Pool_child_effect_records + 268 * k;
@@ -243,14 +272,6 @@ void foe_watch(void) {
     for (unsigned k = 0; k < sphere_count; k++) {
         unsigned id = spheres[k].link >> 24;
         int joined = (spheres[k].flags & 0x600) != 0;
-        /* the spheres the game itself registered for a flying shot */
-        if (id >= SHOT_ID && id < 0x20 && spheres[k].flags >> 13 == 2) {
-            const NearRec *b = &spheres[k + joined];
-            fprintf(stderr, "SELF %u %u %d %d %d %d %d %d %d %d\n", pass, id, spheres[k].x, spheres[k].y, spheres[k].z, (spheres[k].flags & 0x1FF) * 4,
-                    b->x, b->y, b->z, (b->flags & 0x1FF) * 4);
-            k += joined;
-            continue;
-        }
         if (!foe_row(k)) continue;
         const u8 *rec = Nearobj_lookup_id((s32)id);
         fprintf(stderr, "FOE %u %u %u %d %d %d %d %d %08x %d\n", pass, id, rec != NULL ? (unsigned)(rec[2] << 8 | rec[3]) : 0,
@@ -332,6 +353,10 @@ static s32 observed_move(u8 *rec) {""")
     steer = "SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {\n"
     base.patch(Path("src/main/actor_anim.c"), steer, "void (*foe_steer_observer)(const void *);\n" + steer +
                "    if (foe_steer_observer) foe_steer_observer(cur);\n")
+    take = "u8 *Pool_take_child_effect_slot(void) {\n"
+    base.patch(Path("src/main/pool_alloc.c"), take, "void (*foe_take_observer)(s32);\n" + take)
+    slot = "            u8 *slot = Pool_child_effect_records + slot_index * 0x10C;\n"
+    base.patch(Path("src/main/pool_alloc.c"), slot, slot + "            if (foe_take_observer) foe_take_observer(slot_index);\n")
     base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
     base.patch(targets, "    int hit = 0;\n", "    int hit = 0;\n    if (no_targets) return 0;\n")
     base.patch(targets, "    if (!homes) return 0;", "    if (!homes || no_targets || planted_straight()) return 0;")
@@ -418,6 +443,26 @@ def make_card(place):
     return name
 
 
+def digest(cmd, env, looks):
+    """What a kept log depends on: the game's and the sight's sources, the probe, the builder of the cards and this one run's input."""
+    trees = [subprocess.run(["git", "rev-parse", f"HEAD:{name}"], capture_output=True, text=True, check=True).stdout
+             for name in ("src", "include", "config", "tools/pc/crosshair.py", "tools/pc/stage_spawns.py")]
+    text = [*trees, PROBE, MARK, *map(inspect.getsource, (build, make_card, spawn_args, spawn_candidates, named_table)), repr(cmd), repr(sorted(env.items())), repr(looks)]
+    return hashlib.sha256("\0".join(text).encode()).hexdigest()
+
+
+def kept(name, want):
+    """The kept log of a run, if it is of these sources and this input."""
+    path = JUDGE / f"{name}.log.gz"
+    if not path.exists():
+        raise ValueError(f"no kept log {path.name}")
+    with gzip.open(path, "rt") as rows:
+        head, *lines = rows.read().splitlines()
+    if head != f"KEPT {want}":
+        raise ValueError(f"kept log {path.name} is of other sources or another input")
+    return lines
+
+
 def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, looks=None, pictures=()):
     """One replay: steer from `begin` + 100, fire from `begin` + 160. With `hold` the aim stands from `begin` + `hold` on. `looks`: the log of
     the run whose looks this one repeats."""
@@ -444,6 +489,7 @@ def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, l
     # each run its own default card folder: two runs of one route may not share a card
     env["XDG_DATA_HOME"] = str(LOGS.resolve() / f"data-{name}")
     env.update(SLOT=str(slot), BEGIN=str(begin), ASIDE=str(aside), **({"DRAW": "1"} if draw else {}))
+    moves = None
     if looks is not None:
         moves = [line[5:] for line in looks if line.startswith("LOOK ")]
         if not moves and hold != 1:
@@ -456,12 +502,20 @@ def run(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, l
         env["SEED"] = str(seed)
     if hold:
         env["HOLD"] = str(begin + hold)
-    log = LOGS / f"{name}.log"
-    with log.open("w") as out:
-        proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=1500)
-    lines = log.read_text().splitlines()
-    if proc.returncode:
-        raise ValueError(f"{log.name}: exit {proc.returncode}: {lines[-6:]}")
+    mine = digest(cmd, {k: env[k] for k in ("SLOT", "BEGIN", "ASIDE", "DRAW", "FAULT", "SEED", "HOLD") if k in env}, moves) if KEEP or JUDGE else ""
+    if JUDGE:
+        lines = kept(name, mine)
+    else:
+        log = LOGS / f"{name}.log"
+        with log.open("w") as out:
+            proc = subprocess.run(cmd, stdout=out, stderr=out, env=env, timeout=1500)
+        lines = log.read_text().splitlines()
+        if proc.returncode:
+            raise ValueError(f"{log.name}: exit {proc.returncode}: {lines[-6:]}")
+        if KEEP:
+            with gzip.open(KEEP / f"{name}.log.gz", "wt", compresslevel=4) as out:
+                out.write("\n".join([f"KEPT {mine}", *lines]) + "\n")
+    states(lines, frames + 1)
     return lines
 
 
@@ -475,29 +529,194 @@ def table(lines, tag):
     return rows
 
 
+def one_each(lines, tag, passes):
+    """The one row of `tag` in each of the passes; a pass without it or with two is a broken log."""
+    rows = table(lines, tag)
+    if list(rows) != list(passes) or any(len(row) != 1 for row in rows.values()):
+        raise ValueError(f"{tag}: not one row in each of the {len(passes)} passes")
+    return {t: row[0] for t, row in rows.items()}
+
+
+def keyed(lines, tag):
+    """The rows of `tag` by pass and pool slot, each pair once."""
+    out = {}
+    for t, rows in table(lines, tag).items():
+        for k, *data in rows:
+            if (t, int(k)) in out:
+                raise ValueError(f"two rows {tag} {t} {k}")
+            out[t, int(k)] = data
+    return out
+
+
+def tracks(lines, passes):
+    """Every shot from the pass in which the game took its slot to the last one it lived in: (pass, slot, last pass). The game's allocator
+    names the shots; every SHOT and every SPARK row belongs to exactly one of them. A shot from before the measured passes is left out,
+    by its taking."""
+    live, ends = keyed(lines, "SHOT"), keyed(lines, "SPARK")
+    kind = 128 + int(weapon_of(lines))
+    left, sparks = set(live), set(ends)
+    out, early = [], 0
+    for (t, k), (what,) in sorted(keyed(lines, "TAKEN").items()):
+        if int(what) != kind:
+            continue
+        end = first = max(t, passes[0])
+        if t < passes[0] and (first, k) not in live:
+            continue   # it ended before the measured passes
+        while (end, k) in left:
+            if (live[end, k][0] == "0") != (end == t):
+                raise ValueError(f"shot {t} {k}: a launch row in pass {end}, or none at its launch")
+            left.remove((end, k))
+            end += 1
+        if end == first:
+            raise ValueError(f"shot {t} {k}: the game launched it, the log has no row of it")
+        if (end, k) not in sparks:
+            raise ValueError(f"unfinished shot {t} {k}: last seen {end - 1}, no end in the next pass")
+        sparks.remove((end, k))
+        if t < passes[0]:
+            early += 1
+        elif end - 1 == t:
+            raise ValueError(f"shot {t} {k}: only its launch")
+        else:
+            out.append((t, k, end - 1))
+    if left or sparks:
+        raise ValueError(f"rows of no launch: SHOT {sorted(left)[:3]}, SPARK {sorted(sparks)[:3]}")
+    return out
+
+
+def weapon_of(lines):
+    rows = [line.split()[1] for line in lines if line.startswith("WEAPON ")]
+    if len(rows) != 1:
+        raise ValueError(f"{len(rows)} WEAPON rows")
+    return rows[0]
+
+
+def count_launches(lines, shots, passes):
+    """The launches against the weapon's charge, a halfword of the player's record that the game lowers by one for each shot. Weapon 1's
+    fills up again: in a pass that filled it the shot cannot be seen in it. Weapon 6 throws several for one."""
+    slot = int(weapon_of(lines))
+    charge = {t: tuple(map(int, row)) for t, row in one_each(lines, "CHARGE", passes).items()}
+    if any(value == 0x7FFF for value, _ in charge.values()):
+        raise ValueError("a charge without end counts nothing")
+    fired = {}
+    for t, *_ in shots:
+        fired[t] = fired.get(t, 0) + 1
+    seen = 0
+    for before, t in zip(passes, passes[1:]):
+        used = charge[before][0] - charge[t][0]
+        if slot == 6:
+            wrong = (used > 0) != (t in fired)
+        elif slot == 1 and charge[t][0] in (charge[t][1], charge[t][1] - 1) and used <= 0:
+            continue
+        else:
+            wrong = used != fired.get(t, 0)
+        if wrong:
+            raise ValueError(f"pass {t}: the game's charge went down by {used}, the log has {fired.get(t, 0)} launches")
+        seen += used
+    return seen
+
+
+# ---- the game's walk over its table: Nearobj_collide_pairs and Nearobj_pair_collide (src/main/nearobj_collide.c), from the game's C alone ----
+
+def eighth(n):
+    """C's n / 8: towards zero."""
+    return n // 8 if n >= 0 else -(-n // 8)
+
+
+def word(n):
+    """n as a signed 32-bit word."""
+    return (n + 0x80000000) % 0x100000000 - 0x80000000 if isinstance(n, int) else n   # fractions: only in lenient()
+
+
+def weights(flags):
+    """The weights of the second point: 8 >> merge bits apart; a sphere of its own has the first only."""
+    merge = flags >> 9 & 3
+    return range(0, 9, 8 >> merge) if merge else (0,)
+
+
+def pair_meets(a, a2, b, b2):
+    """One call of Nearobj_pair_collide. a, b: the first rows (flags, id, x, y, z, value) of both walks; a2, b2: the rows after them."""
+    ra, ra2, rb, rb2 = ((row[0] & 0x1FF) * 4 for row in (a, a2, b, b2))
+    for p, q in zip(a[2:5], b[2:5]):
+        if not 0 <= p - q + ra + rb <= 2 * (ra + rb):
+            return False
+    for i in weights(a[0]):
+        for j in weights(b[0]):
+            gap = [eighth(p * (8 - i) + p2 * i - (q * (8 - j) + q2 * j)) for p, p2, q, q2 in zip(a[2:5], a2[2:5], b[2:5], b2[2:5])]
+            reach = eighth(ra * (8 - i) + ra2 * i + rb * (8 - j) + rb2 * j)
+            if word(reach * reach) >= word(sum(d * d for d in gap)):
+                return True
+    return False
+
+
+def marked_by(rows, masks, ident):
+    """The top byte the walk leaves in the mark of the object `ident`: the values of all it met. Every call moves the index of a joined pair on
+    to its second row, also the outer loop's: which rows meet later depends on it."""
+    out, i, n = 0, 0, len(rows)
+    while i < n - 1:
+        j = i + 1
+        while j < n:
+            a, b = rows[i], rows[j]
+            if masks[a[0] >> 13] << (b[0] >> 13) & 0x80 and a[1] != b[1]:
+                ends = i + (a[0] & 0x600 != 0), j + (b[0] & 0x600 != 0)
+                if ends[1] >= n:
+                    raise ValueError("a joined row without its second")
+                last = rows[ends[0]], rows[ends[1]]
+                if ident in (last[0][1], last[1][1]) and pair_meets(a, last[0], b, last[1]):
+                    for mine, other in (last, last[::-1]):
+                        if mine[1] == ident:
+                            out |= other[5] >> 24
+                i, j = ends
+            j += 1
+        i += 1
+    return out
+
+
+def spheres_table(row):
+    """The rows of a TABLE line. A row with other than six fields is refused."""
+    out = [tuple(map(int, field.split(","))) for field in row]
+    if any(len(r) != 6 for r in out) or len(out) > 64:
+        raise ValueError("a broken TABLE row")
+    return out
+
+
+def place_in(launch, later, ident):
+    """Where the shot's rows stand in the table of its launch pass, had it registered there: the order of the table it registered in first."""
+    at = next(n for n, r in enumerate(later) if r[1] == ident)
+    before = {r[1] for r in later[:at]}
+    if any(r[1] == ident for r in launch):
+        raise ValueError(f"object {ident} registered before its launch")
+    place = max((n + 1 for n, r in enumerate(launch) if r[1] in before), default=0)
+    while place < len(launch) and 0x10 <= launch[place][1] < ident:   # another shot, gone since: the pool goes by slot
+        place += 1
+    return place
+
+
+def meets(shot, own):
+    """Do the shot's rows `own` meet anything in the table of its launch pass that ends a shot?"""
+    rows = shot["launch"]
+    return marked_by(rows[:shot["place"]] + own + rows[shot["place"]:], shot["masks"], shot["ident"]) != 0
+
+
 def launches(lines):
     """Every shot the game launched: the mark and view of its launch pass, its real end, and what was there."""
-    marks, walls, views, play = (table(lines, tag) for tag in ("MARK", "WALL", "VIEW", "PLAY"))
+    passes = list(table(lines, "PLAY"))
+    if not passes or passes != list(range(passes[0], int([x for x in lines if x.startswith("STATE ")][-1].split()[1]) + 1)):
+        raise ValueError("the measured passes have a gap")
+    marks, walls, views, play, tables = ({t: [row] for t, row in one_each(lines, tag, passes).items()} for tag in ("MARK", "WALL", "VIEW", "PLAY", "TABLE"))
     foes, sparks = table(lines, "FOE"), table(lines, "SPARK")
-    live = {}
-    for t, rows in table(lines, "SHOT").items():
-        for row in rows:
-            k, *data = map(int, row)
-            live[t, k] = data
-    paths, looks, selfs = table(lines, "PATH"), table(lines, "LOOK"), table(lines, "SELF")
+    live = {key: list(map(int, data)) for key, data in keyed(lines, "SHOT").items()}
+    flown = tracks(lines, passes)
+    count_launches(lines, flown, passes)
+    masks = list(map(int, one_each(lines, "MASKS", passes[:1])[passes[0]]))
+    if len(masks) != 8:
+        raise ValueError("MASKS: not eight")
+    paths, looks = table(lines, "PATH"), table(lines, "LOOK")
     ways, aims = ({(t, int(r[0])): tuple(map(int, r[1:])) for t, rows in table(lines, tag).items() for r in rows} for tag in ("WAY", "AIMS"))
     solids, maps = ({(t, int(r[0])): r for t, rows in table(lines, tag).items() for r in rows} for tag in ("SOLIDHIT", "MAPHIT"))
     out = []
-    for (t, k), data in sorted(live.items()):
-        if data[0] != 0:
-            continue
+    for t, k, end in flown:
         if t in looks:
             raise ValueError(f"the look moved in the launch pass {t}")
-        end = t
-        while (end + 1, k) in live and live[end + 1, k][0] != 0:
-            end += 1
-        if end == t or (end + 1, k) in live:
-            raise ValueError(f"unfinished shot {t} {k}: last seen {end}")
         _, x, y, z, struck, solid, sub, ident = live[end, k]
         view = list(map(int, views[t][0]))
         truth = base.project(view, (x, y, z))
@@ -528,8 +747,16 @@ def launches(lines):
         left = [left[0][:3]]
         spark = math.dist(mark, base.project(view, left[0])) if mark else None
         flight = [tuple(live[u, k][1:4]) for u in range(t, end + 1)]
-        balls = [[tuple(map(int, r[1:])) for r in selfs.get(u, []) if int(r[0]) == ident] for u in range(t, end + 1)]
-        out.append(dict(play=play[t][0][0] == "1", view=view, balls=balls, way=ways.get((t + 1, k)), aims=[aims.get((u, k)) for u in range(t + 1, end)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
+        # the walk as this file has it against the game's own word, in every pass of the flight: it must give the mark the game left
+        full = [spheres_table(tables[u][0]) for u in range(t, end + 1)]
+        own = [[r for r in rows if r[1] == ident] for rows in full]
+        for u, rows in zip(range(t, end + 1), full):
+            if marked_by(rows, masks, ident) != live[u, k][4]:
+                raise ValueError(f"shot {t} {k}, pass {u}: the walk gives {marked_by(rows, masks, ident):#x}, the game {live[u, k][4]:#x}")
+        first = next((n for n, rows in enumerate(own) if rows), None)
+        if first is None:
+            raise ValueError(f"shot {t} {k} registered no sphere")
+        out.append(dict(masks=masks, ident=ident, own=own, launch=full[0], place=place_in(full[0], full[first], ident) if first else 0, play=play[t][0][0] == "1", view=view, way=ways.get((t + 1, k)), aims=[aims.get((u, k)) for u in range(t + 1, end)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
                                                          sorted(f for f in foes.get(t, []) if f[0] == near[1][0])
                                                          for u in range(t, end + 1)) if near else None,
                         flight=flight, sight=[tuple(map(int, at.split(","))) for at in paths[t][0]], near=foes.get(t, []), trace=tuple(map(int, marks[t][0][6:9])), left=left[0] if left else None, spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, on_map=on_map, sub=sub, drift=drift, truth=truth, mark=mark, wall=wall,
@@ -564,43 +791,19 @@ def side(shot, foe):
     return min(segment(p, q) for p, q in zip(shot["flight"], shot["flight"][1:])) - radius, along > 0, off - radius
 
 
-def met(balls, foes):
-    """The game's rule for two walks of spheres (Nearobj_pair_collide), from the rows it registered: a box about the first two, then nine
-    points of each joined pair."""
-    k = 0
-    while k < len(foes):
-        first = tuple(map(int, foes[k][4:7])) + (int(foes[k][2]),)
-        joined = foes[k][8] == "1" and k + 1 < len(foes) and foes[k + 1][0] == foes[k][0]
-        k += 1 + joined
-        last = tuple(map(int, foes[k - 1][4:7])) + (int(foes[k - 1][2]),)
-        for ball in balls:
-            if any(abs(ball[i] - first[i]) > ball[3] + first[3] for i in range(3)):
-                continue
-            for i in range(9):
-                p = [(u * (8 - i) + v * i) / 8 for u, v in zip(ball[:4], ball[4:])]
-                for j in range(9 if joined else 1):
-                    q = [(u * (8 - j) + v * j) / 8 for u, v in zip(first, last)]
-                    if math.dist(p[:3], q[:3]) <= p[3] + q[3]:
-                        return True
-    return False
-
-
-def still(shot, fall):
+def still(shot, fall, ahead=8):
     """Where this shot, as it really flew, first meets a foe where it stood at the launch. A foe that came nearer ended the flight early:
-    the flight is carried on as it went, `fall` faster downwards in each pass. None: the foes of the launch are not on the way."""
-    flight, balls = list(shot["flight"]), list(shot["balls"])
-    for _ in range(8):
-        if len(balls) < 2 or not balls[-1] or not balls[-2]:
+    the flight is carried on as it went for `ahead` steps, `fall` faster downwards in each pass. None: nothing of the launch is on the way."""
+    flight, own = list(shot["flight"]), list(shot["own"])
+    for _ in range(ahead):
+        if len(own) < 2 or not own[-1] or len(own[-2]) != len(own[-1]):
             break
         step = [2 * c - b for b, c in zip(flight[-2], flight[-1])]
-        ahead = [2 * v - u for u, v in zip(balls[-2][0], balls[-1][0])]
         step[1] += fall
-        ahead[1] += fall
-        ahead[5] += fall if len(ahead) == 8 else 0
         flight.append(tuple(step))
-        balls.append([tuple(ahead)])
-    for point, mine in zip(flight, balls):
-        if mine and met(mine, shot["near"]):
+        own.append([(*new[:2], 2 * new[2] - old[2], 2 * new[3] - old[3] + fall, 2 * new[4] - old[4], new[5]) for old, new in zip(own[-2], own[-1])])
+    for point, mine in zip(flight, own):
+        if mine and meets(shot, mine):
             return point
     return None
 
@@ -669,7 +872,7 @@ def steered_end(shot, slot):
     the real flight, with the points the game's record steered to: it must give every point of it."""
     flight, real = shot["flight"][1:], shot["aims"]
     if len(flight) < 2:   # it met the foe where it left the muzzle: no step to turn in
-        if shot["balls"][1] and met(shot["balls"][1], shot["near"]):
+        if shot["own"][1] and meets(shot, shot["own"][1]):
             return shot["end"], 0.0
         raise ValueError(f"shot {shot['t']}: ended at the muzzle, by a foe that was not there at the launch")
     if shot["way"] is None or not any(shot["way"]):
@@ -688,10 +891,12 @@ def steered_end(shot, slot):
         stood = [at for name, at in middles(shot["near"]) if name == names[0]]
         if len(stood) != 1:
             raise ValueError(f"shot {shot['t']}: its foe {names[0]} was not there at the launch")
-    radius = next(b[0][3] for b in shot["balls"][1:] if b)
+    like = next(rows for rows in shot["own"] if rows)   # the shot's own two rows: the point, the point before
+    if len(like) != 2:
+        raise ValueError(f"shot {shot['t']}: {len(like)} rows of a steering shot")
     points = steered(shot, slot, stood, len(flight) + 8)
     for before, point in zip(points[:1] + points, points):
-        if met([(*point, radius, *before, radius)], shot["near"]):
+        if meets(shot, [(*row[:2], *map(round, at), row[5]) for row, at in zip(like, (point, before))]):
             return point, off
     return None, off
 
@@ -707,22 +912,38 @@ def allowed(shot, slot):
     return LIMIT + scatter(shot, slot)
 
 
-def expected(shot, want, slot):
-    """Where the mark belongs: the shot's end; at a foe that moved while the shot flew, where this flight meets the foe as it stood at the
-    launch. None: it walked into the line, at the launch nothing stood there."""
-    if want != "sphere":
-        return contact(shot) if shot["on_map"] and not shot["struck"] and not shot["solid"] else shot["end"]
-    stood = still(shot, FALL.get(slot, 0))
-    if shot["rest"]:
-        if stood != shot["end"]:
-            raise ValueError(f"shot {shot['t']}: a standing foe was met at {shot['end']}, the registered spheres say {stood}")
-        return stood
-    return steered_end(shot, slot)[0] if slot in STEERS else stood
+def outside(view, point):
+    """Is this point out of the picture (or behind the eye)?"""
+    try:
+        x, y = base.project(view, point)
+    except (ValueError, ZeroDivisionError):
+        return True
+    return not (0 <= x < 320 and 0 <= y < 240)
+
+
+def expected(shot, slot):
+    """Where the mark belongs, for any end of the shot: at a foe, where this flight meets the foes as they stood at the launch; else its end.
+    None: its foe walked into the line, at the launch nothing stood there."""
+    if shot["struck"]:
+        if shot["foe"] is None:
+            raise ValueError(f"shot {shot['t']}: struck without a foe")
+        stood = still(shot, FALL.get(slot, 0))
+        if shot["rest"]:
+            if stood != shot["end"]:
+                raise ValueError(f"shot {shot['t']}: a standing foe was met at {shot['end']}, the registered spheres say {stood}")
+            return stood
+        return steered_end(shot, slot)[0] if slot in STEERS else stood
+    end = contact(shot) if shot["on_map"] and not shot["solid"] else shot["end"]
+    if slot in STEERS and len(set(shot["aims"])) > 1:   # it followed a foe that moved, and missed it
+        return steered_end(shot, slot)[0]
+    away = still(shot, 0, ahead=0)   # a foe of the launch that left the line before the shot came
+    return end if away is None else away
 
 
 def judge(lines, want, kinds, least, slot):
-    """The case's shots, all within the limit. The game's records say what ended a shot: a sphere's mark, an object's contact or neither.
-    The mark is measured against `expected`. Returns (shots, worst, worst to the real end at a foe that moved, its number)."""
+    """All shots of a run launched in play, each within the limit; `least` of them of the case's own kind: the game's records say what ended a
+    shot, a sphere's mark, an object's contact or neither. The mark is measured against `expected`. Returns (the case's shots, their
+    worst, worst to the real end at a foe that moved, its number, the other shots, their worst)."""
     every = launches(lines)
     # A scene took the pad from him between the press and the launch (Player_step_input did not run): nobody aims and no mark is drawn.
     shots = [s for s in every if s["play"]]
@@ -733,6 +954,8 @@ def judge(lines, want, kinds, least, slot):
         mine = [s for s in shots if s["struck"] and s["foe"] and int(s["foe"][1]) in kinds]
     elif want == "solid":
         mine = [s for s in shots if not s["struck"] and s["solid"]]
+    elif want == "any":
+        mine = shots
     else:
         mine = []
         for s in shots:
@@ -745,27 +968,30 @@ def judge(lines, want, kinds, least, slot):
                     break
     if len(mine) < least:
         raise ValueError(f"{len(mine)} of {len(shots)} shots are {want}, need {least}")
-    hidden = [s["t"] for s in mine if s["mark"] is None]
-    if hidden:
-        raise ValueError(f"no mark at {hidden}")
-    real, over, moving = [], [], []
-    for s in mine:
-        where = expected(s, want, slot)
-        if want == "sphere" and not s["rest"]:
+    real, rest, over, moving = [], [], [], []
+    for s in shots:
+        own = any(s is m for m in mine)
+        where = expected(s, slot)
+        if own and s["struck"] and not s["rest"] and s["mark"]:
             moving.append(s["error"])
         if where is None:
             if s["mark"] != s["wall"]:
                 over.append((s["t"], "mark at a target that was not on the way"))
             continue
+        if s["mark"] is None:
+            if own and want != "any" or not outside(s["view"], where):
+                over.append((s["t"], "no mark"))
+            continue
         error = math.dist(s["mark"], base.project(s["view"], where))
-        real.append(error)
+        (real if own else rest).append(error)
         if not error <= allowed(s, slot):
-            over.append((s["t"], round(error, 1), "end", s["end"], "expected", tuple(map(round, where)), "sight", s["trace"]))
+            over.append((s["t"], round(error, 1), "end", s["end"], "struck", s["struck"], "solid", s["solid"], "expected", tuple(map(round, where)),
+                         "sight", s["trace"], "wall mark" if s["mark"] == s["wall"] else "target mark"))
     if over:
-        raise ValueError(f"over {LIMIT}: {len(over)} of {len(mine)}: {over}")
+        raise ValueError(f"over {LIMIT}: {len(over)} of {len(shots)}: {over}")
     if not real:
         raise ValueError("no shot measured")
-    return len(mine), max(real), max(moving, default=None), len(moving)
+    return len(mine), max(real), max(moving, default=None), len(moving), len(rest), max(rest, default=0)
 
 
 def states(lines, passes):
@@ -942,12 +1168,15 @@ TWINS = [("ruin-boss", 1), ("19/20", 2), ("29/4", 10), (ENTRY, 1), ("13", 2)]
 FAULTS = [("ruin-boss", 1, "sphere", "straight"), ("19/20", 1, "sphere", "straight"), ("ruin", 2, "beside", "wide"), ("ruin", 10, "beside", "wide"), ("20/0", 1, "behind", "nomap"), ("9/4", 2, "behind", "nomap")]
 
 
-def refused(what, call):
+def refused(what, call, says=""):
     try:
         call()
     except ValueError as exc:
         print("planted", what, "FAIL:", str(exc)[:200])
-        return True
+        if says in str(exc):
+            return True
+        print("planted", what, "was refused for another reason than", repr(says))
+        return False
     print("planted", what, "was NOT refused")
     return False
 
@@ -970,7 +1199,7 @@ def moved_marks(lines, want, kinds, slot):
     for s in launches(lines):
         if want != "sphere" or not s["struck"] or int(s["foe"][1]) not in kinds:
             continue
-        where = expected(s, want, slot)
+        where = expected(s, slot)
         if where is not None:
             x, y = base.project(s["view"], where)
             far[s["t"]] = math.ceil(x + allowed(s, slot) + 1), round(y)
@@ -1003,12 +1232,70 @@ def hide(lines):
     return [" ".join([*x.split()[:2], "0", "0", "0", *x.split()[5:]]) if x.startswith("MARK ") else x for x in lines]
 
 
+def without(lines, *rows):
+    """The log without its rows that start with one of `rows` (tag, pass, slot)."""
+    heads = tuple(row + " " for row in rows)
+    out = [x for x in lines if not x.startswith(heads)]
+    if len(out) == len(lines):
+        raise RuntimeError("no row to delete")
+    return out
+
+
+def track_faults(lines, want, kinds, least, slot):
+    """One shot's rows broken while the others stand: (what, the broken log's verdict, what it must say). The shot is not one the case needs."""
+    count = judge(lines, want, kinds, least, slot)[0]
+    t, k, end = tracks(lines, list(table(lines, "PLAY")))[0]
+    at = next(n for n, x in enumerate(lines) if x.startswith(f"SHOT {t} {k} "))
+    flight = [f"SHOT {u} {k}" for u in range(t, end + 1)]
+    ends = f"SPARK {end + 1} {k}"
+    need = min(least, count - 1)
+    broken = [("a launch row deleted", without(lines, flight[0]), "the log has no row of it"),
+              ("a row in the flight deleted", without(lines, flight[len(flight) // 2]), "unfinished shot"),
+              ("the last row of a flight deleted", without(lines, flight[-1]), "unfinished shot"),
+              ("a row doubled", lines[:at] + [lines[at]] + lines[at:], "two rows SHOT"),
+              ("the taking of a slot deleted", without(lines, f"TAKEN {t} {k}"), "rows of no launch"),
+              ("a flight deleted, its launch stands", without(lines, *flight, ends), "the log has no row of it"),
+              ("a whole shot deleted", without(lines, *flight, ends, f"TAKEN {t} {k}"), "charge went down")]
+    if len(flight) < 3:
+        broken = [b for b in broken if "in the flight" not in b[0] and "last row" not in b[0]]
+    return [(what, lambda a=log: judge(a, want, kinds, need, slot), says) for what, log, says in broken]
+
+
+def unmarked(lines):
+    """The log with the game's mark taken from the first shot that has one."""
+    for n, x in enumerate(lines):
+        f = x.split()
+        if f and f[0] == "SHOT" and f[7] != "0":
+            return lines[:n] + [" ".join([*f[:7], "0", *f[8:]])] + lines[n + 1:]
+    raise RuntimeError("no struck shot")
+
+
+def lenient(lines):
+    """In how many passes of all flights nine weights for every pair, without the game's rounding, would have found another answer than the
+    game's walk: (passes, others). What the check did before m7-crosshairfoe20afix1."""
+    global weights, eighth
+    masks = list(map(int, next(x for x in lines if x.startswith("MASKS ")).split()[2:]))
+    tables, live = table(lines, "TABLE"), keyed(lines, "SHOT")
+    rows = [(live[u, k][-1], spheres_table(tables[u][0])) for t, k, end in tracks(lines, list(tables)) for u in range(t, end + 1)]
+    exact = [marked_by(table_row, masks, int(ident)) for ident, table_row in rows]
+    kept_rules = weights, eighth
+    try:
+        weights, eighth = (lambda flags: range(9) if flags & 0x600 else (0,)), (lambda n: n / 8)
+        loose = [marked_by(table_row, masks, int(ident)) for ident, table_row in rows]
+    finally:
+        weights, eighth = kept_rules
+    return len(rows), sum(a != b for a, b in zip(exact, loose))
+
+
 def judge_faults(lines, want, kinds, least, slot):
     """A passing case's log, broken in one way each."""
     last = max(i for i, x in enumerate(lines) if x.startswith("SPARK "))
     shift = [" ".join([*x.split()[:3], str(int(x.split()[3]) + 5), *x.split()[4:]]) if x.startswith("MARK ") else x for x in lines]
     count = sum(x.startswith("STATE ") for x in lines)
-    return [("too few shots", lambda: judge(lines, want, kinds, 1000, slot)),
+    return track_faults(lines, want, kinds, least, slot) + [
+            ("a pass without its table", lambda: judge(without(lines, f"TABLE {list(table(lines, 'PLAY'))[-1]}"), want, kinds, least, slot), "TABLE: not one row"),
+            ("a mark the game did not leave", lambda: judge([re.sub(r"^(SHOT \d+ \d+ 0 \S+ \S+ \S+) 0 ", r"\1 1 ", x) for x in lines], want, kinds, least, slot), "the walk gives"),
+            ("too few shots", lambda: judge(lines, want, kinds, 1000, slot)),
             ("no mark at a shot in play", lambda: judge(hide(lines), want, kinds, 1, slot)),
             ("a mark in a scene", lambda: judge([x[:-1] + "0" if x.startswith("PLAY ") else x for x in lines], want, kinds, 1, slot)),
             ("only shots in scenes", lambda: judge([x[:-1] + "0" if x.startswith("PLAY ") else x for x in hide(lines)], want, kinds, 1, slot)),
@@ -1018,17 +1305,23 @@ def judge_faults(lines, want, kinds, least, slot):
             ("marks 5 pixels to the right", lambda: judge(shift, want, kinds, least, slot))]
 
 
-def part_places(part, parts):
+def random_cases(seed):
+    """Aims at random points near the targets, the edges among them; every shot is judged, whatever it hits."""
+    return [(place, slot, "any", (), 1, dict(seed=seed, **hold)) for place, hold in
+            (("ruin", {}), ("19/20", {}), ("29/4", {}), ("ruin-boss", {}), ("13", {}), ("20/0", {})) for slot in (1, 2, 8, 10)]
+
+
+def part_places(cases, part, parts):
     """The places of one part of the verdict. A place stays whole: its twins and planted faults run with its cases."""
-    return list(dict.fromkeys(c[0] for c in CASES))[part - 1::parts]
+    return list(dict.fromkeys(c[0] for c in cases))[part - 1::parts]
 
 
-def verdict(part=1, parts=1):
+def verdict(part=1, parts=1, all_cases=CASES):
     bad = []
-    mine = part_places(part, parts)
-    cases = [c for c in CASES if c[0] in mine]
-    faults = [f for f in FAULTS if f[0] in mine]
-    twins = [t for t in TWINS if t[0] in mine]
+    mine = part_places(all_cases, part, parts)
+    cases = [c for c in all_cases if c[0] in mine]
+    faults = [f for f in FAULTS if f[0] in mine and all_cases is CASES]
+    twins = [t for t in TWINS if t[0] in mine and all_cases is CASES]
     jobs = {(p, s, w, tuple(o.items()), "", True): o for p, s, w, _, _, o in cases}
     for p, s in twins:
         o = next(c[5] for c in cases if c[:2] == (p, s))
@@ -1063,17 +1356,17 @@ def verdict(part=1, parts=1):
         try:
             if isinstance(lines, Exception):
                 raise ValueError(f"no run: {lines!r}"[:600])
-            count, worst, moving, moved = judge(lines, want, kinds, least, slot)
+            count, worst, moving, moved, others, others_worst = judge(lines, want, kinds, least, slot)
             passed[place, slot, want] = lines, kinds, least
             scene = sum(not s["play"] for s in launches(lines))
-            print(f"case {name}: {count} shots, max {worst:.3f} px" +
+            print(f"case {name}: {count} shots, max {worst:.3f} px; {others} others, max {others_worst:.3f} px" +
                   (f"; {moved} at a foe that moved in the flight, there up to {moving:.1f} px from the real end" if moved and moving is not None else "") +
                   (f"; {scene} launched in a scene, unmarked, left out" if scene else ""))
         except (ValueError, KeyError, ZeroDivisionError) as exc:
             print(f"case {name}: FAIL {exc!r}"[:1500])
-            if not isinstance(lines, Exception):
+            if not isinstance(lines, Exception) and not KEEP and not JUDGE:
                 for line in lines:   # the log is gone with the job: the measured part of it
-                    if re.match(r"(MARK|PLAY|WALL|VIEW|SHOT|WAY|AIMS|FOE|SELF|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
+                    if re.match(r"(MARK|PLAY|WALL|VIEW|SHOT|WAY|AIMS|FOE|TAKEN|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
                         print("FAILLOG", line)
             bad.append(name)
     passes = {}
@@ -1101,9 +1394,14 @@ def verdict(part=1, parts=1):
         if slot in STEERS and want == "sphere":
             checks.append((f"marks one pixel past the allowance, {place} weapon {slot}",
                            lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(moved_marks(a, w, k, s), w, k, n, s)))
+    for (place, slot, want), (lines, _, _) in passed.items():
+        total, other = lenient(lines)
+        print(f"walk {place} weapon {slot} {want}: the game's own mark in {total} passes of flight as computed; nine weights without rounding would differ in {other}")
     if passed:
         (place, slot, want), (lines, kinds, least) = next(((k, v) for k, v in passed.items() if k[2] == "sphere"), next(iter(passed.items())))
         checks += judge_faults(lines, want, kinds, least, slot)
+        if any(x.startswith("SHOT ") and x.split()[7] != "0" for x in lines):
+            checks.append(("a mark of the game deleted", lambda: judge(unmarked(lines), want, kinds, least, slot), "the walk gives"))
     if twins and twins[0] in passes:
         o = tuple(next(c[5] for c in cases if c[:2] == twins[0]).items())
         checks.append(("a write to RAM", lambda: same(states(logs[(*twins[0], "", o, "write", False)], len(passes[twins[0]])), passes[twins[0]])))
@@ -1115,7 +1413,7 @@ def verdict(part=1, parts=1):
             bad.append(f"fault {fault} {place}")
             continue
         checks.append((f"{fault}, {place} weapon {slot}", lambda a=lines, c=case: judge(a, c[2], c[3], c[4], c[1])))
-    bad += [what for what, call in checks if not refused(what, call)]
+    bad += [what for what, call, *says in checks if not refused(what, call, *says)]
     # an enemy that walks through the standing aim
     for place, slot in (("19/20", 2), ("ruin-boss", 1)):
         got = passed.get((place, slot, "sphere"))
@@ -1127,7 +1425,7 @@ def verdict(part=1, parts=1):
                         print("  ", first + t, f"{t + 1}/{len(rows)}", *row)
     if bad:
         raise SystemExit(f"crosshair foes FAIL: {bad}")
-    print(f"crosshair foes PASS, part {part}/{parts}: {len(cases)} of {len(CASES)} cases, {len(twins)} twins, {len(checks)} planted faults refused")
+    print(f"crosshair foes PASS, part {part}/{parts}: {len(cases)} of {len(all_cases)} cases, {len(twins)} twins, {len(checks)} planted faults refused")
 
 
 def survey(places, slots, asides=(0,)):
@@ -1203,20 +1501,35 @@ if __name__ == "__main__":
         same(left, right)
         print(f"compare: {len(left)} passes equal")
         raise SystemExit
-    part = (1, 1)
-    if sys.argv[1:2] == ["--part"] and len(sys.argv) == 3 and re.fullmatch(r"[1-9]/[1-9]", sys.argv[2]):
-        part = tuple(map(int, sys.argv.pop().split("/")))
-        sys.argv.pop()
-    if part[0] > part[1] or sys.argv[1:] and (sys.argv[1], len(sys.argv)) not in (("--survey", 4), ("--sheet", 3), ("--routes", 2)):
-        raise SystemExit("usage: crosshair_foes.py [--part K/N | --survey all|PLACE;... SLOT,... | --sheet FILE | --routes | --chain FILE | --compare FILE FILE]")
-    build()
-    if sys.argv[1:2] == ["--sheet"]:
-        sheet(sys.argv[2])
+    usage = ("usage: crosshair_foes.py [--keep DIR | --judge DIR] [--part K/N] [--random SEED] | --survey all|PLACE;... SLOT,... | --sheet FILE | "
+             "--routes | --chain FILE | --compare FILE FILE")
+    args, part, cases = sys.argv[1:], (1, 1), CASES
+    if args[:1] in (["--keep"], ["--judge"]):
+        if len(args) < 2 or not Path(args[1]).is_dir():
+            raise SystemExit(usage)
+        KEEP, JUDGE = (Path(args[1]), None) if args[0] == "--keep" else (None, Path(args[1]))
+        args = args[2:]
+    if args[:1] == ["--part"] and len(args) > 1 and re.fullmatch(r"[1-9]/[1-9]", args[1]):
+        part = tuple(map(int, args[1].split("/")))
+        args = args[2:]
+    if args[:1] == ["--random"] and len(args) == 2 and re.fullmatch(r"[1-9]\d{0,3}", args[1]):
+        cases = random_cases(int(args[1]))
+        args = []
+    plain = KEEP is None and JUDGE is None and part == (1, 1) and cases is CASES
+    if part[0] > part[1] or args and (not plain or (args[0], len(args)) not in (("--survey", 3), ("--sheet", 2), ("--routes", 1))):
+        raise SystemExit(usage)
+    if JUDGE:
+        verdict(*part, cases)
         raise SystemExit
-    if sys.argv[1:2] == ["--routes"]:
+    build()
+    if args[:1] == ["--sheet"]:
+        sheet(args[1])
+        raise SystemExit
+    if args[:1] == ["--routes"]:
         routes()
         raise SystemExit
-    places = part_places(*part) if not sys.argv[1:] else spawn_places() if sys.argv[2] == "all" else sys.argv[2].split(";")
+    places = part_places(cases, *part) if not args else spawn_places() if args[1] == "all" else args[1].split(";")
+
     def card(stage):
         try:
             make_card(stage)
@@ -1225,7 +1538,7 @@ if __name__ == "__main__":
             return stage
     with ThreadPoolExecutor(8) as pool:
         lost = set(pool.map(card, sorted({p.split("+")[0] for p in places} - set(PLACES))))
-    if not sys.argv[1:]:
-        verdict(*part)   # a place without its card has no run: its cases fail there
+    if not args:
+        verdict(*part, cases)   # a place without its card has no run: its cases fail there
         raise SystemExit
-    survey([p for p in places if p.split("+")[0] not in lost], [int(s) for s in sys.argv[3].split(",")])
+    survey([p for p in places if p.split("+")[0] not in lost], [int(s) for s in args[2].split(",")])

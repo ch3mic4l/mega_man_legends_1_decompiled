@@ -1,0 +1,195 @@
+"""The verdict of tools/pc/crosshair_foes.py on small logs written by hand: the game's sphere walk, the shots' tracks, broken logs."""
+import gzip
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import crosshair_foes as foes  # noqa: E402
+
+SHOT, FOE = 0x4000, 0x8000   # classes 2 and 4, bits 13 to 15 of the flags
+JOIN = 0x200
+MASKS = [0xFF] * 8
+VALUE = 0x01000000
+
+
+def row(flags, ident, at, value=VALUE):
+    return (flags, ident, *at, value)
+
+
+def pair(flags, ident, first, second, value=VALUE):
+    return [row(flags, ident, first, value), row(flags, ident, second, value)]
+
+
+@pytest.mark.parametrize("merge, mark", [(1, 0), (2, 1), (3, 1)])
+def test_the_grazing_pair_of_the_review(merge, mark):
+    # radius 32 from x = 0 to 100 past a sphere of radius 32 at (25, 60): only weight 2 meets it, and merge bits 1 never try that
+    rows = pair(SHOT | merge << 9 | 8, 0x10, (0, 0, 0), (100, 0, 0)) + [row(FOE | 8, 0x20, (25, 60, 0))]
+    assert foes.marked_by(rows, MASKS, 0x10) == mark
+
+
+def test_merge_bits_set_the_weights():
+    assert [list(foes.weights(m << 9)) for m in range(4)] == [[0], [0, 4, 8], [0, 2, 4, 6, 8], list(range(9))]
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_division_goes_to_zero_on_both_sides(sign):
+    # half way the shot is 8.5 away along x, 8 after C's division; the radii add up to 8. Floor or fractions would miss on one side or both.
+    rows = pair(SHOT | JOIN | 1, 0x10, (6 * sign, 6, 0), (11 * sign, -6, 0)) + [row(FOE | 1, 0x20, (0, 0, 0))]
+    assert foes.marked_by(rows, MASKS, 0x10) == 1
+    apart = pair(SHOT | JOIN | 1, 0x10, (6 * sign, 6, 0), (12 * sign, -6, 0)) + [row(FOE | 1, 0x20, (0, 0, 0))]
+    assert foes.marked_by(apart, MASKS, 0x10) == 0
+
+
+def test_the_first_points_decide_the_box():
+    rows = pair(SHOT | JOIN | 8, 0x10, (65, 0, 0), (0, 0, 0)) + [row(FOE | 8, 0x20, (0, 0, 0))]
+    assert foes.marked_by(rows, MASKS, 0x10) == 0
+    rows[0] = row(SHOT | JOIN | 8, 0x10, (64, 0, 0))
+    assert foes.marked_by(rows, MASKS, 0x10) == 1
+
+
+def test_a_call_moves_the_first_index_on():
+    # the first foe's call moves the shot's index to its second row; that row walks on to the next foe's first
+    far, near = row(FOE | 8, 0x20, (900, 0, 0)), row(FOE | 8, 0x21, (0, 0, 0), 0x02000000)
+    shot = pair(SHOT | JOIN | 8, 0x10, (0, 0, 0), (0, 500, 0))
+    assert foes.marked_by(shot + [near, far], MASKS, 0x10) == 2
+    assert foes.marked_by(shot + [far, near], MASKS, 0x10) == 0
+
+
+def test_class_masks_ids_and_values_count():
+    shot = pair(SHOT | JOIN | 8, 0x10, (0, 0, 0), (0, 0, 0))
+    foe = row(FOE | 8, 0x20, (0, 0, 0))
+    assert foes.marked_by(shot + [foe], [0] * 8, 0x10) == 0
+    assert foes.marked_by(shot + [row(FOE | 8, 0x10, (0, 0, 0))], MASKS, 0x10) == 0
+    assert foes.marked_by(shot + [row(FOE | 8, 0x20, (0, 0, 0), 0x00FFFFFF)], MASKS, 0x10) == 0
+
+
+def test_a_broken_table_is_refused():
+    with pytest.raises(ValueError, match="without its second"):
+        foes.marked_by([row(SHOT | 8, 0x10, (0, 0, 0)), row(FOE | JOIN | 8, 0x20, (0, 0, 0))], MASKS, 0x10)
+    with pytest.raises(ValueError, match="broken TABLE"):
+        foes.spheres_table(["1,2,3,4,5"])
+
+
+# ---- tracks ----
+
+def log():
+    """Two shots of weapon 2 in slots 0 and 1, passes 10 to 20; the charge goes down once for each."""
+    out = ["WEAPON 2"]
+    for t in range(10, 21):
+        out.append(f"PLAY {t} 1")
+        out.append(f"CHARGE {t} {200 - (t >= 12) - (t >= 14)} 200")
+        for k, first, end in ((0, 12, 15), (1, 14, 18)):
+            if t == first:
+                out.append(f"TAKEN {t} {k} 130")
+            if first <= t <= end:
+                out.append(f"SHOT {t} {k} {int(t > first)} 0 0 0 0 0 0 {16 + k}")
+            if t == end + 1:
+                out.append(f"SPARK {t} {k} 0 0 0 0")
+    return out
+
+
+PASSES = list(range(10, 21))
+
+
+def tracked(lines):
+    shots = foes.tracks(lines, PASSES)
+    return shots, foes.count_launches(lines, shots, PASSES)
+
+
+def test_tracks_of_a_whole_log():
+    assert tracked(log()) == ([(12, 0, 15), (14, 1, 18)], 2)
+
+
+@pytest.mark.parametrize("gone, says", [
+    (["SHOT 12 0"], "no row of it"),
+    (["SHOT 13 0"], "unfinished"),
+    (["SHOT 15 0"], "unfinished"),
+    (["SPARK 16 0"], "unfinished"),
+    (["TAKEN 12 0"], "of no launch"),
+    (["TAKEN 12 0", "SHOT 12 0"], "of no launch"),
+    (["SHOT 12 0", "SHOT 13 0", "SHOT 14 0", "SHOT 15 0", "SPARK 16 0"], "no row of it"),
+    (["TAKEN 12 0", "SHOT 12 0", "SHOT 13 0", "SHOT 14 0", "SHOT 15 0"], "of no launch"),
+    (["TAKEN 12 0", "SHOT 12 0", "SHOT 13 0", "SHOT 14 0", "SHOT 15 0", "SPARK 16 0"], "charge went down by 1"),
+    (["CHARGE 13"], "CHARGE: not one row"),
+    (["WEAPON"], "0 WEAPON rows"),
+])
+def test_a_deleted_row_is_refused(gone, says):
+    with pytest.raises(ValueError, match=says):
+        tracked(foes.without(log(), *gone))
+
+
+@pytest.mark.parametrize("extra, says", [
+    ("SHOT 13 0 1 0 0 0 0 0 0 16", "two rows SHOT"),
+    ("SHOT 17 0 1 0 0 0 0 0 0 16", "of no launch"),
+    ("SHOT 19 1 0 0 0 0 0 0 0 17", "a launch row in pass 19"),
+    ("SPARK 16 0 0 0 0 0", "two rows SPARK"),
+    ("SPARK 19 5 0 0 0 0", "of no launch"),
+    ("TAKEN 17 3 130", "no row of it"),
+    ("CHARGE 13 199 200", "CHARGE: not one row"),
+])
+def test_a_row_too_many_is_refused(extra, says):
+    with pytest.raises(ValueError, match=says):
+        tracked(log() + [extra])
+
+
+def test_a_launch_row_in_the_middle_is_refused():
+    with pytest.raises(ValueError, match="a launch row in pass 13"):
+        tracked([x.replace("SHOT 13 0 1", "SHOT 13 0 0") for x in log()])
+
+
+def test_other_effects_of_the_pool_are_no_shots():
+    assert len(tracked(log() + ["TAKEN 17 3 131"])[0]) == 2
+
+
+def test_a_shot_from_before_the_measured_passes():
+    lines = [x for x in log() if int(x.split()[1]) >= 13 or x.startswith(("TAKEN", "WEAPON"))]
+    passes = list(range(13, 21))
+    assert foes.tracks(lines, passes) == [(14, 1, 18)]
+    with pytest.raises(ValueError, match="of no launch"):
+        foes.tracks(foes.without(lines, "TAKEN 12 0"), passes)
+
+
+def test_weapon_1_fills_up_again():
+    lines = [x.replace("WEAPON 2", "WEAPON 1").replace(" 130", " 129") for x in log()]
+    assert tracked(lines)[1] == 2
+    filled = [x if not x.startswith("CHARGE") or int(x.split()[1]) < 14 else f"CHARGE {x.split()[1]} 200 200" for x in lines]
+    assert tracked(filled)[1] == 1
+    with pytest.raises(ValueError, match="without end"):
+        tracked([x.replace("CHARGE 15 198", "CHARGE 15 32767") for x in lines])
+
+
+# ---- kept logs and the command line ----
+
+def test_a_kept_log_of_another_run_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(foes, "JUDGE", tmp_path)
+    with pytest.raises(ValueError, match="no kept log"):
+        foes.kept("a", "1")
+    with gzip.open(tmp_path / "a.log.gz", "wt") as out:
+        out.write("KEPT 1\nSTATE 0 0\n")
+    assert foes.kept("a", "1") == ["STATE 0 0"]
+    with pytest.raises(ValueError, match="other sources"):
+        foes.kept("a", "2")
+
+
+def test_the_digest_of_a_kept_log_holds_every_input(monkeypatch):
+    monkeypatch.chdir(ROOT)
+    first = foes.digest(["game"], {"SLOT": "1"}, None)
+    others = [foes.digest(["game", "x"], {"SLOT": "1"}, None), foes.digest(["game"], {"SLOT": "2"}, None), foes.digest(["game"], {"SLOT": "1"}, ["1 2 3"])]
+    for name in ("PROBE", "MARK"):
+        with monkeypatch.context() as m:
+            m.setattr(foes, name, "x")
+            others.append(foes.digest(["game"], {"SLOT": "1"}, None))
+    assert foes.digest(["game"], {"SLOT": "1"}, None) == first
+    assert len({first, *others}) == len(others) + 1
+
+
+@pytest.mark.parametrize("args", [
+    ["--part", "3/2"], ["--part", "0/3"], ["--part"], ["--random", "0"], ["--random"], ["--judge", "/no/such/folder"], ["--keep"],
+    ["--sheet"], ["--survey", "13"], ["--part", "1/2", "--routes"], ["--random", "3", "--routes"], ["--other"]])
+def test_other_arguments_print_the_usage(args, tmp_path):
+    proc = subprocess.run([sys.executable, str(ROOT / "tools/pc/crosshair_foes.py"), *args], cwd=tmp_path, capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 1 and proc.stderr.startswith("usage: ")
