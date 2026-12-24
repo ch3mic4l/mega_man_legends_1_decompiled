@@ -190,7 +190,7 @@ def test_the_digest_of_a_kept_log_holds_every_input(monkeypatch):
 
 @pytest.mark.parametrize("args", [
     ["--part", "3/2"], ["--part", "0/3"], ["--part"], ["--random", "0"], ["--random"], ["--judge", "/no/such/folder"], ["--keep"],
-    ["--sheet"], ["--survey", "13"], ["--part", "1/2", "--routes"], ["--random", "3", "--routes"], ["--other"]])
+    ["--sheet"], ["--survey", "13"], ["--part", "1/2", "--routes"], ["--random", "3", "--routes"], ["--weapons", "3"], ["--weapons"], ["--weapons", "1", "--tops"], ["--other"]])
 def test_other_arguments_print_the_usage(args, tmp_path):
     proc = subprocess.run([sys.executable, str(ROOT / "tools/pc/crosshair_foes.py"), *args], cwd=tmp_path, capture_output=True, text=True, timeout=60)
     assert proc.returncode == 1 and proc.stderr.startswith("usage: ")
@@ -543,6 +543,270 @@ def test_no_function_takes_the_name_of_another():
     assert doubled(Path(foes.__file__).read_text(encoding="utf-8")) == []
 
 
+# ---- the streams of a whole log ----
+
+FIRST, LAST = 48, 72   # the measured passes; the run starts at pass 0
+
+
+def sealed(lines):
+    """The log with the ROWS rows its probe would have written, one after each pass's rows."""
+    out, rows = [], {}
+    for line in lines:
+        tag, t = line.split(" ")[0], line.split(" ")[1]
+        rows.setdefault(tag, []).append(line)
+        out.append(line)
+        if line.startswith("END "):
+            out.pop()
+            del rows["END"]
+            out.append(f"ROWS {t}" + "".join(f" {name} {len(got)} {sum(x.count(' ') for x in got)}" for name, got in rows.items()))
+            rows = {}
+    return out
+
+
+def whole_log(slot=1, steering=True):
+    """A run of weapon `slot` as the probe writes it, every stream in it: three shots straight along z at 100 a pass. The one of pass 50 is met by a foe that
+    came to it, that of 56 is stopped by a solid object, that of 62 by the map; the first two in passes that overlap with none."""
+    kind, ends = 128 + slot, {(50, 0): ("foe", 53), (56, 1): ("solid", 59), (62, 0): ("map", 65)}
+    out = []
+    for t in range(LAST + 1):
+        def say(tag, *data):
+            out.append(" ".join(map(str, (tag, t, *data))))
+        # what the game did since the row of the pass before: the steps of that pass and its tests, by the game's own order
+        before = [(a, k, how, end) for (a, k), (how, end) in ends.items() if a < t <= end + 1]
+        for a, k, how, end in before:
+            u = t - 1
+            if u > a:
+                if how == "solid" and u == end:
+                    out.append(f"SOLIDHIT {u} {k} 5 1")
+                if how == "map" and u == end:
+                    out.append(f"MAPHIT {u} {k} 0 0 {1000 + 100 * (u - a - 1)}")
+                if slot in foes.STEERS:
+                    out.append(f"AIMS {u} {k} " + ("1 0 0 9000" if steering and how != "map" else "0"))
+        for (a, k) in ends:
+            if a == t:
+                say("TAKEN", k, kind)
+        if t == 55:
+            say("TAKEN", 7, 40)   # an effect of another kind
+        if t in (47, 49, 60):
+            say("LOOK", 3, -1)
+        if t < FIRST:
+            say("STATE", f"{t:x}")
+            say("END")
+            continue
+        here = {(a, k): (how, end) for (a, k), (how, end) in ends.items() if a <= t <= end}
+        foe_at = (0, 0, 1200) if t >= 53 and t < 55 else (0, 0, 9000)   # it jumps into the way of the first shot, then back
+        spheres = []
+        for (a, k), (how, end) in here.items():
+            if t > a:
+                z = 1000 + 100 * (t - a - 1)
+                spheres += [row(SHOT | JOIN | 8, 16 + k, (0, 0, z)), row(SHOT | JOIN | 8, 16 + k, (0, 0, max(z - 100, 1000)))]
+        spheres.append(row(FOE | 8, 0x40, foe_at))
+        say("PLAY", 1)
+        say("MARK", 1, 0, 0, "1.5", len(spheres), 1, 0, 0, 9000)
+        say("WALL", 1, 0, 0, 0, 0, 9000)
+        say("STATE", f"{t:x}")
+        if t % 50 == 0:
+            say("PLACE", 0, 1, 2, 3, 4)
+        say("VIEW", *VIEW_ROW)
+        say("CHARGE", 200 - sum(a <= t for a, _ in ends), 250)
+        if t == FIRST:
+            out.append(f"WEAPON {slot}")
+            say("MASKS", *[255] * 8)
+        say("TABLE", *fields(spheres))
+        for (a, k), (how, end) in ends.items():
+            if a + 1 < t <= end + 1:
+                if a + 1 == t - 1:
+                    out.append(f"RESTS {t - 1} {k} 0 1")
+                out.append(f"TOUCH {t - 1} {k} {int(how == 'solid' and t - 1 == end)}")
+            z = 1000 + 100 * (min(t, end) - a - 1)
+            if t == end + 1:
+                say("SPARK", k, 0, 0, z, int(how == "solid"))
+            if (a, k) not in here:
+                continue
+            if t == a:
+                say("PATH", "0,0,1000", "0,0,1100")
+                say("SHOT", k, 0, 0, 0, 1000, int(a == 62), 0, 0, 16 + k)   # what the first shot left in the slot
+                continue
+            struck = int(how == "foe" and t == end)
+            say("SHOT", k, 1, 0, 0, z, struck, 0, 128, 16 + k)
+            if t == a + 1:
+                say("MODE", k, 0, 0)
+            say("LIFE", k, -1 if slot == 10 else 30 - (t - a))
+            if struck and slot in (1, 10):
+                say("AHEAD", k, *(f"0,0,{z + 100 * n}" for n in range(4)), f"B,0,0,{z + 350},0,0,{z + 353}")
+                say("AHEADNUDGED", k)
+        say("FOE", 64, 1152, 32, 4, *foe_at, "01000000", 0)
+        if here or t % 50 == 0:
+            say("SOLID", 5, 1, -1, 0, 0, 5000)
+        say("END")
+    return sealed(out)
+
+
+VIEW_ROW = [4096, 0, 0, 0, 0, 4096, 0, 0, 0, 0, 4096, 0, 100, 0, 0, 0]
+LOGGED = {slot: whole_log(slot) for slot in (1, 10)}
+
+
+@pytest.mark.parametrize("slot", [1, 10])
+def test_a_whole_log_is_read(slot):
+    shots = foes.launches(LOGGED[slot])
+    assert [(s["t"], s["k"], s["passes"], s["struck"], s["solid"], s["on_map"]) for s in shots] == [(50, 0, 3, 1, 0, False), (56, 1, 3, 0, 5, False), (62, 0, 3, 0, 0, True)]
+    home = (0, 0, 9000) if slot == 1 else None
+    assert [s["aims"] for s in shots] == [[home] * 3, [home] * 3, [None] * 3]
+
+
+STREAMS = sorted({x.split(" ")[0] for log in LOGGED.values() for x in log})
+
+
+def faults(lines, tag):
+    """Every row of the stream deleted, doubled and broken, and every two neighbours of other passes exchanged."""
+    at = [n for n, x in enumerate(lines) if x.startswith(tag + " ")]
+    for n in at:
+        yield f"{lines[n]} deleted", lines[:n] + lines[n + 1:]
+        yield f"{lines[n]} doubled", lines[:n + 1] + lines[n:]
+        yield f"{lines[n]} broken", lines[:n] + [lines[n] + "x"] + lines[n + 1:]
+        yield f"{lines[n]} cut", lines[:n] + [lines[n].rsplit(" ", 1)[0]] + lines[n + 1:]
+    for a, b in zip(at, at[1:]):
+        if lines[a].split()[1] != lines[b].split()[1]:
+            out = list(lines)
+            out[a], out[b] = lines[b], lines[a]
+            yield f"{lines[a]} and {lines[b]} exchanged", out
+
+
+def test_the_log_here_has_every_stream_of_the_first_replay():
+    assert set(STREAMS) == set(foes.FORMS) - set(foes.ANSWERS) - {"TOPSET", "WHOLE"}
+    said = {m for m in foes.re.findall(r'foe_say\("([A-Z]+) ', foes.PROBE)} | set(foes.re.findall(r'foe_points\("([A-Z]+)"', foes.PROBE)) | {"ROWS"}
+    assert said == set(foes.FORMS)
+
+
+@pytest.mark.parametrize("tag", STREAMS)
+def test_no_row_of_any_stream_is_lost_doubled_broken_or_out_of_order(tag):
+    tried = 0
+    for lines in LOGGED.values():
+        for what, broken in faults(lines, tag):
+            with pytest.raises(ValueError):
+                foes.launches(broken)
+                pytest.fail(f"accepted: {what}")
+            tried += 1
+    assert tried
+
+
+@pytest.mark.parametrize("line, says", [("TOPSET 5 1 2 3 box 1 2 3 4 top 5", None), ("TOPSET 5 1 2 3 box 1 2 3 top 5", "broken TOPSET"), ("WHOLE 0 9 0 1 5 5", None), ("WHOLE 0 9 0 1 5", "broken WHOLE"),
+                                        ("SHOTS 5 1", "no known name"), ("pc_game: any words 5", None)])
+def test_the_forms_of_the_other_rows(line, says):
+    if says is None:
+        return foes.formed([line])
+    with pytest.raises(ValueError, match=says):
+        foes.formed([line])
+
+
+def test_the_streams_of_routes_and_tops_are_counted_too():
+    log = sealed(["STATE 0 0", "END 0", "TOPSET 1 1 2 3 box 1 2 3 4 top 5", "WHOLE 0 0 0 1 5 5", "STATE 1 0", "END 1", "WHOLE 1 1 0 2 5 5", "STATE 2 0", "END 2"])
+    foes.whole(log)
+    for tag in ("TOPSET", "WHOLE", "STATE", "ROWS"):
+        for what, broken in faults(log, tag):
+            with pytest.raises(ValueError):
+                foes.whole(broken)
+                pytest.fail(f"accepted: {what}")
+
+
+def test_the_order_inside_one_pass_is_free():
+    lines = LOGGED[1]
+    want = foes.launches(lines)
+    ends = [n for n, x in enumerate(lines) if x.startswith("ROWS ")]
+    turned_round = [x for a, b in zip([-1, *ends], ends) for x in [*lines[a + 1:b][::-1], lines[b]]]
+    assert turned_round != lines and foes.launches(turned_round) == want
+
+
+AIMED = [x for x in LOGGED[1] if x.startswith("AIMS ")]
+
+
+@pytest.mark.parametrize("what, gone", [("one", AIMED[1:2]), ("a shot's", AIMED[:3]), ("a shot's without a home", AIMED[6:]), ("all", AIMED)])
+def test_a_missing_steering_row_is_named(what, gone):
+    first = gone[0].split()
+    with pytest.raises(ValueError, match=rf"shot \d+ slot {first[2]}, pass {first[1]}: no AIMS row"):
+        foes.launches([x for x in LOGGED[1] if x not in gone])
+
+
+@pytest.mark.parametrize("new, says", [
+    ([AIMED[1]] * 2, "two rows AIMS 52 0: shot 50 slot 0, pass 52"), (["AIMS 52 0"], "broken AIMS row of shot 50 slot 0, pass 52"), (["AIMS 52 0 2"], "broken AIMS row"),
+    (["AIMS 52 0 0 1 2 3"], "broken AIMS row"), (["AIMS 52 0 1 2 3"], "broken AIMS row"), (["AIMS 52 0 -1718 -450 -1614"], "broken AIMS row"), ([AIMED[1], "AIMS 52 5 0"], "slot 5, pass 52, of no launch: a AIMS row too many")])
+def test_a_steering_row_that_is_none_is_named(new, says):
+    at = LOGGED[1].index(AIMED[1])
+    with pytest.raises(ValueError, match=says):
+        foes.launches(LOGGED[1][:at] + new + LOGGED[1][at + 1:])
+
+
+@pytest.mark.parametrize("tag, says", [("SHOT", "SHOT: a row of pass"), ("SPARK", "SPARK: a row of pass"), ("TAKEN", "TAKEN: a row of pass")])
+def test_the_first_and_last_rows_exchanged_are_told_by_name(tag, says):
+    lines = list(LOGGED[10])
+    at = [n for n, x in enumerate(lines) if x.startswith(tag + " ")]
+    lines[at[0]], lines[at[-1]] = lines[at[-1]], lines[at[0]]
+    with pytest.raises(ValueError, match=says):
+        foes.launches(lines)
+
+
+def test_a_log_of_an_older_probe_is_a_gap(monkeypatch):
+    old = {slot: [x for x in log if not x.startswith("ROWS ")] for slot, log in LOGGED.items()}
+    for log in old.values():
+        with pytest.raises(ValueError, match="GAP: no ROWS rows"):
+            foes.launches(log)
+    monkeypatch.setattr(foes, "OLD", True)
+    with pytest.raises(ValueError, match="GAP: weapon 1 steers"):
+        foes.launches(old[1])
+    with pytest.raises(ValueError, match="GAP: weapon 1 steers"):
+        foes.whole([x.replace(" 1 0 0 9000", " 0 0 9000") for x in old[1]])
+    assert len(foes.launches(old[10])) == 3
+    # what its rows still prove of each other
+    for tag in set(STREAMS) - {"ROWS", "AIMS", "LOOK", "TAKEN", "RESTS"}:
+        for what, broken in faults(old[10], tag):
+            if any(x in what for x in (" deleted", " broken", " exchanged")):
+                with pytest.raises(ValueError):
+                    foes.launches(broken)
+                    pytest.fail(f"accepted: {what}")
+
+
+ANSWERED = ["FLOWN 53 0 0,0,1000 0,0,1100", "ASKED 53 0 0,0,9000", "NUDGED 53 0", "STOOD 53 0 0,0,1000 0,0,1100", "ANSWER 53 0 -1"]
+
+
+def test_each_question_has_its_five_rows_once():
+    shot = dict(t=50, passes=3, k=0, play=True)
+    foes.replied(ANSWERED, [shot], 2)
+    foes.replied([], [dict(shot, play=False)], 2)
+    foes.replied(ANSWERED[::-1], [shot], 2)
+    for n in range(5):
+        with pytest.raises(ValueError, match="no answer for the flight"):
+            foes.replied(ANSWERED[:n] + ANSWERED[n + 1:], [shot], 2)
+        with pytest.raises(ValueError, match="two rows"):
+            foes.replied(ANSWERED + ANSWERED[n:n + 1], [shot], 2)
+        with pytest.raises(ValueError, match="too many"):
+            foes.replied(ANSWERED + [ANSWERED[n].replace(" 53 ", " 60 ")], [shot], 2)
+        with pytest.raises(ValueError, match="broken"):
+            foes.formed([ANSWERED[n] + "x"])
+        with pytest.raises(ValueError, match="a row of pass 53 after one of pass 60"):
+            foes.formed([ANSWERED[n].replace(" 53 ", " 60 "), ANSWERED[n]])
+
+
+def test_the_second_replay_is_checked_whole(monkeypatch):
+    # its rows are taken over only after its own ROWS were held against them
+    monkeypatch.setattr(foes, "questions", lambda lines, slot: ["q"])
+    first, again = ["STATE 0 0"], sealed(["STATE 0 0", *ANSWERED, "END 0"])
+    monkeypatch.setattr(foes, "play", lambda *a, asked=(), **o: again if asked else first)
+    assert foes.run("ruin", 2) == first + ANSWERED
+    for n, line in enumerate(again):
+        if line in ANSWERED:
+            with pytest.raises(ValueError, match="the probe wrote"):
+                foes.whole(again[:n] + again[n + 1:])
+
+
+def test_a_kept_log_that_is_cut_off_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(foes, "JUDGE", tmp_path)
+    packed = gzip.compress(b"KEPT 1\n" + b"".join(b"STATE %d %x\n" % (n, n * n) for n in range(500)))
+    for data in (packed[:len(packed) // 2], packed[:200] + bytes(40) + packed[240:]):
+        (tmp_path / "a.log.gz").write_bytes(data)
+        with pytest.raises((ValueError, OSError)):
+            foes.kept("a", "1")
+
+
 # ---- every child's exit status ----
 
 CHILDREN = {   # what starts it: the word its command holds, and the call
@@ -585,7 +849,9 @@ def test_a_child_that_fails_is_told(what, monkeypatch, tmp_path):
 @pytest.mark.parametrize("sights, says", [("0 0", "0 sights, 0 at a target: nothing was tried"), ("5 0", "5 sights, 0 at a target: nothing was tried")])
 def test_a_route_without_a_sight_at_a_target_is_no_pass(sights, says, monkeypatch, tmp_path):
     def run(cmd, stdout, **_):
-        stdout.write("".join(f"STATE {t} 0\n" for t in range(int(cmd[cmd.index("--frames") + 1]) + 1)) + f"WHOLE 0 9 0 1 {sights}\n")
+        passes = int(cmd[cmd.index("--frames") + 1])
+        rows = [x for t in range(passes + 1) for x in (*([f"WHOLE 0 9 0 1 {sights}"] if t == passes else []), f"STATE {t} 0", f"END {t}")]
+        stdout.write("\n".join(sealed(rows)) + "\n")
         return subprocess.CompletedProcess(cmd, 0)
     monkeypatch.setattr(foes.subprocess, "run", run)
     monkeypatch.setattr(foes, "LOGS", tmp_path)

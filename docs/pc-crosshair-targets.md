@@ -31,8 +31,16 @@ top right after its pass.
 mark the game left on each shot, and lets the game's own routines fly the shot at the target
 as it stood at the launch; that flight must equal the real one while the target stands.
 Every row belongs to one launch, and the launches are counted against the weapon
-charge the game keeps. A log with a missing, doubled or unfinished row is refused.
+charge the game keeps.
 
+The replay's probe ends each pass with a `ROWS` row: how many rows of each name it wrote since the last one, and their
+fields. A log is refused when a row is missing, doubled, not of its form or of an unknown name, or when a stream's
+passes go backwards; the order inside one pass is the game's and free. Where another stream says which rows there must
+be, the message names the shot, slot and pass: every step of a shot that steers has one `AIMS` row, `1 x y z` with a
+home and `0` without. A kept log without `ROWS` is of an older probe and a GAP. With `OLD` set by hand such a log is
+judged by what its rows prove of each other; weapons 1 and 8 are refused even then, for their steps without a home left no row.
+
+- `--weapons N,...` takes only the cases of these weapons.
 - `--part K/N` runs an independent part of the cases; `--random SEED` turns the look at random.
 - `--keep DIR` keeps the logs, `--judge DIR` judges kept logs again without the game.
 - `--tops` puts the stage's own object under steering shots at several heights, with and without the two rules of a top in the sight.
