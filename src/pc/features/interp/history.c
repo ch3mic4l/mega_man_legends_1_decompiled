@@ -10,7 +10,21 @@ static PcHistory *pair, *now, *old;
 static bool recording;
 static PcProjectionObserver observe;
 
+static void derived(PcVertex *v, unsigned parent) {
+    if (!recording || !parent || parent > now->count) return;
+    if (now->count == PC_HISTORY_POINTS) {
+        now->lost++;
+        return;
+    }
+    const PcSample *src = &now->sample[parent-1];
+    v->number = src->point.number;
+    v->projection = ++now->count;
+    now->sample[now->count-1] = (PcSample){.point=*v, .wrapped=src->wrapped, .stored=true};
+    observe(now->count-1);
+}
+
 void pc_history_observe(PcProjectionObserver observer) {
+    pc_precise_derived = observer ? derived : NULL;
     observe = observer;
 }
 static struct {
@@ -107,6 +121,7 @@ static unsigned intern(PcProjection p) {
             && !memcmp(p.rt.tr, q->rt.tr, sizeof p.rt.tr)) return now->matrices;
     }
     if (now->matrices == PC_HISTORY_MATRICES) return 0;
+    if (now->matrices && !same_lens(&now->matrix[0], &p)) now->mixed_lenses = true;
     now->matrix[now->matrices++] = p;
     return now->matrices;
 }
@@ -185,12 +200,9 @@ PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm f
     if (!old->matrices || (old_index != SIZE_MAX && old_index >= old->count)) return out;
     const PcSample *prior = old_index == SIZE_MAX ? NULL : &old->sample[old_index];
     const PcProjection *q = &old->matrix[prior ? prior->point.number-1 : 0];
-    if (!prior) {
-        for (unsigned i = 1; i < old->matrices; i++)
-            if (!same_lens(q, &old->matrix[i])) {
-                out.reason = PC_HISTORY_INTRINSICS;
-                return out;
-            }
+    if (!prior && old->mixed_lenses) {
+        out.reason = PC_HISTORY_INTRINSICS;
+        return out;
     }
     if (form == PC_UNKNOWN_FORM) form = p->form;
     if (!p->normal || !q->normal) out.reason = PC_HISTORY_FORMAT;

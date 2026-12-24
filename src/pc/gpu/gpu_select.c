@@ -1818,8 +1818,10 @@ static u32 *live_picture;
 static u32 *replayed;
 static int captured[2];
 static u32 picture_scale;
-static u32 list_scale, list_shrink;
-static int motion_only, split_start[2];
+static u32 list_scale;
+static u32 list_shrink;
+static int motion_only;
+static int split_start[2];
 static GpuBetweenFn between_fn;
 static int between_ready;
 
@@ -1833,7 +1835,8 @@ int gpu_select_between_ready(void) {
            list_shrink == vkback_shrink() && !vkback_error();
 }
 
-int gpu_select_between_pixels(u32 *out) {
+int gpu_select_between_pixels(u32 *out, int live) {
+    if (live) return s.mode == GPU_SELECT_VULKAN && vkback_picture_pixels(out, 0);
     return gpu_select_between_ready() && vkback_between_pixels(out);
 }
 

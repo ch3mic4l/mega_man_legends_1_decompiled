@@ -5,16 +5,18 @@
 #include "../precise/lookup.h"
 #include "../steady_models.h"
 #include "gpu_select.h"
+#include "../../gpu/vk/framelist.h"
 #include "runtime.h"
 #include "pc_hooks.h"
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 typedef struct {
     PcInterpKey key;
     int16_t root[3];
-    unsigned group, shift;
+    unsigned group, shift, corner;
     PcInterpPoint origin;
     unsigned next;
 } Part;
@@ -32,10 +34,16 @@ typedef struct {
     Answer answers[PC_HISTORY_POINTS];
     unsigned count;
     bool eligible;
+    unsigned prior_list;
 } Frame;
 
 static Frame *frames, *building, *display, *armed;
 static double fraction;
+static unsigned long long completed, moved_corners, pending_corners;
+
+void pc_between_report(void) {
+    fprintf(stderr, "between: completed=%llu moved-corners=%llu\n", completed, moved_corners);
+}
 int pc_between_recording;
 static struct {
     unsigned path;
@@ -85,18 +93,33 @@ void pc_between_target(int active, int x, int y, int z, int dx, int dy, int dz) 
         shot.reset |= next[i] < INT32_MIN || next[i] > INT32_MAX;
 }
 
+static bool fixed_quad(unsigned site) {
+    return site == PC_KEY_BILLBOARD || site == PC_KEY_SPRITE || site == PC_KEY_SHADOW;
+}
+
 static void observe(size_t index) {
     const PcInterpKey *key = pc_interp_key_current();
     Part *part = &building->parts[index];
     part->key.object = NULL;
-    if (!key || !key->object || key->site > PC_KEY_PLACED) return;
+    if (!key || !key->object || key->site == PC_KEY_UNFLAGGED) return;
     const u8 *owner = key->object;
-    unsigned id = owner[1]; /* PS1-layout */
+    unsigned id = key->site < PC_KEY_BILLBOARD ? owner[1] : 0; /* PS1-layout */
     bool interior = key->site == PC_KEY_PLACED && id >= 32 && !(id >= 96 && id < 128);
     part->key = *key;
     part->group = id & (id < 32 ? 0xf0 : 0xe0);
     part->shift = key->site == PC_KEY_AIR || key->site == PC_KEY_JOINT ? g_scratch[0x74] & 31 : 0;
-    memcpy(part->root, owner + (interior ? 56 : 20), sizeof part->root);
+    if (key->site < PC_KEY_BILLBOARD)
+        memcpy(part->root, owner + (interior ? 56 : 20), sizeof part->root);
+    /* Within one keyed quad, RTPS/RTPT and the two generated corners
+     * have fixed roles. Never use this order to identify two elements. */
+    part->corner = 0;
+    if (index && fixed_quad(key->site)) {
+        const Part *prev = part - 1;
+        if (prev->key.object == key->object && prev->key.generation == key->generation &&
+            prev->key.site == key->site && prev->key.part == key->part && prev->key.where == key->where &&
+            prev->key.model == key->model && prev->key.mesh == key->mesh)
+            part->corner = prev->corner + 1;
+    }
     part->origin = *pc_interp_key_origin();
     unsigned slot = (key->generation * 131 + key->part * 17 + key->site) % 4096;
     part->next = building->heads[slot];
@@ -111,7 +134,7 @@ static const Part *previous_part(const Part *p) {
         const PcInterpKey *b = &q->key;
         if (a->object == b->object && a->generation == b->generation && a->kind == b->kind &&
             a->part == b->part && a->site == b->site && a->model == b->model && a->mesh == b->mesh &&
-            a->draw == b->draw && a->where == b->where && p->group == q->group) return q;
+            a->draw == b->draw && a->where == b->where && p->group == q->group && p->corner == q->corner) return q;
         n = q->next;
     }
     return NULL;
@@ -153,7 +176,10 @@ static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) 
     if (part->key.object) {
         const PcInterpTransform *prior = pc_interp_key_previous(&part->key, NULL);
         const Part *q = prior ? previous_part(part) : NULL;
-        if (!q || !continuous(q, part)) return;
+        if (!q || !pc_interp_key_kept(&part->key)) return;
+        if (part->key.site >= PC_KEY_BILLBOARD) {
+            if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return;
+        } else if (!continuous(q, part)) return;
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
         if (!lens->normal || last->wrapped) return;
@@ -166,7 +192,19 @@ static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) 
                              .previous = prior, .current = p->rt, .object = PC_INTERP_OK};
         memcpy(in.model, v->input, sizeof in.model);
         memcpy(in.view, v->view, sizeof in.view);
-        a->motion = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+        if (fixed_quad(part->key.site)) {
+            const PcVertex *prev = &last->point;
+            if (!last->stored || before.mode != after.mode || floor(prev->view[2]) <= before.h/2 ||
+                floor(v->view[2]) <= after.h/2) return;
+            a->motion = (PcInterpMotion){
+                .rule = PC_INTERP_KEY, .from = {prev->x, prev->y, prev->screen}, .to = in.newest,
+                .depth_from = ldexp(prev->view[2], -(before.shift & 31)),
+                .depth_to = ldexp(v->view[2], -(after.shift & 31))
+            };
+            memcpy(a->motion.previous, prev->view, sizeof prev->view);
+        } else {
+            a->motion = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
+        }
     } else {
         if (p->form != PC_SCALED_WORLD) return;
         a->motion = pc_history_resolve(index, SIZE_MAX, PC_UNKNOWN_FORM).motion;
@@ -193,7 +231,9 @@ static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
         u32 *word = &words[1 + stride*i];
         if (m->rule == PC_INTERP_NONE || *word != v->screen ||
             memcmp(v, &a->vertex, sizeof *v) || (exact && !a->exact)) continue;
+        u32 original = *word;
         *word = pc_interp_blend(m, fraction).screen;
+        pending_corners += *word != original;
         if (exact) {
             double depth = (1 - fraction)*m->depth_from + fraction*m->depth_to;
             double w = fraction*m->depth_to / depth;
@@ -227,6 +267,11 @@ bool pc_between_enable(double t) {
 
 void pc_between_frame(PcInterpPass pass) {
     if (!frames) return;
+    if (gpu_select_between_ready()) {
+        completed++;
+        moved_corners += pending_corners;
+    }
+    pending_corners = 0;
     const PcHistory *now = pc_history_finish(pass), *old = pc_history_old();
     if (!now || now->views != 1 || !old || old->pass.stage != pass.stage || old->pass.area != pass.area)
         follow = (PcFollowHistory){0};
@@ -240,7 +285,10 @@ void pc_between_frame(PcInterpPass pass) {
     pass.has_camera = now && now->views == 1;
     last_shot = shot;
     memset(&shot, 0, sizeof shot);
-    building->eligible = now && old && !now->lost && !old->lost &&
+    const FrameListInfo *list = framelist_info(0);
+    building->prior_list = list->number;
+    building->eligible = list->state == FRAMELIST_WHOLE && list->replayable &&
+                         list->number == display->prior_list + 1 && now && old && !now->lost && !old->lost &&
                          pc_interp_eligible(&old->pass, &pass) == PC_INTERP_OK;
     building->count = now ? now->count : 0;
     if (building->eligible)
@@ -248,7 +296,10 @@ void pc_between_frame(PcInterpPass pass) {
     /* At this frame top the previous OT has been drawn, but its ending
      * flip is still ahead. Preserve display until the flip consumes it. */
     armed = display;
-    gpu_select_between(armed->eligible ? blend : NULL);
+    const FrameListInfo *previous = framelist_info(1);
+    bool consecutive = previous->state == FRAMELIST_WHOLE && previous->replayable &&
+                       previous->number == armed->prior_list && list->number == armed->prior_list + 1;
+    gpu_select_between(armed->eligible && consecutive ? blend : NULL);
     Frame *spare = display;
     display = building;
     building = spare;

@@ -627,7 +627,7 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | N1 | Pass eligibility and cut rules as one module of pure functions, with unit tests; the per-pass log line | `src/pc/features/interp/eligible.c` (new) | none | tests green without a GPU |
 | N2 (done) | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c:1619,1686`, two passes in `src/pc/features/interp/history.c` and `history.h` | P1 | RAM-hash test equal; record sizes on record |
 | N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
-| N4 | The in-between draw: the kept list drawn with a previous-position attribute and t into its own target | `src/pc/gpu/vk/framelist.c`, `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | V10, P3, N3 | test 3 |
+| N4 | Replay the kept list into a private target with corners blended on the CPU | `src/pc/features/interp/between.c`, `gpu_select.c`, `gpu_vk.c` | V10, P3, N3 | test 3 |
 | N5 | Presenter pacing (timing decision built, not wired): P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
 | N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
 | N7 (camera measured, object pending) | Limits from a capture, replay run and tables | `tools/pc/interp_census.py`, this note | N1, N2 | test 5 |
@@ -792,13 +792,30 @@ forms on a scale change. A keyed part uses rule 1 with the actual composed trans
 | ovl/st00/ruin_objects.c:825,835,845, ovl/st09/tile_triggers_and_shootables.c:613,623,633,1072,1082,1092,1427,1437,1447 | R,T, unshifted V = R P + T | Player and edge visibility comparisons |
 | ovl/st0e/switches_and_objects.c:2095,2105,2115, ovl/st13/objects_and_actors.c:2049,2059,2069, ovl/st14/stage_objects.c:1891,1901,1911, ovl/st1a/quad_actors_shutters.c:934,944,954,1827,1837,1847 | R,T, unshifted V = R P + T | Same projected edge tests |
 
+### N4 developer draw
+
+`pc_game --renderer vulkan --between-draw` enables key collection before
+boot. At frame top, before the primitive bank and keys rotate, the resolver
+records answers for the ordering table about to be walked. The flip selects
+the answers for the preceding walk. A list number mismatch drops the draw.
+The renderer copies polygon words before changing their coordinates. With
+Steady models it also supplies the adjusted exact corners. Unpaired corners
+keep the current position.
+
+The private target starts from the saved GPU images at the start of the
+list. Replay applies the recorded writes and restores each draw's environment.
+The game still presents the live target. The developer switch fixes t at
+one half and leaves the timing decision to N5. Only the explicit diagnostic
+switches in [the PC commands](../commands/pc.md) request pixel readback for
+twins and contact sheets.
+
 ### N8 consumer contract
 
 Twin criterion: with identical presses, every Jev pass must have the same raw
 state line as BASE, both disabled and enabled, without exceptions.
 
-Enable before boot with `pc_interp_keys_enable(true)` for capture. Nothing
-enables keys in normal play yet. At a composed transform load copy
+N4 calls `pc_interp_keys_enable(true)` for capture. Ordinary play leaves
+keys disabled. At a composed transform load copy
 `*pc_interp_key_current()` and `*pc_interp_key_origin()` if present.
 `pc_interp_key_previous(&key, &origin)` returns the previous composed
 transform and writes its stored origin only on a hit. Consume it before the

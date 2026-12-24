@@ -219,7 +219,7 @@ void gpu_select_motion_lists(void);
 typedef void (*GpuBetweenFn)(u32 *words, const u32 record[4], GpuVkCorner *exact);
 void gpu_select_between(GpuBetweenFn blend);
 int gpu_select_between_ready(void);
-int gpu_select_between_pixels(u32 *out);
+int gpu_select_between_pixels(u32 *out, int live);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
 typedef void (*GpuHistoryReset)(void);

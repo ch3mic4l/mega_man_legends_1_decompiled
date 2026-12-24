@@ -177,9 +177,8 @@ static unsigned bucket(const PcInterpKey *key) {
     return (key->generation * 131 + key->part * 17 + key->site) % CAPACITY;
 }
 
-const PcInterpTransform *pc_interp_key_previous(const PcInterpKey *key, PcInterpPoint *origin) {
+static const PcInterpTransform *find_key(const Pass *old, const PcInterpKey *key, PcInterpPoint *origin) {
     if (!key) return NULL;
-    const Pass *old = &passes[now ^ 1];
     unsigned i = bucket(key);
     for (unsigned n = 0; n < old->count && old->index[i]; ++n) {
         const Entry *e = &old->entries[old->index[i] - 1];
@@ -190,6 +189,14 @@ const PcInterpTransform *pc_interp_key_previous(const PcInterpKey *key, PcInterp
         i = (i + 1) % CAPACITY;
     }
     return NULL;
+}
+
+const PcInterpTransform *pc_interp_key_previous(const PcInterpKey *key, PcInterpPoint *origin) {
+    return find_key(&passes[now ^ 1], key, origin);
+}
+
+bool pc_interp_key_kept(const PcInterpKey *key) {
+    return find_key(&passes[now], key, NULL) != NULL;
 }
 
 /* Add the key to this pass with the origin's three halfwords and a zero

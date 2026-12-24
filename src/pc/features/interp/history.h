@@ -30,6 +30,7 @@ typedef struct {
     PcInterpPass pass;
     PcInterpCamera camera;
     unsigned views, count, matrices, lost, store_misses;
+    bool mixed_lenses;
     PcProjection matrix[PC_HISTORY_MATRICES];
     PcSample sample[PC_HISTORY_POINTS];
 } PcHistory;

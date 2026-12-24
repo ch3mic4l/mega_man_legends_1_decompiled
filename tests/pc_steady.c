@@ -826,7 +826,7 @@ static void case_draw(const char *mode, u32 scale, u32 shrink) {
             gpu_select_gp1(0x05000000u);
             gpu_vk_stats(&end_stats);
             CHECK(start_stats.submits == end_stats.submits);
-            CHECK(gpu_select_between_pixels(after) && gpu_vk_picture_pixels(before, 0));
+            CHECK(gpu_select_between_pixels(after, 0) && gpu_vk_picture_pixels(before, 0));
             CHECK(after[20 * scale] && !after[36 * scale] && !before[20 * scale] && before[36 * scale]);
             CHECK(framelist_words(1, framelist_entry(1, 1))[1] == XY(32, 0));
             gpu_select_between(move_left);

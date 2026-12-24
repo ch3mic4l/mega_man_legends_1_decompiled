@@ -84,6 +84,8 @@ PcInterpKeyCounts pc_interp_key_counts(void);
 /* Copy the key at transform load. NULL outside the mesh or on a miss.
  * Previous values live until the next frame boundary or cut. */
 const PcInterpKey *pc_interp_key_current(void);
+/* At pass end an earlier key may have been invalidated by a second draw. */
+bool pc_interp_key_kept(const PcInterpKey *key);
 const PcInterpTransform *pc_interp_key_previous(const PcInterpKey *key, PcInterpPoint *origin);
 const PcInterpPoint *pc_interp_key_origin(void);
 

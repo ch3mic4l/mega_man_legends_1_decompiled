@@ -1,6 +1,8 @@
 /* A white 8x8 quad moves 32 pixels on black. At depth H one
  * unit is one pixel, so the middle picture begins at pixel 32. */
 #include <assert.h>
+#include <time.h>
+#include "gpu_vk.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,6 +13,7 @@
 #include "gpu_classic.h"
 #include "gpu_soft.h"
 #include "vk_backend.h"
+#include "framelist.h"
 #include "record.h"
 #include "../src/pc/features/interp/between.h"
 #include "../src/pc/features/interp/keys.h"
@@ -24,7 +27,7 @@ static const char *scenario;
 static void build(unsigned bank) {
     u32 *p = quad[bank];
     u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [26]=256};
-    int left = bank ? 48 : 16;
+    int left = (bank ^ CASE("reverse")) ? 48 : 16;
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     pc_hook_interp_camera();
@@ -42,17 +45,23 @@ static void build(unsigned bank) {
     if ((!bank && CASE("appear")) || (bank && CASE("vanish"))) return;
     ctrl[5] = left;
     short root = bank && CASE("jump") ? 500 : left;
+    short origin = left;
+    if (bank && (CASE("root-limit") || CASE("root-over")))
+        root = origin = 16 + 216 + CASE("root-over");
+    if (bank && (CASE("offset-limit") || CASE("offset-over")))
+        origin = root + 192 + CASE("offset-over");
     memcpy(player + 20, &root, 2);
-    memcpy(player + 936, &left, 2);
-    pc_hook_key_draw(PC_KEY_PLAYER, player, 0, 0, bank && CASE("model") ? 43 : 42, ctrl);
-    assert(pc_interp_key_current());
+    memcpy(player + 936, &origin, 2);
+    if (bank && CASE("reuse")) pc_hook_key_take(player, 0);
+    pc_hook_key_draw(PC_KEY_PLAYER, player, bank && CASE("part"), 0, bank && CASE("model") ? 43 : 42, ctrl);
+    if (pc_between_recording) assert(pc_interp_key_current());
     p[0] = 0x28f8f8f8;
     for (int i = 0; i < 4; ++i) {
         int x = left + (i & 1)*8, y = 8 + (i >> 1)*8;
         int64_t view[] = {x*4096, y*4096, 256*4096}, input[] = {x-left, y, 256};
         p[i+1] = (y << 16) | x;
-        pc_hook_precise_project(view, 65536, x, y, ctrl, p[i+1], input, 1);
-        pc_hook_precise_store(14, p+i+1, p[i+1]);
+        if (pc_precise_enabled) pc_hook_precise_project(view, 65536, x, y, ctrl, p[i+1], input, 1);
+        if (pc_precise_enabled) pc_hook_precise_store(14, p+i+1, p[i+1]);
     }
     pc_hook_key_end();
 }
@@ -71,7 +80,49 @@ static void draw(unsigned bank) {
     GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
     assert(sink);
     gpu_set_prim_sink(sink, NULL);
+    static const u32 hud[] = {0x28f8f8f8, 0x00100050, 0x00100058, 0x00180050, 0x00180058};
+    sink(hud, 5, NULL);
+    if (bank && CASE("overflow-list")) {
+        for (unsigned i = 0; i < FRAMELIST_MAX_ENTRIES; ++i) sink(hud, 5, NULL);
+        assert(!framelist_info(0)->replayable);
+    }
     if (quad[bank][0]) sink(quad[bank], 5, NULL);
+}
+
+static double milliseconds(void) {
+    struct timespec t;
+    assert(!clock_gettime(CLOCK_MONOTONIC, &t));
+    return 1000.0*t.tv_sec + t.tv_nsec/1e6;
+}
+
+/* End each block, never each replay, with the same one-pixel fence.
+ * Include both the live draw and the private work in the elapsed time. */
+static void bench(unsigned scale, int enabled) {
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    u16 pixel;
+    if (enabled) {
+        assert(pc_between_enable(0.5));
+        pc_hook_key_reset(1, player);
+    }
+    flip(pass);
+    double start = 0;
+    for (unsigned i = 0; i <= 36; ++i) {
+        build(i & 1);
+        GpuVkStats before, after;
+        gpu_vk_stats(&before);
+        flip(pass);
+        gpu_vk_stats(&after);
+        assert(before.submits == after.submits);
+        if (i >= 4) assert(gpu_select_between_ready() == enabled);
+        /* Time 32 draw-to-flip intervals, excluding the warmup flip. */
+        if (i == 4) {
+            assert(gpu_vk_read_vram(0, 0, 1, 1, &pixel));
+            start = milliseconds();
+        }
+        if (i != 36) draw(i & 1);
+    }
+    assert(gpu_vk_read_vram(0, 0, 1, 1, &pixel));
+    printf("N4 synthetic scale=%u enabled=%d passes=32 ms/pass=%.5f\n", scale, enabled, (milliseconds()-start)/32);
 }
 
 int main(int argc, char **argv) {
@@ -85,6 +136,10 @@ int main(int argc, char **argv) {
     gpu_select_install();
     assert(!gpu_select_set_mode(GPU_SELECT_VULKAN, 100000, why, sizeof why));
     assert(!gpu_select_set_scale(scale, why, sizeof why));
+    if (CASE("bench-on") || CASE("bench-off")) {
+        bench(scale, CASE("bench-on"));
+        return 0;
+    }
     assert(pc_between_enable(CASE("end") ? 1 : CASE("start") ? 0 : 0.5));
     pc_hook_key_reset(1, player);
     PcInterpPass pass = {.full_clear=true, .vblanks=2};
@@ -96,23 +151,40 @@ int main(int argc, char **argv) {
     build(1);
     pass.skip_scene_draw = CASE("skip");
     pass.camera_reset = CASE("camera");
-    flip(pass);
-    draw(1);
+    if (CASE("half-turn")) pass.yaw = 2048;
+    if (CASE("extra")) gpu_select_gp1(0x05000000u);
+    if (CASE("scale")) {
+        assert(!gpu_select_set_scale(2, why, sizeof why));
+        assert(!gpu_select_set_scale(scale, why, sizeof why));
+    }
+    if (CASE("missing")) {
+        pc_between_frame(pass);
+        pc_hook_key_frame(0);
+    } else flip(pass);
+    if (!CASE("empty")) draw(1);
     assert(vkback_picture_pixels(live, 0));
-    flip(pass);
-    assert(vkback_picture_pixels(result, 0) && !memcmp(result, live, bytes));
-    if (CASE("skip") || CASE("camera") || CASE("placed") || CASE("follow") ||
-        CASE("overflow") || CASE("resume") || CASE("aim")) {
+    if (CASE("loss")) {
+        vkback_inject_failure("N4 synthetic loss");
+        flip(pass);
         assert(!gpu_select_between_ready());
         return 0;
     }
-    assert(gpu_select_between_pixels(result));
-    if (CASE("half") || CASE("track")) {
+    flip(pass);
+    assert(vkback_picture_pixels(result, 0) && !memcmp(result, live, bytes));
+    if (CASE("skip") || CASE("camera") || CASE("placed") || CASE("follow") ||
+        CASE("overflow") || CASE("resume") || CASE("aim") || CASE("extra") ||
+        CASE("empty") || CASE("overflow-list") || CASE("scale") || CASE("missing") || CASE("half-turn")) {
+        assert(!gpu_select_between_ready());
+        return 0;
+    }
+    assert(gpu_select_between_pixels(result, 0));
+    if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("offset-limit")) {
+        unsigned x = CASE("reverse") ? 16 : 48;
         for (unsigned y = 8*scale; y < 16*scale; ++y) {
             u32 *row = live + y*1024*scale;
-            assert(row[48*scale] && !row[32*scale]);
-            memcpy(row+32*scale, row+48*scale, 8*scale*sizeof(u32));
-            memset(row+48*scale, 0, 8*scale*sizeof(u32));
+            assert(row[x*scale] && !row[32*scale]);
+            memcpy(row+32*scale, row+x*scale, 8*scale*sizeof(u32));
+            memset(row+x*scale, 0, 8*scale*sizeof(u32));
         }
     }
     assert(!memcmp(result, CASE("start") ? prior : live, bytes));
