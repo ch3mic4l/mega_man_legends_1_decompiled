@@ -707,6 +707,23 @@ def test_a_card_may_park_the_support_car(tmp_path, monkeypatch):
         cards('release_card: some-card, car: "3,1"')
 
 
+def test_an_expected_line_missing_in_one_run_fails():
+    """--expect-line: the planted fault is the run in which the scene was not skipped (or the list never drawn again)."""
+    skipped = "pc_game: frame 1\npc_game: skip: stage 00 scene 01 run fast: 400 passes, 13.3 s of the game in 0.40 s\nsteady: x\n"
+    pattern = r"^pc_game: skip: stage [0-9A-F]{2} scene [0-9A-F]{2} (run fast|skipped by its own skip): [1-9]"
+    problems, lines = sc.judge_expected(dict(plain=skipped, measure=skipped, on=skipped), [pattern])
+    assert problems == [] and len(lines) == 1 and lines[0].endswith("pc_game: skip: stage 00 scene 01 run fast: 400 passes, 13.3 s of the game in 0.40 s")
+    problems, lines = sc.judge_expected(dict(plain=skipped, measure="pc_game: frame 1\n", on=skipped), [pattern])
+    assert lines == [] and len(problems) == 1 and "in the run(s) measure" in problems[0]
+    watched = skipped.replace("run fast: 400", "run fast: 0")
+    assert sc.judge_expected(dict(plain=skipped, measure=skipped, on=watched), [pattern])[0]      # a skip of no pass
+    check = r"^gpu_select: frame list: drawn again every 1: checked=[1-9]\d* differing=0 "
+    line = "gpu_select: frame list: drawn again every 1: checked=40 differing=%d not replayable=0 unsure=0\n"
+    assert sc.judge_expected(dict(on=line % 0), [check]) == ([], [repr(check) + " in on: " + (line % 0).strip()])
+    assert sc.judge_expected(dict(on=line % 1), [check])[0] and sc.judge_expected(dict(on=line.replace("=40", "=0") % 0), [check])[0]
+    assert sc.judge_expected({}, [check])[0]                                                        # no run: nothing was looked at
+
+
 def test_a_window_without_all_its_state_lines_judges_nothing():
     rows = played_rows()
     del rows[120]

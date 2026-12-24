@@ -859,6 +859,22 @@ def judge_needs(name, sit, rows, presses, picture, exact):
     return problems, lines
 
 
+def judge_expected(texts, patterns):
+    """(problems, lines): every pattern of --expect-line must fit a line of every run's output (`texts`: {mode: output}); the line
+    of the last run is printed. With --game-arg / --vulkan-arg: the proof that the program did what the argument asks for."""
+    problems, lines = [], []
+    for pattern in patterns:
+        found = {mode: re.search(pattern, text, re.M) for mode, text in texts.items()}
+        missing = [mode for mode, m in found.items() if m is None]
+        if missing or not found:
+            problems.append(f"no line fits --expect-line {pattern!r} in the run(s) {', '.join(missing) or 'none given'}")
+        else:
+            m = list(found.values())[-1]
+            line = m.string[m.string.rfind("\n", 0, m.start()) + 1:m.string.find("\n", m.end()) if "\n" in m.string[m.end():] else len(m.string)]
+            lines.append(f"{pattern!r} in {', '.join(found)}: {line.strip()}")
+    return problems, lines
+
+
 def state_summary(name, sit, rows):
     """The scout's lines: what the state lines hold over a situation's window."""
     out, first, last = [], sit["first"], sit["last"]
@@ -900,7 +916,7 @@ def part_played(a, sp, program, out, label, moments, presses, card_opts, rng):
         log = out / label / mode / "state.jev"
         log.parent.mkdir(parents=True, exist_ok=True)
         log.unlink(missing_ok=True)
-        args = ([] if mode == "off" else steady_args(a, mode, trace)) + scheme + [
+        args = ([] if mode == "off" else steady_args(a, mode, trace) + list(a.vulkan_arg)) + scheme + list(a.game_arg) + [
             "--jev-log", os.path.relpath(log, ROOT), "--jev-from", str(first), "--jev-step", "1", "--jev-recs"]
         r = sp.Run(a, program, out, label, mode, args, moments, pr, card_opts, frames)
         r.states = state_rows(log.read_text(errors="replace")) if log.is_file() else {}
@@ -911,6 +927,9 @@ def part_played(a, sp, program, out, label, moments, presses, card_opts, rng):
         report.append(runs["off"].line())
         for name, sit in sits.items():
             report += state_summary(name, sit, runs["off"].states)
+        for pattern in a.expect_line:       # what the judged run will be asked for, shown from the one run made here
+            got = [ln for ln in runs["off"].text.splitlines() if re.search(pattern, ln)]
+            report += [f"scout   {label}: --expect-line {pattern!r}: {ln}" for ln in got[:6]] or [f"scout   {label}: --expect-line {pattern!r}: NO LINE"]
         return ([] if runs["off"].ok else [f"{runs['off'].name}: the run did not end at its frame bound ({runs['off'].msg})"]), report
     traces = {}
     for mode in ("plain", "measure", "on"):
@@ -944,6 +963,9 @@ def part_played(a, sp, program, out, label, moments, presses, card_opts, rng):
                 problems.append(f"{r.name}: the picture of {m['name']} at the original size is not plain's")
         if r.states != runs["off"].states or not r.states:
             problems.append(f"{r.name}: the state lines of the passes {first}..{frames} are not off's (or there are none)")
+    got, lines = judge_expected({mode: runs[mode].text for mode in ("plain", "measure", "on")}, a.expect_line)
+    problems += [f"{label}: {p}" for p in got]
+    report += [f"expect  {label}: {ln}" for ln in lines]
     report.append(f"states  {label}: {len(runs['off'].states)} state lines, " + ("equal in off, plain, measure, on"
                   if not any("state lines" in p for p in problems) else "DIFFERENT"))
     polys = {}
@@ -1151,6 +1173,12 @@ def main(argv=None):
     ap.add_argument("--seeds", type=int, nargs="+", default=[11, 12], help="the twins part's seeds")
     ap.add_argument("--random-passes", type=int, default=1200, help="the twins part: passes of random input after the moment")
     ap.add_argument("--scheme", choices=("1.0", "2.0"), help="the played part: every run with --option controls.scheme=V")
+    ap.add_argument("--game-arg", action="append", default=[], metavar="ARG", help="the played part: one more argument of pc_game in "
+                    "every run (give as --game-arg=--skip-cutscene)")
+    ap.add_argument("--vulkan-arg", action="append", default=[], metavar="ARG", help="the played part: one more argument of the runs on "
+                    "the Vulkan renderer (plain, measure, on), e.g. --vulkan-arg=--frame-list --vulkan-arg=check:1")
+    ap.add_argument("--expect-line", action="append", default=[], metavar="REGEX", help="the played part: a line of plain's, measure's "
+                    "and on's output must fit it, or the part fails (the proof that a --game-arg / --vulkan-arg did its work)")
     ap.add_argument("--scout", action="store_true", help="the played part: only the run of the original renderer, its state lines "
                     "summed up per situation, nothing judged")
     ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
