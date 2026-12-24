@@ -164,10 +164,10 @@ int classcensus_write(FILE *f, const char *leg) {
         gpu_soft_stats(&now);
         b = &now;
     }
-    fprintf(f, "# classcensus 1 leg=%s passes=%u heard=%u gpu=%u frames=%u gpu_polygons=%u gpu_lines=%u gpu_rects=%u gpu_fills=%u "
-            "gpu_transfers=%u\n", leg != NULL && *leg != '\0' ? leg : "run", c.pass != NULL ? c.pass() : 0, c.heard,
+    fprintf(f, "# classcensus 2 leg=%s passes=%u heard=%u gpu=%u frames=%u gpu_polygons=%u gpu_lines=%u gpu_rects=%u gpu_fills=%u "
+            "gpu_transfers=%u run=%s\n", leg != NULL && *leg != '\0' ? leg : "run", c.pass != NULL ? c.pass() : 0, c.heard,
             b->commands - a->commands, c.frames, b->polygons - a->polygons, b->lines - a->lines, b->rects - a->rects,
-            b->fills - a->fills, b->transfers - a->transfers);
+            b->fills - a->fills, b->transfers - a->transfers, fbcensus_run_mark());
     for (k = 0; k < CC_COUNT; k++) {
         const Kind *r = &c.kind[k];
 

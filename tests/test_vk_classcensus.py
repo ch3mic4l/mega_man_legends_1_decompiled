@@ -240,6 +240,82 @@ def edit(path, old, new, count=1):
     path.write_text(text.replace(old, new, count))
 
 
+MARK_RE = re.compile(r" run=([0-9a-f]{16})$", re.M)
+
+
+def mark_of(path):
+    """The run mark in a table's head line, found here by its own pattern (not by the tool's reader)."""
+    head = path.read_text().split("\n", 1)[0]
+    found = MARK_RE.findall(head)
+    assert len(found) == 1, head
+    return found[0]
+
+
+def other_mark(mark):
+    return ("1" if mark[0] != "1" else "2") + mark[1:]
+
+
+def remark(path, change):
+    """Rewrites the head line's run mark of a table (either census's) with change(mark)."""
+    mark = mark_of(path)
+    head, rest = path.read_text().split("\n", 1)
+    path.write_text(head.replace(f" run={mark}", f" run={change(mark)}") + "\n" + rest)
+
+
+def unmark(path):
+    mark = mark_of(path)
+    head, rest = path.read_text().split("\n", 1)
+    path.write_text(head.replace(f" run={mark}", "") + "\n" + rest)
+
+
+def test_the_two_tables_of_one_run_carry_the_same_mark_and_two_runs_do_not(legs):
+    d, _ = legs
+    marks = {leg: (mark_of(d / f"{leg}.classcensus.txt"), mark_of(d / f"{leg}.fbcensus.tsv")) for leg in ("a", "b")}
+    assert marks["a"][0] == marks["a"][1] and marks["b"][0] == marks["b"][1] and marks["a"][0] != marks["b"][0], marks
+    assert cc.read_leg(d / "a.classcensus.txt")[0]["run"] == marks["a"][0] == cc.fb_run_mark(d / "a.fbcensus.tsv")
+
+
+def rerun_into_an_occupied_folder(driver, tmp_path):
+    """The review's path: a run with dithering, then the same leg again without it into the same folder. The class census leaves
+    the first run's table (it never replaces one), the framebuffer census's is the second run's. -> (folder, manifest)"""
+    d = tmp_path / "legs"
+    assert run_dir(driver, d, leg="a.press").returncode == 0
+    first = (d / "a.classcensus.txt").read_text(), (d / "a.fbcensus.tsv").read_text()
+    r = run_dir(driver, d, mode="undithered", leg="a.press")
+    assert r.returncode == 0 and "pc_game: classcensus: no table a.classcensus.txt in" in r.stderr and "left as it is" in r.stderr
+    assert (d / "a.classcensus.txt").read_text() == first[0] and (d / "a.fbcensus.tsv").read_text() != first[1]
+    assert "\ndither-polygon 3 " in first[0] and "\ndither-line 1 " in first[0]         # what the second run did not draw
+    return d, manifest(tmp_path, "a")
+
+
+def test_a_rerun_into_an_occupied_folder_is_a_gap_and_the_table_left_there_is_not_counted(driver, tmp_path):
+    d, man = rerun_into_an_occupied_folder(driver, tmp_path)
+    code, out, _ = merge("--legs", d, "--config", man)
+    assert code == 1 and len(gaps(out)) == 1 and "the two tables are not of one run" in gaps(out)[0], out
+    assert "dither-polygon: NOT SEEN in 0 runs, 0 passes" in out
+    assert out.splitlines()[-1] == "vk-classcensus: 0 of 1 runs, 0 of 20 kinds seen, 1 gaps"
+
+
+def test_without_the_mark_comparison_the_rerun_is_read_as_clean(driver, tmp_path, monkeypatch):
+    """The planted fault: the merger as it was (no comparison of the marks) takes the first run's class table beside the second
+    run's framebuffer table: every counter the cross-check reads is equal, and the dithered kinds of a run that drew none are
+    counted. So the test above fails by the mark alone."""
+    d, man = rerun_into_an_occupied_folder(driver, tmp_path)
+    monkeypatch.setattr(cc, "fb_run_mark", lambda path: cc.read_leg(d / "a.classcensus.txt")[0]["run"])
+    clean, found = cc.merge([("a", d / "a.classcensus.txt", d / "a.fbcensus.tsv")], [d])
+    assert found == [] and clean["a"][1]["dither-polygon"]["count"] == 3
+
+
+def test_a_table_whose_run_wrote_no_mark_is_refused(driver, tmp_path):
+    """A writer that could not make a mark writes `-` (fbcensus.c): neither reader takes the table."""
+    d = tmp_path / "legs"
+    assert run_dir(driver, d, leg="a.press").returncode == 0
+    for name in ("a.classcensus.txt", "a.fbcensus.tsv"):
+        remark(d / name, lambda m: "-")
+    code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, "a"))
+    assert code == 1 and "is not 16 hex digits" in gaps(out)[0], out
+
+
 def test_two_clean_runs_merge_without_a_gap_and_the_shortest_run_is_named(legs):
     d, man = legs
     # run b meets its first line two passes earlier, and holds no polyline at all
@@ -291,7 +367,23 @@ GAP_CASES = {
     "cut before the end line": (lambda d: (d / "a.classcensus.txt").write_text(
         (d / "a.classcensus.txt").read_text().replace("# end rows=20\n", "")), "no `# end` line"),
     "empty": (lambda d: (d / "a.classcensus.txt").write_text(""), "no `# classcensus` head line"),
-    "another format": (lambda d: edit(d / "a.classcensus.txt", "# classcensus 1 ", "# classcensus 2 "), "format '2'"),
+    "another format": (lambda d: edit(d / "a.classcensus.txt", "# classcensus 2 ", "# classcensus 3 "), "format '3'"),
+    # the format before (m7-shadowscope20a): no run mark, so its table cannot be told from an earlier run's
+    "the format before": (lambda d: (edit(d / "a.classcensus.txt", "# classcensus 2 ", "# classcensus 1 "), unmark(d / "a.classcensus.txt")),
+                          "format '1'"),
+    # ---- the run mark (m7-shadowscope20afix1): the two tables of one run carry the same one ----
+    "no run mark": (lambda d: unmark(d / "a.classcensus.txt"), "no run mark"),
+    "two run marks": (lambda d: remark(d / "a.classcensus.txt", lambda m: f"{m} run={m}"), "2 run marks"),
+    "two different run marks": (lambda d: remark(d / "a.classcensus.txt", lambda m: f"{m} run={other_mark(m)}"), "2 run marks"),
+    "a run mark that is none": (lambda d: remark(d / "a.classcensus.txt", lambda m: m[:15]), "is not 16 hex digits"),
+    "an empty run mark": (lambda d: remark(d / "a.classcensus.txt", lambda m: ""), "no `# classcensus` head line"),
+    "the mark of another run": (lambda d: remark(d / "a.classcensus.txt", other_mark), "the two tables are not of one run"),
+    "the framebuffer census of another run": (lambda d: remark(d / "a.fbcensus.tsv", other_mark), "the two tables are not of one run"),
+    "the framebuffer census without a mark": (lambda d: unmark(d / "a.fbcensus.tsv"), "a.fbcensus.tsv: no run mark"),
+    "the framebuffer census with two marks": (lambda d: remark(d / "a.fbcensus.tsv", lambda m: f"{m} run={m}"),
+                                              "the framebuffer census of the same run"),
+    "the framebuffer census with the other run's table's mark": (lambda d: shutil.copy(d / "b.fbcensus.tsv", d / "a.fbcensus.tsv"),
+                                                               "the two tables are not of one run"),
     "a row less": (lambda d: edit(d / "a.classcensus.txt", "read 1 106 106 4 C0\n", ""), "19 rows"),
     "kinds in another order": (lambda d: edit(d / "a.classcensus.txt", "copy 2 106 107 4 80\nread 1 106 106 4 C0\n",
                                               "read 1 106 106 4 C0\ncopy 2 106 107 4 80\n"), "kind 'read' where the list has 'copy'"),

@@ -53,7 +53,7 @@ COLUMNS = ['class', 'cmd', 'via', 'src', 'dst', 'tpage', 'clut', 'target', 'hit'
            'last_pass', 'stage', 'packet', 'callers']
 HEAD = re.compile(r'# fbcensus (\S+) leg=(\S+) frames=(\d+) commands=(\d+) textured=(\d+) uploads=(\d+) copies=(\d+) reads=(\d+) '
                   r'fills=(\d+) rows=(\d+) dropped=(\d+) area_over=(\d+) seen_over=(\d+) split_over=(\d+) stage_unknown=([01]) callers=(\S+) '
-                  r'stages=(-|\d+(?:,\d+)*)')
+                  r'stages=(-|\d+(?:,\d+)*)(?: run=([0-9a-f]{16}))?')
 SEEN = re.compile(r'# (display|area) (\d+),(\d+),(\d+),(\d+) frames=(\d+)\.\.(\d+)')
 END = re.compile(r'# end rows=(\d+)')
 RECT = re.compile(r'(\d+),(\d+),(\d+),(\d+)')

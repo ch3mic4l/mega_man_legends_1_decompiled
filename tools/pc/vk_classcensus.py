@@ -35,13 +35,16 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vk_fbcensus as fb  # noqa: E402
 
-VERSION = '1'
+VERSION = '2'
 # the closed list classcensus.c writes, in its order
 KINDS = ('polygon', 'rectangle', 'fill', 'upload', 'line', 'polyline', 'copy', 'read', 'dither-polygon', 'dither-line',
          'window-polygon', 'window-rectangle', 'semi-0', 'semi-1', 'semi-2', 'semi-3', 'mask-set', 'mask-check', 'button-cell',
          'line-inside')
 HEAD_KEYS = ('passes', 'heard', 'gpu', 'frames', 'gpu_polygons', 'gpu_lines', 'gpu_rects', 'gpu_fills', 'gpu_transfers')
-HEAD = re.compile(r'# classcensus (\S+) leg=(\S+) ' + ' '.join(k + r'=(\d+)' for k in HEAD_KEYS))
+HEAD = re.compile(r'# classcensus (\S+) leg=(\S+) ' + ' '.join(k + r'=(\d+)' for k in HEAD_KEYS) + r'(?: run=(\S+))*')
+# the run mark both tables of one run of pc_game carry in their head (fbcensus.c, fbcensus_run_mark): 16 hex digits
+MARK = re.compile(r'[0-9a-f]{16}')
+MARK_FIELD = re.compile(r' run=(\S*)')
 ROW = re.compile(r'([a-z0-9-]+) (\d+) (\d+|-) (\d+|-) (\d+|-) ([0-9A-F]{2}|-)')
 END = re.compile(r'# end rows=(\d+)')
 SUFFIX = '.classcensus.txt'
@@ -56,6 +59,28 @@ GROUPS = {'polygon': (0x20, 0x3F), 'rectangle': (0x60, 0x7F), 'fill': (0x02, 0x0
 
 class BadLeg(Exception):
     pass
+
+
+def run_mark(head_line):
+    """The run mark of a table's head line (either census's). BadLeg: none, more than one, or not 16 hex digits."""
+    marks = MARK_FIELD.findall(head_line)
+    if len(marks) != 1:
+        raise BadLeg('no run mark' if not marks else f'{len(marks)} run marks')
+    if not MARK.fullmatch(marks[0]):
+        raise BadLeg(f'the run mark {marks[0]!r} is not 16 hex digits')
+    return marks[0]
+
+
+def fb_run_mark(path):
+    """The run mark of the framebuffer census's table (its head line), read here: that tool's reader does not hand it on."""
+    try:
+        with open(path, encoding='utf-8') as f:
+            first = f.readline()
+    except (OSError, UnicodeDecodeError) as e:
+        raise BadLeg(f'unreadable ({e.__class__.__name__})')
+    if not first.endswith('\n'):
+        raise BadLeg('the head line is cut')
+    return run_mark(first[:-1])
 
 
 def read_leg(path):
@@ -74,6 +99,10 @@ def read_leg(path):
     if m[1] != VERSION:
         raise BadLeg(f'format {m[1]!r}, this tool reads {VERSION!r}')
     head = {'leg': m[2], **{k: int(m[3 + i]) for i, k in enumerate(HEAD_KEYS)}}
+    try:
+        head['run'] = run_mark(lines[0])
+    except BadLeg as e:
+        raise BadLeg(f'{e} (a table without one cannot be told from an earlier run\'s)')
     e = END.fullmatch(lines[-1]) if len(lines) > 1 else None
     if not e:
         raise BadLeg('no `# end` line: the table is cut')
@@ -179,6 +208,17 @@ def merge(runs, folders):
             fbhead, _ = fb.read_leg(fbtable)
         except fb.BadLeg as e:
             gaps.append(f'{name}: the framebuffer census of the same run, {fbtable}: {e}')
+            continue
+        # the two tables are of one run of the game: the same mark, or one of them is what an earlier run left under the name
+        # (the class census never replaces a table, the framebuffer census does: m7-shadowscope20a r1 review, finding 1)
+        try:
+            fbmark = fb_run_mark(fbtable)
+        except BadLeg as e:
+            gaps.append(f'{name}: the framebuffer census of the same run, {fbtable}: {e}')
+            continue
+        if fbmark != head['run']:
+            gaps.append(f"{name}: {table}: run mark {head['run']}, the framebuffer census's table {fbtable} has {fbmark}: "
+                        'the two tables are not of one run (a run into a folder that held a table)')
             continue
         why = cross_check(head, rows, fbhead)
         if why:

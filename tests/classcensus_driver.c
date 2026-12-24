@@ -28,7 +28,14 @@ static s32 stage(void) {
     return 5;
 }
 
+/* the mode `undithered`: the same stream with the dither bit of every draw mode word cleared, so every counter of commands is the
+ * same and the kinds dither-polygon and dither-line are not (the m7-shadowscope20a r1 review's second run into a folder) */
+static int undithered;
+
 static void gp0(u32 a) {
+    if (undithered && (a >> 24) == 0xE1u) {
+        a &= ~0x200u;
+    }
     gpu_soft_gp0(&a, 1);
 }
 
@@ -230,7 +237,8 @@ int main(int argc, char **argv) {
         classcensus_end();
         return classcensus_write(stdout, "kinds") == 0 ? 0 : 1;
     }
-    if ((argc == 3 || argc == 4) && (strcmp(argv[1], "dir") == 0 || strcmp(argv[1], "stolen") == 0 || strcmp(argv[1], "idle") == 0)) {
+    if ((argc == 3 || argc == 4) && (strcmp(argv[1], "dir") == 0 || strcmp(argv[1], "stolen") == 0 || strcmp(argv[1], "idle") == 0 ||
+                                     strcmp(argv[1], "undithered") == 0)) {
         const char *leg = argc == 4 ? argv[3] : NULL;
 
         if (fbcensus_begin_dir(argv[2], leg, &ctx, err, sizeof(err)) != 0 ||
@@ -238,11 +246,12 @@ int main(int argc, char **argv) {
             fprintf(stderr, "refused: %s\n", err);
             return 2;
         }
+        undithered = argv[1][0] == 'u';
         if (argv[1][0] != 'i') {
             play(argv[1][0] == 's');
         }
         return 0;
     }
-    fprintf(stderr, "usage: classcensus_driver table|names|off|dir DIR [LEG]|stolen DIR|idle DIR\n");
+    fprintf(stderr, "usage: classcensus_driver table|names|off|dir DIR [LEG]|stolen DIR|idle DIR|undithered DIR [LEG]\n");
     return 2;
 }
