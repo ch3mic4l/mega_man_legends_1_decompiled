@@ -98,7 +98,6 @@ const char *create(History &h, VkDev *dev, UpscaleVersion version, UpscaleSize s
         }
     }
     if (found < 0) return unsupported;
-    if (name) std::strcpy(name, names[found]);
     ffxCreateBackendVKDesc backend{};
     backend.header.type = FFX_API_CREATE_CONTEXT_DESC_TYPE_BACKEND_VK;
     backend.deviceContext = device;
@@ -114,7 +113,10 @@ const char *create(History &h, VkDev *dev, UpscaleVersion version, UpscaleSize s
     backend.header.pNext = &choice.header;
     h = {dev->instance, dev->device, size, nullptr, true};
     auto result = ffxCreateContext(&h.context, &desc.header, nullptr);
-    if (result == FFX_API_RETURN_OK && h.context) return nullptr;
+    if (result == FFX_API_RETURN_OK && h.context) {
+        if (name) std::strcpy(name, names[found]);
+        return nullptr;
+    }
     destroy(h);
     return result == FFX_API_RETURN_ERROR_MEMORY ? memory : unsupported;
 }
@@ -135,7 +137,9 @@ FfxApiResource image(VkImage handle, VkFormat format, unsigned w, unsigned h, bo
 const char *record(const UpscaleFrame *f) {
     if (!current.context || !ffx_loader_select(current.instance)) return "Upscaler closed";
     if (!f || !f->commands || !f->colour || !f->depth || !f->motion || !f->output ||
-        f->colour == f->output || !std::isfinite(f->jitter_x) || !std::isfinite(f->jitter_y) ||
+        f->colour == f->output || f->motion == f->output || f->depth == f->output ||
+        f->colour == f->depth || f->colour == f->motion || f->depth == f->motion ||
+        !std::isfinite(f->jitter_x) || !std::isfinite(f->jitter_y) ||
         !std::isfinite(f->milliseconds) || f->milliseconds <= 0 || !std::isfinite(f->projection_h) ||
         f->projection_h <= 0) return "Invalid upscaler frame";
     auto [w, h, W, H] = current.size;
@@ -171,7 +175,9 @@ const char *upscale_probe(VkDev *dev, UpscaleVersion version, int inputs, char n
     if (!inputs) return "Needs depth and motion data";
     History probe{};
     if (auto error = create(probe, dev, version, {64, 64, 128, 128}, name)) return error;
-    return destroy(probe);
+    auto error = destroy(probe);
+    if (error && name) name[0] = 0;
+    return error;
 }
 
 const char *upscale_close() {

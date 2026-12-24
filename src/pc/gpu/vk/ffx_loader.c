@@ -75,7 +75,7 @@ int ffx_loader_ready(void) {
     return active != NULL;
 }
 
-/* Void calls report failure out of band. A failed open disables the entire table. */
+/* A failed open leaves other instances intact. Select the owner before use. */
 VkResult ffx_loader_error(void) {
     return ffx_loader_ready() ? VK_SUCCESS : VK_ERROR_INITIALIZATION_FAILED;
 }

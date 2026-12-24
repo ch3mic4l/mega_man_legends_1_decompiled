@@ -124,6 +124,7 @@ ffxReturnCode_t __wrap_ffxCreateContext(ffxContext *ctx, ffxCreateContextDescHea
     resolveReal = backend.deviceContext.vkDeviceProcAddr;
     backend.deviceContext.vkDeviceProcAddr = resolveTracked;
     desc.header.pNext = &backend.header;
+    if (desc.flags) REQUIRE(desc.flags == (FFX_UPSCALE_ENABLE_DEPTH_INVERTED | FFX_UPSCALE_ENABLE_DEPTH_INFINITE));
     if (conventional) desc.flags = 0;
     auto rc = __real_ffxCreateContext(ctx, &desc.header, cb);
     if (!rc) { ++contexts; ++created; }
@@ -168,22 +169,35 @@ static void changes(VkDev &dev, VkDev &other) {
         closed();
     }
     UpscaleSize base{64,64,128,128};
+    auto replace = [](VkDev *owner, UpscaleVersion v, UpscaleSize size) {
+        int starts = created, stops = destroyed, previous = contexts;
+        REQUIRE(!upscale_open(owner, v, size));
+        REQUIRE(created == starts + 1 && destroyed == stops + previous);
+        REQUIRE(contexts == 1 && bytes);
+    };
+    replace(&dev, UPSCALE_23, base);
+    replace(&dev, UPSCALE_31, base);
+    replace(&other, UPSCALE_31, base);
+    replace(&other, UPSCALE_31, {65,64,128,128});
+    replace(&other, UPSCALE_31, {65,65,128,128});
+    replace(&other, UPSCALE_31, {65,65,129,128});
+    replace(&other, UPSCALE_31, {65,65,129,129});
+    REQUIRE(!upscale_close());
+    closed();
     VkDeviceSize first = 0;
     std::mt19937 rng(28289);
     for (int i = 0; i <= 50; ++i) {
         UpscaleSize s = base;
         if (i % 2) s.width += 1 + rng() % 32;
         if (i && i < 50 && !(i % 2)) s.output_height += 2;
-        int starts = created, stops = destroyed;
-        REQUIRE(!upscale_open(i % 3 ? &dev : &other, (i && i < 50 && rng() % 2) ? UPSCALE_31 : UPSCALE_23, s));
-        REQUIRE(created == starts + 1 && destroyed == stops + (i != 0));
-        REQUIRE(contexts == 1 && bytes);
+        replace(i % 3 ? &dev : &other, (i && i < 50 && rng() % 2) ? UPSCALE_31 : UPSCALE_23, s);
         if (!i) first = bytes;
     }
     printf("50 changes: %llu -> %llu device bytes\n", (unsigned long long)first, (unsigned long long)bytes);
     REQUIRE(bytes == first);
     noMemory = true;
     REQUIRE(!strcmp(upscale_open(&dev, UPSCALE_23, base), "Not enough memory for upscaling"));
+    REQUIRE(upscale_probe(&dev, UPSCALE_31, 1, name) && !*name);
     noMemory = false;
     closed();
     auto saved = vkGetPhysicalDeviceFormatProperties;
@@ -191,7 +205,19 @@ static void changes(VkDev &dev, VkDev &other) {
     REQUIRE(!strcmp(upscale_open(&dev, UPSCALE_31, base), "Not supported by this graphics card"));
     vkGetPhysicalDeviceFormatProperties = saved;
     closed();
-    REQUIRE(upscale_open(&dev, UPSCALE_31, {0,64,128,128}));
+    for (auto size : {UpscaleSize{0,64,128,128}, {64,0,128,128}, {64,64,63,128},
+                      {64,64,128,63}, {64,64,~0u,128}, {64,64,128,~0u}}) {
+        REQUIRE(!strcmp(upscale_open(&dev, UPSCALE_31, size), "Invalid upscaler size"));
+        closed();
+    }
+    VkDev bad = dev;
+    bad.queue_family = ~0u;
+    REQUIRE(upscale_open(&bad, UPSCALE_23, base));
+    bad = dev;
+    bad.instance = VK_NULL_HANDLE;
+    REQUIRE(upscale_open(&bad, UPSCALE_23, base));
+    REQUIRE(!upscale_open(&dev, UPSCALE_31, base));
+    REQUIRE(!strcmp(upscale_run(nullptr), "Invalid upscaler frame"));
     closed();
     REQUIRE(!upscale_open(&other, UPSCALE_23, base));
     vkdev_close(&other);
@@ -323,7 +349,11 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
         if (scale != 2) continue;
         auto repeat = draw(dev, v, scale, Normal, reverse);
         for (size_t i = 0; i < a.frames.size(); ++i)
-            if (a.frames[i] != repeat.frames[i]) die(1, "random twin differs at frame %zu", i);
+            if (a.frames[i] != repeat.frames[i]) {
+                const auto &p = a.frames[i], &q = repeat.frames[i];
+                size_t j = std::mismatch(p.begin(), p.end(), q.begin()).first - p.begin();
+                die(1, "random twin differs at frame %zu byte %zu: %u vs %u", i, j, p[j], q[j]);
+            }
         auto missed = draw(dev, v, scale, WithoutReset, reverse);
         REQUIRE(a.cut != missed.cut);
         puts("RED missing reset: different cut pixels");
