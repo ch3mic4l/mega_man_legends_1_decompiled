@@ -1,0 +1,1374 @@
+"""tools/pc/optionpairs.py without the game: the option list, what can be used, the pairs, and that nothing it cannot see passes as clean. The
+runs of the real program are `make pc-options-test`; its wrong options are test_wrong_options_are_found (skipped without the disc and build)."""
+from array import array
+import itertools
+from pathlib import Path
+import re
+import subprocess
+import sys
+import wave
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import optionpairs as op  # noqa: E402
+import savesum_check  # noqa: E402
+sys.path.insert(0, str(ROOT / "tests"))
+import optionpairs_rows as rows  # noqa: E402
+
+CHECKS = {"g.draw": {"kind": "draws only"}, "g.time": {"kind": "changes time"}, "g.play": {"kind": "changes play", "used": {"r": {"from": "cd:1+1", "marks": "w"}}}}
+OPTIONS = [("g.a", ["off", "on"], "off", "-"), ("g.b", ["x", "y", "z"], "x", "-"), ("g.c", ["off", "on"], "off", "Needs b"),
+           ("g.d", ["off", "on"], "off", "Not included in this build"), ("g.e", ["1", "5", "10"], "5", "Needs c")]
+
+
+def ask(row):
+    """A program: c works with b=y or b=z only, e with c only, d never, a and b=z not together."""
+    no = {}
+    if "g.d" in row and row["g.d"] != "off":
+        no["g.d"] = "Not included in this build"
+    if row.get("g.c", "off") == "on" and row.get("g.b", "x") == "x":
+        no["g.c"] = "Needs b"
+    if row.get("g.e", "5") != "5" and (row.get("g.c", "off") != "on" or "g.c" in no):
+        no["g.e"] = "Needs c"
+    if row.get("g.a") == "on" and row.get("g.b") == "z":
+        no["g.a"] = "Not with z"
+    return no
+
+
+def test_every_pair_of_usable_values_is_in_a_row():
+    needs, greyed = op.usable(OPTIONS, ask)
+    assert greyed == {("g.d", "on"): "Not included in this build"}
+    assert needs["g.c", "on"] == {"g.b": "y"} and needs["g.e", "10"] == {"g.b": "y", "g.c": "on"}
+    rows, never = op.cover(OPTIONS, needs, ask)
+    assert rows == op.cover(OPTIONS, needs, ask)[0]     # a fixed seed
+    default = {k: d for k, _, d, _ in OPTIONS}
+    every = [{}, *({**more, k: v} for (k, v), more in needs.items()), *rows]
+    held = set()
+    for row in every:       # counted here by the program's rule alone
+        full = {**default, **row}
+        held |= {frozenset(p) for p in itertools.combinations([(k, v) for k, v in full.items() if k not in ask(full)], 2)}
+    for (a, va, *_), (b, vb, *_) in itertools.combinations(OPTIONS, 2):
+        for pair in itertools.product([(a, v) for v in va], [(b, v) for v in vb]):
+            assert (frozenset(pair) in held) != (frozenset(pair) in never or ("g.d", "on") in pair), pair
+    assert frozenset({("g.a", "on"), ("g.b", "z")}) in never and len(rows) < 12
+
+
+def test_a_default_that_is_greyed():
+    """As graphics.fix_flicker: on by default, greyed without another row. Its `off` alone is no row of the test."""
+    options = [("g.r", ["low", "high"], "low", "-"), ("g.f", ["off", "on"], "on", "Needs high")]
+    assert op.usable(options, lambda row: {"g.f": "Not included"} if row.get("g.f") == "on" else {})[0] == {("g.r", "low"): {}, ("g.r", "high"): {}}
+
+    def ask(row):
+        return {"g.f": "Needs high"} if row.get("g.f") == "on" and row.get("g.r", "low") == "low" else {}
+    needs, greyed = op.usable(options, ask)
+    assert not greyed and needs["g.f", "off"] == needs["g.f", "on"] == {"g.r": "high"}
+
+
+def test_a_value_alone_brings_only_what_it_needs():
+    """As the 2.0 controls: b, c and d each need a, and none of them another one."""
+    options = [(f"g.{k}", ["off", "on"], "off", "-") for k in "bcda"]
+    needs, _ = op.usable(options, lambda row: {k: "Needs a" for k in ("g.b", "g.c", "g.d") if row.get(k) == "on" and row.get("g.a") != "on"})
+    assert all(needs[f"g.{k}", "on"] == {"g.a": "on"} for k in "bcd") and needs["g.a", "on"] == {}
+
+
+def test_the_list_of_the_program():
+    line = "g.a\toff|on\toff\tGame\tLabel\tnow\t-"
+    options, left = op.listed(f"{line}\ng.r\t1..10\t5\tGame\tR\tnow\t-\ng.act\t-\t-\tGame\tA\tnow\t-")
+    assert options == [("g.a", ["off", "on"], "off", "-"), ("g.r", ["1", "5", "10"], "5", "-")]
+    assert set(left) == {"g.act", "g.r (the values between 1, 5, 10)"}
+    for bad in ("", "g.a\toff|on\toff", line.replace("\toff\t", "\tmaybe\t"), f"{line}\n{line}", line.replace("off|on", "off|off")):
+        with pytest.raises(op.SetupError):
+            op.listed(bad)
+
+
+@pytest.mark.parametrize("code,said", [
+    (0, "pc_game: --option g.a has no effect: no\nno-disc.chd"),        # it ran, so it never looked for the disc
+    (2, "pc_game: --option g.b has no effect: no\nno-disc.chd"),        # another option than asked
+    (2, "pc_game: --option g.a is odd\nno-disc.chd"),
+    (2, "pc_game: setup error: --option: not a value of g.a"),
+    (2, "something else stopped it"),
+])
+def test_an_answer_of_the_program_that_is_not_understood_stops(tmp_path, code, said):
+    program = tmp_path / "program"
+    program.write_text(f"#!/bin/sh\ncat >&2 <<'X'\n{said}\nX\nexit {code}\n")
+    program.chmod(0o755)
+    with pytest.raises(op.SetupError):
+        op.refusals(program, {"g.a": "on"})
+
+
+def test_the_real_files_load():
+    checks = op.load_checks()
+    _, routes, waits = op.load_routes()
+    assert checks and routes and waits
+    assert all(e["why"] for e in checks.values())
+
+
+@pytest.mark.parametrize("text", [
+    "version: 1\noptions: {g.a: {kind: draws, why: x}}", "version: 1\noptions: {g.a: {kind: draws only}}",
+    "version: 2\noptions: {}", "version: 1", "options: [",
+    "version: 1\noptions:\n  g.a: {kind: draws only, why: x}\n  g.a: {kind: changes time, why: x}",
+    "version: 1\noptions: {g.a: {kind: draws only, why: x, used: {r: {from: 'cd:1+1', marks: x}}}}",
+    *(f"version: 1\noptions: {{g.a: {{kind: changes play, why: x, used: {used}}}}}" for used in (
+        "{}", "{r: 1}", "{r: {from: 'cd:1+1'}}", "{r: {marks: x}}", "{r: {from: 'pass:5', marks: x}}", "{r: {from: 'cd:1+1', marks: ''}}",
+        "{r: {from: 'cd:1+1', test: 'tests/optionpairs_rows.py::no_such'}}", "{r: {from: 'cd:1+1', test: 'tests/no_such.py::x'}}",
+        "{r: {from: 'cd:1+1', marks: x, test: 'tests/optionpairs_rows.py::run_and_shoot'}}", "{r: {from: 'cd:1+1', marks: x, twin: FIRE}}",
+        "{r: {from: 'cd:1+1', marks: x, leaves: {'cd:1+1 txt': ''}}}", "{r: {from: 'cd:1+1', marks: x, leaves: {txt: x}}}", "{r: {from: 'cd:1+1', marks: x, with: g.b}}",
+        "{r: {from: 'cd:1+1', test: 'tests/optionpairs_rows.py::run_and_shoot', leaves: {'cd:1+1 txt': x}}}", "{r: {from: 'cd:1+1', marks: x, more: 1}}")),
+    *(f"version: 1\noptions: {{g.a: {{kind: changes play, why: x, switch: {switch}}}}}" for switch in ("{}", "--x", "{on: x}", "{on: ''}", "{1: --x}")),
+    *(f"version: 1\noptions: {{g.a: {{kind: changes play, why: x, once: {once}}}}}" for once in (
+        "{}", "{g.b=on: w}", "{g.b=on: {fields: [ram]}}", "{g.b=on: {fields: [], why: w}}", "{g.b=on: {fields: [rom], why: w}}", "{g.b=on: {fields: [ram], why: ''}}",
+        "{g.a=on: {fields: [ram], why: w}}", "{g.b: {fields: [ram], why: w}}", "{g.b=on: {fields: ram, why: w}}")),
+    "version: 1\noptions: {g.a: {kind: draws only, why: x, once: {g.b=on: {fields: [ram], why: w}}}}",
+    "version: 1\noptions: {g.a: {kind: draws only, why: x, quiet: 1}}", "version: 1\noptions: {g.a: {kind: changes time, why: x, hidden: {'on': {g.b=on: w}}}}",
+    *(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {same}}}}}" for same in ("{}", "auto", "{auto: ''}", "{on: x}", "{auto: 1}", ""))])
+def test_a_checks_file_that_is_not_sure_stops(tmp_path, text):
+    path = tmp_path / "c.yaml"
+    path.write_text(text)
+    with pytest.raises(op.SetupError):
+        op.load_checks(path)
+
+
+@pytest.mark.parametrize("use,good", [({"from": "cd:1+1", "marks": "w", "twin": "UP", "with": ["g.b"]}, True), ({"from": "cd:1+1", "marks": "w", "with": ["g.x"]}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "with": ["g.a"]}, False), ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 txt": "w"}}, True),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+2 txt": "w"}}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 text": "w"}}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 player+0xB6..0xB7": "w"}}, True),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 player+0xB7..0xB6": "w"}}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 player+0x5F0..0x5F4": "w"}}, False),
+                                      ({"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+2 game+0x1..0x2": "w"}}, False)])
+def test_where_an_option_is_used_is_a_route_there_is(use, good):
+    entry = {"g.a": {"kind": "changes play", "used": {"r": use}}, "g.b": {"kind": "changes play"}}
+    if good:
+        op.check_used(entry, {"r": {"marks": ["cd:1+1 hp=80"]}})
+        for routes in ({"s": {}}, {"r": {"after": "s"}}):       # no such route; no twin of a route that goes on from another, and no mark there
+            with pytest.raises(op.SetupError):
+                op.check_used(entry, routes)
+    else:
+        with pytest.raises(op.SetupError):
+            op.check_used(entry, {"r": {"marks": ["cd:1+1 hp=80"]}})
+
+
+def test_a_route_with_a_pass_moment_stops(tmp_path):
+    (tmp_path / "p.press").write_text("pass:5 START\n")
+    (tmp_path / "r.yaml").write_text("version: 1\ncard: {press: p, saves: s, files: 1}\nwaits: {}\nroutes: {a: {press: p.press, frames: 9, marks: ['cd:1+1']}}")
+    with pytest.raises(op.SetupError, match="cd:N"):
+        op.load_routes(tmp_path / "r.yaml", tmp_path)
+
+
+@pytest.mark.parametrize("change", [("cd:1+1", "cd:1"), ("cd:1+1", "cd:1+1 a"), ("cd:1+1", "pass:4"), ("['cd:1+1']", "[]"), ("waits: {}", "waits: {ram: ''}"),
+                                    ("waits: {}", "waits: {player+0x9..0x8: x}"), ("waits: {}", "waits: {ram+0x1..0x2: x}"), ("press: p.", "pres: p."), ("frames: 9, ", ""),
+                                    (", files: 1", "")])
+def test_a_routes_file_that_is_not_sure_stops(tmp_path, change):
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    text = "version: 1\ncard: {press: p, saves: s, files: 1}\nwaits: {}\nroutes: {a: {press: p.press, frames: 9, marks: ['cd:1+1']}}"
+    path = tmp_path / "r.yaml"
+    path.write_text(text)
+    assert op.load_routes(path, tmp_path)[1]["a"]["presses"] == 1
+    path.write_text(text.replace(*change))
+    with pytest.raises(op.SetupError):
+        op.load_routes(path, tmp_path)
+
+
+@pytest.mark.parametrize("unequal,good", [
+    ("{at: ['cd:1+1'], fields: [ram, player+0x9..0xA], why: x}", True), ("{at: ['cd:1+2'], fields: [ram], why: x}", False),
+    ("{at: [], fields: [ram], why: x}", False), ("{at: ['cd:1+1'], fields: [], why: x}", False), ("{at: ['cd:1+1'], fields: [ram], why: ''}", False),
+    ("{at: ['cd:1+1'], fields: [player+0x9], why: x}", False), ("{at: ['cd:1+1'], fields: [ram]}", False), ("{fields: [ram], why: x}", False)])
+def test_what_a_route_leaves_out_names_its_marks(tmp_path, unequal, good):
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    path = tmp_path / "r.yaml"
+    path.write_text(f"version: 1\ncard: {{press: p, saves: s, files: 1}}\nwaits: {{}}\nroutes: {{a: {{press: p.press, frames: 9, marks: ['cd:1+1 area=1'], unequal: [{unequal}]}}}}")
+    if good:
+        assert op.load_routes(path, tmp_path)[1]["a"]["unequal"][0]["at"] == ["cd:1+1"]
+    else:
+        with pytest.raises(op.SetupError):
+            op.load_routes(path, tmp_path)
+
+
+def test_a_field_is_left_out_at_its_mark_only():
+    a, b = made(rng="1", vblank=9), made(rng="2", vblank=9)
+    for run in (a, b):
+        run["passes"].append({**run["passes"][0], "pass": "2", "cd": "2"})
+    found = op.at_marks(b, a, {**ROUTES["r"], "marks": ["cd:1+1", "cd:2+1"]}, WAITS)
+    assert found == ["mark cd:2+1: 1 differ: rng 1 -> 2"]
+
+
+@pytest.mark.parametrize("hands,count", [
+    ("# x\n\ncd:1+1 key O 9\n+5 tap K,4/12 40\ncd:1+2 click L 3\ncd:1+3 look -4,5 6\n+7 stick 20000,-1 8\ncd:1+4 turn 1092 9\n", 6), ("", 0), ("# x\n", 0), ("+5 key O 9\n", 0),
+    ("cd:1+1 key O\n", 0), ("cd:1+1 key O 0\n", 0), ("pass:4 key O 9\n", 0), ("cd:1+1 tap K 9\n", 0), ("cd:1+1 look 4 9\n", 0), ("cd:1+1 click R 9\n", 0),
+    ("cd:1+1 press O 9\n", 0), ("cd:1+1 turn -5 9\n", 0), ("cd:1+1 turn 5,6 9\n", 0), (None, 0)])
+def test_the_hands_of_a_route_are_counted_or_refused(tmp_path, hands, count):
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    if hands is not None:
+        (tmp_path / "p.hands").write_text(hands)
+    path = tmp_path / "r.yaml"
+    path.write_text("version: 1\ncard: {press: p, saves: s, files: 1}\nwaits: {}\nroutes: {a: {press: p.press, hands: p.hands, frames: 9, marks: ['cd:1+1']}}")
+    if count:
+        assert op.load_routes(path, tmp_path)[1]["a"]["hand_count"] == count
+    else:
+        with pytest.raises((op.SetupError, OSError)):
+            op.load_routes(path, tmp_path)
+
+
+def test_a_route_that_is_not_run_is_named():
+    routes = {"a": {}, "b": {"after": "a"}, "c": {"after": None}}
+    assert op.chosen(routes, None, False) == (["a", "b", "c"], {})
+    names, left = op.chosen(routes, None, True)
+    assert names == ["a", "c"] and list(left) == ["route b"]
+    names, left = op.chosen(routes, ["b"], True)
+    assert names == ["b"] and list(left) == ["route a", "route c"]
+    with pytest.raises(op.SetupError):
+        op.chosen(routes, ["d"], False)
+
+
+def test_a_mark_and_what_it_shows():
+    assert op.split_mark("cd:9+20 title=2 hp=-10") == ("cd:9+20", {"title": "2", "hp": "-10"})
+
+
+# One pass line as the recorder writes it, copied here by hand: 60 fields.
+LINE = ("P pass=1 vblank=9 cd=0 since=0 ram=00000000000000a1 pad=00000000000000a2 flags=00000000000000a3 pieces=00000000000000a4 player=00000000000000a5"
+        " game=00000000000000a6 pictures=00000000000000a7 start=0 pitch=0 foes=f0:14:30:-5:0:7:1:2:1,b3:9:0:1:2:3:0:0:0 stage=3 win=0 x=1055 y=-1 z=7936 yaw=3072 hp=80"
+        " gmode=3 mode=0 msg=0 ask=0 sel=0 txt=0 stun=0 lock=0 fire=0 rand_calls=12 chapter=1 pending_chapter=-1 area=1 step=2 title=0 flag1a=0 flag0=1 flag4=0"
+        " flag605=0 flag606=0 flag608=0 flag609=0 flag7e1=0 flag21=0 flag44=0 flag53=0 flag534=0 flag535=0 flag536=0 flag49=0 flag607=0 flag2a=0 flag44b=0"
+        " flag563=0 flag4c8=0 wsel=0 flag604=0 flag521=0 jump=0")
+LINE2 = LINE.replace("pass=1 ", "pass=2 ").replace("cd=0 since=0", "cd=1 since=1").replace("a1 pad", "b1 pad")
+RECORD = f"O g.a off off\n{LINE}\n{LINE2}\nE 2 9 3 {'c' * 16}\n"
+AT_MARK = RECORD.replace("\nE 2", f"\nB player {'0a' * 0x5F4}\nB game {'01' * 0x210}\nE 2")
+
+
+def test_two_runs_hold_an_equal_value_once():
+    """Hundreds of runs are held at a time: a value of its own for each field of each pass is 6 KB a pass."""
+    a, b = (op.parse_record(RECORD, ["g.a"], [])[1] for _ in range(2))
+    assert all(p[k] is q[k] for p, q in zip(a, b) for k in p)
+
+
+def test_a_record_is_whole_or_refused():
+    options, passes, end = op.parse_record(RECORD, ["g.a"], [])
+    assert options == {"g.a": ("off", "off")} and [p["ram"][-2:] for p in passes] == ["a1", "b1"] and end["pictures"] == 3 and len(passes[0]) == 60
+    lines = RECORD.splitlines(keepends=True)
+    for bad in ("", "".join(lines[:-1]), "".join(lines[1:]), "".join([lines[0], *lines[2:]]), RECORD + "x\n", RECORD.replace("E 2", "E 3"),
+                "".join([lines[0], lines[2], lines[1], lines[3]]), RECORD.replace("P pass=2", "Q pass=2"), lines[0] + f"E 0 0 0 {'c' * 16}\n",
+                RECORD.replace("c" * 16, "c"), lines[0] + RECORD, RECORD.replace("O g.a", "O g.b")):
+        with pytest.raises(ValueError):
+            op.parse_record(bad, ["g.a"], [])
+    with pytest.raises(ValueError, match="no line of the options g.b"):
+        op.parse_record(RECORD, ["g.a", "g.b"], [])
+
+
+def test_the_summary_of_the_sound_is_the_one_the_program_prints():
+    """The words of audio.c's own format, its numbers counted up: a word more there is known before a run."""
+    text = (ROOT / "src/pc/sdl/audio.c").read_text()
+    text = text[text.index('"pc_game: audio: %" PRIu64 " frames over'):]
+    text = "".join(re.findall(r'"([^"]*)"|(?:PRIu64)', text[:text.index("s.frames_in")]))
+    count = itertools.count(1)
+    line = re.sub(r"%u|%", lambda _: str(next(count)), text).replace("\\n", "\n")
+    names = re.findall(r"(\d+)(?: (\w+))?", line)
+    found = op.AUDIO.findall(line)
+    assert len(found) == 1, line
+    assert found[0] == (names[0][0], next(n for n, w in names if w == "vblanks"), next(n for n, w in names if w == "dropped"), names[-1][0])
+    assert not op.AUDIO.findall(line.replace(" skipped", " skipped, 7 late"))
+
+
+def test_the_fields_are_those_of_the_recorder():
+    """The tool's list against the format strings the program prints with: a field more or less there is known before a run."""
+    observer, state = ((ROOT / f).read_text() for f in ("tools/pc/optionpairs_observer.c", "src/pc/game/jev_link.c"))
+    own = observer[observer.index('fprintf(out, "P pass'):observer.index("ev->pass, pc_clock")]
+    state = state[state.index('"stage=%d win'):state.index("(int)Game_stage, (unsigned)*PS1_P")]
+    names = re.findall(r"(\w+)=", own) + ["foes"] + re.findall(r"(\w+)=", state)
+    assert names == list(op.FIELDS) == re.findall(r"(\w+)=", LINE)
+
+
+@pytest.mark.parametrize("old,new,says", [
+    (" flags=00000000000000a3", "", "missing: flags"), (" jump=0", "", "missing: jump"), (" jump=0", " jump=0 later=1", "unknown: later"),
+    (" hp=80", " hp=80 hp=80", "twice: hp"), (" hp=80", " hp=", "not of its form: hp="), ("00000000000000a1", "a1", "not of its form: ram=a1"),
+    (" x=1055 y=-1", " y=-1 x=1055", "another order"), (":2:1,b3", ",b3", "not of its form: foes="), (" hp=80", "  hp=80", "unknown: (empty)")])
+def test_a_field_missing_unknown_or_twice_is_refused(old, new, says):
+    """In every line of the record, so that two runs would agree on it."""
+    assert old in LINE
+    with pytest.raises(ValueError) as e:
+        op.parse_record(RECORD.replace(old, new), ["g.a"], [])
+    assert says in str(e.value)
+
+
+def test_the_bytes_of_a_mark():
+    parts = op.parse_record(AT_MARK, ["g.a"], ["cd:1+1", "cd:5+5"])[2]["parts"]
+    assert parts == {"cd:1+1": {"player": bytes([10]) * 0x5F4, "game": bytes([1]) * 0x210}}
+    player, game = (line + "\n" for line in AT_MARK.splitlines() if line.startswith("B "))
+    for bad in (AT_MARK.replace("0a", "0", 1), AT_MARK.replace("0a", "", 1), player + AT_MARK, AT_MARK.replace(player, ""), AT_MARK.replace(game, ""),
+                AT_MARK.replace(player, player + player), AT_MARK.replace("B game", "B foes"), RECORD):
+        with pytest.raises(ValueError):
+            op.parse_record(bad, ["g.a"], ["cd:1+1"])
+    with pytest.raises(ValueError):
+        op.parse_record(AT_MARK, ["g.a"], [])
+
+
+# --- the judging, on made-up runs ---------------------------------------------------------------------------------------------------------------
+
+ROUTES = {"r": {"marks": ["cd:1+1"], "unequal": [{"at": ["cd:1+1"], "fields": ["rng"], "why": "w"}]}}
+WAITS = {"pass": "w", "vblank": "w"}
+
+
+def free(row):
+    return {}
+
+
+def made(ram="7", pictures="p0", vblank=9, wav="w", card="c", dropped=0, found=(), **more):
+    passes = [{"pass": "1", "cd": "1", "since": "1", "vblank": str(vblank), "ram": ram, "pictures": "x", "rng": "1", **more}]
+    return {"found": list(found), "passes": passes, "wav": wav, "card": card, "dropped": dropped, "end": {"hash": pictures}, "seconds": 1}
+
+
+class Runs:
+    routes = ROUTES
+
+    def __init__(self, **runs):
+        self.runs = runs
+
+    def get(self, row, name, again=False, less=None):
+        key = "_".join(sorted(k[2:] for k in row)) or "none"
+        return self.runs[f"{key}@{name}" if f"{key}@{name}" in self.runs else key]
+
+
+def judged(row, singles=(), **runs):
+    return [f for _, f in op.judge(Runs(**{"none": made(), "draw": made(pictures="p1"), "time": made(vblank=5), **runs}), CHECKS, WAITS,
+                                   {f"g.{k}": "on" for k in row}, ["r"], [{f"g.{s}": "on"} for s in singles], free)]
+
+
+def test_what_holds_is_clean():
+    assert judged([]) == judged(["draw"]) == judged(["time"]) == []
+    assert judged(["draw", "time"], ["draw", "time"], draw_time=made(vblank=5, pictures="p1")) == []
+
+
+@pytest.mark.parametrize("row,runs,says", [
+    (["draw"], {"draw": made(ram="8", pictures="p1")}, "pass 1: ram 7 -> 8"),
+    (["draw"], {"draw": made(vblank=8, pictures="p1")}, "vblank"),
+    (["draw"], {"draw": made(wav="v", pictures="p1")}, "sound"),
+    (["draw"], {"draw": made(card="d", pictures="p1")}, "memory card"),
+    (["draw"], {"draw": made()}, "no picture is another one than with the defaults"),
+    (["draw"], {"none": {"found": ["x"], "passes": None}}, "nothing to compare"),
+    (["time"], {"time": made(ram="8", vblank=5)}, "mark cd:1+1: 1 differ: ram 7 -> 8"),
+    (["time"], {"time": made(vblank=5, cd="2")}, "was not reached with the options"),
+    (["time"], {"none": made(cd="2"), "time": made(vblank=5)}, "was not reached without"),
+    (["time"], {"time": made()}, "nothing is another one than with the defaults, so nothing shows that g.time ran"),
+    (["time"], {"time": made(vblank=5, dropped=1)}, "1 sound frames dropped, 0 at most"),
+    (["time"], {"time": {**made(vblank=5), "heard": {"cd:1+1": False}}, "none": {**made(), "heard": {"cd:1+1": True}}}, "sound in the second before it: True -> False"),
+    (["time"], {"time": made(vblank=5, foes="f1:2"), "none": made(foes="f1:3")}, "foes f1:3 -> f1:2"),
+    (["time"], {"time": made(vblank=5, found=["exit status 1"])}, "exit status 1"),
+    (["draw", "time"], {"draw_time": made(vblank=5)}, "no picture is another one than with g.time=on, so nothing shows that g.draw ran"),
+    (["draw", "time"], {"draw_time": made(pictures="p1"), "time": made(vblank=5)}, "not as without its drawing options"),
+    (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1", rng="2")}, "not as without its drawing options"),
+    (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1", dropped=4), "time": made(vblank=5, dropped=4), "draw": made(dropped=3)}, None),
+    (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1", dropped=4), "time": made(vblank=5, dropped=1)}, "4 sound frames dropped, 1 at"),
+    (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1", dropped=0), "time": {**made(vblank=5), "dropped": None}}, "no count of dropped sound"),
+    (["draw", "time"], {"draw_time": made(vblank=5, pictures="p1"), "draw": {"found": ["x"], "passes": None}}, "g.draw=on did not pass: x"),
+    (["play", "time"], {"play_time": made(vblank=5, hp="1"), "play": made(hp="2")}, "mark cd:1+1: 1 differ: hp 2 -> 1"),
+    (["play", "time"], {"play_time": made(vblank=5, hp="2"), "play": made(hp="2")}, None),
+    (["play", "time"], {"play_time": made(hp="2"), "play": made(hp="2")}, "than with g.play=on, so nothing shows that g.time ran"),
+    (["play", "time"], {"play_time": made(vblank=5), "play": made(hp="2"), "time": made(vblank=5)}, "hp 2 -> None"),
+])
+def test_what_does_not_hold_is_found(row, runs, says):
+    found = judged(row, ["draw", "time"] if len(row) > 1 else [], **runs)
+    assert any(says in f for f in found) if says else found == []
+
+
+def test_two_that_draw_and_one_hides_the_other():
+    """The pair's pictures are those of the first alone: the second's drawing is lost."""
+    checks = {"g.a": {"kind": "draws only"}, "g.b": {"kind": "draws only"}}
+    runs = {"none": made(), "a": made(pictures="pa"), "b": made(pictures="pb"), "a_b": made(pictures="pa")}
+    row = {"g.a": "on", "g.b": "on"}
+    assert [f for _, f in op.judge(Runs(**runs), checks, WAITS, row, ["r"], [], free)] == \
+        ["GAP: no picture is another one than with g.a=on, so nothing shows that g.b ran"]
+    assert op.judge(Runs(**{**runs, "a_b": made(pictures="pab")}), checks, WAITS, row, ["r"], [], free) == []
+
+
+def test_two_that_change_play_and_one_hides_the_other():
+    """Each is judged together with the other, and what the pair does is what the first does alone."""
+    checks = {k: {"kind": "changes play", "used": {"r": {"from": "cd:1+1", "marks": "w", "leaves": {"cd:1+1 hp": "w"}, "with": [o]}}} for k, o in (("g.a", "g.b"), ("g.b", "g.a"))}
+    runs = {"none": made(), "a": made(hp="1"), "b": made(hp="2"), "a_b": made(hp="1")}
+    assert [f for _, f in op.judge(Runs(**runs), checks, WAITS, {"g.a": "on", "g.b": "on"}, ["r"], [], free)] == \
+        ["GAP: nothing is another one than with g.a=on, so nothing shows that g.b ran"]
+
+
+@pytest.mark.parametrize("auto,both,says", [
+    (made(), made(vblank=5), None), (made(pictures="p1"), made(vblank=5), "g.draw=auto has to be as the defaults here"),
+    (made(), made(vblank=5, pictures="p1"), "g.draw=auto has to be as g.time=on here"), (made(ram="8"), made(vblank=5), "ram 7 -> 8")])
+def test_a_value_that_is_the_same_here_has_to_be(auto, both, says):
+    checks = {**CHECKS, "g.draw": {"kind": "draws only", "same": {"auto": "w"}}}
+    runs = Runs(none=made(), draw=auto, time=made(vblank=5), draw_time=both)
+    found = [f for row in ({"g.draw": "auto"}, {"g.draw": "auto", "g.time": "on"}) for _, f in op.judge(runs, checks, WAITS, row, ["r"], [], free)]
+    assert any(says in f for f in found) if says else found == []
+    assert op.judge(runs, checks, WAITS, {"g.draw": "on"}, ["r"], [], free) if says is None else True      # another value of it still has to show
+
+
+@pytest.mark.parametrize("runs,row,says", [
+    ({}, {"g.draw": "on", "g.by": "x"}, None),
+    ({"by_draw": made(pictures="p3")}, {"g.draw": "on", "g.by": "x"}, "g.draw=on has to show nothing beside g.by=x (`hidden` in the checks file), and does"),
+    ({}, {"g.draw": "on", "g.by": "y"}, "no picture is another one than with g.by=y, so nothing shows that g.draw ran"),
+    ({}, {"g.draw": "more", "g.by": "x"}, "no picture is another one than with g.by=x, so nothing shows that g.draw ran"),
+    ({"draw": made()}, {"g.draw": "on"}, "no picture is another one than with the defaults")])
+def test_a_value_hidden_beside_another_has_to_be_and_only_there(runs, row, says):
+    checks = {"g.draw": {"kind": "draws only", "hidden": {"on": {"g.by=x": "w"}}}, "g.by": {"kind": "draws only"}}
+    runs = {"none": made(), "draw": made(pictures="p1"), "by": made(pictures="p2"), "by_draw": made(pictures="p2"), **runs}
+    found = [f for _, f in op.judge(Runs(**runs), checks, WAITS, row, ["r"], [], free)]
+    assert any(says in f for f in found) if says else found == [], found
+
+
+@pytest.mark.parametrize("hidden,ends", [("{'on': {g.b=on: why}}", 0), ("{'on': {g.b=off: why}}", 2), ("{'off': {g.b=on: why}}", 2), ("{'on': {g.b=x: why}}", 2),
+                                         ("{'on': {g.c=on: why}}", 2), ("{'on': {g.a=on: why}}", 2), ("{'on': {g.b=on: ''}}", 2), ("{'on': {}}", 2), ("{}", 2),
+                                         ("{'on': {g.b: why}}", 2), ("{on: {g.b=on: why}}", 2)])
+def test_what_is_hidden_is_named_as_not_covered(tmp_path, monkeypatch, capsys, hidden, ends):
+    monkeypatch.setattr(op, "load_checks", lambda path, load=op.load_checks: load(patched(path)))
+
+    def patched(path):
+        path.write_text(path.read_text().replace("g.a: {kind: draws only, why: x}", f"g.a: {{kind: draws only, why: x, hidden: {hidden}}}"))
+        return path
+    code, said = command(tmp_path, monkeypatch, capsys, "", ["--list"], kinds=("draws only", "draws only"))
+    assert code == ends, said
+    assert ends or "not covered: what g.a=on draws beside g.b=on: why" in said.out
+
+
+@pytest.mark.parametrize("other,ends", [("g.b=on", 0), ("g.b=off", 2), ("g.b=x", 2), ("g.c=on", 2)])
+def test_what_may_differ_once_is_named_as_not_covered(tmp_path, monkeypatch, capsys, other, ends):
+    monkeypatch.setattr(op, "load_checks", lambda path, load=op.load_checks: load(patched(path)))
+
+    def patched(path):
+        path.write_text(path.read_text().replace("g.a: {kind: draws only, why: x}", f"g.a: {{kind: changes play, why: x, once: {{{other}: {{fields: [ram], why: w}}}}}}"))
+        return path
+    code, said = command(tmp_path, monkeypatch, capsys, "", ["--list"], kinds=("draws only", "draws only"))
+    assert code == ends, said
+    assert ends or "not covered: ram on one pass of g.a beside g.b=on: w" in said.out
+
+
+@pytest.mark.parametrize("value,ends", [("'on'", 0), ("'off'", 2), ("maybe", 2)])
+def test_a_value_that_is_the_same_here_is_named_as_not_covered(tmp_path, monkeypatch, capsys, value, ends):
+    (tmp_path / "build/pc").mkdir(parents=True)
+    for name in ("build/pc/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    (tmp_path / "checks.yaml").write_text(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {{{value}: no controller}}}}}}\n")
+    (tmp_path / "table.c").write_text('    [PC_OPT_A] = {.key = "g.a"},\n};\n')
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
+    monkeypatch.setattr(op, "link", lambda build, out, mutant: stand_in(tmp_path, ""))
+    assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends
+    assert ends or "not covered: g.a=on where it is not as the default: no controller" in capsys.readouterr().out
+
+
+def test_the_sound_allowed_is_of_the_options_of_the_row():
+    """Another option's dropped sound is no allowance."""
+    runs = Runs(none=made(), draw=made(pictures="p1"), time=made(vblank=5), draw_time=made(vblank=5, pictures="p1", dropped=2), play=made(dropped=9))
+    found = op.judge(runs, CHECKS, WAITS, {"g.draw": "on", "g.time": "on"}, ["r"], [{"g.draw": "on"}, {"g.time": "on"}, {"g.play": "on"}], free)
+    assert [f for _, f in found] == ["2 sound frames dropped, 0 at most with fewer options"]
+
+
+def test_what_is_taken_out_of_a_row():
+    row = {"g.a": "on", "g.b": "y", "g.c": "on", "g.e": "10"}       # e needs c, c needs b
+    assert op.without(row, {"g.a"}, ask) == {"g.b": "y", "g.c": "on", "g.e": "10"}
+    assert op.without(row, {"g.b"}, ask) == row and op.without(row, {"g.b", "g.c", "g.e"}, ask) == {"g.a": "on"}
+    assert op.drop(row, "g.c", ask) == {"g.a": "on", "g.b": "y"} and op.drop(row, "g.b", ask) == {"g.a": "on"}
+    checks = {**{k: {"kind": "changes play"} for k in row}, "g.b": {"kind": "draws only"}}
+    runs = type("R", (), {"routes": ROUTES, "get": lambda self, row, name: made(ram=str(len(row)))})()
+    assert ("all", "GAP: g.b cannot be taken out, another option needs it, so it is not compared") in op.judge(runs, checks, WAITS, row, ["r"], [], ask)
+
+
+def test_where_the_settings_file_keeps_an_option():
+    source = '''rows = {
+    [PC_OPT_A] = {.key = "g.a", TOGGLE},
+    [PC_OPT_B] = {.key = "g.b",
+        TOGGLE, .setting = "[x] y", .built = 1},
+    [PC_OPT_C] = {.key = "g.c", TOGGLE, .game_byte = 4},
+};
+'''
+    assert op.not_in_options(source, ["g.a", "g.b", "g.c"]) == {"g.b", "g.c"}
+    for keys in (["g.a", "g.b"], ["g.b", "g.a", "g.c"], []):
+        with pytest.raises(op.SetupError):
+            op.not_in_options(source, keys)
+
+
+def test_an_option_kept_elsewhere_is_set_by_the_command(tmp_path):
+    runner = one_run(tmp_path, "")
+    runner.by_command = {"g.a"}
+    assert runner.get({"g.a": "on"}, "r")["found"] == []
+    settings = (next(tmp_path.glob("work/run0/home/.config/mml-pc/config-2.0.ini"))).read_text()
+    assert "g.a" not in settings and "--option g.a=on" in (tmp_path / "asked").read_text()
+
+
+def test_what_is_heard_before_a_mark(tmp_path):
+    path = tmp_path / "x.wav"
+    with wave.open(str(path), "wb") as w:
+        w.setparams((2, 2, 100, 0, "NONE", ""))
+        w.writeframes(array("h", [0, 0] * 200 + [0, -900] * 100 + [0, 0] * 300).tobytes())     # heard in the third second of six
+    passes = [{"cd": "1", "since": str(s), "vblank": str(100 + 10 * s)} for s in range(1, 7)]       # ten vblanks a second, the sound ends with the last
+    assert op.heard(path, 10, passes, ["cd:1+1", "cd:1+2", "cd:1+3", "cd:1+4", "cd:9+9"]) == {"cd:1+1": False, "cd:1+2": False, "cd:1+3": True, "cd:1+4": False}
+    with wave.open(str(path), "wb") as w:
+        w.setparams((1, 2, 100, 0, "NONE", ""))
+    with pytest.raises(ValueError):
+        op.heard(path, 10, passes, ["cd:1+1"])
+
+
+def test_the_games_clock_is_no_difference():
+    a, b = bytes(16), bytes(12) + b"\1\1\1\1"
+    runs = [{"end": {"parts": {"m": {n: x for n in ("game", "player")}}}} for x in (a, b)]
+    assert op.parts_off(*runs, "m", "game", {}) == [] and len(op.parts_off(*runs, "m", "player", {})) == 4
+
+
+def with_bytes(hashed, data, vblank=9):
+    run = made(vblank=vblank, player=hashed)
+    run["end"]["parts"] = {"cd:1+1": {"player": data}} if data is not None else {}
+    return run
+
+
+@pytest.mark.parametrize("data,left,says", [
+    (b"\1\2\3", {}, "mark cd:1+1: 1 differ: player+0x1 05 -> 02"), (b"\1\2\3", {"player+0x1..0x1": "w"}, None),
+    (b"\1\2\4", {"player+0x1..0x1": "w"}, "player+0x2 03 -> 04"), (b"\1\2\3", {"game+0x1..0x1": "w"}, "player+0x1"),
+    (None, {"player+0x1..0x1": "w"}, "player a -> b"), (b"\1\2", {"player+0x1..0x1": "w"}, "player a -> b")])
+def test_the_bytes_that_differ_are_named_and_only_the_listed_ones_left_out(data, left, says):
+    """No bytes of a run, or another number of them: the whole record counts as different."""
+    found = op.at_marks(with_bytes("b", data), with_bytes("a", b"\1\5\3"), ROUTES["r"], {**WAITS, **left})
+    assert says in found[0] if says else found == []
+
+
+@pytest.mark.parametrize("row", [[], ["draw"], ["time"]])
+def test_a_route_that_is_not_where_it_says_is_found(monkeypatch, row):
+    """The defaults too: a route that no longer comes to its door would compare nothing."""
+    monkeypatch.setitem(ROUTES["r"], "marks", ["cd:1+1 area=2"])
+    there = {"none": made(area="2"), "draw": made(area="2", pictures="p1"), "time": made(area="2", vblank=5)}
+    assert judged(row, **there) == []
+    assert any("area=1, but the route is there for area=2" in f for f in judged(row, **{k: {**r, "passes": [{**r["passes"][0], "area": "1"}]} for k, r in there.items()}))
+    monkeypatch.setitem(ROUTES["r"], "marks", ["cd:5+5"])
+    assert any("GAP: the mark cd:5+5 was not reached" in f for f in judged(row))
+
+
+def test_the_saves_on_the_card_are_counted(tmp_path, monkeypatch):
+    """Not where an option is used that may write one more: its test counts them."""
+    monkeypatch.setitem(ROUTES["r"], "card_files", 2)
+    assert judged([], none={**made(), "files": 2}) == []
+    assert judged([], none={**made(), "files": 3}) == ["3 saves on the card, not 2"] and judged([]) == ["None saves on the card, not 2"]
+    assert not any("saves" in f for f in judged(["play"], none=made(), play={**made(hp="2"), "files": 3}))
+
+
+def test_a_run_that_breaks_is_a_gap(tmp_path):
+    card = tmp_path / "card"
+    card.write_bytes(bytes(128 * 1024))
+    runner = op.Runner("no-such-program", "disc", tmp_path / "missing", {"r": {"press": "p", "marks": []}}, tmp_path, 1)
+    assert runner.get({}, "r")["found"][0].startswith("GAP: the run stopped")
+
+
+# --- one run and the card, with a stand-in for the program ------------------------------------------------------------------------------------------
+
+STAND_IN = """#!{python}
+import os, pathlib, random, sys, time, wave
+mode, a, keys = {mode!r}, sys.argv, {keys!r}
+if "--list-options" in a:
+    for k in keys:
+        print(chr(9).join([k, "off|on", "off", "Game", "L", "now", "-"]))
+    sys.exit(0)
+if "no-disc.chd" in a:      # what can be used?
+    print("no-disc.chd", file=sys.stderr)
+    sys.exit(2)
+home = pathlib.Path(os.environ["HOME"])
+if "--save-card" in a:      # making the card
+    for n in (1, 2):
+        print("pc_game: saved X on card 1 at pass=1: result " + ("-1" if mode == "save" and n == 2 else "0"))
+    if mode == "sanitizer":
+        print("x.c:1:2: runtime error: shift", file=sys.stderr)
+    if mode != "no card":
+        pathlib.Path("build/pc/cards", a[a.index("--save-card") + 1]).write_bytes((bytes(128) + bytes([0x51]) + bytes(127) + bytes([0 if mode == "one save" else 0x51])).ljust(0x20000, bytes(1)))
+    sys.exit(mode == "exit")
+pathlib.Path({asked!r}).write_text(" ".join(a))
+if mode.startswith("nth "):     # "nth N KIND": only the Nth run has this wrong
+    number = 0
+    while True:
+        try:
+            os.close(os.open(pathlib.Path({asked!r}).parent / ("nth%d" % number), os.O_CREAT | os.O_EXCL))
+            break
+        except FileExistsError:
+            number += 1
+    mode = mode.split(" ", 2)[2] if number == int(mode.split()[1]) else ""
+if mode == "killed":
+    os.kill(os.getpid(), 9)
+if mode == "slow":
+    time.sleep(60)
+data, config = home / ".local/share/mml-pc", home / ".config/mml-pc"
+settings = (config / "config-2.0.ini").read_text()
+row = [k for k in keys if k + "=on" in settings or k + "=on" in a]
+on = "g.a" in row
+used = "on" if on and mode != "option" else "off"
+ram = "%016x" % (random.getrandbits(60) if mode == "unsteady" else 2 if on and mode == "touches" else 1)
+line = {line!r}.replace("00000000000000a1", ram).replace("vblank=9", "vblank=" + str(9 + 2 * ("g.b" in row) + 4 * ("g.c" in row)))
+if mode == "no field":
+    line = line.replace(" flags=00000000000000a3", "")
+record = "O g.a " + ("on " if on else "off ") + used + chr(10)
+record += "".join("O " + k + (" on on" if k in row else " off off") + chr(10) for k in keys[1:]) + line + chr(10) + "B player " + "00" * 0x5F4 + chr(10) + "B game " + "00" * 0x210 + chr(10)
+record += "" if mode == "cut" else "E 1 2 " + ("0" if mode == "blind" else "1") + " " + ("f" if on else "e") * 16 + chr(10)
+if mode != "no record":
+    pathlib.Path(os.environ["OPTIONPAIRS_LOG"]).write_text(record)
+if mode != "no sound file":
+    with wave.open(a[a.index("--audio-wav") + 1], "wb") as w:
+        w.setparams((2, 2, 44100, 0, "NONE", ""))
+        w.writeframes(bytes(400))
+if mode != "no card":
+    (data / "card1-2.0.mcd").write_bytes(bytes(9) if mode == "short card" else (bytes(128) + bytes([0x51 if mode != "saves" else 0])).ljust(0x20000, bytes(1)))
+if mode == "old card":
+    (data / "card1.mcd").write_bytes(b"x")
+if mode == "old settings":
+    (config / "config.ini").unlink()
+if mode == "settings":
+    (config / "config-2.0.ini").write_text("[options]" + chr(10) + "g.a=off" + chr(10))
+if mode == "settings broken":
+    (config / "config-2.0.ini").write_text("g.a")
+if mode in ("sanitizer", "late sanitizer"):
+    print("x.c:1:2: runtime error: shift")
+if mode != "press":
+    print("pc_game: press 1 cd:0+1 START down at pass=1")
+if mode not in ("no hand", "no hands"):
+    print("optionpairs: hand 1 key O at pass=1" + chr(10) + "optionpairs: hand 2 tap K at pass=1")
+if mode == "astray":
+    print("optionpairs: hand 2 never got there")
+if mode == "no hand":
+    print("optionpairs: hand 1 key O at pass=1")
+if mode != "no sound":
+    print("pc_game: audio: 100 frames over 9 ticks from tick 1 (2 vblanks); device 0 frames, " + ("3" if mode == "dropped" else "0") + " dropped, 5 skipped; x cd_dropped 4")
+if mode != "early":
+    print("pc_game: frames 5 reached")
+sys.exit(3 if mode in ("exit", "exit row") or mode == "only " + " ".join(row) else 0)
+"""
+
+
+def stand_in(folder, mode, keys=("g.a",)):
+    program = folder / "program"
+    program.write_text(STAND_IN.format(python=sys.executable, mode=mode, keys=list(keys), line=LINE, asked=str(folder / "asked")))
+    program.chmod(0o755)
+    return program
+
+
+def one_run(tmp_path, mode, routes=("r",)):
+    (tmp_path / "p.press").write_text("cd:0+1 START\n")
+    (tmp_path / "card").write_bytes(bytes(512))
+    table = {}
+    for n in routes:
+        table[n] = {"press": tmp_path / "p.press", "presses": 1, "hand_count": 2, "frames": 5, "marks": ["cd:0+0"], "card_files": 1, "after": routes[0] if table else None}
+    (tmp_path / "work").mkdir()
+    runner = op.Runner(stand_in(tmp_path, mode), "disc", tmp_path / "card", table, tmp_path / "work", 1, keys=["g.a"])
+    if mode == "slow":
+        runner.timeout = 1
+    return runner
+
+
+@pytest.mark.parametrize("mode,says", [
+    ("", None), ("exit", "exit status 3"), ("slow", "did not end in time"), ("early", "last pass was not reached"), ("sanitizer", "sanitizer: runtime error"),
+    ("press", "1 of 1 presses never went down"), ("no hand", "1 of 2 hands never came to their moment"), ("no hands", "2 of 2 hands never"), ("astray", "hand 2: the player never faced"), ("old card", "files of 1.0 changed"), ("old settings", "files of 1.0 changed"),
+    ("settings", "not as it was written"), ("settings broken", "cannot be read back"), ("no sound", "GAP: no summary of the sound"),
+    ("no record", "GAP: the record"), ("cut", "GAP: the record"), ("blind", "GAP: no picture"), ("option", "but the game has ('on', 'off')"),
+    ("no sound file", "GAP: a result is missing"), ("no card", "GAP: a result is missing"), ("no field", "GAP: the record: a pass line after pass 0: missing: flags"),
+    ("short card", "GAP: a result is missing: card1-2.0.mcd is not a memory card")])
+def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
+    found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
+    assert any(says in f for f in found) if says else found == [], found
+
+
+def test_dropped_sound_is_both_counts(tmp_path):
+    assert one_run(tmp_path, "dropped").get({"g.a": "on"}, "r")["dropped"] == 7
+
+
+def test_a_later_route_does_not_run_after_a_failure(tmp_path):
+    runner = one_run(tmp_path, "exit", ("r", "s"))
+    assert runner.get({"g.a": "on"}, "s")["found"] == ["GAP: not run, r before it failed"]
+
+
+def test_a_run_is_used_again_only_for_the_same_row_route_and_turn(tmp_path):
+    runner = one_run(tmp_path, "", ("r", "s"))
+    runner.group["s"] = "s"
+    first = runner.start({"g.a": "on"}, "r")
+    assert runner.start({"g.a": "on"}, "r") is first
+    others = [runner.start({"g.a": "off"}, "r"), runner.start({"g.a": "on", "g.b": "x"}, "r"), runner.start({"g.a": "on"}, "s"),
+              runner.start({"g.a": "on"}, "r", again=True)]
+    assert len({id(r) for r in [first, *others]}) == 5
+    runner.pool.shutdown()
+
+
+def test_an_answer_is_used_again_only_for_the_same_program_and_row(tmp_path):
+    asked, programs = [], []
+    for n in "ab":
+        (tmp_path / n).mkdir()
+        program = tmp_path / n / "program"
+        program.write_text(f"#!/bin/sh\necho x >> {tmp_path / n / 'asked'}\necho no-disc.chd >&2\nexit 2\n")
+        program.chmod(0o755)
+        programs.append(program)
+    for program, row in [(programs[0], {"g.a": "on"}), (programs[0], {"g.a": "on"}), (programs[0], {"g.a": "off"}), (programs[1], {"g.a": "on"})]:
+        assert op.refusals(program, row) == {}
+        asked.append(sum(len((tmp_path / n / "asked").read_text().split()) for n in "ab" if (tmp_path / n / "asked").exists()))
+    assert asked == [1, 1, 2, 3]
+
+
+@pytest.mark.parametrize("mode,good", [("", True), ("exit", False), ("save", False), ("one save", False), ("no card", False), ("sanitizer", False)])
+def test_the_card_is_made_or_the_test_stops(tmp_path, monkeypatch, mode, good):
+    (tmp_path / "build/pc/cards").mkdir(parents=True)
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    program = stand_in(tmp_path, mode)
+    recipe = {"press": "p.press", "saves": "", "files": 2}
+    if good:
+        assert op.card_files(op.make_card(program, recipe, "disc", tmp_path)) == 2
+    else:
+        with pytest.raises((op.SetupError, OSError)):
+            op.make_card(program, recipe, "disc", tmp_path)
+
+
+@pytest.mark.parametrize("key,exit_status,ends", [("g.a", 0, 0), ("g.b", 0, 2), ("g.a", 1, 2), ("", 0, 2)])
+def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, monkeypatch, capsys, key, exit_status, ends):
+    """g.b has no entry in the checks file; an empty list, or one of a program that failed, is no list."""
+    (tmp_path / "build/pc").mkdir(parents=True)
+    for name in ("build/pc/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    program = tmp_path / "program"
+    program.write_text(f"#!/bin/sh\n[ \"$1\" = --list-options ] || {{ echo no-disc.chd >&2; exit 2; }}\n"
+                       f"[ -z '{key}' ] || printf '{key}\\toff|on\\toff\\tGame\\tL\\tnow\\t-\\n'\nexit {exit_status}\n")
+    program.chmod(0o755)
+    (tmp_path / "checks.yaml").write_text("version: 1\noptions: {g.a: {kind: draws only, why: x}}\n")
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
+    (tmp_path / "table.c").write_text(f'    [PC_OPT_A] = {{.key = "{key}"}},\n}};\n')
+    monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
+    assert op.main(["--list", "--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml")]) == ends, capsys.readouterr()
+
+
+def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, kinds=("draws only",)):
+    """(exit status, what it said) of the command with the stand-in."""
+    (tmp_path / "build/pc").mkdir(parents=True)
+    (tmp_path / "build/pc-san").mkdir()
+    for name in ("build/pc/pc_game", "build/pc-san/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    (tmp_path / "p.press").write_text("cd:1+1 START\n")
+    (tmp_path / "p.hands").write_text("# x\ncd:1+1 key O 9\n+4 tap K,4/12 40\n")
+    (tmp_path / "r.yaml").write_text("version: 1\ncard: {press: p.press, saves: '', files: 2}\nwaits: {pass: x, vblank: x}\n"
+                                     f"routes: {{r: {{press: p.press, hands: p.hands, frames: 5, marks: ['cd:0+0 {mark}'], card_files: {files}}}}}")
+    keys = [f"g.{k}" for k in "abc"[:len(kinds)]]
+    (tmp_path / "checks.yaml").write_text("version: 1\noptions:\n" + "".join(f"  {k}: {{kind: {kind}, why: x}}\n" for k, kind in zip(keys, kinds)))
+    (tmp_path / "table.c").write_text("".join(f'    [PC_OPT_{k[2:].upper()}] = {{.key = "{k}"}},\n' for k in keys) + "};\n")
+    load = op.load_routes
+    monkeypatch.setattr(op, "load_routes", lambda: load(tmp_path / "r.yaml", tmp_path))
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    monkeypatch.setattr(op, "OPTION_TABLE", tmp_path / "table.c")
+    program = stand_in(tmp_path, mode, keys)
+    monkeypatch.setattr(op, "link", lambda build, out, mutant: program)
+    args = ["--disc", str(tmp_path / "disc"), "--checks", str(tmp_path / "checks.yaml"), "--jobs", "2", *more]
+    return op.main(args), capsys.readouterr()
+
+
+@pytest.mark.parametrize("mode,only,ends,says", [
+    ("", None, 0, "optionpairs: PASS: 2 rows over 1 routes, 0 failed"), ("touches", None, 1, "FAIL g.a=on | draws only"),
+    ("unsteady", None, 1, "FAIL the defaults run twice are not the same: r: pass 1: ram"), ("exit", None, 2, "making the card"),
+    ("early", None, 1, "last pass was not reached"), ("", "g.a=maybe", 2, "is no value of an option"), ("", "g.x=on", 2, "is no value of an option")])
+def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, ends, says):
+    code, said = command(tmp_path, monkeypatch, capsys, mode, ["--only", only] if only else [])
+    assert code == ends and says in said.out + said.err, said
+
+
+def test_each_run_says_that_it_ended(tmp_path, monkeypatch, capsys):
+    """A job that is stopped has no line of a row yet: these say how far it came."""
+    out = command(tmp_path, monkeypatch, capsys, "early", [])[1].out
+    ran = [re.sub(r"\d+ s", "N s", line) for line in out.splitlines() if line.startswith("optionpairs: ran ")]
+    assert sorted(ran) == sorted(f"optionpairs: ran {r} | N s | the route's last pass was not reached" for r in ("r | the defaults", "r again | the defaults", "r | g.a=on"))
+
+
+@pytest.mark.parametrize("mode,more,ends,says", [
+    ("", {}, 0, "optionpairs: PASS (runs only): 1 rows over 1 routes, 0 failed"), ("late sanitizer", {}, 1, "r: sanitizer: runtime error"),
+    ("exit row", {}, 1, "r: exit status 3"), ("no field", {}, 1, "r: GAP: the record"), ("press", {}, 1, "never went down"),
+    ("", {"mark": "pass=2"}, 1, "the route is there for pass=2"), ("", {"files": 2}, 1, "1 saves on the card, not 2")])
+def test_a_row_that_is_only_run_is_judged_by_its_own_runs(tmp_path, monkeypatch, capsys, mode, more, ends, says):
+    code, said = command(tmp_path, monkeypatch, capsys, mode, ["--sanitize", "--runs-only", "--only", "g.a=on"], **more)
+    assert code == ends and says in said.out, said
+    assert said.out.count("optionpairs: ran ") == 1 and "not covered: what an option changes: --runs-only" in said.out
+
+
+THREE = ("draws only", "changes time", "changes time")
+
+
+def test_three_options_and_nothing_wrong(tmp_path, monkeypatch, capsys):
+    """The twin of the next test: the same rows and side runs, all of them good."""
+    code, said = command(tmp_path, monkeypatch, capsys, "", [], kinds=THREE)
+    assert code == 0 and "PASS: 5 rows over 1 routes, 0 failed" in said.out, said
+    assert "ran r | g.b=on g.c=on |" in said.out and "row 4: g.a=on g.b=on g.c=on" in said.out and "row 5" not in said.out
+
+
+@pytest.mark.parametrize("bad", ["g.b g.c", "g.a g.b", "g.a g.c"])
+def test_a_side_run_that_fails_fails_the_command(tmp_path, monkeypatch, capsys, bad):
+    """The pair is no row of the five: it is run to compare the row of three with. Its record is whole and right, only its exit status is not 0."""
+    code, said = command(tmp_path, monkeypatch, capsys, f"only {bad}", [], kinds=THREE)
+    name = " ".join(f"{k}=on" for k in bad.split())
+    assert "row 4: g.a=on g.b=on g.c=on" in said.out and not re.search(rf"row \d+: {name}$", said.out, re.M)
+    assert code == 1 and f"optionpairs: FAIL a run of a combination that is not a selected row: {name} | r: exit status 3" in said.out, said
+    assert f"GAP: nothing to compare with: {name} did not pass: exit status 3" in said.out
+
+
+def test_a_side_run_nobody_asks_about_fails_the_command(tmp_path, monkeypatch, capsys):
+    """Whoever judges the rows does not look at it: what was started counts by itself."""
+    monkeypatch.setattr(op, "judge", lambda *a: [])
+    code, said = command(tmp_path, monkeypatch, capsys, "only g.b g.c", [], kinds=THREE)
+    assert code == 1 and "ok   g.a=on g.b=on g.c=on" in said.out and "not a selected row: g.b=on g.c=on | r: exit status 3" in said.out, said
+    assert "1 failed" in said.out
+
+
+def test_every_run_that_is_no_selected_row_is_looked_at(tmp_path):
+    runner = one_run(tmp_path, "exit", ("r", "s"))
+    runner.start({"g.a": "on"}, "r")
+    runner.start({"g.a": "on"}, "r", again=True)
+    runner.start({"g.a": "on"}, "r", less="START")
+    runner.start({}, "r")
+    assert sorted({(what, name) for what, name, _ in op.side_runs(runner, [{"g.a": "on"}], ["r"])}) == sorted([
+        ("g.a=on", "s"), ("g.a=on again", "r"), ("g.a=on again", "s"), ("g.a=on without START", "r"), ("the defaults", "r"), ("the defaults", "s")])
+
+
+def test_whatever_is_wrong_with_any_one_run_fails_the_command(tmp_path, monkeypatch, capsys):
+    """Every run the command starts, whatever for, in turn: it alone has one thing wrong, two kinds each. The number of runs is the stand-in's own count."""
+    def ends(name, mode):
+        (tmp_path / name).mkdir()
+        with monkeypatch.context() as patch:
+            code, said = command(tmp_path / name, patch, capsys, mode, ["--jobs", "1"], kinds=THREE)
+        return code, said.out, len(list((tmp_path / name).glob("nth*")))
+
+    code, out, runs = ends("clean", "nth -1 x")
+    assert code == 0 and runs == out.count("optionpairs: ran ") > 6, out      # five rows, the defaults again, and the pairs one is compared with
+    kinds = ("exit row", "sanitizer", "killed", "no record", "cut", "press", "early", "no sound")
+    for n in range(runs):
+        for kind in (kinds[n % len(kinds)], kinds[(n + 4) % len(kinds)]):
+            code, out, _ = ends(f"{n} {kind}", f"nth {n} {kind}")
+            assert code == 1 and "optionpairs: FAIL" in out, (n, kind, out)
+
+
+def test_a_route_that_goes_on_from_another_needs_it_and_no_other():
+    routes = {"a": {}, "b": {"after": "a"}, "c": {"after": "b"}, "d": {}}
+    assert [list(op.needed(routes, n)) for n in (["a"], ["b"], ["c"], ["d", "b"])] == [["a"], ["a", "b"], ["a", "b", "c"], ["a", "b", "d"]]
+
+
+@pytest.mark.parametrize("reads", ["plain", "base", "drops", "alone", "play", "twin"])
+def test_no_run_with_a_finding_is_compared_with(tmp_path, monkeypatch, reads):
+    """Every place that reads the passes of another run: each gets one that is whole and right, with one finding in it."""
+    bad = {"found": ["exit status 1"]}
+    good = {"draw": made(pictures="p1"), "time": made(vblank=5), "draw_time": made(vblank=5, pictures="p1")}
+    if reads in ("play", "twin"):
+        runs = {"none": {**walk(80, 80), **(bad if reads == "play" else {})}, "a": walk(80, 70)}
+        monkeypatch.setattr(Runs, "get", lambda self, row, name, again=False, less=None: {**walk(33), **bad} if less else self.runs["a" if row else "none"])
+        found = play(tmp_path, monkeypatch, runs, row=("a",), routes=("r",), a={"r": use(test="rows.py::twin", twin="UP")})
+    elif reads == "plain":
+        found = judged(["draw", "time"], **{**good, "time": {**good["time"], **bad}})
+    elif reads == "base":
+        found = judged(["draw", "time"], **{**good, "none": {**made(), **bad}})
+    elif reads == "drops":
+        found = judged(["draw", "time"], ["draw"], **{**good, "draw": {**good["draw"], **bad}})     # the first to read `draw` is the count of dropped sound
+    else:
+        found = judged(["draw", "time"], **{**good, "draw": {**good["draw"], **bad}})       # without the single rows only taking `time` out reads it
+    assert any("nothing to compare with" in f and "did not pass: exit status 1" in f for f in found), found
+
+
+def test_only_the_sanitizer_runs_without_a_comparison(tmp_path, monkeypatch, capsys):
+    """`touches` draws only and changes the memory: seen by the comparison, not by --runs-only, which therefore is no way to run the pairs."""
+    code, said = command(tmp_path, monkeypatch, capsys, "touches", ["--runs-only"])
+    assert code == 2 and "--runs-only: only with --sanitize" in said.err
+
+
+def test_a_run_without_a_record_is_a_gap_when_it_is_only_run():
+    assert op.judge_alone(Runs(none={"found": [], "passes": None}), CHECKS, {}, ["r"]) == [("r", "GAP: the run has no record")]
+
+
+@pytest.mark.parametrize("command", ["gcc a.o -o x", "gcc $(pkg-config --static --libs sdl3) a.o"])
+def test_a_link_command_that_is_not_known_stops(tmp_path, monkeypatch, command):
+    monkeypatch.setattr(op.subprocess, "check_output", lambda args, **_: command if args[0] == "ninja" else "-lSDL3")
+    monkeypatch.setattr(op.subprocess, "run", lambda *a, **k: None)
+    with pytest.raises(op.SetupError):
+        op.link("build/pc", tmp_path)
+
+
+@pytest.mark.parametrize("bad", ["ninja", "pkg-config", "gcc -c", "gcc -o"])
+def test_a_build_step_that_fails_stops_the_command(tmp_path, monkeypatch, capsys, bad):
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "build/pc").mkdir(parents=True)
+    for name in ("build/pc/pc_game", "disc"):
+        (tmp_path / name).write_text("")
+    for name, body in (("ninja", "echo 'gcc a.o $(pkg-config --static --libs sdl3) -o x'"), ("pkg-config", "echo -lx"), ("gcc", ":")):
+        tool, _, flag = bad.partition(" ")
+        fails = "exit 1" if not flag else 'case " $* " in *" -c "*) exit %d;; *) exit %d;; esac' % ((1, 0) if flag == "-c" else (0, 1))
+        (tmp_path / "bin" / name).write_text(f"#!/bin/sh\n{body}\n{fails if name == tool else ''}\n")
+        (tmp_path / "bin" / name).chmod(0o755)
+    monkeypatch.setenv("PATH", str(tmp_path / "bin"), prepend=":")
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    assert op.main(["--list", "--disc", str(tmp_path / "disc")]) == 2
+    said = capsys.readouterr().err
+    assert f"'{bad.split()[0]}'" in said and "returned non-zero exit status 1" in said
+
+
+# --- options that change play, judged as the row they are in ---------------------------------------------------------------------------------------
+
+PLAY = '\n'.join(["def good(case):", "    return [] if case.run['passes'] and case.row['g.a'] == 'on' else ['x']", "def bad(case):", "    return [case.run['passes'][1]['hp']]",
+                  "def blind(case):", "    return []", "def odd(case):", "    return case.run and None", "def stops(case):", "    return case.run['none']",
+                  "def life(case):", "    want = 80 - 10 * ('g.a' in case.row) - 20 * ('g.b' in case.row)", "    hp = int(case.run['passes'][1]['hp'])",
+                  "    return [] if hp == want else [f'{hp}, not {want}']", "def twin(case):", "    return [case.twin['passes'][0]['hp'] + case.settings] if case.run else []"])
+
+
+def play(tmp_path, monkeypatch, runs, row=("a", "b"), routes=("r", "s"), **uses):
+    """Two options that change play; each is used on the route its entry names, from cd:1+2 on."""
+    (tmp_path / "rows.py").write_text(PLAY)
+    monkeypatch.setattr(op, "ROOT", tmp_path)
+    checks = {f"g.{k}": {"kind": "changes play", **({"used": u} if u else {})} for k, u in uses.items()}
+    runner = Runs(**runs)
+    runner.routes = {n: {"marks": ["cd:1+2"], "unequal": []} for n in routes}
+    return [f for _, f in op.judge(runner, checks, WAITS, {f"g.{k}": "on" for k in row}, list(routes), [], free)]
+
+
+def walk(*hp, **more):
+    """One pass an entry: cd:1+1, cd:1+2, ..."""
+    run = made(**more)
+    run["passes"] = [{**run["passes"][0], "pass": str(i), "since": str(i), "hp": str(h)} for i, h in enumerate(hp, 1)]
+    return run
+
+
+def use(**more):
+    return {"from": "cd:1+2", **more}
+
+
+def test_two_options_right_alone_and_wrong_together(tmp_path, monkeypatch):
+    """The life is 80, 70 with a, 60 with b. Together it has to be 50 and is 11: another one than with either, and no crash."""
+    runs = {"none": walk(80, 80), "a": walk(80, 70), "b": walk(80, 60), "a_b": walk(80, 11)}
+    say = {k: {"r": use(test="rows.py::life", **{"with": [f"g.{o}"]})} for k, o in ("ab", "ba")}
+    for row in ((), ("a",), ("b",)):
+        assert play(tmp_path, monkeypatch, runs, row=row, routes=("r",), **say) == []
+    assert play(tmp_path, monkeypatch, runs, routes=("r",), **say) == ["g.a: 11, not 50", "g.b: 11, not 50"]
+    assert play(tmp_path, monkeypatch, {**runs, "a_b": walk(80, 50)}, routes=("r",), **say) == []
+    for k in "ab":
+        del say[k]["r"]["with"]     # a test that does not say it judges the two together
+    found = play(tmp_path, monkeypatch, {**runs, "a_b": walk(80, 50)}, routes=("r",), **say)
+    assert len(found) == 2 and all(f.startswith("GAP: ") and "does not say that it judges them together" in f for f in found)
+
+
+def test_two_options_used_on_two_routes_and_wrong_together(tmp_path, monkeypatch):
+    """No test is needed to see it: where only one is used, the other has to change nothing."""
+    apart = {"a": {"r": use(marks="w", leaves={"cd:1+2 hp": "w"})}, "b": {"s": use(marks="w", leaves={"cd:1+2 hp": "w"})}}
+    runs = {**{k: walk(80, 80) for k in ("none", "a@s", "b@r")}, "a@r": walk(80, 70), "b@s": walk(80, 60), "a_b@r": walk(80, 70), "a_b@s": walk(80, 60)}
+    for row in (("a",), ("b",), ("a", "b")):
+        assert play(tmp_path, monkeypatch, runs, row=row, **apart) == []
+    assert play(tmp_path, monkeypatch, {**runs, "a_b@r": walk(80, 11)}, **apart) == ["not as without g.b, which is not used here: pass 2: hp 70 -> 11"]
+
+
+def test_before_it_is_used_an_option_changes_nothing(tmp_path, monkeypatch):
+    runs = {"none": walk(80, 80), "a": walk(80, 70)}
+    entry = {"r": use(marks="w", leaves={"cd:1+2 hp": "w"})}
+    assert play(tmp_path, monkeypatch, runs, row=("a",), routes=("r",), a=entry) == []
+    assert "which is not used yet: pass 1: hp 80 -> 79" in play(tmp_path, monkeypatch, {**runs, "a": walk(79, 70)}, row=("a",), routes=("r",), a=entry)[0]
+    assert "GAP: cd:1+2 was not reached" in play(tmp_path, monkeypatch, {**runs, "a": walk(80)}, row=("a",), routes=("r",), a=entry)[0]
+    assert "hp 80 -> 70" in play(tmp_path, monkeypatch, runs, row=("a",), routes=("r",), a={"r": use(marks="w")})[0]
+
+
+def test_what_differs_once_is_one_pass_of_one_field_beside_one_option(tmp_path, monkeypatch):
+    def ram(*at, **more):
+        run = walk(80, 80, 80)
+        for i in at:
+            run["passes"][i].update({"ram": "9", **more})
+        return run
+    once = {"g.b=on": {"fields": ["ram"], "why": "w"}}
+    both = {"g.a": "on", "g.b": "on"}
+
+    def said(run, row=both, **runs):
+        (tmp_path / "rows.py").write_text(PLAY)
+        checks = {k: {"kind": "changes play", "used": {"s": use(marks="w")}} for k in both}
+        checks["g.a"]["once"] = once
+        runner = Runs(**{"none": walk(80, 80, 80), "a": walk(80, 80, 80), "b": walk(80, 80, 80), "a_b": run, **runs})
+        runner.routes = {"r": {"marks": ["cd:1+3"], "unequal": []}}
+        return [f for _, f in op.judge(runner, checks, WAITS, row, ["r"], [], free) if "without g.a" in f]
+    assert said(ram(1)) == [] and said(ram()) == []
+    assert said(ram(0, 1)) == ["not as without g.a, which is not used here: pass 2: ram 7 -> 9"]
+    assert "hp 80 -> 70" in said(ram(1, hp="70"))[0]
+    assert "pass 2: ram 7 -> 9" in said(None, {"g.a": "on"}, a=ram(1))[0]       # alone it has no such pass
+
+
+def test_an_actor_may_stand_elsewhere_and_nothing_more(tmp_path):
+    marks, foes = ("cd:28+1400", "cd:32+300"), "f0:5:0:-5040:-1:336:1:1:1,f1:37:0:-4896:-1:1538:1:1:1"
+
+    def said(last=foes, first=foes, byte=()):
+        runs = []
+        for name, text, one, two in (("run", SKIPPED, first, last), ("off", "", foes, foes)):
+            (tmp_path / name).write_text(text)
+            game = bytearray(0x210)
+            for at, value in dict(byte).items() if name == "run" else ():
+                game[at] = value
+            passes = [{**STATE, "cd": m[3:5], "since": m[6:], "game": name, "foes": f} for m, f in zip(marks, (one, two))]
+            runs.append({"passes": passes, "log": tmp_path / name, "end": {"parts": {m: {"player": bytes(0x5F4), "game": bytes(game)} for m in marks}}})
+        case = Row(*runs)
+        case.route = {"marks": list(marks), "unequal": []}
+        return rows.scene_skipped(case)
+    assert said() == said(foes.replace("-4896", "-4371").replace("336", "656")) == said(byte={0x1E0: 1, 0x20F: 1}) == []
+    for a, b in ((":37:", ":38:"), (":1538:1:", ":1538:0:"), (",f1:37:0:-4896:-1:1538:1:1:1", ""), ("-1:336", "-9:336")):
+        assert said(foes.replace(a, b))[0].startswith("mark cd:32+300: foes ")
+    assert "mark cd:28+1400: 1 differ: foes" in said(first=foes.replace("-4896", "-4371"))[0]
+    assert said(byte={0x1DF: 1})[0].endswith("game+0x1DF 00 -> 01") and len(said(byte={0x1DF: 1})) == 2
+
+
+def test_what_an_entry_leaves_out_is_one_field_at_one_mark(tmp_path, monkeypatch):
+    entry = {"r": use(marks="w", leaves={"cd:1+2 hp": "w"})}
+    other = walk(80, 70)
+    other["passes"][1]["txt"] = "9"
+    base = walk(80, 80)
+    base["passes"][1]["txt"] = "8"
+    assert play(tmp_path, monkeypatch, {"none": base, "a": other}, row=("a",), routes=("r",), a=entry) == ["not as without g.a: mark cd:1+2: 1 differ: txt 8 -> 9"]
+    route = {"marks": ["cd:1+1", "cd:1+2"], "unequal": []}
+    assert op.at_marks(walk(70, 70), walk(80, 80), route, {"cd:1+2 hp": "w"}) == ["mark cd:1+1: 1 differ: hp 80 -> 70"]
+    # bytes of a record: at that mark only, and those bytes only
+    run, ref = walk(80, 80), walk(80, 80)
+    for r, at in ((run, {0xB6: 0xFC, 0xB7: 0xFF}), (ref, {})):
+        for p in r["passes"]:
+            p["player"] = "f" * 16 if at else "0" * 16
+        r["end"] = {"parts": {m: {"player": bytes(at.get(i, 0) for i in range(0x5F4)), "game": bytes(0x210)} for m in route["marks"]}}
+    assert op.at_marks(run, ref, route, {f"{m} player+0xB6..0xB7": "w" for m in route["marks"]}) == []
+    assert op.at_marks(run, ref, route, {"cd:1+2 player+0xB6..0xB7": "w"}) == ["mark cd:1+1: 2 differ: player+0xB6 00 -> fc, player+0xB7 00 -> ff"]
+    assert op.at_marks(run, ref, route, {f"{m} player+0xB6..0xB6": "w" for m in route["marks"]})[0] == "mark cd:1+1: 1 differ: player+0xB7 00 -> ff"
+    assert op.at_marks(walk(70, 70), walk(80, 80), route, {"cd:1+20 hp": "w"}) != [] == op.at_marks(walk(70, 70), walk(80, 80), route, {"hp": "w"})
+
+
+@pytest.mark.parametrize("test,says", [("good", None), ("bad", "g.a: 70"), ("blind", "did not look at the run of the row"), ("odd", "gave no list of findings"),
+                                       ("stops", "GAP: rows.py::stops stopped: KeyError"), ("none", "GAP: rows.py::none stopped: AttributeError"),
+                                       ("twin", "g.a: 33settings")])
+def test_the_test_of_an_option_gets_the_row(tmp_path, monkeypatch, test, says):
+    runs = {"none": walk(80, 80), "a": {**walk(80, 70), "settings": "settings"}}
+    monkeypatch.setattr(Runs, "get", lambda self, row, name, again=False, less=None: walk(33) if less == "UP" else self.runs["a" if row else "none"])
+    found = play(tmp_path, monkeypatch, runs, row=("a",), routes=("r",), a={"r": use(test=f"rows.py::{test}", twin="UP")})
+    assert any(says in f for f in found) if says else found == [], found
+
+
+def test_an_option_without_a_test_of_a_row_is_a_gap(tmp_path, monkeypatch):
+    runs = {"none": walk(80, 80), "a": walk(80, 70), "b": walk(80, 80), "a_b": walk(80, 70)}
+    for row in (("a",), ("a", "b")):
+        assert "GAP: g.a changes play, and its entry names no test that judges it in a row" in play(tmp_path, monkeypatch, runs, row=row, a=None, b=None)
+
+
+def test_the_button_of_a_twin_is_taken_out(tmp_path):
+    path = tmp_path / "p.press"
+    path.write_text("# x\ncd:1+1 UP+SQUARE,9\ncd:1+2 SQUARE\ncd:1+3 START,4\n")
+    out, n = op.press_without(path, "SQUARE", tmp_path / "q.press")
+    assert n == 2 and out.read_text() == "cd:1+1 UP,9\ncd:1+3 START,4\n"
+    runner = one_run(tmp_path, "", ("r", "s"))
+    with pytest.raises(op.SetupError):
+        runner.start({}, "s", less="SQUARE")
+    assert runner.start({}, "r", less="SQUARE") is not runner.start({}, "r")
+    runner.pool.shutdown()
+
+
+# --- the tests of Run and shoot and of Save anywhere, on made-up runs with one thing wrong ----------------------------------------------------------
+
+STATE = dict(re.findall(r"(\w+)=(\S*)", LINE))
+
+
+class Row:
+    """A case as the row tests read it."""
+    def __init__(self, run, without, twin=None):
+        self.run, self.without, self.twin = run, without, twin
+
+
+def path(n=50, fires=range(10, 40), stops=False, change=(), start=True, files=2):
+    """n passes of a run away from the door, 30 a pass; START opens after them. `change`: {pass: {field: value}}."""
+    passes, x = [], 1055
+    for i in range(1, n + 1):
+        fire = i in fires
+        x -= 0 if stops and fire else 30
+        passes.append({**STATE, "pass": str(i), "x": str(x), "fire": str(int(fire)), "lock": str(int(fire)), **dict(change).get(i, {})})
+    return {"passes": passes + ([{**STATE, "pass": str(n + 1), "gmode": "4"}] if start else []), "files": files}
+
+
+def shot(run=None, without=None, twin=None):
+    return rows.run_and_shoot(Row(run or path(), without or path(stops=True), twin or path(fires=())))
+
+
+def test_firing_on_the_run_changes_nothing_of_the_run():
+    assert shot() == []
+    assert shot(path(change={20: {"hp": "73"}})) == ["pass 20: not as without the shots: hp 80 -> 73"]
+    assert "pass 12: not as without the shots: yaw 3072 -> 1024" in shot(path(change={12: {"yaw": "1024"}}))
+    assert shot(path(change={20: {"lock": "0"}})) == ["pass 20: not as without the shots: lock 1 -> 0"]
+    assert shot(path(change={45: {"lock": "1"}})) == ["pass 45: not as without the shots: lock 0 -> 1"]
+    assert "START opens at another pass: [51, 50, 50]" not in shot() and "START opens at another pass" in shot(path(n=51))[0]
+    assert "the run without SQUARE fires" in shot(twin=path())[0]
+    assert shot(path(fires=range(10, 25))) == ["only 15 passes on which it fires and moves"]
+    assert shot(without=path()) == ["without the option the player runs as far, so this route does not show it"]
+    assert shot(path(files=3)) == ["3 saves on the card, 2 without the option"]
+    with pytest.raises(StopIteration):      # START never opens: row_test makes a GAP of it
+        shot(path(start=False))
+
+
+def card_of(path, hp=80, break_sum=False, slot=rows.SLOT, **place):
+    """A card whose file `slot` holds a sealed save: the area's entrance, but for `place`."""
+    want, card = {**rows.entrance(), **place}, bytearray(0x20000)
+    image = bytearray(savesum_check.IMAGE)
+    image[0x194:0x196] = bytes([want["stage"], want["area"]])
+    image[0x1C0:0x1CA] = b"".join((want[k] & 0xFFFF).to_bytes(2, "little") for k in ("x", "y", "z")) + bytes(2) + want["yaw"].to_bytes(2, "little")
+    image[0x1CC:0x1CE] = hp.to_bytes(2, "little")
+    image = bytearray(savesum_check.seal(bytes(image)))
+    image[0x1D0] ^= break_sum
+    card[0x100] = 0x51
+    card[0x10A:0x10A + 19] = b"BASLUS-00603-DASH%02d" % slot
+    card[0x4000:0x4000 + len(image)] = image
+    path.write_bytes(card)
+    return path
+
+
+def saved(card, back=(), last=(), screen=True, files=3, x="610"):
+    """Play at x=610, the save screen, play again and a step."""
+    at = {**STATE, "z": str(rows.entrance()["z"]), "x": x}
+    passes = [at, {**at, "gmode": "4"}, *([{**at, "gmode": "6"}] * 2 if screen else []), {**at, **dict(back)}, {**at, "x": "500", **dict(last)}]
+    return rows.save_anywhere(Row({"passes": passes, "card_path": card, "files": files}, {"files": 2}))
+
+
+def test_a_save_from_start_holds_the_entrance_and_play_goes_on(tmp_path):
+    good = card_of(tmp_path / "good")
+    assert saved(good) == []
+    assert saved(good, screen=False) == ["the save screen never opened"]
+    assert saved(good, back={"hp": "73"}) == ["the save changed hp: 80 -> 73"]
+    assert saved(good, back={"flags": "1"}) == ["the save changed flags: 00000000000000a3 -> 1"]
+    assert saved(good, back={"gmode": "6"}, last={"gmode": "6"}) == ["play does not go on after the save"]
+    assert saved(good, files=2) == ["2 saves on the card, 2 without the option"]
+    assert saved(good, last={"x": "610"}) == ["the step after the save moves nobody"]
+    assert saved(card_of(tmp_path / "x", x=610)) == ["the save holds x=610, the entrance has 2822"]
+    assert saved(card_of(tmp_path / "area", area=2)) == ["the save holds area=2, the entrance has 1"]
+    assert saved(card_of(tmp_path / "hp", hp=73)) == ["the save holds hp=73, the game had 80"]
+    assert "the player stands at the entrance" in saved(good, x="2822")[0]
+    with pytest.raises(ValueError, match="sums are wrong"):
+        saved(card_of(tmp_path / "sum", break_sum=True))
+    with pytest.raises(KeyError):
+        saved(card_of(tmp_path / "slot", slot=0))
+
+
+def test_continue_from_that_save_is_at_the_entrance():
+    want = {**STATE, **{k: str(v) for k, v in rows.entrance().items()}}
+    title = {**STATE, "stage": "0", "area": "0", "x": "0"}
+    assert rows.entrance() == {"stage": 0, "area": 1, "x": 2822, "y": -1, "z": -4833, "yaw": 0}
+    case = lambda here, off=title: rows.saved_anywhere(Row({"passes": [here]}, {"passes": [off]}))  # noqa: E731
+    assert case(want) == []
+    assert case({**want, "x": "610"}) == ["after Continue x=610, not 2822"]
+    assert case({**want, "gmode": "1"}) == ["after Continue gmode=1, not 3"]
+    assert case(want, want) == ["without the option the game is there too, so this route does not show it"]
+
+
+def test_a_save_after_a_skipped_scene_differs_in_its_time_only(tmp_path):
+    def held(name, change=(), sealed=True):
+        card = bytearray(card_of(tmp_path / name).read_bytes())
+        for at, value in dict(change).items():
+            card[0x4000 + at] ^= value
+        if sealed:
+            card[0x4000:0x4000 + savesum_check.IMAGE] = savesum_check.seal(bytes(card[0x4000:0x4000 + savesum_check.IMAGE]))
+        (tmp_path / name).write_bytes(card)
+        return tmp_path / name
+
+    def said(card, change=(), save=True, wav="w", files=3, n=3):
+        ends = []
+        for path, more, sound, count, passes in ((card, dict(change), wav, files, n), (held("off"), {}, "w", 3, 3)):
+            ends.append({"passes": [{**STATE, "ram": "1"}, *[{**STATE, **more}] * (passes - 1)], "card_path": path, "wav": sound, "files": count, "card": path.name})
+        case = Row(*ends)
+        case.row = {"game.skip_cutscenes": "on", **({"game.save_anywhere": "on"} if save else {})}
+        return rows.saved_after_scene(case)
+    times = {0x29: 1, 0x37: 1, 0x101: 1, 0x108: 1, 0x180: 1, 0x183: 1, 0x170: 1, 0x1F0C: 1, 0x1F13: 1, 0x1F14: 1, 0x1F27: 1}
+    good = held("on", times)
+    assert said(good) == [] and said(good, {"ram": "9"}) == []
+    for at in (0x27, 0x38, 0x100, 0x109, 0x17F + 5, 0x194, 0x1CC, 0x380, 0x1D40, 0x1EDF, 0x1F0B, 0x1F28):       # beside each span, and what a save is for
+        found = said(held("wrong", {**times, at: 1}))
+        assert len(found) == 1 and found[0].startswith(f"the save holds 0x{at:X} "), found
+    assert said(good, {"hp": "73"}) == ["pass 1: hp 80 -> 73"]
+    assert said(good, {"player": "0"})[0].startswith("pass 1: player")
+    assert said(good, wav="x") == ["the sound is another one"]
+    assert said(good, n=4) == ["4 passes, not 3"]
+    assert said(good, files=2) == ["2 saves on the card, 3 without the option"]
+    with pytest.raises(ValueError, match="sums are wrong"):
+        said(held("sum", {0x180: 1}, sealed=False))
+    # without a save not even the memory may be another one, nor the card
+    assert said(held("off2"), {"ram": "9"}, save=False)[0].startswith("pass 1: ram ")
+    assert said(held("off2"), save=False) == ["the memory card is another one"]
+
+
+# --- the tests of the controls, of Skip cutscene and of Mash through text, the same way ---------------------------------------------------------------
+
+HANDS = {"hands": "config/pc_options_look.hands"}
+
+
+def looking(change=(), walk=None, **settings):
+    """The run of the route `look`: the numbers of a run that was watched (MJS 261223-032654-ebaf2a), or those of the settings."""
+    want, passes = rows.looked((ROOT / HANDS["hands"]).read_text(), settings), []
+    for since in range(580, 900):
+        yaw, pitch = want.get(since, want[590 if since < 590 else 848])
+        p = {**STATE, "cd": "14", "since": str(since), "x": "2822", "z": "-4833", "yaw": str(yaw), "pitch": str(pitch), **dict(change).get(since, {})}
+        if since >= 855:
+            p.update(x=str(2822 + (walk or (-157, -28))[0]), z=str(-4833 + (walk or (-157, -28))[1]))
+        passes.append(p)
+    return {"passes": passes}
+
+
+def still():
+    return {"passes": [{**p, "yaw": "0", "pitch": "0"} for p in looking()["passes"]]}
+
+
+def turned(run, off=None, key="controls.scheme", **settings):
+    case = Row(run, off or still())
+    case.key, case.route, case.settings = key, HANDS, {"options": settings}
+    return rows.look_turns(case)
+
+
+def test_the_look_is_what_the_hands_and_the_settings_say():
+    hands = (ROOT / HANDS["hands"]).read_text()
+    for settings, seen in (({}, {601: (0, 0), 602: (40, 0), 611: (400, 0), 715: (636, 0), 731: (907, 0), 764: (907, 219), 781: (907, 507), 802: (907, 512)}),
+                           ({"controls.mouse_sensitivity": "10"}, {602: (80, 0), 611: (800, 0), 731: (1307, 0), 781: (1307, 507)}),
+                           ({"controls.stick_sensitivity": "1"}, {611: (400, 0), 704: (410, 0), 731: (501, 0), 781: (501, 101), 811: (501, 301)}),
+                           ({"controls.invert_stick": "on"}, {731: (907, 0), 781: (907, -507), 802: (907, -488), 811: (907, -308)})):    # watched in the game, not made here
+        want = rows.looked(hands, settings)
+        assert {k: want[k] for k in seen} == seen, settings
+    with pytest.raises(ValueError, match="no mouse or no stick"):
+        rows.looked(hands.replace("look", "key"), {})
+
+
+def test_the_mouse_and_the_stick_turn_by_the_settings():
+    assert turned(looking()) == []
+    assert "yaw 416 pitch 0, not 403 0" in turned(looking(), key="controls.stick_sensitivity", **{"controls.stick_sensitivity": "1"})[0]
+    assert "yaw 40 pitch 0, not 80 0" in turned(looking(), **{"controls.mouse_sensitivity": "10"})[0]
+    assert "pitch 16, not 907 -16" in turned(looking(), **{"controls.invert_stick": "on"})[0]
+    assert turned(looking({620: {"yaw": "401"}})) == ["cd:14+620: he looks at yaw 401 pitch 0, not 400 0"]
+    assert turned(looking(), looking()) == ["cd:14+602: without the scheme he looks at yaw 40 pitch 0, not 0 0"]
+    assert turned(looking(), looking(), key="controls.mouse_sensitivity") == []     # there the scheme is on without the option too
+    assert "the run after it goes 0,-160, which is 80 degrees off" in turned(looking(walk=(0, -160)))[0]
+    assert "the run after it goes -15,-3" in turned(looking(walk=(-15, -3)))[0]
+    assert turned({"passes": looking()["passes"][:200]})[0].startswith("GAP: the first room is left")
+
+
+def heading(change=(), parts=(), n=5):
+    passes = [{**STATE, "pass": str(i), "yaw": "-256", **dict(change).get(i, {})} for i in range(1, n + 1)]
+    data = bytearray(0x5F4)
+    for at, value in {0x56: -256, 0x1A8: 3782, **dict(parts)}.items():
+        data[at:at + 2] = value.to_bytes(2, "little", signed=True)
+    return {"passes": passes, "end": {"parts": {"cd:21+1000": {"player": bytes(data)}}}}
+
+
+def test_the_scheme_in_a_fight_changes_only_how_the_heading_is_written():
+    said = lambda run: rows.heading_rounded(Row(run, heading()))  # noqa: E731
+    assert said(heading({3: {"yaw": "3840", "ram": "1", "player": "2"}}, {0x56: 3840, 0x1A8: 3784})) == []
+    assert said(heading({3: {"yaw": "3841"}})) == ["pass 3 cd:0+0: yaw -256 -> 3841"] and said(heading({3: {"hp": "70"}})) == ["pass 3 cd:0+0: hp 80 -> 70"]
+    assert said(heading({4: {"foes": "f0"}}))[0].startswith("pass 4 cd:0+0: foes") and said(heading(n=6)) == ["6 passes, not 5"]
+    assert said(heading(parts={0x56: 3839})) == ["mark cd:21+1000: player+0x56 -256 -> 3839"]
+    assert said(heading(parts={0x1A8: 3791})) == ["mark cd:21+1000: player+0x1A8 3782 -> 3791"] and said(heading(parts={0x1A6: 1})) == ["mark cd:21+1000: player+0x1A6 0 -> 1"]
+
+
+SKIPPED = "pc_game: skip: stage 00 scene 01 run fast: 2841 passes, 94.7 s of the game in 13.94 s\n"
+
+
+def skipped(tmp_path, change=(), fought=(), log=SKIPPED, off="", byte=(), marks=("cd:14+590 gmode=3", "cd:21+1000"), drop=0):
+    """Two marks: one before the fight, where all but the random numbers is the same, and one in it."""
+    runs = []
+    for name, text, one, two, data in (("run", log, {"rand_calls": "99", **dict(change)}, {"rand_calls": "99", "x": "9", **dict(fought)}, {0x111: 255, **dict(byte)}), ("off", off, {}, {}, {})):
+        (tmp_path / name).write_text(text)
+        player = bytearray(0x5F4)
+        for at, value in data.items():
+            player[at] = value
+        passes = [{**STATE, "cd": "14", "since": "590", "player": name, **one}, {**STATE, "cd": "21", "since": "1000", "player": name, **two}]
+        runs.append({"passes": passes[:2 - drop], "log": tmp_path / name, "end": {"parts": {"cd:14+590": {"player": bytes(player), "game": bytes(0x210)}}}})
+    case = Row(*runs)
+    case.route = {"marks": list(marks), "unequal": []}
+    return rows.scene_skipped(case)
+
+
+def test_a_scene_run_to_its_end_leaves_the_same_state(tmp_path):
+    assert skipped(tmp_path) == []
+    assert skipped(tmp_path, log="")[0].startswith("skipped: []") and skipped(tmp_path, log=SKIPPED * 2)[0].startswith("skipped: ")
+    assert skipped(tmp_path, off=SKIPPED)[0].startswith("skipped: ") and skipped(tmp_path, log=SKIPPED.replace("scene 01", "scene 02"))[0].startswith("skipped: ")
+    assert skipped(tmp_path, {"flags": "1"}) == ["not as without it: mark cd:14+590: 1 differ: flags 00000000000000a3 -> 1"]
+    assert skipped(tmp_path, {"x": "9"}) == ["not as without it: mark cd:14+590: 1 differ: x 1055 -> 9"]
+    assert skipped(tmp_path, byte={0x112: 1}) == ["not as without it: mark cd:14+590: 1 differ: player+0x112 00 -> 01"]
+    assert skipped(tmp_path, fought={"flags": "1"}) == ["mark cd:21+1000: flags 00000000000000a3 -> 1"]
+    assert skipped(tmp_path, fought={"hp": "1"}) == ["mark cd:21+1000: hp 80 -> 1"]
+    assert skipped(tmp_path, drop=1) == ["GAP: the mark cd:21+1000 was not reached"]
+
+
+def talk(ask, over=570, change=(), after=(), n=700):
+    """A talk whose question comes `ask` passes after its first tap: Right at 556, Cross at 568, and the box closes."""
+    passes = []
+    for i in range(-3, n):
+        p = {"cd": "15", "since": str(i + 8), "msg": str(int(i < over)), "ask": str(int(ask <= i < over)), "sel": str(int(557 <= i < over))}
+        passes.append({**STATE, "pass": str(i + 4), **p, **(dict(after) if i >= over else {}), **dict(change).get(i, {})})
+    return {"passes": passes}
+
+
+def test_the_talks_hands_are_at_the_moments_its_test_looks_at():
+    """`+K` counts from the hand above it, not from the first one."""
+    at, moments = 0, []
+    for line in (op.ROOT / op.load_routes()[1]["talk"]["hands"]).read_text().splitlines():
+        if line.startswith(("cd:15", "+")):
+            at += int(line.split()[0][1:]) if line[0] == "+" else 0
+            moments.append((at, line.split()[2]))
+    assert moments == [(0, "K,4/12"), (rows.POINTS, "Right"), (rows.ANSWERS, "K")]
+
+
+def test_text_that_is_mashed_through_ends_the_same():
+    said = lambda run, off=None: rows.text_mashed(Row(run, off or talk(538)))  # noqa: E731
+    assert said(talk(100)) == []
+    assert said(talk(538)) == ["the question comes after 538 passes, and after 538 without the option: the text was not mashed through"]
+    assert "with the option pass 124: the question is answered or moved" in said(talk(100, over=120))[0]
+    assert "with the option pass 204: the question is answered or moved" in said(talk(100, change={200: {"sel": "1"}}))[0]
+    assert "with the option pass 560: the question is answered or moved" in said(talk(100, change={556: {"sel": "1"}}))[0]     # one pass before Right
+    assert said(talk(100, change={i: {"sel": "0"} for i in range(556, 570)})) == ["with the option the second answer is not the chosen one"]
+    assert said(talk(100, over=620)) == ["with the option the talk does not end with the answer"]
+    assert said(talk(100, after={"flags": "1"})) == ["after the talk flags is 1, not 00000000000000a3"] and said(talk(100, after={"x": "1"})) == ["after the talk x is 1, not 1055"]
+    assert said(talk(9999)) == said(talk(100, n=600)) == ["GAP: with the option the question never came"]
+    assert said(talk(100), talk(9999)) == ["GAP: without the option the question never came"]
+
+
+def test_all_that_a_row_is_compared_with_is_started_before_it_is_judged():
+    """`judge` waits for each run it asks for: one that is not started yet runs alone, on one CPU of eight (the single rows did: 2 h for a row)."""
+    runs = {"none": made(), "draw": made(pictures="p1"), "time": made(vblank=5), "draw_time": made(vblank=5, pictures="p1")}
+    row, singles, started, asked = {"g.draw": "on", "g.time": "on"}, [{"g.draw": "on"}, {"g.time": "on"}, {"g.play": "on"}], [], []
+
+    class Seen(Runs):
+        def start(self, row, name, again=False, less=None):
+            started.append((op.show(row), name))
+
+        def get(self, row, name, again=False, less=None):
+            asked.append((op.show(row), name))
+            return super().get(row, name)
+
+    runner = Seen(**runs)
+    runner.routes = {"r": ROUTES["r"], "s": ROUTES["r"]}
+    op.ahead(runner, CHECKS, row, ["r", "s"], singles, free)
+    assert op.judge(runner, CHECKS, WAITS, row, ["r", "s"], singles, free) == []
+    assert set(asked) - set(started) == {(op.show(row), n) for n in "rs"}       # the row itself: main starts it
+    assert {(op.show(s), n) for s in ({}, *singles[:2]) for n in "rs"} <= set(started) and ("g.play=on", "r") not in started
+
+
+@pytest.mark.parametrize("found", [[("r", "x")], [("all", "x"), ("r", "y")]])
+def test_what_was_found_stands_in_the_log_before_the_search(tmp_path, monkeypatch, capsys, found):
+    """The search is long: a job stopped in it has said what is wrong."""
+    seen = []
+    monkeypatch.setattr(op, "judge", lambda runner, checks, waits, row, names, singles, ask: found if len(row) > 1 else [])
+    monkeypatch.setattr(op, "shortest", lambda runner, checks, waits, row, names, singles, ask: seen.append((names, capsys.readouterr().out)) or (row, []))
+    assert command(tmp_path, monkeypatch, capsys, "", [], kinds=THREE)[0] == 1
+    assert [names for names, _ in seen] == [["r"]] and all(f"      {n}: {f}\n" in seen[0][1] for n, f in found)
+
+
+def test_the_shortest_set_is_looked_for_where_the_row_fails():
+    assert op.failing([("s", "x"), ("s", "y")], ["r", "s"]) == ["s"] and op.failing([("s", "x"), ("all", "y")], ["r", "s"]) == ["r", "s"]
+
+
+def test_the_shortest_set(monkeypatch):
+    bad = {"g.b": "y", "g.c": "on"}
+    monkeypatch.setattr(op, "ahead", lambda *a: None)
+    monkeypatch.setattr(op, "judge", lambda runner, checks, waits, row, names, singles, ask: [("r", "x")] if bad.items() <= row.items() else [])
+    assert op.shortest(None, {}, {}, {**bad, "g.a": "on"}, ["r"], [], ask)[0] == bad
+    monkeypatch.setattr(op, "judge", lambda *a: [])
+    assert op.shortest(None, {}, {}, bad, ["r"], [], ask) == (bad, [])
+    assert op.shortest(None, {}, {}, {f"g.{i}": "on" for i in range(7)}, ["r"], [], free) == (None, [])       # more than SHRINK sets
+
+
+@pytest.mark.skipif(not (ROOT / "build/pc/pc_game").is_file() or not (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(),
+                    reason="needs build/pc/pc_game and the disc image")
+@pytest.mark.parametrize("mutant,routes,rows,wrong,says", [
+    ("alone", ["start"], ["game.play_timer=on"], ["game.play_timer=on"], ["pass 1200: ram"]),
+    ("together", ["start"], ["game.play_timer=on", "controls.button_pictures=ybax", "game.play_timer=on,controls.button_pictures=ybax,game.fast_loading=on"], [],
+     ["shortest set that fails: controls.button_pictures=ybax game.play_timer=on\n"]),
+    ("play", ["field"], ["game.run_and_shoot=on", "game.save_anywhere=on", "game.run_and_shoot=on,game.save_anywhere=on"], [],
+     ["shortest set that fails: game.run_and_shoot=on game.save_anywhere=on\n", "game.run_and_shoot: ", "not as without game.save_anywhere, which is not used yet"])])
+def test_wrong_options_are_found(mutant, routes, rows, wrong, says):
+    """Each option of a pair is right alone, and the two together are not."""
+    subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)      # not an old one
+    p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", "--mutant", mutant, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
+                       text=True, timeout=1800)
+    assert p.returncode == 1, p.stdout + p.stderr
+    for row in rows:
+        shown = " ".join(sorted(row.split(",")))
+        assert f"{'FAIL' if row in wrong or ',' in row else 'ok  '} {shown} |" in p.stdout, p.stdout
+    assert all(s in p.stdout for s in says), p.stdout

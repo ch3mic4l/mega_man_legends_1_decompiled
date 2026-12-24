@@ -2406,6 +2406,53 @@ Tests: `tests/test_option_table.py`.
 
 The pages Controls, Graphics and Game in the game's Options screen: [pc-options-pages.md](pc-options-pages.md).
 
+## Options together
+
+`make pc-options-test` (`tools/pc/optionpairs.py`) runs the real game with the 2.0 options as a player sets them: each value alone, then a
+set of rows in which any two values of two options meet at least once. The options, their values and what is greyed come from the program, so
+a new option joins by itself; the test stops until `src/pc/features/options/option_checks.yaml` says what the option may change:
+
+* **draws only:** memory, clock, sound and saves are the same on every pass as without it, and the pictures are not.
+* **changes time:** the same state at the marks of the routes, the waits left out.
+* **changes play:** nothing on a route where it is not used, and nothing before the moment it is first used. From there on a test its entry
+  names for that route judges the very row that was played: it gets the row, its settings and its recorded runs (`tests/optionpairs_rows.py`).
+  An option without such a test, or two used on one route whose tests do not say they judge them together, is a failing `GAP` in each row.
+
+A row of several options is compared with less of itself: without its drawing options (the rest has to run the same on every pass), without
+those and the ones that change time (the same state at the marks), and without each option in turn, where something has to change, or the others
+have switched it off. It may drop no more sound than the defaults and its own options alone. On a route where an option that changes play is
+used, its test says where the game has to be, not the mark.
+A value that is as the default on the test's machine is named under `same` in its entry (`button_pictures=auto`: no controller is connected).
+It then has to run as the default does, pictures too, and is printed as not covered where it differs. A drawing option that shows nothing beside one
+value of another option says so under `hidden` (`filter=linear` beside `upscaler=fsr1`): there the pictures have to be the same, everywhere else they may not.
+An option that changes play may name under `once` another option's value beside which some fields differ on one single pass where it is not used
+(`scheme=2.0` beside `skip_cutscenes=on`: OK is held for three seconds one pass later); a second pass or another field is a finding.
+What a press file cannot say, a route's `hands` do: a key held or tapped, the left mouse button, the mouse moved, the right stick (`config/pc_options_*.hands`,
+real SDL events and a virtual controller). `turn` moves the mouse until the player faces a heading, whatever a count turns; one that does not get there is a finding.
+A picture shown while Skip cutscene runs a scene fast is not counted: it is black, and how many there are depends on the real clock. The window is 960x500 and not 4:3, or Scaling would show nothing.
+The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
+that loads faster is at another pass at the same place of the game. A mark also says what the route shows there (`"cd:11+300 area=2"`), checked in
+every run, the defaults too. What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route
+(`unequal:`), a field or bytes of the player's or the game's record (`player+0xA..0xB`), each with its reason. The recorder (`tools/pc/optionpairs_observer.c`) is linked into the built
+program; it hashes the memory at every top of the frame loop and reads every 31st picture back from the window. The tool holds its own list of
+the 60 fields of a pass and their forms: a field missing, unknown, twice or of another form is a `GAP`, also when every run agrees on it.
+
+`QUICK=1` runs each option alone, without the routes that go on from another route's save (named as not covered). `SAN=1` with `--runs-only` runs each row and compares it
+with no other: only what the run itself shows is looked at (sanitizer lines, the end, the presses, the marks where no used option may move them), and the last line says `runs only`.
+
+**It does not see:**
+
+* the values inside a range (ends and default only), and three options that fail only together where no row holds all three;
+* whether a picture is the right one: only that a drawing option changes some picture, somewhere on the routes, also beside the others;
+* at the marks of an option that changes time, the rest of the memory (it holds the clocks): compared are the story flags, the stages' piece
+  states, the player's and the game's records, the list of enemies and actors (kind, life, place, step) and the state line. Of the sound only
+  whether anything is heard in the second before a mark, and what was dropped;
+* of an option that changes play, what its test does not look at; where a test takes the run without the option as its measure, a fault both share;
+* a connected controller's buttons and left stick (`hands` move only the right one), the graphics card (SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
+
+Tests: `tests/test_optionpairs.py`, with three wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, and two pairs
+that are right alone and wrong together (`--mutant alone`, `together`, `play`).
+
 ## FSR 1
 
 `graphics.upscaler=fsr1` puts AMD's FidelityFX Super Resolution 1 over the finished picture, in place of `[display] filter`: EASU enlarges
