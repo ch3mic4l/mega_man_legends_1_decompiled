@@ -44,7 +44,8 @@ ROWS = {
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "graphics.upscaler", "graphics.fix_flicker", *ELSEWHERE,
+HIGH = ("graphics.smooth_edges",)        # in the build, and usable once the Renderer row is
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", *HIGH, "graphics.upscaler", "graphics.fix_flicker", *ELSEWHERE,
           *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
@@ -84,7 +85,7 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, SCHEME if key in LOOK else "-" if key in IN_USE else NOT_BUILT)
+        assert got[key] == (*row, SCHEME if key in LOOK else RENDERER if key in HIGH else "-" if key in IN_USE else NOT_BUILT)
         assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
 
 
@@ -101,6 +102,17 @@ def test_every_feature_reads_as_off_by_default(run, build):
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
     assert run("set", "graphics.renderer=high", "start", "get", "graphics.renderer", build="shipped") == [f"0/1 {NOT_BUILT}"]
+
+
+def test_smooth_edges_lives_and_dies_with_the_renderer_row(run):
+    get = ("get", "graphics.smooth_edges")
+    chosen = ("set", "graphics.smooth_edges=on")
+    assert run("start", *get, build="shipped") == [f"0/0 {RENDERER}"]
+    # the Renderer row is not in the shipped build: a choice of it from a file does not wake this one
+    assert run(*chosen, "set", "graphics.renderer=high", "start", *get, build="shipped") == [f"0/1 {RENDERER}"]
+    assert run(*chosen, "start", *get, "set", "graphics.renderer=high", *get, "start", *get, "set", "graphics.renderer=original", "start", *get) == [
+        f"0/1 {RENDERER}", f"0/1 {RENDERER}", "1/1 -", f"0/1 {RENDERER}"]
+    assert run("set", "graphics.renderer=high", "start", *get) == ["0/0 -"]                 # live, and off until chosen
 
 
 def test_needs_and_reasons(run):

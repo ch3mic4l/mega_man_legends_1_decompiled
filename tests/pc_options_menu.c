@@ -1,6 +1,8 @@
 /* Driver of tests/test_options_menu.py: the real page model over the real option table and a made-up font. Arguments are steps: `BUTTON` or
- * `BUTTON*N` (held for N passes, then let go), `open`, `draw`; `set:KEY=VALUE` is in force from the start, wherever it stands. Each button step prints every sound it made, then the state. */
+ * `BUTTON*N` (held for N passes, then let go), `open`, `draw`; `set:KEY=VALUE` is in force from the start, wherever it stands, and so is `scale:N`, the renderer's scale. Each button step prints every sound it made, then the state. */
 #include "../src/pc/features/options/options_menu.h"
+#include "../src/pc/features/render_scale.h"
+#include "../src/pc/features/smooth_edges.h"
 #include "pad.h"
 
 #include <stdio.h>
@@ -11,6 +13,12 @@ static const struct { const char *name; u16 bit; } buttons[] = {
     {"up", PC_PAD_UP}, {"down", PC_PAD_DOWN}, {"left", PC_PAD_LEFT}, {"right", PC_PAD_RIGHT}, {"l1", PC_PAD_L1}, {"r1", PC_PAD_R1},
     {"l2", PC_PAD_L2}, {"r2", PC_PAD_R2}, {"cross", PC_PAD_CROSS}, {"circle", PC_PAD_CIRCLE}, {"square", PC_PAD_SQUARE},
     {"triangle", PC_PAD_TRIANGLE}, {"start", PC_PAD_START}, {"l2r2", PC_PAD_L2 | PC_PAD_R2}};
+
+static int scale = 1;
+
+int pc_render_scale_option(void) {
+    return scale;
+}
 
 static void changed(PcOptionId id) {
     printf("changed %s\n", pc_option_row(id)->key);
@@ -69,15 +77,19 @@ static void draw(void) {
 
 int main(int argc, char **argv) {
     char err[256];
+    char *none[] = {argv[0], NULL};
+    int one = 1;
 
     pc_options_menu_on_change(changed);
     for (int i = 1; i < argc; i++) {
+        if (strncmp(argv[i], "scale:", 6) == 0) scale = atoi(argv[i] + 6);
         if (strncmp(argv[i], "set:", 4) == 0 && pc_option_command(argv[i] + 4, err, sizeof(err)) < 0) return fprintf(stderr, "%s\n", err), 2;
     }
+    pc_smooth_edges_args(&one, none);   /* its row's own check */
     pc_option_start();
     pc_options_menu_open();
     for (int i = 1; i < argc; i++) {
-        if (strncmp(argv[i], "set:", 4) == 0) {
+        if (strncmp(argv[i], "set:", 4) == 0 || strncmp(argv[i], "scale:", 6) == 0) {
             continue;
         } else if (strcmp(argv[i], "open") == 0) {
             pc_options_menu_open();

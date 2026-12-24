@@ -13,14 +13,15 @@ filters of the whole picture. With the option off, and with the original rendere
 |---|---|
 | Row | `Smooth edges` on the Graphics page, `Off` / `On`, `graphics.smooth_edges`, `Off` by default |
 | With the original renderer | greyed: `Needs the High resolution renderer` |
-| Above 4 times the original size | the row says `Only up to 4 times the original resolution`; the picture is the one without the option |
+| At 5 to 8 times the original size | the help line says `Only up to 4 times the original resolution`; the picture is the one without the option |
 | No memory for the larger picture | the picture at the chosen size without the option; one line on stderr |
 | Text, menus, HUD, message windows, backgrounds, films | not touched, to the pixel |
 
-The row waits for the Renderer row (`.built = PC_OPTION_LATER`). Until then two developer switches choose:
+The row is live whenever the Renderer row reads `High resolution` and greyed otherwise, so nothing here is to be changed when
+the Renderer row (`.built = PC_OPTION_LATER` so far) comes into the build. Two developer switches choose without it:
 `--smooth-edges`, and `--smooth-edges-at VBLANK:0|1` (up to 32 times), which does what the row's change handler does.
 **One function reads the choice**, `pc_smooth_edges_option()` in `src/pc/features/smooth_edges.c`; the row needs no
-change there. The line to change when the Renderer row is live is the row's own `.built` in `option_table.c`.
+change there.
 
 ## How it works
 
@@ -88,8 +89,10 @@ then the original renderer. The player's scale is never given up for the option.
 
     make pc-vk-sdk && bash tools/pc/vk_scale.sh captures && .venv/bin/python tools/pc/smooth_edges.py cost
 
-(a game-data job on the machine with the card, after `make check`). It prints the milliseconds of a frame at each
-scale, option off and on, for the nine captured frames, and the name of the device that drew them.
+(a game-data job on the machine with the card, after `make check`). It draws 60 frames of each of the nine captures at each
+scale from 1 to 4, option off and on: 4,320 frames and 216 to warm up, under 5 minutes at up to 66 ms a frame. It prints the
+milliseconds of a frame and the name of the device that drew them. `--passes N` takes another number of frames.
+To measure again after a build, with the captures kept: `.venv/bin/python tools/pc/smooth_edges.py cost`.
 
 ## Tests
 
@@ -109,12 +112,7 @@ scale, option off and on, for the nine captured frames, and the name of the devi
 ## Limits, on record
 
 - A polygon that is not a plain sprite is part of the scene, also where a menu uses one: its edges are smoothed.
-- At the original size only, a flat picture that the game stretches (its rectangle is larger or smaller than its texture) can
-  show the neighbouring texel in single rows or columns with the option on: exactly half way between two texels the graphics
-  driver chooses at scale 1, and every larger drawing takes the higher one ([renderer-scale.md](renderer-scale.md)). It is the
-  same step a change from scale 1 to scale 2 makes. In the nine captures it is one row of a wall panel in the shop (row 115,
-  12 pixels; 14 in the talk there), and one pixel of the airship in the story after a GAME OVER (312,62: a quad one pixel wide whose
-  corners are no even stretch); no pixel of text, a menu or the HUD. `pictures` and `moments` allow such a pixel only where the tie is
-  worked out from the drawing command, each half of the quad from its own three corners, and nothing was drawn over it.
+- Accepted difference (ruled 2026-12-23): at scale 1 only, a flat picture the game stretches can show the neighbouring texel where a
+  pixel lies exactly half way between two (in the captures 12 to 14 pixels of one wall panel in the shop and one of the airship, none of text).
 - Going from N with the option to 2 N without it keeps the images; every other change makes them again and shows, until
   the game has drawn both of its pages, enlarged original pixels (scale-play.md, "A change of scale while running").

@@ -7,7 +7,8 @@
  * renderer the scene is drawn PC_SMOOTH_EDGES_K times larger than the chosen scale and the window's presenter shrinks it to
  * that scale (src/pc/gpu/vk/present.c, picture_filters). Off, the default, is the picture without it.
  *
- * The row comes to life with the Renderer row (its `built` in option_table.c); until then developer switches make the choice:
+ * The row is live whenever the Renderer row reads High resolution, and greyed with the reason otherwise; two developer switches
+ * make the choice without it:
  *     --smooth-edges                on from the start
  *     --smooth-edges-at VBLANK:0|1  off or on from that vblank on, up to 32 times: what the row's change handler does */
 
