@@ -281,7 +281,7 @@ def struck(foe_at, points, wall=None, **more):
     flight = [(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)]
     own = [[], *(pair(SHOT | JOIN | 8, 0x10, at, before) for before, at in zip(flight, flight[1:]))]
     at = ("64", "1152", "32", "4", *map(str, foe_at), "01000000", "0")
-    shot = dict(t=1, k=0, flight=flight, own=own, end=flight[-1], struck=1, solid=0, on_map=False, rest=False, foe=at, near=[at], aims=[None], masks=MASKS, ident=0x10, slot=2, level=0, life=60, left_steps=40, answer="free", play=True, passes=3,
+    shot = dict(calm=False, objects=[], flown=None, stood=None, t=1, k=0, flight=flight, own=own, end=flight[-1], struck=1, solid=0, on_map=False, rest=False, foe=at, near=[at], aims=[None], masks=MASKS, ident=0x10, slot=2, level=0, life=60, left_steps=40, answer="free", play=True, passes=3,
                 launch=[row(FOE | 8, 0x40, foe_at)], place=1, ahead=None if points is None else (points, wall))
     return dict(shot, **more)
 
@@ -305,7 +305,7 @@ def test_the_map_counts_in_the_step_a_foe_came_to_meet():
     assert foes.expected(struck((400, 0, 0), ON[:1], here), 2) == here
 
 
-@pytest.mark.parametrize("points, says", [(None, "no AHEAD row"), (ON[1:], "starts elsewhere"), (ON, "no telling")])
+@pytest.mark.parametrize("points, says", [(None, "no AHEAD row"), (ON[1:], "starts elsewhere"), (ON[:1] * 5, "stands still"), (ON, "no telling")])
 def test_a_way_on_that_tells_nothing_is_refused(points, says):
     with pytest.raises(ValueError, match=says):
         foes.expected(struck((9000, 0, 0), points), 2)
@@ -321,49 +321,120 @@ def test_an_ahead_row():
     assert foes.ways_on(["AHEAD 5 0 1,2,3 4,5,6 B,1,2,3,4,5,6"]) == {(5, 0): ([(1, 2, 3), (4, 5, 6)], ((1, 2, 3), (4, 5, 6)))}
 
 
-def homing(home, stood, ahead=(ON, None)):
+FLOWN = [(0, 0, 0), (100, 0, 0), (200, 0, 0)]
+STOOD = [(100 * n, -n, 0) for n in range(61)]   # as the probe gives it: 60 steps at the standing foe
+
+
+def homing(home, stood, ahead=(ON, None), **more):
     """The same shot of weapon 1, steering to a foe at `home` that stood at `stood` at its launch; another one met it."""
     foe = lambda at: ("65", "1152", "32", "4", *map(str, at), "01000000", "0")
     shot = struck((0, 900, 0), *ahead)
-    return dict(shot, way=(4096, 0, 0), aims=[home], near=[*shot["near"], foe(stood)], foes=[[foe(stood)]] + [[foe(home)]] * 3,
-                launch=[*shot["launch"], row(FOE | 8, 0x41, stood)], place=2)
+    return dict(shot, aims=[home] * 3, flown=FLOWN, stood=STOOD, near=[*shot["near"], foe(stood)], foes=[[foe(stood)]] + [[foe(home)]] * 4,
+                launch=[*shot["launch"], row(FOE | 8, 0x41, stood)], place=2, **more)
+
+
+MOVED = (1500, 5, 0), (1500, 0, 0)
 
 
 def test_who_follows_a_moved_foe():
     assert not foes.follows(homing((1500, 0, 0), (1500, 0, 0)))
-    assert foes.follows(homing((1500, 5, 0), (1500, 0, 0)))
+    assert foes.follows(homing(*MOVED))
     assert not foes.follows(struck((900, 0, 0), ON))
 
 
+def test_the_point_read_in_the_last_pass_led_no_step():
+    shot = homing((1500, 0, 0), (1500, 0, 0))
+    assert not foes.follows(dict(shot, aims=[*shot["aims"][:-1], (1500, 5, 0)]))
+
+
 def test_a_steering_shot_is_judged_as_far_as_its_foe_stood():
-    (at, _) = foes.expected(homing((1500, 5, 0), (1500, 0, 0)), 1)
-    assert 1400 < at[0] <= 1500 and abs(at[1]) < 32
+    assert foes.expected(homing(*MOVED), 1) == ((1500, -15, 0),) * 2
 
 
 def test_the_map_answers_for_the_flight_at_the_standing_foe():
-    shot = homing((1500, 5, 0), (1500, 0, 0))
+    shot = homing(*MOVED)
     assert foes.expected(dict(shot, answer=(4, WALL)), 1) == WALL
-    assert foes.expected(dict(shot, answer=(20, WALL)), 1)[0][0] <= 1500   # behind the foe
-    met = foes.expected(shot, 1)[0]
-    assert foes.expected(dict(shot, answer=(round(met[0]) // 100, WALL)), 1) == (met, met)   # in the same step: the foe's mark comes first
-    (end, _) = foes.expected(dict(shot, life=6), 1)
-    assert end[0] == pytest.approx(600, abs=1)   # its range ends before both
+    assert foes.expected(dict(shot, answer=(20, WALL)), 1) == ((1500, -15, 0),) * 2   # behind the foe
+    assert foes.expected(dict(shot, answer=(15, WALL)), 1) == ((1500, -15, 0),) * 2   # in the same step: the foe's mark comes first
+    assert foes.expected(dict(shot, life=6, stood=STOOD[:7]), 1) == ((600, -6, 0),) * 2   # its range ends before both
 
 
-@pytest.mark.parametrize("more, says", [(dict(answer=None), "no answer"), (dict(life=6, answer=(9, WALL)), "an answer for step 9"),
-                                        (dict(life=65), "a range of 65"), (dict(life=-1), "a range of -1"), (dict(way=None), "no direction")])
+def test_a_shot_met_before_its_first_step_is_judged_by_its_flight():
+    # weapon 1 in stage 29: the foe it steered to came to meet it at the muzzle, the sight ended one step on, where that foe had stood
+    shot = homing((40, 5, 0), (200, 0, 0))
+    first = dict(shot, flight=shot["flight"][:2], own=shot["own"][:2], end=(0, 0, 0), aims=[(40, 5, 0)], foes=shot["foes"][:3], passes=1, flown=FLOWN[:1])
+    assert not foes.follows(first) and foes.steers_elsewhere(first, 1)
+    assert foes.standing_home(first) == (200, 0, 0)
+    assert foes.expected(first, 1) == ((200, -2, 0),) * 2
+
+
+@pytest.mark.parametrize("more, says", [
+    (dict(answer=None), "no answer"), (dict(flown=None), "no answer"), (dict(stood=None), "no answer"),
+    (dict(life=6, stood=STOOD[:7], answer=(9, WALL)), "an answer for step 9"),
+    (dict(flown=FLOWN[:2]), "computed once more"), (dict(flown=[*FLOWN[:2], (200, 0, 1)]), "computed once more"),
+    (dict(stood=STOOD[1:]), "a flight of 59 steps"), (dict(stood=STOOD[:60]), "a flight of 59 steps")])
 def test_a_steering_shot_without_its_facts_is_refused(more, says):
     with pytest.raises(ValueError, match=says):
-        foes.expected(dict(homing((1500, 5, 0), (1500, 0, 0)), **more), 1)
+        foes.expected(dict(homing(*MOVED), **more), 1)
 
 
-def test_the_questions_name_the_flight_at_the_standing_foe(monkeypatch):
-    shot = homing((1500, 5, 0), (1500, 0, 0))
+def test_a_solid_object_stops_the_standing_flight_as_the_real_one():
+    # weapon 8 in stage 20: the real shot met the door, and the check asked the map only
+    door = dict(solid=224, struck=0, end=(200, 0, 0), answer=(9, WALL), objects=[(250, 0, 200)])
+    assert foes.expected(dict(homing(*MOVED), **door, stood=[(0, 0, 0), (100, 0, 0), (200, 1, 1), *STOOD[3:]]), 1) == ((200, 0, 0),) * 2
+    with pytest.raises(ValueError, match="no telling, the solid object"):   # it came there another way
+        foes.expected(dict(homing(*MOVED), **door, stood=[(0, 0, 0), (100, 0, 0), (200, 3, 0), *STOOD[3:]]), 1)
+    assert foes.expected(dict(homing(*MOVED), **dict(door, answer=(1, WALL)), stood=STOOD), 1) == WALL   # the map before the door
+
+
+@pytest.mark.parametrize("at, near", [((1000, 499, 0), True), ((1000, 501, 0), False), ((-499, 0, 0), False), ((1950, 0, 0), True), ((2100, 0, 0), False)])
+def test_no_verdict_with_a_solid_object_near_a_flight_that_was_not_flown(at, near):
+    straight = [(100 * n, 0, 0) for n in range(61)]
+    for shot, slot in ((dict(homing(*MOVED), stood=straight), 1), (struck((1500, 0, 0), [(200 + 100 * n, 0, 0) for n in range(16)]), 2)):
+        shot = dict(shot, objects=[at])
+        if near:
+            with pytest.raises(ValueError, match="no telling, the solid object"):
+                foes.expected(shot, slot)
+        else:
+            assert foes.expected(shot, slot) == ((1500, 0, 0),) * 2
+
+
+def test_the_questions_name_the_foe_as_it_stood(monkeypatch):
+    shot = homing(*MOVED)
     monkeypatch.setattr(foes, "launches", lambda lines: lines)
-    (asked,) = foes.questions([dict(shot, life=8), struck((900, 0, 0), ON)], 1)
-    t, k, *points = asked.split()
-    assert (t, k, len(points), points[0], points[-1]) == ("4", "0", 9, "0,0,0", "800,0,0")
+    assert foes.questions([dict(shot, life=8), struck((900, 0, 0), ON)], 1) == ["4 0 8 1500,0,0"]
     assert foes.questions([dict(shot, life=8, play=False)], 1) == []
+    for life in (0, -1, 65):
+        with pytest.raises(ValueError, match=f"a range of {life}"):
+            foes.questions([dict(shot, life=life)], 1)
+    with pytest.raises(ValueError, match="no foe is there"):
+        foes.questions([dict(shot, aims=[(1, 2, 3)] * 3)], 1)
+    with pytest.raises(ValueError, match="was not there at the launch"):
+        foes.questions([dict(shot, near=shot["near"][:1])], 1)
+
+
+def test_a_standing_foe_met_elsewhere_than_the_walk_says_is_refused():
+    # the walk of this file and the game's must agree where nothing moved; a foe that jumped away since is no such case (stage 19, weapon 8)
+    early = struck((100, 0, 0), ON)
+    with pytest.raises(ValueError, match="a standing foe was met at"):
+        foes.expected(dict(early, calm=True, rest=True), 2)
+    assert foes.expected(dict(early, rest=True), 2) == ((100, 0, 0),) * 2
+
+
+def test_what_counts_as_a_foe_that_moved():
+    one = ("64", "1152", "80", "4", "1", "2", "3", "05880000", "0")
+    assert foes.placed([one]) == foes.placed([(*one[:7], "05880040", "0")])
+    assert foes.placed([one]) != foes.placed([(*one[:4], "2", *one[5:])])
+
+
+@pytest.mark.parametrize("line", ["STOOD 5 0 1,2", "STOOD 5 0 1,2,3 4", "STOOD 5 0 1,2,3\nSTOOD 5 0 1,2,3"])
+def test_a_broken_flight_row_is_refused(line):
+    with pytest.raises(ValueError):
+        foes.flights(line.split("\n"), "STOOD")
+
+
+def test_a_flight_row():
+    assert foes.flights(["STOOD 5 0 1,2,3 4,5,6", "FLOWN 5 0 7,8,9"], "STOOD") == {(5, 0): [(1, 2, 3), (4, 5, 6)]}
 
 
 @pytest.mark.parametrize("row", [["-2"], ["3"], ["3", "1,2,3"], ["0", "1,2,3,4,5,6"], ["-1", "1,2,3,4,5,6"], []])

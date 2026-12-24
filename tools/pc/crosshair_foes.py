@@ -42,7 +42,9 @@ extern int foe_steps, foe_stops, foe_asked;
 static int foe_id = -1;
 extern void (*foe_solid_observer)(u32, u32, s32);
 extern void (*foe_map_observer)(u8 *);
-extern void (*foe_steer_observer)(const void *);
+extern void (*foe_home_observer)(const u8 *);
+extern u8 Projectile_homing_speed_table[];
+extern s8 Player_homing_speed_index[];
 int pc_aim_in_play(void);
 
 /* What ends a shot, told by the game's own code as it happens: the shot's record keeps neither. */
@@ -58,15 +60,57 @@ static void foe_map_hit(u8 *rec) {
     int k = foe_shot(rec);
     if (k >= 0) fprintf(stderr, "MAPHIT %u %d %d %d %d\n", pc_hooks_frames_completed(), k, AT16(rec, 20), AT16(rec, 22), AT16(rec, 24)); /* pushed out of the map */
 }
-/* The point a shot steers to, as its step uses it: the game clears it before the pass ends. `cur` is the direction in the shot's record. */
-static void foe_steer_step(const void *cur) {
-    const u8 *rec = (const u8 *)cur - (ENV("SLOT") == 1 ? 0xA4 : 0x44);
+/* The point a steering shot goes for, read from its record as its step begins: the game writes it there in each pass and clears it again. One for
+ * each step; and the record as it stood before its first step. */
+enum { FLY = 64 };
+static s16 foe_homes[16][FLY + 1][4]; /* x, y, z, 1: this step has one */
+static int foe_flown_steps[16];
+static u8 foe_first[16][268];
+static void foe_home(const u8 *rec) {
     int k = foe_shot(rec);
-    if (k >= 0) fprintf(stderr, "AIMS %u %d %d %d %d\n", pc_hooks_frames_completed(), k, AT16(rec, 0xBC), AT16(rec, 0xBE), AT16(rec, 0xC0));
+    if (k < 0 || foe_flown_steps[k] < 0 || foe_flown_steps[k] > FLY) return;
+    s16 *home = foe_homes[k][foe_flown_steps[k]++];
+    memcpy(home, rec + 0xBC, 6);
+    home[3] = rec[3] >= 0x80 && (AT32(rec, 0xBC) | AT32(rec, 0xC0)) != 0;
+    if (home[3]) fprintf(stderr, "AIMS %u %d %d %d %d\n", pc_hooks_frames_completed(), k, home[0], home[1], home[2]);
 }
 
-/* Questions of a second run of the same replay (QUESTIONS, rows "pass slot x,y,z ..."): a flight that was not flown, asked of the game's own map
- * test step by step, in a pass in which the shot in that slot lives (its box). Answer: the first blocked step and its first blocked part, or -1. */
+/* The speed of weapon 1's and weapon 8's shots, from the tables their steps read (Projectile_step_homing, Shl08_update_homing_shot). */
+static int foe_scale(int slot) {
+    return slot == 1 ? Projectile_homing_speed_table[Player_homing_speed_index[0]] : *PS1_P(u16, PS1_OVL_WINDOW_FIRST + 0x8D8 + 2 * PLW_U8(0x536));
+}
+/* `steps` steps of a steering shot from the record it had before its first, by the game's own vector routines on that record's numbers: to homes[n - 1]
+ * before step n, or always to homes[0] with `stands`. */
+static void foe_fly(const u8 *first, int slot, s16 (*homes)[4], int stands, int steps, s16 (*out)[3]) {
+    s32 at[3], step[3];
+    SVECTOR way, to = {0}, turned;
+    int scale = foe_scale(slot), on = 1;
+    memcpy(&way, first + (slot == 1 ? 0xA4 : 0x44), sizeof(way));
+    for (int i = 0; i < 3; i++) {
+        at[i] = AT32(first, 0x1C + 4 * i);
+        step[i] = AT16(first, 0x44 + 2 * i) * (slot == 1 ? 256 : scale * 16);
+        out[0][i] = (s16)(at[i] >> 16);
+    }
+    for (int n = 1; n <= steps; n++) {
+        const s16 *home = homes[stands ? 0 : n - 1];
+        VECTOR d = {home[0] - out[n - 1][0], home[1] - out[n - 1][1], home[2] - out[n - 1][2]};
+        if (on && home[3] && (d.vx | d.vy | d.vz) != 0) {
+            int count = slot == 1 ? AT8(first, 0x0B) + n : 1;
+            if ((u32)(d.vx + 0x687E) > 0xD0FC || (u32)(d.vy + 0x687E) > 0xD0FC || (u32)(d.vz + 0x687E) > 0xD0FC) d.vx >>= 2, d.vy >>= 2, d.vz >>= 2;
+            VectorNormalS(&d, &to);
+            Math_steer_direction(&turned, &to, &way, count < 4 ? 0x424 : count < 9 ? 0x8F : 0x47, count < 4 ? 0x0F746EA4 : count < 9 ? 0x0FFD813C : 0x0FFF604C);
+            if (count >= 9) on = 0;
+            way = turned;
+            const s16 w[3] = {way.vx, way.vy, way.vz};
+            for (int i = 0; i < 3; i++) step[i] = slot == 1 ? (s16)((w[i] * scale) >> 4) * 256 : w[i] * scale * 16;
+        }
+        for (int i = 0; i < 3; i++) out[n][i] = (s16)((at[i] += step[i]) >> 16);
+    }
+}
+
+/* Questions of a second run of the same replay (QUESTIONS, rows "pass slot steps x,y,z"): how far would the shot in that slot, whose last pass this is,
+ * have flown at a target that stood at x, y, z? FLOWN: its real flight computed once more, to be held against the SHOT rows. STOOD: the flight asked for.
+ * ANSWER: the game's own map test on it step by step, with the box of the shot: the first blocked step and its first blocked part, or -1. */
 static int foe_blocked(const s16 *point, const s16 *before, s32 *box, int id, s16 *last, s16 *part) {
     if (!Map_probe_move_blocked((u8 *)point, (u8 *)before, box, id)) return 0;
     memcpy(last, before, 8);
@@ -78,9 +122,14 @@ static int foe_blocked(const s16 *point, const s16 *before, s32 *box, int id, s1
     }
     return 1;
 }
+static void foe_points(const char *tag, unsigned pass, int k, s16 (*points)[3], int steps) {
+    fprintf(stderr, "%s %u %d", tag, pass, k);
+    for (int n = 0; n <= steps; n++) fprintf(stderr, " %d,%d,%d", points[n][0], points[n][1], points[n][2]);
+    fprintf(stderr, "\n");
+}
 static void foe_answer(unsigned pass) {
     static FILE *file;
-    static char row[8192];
+    static char row[256];
     static int left = 1;
     if (getenv("QUESTIONS") == NULL) return;
     if (file == NULL) {
@@ -88,22 +137,30 @@ static void foe_answer(unsigned pass) {
         left = fgets(row, sizeof(row), file) != NULL;
     }
     while (left && (unsigned)atoi(row) == pass) {
-        u8 kept[1024];
-        s16 point[4] = {0}, before[4], last[4], part[4];
-        int k = -1, n = 0, used = 0, x, y, z;
-        char *at = row;
-        sscanf(at, "%*u %d%n", &k, &used);
+        u8 kept[1024], steer[STEER_BYTES];
+        s16 points[FLY + 1][3], point[4] = {0}, before[4], last[4], part[4], stood[1][4] = {{0, 0, 0, 1}};
+        int k = -1, steps = 0, n, slot = ENV("SLOT");
+        PcGte gte = pc_gte;
+        if (sscanf(row, "%*u %d %d %hd,%hd,%hd", &k, &steps, &stood[0][0], &stood[0][1], &stood[0][2]) != 5 || steps < 1 || steps > FLY) abort();
         const u8 *q = Pool_child_effect_records + 268 * k;
-        if (k < 0 || k > 15 || !(q[0] & 1) || q[2] != 128 + ENV("SLOT")) fprintf(stderr, "no shot %u %d to ask for\n", pass, k), abort();
+        if (k < 0 || k > 15 || !(q[0] & 1) || q[2] != 128 + slot || foe_flown_steps[k] < 0 || foe_flown_steps[k] > FLY) fprintf(stderr, "no shot %u %d to ask for\n", pass, k), abort();
         memcpy(kept, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(kept));
-        for (at += used; sscanf(at, " %d,%d,%d%n", &x, &y, &z, &used) == 3; at += used, n++) {
+        memcpy(steer, pc_hook_steer_scratch(), sizeof(steer));
+        foe_fly(foe_first[k], slot, foe_homes[k], 0, foe_flown_steps[k], points);
+        foe_points("FLOWN", pass, k, points, foe_flown_steps[k]);
+        foe_fly(foe_first[k], slot, stood, 1, steps, points);
+        foe_points("STOOD", pass, k, points, steps);
+        memcpy(point, points[0], 6);
+        for (n = 1; n <= steps; n++) {
             memcpy(before, point, sizeof(before));
-            point[0] = (s16)x, point[1] = (s16)y, point[2] = (s16)z;
-            if (n && foe_blocked(point, before, PS1_P(s32, ATU32(q, 0x78)), q[1], last, part)) break;
+            memcpy(point, points[n], 6);
+            if (foe_blocked(point, before, PS1_P(s32, ATU32(q, 0x78)), q[1], last, part)) break;
         }
-        if (n && *at != '\n' && *at != 0) fprintf(stderr, "ANSWER %u %d %d %d,%d,%d,%d,%d,%d\n", pass, k, n, last[0], last[1], last[2], part[0], part[1], part[2]);
+        if (n <= steps) fprintf(stderr, "ANSWER %u %d %d %d,%d,%d,%d,%d,%d\n", pass, k, n, last[0], last[1], last[2], part[0], part[1], part[2]);
         else fprintf(stderr, "ANSWER %u %d -1\n", pass, k);
         memcpy(MEMMAP_PTR(SCRATCHPAD(0)), kept, sizeof(kept));
+        memcpy(pc_hook_steer_scratch(), steer, sizeof(steer));
+        pc_gte = gte;
         left = fgets(row, sizeof(row), file) != NULL;
     }
 }
@@ -115,7 +172,7 @@ static void foe_take(s32 k) {
     foe_taken |= 1u << k;
 }
 
-/* The way a shot that was struck had still before it, had nobody come: on as it flew, by the game's own map test, to the first step that is
+/* The way a shot that was struck had still before it, had nobody come: on as it flew (one that was struck before its first step: as its velocity says), by the game's own map test, to the first step that is
  * blocked. That step's last field: the last free and the first blocked of its 32 parts. The step now ending counts too: a struck shot never asks the map. */
 static void foe_ahead(unsigned pass, int k, const u8 *q, int fall) {
     s32 at[3], step[3];
@@ -127,6 +184,11 @@ static void foe_ahead(unsigned pass, int k, const u8 *q, int fall) {
         at[i] = AT32(q, 0x1C + 4 * i);
         step[i] = at[i] - AT32(q, 0x34 + 4 * i);
         before[i] = AT16(q, 0x2C + 2 * i);
+    }
+    int still = !(step[0] | step[1] | step[2]);
+    for (int i = 0; i < 3 && still; i++) {
+        if (q[2] == 128 + 8) step[i] = AT16(q, 0x44 + 2 * i) * foe_scale(8) * 16;
+        else step[i] = AT16(q, 0x44 + 2 * i) * 256;
     }
     fprintf(stderr, "AHEAD %u %d", pass, k);
     for (int n = 0; n < 64; n++) {
@@ -161,7 +223,7 @@ static int foe_row(unsigned k) {
  * line is laid from where the muzzle was at the last launch. */
 static s16 muzzle_rise[3];
 static int muzzle_known;
-static int launched; /* the last pass a shot was launched in */
+static int launched; /* the last pass a shot was launched in: this pass's look still turns that shot, for it takes its direction in the next */
 static void foe_steer(float *dx, float *dy) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int slot = ENV("SLOT"), best = -1;
@@ -180,6 +242,7 @@ static void foe_steer(float *dx, float *dy) {
         muzzle[2] = (s16)(pl->pos.z + muzzle_rise[2]);
     }
     int press = (int)pc_hooks_frames_completed() - ENV("BEGIN") - 154;
+    if (launched == (int)pc_hooks_frames_completed()) return;
     if (press >= 0 && press % 40 < 18) return;
     if (press >= 0 && press % 40 < 34 && launched < (int)pc_hooks_frames_completed() - press % 40) return;
     for (unsigned k = 0; k < sphere_count; k++) {
@@ -244,7 +307,7 @@ void foe_watch(void) {
     if (getenv("GENERATE")) return;
     foe_solid_observer = foe_solid_hit;
     foe_map_observer = foe_map_hit;
-    foe_steer_observer = foe_steer_step;
+    foe_home_observer = foe_home;
     foe_take_observer = foe_take;
     for (int k = 0; k < 16; k++) {
         if (foe_taken >> k & 1) fprintf(stderr, "TAKEN %u %d %d\n", pass, k, Pool_child_effect_records[268 * k + 2]);
@@ -329,6 +392,7 @@ void foe_watch(void) {
         if (!foe_flying[k]) continue;
         busy = 1;
         if (q[8] == 0) {
+            foe_flown_steps[k] = -1;
             muzzle_known = 1;
             launched = (int)pass;
             muzzle_rise[0] = (s16)(AT16(q, 20) - pl->pos.x);
@@ -338,13 +402,12 @@ void foe_watch(void) {
             for (int n = 0; n < foe_steps; n++) fprintf(stderr, " %d,%d,%d", foe_path[n][0], foe_path[n][1], foe_path[n][2]);
             fprintf(stderr, "\n");
         }
-        /* a steering shot's direction */
-        if (slot == 1 || slot == 8) {
-            const u8 *way = q + (slot == 1 ? 0xA4 : 0x44);
-            fprintf(stderr, "WAY %u %d %d %d %d\n", pass, k, AT16(way, 0), AT16(way, 2), AT16(way, 4));
-        }
         fprintf(stderr, "SHOT %u %d %d %d %d %d %d %d %d %d\n", pass, k, q[8], AT16(q, 20), AT16(q, 22), AT16(q, 24), q[0xC7],
                 (u16)AT16(q, 0x7C), q[3], q[1]);
+        if (q[8] != 0 && foe_flown_steps[k] < 0) {
+            memcpy(foe_first[k], q, 268);
+            foe_flown_steps[k] = 0;
+        }
         /* how many more steps its range lets it fly, by its own counter: weapon 1 counts up, 2 and 8 down; -1: no such counter, 10 flies until it meets something */
         if (q[8] != 0) fprintf(stderr, "LIFE %u %d %d\n", pass, k, slot == 1 ? Weapon_get_slot_range(Player_work, 1) - q[0x0B] : slot == 2 || slot == 8 ? q[0x0B] : -1);
         if (q[8] != 0 && q[0xC7] != 0) foe_ahead(pass, k, q, slot == 10 ? 2 : 0); /* 10 falls 2 units faster each pass: docs/pc-port.md, the flight table */
@@ -431,9 +494,11 @@ s32 Contact_move_actor(u8 *rec) {
     return result;
 }
 static s32 observed_move(u8 *rec) {""")
-    steer = "SVECTOR *Math_steer_direction(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b) {\n"
-    base.patch(Path("src/main/actor_anim.c"), steer, "void (*foe_steer_observer)(const void *);\n" + steer +
-               "    if (foe_steer_observer) foe_steer_observer(cur);\n")
+    for name, head, more in (("src/main/weapon_attacks.c", "void Projectile_step_homing({} *rec)", "void (*foe_home_observer)(const u8 *);\n"),
+                             ("src/ovl/shl_08/homing_shot.c", "void Shl08_update_homing_shot({} *rec)", "extern void (*foe_home_observer)(const u8 *);\n")):
+        head = head.format("u8" if "main" in name else "StgRec")
+        inner = "static " + re.sub(r"\w+\(", "observed_step(", head, count=1)
+        base.patch(Path(name), head + " {", f"{more}{inner};\n{head} {{\n    if (foe_home_observer) foe_home_observer((const u8 *)rec);\n    observed_step(rec);\n}}\n{inner} {{")
     take = "u8 *Pool_take_child_effect_slot(void) {\n"
     base.patch(Path("src/main/pool_alloc.c"), take, "void (*foe_take_observer)(s32);\n" + take)
     slot = "            u8 *slot = Pool_child_effect_records + slot_index * 0x10C;\n"
@@ -555,7 +620,7 @@ def run(place, slot, draw=True, **options):
         return lines
     again = play(place, slot, draw, **options, asked=asked)
     same(*([x for x in log if x.startswith("STATE ")] for log in (lines, again)))
-    return lines + [x for x in again if x.startswith("ANSWER ")]
+    return lines + [x for x in again if x.startswith(("ANSWER ", "FLOWN ", "STOOD "))]
 
 
 def play(place, slot, draw=True, aside=0, passes=900, fault="", hold=0, seed=0, looks=None, pictures=(), asked=()):
@@ -706,6 +771,16 @@ def answered(row):
     return int(row[0]), (ends[:3], ends[3:])
 
 
+def flights(lines, tag):
+    """The rows FLOWN or STOOD by pass and slot: the points of a flight, whole units."""
+    out = {}
+    for key, row in keyed(lines, tag).items():
+        out[key] = [tuple(map(int, field.split(","))) for field in row]
+        if any(len(p) != 3 for p in out[key]):
+            raise ValueError(f"a broken {tag} row {key}")
+    return out
+
+
 def count_launches(lines, shots, passes):
     """The launches against the weapon's charge, a halfword of the player's record that the game lowers by one for each shot. Weapon 1's
     fills up again: in a pass that filled it the shot cannot be seen in it. Weapon 6 throws several for one."""
@@ -845,6 +920,11 @@ def ways_on(lines):
     return out
 
 
+def placed(foes):
+    """What of the foes' rows decides whether a shot meets them: whose they are, their sizes and places."""
+    return sorted((f[0], f[2], *f[4:7]) for f in foes)
+
+
 def launches(lines):
     """Every shot the game launched: the mark and view of its launch pass, its real end, and what was there."""
     passes = list(table(lines, "PLAY"))
@@ -853,20 +933,22 @@ def launches(lines):
     marks, walls, views, play, tables = ({t: [row] for t, row in one_each(lines, tag, passes).items()} for tag in ("MARK", "WALL", "VIEW", "PLAY", "TABLE"))
     foes, sparks = table(lines, "FOE"), table(lines, "SPARK")
     live = {key: list(map(int, data)) for key, data in keyed(lines, "SHOT").items()}
-    flown = tracks(lines, passes)
-    count_launches(lines, flown, passes)
+    shots = tracks(lines, passes)
+    count_launches(lines, shots, passes)
     slot, level = int(weapon_of(lines)), level_of(lines)
     masks = list(map(int, one_each(lines, "MASKS", passes[:1])[passes[0]]))
     if len(masks) != 8:
         raise ValueError("MASKS: not eight")
-    leftover, ahead = leftovers(lines, flown, live, masks, tables), ways_on(lines)
+    leftover, ahead = leftovers(lines, shots, live, masks, tables), ways_on(lines)
     paths, looks = table(lines, "PATH"), table(lines, "LOOK")
-    ways, aims = ({(t, int(r[0])): tuple(map(int, r[1:])) for t, rows in table(lines, tag).items() for r in rows} for tag in ("WAY", "AIMS"))
+    aims = {key: tuple(map(int, row)) for key, row in keyed(lines, "AIMS").items()}
+    flown, stood = flights(lines, "FLOWN"), flights(lines, "STOOD")
+    objects = table(lines, "SOLID")
     lives = {key: int(row[0]) for key, row in keyed(lines, "LIFE").items()}
     answers = {key: answered(row) for key, row in keyed(lines, "ANSWER").items()}
     solids, maps = ({(t, int(r[0])): r for t, rows in table(lines, tag).items() for r in rows} for tag in ("SOLIDHIT", "MAPHIT"))
     out = []
-    for t, k, end in flown:
+    for t, k, end in shots:
         if t in looks:
             raise ValueError(f"the look moved in the launch pass {t}")
         _, x, y, z, struck, solid, sub, ident = live[end, k]
@@ -921,7 +1003,9 @@ def launches(lines):
         first = next((n for n, rows in enumerate(own) if rows), None)
         if first is None:
             raise ValueError(f"shot {t} {k} registered no sphere")
-        out.append(dict(life=steps[0], left_steps=steps[-1], answer=answers.get((end, k)), slot=slot, level=level, masks=masks, ident=ident, own=own, ahead=ahead.get((end, k)), launch=full[0], place=place_in(full[0], full[first], ident) if first else 0, play=play[t][0][0] == "1", view=view, way=ways.get((t + 1, k)), aims=[aims.get((u, k)) for u in range(t + 1, end)], foes=[foes.get(u, []) for u in range(t, end + 1)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
+        out.append(dict(life=steps[0], left_steps=steps[-1], answer=answers.get((end, k)), slot=slot, level=level, masks=masks, ident=ident, own=own, ahead=ahead.get((end, k)), launch=full[0], place=place_in(full[0], full[first], ident) if first else 0, play=play[t][0][0] == "1", view=view, aims=[aims.get((u, k)) for u in range(t + 1, end + 1)], flown=flown.get((end, k)), stood=stood.get((end, k)),
+                        objects=[tuple(map(int, o[3:6])) for o in objects.get(t, []) if o[0] not in {f[0] for f in foes.get(t, [])}],
+                        calm=all(placed(foes.get(u, [])) == placed(foes.get(t, [])) for u in range(t, end + 1)), foes=[foes.get(u, []) for u in range(t, end + 2)], rest=all(sorted(f for f in foes.get(u, []) if f[0] == near[1][0]) ==
                                                          sorted(f for f in foes.get(t, []) if f[0] == near[1][0])
                                                          for u in range(t, end + 1)) if near else None,
                         flight=flight, sight=[tuple(map(int, at.split(","))) for at in paths[t][0]], near=foes.get(t, []), trace=tuple(map(int, marks[t][0][6:9])), left=pushed or left[0], spark=spark, t=t, k=k, passes=end - t, end=(x, y, z), struck=struck, solid=solid, on_map=on_map, sub=sub, drift=drift, truth=truth, mark=mark, wall=wall,
@@ -947,12 +1031,7 @@ def side(shot, foe):
         raise ValueError("a shot without a last step")
     along = sum((c - q) * d for c, q, d in zip(centre, b, step)) / size
     off = math.dist(centre, [q + along * d / size for q, d in zip(b, step)])
-    def segment(p, q):
-        d = [v - u for u, v in zip(p, q)]
-        n = sum(v * v for v in d)
-        f = 0 if not n else min(1, max(0, sum((c - u) * v for c, u, v in zip(centre, p, d)) / n))
-        return math.dist(centre, [u + f * v for u, v in zip(p, d)])
-    return min(segment(p, q) for p, q in zip(shot["flight"], shot["flight"][1:])) - radius, along > 0, off - radius
+    return min(segment(centre, p, q) for p, q in zip(shot["flight"], shot["flight"][1:])) - radius, along > 0, off - radius
 
 
 def still(shot):
@@ -963,25 +1042,48 @@ def still(shot):
     return None
 
 
+NEAR = 500   # world units: a solid object whose middle lies this near to a flight may reach it (the door of stage 20 is met 234 from its middle)
+
+
+def segment(centre, p, q):
+    """The distance of a point to the line from p to q."""
+    d = [v - u for u, v in zip(p, q)]
+    n = sum(v * v for v in d)
+    f = 0 if not n else min(1, max(0, sum((c - u) * v for c, u, v in zip(centre, p, d)) / n))
+    return math.dist(centre, [u + f * v for u, v in zip(p, d)])
+
+
+def unobstructed(shot, points):
+    """A flight that was not flown is asked of the foes and of the map, not of the solid objects: with one near it there is no verdict."""
+    for at in shot["objects"]:
+        if any(segment(at, p, q) < NEAR for p, q in zip(points, points[1:] or points)):
+            raise ValueError(f"shot {shot['t']}: no telling, the solid object at {at} lies near a flight that was not flown")
+
+
 def onward(shot):
     """Where a shot that a foe came to meet would have ended had nobody moved: on along its way, at a foe where that stood at the launch or at
     the map, whichever is first (the game asks for a foe's mark before it asks the map). As the two ends of a line."""
     if shot["ahead"] is None:
         raise ValueError(f"shot {shot['t']}: struck, no AHEAD row")
     points, wall = shot["ahead"]
+    if len(points) > 1 and points[0] == points[1]:
+        raise ValueError(f"shot {shot['t']}: its AHEAD row stands still")
     if points[0] != shot["flight"][-1] or not shot["own"][-1]:
         raise ValueError(f"shot {shot['t']}: its AHEAD row starts elsewhere")
     left = shot["left_steps"]
     if left >= 0 and (len(points) > left + 1 or wall is None and len(points) == left + 1):   # its range ends before that
         points, wall = points[:left + 1], (points[left],) * 2
     way = [shot["flight"][-2], *points]
-    for before, point in zip(way[1:], way[2:]):
+    ends = lambda n: unobstructed(shot, points[:n + 1])
+    for n, (before, point) in enumerate(zip(way[1:], way[2:]), 1):
         # the shot's first row goes with the point, the second with the point before
         shifts = [[p - q for p, q in zip(point, way[1])]] + [[p - q for p, q in zip(before, way[0])]] * (len(shot["own"][-1]) - 1)
         if meets(shot, [(*r[:2], *(v + d for v, d in zip(r[2:5], shift)), r[5]) for r, shift in zip(shot["own"][-1], shifts)]):
+            ends(n)
             return point, point
     if wall is None:
         raise ValueError(f"shot {shot['t']}: no telling where it would have ended, nothing on {len(points)} steps")
+    ends(len(points))
     return wall
 
 
@@ -1029,40 +1131,6 @@ def contact(shot):
     return tuple(tuple(p + n * (v - u) / size for p, u, v in zip(point, a, b)) for n in (-before, after))
 
 
-def bend(way, to, turn):
-    """The direction `way` turned towards `to` (Math_steer_direction): onto it within `turn` radians, else by an angle whose tangent is
-    tan(turn) * sin(the angle between them), for the game does not normalise its cross products. Wide off the target it turns less."""
-    n = math.hypot(*to)
-    to = [v / n for v in to]
-    dot = min(1, max(-1, sum(a * b for a, b in zip(way, to))))
-    if dot >= math.cos(turn):
-        return to
-    out = [a * math.cos(turn) + (b - dot * a) * math.sin(turn) for a, b in zip(way, to)]
-    n = math.hypot(*out)
-    return [v / n for v in out]
-
-
-def steered(shot, slot, homes, steps):
-    """The points of a flight like this shot's, from its own start, direction and speed, that turns to homes[n - 1] before its step n. How far
-    it turns: Projectile_step_homing 15 degrees before its first three steps, then 2, at the ninth 1 and after it not at all;
-    Shl08_update_homing_shot 15 at each."""
-    start = shot["flight"][1:]
-    size = math.hypot(*shot["way"])
-    way = [v / size for v in shot["way"]]
-    speed = sum(math.dist(p, q) for p, q in zip(start, start[1:])) / (len(start) - 1)
-    points = [start[0]]
-    for n in range(1, steps + 1):
-        turn = 15 if slot == 8 or n < 4 else 2 if n < 9 else 1 if n == 9 else 0
-        home = homes[min(n, len(homes)) - 1]
-        if turn and home is not None and home != points[-1]:
-            way = bend(way, [h - p for h, p in zip(home, points[-1])], math.radians(turn))
-        points.append(tuple(p + speed * w for p, w in zip(points[-1], way)))
-    return points
-
-
-MODEL = 6.0   # world units: how near the model must come to every point of the real flight before it may judge
-
-
 def middles(foes):
     """Every foe row or joined pair: (its id and place in the foe's list, the point a shot steers to)."""
     out, seen, k = [], {}, 0
@@ -1078,35 +1146,28 @@ def middles(foes):
 
 
 def follows(shot):
-    """Did this shot steer to a foe that was not where it stood at the launch, or moved on?"""
-    homes = {at for at in shot["aims"] if at is not None}
+    """Did this shot steer to a foe that was not where it stood at the launch, or moved on? (The point read in its last pass led no step.)"""
+    homes = {at for at in shot["aims"][:-1] if at is not None}
     return len(homes) > 1 or bool(homes) and not homes & {at for _, at in middles(shot["near"])}
 
 
-FAR = 64   # steps: farther than any weapon flies
+FAR = 64   # steps: farther than any weapon flies; FLY in the probe
 
 
-def stood_still(shot, slot):
-    """The flight of this steering shot had its foe stood as at the launch, as far as its range goes. The model of the flight is first held
-    against the real one, with the points the game's record steered to: it must give every point of it."""
-    flight, real = shot["flight"][1:], shot["aims"]
-    if shot["way"] is None or not any(shot["way"]):
-        raise ValueError(f"shot {shot['t']}: no direction")
-    off = max(math.dist(p, q) for p, q in zip(steered(shot, slot, real, len(flight) - 1), flight))
-    if off > MODEL:
-        raise ValueError(f"shot {shot['t']}: the model misses the real flight by {off:.1f}")
-    for u, home in enumerate(real):   # which row of which foe that is: registered in this pass before the shot's step, or in the one before
+def standing_home(shot):
+    """Where the point this shot steered to was at its launch, by the foe it belongs to."""
+    if not 0 < shot["life"] <= FAR:
+        raise ValueError(f"shot {shot['t']}: a range of {shot['life']} steps")
+    for u, home in enumerate(shot["aims"]):   # which row of which foe that is: registered in this pass before the shot's step, or in the one before
         names = [name for name, at in middles(shot["foes"][1 + u]) + middles(shot["foes"][2 + u]) if at == home]
         if names:
             break
     else:
-        raise ValueError(f"shot {shot['t']}: steers to {real[:1]}, no foe is there")
+        raise ValueError(f"shot {shot['t']}: steers to {shot['aims'][:1]}, no foe is there")
     stood = [at for name, at in middles(shot["near"]) if name == names[0]]
     if len(stood) != 1:
         raise ValueError(f"shot {shot['t']}: its foe {names[0]} was not there at the launch")
-    if not 0 < shot["life"] <= FAR:
-        raise ValueError(f"shot {shot['t']}: a range of {shot['life']} steps")
-    return steered(shot, slot, stood, shot["life"])
+    return stood[0]
 
 
 def steers_elsewhere(shot, slot):
@@ -1115,30 +1176,38 @@ def steers_elsewhere(shot, slot):
 
 
 def questions(lines, slot):
-    """The flights of stood_still(), as rows for the probe: the pass and slot of the shot's last row, the points."""
-    out = []
-    for shot in launches(lines):
-        if shot["play"] and steers_elsewhere(shot, slot):
-            points = stood_still(shot, slot)
-            out.append((shot["t"] + shot["passes"], shot["k"], " ".join("{},{},{}".format(*map(round, p)) for p in points)))
-    return [f"{t} {k} {points}" for t, k, points in sorted(out)]
+    """What the probe is asked in the second replay: the pass and slot of the shot's last row, its range in steps, where its foe stood at the launch."""
+    return ["{} {} {} {},{},{}".format(*row) for row in sorted(
+        (shot["t"] + shot["passes"], shot["k"], shot["life"], *standing_home(shot)) for shot in launches(lines) if shot["play"] and steers_elsewhere(shot, slot))]
 
 
 def steered_end(shot, slot):
-    """Where that flight ends, as the two ends of a line: at the first foe as it stood at the launch, at the map by the game's own answer, or
-    at its range. The game asks for a foe's mark before it asks the map."""
-    points = stood_still(shot, slot)
-    if shot["answer"] is None:
-        raise ValueError(f"shot {shot['t']}: no answer of the map")
+    """Where the flight of this steering shot ends had its foe stood as at the launch, as the two ends of a line: at the first foe as it stood
+    then, at the map by the game's own answer, or at its range. The game asks for a foe's mark before it asks the map. The probe that computed
+    this flight must have given the real one too, to the unit."""
+    if None in (shot["answer"], shot["flown"], shot["stood"]):
+        raise ValueError(f"shot {shot['t']}: no answer for the flight at its standing foe")
+    real, points = shot["flight"][1:], shot["stood"]
+    if shot["flown"][:len(real)] != real:
+        raise ValueError(f"shot {shot['t']}: computed once more it flew {shot['flown']}, really {real}")
+    if points[0] != real[0] or len(points) != shot["life"] + 1:
+        raise ValueError(f"shot {shot['t']}: a flight of {len(points) - 1} steps from {points[0]}, asked for {shot['life']} from {real[0]}")
     step, wall = (len(points), None) if shot["answer"] == "free" else shot["answer"]
     if step >= len(points) and wall:
         raise ValueError(f"shot {shot['t']}: an answer for step {step} of {len(points) - 1}")
+    # a solid object stopped the real one: this one too, if it came there the same way
+    alike = next((n for n, (p, q) in enumerate(zip(real, points)) if math.dist(p, q) > WHOLE), len(real))
+    solid = len(real) - 1 if shot["solid"] and alike == len(real) else None
     like = next(rows for rows in shot["own"] if rows)   # the shot's own two rows: the point, the point before
     if len(like) != 2:
         raise ValueError(f"shot {shot['t']}: {len(like)} rows of a steering shot")
-    for before, point in zip(points[:1] + points, points[:step + 1]):
-        if meets(shot, [(*row[:2], *map(round, at), row[5]) for row, at in zip(like, (point, before))]):
+    for n, (before, point) in enumerate(zip(points[:1] + points, points[:step + 1])):
+        if meets(shot, [(*row[:2], *at, row[5]) for row, at in zip(like, (point, before))]):
+            unobstructed(shot, points[alike - 1:n + 1])   # as far as it went with the real one nothing was in its way
             return point, point
+        if n == solid and n < step:
+            return shot["end"], shot["end"]
+    unobstructed(shot, points[alike - 1:step + 1])
     return wall or (points[-1],) * 2
 
 
@@ -1168,7 +1237,7 @@ def expected(shot, slot):
         if shot["foe"] is None:
             raise ValueError(f"shot {shot['t']}: struck without a foe")
         stood = still(shot)
-        if shot["rest"] and not (slot in STEERS and follows(shot)) and stood != shot["end"]:
+        if shot["calm"] and stood != shot["end"]:
             raise ValueError(f"shot {shot['t']}: a standing foe was met at {shot['end']}, the registered spheres say {stood}")
     if steers_elsewhere(shot, slot):
         return steered_end(shot, slot)
@@ -1390,7 +1459,7 @@ CASES = [
     ("19/20", 2, "sphere", (0x480,), 3, dict(hold=130)),
     ("19/20", 10, "sphere", (0x480,), 3, dict(hold=130)),
     ("29/4", 1, "sphere", (0x3701,), 4, {}),
-    ("29/4", 2, "sphere", (0x3701,), 4, {}),
+    ("29/4", 2, "sphere", (0x3701,), 4, dict(passes=1800)),   # they knock him down: not every press fires
     ("29/4", 10, "sphere", (0x3701,), 1, {}),
     ("ruin-boss", 1, "sphere", (0x201,), 8, {}),           # the large one, a boss: it walks and stands
     ("ruin-boss", 2, "sphere", (0x201,), 8, {}),
@@ -1619,7 +1688,7 @@ def verdict(part=1, parts=1, all_cases=CASES):
             print(f"case {name}: FAIL {exc!r}"[:1500])
             if not isinstance(lines, Exception) and not KEEP and not JUDGE:
                 for line in lines:   # the log is gone with the job: the measured part of it
-                    if re.match(r"(MARK|PLAY|WALL|VIEW|SHOT|WAY|AIMS|LIFE|AHEAD|ANSWER|FOE|TAKEN|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
+                    if re.match(r"(MARK|PLAY|WALL|VIEW|SHOT|AIMS|LIFE|AHEAD|ANSWER|FLOWN|STOOD|SOLID|FOE|TAKEN|SPARK|SOLIDHIT|MAPHIT|LOOK|PATH) ", line):
                         print("FAILLOG", line)
             bad.append(name)
     passes = {}
@@ -1653,7 +1722,7 @@ def verdict(part=1, parts=1, all_cases=CASES):
         print(f"walk {place} weapon {slot} {want}: the game's own mark in {total} passes of flight as computed; nine weights without rounding would differ in {other}")
     for (place, slot, want), (lines, kinds, least) in passed.items():
         if any(x.startswith("ANSWER ") for x in lines):
-            checks.append((f"the map's answers deleted, {place} weapon {slot} {want}", lambda a=without(lines, "ANSWER"), w=want, k=kinds, n=least, s=slot: judge(a, w, k, n, s), "no answer of the map"))
+            checks.append((f"the map's answers deleted, {place} weapon {slot} {want}", lambda a=without(lines, "ANSWER"), w=want, k=kinds, n=least, s=slot: judge(a, w, k, n, s), "no answer for the flight"))
     came = [(key, got) for key, got in passed.items() if any(x.startswith("AHEAD ") for x in got[0])]
     for (place, slot, want), (lines, kinds, least) in came:   # which cases need the way on: without its rows such a one must fail
         bare = without(lines, "AHEAD")
