@@ -326,7 +326,7 @@ pc:
 # The 2.0 Vulkan renderer, first stage (m7-vkbase1; docs/design-2.0/renderer-plan.md, "Build ground"): opt-in, never part of make, make check,
 # make pc or make pc-test. pc-vk-sdk: the pinned Vulkan headers and shader compiler into a folder outside the checkout (tools/pc/vk_sdk.py:
 # download, verify, build the compiler; minutes the first time). pc-vk: the PC build with the renderer compiled in (MML_VK=1: build/pc gains
-# pc_gpuvkcmp; the game does not use the renderer yet). pc-vk-test: the synthetic scenes of pc_gpusoft through the software GPU and the Vulkan
+# pc_gpuvkcmp; the game reaches the renderer through the sink switch: pc-vk-game, --renderer). pc-vk-test: the synthetic scenes of pc_gpusoft through the software GPU and the Vulkan
 # GPU, the difference table, the tolerance as the exit status (needs a Vulkan driver; a software one will do: VK_SWDRIVER=1 unpacks
 # the pinned Mesa CPU driver beside the headers and uses it, for a machine or job image without any driver; VK_REPORT=1: the table only).
 # After it the negative control: the same scenes with one wrong pixel after a 20h (flat triangle) command on the Vulkan side must end with
@@ -335,7 +335,17 @@ pc:
 # it, a wrong mask bit on it; each must end with exit status 1 and exactly 1 far pixel.
 # pc-vk-game (m7-vkpresent20a): the game with the Vulkan presenter compiled in; MML_VK_PRESENT=1 in its environment turns it on.
 # pc-vk-present-test: that presenter on SDL's offscreen video driver (no display; VK_SWDRIVER=1 as above).
-.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test
+# pc-vk-select-test (m7-vksink20a): the sink switch (src/pc/gpu/gpu_select.c) and the Renderer option on synthetic input, every mode on a
+# Vulkan driver (VK_SWDRIVER=1 as above). pc-vk-shadow (the same task): the game's replays on the Vulkan renderer and in shadow mode
+# (tools/pc/vk_shadow.py; needs the disc; VK_SHADOW_ARGS: its arguments).
+.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow
+pc-vk-select-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs tests/test_pc_gpuselect.py tests/test_pc_flickcap.py
+pc-vk-shadow: pc-vk-game
+	$(PC_VK_ENV) $(PYTHON) tools/pc/vk_shadow.py $(VK_SHADOW_ARGS)
 pc-vk-sdk:
 	$(PYTHON) tools/pc/vk_sdk.py fetch $(if $(VK_ARCHIVES),--archives '$(VK_ARCHIVES)')
 	$(PYTHON) tools/pc/vk_sdk.py build -j$(PC_JOBS)
@@ -377,6 +387,38 @@ ifndef VK_REPORT
 		else echo "pc-vk-test: steep negative control $$kind FAIL (exit status $$rc, expected 1 and 1 far pixel)"; exit 1; fi; \
 	done
 endif
+
+# The 2.0 upscalers' kit (m7-fsrkit20a; docs/design-2.0/upscalers-plan.md): opt-in, never part of make, make check, make pc or make pc-test.
+# pc-fsr-sdk: AMD's FSR 3.1 and 2.3 from the pinned source kit into a folder outside the checkout (tools/pc/fsr_sdk.py: download, verify, keep
+# only the MIT-listed folders, compile the shaders, build the library and the test program; needs make pc-vk-sdk; FSR_TARGET=windows builds
+# with the project's MinGW instead). pc-fsr-test: the test program on four synthetic frames (both versions, 2x: must beat bilinear moving and
+# standing, a cut with the reset flag, wrong motion vectors as the negative control; FSR_SWDRIVER=1 uses the pinned Mesa CPU driver, for a
+# machine or job image without any driver). pc-fsr-gpu: the same on the first real GPU (fails when there is none), with more frames.
+.PHONY: pc-fsr-link-test
+pc-fsr-link-test:
+	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+	MML_VK=1 MML_FSR=1 $(PYTHON) tools/pc/configure_pc.py
+	ninja -f build/pc/build.ninja -j$(PC_JOBS) build/pc/libpcrt.a build/pc/fsr/libmml_ffx_fsr_vk.a
+	sdk="$$($(PYTHON) tools/pc/fsr_sdk.py path)" && vk="$$($(PYTHON) tools/pc/vk_sdk.py path)" && \
+	    kit="$$sdk/src/kit/Kits/FidelityFX" && g++ -std=c++20 -DVERSION_PC -DMML_VK -D_Static_assert=static_assert \
+	    -D'__declspec(x)=' -Wno-literal-suffix -Iinclude -Isrc/pc/gpu/vk -I"$$vk/include" -I"$$kit/api/include" \
+	    -I"$$kit/upscalers/include" -no-pie tools/pc/fsr_link_test.cpp -Wl,--start-group build/pc/libpcrt.a \
+	    build/pc/fsr/libmml_ffx_fsr_vk.a -Wl,--end-group -ldl -pthread -o build/pc/pc_fsr_link_test
+	$(PC_FSR_ENV) build/pc/pc_fsr_link_test
+
+.PHONY: pc-fsr-sdk pc-fsr-test pc-fsr-gpu
+FSR_TARGET ?= linux
+pc-fsr-sdk:
+	$(PYTHON) tools/pc/fsr_sdk.py fetch --keep $(if $(FSR_ARCHIVES),--archives '$(FSR_ARCHIVES)')
+	$(PYTHON) tools/pc/fsr_sdk.py build --target $(FSR_TARGET) -j$(PC_JOBS)
+	$(PYTHON) tools/pc/fsr_sdk.py check --target $(FSR_TARGET)
+PC_FSR_ENV = $(if $(FSR_SWDRIVER),icd="$$($(PYTHON) tools/pc/vk_sdk.py swdriver)" && VK_ICD_FILENAMES="$$icd" VK_DRIVER_FILES="$$icd")
+pc-fsr-test:
+	$(PYTHON) tools/pc/fsr_sdk.py check
+	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && $(PC_FSR_ENV) "$$t" --device $(if $(FSR_SWDRIVER),cpu,any) $(FSR_ARGS)
+pc-fsr-gpu:
+	$(PYTHON) tools/pc/fsr_sdk.py check
+	t="$$($(PYTHON) tools/pc/fsr_sdk.py test-path)" && "$$t" --device gpu --frames 16 --size 960x720 $(FSR_ARGS)
 
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
 # `make tools` are). WIN_DIR: the folder on the Windows PC (default C:\MML1\mml): `make win` builds for it (PC_REPO_ROOT),

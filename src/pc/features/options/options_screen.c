@@ -7,7 +7,7 @@
 #include "../glyphs.h"
 
 #include "gpu_classic.h"
-#include "gpu_soft.h"
+#include "gpu_select.h"
 #include "hooks.h"
 #include "mojislot.h"
 #include "pad.h"
@@ -197,7 +197,7 @@ static int on_walk(void) {
     /* the game's page may already be closing under a new page, which keeps the places it had */
     if ((!takes_buttons() || !read_layout(&layout)) && page == 0) return 0;
     if (s.colours == NULL) return 0;
-    pc_overlay_font_read(&s.font, &(PcOverlayGameFont){gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts, s.colours, Moji_window_gradients});
+    pc_overlay_font_read(&s.font, &(PcOverlayGameFont){gpu_select_vram(), Moji_glyph_advances, Moji_colour_cluts, s.colours, Moji_window_gradients});
     if (!s.font.from_game) return 0;
     pc_overlay_clear(list, &s.font);
     pc_options_menu_draw(list, &layout, icons());

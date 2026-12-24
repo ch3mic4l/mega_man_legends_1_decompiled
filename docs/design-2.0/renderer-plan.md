@@ -33,7 +33,8 @@ Windows PC with a stand-in loader (12-22); the real driver has not run there yet
 ## What the renderer draws today
 
 `src/pc/gpu/vk/gpu_vk.c` is a second consumer of the GP0/GP1 word stream (`gpu_vk_sink()`, the same `GpuPrimSink` the
-software GPU implements). It is offscreen: no window, no presenter, nothing a player can select.
+software GPU implements). It is offscreen: it has no window of its own. Since V8 the game can run on it at scale 1 behind a
+developer switch ("The sink switch" below); the picture then reaches the window as a copy of its VRAM.
 
 - **VRAM:** the display target and its snapshot are 1024 N x 512 N. Above 1x the 1024 x 512 staging image
   is also a render target with its own snapshot. Both passes read native texture and palette words. Each
@@ -109,9 +110,9 @@ draws with it after the picture needs that test.
 - **m7-fsr1a's filter** replaces `SDL_RenderTexture` for the picture. Here: its two passes run in `record()` between the
   picture's upload and the render pass, into an image of the size `vkpresent_fit_rect` gives, made again with the swapchain;
   the quad then shows that image one to one. The filter's own maths is shared, only the pass code is new.
-- **V8** gives the presenter the Vulkan renderer's output: `gpu_vk.c` and `present.c` share one `VkDev` (opened with the
-  surface), and the picture image is filled by a copy from the scaled VRAM instead of the upload in `record()`. A 24-bit
-  picture (films) keeps the upload.
+- **V9** (moved from V8, which shows the Vulkan VRAM through a readback: "The sink switch") gives the presenter the Vulkan
+  renderer's output: `gpu_vk.c` and `present.c` share one `VkDev` (opened with the surface), and the picture image is filled
+  by a copy from the scaled VRAM instead of the upload in `record()`. A 24-bit picture keeps the upload.
 
 **Tested without a screen** (`make pc-vk-present-test VK_SWDRIVER=1`): SDL's offscreen video driver gives a headless surface, so
 the swapchain is real and the driver is the pinned CPU one. Every pixel shown is read back: 4 picture sizes, 6 window
@@ -126,6 +127,283 @@ full screen, no area, and injected faults (out of date, no free image, lost devi
 4. The same on X11 and on Wayland (`SDL_VIDEO_DRIVER=x11` / `wayland`), and on a screen with a scale factor.
 5. Suspend and wake the computer with the game open: the picture returns, or one line says that the standard renderer took over.
 6. Windows: part of V13.
+
+## The sink switch (V8, built in m7-vksink20a)
+
+`src/pc/gpu/gpu_select.{c,h}` is the one place the game's GPU input passes: the Psy-Q HLE (`src/pc/psyq/libgpu.c`) sends its
+GP0 and GP1 words and its GPUREAD reads there, the ordering-table walker's sink is installed there, and the picture's reader
+(`src/pc/game/frontend.c`: the window, `--dump-frame`, `--dump-at`) takes its VRAM there. `src/pc/gpu/vk/vk_backend.{c,h}`
+gives it the Vulkan GPU without a Vulkan type; in a build without `MML_VK` that file answers "this build has no Vulkan
+renderer" and the switch needs no build flag.
+
+| Mode | What runs | What the game and the picture see |
+|---|---|---|
+| original (the default) | the software GPU alone: every call of the switch is the software GPU's call of the same name (`gpu_soft_gp0`, `gpu_soft_gp1`, `gpu_soft_gpuread`, `gpu_soft_install`, `gpu_soft_vram`) and nothing else; Vulkan is not started | as before the switch existed |
+| Vulkan | `gpu_vk` at scale 1 draws; the software GPU rasterizes nothing (`gpu_soft_set_drawing(0)`), but still gets every call of the three ports, whole, so it stays the one keeper of the GPU's state ("One state" below) | the picture is a copy of the Vulkan VRAM, read back when it is asked for (once per shown vblank, or per dump) |
+| shadow (developers) | the software GPU exactly as in the original mode, and `gpu_vk` beside it with the same input | the software GPU's; every N-th frame the two VRAMs are compared after each call that draws |
+
+- **The switch is `pc_game --renderer original|vulkan|shadow[:N]`** (`src/pc/features/renderer_opt.{c,h}`), a developer
+  switch until the option table is on the branch: `pc_renderer_option()` is the one function that reads the option's
+  state, and the one line to change then. The file also holds the row as [options-menu.md](options-menu.md) lists it
+  (`graphics.renderer`, `Renderer`, `Original` / `High resolution`, default Original, applies at the next start) and its
+  greyed-out test `pc_renderer_disabled()`: `Not included in this build`, or `This system has no supported graphics
+  device` when the renderer does not start. Shadow mode is not a value of the player's option.
+- **Frame start and end.** A frame, for the switch, ends at a GP1(05h) word (the display start: `PutDispEnv`, once per
+  drawn frame). Nothing else in the stream marks one, and the renderer needs no other mark at scale 1.
+- **Uploads** (GP0 A0h, the game's twelve `LoadImage` call sites): the software GPU takes them word for word, the data in
+  as many calls as the library sends it. In Vulkan mode the switch keeps the data words and, when the upload is
+  complete, writes the rectangle into the Vulkan VRAM under the two mask settings (read, rule, write; no read when "check"
+  is off). In shadow mode the Vulkan GPU also runs the upload itself, which is what is compared.
+- **Readbacks.** The game's code calls `StoreImage` and `MoveImage` nowhere (no call in the disassembly of the main
+  program or of any overlay; `LoadImage` 12 times, `ClearImage` never), so no game state is read out of VRAM through the
+  library. A GP0(C0h) read is still answered in every mode, always by the software GPU (the read's place, the GP1(10h)
+  latch and GPUSTAT bit 27 are its own); in Vulkan mode the switch first puts the two pixels of each GPUREAD into the
+  software VRAM from the Vulkan VRAM as it is then. The one reader of pixels is the picture path above.
+- **VRAM-to-VRAM copies** (GP0 80h) do occur: the stage's scrolling textures send `DR_MOVE` packets through the ordering
+  table (`src/ovl/st09/sprite_fx.c` and its family). `gpu_vk` skips the command until V6, so in Vulkan and shadow mode the
+  switch does the copy itself on the Vulkan VRAM (read, the two mask settings, write): exact at scale 1, slow, and to be
+  removed when V6's copy lands.
+- **Save states: none exist** in the PC port (a save is the game's own memory card). **Films: none exist** in the game
+  (no call of the MDEC library in its code; the opening is drawn in real time). The display's 24-bit mode keeps working in
+  every mode, because the picture is always converted from 16-bit VRAM words.
+- **A failure never ends the game.** If Vulkan cannot start, one line on stderr, `pc_game: Vulkan cannot start: <why>;
+  using the original renderer`, and the game runs on the original renderer. If the Vulkan GPU reports a failure while
+  it draws (a lost device), one line, `pc_game: Vulkan stopped: <why>; using the original renderer`: the software VRAM
+  becomes the last picture that was read back, the software GPU draws the input that came since (the journal, below) over
+  it, and draws on from the next word.
+- **When a change applies.** With the switch: at the start. `gpu_select_set_mode` can also change the mode at any word of
+  the input, in every direction (the Vulkan GPU takes the software VRAM and the six environment words; the software GPU
+  takes the Vulkan VRAM); see "One state". V12 decides whether the menu uses it.
+- **Not done here, for V9:** the presenter and the renderer do not share a device yet. The picture goes Vulkan VRAM, readback,
+  the frontend's RGB conversion, then the window's presenter (SDL's, or V7's with `MML_VK_PRESENT=1`). At scale 1 that is
+  the same picture; above it the copy between the two images on one device is needed.
+- **Whatever listens to the drawing or changes pixels does so through the switch**: "Who touches the drawing" below.
+
+### Who touches the drawing (m7-sinkmerge20afix1)
+
+**The one rule: a feature that listens to the drawing or changes pixels does so through the renderer switch, never past it.**
+The switch has four calls for that (`gpu_select.h`), each the same in every mode:
+
+| Call | For | Original and shadow | Vulkan |
+|---|---|---|---|
+| `gpu_select_set_packet_listener(before, after, user)` | hearing every ordering-table packet (the flicker recorder) | the switch owns the walker's sink; the listener is called around the renderer's own handling of the packet, so the Vulkan side of shadow mode gets the packet too | the same; it survives a change of mode and a failure |
+| `gpu_select_watch(fn)` | hearing where pixels are written (the button pictures) | the software GPU's own write watch, event for event | the switch reports from the command, before the Vulkan GPU runs it: a fill's, a copy's and an upload's rectangle exactly as the software GPU gives them, an upload's end when its last data word arrived; a polygon's, a line's and a rectangle's pixels in the watched corner (x >= 960, y >= 256) one by one, as the original renderer reports them, because it makes the report: when the command's box reaches the corner the software GPU draws that one command over a copy of the Vulkan VRAM with the watch set (`watch_exact`; m7-sinkmerge20afix2) |
+| `gpu_select_read_rect`, `gpu_select_write_rect` | a feature's own pixels | read: the software VRAM. Write: the software VRAM and, in shadow mode, the Vulkan VRAM too (a write made in the middle of a call is kept with its pixels and its place in the call, and the Vulkan side of the call gets it at that place: before the command the software GPU stood at, or behind the data that completed an upload; in compared frames and in the others, so a later command of the same call samples it on both sides; m7-sinkmerge20afix2), so the two copies stay alike and no comparison changes | the Vulkan VRAM as the commands so far left it; a write also goes into the journal at its place (the word of the call the Vulkan side had reached), so a failure loses no picture |
+| `gpu_select_hold_soft_pixels(on)` | a recorder of what only the original renderer has (its per-pixel history) | granted; while it is held, a change to Vulkan is refused (`a recorder of the original renderer's pixels is running`) | refused |
+
+What is state and not pixels needs no such call: the software GPU takes every GP0 call, GP1 word and GPUREAD in every mode
+("One state"), so its tap and its observer (the input words), its environment, its display state and its counters are the
+same in every mode, and a feature may read them from it directly.
+
+The list, collected by one rule that a test applies to the tree (`tests/test_sink_wiring.py`,
+`test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch`): every call, in `src/pc/**/*.c` and `*.cpp`,
+of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
+the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
+programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
+26 rows, 39 calls. A call the list does not have fails the test, and so does any listed call of a function that
+draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
+none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
+Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
+that draws.)
+
+| Where (`file:lines`) | Call | Class |
+|---|---|---|
+| `src/pc/features/fix_flicker/fix_flicker.c:10` | `gpu_soft_set_offset_wrap` | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c:367` | `gpu_soft_offset_wrap` | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c:838, 854, 890` | `gpu_select_hold_soft_pixels` | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c:875, 889` | `gpu_select_set_packet_listener` | through the switch |
+| `src/pc/features/flickcap/flickcap.c:366, 427` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c:872, 888` | `gpu_soft_set_history` | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c:327, 388, 873` | `gpu_soft_set_history_id` | the original renderer's pixels: refused on Vulkan before the start |
+| `src/pc/features/flickcap/flickcap.c:874, 887` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c:395, 863` | `gpu_soft_stats` | state the software GPU keeps in every mode |
+| `src/pc/features/glyphs.c:98, 142` | `gpu_select_read_rect` | through the switch |
+| `src/pc/features/glyphs.c:189` | `gpu_select_watch` | through the switch |
+| `src/pc/features/glyphs.c:99` | `gpu_select_write_rect` | through the switch |
+| `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
+| `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
+| `src/pc/game/frontend.c:379, 430` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/game/frontend.c:269` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
+| `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:353` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:533` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/fbcensus.c:674, 684` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:143` | `gpu_soft_display` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:142` | `gpu_soft_env` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:149, 159` | `gpu_soft_set_tap` | state the software GPU keeps in every mode |
+| `src/pc/gpu/gpucap.c:130` | `gpu_soft_xfer_pending` | state the software GPU keeps in every mode |
+
+The three classes:
+
+- **through the switch**: the calls above. `renderer_opt.c` starts and stops the Vulkan back end once, to ask whether this
+  system has a device (the greyed row), only while the original renderer runs.
+- **state the software GPU keeps in every mode**: the framebuffer census (`PC_FBCENSUS_DIR`: the observer, the environment
+  and the display state; no pixel), `--dump-gpu-at` (the tap, the environment, the display state; its starting VRAM comes
+  from `gpu_select_vram`), the picture's display rectangle, and the flicker recorder's tap, environment and counters.
+- **the original renderer's pixels: refused on Vulkan before the start**: the flicker recorder's per-pixel history
+  (`gpu_soft_set_history`: which primitive drew each pixel last) exists only where the software GPU rasterizes.
+  `pc_game --renderer vulkan --flicker-log FILE` ends before the window opens with one line, `pc_game: setup error:
+  --flicker-log: the flicker capture reads the original renderer's pixel history: not with --renderer vulkan` (if Vulkan
+  could not start, the run is on the original renderer and the recorder works). In shadow mode it records as ever, and
+  the comparisons are the ones a run without it makes (same calls compared, same rows).
+
+A headless run (`--window` not given) with the census or the flicker recorder installs the switch, once, where it used to
+install the software GPU twice behind the switch's back.
+
+Limits. In Vulkan mode, if the Vulkan VRAM cannot be read when a primitive's box reaches the font's corner, the part of
+the box in the corner is reported as written (the pictures go back to the font's own; the failed read ends the mode at
+the end of that call). A feature's write of more than 4,096 journal words inside one call is
+not journalled; the picture is read back right after that call instead. The option table's Renderer row is not joined
+to the switch yet, so a change of renderer while a recorder holds the software pixels can only come from a test.
+
+Proof: `make pc-vk-select-test`, cases `listener`, `glyphs` and `scope` of `tests/pc_gpuselect.c`, and the recorder's
+scenes in shadow mode and its refusal (`tests/test_pc_flickcap.py`); seventeen mutants of `gpu_select.c`, each of which makes a
+case fail (`SWITCH_MUTANTS` in `tests/test_pc_gpuselect.py`).
+
+### Where the switch decides by a box, a count or a late write (m7-sinkmerge20afix2)
+
+Three reviews found a place where shadow mode or the Vulkan mode decided by something coarser than the pixels: a share
+instead of each pixel, a box instead of the pixels drawn, a write made when the call was over instead of at its place.
+The list of every such place, collected by one rule that a test applies to the tree (`tests/test_sink_wiring.py`,
+`test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed`): every function of `gpu_select.c` whose body
+names a `Box`, a `Span` or a `Patch`, a `TOL_*` number, `PATCHES`, a `JOURNAL_*` number, `s.every`, `j_big`,
+`patch_lost`, `patches_late`, `pixels_carried`, `pixels_stray` or `ends_unread`. The rule gives 29 functions. The test's reader
+knows file scope by the braces, not by the column a line starts in, and fails (`unparsed`) on anything there that it
+cannot name (m7-sinkmerge20afix3). "Exact" means the
+decision is the one the pixels (or the input's order) give; anything else says why no wrong pixel is called fine by it.
+
+| Function | Decides by | Exact, or why it is safe |
+|---|---|---|
+| `span_add` | the union of the boxes of a call's commands | safe: it only makes the compared box larger; a pixel that differs outside it is found when its compared frame ends (`frame_end`: stray, no verdict) |
+| `span_rect` | a fill's, copy's or upload's rectangle; one that wraps is the whole VRAM | exact for a rectangle, a superset for a wrap |
+| `span_clip` | the vertices' box, cut to the drawing area: a rectangle's corner moved by the offset; a polygon's or line's vertices each with the offset and the sum wrapped to 11 signed bits, as both renderers wrap it (`gpu_soft.c`, R14) | safe: a superset of what the software GPU draws (it draws no pixel outside it), used only to bound what is read. Until m7-sinkmerge20afix3 the sums were not wrapped: the box of a polygon with a vertex past 1023 lay where nothing was drawn (the town replay at `shadow:15`: 346 pixels of one ground quad in frame 6645, found once the leftover was asked at the frame's end); control `sampled_wrapped`, mutant `box-without-the-wrap` |
+| `command_span` | the three above, per command | as above |
+| `span_box` | the box cut to the VRAM | exact |
+| `watch_command` | whether a primitive's box reaches the watched corner: only whether to ask `watch_exact`; a fill, a copy and an upload by their rectangle | exact: no pixel of a primitive lies outside its box, and the original renderer reports fills, copies and uploads by the same rectangle |
+| `watch_exact` | the pixels the software GPU writes; the box only when the Vulkan VRAM cannot be read | exact; on a failed read safe: the write is reported (the listener drops its pictures, it never keeps them over a changed font) and the mode ends |
+| `patch_apply` | the place in the call and the pixel values of a listener's write | exact |
+| `patch_rest` | a late write: a patch whose place was not met, or that did not fit (`patch_lost`) | none is expected; one is counted (`patches_late`) and the report gives no verdict |
+| `gpu_select_write_rect` | a count: 64 patches and one VRAM of pixels a call | more: `patch_lost`, as above (the button pictures write 8 cells of 36 pixels) |
+| `journal_start`, `journal_add`, `vulkan_call` | a count: the journal's size (`j_big`) | exact: a full journal has the picture read back and starts again; a call larger than the journal has it read back right after the call; no input is lost (cases `streams`, `cuts`) |
+| `journal_patch` | a count: the room kept for a call's patches (4,096 words) | exact while it fits (the button pictures: 184 words a call). The stated limit above: a larger write is not journalled and the picture is read back after the call, so only a failure inside that very call loses it |
+| `journal_replay` | the place (`at`) of each patch in its call | exact |
+| `fall_back`, `gpu_select_set_mode` | they clear the patches and the counts | exact: nothing is pending between two calls. A failure that ends shadow mode in a compared frame counts that frame as `ends_unread` (its leftover was never asked): no verdict |
+| `judge`, `box_get` | the box, as the part of the software VRAM to draw in and put back | exact: the polygon draws nowhere else |
+| `tex_step`, `row_outside` | the numbers of the tolerance (`TOL_*`) | the reference test's rule and numbers (`vkcmp.c`): each differing pixel near or far, then the share; `tests/test_sink_wiring.py` holds the two files' numbers equal |
+| `compare` | the box of the call; whether the call can be judged | safe: outside the box see `span_add`; a call that cannot be judged has its differing pixels counted as not judged (no verdict) |
+| `compare_carried` | a count of pixels that differ between two calls, over the whole VRAM, then put right | where a compared frame ends: stray, no verdict. At the start of a compared frame behind frames that were not compared: `carried`, printed and not part of the verdict. That is the sampling `shadow:N` asks for: only every N-th frame is judged, and the line says so; `shadow:1` judges every frame |
+| `frame_end` | where a compared frame ends: its GP1(05h) word, a change of mode, the report when no frame boundary follows | exact: the leftover is asked before a frame that is not compared can add to it, so under `shadow:N` a stray pixel is never called carried (cases `sampled` at 4 and 15). A picture that cannot be read there is counted (`ends_unread`): no verdict |
+| `call_span` | the class of a call is its first drawing command's | safe: with more than one drawing command a differing pixel of an interpolated class is not judged, and any differing pixel of an exact class fails its row |
+| `vk_feed` | the union of the upload rectangles completed in a call, compared when the call is over | exact: both copies are compared at the same moment, the end of the call (before, an upload was compared in the middle of the call against the software picture at its end) |
+| `shadow_call` | a fill and a copy count their whole rectangle as touched | safe: `touched` only feeds the share of interpolated rows; these rows are exact |
+| `gpu_select_gp1` | `s.every`: which frames are compared | the sampling, as `compare_carried`; the frame that ends is asked first (`frame_end`) |
+| `gpu_select_report` | the counts, into one verdict | `inside` only when no row is outside and nothing was left unjudged, stray, late or unread; it ends the compared frame under way first (`frame_end`) |
+
+### One state (m7-vksink20afix1)
+
+A change of renderer, by choice or by a failure, may fall on any word of the input, and from there on the picture and
+the port reads must be the uninterrupted original renderer's, but for the pixels the Vulkan GPU drew before (the
+tolerance below). The switch gets this by never moving state. In every mode the software GPU takes every GP0 call,
+every GP1 word and every GPUREAD, whole and in the game's own calls; in Vulkan mode with its drawing off. So what the
+GPU holds between two commands is the software GPU's at every word, kept by its own decoder, and `gpu_select.c` holds no
+copy: where its decoder needs the environment or a transfer's place, it asks the software GPU before the call and
+follows the call's commands from there. Only pixels cross a change.
+
+Everything `gpu_soft.c` keeps between two commands, and what carries it across:
+
+| State (`gpu_soft.c`) | Changed by | Across a change of mode |
+|---|---|---|
+| draw mode (texture page, blend mode, colour depth, dither, flips) | `exec_env` GP0(E1h); `exec_polygon`: a textured polygon's own page attribute (bits 0-8 and 11); `gp1_reset` | the software GPU decodes both in every mode; to Vulkan: `gpu_soft_env`'s six words |
+| texture window, drawing area, offset, mask settings | `exec_env` GP0(E2h..E6h); `gp1_reset` | the same |
+| an upload half sent (rectangle, pixels done) | `gpu_soft_gp0` GP0(A0h), `wr_feed`; ended by GP1(00h), GP1(01h) | place: the software GPU's (`gpu_soft_xfers`); pixels: with drawing off they are not stored, the switch keeps the data words (`up_words`) and writes them under the mask rule into the Vulkan VRAM at the end, and into the picture read back before that |
+| a read half done (rectangle, pixels delivered) | `gpu_soft_gp0` GP0(C0h), `gpu_soft_gpuread`; ended by GP1(00h), GP1(01h) | the software GPU's; in Vulkan mode the pixels of each GPUREAD are fetched into its VRAM first |
+| the GPUREAD latch | `gp1_info` GP1(10h), `gpu_soft_gpuread` | the software GPU's |
+| display state, IRQ flag, DMA direction | `gpu_soft_gp1` GP1(02h..08h), `gp1_reset`; GP0(1Fh) | the software GPU's |
+| the counters | every command | the software GPU's (the same counts in every mode) |
+| a polyline half sent | nothing: a command that does not end in its call is an overrun, the rest of the call is skipped | nothing to carry (the software GPU counts the overrun in every mode) |
+| the VRAM | every drawing command, fill, copy, upload | to Vulkan: the whole VRAM written; from Vulkan by choice: the Vulkan VRAM read back, plus an unfinished upload's pixels; after a failure: the last readback plus the journal, drawn by the software GPU |
+
+**The journal.** A lost device cannot be read. In Vulkan mode the switch keeps every GP0 call and GP1 word since the
+picture was last read back (once per shown vblank; 16 MB at most: a full journal reads the picture back and starts
+again), and the software GPU's state at that moment. After a failure the software VRAM is that picture, the software
+GPU's state is set back to the journal's start, it draws the journal with its listeners silent, and its state is put
+forward again: uploads, copies and primitives since the last picture are not lost, and they are the original renderer's
+own pixels.
+
+Proof: `make pc-vk-select-test`, cases `carry` and `streams` (1,200 random streams cut at two random words, each changed
+by choice and by a forced failure and compared with its uninterrupted original run; a mutant that does not carry a
+textured polygon's page fails both). Cost in Vulkan mode: the software GPU's decoder per command (no pixel), one copy of
+the call into the journal, and uploads through the switch instead of the Vulkan GPU's own GP0(A0h).
+
+### Shadow mode
+
+`--renderer shadow:N` compares every N-th frame (default 30). At the start of a compared frame the whole VRAMs are
+compared: what the frames in between left different is counted as "carried" and put right. Where a compared frame ends
+(the next frame's start, a change of mode, the report) they are compared again: what differs then lies outside every
+compared call, was judged by nobody and is counted as stray (m7-sinkmerge20afix3: asked there and not at the next
+compared frame, which under N > 1 could not tell it from carried pixels). In between, after each call that
+draws (one ordering-table packet, or one library call), the box of that call is read from both VRAMs. The pixels the
+software GPU changed are the "touched" ones; the pixels that differ are charged to the call's GP0 code; and the Vulkan
+VRAM's box is set to the software result, so a difference is charged once. The first difference of a run is printed at
+once with its class:
+
+    gpu_select: shadow: first difference in frame F: 2Ch (quad, flat, texture): D of T pixels, largest step S, first at (X, Y) original=0x.... vulkan=0x....
+
+At exit the switch prints one row per class (`gpu_select: class ...`: commands, compared, touched, differing, permille,
+step, far, not_judged) and one verdict: `gpu_select: shadow: inside the tolerance`, `outside the tolerance: <codes>` or
+`no verdict: pixels were not judged`. The tolerance is the one below ("Tolerance"), and every pixel is judged the way the
+renderer's own reference test judges it (`src/pc/gpuvk/vkcmp.c`; m7-sinkmerge20afix2), whether it was drawn under
+dithering, under a texture window or as a line: lines, rectangles, fills, copies, uploads and flat untextured polygons
+exact; a Gouraud or textured polygon pixel by pixel, then by its share (15 or 30 permille of the touched pixels plus 8).
+A differing pixel of such a polygon must be covered by it and be near: the mask bit equal, a Gouraud colour within one
+5-bit step, a texture's colour that of a texel at most the polygon's step away (the software GPU draws the command again,
+in its own VRAM and state, both put back, with the texture coordinates moved: the texel-distance test, run live only for
+calls that differ). A pixel that is not near is far, and one far pixel fails its row: a wrong mask bit, an arbitrary
+colour, a pixel beside the polygon.
+
+What the comparison cannot judge is never called fine. It is counted, printed as `not judged`, and the run then ends
+`no verdict` (or `outside`), never `inside`, so `make pc-vk-shadow` fails on it:
+
+    gpu_select: shadow: not judged: N differing pixels of interpolated polygons, in calls that cannot be drawn again one command at a time: <codes>
+    gpu_select: shadow: not judged: N pixels differing outside every compared call
+    gpu_select: shadow: found K times; the first: N pixels in frame F, inside x=X y=Y w=W h=H
+    gpu_select: shadow: not judged: N writes of a listener reached the Vulkan copy late
+    gpu_select: shadow: not judged: N compared frames ended with the Vulkan picture unreadable
+
+The first: a call that holds more than the one polygon (a second drawing command, an upload), a call a listener wrote
+pixels in, or any call while the flicker recorder holds the software GPU's paint history (the redrawing would enter it);
+the row ends in `NOT JUDGED`. The second: pixels found different where a compared frame ends. The line behind it names
+the first find. To learn which call left them, run with `PC_GPUSELECT_STRAY=1` in the environment: the picture is then asked behind every compared call too
+(slow), and the first 16 finds are printed with their call's first words (`gpu_select: stray: frame F: ...`). The fourth: the Vulkan
+picture could not be read there, or a failure ended shadow mode in a compared frame. Pixels left by frames that were not
+compared are counted apart (`carried`) and are not part of the verdict: `shadow:N` judges every N-th frame.
+The three kinds V4 to V6 brought have rows of their own (`... under dithering`, `... under a texture window`, lines) and
+one line each after the table, so that a run says whether each kind came at all:
+
+    gpu_select: shadow: dithered polygons: judged in N compared calls
+    gpu_select: shadow: textured under a texture window: not seen (no verdict)
+    gpu_select: shadow: lines: seen in N commands, none in a compared call (no verdict)
+
+A kind that never came, or came only in frames that were not compared, has no verdict; it is never printed as equal, and
+a row that was never compared ends in `(not compared: no verdict)`. Negative controls (`make pc-vk-select-test`, case
+`scope`): one wrong pixel on the Vulkan side makes the run end `outside the tolerance` for a line, for a textured
+rectangle under a texture window, for a dithered Gouraud triangle (a pixel beside it, one step away in colour) and, each
+by itself, for a wrong mask bit and for an arbitrary colour in a textured quad under a texture window and in a dithered
+textured triangle; two polygons in one call, one polygon under the recorder's hold, one in a call a listener wrote in
+and a pixel outside every compared call end `no verdict`. Real scenes for
+each kind are m7-shadowscope20a's.
+
+### What the switch still does itself
+
+In Vulkan and in shadow mode the switch counts the commands of the three kinds above and prints them at exit, with what
+it does on the CPU instead of the Vulkan GPU (`gpu_select: seen: dithered polygons=N, textured under a texture window=N,
+lines=N; done by the switch on the CPU: copies=N, reads=N`). The Vulkan GPU draws all three kinds (V4 to V6). A
+VRAM-to-VRAM copy (80h) and a GP0(C0h) read are still done by the switch on the Vulkan VRAM, right and slow; the
+renderer's own copy and read are reached by `pc_gpuvkcmp` only.
+
+The measured counts per scene are under "Measured", "The game through the switch".
 
 ## The comparison harness
 
@@ -266,6 +544,47 @@ exported scenes at N = 1 with the same verdicts and per-command repair as the ca
 flipped in the Vulkan VRAM after a flat triangle. That run must count exactly 1 differing pixel in the exact classes and
 end with exit status 1; otherwise the target fails.
 
+**The game through the switch** (m7-vksink20a; MJS 261222-001836-16ae1b at `ba763cfcca`, `make pc-vk-shadow VK_SWDRIVER=1`, llvmpipe;
+three replays from power-on, each run with the original renderer, with Vulkan and in shadow mode every 15 frames). Run again on
+the merged 2.0 with m7-vkprim20a's drawing behind the switch (m7-sinkmerge20a; MJS 261222-100127-be8389 at `360974b5a6`): every
+figure of the table, of the per-class line and of the six pictures came out the same, digit for digit, and so did the first difference:
+
+| Replay (moments) | Frames | GP0 calls | Frames compared | Calls compared | Differing pixels, in scope | Carried in | Dithered | Texture window | Lines | Copies | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| power-on (intro-start, title-logo, menu-new-game, door-pre) | 4,998 | 2,346,385 | 333 | 138,829 | 24,693 | 23,696 | 0 | 0 | 0 | 0 | inside the tolerance |
+| ruin-boss (boss-dark-left) | 5,296 | 2,287,138 | 353 | 132,183 | 12,533 | 19,887 | 0 | 0 | 0 | 0 | inside the tolerance |
+| town (tree-green) | 6,661 | 3,811,774 | 444 | 210,012 | 65,781 | 58,043 | 0 | 0 | 0 | 0 | inside the tolerance |
+
+Per class, the largest share of differing pixels over the three runs (permille of the pixels the class touched; largest step):
+24h triangle, flat, texture 4.70 (22); 2Ch quad, flat, texture 2.77 (31); 2Eh the same, semi-transparent 0.65 (25); 38h quad,
+Gouraud 6.52 (1, no far pixel). Exact in all three runs (0 differing): 02h fills, 26h, 2Ah, 3Ah, 62h and 64h rectangles, 74h, A0h
+uploads. The first difference of every run is the same one: frame 15, 2Ch, 1 of 28 pixels, step 6.
+
+The RAM hash chain of the Vulkan run and of the shadow run equals the original run's at every checkpoint (13, 12 and 12).
+The six pictures, Vulkan against original (320x240 = 76,800 pixels): intro-start 0 pixels differ, title-logo 322, menu-new-game
+320, door-pre 278, boss-dark-left 17, tree-green 509 (texel-boundary pixels of textured polygons and one-step Gouraud bands).
+
+Limits: none of the four kinds occurs in these replays (no dithered polygon, no texture window, no line, no copy: the
+game leaves dithering off here and the scrolling-texture stages are not on these routes), so V4 to V6 are still unproven in play and
+the counts above say nothing about them. "Carried in" is what the 14 frames between two compared ones left different: the same
+interpolation differences, counted once more on pixels that stay on screen. One driver (llvmpipe), scale 1. The texel-distance
+test is not run live (see "Shadow mode").
+
+After the merge (m7-sinkmerge20a) the limit is the same one, for the same reason: the three replays hold no dithered polygon, no
+texture window, no line and no copy, so the run has no "skipped" row and also no row that proves m7-vkprim20a's lines, copies,
+windows and dither in play. Those are proven only by `make pc-vk-test` (captures and synthetic scenes). One thing of the
+switch is older than that drawing and was left as it is: the
+switch does an 80h copy itself on the CPU (`vk_copy`) and answers a C0h read itself, so `src/pc/gpu/vk/copy.c`'s copy and
+`gpu_vk_gpuread` are reached by `pc_gpuvkcmp` only, never from the game. (Closed by m7-sinkmerge20afix1, "Who touches the
+drawing" and "Shadow mode": shadow mode now judges lines, texture windows and dithered polygons, and the census, the flicker
+recorder and the button pictures go through the switch.)
+
+Still open, found by reading the merged tree (not run; a task of its own):
+
+- **The Renderer option reaches nothing yet**: the option table's row `graphics.renderer` is greyed (`PC_OPTION_LATER`), and
+  `pc_renderer_option()` returns what `--renderer` chose; `renderer_opt.c`'s own row of the same key is read by the test
+  program only. `--renderer` is the one way to the switch.
+
 ## Framebuffer census
 
 The census half of V11 (m7-fbcensus20a, m7-fbcensus20afix1; study R1 (c)): where does the game use the picture itself as a texture, copy it, read it
@@ -382,7 +701,7 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | V5 (done, m7-vkprim20a) | Texture window (GP0 E2h) | `shaders/prim.frag`, `gpu_vk.c` (state only) | V1 | window scenes equal |
 | V6 (done, m7-vkprim20a) | Lines (40h to 5Fh, polylines) and VRAM-to-VRAM copy (80h), GP0 C0h port read | `src/pc/gpu/vk/lines.c`, `src/pc/gpu/vk/copy.c` (new) | V1 | the harness has no "skipped" row |
 | V7 (built: m7-vkpresent20a; "The presenter" above) | Presenter: a Vulkan surface on the SDL window, swapchain, the display rectangle (GP1 05h to 08h) scaled into it with the modes of today's presenter (integer, aspect), window resize, device loss | `src/pc/gpu/vk/present.c` (new), `src/pc/sdl/video_vk.c` (new), a switch in `src/pc/sdl/video.c` | m7-vkbase1 | a game frame on screen through Vulkan with a developer switch; the software path untouched when the switch is off |
-| V8 | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
+| V8 (built: m7-vksink20a; "The sink switch" above) | The sink switch: the game's stream goes to the chosen renderer; frame start and end; the software GPU keeps running beside it in a debug mode ("shadow") for live comparison | `src/pc/gpu/gpu_select.c` (new), `src/pc/features/renderer_opt.c` (new) | V7 | the game is playable on the Vulkan renderer at N = 1 |
 | V9 | [Renderer half implemented](renderer-scale.md), in-play selection pending. Scale N > 1: uploads and readbacks at scale, texture sampling between PS1 pixels (nearest for 2D, option for 3D), the 2D / 3D tag per primitive | `gpu_vk.c`, `shaders/prim.*` | V8 | N = 2, 4 in play; text and menus pixel-sharp (GPU-Q2) |
 | V10 | The frame's primitive list kept across the flip (item 4 above), no behaviour change | `src/pc/gpu/vk/framelist.c` (new), `gpu_vk.c` (batcher) | V8 | harness unchanged; the list of two frames can be replayed in a test |
 | V11 | Framebuffer effects at N > 1, from the census ("Framebuffer census" above; the census itself is done, m7-fbcensus20a and m7-fbcensus20afix1). (1) The texture-strip copies: V6's copy through the second image, a test with an overlapping source and destination, the five stages' strips equal to `gpu_soft` at N = 1 and the same picture at N = 2 and 4 (0.3 day). (2) The radial mesh of stage 26: the draw buffer as a 15-bit texture, sampled between PS1 pixels, never batched with what it reads (0.4 day). (3) The ending's palette in line 0 of the picture: find the builder (a write watch on the packet, or the census row's pass in a capture), decide (0.2 day). (4) Rerun the census when a replay of a screen not yet visited exists (0.1 day) | `gpu_vk.c` (texture sync), `src/pc/gpu/vk/copy.c` (with V6), `tools/pc/vk_fbcensus.py` | V6, V9 | each case of the census table right at N = 2 and 4 against `gpu_soft` scaled up; the census has no `GAP:` line that hides a case |

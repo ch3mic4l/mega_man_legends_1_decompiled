@@ -27,21 +27,32 @@ ADVANCE = {
     7: "AD",
 }
 NAMED = {int(tag, 16): n for n, tags in ADVANCE.items() for tag in tags.split()}
+KNOWN_HANDLERS = ("Moji_draw_price_number", "Moji_draw_skip_element")
+# Intentional non-skip subhandlers in Moji_sub_93_draw_handlers (0x8008AB08): {sub_opcode: (symbol_name, byte_length)}.
+KNOWN_SUBHANDLERS = {}
 
 
-def dispatch(exe):
+def dispatch(exe, symbols_path=None):
+    sym_path = Path("config/symbols.us.main.txt") if symbols_path is None else Path(symbols_path)
     symbols = {int(a, 16): name for name, a in re.findall(
-        r"^(\w+) = 0x([\da-fA-F]+);", Path("config/symbols.us.main.txt").read_text(), re.M)}
+        r"^(\w+) = 0x([\da-fA-F]+);", sym_path.read_text(), re.M)}
+    missing_known = [name for name in KNOWN_HANDLERS if name not in symbols.values()]
+    if missing_known:
+        raise ValueError(f"{sym_path}: missing required symbol(s): {', '.join(missing_known)}")
 
     def table(addr, count):
-        return [symbols.get(v, "?") if v else None for v in struct.unpack_from(
+        return [(v, symbols.get(v, "?") if v else None) for v in struct.unpack_from(
             f"<{count}I", exe, addr - 0x8000F800)]
 
     lengths = {}
     for base in (0x8008A91C, 0x8008AAC4):
-        names = table(base + 4 * 0x84, 106)
+        entries = table(base + 4 * 0x84, 106)
+        names = [name for _, name in entries]
+        unresolved = [f"0x{v:08X}" for v, name in entries if name == "?"]
+        if unresolved:
+            raise ValueError(f"{sym_path}: unresolved handler(s) in table 0x{base:08X}: {', '.join(unresolved)}")
         print(hex(base), "distinct handlers", len(set(names) - {None}),
-              "null", names.count(None), "unresolved", names.count("?"))
+              "null", names.count(None), "unresolved", 0)
     for op, name in enumerate(names, 0x84):
         if not name:
             continue
@@ -56,10 +67,25 @@ def dispatch(exe):
         elif name == "Moji_draw_skip_element" and op == 0xBF:
             lengths[op] = 3
         elif op not in (0x93, 0x97, 0xD5, 0xE8, 0xEA):
-            print("unparsed handler", hex(op), name)
-    for sub, name in enumerate(table(0x8008AB08, 9)):
-        if match := re.fullmatch(r"Moji_draw_skip(\d+)", name or ""):
+            raise ValueError(f"unparsed handler 0x{op:02X}: {name}")
+    unresolved_subs = []
+    unrecognized_subs = []
+    for sub, (v, name) in enumerate(table(0x8008AB08, 9)):
+        if name is None:
+            continue
+        if name == "?":
+            unresolved_subs.append(f"0x93{sub:02X} at 0x{v:08X}")
+            continue
+        if match := re.fullmatch(r"Moji_draw_skip(\d+)", name):
             lengths[0x9300 + sub] = int(match[1])
+        elif sub in KNOWN_SUBHANDLERS and KNOWN_SUBHANDLERS[sub][0] == name:
+            lengths[0x9300 + sub] = KNOWN_SUBHANDLERS[sub][1]
+        else:
+            unrecognized_subs.append(f"0x93{sub:02X} ({name} at 0x{v:08X})")
+    if unresolved_subs:
+        raise ValueError(f"{sym_path}: unresolved subhandler(s): {', '.join(unresolved_subs)}")
+    if unrecognized_subs:
+        raise ValueError(f"{sym_path}: unrecognized subhandler(s): {', '.join(unrecognized_subs)}")
     return lengths
 
 
@@ -204,22 +230,29 @@ def file_sources(exe):
     check(0x80088F04, "38I")
 
 
-def texts(spans, lengths):
+def texts(spans, lengths, allowed_unparsed=()):
+    """Walk every bounded text span. Fails closed on any unparsed span not listed in `allowed_unparsed`."""
+    allowed = set(allowed_unparsed)
     counts = Counter()
     right = []
-    for text in spans:
+    unparsed = []
+    for idx, text in enumerate(spans):
         try:
             hits, edges = walk(text, lengths)
         except ValueError as exc:
-            counts["unparsed"] += 1
-            if counts["unparsed"] <= 5:
-                print("unparsed entry", exc)
+            if idx in allowed:
+                counts["allowed_unparsed"] += 1
+                continue
+            unparsed.append(f"entry #{idx}: {exc}")
             continue
         counts["texts"] += 1
         counts["uses"] += len(hits)
         counts["prompts"] += bool(hits)
         right.extend(edges)
+    if unparsed:
+        raise ValueError(f"{len(unparsed)} unparsed text(s): {'; '.join(unparsed[:5])}")
     print(counts, "windows", len(right), "right", max(right, default=None))
+    return counts
 
 
 def survey():

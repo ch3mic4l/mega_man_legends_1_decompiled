@@ -62,6 +62,30 @@ def test_legacy(repo, body):
     assert p.returncode == 0 and p.stdout == f"{main}\n".encode() and b"no Worktree" in p.stderr
 
 
+def test_legacy_naming_lane_itself_passes(repo):
+    main, _, report, _ = repo
+    report.write_text(f"# Legacy report\nRunning in lane worktree `{main}`, branch `lane`\n")
+    p = run(repo, "echo", "{tree}")
+    assert p.returncode == 0 and p.stdout == f"{main}\n".encode() and b"no Worktree" in p.stderr
+
+
+@pytest.mark.parametrize("kind,content,line_no", [
+    ("list-number", "1. Worktree: {wt}, branch review/topic, tip {tip}\n", 1),
+    ("tag-prefix", "[meta] Worktree: {wt}, branch review/topic, tip {tip}\n", 1),
+    ("worktree-branch", "Worktree/branch: {wt}, review/topic, tip {tip}\n", 1),
+    ("later-no-colon", "# Report\nWorktree {wt}, branch review/topic, tip {tip}\n", 2),
+])
+def test_carried_header_like_forms_refused(repo, kind, content, line_no):
+    _, wt, report, tip = repo
+    text = content.format(wt=wt, tip=tip)
+    offending = text.splitlines()[line_no - 1].strip()
+    report.write_text(text)
+    p = run(repo, "echo", "ran")
+    stderr = p.stderr.decode()
+    assert p.returncode == 1 and not p.stdout, (kind, p)
+    assert f"line {line_no}:" in stderr and offending in stderr, (kind, stderr)
+
+
 @pytest.mark.parametrize("label", [
     "**Worktree:**", "- Worktree:", "> Worktree:", "# Worktree:", "`Worktree:`",
     "worktree:", "  WoRkTrEe :", "**Worktree**:", "__Worktree__:",

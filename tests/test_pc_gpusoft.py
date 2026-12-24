@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PC = ROOT / "src" / "pc"
-SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_select.c", PC / "gpu" / "vk" / "vk_backend.c", PC / "gpu" / "gpucap.c",
            PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c",
            PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "playscenes.c",
            PC / "gpu" / "framedump.c", PC / "gpu" / "display.c", PC / "gpu" / "png.c", PC / "runtime" / "outpath.c",

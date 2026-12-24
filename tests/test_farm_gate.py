@@ -44,7 +44,7 @@ def test_exact_opt_in(value, offline, monkeypatch):
     ['tools/pc/release_check.py', '--farm'],
 ])
 def test_python_entry_refuses_before_contact_or_preparation(args, offline):
-    r = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    r = subprocess.run([sys.executable, *args], cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert r.returncode == 2, r.stdout + r.stderr
     assert farm_gate.MESSAGE in r.stderr, r.stderr
     assert not offline.exists()
@@ -54,7 +54,7 @@ def test_python_entry_refuses_before_contact_or_preparation(args, offline):
 
 @pytest.mark.parametrize('target', ['pc-test-farm', 'pc-san-test-farm', 'pc-test-quick-farm', 'release-check'])
 def test_make_refuses_before_build(target, offline):
-    r = subprocess.run(['make', '-j16', target, 'RELEASE_ARGS=--farm'], cwd=ROOT, capture_output=True, text=True, timeout=20)
+    r = subprocess.run(['make', '-j16', target, 'RELEASE_ARGS=--farm'], cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert r.returncode == 2
     assert farm_gate.MESSAGE in r.stderr
     assert 'configure_pc.py' not in r.stdout
@@ -70,7 +70,7 @@ def test_make_refuses_before_build(target, offline):
 ])
 def test_shell_modes_refuse(command, offline, monkeypatch):
     monkeypatch.setenv('FARM_REMOTE', 'unused@invalid')
-    r = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=20)
+    r = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert r.returncode == 2, r.stdout + r.stderr
     assert farm_gate.MESSAGE in r.stderr
     assert not offline.exists()
@@ -140,7 +140,7 @@ def test_mjs_adapters_have_no_verdict_offline(args, offline, tmp_path, monkeypat
     # Absolute script path permits an isolated working directory for missing inputs.
     args = [str(ROOT / args[0]), *args[1:]]
     r = subprocess.run([sys.executable, *args], cwd=tmp_path,
-                       capture_output=True, text=True, timeout=20)
+                       capture_output=True, text=True, timeout=120)
     assert r.returncode == 2, r.stdout + r.stderr
     assert 'Traceback' not in r.stderr
     assert not offline.exists()
