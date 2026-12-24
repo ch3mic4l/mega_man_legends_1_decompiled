@@ -143,6 +143,7 @@ NON_HARDCODED_SYMBOL_READERS = {
     "tools/orch/symmerge.py": "merges config/symbols.us.*.txt conflicts dynamically",
     "tools/ovl_symbols.py": "runs nm dynamically to emit overlay symbol scripts",
     "tools/pc/callmap.py": "runs host nm on pc_game dynamically to map function addresses",
+    "tools/pc/crosshair_foes.py": "reads the address of a spawn table from the overlay ELF, by the name found in the C at run time",
     "tools/pc/datawalk.py": "loads all main/overlay symbols dynamically",
     "tools/pc/dist.py": "inspects host x86-64 ELF binaries for release packaging",
     "tools/pc/functest_select.py": "maps source paths to symbol files dynamically",
