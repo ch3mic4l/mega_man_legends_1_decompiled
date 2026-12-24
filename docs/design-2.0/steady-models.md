@@ -122,6 +122,27 @@ the first ruin's boss room and the town from cards) and after each holds R1: a s
   above on) and an animated picture, outside the checkout.
 - `flat`: no turn; the window's own pixels at a moment, off and on. A moment named by `--flat` (a menu, the game over, the
   title, or the box of a gauge over the scene) must be the same pixel for pixel: nothing flat moves by any part of a pixel.
+- `played` (m7-steady20afix1): what a player does that a turn of the camera does not hold. `config/pc_steady_situations.yaml`
+  gives each situation a window of passes, more presses and what the run must show there (its *needs*); one replay per
+  card holds several. From power-on (`--press-file config/pc_play_death.press`): the opening, START in the ruin and back,
+  the buster with no special weapon, lock-on followed by the quick turn (a step back, then CIRCLE: half a turn), the quick
+  turn to the side, the turn button. From cards: the woods' boss with Splash Mines, the Main Gate with the Machine Buster,
+  the support car's own save (the SUPPORT screen, Save, the card screen). Four runs each: the original renderer, then
+  Vulkan at 4x with the option off, measured and on. Judged: the definition below, the native pictures, the whole trace, the
+  places, and every need **by the state lines of the run itself** (lock, fire, the heading, the shot records, the main
+  state): a replay that does not reach its situation fails. `--scheme 2.0` with `config/pc_steady_situations_scheme2.yaml`
+  is the same under the other control scheme; there the need of the turn button is the opposite one (L1 pressed and the
+  heading must not move: the scheme takes the turn buttons away), which proves the scheme was in force.
+  `--base-program` (the integration branch's program, which has neither the lookup nor the scale): it and the program
+  under test run once more on the original renderer with the arguments both take, and the RAM hash chain, the sound, the
+  state lines and the native pictures must be the same; an output missing on either side fails.
+  `--game-arg`, `--vulkan-arg` and `--expect-line` pass more arguments to the game and name a line each Vulkan run must
+  print: `--game-arg=--skip-cutscene` with the situation `opening-skip` (a scene skipped, then the first passes after
+  it), `--vulkan-arg=--frame-list --vulkan-arg=check:1` (every kept list drawn again and compared).
+- `tests/steady_window_game.py` (a script for a game-data job, with gdb): the game in a window at 4x, keys and the window's
+  focus sent as SDL events. The option off and on: the player walks, stands still while the window has no focus, walks
+  again, START pauses; pads, states, positions and the RAM hash file are the same in both. The planted fault is a third
+  run that keeps the focus: there the standing-still check must fail.
 
 A turn is judged by its longest still run: the town draws a new picture only every fourth pass, so the count of moving
 passes says little; a turn whose corners stand still for more than 12 following passes has stopped and the scene fails.

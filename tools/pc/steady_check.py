@@ -92,6 +92,7 @@ import random
 import re
 import struct
 import sys
+import tempfile
 import zlib
 from collections import defaultdict
 from pathlib import Path
@@ -859,6 +860,69 @@ def judge_needs(name, sit, rows, presses, picture, exact):
     return problems, lines
 
 
+def judge_base(base, tip, off_chain):
+    """The option off against the integration branch's program (the played part with --base-program): `base` and `tip` are the
+    two programs' runs on the original renderer with the same arguments, each {ok, msg, chain, sound, states, pictures}.
+    (problems, lines): every output must be there and be the same; `off_chain`, the chain of the tool's own `off` run, ties the
+    pair to the runs the option is judged against. Nothing missing reads as equal."""
+    problems, lines = [], []
+    for name, r in (("base", base), ("tip", tip)):
+        if not r["ok"]:
+            problems.append(f"{name}: the run did not end at its frame bound ({r['msg']})")
+    if problems:
+        return problems, lines
+    import vk_shadow as vs
+    for what, key in (("the RAM hash chain", "chain"), ("the sound", "sound"), ("the state lines", "states"), ("the native pictures", "pictures")):
+        b, t = base[key], tip[key]
+        if not b or not t or (key == "pictures" and (None in b.values() or None in t.values())):
+            problems.append(f"base: {what}: missing in the base's or the tip's run (nothing compared)")
+        elif key == "chain":
+            why = vs.compare_chains(b, t)
+            if why is not None:
+                problems.append(f"base: the tip's RAM hash chain with the option off is not the base program's: {why}")
+            else:
+                lines.append(f"{len(t)} checkpoints equal")
+        elif b != t:
+            problems.append(f"base: {what} of the tip with the option off are not the base program's")
+        else:
+            lines.append(f"{what[4:]} equal ({len(t) if key != 'sound' else str(t[0]) + ' bytes'})")
+    if not problems and (off_chain is None or vs.compare_chains(off_chain, tip["chain"]) is not None):
+        problems.append("base: the tip's run with the base's arguments does not have the chain of the tool's own `off` run")
+    return problems, lines
+
+
+def base_twin(a, sp, program, out, label, moments, presses, card_opts, frames, first, more):
+    """The two runs judge_base compares: `program` and --base-program on the original renderer, with only arguments both take."""
+    def one(mode, exe):
+        folder = out / label / mode
+        folder.mkdir(parents=True, exist_ok=True)
+        log, ram, wav, jev = folder / "pc_game.log", folder / "ramhash.json", folder / "sound.wav", folder / "state.jev"
+        files = {m["name"]: folder / f"{m['name']}.png" for m in moments}
+        for f in (ram, wav, jev, *files.values()):
+            f.unlink(missing_ok=True)
+        extra = ["--frames", str(frames), "--ramhash", str(ram), "--checkpoints", str(sp.vs.MAX_CHECKPOINTS), "--audio-wav", str(wav),
+                 *sp.game_run.disc_args(a.cue, []), *card_opts, *more,
+                 "--jev-log", os.path.relpath(jev, ROOT), "--jev-from", str(first), "--jev-step", "1", "--jev-recs"]
+        for m in moments:
+            extra += ["--dump-at", m["spec"], str(files[m["name"]])]
+        with tempfile.TemporaryDirectory(prefix="steady-base-", dir=out) as work:
+            script = Path(work) / "run.press"
+            script.write_text(sp.pressscript.format_script(presses, min_hold=1))
+            ok, msg = sp.game_run.run(exe, a.timeout, log, extra + ["--press-file", str(script)])
+        r = dict(ok=ok and f"frames {frames} reached" in msg, msg=msg, chain=None, sound=None, states={}, pictures={})
+        if r["ok"]:
+            try:
+                r["chain"] = sp.vs.chain(ram)
+            except (OSError, ValueError, KeyError):
+                pass
+            if wav.is_file():
+                r["sound"] = (wav.stat().st_size, hashlib.sha256(wav.read_bytes()).hexdigest())
+            r["states"] = state_rows(jev.read_text(errors="replace")) if jev.is_file() else {}
+            r["pictures"] = {n: (sp.rf.read_png(f.read_bytes()) if f.is_file() else None) for n, f in files.items()}
+        return r
+    return one("base", ROOT / a.base_program), one("tip-as-base", program)
+
+
 def judge_expected(texts, patterns):
     """(problems, lines): every pattern of --expect-line must fit a line of every run's output (`texts`: {mode: output}); the line
     of the last run is printed. With --game-arg / --vulkan-arg: the proof that the program did what the argument asks for."""
@@ -963,6 +1027,15 @@ def part_played(a, sp, program, out, label, moments, presses, card_opts, rng):
                 problems.append(f"{r.name}: the picture of {m['name']} at the original size is not plain's")
         if r.states != runs["off"].states or not r.states:
             problems.append(f"{r.name}: the state lines of the passes {first}..{frames} are not off's (or there are none)")
+    if a.base_program:      # the option off = the integration branch: its program knows neither the lookup nor the scale, so the
+        same = base_is_tip(program, ROOT / a.base_program)      # comparison is made on the original renderer
+        if same:
+            return problems + [same], report
+        base, tip = base_twin(a, sp, program, out, label, moments, pr, card_opts, frames, first, scheme + list(a.game_arg))
+        got, lines = judge_base(base, tip, runs["off"].chain)
+        problems += [f"{label}: {p}" for p in got]
+        report.append(f"base    {label}: the base program against the tip with the option off, the original renderer, {frames} passes: "
+                      + ("; ".join(lines) if not got else "NOT EQUAL"))
     got, lines = judge_expected({mode: runs[mode].text for mode in ("plain", "measure", "on")}, a.expect_line)
     problems += [f"{label}: {p}" for p in got]
     report += [f"expect  {label}: {ln}" for ln in lines]
@@ -1153,7 +1226,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--part", action="append", choices=PARTS, help="default: path twins")
     ap.add_argument("--program", default="build/pc/pc_game")
-    ap.add_argument("--base-program", metavar="FILE", help="a pc_game of the revision before the feature (the path part's `base` run)")
+    ap.add_argument("--base-program", metavar="FILE", help="a pc_game of the revision before the feature (the path part's `base` run); in the played part the integration branch's program: it and this program run once more on the original renderer with the arguments both take, and their RAM hash chain, sound, state lines and native pictures must be the same")
     ap.add_argument("--cue", default=None)
     ap.add_argument("--out", default=DEFAULT_OUT, help="logs, traces, RAM hash files, sound and pictures (under build/)")
     ap.add_argument("--moments", default=MOMENTS)

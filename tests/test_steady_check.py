@@ -724,6 +724,48 @@ def test_an_expected_line_missing_in_one_run_fails():
     assert sc.judge_expected({}, [check])[0]                                                        # no run: nothing was looked at
 
 
+def base_run(**changes):
+    r = dict(ok=True, msg="pc_game: frames 60 reached", chain=[(n, "frame", n * 10, 0, 0, (n, n + 1)) for n in range(6)],
+             sound=(400000, "aa"), states={p: dict(stage=0, gmode=3, yaw=p) for p in range(10, 60)},
+             pictures={"here": (2, 1, bytes(6)), "there": (2, 1, bytes(range(6)))})
+    r.update(changes)
+    return r
+
+
+def test_the_option_off_is_the_base_program_only_when_every_output_is_there_and_equal():
+    """judge_base (the played part with --base-program). Planted, one at a time, in the tip's run and in the base's: a checkpoint,
+    the sound, one state line, one pixel; each output missing; a run that did not end; and a pair that is equal but is not the
+    `off` run the option is judged against."""
+    off_chain = base_run()["chain"]
+    problems, lines = sc.judge_base(base_run(), base_run(), off_chain)
+    assert problems == [] and lines == ["6 checkpoints equal", "sound equal (400000 bytes)", "state lines equal (50)", "native pictures equal (2)"]
+    other_chain = [c if c[0] != 4 else c[:5] + ((9, 9),) for c in off_chain]
+    one_state = {**base_run()["states"], 33: dict(stage=0, gmode=3, yaw=34)}
+    one_pixel = {"here": (2, 1, bytes(6)), "there": (2, 1, bytes([0, 1, 2, 3, 4, 6]))}
+    for key, changed, says in (("chain", other_chain, "checkpoint 4 differs"), ("sound", (400000, "ab"), "the sound of the tip"),
+                               ("states", one_state, "the state lines of the tip"), ("pictures", one_pixel, "the native pictures of the tip")):
+        for side in (0, 1):
+            pair = [base_run(), base_run()]
+            pair[side][key] = changed
+            problems, _ = sc.judge_base(*pair, off_chain)
+            assert len(problems) == 1 and says in problems[0], (key, side, problems)
+    for key, gone in (("chain", None), ("chain", []), ("sound", None), ("states", {}), ("pictures", {}), ("pictures", {"here": None, "there": (2, 1, bytes(6))})):
+        for side in (0, 1):
+            pair = [base_run(), base_run()]
+            pair[side][key] = gone
+            if key == "pictures" and gone:
+                pair[1 - side][key] = dict(gone)           # the same picture missing on both sides is not "equal"
+            problems, _ = sc.judge_base(*pair, off_chain)
+            assert any("missing in the base's or the tip's run (nothing compared)" in p for p in problems), (key, side, problems)
+    problems, lines = sc.judge_base(base_run(ok=False, msg="pc_game: exited with status 2"), base_run(), off_chain)
+    assert lines == [] and problems == ["base: the run did not end at its frame bound (pc_game: exited with status 2)"]
+    assert sc.judge_base(base_run(), base_run(ok=False), off_chain)[0]
+    both = dict(chain=other_chain)                             # base and tip agree with each other, not with the tool's off run
+    assert sc.judge_base(base_run(**both), base_run(**both), off_chain)[0] == [
+        "base: the tip's run with the base's arguments does not have the chain of the tool's own `off` run"]
+    assert sc.judge_base(base_run(), base_run(), None)[0]
+
+
 def test_a_window_without_all_its_state_lines_judges_nothing():
     rows = played_rows()
     del rows[120]
