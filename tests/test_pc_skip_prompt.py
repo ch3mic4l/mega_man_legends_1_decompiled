@@ -119,8 +119,8 @@ def test_a_wrong_input_is_refused(tmp_path, name, line, fault):
 
 # --- the running game ---
 
-# the runs of one scene share a game start, so their tests go to one pytest worker; the window runs each have their own
-SCENES, WINDOW_RUNS = (pytest.mark.xdist_group(f"skip_prompt_{runs}") for runs in ("scenes", "windows"))
+# the runs of one scene share a game start, so their tests go to one pytest worker
+SCENES = pytest.mark.xdist_group("skip_prompt_scenes")
 
 
 def prepare(folder):
@@ -328,7 +328,9 @@ def test_a_run_without_an_end_or_a_trace_is_an_error(tmp_path):
         with pytest.raises(FileNotFoundError):
             play("no-trace")
         with pytest.raises(AssertionError):
-            game.play(tmp_path, SCALE=3)                    # only looked at when the game starts
+            game.play(tmp_path, FROM="walk")                # only looked at when the game starts
+        with pytest.raises(AssertionError):
+            game.play(tmp_path, OPTION="game.fast_loading=on")
     finally:
         game.close()
 
@@ -365,12 +367,26 @@ WINDOWS = {f"{place}-{name}-{FITS[fit]}": (fit, place, {"OPTION": f"graphics.sca
            {"1": {"SCALE": 1}, "3": {"SCALE": 3}, "wide": {"SCALE": 1, "SIZE": "1000x600"}, "full": {"FULL": 1}}.items()}
 
 
-@WINDOW_RUNS
-def test_window_sizes_and_scaling(alone):
-    """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read."""
+def windows(pool, play, place, suffix="", **more):
+    names = [k for k in WINDOWS if WINDOWS[k][1] == place]
+    return dict(zip(names, pool.map(lambda k: play(k.replace(":", "") + suffix, place, HOLD=f"{START},60-150:{CROSS}", END=155, SHOT_AT="148",
+                                                   **more, **WINDOWS[k][2]), names)))
+
+
+@SCENES
+def test_window_sizes_and_scaling(game, alone):
+    """With and without the prompt over the same picture: only its own rectangle changes, that lies in the picture, and it can be read. The bright
+    scene lies minutes into its route: its runs open their windows at the scene, from one game start. The dark one is at the start of the game, so
+    each of its windows is opened both ways, and the two must give the same rows and the same pictures."""
     with ThreadPoolExecutor(6) as pool:
-        runs = dict(zip(WINDOWS, pool.map(lambda k: alone(k.replace(":", ""), WINDOWS[k][1], HOLD=f"{START},60-150:{CROSS}", END=155,
-                                                          SHOT_AT="148", QUICK=1, **WINDOWS[k][2]), WINDOWS)))
+        runs = windows(pool, alone, "dark") | windows(pool, game, "bright")
+        again = windows(pool, game, "dark", "-again")
+    for name, (_, rows, out) in again.items():
+        files = {f.name: f.read_bytes() for f in out.glob("*.ppm")}
+        assert len(files) == 2 and files == {f.name: f.read_bytes() for f in runs[name][2].glob("*.ppm")}, name
+        assert rows == runs[name][1], name
+        sizes = [picture(next(runs[k][2].glob("*-prompt.ppm")))[:2] for k in (name, name.replace("dark", "bright"))]
+        assert sizes[0] == sizes[1], (name, sizes)
     for name, (_, rows, out) in runs.items():
         fit, place, _ = WINDOWS[name]
         files = sorted(out.glob("*-prompt.ppm"))

@@ -11,6 +11,7 @@
 #include "pad_sdl.h"
 #include "runtime.h"
 #include "features/options/bindings.h"
+#include "features/options/option_table.h"
 #include "features/overlay/overlay.h"
 #include "features/skip/skip.h"
 #include "gpu_soft.h"
@@ -45,6 +46,8 @@ static FILE *trace;
 static unsigned began;          /* the vblank the scene began at; 0 before */
 static int waits;               /* the skip is to come on with the first walk (1) or with the scene (2) */
 static const char *shot;
+static PcVideo *anew;           /* a run's own window, opened at the scene; NULL: the one the game start opened */
+static SDL_Window *old_window;
 
 static const char *text(const char *key, const char *other) {
     const char *v = getenv(key);
@@ -221,6 +224,7 @@ void __wrap_pc_overlay_layer_set(PcOverlayLayer slot, PcOverlayLayerFn fn) {
 }
 
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
+    if (anew != NULL) v = anew;
     whole = o;
     __real_pc_video_set_overlay(v, o);
 }
@@ -289,6 +293,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     PcSkipState state = pc_skip_state();
     int i, status = 0;
 
+    if (anew != NULL) v = anew;
     if (trace == NULL) trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
     if (trace == NULL) abort();
     if (began == 0 && *text("PROMPT_QUICK", "") != 0) return 0;     /* on to the scene, unshown and unpaced */
@@ -325,9 +330,12 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         int ww, wh, count;
         SDL_Window **windows = SDL_GetWindows(&count);
 
-        if (sscanf(text("PROMPT_SIZE", ""), "%dx%d", &ww, &wh) == 2 && count == 1) {
-            SDL_SetWindowSize(windows[0], ww, wh);
-            SDL_SyncWindow(windows[0]);
+        if (sscanf(text("PROMPT_SIZE", ""), "%dx%d", &ww, &wh) == 2) {
+            SDL_Window *mine = windows[count == 2 && windows[0] == old_window ? 1 : 0];
+
+            if (count != (anew != NULL ? 2 : 1)) abort();
+            SDL_SetWindowSize(mine, ww, wh);
+            SDL_SyncWindow(mine);
         }
         SDL_free(windows);
         __real_pc_video_set_overlay(v, NULL);
@@ -403,6 +411,26 @@ static void one_thread(void) {
     if (threads != 1) stop("the game has other threads: a fork would lose them");
 }
 
+/* A run that asks for another window than the game start's gets it here, opened and set up as pc_frontend_start does it; the old one is left alone. */
+static void own_window(void) {
+    static PcUserConfig config;
+    const char *option = text("PROMPT_OPTION", "");
+    char why[256];
+    int count = 0;
+    SDL_Window **windows;
+
+    if (*option == 0 && *text("PROMPT_SCALE", "") == 0 && *text("PROMPT_FULL", "") == 0) return;
+    if (*option != 0 && pc_option_command(option, why, sizeof(why)) < 0) stop(why);
+    windows = SDL_GetWindows(&count);
+    if (count != 1) stop("not one window");
+    old_window = windows[0];
+    SDL_free(windows);
+    pc_user_config_init(&config);
+    anew = pc_video_open_player(atoi(text("PROMPT_SCALE", "1")), 1, &config, atoi(text("PROMPT_FULL", "0")), why, sizeof(why));
+    if (anew == NULL) stop(why);
+    pc_video_set_picture(anew, (PcUserFit)pc_option(PC_OPT_SCALING), (PcUserFilter)pc_option(PC_OPT_FILTER));
+}
+
 /* The game stands at the first pass of the scene. A line "NUMBER<tab>OUTPUT<tab>NAME=VALUE<tab>..." starts a run from here, with PROMPT_NAME set and its
  * output in OUTPUT; "DONE NUMBER STATUS" says that it ended. The parent never plays on: it ends with its input. */
 static void serve(void) {
@@ -455,6 +483,7 @@ static void serve(void) {
                     snprintf(name, sizeof(name), "PROMPT_%s", word[i]);
                     if (setenv(name, value + 1, 1) != 0) stop("no environment");
                 }
+                own_window();
                 return;
             }
             child[running].pid = pid;

@@ -28,6 +28,9 @@ FLAGS = """-std=gnu17 -g -Wall -Wextra -Werror -fsanitize=address,undefined -fno
     -Isrc/pc/sdl -Isrc/pc/game -Isrc/pc/features/options""".split() + [f"-I{INSTALL}/include"]
 
 
+CHANGED = "-O2"        # a changed program is only run to see its fault told; the right one is built as ever, with every check of the sanitizers
+
+
 def gcc(*args):
     p = subprocess.run(["gcc", *map(str, args)], cwd=ROOT, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
@@ -36,17 +39,19 @@ def gcc(*args):
 @pytest.fixture(scope="module")
 def build(tmp_path_factory):
     """build(work, later, change): the program; `change` = (source, old, new) builds it with that text changed, (source, None, text) with another text
-    for the file. The sources that are not changed are compiled once for all: a changed one is no header, so it reaches no other source's object."""
+    for the file, and with CHANGED. The sources that are not changed are compiled once for all: a changed one is no header, so it reaches no other
+    source's object."""
     env = {**os.environ, "PKG_CONFIG_PATH": str(INSTALL / "lib/pkgconfig")}
     libs = shlex.split(subprocess.run(["pkg-config", "--static", "--libs", "sdl3"], env=env, capture_output=True, text=True, check=True).stdout)
     sources = (TEST, *SOURCES)
 
-    def compile_all(folder, later):
+    def compile_all(folder, later, more):
         with ThreadPoolExecutor(4) as pool:
-            list(pool.map(lambda i: gcc(*FLAGS, f"-DPC_OPTION_LATER={later}", "-c", ROOT / sources[i], "-o", folder / f"{i}.o"), range(len(sources))))
+            list(pool.map(lambda i: gcc(*FLAGS, *more, f"-DPC_OPTION_LATER={later}", "-c", ROOT / sources[i], "-o", folder / f"{i}.o"), range(len(sources))))
 
     def one(work, later, change=None):
-        folder = once(tmp_path_factory, f"bindings-objects{later}", lambda folder: compile_all(folder, later))
+        more = [CHANGED] if change else []
+        folder = once(tmp_path_factory, f"bindings-objects{later}{''.join(more)}", lambda folder: compile_all(folder, later, more))
         objects = [folder / f"{i}.o" for i in range(len(sources))]
         if change:
             source, old, new = change
@@ -55,7 +60,7 @@ def build(tmp_path_factory):
             changed = work / Path(source).name
             changed.write_text(new if old is None else text.replace(old, new))
             objects[sources.index(source)] = work / "changed.o"
-            gcc(*FLAGS, f"-DPC_OPTION_LATER={later}", f"-I{(ROOT / source).parent}", "-Wno-error", "-c", changed, "-o", work / "changed.o")
+            gcc(*FLAGS, *more, f"-DPC_OPTION_LATER={later}", f"-I{(ROOT / source).parent}", "-Wno-error", "-c", changed, "-o", work / "changed.o")
         program = work / f"bindings{later}"
         gcc("-fsanitize=address,undefined", *objects, "-o", program, *libs)
         return program
@@ -447,8 +452,15 @@ def two_0(build, tmp_path_factory):
     return edits((once(tmp_path_factory, "bindings-two_0", make) / "said").read_bytes().decode())
 
 
-def test_one_edit_is_refused_as_2_0_refuses_it(programs, two_0, tmp_path):
-    tip = one_edit(programs[0], tmp_path)
+@pytest.fixture(scope="module")
+def tip(programs, tmp_path_factory):
+    """The same edits by the program as it is."""
+    def make(folder):
+        (folder / "said").write_bytes(passed(run(programs[0], folder, "compare", SEED, CASES)).encode())
+    return edits((once(tmp_path_factory, "bindings-tip", make) / "said").read_bytes().decode())
+
+
+def test_one_edit_is_refused_as_2_0_refuses_it(two_0, tip):
     found, rules = compare(two_0, tip)
     seen = collections.Counter((c.scheme, c.op, c.refused) for c in tip)
     print(f"edits {len(tip)} refused by 2.0 {sum(c.refused for c in two_0)} here {sum(c.refused for c in tip)} unexplained {len(found)}")
@@ -488,9 +500,8 @@ def test_a_wrong_refusal_is_found_by_the_comparison(build, two_0, tmp_path, chan
     print(len(found), found[0])
 
 
-def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_path):
+def test_the_nearest_to_each_allowed_difference_is_found(two_0, tip):
     """Each input a rule reads, changed so that the rule no longer calls for the difference."""
-    tip = one_edit(programs[0], tmp_path)
     pairs = {}
     for a, b in zip(two_0, tip):
         if a.refused != b.refused:

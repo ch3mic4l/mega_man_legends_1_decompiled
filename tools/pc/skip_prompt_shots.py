@@ -80,13 +80,14 @@ def run(command, trace, on=True, timeout=2700, **told):
 
 class Served:
     """Many runs of one scene from one game start: the game plays its route once and stands at the scene's first pass; each run is a fork of it there,
-    told what only the scene looks at (LATER). `folder` gets the trace of the way to the scene, which begins the trace of every run."""
-    LATER = {'HOLD', 'END', 'AFTER', 'FAULT', 'SEEN', 'SHOTS', 'SHOT_AT', 'SIZE', 'DEVICE', 'PAD'}
+    told what only the scene looks at (LATER); one told SCALE, FULL or OPTION (graphics.scaling) opens a window of its own there. `folder` gets the trace of the way to the scene, which begins the trace of every run."""
+    LATER = {'HOLD', 'END', 'AFTER', 'FAULT', 'SEEN', 'SHOTS', 'SHOT_AT', 'SIZE', 'DEVICE', 'PAD', 'SCALE', 'FULL', 'OPTION'}
 
     def __init__(self, command, folder, timeout=2700, **told):
         assert 'SCENE' in told and 'OPTION' not in told and not told.keys() & self.LATER, told
         self.way, self.timeout = folder / 'way', timeout
         cmd, env, self.copy = prepared(command, self.way, True, {**told, 'SERVE': 1})
+        env['SDL_HIDAPI_LIBUSB'] = '0'                      # its two threads would be lost in a fork; no run here has a USB pad
         self.lock, self.runs, self.said, self.over = threading.Lock(), {}, [], False
         self.game = subprocess.Popen(cmd, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                      errors='replace', start_new_session=True)
@@ -107,7 +108,7 @@ class Served:
 
     def play(self, folder, **told):
         """A run: (its output, its rows), as `run` with the same words gives them; its trace and output are left in `folder`."""
-        assert told.keys() <= self.LATER, told
+        assert told.keys() <= self.LATER and told.get('OPTION', 'graphics.scaling=').startswith('graphics.scaling='), told
         words = [f'{k}={v}' for k, v in {**told, 'TRACE': folder / 'trace'}.items()]
         assert not any(c in word for word in words for c in '\t\n'), words
         ended = queue.Queue()
