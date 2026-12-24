@@ -421,7 +421,8 @@ so. The merge check (`tools/orch/mjs_checks.sh merge`: `tools/orch/mergetip.sh` 
 the step, 10 leaves it out, anything else fails the check. A commit gate never has it. It is a step of the gate's one job
 (home half on the split route: unclassified checks stay home), never a job of its own.
 
-**The kept kit.** Downloading the pinned kit and building its shader compiler takes minutes, so a finished kit is kept
+**The kept kit.** Downloading the pinned kit and building its shader compiler took 35 s on the farm (fetch 3 s, build 32 s,
+8 CPUs; MJS 261224-063409-5af0dc) and needs a network, which a job is not promised; so a finished kit is kept
 where jobs already read their inputs: `/mjs/runs/mml-gamedata/tools-vkkit-<key>` (`<key>`: the 16 hex digits
 `tools/pc/vk_sdk.py` makes of the two `vk` pins of `tools/tools.lock`; a `tools-*` name, which MJS keeps in the farm's
 cache: "Data paths"). It holds the headers, the licences, the built compiler, `sdk.json`, the headers' pinned archive and
@@ -440,9 +441,16 @@ exists only as a whole checked kit: written beside it, then renamed; a second pu
 
 Until then the jobs of that pin download and build it (`vk-compile: kit: downloaded and built in N s`).
 
-**Cost** (8 CPUs, home, MJS 261224-052541-84d466): 199 s in a job that had built nothing (build 133 s, programs 11 s,
-back to the ordinary configuration 54 s), 236 s after `make pc` (the ordinary `pc_game` and libraries are built again:
-110 s).
+**Cost** (8 CPUs, kept kit; the ordinary build is moved aside and back, so the step costs the same whatever was built
+before it, and nothing is built twice). Farm, MJS 261224-072010-696537 at `f3a1ce0292`: 241 s in a job that had built
+nothing (kit 1 s, build 224 s, programs 15 s, restore 0 s), 291 s and 307 s after `make pc` on the same shared node
+(build 271 s and 289 s; the same build, slower beside other jobs). Home, MJS 261224-052541-84d466 at `f726aabe61` (before
+the build was moved aside): build 133 s, programs 11 s. A red step ends sooner (a broken program: 96 s to 133 s on the farm).
+
+**Not compiled by the step** (each can break and every gate stays green; tried in MJS 261224-072010-696537, cases Q1e
+and Q1f): `src/pc/win/vk_loader_win.c`, which only the Windows build compiles (the job image has no Windows compiler), and
+`src/pc/gpu/vk/ffx_loader.c`, which only the `MML_FSR=1` build compiles, against AMD's kit (`make pc-fsr-sdk`,
+`make pc-fsr-link-test`); the step names the second in each run (`EXEMPT_SOURCES`).
 
 ### Gate routing
 
