@@ -134,7 +134,11 @@ static void fit(const MojiSlot *slot) {
 static void sprite(void *window, void *packet) {
     SPRT *s = packet;
     if (!active) return;
-    if (!s || count == 320 || (count && line[count - 1]->y0 != s->y0)) {
+    /* DB positions the choices on the same baseline as Turn. The first
+     * choice begins with a space, so split at the L1 sprite itself. */
+    const MojiSlot *slot = window;
+    if (!s || count == 320 || (count && line[count - 1]->y0 != s->y0) ||
+        (code_of(s) == BUTTON + 4 && s->x0 >= (s16)slot->x + 60)) {
         fit(window);
         count = 0;
     }

@@ -27,6 +27,8 @@ def lines(text, lengths, widths):
     row = []
     while pos < len(text):
         op = text[pos]
+        if op == 0x95:  # Moji_cmd_nop stops parsing here, before alignment padding.
+            break
         if op < 132:
             row.append((x, op))
             x += widths[op]
