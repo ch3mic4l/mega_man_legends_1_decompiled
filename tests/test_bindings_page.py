@@ -40,6 +40,8 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "OK's own key is no press": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "(void)ok;", "OK's own key, let go and pressed again, started no change"),
     "OK's own controller button is no press": (PADS, "return ((keyboard_mask() | gamepads_mask()) & PC_INPUT_OK_BIT) != 0;",
                                                "return (keyboard_mask() & PC_INPUT_OK_BIT) != 0;", "OK's own controller button, let go and pressed again, started no change"),
+    "OK's own mouse button is no press": (INPUT, "return pc_pad_sdl_ok_alone() || (focused && ok_bound && !as_cross && source_down(ok_source));",
+                                          "return pc_pad_sdl_ok_alone();", None),
     "a held OK is a press in every pass": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "if (ok) pressed |= PC_PAD_CROSS;", "OK did not answer No"),
     # a keyboard repeats a key that stays down: two places drop the repeats of one held since it was bound, and this line passes both
     "a held key's repeats are presses": (PADS, "if (pc_input_gate_event(event)) return;",
@@ -57,7 +59,9 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
 }
 # the check that must find each fault, and its words there (a fault two checks are there for is run by both)
 FOUND_BY = {
-    "OK's own key is no press": [("ok key", "OK's own key, let go and pressed again, started no change")],
+    "OK's own key is no press": [("ok key", "OK's own key, let go and pressed again, started no change"),
+                                 ("ok start", "OK's own key, let go and pressed again, started no change")],
+    "OK's own mouse button is no press": [("ok mouse", "OK's own mouse button, let go and pressed again, started no change")],
     "OK's own controller button is no press": [("ok pad", "OK's own controller button, let go and pressed again, started no change")],
     # a press of the script lasts several passes: the first answers the question, the next starts a change the player did not ask for
     "a held OK is a press in every pass": [("ok key", "OK did not answer No")],
@@ -307,6 +311,12 @@ OK_KEY = (TITLE + HELD_OPEN + up(3) + ".10 =onok Z .10 *key:J:1 .20 =bound *ini:
 OK_PAD = ("*pad .20 " + TITLE + HELD_OPEN + up(3) + "Right Right .10 =cell Z .10 =listen *pb:5:1 .20 =bound *ini:bound .10 =held Up .10 =moved *pb:5:0 .6 "
           "*pb:5:1 .4 *pb:5:0 .10 =listen2 *pb:5:1 .4 *pb:5:0 .20 =ask *pb:5:1 .4 *pb:5:0 .20 =kept "
           "Down Down Right .10 *pb:5:1 .20 =back *pb:5:0 .10 =after *pb:5:1 .4 *pb:5:0 .20 =reopened")
+# the same with the mouse's middle button, in both control schemes (in 2.0 the mouse's own mask gives OK's button as Cross on a menu)
+OK_MOUSE = (TITLE + HELD_OPEN + up(3) + "Right .10 =cell Z .10 =listen *mb:2:1 .20 =bound *ini:bound .10 =held Up .10 =moved *mb:2:0 .6 "
+            "*mb:2:1 .4 *mb:2:0 .10 =listen2 *mb:2:1 .4 *mb:2:0 .20 =ask *mb:2:1 .4 *mb:2:0 .20 =kept "
+            "Down Down Right .10 *mb:2:1 .20 =back *mb:2:0 .10 =after *mb:2:1 .4 *mb:2:0 .20 =reopened")
+# OK's own key in the START menu's Options, the other place the page is
+OK_START = START + HELD_OPEN + up(3) + "Z .10 *key:J:1 .20 =bound *ini:bound *key:J:0 .6 Up J .10 =listen Escape .20 =esc"
 
 
 def locked_out(ini):
@@ -417,6 +427,38 @@ def check_ok_pad(game, folder):
     assert run.at("after")["sub"] == "0", "OK's controller button, held on Back, opened the page again"
     assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
     run.nothing_reached_the_game("bound", "kept", "reopened")
+    assert run.live.code == 0
+    return run
+
+
+def check_ok_mouse(game, folder, scheme="1.0"):
+    """OK on its own, by the mouse: the middle button, in the control scheme given."""
+    run = played(game, folder / "home", f"ok mouse {scheme}", OK_MOUSE, "--option", f"controls.scheme={scheme}")
+    assert run.table("cell")[1] == ("OK", 1) and "Press the new mouse button." in run.texts("listen"), run.table("cell")[1]
+    assert run.cell("bound", "OK", 1).startswith("Middle") and run.saved("bound", "mouse", "ok") == "middle", f"OK's mouse button is not in the settings file: {run.files.get('bound')}"
+    assert idle(run, "bound") and idle(run, "held"), f"OK's new mouse button, held since it was bound, started a change: {run.texts('held')}"
+    assert idle(run, "moved") and run.table("moved")[1] == ("R3", 1), f"OK's new mouse button, held since it was bound, started a change on the next row: {run.texts('moved')}"
+    assert "Press the new mouse button." in run.texts("listen2"), f"OK's own mouse button, let go and pressed again, started no change: {run.texts('listen2')}"
+    assert {"Already used by OK.", "Swap the two?"} <= set(run.texts("ask")), run.texts("ask")
+    question(run, "ask", "No")
+    assert idle(run, "kept") and (run.cell("kept", "R3", 1), run.cell("kept", "OK", 1)) == (run.cell("cell", "R3", 1), run.cell("bound", "OK", 1)), f"OK did not answer No: {run.table('kept')}"
+    b = run.at("back")
+    assert (b["sub"], b["page"], b["row"]) == ("0", "1", "5"), f"OK on Back did not close the page: {b['sub']} {b['page']} {b['row']}"
+    assert run.at("after")["sub"] == "0", "OK's mouse button, held on Back, opened the page again"
+    assert run.at("reopened")["sub"] == "1", "OK on the row Key bindings did not open its page"
+    run.nothing_reached_the_game("bound", "kept", "reopened")
+    assert run.live.code == 0
+    return run
+
+
+def check_ok_start(game, folder):
+    """OK on its own in the START menu's Options: the key J, let go and pressed again, starts the next change; the game gets nothing of it."""
+    run = played(game, folder / "home", "ok start", OK_START)
+    assert run.at("open")["main"] == "4" and run.cell("bound", "OK", 0) == "J" and run.saved("bound", "keyboard", "ok") == "J", run.files.get("bound")
+    assert idle(run, "bound"), f"OK's new key, held since it was bound, started a change: {run.texts('bound')}"
+    assert "Press the new key." in run.texts("listen") and run.table("listen")[1] == ("R3", 0), f"OK's own key, let go and pressed again, started no change: {run.texts('listen')}"
+    assert idle(run, "esc") and run.at("esc")["main"] == "4", run.texts("esc")
+    run.nothing_reached_the_game("bound", "listen", "esc")
     assert run.live.code == 0
     return run
 
@@ -604,6 +646,15 @@ def test_ok_on_its_own_by_controller(game, tmp_path):
     check_ok_pad(game, tmp_path)
 
 
+@pytest.mark.parametrize("scheme", ["1.0", "2.0"])
+def test_ok_on_its_own_by_the_mouse(game, tmp_path, scheme):
+    check_ok_mouse(game, tmp_path, scheme)
+
+
+def test_ok_on_its_own_in_the_start_menu(game, tmp_path):
+    check_ok_start(game, tmp_path)
+
+
 def test_the_lock_out_reading_fails_on_a_file_without_start():
     """PLANTED in the checked thing itself, a settings file: the reading the random runs use must name the button."""
     assert locked_out({"keyboard": {"start": "none", "cross": "K"}}) == ["start"]
@@ -666,7 +717,8 @@ def test_the_way_out_fails_on_a_file_that_leaves_no_way(game, tmp_path):
 def test_a_planted_fault_is_found(tmp_path, fault):
     faulty = build(tmp_path / "build", fault)
     checks = {"keys": lambda f: check_keys(faulty, f), "random": lambda f: check_random(faulty, f, 11), "rows": lambda f: check_rows(faulty, f),
-              "ok key": lambda f: check_ok_key(faulty, f), "ok pad": lambda f: check_ok_pad(faulty, f), "held through": lambda f: check_held_through(faulty, f),
+              "ok key": lambda f: check_ok_key(faulty, f), "ok pad": lambda f: check_ok_pad(faulty, f), "ok mouse": lambda f: check_ok_mouse(faulty, f),
+              "ok start": lambda f: check_ok_start(faulty, f), "held through": lambda f: check_held_through(faulty, f),
               "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY")}
     for n, (check, words) in enumerate(FOUND_BY.get(fault, [("keys", FAULTS[fault][3])])):
         with pytest.raises(AssertionError) as found:
