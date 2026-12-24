@@ -82,7 +82,7 @@ def test_any_sequence_does_what_the_page_shows(programs, tmp_path, seed, later):
 @pytest.mark.parametrize("later", [0, 1])
 def test_chosen_cases(programs, tmp_path, later):
     p = run(programs[later], tmp_path, "cases", config="# mine\n[keyboard]\n")
-    passed(p)
+    assert "R2 keeps an input: schemes 2 failures 0" in passed(p), p.stdout[-600:]      # both schemes were in force, not only asked for
     assert p.stderr.count("using default") == 0
 
 
@@ -417,6 +417,7 @@ USED, GIVE, KEEP = "Used by {0}, which has no other. Change {0} first.", "Give {
 R2_FIRST = "Reset L2 first to give R2 the right button."
 R2_LAST, R2_WORDS = "R2's last key or mouse button", "R2's last key, the right click with L2 still there: the words of a button that stays"
 HALF = "Right button*"      # L2's and R2's mouse cell in scheme 2.0 while R2 has the half of L2's right click
+R2_HALF_ONLY = "R2's half of the right click, asked for by an R2 whose only input of its own is the button it gives up for it"
 
 
 def own(cells, row, column, version):
@@ -528,6 +529,12 @@ def allowed_difference(two, tip):
         return "R2's half of the right click, given" if not two.refused or two.said == USED.format("L2") else None
     if two.refused == tip.refused:
         return None
+    if tip.refused and tip.said == KEEP.format("R2") and (two.scheme, two.op, two.row, two.column, two.input) == (1, "give", "R2", MOUSE, "right") and \
+            two.before["L2", MOUSE] == HALF:
+        # 2.0 takes the button from L2 (a swap). This version would give R2 the half of L2's right click (the rule above), which is no
+        # input of R2's own: the table that would give, written here, leaves R2 without one
+        joined = {**two.before, ("R2", MOUSE): HALF}
+        return R2_HALF_ONLY if menu_hand(two.before, "R2") and not menu_hand(joined, "R2") else None
     after = tip.after if two.refused else two.after
     lost = {row: groups(two.before, row) - groups(after, row, True) for row in LINES}
     own = "pad" if two.column == PAD else "hand"
@@ -616,7 +623,7 @@ def test_one_edit_is_refused_as_2_0_refuses_it(programs, two_0, tmp_path):
     for scheme in (0, 1):
         for op in ("clear", "reset", "give", "take", "put_back"):
             assert seen[scheme, op, False] > 400 and (seen[scheme, op, True] or op == "put_back"), (scheme, op, seen)
-    assert {rule for rule, _ in rules} - {REPAIRED_BOTH} == {R2_LAST, R2_WORDS, "R2's half of the right click, given", "a reset to an empty default",
+    assert {rule for rule, _ in rules} - {REPAIRED_BOTH} == {R2_LAST, R2_WORDS, R2_HALF_ONLY, "R2's half of the right click, given", "a reset to an empty default",
                                                              "the same refusal in the new words", "Start's last key or mouse button", REPAIRED, REPAIRED_R2}, rules
     assert sum(n for (rule, _), n in rules.items() if rule in REPAIRS.values()) < len(tip) // 5, "too few edits were compared"
     # R2 has a key or a mouse button of its own in every table this version starts from or leaves
@@ -692,6 +699,16 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
     refused(given, ("after", "R2", MOUSE), "Right button")
     refused(given, ("after", "L2", MOUSE), "")                 # L2 loses it
     refused(given, ("after", "Up", KEY), "")
+    # the same edit refused: only while the half would be all R2 has of its own
+    refused(R2_HALF_ONLY, scheme=0)
+    refused(R2_HALF_ONLY, op="take")
+    refused(R2_HALF_ONLY, row="L2")
+    refused(R2_HALF_ONLY, column=PAD)
+    refused(R2_HALF_ONLY, input="left")
+    refused(R2_HALF_ONLY, ("before", "L2", MOUSE), "Right button")    # the button is L2's own: no half to join
+    refused(R2_HALF_ONLY, ("before", "R2", KEY), "K")                  # R2 has a key: the half may be given
+    refused(R2_HALF_ONLY, said=KEEP.format("Start"))                   # another row's sentence
+    refused(R2_HALF_ONLY, said=USED.format("L2"))
     # both allow, and both refuse: another table or another sentence
     a, b = next((a, b) for a, b in zip(two_0, tip) if a.before == b.before and not a.refused and not b.refused and a.after != b.after)
     assert allowed_difference(a, b) == given and len(compare([a], [b._replace(after=a.after)])[0]) == 1
@@ -746,7 +763,7 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
         compare([a], [half])
 
 
-SIDES = {R2_LAST: "this version", "a reset to an empty default": "this version", "Start's last key or mouse button": "this version",
+SIDES = {R2_LAST: "this version", R2_HALF_ONLY: "this version", "a reset to an empty default": "this version", "Start's last key or mouse button": "this version",
          R2_WORDS: "both", "R2's half of the right click, given": "2.0", "the same refusal in the new words": "both",
          REPAIRED: "this version", REPAIRED_R2: "this version", "alike": "both"}
 

@@ -85,7 +85,9 @@ the row again.
   and this model refuses with Start's sentence, and a settings file 2.0 read with Start empty (the two tables differ before the edit, so
   that case is counted and not compared). The same two hold for R2, each under its own name and for its own cause (`repaired`), and one
   more: another row takes R2's last key while R2 has the right click with L2, which 2.0 refused as `Used by R2` and this model refuses as
-  `R2 must keep`. Before any allowed difference it reads every refused edit of either model by itself, the
+  `R2 must keep`; and an R2 whose only input of its own is one mouse button asks for the right click while L2 has it by default: 2.0
+  swapped the two buttons, this model would give R2 its half of L2's right click, which is not R2's own, and refuses with `R2 must keep`
+  (give R2 a key first). Before any allowed difference it reads every refused edit of either model by itself, the
   ones that are not compared too: the whole table as it was, and a sentence that this edit and this table call for (`called_for`: the row
   a sentence names must be the one that would lose its last input, by the edited cell, the input put there and what the row has besides).
   What the tables call an input is read from the tables of allowed edits; an input no such table shows is a fault, not a pass.

@@ -915,6 +915,10 @@ class Player:
             self.held("Cross", 120)
             self.wait(10)
             self.until("free", "Cross")
+            # the scene's last passes already read as play, then the next stage is loaded (main 2): wait until play has lasted
+            for _ in range(3):
+                self.until("play", "Cross")
+                self.wait(40)
             self.until("play", "Cross")
             self.wait(20)
             self.state("played", "the game is not played", main="3")

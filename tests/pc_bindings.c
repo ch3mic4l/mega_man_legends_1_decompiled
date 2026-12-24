@@ -540,6 +540,8 @@ static const char *cell_text(const char *row, PcBindColumn column) {
 
 /* R2 alone turns the Options screen to every page: it keeps a key or a mouse button of its own, as Start does. L2 may lose everything.
  * In scheme 2.0 the right click R2 has with L2 presses both, which turns nothing: it is not R2's own. */
+static void select_scheme(int modern);
+
 static void r2_keeps_an_input(void) {
     static Page before, after;
     static PcUserConfig saved;
@@ -547,9 +549,7 @@ static void r2_keeps_an_input(void) {
 
     for (modern = 0; modern <= 1; modern++) {
         pc_bindings_reset_all();
-        pc_option_set(PC_OPT_SCHEME, modern);
-        pc_bindings_refresh();
-        if (pc_option(PC_OPT_SCHEME) != modern) break;      /* scheme 2.0 is not in this build */
+        select_scheme(modern);      /* fails when the scheme is not in force: an option set and not applied left 2.0 out of this test */
         if (modern) SHOWS("r2", PC_BIND_MOUSE, "Right button");
         CHECK(pc_bindings_clear(l2, PC_BIND_KEYBOARD) == 0, "scheme %d: L2's key cannot be cleared: %s", modern, pc_bindings_message());
         read_page(&before);
@@ -604,8 +604,7 @@ static void r2_keeps_an_input(void) {
         }
     }
     pc_bindings_reset_all();
-    pc_option_set(PC_OPT_SCHEME, 0);
-    pc_bindings_refresh();
+    select_scheme(0);
     printf("R2 keeps an input: schemes %d failures %d\n", modern, failures);
 }
 
@@ -1360,8 +1359,6 @@ static void column_walk(uint32_t seed, int modern) {
 
     rng = seed;
     select_scheme(modern);
-    CHECK(pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD) != 0 && !strcmp(pc_bindings_message(), "R2 must keep a key or mouse button of its own."),
-          "walk %u: R2's only key cleared: %s", seed, pc_bindings_message());
     CHECK(!pc_bindings_clear(row_named("l2"), PC_BIND_KEYBOARD), "clear L2 key: %s", pc_bindings_message());
     for (int step = 1; count < 1500 && step <= 15000 && !failures; step++) {
         int pick = (int)rnd(4), row = pick == 0 ? OK : pick == 1 ? CROSS : (int)rnd(SDL_arraysize(buttons));    /* the two that share, often */
@@ -1461,6 +1458,15 @@ static void column_walk(uint32_t seed, int modern) {
            back_to_cross[1], no_cross[0], no_cross[1]);
     printf("walk %u keyboard %d mouse %d gamepad %d bind %d swap %d clear %d reset %d all %d switch %d\n",
            seed, edits[0], edits[1], edits[2], actions[BIND], actions[SWAP], actions[CLEAR], actions[RESET], actions[ALL], actions[SWITCH]);
+    /* R2's only key, from the defaults of the scheme the walk ended in. After the walk: a walk stops at the first failure anywhere, and
+     * this check before it kept the walk's own check of a silent refusal from ever being reached by its planted fault. */
+    saved = config;
+    pc_bindings_reset_all();
+    CHECK(pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD) != 0 && !strcmp(pc_bindings_message(), "R2 must keep a key or mouse button of its own."),
+          "walk %u: R2's only key cleared: %s", seed, pc_bindings_message());
+    config = saved;
+    pc_bindings_refresh();
+    frame();
 }
 
 static void key_mask(SDL_Scancode key, u16 expected, int modern, int layout) {
@@ -1760,9 +1766,6 @@ static void schemes(void) {
     CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE && !*pc_bindings_message() && !memcmp(&saved, &config, sizeof(saved)),
           "pair asked: %s", pc_bindings_message());
     pc_bindings_cancel();
-    /* the right click R2 has with L2 is no input of its own: its key stays (m7-bindpage20afix3) */
-    CHECK(pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD) != 0 && !memcmp(&saved, &config, sizeof(saved)), "R2's key cleared with the right click alone left");
-    SAYS("R2 must keep a key or mouse button of its own.");
     /* a row's last key or mouse button is not given away: L1's key in this scheme is 3, and L3 has none to give back */
     bind("l3", PC_BIND_KEYBOARD, SDL_SCANCODE_3);
     CHECK(pc_bindings_pass() == PC_BINDINGS_IDLE && !strcmp(pc_bindings_message(), "Used by L1, which has no other. Change L1 first.") &&
@@ -1940,6 +1943,16 @@ static void schemes(void) {
     }
     CHECK(changes_done + switches == 500 && switches && changes_done, "incomplete sequence");
     printf("seed 20261222 edits %d switches %d\n", changes_done, switches);
+    /* the right click R2 has with L2 is no input of its own: its key stays (m7-bindpage20afix3). Last, so that the walks above, which
+     * stop at any failure, are still reached by the planted fault of a silent refusal */
+    config = original;
+    select_scheme(1);
+    saved = config;
+    SHOWS("r2", PC_BIND_MOUSE, "Right button");
+    CHECK(pc_bindings_clear(row_named("r2"), PC_BIND_KEYBOARD) != 0 && !memcmp(&saved, &config, sizeof(saved)), "R2's key cleared with the right click alone left");
+    SAYS("R2 must keep a key or mouse button of its own.");
+    config = original;
+    select_scheme(0);
 }
 
 int main(int argc, char **argv) {
