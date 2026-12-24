@@ -83,7 +83,8 @@ def read(path):
                     drop["end"] = "gave"
                 else:
                     drop["end"] = "cut"
-                drop["gone"] = number
+                # after passes without a line (no drop lay in the pool) the drop went in the first of them, not in this pass
+                drop["gone"] = last_pass + 1 if gap else number
                 done.append(live.pop(slot))
             for slot, (kind, size, state, timer, shown) in seen.items():
                 drop = live.get(slot)

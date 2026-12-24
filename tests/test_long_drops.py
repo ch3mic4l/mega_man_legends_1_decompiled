@@ -255,6 +255,15 @@ def test_drop_trace(tmp_path):
     for text, word in ((taken, "end taken"), (gave, "end gave"), (cut, "end cut")):
         got = reader(tmp_path, trace(*text))
         assert got.returncode == 0 and word in got.stdout and "kind 1 size 2 wait 0 blink 0 still 0 end cut" in got.stdout, (word, got.stdout)
+    # the pass a drop went in: the pass of the line that no longer has it, or, when no line was written for a while (the pool
+    # held no drop: an area change emptied it), the first pass without a line and not the pass of the next spray
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import drop_trace
+    for later, gone in ((50, 50), (90, 50)):
+        path = tmp_path / f"gone{later}.txt"
+        path.write_text(trace(*a_life(150, 30, 30)[:40], (later, 0, ["9:1:2:1:255:1"])))
+        first = drop_trace.read(path)[0][0]
+        assert (first["slot"], first["end"], first["gone"]) == (4, "cut", gone), (later, first)
 
 
 # --- tests/long_drops_game.py survey (the judge of the traces of every recorded route) ---

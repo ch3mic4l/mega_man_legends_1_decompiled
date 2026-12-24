@@ -407,7 +407,7 @@ def case_area(row):
     with the option on as with it off, and drops sprayed in the new area live their full time. The option comes on just before the
     spray, so the walk to the door is the recorded one."""
     presses = prefix(3900) if "the door not reached" in PLANT else None
-    tries, last = [(3900, 0), (3960, 0), (3840, 0), (3900, -200), (3900, 300), (3780, 0), (4000, 0)], None
+    tries, last = [(3900, 300), (3900, -200), (3900, 0), (3960, 0), (3840, 0), (3780, 0), (4000, 0)], None     # beside the walk first: drops in its way are taken
     for at, dx in tries:
         said, last = {}, (at, dx)
         for mode, factor in (("off", 1), ("on", 2)):
@@ -420,7 +420,7 @@ def case_area(row):
             problems = wrong_lives(new, factor)
             if not changed or changed[0] > 4400:
                 problems.append(f"the area did not change by pass 4400 (area {fact(lines[max(lines)], 'area')} at the end)")
-            elif not cut or any(not at < d["gone"] <= changed[0] + 30 for d in cut) or any(d["end"] == "open" for d in old):
+            elif not cut or any(abs(d["gone"] - changed[0]) > 60 or d["gone"] >= d["rest"] + WAIT + 30 for d in cut) or any(d["end"] == "open" for d in old):
                 problems.append(f"{len(cut)} lying drops went with the area (passes {sorted({d['gone'] for d in cut})}, area 2 from pass {changed[0]}); ends {sorted({d['end'] for d in old})}")
             if not any(d["end"] == "timeout" for d in new):
                 problems.append(f"no drop of the new area ran out its time: {len(new)} drops, ends {sorted({d['end'] for d in new})}")
@@ -505,7 +505,7 @@ def case_player(stand, row):
     """Who started the program: a player's start (--play; --headless keeps it without a window) with no option given and a fresh settings
     folder has the long time, the same start with the option switched off has the original's. (A developer run with no option given is
     every `off` run of the other cases.)"""
-    home = SCRATCH / "player-home"
+    home = (SCRATCH / "player-home").resolve()     # the player paths must be absolute (src/pc/game/user_paths.c)
     for name, args, factor in (("no option given", (), 2), ("the option switched off", ("--option", "game.long_drops=off"), 1)):
         shutil.rmtree(home, ignore_errors=True)
         env = {**os.environ, "HOME": str(home / "home"), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"),
