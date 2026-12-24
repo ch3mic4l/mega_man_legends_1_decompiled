@@ -31,7 +31,7 @@ def warning_count(log):
 ACCEPTED_RED = ("claimslint", "branchclash", "mergeloss")
 RULING_FORM = 'Gate ruling: MJS JOB step STEP: orchestrator YYYY-MM-DD HH:MM, "the words of the ruling"'
 RULING_LINE = re.compile(r"^\s*(?:[-*]\s+)?Gate ruling:(.*)$")
-RULING_BODY = re.compile(r' MJS (\d{6}-\d{6}-[0-9a-f]{6}) step (\S+): (?:orchestrator|user) 20\d\d-\d\d-\d\d \d\d:[\dx]{2}, '
+RULING_BODY = re.compile(r' MJS (\d{6}-\d{6}-[0-9a-f]{6}) step ([^:"]+): (?:orchestrator|user) 20\d\d-\d\d-\d\d \d\d:[\dx]{2}, '
                          r'"([^"]*)"\s*')
 RULING_WORDS = 20            # a quotation shorter than this many characters quotes nothing
 

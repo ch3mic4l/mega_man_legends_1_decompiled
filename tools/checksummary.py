@@ -846,7 +846,8 @@ GATE_LINE_RE = re.compile(r"^gate: (?:plan |>>> |\d+/\d+ passed)|" + gateresult.
 def gate_red_steps(job, log, rev, header=None):
     """m7-gatesteps20a: (red steps, None) when finished MJS JOB with LOG is a one-job tip or final gate that tools/mjs/gate.py
     started for exactly REV and that is red only by steps of gateresult.ACCEPTED_RED; else (None, why). All of this holds then:
-    - the job's own command is `ENTRY REV bash -c BODY` with BODY gate.py's script() of the checks BODY itself lists, under
+    - the job's own command is `ENTRY REV bash -c BODY` with BODY gate.py's script() of the checks BODY itself lists (a step
+      named make check, make pc-check, make hygiene or make mergetests-range runs gate.py's command of that name), under
       the plan line of that very plan (kind tip or final, rev REV, half `single`; the plan id rebuilt with gateplan.plan_id
       from the command, not read from the log); HEADER (the plan file's line), when given, is that same line;
     - MJS ended the job `failed` with exit 1 (the script's own status when a step failed; a timeout, a kill or a lost job is
@@ -893,6 +894,15 @@ def gate_red_steps(job, log, rev, header=None):
     names = [n for n, _c in checks]
     if len(set(names)) != len(names):
         return None, f"MJS job {jid}'s command names a check twice"
+    # the steps whose pass a red gate is cited for run gate.py's own command, word for word (as gate.home_commit_gate asks of
+    # `make check`): a hand-made job whose `make check` step runs something else proves nothing; no step moves the tree
+    own = {"make check": re.escape(gate.MAKE_CHECK), "make pc-check": re.escape("make pc-check 2>&1 | tail -n 30"),
+           "make hygiene": re.escape("make hygiene 2>&1 | tail -n 30"),
+           "make mergetests-range": r"MERGETESTS_CAP=\d+ make mergetests-range BASE=[0-9a-f]{40} " + re.escape(gate.MERGETESTS_KEEP)}
+    other = [n for n, c in checks if n in own and not re.fullmatch(own[n], c)]
+    if other or any(gate.MOVES_RE.search(n + "\n" + c) for n, c in checks):
+        return None, (f"MJS job {jid}'s command is not gate.py's: " + (f"its step(s) {', '.join(other)} do not run gate.py's "
+                      "command of that name" if other else "a step moves the tree (git checkout/switch/reset/worktree)"))
     body = "\n".join(lines[1:])
     form = next((legacy for legacy in (False, True) if body == gate.script(checks, legacy=legacy)), None)
     if form is None:

@@ -43,9 +43,21 @@ def results_of(red=(), warn=(), steps=STEPS):
     return [(n, "FAIL" if n in red else "WARN" if n in warn else "PASS") for n in steps]
 
 
-def gate_job(rev, results, kind="tip", task=TASK, legacy=False, jid=JID, state="failed", exit=1, half="single"):
-    """(job record, log, plan line) of a one-job gate as gate.py submits it and its script prints it."""
-    checks = [(n, f"echo {i}") for i, (n, _w) in enumerate(results)]
+# the commands gate.py gives the steps a red gate is cited for, written out here (test_the_written_commands_are_gate_pys
+# compares them with gate.steps)
+KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
+        '| head -n 1200 || true; { grep -v -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" || true; } | tail -n 30; '
+        'exit $rc')
+OWN = {"make check": ('f="${TMPDIR:-/tmp}/gate-make-check.log"; make check >"$f" 2>&1; rc=$?; grep -E "^make check: all [0-9]+ files" '
+                      '"$f"; tail -n 30 "$f" | grep -v -E "^make check: all [0-9]+ files"; exit $rc'),
+       "make pc-check": "make pc-check 2>&1 | tail -n 30", "make hygiene": "make hygiene 2>&1 | tail -n 30",
+       "make mergetests-range": f"MERGETESTS_CAP=2700 make mergetests-range BASE={'b' * 40} {KEEP}"}
+
+
+def gate_job(rev, results, kind="tip", task=TASK, legacy=False, jid=JID, state="failed", exit=1, half="single", cmds=None):
+    """(job record, log, plan line) of a one-job gate as gate.py submits it and its script prints it. CMDS: {step: another
+    command} for a hand-made job (its plan id is then the id of that command, as a forger would compute it)."""
+    checks = [(n, {**OWN, **(cmds or {})}.get(n, f"echo {i}")) for i, (n, _w) in enumerate(results)]
     body = gate.script(checks, legacy=legacy)
     head = gateplan.header(gateplan.plan_id(task, kind, rev, [(half, body)]), task, kind, rev, half)
     argv = ["./game/entry.sh", rev, "bash", "-c", "set -o pipefail\n" + gate.script(checks, head, legacy=legacy)]
@@ -137,7 +149,7 @@ def test_a_job_not_started_by_gate_py_is_refused():
         "an extra word": {**job, "argv": [*job["argv"], "x"]},
         "a run() that always prints PASS": mutate_cmd(job, lambda b: b.replace('echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1))',
                                                                                'echo "gate: $1: PASS"')),
-        "a check skipped with `|| true`": mutate_cmd(job, lambda b: b.replace("'echo 0'", "'echo 0 || true'")),
+        "a check skipped with `|| true`": mutate_cmd(job, lambda b: b.replace("'echo 5'", "'echo 5 || true'")),
         "an extra command line": mutate_cmd(job, lambda b: b.replace("\nrun ", "\ntrue\nrun ", 1)),
         "another plan id": mutate_cmd(job, lambda b: b.replace(plan, "0" * 12)),
         "no plan line": mutate_cmd(job, lambda b: "\n".join(x for x in b.split("\n") if not x.startswith("echo 'gate: plan"))),
@@ -148,9 +160,45 @@ def test_a_job_not_started_by_gate_py_is_refused():
         got, why = judge(j, log2)
         assert got is None and why, name
     # the plan id is rebuilt from the command: one changed check command makes another plan
-    j = mutate_cmd(job, lambda b: b.replace("'echo 0'", "'echo 9'"))
+    j = mutate_cmd(job, lambda b: b.replace("'echo 5'", "'echo 9'"))
     assert "not the id of its own command" in judge(j, log)[1]
     assert "not the plan's" in judge(job, log, header=head.replace(plan, "0" * 12))[1]
+
+
+HAND_MADE = {
+    "make check runs `true`": {"make check": "true"},
+    "make check without its status": {"make check": OWN["make check"].replace("exit $rc", "exit 0")},
+    "make check || true": {"make check": OWN["make check"] + " || true"},
+    "make pc-check of another target": {"make pc-check": "make pc-check-help 2>&1 | tail -n 30"},
+    "make hygiene without pipefail's pipe": {"make hygiene": "make hygiene 2>&1 | tail -n 30; true"},
+    "mergetests-range of a named base": {"make mergetests-range": OWN["make mergetests-range"].replace("b" * 40, "mml1-2.0")},
+    "mergetests-range of no base": {"make mergetests-range": f"MERGETESTS_CAP=2700 make mergetests-range {KEEP}"},
+    "mergetests-range with the status dropped": {"make mergetests-range": OWN["make mergetests-range"].replace("exit $rc", "true")},
+    "a step that moves the tree": {"pytest": "git checkout HEAD~1 && echo 5"},
+    "a reset in an accepted step": {"claimslint": "git -C . reset --hard HEAD~1; echo 2"},
+}
+
+
+@pytest.mark.parametrize("name", HAND_MADE)
+def test_a_hand_made_gate_whose_cited_step_runs_something_else_is_refused(name):
+    """The forger's best case: gate.py's script, a plan id rebuilt for the changed command, a whole log, failed/1."""
+    job, log, head = gate_job(REV, results_of(("branchclash",)), cmds=HAND_MADE[name])
+    got, why = judge(job, log, header=head)
+    assert got is None and "is not gate.py's" in why, (name, got, why)
+    # the control: the same job with gate.py's commands counts
+    job, log, head = gate_job(REV, results_of(("branchclash",)))
+    assert judge(job, log, header=head) == (["branchclash"], None)
+
+
+def test_the_written_commands_are_gate_pys(monkeypatch):
+    """OWN above is written out, not read from gate.py: gate.steps must still give exactly these (a drift fails here)."""
+    monkeypatch.setattr(gate, "has_mergeloss", lambda rev: True)
+    monkeypatch.setattr(gate, "has_guard", lambda rev: False)
+    for kind in ("tip", "final"):
+        got = dict(gate.steps(kind, TASK, "b" * 40, REV, ["tests/test_x.py", "src/a.c"], [("mml1-2.0", "c" * 40)], []))
+        assert {n: got[n] for n in OWN} == OWN, kind
+        job, log, _h = gate_job(REV, [(n, "FAIL" if n == "branchclash" else "PASS") for n in got], kind=kind, cmds=got)
+        assert judge(job, log) == (["branchclash"], None), kind
 
 
 @pytest.mark.parametrize("kind,half", [("commit", "single"), ("tip", "home"), ("tip", "code"), ("final", "suite")])
