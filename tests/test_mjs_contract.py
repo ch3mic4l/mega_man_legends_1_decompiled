@@ -591,16 +591,11 @@ def test_two_trials_at_once_share_one_stored_build(tmp_path, monkeypatch):
         key = options[options.index("--key") + 1]
         job = keys.setdefault(key, "J1")
         made = tmp_path / "jobs" / job / "work/built" / command[-2]
-        both.wait()                       # neither has published when the other asks
-        if both.n_waiting == 0 and not made.exists():
-            try:
-                made.mkdir(parents=True)
-            except FileExistsError:
-                pass
-        (made / built_entry.PACK).write_bytes(b"pack")
-        text = json.dumps(dict(fields=json.loads(command[-1]), size=4, sha256=built_entry.sha256(made / built_entry.PACK), job=job, seconds=1))
-        (made / f"m{threading.get_ident()}").write_text(text)
-        os.replace(made / f"m{threading.get_ident()}", made / "manifest.json")
+        if both.wait() == 0:              # neither has published when the other asks; one job writes the files
+            made.mkdir(parents=True)
+            (made / built_entry.PACK).write_bytes(b"pack")
+            (made / "manifest.json").write_text(json.dumps(dict(
+                fields=json.loads(command[-1]), size=4, sha256=built_entry.sha256(made / built_entry.PACK), job=job, seconds=1)))
         both.wait()
         return job
     monkeypatch.setattr(built.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0))

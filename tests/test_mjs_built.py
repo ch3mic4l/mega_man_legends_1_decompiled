@@ -58,8 +58,8 @@ def world(tmp_path):
         def what(self, **change):
             return {**dict(format=built_entry.FORMAT, kind='ps1', rev=self.rev, recipe=['make']), **change}
 
-        def job(self, *args, tree=None, setup=None, work=None):
-            """(exit, output, checkout before the move) of `built_entry.py ARGS` in a fresh checkout."""
+        def job(self, *args, tree=None, setup=None, work=None, patch=''):
+            """(exit, output, job folder) of `built_entry.py ARGS` in a fresh checkout; PATCH runs before it, in its process."""
             self.count += 1
             work = work or tmp_path / f'work{self.count}'
             work.mkdir(exist_ok=True)
@@ -78,7 +78,7 @@ def world(tmp_path):
             if not tree:
                 shutil.rmtree(self.tree, ignore_errors=True)
             code = ('import sys, pathlib; sys.path.insert(0, sys.argv[1]); import built_entry as b; b.NEED_KB = 0; '
-                    'b.TREE = pathlib.Path(sys.argv[2]); sys.exit(b.main(sys.argv[3:]))')
+                    'b.TREE = pathlib.Path(sys.argv[2]); ' + patch + 'sys.exit(b.main(sys.argv[3:]))')
             done = subprocess.run([sys.executable, '-c', code, str(ROOT / 'tools/mjs'), str(self.tree), *args], cwd=repo, text=True,
                                   env={**GIT, 'GAME_WORK': str(work), 'TMPDIR': str(tmp), 'MJS_JOB_ID': 'J1'},
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -175,6 +175,9 @@ exec /usr/bin/cp "$@"
 """
 
 
+OTHER_DISK = 'import errno; b.Path.rename = lambda *a: (_ for _ in ()).throw(OSError(errno.EXDEV, "Invalid cross-device link")); '
+
+
 @pytest.mark.parametrize('fails', ['', '1'])
 def test_a_checkout_on_another_disk_is_copied_without_its_access_list(world, tmp_path, monkeypatch, fails):
     """Trial 261223-204229-377634: the entry's folder lay on the share, `cp -a` could not keep its access list and failed."""
@@ -184,16 +187,18 @@ def test_a_checkout_on_another_disk_is_copied_without_its_access_list(world, tmp
     (tmp_path / 'path/cp').chmod(0o755)
     monkeypatch.setitem(GIT, 'PATH', f'{tmp_path}/path:{os.environ["PATH"]}')
     monkeypatch.setitem(GIT, 'CP_FAILS', fails)
-    tree = Path('/dev/shm') / f'mml-built-test-{os.getpid()}'
-    assert os.stat('/dev/shm').st_dev != os.stat(tmp_path).st_dev, 'the test needs two file systems'
-    try:
-        code, out, _ = world.use(made, name, 'bash', '-c', 'cat extract/disc; ' + SHOW[2], tree=tree)
-    finally:
-        shutil.rmtree(tree, ignore_errors=True)
+    code, out, _ = world.use(made, name, 'bash', '-c', 'cat extract/disc; ' + SHOW[2], patch=OTHER_DISK)
     if fails:
         assert code == 1 and 'MJS GAP: built: cannot copy' in out and 'ran:' not in out
     else:
         assert code == 0 and 'data' in out and 'built: using' in out and 'ran: \n' in out
+
+
+def test_a_disk_that_runs_no_programs_ends_the_job(world):
+    """Tests 261223-222638-a2be88: on a noexec disk PATH skips the watching `ninja`, and the real one trusts the file times."""
+    _, _, made, name = world.pack()
+    code, out, _ = world.use(made, name, *SHOW, patch='b.Path.chmod = lambda *a: None; ')
+    assert code == 1 and 'MJS GAP: built: no program can run in' in out and 'ran:' not in out
 
 
 def test_the_job_ends_with_the_exit_of_its_command(world):

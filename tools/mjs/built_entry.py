@@ -164,6 +164,8 @@ def watch_sources(tree, rev):
     (tree / 'path/ninja').write_text(NINJA.format(generated=GENERATED, repo=tree / 'repo', tree=tree, rev=rev, ninja=ninja,
                                                 sources='|'.join(d + '*' for d in SOURCES)))
     (tree / 'path/ninja').chmod(0o755)
+    if not os.access(tree / 'path/ninja', os.X_OK):      # a noexec disk: PATH would skip it and find the real ninja
+        raise SystemExit(f'MJS GAP: built: no program can run in {tree}; nothing run')
     (tree / 'unpacked').touch()
     os.environ['PATH'] = f'{tree}/path:{os.environ["PATH"]}'
 
