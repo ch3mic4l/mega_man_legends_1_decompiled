@@ -312,12 +312,13 @@ def unseen(name, scene, runs, lens=False):
     """Rows (what, '' or the difference) for one scene; runs[renderer][arm] = (output, trace), arms skip, drawn (all of it drawn) and watched."""
     out = []
     for renderer, arms in runs.items():
-        bad = next((f'{arm}: {run}' for arm, (run, _) in arms.items() if isinstance(run, str) or 'INFO' not in run), None)
+        first = {arm: got for arm, got in arms.items() if arm != 'again'}       # `again` is judged below, where it is used
+        bad = next((f'{arm}: {run}' for arm, (run, _) in first.items() if isinstance(run, str) or 'INFO' not in run), None)
         if bad is None:
-            bad = next((f'{arm}: the renderer was mode {run["INFO"]["mode"]}' for arm, (run, _) in arms.items()
+            bad = next((f'{arm}: the renderer was mode {run["INFO"]["mode"]}' for arm, (run, _) in first.items()
                         if run['INFO']['mode'] != MODES[renderer]), None)
         if bad is None and lens:
-            bad = next((f'{arm}: the lens was never drawn' for arm, (run, _) in arms.items() if run['INFO']['lens'] == '0'), None)
+            bad = next((f'{arm}: the lens was never drawn' for arm, (run, _) in first.items() if run['INFO']['lens'] == '0'), None)
         if bad is not None:
             return [*out, (f'{renderer}: the runs', bad)]
         (skip, rows), (_, drawn), (watched, seen) = arms['skip'], arms['drawn'], arms['watched']
@@ -331,8 +332,9 @@ def unseen(name, scene, runs, lens=False):
         note = ''
         if why and 'again' in arms:     # the scene watched once more, a little longer: the same buffer as the skip, and all the rest as strict
             again, seen = arms['again']
-            if isinstance(again, str) or 'INFO' not in again or not same_buffer(again, skip) or judge(again, skip)[0] != 'PASS':
-                why += f'; watched again for the same display buffer: {again if isinstance(again, str) else "it did not end in it, or in another state"}'
+            if isinstance(again, str) or 'INFO' not in again or not same_buffer(again, skip) or judge(again, skip)[0] != 'PASS' \
+                    or again['INFO']['mode'] != MODES[renderer] or (lens and again['INFO']['lens'] == '0'):
+                why += f'; watched again for the same display buffer: {again if isinstance(again, str) else "not in it, or not the same run"}'
             else:
                 watched, note = again, f' (watched again to end in the same display buffer; in the other one {why})'
                 tail, why = same_pictures(after_settling(again, seen or []), after_settling(skip, rows or []))

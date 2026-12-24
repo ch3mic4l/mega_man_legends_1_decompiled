@@ -466,7 +466,7 @@ def test_a_picture_torn_in_the_other_buffer_needs_an_equal_run_in_the_same_one()
     what, why = told(again=(run("0"), rows()))
     assert why == "" and "in the other one the window differs first in pass 105" in what
     for arms in {}, {"again": (run("1"), rows())}, {"again": (run("0"), torn)}, {"again": (run("0", zenny="2"), rows())}, {"again": ("exit 5", None)}, {"again": (info(), rows())}, \
-            {"again": (run("0"), None)}, {"watched": (run("0"), torn)}:
+            {"again": (run("0"), None)}, {"again": (run("0", mode="1"), rows())}, {"watched": (run("0"), torn)}:
         assert told(**arms)[1] != "", arms
 
 
