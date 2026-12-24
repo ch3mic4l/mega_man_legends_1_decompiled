@@ -468,7 +468,7 @@ The second search with that kind names 72 runs of the 84; the earliest is `seg_l
 inside the area comes at pass 6173, so `cardon-line` runs to pass 6300: of its 11,084 line commands 1,072 are held, with
 16,558 pixels touched and none differing. The lines of both scenes are semi-transparent Gouraud lines (52h) under mode 1.
 
-**Finding in the drawing (not fixed here: `src/pc/gpu/vk/gpu_vk.c` is m7-vkscale20afix1's).** The Cardon scene ends
+**Finding in the drawing (m7-shadowscope20a; repaired by m7-shadowscope20afix1, below).** The Cardon scene ended
 `outside the tolerance: 24h, 2Ch`: 7 far pixels of textured triangles and 19 of textured quads in 6,101 compared frames.
 The first of each (frame 4895, a 24h triangle; frame 4899, a 2Ch quad) is a ground polygon with a vertex at y = 1023:
 with the drawing offset 256 the sum passes 1023 and wraps to 11 signed bits (R14: `src/pc/gpu/gpu_soft.c:385`,
@@ -478,7 +478,37 @@ renderers. One pixel of 45 differing (the triangle) and one of 153 (the quad) is
 renderer covers and the other leaves as background (the original leaves it in the first, Vulkan in the second). The judge
 already takes the wrapped vertices (`gpu_select.c`, `tex_rates`), and the texture's rate along the edge is small (u
 constant, v over 32 texels), so it is no steep polygon: the two renderers disagree about the edge of a wrapped polygon
-this tall by one pixel. The scene is kept as it is and fails until the drawing is put right.
+this tall by one pixel. 
+
+**The repair (m7-shadowscope20afix1).** The rule that differed is not in the wrap, the size check or the edge rule: both
+renderers wrap the sum, check the size on the fields as they arrive, and cover a pixel inside or on a top or left edge.
+It is where the triangle is cut. The software GPU walks the polygon's own edges through its integer vertices and keeps
+the pixels of the drawing area. The Vulkan GPU's viewport was VRAM (1024 by 512 times the scale), and a triangle with a
+vertex outside the viewport may be clipped by the driver before it is rasterised (how far outside it must lie is the
+driver's choice); a clipped edge runs through a new vertex that is no
+integer position, and a pixel along it is lost or gained. A vertex sum that wraps to y = -769 lies outside twice VRAM's
+height. Now the viewport holds every position a vertex can have (`gpu_vk.c`, `objects_make`: a square of 4096 PS1
+coordinates from -2048, every sum with and without the wrap; 2048 from -1024, every wrapped sum, where the device does
+not take the first at this scale; VRAM's width as before where it takes neither), `prim.vert` maps positions into it,
+and the scissor keeps the pixels to the drawing area as before. Nothing else in the drawing changed.
+The direct test is `pc_vkprim --wrapped` in `make pc-vk-test` (`tests/vk_prim.c`): the two game polygons' vertices (a
+triangle and a quad with a vertex at y = 1023 under the offset 256) in both windings, the same with the vertex at 767
+(the sum 1023, the last that does not wrap) and 768 (the first that does), the same on the x axis, flat white on black
+so that every pixel is exact; a hunt of 200 random triangles and quads a scale and offset rule; and the two game
+commands word for word with a texture, through the harness's judge. Three sides must agree on every pixel: the software
+GPU, the Vulkan GPU's native VRAM, and an oracle written in the test from the rule alone; at scale N the large picture
+is judged by the scale's own rule, the same edge rule on the vertices times N. The hunt counts the polygons that have a
+vertex outside twice VRAM's size and a pixel in the drawing area, and fails with fewer than 20 of them. Limits: at a scale where
+the device takes only the 2048 square (scale 8 on a device whose largest viewport is 16,384), a sum outside -1024..1023,
+which only "Fix flicker" on can make, may still be clipped by the driver; the game's options offer scales up to 4.
+The scene `cardon-ground` (`config/pc_shadow_scenes.yaml`) is `cardon-line` cut at pass 5200 (the shadow run's frame 5001; a cut at pass 5000 ends at frame 4801, before the frames 4895 and 4899): the passes with these
+polygons, for both states of "Fix flicker".
+
+**A feature is judged only by its own pixels (m7-shadowscope20afix1, review finding 2).** `call_span` books a command's
+features (dithering, the semi-transparency mode, the mask bits, a texture window) as judged only when the command's own
+span has a pixel inside the drawing area, the rule of `held`: a dithered line parked outside the area behind a visible
+rectangle is seen and not judged, and a scene that requires `dither-line` then fails; the same line inside the area is
+judged (`make pc-vk-select-test`, the case of the rectangle and the line).
 
 **One wrong pixel is never called equal** (the twin test of the verdict: `make pc-vk-select-test`, case `hunt` of
 `tests/pc_gpuselect.c`). 240 random calls of one to three commands of nine kinds (flat, Gouraud, textured and
