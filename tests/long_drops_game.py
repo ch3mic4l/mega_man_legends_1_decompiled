@@ -10,6 +10,7 @@ brief's and the original's, none is read from the feature's code. No card, RAM o
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import hashlib
+import os
 import random
 import re
 import shutil
@@ -314,13 +315,13 @@ def kept_through_full(path):
             before, second = {}, set()      # passes without a line: no drop lay in the pool, so none was kept through them
         same = {slot for slot, (kind, size, state, timer, shown) in now.items()
                 if slot in before and before[slot][:2] == (kind, size) and not (state < 2 <= before[slot][2])}
-        second &= same
-        second |= {slot for slot in same if now[slot][2] == 2 and before[slot][2] == 2 and now[slot][3] > before[slot][3]}
+        second &= same      # the drops that were in their second wait before this pass (one whose first wait ends in it is not past its time)
         if fails > fails_before:
             lost += 1
             kept = sorted(slot for slot in second if now[slot][2] in (2, 3) and (before[slot][2] == 3 or before[slot][3] <= WAIT - BLINK[0]))
             if kept:
                 problems.append(f"{path}: pass {number - 1}: {fails - fails_before} takes got nothing while the drops of slots {kept} were past their original time")
+        second |= {slot for slot in same if now[slot][2] == 2 and before[slot][2] == 2 and now[slot][3] > before[slot][3]}
         before, fails_before, last = now, fails, number
     return problems, lost
 
@@ -388,7 +389,9 @@ def case_save(row, stand=3451):
         gone_inside = [d for d in lying if "gone" in d and state_of.get(d["gone"] - 1, 3) != 3]
         modes = sorted(set(re.findall(r"mode ([0-9.]+)", (folder / "trace").read_text())))
         out = (folder / "out.txt").read_text()
-        problems = wrong_lives(got, factor)
+        problems = wrong_lives(got, 1, on_from=stand if mode == "on" else None)
+        if len([d for d in lying if d["end"] == "timeout" and d["wait"] == WAIT * factor]) < 3:
+            problems.append(f"fewer than 3 of the {len(lying)} drops that lay when START opened lay {WAIT * factor} passes")
         if not lying or gone_inside or held < 3000 or min(d["still"] for d in lying) < held - 5 or not any(d["end"] == "timeout" for d in lying):
             problems.append(f"{len(lying)} drops lay when START opened, {len(gone_inside)} went while the menu was open ({held} passes), still "
                             f"{sorted({d['still'] for d in lying})[:4]}, ends {sorted({d['end'] for d in lying})}")
@@ -404,14 +407,15 @@ def case_area(row):
     with the option on as with it off, and drops sprayed in the new area live their full time. The option comes on just before the
     spray, so the walk to the door is the recorded one."""
     presses = prefix(3900) if "the door not reached" in PLANT else None
-    for at in (3900, 3960, 3840, 4000):
-        said = {}
+    tries, last = [(3900, 0), (3960, 0), (3840, 0), (3900, -200), (3900, 300), (3780, 0), (4000, 0)], None
+    for at, dx in tries:
+        said, last = {}, (at, dx)
         for mode, factor in (("off", 1), ("on", 2)):
-            folder = play(f"area-{mode}", 4420 + 420 + 220 * (factor - 1), "--drop-spray", f"{at}:{spec(row)}:300", "--drop-spray", f"4420:{spec(row)}:300",
+            folder = play(f"area-{mode}", 4420 + 420 + 220 * (factor - 1), "--drop-spray", f"{at}:{spec(row)}:{dx}", "--drop-spray", f"4420:{spec(row)}:300",
                           *(("--drop-switch", f"{at - 10}:on") if mode == "on" else ()), presses=presses)
             got, lines = drops(folder)[0], states(folder)
             changed = [n for n in sorted(lines) if n > at and fact(lines[n], "area") == 2]
-            old, new = [d for d in got if d["from"] < at + 5], [d for d in got if d["from"] >= 4420]
+            old, new = [d for d in got if at <= d["from"] < at + 5], [d for d in got if d["from"] >= 4420]
             cut = [d for d in old if d["end"] == "cut" and d["rest"] is not None]
             problems = wrong_lives(new, factor)
             if not changed or changed[0] > 4400:
@@ -420,12 +424,14 @@ def case_area(row):
                 problems.append(f"{len(cut)} lying drops went with the area (passes {sorted({d['gone'] for d in cut})}, area 2 from pass {changed[0]}); ends {sorted({d['end'] for d in old})}")
             if not any(d["end"] == "timeout" for d in new):
                 problems.append(f"no drop of the new area ran out its time: {len(new)} drops, ends {sorted({d['end'] for d in new})}")
-            said[mode] = (problems, f"sprayed at {at}: {len(cut)} lying drops of {len(old)} went with the area in passes {sorted({d['gone'] for d in cut})} (area 2 from pass "
+            said[mode] = (problems, f"sprayed at {at}, {dx} beside the player: {len(cut)} lying drops of {len(old)} went with the area in passes {sorted({d['gone'] for d in cut})} (area 2 from pass "
                           f"{changed[:1]}); {sum(d['end'] == 'timeout' for d in new)} drops of the new area lay {WAIT * factor} and blinked {factor} x their countdown")
             if mode == "off" and problems:
+                print(f"area change: the try at pass {at}, {dx} beside the player does not serve: {problems[0][:200]} [{said[mode][1][:200]}; came to rest: "
+                      f"{sum(d['rest'] is not None for d in old)} of {len(old)}, ends {sorted({d['end'] for d in old})}]", flush=True)
                 break
-        if "on" in said or at == 4000:
-            break       # the first spray pass at which the unchanged game still walks through the door judges both
+        if "on" in said or (at, dx) == tries[-1]:
+            break       # the first try at which the unchanged game walks through the door with drops lying judges both
     for mode, (problems, text) in said.items():
         verdict(f"an area change while drops lie, {mode}", problems, text)
     if "on" not in said:
@@ -479,6 +485,42 @@ def case_switch(stand, row):
         verdict(f"switched {name}", problems, f"{len(timed)} drops ran out their time: lay {sorted({d['wait'] for d in timed})}, blinked "
                 f"{sorted({d['blink'] // d['first_blink'] for d in timed if d['first_blink']})} x their countdown; switches {closing['switches']}; "
                 f"original waits ended at passes {sorted({d['wait150'] for d in timed})}")
+
+
+def case_again(stand, row):
+    """A slot used again: a second spray after every drop of the first has gone. The drops of both sprays live the long time, and at least
+    three slots held a drop that ran out its time twice (what a slot remembers of its drop is set back when the next one comes to rest)."""
+    folder = sprayed("again", stand, [f"{stand + 20}:{spec(row)}:300", f"{stand + 480}:{spec(row)}:300"], 480 + 460, *ON)
+    got = drops(folder)[0]
+    timed = [d for d in got if d["end"] == "timeout"]
+    twice = sorted(slot for slot in {d["slot"] for d in timed} if sum(d["slot"] == slot for d in timed) >= 2)
+    problems = wrong_lives(got, 2)
+    if len(twice) < 3:
+        problems.append(f"only the slots {twice} held two drops that ran out their time ({len(timed)} such drops, first passes {sorted({d['from'] for d in got})})")
+    verdict("a slot used again", problems, f"{len(timed)} drops ran out their time, lay {sorted({d['wait'] for d in timed})} and blinked "
+            f"{sorted({d['blink'] // d['first_blink'] for d in timed if d['first_blink']})} x their countdown; the slots {twice} held two of them")
+
+
+def case_player(stand, row):
+    """Who started the program: a player's start (--play; --headless keeps it without a window) with no option given and a fresh settings
+    folder has the long time, the same start with the option switched off has the original's. (A developer run with no option given is
+    every `off` run of the other cases.)"""
+    home = SCRATCH / "player-home"
+    for name, args, factor in (("no option given", (), 2), ("the option switched off", ("--option", "game.long_drops=off"), 1)):
+        shutil.rmtree(home, ignore_errors=True)
+        env = {**os.environ, "HOME": str(home / "home"), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"),
+               "SDL_VIDEO_DRIVER": "dummy", "SDL_AUDIO_DRIVER": "dummy"}
+        folder = sprayed("player", stand, [f"{stand + 20}:{spec(row)}:300"], 660, "--play", "--headless", *args, env=env, check=False)
+        if not (folder / "trace").is_file() or "end passes" not in (folder / "trace").read_text():
+            verdict(f"a player's start, {name}", [f"the run left no whole trace: {(folder / 'out.txt').read_text()[-500:]!r}"], "")
+            continue
+        got = drops(folder)[0]
+        timed = [d for d in got if d["end"] == "timeout"]
+        problems = wrong_lives(got, factor)
+        if len(timed) < 3:
+            problems.append(f"{len(timed)} drops ran out their time (ends {sorted({d['end'] for d in got})}; state line at {stand + 20}: {states(folder).get(stand + 20, '')[:160]})")
+        verdict(f"a player's start, {name}", problems, f"{len(timed)} drops ran out their time: lay {sorted({d['wait'] for d in timed})}, blinked "
+                f"{sorted({d['blink'] // d['first_blink'] for d in timed if d['first_blink']})} x their countdown")
 
 
 def survey():
@@ -544,15 +586,17 @@ def survey():
 
 
 # Planted faults: the feature's text changed (a rebuilt program), or a case's own input broken; the named cases must then fail.
-FEATURE = Path("src/pc/features/long_drops.c")
+FEATURE, TABLE_FILE = Path("src/pc/features/long_drops.c"), Path("src/pc/features/options/option_table.c")
 MUTANTS = [
+    ("a player's start leaves the option off", "        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},",
+     "        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 0, .built = 1},", ["a player's start, no option given"], TABLE_FILE),
     ("blink not doubled", "    if (drops_on() && rec[TIMER] <= BLINK_MOST) rec[TIMER] *= 2;", "    ;",
      ["kinds", "on and off on the recorded route", "START open", "save screen", "area change", "text box", "switched"]),
     ("the option leaking into a developer run", "    return pc_option(PC_OPT_LONG_DROPS);", "    return 1;", ["off = BASE", "kinds"]),
     ("the byte overflowing (the start value doubled)", "    rec[TIMER] = REST + 1;", "    rec[TIMER] = (u8)(2 * REST + 1);", ["kinds"]),
     ("no drop gives way", "    if (best < 0) return NULL;", "    return NULL;", ["full pool"]),
     ("a drop gives way before its original time is over", "rec[STATE] == WAITING && phase[slot] == SECOND && rec[TIMER] <= REST - BLINK_LEAST", "rec[STATE] == WAITING", ["full pool"]),
-    ("a slot's phase kept from the drop before", "    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;", "    (void)rec;", ["full pool"]),
+    ("a slot's phase kept from the drop before", "    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;", "    (void)rec;", ["a slot used again"]),
     ("the first wait already differs", "    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;",
      "    if (in_pool(rec)) phase[slot_of(rec)] = FIRST;\n    if (drops_on()) rec[TIMER]--;", ["twin", "kinds"]),
 ]
@@ -564,7 +608,8 @@ def run_cases(tokens, stand):
     table = {"kinds": lambda: case_kinds(stand), "off = BASE": case_base, "on and off on the recorded route": case_base,
              "twin": lambda: case_twin(stand, ROW[0]), "full pool": lambda: case_pool(stand, ROW[0]), "START open": lambda: case_start(stand, ROW[0]),
              "save screen": lambda: case_save(ROW[0]), "area change": lambda: case_area(ROW[0]), "text box": lambda: case_text(ROW[0]),
-             "switched": lambda: case_switch(stand, ROW[0])}
+             "switched": lambda: case_switch(stand, ROW[0]), "a slot used again": lambda: case_again(stand, ROW[0]),
+             "a player's start": lambda: case_player(stand, ROW[0])}
     done = []
     for token in tokens:
         key = next(k for k in table if token.startswith(k))
@@ -575,7 +620,8 @@ def run_cases(tokens, stand):
 
 def plant(stand, rows):
     """Each planted fault must turn its named cases red. Returns the faults that stayed green."""
-    green, source, saved_failures = [], FEATURE.read_text(), list(failures)
+    green, saved_failures = [], list(failures)
+    sources = {path: path.read_text() for path in (FEATURE, TABLE_FILE)}
 
     def judge(name, tokens):
         failures.clear()
@@ -587,10 +633,12 @@ def plant(stand, rows):
             if not red:
                 green.append(f"{name} / {token}")
     try:
-        for name, old, new, tokens in MUTANTS:
-            if source.count(old) != 1:
-                raise SystemExit(f"long_drops_game: FAIL: the feature no longer has the text the fault {name!r} replaces")
-            FEATURE.write_text(source.replace(old, new))
+        for name, old, new, tokens, *where in MUTANTS:
+            path = where[0] if where else FEATURE
+            if sources[path].count(old) != 1:
+                raise SystemExit(f"long_drops_game: FAIL: {path} no longer has the text the fault {name!r} replaces")
+            for other, text in sources.items():
+                other.write_text(text.replace(old, new) if other == path else text)
             built = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], capture_output=True, text=True)
             if built.returncode != 0:
                 raise SystemExit(f"long_drops_game: FAIL: the mutant {name!r} does not build: {built.stdout[-800:]}")
@@ -603,7 +651,8 @@ def plant(stand, rows):
             judge(name, tokens)
             PLANT.clear()
     finally:
-        FEATURE.write_text(source)
+        for other, text in sources.items():
+            other.write_text(text)
         globals()["TIP"] = "build/tip_game"
         PLANT.clear()
         failures[:] = saved_failures
@@ -615,7 +664,7 @@ def check():
     stand = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else STAND
     case_kinds(stand)
     rows = list(ROW)
-    run_cases(["off = BASE", "twin", "full pool", "START open", "save screen", "area change", "text box", "switched"], stand)
+    run_cases(["off = BASE", "twin", "full pool", "START open", "save screen", "area change", "text box", "switched", "a slot used again", "a player's start"], stand)
     print(f"long_drops_game: cases: {'FAIL: ' + ', '.join(failures) if failures else 'PASS'}", flush=True)
     green = plant(stand, rows) if "--no-plant" not in sys.argv else []
     print(f"long_drops_game: planted faults: {'FAIL: stayed green: ' + ', '.join(green) if green else 'all red'}", flush=True)

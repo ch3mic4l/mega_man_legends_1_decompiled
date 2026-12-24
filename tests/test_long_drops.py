@@ -283,9 +283,13 @@ def test_survey_judges(tmp_path):
         "scene, a drop from before the switch": survey("scene", in_scene(long).replace("pass 300 vb", "switch 300 on\npass 300 vb"), short),
         # the pool full while the drop is still within its original time: nothing had to give way
         "on, full within the original time": survey("on", full_from(long, 150)),
+        # the pool full in the pass that ends the drop's first wait (the sample of pass 261 has its countdown at 1, that of 262 at 150
+        # again): its original time is not over (the real game's probe was refused for such a pass: MJS 261224-132802-943949)
+        "on, full in the pass that ends the first wait": survey("on", full_from(long, 262)),
     }
     assert "1 traces switched the option on at a scene; 1 drops with the long time lay while a scene ran: 366 of their passes counted down, 0 stood still" in good["scene"].stdout, good["scene"].stdout
     assert "takes that got nothing in 1 passes" in good["on, full within the original time"].stdout
+    assert "takes that got nothing in 1 passes" in good["on, full in the pass that ends the first wait"].stdout
     for name, got in good.items():
         if name == "scene, a drop from before the switch":
             # its drop lay 300, so with a switch after its first wait's end (pass 261) the survey must refuse it: the planted fault of the switch rule
