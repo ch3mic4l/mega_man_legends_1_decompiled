@@ -566,13 +566,15 @@ the switch (a far pixel not counted, a call that cannot be judged called fine, t
 each make the case fail with the first seed printed.
 
 **Situations beside the scenes (m7-shadowscope20afix1).** The scenes are picked by kind of drawing; a part of the game
-no scene or moment passes through has two files of the same form: `config/pc_shadow_situations.yaml` (`title-options-pause`:
+no scene or moment passes through has three files of the same form: `config/pc_shadow_situations.yaml` (`title-options-pause`:
 from power-on the title menu's Options screen, New Game, the soft reset, the pause screen and the return from it;
 `shop-start-menu`: the earned City Hall save, the Junk Shop's buy list and the START screen with two parts equipped) and
-`config/pc_shadow_situations_fight.yaml` (`lock-on-fight`: the first ruin's first two fights, locked on and firing). A file
-has one press script from power-on, hence the second file. They carry no `shadow_kinds:`; each is run with every frame
-compared in both states of "Fix flicker". The save screen has no file: the release routes' cards are written by
-`pc_game`'s card generator at a pass, and a search of their notes found no route that opens the screen.
+`config/pc_shadow_situations_fight.yaml` (`lock-on-fight`: the first ruin's first two fights, locked on and firing), and
+`config/pc_shadow_situations_screens.yaml` (`map-start-options`: the map and the options page of the START screen, the run
+of `config/pc_scale_play_screens.yaml`; `save-screen`: that file's card at the support car, Data's choice and the game's own
+save screen up to "Save complete"; `special-weapon`: sub-city 1's street, the special weapon fired until its first record
+is gone). A file has one press script from power-on, hence three files. They carry no `shadow_kinds:`; each is run with
+every frame compared in both states of "Fix flicker".
 
 **Limits.** `held=` means the command's box meets the drawing area, not that it changed a pixel. A call's differing
 pixels are charged to its first command's class. A read (C0h) is the original renderer's in shadow mode and is never
