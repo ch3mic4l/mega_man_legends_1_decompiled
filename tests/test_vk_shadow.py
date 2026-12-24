@@ -218,7 +218,7 @@ def test_each_scene_of_the_committed_file_can_be_run_alone():
     path = vs.ROOT / "config/pc_shadow_scenes.yaml"
     listed = vs.rf.load_moments(path)
     groups = {card or "power-on" for card, _ in vs.rf.card_groups(listed)}
-    assert len(listed) == 4 and groups == {"power-on", "cardon-arrival", "lake-shore", "forest-entrance"}
+    assert len(listed) == 5 and groups == {"power-on", "cardon-arrival", "lake-shore", "lake-gate", "forest-entrance"}
     for m in listed:
         own = m.get("card") or "power-on"
         kinds = vs.load_kinds(path, {own}, groups)

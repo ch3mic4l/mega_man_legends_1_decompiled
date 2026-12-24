@@ -1,6 +1,6 @@
 # The scenes of the real game the side-by-side check of the 2.0 renderer runs at every frame (m7-shadowscope20a;
 # docs/design-2.0/renderer-plan.md, "Scenes for the side-by-side check"). Read by tools/pc/vk_shadow.py:
-#     make pc-vk-shadow VK_SWDRIVER=1 VK_SHADOW_ARGS="--moments config/pc_shadow_scenes.yaml --every 1 --only button-text --only cardon-line --only lake-copy --only museum-dither"
+#     make pc-vk-shadow VK_SWDRIVER=1 VK_SHADOW_ARGS="--moments config/pc_shadow_scenes.yaml --every 1 --only button-text --only cardon-line --only lake-copy --only lake-line --only museum-dither"
 # The form is config/pc_frame_moments.yaml's (moments, press, cards) with `shadow_kinds:`; `make pc-frame` does not read this
 # file (no moment here was compared with the emulator).
 # How the scenes were picked: the class census (tools/pc/vk_classcensus.py) over the 373 entries of config/release_milestones.yaml
@@ -12,15 +12,20 @@
 #                   group, from power-on, also holds the three semi-transparency modes the game uses (boot-title: mode 2 from
 #                   pass 196, mode 1 from 247; long-play: mode 0 from 374). The Options screen holds button pictures too
 #                   (first-ruin, passes 4024 to 4184: `Turn L1/R1`); it was this scene's first form and is no talk.
-#   cardon-line     lines (card-earned-cardon-chapter4-survey: the first 52h command at pass 5087)
+#   cardon-line     lines on an earned save (card-earned-cardon-chapter4-survey: the first 52h command at pass 5087; those lie
+#                   outside the drawing area, where the game parks them: the first line with a segment inside it, the census's
+#                   kind line-inside, comes at pass 6173, so the scene runs to pass 6300)
+#   lake-line       lines (seg_lake_key: the run whose first line inside the drawing area comes earliest, at pass 5103; the
+#                   last at 5408)
 #   lake-copy       VRAM-to-VRAM copies (seg_lake_pickup2: the first 80h command at pass 5101)
 #   museum-dither   dithered polygons (museum-open: the first 3Ah command under dithering at pass 5120)
 # Kinds no run of the census holds (polylines, reads, dithered lines, texture windows, semi-transparency mode 3, the mask bit
 # set or checked) have no scene: tests/vk_prim.c sends a made-up list of them through both renderers (`make pc-vk-test`).
 moments:
   - {name: button-text,   spec: "pass:1300", what: "the first ruin, the tutorial window: a text of the game that shows a button picture (the game's own text font page)"}
-  - {name: cardon-line,   spec: "pass:5200", card: cardon-arrival, what: "Cardon Forest's underground on the chapter 4 route, after the first line command"}
+  - {name: cardon-line,   spec: "pass:6300", card: cardon-arrival, what: "Cardon Forest's underground on the chapter 4 route, after the first line inside the drawing area"}
   - {name: lake-copy,     spec: "pass:5300", card: lake-shore, what: "the lake, area 2 of stage 20, where the game copies inside the VRAM every pass"}
+  - {name: lake-line,     spec: "pass:5300", card: lake-gate, what: "the lake, area 4 of stage 20, while the game draws lines inside the drawing area"}
   - {name: museum-dither, spec: "pass:5400", card: forest-entrance, what: "the museum route from the Forest entrance, after the first dithered polygon"}
 press: []
 run_press_file: config/pc_shadow_talk.press    # 45 presses (an inline list holds 32): the tutorial route up to pass 1195
@@ -40,6 +45,16 @@ cards:
     cd_timing: "off"
     press: []
     run_press_file: config/pc_play_seg_lake_pickup2.press
+  lake-gate:
+    what: "a New Game save at pass 8000 forged to stage 20 entry 4 at the release card seg_lake_key_card's pose (without that card's chapter and flag edits, which this file's cards cannot carry), with the committed route of seg_lake_key"
+    press_file: config/pc_frame_newgame.press
+    save_at: "pass:8000"
+    stage: 20
+    entry: 4
+    pos: "-256,-1,400,2048"
+    cd_timing: "off"
+    press: []
+    run_press_file: config/pc_play_seg_lake_key.press
   forest-entrance:
     what: "the earned Forest entrance save without the equipment preset, with the committed route that opens the museum (the release entry museum-open-earned)"
     release_card: card-forest-entrance-unforged
@@ -49,4 +64,5 @@ shadow_kinds:
   power-on: [polygon, rectangle, fill, upload, semi-0, semi-1, semi-2]
   cardon-arrival: [line]
   lake-shore: [copy]
+  lake-gate: [line]
   forest-entrance: [dither-polygon]
