@@ -11,12 +11,14 @@ Loaded with `-p vk_compile_plugin` and MML_VK_COMPILE_LOG=FILE. It replaces `sub
   other     anything else (the built program, the game, git ...): not started; the test is skipped there
 
 So a test runs up to the first thing it would execute, and a program is compiled exactly as its test compiles it. A line of
-the log is one JSON record: {"kind", "argv", "cwd", "test", "rc", "err"}; `rc` is null for a process nobody waited for.
+the log is one JSON record: {"kind", "argv", "cwd", "test", "rc", "err"}; `rc` is null for a process nobody waited for. Before the
+last one come the records `modules` (the files Python had loaded) and `opened` (the checkout's files it had opened to read).
 """
 import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 
 import pytest
 
@@ -28,6 +30,7 @@ OUTPUT_OPTIONS = ("-o", "-MF", "-MT", "-MQ", "--vn")
 _real_popen = subprocess.Popen
 _records = []
 _current = {"test": None}
+_opened = set()
 
 
 def words(args):
@@ -113,8 +116,15 @@ class Popen(_real_popen):
         return rc
 
 
+def note_open(event, args):
+    """Python's audit hook: each file opened for reading (a test's table counts as an input as a header does)."""
+    if event == "open" and isinstance(args[0], (str, bytes)) and not (args[2] or 0) & (os.O_WRONLY | os.O_RDWR):
+        _opened.add(os.path.abspath(os.fsdecode(args[0])))
+
+
 def pytest_configure(config):
     subprocess.Popen = Popen
+    sys.addaudithook(note_open)
     base = config.getoption("basetemp", None)
     _current["tmp"] = Path(base).resolve() if base else None
 
@@ -140,6 +150,11 @@ def pytest_sessionfinish(session, exitstatus):
     log = os.environ.get("MML_VK_COMPILE_LOG")
     if not log:
         raise pytest.UsageError("vk_compile_plugin: MML_VK_COMPILE_LOG is not set")
+    # the files Python itself loaded for the session, of the checkout or not (vk_compile.py checks that a change of each is seen)
+    loaded = sorted({os.path.abspath(m.__file__) for m in list(sys.modules.values()) if getattr(m, "__file__", None)})
+    _records.append({"kind": "modules", "argv": loaded, "cwd": "", "test": None, "rc": 0, "err": ""})
+    opened = sorted(p for p in _opened if inside(Path(p)) and os.path.isfile(p))
+    _records.append({"kind": "opened", "argv": opened, "cwd": "", "test": None, "rc": 0, "err": ""})
     with open(log, "w") as f:
         for r in _records:
             f.write(json.dumps(r) + "\n")

@@ -1,0 +1,161 @@
+"""Which files the Vulkan and FSR compile step reads (m7-gatevk20afix1; tools/pc/vk_compile.py selects by it and checks it).
+
+A gate decides whether it needs the step before anything is configured or built, and the compiler can name a program's headers
+only with that program's own flags, which a test's build function makes from the kit, pkg-config and build/pc/build.ninja. So
+there are two lists, and the second proves the first on every run of the step:
+
+  closure()   from a revision's text alone: the files the ROOTS include, and what those include, to the end. It may name too
+              much, never too little: every `#include` line counts whatever `#if` surrounds it, and a name is taken for EVERY
+              file of the tree it could mean under any -I folder. The Python side is the same for `import`, at any level.
+              Text it cannot follow (`#include MACRO`, a Python file with a syntax error) raises Opaque: the caller then takes
+              every candidate path as an input, never none.
+  recorded()  from the step's own run: what gcc wrote (DEPENDENCIES_OUTPUT), what ninja recorded (`ninja -t deps`) and the
+              modules Python had loaded and the files it had opened. unselected() gives each file of the checkout in it that the selection would miss.
+"""
+import ast
+import os
+from pathlib import Path
+import posixpath
+import re
+
+TREES = ("tests", "tools", "src", "include")       # where an input of the step can lie, besides the Makefile
+INCLUDE = re.compile(r"^[ \t]*#[ \t]*(?:include|include_next|import|embed)\b[ \t]*(.*)$", re.M)
+NAME = re.compile(r'"([^"\n]+)"|<([^>\n]+)>')
+C_SUFFIXES = (".c", ".h", ".cpp", ".cc", ".hpp", ".inc", ".S")
+# folders of the checkout that git ignores: what lies there is generated, or a pinned tool, and never in a range
+IGNORED = ("build/", "bin/", "asm/", "assets/", "expected/", "extract/", "disks/", ".venv/")
+
+
+class Opaque(Exception):
+    """An input's own inputs cannot be listed from its text: every candidate counts as one."""
+
+
+def tree_files(root):
+    """Every file below the TREES of ROOT, relative (posix), without the submodules' (a range names those by their folder only)."""
+    root, out = Path(root), []
+    for tree in TREES:
+        for folder, dirs, names in os.walk(root / tree):
+            dirs[:] = [d for d in dirs if d != "__pycache__" and not os.path.lexists(os.path.join(folder, d, ".git"))]
+            rel = Path(folder).relative_to(root).as_posix()
+            out += [f"{rel}/{n}" for n in names]
+    return out
+
+
+class Tree:
+    def __init__(self, root):
+        self.root = Path(root)
+        self.files = set(tree_files(root))
+        self.by_name = {}
+        for f in self.files:
+            self.by_name.setdefault(f.rsplit("/", 1)[-1], []).append(f)
+
+    def text(self, rel):
+        return (self.root / rel).read_text(errors="replace")
+
+    def meant(self, includer, name):
+        """Every file `#include "NAME"` in INCLUDER can mean: beside it, or below any folder an -I option could name."""
+        beside = posixpath.normpath(posixpath.join(posixpath.dirname(includer), name))
+        out = {beside} & self.files
+        tail = posixpath.normpath(name)
+        while tail.startswith("../"):
+            tail = tail[3:]
+        out |= {f for f in self.by_name.get(tail.rsplit("/", 1)[-1], ()) if f == tail or f.endswith("/" + tail)}
+        return out
+
+
+def c_closure(tree, roots):
+    seen, todo = set(), [r for r in roots if r in tree.files]
+    while todo:
+        f = todo.pop()
+        if f in seen:
+            continue
+        seen.add(f)
+        if not f.endswith(C_SUFFIXES):
+            continue
+        for line in INCLUDE.finditer(tree.text(f).replace("\\\r\n", " ").replace("\\\n", " ")):
+            m = NAME.match(line.group(1))
+            if m is None:
+                raise Opaque(f"{f}: `{line.group(0).strip()[:80]}` names no file")
+            todo += tree.meant(f, m.group(1) or m.group(2))
+    return seen
+
+
+def py_closure(tree, roots):
+    seen, todo = set(), [r for r in roots if r in tree.files]
+    while todo:
+        f = todo.pop()
+        if f in seen:
+            continue
+        seen.add(f)
+        try:
+            module = ast.parse(tree.text(f))
+        except (SyntaxError, ValueError) as e:
+            raise Opaque(f"{f} is no Python this can read ({str(e)[:80]})")
+        names = set()
+        for node in ast.walk(module):
+            if isinstance(node, ast.Import):
+                names |= {a.name for a in node.names}
+            elif isinstance(node, ast.ImportFrom):
+                names |= {".".join(filter(None, (node.module, a.name))) for a in node.names} | ({node.module} if node.module else set())
+        for part in {p for n in names for p in n.split(".")}:
+            todo += tree.by_name.get(part + ".py", ())
+            todo += [g for g in tree.by_name.get("__init__.py", ()) if g.endswith(f"/{part}/__init__.py")]
+    return seen
+
+
+def closure(root, c_roots, py_roots):
+    tree = Tree(root)
+    return c_closure(tree, c_roots) | py_closure(tree, py_roots)
+
+
+# ---------------------------------------------------------------------------------------------- what the step's run read
+
+def make_rules(text):
+    """[(target, [prerequisite])] of the make rules gcc writes (`t: a b \\` lines); a line of another form raises ValueError."""
+    out = []
+    for line in text.replace("\\\n", " ").splitlines():
+        if not line.strip():
+            continue
+        target, colon, rest = line.partition(": ")
+        if not colon or " " in target.replace("\\ ", ""):
+            raise ValueError(f"no make rule: {line[:120]!r}")
+        out.append((target, [w.replace("\\ ", " ") for w in re.findall(r"(?:\\ |\S)+", rest)]))
+    return out
+
+
+def ninja_deps(text):
+    """{object: [input]} of `ninja -t deps`: a head line `OBJECT: #deps N, deps mtime M (VALID)`, N indented lines, a blank one.
+    An object whose record is stale or short raises ValueError; `OBJECT: deps not found` is no record."""
+    out, lines, i = {}, text.splitlines(), 0
+    while i < len(lines):
+        if not lines[i].strip():
+            i += 1
+            continue
+        m = re.fullmatch(r"(\S+): #deps (\d+), deps mtime \d+ \((VALID|STALE)\)", lines[i])
+        if m is None:
+            if lines[i].endswith(": deps not found"):
+                i += 1
+                continue
+            raise ValueError(f"no head line of ninja -t deps: {lines[i][:120]!r}")
+        n = int(m.group(2))
+        block = lines[i + 1:i + 1 + n]
+        if m.group(3) != "VALID" or len(block) != n or any(not b.startswith("    ") for b in block):
+            raise ValueError(f"the record of {m.group(1)} is stale or cut")
+        out[m.group(1)] = [b.strip() for b in block]
+        i += 1 + n
+    return out
+
+
+def in_checkout(path, root, cwd=None):
+    """PATH relative to the checkout ROOT, or None: outside it, or in a folder git ignores."""
+    p = Path(os.path.normpath(Path(cwd or root) / path))
+    try:
+        rel = p.relative_to(Path(os.path.normpath(root))).as_posix()
+    except ValueError:
+        return None
+    return None if rel.startswith(IGNORED) or "__pycache__" in rel.split("/") else rel
+
+
+def unselected(read, selects):
+    """{file: who read it} for the files of READ ({file: reader}) for which SELECTS(file) is false."""
+    return {f: who for f, who in sorted(read.items()) if not selects(f)}

@@ -75,6 +75,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -119,13 +120,14 @@ def slug(task):
 
 
 def changed(base, rev):
-    """Every path the range touches, deletions included (the mergetests trigger)."""
-    return [p for p in (git("diff", "--name-only", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
+    """Every path the range touches, deletions included (the mergetests trigger); a renamed file is both its names, as in deleted()
+    (with git's rename detection the old name, which an include may still use, was never seen; m7-gatevk20afix1)."""
+    return [p for p in (git("diff", "--no-renames", "--name-only", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
 
 
 def deleted(base, rev):
     """The paths the range deletes (not at REV: never handed to pytest; m7-slmjs1fix1)."""
-    return [p for p in (git("diff", "--name-only", "--diff-filter=D", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
+    return [p for p in (git("diff", "--no-renames", "--name-only", "--diff-filter=D", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
 
 
 def other_tips(current):
@@ -248,7 +250,9 @@ FUNCTEST_STEP = ("functest objects", f"{PY} tools/pc/functest_mjs.py --prepare-c
 # its shaders and every C program of its tests with the test's own build function; it runs nothing and leaves build/pc as the
 # ordinary build (tools/pc/vk_compile.py). Only for a range that touches what it compiles; a tree that cannot be read: it runs.
 VK_STEP = ("vk compile", "make pc-vk-compile 2>&1 | tail -n 60")
-VK_KIT_RE = re.compile(r"\bMML_VK_KIT_NAME=(tools-vkkit-[0-9a-f]{16}) make pc-vk-compile\b")
+# the kept kits the script names (`VAR=NAME ... make pc-vk-compile`) and the options of run.py that stage them
+KIT_OPTIONS = (("--vk-kit", re.compile(r"\bMML_VK_KIT_NAME=(tools-vkkit-[0-9a-f]{16}) ")),
+               ("--fsr-kit", re.compile(r"\bMML_FSR_KIT_NAME=(tools-fsrkit-[0-9a-f]{16}) ")))
 
 
 def vk_kit(rev, show=None, store=None):
@@ -266,20 +270,39 @@ def vk_kit(rev, show=None, store=None):
         return None
 
 
-def vk_step(rev, kit=None):
-    """VK_STEP for REV, naming the kept kit when there is one: the name is in the job's script, so the plan's key and
-    run.py's `--vk-kit` (run_argv) follow it."""
-    name = (kit or vk_kit)(rev)
-    return (VK_STEP[0], f"MML_VK_KIT_NAME={name} {VK_STEP[1]}") if name else VK_STEP
+def fsr_kit(rev, store=None):
+    """The same for AMD's FSR kit (tools/pc/fsr_kept.py): REV's own script names it, run in an unpacked copy of REV's tools/pc."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import fsr_kept
+    import vk_sdk
+    with tempfile.TemporaryDirectory(prefix="gate-fsr-") as tmp:
+        try:
+            tar = subprocess.run(["git", "archive", "--format=tar", rev, "--", "tools/pc", "tools/tools.lock"], cwd=ROOT, capture_output=True)
+            if tar.returncode != 0:
+                raise vk_sdk.Problem(tar.stderr.decode(errors="replace").strip()[:200])
+            subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True, capture_output=True)
+            return fsr_kept.kept_in_store(tmp, store)
+        except (vk_sdk.Problem, OSError, subprocess.CalledProcessError) as e:
+            print(f"gate: vk compile: no kept FSR kit looked up ({e}); the job downloads and builds it", file=sys.stderr)
+            return None
+
+
+def vk_step(rev, kit=None, fsr=None):
+    """VK_STEP for REV, naming each kept kit there is: the names are in the job's script, so the plan's key and run.py's
+    `--vk-kit` and `--fsr-kit` (run_argv) follow them."""
+    names = (("MML_VK_KIT_NAME", (kit or vk_kit)(rev)), ("MML_FSR_KIT_NAME", (fsr or fsr_kit)(rev)))
+    return (VK_STEP[0], "".join(f"{var}={name} " for var, name in names if name) + VK_STEP[1])
 
 
 def vk_needed(files, base, rev, touched=None):
     """True when the range's changed FILES can break what only the Vulkan build compiles (vk_compile.touched: the static
-    paths, or a program or test of the census at BASE or REV). Unsure (a revision that cannot be read) is True, and said."""
+    paths, or an input of the census at BASE, at REV or, in a range that merged the integration branch, at the commit its files
+    are compared with). Unsure (a revision that cannot be read) is True, and said."""
     sys.path.insert(0, str(ROOT / "tools" / "pc"))
     import vk_compile
     try:
-        return bool((touched or vk_compile.touched)(files, [r for r in (base, rev) if r], ROOT))
+        compared = rangebase.comparison_base(ROOT, base, rev) if base and any(map(vk_compile.CANDIDATE.fullmatch, files)) else None
+        return bool((touched or vk_compile.touched)(files, [r for r in dict.fromkeys((base, compared, rev)) if r], ROOT))
     except vk_compile.Unsure as e:
         print(f"gate: vk compile: cannot tell whether the range needs it ({e}); the step runs", file=sys.stderr)
         return True
@@ -562,8 +585,8 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=Fal
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
         ["--code-only"] if half == "suite" else ["--game-data"]
     extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
-    kit = VK_KIT_RE.search(body) if route == ["--game-data"] else None      # m7-gatevk20a: stage the kit the script names
-    extra += ["--vk-kit", kit.group(1)] if kit else []
+    for option, form in KIT_OPTIONS if route == ["--game-data"] else ():    # m7-gatevk20a: stage the kits the script names
+        extra += [option, m_kit.group(1)] if (m_kit := form.search(body)) else []
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 

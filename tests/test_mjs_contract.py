@@ -770,3 +770,36 @@ def test_two_publishers_of_one_kept_kit_meet_and_a_job_never_sees_half_a_kit(vk_
     # a part another publisher left behind (killed) is no kit: the name the jobs are given is never it
     (store / (out.name + ".part999")).mkdir()
     assert vk_sdk.kept_in_store(json.dumps({"tools": [dict(e, optional=vk_sdk.GROUP) for e in entries.values()]}), store) == out.name
+
+
+# ----------------------------------------------------------------- the kept FSR kit (m7-gatevk20afix1: run.py --fsr-kit)
+
+from test_fsr_sdk import ground as fsr_ground  # noqa: E402,F401  (the fixture: a fetched stand-in kit and stand-in compilers)
+
+
+def test_two_publishers_of_one_kept_fsr_kit_meet_and_a_job_never_sees_half_a_kit(fsr_ground, monkeypatch):
+    """The shared state of `run.py --fsr-kit`: the store's folder `tools-fsrkit-<key>` (`fsr_kept.py keep` writes it). The second
+    publisher finishes inside the first's copy; the name exists only as a whole checked kit."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import fsr_kept
+    import fsr_sdk
+    import vk_sdk
+    dest, vk, tmp = fsr_ground
+    fsr_sdk.build(dest, vk, fsr_ground.ident, "linux", 4)
+    store = tmp / "store"
+    out = store / fsr_kept.kept_name(fsr_ground.ident)
+    real, seen = fsr_kept.copy, []
+
+    def copy(source, part):
+        if not seen:
+            seen.append("first")
+            assert not out.exists()
+            assert fsr_kept.keep(dest, fsr_ground.ident, store) == out
+            seen.append(vk_sdk.kept_sums(out))
+        return real(source, part)
+
+    monkeypatch.setattr(fsr_kept, "copy", copy)
+    assert fsr_kept.keep(dest, fsr_ground.ident, store) == out
+    assert vk_sdk.kept_sums(out) == seen[1] == (out / vk_sdk.KEPT_SUMS).read_text()
+    assert sorted(p.name for p in store.iterdir()) == [out.name]
+    fsr_kept.check_kept(out, fsr_ground.ident)

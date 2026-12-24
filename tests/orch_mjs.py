@@ -16,7 +16,7 @@ def install(repo):
         shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
     (repo / "tools/mjs").mkdir(exist_ok=True)
     (repo / "tools/pc").mkdir(exist_ok=True)       # m7-gatevk20a: mjs_job.py reads the kept kit's name, mjs_checks.sh asks --needed
-    for name in ("vk_compile.py", "vk_sdk.py", "jobs.py"):
+    for name in ("vk_compile.py", "vk_sdk.py", "vk_inputs.py", "fsr_kept.py", "fsr_sdk.py", "jobs.py"):
         shutil.copyfile(ROOT / "tools/pc" / name, repo / "tools/pc" / name)
     if not (repo / "Makefile").exists():           # --needed reads the census of a revision from tests/, tools/pc and the Makefile
         (repo / "Makefile").write_text("# a fixture's Makefile: no program of a Vulkan test is named here\n")

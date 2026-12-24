@@ -1,4 +1,4 @@
-"""The gate's step `vk compile` (m7-gatevk20a): tools/pc/vk_compile.py, its pytest plugin, the kept kit of tools/pc/vk_sdk.py and
+"""The gate's step `vk compile` (m7-gatevk20a, m7-gatevk20afix1): tools/pc/vk_compile.py, its pytest plugin, the kept kit of tools/pc/vk_sdk.py and
 the rule by which tools/mjs/gate.py and tools/orch/mjs_checks.sh add the step. Tmp folders, stand-in compilers and stand-in
 kits only: no Vulkan, no download, no game data, no build of the game (the real step runs in the gate itself). The two marks
 of a Vulkan test file are never written out here (W, T below): this file must not be one of the census."""
@@ -247,7 +247,10 @@ def session(tmp_path, monkeypatch, more="", rc="0"):
     work = tmp_path / "work"
     work.mkdir()
     f = findings()
-    return vc.pytest_programs(f, work, [str(test)]), f, work
+    read = {}
+    records = vc.pytest_programs(f, work, [str(test)], read)
+    session.read = read
+    return records, f, work
 
 
 def test_a_session_compiles_and_runs_nothing(tmp_path, monkeypatch):
@@ -255,7 +258,8 @@ def test_a_session_compiles_and_runs_nothing(tmp_path, monkeypatch):
     assert not f.items, texts(f)
     assert [r["argv"][:3] for r in records] == [["gcc", "-O1", "tests/vk_fake_loader.c"]] and records[0]["rc"] == 0
     kinds = [json.loads(line)["kind"] for line in (work / "compile-log.jsonl").read_text().splitlines()]
-    assert kinds == ["compile", "other", "variant", "end"]
+    assert kinds == ["compile", "other", "variant", "modules", "opened", "end"]
+    assert "tools/pc/vk_compile_plugin.py" in session.read        # what Python loaded from the checkout is an input
     assert vc.compiled_programs(records) == {"tests/vk_fake_loader.c"}
 
 
@@ -287,7 +291,7 @@ def test_a_file_that_cannot_be_collected_is_a_finding(tmp_path, monkeypatch):
     work = tmp_path / "work"
     work.mkdir()
     f = findings()
-    assert vc.pytest_programs(f, work, [str(bad)]) == []
+    assert vc.pytest_programs(f, work, [str(bad)], {}) == []
     assert "pytest ended with exit status 2" in texts(f)
 
 
@@ -457,7 +461,7 @@ class Ninja:
         out, rc = "", 1 if self.fail == what else 0
         if what == "ninja -t targets":
             out = "".join(f"{h}: glsl\n" for h in self.headers) + "build/pc/pc_game: link\n"
-        elif what == "ninja (the Vulkan build)" and rc == 0:
+        elif what in ("ninja (the Vulkan build)", "ninja (the FSR build)") and rc == 0:
             for t in argv:
                 if t.startswith("build/"):
                     (self.root / t).parent.mkdir(parents=True, exist_ok=True)
@@ -480,52 +484,157 @@ HEADERS = ["build/pc/vk/prim_frag.spv.h", "build/pc/vk/prim_vert.spv.h"]
 INPUTS = ["src/pc/gpu/vk/gpu_vk.c", "src/pc/gpu/vk/present.c", "src/pc/gpuvk/vkcmp.c", "src/main.c"]
 
 
-def test_the_build_counts_sources_and_shaders_against_the_tree(tmp_path, monkeypatch):
+def test_the_two_builds_and_the_switches_each_is_configured_with(tmp_path, monkeypatch):
     root = build_tree(tmp_path, monkeypatch)
     ninja = Ninja(root, HEADERS, INPUTS)
     monkeypatch.setattr(vc, "run", ninja)
-    monkeypatch.setenv("MML_FSR", "1")
+    monkeypatch.setenv("MML_FSR", "1")                                       # the caller's own switch reaches neither build
     f = findings()
-    assert vc.build(f, 4) == (3, 2) and not f.items, texts(f)
+    assert vc.build(f, 4) == (set(INPUTS), 2) and not f.items, texts(f)
     what, argv, env = ninja.calls[0]
     assert argv == [vc.PY, "tools/pc/configure_pc.py"] and env["MML_VK"] == "1" and "MML_FSR" not in env
     built = ninja.calls[2][1]
-    assert set(vc.TARGETS) | set(HEADERS) <= set(built) and "-j4" in built and "-k" in built
+    assert set(vc.TARGETS) | set(HEADERS) <= set(built) and "-j4" in built and "-k" in built and vc.FSR_LIBRARY not in built
+    ninja.calls.clear()
+    assert vc.build_fsr(f, 4) == (set(INPUTS), 2) and not f.items, texts(f)
+    assert ninja.calls[0][2]["MML_VK"] == ninja.calls[0][2]["MML_FSR"] == "1" and vc.FSR_LIBRARY in ninja.calls[2][1]
 
 
 @pytest.mark.parametrize("change, says", [
-    (dict(inputs=[i for i in INPUTS if i != "src/pc/gpu/vk/present.c"]), "source src/pc/gpu/vk/present.c is no input of"),
-    (dict(inputs=[i for i in INPUTS if i != "src/pc/gpuvk/vkcmp.c"]), "source src/pc/gpuvk/vkcmp.c is no input of"),
-    (dict(inputs=INPUTS + ["src/pc/gpu/vk/ffx_loader.c"]), "EXEMPT_SOURCES names src/pc/gpu/vk/ffx_loader.c, which is compiled"),
     (dict(headers=HEADERS[:1]), "shader src/pc/gpu/vk/shaders/prim.vert has no build edge"),
     (dict(fail="configure (MML_VK=1)"), "configure (MML_VK=1): exit status 1"),
     (dict(fail="ninja -t targets"), "ninja -t targets: exit status 1"),
     (dict(fail="ninja (the Vulkan build)"), "ninja (the Vulkan build): exit status 1"),
     (dict(fail="ninja -t inputs"), "ninja -t inputs: exit status 1"),
 ])
-def test_a_source_shader_or_child_that_is_left_out_is_a_finding(tmp_path, monkeypatch, change, says):
+def test_a_shader_or_child_that_is_left_out_is_a_finding(tmp_path, monkeypatch, change, says):
     root = build_tree(tmp_path, monkeypatch)
     monkeypatch.setattr(vc, "run", Ninja(root, **{"headers": HEADERS, "inputs": INPUTS, **change}))
     f = findings()
-    vc.build(f, 4)
+    got = vc.build(f, 4)
+    assert says in texts(f) and (got is None) == ("fail" in change)
+
+
+@pytest.mark.parametrize("fail", ["configure (MML_VK=1 MML_FSR=1)", "ninja (the FSR build)"])
+def test_a_failed_fsr_build_is_a_finding(tmp_path, monkeypatch, fail):
+    monkeypatch.setattr(vc, "run", Ninja(build_tree(tmp_path, monkeypatch), HEADERS, INPUTS, fail=fail))
+    f = findings()
+    assert vc.build_fsr(f, 4) is None and f.items == [f"{fail}: exit status 1"]
+
+
+LEFT = "src/pc/win/vk_loader_win.c"
+SOURCES = {*INPUTS, "src/pc/gpu/vk/ffx_loader.c"}
+
+
+def judged_sources(tmp_path, monkeypatch, built, more=(), without=()):
+    root = build_tree(tmp_path, monkeypatch)
+    tree(root, {LEFT: "/* vulkan */\n", "src/main/a.c": "int a;\n", **dict(more)})
+    for rel in without:
+        (root / rel).unlink()
+    f = findings()
+    return vc.judge_sources(f, set(built)), f
+
+
+def test_each_source_of_the_renderer_is_compiled_or_named_as_left_out(tmp_path, monkeypatch, capsys):
+    count, f = judged_sources(tmp_path, monkeypatch, SOURCES)
+    assert count == 4 and not f.items, texts(f)
+    assert f"NOT compiled: {LEFT}: " in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("lost", ["src/pc/gpu/vk/present.c", "src/pc/gpu/vk/ffx_loader.c", "src/pc/gpuvk/vkcmp.c"])
+def test_a_source_neither_build_has_is_a_finding(tmp_path, monkeypatch, lost):
+    """ffx_loader.c stands in the list like any other: the exemption it had is gone."""
+    _n, f = judged_sources(tmp_path, monkeypatch, SOURCES - {lost})
+    assert len(f.items) == 1 and f"source {lost} is no input of the Vulkan or the FSR build" in f.items[0]
+
+
+@pytest.mark.parametrize("path, text", [("src/pc/gpu/vk/new_pass.c", ""), ("src/pc/gpuvk/deep/new.c", ""),
+                                        ("src/pc/win/other_loader.c", "#include <vulkan/vulkan.h>\n"), ("src/pc/sdl/up.c", "#ifdef MML_FSR\n#endif\n"),
+                                        ("src/pc/sdl/up2.c", "#if defined(MML_VK) /* Vulkan */\n#endif\n")])
+def test_a_new_source_that_nothing_compiles_is_a_finding(tmp_path, monkeypatch, path, text):
+    _n, f = judged_sources(tmp_path, monkeypatch, SOURCES, more={path: text})
+    assert len(f.items) == 1 and f"source {path} is no input" in f.items[0]
+
+
+def test_an_entry_of_the_left_out_list_that_is_gone_or_compiled_is_a_finding(tmp_path, monkeypatch):
+    _n, f = judged_sources(tmp_path / "a", monkeypatch, SOURCES, without=[LEFT])
+    assert f.items == [f"NOT_COMPILED names {LEFT}, which is gone: remove the entry"]
+    _n, f = judged_sources(tmp_path / "b", monkeypatch, SOURCES | {LEFT})
+    assert f.items == [f"NOT_COMPILED names {LEFT}, which is compiled: remove the entry"]
+    assert set(vc.NOT_COMPILED) == {LEFT}
+
+
+# ------------------------------------------------------------------------------- what the step read against what selects it
+
+DEPS = """build/pc/obj/gpu_vk.o: #deps 3, deps mtime 17 (VALID)
+    src/pc/gpu/vk/gpu_vk.c
+    include/version.h
+    /kit/include/vulkan/vulkan.h
+
+build/pc/obj/present.o: #deps 1, deps mtime 17 (VALID)
+    src/pc/gpu/vk/present.c
+
+"""
+
+
+def deps_run(monkeypatch, out, rc=0):
+    def run(argv, f, what, **_k):
+        if rc:
+            f.add(f"{what}: exit status {rc}")
+        return subprocess.CompletedProcess(argv, rc, out, "")
+    monkeypatch.setattr(vc, "run", run)
+
+
+def test_the_renderers_record_is_ninjas_and_a_source_without_one_is_a_finding(tmp_path, monkeypatch):
+    build_tree(tmp_path, monkeypatch, sources=("gpu_vk.c", "present.c"))
+    (vc.ROOT / "src/pc/gpuvk/vkcmp.c").unlink()
+    deps_run(monkeypatch, DEPS)
+    f, read = findings(), {}
+    vc.renderer_deps(f, read)
+    assert not f.items and set(read) == {"src/pc/gpu/vk/gpu_vk.c", "include/version.h", "src/pc/gpu/vk/present.c"}
+    tree(vc.ROOT, {"src/pc/gpu/vk/lines.c": ""})
+    vc.renderer_deps(f, {}, whole=False)
+    assert not f.items
+    vc.renderer_deps(f, {})
+    assert f.items == ["inputs: ninja has no record of what src/pc/gpu/vk/lines.c includes"]
+
+
+@pytest.mark.parametrize("out, rc, says", [(DEPS.replace("VALID", "STALE"), 0, "stale or cut"), (DEPS.replace("#deps 3", "#deps 9"), 0, "stale or cut"),
+                                           ("something else\n", 0, "no head line"), ("", 1, "exit status 1"), ("", 0, "ninja has no record")])
+def test_a_record_of_ninja_that_cannot_be_read_is_a_finding(tmp_path, monkeypatch, out, rc, says):
+    build_tree(tmp_path, monkeypatch)
+    deps_run(monkeypatch, out, rc)
+    f = findings()
+    vc.renderer_deps(f, {})
     assert says in texts(f)
 
 
-def test_a_new_source_or_shader_in_the_folder_must_be_compiled(tmp_path, monkeypatch):
-    root = build_tree(tmp_path, monkeypatch, sources=("gpu_vk.c", "present.c", "ffx_loader.c", "new_pass.c"),
-                      shaders=("prim.frag", "prim.vert", "new.frag"))
-    monkeypatch.setattr(vc, "run", Ninja(root, HEADERS, INPUTS))
-    f = findings()
-    vc.build(f, 4)
-    assert "source src/pc/gpu/vk/new_pass.c is no input of" in texts(f) and "shader src/pc/gpu/vk/shaders/new.frag has no build edge" in texts(f)
+def test_the_compilers_list_must_hold_each_program(tmp_path, monkeypatch):
+    monkeypatch.setattr(vc, "ROOT", tmp_path)
+    deps, f, read = tmp_path / "deps.txt", findings(), {}
+    deps.write_text("a.o: tests/pc_a.c tests/a.h \\\n include/b.h\nb.o: tests/vk_b.c build/pc/gen.h /usr/x.h\n")
+    vc.program_deps(f, deps, ["tests/pc_a.c", "tests/vk_b.c"], read)
+    assert not f.items and set(read) == {"tests/pc_a.c", "tests/a.h", "include/b.h", "tests/vk_b.c"}
+    vc.program_deps(f, deps, ["tests/pc_c.c"], read)
+    assert f.items == ["inputs: the compilers' list has no entry of tests/pc_c.c, which was compiled"]
+    for text in ("no rule here\n", None):
+        g = findings()
+        deps.write_text(text) if text else deps.unlink()
+        vc.program_deps(g, deps, [], {})
+        assert len(g.items) == 1 and "cannot be read" in g.items[0]
 
 
-def test_an_exemption_whose_file_is_gone_is_a_finding(tmp_path, monkeypatch):
-    root = build_tree(tmp_path, monkeypatch, sources=("gpu_vk.c", "present.c"))
-    monkeypatch.setattr(vc, "run", Ninja(root, HEADERS, INPUTS))
+def test_a_file_the_step_read_that_no_rule_selects_is_a_finding(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(vc, "ROOT", tree(tmp_path, {**TREE, "tests/pc_a.c": '#include "a.h"\n', "tests/a.h": "", "tests/other.h": ""}))
     f = findings()
-    vc.build(f, 4)
-    assert "EXEMPT_SOURCES names src/pc/gpu/vk/ffx_loader.c, which is gone" in texts(f)
+    assert vc.judge_inputs(f, {"tests/pc_a.c": "x", "tests/a.h": "tests/pc_a.c", "src/pc/a.c": "x"}) == 3 and not f.items
+    vc.judge_inputs(f, {"tests/other.h": "tests/pc_a.c", "config/a.yaml": "the tests' Python"})
+    assert len(f.items) == 2 and "config/a.yaml was read for the tests' Python, and a change of it would not bring" in f.items[0]
+    f = findings()
+    assert vc.judge_inputs(f, {}) == 0 and f.items == ["inputs: no input was recorded"]
+    (tmp_path / "tests/a.h").write_text("#include NAME\n")                       # then every source brings the step: nothing can be missed
+    f = findings()
+    assert vc.judge_inputs(f, {"tests/other.h": "x"}) == 1 and not f.items and "names no file" in capsys.readouterr().out
 
 
 def test_run_collects_the_exit_status_of_a_child():
@@ -534,12 +643,6 @@ def test_run_collects_the_exit_status_of_a_child():
     assert f.items == ["child: exit status 7\nout\nerr"]
     assert vc.run(["no-such-program-vk-compile"], f, "gone") is None and "could not be started" in f.items[1]
     assert vc.run(["true"], f, "fine").returncode == 0 and len(f.items) == 2
-
-
-def test_the_exempt_source_is_the_one_only_the_other_kit_compiles():
-    assert set(vc.EXEMPT_SOURCES) == {"src/pc/gpu/vk/ffx_loader.c"}
-    text = (ROOT / "tools/pc/configure_pc.py").read_text()
-    assert re.search(r'\n    if fsr:\n(?:        .*\n){0,3}?        runtime\.append\(VK_SRC_DIR \+ "ffx_loader\.c"\)', text)
 
 
 # ----------------------------------------------------------------------------------------------------------- the restore
@@ -613,18 +716,29 @@ def test_a_build_aside_without_its_mark_or_one_that_cannot_be_moved_is_a_finding
 def test_the_step_with_a_failed_restore_is_red(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(vc, "kit", lambda *a, **k: tmp_path)
     monkeypatch.setattr(vc, "run", lambda *a, **k: None)
-    monkeypatch.setattr(vc, "build", lambda f, n: (7, 9))
+    monkeypatch.setattr(vc, "fsr_kit", lambda *a, **k: tmp_path)
+    monkeypatch.setattr(vc, "build", lambda f, n: ({"a"}, 9))
+    monkeypatch.setattr(vc, "build_fsr", lambda f, n: ({"b"}, 9))
+    monkeypatch.setattr(vc, "judge_sources", lambda f, built: 7 if built == {"a", "b"} else 0)
+    monkeypatch.setattr(vc, "renderer_deps", lambda *a, **k: None)
+    monkeypatch.setattr(vc, "program_deps", lambda *a: None)
+    monkeypatch.setattr(vc, "judge_inputs", lambda *a: 5)
     monkeypatch.setattr(vc, "pytest_programs", lambda *a: [])
     monkeypatch.setattr(vc, "script_programs", lambda *a: [])
-    monkeypatch.setattr(vc, "make_programs", lambda *a: [])
+    monkeypatch.setattr(vc, "make_programs", lambda *a, **k: [])
     monkeypatch.setattr(vc, "judge", lambda *a: 13)
     monkeypatch.setattr(vc, "ROOT", tree(tmp_path / "root", ORDINARY))
     monkeypatch.setattr(vc, "census", lambda: ({"tests/pc_a.c": ["tests/test_a.py"]}, [], []))
     monkeypatch.setattr(vc, "test_files", lambda: list(vc.TEST_FILES))
-    assert vc.main([]) == 0 and "PASS (13 programs, 7 sources, 9 shaders" in capsys.readouterr().out
+    assert vc.main([]) == 0
+    out = capsys.readouterr().out.splitlines()[-1]
+    assert "PASS (13 programs, 7 sources, 9 shaders, 5 inputs" in out and "NOT compiled: src/pc/win/vk_loader_win.c" in out
+    assert "DEPENDENCIES_OUTPUT" not in os.environ
     assert (tmp_path / "root/build/pc/pc_game").read_text() == "ordinary game" and not (tmp_path / "root" / vc.ASIDE).exists()
     monkeypatch.setattr(vc, "put_back", lambda f: f.add("restore: build/pc could not be put back") or False)
-    assert vc.main([]) == 1 and "FAIL (1 findings" in capsys.readouterr().out
+    assert vc.main([]) == 1
+    out = capsys.readouterr().out.splitlines()[-1]
+    assert "FAIL (1 findings" in out and "NOT compiled: src/pc/win/vk_loader_win.c" in out
 
 
 # --------------------------------------------------------------------------------------------------------------- the kit
@@ -849,7 +963,7 @@ def test_a_build_that_leaves_the_folder_incomplete_is_red(kit, tmp_path, monkeyp
 # -------------------------------------------------------------------------------------------- when the step is needed
 
 DOCS_AND_GAME_C = ["docs/pc-port.md", "HANDOFF.md", "src/main/game_80012345.c", "src/st05/boss.c", "include/pl_work.h",
-                   "config/symbols.us.main.txt", "tools/next.py", "tools/pc/fsr_sdk.py", "tests/test_absrefs.py", "tests/pc_cardtest.c",
+                   "config/symbols.us.main.txt", "tools/next.py", "tests/test_absrefs.py", "tests/pc_cardtest.c",
                    "docs/naming/main.md", "src/pcx/a.c", "tools/pc/vk/a.py", "Makefile.inc", "tests/sub/vk_x.c"]
 
 
@@ -869,7 +983,7 @@ def test_a_range_of_documents_and_game_c_has_no_such_step():
 
 @pytest.mark.parametrize("path", ["src/pc/gpu/vk/present.c", "src/pc/gpu/vk/vk_device.h", "src/pc/gpu/vk/shaders/prim.frag",
                                   "src/pc/game/pc_main.c", "src/pc/sdl/video_vk.c", "src/pc/features/smooth_edges.c",
-                                  "tools/pc/configure_pc.py", "tools/pc/vk_sdk.py", "tools/pc/vk_scale.sh", "tools/pc/vk_compile.py",
+                                  "tools/pc/configure_pc.py", "tools/pc/fsr_sdk.py", "tools/pc/fsr/mml_ffx_provider_external.h", "pytest.ini", "tools/pc/vk_sdk.py", "tools/pc/vk_scale.sh", "tools/pc/vk_compile.py",
                                   "tests/vk_prim.c", "tests/vk_cost.h", "Makefile", "tools/tools.lock"])
 def test_each_path_the_step_compiles_brings_the_step(path, monkeypatch):
     assert vc.touched(DOCS_AND_GAME_C + [path], [B, R], at=no_census) == [path]
@@ -891,7 +1005,7 @@ def test_a_program_or_test_of_the_census_brings_the_step_at_either_end():
     assert vc.touched(["tests/pc_old.c"], [R], at=census) == []            # only the base's census names it: both ends are asked
     assert vc.touched(["tests/pc_new.c"], [B], at=census) == []
     seen.clear()
-    assert vc.touched(["docs/a.md", "src/main/a.c"], [B, R], at=census) == [] and seen == []      # no candidate: no tree is read
+    assert vc.touched(["docs/a.md", "tools/a.md", "config/a.yaml"], [B, R], at=census) == [] and seen == []      # no candidate: no tree is read
 
 
 def test_a_revision_that_cannot_be_read_brings_the_step(capsys):
@@ -960,6 +1074,56 @@ def test_a_merge_is_asked_for_either_side_since_the_merge_base(repo, side, files
     assert bool(vc.needed_for_merge(main, [main, lane], repo)) == (want == 0)           # two tips: each is asked
     with pytest.raises(vc.Unsure):
         vc.needed_for_merge(main, [lane, "f" * 40], repo)
+
+
+HEADER_TREE = {
+    "tests/pc_a.c": '#include "direct.h"\nint main(void) { return 0; }\n', "tests/direct.h": '  #  include <sub/deep.h> // x\n',
+    "include/sub/deep.h": "int deep;\n", "include/nobody.h": "int nobody;\n",
+    "src/pc/gpu/vk/r.c": '#ifdef NEVER\n#include "render.h"\n#endif\n', "include/render.h": '#include "render2.h"\n', "include/render2.h": "",
+    "tests/conftest.py": "from helper import x\n", "tests/helper.py": "x = 1\n", "tests/unrelated.py": "x = 1\n",
+}
+BOTH = [("tests/direct.h", True), ("include/sub/deep.h", True), ("include/render.h", True), ("include/render2.h", True), ("tests/helper.py", True),
+        ("include/nobody.h", False), ("tests/unrelated.py", False), ("src/main/a.c", False)]
+
+
+@pytest.mark.parametrize("how", ["changed", "deleted", "renamed"])
+@pytest.mark.parametrize("path, want", BOTH)
+def test_an_include_brings_the_step_in_the_gate_and_in_the_merge_check(repo, monkeypatch, path, want, how):
+    """Finding 1: a header a program or a renderer source includes, itself or through another, changed, deleted or renamed; through the
+    gate's own list of changed files (tip and final) and through `--needed`'s."""
+    base = commit(repo, HEADER_TREE, "headers")
+    text = (repo / path).read_text()
+    git(repo, "checkout", "-q", "-b", "lane")
+    new = str(Path(path).with_name("moved_" + Path(path).name))
+    tip = commit(repo, {"docs/a.md": "c\n", **({path: text + "\n"} if how == "changed" else {new: text} if how == "renamed" else {})}, how,
+                 () if how == "changed" else (path,))
+    monkeypatch.setattr(gate, "ROOT", repo)
+    files = gate.changed(base, tip)
+    assert path in files and (path in gate.deleted(base, tip)) == (how != "changed")
+    assert gate.vk_needed(files, base, tip) == want
+    for kind in ("tip", "final"):
+        monkeypatch.setattr(gate, "vk_step", lambda _rev: gate.VK_STEP)
+        assert ("vk compile" in [n for n, _c in gate.steps(kind, "t", base, tip, files, [], [])]) == want
+    git(repo, "checkout", "-q", "main")
+    main = commit(repo, {"docs/main.md": "x\n"}, "main")
+    assert bool(vc.needed_for_merge(main, [tip], repo)) == want
+
+
+def test_a_new_header_of_the_same_name_that_would_be_found_first_brings_the_step(repo):
+    """Nothing in the range is included today: a new tests/sub/deep.h beside a program would be taken instead of include/sub/deep.h."""
+    base = commit(repo, HEADER_TREE, "headers")
+    tip = commit(repo, {"tests/sub/deep.h": "int other;\n"}, "shadow")
+    assert vc.touched(["tests/sub/deep.h"], [base], repo) == [] and vc.touched(["tests/sub/deep.h"], [base, tip], repo) == ["tests/sub/deep.h"]
+
+
+@pytest.mark.parametrize("path, text", [("tests/direct.h", "#include HEADER\n"), ("tests/conftest.py", "def broken(:\n")])
+def test_inputs_that_cannot_be_listed_select_every_source_and_no_document(repo, capsys, path, text):
+    base = commit(repo, HEADER_TREE, "headers")
+    tip = commit(repo, {path: text}, "opaque")
+    assert vc.touched(["include/nobody.h", "docs/a.md"], [base], repo) == []
+    assert vc.touched(["include/nobody.h", "docs/a.md"], [base, tip], repo) == ["include/nobody.h"]
+    assert "cannot be listed" in capsys.readouterr().err
+    assert vc.touched(["docs/a.md", "config/a.yaml"], [base, tip], repo) == []
 
 
 def test_needed_answers_with_three_exit_statuses():
@@ -1037,6 +1201,9 @@ def run_py(*options):
     (["--vk-kit", "tools-vkkit-zzzz"], "no kept Vulkan kit of that name"),
     (["--vk-kit", "../mml-gamedata"], "no kept Vulkan kit of that name"),
     (["--vk-kit", "disc-" + "0" * 64], "no kept Vulkan kit of that name"),
+    (["--fsr-kit"], "--fsr-kit requires exactly one NAME"),
+    (["--fsr-kit", "tools-vkkit-0123456789abcdef"], "no kept FSR kit of that name"),
+    (["--fsr-kit", "tools-fsrkit-" + "0" * 16], "no kept FSR kit of that name"),
     (["--vk-kit", "tools-vkkit-" + "0" * 16], "no kept Vulkan kit of that name"),          # well formed, not in the store
 ])
 def test_run_py_refuses_a_kit_it_cannot_stage(options, says):
@@ -1065,14 +1232,14 @@ def test_the_merge_job_names_the_kit_once_per_key(kit, tmp_path, monkeypatch):
     monkeypatch.setattr(vk_sdk, "KEPT_STORE", store)
     root, publisher = tmp_path / "root", tree(tmp_path / "publisher", {"tools/tools.lock": lock_text(entries)})
     root.mkdir()
-    assert mjs_job.submission_inputs(root, "key-before", "merge", ["a"], publisher) == ("", ["a"], "")
+    assert mjs_job.submission_inputs(root, "key-before", "merge", ["a"], publisher) == ("", ["a"], "", "")
     name = vk_sdk.keep(dest, entries, store).name
-    assert mjs_job.submission_inputs(root, "key-before", "merge", ["a"], publisher) == ("", ["a"], "")      # reattached: as first submitted
-    assert mjs_job.submission_inputs(root, "key-after", "merge", ["a"], publisher) == ("", ["a"], name)
-    assert mjs_job.submission_inputs(root, "key-gate", "gate", ["0"], publisher) == ("", ["0"], "")         # the full gate has no such step
+    assert mjs_job.submission_inputs(root, "key-before", "merge", ["a"], publisher) == ("", ["a"], "", "")      # reattached: as first submitted
+    assert mjs_job.submission_inputs(root, "key-after", "merge", ["a"], publisher) == ("", ["a"], name, "")
+    assert mjs_job.submission_inputs(root, "key-gate", "gate", ["0"], publisher) == ("", ["0"], "", "")         # the full gate has no such step
     (publisher / "tools/tools.lock").write_text("{")
-    assert mjs_job.submission_inputs(root, "key-broken", "merge", ["a"], publisher) == ("", ["a"], "")
-    assert json.loads(next((root / ".team/orch/mjs-inputs").glob("*.json")).read_text()).keys() == {"times", "forced_gate", "vk_kit"}
+    assert mjs_job.submission_inputs(root, "key-broken", "merge", ["a"], publisher) == ("", ["a"], "", "")
+    assert json.loads(next((root / ".team/orch/mjs-inputs").glob("*.json")).read_text()).keys() == {"times", "forced_gate", "vk_kit", "fsr_kit"}
     old = root / ".team/orch/mjs-inputs" / (hashlib.sha256(b"key-old").hexdigest() + ".json")
     old.write_text(json.dumps({"times": "", "forced_gate": False}))                                        # a snapshot written before this field
-    assert mjs_job.submission_inputs(root, "key-old", "merge", ["a"], publisher) == ("", ["a"], "")
+    assert mjs_job.submission_inputs(root, "key-old", "merge", ["a"], publisher) == ("", ["a"], "", "")

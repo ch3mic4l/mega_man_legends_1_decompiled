@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Compile everything only the Vulkan build compiles; run nothing (m7-gatevk20a; `make pc-vk-compile`, the gate's step `vk compile`).
+"""Compile everything only the Vulkan and FSR builds compile; run nothing (m7-gatevk20a, m7-gatevk20afix1; `make pc-vk-compile`,
+the gate's step `vk compile`).
 
     .venv/bin/python tools/pc/vk_compile.py [-j N] [--keep] [--list]
     .venv/bin/python tools/pc/vk_compile.py --needed BASE TIP [TIP...]
@@ -12,15 +13,22 @@ compile). This step needs no driver, no card and no disc data. In order:
             folder MML_VK_KIT names, or $GAME_WORK/$MML_VK_KIT_NAME in a job that had it staged; checked against the
             lock's pins and its own checksums); else download and build
             (`make pc-vk-sdk`). None of the three: FAIL in one sentence, never a skip.
+            Then AMD's FSR kit in the same way (tools/pc/fsr_sdk.py, tools/pc/fsr_kept.py; MML_FSR_KIT, MML_FSR_KIT_NAME).
   build     MML_VK=1 tools/pc/configure_pc.py, then ninja: build/pc/pc_game, pc_gpuvkcmp, libpcsdl.a, libpcrt.a and every
-            shader header. Counted against the tree: each *.c of src/pc/gpu/vk/ and src/pc/gpuvk/ must be an input of what
-            was built (`ninja -t inputs`), each file of src/pc/gpu/vk/shaders/ must have its header; one that is not FAILS
-            (EXEMPT_SOURCES names the files another kit compiles, each with its reason).
+            shader header. Each file of src/pc/gpu/vk/shaders/ must have its header.
   programs  the C programs of the Vulkan tests, each compiled by ITS TEST'S OWN build function (no second list of flags):
             pytest runs the test files under tools/pc/vk_compile_plugin.py, which starts compilers and nothing else. The
             programs of the shell scripts and of the Makefile are compiled by the script's own function (`build_scale`,
             `compile` with its `flags=`: the function's text is taken from the script and called) and by the recipe line
             `make -n pc-vk-test` prints.
+  fsr       MML_VK=1 MML_FSR=1 tools/pc/configure_pc.py in the same build/pc, then the same targets and the kit's library for
+            the link (tools/pc/fsr_link.py compares its Vulkan calls with ffx_loader.c's), and tools/pc/fsr_link_test.cpp by the
+            Makefile's own line. The sources are counted here, over both builds, against the tree: each *.c of
+            src/pc/gpu/vk/ and src/pc/gpuvk/, and each *.c of src/ whose text names Vulkan or MML_FSR, must be an input of
+            what was built (`ninja -t inputs`) or stand in NOT_COMPILED, whose files are printed on every run and named in the
+            result line; anything else FAILS, and so does an entry of NOT_COMPILED that is gone or compiled.
+  inputs    every file of the checkout that the step's compilers and Python really read (gcc's own list, ninja's, the
+            modules it loaded and files it opened) must be one whose change would bring the step; one that is not FAILS (tools/pc/vk_inputs.py).
   census    by which rule the programs are found, and how many (printed; --list prints it and stops):
               named   tests/pc_*.c and tests/vk_*.c named in the text of a tests/test_*.py that holds WITH_VULKAN or
                       MML_VK_TEST, of a tools/pc/vk_*.sh, or of the Makefile
@@ -38,9 +46,13 @@ compile). This step needs no driver, no card and no disc data. In order:
 
 When the step is needed (the gate, tools/mjs/gate.py, and the merge check, tools/orch/mjs_checks.sh, ask; otherwise they
 have no such step and spend no time): a changed path of the range is one of
-  STATIC    src/pc/**, tools/pc/configure_pc.py, tools/pc/vk_*, tests/vk_*, the Makefile, tools/tools.lock
-  census    a program of the census or a test file whose build function the step calls, at either end of the range (so a
-            deleted program or test counts too). The census of a revision is taken from `git archive` of it.
+  STATIC    src/pc/**, tools/pc/configure_pc.py, tools/pc/vk_*, tools/pc/fsr_*, tools/pc/fsr/**, tests/vk_*, pytest.ini, the
+            Makefile, tools/tools.lock
+  census    at either end of the range (so a deleted file counts too): a program of the census or a test file whose build
+            function the step calls; every file those programs, the renderer's sources and the sources the tests name
+            include, however deep; every file a test names; every module those tests and the configure step import (vk_inputs.closure). Where that
+            cannot be listed (`#include MACRO`, a Python file that does not parse) every candidate path counts. The census
+            of a revision is taken from `git archive` of it.
 `--needed BASE TIP...` answers for a merge: per TIP, what either side changed since `git merge-base BASE TIP`. Exit 0 and the
 paths: needed; exit 10: not needed; a revision or tree that cannot be read: exit 2 (the merge check then fails; the gate,
 which asks touched() itself, runs the step).
@@ -63,7 +75,10 @@ import time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import fsr_kept  # noqa: E402
+import fsr_sdk  # noqa: E402
 import jobs  # noqa: E402
+import vk_inputs  # noqa: E402
 import vk_sdk  # noqa: E402
 
 PY = ".venv/bin/python"
@@ -71,9 +86,11 @@ BUILD = "build/pc"
 TARGETS = [f"{BUILD}/pc_game", f"{BUILD}/pc_gpuvkcmp", f"{BUILD}/libpcsdl.a", f"{BUILD}/libpcrt.a"]
 SOURCE_DIRS = ("src/pc/gpu/vk", "src/pc/gpuvk")
 SHADER_DIR = "src/pc/gpu/vk/shaders"
-# a *.c of SOURCE_DIRS that this build does not compile, and why (anything else that is not compiled FAILS)
-EXEMPT_SOURCES = {
-    "src/pc/gpu/vk/ffx_loader.c": "compiled only with MML_FSR=1, against AMD's kit (make pc-fsr-sdk; make pc-fsr-link-test)",
+FSR_LIBRARY = f"{BUILD}/fsr/{fsr_sdk.LIB_NAME}"
+NAMES_VULKAN = re.compile(r"vulkan|\bMML_FSR\b", re.I)      # a *.c of src/ with this in its text is the renderer's business
+# a *.c of the renderer that this step does not compile, and why: printed on every run and in the result line
+NOT_COMPILED = {
+    "src/pc/win/vk_loader_win.c": "only the Windows build compiles it (the Windows gate's work)",
 }
 PROGRAM = re.compile(r"tests/((?:pc|vk)_\w+\.c)\b")
 TEST_MARK = re.compile(r"\b(?:WITH_VULKAN|MML_VK_TEST)\b")
@@ -82,12 +99,15 @@ ASIDE = f"{BUILD}.vk-compile-aside"     # where the ordinary build/pc waits whil
 NINJA_STATE = (".ninja_log", ".ninja_deps")
 KIT_ENV = "MML_VK_KIT"              # a kept kit's folder
 KIT_NAME_ENV = "MML_VK_KIT_NAME"    # its name, staged into the job's folder $GAME_WORK
+FSR_KIT_ENV = "MML_FSR_KIT"         # the same for AMD's kit (tools/pc/fsr_kept.py)
+FSR_KIT_NAME_ENV = "MML_FSR_KIT_NAME"
 # the shell scripts' own compile functions: (script, the lines that set what the function reads, the function, its call)
 SCRIPTS = (
     ("tools/pc/vk_scale.sh", (), "build_scale", "build_scale"),
     ("tools/pc/vk_speed.sh", ("flags",), "compile", "compile src/pc/gpu/vk/gpu_vk.c vk-compile-speed"),
 )
 MAKE_PROGRAMS = (("pc-vk-test", "tests/vk_prim.c"),)
+FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"),)     # linked against the MML_FSR=1 build
 # The test files whose build functions the step calls, written out here: the rule `named` reads the tree, so a test file that
 # is deleted (or loses its mark) would take its programs out of the census with it and the step would stay green. The files
 # the rule finds must be exactly these: one more or one less FAILS (a new Vulkan test file gets its line here in its commit).
@@ -187,10 +207,15 @@ def census(root=ROOT):
 
 # ---------------------------------------------------------------------------------------------------------------- needed
 
-STATIC = re.compile(r"src/pc/.+|tools/pc/configure_pc\.py|tools/pc/vk_[^/]+|tests/vk_[^/]+|Makefile|tools/tools\.lock")
-# the only other paths a census can name: a C program or header of tests/, a test file
-CANDIDATE = re.compile(r"tests/[^/]+\.(?:c|h|py)")
-ARCHIVED = ("tests", "tools/pc", "Makefile")
+STATIC = re.compile(r"src/pc/.+|tools/pc/configure_pc\.py|tools/pc/(?:vk|fsr)_[^/]+|tools/pc/fsr/.+|tests/vk_[^/]+|pytest\.ini|Makefile"
+                    r"|tools/tools\.lock")
+# the only other paths a census can name: what a C or Python file of these folders is or includes
+CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)")
+ARCHIVED = (*vk_inputs.TREES, "Makefile")
+# a file of the tree named in a test's or script's text: a source it compiles, a table it reads
+FILE_NAME = re.compile(r"\b(?:tests|tools|src|include)/(?:[\w-]+/)*[\w-]+(?:\.\w+)+")
+# the Python the step runs, besides the test files: its imports count (the step itself, the configure step, pytest's conftest)
+PYTHON_ROOTS = ("tests/conftest.py", "tools/pc/configure_pc.py", "tools/pc/vk_compile.py", "tools/pc/vk_compile_plugin.py")
 
 
 class Unsure(Exception):
@@ -208,16 +233,34 @@ def git_out(args, cwd=ROOT):
 
 
 def census_paths(root):
-    """Every path the census of the tree ROOT gives: its programs and the test files that build them."""
+    """Every path the census of the tree ROOT gives: its programs, the test files that build them, and all that those and the
+    renderer's sources read (vk_inputs.closure). Raises vk_inputs.Opaque when that cannot be listed."""
+    root = Path(root)
     named, marked, _missing = census(root)
-    return set(named) | set(marked) | set(test_files(root))
+    tests = test_files(root)
+    readers = tests + [p.relative_to(root).as_posix() for p in sorted((root / "tools/pc").glob("vk_*.sh"))]
+    sources = {s for r in readers for s in FILE_NAME.findall((root / r).read_text(errors="replace"))}
+    sources |= set(renderer_sources(root)) | {program for _target, program in FSR_PROGRAMS}
+    programs = set(named) | set(marked)
+    return programs | set(tests) | vk_inputs.closure(root, programs | sources, set(tests) | set(PYTHON_ROOTS))
+
+
+def renderer_sources(root):
+    """Every *.c of SOURCE_DIRS, and every *.c of src/ whose text names Vulkan or MML_FSR."""
+    root = Path(root)
+    out = {q for d in SOURCE_DIRS for q in (root / d).rglob("*.c")}
+    out |= {q for q in (root / "src").rglob("*.c") if NAMES_VULKAN.search(q.read_text(errors="replace"))}
+    return sorted(q.relative_to(root).as_posix() for q in out)
 
 
 def census_at(rev, cwd=ROOT):
     """census_paths of the revision REV, from `git archive` (both ends of the pipe have their status collected)."""
     with tempfile.TemporaryDirectory(prefix="vk-census-") as tmp:
+        have = git_out(["ls-tree", "--name-only", rev, "--", *ARCHIVED], cwd).split()      # git archive refuses a path that is not there
+        if "tests" not in have:
+            raise Unsure(f"the tree of {rev} holds no tests/")
         try:
-            archive = subprocess.Popen(["git", "archive", "--format=tar", rev, "--", *ARCHIVED], cwd=cwd, stdout=subprocess.PIPE,
+            archive = subprocess.Popen(["git", "archive", "--format=tar", rev, "--", *have], cwd=cwd, stdout=subprocess.PIPE,
                                        stderr=subprocess.PIPE)
             unpack = subprocess.run(["tar", "-x", "-C", tmp], stdin=archive.stdout, capture_output=True)
             archive.stdout.close()
@@ -227,8 +270,6 @@ def census_at(rev, cwd=ROOT):
             raise Unsure(f"git archive could not be started ({e})")
         if status != 0 or unpack.returncode != 0:
             raise Unsure(f"the tree of {rev} cannot be read (git archive {status}, tar {unpack.returncode}): {err.strip()[:200]}")
-        if not (Path(tmp) / "tests").is_dir():
-            raise Unsure(f"the tree of {rev} holds no tests/")
         return census_paths(tmp)
 
 
@@ -241,7 +282,12 @@ def touched(files, revs, cwd=ROOT, at=None):
     if maybe:
         paths = set()
         for rev in dict.fromkeys(revs):
-            paths |= (at or census_at)(rev, cwd)
+            try:
+                paths |= (at or census_at)(rev, cwd)
+            except vk_inputs.Opaque as e:
+                print(f"vk-compile: needed: the inputs at {rev[:12]} cannot be listed ({e}): every changed source counts",
+                      file=sys.stderr)
+                paths |= set(maybe)
         hits |= {p for p in maybe if p in paths}
     return sorted(hits)
 
@@ -261,6 +307,19 @@ def needed_for_merge(base, tips, cwd=ROOT):
 
 # ------------------------------------------------------------------------------------------------------------------- kit
 
+def kept_folder(env, folder_env, name_env, form, tried):
+    """The kept kit the environment names: a folder, or a name that tools/mjs/run.py (--vk-kit, --fsr-kit) staged into the job's
+    folder; None, with the reason in TRIED when a name fits no kit of this job."""
+    if env.get(folder_env):
+        return env[folder_env]
+    name = env.get(name_env)
+    if name and form.fullmatch(name) and env.get("GAME_WORK"):
+        return str(Path(env["GAME_WORK"]) / name)
+    if name:
+        tried.append(f"{name_env}={name} names no kept kit of this job (GAME_WORK={env.get('GAME_WORK', '')})")
+    return None
+
+
 def kit(findings, njobs, env=None):
     """The kit's folder, complete for the lock, or None with ONE finding that says what was tried."""
     env = os.environ if env is None else env
@@ -274,13 +333,7 @@ def kit(findings, njobs, env=None):
         say(f"kit: complete in {dest}")
         return dest
     tried = []
-    kept = env.get(KIT_ENV)
-    if not kept and env.get(KIT_NAME_ENV):
-        # a gate or merge job: the submit helper staged the kept kit into the job's folder under its name (tools/mjs/run.py --vk-kit)
-        if vk_sdk.KEPT_NAME.fullmatch(env[KIT_NAME_ENV]) and env.get("GAME_WORK"):
-            kept = str(Path(env["GAME_WORK"]) / env[KIT_NAME_ENV])
-        else:
-            tried.append(f"{KIT_NAME_ENV}={env[KIT_NAME_ENV]} names no kept kit of this job (GAME_WORK={env.get('GAME_WORK', '')})")
+    kept = kept_folder(env, KIT_ENV, KIT_NAME_ENV, vk_sdk.KEPT_NAME, tried)
     if kept:
         try:
             vk_sdk.restore(Path(kept), dest, entries)
@@ -307,6 +360,45 @@ def kit(findings, njobs, env=None):
     return dest
 
 
+def fsr_kit(findings, njobs, sdk, env=None):
+    """AMD's kit folder, complete for this checkout, or None with ONE finding that says what was tried. SDK: the Vulkan kit's."""
+    env = os.environ if env is None else env
+    try:
+        ident = fsr_kept.this_identity()
+        dest = fsr_sdk.sdk_dir(ident["key"], env=env, root=ROOT)
+        if not fsr_sdk.missing(dest, ident, fsr_kept.TARGET):
+            say(f"fsr kit: complete in {dest}")
+            return dest
+    except (vk_sdk.Problem, OSError) as e:
+        findings.add(f"fsr kit: {e}")
+        return None
+    tried = []
+    kept = kept_folder(env, FSR_KIT_ENV, FSR_KIT_NAME_ENV, fsr_kept.NAME, tried)
+    if kept:
+        try:
+            fsr_kept.restore(Path(kept), dest, ident)
+            say(f"fsr kit: restored from the kept kit {kept}")
+            return dest
+        except (vk_sdk.Problem, OSError) as e:
+            tried.append(f"the kept kit {kept} was refused ({e})")
+    elif not tried:
+        tried.append(f"no kept kit ({FSR_KIT_ENV} and {FSR_KIT_NAME_ENV} are not set)")
+    start = time.monotonic()
+    try:
+        fsr_kept.build(dest, sdk, ident, njobs)
+        lacks = fsr_sdk.missing(dest, ident, fsr_kept.TARGET)
+    except (vk_sdk.Problem, OSError) as e:
+        text = str(e).splitlines()
+        tried.append(f"download and build failed ({text[0]})")
+        findings.add("fsr kit: no FSR kit: " + "; ".join(tried) + "".join("\n" + line for line in text[1:][-20:]))
+        return None
+    if lacks:
+        findings.add(f"fsr kit: {dest} is incomplete after its build: {'; '.join(lacks)}")
+        return None
+    say(f"fsr kit: downloaded and built in {time.monotonic() - start:.0f} s ({'; '.join(tried)})")
+    return dest
+
+
 # ----------------------------------------------------------------------------------------------------------------- build
 
 def ninja(args, findings, what, njobs=None):
@@ -314,15 +406,17 @@ def ninja(args, findings, what, njobs=None):
     return run(argv, findings, what)
 
 
-def build(findings, njobs):
-    """Configure with MML_VK=1 and build TARGETS and the shader headers; then count sources and shaders against the tree."""
-    env = dict(os.environ, MML_VK="1")
-    env.pop("MML_FSR", None)
-    if run([PY, "tools/pc/configure_pc.py"], findings, "configure (MML_VK=1)", env=env) is None or findings.items:
-        return 0, 0
+def configure_and_build(findings, njobs, what, extra, **switches):
+    """Configure with the SWITCHES, build TARGETS, every shader header and EXTRA. Returns (the inputs of all that, how many
+    shaders), or None with a finding."""
+    env = {k: v for k, v in os.environ.items() if k not in ("MML_VK", "MML_FSR")} | switches
+    given = " ".join(f"{k}={v}" for k, v in switches.items())
+    p = run([PY, "tools/pc/configure_pc.py"], findings, f"configure ({given})", env=env)
+    if p is None or p.returncode != 0:
+        return None
     p = ninja(["-t", "targets", "all"], findings, "ninja -t targets")
     if p is None or p.returncode != 0:
-        return 0, 0
+        return None
     headers = sorted(m.group(1) for m in re.finditer(rf"^({re.escape(BUILD)}/vk/[^:\s]+\.spv\.h):", p.stdout, re.M))
     shaders = sorted(q.name for q in (ROOT / SHADER_DIR).iterdir() if q.is_file())
     want = {f"{BUILD}/vk/{s.replace('.', '_')}.spv.h": s for s in shaders}
@@ -331,31 +425,95 @@ def build(findings, njobs):
             findings.add(f"shader {SHADER_DIR}/{s} has no build edge ({h}): tools/pc/configure_pc.py does not compile it")
     if not shaders:
         findings.add(f"no shader in {SHADER_DIR}")
-    p = ninja(["-k", "0"] + TARGETS + headers, findings, "ninja (the Vulkan build)", njobs)
+    targets = TARGETS + list(extra)
+    p = ninja(["-k", "0"] + targets + headers, findings, f"ninja ({what})", njobs)
     if p is None or p.returncode != 0:
-        return 0, len(shaders)
-    p = ninja(["-t", "inputs"] + TARGETS, findings, "ninja -t inputs")
+        return None
+    p = ninja(["-t", "inputs"] + targets, findings, "ninja -t inputs")
     if p is None or p.returncode != 0:
-        return 0, len(shaders)
-    built = set(p.stdout.split())
-    sources = sorted(q.relative_to(ROOT).as_posix() for d in SOURCE_DIRS for q in (ROOT / d).rglob("*.c"))
-    if not sources:
-        findings.add(f"no source in {' or '.join(SOURCE_DIRS)}")
-    compiled = 0
-    for s in sources:
-        if s in built:
-            compiled += 1
-        elif s in EXEMPT_SOURCES:
-            say(f"build: {s} is not compiled here: {EXEMPT_SOURCES[s]}")
-        else:
-            findings.add(f"source {s} is no input of {', '.join(TARGETS)}: the Vulkan build does not compile it")
-    for s in EXEMPT_SOURCES:
-        if s in built or not (ROOT / s).is_file():
-            findings.add(f"EXEMPT_SOURCES names {s}, which is {'compiled' if s in built else 'gone'}: remove the entry")
-    for t in TARGETS + sorted(want):
+        return None
+    for t in targets + sorted(want):
         if not (ROOT / t).is_file():
             findings.add(f"{t} is missing after the build")
-    return compiled, len(shaders)
+    return set(p.stdout.split()), len(shaders)
+
+
+def build(findings, njobs):
+    """The MML_VK=1 build: its inputs and how many shaders, or None."""
+    return configure_and_build(findings, njobs, "the Vulkan build", (), MML_VK="1")
+
+
+def build_fsr(findings, njobs):
+    """The MML_VK=1 MML_FSR=1 build, in the same folder: only what those switches change is compiled again."""
+    return configure_and_build(findings, njobs, "the FSR build", (FSR_LIBRARY,), MML_VK="1", MML_FSR="1")
+
+
+def judge_sources(findings, built):
+    """Every source of the renderer is an input of what was built, or stands in NOT_COMPILED. Returns how many were compiled."""
+    sources = renderer_sources(ROOT)
+    if not any(s.startswith(d + "/") for s in sources for d in SOURCE_DIRS):
+        findings.add(f"no source in {' or '.join(SOURCE_DIRS)}")
+    for s in sources:
+        if s not in built and s not in NOT_COMPILED:
+            findings.add(f"source {s} is no input of the Vulkan or the FSR build: the step does not compile it")
+    for s, why in NOT_COMPILED.items():
+        if s in built or not (ROOT / s).is_file():
+            findings.add(f"NOT_COMPILED names {s}, which is {'compiled' if s in built else 'gone'}: remove the entry")
+        else:
+            say(f"NOT compiled: {s}: {why}")
+    return sum(1 for s in sources if s in built)
+
+
+# --------------------------------------------------------------------------------------------------------------- inputs
+
+def renderer_deps(findings, read, whole=True):
+    """Adds to READ ({file: who read it}) what ninja recorded for the renderer's objects. WHOLE (after both builds): each source of
+    the renderer must have a record."""
+    p = ninja(["-t", "deps"], findings, "ninja -t deps")
+    if p is None or p.returncode != 0:
+        return
+    try:
+        deps = vk_inputs.ninja_deps(p.stdout)
+    except ValueError as e:
+        findings.add(f"inputs: `ninja -t deps` cannot be read ({e})")
+        return
+    for source in renderer_sources(ROOT):
+        objects = [o for o, inputs in deps.items() if source in inputs[:1]]
+        if whole and not objects and source not in NOT_COMPILED:
+            findings.add(f"inputs: ninja has no record of what {source} includes")
+        for o in objects:
+            read.update({rel: source for path in deps[o] if (rel := vk_inputs.in_checkout(path, ROOT))})
+
+
+def program_deps(findings, path, programs, read):
+    """Adds to READ what the compilers of the programs wrote to PATH (DEPENDENCIES_OUTPUT); each of PROGRAMS must be in it."""
+    try:
+        rules = vk_inputs.make_rules(Path(path).read_text())
+    except (OSError, ValueError) as e:
+        findings.add(f"inputs: the compilers' list {path} cannot be read ({e})")
+        return
+    firsts = set()
+    for _target, inputs in rules:
+        source = vk_inputs.in_checkout(inputs[0], ROOT) if inputs else None
+        firsts.add(source)
+        read.update({rel: source or inputs[0] for p in inputs if (rel := vk_inputs.in_checkout(p, ROOT))})
+    for name in sorted(set(programs) - firsts):
+        findings.add(f"inputs: the compilers' list has no entry of {name}, which was compiled")
+
+
+def judge_inputs(findings, read):
+    """Every file READ names brings the step when it changes (touched() for this tree). Returns how many there are."""
+    if not read:
+        findings.add("inputs: no input was recorded")
+    try:
+        paths = census_paths(ROOT)
+    except vk_inputs.Opaque as e:
+        say(f"inputs: {e}: every changed source brings the step")
+        return len(read)
+    for f, who in vk_inputs.unselected(read, lambda f: STATIC.fullmatch(f) or (CANDIDATE.fullmatch(f) and f in paths)).items():
+        findings.add(f"inputs: {f} was read for {who}, and a change of it would not bring this step: the selection "
+                     f"(tools/pc/vk_compile.py census_paths, tools/pc/vk_inputs.py) misses it")
+    return len(read)
 
 
 # -------------------------------------------------------------------------------------------------------------- programs
@@ -368,7 +526,7 @@ def read_log(path, findings):
         findings.add(f"programs: the compile log {path} cannot be read ({e})")
         return []
     for r in records:
-        if not isinstance(r, dict) or r.get("kind") not in ("compile", "variant", "other", "collect-error", "test-failed", "end"):
+        if not isinstance(r, dict) or r.get("kind") not in ("compile", "variant", "other", "collect-error", "test-failed", "modules", "opened", "end"):
             findings.add(f"programs: a record of {path} is of no known kind: {str(r)[:200]}")
             return []
     if not records or records[-1]["kind"] != "end":
@@ -377,8 +535,8 @@ def read_log(path, findings):
     return records
 
 
-def pytest_programs(findings, work, tests):
-    """Runs the Vulkan test files under the plugin. Returns the compile records (kind compile)."""
+def pytest_programs(findings, work, tests, read):
+    """Runs the Vulkan test files under the plugin. Returns the compile records (kind compile); the modules Python loaded go into READ."""
     log = work / "compile-log.jsonl"
     log.unlink(missing_ok=True)
     env = dict(os.environ, MML_VK_TEST="1", MML_VK_COMPILE_LOG=str(log),
@@ -406,6 +564,11 @@ def pytest_programs(findings, work, tests):
             status = "was never waited for" if r["rc"] is None else f"exit status {r['rc']}"
             findings.add(f"programs: {r['test']}: {' '.join(r['argv'][:1])} {status}: "
                          f"{' '.join(a for a in r['argv'] if a.endswith(('.c', '.frag', '.vert')))}\n{tail(r['err'], 20)}")
+    modules = [m for r in records if r["kind"] == "modules" for m in r["argv"]]
+    if not modules:
+        findings.add("inputs: the plugin recorded no loaded module")
+    opened = [m for r in records if r["kind"] == "opened" for m in r["argv"]]
+    read.update({rel: "the tests' Python" for m in modules + opened if (rel := vk_inputs.in_checkout(m, ROOT))})
     counts = {k: sum(1 for r in records if r["kind"] == k) for k in ("compile", "variant", "other")}
     say(f"programs: pytest on {len(tests)} test files: {counts['compile']} compiler commands, {counts['variant']} changed "
         f"copies not compiled, {counts['other']} runs not started")
@@ -458,10 +621,10 @@ def script_programs(findings, sdk, root=ROOT):
     return records
 
 
-def make_programs(findings, root=ROOT):
+def make_programs(findings, root=ROOT, programs=MAKE_PROGRAMS):
     """Compiles the Makefile's programs with the recipe lines `make -n TARGET` prints."""
     records = []
-    for target, program in MAKE_PROGRAMS:
+    for target, program in programs:
         try:
             p = subprocess.run(["make", "-n", "--no-print-directory", target], cwd=root, text=True,
                                env=dict(os.environ, MAKEFLAGS=""), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
@@ -607,34 +770,68 @@ def main(argv=None):
     judge_test_files(tests, findings)
     times = {}
     sdk = kit(findings, njobs) if not findings.items else None      # a census finding: red before any kit or build
-    times["kit"] = time.monotonic() - start
-    compiled = shaders = done = 0
+    if sdk is not None:
+        fsr_kit(findings, njobs, sdk)
+    times["kits"] = time.monotonic() - start
+    compiled = shaders = done = inputs = 0
     if sdk is not None and not findings.items and (a.keep or set_aside(findings)):
-        t0 = time.monotonic()
-        run([PY, "tools/pc/functest_mjs.py", "--prepare-checkout"], findings, "prepare-checkout")
-        if not findings.items:
-            compiled, shaders = build(findings, njobs)
-        times["build"] = time.monotonic() - t0
-        if not findings.items:
-            t0 = time.monotonic()
-            work = ROOT / BUILD / "vk-compile"
-            shutil.rmtree(work, ignore_errors=True)
-            work.mkdir(parents=True)
-            records = pytest_programs(findings, work, tests)
-            records += script_programs(findings, sdk)
-            records += make_programs(findings)
-            done = judge(named, marked, missing, records, findings)
-            times["programs"] = time.monotonic() - t0
-        if not a.keep:
-            t0 = time.monotonic()
-            put_back(findings)
-            times["restore"] = time.monotonic() - t0
+        try:
+            compiled, shaders, done, inputs = compile_all(findings, njobs, sdk, (named, marked, missing), tests, times)
+        finally:
+            if not a.keep:
+                t0 = time.monotonic()
+                put_back(findings)
+                times["restore"] = time.monotonic() - t0
     spent = ", ".join(f"{k} {v:.0f} s" for k, v in times.items())
+    left = "NOT compiled: " + ", ".join(sorted(NOT_COMPILED))
     if findings.items:
-        say(f"FAIL ({len(findings.items)} findings; {spent})")
+        say(f"FAIL ({len(findings.items)} findings; {spent}; {left})")
         return 1
-    say(f"PASS ({done} programs, {compiled} sources, {shaders} shaders; {spent}; {time.monotonic() - start:.0f} s in all)")
+    say(f"PASS ({done} programs, {compiled} sources, {shaders} shaders, {inputs} inputs; {spent}; "
+        f"{time.monotonic() - start:.0f} s in all; {left})")
     return 0
+
+
+def compile_all(findings, njobs, sdk, found, tests, times):
+    """Everything between set_aside and put_back: the Vulkan build, its programs, the FSR build, the counts. A part with a
+    finding ends it. Returns (sources, shaders, programs, inputs)."""
+    named, marked, missing = found
+    read = {}
+    t0 = time.monotonic()
+    run([PY, "tools/pc/functest_mjs.py", "--prepare-checkout"], findings, "prepare-checkout")
+    vk = build(findings, njobs) if not findings.items else None
+    if vk is not None:
+        renderer_deps(findings, read, whole=False)      # the second build replaces the records of what it compiles again
+    times["build"] = time.monotonic() - t0
+    if vk is None or findings.items:
+        return 0, 0, 0, 0
+    t0 = time.monotonic()
+    work = ROOT / BUILD / "vk-compile"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir(parents=True)
+    deps = work / "deps.txt"
+    os.environ["DEPENDENCIES_OUTPUT"] = str(deps)       # gcc adds each program's own list to it, whatever flags its test gives
+    try:
+        records = pytest_programs(findings, work, tests, read) + script_programs(findings, sdk) + make_programs(findings)
+        done = judge(named, marked, missing, records, findings)
+        times["programs"] = time.monotonic() - t0
+        if findings.items:
+            return 0, vk[1], done, 0
+        t0 = time.monotonic()
+        del os.environ["DEPENDENCIES_OUTPUT"]           # ninja's own edges have their depfiles
+        fsr = build_fsr(findings, njobs)
+        if fsr is not None:
+            os.environ["DEPENDENCIES_OUTPUT"] = str(deps)
+            make_programs(findings, programs=FSR_PROGRAMS)
+    finally:
+        os.environ.pop("DEPENDENCIES_OUTPUT", None)
+    times["fsr"] = time.monotonic() - t0
+    if fsr is None or findings.items:
+        return 0, vk[1], done, 0
+    compiled = judge_sources(findings, vk[0] | fsr[0])
+    renderer_deps(findings, read)
+    program_deps(findings, deps, {*named, *marked, *(program for _target, program in FSR_PROGRAMS)}, read)
+    return compiled, vk[1], done, judge_inputs(findings, read)
 
 
 if __name__ == "__main__":
