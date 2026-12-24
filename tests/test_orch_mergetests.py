@@ -299,7 +299,7 @@ def repo(tmp_path):
     shutil.copyfile(ROOT / "tools/gitrec.py", r / "tools/gitrec.py")       # mergetests.py --base-compare imports it
     (r / "config").mkdir(exist_ok=True)
     (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
-    for f in ("mergetip.sh", "mergetests.py"):
+    for f in ("mergetip.sh", "mergetests.py", "merge_parts.py", "merge_dispatch.py"):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")     # -p mergetests_hook (m7-orchtool1fix)
     (r / ".venv/bin").mkdir(parents=True)
@@ -1575,3 +1575,24 @@ def test_main_hands_the_local_folder_to_pytest_and_removes_it(monkeypatch, tmp_p
     used = Path(seen.read_text())
     assert used.parent == local and f"in local {used} " in out and "mergetests: 1 test files passed" in out
     assert not used.exists() and list(local.iterdir()) == []       # removed when the run ends
+
+@pytest.mark.parametrize("cut", [False, True])
+def test_mergetip_waits_for_both_parts(repo, cut):
+    r, fake, tmp = repo
+    (r / "tests/test_second.py").write_text(
+        "# include/value.h\ndef test_second():\n    assert True\n")
+    git(r, "add", "tests")
+    git(r, "commit", "-qm", "second selection")
+    before = git(r, "rev-parse", "HEAD")
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    result = mergetip(r, fake, tmp, tip, MERGETESTS_WORKERS="8",
+                      MERGETESTS_PYTEST=f"{sys.executable} -m pytest", MERGETESTS_CAP="0.001" if cut else "180")
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert "part 0 MJS" in log and "part 1 MJS" in log, log
+    assert result.returncode == int(cut), log
+    if cut:
+        assert git(r, "rev-parse", "HEAD") == before and "not run=" in log
+    else:
+        assert "selected=2 passed=2" in log
+        times = mt.load_times(r / ".team/orch/pytest-times.tsv")
+        assert set(times) == {"tests/test_value.py", "tests/test_second.py"}

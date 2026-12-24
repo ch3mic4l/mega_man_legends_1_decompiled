@@ -1,0 +1,145 @@
+"""Adversarial merge controller tests. The scheduler is synthetic, pytest is real."""
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/orch"))
+import merge_dispatch as host
+import merge_parts as parts
+
+FILE = "tests/test_cases.py"
+A, B = FILE + "::test_a", FILE + "::test_b"
+MANIFEST = ["selected", [A, B]]
+FIRST = ["done", A, "passed", "", 1.]
+SECOND = ["done", B, "skipped", "missing GPU", 2.]
+JOB = "261224-100000-aabbcc"
+RECORD = dict(id=JOB, key="key", state="done", active=False, exit=0)
+
+
+def stream(*rows):
+    return "".join("mt-row " + json.dumps(r) + "\n" for r in rows) + "mt-complete 2\n"
+
+
+@pytest.mark.parametrize("rows", [
+    [], [MANIFEST, FIRST], [MANIFEST, FIRST, FIRST], [FIRST, MANIFEST], [MANIFEST, ["partial"]],
+    [MANIFEST, SECOND, ["done", A, "unknown", "", 1]], [MANIFEST, SECOND, FIRST[:-1]],
+    [MANIFEST, SECOND, [*FIRST[:-1], -1]], [MANIFEST, MANIFEST, SECOND, FIRST],
+])
+def test_green_with_incomplete_or_damaged_journal_is_red(rows):
+    with pytest.raises(ValueError):
+        host.reconcile([FILE], [], stream(*rows), True)
+
+
+def test_out_of_order_finishes_and_truncated_log():
+    log = stream(MANIFEST, SECOND, FIRST)
+    rows, missing = host.reconcile([FILE], [], log, True)
+    assert not missing and parts.summary(parts.read_rows(rows)[1]) == {FILE: 3}
+    for corrupt in (log.replace("mt-complete", "?"), log + "mt-row [", log.replace(FILE, "tests/test_else.py")):
+        with pytest.raises(ValueError):
+            host.reconcile([FILE], [], corrupt, True)
+
+
+@pytest.mark.parametrize("change", [dict(id="wrong"), dict(key="wrong"), dict(active=True), dict(exit=1),
+                                    dict(state="failed"), dict(state="queued"), dict(state="unknown"),
+                                    dict(state="starting"), dict(state="running"), dict(exit=None)])
+def test_wrong_scheduler_evidence(change):
+    with pytest.raises(ValueError):
+        host.terminal({**RECORD, **change}, JOB, "key")
+
+
+def test_whole_file_greedy_balance():
+    files = [f"tests/test_{i}.py" for i in range(7)]
+    assert parts.split(files[::-1], dict(zip(files, [100, 70, 65, 60, 4, 2, 1]))) == [
+        [files[0]], [files[1]], [files[2], files[6]], [files[3], files[4], files[5]]]
+
+
+@pytest.mark.parametrize("fault", ["submit", "wait", "status", "logs", "lost", "cancelled", "timeout", "missing"])
+def test_only_interrupted_parts_continue(monkeypatch, fault):
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, int(fault == "submit"), JOB + "\n")
+
+    def checked(_, what, *args):
+        if what == fault:
+            raise subprocess.CalledProcessError(1, what)
+        interrupted = fault in ("lost", "cancelled", "timeout")
+        if what == "status":
+            data = dict(RECORD, key=keys[-1])
+            if interrupted and len(keys) == 1:
+                data.update(state="failed" if fault == "timeout" else fault, exit=None, reason=fault)
+            return json.dumps(data)
+        if len(keys) == 2:
+            return stream(["selected", [B]], SECOND)
+        return stream(MANIFEST, FIRST) if interrupted or fault == "missing" else stream(MANIFEST, FIRST, SECOND)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, int(fault == "wait")))
+    args = (0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1), "runner", io.StringIO(), False)
+    if fault in ("lost", "cancelled", "timeout"):
+        _, rows, _ = host.run_part(*args)
+        assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}
+    else:
+        with pytest.raises((ValueError, subprocess.CalledProcessError)):
+            host.run_part(*args)
+        assert len(keys) == 1
+
+
+def test_key_inputs(monkeypatch):
+    keys = []
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 1, "")
+    monkeypatch.setattr(host, "submit", submit)
+    original = ["a"*40, "b"*40, "a"*40, "task", 1]
+    for n in range(8):
+        identity = original.copy()
+        if n < 5:
+            identity[n] = 2 if n == 4 else str(identity[n])[:-1] + "c"
+        with pytest.raises(ValueError):
+            host.run_part(int(n == 5), [FILE] if n != 6 else ["tests/test_x.py"], identity, "", io.StringIO(), False)
+    assert len(set(keys)) == 8
+
+
+@pytest.mark.parametrize("collect_error", [False, True])
+def test_real_killed_part_or_collection_error(tmp_path, monkeypatch, collect_error):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MERGETESTS_WORKERS", "0")
+    monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "scratch"))
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    for name in (".venv", "tools"):
+        Path(name).symlink_to(ROOT / name)
+    Path("tests").mkdir()
+    Path(FILE).write_text("raise RuntimeError('cannot collect')" if collect_error else """
+from pathlib import Path
+import os, signal
+def test_a():
+    with open('marks','a') as f:
+        f.write('a')
+def test_b():
+    if not Path('retry').exists():
+        os.kill(os.getpid(), signal.SIGKILL)
+    with open('marks','a') as f:
+        f.write('b')
+""")
+    mt = parts.mt
+    monkeypatch.setattr(mt, "git", lambda *args: FILE)
+    for name in ("PART", "JOURNAL", "PRIOR"):
+        monkeypatch.setattr(mt, name, getattr(mt, name))
+    journal = tmp_path / "journal"
+    with pytest.raises(ValueError, match="not run"):
+        parts.worker("base", [FILE], [], journal)
+    if collect_error:
+        return
+    prior = [json.loads(line) for line in journal.read_text().splitlines()]
+    assert set(parts.read_rows(prior, False)[1]) == {A}
+    Path("retry").touch()
+    assert parts.worker("base", [FILE], prior, journal) == 0
+    assert Path("marks").read_text() == "ab"

@@ -46,7 +46,7 @@ def worker(job, directory):
     repo = Path(job["repo"])
     dest = directory / job["id"]
     dest.mkdir()
-    env = {**os.environ, "MJS_JOB_ID": job["id"], "MJS_CPUS": job["cpus"], "FAKE_LIVE_REPO": str(repo), **job["env"]}
+    env = {**os.environ, "GAME_WORK": str(dest), "MJS_JOB_ID": job["id"], "MJS_CPUS": job["cpus"], "FAKE_LIVE_REPO": str(repo), **job["env"]}
     with (dest / "log").open("w") as log:
         def run(args, cwd=dest, **kw):
             return subprocess.run(args, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT, **kw).returncode
@@ -93,7 +93,7 @@ def main(argv):
                 if os.environ.get("FAKE_MOVE_MASTER_ONCE") and not moved.exists():
                     subprocess.run(["git", "commit", "--allow-empty", "-qm", "hand merge"], cwd=job["repo"], check=True)
                     moved.touch()
-                job.update(state="failed" if rc else "done", exit=rc)
+                job.update(state="failed" if rc else "done", exit=rc, active=False)
             path.write_text(json.dumps(job))
         return int(job["state"] != "done")
     if os.environ.get("FAKE_REFUSE"):
