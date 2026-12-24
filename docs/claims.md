@@ -1157,6 +1157,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | build-once | m7-buildonce20a r1: tools/mjs/run.py, tools/mjs/built.py, tools/mjs/built_entry.py, tests/test_mjs_built.py, tests/test_mjs_contract.py, `Makefile`, docs/mjs.md, docs/command-card.md, docs/commands.md, docs/commands/mjs.md; tools/mjs/game/entry.sh | released |
 | vk-readback | m7-vkread20a r1: src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/present.c, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, docs/claims.md (own row) | released |
 | gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
+| compare-guard | m7-compareguard20a r1: tools/pc/compare_guard.py (new), tests/test_compare_guard.py (new), tools/pc/skip_prompt_shots.py, tools/pc/skip_prompt_probe.c, tests/test_pc_skip_prompt.py, tools/pc/fast_loading.py, tests/test_pc_fast_loading.py, tools/orch/mkbrief.py, tests/test_mkbrief.py, docs/commands.md, docs/commands/pc.md, docs/commands/release.md, docs/commands/orch.md, docs/pc-skip.md, docs/claims.md (own row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
