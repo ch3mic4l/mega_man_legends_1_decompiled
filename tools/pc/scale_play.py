@@ -5,7 +5,7 @@ m7-scaleplay20a). The synthetic half is tests/test_pc_scaleplay.py.
     .venv/bin/python tools/pc/scale_play.py [--part chains|twins|shown ...] [--only NAME ...] [--scales 1 2 4] [--seeds 11 12]
                                             [--random-passes N] [--changes N] [--pictures DIR] [--out build/pc/scaleplay]
                                             [--moments FILE [--press-file FILE]]
-                                            [--program build/pc/pc_game] [--cue CUE] [--timeout SECONDS]
+                                            [--by-rows] [--program build/pc/pc_game] [--cue CUE] [--timeout SECONDS]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do: `make pc-vk-scaleplay VK_SWDRIVER=1`). The moments and their groups are tools/pc/vk_shadow.py's (one run from power-on for
@@ -36,6 +36,9 @@ pass is printed.
            the vblanks, kept and wrong apart. `--pictures DIR`: for every moment the window at scale 1 beside the window
            at scale 4 as one PNG, and for a change with kept pixels the change run beside the new scale's run, in DIR
            (outside the checkout; game output).
+
+`--by-rows` (chains and twins): the renderer and its first scale are chosen by the option rows a player has (graphics.renderer,
+graphics.resolution) and not by --renderer and --scale.
 
 Last line `pc-vk-scaleplay: PASS|FAIL ...`. Exit status: 0 pass, 1 a check failed or a run failed, 2 setup error."""
 import argparse
@@ -79,9 +82,15 @@ class Problem(Exception):
     pass
 
 
+BY_ROWS = False     # --by-rows
+
+
 def scale_args(scale, plan=()):
     """pc_game's arguments for the Vulkan renderer at `scale`, with the changes [(vblank, scale)] of `plan`."""
-    out = ["--renderer", "vulkan", "--scale", str(scale)]
+    if BY_ROWS:
+        out = ["--option", "graphics.renderer=high", "--option", f"graphics.resolution={'original' if scale == 1 else f'{scale}x'}"]
+    else:
+        out = ["--renderer", "vulkan", "--scale", str(scale)]
     for vblank, to in plan:
         out += ["--scale-at", f"{vblank}:{to}"]
     return out
@@ -503,6 +512,7 @@ def part_shown(a, program, out, label, moments, presses, card_opts, rng):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Run the game's moments at each scale of the Vulkan renderer and compare with the original renderer.")
     ap.add_argument("--part", action="append", choices=PARTS, default=[], help="default: all three")
+    ap.add_argument("--by-rows", action="store_true", help="choose the renderer and the scale by the option rows (chains, twins)")
     ap.add_argument("--program", default="build/pc/pc_game")
     ap.add_argument("--cue", default=game_run.DEFAULT_CUE)
     ap.add_argument("--out", default=DEFAULT_OUT, help="logs, RAM hash files, sound and pictures (under build/)")
@@ -519,6 +529,11 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
     ap.add_argument("--pictures", metavar="DIR", help="the shown part's pictures side by side, as PNG (outside the checkout; game output)")
     a = ap.parse_args(argv)
+    global BY_ROWS
+    BY_ROWS = a.by_rows
+    if a.by_rows and (not a.part or "shown" in a.part or {5, 7} & set(a.scales)):
+        print("pc-vk-scaleplay: error: --by-rows is for --part chains and twins, at the scales the row has", file=sys.stderr)
+        return 2
     parts = a.part or list(PARTS)
     program = ROOT / a.program
     if not program.is_file():

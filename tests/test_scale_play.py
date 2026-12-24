@@ -271,3 +271,16 @@ def test_the_pictures_are_held_against_the_original_renderers():
     # the original renderer's own pixels may differ (two renderers): said, not failed
     problems, report = judge(off=(2, 1, px(A, (40, 50, 68))))
     assert problems == [] and "differ from off in 1 pixels (largest channel difference 8 of 255)" in report[0]
+
+
+def test_by_rows_chooses_with_the_options_and_with_nothing_else(monkeypatch):
+    monkeypatch.setattr(sp, "BY_ROWS", True)
+    want = ["--option", "graphics.renderer=high", "--option", "graphics.resolution=4x"]
+    assert sp.scale_args(4) == want and sp.scale_args(4, [(60, 2)]) == want + ["--scale-at", "60:2"]
+    assert sp.scale_args(1)[-1] == "graphics.resolution=original"
+
+
+def test_by_rows_refuses_what_the_rows_cannot_ask_for(capsys):
+    for args in ([], ["--part", "shown"], ["--part", "chains", "--scales", "1", "5"]):
+        assert sp.main(["--by-rows", *args]) == 2
+        assert "--by-rows is for" in capsys.readouterr().err
