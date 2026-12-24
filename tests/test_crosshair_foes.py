@@ -203,9 +203,22 @@ def two_in_one_slot(second="0"):
             "TAKEN 16 0 130", f"SHOT 16 0 0 0 0 0 {second} 0 0 16", "SHOT 17 0 1 0 0 0 0 0 0 16", "SPARK 18 0 0 0 0 0"]
 
 
-def left_in_slots(lines):
+def left_in_slots(lines, tables=None):
     live = {key: list(map(int, data)) for key, data in foes.keyed(lines, "SHOT").items()}
-    return foes.leftovers(lines, foes.tracks(lines, PASSES), live)
+    tables = {t: [(tables or {}).get(t, [])] for t in PASSES}
+    return foes.leftovers(lines, foes.tracks(lines, PASSES), live, MASKS, tables)
+
+
+def fields(rows):
+    return [",".join(map(str, r)) for r in rows]
+
+
+def test_a_shot_that_registers_once_more_as_it_is_freed_may_be_marked_then():
+    lines = [x.replace("SHOT 13 0 1 0 0 0 5", "SHOT 13 0 1 0 0 0 0") for x in two_in_one_slot()]
+    shot = pair(SHOT | JOIN | 8, 16, (0, 0, 0), (0, 0, 0))
+    assert left_in_slots(lines) == {(16, 0): 0}
+    assert left_in_slots(lines, {14: fields(shot + [row(FOE | 8, 0x20, (0, 0, 0), 0x04000000)])}) == {(16, 0): 4}
+    assert left_in_slots(lines, {14: fields(shot + [row(FOE | 8, 0x20, (900, 0, 0), 0x04000000)])}) == {(16, 0): 0}
 
 
 def test_a_launch_row_holds_what_the_slot_was_left_with():
@@ -256,3 +269,74 @@ def test_a_standing_foe_and_an_end_that_is_no_wall():
     assert foes.standing_end(dict(shot, solid=4), points) == ((200, 20, 0),) * 2
     with pytest.raises(ValueError, match="no telling"):
         foes.standing_end(dict(shot, solid=4), [(0, 0, 0), (100, 60, 0), (200, 120, 0)])
+
+
+# ---- a shot that a foe came to meet: where it would have ended had nobody moved ----
+
+def struck(foe_at, points, wall=None, **more):
+    """A straight shot, 100 units a pass along x, met at x = 200; at its launch the only foe stood at foe_at."""
+    flight = [(0, 0, 0), (0, 0, 0), (100, 0, 0), (200, 0, 0)]
+    own = [[], *(pair(SHOT | JOIN | 8, 0x10, at, before) for before, at in zip(flight, flight[1:]))]
+    at = ("64", "1152", "32", "4", *map(str, foe_at), "01000000", "0")
+    shot = dict(t=1, k=0, flight=flight, own=own, end=flight[-1], struck=1, solid=0, on_map=False, rest=False, foe=at, near=[at], aims=[None], masks=MASKS, ident=0x10,
+                launch=[row(FOE | 8, 0x40, foe_at)], place=1, ahead=None if points is None else (points, wall))
+    return dict(shot, **more)
+
+
+ON = [(200 + 100 * n, 0, 0) for n in range(12)]
+WALL = ((430, 0, 0), (433, 0, 0))
+
+
+def test_a_foe_farther_on_stops_the_shot_where_it_stood():
+    # eleven steps on: the check before this one looked eight steps on and called such a mark wrong
+    assert foes.expected(struck((1300, 0, 0), ON), 2) == ((1300, 0, 0),) * 2
+
+
+def test_the_wall_before_that_foe_stops_the_shot():
+    assert foes.expected(struck((1300, 0, 0), ON[:4], WALL), 2) == WALL
+    assert foes.expected(struck((500, 0, 0), ON[:4], WALL), 2) == ((500, 0, 0),) * 2   # the mark is asked for before the map
+
+
+def test_the_map_counts_in_the_step_a_foe_came_to_meet():
+    here = ((140, 0, 0), (143, 0, 0))
+    assert foes.expected(struck((400, 0, 0), ON[:1], here), 2) == here
+
+
+@pytest.mark.parametrize("points, says", [(None, "no AHEAD row"), (ON[1:], "starts elsewhere"), (ON, "no telling")])
+def test_a_way_on_that_tells_nothing_is_refused(points, says):
+    with pytest.raises(ValueError, match=says):
+        foes.expected(struck((9000, 0, 0), points), 2)
+
+
+@pytest.mark.parametrize("line", ["AHEAD 5 0", "AHEAD 5 0 1,2", "AHEAD 5 0 1,2,3 B,1,2", "AHEAD 5 0 B,1,2,3,4,5,6", "AHEAD 5 0 1,2,3\nAHEAD 5 0 1,2,3"])
+def test_a_broken_ahead_row_is_refused(line):
+    with pytest.raises(ValueError):
+        foes.ways_on(line.split("\n"))
+
+
+def test_an_ahead_row():
+    assert foes.ways_on(["AHEAD 5 0 1,2,3 4,5,6 B,1,2,3,4,5,6"]) == {(5, 0): ([(1, 2, 3), (4, 5, 6)], ((1, 2, 3), (4, 5, 6)))}
+
+
+def homing(home, stood, ahead=(ON, None)):
+    """The same shot of weapon 1, steering to a foe at `home` that stood at `stood` at its launch; another one met it."""
+    foe = lambda at: ("65", "1152", "32", "4", *map(str, at), "01000000", "0")
+    shot = struck((0, 900, 0), *ahead)
+    return dict(shot, way=(4096, 0, 0), aims=[home], near=[*shot["near"], foe(stood)], foes=[[foe(stood)]] + [[foe(home)]] * 3,
+                launch=[*shot["launch"], row(FOE | 8, 0x41, stood)], place=2)
+
+
+def test_who_follows_a_moved_foe():
+    assert not foes.follows(homing((1500, 0, 0), (1500, 0, 0)))
+    assert foes.follows(homing((1500, 5, 0), (1500, 0, 0)))
+    assert not foes.follows(struck((900, 0, 0), ON))
+
+
+def test_a_steering_shot_is_judged_as_far_as_its_foe_stood():
+    (at, _) = foes.expected(homing((1500, 5, 0), (1500, 0, 0)), 1)
+    assert 1400 < at[0] <= 1500 and abs(at[1]) < 32
+
+
+def test_a_steering_shot_at_the_wall_in_its_last_step():
+    line = foes.expected(homing((1500, 5, 0), (1500, 0, 0), (ON[:1], ((140, 0, 0), (143, 0, 0)))), 1)
+    assert line[0] == pytest.approx((100, 0, 0)) and line[1] == pytest.approx((200, 0, 0))
