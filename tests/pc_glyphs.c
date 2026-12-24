@@ -158,6 +158,8 @@ static void cross_name(const char *expected, int initial) {
     assert(seen);
 }
 
+#include "../tools/pc/key_names_probe.c"
+
 int main(void) {
     static const char *const ybax[] = {"B","Y","A","X","LB","LT","RB","RT"};
     static const char *const xaby[] = {"A","X","B","Y","L","ZL","R","ZR"};
@@ -279,6 +281,7 @@ int main(void) {
     pc_glyph_refresh();
     for (i = 0; i < 8; i++) picture(i, keys[i], GLYPH_CAP);
     cross_name("Z", 47);
+    defaults(&event);
     assert(!pc_pad_sdl_bind(0, PC_PAD_CROSS, "Space"));
     pc_glyph_refresh();
     picture(2, "Sp", GLYPH_CAP);
@@ -303,6 +306,7 @@ int main(void) {
     }
     cross_name("Left click", 32);
     ok_input();
+    all_bindings();
     assert(!pc_glyph_option("off"));
     assert(!memcmp(ram, base, sizeof(base)));
     fprintf(stderr, "glyphs: off=%08x restored=%08x changed=%02x\n", hash, gpu_soft_vram_hash(), changed);
