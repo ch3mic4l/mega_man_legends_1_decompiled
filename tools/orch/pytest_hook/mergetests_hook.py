@@ -61,7 +61,7 @@ def pytest_runtest_makereport(item, call):
     # AssertionError in the rendered message, so use the real exception.
     report = yield
     if report.failed:
-        _exception(report, call, item.config)
+        _exception(report, call, item.config, getattr(item, "funcargs", {}).get("tmp_path"))
     return report
 
 
@@ -74,7 +74,7 @@ def pytest_make_collect_report(collector):
     return report
 
 
-def failure_line(message, checkout, basetemp, scratch):
+def failure_line(message, checkout, basetemp, scratch, tmp_path=None):
     """Keep the first meaningful line intact except for run-specific fields.
 
     Use the actual paths, including xdist's worker basetemp. Encode literals
@@ -84,7 +84,11 @@ def failure_line(message, checkout, basetemp, scratch):
     if not line:
         return ""
     fields = {}
-    for key, path in (("pytest", basetemp), ("scratch", scratch), ("checkout", checkout)):
+    # Pytest numbers fixture directories by prefix. Running test_10 before
+    # test_1 can change test_1's suffix. Keep every component below it.
+    if not isinstance(tmp_path, Path) or not basetemp or tmp_path.parent != Path(basetemp):
+        tmp_path = None
+    for key, path in (("fixture", tmp_path), ("pytest", basetemp), ("scratch", scratch), ("checkout", checkout)):
         if path:
             fields[key] = r"(?<![\w./-])" + re.escape(str(path)) + r"""(?=$|[/\s'":,)\]}]|[.]$)"""
     fields.update(
@@ -106,7 +110,7 @@ def failure_line(message, checkout, basetemp, scratch):
     return json.dumps([*parts, line[start:]])
 
 
-def _exception(report, call, config):
+def _exception(report, call, config, tmp_path=None):
     if call is None or call.excinfo is None:
         return
     cls = call.excinfo.type
@@ -116,7 +120,7 @@ def _exception(report, call, config):
     except Exception:
         return
     report.merge_exception = name
-    report.merge_message = failure_line(message, config.invocation_params.dir, config.option.basetemp, _scratch)
+    report.merge_message = failure_line(message, config.invocation_params.dir, config.option.basetemp, _scratch, tmp_path)
 
 
 def pytest_configure(config):

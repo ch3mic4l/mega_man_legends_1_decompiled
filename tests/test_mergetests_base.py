@@ -587,6 +587,10 @@ import os
 import pytest
 from pathlib import Path
 
+@pytest.fixture(autouse=True, scope="session")
+def prior(tmp_path_factory):
+    (tmp_path_factory.getbasetemp() / "test_file7").mkdir()
+
 def test_file(tmp_path): (tmp_path / "missing").read_text()
 def test_root(): raise ValueError(f"no repo at {Path.cwd()}")
 def test_tail(): raise ValueError(f"same cause\nchild pid {os.getpid()}")
@@ -609,7 +613,8 @@ def test_regression(): pass
     error = "raise RuntimeError('collection')\n"
     two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
                        "tests/test_a.py": error, "tests/test_b.py": base if regress else positive},
-                {"tests/test_a.py": error + "# tip\n", "tests/test_b.py": "# tip\n" + (negative if regress else positive)})
+                {"tests/test_a.py": error + "# tip\n",
+                 "tests/test_b.py": (negative if regress else positive).replace("test_file7", "test_file9")})
     rc, out = run(capsys, "--base-compare")
     verdict = out.rstrip().splitlines()[-1]
     assert rc == int(regress), out
