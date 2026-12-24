@@ -2,7 +2,8 @@
 switch, the game's window code and the Vulkan presenter on SDL's offscreen video driver.
 
 `make pc-vk-scaleplay-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one); it
-sets MML_VK_TEST=1. Without it everything here is skipped: there is no scale without Vulkan. No display, no game data. The
+sets MML_VK_TEST=1. Without it everything here is skipped: there is no scale without Vulkan. No display, no game data. In a
+card run (`tools/pc/card_run.py --window-manager`) the program's window is on the hidden screen instead. The
 game's own replays at each scale: tools/pc/scale_play.py."""
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ import sys
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import card_run  # noqa: E402
 SDL = ROOT / "build/pc/sdl3/install"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
 
@@ -65,10 +68,11 @@ def sanitized(tmp_path_factory):
 
 def run(program, *case, check=True, timeout=3000):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE", "SDL_VULKAN_LIBRARY")}
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0", ASAN_OPTIONS=SAN_OPTIONS)
+    env.update(**card_run.program_screen(), SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0", ASAN_OPTIONS=SAN_OPTIONS)
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=timeout)
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
+        card_run.check_program(p.stderr, f"scaleplay {' '.join(map(str, case))}")
     return p
 
 

@@ -132,6 +132,32 @@ def test_a_program_with_one_device(tmp_path):
     cr.check_device(CPU, "speed", {})
 
 
+@pytest.mark.parametrize("text, says", [
+    (f"pc_game: video=x11 renderer=vulkan ({CARD})\n", None),
+    (f"pc_game: video=x11 renderer=vulkan ({CARD})\ngpu_select: renderer=vulkan ({CARD}) frames=3 commands=9 fallbacks=0\n", None),
+    ("pc_game: video=x11 renderer=software startup=default\n", None),         # its test wanted that
+    (f"gpu_select: renderer=vulkan ({CPU}) frames=3 commands=9 fallbacks=0\n", "draws on llvmpipe"),
+    (f"pc_game: video=x11 renderer=vulkan ({CARD})\ngpu_select: renderer=vulkan ({CPU}) frames=3 commands=9 fallbacks=0\n", "draws on llvmpipe"),
+    (f"pc_game: video=x11 renderer=vulkan ({CARD})\npc_game: Vulkan: the device was lost; started again on {CPU}\n", "draws on llvmpipe"),
+    (f"pc_game: video=x11 renderer=vulkan ({CARD}, llvmpipe)\n", "not " + CARD),
+    ("gpu_select: renderer=original frames=3 commands=9 fallbacks=0\n", None),
+    (f"gpu_select: renderer=original ({CPU}) frames=3 commands=9 fallbacks=0\n", "draws on llvmpipe"),     # it had started there
+    ("pc_game: video=x11 renderer=vulkan\n", "no device that can be read"),
+    ("pc_game: video=x11 renderer=opengl startup=default\n", "no device that can be read"),
+    ("", "no device that can be read"),
+])
+def test_a_test_program_with_a_window(tmp_path, text, says):
+    env = {cr.CARD: CARD, cr.SCREEN: "s", cr.LEDGER: str(tmp_path / "ledger")}
+    assert cr.program_screen(env) == {"SDL_VIDEO_DRIVER": "x11", "DISPLAY": "s"} and cr.program_screen({}) == {"SDL_VIDEO_DRIVER": "offscreen"}
+    cr.check_program(text, "p", {})
+    if says:
+        with pytest.raises(cr.CardError, match=says):
+            cr.check_program(text, "p", env)
+        assert cr.verdict(tmp_path / "ledger", 0)[0] == 1       # also when the test program's test swallows it
+    else:
+        cr.check_program(text, "p", env)
+
+
 def test_the_verdict(tmp_path):
     ledger = tmp_path / "ledger"
     assert cr.verdict(ledger, 0)[0] == 1            # none
@@ -159,8 +185,8 @@ def test_a_run_nobody_judged_is_seen(tmp_path):
     names no ledger, and a game started by a game with other arguments."""
     import shutil
     import time
-    build = tmp_path / "build"
-    build.mkdir()
+    build = tmp_path / ("long-" * 40) / "build"     # a job's folders are long: the command line is kept whole
+    build.mkdir(parents=True)
     ledger = tmp_path / "ledger"
     starts = cr.Starts(ledger, build)
     game, other = build / "game", tmp_path / "other"
@@ -177,7 +203,7 @@ def test_a_run_nobody_judged_is_seen(tmp_path):
     want = ["child", "forks", "nameless", "ours", "parent"]
 
     def names():
-        return sorted(line.split("--name ")[1].split()[0] for line in list(starts.seen.values()))
+        return sorted(line.split("--name ")[-1].split()[0] for line in list(starts.seen.values()))
     try:
         starts.start()
         end = time.monotonic() + 20
@@ -244,8 +270,8 @@ def job(tmp_path, monkeypatch):
     monkeypatch.setenv("MJS_GPU", "1")
     code = "import sys; sys.path.insert(0, sys.argv.pop(1)); import card_run as c; c.ICDS = (sys.argv.pop(1),); sys.exit(c.main())"
 
-    def start(*command):
-        return subprocess.Popen([sys.executable, "-c", code, str(ROOT / "tools/pc"), str(tmp_path / "icd.json"), "--", *command],
+    def start(*command, options=()):
+        return subprocess.Popen([sys.executable, "-c", code, str(ROOT / "tools/pc"), str(tmp_path / "icd.json"), *options, "--", *command],
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     return start
 
@@ -278,6 +304,19 @@ def test_a_broken_screen(job, tmp_path, screen, says):
     p = job(sys.executable, "-c", runs(CARD) + "\nimport time; time.sleep(3)")
     out = p.communicate(timeout=60)[0]
     assert p.returncode in (1, 2) and says in out and "PASS" not in out, out
+
+
+@pytest.mark.parametrize("manager, code, says", [
+    ('eval "$3"; exec sleep 60', 0, "card-run: PASS 1 runs judged"),        # --sm-disable --startup CMD
+    ("echo no screen; exit 1", 2, "no window manager: no screen"),
+    ('eval "$3"; sleep 1', 1, "FAIL the window manager ended"),
+])
+def test_the_window_manager(job, tmp_path, manager, code, says):
+    (tmp_path / "openbox").write_text("#!/bin/bash\n" + manager + "\n")
+    (tmp_path / "openbox").chmod(0o755)
+    p = job(sys.executable, "-c", runs(CARD) + "\nimport time; time.sleep(3)", options=["--window-manager"])
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == code and says in out, out
 
 
 def test_a_stopped_job_is_no_result(job, tmp_path):
