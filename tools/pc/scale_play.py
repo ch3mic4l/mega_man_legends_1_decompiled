@@ -103,7 +103,7 @@ def scale_args(scale, plan=()):
 def pass_rows(text):
     """[(pass, RAM hash)] of a log's --trace-passes lines, the scales the lines name in order of appearance, and what is wrong
     with the trace itself: a line that began and cannot be read (the log takes the game's stderr too, and a line from there
-    once cut a trace line in two: the pass was then missing from the list, not different), or passes out of order."""
+    once cut a trace line in two: the pass was then missing from the list, not different), passes out of order, or passes without a line."""
     found = PASS_RE.findall(text)
     rows = [(int(p), h) for p, h, _ in found]
     scales = list(dict.fromkeys(int(s) for _, _, s in found))
@@ -114,6 +114,10 @@ def pass_rows(text):
     back = [(x[0], y[0]) for x, y in zip(rows, rows[1:]) if y[0] <= x[0]]
     if back:
         wrong.append(f"the trace's passes are out of order: pass {back[0][1]} follows pass {back[0][0]}")
+    lost = [(0, rows[0][0])] if rows and rows[0][0] > 1 else []     # a pass two traces lack alike is compared by neither
+    lost += [(x[0], y[0]) for x, y in zip(rows, rows[1:]) if y[0] > x[0] + 1]
+    if lost and not wrong:
+        wrong.append(f"the trace has no line for the passes {lost[0][0] + 1} to {lost[0][1] - 1}")
     return rows, scales, wrong
 
 
@@ -573,7 +577,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     global BY_ROWS
     BY_ROWS = a.by_rows
-    if a.by_rows and (not a.part or "shown" in a.part or {5, 7} & set(a.scales)):
+    if a.by_rows and (not a.part or set(a.part) - {"chains", "twins"} or {5, 7} & set(a.scales)):
         print("pc-vk-scaleplay: error: --by-rows is for --part chains and twins, at the scales the row has", file=sys.stderr)
         return 2
     parts = a.part or list(PARTS)

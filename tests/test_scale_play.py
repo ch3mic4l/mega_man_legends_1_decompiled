@@ -32,6 +32,14 @@ def test_passes_out_of_order_are_named():
     assert wrong == ["the trace's passes are out of order: pass 2 follows pass 2"]
 
 
+def test_a_pass_that_both_traces_lack_is_named():
+    """The two lists are then equal: only the numbers themselves show it. In the middle, and at the start (the first pass is 1)."""
+    for passes, said in (([p for p in range(1, 300) if p not in (150, 151)], "150 to 151"), (range(3, 300), "1 to 2")):
+        rows, _, wrong = sp.pass_rows(trace(passes))
+        assert sp.first_differing_pass(rows, list(rows)) is None and wrong == [f"the trace has no line for the passes {said}"]
+    assert sp.pass_rows(trace(range(1, 300)))[2] == []
+
+
 def test_a_trace_problem_fails_the_definition():
     class Run:
         def __init__(self, name, text):
@@ -281,7 +289,7 @@ def test_by_rows_chooses_with_the_options_and_with_nothing_else(monkeypatch):
 
 
 def test_by_rows_refuses_what_the_rows_cannot_ask_for(capsys):
-    for args in ([], ["--part", "shown"], ["--part", "chains", "--scales", "1", "5"]):
+    for args in ([], ["--part", "shown"], ["--part", "pace"], ["--part", "chains", "--part", "pace"], ["--part", "chains", "--scales", "1", "5"]):
         assert sp.main(["--by-rows", *args]) == 2
         assert "--by-rows is for" in capsys.readouterr().err
 
