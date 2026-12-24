@@ -148,7 +148,7 @@ SITES = {
     ("src/pc/features/flickcap/flickcap.c", "gpu_soft_env"): (2, STATE),
     ("src/pc/features/flickcap/flickcap.c", "gpu_soft_stats"): (2, STATE),
     ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
-    ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (2, THROUGH),
+    ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (3, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
     ("src/pc/features/precise/lookup.c", "gpu_soft_set_observer"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_built"): (1, STATE),
