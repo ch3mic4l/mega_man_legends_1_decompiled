@@ -37,7 +37,7 @@ def test_packed_runs(tmp_path, monkeypatch, capsys, fault, reason):
         assert env["VK_DRIVER_FILES"] == env["VK_ICD_FILENAMES"] == str(tmp_path / "driver")
         assert env["SDL_VIDEO_DRIVER"] == "offscreen"
         i = args.index("--renderer")
-        assert args[1:i] == ["--play", "--no-launcher", "--chd", str(try_dist.dist.ROOT.resolve() / "disks/us/MEGAMAN_LEGENDS.chd"),
+        assert args[1:i] == ["--play", "--no-launcher", "--chd", str(tmp_path / "disc.chd"),
                              "--card1-scratch", "--no-audio", "--frames", "120"]
         assert (cwd / "build").is_dir() and Path(env["HOME"]).parent == cwd
         for key in ("CONFIG", "DATA", "CACHE", "STATE"):
@@ -54,7 +54,7 @@ def test_packed_runs(tmp_path, monkeypatch, capsys, fault, reason):
                                           OK if fault in ("none", "exit", "second", "short") else fault)
 
     monkeypatch.setattr(subprocess, "run", run)
-    rc = try_dist.main([str(archive), "--icd", str(tmp_path / "driver")])
+    rc = try_dist.main([str(archive), "--chd", str(tmp_path / "disc.chd"), "--icd", str(tmp_path / "driver")])
     assert len(calls) == (2 if fault in ("none", "second") else 1)
     if reason:
         assert rc == 1 and reason in capsys.readouterr().err
