@@ -38,6 +38,8 @@ RECIPES = {
 # Commands that prove a build. The Makefile's check target refuses a stored build too, for a script that calls it.
 PROOF = re.compile(r'\bmake\b[^;&|\n]*\s(?:check|mergetests\S*|dist\S*|pc-test|pc-test-quick|pc-san-test)(?![\w-])'
                    r'|gate: plan|mjs_checks|mergetests\.py|commitgate|tip_test\.py|ci_local\.sh')
+# The job script as it was when this process started: a submit can wait an hour, and the checkout may move on meanwhile.
+SCRIPT = Path(built_entry.__file__).read_bytes()
 
 
 class Gap(Exception):
@@ -74,7 +76,7 @@ def flags(options):
 
 
 def script_hash():
-    return hashlib.sha256(Path(built_entry.__file__).read_bytes()).hexdigest()
+    return hashlib.sha256(SCRIPT).hexdigest()
 
 
 def fields(kind, sha, options, image, inputs, entry):
@@ -213,14 +215,14 @@ def job_command(mode, *args):
 
 
 def stage_script():
-    body, folder = Path(built_entry.__file__).read_bytes(), STORE / f'built-script-{script_hash()}'
+    folder = STORE / f'built-script-{script_hash()}'
     with lock():
         if not folder.is_dir():
             part = STORE / f'.part-{uuid.uuid4().hex}'
             part.mkdir(mode=0o755)
-            (part / 'built_entry.py').write_bytes(body)
+            (part / 'built_entry.py').write_bytes(SCRIPT)
             part.rename(folder)
-    if (folder / 'built_entry.py').read_bytes() != body:
+    if (folder / 'built_entry.py').read_bytes() != SCRIPT:
         raise Gap(f'{folder} does not hold this script')
     return folder
 

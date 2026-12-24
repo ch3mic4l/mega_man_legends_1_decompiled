@@ -335,7 +335,8 @@ done
   the store by one rename after its hash was checked. The submitter and the job each check name, kind, revision, size and hash: a
   wrong or damaged copy is removed and made anew by the submitter, and refused by the job, which then builds from nothing.
 * The job's log says which: `built: using build-pc-<sha> rev=... kind=... made by job ID ...` or `built: REFUSED ...`. When the submitter
-  gets no build it prints `MJS GAP: --built: WHY; the job builds from nothing` and submits the plain job.
+  gets no build, or the job image or a published input changed while it waited, it prints `MJS GAP: --built: WHY; the job builds from
+  nothing` and submits the plain job.
 * The store is `/mjs/runs/mml-builds` (game data: jobs are `--game-data`; never in git), at most 40 GB. The longest unused build goes first,
   never one that a live job names or that was used in the last hour. Delete a `build-*` folder by hand at any time no job names it.
 * `tools/mjs/built.py` (submitting host), `tools/mjs/built_entry.py` (in the job), tests `tests/test_mjs_built.py`.

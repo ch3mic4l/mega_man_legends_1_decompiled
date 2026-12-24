@@ -356,9 +356,7 @@ def test_each_part_of_the_tool_makes_another_build(host, monkeypatch, tmp_path, 
     if what == 'recipe':
         monkeypatch.setitem(built.RECIPES, 'pc', ('make', 'make pc', 'true'))
     elif what == 'script':
-        changed = tmp_path / 'built_entry.py'
-        changed.write_bytes(Path(built_entry.__file__).read_bytes() + b'#\n')
-        monkeypatch.setattr(built_entry, '__file__', str(changed))
+        monkeypatch.setattr(built, 'SCRIPT', built.SCRIPT + b'#\n')
     elif what == 'tree':
         monkeypatch.setattr(built_entry, 'TREE', Path('/elsewhere'))
     else:
@@ -533,6 +531,53 @@ def test_the_trial_job_is_told_which_build_to_take(monkeypatch):
     assert seen[0][0:2] == ('pc', SHA) and seen[0][3] == 'img' and seen[0][5] == 'entry-1'
     assert options[-2:] == ['--input', '/st/N'] and options[options.index('--key') + 1] == 'K-built'
     assert command[3:] == ['built-use', 'use', 'N', 'pc', SHA, '--', 'bash', '-c', 'set -o pipefail\nmake; x']
+
+
+def test_a_checkout_that_moves_on_during_the_wait_changes_no_job(host, monkeypatch, tmp_path):
+    """The script file changes while the build job runs (jobs 261223-202249-f1d773 and 261223-202029-409ae0): the trial still
+    names the script that was staged for it."""
+    copy = tmp_path / 'built_entry.py'
+    copy.write_bytes(built.SCRIPT)
+    monkeypatch.setattr(built_entry, '__file__', str(copy))
+    real = host.submit
+    monkeypatch.setattr(host, 'submit', lambda *a: (copy.write_text('# newer'), real(*a))[1])
+    extra, _ = host.prepare()
+    assert copy.read_text() == '# newer' and f'/{Path(extra[1]).name}/' in built.job_command('use', 'x')[2]
+    assert (Path(extra[1]) / 'built_entry.py').read_bytes() == built.SCRIPT
+
+
+@pytest.mark.parametrize('what', ['nothing', 'image', 'inputs', 'entry'])
+@pytest.mark.parametrize('when', ['build job', 'trial'])
+def test_a_trial_never_gets_another_image_or_input_than_its_build(monkeypatch, capsys, what, when):
+    """One of them changes just before the build job or the trial goes out: the plain job goes out instead."""
+    now, sent = dict(image='img', inputs='abcd', entry='entry-1'), []
+    head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    monkeypatch.setattr(runner, 'image_tag', lambda: now['image'])
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: [Path('/x/' + i) for i in now['inputs']])
+    monkeypatch.setattr(runner, 'game_scripts', lambda sha: (Path(f'/s/{now["entry"]}/game'), Path(f'/s/{now["entry"]}/game_data.py')))
+    monkeypatch.setattr(runner, 'game_options', lambda sha: ['--portable'])
+    monkeypatch.setattr(runner, 'submodules', lambda *a: [])
+    monkeypatch.setattr(runner, 'publish_all', lambda *a, **k: None)
+    monkeypatch.setattr(runner.verdicts, 'publish_rev', lambda *a: (None, []))
+    monkeypatch.setattr(runner, 'record_submission', lambda *a: None)
+    monkeypatch.setattr(runner, 'timed_submit', lambda args, *a, **k: (sent.append(args), (0, '261223-000000-abcdef\n', 0))[1])
+
+    def change():
+        if what != 'nothing':
+            now[what] = {'image': 'img2', 'inputs': 'abce', 'entry': 'entry-2'}[what]
+
+    def prepare(kind, sha, options, image, inputs, entry, submit):
+        if when == 'build job':
+            change()
+        submit(['-d', '--key', 'B'], ['the build'])
+        change()
+        return ['--input', '/st/N'], 'N'
+    monkeypatch.setattr(built, 'prepare', prepare)
+    assert runner.built_submit('pc', head, ['-d', '--key', 'K'], ['x']) == 0
+    kinds = ['build' if a[-1] == 'the build' else 'trial' if 'built-use' in a else 'plain' for a in sent]
+    assert kinds == (['build', 'trial'] if what == 'nothing' else ['plain'] if when == 'build job' else ['build', 'plain'])
+    assert ('MJS GAP: --built: the job image or a published input changed' in capsys.readouterr().err) == (what != 'nothing')
+    assert sent[-1][sent[-1].index('--key') + 1] == ('K-built' if what == 'nothing' else 'K')
 
 
 def test_without_a_build_the_plain_job_goes_out(monkeypatch, capsys):

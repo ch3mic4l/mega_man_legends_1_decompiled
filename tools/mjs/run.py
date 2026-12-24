@@ -545,25 +545,31 @@ def main(argv):
                         tip_submit=tip_submit, found=found, fallback=code_only and found is None)
 
 
+def build_inputs(sha):
+    """What decides a stored build besides the revision and the flags, as a job submitted now would get it."""
+    return image_tag(), game_paths(sha), game_scripts(sha)[0].parent.name
+
+
 def built_submit(kind, sha, options, command):
     """Submit trial COMMAND on the stored build of SHA (m7-buildonce20a; docs/mjs.md, "One build for the trial jobs of a
     revision"). Without one, for whatever reason, the plain job goes out and builds from nothing."""
     def submit(opts, cmd):
         out = []
-        if submit_image(sha, opts, cmd, output_to=out) or not re.fullmatch(r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}', ''.join(out).strip()):
+        if submit_image(sha, opts, cmd, output_to=out, pinned=pinned) or not re.fullmatch(r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}', ''.join(out).strip()):
             raise built.Gap('the build job was not submitted')
         return ''.join(out).strip()
     try:
-        inputs = game_paths(sha)
+        pinned = build_inputs(sha)
+        image, inputs, entry = pinned
         if inputs is None:
             raise built.Gap('no published game inputs')
-        extra, name = built.prepare(kind, sha, options, image_tag(), inputs, game_scripts(sha)[0].parent.name, submit)
+        extra, name = built.prepare(kind, sha, options, image, inputs, entry, submit)
+        # Another command than the plain route's: MJS refuses one key with two commands.
+        keyed, _ = with_key_suffix(options, '-built')
+        return submit_image(sha, [*keyed, *extra], built.job_command('use', name, kind, sha, '--', *command), pinned=pinned)
     except built.Gap as gap:
         print(f'MJS GAP: --built: {gap}; the job builds from nothing', file=sys.stderr)
         return submit_image(sha, options, command)
-    # Another command than the plain route's: MJS refuses one key with two commands.
-    options, _ = with_key_suffix(options, '-built')
-    return submit_image(sha, [*options, *extra], built.job_command('use', name, kind, sha, '--', *command))
 
 
 def dry_snapshot(sha):
@@ -628,7 +634,7 @@ def wait_script_input(sha, command):
 
 
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
-                 found=None, fallback=False, refs=(), output_to=None):
+                 found=None, fallback=False, refs=(), output_to=None, pinned=None):
     options = list(options)
     private = not home_only and found is None
     if fallback:
@@ -682,6 +688,9 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     options += wait_script_input(sha, command)
+    # The build of a --built trial may have taken an hour: this job must get the image and inputs that build was made with.
+    if pinned is not None and build_inputs(sha) != pinned:
+        raise built.Gap('the job image or a published input changed during the submit')
     # Explicit entry is needed because MJS starts its own shell wrapper.
     args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
