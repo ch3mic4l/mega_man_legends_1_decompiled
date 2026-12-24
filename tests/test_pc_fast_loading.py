@@ -133,3 +133,22 @@ def test_equal_saves_are_counted_and_each_part_is_looked_at(tmp_path, monkeypatc
 def test_saves_that_prove_nothing_are_refused(tmp_path, monkeypatch, says, changes):
     with pytest.raises(tool.Refused, match=says):
         judged(tmp_path, monkeypatch, **changes)
+
+
+@pytest.mark.parametrize("argv, legs, missing", [
+    ([], ["first door"], None), (["--later"], ["first door", "stage4", "later"], None),
+    ([], [], "first door"), (["--later"], ["first door"], "stage4, later"), (["--later"], ["first door", "stage4"], "later"),
+])
+def test_the_last_line_needs_every_leg(tmp_path, monkeypatch, capsys, argv, legs, missing):
+    """The review's finding (m7-fastload20a r1, 3): equal at the first door says nothing of stage 4 and of a later save."""
+    monkeypatch.setattr(tool, "first_door", lambda guard: guard.count.update({k: 5 for k in legs if k == "first door"}))
+    monkeypatch.setattr(tool, "later", lambda folder, guard: guard.count.update({k: 5 for k in legs if k != "first door"}))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    if missing:
+        with pytest.raises(tool.Refused, match=f"nothing was compared: {missing}$"):
+            tool.main(argv)
+        assert "compared" not in capsys.readouterr().out
+    else:
+        tool.main(argv)
+        assert capsys.readouterr().out == f"fast_loading: compared {5 * len(legs)} saved bytes in {len(legs)} pairs\n"

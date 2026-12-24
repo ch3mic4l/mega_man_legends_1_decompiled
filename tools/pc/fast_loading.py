@@ -183,15 +183,19 @@ def later(folder, guard):
         source = ca.output
 
 
-if __name__ == "__main__":
+def main(argv):
     guard = Guard("fast_loading", "saved bytes")
     card = first_door(guard)
     folder = Path(tempfile.mkdtemp(prefix="loads-", dir="build/pc")).resolve().relative_to(Path.cwd())
-    if "--later" in sys.argv:
+    if "--later" in argv:
         later(folder, guard)
-    for trial in range(1, 4 if "--window" in sys.argv else 2 if "--short" in sys.argv else 1):
+    for trial in range(1, 4 if "--window" in argv else 2 if "--short" in argv else 1):
         with ThreadPoolExecutor(2) as pool:
-            jobs = [pool.submit(timed, folder, fast, trial, card, "--short" in sys.argv) for fast in (False, True)]
+            jobs = [pool.submit(timed, folder, fast, trial, card, "--short" in argv) for fast in (False, True)]
             for job in jobs:
                 job.result()
-    print(guard.done(["first door"] + (["stage4", "later"] if "--later" in sys.argv else [])), flush=True)
+    print(guard.done(["first door"] + (["stage4", "later"] if "--later" in argv else [])), flush=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

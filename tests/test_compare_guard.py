@@ -104,14 +104,46 @@ def test_an_output_older_than_its_run(make):
     def leave(path):
         path.write_text("an earlier run")
 
+    def gone(path):
+        path.unlink(missing_ok=True)
+
     refused(make("old"), make("new", before=leave, write=False), "the new side: new.out is older than the run", **late)
     refused(make("old", before=leave, write=False), make("new"), "the old side: old.out is older than the run", **late)
-    refused(make("old"), make("new", write=False), "the new side: new.out is missing", **late)
+    refused(make("old"), make("new", before=gone, write=False), "the new side: new.out is missing", **late)
     copied = make("new", before=leave)
     os.utime(copied.output, (1, 1))                                     # an old file put in its place, with its old time
     refused(make("old"), copied, "older than the run", **late)
     refused(make("old"), make("new", output=ROOT / "Makefile"), "nobody looked at Makefile before the run", **late)
     Guard("t", "rows").pair("p", make("old", before=leave), make("new", before=leave), **late)     # written over: this run's own
+
+
+def test_a_run_shorter_than_a_step_of_the_clock(tmp_path):
+    """Written, looked at and written again at once, with the same length: this run's own, every time; left alone: never."""
+    path = tmp_path / "out"
+    for i in range(200):
+        path.write_text("same")
+        began = Started(path)
+        with pytest.raises(Refused, match="older than the run"):
+            began.fresh("on", path)
+        path.write_text("same")
+        began.fresh("on", path)
+
+
+def test_an_old_output_with_a_time_in_the_future(tmp_path):
+    (tmp_path / "out").write_text("old")
+    os.utime(tmp_path / "out", (4e9, 4e9))
+    with pytest.raises(Refused, match="out has a time in the future"):
+        Started(tmp_path / "out")
+
+
+def test_one_file_that_both_runs_wrote(make, tmp_path):
+    """Both sides read what the second run left; also through a link."""
+    old = make("old")
+    refused(old, make("new", output=old.output, began=old.began), "the new side wrote the same file as the old side: old.out", same_output="yes")
+    (tmp_path / "link").symlink_to(old.output)
+    began = Started(tmp_path / "link")
+    old.output.write_text("again")
+    refused(old, make("new", output=tmp_path / "link", began=began), "the new side wrote the same file as the old side: link", same_output="yes")
 
 
 def test_a_folder_the_run_makes_holds_nothing_old(tmp_path):
@@ -188,13 +220,17 @@ def test_random_faults_are_never_counted(make):
     faults = [dict(data=()), dict(data=(1, 2)), dict(data=(5, 5, 5)), dict(log=""), dict(log="pc_game: FSR 1 unavailable at 9x9, using Filter"),
               dict(program=None), dict(began=None), dict(expect=9), dict(end=(1, 2)), dict(size=(2, 1))]
     counted = 0
+
+    def clear(path):                                    # no old file, no wait for the clock
+        path.unlink(missing_ok=True)
+
     for i in range(2000):
         plan = {"old": {}, "new": {}}
         for _ in range(rng.choice((0, 0, 1, 2, 3))):
             plan[rng.choice(("old", "new"))].update(rng.choice(faults))
         guard = Guard("t", "rows")
         try:
-            guard.pair("p", make("old", **plan["old"]), make("new", **{"data": (1, 2, 4), **plan["new"]}))
+            guard.pair("p", make("old", before=clear, **plan["old"]), make("new", before=clear, **{"data": (1, 2, 4), **plan["new"]}))
         except Refused:
             assert plan["old"] or plan["new"], i
         else:

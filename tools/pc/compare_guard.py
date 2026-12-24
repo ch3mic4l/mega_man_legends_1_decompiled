@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import re
 import tempfile
+import time
 
 # What the game prints when it goes on with less than it was asked for; tests/test_compare_guard.py holds this list against src/pc.
 FALLBACK = (
@@ -35,34 +36,38 @@ class Refused(Exception):
 
 
 class Started:
-    """Taken before a run: what its outputs were, and the time by the clock of the folder they are written to."""
+    """Taken before a run: the time by the clock of the folder its outputs are written to, later than any output already there."""
 
     def __init__(self, *outputs):
-        self.was = {}
+        self.began = {}
         for path in map(Path, outputs):
-            if not path.parent.is_dir():                # the run makes it: nothing old can lie there
-                self.was[path.absolute()] = None, 0
-                continue
-            with tempfile.NamedTemporaryFile(dir=path.parent) as mark:
-                self.was[path.absolute()] = _stamp(path), os.stat(mark.name).st_mtime_ns
+            old, late = _written(path), time.monotonic() + 2
+            began = 0                                   # no folder: the run makes it, and nothing old can lie there
+            while path.parent.is_dir():                 # file times go in steps: wait until one written now is newer than the old one
+                with tempfile.NamedTemporaryFile(dir=path.parent) as mark:
+                    began = os.stat(mark.name).st_mtime_ns
+                if old is None or began > old:
+                    break
+                if time.monotonic() > late:
+                    raise Refused(f'{path.name} has a time in the future: nobody could tell it from the output of this run')
+            self.began[path.absolute()] = began
 
     def fresh(self, name, path):
         path = Path(path).absolute()
-        if path not in self.was:
+        if path not in self.began:
             raise Refused(f'the {name} side: nobody looked at {path.name} before the run')
-        now, (before, began) = _stamp(path), self.was[path]
-        if now is None:
+        written = _written(path)
+        if written is None:
             raise Refused(f'the {name} side: {path.name} is missing')
-        if now == before or now[0] < began:
+        if written < self.began[path]:
             raise Refused(f'the {name} side: {path.name} is older than the run that should have written it')
 
 
-def _stamp(path):
+def _written(path):
     try:
-        s = os.stat(path)
+        return os.stat(path).st_mtime_ns
     except FileNotFoundError:
         return None
-    return s.st_mtime_ns, s.st_ino, s.st_size
 
 
 @dataclass
@@ -96,7 +101,10 @@ class Guard:
             raise Refused(f'the {a.name} side has {len(a.data)} {self.unit}, the {b.name} side {len(b.data)}')
         if a.size != b.size:
             raise Refused(f'the {a.name} side is {a.size}, the {b.name} side {b.size}')
-        if not a.given and not b.given and _digest(a) == _digest(b):
+        ran = not a.given and not b.given
+        if ran and os.path.samefile(a.output, b.output):
+            raise Refused(f'the {b.name} side wrote the same file as the {a.name} side: {Path(b.output).name}')
+        if ran and _digest(a) == _digest(b):
             if not same_program:
                 raise Refused(f'the {b.name} side ran the same program as the {a.name} side')
             if tuple(a.how) == tuple(b.how):
