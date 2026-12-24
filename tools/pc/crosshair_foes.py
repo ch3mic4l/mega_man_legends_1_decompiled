@@ -94,9 +94,9 @@ static int foe_scale(int slot) {
     return slot == 1 ? Projectile_homing_speed_table[Player_homing_speed_index[0]] : *PS1_P(u16, PS1_OVL_WINDOW_FIRST + 0x8D8 + 2 * PLW_U8(0x536));
 }
 /* `steps` steps of a shot of weapon 1, 2 or 8 from the record it had before its first, by the game's own vector routines on that record's numbers: to
- * homes[n - 1] before step n, or always to homes[0] with `stands`. A home without its last field leads nowhere: weapon 2's flight, and one with no foe.
+ * homes[n - 1] before step n. A home without its last field leads nowhere: weapon 2's flight, and one with no foe.
  * nudge[n]: what an object it rests on moved it by after step n, 16.16 and its rounded place; fix: each step's place before that, 16.16. */
-static void foe_fly(const u8 *first, int slot, s16 (*homes)[4], int stands, int steps, s16 (*out)[3], s32 (*nudge)[6], s32 (*fix)[3]) {
+static void foe_fly(const u8 *first, int slot, s16 (*homes)[4], int steps, s16 (*out)[3], s32 (*nudge)[6], s32 (*fix)[3]) {
     s32 at[3], step[3];
     s16 here[3];
     SVECTOR way, to = {0}, turned;
@@ -109,7 +109,7 @@ static void foe_fly(const u8 *first, int slot, s16 (*homes)[4], int stands, int 
         fix[0][i] = at[i];
     }
     for (int n = 1; n <= steps; n++) {
-        const s16 *home = homes[stands ? 0 : n - 1];
+        const s16 *home = homes[n - 1];
         for (int i = 0; i < 3; i++) {
             at[i] += nudge[n - 1][i];
             here[i] = (s16)(out[n - 1][i] + nudge[n - 1][3 + i]);
@@ -144,7 +144,7 @@ extern u8 Hit_test_queue[], Hit_target_queue[];
 extern u32 Hit_test_queue_tail[], Hit_target_queue_tail[];
 void Hit_queue_target(u8 *rec);
 void Contact_run_queue(void);
-static int foe_touch(int k, FoeStand *s) {
+static int foe_touch(int k, const u8 *base, FoeStand *s) {
     static u8 ram[PS1_RAM_SIZE];
     u8 scratch[1024], *q = Pool_child_effect_records + 268 * k;
     PcGte gte = pc_gte;
@@ -156,6 +156,7 @@ static int foe_touch(int k, FoeStand *s) {
     for (unsigned n = 0; n < solid_count; n++) {
         if (ATU32(Hit_test_queue, 12 * n) != solids[n].obj) fprintf(stderr, "the queue of the pass is gone\n"), abort();
     }
+    if (base != NULL) memcpy(q, base, 268); /* its slot may be another's by now */
     memcpy(q + 0x14, s->point, 6);
     memcpy(q + 0x2C, s->before, 6);
     memcpy(q + 0x1C, s->at, 12);
@@ -183,22 +184,21 @@ static int foe_touch(int k, FoeStand *s) {
     pc_gte = gte;
     return hit;
 }
-/* That test on the record as the game's own test found it, to be held against the game's word: TOUCH pass slot 0 or 1. RESTS: where the shot came from an
- * object's top, whether it steers (weapons 1 and 8, and had its near-object slot after the step before), and whether its record still names that object. */
-static void foe_real_touch(unsigned pass, int k, int slot) {
-    static int held[16];
+/* That test on the record as the game's own test of the pass just played found it, to be held against the game's word: TOUCH pass slot 0 or 1. The shots step
+ * after that test (Game_step_frame), so the shot stands a step farther by now, or is gone. RESTS: where the shot came from an object's top, whether it steers
+ * (weapons 1 and 8, and had its near-object slot after the step before), and whether its record still names that object. */
+static int foe_held[16];
+static void foe_real_touch(unsigned pass, int k) {
     const u8 *q = foe_entry[k];
     FoeStand s = {0};
-    if (!foe_entered || !(q[0] & 1)) fprintf(stderr, "no test of the solid objects in pass %u\n", pass), abort();
     memcpy(s.at, q + 0x1C, 12);
     memcpy(s.was, q + 0x34, 12);
     memcpy(s.point, q + 0x14, 6);
     memcpy(s.before, q + 0x2C, 6);
     memcpy(s.rest, q + 0x74, 4);
     s.owner = ATU32(q, 0xC0);
-    if (foe_kept[k] >= 0) fprintf(stderr, "RESTS %u %d %d %d\n", pass, k, held[k], foe_kept[k]);
-    held[k] = (slot == 1 || slot == 8) && q[3] >= 0x80;
-    fprintf(stderr, "TOUCH %u %d %d\n", pass, k, foe_touch(k, &s));
+    if (foe_kept[k] >= 0) fprintf(stderr, "RESTS %u %d %d %d\n", pass, k, foe_held[k], foe_kept[k]);
+    fprintf(stderr, "TOUCH %u %d %d\n", pass, k, foe_touch(k, q, &s));
 }
 /* Weapons 2 and 8 turn each launch by two draws of 0 to `draws` - 1, taken less their half and twice, for pitch and yaw (Shl_initialize_aimed_shot by the
  * weapon's level, Shl08_initialize_homing_shot). The sight shows weapon 8's launch without a turn and weapon 2's with their mean, -1. The record before its
@@ -268,7 +268,7 @@ static void foe_answer(unsigned pass) {
     }
     while (left && (unsigned)atoi(row) == pass) {
         u8 kept[1024], steer[STEER_BYTES];
-        s16 points[FLY + 1][3], last[4], part[4], stood[1][4] = {{0}};
+        s16 points[FLY + 1][3], last[4], part[4], stood[FLY + 1][4] = {{0}};
         s32 nudge[FLY + 1][6] = {{0}}, fix[FLY + 1][3];
         FoeStand s = {0};
         int k = -1, steps = 0, n, slot = ENV("SLOT");
@@ -281,14 +281,12 @@ static void foe_answer(unsigned pass) {
         int flown = slot == 2 ? foe_first[k][0x0B] - q[0x0B] : foe_flown_steps[k]; /* weapon 2: by its range's counter */
         if (flown < 0 || flown > FLY) abort();
         stood[0][3] = (stood[0][0] | stood[0][1] | stood[0][2]) != 0;
-        foe_fly(foe_first[k], slot, foe_homes[k], 0, flown, points, foe_pushes[k], fix);
-        for (n = 1; n <= flown; n++) {
-            for (int i = 0; i < 3; i++) points[n][i] = (s16)(points[n][i] + foe_pushes[k][n][3 + i]);
-        }
+        for (n = 1; n <= FLY; n++) memcpy(stood[n], stood[0], sizeof(stood[0]));
+        foe_fly(foe_first[k], slot, foe_homes[k], flown, points, foe_pushes[k], fix);
         foe_points("FLOWN", pass, k, points, flown);
         fprintf(stderr, "ASKED %u %d %d,%d,%d\n", pass, k, stood[0][0], stood[0][1], stood[0][2]);
         const u8 *start = slot == 1 ? foe_first[k] : foe_middles[k];
-        foe_fly(start, slot, stood, 1, steps, points, nudge, fix);
+        foe_fly(start, slot, stood, steps, points, nudge, fix);
         memcpy(s.at, fix[0], sizeof(s.at));
         memcpy(s.point, points[0], 6);
         memcpy(s.rest, start + 0x74, 4);
@@ -300,13 +298,19 @@ static void foe_answer(unsigned pass) {
             memcpy(s.before, s.point, sizeof(s.before));
             memcpy(s.at, fix[n], sizeof(s.at));
             memcpy(s.point, points[n], 6);
-            if ((solid = foe_touch(k, &s))) break;
-            /* while it steers the game empties the word that names the object it rests on: Nearobj_project_and_clear_vertices, over the slots in use */
-            if (stood[0][3] && (slot == 8 || (slot == 1 && AT8(start, 0x0B) + n < 9))) s.owner = 0;
-            if (memcmp(s.at, fix[n], sizeof(s.at)) != 0 || memcmp(s.point, points[n], 6) != 0) {
+            if ((solid = foe_touch(k, NULL, &s))) break;
+            /* The word that names the object it rests on is also the home's z: its next step reads the object's address there. Then, while it steers, the game
+             * empties that word (Nearobj_project_and_clear_vertices, over the slots in use; weapon 1 gives its slot back in its ninth step). */
+            int bent = 0;
+            if (stood[0][3] && s.rest[2] != 0 && s.owner != 0) {
+                bent = stood[n][2] != (s16)s.owner;
+                stood[n][2] = (s16)s.owner;
+            }
+            if (stood[0][3] && (slot == 8 || (slot == 1 && AT8(start, 0x0B) + n + 1 < 9))) s.owner = 0;
+            if (bent || memcmp(s.at, fix[n], sizeof(s.at)) != 0 || memcmp(s.point, points[n], 6) != 0) {
                 fprintf(stderr, " %d,%d,%d,%d", n, s.point[0], s.point[1], s.point[2]);
                 for (int i = 0; i < 3; i++) nudge[n][i] = s.at[i] - fix[n][i], nudge[n][3 + i] = s.point[i] - points[n][i];
-                foe_fly(start, slot, stood, 1, steps, points, nudge, fix);
+                foe_fly(start, slot, stood, steps, points, nudge, fix);
             }
             if (foe_blocked(s.point, s.before, PS1_P(s32, ATU32(q, 0x78)), q[1], last, part)) break;
         }
@@ -345,7 +349,7 @@ static void foe_ahead(unsigned pass, int k, const u8 *q, int fall) {
     memcpy(s.before, q + 0x2C, 6);
     memcpy(s.rest, q + 0x74, 4);
     s.owner = ATU32(q, 0xC0);
-    for (int i = 0; i < 3; i++) step[i] = AT32(foe_entry[k], 0x1C + 4 * i) - AT32(foe_entry[k], 0x34 + 4 * i);
+    for (int i = 0; i < 3; i++) step[i] = s.at[i] - s.was[i]; /* the place before is kept after the test, so no push is in it */
     int still = !(step[0] | step[1] | step[2]);
     for (int i = 0; i < 3 && still; i++) step[i] = AT16(q, 0x44 + 2 * i) * 256;
     fprintf(stderr, "AHEAD %u %d", pass, k);
@@ -354,7 +358,7 @@ static void foe_ahead(unsigned pass, int k, const u8 *q, int fall) {
         s16 part[4], last[4];
         memcpy(fix, s.at, sizeof(fix));
         memcpy(came, s.point, sizeof(came));
-        if (n != 0 && foe_touch(k, &s)) {
+        if (n != 0 && foe_touch(k, NULL, &s)) {
             fprintf(stderr, " S,%d,%d,%d", s.point[0], s.point[1], s.point[2]);
             break;
         }
@@ -557,6 +561,7 @@ void foe_watch(void) {
     int busy = 0;
     for (int k = 0; k < 16; k++) {
         const u8 *q = Pool_child_effect_records + 268 * k;
+        if (foe_entered && foe_flying[k] && foe_entry[k][8] != 0) foe_real_touch(pass - 1, k);
         /* where the game left the shot when it freed it: after the contact's push */
         if (foe_flying[k] && !(q[0] & 1)) fprintf(stderr, "SPARK %u %d %d %d %d %d\n", pass, k, AT16(q, 20), AT16(q, 22), AT16(q, 24), (u16)AT16(q, 0x7C));
         foe_flying[k] = (q[0] & 1) && q[2] == 128 + slot;
@@ -575,7 +580,7 @@ void foe_watch(void) {
         }
         fprintf(stderr, "SHOT %u %d %d %d %d %d %d %d %d %d\n", pass, k, q[8], AT16(q, 20), AT16(q, 22), AT16(q, 24), q[0xC7],
                 (u16)AT16(q, 0x7C), q[3], q[1]);
-        if (q[8] != 0) foe_real_touch(pass, k, slot);
+        foe_held[k] = (slot == 1 || slot == 8) && q[3] >= 0x80;
         if (q[8] != 0 && foe_flown_steps[k] < 0) {
             fprintf(stderr, "MODE %u %d %d %d\n", pass, k, foe_sight_mode, q[0x74]); /* the sight's record as it set it up and the shot's: 0 rests on objects, else not */
             memcpy(foe_first[k], q, 268);
@@ -583,9 +588,9 @@ void foe_watch(void) {
             foe_flown_steps[k] = 0;
         }
         int flown = q[8] == 0 ? 0 : slot == 2 ? foe_first[k][0x0B] - q[0x0B] : foe_flown_steps[k];
-        for (int i = 0; i < 3 && flown > 0 && flown <= FLY; i++) {
-            foe_pushes[k][flown][i] = AT32(foe_exit[k], 0x1C + 4 * i) - AT32(foe_entry[k], 0x1C + 4 * i);
-            foe_pushes[k][flown][3 + i] = AT16(foe_exit[k], 0x14 + 2 * i) - AT16(foe_entry[k], 0x14 + 2 * i);
+        for (int i = 0; i < 3 && flown > 0 && flown <= FLY; i++) { /* the test before this step: after step flown - 1 */
+            foe_pushes[k][flown - 1][i] = AT32(foe_exit[k], 0x1C + 4 * i) - AT32(foe_entry[k], 0x1C + 4 * i);
+            foe_pushes[k][flown - 1][3 + i] = AT16(foe_exit[k], 0x14 + 2 * i) - AT16(foe_entry[k], 0x14 + 2 * i);
         }
         /* how many more steps its range lets it fly, by its own counter: weapon 1 counts up, 2 and 8 down; -1: no such counter, 10 flies until it meets something */
         if (q[8] != 0) fprintf(stderr, "LIFE %u %d %d\n", pass, k, slot == 1 ? Weapon_get_slot_range(Player_work, 1) - q[0x0B] : slot == 2 || slot == 8 ? q[0x0B] : -1);
@@ -674,8 +679,9 @@ void Contact_run_queue(void) {
     if (foe_queue_observer) foe_queue_observer(1);
 }
 static void observed_queue(void) {""")
-    # the planted fault "owner": a shot that steers still knows the object whose top it rests on
-    base.patch(targets, "        if (slot_held) ATU32(shot, 0xC0) = 0;", '        if (slot_held && (!getenv("FAULT") || strcmp(getenv("FAULT"), "owner"))) ATU32(shot, 0xC0) = 0;')
+    # the planted faults "owner": a shot that steers still knows the object whose top it rests on; "bend": the step from such a top steers to the enemy
+    base.patch(targets, "        if (shot_slot == 8 || step < 9) ATU32(SHOT_REC, 0xC0) = 0;", '        if ((shot_slot == 8 || step < 9) && (!getenv("FAULT") || strcmp(getenv("FAULT"), "owner"))) ATU32(SHOT_REC, 0xC0) = 0;')
+    base.patch(targets, "        z = AT16(SHOT_REC, 0xC0);", '        if (!getenv("FAULT") || strcmp(getenv("FAULT"), "bend")) z = AT16(SHOT_REC, 0xC0);')
     base.patch(contact, "s32 Contact_move_actor(u8 *rec) {", """void (*foe_map_observer)(u8 *);
 static s32 observed_move(u8 *rec);
 s32 Contact_move_actor(u8 *rec) {

@@ -105,7 +105,6 @@ static s32 shot_bounds;
 static VECTOR kept_point;
 static PcGte kept_gte;
 static int homes;       /* the shot steers to home_at */
-static int slot_held;   /* and still has its near-object slot: Nearobj_project_and_clear_vertices empties +0xBC to +0xC3 of its record in each pass */
 static s16 home_at[3];
 enum { STEER_BYTES = 0xE0 }; /* Math_steer_direction's work objects in game memory */
 static u8 kept_steer[STEER_BYTES];
@@ -282,7 +281,14 @@ int pc_targets_steer(int step, const s16 point[4], SVECTOR *way) {
     s32 side = 0x424, ahead = 0x0F746EA4;
 
     if (!homes) return 0;
-    if (shot_slot == 1 && step >= 9) slot_held = 0;
+    s16 z = home_at[2];
+    if (has_solids && AT8(SHOT_REC, 0x76) != 0 && ATU32(SHOT_REC, 0xC0) != 0) {
+        /* It rests on an object's top. The game keeps that object's address at +0xC0, where the steering reads the target's z, and
+         * empties the word after the step while the shot has its near-object slot (Nearobj_project_and_clear_vertices): leaving
+         * the top then stops no shot. Weapon 1 gives the slot back in its ninth step. */
+        z = AT16(SHOT_REC, 0xC0);
+        if (shot_slot == 8 || step < 9) ATU32(SHOT_REC, 0xC0) = 0;
+    }
     if (shot_slot == 1 && step >= 4) { /* Projectile_step_homing turns less and less, and after its ninth update no more */
         if (step > 9) return 0;
         side = step < 9 ? 0x8F : 0x47;
@@ -290,7 +296,7 @@ int pc_targets_steer(int step, const s16 point[4], SVECTOR *way) {
     }
     d.vx = home_at[0] - point[0];
     d.vy = home_at[1] - point[1];
-    d.vz = home_at[2] - point[2];
+    d.vz = z - point[2];
     if ((d.vx | d.vy | d.vz) == 0) return 0; /* VectorNormalS has no answer */
     if (abs(d.vx) > 0x687E || abs(d.vy) > 0x687E || abs(d.vz) > 0x687E) {
         d.vx >>= 2;
@@ -329,7 +335,6 @@ void pc_targets_begin(int slot, const s32 *bounds) {
         find_pairs(size);
     }
     homes = has_spheres && (slot == 1 || slot == 8) && find_home(slot);
-    slot_held = homes;
     if (homes) memcpy(kept_steer, pc_hook_steer_scratch(), STEER_BYTES);
     /* Weapons 9 and 13 never call Hit_queue_target. */
     has_solids = solids_pass == last && slot != 9 && slot != 13;
@@ -429,8 +434,6 @@ int pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]) {
         }
         /* A target pushes the shot out as it stops it: the mark takes the point where they met, as at a wall. */
         if (solids_stop(previous)) return 1;
-        /* The object whose top it rests on is kept at +0xC0: lost with the slot's words, so leaving that top stops no shot that steers. */
-        if (slot_held) ATU32(shot, 0xC0) = 0;
         memcpy(point, shot + 0x14, 6); /* PS1-layout */
         for (int i = 0; i < 3; i++) {
             if (AT32(shot, 0x1C + 4 * i) != fixed[i]) pos[i] = AT32(shot, 0x1C + 4 * i) >> 8;
