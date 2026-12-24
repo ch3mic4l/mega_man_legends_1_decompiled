@@ -8,6 +8,8 @@
  *                                                                   @N~KEY:P    KEY in 4 passes of 8, for P passes
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
+ *     %STATE~KEY  taps KEY, 4 passes of 8, until the game is there; the tap that brought it there is let go in its own time
+ *     *blur *focus  the window loses the focus, or has it again
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
  *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
  *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
@@ -261,6 +263,31 @@ static int step(char *word) {
         release();
         return 1;
     }
+    if (word[0] == '%') {
+        static int came;
+        char state[32];
+
+        tail = strchr(word, '~');
+        if (tail == NULL) exit(8);
+        snprintf(state, sizeof(state), "%.*s", (int)(tail - word - 1), word + 1);
+        if (first) came = 0;
+        came |= there(state);
+        if (began % 8 == 1 && !came) press(tail + 1);
+        if (began % 8 == 5) release();
+        if (began > LIMIT) {
+            say("stuck", word);
+            exit(7);
+        }
+        return came && down[0] == SDL_SCANCODE_UNKNOWN;
+    }
+    if (strcmp(word, "*blur") == 0 || strcmp(word, "*focus") == 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = word[1] == 'b' ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        if (!SDL_PushEvent(&e)) exit(9);
+        return 1;
+    }
     if (word[0] == '@') {
         char text[64];
         int passes;
@@ -338,6 +365,7 @@ void __wrap_pc_hook_frame(void) {
     if (Game_work[0] != was_main || scene != was_scene) say("state", at < count ? words[at] : "-");
     was_main = Game_work[0];
     was_scene = scene;
+    if (getenv("LIVE_TRACE") != NULL && at < count) say("pass", words[at]);
     while (at < count && step(words[at])) {
         char kind = words[at++][0];
 
