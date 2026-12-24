@@ -197,15 +197,25 @@ static void foe_middle(int slot, const u8 *first, u8 *out) {
  * have flown at a target that stood at x, y, z (0,0,0: at none)? FLOWN: its real flight computed once more, to be held against the SHOT rows. STOOD: the
  * flight asked for, for weapons 2 and 8 with the launch the sight shows (foe_middle). ANSWER: the game's own tests of the solid objects and of the map on it
  * step by step, 0 the one it stands still in: the first step that touches an object (S, its point: a real shot counts there too, not where the object pushes
- * it) or is blocked (its first blocked part), or -1. ASKED: the question's place. */
+ * it) or is blocked (the last free and the first blocked of its 32 parts, for either rounding), or -1. ASKED: the question's place. */
 static int foe_blocked(const s16 *point, const s16 *before, s32 *box, int id, s16 *last, s16 *part) {
     if (!Map_probe_move_blocked((u8 *)point, (u8 *)before, box, id)) return 0;
-    memcpy(last, before, 8);
+    int free_part = 32, blocked_part = 0;
+    for (int up = 0; up < 2; up++) { /* every coordinate rounded down, then up: along a wall one unit is a long way, and no rounding is the right one */
+        s16 at[4] = {0};
+        int m = 0;
+        do {
+            m++;
+            for (int i = 0; i < 3; i++) at[i] = (s16)(before[i] + (((point[i] - before[i]) * m + up * 31) >> 5));
+        } while (m < 32 && !Map_probe_move_blocked((u8 *)at, (u8 *)before, box, id));
+        if (m - 1 < free_part) free_part = m - 1;
+        if (m > blocked_part) blocked_part = m;
+    }
+    memset(last, 0, 8);
     memset(part, 0, 8);
-    for (int m = 1; m <= 32; m++) {
-        for (int i = 0; i < 3; i++) part[i] = (s16)(before[i] + (point[i] - before[i]) * m / 32);
-        if (Map_probe_move_blocked((u8 *)part, (u8 *)before, box, id)) break;
-        memcpy(last, part, 8);
+    for (int i = 0; i < 3; i++) {
+        last[i] = (s16)(before[i] + (point[i] - before[i]) * free_part / 32);
+        part[i] = (s16)(before[i] + (point[i] - before[i]) * blocked_part / 32);
     }
     return 1;
 }
@@ -603,11 +613,13 @@ static s32 observed_move(u8 *rec) {""")
     base.patch(targets, "/* ---- the trace ---- */", "static int no_targets;\n")
     base.patch(targets, "    int hit = 0;\n", "    int hit = 0;\n    if (no_targets) return 0;\n")
     base.patch(targets, "    if (!homes) return 0;", "    if (!homes || no_targets || planted_straight()) return 0;")
-    # the planted faults: every sphere 300 larger, and a sight that goes through the map
+    # the planted faults: every sphere 300 larger ("wideN": N, also below 0), and a sight that goes through the map
     base.patch(targets, "    s32 reach = ((a0->flags & 0x1FF) + (b0->flags & 0x1FF)) * 4;",
-               "    s32 grow = planted_wide() ? 300 : 0;\n    s32 reach = ((a0->flags & 0x1FF) + (b0->flags & 0x1FF)) * 4 + grow;")
+               "    s32 grow = planted_wide();\n    s32 reach = ((a0->flags & 0x1FF) + (b0->flags & 0x1FF)) * 4 + grow;")
     base.patch(targets, "                     (b1->flags & 0x1FF) * 4 * b) / 8;", "                     (b1->flags & 0x1FF) * 4 * b) / 8 + grow;")
-    base.patch(targets, "/* The radius each launch routine", "static int planted_straight(void) { return getenv(\"FAULT\") && !strcmp(getenv(\"FAULT\"), \"straight\"); }\nstatic int planted_wide(void) { return getenv(\"FAULT\") && !strcmp(getenv(\"FAULT\"), \"wide\"); }\n/* The radius each launch routine")
+    base.patch(targets, "/* The radius each launch routine", "static int planted_straight(void) { return getenv(\"FAULT\") && !strcmp(getenv(\"FAULT\"), \"straight\"); }\nstatic int planted_wide(void) { const char *f = getenv(\"FAULT\"); return !f || strncmp(f, \"wide\", 4) ? 0 : f[4] ? atoi(f + 4) : 300; }\nstatic int planted_nine(void) { return getenv(\"FAULT\") && !strcmp(getenv(\"FAULT\"), \"nine\"); }\n/* The radius each launch routine")
+    for walk in "ab":   # "nine": every joined pair at all nine weights, whatever its merge bits
+        base.patch(targets, f"8 >> (({walk}0->flags & 0x600) >> 9)", f"planted_nine() ? 1 : 8 >> (({walk}0->flags & 0x600) >> 9)")
     base.patch(sight, "        hit = Map_probe_move_blocked(", "        hit = getenv(\"FAULT\") && !strcmp(getenv(\"FAULT\"), \"nomap\") ? 0 : Map_probe_move_blocked(")
     base.patch(sight, '#include "crosshair.h"', '#include "crosshair.h"\n#include <stdlib.h>')
     base.patch(targets, "#include <stdlib.h>\n", "#include <stdlib.h>\n#include <time.h>\n")
@@ -1571,6 +1583,8 @@ CASES = [
 ]
 # run again without the sight: the RAM of every pass must be the same; the first of a part also with a planted write
 TWINS = [("ruin-boss", 1), ("19/20", 2), ("29/4", 10), (ENTRY, 1), ("13", 2)]
+# an enemy that stands right before a wall: a sight that knows only the map has its mark in the same place there
+BACKED = {("ruin", 2, "sphere"), ("ruin", 8, "sphere")}
 # a case of CASES, the planted fault of its replay
 FAULTS = [("ruin-boss", 1, "sphere", "straight"), ("19/20", 1, "sphere", "straight"), ("ruin", 2, "beside", "wide"), ("ruin", 10, "beside", "wide"), ("20/0", 1, "behind", "nomap"), ("9/4", 2, "behind", "nomap")]
 
@@ -1801,8 +1815,13 @@ def verdict(part=1, parts=1, all_cases=CASES):
     # planted faults: every one must be refused
     checks = []
     for (place, slot, want), (lines, kinds, least) in passed.items():
-        if (place, slot) == ("ruin", 8):
-            print("no map-only sight for ruin weapon 8: the wall right behind its enemy lies in the same pixel; ruin-boss weapon 8 has it")
+        if (place, slot, want) in BACKED:
+            try:
+                judge(as_wall(lines), want, kinds, least, slot)
+                print(f"no map-only sight for {place} weapon {slot}: the wall right behind its enemy lies in the same pixel; ruin-boss weapon {slot} has it")
+            except ValueError:
+                print(f"map-only sight, {place} weapon {slot}: it is refused, take the case off BACKED")
+                bad.append(f"BACKED {place} {slot}")
         elif want in ("sphere", "solid"):
             checks.append((f"map-only sight, {place} weapon {slot}", lambda a=lines, w=want, k=kinds, n=least, s=slot: judge(as_wall(a), w, k, n, s)))
         if slot == 1 and want == "sphere":

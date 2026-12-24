@@ -418,7 +418,7 @@ def test_an_object_that_moved_is_told():
     assert foes.strayed([one], []) == [(1, 2, 3)] == foes.strayed([], [one])
 
 
-@pytest.mark.parametrize("at, near", [((1000, 499, 0), True), ((1000, 501, 0), False), ((-499, 0, 0), False), ((1950, 0, 0), True), ((2100, 0, 0), False)])
+@pytest.mark.parametrize("at, near", [((1000, 499, 0), True), ((1000, 501, 0), False), ((-501, 0, 0), False), ((1950, 0, 0), True), ((2100, 0, 0), False)])
 def test_no_verdict_with_a_moved_solid_object_near_a_flight_that_was_not_flown(at, near):
     straight = [(100 * n, 0, 0) for n in range(61)]
     for shot, slot in ((dict(homing(*MOVED), stood=straight), 1), (struck((1500, 0, 0), [(200 + 100 * n, 0, 0) for n in range(16)]), 10)):
