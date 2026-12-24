@@ -202,14 +202,17 @@ static int lost(const Table *next, int row, int cleared, int column) {
 static int must_stay(int row) {
     u32 bit = pc_bind_row(row);
 
+    if (bit == PC_PAD_R2) return 1; /* R2: alone it turns the Options screen to every page, so to Controls, where this page is */
     return is_cross(row) || bit == PC_PAD_TRIANGLE || bit == PC_PAD_UP || bit == PC_PAD_DOWN || bit == PC_PAD_START; /* Start: the title and the START menu open by it alone */
 }
 
-/* The row works in a menu without a gamepad: a mouse button that is OK as well confirms there, whatever else it is. */
+/* The row works in a menu without a gamepad: a mouse button that is OK as well confirms there, whatever else it is. A button that
+ * L2 has too (2.0's right click) presses both, and L2 with R2 turns no page (options_menu.c): it is not R2's own. */
 static int menu_hand(const Table *t, int row) {
     int mouse = input_at(t, row, PC_BIND_MOUSE, 0);
 
     if (input_at(t, row, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE) return 1;
+    if (pc_bind_row(row) == PC_PAD_R2 && has(t, row_of(PC_PAD_L2), PC_BIND_MOUSE, mouse)) return 0;
     return mouse != PC_BIND_NONE && (is_cross(row) || !has(t, row_of(PC_INPUT_OK_BIT), PC_BIND_MOUSE, mouse));
 }
 

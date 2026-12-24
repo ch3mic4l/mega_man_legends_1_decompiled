@@ -63,6 +63,12 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
                                     "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_DOWN)) {", None),
     "a question does not take Down": (PAGE, "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_UP | PC_PAD_DOWN)) {",
                                       "if (pressed & (PC_PAD_LEFT | PC_PAD_RIGHT | PC_PAD_UP)) {", None),
+    # m7-bindpage20afix3: R2 alone turns the Options screen to Controls, where the page is: it keeps a key or a mouse button of its own
+    "R2 may lose its only key": (MODEL, "    if (bit == PC_PAD_R2) return 1;", "", None),
+    "the right click R2 has with L2 counts as R2's own": (MODEL, "    if (pc_bind_row(row) == PC_PAD_R2 && has(t, row_of(PC_PAD_L2), PC_BIND_MOUSE, mouse)) return 0;\n",
+                                                          "", None),
+    "R2 keeps its input in a clear but not in a swap": (MODEL, "        if (!must_stay(row) || menu_hand(t, row)) continue;",
+                                                        "        if (!must_stay(row) || menu_hand(t, row) || (pc_bind_row(row) == PC_PAD_R2 && !clear)) continue;", None),
     "the controller column has another layout's names": (SCREEN, "return layout == GLYPH_YBAX ? 1 : layout == GLYPH_XABY ? 2 : 0;",
                                                          "return layout == GLYPH_YBAX ? 2 : layout == GLYPH_XABY ? 1 : 0;", "the Controller column shows"),
 }
@@ -86,6 +92,10 @@ FOUND_BY = {
     "a question does not take Up": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes")],
     "a question does not take Down": [("yes reset", "Reset all: the cursor did not go to Yes"), ("yes swap", "the swap: the cursor did not go to Yes")],
     "Start may lose its only key": [("rows", "Start lost its only key")],
+    # the file each run leaves is played by its own inputs in a new run: no input is left that turns the Options pages
+    "R2 may lose its only key": [("way 1.0", "no input is left for R2"), ("way 2.0", "no input is left for R2"), ("refusals 1.0", "R2 lost its only key")],
+    "the right click R2 has with L2 counts as R2's own": [("way 2.0", "no input is left for R2"), ("refusals 2.0", "R2 lost its only key")],
+    "R2 keeps its input in a clear but not in a swap": [("way 2.0", "no input is left for R2"), ("refusals 2.0", "R2 lost its only key")],
 }
 
 
@@ -757,11 +767,14 @@ CONTROLLER = {**{a: k[:1] for a, k in KEYBOARD.items()}, "L3": ["*7"], "R3": ["*
 # control scheme 2.0's default keys (docs/playing.md; SCHEME_2_KEYS above has the five the older scripts press): the other buttons keep the keys of 1.0
 KEYBOARD_2 = {**KEYBOARD, "Up": ["W"], "Down": ["S"], "Left": ["A"], "Right": ["D"], "Cross": ["Space"], "Circle": ["Left_Shift"], "Square": ["F"],
               "Triangle": ["E"], "L1": ["3"], "R1": ["4"], "L2": ["Q"]}
-KEPT = ("Up", "Down", "Cross", "Triangle", "Start")     # the buttons that keep a key or mouse button (docs/playing.md, "Key bindings"); not read from the program
+KEPT = ("Up", "Down", "Cross", "Triangle", "Start", "R2")     # the buttons that keep a key or mouse button (docs/playing.md, "Key bindings"); not read from the program
+KEEP = "{0} must keep a key or mouse button of its own."
+USED = "Used by {0}, which has no other. Change {0} first."
 RESET_ALL, BACK, LINES_OF_PAGE = 16 + 1, 16 + 2, 16 + 3     # sixteen buttons and OK, then the page's two lines
 PAIRS = [("Up", "Down"), ("Cross", "Triangle"), ("Down", "Triangle"), ("Up", "Cross"), ("Circle", "L1")]
 SECTIONS = {0: "keyboard", 1: "mouse", 2: "gamepad"}
 MOUSE_NAMES = {"2": "middle", "3": "right", "4": "x1", "5": "x2"}
+MOUSE_NUMBERS = {"left": "1", **{name: number for number, name in MOUSE_NAMES.items()}}
 
 
 def cell_shows(text, want, texts, where):
@@ -799,15 +812,35 @@ class Player:
     buttons of its own (the left click is Square, the right one L2 and R2): the player's table leaves them out, so it never presses them
     (a press that would need one raises Unbound) and a run in 2.0 edits the keys only; its file's mouse lines must still be the normal ones."""
 
-    def __init__(self, pad=False, first=None, scheme="1.0"):
+    def __init__(self, pad=False, first=None, scheme="1.0", keys=None):
         assert scheme in ("1.0", "2.0") and not (pad and scheme == "2.0"), scheme
         self.scheme, self.usual = scheme, KEYBOARD if scheme == "1.0" else KEYBOARD_2
         self.pad = self.pad_at_start = pad
         self.first = first or os.environ.get("BINDPAGE_FIRST", "Up")       # the key of each question's first answer; `Down` for a run the other way
         self.asked = {}
         self.keys = {0: {a: list(k) for a, k in self.usual.items()}, 1: {a: [] for a in KEYBOARD}, 2: {a: list(k) for a, k in CONTROLLER.items()}}
+        if keys is not None:       # what an earlier run left (a new run with its settings file)
+            self.keys = {c: {a: list(k) for a, k in column.items()} for c, column in keys.items()}
         self.line = self.column = self.n = 0
         self.words, self.checks = [], []
+        self.own_way = False       # the way to the page is in `words`, by the player's own inputs (way_in)
+
+    @classmethod
+    def of_file(cls, ini, scheme="1.0", pad_keys=None):
+        """The player a settings file ({section: {key: value}}) leaves, read with nothing of the program: a key's line or its default, a mouse
+        button's line (scheme 2.0's own mouse defaults are left out, as always). `pad_keys`: a controller is plugged in, with these buttons
+        (the file's names for them are not read)."""
+        p = cls(pad_keys is not None, scheme=scheme)
+        for action in ACTIONS:
+            key = ini.get("keyboard", {}).get(action.lower(), "default").removeprefix("moved:")
+            if key not in ("default", ""):
+                p.keys[0][action] = [] if key == "none" else [key.replace(" ", "_")]
+            mouse = ini.get("mouse", {}).get(action.lower(), "default")
+            assert mouse in ("default", "", "none", *MOUSE_NUMBERS), f"the settings file has a mouse button the player cannot press: {mouse}"
+            p.keys[1][action] = [MOUSE_NUMBERS[mouse]] if mouse in MOUSE_NUMBERS else []
+        if pad_keys is not None:
+            p.keys[2] = {a: list(k) for a, k in pad_keys.items()}
+        return p
 
     # what is bound
 
@@ -832,6 +865,105 @@ class Player:
 
     def wait(self, passes):
         self.words.append(f".{passes}")
+
+    def until(self, state, action):
+        """The button every 16 passes until the game is there (the live player's STATE~KEY), by an input it still has."""
+        if not self.can(action):
+            raise Unbound(f"no input is left for {action}: {self.keys}")
+        column, name = self.inputs(action)[0]
+        word = (f"*pb:{name[1:]}" if name.startswith("*") else name) if column == 2 else f"*mb:{name}" if column == 1 else f"*key:{name}" if self.pad else name
+        self.words.append(f"{state}~{word}")
+
+    def held(self, action, passes):
+        """The button down for so many passes."""
+        if not self.can(action):
+            raise Unbound(f"no input is left for {action}: {self.keys}")
+        column, name = self.inputs(action)[0]
+        if column == 2 and not name.startswith("*"):
+            self.words += [f"+{name}", f".{passes}", "-"]
+        else:
+            kind = "pb" if column == 2 else "mb" if column == 1 else "key"
+            name = name[1:] if column == 2 else name
+            self.words += [f"*{kind}:{name}:1", f".{passes}", f"*{kind}:{name}:0"]
+        self.wait(4)
+
+    def state(self, kind, what, **wanted):
+        """A mark whose line must have these values."""
+        def check(run, mark):
+            at = run.at(mark)
+            got = {k: at[k] for k in wanted}
+            assert got == wanted, f"{run.name} {mark}: {what}: {got}, wanted {wanted}"
+        return self.mark(kind, check)
+
+    # THE WAY (docs/pc-options-pages.md, "The way back to Reset all"): each step by an input the player still has
+
+    def way_in(self, start_menu=False):
+        """From a new run to the open page. Title: Start leaves the title picture, Down Down and Cross open Options. START menu: Start and Cross
+        begin a new game and pass its first scene, Start opens the menu, Up Up and Cross open Options. Then R2 turns to Controls, Up goes to
+        the row Key bindings, Cross opens the page."""
+        assert not self.words
+        self.own_way = True
+        self.until("title", "Start")
+        self.wait(30)
+        if start_menu:
+            self.press("Start")
+            self.words.append("?game")
+            self.until("scene", "Cross")
+            self.wait(60)
+            self.press("Start")
+            self.wait(30)
+            self.held("Cross", 120)
+            self.wait(10)
+            self.until("free", "Cross")
+            self.until("play", "Cross")
+            self.wait(20)
+            self.state("played", "the game is not played", main="3")
+            self.until("menu", "Start")
+            self.wait(20)
+            self.press("Up")
+            self.press("Up")
+            self.wait(10)
+        else:
+            self.press("Down")
+            self.press("Down")
+        self.press("Cross")
+        self.words.append("?options")
+        self.wait(30)
+        self.state("options", "Options is not up on its first page", page="0", sub="0")
+        self.press("R2")
+        self.wait(20)
+        self.state("controls", "R2 did not turn to Controls", page="1", sub="0")
+        self.press("Up")
+        self.wait(10)
+        self.state("row", "Up did not go to the row Key bindings", page="1", row="8", sub="0")
+        self.press("Cross")
+        self.wait(20)
+        self.line = self.column = 0
+        self.here("open")
+
+    def way_out(self, start_menu=False):
+        """From the open page back into the game: Triangle leaves the page, Triangle leaves Options. Title: Up Up and Cross begin a new game.
+        START menu: Start closes the menu, and Up walks."""
+        self.press("Triangle")
+        self.wait(20)
+        self.state("pageleft", "Triangle did not leave the page", page="1", row="8", sub="0")
+        self.press("Triangle")
+        self.words.append("?menu" if start_menu else "?title")
+        self.wait(20)
+        if start_menu:
+            self.until("play", "Start")
+            self.wait(30)
+            a = self.state("walk", "the game is not played again", main="3")
+            self.held("Up", 12)
+            b = self.state("walked", "the game is not played again", main="3")
+            self.checks.append((b, lambda run, mark: None if moved(run, a, b) > 0 else pytest.fail(f"{run.name}: back in the game, Up did not walk")))
+        else:
+            self.state("title", "Triangle did not leave Options for the title's menu", title="4")
+            self.press("Up")
+            self.press("Up")
+            self.press("Cross")
+            self.words.append("?game")       # a run that does not come there stops as `stuck`
+            self.mark("game", lambda run, mark: run.at(mark))
 
     def mark(self, kind, check):
         """A mark, and its check: check(run, mark)."""
@@ -896,6 +1028,28 @@ class Player:
         self.press("Square")
         self.keys[column][action] = []
         self.here("clear", self.shown(action, column))
+
+    def refused(self, action, column, sentence, key=None, what=None):
+        """An edit the page must refuse, with this sentence (the help window may break it into lines: the blanks are not compared): Square on
+        the cell (a clear), or Cross and then `key`, which another button has (a swap that would be asked about). The cell and the cursor
+        stay. `what`: the fault's name when it is not refused."""
+        had = list(self.keys[column][action])
+        self.cell(action, column)
+        if key is None:
+            self.press("Square")
+        else:
+            self.press("Cross")
+            self.wait(10)
+            self.words.append(self.tap(column, key))
+        self.wait(20)
+        what = what or (f"{action} lost its only key" if action in KEPT else f"the edit of {action} was not refused")
+
+        def check(run, mark):
+            texts = run.texts(mark)
+            assert sentence.replace(" ", "") in "".join(texts).replace(" ", "") and "Swap the two?" not in texts, f"{run.name} {mark}: {what} ({'a clear' if key is None else 'the key ' + key}): the page says {[x for x in texts if ' ' in x][-4:]}, not `{sentence}`"
+            if had and column == 0:
+                cell_shows(run.cell(mark, action, column), ", ".join(k.replace("_", " ") for k in had), texts, f"{run.name} {mark}: {what}: {action}")
+        self.here("refused", check)
 
     def give(self, action, column, name):
         """A new input that no button has."""
@@ -1020,7 +1174,11 @@ class Player:
     def play(self, game, home, name, opening=None):
         """`opening`: the way to the page (the title's Options; START for the START menu's, with the keys only)."""
         assert opening is None or not self.pad_at_start
-        opening = ("*pad .20 " if self.pad_at_start else "") + in_scheme((opening or TITLE) + HELD_OPEN, self.scheme)
+        if self.own_way:
+            assert opening is None
+            opening = "*pad .20 " if self.pad_at_start else ""
+        else:
+            opening = ("*pad .20 " if self.pad_at_start else "") + in_scheme((opening or TITLE) + HELD_OPEN, self.scheme)
         run = played(game, home, name, opening + " ".join(self.words) + " =last", *(("--option", "controls.scheme=2.0") if self.scheme == "2.0" else ()))
         for mark, check in self.checks:
             check(run, mark)
@@ -1201,20 +1359,222 @@ def test_yes_can_be_answered_by_the_keys_when_the_controller_is_unplugged_in_the
     print(f"YES unplugged in the question ({what}): answered Yes by the keys, the defaults are back")
 
 
-@pytest.mark.xfail(strict=True, reason="OPEN (m7-bindpage20afix2 report): L2 and R2 alone turn the Options pages and both keys may be cleared; "
-                                       "the model would have to keep one of them a key or mouse button")
-def test_the_page_is_reached_again_after_l2_and_r2_lost_their_keys(game, tmp_path):
-    """The wanted rule, which does not hold yet: after any edits the page allows, the file's own keys and mouse buttons reach the page again
-    (and so Reset all). L2's and R2's keys are cleared, the page is left; a new run with that file must reach the row Key bindings."""
-    p = Player()
-    p.clear("L2", 0)
-    p.clear("R2", 0)
+# --- the page is reached again (m7-bindpage20afix3): R2 keeps a key or a mouse button of its own, so a new run comes back to Reset all ---
+
+def file_of(home):
+    return sections_of((home / "config/mml-pc/config-2.0.ini").read_text().splitlines())
+
+
+def back_to_reset_all(game, home, name, scheme="1.0", pad_keys=None, start_menu=False, ini=None):
+    """THE DEFINITION: a new run with the settings file an earlier run left in `home`, by a player who has the inputs that file says and no
+    others (Player.of_file), without a controller unless `pad_keys`: the page is reached through Options (way_in), Reset all is answered Yes
+    and every default is back, the page is left and the game goes on (way_out). `ini`: what the caller says the file has, for a planted fault."""
+    p = Player.of_file(file_of(home) if ini is None else ini, scheme, pad_keys)
+    p.way_in(start_menu)
+    p.reset_all()
     p.saved()
-    p.leave("triangle")
-    p.play(game, tmp_path / "home", "no page turn")
-    did = check_way_out(game, tmp_path / "home", "no page turn, again")
-    print(f"NO PAGE TURN: with L2 and R2 without a key the file's own inputs reach: {did}")
-    assert did == "page", f"with L2 and R2 without a key or mouse button the Options pages cannot be turned: the file's own inputs reach only `{did}`"
+    p.way_out(start_menu)
+    return p.play(game, home, name)
+
+
+def r2_is_refused(p):
+    """The edits that would leave R2 without a key or mouse button of its own are refused: a clear, and a swap with a row that has no key to
+    give back (L3). After the swap 1.0 would leave R2 nothing at all (the sentence of a row's last input); 2.0 the right click it has with L2."""
+    r2 = p.keys[0]["R2"][0]
+    p.refused("R2", 0, KEEP.format("R2"))
+    p.refused("L3", 0, (USED if p.scheme == "1.0" else KEEP).format("R2"), r2, "R2 lost its only key")
+
+
+def check_way(game, folder, scheme):
+    """Whatever the page answers: L2's key is cleared, Square is pressed on R2's key, and L3's key cell is given R2's key (a question that
+    comes up is answered Yes). Nothing is checked in that run. Then the definition, with the file it left."""
+    keys = KEYBOARD if scheme == "1.0" else KEYBOARD_2
+    p = Player(scheme=scheme)
+    p.clear("L2", 0)
+    p.goto(ACTIONS.index("R2"))
+    p.press("Square")
+    p.wait(20)
+    p.goto(ACTIONS.index("L3"))
+    p.press("Cross")
+    p.wait(10)
+    # Up and Cross: Yes, if the swap is asked about. If it is refused they begin a change of the row above (Select), which gets the key K
+    p.words += [keys["R2"][0], ".20", keys["Up"][0], ".5", keys["Cross"][0], ".20", "K", ".20"]
+    p.words += [keys["Triangle"][0], ".20", keys["Triangle"][0], ".20"]
+    p.checks = [c for c in p.checks if c[0].startswith("clear")][:1]                      # L2's clear alone is the player's own account
+    p.play(game, folder / "home", f"way {scheme}, the edits")
+    ini = file_of(folder / "home")
+    run = back_to_reset_all(game, folder / "home", f"way {scheme}", scheme)
+    return ini, run
+
+
+@pytest.mark.parametrize("scheme", ["1.0", "2.0"])
+def test_the_page_is_reached_again_after_l2_and_r2_lost_their_keys(game, tmp_path, scheme):
+    """L2's key is cleared; R2's is asked to go by a clear and by a swap. A new run with that file reaches the page by the file's own keys
+    and mouse buttons, answers Reset all Yes, leaves and begins a new game."""
+    ini, run = check_way(game, tmp_path, scheme)
+    keys = ini.get("keyboard", {})
+    assert keys.get("l2") == "none" and keys.get("r2", "default") in ("default", "", "2") and keys.get("l3", "default") in ("default", ""), \
+        f"the edits left another file than L2 without a key and R2 with its own: {ini}"
+    print(f"WAY {scheme}: L2 without a key, R2 kept `2` against a clear and a swap; a new run with that file: {len(run.marks)} marks, "
+          f"Options, Controls, the page, Reset all Yes, out, a new game")
+
+
+def edits_of(kind):
+    """(the sets of edits of a run each, the control scheme, a controller in the runs that edit). Each set is followed by a new run that walks
+    the whole way with what the set left, answers Reset all Yes and makes the next set."""
+    def clears(column, cells):
+        return lambda p: [p.clear(a, column) for a in cells]
+
+    def mouse(p):
+        # the four buttons of the way that may go to the mouse (the left button is OK's and does not count): their keys are then cleared
+        for action, button in (("R2", "2"), ("Start", "3"), ("Up", "4"), ("Down", "5")):
+            p.give(action, 1, button)
+        p.clear("R2", 0)
+        p.refused("R2", 1, KEEP.format("R2"))       # its only input now
+        for action in ("Start", "Down", "Up", "L2", "Left", "Right"):
+            p.clear(action, 0)
+
+    def together(column, scheme):
+        def edit(p):
+            r2_is_refused(p)
+            p.swap("L1", "R2", 0)                              # a key given to another row: R2 gets that row's
+            p.swap("Cross", "Triangle", 0)
+            for a in [a for a in clearable(p, column) if a != "Square"] + ["Square"]:
+                p.clear(a, column)
+        return edit
+
+    if kind == "mouse":
+        return [mouse], "1.0", False
+    scheme, column = ("2.0" if kind == "2.0" else "1.0"), (2 if kind == "controller" else 0)
+    return [clears(column, cells) for cells in sets_of(column, scheme)[:-1]] + [together(column, scheme)], scheme, kind == "controller"
+
+
+def check_again(game, folder, kind):
+    """Every set of edits the page allows, each alone and all together: after each, a NEW RUN with the file it left walks the whole way (the
+    definition above) before the next set is made in that same run. With a controller the edits are made with it; the next run is in turn
+    without one (unplugged after the edits) and with it."""
+    sets, scheme, pad = edits_of(kind)
+    home, runs, pad_keys, fresh = folder / "home", 0, None, True
+    for n, edit in enumerate(sets):
+        p = Player(pad, scheme=scheme) if fresh else Player.of_file(file_of(home), scheme, pad_keys if pad else None)
+        p.way_in()
+        if not fresh:
+            p.reset_all()
+            p.saved()
+        edit(p)
+        p.saved()
+        p.way_out()
+        p.play(game, home, f"again {kind} {n}")
+        pad_keys, fresh, runs = p.keys[2], False, runs + 1
+        if pad and n % 2 == 0:       # the controller is gone after the edits: Reset all gives its buttons back too, the next set starts anew
+            back_to_reset_all(game, home, f"again {kind} {n}, unplugged", scheme)
+            fresh, runs = True, runs + 1
+    back_to_reset_all(game, home, f"again {kind} last", scheme)
+    return len(sets), runs + 1
+
+
+def check_refusals(game, folder, scheme):
+    p = Player(scheme=scheme)
+    p.way_in()
+    r2_is_refused(p)
+    p.way_out()
+    p.play(game, folder / "home", f"refusals {scheme}")
+
+
+@pytest.mark.parametrize("kind", ["keyboard", "mouse", "controller", "2.0"])
+def test_the_page_is_reached_again_from_a_new_run_after_every_set_of_edits(game, tmp_path, kind):
+    sets, runs = check_again(game, tmp_path, kind)
+    print(f"AGAIN {kind}: {sets} sets of edits, {runs} runs; each new run walked Start, Options, R2, Key bindings, Reset all Yes, out and a new game "
+          f"with the inputs the file before it left")
+
+
+def check_again_random(game, folder, seed, pad, scheme, edits=14):
+    """Random clears, swaps and new keys (seeded), then a new run with the file: without the controller the edits were made with."""
+    rng = random.Random(seed)
+    p = Player(pad, scheme=scheme)
+    p.way_in()
+    done = []
+    free = ["K", "J", "I", "O"]
+    for _ in range(edits):
+        columns = [c for c in ((0, 2) if pad else (0,)) if p.reach(c)]
+        column = rng.choice(columns)
+        clears = [("clear", a) for a in clearable(p, column)] if p.can("Square") else []
+        bound = [a for a in ACTIONS if p.keys[column][a]]
+        swaps = [("swap", a, b) for a in bound for b in bound if a != b]
+        gives = [("give", a, free[-1]) for a in ACTIONS] if column == 0 and free else []
+        kinds = [k for k, some in (("clear", clears), ("swap", swaps), ("swap", swaps), ("give", gives)) if some]
+        if not kinds:
+            continue
+        kind = rng.choice(kinds)
+        edit = rng.choice({"clear": clears, "swap": swaps, "give": gives}[kind])
+        if kind == "give":
+            p.give(edit[1], column, free.pop())
+        else:
+            getattr(p, edit[0])(*edit[1:], column)
+        done.append(" ".join([*edit, SECTIONS[column]]))
+        if rng.random() < 0.2:
+            p.leave(rng.choice(["triangle", "back"]))
+    p.saved()
+    p.way_out()
+    home = folder / f"home{seed}"
+    p.play(game, home, f"again random {seed}, the edits")
+    back_to_reset_all(game, home, f"again random {seed}", scheme)
+    return done
+
+
+AGAIN_SEEDS = [(5, False, "1.0"), (23, False, "1.0"), (11, True, "1.0"), (37, True, "1.0"), (13, False, "2.0"), (43, False, "2.0")]
+if os.environ.get("BINDPAGE_AGAIN_SEEDS"):       # more seeds for one job: `S` keyboard, `Sp` with a controller, `Sm` control scheme 2.0
+    AGAIN_SEEDS = [(int(s.rstrip("pm")), s.endswith("p"), "2.0" if s.endswith("m") else "1.0") for s in os.environ["BINDPAGE_AGAIN_SEEDS"].split()]
+
+
+@pytest.mark.parametrize("seed, pad, scheme", AGAIN_SEEDS)
+def test_the_page_is_reached_again_after_random_edits(game, tmp_path, seed, pad, scheme):
+    done = check_again_random(game, tmp_path, seed, pad, scheme, int(os.environ.get("BINDPAGE_EDITS", "14")))
+    print(f"AGAIN random seed {seed}{' controller' if pad else ''} scheme {scheme}: {len(done)} edits ({'; '.join(done)}); then a new run without "
+          f"a controller walked the way to Reset all, Yes, and out")
+
+
+@pytest.mark.parametrize("scheme", ["1.0", "2.0"])
+@pytest.mark.parametrize("scheme", ["1.0", "2.0"])
+def test_the_edits_that_would_leave_r2_without_an_input_are_refused(game, tmp_path, scheme):
+    check_refusals(game, tmp_path, scheme)
+
+
+@pytest.mark.parametrize("scheme", ["1.0", "2.0"])
+def test_the_page_is_reached_again_through_the_start_menu(game, tmp_path, scheme):
+    """The same way from the START menu of a played game: the edits are made there, and a new run begins a new game with what the file left,
+    opens START, Options, Controls and the page, answers Reset all Yes, leaves, closes the menu and walks."""
+    p = Player(scheme=scheme)
+    p.way_in(True)
+    r2_is_refused(p)
+    for a in [a for a in clearable(p, 0) if a != "Square"] + ["Square"]:
+        p.clear(a, 0)
+    p.saved()
+    p.way_out(True)
+    p.play(game, tmp_path / "home", f"again start {scheme}, the edits")
+    run = back_to_reset_all(game, tmp_path / "home", f"again start {scheme}", scheme, start_menu=True)
+    assert run.at("open")["main"] == "4", f"the page was not up in the START menu: {run.at('open')['main']}"
+    print(f"AGAIN START menu {scheme}: every key the page lets go cleared in the START menu; a new run: a new game, START, Options, R2, the page, "
+          f"Reset all Yes, out, the menu closed, Up walks")
+
+
+def test_the_way_fails_on_a_file_without_r2_and_on_a_player_with_a_wrong_key(game, tmp_path):
+    """PLANTED in the definition's own player: a file whose R2 has no key and no mouse button is named before anything runs; a file whose R2
+    has only the left button is pressed as the file says (the program repairs such a file: its R2 is the key 2, the left button confirms);
+    and a player told that R2 is the key K (the program has 2) does not come to Controls."""
+    none = {"keyboard": {"r2": "none", "l2": "none"}}
+    with pytest.raises(Unbound, match="no input is left for R2") as found:
+        back_to_reset_all(game, tmp_path / "none", "planted none", ini=none)
+    print(f"PLANTED a file without an input for R2: {str(found.value).splitlines()[0][:160]}")
+    with pytest.raises(Unbound, match="no input is left for R2"):       # scheme 2.0: the right click it has with L2 is not pressed for R2
+        back_to_reset_all(game, tmp_path / "none2", "planted none 2.0", "2.0", ini=none)
+    with pytest.raises(AssertionError, match="R2 did not turn to Controls") as found:
+        back_to_reset_all(game, tmp_path / "other", "planted other", ini={"keyboard": {"r2": "K"}})
+    print(f"PLANTED a key that is not R2's: {str(found.value).splitlines()[0][:200]}")
+    (tmp_path / "old/config/mml-pc").mkdir(parents=True)
+    (tmp_path / "old/config/mml-pc/config-2.0.ini").write_text("[keyboard]\nl2=none\nr2=none\n")       # a file written before this rule
+    run = back_to_reset_all(game, tmp_path / "old", "an old file, repaired", ini={"keyboard": {"l2": "none"}})
+    print(f"REPAIRED an old file `l2=none r2=none`: the program gives R2 its key 2 back: {len(run.marks)} marks, Reset all answered Yes")
 
 
 def test_the_player_of_the_yes_tests_refuses_a_press_nothing_is_bound_to():
@@ -1227,7 +1587,7 @@ def test_the_player_of_the_yes_tests_refuses_a_press_nothing_is_bound_to():
     p.keys[2]["Up"] = []
     p.goto(RESET_ALL)       # two lines up: the controller's Up is gone, the key's is taken
     assert p.words == ["*key:Up:1 .4 *key:Up:0 .12"] * 2
-    assert sets_of(0)[:-1] == [["Left"], ["Right"], ["Circle"], ["Square"], ["L1"], ["R1"], ["L2"], ["R2"], ["Select"]] and len(sets_of(2)) == 17
+    assert sets_of(0)[:-1] == [["Left"], ["Right"], ["Circle"], ["Square"], ["L1"], ["R1"], ["L2"], ["Select"]] and len(sets_of(2)) == 17
 
 
 def test_the_yes_tests_fail_on_a_settings_file_that_is_not_what_the_edits_give(game, tmp_path):
@@ -1260,7 +1620,9 @@ def test_a_planted_fault_is_found(tmp_path, fault):
               "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY"),
               "yes reset": lambda f: check_yes(faulty, f, "reset", False), "yes swap": lambda f: check_yes(faulty, f, "swap", False),
               "yes reset pad": lambda f: check_yes(faulty, f, "reset", True), "yes swap pad": lambda f: check_yes(faulty, f, "swap", True),
-              "yes reset 2.0": lambda f: check_yes(faulty, f, "reset", False, "2.0"), "yes swap 2.0": lambda f: check_yes(faulty, f, "swap", False, "2.0")}
+              "yes reset 2.0": lambda f: check_yes(faulty, f, "reset", False, "2.0"), "yes swap 2.0": lambda f: check_yes(faulty, f, "swap", False, "2.0"),
+              "way 1.0": lambda f: check_way(faulty, f, "1.0"), "way 2.0": lambda f: check_way(faulty, f, "2.0"),
+              "refusals 1.0": lambda f: check_refusals(faulty, f, "1.0"), "refusals 2.0": lambda f: check_refusals(faulty, f, "2.0")}
     for n, (check, words) in enumerate(FOUND_BY.get(fault, [("keys", FAULTS[fault][3])])):
         with pytest.raises(AssertionError) as found:
             checks[check](tmp_path / f"run{n}")

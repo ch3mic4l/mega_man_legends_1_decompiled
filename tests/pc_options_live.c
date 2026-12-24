@@ -4,7 +4,8 @@
  * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, and A+B are two keys at once:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
- *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns
+ *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns; a KEY *key:NAME, *mb:N or *pb:N is that device's
+ *                 own event (a key with a gamepad plugged in too, a mouse button, a gamepad's button)
  *                                                                   @N~KEY:P    KEY in 4 passes of 8, for P passes
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
@@ -331,6 +332,23 @@ static int random_input(const char *word, int passes) {
     return end;
 }
 
+/* A device's input that STATE~*WORD holds: down (WORD:1), and up again. */
+static char held_device[48];
+
+static void hold_device(const char *word, int is_down) {
+    char event[64], name[48];
+
+    snprintf(name, sizeof(name), "%s", word);
+    snprintf(event, sizeof(event), "%s:%d", name, is_down);
+    device(event);
+    snprintf(held_device, sizeof(held_device), "%s", is_down ? name : "");
+}
+
+static void release_all(void) {
+    release();
+    if (held_device[0] != '\0') hold_device(held_device, 0);
+}
+
 /* One word a pass at most; 1: it is done. */
 static int step(char *word) {
     char *tail;
@@ -401,7 +419,7 @@ static int step(char *word) {
 
         snprintf(state, sizeof(state), "%.*s", tail != NULL ? (int)(tail - word) : 31, word[0] == '?' ? word + 1 : word);
         if (there(state)) {
-            release();
+            release_all();
             return 1;
         }
         if (began > LIMIT) {
@@ -413,9 +431,11 @@ static int step(char *word) {
 
             snprintf(keys, sizeof(keys), "%s", tail + 1);
             if ((second = strchr(keys, ',')) != NULL) *second++ = '\0';
-            press(second != NULL && began / 16 % 2 == 1 ? second : keys);
+            if (second != NULL && began / 16 % 2 == 1) memmove(keys, second, strlen(second) + 1);
+            if (keys[0] == '*') hold_device(keys, 1);
+            else press(keys);
         }
-        if (tail != NULL && began % 16 == 5) release();
+        if (tail != NULL && began % 16 == 5) release_all();
         return 0;
     }
     if (first) {
