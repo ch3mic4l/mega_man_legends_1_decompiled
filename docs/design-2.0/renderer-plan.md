@@ -142,12 +142,17 @@ renderer" and the switch needs no build flag.
 | Vulkan | `gpu_vk` at scale 1 draws; the software GPU rasterizes nothing (`gpu_soft_set_drawing(0)`), but still gets every call of the three ports, whole, so it stays the one keeper of the GPU's state ("One state" below) | the picture is a copy of the Vulkan VRAM, read back when it is asked for (once per shown vblank, or per dump) |
 | shadow (developers) | the software GPU exactly as in the original mode, and `gpu_vk` beside it with the same input | the software GPU's; every N-th frame the two VRAMs are compared after each call that draws |
 
-- **The switch is `pc_game --renderer original|vulkan|shadow[:N]`** (`src/pc/features/renderer_opt.{c,h}`), a developer
-  switch until the option table is on the branch: `pc_renderer_option()` is the one function that reads the option's
-  state, and the one line to change then. The file also holds the row as [options-menu.md](options-menu.md) lists it
-  (`graphics.renderer`, `Renderer`, `Original` / `High resolution`, default Original, applies at the next start) and its
-  greyed-out test `pc_renderer_disabled()`: `Not included in this build`, or `This system has no supported graphics
-  device` when the renderer does not start. Shadow mode is not a value of the player's option.
+- **The choice is the row Renderer of the Graphics page** (`graphics.renderer`, m7-gfxrows20a; `src/pc/features/renderer_opt.{c,h}`), read once at
+  the program's start (`pc_renderer_opt_start`, with the settings in place and before the option table comes into force); `--renderer
+  original|vulkan|shadow[:N]` wins for its run and is not saved. The table is told which renderer **runs** (`pc_option_set_running`), and every row
+  that needs it (Resolution, FSR 2.3 and 3.1, Fix flicker's default) goes by that, not by the choice for the next start.
+  A player who never chose it meets no graphics driver: nothing is probed.
+  **The game always starts.** No device, or one that fails: one line on stderr, the original renderer, and the row says `This system has no supported
+  graphics device`; the value stays stored and `Original` can be chosen. A device lost in play: the software GPU goes on, and the row says so.
+  A driver that takes the whole program down: `config-2.0.ini.renderer-start` is put beside the settings file before a start that the settings
+  ask for and taken away after 60 passes of the frame loop or at an ordinary end; found at a start, that start and the following ones leave Vulkan alone
+  until the player chooses the row again. A power cut in that first second looks the same. A build without the renderer greys the row:
+  `Not included in this build`. Shadow mode is not a value of the player's option.
 - **Frame start and end.** A frame, for the switch, ends at a GP1(05h) word (the display start: `PutDispEnv`, once per
   drawn frame). Nothing else in the stream marks one, and the renderer needs no other mark at scale 1.
 - **Uploads** (GP0 A0h, the game's twelve `LoadImage` call sites): the software GPU takes them word for word, the data in
@@ -200,7 +205,7 @@ The list, collected by one rule that a test applies to the tree (`tests/test_sin
 of a function named `gpu_soft_*`, `vkback_*` or `gpu_vk_*`, of `gpu_set_prim_sink`, or of one of the four calls above; outside
 the GPUs themselves (`gpu_soft.c`, `gpu_select.c`, `gpu_classic.c`, `gpu/vk/`) and outside the folders of the GPUs' own test
 programs, which are not part of the game (`gpusoft/`, `gpuvk/`, `gputest/`, `videotest/`, `functest/`). The rule gives
-26 rows, 39 calls. A call the list does not have fails the test, and so does any listed call of a function that
+24 rows, 39 calls. A call the list does not have fails the test, and so does any listed call of a function that
 draws, reads or writes pixels behind the switch (`gpu_soft_gp0`, `gpu_soft_vram`, `gpu_soft_install`, `gpu_set_prim_sink`, ...):
 none is left. (The ports themselves, `gpu_select_gp0`, `gpu_select_vram` and the like, are the switch, including the font reader in
 Options, the Psy-Q HLE, the frontend and the picture of `--dump-gpu-at`, which now starts from the renderer
@@ -220,10 +225,8 @@ that draws.)
 | `src/pc/features/glyphs.c:98, 142` | `gpu_select_read_rect` | through the switch |
 | `src/pc/features/glyphs.c:189` | `gpu_select_watch` | through the switch |
 | `src/pc/features/glyphs.c:99` | `gpu_select_write_rect` | through the switch |
-| `src/pc/features/renderer_opt.c:36` | `vkback_built` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:68` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/renderer_opt.c:45` | `vkback_start` | through the switch |
-| `src/pc/features/renderer_opt.c:46` | `vkback_stop` | through the switch |
+| `src/pc/features/renderer_opt.c:34, 39, 117` | `vkback_built` | state the software GPU keeps in every mode |
+| `src/pc/features/renderer_opt.c:99` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:380, 431` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:270` | `gpu_soft_set_unseen` | state the software GPU keeps in every mode |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
@@ -581,9 +584,8 @@ recorder and the button pictures go through the switch.)
 
 Still open, found by reading the merged tree (not run; a task of its own):
 
-- **The Renderer option reaches nothing yet**: the option table's row `graphics.renderer` is greyed (`PC_OPTION_LATER`), and
-  `pc_renderer_option()` returns what `--renderer` chose; `renderer_opt.c`'s own row of the same key is read by the test
-  program only. `--renderer` is the one way to the switch.
+- (Closed by m7-gfxrows20a: the Renderer option's row is live, "The sink switch" above.) The programs players get are built without `MML_VK=1`,
+  so there the row says `Not included in this build`.
 
 ## Framebuffer census
 
