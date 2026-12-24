@@ -110,10 +110,10 @@ static const char *reason(void) {
     return NULL;
 }
 
-/* Only the letters and spaces used by our two new strings. */
+/* Only what our own strings use: letters but U to Z, the space, the full stop and the line's end. */
 static u8 *letters(u8 *out, const char *text) {
     for (; *text; ++text)
-        *out++ = *text == ' ' ? 0x4F : *text >= 'a' ? *text - 'a' + 0x30 + (*text >= 'o') : *text - 'A' + 0x15;
+        *out++ = *text == ' ' ? 0x4F : *text == '.' ? 0x5E : *text == '\n' ? 0x86 : *text >= 'a' ? *text - 'a' + 0x30 + (*text >= 'o') : *text - 'A' + 0x15;
     return out;
 }
 
@@ -171,7 +171,7 @@ static int build(u16 *table, const u8 *menu, const u32 *help, const char *why) {
         return 0;
     table[6] = p - base;
     memcpy(p, close, 17);
-    p = letters(p + 17, why ? why : "Load at entrance");
+    p = letters(p + 17, why ? why : "Saves the game. Continue starts\nat the entrance of this area.");
     memcpy(p, close + 29, 4);
     return 1;
 }

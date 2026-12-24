@@ -100,8 +100,13 @@ static int choose(int count, int cursor, int pad, int blocked) {
     s->draw = s->w48 + 107 + extra;
     Moji_draw_D6_text_request(s);
     u8 *help = PS1_P(u8, Moji_work[2].w48);
-    if (extra && cursor == 5)
+    if (extra && cursor == 5) {
         assert(help[17] >= 0x15 && help[17] <= 0x2F);
+        /* "Saves the game." and the second line's "at", with the game's codes; then what closes the stock line */
+        static const u8 saves[] = {0x27, 0x30, 0x46, 0x34, 0x44, 0x4F, 0x45, 0x37, 0x34, 0x4F, 0x36, 0x30, 0x3C, 0x34, 0x5E, 0x4F}, at[] = {0x86, 0x30, 0x45, 0x4F};
+        if (!blocked)
+            assert(!memcmp(help + 17, saves, sizeof saves) && !memcmp(help + 17 + 31, at, sizeof at) && help[17 + 61] == 0x8A);
+    }
     else
         assert(help[17] == (cursor == 6 ? 6 : cursor+1));
     s->w6C = s->draw;
