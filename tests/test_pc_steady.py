@@ -9,10 +9,14 @@ import re
 from pathlib import Path
 import subprocess
 import sys
+import types
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import steady_check as sc  # noqa: E402
+
 LIB = ROOT / "build/pc/libpcrt.a"
 STEADY = ROOT / "src/pc/features/steady_models.c"
 SELECT = ROOT / "src/pc/gpu/gpu_select.c"
@@ -214,6 +218,73 @@ def test_a_mutant_fails(name, tmp_path):
     assert p.returncode == 1 and SAYS.get(name, "steady: FAIL") in p.stdout and "PASS" not in p.stdout, name + "\n" + p.stdout + p.stderr
 
 
+@vulkan
+def test_the_trace_accounts_for_its_window(program, tmp_path):
+    """tests/pc_steady.c, case_trace: 1, 2, 0, 3, 1, 1 polygons in six passes, the window the passes 2..4. The numbers asserted
+    here are that plan's, written out; the file is read by the game tool's own reader."""
+    p = run(program, "trace", tmp_path / "t", "closed")
+    polys, begun, closing = sc.parse_window((tmp_path / "t").read_text())
+    assert begun == [(2, 7, 1), (3, 7, 1), (4, 7, 1)] and closing == (3, 5)
+    assert [(q["pass"], q["result"]) for q in polys] == [(2, 0), (2, 0), (4, 0), (4, 1), (4, 0)]    # the fourth shape has no record
+    assert "steady: trace window 2..4: closed; 3 passes (2..4), 5 polygons asked about, 5 by the lookup's own count\n" in p.stderr
+    assert "could not be written" not in p.stderr
+    assert sc.judge_window(polys, begun, closing, 2, 4, p.stderr) == []
+    # the same file held against another window is not that window
+    assert sc.judge_window(polys, begun, closing, 2, 5, p.stderr) and sc.judge_window(polys, begun, closing, 3, 4, p.stderr)
+
+
+@vulkan
+def test_a_run_that_ends_inside_the_window_has_no_whole_trace(program, tmp_path):
+    p = run(program, "trace", tmp_path / "t", "open")
+    polys, begun, closing = sc.parse_window((tmp_path / "t").read_text())
+    assert len(polys) == 5 and len(begun) == 3 and closing is None
+    assert "steady: trace window 2..4: NOT CLOSED (the run ended before a pass behind it); 3 passes, 5 polygons asked about\n" in p.stderr
+    got = sc.judge_window(polys, begun, closing, 2, 4, p.stderr)
+    assert any("no closing line" in g for g in got) and any("NOT CLOSED" in g for g in got), got
+
+
+@vulkan
+def test_a_trace_that_could_not_be_written_is_said_and_refused(program):
+    p = run(program, "trace", "/dev/full", "closed")
+    assert "steady: the trace could not be written whole\n" in p.stderr
+    assert "could not be written whole" in sc.judge_window([], [], None, 2, 4, p.stderr)[0]
+    assert "could not be written whole" in sc.judge_feature_lines(types.SimpleNamespace(name="run", text=p.stderr), "on")[0]
+
+
+# The trace's account, broken once at each of its places: the reader must name the fault (the text it must print).
+TRACE_MUTANTS = {
+    "a polygon's line is written and not counted": (
+        "        g.win_polygons++;\n", "", "the program asked about 0 polygons in the window and the trace has 5"),
+    "the closing line is not written": (
+        '        fprintf(g.trace, "E %u %llu\\n", g.win_passes, (unsigned long long)g.win_polygons);\n', "", "no closing line"),
+    "the lookup's count begins before the window": (
+        "        g.win_lookup = pc_precise_lookup_stats()->calls;\n", "        g.win_lookup = 0;\n", "the lookup counted 6 polygons in the window and the trace has 5"),
+    "a pass of the window gets no line": (
+        "    if (pass < g.trace_first || pass > g.trace_last) {\n", "    if (pass < g.trace_first || pass > g.trace_last || pass == 3) {\n",
+        "no line for 1 of the window's 3 passes (the first: pass 3)"),
+    "the closing line counts a pass too many": (
+        "    g.win_passes++;\n", "    g.win_passes += 2;\n", "the trace's closing line counts 6 passes and 5 polygons"),
+}
+
+
+@vulkan
+@pytest.mark.parametrize("name", sorted(TRACE_MUTANTS))
+def test_a_mutant_of_the_traces_account_is_named_by_the_reader(name, tmp_path):
+    old, new, says = TRACE_MUTANTS[name]
+    text = STEADY.read_text()
+    assert text.count(old) == 1, name
+    (tmp_path / STEADY.name).write_text(text.replace(old, new))
+    out = tmp_path / "pc_steady_mutant"
+    p = build(out, [tmp_path / STEADY.name])
+    assert p.returncode == 0, p.stderr
+    p = run(out, "trace", tmp_path / "t", "closed")
+    try:
+        got = sc.judge_window(*sc.parse_window((tmp_path / "t").read_text()), 2, 4, p.stderr)
+    except sc.Problem as e:
+        got = [str(e)]
+    assert any(says in g for g in got), (name, got)
+
+
 def test_the_mutations_are_places_of_the_sources():
     for name, (source, old, new, case, _) in MUTANTS.items():
         assert source.read_text().count(old) == 1 and old != new and case, name
@@ -225,6 +296,6 @@ def test_every_case_of_the_program_is_run_here():
     usage = re.search(r'usage: pc_steady ([^\\]+?)   \(draw', (ROOT / "tests/pc_steady.c").read_text()).group(1)
     cases = {part.split()[0] for part in usage.split(" | ")}
     here = Path(__file__).read_text()
-    assert cases == {"corner", "off", "option", "draw"}
+    assert cases == {"corner", "off", "option", "draw", "trace"}
     for case in cases:
         assert f'"{case}"' in here, case

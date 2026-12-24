@@ -116,6 +116,124 @@ def test_a_trace_is_read_whole_or_not_at_all():
             sc.parse_trace(good + bad + "\n")
 
 
+def window_text(first, last, per_pass, stage=3):
+    """A trace of the window first..last as the program writes it (a line per pass, `per_pass[i]` polygons under it, the
+    closing line) and the line of totals it prints at its exit."""
+    a, _, _ = exact_corner(10, 10)
+    b, _, _ = exact_corner(40, 12)
+    c, _, _ = exact_corner(14, 44)
+    lines, n = [], 0
+    for i, p in enumerate(range(first, last + 1)):
+        lines.append(f"B {p} {stage} 1")
+        lines += [line(p, stage, 0x20, 0, 1, [a, b, c])] * per_pass[i]
+        n += per_pass[i]
+    lines.append(f"E {last - first + 1} {n}")
+    log = (f"steady: trace window {first}..{last}: closed; {last - first + 1} passes ({first}..{last}), {n} polygons asked about, "
+           f"{n} by the lookup's own count\n")
+    return lines, log
+
+
+def judged(lines, first, last, log):
+    try:
+        return sc.judge_window(*sc.parse_window("\n".join(lines) + "\n"), first, last, log)
+    except sc.Problem as e:
+        return [str(e)]
+
+
+def test_a_trace_that_lost_its_end_a_pass_or_a_polygon_is_not_the_whole_window():
+    """The review's fault (m7-steady20a r1, finding 1): the same whole lines gone from both traces. Each cut leaves a file whose
+    every line parses and which is equal to its twin cut the same way; each must be refused all the same."""
+    lines, log = window_text(100, 105, [3, 0, 2, 4, 0, 1])
+    assert len(lines) == 6 + 10 + 1 and judged(lines, 100, 105, log) == []
+    polys = lambda ls: [(p["pass"], p["corners"]) for p in sc.parse_trace("\n".join(ls) + "\n")]      # noqa: E731
+
+    # 1. a valid suffix cut from both: the last two passes and the closing line (and one line more, and only the closing line)
+    for keep in (len(lines) - 4, len(lines) - 5, len(lines) - 1):
+        cut = lines[:keep]
+        assert polys(cut) == polys(list(cut))                   # the twin cut the same way agrees with it
+        got = judged(cut, 100, 105, log)
+        assert any("no closing line" in g for g in got), got
+    got = judged(lines[:-4], 100, 105, log)
+    assert any("no line for 2 of the window's 6 passes (the first: pass 104)" in g for g in got), got
+    assert any("the program asked about 10 polygons in the window and the trace has 9" in g for g in got), got
+
+    # 2. whole passes cut from the middle of both: pass 102 with its two polygons, then 102 and 103
+    at = lines.index("B 102 3 1")
+    for cut, gone, first_gone, left in ((lines[:at] + lines[at + 3:], 1, 102, 8), (lines[:at] + lines[at + 8:], 2, 102, 4)):
+        got = judged(cut, 100, 105, log)
+        assert any(f"no line for {gone} of the window's 6 passes (the first: pass {first_gone})" in g for g in got), got
+        assert any(f"the lookup counted 10 polygons in the window and the trace has {left}" in g for g in got), got
+    # ... and a pass without a polygon (101): only its one line is gone, no polygon's
+    got = judged([ln for ln in lines if ln != "B 101 3 1"], 100, 105, log)
+    assert got == ["the trace has no line for 1 of the window's 6 passes (the first: pass 101)"], got
+
+    # 3. whole polygon records cut: one, and all of a pass
+    one = lines[:at + 1] + lines[at + 2:]
+    got = judged(one, 100, 105, log)
+    assert any("closing line counts 6 passes and 10 polygons; the window has 6 passes and the trace 9 polygons' lines" in g for g in got), got
+    assert any("the program asked about 10 polygons in the window and the trace has 9" in g for g in got), got
+    assert any("the lookup counted 10 polygons in the window and the trace has 9" in g for g in got), got
+    # the closing line rewritten to fit the cut: the counts that are not in the file still do not fit
+    fitted = one[:-1] + ["E 6 9"]
+    got = judged(fitted, 100, 105, log)
+    assert got and all("closing line" not in g for g in got) and any("the lookup counted 10" in g for g in got), got
+    # and the nearest whole one: the program's line with the same 9 makes that file the whole window
+    assert judged(fitted, 100, 105, log.replace("10 polygons asked about, 10 by", "9 polygons asked about, 9 by")) == []
+
+    # the totals themselves: one count off by one, no line, two lines, a window that was not closed, a write that failed
+    assert any("the lookup counted 11" in g for g in judged(lines, 100, 105, log.replace("10 by the", "11 by the")))
+    assert any("the program asked about 9" in g for g in judged(lines, 100, 105, log.replace("10 polygons asked", "9 polygons asked")))
+    assert any("no line `steady: trace window" in g for g in judged(lines, 100, 105, ""))
+    assert any("no line `steady: trace window" in g for g in judged(lines, 100, 105, log + log))
+    open_log = "steady: trace window 100..105: NOT CLOSED (the run ended before a pass behind it); 6 passes, 10 polygons asked about\n"
+    assert any("NOT CLOSED" in g for g in judged(lines[:-1], 100, 105, open_log))
+    assert any("could not be written whole" in g for g in judged(lines, 100, 105, log + "steady: the trace could not be written whole\n"))
+    # another window than the one asked for, a pass twice, a pass in which the feature did not work
+    assert judged(lines, 100, 106, log) and judged(lines, 101, 105, log) and judged(lines, 100, 104, log)
+    assert any("not the window's" in g for g in judged(lines[:1] + lines, 100, 105, log))
+    assert any("was not at work in 1 passes" in g for g in judged(["B 101 3 0" if ln == "B 101 3 1" else ln for ln in lines], 100, 105, log))
+    # the file's own order: a polygon under another pass's line, a line behind the closing line, a line of the account that does not parse
+    assert "a polygon of pass 102 under the line of pass 101" in judged([ln for ln in lines if ln != "B 102 3 1"], 100, 105, log)[0]
+    assert "behind the closing line" in judged(lines + ["B 106 3 1"], 100, 105, log)[0]
+    for bad in ("B 100 3", "B 100 3 2", "B x 3 1", "E 6", "E 6 x", "B 100 3 1 | 0"):
+        assert "does not parse" in judged([bad] + lines, 100, 105, log)[0], bad
+
+
+def test_a_base_program_that_is_the_tip_program_is_refused(tmp_path, capsys):
+    """The review's finding 2: `--program X --base-program X` compared the tip with itself and called it the base."""
+    exe = "tools/pc/steady_check.py"        # any file stands in for the program: the refusal comes before anything is run
+    assert sc.main(["--program", exe, "--base-program", exe]) == 2
+    assert "is the tip's program" in capsys.readouterr().err and "byte for byte" in sc.base_is_tip(ROOT / exe, ROOT / exe)
+    # through a link too: another name of the same file
+    (tmp_path / "linked").symlink_to(ROOT / exe)
+    assert sc.main(["--program", exe, "--base-program", str(tmp_path / "linked")]) == 2
+    assert "is the tip's program" in capsys.readouterr().err
+    # and where the comparison is made, for a caller that does not come through main
+    a = types.SimpleNamespace(base_program=exe)
+    with pytest.raises(sc.Problem, match="is the tip's program"):
+        sc.part_path(a, None, ROOT / exe, tmp_path, "scene", [], [], [], None)
+
+
+def test_a_copy_of_the_tip_program_under_another_name_is_refused(tmp_path, capsys):
+    exe = ROOT / "tools/pc/steady_check.py"
+    copy = tmp_path / "base" / "pc_game"
+    copy.parent.mkdir()
+    copy.write_bytes(exe.read_bytes())
+    assert sc.main(["--program", str(exe.relative_to(ROOT)), "--base-program", str(copy)]) == 2
+    assert f"--base-program {copy} is the tip's program" in capsys.readouterr().err
+    a = types.SimpleNamespace(base_program=str(copy))
+    with pytest.raises(sc.Problem, match="byte for byte"):
+        sc.part_path(a, None, exe, tmp_path, "scene", [], [], [], None)
+    # the nearest program that is a base: one byte of it is another
+    data = bytearray(exe.read_bytes())
+    data[-1] ^= 1
+    copy.write_bytes(bytes(data))
+    assert sc.base_is_tip(exe, copy) is None
+    # a base program that is not there is still its own error
+    assert sc.main(["--program", str(exe.relative_to(ROOT)), "--base-program", str(tmp_path / "none")]) == 2
+    assert "not found" in capsys.readouterr().err
+
+
 def test_the_places_the_program_gave_are_judged_against_this_files_own():
     a, wa, pa = exact_corner(10, 10)
     b, _, _ = exact_corner(40, 12)

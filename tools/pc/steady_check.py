@@ -61,6 +61,7 @@ would say nothing about a turn); no counts of the lookup to
 compare with; a missing picture. Last line `steady-check: PASS|FAIL ...`. Exit status: 0 pass, 1 a check or a run failed, 2
 setup error. tests/test_steady_check.py has a test per line of this paragraph that this file judges without the game."""
 import argparse
+import hashlib
 import math
 import os
 import random
@@ -83,6 +84,8 @@ MARGIN = 8              # pixels around it in which an edge still counts as reac
 RESULTS = ("exact", "no record", "some corners", "expired", "clipped")
 STAGE_RE = re.compile(r"^steady: stage (\d+) code ([0-9A-F]{2})h: exact (\d+), no record (\d+), some corners (\d+), expired (\d+), clipped (\d+)$", re.M)
 RENDERER_RE = re.compile(r"^steady: renderer: polygons drawn exactly (\d+), kept whole-pixel for a wrapped corner (\d+), places refused (\d+)$", re.M)
+WINDOW_RE = re.compile(r"^steady: trace window (\d+)\.\.(\d+): closed; (\d+) passes \((\d+)\.\.(\d+)\), (\d+) polygons asked about, "
+                       r"(\d+) by the lookup's own count$", re.M)
 PRECISE_CODE_RE = re.compile(r"^precise: stage (\d+|other) code ([0-9A-F]{2})h: all=(\d+) some=(\d+) none=(\d+) no address=(\d+)$", re.M)
 TRACE_EVERY = 10        # --precise-trace: every N-th pass with a hash of the whole RAM (every pass has the GPU words' hash)
 SAME = 1.0 / 1024       # pixels: a place the program gave and the one this file computes are the same place (float32 at 1024)
@@ -133,10 +136,34 @@ def word_xy(word):
 def parse_trace(text):
     """The polygons of a --steady-trace file: [{pass, stage, code, result, drawn, corners: [(word, record or None, how, given)]}].
     A line that does not parse is a Problem: a check on half a trace judges nothing."""
-    out = []
+    return parse_window(text)[0]
+
+
+def parse_window(text):
+    """A --steady-trace file whole: (the polygons as parse_trace gives them, the passes begun [(pass, stage, active)] in the
+    file's order, the closing line (passes, polygons) or None when the file has none). The file's own order is held here: a
+    polygon's line stands under the line of its pass, and nothing stands behind the closing line."""
+    out, begun, closing = [], [], None
     for n, line in enumerate(text.splitlines(), 1):
         parts = line.split(" | ")
         head = parts[0].split()
+        if closing is not None:
+            raise Problem(f"trace line {n}: a line behind the closing line: {line[:100]!r}")
+        if head[:1] in (["B"], ["E"]):
+            try:
+                if len(parts) != 1 or len(head) != (4 if head[0] == "B" else 3):
+                    raise ValueError("fields")
+                if head[0] == "B":
+                    begun.append((int(head[1]), int(head[2]), int(head[3])))
+                    if begun[-1][0] < 0 or begun[-1][2] not in (0, 1):
+                        raise ValueError("fields")
+                else:
+                    closing = (int(head[1]), int(head[2]))
+                    if min(closing) < 0:
+                        raise ValueError("fields")
+            except ValueError as e:
+                raise Problem(f"trace line {n} does not parse ({e}): {line[:100]!r}") from None
+            continue
         try:
             if len(head) != 6 or head[0] != "P":
                 raise ValueError("head")
@@ -161,8 +188,68 @@ def parse_trace(text):
             raise Problem(f"trace line {n} does not parse ({e}): {line[:100]!r}") from None
         if poly["drawn"] and poly["result"] != 0:
             raise Problem(f"trace line {n}: a polygon that is not exact is marked drawn exactly")
+        if begun and begun[-1][0] != poly["pass"]:
+            raise Problem(f"trace line {n}: a polygon of pass {poly['pass']} under the line of pass {begun[-1][0]}")
         out.append(poly)
-    return out
+    return out, begun, closing
+
+
+def judge_window(polys, begun, closing, first, last, log):
+    """Whether a trace is the whole window first..last (the passes the tool itself asked for), and nothing less. Three things
+    that do not come from one another: the passes the tool asked for, the file (its line per pass, its polygons' lines, its
+    closing line), and the totals the program printed at its exit, outside the file (`log`: the run's own output; the program
+    counts the passes and polygons as it meets them, and the lookup counts the polygons by itself). Returns the faults: a trace
+    that lost its end, a pass or a polygon's line has one, also when another trace lost the same."""
+    problems = []
+    want = list(range(first, last + 1))
+    passes = [b[0] for b in begun]
+    if "steady: the trace could not be written whole" in log:
+        problems.append("the program says the trace could not be written whole")
+    if closing is None:
+        problems.append("the trace has no closing line: it was cut short, or the run ended inside the window")
+    if passes != want:
+        missing = sorted(set(want) - set(passes))
+        if missing:
+            problems.append(f"the trace has no line for {len(missing)} of the window's {len(want)} passes (the first: pass {missing[0]})")
+        else:
+            problems.append(f"the trace's passes are not the window's {first}..{last}, each once and in order")
+    idle = [b[0] for b in begun if not b[2]]
+    if idle:
+        problems.append(f"the feature was not at work in {len(idle)} passes of the window (the first: pass {idle[0]})")
+    if closing is not None and closing != (len(want), len(polys)):
+        problems.append(f"the trace's closing line counts {closing[0]} passes and {closing[1]} polygons; the window has {len(want)} passes "
+                        f"and the trace {len(polys)} polygons' lines")
+    stray = [p["pass"] for p in polys if p["pass"] not in set(want)]
+    if stray:
+        problems.append(f"a traced polygon in pass {stray[0]}, outside the window")
+    m = WINDOW_RE.findall(log)
+    if len(m) != 1:
+        problems.append("the run printed no line `steady: trace window A..B: closed; ...` (or more than one): the window's totals are not known"
+                        + (" (it says NOT CLOSED)" if "steady: trace window" in log and "NOT CLOSED" in log else ""))
+        return problems
+    asked = tuple(int(v) for v in m[0])
+    if asked[:2] != (first, last) or asked[2:5] != (len(want), first, last):
+        problems.append(f"the program's window is {asked[0]}..{asked[1]} with {asked[2]} passes ({asked[3]}..{asked[4]}), not the {len(want)} passes {first}..{last} asked for")
+    if asked[5] != len(polys):
+        problems.append(f"the program asked about {asked[5]} polygons in the window and the trace has {len(polys)} polygons' lines")
+    if asked[6] != len(polys):
+        problems.append(f"the lookup counted {asked[6]} polygons in the window and the trace has {len(polys)} polygons' lines")
+    return problems
+
+
+def file_hash(path):
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def base_is_tip(program, base):
+    """The fault of a `base` run that would compare the tip with itself: the base program is the tip's program, as the same
+    file or as a copy of it under any other name (the same bytes). None when the two differ."""
+    program, base = Path(program), Path(base)
+    if base.resolve() == program.resolve() or file_hash(base) == file_hash(program):
+        return (f"--base-program {base} is the tip's program {program} byte for byte (sha256 {file_hash(program)[:16]}): "
+                "no comparison with the revision before the feature can be made with it")
+    return None
 
 
 def judge_places(polys):
@@ -485,8 +572,10 @@ def judge_feature_lines(run, mode):
         if "steady:" in run.text:
             problems.append(f"{run.name}: a run with the option off printed a line of the feature")
         return problems
+    if "steady: the trace could not be written whole" in run.text:
+        problems.append(f"{run.name}: the program says the trace could not be written whole")
     if len(m) != 1:
-        return [f"{run.name}: no line `steady: renderer: ...` (or more than one)"]
+        return problems + [f"{run.name}: no line `steady: renderer: ...` (or more than one)"]
     drawn, wrapped, refused = (int(v) for v in m[0])
     if mode == "on" and drawn == 0:
         problems.append(f"{run.name}: the option was on and no polygon was drawn exactly")
@@ -512,6 +601,10 @@ def turn_setup(a, sp, program, out, label, moments, presses, card_opts, extra_pa
 
 def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
     problems, report = [], []
+    if a.base_program:      # held here too, where the comparison is made: whoever calls this part cannot compare the tip with itself
+        same = base_is_tip(program, ROOT / a.base_program)
+        if same:
+            raise Problem(same)
     ms, pr, end, _ = turn_setup(a, sp, program, out, label, moments, presses, card_opts, (a.turn // 4, a.turn // 2, a.turn - 5))
     frames = end + a.turn + 2
     common = (ms, pr, card_opts, frames)
@@ -554,10 +647,11 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
         if not traces[mode].is_file() or traces[mode].stat().st_size == 0:
             problems.append(f"{label} {mode}: no trace")
             continue
-        polys[mode] = parse_trace(traces[mode].read_text())
-        outside = [p["pass"] for p in polys[mode] if not end + 1 <= p["pass"] <= end + a.turn]
-        if outside:
-            problems.append(f"{label} {mode}: a traced polygon in pass {outside[0]}, outside the turn")
+        polys[mode], begun, closing = parse_window(traces[mode].read_text())
+        got = judge_window(polys[mode], begun, closing, end + 1, end + a.turn, runs[mode].text)
+        problems += [f"{label} {mode}: {p}" for p in got]
+        report.append(f"whole   {label} {mode}: the trace holds " + (f"every pass {end + 1}..{end + a.turn} of the turn and {len(polys[mode])} polygons; "
+                      "the program's count and the lookup's own count of the window are the same number" if not got else "NOT the whole turn"))
         if not any(p["result"] == 0 for p in polys[mode]):
             problems.append(f"{label} {mode}: the trace has no exact polygon")
     if len(polys) < 2 or problems:
@@ -795,6 +889,8 @@ def main(argv=None):
     try:
         if a.base_program and not (ROOT / a.base_program).is_file():
             raise rf.SetupError(f"--base-program {a.base_program} not found")
+        if a.base_program and base_is_tip(program, ROOT / a.base_program):
+            raise rf.SetupError(base_is_tip(program, ROOT / a.base_program))
         listed = rf.load_moments(ROOT / a.moments)
         moments = rf.select_moments(listed, a.only or [m["name"] for m in listed])
         try:

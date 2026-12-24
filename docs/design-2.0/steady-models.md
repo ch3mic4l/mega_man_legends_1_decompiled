@@ -107,6 +107,11 @@ the first ruin's boss room and the town from cards) and after each holds R1: a s
   held against the one the tool computes itself from the traced record (its own copy of the GTE's division, tested against
   the runtime's). Printed: the distance of the drawn place from the exact one per corner, off and on; the polygons drawn
   exactly per stage and what is not; the shared edges; the time per pass.
+  The traces are held against the turn the tool asked for, not against each other only: the program writes a line at the top
+  of every pass of the window and a closing line behind it, and prints at its exit how many polygons it asked about there
+  and how many the lookup counted by itself. A trace without its end, a pass or a polygon's line fails the part, also when
+  both traces lost the same lines; so does a trace the program could not write whole. A base program that is the program
+  under test (the same file or a copy of it) is refused before any run.
 - `twins`: the definition under random input. **The same input with the option on gives the same RAM on every pass, the same
   words at the GPU's ports, the same sound and the same picture at the original size as with it off; the only thing that
   may differ is the picture at scale.** (Which pixels of it differ is the synthetic test's matter: there every pixel outside
@@ -130,7 +135,8 @@ a mutant per rule (`tests/test_pc_steady.py`, `MUTANTS`).
 ## Developer switches
 
 `--steady-count` (the counts at exit), `--steady-measure` (the lookup and the places as with the option on, nothing drawn
-differently), `--steady-trace FILE[@FIRST-LAST]` (one line per polygon asked about). The option itself is
+differently), `--steady-trace FILE[@FIRST-LAST]` (one line per polygon asked about, one per pass of the window and a closing line; the
+window's totals on stderr at exit: `src/pc/features/steady_models.h`). The option itself is
 `--option graphics.steady_models=on`.
 
 ## Left for later

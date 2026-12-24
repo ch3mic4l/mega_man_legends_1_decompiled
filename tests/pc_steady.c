@@ -645,6 +645,42 @@ static void case_draw(const char *mode, u32 scale) {
     free(shown);
 }
 
+/* ---- trace: the account --steady-trace keeps of its window ------------------------------------------------------------------- */
+
+/* Six passes (four with "open": the run then ends inside the window) with 1, 2, 0, 3, 1, 1 polygons, one of them without a
+ * record; the window is the passes 2..4, so 3 passes and 5 polygons. The file and the totals the program prints at its exit
+ * are read by tests/test_pc_steady.py with tools/pc/steady_check.py's own reader. */
+static void case_trace(const char *file, const char *how) {
+    static const u32 per_pass[6] = {1, 2, 0, 3, 1, 1};
+    static char window[1100];
+    char *args[] = {"pc_steady", "--steady-trace", window, NULL};
+    int argc = 3;
+    u32 pass, i, k = 0, last = strcmp(how, "open") == 0 ? 4u : 6u;
+
+    CHECK(strcmp(how, "closed") == 0 || strcmp(how, "open") == 0);
+    CHECK((size_t)snprintf(window, sizeof(window), "%s@2-4", file) < sizeof(window));
+    g_scale = 4;
+    gpu_select_reset();
+    gpu_select_install();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(4);
+    pc_steady_models_args(&argc, args);
+    CHECK(argc == 1);
+    pc_steady_models_force(1);
+    for (pass = 1; pass <= last; pass++) {
+        pc_steady_models_pass(pass, 7);
+        CHECK(pc_steady_models_active());
+        if (pass == 1) {
+            GP0(0xE1000000u | 0x0400u, 0xE2000000u, 0xE3000000u, 0xE4000000u | (511u << 10) | 1023u, 0xE5000000u, 0xE6000000u);
+            GP0(CMD(0x02, 0), XY(0, 0), XY(512, 256));
+        }
+        for (i = 0; i < per_pass[pass - 1]; i++, k++) {
+            put_shape((k & 1u) != 0 ? 0x28 : 0x20, k, 0, 0, k != 3);
+        }
+    }
+    printf("steady: trace %s: %u polygons over %u passes, 5 of them in the passes 2..4\n", how, k, last);
+}
+
 #endif /* MML_VK */
 
 int main(int argc, char **argv) {
@@ -657,9 +693,11 @@ int main(int argc, char **argv) {
 #ifdef MML_VK
     } else if ((argc == 3 || argc == 4) && strcmp(argv[1], "draw") == 0) {
         case_draw(argv[2], argc == 4 ? (u32)strtoul(argv[3], NULL, 10) : 4u);
+    } else if (argc == 4 && strcmp(argv[1], "trace") == 0) {
+        case_trace(argv[2], argv[3]);
 #endif
     } else {
-        printf("usage: pc_steady corner | off | option | draw off|on|measure [SCALE]   (draw: a build with Vulkan)\n");
+        printf("usage: pc_steady corner | off | option | draw off|on|measure [SCALE] | trace FILE closed|open   (draw, trace: a build with Vulkan)\n");
         return 2;
     }
     printf("steady: PASS %s\n", argv[1]);

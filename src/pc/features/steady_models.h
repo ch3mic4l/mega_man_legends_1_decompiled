@@ -53,7 +53,13 @@ void pc_steady_models_install(void);
  *     --steady-measure        the lookup and the exact places as with the option on, but nothing is drawn differently: for the
  *                             trace of a run that draws whole pixels (tools/pc/steady_check.py)
  *     --steady-trace FILE[@FIRST-LAST]
- *                             one line per polygon asked about, in the passes FIRST..LAST (default: all), into FILE */
+ *                             one line per polygon asked about (`P ...`), in the passes FIRST..LAST (default: all), into FILE.
+ *                             The file accounts for its window: a line `B pass stage active` at the top of each of its passes
+ *                             (also one without a polygon) and, at the first pass behind it, the closing line `E passes
+ *                             polygons`. At exit one line on stderr, counted while writing and not read from the file:
+ *                             `steady: trace window A..B: closed; N passes (F..L), P polygons asked about, Q by the lookup's own
+ *                             count` (Q: lookup.h's `calls` over the window), or `... NOT CLOSED (...)` when no pass behind the
+ *                             window came; `steady: the trace could not be written whole` when a write failed */
 void pc_steady_models_args(int *argc, char **argv);
 
 /* The top of every pass of the game's frame loop, on the game's thread: switches the work on or off as the option, the renderer

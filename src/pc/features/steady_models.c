@@ -31,6 +31,12 @@ static struct {
     u32 pass;
     FILE *trace;
     u32 trace_first, trace_last;
+    /* the trace's window, counted apart from its lines so that a reader can tell a trace that is not whole */
+    int win_open, win_closed, win_bad;  /* a pass of the window was met; a pass behind it was met; a line could not be written */
+    u32 win_passes, win_from, win_to;   /* the window's passes met, the first and the last of them */
+    uint64_t win_polygons;              /* polygons asked about in them (this file's count) */
+    uint64_t win_lookup;                /* the lookup's own count of polygons (lookup.h, `calls`): at the window's first pass, then
+                                         * the difference when the window closes */
     PcSteadyStats st;
 } g = {.forced = -1, .trace_last = 0xFFFFFFFFu};
 
@@ -111,6 +117,7 @@ static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4]
         g.st.gte += corners - ideal;
     }
     if (tracing) {
+        g.win_polygons++;
         /* P pass stage code result drawn, then per corner: word; and for an exact polygon the record and the place given */
         fprintf(g.trace, "P %u %d %02X %d %d", g.pass, g.stage, code, (int)result, result == PC_STEADY_EXACT && !g.measure);
         for (i = 0; i < corners; i++) {
@@ -121,6 +128,7 @@ static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4]
             }
         }
         fputc('\n', g.trace);
+        g.win_bad |= ferror(g.trace) != 0;
     }
     return result == PC_STEADY_EXACT && !g.measure;
 }
@@ -175,6 +183,36 @@ static void switch_work(int on) {
     }
 }
 
+/* The trace's own account of its window (--steady-trace FILE@FIRST-LAST), at the top of a pass. Every pass of the window gets a
+ * line `B pass stage active`, also one in which no polygon comes; the first pass behind the window closes it with a line
+ * `E passes polygons`. So a trace that lost its end, a pass or a polygon's line does not read as a whole one, and the totals
+ * printed at exit (report_at_exit) are counted here and by the lookup, not read back from the file. */
+static void trace_pass(u32 pass, int stage) {
+    if (g.trace == NULL || g.win_closed) {
+        return;
+    }
+    if (g.win_open && pass > g.trace_last) {
+        g.win_lookup = pc_precise_lookup_stats()->calls - g.win_lookup;
+        fprintf(g.trace, "E %u %llu\n", g.win_passes, (unsigned long long)g.win_polygons);
+        g.win_bad |= fflush(g.trace) != 0 || ferror(g.trace) != 0;
+        g.win_open = 0;
+        g.win_closed = 1;
+        return;
+    }
+    if (pass < g.trace_first || pass > g.trace_last) {
+        return;
+    }
+    if (!g.win_open) {
+        g.win_open = 1;
+        g.win_from = pass;
+        g.win_lookup = pc_precise_lookup_stats()->calls;
+    }
+    g.win_passes++;
+    g.win_to = pass;
+    fprintf(g.trace, "B %u %d %d\n", pass, stage, g.active);
+    g.win_bad |= ferror(g.trace) != 0;
+}
+
 void pc_steady_models_pass(u32 pass, int stage) {
     /* the Vulkan renderer draws (not shadow mode, whose picture is the original renderer's) at a scale above 1 */
     int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() > 1;
@@ -183,6 +221,7 @@ void pc_steady_models_pass(u32 pass, int stage) {
     g.stage = stage;
     switch_work(can && (g.measure || pc_steady_models_option() != 0));
     g.st.passes_on += g.active != 0;
+    trace_pass(pass, stage);
 }
 
 const PcSteadyStats *pc_steady_models_stats(void) {
@@ -256,7 +295,18 @@ static void report_at_exit(void) {
         pc_steady_models_report(stderr);
     }
     if (g.trace != NULL) {
-        if (fclose(g.trace) != 0) {
+        /* the window's totals, counted while it was written: a reader holds the file against them (tools/pc/steady_check.py) */
+        if (g.win_closed) {
+            fprintf(stderr, "steady: trace window %u..%u: closed; %u passes (%u..%u), %llu polygons asked about, %llu by the lookup's own count\n",
+                    g.trace_first, g.trace_last, g.win_passes, g.win_from, g.win_to, (unsigned long long)g.win_polygons,
+                    (unsigned long long)g.win_lookup);
+        } else {
+            fprintf(stderr, "steady: trace window %u..%u: NOT CLOSED (%s); %u passes, %llu polygons asked about\n", g.trace_first,
+                    g.trace_last, g.win_open ? "the run ended before a pass behind it" : "no pass of it was met", g.win_passes,
+                    (unsigned long long)g.win_polygons);
+        }
+        g.win_bad |= ferror(g.trace) != 0;
+        if (fclose(g.trace) != 0 || g.win_bad) {
             fprintf(stderr, "steady: the trace could not be written whole\n");
         }
         g.trace = NULL;
