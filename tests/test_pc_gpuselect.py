@@ -719,17 +719,18 @@ def test_a_switch_that_lets_a_wrong_pixel_pass_is_found_by_the_hunt(switch_mutan
 def test_the_first_command_without_a_pixel_of_a_class_is_printed_once_with_its_words(program):
     p = run(program, "feats")
     lines = [ln for ln in p.stderr.splitlines() if ln.startswith("gpu_select: shadow: first command with no pixel of 40h (line, flat)")]
-    # two sessions of the case hold a line outside the drawing area (line-outside and, since m7-shadowscope20afix1, dither-outside:
-    # the two feats_run calls of case_feats with the list `outside`); each prints its own line once, the sessions whose lines draw none
-    assert len(lines) == 2 and all(re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
+    # three sessions of the case hold a line outside the drawing area (line-outside and, since m7-shadowscope20afix1, dither-outside:
+    # the two feats_run calls of case_feats with the list `outside`; and dither-outside-first, the list `line_out_rect`: the line
+    # before the rectangle); each prints its own line once, the sessions whose lines draw none
+    assert len(lines) == 3 and all(re.search(r": frame \d+; drawing area [0-9A-F]{8} [0-9A-F]{8} offset [0-9A-F]{8}; "
                                              r"command: 40[0-9A-F]{6}( [0-9A-F]{8}){2}$", ln) for ln in lines), p.stderr
-    for name in ("line-outside", "dither-outside"):
+    for name in ("line-outside", "dither-outside", "dither-outside-first"):
         rows = [ln for ln in reports(p.stdout, f"gpuselect: feats {name}") if ln.startswith("gpu_select: class 40h line, flat")
                 and " no_pixels=1" in ln]
         assert len(rows) == 1, (name, rows)      # that session's row counts its one command without a pixel
     rows = [ln for ln in p.stdout.splitlines() if ln.startswith("gpu_select: class 40h line, flat") and " no_pixels=" in ln
             and " no_pixels=0" not in ln]
-    assert len(rows) == 2, rows                  # and no other session's row counts one
+    assert len(rows) == 3, rows                  # and no other session's row counts one
 
 
 @vulkan

@@ -478,7 +478,7 @@ renderers. One pixel of 45 differing (the triangle) and one of 153 (the quad) is
 renderer covers and the other leaves as background (the original leaves it in the first, Vulkan in the second). The judge
 already takes the wrapped vertices (`gpu_select.c`, `tex_rates`), and the texture's rate along the edge is small (u
 constant, v over 32 texels), so it is no steep polygon: the two renderers disagree about the edge of a wrapped polygon
-this tall by one pixel. 
+this tall by one pixel.
 
 **The repair (m7-shadowscope20afix1).** The rule that differed is not in the wrap, the size check or the edge rule: both
 renderers wrap the sum, check the size on the fields as they arrive, and cover a pixel inside or on a top or left edge.
