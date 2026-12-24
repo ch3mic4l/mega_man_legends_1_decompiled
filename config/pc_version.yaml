@@ -9,15 +9,15 @@ features:
   - text: Its own memory cards. The first start copies your 1.0 card and marks the copied saves as imported; your 1.0 saves are never changed.
   - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
   - option: game.fast_loading
-    text: Fast loading, off unless you turn it on. The game waits less for the disc than the console did.
+    text: Fast loading, on unless you turn it off. The game waits less for the disc than the console did.
   - option: game.save_anywhere
-    text: Turn on Save anywhere to save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.
+    text: Save anywhere, on unless you turn it off: save from the START menu outside boss fights and locked rooms. When you continue, you start at the entrance you used.
   - option: game.play_timer
-    text: Show play time during the game, when saving or loading, and at the end. Loading time is excluded. The timer display is off by default.
+    text: Your play time is shown in the START menu, when saving or loading, and at the end. Loading time is excluded. You can turn the display off.
   - option: game.skip_cutscenes
-    text: Turn on Skip cutscenes, then press Start in a cutscene and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.
+    text: Skip cutscenes, on unless you turn it off: press Start in a cutscene and hold OK for three seconds. A prompt shows the button or key to hold and a ring that fills.
   - option: game.mash_text
-    text: Turn on Mash through text to finish or advance text with any of the four face buttons.
+    text: Mash through text, on unless you turn it off: finish or advance text with any of the four face buttons.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges, and shows only where the window is larger than the drawn picture.
   - text: A new renderer that draws on the graphics card, off unless you start the game with --play --renderer vulkan. Add --scale 4 and the 3D scene is drawn at four times the size (1 to 8 work). If it cannot start, the game uses the original renderer.
@@ -33,7 +33,7 @@ features:
   - option: graphics.filter
     text: Sharp or smooth enlarging can be chosen on the Graphics page of the Options screen, while the game runs.
   - option: controls.scheme
-    text: Choose original controls or use 2.0 for mouse and right stick aim. You can assign mouse buttons and the wheel in the settings file.
+    text: New controls with mouse and right stick aim. 2.0 is the default; choose 1.0 (original) under Options, Controls. You can assign mouse buttons and the wheel in the settings file.
   - option: controls.mouse_sensitivity
     text: Adjust mouse speed in 2.0.
   - option: controls.stick_sensitivity
@@ -47,5 +47,5 @@ features:
   - option: controls.crosshair_opacity
     text: Set the opacity of both the cross and its outline in percent.
   - option: game.run_and_shoot
-    text: Turn on Run and shoot to keep moving while firing the buster with either control scheme.
+    text: Run and shoot, on unless you turn it off: keep moving while firing the buster with either control scheme.
   - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.

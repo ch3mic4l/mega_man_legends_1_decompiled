@@ -224,11 +224,15 @@ changes it; Triangle or Start leaves the screen, which also saves the changes. A
 The Graphics page also has Display (window or full screen), Scaling and Filter, the same settings as `fullscreen`, `fit` and `filter`.
 
 In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
-such section and works unchanged.
+such section and works unchanged: your own keys and buttons come along, and the options start with the defaults below.
+
+**Seven options are on from the first start:** control scheme 2.0 (mouse and right stick aim), Run and shoot, Fast loading, Save
+anywhere, Play timer, Skip cutscenes and Mash through text. To play as in 1.0, choose `1.0 (original)` under Options, Controls and
+set the six rows of the Game page to Off. What you choose is written to the config file and stays, whatever a later version starts with.
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
-| `controls.scheme` | `1.0` / `2.0` | `1.0` | Choose original controls or aim with the mouse or right stick. |
+| `controls.scheme` | `1.0` / `2.0` | `2.0` | Choose original controls or aim with the mouse or right stick. |
 | `controls.mouse_sensitivity` | 1–10 | 5 | Each step is 20% of your base mouse speed in 2.0. |
 | `controls.stick_sensitivity` | 1–10 | 5 | Each step is 20% of your base right stick speed in 2.0. |
 | `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
@@ -238,19 +242,20 @@ such section and works unchanged.
 | `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `shapes` | The buttons shown in texts and menus: the console's shapes, or the letters of your controller. `auto` follows the controller, or shows your assigned keys while you use the keyboard or mouse. |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. Where the picture already fills either dimension of the window, `filter` is used (4 times the original size in a window of 960x720, for example). It softens text and menus too. With the original renderer it uses more of the processor, most of all in a large window; with the High resolution renderer it runs on the graphics card. |
 | `graphics.fix_flicker` | `off` / `on` | `off` | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
-| `game.run_and_shoot` | `off` / `on` | `off` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
-| `game.fast_loading` | `off` / `on` | `off` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
-| `game.save_anywhere` | `off` / `on` | `off` | Adds Save to the START menu, outside boss fights and locked rooms. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
-| `game.play_timer` | `off` / `on` | `off` | Show elapsed time at bottom right, including time in START and excluding loads. It hides while text is on screen. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
-| `game.skip_cutscenes` | `off` / `on` | `off` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
-| `game.mash_text` | `off` / `on` | `off` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
+| `game.run_and_shoot` | `off` / `on` | `on` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
+| `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
+| `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights and locked rooms. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
+| `game.play_timer` | `off` / `on` | `on` | Show the time you have played (real time, loads excluded) at bottom right in the START menu; nothing is shown while you play. It counts in START too. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
+| `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
+| `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
 
 ```ini
 [options]
-game.fast_loading=on
+controls.scheme=1.0
+game.fast_loading=off
 ```
 
-`pc_game --list-options` prints every option with its values, its default and the reason it cannot be used yet. The
+`pc_game --list-options` prints every option with its values, its default for a player and the reason it cannot be used yet. The
 options of features still to come are in that list with `Not included in this build`; you can set them, but they do
 nothing. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
@@ -264,7 +269,7 @@ or `Up`. Gamepad values are SDL mapping names, such as `a`, `b`, `x`, `y`, `back
 `south`, `east`, `west`, `north` and the axes `left_trigger`, `right_trigger` also work. `none` disables a
 binding. Escape and F11 are reserved for the window.
 
-The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
+2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
@@ -288,18 +293,18 @@ Loading keeps the previous controls, so holding fire through a door keeps firing
 The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file. Its other cells show
 the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.
 
-| PS1 button / config key | Keyboard | SDL gamepad |
-| --- | --- | --- |
-| `up`, `right`, `down`, `left` | Arrow keys | D-pad; left stick also supplies directions |
-| `cross` | Z | South (A) |
-| `circle` | X | East (B) |
-| `square` | A | West (X) |
-| `triangle` | S | North (Y) |
-| `l1`, `r1` | Q, W | Left, right shoulder |
-| `l2`, `r2` | 1, 2 | Left, right trigger |
-| `start` | Return or keypad Enter | Start |
-| `select` | Right Shift | Back / Select |
-| `l3`, `r3` | Unbound | Left, right stick click |
+| PS1 button / config key | Keyboard in 2.0 | Keyboard in 1.0 | SDL gamepad |
+| --- | --- | --- | --- |
+| `up`, `right`, `down`, `left` | W, D, S, A | Arrow keys | D-pad; left stick also supplies directions |
+| `cross` | Space | Z | South (A) |
+| `circle` | Left Shift | X | East (B) |
+| `square` | F | A | West (X) |
+| `triangle` | E | S | North (Y) |
+| `l1`, `r1` | 3, 4 | Q, W | Left, right shoulder |
+| `l2`, `r2` | Q, 2 | 1, 2 | Left, right trigger |
+| `start` | Return or keypad Enter | Return or keypad Enter | Start |
+| `select` | Right Shift | Right Shift | Back / Select |
+| `l3`, `r3` | Unbound | Unbound | Left, right stick click |
 
 Each configured button replaces its default binding (including both Enter keys for Start). In each
 section an input belongs to one button. If two lines name the same one, the button further down the list of
@@ -318,6 +323,7 @@ For a bounded headless check using the player config and paths:
 
 This skips display and audio-device settings. The scratch-card
 option keeps the persistent card untouched. Further developer options are in [commands.md](commands.md).
+A developer run (options without `--play`) starts with every option as in 1.0, whatever the table above says.
 
 Window startup first probes SDL video and a hidden renderer in a child process. A fatal GLX error
 in that probe makes the parent select EGL before its own SDL initialization. Returned failures
@@ -338,11 +344,11 @@ one field from completion.
 Sustained overload can still lower the attained rate. Headless developer runs advance virtual
 time without wall-clock pacing.
 
-Loading follows the original CD timing. Since 2026-12-01 that includes the CPU time the game
+Fast loading is on by default (`game.fast_loading`). Switched off, loading follows the original CD timing. Since 2026-12-01 that includes the CPU time the game
 spends setting up a stage (the stage set-up charge, m7-cdcharge5), so a stage's first disc
 reads finish when they did on the console. `build/pc/pc_game --no-stage-setup-charge` turns this off
 (the behaviour before 2026-12-01, kept for comparisons); `--cd-timing off` turns off all modelled
-CPU time. Faster loading is planned as an option after 1.0.
+CPU time.
 
 For a timing capture, build the PC program and run from the checkout:
 

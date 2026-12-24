@@ -252,7 +252,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 | `label`, `help` | the text as shown, and the explanation line under the page (may be empty) |
 | `kind` | toggle (Off / On), choice (a list of value texts), range (low, high, step; shown as a bar and a number) or action (opens a sub-page, e.g. the bindings) |
 | `values` | for a choice: per value its config name (`fsr1`) and its text as shown (`FSR 1`); a toggle's names are `off` and `on` |
-| `fallback` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off` |
+| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Seven rows have two: `player` for a player's start, `off` for a developer run (the user, 2026-12-24) |
 | `off` | the value that gives the 1.0 behaviour (`off`, `original`, `30`, ...); for a row with no such value (the sensitivities, `Upscaler quality`) the same as `fallback`, since the row acts only while another option is on |
 | `disabled()` | NULL, or a function that returns NULL when the entry can be changed, else the reason as a short text; the entry is then drawn grey and its reason shown on the help line ("greyed out with the reason", never hidden) |
 | `value_disabled(v)` | the same per value of a choice (an upscaler version this system cannot run) |
@@ -264,6 +264,9 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   setting anywhere else (foundation.md, option C, rule 1).
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
+- **Seven rows are on for a player** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
+  timer`, `Skip cutscenes`, `Mash through text`. A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
+  Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
 - **`Fix flicker` is the one feature row whose default follows another row** (GPU-Q3: on by default with the new
   renderer, off with the original one). It can be used with both (m7-flickfix1). Until the player sets it, it reads On
   once High resolution is in force and Off with Original (`pc_option_default`); a value the player set holds with both.
@@ -277,13 +280,13 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 - **Command line, for tests.** `--option KEY=VALUE`, repeatable, the same keys and value names; an unknown key or
   value is a usage error (exit 2), a disabled one is accepted and reads as its `off` value with one warning line.
   `--list-options` prints the table (key, values, default, page, label), for tests and for the documentation.
-  Developer runs do not read the player's file; they start from the listed defaults unless `--option` says otherwise.
+  Developer runs do not read the player's file; they start from the listed defaults, the seven rows above from their `off` value, unless `--option` says otherwise.
   With those, every feature reads as its `off` value (`Fix flicker` too, since `Renderer` is Original and its default follows it), which keeps the
   release replay on 1.0 behaviour now that the separate "1.0 mode" switch is dropped. `--option` is each feature's
   test handle.
 - **Self-tests** (no disc): keys unique and well formed; every `fallback` and `off` value valid; **every row's default
-  equals the one listed in the tables below** (the test holds its own copy of the list, so changing a default means
-  changing both); with all defaults in force every feature row reads as its `off` value; `Fix flicker` reads On with
+  equals the one listed in the tables below** (the test holds its own copy of the list with a player's and a developer run's default of
+  every row, so changing a default means changing both); with a developer run's defaults in force every feature row reads as its `off` value; `Fix flicker` reads On with
   `graphics.renderer` at High resolution and Off with Original while nobody set it, and as set with both once it is; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
   page's width in the game's font widths; a lint over every text a player can see (labels, values, help, reasons, the
   prompt line) that refuses the brand words Sony, PlayStation, Microsoft, Xbox, Nintendo and Switch and the name
@@ -299,13 +302,14 @@ The other three pages come from the table.
 
  "Key" is the row's key. "Default" is the row's own
 default: off (the 1.0 behaviour) unless a user answer, named in the cell, says otherwise. Each row was checked against
-parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a feature on by default.
+parts 5a and 5b of the user's answers: GPU-Q3 turned one feature on by default; on 2026-12-24 the user added the seven marked **bold** below
+(a player's default; a developer run has the other value).
 
 **Controls**
 
 | Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
 |---|---|---|---|---|---|
-| `Control scheme` | `1.0 (original)` / `2.0 (mouse and stick aim)` | `1.0 (original)` | `controls.scheme` | on close | |
+| `Control scheme` | `1.0 (original)` / `2.0 (mouse and stick aim)` | **`2.0 (mouse and stick aim)`** | `controls.scheme` | on close | |
 | `Mouse sensitivity` | bar, 1 to 10 | 5 | `controls.mouse_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Stick sensitivity` | bar, 1 to 10 | 5 | `controls.stick_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Invert right stick` | `Off` / `On` | `Off` | `controls.invert_stick` | now | scheme is 1.0: `Needs control scheme 2.0` |
@@ -355,16 +359,16 @@ be filled by a function.
 
 | Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
 |---|---|---|---|---|---|
-| `Run and shoot` | `Off` / `On` | `Off` | `game.run_and_shoot` | on close | |
-| `Fast loading` | `Off` / `On` | `Off` | `game.fast_loading` | next load | |
-| `Save anywhere` | `Off` / `On` | `Off` | `game.save_anywhere` | on close | |
-| `Play timer` | `Off` / `On` | `Off` | `game.play_timer` | now | |
-| `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | `Off` | `game.skip_cutscenes` | now | |
-| `Mash through text` | `Off` / `On` | `Off` | `game.mash_text` | now | |
+| `Run and shoot` | `Off` / `On` | **`On`** | `game.run_and_shoot` | on close | |
+| `Fast loading` | `Off` / `On` | **`On`** | `game.fast_loading` | next load | |
+| `Save anywhere` | `Off` / `On` | **`On`** | `game.save_anywhere` | on close | |
+| `Play timer` | `Off` / `On` | **`On`** | `game.play_timer` | now | |
+| `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | **`On`** | `game.skip_cutscenes` | now | |
+| `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
-it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only:
-the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
+it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only
+(in the START menu, in the save and load lists and at the ending; never during play, the user 2026-12-24): the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
 greyed with its reason where saving is refused (SAVE-Q7).
 
 ## Recommendation

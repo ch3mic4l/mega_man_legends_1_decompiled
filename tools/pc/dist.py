@@ -153,15 +153,16 @@ This is a 2.0 test build: unfinished work for trying out, not a release.
 Source revision: {revision}.
 
 A native PC port of the US release of Mega Man Legends (NTSC-U, SLUS-00603),
-rebuilt from the project's decompiled C. With no option turned on
-it plays as 1.0 does.
+rebuilt from the project's decompiled C. 2.0's controls are the default;
+choose 1.0 (original) under Options, Controls. With the options of the Game
+page off too, it plays as 1.0 does.
 
 New in 2.0 so far
 -----------------
 {features}
 
-Options go under [options] in the settings file, for example
-game.fast_loading=on. ./"Mega Man Legends" --list-options prints them all; the
+Set the options in the game (Options, L2 and R2 turn the pages) or under
+[options] in the settings file, for example controls.scheme=1.0. ./"Mega Man Legends" --list-options prints them all; the
 ones "Not included in this build" do nothing yet.
 
 Beside an installed 1.0
@@ -232,14 +233,15 @@ README_WINDOWS = """Mega Man Legends PC {version} (Windows x86-64)
 =================================================
 This is a 2.0 test build: unfinished work for trying out, not a release.
 Source revision: {revision}
-With no option turned on it plays as 1.0 does.
+2.0's controls are the default; choose 1.0 (original) under Options, Controls.
+With the options of the Game page off too, it plays as 1.0 does.
 
 New in 2.0 so far
 -----------------
 {features}
 
-Options go under [options] in the settings file, for example
-game.fast_loading=on. "Mega Man Legends.exe" --list-options prints them all;
+Set the options in the game (Options, L2 and R2 turn the pages) or under
+[options] in the settings file, for example controls.scheme=1.0. "Mega Man Legends.exe" --list-options prints them all;
 the ones "Not included in this build" do nothing yet.
 
 Beside an installed 1.0
