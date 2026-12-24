@@ -1158,7 +1158,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | vk-readback | m7-vkread20a r1: src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/present.c, src/pc/gpu/vk/vk_device.c, src/pc/gpu/vk/vk_device.h, tests/pc_scaleplay.c, tests/test_pc_scaleplay.py, docs/commands/pc.md, docs/design-2.0/renderer-plan.md, docs/claims.md (own row) | released |
 | gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
 | upscale-module | m7-upscale20a r1: src/pc/features/upscale/ src/pc/gpu/vk/ffx_loader.c src/pc/gpu/vk/ffx_loader.h src/pc/gpu/vk/vk_device.c src/pc/gpu/vk/vk_device.h tools/pc/fsr/ tools/pc/fsr_link_test.cpp tools/pc/fsr_link.py tools/pc/configure_pc.py tools/pc/win/configure_win.py tests/test_fsr_link.py tests/test_fsr_sdk.py `Makefile` docs/design-2.0/upscalers-plan.md docs/commands/pc.md tests/test_configure_pc.py | released |
-| upscale-module | m7-upscale20afix1 r1: src/pc/features/upscale/ src/pc/gpu/vk/ffx_loader.c src/pc/gpu/vk/ffx_loader.h tools/pc/fsr_sdk.py tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h tests/test_fsr_sdk.py `Makefile` | live |
+| upscale-module | m7-upscale20afix1 r1: src/pc/features/upscale/ src/pc/gpu/vk/ffx_loader.c src/pc/gpu/vk/ffx_loader.h tools/pc/fsr_sdk.py tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h tests/test_fsr_sdk.py `Makefile` | released |
 
 ## Coordination point: `game_80037534.c`
 
