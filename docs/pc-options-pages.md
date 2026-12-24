@@ -102,4 +102,7 @@ through the program's own event loop), on both menus: OK with a key and with a c
 held from its binding until the game plays again (a repeating key, a controller button), and after random presses a second run that leaves
 the page and the screen with the inputs the settings file then has; and for every set of cells the page lets a player clear (alone,
 together, after random clears and swaps), a player who presses only inputs that are still bound answers Yes to a swap and to Reset all
-and leaves (keyboard, controller, mouse, the controller unplugged in the question). `tests/test_options_menu.py` has the row without its page.
+and leaves (keyboard, controller, mouse, the controller unplugged in the question; on the title, and once in the START menu of a played
+game). Each question is answered by Up and by Down by turns; `BINDPAGE_FIRST=Down` starts the other way, and `BINDPAGE_SEEDS` (`S` a
+keyboard run, `Sp` one with a controller) and `BINDPAGE_EDITS` give the random test other seeds and lengths for a probe.
+`tests/test_options_menu.py` has the row without its page.
