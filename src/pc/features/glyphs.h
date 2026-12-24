@@ -10,7 +10,7 @@ typedef struct {
     GlyphStyle style;
     char label[3];
     int original;
-    char name[32], compact[32]; /* empty for a controller picture */
+    char name[32], compact[32], tight[32]; /* empty for a controller picture */
 } Glyph;
 
 /* The SDL adapter supplies the eight descriptions in font order. */

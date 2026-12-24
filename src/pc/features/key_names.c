@@ -1,5 +1,5 @@
 /* Option B. The watched US font has 240 x 156 spare texels below the letters.
- * Eight rows hold long, compact and narrow names. Five hold narrow copies of the
+ * Eight rows hold long, compact and tight names. Five hold narrow copies of the
  * ordinary letters for crowded lines. The debug font starts at x = 240. */
 #include "key_names.h"
 #include "overlay/overlay.h"
@@ -26,6 +26,9 @@ static void put(int x, int y, int ink) {
     if (!ink) return;
     int shift = x % 4 * 4;
     u16 *word = &strips[y][x / 4];
+    /* Index 1 is the bright face, 3 the shadow. */
+    int old = (*word >> shift) & 15;
+    if (old && old <= ink) return;
     *word = (u16)((*word & ~(15u << shift)) | ((u32)ink << shift));
 }
 
@@ -37,16 +40,16 @@ static int label(const PcOverlayFont *font, int row, int start, int room, const 
         if (end > width) width = end;
         pen += font->advance[c];
     }
-    int span = width < room - 2 ? width : room - 2;
+    if (width > room - 2) return 0;
     pen = 0;
     for (const char *p = name; *p; p++) {
         int c = *p - ' ';
         for (int y = 0; y < 12; y++)
             for (int x = 0; x < font->ink[c]; x++)
-                put(start + 1 + (pen + x) * span / width, row * 12 + y, font->cell[c][y][x]);
+                put(start + 1 + pen + x, row * 12 + y, font->cell[c][y][x]);
         pen += font->advance[c];
     }
-    return span + 2;
+    return width + 2;
 }
 
 static void update(const Glyph *keys) {
@@ -58,9 +61,9 @@ static void update(const Glyph *keys) {
         pc_overlay_font_read(&font, &(PcOverlayGameFont){gpu_select_vram(), Moji_glyph_advances, Moji_colour_cluts,
                                                          Moji_window_colours, Moji_window_gradients});
         for (int i = 0; i < 8; i++) {
-            step[0][i] = label(&font, i, 0, SHORT, keys[i].name);
+            step[2][i] = label(&font, i, TIGHT, WIDTH - TIGHT, keys[i].tight);
             step[1][i] = label(&font, i, SHORT, TIGHT - SHORT, keys[i].compact);
-            step[2][i] = label(&font, i, TIGHT, WIDTH - TIGHT, keys[i].compact);
+            step[0][i] = label(&font, i, 0, SHORT, keys[i].name);
         }
         for (int i = 0; i < CODES; i++) {
             int advance = Moji_glyph_advances[i];
@@ -89,40 +92,51 @@ static int code_of(const SPRT *s) {
     return s->v0 / 12 * 21 + s->u0 / 12;
 }
 
+static int strip(int mode, int key) {
+    if (mode < 2 && step[mode][key]) return mode;
+    return !mode && step[1][key] ? 1 : 2;
+}
+
+/* Measure from the first sprite's script address, independent of how
+ * much the parser has revealed. Never dispatch a command or move a pen. */
+static u32 first;
+
 static void fit(const MojiSlot *slot) {
-    int extra[3] = {0}, buttons = 0;
     if (!count) return;
     int left = (s16)slot->x, right = left + slot->wcells * 12;
     int start = line[0]->x0;
-    for (int i = 0; i < count; i++) {
-        int code = code_of(line[i]), k = code - BUTTON;
+    int extra[4] = {0}, buttons = 0, end = start;
+    if (start >= left + 60 && code_of(line[0]) == BUTTON + 4) left += 60;
+    for (int i = 0; i < 320; i++) {
+        int code = first ? *PS1_P(u8, first + i) : i < count ? code_of(line[i]) : CODES;
+        if (code == 0x89) { i++; continue; } /* colour */
+        if (code == 0x8a) { i += 2; continue; } /* speed */
+        if (code >= CODES) break;
+        end += Moji_glyph_advances[code];
+        int k = code - BUTTON;
         if ((unsigned)k < 8) {
+            if (!step[2][k]) return;
             buttons++;
-            extra[0] += step[0][k] - 12;
-            extra[1] += step[1][k] - 12;
-            extra[2] += step[2][k] - 12;
+            for (int mode = 0; mode < 4; mode++) extra[mode] += step[strip(mode, k)][k] - 12;
         } else {
-            extra[2] += narrow[code] - Moji_glyph_advances[code];
+            extra[3] += narrow[code] - Moji_glyph_advances[code];
         }
     }
     if (!buttons) return;
-    /* The Turn label in the left column can be drawn separately from its
-     * choices. Leave the label and cursor their first five cells. */
-    if (start >= left + 60 && code_of(line[0]) == BUTTON + 4) left += 60;
-    int end = line[count - 1]->x0 + Moji_glyph_advances[code_of(line[count - 1])];
     int mode = 0;
-    while (mode < 2 && end + extra[mode] - start > right - left) mode++;
+    while (mode < 3 && end + extra[mode] - start > right - left) mode++;
     int dx = end + extra[mode] > right ? right - end - extra[mode] : 0;
     for (int i = 0; i < count; i++) {
         SPRT *s = line[i];
         int code = code_of(s), k = code - BUTTON;
         s->x0 += dx;
         if ((unsigned)k < 8) {
-            s->u0 = mode == 2 ? TIGHT : mode ? SHORT : 0;
+            int form = strip(mode, k);
+            s->u0 = form == 2 ? TIGHT : form ? SHORT : 0;
             s->v0 = TOP + k * 12;
-            s->w = step[mode][k];
+            s->w = step[form][k];
             dx += s->w - 12;
-        } else if (mode == 2) {
+        } else if (mode == 3) {
             s->u0 = code % 30 * 8;
             s->v0 = TOP + LETTERS + code / 30 * 12;
             s->w = 8;
@@ -142,7 +156,10 @@ static void sprite(void *window, void *packet) {
         fit(window);
         count = 0;
     }
-    if (s) line[count++] = s;
+    if (s) {
+        if (!count) first = slot->draw;
+        line[count++] = s;
+    }
 }
 
 void pc_key_names_install(void) {

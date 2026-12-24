@@ -19,15 +19,20 @@ letters. Changing device or binding rebuilds the strips. Returning to a pad clea
 | --- | --- |
 | 116 pixels | SDL key name (Enter for Return), Left click, Middle click, Right click, Side 1/2, Mouse 6..32 or Wheel up/down |
 | 76 pixels | Short legends from key_name and mouse_name in input/glyph_input.c, including L Shift, KP Enter, PgDn and R-click. Unlisted names retain their spelling. |
-| 48 pixels | Same short legends with the surrounding letters at two thirds width |
+| 48 pixels | Tight legends such as L Shft, KPEnt, RMB or M10 |
 
-Each width includes a pixel on either side. Ink wider than its strip is reduced horizontally.
+Each width includes a pixel on either side. An overlong legend leaves its strip empty.
+Try the next shorter spelling before narrowing any ordinary letters. Only the fourth
+layout uses two-thirds width for prose, retaining the brightest ink where columns meet.
+Key names always use the original glyph widths.
 All three forms use the same 12-pixel height. The first form that fits the line wins. At the Turn
 choice the first five cells are reserved for the cursor and label. The Options heading can put
 long names above the title. When one click presses both shoulders the heading gives separate
 page controls because the menu ignores simultaneous presses.
 
-The hook records the actual sprites and flushes the last line at the end of the window.
+The hook measures ahead from the first sprite in each line, including letters that
+the game has yet to reveal. It applies the layout to just the visible sprites and
+flushes the last line at the end of the window.
 This keeps script coordinates, colour changes, command timing and packet counts intact.
 The US fixture decodes the 25 messages with buttons and tests their 35 rows against the font.
 

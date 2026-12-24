@@ -73,16 +73,54 @@ static void key_name(Glyph *g, int key) {
     snprintf(g->compact, sizeof(g->compact), "%s", name);
 }
 
+/* The last strip has 46 pixels of ink. Keep an ordinary legend when it
+ * fits, and distinguish keypad, media, browser and mouse sources. */
+static void key_with_tight_form(Glyph *g, int key) {
+    static const struct { const char *legend, *tight; } forms[] = {
+        {"Space","Spc"}, {"Unbound","None"}, {"L Shift","LShft"}, {"R Shift","RShft"},
+        {"Execute","Exec"}, {"AltErase","AltEr"}, {"Separator","Sep"}, {"Clr/Again","ClrAg"},
+        {"1000 sep","1kSp"}, {"Dec sep","DSep"}, {"Curr unit","Curr"}, {"Curr sub","C sub"},
+        {"AS400 =","AS4="}, {"KP 000","K000"}, {"KP Enter","KPEnt"}, {"KP Bksp","KPBk"},
+        {"KP Tab","KTab"}, {"KP Space","KPSp"}, {"KP XOR","KXor"}, {"KP +/-","KP+-"},
+        {"KP Clear","KPClr"}, {"KP Oct","KOct"}, {"KP Dec","KDec"}, {"KP Hex","KHex"},
+        {"ModeSwitch","Mode"}, {"AV Pause","AV II"}, {"Fast fwd","Fast"}, {"Next trk","Next"},
+        {"Prev trk","Prev"}, {"AV Stop","AV St"}, {"Play/Pause","PlayII"}, {"AV Select","AVSl"},
+        {"AC New","New"}, {"AC Open","Open"}, {"AC Close","Close"}, {"AC Exit","Exit"},
+        {"AC Save","Save"}, {"AC Print","Print"}, {"AC Props","Props"}, {"AC Search","Srch"},
+        {"AC Home","WebH"}, {"AC Back","Back"}, {"AC Fwd","Fwd"}, {"AC Stop","WebS"},
+        {"AC Reload","Rld"}, {"AC Marks","Fav"}, {"SoftLeft","Sft L"}, {"SoftRight","Sft R"},
+        {"EndCall","Hang"}
+    };
+    key_name(g, key);
+    const char *shortest = g->compact;
+    if (key == SDL_SCANCODE_RETURN2) shortest = "Ret2";
+    else if (!strncmp(shortest, "Lang ", 5)) {
+        snprintf(g->tight, sizeof(g->tight), "Lng%c", shortest[5]);
+        return;
+    } else {
+        for (size_t i = 0; i < SDL_arraysize(forms); i++)
+            if (!strcmp(shortest, forms[i].legend)) {
+                shortest = forms[i].tight;
+                break;
+            }
+    }
+    snprintf(g->tight, sizeof(g->tight), "%s", shortest);
+}
+
 static void mouse_name(Glyph *g, int mouse) {
     static const char *const names[] = {"", "Left click", "Middle click", "Right click", "Side 1", "Side 2"};
     static const char *const brief[] = {"", "L-click", "Mid-click", "R-click", "Side 1", "Side 2"};
+    static const char *const tight[] = {"", "LMB", "MMB", "RMB", "Side1", "Side2"};
     if (mouse <= 5) {
+        snprintf(g->tight, sizeof(g->tight), "%s", tight[mouse]);
         snprintf(g->name, sizeof(g->name), "%s", names[mouse]);
         snprintf(g->compact, sizeof(g->compact), "%s", brief[mouse]);
     } else if (mouse > PC_INPUT_MOUSE_BUTTONS) {
+        snprintf(g->tight, sizeof(g->tight), "Wh%s", mouse == 33 ? "up" : "dn");
         snprintf(g->name, sizeof(g->name), "Wheel %s", mouse == 33 ? "up" : "down");
         snprintf(g->compact, sizeof(g->compact), "Wheel %s", mouse == 33 ? "up" : "dn");
     } else {
+        snprintf(g->tight, sizeof(g->tight), "M%d", mouse);
         snprintf(g->name, sizeof(g->name), "Mouse %d", mouse);
         snprintf(g->compact, sizeof(g->compact), "Mouse %d", mouse);
     }
@@ -187,7 +225,7 @@ void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]) {
                 number(out + i, 'M', mouse);
             }
         } else {
-            key_name(out + i, key);
+            key_with_tight_form(out + i, key);
             keycap(out + i, key);
         }
     }
@@ -202,9 +240,9 @@ const Glyph *pc_glyph_page_keys(const Glyph *keys) {
     int mouse = pc_input_mouse_source(PC_PAD_L2), other = pc_input_mouse_source(PC_PAD_R2);
     memcpy(pages, keys, sizeof(pages));
     if (mouse && mouse != other) mouse_name(pages + 5, mouse);
-    else key_name(pages + 5, left != right ? left : SDL_SCANCODE_UNKNOWN);
+    else key_with_tight_form(pages + 5, left != right ? left : SDL_SCANCODE_UNKNOWN);
     if (other && other != mouse) mouse_name(pages + 7, other);
-    else key_name(pages + 7, left != right ? right : SDL_SCANCODE_UNKNOWN);
+    else key_with_tight_form(pages + 7, left != right ? right : SDL_SCANCODE_UNKNOWN);
     return pages;
 }
 
