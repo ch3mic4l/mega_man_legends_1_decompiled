@@ -21,7 +21,7 @@ pytestmark = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1" or not (BUI
 OFFSCREEN = {**{k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT")},
              "SDL_VIDEO_DRIVER": "offscreen", "SDL_RENDER_DRIVER": "software", "SDL_FRAMEBUFFER_ACCELERATION": "0"}
 TITLE_PAGE = "title~Return .30 Down Down Z ?options .30 2 .10 2 .20 "          # the Graphics page, on Display
-START_PAGE = "menu~Return .20 Up Up Up .10 Z ?options .30 2 .10 2 .20 "
+START_PAGE = "menu~Return .20 Up Up .10 Z ?options .30 2 .10 2 .20 "
 VALUES = [*SCALES, "display"]
 WALK = "free~Z play~Right,Z .20 "
 
@@ -78,7 +78,7 @@ def test_a_player_turns_it_on_from_a_fresh_settings_file(game, tmp_path):
         mark = b.marks[f"v{i}"]
         assert mark["renderer"] == "1/1" and mark["resolution"] == f"{i}/{i}" and int(mark["scale"]) == (SCALES.get(name) or fits(mark)), (name, mark)
     assert saved(tmp_path)["graphics.resolution"] == "display" and b.marks["title"]["scale"] == str(fits(b.marks["title"]))
-    c = go(game, tmp_path, "?title .20 =title")
+    c = go(game, tmp_path, "title~Return .20 =title")
     assert on_vulkan(c) and c.marks["title"]["resolution"] == "6/6" and c.marks["title"]["scale"] == b.marks["title"]["scale"]
     assert not list(tmp_path.rglob("*.renderer-start"))
 
@@ -106,7 +106,7 @@ def test_the_scale_changes_in_play_in_start_and_in_a_scene(game, tmp_path):
 
 def test_display_in_full_screen(game, tmp_path):
     settings(tmp_path, "graphics.renderer=high", "graphics.resolution=display")
-    run = go(game, tmp_path, "?title .20 =w0 F11 .20 =full F11 .20 =w1")
+    run = go(game, tmp_path, "title~Return .20 =w0 F11 .20 =full F11 .20 =w1")
     m = run.marks
     assert window(m["full"]) != window(m["w0"]) == window(m["w1"]) and all(int(v["scale"]) == fits(v) for v in m.values()), m
 
@@ -127,7 +127,7 @@ def test_the_device_is_lost_in_play(game, tmp_path):
     assert (m["lost"]["renderer"], m["lost"]["scale"], m["lost"]["flicker"]) == ("0/1", "1", "0")
     assert (m["lost"]["x"], m["lost"]["z"]) != (m["walked"]["x"], m["walked"]["z"])
     assert STOPPED in said(m["row"]) and NEEDS in said(m["scale"])
-    assert on_vulkan(go(game, tmp_path, "?title .20"))              # the next start tries it again
+    assert on_vulkan(go(game, tmp_path, "title~Return .20"))              # the next start tries it again
 
 
 NO_DRIVER = {"VK_ICD_FILENAMES": "/no-driver.json", "VK_DRIVER_FILES": "/no-driver.json"}
@@ -139,19 +139,19 @@ def test_settings_from_a_machine_with_vulkan_on_one_without(game, tmp_path):
     m = run.marks
     assert run.errors.count("Vulkan cannot start") == 1 and m["play"]["renderer"] == "0/1" and m["play"]["scale"] == "1" and m["play"]["fsr"] == "1"
     assert NO_DEVICE in said(m["row"]) and m["back"]["renderer"] == "0/0" and saved(tmp_path)["graphics.renderer"] == "original"
-    again = go(game, tmp_path, "?title .20 =title", env=NO_DRIVER)
+    again = go(game, tmp_path, "title~Return .20 =title", env=NO_DRIVER)
     assert "Vulkan" not in again.errors and saved(tmp_path)["graphics.resolution"] == "4x"
 
 
 def test_a_driver_that_takes_the_game_down(game, tmp_path):
     settings(tmp_path, "graphics.renderer=high")
     crash = {"LIVE_CRASH": "1"}
-    go(game, tmp_path, "?title .20", env=crash, code=-9)
+    go(game, tmp_path, "title~Return .20", env=crash, code=-9)
     for _ in range(2):
         run = go(game, tmp_path, f"{TITLE_PAGE}Down .20 =row S ?title .20", env=crash)
         assert run.marks["row"]["renderer"] == "0/1" and CRASHED in said(run.marks["row"])
     go(game, tmp_path, f"{TITLE_PAGE}Down Left Right .20 S ?title .20", env=crash)
-    assert on_vulkan(go(game, tmp_path, "?title .90"))              # chosen again: tried again
+    assert on_vulkan(go(game, tmp_path, "title~Return .90"))              # chosen again: tried again
 
 
 @pytest.mark.parametrize("at_start", [True, False])
@@ -168,9 +168,9 @@ def test_a_window_that_cannot_be_shown_through_the_device(game, tmp_path, at_sta
 def test_the_command_line_wins_and_is_not_saved(game, tmp_path):
     path = settings(tmp_path, "graphics.renderer=high", "graphics.resolution=8x")
     text = path.read_text()
-    run = go(game, tmp_path, f"?title =title {TITLE_PAGE}Down .20 =row S ?title .20", "--renderer", "original")
+    run = go(game, tmp_path, f"title~Return =title {TITLE_PAGE}Down .20 =row S ?title .20", "--renderer", "original")
     assert "ulkan" not in run.errors and run.marks["row"]["renderer"] == "0/1" and run.marks["title"]["scale"] == "1"
-    run = go(game, tmp_path, f"?title .20 =title {TITLE_PAGE}Down Down .20 =row S ?title .20 =end", "--scale", "2")
+    run = go(game, tmp_path, f"title~Return .20 =title {TITLE_PAGE}Down Down .20 =row S ?title .20 =end", "--scale", "2")
     assert on_vulkan(run) and {v["scale"] for v in run.marks.values()} == {"2"} and "This run was started with a fixed scale: 2x." in said(run.marks["row"])
     assert path.read_text() == text
     text = settings(tmp_path, "graphics.resolution=4x").read_text()
@@ -204,7 +204,7 @@ def random_player(seed, passes):
             out += ["*blur", f".{rng.randint(1, 60)}", rng.choice(KEYS), "*focus"]
             used += 80
         elif kind < .09:        # to the Graphics page the way a player goes, then some presses there
-            words = ["Return", ".30", "Up", "Up", "Up", "Z", ".30", "2", ".10", "2", ".10", "Down", "Down"]
+            words = ["Return", ".30", "Up", "Up", "Z", ".30", "2", ".10", "2", ".10", "Down", "Down"]
             words += [rng.choice(["Left", "Right", "Z", "Down", "Up"]) for _ in range(rng.randint(1, 8))] + ["S", ".20", "Return", ".30"]
             out += words
             used += 16 * len(words)
@@ -246,7 +246,7 @@ def test_the_default_game_is_the_one_before(tmp_path):
         settings(home, "game.play_timer=on")
         dumps = [word for v in range(300, 4200, 150) for word in ("--dump-frame", str(v), str(home / f"{v}.png"))]
         presses = [w for at, b in ((400, "START"), (700, "START"), *((900 + 60 * i, "CROSS") for i in range(50))) for w in ("--press", f"cd:9+{at}", b)]
-        p = subprocess.run([str(program), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--trace-passes", "--frames", "2600", *presses,
+        p = subprocess.run([str(program), "--play", "--headless", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--trace-passes", "--frames", "2600", *presses,
                             *dumps], env={**OFFSCREEN, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")},
                            capture_output=True, text=True, timeout=3000)
         assert p.returncode == 0, p.stderr[-1500:]

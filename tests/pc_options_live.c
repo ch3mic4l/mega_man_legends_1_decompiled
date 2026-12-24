@@ -13,7 +13,7 @@
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
  *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
- *     *lose       the graphics device fails                    *lost       it fails for the window only
+ *     *lose       the graphics device fails                    *lost       the window's part of it fails, and cannot be started again
  *     *blur *focus  the window loses the keyboard, and has it again
  * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
@@ -265,7 +265,7 @@ static int step(char *word) {
         return 1;
     }
     if (strcmp(word, "*lost") == 0) {
-        vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST);
+        vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST | VKPRESENT_FAULT_OPEN);
         return 1;
     }
     if (strcmp(word, "*blur") == 0 || strcmp(word, "*focus") == 0) {
