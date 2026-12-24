@@ -450,14 +450,15 @@ def test_a_probe_linked_again_can_be_started_all_the_time(tmp_path, monkeypatch)
     assert sorted(p.name for p in (tmp_path / "build/pc").iterdir()) == ["build.ninja", "probe"]
 
 
-@pytest.mark.parametrize("broken, error", [
-    (None, None),
-    ("no build.ninja", subprocess.CalledProcessError),          # `ninja -t commands` fails
-    ("another link rule", ValueError),
-    ("probe.c does not compile", subprocess.CalledProcessError),
-    ("the link fails", subprocess.CalledProcessError)])
-def test_a_probe_that_was_not_linked_is_an_error(tmp_path, monkeypatch, broken, error):
-    """Each program link() starts fails alone: the caller is told, the probe of before stays, and nothing half done is left."""
+@pytest.mark.parametrize("broken, error, failed", [
+    (None, None, None),
+    ("no build.ninja", subprocess.CalledProcessError, "-t commands"),
+    ("another link rule", ValueError, None),
+    ("probe.c does not compile", subprocess.CalledProcessError, "-c probe.c"),
+    ("the link fails", subprocess.CalledProcessError, "-Wl,--wrap=number")])
+def test_a_probe_that_was_not_linked_is_an_error(tmp_path, monkeypatch, broken, error, failed):
+    """Each program link() starts fails alone: the caller is told which one (`failed`: a failed gcc must not first show as a link without
+    its probe.o), the probe of before stays, and nothing half done is left."""
     link = skip_compare.probe_link
     monkeypatch.setattr(link.release, "ROOT", tmp_path)
     monkeypatch.setattr(link.release, "build", lambda: None)
@@ -474,8 +475,11 @@ def test_a_probe_that_was_not_linked_is_an_error(tmp_path, monkeypatch, broken, 
         link.link("probe.c", program, ["number"], ["-O2"])
         assert subprocess.run([program]).returncode == 7
         return
-    with pytest.raises(error):
+    with pytest.raises(error) as told:
         link.link("probe.c", program, ["number"], ["-O2"])
+    if failed:
+        command = told.value.cmd
+        assert failed in (command if isinstance(command, str) else " ".join(command))
     assert program.read_text() == "the one of before"
     assert {p.name for p in folder.iterdir()} <= {"build.ninja", "probe"}
 
