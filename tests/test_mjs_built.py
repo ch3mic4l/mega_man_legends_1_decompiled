@@ -38,7 +38,7 @@ def world(tmp_path):
     src = tmp_path / 'src'
     src.mkdir()
     git(src, 'init', '-q')
-    for name, text in {'a.c': 'one\n', 'b.c': 'two\n', 'build.ninja': NINJA, 'Makefile': 'all:\n\tninja\n',
+    for name, text in {'a.c': 'one\n', 'b.c': 'two\n', 'spare.c': 'bad\n', 'build.ninja': NINJA, 'Makefile': 'all:\n\tninja\n',
                        '.gitignore': '/build/\n'}.items():
         (src / name).write_text(text)
     git(src, 'add', '.')
@@ -104,6 +104,32 @@ def test_a_stored_build_is_used_and_changed_sources_are_built_again(world):
     # a planted fault in a source reaches the program: only what depends on it is made again
     code, out, _ = world.use(made, name, 'bash', '-c', 'echo bad > a.c; ' + SHOW[2])
     assert code == 0 and 'ran: build/a.o build/game \n' in out and 'bad' in out and 'one' not in out.split('game: ')[1]
+
+
+PUT = {
+    'an editor': 'sed -i s/one/bad/ a.c',
+    'cp -p of an old file': 'echo bad > new; touch -d 2010-01-01 new; cp -p new a.c',
+    "a tar of yesterday's file": 'mkdir d; echo bad > d/a.c; touch -d yesterday d/a.c; tar -C d -cf t.tar a.c; tar xf t.tar',
+    'mv of a file of the revision': 'mv spare.c a.c',
+    'another commit': 'echo bad > a.c; git -c user.name=t -c user.email=t@t commit -qam y; touch -d 2010-01-01 a.c',
+    'after a first make': 'make >/dev/null; echo bad > new; touch -d 2010-01-01 new; mv new a.c',
+}
+
+
+@pytest.mark.parametrize('how', PUT)
+def test_a_changed_source_is_built_whatever_its_time(world, how):
+    """The twin: the same command on the stored build and in an empty tree gives the same program, however the source came."""
+    _, _, made, name = world.pack()
+    script = PUT[how] + '; make > log; make > log2; grep -c "no work to do" log2; cat build/game'
+    code, out, _ = world.use(made, name, 'bash', '-ec', script)
+    assert code == 0 and 'built: using' in out and out.split('ready after')[1].split('\n')[1] == '1'
+    assert 'bad' in out and 'one' not in out.split('ready after')[1]
+
+
+def test_a_tree_git_cannot_compare_is_not_built(world):
+    _, _, made, name = world.pack()
+    code, out, _ = world.use(made, name, 'bash', '-c', 'echo x > .git/HEAD; rm -r .git/objects; ninja; echo "exit $?"')
+    assert 'MJS GAP: built: git cannot compare' in out and 'exit 2' in out
 
 
 def test_the_links_are_not_packed_and_extract_moves_with_the_checkout(world):

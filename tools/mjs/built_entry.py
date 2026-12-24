@@ -6,7 +6,7 @@
 
 Runs inside the game entry's checkout (cwd). Both modes first move the checkout to the one path TREE, since the PC programs
 hold their checkout's absolute path (PC_REPO_ROOT), and give every source file one old time, so ninja sees the unpacked
-outputs as newer than their sources and still rebuilds whatever CMD changes. CMD keeps its own make lines: they find nothing
+outputs as newer than their sources and still rebuilds whatever CMD changes (`NINJA` below). CMD keeps its own make lines: they find nothing
 to do after a good copy and build everything after a refused one. Standard library only: it runs before anything is built.
 """
 import hashlib
@@ -92,8 +92,8 @@ def move(old, new):
 
 
 def settle(tree):
-    """Move the checkout (cwd) and its extract copy into TREE and make their files old. False (nothing moved) when TREE cannot be had: it exists
-    already (another job on a shared /var/tmp) or its disk is too small."""
+    """Move the checkout (cwd) and its extract copy into TREE and make their files old. False (nothing moved) when TREE cannot
+    be had: it exists already (another job on a shared /var/tmp) or its disk is too small."""
     here = Path.cwd()
     try:
         tree.mkdir()
@@ -119,6 +119,35 @@ def settle(tree):
         if Path(root).is_dir():
             run(['find', root, '-name', '.git', '-prune', '-o', '-exec', 'touch', '-h', '-d', f'@{OLD}', '{}', '+'])
     return True
+
+
+# Ninja goes by file times. A source that CMD puts in with an old time (cp -p, tar, mv) is newer than nothing in the unpacked
+# build, while a build from nothing would compile it. So in a trial job `ninja` is this script: it first gives every tracked
+# file that differs from the stored revision, whatever its time, a new time, once. Git sees a replaced file by its inode data.
+NINJA = """#!/bin/bash
+set -eo pipefail
+cd {repo}
+git diff --name-only -z --no-renames --ignore-submodules {rev} -- >{tree}/changed.$$ || {{
+    echo 'MJS GAP: built: git cannot compare the sources; nothing built' >&2; exit 2; }}
+while IFS= read -r -d '' file; do
+    if [[ -e $file && ! $file -nt {tree}/unpacked ]]; then touch -- "$file"; fi
+done <{tree}/changed.$$
+rm -f {tree}/changed.$$
+cd "$OLDPWD"
+exec {ninja} "$@"
+"""
+
+
+def watch_sources(tree, rev):
+    """Put the `ninja` above first in PATH. Raises when the checkout is not exactly REV."""
+    if subprocess.run(['git', 'diff', '--quiet', '--ignore-submodules', rev, '--']).returncode:
+        raise SystemExit('MJS GAP: built: the checkout differs from its revision; nothing run')
+    ninja = shutil.which('ninja')
+    (tree / 'path').mkdir()
+    (tree / 'path/ninja').write_text(NINJA.format(repo=tree / 'repo', tree=tree, rev=rev, ninja=ninja))
+    (tree / 'path/ninja').chmod(0o755)
+    (tree / 'unpacked').touch()
+    os.environ['PATH'] = f'{tree}/path:{os.environ["PATH"]}'
 
 
 def outputs(tree):
@@ -194,6 +223,7 @@ def use(name, kind, rev, command):
         if done.returncode:
             print(f'MJS GAP: built: {name} did not unpack (exit {done.returncode}); nothing run', file=sys.stderr)
             return 2
+        watch_sources(tree, rev)
         os.environ['MML_BUILT'] = name
         say(f'using {name} rev={rev} kind={kind} made by job {manifest["job"]} in {manifest["seconds"]} s '
             f'sha256={manifest["sha256"]} (ready after {time.monotonic() - t0:.0f} s)')
