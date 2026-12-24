@@ -1646,6 +1646,7 @@ int main(int argc, char **argv) {
     if (headless && (!player || fe_opts.window)) {
         return usage("--headless needs --play and excludes --window");
     }
+    pc_option_player_start(player); /* before the launcher: its Controls page shows the default scheme's keys */
     if (player) {
         int *create_config = &config_created;
 #ifdef PC_GAME_LAUNCHER

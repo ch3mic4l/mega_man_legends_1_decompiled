@@ -88,7 +88,7 @@ def ok(run):
 
 def test_on_from_the_title_off_from_start(game, tmp_path):
     """Every option switched on from the title is saved and acts after a restart; switched off from START it stops acting, and stays off."""
-    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {SIX.format('Right')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Right .20 S ?title .20"))
+    ok(play(game, tmp_path, f"title~Return .30 Down Down Z ?options .30 1 .20 {SIX.format('Right')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left Left .20 S ?title .20"))
     rows = saved(tmp_path)
     assert {k: rows.get(k) for k in GAME} == dict.fromkeys(GAME, "on") and rows["controls.button_pictures"] == "ybax", rows
 
@@ -129,11 +129,22 @@ def test_on_from_start(game, tmp_path):
 
 
 def test_button_pictures_with_a_gamepad(game, tmp_path):
-    """Each value has its own pictures, the first ones are back after a round, and the rest of that texture page is never touched."""
-    run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes Down Down Down Down Down Down Down Right .20 =ybax Right .20 =xaby Left Left .20 =back"))
+    """Each value has its own pictures. Auto, which a player starts with, has the shapes for a gamepad that says nothing about itself, and the rest of that texture page is never touched."""
+    run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes Down Down Down Down Down Down Down Left .20 =xaby Left .20 =ybax Left .20 =back"))
     m = run.marks
     assert m["shapes"]["cells"] == m["back"]["cells"] and len({m[k]["cells"] for k in ("shapes", "ybax", "xaby")}) == 3
     assert len({v["font"] for v in m.values()}) == 1
+
+
+@pytest.mark.parametrize("pad, kind", [(":045e:028e", "ybax"), (":057e:2009", "xaby"), ("", "shapes")])
+def test_a_player_who_chose_nothing_sees_what_is_on_the_gamepad(game, tmp_path, pad, kind):
+    """In the texts from the first press on; with the keyboard the names of the keys; and the old way with the option set."""
+    script = f"title~Return .30 =keys *pad{pad} .20 Down .20 =pad"
+    auto = ok(play(game, tmp_path / "a", script)).marks
+    chosen = ok(play(game, tmp_path / "b", script, "--option", f"controls.button_pictures={kind}")).marks
+    shapes = ok(play(game, tmp_path / "c", script, "--option", "controls.button_pictures=shapes")).marks
+    assert auto["keys"]["cells"] == shapes["keys"]["cells"] != auto["pad"]["cells"] == chosen["pad"]["cells"]
+    assert (auto["pad"]["cells"] == shapes["pad"]["cells"]) == (kind == "shapes")
 
 
 @pytest.mark.parametrize("scheme", ["1.0", "2.0"])

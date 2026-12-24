@@ -12,7 +12,7 @@
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
- *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
+ *     *pad        plugs a gamepad in, *pad:VVVV:PPPP one of that vendor and product; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
  *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too; D 2: the event a keyboard repeats while the key stays down
@@ -133,7 +133,7 @@ static void pad_key(SDL_Scancode code, bool pressed) {
     exit(8);
 }
 
-static void plug(void) {
+static void plug(const char *ids) {
     SDL_VirtualJoystickDesc desc;
 
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -142,6 +142,7 @@ static void plug(void) {
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     desc.name = "test pad";
+    if (sscanf(ids, ":%hx:%hx", &desc.vendor_id, &desc.product_id) == 1) exit(8);
     pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
     if (pad == NULL) {
         fprintf(stderr, "live: no gamepad: %s\n", SDL_GetError());
@@ -392,8 +393,8 @@ static int step(char *word) {
         Game_work[0x81] = 1; /* PS1-layout: the game record's request byte (support_at.c) */
         return 1;
     }
-    if (strcmp(word, "*pad") == 0) {
-        plug();
+    if (strncmp(word, "*pad", 4) == 0) {
+        plug(word + 4);
         return 1;
     }
     if (strncmp(word, "*ini:", 5) == 0) {

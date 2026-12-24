@@ -80,7 +80,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_CROSSHAIR_OPACITY] = {.key = "controls.crosshair_opacity", .page = PC_OPTION_CONTROLS, .label = "Crosshair opacity", .help = "",
         CHOICE(opacity), .fallback = 9, .off = 9, .needs = NEEDS_SCHEME, .built = 1},
     [PC_OPT_BUTTON_PICTURES] = {.key = "controls.button_pictures", .page = PC_OPTION_CONTROLS, .label = "Button pictures", .help = "",
-        CHOICE(pictures), .built = 1},
+        CHOICE(pictures), .fallback = PC_OPTION_FOLLOWS, .player = 3, .built = 1},
     [PC_OPT_BINDINGS] = {.key = "controls.bindings", .page = PC_OPTION_CONTROLS, .label = "Key bindings",
         .help = "Change the keys, mouse buttons and controller buttons.",
         .kind = PC_OPTION_ACTION, .built = 1},
@@ -105,7 +105,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
         .help = "Stops shapes below the screen from flashing across the picture.",
-        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .built = 1},
+        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = PC_OPTION_FOLLOWS, .built = 1},
     /* Greyed by its own test while the original renderer draws or the scale is 1 (src/pc/features/steady_models.c): there it
      * would do nothing. No `needs`: the Renderer row is a developer switch until it is joined to the table. */
     [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
@@ -184,15 +184,27 @@ void pc_option_active_renderer(int high) {
     tell_changes();
 }
 
-/* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3). */
-int pc_option_default(PcOptionId id) {
+static int player_start;
+
+void pc_option_player_start(int player) {
+    player_start = player;
+    tell_changes();
+}
+
+/* The one place that tells a player's start from a developer run. */
+static int default_of(PcOptionId id, int player) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
+    if (rows[id].player != PC_OPTION_FOLLOWS) return player ? rows[id].player : rows[id].off;
+    /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3) */
     if (active_high >= 0) return active_high;
     return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
 }
 
-/* A value as read: one nobody chose is the row's default of the moment. */
-static int read_value(PcOptionId id, int value) {
+int pc_option_default(PcOptionId id) {
+    return default_of(id, player_start);
+}
+
+int pc_option_read(PcOptionId id, int value) {
     return value == PC_OPTION_FOLLOWS ? pc_option_default(id) : value;
 }
 
@@ -228,13 +240,13 @@ int pc_option(PcOptionId id) {
     int value;
 
     ready();
-    value = read_value(id, table.in_force[id]);
+    value = pc_option_read(id, table.in_force[id]);
     return pc_option_value_reason(id, value) == NULL ? value : rows[id].off;
 }
 
 int pc_option_stored(PcOptionId id) {
     ready();
-    return read_value(id, table.stored[id]);
+    return pc_option_read(id, table.stored[id]);
 }
 
 int pc_option_set(PcOptionId id, int value) {
@@ -298,7 +310,7 @@ int pc_option_name(PcOptionId id, int value, char *out, size_t size) {
     const PcOptionRow *row = &rows[id];
     int n;
 
-    value = read_value(id, value);
+    value = pc_option_read(id, value);
     if (!has_value(row, value)) return -1;
     n = row->kind == PC_OPTION_RANGE ? snprintf(out, size, "%d", value) : snprintf(out, size, "%s", row->values[value].name);
     return n >= 0 && (size_t)n < size ? 0 : -1;
@@ -350,7 +362,7 @@ void pc_option_list(FILE *out) {
         const char *reason = pc_option_reason((PcOptionId)i);
         char fallback[32] = "-";
 
-        pc_option_name((PcOptionId)i, row->fallback, fallback, sizeof(fallback));
+        pc_option_name((PcOptionId)i, default_of((PcOptionId)i, 1), fallback, sizeof(fallback));
         fprintf(out, "%s\t", row->key);
         print_values(row, out);
         fprintf(out, "\t%s\t%s\t%s\t%s\t%s\n", fallback, pc_option_page_name(row->page), row->label, moments[row->applies],

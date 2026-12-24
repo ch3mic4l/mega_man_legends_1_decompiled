@@ -2470,9 +2470,10 @@ Every setting of a 2.0 feature is one row of `src/pc/features/options/option_tab
 (design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
 pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. One row has no default of its own (`PC_OPTION_FOLLOWS`):
-  until the player chooses, `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
-  `pc_option_default` alone. The config file gets its key only when its value is changed.
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. Two rows keep "nobody chose" (`PC_OPTION_FOLLOWS`) until
+  the player chooses. `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player`; `pc_main.c` says which it is, once,
+  with `pc_option_player_start`: `--play`, the launcher or no arguments is a player; `--list-options` prints the player's). `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
+  `pc_option_default` alone. The config file gets a key only when the value is changed.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;

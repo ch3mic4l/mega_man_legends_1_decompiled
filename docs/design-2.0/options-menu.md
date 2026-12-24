@@ -315,7 +315,7 @@ parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a featu
 | `Crosshair color` | white / red / orange / yellow / green / cyan / blue / pink | white | `controls.crosshair_color` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Crosshair size` | 1..10 | 4 | `controls.crosshair_size` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Crosshair opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | `controls.crosshair_opacity` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Follows the type of the connected controller.` | `△○×□` (the original) | `controls.button_pictures` | now | |
+| `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Follows the type of the connected controller.` | `Auto` (first `△○×□`; the user, 2026-12-24) | `controls.button_pictures` | now | |
 | `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (none: an action) | (action) | now | |
 
 **`Auto`** (config name `auto`; the others are `shapes`, `ybax`, `xaby`) follows the connected pad's type, as the user

@@ -26,7 +26,7 @@ ROWS = {
     "controls.crosshair_color": ("white|red|orange|yellow|green|cyan|blue|pink", "white", "Controls", "Crosshair color", "now"),
     "controls.crosshair_size": ("1..10", "4", "Controls", "Crosshair size", "now"),
     "controls.crosshair_opacity": ("10|20|30|40|50|60|70|80|90|100", "100", "Controls", "Crosshair opacity", "now"),
-    "controls.button_pictures": ("shapes|ybax|xaby|auto", "shapes", "Controls", "Button pictures", "now"),
+    "controls.button_pictures": ("shapes|ybax|xaby|auto", "auto", "Controls", "Button pictures", "now"),
     "controls.bindings": ("-", "-", "Controls", "Key bindings", "now"),
     "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
     "graphics.renderer": ("original|high", "original", "Graphics", "Renderer", "restart"),
@@ -99,9 +99,23 @@ def test_every_feature_reads_as_off_by_default(run, build):
         key, fields = line.split(" ", 1)
         row = dict(f.split("=", 1) for f in re.sub(r"(setting=)(.*)( read=)", lambda m: m[1] + m[2].replace(" ", "_") + m[3], fields).split())
         assert row["read"] == row["off"], line
-        assert row["fallback"] == ("-1" if key == "graphics.fix_flicker" else row["off"])     # -1: it follows the renderer
+        assert row["fallback"] == ("-1" if key in ("graphics.fix_flicker", "controls.button_pictures") else row["off"])     # -1: nobody chose
+        assert key != "controls.button_pictures" or row["player"] == "3"     # auto
         assert row["setting"].replace("_", " ") == ELSEWHERE.get(key, "-")
         assert row["built"] == ("1" if build == "all" or key in IN_USE else "0")
+
+
+def test_button_pictures_follow_the_controller_for_a_player_who_has_not_chosen(run, tmp_path):
+    """Auto for a player, the shapes in a developer run. A chosen value holds in both, also one that is the default; what nobody chose is not written."""
+    path, get = tmp_path / "config.ini", ("get", "controls.button_pictures")
+    assert run("start", *get, "player", *get) == ["0/0 -", "3/3 -"]
+    path.write_text("")
+    run("save", path, "game.fast_loading=on")
+    assert "button_pictures" not in path.read_text() and run("player", "import", path, "start", *get) == ["3/3 -"]
+    for n, value in enumerate(("shapes", "ybax", "xaby", "auto")):
+        run("player", "save", path, f"controls.button_pictures={value}")
+        assert f"controls.button_pictures={value}\n" in path.read_text()
+        assert run("import", path, "start", *get, "player", *get) == [f"{n}/{n} -"] * 2
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):

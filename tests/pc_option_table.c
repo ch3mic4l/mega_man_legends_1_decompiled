@@ -49,11 +49,13 @@ int main(int argc, char **argv) {
         } else if (strcmp(step, "rows") == 0) {
             for (int r = 0; r < PC_OPT_COUNT; r++) {
                 const PcOptionRow *o = pc_option_row((PcOptionId)r);
-                printf("%s kind=%d fallback=%d off=%d built=%d setting=%s read=%d\n", o->key, o->kind, o->fallback, o->off, o->built,
+                printf("%s kind=%d fallback=%d player=%d off=%d built=%d setting=%s read=%d\n", o->key, o->kind, o->fallback, o->player, o->off, o->built,
                        o->setting != NULL ? o->setting : "-", pc_option((PcOptionId)r));
             }
         } else if (strcmp(step, "start") == 0) {
             pc_option_start();
+        } else if (strcmp(step, "player") == 0) {
+            pc_option_player_start(1);
         } else if (strcmp(step, "close") == 0) {
             pc_option_moment(PC_OPTION_ON_CLOSE);
         } else if (strcmp(step, "fast") == 0) {
