@@ -34,6 +34,7 @@ static int unpaced;             /* --unpaced */
 static int trace_passes;
 static int told_small;
 static int small;               /* the picture last shown came from memory, at the original size */
+static u32 larger = 1;          /* how many times larger "Smooth edges" last asked the renderer to draw */
 static int told_scale = 1;      /* the scale the last line named as the one in force */
 
 static const char *value_name(void) {
@@ -79,9 +80,23 @@ static const char *row_help(void) {
     return text;
 }
 
+/* The line of the two rows that change the larger picture only: a window that does not get that picture shows nothing of them. */
+static const char *larger_help(void) {
+    return small && (u32)pc_render_scale_now() * gpu_select_shrink() > 1 ? "This window can only show the original size." : NULL;
+}
+
+static const char *smooth_help(void) {
+    if (pc_smooth_edges_option() && gpu_select_shrink() < larger) {
+        return "Not enough graphics memory for this at the present resolution.";
+    }
+    return larger_help();
+}
+
 void pc_render_scale_install(void) {
     pc_option_on_change(PC_OPT_RESOLUTION, row_changed);
     pc_option_set_help(PC_OPT_RESOLUTION, row_help);
+    pc_option_set_help(PC_OPT_SMOOTH_EDGES, smooth_help);
+    pc_option_set_help(PC_OPT_STEADY_MODELS, larger_help);
 }
 
 void pc_render_scale_window(u32 w, u32 h) {
@@ -183,7 +198,8 @@ static void apply(int scale, const char *when) {
         return;
     }
     wanted = scale;
-    if (gpu_select_set_picture((u32)scale, pc_smooth_edges_factor(scale), why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
+    larger = pc_smooth_edges_factor(scale);
+    if (gpu_select_set_picture((u32)scale, larger, why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
         return;     /* a failed renderer has said so itself (gpu_select.h); the original renderer has no scale */
     }
     now = pc_render_scale_now();

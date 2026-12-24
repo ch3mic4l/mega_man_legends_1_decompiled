@@ -12,7 +12,7 @@ import subprocess
 
 import pytest
 
-from test_gfx_rows import CRASHED, NEEDS, NO_DEVICE, SCALES, STOPPED, fitting
+from test_gfx_rows import ABOVE, CRASHED, NEEDS, NO_DEVICE, SCALES, SMALL, STILL, STOPPED, fitting
 from test_options_live import BUILD, DISC, NEW_GAME, ROOT, build, ok, play, saved
 from test_option_table import names
 
@@ -137,6 +137,26 @@ def test_smooth_edges_beside_the_two_rows(game, tmp_path):
     assert run.marks["row"]["smooth"] == "0/1" and NEEDS in said(run.marks["row"])
 
 
+def test_steady_models_beside_the_other_rows(game, tmp_path):
+    """The row further down, chosen by the player: kept and dark at the original size, at work as soon as Resolution or Smooth edges draws larger, saved,
+    gone with the device and with the original renderer."""
+    settings(tmp_path, "graphics.renderer=high")
+    down, up = "Down " * 6, "Up " * 6
+    run = go(game, tmp_path, f"{NEW_GAME}{WALK}{START_PAGE}Down Down {down}.10 =off Right .20 =low {up}Right .20 {down}.10 =two {up}Left .20 Down Right .20 {'Down ' * 5}.10 =smooth "
+             f"{'Up ' * 5}Left .20 {'Down ' * 5}.10 =again {up}Right .20 S ?menu play~Return .30 =play *lose .30 =lost {START_PAGE}{'Down ' * 8}.10 =gone S ?menu play~Return .20")
+    m = run.marks
+    assert "pc_game: renderer=vulkan (" in run.errors
+    assert [(k, m[k]["steady"], m[k]["scale"]) for k in ("off", "low", "two", "smooth", "again", "play", "lost", "gone")] == [
+        ("off", "0/0/0", "1"), ("low", "0/1/0", "1"), ("two", "1/1/1", "2"), ("smooth", "1/1/1", "1"), ("again", "0/1/0", "1"), ("play", "1/1/1", "2"), ("lost", "0/1/0", "1"),
+        ("gone", "0/1/0", "1")]
+    assert STILL in said(m["off"]) and ABOVE in said(m["low"]) and STILL in said(m["two"]) and STILL in said(m["smooth"]) and ABOVE in said(m["again"]) and NEEDS in said(m["gone"])
+    assert saved(tmp_path)["graphics.steady_models"] == "on" and saved(tmp_path)["graphics.resolution"] == "2x"
+    run = go(game, tmp_path, f"title~Return .20 =title {TITLE_PAGE}{'Down ' * 8}.10 =row S ?title .20")
+    assert on_vulkan(run) and run.marks["title"]["steady"] == "1/1/1" and STILL in said(run.marks["row"])
+    run = go(game, tmp_path, f"{TITLE_PAGE}{'Down ' * 8}.10 =row S ?title .20", "--renderer", "original")
+    assert run.marks["row"]["steady"] == "0/1/0" and NEEDS in said(run.marks["row"]) and saved(tmp_path)["graphics.steady_models"] == "on"
+
+
 def test_the_device_is_lost_in_play(game, tmp_path):
     settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x")
     run = go(game, tmp_path, f"{NEW_GAME}{WALK}=on *lose .30 =lost +Up .30 - =walked {START_PAGE}Down .20 =row Down .10 =scale S ?menu play~Return .20 =end")
@@ -175,11 +195,11 @@ def test_a_driver_that_takes_the_game_down(game, tmp_path):
 @pytest.mark.parametrize("at_start", [True, False])
 def test_a_window_that_cannot_be_shown_through_the_device(game, tmp_path, at_start):
     """The device draws but the window gets nothing from it, from the start on or later: the player sees the game, at the original size, and is told."""
-    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x")
-    run = go(game, tmp_path, f"title~Return .30 !first {'' if at_start else '*lost .20 '}{TITLE_PAGE}Down Down .30 =row !row S ?title .20 =title",
+    settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x", "graphics.steady_models=on")
+    run = go(game, tmp_path, f"title~Return .30 !first {'' if at_start else '*lost .20 '}{TITLE_PAGE}Down Down .30 =row !row Down .10 =smooth {'Down ' * 5}.10 =steady S ?title .20 =title",
              env={"LIVE_NO_WINDOW": "1"} if at_start else {}, shots=tmp_path / "shots")
     assert "using the standard renderer" in run.errors and run.marks["row"]["renderer"] == "1/1"
-    assert "This window can only show the original size." in said(run.marks["row"])
+    assert all(SMALL in said(run.marks[k]) for k in ("row", "smooth", "steady")), run.marks
     assert all(len((tmp_path / f"shots/{name}.png").read_bytes()) > 5000 for name in ("first", "row"))
 
 
@@ -199,12 +219,16 @@ def test_the_command_line_wins_and_is_not_saved(game, tmp_path):
 def test_pictures_of_the_page(game, tmp_path):
     """The page the player sees in each renderer; not black and not the same picture."""
     shots = Path(os.environ.get("GFXROWS_SHOTS", tmp_path / "shots"))
-    for name, rows in (("original", []), ("high", ["graphics.renderer=high", "graphics.resolution=4x"])):
+    seen = {}
+    for name, rows in (("original", []), *((v, ["graphics.renderer=high", f"graphics.resolution={v}", "graphics.steady_models=on"]) for v in ("original", "2x", "4x"))):
+        name = f"{'high' if rows else 'renderer'}-{name}"
         home = tmp_path / name
         settings(home, *rows)
-        go(game, home, f"*size:1280,960 {TITLE_PAGE}Down Down .30 !graphics-{name}", shots=shots)
-    a, b = ((shots / f"graphics-{name}.png").read_bytes() for name in ("original", "high"))
-    assert len(a) > 5000 and len(b) > 5000 and a != b
+        run = go(game, home, f"*size:1280,960 {TITLE_PAGE}Down Down .30 !{name}-top {'Down ' * 6}.30 !{name}-steady Down Down .30 =end !{name}-end", shots=shots)
+        assert all(word in said(run.marks["end"]) for word in ("Smooth edges", "Steady models", "Scaling", "Filter"))      # the page moved on to its last row
+        for part in ("top", "steady", "end"):
+            seen[name, part] = (shots / f"{name}-{part}.png").read_bytes()
+    assert all(len(v) > 5000 for v in seen.values()) and len(set(seen.values())) == len(seen) == 12, {k: len(v) for k, v in seen.items()}
 
 
 KEYS = "Up Down Left Right Z X S A Q W 1 2 Return".split()
@@ -223,7 +247,7 @@ def random_player(seed, passes):
             used += 80
         elif kind < .09:        # to the Graphics page the way a player goes, then some presses there
             words = ["Return", ".30", "Up", "Up", "Z", ".30", "2", ".10", "2", ".10", "Down", "Down"]
-            words += [rng.choice(["Left", "Right", "Z", "Down", "Up"]) for _ in range(rng.randint(1, 8))] + ["S", ".20", "Return", ".30"]
+            words += [rng.choice(["Left", "Right", "Z", "Down", "Up"]) for _ in range(rng.randint(1, 12))] + ["S", ".20", "Return", ".30"]
             out += words
             used += 16 * len(words)
         else:
@@ -256,17 +280,27 @@ def in_scheme_2(script):
     return " ".join(out)
 
 
+def trace(run, name):
+    """[(pass, RAM hash, scale)] of a run with --trace-passes: every pass from the first on, or an AssertionError. A pass that two traces lack alike
+    would else be compared by neither."""
+    found = PASS.findall(run)
+    numbers = [int(n) for n, *_ in found]
+    assert numbers and numbers == list(range(numbers[0], numbers[0] + len(numbers))) and numbers[0] <= 1 and len(numbers) == run.count("pc_game: pass "), (
+        f"{name}: the trace is not whole: {len(numbers)} passes, from {numbers[:1]} to {numbers[-1:]}")
+    return found
+
+
 def twins(game, folder, seed, passes, **env):
     """The same player on the original renderer and on High resolution; the first pass whose RAM differs, or None."""
     script = f"{NEW_GAME}{CHANGE}{random_player(seed, passes)}"
     if seed % 2 == 0:
         script = in_scheme_2(script)
-    start = random.Random(seed).choice(VALUES)
+    start, larger = random.Random(seed).choice(VALUES), ["graphics.steady_models=on", *(["graphics.smooth_edges=on"] if seed % 4 in (1, 2) else [])]
     runs = {}
-    for name, rows in (("original", []), ("high", ["graphics.renderer=high", f"graphics.resolution={start}"])):
+    for name, rows in (("original", []), ("high", ["graphics.renderer=high", f"graphics.resolution={start}", *larger])):
         settings(folder / name, f"controls.scheme={'1.0' if seed % 2 else '2.0'}", *rows)
         runs[name] = go(game, folder / name, script, "--trace-passes", env=env)
-    a, b = (PASS.findall(runs[name].text) for name in ("original", "high"))
+    a, b = (trace(runs[name].text, name) for name in ("original", "high"))
     assert on_vulkan(runs["high"]) and {s for *_, s in a} == {"1"} and len({s for *_, s in b}) > 1, "no change of scale on the way"
     first = next((int(x[0]) for x, y in zip(a, b) if x[:2] != y[:2]), None)
     print(f"seed {seed}: {len(a)} and {len(b)} passes, first difference {first}, scales {sorted({s for *_, s in b})}, from {start}")
@@ -296,27 +330,71 @@ def test_the_menus_sound_is_the_only_exception(game, tmp_path):
     assert first is not None and 0 <= first - apart <= 2, (first, apart, a[:9], b[:9])
 
 
-@pytest.mark.skipif("MML_GFXROWS_BASE" not in os.environ, reason="MML_GFXROWS_BASE=PROGRAM of the start revision")
+FRAMES = range(300, 4200, 150)      # the vblanks whose picture is asked for
+KEPT = "config/mml-pc/config-2.0.ini"       # the one file a player's run leaves here: no memory card, no crash
+
+
+def default_game(name, program):
+    """What a run of `program` leaves for a player who chose nothing: its passes, its pictures by name, its other files, its messages."""
+    home = BUILD / "gfxrows-default" / name       # --dump-frame writes under build/ only
+    shutil.rmtree(home, ignore_errors=True)
+    settings(home, "game.play_timer=on")
+    dumps = [word for v in FRAMES for word in ("--dump-frame", str(v), str(home / f"{v}.png"))]
+    presses = [w for at, b in ((400, "START"), (700, "START"), *((900 + 60 * i, "CROSS") for i in range(50))) for w in ("--press", f"cd:9+{at}", b)]
+    p = subprocess.run([str(program), "--play", "--headless", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--trace-passes", "--frames", "2600", *presses,
+                        *dumps], env={**OFFSCREEN, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")},
+                       capture_output=True, text=True, timeout=3000)
+    assert p.returncode == 0, p.stderr[-1500:]
+    return (p.stdout, {f.name: f.read_bytes() for f in home.glob("*.png")},
+            {str(f.relative_to(home)): f.read_bytes() for f in home.rglob("*") if f.is_file() and f.suffix != ".png"}, p.stderr)
+
+
+def the_same_game(before, now):
+    """Two runs of default_game. Each must have everything that was asked for, by the request and not by what the other one has; then they are compared."""
+    passes = {}
+    for name, (out, pictures, files, _) in (("before", before), ("now", now)):
+        passes[name] = trace(out, name)
+        assert len(passes[name]) > 2000, f"{name}: {len(passes[name])} passes"
+        wanted, there = {f"{v}.png" for v in FRAMES}, {k for k, v in pictures.items() if v}
+        assert there == wanted, f"{name}: missing {sorted(wanted - there)}, not asked for {sorted(there - wanted)}"
+        assert set(files) == {KEPT} and files[KEPT], f"{name}: the files {sorted(files)}, not [{KEPT!r}]"
+    first = next((x[0] for x, y in zip(passes["before"], passes["now"]) if x != y), None)
+    assert first is None and len(passes["before"]) == len(passes["now"]), f"first differing pass {first}"
+    different = [k for k in sorted(before[1]) if before[1][k] != now[1][k]]
+    assert not different, f"pictures that differ: {different}"
+    assert before[2] == now[2], "the settings file differs"
+    assert before[3] == now[3], (before[3][-500:], now[3][-500:])
+
+
+@pytest.mark.skipif("MML_GFXROWS_BASE" not in os.environ, reason="MML_GFXROWS_BASE=PROGRAM of the integration branch")
 def test_the_default_game_is_the_one_before():
-    """A player who chose nothing: memory at every pass, the pictures and the settings file, against the program of the start revision."""
-    got = {}
-    for name, program in (("before", os.environ["MML_GFXROWS_BASE"]), ("now", BUILD / "pc_game")):
-        home = BUILD / "gfxrows-default" / name       # --dump-frame writes under build/ only
-        shutil.rmtree(home, ignore_errors=True)
-        settings(home, "game.play_timer=on")
-        dumps = [word for v in range(300, 4200, 150) for word in ("--dump-frame", str(v), str(home / f"{v}.png"))]
-        presses = [w for at, b in ((400, "START"), (700, "START"), *((900 + 60 * i, "CROSS") for i in range(50))) for w in ("--press", f"cd:9+{at}", b)]
-        p = subprocess.run([str(program), "--play", "--headless", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--trace-passes", "--frames", "2600", *presses,
-                            *dumps], env={**OFFSCREEN, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")},
-                           capture_output=True, text=True, timeout=3000)
-        assert p.returncode == 0, p.stderr[-1500:]
-        got[name] = (PASS.findall(p.stdout), {f.name: f.read_bytes() for f in sorted(home.glob("*.png"))},
-                     {str(f.relative_to(home)): f.read_bytes() for f in home.rglob("*") if f.is_file() and f.suffix != ".png"}, p.stderr)
-    before, now = got["before"], got["now"]
-    first = next((x[0] for x, y in zip(before[0], now[0]) if x != y), None)
-    assert first is None and len(before[0]) == len(now[0]) > 2000, first
-    assert len(before[1]) > 10 and before[1:] == now[1:]
-    print(f"{len(now[0])} passes, {len(now[1])} pictures, files {sorted(now[2])}")
+    """A player who chose nothing: memory at every pass, the pictures and the settings file, against the program of the integration branch; and the same
+    two runs with one thing taken from the one, from the other and from both, which must be refused each time."""
+    before, now = default_game("before", os.environ["MML_GFXROWS_BASE"]), default_game("now", BUILD / "pc_game")
+    the_same_game(before, now)
+    print(f"{now[0].count('pc_game: pass ')} passes, {len(now[1])} pictures, files {sorted(now[2])}")
+    refuses_what_is_missing(before, now)
+
+
+def without(run, what):
+    out, pictures, files, said = run
+    if what == "picture":
+        return out, {k: v for k, v in pictures.items() if k != "1500.png"}, files, said
+    if what == "empty picture":
+        return out, {**pictures, "1500.png": b""}, files, said
+    if what == "settings file":
+        return out, pictures, {}, said
+    return re.sub(r"^pc_game: pass 1500 .*\n", "", out, flags=re.M), pictures, files, said
+
+
+def refuses_what_is_missing(before, now):
+    for what in ("picture", "empty picture", "settings file", "pass"):
+        for where, one, two in (("before", without(before, what), now), ("now", before, without(now, what)), ("both", without(before, what), without(now, what))):
+            with pytest.raises(AssertionError) as refused:
+                the_same_game(one, two)
+            text = str(refused.value).splitlines()[0]
+            print(f"planted fault: {what} missing in {where}: {text}")
+            assert text.startswith(("now: " if where == "now" else "before: ")) and any(w in text for w in ("missing ['1500.png']", "the files []", "not whole")), text
 
 
 def test_the_keys_of_scheme_2_are_the_programs():

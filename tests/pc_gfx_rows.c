@@ -6,9 +6,11 @@
 #include "../src/pc/features/fsr1/fsr1.h"
 #include "../src/pc/features/fix_flicker/fix_flicker.h"
 #include "../src/pc/features/options/option_table.h"
+#include "../src/pc/features/steady_models.h"
 #include "../src/pc/features/precise/lookup.h"
 #include "../src/pc/gpu/gpu_select.h"
 #include "../src/pc/gpu/vk/vk_backend.h"
+#include "../src/pc/gte/gte_state.h"
 #include "runtime.h"
 
 #include <signal.h>
@@ -38,11 +40,25 @@ void gpu_soft_set_offset_wrap(int on) { wrap = on; }
 
 const u16 *gpu_select_vram(void) { return NULL; }
 
+static int lookup;
+
 /* the developers' switches --frame-list and --precise (renderer_opt.c); none of these tests gives them */
 void gpu_select_framelist(int on, u32 every) { (void)on, (void)every; }
-int pc_precise_lookup_enable(int on) { return on ? -1 : 0; }
+int pc_precise_lookup_enable(int on) { lookup = on; return 0; }
+int pc_precise_lookup_on(void) { return lookup; }
 void pc_precise_trace(u32 every) { (void)every; }
 void pc_precise_lookup_report(FILE *out) { (void)out; }
+
+/* what "Steady models" does with polygons: none is drawn here */
+int pc_precise_enabled;
+void pc_precise_clear(void) {}
+const PcVertex *pc_precise_vertex(u32 id) { (void)id; return NULL; }
+const PcPreciseStats *pc_precise_lookup_stats(void) { static const PcPreciseStats none; return &none; }
+uint32_t pc_gte_divide(uint32_t h, uint32_t sz3, int *overflow) { (void)h, (void)sz3; *overflow = 1; return 0; }
+void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) { (void)fn, (void)user; }
+void gpu_select_on_history_reset(GpuHistoryReset forget) { (void)forget; }
+void gpu_select_reset_history(void) {}
+void vkback_exact_counts(u32 out[3]) { memset(out, 0, 3 * sizeof(*out)); }
 
 void gpu_select_on_mode(GpuModeChanged changed) {
     mode_changed = changed;
@@ -82,7 +98,7 @@ static PcOptionId row(const char *key) {
     return (PcOptionId)id;
 }
 
-static u32 vblank;
+static u32 vblank, passes;
 
 int main(int argc, char **argv) {
     char text[256];
@@ -104,6 +120,7 @@ int main(int argc, char **argv) {
 
             pc_fsr1_install();
             pc_fix_flicker_install();
+            pc_steady_models_install();
             pc_renderer_opt_start(strcmp(file, "-") == 0 ? NULL : file);
             pc_option_start();
             pc_render_scale_start();
@@ -111,6 +128,7 @@ int main(int argc, char **argv) {
             for (int p = atoi(argv[++i]); p > 0; p--) {
                 pc_renderer_opt_pass();
                 pc_render_scale_frame(++vblank);
+                pc_steady_models_pass(++passes, 0);
             }
         } else if (strcmp(step, "window") == 0) {                        /* W H of the picture in the window, then a frame edge */
             u32 w = (u32)atoi(argv[++i]);
@@ -128,6 +146,8 @@ int main(int argc, char **argv) {
             printf("scale %d %d\n", pc_render_scale_now(), pc_render_scale_option());
         } else if (strcmp(step, "shrink") == 0) {                        /* "Smooth edges" in force: 2, else 1 */
             printf("shrink %u\n", (unsigned)gpu_select_shrink());
+        } else if (strcmp(step, "steady") == 0) {                        /* "Steady models" at work in the last pass, its row in force / stored */
+            printf("steady %d %d/%d\n", pc_steady_models_active(), pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS));
         } else if (strcmp(step, "asks") == 0) {                          /* pictures asked of the device so far */
             printf("asks %u\n", (unsigned)asks);
         } else if (strcmp(step, "get") == 0) {                           /* value in force / stored, the row's reason, its help */

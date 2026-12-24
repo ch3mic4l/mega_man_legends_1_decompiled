@@ -1,4 +1,4 @@
-"""The rows Renderer and Resolution of the Graphics page (docs/design-2.0/scale-play.md, "The option"): the real option table and the two
+"""The rows Renderer, Resolution, Smooth edges and Steady models of the Graphics page (docs/design-2.0/scale-play.md, "The option"): the real option table and the
 features over a made-up graphics device (tests/pc_gfx_rows.c). No Vulkan, no disc. The running game: tests/test_gfx_rows_live.py."""
 import os
 import random
@@ -10,12 +10,15 @@ import pytest
 
 from test_option_table import ROOT, names
 
-R, S, E = "graphics.renderer", "graphics.resolution", "graphics.smooth_edges"
+R, S, E, M = "graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.steady_models"
 NEEDS, NOT_BUILT = "Needs the High resolution renderer", "Not included in this build"
 NO_DEVICE = "This system has no supported graphics device"
 RESTART = "Takes effect when the game is started again."
 CRASHED = "It stopped the game at its last start. Choose it again to retry."
 STOPPED = "The graphics device stopped. Original is used until a restart."
+ABOVE, LIMIT = "Needs a resolution above the original", "Only up to 4 times the original resolution"
+SMALL, NO_ROOM = "This window can only show the original size.", "Not enough graphics memory for this at the present resolution."
+LARGER, STILL = "Draws the scene larger and shrinks it. Up to 4 times the size.", "3D shapes stop wobbling when the camera turns."
 HIGH = ("set", f"{R}=high")
 SCALES = {"original": 1, "2x": 2, "3x": 3, "4x": 4, "6x": 6, "8x": 8}
 
@@ -25,7 +28,7 @@ def program(tmp_path_factory):
     out = tmp_path_factory.mktemp("gfxrows") / "rows"
     p = subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-Iinclude",
                         "-Isrc/pc/runtime", "-Isrc/pc/gpu", "tests/pc_gfx_rows.c", "src/pc/features/renderer_opt.c", "src/pc/features/render_scale.c",
-                        "src/pc/features/smooth_edges.c",
+                        "src/pc/features/smooth_edges.c", "src/pc/features/steady_models.c",
                         "src/pc/features/fsr1/fsr1.c", "src/pc/features/fix_flicker/fix_flicker.c", "src/pc/features/options/option_table.c", "-lm",
                         "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
@@ -99,9 +102,8 @@ def test_too_little_memory_says_so(run):
 def test_the_scale_that_fits_chosen_after_one_that_did_not(run):
     """It is in force already, so nothing changes but what was asked for: the row stops talking of memory, and Smooth edges goes by the new choice."""
     short = (*HIGH, "set", f"{S}=8x", "set", f"{E}=on", "start", "-", "pass", 2, "get", S, "get", E, "shrink", "set", f"{S}=4x", "pass", 2, "scale", "get", S, "get", E, "shrink")
-    limit, offer = "Only up to 4 times the original resolution", "Draws the scene larger and shrinks it. Up to 4 times the size."
-    assert run(*short, ROOM="4")[1:] == [f"{S} 5/5 - | Not enough graphics memory for 8x. Now 4x.", f"{E} 0/1 - | {limit}", "shrink 1",
-                                         "scale 4 4", f"{S} 3/3 - | ", f"{E} 1/1 - | {offer}", "shrink 1"]
+    assert run(*short, ROOM="4")[1:] == [f"{S} 5/5 - | Not enough graphics memory for 8x. Now 4x.", f"{E} 0/1 - | {LIMIT}", "shrink 1",
+                                         "scale 4 4", f"{S} 3/3 - | ", f"{E} 1/1 - | {NO_ROOM}", "shrink 1"]
 
 
 def test_smooth_edges_goes_with_the_scale_and_the_renderer(run):
@@ -130,6 +132,29 @@ def test_the_smooth_edges_switch_says_when_it_does_nothing(run):
 def test_a_window_without_the_devices_picture_says_so(run):
     assert run(*HIGH, "set", f"{S}=4x", "start", "-", "shown", 0, "get", S, "shown", 4, "get", S)[1:] == [
         f"{S} 3/3 - | This window can only show the original size.", f"{S} 3/3 - | "]
+    # the rows of the larger picture say it too, also where only Smooth edges makes it larger; not where the window loses nothing by it
+    rows = ("pass", 1, "get", S, "get", E, "get", M)
+    assert run(*HIGH, "set", f"{E}=on", "set", f"{M}=on", "start", "-", "shown", 0, *rows, "shown", 1, *rows, "set", f"{E}=off", "set", f"{M}=off", "pass", 1, "shown", 0,
+               *rows)[1:] == [f"{S} 0/0 - | ", f"{E} 1/1 - | {SMALL}", f"{M} 1/1 - | {SMALL}", f"{S} 0/0 - | ", f"{E} 1/1 - | {LARGER}", f"{M} 1/1 - | {STILL}",
+                              f"{S} 0/0 - | ", f"{E} 0/0 - | {LARGER}", f"{M} 0/0 - | {STILL}"]
+
+
+def test_smooth_edges_without_the_memory_says_so(run):
+    show = ("pass", 1, "shrink", "get", E)
+    assert run(*HIGH, "set", f"{S}=2x", "set", f"{E}=on", "start", "-", *show, "set", f"{S}=original", *show, "set", f"{S}=2x", "set", f"{E}=off", *show, ROOM="3")[1:] == [
+        "shrink 1", f"{E} 1/1 - | {NO_ROOM}", "shrink 2", f"{E} 1/1 - | {LARGER}", "shrink 1", f"{E} 0/0 - | {LARGER}"]
+
+
+def test_steady_models_beside_the_other_rows(run):
+    """At work exactly where the renderer draws larger than the original: by Resolution, or by Smooth edges alone. The choice is kept where it cannot work."""
+    show = ("pass", 1, "steady", "get", M)
+    on, off = ["steady 1 1/1", f"{M} 1/1 - | {STILL}"], ["steady 0 0/1", f"{M} 0/1 - | {ABOVE}"]
+    assert run(*HIGH, "set", f"{M}=on", "start", "-", *show, "set", f"{S}=2x", *show, "set", f"{S}=original", *show, "set", f"{E}=on", *show, "set", f"{E}=off", *show,
+               "set", f"{S}=8x", *show, "set", f"{M}=off", *show, "set", f"{M}=on", "lose", *show)[1:] == [
+        *off, *on, *off, *on, *off, *on, "steady 0 0/0", f"{M} 0/0 - | {STILL}", "steady 0 0/1", f"{M} 0/1 {NEEDS} | {NEEDS}"]
+    assert run("set", f"{M}=on", "set", f"{S}=8x", "start", "-", *show) == ["steady 0 0/1", f"{M} 0/1 {NEEDS} | {NEEDS}"]
+    # no memory for more than the original size, whatever is asked
+    assert run(*HIGH, "set", f"{M}=on", "set", f"{S}=8x", "set", f"{E}=on", "start", "-", *show, ROOM="1")[1:] == off
 
 
 def test_the_command_line_wins_and_the_row_stays_the_players(run):
@@ -216,11 +241,11 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
     for seed in range(60):
         rng, steps, want = random.Random(seed), [], []
         chosen, row, area, runs = rng.choice(["original", "high"]), rng.choice([*SCALES, "display"]), (640, 480), None
-        smooth = rng.random() < .5
-        steps += ["set", f"{R}={chosen}", "set", f"{S}={row}", "set", f"{E}={'on' if smooth else 'off'}", "start", "-"]
+        smooth, steady = rng.random() < .5, rng.random() < .5
+        steps += ["set", f"{R}={chosen}", "set", f"{S}={row}", "set", f"{E}={'on' if smooth else 'off'}", "set", f"{M}={'on' if steady else 'off'}", "start", "-"]
         runs = chosen == "high"
         for _ in range(40):
-            kind = rng.choice(["renderer", "row", "row", "window", "window", "lose"] if rng.random() < .1 else ["renderer", "row", "window", "smooth"])
+            kind = rng.choice(["renderer", "row", "row", "window", "window", "lose"] if rng.random() < .1 else ["renderer", "row", "window", "smooth", "steady"])
             if kind == "renderer":
                 steps += ["set", f"{R}={rng.choice(['original', 'high'])}"]
             elif kind == "row":
@@ -229,6 +254,9 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
             elif kind == "smooth":
                 smooth = not smooth
                 steps += ["set", f"{E}={'on' if smooth else 'off'}"]
+            elif kind == "steady":
+                steady = not steady
+                steps += ["set", f"{M}={'on' if steady else 'off'}"]
             elif kind == "window":
                 area = (rng.randint(1, 3200), rng.randint(1, 2400))
                 steps += ["window", *area]
@@ -236,11 +264,15 @@ def test_random_orders_keep_the_rows_with_the_renderer(run):
                 lost += runs
                 runs = False
                 steps += ["lose"]
-            steps += ["window", *area, "pass", 1, "scale", "shrink", "get", S]
+            steps += ["window", *area, "pass", 1, "scale", "shrink", "get", S, "steady", "get", M]
             scale = SCALES.get(row) or fitting(*area)
-            want.append((scale if runs else 1, 2 if runs and smooth and scale <= 4 else 1, NEEDS if not runs else "-"))
+            larger = 2 if runs and smooth and scale <= 4 else 1
+            works = runs and scale * larger > 1
+            want.append((scale if runs else 1, larger, NEEDS if not runs else "-", f"steady {int(steady and works)} {int(steady and works)}/{int(steady)}",
+                         NEEDS if not runs else ABOVE if steady and not works else STILL))
         got = [line for line in run(*steps) if line != "driver asked"]
-        seen = [(int(a.split()[1]), int(b.split()[1]), re.match(r"\S+ \S+ (.*?) \|", c)[1]) for a, b, c in zip(got[::3], got[1::3], got[2::3], strict=True)]
+        seen = [(int(a.split()[1]), int(b.split()[1]), re.match(r"\S+ \S+ (.*?) \|", c)[1], d, e.split("| ")[1])
+                for a, b, c, d, e in zip(*(got[i::5] for i in range(5)), strict=True)]
         assert seen == want, seed
     assert lost >= 5, "too few runs lose a device that was running"
 
@@ -277,7 +309,7 @@ def test_no_chain_of_starts_locks_the_player_out(run, tmp_path):
 
 def test_what_the_rows_say_fits_and_names_no_one():
     source = "".join((ROOT / f"src/pc/features/{name}.c").read_text() for name in ("renderer_opt", "render_scale"))
-    texts = [CRASHED, STOPPED, NO_DEVICE, "This window can only show the original size.",
+    texts = [CRASHED, STOPPED, NO_DEVICE, SMALL, NO_ROOM,
              "This run was started with a fixed scale: %dx.", "Not enough graphics memory for %dx. Now %dx.", "Follows the window. Now %dx."]
     for text in texts:
         assert f'"{text}"' in source and len(text) <= 82 and not re.search(r"vulkan|sony|playstation|microsoft|xbox|nintendo|mml2", text, re.I), text
