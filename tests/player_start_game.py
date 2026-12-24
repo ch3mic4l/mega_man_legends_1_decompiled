@@ -75,6 +75,18 @@ def car(folder):
     return CARDS / "start-car.mcd"
 
 
+def door(folder):
+    """Before the last stage change on foot of the way to the city gate."""
+    log = folder / "door-way.jev"
+    dev("--press-file", "config/pc_play_citygate.press", "--no-card1", "--frames", 26700, "--jev-log", log, "--jev-step", 1)
+    rows, last = list(states(log)), None
+    for a, b in zip(rows, rows[1:]):
+        if a["gmode"] == 3 and b["gmode"] != 3 and b["gmode"] != 4:
+            print("play ends at pass", a["pass"], "stage", a["stage"], "area", a["area"], "to state", b["gmode"], "msg", a["msg"], flush=True)
+            last = a["pass"] if a["msg"] == 0 and a["pass"] > 5000 else last
+    return before(folder, "door", "config/pc_play_citygate.press", 26700, lambda s: s["pass"] == last, back=20)
+
+
 def boss(folder):
     if not (CARDS / "arena.mcd").exists():
         dev("--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", 8100, "--save-at", "pass:8000", 0, "--save-card",
@@ -90,8 +102,9 @@ CONTINUE = "title~Return .30 {D} .10 {OK} .300 {OK} .200 {OK} .200 {OK} ?main3 "
 FIRST = "title~Return .30 Return ?game scene~{OK} .60 "       # New Game, in its first scene
 SKIP = "Return .30 {OK}:120 .10 ?free "
 SAVE = "[[ menu~Return .60 =start !start {D} {D} {D} {D} {D} {OK} ?main6 .400 =card !card {OK} .400 {OK} .400 =slot !slot {OK} .400 {OK} .600 =saved !saved " \
-       "{D} .60 {D} .60 {OK} .300 Return .60 ?play =back !back ]] "
+       "{D} .60 {D} .60 {OK} ?play .30 =back !back ]] "
 COPIED = "[keyboard]\ntriangle=W\nr1=E\n[mouse]\ncross=left\n"      # a 1.0 player's own: two keys and a mouse button that 2.0 uses for something else
+READ = "text~{U} =text !text @8~{SQU}:800 .30 =ask !ask {R} .20 {OK} .60 =end !end ?play "     # the first text, mashed up to its question; No
 PLACES = {      # name -> (card, on's way through the opening scene or None, script)
     "gate": (gate, CONTINUE + "?play .30 =in !in {CIR} ?text .20 =talk !talk %play~{SQU} .20 =end !end {CIR} ?text %play~{OK} .20 =end2 {CIR} ?text %play~{TRI} .20 =end3 "
                    "{CIR} ?text %play~{CIR} .20 =end4 *down *up menu~Return .30 =start !start play~Return .20 =out"),
@@ -100,16 +113,24 @@ PLACES = {      # name -> (card, on's way through the opening scene or None, scr
     "boss": (boss, CONTINUE + ".60 =in !in .200 =scene !scene Return .30 =prompt !prompt {OK}:120 .60 =fight !fight +Return .8 - .60 =start !start "
                    "{D} {D} {D} {D} {D} {OK} .60 =save !save Return .60 =out !out"),
     "ruin": (None, FIRST + "@8~{OK}:200 =mashed !mashed +{OK} .10 +{OK}+Return .10 =held !held .60 =held2 !held2 - .20 =let !let {OK}:120 .60 =skipped !skipped ?free "
-                   "text~{U} =text !text @8~{SQU}:800 .30 =ask !ask {R} .20 {OK} .60 =end !end ?play +{U} .15 =w0 +{U}+{SQU} .20 =w1 - .30 {OK}:2 =jump !jump .60 "
+                   + READ + "+{U} .15 =w0 +{U}+{SQU} .20 =w1 - .30 {OK}:2 =jump !jump .60 "
                    "+{L} .3 +{L}+{CIR} .12 =quick !quick - .40 +{L2}+{R2} .20 =lock !lock - .40 {TRI} .10 =special .60 " + SAVE),
-    "over": (None, FIRST + SKIP + "text~{U} @8~{OK}:800 play~{OK},{U} +{U} .200 - %main9~{U} .200 =over !over title~Return .30 =title !title [[ {D} .10 {OK} .300 =list !list {OK} .200 {OK} .200 {OK} ?main3 ?play .60 =cont !cont "
+    "over": (None, FIRST + SKIP + READ + SAVE + "+{U} .60 - main9~{U},{D} .200 =over !over title~Return .30 =title !title [[ {D} .10 {OK} .300 =list !list {OK} .200 {OK} .200 {OK} ?main3 ?play .60 =cont !cont "
                    "menu~Return .60 =start2 !start2 ]]"),
     "pages": (gate, CONTINUE + "?play .30 menu~Return .60 =top !top {OK} .60 =items !items {TRI} .60 {D} {OK} .60 =special !special {TRI} .60 {D} {D} {OK} .60 =parts !parts "
                     "{TRI} .60 {D} {D} {D} {OK} .60 =weapons !weapons {TRI} .60 {D} {D} {D} {D} {OK} ?options .30 =general !general 2 .30 =controls !controls {TRI} ?menu .30 "
                     "play~Return .30 =play !play *blur .30 =blur *focus .30 =focus"),
     "copied": (gate, CONTINUE + "?play .30 +W .3 =W - .20 +E .3 =E - .20 +4 .3 =4 - .20 *down .3 =left *up .30 menu~Return .60 {D} {D} {D} {D} {OK} ?options .30 2 .30 =controls !controls"),
+    "door": (door, CONTINUE + "?play .30 =in !in main1~{U},{CIR} =gone ?play .30 =there !there menu~Return .60 =start !start play~Return .30 =play !play"),
     "demo": (None, ".300 =d0 !d0 .600 =d1 !d1 .2000 =d2 !d2 .1000 =d3 !d3 .600 =d4 !d4 .1000 =d5 !d5 .1000 =d6 !d6 title~Return .30 =menu !menu .60 *blur .30 =blur *focus .30 =focus"),
+    # scheme 2.0's own devices: only for the new player
+    "mouse": (None, FIRST + "*look:50,0 .3 " + SKIP + READ + "=m0 *look:200,0 .6 =m1 *look:0,60 .6 =m2 *down .4 =fire .30 *up .30 +W .15 =w0 *down .20 =w1 *up - .30 "
+                    "menu~Return .60 =start !start *look:100,0 .5 =look play~Return .30 =end"),
+    "pad": (None, "*pad .30 title~Return .30 =menu !menu Return ?game scene~Z .60 Return .30 =prompt !prompt Z:120 .10 ?free text~Up =text @8~A:800 .30 =ask !ask Right .20 Z .60 "
+                  "?play =p0 *stick:20000,0 .8 =p1 *stick:0,-20000 .8 =p2 *stick:0,0 .10 A .20 =fire +Up .15 =w0 +Up+A .20 =w1 - .20 menu~Return .60 =start !start "
+                  "Down Down Down Down Z ?options .30 =opts !opts 2 .30 =controls !controls S ?menu .20 play~Return .30 =end *unplug .30 =gone +W .20 =k1 - .10 *look:50,0 .5 =k2"),
 }
+ONLY_NEW = ("copied", "mouse", "pad")
 
 
 def one(job):
@@ -134,8 +155,10 @@ def main(folder, *names):
     program = live.build(folder)
     names = names or list(PLACES)
     with ThreadPoolExecutor(3) as pool:
-        cards = dict(zip(names, pool.map(lambda n: PLACES[n][0](folder) if PLACES[n][0] else None, names)))
-        for name, mode, run in pool.map(one, [(folder, program, n, mode, cards[n]) for n in names for mode in KEYS if (n, mode) != ("copied", "off")]):
+        makers = list({PLACES[n][0] for n in names} - {None})        # one card for all the places it is for
+        made = dict(zip(makers, pool.map(lambda make: make(folder), makers)))
+        cards = {n: made.get(PLACES[n][0]) for n in names}
+        for name, mode, run in pool.map(one, [(folder, program, n, mode, cards[n]) for n in names for mode in KEYS if mode == "on" or n not in ONLY_NEW]):
             print(f"== {name} {mode}: exit {run.code}")
             (folder / f"{name}-{mode}.txt").write_text(run.text + run.errors)
             print("\n".join(line for line in run.text.splitlines() if re.match(r"mark|state|stuck|pc_game: fast", line)))

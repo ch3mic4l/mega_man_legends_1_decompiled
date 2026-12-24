@@ -354,7 +354,7 @@ void __wrap_pc_hook_frame(void) {
         }
         memset(&e, 0, sizeof(e));
         e.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
-        if (count == 0 || !SDL_PushEvent(&e)) exit(9);
+        if (count == 0 || (!SDL_PushEvent(&e) && SDL_WasInit(SDL_INIT_VIDEO) != 0)) exit(9);     /* a run without a window has no events */
     }
     __real_pc_hook_frame();
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */

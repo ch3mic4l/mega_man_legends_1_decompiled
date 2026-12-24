@@ -152,6 +152,57 @@ def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
     assert saved(tmp_path) == {**new, "controls.scheme": "1.0"}
 
 
+def test_every_way_to_start_has_its_defaults(game, tmp_path):
+    """The seven options as the running game reads them (the scheme, then the Game page), for each way in: a player's start has the new ones where nobody
+    chose, a run without --play has 1.0's, whatever the settings file says; 1.0 chosen stays, over restarts and out of a copied 1.0 file."""
+    disc = ["--chd", str(DISC), "--no-audio"]
+    no_flags = f"[game]\ndisc={DISC}\n[launcher]\nskip=1\n"
+    old = original.CONFIG
+    new, none = "1111111", "0000000"
+    ways = {        # name: (what it reads, arguments, config-2.0.ini, 1.0's config.ini)
+        "play": (new, ["--play", *disc], None, None),
+        "play_no_launcher": (new, ["--play", "--no-launcher", *disc], None, None),
+        "play_last": (new, [*disc, "--play"], None, None),
+        "play_headless": (new, ["--play", "--headless", *disc], None, None),
+        "play_fullscreen": (new, ["--play", "--fullscreen", *disc], None, None),
+        "no_arguments": (new, [], no_flags, None),
+        "no_launcher_alone": (new, ["--no-launcher"], no_flags, None),
+        "other_settings": (new, ["--play", *disc], "[audio]\nvolume=60\n[options]\n", None),
+        "empty_settings": (new, ["--play", *disc], "", None),
+        "copied_settings": (new, ["--play", *disc], None, "[audio]\nvolume=60\n[keyboard]\ncross=F\n"),
+        "scheme_by_flag": ("0" + new[1:], ["--play", *disc, "--option", "controls.scheme=1.0"], None, None),
+        "loading_by_flag": ("1101111", ["--play", *disc, "--option", "game.fast_loading=off"], None, None),
+        "scheme_chosen": ("0" + new[1:], ["--play", *disc], "[options]\ncontrols.scheme=1.0\n", None),
+        "scheme_copied": ("0" + new[1:], ["--play", *disc], None, "[options]\ncontrols.scheme=1.0\n"),
+        "all_chosen": (none, ["--play", *disc], old, None),
+        "all_chosen_no_arguments": (none, [], old + no_flags, None),
+        "developer": (none, disc, None, None),
+        "developer_window": (none, ["--window", *disc], None, None),
+        "developer_no_launcher": (none, ["--no-launcher", *disc], None, None),
+        "developer_frames": (none, ["--frames", "100", *disc], None, None),
+        "developer_beside_settings": (none, disc, "[options]\ncontrols.scheme=2.0\ngame.mash_text=on\n", None),
+        "developer_option": ("1000000", [*disc, "--option", "controls.scheme=2.0"], None, None)}
+
+    def read(name):
+        want, args, settings, legacy = ways[name]
+        folder = tmp_path / name / "config/mml-pc"
+        folder.mkdir(parents=True)
+        for file, text in (("config-2.0.ini", settings), ("config.ini", legacy)):
+            if text is not None:
+                (folder / file).write_text(text)
+        env = {**DUMMY, "HOME": str(tmp_path / name), "XDG_CONFIG_HOME": str(tmp_path / name / "config"), "XDG_DATA_HOME": str(tmp_path / name / "data"), "LIVE": ".20 =m"}
+        got = []
+        for _ in range(2):      # the second start finds what the first one left
+            p = subprocess.run([str(game), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+            m = re.search(r"^mark m .*options=(\d+)", p.stdout, re.M)
+            got.append(m[1][7] + m[1][1:7] if m and p.returncode == 0 else (p.stdout + p.stderr)[-400:])
+        return got
+
+    with ThreadPoolExecutor(min(4, len(os.sched_getaffinity(0)))) as pool:
+        got = dict(zip(ways, pool.map(read, ways)))
+    assert got == {name: [way[0]] * 2 for name, way in ways.items()}
+
+
 def test_button_pictures_with_a_gamepad(game, tmp_path):
     """Each value has its own pictures, the first ones are back after a round, and the rest of that texture page is never touched."""
     run = ok(play(game, tmp_path, "*pad title~Return .30 Down Down Z ?options .30 2 .20 =shapes Down Down Down Down Down Down Down Right .20 =ybax Right .20 =xaby Left Left .20 =back"))
