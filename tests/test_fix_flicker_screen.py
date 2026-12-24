@@ -12,6 +12,7 @@ import sys
 
 import pytest
 
+from test_option_table import ROWS
 from test_pc_overlay import BUILD, DISC, ROOT, build_game
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
@@ -20,7 +21,30 @@ import wrap_compare  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 KEY = "graphics.fix_flicker"
-ROW = ["UP"] * 3        # from the first row of the Graphics page: its rows go round
+TABLE = ROOT / "src/pc/features/options"
+MOST_ROWS = 12          # the presses below have room for a page of so many
+
+
+def page_rows(folder, table=TABLE):
+    """The keys of the page Fix flicker is on, in the order the screen shows them (options_menu.c, row_at): the option table itself says them."""
+    source, program = folder / "rows.c", folder / "rows"
+    source.write_text(f'''#include "{table}/option_table.c"
+int main(void) {{
+    int own = pc_option_find("{KEY}");
+    if (own < 0) return 1;
+    for (int i = 0; i < PC_OPT_COUNT; i++)
+        if (rows[i].page == rows[own].page) puts(rows[i].key);
+    return 0;
+}}
+''')
+    subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", source, "-o", program], check=True, timeout=60)
+    return subprocess.run([program], check=True, capture_output=True, text=True, timeout=30).stdout.split()
+
+
+def steps_up(keys):
+    """How often up from the page's first row, where the cursor starts, to Fix flicker: the rows go round."""
+    assert len(keys) <= MOST_ROWS, f"{len(keys)} rows: the presses have room for {MOST_ROWS}"
+    return -keys.index(KEY) % len(keys)
 
 
 def build(folder):
@@ -49,14 +73,27 @@ def play(game, folder, presses, frames, before="off", shadow="on", **more):
 
 
 BOSS = [(int(m[1]), m[2]) for m in re.finditer(r"^pass:(\d+) (.*)$", (ROOT / wrap_compare.LONG["kattelox"][0]).read_text(), re.M)]
-# START, its Options (twice up), the Graphics page, the row, and out again: passes after the first press. Cross turns a row on and off, right only on
-VISIT = [(0, "START"), (122, "UP,4"), (152, "UP,4"), (182, "CROSS"), (250, "R2,4"), (270, "R2,4"),
-         *[(290 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "CROSS"])], (420, "TRIANGLE"), (580, "START")]
+PRESS = 10      # passes from one press on the Options screen to the next
 
 
-# The title's Options screen, the same row, and New Game: passes after the title's load
-TITLE = [(400, "START"), (480, "DOWN,4"), (540, "DOWN,4"), (600, "CROSS"), (640, "R2,4"), (660, "R2,4"),
-         *[(680 + 20 * i, f"{b},4") for i, b in enumerate([*ROW, "CROSS"])], (800, "TRIANGLE"), (860, "UP,4"), (900, "UP,4"), (1000, "START")]
+def on_the_row(first, steps, crosses, leave):
+    """The Graphics page, the row, Cross on it (it turns a row on and off, right only on), and Triangle at pass `leave`, which does not move with `steps`."""
+    presses = [(first + PRESS * i, f"{b},4") for i, b in enumerate([*["R2"] * 2, *["UP"] * steps, *["CROSS"] * crosses])]
+    assert presses[-1][0] + PRESS <= leave, (presses[-1], leave)
+    return [*presses, (leave, "TRIANGLE")]
+
+
+def visit(steps, crosses=1):
+    """START, its Options (twice up), the row, and out again: passes after the first press."""
+    return [(0, "START"), (122, "UP,4"), (152, "UP,4"), (182, "CROSS"), *on_the_row(250, steps, crosses, 420), (580, "START")]
+
+
+def title_presses(steps, crosses=1):
+    """The title's Options screen, the same row, and New Game: passes after the title's load."""
+    return [f"cd:9+{p} {b}" for p, b in [(400, "START"), (480, "DOWN,4"), (540, "DOWN,4"), (600, "CROSS"), *on_the_row(640, steps, crosses, 800),
+                                         (860, "UP,4"), (900, "UP,4"), (1000, "START")]]
+
+
 VISIT_AT, SHIFT = 13500, 583     # the visit, in the fight with the first boss, and the passes the game stands still for it (the survey below prints both)
 FREE_AT = 1300      # START in the first room of a new game
 BOSS_END, DOOR_END = 14760 + SHIFT, 6500
@@ -65,13 +102,9 @@ SCENES = {"door": [(12, 952, 998), (12, 1452, 1538)], "boss": [(60, 35, 77), (60
 WORKERS = min(6, len(os.sched_getaffinity(0)))
 
 
-def title_presses(*more):
-    return [f"cd:9+{p} {b}" for p, b in sorted([*TITLE, *more])]
-
-
-def boss_presses(at, shift):
+def boss_presses(at, shift, steps):
     """The replay to the scene after the first boss with the visit at pass `at`: its later presses come `shift` passes later."""
-    return [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < at], *[(at + p, b) for p, b in VISIT], *[(p + shift, b) for p, b in BOSS if p >= at]]]
+    return [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < at], *[(at + p, b) for p, b in visit(steps)], *[(p + shift, b) for p, b in BOSS if p >= at]]]
 
 
 def lines(report, kind):
@@ -123,14 +156,45 @@ def program(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def runs(program, tmp_path_factory):
+def steps(tmp_path_factory):
+    return steps_up(page_rows(tmp_path_factory.mktemp("rows")))
+
+
+def test_the_way_to_the_row_follows_the_table(steps, tmp_path):
+    """The rows as test_option_table.py has them by hand; and a made-up row more: below Fix flicker one step more, above it none."""
+    page = [key for key, row in ROWS.items() if row[2] == ROWS[KEY][2]]
+    assert page_rows(tmp_path) == page and steps == len(page) - page.index(KEY)
+    header, source = (TABLE / "option_table.h").read_text(), (TABLE / "option_table.c").read_text()
+    for before, more in (("PC_OPT_SCALING", 1), ("PC_OPT_UPSCALER", 0)):
+        assert header.count(f"    {before},\n") == source.count(f"    [{before}] = ") == 1
+        (tmp_path / "option_table.h").write_text(header.replace(f"    {before},\n", f"    PC_OPT_MADE_UP,\n    {before},\n"))
+        made_up = '[PC_OPT_MADE_UP] = {.key = "graphics.made_up", .page = PC_OPTION_GRAPHICS, .label = "Made up", .help = "", TOGGLE, .built = 1},'
+        (tmp_path / "option_table.c").write_text(source.replace(f"    [{before}] = ", f"    {made_up}\n    [{before}] = "))
+        longer = page_rows(tmp_path, tmp_path)
+        assert len(longer) == len(page) + 1 and steps_up(longer) == steps + more
+
+
+def test_a_page_of_twelve_rows_has_room_and_a_longer_one_is_refused():
+    others = [f"graphics.row{n}" for n in range(MOST_ROWS)]
+    for at in range(MOST_ROWS):
+        way = steps_up([*others[:at], KEY, *others[at:MOST_ROWS - 1]])
+        for presses in (visit(way, 3), on_the_row(640, way, 3, 800)):
+            assert [p for p, _ in presses] == sorted({p for p, _ in presses}) and [b for _, b in presses].count("CROSS,4") == 3
+    with pytest.raises(AssertionError, match="13 rows"):
+        steps_up([*others, KEY])
+    with pytest.raises(AssertionError):
+        visit(MOST_ROWS + 1, 3)
+
+
+@pytest.fixture(scope="module")
+def runs(program, steps, tmp_path_factory):
     """Every run, side by side. `on` and `off`: the same presses, and only the settings file differs, so the one press on the row switches it on or off."""
     folder = tmp_path_factory.mktemp("flicker")
-    boss, title = boss_presses(VISIT_AT, SHIFT), title_presses()
-    free = [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < 720], *[(FREE_AT + p, b) for p, b in sorted([*VISIT, (370, "CROSS,4"), (390, "CROSS,4")])]]]
+    boss, title = boss_presses(VISIT_AT, SHIFT, steps), title_presses(steps)
+    free = [f"pass:{p} {b}" for p, b in [*[x for x in BOSS if x[0] < 720], *[(FREE_AT + p, b) for p, b in visit(steps, 3)]]]
     wanted = {("boss", "on"): (boss, BOSS_END, "off"), ("boss", "off"): (boss, BOSS_END, "on"),
               ("door", "on"): (title, DOOR_END, "off"), ("door", "off"): (title, DOOR_END, "on"),
-              ("title", "fresh"): (title_presses((760, "CROSS,4"), (780, "CROSS,4")), 4300, None), ("start", "fresh"): (free, FREE_AT + 680, None)}
+              ("title", "fresh"): (title_presses(steps, 3), 4300, None), ("start", "fresh"): (free, FREE_AT + 680, None)}
 
     def one(name):
         presses, frames, before = wanted[name]
@@ -259,17 +323,17 @@ def test_one_changed_byte_is_seen_in_random_play(random_runs):
 if __name__ == "__main__":      # FOLDER PASS...: does the replay still beat the first boss with the visit at this pass?
     folder = Path(sys.argv[1]).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    program = build(folder)
+    program, steps = build(folder), steps_up(page_rows(folder))
 
     def survey(at):
-        alone = play(program, folder / f"visit{at}", boss_presses(at, 90000), at + 700, shadow="none")
+        alone = play(program, folder / f"visit{at}", boss_presses(at, 90000, steps), at + 700, shadow="none")
         states = [(int(a["pass"]), a["main"], a["free"]) for a in lines(alone, "AT") if int(a["pass"]) >= at]
         shut = next((p for p, main, _ in states if main == "4"), None)
         back = next((p for p, main, free in states if shut and p > shut and main == "3" and free == "1"), None)
         if back is None:
             return f"== {at}: the visit does not end: {states}"
         shift = back - shut
-        report = play(program, folder / f"boss{at}", boss_presses(at, shift), 14700 + shift, shadow="none")
+        report = play(program, folder / f"boss{at}", boss_presses(at, shift, steps), 14700 + shift, shadow="none")
         rest = [line for line in report.read_text().splitlines() if re.match("AT|LOAD|SUM|END", line) and int((re.search(r"pass=(\d+)", line) or [0, at])[1]) >= at]
         return "\n".join([f"== {at}: shut {shut}, back {back}", *rest])
 
