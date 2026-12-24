@@ -59,7 +59,7 @@ def publish_pin(source, target, sha, *, locked=False):
         raise ValueError(f'invalid submodule pin: {sha!r}')
     tag = 'refs/tags/pin-' + sha
     mirror = ['git', '--git-dir', str(target)]
-    walk = [*mirror, 'rev-list', '--objects', '--quiet', sha, '--']
+    walk = [*mirror, 'rev-list', '--objects', '--quiet', sha + '^{commit}', '--']
     # A concurrent init creates the directory before HEAD.
     if not locked and not (target / 'HEAD').exists():
         return False
@@ -74,11 +74,12 @@ def publish_pin(source, target, sha, *, locked=False):
                               text=True, capture_output=True, check=True)
         if kind.stderr or kind.stdout not in ('commit\n', f'{sha} missing\n'):
             raise ValueError(f'{target}: unexpected pin object: {kind.stderr or kind.stdout!r}')
-        # An advertised commit can lack descendants. Repair without negotiating or writing refs.
-        if present or kind.stdout == 'commit\n':
-            subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', '--update-shallow',
-                            str(source), sha], check=True)
-        else:
+        # A push may omit objects reachable through a damaged advertised ancestor.
+        # Transfer without negotiation and prove connectivity before exposing a permanent tag.
+        subprocess.run([*mirror, 'fetch', '--refetch', '--no-tags', '--no-write-fetch-head', '--update-shallow',
+                        str(source), sha], check=True)
+        subprocess.run(walk, check=True)
+        if not present and kind.stdout == f'{sha} missing\n':
             subprocess.run([*mirror, 'config', 'receive.shallowUpdate', 'true'], check=True)
             subprocess.run(['git', '-C', str(source), 'push', '--no-follow-tags', str(target), f'{sha}:{tag}'], check=True)
             present = True

@@ -113,6 +113,40 @@ def test_pin_race(pin, monkeypatch, warm):
     assert git(target, "show", f"refs/tags/pin-{sha}:value") == "new"
 
 
+@pytest.mark.parametrize("incomplete", [False, True])
+def test_pin_damaged_ancestor(pin, monkeypatch, incomplete):
+    source, target, sha = pin
+    git(source, "init", "--bare", "-q", target)
+    git(source, "push", "-q", target, "HEAD^:refs/mjs/legacy")
+    blob = git(source, "rev-parse", "HEAD^:value")
+    (target / "objects" / blob[:2] / blob[2:]).unlink()
+    if incomplete:
+        real = subprocess.run
+
+        def skip_transfer(cmd, **kwargs):
+            if "fetch" in cmd:
+                return subprocess.CompletedProcess(cmd, 0)
+            return real(cmd, **kwargs)
+
+        monkeypatch.setattr(subprocess, "run", skip_transfer)
+        with pytest.raises(subprocess.CalledProcessError):
+            runner.publish_all([pin], "refs/mjs/failed")
+        assert git(target, "tag") == ""
+    else:
+        runner.publish_all([pin], "refs/mjs/repaired")
+        assert git(target, "show", "refs/tags/pin-" + sha + "^:value") == "old"
+        assert git(target, "show", "refs/mjs/legacy:value") == "old"
+
+
+def test_pin_noncommit(pin):
+    source, target, _ = pin
+    git(source, "clone", "-q", "--bare", source, target)
+    blob = git(source, "rev-parse", "HEAD:value")
+    with pytest.raises(ValueError, match="unexpected pin object"):
+        runner.publish_all([(source, target, blob)], "refs/mjs/blob")
+    assert git(target, "tag") == ""
+
+
 def test_pin_shallow(pin, tmp_path):
     source, target, sha = pin
     shallow = tmp_path / "shallow"
