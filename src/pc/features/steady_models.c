@@ -7,6 +7,7 @@
 #include "render_scale.h"
 #include "renderer_opt.h"
 #include "../gpu/gpu_select.h"
+#include "../gpu/vk/depth.h"
 #include "../gte/gte_state.h"
 
 #include <math.h>
@@ -24,6 +25,7 @@
 static struct {
     int forced;             /* pc_steady_models_force: -1 the option decides */
     int count;              /* --steady-count */
+    int depth_only;
     int measure;            /* --steady-measure */
     int active;             /* the work is on */
     int mine;               /* this file switched the lookup on (it switches off only what it switched on) */
@@ -67,6 +69,7 @@ PcSteadyHow pc_steady_corner(const PcVertex *v, u32 word, GpuVkCorner *out) {
     out->x = (float)(x - HALF_PIXEL);
     out->y = (float)(y - HALF_PIXEL);
     out->depth = (float)depth;
+    out->whole = 0;
     return how;
 }
 
@@ -129,6 +132,10 @@ static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4]
         }
         fputc('\n', g.trace);
         g.win_bad |= ferror(g.trace) != 0;
+    }
+    if (g.depth_only && result == PC_STEADY_EXACT) {
+        for (i = 0; i < corners; ++i) out[i].whole = 1;
+        return 1;
     }
     return result == PC_STEADY_EXACT && !g.measure;
 }
@@ -229,7 +236,9 @@ void pc_steady_models_pass(u32 pass, int stage) {
 
     g.pass = pass;
     g.stage = stage;
-    switch_work(can && (g.measure || pc_steady_models_option() != 0));
+    int steady = can && pc_steady_models_option() != 0;
+    g.depth_only = gpu_select_mode() == GPU_SELECT_VULKAN && vk_depth_requested() && (!steady || g.measure);
+    switch_work(g.depth_only || steady || (can && g.measure));
     g.st.passes_on += g.active != 0;
     trace_pass(pass, stage);
 }

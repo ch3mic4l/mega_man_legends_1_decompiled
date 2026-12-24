@@ -83,6 +83,9 @@ void gpu_vk_sink(const u32 *words, u32 count, void *user);
  * place that is not a number or lies beyond +-2048. An exact polygon is never drawn by the sprite path (its pixels keep the
  * native grid). A place may lie up to a few pixels from the whole-pixel corner: the box that is brought up to date for blending
  * holds both. */
+/* R32_SFLOAT, drawing-scale VRAM coordinates. Returns zero when disabled or unavailable. */
+int gpu_vk_read_depth(u32 x, u32 y, u32 w, u32 h, float *out);
+
 void gpu_vk_exact(u32 corners, const GpuVkCorner *at);
 
 /* Reads the w x h rectangle at (x, y) of VRAM at PS1 resolution into out[w * h] as 16-bit words (bit 15 the mask bit):
