@@ -5,7 +5,7 @@ Options and on the START menu's. What the page shows is read from what the Optio
 own pad record (`seen`, `leak`, `late`), what was saved from the settings file at that moment (`*ini`). The expected keys, names and file
 lines are written down here; none is taken from the program. Needs `make pc` and the disc.
 
-PLANTED: twelve faults, each in a copy of one source file linked in place of the real one; the checks of the real page must then fail, each
+PLANTED: fourteen faults, each in a copy of one source file (one of them in two) linked in place of the real one; the checks of the real page must then fail, each
 at its own line, each by the check that is there for it."""
 import re
 import shlex
@@ -40,12 +40,17 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "OK's own key is no press": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "(void)ok;", "OK's own key, let go and pressed again, started no change"),
     "OK's own controller button is no press": (PADS, "return ((keyboard_mask() | gamepads_mask()) & PC_INPUT_OK_BIT) != 0;",
                                                "return (keyboard_mask() & PC_INPUT_OK_BIT) != 0;", "OK's own controller button, let go and pressed again, started no change"),
-    "a held OK is a press in every pass": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "if (ok) pressed |= PC_PAD_CROSS;", "held on Back, opened the page again"),
+    "a held OK is a press in every pass": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "if (ok) pressed |= PC_PAD_CROSS;", "OK did not answer No"),
     # a keyboard repeats a key that stays down: two places drop the repeats of one held since it was bound, and this line passes both
     "a held key's repeats are presses": (PADS, "if (pc_input_gate_event(event)) return;",
                                          "if (pc_input_gate_event(event) && !(event->type == SDL_EVENT_KEY_DOWN && event->key.repeat)) return;\n    switched = false;", None),
     "a controller button held since it was bound counts": (INPUT, "return capture.state == PC_CAPTURE_OFF && (dead == NULL || !(*dead >> source & 1));",
                                                            "return capture.state == PC_CAPTURE_OFF;", None),
+    # a controller's button that is a button of the game is kept from it twice: by the line above, and by the screen, which hides every
+    # button held as a page closes until it is let go. Either alone keeps Up's new button from walking; this fault takes both away
+    "a controller button held since it was bound counts, and the screen forgets the held buttons": (
+        INPUT, "return capture.state == PC_CAPTURE_OFF && (dead == NULL || !(*dead >> source & 1));", "return capture.state == PC_CAPTURE_OFF;", None,
+        (SCREEN, "s.hidden &= raw;", "s.hidden = 0;")),
     "the controller column has another layout's names": (SCREEN, "return layout == GLYPH_YBAX ? 1 : layout == GLYPH_XABY ? 2 : 0;",
                                                          "return layout == GLYPH_YBAX ? 2 : layout == GLYPH_XABY ? 1 : 0;", "the Controller column shows"),
 }
@@ -53,9 +58,11 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
 FOUND_BY = {
     "OK's own key is no press": [("ok key", "OK's own key, let go and pressed again, started no change")],
     "OK's own controller button is no press": [("ok pad", "OK's own controller button, let go and pressed again, started no change")],
-    "a held OK is a press in every pass": [("ok key", "held on Back, opened the page again")],
+    # a press of the script lasts several passes: the first answers the question, the next starts a change the player did not ask for
+    "a held OK is a press in every pass": [("ok key", "OK did not answer No")],
     "a held key's repeats are presses": [("ok key", "held since it was bound, started a change"), ("held through", "never let go since it was bound, walked")],
-    "a controller button held since it was bound counts": [("ok pad", "held since it was bound, started a change"), ("held through pad", "never let go since it was bound, walked")],
+    "a controller button held since it was bound counts": [("ok pad", "held since it was bound, started a change")],
+    "a controller button held since it was bound counts, and the screen forgets the held buttons": [("held through pad", "never let go since it was bound, walked")],
     "the controller column has another layout's names": [("column", "the Controller column shows")],
     "buttons reach the game": [("random", "reached the game")],
     "Start may lose its only key": [("rows", "Start lost its only key")],
@@ -71,16 +78,16 @@ def build(folder, fault=None):
     assert commands.returncode == 0, commands.stderr
     lines = commands.stdout.splitlines()
     extra = []
-    if fault is not None:
-        source, old, new, _ = FAULTS[fault]
+    parts = [] if fault is None else [FAULTS[fault][:3], *FAULTS[fault][4:]]       # a fault of two files: its second part follows the words
+    for n, (source, old, new) in enumerate(parts):
         text = (ROOT / source).read_text()
         assert text.count(old) == 1, f"{source} has the line {old!r} {text.count(old)} times: the fault cannot be planted"
         (folder / Path(source).name).write_text(text.replace(old, new))
         cc = shlex.split(next(line for line in lines if source in shlex.split(line)))
         cc[cc.index(source)] = str(folder / Path(source).name)
-        cc[cc.index("-o") + 1] = str(folder / "fault.o")
-        extra = [str(folder / "fault.o")]
-        cc[cc.index("-MF") + 1] = str(folder / "fault.d")
+        cc[cc.index("-o") + 1] = str(folder / f"fault{n}.o")
+        extra.append(str(folder / f"fault{n}.o"))
+        cc[cc.index("-MF") + 1] = str(folder / f"fault{n}.d")
         overlay.build([*cc, f"-I{Path(source).parent}"])
     front = "build/pc/obj/src/pc/game/frontend.o"
     probe, obj, game = folder / "probe.c", folder / "probe.o", folder / "probe"
@@ -413,7 +420,7 @@ def check_ok_pad(game, folder):
     return run
 
 
-def check_random(game, folder, seed, opening=TITLE, first=""):
+def check_random(game, folder, seed, opening=TITLE, first="", fewest=FEWEST):
     """TWIN: with the page up the game's pad record is that of no input on every pass, whatever is pressed (the cue sounds are the page's own).
     `first`: presses on the page before the random ones."""
     run = played(game, folder / f"home{seed}", f"random {seed}", opening + HELD_OPEN + first + f"*rand:{seed}:600 =r *ini:r")
@@ -421,7 +428,7 @@ def check_random(game, folder, seed, opening=TITLE, first=""):
     assert locked_out(run.ini("r")) == [], f"seed {seed}: the random presses left no key for {locked_out(run.ini('r'))}: {run.files['r']}"
     assert run.live.code == 0 and run.rand and run.rand[0][0] == seed, run.live.text[-600:]
     passes = run.rand[0][1]
-    assert passes >= FEWEST and int(run.at("r")["subn"]) >= passes, f"seed {seed}: the page was up for {passes} random passes only"
+    assert passes >= fewest and int(run.at("r")["subn"]) >= passes, f"seed {seed}: the page was up for {passes} random passes only"
     return passes
 
 
@@ -629,12 +636,13 @@ def test_random_input_with_the_page_up_reaches_no_game_in_start(game, tmp_path):
 OK_FIRST = up(3) + "Z .10 J .20 " + down(3)       # OK gets the key J, one of the random keys: it then acts on the page as Cross does
 
 
-@pytest.mark.parametrize("seed, first", [(11, ""), (23, ""), (47, ""), (61, OK_FIRST), (83, OK_FIRST), (97, OK_FIRST), (131, OK_FIRST)])
+@pytest.mark.parametrize("seed, first", [(11, ""), (23, ""), (47, ""), (61, OK_FIRST), (83, OK_FIRST), (97, OK_FIRST), (131, OK_FIRST), (151, OK_FIRST), (173, OK_FIRST)])
 def test_after_random_input_the_page_and_the_options_can_still_be_left_and_confirmed(game, tmp_path, seed, first):
     """The reviewer's question: can the player end up unable to leave the page or to confirm, with bindings the page itself allows? Random
-    presses on the page (OK's own key among them in four runs), then a new run with what they left in the settings file, played with the
-    file's own keys and mouse buttons and no gamepad."""
-    passes = check_random(game, tmp_path, seed, TITLE, first)
+    presses on the page (OK's own key among them in six runs), then a new run with what they left in the settings file, played with the
+    file's own keys and mouse buttons and no gamepad. A run whose presses left the page early counts here too (seed 61: 8 passes): what is
+    checked is the file it left; the passes are printed."""
+    passes = check_random(game, tmp_path, seed, TITLE, first, fewest=1)
     did = check_way_out(game, tmp_path / f"home{seed}", f"way out {seed}")
     print(f"WAY OUT seed {seed}{' with a key for OK' if first else ''}: {passes} random passes; then with the file's own inputs: {did}")
 
@@ -668,4 +676,4 @@ def test_a_planted_fault_is_found(tmp_path, fault):
 
 
 def test_every_fault_has_its_check():
-    assert FOUND_BY.keys() <= FAULTS.keys() and all(words or fault in FOUND_BY for fault, (_, _, _, words) in FAULTS.items())
+    assert FOUND_BY.keys() <= FAULTS.keys() and all(entry[3] or fault in FOUND_BY for fault, entry in FAULTS.items())

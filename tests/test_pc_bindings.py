@@ -533,12 +533,13 @@ def allowed_difference(two, tip):
 REPAIRED = "Start without a key in the settings file, repaired when read (not compared)"
 
 
-def compare(two, tip):
-    """(what no rule explains, how often each rule was needed)"""
+def compare(two, tip, versions=("2.0", "this version")):
+    """(what no rule explains, how often each rule was needed). `versions`: whose rules each side's refusals are read by; a list compared
+    with itself is read by its own on both sides."""
     assert len(two) == len(tip) > 0, f"{len(two)} and {len(tip)} edits"
     found, rules = [], collections.Counter()
     for a, b in zip(two, tip):
-        faults = refusal_faults(a, "2.0") + refusal_faults(b, "this version")      # first: no rule below excuses one
+        faults = refusal_faults(a, versions[0]) + refusal_faults(b, versions[1])      # first: no rule below excuses one
         about = f"edit {a.edit} scheme {a.scheme} {a.op} {a.row} column {a.column} {a.input}"
         if a.before != b.before:
             # the one table 2.0 could start from and this version cannot: Start without a key or mouse button of its own (repaired when read).
@@ -802,19 +803,21 @@ def test_a_refusal_is_called_for_by_its_edit_and_table_and_the_nearest_is_not():
 
 
 def test_the_comparison_leaves_nothing_out(two_0):
-    good = two_0[:2000]
-    assert compare(good, good) == ([], {})
+    good, both = two_0[:2000], ("2.0", "2.0")       # 2.0's edits on both sides: each refusal is read by 2.0's rules
+    assert compare(good, good, both) == ([], {})
+    # the same list read by this version's rules on one side is not clean: 2.0 did not count R2's half of the right click
+    assert any("this version refuses with the sentence 'Used by R2" in line for line in compare(good, good)[0])
     with pytest.raises(AssertionError, match="1999 edits"):
         compare(good, good[:-1])
     other = dict(good[7].before)
     other["OK", PAD] += "x"
     with pytest.raises(AssertionError, match="edit 7 does not start alike"):
-        compare(good, [*good[:7], good[7]._replace(before=other), *good[8:]])
+        compare(good, [*good[:7], good[7]._replace(before=other), *good[8:]], both)
     one = next(c for c in good if not c.refused)
     for change in ({"after": {**one.after, ("Start", PAD): "x"}}, {"said": "x"}):
-        assert "both allow, not alike" in compare([one], [one._replace(**change)])[0][0]
+        assert "both allow, not alike" in compare([one], [one._replace(**change)], both)[0][0]
     one = next(c for c in good if c.refused and c.row != "R2")
-    assert "2.0 refuses" in compare([one], [one._replace(refused=False)])[0][0]
+    assert "2.0 refuses" in compare([one], [one._replace(refused=False)], both)[0][0]
     with pytest.raises(AssertionError, match="no src/pc"):
         at_commit("0" * 40)
 
