@@ -2,7 +2,7 @@
  * what the game shows, not for pass numbers, so the same script works whatever the options do to the game's timing.
  *
  * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, or Mouse for its left button, and A+B are two
- * keys at once. LIVE_DROP names a key that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
+ * keys at once. LIVE_DROP names a key (or all: every key) that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
  * picture on every pass as checksums:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
@@ -162,7 +162,7 @@ static void key(SDL_Scancode code, bool pressed) {
     const char *lost = getenv("LIVE_DROP");
     SDL_Event e;
 
-    if (pressed && owner != PC_INPUT_PLAY && lost != NULL && code == named(lost)) return;
+    if (pressed && owner != PC_INPUT_PLAY && lost != NULL && (strcmp(lost, "all") == 0 || code == named(lost))) return;
     if (code == LEFT_BUTTON) {
         mouse(pressed ? "*down" : "*up");
         return;

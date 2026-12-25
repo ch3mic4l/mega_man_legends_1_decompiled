@@ -139,8 +139,10 @@ def runs(tmp_path_factory):
 
 
 @pytest.fixture(scope="module")
-def verdicts(runs):
-    jobs = [(menu, scheme) for menu in MENUS for scheme in SCHEMES]
+def verdicts(runs, request):
+    """Of the menus this run of pytest was asked for, side by side."""
+    asked = [item.callspec.params for item in request.session.items if "verdicts" in item.fixturenames]
+    jobs = [(p["menu"], p["scheme"]) for p in asked]
     with ThreadPoolExecutor(WORKERS) as pool:
         return dict(zip(jobs, pool.map(lambda job: judge(runs, *job), jobs)))
 
@@ -178,6 +180,28 @@ def test_in_play_the_arrow_keys_do_nothing_in_scheme_2(runs, seed):
     marks = [m for k, m in with_arrows.marks.items() if k[0] == "r"]
     assert len(marks) == 60 and {m["owner"] for m in marks} == {"0"} and len({(m["x"], m["z"]) for m in marks}) > 20      # all of it was play
     assert first_difference(passes(with_arrows), passes(without)) is None
+
+
+# the last press in a menu or text box, held on into what comes after it: how to get there, how long the way out takes at most
+EXITS = {
+    "new-game": (TITLE, 240),
+    "continue": (LOAD + "{C} .900 {C} .120 ", 900),
+    "close-start": (START + "{U} .20 ", 120),
+    "answer": (TALK + "@8~{C}:800 .60 {R} .20 ", 120),
+}
+
+
+@pytest.mark.parametrize("scheme", SCHEMES)
+@pytest.mark.parametrize("out", list(EXITS))
+def test_a_click_held_out_of_a_menu_does_nothing_more(runs, out, scheme):
+    """One definition: the click that leaves a menu, held on, gives the same game as the same click let go at once. The next one counts again."""
+    reach, wait = EXITS[out]
+    text = reach.format(**OWN[scheme]) + "=in *down .4 {} .%d =out {} .20 *down .3 =again *up .30" % wait
+    held, tap = (runs(f"exit-{out}-{scheme}-{n}", text.format(*ups), scheme) for n, ups in enumerate([(".0", "*up"), ("*up", ".0")]))
+    for run in (held, tap):
+        assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0", (run.marks["in"], run.marks["out"])
+        assert run.marks["out"]["pad"] == "0000" and run.marks["again"]["pad"] == ("8000" if scheme == "2.0" else "0000"), (run.marks["out"], run.marks["again"])
+    assert first_difference(passes(held), passes(tap)) is None
 
 
 if __name__ == "__main__":      # FOLDER [MENU...]: plays the menus and prints what each answers, with pictures; for a new row of the table
