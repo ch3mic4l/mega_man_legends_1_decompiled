@@ -167,6 +167,11 @@ options:
   graphics.resolution:
     kind: draws only
     why: how finely the High resolution renderer draws (src/pc/features/render_scale.c); the game's own picture memory keeps its size
+    pairs:
+      values: [4x, display]
+      why: the value is one number, the factor the renderer is asked for (render_scale.c, `apply`), and the two options that read it have one limit
+        each (Steady models does nothing below 2, Smooth edges is refused above 4); beside other options each is as 4x, the largest on the working
+        side of both, or as display, the one that follows the window's size (3 in the test's window)
   graphics.steady_models:
     kind: draws only
     why: with the High resolution renderer the corners of the models are drawn where the game computed them, not at the whole pixel
@@ -176,7 +181,7 @@ options:
     why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
     hidden:
       stretch:
-        graphics.display=fullscreen: the test's screen (SDL's dummy driver, 1024x768) has the picture's own 4:3, so there is nothing to stretch
+        graphics.display=fullscreen: the test's screen (SDL's dummy driver, and its offscreen driver for the High resolution renderer: 1024x768) has the picture's own 4:3, so there is nothing to stretch
   graphics.filter:
     kind: draws only
     why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)

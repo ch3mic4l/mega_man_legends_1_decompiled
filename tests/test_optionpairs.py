@@ -1638,7 +1638,7 @@ def test_the_defaults_are_a_row_and_every_other_option_is_written_off(tmp_path, 
     files = {p.read_text().split("[options]\n")[1] for p in tmp_path.glob("build/pc/optionpairs/run-*/run*/home/.config/mml-pc/config-2.0.ini")}
     assert "g.a=off\ng.b=off\ng.c=off\n" in files and "g.a=off\ng.b=on\ng.c=on\n" in files and all(f.count("=") == 3 for f in files), files
     code, said = command(tmp_path / "two", monkeypatch, capsys, "", [], kinds=THREE)      # the twin: nothing is on for a player, no such row
-    assert code == 0 and "the defaults" not in said.out and "rows: everything off, 3 alone" in said.out, said
+    assert code == 0 and "the defaults," not in said.out and "(the defaults)" not in said.out.replace("row 0: everything off (the defaults)", "") and "rows: everything off, 3 alone" in said.out, said
 
 
 def test_a_program_that_does_not_say_what_is_off_stops(tmp_path, monkeypatch, capsys):

@@ -2536,7 +2536,8 @@ It then has to run as the default does, pictures too, and is printed as not cove
 value of another option says so under `hidden` (`filter=linear` beside `upscaler=fsr1`): there the pictures have to be the same, everywhere else they may not.
 A drawing option may say under `seen` on which routes it is in the picture, and from which moment (the sight's colour, size and opacity on `look`, from the
 pass at which the hands first move the mouse): there the pictures have to be other ones than without it, and none before that moment. Under `pairs` it names
-the values that stand in the rows of several options (the sight's colour: `pink`, the last of the table; its opacity: `10`); every value still runs alone,
+the values that stand in the rows of several options (the sight's colour: `pink`, the last of the table; its opacity: `10`; Resolution: `4x`, the largest that
+Steady models and Smooth edges both work with, and `display`, which follows the window); every value still runs alone,
 and the others are printed as not covered beside other options.
 An option that changes play may name under `once` another option's value beside which some fields differ on one single pass where it is not used
 (`scheme=2.0` beside `skip_cutscenes=on`: OK is held for three seconds one pass later); a second pass or another field is a finding.

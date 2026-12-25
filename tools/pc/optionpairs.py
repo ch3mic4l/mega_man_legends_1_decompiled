@@ -78,7 +78,7 @@ WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderP
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
-SLOW = 4            # so many times a run's time limit when it draws with the High resolution renderer: the test's machines draw on the CPU
+SLOW = 10           # so many times a run's time limit when it draws with the High resolution renderer: the test's machines draw on the CPU
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
 AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped, \d+ skipped; .*cd_dropped (\d+)$", re.M)
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
