@@ -1356,8 +1356,8 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
         case 1:
             if (!layers.polygon) layers.polygon = -2;  /* no watcher or no packet address */
             exec_polygon(words + i);
-            layers.polygon = 0;
             g.exact_n = 0;
+            layers.polygon = 0;
             break;
         case 3:
             exec_rect(words + i);

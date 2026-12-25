@@ -1057,7 +1057,8 @@ static Shown picture_filters(VkPresent *p, const VkPresentRect *at) {
     if (p->direct && p->shrink > 1) {
         out = shrink_picture(p, &out);
     }
-    return p->split && pc_fsr1_on() ? out : enlarge(p, out, at);
+    if (p->split && pc_fsr1_on()) return out;
+    return enlarge(p, out, at);
 }
 
 static int record(VkPresent *p, const Target *t) {
