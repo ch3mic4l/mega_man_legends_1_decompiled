@@ -1288,7 +1288,7 @@ def test_report_write_failure_exits_2_with_nothing_in_the_database_and_the_alert
     assert cap.out == ""  # nothing printed
     assert rows(env, "SELECT count(*) FROM sqlite_master") == [(0,)]  # rolled back, whatever was staged: not even the schema
     assert rows(env, "PRAGMA user_version") == [(0,)]  # the file is as new
-    assert env["calls"] == []  # and nobody was told
+    assert "ALERT flow_failed" in env["calls"][0][4] and "disk full" in env["calls"][0][4]
     monkeypatch.setattr(fr, "atomic_write", real)
     assert fr.main(at(env, NOW + H)) == 1  # the next run reports the same alert as new
     assert capsys.readouterr().out.count("ALERT origin_behind_hours master") == 1
@@ -1315,7 +1315,7 @@ def test_a_crash_between_the_report_write_and_the_commit_leaves_nothing_in_the_d
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
     assert capsys.readouterr().err.startswith("flowreport: internal error: RuntimeError: bug")
     assert (env["orch"] / "flow-report.md").exists()  # the report is written, the database is not
-    assert rows(env, "PRAGMA user_version") == [(0,)] and env["calls"] == []
+    assert rows(env, "PRAGMA user_version") == [(0,)] and "ALERT flow_failed" in env["calls"][0][4]
     assert not [p for p in env["orch"].iterdir() if p.name.startswith(".") or p.name.endswith("-journal")]
     monkeypatch.setattr(fr, "atomic_write", real)
     assert fr.main(at(env, NOW + H)) == 1  # reported again
@@ -1331,7 +1331,7 @@ def test_a_failing_commit_is_exit_2_and_nothing_is_recorded(env, monkeypatch, ca
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
     cap = capsys.readouterr()
     assert cap.err.startswith("flowreport: error: database ") and "disk I/O error" in cap.err and len(cap.err.splitlines()) == 1
-    assert cap.out == "" and env["calls"] == []
+    assert cap.out == "" and "ALERT flow_failed" in env["calls"][0][4]
     assert rows(env, "PRAGMA user_version") == [(0,)]
     monkeypatch.setattr(fs.FlowStore, "_commit", real)
     assert fr.main(at(env, NOW + H)) == 1
@@ -1394,6 +1394,7 @@ def test_notify_called_once_with_new_alerts(env):
     cmd = env["calls"][0]
     assert cmd[:4] == ["herdr", "agent", "prompt", "fable"]
     assert "ALERT origin_behind_hours master" in cmd[4] and str(env["orch"] / "flow-report.md") in cmd[4]
+    os.utime(env["orch"] / "flow-report.md", (NOW + H, NOW + H))
     # not again while the alert is not new
     assert fr.main(env["argv"][:-1] + [str(NOW + H), "--notify-agent", "fable"]) == 0
     assert len(env["calls"]) == 1
@@ -1403,6 +1404,7 @@ def test_notify_not_called_without_option_or_without_alerts(env):
     env["state"]["data"] = behind()
     fr.main(env["argv"])
     assert env["calls"] == []
+    os.utime(env["orch"] / "flow-report.md", (NOW, NOW))
     env["state"]["data"] = data()
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 0
     assert env["calls"] == []
@@ -1487,14 +1489,18 @@ def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, cap
                 raise FileNotFoundError(2, "No such file or directory", cmd[0])
             if cmd[0] == "servbot":
                 return subprocess.CompletedProcess(cmd, 0, "[]", "")
-            raise AssertionError(f"unexpected command {cmd!r}")
+            return subprocess.CompletedProcess(cmd, 0, "", "")
         return f
     for missing in ("servbot", "git"):
         monkeypatch.setattr(fr.subprocess, "run", fake_run(missing))
         monkeypatch.setattr(fr, "main_checkout", lambda: str(repo))
         rc = fr.main(["--repo", str(repo), "--config", str(tmp_path / "none.yaml"), "--now", str(NOW)])
         err = capsys.readouterr().err
-        assert rc == 2 and err.startswith(f"flowreport: error: cannot run {missing}") and len(err.strip().splitlines()) == 1
+        if missing == "servbot":
+            md = (repo / ".team/orch/flow-report.md").read_text()
+            assert rc == 1 and "cannot run servbot" in md and "## 6. Push and gate" in md
+        else:
+            assert rc == 2 and err.startswith("flowreport: error: cannot run git") and len(err.strip().splitlines()) == 1
     # no --repo: main_checkout itself needs git (the real main_checkout, so undo the replacement above)
     monkeypatch.undo()
     monkeypatch.setattr(fr.subprocess, "run", fake_run("git"))
@@ -1502,11 +1508,16 @@ def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, cap
     assert "cannot run git" in capsys.readouterr().err
 
 
-def test_servbot_output_of_the_wrong_shape_is_exit_2(env, monkeypatch, capsys):
-    monkeypatch.undo()  # the real collect, with faked commands
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (0, '{"not": "a list"}', ""))
-    assert fr.main(env["argv"][:-2] + ["--now", str(NOW)]) == 2
-    assert "not a JSON list" in capsys.readouterr().err
+@pytest.mark.parametrize("bad", ['{"not": "a list"}', '[1]', '[{}]', '[{"id":"t1","state":"odd"}]', '[', ''])
+def test_servbot_unread_input(env, monkeypatch, capsys, bad):
+    monkeypatch.undo()
+    repo = Path(env["argv"][1])
+    (repo / "config").mkdir()
+    (repo / "config/servbot.yaml").write_text("panes: {}")
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (0, bad if cmd[0] == "servbot" else "", ""))
+    assert fr.main(env["argv"]) == 1
+    md = (env["orch"] / "flow-report.md").read_text()
+    assert "## 6. Push and gate" in md and md.count("ALERT servbot_unread") == 3
 
 
 def test_idle_section_leads_with_the_current_state_and_labels_paused_time():
@@ -4077,14 +4088,39 @@ def test_mjs_load_beside_starved_coder_and_unread_on_failure(monkeypatch):
     assert "MJS: unread (cannot run mjs: not found)" in text_u
 
 
-def test_servbot_down_fails_closed_exit_2(tmp_path, monkeypatch, capsys):
-    repo, orch = tmp_path / "repo", tmp_path / "orch"
-    repo.mkdir()
-    orch.mkdir()
-    monkeypatch.setattr(fr, "_run", lambda *a, **kw: (1, "", "servbot unreachable"))
-    rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--dry-run", "--now", str(NOW)])
-    assert rc == 2
-    assert "flowreport: error: servbot ls failed" in capsys.readouterr().err
+@pytest.mark.parametrize("age", [1200, 1201, None])
+def test_previous_report_age_before_collection(env, monkeypatch, age):
+    assert fr.main(env["argv"]) == 0
+    path = env["orch"] / "flow-report.md"
+    if age is None:
+        path.unlink()
+    else:
+        os.utime(path, (NOW - age, NOW - age))
+
+    def fail(*args):
+        raise fr.CollectError("git unavailable")
+
+    monkeypatch.setattr(fr, "collect", fail)
+    assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 2
+    prompts = [c[4] for c in env["calls"]]
+    assert len(prompts) == (1 if age == 1200 else 2)
+    assert "ALERT flow_failed" in prompts[-1] and "git unavailable" in prompts[-1]
+    if age != 1200:
+        assert "ALERT flow_stale" in prompts[0]
+
+
+def test_unread_preserves_episodes_until_recovery(env, capsys):
+    env["state"]["data"] = behind()
+    assert fr.main(env["argv"]) == 1
+    before = (env["orch"] / "flow.db").read_bytes()
+    env["state"]["data"] = data(unread={"tasks": "servbot ls failed (7)"})
+    assert fr.main(at(env, NOW + H)) == 1
+    assert (env["orch"] / "flow.db").read_bytes() == before
+    env["state"]["data"] = behind()
+    assert fr.main(at(env, NOW + 2*H)) == 0
+    env["state"]["data"] = data()
+    assert fr.main(at(env, NOW + 3*H)) == 0
+    assert rows(env, "SELECT kind, time FROM alert_events ORDER BY id") == [("new", NOW), ("cleared", NOW + 3*H)]
 
 
 def _pid_alive(pid):
@@ -4198,16 +4234,26 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
 
 
 @pytest.mark.parametrize("hang_on", ["ls", "tip", "job"])
-def test_servbot_silent_timeout_through_main_exit_2_and_child_reaped(tmp_path, monkeypatch, capsys, hang_on):
-    """Through main(), a sleeping servbot (with a grandchild) hits the finite deadline, exits 2 naming the call, and leaves no process."""
-    assert fr.SERVBOT_TIMEOUT_S == 20.0
+@pytest.mark.parametrize("failure", ["timeout", "exit"])
+def test_servbot_gap_through_main_and_child_reaped(tmp_path, monkeypatch, capsys, hang_on, failure):
+    """Real Popen, timeout and process-group cleanup. Only the chosen query fails."""
+    assert fr.SERVBOT_TIMEOUT_S == {"tasks": 20, "tips": 180, "jobs": 20}
     monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
-    monkeypatch.setattr(fr, "SERVBOT_TIMEOUT_S", 0.4)
+    name = {"ls": "tasks", "tip": "tips", "job": "jobs"}[hang_on]
+    monkeypatch.setitem(fr.SERVBOT_TIMEOUT_S, name, 0.6)
     repo, orch = tmp_path / "repo", tmp_path / "orch"
     repo.mkdir()
     orch.mkdir()
     bindir = tmp_path / "bin"
     bindir.mkdir()
+    (repo / "config").mkdir()
+    (repo / "config/servbot.yaml").write_text("panes: {}")
+    for binary in ("git", "mjs"):
+        _write_fake_bin(bindir, binary, "#!/bin/sh\nexit 0\n")
+    prompts = tmp_path / "prompts"
+    _write_fake_bin(bindir, "herdr", f'#!/bin/sh\necho "$@" >> "{prompts}"\n')
+    (orch / "gate1.log").write_text("GATE60 FAILED")
+    (orch / "gate2.log").write_text("GATE60 FAILED")
     pids_file = tmp_path / "servbot_pids.txt"
     _write_fake_bin(
         bindir,
@@ -4216,6 +4262,7 @@ def test_servbot_silent_timeout_through_main_exit_2_and_child_reaped(tmp_path, m
         "import os, subprocess, sys, time\n"
         "sub = sys.argv[1] if len(sys.argv) > 1 else ''\n"
         f"if sub == {hang_on!r}:\n"
+        f"    if {failure!r} == 'exit': sys.exit(7)\n"
         "    child = subprocess.Popen(['sleep', '30'])\n"
         f"    with open({str(pids_file)!r}, 'a') as fh:\n"
         "        fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
@@ -4225,14 +4272,19 @@ def test_servbot_silent_timeout_through_main_exit_2_and_child_reaped(tmp_path, m
     )
     monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
     t0 = time.monotonic()
-    rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--dry-run", "--now", str(NOW)])
+    rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--notify-agent", "fable", "--now", str(NOW)])
     elapsed = time.monotonic() - t0
-    err = capsys.readouterr().err
-    assert rc == 2
-    assert elapsed < 2.0, f"expected bounded completion, took {elapsed:.3f}s"
-    assert len(err.strip().splitlines()) == 1
-    expected_call = {"ls": "servbot ls", "tip": "servbot tip ls", "job": "servbot job ls"}[hang_on]
-    assert expected_call in err and "timed out" in err
+    assert rc == 1, capsys.readouterr()
+    assert elapsed < 5, f"expected bounded completion, took {elapsed:.3f}s"
+    md = (orch / "flow-report.md").read_text()
+    assert f"{name} unread" in md and "## 6. Push and gate" in md
+    assert ("timed out" if failure == "timeout" else "failed (7)") in md
+    assert md.count("ALERT servbot_unread") == 1
+    sent = prompts.read_text()
+    assert "agent prompt fable" in sent and f"ALERT servbot_unread {name}" in sent
+    assert "ALERT gates_failed_in_a_row gate" in sent
+    if failure == "exit":
+        return
     pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
     assert len(pids) == 2
     for pid in pids:
@@ -4337,3 +4389,31 @@ def test_approved_unmerged_short_sha_branch_merges_skips_git(tmp_path, monkeypat
     au, _ = fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, tips, branch_merges={m1, p2})
     assert au == {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": 0}
     assert calls == []
+
+
+def test_unread_twins():
+    """Remove random subsets of the three histories. Push and gate must agree on every pass."""
+    import random
+    rng = random.Random(1227)
+    for n in range(80):
+        d = stalled_tip()
+        d.update(ahead=rng.randrange(5), last_push=NOW - rng.randrange(24) * H,
+                 gates=[{"n": i, "mtime": NOW - i, "last": rng.choice(["GATE60 FAILED", "GATE60 GREEN"])}
+                        for i in range(3)])
+        full, alerts = run(d)
+        gaps = {k: "failed" for k in ("tasks", "tips", "jobs") if rng.randrange(2)}
+        degraded = dict(d, unread=gaps, **{k: [] for k in gaps})
+        f, a = run(degraded)
+        assert f["push_gate"] == full["push_gate"], (n, gaps)
+        independent = {"origin_behind_hours", "gates_failed_in_a_row"}
+        assert [x for x in a if x[0] in independent] == [x for x in alerts if x[0] in independent], (n, gaps)
+        assert {s for k, s, _ in a if k == "servbot_unread"} == set(gaps), (n, gaps)
+        assert any(k == "tip_ready_minutes" for k, _, _ in a) == (not gaps), (n, gaps)
+
+
+def test_parked_starvation_needs_jobs():
+    d = data(coders=CODERS[:1], agent_states={"mml-coder2": agent_rec(CODERS[0])},
+             unread={"jobs": "timeout"})
+    assert starved(run(d)[1]) == [("coder_starved_minutes", "mml-coder2")]
+    d["tasks"] = [coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)]
+    assert not starved(run(d)[1])
