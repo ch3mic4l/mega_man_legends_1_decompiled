@@ -1177,6 +1177,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | step-names | m7-stepnames20a r1: tools/checksummary.py, tests/test_checksummary.py; docs/claims.md | released |
 | upscale-module | m7-upscale20a r1: src/pc/features/upscale/ src/pc/gpu/vk/ffx_loader.c src/pc/gpu/vk/ffx_loader.h src/pc/gpu/vk/vk_device.c src/pc/gpu/vk/vk_device.h tools/pc/fsr/ tools/pc/fsr_link_test.cpp tools/pc/fsr_link.py tools/pc/configure_pc.py tools/pc/win/configure_win.py tests/test_fsr_link.py tests/test_fsr_sdk.py `Makefile` docs/design-2.0/upscalers-plan.md docs/commands/pc.md tests/test_configure_pc.py | released |
 | upscale-module | m7-upscale20afix1 r1: src/pc/features/upscale/ src/pc/gpu/vk/ffx_loader.c src/pc/gpu/vk/ffx_loader.h tools/pc/fsr_sdk.py tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h tests/test_fsr_sdk.py `Makefile` | released |
+| shadow-scope | m7-shadowscope20afix2 r1: (mml-m7-shadowscope20afix2-r1, 2026-12-24, BASE `mml1-2.0` `a3604c26a3`): `docs/claims.md` (own row), `tools/pc/vk_classcensus.py`, `tests/test_vk_classcensus.py`, `tools/pc/vk_fbcensus.py` (the same scan), `tests/test_vk_fbcensus.py`, `docs/commands/pc.md`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
