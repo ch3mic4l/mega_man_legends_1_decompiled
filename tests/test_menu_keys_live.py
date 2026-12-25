@@ -225,17 +225,18 @@ def random_words(seed, own, until=None):
     return (TALK + "@8~{C}:800 .60 ").format(**OWN["2.0"]) + " ".join(words + ([] if clicked else ["=click"])) + " .200", held
 
 
-NAMES_MEMORY, NAMES_PICTURE = 2, 3      # how many passes back a name may still be the other device's, below
+NAMES_PICTURE = 3       # for how many passes the picture may still show the other device's name, below
 
 
 def random_difference(a, b, judged, own, click, leaving):
     """The first difference of two runs, or None. One definition: what every mark says is the same, and on every pass so are the game's memory and
     picture, but for the names of keys: a click shows the mouse's, a key the keyboard's. `leaving`: the passes in which the press that left the text is
     still held; there the pad's record differs too (the click is let go, the key is not), and nothing else.
-    How long a name may differ follows from the game's loop (src/main/game.c), whose top is where a pass is printed. The new names are there at the top.
-    A message is written anew in every pass, into one of two buffers in turn: the memory at the top of pass n has the messages of passes n-1 and n-2. It
-    is drawn one pass later: the two pictures there were drawn in passes n-1 and n-2, of the messages of n-2 and n-3. So with the same names on the
-    button pictures since pass n-2 the memory must be the same as it is, names and all, and since n-3 the picture too."""
+    From the click on the memory is judged on every pass without those names: a message that is over leaves its sprites, names and all, in a buffer
+    nobody reads, for as long as nothing is written over them. The names are judged by what is seen, the picture, which may show the other device's
+    only so long: a pass is printed at the top of the game's loop (src/main/game.c), where the new names are there at once; a message is drawn one
+    pass after it is written, so the two pictures there, drawn in passes n-1 and n-2, are of the messages of n-2 and n-3. With the same names on the
+    button pictures since pass n-3 the picture must be the same."""
     if judged.keys() != own.keys():
         return "marks", sorted(judged), sorted(own)
     for m in own:
@@ -251,7 +252,7 @@ def random_difference(a, b, judged, own, click, leaving):
         if int(x[0]) in leaving:
             if x[4] != y[4]:
                 return "memory", x, y
-        elif x[5] != y[5] or (x[1] != y[1] and (int(x[0]) < click or n - since >= NAMES_MEMORY)):
+        elif x[5] != y[5] or (x[1] != y[1] and int(x[0]) < click):
             return "memory", x, y
         if x[2] != y[2] and (int(x[0]) < click or n - since >= NAMES_PICTURE):
             return "picture", x, y
@@ -278,17 +279,15 @@ def test_random_presses_at_a_choice_are_the_scheme_s_own_keys(runs, seed):
 
 
 def test_a_name_of_the_other_device_that_stands_too_long_is_refused(runs):
-    """Real runs in which a message with a name is on the screen when a key follows the click. The names' memory, or the picture, is then made to differ
-    in the last pass it may, and in the next one."""
+    """Real runs in which a message with a name is on the screen when a key follows the click. The picture is then made to differ in the last pass it
+    may, and in the next one; and the memory without the names may not differ even in the first."""
     (a, b, *rest), _ = random_runs(lambda name, text: runs("long-" + name, text, "2.0"), 2)
-    back = next(n for n in range(1, len(a)) if a[n - 1][3] != b[n - 1][3] and a[n][3] == b[n][3] and a[n][1] != b[n][1])
+    back = next(n for n in range(1, len(a)) if a[n - 1][3] != b[n - 1][3] and a[n][3] == b[n][3] and a[n][2] != b[n][2])
     assert all(a[n][3] == b[n][3] for n in range(back, back + NAMES_PICTURE + 1)), "another click too soon"
-    for column, last in ((1, NAMES_MEMORY - 1), (2, NAMES_PICTURE - 1)):
-        for late in (0, 1):
-            n = back + last + late
-            wrong = [*a[:n], (*a[n][:column], "wrong", *a[n][column + 1:]), *a[n + 1:]]
-            found = random_difference(wrong, b, *rest)
-            assert (found is None) if not late else (found is not None and found[1][0] == a[n][0]), (column, late, found)
+    for column, n, kind in ((2, back + 2, None), (2, back + 3, "picture"), (5, back, "memory")):
+        wrong = [*a[:n], (*a[n][:column], "wrong", *a[n][column + 1:]), *a[n + 1:]]
+        found = random_difference(wrong, b, *rest)
+        assert (found and (found[0], found[1][0])) == (kind and (kind, a[n][0])), (column, n - back, found)
 
 
 def test_a_random_click_too_late_is_refused(runs):
