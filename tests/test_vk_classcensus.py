@@ -1,6 +1,8 @@
 """The class census (2.0 renderer, "Scenes for the side-by-side check"): the hook src/pc/gpu/classcensus.c on a synthetic GPU stream
 (tests/classcensus_driver.c, compiled and linked straight from the sources with the host gcc, as tests/test_vk_fbcensus.py does)
 and the merge tool tools/pc/vk_classcensus.py on the tables it writes. No game, no build tree."""
+import os
+import random
 import re
 import shutil
 import subprocess
@@ -306,6 +308,107 @@ def test_without_the_mark_comparison_the_rerun_is_read_as_clean(driver, tmp_path
     assert found == [] and clean["a"][1]["dither-polygon"]["count"] == 3
 
 
+# ---- a publication that did not end (m7-shadowscope20afix2) ----
+
+@pytest.fixture(scope="module")
+def cut(tmp_path_factory):
+    """Libraries that end the process where a writer publishes its table: the class census at its link, the framebuffer census at
+    its rename. The temporary file is then left by the writer itself, as by a run that is killed there."""
+    d = tmp_path_factory.mktemp("cut")
+    calls = {"class": "int linkat(int a, const char *b, int c, const char *d, int e) { (void)a; (void)b; (void)c; (void)d; (void)e; _exit(9); }",
+             "fb": "int renameat(int a, const char *b, int c, const char *d) { (void)a; (void)b; (void)c; (void)d; _exit(9); }"}
+    for name, text in calls.items():
+        (d / f"{name}.c").write_text("#include <unistd.h>\n" + text + "\n")
+        subprocess.run(["gcc", "-m64", "-shared", "-fPIC", "-o", str(d / f"{name}.so"), str(d / f"{name}.c")], check=True)
+    return {name: d / f"{name}.so" for name in calls}
+
+
+LEFT = {"class": ("classcensus.txt.tmp",), "fb": ("fbcensus.tsv.tmp",), "both": ("classcensus.txt.tmp", "fbcensus.tsv.tmp")}
+
+
+def leave_partial(driver, cut, folder, which, finals, leg="a"):
+    """[a full run,] a run cut at its publication (two for both files), then an ordinary run, which is refused."""
+    folder.mkdir(parents=True, exist_ok=True)
+    if finals:
+        assert run_dir(driver, folder, leg=leg).returncode == 0
+    pair = [folder / f"{leg}.classcensus.txt", folder / f"{leg}.fbcensus.tsv"]
+    old = [p.read_bytes() for p in pair] if finals else None
+    for kind in ("class", "fb") if which == "both" else (which,):
+        r = subprocess.run([str(driver), "dir", str(folder), leg], env={**os.environ, "LD_PRELOAD": str(cut[kind])},
+                           capture_output=True, text=True)
+        assert r.returncode == 9, r.stderr
+    r = run_dir(driver, folder, leg=leg)
+    assert r.returncode == 0 and "cannot create the temporary file" in r.stderr, r.stderr
+    assert sorted(p.name for p in folder.glob(f"{leg}.*.tmp")) == sorted(f"{leg}.{t}" for t in LEFT[which])
+    if finals and which != "class":     # the old pair, whole and of one mark: nothing in the two tables tells the refusal
+        assert [p.read_bytes() for p in pair] == old and mark_of(pair[0]) == mark_of(pair[1])
+
+
+@pytest.mark.parametrize("finals", [True, False], ids=["old-finals", "no-finals"])
+@pytest.mark.parametrize("which", sorted(LEFT))
+def test_a_refused_rerun_beside_a_left_over_file_is_a_gap_and_in_no_figure(which, finals, driver, cut, tmp_path):
+    d = tmp_path / "legs"
+    leave_partial(driver, cut, d, which, finals)
+    assert run_dir(driver, d, leg="b").returncode == 0      # a clean neighbour, still counted
+    code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, "a", "b"))
+    found = gaps(out)
+    assert code == 1 and len(found) == len(LEFT[which]), out
+    for g, t in zip(found, sorted(LEFT[which])):
+        assert g.startswith(f"GAP: a: {d / ('a.' + t)}: a half-written table"), out
+    assert "polygon: 1 runs, 12 commands; shortest: b at pass 102" in out
+    assert out.splitlines()[-1] == f"vk-classcensus: 1 of 2 runs, 20 of 20 kinds seen, {len(found)} gaps"
+    # what the documents tell to do: the run's files removed, the run made again
+    for p in d.glob("a.*"):
+        p.unlink()
+    assert run_dir(driver, d, leg="a").returncode == 0
+    code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, "a", "b"))
+    assert code == 0 and out.splitlines()[-1] == "vk-classcensus: 2 of 2 runs, 20 of 20 kinds seen, 0 gaps"
+
+
+@pytest.mark.parametrize("which", sorted(LEFT))
+def test_the_stage_layout_has_the_same_rule(which, driver, cut, tmp_path):
+    overlays = tmp_path / "overlays.yaml"
+    overlays.write_text("units:\n  - {id: st00, kind: stage}\n  - {id: st0a, kind: stage}\n")
+    stages = tmp_path / "stages"
+    leave_partial(driver, cut, stages / "ss10", which, True, leg="run")
+    assert run_dir(driver, stages / "ss0").returncode == 0
+    code, out, _ = merge("--stages", stages, "--overlays", overlays)
+    found = gaps(out)
+    assert code == 1 and len(found) == len(LEFT[which]) and all(g.startswith("GAP: stage-10: ") for g in found), out
+    assert "polygon: 1 runs, 12 commands; shortest: stage-0 at pass 102" in out
+
+
+def test_the_scan_that_knows_one_name_reads_the_old_pair_as_clean(driver, cut, tmp_path, monkeypatch):
+    """The planted fault: the scan as it was, for the class census's temporary file only."""
+    d = tmp_path / "legs"
+    leave_partial(driver, cut, d, "fb", True)
+    runs = [("a", d / "a.classcensus.txt", d / "a.fbcensus.tsv")]
+    clean, found = cc.merge(runs, [d])
+    assert clean == {} and len(found) == 1
+    monkeypatch.setattr(cc, "TABLES", (cc.SUFFIX,))
+    clean, found = cc.merge(runs, [d])
+    assert list(clean) == ["a"] and found == []
+
+
+def test_random_left_over_files_take_out_their_own_runs_and_no_other(driver, tmp_path):
+    rng = random.Random(20261224)
+    ids = ["a", "a.b", "ab", "b"]       # names that begin or end like another's
+    source = tmp_path / "source"
+    for i in ids:
+        assert run_dir(driver, source, leg=i + ".press").returncode == 0
+    assert len(list(source.iterdir())) == 2 * len(ids)
+    for n in range(24):
+        d = tmp_path / f"case{n}"
+        shutil.copytree(source, d)
+        left = {(i, s) for i in [*ids, "zz"] for s in ("classcensus.txt", "fbcensus.tsv") if rng.random() < 0.2}
+        for i, s in left:
+            (d / f"{i}.{s}.tmp").write_text("")
+        out_runs = {i for i, _ in left} & set(ids)
+        code, out, _ = merge("--legs", d, "--config", manifest(tmp_path, *ids))
+        assert code == (1 if left else 0) and len(gaps(out)) == len(left), (n, left, out)
+        assert f"vk-classcensus: {len(ids) - len(out_runs)} of {len(ids)} runs," in out, (n, left, out)
+
+
 def test_a_table_whose_run_wrote_no_mark_is_refused(driver, tmp_path):
     """A writer that could not make a mark writes `-` (fbcensus.c): neither reader takes the table."""
     d = tmp_path / "legs"
@@ -361,6 +464,7 @@ GAP_CASES = {
     # name: (what is done to run a's files, a text the GAP line holds)
     "no table": (lambda d: (d / "a.classcensus.txt").unlink(), "a: no table "),
     "half-written": (lambda d: (d / "c.classcensus.txt.tmp").write_text("x\n"), "a half-written table"),
+    "half-written framebuffer census": (lambda d: (d / "c.fbcensus.tsv.tmp").write_text("x\n"), "a half-written table"),
     "a table no run names": (lambda d: shutil.copy(d / "a.classcensus.txt", d / "zz.classcensus.txt"), "a table no expected run names"),
     "unreadable": (lambda d: ((d / "a.classcensus.txt").unlink(), (d / "a.classcensus.txt").write_bytes(b"\xff\xfe\n")), "unreadable"),
     "cut in a line": (lambda d: (d / "a.classcensus.txt").write_text((d / "a.classcensus.txt").read_text()[:-1]), "the last line is cut"),
@@ -417,7 +521,7 @@ def test_what_cannot_be_read_as_clean_is_a_gap_and_is_not_counted(name, legs):
     code, out, _ = merge("--legs", d, "--config", man)
     found = gaps(out)
     assert code == 1 and found and any(text in g for g in found), out
-    if name not in ("half-written", "a table no run names"):
+    if name not in ("half-written", "half-written framebuffer census", "a table no run names"):
         # run a is out of every figure: b alone is counted
         assert "polygon: 1 runs, 12 commands; shortest: b at pass 102" in out
         assert out.splitlines()[-1] == f"vk-classcensus: 1 of 2 runs, 20 of 20 kinds seen, {len(found)} gaps"

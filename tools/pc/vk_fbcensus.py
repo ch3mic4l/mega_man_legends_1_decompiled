@@ -325,10 +325,13 @@ def merge(ids, legs_dir, namer):
             gaps.append(f'{name}: a half-written table (the run ended while writing)')
         elif not name.endswith(LEG_SUFFIX) or name[:-len(LEG_SUFFIX)] not in ids:
             gaps.append(f'{name}: no manifest entry names it')
+    half = {name[:-len(LEG_SUFFIX + '.tmp')] for name in present if name.endswith(LEG_SUFFIX + '.tmp')}
     total = {k: 0 for k in ('frames', 'commands', 'textured', 'uploads', 'copies', 'reads', 'fills')}
     stages, displays, areas, read = set(), set(), set(), 0
     for i in ids:
         path = legs_dir / (i + LEG_SUFFIX)
+        if i in half:
+            continue        # its GAP line is above; a table beside a left-over temporary file is an earlier run's
         if not path.is_file():
             gaps.append(f'{i}: no table (the replay did not run to its end, or ran without the census)')
             continue

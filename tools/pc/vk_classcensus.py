@@ -15,7 +15,8 @@ table of the same run beside each table anyway (below).
 
 Every table is checked before a figure of it is used; what cannot be read as clean is one `GAP:` line and nothing of that run is
 counted:
-  * an expected run without a table, a table no run names, a half-written table (`.tmp`);
+  * an expected run without a table, a table no run names, a half-written table (a left-over `.tmp` of
+    either census's table: the writers publish nothing beside one, so the tables there may be an earlier run's);
   * a table that is not as classcensus.c writes it (head line, the 20 kinds in their order, every field, the end line);
   * `heard` 0 (the run drew nothing: no renderer was installed) or `heard` other than the software GPU's own count `gpu` (somebody
     else held the tap);
@@ -49,6 +50,9 @@ ROW = re.compile(r'([a-z0-9-]+) (\d+) (\d+|-) (\d+|-) (\d+|-) ([0-9A-F]{2}|-)')
 END = re.compile(r'# end rows=(\d+)')
 SUFFIX = '.classcensus.txt'
 FB_SUFFIX = fb.LEG_SUFFIX
+# every table a run of pc_game publishes for this tool: each is written as <name>.tmp and then takes its name, so a left-over
+# <name>.tmp is a publication that did not end, and later runs of that name are refused (classcensus.c, fbcensus.c)
+TABLES = (SUFFIX, FB_SUFFIX)
 # which command bytes a kind's first command may have (psx-spx's groups), for the first_cmd field
 GROUPS = {'polygon': (0x20, 0x3F), 'rectangle': (0x60, 0x7F), 'fill': (0x02, 0x02), 'upload': (0xA0, 0xBF), 'line': (0x40, 0x5F),
           'polyline': (0x40, 0x5F), 'copy': (0x80, 0x9F), 'read': (0xC0, 0xDF), 'dither-polygon': (0x20, 0x3F),
@@ -187,15 +191,22 @@ def merge(runs, folders):
     """-> ({run: (head, rows)} of the clean runs in order, gap lines)."""
     clean, gaps = {}, []
     named = {table for _, table, _ in runs}
+    owner = {path: name for name, table, fbtable in runs for path in (table, fbtable)}
+    partial = set()     # the runs with a left-over temporary file: whatever tables they have are an earlier run's, or half a run's
     for folder in folders:
         if not folder.is_dir():
             continue
         for p in sorted(folder.iterdir()):
-            if p.name.endswith(SUFFIX + '.tmp'):
-                gaps.append(f'{p}: a half-written table')
+            if p.name.endswith(tuple(s + '.tmp' for s in TABLES)):
+                name = owner.get(p.with_name(p.name[:-len('.tmp')]))
+                partial.add(name)
+                gaps.append(f'{p}: a half-written table' if name is None else
+                            f'{name}: {p}: a half-written table (a publication that did not end; the run is not counted)')
             elif p.name.endswith(SUFFIX) and p not in named:
                 gaps.append(f'{p}: a table no expected run names')
     for name, table, fbtable in runs:
+        if name in partial:
+            continue        # its GAP line is above
         if not table.is_file():
             gaps.append(f'{name}: no table {table}')
             continue
