@@ -168,8 +168,14 @@ def test_the_turns_button_on_the_mouse_is_a_key_in_the_original():
 
 def test_the_stick_holds_the_way_through_the_turn_and_is_let_go():
     words = turn.walking("stick").split()
-    assert sum(w.startswith("*left:") for w in words) == 4 * turn.WALKS and words.count("*left:0,0") == 2 * turn.WALKS
+    assert sum(w.startswith("*left:") for w in words) == 6 * turn.WALKS and words.count("*left:0,0") == 3 * turn.WALKS
     assert words.count("+X") == words.count("-") == turn.WALKS
+
+
+def test_he_is_let_go_before_each_walk():
+    for by in ("keys", "mouse", "stick"):
+        words = turn.walking(by).split()
+        assert words.count("*pin") == words.count("*pin:0") == turn.WALKS and words.index("*pin:0") > words.index("*pin"), by
 
 
 def test_a_turn_cut_off_and_a_heading_below_0_are_counted():

@@ -43,6 +43,20 @@ def test_another_state_than_with_triangle_is_told_up_to_the_start_menu():
     assert "at out: moves 12, with Triangle 13" in escape.judge("", run(), run(out=(3, "0000000000", 13)))[0]
 
 
+def test_only_triangle_may_move_him_as_play_goes_on():
+    """MJS 261225-121310-4df34a: Triangle still down as he comes back from the card screen makes him kick, from 6177 to 6150."""
+    kicked, moved = run(), run()
+    for name in ("out", "start", "end"):
+        kicked.marks[name]["x"] = "6150"
+        moved.marks[name]["x"] = "6150"
+    assert escape.judge(WANT, run(), kicked) == []
+    assert "at out: x 6150, with Triangle 6177" in escape.judge(WANT, moved, run())[0]
+    kicked.marks["map"]["x"] = "6150"       # not in play
+    assert "at map: x 6177, with Triangle 6150" in escape.judge(WANT, run(), kicked)[0]
+    kicked.marks["map"]["x"], kicked.marks["out"]["act"] = "6177", "7"
+    assert "at out: act 0, with Triangle 7" in escape.judge(WANT, run(), kicked)[0]
+
+
 def test_every_place_says_what_it_wants():
     for name, (_, script, want) in escape.PLACES.items():
         order = escape.re.findall(r"(?<= )=(\w+)", " " + script)

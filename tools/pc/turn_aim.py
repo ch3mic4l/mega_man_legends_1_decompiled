@@ -217,16 +217,16 @@ STICK = {"Left": "*left:-32767,0 ", "Right": "*left:32767,0 ", "Down": "*left:0,
 
 def walking(by):
     """A quick turn, two seconds of rest, then forward: by the "keys", with the turn's button on the "mouse", or the way given by the left "stick". The turn comes
-    out of a first step and out of a run, its keys tapped or held on for two seconds. (L2 beside a way turns nobody, in 1.0 neither: nothing calls
-    Actor_try_snap_turn.)"""
+    out of a first step and out of a run, its keys tapped or held on for two seconds. He is held in the middle of the corridor while he turns, and walks back
+    afterwards: a wall must not end a walk before it shows its way. (L2 beside a way turns nobody, in 1.0 neither: nothing calls Actor_try_snap_turn.)"""
     s = CALM
     for run, held in ((3, 4), (16, 4), (3, 60), (16, 60)):
         for side in ("Left", "Right", "Down"):
             if by == "stick":      # the button is let go first, the stick 20 passes later
-                s += f"{STICK[side]}.{run} +X .{held} - .20 *left:0,0 .66 {STICK['Up']}.16 *left:0,0 .40 "
+                s += f"*pin {STICK[side]}.{run} +X .{held} - .20 *left:0,0 .66 *pin:0 {STICK['Up']}.8 *left:0,0 .40 {STICK['Down']}.8 *left:0,0 .40 "
                 continue
             turn = f"M1:{side} .{held} M0:{side} -" if by == "mouse" else f"+{side}+X .{held} -"
-            s += f"+{side} .{run} {turn} .66 +Up .16 - .40 "
+            s += f"*pin +{side} .{run} {turn} .66 *pin:0 +Up .8 - .40 +Down .8 - .40 "
     return s
 
 

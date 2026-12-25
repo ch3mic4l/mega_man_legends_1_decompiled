@@ -1,4 +1,4 @@
-"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps and the menus, answers no question and never closes the game.
+"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps, the menus and the questions Triangle leaves, and never closes the game.
 
 Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside pytest (the judge's own tests: tests/test_escape_game.py):
     .venv/bin/python tests/escape_game.py FOLDER [NAME...]      every place, or those named
@@ -7,7 +7,8 @@ Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside
     .venv/bin/python tests/escape_game.py FOLDER --show [NAME...]  only prints the marks: nothing is judged
 
 Each script is played twice: with BACK as Escape, and with BACK as Triangle, which is the original's way back. WANT says what each mark must show, written from
-the pictures of the Triangle runs; and up to the first mark named start... both runs must be in the same state at every mark. The cards are
+the pictures of the Triangle runs; and up to the first mark named start... both runs must be in the same state at every mark, but for one thing: Triangle is
+also the special weapon's button, and still down when play goes on it makes an unarmed Mega Man kick, which moves him (place `kick`). Escape must leave him where he stood. The cards are
 player_start_game.py's; tests/pc_options_live.c plays the scripts. Exit 0: all passed."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -39,8 +40,10 @@ PLACES = {
     # Buy, Item, the list of goods; back three times, and he is out
     "shop": (places.shop, TALK + "=top {OK} .100 =buy {OK} .100 =goods BACK .100 =g1 BACK .100 =g2 BACK .100 =out Escape .60 =start",
              "top 3 00978d8d00 + buy 3 00978d8d00 + goods 3 00978d8b00 + g1 3 00978d8d00 + g2 3 00978d8d00 + out 3 0000000000 + start 4 97* +"),
-    "question": (None, OPEN + "text~{U} =text @8~{SQU}:800 .30 =ask BACK .60 =a0 BACK:90 .60 =a1 {R} .20 {OK} .60 =no Escape .60 =start",
-                 "ask 3 9700000000 + a0 3 9700000000 = a1 3 9700000000 = no 3 0000000000 + start 4 97* +"),
+    "kick": (places.gate, LOAD + "{TRI} .60 =kick", "kick 3 0000000000 ="),
+    # a question with the cancel bit: Triangle takes its last answer
+    "question": (None, OPEN + "text~{U} =text @8~{SQU}:800 .30 =ask BACK .60 =out Escape .60 =start",
+                 "ask 3 9700000000 + out 3 0000000000 + start 4 97* +"),
     "save": (places.gate, SAVE + "BACK .200 =out Escape .200 =start", "card 6 9595970000 + out 3 0000000000 + start 4 97* +"),
     "save2": (places.gate, SAVE + "{OK} .400 =slot BACK .200 =s0 {OK} .400 =f0 {OK} .400 =over BACK .200 =s1 BACK .200 =s2 BACK .200 =out",
               "card 6 9595970000 + slot 6 9595d9* + s0 6 9595970000 + f0 6 9595d9* + over 6 9595959700 + s1 6 9595d9* + s2 6 9595970000 + out 3 0000000000 +"),
@@ -48,7 +51,7 @@ PLACES = {
     "words": (places.shop, TALK + "=top {OK} .100 {OK} .100 =goods {OK} .100 =poor Escape .100 =w0 Escape:90 .60 =w1 {OK} .100 =w2",
               "poor 3 00958d9f00 + w0 3 00958d9f00 = w1 3 00958d9f00 = w2 3 00978d8b00 +"),
 }
-ALONE = ("words",)
+ALONE = ("words", "kick")
 SHOWN = ("main", "ops", "leaves", "card", "act", "x", "z", "text", "moves")
 SOURCE = "src/pc/features/start_menu_save.c"
 RANGE = "Game_work[0] >= START_MENU && Game_work[0] <= ISLAND_MAP"
@@ -60,8 +63,8 @@ FAULTS = {      # name -> (the place that must turn red, the source's text, its 
     "nothing in the list of goods": ("shop", "(CANCEL | SCROLLS)", "CANCEL"),
     "nothing at a shop's choices": ("shop", "(CANCEL | SCROLLS)", "SCROLLS"),
     "START over a shop": ("shop", "if (menu_goes_back()) return 0x1000;", "if (menu_goes_back()) return 8;"),
-    "a question is answered": ("question", "if (menu_goes_back()) return 0x1000;", "if (Moji_work[0].flags >> 31) return 0x4000;"),
-    "a page of text is turned": ("words", "if (menu_goes_back()) return 0x1000;", "if (Moji_work[1].flags >> 31) return 0x1000;"),
+    "a question is not left": ("question", "if (menu_goes_back()) return 0x1000;", "if (menu_goes_back()) return Moji_work[1].flags >> 31 ? 0x1000 : 0;"),
+    "a page of text is turned": ("words", "if (menu_goes_back()) return 0x1000;", "if (menu_goes_back() || Moji_work[1].flags >> 31) return 0x1000;"),
 }
 
 
@@ -110,13 +113,17 @@ def judge(want, run, twin=None):
             if m["main"] != main or not fnmatch.fnmatchcase(m["ops"], ops) or (m["moves"] != before["moves"]) != (moved == "+"):
                 bad.append(f"{who}: at {name} state {m['main']}, windows {m['ops']}, texts {before['moves']} -> {m['moves']}; wanted {main} {ops} {moved}")
     if twin is not None and not bad:
+        stood = ""
         for name in re.findall(r"(?<= )=(\w+)", " " + run.script):
             if name.startswith("start"):
                 break
-            unlike = [f"{k} {run.marks[name][k]}, with Triangle {twin.marks[name][k]}" for k in SHOWN if run.marks[name][k] != twin.marks[name][k]]
+            mine, other, last = run.marks[name], twin.marks[name], run.marks.get(stood, {})
+            kept = all(mine[k] == last.get(k) for k in "xz") and mine["main"] == "3"
+            unlike = [f"{k} {mine[k]}, with Triangle {other[k]}" for k in SHOWN if mine[k] != other[k] and not (k in "xz" and kept)]
             if unlike:
                 bad.append(f"at {name}: {'; '.join(unlike)}")
                 break
+            stood = name
     return bad
 
 
@@ -173,7 +180,9 @@ def faults(folder):
             if source.count(site) != 1:
                 raise RuntimeError(f"fault {name}: {source.count(site)} sites of {site!r}")
             path.write_text(source.replace(site, change))
-            subprocess.run(["make", "pc", f"PC_JOBS={os.environ.get('MJS_CPUS', 4)}"], cwd=places.ROOT, check=True, stdout=subprocess.DEVNULL)
+            made = subprocess.run(["make", "pc", f"PC_JOBS={os.environ.get('MJS_CPUS', 4)}"], cwd=places.ROOT, capture_output=True, text=True)
+            if made.returncode:
+                raise RuntimeError(f"fault {name} does not build: {(made.stdout + made.stderr)[-1500:]}")
             (folder / f"fault{i}").mkdir()
             programs[name] = folder / f"fault{i}", live.build(folder / f"fault{i}")
     finally:

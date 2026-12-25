@@ -361,17 +361,17 @@ int pc_menu_title_quit(void) {
            (Title_task_rec.b.state == 2 || Title_task_rec.b.state == 4);
 }
 
-/* A menu waits in play (a shop, the Support Car) that the game itself lets Triangle leave: a choice with the script's cancel bit, a scrolling list of goods,
- * the entry of a sum. At any other question Triangle leaves nothing, and Escape gives no answer. */
+/* A menu waits in play (a shop, a question) that the game itself lets Triangle leave: a choice with the script's cancel bit (Triangle takes its last
+ * entry), a scrolling list of goods, the entry of a sum. At any other question Triangle does nothing, and Escape gives no answer either. */
 static int menu_goes_back(void) {
-    enum { CHOICE = 0x97, SUM = 0xE9 };            /* Moji_cmd_97_choice_select, Moji_cmd_E9_number_entry */
+    enum { CHOICE = 0x97, CHOICE_ITEM = 0xE8, CHOICE_SORT = 0xEA, SUM = 0xE9 }; /* Moji_cmd_97_choice_select (three), Moji_cmd_E9_number_entry */
     enum { CANCEL = 0x8000, SCROLLS = 0x2000 };    /* the window's flags: set by the choice itself; by its rows, Moji_cmd_B7_read_scroll_choice */
 
     for (int i = 0; i < 5; ++i) {
         const MojiSlot *slot = &Moji_work[i];
         int op = slot->flags >> 31 && slot->w6C ? MOJI_SCRIPT_CMD(slot)->op : 0;
 
-        if (op == SUM || (op == CHOICE && slot->flags & (CANCEL | SCROLLS))) return 1;
+        if (op == SUM || ((op == CHOICE || op == CHOICE_ITEM || op == CHOICE_SORT) && slot->flags & (CANCEL | SCROLLS))) return 1;
     }
     return 0;
 }
