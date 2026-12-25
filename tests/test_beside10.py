@@ -1,5 +1,7 @@
 """2.0's settings beside an installed 1.0.1 (m7-testbuild20a): the config readers and writers of 1.0.1, compiled from its commit, and 2.0's
 run on the same folder, both ways. The real programs do the same in tools/pc/beside10.py (Linux) and tools/pc/win/player20.ps1 (Windows)."""
+import ctypes
+import errno
 import os
 from pathlib import Path
 import subprocess
@@ -177,11 +179,70 @@ def test_a_settings_file_made_during_the_copy_is_kept(probes, home, fs):
     assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini", "config.ini"]
 
 
-def test_without_hard_links_the_copy_is_still_made(probes, home):
+AT_FDCWD = -100
+RENAME_NOREPLACE = 1
+NO_NOREPLACE_ERRNOS = (errno.EINVAL, errno.ENOSYS, errno.EOPNOTSUPP, errno.EPERM)
+
+
+def disk_supports_rename_noreplace(tmp_path):
+    """Real trial on `tmp_path`'s disk: True if renameat2(RENAME_NOREPLACE) works, False if the disk refuses it with one of
+    settings_import.c's unsupported-filesystem errnos. Any other error fails closed."""
+    probe_dir = tmp_path / "noreplace-probe"
+    probe_dir.mkdir()
+    src, dst = probe_dir / "src", probe_dir / "dst"
+    src.write_bytes(b"x")
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+    libc.renameat2.restype = ctypes.c_int
+    rc = libc.renameat2(AT_FDCWD, os.fsencode(src), AT_FDCWD, os.fsencode(dst), RENAME_NOREPLACE)
+    err = ctypes.get_errno()
+    if rc == 0:
+        assert dst.read_bytes() == b"x" and not src.exists()
+        return True
+    if err in NO_NOREPLACE_ERRNOS:
+        assert src.read_bytes() == b"x" and not dst.exists()
+        return False
+    raise OSError(err, f"unexpected renameat2(RENAME_NOREPLACE) error on {probe_dir}: {os.strerror(err)}")
+
+
+def test_without_hard_links_the_copy_is_still_made(probes, home, tmp_path):
+    can_noreplace = disk_supports_rename_noreplace(tmp_path)
     (home / "config.ini").write_bytes(OLD_TEXT.encode())
-    assert run(probes, "race", home, RACE_LINK="no")[0].startswith("imported=1 created=0 volume=60 ")
-    assert (home / "config-2.0.ini").read_bytes() == (home / "config.ini").read_bytes() == OLD_TEXT.encode()
+    out, err = run(probes, "race", home, RACE_LINK="no")
+    if can_noreplace:
+        assert out.startswith("imported=1 created=0 volume=60 ")
+        assert (home / "config-2.0.ini").read_bytes() == (home / "config.ini").read_bytes() == OLD_TEXT.encode()
+    else:
+        assert out.startswith("imported=2 created=1 volume=100 ")
+        assert err.count("\n") == 1 and "were not copied" in err, err
+        assert (home / "config.ini").read_bytes() == OLD_TEXT.encode()
     assert sorted(p.name for p in home.iterdir()) == ["config-2.0.ini", "config.ini"]
+
+
+def _fake_libc(err):
+    def renameat2(*_args):
+        ctypes.set_errno(err)
+        return -1
+
+    class FakeLibc:
+        pass
+    libc = FakeLibc()
+    libc.renameat2 = renameat2
+    return libc
+
+
+@pytest.mark.parametrize("err", NO_NOREPLACE_ERRNOS)
+def test_disk_noreplace_probe_accepts_only_unsupported_errnos(tmp_path, monkeypatch, err):
+    monkeypatch.setattr(ctypes, "CDLL", lambda *_a, **_k: _fake_libc(err))
+    assert disk_supports_rename_noreplace(tmp_path) is False
+
+
+@pytest.mark.parametrize("err", [errno.EACCES, errno.EIO, errno.ENOENT, errno.EEXIST])
+def test_disk_noreplace_probe_fails_closed_on_unexpected_errno(tmp_path, monkeypatch, err):
+    monkeypatch.setattr(ctypes, "CDLL", lambda *_a, **_k: _fake_libc(err))
+    with pytest.raises(OSError) as exc:
+        disk_supports_rename_noreplace(tmp_path)
+    assert exc.value.errno == err
 
 
 def test_without_an_exclusive_step_2_0_starts_with_its_defaults(probes, home):

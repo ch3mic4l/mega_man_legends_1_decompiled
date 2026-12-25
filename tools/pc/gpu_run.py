@@ -66,12 +66,14 @@ def judge(text, args, card):
     lines = [line.rstrip() for line in text.splitlines()]
     if not asks_vulkan(args) and not any("vulkan" in line.lower() for line in lines if "renderer=" in line or "Vulkan" in line):
         return None
-    problems, starts, windows, ends, other = [], [], [], [], []
+    problems, starts, windows, ends, other, order = [], [], [], [], [], []
     for line in lines:
-        for regex, to in ((START_RE, starts), (WINDOW_RE, windows), (END_RE, ends), (AGAIN_RE, other)):
+        for kind, regex, to in (("start", START_RE, starts), ("window", WINDOW_RE, windows),
+                                ("end", END_RE, ends), ("again", AGAIN_RE, other)):
             m = regex.fullmatch(line)
             if m:
                 to.append(m)        # its device is compared with the card below
+                order.append(kind)
                 break
         else:
             if CPU_RE.search(line):
@@ -85,6 +87,16 @@ def judge(text, args, card):
     for what, found, want in (("start of the drawing", starts, 1), ("window's", windows, int(window)), ("end of the drawing", ends, 1)):
         if len(found) != want:
             problems.append(f"{len(found)} lines of the {what} device, not {want}")
+    want_order = ["start", "window", "end"] if window else ["start", "end"]
+    core_order = [k for k in order if k != "again"]
+    if len(starts) == 1 and len(windows) == int(window) and len(ends) == 1:
+        if core_order != want_order:
+            problems.append(f"device lines out of order: {' -> '.join(core_order)}, not {' -> '.join(want_order)}")
+        elif "again" in order:
+            after = order.index("window") if window else order.index("start")
+            before = order.index("end")
+            if not window or any(i < after or i > before for i, k in enumerate(order) if k == "again"):
+                problems.append(f"device lines out of order: {' -> '.join(order)}")
     for what, found in (("draws on", starts), ("shows on", windows), ("started again on", other), ("ended drawing on", ends)):
         problems += [f"{what} {m[1]}, not {card}" for m in found if m[1] != card]
     for m in ends:
