@@ -1210,7 +1210,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | known-proof | m7-knownproof20afix2 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (failure identity) | released |
 | merge-all | m7-mergeall20afix1 r1: tools/orch/ tools/orch_automerge.py tools/mjs/run.py tests/ docs/commands/ docs/team.md | released |
 | merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | released |
-| lane4 | m7-flowunmerged20a r1: tools/flowreport.py, config/flowreport.yaml, tests/test_flowreport.py, tools/orch/README.md; local test: lane tip (orchestrator) | live |
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
 
 ## Coordination point: `game_80037534.c`
