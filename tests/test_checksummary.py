@@ -711,8 +711,12 @@ def test_sn_every_alias_forged_refused_end_to_end_through_record_and_reportlint(
     job, log, _head = sn_job(steps, rev=tip)
     monkeypatch.setattr(cs, "mjs_job", lambda jid, job=job: job)
     monkeypatch.setattr(cs, "mjs_out", lambda *a, log=log: log)
-    assert cs.main(["record", "--task", SN_TASK, "--check", check, "--mjs-job", SN_JID, "--tree", str(tree)]) == 1
+    rc = cs.main(["record", "--task", SN_TASK, "--check", check, "--mjs-job", SN_JID, "--tree", str(tree)])
     p = cs.record_path(tree, SN_TASK, check)
+    if spelling != spelling.rstrip():
+        assert rc == 2 and not p.exists()
+        return
+    assert rc == 1
     o = cs.parse_output(p, p.read_text(), tree, None)
     assert cs.passed(o) is False and o["gate_red"] == []
     assert "do not run gate.py's command of that name" in o["failed_closed"]
