@@ -2513,7 +2513,13 @@ The pages Controls, Graphics and Game in the game's Options screen: [pc-options-
 
 `make pc-options-test` (`tools/pc/optionpairs.py`) runs the real game with the 2.0 options as a player sets them: each value alone, then a
 set of rows in which any two values of two options meet at least once. The options, their values and what is greyed come from the program, so
-a new option joins by itself; the test stops until `src/pc/features/options/option_checks.yaml` says what the option may change:
+a new option joins by itself; the test stops until `src/pc/features/options/option_checks.yaml` says what the option may change.
+
+A player who has chosen nothing no longer has everything off (scheme 2.0, run and shoot, fast loading, save anywhere, the play timer, skip
+cutscenes and mash text are on), so a row does not start from the defaults: it starts from **the off values**, the value of each option that is
+1.0's behaviour. The recorder prints them from the option table (`optionpairs: off KEY VALUE`), and the settings file of a run names every
+option: the row's own values, and off for all the others. The rows are `everything off`, `the defaults` (a player's, one row of several options,
+judged as any such row), each value alone, and the pairs. "Without an option" always means: with that option off. The kinds:
 
 * **draws only:** memory, clock, sound and saves are the same on every pass as without it, and the pictures are not.
 * **changes time:** the same state at the marks of the routes, the waits left out.
@@ -2535,8 +2541,13 @@ and the others are printed as not covered beside other options.
 An option that changes play may name under `once` another option's value beside which some fields differ on one single pass where it is not used
 (`scheme=2.0` beside `skip_cutscenes=on`: OK is held for three seconds one pass later); a second pass or another field is a finding.
 What a press file cannot say, a route's `hands` do: a key held or tapped, the left mouse button, the mouse moved, the right stick (`config/pc_options_*.hands`,
-real SDL events and a virtual controller). `turn` moves the mouse until the player faces a heading, whatever a count turns; one that does not get there is a finding.
+real SDL events and a virtual controller). One line there is no hand of the player: `spray SPEC,DX` calls the game's own `Stage_pickup_spray`, `DX` units
+beside the player, at the top of the moment's first pass, as a fight leaves drops (the route `drops`, for Drops last longer; it draws `rand()` the same in every run).
+Every run also writes the trace of its drops (`pc_game --drop-trace`, "Drops last longer"), which the test of that option reads. `turn` moves the mouse until the player faces a heading, whatever a count turns; one that does not get there is a finding.
 A picture shown while Skip cutscene runs a scene fast is not counted: it is black, and how many there are depends on the real clock. The window is 960x500 and not 4:3, or Scaling would show nothing.
+A row with the High resolution renderer (`graphics.renderer=high`; the program of `make pc-options-test VK=1`) runs in a window on SDL's offscreen video driver,
+which Vulkan shows; the recorder reads its pictures back from the presenter (`pc_video_vk_shown`), every 31st as from SDL's renderer. Such a run has to say
+`pc_game: renderer=vulkan (DEVICE)` and may not fall back, and a run of any other row may not have drawn on it. A line that a renderer gave up is a finding in every row.
 The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
 that loads faster is at another pass at the same place of the game. A mark also says what the route shows there (`"cd:11+300 area=2"`), checked in
 every run, the defaults too. What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route
@@ -2557,15 +2568,17 @@ with no other: only what the run itself shows is looked at (sanitizer lines, the
   states, the player's and the game's records, the list of enemies and actors (kind, life, place, step) and the state line. Of the sound only
   whether anything is heard in the second before a mark, and what was dropped;
 * of an option that changes play, what its test does not look at; where a test takes the run without the option as its measure, a fault both share;
-* a connected controller's buttons and left stick (`hands` move only the right one), the graphics card (SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
+* a connected controller's buttons and left stick (`hands` move only the right one), a graphics card (the High resolution renderer's rows draw with the CPU
+  driver that `VK_SWDRIVER=1` unpacks, every other row shows through SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
 
 **The rules need no program.** Every row of `option_table.c` with `.built = 1` that holds a value has an entry, and no entry is for anything else (one with
 `switch` may be for a row that is not built yet). `optionpairs.py` reads this from the table's source before it links or runs anything (`--rules`: only this,
 the first step of `make pc-options-test`, before the build), and the first test of
 `tests/test_optionpairs.py` does the same in the merge check, in well under a second: `option_checks.yaml: no entry for KEY, whose row in option_table.c is built: add ...`.
 A row it cannot read for sure (no `.built`, two, another word than `1`, `0` or `PC_OPTION_LATER`, not the ids of `option_table.h` in their order) stops it.
-A built row that the program greys has its entry too, and no row of the test: Smooth edges (`graphics.smooth_edges`) needs the High resolution renderer,
-whose row is not built, so it is printed as not covered with the program's reason; `tools/pc/smooth_edges.py` is its test until then.
+A built row that the program greys has its entry too, and no row of the test. In the program without the High resolution renderer (no `VK=1`) that is
+the Renderer's value `high` and with it Resolution, Steady models and Smooth edges: each is printed as not covered with the program's reason. The whole
+set therefore runs with `VK=1 VK_SWDRIVER=1` (after `make pc-vk-sdk`).
 
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
 `make pc-options-test PLANTED=1` runs, in the real game, four wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
