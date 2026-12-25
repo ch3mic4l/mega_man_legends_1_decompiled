@@ -272,6 +272,51 @@ def test_windows_zip_refuses_links_duplicates_and_oversize(tmp_path, monkeypatch
         dist.check_archive(path)
 
 
+# --- the size of a member and what a program holds besides empty memory (m7-distcap20a) -------------------------------
+# The figures are written down here, not taken from dist.py: a changed limit there turns these tests red.
+
+MIB = 1 << 20
+FILLED = 16 * MIB
+
+
+def package(tmp_path, platform, program=None, **changed):
+    files = good_files() if platform == "linux" else windows_files()
+    if program is not None:
+        files[LIN if platform == "linux" else WIN] = program
+    return (write if platform == "linux" else windows_zip)(tmp_path, dict(files, **changed))
+
+
+def refused(path, capsys):
+    """What `dist.py --check`, the call of the packaging job, says when it refuses `path`."""
+    assert dist.main(["--check", str(path)]) == 1
+    return capsys.readouterr().err
+
+
+@pytest.mark.parametrize("platform, head, cap", [("windows", bytes(PE), 128), ("linux", ELF, 64)])
+def test_a_program_of_empty_memory_passes_up_to_its_cap(tmp_path, capsys, platform, head, cap):
+    assert dist.main(["--check", str(package(tmp_path, platform, head.ljust(cap * MIB, b"\0")))]) == 0
+    capsys.readouterr()
+    path = package(tmp_path, platform, head.ljust(cap * MIB + 1, b"\0"))
+    assert f"over the {cap} MiB member cap" in refused(path, capsys)
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+def test_another_member_keeps_the_64_mib_cap(tmp_path, capsys, platform):
+    path = package(tmp_path, platform, LICENSE=LICENSE.ljust(64 * MIB + 1, b"\0"))
+    assert "LICENSE: over the 64 MiB member cap" in refused(path, capsys)
+
+
+@pytest.mark.parametrize("platform, head", [("windows", bytes(PE)), ("linux", ELF)])
+def test_a_program_that_is_not_empty_memory_is_refused(tmp_path, capsys, platform, head):
+    """Full blocks up to the limit pass, one more byte does not; so little as one byte in each 4096 counts as data."""
+    full = head.ljust(4096, b"\0") + b"\1" * (FILLED - 4096)
+    assert dist.main(["--check", str(package(tmp_path, platform, full))]) == 0
+    capsys.readouterr()
+    sparse = head.ljust(4096, b"\0") + (bytes(4095) + b"\1") * (FILLED // 4096)
+    for program, held in ((full + b"\1", FILLED + 1), (sparse, FILLED + 4096)):
+        assert f"{held} bytes in blocks that are not empty" in refused(package(tmp_path, platform, program), capsys)
+
+
 # --- no build-host path in either notice (m7-winnotice1) -----------------------------------------------------------
 
 def test_shown_paths_are_relative_or_symbolic(tmp_path, monkeypatch):
