@@ -1159,7 +1159,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | gate-steps | m7-gatesteps20a r1: tools/gateresult.py, tools/checksummary.py, tools/reportlint.py, tests/test_gatesteps.py, docs/commands/reports.md, docs/lane-rules.md, docs/lane-rules-history.md, docs/claims.md; tests/data/gatesteps_real.json | released |
 | retro-revert | m7-retrorevert20a r1: m7-retrorevert20a r1 (mml-m7-retrorevert20a-r1, 2026-12-24, BASE `21408e9cde`): `docs/claims.md` (own row), `tools/flowstore.py` (`applied_figures`), `tools/orch/retro_queue.py` (`applied_block`), `tests/test_retro_queue.py` (reverted-proposal tests); local test: lane tip (orchestrator) | released |
 | quit-menu | m7-quitmenu20a r1: Escape and confirmed Quit game in src/pc/**, tests/**, tools/pc/**, docs/playing.md, docs/pc-port.md, docs/design-2.0/options-menu.md, docs/design-2.0/renderer-plan.md | released |
-| quit-menu | m7-quitmenu20afix1 r1: Title task ownership and Quit picture in src/pc/**, tests/**, docs/building-from-your-disc.md, docs/pc-windows.md, docs/commands/pc.md, docs/playing.md | live |
+| quit-menu | m7-quitmenu20afix1 r1: Title task ownership and Quit picture in src/pc/**, tests/**, docs/building-from-your-disc.md, docs/pc-windows.md, docs/commands/pc.md, docs/playing.md | released |
 
 ## Coordination point: `game_80037534.c`
 
