@@ -3,7 +3,7 @@
  *
  * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, or Mouse for its left button, and A+B are two
  * keys at once. LIVE_DROP names a key (or all: every key) that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
- * picture on every pass as checksums:
+ * picture and the pictures of the buttons on every pass as checksums:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
  *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns; a KEY *key:NAME, *mb:N or *pb:N is that device's
@@ -162,7 +162,10 @@ static void key(SDL_Scancode code, bool pressed) {
     const char *lost = getenv("LIVE_DROP");
     SDL_Event e;
 
-    if (pressed && owner != PC_INPUT_PLAY && lost != NULL && (strcmp(lost, "all") == 0 || code == named(lost))) return;
+    if (pressed && owner != PC_INPUT_PLAY && lost != NULL && (strcmp(lost, "all") == 0 || code == named(lost))) {
+        if (code == LEFT_BUTTON && strcmp(lost, "all") != 0) mouse("*look:1,0");    /* the button pictures still change to the mouse's names */
+        return;
+    }
     if (code == LEFT_BUTTON) {
         mouse(pressed ? "*down" : "*up");
         return;
@@ -219,18 +222,19 @@ static void say(const char *kind, const char *name) {
                                      PC_OPT_PLAY_TIMER,      PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT,
                                      PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK};
     const PL_WORK *pl = (const PL_WORK *)Player_work;
-    char options[SDL_arraysize(ids) + 1];
+    char options[SDL_arraysize(ids) + 1], stored[8 * PC_OPT_COUNT + 1] = "";
     int bind[3];
     size_t i;
 
     pc_bindings_page_cursor(&bind[0], &bind[1], &bind[2]);
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
+    for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
-    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
+    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
            "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2], overlay, drawn);
     fflush(stdout);
 }
@@ -506,8 +510,8 @@ void __wrap_pc_hook_frame(void) {
     }
     __real_pc_hook_frame();
     if (getenv("LIVE_TWIN")) {
-        printf("twin %u %016llx %016llx\n", pc_hooks_frames_completed() + 1,
-               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)));
+        printf("twin %u %016llx %016llx %08x\n", pc_hooks_frames_completed() + 1,
+               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1));
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;

@@ -31,47 +31,53 @@ GAME = TITLE + "{C} scene~{C} .60 Return .30 {C}:120 .10 ?free "
 TALK = GAME + "text~{U} .60 "
 PAGES = TITLE + "{D} .20 {D} .20 {C} ?options .60 "
 BINDINGS = PAGES + "2 .20 {U} .20 {C} .30 "
-ROUTE, SHOP = ROOT / "config/pc_play_road_stage10_shop.press", 7574  # its presses up to here end inside the shop, at Buy / Sell / Cancel
+# The route to the shop was recorded with 1.0's controls: played with them up to the counter, where START > Options sets the scheme. The keys on the
+# way are the device's own events, which LIVE_DROP lets through.
+ROUTE, COUNTER = ROOT / "config/pc_play_road_stage10_shop.press", 7490
+SHOP = ".7440 menu~Return .60 " + "*key:Down:1 .3 *key:Down:0 .16 " * 4 + "Z ?options .60 2 .20 {scheme}S ?menu .30 play~Return .60 {U}:4 .8 {T} .180 "
 
 # name: how to get there with the scheme's own keys; the presses; which of them the menu answers
 MENUS = {
-    "press-start": ("?start .60 ", "UDLRC", "C"),
+    "press-start": ("?start .60 ", "UDLRC", "UC"),                      # Up: the little robot that walks there turns round
     "title": (TITLE, "DULRC", "DUC"),
     "title-continue": (TITLE + "{D} .20 ", "C", "C"),
     "title-option": (TITLE + "{D} .20 {D} .20 ", "C", "C"),
     "load-card": (LOAD, "DULRC", "DUC"),
     "load-file": (LOAD + "{C} .900 ", "DULRC", "DUC"),
     "load-ask": (LOAD + "{C} .900 {C} .120 ", "UDRLC", "RLC"),
-    "options-general": (PAGES, "DURLC", "DURL"),
-    "options-controls": (PAGES + "2 .20 ", "DURLC", "DURLC"),
+    "options-general": (PAGES, "DURLC", "DURLC"),
+    "options-controls": (PAGES + "2 .20 ", "DULRC", "DULRC"),            # its first row starts at its last value
     "options-graphics": (PAGES + "2 .20 2 .20 ", "DURLC", "DURLC"),
     "options-game": (PAGES + "2 .20 2 .20 2 .20 ", "DURLC", "DURLC"),
     "bindings": (BINDINGS, "DURLC", "DURLC"),
     "talk": (TALK, "UDLRC", "C"),
     "choice": (TALK + "@8~{C}:800 .60 ", "RLUDC", "RLC"),
     "start": (START, "DULRC", "DUC"),
-    "start-items": (START + "{C} .60 ", "DULRC", "DUC"),
-    "start-special": (START + "{D} .20 {C} .60 ", "DULRC", "DUC"),
+    "start-items": (START + "{C} .60 ", "DULRC", "DULR"),
+    "start-special": (START + "{D} .20 {C} .60 ", "DULRC", "DULR"),
     "start-parts": (START + "{D} .20 {D} .20 {C} .60 ", "DULRC", "DUC"),
     "start-weapons": (START + "{D} .20 {D} .20 {D} .20 {C} .60 ", "DULRC", "DUC"),
-    "start-options": (START + "{D} .20 {D} .20 {D} .20 {D} .20 {C} ?options .60 2 .20 ", "DURLC", "DURLC"),
+    "start-options": (START + "{D} .20 {D} .20 {D} .20 {D} .20 {C} ?options .60 2 .20 ", "DULRC", "DULRC"),
     "start-save": (SAVE, "C", "C"),
     "save-card": (SAVE + "{C} .120 ", "DULRC", "DUC"),
     "save-file": (SAVE + "{C} .120 {C} .900 ", "DULRC", "DUC"),
-    "map": (CITY + "Right_Shift .90 ", "UDLRC", ""),
+    "map": (CITY + "Right_Shift .90 ", "UDLRC", "LRC"),
     "car": (CITY + "*support .400 ", "DULRC", "DUC"),
-    "shop": (f".{SHOP} ", "DULRC", "DUC"),
-    "shop-list": (f".{SHOP} {{C}} .150 {{D}} .60 {{C}} .150 ", "DULRC", "DUC"),
+    "shop": (SHOP, "DULRC", "DUC"),
+    "shop-list": (SHOP + "{C} .150 {D} .60 {C} .150 ", "DULRC", "DUC"),
 }
 SCHEMES = ("1.0", "2.0")
+SWITCH = {"1.0": "", "2.0": "*key:Right:1 .3 *key:Right:0 .16 "}
+LEAVES = {"title"}        # its click starts the game
+HOLD = 4                  # passes a press lasts
 
 
 def script(menu, scheme, own, shots=False):
     """The menu's script: the scheme's own keys on the way there, then those or the judged ones, with a mark after each."""
     reach, presses, _ = MENUS[menu]
     keys = OWN[scheme] if own else JUDGED
-    here = "=k !k " if shots else ""
-    return reach.format(**OWN[scheme]) + here + " ".join(f"{keys[k]} .30 =k{k}{f' !k{k}' if shots else ''}" for k in presses) + " .60"
+    here = "=k !k " if shots else "=k "
+    return reach.format(scheme=SWITCH[scheme], **OWN[scheme]) + here + " ".join(f"{keys[k]} .30 =k{k}{f' !k{k}' if shots else ''}" for k in presses) + " .60"
 
 
 class Runs:
@@ -85,10 +91,10 @@ class Runs:
         self.folder, self.game = folder, build(folder)
         self.card = frame_card.ensure("junk-shop", spec, ROOT / "build/pc/pc_game")[0]
         self.route = folder / "shop.press"
-        self.route.write_text("".join(line for line in ROUTE.read_text().splitlines(True) if not (m := re.match(r"pass:(\d+) ", line)) or int(m[1]) < SHOP))
+        self.route.write_text("".join(line for line in ROUTE.read_text().splitlines(True) if not (m := re.match(r"pass:(\d+) ", line)) or int(m[1]) < COUNTER))
 
     def __call__(self, name, text, scheme, *options, lost=None, card=True, route=False, shots=None):
-        args = ["--option", f"controls.scheme={scheme}", "--option", "controls.button_pictures=shapes", "--option", "game.save_anywhere=on", *options]
+        args = ["--option", f"controls.scheme={'1.0' if route else scheme}", "--option", "controls.button_pictures=shapes", "--option", "game.save_anywhere=on", *options]
         if card:
             args += ["--card1", str(self.card), "--card1-scratch"]
         if route:                                       # beside a window only the recorder takes a press file
@@ -97,18 +103,26 @@ class Runs:
 
 
 def passes(run):
-    """Every pass's checksums of the game's memory and picture, and the marks and states, in their order."""
-    got = [line for line in ok(run).text.splitlines() if re.match(r"(twin|mark|state) ", line)]
-    count = sum(line.startswith("twin ") for line in got)
-    assert count == int(run.marks["end"]["pass"]), (count, run.marks["end"]["pass"])
+    """(pass, checksum of the game's memory, of its picture, of the button pictures in it) of every pass."""
+    got = [tuple(line.split()[1:]) for line in ok(run).text.splitlines() if line.startswith("twin ")]
+    assert [int(g[0]) for g in got] == list(range(int(got[0][0]), int(run.marks["end"]["pass"]) + 1)) and int(got[0][0]) <= 2, (got[0], run.marks["end"]["pass"])
     return got
+
+
+def pressed_alike(a, b, click, leaves=False):
+    """The first pass in which the memory or the picture differs, or None. A click shows the mouse's names on the button pictures, a key the keyboard's:
+    after `click`, the pass of the first one, a picture with other button pictures in it is not judged, its memory is. A click that `leaves` for play
+    is let go there, the scheme's own key is not (EXITS has the held click): while that one is down the memory has it, and never after."""
+    if len(a) != len(b):
+        return "passes", len(a), len(b)
+    return next(((x, y) for x, y in zip(a, b) if x[0] != y[0] or (x[1] != y[1] and not (leaves and click < int(x[0]) <= click + HOLD + 2)) or (x[2] != y[2] and (x[3] == y[3] or int(x[0]) < click))), None)
 
 
 def seen(run, mark):
     """All that is on the screen at a mark: the game's picture and what this program draws over it."""
     m = run.marks[mark]
-    picture = re.search(rf"^twin {m['pass']} \w+ (\w+)$", run.text, re.M)[1]
-    return [picture, *(m[k] for k in ("overlay", "drawn", "page", "row", "sub", "bind"))]
+    picture = re.search(rf"^twin {m['pass']} \w+ (\w+) ", run.text, re.M)[1]
+    return [picture, *(m[k] for k in ("overlay", "drawn", "stored", "page", "row", "sub", "bind"))]    # `drawn` has no colours: Off and On are lit by them
 
 
 def answered(whole, lost):
@@ -130,7 +144,9 @@ def judge(runs, menu, scheme, shots=None):
     if shots is not None:
         runs(name + "-shots", script(menu, scheme, False, True), scheme, shots=shots / name, **how)
     lost = {k: runs(f"{name}-{k}", text, scheme, lost=JUDGED[k], **how) for k in presses if scheme == "2.0" or k == "C"}
-    return first_difference(passes(whole), passes(own)), answered(whole, lost)
+    assert presses.index("C") == len(presses) - 1
+    click = int(whole.marks["k" + presses[:-1][-1:]]["pass"])       # the mark before the click
+    return pressed_alike(passes(whole), passes(own), click, menu in LEAVES), answered(whole, lost)
 
 
 @pytest.fixture(scope="module")
