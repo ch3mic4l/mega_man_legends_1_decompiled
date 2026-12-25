@@ -1177,7 +1177,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | step-names | m7-stepnames20a r1: tools/checksummary.py, tests/test_checksummary.py; docs/claims.md | released |
 | upscale-module | m7-upscale20a r1: src/pc/features/upscale/ src/pc/gpu/vk/ffx_loader.c src/pc/gpu/vk/ffx_loader.h src/pc/gpu/vk/vk_device.c src/pc/gpu/vk/vk_device.h tools/pc/fsr/ tools/pc/fsr_link_test.cpp tools/pc/fsr_link.py tools/pc/configure_pc.py tools/pc/win/configure_win.py tests/test_fsr_link.py tests/test_fsr_sdk.py `Makefile` docs/design-2.0/upscalers-plan.md docs/commands/pc.md tests/test_configure_pc.py | released |
 | upscale-module | m7-upscale20afix1 r1: src/pc/features/upscale/ src/pc/gpu/vk/ffx_loader.c src/pc/gpu/vk/ffx_loader.h tools/pc/fsr_sdk.py tools/pc/fsr_link_test.cpp tools/pc/fsr_faults.h tests/test_fsr_sdk.py `Makefile` | released |
-| long-drops | m7-longdrops20afix1 r1: src/pc/features/long_drops.c, src/pc/features/long_drops.h, include/pc_hooks.h, src/main/stage_fx.c (PC_HOOK lines of the drop handlers), src/pc/game/pc_main.c (the drop switches), tests/long_drops.c, tests/test_long_drops.py, tests/long_drops_game.py, tools/pc/drop_trace.py, docs/pc-port.md (Drops last longer), docs/commands/pc.md, docs/playing.md; docs/claims.md (own row) | live |
+| long-drops | m7-longdrops20afix1 r1: src/pc/features/long_drops.c, src/pc/features/long_drops.h, include/pc_hooks.h, src/main/stage_fx.c (PC_HOOK lines of the drop handlers), src/pc/game/pc_main.c (the drop switches), tests/long_drops.c, tests/test_long_drops.py, tests/long_drops_game.py, tools/pc/drop_trace.py, docs/pc-port.md (Drops last longer), docs/commands/pc.md, docs/playing.md; docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 
