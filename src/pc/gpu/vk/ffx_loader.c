@@ -2,6 +2,7 @@
  * the renderer thread. Resolve the entire table before allowing any call. */
 #ifdef MML_FSR
 #include "ffx_loader.h"
+#include <stdlib.h>
 
 #define FFX_CALLS(X) \
     X(vkAllocateMemory) X(vkCreateBuffer) X(vkCreateImage) X(vkDestroyBuffer) X(vkDestroyImage) \
@@ -10,34 +11,71 @@
     X(vkGetPhysicalDeviceProperties) X(vkGetPhysicalDeviceProperties2)
 
 #define FIELD(name) PFN_##name name;
-static struct {
+struct Binding {
+    struct Binding *next;
     VkInstance owner;
     FFX_CALLS(FIELD)
-} table;
+};
+static struct Binding *active;
+#define table (*active)
 #undef FIELD
 
 void ffx_loader_open(VkInstance instance, PFN_vkGetInstanceProcAddr resolve) {
-    table.owner = VK_NULL_HANDLE;
+    struct Binding entry = {0}, *binding;
     if (!instance || !resolve) {
         return;
     }
-#define FIND(name) table.name = (PFN_##name)resolve(instance, #name); if (!table.name) return;
+#define FIND(name) entry.name = (PFN_##name)resolve(instance, #name); if (!entry.name) return;
     FFX_CALLS(FIND)
 #undef FIND
-    table.owner = instance;
+    binding = malloc(sizeof(*binding));
+    if (!binding) return;
+    entry.owner = instance;
+    entry.next = active;
+    *binding = entry;
+    active = binding;
+}
+
+static void (*on_close)(VkInstance);
+
+void ffx_loader_on_close(void (*fn)(VkInstance)) {
+    on_close = fn;
 }
 
 void ffx_loader_close(VkInstance instance) {
-    if (instance == table.owner) {
-        table.owner = VK_NULL_HANDLE;
+    struct Binding **link = &active;
+    if (on_close) on_close(instance);
+    while (*link) {
+        struct Binding *binding = *link;
+        if (binding->owner == instance) {
+            *link = binding->next;
+            free(binding);
+            return;
+        }
+        link = &binding->next;
     }
 }
 
-int ffx_loader_ready(void) {
-    return table.owner != VK_NULL_HANDLE;
+int ffx_loader_select(VkInstance instance) {
+    struct Binding **link = &active;
+    while (*link) {
+        struct Binding *binding = *link;
+        if (binding->owner == instance) {
+            *link = binding->next;
+            binding->next = active;
+            active = binding;
+            return 1;
+        }
+        link = &binding->next;
+    }
+    return 0;
 }
 
-/* Void calls report failure out of band. A failed open disables the entire table. */
+int ffx_loader_ready(void) {
+    return active != NULL;
+}
+
+/* A failed open leaves other instances intact. Select the owner before use. */
 VkResult ffx_loader_error(void) {
     return ffx_loader_ready() ? VK_SUCCESS : VK_ERROR_INITIALIZATION_FAILED;
 }
@@ -54,8 +92,6 @@ VkResult ffx_loader_error(void) {
 #define VOID(name, params, args) FORWARD(void, name, params, args, return)
 
 FORWARD(PFN_vkVoidFunction, vkGetDeviceProcAddr, (VkDevice d, const char *name), (d, name), return NULL);
-RESULT(vkEnumerateDeviceExtensionProperties,
-       (VkPhysicalDevice d, const char *layer, uint32_t *count, VkExtensionProperties *out), (d, layer, count, out));
 RESULT(vkAllocateMemory, (VkDevice d, const VkMemoryAllocateInfo *info, const VkAllocationCallbacks *a, VkDeviceMemory *out),
        (d, info, a, out));
 RESULT(vkCreateBuffer, (VkDevice d, const VkBufferCreateInfo *info, const VkAllocationCallbacks *a, VkBuffer *out),
@@ -70,4 +106,20 @@ VOID(vkGetPhysicalDeviceFeatures2, (VkPhysicalDevice d, VkPhysicalDeviceFeatures
 VOID(vkGetPhysicalDeviceMemoryProperties, (VkPhysicalDevice d, VkPhysicalDeviceMemoryProperties *out), (d, out));
 VOID(vkGetPhysicalDeviceProperties, (VkPhysicalDevice d, VkPhysicalDeviceProperties *out), (d, out));
 VOID(vkGetPhysicalDeviceProperties2, (VkPhysicalDevice d, VkPhysicalDeviceProperties2 *out), (d, out));
+#endif
+
+#ifdef MML_FSR
+/* The kit sizes scratch from one enumeration and fills it from a later
+ * one. After failure keep the count zero for the rest of this create. */
+static VkResult enumeration;
+void ffx_loader_begin_create(void) { enumeration = VK_SUCCESS; }
+VkResult ffx_loader_enumeration(void) { return enumeration; }
+VKAPI_ATTR VkResult VKAPI_CALL mml_ffx_vkEnumerateDeviceExtensionProperties(
+    VkPhysicalDevice d, const char *layer, uint32_t *count, VkExtensionProperties *out) {
+    if (!active) return VK_ERROR_INITIALIZATION_FAILED;
+    if (enumeration == VK_SUCCESS)
+        enumeration = table.vkEnumerateDeviceExtensionProperties(d, layer, count, out);
+    if (enumeration != VK_SUCCESS) *count = 0;
+    return enumeration;
+}
 #endif

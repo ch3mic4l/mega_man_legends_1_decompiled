@@ -31,6 +31,9 @@
 #define gpu_soft_vram_hash second_vram_hash
 #define gpu_soft_read_vram second_read_vram
 #define gpu_soft_set_unseen second_set_unseen
+#define gpu_soft_unseen_at second_unseen_at
+#define gpu_soft_frames_old second_frames_old
+#define gpu_soft_picture_old second_picture_old
 #define gpu_soft_set_offset_wrap second_set_offset_wrap
 #define gpu_soft_offset_wrap second_offset_wrap
 #define gpu_soft_gp0 second_gp0
@@ -55,9 +58,6 @@
 #define gpu_soft_state_set second_state_set
 #define gpu_soft_write_vram second_write_vram
 #define gpu_soft_xfers second_xfers
-#define gpu_soft_unseen_at second_unseen_at
-#define gpu_soft_frames_old second_frames_old
-#define gpu_soft_picture_old second_picture_old
 #include "../../src/pc/gpu/gpu_soft.c"
 #undef gpu_soft_env
 #undef gpu_soft_vram

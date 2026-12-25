@@ -36,6 +36,7 @@ ROWS = {
     "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
     "graphics.frame_rate": ("30|60", "30", "Graphics", "Frame rate", "now"),
     "graphics.fix_flicker": ("off|on", "off", "Graphics", "Fix flicker", "now"),
+    "graphics.steady_models": ("off|on", "off", "Graphics", "Steady models", "now"),
     "graphics.scaling": ("4:3|integer|stretch", "4:3", "Graphics", "Scaling", "now"),
     "graphics.filter": ("nearest|linear", "nearest", "Graphics", "Filter", "now"),
     "game.run_and_shoot": ("off|on", "off", "Game", "Run and shoot", "on close"),
@@ -48,8 +49,8 @@ ROWS = {
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.smooth_edges",)        # in the build, and usable once the Renderer row is
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", *HIGH, "graphics.upscaler", "graphics.fix_flicker", *ELSEWHERE,
-          *(key for key in ROWS if key.startswith("game.")))
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", *HIGH, "graphics.upscaler", "graphics.fix_flicker", "graphics.steady_models",
+          *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 

@@ -4,8 +4,6 @@
 #include "vk_device.h"
 #ifdef MML_FSR
 #include "ffx_loader.h"
-#else
-#line 4  /* Keep the Vulkan-only debug line table stable. */
 #endif
 
 #include <ctype.h>
@@ -322,8 +320,6 @@ int vkdev_open_surface(VkDev *dev, VkFormat format, const char *want, const VkDe
     vkGetDeviceQueue(dev->device, dev->queue_family, 0, &dev->queue);
 #ifdef MML_FSR
     ffx_loader_open(dev->instance, get_proc);
-#else
-#line 308
 #endif
     return 0;
 }
@@ -331,8 +327,6 @@ int vkdev_open_surface(VkDev *dev, VkFormat format, const char *want, const VkDe
 void vkdev_close(VkDev *dev) {
 #ifdef MML_FSR
     ffx_loader_close(dev->instance);
-#else
-#line 312
 #endif
     if (dev->device != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(dev->device);

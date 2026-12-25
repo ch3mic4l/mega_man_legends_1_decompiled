@@ -137,3 +137,34 @@ def test_kit_members(kit, monkeypatch):
     (kit / "licenses/miniz/LICENSE").unlink()
     with pytest.raises(notices.Refusal, match="LICENSE"):
         notices.fsr_sections(comps, "linux")
+
+
+def test_device_source_locations():
+    # Compiler diagnostics must point into the real file in both builds.
+    source = Path(__file__).resolve().parents[1] / "src/pc/gpu/vk/vk_device.c"
+    for line in source.read_text().splitlines():
+        directive = line.lstrip()
+        if directive.startswith("#"):
+            assert not directive[1:].lstrip().startswith("line"), line
+
+
+def test_no_kit(tmp_path):
+    module = Path(__file__).resolve().parents[1] / "src/pc/features/upscale"
+    caller = tmp_path / "caller.c"
+    caller.write_text(r"""
+#include "upscale.h"
+#include <string.h>
+int main(void) {
+    char name[32] = "stale";
+    const char *reason = "Not in this build";
+    for (int i = 0; i < 2; ++i) {
+        if (strcmp(upscale_probe(0, i, 1, name), reason) || name[0]) return 1;
+        if (strcmp(upscale_open(0, i, (UpscaleSize){64,64,128,128}), reason)) return 2;
+    }
+    return strcmp(upscale_run(0), reason) || upscale_close();
+}
+""")
+    obj, exe = tmp_path / "caller.o", tmp_path / "stub"
+    subprocess.run(["gcc", "-I", module, "-c", caller, "-o", obj], check=True)
+    subprocess.run(["g++", "-std=c++20", module / "upscale.cpp", obj, "-o", exe], check=True)
+    subprocess.run([exe], check=True)

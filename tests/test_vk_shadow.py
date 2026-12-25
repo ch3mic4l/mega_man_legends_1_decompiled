@@ -22,6 +22,21 @@ def test_mode_arguments():
     assert vs.mode_args("shadow", 7) == ["--renderer", "shadow:7"]
 
 
+def test_frame_list_modes_and_their_judgement():
+    assert vs.mode_args("vulkan-list", 15, 4) == ["--renderer", "vulkan", "--frame-list", "check:4"]
+    assert vs.mode_args("shadow-list", 7, 1) == ["--renderer", "shadow:7", "--frame-list", "check:1"]
+    assert vs.mode_args("vulkan", 15, 4) == ["--renderer", "vulkan"]
+    line = "gpu_select: frame list: drawn again every 4: checked=120 differing=0 not replayable=2 unsure=0"
+    assert vs.judge_list(VULKAN_END + [line], 4, 2) == []
+    assert vs.judge_list(VULKAN_END + [line], 4, 0) == ["2 frame lists due for a check were over the ceiling (allowed: 0)"]
+    assert vs.judge_list(VULKAN_END, 4, 0) == ["the frame-list check printed 0 result lines, not one"]     # no line: not clean
+    assert vs.judge_list(VULKAN_END + [line, line], 4, 2) == ["the frame-list check printed 2 result lines, not one"]
+    assert vs.judge_list([line], 1, 2) == ["the frame-list check ran every 4, not every 1"]
+    assert vs.judge_list([line.replace("checked=120", "checked=0")], 4, 2) == ["the frame-list check drew no list again"]
+    assert vs.judge_list([line.replace("differing=0", "differing=3")], 4, 2) == ["3 of 120 frame lists drawn again differ from the direct run"]
+    assert vs.judge_list([line.replace("unsure=0", "unsure=1")], 4, 2) == ["1 frame-list checks ended without a verdict"]
+
+
 def test_switch_lines_are_picked_out_of_a_log():
     text = "pc_game: state 1\n" + "\n".join(VULKAN_END) + "\npc_game: dumped moment x\npc_game: Vulkan stopped: lost; using the original renderer\n"
     assert vs.switch_lines(text) == VULKAN_END + ["pc_game: Vulkan stopped: lost; using the original renderer"]
