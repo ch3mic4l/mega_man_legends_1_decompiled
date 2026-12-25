@@ -259,6 +259,36 @@ static void checked_list(u32 *before, u32 *after, size_t bytes, float *a, float 
     }
 }
 
+/* A session that compared a frame and went on with Vulkan: the list check
+ * draws three semi-transparent triangles again, the report counts three. */
+static void counted_once(void) {
+    const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000};
+    const u32 packet[] = {0x220000ff, 0x01400258, 0x01400278, 0x01600258};
+    char why[256] = "", line[512];
+    GpuSelectListCheck c;
+    int found = 0;
+    FILE *f = tmpfile();
+    assert(f && !gpu_select_set_mode(GPU_SELECT_SHADOW, 1, why, sizeof why));
+    gpu_select_gp1(0x05000000u);
+    gpu_select_gp1(0x05000000u);
+    assert(!gpu_select_set_mode(GPU_SELECT_VULKAN, 1, why, sizeof why));
+    gpu_select_framelist(1, 1);
+    gpu_select_gp1(0x05000000u);
+    gpu_select_gp0(env, 6);
+    for (int i = 0; i < 3; ++i) gpu_select_gp0(packet, 4);
+    gpu_select_gp1(0x05000000u);
+    gpu_select_framelist_checks(&c);
+    assert(c.checked == 1 && !c.differing);
+    gpu_select_report(f);
+    rewind(f);
+    while (fgets(line, sizeof line, f)) {
+        if (!strstr(line, "semi-transparency mode 0")) continue;
+        fputs(line, stderr);
+        found += strstr(line, "seen in 3 commands") != NULL;
+    }
+    assert(found == 1);
+}
+
 int main(int argc, char **argv) {
     assert(argc == 3 || argc == 4);
     depth_on = getenv("MML_VK_DEPTH") && !strcmp(getenv("MML_VK_DEPTH"), "1");
@@ -279,6 +309,10 @@ int main(int argc, char **argv) {
     }
     if (CASE("bench-on") || CASE("bench-off")) {
         bench(scale, CASE("bench-on"));
+        return 0;
+    }
+    if (CASE("counted")) {
+        counted_once();
         return 0;
     }
     if (CASE("check")) {

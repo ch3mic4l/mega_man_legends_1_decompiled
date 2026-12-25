@@ -2104,6 +2104,7 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         gpu_soft_state_set(&state);
     } else {
         GpuSelectStats stats = s.stats;
+        u32 feats[FEAT_COUNT], reads_seen = s.reads_seen;
         u32 scale = vkback_scale();
         const u32 *direct = which ? boundary[0] : live_picture;
         int up_live = s.up_live;
@@ -2119,6 +2120,7 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
             return -1;
         }
         memcpy(rows, s.rows, sizeof(rows));
+        memcpy(feats, s.feat_seen, sizeof(feats));
         up_words = up_store[1];
         s.up_live = 0;
         memset(&redraw, 0, sizeof(redraw));
@@ -2147,6 +2149,8 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         s.call_pos = call_pos;
         s.stats = stats;
         memcpy(s.rows, rows, sizeof(rows));
+        memcpy(s.feat_seen, feats, sizeof(feats));     /* a command drawn again was seen once */
+        s.reads_seen = reads_seen;
         s.mirror_fresh = 1;     /* `mirror` is `now`, and so is the Vulkan VRAM again */
         s.watch = watch;
         s.fl_on = on;
