@@ -263,7 +263,8 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     got, warnings = config(run, path, err=True)
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
-                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1"}
+                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1",
+                                                          "controls.button_pictures": "-1"}
     run("save", path, "game.fast_loading=off")
     assert path.read_text() == text
 

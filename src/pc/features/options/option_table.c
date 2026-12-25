@@ -85,7 +85,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         .help = "Change keys, mouse and controller buttons. Works at once.",
         .kind = PC_OPTION_ACTION, .built = 1},
 
-    [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "A window or the whole screen. F11 also switches. Works at once.",
+    [PC_OPT_DISPLAY] = {.key = "graphics.display", .page = PC_OPTION_GRAPHICS, .label = "Display", .help = "A window or the whole screen, also with F11. Works at once.",
         CHOICE(displays), .setting = "[game] fullscreen", .built = 1},
     [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
         .help = "High resolution draws finer 3D. Works at the next start.",
