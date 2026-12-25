@@ -119,6 +119,20 @@ static void draw(unsigned bank) {
         sink(ground, 4, NULL);
         gpu_select_gp0(&none, 1);
     }
+    if (CASE("wrap-random")) {
+        /* Corners and offsets over their whole 11 bits: most sums wrap. */
+        for (unsigned i = 0; i < 48; ++i) {
+            u32 offset = 0xe5000000u | (rand() & 0x7ff) | (u32)(rand() & 0x7ff) << 11;
+            u32 x = rand() & 0x7ff, y = rand() & 0x7ff, tri[4] = {rand() % 4 ? 0x20000000u : 0x22000000u};
+            tri[0] |= 0x404040u | (rand() & 0xffffff);
+            for (unsigned k = 1; k < 4; ++k)
+                tri[k] = ((x + rand() % 600) & 0x7ff) | ((y + rand() % 400) & 0x7ff) << 16;
+            gpu_select_gp0(&offset, 1);
+            sink(tri, 4, NULL);
+        }
+        const u32 none = 0xe5000000u;
+        gpu_select_gp0(&none, 1);
+    }
     if (bank && CASE("overflow-list")) {
         for (unsigned i = 0; i < FRAMELIST_MAX_ENTRIES; ++i) sink(hud, 5, NULL);
         assert(!framelist_info(0)->replayable);
@@ -328,7 +342,11 @@ int main(int argc, char **argv) {
         checked_list(prior, live, bytes, prior_depth, live_depth, scale);
         return 0;
     }
-    assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env") || CASE("wrap")) ? 1 : CASE("start") ? 0 : 0.5));
+    assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random")) ? 1 : CASE("start") ? 0 : 0.5));
+    if (CASE("wrap-random")) {
+        assert(argc == 4);
+        srand(atoi(argv[3]));
+    }
     pc_hook_key_reset(1, player);
     pc_steady_models_pass(1, 0);        /* with the depth picture or N4_STEADY: the corners' answers, as in the game */
     mark();
@@ -397,7 +415,7 @@ int main(int argc, char **argv) {
         assert(depth_at(live_depth, scale, 52, 12) == 1.f/256 && depth_at(live_depth, scale, 36, 12) == 0);
     }
     if (depth_on && CASE("start")) assert(!memcmp(depth, prior_depth, bytes));
-    if (depth_on && (CASE("end") || CASE("batch") || CASE("env") || CASE("wrap"))) assert(!memcmp(depth, live_depth, bytes));
+    if (depth_on && (CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random"))) assert(!memcmp(depth, live_depth, bytes));
     if (CASE("wrap")) assert(live[(size_t)128*scale*1024*scale + 210*scale]);
     if (CASE("deep")) {
         /* halfway from 256 to 512; 112/2 = 56 of view x at 384 is pixel 37 */
@@ -423,5 +441,11 @@ int main(int argc, char **argv) {
         }
     }
     assert(!memcmp(result, CASE("start") ? prior : live, bytes));
+    if (CASE("wrap-random")) {
+        size_t lit = 0;
+        for (size_t y = 0; y < 240*(size_t)scale; ++y)
+            for (size_t x = 0; x < 320*(size_t)scale; ++x) lit += live[y*1024*scale + x] != 0;
+        printf("lit %zu\n", lit/scale/scale);
+    }
     return 0;
 }

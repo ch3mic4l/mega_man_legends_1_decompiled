@@ -40,19 +40,32 @@ def test_the_depth_picture_changes_no_picture(between, scale, steady):
             assert off == on, f"seed {seed}"
 
 
-@pytest.mark.parametrize("src,case,scale,old,new,diagnostic", [
-    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth();\n", "    if (0) switch_depth();\n", "!memcmp(depth, live_depth, bytes)"),
+@pytest.mark.parametrize("scale", [1, 4])
+@pytest.mark.parametrize("depth", ["0", "1"])
+def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, scale, depth):
+    """At t = 1 the private picture is the live one, colour and depth, for 48 random polygons a list whose sums wrap; no exception."""
+    lit = [int(subprocess.run([between, "wrap-random", str(scale), str(seed)], check=True, capture_output=True, text=True,
+                              env={**os.environ, "MML_VK_DEPTH": depth}).stdout.split()[1]) for seed in range(8)]
+    assert min(lit) > 5000, lit         # of 76800: the polygons reach the picture
+
+
+@pytest.mark.parametrize("src,case,scale,old,new,diagnostic,depth", [
+    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth();\n", "    if (0) switch_depth();\n", "!memcmp(depth, live_depth, bytes)", "1"),
     ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);\n", "",
-     "604, 324"),
-    ("gpu/gpu_select.c", "check", 1, "vkback_depth_aside(1) && ", "", "!memcmp(a, b, bytes)"),
+     "604, 324", "1"),
+    ("gpu/gpu_select.c", "check", 1, "vkback_depth_aside(1) && ", "", "!memcmp(a, b, bytes)", "1"),
     ("gpu/vk/gpu_vk.c", "wrap", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
-     "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "result"),
-    ("gpu/gpu_select.c", "counted", 1, "memcpy(s.feat_seen, feats, sizeof(feats));", "", "found == 1"),
-    ("features/steady_models.c", "check", 4, "out[i].whole = 1;", "out[i].whole = !replay;", "!c.differing"),
-    ("features/interp/between.c", "clipped", 4, "!exact[i].whole && ", "", "!result["),
-    ("features/interp/between.c", "deep", 1, "(1-fraction)*m->previous[2]", "(1-fraction)*exact[i].depth", "1.f/384"),
+     "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "!memcmp(depth, live_depth, bytes)", "1"),
+    ("gpu/vk/gpu_vk.c", "wrap", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
+     "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "CASE(\"start\") ? prior : live", "0"),
+    ("gpu/vk/gpu_vk.c", "wrap-random", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
+     "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "CASE(\"start\") ? prior : live", "0"),
+    ("gpu/gpu_select.c", "counted", 1, "memcpy(s.feat_seen, feats, sizeof(feats));", "", "found == 1", "1"),
+    ("features/steady_models.c", "check", 4, "out[i].whole = 1;", "out[i].whole = !replay;", "!c.differing", "1"),
+    ("features/interp/between.c", "clipped", 4, "!exact[i].whole && ", "", "!result[", "1"),
+    ("features/interp/between.c", "deep", 1, "(1-fraction)*m->previous[2]", "(1-fraction)*exact[i].depth", "1.f/384", "1"),
 ])
-def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic):
+def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
     from pathlib import Path
     src = Path("src/pc") / src
     original = src.read_text()
@@ -62,7 +75,7 @@ def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic):
     out = tmp_path / "mutant"
     p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
     assert p.returncode == 0, p.stdout + p.stderr
-    p = subprocess.run([out, case, str(scale)], capture_output=True, text=True, env={**os.environ, "MML_VK_DEPTH": "1"})
+    p = subprocess.run([out, case, str(scale), "1"], capture_output=True, text=True, env={**os.environ, "MML_VK_DEPTH": depth})
     print(case, p.stderr)
     assert p.returncode != 0 and diagnostic in p.stderr
 
