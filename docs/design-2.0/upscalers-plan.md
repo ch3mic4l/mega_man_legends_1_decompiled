@@ -312,3 +312,23 @@ rtx-32.log). Mean / worst in dB. The old logs label a 16-frame tail that we now 
 | 32 | 3.1.6 | Raw | 27.56 / 22.19 | 26.26 / 21.34 | 0.6172 | 0.1302 |
 | 32 | 3.1.6 | Linear | 26.40 / 21.13 | 26.86 / 21.68 | 0.7260 | 0.1374 |
 | 16 / 32 | Both | Bilinear | 24.18 / 18.91 | 23.78 / 18.69 | 0 | — / 0 |
+
+## U2-7 in the Vulkan presenter
+
+The two 320 by 240 display pages at rows 0 and 256 each need a complete clear before a split.
+The switch forwards R2 corner hits from the live ordering table. One hit keeps the polygon
+in the world. An addressed polygon with no hits, a rectangle or a line can start the screen
+layer. A later world draw, unknown polygon source, incomplete recording, direct framebuffer
+texture, partial fill or transfer into the page makes it unsafe. The presenter then uses the
+ordinary finished picture. A panel behind a model therefore keeps its place.
+
+At the first screen draw the renderer saves the world on that page. It keeps drawing normally
+and mirrors surviving fragments into a second attachment with coverage in alpha. Destination
+reads still use the original draw, including its mask and blend results. Even a stroke whose
+colour equals its background covers the filtered world. Neither attachment feeds game reads.
+
+In present.c, picture_filters enlarges the saved world when FSR 1 is active and the window
+is larger. The window pass draws the covered samples with nearest filtering before PC overlays.
+A future enlarger can consume the same world and use the same final pass. RGB uploads and
+unsupported views use the whole picture. The letters case of tests/pc_scaleplay.c exercises
+both pages, mixed order, transfers, missing provenance, mask protection and the off path.
