@@ -215,6 +215,29 @@ static u32 menu_arrow(int key) {
            : key == SDL_SCANCODE_RIGHT ? PC_PAD_RIGHT : 0;
 }
 
+/* A mouse input in the OK row is OK while a prompt or a menu is up. There it is Cross and no more, but in control scheme 1.0 one that has a pad
+ * button's row too is that button. In play it is what the other rows say. */
+static void check_mouse_ok(int input, u32 want, const char *when) {
+    const char *text = text_of(PC_BIND_MOUSE, input);
+    u16 pad = (u16)want, up = pad != 0 && !pc_option(PC_OPT_SCHEME) ? pad : PC_PAD_CROSS;
+    int text_up, i;
+
+    for (text_up = 0; text_up < 2; text_up++) {
+        pc_input_set_screen(text_up ? PC_INPUT_TEXT : PC_INPUT_PLAY);
+        put(PC_BIND_MOUSE, input, 1);
+        frame();
+        CHECK(mask == (text_up ? up : pad), "%s: OK's %s gives %04x with a prompt %d, not %04x", when, text, mask, text_up, text_up ? up : pad);
+        if (text_up) {
+            CHECK(pc_input_ok_held(), "%s: OK's %s is not OK", when, text);
+            CHECK(pc_input_ok_bits() == up, "%s: OK's %s puts %04x into the mask", when, text, pc_input_ok_bits());
+        }
+        put(PC_BIND_MOUSE, input, 0);
+        for (i = 0; i < (input >= WHEEL_UP ? 2 * PC_INPUT_WHEEL_VBLANKS + PC_BIND_WHEEL_QUIET : 1); i++) frame();
+        CHECK(mask == 0 && !pc_input_ok_held() && pc_input_ok_bits() == 0, "%s: after OK's %s: mask %04x", when, text, mask);
+    }
+    pc_input_set_screen(PC_INPUT_PLAY);
+}
+
 static void check_input(const Page *page, PcBindColumn column, int input, const char *when) {
     const char *text = text_of(column, input);
     /* SDL calls two keys "Return": the name means the first, and the other one, which cannot be bound, does nothing */
@@ -229,6 +252,10 @@ static void check_input(const Page *page, PcBindColumn column, int input, const 
     if (in_menu && column == PC_BIND_KEYBOARD && want == 0 && pc_option(PC_OPT_SCHEME)) want = menu_arrow(input);
     pressed_inputs++;
     CHECK(mask == 0 && !pc_input_ok_held(), "%s: before %s: mask %04x ok %d", when, text, mask, pc_input_ok_held());
+    if (column == PC_BIND_MOUSE && (want & PC_INPUT_OK_BIT)) {
+        check_mouse_ok(input, want, when);
+        return;
+    }
     put(column, input, 1);
     frame();
     CHECK(mask == (u16)want, "%s: %s gives %04x, the page says %04x", when, text, mask, (u16)want);
