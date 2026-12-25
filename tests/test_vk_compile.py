@@ -1011,7 +1011,8 @@ def test_a_range_of_documents_and_game_c_has_no_such_step():
                                   "tools/pc/configure_pc.py", "tools/pc/fsr_sdk.py", "tools/pc/fsr/mml_ffx_provider_external.h", "pytest.ini", "tools/pc/vk_sdk.py", "tools/pc/vk_scale.sh", "tools/pc/vk_compile.py",
                                   "tests/vk_prim.c", "tests/vk_cost.h", "Makefile", "tools/tools.lock", "config/units.us.yaml", "config/compilers.yaml",
                                   "config/overlays.us.yaml", "config/splat.us.main.yaml", "config/pc_version.yaml", "config/link_aliases.us.txt",
-                                  "docs/images/banner.jpg", "tools/imgui", "tools/libchdr", ".gitmodules"])
+                                  "docs/images/banner.jpg", "tools/imgui", "tools/libchdr", ".gitmodules",
+                                  "tools/mjs/Containerfile", "tools/mjs/entry.sh", "requirements.txt"])
 def test_each_path_the_step_compiles_brings_the_step(path, monkeypatch):
     assert vc.touched(DOCS_AND_GAME_C + [path], [B, R], at=no_census) == [path]
     monkeypatch.setattr(gate, "vk_kit", lambda _rev: None)

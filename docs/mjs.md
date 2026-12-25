@@ -414,7 +414,8 @@ function, then the `MML_VK=1 MML_FSR=1` build (`ffx_loader.c` against AMD's kit,
 
 **When.** A `tip` or `final` gate has the step when a changed path of `BASE..REV` is one of: `src/pc/**`,
 `tools/pc/configure_pc.py`, `tools/pc/vk_*`, `tools/pc/fsr_*`, `tools/pc/fsr/**`, `tests/vk_*`, `pytest.ini`, `Makefile`,
-`tools/tools.lock`, `.gitmodules`, the submodules `tools/imgui` and `tools/libchdr`, `docs/images/banner.jpg`, the six tables of
+`tools/tools.lock`, `.gitmodules`, the submodules `tools/imgui` and `tools/libchdr`, `docs/images/banner.jpg`, the files the
+job image is made from (`tools/mjs/Containerfile`, `tools/mjs/entry.sh`, `requirements.txt`: its compilers and Python packages), the six tables of
 `config/` that the configure step and the link read, or an input of the step's census at BASE or at REV (so a deleted or renamed one counts; the census of a
 revision is read from `git archive`): its programs and test files, every header those or the renderer's sources include and every
 module the tests import, however deep, and every file a test, such a module, the configure step or the step names in a string (a

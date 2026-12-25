@@ -214,7 +214,8 @@ def census(root=ROOT):
 
 STATIC = re.compile(r"src/pc/.+|tools/pc/configure_pc\.py|tools/pc/(?:vk|fsr)_[^/]+|tools/pc/fsr/.+|tests/vk_[^/]+|pytest\.ini|Makefile"
                     r"|tools/tools\.lock|config/(?:compilers|overlays\.us|pc_version|splat\.us\.main|units\.us)\.yaml|config/link_aliases\.us\.txt"
-                    r"|docs/images/banner\.jpg|tools/(?:imgui|libchdr)|\.gitmodules")
+                    r"|docs/images/banner\.jpg|tools/(?:imgui|libchdr)|\.gitmodules"
+                    r"|tools/mjs/Containerfile|tools/mjs/entry\.sh|requirements\.txt")      # the job image: its compilers and Python packages
 SUBMODULE = re.compile(r"(tools/(?:imgui|libchdr))/.+")         # a file of one is in a range only as its folder (the pin)
 # The game's own C, unless the renderer's rules name it: both builds give it the same command as the ordinary build (the switches
 # add flags to src/pc/gpu/vk/ and src/pc/gpuvk/ only), so `make pc` answers for it, in the merge check too.
