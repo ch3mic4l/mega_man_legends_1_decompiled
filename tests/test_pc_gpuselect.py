@@ -735,11 +735,14 @@ def test_a_line_behind_another_command_of_its_call_is_judged_and_one_without_a_p
 def test_the_commands_of_a_compared_call_are_booked_by_the_state_the_call_met(switch_mutant):
     """A call that ends with a drawing offset: the offset is the next call's. The walk that books the call's commands runs behind
     the comparison, when the switch already holds the state behind the call; taken from there (the planted fault), the line with
-    no pixel inside the drawing area is moved inside and booked as held. Only the run that holds such a call may say so."""
+    no pixel inside the drawing area is moved inside and booked as held. Only the run that holds such a call may say so.
+    The row then reads `held=1 no_pixels=1`: the count of commands without a pixel is taken when the command is met, by the
+    state the call met, so the mutant books the one line both ways."""
     p = run(switch_mutant("held-by-the-state-after-the-call"), "feats")
     problems = line_problems(p.stdout)
     assert problems and all(pr.startswith("line-outside-then-offset: ") for pr in problems), problems
-    assert any("held=1 no_pixels=0" in pr for pr in problems), problems
+    assert any(pr.startswith("line-outside-then-offset: lines: ") and "judged in 1 of 1 commands" in pr for pr in problems), problems
+    assert any(pr.startswith("line-outside-then-offset: row: ") and "held=1 no_pixels=1'" in pr for pr in problems), problems
 
 
 @vulkan
