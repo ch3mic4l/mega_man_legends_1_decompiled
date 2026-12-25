@@ -873,6 +873,23 @@ play would meet records nobody knows. That writes nothing the game reads.
 `tools/pc/frame_rate_play.py` plays the game's replays at 30, at 60 and switched
 at random and judges RAM, sound and every picture of the window.
 
+**Input delay**, from the logs (2026-12-25; the replay `button-text` and 300 random passes, 1,389 passes of two
+vertical blanks), counted from the walk of pass N-1, after which the pads for N are read:
+
+| | First picture with the input in it | The finished pass |
+|---|---|---|
+| 30 FPS | 5 vertical blanks | 5 |
+| 60 FPS | 3 | 4 |
+
+**What a picture in between costs** on an RTX 5080: 32 passes with it and 32 without by turns, 60 pairs, three runs
+(lowest and highest median), in ms. The list is a made-up one
+(`bench-pairs` in `tests/pc_between.c`), not a scene of the game.
+
+| Resolution | No quads | 1,500 quads |
+|---|---|---|
+| 2x | 0.044 to 0.045 | 0.48 to 0.51 |
+| 4x | 0.062 to 0.064 | 0.57 to 0.58 |
+
 A loading screen keeps the last pass N on the display: `Load_screen_begin_step` points both display records at the
 buffer N was drawn in, and nothing is drawn or cleared after that. The log has no number for that picture, so the tool
 takes the first picture after N-1 for it and compares the pixels.
