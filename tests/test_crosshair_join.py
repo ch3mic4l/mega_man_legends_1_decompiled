@@ -407,3 +407,79 @@ def test_a_game_that_failed_or_left_no_log_is_refused(tmp_path, monkeypatch, bod
     (tmp_path / "menus-on.log").write_text(log())      # an earlier run's log must not be read as this one's
     with pytest.raises(ValueError if what else FileNotFoundError, match=what):
         join.record(game, tmp_path, "menus")
+
+
+VK_GOOD = (
+    "pc_game: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n"
+    "pc_game: video=offscreen renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n"
+    "gpu_select: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits)) frames=12 commands=180 fallbacks=0\n"
+)
+
+
+def test_judge_renderer_accepts_good_vulkan_log():
+    problems, summary = join.judge_renderer(VK_GOOD)
+    assert problems == [] and summary == "pc_game: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))"
+
+
+@pytest.mark.parametrize("text, want", [
+    # Real fallback: Vulkan GPU cannot start -> original renderer (renderer_opt.c:117 + video.c:239 + gpu_select.c:2364)
+    ("pc_game: Vulkan cannot start: no Vulkan driver; using the original renderer\n"
+     "pc_game: video=offscreen renderer=software startup=default\n"
+     "gpu_select: renderer=original frames=12 commands=180 fallbacks=0\n",
+     "using the original renderer"),
+    # Real fallback: crash-guard skipped Vulkan -> original renderer (renderer_opt.c:138)
+    ("pc_game: the last start with the High resolution renderer did not finish; using the original renderer\n"
+     "pc_game: video=offscreen renderer=software startup=default\n"
+     "gpu_select: renderer=original frames=12 commands=180 fallbacks=0\n",
+     "using the original renderer"),
+    # Real fallback: window presenter cannot start on Vulkan -> standard SDL renderer (video.c:144 + video.c:239 + render_scale.c:257)
+    ("pc_game: renderer=vulkan (llvmpipe)\n"
+     "pc_game: Vulkan cannot start: the window has no Vulkan surface; using the standard renderer\n"
+     "pc_game: video=offscreen renderer=software startup=default\n"
+     "pc_game: the window shows the picture at the original size: it is not shown through Vulkan\n"
+     "gpu_select: renderer=vulkan (llvmpipe) frames=12 commands=180 fallbacks=0\n",
+     "window fell back to non-Vulkan renderer"),
+    # Window fell back to software without printing Vulkan cannot start (previously missed by vk_shadow.judge_switch)
+    ("pc_game: renderer=vulkan (llvmpipe)\n"
+     "pc_game: video=offscreen renderer=software startup=default\n"
+     "gpu_select: renderer=vulkan (llvmpipe) frames=12 commands=180 fallbacks=0\n",
+     "window fell back to non-Vulkan renderer"),
+    # Real fallback: Vulkan presenter stopped mid-run (video.c:151)
+    (VK_GOOD + "pc_game: Vulkan stopped: device lost; using the standard renderer\n", "Vulkan stopped"),
+    # Real fallback: device lost and restarted (video_vk.c:99)
+    (VK_GOOD + "pc_game: Vulkan: device lost; started again on llvmpipe\n", "started again on"),
+    # Real fallback: non-zero gpu_select fallbacks
+    (VK_GOOD.replace("fallbacks=0", "fallbacks=1"), "1 fallbacks"),
+    # Zero frames drawn
+    (VK_GOOD.replace("frames=12", "frames=0"), "no frame was drawn"),
+    # Missing start line
+    ("\n".join(VK_GOOD.splitlines()[1:]), "0 lines for start of drawing"),
+    # Missing window line
+    ("\n".join([VK_GOOD.splitlines()[0], VK_GOOD.splitlines()[2]]), "0 lines for window presenter"),
+    # Out of order
+    ("\n".join([VK_GOOD.splitlines()[1], VK_GOOD.splitlines()[0], VK_GOOD.splitlines()[2]]), "out of order"),
+    # Unexpected renderer line
+    (VK_GOOD + "pc_game: renderer=other\n", "unexpected renderer line"),
+])
+def test_judge_renderer_refuses_fallbacks_and_bad_logs(text, want):
+    problems, _ = join.judge_renderer(text)
+    assert problems and want in "; ".join(problems), problems
+
+
+def test_record_with_vulkan_refuses_fallback_and_accepts_good_log(tmp_path, monkeypatch):
+    monkeypatch.setenv("GAME_WORK", str(tmp_path))
+    monkeypatch.setattr(join, "RENDERER", ["--renderer", "vulkan"])
+    game = tmp_path / "game"
+    good_log = log()
+    game.write_text("#!/bin/sh\ncat > \"$LIVE_LOG\" <<'EOF'\n" + good_log + "\nEOF\nprintf '%s' \"$FAKE_ERR\" >&2\n")
+    game.chmod(0o755)
+    monkeypatch.setenv("FAKE_ERR", VK_GOOD)
+    assert join.record(game, tmp_path, "menus")
+    fallback_err = (
+        "pc_game: renderer=vulkan (llvmpipe)\n"
+        "pc_game: video=offscreen renderer=software startup=default\n"
+        "gpu_select: renderer=vulkan (llvmpipe) frames=12 commands=180 fallbacks=0\n"
+    )
+    monkeypatch.setenv("FAKE_ERR", fallback_err)
+    with pytest.raises(ValueError, match="window fell back to non-Vulkan renderer"):
+        join.record(game, tmp_path, "menus")
