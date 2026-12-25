@@ -17,7 +17,7 @@ import gpu_run  # noqa: E402
 pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="make pc-vk-steady-test")
 GAME = ["build/pc/libgame.a", "build/pc/libpcrt.a", *(f"build/pc/chdr/{a}" for a in build_libchdr.ARCHIVES), "build/pc/syms.ld", "-T", "src/pc/runtime/arena.ld", "-Wl,--gc-sections"]
 PASSES = 24
-CASES = ["slow-right", "slow-left", "fast-right", "fast-left", "look-up", "look-down", "fast-look", "cut", "hide", "tiles", "still"]
+CASES = ["slow-right", "slow-left", "fast-right", "fast-left", "look-up", "look-down", "fast-look", "cut", "hide", "tiles", "still", "slide", "jump"]
 
 
 def program(folder, sources=()):
@@ -87,6 +87,10 @@ FAULTS = {
     "no wrap of the added columns": ("src/pc/features/interp/backdrop.c", "wrap(index[0] + col, l->cols)", "index[0]", "fast-right"),
     "no wrap of the added rows": ("src/pc/features/interp/backdrop.c", "wrap(index[1] + row, l->rows)", "index[1]", "look-up"),
     "up and down by the shorter way": ("src/pc/features/interp/backdrop.c", "moved && i == 1 && old->raw_pass == pass - 1", "0", "fast-look"),
+    "a script's slide left out": ("src/pc/features/interp/backdrop.c", "l->way[i] = way + rest;", "l->way[i] = way;", "slide"),
+    "a slide taken for a jump": ("src/pc/features/interp/backdrop.c", "#define SLIDE (2 * ONE)", "#define SLIDE ONE", "slide jump"),
+    "a jump taken for a slide": ("src/pc/features/interp/backdrop.c", "#define SLIDE (2 * ONE)", "#define SLIDE (3 * ONE)", "jump"),
+    "the title's bare strip filled": ("src/pc/features/interp/backdrop.c", "if (r->place[i] < 0 || ", "if (", "slide"),
     "a layer that was not there": ("src/pc/features/interp/backdrop.c", "old->pass != pass - 1 ||", "", "hide"),
     "a layer of the largest size left out": ("src/pc/features/interp/backdrop.c", "count > PC_BACKDROP_TILES", "count > 1024", "slow-right"),
     "other tiles": ("src/pc/features/interp/backdrop.c", "old->tiles != l->tiles ||", "", "tiles"),

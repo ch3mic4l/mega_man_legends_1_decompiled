@@ -1117,13 +1117,16 @@ before the wrap, one when its chain of sprites is finished. The PS1 build has ne
 - **The way of a layer** is settled when the game draws it. A drifting layer moved by its own step. A layer that follows the camera
   gets a new scroll each pass: up and down it is compared before the wrap (a fast look moves it further than a low layer is high),
   sideways the shorter way round is taken, because a whole turn of the camera is exactly the layer's width. A layer that stands still
-  has no way.
+  has no way. Three scripts slide a layer besides: the opening flight by 0x15555 (1.33 pixels) a pass, the Main Gate's arena scene by
+  0.67, the title's picture by one pixel every third pass. Up to two pixels a pass are therefore part of the way of a layer that does
+  not follow the camera.
 - **The picture in between** takes the layer's own sprites from the kept list, each moved by the same whole pixels. Behind the
   layer's last sprite, under the same drawing state, come the tiles that the move brings into view; their pictures are taken from a
   copy of the layer's table, round its wrap. There is no second chain in the game's memory.
-- **Left at the game's place, and counted by reason**: `first` (not drawn in the pass before), `changed` (other tiles, another size,
-  or a place the layer's movement does not explain: a script put it there), `far` (exactly half a turn at once), `odd` (a record that
-  no table of the game has). A cut has no picture in between at all.
+- **Left at the game's place, and counted by reason**: `first` (not drawn in the pass before), `changed` (other tiles, another
+  size or another way of moving), `jump` (more than two pixels from where its movement leads: a script put it there), `far` (exactly
+  half a turn at once), `odd` (a place outside the layer: the title's picture ends 11 pixels left of its own edge, and the game leaves
+  that strip bare). A cut has no picture in between at all.
 - **Which layers there are**: `tools/pc/backdrop_census.py` reads every overlay's table from the split asm. The largest layer has
   80 x 64 tiles.
 - **Checks**: `tests/test_pc_backdrop.py` compares the picture in between with the game's own drawing of a layer standing at that

@@ -5,7 +5,8 @@
 One line per layer and in-between picture. For each: the place is the middle of the two game places, on the shorter way round
 sideways (within a pixel: the game's own places are whole pixels of a finer scroll); the place it came from is the one the pass
 before went to; the sprites are the game's own number for that place, and with the added ones they cover the screen. A line that
-cannot be read, and a log whose lines and closing totals disagree, is an error. Exit 0, or 1 with the first wrong line.
+cannot be read, a layer left behind without a reason that its line shows, and a log whose lines and closing totals disagree, are errors.
+Exit 0, or 1 with the first wrong line.
 """
 import argparse
 import re
@@ -13,14 +14,16 @@ import sys
 from pathlib import Path
 
 LINE = re.compile(r"backdrop: pass (\d+) layer (\d+) from (-?\d+) (-?\d+) to (-?\d+) (-?\d+) at (-?\d+) (-?\d+) size (\d+) (\d+) "
-                  r"(placed|first|changed|far|odd) sprites (\d+) added (\d+)")
-TOTAL = re.compile(r"backdrop: placed=(\d+) left=(\d+) \(first=(\d+) changed=(\d+) far=(\d+) odd=(\d+)\) tiles-added=(\d+)")
-STATES = ("placed", "first", "changed", "far", "odd")
+                  r"(placed|first|changed|jump|far|odd) sprites (\d+) added (\d+)")
+TOTAL = re.compile(r"backdrop: placed=(\d+) left=(\d+) \(first=(\d+) changed=(\d+) jump=(\d+) far=(\d+) odd=(\d+)\) tiles-added=(\d+)")
+STATES = ("placed", "first", "changed", "jump", "far", "odd")
 SCREEN = (320, 240)
 
 
 def cells(place, screen):
-    return (screen + place % 32 + 31) // 32
+    """The game's own count: its remainder keeps the sign, so a place left of the layer leaves a strip bare."""
+    rest = place % 32 if place >= 0 else -(-place % 32)
+    return (screen + rest + 31) // 32
 
 
 def seen(place, shift, screen):
@@ -31,8 +34,9 @@ def seen(place, shift, screen):
     return own, all_
 
 
-def judge(text):
-    counts, added, moved, layers = dict.fromkeys(STATES, 0), 0, 0, set()
+def judge(text, since=0):
+    """`since`: the moves counted as "moved" start at that pass; every line is judged."""
+    counts, added, moved, widest, layers = dict.fromkeys(STATES, 0), 0, 0, 0, set()
     before, total = {}, None
     for line in text.splitlines():
         if not line.startswith("backdrop: ") or line.startswith("backdrop: PASS "):
@@ -54,15 +58,21 @@ def judge(text):
         if (n, layer) in before:
             raise ValueError(f"twice: {line}")
         before[n, layer] = new
-        if state == "odd":
-            continue
         shown = before.get((n - 1, layer))
         if state == "placed" and shown is not None and shown != old:
             raise ValueError(f"comes from {old}, but pass {n - 1} drew it at {shown}: {line}")
         if state != "placed" and (mid != new or more):
             raise ValueError(f"not at the game's place: {line}")
+        outside = any(not 0 <= new[a] < size[a] for a in (0, 1))
+        if (state == "odd") != outside:
+            raise ValueError(f"{'inside' if state == 'odd' else 'outside'} the layer: {line}")
+        near = shown is not None and all(min((new[a] - shown[a]) % size[a], (shown[a] - new[a]) % size[a]) <= 1 for a in (0, 1))
+        if state == "jump" and near:
+            raise ValueError(f"left behind, though it moved a pixel at most from {shown}: {line}")
         if sprites != cells(new[0], 320) * cells(new[1], 240):
             raise ValueError(f"not the game's number of sprites: {line}")
+        if state != "placed":
+            continue
         shifts = []
         for axis in (0, 1):
             half = (new[axis] - mid[axis]) % size[axis]
@@ -74,7 +84,8 @@ def judge(text):
                 if min((old[0] + way // 2 - mid[0]) % size[0], (mid[0] - old[0] - way // 2) % size[0]) > 1:
                     raise ValueError(f"the wrong way round: {line}")
             shifts.append(half if half * 2 <= size[axis] else half - size[axis])
-        moved += old != new
+        moved += old != new and n >= since
+        widest = max(widest, abs(way)) if n >= since else widest
         # up and down the way can be longer than the layer is high: the count of added tiles then fits another shift
         ways = [(shifts[0], shifts[1] + k * size[1]) for k in range(-4, 5)]
         want = set()
@@ -87,7 +98,7 @@ def judge(text):
         raise ValueError("no closing line: the run did not end, or did not draw in between")
     if total != [counts["placed"], sum(counts.values()) - counts["placed"], *(counts[s] for s in STATES[1:]), added]:
         raise ValueError(f"the lines count {counts}, {added} added; the closing line says {total}")
-    return {**counts, "left": total[1], "added": added, "moved": moved, "layers": sorted(layers)}
+    return {**counts, "left": total[1], "added": added, "moved": moved, "widest": widest, "layers": sorted(layers)}
 
 
 def main():

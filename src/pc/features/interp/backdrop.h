@@ -10,9 +10,10 @@
 enum {
     PC_BACKDROP_PLACED,     /* has a known way from the pass before */
     PC_BACKDROP_FIRST,      /* not drawn in the pass before */
-    PC_BACKDROP_CHANGED,    /* other tiles, another size, or a place its movement does not explain: a script put it there */
+    PC_BACKDROP_CHANGED,    /* other tiles, another size or another way of moving */
+    PC_BACKDROP_JUMP,       /* more than two pixels from where its movement leads: a script put it there */
     PC_BACKDROP_FAR,        /* half its width or more at once: either way round would do */
-    PC_BACKDROP_ODD,        /* a record no table of the game has: a size outside the ones handled, a place outside the layer */
+    PC_BACKDROP_ODD,        /* a place outside the layer (the title's picture ends 11 pixels left of its own edge), or a size no table of the game has */
     PC_BACKDROP_STATES
 };
 

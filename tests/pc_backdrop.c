@@ -54,6 +54,7 @@ typedef struct {
     int yaw, pitch;             /* never wrapped */
     unsigned shown;             /* layers drawn */
     int cut, table;             /* a camera placed outright; which tiles layer 0 has */
+    int slide, still;           /* what a script adds to layer 2's height before it is drawn (16.16); layer 3's place, as the title's */
 } Pose;
 static Pose pose[PASSES];
 static int64_t scroll[PASSES][LAYERS][2];       /* never wrapped, 16.16 */
@@ -135,10 +136,15 @@ static void build(int i) {
         *flags = (u8)((*flags & ~3) | (n != 3) | (pose[i].shown >> n & 1) << 1);
         const Kind *k = &kinds[n];
         if (n == 3) {
-            continue;
+            memcpy(flags + 0xC, &(s16){(s16)pose[i].still}, 2);
+            scroll[i][n][0] = (int64_t)pose[i].still * 65536;
         } else if (k->drifts) {
             scroll[i][n][0] = (i ? scroll[i - 1][n][0] : (int64_t)k->start_x << 16) + k->step_x * 256;
-            scroll[i][n][1] = (i ? scroll[i - 1][n][1] : (int64_t)k->start_y << 16) + drift_y * 256;
+            scroll[i][n][1] = (i ? scroll[i - 1][n][1] : (int64_t)k->start_y << 16) + drift_y * 256 + pose[i].slide;
+            s32 height;         /* the word at +8 */
+            memcpy(&height, flags + 8, 4);
+            height += pose[i].slide;
+            memcpy(flags + 8, &height, 4);
         } else {
             int up = pose[i].pitch * 0xF0 / 13 - Camera_follow_position_y[0];
             scroll[i][n][0] = (int64_t)(pose[i].yaw + k->start_x) * 8 * 32 * k->cols * 2;
@@ -176,6 +182,9 @@ static int place(int i, int n, int axis) {
     const Kind *k = &kinds[n];
     int size = (axis ? k->rows : k->cols) * 32, known = pose[i].shown >> n & 1 && pose[i - 1].shown >> n & 1 &&
                (n || pose[i].table == pose[i - 1].table);
+    if (n == 2 && abs(pose[i].slide) > 2 * 65536) known = 0;        /* put there, not slid */
+    if (n == 3 && (abs(pose[i].still - pose[i - 1].still) > 2 || pose[i].still < 0 || pose[i - 1].still < 0)) known = 0;
+    if (n == 3 && axis == 0 && pose[i].still < 0) return pose[i].still;     /* the game leaves its strip bare there */
     double at = known ? (double)scroll[i - 1][n][axis] + (double)(scroll[i][n][axis] - scroll[i - 1][n][axis]) * t : (double)scroll[i][n][axis];
     int v = (int)floor(at / 65536) % size;
     return v < 0 ? v + size : v;
@@ -192,7 +201,7 @@ static void script(int seed) {
     for (int i = 0; i < PASSES; ++i) {
         Pose *p = &pose[i];
         *p = i ? pose[i - 1] : (Pose){.yaw = 4096 - 9 * abs(turn) % 4096, .shown = 31};
-        p->cut = 0;
+        p->cut = p->slide = 0;
         if (i) p->yaw += turn;
         if (i) p->pitch += look;
         if (CASE("fast-look") && i) p->pitch = i % 3 ? p->pitch + 610 : -600;     /* 350 pixels: more than either layer is high */
@@ -200,7 +209,12 @@ static void script(int seed) {
         if (CASE("cut") && i == 9) p->yaw += 1300, p->cut = 1;
         if (CASE("hide")) p->yaw += 40, p->shown = i % 7 == 3 ? 13 : i % 5 == 2 ? 30 : 31;
         if (CASE("tiles")) p->yaw += 40, p->table = i / 5 % 2;
+        if (CASE("slide")) p->slide = -0x15555, p->still = 5 - i / 3 * 2;     /* the opening flight's and the title's; to -9 */
+        if (CASE("jump")) p->slide = i == 9 ? 60 << 16 : i == 13 ? -(3 << 16) : i == 17 ? 2 << 16 : 0, p->still = i < 6 ? 40 : i < 12 ? 43 : 41;
         if (CASE("random") && i) {
+            p->slide = rand() % 3 ? 0 : rand() % 4 ? near(-131072, 131072) : near(3, 200) * 65536;
+            p->still = rand() % 6 ? p->still + near(-2, 2) : near(-11, 200);
+            if (p->still < -11) p->still = -11;
             int fast = rand() % 3 == 0;
             p->yaw += fast ? near(-1400, 1400) : near(-40, 40);
             p->pitch += rand() % 2 ? near(-20, 20) : 0;
@@ -258,7 +272,7 @@ int main(int argc, char **argv) {
             u32 tiles = list_of(n, n ? 0 : pose[i].table) + 32;
             record[0] = (u8)((record[0] & ~3) | (pose[i].shown >> n & 1) << 1);
             memcpy(record + 0x34, &tiles, 4);
-            for (int axis = 0; axis < 2 && n != 3; ++axis) memcpy(record + 0xC + axis * 2, &(s16){(s16)place(i, n, axis)}, 2);
+            for (int axis = 0; axis < 2; ++axis) memcpy(record + 0xC + axis * 2, &(s16){(s16)place(i, n, axis)}, 2);
         }
         u32 cursor = ADDRESS(PRIMS);
         GameDB *db = (GameDB *)AT(BUFFER);
