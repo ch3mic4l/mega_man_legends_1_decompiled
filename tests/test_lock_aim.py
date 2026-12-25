@@ -164,11 +164,21 @@ def test_a_case_must_show_what_it_is_named_for():
     lock.shown("pages", [*opened, shot])
     with pytest.raises(ValueError, match="only"):
         lock.shown("pages", [*opened[:3], shot])
-    lists = [p | {"choice": op, "pad": 0x300} for op in (0x97, 0xD9)]
-    lock.shown("shop", [*lists, menu])
-    for rows, says in [([lists[0], menu], "a talk's choice"), ([lists[1], menu], "a shop's list"), ([lists[0], lists[1] | {"pad": 0x200}, menu], "a talk's choice"),
-                       ([lists[0] | {"pad": 0x100}, lists[1], menu], "a shop's list")]:
-        with pytest.raises(ValueError, match=f"button held: {says}$"):
-            lock.shown("shop", rows)
+    answers = [p | {"read": False, "choice": 0x97, "pad": 0x300}] * lock.HELD_LISTS
+    lock.shown("shop", [p, *answers, menu])
+    lock.shown("question", [p, *answers, shot])
+    # the load screen's list before he is in play, one button of the two, a list of START's pages, one pass too few
+    for rows in [[*answers, p], [p, *[a | {"pad": 0x200} for a in answers]], [p, *[a | {"pad": 0x100} for a in answers]], [p, *[a | {"main": 4} for a in answers]],
+                 [p, *answers[1:]], [p | {"read": False}, *answers, p], [p | {"main": 6}, *answers]]:
+        for name in ("shop", "question"):
+            with pytest.raises(ValueError, match="in play with the button held in [09] passes only"):
+                lock.shown(name, [*rows, menu, shot])
     with pytest.raises(ValueError, match="never open"):
-        lock.shown("shop", [*lists, shot])
+        lock.shown("shop", [p, *answers, shot])
+
+
+def test_the_lists_of_a_run():
+    p = dict(n=0, main=6, read=False, choice=0, pad=0)
+    rows = [p | {"n": n} | more for n, more in enumerate([{"choice": 0xD9, "pad": 0x300}, {"main": 3, "read": True}, {"main": 3, "choice": 0x97}, {"main": 3, "choice": 0x97, "pad": 0x300}, {},
+                                                          {"main": 3, "choice": 0x97, "pad": 0x300}])]
+    assert [(s["op"], s["play"], s["first"], s["last"], s["held"]) for s in lock.lists(rows)] == [(0xD9, False, 0, 0, 1), (0x97, True, 2, 3, 1), (0x97, True, 5, 5, 1)]

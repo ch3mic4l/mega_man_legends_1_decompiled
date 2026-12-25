@@ -36,7 +36,7 @@ SIZES = {"H": 1, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
 LIMIT = 0x200
 SKATE = 0x03         # his action on the Jet Skates
 L2, R2 = 0x0100, 0x0200      # the buttons of button layout 0 in the record's held word and in the mask of the pressed keys and buttons (pad)
-LISTS = {0x97: "a shop's list", 0xD9: "a talk's choice"}      # the text commands `shop` must wait in with the lock-on button held
+HELD_LISTS = 10                      # so many passes a list of answers must be up in play with the lock-on button held
 
 
 def read(text):
@@ -337,6 +337,9 @@ CASES = {
     "demo": ("*right:1 *look:0,40 .5000 *right:0 .4", [], "2.0"),
     "devices": (devices(True), DEATH + KEEN, "2.0"), "keys": (keys(True), DEATH + KEEN, "2.0"),
     "pages": (pages(), DEATH + KEEN, "2.0"),
+    # the first ruin's question ("read again?"): the recording's answer comes 60 passes later; the button is held into it, let go and pressed again in it
+    "question": (".1300 *look:0,-20 *right:1 ?choice *look:0,40 .20 *right:0 .6 *right:1 ?play .10 *calm *foe:300,0,250 .20 *down .16 *up .4 *right:0 .6 *down .16 *up .10",
+                 (join.route("death", 1395, (1339, 60)) if DEATH else []) + KEEN, "2.0"),
     "scene": (scene(), KEEN + ["--option", "game.fast_loading=on"], "2.0"),
     # hit once on the route, then his life is 1: the next hit throws him out of the hold, GAME OVER
     "dying": (".1347 *look:0,-20 ?act12 *life:1 *right:1 .30 *right:0 .2 *right:1 ?main9 .60 *right:0 .30", join.route("death") + KEEN, "2.0"),
@@ -444,9 +447,25 @@ FAULTS = {
 # what a run must have shown, or it is no test of its name: a pass that fits
 NEED = {"saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
         "dying": lambda p: p["main"] == 9, "stage": lambda p: p["stage"] == 4, "skates": lambda p: p["read"] and p["act"] == SKATE,
-        "pages": lambda p: p["main"] == 4, "shop": lambda p: p["choice"]}
+        "pages": lambda p: p["main"] == 4, "shop": lambda p: p["choice"], "question": lambda p: p["choice"]}
 UNARMED = ("stage", "shop")      # no weapon there: the crosshair says the pitch
 PAGES = 4                        # so many of START's steps (Start_menu_step's first byte) `pages` must open
+
+
+def lists(rows):
+    """The stretches in which a list waits for his answer. In play: the game's own state 3, after the first pass in which the pad moved him. The load screen of
+    Continue has lists of its own before that."""
+    out, played, last = [], False, None
+    for p in rows:
+        played = played or p["main"] == 3 and p["read"]
+        now = (p["choice"], played and p["main"] == 3)
+        if p["choice"] and now != last:
+            out.append({"op": p["choice"], "play": now[1], "first": p["n"], "held": 0})
+        if p["choice"]:
+            out[-1]["last"] = p["n"]
+            out[-1]["held"] += p["pad"] & (L2 | R2) == L2 | R2
+        last = now
+    return out
 
 
 def shown(name, rows):
@@ -459,11 +478,13 @@ def shown(name, rows):
         raise ValueError(f"pages: START showed its steps {steps} only")
     if name == "shop" and not steps:
         raise ValueError("shop: START was never open")
-    held = {op: sum(p["choice"] == op and p["pad"] & (L2 | R2) == L2 | R2 for p in rows) for op in LISTS}
-    if name == "shop" and not all(held.values()):
-        raise ValueError(f"shop: not with the button held: {', '.join(LISTS[op] for op in LISTS if not held[op])}")
-    print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}" + (f", START steps {steps}" if steps else "")
-          + "".join(f", list {op:#x} in {sum(p['choice'] == op for p in rows)} passes, button held in {held.get(op, 0)}" for op in sorted({p["choice"] for p in rows} - {0})))
+    spans = lists(rows)
+    held = sum(s["held"] for s in spans if s["play"])
+    for s in spans:
+        print(f"{name}: list {s['op']:#x} {'in play' if s['play'] else 'not in play'}, passes {s['first']}-{s['last']}, button held in {s['held']}")
+    if name in ("shop", "question") and held < HELD_LISTS:
+        raise ValueError(f"{name}: a list of answers was up in play with the button held in {held} passes only")
+    print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}" + (f", START steps {steps}" if steps else ""))
 
 
 def faults(folder):
