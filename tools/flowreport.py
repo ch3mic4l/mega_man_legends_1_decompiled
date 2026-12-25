@@ -40,6 +40,7 @@ import orchwatch  # noqa: E402  (tools/orch/orchwatch.py: the wake watchdog, m7-
 class AlertKey(Enum):
     """Keys emitted by compute() and accepted in realert_minutes."""
 
+    APPROVED_UNMERGED_HOURS = "approved_unmerged_hours"
     CHANGES_RATE_LAST10 = "changes_rate_last10"
     CODER_IDLE_MINUTES = "coder_idle_minutes"
     CODER_STARVED_MINUTES = "coder_starved_minutes"
@@ -63,6 +64,7 @@ ALERT_KEYS = frozenset(key.value for key in AlertKey)
 
 DEFAULTS = {
     "lane_unmerged_hours": 12,
+    "approved_unmerged_hours": 6,        # m7-flowunmerged20a: an approved review whose reviewed tip is not in integration
     "lane_changes_in_a_row": 3,
     "coder_idle_minutes": 20,
     "coder_starved_minutes": 10,         # m7-flowalert1: a free coder pane with no ready task of its model (the empty queue)
@@ -186,11 +188,13 @@ def parse_findings(text):
 # Collection (the only part that touches subprocess, git, the files and the clock-free filesystem)
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-def _run(cmd, cwd=None, timeout=None):
+def _run(cmd, cwd=None, timeout=None, input=None):
     """Run a command, return (returncode, stdout, stderr). A program that cannot be started is a CollectError. Tests replace this."""
+    kw = {"cwd": cwd, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace", "timeout": timeout}
+    if input is not None:
+        kw["input"] = input
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=timeout)  # bytes that are no UTF-8: U+FFFD
+        r = subprocess.run(cmd, **kw)  # bytes that are no UTF-8: U+FFFD
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         raise CollectError(f"cannot run {cmd[0]}: {e}")
     return r.returncode, r.stdout, r.stderr
@@ -211,6 +215,11 @@ def _json_cmd(cmd, what, cwd=None):
 
 def _git(repo, *args):
     rc, out, err = _run(["git", "-C", str(repo), *args])
+    return rc, out
+
+
+def _git_stdin(repo, stdin_text, *args):
+    rc, out, err = _run(["git", "-C", str(repo), *args], input=stdin_text)
     return rc, out
 
 
@@ -1023,27 +1032,69 @@ def carried_by_note(revs, created, name, att, rest):
     return {max(mine, key=lambda r: (r["finished"], r.get("seq") or 0))["id"]}
 
 
+CARRIED_BULLET_RE = re.compile(
+    r"^\s*-\s+(?:(\d{4})-)?(\d{2}-\d{2}\s+\d{2}:\d{2})\s+(?:mml-)?(?:m7-)?([\w.-]+?)(?:-r(\d+)| r(\d+))?(?:\s+review)?\s+CHANGES\b(.*)$",
+    re.I,
+)
+CARRIED_RULING_RE = re.compile(
+    r"\b(?:carried|carry(?:\s+and\s+merge)?|overruled|accepted(?:\s+as\b|\s*\()|ruled\b[^.\n]*?\b(?:carry|carried|merge))\b",
+    re.I,
+)
+CARRIED_NEGATION_RE = re.compile(r"\b(?:not\s+carried|not\s+accepted|needs?\s+fix\s+round|fix\s+round\s+required)\b", re.I)
+
+
+def _bullet_ts_for_review(year_s, mmdd_hhmm, finished):
+    """Resolve a bullet timestamp (`YYYY-MM-DD HH:MM` or `MM-DD HH:MM`) against a review's finish time.
+    When the year is omitted, pick the review's local year (or year + 1 for a Dec -> Jan wrap) so the bullet falls
+    no earlier than `finished - 60` and within 30 days after `finished`; return None otherwise."""
+    if year_s:
+        try:
+            return time.mktime(time.strptime(f"{year_s}-{mmdd_hhmm}", "%Y-%m-%d %H:%M"))
+        except (ValueError, OverflowError):
+            return None
+    fin_year = time.localtime(finished).tm_year
+    for y in (fin_year, fin_year + 1):
+        try:
+            ts = time.mktime(time.strptime(f"{y}-{mmdd_hhmm}", "%Y-%m-%d %H:%M"))
+        except (ValueError, OverflowError):
+            continue
+        if finished - 60 <= ts <= finished + 30 * DAY:
+            return ts
+    return None
+
+
 def carried_reviews(tasks, table_text, briefs):
     """The ids of CHANGES reviews whose findings were all carried (m7-harden3, carried row 2, orchestrator 2026-11-22): either
     TABLE_TEXT (`.team/orch/carried-findings.md`) has a row whose status starts with the word `carried` (`carried -> harden6`) that names the reviewed task's bare name as a
     whole token (with the attempt, when the row names one: `fnname8 r1`), written (its local `YYYY-MM-DD HH:MM`) no earlier
-    than the review finished, and the review is the latest CHANGES review of that task finished by then; or a code task created
-    after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item that
+    than the review finished, and the review is the latest CHANGES review of that task finished by then; or TABLE_TEXT has a
+    bullet ruling (`- [YYYY-]MM-DD HH:MM TASK[-rN| rN] [review] CHANGES ... <carry/accepted/overruled ruling>`, m7-flowunmerged20a);
+    or a code task created after the review finished has a brief (BRIEFS: {path: text}) with an `Also first (carried P3s from X's review` item that
     names this review (carried_by_note: its linked report, else X's attempt's or X's latest CHANGES review before the brief). Anything else, a missing table included, is not carried."""
     revs = [t for t in tasks if t.get("role") == "review" and t.get("state") == "done" and t.get("of")
             and isinstance(t.get("finished"), (int, float)) and parse_verdict(t.get("note")) == "changes"]
     out = set()
     rows = []
+    bullets = []
     for line in (table_text or "").splitlines():
-        cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.lstrip().startswith("|") else []
-        # m7-harden6 r1 row 3: the status may name where the findings went (`carried -> harden6`, `carried (harden6)`)
-        if len(cells) < 3 or not re.match(r"carried(?![\w-])", cells[-1], re.I):
+        if line.lstrip().startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            # m7-harden6 r1 row 3: the status may name where the findings went (`carried -> harden6`, `carried (harden6)`)
+            if len(cells) < 3 or not re.match(r"carried(?![\w-])", cells[-1], re.I):
+                continue
+            try:
+                ts = time.mktime(time.strptime(cells[0], "%Y-%m-%d %H:%M"))
+            except (ValueError, OverflowError):
+                continue
+            rows.append((ts, cells[1]))
             continue
-        try:
-            ts = time.mktime(time.strptime(cells[0], "%Y-%m-%d %H:%M"))
-        except (ValueError, OverflowError):
-            continue
-        rows.append((ts, cells[1]))
+        bm = CARRIED_BULLET_RE.match(line)
+        if bm:
+            year_s, mmdd_hhmm, name, att1, att2, rest = bm.groups()
+            if CARRIED_RULING_RE.search(rest) and not CARRIED_NEGATION_RE.search(rest):
+                bare, own = bare_task(name)
+                named = int(att1 or att2) if (att1 or att2) else own
+                bullets.append((year_s, mmdd_hhmm, bare, named))
     for ts, subject in rows:
         if not re.search(r"\breviews?\b", subject, re.I):
             continue
@@ -1059,6 +1110,21 @@ def carried_reviews(tasks, table_text, briefs):
             if bare not in by_bare or (r["finished"], r.get("seq") or 0) > (by_bare[bare]["finished"], by_bare[bare].get("seq") or 0):
                 by_bare[bare] = r
         out |= {r["id"] for r in by_bare.values()}
+    for year_s, mmdd_hhmm, b_bare, b_att in bullets:
+        best = None
+        for r in revs:
+            bare, att = bare_task(r["of"])
+            if bare != b_bare:
+                continue
+            if b_att is not None and b_att != (att or 1):
+                continue
+            ts = _bullet_ts_for_review(year_s, mmdd_hhmm, r["finished"])
+            if ts is None or r["finished"] > ts + 60:
+                continue
+            if best is None or (r["finished"], r.get("seq") or 0) > (best["finished"], best.get("seq") or 0):
+                best = r
+        if best is not None:
+            out.add(best["id"])
     for t in tasks:
         text = briefs.get(t.get("brief")) if t.get("role") == "code" and t.get("brief") else None
         if not text:
@@ -1285,6 +1351,423 @@ def merge_commit_time(repo, tip):
     return float(secs), None
 
 
+REVIEW_RANGE_HEADER_RE = re.compile(
+    r"^[ \t>*_-]*(?:Reviewed\b|Review\s+range\b:?|Range\b:?|Tree\b:?|Worktree\b:?|MML1?\b:?)([^\n]*?)[`*]*\b([0-9a-fA-F]{7,40})\.\.([0-9a-fA-F]{7,40})\b",
+    re.M | re.I,
+)
+REVIEW_RANGE_WORDS_RE = re.compile(
+    r"^[ \t>*_-]*Range\b:?[ \t]*BASE[ \t]+([0-9a-fA-F]{7,40})[^\n]*?\.\.[ \t]*tip[ \t]+([0-9a-fA-F]{7,40})\b",
+    re.M | re.I,
+)
+REVIEW_EMPTY_RE = re.compile(
+    r"^[ \t>*_-]*(?:Review\s+range|Range)\s*[:=]\s*(?:none\b|empty\b|[^\n]*\(empty:\s*report only\))",
+    re.M | re.I,
+)
+REVIEW_OTHER_RE = re.compile(r"\b(?:comparisons?|compar(?:e|ed|ing)|known[- ]good|baselines?|control|versus|vs\.?)\b", re.I)
+MJS_HOST_STATES = frozenset(("online", "offline", "draining", "paused", "disabled", "down"))
+SLOTS_RE = re.compile(r"^([0-9]+)/([0-9]+)$")
+MERGE_LOG_RE = re.compile(
+    r"^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) merged (\S+) ([0-9a-fA-F]{7,40}) as ([0-9a-fA-F]{7,40})(?:\s|\(|$)"
+)
+MERGE_LOG_CANDIDATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} merged\b")
+TASK_SUBJECT_RE = re.compile(r"(?<![\w-])m7-([\w-]+?)(?:(?:-r| r)(\d+))?(?![\w-])")
+CAT_FILE_COMMIT_RE = re.compile(r"^([0-9a-f]{40}) commit$")
+
+
+def parse_review_range(text):
+    """Extract the reviewed `(base, tip)` hex commit range(s) from a review report's header lines.
+    Returns `("ranges", [(base, tip), ...])`, `("empty", None)` for an explicit empty/report-only range,
+    or `("unreadable", reason)` when no valid reviewed range header is found."""
+    if not isinstance(text, str) or not text.strip():
+        return "unreadable", "empty review file"
+    pairs = []
+
+    def add_pair(b, t):
+        b, t = b.lower(), t.lower()
+        for i, (eb, et) in enumerate(pairs):
+            if (et.startswith(t) or t.startswith(et)) and (eb.startswith(b) or b.startswith(eb)):
+                pairs[i] = (b if len(b) > len(eb) else eb, t if len(t) > len(et) else et)
+                return
+        pairs.append((b, t))
+
+    for m in REVIEW_RANGE_HEADER_RE.finditer(text):
+        prefix, b, t = m.group(1), m.group(2), m.group(3)
+        eol = text.find("\n", m.end())
+        rest = text[m.end():eol if eol >= 0 else len(text)]
+        first_clause = re.split(r"[.;!?](?:\s|$)", rest.lstrip("`*"), maxsplit=1)[0]
+        if REVIEW_OTHER_RE.search(prefix) or REVIEW_OTHER_RE.search(first_clause):
+            continue
+        add_pair(b, t)
+    if not pairs:
+        for m in REVIEW_RANGE_WORDS_RE.finditer(text):
+            add_pair(m.group(1), m.group(2))
+    if pairs:
+        return "ranges", pairs
+    if REVIEW_EMPTY_RE.search(text):
+        return "empty", None
+    return "unreadable", "no reviewed range header (`Reviewed ... A..B` or `Range: A..B`)"
+
+
+def _resolve_git_commits(repo, shas):
+    """Batch-resolve candidate hex SHAs to full 40-char commit SHAs (or None if missing/ambiguous/non-commit)."""
+    uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    rc, out = _git_stdin(repo, "\n".join(uniq) + "\n", "cat-file", "--batch-check=%(objectname) %(objecttype)")
+    if rc != 0:
+        raise CollectError(f"git cat-file --batch-check failed (exit {rc})")
+    lines = out.splitlines()
+    if len(lines) != len(uniq):
+        raise CollectError(f"git cat-file --batch-check returned {len(lines)} line(s) for {len(uniq)} input(s)")
+    resolved = {}
+    for sha, line in zip(uniq, lines):
+        m = CAT_FILE_COMMIT_RE.fullmatch(line.strip())
+        resolved[sha] = m.group(1) if m else None
+    return resolved
+
+
+def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
+    """Collect approved reviews whose reviewed tip is not an ancestor of `branch`, deduplicating tips contained in another
+    approved unmerged tip under the outer one. Reviews of tasks that committed nothing do not count; reviews whose commit
+    cannot be read are listed as `unreadable`, never silently left out. Returns `(approved_data, review_tips_by_id)`."""
+    approved = [t for t in tasks if t.get("role") == "review" and t.get("state") == "done"
+                and parse_verdict(t.get("note")) == "approve" and _finite(t.get("finished"))]
+    if not approved:
+        return {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": None}, {}
+    rc, out = _git(repo, "rev-list", branch)
+    if rc != 0:
+        raise CollectError(f"git rev-list {branch} failed (exit {rc})")
+    branch_commits = set(out.split())
+
+    parsed = {}
+    candidate_shas = set()
+    for r in approved:
+        rpt = r.get("report")
+        if not isinstance(rpt, str) or not rpt:
+            parsed[r["id"]] = ("unreadable", "no review report path")
+            continue
+        try:
+            with open(rpt, encoding="utf-8", errors="replace") as fh:
+                text = fh.read(65536)
+        except OSError as e:
+            parsed[r["id"]] = ("unreadable", f"cannot read {rpt}: {e}")
+            continue
+        kind, payload = parse_review_range(text)
+        parsed[r["id"]] = (kind, payload)
+        if kind == "ranges":
+            for b, t in payload:
+                candidate_shas.add(b)
+                candidate_shas.add(t)
+
+    for tip in tips:
+        if tip.get("state") == "merged":
+            if isinstance(tip.get("rev"), str) and tip["rev"]:
+                candidate_shas.add(tip["rev"])
+            if isinstance(tip.get("merged_as"), str) and tip["merged_as"]:
+                candidate_shas.add(tip["merged_as"])
+    for rev in open_tip_revs:
+        if isinstance(rev, str) and rev:
+            candidate_shas.add(rev)
+
+    resolved = _resolve_git_commits(repo, candidate_shas)
+
+    merged_tip_reviews = set()
+    for tip in tips:
+        if tip.get("state") != "merged":
+            continue
+        rev_full = resolved.get((tip.get("rev") or "").lower())
+        mas_full = resolved.get((tip.get("merged_as") or "").lower())
+        if (rev_full and rev_full in branch_commits) or (mas_full and mas_full in branch_commits):
+            for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
+                if isinstance(entry, dict) and entry.get("review"):
+                    merged_tip_reviews.add(entry["review"])
+
+    review_tips_by_id = {}
+    unmerged_reviews = []
+    unreadable = []
+    for r in approved:
+        rid = r["id"]
+        kind, payload = parsed[rid]
+        if kind == "unreadable":
+            if rid in merged_tip_reviews:
+                continue
+            unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"), "reason": payload})
+            continue
+        if kind == "empty":
+            continue
+        matched = [(resolved.get(b), resolved.get(t), t) for b, t in payload if resolved.get(t) is not None]
+        if not matched:
+            if rid in merged_tip_reviews:
+                continue
+            unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"),
+                               "reason": f"reviewed commit {payload[0][1]} not found in git"})
+            continue
+        distinct_tips = []
+        base_by_tip = {}
+        for fb, ft, _raw_t in matched:
+            if ft not in base_by_tip:
+                distinct_tips.append(ft)
+                base_by_tip[ft] = fb
+            elif base_by_tip[ft] is None and fb is not None:
+                base_by_tip[ft] = fb
+        if len(distinct_tips) > 1:
+            unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"),
+                               "reason": f"ambiguous: {len(distinct_tips)} distinct reviewed commits"})
+            continue
+        full_tip = distinct_tips[0]
+        full_base = base_by_tip[full_tip]
+        review_tips_by_id[rid] = full_tip
+        if full_base and full_base == full_tip:
+            continue  # task committed nothing
+        if full_tip in branch_commits:
+            continue  # already merged into integration
+        if full_base:
+            rc, _ = _git(repo, "merge-base", "--is-ancestor", full_tip, full_base)
+            if rc == 0:
+                continue  # 0 commits in base..tip: task committed nothing
+            if rc != 1:
+                raise CollectError(f"git merge-base --is-ancestor {full_tip} {full_base} failed (exit {rc})")
+        unmerged_reviews.append({**r, "full_rev": full_tip})
+
+    commits_of = {}
+    rev_list_targets = sorted({r["full_rev"] for r in unmerged_reviews}
+                              | {resolved[x.lower()] for x in open_tip_revs if isinstance(x, str) and resolved.get(x.lower())})
+    for tip_sha in rev_list_targets:
+        rc, out = _git(repo, "rev-list", f"^{branch}", tip_sha)
+        if rc != 0:
+            raise CollectError(f"git rev-list ^{branch} {tip_sha} failed (exit {rc})")
+        commits_of[tip_sha] = set(out.split())
+
+    unique_approved = sorted({r["full_rev"] for r in unmerged_reviews})
+    outer_shas = [T for T in unique_approved if not any(T != U and T in commits_of[U] for U in unique_approved)]
+    outer = []
+    for O in outer_shas:
+        on_o = [r for r in unmerged_reviews if r["full_rev"] == O]
+        inside_o = [r for r in unmerged_reviews if r["full_rev"] != O and r["full_rev"] in commits_of[O]]
+        outer_rev = max(on_o, key=lambda r: (r["finished"], r.get("seq") or 0))
+        since = min(r["finished"] for r in on_o + inside_o)
+        contained = sorted({r["of"] for r in inside_o if r.get("of")}
+                           | {r["of"] for r in on_o if r["id"] != outer_rev["id"] and r.get("of")})
+        outer.append({"review": outer_rev["id"], "task": outer_rev.get("of") or outer_rev["id"],
+                      "rev": O[:9], "full_rev": O, "finished": outer_rev["finished"], "since": since,
+                      "commits": len(commits_of[O]), "contained": contained})
+    outer.sort(key=lambda x: (x["since"], x["task"], x["review"]))
+
+    approved_union = set().union(*(commits_of[O] for O in outer_shas)) if outer_shas else set()
+    all_union = set(approved_union)
+    for x in open_tip_revs:
+        rx = resolved.get(x.lower()) if isinstance(x, str) else None
+        if rx:
+            all_union |= commits_of.get(rx, set())
+    return {"outer": outer, "unreadable": unreadable, "commits": len(approved_union),
+            "unmerged_commits_total": len(all_union)}, review_tips_by_id
+
+
+def parse_merge_log(text):
+    """Parse `tools/orch/mergetip.sh` lines from `.team/orch/merge.log`.
+    Returns `(entries, unparsed)` where each entry is `{ts, lane, rev, merged_as}` and `unparsed` lists any
+    `YYYY-MM-DD HH:MM:SS merged ...` line whose fields or timestamp did not parse."""
+    entries, unparsed = [], []
+    for lineno, raw in enumerate((text or "").splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        m = MERGE_LOG_RE.match(line)
+        if m:
+            ts_str, lane, rev, merged_as = m.groups()
+            try:
+                ts = time.mktime(time.strptime(ts_str, "%Y-%m-%d %H:%M:%S"))
+            except (ValueError, OverflowError):
+                unparsed.append({"line": lineno, "reason": f"invalid timestamp {ts_str!r}"})
+                continue
+            entries.append({"ts": float(ts), "lane": lane, "rev": rev.lower(), "merged_as": merged_as.lower()})
+        elif MERGE_LOG_CANDIDATE_RE.match(line):
+            unparsed.append({"line": lineno, "reason": f"malformed merge.log line: {line[:80]}"})
+    return entries, unparsed
+
+
+def _sha_matches(a, b):
+    if not a or not b:
+        return False
+    a, b = a.lower(), b.lower()
+    return a.startswith(b) or b.startswith(a)
+
+
+def collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, win0):
+    """Read `.team/orch/merge.log` for hand merges in the window not already covered by a merged Servbot tip,
+    and match each to its finished code task(s) via reviewed tip SHAs and commit subjects."""
+    path = Path(orch) / "merge.log"
+    if not path.exists():
+        return [], [], None
+    try:
+        text = path.read_text(errors="replace")
+    except OSError as e:
+        return [], [], f"cannot read {path}: {e}"
+    entries, unparsed = parse_merge_log(text)
+    merged_tips = [t for t in tips if t.get("state") == "merged"]
+    code_by_bare = {}
+    for t in tasks:
+        if t.get("role") == "code" and t.get("state") == "done" and _finite(t.get("finished")):
+            bare, att = bare_task(t.get("id"))
+            code_by_bare.setdefault(bare, []).append((att or 1, t["finished"], t["id"]))
+    reviews_by_tip = {}
+    for t in tasks:
+        if t.get("role") == "review" and t.get("state") == "done" and t.get("of"):
+            sha = review_tips_by_id.get(t["id"])
+            if sha:
+                reviews_by_tip.setdefault(sha, set()).add(t["of"])
+
+    hand = []
+    for e in entries:
+        if e["ts"] < win0:
+            continue
+        if any(_sha_matches(e["rev"], t.get("rev")) or _sha_matches(e["merged_as"], t.get("merged_as")) for t in merged_tips):
+            continue
+        rc, out = _git(repo, "log", "-z", "--format=%H%x00%s", f"{e['merged_as']}^1..{e['merged_as']}^2")
+        if rc != 0:
+            rc, out = _git(repo, "log", "-1", "-z", "--format=%H%x00%s", e["rev"])
+        if rc != 0:
+            hand.append({"id": f"hand:{e['merged_as'][:10]}", "lane": e["lane"], "ts": e["ts"], "rev": e["rev"],
+                         "merged_as": e["merged_as"], "tasks": [],
+                         "unknown_reason": f"git log of hand merge {e['merged_as']} ({e['rev']}) exited {rc}"})
+            continue
+        try:
+            recs = gitrec.log_records(out, 2)
+        except gitrec.GitRecordError as err:
+            hand.append({"id": f"hand:{e['merged_as'][:10]}", "lane": e["lane"], "ts": e["ts"], "rev": e["rev"],
+                         "merged_as": e["merged_as"], "tasks": [], "unknown_reason": f"git log parse error: {err}"})
+            continue
+        matched = set()
+        for c_sha, subj in recs:
+            for r_sha, r_tasks in reviews_by_tip.items():
+                if _sha_matches(c_sha, r_sha):
+                    matched |= r_tasks
+            for bare_raw, att_s in TASK_SUBJECT_RE.findall(subj):
+                bare, own = bare_task(bare_raw)
+                cands = code_by_bare.get(bare) or []
+                if not cands:
+                    continue
+                want_att = int(att_s) if att_s else own
+                exact = [c for c in cands if want_att is None or c[0] == want_att]
+                pool = exact or cands
+                before = [c for c in pool if c[1] <= e["ts"] + 3600]
+                chosen = max(before or pool, key=lambda c: c[1])
+                matched.add(chosen[2])
+        for r_sha, r_tasks in reviews_by_tip.items():
+            if _sha_matches(e["rev"], r_sha):
+                matched |= r_tasks
+        hand.append({"id": f"hand:{e['merged_as'][:10]}", "lane": e["lane"], "ts": e["ts"], "rev": e["rev"],
+                     "merged_as": e["merged_as"], "tasks": sorted(matched), "unknown_reason": None})
+    return hand, unparsed, None
+
+
+def parse_mjs_hosts(text):
+    """Parse `mjs hosts` output into `{free, used, total}` for online Linux (non-native) hosts.
+    Fails closed (returns None) on missing header, zero host rows, unknown host state, or malformed slots."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    lines = text.splitlines()
+    start = None
+    for i, line in enumerate(lines):
+        cols = line.split()
+        if len(cols) >= 4 and cols[:4] == ["HOST", "STATE", "RUNTIME", "SLOTS"]:
+            start = i + 1
+            break
+    if start is None:
+        return None
+    rows, used_sum, total_sum = 0, 0, 0
+    for line in lines[start:]:
+        if not line.strip():
+            break
+        cols = line.split()
+        if len(cols) < 4:
+            return None
+        _host, state, runtime, slots = cols[0], cols[1].lower(), cols[2].lower(), cols[3]
+        if state not in MJS_HOST_STATES:
+            return None
+        sm = SLOTS_RE.fullmatch(slots)
+        if not sm:
+            return None
+        used, total = int(sm.group(1)), int(sm.group(2))
+        if used > total:
+            return None
+        rows += 1
+        if state == "online" and runtime != "native":
+            used_sum += used
+            total_sum += total
+    if rows == 0:
+        return None
+    return {"free": total_sum - used_sum, "used": used_sum, "total": total_sum}
+
+
+def parse_mjs_waits(text):
+    """Parse `mjs ls --since 6h --json` into `{wait_median, jobs, queued}`. Fails closed (returns None) on invalid JSON,
+    non-list, non-dict entries, or invalid/negative wait times."""
+    if not isinstance(text, str) or not text.strip():
+        return None
+    try:
+        items = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(items, list):
+        return None
+    waits, queued = [], 0
+    for item in items:
+        if not isinstance(item, dict):
+            return None
+        if item.get("state") == "queued":
+            queued += 1
+        st = item.get("started")
+        if st is not None:
+            sub = item.get("submitted")
+            if not (_finite(sub) and _finite(st)) or st < sub:
+                return None
+            waits.append(st - sub)
+    return {"wait_median": statistics.median(waits) if waits else None, "jobs": len(waits), "queued": queued}
+
+
+def collect_mjs_load():
+    """Read MJS free slots and 6h median queue wait. Never raises CollectError: any failure returns unread fields."""
+    slots = None
+    try:
+        rc, out, _err = _run(["mjs", "hosts"], timeout=10)
+        if rc == 0:
+            slots = parse_mjs_hosts(out)
+    except (CollectError, OSError, subprocess.TimeoutExpired):
+        slots = None
+    waits = None
+    try:
+        rc, out, _err = _run(["mjs", "ls", "--since", "6h", "--json"], timeout=10)
+        if rc == 0:
+            waits = parse_mjs_waits(out)
+    except (CollectError, OSError, subprocess.TimeoutExpired):
+        waits = None
+    return {
+        "slots": slots,
+        "wait_median": waits["wait_median"] if waits is not None else None,
+        "jobs": waits["jobs"] if waits is not None else None,
+        "queued": waits["queued"] if waits is not None else None,
+    }
+
+
+def fmt_mjs_load(mjs):
+    """Format MJS queue wait and free slots for `coder_starved_minutes` and section 4."""
+    if not isinstance(mjs, dict) or (mjs.get("slots") is None and mjs.get("jobs") is None):
+        return "MJS: unread"
+    if mjs.get("jobs") is None:
+        wait_part = "wait median unread"
+    else:
+        q = mjs.get("queued") or 0
+        q_part = f", {q} queued" if q else ""
+        if mjs.get("wait_median") is None:
+            wait_part = f"wait median -- (0 jobs{q_part})"
+        else:
+            wait_part = f"wait median {fmt_age(mjs['wait_median'])} ({mjs['jobs']} jobs{q_part})"
+    slots = mjs.get("slots")
+    slots_part = "slots unread" if slots is None else f"{slots['free']}/{slots['total']} slots free"
+    return f"MJS: {wait_part}, {slots_part}"
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -1377,12 +1860,18 @@ def collect(a, now, th_cfg):
     changes = unhandled_reviews(tasks, tips, now,
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
                                 th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
+    open_tip_revs = [t["rev"] for t in tips if t.get("state") == "open" and t.get("rev")]
+    approved_unmerged, review_tips_by_id = collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs)
+    hand_merges, merge_log_unparsed, merge_log_error = collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, since)
+    mjs_load = collect_mjs_load()
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "tip_merge_unknown": tip_merge_unknown, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
             "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
-            "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT)}
+            "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT),
+            "approved_unmerged": approved_unmerged, "hand_merges": hand_merges,
+            "merge_log_unparsed": merge_log_unparsed, "merge_log_error": merge_log_error, "mjs_load": mjs_load}
 
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -1483,6 +1972,34 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             alert(AlertKey.LANE_CHANGES_IN_A_ROW, lane, f"{streak} reviews in a row asked for changes (limit {th['lane_changes_in_a_row']})")
         lanes[lane] = L
 
+    # ---- 1b. approved reviews whose reviewed tip is not in the integration branch (m7-flowunmerged20a) -----------------------
+    raw_au = d.get("approved_unmerged") or {}
+    au_outer = []
+    for item in raw_au.get("outer") or []:
+        since_ts = item.get("since") if _finite(item.get("since")) else item.get("finished")
+        age = max(0.0, now - since_ts) if _finite(since_ts) else None
+        au_outer.append({**item, "age": age})
+    au_outer.sort(key=lambda x: (x["since"] if _finite(x.get("since")) else math.inf, x.get("task") or "", x.get("review") or ""))
+    au_unreadable = list(raw_au.get("unreadable") or [])
+    au_oldest = au_outer[0] if au_outer else None
+    au_commits = raw_au.get("commits")
+    if au_commits is None:
+        au_commits = sum(x.get("commits") or 0 for x in au_outer)
+    approved_unmerged = {
+        "count": len(au_outer),
+        "commits": au_commits,
+        "oldest_age": au_oldest["age"] if au_oldest else None,
+        "oldest_task": au_oldest["task"] if au_oldest else None,
+        "oldest_review": au_oldest["review"] if au_oldest else None,
+        "tips": au_outer,
+        "unreadable": au_unreadable,
+        "unreadable_n": len(au_unreadable),
+    }
+    if au_oldest and au_oldest["age"] is not None and au_oldest["age"] / 3600 > th["approved_unmerged_hours"]:
+        alert(AlertKey.APPROVED_UNMERGED_HOURS, au_oldest["task"],
+              f"{len(au_outer)} approved tip(s) unmerged ({au_commits} commit(s)), oldest {au_oldest['task']} "
+              f"({au_oldest.get('rev') or '?'}) approved {fmt_age(au_oldest['age'])} ago (limit {th['approved_unmerged_hours']}h)")
+
     # ---- 2. reviews ---------------------------------------------------------------------------------------------------------
     def counts(rs):
         a = sum(1 for r in rs if r["v"] == "approve")
@@ -1532,6 +2049,24 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         if t.get("state") == "merged" and d["tip_merge_ts"].get(t["id"]) is None:
             why = d.get("tip_merge_unknown", {}).get(t["id"]) or "no merge time recorded"
             unknown.append({"tip": t["id"], "lane": t.get("lane"), "reason": why})
+    for h in d.get("hand_merges") or []:
+        if h.get("unknown_reason"):
+            unknown.append({"tip": h["id"], "lane": h.get("lane"), "reason": h["unknown_reason"]})
+            continue
+        mts = h.get("ts")
+        if not _finite(mts) or mts < win0:
+            continue
+        fins = [by_id[x]["finished"] for x in (h.get("tasks") or [])
+                if x in by_id and by_id[x].get("role") == "code" and by_id[x].get("finished") is not None]
+        if fins:
+            row = {"tip": h["id"], "lane": h.get("lane"), "seconds": mts - max(fins), "hand": True}
+            (lat if row["seconds"] >= 0 else before).append(row)
+        else:
+            unknown.append({"tip": h["id"], "lane": h.get("lane"), "reason": "no finished code task matched hand merge"})
+    if d.get("merge_log_error"):
+        unknown.append({"tip": "merge.log", "lane": None, "reason": d["merge_log_error"]})
+    for bad in d.get("merge_log_unparsed") or []:
+        unknown.append({"tip": f"merge.log:{bad['line']}", "lane": None, "reason": bad["reason"]})
     secs = [x["seconds"] for x in lat]
     # m7-retrotool35: a merge time before the tip's last code finish is a wrong record, never a latency: it is listed apart
     # (`latency.merged_before_finish`) and left out of the median and the worst, which read only real (>= 0) latencies
@@ -1637,6 +2172,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     starved_herdr_unread = d.get("coders") is not None and not blockers_unread and d.get("agent_states") is None
     starved = None if d.get("coders") is None or blockers_unread or starved_herdr_unread else \
         starved_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("parked_at"), d.get("agent_states"), d["jobs"])
+    mjs_load = d.get("mjs_load")
+    mjs_text = fmt_mjs_load(mjs_load)
     for c in starved or []:
         if c["idle"] is None or c["idle"] / 60 > th["coder_starved_minutes"]:
             how = "with no Servbot task on record" if c["idle"] is None else f"for {fmt_age(c['idle'])}"
@@ -1645,7 +2182,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                                                   th.get("starved_disposition_hours", DEFAULTS["starved_disposition_hours"]))
             alert(AlertKey.CODER_STARVED_MINUTES, c["pane"], f"{c['model']} coder free {how} and no ready {c['model']} task is queued for it "
                   f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md"
-                  f"{c.get('reason', '')}; {disposition}")
+                  f"{c.get('reason', '')}; {mjs_text}; {disposition}")
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
     last_tasks = None if d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():
@@ -1733,14 +2270,20 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     if streak >= th["gates_failed_in_a_row"]:
         alert(AlertKey.GATES_FAILED_IN_A_ROW, "gate", f"{streak} gates in a row failed (newest gate{newest['n']}; limit {th['gates_failed_in_a_row']})")
 
-    summary = {"unmerged_total": sum(x["tip"]["unmerged"] or 0 for x in lanes.values() if x["tip"]),
+    tip_unmerged_sum = sum(x["tip"]["unmerged"] or 0 for x in lanes.values() if x["tip"])
+    unmerged_total = raw_au.get("unmerged_commits_total")
+    if unmerged_total is None:
+        unmerged_total = tip_unmerged_sum + (au_commits if au_outer else 0)
+    summary = {"unmerged_total": unmerged_total,
                "lanes_active": sum(1 for x in idle.values() if x["active"]),
                "lanes_idle_now": sum(1 for x in idle.values() if x["active"] and x["current_gap"] is not None)}
-    figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "reviews": reviews, "latency": latency, "idle": idle,
+    figures = {"now": now, "window_hours": window_hours, "lanes": lanes, "approved_unmerged": approved_unmerged,
+               "reviews": reviews, "latency": latency, "idle": idle,
                "events": ev, "tips_ready": tips_ready, "push_gate": push, "summary": summary, "task_panes": task_panes,
                "limited_panes": limited_panes,
                "free_coders": free_coders, "free_coders_unread": blockers_unread,
-               "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
+               "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "mjs_load": mjs_load,
+               "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
     return figures, alerts
 
 
@@ -1897,6 +2440,17 @@ def render_md(f, alerts, now, trend=None):
         tip = "--" if not t else f"{t['id']} {t['status']} {t['rev']}"
         um = "--" if not t or t["unmerged"] is None else f"{t['unmerged']} / {fmt_age(now - t['oldest_unmerged']) if t['oldest_unmerged'] else '--'}"
         L.append(f"| {lane} | {when(x['last_merge'], now)} | {tip} | {um} | {x['changes_in_a_row']} |")
+    au = f.get("approved_unmerged") or {}
+    if au.get("count") or au.get("unreadable"):
+        oldest_str = f", oldest {au['oldest_task']} ({fmt_age(au['oldest_age'])} ago)" if au.get("oldest_task") else ""
+        L.append(f"- approved, unmerged: {au.get('count', 0)} tip(s), {au.get('commits', 0)} commit(s){oldest_str}")
+        for x in au.get("tips") or []:
+            extra = f" (contains {', '.join(x['contained'])})" if x.get("contained") else ""
+            L.append(f"  - {x['task']} ({x.get('rev') or '?'}): {x.get('commits', 0)} commit(s), approved {fmt_age(x.get('age'))} ago{extra}")
+        for u in au.get("unreadable") or []:
+            L.append(f"  - GAP: approved review {u['review']} ({u['task']}) commit unreadable: {u['reason']}")
+    else:
+        L.append("- approved, unmerged: 0")
     r = f["reviews"]
     L.append("")
     L.append("## 2. Reviews")
@@ -1952,6 +2506,8 @@ def render_md(f, alerts, now, trend=None):
     for c in f.get("starved_coders") or []:
         L.append(f"- starved coder {c['pane']} ({c['model']}): no ready task of its model, free "
                  + ("(no Servbot task on record)" if c["idle"] is None else f"for {fmt_age(c['idle'])}"))
+    if f.get("starved_coders") or f.get("mjs_load") is not None:
+        L.append(f"- {fmt_mjs_load(f.get('mjs_load'))}")
     for model, x in (f.get("type_last_tasks") or {}).items():
         L.append(f"- {model}: every enabled coder on a task, {x['queued']} queued behind them")
     ctx = f.get("orch_context")
