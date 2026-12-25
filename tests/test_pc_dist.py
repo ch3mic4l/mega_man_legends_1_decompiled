@@ -647,6 +647,9 @@ def test_windows_dist_refuses_a_pe_link_time(tmp_path, monkeypatch, capsys):
     assert "does not call itself 2." in capsys.readouterr().err
     exe.write_bytes(pe_blob(dist.version20.label().encode() + b"\0"))
     assert dist.main(package) == 1
+    assert "make dist-windows" in capsys.readouterr().err
+    exe.write_bytes(pe_blob(dist.version20.label().encode() + b"\0no usable Vulkan device (%u found"))
+    assert dist.main(package) == 1
     assert "relink reached" in capsys.readouterr().err
     for at in range(0x48, 0x4C):                    # each byte of the field: e_lfanew 0x40 + signature 4 + 4
         blob = bytearray(pe_blob())
@@ -712,6 +715,7 @@ def test_readmes_say_what_the_build_is_and_holds():
     for text in (linux, windows):
         assert text.startswith(f"Mega Man Legends PC {version} (") and "2.0 test build" in text and "Source revision: abc" in text
         assert features in text and "Beside an installed 1.0" in text and "--version" in text
+        assert "--play --renderer vulkan" in " ".join(text.split())
         assert "config-2.0.ini" in text and "card1-2.0.mcd" in text
         assert max(map(len, text.split("Close 1.0 before")[0].splitlines())) <= 80
 
@@ -1241,3 +1245,43 @@ def test_exporting_pe_relink(tmp_path, monkeypatch, fault):
         with pytest.raises(dist.Refusal, match=reason[fault]):
             dist.relink_with_map(tmp_path, "windows")
     assert game.read_bytes() == b"reference"
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+@pytest.mark.parametrize("version", ["2.0-test2", "2.1.0-0123456789ab-dirty", "1.0.1"])
+def test_release_renderer(tmp_path, platform, version, monkeypatch, capsys):
+    monkeypatch.setenv("MML_VK", "1")
+    files = good_files() if platform == "linux" else windows_files()
+    files["README-FIRST.txt"] = readme(platform, version)
+    top = f"mml-pc-{version}-{platform}-x86_64"
+    archive = tmp_path / (top + (".zip" if platform == "windows" else ".tar.gz"))
+    pack = dist.build_zip if platform == "windows" else dist.build_archive
+    pack(archive, top, files, 1764547200)
+    if version == "1.0.1":
+        assert dist.main(["--check", str(archive)]) == 0
+        return
+    mark = b"no usable Vulkan device (%u found"
+    for extra in (b"", mark):
+        files["README-FIRST.txt"] = readme(platform, version) + extra
+        pack(archive, top, files, 1764547200)
+        assert dist.main(["--check", str(archive)]) == 1
+        assert f"make dist-{platform}" in capsys.readouterr().err
+    files["README-FIRST.txt"] = readme(platform, version)
+    files[LIN if platform == "linux" else WIN] += mark
+    files["THIRD_PARTY_NOTICES.txt"] = notice(platform, [VULKAN])
+    monkeypatch.setenv("MML_VK", "0")
+    pack(archive, top, files, 1764547200)
+    assert dist.main(["--check", str(archive)]) == 0
+
+
+@pytest.mark.parametrize("platform", ["linux", "windows"])
+def test_dist_no_renderer_before_write(tmp_path, platform, monkeypatch, capsys):
+    exe = tmp_path / "game"
+    label = dist.version20.label().encode() + b"\0"
+    exe.write_bytes(pe_blob(label) if platform == "windows" else ELF + label)
+    monkeypatch.setattr(dist, "game_paths", lambda platform: (exe, None))
+    monkeypatch.setattr(dist, "up_to_date", lambda platform: None)
+    out = tmp_path / "out"
+    assert dist.main(["--platform", platform, "--out", str(out)]) == 1
+    assert f"make dist-{platform}" in capsys.readouterr().err
+    assert not out.exists()

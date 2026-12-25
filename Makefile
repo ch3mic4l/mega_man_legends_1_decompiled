@@ -500,11 +500,16 @@ pc-launcher-test: pc-launcher-demo
 # holding the checkout's root or the builder's home directory; m7-relpath1), THIRD_PARTY_NOTICES.txt (tools/pc/notices.py, from the link map), LICENSE and README-FIRST.txt, nothing else;
 # DIST_VERSION: the version of config/pc_version.yaml (default: the v*-linux tag on HEAD, else that version with -<sha>). Needs `make tools` (the pinned licence texts).
 .PHONY: dist-linux
-dist-linux: pc
+# Keep the switch through configure, Ninja and the map relink. A separate make
+# also works when a plain pc or win has already run in this invocation.
+dist-linux dist-windows: override export MML_VK = 1
+dist-linux:
+	$(MAKE) pc MML_VK=1
 	$(PYTHON) tools/pc/dist.py $(if $(DIST_VERSION),--version $(DIST_VERSION))
 
 .PHONY: dist-windows
-dist-windows: win
+dist-windows:
+	$(MAKE) win MML_VK=1
 	$(PYTHON) tools/pc/dist.py --platform windows $(if $(DIST_VERSION),--version $(DIST_VERSION))
 
 # The launcher tests and packaged notice gate the release milestone replay.
