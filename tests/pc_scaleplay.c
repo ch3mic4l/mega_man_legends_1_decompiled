@@ -19,7 +19,7 @@
  *   orders A B     seeds A..A+B-1: the same with random letters
  *   between N      60 FPS at scale N: 1 to 3 in-between pictures a frame, each different, asked of the window in random order: the
  *                  window shows exactly the one asked for, the game's own picture stays as it is and comes back, and a step that is
- *                  not there is the game's own picture; then a device without room for them, at each allocation of a set
+ *                  not there is the game's own picture, in six window sizes and in full screen; then a device without room for them, at each allocation of a set
  *   rules          the switch's answers: range, the shadow mode, the scale kept for a later start */
 #include "video.h"
 #include "overlay_sdl.h"
@@ -1391,11 +1391,12 @@ static void ask(PcVideo *v, u32 step, u32 want, const u32 *whole, u32 scale, con
 }
 
 static void case_between(u32 scale) {
+    static const int sizes[][2] = {{640, 480}, {641, 481}, {1000, 333}, {300, 700}, {320, 240}, {1280, 960}};
     const size_t bytes = (size_t)PIXELS * scale * scale * sizeof(u32);
     u32 *own = malloc(bytes), *after = malloc(bytes), *step[3] = {malloc(bytes), malloc(bytes), malloc(bytes)};
     PcVideo *v;
     char what[96];
-    u32 k, i, shown = 0, refused = 0;
+    u32 k, i, shown = 0, refused = 0, asked = 0, full = 0;
 
     CHECK(own && after && step[0] && step[1] && step[2], "memory");
     fresh();
@@ -1428,12 +1429,26 @@ static void case_between(u32 scale) {
         for (i = 0; i < asks; i++) {
             const u32 s = below(n + 2);     /* 0: the game's own; n + 1: none of that number */
 
+            if (i == 1) {       /* between two pictures of one frame: another size; every sixth frame full screen, and back in the next */
+                const int want_full = k % 6 == 5;
+
+                if (want_full != pc_video_fullscreen(v)) {
+                    CHECK(pc_video_set_fullscreen(v, want_full, err, sizeof(err)) == 0 && SDL_SyncWindow(window()), "%s", err);
+                }
+                CHECK(pc_video_fullscreen(v) == want_full, "full screen is %d", !want_full);
+                full += (u32)want_full;
+                if (!want_full) resize(sizes[k % 6][0], sizes[k % 6][1]);
+            }
+            asked++;
+
             snprintf(what, sizeof(what), "between: scale %u frame %u ask %u", scale, k, i);
             ask(v, s, s <= n ? s : 0, s >= 1 && s <= n ? step[s - 1] : own, scale, what);
             shown += s >= 1 && s <= n;
         }
     }
     /* no room: one more allocation is granted each time, until all of a flip's are */
+    if (pc_video_fullscreen(v)) CHECK(pc_video_set_fullscreen(v, 0, err, sizeof(err)) == 0 && SDL_SyncWindow(window()), "%s", err);
+    resize(640, 480);
     plant();
     for (i = 0;; i++) {
         const u32 to = scale == 1 ? 2 : 1;
@@ -1464,7 +1479,8 @@ static void case_between(u32 scale) {
     CHECK(!gpu_select_between_step(1), "a step after the end");
     gpu_select_framelist(0, 0);
     pc_video_close(v);
-    printf("between: scale %u, %u in-between pictures in the window, %u window pixels compared, %u allocations refused\n", scale, shown, n_pixels, refused);
+    printf("between: scale %u, %u pictures asked for, %u of them in between, %u times full screen, %u window pixels compared, %u allocations refused\n",
+           scale, asked, shown, full, n_pixels, refused);
     free(own), free(after), free(step[0]), free(step[1]), free(step[2]);
 }
 

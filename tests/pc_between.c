@@ -28,6 +28,7 @@ static const char *scenario;
 /* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
  * colour, live or private, and no private draw may touch the live depth. */
 static int depth_on;
+static int load;       /* bench-pairs: this many quads more in every list */
 static int drawn_left[2], drawn_deep[2] = {1, 1};     /* random: this bank's place, and its depth over 256 */
 
 static void build(unsigned bank) {
@@ -99,6 +100,11 @@ static void draw(unsigned bank) {
     sink(hud, 5, NULL);
     if (CASE("batch")) {
         for (unsigned i = 0; i < 128; ++i) sink(hud, 5, NULL);
+    }
+    for (int i = 0; i < load; ++i) {      /* 24 x 16 each, over the whole picture */
+        const u32 at = (u32)(i*7 % 296) | (u32)(24 + i*13 % 190) << 16;
+        const u32 one[] = {0x28402010u + (u32)i % 64, at, at + 24, at + (16u << 16), at + 24 + (16u << 16)};
+        sink(one, 5, NULL);
     }
     if (CASE("env")) {
         /* Independent live reference. Move the scissor across successive
@@ -203,6 +209,105 @@ static void bench(unsigned scale, int enabled) {
     }
     assert(gpu_vk_read_vram(0, 0, 1, 1, &pixel));
     printf("N4 synthetic scale=%u enabled=%d passes=32 ms/pass=%.5f\n", scale, enabled, (milliseconds()-start)/32);
+}
+
+static u32 copies;
+static u32 wanted(void) { return copies; }
+
+static void play_on(void) {
+    assert(pc_between_play(true));
+    gpu_select_between_ahead(wanted);
+    pc_hook_key_reset(1, player);
+    pc_steady_models_pass(1, 0);
+}
+
+static void play_off(void) {
+    gpu_select_between_ahead(NULL);
+    assert(pc_between_play(false));
+}
+
+/* The window's path: the pictures between the last pass and this one are drawn right after this one, before its flip. At t the
+ * quad stands t of its way, everything else as in the live picture, which stays as it is, as does the live depth. */
+static void ahead(unsigned scale, u32 *live, u32 *result, size_t bytes, float *live_depth, float *depth) {
+    const size_t row = (size_t)1024*scale;
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    u32 *want = malloc(bytes);
+    unsigned drawn = 0;
+    assert(want);
+    play_on();
+    for (unsigned i = 0; i < 14; ++i) {
+        const unsigned bank = i & 1, n = 1 + i % 3, at = bank ? 48 : 16, from = bank ? 16 : 48;
+        build(bank);
+        copies = n;
+        flip(pass);
+        draw(bank);
+        if (i < 2) continue;        /* no pass before it yet */
+        assert(vkback_picture_pixels(live, 0));
+        assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, live_depth) == depth_on);
+        for (unsigned k = 1; k <= n; ++k) {
+            const double t = k / 4.0;       /* whole pixels of the 32 */
+            const unsigned place = from + (unsigned)lround(t * ((double)at - from));
+            assert(pc_between_replay(t));
+            assert(gpu_vk_between_pixels(result));
+            memcpy(want, live, bytes);
+            for (unsigned y = 8*scale; y < 16*scale; ++y)
+                for (unsigned x = 0; x < 8*scale; ++x) want[y*row + at*scale + x] = live[0];
+            for (unsigned y = 8*scale; y < 16*scale; ++y)
+                for (unsigned x = 0; x < 8*scale; ++x) want[y*row + place*scale + x] = live[y*row + at*scale + x];
+            assert(!memcmp(result, want, bytes));       /* the quad at t of its way */
+            assert(gpu_select_between_step(k) && !gpu_select_between_step(k + 1));
+            drawn++;
+        }
+        assert(!pc_between_replay(0.5));                /* no copy left */
+        assert(vkback_picture_pixels(result, 0) && !memcmp(result, live, bytes));
+        if (depth_on) {
+            assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, depth));
+            assert(!memcmp(depth, live_depth, bytes));
+        }
+    }
+    play_off();
+    assert(!gpu_select_between_step(1) && !pc_between_replay(0.5));
+    printf("ahead: %u pictures at their time, scale %u\n", drawn, scale);
+    free(want);
+}
+
+static int by_size(const void *a, const void *b) {
+    const double x = *(const double *)a, y = *(const double *)b;
+    return (x > y) - (x < y);
+}
+
+/* What one in-between picture of the window's path costs, drawing and recording: blocks without and with it by turns (off on on
+ * off), so that a clock that rises or falls meets both alike. The time is the median of the pairs' differences. */
+static void bench_pairs(unsigned scale) {
+    enum { PAIRS = 60, PASSES = 32 };
+    static double took[2][PAIRS], differ[PAIRS];
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    u16 pixel;
+    copies = 1;
+    for (unsigned b = 0; b < 2*PAIRS; ++b) {
+        const unsigned pair = b / 2, on = (b ^ pair) & 1;
+        double start = 0;
+        if (on) play_on();
+        for (unsigned i = 0; i < PASSES + 4; ++i) {
+            if (i == 4) {
+                assert(gpu_vk_read_vram(0, 0, 1, 1, &pixel));
+                start = milliseconds();
+            }
+            build(i & 1);
+            flip(pass);
+            draw(i & 1);
+            if (on && i >= 2) assert(pc_between_replay(0.5));
+        }
+        assert(gpu_vk_read_vram(0, 0, 1, 1, &pixel));
+        took[on][pair] = (milliseconds() - start) / PASSES;
+        if (on) play_off();
+    }
+    for (unsigned i = 0; i < PAIRS; ++i) differ[i] = took[1][i] - took[0][i];
+    qsort(differ, PAIRS, sizeof *differ, by_size);
+    qsort(took[0], PAIRS, sizeof(double), by_size);
+    qsort(took[1], PAIRS, sizeof(double), by_size);
+    printf("in-between picture: scale=%u quads=%d pairs=%d passes=%d ms off=%.4f on=%.4f picture=%.4f (10%% %.4f, 90%% %.4f)\n", scale, load, PAIRS,
+           PASSES, took[0][PAIRS/2], took[1][PAIRS/2], differ[PAIRS/2], differ[PAIRS/10], differ[PAIRS*9/10]);
 }
 
 static float depth_at(const float *depth, unsigned scale, unsigned x, unsigned y) {
@@ -333,6 +438,15 @@ int main(int argc, char **argv) {
     }
     if (CASE("bench-on") || CASE("bench-off")) {
         bench(scale, CASE("bench-on"));
+        return 0;
+    }
+    if (CASE("ahead")) {
+        ahead(scale, live, result, bytes, live_depth, depth);
+        return 0;
+    }
+    if (CASE("bench-pairs")) {
+        load = argc == 4 ? atoi(argv[3]) : 0;
+        bench_pairs(scale);
         return 0;
     }
     if (CASE("counted")) {

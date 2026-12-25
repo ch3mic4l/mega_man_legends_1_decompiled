@@ -47,7 +47,7 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap"])
+                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -132,6 +132,36 @@ def test_between_fault(tmp_path, case, old, new, diagnostic):
     assert p.returncode == 0, p.stdout + p.stderr
     p = play(out, case, 1, good=False)
     assert p.returncode != 0 and diagnostic in p.stderr
+
+
+REPLAY = "    armed = display;\n    fraction = t;"
+
+
+@pytest.mark.parametrize("src,old,new,diagnostic", [
+    ("features/interp/between.c", REPLAY, REPLAY.replace("= t", "= 0.5"), "!memcmp(result, want, bytes)"),
+    ("features/interp/between.c", REPLAY, REPLAY.replace("= t", "= 1 - t"), "!memcmp(result, want, bytes)"),
+    ("gpu/vk/gpu_vk.c", "    between.taken++;\n", "    between.taken += 2;\n", "gpu_select_between_step(k)"),
+])
+def test_ahead_fault(tmp_path, src, old, new, diagnostic):
+    """The window's path with a wrong time, the time from the wrong end, and steps counted wrong. (Another step's picture: tests/test_pc_scaleplay.py.)"""
+    src = Path("src/pc") / src
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = play(out, "ahead", 1, good=False)
+    assert p.returncode != 0 and diagnostic in p.stderr
+
+
+@pytest.mark.parametrize("load", [0, 1500])
+@pytest.mark.parametrize("scale", [2, 4])
+def test_what_a_picture_of_the_window_costs(between, scale, load):
+    """Printed, not judged: only a run on the card (docs/mjs.md, "GPU jobs") is worth quoting."""
+    out = play(between, "bench-pairs", scale, load).stdout
+    assert re.search(rf"^in-between picture: scale={scale} quads={load} pairs=60 .* picture=-?[\d.]+", out, re.M), out
 
 
 @pytest.mark.parametrize("scale", [1, 2, 4])

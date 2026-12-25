@@ -231,9 +231,10 @@ def test_triangles_that_wait_are_in_the_picture(program):
 @pytest.mark.parametrize("scale", [1, 2, 4])
 def test_the_window_shows_the_in_between_picture_asked_for(program, scale):
     p = run(program, "between", scale)
-    m = re.search(r"between: scale \d, (\d+) in-between pictures in the window, (\d+) window pixels compared, (\d+) allocations refused", p.stdout)
-    # 18 frames of 1 to 3 pictures: 6 x (3 + 6 + 9) asks, each compared over the whole window, and one for each refusal
-    assert m and int(m[1]) > 40 and int(m[2]) == (6 * 18 + int(m[3])) * 640 * 480, p.stdout
+    m = re.search(r"between: scale \d, (\d+) pictures asked for, (\d+) of them in between, (\d) times full screen, (\d+) window pixels compared, (\d+) "
+                  r"allocations refused", p.stdout)
+    # 18 frames of 1 to 3 pictures: 6 x (3 + 6 + 9) asks, each compared over the whole window (320 x 240 the smallest)
+    assert m and int(m[1]) == 6 * 18 and int(m[2]) > 40 and int(m[3]) == 3 and int(m[4]) > 6 * 18 * 320 * 240, p.stdout
     assert quiet(p), p.stderr
 
 
