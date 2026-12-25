@@ -1443,39 +1443,53 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
     if not approved:
         return {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": None}, {}
 
+    approved_ids = {r["id"] for r in approved}
+    branch_merges_full = {s.lower() for s in (branch_merges or ()) if isinstance(s, str) and len(s) == 40}
+    branch_merge_pfx = {}
+    for s in (branch_merges or ()):
+        if isinstance(s, str) and len(s) >= 7:
+            sl = s.lower()
+            branch_merge_pfx.setdefault(sl[:7], []).append(sl)
+
+    def _in_branch_merges(sha):
+        if not sha or len(sha) < 7 or not branch_merge_pfx:
+            return False
+        return any(full.startswith(sha) for full in branch_merge_pfx.get(sha[:7], ()))
+
     merged_tip_reviews = set()
     unverified_tips = []
     tip_shas = set()
     for tip in tips:
         if tip.get("state") != "merged":
             continue
-        mas = (tip.get("merged_as") or "").lower()
-        if branch_merges and mas and mas in branch_merges:
-            for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
-                if isinstance(entry, dict) and entry.get("review"):
-                    merged_tip_reviews.add(entry["review"])
+        tip_revs = [entry["review"] for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or [])
+                    if isinstance(entry, dict) and entry.get("review") in approved_ids]
+        if not tip_revs:
             continue
-        unverified_tips.append(tip)
-        if isinstance(tip.get("rev"), str) and tip["rev"]:
-            tip_shas.add(tip["rev"])
+        mas = (tip.get("merged_as") or "").lower()
+        rev = (tip.get("rev") or "").lower()
+        if _in_branch_merges(mas) or _in_branch_merges(rev):
+            merged_tip_reviews.update(tip_revs)
+            continue
+        unverified_tips.append((tip, tip_revs))
+        if rev:
+            tip_shas.add(rev)
         if mas:
             tip_shas.add(mas)
     if tip_shas:
         resolved_tips = _resolve_git_commits(repo, tip_shas)
-        resolved_tip_vals = sorted({sha for sha in resolved_tips.values() if sha})
+        resolved_tip_vals = sorted({sha for sha in resolved_tips.values() if sha and sha not in branch_merges_full})
         unmerged_tip_set = set()
         if resolved_tip_vals:
             rc, out = _git_stdin(repo, f"^{branch}\n" + "\n".join(resolved_tip_vals) + "\n", "rev-list", "--stdin")
             if rc != 0:
                 raise CollectError(f"git rev-list {branch} failed (exit {rc})")
             unmerged_tip_set = set(out.split())
-        for tip in unverified_tips:
+        for tip, tip_revs in unverified_tips:
             rev_full = resolved_tips.get((tip.get("rev") or "").lower())
             mas_full = resolved_tips.get((tip.get("merged_as") or "").lower())
             if (rev_full and rev_full not in unmerged_tip_set) or (mas_full and mas_full not in unmerged_tip_set):
-                for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
-                    if isinstance(entry, dict) and entry.get("review"):
-                        merged_tip_reviews.add(entry["review"])
+                merged_tip_reviews.update(tip_revs)
 
     parsed = {}
     candidate_shas = set()
@@ -1504,16 +1518,17 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
             candidate_shas.add(rev)
 
     resolved = _resolve_git_commits(repo, candidate_shas)
-    all_resolved = sorted({sha for sha in resolved.values() if sha})
-    rev_input = f"^{branch}\n" + ("\n".join(all_resolved) + "\n" if all_resolved else "")
-    rc, out = _git_stdin(repo, rev_input, "rev-list", "--parents", "--stdin")
-    if rc != 0:
-        raise CollectError(f"git rev-list --parents ^{branch} failed (exit {rc})")
+    all_resolved = sorted({sha for sha in resolved.values() if sha and sha not in branch_merges_full})
     parents = {}
-    for line in out.splitlines():
-        parts = line.split()
-        if parts:
-            parents[parts[0]] = parts[1:]
+    if all_resolved:
+        rev_input = f"^{branch}\n" + "\n".join(all_resolved) + "\n"
+        rc, out = _git_stdin(repo, rev_input, "rev-list", "--parents", "--stdin")
+        if rc != 0:
+            raise CollectError(f"git rev-list --parents ^{branch} failed (exit {rc})")
+        for line in out.splitlines():
+            parts = line.split()
+            if parts:
+                parents[parts[0]] = parts[1:]
 
     commits_of = {}
 
@@ -1843,15 +1858,18 @@ def collect(a, now, th_cfg):
 
     branch = integration_branch()                     # config/branches.yaml (m7-cutprep1: no literal master)
     merges = []
-    rc, out = _git(repo, "log", "--first-parent", "--merges", "-z", "--format=%H%x00%ct%x00%s", branch)
+    rc, out = _git(repo, "log", "--first-parent", "--merges", "-z", "--format=%H%x00%P%x00%ct%x00%s", branch)
     if rc != 0:
         raise CollectError(f"git log of {branch} failed")
     try:
-        records = gitrec.log_records(out, 3)
+        records = gitrec.log_records(out, 4)
     except gitrec.GitRecordError as e:
         raise CollectError(f"git log of {branch}: {e}") from e
-    branch_merges = {sha.lower() for sha, _ct, _subject in records}
-    for sha, ct, subject in records:
+    branch_merges = set()
+    for sha, parents_s, ct, subject in records:
+        branch_merges.add(sha.lower())
+        for p in parents_s.split():
+            branch_merges.add(p.lower())
         m = re.match(r"Merge (\S+) at ", subject)
         if m:
             merges.append({"sha": sha, "ts": float(ct), "name": m.group(1)})

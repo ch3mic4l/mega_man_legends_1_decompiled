@@ -4110,3 +4110,27 @@ def test_carried_findings_bullet_ruling_clears_review_changes_unhandled():
     assert carried == {"mml-m7-stepnames20a-r2-review", "mml-m7-gatesteps20a-r1-review"}
     unhandled = fr.unhandled_reviews(tasks, [], now_t, 20, 24, carried)
     assert {r["id"] for r in unhandled} == {"mml-m7-stepnames20a-r1-review", "mml-m7-open20a-r1-review", "mml-m7-early20a-r1-review"}
+
+
+def test_approved_unmerged_short_sha_branch_merges_skips_git(tmp_path, monkeypatch):
+    """Servbot stores 9-char `merged_as`/`rev` SHAs; prefix matching against full 40-char `branch_merges` (merge commits
+    and their parents) skips already-merged tips without invoking git."""
+    m1 = "a" * 40
+    p2 = "b" * 40
+    tasks = [
+        {"id": "rev-1", "role": "review", "state": "done", "of": "t1", "note": "VERDICT: APPROVE",
+         "finished": NOW - 2 * H, "report": str(tmp_path / "missing1.md")},
+        {"id": "rev-2", "role": "review", "state": "done", "of": "t2", "note": "VERDICT: APPROVE",
+         "finished": NOW - H, "report": str(tmp_path / "missing2.md")},
+    ]
+    tips = [
+        {"id": "tip1", "state": "merged", "merged_as": m1[:9], "rev": "c" * 9,
+         "reviews": [{"review": "rev-1"}], "contained_reviews": []},
+        {"id": "tip2", "state": "merged", "merged_as": None, "rev": p2[:9],
+         "reviews": [{"review": "rev-2"}], "contained_reviews": []},
+    ]
+    calls = []
+    monkeypatch.setattr(fr, "_git_stdin", lambda *a, **kw: (calls.append(a), (0, ""))[1])
+    au, _ = fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, tips, branch_merges={m1, p2})
+    assert au == {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": 0}
+    assert calls == []
