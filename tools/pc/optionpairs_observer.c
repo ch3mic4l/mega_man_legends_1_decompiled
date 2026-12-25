@@ -310,9 +310,13 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
 
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size) {
-    PcVideo *v = __real_pc_video_open_player(scale, 0, config, 0, err, err_size);
+    PcVideo *v;
     int count = 0;
-    SDL_Window **all = SDL_GetWindows(&count);
+    SDL_Window **all;
+
+    pc_video_keep_shown(1); /* before the window: a presenter of the High resolution renderer keeps what it shows (__wrap_pc_video_vk_show) */
+    v = __real_pc_video_open_player(scale, 0, config, 0, err, err_size);
+    all = SDL_GetWindows(&count);
 
     (void)pace;
     if (v == NULL) return v;
@@ -332,6 +336,18 @@ uint64_t __wrap_pc_video_ticks_ms(void) {
     return pc_clock_now() / 9; /* 9000 ticks a second, as pc_main.c's virtual_ms */
 }
 
+/* One picture of the window, as the player's screen got it, into the hash of all pictures. */
+static void picture(const u8 *pixels, int w, int h, size_t pitch, size_t pixel) {
+    for (int y = 0; y < h; y++) pictures_hash = hash(pixels + (size_t)y * pitch, (size_t)w * pixel, pictures_hash);
+    if (w != shown_w || h != shown_h) {
+        shown_w = w;
+        shown_h = h;
+        printf("optionpairs: pictures of %dx%d\n", w, h);
+    }
+    pictures_hash = hash(&w, sizeof(w), pictures_hash);
+    pictures++;
+}
+
 bool __real_SDL_RenderPresent(SDL_Renderer *renderer);
 bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
     /* a scene run fast shows black pictures by the real clock, so their number is another one in every run */
@@ -343,18 +359,30 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *renderer) {
             fprintf(stderr, "optionpairs: no picture: %s\n", SDL_GetError());
             exit(3);
         }
-        for (int y = 0; y < s->h; y++) {
-            pictures_hash = hash((const u8 *)s->pixels + (size_t)y * (size_t)s->pitch,
-                                 (size_t)s->w * SDL_BYTESPERPIXEL(s->format), pictures_hash);
-        }
-        if (s->w != shown_w || s->h != shown_h) {
-            shown_w = s->w;
-            shown_h = s->h;
-            printf("optionpairs: pictures of %dx%d\n", s->w, s->h);
-        }
-        pictures_hash = hash(&s->w, sizeof(s->w), pictures_hash);
-        pictures++;
+        picture(s->pixels, s->w, s->h, (size_t)s->pitch, SDL_BYTESPERPIXEL(s->format));
         SDL_DestroySurface(s);
     }
     return __real_SDL_RenderPresent(renderer);
+}
+
+/* The same for a window that the High resolution renderer's presenter shows (src/pc/sdl/video_vk.h): SDL's renderer never presents there.
+ * The presenter keeps the window's pixels because __wrap_pc_video_open_player asked it to (pc_video_keep_shown) before the window was opened. */
+struct PcVideoVk;
+const u8 *pc_video_vk_shown(struct PcVideoVk *vk, u32 *w, u32 *h);
+int __real_pc_video_vk_show(struct PcVideoVk *vk, char *err, size_t err_size);
+int __wrap_pc_video_vk_show(struct PcVideoVk *vk, char *err, size_t err_size) {
+    int status = __real_pc_video_vk_show(vk, err, err_size);
+
+    if (status != 0 || pc_skip_state().show == PC_SKIP_SKIPPING) return status;
+    if (presents++ % PICTURE_EVERY == 0) {
+        u32 w = 0, h = 0;
+        const u8 *rgba = pc_video_vk_shown(vk, &w, &h);
+
+        if (rgba == NULL || w == 0 || h == 0) {
+            fprintf(stderr, "optionpairs: no picture of the window that Vulkan shows\n");
+            exit(3);
+        }
+        picture(rgba, (int)w, (int)h, (size_t)w * 4, 4);
+    }
+    return status;
 }

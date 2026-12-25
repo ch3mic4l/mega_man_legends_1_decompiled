@@ -74,10 +74,11 @@ BUILT = {"1": True, "0": False, "PC_OPTION_LATER": False}      # what a row's `.
 NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why: ...}}` to src/pc/features/options/option_checks.yaml in the option's own "
              "commit (docs/commands/pc.md, \"A new option's entry\")")
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
-WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent")
+WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show")
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
+SLOW = 4            # so many times a run's time limit when it draws with the High resolution renderer: the test's machines draw on the CPU
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
 AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped, \d+ skipped; .*cd_dropped (\d+)$", re.M)
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
@@ -650,7 +651,10 @@ class Runner:
         old, asked = mine(), sections(settings)
         env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
         env["OPTIONPAIRS_MARKS"] = " ".join(split_mark(m)[0] for m in route["marks"])
-        env.update(HOME=str(home), SDL_VIDEO_DRIVER="dummy", SDL_AUDIO_DRIVER="dummy", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
+        # the High resolution renderer shows through Vulkan, which SDL's dummy driver has not: its rows get the offscreen one (a window on no
+        # screen, as tools/pc/gpu_run.py's program_screen). The CPU driver's cache of shaders is no file of the game: it is not written
+        env.update(HOME=str(home), SDL_VIDEO_DRIVER="offscreen" if row.get("graphics.renderer") == HIGH else "dummy", SDL_AUDIO_DRIVER="dummy",
+                   MESA_SHADER_CACHE_DISABLE="true", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
                    ASAN_OPTIONS="strict_string_checks=1:detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
         if route.get("hands"):
             env["OPTIONPAIRS_HANDS"] = str(ROOT / route["hands"])
@@ -665,7 +669,7 @@ class Runner:
                                   *(self.switches[k][v] for k, v in sorted(row.items()) if v in self.switches.get(k, {}))],
                                  cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
             try:
-                code = p.wait(self.timeout)
+                code = p.wait(self.timeout * (SLOW if row.get("graphics.renderer") == HIGH else 1))
             except subprocess.TimeoutExpired:
                 code = None
             finally:
