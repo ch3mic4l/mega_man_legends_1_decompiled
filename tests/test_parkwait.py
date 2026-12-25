@@ -559,10 +559,15 @@ def test_foreign_syntax_cli_ids_and_json(tmp_path):
     env, _ = make_fake_mjs(tmp_path / "cli", {"ls_steps": [{"records": [BOSS3_DONE]}]})
 
     # Refused CLI IDs -> exit 2
-    for bad_id in ("ab", "-bad", "bad id", "bad;id", "../etc"):
+    for bad_id in ("ab", "bad id", "bad;id", "../etc"):
         res = run_parkwait(env, [bad_id])
         assert res.returncode == 2
         assert "invalid MJS id" in res.stderr
+    # Leading dash: argparse rejects bare `-bad` (exit 2), and `-- -bad` hits ID_RE ("invalid MJS id")
+    assert run_parkwait(env, ["-bad"]).returncode == 2
+    res_dash = run_parkwait(env, ["--", "-bad"])
+    assert res_dash.returncode == 2
+    assert "invalid MJS id" in res_dash.stderr
 
     # Refused numeric options -> exit 2
     assert run_parkwait(env, ["--interval", "0", BOSS3_ID]).returncode == 2
@@ -713,3 +718,86 @@ def test_poll_rate_at_most_once_per_interval(tmp_path):
     calls = read_calls(calls_file)
     wait_calls = [c for c in calls if c[0] == "wait"]
     assert all(c[-2:] == ["--timeout", "60"] for c in wait_calls)
+
+
+def test_adversarial_random_schedules_never_false_wake_or_sleep_on(tmp_path):
+    """Adversarial randomized check (50 schedules, fixed seed): never false-wakes on
+    pull-backs/requeues/cancel_requested/transient errors/unrelated failures, and never
+    sleeps past the first terminal failure of any watched job in any position/order.
+    """
+    import random
+
+    rng = random.Random(20261225)
+    for trial in range(50):
+        n_jobs = rng.randint(2, 6)
+        ids = [f"261225-12{trial:02d}00-job{i:03d}" for i in range(n_jobs)]
+        has_failure = trial % 2 == 1
+        fail_idx = rng.randrange(n_jobs) if has_failure else None
+        fail_tick = rng.randint(0, 6) if has_failure else None
+        fail_mode = rng.choice(["failed", "cancelled", "lost", "done_nz"]) if has_failure else None
+        # Ensure at least one other job finishes strictly after fail_tick
+        end_ticks = [
+            (fail_tick if i == fail_idx else rng.randint((fail_tick or 0) + 2, (fail_tick or 0) + 8))
+            for i in range(n_jobs)
+        ]
+        max_tick = max(end_ticks) + 1
+        # Optional transient ls error at a random tick (never >= max_fails)
+        err_tick = rng.randint(0, max(0, (fail_tick or 1))) if rng.random() < 0.5 else -1
+
+        ls_steps = []
+        expected_ls_until_wake = 0
+        for tick in range(max_tick):
+            if tick == err_tick:
+                ls_steps.append({"rc": 1, "stderr": "transient restart\n"})
+                if not has_failure or tick <= fail_tick:
+                    expected_ls_until_wake += 1
+            recs = [
+                # Always include an unrelated failing job to try to cause a false wake
+                _job(PLAY3_FAILED, id=f"261225-99{trial:02d}99-unrel0"),
+            ]
+            for i, jid in enumerate(ids):
+                if tick < end_ticks[i]:
+                    # Randomly simulate farm pull-back (queued with reason), starting, or cancel_requested
+                    st = rng.choice(["queued", "starting", "running"])
+                    recs.append(_job(
+                        BOSS3_DONE,
+                        id=jid,
+                        state=st,
+                        active=True,
+                        exit=None,
+                        reason="pulled back from farm" if st == "queued" else None,
+                        cancel_requested=(st == "running" and rng.random() < 0.3),
+                        ended=None,
+                    ))
+                elif i == fail_idx:
+                    if fail_mode == "done_nz":
+                        recs.append(_job(PLAY3_FAILED, id=jid, state="done", exit=2, reason="bad exit"))
+                    else:
+                        recs.append(_job(PLAY3_FAILED, id=jid, state=fail_mode, exit=1 if fail_mode == "failed" else None))
+                else:
+                    recs.append(_job(BOSS3_DONE, id=jid, state="done", exit=0, reason=None))
+            rng.shuffle(recs)
+            ls_steps.append({"records": recs})
+            if has_failure and tick <= fail_tick:
+                expected_ls_until_wake += 1
+
+        logs = {ids[fail_idx]: {"rc": 0, "stdout": f"trial-{trial}-fail\n"}} if has_failure else {}
+        env, calls_file = make_fake_mjs(tmp_path / f"trial_{trial}", {
+            "ls_steps": ls_steps,
+            "wait_steps": [{"rc": 124, "doc": {"timeout": True}}],
+            "logs": logs,
+        })
+        res = run_parkwait(env, ["--interval", "0.001", "--retry-secs", "0.001", *ids])
+        calls = read_calls(calls_file)
+        ls_count = len([c for c in calls if c[0] == "ls"])
+        assert not any(c[0] in ("cancel", "status", "show") for c in calls)
+
+        if has_failure:
+            assert res.returncode == 1, f"trial {trial}: slept past failure"
+            assert ids[fail_idx] in res.stdout
+            assert f"trial-{trial}-fail" in res.stdout
+            # Woke at fail_tick, never slept until the slower job's end_tick
+            assert ls_count == expected_ls_until_wake, f"trial {trial}: ls_count={ls_count} != {expected_ls_until_wake}"
+        else:
+            assert res.returncode == 0, f"trial {trial}: false wake on green set: {res.stdout}"
+            assert "FAILED" not in res.stdout
