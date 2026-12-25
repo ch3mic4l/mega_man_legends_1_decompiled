@@ -3,6 +3,7 @@ import fcntl
 import os
 from pathlib import Path
 import tempfile
+import time
 
 
 def once(tmp_path_factory, name, make):
@@ -14,7 +15,12 @@ def once(tmp_path_factory, name, make):
         root = root.parent                      # a worker's own folder is ROOT/popen-gwN; ROOT is new for each run
     ready = root / f"shared-{name}.ready"
     with open(root / f"shared-{name}.lock", "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        while True:                             # asked for again and again: on NFS a waiting flock sleeps up to 30 s between two tries of its own
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                time.sleep(.1)
         if not ready.exists():
             folder = Path(tempfile.mkdtemp(prefix=f"shared-{name}-", dir=root))
             make(folder)
