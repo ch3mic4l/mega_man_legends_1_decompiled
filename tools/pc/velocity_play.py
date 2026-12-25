@@ -36,7 +36,15 @@ GROUPS = {
     "death": ("config/pc_scale_play_moments.yaml", None, "config/pc_play_death.press"),
     "shop": ("config/pc_scale_play_moments.yaml", "junk-shop", None),
     "boss": ("config/pc_steady_moments.yaml", "ruin-boss", None),
+    # a scripted scene and the play after it (the police scene of the town, then talking to an actor), and the flight scene
+    "scene": ("config/pc_frame_moments.yaml", "town-scene2", None),
+    "flight": ("config/pc_frame_moments.yaml", "island-top", None),
 }
+# Does the picture move in the group's walk (the camera turn and the random presses after its last moment)? True: at least one of
+# the six passes must have enough moving pixels for the `back` check, else the job fails. False: the walk is on the title screen,
+# where no polygon with a record moves: a pass that can be judged there fails too (the walk is not the one this table describes).
+# None: a scripted scene decides, not the presses: the count is printed and nothing is required of it.
+MOVES = {"death": False, "shop": True, "boss": True, "scene": None, "flight": None}
 PLANTED = {-1.0: False, 2.0: False, 0.5: False}     # the `back` check's planted faults: refused yet?
 LATE = []       # failures of the `back` lines: told at the end, after every other line of the job is out
 shares = defaultdict(lambda: [0, [0]*7, (0.0, "")])    # stage -> passes, pixels by class, the longest vector in PS1 pixels and where
@@ -154,6 +162,15 @@ def back_verdict(n, judged, gaps):
         return None
     better = [m for m in TRIED[1:] if gaps[m] <= gaps[1]]
     return "" if not better else "the colour of the pass before fits the vector times " + ", ".join(f"{m:g}" for m in better) + " at least as well"
+
+
+def walk_verdict(moves, said, least):
+    """Empty, or why the walk's count of judged passes is not what MOVES says of the group."""
+    if moves is True and not said:
+        return f"no pass of the walk had {least} moving pixels: the vectors were not tried on the game's colour"
+    if moves is False and said:
+        return f"{said} passes of a walk that MOVES calls still had {least} moving pixels"
+    return ""
 
 
 def sheet_faults(label, n, k, row):
@@ -296,8 +313,11 @@ def play(label, configs, faults):
                     require(refused, f"{label} {tag} pass {k}: the vectors times {wrong:g} were accepted ({j} pixels, {g})")
                     PLANTED[wrong] = True
                     print(f"planted: {label} {tag} pass {k}: the vectors times {wrong:g} ({j} pixels): {refused}")
-            if not said:
-                LATE.append(f"{label} {tag}: no pass of the walk had {MOVING*n*n} moving pixels: the vectors were not tried on the game's colour")
+            verdict = walk_verdict(MOVES[label], said, MOVING*n*n)
+            print(f"walk    {label} {tag}: {said} of {len(pairs)} passes had enough moving pixels to try the vectors on the game's colour" +
+                  (": FAIL" if verdict else ""))
+            if verdict:
+                LATE.append(f"{label} {tag}: {verdict}")
         (PC / "twin.bin.gz").unlink()
 
 
@@ -325,8 +345,13 @@ def time_rows(label, scales):
 
 def main():
     args = sys.argv[1:]
-    require(args and set(args) <= {*GROUPS, "matrix", "time", "card"}, "expected: death shop boss [matrix] [time] [card]")
+    require(args and set(args) <= {*GROUPS, "matrix", "time", "card"}, "expected: death shop boss scene flight [matrix] [time] [card]")
     OUT.mkdir(exist_ok=True)
+    require(set(MOVES) == set(GROUPS), "MOVES does not name every group")
+    for moves, said in ((True, 0), (False, 1)):     # planted: the two walks walk_verdict must refuse
+        refused = walk_verdict(moves, said, 0)
+        require(refused and not walk_verdict(moves, 1 - said, 0), f"walk_verdict accepts {moves} with {said} judged passes")
+        print(f"planted: a walk that MOVES calls {'moving' if moves else 'still'} with {said} judged passes: {refused}")
     first = True
     for label in GROUPS:
         if label not in args:
