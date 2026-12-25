@@ -19,7 +19,7 @@ from test_pc_overlay import ROOT
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
 
-OWN = {"1.0": dict(U="Up", D="Down", L="Left", R="Right", C="Z", T="S"), "2.0": dict(U="W", D="S", L="A", R="D", C="Space", T="E")}
+OWN = {"1.0": dict(U="Up", D="Down", L="Left", R="Right", C="Z", K="X"), "2.0": dict(U="W", D="S", L="A", R="D", C="Space", K="Left_Shift")}      # K: Circle, which talks
 JUDGED = dict(U="Up", D="Down", L="Left", R="Right", C="Mouse")      # what stands for the same letters
 
 TITLE = "?start .60 Return ?title .60 "
@@ -34,7 +34,7 @@ BINDINGS = PAGES + "2 .20 {U} .20 {C} .30 "
 # The route to the shop was recorded with 1.0's controls: played with them up to the counter, where START > Options sets the scheme. The keys on the
 # way are the device's own events, which LIVE_DROP lets through.
 ROUTE, COUNTER = ROOT / "config/pc_play_road_stage10_shop.press", 7490
-SHOP = ".7440 menu~Return .60 " + "*key:Down:1 .3 *key:Down:0 .16 " * 4 + "Z ?options .60 2 .20 {scheme}S ?menu .30 play~Return .60 {U}:4 .8 {T} .180 "
+SHOP = ".7440 menu~Return .60 " + "*key:Down:1 .3 *key:Down:0 .16 " * 4 + "Z ?options .60 2 .20 {scheme}S ?menu .30 play~Return .60 {U}:4 .8 {K} .180 "
 
 # name: how to get there with the scheme's own keys; the presses; which of them the menu answers
 MENUS = {
@@ -50,7 +50,7 @@ MENUS = {
     "options-graphics": (PAGES + "2 .20 2 .20 ", "DURLC", "DURLC"),
     "options-game": (PAGES + "2 .20 2 .20 2 .20 ", "DURLC", "DURLC"),
     "bindings": (BINDINGS, "DURLC", "DURLC"),
-    "talk": (TALK, "UDLRC", "C"),
+    "talk": (TALK, "UDLRC", "C"),                                        # with Mash through text: without it these lines take no button
     "choice": (TALK + "@8~{C}:800 .60 ", "RLUDC", "RLC"),
     "start": (START, "DULRC", "DUC"),
     "start-items": (START + "{C} .60 ", "DULRC", "DULR"),
@@ -69,6 +69,7 @@ MENUS = {
 SCHEMES = ("1.0", "2.0")
 SWITCH = {"1.0": "", "2.0": "*key:Right:1 .3 *key:Right:0 .16 "}
 LEAVES = {"title"}        # its click starts the game
+MASH = ("--option", "game.mash_text=on")
 HOLD = 4                  # passes a press lasts
 
 
@@ -139,11 +140,12 @@ def judge(runs, menu, scheme, shots=None):
     presses, how = MENUS[menu][1], dict(card=menu[:5] != "press", route=menu.startswith("shop"))
     name = f"{menu}-{scheme}"
     text = script(menu, scheme, False)
-    whole = runs(name, text, scheme, **how)
-    own = runs(name + "-own", script(menu, scheme, True), scheme, **how)
+    more = MASH if menu == "talk" else ()
+    whole = runs(name, text, scheme, *more, **how)
+    own = runs(name + "-own", script(menu, scheme, True), scheme, *more, **how)
     if shots is not None:
-        runs(name + "-shots", script(menu, scheme, False, True), scheme, shots=shots / name, **how)
-    lost = {k: runs(f"{name}-{k}", text, scheme, lost=JUDGED[k], **how) for k in presses if scheme == "2.0" or k == "C"}
+        runs(name + "-shots", script(menu, scheme, False, True), scheme, *more, shots=shots / name, **how)
+    lost = {k: runs(f"{name}-{k}", text, scheme, *more, lost=JUDGED[k], **how) for k in presses if scheme == "2.0" or k == "C"}
     assert presses.index("C") == len(presses) - 1
     click = int(whole.marks["k" + presses[:-1][-1:]]["pass"])       # the mark before the click
     return pressed_alike(passes(whole), passes(own), click, menu in LEAVES), answered(whole, lost)
@@ -195,7 +197,10 @@ def test_in_play_the_arrow_keys_do_nothing_in_scheme_2(runs, seed):
     with_arrows, without = (runs(f"play{seed}-{a}", random_play(seed, "2.0", a), "2.0") for a in (True, False))
     marks = [m for k, m in with_arrows.marks.items() if k[0] == "r"]
     assert len(marks) == 60 and {m["owner"] for m in marks} == {"0"} and len({(m["x"], m["z"]) for m in marks}) > 20      # all of it was play
-    assert first_difference(passes(with_arrows), passes(without)) is None
+    a, b = passes(with_arrows), passes(without)
+    assert first_difference([x[:2] for x in a], [x[:2] for x in b]) is None          # the game's memory: always
+    assert next(((x, y) for x, y in zip(a, b) if x[3] == y[3] and x[2] != y[2]), None) is None    # an arrow is a key: the button pictures leave the mouse's names
+    assert sum(x[3] == y[3] for x, y in zip(a, b)) > len(a) / 2
 
 
 # the last press in a menu or text box, held on into what comes after it: how to get there, how long the way out takes at most
@@ -210,14 +215,22 @@ EXITS = {
 @pytest.mark.parametrize("scheme", SCHEMES)
 @pytest.mark.parametrize("out", list(EXITS))
 def test_a_click_held_out_of_a_menu_does_nothing_more(runs, out, scheme):
-    """One definition: the click that leaves a menu, held on, gives the same game as the same click let go at once. The next one counts again."""
+    """One definition: the click that leaves a menu, held on, gives the same game as the same click let go at once. The next one counts again.
+    One exception: while Continue loads (Game_work's state is not 3), the menu's meaning stays and the pad record has the held click; nothing reads it."""
     reach, wait = EXITS[out]
     text = reach.format(**OWN[scheme]) + "=in *down .4 {} .%d =out {} .20 *down .3 =again *up .30" % wait
     held, tap = (runs(f"exit-{out}-{scheme}-{n}", text.format(*ups), scheme) for n, ups in enumerate([(".0", "*up"), ("*up", ".0")]))
     for run in (held, tap):
         assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0", (run.marks["in"], run.marks["out"])
         assert run.marks["out"]["pad"] == "0000" and run.marks["again"]["pad"] == ("8000" if scheme == "2.0" else "0000"), (run.marks["out"], run.marks["again"])
-    assert first_difference(passes(held), passes(tap)) is None
+    a, b = passes(held), passes(tap)
+    loads = [(int(m[1]), int(m[2])) for m in re.finditer(r"^state \S+ pass=(\d+) .*?main=(\d+)", held.text, re.M) if int(m[1]) > int(held.marks["in"]["pass"])]
+    played = next((n for n, main in loads if main == 3), 0) if out == "continue" else 0
+    assert (out == "continue") == (played > 0)
+    if played:
+        assert played < int(held.marks["out"]["pass"]) - 100, (played, held.marks["out"])      # so most of the way out is judged whole
+        a, b = ([x if int(x[0]) > played + 1 else (x[0], *x[2:]) for x in t] for t in (a, b))    # its memory from there on, its picture always
+    assert first_difference(a, b) is None
 
 
 if __name__ == "__main__":      # FOLDER [MENU...]: plays the menus and prints what each answers, with pictures; for a new row of the table
