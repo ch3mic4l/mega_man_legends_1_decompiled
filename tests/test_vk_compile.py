@@ -1153,7 +1153,8 @@ int main(void) { return 0; }
 @pytest.mark.parametrize("path", ["src/main/a.c", "src/ovl/st05/b.c", "include/g.h", "config/symbols.us.main.txt"])
 @pytest.mark.parametrize("name, want", [("vkpresent_open", True), ("vk_shared", True), ("mml_ffx_vkCreateImage", True), ("ffxCreateContext", True), ("vkCreateImage", True),
                                         ("prim_frag_spv", True), ("hidden", False), ("elsewhere", False), ("local", False), ("main", False),
-                                        ("vkpresent_open2", False)])
+                                        ("vkpresent_open2", False), ("g_ffx_fsr2_lock_pass_blob_0", True), ("fsr3UpscalerIsWave64", True),
+                                        ("g_ffw", False), ("fsr1_run", False)])
 def test_game_c_that_takes_a_name_of_the_renderer_brings_the_step(repo, monkeypatch, path, name, want):
     """The ordinary build of such a file is green and the Vulkan link refuses it (`defined by both libgame.a and libpcrt.a`): found by
     building one tree both ways."""
@@ -1172,9 +1173,9 @@ def nm_run(monkeypatch, names, rc=0):
 
 def test_each_name_nm_finds_must_be_one_the_selection_looks_for(tmp_path, monkeypatch):
     monkeypatch.setattr(vc, "ROOT", tree(tmp_path, {"src/pc/gpu/vk/p.c": RENDERER}))
-    nm_run(monkeypatch, ["vkpresent_open", "main", "vkCreateImage", "_ZN3ffx1aEv", "", "a.o:"])
+    nm_run(monkeypatch, ["vkpresent_open", "main", "vkCreateImage", "g_ffx_fsr2_lock_pass_blob_0", "fsr2IsWave64", "_ZN3ffx1aEv", "", "a.o:"])
     f = findings()
-    assert vc.judge_names(f, ["p.o"]) == 3 and not f.items
+    assert vc.judge_names(f, ["p.o"]) == 5 and not f.items
     nm_run(monkeypatch, ["vkpresent_open", "made_by_a_macro"])
     vc.judge_names(f, ["p.o"])
     assert len(f.items) == 1 and "the renderer defines made_by_a_macro" in f.items[0]

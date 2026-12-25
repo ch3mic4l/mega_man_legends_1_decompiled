@@ -221,7 +221,7 @@ SUBMODULE = re.compile(r"(tools/(?:imgui|libchdr))/.+")         # a file of one 
 GAME_C = re.compile(r"src/(?!pc/).+")
 # An external name of the renderer: one of these families (made by a macro, the shader compiler or AMD's kit) or one that a line of
 # its C defines. `main` is each program's own.
-NAME_FAMILY = re.compile(r"mml_ffx_\w+|ffx\w+|vk[A-Z]\w*|\w+_spv")
+NAME_FAMILY = re.compile(r"mml_ffx_\w+|(?:g_)?ffx\w+|fsr[23]\w+|vk[A-Z]\w*|\w+_spv")
 DEFINES = re.compile(r"^(?!(?:static|typedef|extern)\b)[A-Za-z_][\w \t*]*?\b(\w+)[ \t]*[(\[=;,]", re.M)
 # the only other paths a census can name: what a C or Python file of these folders is or includes, and the game's symbol files
 CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)|config/symbols\.[^/]+|[^/]+\.py")
