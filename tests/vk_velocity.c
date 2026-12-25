@@ -40,8 +40,9 @@ static void triangle(unsigned y, u32 cls, const GpuVkMotion *by, int semi) {
 }
 
 /* Every pixel of the block around a triangle whose three corners moved differently: (0,0), (dx,0) and (0,dy) PS1 pixels.
- * Linear over the triangle: at the sample (x+.5, y+.5) of the drawing image the vector is (dx*i, dy*j)/32 for the offset
- * (i,j) from the first corner in drawing pixels, since n*d*(i/(32n)) = d*i/32. */
+ * Linear over the triangle. A pixel is sampled at its own whole position, as the PS1 samples it (prim.vert moves every
+ * corner half a drawing pixel for that): at drawing pixel (x, y) the vector is (dx*i, dy*j)/32 for the offset (i, j) from
+ * the first corner in drawing pixels, since n*d*(i/(32n)) = d*i/32. The corner's own pixel holds the corner's vector. */
 static void gradient(double dx, double dy) {
     unsigned n = gpu_vk_scale(), side = 48*n;
     float *got = malloc((size_t)side*side*4*sizeof(float));
@@ -53,8 +54,8 @@ static void gradient(double dx, double dy) {
     for (unsigned y = 0; y < side; ++y) {
         for (unsigned x = 0; x < side; ++x) {
             const float *p = got + ((size_t)y*side + x)*4;
-            double i = x + .5 - 8*n, j = y + .5 - 8*n;
-            int in = i > 0 && j > 0 && i + j < 32*n;
+            double i = (double)x - 8*n, j = (double)y - 8*n;
+            int in = i >= 0 && j >= 0 && i + j < 32*n;
             double wx = in ? dx*i/32 : 0, wy = in ? dy*j/32 : 0;
             if (!near(p[0], wx) || !near(p[1], wy) || p[2] != 0 || p[3] != (in ? 1 : 0)) {
                 fprintf(stderr, "FAIL gradient %ux (%u,%u) got (%g,%g) class %g expected (%g,%g) class %d\n",

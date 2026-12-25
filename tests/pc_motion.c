@@ -250,8 +250,8 @@ static void pixel(const char *what, const Quad *q, unsigned scale) {
     }
     if (q->cls == PC_MOTION_KNOWN) {
         double ax = at[1][0] - at[0][0], ay = at[1][1] - at[0][1], bx = at[2][0] - at[0][0], by = at[2][1] - at[0][1];
-        /* the one sample read below: the middle of a drawing pixel */
-        double x = (scale*px + scale/2 + .5) / scale - at[0][0], y = (scale*py + scale/2 + .5) / scale - at[0][1], det = ax*by - ay*bx;
+        /* the one drawing pixel read below, sampled at its own whole position as the PS1 samples a pixel (prim.vert) */
+        double x = (double)(scale*px + scale/2) / scale - at[0][0], y = (double)(scale*py + scale/2) / scale - at[0][1], det = ax*by - ay*bx;
         double a = (x*by - y*bx) / det, b = (ax*y - ay*x) / det;
         CHECK(det != 0 && a > 0 && b > 0 && a + b < 1);
         for (int k = 0; k < 2; ++k) want[k] = scale * (v[0][k] + a*(v[1][k] - v[0][k]) + b*(v[2][k] - v[0][k]));
