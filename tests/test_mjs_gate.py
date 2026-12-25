@@ -149,8 +149,10 @@ def test_tip_gate_checks_in_order_quick_first():
     files = ["tools/x.py", "tests/test_x.py", "docs/a.md"]
     tips = [("mml1-1.0", "1" * 40), ("lane3", "3" * 40)]
     got = names(gate.steps("tip", "mml-m7-x-r1", B, R, files, tips, ["tools/routelint.py"]))
+    # `vk compile` (m7-gatevk20a): B and R are no revisions of this repository, so the census of tests/ cannot be read for
+    # tests/test_x.py and the step runs (tests/test_vk_compile.py has the cases with revisions that can be read)
     assert got == ["make check", "make pc-check", "make hygiene", "git diff --check", "claimslint", "branchclash", "pytest",
-                   "make mergetests-range", "tools/routelint.py"]
+                   "vk compile", "make mergetests-range", "tools/routelint.py"]
 
 
 def test_mergeloss_reads_the_range_and_a_merge_commit(monkeypatch):

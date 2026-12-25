@@ -344,6 +344,12 @@ pc:
 # pc-vk-scaleplay-test (m7-scaleplay20a): the renderer's scale in play on synthetic input (tests/pc_scaleplay.c: the window's pixels at
 # each scale, a change of scale, a failed allocation planted at each allocation; VK_SWDRIVER=1 as above). pc-vk-scaleplay: the game's
 # replays at each scale (tools/pc/scale_play.py; pc-vk-scaleplay-layer: the first one's changes of scale under the validation layer; needs the disc; SCALE_PLAY_ARGS: its arguments).
+# pc-vk-compile (m7-gatevk20a; the gate's step `vk compile`): everything only the Vulkan build compiles, nothing run: the kit (as it is, a
+# kept one, or downloaded and built), MML_VK=1 pc_game, pc_gpuvkcmp and the shaders, and every C program of the Vulkan tests with its
+# test's own build function; then build/pc is the ordinary build again (tools/pc/vk_compile.py; VK_COMPILE_ARGS: --keep, --list).
+.PHONY: pc-vk-compile
+pc-vk-compile:
+	$(PYTHON) tools/pc/vk_compile.py -j$(PC_JOBS) $(VK_COMPILE_ARGS)
 .PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
 pc-vk-steady-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout

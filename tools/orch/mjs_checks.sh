@@ -93,6 +93,16 @@ step 'make check' make check
 step 'make pc-check' make pc-check
 step 'make pc' make pc
 if [[ $mode == merge ]]; then
+  # m7-gatevk20a: what only the Vulkan build compiles (the renderer with MML_VK=1, its shaders, its tests' C programs), when
+  # either side of a merged tip touched it since its merge base; nothing is run, and build/pc is the ordinary build again
+  # afterwards. 10 = not needed; any other answer than 0 or 10 (a tree that cannot be read) fails: never a silent skip.
+  vk=0
+  .venv/bin/python tools/pc/vk_compile.py --needed "$base" "${tips[@]}" || vk=$?
+  case $vk in
+    0) step 'make pc-vk-compile' make pc-vk-compile ;;
+    10) ;;
+    *) fail "vk compile: cannot tell whether the merge needs it (exit $vk)" ;;
+  esac
   # BASE compare (m7-mergebase1): fails only on a failure the merge adds over $base, run in this job on this host; exit 3 = no verdict
   if ! .venv/bin/python tools/orch/mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md \
        --failed "$tmp/failed"; then

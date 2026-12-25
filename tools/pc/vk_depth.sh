@@ -5,9 +5,10 @@ sdk=$(.venv/bin/python tools/pc/vk_sdk.py path)
 icd=$(.venv/bin/python tools/pc/vk_sdk.py swdriver)
 export VK_DRIVER_FILES="$icd" VK_ICD_FILENAMES="$icd" LP_NUM_THREADS=4
 src=src/pc/gpu/vk
+# vk_compile.py (the gate's step `vk compile`) takes this function and gives it $sdk only.
 build_depth() {
     cc -std=gnu17 -O2 -DVERSION_PC -DNON_MATCHING -DMML_VK -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie \
-        -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -I"$src" -Ibuild/pc/vk -isystem "$sdk/include" \
+        -Iinclude -Isrc/pc/runtime -Isrc/pc/gpu -Isrc/pc/gpu/vk -Ibuild/pc/vk -isystem "$sdk/include" \
         tests/vk_depth.c "$@" build/pc/libpcrt.a -T src/pc/runtime/arena.ld -lm -o build/pc/pc_vkdepth
 }
 build_depth
