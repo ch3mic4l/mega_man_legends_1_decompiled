@@ -3731,34 +3731,46 @@ passes, blinks 0x1E + (rand() & 7) = 30 to 37 passes, one flip a pass, and is fr
 The vacuum arm (`shl_07/attract_effect.c`) pulls drops in but ends none. Not drops, and unchanged: the life stations
 (`Player_change_life`), shop and quest awards (`Game_zenny_add`), chests, holes and quest items, which are actors of other pools.
 
-**How.** The countdown is one byte (the record's +0xB), so 300 does not fit. Three `PC_HOOK()` lines in `stage_fx.c` (the PS1 build
+**How.** The countdown is one byte (the record's +0xB), so 300 does not fit. Four `PC_HOOK()` lines in `stage_fx.c` (the PS1 build
 drops them):
 - `drop_rest`, where `Stage_pickup_move` sets the countdown to 0x96: the slot's phase is set back to "first wait";
-- `drop_wait`, at the entry of `Stage_pickup_wait`: in the pass that would end the first wait (the byte is 1) the byte is put back to
-  0x97, so the game's own step leaves 0x96 and no rand() is called: 150 + 150 passes;
-- `drop_blink`, at the entry of `Stage_pickup_blink`: the first time after a second wait, the byte rand() gave (30 to 37) is doubled.
+- `drop_drawn`, in `Stage_pickup_wait` right after the game has ended the wait and drawn the blink's number N with its one rand(), in
+  the pass it always did: N is kept in the slot's side table and the drop is put back into its wait with 0x96 passes to go (150 + 150);
+- `drop_wait`, at the entry of `Stage_pickup_wait`: in the last pass of the added wait (the byte is 1) the drop is made a blinking
+  one with N again, before the game's step, which then finds nothing to end: no second rand(). This holds whatever the option says
+  by then: the added wait ends as it began;
+- `drop_blink`, at the entry of `Stage_pickup_blink`: the first time after an added wait, N (30 to 37) is doubled.
 
-The phase is one byte per pool slot, kept outside game memory. The fall, bounce, spin, blink rhythm, pick-up reach, amounts, sounds and
-the number of drops are the game's. rand() is called once per drop as before, but 150 passes later (when the second wait ends), so
-from the first pass in which a drop's original wait ends the two runs are no longer the same.
+The phase and N are one byte each per pool slot, kept outside game memory. The fall, bounce, spin, blink rhythm, pick-up reach, amounts,
+sounds and the number of drops are the game's. rand() is called once per drop, in the same pass and at the same place in the row of
+random numbers as with the option off, so every later random number of the game (another spray's angle, pieces and speeds, an enemy's
+choice) is the one it would be without the option. (Until m7-longdrops20afix1 the draw came 150 passes late and every later random
+number moved.)
 
-**The twin rule.** With the same input, game memory, the state lines and the rand() count are the same with the option on as with it
-off on every pass before the first pass that ends a drop's original wait of 150; that pass differs. The option switched while a drop
-lies counts for each step the drop has not yet reached: switched on during the first wait, the drop gets the long time; switched off
-during the second wait, that wait ends as begun and the blink is the original's.
+**The twin rule.** With the same input, the state lines (place, life, mode, windows, the rand() count) are the same with the option on
+as with it off on every pass until the player picks up a drop that the original had lost, or a drop gives way (a full pool, below):
+from there the player has gained something and the runs part. Game memory is the same before the first pass that ends a drop's
+original wait of 150; from that pass it differs in the records of the drops that lie on, and in nothing else until the rule ends. One
+thing follows from the records and is named here: when two drops end their original wait in the same pass, which of them gets which of
+the two numbers goes by their slots, and a new drop's slot can differ once a drop the original had lost still holds one; the count and
+the place in the row do not change. The option switched while a drop lies counts for each step the drop has not yet reached: switched
+on during the first wait, the drop gets the long time; switched off during the added wait, that wait ends as begun and the blink is
+the original's (switched on again before its end, the long one); switched on after the original wait's end, nothing more happens to
+that drop.
 
 **A full pool.** The pool is shared with shot effects, sparks and explosions. `Pool_take_small_effect` returns 0 when all 64 records
 are in use and the caller leaves its piece out: nothing is replaced. The original fills the pool by itself (the recorded attack route,
 option off: 135 takes got nothing). So that nothing new goes missing because old drops lie longer, a fourth hook `drop_give_way` sits
 where the take would return 0: the drop whose original time is over and who has the least time left (a blinking one before a lying one,
 the longest lying first) is freed on the spot and its slot handed out, its head set as a take sets it. The original time counts as
-over 150 + 30 passes after the drop came to rest, the shortest blink there is: which of the 30 to 37 the drop would have had is not
-drawn yet, and with a longer one a slot the original had free again would be kept. So a slot is in use with the option on only if it
-is in use, or could be for up to 7 passes more, without it; a drop younger than that stays, as it would without the option.
+over 150 + 30 passes after the drop came to rest, the shortest blink there is: with a longer one a slot the original had free again
+would be kept. So a slot is in use with the option on only if it is in use, or could be for up to 7 passes more, without it; a drop
+younger than that stays, as it would without the option. A drop in its added time gives way whatever the option says at that moment:
+switching the option off while drops lie does not shorten the time they have left, so they must not keep a slot from anything either.
 
 **Time standing still.** START open and the save screen do not run the drop handlers: a drop's countdown stands, with the option on
-as with it off, and goes on where it was when the menu closes. A text that stops play holds the drops in the same way; a caption shown
-while play goes on leaves them counting. An area change empties the pool: no drop of the old area is there afterwards, and the drops of
+as with it off, and goes on where it was when the menu closes. A text that stops play holds the drops in the same way, a choice (Yes /
+No) and a text over a list held open included; a caption shown while play goes on leaves them counting. An area change empties the pool: no drop of the old area is there afterwards, and the drops of
 the new area get the full time. A scripted scene decides for itself, as in the original: in the recorded routes the drops lying
 when a scene begins count on through some scenes (at most 80 passes there) and stand through others (90 passes at the main gate), and
 every such scene ends with the pool emptied; with the option switched on at the scene's first pass their second wait begins inside the
@@ -3767,8 +3779,10 @@ scene and counts one pass at a time (`long_drops_game.py survey DIR scene`).
 **Measured** (the release check's 373 recorded routes with a trace each, revision d97a968b9b). Option off: 5099 drops in 141 routes,
 4639 of them ran out their time, each after 150 passes and its own 30 to 37; at most 27 drops lay at once (the Clozer boss); the pool
 was full at some pass in 46 routes (8121 takes got nothing): the original runs out of records by itself, mostly without any drop
-lying. Option on from the start: the routes leave their recorded path at the first drop (rand() is asked later), 133 of 373 milestones
-are still reached; 717 drops ran out their time, each after 300 passes and twice its countdown; no drop had to give way. The test that
+lying. Option on from the start, at that revision (the draw still came 150 passes late there): the routes left their recorded path at
+the first drop, 133 of 373 milestones were still reached; 717 drops ran out their time, each after 300 passes and twice its countdown;
+no drop had to give way. Since m7-longdrops20afix1 a route with the option on leaves its path only where the recording picks up, or
+walks through, a drop the original had lost. The test that
 fills the pool on purpose (a spray every 16 passes beside the standing player while the route's own effects go on): with the option
 off 788 takes got nothing, with it on 781, 111 drops gave way after 183 passes or more, and in no pass did a take get nothing while a
 drop past its original time was kept.
@@ -3792,8 +3806,9 @@ spray at a pass, for tests); `pc_game --drop-switch PASS:on|off` (the option cha
 a recorded route runs as recorded up to that pass) and `PC_DROP_SWITCH_SCENE=1` (switched on at the first pass in which a scene runs
 while a drop lies). Tests: `tests/test_long_drops.py` (the game's handlers with the option off and on, planted faults),
 `tests/long_drops_game.py` (the real game: every kind and size, off = the unchanged program, twin runs with random input, a full pool,
-START, the save screen, an area change, a text box, the option switched while drops lie, a slot used again, a player's start, each
-with planted faults; `survey` over the traces of a release check).
+START, the save screen, an area change, a text box, a choice and a text over a list held open, the option switched while drops lie and
+switched off before a full pool, a slot used again, a player's start, each with planted faults; `survey` over the traces of a release
+check; `windows` lists where a route shows a question or two windows, `cases NAME...` runs named cases only).
 
 ### Fast loading
 
