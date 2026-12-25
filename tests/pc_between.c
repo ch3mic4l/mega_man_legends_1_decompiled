@@ -407,7 +407,9 @@ int main(int argc, char **argv) {
     assert(gpu_select_between_pixels(result, 0));
     assert(gpu_vk_between_depth(0, 0, 1024*scale, 512*scale, depth) == depth_on);
     if (depth_on) {
-        assert(depth_at(depth, scale, 604, 324) == 1.f/64);     /* the mark came with the copy */
+        /* the mark came with the copy; a random polygon may lie over it, never over the quad drawn after them */
+        if (CASE("wrap-random")) assert(depth_at(depth, scale, 52, 12) == 1.f/256);
+        else assert(depth_at(depth, scale, 604, 324) == 1.f/64);
         assert(depth_at(depth, scale, 84, 20) == 0);            /* a quad without a record */
     }
     if (depth_on && CASE("half")) {

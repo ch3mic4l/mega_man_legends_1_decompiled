@@ -60,6 +60,8 @@ def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, sc
      "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "CASE(\"start\") ? prior : live", "0"),
     ("gpu/vk/gpu_vk.c", "wrap-random", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
      "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "CASE(\"start\") ? prior : live", "0"),
+    ("gpu/vk/gpu_vk.c", "wrap-random", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
+     "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "!memcmp(depth, live_depth, bytes)", "1"),
     ("gpu/gpu_select.c", "counted", 1, "memcpy(s.feat_seen, feats, sizeof(feats));", "", "found == 1", "1"),
     ("features/steady_models.c", "check", 4, "out[i].whole = 1;", "out[i].whole = !replay;", "!c.differing", "1"),
     ("features/interp/between.c", "clipped", 4, "!exact[i].whole && ", "", "!result[", "1"),
@@ -75,9 +77,12 @@ def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
     out = tmp_path / "mutant"
     p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
     assert p.returncode == 0, p.stdout + p.stderr
-    p = subprocess.run([out, case, str(scale), "1"], capture_output=True, text=True, env={**os.environ, "MML_VK_DEPTH": depth})
-    print(case, p.stderr)
-    assert p.returncode != 0 and diagnostic in p.stderr
+    red = []
+    for seed in range(8) if case == "wrap-random" else [1]:     # the seeds of the test above: one of them must see it
+        p = subprocess.run([out, case, str(scale), str(seed)], capture_output=True, text=True, env={**os.environ, "MML_VK_DEPTH": depth})
+        print(case, seed, p.returncode, p.stderr)
+        red.append(p.returncode != 0 and diagnostic in p.stderr)
+    assert any(red)
 
 @pytest.mark.parametrize("case,old,new,diagnostic", [
     ("half", "fraction = t;", "fraction = 1;", "!memcmp(result,"),
