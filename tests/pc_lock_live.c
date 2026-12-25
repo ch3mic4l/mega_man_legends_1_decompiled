@@ -11,7 +11,8 @@
  * *foe:real the game's own choice again; *talk:F,E the game's own request for the stage's text E, as a
  * chest (F 2: he keeps the pad) or a trigger (F 0) posts it; *hands:B the bits of his byte +0xBD by which a scene (0x40) or a door's walk (0x20) takes
  * the pad, 0: back; *weapon:N the special weapon; *life:N (0: all of it); *skates; *calm the enemies of the area are taken out on every pass, he keeps
- * his life; *pin holds him at the place where he is (not in height), *pin:0 lets him go. */
+ * his life; *pin holds him at the place where he is (not in height), *pin:0 lets him go; *now: from here on the game reads each press in the pass it is made
+ * in. Without it the buffer follows at the next vblank, and a pass that drew longer reads the press one pass sooner or later. */
 #include "hooks.h"
 #include "memmap.h"
 #include "psyq/libgte.h"
@@ -30,6 +31,13 @@ static int foe_mode, calm, weapon_next, foe_slot = -1; /* foe_mode: 0 the game's
 static s16 foe_at[3];
 static int pinned;
 static s16 pin_at[2];
+static int press_now;
+static PcHookFn pads_next;
+
+static void pads_now(void) {
+    pc_pad_refresh_now();
+    if (pads_next != NULL) pads_next();
+}
 
 static FILE *log_file(void) {
     if (live_log == NULL && (live_log = fopen(getenv("LIVE_LOG"), "w")) == NULL) exit(9);
@@ -137,8 +145,11 @@ static void before_pass(void) {
         if (pl->life > 0 && pl->life < pl->life_max) pl->life = pl->life_max;
     }
     if (pinned) {
-        pl->pos.x = pin_at[0];
-        pl->pos.z = pin_at[1];
+        /* the walk keeps a place of its own and copies it over the other */
+        pl->pos.x = pl->savedPos.x = pin_at[0];
+        pl->pos.z = pl->savedPos.z = pin_at[1];
+        pl->fix.x = pl->savedFix.x = pin_at[0] * 0x10000;
+        pl->fix.z = pl->savedFix.z = pin_at[1] * 0x10000;
     }
     if (weapon_next != 0) {
         extern void Stage_sync_player_sounds(void);
@@ -196,6 +207,11 @@ static int extra(const char *word, int first) {
         pinned = word[4] == '\0';
         pin_at[0] = pl->pos.x;
         pin_at[1] = pl->pos.z;
+        return 1;
+    }
+    if (strcmp(word, "*now") == 0) {
+        if (!press_now) pads_next = pc_hooks_set_pads_update(pads_now);
+        press_now = 1;
         return 1;
     }
     if (strcmp(word, "*skates") == 0) {

@@ -130,7 +130,7 @@ def test_a_run_that_shows_nothing_is_refused():
     with pytest.raises(ValueError, match="2.0 is on in the original"):
         turn.same_turns("x", play(True), play(True))
     turned = {"turns": [], "looks": 0, "in_turn": 0, "locked": 0}
-    p = dict(act=0, on=1, placed=False, scene=0)
+    p = dict(act=0, on=1, placed=False, scene=0, main=3)
     for name in turn.NEED:
         assert not turn.NEED[name](turned, [p])
 

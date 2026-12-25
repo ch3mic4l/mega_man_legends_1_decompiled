@@ -127,7 +127,9 @@ def same_turns(name, mine, original):
 
 # --- the scripts: a list of words with the lock-on button as LOCK; 1.0's keys, which script() turns into each scheme's ---
 CALM = "*calm .4 *foe:none .2 "
-PIN = "*pin "        # with a look the two runs walk different ways: held at one place, no wall is in the way of one of them alone
+# With a look the two runs walk and see different ways: held at one place, no wall is in the way of one of them alone, and a view that takes longer to
+# draw does not move a press into another pass.
+PIN = "*pin *now "
 
 
 def script(text, new, pad):
@@ -220,7 +222,7 @@ def dice_case(seed):
 
 NEED = {"quick_pad": lambda f, p: all(sum(t[2] == s for t in f["turns"]) >= 6 for s in SIDES.values()), "mouse": lambda f, p: f["in_turn"] >= 6,
         "lock_pad": lambda f, p: f["locked"] >= 200 and len(f["turns"]) >= 12, "hit": lambda f, p: any(x["act"] == THROWN and x["on"] for x in p),
-        "door": lambda f, p: any(x["placed"] and x["on"] for x in p), "stage": lambda f, p: any(x["placed"] and x["on"] for x in p),
+        "door": lambda f, p: any(x["main"] == 2 and x["on"] for x in p) and f["turns"], "stage": lambda f, p: any(x["placed"] and x["on"] for x in p),
         "scene": lambda f, p: any(x["scene"] and x["on"] for x in p) and f["looks"]}
 NEED |= {"quick_keys": NEED["quick_pad"], "stick": NEED["mouse"], "lock_keys": NEED["lock_pad"]}
 
