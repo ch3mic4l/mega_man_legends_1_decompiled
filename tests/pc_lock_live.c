@@ -7,7 +7,10 @@
  *     T ...         each live shot of his at the end of the pass: slot, type, phase, place, velocity
  *     P ...         the pass that just closed (FIELDS in lock_aim.py)
  * Staged, and said so by the script: *foe:F,R,D a target F units ahead, R to his right, D below him (its place in the world stays); *foe:none no target;
- * *foe:real the game's own choice again; *weapon:N the special weapon; *life:N (0: all of it); *skates; *calm the enemies of the area are taken out on every pass, he keeps his life. */
+ * *foe:real the game's own choice again; *talk:F,E the game's own request for the stage's text E, as a
+ * chest (F 2: he keeps the pad) or a trigger (F 0) posts it; *hands:B the bits of his byte +0xBD by which a scene (0x40) or a door's walk (0x20) takes
+ * the pad, 0: back; *weapon:N the special weapon; *life:N (0: all of it); *skates; *calm the enemies of the area are taken out on every pass, he keeps
+ * his life. */
 #include "hooks.h"
 #include "memmap.h"
 #include "psyq/libgte.h"
@@ -18,6 +21,8 @@ extern u32 Hud_drawn_gauges[];
 extern s32 D_800A396C[];
 extern s8 Camera_shot_pitch_enabled[];
 extern u8 Pool_child_effect_records[], D_8009F108[], Pool_class40_records[];
+
+void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b);
 
 static FILE *live_log;
 static int foe_mode, calm, weapon_next, foe_slot = -1; /* foe_mode: 0 the game's, 1 staged, 2 none */
@@ -161,6 +166,14 @@ static int extra(const char *word, int first) {
     }
     if (strcmp(word, "*foe:none") == 0 || strcmp(word, "*foe:real") == 0) {
         foe_mode = word[5] == 'n' ? 2 : 0;
+        return 1;
+    }
+    if (sscanf(word, "*talk:%d,%d", &n, &d) == 2) {
+        Player_post_request(0, n, 0, d);
+        return 1;
+    }
+    if (sscanf(word, "*hands:%d", &n) == 1) {
+        PLW_U8(0xBD) = (u8)((PLW_U8(0xBD) & 0x9F) | n);
         return 1;
     }
     if (strcmp(word, "*calm") == 0) {

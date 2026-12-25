@@ -182,3 +182,18 @@ def test_the_lists_of_a_run():
     rows = [p | {"n": n} | more for n, more in enumerate([{"choice": 0xD9, "pad": 0x300}, {"main": 3, "read": True}, {"main": 3, "choice": 0x97}, {"main": 3, "choice": 0x97, "pad": 0x300}, {},
                                                           {"main": 3, "choice": 0x97, "pad": 0x300}])]
     assert [(s["op"], s["play"], s["first"], s["last"], s["held"]) for s in lock.lists(rows)] == [(0xD9, False, 0, 0, 1), (0x97, True, 2, 3, 1), (0x97, True, 5, 5, 1)]
+
+
+def test_a_text_and_a_scene_must_begin_in_a_lock():
+    p = dict(act=0, read=True, shots=[], main=3, stage=0, window=0, scene=0, choice=0, page=0, pad=0, locked=False)
+    lock_on, text, gone, shot = p | {"locked": True}, p | {"window": 1}, p | {"read": False}, p | {"shots": [5]}
+
+    def run(*parts):
+        return [row | {"n": n} for n, row in enumerate([*parts, shot])]
+    good = [lock_on, text, p, lock_on, gone, p] * 4
+    assert lock.out_of_lock(run(*good)) == ([1, 7, 13, 19], [4, 10, 16, 22])
+    lock.shown("broken", run(*good))
+    # one text or one scene of the four outside a lock; START instead of a scene; a text that was up before the lock
+    for spoilt in ([p, text, p, lock_on, gone, p], [lock_on, text, p, p, gone, p], [lock_on, text, p, lock_on, gone | {"main": 4}, p], [lock_on | {"window": 1}, text, p, lock_on, gone, p]):
+        with pytest.raises(ValueError, match="began in a lock"):
+            lock.shown("broken", run(*good[6:], *spoilt))

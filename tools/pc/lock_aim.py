@@ -315,6 +315,15 @@ def city_card():
     return scheme_game.road_card(folder)[0].resolve()
 
 
+def broken():
+    """A text and a scene that begin while the lock follows a target: the button held through them, let go in them; the look moves in each."""
+    s = ".1400 *calm .4 *foe:300,0,250 *look:0,-30 .4 "
+    for begin, end in [("*talk:0,0 ?text", "play~Space"), ("*talk:2,12 ?text", "play~Space"), ("*hands:64", "*hands:0"), ("*hands:32", "*hands:0")]:
+        for let_go in ("", "*right:0 "):
+            s += f"*right:1 .20 {begin} .4 *look:0,20 .10 {let_go}.10 {end} .10 *right:0 .6 *down .16 *up .10 "
+    return s
+
+
 def scene():
     """New Game: the button held into and out of the scene, a text box, the first door."""
     return ("*right:1 .200 *right:0 title~Return .30 Return ?game *right:1 scene~Space .60 *look:0,40 .10 free~Space .10 *down .10 *up *right:0 .4 *look:3,-20 .6 *right:1 .10 free~Space "
@@ -340,6 +349,7 @@ CASES = {
     # the first ruin's question ("read again?"): the recording's answer comes 60 passes later; the button is held into it, let go and pressed again in it
     "question": (".1300 *look:0,-20 *right:1 ?choice *look:0,40 .20 *right:0 .6 *right:1 ?play .10 *calm *foe:300,0,250 .20 *down .16 *up .4 *right:0 .6 *down .16 *up .10",
                  (join.route("death", 1395, (1339, 60)) if DEATH else []) + KEEN, "2.0"),
+    "broken": (broken(), DEATH + KEEN, "2.0"),
     "scene": (scene(), KEEN + ["--option", "game.fast_loading=on"], "2.0"),
     # hit once on the route, then his life is 1: the next hit throws him out of the hold, GAME OVER
     "dying": (".1347 *look:0,-20 ?act12 *life:1 *right:1 .30 *right:0 .2 *right:1 ?main9 .60 *right:0 .30", join.route("death") + KEEN, "2.0"),
@@ -447,7 +457,7 @@ FAULTS = {
 # what a run must have shown, or it is no test of its name: a pass that fits
 NEED = {"saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
         "dying": lambda p: p["main"] == 9, "stage": lambda p: p["stage"] == 4, "skates": lambda p: p["read"] and p["act"] == SKATE,
-        "pages": lambda p: p["main"] == 4, "shop": lambda p: p["choice"], "question": lambda p: p["choice"]}
+        "pages": lambda p: p["main"] == 4, "shop": lambda p: p["choice"], "question": lambda p: p["choice"], "broken": lambda p: p["window"]}
 UNARMED = ("stage", "shop")      # no weapon there: the crosshair says the pitch
 PAGES = 4                        # so many of START's steps (Start_menu_step's first byte) `pages` must open
 
@@ -468,6 +478,18 @@ def lists(rows):
     return out
 
 
+def out_of_lock(rows):
+    """The passes in play in which a text came up, and those in which the pad was taken from him without one, right after a pass that ended locked."""
+    texts, taken = [], []
+    for a, b in zip(rows, rows[1:]):
+        if a["locked"] and b["main"] == 3:
+            if b["window"] and not a["window"]:
+                texts.append(b["n"])
+            elif a["read"] and not b["read"] and not b["window"]:
+                taken.append(b["n"])
+    return texts, taken
+
+
 def shown(name, rows):
     """The run has the state it is named for, and his own shots after it (but for GAME OVER)."""
     at = [i for i, p in enumerate(rows) if NEED[name](p)]
@@ -478,6 +500,11 @@ def shown(name, rows):
         raise ValueError(f"pages: START showed its steps {steps} only")
     if name == "shop" and not steps:
         raise ValueError("shop: START was never open")
+    if name == "broken":
+        texts, taken = out_of_lock(rows)
+        print(f"broken: a text came up out of a lock at passes {texts}, the pad was taken out of one at passes {taken}")
+        if len(texts) < 4 or len(taken) < 4:
+            raise ValueError(f"broken: {len(texts)} texts and {len(taken)} scenes began in a lock, 4 of each are asked for")
     spans = lists(rows)
     held = sum(s["held"] for s in spans if s["play"])
     for s in spans:
