@@ -406,6 +406,8 @@ int main(int argc, char **argv) {
     }
     assert(gpu_select_between_pixels(result, 0));
     assert(gpu_vk_between_depth(0, 0, 1024*scale, 512*scale, depth) == depth_on);
+    /* at t = 1 the whole private depth is the live one; before the single places below, which a fault can move too */
+    if (depth_on && (CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random"))) assert(!memcmp(depth, live_depth, bytes));
     if (depth_on) {
         /* the mark came with the copy; a random polygon may lie over it, never over the quad drawn after them */
         if (CASE("wrap-random")) assert(depth_at(depth, scale, 52, 12) == 1.f/256);
@@ -417,7 +419,6 @@ int main(int argc, char **argv) {
         assert(depth_at(live_depth, scale, 52, 12) == 1.f/256 && depth_at(live_depth, scale, 36, 12) == 0);
     }
     if (depth_on && CASE("start")) assert(!memcmp(depth, prior_depth, bytes));
-    if (depth_on && (CASE("end") || CASE("batch") || CASE("env") || CASE("wrap") || CASE("wrap-random"))) assert(!memcmp(depth, live_depth, bytes));
     if (CASE("wrap")) assert(live[(size_t)128*scale*1024*scale + 210*scale]);
     if (CASE("deep")) {
         /* halfway from 256 to 512; 112/2 = 56 of view x at 384 is pixel 37 */
