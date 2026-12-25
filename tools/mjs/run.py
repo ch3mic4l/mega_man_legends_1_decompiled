@@ -476,6 +476,16 @@ def tools_env():
 PREFIX_TOOLS = game_data.PREFIXES.index('tools-bin')
 
 
+def merge_input(path):
+    # One reserved basename, never an arbitrary entry input or a directory.
+    p = Path(path)
+    if not re.fullmatch(r'merge-[0-9a-f]{64}\.json', p.name) or p.is_symlink() or not p.is_file():
+        raise ValueError('invalid merge checkpoint')
+    if p.name != 'merge-' + hashlib.sha256(p.read_bytes()).hexdigest() + '.json':
+        raise ValueError('wrong merge checkpoint digest')
+    return ['--input', str(p.absolute())]
+
+
 def main(argv):
     mode = 'map' if argv[:1] == ['--map'] else 'run'
     if mode == 'map':
@@ -588,6 +598,14 @@ def main(argv):
         return code_portable_submit(rev, options, command, code_refs, dry_run)
     if code_only and codesnap.needs_home(' '.join(command)):
         raise ValueError('LOGO contains pictures; use normal preparation with --game-data, without --code-only')
+    checkpoint = []
+    if '--merge-checkpoint' in options:
+        i = options.index('--merge-checkpoint')
+        if (mode != 'run' or kind or code_only or not game or options.count('--merge-checkpoint') != 1
+                or i + 1 >= len(options)):
+            raise ValueError('--merge-checkpoint requires one file and --game-data')
+        checkpoint = merge_input(options[i + 1])
+        del options[i:i + 2]
     refused = non_portable(options)
     if refused == '--when' and kind is None:
         print('mjs-submit: --when refused: MJS removed it (it ignores it with a note) and MML never schedules by calendar; '
@@ -664,7 +682,7 @@ def main(argv):
             return 2
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
     found = codesnap.resolve(sha, ROOT) if code_only else None
-    return submit_image(sha, options, command, mode=mode, home_only=home_only, snap_env=snap_env,
+    return submit_image(sha, options + checkpoint, command, mode=mode, home_only=home_only, snap_env=snap_env,
                         tip_submit=tip_submit, found=found, fallback=code_only and found is None, kits=kits.values())
 
 

@@ -1,5 +1,6 @@
 """mergetests --base-compare (m7-mergebase1, retro 2026-12-14 #2, user ruling): the merge gate and `make mergetests-range` pass a tip
 that adds no failure over BASE, run in the same job on the same host. A tmp git repo with synthetic test files; no game data."""
+import json
 import os
 import subprocess
 import sys
@@ -110,13 +111,13 @@ def test_a_collection_error_on_the_tip_only_fails(repo, capsys):
     two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": "import no_such_module_xyz\n" + PASS})
     rc, out = run(capsys, "--base-compare")
     assert rc == 1, out
-    assert "1 new: tests/test_a.py;" in out.rstrip().splitlines()[-1], out
+    assert "FAILED collection: tests/test_a.py" in out.rstrip().splitlines()[-1], out
 
 
-def test_a_collection_error_on_both_sides_is_shared(repo, capsys):
+def test_a_collection_error_on_both_sides_blocks(repo, capsys):
     two_commits(repo, {"tests/test_a.py": "import no_such_module_xyz\n"}, {"tests/test_a.py": "import no_such_module_xyz\n# tip\n"})
     rc, out = run(capsys, "--base-compare")
-    assert rc == 0 and "0 new; 1 shared: tests/test_a.py;" in out.rstrip().splitlines()[-1], out
+    assert rc == 1 and "FAILED collection: tests/test_a.py" in out.rstrip().splitlines()[-1], out
 
 
 def test_a_test_file_new_at_the_tip_has_no_base_failures(repo, capsys):
@@ -195,13 +196,13 @@ def test_a_capped_tip_fails_even_when_base_shares_every_failure(repo, capsys, mo
     assert rc == 1 and "FAILED (the TIP run hit the cap after a failure" in out, out
 
 
-def test_an_uncapped_tip_with_shared_failures_still_passes(repo, capsys, monkeypatch):
+def test_an_uncapped_tip_with_only_ids_is_unproved(repo, capsys, monkeypatch):
     monkeypatch.setattr(mt, "run_selection", lambda *a, **k: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": False,
                                                               "capped": False})
     monkeypatch.setattr(mt, "run_base", lambda *a: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": False, "capped": False})
     two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
     rc, out = run(capsys, "--base-compare")
-    assert rc == 0 and "0 new; 1 shared: tests/test_a.py::test_bad" in out, out
+    assert rc == 1 and "UNPROVED" in out and "mergetests: KNOWN" not in out, out
 
 
 def test_a_tip_note_is_not_comparable_and_fails(repo, capsys, monkeypatch):
@@ -212,11 +213,11 @@ def test_a_tip_note_is_not_comparable_and_fails(repo, capsys, monkeypatch):
     assert rc == 1 and "not comparable with BASE" in out, out
 
 
-def test_the_base_tree_links_the_builds_and_is_removed(repo, tmp_path):
+def test_the_base_tree_isolates_the_builds_and_is_removed(repo, tmp_path):
     commit(repo, {"tests/test_a.py": PASS}, "base")
     links = mt.base_tree("HEAD", str(repo), tmp_path / "bt")
     try:
-        assert (tmp_path / "bt/build").is_symlink() and (tmp_path / "bt/build/marker").read_text() == "built\n"
+        assert not os.path.lexists(tmp_path / "bt/build")
     finally:
         mt.drop_tree(str(repo), tmp_path / "bt", links)
     assert not (tmp_path / "bt").exists() and (repo / "build/marker").read_text() == "built\n"
@@ -254,6 +255,8 @@ def test_record_known_appends_once_per_job_and_id(tmp_path, capsys):
     assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x[a b]` |" in text
     assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_b.py` |" in text and "test_c" not in text
     assert mt.known_ids(known) == {"tests/test_a.py::test_x[a b]", "tests/test_b.py"}
+    assert mt.main(args + ["--job", "261214-999999-ffffff"]) == 0
+    assert "test_c.py::t" in known.read_text()
 
 
 def test_record_known_needs_no_base(tmp_path, capsys):
@@ -297,7 +300,7 @@ def test_the_merge_hook_records_and_commits_the_shared_failures(tmp_path):
     log.write_text("mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_a.py::test_x\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-999999-ffffff BASE 0123456789ab tests/test_c.py::t\n")
     env = {**os.environ, "L": str(log), "job": "261214-120000-abcdef", "LANE": "lane6", "SHA": "0123456789ab", "TR": ""}
-    p = subprocess.run(["bash", "-c", hook_record_known() + "record_known"], cwd=r, env=env, text=True, capture_output=True,
+    p = subprocess.run(["bash", "-c", hook_record_known() + 'record_known "$job" 261214-111111-aaaaaa'], cwd=r, env=env, text=True, capture_output=True,
                        stdin=subprocess.DEVNULL, timeout=60)
     assert p.returncode == 0, p.stderr
     text = log.read_text()
@@ -323,7 +326,7 @@ def test_the_merge_gate_runs_the_base_compare_and_records_the_list():
     checks = (ROOT / "tools/orch/mjs_checks.sh").read_text()
     assert 'mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md' in checks
     tip = (ROOT / "tools/orch/mergetip.sh").read_text()
-    assert "--record-known" in tip and "\n  record_known\n" in tip
+    assert "--record-known" in tip and tip.count('record_known "${result[@]}"') == 1
 
 
 def test_the_base_run_gets_the_local_temp_folder_too(repo, capsys, monkeypatch, tmp_path):
@@ -369,13 +372,13 @@ def test_a_new_failure_s_traceback_is_printed_above_the_verdict(repo, capsys):
     assert rc == 1 and lines[-1].startswith("mergetests: FAILED vs BASE "), out
     assert tb[0] == f"{mt.TB_PREFIX}traceback of tests/test_a.py::test_bad:" and tb[1].startswith(f"{mt.TB_PREFIX}___")
     assert any("assert x == 'fine'" in t for t in tb) and any(t.startswith(f"{mt.TB_PREFIX}E ") for t in tb), tb
-    assert lines.index(tb[-1]) == len(lines) - 2           # the block ends just above the verdict line
+    assert lines.index(tb[-1]) < lines.index(next(line for line in lines if "running the same selection" in line))
 
 
-def test_a_shared_failure_prints_no_traceback(repo, capsys):
+def test_a_shared_failure_keeps_its_traceback(repo, capsys):
     two_commits(repo, {"tests/test_a.py": PASS + LOUD}, {"tests/test_a.py": "# tip\n" + PASS + LOUD})
     rc, out = run(capsys, "--base-compare")
-    assert rc == 0 and tb_lines(out) == [], out
+    assert rc == 0 and any("assert x ==" in line for line in tb_lines(out)), out
 
 
 def test_the_strict_verdict_prints_the_traceback_too(repo, capsys):
@@ -426,9 +429,391 @@ def test_a_missing_section_is_said_and_long_ones_keep_their_end(capsys, monkeypa
     assert "not found in the TIP output" in capsys.readouterr().out
 
 
-def test_tracebacks_stop_at_the_failure_cap(capsys, monkeypatch):
-    monkeypatch.setattr(mt, "TB_FAILURES", 1)
-    mt.print_tracebacks(SAMPLE, ["tests/a.py::test_w", "tests/a.py::test_z"])
-    out = capsys.readouterr().out
-    assert "traceback of tests/a.py::test_w:" in out and "traceback of tests/a.py::test_z" not in out
-    assert out.rstrip().endswith(f"{mt.TB_PREFIX}1 more failure(s): their tracebacks are in the full output above")
+
+
+@pytest.mark.parametrize("other", ["ValueError('different')", "TypeError('same')"])
+def test_proof_different_errors(repo, capsys, other):
+    code = "def test_bad():\n    raise "
+    two_commits(repo, {"tests/test_a.py": code + "ValueError('same')"}, {"tests/test_a.py": code + other})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "UNPROVED" in out and "mergetests: KNOWN" not in out, out
+
+
+def test_proof_paths(repo, capsys):
+    code = "from pathlib import Path\ndef test_bad():\n    raise ValueError(Path.cwd() / 'data')\n"
+    two_commits(repo, {"tests/test_a.py": code}, {"tests/test_a.py": "# tip\n" + code})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and "1 shared" in out and "mergetests: KNOWN" in out, out
+    assert "ValueError:" in "\n".join(tb_lines(out)), out
+
+
+def test_proof_phase(repo, capsys):
+    code = "def test_bad():\n    raise ValueError('same')\n"
+    setup = code.replace("test_bad", "setup_function") + "def test_bad(): pass\n"
+    two_commits(repo, {"tests/test_a.py": code}, {"tests/test_a.py": setup})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "UNPROVED" in out and "mergetests: KNOWN" not in out, out
+
+
+def test_proof_link(repo, capsys):
+    code = "from pathlib import Path\ndef test_link(): assert not Path('build').is_symlink()\n" + FAIL
+    two_commits(repo, {"tests/test_a.py": code}, {"tests/test_a.py": "# tip\n" + code})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and "0 BASE-only" in out and "linked build" in out, out
+
+
+def test_proof_hundred(capsys):
+    nodes = [f"tests/test_a.py::test_{i}" for i in range(100)]
+    mt.print_tracebacks("", nodes, {n: "context\n" * 300 + f"E   ValueError: number-{i}!" for i, n in enumerate(nodes)})
+    log = capsys.readouterr().out
+    print("100 long failures", len(log.encode()), "bytes")
+    assert log.count("traceback of ") == 100 and log.count("left out") == 100
+    for i in range(100):
+        assert f"ValueError: number-{i}!" in log
+
+
+def test_proof_clean(monkeypatch, capsys):
+    from types import SimpleNamespace
+    monkeypatch.setattr(mt, "run_call", lambda *a, **kw: (0, "clean\n", "", False, ""))
+    monkeypatch.setattr(mt, "run_base", lambda *a: pytest.fail("BASE on clean tip"))
+    assert mt.run_and_judge(SimpleNamespace(cap=30, base_compare=True), ["tests/test_a.py"], [], {}, [], 0) == 0
+    assert capsys.readouterr().out == "clean\nmergetests: 1 test files passed\n"
+
+
+@pytest.mark.parametrize("goal", ["private", "all", "pc", "missing", "symlink"])
+def test_proof_build(repo, capsys, goal):
+    (repo / "build/pc").mkdir()
+    (repo / "build/pc/pc_game").write_text("broken")
+    code = ("from pathlib import Path\ndef test_binary():\n"
+            "    assert Path('build/pc/pc_game').read_text() == 'working'\n")
+    make = ("all:\n\t" + {"all": "false", "symlink": "ln -s . build"}.get(goal, "mkdir -p build/pc")
+            + "\npc:\n\t" + {"pc": "false", "missing": "true"}.get(goal, "cp input build/pc/pc_game") + "\n")
+    two_commits(repo, {"tests/test_a.py": code, "Makefile": make, "input": "working"},
+                {"tests/test_a.py": "# tip\n" + code, "input": "broken"})
+    rc, out = run(capsys, "--base-compare")
+    if goal == "private":
+        assert rc == 1 and "1 new" in out and "0 shared" in out, out
+    else:
+        assert rc == 3 and "UNPROVED" in out and "BASE make" in out, out
+    assert (repo / "build/pc/pc_game").read_text() == "broken"
+
+
+def test_proof_closed_records():
+    node = "tests/test_a.py::test_bad"
+    triple = [["failed", node], ["proof", [node, "call", "ValueError", "bad"]], ["traceback", [node, "call", "body"]]]
+
+    def read(rows, suffix=""):
+        return mt.failure_proofs("".join(json.dumps(row) + "\n" for row in rows) + suffix)
+
+    assert read(triple) == {node: [("call", "ValueError", "bad")]}
+    assert not read(triple, '{"torn"')
+    for rows in ([], triple[:1], triple[:2], triple[::-1], triple * 2, triple + [["unknown", node]], triple + [{}]):
+        assert not read(rows)
+    for index, value in enumerate(("tests/test_b.py", "bogus", "", None)):
+        corrupt = json.loads(json.dumps(triple))
+        corrupt[1][1][index] = value
+        assert not read(corrupt)
+    for when in ("setup", "teardown", "collect"):
+        assert read(triple[:-1] + [["traceback", [node, when, "body"]]]) == {}
+
+
+def test_worker_collection_proofs():
+    node = "tests/test_a.py"
+
+    def error(message):
+        return "".join(json.dumps(row) + "\n" for row in [
+            ["failed", node], ["proof", [node, "collect", "builtins.ValueError", message]],
+            ["traceback", [node, "collect", "body"]]])
+
+    one = error("bad")
+    assert mt.failure_proofs(one * 2, 2) == {node: [("collect", "builtins.ValueError", "bad")]}
+    assert not mt.failure_proofs(one * 2)
+    assert not mt.failure_proofs(one * 3, 2)
+    assert not mt.failure_proofs(one + error("different"), 2)
+    assert not mt.failure_proofs(one + error(""), 2)
+
+
+def test_proof_teardown(repo, capsys):
+    code = FAIL + "\ndef teardown_function(): raise RuntimeError('later')\n"
+    two_commits(repo, {"tests/test_a.py": FAIL}, {"tests/test_a.py": code})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "UNPROVED" in out and "RuntimeError: later" in "\n".join(tb_lines(out)), out
+
+
+def test_proof_both_long_phases(capsys):
+    node = "tests/test_a.py::test_bad"
+    events = "\n".join(json.dumps(["traceback", [node, phase, phase + " begins\n" + "line\n" * 400 + phase + " error"]])
+                       for phase in ("call", "teardown"))
+    mt.print_tracebacks("", [node], mt.hook_tracebacks(events))
+    text = capsys.readouterr().out
+    assert text.count("lines left out") == 2
+    for phase in ("call", "teardown"):
+        assert phase + " begins" in text and phase + " error" in text
+
+
+@pytest.mark.parametrize("child", ["clone", "checkout", "timeout"])
+def test_proof_child_failure(repo, capsys, monkeypatch, child):
+    (repo / "build/pc").mkdir()
+    (repo / "tools/imgui").mkdir(parents=True)
+    (repo / "tools/imgui/x").touch()
+    two_commits(repo, {"tests/test_a.py": FAIL}, {"tests/test_a.py": "# tip\n" + FAIL})
+    real = subprocess.run
+
+    def fault(cmd, **kwargs):
+        if cmd[:2] == ["git", "ls-tree"]:
+            return subprocess.CompletedProcess(cmd, 0, "160000 commit " + "a" * 40 + "\ttools/imgui\0")
+        if cmd[:2] == ["git", "clone"] and child == "timeout":
+            raise subprocess.TimeoutExpired(cmd, 600)
+        if cmd[:2] == ["git", child]:
+            raise subprocess.CalledProcessError(9, cmd)
+        if cmd[:2] == ["git", "clone"]:
+            return subprocess.CompletedProcess(cmd, 0)
+        return real(cmd, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", fault)
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 3 and "MJS GAP" in out and "UNPROVED" in out and "git" in out, out
+
+
+def launcher(repo, monkeypatch, workers):
+    monkeypatch.delenv("MERGETESTS_PYTEST")
+    monkeypatch.setenv("MERGETESTS_WORKERS", str(workers))
+    monkeypatch.setenv("MERGETESTS_MEMMAX", "0")
+    monkeypatch.setenv("MML_TMPDIR", str(repo.parent / "scratch"))
+    (repo / ".venv").symlink_to(sys.prefix)
+
+
+@pytest.mark.parametrize("workers", [0, 2])
+@pytest.mark.parametrize("regress", [False, True])
+def test_launcher_proof(repo, capsys, monkeypatch, workers, regress):
+    """Exercise the real launcher and both checkouts, with a separate passing control."""
+    launcher(repo, monkeypatch, workers)
+    base = r"""
+import os
+import pytest
+from pathlib import Path
+
+@pytest.fixture(autouse=True, scope="session")
+def prior(tmp_path_factory):
+    (tmp_path_factory.getbasetemp() / "test_file7").mkdir()
+
+def test_file(tmp_path): (tmp_path / "missing").read_text()
+def test_root(): raise ValueError(f"no repo at {Path.cwd()}")
+def test_tail(): raise ValueError(f"same cause\nchild pid {os.getpid()}")
+def test_long(): raise ValueError("\n \nfirst\n" + "a" * 21000)
+def test_prefix(): raise ValueError("a" * 21000 + "end")
+def test_kind(): raise ValueError("unchanged")
+def test_named(): raise RuntimeError("unchanged")
+def test_outside(): raise ValueError(f"{Path.cwd()}-sibling")
+@pytest.mark.xfail(strict=True, reason="issue A")
+def test_unexpected(): pass
+def test_regression(): pass
+"""
+    # Outside roots must differ only in the negative trial.
+    positive = base.replace('f"{Path.cwd()}-sibling"', '"/outside"')
+    negative = (base.replace('"missing"', '"other"').replace("same cause", "other cause")
+                .replace("first", "second").replace('"end"', '"changed"')
+                .replace('ValueError("unchanged")', 'TypeError("unchanged")')
+                .replace("test_named", "test_new").replace("issue A", "issue B")
+                .replace("test_regression(): pass", "test_regression(): assert False"))
+    control = PASS
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": control, "tests/test_b.py": base if regress else positive},
+                {"tests/test_a.py": control + "# tip\n",
+                 "tests/test_b.py": (negative if regress else positive).replace("test_file7", "test_file9")})
+    rc, out = run(capsys, "--base-compare")
+    verdict = out.rstrip().splitlines()[-1]
+    assert rc == int(regress), out
+    assert "tests/test_b.py" in verdict and "mml-pytest-" in out, out
+    if regress:
+        for name in ("file", "tail", "long", "prefix", "kind", "new", "outside", "unexpected", "regression"):
+            assert f"mergetests: UNPROVED tests/test_b.py::test_{name} (" in out, out
+        assert "9 new:" in verdict and "1 shared:" in verdict, verdict
+    else:
+        assert "0 new; 9 shared:" in verdict and "UNPROVED" not in out, verdict
+
+
+@pytest.mark.parametrize("workers", [0, 2])
+def test_launcher_review_probe(repo, capsys, monkeypatch, workers):
+    """Review probe and changed causes in the same selection, including imports during calls."""
+    launcher(repo, monkeypatch, workers)
+    prelude = """
+import os, subprocess, tempfile
+from pathlib import Path
+root = str(Path.cwd())
+"""
+    # Each pair changes only the marked part. Keep the long mutation in the
+    # middle so clipped, identical prefix/suffix text cannot prove equality.
+    cases = {
+        "constant": 'raise ValueError("bad")',
+        "checkout": 'raise ValueError("no repo at " + root + "/bad")',
+        "include": 'subprocess.run(["false", "-I" + root + "/include"], check=True)',
+        "fixture": 'subprocess.run(["false", "-I" + str(tmp_path)], check=True)',
+        "start": r'out = "start\n" + root + "/x.c:1: error: bad\n"; assert "fine" in out',
+        "end": r'out = "bad at " + root + "\nend\n"; assert "fine" in out',
+        "pid": r'out = f"bad\npid {os.getpid()}\n"; assert "fine" in out',
+        "process": r'out = f"bad\n{os.getpid()}\n"; assert "fine" in out',
+        "long": 'out = "a"*5000 + root + "/bad" + "b"*5000; assert "fine" in out',
+        "scratch": '(Path(tempfile.mkdtemp()) / "bad").read_text()',
+        "message": 'out = root + "/bad"; assert "fine" in out, out',
+        "equal": 'out = root + "/bad"; assert out == ""',
+    }
+
+    def source(change):
+        lines = [prelude]
+        for name, body in cases.items():
+            lines.append(f"def test_{name}(tmp_path): {body}")
+            near = body
+            if change:
+                near = (body.replace('"/include"', '"/other"').replace("str(tmp_path)", 'str(tmp_path) + "/other"')
+                        .replace("bad", "other"))
+            lines.append(f"def test_{name}_near(tmp_path): {near}")
+        return "\n".join(lines) + "\n"
+
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": "def test_import(): import nope_a\n", "tests/test_b.py": source(False),
+                       "tests/test_c.py": "def test_import(): import nope_c\n"},
+                {"tests/test_a.py": "def test_import(): import nope_b\n", "tests/test_b.py": source(True),
+                 "tests/test_c.py": "def test_import(): import nope_c\n# tip\n"})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1, out
+    shared = {line.split()[-1] for line in out.splitlines() if line.startswith("mergetests: KNOWN ")}
+    refused = {line.split()[2] for line in out.splitlines() if line.startswith("mergetests: UNPROVED ")}
+    nodes = {"tests/test_b.py::test_" + name for name in cases}
+    assert shared == nodes | {"tests/test_c.py::test_import"}, (shared, out[-3000:])
+    assert refused == {node + "_near" for node in nodes} | {"tests/test_a.py::test_import"}, (refused, out[-3000:])
+    print(workers, "shared", sorted(shared), "UNPROVED", sorted(refused))
+
+
+def test_path_boundaries(monkeypatch):
+    from pytest_hook import mergetests_hook as hook
+
+    def key(root, text):
+        monkeypatch.setattr(hook, "_home", root + "/home")
+        return hook.failure_line(text, root, root + "/pytest", root + "/scratch", Path(root + "/pytest/test_x0"))
+
+    for prefix in ("-I", "-L", "-B", "-DROOT=", "\\n", "\\r", "\\t", "'", ""):
+        for path in ("", "/home", "/pytest", "/pytest/test_x0", "/scratch"):
+            left, right = prefix + "/a" + path, prefix + "/b" + path
+            for tail in ("", "\\n", "/file", ".", ")", ":"):
+                assert key("/a", left + tail) == key("/b", right + tail)
+                assert key("/a", left + tail) != key("/b", right + tail + "!")
+            # A continued subdirectory can still have a known parent.
+            for suffix in ("x", "0", "_", ".c", "-"):
+                assert key("/a", left + suffix) != key("/b", right)
+                if not path:
+                    assert key("/a", left + suffix) != key("/b", right + suffix)
+                assert key("/a", left + suffix) != key("/b", right + suffix + "2")
+    for left, right in [(r"\npid 103", r"\npid 456"), (r"\r10:33:00", r"\r11:34:01"),
+                        (r"\t1.2s", r"\t2.3s"), (r"\n127.0.0.1:46123", r"\n127.0.0.1:55200")]:
+        assert key("/a", left) == key("/b", right)
+        assert key("/a", left) != key("/b", right + "x")
+
+
+def test_changed_diagnostic_twins():
+    from random import Random
+    from pytest_hook.mergetests_hook import failure_line
+
+    rng = Random(2441)
+    for trial in range(100):
+        prefix = rng.choice(["-isystem", "--sysroot=", r"\n", "(", ""])
+        paths = ["/workspace/lane", "/other/long/base"]
+        rng.shuffle(paths)
+        file = f"/unit_{rng.randrange(10000)}.c"
+        first, second = paths
+        expected = failure_line(prefix + first + file, first, None, None)
+        for change in ("", "/other", "-extra", ".h"):
+            actual = failure_line(prefix + second + file + change, second, None, None)
+            assert (expected == actual) == (change == ""), (trial, prefix, file, change)
+
+
+def test_logged_first_lines():
+    """Replay mergetip.log diagnostics with two independent run contexts."""
+    from pytest_hook.mergetests_hook import failure_line
+    cases = [
+        (2520073, "[Errno 2] No such file or directory: '{tmp}/test_an_interruption_stops_the0/kid-interrupt'"),
+        (2606981, "fatal: Not a valid commit name 8698d0f06d66975517b7820edb54c812d27a50ff"),
+        (2607175, "assert [] == ['expected/us...objdiff.json']"),
+        (2695459, "/usr/bin/ld: {scratch}/{obj}: in function `leave_vulkan':"),
+        (2695625, "[Errno 2] No such file or directory: '{root}/build/pc/desktop/applications/org.mml1.MegaManLegends.desktop'"),
+        (2907917, "optionpairs: setup error: {root}/src/pc/features/options/option_checks.yaml: no entry for "
+                  "['controls.crosshair_color', 'controls.crosshair_opacity', 'controls.crosshair_size', "
+                  "'graphics.fix_flicker'], or one for no option: []"),
+        (2928767, "add each to mt.SCANS (its prefixes) or NOT_SCANNERS (why not)"),
+        (2937748, "tests/pc_steady.c:160:13: error: ‘to_scale’ defined but not used [-Werror=unused-function]"),
+        (2937829, "Command '['{root}/build/pc/pc_launcher_demo', '--test']' timed out after 30 seconds"),
+        (2938053, "--out {root}/build/pc/vram-test: {root}/build is a symbolic link, so the output is not under "
+                  "build/ by its own spelling: every output of this tool is a plain file in a real directory tree under build/"),
+        (2938102, "the scratch directory {root}/build/pc/vram-work: {root}/build is a symbolic link, so the output is not "
+                  "under build/ by its own spelling: every output of this tool is a plain file in a real directory tree under build/"),
+    ]
+    runs = [
+        ("/job/repo", "/job/t/mml-pytest-508pwlvh", 5, "ccY49BAF.o", "pid=124 09:50:30 127.0.0.1:46123 <X at 0xa829> 1.2s"),
+        ("/job/base/tree", "/other/mml-pytest-jqpwtiui", 1, "ccJzQuf1.o", "pid=202 11:01:41 127.0.0.1:55200 <X at 0xbefe> 3.1s"),
+    ]
+    for number, template in cases:
+        pair = []
+        for root, scratch, worker, obj, volatile in runs:
+            tmp = f"{scratch}/pytest/popen-gw{worker}"
+            line = template.format(root=root, scratch=scratch, tmp=tmp, obj=obj)
+            pair.append((failure_line(line, root, tmp, scratch), failure_line(line + " " + volatile, root, tmp, scratch)))
+        assert pair[0] == pair[1] and all(pair[0]), number
+        assert pair[0][0] != failure_line(line + " changed", root, tmp, scratch), number
+        print(number, "same in both runs, changed cause refused")
+
+
+@pytest.mark.parametrize("left,right", [
+    ("/run/repo-1", "/run/repo-2"), ("/other/run/repo", "/run/repo"), ("/run/repo", "<root>"),
+    ("/run/repo/data", "/run/repo/other"), ("0x1000", "0x2000"), ("timeout 30 seconds", "timeout 31 seconds"),
+    ("port 80", "port 81"), ("127.0.0.1:8080", "127.0.0.1:8081"), ("pidfile 1", "pidfile 2"),
+    ("12:99:00", "12:98:00"), ("assert 43 == 2", "assert 42 == 2"),
+    ("/run/repo/pid=123", "/run/repo/pid=456"), ("/outside/1.2s", "/outside/2.3s"),
+    ("/outside/09:00:00", "/outside/10:00:00"), ("/outside/127.0.0.1:46123", "/outside/127.0.0.1:55200"),
+    ("timed out after 1.0 seconds", "timed out after 2.0 seconds"), ("timeout 1.0s", "timeout 2.0s"),
+    ("rapid 123", "rapid 456"), ("pid 12a", "pid 34a"), ("pid 12.py", "pid 34.py"),
+    ("/scratch/tmpabcdefgh/x", "/scratch/x"),
+    ("/scratch/tmpabcdefgh/x", "/scratch/tmpabcdefgh/y"),
+    ("/scratch/dir/tmpabcdefgh/x", "/scratch/dir/tmpijklmnop/x"),
+    ("/scratch/tmpabcdefgh0/x", "/scratch/tmpijklmnop0/x"),
+    ("/scratch/tmpabcdefgh", "/scratch/tmpijklmnop"),
+    ("/scratch/ccY49BAF.o", "/scratch/ccJzQuf1.o"),
+])
+def test_keep_literals(left, right):
+    from pytest_hook.mergetests_hook import failure_line
+    assert failure_line(left, "/run/repo", None, "/scratch") != failure_line(right, "/run/repo", None, "/scratch")
+
+
+@pytest.mark.parametrize("workers", [0, 2])
+@pytest.mark.parametrize("error", [
+    "import nope_c",
+    "raise ValueError('changed cause\\nsame last line')",
+    "import pytest\n@pytest.mark.parametrize('a,b', [(1,)])\ndef test_bad(a,b): pass",
+])
+def test_collection_never_counts_as_shared(repo, capsys, monkeypatch, workers, error):
+    launcher(repo, monkeypatch, workers)
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": error.replace("changed", "original"), "tests/test_b.py": FAIL},
+                {"tests/test_a.py": error + "\n# tip\n", "tests/test_b.py": FAIL + "# tip\n"})
+    rc, out = run(capsys, "--base-compare")
+    assert rc and "tests/test_a.py" in out and "mergetests: KNOWN" not in out, out
+
+
+@pytest.mark.parametrize("workers", [0, 8])
+def test_retry_after_last_result_preserves_failure_proof(repo, capsys, monkeypatch, workers):
+    import merge_parts
+    launcher(repo, monkeypatch, workers)
+    two_commits(repo, {"tools/mml_temp.py": (ROOT / "tools/mml_temp.py").read_text(),
+                       "tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    for name in ("PART", "PRIOR", "JOURNAL"):
+        monkeypatch.setattr(mt, name, getattr(mt, name))
+    journal = repo.parent / "progress"
+    def attempt(rows):
+        return merge_parts.worker("base", ["tests/test_a.py"], rows, journal)
+    assert attempt([]) == 0
+    rows = [json.loads(line) for line in journal.read_text().splitlines()]
+    assert attempt(rows) == 0
+    assert not mt.read_rows([json.loads(line) for line in journal.read_text().splitlines()], False)[1]
+    failed = next(row for row in rows if row[0] == "done" and row[2] == "failed")
+    failed[3] = ""
+    assert attempt(rows) != 0
+    assert "UNPROVED tests/test_a.py::test_bad" in capsys.readouterr().out

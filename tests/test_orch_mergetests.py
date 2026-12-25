@@ -1,6 +1,6 @@
 """tools/orch/mergetests.py and its mergetip.sh step (m7-mergetests1, m7-mergetests1fix): the pytest files a merge touches run after
 `make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
-shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
+shapes on the real tests, the cap and its order, tmp repos with fake build tools (only make all creates a BASE product), a fake pytest
 for the failure and a real pytest on a tmp test file for the rest."""
 import contextlib
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import ready_clock
-from orch_mjs import install
+from orch_mjs import install, install_value_build_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
@@ -198,9 +198,9 @@ def test_the_cap():
     times = {"tests/test_a.py": 300.0, "tests/test_b.py": 5.0, "tests/test_c.py": 400.0}
     # stored-time order (not filename order) whether it fits or not
     assert mt.plan(sel, times, 800) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py", "tests/test_c.py"], [])   # 715 s fits
-    assert mt.plan(sel, times, 600) == (["tests/test_b.py", "tests/test_d.py", "tests/test_a.py"], ["tests/test_c.py"])
+    assert mt.plan(sel, times, 600) == mt.plan(sel, times, 800)
     assert mt.plan(sel, None, 40) == (sorted(sel), [])                        # no times: 10 s each fits, by name
-    assert mt.plan(sel, None, 30) == ([], sorted(sel))                        # no times and over the cap: all skipped
+    assert mt.plan(sel, None, 30) == (sorted(sel), [])
 
 
 def test_changed_files_first_inside_the_cap():
@@ -208,10 +208,10 @@ def test_changed_files_first_inside_the_cap():
     sel = {"tests/test_a.py": "names x", "tests/test_b.py": "names x", "tests/test_z.py": "changed"}
     times = {"tests/test_a.py": 5.0, "tests/test_b.py": 20.0, "tests/test_z.py": 50.0}
     assert mt.plan(sel, times, 100) == (["tests/test_z.py", "tests/test_a.py", "tests/test_b.py"], [])
-    assert mt.plan(sel, times, 60) == (["tests/test_z.py", "tests/test_a.py"], ["tests/test_b.py"])
-    assert mt.plan(sel, None, 15) == (["tests/test_z.py"], ["tests/test_a.py", "tests/test_b.py"])   # no times: the changed ones only
-    # the long suites cost LONG_SECS without a stored time: test_team_sh.py does not fit a 300 s cap
-    assert mt.plan({"tests/test_team_sh.py": "changed"}, None, 300) == ([], ["tests/test_team_sh.py"])
+    assert mt.plan(sel, times, 60) == mt.plan(sel, times, 100)
+    assert mt.plan(sel, None, 15) == mt.plan(sel, times, 100)
+    # Even a suite estimated above the entire cap gets a chance to run.
+    assert mt.plan({"tests/test_team_sh.py": "changed"}, None, 300) == (["tests/test_team_sh.py"], [])
 
 
 def test_the_hard_timeout_is_the_cap(monkeypatch, tmp_path):
@@ -304,7 +304,9 @@ def repo(tmp_path):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")     # -p mergetests_hook (m7-orchtool1fix)
     (r / ".venv/bin").mkdir(parents=True)
-    (r / ".venv/bin/python").symlink_to(sys.executable)
+    py = r / ".venv/bin/python"
+    py.write_text(f"#!/bin/sh\nexec '{sys.executable}' \"$@\"\n")
+    py.chmod(0o755)
     (r / "configure.py").write_text("")
     (r / ".gitignore").write_text(".venv/\n.team/\n")
     (r / "include").mkdir()
@@ -316,10 +318,7 @@ def repo(tmp_path):
     git(r, "add", ".")
     git(r, "commit", "-qm", "init")
     fake = tmp_path / "fakebin"
-    fake.mkdir()
-    for tool in ("ninja", "make"):
-        (fake / tool).write_text("#!/bin/sh\nexit 0\n")
-        (fake / tool).chmod(0o755)
+    install_value_build_tools(fake)
     return r, fake, tmp_path
 
 
@@ -340,22 +339,15 @@ def mergetip(r, fake, tmp, tip, **env):
 
 
 def test_a_failing_selected_test_aborts_the_merge(repo):
-    """review m7-mergetests1 #1 and #4: a fake pytest records its arguments and fails one id; the merge is aborted (HEAD, index and
-    tree as before), the id in the log and on the wake line. m7-mergebase1: the gate compares with BASE, so the fake fails only in
+    """review m7-mergetests1 #1 and #4: real pytest fails one id; the merge is aborted (HEAD, index and
+    tree as before), the id in the log and on the wake line. m7-mergebase1: the gate compares with BASE, so the test fails only in
     the tree with the lane's change (VALUE 2) and passes in the BASE worktree: a failure the tip adds."""
     r, fake, tmp = repo
-    args = tmp / "pytest.args"
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
-                  f'printf "%s\\n" "$@" > {args}\n'
-                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
     head = git(r, "rev-parse", "HEAD")
-    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
     assert res.returncode == 1, res.stdout + res.stderr
     last = res.stdout.strip().splitlines()[-1]
-    assert last.startswith("CHECK FAILED (pytest: tests/test_value.py::test_value) in lane (nothing merged; MJS "), last
-    assert args.read_text().split()[-1] == "tests/test_value.py"
+    assert last.startswith("CHECK FAILED (") and "tests/test_value.py::test_value" in last and "nothing merged" in last, last
     assert git(r, "rev-parse", "HEAD") == head and not (r / ".git/MERGE_HEAD").exists()
     assert git(r, "status", "--porcelain") == "" and (r / "include/value.h").read_text() == "#define VALUE 1\n"
     log = (r / ".team/orch/mergetip.log").read_text()
@@ -363,14 +355,24 @@ def test_a_failing_selected_test_aborts_the_merge(repo):
     assert "mergetests: FAILED vs BASE " in log and ": 1 new: tests/test_value.py::test_value; 0 shared" in log and last in log
 
 
+def test_missing_private_base_build_refuses_shared_failure(repo):
+    r, fake, tmp = repo
+    (fake / "make").write_text("#!/bin/sh\nexit 0\n")
+    (r / "tests/test_value.py").write_text("# include/value.h\ndef test_value():\n    assert False\n")
+    git(r, "commit", "-qam", "inherited failure")
+    head = git(r, "rev-parse", "HEAD")
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
+    assert res.returncode == 1 and "BASE make all did not create a private build" in res.stdout
+    assert git(r, "rev-parse", "HEAD") == head
+
+
 def test_a_failure_base_shares_merges(repo):
     """m7-mergebase1 (user ruling 2026-12-14): a selected test that fails at BASE as well (same job, same host) is no failure of
     the tip: the merge commits and the log names it as shared."""
     r, fake, tmp = repo
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\necho "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
-    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    (r / "tests/test_value.py").write_text("# include/value.h\ndef test_value():\n    assert False\n")
+    git(r, "commit", "-qam", "inherited failure")
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
     assert res.returncode == 0, res.stdout + res.stderr
     assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
     log = (r / ".team/orch/mergetip.log").read_text()
@@ -394,15 +396,15 @@ def test_an_untouched_test_does_not_run(repo):
     assert "mergetests: no test to run" in (r / ".team/orch/mergetip.log").read_text()
 
 
-def test_over_the_cap_without_times_skips_and_merges(repo):
+def test_over_the_cap_without_times_still_runs_and_refuses_failure(repo):
     r, fake, tmp = repo
     res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_CAP="5")
-    assert res.returncode == 0, res.stdout + res.stderr
-    assert "mergetests: skipped tests/test_value.py (cap 5 s; the gate covers it)" in (r / ".team/orch/mergetip.log").read_text()
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert "mergetests: selected tests/test_value.py" in (r / ".team/orch/mergetip.log").read_text()
 
 
 def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatch, tmp_path):
-    """t193/t194 2026-11-20: a run killed at the cap with no FAILED line lets the merge go on (the gate covers the rest);
+    """t193/t194 2026-11-20: a run killed at the cap with no FAILED line refuses the merge;
     a FAILED line seen before the timeout still fails the merge."""
     monkeypatch.chdir(tmp_path)
     (tmp_path / "tests").mkdir()
@@ -411,8 +413,8 @@ def test_a_bare_timeout_is_inconclusive_but_a_failure_before_it_fails(monkeypatc
     monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py")
     out = {"stdout": ""}
     monkeypatch.setattr(mt, "run_call", lambda cmd, t, *_: (124, out["stdout"], "", False, ""))
-    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 0
-    assert (tmp_path / "f").read_text() == ""
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
+    assert (tmp_path / "f").read_text().startswith("cut off running")
     out["stdout"] = "FAILED tests/test_a.py::test_x - assert 0\n"
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
     assert "tests/test_a.py::test_x" in (tmp_path / "f").read_text()
@@ -459,13 +461,13 @@ def fake_slow(monkeypatch, tmp_path, progress, ignore=False):
 
 def test_the_cap_sends_sigint_first_and_names_the_running_test(monkeypatch, tmp_path, capsys):
     """t232 2026-11-21: at the cap the pytest call gets SIGINT (its teardown runs: the marker), and the INCONCLUSIVE line names the
-    test that was running; no failure was seen, so the merge goes on."""
+    test that was running; no failure was seen, the merge is refused."""
     one_file(monkeypatch, tmp_path)
     marks = fake_slow(monkeypatch, tmp_path, "tests/test_a.py::test_ok PASSED  [ 50%]\ntests/test_a.py::test_shift ")
-    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 0
+    assert mt.main(["--base", "B", "--cap", "1", "--failed", str(tmp_path / "f")]) == 1
     out = capsys.readouterr().out
     assert "mergetests: INCONCLUSIVE timeout after" in out and "running: tests/test_a.py::test_shift;" in out, out
-    assert marks.read_text() == "teardown\n" and (tmp_path / "f").read_text() == ""
+    assert marks.read_text() == "teardown\n" and (tmp_path / "f").read_text().startswith("cut off running")
 
 
 def test_a_failure_before_the_cap_fails_the_run(monkeypatch, tmp_path, capsys):
@@ -506,7 +508,7 @@ def test_a_call_that_ignores_sigint_is_killed_after_the_grace(monkeypatch, tmp_p
 
     monkeypatch.setattr(mt.subprocess, "Popen", timed_popen, raising=False)      # mergetests' own view only
     monkeypatch.setattr(mt.os, "killpg", record_signal)
-    assert mt.main(["--base", "B", "--cap", "1"]) == 0
+    assert mt.main(["--base", "B", "--cap", "1"]) == 1
     assert [sig for _, sig, _ in sent] == [signal.SIGINT, signal.SIGKILL]
     assert sent[0][0] == sent[1][0]
     assert len(launched) == 1 and 0 <= sent[0][2] - launched[0] < 20
@@ -1178,7 +1180,7 @@ def test_harden4_row5_real_pytest_reason_lines_before_the_cap_are_inconclusive(m
                     "def test_slow():\n    time.sleep(600)\n")
     monkeypatch.setattr(mt, "GRACE", 5.0)
     ready_clock.popen_ready(monkeypatch, mt, ready_clock.started_nodes("tests/test_a.py::test_slow"))
-    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 0
+    assert mt.main(["--base", "B", "--cap", "8", "--failed", str(tmp_path / "f")]) == 1
     out = capsys.readouterr().out
     assert "mergetests: INCONCLUSIVE" in out and "running: tests/test_a.py::test_slow" in out, out[-3000:]
 
@@ -1338,10 +1340,10 @@ def test_review_p2_2_main_stops_before_pytest_when_no_cap_can_be_set(monkeypatch
 def test_the_plan_budgets_wall_time_with_workers():
     sel = {"tests/test_a.py": "changed", "tests/test_b.py": "names x", "tests/test_c.py": "names y"}
     times = {"tests/test_a.py": 400.0, "tests/test_b.py": 300.0, "tests/test_c.py": 500.0}
-    assert mt.plan(sel, times, 600) == (["tests/test_a.py"], ["tests/test_b.py", "tests/test_c.py"])    # serial: 400, +300 over
+    assert mt.plan(sel, times, 600) == (list(sel), [])
     assert mt.plan(sel, times, 600, 8) == (["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"], [])   # 1200 / 5 = 240 s
     assert mt.speedup(0) == 1.0 and mt.speedup(8) == mt.PAR_SPEEDUP and mt.speedup(1) == 1.0
-    assert mt.plan(sel, times, 100, 8) == (["tests/test_a.py"], ["tests/test_b.py", "tests/test_c.py"])     # 80 s fits, +60 not
+    assert mt.plan(sel, times, 100, 8) == (list(sel), [])
 
 
 def test_xdist_progress_names_every_running_test_and_reads_completions():
@@ -1422,7 +1424,7 @@ def test_real_xdist_cap_names_the_hanging_tests_kills_the_workers_and_tears_down
     ready_clock.popen_ready(monkeypatch, mt, lambda env: both(env) and len(list(tmp_path.glob("pid-*"))) == 2)
     rc = mt.main(["--base", "B", "--cap", "10", "--failed", str(tmp_path / "f")])     # counted from both tests hanging
     out = capsys.readouterr().out
-    assert rc == 0, out[-8000:]
+    assert rc == 1, out[-8000:]
     line = next(l for l in out.splitlines() if l.startswith("mergetests: INCONCLUSIVE"))
     assert "tests/test_a.py::test_hang[MML Coder]" in line and "tests/test_a.py::test_hang[two]" in line, out[-3000:]
     assert "mergetests: 2 xdist workers (-n 2 --dist loadgroup)" in out
@@ -1430,7 +1432,7 @@ def test_real_xdist_cap_names_the_hanging_tests_kills_the_workers_and_tears_down
     assert not left.exists() or list(left.iterdir()) == [], list(left.iterdir())
     pids = [int(p.name[4:]) for p in tmp_path.glob("pid-*")]
     assert len(pids) == 2 and all(dead(p) for p in pids), pids        # both workers, gone when main returned
-    assert (tmp_path / "f").read_text() == ""
+    assert (tmp_path / "f").read_text().startswith("cut off running")
 
 
 def test_real_xdist_failure_is_named_and_the_worker_writes_no_event(monkeypatch, tmp_path, capsys):
@@ -1576,3 +1578,37 @@ def test_main_hands_the_local_folder_to_pytest_and_removes_it(monkeypatch, tmp_p
     used = Path(seen.read_text())
     assert used.parent == local and f"in local {used} " in out and "mergetests: 1 test files passed" in out
     assert not used.exists() and list(local.iterdir()) == []       # removed when the run ends
+
+@pytest.mark.parametrize("cut", [False, True])
+def test_mergetip_waits_for_both_parts(repo, cut):
+    r, fake, tmp = repo
+    (r / "tests/test_second.py").write_text(
+        "# include/value.h\ndef test_second():\n    assert True\n")
+    git(r, "add", "tests")
+    git(r, "commit", "-qm", "second selection")
+    before = git(r, "rev-parse", "HEAD")
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    result = mergetip(r, fake, tmp, tip, MERGETESTS_WORKERS="8",
+                      MERGETESTS_PYTEST=f"{sys.executable} -m pytest", MERGETESTS_CAP="0.001" if cut else "180")
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert "part 0 MJS" in log and "part 1 MJS" in log, log
+    assert "mt-row " not in log
+    if cut:
+        assert "key mml-mergetests-" in log.split("CHECK FAILED (")[-1], log
+    assert result.returncode == int(cut), log
+    if cut:
+        assert git(r, "rev-parse", "HEAD") == before and "not run=" in log
+    else:
+        assert "selected=2 passed=2" in log
+        times = mt.load_times(r / ".team/orch/pytest-times.tsv")
+        assert set(times) == {"tests/test_value.py", "tests/test_second.py"}
+
+
+def test_moved_during_part_rebuilds_and_discards_success(repo):
+    r, fake, tmp = repo
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    result = mergetip(r, fake, tmp, tip, FAKE_MOVE_DURING_PART="1")
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert result.returncode == 0 and "moved during MJS" in log, log
+    assert log.count("part 0 MJS") == 2
+    assert git(r, "log", "-1", "--format=%s", "HEAD^1").strip() == "hand merge"

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tests"))
 import orch_automerge as am  # noqa: E402
-from orch_mjs import install, setup  # noqa: E402
+from orch_mjs import install, install_value_build_tools, setup  # noqa: E402
 from test_orch_automerge import Fake  # noqa: E402
 
 R1, R2, R3, R4 = ("1" * 40, "2" * 40, "3" * 40, "4" * 40)
@@ -254,10 +254,7 @@ def repo(tmp_path, monkeypatch):
     git(r, "add", ".")
     git(r, "commit", "-qm", "init")
     fake = tmp_path / "fakebin"
-    fake.mkdir()
-    for tool in ("ninja", "make"):
-        (fake / tool).write_text("#!/bin/sh\nexit 0\n")
-        (fake / tool).chmod(0o755)
+    install_value_build_tools(fake)
     return r, fake, tmp_path
 
 
@@ -316,18 +313,20 @@ def test_mergetip_drops_a_tip_that_conflicts_with_an_earlier_one(repo):
     assert subprocess.run(["git", "merge-base", "--is-ancestor", t2, "HEAD"], cwd=r).returncode == 1
 
 
-def test_mergetip_red_batch_merges_nothing_and_keeps_no_scratch_merge(repo):
+@pytest.mark.parametrize("cut", [False, True])
+def test_mergetip_red_batch_merges_nothing_and_keeps_no_scratch_merge(repo, cut):
     r, fake, tmp = repo
-    fp = tmp / "fakepytest"
-    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
-                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
-    fp.chmod(0o755)
     t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
     t2 = lane(r, "l2", "include/value.h", "#define VALUE 2\n")
     head = git(r, "rev-parse", "HEAD")
-    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", MERGETESTS_PYTEST=str(fp))
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", MERGETESTS_CAP="0.001" if cut else "180")
     assert res.returncode == 1, res.stdout + res.stderr
-    assert res.stdout.strip().splitlines()[-1].startswith("CHECK FAILED (pytest: tests/test_value.py::test_value) in batch (nothing merged")
+    last = res.stdout.strip().splitlines()[-1]
+    assert "CHECK FAILED (" in last and "in batch (nothing merged" in last, last
+    if not cut:
+        log = (r / ".team/orch/mergetip.log").read_text()
+        assert ": 1 new: tests/test_value.py::test_value; 0 shared" in log, log
+    assert ("tests/test_value.py" if cut else "tests/test_value.py::test_value") in last, last
     assert git(r, "rev-parse", "HEAD") == head and git(r, "status", "--porcelain") == ""
     assert not (r / ".team/orch/merge-conflict").exists() and not (r / ".team/orch/merge.log").exists()
 

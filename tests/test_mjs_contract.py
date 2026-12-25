@@ -803,3 +803,23 @@ def test_two_publishers_of_one_kept_fsr_kit_meet_and_a_job_never_sees_half_a_kit
     assert vk_sdk.kept_sums(out) == seen[1] == (out / vk_sdk.KEPT_SUMS).read_text()
     assert sorted(p.name for p in store.iterdir()) == [out.name]
     fsr_kept.check_kept(out, fsr_ground.ident)
+
+
+def test_merge_input_same_digest_and_corrupt_copy(tmp_path):
+    import hashlib
+    data = b'[["selected",[]]]'
+    name = "merge-" + hashlib.sha256(data).hexdigest() + ".json"
+    path = tmp_path / name
+    with pytest.raises(ValueError):
+        runner.merge_input(path)
+    path.write_bytes(data)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(runner.merge_input, [path, path])) == [["--input", str(path)]] * 2
+    path.write_bytes(b"[]")
+    with pytest.raises(ValueError, match="digest"):
+        runner.merge_input(path)
+    path.unlink()
+    path.symlink_to(tmp_path)
+    with pytest.raises(ValueError):
+        runner.merge_input(path)

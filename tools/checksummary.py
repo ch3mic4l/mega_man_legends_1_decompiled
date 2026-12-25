@@ -915,7 +915,8 @@ def gate_red_steps(job, log, rev, header=None):
     # `make check`): a hand-made job whose `make check` step runs something else proves nothing; no step moves the tree
     own = {"make check": re.escape(gate.MAKE_CHECK), "make pc-check": re.escape("make pc-check 2>&1 | tail -n 30"),
            "make hygiene": re.escape("make hygiene 2>&1 | tail -n 30"),
-           "make mergetests-range": r"MERGETESTS_CAP=\d+ make mergetests-range BASE=[0-9a-f]{40} " + re.escape(gate.MERGETESTS_KEEP)}
+           "make mergetests-range": r"MERGETESTS_CAP=\d+ make mergetests-range BASE=[0-9a-f]{40} " +
+                                    "(?:" + re.escape(gate.MERGETESTS_KEEP) + "|" + re.escape(gate.OLD_MERGETESTS_KEEP) + ")"}
     # m7-stepnames20a: a step is held to that command under every name check_name folds into one of the four (`check`,
     # `make-check`, `Make Check`, `tools/pc_check.py`, ...: CHECK_ALIASES and the command forms), which are the names a record
     # and the summary credit; check_name answers each key with the key itself. Two steps meaning one of them: refused as a

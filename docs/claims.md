@@ -1220,6 +1220,12 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | first-fix | m7-firstfix20afix1 r1: `tests/test_menu_keys_live.py`, `tests/test_options_live.py`, `docs/claims.md` (own row): the live tests refuse a run that stops early, a trace with passes missing and a game that fails | released |
 | dist-cap | m7-distcap20a r1: m7-distcap20a r1: (BASE `904a8f4488`; worktree `~/.cache/mml-tmp/distcap/wt`): `docs/claims.md` (own row), `tools/pc/dist.py`, `tests/test_pc_dist.py`, `docs/commands/release.md` | released |
 | test4-live | m7-test4live20a r1: m7-test4live20a r1: tests/test_menu_keys_live.py tests/pc_options_live.c tests/test_bindings_page.py src/pc/features/ src/pc/runtime/ src/pc/sdl/ docs/ (two red spots of the joined version; docs/claims.md own row); tests/test_options_live.py | released |
+| merge-all | m7-mergeall20a r1: tools/orch/ tools/orch_automerge.py tools/mjs/gate.py tools/checksummary.py tests/ docs/commands/ docs/team.md Makefile | released |
+| known-proof | m7-knownproof20a r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tools/mjs/gate.py tools/checksummary.py tests/test_mergetests_base.py tests/test_orch_mergetests.py tests/test_gatesteps.py docs/commands/orch.md (BASE failure proof and log retention) | released |
+| known-proof | m7-knownproof20afix1 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (shared failure proof fixes) | released |
+| known-proof | m7-knownproof20afix2 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (failure identity) | released |
+| merge-all | m7-mergeall20afix1 r1: tools/orch/ tools/orch_automerge.py tools/mjs/run.py tests/ docs/commands/ docs/team.md | released |
+| merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | released |
 
 ## Coordination point: `game_80037534.c`
 

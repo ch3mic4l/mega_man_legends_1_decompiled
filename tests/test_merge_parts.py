@@ -1,0 +1,317 @@
+"""Adversarial merge controller tests. The scheduler is synthetic, pytest is real."""
+import io
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/orch"))
+import merge_dispatch as host
+import merge_parts as parts
+
+FILE = "tests/test_cases.py"
+A, B = FILE + "::test_a", FILE + "::test_b"
+MANIFEST = ["selected", [A, B]]
+FIRST = ["done", A, "passed", "", 1.]
+SECOND = ["done", B, "skipped", "missing GPU", 2.]
+JOB = "261224-100000-aabbcc"
+RECORD = dict(id=JOB, key="key", state="done", active=False, exit=0)
+
+
+def stream(*rows):
+    return "".join("mt-row " + json.dumps(r) + "\n" for r in rows) + "mt-complete 2\n"
+
+
+@pytest.mark.parametrize("rows", [
+    [], [MANIFEST, FIRST], [MANIFEST, FIRST, FIRST], [FIRST, MANIFEST], [MANIFEST, ["partial"]],
+    [MANIFEST, SECOND, ["done", A, "unknown", "", 1]], [MANIFEST, SECOND, FIRST[:-1]],
+    [MANIFEST, SECOND, [*FIRST[:-1], -1]], [MANIFEST, MANIFEST, SECOND, FIRST],
+])
+def test_green_with_incomplete_or_damaged_journal_is_red(rows):
+    with pytest.raises(ValueError):
+        host.reconcile([FILE], [], stream(*rows), True)
+
+
+def test_out_of_order_finishes_and_truncated_log():
+    log = stream(MANIFEST, SECOND, FIRST)
+    rows, missing = host.reconcile([FILE], [], log, True)
+    assert not missing and parts.summary(parts.read_rows(rows)[1]) == {FILE: 3}
+    for corrupt in (log.replace("mt-complete", "?"), log + "mt-row [", log.replace(FILE, "tests/test_else.py")):
+        with pytest.raises(ValueError):
+            host.reconcile([FILE], [], corrupt, True)
+
+
+@pytest.mark.parametrize("change", [dict(id="wrong"), dict(key="wrong"), dict(active=True), dict(exit=1),
+                                    dict(state="failed"), dict(state="queued"), dict(state="unknown"),
+                                    dict(state="starting"), dict(state="running"), dict(exit=None)])
+def test_wrong_scheduler_evidence(change):
+    with pytest.raises(ValueError):
+        host.terminal({**RECORD, **change}, JOB, "key")
+
+
+def test_whole_file_greedy_balance():
+    files = [f"tests/test_{i}.py" for i in range(7)]
+    assert parts.split(files[::-1], dict(zip(files, [100, 70, 65, 60, 4, 2, 1]))) == [
+        [files[0]], [files[1]], [files[2], files[6]], [files[3], files[4], files[5]]]
+
+
+@pytest.mark.parametrize("fault", ["submit", "wait", "status", "logs", "lost", "cancelled", "timeout", "missing"])
+def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, int(fault == "submit"), JOB + "\n")
+
+    def checked(_, what, *args):
+        if what == fault:
+            raise subprocess.CalledProcessError(1, what)
+        interrupted = fault in ("lost", "cancelled", "timeout")
+        if what == "status":
+            data = dict(RECORD, key=keys[-1])
+            if interrupted and len(keys) == 1:
+                data.update(state="failed" if fault == "timeout" else fault, exit=None, reason=fault)
+            return json.dumps(data)
+        if len(keys) == 2:
+            return stream(["selected", [B]], SECOND)
+        return stream(MANIFEST, FIRST) if interrupted or fault == "missing" else stream(MANIFEST, FIRST, SECOND)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, int(fault == "wait")))
+    args = (0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1), "runner", io.StringIO(), False)
+    if fault in ("lost", "cancelled", "timeout"):
+        _, rows, _ = host.run_part(*args)
+        assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}
+        assert "mt-row " not in args[-2].getvalue()
+        assert "mt-complete 2" in args[-2].getvalue()
+    else:
+        with pytest.raises((ValueError, subprocess.CalledProcessError)):
+            host.run_part(*args)
+        assert len(keys) == 1
+
+
+def test_key_inputs(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    keys = []
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 1, "")
+    monkeypatch.setattr(host, "submit", submit)
+    original = ["a"*40, "b"*40, "a"*40, "task", 1]
+    for n in range(8):
+        identity = original.copy()
+        if n < 5:
+            identity[n] = 2 if n == 4 else str(identity[n])[:-1] + "c"
+        with pytest.raises(ValueError):
+            host.run_part(int(n == 5), [FILE] if n != 6 else ["tests/test_x.py"], identity, "", io.StringIO(), False)
+    assert len(set(keys)) == 8
+    payload = [[FILE], "", "a"*64]
+    checkpoint = [[FILE], "f"*64, "a"*64]
+    key = host.part_key(original, 0, payload, 0, False)
+    assert key == host.part_key(original, 0, payload, 0, False)
+    assert key != host.part_key(original, 0, checkpoint, 0, False)
+    assert key != host.part_key(original, 0, [[FILE], "", "b"*64], 0, False)
+    assert key != host.part_key(original, 0, payload, 1, False)
+    assert key != host.part_key(original, 0, payload, 0, True)
+
+
+@pytest.mark.parametrize("collect_error", [False, True])
+def test_real_killed_part_or_collection_error(tmp_path, monkeypatch, collect_error):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("MERGETESTS_WORKERS", "0")
+    monkeypatch.setenv("MML_TMPDIR", str(tmp_path / "scratch"))
+    monkeypatch.delenv("MERGETESTS_PYTEST", raising=False)
+    for name in (".venv", "tools"):
+        Path(name).symlink_to(ROOT / name)
+    Path("tests").mkdir()
+    Path(FILE).write_text("raise RuntimeError('cannot collect')" if collect_error else """
+from pathlib import Path
+import os, signal
+def test_a():
+    with open('marks','a') as f:
+        f.write('a')
+def test_b():
+    if not Path('retry').exists():
+        os.kill(os.getpid(), signal.SIGKILL)
+    with open('marks','a') as f:
+        f.write('b')
+""")
+    mt = parts.mt
+    monkeypatch.setattr(mt, "git", lambda *args: FILE)
+    for name in ("PART", "JOURNAL", "PRIOR"):
+        monkeypatch.setattr(mt, name, getattr(mt, name))
+    journal = tmp_path / "journal"
+    with pytest.raises(ValueError, match="not run"):
+        parts.worker("base", [FILE], [], journal)
+    if collect_error:
+        return
+    prior = [json.loads(line) for line in journal.read_text().splitlines()]
+    assert set(parts.read_rows(prior, False)[1]) == {A}
+    Path("retry").touch()
+    assert parts.worker("base", [FILE], prior, journal) == 0
+    assert Path("marks").read_text() == "ab"
+
+
+def test_random_completion_orders_against_uninterrupted_result():
+    """At every cut, the resumed verdict must equal the complete run for this seed."""
+    import random
+    rng = random.Random(711034)
+    ids = [f"{FILE}::test_case[case {i}]@same" for i in range(30)]
+    expected = {n: ["done", n, rng.choice(["passed", "skipped", "failed"]), "", rng.random()] for n in ids}
+    for cut in range(len(ids) + 1):
+        order = rng.sample(ids, len(ids))
+        first = [["selected", ids], *(expected[n] for n in order[:cut])]
+        prior, missing = host.reconcile([FILE], [], stream(*first), False)
+        assert missing == sorted(order[cut:]), cut
+        rest = [["selected", missing], *(expected[n] for n in order[cut:])]
+        log = stream(*rest).replace("mt-complete 2", "mt-complete 30")
+        rows, left = host.reconcile([FILE], prior, log, True)
+        assert not left and parts.read_rows(rows)[1] == expected, cut
+        if missing:
+            with pytest.raises(ValueError, match="not run"):
+                host.reconcile([FILE], prior, log.replace(stream(rest[-1]).splitlines()[0], ""), True)
+
+
+@pytest.mark.parametrize("name", ["build/us/MML.cue", "build/us/MML.bin", "build/pc/pc_game",
+                                  "expected/us/a.o", "asm/us/a.s", "assets/us/a"])
+def test_missing_merge_product(tmp_path, monkeypatch, name):
+    monkeypatch.chdir(tmp_path)
+    for root in parts.ROOTS:
+        Path(root).mkdir()
+    product = Path(name)
+    product.parent.mkdir(parents=True, exist_ok=True)
+    product.touch()
+    before = parts.products()
+    parts.verify_products(before)
+    product.unlink()
+    with pytest.raises(ValueError, match="missing 1 merge products: " + name):
+        parts.verify_products(before)
+
+
+def test_real_redux_argv_and_file(tmp_path, monkeypatch):
+    """Run the old submit across exec with pytest's actual ids, then the file transport."""
+    import base64
+    import errno
+    import os
+    import zlib
+    import mjs_job
+    file = "tests/test_redux_ramhash.py"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MT_", "PYTEST_", "MERGETESTS_"))}
+    output = subprocess.check_output([sys.executable, "-m", "pytest", "--collect-only", "-q",
+                                      "-p", "no:cacheprovider", file], cwd=ROOT, env=env, text=True)
+    ids = [line for line in output.splitlines() if line.startswith(file + "::")]
+    assert len(ids) > 1 and max(map(len, ids)) > 1_000_000
+    prior = [["selected", ids], *(["done", n, "passed", "", 1.] for n in ids[:-1])]
+    payload = json.dumps(dict(files=[file], prior=prior), separators=(",", ":"))
+    spec = base64.b64encode(zlib.compress(payload.encode())).decode()
+    cmd = [sys.executable, "-c", "pass", "--key", "old"]
+    with pytest.raises(OSError) as exc:
+        mjs_job.submit(cmd + [spec[i:i+64000] for i in range(0, len(spec), 64000)], "old")
+    assert exc.value.errno == errno.E2BIG
+    runner = tmp_path / "runner.py"
+    runner.write_text("import sys\nfrom pathlib import Path\n"
+                      "p=Path(sys.argv[sys.argv.index('--merge-checkpoint')+1])\n"
+                      "assert p.stat().st_size > 2000000\nprint('" + JOB + "')\n")
+    monkeypatch.setattr(sys, "argv", ["audit", "--submit"])
+    assert host.run_part(0, [file], ("a"*40, "b"*40, "c"*40, "task", 1),
+                         str(runner), io.StringIO(), True, prior=prior, folder=tmp_path) == JOB
+    path, = tmp_path.glob("merge-*.json")
+    digest = path.stem[6:]
+    assert parts.checkpoint(path, digest)["prior"] == prior
+    path.write_text("[]")
+    with pytest.raises(ValueError, match="digest"):
+        parts.checkpoint(path, digest)
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        parts.checkpoint(path, digest)
+
+
+def test_only_failed_key_replaced(monkeypatch):
+    keys = ["mml-mergetests-" + str(i)*64 + "-0" for i in range(3)]
+    passed, failed, running = keys
+    monkeypatch.setenv("MML_ORCH_PART_RERUN", failed)
+    new = host.replacement(failed)
+    assert new != failed
+    assert list(map(host.replacement, keys)) == [passed, new, running]
+    monkeypatch.setenv("MML_ORCH_PART_RERUN", failed + "," + new)
+    assert host.replacement(failed) not in (failed, new)
+    assert host.replacement(passed) == passed and host.replacement(running) == running
+
+
+def test_extra_files_and_missing_list(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for root in ("asm", "expected", "build"):
+        Path(root).mkdir()
+    Path("build/us").mkdir()
+    Path("build/us/MML.cue").touch()
+    expected = ["build/us/MML.cue"]
+    for path in ("build/pc_check_cache.json", "expected/.splat-stamp", "build/.ninja_log",
+                 "build/pytest-times.tsv", "build/configure.log"):
+        Path(path).touch()
+    assert parts.products() == expected
+    Path("build/unrelated.o").touch()
+    parts.verify_products(expected)
+    missing = [f"build/{i:02}.o" for i in range(23)]
+    with pytest.raises(ValueError) as exc:
+        parts.verify_products(missing + expected)
+    assert str(exc.value) == "missing 23 merge products: " + ", ".join(missing[:20])
+    Path("build/us/MML.cue").unlink()
+    with pytest.raises(ValueError, match="missing 1 merge products: build/us/MML.cue"):
+        parts.verify_products(expected)
+
+
+@pytest.mark.parametrize("bad", [None, [], ["build/a", "build/a"], ["asm/b", "asm/a"],
+                                 ["../build/a"], ["build/../a"], [1], "asm/x"])
+def test_invalid_inventory(bad):
+    with pytest.raises(ValueError, match="invalid merge products"):
+        parts.verify_products(bad)
+
+
+@pytest.mark.parametrize("failed", range(7))
+def test_shared_build_order_and_failure(failed):
+    steps = ["configure .venv/bin/python configure.py --version us --force-splat",
+             "ninja ninja -j8", "ninja expected ninja -j8 expected",
+             "make check make check", "make pc-check make pc-check", "make pc make pc"]
+    result = subprocess.run(["bash", "-ec", """
+        force=1 MJS_CPUS=8 n=0 fail=$1
+        step() { echo "$*"; n=$((n+1)); [[ $n != "$fail" ]]; }
+        source tools/orch/merge_build.sh
+    """, "build", str(failed)], cwd=ROOT, text=True, capture_output=True)
+    assert result.stdout.splitlines() == steps[:failed or None]
+    assert result.returncode == int(bool(failed))
+
+
+def test_manifest_transport_and_key(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GAME_WORK", str(tmp_path))
+    for root in ("asm", "expected", "build"):
+        Path(root).mkdir()
+    cue = Path("build/MML.cue")
+    cue.touch()
+    cmd = [sys.executable, str(ROOT / "tools/orch/merge_parts.py"), "--products"]
+    digest = subprocess.check_output(cmd, text=True).strip()
+    file = tmp_path / "merge-products.json"
+    assert parts.checkpoint(file, digest) == [str(cue)]
+    file.write_text("[]")
+    with pytest.raises(ValueError, match="digest"):
+        parts.checkpoint(file, digest)
+    file.unlink()
+    with pytest.raises(FileNotFoundError):
+        parts.checkpoint(file, digest)
+    Path("asm").rmdir()
+    assert subprocess.run(cmd, capture_output=True).returncode != 0
+    keys = []
+    def refuse(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 1, "")
+    monkeypatch.setattr(host, "submit", refuse)
+    for path, force in [(str(cue), "0"), (str(cue), "1"), ("build/other", "0")]:
+        with pytest.raises(ValueError, match="part submission"):
+            host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1),
+                          "runner", io.StringIO(), False, products=[path], force=force)
+    assert len(set(keys)) == 3
