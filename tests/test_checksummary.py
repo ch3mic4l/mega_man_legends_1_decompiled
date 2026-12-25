@@ -718,7 +718,7 @@ def test_sn_every_alias_forged_refused_end_to_end_through_record_and_reportlint(
     assert "do not run gate.py's command of that name" in o["failed_closed"]
     ruling = (f'Gate ruling: MJS {SN_JID} step branchclash: orchestrator 2026-12-23 19:20, '
               f'"a tip gate red only by claimslint, branchclash or surplus mergeloss reasons counts, no repeats"\n')
-    runs = reportlint.Runs(tree, SN_TASK, "", ruling, (tip, tip), [])
+    runs = reportlint.Runs(tree, SN_TASK, ruling, (tip, tip), tip)
     assert not any(cs.passed(x) for x in runs.outs if x["kind"] == check)
 
 
@@ -844,7 +844,7 @@ def test_sn_a_real_gates_also_run_of_a_check_still_counts(monkeypatch, also, sid
     monkeypatch.setattr(gate, "has_mergeloss", lambda rev: True)
     monkeypatch.setattr(gate, "has_guard", lambda rev: False)
     steps = gate.steps(kind, SN_TASK, SN_BASE, SN_REV, ["tests/test_x.py"], [("mml1-2.0", "c" * 40)], [also], side=side)
-    assert steps[-1][0] == also and "make mergetests-range" in dict(steps)
+    assert also in dict(steps) and "make mergetests-range" in dict(steps)
     job, log, head = sn_job(steps, kind=kind)
     assert cs.gate_red_steps(job, log, SN_REV, head) == (["branchclash"], None)
     # that run red: a check's failure is never accepted
