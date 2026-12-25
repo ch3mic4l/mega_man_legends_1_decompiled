@@ -464,7 +464,7 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
     const PcOptionsWindow *list = &layout->list, *help = &layout->help;
     int rows = pc_bindings_rows(), shown = list->h / LINE - 1, waiting = page.state == PC_BINDINGS_LET_GO || page.state == PC_BINDINGS_LISTENING;
     float x[PC_BIND_COLUMNS + 1], y = (float)layout->heading.y + (float)(layout->heading.h - LINE) / 2.0f, bottom, last;
-    int brief[PC_BIND_COLUMNS], lines = 0, high[ROWS_MOST] = {0};
+    int brief[PC_BIND_COLUMNS], lines = 0, high[ROWS_MOST] = {0}, last_top;
     PcOverlayColor hand = waiting || asking() ? dark : bright;
     PcBindingCell under = {0};
     char text[PC_OVERLAY_MAX_TEXT];
@@ -473,7 +473,6 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
     if (shown > PC_BINDINGS_PAGE_SHOWN) shown = PC_BINDINGS_PAGE_SHOWN;
     if (shown > rows) shown = rows;
     if (shown < 1) shown = 1;
-    if (page.top > rows - shown) page.top = rows - shown;
     if (rows > ROWS_MOST) rows = ROWS_MOST;
     columns(o, icons, list, x, brief);
     pc_options_draw_window(o, &layout->heading);
@@ -499,6 +498,9 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
             if (n > high[row]) high[row] = n;
         }
     }
+    for (last_top = rows; last_top > 0 && lines + high[last_top - 1] <= shown; last_top--) lines += high[last_top - 1];
+    if (page.top > last_top) page.top = last_top; /* the last rows fill the list, by their lines: the cursor on Reset all leaves the last row in sight */
+    lines = 0;
     for (int row = page.top; page.line < rows && row <= page.line; row++) lines += high[row];
     while (lines > shown && page.top < page.line) lines -= high[page.top++];
     lines = 0;

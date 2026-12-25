@@ -583,7 +583,7 @@ static void key_tight(PcBindNames *n, int key) {
         {"Space","Spc"}, {"Unbound","None"}, {"L Shift","LShft"}, {"R Shift","RShft"},
         {"Execute","Exec"}, {"AltErase","AltEr"}, {"Separator","Sep"}, {"Clr/Again","ClrAg"},
         {"1000 sep","1kSp"}, {"Dec sep","DSep"}, {"Curr unit","Curr"}, {"Curr sub","C sub"},
-        {"AS400 =","AS4="}, {"KP 000","K000"}, {"KP Enter","KPEnt"}, {"KP Bksp","KPBk"},
+        {"AS400 =","AS4="}, {"KP 00","K00"}, {"KP 000","K000"}, {"KP Enter","KPEnt"}, {"KP Bksp","KPBk"},
         {"KP Tab","KTab"}, {"KP Space","KPSp"}, {"KP XOR","KXor"}, {"KP +/-","KP+-"},
         {"KP Clear","KPClr"}, {"KP Oct","KOct"}, {"KP Dec","KDec"}, {"KP Hex","KHex"},
         {"ModeSwitch","Mode"}, {"AV Pause","AV II"}, {"Fast fwd","Fast"}, {"Next trk","Next"},
