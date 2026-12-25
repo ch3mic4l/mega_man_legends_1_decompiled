@@ -6,6 +6,7 @@
 #include "renderer_opt.h"
 #include "smooth_edges.h"
 #include "../gpu/gpu_select.h"
+#include "options/option_table.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -13,6 +14,8 @@
 #include <string.h>
 
 #define MAX_PLAN 32
+#define PICTURE_W 320
+#define PICTURE_H 240
 
 typedef struct {
     u32 vblank;
@@ -20,7 +23,9 @@ typedef struct {
 } Change;
 NATIVE_ONLY(Change);
 
-static int chosen = 1;
+static int chosen;              /* --scale, or 0 */
+static int window_scale = 1;    /* what `display` stands for */
+static int wanted = 1;          /* the scale the renderer was last asked for */
 static int asked;               /* pc_render_scale_set: the scale waiting for the frame edge; 0: none */
 static Change plan[MAX_PLAN];
 static int nplan;
@@ -28,13 +33,80 @@ static int dump_shown;
 static int unpaced;             /* --unpaced */
 static int trace_passes;
 static int told_small;
+static int small;               /* the picture last shown came from memory, at the original size */
+static u32 larger = 1;          /* how many times larger "Smooth edges" last asked the renderer to draw */
 static int told_scale = 1;      /* the scale the last line named as the one in force */
 
+static const char *value_name(void) {
+    return pc_option_row(PC_OPT_RESOLUTION)->values[pc_option(PC_OPT_RESOLUTION)].name;
+}
+
+static int follows_window(void) {
+    return chosen == 0 && strcmp(value_name(), "display") == 0;
+}
+
 int pc_render_scale_option(void) {
-    /* The command line's scale. The option table's row `graphics.resolution` is not live yet (option_table.c, PC_OPTION_LATER: always
-     * `original`, scale 1) and its other value, `display`, has no scale of its own so far. When it is live its scale is the answer
-     * here if the command line gave none; tests/test_sink_wiring.py fails on that day. */
-    return chosen;
+    const char *name = value_name();
+    int scale;
+
+    if (chosen != 0) return chosen;
+    if (follows_window()) return window_scale;
+    scale = atoi(name);     /* "4x"; "original" has no number */
+    return scale >= 1 && scale <= PC_RENDER_SCALE_MAX ? scale : 1;
+}
+
+static void row_changed(int before, int now) {
+    (void)before;
+    (void)now;
+    pc_render_scale_set(pc_render_scale_option());
+}
+
+/* The row's line: what is in force where that is not simply the value shown. */
+static const char *row_help(void) {
+    static char text[96];
+    int now = pc_render_scale_now();
+
+    if (chosen != 0) {
+        snprintf(text, sizeof(text), "This run was started with a fixed scale: %dx.", now);
+    } else if (small && now > 1) {
+        return "This window can only show the original size.";
+    } else if (asked == 0 && now < wanted) {
+        snprintf(text, sizeof(text), "Not enough graphics memory for %dx. Now %dx.", wanted, now);
+    } else if (follows_window()) {
+        snprintf(text, sizeof(text), "Follows the window. Now %dx.", asked != 0 ? asked : now);
+    } else {
+        return NULL;
+    }
+    return text;
+}
+
+/* The line of the two rows that change the larger picture only: a window that does not get that picture shows nothing of them. */
+static const char *larger_help(void) {
+    return small && (u32)pc_render_scale_now() * gpu_select_shrink() > 1 ? "This window can only show the original size." : NULL;
+}
+
+static const char *smooth_help(void) {
+    if (pc_smooth_edges_option() && gpu_select_shrink() < larger) {
+        return "Not enough graphics memory for this at the present resolution.";
+    }
+    return larger_help();
+}
+
+void pc_render_scale_install(void) {
+    pc_option_on_change(PC_OPT_RESOLUTION, row_changed);
+    pc_option_set_help(PC_OPT_RESOLUTION, row_help);
+    pc_option_set_help(PC_OPT_SMOOTH_EDGES, smooth_help);
+    pc_option_set_help(PC_OPT_STEADY_MODELS, larger_help);
+}
+
+void pc_render_scale_window(u32 w, u32 h) {
+    int across = (int)((w + PICTURE_W - 1) / PICTURE_W), down = (int)((h + PICTURE_H - 1) / PICTURE_H), scale = across > down ? across : down;
+
+    if (w == 0 || h == 0) return;
+    if (scale > PC_RENDER_SCALE_MAX) scale = PC_RENDER_SCALE_MAX;
+    if (scale == window_scale) return;
+    window_scale = scale;
+    if (follows_window()) pc_render_scale_set(scale);
 }
 
 int pc_render_scale_now(void) {
@@ -117,7 +189,7 @@ void pc_render_scale_args(int *argc, char **argv) {
 /* asks the renderer for `scale`, with or without "Smooth edges", and says what came of it */
 static void apply(int scale, const char *when) {
     char why[256];
-    int now, was = pc_render_scale_now();
+    int now, was = pc_render_scale_now(), before = wanted;
 
     if (gpu_select_mode() == GPU_SELECT_SHADOW) {
         if (scale > 1) {
@@ -125,14 +197,18 @@ static void apply(int scale, const char *when) {
         }
         return;
     }
-    if (gpu_select_set_picture((u32)scale, pc_smooth_edges_factor(scale), why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
+    wanted = scale;
+    larger = pc_smooth_edges_factor(scale);
+    if (gpu_select_set_picture((u32)scale, larger, why, sizeof(why)) != 0 || gpu_select_mode() != GPU_SELECT_VULKAN) {
         return;     /* a failed renderer has said so itself (gpu_select.h); the original renderer has no scale */
     }
     now = pc_render_scale_now();
     told_small = 0;
     told_scale = now;
     if (now != scale) {
-        fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", scale, now, when);
+        if (now != was || scale != before || when[0] == '\0') {     /* told once, not again for a change of "Smooth edges" */
+            fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d%s\n", scale, now, when);
+        }
     } else if (now != was || (scale > 1 && when[0] == '\0')) {
         fprintf(stderr, "pc_game: scale %d%s\n", scale, when);
     }
@@ -140,6 +216,7 @@ static void apply(int scale, const char *when) {
 }
 
 void pc_render_scale_start(void) {
+    asked = 0;
     apply(pc_render_scale_option(), "");
 }
 
@@ -153,10 +230,11 @@ void pc_render_scale_frame(u32 vblank) {
             scale = plan[i].scale;
         }
     }
-    if (scale == 0 && smooth) {     /* the other half of the same picture: made again at the scale in force */
-        scale = pc_render_scale_now();
+    if (scale == 0 && smooth) {     /* the other half of the same picture: made again at the scale asked for, which the row still shows */
+        scale = wanted;
     }
-    if (scale != 0 && (scale != pc_render_scale_now() || smooth) && gpu_select_mode() != GPU_SELECT_SOFT) {
+    /* `wanted` too: after one that did not fit, the player may choose the very scale that is in force instead of it */
+    if (scale != 0 && (scale != pc_render_scale_now() || scale != wanted || smooth) && gpu_select_mode() != GPU_SELECT_SOFT) {
         snprintf(when, sizeof(when), " from vblank %u", (unsigned)vblank);
         apply(scale, when);
     }
@@ -170,6 +248,7 @@ void pc_render_scale_shown(u32 direct) {
         fprintf(stderr, "pc_game: scale %d does not fit this graphics device; using scale %d\n", told_scale, now);
         told_scale = now;
     }
+    small = direct == 0;
     if (gpu_select_mode() == GPU_SELECT_VULKAN) {       /* the same for the larger picture of "Smooth edges" */
         pc_smooth_edges_tell(now, gpu_select_shrink(), "");
     }

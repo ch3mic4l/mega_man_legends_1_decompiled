@@ -169,7 +169,7 @@ static void watch(const PcOverlay *o) {
     }
 }
 
-int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+/* the player (pc_options_live.c) has a wrap of the same function: with LIVE_OWN_PRESENT it is live_present, called here */
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     PcDisplayArea a;
@@ -180,7 +180,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     fprintf(log_file(), "V %u %u %u %u %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %llx\n", pc_clock_vblanks(), pc_hooks_frames_completed(), a.y,
             a.w, a.h, a.depth24, black, seen.bars, seen.cx, seen.cy, seen.spread, Game_work[0], pl->kind, pl->f09, PLW_U8(0xAC), options_up(),
             pc_skip_state().show != PC_SKIP_HIDDEN, owner, focus, pc_option(PC_OPT_SCHEME), window_up(), D_800C4C48[0], armed(), hash_words(rgb, w * h * 3));
-    return __real_pc_video_present(v, rgb, w, h, err, n);
+    return live_present(v, rgb, w, h, err, n);
 }
 
 void __real_pc_crosshair_capture(void);

@@ -7,8 +7,9 @@
  * `graphics.resolution`): the 3D scene drawn 1 to 8 times as large in each direction and shown at that size. Scale 1, and
  * any scale with the original renderer, is the game exactly as it was.
  *
- * Until the "Resolution" row is live the choice comes from developer command-line switches:
- *     --scale N             with `--renderer vulkan`: the scale from the start (and, as ever, the window's first size)
+ * The player chooses it in the row "Resolution"; a change shows at the next frame. `display` is the smallest whole scale at least as large as
+ * the picture in the window, at most 8, and follows the window. Command-line switches:
+ *     --scale N             with the Vulkan renderer: the scale of this run, whatever the row says (and, as ever, the window's first size)
  *     --scale-at VBLANK:N   another scale from that vblank on (up to 32 of them; what the option's apply function does)
  *     --dump-shown          with --window: each `--dump-frame V FILE` writes the window as shown at vblank V (the picture
  *                           the player sees, overlay included, at the window's size) as a binary PPM instead of the PNG
@@ -19,12 +20,19 @@
  *     --trace-passes        one line on stdout at the top of every pass of the frame loop, `pc_game: pass P ram=HASH scale=N`:
  *                           a hash of the whole of the game's RAM, for runs that must not differ in what the game computes
  *                           (tools/pc/scale_play.py; any renderer)
- * Everything else reads the choice through pc_render_scale_option(), the one function to change then. */
+ * Everything else reads the choice through pc_render_scale_option(). */
 
 #define PC_RENDER_SCALE_MAX 8
 
-/* The option's stored value, 1..8: the one place the option state is read. */
+/* The scale asked for, 1..8: the command line's, else the option's. The one place the option state is read. */
 int pc_render_scale_option(void);
+
+/* Before the options come into force: joins the row to the scale and to its line of help. */
+void pc_render_scale_install(void);
+
+/* Before pc_render_scale_frame: the size the picture has in the window now (pc_video_picture_size), for `display`. 0 x 0 (minimised)
+ * changes nothing. */
+void pc_render_scale_window(u32 w, u32 h);
 
 /* The option's apply function: the scale to use from the next frame edge on (pc_render_scale_frame). Out of range: ignored. */
 void pc_render_scale_set(int scale);

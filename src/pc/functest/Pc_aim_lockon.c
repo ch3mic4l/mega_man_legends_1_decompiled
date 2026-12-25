@@ -19,10 +19,14 @@
  * The scene: Mega Man at the origin, heading 0x100; a target 1000 units along +z, level with him, so its bearing is 0x800 and its
  * elevation 0. Pass 1, no lock-on button, look (0, +0x30): the manual path, the 2.0 pitch 0x30 goes to +0x108. Pass 2, the lock-on button
  * held, look (+5, 0): hook 1 turns him to 0x105, then the game's lock-on turn (more than 0x80 away: a step of 0x80) to 0x185, and the
- * game's pitch step from 0x30 towards 0 by its speed -4 to 0x2C, which the 2.0 pitch follows. The crosshair must say (0x185, 0x2C), and the
- * shot spawned now must be launched with exactly that. A crosshair that kept the heading of hook 1 says 0x105 (the code before the fix).
+ * game's pitch step from 0x30 towards 0 by its speed -4 to 0x2C, the shot's pitch while locked; the player's own stays 0x30. The crosshair must
+ * say (0x185, 0x2C), and the shot spawned now must be launched with exactly that. A crosshair that kept the heading of hook 1 says 0x105 (the code before the fix).
  * Pass 3, still locked, no look: 0x205, and the pitch speed has grown to -8: 0x24; again the crosshair's and the next shot's. Pass 4, the
- * button let go, look (-0x10, +2): the manual path, 0x1F5 and 0x26. */
+ * button let go, look (-0x10, +2): the manual path, the heading where the lock left it and the player's own pitch again, 0x1F5 and 0x32.
+ *
+ * Then the twins (m7-lockaim20a): random looks, holds, targets (also none, gone in the middle, right above and below, at his own place) and
+ * steps outside the stance, once with the lock-on button and once without. Definition: the button changes the player's own pitch on no pass, and
+ * wherever the game followed no target in a pass, both runs' shots are launched with the same pitch, his own, kept here by adding up the looks. */
 #include "functest.h"
 #include "wraps.h"
 
@@ -201,6 +205,17 @@ static void pass(s32 look_x, s32 look_y, s32 held) {
     Actor_action_aim_target(rec);
 }
 
+/* The same pass when he does not stand in the aim stance: his other steps never reach PC_HOOK(aim_pitch). */
+static void step_outside(s32 look_x, s32 look_y, s32 held) {
+    int i;
+
+    pc_aim_pass();
+    look_x_now = look_x;
+    look_y_now = look_y;
+    for (i = 0; i < 4; i++) w16(P_OFF, 0x11C + 2 * (u32)i, held);
+    pc_hook_player_input(ps1ram + P_OFF);
+}
+
 /* A shot fired now: the game's spawn, then the game's first step of the shot. Returns 1 when it was launched with the crosshair's rotation,
  * and the yaw the spawn copied is the heading. */
 static int shot_is_crosshair(s32 yaw, s32 pitch) {
@@ -221,6 +236,89 @@ static int shot_is_crosshair(s32 yaw, s32 pitch) {
             (unsigned)cross.yaw, (unsigned)cross.pitch, (unsigned)launch_yaw, (unsigned)launch_pitch, n_launch - before,
             (unsigned)r16(P_OFF, 0x56), (unsigned)yaw, (unsigned)pitch);
     return 0;
+}
+
+/* One run of the twins: the pitch its shots were launched with, and whether the game followed a target, on each pass. */
+#define TWIN_PASSES 600
+typedef struct {
+    s32 look[TWIN_PASSES], own[TWIN_PASSES], shot[TWIN_PASSES];
+    u8 followed[TWIN_PASSES];
+} TwinRun;
+static TwinRun twin_run[2];
+static u32 dice;
+
+static s32 roll(s32 n) {
+    dice = dice * 1664525u + 1013904223u;
+    return (s32)((dice >> 8) % (u32)n);
+}
+
+static void twin_play(TwinRun *run, u32 seed, int with_lock) {
+    static const s16 places[][3] = {{0, 0, 1000}, {0, 300, 200}, {0, -400, 500}, {0, 0, 0}, {0, 200, 0}, {0, -200, 0}, {-300, 40, -900}};
+    int hold = 0, stance = 0, target = 1, i;
+
+    dice = seed;
+    pc_aim_set(1);
+    ps1ram[P_OFF + 0xA] = 0;
+    for (i = 0; i < TWIN_PASSES; i++) {
+        s32 look = roll(3) ? 0 : roll(61) - 30, turn = roll(5) ? 0 : roll(200) - 100;
+        int turns = n_turns, launches = n_launch;
+
+        if (roll(20) == 0) hold = !hold;
+        if (roll(30) == 0) {
+            stance = !stance;
+            ps1ram[P_OFF + 0xA] = 0;    /* the stance's entry */
+        }
+        if (roll(25) == 0) {
+            const s16 *at = places[roll(7)];
+            int k;
+
+            for (k = 0; k < 3; k++) w16(TGT_OFF, 0x14 + 2 * (u32)k, at[k]);
+            target = roll(4) != 0;
+            w32(W_TGT, target ? PS1_KSEG0_BASE + TGT_OFF : 0);
+        }
+        if (stance) {
+            pass(turn, look, hold && with_lock ? LOCK : 0);
+        } else {
+            step_outside(turn, look, hold && with_lock ? LOCK : 0);
+        }
+        run->look[i] = look;
+        run->followed[i] = n_turns != turns;
+        run->own[i] = pc_aim_pitch();
+        memset(ps1ram + FX_OFF, 0, FX_SIZE);
+        w16(P_OFF, 0x4FA, 0x7FFF);
+        Player_start_hit_effect(NULL, 0, ps1ram + P_OFF, -1, 0);
+        Projectile_init_homing(ps1ram + FX_OFF);
+        run->shot[i] = n_launch == launches + 1 ? launch_pitch : 0x7777;
+    }
+}
+
+static void twins(void) {
+    u32 seed;
+
+    for (seed = 1; seed <= 24; seed++) {
+        s32 own = 0;
+        int i, followed = 0, bad = -1;
+
+        twin_play(&twin_run[0], seed, 0);
+        twin_play(&twin_run[1], seed, 1);
+        for (i = 0; i < TWIN_PASSES && bad < 0; i++) {
+            own += twin_run[0].look[i];
+            if (own > 0x200) own = 0x200;
+            if (own < -0x200) own = -0x200;
+            followed += twin_run[1].followed[i];
+            if (twin_run[0].followed[i] || twin_run[0].own[i] != own || twin_run[1].own[i] != own || twin_run[0].shot[i] != own ||
+                (!twin_run[1].followed[i] && twin_run[1].shot[i] != own)) {
+                bad = i;
+            }
+        }
+        if (bad >= 0) {
+            fprintf(stderr, "  twins: seed %u, first at pass %d: own %d, without the lock %d shot %d, with it %d shot %d (followed %d)\n", (unsigned)seed, bad,
+                    (int)own, (int)twin_run[0].own[bad], (int)twin_run[0].shot[bad], (int)twin_run[1].own[bad], (int)twin_run[1].shot[bad],
+                    twin_run[1].followed[bad]);
+        }
+        FT_CHECK(bad < 0);
+        FT_CHECK(followed >= 30);    /* the run with the button did lock on */
+    }
 }
 
 void functest_Pc_aim_lockon(void) {
@@ -261,7 +359,7 @@ void functest_Pc_aim_lockon(void) {
     pass(5, 0, LOCK | TURN_LEFT);
     FT_CHECK(n_manual == 2 && n_turns == 1 && n_camera == 2 && camera_pitch == 0x2C);
     FT_CHECK(r16(P_OFF, 0x10A) == 0x800 && r16(P_OFF, 0xB4) == 0x80);
-    FT_CHECK(r16(P_OFF, 0x56) == 0x185 && r16(P_OFF, 0x108) == 0x2C && pc_aim_pitch() == 0x2C);
+    FT_CHECK(r16(P_OFF, 0x56) == 0x185 && r16(P_OFF, 0x108) == 0x2C && pc_aim_pitch() == 0x30);
     FT_CHECK(r16(P_OFF, 0x11C) == LOCK);    /* hook 1 took the turn button out */
     pc_aim_crosshair(&cross);
     FT_CHECK(cross.shown == 1);
@@ -270,15 +368,17 @@ void functest_Pc_aim_lockon(void) {
 
     /* pass 3: still locked on, no look: the next step of both */
     pass(0, 0, LOCK);
-    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x205 && pc_aim_pitch() == 0x24);
+    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x205 && r16(P_OFF, 0x108) == 0x24 && pc_aim_pitch() == 0x30);
     FT_CHECK(shot_is_crosshair(0x205, 0x24));
 
-    /* let go: the manual path again; the aim carries on from where the lock left it, and a look turns him alone */
+    /* let go: the manual path again; the pitch is the player's own with this pass's look, the heading stays where the lock left it */
     pass(-0x10, 2, 0);
-    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x1F5 && r16(P_OFF, 0x108) == 0x26);
-    FT_CHECK(shot_is_crosshair(0x1F5, 0x26));
+    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x1F5 && r16(P_OFF, 0x108) == 0x32);
+    FT_CHECK(shot_is_crosshair(0x1F5, 0x32));
     FT_CHECK(n_other == 0 && n_launch == 3);
     FT_CHECK(n_sound == 3 && n_sound_other == 0);    /* each shot played its launch sound, and nothing else asked for one */
+
+    twins();
 
     pc_aim_set(0);
     pc_hooks_set_aim(NULL);

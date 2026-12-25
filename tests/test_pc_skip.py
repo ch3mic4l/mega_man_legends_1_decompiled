@@ -69,8 +69,8 @@ off 3: hidden 0.00 up=0 unseen=0 buttons=0000 allowed=0 pressed=0000 start: hidd
 """
 
 
-def build(out, change=None):
-    """The made-up game; `change` = (old, new) in skip.c first."""
+def build(out, change=None, real=False):
+    """The made-up game; `change` = (old, new) in skip.c first; `real`: with the game's own scene lists."""
     skip = ROOT / "src/pc/features/skip/skip.c"
     if change:
         text = skip.read_text()
@@ -79,7 +79,7 @@ def build(out, change=None):
         skip.write_text(text.replace(*change))
     p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-funsigned-char", "-fno-strict-aliasing", "-no-pie",
                         *(["-Wno-error"] if change else []), "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/features/skip", "tests/pc_skip.c", str(skip),
-                        "src/pc/features/skip/skip_waits.c", "-o", str(out)], cwd=ROOT, capture_output=True, text=True, timeout=300)
+                        "src/pc/features/skip/skip_waits.c", *(["-DREAL_SCENES", "src/pc/features/skip/skip_scenes.c"] if real else []), "-o", str(out)], cwd=ROOT, capture_output=True, text=True, timeout=300)
     assert p.returncode == 0, p.stdout + p.stderr
     return out
 
@@ -87,6 +87,15 @@ def build(out, change=None):
 @pytest.fixture(scope="module")
 def game(tmp_path_factory):
     return build(tmp_path_factory.mktemp("skip") / "skip")
+
+
+@pytest.mark.parametrize("change, shops", [(None, ["04/09", "10/1D"]), (("&& !in_shop()", ""), [])], ids=["the rule", "m7-skipcore20a"])
+def test_only_the_shops_and_the_title_have_no_prompt(tmp_path, change, shops):
+    """Start and OK in every scene of every stage, with the list the game has."""
+    p = run(build(tmp_path / "skip", change, real=True), "scenes")
+    never = {f"{stage:02X}/{mode}" for stage in range(0x1F) for mode in ("0A", "47", "FF")}      # demo, title, no scene
+    assert p.returncode == 0, p.stderr
+    assert sorted(p.stdout.split()) == sorted(never | set(shops))
 
 
 def run(program, *args):

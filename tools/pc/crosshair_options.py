@@ -55,7 +55,7 @@ def probe(folder, live=False):
     source = Path("tests/pc_options_live.c").read_text()
     for old, new in [
         ("bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {", "bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {" + WIDE),
-        ("static char *words[400];", watch + "static char *words[800];"),
+        ("static char *words[8000];", watch + "static char *words[8000];"),
         ("    if (word[0] == '=')", SET + "    if (word[0] == '=')"),
         ("    __real_pc_hook_frame();", '    __real_pc_hook_frame();\n    ' + tick),
     ]:
@@ -63,6 +63,23 @@ def probe(folder, live=False):
             raise ValueError(old)
         source = source.replace(old, new)
     return build_game(folder, source, [*WRAPS, "pc_crosshair_draw"])
+
+
+STYLE = ("controls.crosshair_color", "controls.crosshair_size", "controls.crosshair_opacity")
+
+
+def unstyled(tick):
+    """The tick without what the three sight rows hold. Since first-fix the player prints every row's stored value (`stored=`, in the table's
+    order: tests/test_option_table.py ROWS), and those three are what the styled run sets; every other place stays in the comparison. A tick
+    without the field, or with another count of rows than the table, is refused."""
+    from test_option_table import ROWS
+    found = re.search(r" stored=(\S*) ", tick + " ")
+    values = found[1].split(",") if found else []
+    if len(values) != len(ROWS) + 1 or values[-1] != "":
+        raise ValueError(f"the tick's stored values do not fit the table's {len(ROWS)} rows: {tick[:300]}")
+    for key in STYLE:
+        values[list(ROWS).index(key)] = "-"
+    return tick[:found.start(1)] + ",".join(values) + tick[found.end(1):]
 
 
 def twin(left, right):
@@ -95,7 +112,7 @@ def run(case):
     route = "kattelox" if day else "death"
     args = ["--scale", "1", "--jev-record", "--jev-log", f"build/{case}.log", "--press-file", f"config/pc_play_{route}.press",
             "--option", "controls.scheme=" + ("1.0" if day else "2.0")]
-    start = (".26660 menu~Return .30 Up Up .12 Z ?options .40 2 .20 Right .20 S ?menu .30 play~Return .30 *look:1,-150 .6 "
+    start = (".26660 menu~Return .30 Up Up Up .12 Z ?options .40 2 .20 Right .20 S ?menu .30 play~Return .30 *look:1,-150 .6 "
              if day else ".1347 *look:1,0 .6 ")
     settings = [(str(a), "white", 4, a) for a in (100, 60, 30)]
     if not day:
@@ -112,12 +129,12 @@ def run(case):
             script += f"%controls.crosshair_color={color} %controls.crosshair_size={size} %controls.crosshair_opacity={alpha} .2 ={name} !{name} "
         script += moves
         if not day:
-            script += "menu~Return .25 W W .12 Space ?options .40 2 .20 S S S S D .10 =color !options S D .10 =size S A .10 =alpha !opacity .5"
+            script += "menu~Return .25 W W W .12 Space ?options .40 2 .20 S S S S D .10 =color !options S D .10 =size S A .10 =alpha !opacity .5"
         out = shots if styled else folder / "default"
         result = play(game, folder / str(styled), script, *args, shots=out)
         if result.code:
             raise ValueError(result.text[-800:] + result.errors[-800:])
-        ticks = [line.split(" overlay=")[0] for line in result.text.splitlines() if line.startswith("tick ")]
+        ticks = [unstyled(line.split(" overlay=")[0]) for line in result.text.splitlines() if line.startswith("tick ")]
         names = [s[0] for s in settings] + ([] if day else ["color", "size", "alpha"]) + ["end"]
         if re.findall(r"^mark (\S+) ", result.text, re.M) != names or len(ticks) != int(result.marks["end"]["pass"]):
             raise ValueError((list(result.marks), len(ticks), result.marks.get("end")))
@@ -137,7 +154,8 @@ def run(case):
                     raise ValueError(picture)
         runs.append(ticks)
     twin(*runs)
-    for bad in (runs[0][1:], ["fault", *runs[0][1:]]):
+    # the last one: another row's stored value (the first place, the scheme) is still compared
+    for bad in (runs[0][1:], ["fault", *runs[0][1:]], [re.sub(r" stored=(\d+),", lambda m: f" stored={int(m[1]) ^ 1},", runs[0][0]), *runs[0][1:]]):
         try:
             twin(runs[0], bad)
         except ValueError as e:

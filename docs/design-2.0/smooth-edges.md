@@ -17,11 +17,12 @@ filters of the whole picture. With the option off, and with the original rendere
 | No memory for the larger picture | the picture at the chosen size without the option; one line on stderr |
 | Text, menus, HUD, message windows, backgrounds, films | not touched, to the pixel |
 
-The row is live whenever the Renderer row reads `High resolution` and greyed otherwise, so nothing here is to be changed when
-the Renderer row (`.built = PC_OPTION_LATER` so far) comes into the build. Two developer switches choose without it:
-`--smooth-edges`, and `--smooth-edges-at VBLANK:0|1` (up to 32 times), which does what the row's change handler does.
+The row is live while the High resolution renderer runs, whatever the Renderer row says for the next start, and greyed
+otherwise (m7-gfxrows20a). Two developer switches choose without it:
+`--smooth-edges`, and `--smooth-edges-at VBLANK:0|1` (up to 32 times).
 **One function reads the choice**, `pc_smooth_edges_option()` in `src/pc/features/smooth_edges.c`; the row needs no
-change there.
+change there. Each frame edge compares it with what the renderer was last asked for: the row also reads as off above 4x, and the
+option table tells no one of a change that comes from the scale.
 
 ## How it works
 

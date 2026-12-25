@@ -25,13 +25,15 @@ static struct {
     int page, cursor;
     int repeat; /* passes the direction has been held */
     void (*changed)(PcOptionId id);
+    const PcOptionsSubPage *sub[PC_OPT_COUNT];
+    const PcOptionsSubPage *up; /* the row's own page that is open, or NULL */
 } menu;
 
 /* --- the rows of a page --- */
 
 static int row_at(int page, int index) {
     for (int i = 0; i < PC_OPT_COUNT; i++) {
-        if ((int)pc_option_row((PcOptionId)i)->page == page - 1 && index-- == 0) return i;
+        if ((int)pc_option_row((PcOptionId)i)->page == page - 1 && pc_option_shown((PcOptionId)i) && index-- == 0) return i;
     }
     return -1;
 }
@@ -44,7 +46,17 @@ static int row_count(int page) {
 }
 
 void pc_options_menu_open(void) {
+    if (menu.up != NULL) menu.up->close();
+    menu.up = NULL;
     menu.page = menu.cursor = menu.repeat = 0;
+}
+
+void pc_options_menu_sub_page(PcOptionId row, const PcOptionsSubPage *page) {
+    menu.sub[row] = page;
+}
+
+int pc_options_menu_sub(void) {
+    return menu.up != NULL;
 }
 
 int pc_options_menu_page(void) {
@@ -67,6 +79,15 @@ static PcOptionsCue set(PcOptionId id, int value) {
     if (pc_option_reason(id) != NULL || value == before || pc_option_set(id, value) != 0) return PC_OPTIONS_CUE_NONE;
     if (menu.changed != NULL) menu.changed(id);
     return PC_OPTIONS_CUE_CHANGE;
+}
+
+/* The next value on that side which the page offers; one past the end, which the table refuses, when there is none. */
+static int beside(PcOptionId id, int value, int step) {
+    const PcOptionRow *row = pc_option_row(id);
+
+    do value += step;
+    while (value >= row->low && value <= row->high && !pc_option_value_shown(id, value));
+    return value;
 }
 
 static PcOptionsCue move(int step) {
@@ -100,6 +121,13 @@ PcOptionsCue pc_options_menu_pass(u16 held, u16 pressed) {
     const PcOptionRow *row;
     int value;
 
+    if (menu.up != NULL) {
+        int stay = 1;
+        PcOptionsCue cue = menu.up->pass(held, pressed, &stay);
+
+        if (!stay) menu.up = NULL;
+        return cue;
+    }
     if (turn == PC_PAD_L2 || turn == PC_PAD_R2) {
         menu.page = (menu.page + (turn == PC_PAD_R2 ? 1 : PC_OPTIONS_PAGES - 1)) % PC_OPTIONS_PAGES;
         menu.cursor = menu.repeat = 0;
@@ -112,9 +140,20 @@ PcOptionsCue pc_options_menu_pass(u16 held, u16 pressed) {
     id = (PcOptionId)pc_options_menu_row();
     row = pc_option_row(id);
     value = pc_option_stored(id);
-    if (way & PC_PAD_LEFT) return set(id, value - 1); /* the table refuses a value past either end */
-    if (way & PC_PAD_RIGHT) return set(id, value + 1);
-    if (pressed & PC_PAD_CROSS) return set(id, value < row->high ? value + 1 : row->low);
+    if (way & PC_PAD_LEFT) return set(id, beside(id, value, -1)); /* the table refuses a value past either end */
+    if (way & PC_PAD_RIGHT) return set(id, beside(id, value, 1));
+    if ((pressed & PC_PAD_CROSS) && row->kind == PC_OPTION_ACTION) {
+        if (menu.sub[id] == NULL || pc_option_reason(id) != NULL) return PC_OPTIONS_CUE_NONE;
+        menu.up = menu.sub[id];
+        menu.repeat = 0;
+        menu.up->open();
+        return PC_OPTIONS_CUE_CHANGE;
+    }
+    if (pressed & PC_PAD_CROSS) {
+        int next = beside(id, value, 1);
+
+        return set(id, next <= row->high ? next : row->low); /* the first value is always offered */
+    }
     return PC_OPTIONS_CUE_NONE;
 }
 
@@ -157,6 +196,29 @@ static void window(PcOverlay *o, const PcOptionsWindow *w) {
 static void draw_place(PcOverlay *o, const PcOptionsWindow *w, const PcOptionsIcons *icons) {
     char line[PC_OVERLAY_MAX_TEXT];
     float y = (float)w->y + (float)(w->h - LINE) / 2.0f, right = (float)(w->x + w->w);
+    if (icons->keys) {
+        const Glyph *l = icons->keys + 5, *r = icons->keys + 7;
+        const char *page = menu.page == 0 ? "General" : pc_option_page_name((PcOptionPage)(menu.page - 1));
+        float x = (float)w->x;
+        snprintf(line, sizeof(line), "%d/%d", menu.page + 1, PC_OPTIONS_PAGES);
+        if (width(o, l->name) + GAP + width(o, page) < TITLE_X &&
+            width(o, r->name) + GAP + width(o, line) < w->w - TITLE_X - width(o, "Options")) {
+            text(o, x, y, bright, l->name);
+            text(o, x + width(o, l->name) + GAP, y, bright, page);
+            text(o, right - width(o, r->name) - GAP - width(o, line), y, bright, line);
+            text(o, right - width(o, r->name), y, bright, r->name);
+        } else {
+            PcOptionsWindow strip = {w->x, w->y - 24, w->w, LINE, w->margin};
+            int compact = width(o, l->name) + GAP + width(o, r->name) > w->w;
+            const char *next = compact ? r->compact : r->name;
+            window(o, &strip);
+            text(o, x, (float)strip.y, bright, compact ? l->compact : l->name);
+            text(o, right - width(o, next), (float)strip.y, bright, next);
+            text(o, x, y, bright, page);
+            text(o, right - width(o, line), y, bright, line);
+        }
+        return;
+    }
 
     picture(o, (float)w->x, y, bright, &icons->l2);
     text(o, (float)(w->x + LINE + GAP), y, bright, menu.page == 0 ? "General" : pc_option_page_name((PcOptionPage)(menu.page - 1)));
@@ -196,15 +258,6 @@ static void draw_help(PcOverlay *o, const PcOptionsWindow *w, const char *help) 
     }
 }
 
-static const char *help_of(PcOptionId id) {
-    const PcOptionRow *row = pc_option_row(id);
-    int value = pc_option_stored(id);
-    const char *reason = pc_option_value_reason(id, value);
-
-    if (reason != NULL) return reason;
-    return row->values != NULL && row->values[value].help != NULL ? row->values[value].help : row->help;
-}
-
 /* The row's value, right-aligned. Returns the help it asks for, or NULL. */
 static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, PcOptionId id, const PcOptionsIcons *icons) {
     const PcOptionRow *row = pc_option_row(id);
@@ -228,7 +281,8 @@ static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, P
         break;
     case PC_OPTION_CHOICE:
         if ((unsigned char)row->values[value].text[0] >= 0x80) { /* the four shapes, which are pictures in the game's font */
-            picture(o, right - (float)icons->shapes.w, y, color, &icons->shapes);
+            if (icons->keys) text(o, right - width(o, "Shapes"), y, color, "Shapes");
+            else picture(o, right - (float)icons->shapes.w, y, color, &icons->shapes);
         } else {
             int cut = shorten(o, line, sizeof(line), row->values[value].text, (float)w->w - LINE - width(o, row->label) - GAP);
 
@@ -261,6 +315,10 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
         draw_place(o, &layout->heading, icons);
         return;
     }
+    if (menu.up != NULL) {
+        menu.up->draw(o, layout, icons);
+        return;
+    }
     window(o, &layout->heading);
     window(o, list);
     window(o, &layout->help);
@@ -274,7 +332,7 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
     for (int i = first; i < first + shown; i++) {
         PcOptionId id = (PcOptionId)row_at(menu.page, i);
         float y = (float)(top + (i - first) * step);
-        const char *whole = draw_value(o, list, y, id, icons), *said = help_of(id);
+        const char *whole = draw_value(o, list, y, id, icons), *said = pc_option_help(id);
 
         text(o, (float)(list->x + LINE), y, pc_option_reason(id) != NULL ? dark : bright, pc_option_row(id)->label);
         if (i == menu.cursor) {
@@ -295,4 +353,30 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
         pc_crosshair_mark(o, at(x, y, 48, 24));
     }
     draw_help(o, &hint, help);
+}
+
+/* --- for a row's own page --- */
+
+float pc_options_draw_width(const PcOverlay *o, const char *s) {
+    return width(o, s);
+}
+
+void pc_options_draw_text(PcOverlay *o, float x, float y, PcOverlayColor color, const char *s) {
+    text(o, x, y, color, s);
+}
+
+void pc_options_draw_picture(PcOverlay *o, float x, float y, PcOverlayColor color, const PcOverlayPicture *p) {
+    picture(o, x, y, color, p);
+}
+
+void pc_options_draw_window(PcOverlay *o, const PcOptionsWindow *w) {
+    window(o, w);
+}
+
+void pc_options_draw_help(PcOverlay *o, const PcOptionsWindow *w, const char *help) {
+    draw_help(o, w, help);
+}
+
+u16 pc_options_menu_direction(u16 held, u16 pressed) {
+    return direction(held, pressed);
 }

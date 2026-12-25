@@ -74,6 +74,7 @@ int pc_mash_step(PcMashPass *pass, void *window);
 
 /* the entry of Cd_request_finish (src/main/cd_loader.c): the boot-rung RAM comparison's checkpoint */
 void pc_hook_checkpoint(void);
+void pc_hook_key_name(void *slot, void *sprite);
 
 /* the frame loop's wait for the VSync callback (Game_run_frame_loop, src/main/game.c): the loop spins on a counter only the callback changes, so
  * each pass of the spin spends one vertical blank of model time through the clock (src/pc/runtime/hooks.c), but only while the wait is
@@ -226,5 +227,20 @@ enum {
 void pc_hook_draw_tile(unsigned cell, int depth);
 void pc_hook_draw_source(int kind, const void *obj, int depth);
 void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23);
+
+/* 2.0 "Drops last longer" (src/pc/features/long_drops.c; the option row game.long_drops). `rec` is the drop's record (a u8 *). With the
+ * option off, and no drop left from the time it was on, the first four change nothing and the fifth answers 0.
+ *   drop_rest: Stage_pickup_move (src/main/stage_fx.c), where a drop comes to rest and its countdown +0xB is set to 0x96.
+ *   drop_drawn: Stage_pickup_wait, right after the wait's end and its rand(): the number drawn is kept and the wait runs a second time.
+ *   drop_wait: the entry of Stage_pickup_wait, before the countdown's step: the second wait ends without a rand().
+ *   drop_blink: the entry of Stage_pickup_blink, before the countdown's step: the blink starts at twice its number.
+ *   drop_give_way: Pool_take_small_effect (src/main/pool_bearing.c), where all 64 records are in use: a drop whose original time is
+ *     over is freed and its slot returned in place of the 0. */
+void pc_hook_drop_rest(unsigned char *rec);
+void pc_hook_drop_drawn(unsigned char *rec);
+void pc_hook_drop_wait(unsigned char *rec);
+void pc_hook_drop_blink(unsigned char *rec);
+unsigned char *pc_long_drops_give_way(void);
+#define pc_hook_drop_give_way() do { unsigned char *given = pc_long_drops_give_way(); if (given != 0) return given; } while (0)
 
 #endif /* PC_HOOKS_H */

@@ -11,25 +11,27 @@ it was.
 
 ## The option
 
-Until the "Resolution" row of the options menu is live (`graphics.resolution` in
-`src/pc/features/options/option_table.c`; it waits for the Renderer row), the choice is a developer switch, as the
-renderer's own is (`renderer_opt.c`):
+The player chooses the scale in the row **Resolution** of the Graphics page (`graphics.resolution`, m7-gfxrows20a): Original (320x240), 2x, 3x,
+4x, 6x, 8x or Display. The row can be used while the High resolution renderer **runs**, which is what the row Renderer said at the program's start;
+a change shows at the next frame. **Display** is the smallest whole scale at least as large as the 320x240 picture in the window, at most 8, with
+the fit in force (`pc_video_picture_size`), looked up every vblank, so it follows a resized window, full screen and the Scaling row; a minimised window
+changes nothing. The row's help line says what is in force where that is not the value itself: `Follows the window. Now 4x.`, `Not enough graphics
+memory for 8x. Now 5x.`, `This window can only show the original size.`, `This run was started with a fixed scale: 2x.`
+
+The switches below are for developers; `--scale` wins over the row for its run and is not saved:
 
 | Switch | Meaning |
 |---|---|
 | `--scale N` | as ever the window's first size; with `--renderer vulkan` also the scale the scene is drawn at (allowed without a window then) |
-| `--scale-at VBLANK:N` | another scale from that vblank on, up to 32 times: what the option's apply function will do |
+| `--scale-at VBLANK:N` | another scale from that vblank on, up to 32 times: as a change of the row does |
 | `MML_SCALE_KEYS=1` (environment, with `--window`) | developer keys: F9 one scale down, F10 one up |
 | `--dump-shown` (with `--window`) | every `--dump-frame V FILE` writes the window as shown at vblank V (PPM, the window's size) instead of the display area; the pad is then the press script's (`--press`, `--press-file`), not the window's keys, so a window run takes the same input as a headless one. Only the Vulkan presenter keeps what it showed: a window on the original renderer (or after the presenter stopped) ends the run at the first such picture with the line `--dump-shown: the window's picture of vblank V was not shown through Vulkan`, never with another picture in its place. The presenter waits up to 10 s for a free image and 30 s for the device then (a player's window: 20 ms and 2 s), so a loaded machine is waited for; a picture that is left out all the same is never answered with the one before it (`test_a_capture_waits_long_and_a_player_does_not`) |
 | `--unpaced` (with `--window --dump-shown`) | the test window does not wait for the next 1/60 s (`scale_play.py --part pace`: same memory, sound and pictures) |
 | `--trace-passes` | one line a pass with a hash of the game's RAM (the twin test below) |
 
 Everything reads the choice through **one function**, `pc_render_scale_option()` in
-`src/pc/features/render_scale.c`. The option table's row `graphics.resolution` is not live in mml1-2.0 yet: it reads as
-`original`, scale 1, and its other value, `display`, has no scale of its own so far. When it is live that function answers
-with the row's scale unless `--scale` gave one, and the row's change calls `pc_render_scale_set(N)`;
-`tests/test_sink_wiring.py` (`test_the_resolution_row_and_the_scale`) fails on that day. The change is made at the next
-frame edge (`pc_render_scale_frame`, first thing in the frontend's vblank).
+`src/pc/features/render_scale.c`: `--scale`'s, else the row's (the number in the value's name; for `display` the window's). The row's change calls
+`pc_render_scale_set(N)`; it is made at the next frame edge (`pc_render_scale_frame`, in the frontend's vblank before anything reads the picture).
 
 What the player is told, one line each on stderr: `pc_game: scale N` (N above 1, or a change);
 `pc_game: scale N does not fit this graphics device; using scale M`; with `--renderer shadow` that the scale then sets
@@ -136,6 +138,11 @@ allocation at every allocation of a short play in turn.
   config/pc_scale_play_screens.press`) holds the map, the options page and the save screen.
 - `tests/test_scale_play.py` plants one fault in each thing `scale_play.py` judges: a bit of one pass's RAM hash, a page of
   one checkpoint, a sound of the same length, a fall back, another scale, a missing picture, a picture of another size.
+- `tests/test_gfx_rows.py` (the two rows over a made-up device: every choice, order and failure) and `make pc-vk-gfxrows-test [VK_SWDRIVER=1]`
+  (`tests/test_gfx_rows_live.py`, needs the disc: a player at the keyboard of the running game). `scale_play.py --by-rows` runs the replays with
+  the rows in place of the switches. The live twin test has one exception to the definition above: the menu's sound for a press that changes a row
+  of the Graphics page. A row that is greyed in one renderer refuses the press, so only the other run plays it. The twins run with that sound
+  silent, and `test_the_menus_sound_is_the_only_exception` shows that with it they part at that very press.
 - `make pc-vk-scaleplay-layer [VK_SWDRIVER=1]`: above, with five planted faults the layer must name.
 
 ## Limits, on record

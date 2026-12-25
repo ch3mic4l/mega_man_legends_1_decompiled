@@ -21,7 +21,7 @@ NATIVE_ONLY(Change);
 typedef enum { TOLD_OFF, TOLD_ON, TOLD_LIMIT, TOLD_NO_ROOM } Told;
 
 static int developer = -1;      /* the switches' choice; -1: none given, the table's row decides */
-static int changed;
+static int applied;             /* the option as the renderer was last asked for it */
 static Change plan[MAX_PLAN];
 static int nplan;
 static Told told = TOLD_OFF;
@@ -37,18 +37,13 @@ const char *pc_smooth_edges_reason(int scale) {
 
 u32 pc_smooth_edges_factor(int scale) {
     row_scale = scale;
-    return pc_smooth_edges_option() && pc_smooth_edges_reason(scale) == NULL ? PC_SMOOTH_EDGES_K : 1u;
+    applied = pc_smooth_edges_option();
+    return applied && pc_smooth_edges_reason(scale) == NULL ? PC_SMOOTH_EDGES_K : 1u;
 }
 
 /* the row's own answer in the menu */
 static const char *check(int value) {
     return value != 0 ? pc_smooth_edges_reason(row_scale != 0 ? row_scale : pc_render_scale_option()) : NULL;
-}
-
-static void row_changed(int before, int now) {
-    (void)before;
-    (void)now;
-    changed = 1;
 }
 
 static void bad(const char *what, const char *value) {
@@ -60,7 +55,6 @@ void pc_smooth_edges_args(int *argc, char **argv) {
     int in, out = 1;
 
     pc_option_set_check(PC_OPT_SMOOTH_EDGES, check);
-    pc_option_on_change(PC_OPT_SMOOTH_EDGES, row_changed);
     for (in = 1; in < *argc; in++) {
         if (strcmp(argv[in], "--smooth-edges") == 0) {
             developer = 1;
@@ -87,16 +81,16 @@ void pc_smooth_edges_args(int *argc, char **argv) {
 }
 
 int pc_smooth_edges_frame(u32 vblank) {
-    int i, was = changed;
+    int i, was = applied;
 
-    changed = 0;
     for (i = 0; i < nplan; i++) {
-        if (plan[i].vblank == vblank && plan[i].on != pc_smooth_edges_option()) {
+        if (plan[i].vblank == vblank) {
             developer = plan[i].on;
-            was = 1;
         }
     }
-    return was;
+    /* compared with what was asked for, not heard from the table: what the row reads as also goes with the scale (check), which tells no one */
+    applied = pc_smooth_edges_option();
+    return applied != was;
 }
 
 void pc_smooth_edges_tell(int scale, u32 factor, const char *when) {

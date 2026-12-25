@@ -92,7 +92,7 @@ def test_game_modes(tmp_path, monkeypatch, mode, labels):
     seen = []
 
     def linux(cmd, **kw):
-        assert '--play' in cmd
+        assert '--play' in cmd and set(rr.original.options()) <= set(cmd)      # both sides name 1.0's way
         Path(cmd[cmd.index('--ramhash') + 1]).write_bytes(b'hash')
         if '--dump-frame' in cmd:
             Path(cmd[-1]).write_bytes(b'frame')
@@ -101,6 +101,7 @@ def test_game_modes(tmp_path, monkeypatch, mode, labels):
     def step(label, folder, commands, *, inputs, outputs, **kw):
         seen.append(label)
         assert folder == DIR and rr.DISC in inputs.values() and '--frames 600' in commands[-1]
+        assert ' '.join(rr.original.options()) in commands[-1]
         assert ('--data-root' in commands[-1]) == (label in ('game', 'explicit'))
         if label == 'release':
             assert commands[-1].startswith(r'release\pc_game.exe') and '--dump-frame 300' in commands[-1]

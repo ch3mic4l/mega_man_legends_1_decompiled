@@ -1,50 +1,98 @@
 /* Linked into the real game by tests/test_options_live.py: a player at the keyboard of `pc_game --play` with a window (SDL's dummy one). It waits for
  * what the game shows, not for pass numbers, so the same script works whatever the options do to the game's timing.
  *
- * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, and A+B are two keys at once:
+ * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, or Mouse for its left button, and A+B are two
+ * keys at once. LIVE_DROP names a key (or all: every key) that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
+ * picture, the pictures of the buttons, the memory without the first pad's record and the names of keys in messages, and the memory without those names
+ * (the game's own sprites instead) on every pass as checksums:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
- *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns
+ *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns; a KEY *key:NAME, *mb:N or *pb:N is that device's
+ *                 own event (a key with a gamepad plugged in too, a mouse button, a gamepad's button)
  *                                                                   @N~KEY:P    KEY in 4 passes of 8, for P passes
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
+ *     %STATE~KEY  taps KEY, 4 passes of 8, until the game is there; the tap that brought it there is let go in its own time
+ *     *blur *focus  the window loses the focus, or has it again
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
- *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
+ *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
+ *     *pad        plugs a gamepad in, *pad:VVVV:PPPP one of that vendor and product; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
+ *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too; D 2: the event a keyboard repeats while the key stays down
+ *     *mb:N:D     the mouse's button N (SDL's numbers: 1 left, 2 middle, 3 right)     *wheel:N    turns the wheel N notches up
+ *     *pb:N:D     the gamepad's button N (SDL_GamepadButton)    *unplug     takes the gamepad away
+ *     *focus:D    the window gets (1) or loses (0) the focus    *quit       the window is closed
+ *     *question   the next "Quit the game?" question is answered with Escape at its tenth picture, and a mark `question` says so. The question holds
+ *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
+ *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
+ *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
+ *     *rand:S:N   while the Key bindings page is up, N passes at most: each pass one key or mouse button of RANDOM goes down or up, by seed S;
+ *                 then everything is let go and a `rand` line says how many passes it was
+ * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
+ * `late` those it had after the page closed from a button held without a break since then.
+ * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`.
+ *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
+ *     *lose       the graphics device fails                    *lost       the window's part of it fails, and cannot be started again
+ *     *blur *focus  the window loses the keyboard, and has it again
+ * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
+ * Each press that changes a row of the Graphics page prints a `took` line; with LIVE_QUIET set the menu plays no sound for it.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
+#include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
+#include "../features/options/options_menu.h"
+#include "../features/renderer_opt.h"
+#include "../features/steady_models.h"
+#include "../gpu/vk/vk_backend.h"
+#include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
 #include "clock.h"
+#include "gpu_select.h"
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "mojislot.h"
 #include "pad.h"
+#include "padstate.h"
 #include "plwork.h"
 #include "png.h"
+#include "psyq/libgpu.h"
 #include "taskrec.h"
 #include "video.h"
 #include <SDL3/SDL.h>
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define LIMIT 9000
 
-extern u8 ps1ram[], Game_work[], D_800C4C48[];
+extern u8 ps1ram[], Game_work[], D_800C4C48[], Pad_state_port1[];
 extern s8 Game_stage;
 extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
 extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor */
 
-static char *words[400];
+#define LEFT_BUTTON SDL_SCANCODE_COUNT    /* the key name Mouse: its left button */
+
+static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
-static char shot[64], overlay[512];
+static char shot[64], overlay[2048], drawn[8192];
+static int answer_question, question_pictures;
 static PcInputScreen owner;
+static u16 leak, late, dead;
+static int sub_passes, was_sub;
+static u32 room = 8;
+
+/* The buttons the game has: what its pad routine made of the last read. */
+static u16 pad_seen(void) {
+    const PadState *p = (const PadState *)Pad_state_port1;
+
+    return p->id != 0xFF ? p->now : 0;
+}
 
 static int window_up(void) {
     int i;
@@ -63,7 +111,9 @@ static int there(const char *state) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int free = Game_work[0] == 3 && !at_title && D_800C4C48[0] == 0 && (pl->f00 & pl->f06 & 1);
 
+    if (strcmp(state, "hold") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.sub == 3;
     if (strcmp(state, "title") == 0) return at_title && Title_task_rec.b.state == 4 && !options_up();
+    if (strcmp(state, "start") == 0) return Title_task_rec.b.state == 2;    /* PRESS START */
     if (strcmp(state, "options") == 0) return options_up();
     if (strcmp(state, "closed") == 0) return !options_up();
     if (strcmp(state, "game") == 0) return !at_title;
@@ -106,7 +156,7 @@ static void pad_key(SDL_Scancode code, bool pressed) {
     exit(8);
 }
 
-static void plug(void) {
+static void plug(const char *ids) {
     SDL_VirtualJoystickDesc desc;
 
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -115,6 +165,7 @@ static void plug(void) {
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     desc.name = "test pad";
+    if (sscanf(ids, ":%hx:%hx", &desc.vendor_id, &desc.product_id) == 1) exit(8);
     pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
     if (pad == NULL) {
         fprintf(stderr, "live: no gamepad: %s\n", SDL_GetError());
@@ -124,9 +175,24 @@ static void plug(void) {
     pad_key(SDL_SCANCODE_2, false);
 }
 
+static void mouse(const char *word);
+
+static SDL_Scancode named(const char *name) {
+    return strcmp(name, "Mouse") == 0 ? LEFT_BUTTON : SDL_GetScancodeFromName(name);
+}
+
 static void key(SDL_Scancode code, bool pressed) {
+    const char *lost = getenv("LIVE_DROP");
     SDL_Event e;
 
+    if (pressed && owner != PC_INPUT_PLAY && lost != NULL && (strcmp(lost, "all") == 0 || code == named(lost))) {
+        if (code == LEFT_BUTTON && strcmp(lost, "all") != 0) mouse("*look:1,0");    /* the button pictures still change to the mouse's names */
+        return;
+    }
+    if (code == LEFT_BUTTON) {
+        mouse(pressed ? "*down" : "*up");
+        return;
+    }
     if (pad != NULL) {
         pad_key(code, pressed);
         return;
@@ -152,7 +218,7 @@ static void press(const char *keys) {
     snprintf(text, sizeof(text), "%s", keys);
     for (name = strtok(text, "+"); name != NULL && n < 4; name = strtok(NULL, "+")) {
         for (char *c = name; *c != '\0'; c++) if (*c == '_') *c = ' ';
-        down[n] = SDL_GetScancodeFromName(name);
+        down[n] = named(name);
         if (down[n] == SDL_SCANCODE_UNKNOWN) {
             fprintf(stderr, "live: no key %s\n", name);
             exit(8);
@@ -177,18 +243,32 @@ static u32 font(int buttons) {
 static void say(const char *kind, const char *name) {
     static const PcOptionId ids[] = {PC_OPT_BUTTON_PICTURES, PC_OPT_RUN_AND_SHOOT, PC_OPT_FAST_LOADING, PC_OPT_SAVE_ANYWHERE,
                                      PC_OPT_PLAY_TIMER,      PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT,
-                                     PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK};
+                                     PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK,
+                                     PC_OPT_LONG_DROPS}; /* new rows at the end: the scripts read the others by their place */
     const PL_WORK *pl = (const PL_WORK *)Player_work;
-    char options[SDL_arraysize(ids) + 1];
+    char options[SDL_arraysize(ids) + 1], stored[8 * PC_OPT_COUNT + 1] = "";
+    int bind[3];
     size_t i;
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    int w = 0, h = 0, mice = 0;
 
+    if (windows != NULL && windows[0] != NULL) SDL_GetWindowSizeInPixels(windows[0], &w, &h);
+    SDL_free(windows);
+    SDL_free(SDL_GetMice(&mice));
+
+    pc_bindings_page_cursor(&bind[0], &bind[1], &bind[2]);
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
+    for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
-    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x owner=%d cells=%08x font=%08x overlay=[%s]\n", kind, name,
-           pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), owner, font(1), font(0), overlay);
+    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
+           pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
+           pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
+           pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
+           pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn);
     fflush(stdout);
 }
 
@@ -204,6 +284,124 @@ static void mouse(const char *word) {
         e.button.down = word[1] == 'd';
     }
     if (!SDL_PushEvent(&e)) exit(9);
+}
+
+/* The words that are one event of a device. */
+static void device(const char *word) {
+    SDL_Event e;
+    char name[32];
+    int n, d;
+
+    memset(&e, 0, sizeof(e));
+    if (sscanf(word, "*key:%31[^:]:%d", name, &d) == 2) {
+        for (char *c = name; *c != '\0'; c++) if (*c == '_') *c = ' ';
+        e.type = d ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+        e.key.scancode = SDL_GetScancodeFromName(name);
+        e.key.down = d != 0;
+        e.key.repeat = d == 2;
+        if (e.key.scancode == SDL_SCANCODE_UNKNOWN) exit(8);
+    } else if (sscanf(word, "*mb:%d:%d", &n, &d) == 2) {
+        e.type = d ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+        e.button.button = (Uint8)n;
+        e.button.down = d != 0;
+    } else if (sscanf(word, "*wheel:%d", &n) == 1) {
+        e.type = SDL_EVENT_MOUSE_WHEEL;
+        e.wheel.y = (float)n;
+        e.wheel.integer_y = n;
+    } else if (sscanf(word, "*pb:%d:%d", &n, &d) == 2) {
+        if (pad == NULL || !SDL_SetJoystickVirtualButton(pad, n, d != 0)) exit(8);
+        return;
+    } else if (sscanf(word, "*focus:%d", &d) == 1) {
+        e.type = d ? SDL_EVENT_WINDOW_FOCUS_GAINED : SDL_EVENT_WINDOW_FOCUS_LOST;
+    } else if (strcmp(word, "*quit") == 0) {
+        e.type = SDL_EVENT_QUIT;
+    } else if (strcmp(word, "*unplug") == 0) {
+        SDL_JoystickID id = pad != NULL ? SDL_GetJoystickID(pad) : 0;
+
+        if (pad == NULL) exit(8);
+        SDL_CloseJoystick(pad);
+        pad = NULL;
+        if (!SDL_DetachVirtualJoystick(id)) exit(9);
+        return;
+    } else {
+        fprintf(stderr, "live: bad word %s\n", word);
+        exit(8);
+    }
+    if (!SDL_PushEvent(&e)) exit(9);
+}
+
+static void ini(const char *name) {
+    const char *path = getenv("LIVE_INI");
+    FILE *f = path != NULL ? fopen(path, "r") : NULL;
+    int c;
+
+    printf("ini %s ", name);
+    if (f == NULL) {
+        printf("(no file)\n");
+    } else {
+        while ((c = fgetc(f)) != EOF) putchar(c == '\n' ? '|' : c);
+        fclose(f);
+        printf("\n");
+    }
+    fflush(stdout);
+}
+
+/* One random event of the keyboard or the mouse a pass. Triangle's key and Escape are not among them: they end the page or the program. */
+static int random_input(const char *word, int passes) {
+    static const char *const RANDOM[] = {"Up", "Down", "Left", "Right", "Z", "X", "A", "Q", "W", "1", "2", "Return", "Right Shift", "K", "I", "J", "Space"};
+    enum { KEYS = SDL_arraysize(RANDOM), INPUTS = KEYS + 3 };
+    static bool held[INPUTS];
+    static unsigned state;
+    unsigned seed;
+    SDL_Event e;
+    int limit, i, end;
+
+    if (sscanf(word, "*rand:%u:%d", &seed, &limit) != 2) exit(8);
+    if (passes == 1) state = seed;
+    end = passes > limit || !pc_options_menu_sub();
+    for (i = 0; i < INPUTS; i++) {
+        if (end ? !held[i] : i != 0) continue;
+        if (!end) {
+            state = state * 1103515245u + 12345u;
+            i = (int)((state >> 16) % INPUTS);
+        }
+        held[i] = !held[i];
+        memset(&e, 0, sizeof(e));
+        if (i < KEYS) {
+            e.type = held[i] ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+            e.key.scancode = SDL_GetScancodeFromName(RANDOM[i]);
+            e.key.down = held[i];
+            if (e.key.scancode == SDL_SCANCODE_UNKNOWN) exit(8);
+        } else {
+            e.type = held[i] ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
+            e.button.button = (Uint8)(i - KEYS + 1);
+            e.button.down = held[i];
+        }
+        if (!SDL_PushEvent(&e)) exit(9);
+        if (!end) break;
+    }
+    if (end) {
+        printf("rand %u passes=%d of %d\n", seed, passes - 1, limit);
+        fflush(stdout);
+    }
+    return end;
+}
+
+/* A device's input that STATE~*WORD holds: down (WORD:1), and up again. */
+static char held_device[48];
+
+static void hold_device(const char *word, int is_down) {
+    char event[64], name[48];
+
+    snprintf(name, sizeof(name), "%s", word);
+    snprintf(event, sizeof(event), "%s:%d", name, is_down);
+    device(event);
+    snprintf(held_device, sizeof(held_device), "%s", is_down ? name : "");
+}
+
+static void release_all(void) {
+    release();
+    if (held_device[0] != '\0') hold_device(held_device, 0);
 }
 
 /* One word a pass at most; 1: it is done. */
@@ -222,6 +420,18 @@ static int step(char *word) {
         return shot[0] == '\0';
     }
     if (word[0] == '.') return began > atoi(word + 1);
+    if (!strcmp(word, "*blur") || !strcmp(word, "*focus") || !strcmp(word, "*repeat")) {
+        SDL_Event event = {0};
+        if (!strcmp(word, "*repeat")) {
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.scancode = SDL_SCANCODE_ESCAPE;
+            event.key.down = event.key.repeat = true;
+        } else {
+            event.type = !strcmp(word, "*blur") ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        }
+        if (!SDL_PushEvent(&event)) exit(9);
+        return 1;
+    }
     if (word[0] == '+') {
         release();
         press(word + 1);
@@ -232,12 +442,62 @@ static int step(char *word) {
         Game_work[0x81] = 1; /* PS1-layout: the game record's request byte (support_at.c) */
         return 1;
     }
-    if (strcmp(word, "*pad") == 0) {
-        plug();
+    if (strncmp(word, "*size:", 6) == 0) {
+        SDL_Window **windows = SDL_GetWindows(NULL);
+        int w, h;
+
+        if (sscanf(word, "*size:%d,%d", &w, &h) != 2 || windows == NULL || windows[0] == NULL || !SDL_SetWindowSize(windows[0], w, h)) exit(8);
+        SDL_free(windows);
+        return 1;
+    }
+    if (strncmp(word, "*room:", 6) == 0) {
+        room = (u32)atoi(word + 6);
+        return 1;
+    }
+    if (strcmp(word, "*lose") == 0) {
+        vkback_inject_failure("the device was lost (test)");
+        return 1;
+    }
+    if (strcmp(word, "*lost") == 0) {
+        vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST | VKPRESENT_FAULT_OPEN);
+        return 1;
+    }
+    if (strcmp(word, "*blur") == 0 || strcmp(word, "*focus") == 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = word[1] == 'b' ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        if (!SDL_PushEvent(&e)) exit(9);
+        return 1;
+    }
+    if (strcmp(word, "*unplug") == 0) {
+        SDL_JoystickID id = SDL_GetJoystickID(pad);
+
+        SDL_CloseJoystick(pad);
+        pad = NULL;
+        if (!SDL_DetachVirtualJoystick(id)) exit(9);
+        return 1;
+    }
+    if (strncmp(word, "*pad", 4) == 0) {
+        plug(word + 4);
+        return 1;
+    }
+    if (strncmp(word, "*ini:", 5) == 0) {
+        ini(word + 5);
+        return 1;
+    }
+    if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
+    if (strcmp(word, "*question") == 0 || strcmp(word, "*questions") == 0) {
+        answer_question = word[9] == 's' ? 2 : 1;
         return 1;
     }
     if (strcmp(word, "*down") == 0 || strcmp(word, "*up") == 0 || strncmp(word, "*look:", 6) == 0) {
         mouse(word);
+        return 1;
+    }
+    if (strncmp(word, "*key:", 5) == 0 || strncmp(word, "*mb:", 4) == 0 || strncmp(word, "*pb:", 4) == 0 || strncmp(word, "*wheel:", 7) == 0 ||
+        strncmp(word, "*focus:", 7) == 0 || strcmp(word, "*quit") == 0 || strcmp(word, "*unplug") == 0) {
+        device(word);
         return 1;
     }
     if (strncmp(word, "*stick:", 7) == 0) {
@@ -250,6 +510,31 @@ static int step(char *word) {
     }
     if (word[0] == '-') {
         release();
+        return 1;
+    }
+    if (word[0] == '%') {
+        static int came;
+        char state[32];
+
+        tail = strchr(word, '~');
+        if (tail == NULL) exit(8);
+        snprintf(state, sizeof(state), "%.*s", (int)(tail - word - 1), word + 1);
+        if (first) came = 0;
+        came |= there(state);
+        if (began % 8 == 1 && !came) press(tail + 1);
+        if (began % 8 == 5) release();
+        if (began > LIMIT) {
+            say("stuck", word);
+            exit(7);
+        }
+        return came && down[0] == SDL_SCANCODE_UNKNOWN;
+    }
+    if (strcmp(word, "*blur") == 0 || strcmp(word, "*focus") == 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = word[1] == 'b' ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        if (!SDL_PushEvent(&e)) exit(9);
         return 1;
     }
     if (word[0] == '@') {
@@ -266,7 +551,7 @@ static int step(char *word) {
 
         snprintf(state, sizeof(state), "%.*s", tail != NULL ? (int)(tail - word) : 31, word[0] == '?' ? word + 1 : word);
         if (there(state)) {
-            release();
+            release_all();
             return 1;
         }
         if (began > LIMIT) {
@@ -278,9 +563,11 @@ static int step(char *word) {
 
             snprintf(keys, sizeof(keys), "%s", tail + 1);
             if ((second = strchr(keys, ',')) != NULL) *second++ = '\0';
-            press(second != NULL && began / 16 % 2 == 1 ? second : keys);
+            if (second != NULL && began / 16 % 2 == 1) memmove(keys, second, strlen(second) + 1);
+            if (keys[0] == '*') hold_device(keys, 1);
+            else press(keys);
         }
-        if (tail != NULL && began % 16 == 5) release();
+        if (tail != NULL && began % 16 == 5) release_all();
         return 0;
     }
     if (first) {
@@ -300,6 +587,64 @@ static int step(char *word) {
     return pause_left-- == 0;
 }
 
+/* One changed word always changes it: every step has an inverse. Eight bytes at a time, since SDL_crc32 takes most of a run's time. */
+static unsigned long long checksum(const void *data, size_t size) {
+    unsigned long long sum = 0, word;
+    size_t i;
+
+    for (i = 0; i < size; i += sizeof(word)) {
+        memcpy(&word, (const char *)data + i, sizeof(word));
+        sum = (sum ^ word) * 0x9E3779B97F4A7C15ull;
+        sum ^= sum >> 32;
+    }
+    return sum;
+}
+
+/* The names of keys in a message (key_names.c) are written into the game's own sprites, in its memory: another place, piece of the font page and width.
+ * For each word of those sprites: what the game wrote, and what the names made of it. Only the four fields below may be theirs. */
+enum { RAM_WORDS = 2 * 1024 * 1024 / 4 };
+static u32 games[RAM_WORDS], named_word[RAM_WORDS];
+static bool sprite_word[RAM_WORDS];
+
+void __real_pc_hook_key_name(void *slot, void *sprite);
+void __wrap_pc_hook_key_name(void *slot, void *sprite) {
+    static struct { SPRT *at, game; } message[4096];
+    static size_t count;
+    size_t i;
+
+    if (getenv("LIVE_TWIN") != NULL && sprite != NULL) {
+        if (count == SDL_arraysize(message)) exit(9);
+        message[count].at = sprite;
+        message[count++].game = *(SPRT *)sprite;
+    }
+    __real_pc_hook_key_name(slot, sprite);
+    if (sprite != NULL) return;
+    for (i = 0; i < count; i++) {       /* the message is whole: the names are in its last line too */
+        SPRT now = message[i].game;
+        size_t word = (size_t)((u8 *)message[i].at - ps1ram) / 4, w;
+
+        if (word > RAM_WORDS - sizeof(now) / 4) exit(9);
+        now.x0 = message[i].at->x0;
+        now.u0 = message[i].at->u0;
+        now.v0 = message[i].at->v0;
+        now.w = message[i].at->w;
+        memcpy(&games[word], &message[i].game, sizeof(now));
+        memcpy(&named_word[word], &now, sizeof(now));
+        for (w = 0; w < sizeof(now) / 4; w++) sprite_word[word + w] = true;
+    }
+    count = 0;
+}
+
+/* The game's memory with those sprites as the game wrote them. A word that something has written since is judged as it is. */
+static const u8 *unnamed(void) {
+    static u32 memory[RAM_WORDS];
+    size_t i;
+
+    memcpy(memory, ps1ram, sizeof(memory));
+    for (i = 0; i < RAM_WORDS; i++) if (sprite_word[i] && memory[i] == named_word[i]) memory[i] = games[i];
+    return (const u8 *)memory;
+}
+
 void __real_pc_hook_frame(void);
 void __wrap_pc_hook_frame(void) {
     static int was_main = -1, was_scene = -1;
@@ -316,19 +661,38 @@ void __wrap_pc_hook_frame(void) {
         }
         memset(&e, 0, sizeof(e));
         e.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
-        if (count == 0 || !SDL_PushEvent(&e)) exit(9);
+        if (count == 0 || (!SDL_PushEvent(&e) && SDL_WasInit(SDL_INIT_VIDEO) != 0)) exit(9);     /* a run without a window has no events */
     }
     __real_pc_hook_frame();
+    if (getenv("LIVE_TWIN")) {
+        size_t record = (size_t)(Pad_state_port1 - ps1ram), after = record + sizeof(PadState);
+        const u8 *games_own = unnamed();
+
+        printf("twin %u %016llx %016llx %08x %016llx %016llx\n", pc_hooks_frames_completed() + 1,
+               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
+               checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after), checksum(games_own, 2 * 1024 * 1024));
+    }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
     for (i = 0; i < 5; i++) {
         text_moves += Moji_work[i].flags >> 31 && Moji_work[i].w6C != was_text[i];
         was_text[i] = Moji_work[i].w6C;
     }
+    if (pc_options_menu_sub()) {
+        sub_passes++;
+        leak |= pad_seen();
+        dead = 0;
+    } else {
+        if (was_sub) dead = pc_pad_mask();
+        dead &= pc_pad_mask();
+        late |= pad_seen() & dead;
+    }
+    was_sub = pc_options_menu_sub();
     scene = D_800C4C48[0] != 0 ? D_800C4C48[1] : -1;
     if (Game_work[0] != was_main || scene != was_scene) say("state", at < count ? words[at] : "-");
     was_main = Game_work[0];
     was_scene = scene;
+    if (getenv("LIVE_TRACE") != NULL && at < count) say("pass", words[at]);
     while (at < count && step(words[at])) {
         char kind = words[at++][0];
 
@@ -348,10 +712,23 @@ void __wrap_pc_input_set_screen(PcInputScreen now) {
     __real_pc_input_set_screen(now);
 }
 
+/* The menu's answer to a press: a change on the Graphics page (not a turn of the page) is told, and silent with LIVE_QUIET. */
+PcOptionsCue __real_pc_options_menu_pass(u16 held, u16 pressed);
+PcOptionsCue __wrap_pc_options_menu_pass(u16 held, u16 pressed) {
+    int page = pc_options_menu_page(), row = pc_options_menu_row();
+    PcOptionsCue cue = __real_pc_options_menu_pass(held, pressed);
+
+    if (cue != PC_OPTIONS_CUE_CHANGE || pc_options_menu_page() != page || row < 0 || pc_option_row((PcOptionId)row)->page != PC_OPTION_GRAPHICS) return cue;
+    printf("took pass=%u %s\n", pc_hooks_frames_completed() + 1, pc_option_row((PcOptionId)row)->key);
+    fflush(stdout);
+    return getenv("LIVE_QUIET") != NULL ? PC_OPTIONS_CUE_NONE : cue;
+}
+
 /* As fast as the machine can. */
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n) {
     (void)pace;
+    if (getenv("LIVE_SHOTS") != NULL) pc_video_keep_shown(1);
     return __real_pc_video_open_player(scale, 0, config, fullscreen, err, n);
 }
 
@@ -364,7 +741,77 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
     for (i = 0; o != NULL && i < o->count && n < sizeof(overlay) - 1; i++) {
         if (o->item[i].look.text[0] != '\0') n += (size_t)snprintf(overlay + n, sizeof(overlay) - n, "%s|", o->item[i].look.text);
     }
+    for (n = 0, i = 0, drawn[0] = '\0'; o != NULL && i < o->count && n < sizeof(drawn) - 1; i++) {
+        const PcOverlayLook *look = &o->item[i].look;
+        int is_text = look->kind == PC_OVERLAY_TEXT;
+        float w = is_text ? pc_overlay_text_width(look->font, look->h, look->text) : look->w;
+
+        if (o->item[i].place.anchor != PC_OVERLAY_CENTRE || (!is_text && look->kind != PC_OVERLAY_PICTURE)) continue;
+        n += (size_t)snprintf(drawn + n, sizeof(drawn) - n, "%.0f;%.0f;%.0f;%s|", (o->item[i].place.x - w / 2) * 240 + 160,
+                              (o->item[i].place.y - look->h / 2) * 240 + 120, w * 240, is_text ? look->text : "#");
+    }
     __real_pc_video_set_overlay(v, o);
+}
+
+static void picture(const char *name, const u8 *rgb, u32 w, u32 h) {
+    char path[512];
+    FILE *f;
+
+    snprintf(path, sizeof(path), "%s/%s.png", getenv("LIVE_SHOTS"), name);
+    if ((f = fopen(path, "wb")) == NULL || pc_png_write_rgb(f, rgb, w, h) != 0) exit(9);
+    fclose(f);
+}
+
+/* The Vulkan presenter's window; the other one's is below. */
+int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+#ifdef LIVE_OWN_PRESENT        /* a program appended to this file (pc_quit_live.c, pc_crosshair_live.c) has the wrap: it calls this one in place of the real function */
+static int live_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+#else
+int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+#endif
+    int result = __real_pc_video_present(v, rgb, w, h, err, n);
+    u32 ww, wh, i;
+
+    /* The Quit question (src/pc/game/frontend.c menu_input) holds the game and with it the script: only this function still runs. */
+    if (strstr(overlay, "Quit the game?") == NULL) {
+        question_pictures = 0;
+    } else if (++question_pictures == 10 && answer_question) {
+        say("mark", "question");
+        key(SDL_SCANCODE_ESCAPE, true);
+        key(SDL_SCANCODE_ESCAPE, false);
+        if (answer_question == 1) answer_question = 0;
+#ifndef LIVE_OWN_PRESENT /* an appended program answers its questions itself */
+    } else if (question_pictures == 20000) {       /* nobody answers it, or the answer did not close it */
+        say("stuck", "question");
+        exit(7);
+#endif
+    }
+    const u8 *shown = shot[0] != '\0' ? pc_video_shown(v, &ww, &wh) : NULL;
+
+    if (shown != NULL) {
+        u8 *three = malloc((size_t)ww * wh * 3);
+
+        if (three == NULL) exit(9);
+        for (i = 0; i < ww * wh; i++) memcpy(three + i * 3, shown + i * 4, 3);
+        picture(shot, three, ww, wh);
+        free(three);
+        shot[0] = '\0';
+    }
+    return result;
+}
+
+/* As the renderer does without room: first without the larger picture of "Smooth edges", then smaller. */
+int __real_vkback_set_picture(u32 scale, u32 shrink, char *why, size_t why_size);
+int __wrap_vkback_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
+    return __real_vkback_set_picture(scale < room ? scale : room, scale * shrink <= room ? shrink : 1, why, why_size);
+}
+
+/* The driver takes the program down (LIVE_CRASH), as a broken one does. */
+int __real_vkback_start(u32 scale, char *why, size_t why_size);
+int __wrap_vkback_start(u32 scale, char *why, size_t why_size) {
+    if (getenv("LIVE_CRASH") != NULL) raise(SIGKILL);
+    if (getenv("LIVE_NO_WINDOW") != NULL) vkpresent_test_faults(VKPRESENT_FAULT_OPEN);
+    return __real_vkback_start(scale, why, why_size);
 }
 
 bool __real_SDL_RenderPresent(SDL_Renderer *r);
@@ -373,8 +820,6 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
         const char *folder = getenv("LIVE_SHOTS");
         SDL_RendererLogicalPresentation mode;
         SDL_Surface *s, *rgb;
-        char path[512];
-        FILE *f;
         int w, h;
 
         SDL_GetRenderLogicalPresentation(r, &w, &h, &mode);
@@ -383,12 +828,8 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
         SDL_SetRenderLogicalPresentation(r, w, h, mode);
         rgb = s != NULL ? SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGB24) : NULL;
         if (rgb == NULL) exit(9);
-        if (folder != NULL) {
-            snprintf(path, sizeof(path), "%s/%s.png", folder, shot);
-            if ((f = fopen(path, "wb")) == NULL) exit(9);
-            if (rgb->pitch != rgb->w * 3 || pc_png_write_rgb(f, rgb->pixels, (u32)rgb->w, (u32)rgb->h) != 0) exit(9);
-            fclose(f);
-        }
+        if (rgb->pitch != rgb->w * 3) exit(9);
+        if (folder != NULL) picture(shot, rgb->pixels, (u32)rgb->w, (u32)rgb->h);
         SDL_DestroySurface(rgb);
         SDL_DestroySurface(s);
         shot[0] = '\0';

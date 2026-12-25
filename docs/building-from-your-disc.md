@@ -194,6 +194,9 @@ Run the release checklist at the tag revision. Release 1.0 keeps the original ga
 **Headless check.** Set `SDL_VIDEO_DRIVER=dummy` and `SDL_AUDIO_DRIVER=dummy` in the environment. Use empty
 scratch directories for `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Run from an empty directory outside the
 clone and set `R` to its absolute checkout path. The first command skips the interactive disc picker.
+The button files of the later rows were recorded with 1.0's options, and a player's start has 2.0's: before them add
+`[options]` with `controls.scheme=1.0`, and `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`,
+`game.play_timer`, `game.skip_cutscenes`, `game.mash_text` and `game.long_drops` each `=off`, to the new `config-2.0.ini`.
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |
@@ -238,17 +241,17 @@ without the desktop shortcut.
    (If `mktemp` fails, nothing is exported: stop there.) The two exports last until step 7 unsets them.
 3. Choose your own CHD or CUE on the Disc page and select **Start**. The launcher saves
    `"$T/config/mml-pc/config-2.0.ini"` and opens the game. The logos lead to the title with music. F11 goes fullscreen and back.
-4. Press Return, choose New Game with the arrow keys, press Z. The opening scene plays (Return skips it).
-   In the first ruin: the arrow keys walk, Q/W turn, Z advances Roll's messages, sound effects play. A
+4. Press Return, choose New Game with W and S, press Space. The opening scene plays (Return, then Space held for
+   3 seconds, skips it). In the first ruin: W, A, S and D walk, the mouse turns, Space advances Roll's messages, sound effects play. A
    gamepad, if one is plugged in, moves Mega Man too.
-5. Press Escape: the window closes, the terminal shows `pc_game: window closed`, `echo $?` prints 0, and
+5. Close the game window. The terminal shows `pc_game: window closed`, `echo $?` prints 0, and
    `"$T/data/mml-pc/card1.mcd"` exists (131,072 bytes).
 6. `cp "$R/build/pc/cards/desk-sp.mcd" "$T/data/mml-pc/card1.mcd"` and run `"$R/build/pc/pc_game" --no-launcher`. At the title:
-   Return, Down to Continue, Z, then Z on Memory card 1, file 1 and the confirmations. Mega Man stands by
-   Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
-   file 2, "Yes". Press Escape.
+   Return, S to Continue, Space, then Space on Memory card 1, file 1 and the confirmations. Mega Man stands by
+   Roll's support car: press left Shift (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
+   file 2, "Yes". Close the game window.
 7. Run `"$R/build/pc/pc_game" --no-launcher` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
-   Press Escape; `echo $?` prints 0. Then end the scratch session in the same terminal:
+   Close the game window. Check that `echo $?` prints 0. Then end the scratch session in the same terminal:
    `cd "$R" && rm -rf "$T"; unset XDG_CONFIG_HOME XDG_DATA_HOME T`. Unsetting these variables restores
    the usual settings and card locations.
 
