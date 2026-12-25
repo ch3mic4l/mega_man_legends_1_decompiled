@@ -301,6 +301,8 @@ ignores the conflicting line for that scheme. OK can share Cross's key.
 
 All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
 OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
+In 2.0 the game takes the mouse only while it aims: on the title screen, in its menu and Options, and until you first control
+Mega Man after New Game or Continue, the pointer stays free and can leave the window. START, Options and the Quit question free it again.
 The mouse OK button (left by default) presses Cross at PRESS START and in
 menus, questions and dialogue that takes control, in both schemes. In 1.0 a mouse button you gave to a game button stays that button there. During radio messages you can still move, shoot and hold lock-on.
 Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.

@@ -90,7 +90,14 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   inputs bound to Cross, plus the left mouse button while a text box waits or a menu is open (not in play, where it
   fires). It exists in both schemes and for pad, keyboard and mouse, as the skip answers require.
 - **Mouse:** relative mode while the game window has focus and no menu is up; motion is summed between passes and used
-  once per pass. **Right stick:** the same two actions as a rate (dead zone, response curve).
+  once per pass. **The mouse is taken only in play** (m7-titlemouse20a): from the program's start, and again from the first
+  pass of the title's task (its intro and demos, PRESS START, its menu, Options, Continue's card screen), it stays the
+  player's own, free with its pointer shown, through the load and the first scene and its skip prompt, until the first pass
+  in which the game reads the pad for Mega Man (`pc_aim_steered`, asked in `pc_main.c` `poll_input_owner`, told to the layer
+  with `pc_input_steer`). From then on the screen decides as before: taken in play, in scenes and in text boxes, free in
+  START, in Options and at the Quit question, and without the focus. Motion made while it is free is not collected, and
+  motion still waiting to be read when it is taken is dropped, so the camera does not jump. With scheme 1.0 it is never
+  taken. `tests/test_title_mouse.py` holds the rule on every pass of its runs. **Right stick:** the same two actions as a rate (dead zone, response curve).
 - **Settings:** mouse sensitivity, stick sensitivity, invert Y (one each for mouse and stick; the game's own +0x55 invert
   keeps applying to its pitch buttons only), and mouse buttons bindable like keys (left, right, middle, two side buttons,
   wheel up/down as presses).
