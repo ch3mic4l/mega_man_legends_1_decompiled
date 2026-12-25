@@ -359,7 +359,9 @@ FAULTS = {
                                        ("src/pc/game/pc_main.c", "    pc_frontend_sight_pass(); ", "    pc_crosshair_capture();\n    pc_frontend_sight_pass(); ")])}
 
 
-def build(folder):
+def build(folder, live="pc_crosshair_live.c",
+          wraps=("pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear")):
+    """The game with the scripted player and the probe tests/`live`, which defines what the lines below declare."""
     from test_options_live import WRAPS, build_game
     source = (ROOT / "tests/pc_options_live.c").read_text()
     for site, text in [
@@ -374,9 +376,10 @@ def build(folder):
             raise ValueError(f"probe site {site!r}")
         source = source.replace(site, text)
     folder.mkdir(parents=True, exist_ok=True)
-    # WRAPS has pc_video_present (the player's own wrap is live_present here: LIVE_OWN_PRESENT; pc_crosshair_live.c has the wrap and calls it)
-    return build_game(folder, "#define LIVE_OWN_PRESENT 1\n" + source + (ROOT / "tests/pc_crosshair_live.c").read_text(), WRAPS + [
-        "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear"])
+    # The player has its own wrap of pc_video_present (WRAPS). A probe that wraps it too (pc_crosshair_live.c) gets the player's as
+    # live_present (LIVE_OWN_PRESENT) and calls it; a probe without one (pc_lock_live.c) leaves the player's in place.
+    own = "#define LIVE_OWN_PRESENT 1\n" if "pc_video_present" in wraps else ""
+    return build_game(folder, own + source + (ROOT / "tests" / live).read_text(), WRAPS + [w for w in wraps if w not in WRAPS])
 
 
 RENDERER = []      # --renderer vulkan

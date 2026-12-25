@@ -1197,6 +1197,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | key-names | m7-keynames20afix1 r1: BASE 66f2ad2317, steady typed prompts and readable key strips: src/pc/features/key_names.c, src/pc/features/input/glyph_input.c, src/pc/features/glyphs.h, tools/pc/key_names.py, tools/pc/key_names_probe.c, tests/pc_glyphs.c, tests/test_pc_glyphs.py, docs/design-2.0/glyphs.md; local test: lane tip (orchestrator) | released |
 | quit-menu | m7-quitmenu20a r1: Escape and confirmed Quit game in src/pc/**, tests/**, tools/pc/**, docs/playing.md, docs/pc-port.md, docs/design-2.0/options-menu.md, docs/design-2.0/renderer-plan.md | released |
 | quit-menu | m7-quitmenu20afix1 r1: Title task ownership and Quit picture in src/pc/**, tests/**, docs/building-from-your-disc.md, docs/pc-windows.md, docs/commands/pc.md, docs/playing.md | released |
+| lock-aim | m7-lockaim20a r1: `docs/claims.md` (own row), `src/pc/features/aim/aim.c`, `src/pc/features/aim/aim.h`, `src/pc/padinput/aim.c`, `src/pc/functest/Pc_aim_lockon.c`, `tools/pc/lock_aim.py`, `tools/pc/crosshair_join.py` (`build` only), `tests/pc_lock_live.c`, `tests/test_lock_aim.py`, `docs/pc-port.md` ("2.0 aim"), `docs/design-2.0/controls.md`, `docs/playing.md` (Controls), `docs/commands/pc.md` (own row); local test: lane tip (orchestrator) | released |
+| lock-aim | m7-lockaim20a r2: tools/pc/interp_census.py | released |
+| lock-aim | m7-lockaim20a r3: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
+| lock-aim | m7-lockaim20a r4: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
 
 ## Coordination point: `game_80037534.c`
 
