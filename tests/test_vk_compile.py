@@ -74,18 +74,18 @@ def test_the_census_of_this_tree_is_the_counted_one():
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
-            "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c",
+            "pc_backdrop.c", "pc_between.c", "pc_framelist.c", "pc_precise.c", "pc_renderall.c", "pc_steady.c", "vk_depth.c",
             "pc_gfx_rows.c", "pc_options_live.c"}
     assert {Path(n).name for n in set(named) | set(marked)} == want
     assert not missing
     assert set(vc.test_files(ROOT)) == {"tests/test_pc_flickcap.py", "tests/test_pc_gpuselect.py", "tests/test_pc_overlay.py",
                                         "tests/test_pc_scaleplay.py", "tests/test_pc_smoothedges.py", "tests/test_pc_vkpresent.py",
-                                        "tests/test_pc_between.py", "tests/test_pc_framelist.py", "tests/test_pc_precise.py",
+                                        "tests/test_pc_backdrop.py", "tests/test_pc_between.py", "tests/test_pc_framelist.py", "tests/test_pc_precise.py",
                                         "tests/test_pc_steady.py", "tests/test_renderall.py", "tests/test_gfx_rows_live.py",
                                         "tests/test_options_live.py", "tests/test_vk_live_programs.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 21 and len(vc.test_files(ROOT)) == 14
+    assert len(set(named) | set(marked)) == 22 and len(vc.test_files(ROOT)) == 15
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
 
 

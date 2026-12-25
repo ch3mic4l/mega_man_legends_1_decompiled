@@ -1,0 +1,29 @@
+#ifndef PC_INTERP_BACKDROP_H
+#define PC_INTERP_BACKDROP_H
+
+#include "common.h"
+
+/* N10 (docs/design-2.0/interpolation.md, "The backdrop at 60"): the sky's layers in the in-between picture. The two hooks in
+ * Backdrop_draw_layers only read the game's records. The layer's own sprites are shifted to the in-between place where they stand
+ * in the kept list, and the tiles that come into view at its edges are added behind its last sprite. */
+
+enum {
+    PC_BACKDROP_PLACED,     /* has a known way from the pass before */
+    PC_BACKDROP_FIRST,      /* not drawn in the pass before */
+    PC_BACKDROP_CHANGED,    /* other tiles, another size, or a place its movement does not explain: a script put it there */
+    PC_BACKDROP_FAR,        /* half its width or more at once: either way round would do */
+    PC_BACKDROP_ODD,        /* a record no table of the game has: a size outside the ones handled, a place outside the layer */
+    PC_BACKDROP_STATES
+};
+
+#define PC_BACKDROP_LAYERS 11u
+#define PC_BACKDROP_TILES 1024u     /* the largest table of the game has fewer (tools/pc/backdrop_census.py) */
+
+/* between.c's calls: `t` once, then each frame top, before the next pass is built. `shown`: the picture armed by the call before
+ * was drawn. */
+void pc_backdrop_enable(double t);
+void pc_backdrop_frame(int shown);
+void pc_backdrop_report(void);
+void pc_backdrop_log(int on);       /* --between-backdrop: a line per layer and in-between picture */
+
+#endif
