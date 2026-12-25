@@ -1161,7 +1161,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lock-aim | m7-lockaim20a r1: `docs/claims.md` (own row), `src/pc/features/aim/aim.c`, `src/pc/features/aim/aim.h`, `src/pc/padinput/aim.c`, `src/pc/functest/Pc_aim_lockon.c`, `tools/pc/lock_aim.py`, `tools/pc/crosshair_join.py` (`build` only), `tests/pc_lock_live.c`, `tests/test_lock_aim.py`, `docs/pc-port.md` ("2.0 aim"), `docs/design-2.0/controls.md`, `docs/playing.md` (Controls), `docs/commands/pc.md` (own row); local test: lane tip (orchestrator) | released |
 | lock-aim | m7-lockaim20a r2: tools/pc/interp_census.py | released |
 | lock-aim | m7-lockaim20a r3: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
-| lock-aim | m7-lockaim20a r4: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | live |
+| lock-aim | m7-lockaim20a r4: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
 
 ## Coordination point: `game_80037534.c`
 
