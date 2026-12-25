@@ -17,7 +17,7 @@ enum {
 };
 
 #define PC_BACKDROP_LAYERS 11u
-#define PC_BACKDROP_TILES 1024u     /* the largest table of the game has fewer (tools/pc/backdrop_census.py) */
+#define PC_BACKDROP_TILES 8192u     /* the largest table of the game has 80 x 64 (tools/pc/backdrop_census.py) */
 
 /* between.c's calls: `t` once, then each frame top, before the next pass is built. `shown`: the picture armed by the call before
  * was drawn. */

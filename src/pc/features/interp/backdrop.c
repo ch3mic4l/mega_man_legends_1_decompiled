@@ -135,8 +135,8 @@ void pc_backdrop_chain(unsigned n, const void *record, const void *chain, const 
 }
 
 /* The switch's call for each rectangle it draws again: moves a layer's sprite in `words`. Behind the layer's last one it returns
- * the tiles to add. `pass` has
- * just begun and the list is the one of the pass before the last: its bank is not written again before this pass's backdrop. */
+ * the tiles to add. `pass` has just begun and the list is the one of the pass before the last: its bank is not written again before
+ * this pass's backdrop. */
 static u32 between_sprite(const u32 *source, u32 *words, const u32 (**extra)[4]) {
     static u32 added[(SCREEN_W / TILE + 1) * (SCREEN_H / TILE + 2)][4];
     const u8 *at = (const u8 *)source - sizeof(u32);        /* the packet's tag */

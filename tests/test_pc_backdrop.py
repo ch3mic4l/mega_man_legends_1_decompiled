@@ -72,7 +72,7 @@ def test_the_log_is_what_the_check_reads(sky):
     """tools/pc/backdrop_check.py reads this log from the game: a layer left at its place, one that moved, tiles added."""
     p = play(sky, "hide")
     told = backdrop_check.judge(p.stdout + p.stderr)
-    assert told["placed"] > 40 and told["left"] > 5 and told["added"] > 0
+    assert told["placed"] > 60 and told["left"] > 5 and told["added"] > 0
 
 
 # Each fault: a file, the text once in it, what replaces it, and the case that must then differ from the game's own drawing.
@@ -87,6 +87,7 @@ FAULTS = {
     "no wrap of the added rows": ("src/pc/features/interp/backdrop.c", "wrap(index[1] + row, l->rows)", "index[1]", "look-up"),
     "up and down by the shorter way": ("src/pc/features/interp/backdrop.c", "moved && i == 1 && old->raw_pass == pass - 1", "0", "fast-look"),
     "a layer that was not there": ("src/pc/features/interp/backdrop.c", "old->pass != pass - 1 ||", "", "hide"),
+    "a layer of the largest size left out": ("src/pc/features/interp/backdrop.c", "count > PC_BACKDROP_TILES", "count > 1024", "slow-right"),
     "other tiles": ("src/pc/features/interp/backdrop.c", "old->tiles != l->tiles ||", "", "tiles"),
     "added tiles counted as the list's": ("src/pc/gpu/vk/gpu_vk.c", "between.active && !between.extra", "between.active", "fast-left"),
 }
@@ -101,5 +102,5 @@ def test_fault(tmp_path, name):
     mutant.write_text(text.replace(old, new))
     exe = program(tmp_path, ["-I" + str(Path(path).parent), mutant])
     runs = [play(exe, case) for case in cases.split()]
-    said = "!mid[i] == pose[i].cut" if "counted" in name else "differs from the game at that place"
+    said = "(mid[i] == NULL) == pose[i].cut" if "counted" in name else "differs from the game at that place"
     assert any(p.returncode != 0 and said in p.stderr for p in runs)

@@ -41,7 +41,7 @@ def tree(tmp_path, first=None, call="Sta_entry_backdrop_lists[0]", more=""):
     (tmp_path / "src/ovl/sta/entry.c").write_text(f"void f(void) {{\n    Backdrop_load_layers({call});\n}}\n{more}")
     header = tmp_path / "src/pc/features/interp/backdrop.h"
     header.parent.mkdir(parents=True)
-    header.write_text("#define PC_BACKDROP_TILES 1024u\n")
+    header.write_text("#define PC_BACKDROP_TILES 5120u\n")
     return tmp_path
 
 
@@ -59,7 +59,7 @@ def test_a_stage(tmp_path):
     (dict(call="other_table"), "names no known table"),
     (dict(call="other_table"), "no call loads it"),
     (dict(more="s16 *p = &D_800BBCE0;\n"), "not in WRITERS"),
-    (dict(first=layer(3, 64, 17)), "backdrop.c keeps 1024"),
+    (dict(first=layer(3, 80, 65)), "backdrop.c keeps 5120"),
     (dict(first=layer(3, 0, 3)), "0 x 3 tiles"),
 ])
 def test_what_is_left_out_fails(tmp_path, change, says):
@@ -67,7 +67,7 @@ def test_what_is_left_out_fails(tmp_path, change, says):
 
 
 def test_the_largest_that_fits_passes(tmp_path):
-    assert not bc.census(tree(tmp_path, first=layer(3, 64, 16)))[1]
+    assert not bc.census(tree(tmp_path, first=layer(3, 80, 64)))[1]
 
 
 def test_a_named_record_and_a_lost_writer(tmp_path):

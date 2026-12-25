@@ -33,7 +33,7 @@ extern s32 Frame_skip_scene_draw[];
 #define LISTS 0x00150000u       /* free RAM: the layer lists, the display buffer and two primitive banks */
 #define BUFFER 0x00158000u
 #define PRIMS 0x00160000u
-#define LAYERS 4
+#define LAYERS 5
 #define PASSES 24
 #define AT(off) (ps1ram + (off))
 #define ADDRESS(off) PS1_A(AT(off))
@@ -42,10 +42,12 @@ typedef struct {
     int drifts, cols, rows, step_x, start_x, start_y, slot, see_through, page;
 } Kind;
 
-/* two layers that follow the camera (the lower one is lower than the screen is high, so both ends of it show), one that drifts and one
- * that stands still */
+/* two layers that follow the camera (the second is lower than the screen is high, so both ends of it show), one that drifts, one that
+ * stands still, and one of the largest size the game has. The first lies behind all others, which have clear and see-through texels:
+ * every layer shows */
 static const Kind kinds[LAYERS] = {
-    {0, 16, 8, 0, 100, 40, 1, 0, 8}, {0, 12, 6, 0, -900, 7, 2, 1, 24}, {1, 11, 9, 1200, 5, 250, 2, 1, 8}, {0, 10, 8, 0, 0, 0, 0, 0, 24}
+    {0, 16, 8, 0, 100, 40, 3, 0, 8}, {0, 12, 6, 0, -900, 7, 2, 1, 24}, {1, 11, 9, 1200, 5, 250, 2, 1, 24}, {0, 10, 8, 0, 0, 0, 0, 0, 24},
+    {0, 80, 64, 0, 1000, 120, 1, 1, 24}
 };
 
 typedef struct {
@@ -69,7 +71,7 @@ static void put16(u32 *at, int v) {
 /* one layer's halfword list as the stages have it, then its tiles */
 static u32 list_of(int n, int table) {
     const Kind *k = &kinds[n];
-    u32 start = LISTS + 0x100 + (u32)(n + (n ? 1 : table)) * 0x800, at = start;
+    u32 start = LISTS + 0x100 + (u32)(n + (n ? 1 : table)) * 0x800, at = start;      /* the largest is the last */
     const int head[] = {3 | k->drifts << 8, k->cols, k->rows, 0x500 | k->page | 2 << 7, 0, k->step_x, k->start_x, k->start_y,
                         0x8080, 0x80 | k->slot << 8, k->see_through | 1 << 8, 0, 0, 0, 0, 0};
     for (unsigned i = 0; i < sizeof head / sizeof *head; ++i) put16(&at, head[i]);
@@ -130,7 +132,7 @@ static void build(int i) {
     }
     for (int n = 0; n < LAYERS; ++n) {
         u8 *flags = D_800BBA90 + n * 0x38;
-        *flags = (u8)((*flags & ~3) | (n < 3) | (pose[i].shown >> n & 1) << 1);
+        *flags = (u8)((*flags & ~3) | (n != 3) | (pose[i].shown >> n & 1) << 1);
         const Kind *k = &kinds[n];
         if (n == 3) {
             continue;
@@ -189,21 +191,21 @@ static void script(int seed) {
     srand((unsigned)seed);
     for (int i = 0; i < PASSES; ++i) {
         Pose *p = &pose[i];
-        *p = i ? pose[i - 1] : (Pose){.yaw = 4096 - 9 * abs(turn) % 4096, .shown = 15};
+        *p = i ? pose[i - 1] : (Pose){.yaw = 4096 - 9 * abs(turn) % 4096, .shown = 31};
         p->cut = 0;
         if (i) p->yaw += turn;
         if (i) p->pitch += look;
         if (CASE("fast-look") && i) p->pitch = i % 3 ? p->pitch + 610 : -600;     /* 350 pixels: more than either layer is high */
         if (CASE("still")) p->yaw = 77;
         if (CASE("cut") && i == 9) p->yaw += 1300, p->cut = 1;
-        if (CASE("hide")) p->yaw += 40, p->shown = i % 7 == 3 ? 13 : i % 5 == 2 ? 14 : 15;
+        if (CASE("hide")) p->yaw += 40, p->shown = i % 7 == 3 ? 13 : i % 5 == 2 ? 30 : 31;
         if (CASE("tiles")) p->yaw += 40, p->table = i / 5 % 2;
         if (CASE("random") && i) {
             int fast = rand() % 3 == 0;
             p->yaw += fast ? near(-1400, 1400) : near(-40, 40);
             p->pitch += rand() % 2 ? near(-20, 20) : 0;
             if (rand() % 4 == 0) p->pitch = near(-700, 700);
-            if (rand() % 5 == 0) p->shown = (unsigned)rand() % 16;
+            if (rand() % 5 == 0) p->shown = (unsigned)rand() % 32;
             if (rand() % 6 == 0) p->table ^= 1;
             p->cut = rand() % 9 == 0;
         }
@@ -249,14 +251,14 @@ int main(int argc, char **argv) {
     }
     unsigned compared = 0, moved = 0;
     for (int i = 1; i < PASSES; ++i) {
-        assert(!mid[i] == pose[i].cut);         /* a cut has no picture in between, every other pass has one */
+        assert((mid[i] == NULL) == pose[i].cut);         /* a cut has no picture in between, every other pass has one */
         if (!mid[i]) continue;
         for (int n = 0; n < LAYERS; ++n) {
             u8 *record = D_800BBA90 + n * 0x38;
             u32 tiles = list_of(n, n ? 0 : pose[i].table) + 32;
             record[0] = (u8)((record[0] & ~3) | (pose[i].shown >> n & 1) << 1);
             memcpy(record + 0x34, &tiles, 4);
-            for (int axis = 0; axis < 2 && n < 3; ++axis) memcpy(record + 0xC + axis * 2, &(s16){(s16)place(i, n, axis)}, 2);
+            for (int axis = 0; axis < 2 && n != 3; ++axis) memcpy(record + 0xC + axis * 2, &(s16){(s16)place(i, n, axis)}, 2);
         }
         u32 cursor = ADDRESS(PRIMS);
         GameDB *db = (GameDB *)AT(BUFFER);

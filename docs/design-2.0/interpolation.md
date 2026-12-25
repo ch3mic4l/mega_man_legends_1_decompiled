@@ -633,7 +633,7 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | N7 (camera measured, object pending) | Limits from a capture, replay run and tables | `tools/pc/interp_census.py`, this note | N1, N2 | test 5 |
 | N8 | Object keys 1: Mega Man's parts, jointed models' joints, placed models; generation hooks in the `Pool_take_*` functions; rule 1 | hook lines in `src/main/world_draw.c`, `src/main/pool_alloc.c`; `resolve.c` | N3 | test 4's object scene; test 6 for one stage |
 | N9 | Object keys 2: the `Model_slot_draw_handlers` handlers, effect sprites and squares, shadows (the actor address kept beside the queue, outside game memory) | hook lines in `src/main/world_draw.c`, `src/main/model_tables.c`, `src/main/shadow.c` | N8 | test 6 |
-| N10 | Backdrop layers: the hook, the two-chain draw | hook line in `src/main/world_draw.c`, `framelist.c` | N4 | a turning camera shows no step in the sky and no bare strip |
+| N10 (done) | Backdrop layers: the hooks, the shifted chain and its added tiles | hook lines in `src/main/world_draw.c`, `src/pc/features/interp/backdrop.c`, `gpu_select.c` | N4 | a turning camera shows no step in the sky and no bare strip |
 | N11 | Overlay census: which overlay files load GTE transforms themselves (six files use the GTE) and `Model_draw_jointed_st17`; key hooks where an object moves | a census in this note, hook lines in the named overlay files | N8 | every stage's test 6 share on record |
 | N12 | Mouse aim with the 2.0 scheme at 60: the look check, and the delay figures measured with the per-vblank log | this note, [controls.md](controls.md) | N5, the controls task | measured figures replace the read ones above |
 
@@ -1108,3 +1108,23 @@ is off. No square: nothing calls its drawer. No place that queues one owner,
 place and number twice in a pass (`many` is 0 on every route and scene; the
 game run refuses to pass the day one does while `many_forgotten` is still
 synthetic-only). The landing actor's first shadow never goes by itself (above).
+
+### N10 as built: the backdrop at 60
+
+`src/pc/features/interp/backdrop.c`. Two hooks in `Backdrop_draw_layers` read each layer's record: one after its scroll step and
+before the wrap, one when its chain of sprites is finished. The PS1 build has neither.
+
+- **The way of a layer** is settled when the game draws it. A drifting layer moved by its own step. A layer that follows the camera
+  gets a new scroll each pass: up and down it is compared before the wrap (a fast look moves it further than a low layer is high),
+  sideways the shorter way round is taken, because a whole turn of the camera is exactly the layer's width. A layer that stands still
+  has no way.
+- **The picture in between** takes the layer's own sprites from the kept list, each moved by the same whole pixels. Behind the
+  layer's last sprite, under the same drawing state, come the tiles that the move brings into view; their pictures are taken from a
+  copy of the layer's table, round its wrap. There is no second chain in the game's memory.
+- **Left at the game's place, and counted by reason**: `first` (not drawn in the pass before), `changed` (other tiles, another size,
+  or a place the layer's movement does not explain: a script put it there), `far` (exactly half a turn at once), `odd` (a record that
+  no table of the game has). A cut has no picture in between at all.
+- **Which layers there are**: `tools/pc/backdrop_census.py` reads every overlay's table from the split asm. The largest layer has
+  80 x 64 tiles.
+- **Checks**: `tests/test_pc_backdrop.py` compares the picture in between with the game's own drawing of a layer standing at that
+  place, every pixel; `tools/pc/backdrop_play.py` does the twin run in the game and `tools/pc/backdrop_check.py` judges its log.
