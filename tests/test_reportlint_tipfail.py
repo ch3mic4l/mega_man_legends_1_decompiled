@@ -448,6 +448,17 @@ def test_merges_ours_evil_and_docs_only(tmp_path):
     state_e, detail_e = rp.h13_docs_only_range(t, f"{ours_merge}..{evil_merge}", evil_merge)
     assert state_e == "covered" and detail_e == "src/evil.c"
 
+    # Reverse `-s ours` merge: a docs-only branch merges a BASE that had src/evil.c with `-s ours`, dropping src/evil.c.
+    # `rev-list BASE..M` holds only the docs-only branch + M (whose diff vs P1 is empty), so the net `git diff BASE M` catches it.
+    git(t, "checkout", "-qb", "drop-base", base)
+    (t / "docs" / "drop.md").write_text("drop\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] side without evil.c")
+    git(t, "merge", "--no-ff", "-s", "ours", "-m", "merge ours dropping base code", evil_merge)
+    drop_merge = git(t, "rev-parse", "HEAD")
+    state_d, detail_d = rp.h13_docs_only_range(t, f"{evil_merge}..{drop_merge}", drop_merge)
+    assert state_d == "covered" and detail_d == "src/evil.c"
+
 
 def test_non_ascii_covered_filename_is_not_masked_by_git_quoting(tmp_path):
     """git diff-tree -z avoids C-quoting non-ASCII paths (which would start with '\"' and fool path.startswith('src/'))."""
@@ -521,7 +532,7 @@ def test_contract_b_invalid_range_field_missing_endpoint_stays_finding(tmp_path)
         assert len(found) == 1 and "cannot be read" in found[0], (bad, found)
 
 
-@pytest.mark.parametrize("fail_cmd", ["rev-parse-base", "rev-parse-tip", "rev-parse-tested", "merge-base", "rev-list", "diff-tree"])
+@pytest.mark.parametrize("fail_cmd", ["rev-parse-base", "rev-parse-tip", "rev-parse-tested", "merge-base", "rev-list", "diff-tree", "diff"])
 def test_contract_c_every_git_child_nonzero_fails_closed(tmp_path, monkeypatch, fail_cmd):
     """Contract (c) Exit status: making each git child exit non-zero individually fails closed as unreadable / GAP."""
     t = _init_repo(tmp_path, fail_cmd)

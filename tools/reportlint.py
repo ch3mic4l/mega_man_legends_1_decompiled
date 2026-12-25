@@ -2246,6 +2246,13 @@ def h13_docs_only_range(tree, tok, tip=None):
     for path in paths:
         if reportaudit.covered(path):
             return "covered", path
+    # Also check the net tree diff BASE..TIP: catches `git merge -s ours BASE` from a branch lacking a covered file BASE had.
+    rc, out, err = _h13_git(tree, ["diff", "--no-renames", "--name-only", "-z", rbase, rtip])
+    if rc != 0:
+        return "unreadable", f"git diff failed (exit {rc}): {err[:120]}"
+    for path in (p for p in out.decode("utf-8", errors="surrogateescape").split("\0") if p):
+        if reportaudit.covered(path):
+            return "covered", path
     return (
         "exempt",
         f"CLAUDE.md golden rule 3 (RETRO-Q1): no commit in {rbase[:10]}..{rtip[:10]} ({len(revs)} commit(s)) "
@@ -2291,8 +2298,6 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=Non
                 cited.setdefault(jid, i)
     if not cited:
         if field[0] == "valid" and report_only_range(lines, tree, field[1]):
-            if infos is not None:
-                infos.append(f"[H13-info] report-only range ({field[1]}, empty: report only): no commits to gate")
             return []                     # m7-retrotool35: `BASE..BASE (empty: report only)` holds no commit, so it has no tip to gate
         if field[0] == "valid":
             extra = f" (range not exempt: {docs_detail})" if docs_state == "unreadable" and docs_detail else ""
