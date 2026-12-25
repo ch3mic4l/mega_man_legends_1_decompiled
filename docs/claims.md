@@ -1160,7 +1160,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | retro-revert | m7-retrorevert20a r1: m7-retrorevert20a r1 (mml-m7-retrorevert20a-r1, 2026-12-24, BASE `21408e9cde`): `docs/claims.md` (own row), `tools/flowstore.py` (`applied_figures`), `tools/orch/retro_queue.py` (`applied_block`), `tests/test_retro_queue.py` (reverted-proposal tests); local test: lane tip (orchestrator) | released |
 | lock-aim | m7-lockaim20a r1: `docs/claims.md` (own row), `src/pc/features/aim/aim.c`, `src/pc/features/aim/aim.h`, `src/pc/padinput/aim.c`, `src/pc/functest/Pc_aim_lockon.c`, `tools/pc/lock_aim.py`, `tools/pc/crosshair_join.py` (`build` only), `tests/pc_lock_live.c`, `tests/test_lock_aim.py`, `docs/pc-port.md` ("2.0 aim"), `docs/design-2.0/controls.md`, `docs/playing.md` (Controls), `docs/commands/pc.md` (own row); local test: lane tip (orchestrator) | released |
 | lock-aim | m7-lockaim20a r2: tools/pc/interp_census.py | released |
-| lock-aim | m7-lockaim20a r3: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | live |
+| lock-aim | m7-lockaim20a r3: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
 
 ## Coordination point: `game_80037534.c`
 
