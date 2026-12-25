@@ -42,6 +42,41 @@ def test_the_table_and_the_scripts_must_agree():
             skip_talks.listed(broken)
 
 
+@pytest.mark.parametrize("script, why", [("exit 3", "exit 3"), ("true", "exit 0"), ("echo SHOP passes=2; echo row > $SHOP_TRACE", "1 of 2 passes")])
+def test_a_run_that_fails_or_stops_early_is_no_result(tmp_path, monkeypatch, script, why):
+    (tmp_path / "build/pc").mkdir(parents=True)
+    monkeypatch.setattr(skip_shop, "ROOT", tmp_path)
+    with pytest.raises(RuntimeError, match=why):
+        skip_shop.run(["sh", "-c", script], "04:09", 1, 0, 2, 60)
+
+
+@pytest.mark.parametrize("fault, said", [(None, "skip-talks: 0 problems"), ("a shop too few", "scene 10/1D opens"), ("a scene too many", "05/50 is in"),
+                                         ("no code", "no code"), ("no end", "no end"), ("a text", "text bank of")])
+def test_the_game_s_own_scripts(monkeypatch, capsys, tmp_path, fault, said):
+    pytest.importorskip("yaml")
+    from pc import skip_talks
+
+    if not (skip_talks.glyph_census.ROOT / "disc/ROCK_NEO.EXE").is_file():
+        pytest.skip("make extract first")
+    row = "    {0x10, 0x1D},\n"
+    if fault in ("a shop too few", "a scene too many"):
+        text = skip_talks.TABLE.read_text()
+        assert text.count(row) == 1
+        table = tmp_path / "skip_scenes.c"
+        table.write_text(text.replace(row, "" if fault == "a shop too few" else row + "    {0x05, 0x50},\n"))
+        monkeypatch.setattr(skip_talks, "TABLE", table)
+    elif fault == "no code":
+        monkeypatch.setattr(skip_talks.scene_census, "candidates", lambda *_: [])
+    elif fault == "no end":
+        real = skip_talks.timeline
+        monkeypatch.setattr(skip_talks, "timeline", lambda image, base, address: real(image, base, address, most=1))
+    elif fault == "a text":
+        real_lengths = skip_talks.glyph_census.dispatch
+        monkeypatch.setattr(skip_talks.glyph_census, "dispatch", lambda exe: {k: v for k, v in real_lengths(exe).items() if k != 0x9F})
+    assert skip_talks.main() == (0 if fault is None else 1)
+    assert said in capsys.readouterr().out
+
+
 def test_the_two_shops(capfd):
     if not (ROOT / "build/pc/pc_game").is_file() or not (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file():
         pytest.skip("make pc and the disc first")

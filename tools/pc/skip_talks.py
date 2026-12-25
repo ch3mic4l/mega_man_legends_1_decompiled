@@ -149,18 +149,26 @@ def main():
     images = {k: ((glyph_census.ROOT / f'ovl/{k}.bin').read_bytes(), bases[k]) for k in units if k != 'main'}
     images['main'] = exe, EXE
 
-    banks = defaultdict(set)
+    banks, others = defaultdict(set), defaultdict(set)
     for path in sorted((glyph_census.ROOT / 'disc/CDDATA/DAT').glob('*.BIN')):
         for chunk in walk_archive(path.read_bytes()):
             h = chunk.header
-            if h.path.lower().endswith('.msg') and h.param == MESSAGES:
-                banks[chunk.payload[:h.size]].add(path.stem)
+            if h.path.lower().endswith('.msg'):
+                (banks if h.param == MESSAGES else others)[chunk.payload[:h.size]].add(path.stem)
     texts = {}
     for bank, names in banks.items():
         try:
             texts[bank] = bank_entries(bank, lengths)
-        except ValueError as e:
+        except (ValueError, IndexError, struct.error) as e:
             problems.append(f'text bank of {sorted(names)}: {e}')
+    for bank, names in others.items():      # texts loaded elsewhere have no scene here, so none may sell anything
+        try:
+            sells = [n for n, (ops, _) in bank_entries(bank, lengths).items() if ops & SHOP]
+        except (ValueError, IndexError, struct.error) as e:
+            sells = [f'unreadable: {e}']
+        if sells:
+            problems.append(f'text bank of {sorted(names)}, not at {MESSAGES:#x}: entries {sells} open a price list or cannot be read')
+    print(f'banks at another address: {len(others)}')
     print(f'banks {len(banks)} in {sum(map(len, banks.values()))} archives, entries {sum(map(len, texts.values()))}')
 
     slots = units['main'].tables[units['main'].symbols['Scene_mode_handlers']]
