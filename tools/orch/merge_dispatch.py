@@ -68,9 +68,10 @@ def part_key(identity, index, payload, retry, replay):
 
 
 class PartFailure(ValueError):
-    def __init__(self, job, message):
+    def __init__(self, job, message, jobs=()):
         super().__init__(message)
         self.job = job
+        self.jobs = tuple(jobs) if jobs else ((job,) if job else ())
 
 
 def replacement(key):
@@ -175,22 +176,30 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
     all_done = {}
     jobs = []
     errors = []
-    failed_job = ""
-    for group, future, ids in zip(groups, futures, submitted):
+    failed_jobs = []
+    for i, (group, future, ids) in enumerate(zip(groups, futures, submitted)):
         if future.exception():
-            if ids and not failed_job:
-                failed_job = ids[-1]
-            errors.append(f"{future.exception()} (unverified: {' '.join(group)})")
+            jid = ids[-1] if ids else ""
+            if jid:
+                failed_jobs.append(jid)
+            tag = f"part {i} ({jid})" if jid else f"part {i}"
+            errors.append(f"{tag}: {future.exception()} (unverified: {' '.join(group)})")
             continue
         job, rows, text = future.result()
-        _, done = parts.read_rows(rows)
-        if done.keys() & all_done.keys():
-            raise ValueError("overlapping parts")
+        try:
+            _, done = parts.read_rows(rows)
+            if done.keys() & all_done.keys():
+                raise ValueError("overlapping parts")
+        except ValueError as err:
+            failed_jobs.append(job)
+            errors.append(f"part {i} ({job}): {err} (unverified: {' '.join(group)})")
+            continue
         all_done.update(done)
         jobs.append(job)
     if errors:
-        print("mergetests: FAILED " + " | ".join(errors), file=log, flush=True)
-        raise PartFailure(failed_job, " | ".join(errors))
+        msg = " | ".join(errors)
+        print("mergetests: FAILED " + msg, file=log, flush=True)
+        raise PartFailure(failed_jobs[0] if failed_jobs else "", msg, failed_jobs)
     with redirect_stdout(log):
         times.update(parts.summary(all_done))
         print(f"mergetests: {len(files)} files wall={time.monotonic()-start:.2f}s jobs={jobs}")
