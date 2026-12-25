@@ -1,7 +1,7 @@
 /* Skip cutscene in a shop (tools/pc/skip_shop.py): linked into a private copy of pc_game. SHOP_TRIAL=ARM:STAGE:MODE:SEED:PASSES. At the route's first
- * free pass it asks for the shop's room (area 1 of the stage) as the game's own scenes ask for a stage, starts the talk with the keeper as the
+ * free pass it asks for the shop's room (area 1 of stage 04, area 5 of stage 10) as the game's own scenes ask for a stage, starts the talk with the keeper as the
  * game does (Stg_watcher_clear_player_selection) each time the player is free, and holds the pad: Start, OK, up, down and Triangle at random from
- * SEED and the vertical blank. ARM=1 turns Skip cutscene on at the first talk; with 0 it never runs. Each visit begins with another sum of money.
+ * SEED and the vertical blank, mostly Start while "Thanks!" or "You don't have enough money!" waits. ARM=1 turns Skip cutscene on at the first talk; with 0 it never runs. Each visit begins with another sum of money.
  * SHOP_TRACE=FILE gets a line for each pass of the PASSES from the first talk on: pass, scene, money, the hash of the game's memory. The SHOP line at the end counts what was tried. */
 #include "clock.h"
 #include "common.h"
@@ -32,6 +32,7 @@ u16 __wrap_pc_input_ok_bits(void);
 static PcSkipHost host;
 static unsigned arm, stage, mode, seed, wanted, passes, asked, free_for, visits, prompts, bought, dear, starts, after_buy, after_dear;
 static int last_money, event, was_dear;     /* event: what the message on screen is about, 1 a purchase, 2 too little money */
+static int told;    /* that message waits for a button */
 static u16 held, before;
 static FILE *trace;
 
@@ -66,6 +67,7 @@ static u16 source(void) {
                                  PC_PAD_START | PC_PAD_CROSS, PC_PAD_DOWN, PC_PAD_DOWN, PC_PAD_UP, PC_PAD_TRIANGLE, 0};
     u32 t = pc_clock_vblanks();
 
+    if (told && in_talk() && (mix(mix(seed, t / 10u), 2) >> 32 & 3) != 0) return held = PC_PAD_START;
     return held = in_talk() ? some[mix(mix(seed, t / 10u), 1) >> 32 & 15] : 0;
 }
 
@@ -88,6 +90,8 @@ static void finish(void) {
     if (fclose(trace) != 0) _Exit(2);
     exit(0);
 }
+
+static u8 area(void) { return stage == 4 ? 1 : 5; }
 
 static void talk(void) {
     static const int money[] = {0, 700, 5000, 60000};
@@ -122,11 +126,11 @@ void __wrap_pc_hook_frame(void) {
         (void)pc_pad_set_source(source);
         r->dst[0] = stage == 4 ? -0x20 : -0x100;
         r->dst[1] = -1;
-        r->dst[2] = stage == 4 ? 0x130 : -0x123;
+        r->dst[2] = stage == 4 ? 0x130 : -0x1E0;
         r->ang = 0x800;
         r->b15 = 0;
         r->b16 = (u8)stage;
-        r->b17 = 1;
+        r->b17 = area();
         r->b18 = 2;
         r->b19 = 0xFF;
         r->mode = 2;
@@ -135,7 +139,7 @@ void __wrap_pc_hook_frame(void) {
         printf("\nLOST stage=%02x area=%u state=%d,%d\n", Game_work[0x50], Game_work[0x51], Game_work[0], Game_work[1]);
         fflush(stdout);
         _Exit(5);
-    } else if (asked && free_for >= 60 && Game_work[0x50] == stage && Game_work[0x51] == 1) {
+    } else if (asked && free_for >= 60 && Game_work[0x50] == stage && Game_work[0x51] == area()) {
         talk();
         free_for = 0;
     }
@@ -153,6 +157,7 @@ void __wrap_pc_hook_frame(void) {
         }
         was_dear = Moji_price_unaffordable;
         if (wait == 2) event = 0;
+        told = wait == 1 && event != 0;
         if (in_talk() && wait == 1 && (held & ~before & PC_PAD_START)) {
             starts++;
             after_buy += event == 1;
