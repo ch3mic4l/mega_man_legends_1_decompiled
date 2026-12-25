@@ -105,7 +105,8 @@ class Runs:
 
 
 def passes(run):
-    """(pass, checksum of the game's memory, of its picture, of the button pictures in it, of the memory without the pad's record) of every pass."""
+    """(pass, checksum of the game's memory, of its picture, of the button pictures in it, of the memory without the pad's record,
+    of the memory without the names of keys in messages) of every pass."""
     got = [tuple(line.split()[1:]) for line in ok(run).text.splitlines() if line.startswith("twin ")]
     assert got, "no pass was printed"
     assert [int(g[0]) for g in got] == list(range(1, int(run.marks["end"]["pass"]) + 1)), (got[0], len(got), run.marks["end"]["pass"])
@@ -114,11 +115,14 @@ def passes(run):
 
 def pressed_alike(a, b, click, leaves=False):
     """The first pass in which the memory or the picture differs, or None. A click shows the mouse's names on the button pictures, a key the keyboard's:
-    after `click`, the pass of the first one, a picture with other button pictures in it is not judged, its memory is. A click that `leaves` for play
-    is let go there, the scheme's own key is not (EXITS has the held click): while that one is down the memory has it, and never after."""
+    after `click`, the pass of the first one, a picture with other button pictures in it is not judged, its memory is. A message has the name in the
+    sprites the game draws it with, and those lie in its memory: from the click on they are judged as the game wrote them, before the name. A click
+    that `leaves` for play is let go there, the scheme's own key is not (EXITS has the held click): while that one is down the memory has it, and
+    never after."""
     if len(a) != len(b):
         return "passes", len(a), len(b)
-    return next(((x, y) for x, y in zip(a, b) if x[0] != y[0] or (x[1] != y[1] and not (leaves and click < int(x[0]) <= click + HOLD + 2)) or (x[2] != y[2] and (x[3] == y[3] or int(x[0]) < click))), None)
+    memory = lambda x: x[1 if int(x[0]) < click else 5]
+    return next(((x, y) for x, y in zip(a, b) if x[0] != y[0] or (memory(x) != memory(y) and not (leaves and click < int(x[0]) <= click + HOLD + 2)) or (x[2] != y[2] and (x[3] == y[3] or int(x[0]) < click))), None)
 
 
 def seen(run, mark):
@@ -158,9 +162,23 @@ def runs(tmp_path_factory):
     return Runs(tmp_path_factory.mktemp("menus"))
 
 
+class Judged(dict):
+    """Verdicts by (menu, scheme), each made when it is first asked for."""
+    def __init__(self, runs):
+        super().__init__()
+        self.runs = runs
+
+    def __missing__(self, job):
+        self[job] = judge(self.runs, *job)
+        return self[job]
+
+
 @pytest.fixture(scope="module")
 def verdicts(runs, request):
-    """Of the menus this run of pytest was asked for, side by side."""
+    """Of the menus this run of pytest was asked for, side by side. A worker of `pytest -n` sees the tests of all workers, not which are its own: there
+    each test plays its own menu, or every worker would play them all."""
+    if hasattr(request.config, "workerinput"):
+        return Judged(runs)
     asked = [item.callspec.params for item in request.session.items if "verdicts" in item.fixturenames]
     jobs = [(p["menu"], p["scheme"]) for p in asked]
     with ThreadPoolExecutor(WORKERS) as pool:
@@ -173,6 +191,18 @@ def test_a_click_and_the_arrow_keys_are_the_scheme_s_own_keys(verdicts, menu, sc
     different, answers = verdicts[menu, scheme]
     assert different is None
     assert set(answers) == {k for k in MENUS[menu][2] if scheme == "2.0" or k == "C"}      # 1.0's own direction keys are the arrow keys
+
+
+@pytest.mark.parametrize("wrong", ["later", "twice", "never", "answer"])
+def test_a_choice_that_goes_another_way_is_refused(runs, wrong):
+    """The nearest wrong clicks at the choice, whose answer has a key's name in it: one pass late, a second one, none at all, and one on another answer."""
+    good = script("choice", "2.0", False)
+    head, click, tail = good.rpartition("Mouse ")
+    text = {"later": head + ".1 " + click + tail.replace(".30", ".29", 1), "twice": good.replace("Mouse .30", "Mouse Mouse .14"),
+            "never": head + ".16 " + tail, "answer": good.replace("Mouse ", "*key:Right:1 .1 *key:Right:0 Mouse ").replace(" .30 =kC", " .29 =kC")}[wrong]
+    a, b = (passes(runs(f"wrong-{wrong}-{n}", t, "2.0")) for n, t in (("judged", text), ("own", script("choice", "2.0", True))))
+    assert len(a) == len(b)
+    assert pressed_alike(a, b, len(a) - 48 - 60) is not None       # the pass of the click: 48 to its mark, 60 to the end
 
 
 # What the comparison above must refuse. The base is one real judgement of PRESS START; then one of its runs is played again and goes wrong.
