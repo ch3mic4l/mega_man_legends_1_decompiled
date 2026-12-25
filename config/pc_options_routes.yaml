@@ -94,5 +94,5 @@ routes:
       the last of them has gone
     press: config/pc_options_drops.press
     hands: config/pc_options_drops.hands
-    frames: 6200
+    frames: 9000
     marks: ["cd:14+590 gmode=3 area=1", "cd:14+740 gmode=3 area=1", "cd:14+1080 gmode=3 area=1"]
