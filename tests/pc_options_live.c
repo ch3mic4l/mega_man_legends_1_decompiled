@@ -3,7 +3,7 @@
  *
  * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, or Mouse for its left button, and A+B are two
  * keys at once. LIVE_DROP names a key (or all: every key) that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
- * picture and the pictures of the buttons on every pass as checksums:
+ * picture, the pictures of the buttons, and the memory without the first pad's record on every pass as checksums:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
  *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns; a KEY *key:NAME, *mb:N or *pb:N is that device's
@@ -510,8 +510,11 @@ void __wrap_pc_hook_frame(void) {
     }
     __real_pc_hook_frame();
     if (getenv("LIVE_TWIN")) {
-        printf("twin %u %016llx %016llx %08x\n", pc_hooks_frames_completed() + 1,
-               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1));
+        size_t record = (size_t)(Pad_state_port1 - ps1ram), after = record + sizeof(PadState);
+
+        printf("twin %u %016llx %016llx %08x %016llx\n", pc_hooks_frames_completed() + 1,
+               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
+               checksum(ps1ram, record) ^ checksum(ps1ram + after, 2 * 1024 * 1024 - after));
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
