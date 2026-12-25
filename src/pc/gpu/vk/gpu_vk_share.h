@@ -28,6 +28,9 @@ int gpu_vk_move(const VkDev *onto, char *err, size_t err_size);
  * channel c stored as c / 31, usable as a sampled image: in the SHADER_READ_ONLY_OPTIMAL layout until the renderer is called
  * again) and a number that changes whenever the image is made again (a view kept from before is then gone). 1, or 0 when
  * the renderer does not run. */
+/* Ask immediately after gpu_vk_picture. Views share its lifetime and layout. */
+int gpu_vk_layers_at(u32 x, u32 y, u32 w, u32 h, VkImageView *world, VkImageView *ink);
+
 int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made);
 
 #endif /* MML_VK */

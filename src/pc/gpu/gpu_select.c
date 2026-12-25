@@ -1752,6 +1752,9 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
             u32 record[4] = {0, 0, 0, 0};
 
             s.watch_fn(s.watch_user, s.watch_source != NULL ? s.watch_source + i : NULL, words + i, n, record);
+            if (s.mode == GPU_SELECT_VULKAN && s.watch_source != NULL) {
+                vkback_projected(record[0] || record[1] || record[2] || record[3]);
+            }
             if (e != NULL) {
                 memcpy(e->record, record, sizeof(record));
             }

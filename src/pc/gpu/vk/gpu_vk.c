@@ -85,6 +85,7 @@ typedef struct {
     float uv_round;
     s32 clip_x0, clip_x1;       /* the draw area's first and last column */
     float view_lo, view_size;   /* the viewport's first PS1 coordinate and its length, the same on both axes (objects_make) */
+    s32 ink;
 } Push;
 
 /* one pixel of the staging buffer (VK_FORMAT_R8G8B8A8_UNORM: four bytes in this order; `a` holds the mask bit) */
@@ -180,6 +181,30 @@ static struct Between {
     SavedWrite writes[16384];
     u16 pixels[4 * VRAM_W * VRAM_H];
 } between;
+
+/* Game_display_setup uses two independent pages. A clear starts a new
+ * candidate. Only an uninterrupted screen-space suffix can be lifted. */
+enum LayerState { UNSAFE, WORLD, INK };
+static struct {
+    Alternate world, ink;
+    enum LayerState page[2];
+    int enabled, drawing, polygon;
+} layers;
+
+static void exchange(Alternate *, VkImage *, VkFramebuffer *, VkImageLayout *);
+static void layer_primitive(Rect box, int screen);
+static void layer_write(Rect box, int clear);
+
+void gpu_vk_layers(int enabled) {
+    if (layers.enabled != enabled) {
+        layers.page[0] = layers.page[1] = UNSAFE;
+        layers.enabled = enabled;
+    }
+}
+
+void gpu_vk_projected(int any) {
+    layers.polygon = any ? -1 : 1;
+}
 
 static u32 generation;          /* counts the image sets made: a presenter's descriptor of rt is stale when it changed */
 
@@ -373,6 +398,7 @@ static void draw_batch(u32 n) {
         sc.extent.width = (u32)(a.x1 - a.x0) * n;
         sc.extent.height = (u32)(a.y1 - a.y0) * n;
         vkCmdSetScissor(g.cmd, 0, 1, &sc);
+        push.ink = 0;
         push.scale = (float)n;
         push.uv_round = n == 1 ? 0.5f : 0.0f;
         push.clip_x0 = a.x0;
@@ -382,6 +408,20 @@ static void draw_batch(u32 n) {
         vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
         if (between.active) g.stats.between_draw_calls++;
         vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
+        if (layers.drawing && n == g.scale) {
+            /* Same scissor, texels, old destination snapshot and mask tests.
+             * Only surviving fragments set coverage, even for equal colours. */
+            pass_end();
+            exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
+            pass_begin(n);
+            push.ink = 1;
+            vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+            vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
+            pass_end();
+            exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
+            push.ink = 0;
+            vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+        }
         if (g.depth.image && n == g.scale) {
             pass_end();
             depth_draw(&g.depth, g.cmd, g.batch_start, g.vtx_count - g.batch_start);
@@ -563,6 +603,7 @@ static void write_region(u32 x, u32 y, u32 w, u32 h, const u16 *src, u32 stride)
     r.y0 = (s32)y;
     r.x1 = (s32)(x + w);
     r.y1 = (s32)(y + h);
+    layer_write(r, 0);
     stage_region(&c, r, g.stage_used);
     prepare_images(0, 0, DEST, 0);
     vkCmdCopyBufferToImage(g.cmd, g.sbuf, g.stage, DEST, 1, &c);
@@ -733,6 +774,10 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     box.y1 = imin(box.y1, a.y1);
     if (rect_empty(box)) {
         return;     /* outside the draw area, or no pixel between its vertices */
+    }
+    if (layers.enabled || layers.drawing) {
+        int feedback = (t->flags & FLAG_TEXTURED) && t->page_x < 320 && ((t->flags >> FLAG_DEPTH_SHIFT) & 3u) == 2;
+        layer_primitive(box, feedback ? -1 : layers.polygon >= 0 && !t->exact && !t->depth_only);
     }
     if (reads && n == 4) {
         int64_t s0 = side_of(&v[1], &v[2], &v[0]), s3 = side_of(&v[1], &v[2], &v[3]);
@@ -1026,6 +1071,7 @@ static void exec_fill(const u32 *w) {
             rects[count].rect.extent.height = yn[j] * g.scale;
             rects[count].layerCount = 1;
             count++;
+            layer_write(r, 1);
             dirty_add(r);
         }
     }
@@ -1308,7 +1354,9 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
             }
             break;
         case 1:
+            if (!layers.polygon) layers.polygon = -1;
             exec_polygon(words + i);
+            layers.polygon = 0;
             g.exact_n = 0;
             break;
         case 3:
@@ -1468,6 +1516,7 @@ int gpu_vk_picture_pixels(u32 *pixels, int write) {
     u32 w = VRAM_W * g.scale, h = VRAM_H * g.scale, y = 0;
 
     if (!g.ready || g.failed || !pixels) return 0;
+    if (write) layers.page[0] = layers.page[1] = UNSAFE;
     while (y < h) {
         u32 rows = STAGE_BYTES / (4u * w);
         if (rows > h - y) rows = h - y;
@@ -2015,6 +2064,71 @@ static void exchange(Alternate *a, VkImage *image, VkFramebuffer *fb, VkImageLay
     a->layout = l;
 }
 
+static void layer_write(Rect r, int clear) {
+    if (!layers.enabled || between.active) return;
+    for (int i = 0; i < 2; ++i) {
+        int top = i * 256;
+        if (r.x0 >= 320 || r.y1 <= top || r.y0 >= top + 240) continue;
+        layers.page[i] = clear && !r.x0 && r.x1 >= 320 && r.y0 <= top && r.y1 >= top + 240 ? WORLD : UNSAFE;
+    }
+}
+
+/* Freeze just this page before its first screen primitive, and start a
+ * transparent coverage image. Neither becomes a source for the game. */
+static int layer_start(int i) {
+    VkImageCopy copy = {0};
+    VkClearAttachment clear = {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT};
+    VkClearRect area = {.layerCount = 1};
+
+    if (!transfer_begin() || !make_alternate(&layers.world, g.scale) || !make_alternate(&layers.ink, g.scale)) return 0;
+    set_layers(&copy.srcSubresource);
+    set_layers(&copy.dstSubresource);
+    area.rect.offset.y = copy.dstOffset.y = copy.srcOffset.y = (s32)(i * 256u * g.scale);
+    area.rect.extent.width = copy.extent.width = 320 * g.scale;
+    area.rect.extent.height = copy.extent.height = 240 * g.scale;
+    copy.extent.depth = 1;
+    prepare_images(SOURCE, 0, 0, 0);
+    exchange(&layers.world, &g.rt, &g.fb, &g.layouts[0]);
+    prepare_images(DEST, 0, 0, 0);
+    vkCmdCopyImage(g.cmd, layers.world.image, SOURCE, g.rt, DEST, 1, &copy);
+    prepare_images(SAMPLE, 0, 0, 0);
+    exchange(&layers.world, &g.rt, &g.fb, &g.layouts[0]);
+    exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
+    pass_begin(g.scale);
+    vkCmdClearAttachments(g.cmd, 1, &clear, 1, &area);
+    pass_end();
+    exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
+    return 1;
+}
+
+static void layer_primitive(Rect box, int screen) {
+    int ink = 0;
+    if (layers.enabled && !between.active && box.x0 < 320) {
+        int i = box.y0 / 256;
+        enum LayerState *page = &layers.page[i];
+        if (box.y1 > i * 256 + 240 || screen < 0) {
+            layer_write(box, 0);
+        } else if (!screen) {
+            if (*page == INK) *page = UNSAFE;
+        } else {
+            if (*page == WORLD) *page = layer_start(i) ? INK : UNSAFE;
+            ink = *page == INK;
+        }
+    }
+    if (ink != layers.drawing) {
+        batch_emit();
+        layers.drawing = ink;
+    }
+}
+
+int gpu_vk_layers_at(u32 x, u32 y, u32 w, u32 h, VkImageView *world, VkImageView *ink) {
+    if (!layers.enabled || x || (y != 0 && y != 256) || w != 320 || h != 240 ||
+        layers.page[y / 256] != INK || between.active || g.wr_active || g.failed) return 0;
+    *world = layers.world.view;
+    *ink = layers.ink.view;
+    return 1;
+}
+
 static void switch_depth(void) {
     exchange(&between.depth, &g.depth.image, &g.depth.fb, &g.depth.layout);
 }
@@ -2127,6 +2241,9 @@ static void objects_drop(void) {
 
     if (d != VK_NULL_HANDLE) {
         vkDeviceWaitIdle(d);
+        drop_alternate(d, &layers.world);
+        drop_alternate(d, &layers.ink);
+        memset(&layers, 0, sizeof(layers));
         drop_alternate(d, &between.colour);
         drop_alternate(d, &between.native);
         drop_alternate(d, &between.finished);
@@ -2439,6 +2556,11 @@ int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made) {
         return 0;
     }
     batch_emit();       /* first: what still waits is drawn into the image, which changes its layout */
+    if (layers.enabled && layers.ink.image && layers.ink.layout != SAMPLE && transfer_begin()) {
+        exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
+        prepare_images(SAMPLE, 0, 0, 0);
+        exchange(&layers.ink, &g.rt, &g.fb, &g.layouts[0]);
+    }
     if (g.layouts[0] != SAMPLE && transfer_begin()) {   /* the presenter samples it; the next use here takes it back from there */
         prepare_images(SAMPLE, 0, 0, 0);
     }

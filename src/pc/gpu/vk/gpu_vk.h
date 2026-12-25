@@ -68,6 +68,9 @@ u32 gpu_vk_gpuread(void);
 
 /* GP1: 00h resets the drawing state, 01h cancels a pending transfer; the display words belong to the presenter (a later
  * task) and are ignored here. */
+/* Track the two display pages for presentation. The R2 answer applies to one polygon only. */
+void gpu_vk_layers(int enabled);
+void gpu_vk_projected(int any);
 void gpu_vk_gp1(u32 word);
 
 /* A GpuPrimSink (gpu_classic.h): the same sink signature as gpu_soft_sink. */

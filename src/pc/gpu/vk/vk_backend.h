@@ -46,6 +46,9 @@ void vkback_exact(u32 corners, const GpuVkCorner *at);
 /* GpuVkStats' three counts since the renderer's start: polygons drawn with exact corners, polygons kept whole-pixel for a wrapped
  * corner, places refused. All 0 while it does not run. */
 void vkback_exact_counts(u32 out[3]);
+/* Track the two display pages for presentation. The R2 answer applies to one polygon only. */
+void vkback_layers(int enabled);
+void vkback_projected(int any);
 void vkback_gp1(u32 word);
 
 /* gpu_vk_read_vram / gpu_vk_write_vram: no wrap, 1 or 0 */

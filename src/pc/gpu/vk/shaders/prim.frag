@@ -11,6 +11,7 @@ layout(push_constant) uniform Push {
     int clip_x1;
     float view_lo;
     float view_size;
+    int ink;
 } pc;
 
 layout(set = 0, binding = 0) uniform sampler2D u_vram[2];  /* the copy of VRAM that textures, CLUTs and old pixels are read from */
@@ -254,6 +255,6 @@ void main() {
     if (semi) discard;
     o_depth = inverse_z;
 #else
-    o_color = vec4(vec3(c5) / 31.0, float(mask));
+    o_color = vec4(vec3(c5) / 31.0, pc.ink != 0 ? 1.0 : float(mask));
 #endif
 }
