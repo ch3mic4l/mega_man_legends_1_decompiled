@@ -29,6 +29,7 @@ PAGE = "src/pc/features/options/bindings_page.c"
 MODEL = "src/pc/features/options/bindings.c"
 PADS = "src/pc/sdl/pad_sdl.c"
 INPUT = "src/pc/features/input/input.c"
+MIDDLE = ("Middle click", "Mid-click")       # the middle button's whole name, and its brief one in a narrow column (docs/pc-options-pages.md, "Names")
 FAULTS = {      # name: (file, the line as it is, the line with the fault, the words of the check that must fail)
     "held button leaks on closing": (SCREEN, "if (pc_options_menu_page() != page || pc_options_menu_sub() != sub) s.hidden = raw;",
                                      "if (pc_options_menu_page() != page || (0 && pc_options_menu_sub() != sub)) s.hidden = raw;", "held as the page closed"),
@@ -405,7 +406,7 @@ def check_keys(game, folder):
     assert run.saved("cleared", "keyboard", "r1") == "none", run.files["cleared"]
     assert run.table("tenth")[1:] == (("R1", 0), "10/17"), run.table("tenth")[1:]      # the widest counts have two digits
     assert "Press the new mouse button." in run.texts("listenmouse")
-    assert run.cell("mouse", "Cross", 1).startswith("Middle") and run.saved("mouse", "mouse", "cross") == "middle", run.files["mouse"]
+    assert run.cell("mouse", "Cross", 1) in MIDDLE and run.saved("mouse", "mouse", "cross") == "middle", run.files["mouse"]
     h = run.at("held")
     assert (h["sub"], h["page"], h["row"], h["title"]) == ("0", "1", "8", "6") and "Key bindings" in run.texts("held"), \
         f"Triangle, held as the page closed, closed the Options screen too: {h}"
@@ -484,7 +485,7 @@ def check_ok_mouse(game, folder, scheme="1.0"):
     """OK on its own, by the mouse: the middle button, in the control scheme given."""
     run = played(game, folder / "home", f"ok mouse {scheme}", in_scheme(OK_MOUSE, scheme), "--option", f"controls.scheme={scheme}")
     assert run.table("cell")[1] == ("OK", 1) and "Press the new mouse button." in run.texts("listen"), run.table("cell")[1]
-    assert run.cell("bound", "OK", 1).startswith("Middle") and run.saved("bound", "mouse", "ok") == "middle", f"OK's mouse button is not in the settings file: {run.files.get('bound')}"
+    assert run.cell("bound", "OK", 1) in MIDDLE and run.saved("bound", "mouse", "ok") == "middle", f"OK's mouse button is not in the settings file: {run.files.get('bound')}"
     assert idle(run, "bound") and idle(run, "held"), f"OK's new mouse button, held since it was bound, started a change: {run.texts('held')}"
     assert idle(run, "moved") and run.table("moved")[1] == ("R3", 1), f"OK's new mouse button, held since it was bound, started a change on the next row: {run.texts('moved')}"
     assert "Press the new mouse button." in run.texts("listen2"), f"OK's own mouse button, let go and pressed again, started no change: {run.texts('listen2')}"
@@ -622,7 +623,7 @@ def check_start(game, folder):
     assert (o["sub"], o["main"]) == ("1", "4") and "Default: " in run.texts("open")
     assert (s["sub"], s["page"], s["main"], s["moves"]) == ("1", "1", "4", o["moves"]) and run.table("still") == run.table("open"), s
     assert run.cell("up", "Up", 0) == "I" and run.saved("up", "keyboard", "up") == "I", run.files.get("up")
-    assert run.cell("fire", "Square", 1).startswith("Right") and run.saved("fire", "mouse", "square") == "right", run.files.get("fire")
+    assert run.cell("fire", "Square", 1) in ("Right click", "R-click") and run.saved("fire", "mouse", "square") == "right", run.files.get("fire")
     h = run.at("held")
     assert (h["sub"], h["page"], h["row"], h["main"]) == ("0", "1", "8", "4") and "Key bindings" in run.texts("held"), \
         f"Triangle, held as the page closed, closed the Options screen too: {h}"

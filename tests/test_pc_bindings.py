@@ -381,15 +381,43 @@ def learn(cases):
                 NORMAL[c.scheme, c.op in ("take", "put_back"), row, column].add(text.rstrip("*"))
 
 
-def one_edit(program, home, count=CASES, real=False):
-    """`real`: the run of a model as it is (2.0's, this version's): its tables are read for the words (learn). A run of a planted fault is not."""
+# m7-bindnames20a: a key and a mouse input got the text boxes' names on the page. 2.0's model, built from its commit, still has its own;
+# its tables are read by today's names, so that the two models are compared by what they bind and refuse (written down here, not read
+# from either program; a name the list has not stays as it is, and the tables then do not start alike)
+OLD_NAMES = {MOUSE: {"Left button": "Left click", "Middle button": "Middle click", "Right button": "Right click", "Side button 1": "Side 1",
+                     "Side button 2": "Side 2"}, KEY: {"Return": "Enter"}, PAD: {}}
+
+
+def todays_names(cells):
+    def one(column, name):
+        if column == MOUSE and re.fullmatch(r"Button \d+", name):
+            return "Mouse " + name[7:]
+        return OLD_NAMES[column].get(name, name)
+
+    def text(column, shown):
+        mark = "*" if shown.endswith("*") else ""
+        body = shown[:len(shown) - len(mark)]
+        return ", ".join(one(column, name) for name in body.split(", ")) + mark if body else shown
+    return {(row, column): text(column, shown) for (row, column), shown in cells.items()}
+
+
+def test_2_0s_names_are_read_as_todays():
+    cells = {("Up", KEY): "Return, Keypad Enter*", ("Up", MOUSE): "Middle button", ("Up", PAD): "Button 7", ("OK", KEY): "*", ("OK", MOUSE): "Button 12*",
+             ("OK", PAD): "", ("L2", MOUSE): "Wheel up", ("L2", KEY): "Left button", ("L2", PAD): "Return"}
+    assert todays_names(cells) == {("Up", KEY): "Enter, Keypad Enter*", ("Up", MOUSE): "Middle click", ("Up", PAD): "Button 7", ("OK", KEY): "*",
+                                   ("OK", MOUSE): "Mouse 12*", ("OK", PAD): "", ("L2", MOUSE): "Wheel up", ("L2", KEY): "Left button", ("L2", PAD): "Return"}
+
+
+def one_edit(program, home, count=CASES, real=False, read=lambda cells: cells):
+    """`real`: the run of a model as it is (2.0's, this version's): its tables are read for the words (learn). A run of a planted fault is not.
+    `read`: how the tables' names are read (2.0's model: todays_names)."""
     p = run(program, home, "compare", SEED, count)
     out = []
     for line in passed(p).splitlines():
         if line.startswith("CASE\x1f"):
             n, scheme, op, row, column, given, before, refused, said, after = line.split("\x1f")[1:]
             assert refused in ("refused", "allowed") and int(n) == len(out), line
-            out.append(Case(int(n), int(scheme), op, row, int(column), given, table(before), refused == "refused", said, table(after)))
+            out.append(Case(int(n), int(scheme), op, row, int(column), given, read(table(before)), refused == "refused", said, read(table(after))))
     assert len(out) == count, f"{len(out)} of {count} edits"
     if real:
         learn(out)
@@ -603,7 +631,7 @@ def compare(two, tip, versions=("2.0", "this version")):
 @pytest.fixture(scope="module")
 def two_0(tmp_path_factory):
     work = tmp_path_factory.mktemp("two_0")
-    return one_edit(build(work, 0, (MODEL, None, at_commit(TWO_0))), work, real=True)
+    return one_edit(build(work, 0, (MODEL, None, at_commit(TWO_0))), work, real=True, read=todays_names)
 
 
 def test_one_edit_is_refused_as_2_0_refuses_it(programs, two_0, tmp_path):

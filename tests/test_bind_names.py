@@ -41,19 +41,25 @@ KNOWN = {"Left Shift": ("Left Shift", "L Shift"), "Right Shift": ("Right Shift",
          "Keypad Enter": ("Keypad Enter", "KP Enter"), "Space": ("Space", "Space"), "Backspace": ("Backspace", "Bksp"),
          "left": ("Left click", "L-click"), "middle": ("Middle click", "Mid-click"), "right": ("Right click", "R-click"),
          "x1": ("Side 1", "Side 1"), "button9": ("Mouse 9", "Mouse 9"), "wheel_up": ("Wheel up", "Whl up"), "wheel_down": ("Wheel down", "Whl down")}
-KNOWN_TIGHT = {"wheel_up": "Whl up", "wheel_down": "Whl dn", "left": "LMB", "Left Shift": "LShft"}
+KNOWN_TIGHT = {"wheel_up": "Whl up", "wheel_down": "Whl dn", "left": "LMB", "Left Shift": "LShft", "Keypad 00": "K00"}
+# the legends printed on keys that are the beginning of the key's name: the only brief names that may be one (any other is a cut)
+LEGENDS = {"Insert": "Ins", "Delete": "Del", "CapsLock": "Caps", "Application": "App"}
 
 FAULTS = {      # name: (file, the line as it is, the line with the fault): page.build plants them
     "a brief name too long for any column": (page.INPUT, '{"Backspace","Bksp"},', '{"Backspace","Backspace is the key over Enter"},'),
     "a name too wide is cut, not made smaller": (page.PAGE, "        size = LINE * room / natural;\n        if (size < SMALLEST) size = SMALLEST;\n", ""),
-    "letters smaller than the least": (page.PAGE, "        if (size < SMALLEST) size = SMALLEST;\n", ""),
+    # no name of the list comes near the least height, so the fault has a name that does: two files
+    "letters smaller than the least": (page.INPUT, '{"Backspace","Bksp"},', '{"Backspace","Backspace is the key over Enter"},',
+                                       (page.PAGE, "        if (size < SMALLEST) size = SMALLEST;\n", "")),
+    # Start's two names make its row two lines high: counted in rows, the list would end a row early with the cursor below it
+    "the cursor on Reset all loses the last row": (page.PAGE, "    if (page.top > last_top) page.top = last_top;", "    if (page.top > rows - shown) page.top = rows - shown;"),
     "two inputs with one brief name": (page.INPUT, '{"", "L-click", "Mid-click", "R-click", "Side 1", "Side 2"}', '{"", "L-click", "Mid-click", "L-click", "Side 1", "Side 2"}'),
     "the text boxes have another brief name": ("src/pc/features/input/glyph_input.c", 'snprintf(g->compact, sizeof(g->compact), "%s", n.brief);',
                                                'snprintf(g->compact, sizeof(g->compact), "%s", n.tight);'),
     "the page has the old mouse names": (page.MODEL, 'snprintf(out, size, "%s", input == PC_BIND_NONE ? "" : brief ? names.brief : names.whole);',
                                          'snprintf(out, size, "%s", input == PC_BIND_NONE ? "" : column == PC_BIND_MOUSE && input == 1 ? "Left button" : brief ? names.brief : names.whole);'),
 }
-page.FAULTS.update({name: (*fault, None) for name, fault in FAULTS.items()})
+page.FAULTS.update({name: (*fault[:3], None, *fault[3:]) for name, fault in FAULTS.items()})
 
 
 # --- the list, by rules that are not the program's ---
@@ -118,7 +124,10 @@ def cell(things, high, label, column):
     below = min([yy for yy in lines if yy > y] + [min(yy for _, yy, _, t in things if t == "Reset all")])
     mine = [(yy, x, t, h) for (x, yy, w, t), h in zip(things, high) if y <= yy < below and x > left and (column > 0 or x < heads["Mouse"])]
     if column == 1:     # the mouse's cell ends where the controller's cursor place begins: every cell of that column begins one cell right of it
-        firsts = [min(x for x, yy, _, t in things if yy == line and x >= heads["Controller"]) for line in lines if line != y]
+        # (smaller letters stand lower in their line: a text of a line is any that begins within it)
+        last = [[x for x, yy, _, t in things if line <= yy < line + 12 and x >= heads["Controller"]] for line in lines if line != y]
+        firsts = [min(xs) for xs in last if xs]
+        assert firsts, f"no other row shows where the Controller column begins: {things}"
         edge = max(set(firsts), key=firsts.count) - 12
         mine = [m for m in mine if m[1] < edge]
     assert mine, f"the cell of {label} shows nothing: {things}"
@@ -175,7 +184,7 @@ def check_names(rows, want, where):
     for given, text, _, help_texts, _ in rows:
         whole = want[given]
         if text != whole:
-            assert text not in ("", "-") and not whole.startswith(text), f"{where}: {given} shows `{text}`, a cut of `{whole}`"
+            assert text not in ("", "-") and (not whole.startswith(text) or LEGENDS.get(given) == text), f"{where}: {given} shows `{text}`, a cut of `{whole}`"
             assert any(whole in t for t in help_texts), f"{where}: {given} shows `{text}` and the help has not the whole name `{whole}`: {help_texts}"
         if given in KNOWN:
             assert text in KNOWN[given], f"{where}: {given} shows `{text}`, a player knows it as {KNOWN[given]}"
@@ -320,7 +329,9 @@ def test_the_longest_names_are_all_whole(game, tmp_path):
 
 @pytest.mark.parametrize("fault, check, words", [
     ("a brief name too long for any column", backspace_run, "a text is cut"),
-    ("a name too wide is cut, not made smaller", backspace_run, "a text is cut|a cut of"),
+    ("a name too wide is cut, not made smaller", lambda game, folder: longest_run(game, folder), "a text is cut"),
+    ("letters smaller than the least", backspace_run, "lower than the least"),
+    ("the cursor on Reset all loses the last row", lambda game, folder: page.check_ok_key(game, folder), "no row OK in sight"),
     ("two inputs with one brief name", lambda game, folder: no_double(all_mouse(game, folder), "the page"), "one name for two inputs"),
     ("the text boxes have another brief name", lambda game, folder: one_name(game, folder, "2.0"), "the text boxes have"),
     ("the page has the old mouse names", lambda game, folder: all_mouse(game, folder), "left shows `Left button`"),
@@ -337,6 +348,11 @@ def test_the_readings_fail_on_their_nearest_wrong_texts():
                                ("LShft", help_texts, "a player knows it as")):
         with pytest.raises(AssertionError, match=words):
             check_names([("Left Shift", text, 12.0, texts, [])], {"Left Shift": "Left Shift"}, "x")
+    # a key's legend may begin its name; one letter more or less of it, or the same letters for another key, is a cut
+    assert check_names([("Insert", "Ins", 12.0, ["Insert"], [])], {"Insert": "Insert"}, "x") == {"Insert": "Ins"}
+    for given, text in (("Insert", "Inse"), ("Insert", "In"), ("Delete", "Dele"), ("Backspace", "Back")):
+        with pytest.raises(AssertionError, match="a cut of"):
+            check_names([(given, text, 12.0, [given], [])], {given: given}, "x")
     with pytest.raises(AssertionError, match="one name for two inputs"):
         no_double({"left": "L-click", "right": "L-click", "middle": "Mid-click"}, "x")
     things = [(100, 38, 61, "Keyboard"), (170, 38, 40, "Mouse"), (225, 38, 67, "Controller"), (28, 62, 16, "Up"), (100, 62, 12, "#"), (112, 62, 43, "Enter,"),
@@ -344,3 +360,7 @@ def test_the_readings_fail_on_their_nearest_wrong_texts():
               (40, 160, 60, "Reset all"), (182, 160, 30, "Back"), (28, 190, 140, "Enter, Keypad Enter")]
     high = [12.0] * 10 + [8.0] + [12.0] * 5
     assert cell(things, high, "Up", 0) == ("Enter, KP Enter", 12.0, ["Enter, Keypad Enter"])
+    lower = [(100, 38, 61, "Keyboard"), (170, 38, 40, "Mouse"), (225, 38, 67, "Controller"), (28, 62, 16, "Up"), (112, 62, 8, "-"), (170, 62, 12, "#"),
+             (182, 62, 50, "Mouse 32"), (248, 62, 16, "Up"), (28, 74, 36, "Down"), (112, 74, 8, "-"), (182, 74, 8, "-"), (248, 77, 30, "Paddle1"),
+             (40, 160, 60, "Reset all"), (182, 160, 30, "Back"), (28, 190, 50, "Mouse 32")]
+    assert cell(lower, [12.0] * 11 + [9.0] + [12.0] * 3, "Up", 1) == ("Mouse 32", 12.0, ["Mouse 32"])
