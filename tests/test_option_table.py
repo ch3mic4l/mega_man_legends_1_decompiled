@@ -50,6 +50,7 @@ ROWS = {
     "game.play_timer": ("off|on", "on", "off", "Game", "Play timer", "now"),
     "game.skip_cutscenes": ("off|on", "on", "off", "Game", "Skip cutscenes", "now"),
     "game.mash_text": ("off|on", "on", "off", "Game", "Mash through text", "now"),
+    "game.long_drops": ("off|on", "on", "off", "Game", "Drops last longer", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")

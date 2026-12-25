@@ -41,6 +41,7 @@ typedef enum {
     PC_OPT_PLAY_TIMER,
     PC_OPT_SKIP_CUTSCENES,
     PC_OPT_MASH_TEXT,
+    PC_OPT_LONG_DROPS,
     PC_OPT_COUNT
 } PcOptionId;
 

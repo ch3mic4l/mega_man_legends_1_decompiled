@@ -133,6 +133,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .built = 1},
     [PC_OPT_MASH_TEXT] = {.key = "game.mash_text", .page = PC_OPTION_GAME, .label = "Mash through text", .help = "",
         TOGGLE, PLAYER_ON, .built = 1},
+    /* on for a player who has not chosen, off in a developer run (the user, 2026-12-24) */
+    [PC_OPT_LONG_DROPS] = {.key = "game.long_drops", .page = PC_OPTION_GAME, .label = "Drops last longer",
+        .help = "Dropped items stay twice as long before they vanish.",
+        TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},
 };
 
 static struct {
