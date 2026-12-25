@@ -14,6 +14,7 @@ import random
 import re
 import struct
 import sys
+import time
 from types import SimpleNamespace
 
 import frame_card
@@ -34,7 +35,10 @@ GROUPS = {
     "shop": ("config/pc_scale_play_moments.yaml", "junk-shop", None),
     "boss": ("config/pc_steady_moments.yaml", "ruin-boss", None),
 }
-shares = defaultdict(lambda: [0, [0]*7, 0.0])      # stage -> passes, pixels by class, the longest vector in PS1 pixels
+shares = defaultdict(lambda: [0, [0]*7, (0.0, "")])    # stage -> passes, pixels by class, the longest vector in PS1 pixels and where
+# Wall seconds for one card of the chain, replayed without drawing (release_check's own limit for one replay). frame_card's 300 s
+# was too short for the 87,281 passes of card-attack on a busy farm host (MJS 261225-104850-97255f: `replay timed out`).
+CARD_TIMEOUT = 1800
 
 
 def require(ok, reason):
@@ -135,7 +139,9 @@ def setup(label):
         return moments, sp.power_on_presses(source, press), game_run.card_args([], "pc_velocity")
     spec = rf.load_cards(source, listed)[card]
     os.environ.pop("P6_MODE", None)
-    path, _, _ = frame_card.ensure(card, spec, TIP, A.cue)
+    began = time.monotonic()
+    path, _, made = frame_card.ensure(card, spec, TIP, A.cue, timeout=CARD_TIMEOUT)
+    print(f"card    {label}: {card} {'made' if made else 'taken from the cache'} in {time.monotonic() - began:.0f} s (limit {CARD_TIMEOUT} s a card)")
     return moments, spec["press"], ["--card1", str(path), "--card1-scratch"]
 
 
@@ -200,7 +206,7 @@ def play(label, configs, faults):
                 s = shares[stage]
                 s[0] += 1
                 s[1] = [a + b for a, b in zip(s[1], counts)]
-                s[2] = max(s[2], longest)
+                s[2] = max(s[2], (longest, f"{label} {tag} pass {p}"))
             for p in dump:
                 what = named.get(p, f"walk +{p-end}")
                 if p not in rows:
@@ -252,10 +258,10 @@ def main():
             configs = [(2, False), (1, False), (2, True), (4, False), (4, True)]
         play(label, configs, first and "card" not in args)
         first = False
-    for stage, (passes, counts, longest) in sorted(shares.items()):
+    for stage, (passes, counts, (longest, where)) in sorted(shares.items()):
         total, drawn = sum(counts), sum(counts[1:])
         print(f"share   stage {stage}: {passes} passes; pixels with a vector {counts[1]/total:.1%} of the picture, {counts[1]/max(drawn, 1):.1%} of what "
-              f"polygons drew; " + " ".join(f"{c} {v/total:.1%}" for c, v in zip(CLASSES, counts)) + f"; longest vector {longest:.1f} PS1 pixels")
+              f"polygons drew; " + " ".join(f"{c} {v/total:.1%}" for c, v in zip(CLASSES, counts)) + f"; longest vector {longest:.1f} PS1 pixels ({where or 'none'})")
     if "time" in args:
         time_rows("boss", (2, 4))
     print("velocity-play: PASS " + " ".join(args))
