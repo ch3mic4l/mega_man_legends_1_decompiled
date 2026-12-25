@@ -333,6 +333,7 @@ pass:3680 SELECT,6
 pass:3880 START,6
 pass:3960 UP,6
 pass:4000 UP,6
+pass:4020 UP,6
 pass:4040 CROSS,6
 pass:4180 DOWN,6
 pass:4220 RIGHT,6

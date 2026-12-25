@@ -57,7 +57,7 @@ def ending(last):
 
 def test_the_last_picture_may_lie_past_the_30_runs_end_and_no_other():
     assert problems(*ending(clock(16, "full", 7, 7, 2, 2, 7))) == []
-    assert any("not what the 30 run shows" in p for p in problems(*ending(clock(16, "full", 8, 8, 2, 2, 8))))        # a pass further
+    assert any("was never shown by the 30 run" in p for p in problems(*ending(clock(16, "full", 8, 8, 2, 2, 8))))        # a pass further
     low, high = ending(clock(16, "full", 7, 7, 2, 2, 7))
     high[-4] = clock(14, "full", 6, 6, 2, 2, 99)                                                                       # not the last vblank
     assert any("not what the 30 run shows" in p for p in problems(low, high))
@@ -132,3 +132,21 @@ def test_a_window_that_changes_its_size_is_judged_by_a_run_of_each_size():
     run[at].window = window(int(run[at].window, 16) - 1)
     run[-1].window = window(int(run[-1].window, 16) + 1)
     assert any("own display chosen" in p for p in frp.judge(a, run, others=[b]))
+
+
+def test_a_pass_fast_loading_left_out_is_judged_by_the_run_that_shows_it():
+    """The 30 run shows nothing on the vblanks pass 4 was due on; the run with MML_SHOW_LOADING has all of them."""
+    whole, high = pair()
+    low, high = ([f"{line.split()[0]} nothing" if line.startswith(("clock=11 ", "clock=12 ")) else line for line in log] for log in (whole, high))
+    a, seen, run = (frp.read("\n".join(log))[0] for log in (low, whole, high))
+    assert frp.never_shown(a, run) == [4] and frp.never_shown(seen, run) == []
+    said = lambda loading: " ".join(frp.judge(a, run, loading=loading))     # noqa: E731
+    assert "pass 4 was never shown" in said(None) and said(seen) == ""
+    full = next(r for r in run if r.kind == "full" and r.b == 4)
+    full.window = window(77)
+    assert "pass 4 is not what" in said(seen)
+    full.window = window(4)
+    other = next(r for r in run if r.kind == "full" and r.b == 6)       # a pass the 30 run did show is not asked of the other run
+    next(r for r in seen if r.b == 6).window = other.window = window(78)
+    assert "is not the 30 run's" in said(seen) and "pass 6 is not what" in said(seen)
+    assert "are missing" in said(seen[:-1])

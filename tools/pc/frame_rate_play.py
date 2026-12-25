@@ -15,7 +15,10 @@ the same sound, sample for sample. No exception.
 THE PICTURES, judged against the 30 run's window and not against what the program says of itself:
   - `display`: the window equals the 30 run's at the same vblank;
   - `full` of pass N: it equals what the 30 run's window shows while N is on its display. That is one vblank later, so the run's very last
-    picture can have no partner: that one, and only when it is the pass after the 30 run's last, is counted as `past the end`;
+    picture can have no partner: that one, and only when it is the pass after the 30 run's last, is counted as `past the end`.
+    With fast loading the 30 run may leave out the very vblanks on which pass N was due. Then a fourth run at 30 is played with
+    MML_SHOW_LOADING=1, which leaves none out; it must equal the 30 run in RAM, sound and every picture both have, and it is asked
+    only about passes the 30 run never showed;
   - `blend`: the window took the step that was chosen; it lies between the passes N-1 and N, at growing times, each once;
   - no picture is older than the one before it, but where the game itself shows an older one (the 30 run's display at that vblank);
   - in the 30 run every picture is `display`.
@@ -49,6 +52,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CLOCK = re.compile(r"clock=(\d+) vblank=\d+ pass=(\d+) shown=(\w+) t=(\d+)/(\d+) reason=(\S+) on=([01]) from=(-|\d+) to=(-|\d+) step=(\d+) "
                    r"took=(\d+) instead=(\S+) window=([0-9a-f]{40})")
 WALK = re.compile(r"walk=(\d+) after=(\d+) flipped=([01]) interval=(\d+) reason=(\S+) copies=(\d) on=([01]) ns=(\d+)")
+SHOW_LOADING = "MML_SHOW_LOADING"       # src/pc/game/frontend.c
 NOTHING = re.compile(r"clock=(\d+) nothing")
 
 
@@ -99,9 +103,15 @@ def past_the_end(ref, r):
     return r.kind == "full" and r.known and r.clock == ref[-1].clock and ref[-1].known and r.b == ref[-1].b + 1
 
 
-def judge(ref, run, name="60", others=()):
+def never_shown(ref, run):
+    """The passes `run` showed finished and the 30 run `ref` never came to show."""
+    seen = {r.b for r in ref if r.known}
+    return sorted({r.b for r in run if r.kind == "full" and r.known and r.b not in seen and not past_the_end(ref, r)})
+
+
+def judge(ref, run, name="60", others=(), loading=None):
     """The problems of the pictures `run` against those of the 30 run `ref`, both lists of Row. `others`: the same run at 30 in windows of
-    other sizes, for a run whose window changes (tests/frame_rate_window_game.py)."""
+    other sizes, for a run whose window changes (tests/frame_rate_window_game.py). `loading`: the 30 run with its loading pictures shown."""
     problems = []
     at = {r.clock: r for r in ref}
     of_pass, own_windows = {}, {}
@@ -111,6 +121,14 @@ def judge(ref, run, name="60", others=()):
         if r.known:
             of_pass.setdefault(r.b, set()).add(r.window)
         own_windows.setdefault(r.clock, set()).add(r.window)
+    left_out = {}
+    for r in loading or ():
+        if r.kind != "display" or r.step or r.took or (r.clock in at and at[r.clock].window != r.window):
+            problems.append(f"30 with its loading shown: vblank {r.clock} is not the 30 run's")
+        if r.known and r.b not in of_pass:
+            left_out.setdefault(r.b, set()).add(r.window)
+    if loading is not None and not set(at) <= {r.clock for r in loading}:
+        problems.append("30 with its loading shown: vblanks of the 30 run are missing")
     if [r.clock for r in ref] != [r.clock for r in run]:
         problems.append(f"{name}: other vblanks than the 30 run's have a picture ({len(run)} against {len(ref)})")
     before = None
@@ -124,7 +142,11 @@ def judge(ref, run, name="60", others=()):
             if r.window not in own_windows[r.clock]:
                 problems.append(f"{name}: vblank {r.clock}: the window differs from the 30 run's, with the game's own display chosen")
         elif r.kind == "full":
-            if not past_the_end(ref, r) and (not r.known or r.window not in of_pass.get(r.b, ())):
+            if past_the_end(ref, r):
+                pass
+            elif not r.known or (r.b not in of_pass and r.b not in left_out):
+                problems.append(f"{name}: vblank {r.clock}: the finished pass {r.b} was never shown by the 30 run")
+            elif r.window not in (of_pass.get(r.b) or left_out[r.b]):
                 problems.append(f"{name}: vblank {r.clock}: the finished pass {r.b} is not what the 30 run shows of it")
         elif not (r.kind == "blend" and r.known and r.b == r.a + 1 and r.step and 0 < r.t < 1):
             problems.append(f"{name}: vblank {r.clock}: no picture in between: {r.kind} {r.a} {r.b} {r.t}")
@@ -192,6 +214,24 @@ def group(a, program, out, label, moments, presses, card_opts):
 
         with ThreadPoolExecutor(a.jobs) as pool:
             played = list(pool.map(play, ("30", "60", "switched"), (30, 60, 30), ([], [], at)))      # a run that raises, raises here
+        logs = {mode: read(log.read_text())[0] if run.ok else [] for mode, log, run in played}
+        missing = sorted({n for mode in ("60", "switched") for n in never_shown(logs["30"], logs[mode])}) if all(logs.values()) else []
+        loading = None
+        if missing:
+            os.environ[SHOW_LOADING] = "1"
+            try:
+                _, log, shown = play("loading", 30, [])
+            finally:
+                del os.environ[SHOW_LOADING]
+            report.append(shown.line())
+            if shown.ok:
+                loading, _, bad, _ = read(log.read_text(), shown.name)
+                got, lines = sp.judge_definition(played[0][2], shown)
+                problems += bad + got
+                report += lines
+            else:
+                problems.append(f"{shown.name}: the run did not end at its frame bound ({shown.msg}; log {shown.log})")
+            report.append(f"loading {label} {seed}: finished passes the 30 run never came to show: {' '.join(map(str, missing))}")
         for mode, log, run in played:       # the 30 run first: the others are judged against it
             report.append(run.line())
             if not run.ok:
@@ -207,7 +247,7 @@ def group(a, program, out, label, moments, presses, card_opts):
                 got, lines = sp.judge_definition(runs["30"][0], run)
                 problems += got
                 report += lines
-                wrong = judge(runs["30"][1], rows, run.name)
+                wrong = judge(runs["30"][1], rows, run.name, loading=loading)
                 report.append(f"window  {run.name}: {len(rows)} vblanks, {sum(past_the_end(runs['30'][1], r) for r in rows)} past the end, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG"))
                 problems += wrong[:12]
             if mode == "60":

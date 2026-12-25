@@ -658,7 +658,9 @@ static void on_vblank(u32 vblank) {
             exit_if_dumps_done(f);
         }
     }
-    int unpaced = f->video != NULL && pc_fast_loading_skip();
+    static int show_loading = -1;       /* tests: the pictures fast loading leaves out, too */
+    if (show_loading < 0) show_loading = getenv("MML_SHOW_LOADING") != NULL;
+    int unpaced = f->video != NULL && pc_fast_loading_skip() && !show_loading;
     pc_audio_set_unpaced(f->audio, unpaced);
     if (f->video != NULL) pc_frame_rate_window(pc_video_on_vulkan(f->video));
     if (unpaced) {

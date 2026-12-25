@@ -43,7 +43,7 @@ def walk():
     return sorted([*rows, f"pass:{PAUSE} START,6", f"pass:{RESUME} START,6"], key=lambda row: int(row[5:].split()[0]))
 
 
-def game(work, name, rate, presses, plan, end, options=()):
+def game(work, name, rate, presses, plan, end, options=(), more=None):
     """One run: (rows and passes of its pace log, output, RAM hash file, sound, trace lines, faults)."""
     import frame_rate_play as frp
     import game_run
@@ -55,7 +55,7 @@ def game(work, name, rate, presses, plan, end, options=()):
     command = ["build/pc/pc_game", "--frames", str(end), "--window", "--dump-shown", "--unpaced", "--trace-passes", "--ramhash", str(files["ramhash.json"]),
                "--checkpoints", "64", "--audio-wav", str(files["sound.wav"]), "--pace-log", str(files["pace.log"]), *game_run.disc_args(None, []),
                *game_run.card_args([], "pc_framerate"), *OPTIONS, "--option", f"graphics.frame_rate={rate}", *options, "--press-file", str(home / "run.press")]
-    env = {**os.environ, "SDL_VIDEO_DRIVER": "offscreen", "SDL_AUDIO_DRIVER": "dummy", "MML_PC_MISSING": "abort", "FRAME_RATE_PLAN": str(home / "plan.json")}
+    env = {**os.environ, "SDL_VIDEO_DRIVER": "offscreen", "SDL_AUDIO_DRIVER": "dummy", "MML_PC_MISSING": "abort", "FRAME_RATE_PLAN": str(home / "plan.json"), **(more or {})}
     for gone in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER"):
         env.pop(gone, None)
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=3000)
@@ -129,8 +129,10 @@ def part_skip(work):
     plan = [(2, "focus", "gained"), (SKIP_OK, "key", ("Space", 1)), (SKIP_OK + 110, "key", ("Space", 0))]
     options = ["--option", "controls.scheme=2.0", "--option", "game.skip_cutscenes=on", "--option", "game.fast_loading=on"]
     low, high = (game(work, f"{rate} skip", rate, presses, plan, SKIP_END, options) for rate in (30, 60))
-    faults = same_game(low, high)
-    wrong = frp.judge(low["rows"], high["rows"], "60 skip")
+    seen = game(work, "30 skip, loading shown", 30, presses, plan, SKIP_END, options, {frp.SHOW_LOADING: "1"})
+    faults = same_game(low, high) + same_game(low, seen)
+    wrong = frp.judge(low["rows"], high["rows"], "60 skip", loading=seen["rows"])
+    print("skip: finished passes the 30 run never came to show:", frp.never_shown(low["rows"], high["rows"]))
     faults += wrong[:12]
     for run in (low, high):
         lines = [line for line in run["text"].splitlines() if "pc_game: skip: stage" in line]
@@ -205,8 +207,9 @@ def under_gdb():
             if moment != at:
                 continue
             if kind == "size":
-                window = number("(long)((void *(*)(unsigned))SDL_GetWindowFromID)(1)")
-                assert window, "the window's number is not 1"
+                # a window that was opened to try the driver may have had the first number
+                window = next((w for n in range(1, 9) if (w := number(f"(long)((void *(*)(unsigned))SDL_GetWindowFromID)({n})"))), 0)
+                assert window, "no window"
                 assert number(f"((_Bool (*)(void *, int, int))SDL_SetWindowSize)((void *){window}, {how[0]}, {how[1]})") == 1
             elif kind == "focus":
                 push(number(f"(int)SDL_EVENT_WINDOW_FOCUS_{how.upper()}").to_bytes(4, "little"))
