@@ -1180,7 +1180,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(fr, "collect", lambda a, now, cfg: state["data"])
     monkeypatch.setattr(fr, "main_checkout", lambda: str(tmp_path))
     calls = []
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (calls.append(cmd), (0, "", ""))[1])
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (calls.append(cmd), (0, "", ""))[1])
     cfgp = tmp_path / "flowreport.yaml"
     cfgp.write_text("thresholds:\n  origin_behind_hours: 8\nrealert_hours: 6\n")
     argv = ["--repo", str(tmp_path), "--orch-dir", str(orch), "--config", str(cfgp), "--now", str(NOW)]
@@ -1411,7 +1411,7 @@ def test_notify_not_called_without_option_or_without_alerts(env):
 def test_notify_caps_at_six_lines():
     calls = []
     orig = fr._run
-    fr._run = lambda cmd, cwd=None: (calls.append(cmd), (0, "", ""))[1]
+    fr._run = lambda cmd, cwd=None, **kw: (calls.append(cmd), (0, "", ""))[1]
     try:
         fr.notify("fable", [f"ALERT k s{i}: t" for i in range(9)], "/x/flow-report.md")
     finally:
@@ -1422,7 +1422,7 @@ def test_notify_caps_at_six_lines():
 
 def test_notify_failure_is_only_a_warning(env, monkeypatch, capsys):
     env["state"]["data"] = behind()
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (1, "", "no such agent"))
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (1, "", "no such agent"))
     assert fr.main(env["argv"] + ["--notify-agent", "nobody"]) == 1  # exit code unchanged
     assert "warning" in capsys.readouterr().err
 
@@ -1504,7 +1504,7 @@ def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, cap
 
 def test_servbot_output_of_the_wrong_shape_is_exit_2(env, monkeypatch, capsys):
     monkeypatch.undo()  # the real collect, with faked commands
-    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None: (0, '{"not": "a list"}', ""))
+    monkeypatch.setattr(fr, "_run", lambda cmd, cwd=None, **kw: (0, '{"not": "a list"}', ""))
     assert fr.main(env["argv"][:-2] + ["--now", str(NOW)]) == 2
     assert "not a JSON list" in capsys.readouterr().err
 
@@ -3624,7 +3624,7 @@ def test_watchdog_is_silent_without_notify_agent_and_writes_nothing_in_a_dry_run
 
 def test_watchdog_herdr_unavailable_never_fails_the_run(env, monkeypatch, capsys):
     env["state"]["data"] = stalled_tip()
-    def no_herdr(cmd, cwd=None):
+    def no_herdr(cmd, cwd=None, **kw):
         raise fr.CollectError(f"cannot run {cmd[0]}: [Errno 2] No such file or directory")
     monkeypatch.setattr(fr, "_run", no_herdr)
     assert fr.main(env["argv"] + ["--notify-agent", "fable"]) == 1  # the run's own result (a new alert), not 2
@@ -4197,7 +4197,7 @@ def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode
         assert "MJS: unread (timed out)" in fr.render_md(f, alerts, NOW)
 
 
-@pytest.mark.parametrize("hang_on", ["ls", "tip"])
+@pytest.mark.parametrize("hang_on", ["ls", "tip", "job"])
 def test_servbot_silent_timeout_through_main_exit_2_and_child_reaped(tmp_path, monkeypatch, capsys, hang_on):
     """Through main(), a sleeping servbot (with a grandchild) hits the finite deadline, exits 2 naming the call, and leaves no process."""
     assert fr.SERVBOT_TIMEOUT_S == 20.0
@@ -4231,7 +4231,7 @@ def test_servbot_silent_timeout_through_main_exit_2_and_child_reaped(tmp_path, m
     assert rc == 2
     assert elapsed < 2.0, f"expected bounded completion, took {elapsed:.3f}s"
     assert len(err.strip().splitlines()) == 1
-    expected_call = "servbot ls" if hang_on == "ls" else "servbot tip ls"
+    expected_call = {"ls": "servbot ls", "tip": "servbot tip ls", "job": "servbot job ls"}[hang_on]
     assert expected_call in err and "timed out" in err
     pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
     assert len(pids) == 2
