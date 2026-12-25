@@ -115,14 +115,16 @@ def inline(base, files, times, journal, failed):
     mt.STREAM = False
     cap = min(INLINE_CAP, float(os.environ.get("MERGETESTS_CAP") or INLINE_CAP))
     try:
-        return worker(base, files, [], journal, ["--cap", str(cap), "--failed", str(failed)])
+        if not worker(base, files, [], journal, ["--cap", str(cap), "--failed", str(failed)]):
+            return 0
     except ValueError as error:
         print(f"mergetests: build job: incomplete: {error}")
-        why = failed.read_text().splitlines() if failed.is_file() else []
-        if why and all(CUT_OFF.fullmatch(line) for line in why):
-            print("mergetests: build job: cut off with no failure; every file runs again in parts")
-            return NEEDS_PARTS
-        return 1
+    # The running test may still finish after the cap: then no result is missing, and only this list tells the cut-off.
+    why = failed.read_text().splitlines() if failed.is_file() else []
+    if why and all(CUT_OFF.fullmatch(line) for line in why):
+        print("mergetests: build job: cut off with no failure; every file runs again in parts")
+        return NEEDS_PARTS
+    return 1
 
 
 ROOTS = ("build", "expected", "asm", "assets")

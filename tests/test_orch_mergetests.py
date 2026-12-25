@@ -1634,8 +1634,10 @@ def test_a_red_build_starts_no_test_and_no_part(repo, step, long):
     assert git(r, "rev-parse", "HEAD") == before
 
 
-def test_a_selection_cut_off_in_the_build_job_runs_whole_in_a_part(repo):
-    """The stored time was wrong: the build job stops at its cap, and only the part's complete run lets the merge through."""
+@pytest.mark.parametrize("sigint,ending", [("default", "incomplete: not run=1"), ("ignore", "selected=2 passed=2")])
+def test_a_selection_cut_off_in_the_build_job_runs_whole_in_a_part(repo, sigint, ending):
+    """The stored time was wrong: the build job stops at its cap, and only the part's complete run lets the merge through. The running
+    test dies of the SIGINT, or it goes on and ends within the grace, so that every result is there."""
     r, fake, tmp = repo
     calls = parts_setup(r, fake, "1\ttests/test_value.py\n")
     script = r / "tools/orch/merge_parts.py"
@@ -1646,10 +1648,12 @@ def test_a_selection_cut_off_in_the_build_job_runs_whole_in_a_part(repo):
         "# include/value.h\nimport time\ndef test_quick():\n    pass\ndef test_slow():\n    time.sleep(9)\n")
     git(r, "commit", "-qam", "slow test")
     tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
-    result = mergetip(r, fake, tmp, tip, **REAL_PYTEST)
+    command = f"env --{sigint}-signal=INT {REAL_PYTEST['MERGETESTS_PYTEST']}"
+    result = mergetip(r, fake, tmp, tip, **{**REAL_PYTEST, "MERGETESTS_PYTEST": command})
     log = (r / ".team/orch/mergetip.log").read_text()
     assert result.returncode == 0, log
-    assert "build job: cut off with no failure" in log and "part 0 MJS" in log and "selected=2 passed=2" in log
+    inline, cut, part = log.partition("build job: cut off with no failure")
+    assert cut and ending in inline and "part 0 MJS" in part and "selected=2 passed=2" in part, log
     assert jobs_and_calls(calls) == [FULL_BUILD, PART_BUILD]
 
 

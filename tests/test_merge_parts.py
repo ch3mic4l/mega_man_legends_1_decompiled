@@ -327,11 +327,14 @@ def test_part_count_boundary():
     ("pytest exit -9", True), ("pytest exit 3 without comparable results", False), ("tests/test_a.py::test_b", False),
     ("setup: no memory cap could be set", False), ("", False)])
 @pytest.mark.parametrize("also", [None, "tests/test_a.py::test_c"])
-def test_only_a_clean_cut_off_goes_on_to_parts(tmp_path, monkeypatch, line, cut, also):
-    """A failed test beside the cut-off is a red merge at once."""
+@pytest.mark.parametrize("finished", [False, True])
+def test_only_a_clean_cut_off_goes_on_to_parts(tmp_path, monkeypatch, line, cut, also, finished):
+    """A failed test beside the cut-off is a red merge at once. FINISHED: the running test ended after the cap, so no result is missing."""
     failed = tmp_path / "failed"
     def worker(*args):
         failed.write_text("\n".join(x for x in (line, also) if x is not None) + "\n")
+        if finished:
+            return 1
         raise ValueError("not run=1")
     monkeypatch.setattr(parts, "worker", worker)
     monkeypatch.setattr(parts.mt, "STREAM", True)
