@@ -225,12 +225,13 @@ def test_a_click_held_out_of_a_menu_does_nothing_more(runs, out, scheme):
         assert run.marks["out"]["pad"] == "0000" and run.marks["again"]["pad"] == ("8000" if scheme == "2.0" else "0000"), (run.marks["out"], run.marks["again"])
     a, b = passes(held), passes(tap)
     loads = [(int(m[1]), int(m[2])) for m in re.finditer(r"^state \S+ pass=(\d+) .*?main=(\d+)", held.text, re.M) if int(m[1]) > int(held.marks["in"]["pass"])]
-    played = next((n for n, main in loads if main == 3), 0) if out == "continue" else 0
+    began = next((n for n, main in loads if main in (1, 2)), 0)
+    played = next((n for n, main in loads if main == 3 and n > began), 0) if out == "continue" else 0
     assert (out == "continue") == (played > 0)
     if played:
         assert played < int(held.marks["out"]["pass"]) - 100, (played, held.marks["out"])      # so most of the way out is judged whole
         a, b = ([x if int(x[0]) > played + 1 else (x[0], *x[2:]) for x in t] for t in (a, b))    # its memory from there on, its picture always
-    assert first_difference(a, b) is None
+    assert first_difference(a, b) is None, (played, loads)
 
 
 if __name__ == "__main__":      # FOLDER [MENU...]: plays the menus and prints what each answers, with pictures; for a new row of the table
