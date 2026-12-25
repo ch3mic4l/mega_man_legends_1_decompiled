@@ -31,6 +31,7 @@ TARGETS = {0xBF: (2,), 0x9C: (3, 4), 0xA6: (3, 4), 0x99: (2,), 0xB9: (3,), 0xBB:
 ALL = {0xD5, 0x97, 0xE8, 0xEA, 0xB5, 0xB8, 0xBE, 0xC2, 0xC3, 0xCA, 0xD9, 0xDC, 0xE2, 0xE4, 0xEB, 0xEC}
 INSTALL = re.compile(r'(?:script_record|\bfA4|Scene_script_record_address|table_address|Scene_start_script\(|QUAD_WORD\([^;]*?fA7)[^;=(]*[=(,]?\s*(?:PS1_A\()?&?\b'
                      r'(\w+(?:_cues(?:_[ab])?|_cue_rows|_cue_table|_handler_rows|_callback|_script)|D_80\w{6})\b')
+PAYS = re.compile(r'\bGame_zenny_add\(\s*-')       # a payment made by code, not by a text
 START = re.compile(r'\b(Moji_start_stage_message|Player_post_request)\(([^;]*)\);')
 
 
@@ -173,7 +174,7 @@ def main():
 
     slots = units['main'].tables[units['main'].symbols['Scene_mode_handlers']]
     starts = defaultdict(set)       # (stage, entry) -> modes; entry None: worked out at run time, so any text of the stage
-    alike = []
+    alike, pay = [], set()
     print('\n## Timelines')
     for mode, address in enumerate(slots):
         if not address:
@@ -202,6 +203,8 @@ def main():
                 if held(rows):
                     alike.append((unit.name, mode, t))
             entries = set()
+            if any(PAYS.search(unit.bodies[f][2]) for f in functions):
+                pay.add((unit.name, mode))
             for f in functions:
                 for call, args in START.findall(unit.bodies[f][2]):
                     entries.add(args.strip() if call.startswith('Moji') else 'post ' + args.strip())
@@ -213,7 +216,13 @@ def main():
         print('%s/%02X %s' % row)
 
     print('\n## Texts with a list or a purchase, and the scene modes that start them')
-    shops = set()
+    payers = {(name, f) for name, u in units.items() for f in u.bodies if PAYS.search(u.bodies[f][2])}
+    if not payers:
+        problems.append('no code takes a payment: Game_zenny_add is no longer how')
+    print('payments by code:', ' '.join(f'{u}:{f}' for u, f in sorted(payers)))
+    print('scenes whose code takes a payment:', ' '.join(f'{u}/{m:02X}' for u, m in sorted(pay)) or 'none')
+    shops = {(int(u[2:], 16), m) for u, m in pay if u != 'main'}
+    problems += [f'main scene {m:02X} takes a payment in every stage' for u, m in sorted(pay) if u == 'main']
     for bank, names in sorted(banks.items(), key=lambda x: sorted(x[1])):
         entries = texts.get(bank, {})
         for n in entries:

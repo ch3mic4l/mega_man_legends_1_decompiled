@@ -107,7 +107,7 @@ tests/test_pc_ramhash.py	local	skips 56 of 61 tests without game data or build/ 
 tests/test_pc_runtime.py	farm	passes in a game-free git-archive copy, no skips	2.9
 tests/test_pc_skip.py	local	needs asm/ and build/us (run `make`): its two censuses fail without them; skips 1 of its tests without build/pc/pc_game or the disc (the opening scene: make pc)	-
 tests/test_pc_skip_prompt.py	local	skips its game tests without build/pc/pc_game or the disc (the opening scene: make pc)	-
-tests/test_pc_skip_shop.py	local	skips 7 of 16 tests without `make extract`, build/pc/pc_game or the disc (the scripts, both shops: make pc)	-
+tests/test_pc_skip_shop.py	local	skips 8 of 17 tests without `make extract`, build/pc/pc_game or the disc (the scripts, both shops: make pc)	-
 tests/test_pc_soak.py	farm	passes in a game-free git-archive copy, no skips	0.4
 tests/test_pc_user.py	local	skips 7 of 27 tests without game data or build/ (here 0): build SDL3 first	1.1
 tests/test_pc_video.py	local	skips 7 of 7 tests without game data or build/ (here 0): build/pc/pc_videotest is not built (make pc)	1.8

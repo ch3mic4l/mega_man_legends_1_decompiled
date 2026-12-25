@@ -51,7 +51,8 @@ def test_a_run_that_fails_or_stops_early_is_no_result(tmp_path, monkeypatch, scr
 
 
 @pytest.mark.parametrize("fault, said", [(None, "skip-talks: 0 problems"), ("a shop too few", "scene 10/1D opens"), ("a scene too many", "05/50 is in"),
-                                         ("no code", "no code"), ("no end", "no end"), ("a text", "text bank of")])
+                                         ("no code", "no code"), ("no end", "no end"), ("a text", "text bank of"),
+                                         ("a scene that pays", "scene 14/25 opens")])
 def test_the_game_s_own_scripts(monkeypatch, capsys, tmp_path, fault, said):
     pytest.importorskip("yaml")
     from pc import skip_talks
@@ -73,6 +74,18 @@ def test_the_game_s_own_scripts(monkeypatch, capsys, tmp_path, fault, said):
     elif fault == "a text":
         real_lengths = skip_talks.glyph_census.dispatch
         monkeypatch.setattr(skip_talks.glyph_census, "dispatch", lambda exe: {k: v for k, v in real_lengths(exe).items() if k != 0x9F})
+    elif fault == "a scene that pays":
+        unit = skip_talks.scene_census.Unit
+
+        def paying(name):
+            u = unit(name)
+            if name == "st14":
+                root = u.lookup(main.tables[main.symbols["Scene_mode_handlers"]][0x25])
+                u.bodies[root] = (*u.bodies[root][:2], u.bodies[root][2] + "Game_zenny_add(-5, 0, 0);", *u.bodies[root][3:])
+            return u
+
+        main = unit("main")
+        monkeypatch.setattr(skip_talks.scene_census, "Unit", paying)
     assert skip_talks.main() == (0 if fault is None else 1)
     assert said in capsys.readouterr().out
 

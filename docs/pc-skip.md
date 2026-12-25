@@ -14,7 +14,8 @@ already there, and edits port 1's buffer just before the game reads it.
 - **Shops:** the talk with the Junk Shop's keeper runs as a scene, but there is nothing to skip, so no prompt comes up and Start and OK do what they
   do without the option (m7-skipshop20a). The rule: a scene whose own text opens a price list or takes a payment is a shop. `pc_skip_shops`
   (`skip_scenes.c`) holds the two there are, 04/09 (Apple Market) and 10/1D (Yass Plateau). `tools/pc/skip_talks.py` reads every message text and the
-  code of every scene from the disc's files and fails when the list differs. No other text of a stage does either; what else gives money (command `C8`) are
+  code of every scene from the disc's files and fails when the list differs. No other text of a stage does either, and no scene's code takes a payment
+  (City Hall's contributions are paid in a talk held as scene FF, which has no prompt); what else gives money (command `C8`) are
   prizes and rewards. Saving, the support car, START and the map are main states of their own, and other talk is no scene: no prompt there either.
 - **The pad under the prompt:** until the hold is over the game sees what it would see without the option, less Start and less the buttons the
   input bound to OK presses, both from the pass the prompt opens until that input is let go. Every other button goes through at once. The input
