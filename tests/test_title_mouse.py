@@ -1,7 +1,8 @@
 """Who has the mouse in the running game (docs/design-2.0/controls.md, "The mouse is taken only in play").
 
 The rule, once for every pass of every run (`broken`): the mouse is taken only with control scheme 2.0, with the focus, with no menu up, not on the
-title, and after the player has had Mega Man in hand since the title; and once he has him for three passes in a row it is taken. The window's own
+title, and after the player has had Mega Man in hand since the title; and in a pass in which he has him, after three such passes in a row, it is
+taken (the opening's last three passes before the first room's load have him so, and the game does not read the pad for him there). The window's own
 relative mode says the same as the input layer, and a free mouse has its pointer. The facts come from the player's `mouse` lines
 (tests/pc_options_live.c), which reads the title and the hand from the game's memory, not from the program that is judged.
 
@@ -19,13 +20,13 @@ import pytest
 from test_options_live import DUMMY, WORKERS, ok, play, pytestmark     # noqa: F401  (without the game it skips here too)
 import test_menu_keys_live as keys
 
-FIELDS = ("pass", "captured", "rel", "cursor", "scheme", "focus", "owner", "title", "had", "run", "main", "tstate", "tsub", "scene")
+FIELDS = ("pass", "captured", "rel", "cursor", "scheme", "focus", "owner", "title", "had", "run", "play", "main", "tstate", "tsub", "scene")
 TRIANGLE = {"1.0": "S", "2.0": "E"}
 MOVE = "*free:400,-300"       # only while the window has the mouse free (the player's word)
 
 # A new player's first minutes: nothing chosen, so scheme 2.0. A mark after each step, and what the mouse is there.
 FIRST = ("?start .20 =press title~Return .30 =menu S S .10 Space ?options .30 =options 2 .20 =controls E ?title .30 =menu2 W W .10 "
-         "Return ?game =load scene~Space .60 =scene Return .30 =prompt Space:120 .10 =after free~Space .4 =hand text~W @8~F:400 .30 D .10 Space "
+         "Return ?game =load scene~Space .60 =scene Return .30 =prompt Space:120 .10 =after free~Space ?hand .4 =hand text~W @8~F:400 .30 D .10 Space "
          "play~D,Space .20 =play *look:100,0 .3 =looked menu~Return .20 =start play~Return .30 =back *blur .5 =blur *focus .5 =focus "
          "*pad .20 =pad *stick:20000,0 .10 =stick *stick:0,0 .10 *unplug .20 =unplugged")
 FIRST_TAKEN = {"hand", "play", "looked", "back", "focus", "pad", "stick", "unplugged"}
@@ -61,7 +62,7 @@ def broken(run):
             what = "free without a pointer"
         elif taken and not (two and focus and not menu and not line["title"] and line["had"]):
             what = "taken where it steers nothing"
-        elif not taken and two and focus and not menu and line["run"] == 3:
+        elif not taken and two and focus and not menu and line["run"] == 3 and line["play"]:
             what = "free in play"
         else:
             continue
@@ -105,17 +106,20 @@ def test_a_new_player_keeps_the_mouse_until_mega_man_is_in_hand(runs, tmp_path, 
     assert run.marks["press"]["options"][7] == "1" and run.marks["looked"]["yaw"] != run.marks["play"]["yaw"]
     lines = mouse(run)
     assert any(m["tstate"] == 0 and m["main"] == 3 for m in lines), "the title's intro was not seen"
-    hand = next(m["pass"] for m in lines if m["had"])
-    assert next(m["pass"] for m in lines if m["rel"]) - hand <= 2, "not taken at once"
+    taken = next(m for m in lines if m["rel"])
+    assert taken["run"] in (1, 2) and taken["play"], f"not taken at once: {taken}"       # the pass after the first that read the pad for him
     if renderer == "vulkan":
         assert "pc_game: renderer: Vulkan" in run.errors and "falling back" not in run.errors, run.errors[-600:]
 
 
-@pytest.mark.parametrize("fault,what", [("always", "taken where it steers nothing"), ("never", "free in play")])
-def test_the_rule_tells_a_program_that_takes_it_too_early_or_never(runs, tmp_path, fault, what):
-    """Planted: the program before this rule, which has the mouse from the title's intro on, and one that never takes it."""
+@pytest.mark.parametrize("fault,what", [("always", "taken where it steers nothing"), ("never", "free in play"), ("late", "free in play")])
+def test_the_rule_tells_a_program_that_takes_it_too_early_late_or_never(runs, tmp_path, fault, what):
+    """Planted: the program before this rule, which has the mouse from the title's intro on, one that never takes it, and one that takes it four
+    passes late (the nearest the rule must still refuse: three passes in hand without it are the opening's own)."""
     found = broken(first(runs.game, tmp_path, fault=fault))
     assert found is not None and found[1] == what, found
+    if fault == "late":
+        assert found[2]["run"] == 3 and found[2]["main"] == 3, found
     if fault == "always":
         assert found[2]["title"] == 1 and found[2]["tstate"] == 0, found       # in the intro, before PRESS START
 
@@ -131,10 +135,11 @@ def test_the_title_s_demo_plays_with_the_mouse_free(runs, tmp_path):
 
 
 # Moved wherever it is free: PRESS START, the menu, Options, the load, the opening scene, its prompt, each pass around the first one with Mega Man
-# in hand, START, and without the focus. The twin moves it by nothing at the same passes.
+# in hand (ninety passes from the opening's end: its last three, the first room's load, his first there), START, and without the focus.
+# The twin moves it by nothing at the same passes.
 MOVED = (f"?start .20 {MOVE} .5 title~Return .30 {MOVE} .5 S S .10 Space ?options .30 {MOVE} .5 E ?title .30 W W .10 Return ?game {MOVE} .5 "
-         f"scene~Space .60 {MOVE} .5 Return .30 {MOVE} .5 Space:120 .10 {MOVE} free~Space " + f"{MOVE} " * 12 +
-         f".20 =turned menu~Return .20 {MOVE} .5 play~Return " + f"{MOVE} " * 6 + f".20 *blur .5 {MOVE} .5 *focus " + f"{MOVE} " * 6 +
+         f"scene~Space .60 {MOVE} .5 Return .30 {MOVE} .5 Space:120 .10 {MOVE} free~Space " + f"{MOVE} " * 90 +
+         f"?hand .20 =turned menu~Return .20 {MOVE} .5 play~Return " + f"{MOVE} " * 6 + f".20 *blur .5 {MOVE} .5 *focus " + f"{MOVE} " * 6 +
          ".20 =still *look:100,0 .3 =looked")
 
 
@@ -212,7 +217,7 @@ def test_a_twin_that_computes_something_else_is_told(runs, tmp_path):
 def test_the_scheme_chosen_in_options(runs):
     """On the title 2.0 is put to 1.0 and back, then in START the same: the mouse is free in every menu, free in play with 1.0 and taken with 2.0."""
     text = ("?start .20 title~Return .30 S S .10 Space ?options .30 2 .20 Left .20 =t10 E ?title .30 =title10 Down Down .10 Z ?options .30 2 .20 Right .20 S ?title .30 "
-            "=title20 W W .10 Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space .20 =play20 menu~Return .20 W W W W .10 Space ?options .30 2 .20 Left "
+            "=title20 W W .10 Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space ?hand .20 =play20 menu~Return .20 W W W W .10 Space ?options .30 2 .20 Left "
             ".20 E ?menu .20 =start10 play~Return .30 =play10 menu~Return .20 Up Up Up Up .10 Z ?options .30 2 .20 Right .20 S ?menu .20 =start20 play~Return .30 =back20")
     run = runs("scheme", text, "2.0", "--option", "game.skip_cutscenes=on", card=False)
     assert broken(run) is None, broken(run)
@@ -238,7 +243,7 @@ def test_a_loaded_game_the_way_back_to_the_title_and_quit_game(runs):
 
 def test_full_screen(runs):
     """F11 on the title and in play: the window is another one, whoever had the mouse has it."""
-    text = "?start .20 F11 .30 =title F11 .30 " + keys.GAME.format(**keys.OWN["2.0"]) + ".20 =play F11 .30 =full F11 .30 =window"
+    text = "?start .20 F11 .30 =title F11 .30 " + keys.GAME.format(**keys.OWN["2.0"]) + "?hand .20 =play F11 .30 =full F11 .30 =window"
     run = runs("full", text, "2.0", "--option", "game.skip_cutscenes=on", card=False)
     assert broken(run) is None, broken(run)
     assert [at(run, n) for n in ("title", "play", "full", "window")] == [0, 1, 1, 1]

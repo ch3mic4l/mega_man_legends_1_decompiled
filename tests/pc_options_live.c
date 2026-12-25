@@ -48,9 +48,11 @@
  * them): `captured` the input layer's word, `rel` the window's relative mode as SDL has it (-1: no window), `cursor` SDL's pointer shown, `scheme`,
  * `focus` by the focus events the program was given (-1: none yet), `owner`, and by this file's own reading of the game's memory, not the program's:
  * `title` (from the title task's first pass until a stage is loaded; as the pass began), `had` (since then the player had Mega Man in hand in some
- * pass, this one too) and `run` (for how many passes in a row he had as this one began, up to 3). *free:X,Y moves the mouse only while the window
- * has it free. LIVE_STEER plants a fault there: `always` is the program before m7-titlemouse20a (the screen
- * alone decides), `never` one that never takes the mouse, `keep` one that turns him by what the mouse was moved while it was free.
+ * pass, this one too), `run` (for how many passes in a row he had as this one began, up to 3) and `play` (he has him in this pass). The state `hand`
+ * is the sixth pass in a row in which he has him: the opening's last three passes have him so before the first room is loaded, and the game does not
+ * read the pad for him there. *free:X,Y moves the mouse only while the window has it free. LIVE_STEER plants a fault there: `always` is the program
+ * before m7-titlemouse20a (the screen alone decides), `never` one that never takes the mouse, `late` one that takes it four passes after its time,
+ * `keep` one that turns him by what the mouse was moved while it was free.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
@@ -105,6 +107,7 @@ static PcInputScreen owner;
 static u16 leak, late, dead;
 static int sub_passes, was_sub;
 static u32 room = 8;
+static int in_hand;      /* passes in a row with Mega Man in hand, this one too (mouse_trace), up to 8 */
 
 /* The buttons the game has: what its pad routine made of the last read. */
 static u16 pad_seen(void) {
@@ -140,6 +143,7 @@ static int there(const char *state) {
     if (strcmp(state, "text") == 0) return !at_title && Game_work[0] == 3 && window_up();
     if (strcmp(state, "free") == 0) return free;
     if (strcmp(state, "play") == 0) return free && !window_up();
+    if (strcmp(state, "hand") == 0) return in_hand >= 6;
     if (strcmp(state, "menu") == 0) return Game_work[0] == 4 && window_up() && !options_up();
     if (strcmp(state, "reset") == 0) return at_title;
     if (strcmp(state, "demo") == 0) return Title_task_rec.b.state == 3 && Game_work[0] == 3;      /* the title's demo plays */
@@ -721,9 +725,10 @@ static void mouse_trace(void) {
 
     SDL_free(windows);
     had = !at_title && (had || play);
-    snprintf(now, sizeof(now), "captured=%d rel=%d cursor=%d scheme=%d focus=%d owner=%d title=%d had=%d run=%d", pc_input_mouse_captured(), rel,
-             SDL_CursorVisible(), pc_option(PC_OPT_SCHEME), mouse_focus, owner, title, had, run);
+    snprintf(now, sizeof(now), "captured=%d rel=%d cursor=%d scheme=%d focus=%d owner=%d title=%d had=%d run=%d play=%d", pc_input_mouse_captured(),
+             rel, SDL_CursorVisible(), pc_option(PC_OPT_SCHEME), mouse_focus, owner, title, had, run, play);
     run = play ? run + (run < 3) : 0;
+    in_hand = play ? in_hand + (in_hand < 8) : 0;
     title = at_title;
     if (strcmp(now, was) != 0) {
         printf("mouse pass=%u %s main=%d tstate=%d tsub=%d scene=%d\n", pc_hooks_frames_completed() + 1, now, Game_work[0], Title_task_rec.b.state,
@@ -751,8 +756,16 @@ void __wrap_pc_input_steer(int on) {
     const char *fault = getenv("LIVE_STEER");
     int before = pc_input_mouse_captured();
 
-    if (fault != NULL && strcmp(fault, "always") != 0 && strcmp(fault, "never") != 0 && strcmp(fault, "keep") != 0) exit(8);
-    __real_pc_input_steer(fault == NULL || strcmp(fault, "keep") == 0 ? on : strcmp(fault, "always") == 0);
+    if (fault != NULL && strcmp(fault, "always") != 0 && strcmp(fault, "never") != 0 && strcmp(fault, "keep") != 0 && strcmp(fault, "late") != 0) exit(8);
+    if (fault != NULL && strcmp(fault, "late") == 0) {
+        static u32 since;
+        static int was;
+
+        if (on && !was) since = pc_hooks_frames_completed();
+        was = on;
+        on = on && pc_hooks_frames_completed() - since >= 4;
+    }
+    __real_pc_input_steer(fault == NULL || strcmp(fault, "keep") == 0 || strcmp(fault, "late") == 0 ? on : strcmp(fault, "always") == 0);
     if (!before && pc_input_mouse_captured() && (kept_x != 0.0f || kept_y != 0.0f)) {
         SDL_Event e;
 
