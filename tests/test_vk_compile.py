@@ -1237,7 +1237,8 @@ def test_the_merge_check_runs_the_step_only_on_yes_and_fails_on_anything_else():
     block = text[text.index("vk=0"):text.index("# BASE compare")]
     assert '.venv/bin/python tools/pc/vk_compile.py --needed "$base" "${tips[@]}" || vk=$?' in block
     assert re.search(r"0\) step 'make pc-vk-compile' make pc-vk-compile ;;\n\s+10\) ;;\n\s+\*\) fail ", block)
-    assert text.index("step 'make pc' make pc") < text.index("vk=0") < text.index("tools/orch/mergetests.py --base")
+    assert "step 'make pc' make pc\n" in (ROOT / "tools/orch/merge_build.sh").read_text()
+    assert text.index("\nsource tools/orch/merge_build.sh\n") < text.index("vk=0") < text.index("tools/orch/mergetests.py --base")
     script = "set -eu\nfail() { echo \"FAILED $*\"; exit 1; }\nstep() { shift; echo \"RUN $*\"; }\n" \
              "base=B; tips=(T1 T2)\n" + block.replace(".venv/bin/python tools/pc/vk_compile.py", "answer")
     for status, want, rc in ((0, "RUN make pc-vk-compile", 0), (10, "", 0), (2, "FAILED vk compile: cannot tell whether the merge needs it (exit 2)", 1),
