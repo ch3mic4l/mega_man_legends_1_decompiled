@@ -164,7 +164,7 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
         raise ValueError("malformed merge selection")
     parts.manifest(products)
     # At least one part: a selection cut off in the build job comes here with a short expected time.
-    groups = parts.split(files, times, 4 if replay else max(1, parts.count(files, times)))
+    groups = parts.split(files, times, max(1, parts.count(files, times)))
     with ThreadPoolExecutor(max_workers=4) as pool:
         submitted = [[] for group in groups]
         futures = [pool.submit(run_part, i, group, identity, runner, log, replay, products, submitted[i], force=force)

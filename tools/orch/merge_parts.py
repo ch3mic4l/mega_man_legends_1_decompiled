@@ -17,11 +17,17 @@ def weigh(files, times):
     return {f: (times or {}).get(f, mt.LONG_SECS.get(f, mt.DEFAULT_SECS)) for f in files}
 
 
+# Measured 2026-12-25 with 8 cores (jobs 261225-104302-88e1ea and 261225-102357-*). A part costs about 9 minutes before its first
+# test: queue 75 s, clone and set-up 40-60 s, configure 22, ninja 20, expected 14, disc and gprobe 11, make pc 347.
+# (The build job alone also pays make check 54 and make pc-check 123.)
 MAX_PARTS = 4
+# Up to this expected wall the tests run in the build job. merge 331befa1be: expected 239 s, really 190. The 164 files of merge
+# 92fb0a5e2e: expected 504 (88 files had no stored time), really 783 in six jobs, where three parts take as long as no part.
+# So the limit lies between the two. Lower, a part costs more than it saves; higher, one job carries what untimed files hide.
 INLINE_SECS = 400.0
-PART_SECS = 240.0
-INLINE_CAP = 2400.0
-NEEDS_PARTS = 4
+PART_SECS = 240.0      # expected wall per part: a half of the 9 minutes a further part costs, 504 s make three parts
+INLINE_CAP = 2400.0    # a wrong estimate stops here: build 11 min + 40 min stay inside the build job's 90 min
+NEEDS_PARTS = 4        # exit status of --inline, no part count
 
 
 def expected_wall(files, times):

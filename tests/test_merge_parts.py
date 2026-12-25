@@ -2,6 +2,7 @@
 import io
 import json
 from pathlib import Path
+import random
 import subprocess
 import sys
 
@@ -288,7 +289,7 @@ def test_shared_build_order_and_failure(part, failed):
 
 
 def real_selection(name):
-    rows = [line.split("\t") for line in (ROOT / "tests/data/merge_times.tsv").read_text().splitlines() if line[0] != "#"]
+    rows = [line.split(maxsplit=2) for line in (ROOT / "tests/data/merge_times.tsv").read_text().splitlines() if line[0] != "#"]
     return [f for n, _, f in rows if n == name], {f: float(s) for n, s, f in rows if n == name and s != "-"}
 
 
@@ -309,6 +310,13 @@ def test_part_count_boundary():
         return parts.count(files, {f: secs * speed / len(files) for f in files})
     assert n(parts.INLINE_SECS - 1) == 0 and n(parts.INLINE_SECS + 1) >= 2
     assert n(100 * parts.INLINE_SECS) == parts.MAX_PARTS and n(100 * parts.INLINE_SECS, files[:1]) == 1
+    # Whatever the times are, no file is lost or doubled on the way into the parts.
+    rng = random.Random(1225)
+    for _ in range(300):
+        some = [f"tests/test_{i}.py" for i in range(rng.randint(1, 60))]
+        times = {f: rng.choice([0, .01, 5, 90, 4000]) * rng.random() for f in some if rng.random() < .7}
+        groups = parts.split(some, times, max(1, parts.count(some, times)))
+        assert all(groups) and sorted(sum(groups, [])) == sorted(some)
     # A file nobody has timed costs the default, never nothing.
     many = [f"tests/test_{i}.py" for i in range(1000)]
     assert parts.count(many, None) == parts.count(many, {}) == parts.MAX_PARTS

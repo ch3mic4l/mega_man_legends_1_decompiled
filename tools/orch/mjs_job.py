@@ -118,7 +118,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             state = record.get('state')
             markers = []
             patch_failed = False
-            chosen, choosing = [], True       # the test files the worker selected, before any test's own output
+            # The test files the worker selected and how many it says it runs (0: it said there is none), before any test's own output.
+            chosen, announced = [], None
             verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT|PARTS)(?: (.*))?')
             with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as output:
                 logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
@@ -128,11 +129,12 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     match = verdict_line.fullmatch(line.rstrip('\n'))
                     if match:
                         markers.append((match[1], match[2] or ''))
-                    if line.startswith('mergetests: build job:'):
-                        choosing = False
-                    pick = choosing and re.match(r'mergetests: selected (tests/\S+\.py) ', line)
-                    if pick:
+                    pick = announced is None and re.match(
+                        r'mergetests: (?:selected (tests/\S+\.py) |build job: (\d+) files|no test to run )', line)
+                    if pick and pick[1]:
                         chosen.append(pick[1])
+                    elif pick:
+                        announced = int(pick[2] or 0)
                     if line.startswith('maspsx-patch:') and ('neither applies' in line or ' failed' in line):
                         patch_failed = True
                 log.flush()
@@ -167,6 +169,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     return 0
                 if markers != [('PASS', '')]:
                     raise ValueError('missing or conflicting worker verdict')
+                if mode == 'merge' and announced != len(chosen):
+                    raise ValueError(f'worker log names {len(chosen)} selected files, the worker ran {announced}')
                 if mode == 'merge' and chosen:
                     from merge_dispatch import confirm_inline
                     from mergetests import load_times

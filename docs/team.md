@@ -495,7 +495,7 @@ would tell the orchestrator the worker is done when it may still be editing.
    ready tips wait for the next poll. The build job adds up the stored seconds of the selected files (`count` in
    tools/orch/merge_parts.py, its limits and their measurements beside it). A short selection runs in the build job
    itself and the verdict is a plain PASS. The host then reads that job's `merge.jsonl` and refuses the merge if a selected
-   file or a collected test has no result. A long selection, or a short one cut off at `INLINE_CAP` with no failed test,
+   file or a collected test has no result, or if the log names another number of selected files than the worker ran. A long selection, or a short one cut off at `INLINE_CAP` with no failed test,
    returns a file list. The host submits one to four eight-core jobs for all of it and waits for them. See the part IDs in `.team/orch/mergetip.log`. On interruption
    the caller stages the checkpoint as a digest-checked MJS input to run only missing nodes.
    The build and parts source tools/orch/merge_build.sh. A part leaves out `make check` and `make pc-check` (verdicts the

@@ -1653,7 +1653,7 @@ def test_a_selection_cut_off_in_the_build_job_runs_whole_in_a_part(repo):
     assert jobs_and_calls(calls) == [FULL_BUILD, PART_BUILD]
 
 
-@pytest.mark.parametrize("fault", ["result", "journal"])
+@pytest.mark.parametrize("fault", ["result", "journal", "log"])
 def test_a_pass_of_the_build_job_without_its_results_is_refused(repo, fault):
     """Planted fault: the worker says PASS, but its journal lost a result or is gone."""
     r, fake, tmp = repo
@@ -1663,7 +1663,13 @@ def test_a_pass_of_the_build_job_without_its_results_is_refused(repo, fault):
     text = script.read_text()
     old = '        print("mt-complete", len(done))\n'
     assert text.count(old) == 1
-    script.write_text(text.replace(old, old + "        " + damage + "\n"))
+    if fault == "log":             # the journal is whole, but the log lost the line that names the selected file
+        script = r / "tools/orch/mergetests.py"
+        text, old = script.read_text(), '        print(f"mergetests: selected {f} '
+        assert text.count(old) == 1
+        script.write_text(text.replace(old, old.replace("selected", "picked")))
+    else:
+        script.write_text(text.replace(old, old + "        " + damage + "\n"))
     git(r, "commit", "-qam", "damaged worker")
     before = git(r, "rev-parse", "HEAD")
     tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
@@ -1713,10 +1719,12 @@ def test_mergetip_waits_for_both_parts(repo, cut):
 
 def test_moved_during_part_rebuilds_and_discards_success(repo):
     r, fake, tmp = repo
-    parts_setup(r, fake)
+    calls = parts_setup(r, fake)
     tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
     result = mergetip(r, fake, tmp, tip, FAKE_MOVE_DURING_PART="1")
     log = (r / ".team/orch/mergetip.log").read_text()
     assert result.returncode == 0 and "moved during MJS" in log, log
-    assert log.count("part 0 MJS") == 2
+    # The part measured the test, so the second candidate runs it in its build job. It builds and tests anew all the same.
+    assert log.count("part 0 MJS") == 1 and log.count("selected=1 passed=1") == 2, log
+    assert jobs_and_calls(calls) == [FULL_BUILD, PART_BUILD, FULL_BUILD]
     assert git(r, "log", "-1", "--format=%s", "HEAD^1").strip() == "hand merge"
