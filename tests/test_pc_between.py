@@ -19,7 +19,7 @@ def between(tmp_path_factory):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted"])
+                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -45,6 +45,8 @@ def test_the_depth_picture_changes_no_picture(between, scale, steady):
     ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);\n", "",
      "604, 324"),
     ("gpu/gpu_select.c", "check", 1, "vkback_depth_aside(1) && ", "", "!memcmp(a, b, bytes)"),
+    ("gpu/vk/gpu_vk.c", "wrap", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
+     "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "result"),
     ("gpu/gpu_select.c", "counted", 1, "memcpy(s.feat_seen, feats, sizeof(feats));", "", "found == 1"),
     ("features/steady_models.c", "check", 4, "out[i].whole = 1;", "out[i].whole = !replay;", "!c.differing"),
     ("features/interp/between.c", "clipped", 4, "!exact[i].whole && ", "", "!result["),

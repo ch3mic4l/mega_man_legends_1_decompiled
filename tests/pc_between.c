@@ -110,6 +110,15 @@ static void draw(unsigned bank) {
             sink(hud, 5, NULL);
         }
     }
+    if (CASE("wrap")) {
+        /* The Cardon ground's sum: y 1023 under the offset 256 wraps to
+         * -769, the other two stay at 956. The edges cross the picture. */
+        const u32 low = 0xe5000000u + (256u << 11), none = 0xe5000000u;
+        static const u32 ground[] = {0x2000ff00, 0x03ff00c8, 0x02bc00b4, 0x02bc0104};
+        gpu_select_gp0(&low, 1);
+        sink(ground, 4, NULL);
+        gpu_select_gp0(&none, 1);
+    }
     if (bank && CASE("overflow-list")) {
         for (unsigned i = 0; i < FRAMELIST_MAX_ENTRIES; ++i) sink(hud, 5, NULL);
         assert(!framelist_info(0)->replayable);
@@ -319,7 +328,7 @@ int main(int argc, char **argv) {
         checked_list(prior, live, bytes, prior_depth, live_depth, scale);
         return 0;
     }
-    assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env")) ? 1 : CASE("start") ? 0 : 0.5));
+    assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env") || CASE("wrap")) ? 1 : CASE("start") ? 0 : 0.5));
     pc_hook_key_reset(1, player);
     pc_steady_models_pass(1, 0);        /* with the depth picture or N4_STEADY: the corners' answers, as in the game */
     mark();
@@ -388,7 +397,8 @@ int main(int argc, char **argv) {
         assert(depth_at(live_depth, scale, 52, 12) == 1.f/256 && depth_at(live_depth, scale, 36, 12) == 0);
     }
     if (depth_on && CASE("start")) assert(!memcmp(depth, prior_depth, bytes));
-    if (depth_on && (CASE("end") || CASE("batch") || CASE("env"))) assert(!memcmp(depth, live_depth, bytes));
+    if (depth_on && (CASE("end") || CASE("batch") || CASE("env") || CASE("wrap"))) assert(!memcmp(depth, live_depth, bytes));
+    if (CASE("wrap")) assert(live[(size_t)128*scale*1024*scale + 210*scale]);
     if (CASE("deep")) {
         /* halfway from 256 to 512; 112/2 = 56 of view x at 384 is pixel 37 */
         if (depth_on) {
