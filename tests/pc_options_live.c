@@ -259,8 +259,7 @@ static void say(const char *kind, const char *name) {
     for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\
-", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],

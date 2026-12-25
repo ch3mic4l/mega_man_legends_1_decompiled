@@ -4,7 +4,7 @@
 # A task that finishes a feature adds one row to `features`: `text` is what a player reads (plain English, no brand names, at most 300
 # characters); `option` is its key in src/pc/features/options/option_table.c, for a feature with an option. tests/test_version20.py fails
 # when a built option has no row here. A new test archive gets a new `version`.
-version: 2.0-test3
+version: 2.0-test4
 features:
   - text: Its own memory cards. The first start copies your 1.0 card and marks the copied saves as imported; your 1.0 saves are never changed.
   - text: Its own settings file. The first start copies your 1.0 settings; changing them here does not change 1.0.
@@ -59,4 +59,9 @@ features:
     text: Set the opacity of both the cross and its outline in percent.
   - option: game.run_and_shoot
     text: 'Run and shoot, on unless you turn it off: keep moving while firing the buster with either control scheme.'
+  - text: Escape never closes the game. In play it opens the START menu, and in a menu it goes back one step. To leave, choose Quit game in the START menu and answer Yes. At the title, Escape or Select asks the same question.
+  - text: With control scheme 2.0, holding lock-on makes Mega Man stand still, turn to the nearest target and shoot at it. When you let go, he keeps facing that way and your shots go as high or low as you aimed before.
+  - text: Menus and questions also take the arrow keys and a mouse click, with either control scheme. Every line of help on the Options pages says what the setting does and when it takes effect.
+  - text: Where the game names a key, the keyboard's own name for it is shown, also after you change a key on the Key bindings page.
+  - text: The talk with a shopkeeper shows no skip prompt, because there is nothing to skip there. Start and OK do in a shop what they always did.
   - text: On Windows, the disc, the settings and the memory cards also work in folders whose names have letters of any language.
