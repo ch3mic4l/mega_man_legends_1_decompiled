@@ -54,7 +54,11 @@ def run(program, *case, check=True, validation=False):
     if check:
         assert p.returncode == 0 and "smoothedges: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
     if case[:1] != ("ties",) or "renderer=" in p.stderr:    # every case but pure-CPU `ties` opens Vulkan; planted faults too
-        sp.gpu_run.check_program(p.stderr, f"smoothedges {' '.join(map(str, case))}")
+        what = f"smoothedges {' '.join(map(str, case))}"
+        if case[:1] != ("ties",) and sp.gpu_run.CARD in os.environ and "renderer=" in p.stderr and "renderer=vulkan (" not in p.stderr:
+            sp.gpu_run.note(what, ["fell back to software/original without drawing on the card"], os.environ)
+            raise sp.gpu_run.CardError(f"{what}: fell back to software/original without drawing on the card")
+        sp.gpu_run.check_program(p.stderr, what)
     return p
 
 
@@ -256,11 +260,14 @@ def test_a_run_off_the_card_is_refused(tmp_path, monkeypatch):
     for case, check, stderr, stdout, code, match in [
         (("flat", 1), True, "pc_game: video=x11 renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n", "smoothedges: PASS\n", 0, "draws on llvmpipe"),
         (("flat", 1), True, "", "smoothedges: PASS\n", 0, "no device that can be read"),
+        (("flat", 1), True, "pc_game: video=x11 renderer=software startup=1ms\n", "smoothedges: PASS\n", 0, "fell back to software/original"),
         (("flat", 1), False, "pc_game: video=x11 renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n", "FAIL planted\n", 1, "draws on llvmpipe"),
         (("flat", 1), False, "", "FAIL planted\n", 1, "no device that can be read"),
+        (("flat", 1), False, "pc_game: video=x11 renderer=software startup=1ms\n", "FAIL planted\n", 1, "fell back to software/original"),
+        (("flat", 1), True, "pc_game: video=x11 renderer=vulkan (Some Card)\npc_game: Vulkan: lost; started again on llvmpipe\n", "smoothedges: PASS\n", 0, "draws on llvmpipe"),
         (("ties",), True, "pc_game: video=x11 renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n", "smoothedges: PASS\n", 0, "draws on llvmpipe"),
     ]:
         write(stderr, stdout, code)
         with pytest.raises(sp.gpu_run.CardError, match=match):
             run(fake, *case, check=check)
-    assert "5 not on the card" in sp.gpu_run.verdict(ledger, 0)[1]
+    assert "8 not on the card" in sp.gpu_run.verdict(ledger, 0)[1]
