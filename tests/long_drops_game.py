@@ -451,7 +451,145 @@ def case_choice(row, hold=220):
     judge_window("a choice (the tutorial's question) while drops lie", runs, lambda msg, ask: ask != 0, 150)
 
 
-def case_text(row):def case_text(row):
+def kept_through_full(path):
+    """The passes of a trace in which a take found the pool full and got nothing although a drop in its second wait of 150 past the
+    original's shortest time (30 passes into that wait, or blinking after it) lay there before the pass and after it: such a drop had to
+    give way. Returns (the problems, the number of passes in which a take got nothing)."""
+    problems, before, second, fails_before, last, lost = [], {}, set(), 0, None, 0
+    for line in Path(path).read_text().splitlines():
+        m = drop_trace.LINE.match(line)
+        if not m:
+            continue
+        number, fails = int(m.group(1)), int(m.group(4)) - int(m.group(5))
+        now = {int(i.split(":")[0]): tuple(map(int, i.split(":")[1:])) for i in m.group(10).split()}
+        if last is None or number != last + 1:
+            before, second = {}, set()      # passes without a line: no drop lay in the pool, so none was kept through them
+        same = {slot for slot, (kind, size, state, timer, shown) in now.items()
+                if slot in before and before[slot][:2] == (kind, size) and not (state < 2 <= before[slot][2])}
+        second &= same      # the drops that were in their second wait before this pass (one whose first wait ends in it is not past its time)
+        if fails > fails_before:
+            lost += 1
+            kept = sorted(slot for slot in second if now[slot][2] in (2, 3) and (before[slot][2] == 3 or before[slot][3] <= WAIT - BLINK[0]))
+            if kept:
+                problems.append(f"{path}: pass {number - 1}: {fails - fails_before} takes got nothing while the drops of slots {kept} were past their original time")
+        second |= {slot for slot in same if now[slot][2] == 2 and before[slot][2] == 2 and now[slot][3] > before[slot][3]}
+        before, fails_before, last = now, fails, number
+    return problems, lost
+
+
+def case_pool(stand, row, gap=16, count=30, order=(300, -300, 500, -500), label=""):
+    """The pool filled by sprays of up to 32 drops every `gap` passes. Off: the pool is full and takes get nothing (the original). On: drops
+    give way, only ones past their original time, and no take gets nothing while such a drop stays (kept_through_full)."""
+    sprays = [f"{stand + 20 + gap * k}:{spec(row)}:{order[k % len(order)]}" for k in range(count)]
+    extra = "".join(f"pass:{stand + 30 + 12 * k} R2+SQUARE,4\n" for k in range(80))
+    after = 20 + gap * count + 460
+    off = sprayed("pool-off", stand, sprays, after, extra=extra)
+    on = sprayed("pool-on", stand, sprays, after, *ON, extra=extra)
+    (got_off, end_off), (got_on, end_on) = drops(off), drops(on)
+    problems = wrong_lives(got_off, 1) + wrong_lives(got_on, 2)
+    if end_off["full"] == 0 or end_off["high"] != drop_trace.SLOTS:
+        problems.append(f"off: the pool was never full (high {end_off['high']}, full {end_off['full']}): nothing proven")
+    if end_off["gave"] != 0 or any(d["end"] == "gave" for d in got_off):
+        problems.append(f"off: {end_off['gave']} drops gave way")
+    gave = [d for d in got_on if d["end"] == "gave"]
+    if end_on["gave"] == 0 or len(gave) != end_on["gave"]:
+        problems.append(f"on: the program counted {end_on['gave']} give-ways, the trace shows {len(gave)} drops that gave way")
+    problems += [f"on: the drop of slot {d['slot']} from {d['from']} gave way after lying {d['wait']} passes, before its original time was over"
+                 for d in gave if d["wait"] < WAIT + BLINK[0]]
+    kept, lost = kept_through_full(on / "trace")
+    problems += [f"on: {text}" for text in kept]
+    if not any(d["end"] == "timeout" for d in got_on):
+        problems.append("on: no drop ran out its time")
+    verdict(f"full pool at {stand}{label}", problems, f"off: high {end_off['high']}, takes that got nothing {end_off['full']}, {len(got_off)} drops; on: high {end_on['high']}, "
+            f"pool full {end_on['full']} times, {end_on['gave']} drops gave way (after lying {sorted({d['wait'] for d in gave})[:3]}... passes), takes that got nothing "
+            f"{end_on['full'] - end_on['gave']} in {lost} passes, none with a drop past its original time kept; {len(got_on)} drops, ends on "
+            f"{ {end: sum(d['end'] == end for d in got_on) for end in sorted({d['end'] for d in got_on})} }")
+
+
+def case_start(stand, row):
+    """START open while drops lie: time stands still for them, and their counted passes stay 150 + countdown (300 + twice with the option on)."""
+    for mode, factor in (("off", 1), ("on", 2)):
+        extra = "" if "START not pressed" in PLANT else f"pass:{stand + 150} START,2\npass:{stand + 290} START,2\n"
+        folder = sprayed(f"start-{mode}", stand, [f"{stand + 20}:{spec(row)}:300"], 560 + 220 * (factor - 1), *(ON if mode == "on" else ()), extra=extra)
+        got = drops(folder)[0]
+        timed = [d for d in got if d["end"] == "timeout"]
+        problems = wrong_lives(got, factor)
+        if not timed or min(d["still"] for d in timed) < 100:
+            problems.append(f"{len(timed)} drops ran out their time, standing still {sorted({d['still'] for d in timed})} passes: START did not hold them (ends "
+                            f"{sorted({d['end'] for d in got})}; state line at {stand + 220}: {states(folder).get(stand + 220, '')[:160]})")
+        verdict(f"START open while drops lie, {mode}", problems, f"{len(timed)} drops stood still {sorted({d['still'] for d in timed})} passes and then "
+                f"lay {WAIT * factor} and blinked {factor} x their countdown; modes seen {sorted(set(re.findall(r'mode ([0-9.]+)', (folder / 'trace').read_text())))}")
+
+
+def case_save(row, stand=3451):
+    """The START menu's Save (Save anywhere on; the presses of tests/test_start_menu_save.py, a blank card in memory) while drops lie: the
+    drops stand still through the menu and the save screen (main state 6) and then live their time. The option comes on at the standing
+    pass, so the run to it is the recorded one."""
+    for mode, factor in (("off", 1), ("on", 2)):
+        keys = [(150, "START")] + [(400 + 100 * k, "DOWN") for k in range(5)] + [(900, "CROSS")] + [(1700 + 400 * k, "CROSS") for k in range(4)]
+        keys += [(3300, "DOWN"), (3700, "DOWN"), (4100, "CROSS"), (4700, "START")]
+        if "the START menu not opened" in PLANT:
+            keys = []
+        extra = "".join(f"pass:{stand + at} {key},2\n" for at, key in keys)
+        folder = sprayed(f"save-{mode}", stand, [f"{stand + 20}:{spec(row)}:300"], 4700 + 480 + 220 * (factor - 1), "--option", "game.save_anywhere=on", "--trace-state",
+                         "--card1-scratch", *(("--drop-switch", f"{stand}:on") if mode == "on" else ()), extra=extra, card=False)
+        got = drops(folder)[0]
+        lying = [d for d in got if d["rest"] is not None and d["rest"] < stand + 150 and d.get("gone", 10 ** 9) > stand + 160]
+        state_of = {int(m.group(1)): int(m.group(6)) for m in map(drop_trace.LINE.match, (folder / "trace").read_text().splitlines()) if m}
+        held = sum(1 for n, main in state_of.items() if n > stand + 150 and main != 3)      # passes with the menu or the save screen up
+        gone_inside = [d for d in lying if "gone" in d and state_of.get(d["gone"] - 1, 3) != 3]
+        modes = sorted(set(re.findall(r"mode ([0-9.]+)", (folder / "trace").read_text())))
+        out = (folder / "out.txt").read_text()
+        problems = wrong_lives(got, 1, on_from=stand if mode == "on" else None)
+        if len([d for d in lying if d["end"] == "timeout" and d["wait"] == WAIT * factor]) < 3:
+            problems.append(f"fewer than 3 of the {len(lying)} drops that lay when START opened lay {WAIT * factor} passes")
+        if not lying or gone_inside or held < 3000 or min(d["still"] for d in lying) < held - 5 or not any(d["end"] == "timeout" for d in lying):
+            problems.append(f"{len(lying)} drops lay when START opened, {len(gone_inside)} went while the menu was open ({held} passes), still "
+                            f"{sorted({d['still'] for d in lying})[:4]}, ends {sorted({d['end'] for d in lying})}")
+        if "START choice=5" not in out or not any(m.startswith("6.") for m in modes):
+            problems.append(f"the menu's Save was not chosen or the save screen (main state 6) not seen with drops in the pool: modes {modes}")
+        said = [line[:110] for line in out.splitlines() if "pc_game: START" in line and "cursor" not in line and "world" not in line]
+        verdict(f"the save screen while drops lie, {mode}", problems, f"{len(lying)} drops stood still {sorted({d['still'] for d in lying})} passes of the {held} with the menu or the save screen up; ends "
+                f"{ {end: sum(d['end'] == end for d in lying) for end in sorted({d['end'] for d in lying})} }; modes seen {modes}; the program said: {said[:8]}")
+
+
+def case_area(row):
+    """The recorded route goes through the first ruin's door (area 1 to 2) while sprayed drops lie: the area change empties the pool
+    with the option on as with it off, and drops sprayed in the new area live their full time. The option comes on just before the
+    spray, so the walk to the door is the recorded one."""
+    presses = prefix(3900) if "the door not reached" in PLANT else None
+    tries, last = [(3900, 300), (3900, -200), (3900, 0), (3960, 0), (3840, 0), (3780, 0), (4000, 0)], None     # beside the walk first: drops in its way are taken
+    for at, dx in tries:
+        said, last = {}, (at, dx)
+        for mode, factor in (("off", 1), ("on", 2)):
+            folder = play(f"area-{mode}", 4420 + 420 + 220 * (factor - 1), "--drop-spray", f"{at}:{spec(row)}:{dx}", "--drop-spray", f"4420:{spec(row)}:300",
+                          *(("--drop-switch", f"{at - 10}:on") if mode == "on" else ()), presses=presses)
+            got, lines = drops(folder)[0], states(folder)
+            changed = [n for n in sorted(lines) if n > at and fact(lines[n], "area") == 2]
+            old, new = [d for d in got if at <= d["from"] < at + 5], [d for d in got if d["from"] >= 4420]
+            cut = [d for d in old if d["end"] == "cut" and d["rest"] is not None]
+            problems = wrong_lives(new, factor)
+            if not changed or changed[0] > 4400:
+                problems.append(f"the area did not change by pass 4400 (area {fact(lines[max(lines)], 'area')} at the end)")
+            elif not cut or any(abs(d["gone"] - changed[0]) > 60 or d["gone"] >= d["rest"] + WAIT + 30 for d in cut) or any(d["end"] == "open" for d in old):
+                problems.append(f"{len(cut)} lying drops went with the area (passes {sorted({d['gone'] for d in cut})}, area 2 from pass {changed[0]}); ends {sorted({d['end'] for d in old})}")
+            if not any(d["end"] == "timeout" for d in new):
+                problems.append(f"no drop of the new area ran out its time: {len(new)} drops, ends {sorted({d['end'] for d in new})}")
+            said[mode] = (problems, f"sprayed at {at}, {dx} beside the player: {len(cut)} lying drops of {len(old)} went with the area in passes {sorted({d['gone'] for d in cut})} (area 2 from pass "
+                          f"{changed[:1]}); {sum(d['end'] == 'timeout' for d in new)} drops of the new area lay {WAIT * factor} and blinked {factor} x their countdown")
+            if mode == "off" and problems:
+                print(f"area change: the try at pass {at}, {dx} beside the player does not serve: {problems[0][:200]} [{said[mode][1][:200]}; came to rest: "
+                      f"{sum(d['rest'] is not None for d in old)} of {len(old)}, ends {sorted({d['end'] for d in old})}]", flush=True)
+                break
+        if "on" in said or (at, dx) == tries[-1]:
+            break       # the first try at which the unchanged game walks through the door with drops lying judges both
+    for mode, (problems, text) in said.items():
+        verdict(f"an area change while drops lie, {mode}", problems, text)
+    if "on" not in said:
+        verdict("an area change while drops lie, on", ["not run: the off run did not pass the door"], "")
+
+
+def case_text(row):
     """A text box of the recorded route while sprayed drops lie (the route's first text after pass 1800). What the drops do while it is open
     is measured (passes counted down, passes standing still); their counted passes must be the full time. The option comes on before the spray."""
     lines = states(play("text-probe", 4400))

@@ -105,7 +105,7 @@ def check_life(exe):
 
 def check_switch(exe):
     """The option switched while a drop lies: it counts for each step the drop has not yet reached. The number of rand() calls is the
-    same whichever way the switches go: one a drop."""
+    same whichever way the switches go: a shard's one, at the end of its first wait."""
     # label: (passes lying, blinks per countdown) when the run starts off, when it starts on
     expected = {"switched at 100": ((2, 2), (1, 1)),                    # on / off during the first wait: the long time / the original's
                 "switched at 200": ((1, 1), (2, 1)),                    # off: the drop is gone by then. On, then off in the added wait: that wait ends as begun, the blink is the original's
@@ -117,7 +117,9 @@ def check_switch(exe):
         for row, (waits, blinks) in ((a, want_off), (b, want_on)):
             assert row["wait"] == waits * WAIT and row["countdown"] in BLINK and row["blink"] == blinks * row["countdown"] == row["flips"], row
         assert a["rand"] == b["rand"] and a["countdown"] == b["countdown"], (a, b)
-    assert [row["rand"] for row in off] == [1, 2, 3, 4], off
+    # the shards (the first and third drop) ask rand() once, at their wait's end; a life cube also asks once in each pass of its fall
+    # (its tumble, Stage_pickup_move), the same with on and off (above)
+    assert off[0]["rand"] == 1 and off[2]["rand"] - off[1]["rand"] == 1, off
     return "switch: the option switched during a drop's life, four moments"
 
 
