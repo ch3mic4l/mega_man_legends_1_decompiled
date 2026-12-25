@@ -1,6 +1,7 @@
 #include "start_menu_save.h"
 #include "options/option_table.h"
 #include "../runtime/kernel.h"
+#include "taskrec.h"
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "gamehelpers.h"
@@ -345,9 +346,22 @@ void pc_hook_save_choice(int *flags) {
     }
 }
 
+void Title_run_task(void);
+
+/* The stage and game record survive a return to the title. The scheduler
+ * closes the old task before opening its replacement, even on soft reset. */
+int pc_menu_title_quit(void) {
+    return pc_kernel_has_entry(Title_run_task) && Title_task_rec.b.sub == 3 &&
+           (Title_task_rec.b.state == 2 || Title_task_rec.b.state == 4);
+}
+
 /* Game_play_state, case 2. Never send Start to a movie or a question. */
 int pc_menu_escape_button(void) {
     PL_WORK *pl = (PL_WORK *)Player_work;
+    if (pc_kernel_has_entry(Title_run_task)) {
+        /* Continue and Options use the game's normal Triangle handling. */
+        return Title_task_rec.b.state == 5 || Title_task_rec.b.state == 6 ? 0x1000 : 0;
+    }
     if (Game_work[0] == 4) return 0x1000;
     if (Game_work[0] == 3 && Game_work[1] == 2 && !Stage_request->mode &&
         !D_800C4C48 && !Fade_timer[0] && !(D_80098A58 & 0x0F000000) &&

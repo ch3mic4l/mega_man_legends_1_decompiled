@@ -42,3 +42,22 @@ int __wrap_pc_video_pump(PcVideo *v) {
     }
     return result;
 }
+
+/* Observe the completed draw, including the first one back in on_vblank.
+ * The background is held for the entire question, even as the cursor moves. */
+int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+    static int held;
+    int question = strstr(overlay, "Quit the game?") != NULL;
+    u32 before = pc_video_presented(v);
+    int result = __real_pc_video_present(v, rgb, w, h, err, n);
+    if (!result && (question || held)) {
+        u32 width, height;
+        const u8 *last = pc_video_last(v, &width, &height);
+        if (pc_video_presented(v) != before + 1 || !last || width != w || height != h) exit(24);
+        printf("picture %s direct=%u rgb=%08x\n", question ? "held" : "back", pc_video_direct(v),
+               (unsigned)SDL_crc32(0, last, (size_t)width * height * 3));
+    }
+    held = question;
+    return result;
+}

@@ -160,7 +160,7 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
 @pytest.fixture(scope="module")
 def quit_game(tmp_path_factory):
     probe = "\n".join((ROOT / "tests" / name).read_text() for name in ("pc_options_live.c", "pc_quit_live.c"))
-    return build_game(tmp_path_factory.mktemp("quit"), probe, [*WRAPS, "pc_video_pump"])
+    return build_game(tmp_path_factory.mktemp("quit"), probe, [*WRAPS, "pc_video_pump", "pc_video_present"])
 
 
 @pytest.mark.parametrize("case", ["keyboard", "mouse", "pad", "start", "save", "window"])
@@ -223,6 +223,77 @@ def test_escape_twins(quit_game, tmp_path, monkeypatch, scheme, seed):
     for a, b in zip(baseline, attempted, strict=True):
         assert a == b, f"seed {seed}, first differing pass {a[0]}: {a} vs {b}"
     print("Escape twins", seed, len(baseline), "passes")
+
+
+def check_title_question(run, direct):
+    """Seven scripted pumps, then the very next present in the same vblank."""
+    print(run.text[-1800:], run.errors[-500:])
+    ok(run)
+    assert run.marks["before"]["title"] == run.marks["after"]["title"] == "2"
+    assert "Select   Quit game" in run.marks["before"]["overlay"]
+    assert run.text.count("question open ") == run.text.count("answer send ") == 1
+    assert run.text.index("mark before ") < run.text.index("question open ") < run.text.index("mark after ")
+    pictures = [line for line in run.text.splitlines() if line.startswith("picture ")]
+    assert len(pictures) == 8, pictures
+    first = re.fullmatch(r"picture held direct=\d+ rgb=([0-9a-f]{8})", pictures[0])
+    assert first, pictures
+    rgb = first[1]
+    for i, (picture, phase) in enumerate(zip(pictures, ["held"] * 7 + ["back"], strict=True)):
+        assert picture == f"picture {phase} direct={direct} rgb={rgb}", (i, picture, direct, rgb)
+
+
+@pytest.mark.parametrize("direct", [0, 1, 2] if os.environ.get("MML_VK_TEST") == "1" else [0])
+def test_title_picture(quit_game, tmp_path, monkeypatch, direct):
+    monkeypatch.setitem(DUMMY, "ANSWERS", "c")
+    args = ["--renderer", "original"]
+    if direct:
+        monkeypatch.setitem(DUMMY, "SDL_VIDEO_DRIVER", "offscreen")
+        monkeypatch.setitem(DUMMY, "MML_VK_PRESENT", "1")
+        args = ["--renderer", "vulkan", "--scale", str(direct)]
+        if direct == 1:
+            args.append("--smooth-edges")
+    run = play(quit_game, tmp_path, "?hold .12 =before Escape .65 =after", *args)
+    check_title_question(run, direct)
+    if direct == 1:
+        assert "Smooth edges on" in run.errors
+
+
+@pytest.mark.parametrize("screen,keys", [("6", "Down Down Z ?options .40"), ("5", "Down Z .150")])
+def test_title_escape(quit_game, tmp_path, screen, keys):
+    run = ok(play(quit_game, tmp_path, f"title~Return .60 {keys} =inside Escape .90 =outside"))
+    print(run.text[-1200:])
+    assert run.marks["inside"]["title"] == screen
+    assert run.marks["outside"]["title"] == "4"
+    assert "Select   Quit game" in run.marks["outside"]["overlay"]
+
+
+def returned_title(game, home, route, pad, *args):
+    """Disc regression caller supplies a private card or the death replay and ANSWERS=c."""
+    key = "*pad Right_Shift" if pad else "Escape"
+    run = play(game, home, route + f" ?hold .15 =before {key} .65 =after", *args)
+    check_title_question(run, 0)
+    return run
+
+
+def test_quit_after_soft_reset(quit_game, tmp_path, monkeypatch):
+    """Continue a private stage 4 save and quit before pressing Start on the returned title."""
+    import uuid
+    card = BUILD / "cards" / f"quit-{uuid.uuid4().hex}.mcd"
+    monkeypatch.setitem(DUMMY, "ANSWERS", "c")
+    subprocess.run([sys.executable, "tools/pc/game_run.py", "--timeout", "300", "--trace-state",
+                    "--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "8100",
+                    "--save-at", "pass:8000", "0", "--save-card", card.name, "--save-stage", "4",
+                    "--save-entry", "0", "--save-pos=-3584,-1,3072,2048", "--", "--no-audio", "--cd-timing", "cpu"],
+                   cwd=ROOT, check=True, timeout=330)
+    try:
+        route = "title~Return .60 Down Z .120 @8~Z:300 stage4~Z .90 =play Return+Right_Shift:70"
+        for pad in (False, True):
+            run = returned_title(quit_game, tmp_path / str(pad), route, pad, "--card1", str(card), "--card1-scratch")
+            assert run.marks["play"]["main"] == "3"
+            assert run.marks["play"]["stage"] == run.marks["before"]["stage"] == "4"
+            assert "Quit game" not in run.marks["play"]["overlay"]
+    finally:
+        card.unlink()
 
 
 if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints what it saw, to write a new one

@@ -63,6 +63,7 @@ static int there(const char *state) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int free = Game_work[0] == 3 && !at_title && D_800C4C48[0] == 0 && (pl->f00 & pl->f06 & 1);
 
+    if (strcmp(state, "hold") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.sub == 3;
     if (strcmp(state, "title") == 0) return at_title && Title_task_rec.b.state == 4 && !options_up();
     if (strcmp(state, "options") == 0) return options_up();
     if (strcmp(state, "closed") == 0) return !options_up();

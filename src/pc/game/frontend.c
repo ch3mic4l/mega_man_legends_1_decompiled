@@ -1,10 +1,10 @@
 /* The window and the frame dumps of pc_game (frontend.h). */
 #include "frontend.h"
+/* The menu feature owns the title and play state checks. */
 #include "../features/start_menu_save.h"
 #include "../features/input/bind.h"
-#include "taskrec.h"
 #include "padstate.h"
-#include "stage_id.h"
+
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
 #include "../features/skip/skip.h"
@@ -621,7 +621,7 @@ static void dump_shown(PcFrontend *f, u32 vblank) {
     }
 }
 
-static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h);
+static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h, const PcVideoArea *source);
 /* once per counted vblank, from the clock */
 static void on_vblank(u32 vblank) {
     PcFrontend *f = active;
@@ -674,14 +674,12 @@ static void on_vblank(u32 vblank) {
         if (n != 0 && pc_loading_draw(rgb, &w, &h, vblank)) {
             game_picture = 0;       /* the start-up text is a picture of ours, from memory */
         }
-        if (game_picture) {         /* the Vulkan renderer's own picture: from the graphics device, at its scale (video.h) */
-            const PcVideoArea at = {area.x, area.y};
-
-            pc_video_set_area(f->video, &at);
-        }
+        const PcVideoArea at = {area.x, area.y};
         shown_area = area;
-        if (n && !area.blank) menu_input(f, rgb, w, h);
+        if (n && !area.blank) menu_input(f, rgb, w, h, game_picture ? &at : NULL);
         else (void)pc_video_escape(f->video);
+        /* Each present consumes its area, including those inside menu_input. */
+        if (game_picture) pc_video_set_area(f->video, &at);
         pc_overlay_layers_hold(area.blank);
         pc_video_set_overlay(f->video, pc_overlay_compose());
         draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
@@ -838,14 +836,6 @@ int pc_frontend_missed_dumps(const PcFrontend *f) {
     return missed;
 }
 
-/* Title_menu_step clears Game_stage when it displays the tabs. The title
- * task record survives the transition to play, so never use it alone. */
-static int on_title(void) {
-    return Title_task_rec.b.sub == 3 &&
-           ((Title_task_rec.b.state == 2 && (Game_stage == STAGE_TITLE || Game_stage == 0)) ||
-            (Title_task_rec.b.state == 4 && Game_stage == 0));
-}
-
 static int asking, yes;
 
 int pc_frontend_quit_open(void) {
@@ -858,7 +848,7 @@ extern u8 Pad_state_port1[];
 static void menu_sample(void) {
     PadState *pad = (PadState *)Pad_state_port1;
     if (next_sample) next_sample();
-    if (menu_button && menu_button == pc_menu_escape_button() && !on_title())
+    if (menu_button && menu_button == pc_menu_escape_button())
         pad->raw = (u16)~menu_button;
     menu_button = 0;
 }
@@ -873,7 +863,7 @@ static PcOverlayPlace centre(int x, int y) {
 
 static const PcOverlay *quit_layer(void) {
     const PcOverlayColor white = {255, 255, 255, 255};
-    if (!asking && !on_title()) return NULL;
+    if (!asking && !pc_menu_title_quit()) return NULL;
     PcOverlay *o = pc_overlay_layer_begin(PC_OVERLAY_LAYER_QUIT);
     if (!asking) {
         pc_overlay_window(o, centre(0, 103), 0.68f, 0.09f);
@@ -892,10 +882,10 @@ static const PcOverlay *quit_layer(void) {
 
 /* Hold this picture and the entire game, including the title's idle
  * countdown. Sample physical buttons here because the game clock is held. */
-static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h) {
+static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h, const PcVideoArea *source) {
     static int select_down;
     int escape = pc_video_escape(f->video);
-    int title = on_title();
+    int title = pc_menu_title_quit();
     int select = title && (pc_video_buttons(f->video) & PC_PAD_SELECT);
     int request = pc_quit_requested() || (title && (escape || (select && !select_down)));
     select_down = select;
@@ -909,6 +899,7 @@ static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h) {
     u16 last = pc_video_buttons(f->video);
     for (;;) {
         char err[256];
+        if (source) pc_video_set_area(f->video, source);
         pc_video_set_overlay(f->video, quit_layer());
         if (pc_video_present(f->video, rgb, w, h, err, sizeof(err)))
             ps1_fatal("the window: %s", err);

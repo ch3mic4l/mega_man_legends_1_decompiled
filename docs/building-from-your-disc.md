@@ -241,14 +241,14 @@ without the desktop shortcut.
 4. Press Return, choose New Game with the arrow keys, press Z. The opening scene plays (Return skips it).
    In the first ruin: the arrow keys walk, Q/W turn, Z advances Roll's messages, sound effects play. A
    gamepad, if one is plugged in, moves Mega Man too.
-5. Press Escape: the window closes, the terminal shows `pc_game: window closed`, `echo $?` prints 0, and
+5. Close the game window. The terminal shows `pc_game: window closed`, `echo $?` prints 0, and
    `"$T/data/mml-pc/card1.mcd"` exists (131,072 bytes).
 6. `cp "$R/build/pc/cards/desk-sp.mcd" "$T/data/mml-pc/card1.mcd"` and run `"$R/build/pc/pc_game" --no-launcher`. At the title:
    Return, Down to Continue, Z, then Z on Memory card 1, file 1 and the confirmations. Mega Man stands by
    Roll's support car: press X (Circle) at the car, choose "Talk to Data", then "Save", Memory card 1,
-   file 2, "Yes". Press Escape.
+   file 2, "Yes". Close the game window.
 7. Run `"$R/build/pc/pc_game" --no-launcher` once more: Continue now lists files 1 and 2; load file 2 and see Mega Man by the car.
-   Press Escape; `echo $?` prints 0. Then end the scratch session in the same terminal:
+   Close the game window. Check that `echo $?` prints 0. Then end the scratch session in the same terminal:
    `cd "$R" && rm -rf "$T"; unset XDG_CONFIG_HOME XDG_DATA_HOME T`. Unsetting these variables restores
    the usual settings and card locations.
 

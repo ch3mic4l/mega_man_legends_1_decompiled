@@ -13,7 +13,7 @@ Run the built program with no arguments, using its absolute path if you are outs
 ```
 
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
-your settings and open the game. Escape opens START in play and backs out one step in that menu. Choose Quit game, then Yes to leave. At the title use Escape or Select for the same question. No keeps playing. Closing the window quits immediately. F11 toggles
+your settings and open the game. Escape opens START in play and backs out one step in that menu. Choose Quit game, then Yes to leave. At the title use Escape or Select for the same question. Escape backs out of Options and Continue. No keeps playing. Closing the window quits immediately. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
 **Mega Man Legends**, with a blue `MML` icon (a source build's program is `build/pc/pc_game`; in the
 release archive it is called `Mega Man Legends`). GNOME's dock
