@@ -20,6 +20,8 @@
  *     *mb:N:D     the mouse's button N (SDL's numbers: 1 left, 2 middle, 3 right)     *wheel:N    turns the wheel N notches up
  *     *pb:N:D     the gamepad's button N (SDL_GamepadButton)    *unplug     takes the gamepad away
  *     *focus:D    the window gets (1) or loses (0) the focus    *quit       the window is closed
+ *     *question   the next "Quit the game?" question is answered with Escape at its tenth picture, and a mark `question` says so. The question holds
+ *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
  *     *rand:S:N   while the Key bindings page is up, N passes at most: each pass one key or mouse button of RANDOM goes down or up, by seed S;
  *                 then everything is let go and a `rand` line says how many passes it was
@@ -72,6 +74,7 @@ static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
 static char shot[64], overlay[2048], drawn[8192];
+static int answer_question, question_pictures;
 static PcInputScreen owner;
 static u16 leak, late, dead;
 static int sub_passes, was_sub;
@@ -459,6 +462,10 @@ static int step(char *word) {
         return 1;
     }
     if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
+    if (strcmp(word, "*question") == 0) {
+        answer_question = 1;
+        return 1;
+    }
     if (strcmp(word, "*down") == 0 || strcmp(word, "*up") == 0 || strncmp(word, "*look:", 6) == 0) {
         mouse(word);
         return 1;
@@ -678,6 +685,21 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 #endif
     int result = __real_pc_video_present(v, rgb, w, h, err, n);
     u32 ww, wh, i;
+
+    /* The Quit question (src/pc/game/frontend.c menu_input) holds the game and with it the script: only this function still runs. */
+    if (strstr(overlay, "Quit the game?") == NULL) {
+        question_pictures = 0;
+    } else if (answer_question && ++question_pictures == 10) {
+        say("mark", "question");
+        key(SDL_SCANCODE_ESCAPE, true);
+        key(SDL_SCANCODE_ESCAPE, false);
+        answer_question = 0;
+#ifndef LIVE_OWN_PRESENT /* an appended program answers its questions itself */
+    } else if (!answer_question && ++question_pictures == 20000) {
+        say("stuck", "question");
+        exit(7);
+#endif
+    }
     const u8 *shown = shot[0] != '\0' ? pc_video_shown(v, &ww, &wh) : NULL;
 
     if (shown != NULL) {

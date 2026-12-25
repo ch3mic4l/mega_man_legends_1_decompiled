@@ -22,7 +22,7 @@ pytestmark = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1" or not (BUI
 OFFSCREEN = {**{k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT")},
              "SDL_VIDEO_DRIVER": "offscreen", "SDL_RENDER_DRIVER": "software", "SDL_FRAMEBUFFER_ACCELERATION": "0"}
 TITLE_PAGE = "title~Return .30 Down Down Z ?options .30 2 .10 2 .20 "          # the Graphics page, on Display
-START_PAGE = "menu~Return .20 Up Up .10 Z ?options .30 2 .10 2 .20 "
+START_PAGE = "menu~Return .20 Up Up Up .10 Z ?options .30 2 .10 2 .20 "
 VALUES = [*SCALES, "display"]
 WALK = "free~Z play~Right,Z .20 "
 

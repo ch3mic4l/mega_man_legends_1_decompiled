@@ -250,7 +250,7 @@ def menus(on):
     s = "*pad title~Return .30 Return ?game scene~Z .60 Return .30 free~Z play~Z .40 *look:0,-60 .8 "
     for i in range(22):
         sign = 1 if i % 2 else -1
-        s += f".{rng.randrange(6, 25)} =play{i} menu~Return .25 Up Up .12 Z ?options .{rng.randrange(20, 45)} =open{i} S ?menu .{rng.randrange(8, 30)} "
+        s += f".{rng.randrange(6, 25)} =play{i} menu~Return .25 Up Up Up .12 Z ?options .{rng.randrange(20, 45)} =open{i} S ?menu .{rng.randrange(8, 30)} "
         s += f"play~Return *look:{sign * rng.randrange(60, 200)},{-sign * 120} .{rng.randrange(6, 14)} "
         if on and i == 20:
             s += "*scheme:0 .10 =old *scheme:1 .10 =new *look:1,0 .10 *stick:0,-20000 .10 =stick *stick:0,0 .6 *look:0,1 .10 "

@@ -85,8 +85,8 @@ def on_the_row(first, steps, crosses, leave):
 
 
 def visit(steps, crosses=1):
-    """START, its Options (twice up), the row, and out again: passes after the first press."""
-    return [(0, "START"), (122, "UP,4"), (152, "UP,4"), (182, "CROSS"), *on_the_row(250, steps, crosses, 420), (580, "START")]
+    """START, its Options (three up: Quit game lies below it), the row, and out again: passes after the first press."""
+    return [(0, "START"), (122, "UP,4"), (142, "UP,4"), (162, "UP,4"), (182, "CROSS"), *on_the_row(250, steps, crosses, 420), (580, "START")]
 
 
 def title_presses(steps, crosses=1):

@@ -207,7 +207,7 @@ def test_display_scaling_and_filter_act_on_the_window(tmp_path):
 # --- the START menu ---
 
 # the title's New Game and the first stage (config/pc_r5_bgm.press), START in play, then up twice to Options
-TO_START = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START", "cd:14+5700 START", "cd:15+120 UP,4", "cd:15+150 UP,4", "cd:15+180 CROSS"]
+TO_START = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START", "cd:14+5700 START", "cd:15+120 UP,4", "cd:15+140 UP,4", "cd:15+160 UP,4", "cd:15+180 CROSS"]     # three up: Quit game lies below Options
 BACK = "LEFT UP LEFT UP LEFT UP LEFT UP LEFT".split()
 CLOSE = [(600, "TRIANGLE"), (760, "START")]     # to the menu's top level, then back to play
 SAVED = 1100                                    # passes from the open screen to the save, in play again
@@ -510,7 +510,7 @@ def test_pages_that_are_not_opened_change_nothing(tmp_path):
         on, off = [pool.submit(run, *case) for case in (("on", closed), ("off", closed, "--no-options-pages"))]
         (on, pads), (off, _) = on.result(), off.result()
     # the presses on the open screen count in passes, as in the runs above
-    at = next(int(m[1]) for m in (re.search(r" at pass=(\d+) cd=15 since=150 ", line) for line in pads) if m) + 100
+    at = next(int(m[1]) for m in (re.search(r" at pass=(\d+) cd=15 since=160 ", line) for line in pads) if m) + 90
     seen, _ = run("opened", [TO_START[-1], *[f"pass:{at + after} {button},4" for after, button in CLOSE]])
     print(on, off, seen, sep="\n")
     assert on == off and on["overlays"] == "0" and int(on["menu"]) > 100

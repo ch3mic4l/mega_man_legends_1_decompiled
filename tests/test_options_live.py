@@ -150,7 +150,7 @@ def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
     assert run.marks["kept"]["options"].startswith("00000000") and run.marks["kept"]["options"][11] == "0" and "fast loading" not in run.text + run.errors
     assert saved(tmp_path) == new
     run = ok(play(game, tmp_path, f"title~Return .30 =again Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space text~W @8~F:400 .30 D .10 Space "
-                  f"play~D,Space menu~Return .20 W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
+                  f"play~D,Space menu~Return .20 W W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
     assert run.marks["again"]["options"].startswith("01111111") and run.marks["again"]["options"][11] == "1" and run.marks["old"]["options"][7] == "0"
     assert saved(tmp_path) == {**new, "controls.scheme": "1.0"}
 

@@ -95,7 +95,7 @@ def run(case):
     route = "kattelox" if day else "death"
     args = ["--scale", "1", "--jev-record", "--jev-log", f"build/{case}.log", "--press-file", f"config/pc_play_{route}.press",
             "--option", "controls.scheme=" + ("1.0" if day else "2.0")]
-    start = (".26660 menu~Return .30 Up Up .12 Z ?options .40 2 .20 Right .20 S ?menu .30 play~Return .30 *look:1,-150 .6 "
+    start = (".26660 menu~Return .30 Up Up Up .12 Z ?options .40 2 .20 Right .20 S ?menu .30 play~Return .30 *look:1,-150 .6 "
              if day else ".1347 *look:1,0 .6 ")
     settings = [(str(a), "white", 4, a) for a in (100, 60, 30)]
     if not day:

@@ -278,14 +278,14 @@ def keys(on):
     s = ".1400 *calm .4 *foe:300,0,250 *look:0,-30 .6 +2+Q .20 +2+Q+F .20 - .4 +F .20 - .4 "
     s += "*right:1 .20 menu~Return .20 play~Return .10 *down .16 *up .4 *right:0 .4 *down .16 *up .4 "
     s += "*right:1 .20 menu~Return .25 *right:0 .10 play~Return .4 *down .16 *up .4 "
-    s += "*right:1 .20 menu~Return .25 *right:0 .4 W W .12 Space ?options .20 *right:1 *look:0,90 .4 *right:0 .4 E ?menu .10 *right:1 .4 play~Return .10 *right:0 .6 *down .16 *up .4 "
+    s += "*right:1 .20 menu~Return .25 *right:0 .4 W W W .12 Space ?options .20 *right:1 *look:0,90 .4 *right:0 .4 E ?menu .10 *right:1 .4 play~Return .10 *right:0 .6 *down .16 *up .4 "
     s += "*right:1 .20 *focus:0 .20 *right:0 .4 *focus:1 .6 *down .16 *up .4 *right:1 .10 *right:0 .4 *down .16 *up .10 "
     return s
 
 
 def saving():
     """The save screen of save anywhere, entered out of a hold and left into one."""
-    return (".1400 *calm .4 *foe:300,0,250 *look:0,-30 .4 *right:1 .20 menu~Return .25 *right:0 .4 W W .12 Space ?main6 *right:1 *look:0,60 .60 *right:0 .4 E .60 *right:1 .4 "
+    return (".1400 *calm .4 *foe:300,0,250 *look:0,-30 .4 *right:1 .20 menu~Return .25 *right:0 .4 W W W .12 Space ?main6 *right:1 *look:0,60 .60 *right:0 .4 E .60 *right:1 .4 "
             "play~E .10 *down .16 *up .4 *right:0 .6 *down .16 *up .10")
 
 

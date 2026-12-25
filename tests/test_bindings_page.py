@@ -314,7 +314,7 @@ def hold(key, name):
 ROWS = (TITLE + HELD_OPEN + down(12) + "A .20 =startclear *ini:startclear " + change("Start") + "Down " + change("Select") + "Down " + change("L3")
         + "Down " + change("R3") + "=low " + up(4) + change("R2") + "Up " + change("L2") + "Up " + change("R1") + "Up " + change("L1") + "=mid "
         + up(2) + change("Square") + "Up " + change("Circle") + up(2) + change("Right") + "Up " + change("Left") + "=set *ini:set S .20 S ?title .20 =out "
-        + "".join(hold(NEW[label], "new" + label) for label in NEW if label != "Start")
+        + "".join(("*question " if label == "Select" else "") + hold(NEW[label], "new" + label) for label in NEW if label != "Start")
         + "".join(hold(key, "old" + key) for key in OLD) + "=stillmenu " + hold(NEW["Start"], "newStart"))
 
 # the new key stays down from the moment it is bound until the game plays again, repeating as a keyboard's key does: it walks only after it was let go
@@ -638,6 +638,11 @@ def check_rows(game, folder):
     assert run.at("out")["title"] == "4"
     for label in NEW:
         m = run.at("new" + label)
+        if label == "Select":       # at the title Select asks "Quit the game?" (quit-menu), which holds the game: the new key asked, once, and no other key did
+            asked = re.findall(r"^mark question pass=(\d+)", run.live.text, re.M)
+            assert len(asked) == 1 and int(run.at("newR2")["pass"]) < int(asked[0]) <= int(m["pass"]), \
+                f"the row Select shows {NEW[label]}: the title's Quit question came at {asked}, R2's key at {run.at('newR2')['pass']}, Select's at {m['pass']}"
+            continue
         assert int(m["pad"], 16) == BITS[label], f"the row {label} shows {NEW[label]}, and that key presses {m['pad']}"
         if label not in ("L3", "R3"):       # a digital pad's record has no L3 and R3
             assert int(m["seen"], 16) == BITS[label], f"the row {label} shows {NEW[label]}, and the game got {m['seen']} from that key"
