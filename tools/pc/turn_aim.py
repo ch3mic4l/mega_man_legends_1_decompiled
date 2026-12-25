@@ -28,6 +28,7 @@ import lock_aim as lock  # noqa: E402
 QUICK, THROWN = 5, 0xC      # his actions
 REST = 24                   # so many passes without a button or a look until the view stands still behind him
 SIDES = {0x400: "left", 0x800: "back", 0xC00: "right"}
+UP, SECONDS2 = 0x10, 60      # the pad's Up; passes in two seconds
 KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "X": "Left_Shift", "1": "Q", "2": "2", "Z": "Space", "A": "F"}      # 2.0's keys for 1.0's
 SAME = ("main", "stage", "scene", "kind", "act", "off", "window")
 STILL = ("x", "y", "z", "vx", "vz", "campitch", "camaim", "g108", "life")
@@ -93,6 +94,31 @@ def away(rows):
 def let_go(rows):
     """How often the lock-on button was let go in a quick turn."""
     return sum(bool(a["pad"] & lock.R2 and not b["pad"] & lock.R2 and a["act"] == b["act"] == QUICK) for a, b in zip(rows, rows[1:]))
+
+
+def walks(rows):
+    """After each quick turn: (heading before, after, two seconds later, heading of the way he then went with Up held, how far), None without such a walk.
+    The way is measured from where he stood to where he came, so it asks neither the heading nor the camera."""
+    out, ends = [], [t[1] for t in turns(rows)] + [rows[-1]["n"]]
+    for (_, end, _, before, after), until in zip(turns(rows), ends[1:]):
+        rest = [p for p in rows if end < p["n"] <= until]
+        up = [p for p in rest if p["pad"] == UP]
+        if len(rest) <= SECONDS2 or not up:
+            out.append(None)
+            continue
+        x, z = up[-1]["x"] - up[0]["x"], up[-1]["z"] - up[0]["z"]
+        out.append((before, after, rest[SECONDS2 - 1]["yaw"], round(math.atan2(x, z) * 0x1000 / math.tau) % 0x1000, round(math.hypot(x, z))))
+    return out
+
+
+def ahead(name, rows):
+    """He goes where he now looks: the way within 6 degrees of the heading the turn gave him, after every turn that has a walk."""
+    seen = [w for w in walks(rows) if w]
+    print(f"  {name}: (heading before the turn, after it, two seconds later, the way he then walked, how far) {seen}")
+    for before, after, later, way, far in seen:
+        if far < 100 or later != after or abs(wrap(way - after)) > 0x40 or abs(wrap(after - before)) < 0x200:
+            raise ValueError(f"{name}: turned from {before} to {after}, two seconds later {later}, walked {far} towards {way}")
+    return len(seen)
 
 
 def view(p):
@@ -165,6 +191,8 @@ def script(text, new, pad):
         elif "~" in word and new and not pad:
             state, keys = word.split("~")
             word = f"{state}~" + ",".join(KEYS.get(k, k) for k in keys.split(","))
+        elif word[:3] in ("M1:", "M0:"):      # the turn's button on the mouse, for 2.0 alone: a player's binding
+            word = f"*mb:4:{word[1]}" if new else f"+{word[3:]}{'+X' if word[1] == '1' else ''}"
         elif word == "*scheme":
             word = f"*scheme:{int(new)}"
         out.append(word)
@@ -180,6 +208,17 @@ def quick():
                 for held in (1, 4, 14):
                     s += f"+{side} .{run} +{side}+{button} .{held} - .{12 if held < 14 else 40} "
     return s + "+X+Left .16 - .30 +1 .10 - .30 +Up .8 +Up+X .16 - .30 +Left+Down .4 +Left+Down+X .12 - .40 "
+
+
+def walking(hand):
+    """A quick turn, two seconds of rest, then forward. The turn's keys tapped, or held on for two seconds; with `hand` the button is one of the mouse's."""
+    s = CALM
+    for held in (4, 60):
+        for side in ("Left", "Right", "Down"):
+            for button in (("M",) if hand else ("X", "1")):
+                turn = f"M1:{side} .{held} M0:{side} -" if hand else f"+{side}+{button} .{held} -"
+                s += f"+{side} .3 {turn} .66 +Up .16 - .40 "
+    return s
 
 
 def looking(stick):
@@ -257,6 +296,8 @@ TURN = "+Left .4 +Left+X .10 - .50 *look:70,0 .40 "
 # name -> (script, arguments, the pad is plugged in, 2.0 from the start; else *scheme sets it)
 CASES = {
     "quick_pad": (AT["pad"] + quick(), join.route("death", 1395), True, True), "quick_keys": (AT["keys"] + quick(), join.route("death", 1395), False, True),
+    "walk_pad": (AT["pad"] + walking(False), join.route("death", 1395), True, True), "walk_keys": (AT["keys"] + walking(False), join.route("death", 1395), False, True),
+    "walk_mouse": (AT["keys"] + walking(True), join.route("death", 1395), False, True),
     "mouse": (AT["keys"] + looking(False), join.route("death", 1395), False, True), "stick": (AT["pad"] + looking(True), join.route("death", 1395), True, True),
     "lock_pad": (AT["pad"] + locking(), join.route("death", 1395), True, True), "lock_keys": (AT["keys"] + locking(), join.route("death", 1395), False, True),
     "lock_look": (AT["keys"] + lock_look(), join.route("death", 1395), False, True),
@@ -278,6 +319,7 @@ NEED = {"quick_pad": lambda f, p: all(sum(t[2] == s for t in f["turns"]) >= 6 fo
         "lock_pad": lambda f, p: f["locked"] >= 200 and len(f["turns"]) >= 12 and f["raw"], "hit": lambda f, p: any(x["act"] == THROWN and x["on"] for x in p),
         "door": lambda f, p: any(x["main"] == 2 and x["on"] for x in p) and f["turns"], "stage": lambda f, p: any(x["placed"] and x["on"] for x in p),
         "scene": lambda f, p: any(x["scene"] and x["on"] for x in p) and f["looks"]}
+WALKS = {"walk_pad": 12, "walk_keys": 12, "walk_mouse": 6}
 NEED |= {"quick_keys": NEED["quick_pad"], "stick": NEED["mouse"], "lock_keys": NEED["lock_pad"]}
 
 
@@ -288,6 +330,8 @@ def compare(name, mine, original):
         raise ValueError(f"{name}: the run never came to what it is to show: turns {found['turns']}, {found['in_turn']} looks in one, {found['locked']} locked, "
                          f"the lock-on button let go in one {let_go(mine)} times, "
                          f"{found['cut']} cut off, {found['raw']} headings outside 0..0xFFF")
+    if name.startswith("walk") and (ahead(name, mine), ahead(name + " in 1.0", original)) != (WALKS[name],) * 2:
+        raise ValueError(f"{name}: not every turn was followed by a walk")
     print(f"  {name}: {found['in_turn']} looks in a turn, the lock-on button let go in one {let_go(mine)} times")
     return found
 
@@ -338,6 +382,10 @@ FAULTS = {
                                                 (READ, "    entry_yaw = pl->rot.y;\n" + READ)]),
     "the lock-on button let go in the turn takes it back": ("lock_look", [(TOP, "    static s16 kept;\n    static int down;\n    int now = REC16(rec, REC_INPUT) & 0x200;\n"
                                                                             "    if (pl->f09 != 5) kept = pl->rot.y;\n    else if (down && !now) pl->rot.y = kept;\n    down = now;\n" + TOP)]),
+    "two seconds later he looks the old way again": ("walk_keys", [(TOP, "    static int since = 999;\n    static s16 kept;\n    if (pl->f09 == 5) since = 0;\n    else if (since == 999) kept = pl->rot.y;\n"
+                                                                    "    else if (++since == 40) { pl->rot.y = kept; since = 999; }\n" + TOP)]),
+    "a turn by the mouse's button does not stay": ("walk_mouse", [(TOP, "    static int turning;\n    static s16 kept;\n    if (pl->f09 == 5) turning = 1;\n    else {\n"
+                                                                   "        if (turning) pl->rot.y = kept;\n        turning = 0;\n        kept = pl->rot.y;\n    }\n" + TOP)]),
     "thrown, he turns back": ("hit", [(TOP, "    static int thrown;\n    static s16 kept;\n    if (pl->f09 == 0xC) thrown = 1;\n    else {\n        if (thrown) pl->rot.y = kept;\n"
                                        "        thrown = 0;\n        kept = pl->rot.y;\n    }\n" + TOP)]),
     "cut off, the turn is taken back": ("cut", [(TOP, "    static s16 kept;\n    if (pl->f09 != 5) kept = pl->rot.y;\n    else if (!in_play) pl->rot.y = kept;\n" + TOP)]),
@@ -346,6 +394,10 @@ FAULTS = {
 
 def run(game, folder, name, case, new):
     text, args, pad, whole = case
+    if name.endswith("walk_mouse") and new:
+        settings = folder / f"home-{name}/config/mml-pc/config-2.0.ini"
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text("[mouse]\ncircle=x1\n")
     return lock.play(game, folder, f"{name}{'' if new else '_original'}", (script(text, new, pad), args, "2.0" if new and whole else "1.0"))
 
 
