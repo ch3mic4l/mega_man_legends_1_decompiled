@@ -15,6 +15,7 @@ import pytest
 from test_gfx_rows import ABOVE, CRASHED, NEEDS, NO_DEVICE, SCALES, SMALL, STILL, STOPPED, fitting
 from test_options_live import BUILD, DISC, NEW_GAME, ROOT, build, ok, original, play, saved
 from test_option_table import names
+from test_options_menu import HIDDEN, KEYS as PAGE_ROWS
 
 pytestmark = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1" or not (BUILD / "pc_game").is_file() or not DISC.is_file(),
                                 reason="run by make pc-vk-gfxrows-test, with the disc")
@@ -25,6 +26,10 @@ TITLE_PAGE = "title~Return .30 Down Down Z ?options .30 2 .10 2 .20 "          #
 START_PAGE = "menu~Return .20 Up Up Up .10 Z ?options .30 2 .10 2 .20 "
 VALUES = [*SCALES, "display"]
 WALK = "free~Z play~Right,Z .20 "
+# The Graphics page as a player has it since first-fix: the rows no build has are not shown, so Steady models lies two rows higher than in the table.
+SHOWN = [key for key in PAGE_ROWS[2] if key not in HIDDEN]
+RESOLUTION, SMOOTH, STEADY, LAST = (SHOWN.index(f"graphics.{key}") for key in ("resolution", "smooth_edges", "steady_models", "filter"))
+assert (RESOLUTION, SMOOTH) == (2, 3) and STEADY > SMOOTH and LAST == len(SHOWN) - 1, SHOWN
 
 
 @pytest.fixture(scope="module")
@@ -145,9 +150,9 @@ def test_steady_models_beside_the_other_rows(game, tmp_path):
     """The row further down, chosen by the player: kept and dark at the original size, at work as soon as Resolution or Smooth edges draws larger, saved,
     gone with the device and with the original renderer."""
     settings(tmp_path, "graphics.renderer=high")
-    down, up = "Down " * 6, "Up " * 6
-    run = go(game, tmp_path, f"{NEW_GAME}{WALK}{START_PAGE}Down Down {down}.10 =off Right .20 =low {up}Right .20 {down}.10 =two {up}Left .20 Down Right .20 {'Down ' * 5}.10 =smooth "
-             f"{'Up ' * 5}Left .20 {'Down ' * 5}.10 =again {up}Right .20 S ?menu play~Return .30 =play *lose .30 =lost {START_PAGE}{'Down ' * 8}.10 =gone S ?menu play~Return .20")
+    down, up = "Down " * (STEADY - RESOLUTION), "Up " * (STEADY - RESOLUTION)
+    run = go(game, tmp_path, f"{NEW_GAME}{WALK}{START_PAGE}Down Down {down}.10 =off Right .20 =low {up}Right .20 {down}.10 =two {up}Left .20 Down Right .20 {'Down ' * (STEADY - SMOOTH)}.10 =smooth "
+             f"{'Up ' * (STEADY - SMOOTH)}Left .20 {'Down ' * (STEADY - SMOOTH)}.10 =again {up}Right .20 S ?menu play~Return .30 =play *lose .30 =lost {START_PAGE}{'Down ' * STEADY}.10 =gone S ?menu play~Return .20")
     m = run.marks
     assert "pc_game: renderer=vulkan (" in run.errors
     assert [(k, m[k]["steady"], m[k]["scale"]) for k in ("off", "low", "two", "smooth", "again", "play", "lost", "gone")] == [
@@ -155,9 +160,9 @@ def test_steady_models_beside_the_other_rows(game, tmp_path):
         ("gone", "0/1/0", "1")]
     assert STILL in said(m["off"]) and ABOVE in said(m["low"]) and STILL in said(m["two"]) and STILL in said(m["smooth"]) and ABOVE in said(m["again"]) and NEEDS in said(m["gone"])
     assert saved(tmp_path)["graphics.steady_models"] == "on" and saved(tmp_path)["graphics.resolution"] == "2x"
-    run = go(game, tmp_path, f"title~Return .20 =title {TITLE_PAGE}{'Down ' * 8}.10 =row S ?title .20")
+    run = go(game, tmp_path, f"title~Return .20 =title {TITLE_PAGE}{'Down ' * STEADY}.10 =row S ?title .20")
     assert on_vulkan(run) and run.marks["title"]["steady"] == "1/1/1" and STILL in said(run.marks["row"])
-    run = go(game, tmp_path, f"{TITLE_PAGE}{'Down ' * 8}.10 =row S ?title .20", "--renderer", "original")
+    run = go(game, tmp_path, f"{TITLE_PAGE}{'Down ' * STEADY}.10 =row S ?title .20", "--renderer", "original")
     assert run.marks["row"]["steady"] == "0/1/0" and NEEDS in said(run.marks["row"]) and saved(tmp_path)["graphics.steady_models"] == "on"
 
 
@@ -200,7 +205,7 @@ def test_a_driver_that_takes_the_game_down(game, tmp_path):
 def test_a_window_that_cannot_be_shown_through_the_device(game, tmp_path, at_start):
     """The device draws but the window gets nothing from it, from the start on or later: the player sees the game, at the original size, and is told."""
     settings(tmp_path, "graphics.renderer=high", "graphics.resolution=4x", "graphics.steady_models=on")
-    run = go(game, tmp_path, f"title~Return .30 !first {'' if at_start else '*lost .20 '}{TITLE_PAGE}Down Down .30 =row !row Down .10 =smooth {'Down ' * 5}.10 =steady S ?title .20 =title",
+    run = go(game, tmp_path, f"title~Return .30 !first {'' if at_start else '*lost .20 '}{TITLE_PAGE}Down Down .30 =row !row Down .10 =smooth {'Down ' * (STEADY - SMOOTH)}.10 =steady S ?title .20 =title",
              env={"LIVE_NO_WINDOW": "1"} if at_start else {}, shots=tmp_path / "shots")
     assert "using the standard renderer" in run.errors and run.marks["row"]["renderer"] == "1/1"
     assert all(SMALL in said(run.marks[k]) for k in ("row", "smooth", "steady")), run.marks
@@ -228,7 +233,7 @@ def test_pictures_of_the_page(game, tmp_path):
         name = f"{'high' if rows else 'renderer'}-{name}"
         home = tmp_path / name
         settings(home, *rows)
-        run = go(game, home, f"*size:1280,960 {TITLE_PAGE}Down Down .30 !{name}-top {'Down ' * 6}.30 !{name}-steady Down Down .30 =end !{name}-end", shots=shots)
+        run = go(game, home, f"*size:1280,960 {TITLE_PAGE}Down Down .30 !{name}-top {'Down ' * (STEADY - RESOLUTION)}.30 !{name}-steady {'Down ' * (LAST - STEADY)}.30 =end !{name}-end", shots=shots)
         assert all(word in said(run.marks["end"]) for word in ("Smooth edges", "Steady models", "Scaling", "Filter"))      # the page moved on to its last row
         for part in ("top", "steady", "end"):
             seen[name, part] = (shots / f"{name}-{part}.png").read_bytes()
@@ -250,7 +255,7 @@ def random_player(seed, passes):
             out += ["*blur", f".{rng.randint(1, 60)}", rng.choice(KEYS), "*focus"]
             used += 80
         elif kind < .09:        # to the Graphics page the way a player goes, then some presses there
-            words = ["Return", ".30", "Up", "Up", "Z", ".30", "2", ".10", "2", ".10", "Down", "Down"]
+            words = ["Return", ".30", "Up", "Up", "Up", "Z", ".30", "2", ".10", "2", ".10", "Down", "Down"]
             words += [rng.choice(["Left", "Right", "Z", "Down", "Up"]) for _ in range(rng.randint(1, 12))] + ["S", ".20", "Return", ".30"]
             out += words
             used += 16 * len(words)
@@ -296,7 +301,7 @@ def trace(run, name):
 
 def twins(game, folder, seed, passes, **env):
     """The same player on the original renderer and on High resolution; the first pass whose RAM differs, or None."""
-    script = f"{NEW_GAME}{CHANGE}{random_player(seed, passes)}"
+    script = f"*questions {NEW_GAME}{CHANGE}{random_player(seed, passes)}"       # the random player may open Quit game: its question is answered with No
     if seed % 2 == 0:
         script = in_scheme_2(script)
     start, larger = random.Random(seed).choice(VALUES), ["graphics.steady_models=on", *(["graphics.smooth_edges=on"] if seed % 4 in (1, 2) else [])]

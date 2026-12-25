@@ -247,6 +247,21 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
         assert (m["clicked"]["sub"], m["page2"]["sub"], m["page2"]["page"], m["page2"]["row"]) == ("1", "0", "1", "8"), (m["clicked"], m["page2"])
 
 
+def test_a_quit_question_is_answered_only_when_the_script_says_so(game, tmp_path):
+    """The Quit question holds the game and with it the script (tests/pc_options_live.c). `*questions` answers each one with Escape (No) and the run
+    goes on; `*question` answers the next one only; without either the run ends red (exit 7, `stuck question`) instead of hanging or passing."""
+    ask = "menu~Return .20 Up Up .10 Z .65 "            # START, Quit game (two entries up; Options is three), OK
+    start = f"{NEW_GAME}free~Z play~Right,Z .20 "
+    run = ok(play(game, tmp_path / "all", f"*questions {start}{ask}=one play~Return .30 {ask}=two play~Return .30 =play"))
+    asked = re.findall(r"^mark question pass=(\d+)", run.text, re.M)
+    assert len(asked) == 2 and all("Quit the game?" not in run.marks[k]["overlay"] for k in ("one", "two", "play")), (asked, run.marks)
+    assert int(asked[0]) < int(run.marks["one"]["pass"]) <= int(asked[1]) < int(run.marks["two"]["pass"])
+    for name, word, marks in (("none", "", 0), ("next", "*question ", 1)):
+        run = play(game, tmp_path / name, f"{word}{start}{ask}=one play~Return .30 {ask}=two")
+        assert run.code == 7 and "stuck question" in run.text and "two" not in run.marks and ("one" in run.marks) == bool(marks), (name, run.code, run.text[-600:])
+        assert len(re.findall(r"^mark question ", run.text, re.M)) == marks
+
+
 @pytest.fixture(scope="module")
 def quit_game(tmp_path_factory):
     probe = "#define LIVE_OWN_PRESENT 1\n" + "\n".join((ROOT / "tests" / name).read_text() for name in ("pc_options_live.c", "pc_quit_live.c"))
