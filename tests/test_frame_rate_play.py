@@ -117,3 +117,18 @@ def test_a_run_without_what_is_expected_is_refused(tmp_path, monkeypatch, jobs):
     assert "no picture of the kind no-menu" in " ".join(frp.group(A, None, tmp_path, "g", [], [], [])[0])
     A.expect, A.dead = [], "60"
     assert "g 1: not every run was judged" in frp.group(A, None, tmp_path, "g", [], [], [])[0]
+
+
+def test_a_window_that_changes_its_size_is_judged_by_a_run_of_each_size():
+    """tests/frame_rate_window_game.py: the pictures of the second size are 50 more. A picture of another vblank is still a fault."""
+    low, high = pair()
+    other = [line if not line.startswith("clock=") else line[:-40] + window(int(line[-40:], 16) + 50) for line in low]
+    grown = [line if not line.startswith("clock=") or i < len(high) // 2 else line[:-40] + window(int(line[-40:], 16) + 50) for i, line in enumerate(high)]
+    a, b, run = (frp.read("\n".join(log))[0] for log in (low, other, grown))
+    assert frp.judge(a, run) and frp.judge(a, run, others=[b]) == []
+    at = next(i for i, r in enumerate(run) if r.kind == "full" and i > len(run) // 2)
+    run[at].window = window(int(run[at].window, 16) + 1)
+    assert any("not what the 30 run shows" in p for p in frp.judge(a, run, others=[b]))
+    run[at].window = window(int(run[at].window, 16) - 1)
+    run[-1].window = window(int(run[-1].window, 16) + 1)
+    assert any("own display chosen" in p for p in frp.judge(a, run, others=[b]))

@@ -99,16 +99,18 @@ def past_the_end(ref, r):
     return r.kind == "full" and r.known and r.clock == ref[-1].clock and ref[-1].known and r.b == ref[-1].b + 1
 
 
-def judge(ref, run, name="60"):
-    """The problems of the pictures `run` against those of the 30 run `ref`, both lists of Row."""
+def judge(ref, run, name="60", others=()):
+    """The problems of the pictures `run` against those of the 30 run `ref`, both lists of Row. `others`: the same run at 30 in windows of
+    other sizes, for a run whose window changes (tests/frame_rate_window_game.py)."""
     problems = []
     at = {r.clock: r for r in ref}
-    of_pass = {}
-    for r in ref:
+    of_pass, own_windows = {}, {}
+    for r in [r for one in (ref, *others) for r in one]:
         if r.kind != "display" or r.step or r.took:
             problems.append(f"30: vblank {r.clock} shows {r.kind}, not the game's own display")
         if r.known:
             of_pass.setdefault(r.b, set()).add(r.window)
+        own_windows.setdefault(r.clock, set()).add(r.window)
     if [r.clock for r in ref] != [r.clock for r in run]:
         problems.append(f"{name}: other vblanks than the 30 run's have a picture ({len(run)} against {len(ref)})")
     before = None
@@ -119,7 +121,7 @@ def judge(ref, run, name="60"):
         if r.took != r.step:
             problems.append(f"{name}: vblank {r.clock}: step {r.step} was chosen, the window took {r.took}")
         if r.kind == "display":
-            if r.window != own.window:
+            if r.window not in own_windows[r.clock]:
                 problems.append(f"{name}: vblank {r.clock}: the window differs from the 30 run's, with the game's own display chosen")
         elif r.kind == "full":
             if not past_the_end(ref, r) and (not r.known or r.window not in of_pass.get(r.b, ())):
