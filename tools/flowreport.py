@@ -2993,11 +2993,59 @@ def alert_lines(alerts):
 # Rendering
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-def render_md(f, alerts, now, trend=None):
+ALERT_QUERY_DEPS = {
+    "tasks": frozenset((
+        AlertKey.APPROVED_UNMERGED_HOURS.value,
+        AlertKey.CHANGES_RATE_LAST10.value,
+        AlertKey.CODER_IDLE_MINUTES.value,
+        AlertKey.CODER_STARVED_MINUTES.value,
+        AlertKey.CODER_TYPE_QUEUE_BELOW.value,
+        AlertKey.LANE_CHANGES_IN_A_ROW.value,
+        AlertKey.LANE_PARKED_MINUTES.value,
+        AlertKey.REVIEW_CHANGES_UNHANDLED.value,
+        AlertKey.REVIEW_READY.value,
+        AlertKey.TASK_PANE_IDLE_MINUTES.value,
+        AlertKey.UNPROCESSED_EVENT_MINUTES.value,
+    )),
+    "tips": frozenset((
+        AlertKey.APPROVED_UNMERGED_HOURS.value,
+        AlertKey.LANE_UNMERGED_HOURS.value,
+        AlertKey.REVIEW_CHANGES_UNHANDLED.value,
+        AlertKey.TIP_HELD.value,
+        AlertKey.TIP_READY_MINUTES.value,
+    )),
+    "jobs": frozenset((
+        AlertKey.CODER_STARVED_MINUTES.value,
+        AlertKey.LANE_PARKED_MINUTES.value,
+        AlertKey.TASK_PANE_IDLE_MINUTES.value,
+        AlertKey.TIP_READY_MINUTES.value,
+        AlertKey.UNPROCESSED_EVENT_MINUTES.value,
+    )),
+}
+
+
+def _held_unrechecked(in_force, alerts, unread):
+    """Held episodes from `in_force` that an incomplete run could not re-check because a required query was unread."""
+    if not unread or not in_force:
+        return []
+    computed = {(k, s) for k, s, _ in alerts}
+    held = []
+    for k, s in sorted(in_force):
+        if (k, s) in computed:
+            continue
+        missing = [q for q in ("tasks", "tips", "jobs") if q in unread and k in ALERT_QUERY_DEPS[q]]
+        if missing:
+            held.append((k, s, f"not re-checked ({', '.join(missing)} unread)"))
+    return held
+
+
+def render_md(f, alerts, now, trend=None, held=None):
     L = []
     pct = lambda r: "--" if r is None else f"{r * 100:.0f}%"
-    if alerts:
-        L.append(f"# Flow report {fmt_time(now)}: {len(alerts)} alert(s) in force: " + "; ".join(f"{k} {s}" for k, s, _ in alerts))
+    display_alerts = list(alerts) + list(held or ())
+    if display_alerts:
+        L.append(f"# Flow report {fmt_time(now)}: {len(display_alerts)} alert(s) in force: "
+                 + "; ".join(f"{k} {s}" for k, s, _ in display_alerts))
     else:
         L.append(f"# Flow report {fmt_time(now)}: no alerts")
     if f.get("starved_herdr_unread"):
@@ -3143,10 +3191,10 @@ def render_md(f, alerts, now, trend=None):
     if trend:
         L.append("")
         L.extend(trend)
-    if alerts:
+    if display_alerts:
         L.append("")
         L.append("## Alerts in force")
-        L.extend(alert_lines(alerts))
+        L.extend(alert_lines(display_alerts))
     return "\n".join(L) + "\n"
 
 
@@ -3661,7 +3709,14 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
     try:
         since = now - TREND_LOOKBACK_DAYS * flowstore.DAY
         runs = store.runs_with([k for _, k, _ in TREND] + list(TREND_INCOMPLETE.values()), since) if store else []
-        md = render_md(figures, alerts, now, build_trend(runs, metrics, now))
+        in_force = None
+        if args.dry_run or incomplete:
+            if store is not None:
+                in_force = store.in_force()
+            else:  # no database yet: a real run would import the old state file, so it decides what is new here too
+                in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
+        held = _held_unrechecked(in_force, alerts, figures.get("unread") or {}) if incomplete else []
+        md = render_md(figures, alerts, now, build_trend(runs, metrics, now), held=held)
         accepted_hours = per_key.get("accepted_realert_hours", DEFAULT_ACCEPTED_REALERT_HOURS)
         def plan(in_force):
             accepted = accepted_alerts(store, alerts, figures, now, accepted_hours)
@@ -3674,10 +3729,6 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
                 raise CollectError(f"cannot write {out_md}: {e}")
 
         if args.dry_run or incomplete:
-            if store is not None:
-                in_force = store.in_force()
-            else:  # no database yet: a real run would import the old state file, so it decides what is new here too
-                in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
             new, _ = plan(in_force)
             if args.dry_run:
                 print(md, end="")

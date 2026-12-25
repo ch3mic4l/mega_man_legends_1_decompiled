@@ -1508,7 +1508,10 @@ def test_missing_executable_is_exit_2_not_a_traceback(tmp_path, monkeypatch, cap
     assert "cannot run git" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("bad", ['{"not": "a list"}', '[1]', '[{}]', '[{"id":"t1","state":"odd"}]', '[', ''])
+@pytest.mark.parametrize("bad", [
+    '{"not": "a list"}', '[1]', '[{}]', '[{"id":"t1","state":"odd"}]',
+    '[{"id":"dup","state":"done"},{"id":"dup","state":"done"}]', '[', '',
+])
 def test_servbot_unread_input(env, monkeypatch, capsys, bad):
     monkeypatch.undo()
     repo = Path(env["argv"][1])
@@ -4677,3 +4680,43 @@ def test_approved_unmerged_new_git_children_fail_closed(failing_cmd, tmp_path, m
     monkeypatch.setattr(fr, "_run", fake)
     with pytest.raises(fr.CollectError):
         fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, [])
+
+
+def test_incomplete_run_lists_held_in_force_alert_as_not_rechecked(env, monkeypatch, capsys):
+    """Carried P3 #1 from m7-flowlimit20a r1: when an alert is in force and a later run cannot read its query,
+    the report keeps it in the title count and under Alerts in force as `not re-checked (QUERY unread)`,
+    without re-notifying it, and restores it cleanly once the query succeeds again."""
+    au_active = {"outer": [{"review": "r1", "task": "tX", "rev": "123456789", "full_rev": "1" * 40,
+                            "finished": NOW - 10 * H, "since": NOW - 10 * H, "commits": 2, "contained": []}],
+                 "via": [], "acknowledged": [], "unreadable": [], "commits": 2, "unmerged_commits_total": 2}
+    runs = [
+        data(approved_unmerged=au_active),
+        data(unread={"tips": "servbot tip ls timed out after 180s"}),
+        data(approved_unmerged=au_active),
+    ]
+    idx = [0]
+    monkeypatch.setattr(fr, "collect", lambda *a, **kw: runs[idx[0]])
+
+    # Run 1: approved_unmerged_hours tX fires as new and is stored in flow.db.
+    assert fr.main(env["argv"]) == 1
+    out1 = capsys.readouterr().out
+    assert "ALERT approved_unmerged_hours tX:" in out1
+
+    # Run 2: tips unread -> servbot_unread fires, held approved_unmerged_hours tX shown in title & Alerts in force.
+    idx[0] = 1
+    assert fr.main(env["argv"] + ["--now", str(NOW + 900)]) == 1
+    out2 = capsys.readouterr().out
+    assert "ALERT servbot_unread tips:" in out2
+    assert "approved_unmerged_hours" not in out2  # not re-notified
+    md2 = (env["orch"] / "flow-report.md").read_text()
+    assert "2 alert(s) in force:" in md2
+    assert "servbot_unread tips" in md2 and "approved_unmerged_hours tX" in md2
+    assert "ALERT approved_unmerged_hours tX: not re-checked (tips unread)" in md2
+
+    # Run 3: tips readable again -> approved_unmerged_hours tX is back in force, NOT reported as new.
+    idx[0] = 2
+    assert fr.main(env["argv"] + ["--now", str(NOW + 1800)]) == 0
+    assert capsys.readouterr().out == ""
+    md3 = (env["orch"] / "flow-report.md").read_text()
+    assert "1 alert(s) in force: approved_unmerged_hours tX" in md3
+    assert "not re-checked" not in md3
