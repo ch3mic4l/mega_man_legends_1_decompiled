@@ -49,7 +49,7 @@ fault() {
                 changed "$src/gpu_vk.c" "$dir/gpu_vk.c" "$name" ;;
         upload) sed -i '/depth_clear(&g.velocity, g.cmd, 1, &clear);/d' "$dir/gpu_vk.c"
                 changed "$src/gpu_vk.c" "$dir/gpu_vk.c" "$name" ;;
-        kept)   # the vector of one polygon stays for the next
+        kept)   # the vector of one polygon stays for the next: the first polygon after it without one shows it
                 sed -i 's/^\( *\)g.motion_n = 0;$/\1(void)0;/' "$dir/gpu_vk.c"
                 changed "$src/gpu_vk.c" "$dir/gpu_vk.c" "$name" ;;
         far)    sed -i 's/if (!(fabsf(by\[i\].dx) <= 4096.0f) || !(fabsf(by\[i\].dy) <= 4096.0f)) {/if (!(fabsf(by[i].dx) <= 4096.0f)) {/' "$dir/gpu_vk.c"
@@ -81,7 +81,7 @@ fault semi 'blend'
 fault unknown 'unknown class'
 fault stale 'scene clear'
 fault upload 'upload'
-fault kept 'used once'
+fault kept 'no record'
 fault far 'too far'
 fault always 'line'
 echo "vk_velocity: 11 planted faults refused"

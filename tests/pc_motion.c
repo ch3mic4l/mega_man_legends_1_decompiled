@@ -139,11 +139,20 @@ static void tile(Quad *q, const Scene *s, const Scene *old, int x, int y, int sp
     q->packet[5] = 0x010a0000;
     face[3] = 8;        /* the second projected corner is the opposite one */
     face[4] = 0;
+    face[6] = 4;        /* the third is the middle: the game projects three (RTPT) and keeps two (model_tables.c) */
+    face[7] = 4;
     for (int k = 0; k < 2; ++k) {
         int i = k * 3;
         int w[3] = {x + (i & 1) * 8, y + (i >> 1) * 8, 256};
         if (k == 0) pc_hook_interp_tile(q, face, NULL, 0, 0, 0, 1);
         q->c[i] = project(ctrl, r, tr, w, &q->packet[2+2*i]);
+    }
+    {
+        /* the third projection takes the tile's last tag: left over, it would mark the next projection (the object's
+         * first corner) as a wall corner whose numbers do not fit */
+        static u32 middle;
+        int w[3] = {x + 4, y + 4, 256};
+        (void)project(ctrl, r, tr, w, &middle);
     }
     q->c[1] = q->c[0];
     q->c[1].now[0] = q->c[3].now[0];
