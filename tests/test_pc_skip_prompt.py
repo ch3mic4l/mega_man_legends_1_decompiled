@@ -463,6 +463,13 @@ def test_a_trace_line_that_does_not_parse_is_an_error(tmp_path):
         shots.rows(tmp_path / "trace")
 
 
+def test_a_trace_that_is_a_device_is_an_error(tmp_path):
+    """/dev/null here: without the refusal it reads as an empty trace, while /dev/full would never end."""
+    (tmp_path / "trace").symlink_to("/dev/null")
+    with pytest.raises(RuntimeError, match="is a device, no trace"):
+        shots.rows(tmp_path / "trace")
+
+
 def row(**changes):
     return {**dict(t=1, scene=1, play=3, show=1, unseen=False, asks=False, progress=0.5,
                    ram="a", picture="b", drawn=(200.0, 220.0, 150.0), ring=0.5, pad=True, text=[],

@@ -152,6 +152,8 @@ class Served:
 
 def rows(trace):
     """The pictures of a run: for each a dict; `t` is the vblank of the scene, None before it. A line that does not parse is an error."""
+    if Path(trace).is_char_device():                        # /dev/full of the tests: reading it never ends and takes all the memory
+        raise RuntimeError(f'{trace} is a device, no trace')
     out = []
     for line in Path(trace).read_text().splitlines():
         head = re.fullmatch(r'(\d+) ([01]) (\d+) (scene=.*)', line)
