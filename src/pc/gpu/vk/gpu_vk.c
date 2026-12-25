@@ -1305,7 +1305,7 @@ void gpu_vk_reset(void) {
     memset(&g.stats, 0, sizeof(g.stats));
 }
 
-static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
+static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display, u32 *raw) {
     VkBufferImageCopy c;
     Rect r;
     u32 bytes = w * h * 4u, offset, i;
@@ -1342,6 +1342,10 @@ static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
         return 0;
     }
     src = (const Rgba8 *)(g.smap + offset);
+    if (raw != NULL) {
+        memcpy(raw, src, bytes);
+        return 1;
+    }
     for (i = 0; i < w * h; i++, src++) {
         out[i] = (u16)(c8_to_5(src->r) | (c8_to_5(src->g) << 5) | (c8_to_5(src->b) << 10) | (src->a >= 128 ? 0x8000u : 0u));
     }
@@ -1350,7 +1354,7 @@ static int read_tile(u32 x, u32 y, u32 w, u32 h, u16 *out, int display) {
 
 int gpu_vk_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     return out && w && h && x < VRAM_W && y < VRAM_H && w <= VRAM_W - x && h <= VRAM_H - y &&
-           read_tile(x, y, w, h, out, 0);
+           read_tile(x, y, w, h, out, 0, NULL);
 }
 
 int gpu_vk_read_display(u32 x, u32 y, u32 w, u32 h, u16 *out) {
@@ -1359,12 +1363,43 @@ int gpu_vk_read_display(u32 x, u32 y, u32 w, u32 h, u16 *out) {
     while (h) {
         u32 rows = STAGE_BYTES / (4 * w);
         if (rows > h) rows = h;
-        if (!read_tile(x, y, w, rows, out, 1)) return 0;
+        if (!read_tile(x, y, w, rows, out, 1, NULL)) return 0;
         y += rows;
         h -= rows;
         out += rows * w;
     }
     return 1;
+}
+
+/* The frame-list check must preserve even the low channel bits. Never blit
+ * through the native words here, including for a partially drawn frame. */
+int gpu_vk_picture_pixels(u32 *pixels, int write) {
+    u32 w = VRAM_W * g.scale, h = VRAM_H * g.scale, y = 0;
+
+    if (!g.ready || g.failed || !pixels) return 0;
+    while (y < h) {
+        u32 rows = STAGE_BYTES / (4u * w);
+        if (rows > h - y) rows = h - y;
+        if (write) {
+            VkBufferImageCopy c;
+            Rect r = {0, (s32)y, (s32)w, (s32)(y + rows)};
+            u32 bytes = rows * w * 4u;
+
+            if (g.stage_used + bytes > STAGE_BYTES) submit_wait();
+            if (!transfer_begin()) return 0;
+            memcpy(g.smap + g.stage_used, pixels, bytes);
+            stage_region(&c, r, g.stage_used);
+            prepare_images(DEST, 0, 0, 0);
+            vkCmdCopyBufferToImage(g.cmd, g.sbuf, g.rt, DEST, 1, &c);
+            g.stage_used += bytes;
+        } else if (!read_tile(0, y, w, rows, NULL, 1, pixels)) {
+            return 0;
+        }
+        y += rows;
+        pixels += rows * w;
+    }
+    if (write) dirty_add((Rect){0, 0, VRAM_W, VRAM_H});
+    return !g.failed;
 }
 
 void gpu_vk_filter_3d(int enabled) {

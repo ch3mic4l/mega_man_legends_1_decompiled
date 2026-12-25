@@ -32,6 +32,7 @@ typedef struct {
 
 /* gpu_vk_exact: the exact corners of the polygon the next vkback_gp0 call begins with (`corners` 3 or 4, in the polygon's vertex
  * order). They hold for that one command: any other command, and the polygon itself, forget them. */
+int vkback_picture_pixels(u32 *pixels, int write);
 void vkback_exact(u32 corners, const GpuVkCorner *at);
 /* GpuVkStats' three counts since the renderer's start: polygons drawn with exact corners, polygons kept whole-pixel for a wrapped
  * corner, places refused. All 0 while it does not run. */
