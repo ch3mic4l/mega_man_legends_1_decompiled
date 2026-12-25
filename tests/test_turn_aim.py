@@ -43,7 +43,7 @@ def play(new, looks=None, change=None, passes=60, lock_at=()):
 
 def test_the_same_turn_passes_and_is_counted():
     found = turn.same_turns("x", play(True), play(False))
-    assert found == {"turns": [(FIRST, LAST, "left", 1124, 100)], "looks": 0, "in_turn": 0, "locked": 0}
+    assert found == {"raw": 0, "cut": 0, "turns": [(FIRST, LAST, "left", 1124, 100)], "looks": 0, "in_turn": 0, "locked": 0}
 
 
 def test_looks_before_in_and_after_the_turn_stay():
@@ -129,10 +129,24 @@ def test_a_run_that_shows_nothing_is_refused():
             turn.same_turns("x", mine, original)
     with pytest.raises(ValueError, match="2.0 is on in the original"):
         turn.same_turns("x", play(True), play(True))
-    turned = {"turns": [], "looks": 0, "in_turn": 0, "locked": 0}
+    turned = {"raw": 0, "cut": 0, "turns": [], "looks": 0, "in_turn": 0, "locked": 0}
     p = dict(act=0, on=1, placed=False, scene=0, main=3)
     for name in turn.NEED:
         assert not turn.NEED[name](turned, [p])
+
+
+def test_a_turn_cut_off_and_a_heading_below_0_are_counted():
+    def spoil(out):
+        for lines in out[8:20]:        # the pad is taken from him in the turn
+            lines[:] = lines[-1:]
+            lines[0] |= out[7][-1] | {"n": lines[0]["n"]}
+    rows = play(True, change=spoil, passes=20) + play(True)[20:]
+    assert turn.away(rows) == [(7, 20, 740, 100, True)]
+    assert turn.away(play(True)) == []
+
+    def below(out):
+        out[2][1] = "Y 0 -3996 -3996"
+    assert [p["n"] for p in play(True, change=below) if p["raw"]] == [2]
 
 
 def test_the_two_schemes_press_the_same_but_for_the_lock_button_and_the_keys():
@@ -140,6 +154,8 @@ def test_the_two_schemes_press_the_same_but_for_the_lock_button_and_the_keys():
     assert turn.script(text, False, True) == "+Left .3 +Left+X .2 +2 .4 +2+1 .2 - *scheme:0"
     assert turn.script(text, True, True) == "+Left .3 +Left+X .2 +2+1 .4 +2+1 .2 - *scheme:1"
     assert turn.script(text, True, False) == "+A .3 +A+Left_Shift .2 +2+Q .4 +2+Q .2 - *scheme:1"
+    assert [turn.script("menu~Return play~Z,Up", *how) for how in ((True, False), (True, True), (False, False))] == [
+        "menu~Return play~Space,W", "menu~Return play~Z,Up", "menu~Return play~Z,Up"]
 
 
 def test_every_script_fits_the_player():

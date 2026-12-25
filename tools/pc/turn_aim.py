@@ -38,9 +38,10 @@ def wrap(angle):
 
 
 def passes(log):
-    """One dict a pass: the P row, `looks` (the look to the side the game took), `locked` (the lock-on followed a target), `placed`, `read`. His heading must
+    """One dict a pass: the P row, `looks` (the look to the side the game took), `locked` (the lock-on followed a target), `placed`, `read`, `raw` (the game had
+    left his heading outside 0..0xFFF, as its own turns do: the same direction, but not the same number for its next step). His heading must
     change by the look alone in the 2.0 hook, and not at all between the end of a pass and the hook of the next."""
-    out, looks, read, locked, placed, last = [], 0, False, False, False, None
+    out, looks, read, locked, placed, last, hook = [], 0, False, False, False, None, (0, 0, 0)
     for kind, v in log:
         if kind == "Y":
             look, before, after = v
@@ -61,7 +62,7 @@ def passes(log):
                     raise ValueError(f"pass {v['n']}: the look is {want}, the heading went from {before} to {after}")
                 if v["on"] and v["main"] == 3 and v["cyaw"] != v["yaw"]:
                     raise ValueError(f"pass {v['n']}: the crosshair's heading is {v['cyaw']}, his {v['yaw']}")
-            out.append({**v, "looks": looks if v["on"] else 0, "read": read, "locked": locked, "placed": placed})
+            out.append({**v, "looks": looks if v["on"] else 0, "raw": read and not 0 <= hook[1] < 0x1000, "read": read, "locked": locked, "placed": placed})
             last = v["yaw"]
             looks, read, locked, placed = 0, False, False, False
     return out
@@ -76,6 +77,17 @@ def turns(rows):
         elif a["act"] == QUICK and b["act"] != QUICK and out:
             out[-1][1], out[-1][4] = a["n"], a["yaw"]
     return [tuple(t) for t in out if t[1] is not None]
+
+
+def away(rows):
+    """The stretches in which the game kept the pad from him: (last pass with it, first pass with it again, heading at each, in a quick turn at the first)."""
+    out, last = [], None
+    for p in rows:
+        if p["read"]:
+            if last and p["n"] > last["n"] + 1:
+                out.append((last["n"], p["n"], last["yaw"], p["yaw"], last["act"] == QUICK))
+            last = p
+    return out
 
 
 def view(p):
@@ -122,7 +134,10 @@ def same_turns(name, mine, original):
     moved = sum(p["looks"] != 0 for p in mine)
     print(f"{name} PASS: {len(mine)} passes, {free} headings free of the lock compared, {rests} at rest, {sum(p['locked'] for p in mine)} locked, {moved} with a look, "
           f"quick turns {({s: sum(t[2] == s for t in done) for s in sorted({t[2] for t in done})})}")
-    return {"turns": done, "looks": moved, "in_turn": sum(p["looks"] != 0 and p["act"] == QUICK for p in mine), "locked": sum(p["locked"] for p in mine)}
+    gone = away(mine)
+    raw = sum(p["raw"] for p in mine)
+    print(f"  {name}: {raw} hooks with a heading the game left outside 0..0xFFF; without the pad (last pass with it, next, heading at each, in a quick turn) {gone[-12:]}")
+    return {"raw": raw, "cut": sum(g[4] for g in gone), "turns": done, "looks": moved, "in_turn": sum(p["looks"] != 0 and p["act"] == QUICK for p in mine), "locked": sum(p["locked"] for p in mine)}
 
 
 # --- the scripts: a list of words with the lock-on button as LOCK; 1.0's keys, which script() turns into each scheme's ---
@@ -142,6 +157,9 @@ def script(text, new, pad):
             if new and not pad:
                 keys = [KEYS[k] for k in keys]
             word = "+" + "+".join(keys)
+        elif "~" in word and new and not pad:
+            state, keys = word.split("~")
+            word = f"{state}~" + ",".join(KEYS.get(k, k) for k in keys.split(","))
         elif word == "*scheme":
             word = f"*scheme:{int(new)}"
         out.append(word)
@@ -173,7 +191,7 @@ def looking(stick):
 
 def locking():
     """The lock-on button pressed in the turn and held, pressed and let go in it, let go right before it; a target at each side."""
-    s = CALM
+    s = CALM + "*foe:600,300,0 +LOCK .4 - .8 *foe:600,-300,0 +LOCK .8 - .8 "       # from 0 to both sides: below 0 the game leaves the heading negative
     for side in ("Left", "Right", "Down"):
         for button in ("X", "1"):
             for foe in ("500,300,0", "-400,-200,100"):
@@ -182,8 +200,22 @@ def locking():
     return s
 
 
+# what takes the pad from him, and gives it back: START, a text of the first ruin, the bits a scene and a door's walk set, a lost focus
+CUTS = ("menu~Return *look:150,0 .20 play~Return", "*talk:0,2 ?text *look:150,0 .20 play~Z", "*hands:64 .10 *look:150,0 .20 *hands:0", "*hands:32 .10 *look:150,0 .20 *hands:0",
+        "*focus:0 .20 *focus:1")
+
+
+def cut():
+    """The quick turn cut off in its first passes by each of CUTS, to every side."""
+    s = CALM + PIN
+    for what in CUTS:
+        for side in ("Left", "Right", "Down"):
+            s += f"+{side} .4 +{side}+X .3 - {what} .40 *look:60,0 .10 "
+    return s
+
+
 def dice(seed):
-    """Random directions, buttons, lengths, looks and holds, in one order for both schemes."""
+    """Random directions, buttons, lengths, looks and holds, in one order for both schemes; from seed 100 on also what takes the pad from him."""
     rng = random.Random(3000 + seed)
     s = CALM + PIN
     for _ in range(60):
@@ -197,6 +229,8 @@ def dice(seed):
             s += f"+LOCK .{rng.randrange(1, 9)} "
         elif what < .4:
             s += f"+Z .{rng.randrange(1, 6)} "
+        elif what < .55 and seed >= 100:
+            s += f"- {rng.choice(CUTS)} "
         s += f"- {look()}.{rng.randrange(1, 40)} *foe:none "
     return s + "- .60 "
 
@@ -209,6 +243,7 @@ CASES = {
     "quick_pad": (AT["pad"] + quick(), join.route("death", 1395), True, True), "quick_keys": (AT["keys"] + quick(), join.route("death", 1395), False, True),
     "mouse": (AT["keys"] + looking(False), join.route("death", 1395), False, True), "stick": (AT["pad"] + looking(True), join.route("death", 1395), True, True),
     "lock_pad": (AT["pad"] + locking(), join.route("death", 1395), True, True), "lock_keys": (AT["keys"] + locking(), join.route("death", 1395), False, True),
+    "cut": (AT["keys"] + cut(), join.route("death", 1395), False, True),
     # the game's other turns: thrown on his back, a door into another area, another stage, New Game's scene
     "hit": (".1340 *scheme ?act12 ?act0 .60 *calm " + TURN, join.route("death", 1395), False, False),
     "door": (".3960 ?main2 *scheme ?play .60 *calm *foe:none " + TURN, join.route("area2", 4000, (3966, 24)), False, False),
@@ -221,7 +256,8 @@ def dice_case(seed):
 
 
 NEED = {"quick_pad": lambda f, p: all(sum(t[2] == s for t in f["turns"]) >= 6 for s in SIDES.values()), "mouse": lambda f, p: f["in_turn"] >= 6,
-        "lock_pad": lambda f, p: f["locked"] >= 200 and len(f["turns"]) >= 12, "hit": lambda f, p: any(x["act"] == THROWN and x["on"] for x in p),
+        "cut": lambda f, p: f["cut"] >= 9 and len(f["turns"]) >= 12,
+        "lock_pad": lambda f, p: f["locked"] >= 200 and len(f["turns"]) >= 12 and f["raw"], "hit": lambda f, p: any(x["act"] == THROWN and x["on"] for x in p),
         "door": lambda f, p: any(x["main"] == 2 and x["on"] for x in p) and f["turns"], "stage": lambda f, p: any(x["placed"] and x["on"] for x in p),
         "scene": lambda f, p: any(x["scene"] and x["on"] for x in p) and f["looks"]}
 NEED |= {"quick_keys": NEED["quick_pad"], "stick": NEED["mouse"], "lock_keys": NEED["lock_pad"]}
@@ -231,7 +267,8 @@ def compare(name, mine, original):
     mine, original = passes(mine), passes(original)
     found = same_turns(name, mine, original)
     if name in NEED and not NEED[name](found, mine):
-        raise ValueError(f"{name}: the run never came to what it is to show: turns {found['turns']}, {found['in_turn']} looks in one, {found['locked']} locked")
+        raise ValueError(f"{name}: the run never came to what it is to show: turns {found['turns']}, {found['in_turn']} looks in one, {found['locked']} locked, "
+                         f"{found['cut']} cut off, {found['raw']} headings outside 0..0xFFF")
     return found
 
 
@@ -267,7 +304,7 @@ def seen(game, folder):
 READ = "    player = pl;\n}\n\nvoid pc_aim_stance_pitch"
 TOP = "    used = 1;\n    locked = 0;"
 FAULTS = {
-    "heading rewritten without a look": ("hit", [("        if (pc_input_look_x() != 0) pl->rot.y", "        pl->rot.y")]),
+    "heading rewritten without a look": ("lock_pad", [("        if (pc_input_look_x() != 0) pl->rot.y", "        pl->rot.y")]),
     "springs back after the turn": ("quick_keys", [(TOP, "    static int turning;\n    static s16 kept;\n    if (pl->f09 == 5) turning = 1;\n    else {\n        if (turning) pl->rot.y = kept;\n"
                                                     "        turning = 0;\n        kept = pl->rot.y;\n    }\n" + TOP)]),
     "the look is lost in the turn": ("mouse", [("        if (pc_input_look_x() != 0) pl->rot.y", "        if (pc_input_look_x() != 0 && pl->f09 != 5) pl->rot.y")]),
@@ -281,8 +318,8 @@ FAULTS = {
                                                 (READ, "    entry_yaw = pl->rot.y;\n" + READ)]),
     "thrown, he turns back": ("hit", [(TOP, "    static int thrown;\n    static s16 kept;\n    if (pl->f09 == 0xC) thrown = 1;\n    else {\n        if (thrown) pl->rot.y = kept;\n"
                                        "        thrown = 0;\n        kept = pl->rot.y;\n    }\n" + TOP)]),
-    **{f"back to the old heading when the pad returns ({case})": (case, [(TOP, "    static s16 kept;\n    if (!in_play && kept != 0) pl->rot.y = kept;\n    kept = pl->rot.y;\n" + TOP)])
-       for case in ("door", "scene")}}
+    "cut off, the turn is taken back": ("cut", [(TOP, "    static s16 kept;\n    if (pl->f09 != 5) kept = pl->rot.y;\n    else if (!in_play) pl->rot.y = kept;\n" + TOP)]),
+    **{f"turned round when the pad comes back ({case})": (case, [(TOP, "    if (!in_play) pl->rot.y ^= 0x800;\n" + TOP)]) for case in ("door", "scene")}}
 
 
 def run(game, folder, name, case, new):
