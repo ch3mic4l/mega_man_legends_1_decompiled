@@ -44,6 +44,13 @@
  *     *blur *focus  the window loses the keyboard, and has it again
  * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
  * Each press that changes a row of the Graphics page prints a `took` line; with LIVE_QUIET set the menu plays no sound for it.
+ * A `mouse` line says who has the mouse, on the first pass and on every pass on which one of its fields changes (tests/test_title_mouse.py judges
+ * them): `captured` the input layer's word, `rel` the window's relative mode as SDL has it (-1: no window), `cursor` SDL's pointer shown, `scheme`,
+ * `focus` by the focus events the program was given (-1: none yet), `owner`, and by this file's own reading of the game's memory, not the program's:
+ * `title` (from the title task's first pass until a stage is loaded; as the pass began), `had` (since then the player had Mega Man in hand in some
+ * pass, this one too) and `run` (for how many passes in a row he had as this one began, up to 3). *free:X,Y moves the mouse only while the window
+ * has it free. LIVE_STEER plants a fault there: `always` is the program before m7-titlemouse20a (the screen
+ * alone decides), `never` one that never takes the mouse, `keep` one that turns him by what the mouse was moved while it was free.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
@@ -54,6 +61,7 @@
 #include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
+#include "../features/input/input_sdl.h"
 #include "../features/input/bind.h"
 #include "../features/key_names.h"
 #include "../features/options/bindings.h"
@@ -134,6 +142,7 @@ static int there(const char *state) {
     if (strcmp(state, "play") == 0) return free && !window_up();
     if (strcmp(state, "menu") == 0) return Game_work[0] == 4 && window_up() && !options_up();
     if (strcmp(state, "reset") == 0) return at_title;
+    if (strcmp(state, "demo") == 0) return Title_task_rec.b.state == 3 && Game_work[0] == 3;      /* the title's demo plays */
     if (strncmp(state, "stage", 5) == 0) return free && Game_stage == atoi(state + 5);
     if (strncmp(state, "main", 4) == 0) return !at_title && Game_work[0] == atoi(state + 4);
     fprintf(stderr, "live: no state %s\n", state);
@@ -596,6 +605,16 @@ static int step(char *word) {
         mouse(word);
         return 1;
     }
+    if (strncmp(word, "*free:", 6) == 0) {
+        SDL_Window **windows = SDL_GetWindows(NULL);
+        char look[48];
+
+        if (windows == NULL || windows[0] == NULL) exit(8);
+        snprintf(look, sizeof(look), "*look:%s", word + 6);
+        if (!SDL_GetWindowRelativeMouseMode(windows[0])) mouse(look);
+        SDL_free(windows);
+        return 1;
+    }
     if (strncmp(word, "*key:", 5) == 0 || strncmp(word, "*mb:", 4) == 0 || strncmp(word, "*pb:", 4) == 0 || strncmp(word, "*wheel:", 7) == 0 ||
         strncmp(word, "*focus:", 7) == 0 || strcmp(word, "*quit") == 0 || strcmp(word, "*unplug") == 0) {
         device(word);
@@ -688,6 +707,64 @@ static int step(char *word) {
     return pause_left-- == 0;
 }
 
+/* Who has the mouse (the `mouse` lines). */
+static int mouse_focus = -1;
+static float kept_x, kept_y;
+
+static void mouse_trace(void) {
+    static char was[160];
+    static int run, had, title = 1;
+    char now[160];
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    int rel = windows != NULL && windows[0] != NULL ? SDL_GetWindowRelativeMouseMode(windows[0]) : -1;
+    int play = there("play");
+
+    SDL_free(windows);
+    had = !at_title && (had || play);
+    snprintf(now, sizeof(now), "captured=%d rel=%d cursor=%d scheme=%d focus=%d owner=%d title=%d had=%d run=%d", pc_input_mouse_captured(), rel,
+             SDL_CursorVisible(), pc_option(PC_OPT_SCHEME), mouse_focus, owner, title, had, run);
+    run = play ? run + (run < 3) : 0;
+    title = at_title;
+    if (strcmp(now, was) != 0) {
+        printf("mouse pass=%u %s main=%d tstate=%d tsub=%d scene=%d\n", pc_hooks_frames_completed() + 1, now, Game_work[0], Title_task_rec.b.state,
+               Title_task_rec.b.sub, D_800C4C48[0]);
+        fflush(stdout);
+    }
+    memcpy(was, now, sizeof(was));
+}
+
+void __real_pc_input_handle_event(const SDL_Event *event);
+void __wrap_pc_input_handle_event(const SDL_Event *event) {
+    const char *fault = getenv("LIVE_STEER");
+
+    if (event->type == SDL_EVENT_WINDOW_FOCUS_GAINED) mouse_focus = 1;
+    if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) mouse_focus = 0;
+    if (fault != NULL && strcmp(fault, "keep") == 0 && event->type == SDL_EVENT_MOUSE_MOTION && !pc_input_mouse_captured()) {
+        kept_x += event->motion.xrel;
+        kept_y += event->motion.yrel;
+    }
+    __real_pc_input_handle_event(event);
+}
+
+void __real_pc_input_steer(int on);
+void __wrap_pc_input_steer(int on) {
+    const char *fault = getenv("LIVE_STEER");
+    int before = pc_input_mouse_captured();
+
+    if (fault != NULL && strcmp(fault, "always") != 0 && strcmp(fault, "never") != 0 && strcmp(fault, "keep") != 0) exit(8);
+    __real_pc_input_steer(fault == NULL || strcmp(fault, "keep") == 0 ? on : strcmp(fault, "always") == 0);
+    if (!before && pc_input_mouse_captured() && (kept_x != 0.0f || kept_y != 0.0f)) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_MOUSE_MOTION;
+        e.motion.xrel = kept_x;
+        e.motion.yrel = kept_y;
+        kept_x = kept_y = 0.0f;
+        __real_pc_input_handle_event(&e);
+    }
+}
+
 /* One changed word always changes it: every step has an inverse. Eight bytes at a time, since SDL_crc32 takes most of a run's time. */
 static unsigned long long checksum(const void *data, size_t size) {
     unsigned long long sum = 0, word;
@@ -775,6 +852,7 @@ void __wrap_pc_hook_frame(void) {
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
+    mouse_trace();
     for (i = 0; i < 5; i++) {
         text_moves += Moji_work[i].flags >> 31 && Moji_work[i].w6C != was_text[i];
         was_text[i] = Moji_work[i].w6C;

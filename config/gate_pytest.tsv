@@ -170,6 +170,7 @@ tests/test_story_card.py	farm	passes in a game-free git-archive copy, no skips	0
 tests/test_symfile.py	farm	passes in a game-free git-archive copy, no skips	0.5
 tests/test_symmerge.py	farm	passes in a game-free git-archive copy, no skips	1.0
 tests/test_tablecheck.py	farm	passes in a game-free git-archive copy, no skips	3.2
+tests/test_title_mouse.py	local	skips all of its tests without build/pc/pc_game or the disc (make pc)	-
 tests/test_trace_report.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_untested_functional.py	farm	passes in a game-free git-archive copy, no skips	3.2
 tests/test_version20.py	local	skips 2 tests without build/pc programs	-
