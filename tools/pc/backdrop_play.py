@@ -10,6 +10,8 @@ each renderer: every pass equal on the Vulkan one, the RAM hash chain, the sound
 Exit 0, or 1 with the first difference, also when the scene itself moved fewer layers than the case asks for.
 """
 import argparse
+import fcntl
+import multiprocessing
 import random
 import sys
 from pathlib import Path
@@ -59,6 +61,13 @@ CASES = {
 }
 
 
+def side_by_side(jobs):
+    """The runs, each in a process of its own (game_run takes the signals of its main thread), all at once."""
+    with multiprocessing.get_context("fork").Pool(len(jobs)) as pool:
+        waiting = [pool.apply_async(sp.Run, job) for job in jobs]
+        return [w.get() for w in waiting]
+
+
 def play(case, a):
     press, card, frames, more, both, since, least = CASES[case]
     program = Path("build/pc/pc_game").resolve()
@@ -68,25 +77,29 @@ def play(case, a):
     if card:
         source, name = card
         spec = source if isinstance(source, dict) else rf.load_cards(source, rf.load_moments(source))[name]
-        path, _, _ = frame_card.ensure(name, spec, program, a.cue)
+        with open(a.out / "cards.lock", "w") as lock:       # the release cards share most of their chain: made once, not by every case
+            if "release_card" in spec:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+            path, _, _ = frame_card.ensure(name, spec, program, a.cue)
         opts, presses = ["--card1", str(path), "--card1-scratch"], presses or spec["press"]
     presses = presses + more
     if a.against:
         return against(case, a, options, program, presses, [*opts, *both], frames)
-    runs = []
+    jobs = []
     for mode in ("off", "on"):
         args = [*sp.scale_args(a.scale), "--between-trace", *both]
         if mode == "on":
             args += ["--between-draw", "--between-backdrop"]
             if a.sheets:
                 args += ["--between-capture", a.sheets, str(a.out / case / "capture.bin")]
-        run = sp.Run(options, program, a.out, case, mode, args, [], presses, opts, frames)
+        jobs.append((options, program, a.out, case, mode, args, [], presses, opts, frames))
+    runs = side_by_side(jobs)
+    for run in runs:
         print(run.line(), flush=True)
         wrong = [] if run.ok else [run.text[-1500:]]
         wrong += sp.judge_vulkan(run, [a.scale]) if run.ok else []
         if wrong:
             raise ValueError("; ".join(wrong))
-        runs.append(run)
     if runs[0].chain is None or runs[0].chain != runs[1].chain or runs[0].sound != runs[1].sound:
         raise ValueError("the RAM hash chain or the sound differs")
     between_check.twins(runs[0].log, runs[1].log, frames, a.scale, inactive=True)
@@ -106,8 +119,8 @@ def against(case, a, options, program, presses, opts, frames):
         raise ValueError(f"{other} is the same program")
     moments = [{"name": f"at-{n}", "spec": f"pass:{n}"} for n in range(frames // 40, frames, frames // 40)]
     for label, args, shots in (("vulkan", [*sp.scale_args(a.scale), "--between-trace"], []), ("software", [], moments)):
-        runs = [sp.Run(options, exe, a.out, case, f"{label}-{who}", args, shots, presses, opts, frames)
-                for who, exe in (("other", other), ("this", program))]
+        runs = side_by_side([(options, exe, a.out, case, f"{label}-{who}", args, shots, presses, opts, frames)
+                             for who, exe in (("other", other), ("this", program))])
         for run in runs:
             print(run.line(), flush=True)
             if not run.ok:
