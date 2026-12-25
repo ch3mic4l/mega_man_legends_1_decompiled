@@ -16,7 +16,7 @@ def between(tmp_path_factory):
     return out
 
 
-@pytest.mark.parametrize("case", ["start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
+@pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
                                   "root-limit", "root-over", "offset-limit", "offset-over", "half-turn"])
 @pytest.mark.parametrize("scale", [1, 4])
@@ -52,3 +52,23 @@ def test_between_fault(tmp_path, case, old, new, diagnostic):
 def test_between_time(between, scale):
     for mode in ("bench-off", "bench-on"):
         subprocess.run([between, mode, str(scale)], check=True)
+
+
+@pytest.mark.parametrize("case,old,new,diagnostic", [
+    ("changes", "sent[0] = mode_after(sent[0], e, words);", "(void)words;", "sent[0] =="),
+    ("batch", "sent[j] != want", "1", "calls =="),
+    ("env", "sent[j] != want", "sent[j] != want && (!sent[j] || j != 4)", "!memcmp(result,"),
+])
+def test_replay_fault(tmp_path, case, old, new, diagnostic):
+    from pathlib import Path
+    src = Path("src/pc/gpu/vk/framelist.c")
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, [mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = subprocess.run([out, case, "4"], capture_output=True, text=True)
+    print(case, p.stderr)
+    assert p.returncode != 0 and diagnostic in p.stderr

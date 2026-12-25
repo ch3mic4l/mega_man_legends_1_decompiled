@@ -809,6 +809,11 @@ intermediate draw separately and keep the full check out of the presentation loo
 **How the 60 FPS task asks for "this frame's list with other vertex positions"**: [interpolation.md](interpolation.md),
 "The kept list, as N4 reads it".
 
+N5 must budget for the presenter's fence. N4 records the private draws in
+the live command buffer without waiting at the flip. In a window the next
+`gpu_vk_picture` calls `submit_wait`, so the game thread still waits for
+any unfinished private draws along with the live picture before presenting.
+
 ## Tasks
 
 At most one coder-day each. "Owns" lists the files a task may change; two tasks may run at the same time only when

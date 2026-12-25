@@ -82,11 +82,53 @@ static void draw(unsigned bank) {
     gpu_set_prim_sink(sink, NULL);
     static const u32 hud[] = {0x28f8f8f8, 0x00100050, 0x00100058, 0x00180050, 0x00180058};
     sink(hud, 5, NULL);
+    if (CASE("batch")) {
+        for (unsigned i = 0; i < 128; ++i) sink(hud, 5, NULL);
+    }
+    if (CASE("env")) {
+        /* Independent live reference. Move the scissor across successive
+         * quads and leave a different offset in force at the end. */
+        for (unsigned i = 0; i < 8; ++i) {
+            u32 changes[] = {0xe3000000u + 80 + i*12, 0xe4000000u + (24 << 10) + 84 + i*12,
+                             0xe5000000u + i*12, 0xe6000000u + (i & 3)};
+            gpu_select_gp0(changes, 4);
+            sink(hud, 5, NULL);
+        }
+    }
     if (bank && CASE("overflow-list")) {
         for (unsigned i = 0; i < FRAMELIST_MAX_ENTRIES; ++i) sink(hud, 5, NULL);
         assert(!framelist_info(0)->replayable);
     }
     if (quad[bank][0]) sink(quad[bank], 5, NULL);
+}
+
+/* All subsets in shuffled order. Each textured triangle changes page,
+ * then a fill asks for the pre-triangle page again. */
+static void check_changes(void) {
+    FrameListEntry e = {.env={0xe1000400,0xe2000000,0xe3000000,0xe407ffff,0xe5000000,0xe6000000}};
+    u32 sent[6] = {0}, out[6], words[9] = {0};
+    assert(framelist_env_delta(sent, &e, words, out) == 6);
+    assert(!memcmp(out, e.env, sizeof(out)));
+    for (unsigned i = 0; i < 64; ++i) {
+        unsigned mask = (37*i + 17) & 63;
+        u32 expected[6], n = 0;
+        for (unsigned j = 0; j < 6; ++j) {
+            if (mask & (1u << j)) {
+                e.env[j] ^= 1;
+                expected[n++] = e.env[j];
+            }
+        }
+        e.kind = FRAMELIST_DRAW;
+        e.code = i & 1 ? 0x34 : 0x24;
+        words[4] = words[5] = 0;
+        words[i & 1 ? 5 : 4] = 0x09fe0000;
+        assert(framelist_env_delta(sent, &e, words, out) == n);
+        assert(!memcmp(out, expected, n*sizeof(u32)));
+        assert(sent[0] == 0xe1000dfe);
+        e.kind = FRAMELIST_FILL;
+        e.code = 2;
+        assert(framelist_env_delta(sent, &e, words, out) == 1 && out[0] == e.env[0]);
+    }
 }
 
 static double milliseconds(void) {
@@ -136,11 +178,15 @@ int main(int argc, char **argv) {
     gpu_select_install();
     assert(!gpu_select_set_mode(GPU_SELECT_VULKAN, 100000, why, sizeof why));
     assert(!gpu_select_set_scale(scale, why, sizeof why));
+    if (CASE("changes")) {
+        check_changes();
+        return 0;
+    }
     if (CASE("bench-on") || CASE("bench-off")) {
         bench(scale, CASE("bench-on"));
         return 0;
     }
-    assert(pc_between_enable(CASE("end") ? 1 : CASE("start") ? 0 : 0.5));
+    assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env")) ? 1 : CASE("start") ? 0 : 0.5));
     pc_hook_key_reset(1, player);
     PcInterpPass pass = {.full_clear=true, .vblanks=2};
     flip(pass);
@@ -169,7 +215,15 @@ int main(int argc, char **argv) {
         assert(!gpu_select_between_ready());
         return 0;
     }
+    GpuVkStats before, after;
+    gpu_vk_stats(&before);
     flip(pass);
+    gpu_vk_stats(&after);
+    if (CASE("batch")) {
+        unsigned calls = after.between_draw_calls - before.between_draw_calls;
+        fprintf(stderr, "private replay: 130 quads, %u draw calls at %ux\n", calls, scale);
+        assert(calls == (scale == 1 ? 1u : 2u));
+    }
     assert(vkback_picture_pixels(result, 0) && !memcmp(result, live, bytes));
     if (CASE("skip") || CASE("camera") || CASE("placed") || CASE("follow") ||
         CASE("overflow") || CASE("resume") || CASE("aim") || CASE("extra") ||

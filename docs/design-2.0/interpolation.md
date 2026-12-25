@@ -461,7 +461,7 @@ markers only in its disposable build. The presenter should set
 | 41 | ovl/st08/walkers_and_painter.c:328 | Second shot in Stg_step_actor_introduction. |
 | 42 | main/camera.c | Idle pitch reset in Camera_reset_aim_view. |
 | 43 | ovl/st05/roamers_and_spawns.c:288 | First downtown tracking update after a gap. |
-| 44–45 | main/camera.c and 819 | Player or target position tracking resumes after another path. Bit 36 already covers initial follow. |
+| 44–45 | main/camera.c | Player or target position tracking resumes after another path. Bit 36 already covers initial follow. |
 | 46 | main/camera.c | First direct aim position after blending. Heading entry (37) can precede it by eight passes. |
 | 47 | main/scene_script.c:355–357,669–671 and tests/pc_interp_census.c | Script target overflow or look-at origin crossing a signed boundary with a half turn. |
 

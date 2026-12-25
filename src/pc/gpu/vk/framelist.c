@@ -272,12 +272,27 @@ static void send_upload(const FrameListEntry *e, const u32 *words, FrameListGp0 
     }
 }
 
+u32 framelist_env_delta(u32 sent[6], const FrameListEntry *e, const u32 *words, u32 out[6]) {
+    u32 k = 0;
+
+    for (u32 j = 0; j < 6; j++) {
+        /* A zero slot cannot equal a command, even for a zero argument. */
+        u32 want = ((0xE1u + j) << 24) | (e->env[j] & ENV_ARG_MASK);
+        if (sent[j] != want) {
+            sent[j] = want;
+            out[k++] = want;
+        }
+    }
+    sent[0] = mode_after(sent[0], e, words);
+    return k;
+}
+
 int framelist_replay(u32 which, FrameListGp0 gp0, FrameListFilter draw, void *user) {
     u32 slot = slot_of(which);
     const FrameListInfo *info = &frames[slot].info;
     u32 sent[6] = {0, 0, 0, 0, 0, 0};
-    u32 i, j;
-    int have = 0, n = 0;
+    u32 i;
+    int n = 0;
 
     if (info->state == FRAMELIST_NONE || !info->replayable) {
         return -1;
@@ -285,20 +300,12 @@ int framelist_replay(u32 which, FrameListGp0 gp0, FrameListFilter draw, void *us
     for (i = 0; i < info->entries; i++) {
         const FrameListEntry *e = &entries[slot][i];
         const u32 *words = pool[slot] + e->at;
-        u32 out[6], k = 0;
+        u32 out[6], k;
 
         if (e->kind == FRAMELIST_READ || (draw != NULL && !draw(user, e, words))) {
             continue;
         }
-        for (j = 0; j < 6; j++) {
-            u32 want = ((0xE1u + j) << 24) | (e->env[j] & ENV_ARG_MASK);
-
-            if (!have || sent[j] != want) {
-                sent[j] = want;
-                out[k++] = want;
-            }
-        }
-        have = 1;
+        k = framelist_env_delta(sent, e, words, out);
         if (k != 0) {
             gp0(user, out, k, NULL);
         }
@@ -306,7 +313,6 @@ int framelist_replay(u32 which, FrameListGp0 gp0, FrameListFilter draw, void *us
             send_upload(e, words, gp0, user);
         } else {
             gp0(user, words, e->count, e);
-            sent[0] = mode_after(sent[0], e, words);
         }
         n++;
     }

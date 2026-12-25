@@ -1845,6 +1845,7 @@ int gpu_select_between_pixels(u32 *out, int live) {
  * whose own page will replace part of E1. */
 static int draw_between(void) {
     const FrameListInfo *list = framelist_info(1);
+    u32 sent[6] = {0};
     int ok = 1, drew = 0;
     if (!between_fn || list->state != FRAMELIST_WHOLE || !list->replayable ||
         split_start[0] || split_start[1] || !vkback_between_begin()) return 0;
@@ -1854,7 +1855,9 @@ static int draw_between(void) {
         const u32 *words = framelist_words(1, e);
         u32 copy[12];
         GpuVkCorner at[4];
-        if (e->unseen || vkback_gp0(e->env, 6) != 6) {
+        u32 env[6];
+        u32 count = framelist_env_delta(sent, e, words, env);
+        if (e->unseen || (count && vkback_gp0(env, count) != count)) {
             ok = 0;
             break;
         }

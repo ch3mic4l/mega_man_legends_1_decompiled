@@ -369,6 +369,7 @@ static void draw_batch(u32 n) {
         push.clip_x0 = a.x0;
         push.clip_x1 = a.x1 - 1;
         vkCmdPushConstants(g.cmd, g.layout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(push), &push);
+        if (between.active) g.stats.between_draw_calls++;
         vkCmdDraw(g.cmd, g.vtx_count - g.batch_start, 1, g.batch_start, 0);
     }
 }

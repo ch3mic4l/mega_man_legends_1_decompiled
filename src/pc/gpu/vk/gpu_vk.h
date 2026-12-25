@@ -123,6 +123,7 @@ typedef struct {
     u32 drawn;          /* polygons, rectangles and line pixels sent to the pipeline */
     u32 dropped_size;   /* beyond the hardware's size limit, as gpu_soft counts them */
     u32 skipped;        /* reserved for unsupported drawing commands */
+    u32 between_draw_calls; /* vkCmdDraw on private targets only */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
     u32 exact;          /* of `polygons`: drawn with exact corners in the pass at scale (gpu_vk_exact) */

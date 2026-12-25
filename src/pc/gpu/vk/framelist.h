@@ -129,6 +129,10 @@ const FrameListInfo *framelist_info(u32 which);
 const FrameListEntry *framelist_entry(u32 which, u32 i);
 const u32 *framelist_words(u32 which, const FrameListEntry *e);
 
+/* Zero sent at replay start. Return the words to send before this entry
+ * and advance sent to the state after the entry, including polygon tpage. */
+u32 framelist_env_delta(u32 sent[6], const FrameListEntry *e, const u32 *words, u32 out[6]);
+
 void framelist_state(const FrameListEntry *e, const u32 *words, FrameListState *out);
 
 /* Draws a list again: every entry but the reads, in order, as GP0 calls that carry their own state. Before an entry the
