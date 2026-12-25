@@ -105,8 +105,8 @@ class Runs:
 
 
 def passes(run):
-    """(pass, checksum of the game's memory, of its picture, of the button pictures in it, of the memory without the pad's record,
-    of the memory without the names of keys in messages) of every pass."""
+    """(pass, checksum of the game's memory, of its picture, of the button pictures in it, of the memory without the pad's record and
+    the names of keys in messages, of the memory without those names) of every pass."""
     got = [tuple(line.split()[1:]) for line in ok(run).text.splitlines() if line.startswith("twin ")]
     assert got, "no pass was printed"
     assert [int(g[0]) for g in got] == list(range(1, int(run.marks["end"]["pass"]) + 1)), (got[0], len(got), run.marks["end"]["pass"])
@@ -195,14 +195,73 @@ def test_a_click_and_the_arrow_keys_are_the_scheme_s_own_keys(verdicts, menu, sc
 
 @pytest.mark.parametrize("wrong", ["later", "twice", "never", "answer"])
 def test_a_choice_that_goes_another_way_is_refused(runs, wrong):
-    """The nearest wrong clicks at the choice, whose answer has a key's name in it: one pass late, a second one, none at all, and one on another answer."""
+    """The nearest wrong clicks at the choice, whose answer has a key's name in it: one pass late, a second one, none at all, and one in the right pass on
+    the other answer. All scripts last as long as the right one (.N is N + 1 passes, a key 17, KEY:N N + 3)."""
     good = script("choice", "2.0", False)
-    head, click, tail = good.rpartition("Mouse ")
-    text = {"later": head + ".1 " + click + tail.replace(".30", ".29", 1), "twice": good.replace("Mouse .30", "Mouse Mouse .14"),
-            "never": head + ".16 " + tail, "answer": good.replace("Mouse ", "*key:Right:1 .1 *key:Right:0 Mouse ").replace(" .30 =kC", " .29 =kC")}[wrong]
-    a, b = (passes(runs(f"wrong-{wrong}-{n}", t, "2.0")) for n, t in (("judged", text), ("own", script("choice", "2.0", True))))
-    assert len(a) == len(b)
-    assert pressed_alike(a, b, len(a) - 48 - 60) is not None       # the pass of the click: 48 to its mark, 60 to the end
+    old, new = {"later": ("Mouse .30", ".0 Mouse .29"), "twice": ("Mouse .30", "Mouse Mouse .13"), "never": ("Mouse .30", ".16 .30"),
+                "answer": (".30 =kD", "Right:4 .23 =kD")}[wrong]
+    assert good.count(old) == 1
+    judged, own = runs(f"wrong-{wrong}", good.replace(old, new), "2.0"), runs(f"wrong-{wrong}-own", script("choice", "2.0", True), "2.0")
+    a, b, click = passes(judged), passes(own), int(ok(own).marks["kD"]["pass"])
+    assert len(a) == len(b) and judged.marks["kD"]["pass"] == own.marks["kD"]["pass"]
+    assert pressed_alike(a[click:], b[click:], click) is not None                   # from the click on, not only by the press before it
+
+
+PLACE = ("pass", "main", "stage", "scene", "step", "text", "moves", "x", "z", "owner")
+
+
+def random_words(seed, own, until=None):
+    """Sixteen random presses at the choice, each held 1 to 9 passes and with 0 to 40 after it, a mark after each and one before the first Cross.
+    After press number `until`, the one that left the text, nothing is pressed: in play a click fires and Space jumps, which is no menu's business."""
+    rng, keys, words, clicked = random.Random(seed), OWN["2.0"] if own else JUDGED, ["=k"], False
+    for n in range(16):
+        k, held, wait = rng.choice("UDLRCC"), rng.randint(1, 9), rng.randint(0, 40)
+        if k == "C" and not clicked:
+            words.append("=click")
+            clicked = True
+        words += [f"{keys[k]}:{held}", f".{wait}", f"=m{n}"]
+        if n == until:
+            break
+    return (TALK + "@8~{C}:800 .60 ").format(**OWN["2.0"]) + " ".join(words + ([] if clicked else ["=click"])) + " .200", held
+
+
+def random_twin(run, seed, spoil=lambda text: text):
+    """(the first difference or None, the press that left the text or None, the judged run): the same random presses at a choice, a click and the arrow keys
+    against the scheme's own keys. One definition: the game's memory, but for the names of keys in it, is the same on every pass, and so is what every mark
+    says; only while the press that leaves the text is held on does the pad's record differ (the click is let go, the key is not), and nothing else.
+    The picture is the same whenever the button pictures are, and were in the two passes before: two pictures are in the video memory, the shown one was
+    drawn with the last names."""
+    first = run(f"r{seed}-first", random_words(seed, True)[0])
+    left = next((n for n in range(16) if ok(first).marks[f"m{n}"]["owner"] == "0"), None)
+    (text, held), (own_text, _) = random_words(seed, False, left), random_words(seed, True, left)
+    judged, own = run(f"r{seed}", spoil(text)), run(f"r{seed}-own", own_text)
+    a, b, click = passes(judged), passes(own), int(judged.marks["click"]["pass"])
+    before = int(own.marks["k" if not left else f"m{left - 1}"]["pass"]) if left is not None else len(b)
+    if len(a) != len(b):
+        return ("passes", len(a), len(b)), left, judged
+    for n, (x, y) in enumerate(zip(a, b)):
+        leaving = before < int(x[0]) <= before + held + 3
+        column = 4 if leaving else 1 if int(x[0]) < click else 5
+        if x[column] != y[column]:
+            return ("memory", x, y), left, judged
+        if x[2] != y[2] and (int(x[0]) < click or all(a[i][3] == b[i][3] for i in range(max(n - 2, 0), n + 1))):
+            return ("picture", x, y), left, judged
+    return next(((m, k, judged.marks[m][k], own.marks[m][k]) for m in own.marks for k in PLACE if judged.marks[m][k] != own.marks[m][k]), None), left, judged
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_random_presses_at_a_choice_are_the_scheme_s_own_keys(runs, seed):
+    assert random_twin(lambda name, text: runs(name, text, "2.0"), seed)[0] is None
+
+
+def test_a_random_click_too_late_is_refused(runs):
+    """The first click of seed 1 comes one pass late; everything after it is in time again."""
+    def late(text):
+        head, tail = text.split("=click ")
+        return head + "=click .0 " + re.sub(r" \.(\d+)", lambda m: f" .{int(m[1]) - 1}", tail, count=1)
+
+    assert not re.match(r"\S+ \.0 ", random_words(1, False)[0].split("=click ")[1])
+    assert random_twin(lambda name, text: runs("late-" + name, text, "2.0"), 1, late)[0] is not None
 
 
 # What the comparison above must refuse. The base is one real judgement of PRESS START; then one of its runs is played again and goes wrong.
