@@ -702,6 +702,40 @@ def test_sn_the_forged_job_end_to_end_through_the_record(tree, monkeypatch):
 
 
 @pytest.mark.parametrize("check,spelling", [(k, s) for k, ss in SN_SPELLINGS.items() for s in ss])
+def test_sn_every_alias_forged_refused_end_to_end_through_record_and_reportlint(tree, monkeypatch, check, spelling):
+    """Repair 1 end-to-end: every alias of make check, pc-check, hygiene and mergetests-range running `true` is refused
+    through `checksummary.py record` and never lifted by a branchclash `Gate ruling:` line in reportlint."""
+    import reportlint  # noqa: PLC0415
+    tip = git(tree, "rev-parse", "HEAD")
+    steps = [(n, c.replace(SN_REV, tip)) for n, c in sn_renamed(check, spelling, "true")]
+    job, log, _head = sn_job(steps, rev=tip)
+    monkeypatch.setattr(cs, "mjs_job", lambda jid, job=job: job)
+    monkeypatch.setattr(cs, "mjs_out", lambda *a, log=log: log)
+    assert cs.main(["record", "--task", SN_TASK, "--check", check, "--mjs-job", SN_JID, "--tree", str(tree)]) == 1
+    p = cs.record_path(tree, SN_TASK, check)
+    o = cs.parse_output(p, p.read_text(), tree, None)
+    assert cs.passed(o) is False and o["gate_red"] == []
+    assert "do not run gate.py's command of that name" in o["failed_closed"]
+    ruling = (f'Gate ruling: MJS {SN_JID} step branchclash: orchestrator 2026-12-23 19:20, '
+              f'"a tip gate red only by claimslint, branchclash or surplus mergeloss reasons counts, no repeats"\n')
+    runs = reportlint.Runs(tree, SN_TASK, "", ruling, (tip, tip), [])
+    assert not any(cs.passed(x) for x in runs.outs if x["kind"] == check)
+
+
+def test_sn_duplicate_alias_refused_end_to_end_through_record(tree, monkeypatch):
+    """Repair 1 end-to-end: a gate naming one check twice under two spellings is refused through `checksummary.py record`."""
+    tip = git(tree, "rev-parse", "HEAD")
+    steps = [(n, c.replace(SN_REV, tip)) for n, c in SN_STEPS] + [("check", SN_OWN["make check"])]
+    job, log, _head = sn_job(steps, rev=tip)
+    monkeypatch.setattr(cs, "mjs_job", lambda jid, job=job: job)
+    monkeypatch.setattr(cs, "mjs_out", lambda *a, log=log: log)
+    assert cs.main(["record", "--task", SN_TASK, "--check", "make check", "--mjs-job", SN_JID, "--tree", str(tree)]) == 1
+    p = cs.record_path(tree, SN_TASK, "make check")
+    o = cs.parse_output(p, p.read_text(), tree, None)
+    assert cs.passed(o) is False and o["gate_red"] == [] and "names a check twice" in o["failed_closed"]
+
+
+@pytest.mark.parametrize("check,spelling", [(k, s) for k, ss in SN_SPELLINGS.items() for s in ss])
 def test_sn_every_other_spelling_is_held_to_gate_pys_command(check, spelling):
     """Brief item 3: each spelling of each of the four, running `true`, is refused; running gate.py's command of that check
     it is no forgery of the command (it reaches the script comparison: gate.py's script of these names counts)."""
