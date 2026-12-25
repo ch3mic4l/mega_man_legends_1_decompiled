@@ -68,7 +68,9 @@ def test_the_drawing_nobody_sees_is_one_flag_and_one_rule():
     """The flag is set by the switch alone, and both GPUs ask the same function: no second list of what is left out."""
     select, soft, vk = (text("src/pc/gpu/" + f) for f in ("gpu_select.c", "gpu_soft.c", "vk/gpu_vk.c"))
     assert "gpu_soft_set_unseen(s.unseen && s.mode != GPU_SELECT_SHADOW);" in body(select, "static void unseen_place(void) {")
-    assert select.count("gpu_soft_set_unseen(") == 3 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
+    assert select.count("gpu_soft_set_unseen(") == 4 and "gpu_soft_set_unseen(0);" in body(select, "static void journal_replay(void) {")
+    private = body(select, "static int draw_between(void) {")
+    assert private.index("if (e->unseen ||") < private.index("gpu_soft_set_unseen(0);") < private.index("vkback_gp0(words,") < private.index("unseen_place();")
     replay = body(select, "static void redraw_vulkan(void *user,")
     assert replay.index("if (entry) gpu_soft_set_unseen(entry->unseen);") < replay.index("vk_feed(") < replay.index("if (entry) unseen_place();")
     assert soft.count("unseen && area_x2 < 320") == 1 and "return gpu_soft_unseen_at(g.area_x2);" in body(soft, "static int draws_unseen(void) {")
@@ -125,7 +127,7 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     # behind its back, and not twice)
     assert block.index("fbcensus_begin_dir(") < block.index("fbcensus_active()")
     assert block.count("gpu_select_install();") == 1
-    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL\)\) \{\s+"
+    assert re.search(r"if \(frontend == NULL && \(fbcensus_active\(\) \|\| flicker_log != NULL \|\| between_draw \|\| between_trace\)\) \{\s+"
                      r"gpu_select_reset\(\);\s+gpu_select_install\(\);", block)
     assert "gpu_soft_reset" not in main and "gpu_soft_install" not in main and main.count("gpu_select_reset();") == 1
     assert "fbcensus_begin_dir(fbdir, fbcensus_leg, &fbctx, err, sizeof(err)) != 0" in block
@@ -391,12 +393,12 @@ def test_the_reader_finds_the_functions_a_second_rule_finds():
     m7-sinkmerge20afix3, `stray_trace` the last added; 11 more with the kept frame lists, m7-precisejoin20a; 3 more with
     `gpu_select_draw_exact`, `gpu_select_scale` and `gpu_select_set_scale` of the "Steady models" branch, m7-steady20afix1: plus
     three from flicker (drawing_coord, gpu_select_on_mode and set_active_mode), and two presentation history functions,
-    gpu_select_set_picture and gpu_select_shrink, unseen_place, gpu_select_set_unseen and gpu_select_picture_old, 96 total). A function the
+    gpu_select_set_picture and gpu_select_shrink, unseen_place, gpu_select_set_unseen and gpu_select_picture_old, plus five private drawing functions, keep_lists and gpu_select_motion_lists, 103 total). A function the
     two do not agree on, in either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 96
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 103
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():

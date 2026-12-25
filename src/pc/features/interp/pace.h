@@ -29,7 +29,8 @@
  * remaining interior steps. Display to OK drops the previous full
  * endpoint and begins motion from it immediately, avoiding a stall.
  * Reset cancels pending steps and preserves the pass floor. Pause, focus
- * loss and missed walks reset with picture_lost=false. HOLD preserves the
+ * loss and missed walks with a confirmed flip preserve the picture. A missed
+ * walk without a confirmed flip resets with picture_lost=true. HOLD preserves the
  * last available picture, including a blend, with 0/1 and the latest ID.
  * A renderer switch loses the target. DISPLAY seeds a new one.
  *

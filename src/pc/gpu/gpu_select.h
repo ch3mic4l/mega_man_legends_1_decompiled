@@ -194,8 +194,8 @@ void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user);
  * The one who draws with what the watcher found. In GPU_SELECT_VULKAN only, right after the watcher was told a polygon of the
  * game's input and right before the Vulkan GPU gets it, `fn` is asked with the polygon's words and the watcher's four record
  * words. It answers 1 with `out` filled for every corner of the polygon (vk/vk_backend.h, GpuVkCorner: all corners or none), and
- * the Vulkan GPU is then given them for this one polygon (vkback_exact); or 0, and the polygon is drawn as ever. Never asked
- * without a watcher, in another mode, for a command that is not a polygon, or for a kept frame list drawn again. The software
+ * the Vulkan GPU is then given them for this one polygon (vkback_exact); or 0, and the polygon is drawn as ever. Direct draws use replay=0.
+ * Kept exact polygons ask again with replay=1 and the saved record words. The software
  * GPU, whose state and answers are the game's, never hears of it. NULL (the default): nobody is asked. */
 typedef int (*GpuSelectExactFn)(void *user, const u32 *words, u32 count, const u32 record[4], GpuVkCorner out[4], int replay);
 void gpu_select_draw_exact(GpuSelectExactFn fn, void *user);
@@ -210,6 +210,16 @@ void gpu_select_draw_exact(GpuSelectExactFn fn, void *user);
  * VRAM as it was when the list began, and the result is compared with the VRAM the direct run left
  * (gpu_select_framelist_check). Above 1x keep both list boundaries at drawing size even for manual checks. */
 void gpu_select_framelist(int on, u32 check_every);
+/* Keep commands without diagnostic image snapshots. Manual scaled checks
+ * return -1 in this mode and at either end of a split scaled upload. */
+void gpu_select_motion_lists(void);
+/* Arm the next flip only. The callback gets a private copy of a polygon
+ * and may change its position words and, for a steady polygon, its corners.
+ * A NULL callback disarms replay. Pixels are for the test reader only. */
+typedef void (*GpuBetweenFn)(u32 *words, const u32 record[4], GpuVkCorner *exact);
+void gpu_select_between(GpuBetweenFn blend);
+int gpu_select_between_ready(void);
+int gpu_select_between_pixels(u32 *out, int live);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
 typedef void (*GpuHistoryReset)(void);

@@ -234,7 +234,7 @@ that draws.)
 | `src/pc/features/renderer_opt.c:89` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:52` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:53` | `vkback_stop` | through the switch |
-| `src/pc/features/steady_models.c:300` | `vkback_exact_counts` | state the software GPU keeps in every mode |
+| `src/pc/features/steady_models.c:301` | `vkback_exact_counts` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:386, 437` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:276` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
@@ -769,7 +769,7 @@ VRAM as it was when frame N ended*, all 1024 x 512 pixels, and the picture shown
 | the change from the original renderer, or between Vulkan and shadow mode | the lists begin again in the middle of the frame: the current one is `FRAMELIST_PARTIAL` (the equality holds from where it began, but it is not a whole game frame), the previous one is none; the first flip makes whole lists again |
 | a lost device (any failure of the Vulkan GPU) | both lists are gone; the original renderer goes on |
 | `gpu_select_reset` (the GPU reset at start), a cleared VRAM | as a change of renderer: the lists begin again |
-| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is. The drawing a skipped scene leaves out (`gpu_soft_set_unseen`) is left out only on the original renderer, which keeps no list |
+| a skipped scene, fast loading | no rule of their own: they change which words reach the GPU and when, not what a frame is. The drawing a skipped scene leaves out (`gpu_soft_set_unseen`) is also left out on Vulkan. Each entry remembers its visibility |
 
 **The ceiling.** Each of the two lists has room for 16,384 entries and 2,097,152 words (command words and upload
 data), fixed arrays of about 9.4 MiB each on a 64-bit host (static storage, separate from the scaled snapshots below). Measured on the three replay groups of
@@ -796,7 +796,8 @@ record counter rises once for that polygon. Above 1x the check also starts from 
 compares every RGBA byte before downsampling and restores the live image, even when checking the previous
 list mid-frame. Smooth edges uses twice the selected scale on each axis. A scale change restarts the lists.
 Each draw uses its original scene-skip visibility even if skipping begins or ends before the flip.
-A missing snapshot makes the check inconclusive. Keeping scaled lists costs four full images (two starting
+A missing snapshot or a split upload at either scaled boundary makes the check inconclusive.
+Before N4, even unchecked keeping read back a full scaled image each flip (about 11 ms at 4x). Keeping scaled lists costs four full images (two starting
 images, live and replay), 128 MiB total at drawing scale 4x, allocated when entering that scale.
 
 On llvmpipe with Steady models on at 4x and Smooth edges off, the pc_steady test picture took 19.7 ms
@@ -807,6 +808,11 @@ intermediate draw separately and keep the full check out of the presentation loo
 
 **How the 60 FPS task asks for "this frame's list with other vertex positions"**: [interpolation.md](interpolation.md),
 "The kept list, as N4 reads it".
+
+N5 must budget for the presenter's fence. N4 records the private draws in
+the live command buffer without waiting at the flip. In a window the next
+`gpu_vk_picture` calls `submit_wait`, so the game thread still waits for
+any unfinished private draws along with the live picture before presenting.
 
 ## Tasks
 

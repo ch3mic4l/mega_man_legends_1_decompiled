@@ -11,6 +11,11 @@
 
 /* 1 when this build holds the Vulkan renderer */
 int vkback_built(void);
+void vkback_between_discard(void);
+int vkback_between_seed(void);
+int vkback_between_begin(void);
+int vkback_between_end(void);
+int vkback_between_pixels(u32 *out);
 
 /* Starts the renderer at `scale` (gpu_vk_init, the device from MML_VK_DEVICE or the best kind). 0, or -1 with the reason in
  * `err`; after a failure nothing is left open. */
@@ -30,9 +35,11 @@ typedef struct {
     float x, y, depth;
 } GpuVkCorner;
 
+/* Transfer the whole drawing attachment, in unconverted RGBA bytes. */
+int vkback_picture_pixels(u32 *pixels, int write);
+
 /* gpu_vk_exact: the exact corners of the polygon the next vkback_gp0 call begins with (`corners` 3 or 4, in the polygon's vertex
  * order). They hold for that one command: any other command, and the polygon itself, forget them. */
-int vkback_picture_pixels(u32 *pixels, int write);
 void vkback_exact(u32 corners, const GpuVkCorner *at);
 /* GpuVkStats' three counts since the renderer's start: polygons drawn with exact corners, polygons kept whole-pixel for a wrapped
  * corner, places refused. All 0 while it does not run. */

@@ -38,6 +38,14 @@ typedef enum {
     PC_INTERP_NEW_OBJECT, PC_INTERP_REUSED_SLOT, PC_INTERP_TELEPORT
 } PcInterpReason;
 
+/* Consecutive same-map, single-view samples. Clear on a gap. */
+typedef struct {
+    PcInterpPoint position, step;
+    bool sampled, stepped;
+} PcFollowHistory;
+
+bool pc_interp_follow_cut(PcFollowHistory *history, PcInterpPoint position, bool follows);
+
 /* Previous may be NULL. A menu means a menu pass, not a HUD over play. */
 PcInterpReason pc_interp_eligible(const PcInterpPass *previous, const PcInterpPass *current);
 

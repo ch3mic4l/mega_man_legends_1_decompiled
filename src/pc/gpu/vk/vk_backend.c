@@ -9,6 +9,20 @@
 
 static const char *injected;
 
+#ifdef MML_VK
+void vkback_between_discard(void) { gpu_vk_between_discard(); }
+int vkback_between_seed(void) { return !injected && gpu_vk_between_seed(); }
+int vkback_between_begin(void) { return !injected && gpu_vk_between_begin(); }
+int vkback_between_end(void) { return !injected && gpu_vk_between_end(); }
+int vkback_between_pixels(u32 *out) { return !injected && gpu_vk_between_pixels(out); }
+#else
+void vkback_between_discard(void) {}
+int vkback_between_seed(void) { return 0; }
+int vkback_between_begin(void) { return 0; }
+int vkback_between_end(void) { return 0; }
+int vkback_between_pixels(u32 *out) { (void)out; return 0; }
+#endif
+
 int vkback_picture_pixels(u32 *pixels, int write) {
 #ifdef MML_VK
     return injected == NULL && gpu_vk_picture_pixels(pixels, write);

@@ -73,6 +73,18 @@ void gpu_vk_gp1(u32 word);
 /* A GpuPrimSink (gpu_classic.h): the same sink signature as gpu_soft_sink. */
 void gpu_vk_sink(const u32 *words, u32 count, void *user);
 
+/* Seed at the preceding flip. Between begin and end issue only draw,
+ * environment, fill and decoded writes. No GPUREAD, copy or masked upload.
+ * Only the separate test readback submits and waits. */
+void gpu_vk_between_discard(void);
+int gpu_vk_between_seed(void);
+int gpu_vk_between_begin(void);
+int gpu_vk_between_end(void);
+int gpu_vk_between_pixels(u32 *out);
+
+/* Transfer the whole drawing attachment, in unconverted RGBA bytes. */
+int gpu_vk_picture_pixels(u32 *pixels, int write);
+
 /* The exact corners of the next polygon (docs/design-2.0/steady-models.md; renderer-plan.md, row P3): `corners` (3 or 4) places
  * in the polygon's vertex order, in the space of its position words (the drawing offset is added here). They hold for the next
  * command only, and only if it is a polygon (GP0 20h..3Fh) with that many corners; any other command forgets them. Then, at a
@@ -83,8 +95,6 @@ void gpu_vk_sink(const u32 *words, u32 count, void *user);
  * place that is not a number or lies beyond +-2048. An exact polygon is never drawn by the sprite path (its pixels keep the
  * native grid). A place may lie up to a few pixels from the whole-pixel corner: the box that is brought up to date for blending
  * holds both. */
-/* Transfer the whole drawing attachment, in unconverted RGBA bytes. */
-int gpu_vk_picture_pixels(u32 *pixels, int write);
 void gpu_vk_exact(u32 corners, const GpuVkCorner *at);
 
 /* Reads the w x h rectangle at (x, y) of VRAM at PS1 resolution into out[w * h] as 16-bit words (bit 15 the mask bit):
@@ -113,6 +123,7 @@ typedef struct {
     u32 drawn;          /* polygons, rectangles and line pixels sent to the pipeline */
     u32 dropped_size;   /* beyond the hardware's size limit, as gpu_soft counts them */
     u32 skipped;        /* reserved for unsupported drawing commands */
+    u32 between_draw_calls; /* vkCmdDraw on private targets only */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
     u32 exact;          /* of `polygons`: drawn with exact corners in the pass at scale (gpu_vk_exact) */

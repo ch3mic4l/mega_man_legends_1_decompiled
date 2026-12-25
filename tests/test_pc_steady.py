@@ -105,12 +105,12 @@ def sdk_include():
     return Path(vk_sdk.sdk_dir(vk_sdk.lock_entries(ROOT / "tools/tools.lock"), env=os.environ, root=ROOT)) / "include"
 
 
-def build(out, sources=()):
+def build(out, sources=(), fixture="tests/pc_steady.c"):
     vk = ["-DMML_VK", "-isystem", str(sdk_include()), "-Ibuild/pc/vk"] if WITH_VULKAN else []
     return subprocess.run(["gcc", "-std=gnu17", "-O1", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", *vk, "-funsigned-char",
                            "-fno-strict-aliasing", "-fwrapv", "-no-pie", "-ffunction-sections", "-fdata-sections", "-Wl,--gc-sections",
                            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/vk", "-Isrc/pc/gte", "-Isrc/pc/features",
-                           "-Isrc/pc/features/precise", "-Isrc/pc/features/options", "tests/pc_steady.c", *map(str, sources), str(LIB), "-lm",
+                           "-Isrc/pc/features/precise", "-Isrc/pc/features/options", fixture, *map(str, sources), str(LIB), "-lm",
                            "-o", str(out)], cwd=ROOT, capture_output=True, text=True)
 
 
@@ -192,6 +192,18 @@ def test_kept_picture(program, mode, scale, shrink):
 
 @vulkan
 @pytest.mark.parametrize("fault,old,new,says", [
+    ("frozen", "            between_fn(copy, e->record, e->exact ? at : NULL);", "", "after[20 * scale]"),
+    ("missed transfer", "    replay_writes();\n    if (between.next", "    between.next = between.count;\n    if (between.next", "!after[0]"),
+    ("private pixels", "int ok_read = gpu_vk_picture_pixels(out, 0);",
+     "int ok_read = gpu_vk_picture_pixels(out, 0); out[0] ^= 1;", "!after[0]"),
+    ("wait", "    between.active = 0;", "    submit_wait(); between.active = 0;", "start_stats.submits"),
+    ("split end", "which ? split_start[0] : upload_pending()", "which ? split_start[0] : 0", "c.unsure =="),
+    ("split start", "motion_only || split_start[which]", "motion_only", "c.unsure =="),
+    ("stale shrink", "list_scale != vkback_scale() || list_shrink != vkback_shrink())) {",
+     "list_scale != vkback_scale())) {", "state == FRAMELIST_PARTIAL"),
+    ("stale scale", "list_scale != vkback_scale() || list_shrink != vkback_shrink())) {",
+     "list_shrink != vkback_shrink())) {", "state == FRAMELIST_PARTIAL"),
+    ("steady switch", "    gpu_select_reset_history();\n    g.active = on;", "    g.active = on;", "state == FRAMELIST_PARTIAL"),
     ("wrong corner", "memcpy(e->record, record, sizeof(record));",
      "memcpy(e->record, record, sizeof(record)); if (e->record[0] == 1) e->record[0] = record[1];", "differing 1"),
     ("lost record", "memcpy(e->record, record, sizeof(record));",
@@ -203,9 +215,10 @@ def test_kept_picture(program, mode, scale, shrink):
      "if (scale > 1) { live_picture[0] ^= 1; ok = vkback_picture_pixels(live_picture, 1) && ok; }", "first differing pass 1"),
 ])
 def test_kept_fault(tmp_path, fault, old, new, says):
-    source = SELECT.read_text()
+    path = GPU if fault in ("private pixels", "wait", "missed transfer") else STEADY if fault == "steady switch" else SELECT
+    source = path.read_text()
     assert source.count(old) == 1
-    mutant = tmp_path / SELECT.name
+    mutant = tmp_path / path.name
     mutant.write_text(source.replace(old, new))
     out = tmp_path / "kept"
     p = build(out, [mutant])

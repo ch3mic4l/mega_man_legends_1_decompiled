@@ -910,6 +910,7 @@ void Stg_update_score_scene(void *record) {
             D_800C1B93 = 2; Actor_pad_masks_load((CornerRec *)Player_work, 0);
             D_800B55FB = 1; Camera_init_scene_motion(0, 0, 0);
             motion->f14 = (u32)-0x01000000; motion->f18 = 0x04900000;
+            PC_HOOK(interp_event, 33);
             motion->f40 = 0x08000000; motion->f44 = 0x00700000;
             motion->f10 = 0; motion->f48 = 0x02000000;
             controller->f04 = 1;
