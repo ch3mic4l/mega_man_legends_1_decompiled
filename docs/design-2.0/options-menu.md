@@ -375,7 +375,7 @@ be filled by a function.
 it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only
 (in the START menu, in the save and load lists and at the ending; never during play, the user 2026-12-24): the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
 greyed with its reason where saving is refused (SAVE-Q7).
-`Drops last longer` (the user, 2026-12-24) is the one row of this page that is on for a player who has not chosen (`--play`, the
+`Drops last longer` (the user, 2026-12-24) is, like the six rows above it, on for a player who has not chosen (`--play`, the
 launcher, no arguments) and off in a developer run, so that a developer run stays the unchanged game: the row's `player` cell in
 `option_table.c` says so, and `--list-options` prints a player's default. Switched while a drop lies, it counts for each step that drop
 has not yet reached (its second wait, its blink): [pc-port.md](../pc-port.md), "Drops last longer".

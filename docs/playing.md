@@ -227,9 +227,9 @@ The Graphics page also has Display (window or full screen), Scaling and Filter, 
 In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
 such section and works unchanged: your own keys and buttons come along, and the options start with the defaults below.
 
-**Seven options are on from the first start:** control scheme 2.0 (mouse and right stick aim), Run and shoot, Fast loading, Save
-anywhere, Play timer, Skip cutscenes and Mash through text. To play as in 1.0, choose `1.0 (original)` under Options, Controls and
-set the six rows of the Game page to Off. What you choose is written to the config file and stays, whatever a later version starts with.
+**Eight options are on from the first start:** control scheme 2.0 (mouse and right stick aim), Run and shoot, Fast loading, Save
+anywhere, Play timer, Skip cutscenes, Mash through text and Drops last longer. To play as in 1.0, choose `1.0 (original)` under Options, Controls and
+set the seven rows of the Game page to Off. What you choose is written to the config file and stays, whatever a later version starts with.
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |

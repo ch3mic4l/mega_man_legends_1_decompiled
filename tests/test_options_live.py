@@ -59,8 +59,8 @@ def played(folder, n, path):
     return play(program, folder / f"home{n}", rest if options else text, *options[new:], shots=folder / f"shots{n}", new=new)
 
 
-GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3, "game.play_timer": 4, "game.skip_cutscenes": 5, "game.mash_text": 6}
-SIX = " Down ".join(["{0}"] * 6)     # one press left or right on each row of the Game page
+GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3, "game.play_timer": 4, "game.skip_cutscenes": 5, "game.mash_text": 6, "game.long_drops": 11}
+SIX = " Down ".join(["{0}"] * 7)     # one press left or right on each row of the Game page (seven since "Drops last longer"; the name is older)
 WALKS = ".30 +Up+X .20 ={0}0 +Up+X+A .20 ={0}1 - .20"     # walk, then fire while walking
 NEW_GAME = "title~Return .30 Return ?game "
 PROMPT = "scene~Z .60 Return .30 =prompt Z:120 .10 =after "
@@ -139,29 +139,29 @@ def test_on_from_start(game, tmp_path):
 
 
 def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
-    """No settings: scheme 2.0 and the six Game options. All seven put back to 1.0's in the Options screen are written and there at the next start; so are the new
+    """No settings: scheme 2.0 and the seven Game options. All eight put back to 1.0's in the Options screen are written and there at the next start; so are the new
     ones chosen again. A choice from START is written the same way."""
     old, new = dict(dict.fromkeys(GAME, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(GAME, "on"), **{"controls.scheme": "2.0"})
     run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 =page 2 .20 A .20 2 .20 2 .20 {SIX.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
                   new=True))
-    assert run.marks["fresh"]["options"].startswith("01111111") and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
+    assert run.marks["fresh"]["options"].startswith("01111111") and run.marks["fresh"]["options"][11] == "1" and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
     assert saved(tmp_path) == old
     run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {SIX.format('Right')} .20 S ?title .30", new=True))
-    assert run.marks["kept"]["options"].startswith("00000000") and "fast loading" not in run.text + run.errors
+    assert run.marks["kept"]["options"].startswith("00000000") and run.marks["kept"]["options"][11] == "0" and "fast loading" not in run.text + run.errors
     assert saved(tmp_path) == new
     run = ok(play(game, tmp_path, f"title~Return .30 =again Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space text~W @8~F:400 .30 D .10 Space "
                   f"play~D,Space menu~Return .20 W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
-    assert run.marks["again"]["options"].startswith("01111111") and run.marks["old"]["options"][7] == "0"
+    assert run.marks["again"]["options"].startswith("01111111") and run.marks["again"]["options"][11] == "1" and run.marks["old"]["options"][7] == "0"
     assert saved(tmp_path) == {**new, "controls.scheme": "1.0"}
 
 
 def test_every_way_to_start_has_its_defaults(game, tmp_path):
-    """The seven options as the running game reads them (the scheme, then the Game page), for each way in: a player's start has the new ones where nobody
+    """The eight options as the running game reads them (the scheme, then the Game page), for each way in: a player's start has the new ones where nobody
     chose, a run without --play has 1.0's, whatever the settings file says; 1.0 chosen stays, over restarts and out of a copied 1.0 file."""
     disc = ["--chd", str(DISC), "--no-audio"]
     no_flags = f"[game]\ndisc={DISC}\n[launcher]\nskip=1\n"
     old = original.CONFIG
-    new, none = "1111111", "0000000"
+    new, none = "11111111", "00000000"
     ways = {        # name: (what it reads, arguments, config-2.0.ini, 1.0's config.ini)
         "play": (new, ["--play", *disc], None, None),
         "play_no_launcher": (new, ["--play", "--no-launcher", *disc], None, None),
@@ -174,7 +174,7 @@ def test_every_way_to_start_has_its_defaults(game, tmp_path):
         "empty_settings": (new, ["--play", *disc], "", None),
         "copied_settings": (new, ["--play", *disc], None, "[audio]\nvolume=60\n[keyboard]\ncross=F\n"),
         "scheme_by_flag": ("0" + new[1:], ["--play", *disc, "--option", "controls.scheme=1.0"], None, None),
-        "loading_by_flag": ("1101111", ["--play", *disc, "--option", "game.fast_loading=off"], None, None),
+        "loading_by_flag": ("11011111", ["--play", *disc, "--option", "game.fast_loading=off"], None, None),
         "scheme_chosen": ("0" + new[1:], ["--play", *disc], "[options]\ncontrols.scheme=1.0\n", None),
         "scheme_copied": ("0" + new[1:], ["--play", *disc], None, "[options]\ncontrols.scheme=1.0\n"),
         "all_chosen": (none, ["--play", *disc], old, None),
@@ -184,7 +184,8 @@ def test_every_way_to_start_has_its_defaults(game, tmp_path):
         "developer_no_launcher": (none, ["--no-launcher", *disc], None, None),
         "developer_frames": (none, ["--frames", "100", *disc], None, None),
         "developer_beside_settings": (none, disc, "[options]\ncontrols.scheme=2.0\ngame.mash_text=on\n", None),
-        "developer_option": ("1000000", [*disc, "--option", "controls.scheme=2.0"], None, None)}
+        "drops_by_flag": (new[:7] + "0", ["--play", *disc, "--option", "game.long_drops=off"], None, None),
+        "developer_option": ("10000000", [*disc, "--option", "controls.scheme=2.0"], None, None)}
 
     def read(name):
         want, args, settings, legacy = ways[name]
@@ -198,7 +199,7 @@ def test_every_way_to_start_has_its_defaults(game, tmp_path):
         for _ in range(2):      # the second start finds what the first one left
             p = subprocess.run([str(game), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
             m = re.search(r"^mark m .*options=(\d+)", p.stdout, re.M)
-            got.append(m[1][7] + m[1][1:7] if m and p.returncode == 0 else (p.stdout + p.stderr)[-400:])
+            got.append(m[1][7] + m[1][1:7] + m[1][11] if m and p.returncode == 0 else (p.stdout + p.stderr)[-400:])
         return got
 
     with ThreadPoolExecutor(min(4, len(os.sched_getaffinity(0)))) as pool:

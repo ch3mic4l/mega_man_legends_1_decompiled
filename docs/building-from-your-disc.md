@@ -196,7 +196,7 @@ scratch directories for `HOME`, `XDG_CONFIG_HOME` and `XDG_DATA_HOME`. Run from 
 clone and set `R` to its absolute checkout path. The first command skips the interactive disc picker.
 The button files of the later rows were recorded with 1.0's options, and a player's start has 2.0's: before them add
 `[options]` with `controls.scheme=1.0`, and `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`,
-`game.play_timer`, `game.skip_cutscenes` and `game.mash_text` each `=off`, to the new `config-2.0.ini`.
+`game.play_timer`, `game.skip_cutscenes`, `game.mash_text` and `game.long_drops` each `=off`, to the new `config-2.0.ini`.
 
 | Step | Command (from the scratch working directory) | Result |
 | --- | --- | --- |

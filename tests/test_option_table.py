@@ -121,7 +121,7 @@ def test_every_feature_reads_as_off_in_a_developer_run(run, build):
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
 def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
-    assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 7
+    assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 8
     assert original.ROWS == {key: ROWS[key][2] for key in PLAYER_ON}        # what the tools with --play name
     assert original.options() == [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]
     assert original.options(True) == [arg for arg in original.options()[:4] + original.options()[6:]]
