@@ -72,26 +72,55 @@ def worker(base, files, prior, journal):
     return rc
 
 
+ROOTS = ("build", "expected", "asm", "assets")
+# Build bookkeeping only. Keep real outputs like cpu_time.o and SDL_time.h.
+METADATA = {
+    "build/pc_check_cache.json",  # incremental syntax-check results
+    "CMakeCache.txt", "cmake.check_cache",  # CMake configure state
+    ".ninja_deps", ".ninja_log",  # dependency cache and command timings
+    "configure.log", "CMakeConfigureLog.yaml", "CMakeOutput.log", "CMakeError.log",  # diagnostics
+    ".splat-stamp",  # split freshness marker
+    "pytest-times.tsv",  # historical scheduling estimates
+}
+
+
+def required(paths):
+    return sorted(p for p in paths if p not in METADATA and Path(p).name not in METADATA)
+
+
 def products():
-    """Fingerprint generated paths before pytest can create or remove any products."""
     names = []
     def fail(error):
         raise error
-    for root in ("build", "expected", "asm", "assets"):
-        if os.path.lexists(root):
-            for folder, _, files in os.walk(root, onerror=fail):
-                for name in files:
-                    path = Path(folder, name)
-                    if not path.is_file():
-                        raise ValueError(f"missing product {path}")
-                    names.append(str(path))
-    return hashlib.sha256(json.dumps(sorted(names)).encode()).hexdigest()
+    for root in ROOTS:
+        try:
+            os.stat(root)
+        except FileNotFoundError:
+            if root == "assets" and not os.path.lexists(root):
+                continue
+            raise
+        for folder, _, files in os.walk(root, onerror=fail):
+            for name in files:
+                path = Path(folder, name)
+                if not path.is_file():
+                    raise ValueError(f"missing product {path}")
+                names.append(str(path))
+    return required(names)
+
+
+def manifest(names):
+    if (not isinstance(names, list) or not names or
+            any(not isinstance(p, str) or not p.startswith(tuple(r + "/" for r in ROOTS))
+                or ".." in Path(p).parts or str(Path(p)) != p for p in names)
+            or names != sorted(set(names))):
+        raise ValueError("invalid merge products")
+    return names
 
 
 def verify_products(expected):
-    actual = products()
-    if actual != expected:
-        raise ValueError(f"merge build products differ: {actual} expected {expected}")
+    missing = [p for p in manifest(expected) if not Path(p).is_file()]
+    if missing:
+        raise ValueError(f"missing {len(missing)} merge products: " + ", ".join(missing[:20]))
 
 
 def checkpoint(path, digest):
@@ -102,13 +131,15 @@ def checkpoint(path, digest):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--products"]:
-        print(products())
-        sys.exit(0)
-    base, expected, files, digest = sys.argv[1:]
-    verify_products(expected)
     folder = Path(os.environ["GAME_WORK"])
-    prior = checkpoint(folder / f"merge-{digest}.json", digest) if digest else []
+    if sys.argv[1:] == ["--products"]:
+        payload = json.dumps(manifest(products())).encode()
+        (folder / "merge-products.json").write_bytes(payload)
+        print(hashlib.sha256(payload).hexdigest())
+        sys.exit(0)
+    base, files, digest = sys.argv[1:]
+    data = checkpoint(folder / f"merge-{digest}.json", digest)
+    verify_products(data["products"])
     journal = folder / "merge.jsonl"
     fcntl.fcntl(1, fcntl.F_SETFL, fcntl.fcntl(1, fcntl.F_GETFL) | os.O_APPEND)
-    sys.exit(worker(base, json.loads(files), prior, journal))
+    sys.exit(worker(base, json.loads(files), data["prior"], journal))

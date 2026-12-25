@@ -95,7 +95,8 @@ def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
         assert len(keys) == 1
 
 
-def test_key_inputs(monkeypatch):
+def test_key_inputs(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
     keys = []
     def submit(cmd, key, **kw):
         keys.append(key)
@@ -180,13 +181,15 @@ def test_random_completion_orders_against_uninterrupted_result():
                                   "expected/us/a.o", "asm/us/a.s", "assets/us/a"])
 def test_missing_merge_product(tmp_path, monkeypatch, name):
     monkeypatch.chdir(tmp_path)
+    for root in parts.ROOTS:
+        Path(root).mkdir()
     product = Path(name)
-    product.parent.mkdir(parents=True)
+    product.parent.mkdir(parents=True, exist_ok=True)
     product.touch()
     before = parts.products()
     parts.verify_products(before)
     product.unlink()
-    with pytest.raises(ValueError, match="merge build products differ"):
+    with pytest.raises(ValueError, match="missing 1 merge products: " + name):
         parts.verify_products(before)
 
 
@@ -219,7 +222,7 @@ def test_real_redux_argv_and_file(tmp_path, monkeypatch):
                          str(runner), io.StringIO(), True, prior=prior, folder=tmp_path) == JOB
     path, = tmp_path.glob("merge-*.json")
     digest = path.stem[6:]
-    assert parts.checkpoint(path, digest) == prior
+    assert parts.checkpoint(path, digest)["prior"] == prior
     path.write_text("[]")
     with pytest.raises(ValueError, match="digest"):
         parts.checkpoint(path, digest)
@@ -238,3 +241,77 @@ def test_only_failed_key_replaced(monkeypatch):
     monkeypatch.setenv("MML_ORCH_PART_RERUN", failed + "," + new)
     assert host.replacement(failed) not in (failed, new)
     assert host.replacement(passed) == passed and host.replacement(running) == running
+
+
+def test_extra_files_and_missing_list(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for root in ("asm", "expected", "build"):
+        Path(root).mkdir()
+    Path("build/us").mkdir()
+    Path("build/us/MML.cue").touch()
+    expected = ["build/us/MML.cue"]
+    for path in ("build/pc_check_cache.json", "expected/.splat-stamp", "build/.ninja_log",
+                 "build/pytest-times.tsv", "build/configure.log"):
+        Path(path).touch()
+    assert parts.products() == expected
+    Path("build/unrelated.o").touch()
+    parts.verify_products(expected)
+    missing = [f"build/{i:02}.o" for i in range(23)]
+    with pytest.raises(ValueError) as exc:
+        parts.verify_products(missing + expected)
+    assert str(exc.value) == "missing 23 merge products: " + ", ".join(missing[:20])
+    Path("build/us/MML.cue").unlink()
+    with pytest.raises(ValueError, match="missing 1 merge products: build/us/MML.cue"):
+        parts.verify_products(expected)
+
+
+@pytest.mark.parametrize("bad", [None, [], ["build/a", "build/a"], ["asm/b", "asm/a"],
+                                 ["../build/a"], ["build/../a"], [1], "asm/x"])
+def test_invalid_inventory(bad):
+    with pytest.raises(ValueError, match="invalid merge products"):
+        parts.verify_products(bad)
+
+
+@pytest.mark.parametrize("failed", range(7))
+def test_shared_build_order_and_failure(failed):
+    steps = ["configure .venv/bin/python configure.py --version us --force-splat",
+             "ninja ninja -j8", "ninja expected ninja -j8 expected",
+             "make check make check", "make pc-check make pc-check", "make pc make pc"]
+    result = subprocess.run(["bash", "-ec", """
+        force=1 MJS_CPUS=8 n=0 fail=$1
+        step() { echo "$*"; n=$((n+1)); [[ $n != "$fail" ]]; }
+        source tools/orch/merge_build.sh
+    """, "build", str(failed)], cwd=ROOT, text=True, capture_output=True)
+    assert result.stdout.splitlines() == steps[:failed or None]
+    assert result.returncode == int(bool(failed))
+
+
+def test_manifest_transport_and_key(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("GAME_WORK", str(tmp_path))
+    for root in ("asm", "expected", "build"):
+        Path(root).mkdir()
+    cue = Path("build/MML.cue")
+    cue.touch()
+    cmd = [sys.executable, str(ROOT / "tools/orch/merge_parts.py"), "--products"]
+    digest = subprocess.check_output(cmd, text=True).strip()
+    file = tmp_path / "merge-products.json"
+    assert parts.checkpoint(file, digest) == [str(cue)]
+    file.write_text("[]")
+    with pytest.raises(ValueError, match="digest"):
+        parts.checkpoint(file, digest)
+    file.unlink()
+    with pytest.raises(FileNotFoundError):
+        parts.checkpoint(file, digest)
+    Path("asm").rmdir()
+    assert subprocess.run(cmd, capture_output=True).returncode != 0
+    keys = []
+    def refuse(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 1, "")
+    monkeypatch.setattr(host, "submit", refuse)
+    for path, force in [(str(cue), "0"), (str(cue), "1"), ("build/other", "0")]:
+        with pytest.raises(ValueError, match="part submission"):
+            host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1),
+                          "runner", io.StringIO(), False, products=[path], force=force)
+    assert len(set(keys)) == 3

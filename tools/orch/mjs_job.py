@@ -139,6 +139,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     # Do not write a build-only receipt. Reattachment revalidates
                     # every keyed part, including its independent collection.
                     from merge_dispatch import dispatch, PartFailure
+                    from merge_parts import checkpoint
                     from mergetests import load_times
                     with tempfile.TemporaryDirectory() as folder:
                         tsv = Path(folder) / 'times'
@@ -146,9 +147,13 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                         products, plan = markers[0][1].split(' ', 1)
                         if not re.fullmatch('[0-9a-f]{64}', products):
                             raise ValueError('invalid merge build products')
+                        work = Path('/mjs/jobs') / job / 'work'
+                        if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
+                            work = Path(os.environ['FAKE_ORCH_MJS']) / job
+                        paths = checkpoint(work / 'merge-products.json', products)
                         try:
                             jobs = dispatch(json.loads(plan), (rev, worker_args[1], rev, name, rerun),
-                                            runner, log, load_times(tsv) or {}, products=products)
+                                            runner, log, load_times(tsv) or {}, products=paths, force=worker_args[0])
                         except PartFailure as error:
                             job = error.job
                             raise

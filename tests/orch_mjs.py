@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def install(repo):
-    for name in ("mjs_job.py", "mjs_checks.sh", "merge_candidate.sh", "merge_parts.py", "merge_dispatch.py"):
+    for name in ("mjs_job.py", "mjs_checks.sh", "merge_build.sh", "merge_candidate.sh", "merge_parts.py", "merge_dispatch.py"):
         shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
     (repo / "tools/mjs").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "tools/mjs/submit.py", repo / "tools/mjs/submit.py")
@@ -67,6 +67,12 @@ def worker(job, directory):
         for name in ("make", "ninja"):
             tool = Path(shutil.which(name) or "/")
             assert directory.parent in tool.parents, f"{name} is not a fixture stub: {tool}"
+        # Stand in for the outputs of the fixture make and ninja stubs.
+        for root in ("asm", "expected", "build/us"):
+            (dest / root).mkdir(parents=True, exist_ok=True)
+        (dest / "build/us/MML.cue").touch()
+        if "--merge-checkpoint" in job["options"]:
+            shutil.copy(job["options"][job["options"].index("--merge-checkpoint") + 1], dest)
         return run(job["command"])
 
 

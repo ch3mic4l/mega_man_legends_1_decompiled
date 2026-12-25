@@ -97,14 +97,14 @@ def stage_checkpoint(folder, prior):
 
 
 def run_part(index, files, identity, runner, log, replay, products="", submitted=None,
-             prior=None, folder=None):
+             prior=None, folder=None, force="0"):
     rev, base, target, task, attempt = identity
     interpreter = sys.executable if "MML_ORCH_MJS_RUN" in os.environ else str(Path.cwd()/".venv/bin/python")
     folder = folder or Path.cwd() / ".team/orch/mjs-inputs"
     prior = prior or []
     for retry in range(int(bool(prior)), 2):
-        digest, inputs = stage_checkpoint(folder, prior)
-        payload = [files, digest, products]
+        digest, inputs = stage_checkpoint(folder, dict(prior=prior, products=products))
+        payload = [files, digest, force]
         key = replacement(part_key(identity, index, payload, retry, replay))
         script = 'set -eo pipefail\n'
         if replay:
@@ -112,24 +112,14 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
                        'git checkout --detach "$1"\nshift\ndriver="$TMPDIR/driver/tools/orch"\n')
         else:
             script += 'driver=tools/orch\nshift\n'
-        script += ('.venv/bin/python configure.py --version us\nninja -j8\nninja -j8 expected\n'
-                   'ninja -j8 disc\nninja -j8 gprobe\nmake pc\n')
+        script += ('force=$1; shift\nstep() { shift; "$@"; }\nsource "$driver/merge_build.sh"\n')
         if replay:
-            # Compare the part before pytest with the full build at exactly this checkout.
-            script += ('before=$(.venv/bin/python "$driver/merge_parts.py" --products)\n'
-                       'mv build/us/MML.cue "$TMPDIR/probe.cue"\n'
-                       'broken=$(.venv/bin/python "$driver/merge_parts.py" --products)\n'
-                       'mv "$TMPDIR/probe.cue" build/us/MML.cue\n'
-                       'echo "missing cue $broken expected $before"\ntest "$broken" != "$before"\n'
-                       'make check\nmake pc-check\n'
-                       'after=$(.venv/bin/python "$driver/merge_parts.py" --products)\n'
-                       'echo "part products $before full $after"\ntest "$before" = "$after"\n'
-                       'set -- "$1" "$after" "$3" "$4"\n')
+            script += '.venv/bin/python "$driver/merge_probe.py" "$3"\n'
         script += 'exec .venv/bin/python "$driver/merge_parts.py" "$@"'
         cmd = [interpreter, runner, rev, "--game-data", "-d", "-c", "8", "-m", "16G", "-t", "90m" if replay else "7h",
                *inputs, *([] if replay else ["--priority", PRIORITY]), "-n", f"mml-{task}-part{index}",
-               "--key", key, "--", "bash", "-ec", script, "mergetests", target, base,
-               products, json.dumps(files), digest]
+               "--key", key, "--", "bash", "-ec", script, "mergetests", target, force, base,
+               json.dumps(files), digest]
         reply = submit(cmd, key, cwd=Path.cwd())
         ids = re.findall("^(" + JOB + ")$", reply.stdout, re.M)
         if reply.returncode or len(ids) != 1:
@@ -168,14 +158,15 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
     raise ValueError("missing after retry: " + " ".join(missing or files))
 
 
-def dispatch(files, identity, runner, log, times, replay=False, products=""):
+def dispatch(files, identity, runner, log, times, replay=False, products="", force="0"):
     start = time.monotonic()
     if not files or len(files) != len(set(files)) or any(not parts.mt.TEST.fullmatch(f) for f in files):
         raise ValueError("malformed merge selection")
+    parts.manifest(products)
     groups = parts.split(files, times)
     with ThreadPoolExecutor(max_workers=4) as pool:
         submitted = [[] for group in groups]
-        futures = [pool.submit(run_part, i, group, identity, runner, log, replay, products, submitted[i])
+        futures = [pool.submit(run_part, i, group, identity, runner, log, replay, products, submitted[i], force=force)
                    for i, group in enumerate(groups)]
     if replay and "--submit" in sys.argv:
         print("submitted", [f.result() for f in futures])
@@ -212,6 +203,8 @@ def dispatch(files, identity, runner, log, times, replay=False, products=""):
 
 if __name__ == "__main__":
     # Submit one recorded part plus a killed redux checkpoint through the real transport.
+    reference = parts.required(Path(sys.argv[sys.argv.index("--paths")+1]).read_text().splitlines())
+    parts.manifest(reference)
     if sys.argv[1] == "--resume-audit":
         rev, target, base, part, redux, folder = sys.argv[2:8]
         def journal(job):
@@ -226,8 +219,8 @@ if __name__ == "__main__":
         assert extra not in files and len(ids) > 1
         prior = [["selected", ids], *(results[n] for n in ids[:-1])]
         print("resume", len(ids)-1, "finished, one missing, alongside", len(files), "files")
-        run_part(2, files + [extra], (rev, base, target, "m7-mergeall20afix1-r1", 1),
-                 "tools/mjs/run.py", sys.stdout, True, prior=prior, folder=Path(folder))
+        run_part(2, files + [extra], (rev, base, target, "m7-mergeall20afix2-r1", 1),
+                 "tools/mjs/run.py", sys.stdout, True, products=reference, prior=prior, folder=Path(folder))
         sys.exit(0)
     # Rehearse the original selection with only the driver supplied by the newer revision.
     rev, target, base, old_job, times_path = sys.argv[1:6]
@@ -235,4 +228,4 @@ if __name__ == "__main__":
     if len(files) != 220:
         raise ValueError(f"expected 220 files, got {len(files)}")
     dispatch(files, (rev, base, target, "m7-mergeall20a-r1", 1), "tools/mjs/run.py", sys.stdout,
-             parts.mt.load_times(times_path), True)
+             parts.mt.load_times(times_path), True, products=reference)
