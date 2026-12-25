@@ -270,7 +270,19 @@ def test_overlay_link_uses_main_symbols_not_just_symbols(monkeypatch):
 def test_makefile_caps_ninja_jobs():
     make = (ROOT / "Makefile").read_text()
     assert "JOBS     ?= 8" in make and "ninja -j$(JOBS)" in make
-    assert 1 <= configure.SPLAT_JOBS <= 8
+    assert 1 <= splat_jobs() <= 8                               # the default, not what the job this runs in was given
+
+
+def test_splat_jobs_are_the_variables_where_it_is_set():
+    assert splat_jobs("12") == 12 and splat_jobs("1") == 1
+
+
+def splat_jobs(told=None):
+    """What a new configure.py takes, with MML_SPLAT_JOBS as told (None: not set)."""
+    env = {k: v for k, v in os.environ.items() if k != "MML_SPLAT_JOBS"} | ({} if told is None else {"MML_SPLAT_JOBS": told})
+    p = subprocess.run([sys.executable, "-c", "import configure; print(configure.SPLAT_JOBS)"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    assert p.returncode == 0, p.stderr
+    return int(p.stdout)
 
 
 def test_generated_build_ninja_builds_the_overlays_when_present():

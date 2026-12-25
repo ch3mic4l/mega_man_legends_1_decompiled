@@ -7,12 +7,15 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
+import queue
 import re
 import shutil
+import signal
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import zlib
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,14 +46,16 @@ def link():
         '-Isrc/pc/game', '-Isrc/pc/sdl', '-Isrc/pc/gpu', '-Ibuild/pc/sdl3/install/include'])
 
 
-def run(command, trace, on=True, timeout=2700, **told):
-    """One run; `told` goes to the probe as PROMPT_*, but for OPTION, a --option of the game's. Returns its output."""
-    cmd = skip.playable(command)
+def prepared(command, trace, on, told):
+    """The command and the environment of a run, and its own copy of the card (None: it has none)."""
+    cmd, copy = skip.playable(command), None
     if '--card1' in cmd and '--card1-scratch' not in cmd:   # a route that saves on into its card: a copy for each run
         at = cmd.index('--card1') + 1
-        card = Path(cmd[at])
-        cmd[at] = str(card.with_name(f'{card.stem}-prompt{int(on)}.mcd'))
-        shutil.copyfile(ROOT / card, ROOT / cmd[at])
+        card = ROOT / cmd[at]
+        fd, copy = tempfile.mkstemp(prefix=f'{card.stem}-prompt', suffix='.mcd', dir=card.parent)
+        os.close(fd)
+        shutil.copyfile(card, copy)
+        cmd[at] = str(Path(copy).relative_to(ROOT))
     if 'SCENE' in told:
         at = cmd.index('--frames') + 1
         cmd[at] = str(int(cmd[at]) + 45000)                 # PROMPT_END ends it
@@ -61,10 +66,88 @@ def run(command, trace, on=True, timeout=2700, **told):
         cmd.append('--skip-cutscene')
     kept = {k: v for k, v in os.environ.items() if not k.startswith('PROMPT_')}     # one left over in the shell would end a run early
     env = {**kept, **DUMMY, 'PROMPT_TRACE': str(trace), **{'PROMPT_' + k: str(v) for k, v in told.items()}}
-    p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, text=True, errors='replace')
+    return cmd, env, copy
+
+
+def run(command, trace, on=True, timeout=2700, **told):
+    """One run; `told` goes to the probe as PROMPT_*, but for OPTION, a --option of the game's. Returns its output."""
+    cmd, env, copy = prepared(command, trace, on, told)
+    try:
+        p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout, text=True, errors='replace')
+    finally:
+        if copy:
+            os.unlink(copy)
     if p.returncode != 0:
         raise RuntimeError(f'exit {p.returncode}: {p.stdout[-1500:]}')
     return p.stdout
+
+
+class Served:
+    """Many runs of one scene from one game start: the game plays its route once and stands at the scene's first pass; each run is a fork of it there,
+    told what only the scene looks at (LATER); one told SCALE, FULL or OPTION (graphics.scaling) opens a window of its own there. `folder` gets the trace of the way to the scene, which begins the trace of every run."""
+    LATER = {'HOLD', 'END', 'AFTER', 'FAULT', 'SEEN', 'SHOTS', 'SHOT_AT', 'SIZE', 'DEVICE', 'PAD', 'SCALE', 'FULL', 'OPTION'}
+
+    def __init__(self, command, folder, timeout=2700, **told):
+        assert 'SCENE' in told and 'OPTION' not in told and not told.keys() & self.LATER, told
+        self.way, self.timeout = folder / 'way', timeout
+        cmd, env, self.copy = prepared(command, self.way, True, {**told, 'SERVE': 1})
+        env['SDL_HIDAPI_LIBUSB'] = '0'                      # its two threads would be lost in a fork; no run here has a USB pad
+        self.lock, self.runs, self.said, self.over = threading.Lock(), {}, [], False
+        self.game = subprocess.Popen(cmd, cwd=ROOT, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                     errors='replace', start_new_session=True)
+        self.reader = threading.Thread(target=self.read, daemon=True)
+        self.reader.start()
+
+    def read(self):
+        for line in self.game.stdout:
+            done = re.fullmatch(r'DONE (\d+) (\d+)\n', line)
+            if done:
+                self.runs[int(done[1])].put(int(done[2]))
+            else:
+                self.said = [*self.said[-40:], line]
+        with self.lock:                                     # the game is gone, and with it the end of every run that was not told
+            self.over = True
+            for waiting in self.runs.values():
+                waiting.put(None)
+
+    def play(self, folder, **told):
+        """A run: (its output, its rows), as `run` with the same words gives them; its trace and output are left in `folder`."""
+        assert told.keys() <= self.LATER and told.get('OPTION', 'graphics.scaling=').startswith('graphics.scaling='), told
+        words = [f'{k}={v}' for k, v in {**told, 'TRACE': folder / 'trace'}.items()]
+        assert not any(c in word for word in words for c in '\t\n'), words
+        ended = queue.Queue()
+        with self.lock:
+            if self.over:
+                raise RuntimeError('the game is over: ' + ''.join(self.said)[-1500:])
+            number = len(self.runs)
+            self.runs[number] = ended
+            try:
+                self.game.stdin.write('\t'.join([str(number), str(folder / 'said'), *words]) + '\n')
+                self.game.stdin.flush()
+            except OSError as why:
+                raise RuntimeError(f'the game is over: {why}: ' + ''.join(self.said)[-1500:]) from why
+        try:
+            status = ended.get(timeout=self.timeout)
+        except queue.Empty:
+            raise RuntimeError(f'no end after {self.timeout} s') from None
+        if status is None:
+            raise RuntimeError('the game ended before the run: ' + ''.join(self.said)[-1500:])
+        text = (folder / 'said').read_text(errors='replace') if (folder / 'said').exists() else ''
+        if status != 0:
+            raise RuntimeError(f'exit {status}: {text[-1500:]}')
+        return text, rows(self.way) + rows(folder / 'trace')
+
+    def close(self):
+        """Ends the game and whatever run is still going."""
+        self.game.stdin.close()
+        try:
+            self.game.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            os.killpg(self.game.pid, signal.SIGKILL)
+            self.game.wait()
+        self.reader.join()
+        if self.copy:
+            os.unlink(self.copy)
 
 
 def rows(trace):

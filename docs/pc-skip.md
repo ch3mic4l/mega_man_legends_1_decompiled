@@ -72,4 +72,5 @@ and over the Options screen, it draws nothing.
 - **Tests:** `tests/test_pc_skip_prompt.py` (the layer with a planted fault for each rule, then the opening scene with a scripted pad: its life, the
   devices and no difference without Start; 06/1A for a text box; the opening scene and the bright 07/24 for window sizes, scaling modes and the
   text's contrast, at least 4.5 to 1; random buttons in three scenes, first viewings and seen ones, against what the buttons promise and the
-  letters the GPU drew; random bindings of OK on real SDL devices, the shown input held). `tools/pc/skip_prompt_shots.py` takes pictures of real scenes and compares whole routes, option off against on.
+  letters the GPU drew; random bindings of OK on real SDL devices, the shown input held). The runs of one scene are forks of one game start that
+  stands at the scene's first pass (class `Served`), compared in the tests with runs that have a start of their own. `tools/pc/skip_prompt_shots.py` takes pictures of real scenes and compares whole routes, option off against on.

@@ -11,6 +11,7 @@ import sys
 
 import pytest
 
+from shared_build import once
 from test_options_menu import HIDDEN, KEYS, NO_RENDERER
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, build_game, sdl_libs
 
@@ -25,13 +26,18 @@ TITLE = ["cd:9+400 START", "cd:9+480 DOWN,4", "cd:9+540 DOWN,4", "cd:9+600 CROSS
 FIVE = [f"cd:9+{700 + 40 * i} {button},4" for i, button in enumerate("RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT DOWN RIGHT".split())]
 LEAVE = ["cd:9+1100 START"]
 WORKERS = min(8, len(os.sched_getaffinity(0)))
+# a module's runs are made again in each pytest worker that has a test of them: the tests of the same runs go to one worker, which plays them once
+TITLE_RUNS, START_RUNS, TWIN_RUNS = (pytest.mark.xdist_group(f"options_screen_{runs}") for runs in ("title", "start", "twin"))
 GAME_PAGE = ["cd:9+640 L2,4"]
 TO_FAST_LOADING = ["cd:9+660 DOWN,4", "cd:9+680 RIGHT,4"]
 
 
 @pytest.fixture(scope="module")
 def game(tmp_path_factory):
-    out = tmp_path_factory.mktemp("optionsscreen")
+    return once(tmp_path_factory, "options-screen", build_probe) / "game"
+
+
+def build_probe(out):
     p = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT, capture_output=True,
                        text=True, timeout=60)
     assert p.returncode == 0, p.stderr
@@ -47,7 +53,6 @@ def game(tmp_path_factory):
     link[link.index("-o") + 1] = str(out / "game")
     link.insert(link.index(front), str(out / "probe.o"))
     build([*link, "-Wl,--wrap=pc_hook_pads_update"])
-    return out / "game"
 
 
 class Run:
@@ -108,6 +113,7 @@ def title(game, tmp_path_factory):
         return {name: run.result() for name, run in runs.items()}, base
 
 
+@TITLE_RUNS
 def test_the_games_settings_work_as_ever(title):
     runs, _ = title
     assert runs["five-off"].end["game"] != runs["leave-off"].end["game"]        # the presses do change them
@@ -119,6 +125,7 @@ def under_general(run):
     return [(int(u["items"]), int(u["grey"])) for u in run.under if u["page"] == "0"]
 
 
+@TITLE_RUNS
 def test_the_pages_place_covers_no_letter_of_the_games_page(title):
     runs, _ = title
     seen = under_general(runs["five-on"])
@@ -131,10 +138,12 @@ def check_styles(*runs):
     assert seen and all(s["ours"] == s["game"] and s["game"].count(",") == 3 for s in seen), seen
 
 
+@TITLE_RUNS
 def test_the_new_pages_windows_look_like_the_games(title):
     check_styles(title[0]["fast"], title[0]["triangle-on"])
 
 
+@TITLE_RUNS
 def test_turning_the_pages_leaves_them_alone(title):
     runs, _ = title
     assert {s["page"] for s in runs["turned"].screens} == {"0", "1", "2", "3"}
@@ -169,6 +178,7 @@ def test_the_eleventh_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in
     assert not bar_fits(2)
 
 
+@TITLE_RUNS
 def test_a_changed_row_is_kept_in_the_config(title):
     runs, base = title
     assert options(base / "leave-off") == options(base / "five-on") == []
@@ -259,6 +269,7 @@ def start(game, tmp_path_factory):
         return runs, cards, {name: run.result() for name, run in turns.items()}, base
 
 
+@START_RUNS
 def test_the_five_settings_from_start(start):
     runs, cards, _, _ = start
     assert len({cards[c] for c in ("wait-off", "five-off")}) == 2 and runs["five-off"].end["player"] != runs["wait-off"].end["player"]
@@ -268,15 +279,18 @@ def test_the_five_settings_from_start(start):
         assert runs[f"{case}-on"].pictures == runs[f"{case}-off"].pictures != [], case
 
 
+@START_RUNS
 def test_the_pages_place_covers_no_letter_in_the_start_menu(start):
     seen = under_general(start[0]["wait-on"])
     assert seen and all(items == 4 and grey < 100 for items, grey in seen), seen
 
 
+@START_RUNS
 def test_the_new_pages_windows_look_like_the_games_in_the_start_menu(start):
     check_styles(*(run for name, run in start[0].items() if name in ("fast", "round", "visit-before", "visit-after")))
 
 
+@START_RUNS
 def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
     runs, cards, _, base = start
     for name, off in (("visit-before", "five-off"), ("visit-after", "five-off"), ("round", "wait-off"), ("fast", "wait-off")):
@@ -402,6 +416,7 @@ def test_a_cut_row_and_runs_of_two_lengths_are_refused(tmp_path):
         differences(rows, rows[:5])
 
 
+@TWIN_RUNS
 def test_random_buttons_with_the_screen_closed_change_nothing_on_any_pass(twin):
     with ThreadPoolExecutor(WORKERS) as pool:
         runs = {(seed, side): pool.submit(twin_run, twin, f"seed{seed}-{side}", seed, TWIN_PASSES, *([] if side == "on" else ["--no-options-pages"]))
@@ -416,6 +431,7 @@ def test_random_buttons_with_the_screen_closed_change_nothing_on_any_pass(twin):
               f"{len({at['mask'] for _, at in on})} masks, {visited(on)}")
 
 
+@TWIN_RUNS
 @pytest.mark.parametrize("sum_of", ["ram", "pads", "picture"])
 def test_the_comparison_sees_one_byte_changed_for_one_pass(twin, sum_of):
     """The first control: a byte of the memory, or of the picture, is another one while that one sum is made."""
@@ -426,6 +442,7 @@ def test_the_comparison_sees_one_byte_changed_for_one_pass(twin, sum_of):
         assert differences(*[run.result() for run in runs]) == [(at, [sum_of])]
 
 
+@TWIN_RUNS
 def test_the_comparison_sees_the_screen_opened(twin):
     """The second control: the same random buttons, but the title's Options screen is opened first."""
     with ThreadPoolExecutor(2) as pool:
@@ -440,7 +457,6 @@ def test_the_comparison_sees_the_screen_opened(twin):
 
 TWIN = r'''
 #include "gpu_soft.h"
-#include "png.h"
 #include "video.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
@@ -450,7 +466,22 @@ TWIN = r'''
 /* A run with the window, unpaced: sums of every picture the game made, of every picture in the window and of the memory, until 300 pictures
  * after the START menu was closed. */
 extern u8 ps1ram[], Game_work[];
-static u32 count, menu, after, overlays, title_lines, pictures, shown, ram;
+static u32 count, menu, after, overlays, title_lines;
+static uint64_t pictures, shown, ram;
+
+/* Eight bytes at a time, for this goes over every picture. Each step can be undone, so two inputs that differ in one word never give one sum. */
+static uint64_t sum(uint64_t h, const void *data, size_t n) {
+    const u8 *p = data;
+    uint64_t word;
+
+    for (; n != 0; n -= SDL_min(n, 8), p += 8) {
+        word = 0;
+        memcpy(&word, p, SDL_min(n, 8));
+        h = (h ^ word) * 0x9E3779B97F4A7C15u;
+        h ^= h >> 29;
+    }
+    return h;
+}
 
 /* quit-menu's line under the title's menu: the one thing laid over the picture with the pages never opened, and without the pages too. */
 static int quit_line(const PcOverlay *o) {
@@ -485,7 +516,7 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
     SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
     if ((s = SDL_RenderReadPixels(r, NULL)) == NULL) exit(3);
     SDL_SetRenderLogicalPresentation(r, w, h, m);
-    for (int y = 0; y < s->h; y++) shown = pc_png_crc32(shown, (const u8 *)s->pixels + y * s->pitch, (size_t)s->w * SDL_BYTESPERPIXEL(s->format));
+    for (int y = 0; y < s->h; y++) shown = sum(shown, (const u8 *)s->pixels + y * s->pitch, (size_t)s->w * SDL_BYTESPERPIXEL(s->format));
     SDL_DestroySurface(s);
     return __real_SDL_RenderPresent(r);
 }
@@ -493,12 +524,12 @@ int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     int r = __real_pc_video_present(v, rgb, w, h, err, n);
 
-    pictures = pc_png_crc32(pictures, rgb, (size_t)w * h * 3);
-    if (++count % 60 == 0) ram = pc_png_crc32(ram, ps1ram, 0x200000);
+    pictures = sum(pictures, rgb, (size_t)w * h * 3);
+    if (++count % 60 == 0) ram = sum(ram, ps1ram, 0x200000);
     if (Game_work[0] == 4) menu++;
     else if (menu != 0 && ++after == 300) {
-        printf("twin count=%u menu=%u pictures=%08x window=%08x ram=%08x overlays=%u title=%u\n", count, menu, pictures, shown,
-               pc_png_crc32(ram, ps1ram, 0x200000), overlays, title_lines);
+        printf("twin count=%u menu=%u pictures=%016lx window=%016lx ram=%016lx overlays=%u title=%u\n", count, menu, pictures, shown,
+               sum(ram, ps1ram, 0x200000), overlays, title_lines);
         fflush(stdout);
         _Exit(0);
     }
@@ -540,6 +571,7 @@ def test_pages_that_are_not_opened_change_nothing(tmp_path):
     assert int(seen["overlays"]) > 100 and seen["window"] != on["window"]
 
 
+@START_RUNS
 def test_l1_and_r1_go_to_the_next_start_page_from_every_page(start):
     def steps(run):
         seen = []
