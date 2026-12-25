@@ -27,6 +27,8 @@ fi
 # docunion.py --resolve OUT BASE OURS THEIRS MERGED: "ok as is" writes MERGED to OUT, as the real tool does (mergetip checks every
 # docs/claims.md merge with it since m7-uniondup4)
 [ "{name}" = python ] && [ "$1" = tools/orch/docunion.py ] && [ "$2" = --resolve ] && cp "$7" "$3"
+# mjs_job.py refuses a green merge log that never says how many test files ran
+[ "{name}" = python ] && [ "$1" = tools/orch/mergetests.py ] && echo "mergetests: no test to run (stub)"
 exit 0
 """
 

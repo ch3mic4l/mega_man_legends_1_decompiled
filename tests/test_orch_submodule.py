@@ -74,8 +74,9 @@ if [[ "$1" = configure.py ]]; then
     if [[ -n "$EXPECT_MASPSX" ]]; then
         [[ "$(cat tools/maspsx/patchable.txt)" = "$EXPECT_MASPSX" ]] || exit 43
     fi
-elif [[ "$1" = tools/orch/mergetests.py && -n "$FAIL_PYTEST" ]]; then
-    exit 1
+elif [[ "$1" = tools/orch/mergetests.py ]]; then
+    [[ -z "$FAIL_PYTEST" ]] || exit 1
+    echo "mergetests: no test to run (stub)"
 fi
 """)
     for path in (bins / "ninja", bins / "make", repo / "tools/orch/gate_pytest.sh"):

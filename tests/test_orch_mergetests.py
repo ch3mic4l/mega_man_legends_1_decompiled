@@ -1725,6 +1725,8 @@ def test_moved_during_part_rebuilds_and_discards_success(repo):
     log = (r / ".team/orch/mergetip.log").read_text()
     assert result.returncode == 0 and "moved during MJS" in log, log
     # The part measured the test, so the second candidate runs it in its build job. It builds and tests anew all the same.
-    assert log.count("part 0 MJS") == 1 and log.count("selected=1 passed=1") == 2, log
+    first, second = log.split("moved during MJS")
+    assert "part 0 MJS" in first and "part 0 MJS" not in second, log
+    assert "selected=1 passed=1" in first and "selected=1 passed=1" in second, log
     assert jobs_and_calls(calls) == [FULL_BUILD, PART_BUILD, FULL_BUILD]
     assert git(r, "log", "-1", "--format=%s", "HEAD^1").strip() == "hand merge"
