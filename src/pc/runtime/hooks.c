@@ -16,6 +16,16 @@
 #include "psyq/libgte.h"
 #include "gte_state.h"
 
+static void (*key_name)(void *, void *);
+
+void pc_hooks_set_key_name(void (*fn)(void *, void *)) {
+    key_name = fn;
+}
+
+void pc_hook_key_name(void *slot, void *sprite) {
+    if (key_name) key_name(slot, sprite);
+}
+
 static PcHookFn checkpoint_fn;
 static PcHookFn pads_update_fn;
 static PcHookFn pass_start_fn;

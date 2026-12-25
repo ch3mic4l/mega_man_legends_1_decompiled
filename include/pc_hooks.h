@@ -74,6 +74,7 @@ int pc_mash_step(PcMashPass *pass, void *window);
 
 /* the entry of Cd_request_finish (src/main/cd_loader.c): the boot-rung RAM comparison's checkpoint */
 void pc_hook_checkpoint(void);
+void pc_hook_key_name(void *slot, void *sprite);
 
 /* the frame loop's wait for the VSync callback (Game_run_frame_loop, src/main/game.c): the loop spins on a counter only the callback changes, so
  * each pass of the spin spends one vertical blank of model time through the clock (src/pc/runtime/hooks.c), but only while the wait is

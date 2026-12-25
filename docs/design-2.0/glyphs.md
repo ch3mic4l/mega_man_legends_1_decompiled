@@ -5,10 +5,36 @@ The controls.button_pictures row applies immediately (shapes by default, ybax, x
 The developer switch `--glyphs off|auto|YBAX|XABY|△○×□` overrides startup for comparisons.
 With no input the page stays original. Scripted presses count as pad input.
 See [controls.md](controls.md) for bindings. Auto uses shapes for an unknown or absent pad. Keyboard and
-mouse activity select key caps in every enabled layout. Mouse actions without a mouse binding
-use their keyboard binding. Space and Enter are Sp and En, left and right Shift are LS and RS,
-mouse buttons are M1 through M9 then two digits, and wheel directions use W with an arrow.
-The two-character limit means some uncommon keys share the last two digits of a scancode.
+mouse activity select written names in every enabled layout. Mouse actions without a mouse binding
+use their keyboard binding.
+
+## Decision of 24 December 2026
+
+The original caps were hard to read in the instructions. We adopted option B. The overlay font
+supplies the game's letters and extra punctuation. The eight names occupy eight 12-pixel rows
+of the watched font page at u = 0..239, v = 84..179. Five more rows through v = 239 hold narrow
+letters. Changing device or binding rebuilds the strips. Returning to a pad clears them.
+
+| Width available per strip | Text used by key_names.c |
+| --- | --- |
+| 116 pixels | SDL key name (Enter for Return), Left click, Middle click, Right click, Side 1/2, Mouse 6..32 or Wheel up/down |
+| 76 pixels | Short legends from key_name and mouse_name in input/glyph_input.c, including L Shift, KP Enter, PgDn and R-click. Unlisted names retain their spelling. |
+| 48 pixels | Tight legends such as LShft, KPEnt, RMB or M10 |
+
+Each width includes a pixel on either side. An overlong legend leaves its strip empty.
+Try the next shorter spelling before narrowing any ordinary letters. Only the fourth
+layout uses two-thirds width for prose, retaining the brightest ink where columns meet.
+Key names always use the original glyph widths.
+All three forms use the same 12-pixel height. The first form that fits the line wins. At the Turn
+choice the first five cells are reserved for the cursor and label. The Options heading can put
+long names above the title. When one click presses both shoulders the heading gives separate
+page controls because the menu ignores simultaneous presses.
+
+The hook measures ahead from the first sprite in each line, including letters that
+the game has yet to reveal. It applies the layout to just the visible sprites and
+flushes the last line at the end of the window.
+This keeps script coordinates, colour changes, command timing and packet counts intact.
+The US fixture decodes the 25 messages with buttons and tests their 35 rows against the font.
 
 ## Summary
 
@@ -220,9 +246,8 @@ player sees, key caps for keys, our own art) and the six glyph questions of 2026
 The layout entries are **YBAX**, **XABY**, **△○×□** and **Auto**, in the row `Button pictures` on the Controls page of the
 game's own Options screen. Read each four-symbol label clockwise
 from the top button. Auto follows the connected pad type. After a rebind show the actual bound input.
-Keyboard or mouse input switches the pictures to short key caps, still 12×12. Keep Start, Select and
-directional wording unchanged. List tutorials whose instructions need review when implementing the new
-controls. The default is △○×□, the original pictures; keys still show as caps while the keyboard or mouse is in use.
+The first implementation used 12×12 key caps, superseded by the December decision above.
+Keep Start, Select and directional wording unchanged. The default is △○×□, the original pictures.
 
 ## Prerequisites before implementation
 

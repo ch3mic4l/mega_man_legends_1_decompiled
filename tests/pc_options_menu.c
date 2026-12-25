@@ -58,7 +58,7 @@ static void draw(void) {
     static PcOverlay list;
     static u8 pixels[48 * 12 * 4];
     const PcOptionsLayout layout = {{28, 32, 264, 12, 5}, {28, 62, 264, 108, 5}, {28, 188, 264, 24, 5}};
-    const PcOptionsIcons icons = {.cursor = {pixels, 12, 12, 1}, .l2 = {pixels + 4, 12, 12, 1}, .r2 = {pixels + 8, 12, 12, 1}, .shapes = {pixels, 48, 12, 1}};
+    const PcOptionsIcons icons = {.cursor = {pixels, 12, 12, 1}, .l2 = {pixels + 4, 12, 12, 1}, .r2 = {pixels + 8, 12, 12, 1}, .shapes = {pixels, 48, 12, 1}, .keys = NULL};
 
     font.version = 1;
     memset(font.advance, 6, sizeof(font.advance));

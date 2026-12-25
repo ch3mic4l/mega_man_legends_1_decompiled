@@ -183,6 +183,29 @@ static void window(PcOverlay *o, const PcOptionsWindow *w) {
 static void draw_place(PcOverlay *o, const PcOptionsWindow *w, const PcOptionsIcons *icons) {
     char line[PC_OVERLAY_MAX_TEXT];
     float y = (float)w->y + (float)(w->h - LINE) / 2.0f, right = (float)(w->x + w->w);
+    if (icons->keys) {
+        const Glyph *l = icons->keys + 5, *r = icons->keys + 7;
+        const char *page = menu.page == 0 ? "General" : pc_option_page_name((PcOptionPage)(menu.page - 1));
+        float x = (float)w->x;
+        snprintf(line, sizeof(line), "%d/%d", menu.page + 1, PC_OPTIONS_PAGES);
+        if (width(o, l->name) + GAP + width(o, page) < TITLE_X &&
+            width(o, r->name) + GAP + width(o, line) < w->w - TITLE_X - width(o, "Options")) {
+            text(o, x, y, bright, l->name);
+            text(o, x + width(o, l->name) + GAP, y, bright, page);
+            text(o, right - width(o, r->name) - GAP - width(o, line), y, bright, line);
+            text(o, right - width(o, r->name), y, bright, r->name);
+        } else {
+            PcOptionsWindow strip = {w->x, w->y - 24, w->w, LINE, w->margin};
+            int compact = width(o, l->name) + GAP + width(o, r->name) > w->w;
+            const char *next = compact ? r->compact : r->name;
+            window(o, &strip);
+            text(o, x, (float)strip.y, bright, compact ? l->compact : l->name);
+            text(o, right - width(o, next), (float)strip.y, bright, next);
+            text(o, x, y, bright, page);
+            text(o, right - width(o, line), y, bright, line);
+        }
+        return;
+    }
 
     picture(o, (float)w->x, y, bright, &icons->l2);
     text(o, (float)(w->x + LINE + GAP), y, bright, menu.page == 0 ? "General" : pc_option_page_name((PcOptionPage)(menu.page - 1)));
@@ -254,7 +277,8 @@ static const char *draw_value(PcOverlay *o, const PcOptionsWindow *w, float y, P
         break;
     case PC_OPTION_CHOICE:
         if ((unsigned char)row->values[value].text[0] >= 0x80) { /* the four shapes, which are pictures in the game's font */
-            picture(o, right - (float)icons->shapes.w, y, color, &icons->shapes);
+            if (icons->keys) text(o, right - width(o, "Shapes"), y, color, "Shapes");
+            else picture(o, right - (float)icons->shapes.w, y, color, &icons->shapes);
         } else {
             int cut = shorten(o, line, sizeof(line), row->values[value].text, (float)w->w - LINE - width(o, row->label) - GAP);
 

@@ -177,6 +177,7 @@ SITES = {
     ("src/pc/features/glyphs.c", "gpu_select_watch"): (1, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_read_rect"): (3, THROUGH),
     ("src/pc/features/glyphs.c", "gpu_select_write_rect"): (1, THROUGH),
+    ("src/pc/features/key_names.c", "gpu_select_write_rect"): (1, THROUGH),
     ("src/pc/features/precise/lookup.c", "gpu_soft_set_observer"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_built"): (1, STATE),
     ("src/pc/features/renderer_opt.c", "vkback_start"): (1, THROUGH),
@@ -219,7 +220,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 43
+    assert sum(len(v) for v in found.values()) == 44
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -229,7 +230,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 43 calls" in plan
+    assert f"{len(found)} rows, 44 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):

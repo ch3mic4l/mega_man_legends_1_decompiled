@@ -2850,6 +2850,16 @@ writes neither the game's memory nor the VRAM, and the dumps never hold it.
   It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
   the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
 
+### Keyboard and mouse names
+
+The [button picture study](design-2.0/glyphs.md) records the width limits and the choice of option B.
+`features/key_names.c` adjusts the sprites emitted by Moji_run_windows before drawing. It uses
+the same GPU selection path as the watched font, so both renderers see the same strips. Options
+draws page controls as overlay text. The skip prompt and launcher already use text for keys.
+Use `--glyphs off` for the original page. With the US extract and SDL built, run
+`tests/test_pc_glyphs.py` with GLYPH_SHEET and KEY_ROWS set to private output paths to save
+the font samples and the before and after sheets beside the row data. Keep those pictures local.
+
 ### Skip cutscene
 
 In a file of its own: [pc-skip.md](pc-skip.md).

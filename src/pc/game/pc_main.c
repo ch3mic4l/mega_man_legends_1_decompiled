@@ -204,6 +204,7 @@
 #include "../features/skip/skip_prompt.h"
 #include "mojislot.h"
 #include "../features/glyphs.h"
+#include "../features/key_names.h"
 #include "../features/fast_loading.h"
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
@@ -1735,6 +1736,7 @@ int main(int argc, char **argv) {
     start_options(player ? &user_config : NULL, option_given, cd_timing_given);
     if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
+    pc_key_names_install();
     if (player) {
         kept_config = &user_config;
         kept_config_path = user_paths.config;

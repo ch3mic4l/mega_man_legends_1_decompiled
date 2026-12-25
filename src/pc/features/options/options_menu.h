@@ -2,6 +2,7 @@
 #define PC_OPTIONS_MENU_H
 
 #include "../overlay/overlay.h"
+#include "../glyphs.h"
 #include "option_table.h"
 
 /* The new pages of the game's Options screen (docs/pc-options-pages.md): the page and cursor, what a button does, and the list of
@@ -38,6 +39,7 @@ typedef struct {
 typedef struct {
     PcOverlayPicture cursor, l2, r2, shapes;
     PcOverlayPicture own[4];
+    const Glyph *keys;
 } PcOptionsIcons;
 NATIVE_ONLY(PcOptionsIcons);
 
