@@ -863,28 +863,18 @@ def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     assert any(says in f for f in found) if says else found == [], found
 
 
-def test_sprites_put_back_need_an_option_that_names_keys(tmp_path):
-    """m7-pairsdist20a: the recorder judges a message's sprites as the game wrote them where the names of keys rewrote them, and counts the words. A
-    count in a run whose row has no option with `names` in the checks file is a finding; with such an option it is not; and no count, none."""
-    said = "5 words of a message's sprites were not as the game wrote them"
-    assert any(said in f for f in one_run(tmp_path, "named").get({"g.a": "on"}, "r")["found"])
-    (tmp_path / "b").mkdir()
-    runner = one_run(tmp_path / "b", "named")
-    runner.names = frozenset({"g.a"})
-    run = runner.get({"g.a": "on"}, "r")
+def test_the_count_of_sprites_put_back_is_read_and_is_no_finding(tmp_path):
+    """m7-pairsdist20a: the recorder judges a message's sprites as the game wrote them where the names of keys rewrote them, in every row (a keyboard
+    names keys with every scheme), and counts the words: the count is read from the end line and is not a finding."""
+    run = one_run(tmp_path, "named").get({"g.a": "on"}, "r")
     assert run["found"] == [] and run["end"]["named"] == 5
-    (tmp_path / "c").mkdir()
-    runner = one_run(tmp_path / "c", "named")
-    runner.names = frozenset({"g.b"})       # an option that names keys, and the row does not hold it
-    assert any(said in f for f in runner.get({"g.a": "on"}, "r")["found"])
     (tmp_path / "d").mkdir()
     assert one_run(tmp_path / "d", "").get({"g.a": "on"}, "r")["end"]["named"] == 0
 
 
-def test_the_scheme_is_the_one_option_that_names_keys():
-    checks = op.load_checks()
-    assert [k for k, e in checks.items() if "names" in e] == ["controls.scheme"]
-    assert "pc_hook_key_name" in op.WRAPS       # without the wrap the recorder would count nothing and judge the sprites as the names left them
+def test_the_recorder_wraps_the_hook_of_the_names_and_no_entry_speaks_of_them():
+    assert "pc_hook_key_name" in op.WRAPS       # without the wrap the recorder would judge the sprites as the names left them
+    assert not [k for k, e in op.load_checks().items() if "names" in e]
 
 
 def test_dropped_sound_is_both_counts(tmp_path):
@@ -1592,8 +1582,7 @@ REAL = "OPTIONPAIRS_REAL"
 NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)\n"
            "    seen:\n")
 STAYS = "        test: tests/optionpairs_rows.py::text_mashed\n        with: [game.skip_cutscenes]\n"         # the end of Mash text's entry
-NAMELESS = "    names: with 2.0 a message names the keys"          # the first line of the scheme's `names`: the planted entry has no such key
-PLANTED = {NAMELESS: None, NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n",
+PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n",
            STAYS: "      drops:\n        from: cd:14+750\n        test: tests/optionpairs_rows.py::drops_last\n"}
 
 
@@ -1607,7 +1596,6 @@ PLANTED = {NAMELESS: None, NOWHERE: "      door:\n        from: cd:11+90\n      
     ("", ["look", "ruin"], ["controls.crosshair_size=10,controls.scheme=2.0", "graphics.fix_flicker=on"], None, ["optionpairs: PASS: 2 rows over 2 routes, 0 failed"]),
     ("alone", ["start"], ["game.play_timer=on"], ["game.play_timer=on"], ["pass 1200: ram"]),
     ("names", ["ruin"], ["controls.scheme=2.0"], ["controls.scheme=2.0"], ["ruin: not as without controls.scheme, which is not used yet: pass ", ": ram "]),
-    (NAMELESS, ["ruin"], ["controls.scheme=2.0"], ["controls.scheme=2.0"], [" words of a message's sprites were not as the game wrote them, and no option of the row says"]),
     ("", ["ruin"], ["controls.scheme=2.0"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"]),
     ("together", ["start"], ["game.play_timer=on", "controls.button_pictures=ybax", "game.play_timer=on,controls.button_pictures=ybax,game.fast_loading=on"], [],
      ["shortest set that fails: controls.button_pictures=ybax game.play_timer=on\n"]),
@@ -1617,8 +1605,7 @@ def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
     rows with nothing planted pass (on `look`, where the mouse aims, and `ruin`, the route on which Fix flicker changes a picture). With scheme 2.0 a letter
-    of a message stands a line lower (`names`: a field the names of keys do not write, so the memory is another one), the scheme's entry has lost its
-    `names` (the recorder's count is then a finding), and the control: the scheme alone passes on `ruin`, whose talk names keys. An entry says that
+    of a message stands a line lower (`names`: a field the names of keys do not write, so the memory is another one), and the control: the scheme alone passes on `ruin`, whose talk names keys. An entry says that
     Mash text makes the drops of the route `drops` last longer (the test of Drops last longer, on drops that last as ever); the row of Drops last longer itself passes there. `wrong`: the rows of one option that fail; None: no row fails."""
     assert (ROOT / "build/pc/pc_game").is_file() and (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(), "asked for, and there is no program or no disc image"
     subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)      # not an old one
@@ -1626,13 +1613,7 @@ def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     if mutant in PLANTED:
         text = op.CHECKS.read_text()
         assert text.count(mutant) == 1
-        if PLANTED[mutant] is None:     # the entry's key goes, with both its lines
-            at = text.index(mutant)
-            end = text.index("\n", text.index("\n", at) + 1) + 1
-            assert text[end:].startswith("    once:")
-            (tmp_path / "checks.yaml").write_text(text[:at] + text[end:])
-        else:
-            (tmp_path / "checks.yaml").write_text(text.replace(mutant, mutant + PLANTED[mutant]))
+        (tmp_path / "checks.yaml").write_text(text.replace(mutant, mutant + PLANTED[mutant]))
         how = ["--checks", str(tmp_path / "checks.yaml")]
     p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", *how, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
                        text=True, timeout=1800)

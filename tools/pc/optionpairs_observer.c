@@ -58,7 +58,7 @@ static uint64_t hash(const void *p, size_t size, uint64_t h) {
     return h;
 }
 
-/* The names of keys in a message (src/pc/features/key_names.c, with control scheme 2.0) are written into the game's own sprites, in its memory:
+/* The names of keys in a message (src/pc/features/key_names.c; with a keyboard, in every row) are written into the game's own sprites, in its memory:
  * another place, piece of the font page and width. For each word of those sprites: what the game wrote, and what the names made of it. Only
  * these four fields may be theirs; the memory is judged with them as the game wrote them (as tests/pc_options_live.c does). */
 enum { RAM_WORDS = PS1_RAM_SIZE / 4 };

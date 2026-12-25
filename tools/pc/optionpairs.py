@@ -142,14 +142,11 @@ def load_checks(path=CHECKS, root=ROOT):
     `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only; `once`: {OPTION=VALUE: {fields, why}},
     of one that changes play: beside that other value, these fields may differ on one single pass where this option is not used; `seen`:
     {route: {from, why}}, of one that draws only: there its pictures are other ones than without it, and not before that moment; `pairs`: {values, why},
-    of one that draws only: the values that stand in the rows of several options; `names`: why, of one that changes play: with it the names of keys stand
-    in the game's messages, and the recorder judges the four fields of a sprite they write as the game wrote them."""
+    of one that draws only: the values that stand in the rows of several options."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once", "seen", "pairs", "names"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once", "seen", "pairs"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
-        if "names" in e and (e["kind"] != "changes play" or not isinstance(e["names"], str) or not e["names"].strip()):
-            raise SetupError(f"{path}: {key}: names: want why, for an option that changes play")
         if "used" in e and (e["kind"] != "changes play" or not isinstance(e["used"], dict) or not e["used"]):
             raise SetupError(f"{path}: {key}: used: routes of a `changes play` option")
         switch = e.get("switch", {"-": "--x"})
@@ -595,11 +592,10 @@ def press_without(path, button, out):
 class Runner:
     """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
 
-    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None, names=frozenset()):
+    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None):
         self.program, self.disc, self.card, self.routes, self.work, self.keep = program, disc, card, routes, work, keep
         self.off = off or {}        # {key: its off value}: written for every option a row does not set, or a player's defaults would be in force
         self.by_command, self.switches, self.keys, self.mutant = by_command, switches or {}, keys, mutant
-        self.names = names      # the options with which the names of keys stand in the game's messages (`names` in the checks file)
         self.timeout = 3600 if sanitize else 1200
         self.pool = ThreadPoolExecutor(jobs)
         self.runs = {}
@@ -730,9 +726,6 @@ class Runner:
                     found.append(f"{key}={value} (off) in the settings file, but the game has {options.get(key)}")
             if not result["end"]["pictures"]:
                 found.append("GAP: no picture was seen")
-            if result["end"]["named"] and not self.names & set(row):
-                found.append(f"{result['end']['named']} words of a message's sprites were not as the game wrote them, and no option of the row says that it "
-                             "writes names of keys there (`names` in the checks file)")
         except (OSError, ValueError, KeyError) as e:
             found.append(f"GAP: the record: {e}")
         try:
@@ -1258,7 +1251,7 @@ def main(argv=None):
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
     runner = Runner(program, a.disc.resolve(), card, needed(routes, names), work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant,
-                    {k: d for k, _, d, _ in options}, frozenset(k for k, e in checks.items() if "names" in e))
+                    {k: d for k, _, d, _ in options})
     for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in runner.routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         if not a.runs_only:
             runner.start({}, name, again=True)
