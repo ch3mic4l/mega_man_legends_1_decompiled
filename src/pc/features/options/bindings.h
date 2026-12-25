@@ -24,8 +24,9 @@ typedef enum {
 } PcBindingsState;
 
 typedef struct {
-    char text[48];       /* the input as shown; "" for none */
-    char normal[48];     /* page default (R2 needs L2 at default for right click); for an OK that follows Cross, Cross's present input */
+    char text[72];       /* the inputs by their whole names, ", " between two (two names of 31 letters have room); "" for none */
+    char brief[72];      /* the same by the names for a narrow place (bind.h, PcBindNames) */
+    char normal[72];     /* page default (R2 needs L2 at default for right click); for an OK that follows Cross, Cross's present input */
     int is_default;
     int follows;         /* OK without an input of its own: `text` is Cross's */
 } PcBindingCell;
@@ -44,7 +45,8 @@ u32 pc_bindings_bit(int row);
 void pc_bindings_label(int row, char *out, size_t size);
 void pc_bindings_cell(int row, PcBindColumn column, PcBindingCell *cell);
 
-/* The one text of an input, for the page and the help line: a key, a mouse button, or a gamepad button as the option "Button pictures" has it:
+/* The one text of an input, for the page and the help line: a key or a mouse input by its whole name (bind.h, pc_bind_names: the name the text
+ * boxes and START show too), or a gamepad button as the option "Button pictures" has it:
  * the four shapes (UTF-8), or the letters of pc_bindings_pad_names' answer. */
 void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t size);
 

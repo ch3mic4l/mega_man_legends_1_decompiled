@@ -124,22 +124,22 @@ def cells(p):
      ["keyboard.l1 has an input that another button needs; using default"]),
     # the launcher gave Cross the key Circle has by default: the two are swapped
     ("[keyboard]\ncross=X\n", {"keyboard.Cross": "X", "keyboard.Circle": "Z"}, []),
-    ("[keyboard]\nl3=Return\n", {"keyboard.L3": "Return", "keyboard.Start": "Keypad Enter"}, []),
+    ("[keyboard]\nl3=Return\n", {"keyboard.L3": "Enter", "keyboard.Start": "Keypad Enter"}, []),
     ("[keyboard]\nl3=Q\n", {"keyboard.L3": "", "keyboard.L1": "Q"}, ["keyboard.l3 has an input that another button needs; using default"]),
     ("[keyboard]\ncross=none\n", {"keyboard.Cross": "Z"}, ["cross has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\ntriangle=none\ncross=S\n", {"keyboard.Triangle": "Z", "keyboard.Cross": "S"},
      ["triangle has no key or mouse button of its own; using the default key"]),
-    ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=left\n", {"keyboard.Triangle": "S", "mouse.Triangle": "Left button"},
+    ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=left\n", {"keyboard.Triangle": "S", "mouse.Triangle": "Left click"},
      ["triangle has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\nup=none\n", {"keyboard.Up": "Up"}, ["up has no key or mouse button of its own; using the default key"]),
-    ("[keyboard]\nstart=none\n", {"keyboard.Start": "Return, Keypad Enter"}, ["start has no key or mouse button of its own; using the default key"]),
-    ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=x1\n", {"keyboard.Triangle": "", "mouse.Triangle": "Side button 1"}, []),
+    ("[keyboard]\nstart=none\n", {"keyboard.Start": "Enter, Keypad Enter"}, ["start has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=x1\n", {"keyboard.Triangle": "", "mouse.Triangle": "Side 1"}, []),
     # R2 turns the Options pages: a file from before that rule, or edited by hand, is read as Start's is (m7-bindpage20afix3)
     ("[keyboard]\nr2=none\n", {"keyboard.R2": "2"}, ["r2 has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\nl2=none\nr2=none\n", {"keyboard.R2": "2", "keyboard.L2": ""}, ["r2 has no key or mouse button of its own; using the default key"]),
-    ("[keyboard]\nr2=none\n[mouse]\nr2=left\n", {"keyboard.R2": "2", "mouse.R2": "Left button"},
+    ("[keyboard]\nr2=none\n[mouse]\nr2=left\n", {"keyboard.R2": "2", "mouse.R2": "Left click"},
      ["r2 has no key or mouse button of its own; using the default key"]),
-    ("[keyboard]\nr2=none\n[mouse]\nr2=x1\n", {"keyboard.R2": "", "mouse.R2": "Side button 1"}, []),
+    ("[keyboard]\nr2=none\n[mouse]\nr2=x1\n", {"keyboard.R2": "", "mouse.R2": "Side 1"}, []),
 ])
 def test_a_settings_file_by_hand_or_from_the_launcher(programs, tmp_path, config, shown, lines):
     p = run(programs[0], tmp_path, "load", config=config)
@@ -416,7 +416,7 @@ MENU = {"2.0": ("Up", "Down", "Cross", "Triangle"), "this version": ("Up", "Down
 USED, GIVE, KEEP = "Used by {0}, which has no other. Change {0} first.", "Give {0} another {1} first.", "{0} must keep a key or mouse button of its own."
 R2_FIRST = "Reset L2 first to give R2 the right button."
 R2_LAST, R2_WORDS = "R2's last key or mouse button", "R2's last key, the right click with L2 still there: the words of a button that stays"
-HALF = "Right button*"      # L2's and R2's mouse cell in scheme 2.0 while R2 has the half of L2's right click
+HALF = "Right click*"      # L2's and R2's mouse cell in scheme 2.0 while R2 has the half of L2's right click
 R2_HALF_ONLY = "R2's half of the right click, asked for by an R2 whose only input of its own is the button it gives up for it"
 
 
@@ -524,7 +524,7 @@ def allowed_difference(two, tip):
             return R2_WORDS
         return None
     if not tip.refused and (two.scheme, two.op, two.row, two.column, two.input) == (1, "give", "R2", MOUSE, "right") and \
-            two.before["L2", MOUSE] == "Right button*" and tip.after == {**two.before, ("R2", MOUSE): "Right button*"}:
+            two.before["L2", MOUSE] == "Right click*" and tip.after == {**two.before, ("R2", MOUSE): "Right click*"}:
         # 2.0 takes the button from L2, or refuses when L2 has no other
         return "R2's half of the right click, given" if not two.refused or two.said == USED.format("L2") else None
     if two.refused == tip.refused:
@@ -686,8 +686,8 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
     # R2 is left with the right click it has with L2, which is not its own: with a button of its own there the rule does not hold
     halved = next((a, b) for a, b in zip(two_0, tip) if a.before == b.before and allowed_difference(a, b) == R2_LAST and a.after["R2", MOUSE] == a.after["L2", MOUSE] == HALF)
     first, pairs[R2_LAST] = pairs[R2_LAST], halved
-    refused(R2_LAST, ("after", "R2", MOUSE), "Side button 2")
-    refused(R2_LAST, ("after", "L2", MOUSE), "Middle button")  # the right button is then R2's alone
+    refused(R2_LAST, ("after", "R2", MOUSE), "Side 2")
+    refused(R2_LAST, ("after", "L2", MOUSE), "Middle click")  # the right button is then R2's alone
     pairs[R2_LAST] = first
     given = "R2's half of the right click, given"
     refused(given, scheme=0)
@@ -695,8 +695,8 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
     refused(given, row="L2")
     refused(given, column=PAD)
     refused(given, input="left")
-    refused(given, ("before", "L2", MOUSE), "Right button")    # the button is L2's own
-    refused(given, ("after", "R2", MOUSE), "Right button")
+    refused(given, ("before", "L2", MOUSE), "Right click")    # the button is L2's own
+    refused(given, ("after", "R2", MOUSE), "Right click")
     refused(given, ("after", "L2", MOUSE), "")                 # L2 loses it
     refused(given, ("after", "Up", KEY), "")
     # the same edit refused: only while the half would be all R2 has of its own
@@ -705,7 +705,7 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
     refused(R2_HALF_ONLY, row="L2")
     refused(R2_HALF_ONLY, column=PAD)
     refused(R2_HALF_ONLY, input="left")
-    refused(R2_HALF_ONLY, ("before", "L2", MOUSE), "Right button")    # the button is L2's own: no half to join
+    refused(R2_HALF_ONLY, ("before", "L2", MOUSE), "Right click")    # the button is L2's own: no half to join
     refused(R2_HALF_ONLY, ("before", "R2", KEY), "K")                  # R2 has a key: the half may be given
     refused(R2_HALF_ONLY, said=KEEP.format("Start"))                   # another row's sentence
     refused(R2_HALF_ONLY, said=USED.format("L2"))
@@ -723,7 +723,7 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
                  (a, b._replace(after=other)), (a._replace(after=other), b._replace(after=other))):
         assert "both refuse, not alike" in compare([x], [y])[0][0]
     a, b = words[R2_WORDS]
-    whole = lambda c: c._replace(before={**c.before, ("R2", MOUSE): "Middle button"}, after={**c.after, ("R2", MOUSE): "Middle button"})
+    whole = lambda c: c._replace(before={**c.before, ("R2", MOUSE): "Middle click"}, after={**c.after, ("R2", MOUSE): "Middle click"})
     for x, y in ((a, b._replace(said="Give R2 another key or mouse button first.")), (a, b._replace(said=KEEP.format("Start"))),
                  (a._replace(scheme=0), b._replace(scheme=0)), (a._replace(row="R2"), b._replace(row="R2")),
                  (a._replace(column=MOUSE), b._replace(column=MOUSE)), (whole(a), whole(b)),      # a button of R2's own: nothing is refused for R2
@@ -737,7 +737,7 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
         refused(empty, ("after", row, KEY if column == MOUSE else MOUSE), "K")      # the row has another input
     start = "Start's last key or mouse button"
     refused(start, ("after", "Start", KEY), "K")               # Start has a key left
-    refused(start, ("after", "Start", MOUSE), "Side button 1")  # or a mouse button that is not OK's
+    refused(start, ("after", "Start", MOUSE), "Side 1")  # or a mouse button that is not OK's
     refused(start, said=KEEP.format("Triangle"))               # another row's sentence
     # the tables 2.0 starts from otherwise: only Start, or R2, without a key or mouse button of its own there, with a key here, is let
     # through, each for its own cause
@@ -749,8 +749,8 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
         assert gone != a.before[row, MOUSE] and not menu_hand({**b.before, (row, KEY): "", (row, MOUSE): gone}, row), (row, gone)
         nearest = [(a._replace(before={**a.before, (row, KEY): "K"}), b),                                   # 2.0's table has a key: nothing to repair
                    (a, b._replace(before={**b.before, (row, KEY): "", (row, MOUSE): gone})),                  # this version's has none
-                   (a._replace(before={**a.before, (row, MOUSE): "Side button 2"}), b),                      # 2.0's has a mouse button of its own
-                   (a, b._replace(before={**b.before, (row, MOUSE): "Side button 2"})),                      # the repair gave more than the key
+                   (a._replace(before={**a.before, (row, MOUSE): "Side 2"}), b),                      # 2.0's has a mouse button of its own
+                   (a, b._replace(before={**b.before, (row, MOUSE): "Side 2"})),                      # the repair gave more than the key
                    (a, b._replace(before={**b.before, ("L3", PAD): "K"})),                                    # a cell no repair touches
                    (a, b._replace(row="Up" if b.row != "Up" else "Down"))]
         other = "Start" if row == "R2" else "R2"      # the other row's cause is not this one's: another rule's name, or none
@@ -762,7 +762,7 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, programs, tmp_pa
                 compare([pair[0]], [pair[1]])
     a, b = next((a, b) for a, b in zip(two_0, tip) if a.before != b.before and repaired(a, b) == REPAIRED_R2)
     halves = 0
-    for button in (b.before["L2", MOUSE] or "Middle button", "Middle button", "Side button 2"):
+    for button in (b.before["L2", MOUSE] or "Middle click", "Middle click", "Side 2"):
         half = b._replace(before={**b.before, ("R2", KEY): "", ("R2", MOUSE): button, ("L2", MOUSE): button})
         if half.before == a.before:      # 2.0's own table (its R2 had the right click with L2): one edit on one table, no case of this rule
             continue
@@ -837,9 +837,9 @@ def test_a_refusal_is_called_for_by_its_edit_and_table_and_the_nearest_is_not():
     """called_for on records written down here: each sentence with an edit and a table that call for it, then one input of its rule changed.
     The words are this test's own, so it needs no run of the program."""
     blank = {(row, column): "" for row in LINES for column in range(3)}
-    usual = {**blank, ("Up", KEY): "Up*", ("Cross", KEY): "Z*", ("OK", KEY): "Z*", ("OK", MOUSE): "Left button*", ("L1", KEY): "Q*", ("L1", PAD): "L1*",
+    usual = {**blank, ("Up", KEY): "Up*", ("Cross", KEY): "Z*", ("OK", KEY): "Z*", ("OK", MOUSE): "Left click*", ("L1", KEY): "Q*", ("L1", PAD): "L1*",
              ("L2", MOUSE): HALF, ("R2", MOUSE): HALF, ("L2", KEY): "1*", ("Circle", KEY): "K", ("Circle", PAD): "Circle*"}
-    shown = {(KEY, "K"): {"K"}, (KEY, "J"): {"J"}, (PAD, "K"): {"K"}, (MOUSE, "middle"): {"Middle button"}, (KEY, "both"): {"K", "Key K"}}
+    shown = {(KEY, "K"): {"K"}, (KEY, "J"): {"J"}, (PAD, "K"): {"K"}, (MOUSE, "middle"): {"Middle click"}, (KEY, "both"): {"K", "Key K"}}
     normal = {(scheme, False, "L1", KEY): {"Q"} for scheme in (0, 1)}
 
     def why(said, op="give", row="Up", column=KEY, given="K", scheme=1, cells=usual, version="this version"):
@@ -848,7 +848,7 @@ def test_a_refusal_is_called_for_by_its_edit_and_table_and_the_nearest_is_not():
     used, keep, give = USED.format("Circle"), KEEP.format("Up"), GIVE.format("L1", "key or mouse button")
     assert why(used) is None                                                                    # Up takes K, Circle's only key
     assert "does not take" in why(used, given="J")                                              # another key
-    assert "does not take" in why(used, cells={**usual, ("Circle", MOUSE): "Middle button"})     # Circle has a mouse button too
+    assert "does not take" in why(used, cells={**usual, ("Circle", MOUSE): "Middle click"})     # Circle has a mouse button too
     assert "does not take" in why(used, column=PAD)                                             # the other group, where Circle has another
     assert "does not take" in why(used, op="clear")                                             # a clear takes nothing
     assert "does not take" in why(USED.format("L1"))                                            # a row the edit is not about
@@ -861,27 +861,27 @@ def test_a_refusal_is_called_for_by_its_edit_and_table_and_the_nearest_is_not():
     assert why(r2, op="clear", row="R2", cells=keyed) is None                                   # the right click with L2 is not R2's own
     assert why(r2, row="Up", given="J", cells=keyed) is None                                    # Up takes J, R2's only key
     assert "takes none of its keys" in why(r2, row="Up", given="K", cells=keyed)                # another key
-    assert "has a mouse button" in why(r2, op="clear", row="R2", cells={**keyed, ("R2", MOUSE): "Middle button"})
-    assert why(r2, op="clear", row="R2", cells={**keyed, ("R2", MOUSE): "Left button"}) is None  # that mouse button is OK's as well
+    assert "has a mouse button" in why(r2, op="clear", row="R2", cells={**keyed, ("R2", MOUSE): "Middle click"})
+    assert why(r2, op="clear", row="R2", cells={**keyed, ("R2", MOUSE): "Left click"}) is None  # that mouse button is OK's as well
     assert why(r2, op="clear", row="R2", scheme=0, cells={**keyed, ("R2", MOUSE): "", ("L2", MOUSE): ""}) is None
-    assert "has a key" in why(r2, op="clear", row="R2", column=MOUSE, cells={**keyed, ("R2", MOUSE): "Middle button"})
-    assert why(r2, op="clear", row="R2", column=MOUSE, cells={**usual, ("R2", MOUSE): "Middle button"}) is None
+    assert "has a key" in why(r2, op="clear", row="R2", column=MOUSE, cells={**keyed, ("R2", MOUSE): "Middle click"})
+    assert why(r2, op="clear", row="R2", column=MOUSE, cells={**usual, ("R2", MOUSE): "Middle click"}) is None
     assert "not R2's key or mouse cell" in why(r2, op="clear", row="R2", column=PAD, cells=keyed)
     assert "no button of the menus" in why(r2, op="clear", row="R2", cells=keyed, version="2.0")
     assert why(keep, op="clear") is None                                                        # Up's only key cleared
-    assert "has a mouse button" in why(keep, op="clear", cells={**usual, ("Up", MOUSE): "Middle button"})
-    assert why(keep, op="clear", cells={**usual, ("Up", MOUSE): "Left button"}) is None          # that mouse button is OK's as well
+    assert "has a mouse button" in why(keep, op="clear", cells={**usual, ("Up", MOUSE): "Middle click"})
+    assert why(keep, op="clear", cells={**usual, ("Up", MOUSE): "Left click"}) is None          # that mouse button is OK's as well
     assert "has a key" in why(keep, op="clear", column=MOUSE)
     assert "not Down's key or mouse cell" in why(KEEP.format("Down"), op="clear")               # another button of the menus
     assert "not Up's key or mouse cell" in why(keep, op="clear", column=PAD)
     assert "no button of the menus" in why(KEEP.format("L1"), op="clear", row="L1")
-    assert "no button of the menus" in why(KEEP.format("Start"), op="clear", row="Start", cells={**usual, ("Start", KEY): "Return*"}, version="2.0")
-    assert why(KEEP.format("Start"), op="clear", row="Start", cells={**usual, ("Start", KEY): "Return, Keypad Enter*"}) is None
+    assert "no button of the menus" in why(KEEP.format("Start"), op="clear", row="Start", cells={**usual, ("Start", KEY): "Enter*"}, version="2.0")
+    assert why(KEEP.format("Start"), op="clear", row="Start", cells={**usual, ("Start", KEY): "Enter, Keypad Enter*"}) is None
     assert why(give, op="reset", row="L1") is None
     assert "the edit is reset of L1" in why(GIVE.format("L1", "gamepad button"), op="reset", row="L1")      # the other group's words
     assert "the edit is clear of L1" in why(give, op="clear", row="L1")                         # a clear may empty its own cell
     assert "the edit is give of Up" in why(give)                                                # another row
-    assert "outside the edited cell" in why(give, op="reset", row="L1", cells={**usual, ("L1", MOUSE): "Middle button"})
+    assert "outside the edited cell" in why(give, op="reset", row="L1", cells={**usual, ("L1", MOUSE): "Middle click"})
     assert why(give, op="reset", row="L1", version="2.0") == "2.0 has no such sentence"
     first = dict(op="reset", row="R2", column=MOUSE)
     assert why(R2_FIRST, **first) is None

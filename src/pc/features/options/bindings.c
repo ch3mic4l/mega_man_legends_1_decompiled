@@ -422,7 +422,8 @@ void pc_bindings_pad_names(int (*names)(void)) {
     pad_names = names;
 }
 
-void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t size) {
+/* `brief`: the name for a narrow place, where an input has one. */
+static void input_text(PcBindColumn column, int input, int brief, char *out, size_t size) {
     /* the shapes, YBAX, XABY: as the pictures have it now (pc_bindings_pad_names), else by the value of "Button pictures", "Auto" as the shapes */
     static const struct {
         const char *name, *text[3];
@@ -435,30 +436,32 @@ void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t si
         {"dpup", {"Up", "Up", "Up"}},          {"dpdown", {"Down", "Down", "Down"}},
         {"dpleft", {"Left", "Left", "Left"}},  {"dpright", {"Right", "Right", "Right"}},
     };
-    static const struct {
-        const char *name, *text;
-    } mouse[] = {
-        {"left", "Left button"}, {"middle", "Middle button"}, {"right", "Right button"}, {"x1", "Side button 1"}, {"x2", "Side button 2"},
-        {"wheel_up", "Wheel up"}, {"wheel_down", "Wheel down"},
-    };
     const char *name = pc_bind_name(column, input);
     int pictures = pad_names != NULL ? pad_names() : pc_option(PC_OPT_BUTTON_PICTURES);
     size_t i;
 
+    if (column != PC_BIND_GAMEPAD) { /* a key and the mouse: the one name the text boxes and START have too (bind.h) */
+        PcBindNames names;
+
+        pc_bind_names(column, input, &names);
+        snprintf(out, size, "%s", input == PC_BIND_NONE ? "" : brief ? names.brief : names.whole);
+        return;
+    }
     if (input == PC_BIND_NONE) name = "";
-    for (i = 0; column == PC_BIND_GAMEPAD && i < sizeof(pad) / sizeof(*pad); i++) {
+    for (i = 0; i < sizeof(pad) / sizeof(*pad); i++) {
         if (strcmp(name, pad[i].name) == 0) name = pad[i].text[pictures == 1 || pictures == 2 ? pictures : 0];
     }
-    for (i = 0; column == PC_BIND_MOUSE && i < sizeof(mouse) / sizeof(*mouse); i++) {
-        if (strcmp(name, mouse[i].name) == 0) name = mouse[i].text;
-    }
-    if (column != PC_BIND_KEYBOARD && strncmp(name, "button", 6) == 0) snprintf(out, size, "Button %s", name + 6);
+    if (strncmp(name, "button", 6) == 0) snprintf(out, size, "Button %s", name + 6);
     else snprintf(out, size, "%s", name);
-    if (size > 0 && column != PC_BIND_KEYBOARD) out[0] = (char)toupper((unsigned char)out[0]);
+    if (size > 0) out[0] = (char)toupper((unsigned char)out[0]);
+}
+
+void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t size) {
+    input_text(column, input, 0, out, size);
 }
 
 /* A cell's inputs, one after the other (START has two keys). */
-static void inputs_text(const Table *t, int row, PcBindColumn column, char *out, size_t size) {
+static void inputs_text(const Table *t, int row, PcBindColumn column, int brief, char *out, size_t size) {
     size_t used = 0;
     int n, input;
 
@@ -466,7 +469,7 @@ static void inputs_text(const Table *t, int row, PcBindColumn column, char *out,
     for (n = 0; (input = input_at(t, row, column, n)) != PC_BIND_NONE && used < size; n++) {
         if (n > 0) used += (size_t)snprintf(out + used, size - used, ", ");
         if (used >= size) break;
-        pc_bindings_input_text(column, input, out + used, size - used);
+        input_text(column, input, brief, out + used, size - used);
         used += strlen(out + used);
     }
 }
@@ -479,18 +482,23 @@ void pc_bindings_cell(int row, PcBindColumn column, PcBindingCell *cell) {
     cell->follows = is_ok(row) && column != PC_BIND_MOUSE && cell->is_default;
     if (is_ok(row) && column != PC_BIND_MOUSE) usual = row_of(PC_PAD_CROSS);
     if (cell->follows) shown = usual;
-    inputs_text(&table, shown, column, cell->text, sizeof(cell->text));
+    inputs_text(&table, shown, column, 0, cell->text, sizeof(cell->text));
+    inputs_text(&table, shown, column, 1, cell->brief, sizeof(cell->brief));
     if (is_ok(row) && column == PC_BIND_MOUSE && cell->is_default) {    /* until it is changed, Cross's button is OK too */
         int cross = input_at(&table, row_of(PC_PAD_CROSS), column, 0);
-        size_t used = strlen(cell->text);
 
         if (cross != PC_BIND_NONE && cross != input_at(&table, row, column, 0)) {
+            size_t used = strlen(cell->text);
+
             used += (size_t)snprintf(cell->text + used, sizeof(cell->text) - used, ", ");
-            pc_bindings_input_text(column, cross, cell->text + used, sizeof(cell->text) - used);
+            input_text(column, cross, 0, cell->text + used, sizeof(cell->text) - used);
+            used = strlen(cell->brief);
+            used += (size_t)snprintf(cell->brief + used, sizeof(cell->brief) - used, ", ");
+            input_text(column, cross, 1, cell->brief + used, sizeof(cell->brief) - used);
         }
     }
     /* OK's default is to follow Cross, whatever Cross has now */
-    inputs_text(is_ok(row) && usual != row ? &table : &defaults, usual, column, cell->normal, sizeof(cell->normal));
+    inputs_text(is_ok(row) && usual != row ? &table : &defaults, usual, column, 0, cell->normal, sizeof(cell->normal));
 }
 
 const char *pc_bindings_message(void) {
