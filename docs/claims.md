@@ -1216,6 +1216,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small4 | m7-neonsmall20d r1: m7-neonsmall20d r1: docs/claims.md (own row), tests/test_beside10.py, tools/pc/smooth_edges.py, tests/test_smooth_edges.py, tools/pc/crosshair_join.py, tests/test_crosshair_join.py, tools/pc/gpu_run.py, tests/test_gpu_run.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-flowunmerged20a r1: tools/flowreport.py, config/flowreport.yaml, tests/test_flowreport.py, tools/orch/README.md; local test: lane tip (orchestrator) | released |
 | lane4 | m7-flowunmerged20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | released |
+| flow-limit | m7-flowlimit20a r1: tools/flowreport.py tests/test_flowreport.py docs/commands/orch.md | live |
 
 ## Coordination point: `game_80037534.c`
 
