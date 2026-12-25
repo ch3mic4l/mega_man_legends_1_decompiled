@@ -1,0 +1,102 @@
+"""tools/pc/frame_rate_play.py on made logs: a good pair of runs is accepted, and each fault it exists for is named. The program's own test
+is the tool on the game (docs/commands/pc.md)."""
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+import frame_rate_play as frp  # noqa: E402
+
+
+def window(n):
+    return f"{n:040x}"
+
+
+def clock(v, kind, a, b, k, p, pixels, took=None, on=1):
+    step = k if kind == "blend" else 0
+    return (f"clock={v} vblank={v} pass={b} shown={kind} t={k}/{p} reason=ok on={on} from={a} to={b} step={step} "
+            f"took={step if took is None else took} instead=- window={window(pixels)}")
+
+
+def walk(n, after, reason="ok", on=1):
+    return f"walk={n} after={after} flipped=1 interval=2 reason={reason} copies={1 if reason == 'ok' else 0} on={on} ns=2000000"
+
+
+def pair(passes=8):
+    """Pass n is walked after vblank 2n; at 30 it is shown at 2n+3 and 2n+4, at 60 the way to it at 2n+1 and itself at 2n+2."""
+    low, high = [], []
+    for n in range(1, passes):
+        low += [walk(n, 2 * n, "first", 0), clock(2 * n + 1, "display", n - 1, n - 1, 0, 1, n - 1, on=0), clock(2 * n + 2, "display", n - 1, n - 1, 0, 1, n - 1, on=0)]
+        high += [walk(n, 2 * n), clock(2 * n + 1, "blend", n - 1, n, 1, 2, 1000 + n), clock(2 * n + 2, "full", n, n, 2, 2, n)]
+    low += [clock(2 * passes + 1, "display", passes - 1, passes - 1, 0, 1, passes - 1, on=0)]
+    high += [clock(2 * passes + 1, "display", passes - 1, passes - 1, 0, 1, passes - 1)]
+    return low + ["end"], high + ["end"]
+
+
+def problems(low, high):
+    a, _, bad, _ = frp.read("\n".join(low), "30")
+    b, _, worse, _ = frp.read("\n".join(high), "60")
+    return bad + worse + frp.judge(a, b)
+
+
+def test_a_good_pair_is_accepted_and_the_delay_is_counted():
+    low, high = pair()
+    assert problems(low, high) == []
+    for log, want in ((low, {(5, 5)}), (high, {(3, 4)})):
+        rows, walks, _, _ = frp.read("\n".join(log))
+        assert set(frp.delays(rows, walks)) == want         # at 30: walk n-1 at 2n-2, n on the screen at 2n+3
+
+
+def swap(lines, i, line):
+    return [*lines[:i], line, *lines[i + 1:]]
+
+
+@pytest.mark.parametrize("change,said", [
+    (lambda lo, hi: (lo, hi[:-1]), "no end"),
+    (lambda lo, hi: (lo, hi[:4] + hi[5:]), "follows"),
+    (lambda lo, hi: (lo, swap(hi, 4, hi[4][:60])), "none of the log's"),
+    (lambda lo, hi: (lo, ["end"]), "0 pictures"),
+    (lambda lo, hi: (lo, swap(hi, 4, clock(5, "blend", 1, 2, 1, 2, 1002, took=0))), "the window took 0"),
+    (lambda lo, hi: (lo, swap(hi, 5, clock(6, "full", 2, 2, 2, 2, 77))), "not what the 30 run shows"),
+    (lambda lo, hi: (lo, swap(hi, 5, clock(6, "full", 1, 1, 2, 2, 1))), "back from 1.50 to 1.00"),
+    (lambda lo, hi: (lo, swap(hi, 5, clock(6, "blend", 1, 2, 1, 2, 1002))), "at 1.50 twice"),
+    (lambda lo, hi: (lo, swap(hi, 5, clock(6, "display", 1, 1, 0, 1, 1))), "back from 1.50 to 1.00"),
+    (lambda lo, hi: (lo, swap(hi, 5, clock(6, "display", 2, 2, 0, 1, 2))), "the window differs from the 30 run's"),
+    (lambda lo, hi: (lo, swap(hi, 4, clock(5, "blend", 0, 2, 1, 2, 1002))), "no picture in between"),
+    (lambda lo, hi: (swap(lo, 4, clock(5, "full", 1, 1, 0, 1, 1, on=0)), hi), "not the game's own display"),
+    (lambda lo, hi: (lo[:-2] + lo[-1:], hi), "other vblanks"),
+])
+def test_each_fault_is_named(change, said):
+    found = problems(*change(*pair()))
+    print(found[0] if found else "-")
+    assert any(said in p for p in found), found
+
+
+def test_a_run_without_what_is_expected_is_refused(tmp_path, monkeypatch):
+    """The whole of group() with made runs: --expect, a run missing, a run that never switched."""
+    low, high = pair()
+    logs = {"30": low, "60": high, "switched": low}
+
+    class Run:
+        def __init__(self, a, program, out, label, mode, args, *rest, **kw):
+            kind = mode.split("-")[1]
+            Path(args[args.index("--pace-log") + 1]).write_text("\n".join(logs[kind]))
+            self.name, self.ok, self.text, self.msg, self.log = f"{label} {mode}", kind != a.dead, "", "", ""
+
+        def line(self):
+            return self.name
+
+    monkeypatch.setattr(frp.sp, "Run", Run)
+    monkeypatch.setattr(frp.sp, "probe", lambda *a: (100, {}, 200))
+    monkeypatch.setattr(frp.sp, "judge_definition", lambda ref, run: ([], []))
+    monkeypatch.setattr(frp.rf, "checked_destination", lambda p, what: p)
+
+    class A:
+        seeds, random_passes, switches, option, scale, dead = [1], 0, 4, [], 2, None
+        expect = ["blend"]
+    assert frp.group(A, None, tmp_path, "g", [], [], [])[0] == ["g 1: the switched run never switched"]
+    A.expect = ["no-menu"]
+    assert "no picture of the kind no-menu" in " ".join(frp.group(A, None, tmp_path, "g", [], [], [])[0])
+    A.expect, A.dead = [], "60"
+    assert "g 1: not every run was judged" in frp.group(A, None, tmp_path, "g", [], [], [])[0]

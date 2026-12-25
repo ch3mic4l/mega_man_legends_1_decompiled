@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""The game's replays at 30 and at 60 FPS (docs/design-2.0/interpolation.md, "N5 and N6 as built"; task m7-pace60x20a).
+
+    .venv/bin/python tools/pc/frame_rate_play.py [--moments FILE [--press-file FILE]] [--only NAME ...] [--scale 2] [--seeds 11]
+                                                 [--random-passes N] [--switches N] [--option KEY=VALUE ...] [--expect KIND ...]
+                                                 [--out build/pc/framerate] [--program build/pc/pc_game] [--timeout SECONDS]
+
+Needs `make pc-vk-game`, the disc image and a Vulkan driver (the CPU one will do). The window is on SDL's offscreen driver; every vblank's
+window pixels go to the --pace-log as a hash. Per group of moments and seed three runs with one input (the moments' script, then random
+presses): the row at 30, at 60, and switched --switches times at random passes.
+
+THE DEFINITION (the twin test): the same input at 30, at 60 and switched gives the same game RAM on every pass, the same RAM hash chain and
+the same sound, sample for sample. No exception.
+
+THE PICTURES, judged against the 30 run's window and not against what the program says of itself:
+  - `display`: the window equals the 30 run's at the same vblank;
+  - `full` and `hold` of pass N: it equals what the 30 run's window shows while N is on its display;
+  - `blend`: the window took the step that was chosen; it lies between the passes N-1 and N, at growing times, each once;
+  - no picture is older than the one before it, but where the game itself shows an older one (the 30 run's display at that vblank);
+  - in the 30 run every picture is `display`.
+Anything the log lacks (a vblank, a hash, a pass the 30 run never showed, the last line) is a failure, not a skip.
+
+Printed: the kinds and reasons counted, the input delay (vblanks from the pads' reading, right after the walk of pass N-1, to the first
+picture with N in it and to N itself), and the time an in-between picture took. --expect KIND: a run at 60 without one is a failure.
+
+Last line `pc-frame-rate: PASS|FAIL ...`. Exit status: 0 pass, 1 a check failed, 2 setup error."""
+import argparse
+import os
+import random
+import re
+import statistics
+import sys
+from collections import Counter
+from fractions import Fraction
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import frame_card  # noqa: E402
+import game_run  # noqa: E402
+import redux_frame as rf  # noqa: E402
+import scale_play as sp  # noqa: E402
+import vk_shadow as vs  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[2]
+CLOCK = re.compile(r"clock=(\d+) vblank=\d+ pass=(\d+) shown=(\w+) t=(\d+)/(\d+) reason=(\S+) on=([01]) from=(-|\d+) to=(-|\d+) step=(\d+) "
+                   r"took=(\d+) instead=(\S+) window=([0-9a-f]{40})")
+WALK = re.compile(r"walk=(\d+) after=(\d+) flipped=([01]) interval=(\d+) reason=(\S+) copies=(\d) on=([01]) ns=(\d+)")
+NOTHING = re.compile(r"clock=(\d+) nothing")
+
+
+class Row:
+    def __init__(self, m):
+        self.clock, self.kind, self.reason, self.on = int(m[1]), m[3], m[6], m[7] == "1"
+        self.t = Fraction(int(m[4]), int(m[5]))
+        self.known = m[9] != "-"
+        self.a, self.b = (int(m[8]), int(m[9])) if self.known else (None, None)
+        self.step, self.took, self.instead, self.window = int(m[10]), int(m[11]), m[12], m[13]
+
+    @property
+    def place(self):
+        if not self.known:
+            return None
+        return self.a + self.t if self.kind == "blend" else Fraction(self.b)
+
+
+def read(text, name="log"):
+    """(rows, walks, problems) of a pace log. A line nobody can read, a vblank left out or a missing end is a problem."""
+    rows, walks, problems, nothing, last = [], [], [], 0, None
+    lines = text.splitlines()
+    if not lines or lines[-1] != "end":
+        problems.append(f"{name}: the log has no end")
+    for line in lines[:-1] if lines and lines[-1] == "end" else lines:
+        if m := CLOCK.fullmatch(line):
+            rows.append(Row(m))
+            clock = rows[-1].clock
+        elif m := NOTHING.fullmatch(line):
+            nothing += 1
+            clock = int(m[1])
+        elif m := WALK.fullmatch(line):
+            walks.append((int(m[1]), int(m[2]), m[5], int(m[6]), int(m[8]), m[7] == "1"))
+            continue
+        else:
+            problems.append(f"{name}: a line that is none of the log's: {line[:120]!r}")
+            continue
+        if last is not None and clock != last + 1:
+            problems.append(f"{name}: vblank {clock} follows {last}")
+        last = clock
+    if not rows or not walks:
+        problems.append(f"{name}: {len(rows)} pictures and {len(walks)} passes")
+    return rows, walks, problems, nothing
+
+
+def judge(ref, run, name="60"):
+    """The problems of the pictures `run` against those of the 30 run `ref`, both lists of Row."""
+    problems = []
+    at = {r.clock: r for r in ref}
+    of_pass = {}
+    for r in ref:
+        if r.kind != "display" or r.step or r.took:
+            problems.append(f"30: vblank {r.clock} shows {r.kind}, not the game's own display")
+        if r.known:
+            of_pass.setdefault(r.b, set()).add(r.window)
+    if [r.clock for r in ref] != [r.clock for r in run]:
+        problems.append(f"{name}: other vblanks than the 30 run's have a picture ({len(run)} against {len(ref)})")
+    before = None
+    for r in run:
+        own = at.get(r.clock)
+        if own is None:
+            continue
+        if r.took != r.step:
+            problems.append(f"{name}: vblank {r.clock}: step {r.step} was chosen, the window took {r.took}")
+        if r.kind == "display":
+            if r.window != own.window:
+                problems.append(f"{name}: vblank {r.clock}: the window differs from the 30 run's, with the game's own display chosen")
+        elif r.kind in ("full", "hold"):
+            if not r.known or r.window not in of_pass.get(r.b, ()):
+                problems.append(f"{name}: vblank {r.clock}: the finished pass {r.b} is not what the 30 run shows of it")
+        elif not (r.kind == "blend" and r.known and r.b == r.a + 1 and r.step and 0 < r.t < 1):
+            problems.append(f"{name}: vblank {r.clock}: no picture in between: {r.kind} {r.a} {r.b} {r.t}")
+        place = r.place
+        if before is not None and place is not None and before.place is not None:
+            if place < before.place and not (r.kind == "display" and own.known and before.kind == "display"):
+                problems.append(f"{name}: vblank {r.clock}: back from {float(before.place):.2f} to {float(place):.2f}")
+            if r.kind == "blend" and place == before.place:
+                problems.append(f"{name}: vblank {r.clock}: the picture at {float(place):.2f} twice")
+        before = r
+    return problems
+
+
+def delays(rows, walks):
+    """[(vblanks from the reading of the pads for pass N to the first picture with N in it, ... to N itself)] over play at one pace."""
+    walked = {n: after for n, after, *_ in walks}
+    first, whole = {}, {}
+    for r in rows:
+        if r.known and r.b is not None:
+            first.setdefault(r.b, r.clock)
+            if r.place == r.b:
+                whole.setdefault(r.b, r.clock)
+    return [(first[n] - walked[n - 1], whole[n] - walked[n - 1]) for n in whole
+            if n - 1 in walked and n in walked and walked[n] - walked[n - 1] == 2]
+
+
+def told(name, rows, walks, nothing):
+    out = [f"shown   {name}: " + ", ".join(f"{k} {n}" for k, n in sorted(Counter(r.kind for r in rows).items())) +
+           f", nothing {nothing}; why not in between: " +
+           (", ".join(f"{k} {n}" for k, n in Counter(w[2] for w in walks if w[5] and w[2] != "ok").most_common()) or "-") +
+           "; instead: " + (", ".join(f"{k} {n}" for k, n in Counter(r.instead for r in rows if r.instead != "-").most_common()) or "-")]
+    d = delays(rows, walks)
+    if d:
+        out.append(f"delay   {name}: input to the first picture with it {statistics.median(x[0] for x in d):g} vblanks, to the finished "
+                   f"picture {statistics.median(x[1] for x in d):g} (median of {len(d)} passes; most {max(x[0] for x in d)} and {max(x[1] for x in d)})")
+    ns = sorted(w[4] / w[3] for w in walks if w[3])
+    if ns:
+        out.append(f"time    {name}: an in-between picture is recorded in {statistics.median(ns) / 1e6:.3f} ms (median of {len(ns)}, "
+                   f"99% {ns[len(ns) * 99 // 100] / 1e6:.3f}, most {ns[-1] / 1e6:.3f})")
+    return out
+
+
+def group(a, program, out, label, moments, presses, card_opts):
+    problems, report = [], []
+    end, _, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
+    for seed in a.seeds:
+        rng = random.Random(f"{label}-{seed}")
+        extra = sp.random_presses(rng, end + 1, a.random_passes) if a.random_passes else []
+        frames = end + max(a.random_passes, vs.FRAME_MARGIN)
+        at = sorted(rng.sample(range(20, frames), a.switches))
+        runs = {}
+        options = [x for o in a.option for x in ("--option", o)]
+        for mode, start, plan in (("30", 30, []), ("60", 60, []), ("switched", 30, at)):
+            folder = out / label / f"{seed}-{mode}"
+            folder.mkdir(parents=True, exist_ok=True)
+            log = rf.checked_destination(folder / "pace.log", "the pace log")
+            log.unlink(missing_ok=True)
+            args = ["--option", "graphics.renderer=high", "--option", f"graphics.resolution={'original' if a.scale == 1 else f'{a.scale}x'}",
+                    "--option", f"graphics.frame_rate={start}", *options, "--pace-log", str(log)]
+            for n, p in enumerate(plan):
+                args += ["--frame-rate-at", f"{p}:{30 if n % 2 else 60}"]
+            run = sp.Run(a, program, out, label, f"{seed}-{mode}", args, moments, presses + extra, card_opts, frames, window=True)
+            report.append(run.line())
+            if not run.ok:
+                problems.append(f"{run.name}: the run did not end at its frame bound ({run.msg}; log {run.log})")
+                continue
+            if "Vulkan cannot start" in run.text or "Vulkan stopped" in run.text or "cannot start; the game goes on" in run.text:
+                problems.append(f"{run.name}: the renderer or 60 FPS did not hold")
+            rows, walks, bad, nothing = read(log.read_text(), run.name)
+            problems += bad
+            runs[mode] = (run, rows, walks)
+            report += told(run.name, rows, walks, nothing)
+            if mode != "30" and "30" in runs:
+                got, lines = sp.judge_definition(runs["30"][0], run)
+                problems += got
+                report += lines
+                wrong = judge(runs["30"][1], rows, run.name)
+                report.append(f"window  {run.name}: {len(rows)} vblanks, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG"))
+                problems += wrong[:12]
+            if mode == "60":
+                kinds = {r.kind for r in rows} | {f"no-{w[2]}" for w in walks}
+                problems += [f"{run.name}: no picture of the kind {k}" for k in a.expect if k not in kinds]
+        if set(runs) != {"30", "60", "switched"}:
+            problems.append(f"{label} {seed}: not every run was judged")
+        elif a.switches > 1 and len({r.on for r in runs["switched"][1]}) != 2:
+            problems.append(f"{label} {seed}: the switched run never switched")
+    return problems, report
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--program", default="build/pc/pc_game")
+    ap.add_argument("--cue", default=game_run.DEFAULT_CUE)
+    ap.add_argument("--out", default="build/pc/framerate")
+    ap.add_argument("--moments", default=str(rf.MOMENTS_FILE))
+    ap.add_argument("--only", action="append", default=[], metavar="NAME")
+    ap.add_argument("--press-file")
+    ap.add_argument("--scale", type=int, default=2, choices=(1, 2, 3, 4))
+    ap.add_argument("--seeds", type=int, nargs="+", default=[11])
+    ap.add_argument("--random-passes", type=int, default=0)
+    ap.add_argument("--switches", type=int, default=20)
+    ap.add_argument("--option", action="append", default=[], metavar="KEY=VALUE")
+    ap.add_argument("--expect", action="append", default=[], metavar="KIND")
+    ap.add_argument("--timeout", type=float, default=7200.0)
+    ap.set_defaults(game_arg=[])    # vk_shadow.probe reads it
+    a = ap.parse_args(argv)
+    program = ROOT / a.program
+    if not program.is_file() or not 0 < a.switches <= 64:
+        print(f"pc-frame-rate: error: no {a.program}, or --switches outside 1 to 64", file=sys.stderr)
+        return 2
+    try:
+        listed = rf.load_moments(a.moments)
+        moments = rf.select_moments(listed, a.only or [m["name"] for m in listed])
+        cards = rf.load_cards(a.moments, listed)
+        presses = sp.power_on_presses(a.moments, a.press_file)
+        out = rf.under_build(ROOT / a.out, "--out")
+        out.mkdir(parents=True, exist_ok=True)
+        plan = []
+        for card, ms in rf.card_groups(moments):
+            if card is None:
+                plan.append(("power-on", ms, presses, game_run.card_args([], "pc_framerate")))
+            else:
+                path, _, _ = frame_card.ensure(card, cards[card], program, a.cue)
+                plan.append((card, ms, cards[card]["press"], ["--card1", str(path), "--card1-scratch"]))
+    except (rf.SetupError, game_run.SetupError, frame_card.SetupError) as e:
+        print(f"pc-frame-rate: error: {e}", file=sys.stderr)
+        return 2
+    except frame_card.CardError as e:
+        print(f"pc-frame-rate: FAIL ({e})")
+        return 1
+    os.environ.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy")
+    for name in ("DISPLAY", "WAYLAND_DISPLAY"):
+        os.environ.pop(name, None)
+    problems = []
+    for label, ms, pr, card_opts in plan:
+        try:
+            got, report = group(a, program, out, label, ms, pr, card_opts)
+        except sp.Problem as e:
+            got, report = [str(e)], []
+        print("\n".join(report), flush=True)
+        problems += got
+    for p in problems:
+        print(f"FAIL    {p}")
+    print(f"pc-frame-rate: {'FAIL' if problems else 'PASS'} {len(plan)} groups at {a.scale}x, seeds {' '.join(map(str, a.seeds))}, "
+          f"{a.random_passes} random passes, {a.switches} switches: {len(problems)} problems")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
