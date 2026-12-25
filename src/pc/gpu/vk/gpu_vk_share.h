@@ -30,5 +30,9 @@ int gpu_vk_move(const VkDev *onto, char *err, size_t err_size);
  * the renderer does not run. */
 int gpu_vk_picture(VkImageView *view, u32 *scale, u32 *made);
 
+/* The same for the in-between picture of replay `step` (gpu_vk.h, gpu_vk_between_seeds): 0 when there is none. Its number is
+ * never one of gpu_vk_picture's. */
+int gpu_vk_between_picture(u32 step, VkImageView *view, u32 *scale, u32 *made);
+
 #endif /* MML_VK */
 #endif /* PC_GPU_VK_SHARE_H */

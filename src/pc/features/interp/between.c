@@ -39,6 +39,8 @@ typedef struct {
 
 static Frame *frames, *building, *display, *armed;
 static double fraction;
+static bool ahead;      /* the window's in-between pictures: drawn right after the walk, not at the next flip */
+static PcInterpReason verdict = PC_INTERP_FIRST;
 static unsigned long long completed, moved_corners, pending_corners;
 
 void pc_between_report(void) {
@@ -247,14 +249,20 @@ static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
     }
 }
 
-bool pc_between_enable(double t) {
-    if (!(t >= 0 && t <= 1) || frames) return false;
+static void release(void) {
+    pc_history_observe(NULL);
+    pc_history_enable(false);
+    pc_precise_lookup_use(PC_PRECISE_BETWEEN, 0);
+    free(frames);
+    frames = building = display = armed = NULL;
+}
+
+static bool start(double t) {
+    if (frames) return false;
     frames = calloc(2, sizeof *frames);
-    if (!frames || !pc_history_enable(true) || pc_precise_lookup_enable(1)) {
-        pc_precise_lookup_enable(0);
-        pc_history_enable(false);
-        free(frames);
-        frames = NULL;
+    /* the lookup first: it may be on for another feature, and must then stay on as it is */
+    if (!frames || pc_precise_lookup_use(PC_PRECISE_BETWEEN, 1) || !pc_history_enable(true)) {
+        release();
         return false;
     }
     building = frames;
@@ -265,6 +273,43 @@ bool pc_between_enable(double t) {
     gpu_select_motion_lists();
     pc_history_observe(observe);
     pc_history_begin();
+    return true;
+}
+
+bool pc_between_enable(double t) {
+    return t >= 0 && t <= 1 && start(t);
+}
+
+bool pc_between_play(bool on) {
+    if (on) {
+        /* a developer's --frame-list has the lists for itself */
+        if (gpu_select_framelist_on() || !start(0)) return false;
+        ahead = true;
+        verdict = PC_INTERP_FIRST;
+        shot.reset = true;
+        follow = (PcFollowHistory){0};
+        return true;
+    }
+    if (!ahead) return false;
+    ahead = false;
+    gpu_select_between(NULL);
+    pc_between_recording = 0;
+    pc_interp_keys_enable(false);
+    gpu_select_framelist(0, 0);
+    release();
+    return true;
+}
+
+PcInterpReason pc_between_verdict(void) { return verdict; }
+
+bool pc_between_replay(double t) {
+    if (!ahead || !display->eligible || framelist_info(0)->number != display->prior_list + 1) return false;
+    armed = display;
+    fraction = t;
+    pending_corners = 0;
+    if (!gpu_select_between_walk(blend)) return false;
+    completed++;
+    moved_corners += pending_corners;
     return true;
 }
 
@@ -290,9 +335,11 @@ void pc_between_frame(PcInterpPass pass) {
     memset(&shot, 0, sizeof shot);
     const FrameListInfo *list = framelist_info(0);
     building->prior_list = list->number;
-    building->eligible = list->state == FRAMELIST_WHOLE && list->replayable &&
-                         list->number == display->prior_list + 1 && now && old && !now->lost && !old->lost &&
-                         pc_interp_eligible(&old->pass, &pass) == PC_INTERP_OK;
+    bool lists = list->state == FRAMELIST_WHOLE && list->replayable &&
+                 list->number == display->prior_list + 1 && now && !now->lost;
+    verdict = now ? pc_interp_eligible(old ? &old->pass : NULL, &pass) : PC_INTERP_FIRST;
+    if (verdict == PC_INTERP_OK && (!lists || old->lost)) verdict = PC_INTERP_RESET;
+    building->eligible = verdict == PC_INTERP_OK;
     building->count = now ? now->count : 0;
     if (building->eligible)
         for (unsigned i = 0; i < now->count; ++i) resolve(now, old, i);
@@ -302,7 +349,7 @@ void pc_between_frame(PcInterpPass pass) {
     const FrameListInfo *previous = framelist_info(1);
     bool consecutive = previous->state == FRAMELIST_WHOLE && previous->replayable &&
                        previous->number == armed->prior_list && list->number == armed->prior_list + 1;
-    gpu_select_between(armed->eligible && consecutive ? blend : NULL);
+    gpu_select_between(!ahead && armed->eligible && consecutive ? blend : NULL);
     Frame *spare = display;
     display = building;
     building = spare;

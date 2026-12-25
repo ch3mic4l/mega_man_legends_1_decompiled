@@ -11,14 +11,18 @@ static const char *injected;
 
 #ifdef MML_VK
 void vkback_between_discard(void) { gpu_vk_between_discard(); }
-int vkback_between_seed(void) { return !injected && gpu_vk_between_seed(); }
+int vkback_between_seeds(u32 count) { return !injected && gpu_vk_between_seeds(count); }
+int vkback_between_ready(u32 step) { return !injected && gpu_vk_between_ready(step); }
+int vkback_between_room(void) { return gpu_vk_between_room(); }
 int vkback_between_begin(void) { return !injected && gpu_vk_between_begin(); }
 int vkback_between_end(void) { return !injected && gpu_vk_between_end(); }
 int vkback_between_pixels(u32 *out) { return !injected && gpu_vk_between_pixels(out); }
 int vkback_depth_aside(int on) { return !injected && gpu_vk_depth_aside(on); }
 #else
 void vkback_between_discard(void) {}
-int vkback_between_seed(void) { return 0; }
+int vkback_between_seeds(u32 count) { (void)count; return 0; }
+int vkback_between_ready(u32 step) { (void)step; return 0; }
+int vkback_between_room(void) { return 1; }
 int vkback_between_begin(void) { return 0; }
 int vkback_between_end(void) { return 0; }
 int vkback_between_pixels(u32 *out) { (void)out; return 0; }

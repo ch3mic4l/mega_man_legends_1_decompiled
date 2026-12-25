@@ -70,6 +70,12 @@ typedef struct {
  * all three undone, the table freed, every id refused from then on. Returns 0, or -1 when the table could not be allocated: the
  * lookup is on all the same and counts, every corner whole-pixel (no_table). The counters are kept across both. */
 int pc_precise_lookup_enable(int on);
+
+/* The same for a feature: on while anyone wants it. The first user switches it on and the last one off; between those two a
+ * user that comes or goes changes nothing for the others. pc_precise_lookup_enable is the developer's switch and the tests':
+ * its 0 is for everyone. 0, or -1 when this call switched it on without memory for the table. */
+typedef enum { PC_PRECISE_DEVELOPER, PC_PRECISE_STEADY, PC_PRECISE_BETWEEN } PcPreciseUser;
+int pc_precise_lookup_use(PcPreciseUser user, int on);
 int pc_precise_lookup_on(void);
 
 /* One polygon (GP0 20h..3Fh) of `count` words at `words`; `source` is where words[0] was read from in the packet (the corner

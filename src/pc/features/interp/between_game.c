@@ -12,7 +12,7 @@ extern u8 Game_work[], Frame_skip_put_env;
 extern s32 Frame_prim_bank[], Frame_skip_scene_draw[], Frame_skip_draw_otag[], Camera_position_block[];
 extern s16 Camera_view_angles[];
 
-void pc_between_pass(unsigned ticks) {
+void pc_between_pass(unsigned ticks, bool measured_later) {
     static unsigned last;
     GameDB *db = &Display_buffers[g_scratch[0] & 1];
     PcInterpPass pass = {
@@ -22,7 +22,7 @@ void pc_between_pass(unsigned ticks) {
         .display_24bit = db->disp.isrgb24, .full_clear = db->draw.isbg &&
             db->draw.clip.w == 320 && db->draw.clip.h == 240,
         .eye = {Camera_position_block[0], Camera_position_block[1], Camera_position_block[2]},
-        .yaw = Camera_view_angles[1], .pitch = Camera_view_angles[0], .vblanks = ticks - last
+        .yaw = Camera_view_angles[1], .pitch = Camera_view_angles[0], .vblanks = measured_later ? 2 : ticks - last
     };
     last = ticks;
     pc_between_frame(pass);

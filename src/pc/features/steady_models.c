@@ -27,7 +27,6 @@ static struct {
     int depth_only;
     int measure;            /* --steady-measure */
     int active;             /* the work is on */
-    int mine;               /* this file switched the lookup on (it switches off only what it switched on) */
     int stage;
     u32 pass;
     FILE *trace;
@@ -188,17 +187,11 @@ static void switch_work(int on) {
     g.active = on;
     g.st.switched++;
     if (on) {
-        g.mine = !pc_precise_lookup_on();
-        if (g.mine) {
-            (void)pc_precise_lookup_enable(1);      /* no memory for its table: every polygon then reads "no record" */
-        }
+        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 1);      /* no memory for its table: every polygon then reads "no record" */
         gpu_select_draw_exact(on_exact, NULL);
     } else {
         gpu_select_draw_exact(NULL, NULL);
-        if (g.mine) {
-            (void)pc_precise_lookup_enable(0);
-        }
-        g.mine = 0;
+        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);
     }
 }
 

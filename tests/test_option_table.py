@@ -54,7 +54,7 @@ ROWS = {
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
-HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
+HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.frame_rate", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the eight a player starts with on
@@ -176,10 +176,18 @@ def test_button_pictures_follow_the_controller_for_a_player_who_has_not_chosen(r
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
-    assert run("set", "graphics.renderer=high", "set", "graphics.frame_rate=60", "start", "get", "graphics.frame_rate", build="shipped") == [
+    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler_quality=quality", "start", "get", "graphics.upscaler_quality", build="shipped") == [
         f"0/1 {NOT_BUILT}"]
     # a value of its own can be missing too
     assert run("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr2.3", "start", "get", "graphics.upscaler", build="shipped") == [f"0/2 {NOT_BUILT}"]
+
+
+def test_the_frame_rate_works_only_while_the_high_resolution_renderer_runs(run):
+    get = ("get", "graphics.frame_rate")
+    chosen = ("set", "graphics.frame_rate=60")
+    assert run("start", *get, build="shipped") == [f"0/0 {RENDERER}"]
+    assert run(*chosen, "start", *get, build="shipped") == [f"0/1 {RENDERER}"]
+    assert run("set", "graphics.renderer=high", "start", *get, *chosen, *get, "set", "graphics.frame_rate=30", *get, build="shipped") == ["0/0 -", "1/1 -", "0/0 -"]
 
 
 def test_smooth_edges_lives_and_dies_with_the_renderer_that_runs(run):
@@ -410,9 +418,9 @@ def test_command_line_of_the_game(game, run):
                       (["--cd-timing", "off", "--option", "game.fast_loading=on"], "give only one --cd-timing")):
         p = game(*args)
         assert p.returncode == 2 and why in p.stderr
-    p = game("--option", "graphics.frame_rate=60", "--option", "game.play_timer=off", "--chd", "missing.chd")
+    p = game("--option", "graphics.upscaler_quality=quality", "--option", "game.play_timer=off", "--chd", "missing.chd")
     assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
-        f"pc_game: --option graphics.frame_rate has no effect: {NOT_BUILT}"]
+        f"pc_game: --option graphics.upscaler_quality has no effect: {NOT_BUILT}"]
     if not vulkan:      # a build without the renderer says so, and goes on
         p = game("--option", "graphics.renderer=high", "--chd", "missing.chd")
         assert p.returncode == 2 and f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}" in p.stderr.splitlines()

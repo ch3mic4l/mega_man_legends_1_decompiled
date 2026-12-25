@@ -21,6 +21,7 @@
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "../features/options/option_table.h"
+#include "../features/interp/frame_rate.h"
 #include "../features/options/options_screen.h"
 #include "loading.h"
 #include "pad.h"
@@ -528,6 +529,7 @@ void pc_frontend_sight_pass(void) {
 }
 
 static const PcOverlay *crosshair_layer(void) {
+    static PcOverlay between;
     const PcDisplayArea *area = &shown_area;
 
     if (!pc_aim_on() || pc_options_screen_up() || pc_options_screen_overlay() != NULL ||
@@ -537,6 +539,7 @@ static const PcOverlay *crosshair_layer(void) {
     }
     if (area->blank || area->depth24 || area->w != 320 || area->h != 240 ||
         area->x != 0 || (area->y != 0 && area->y != 256)) return NULL;
+    if (pc_frame_rate_sight(&between)) return &between;     /* 60 FPS: a picture before the game's own flip */
     return &sight[area->y / 256];
 }
 
@@ -620,6 +623,13 @@ static void dump_shown(PcFrontend *f, u32 vblank) {
     }
 }
 
+void pc_frontend_headless_vblank(u32 vblank) {
+    PcDisplayArea area;
+
+    pc_display_area(&area);
+    pc_frame_rate_shown(pc_frame_rate_present(vblank, &area), NULL, 0, 0);
+}
+
 static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h, const PcVideoArea *source);
 /* once per counted vblank, from the clock */
 static void on_vblank(u32 vblank) {
@@ -650,7 +660,9 @@ static void on_vblank(u32 vblank) {
     }
     int unpaced = f->video != NULL && pc_fast_loading_skip();
     pc_audio_set_unpaced(f->audio, unpaced);
+    if (f->video != NULL) pc_frame_rate_window(pc_video_on_vulkan(f->video));
     if (unpaced) {
+        pc_frame_rate_missed(vblank);
         pump_window(f);
         (void)pc_video_escape(f->video);
     } else if (f->video != NULL) {
@@ -659,6 +671,7 @@ static void on_vblank(u32 vblank) {
             f->blank -= f->blank > 0;
             area.blank = 1;
         }
+        u32 step = pc_frame_rate_present(vblank, &area);    /* 60 FPS: which picture; at 30 the area stays the display's */
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
         size_t n = pc_display_rgb(area.blank ? NULL : gpu_select_vram(), &area, rgb, sizeof(rgb)); /* black: nothing is read back */
 
@@ -679,7 +692,7 @@ static void on_vblank(u32 vblank) {
         if (n != 0 && pc_loading_draw(rgb, &w, &h, vblank)) {
             game_picture = 0;       /* the start-up text is a picture of ours, from memory */
         }
-        const PcVideoArea at = {area.x, area.y};
+        const PcVideoArea at = {area.x, area.y, step};
         shown_area = area;
         if (n && !area.blank) menu_input(f, rgb, w, h, game_picture ? &at : NULL);
         else (void)pc_video_escape(f->video);
@@ -694,9 +707,17 @@ static void on_vblank(u32 vblank) {
         if (game_picture) {
             pc_render_scale_shown(pc_video_direct(f->video));
         }
+        {
+            u32 sw = 0, sh = 0;
+            const u8 *rgba = pc_render_scale_dump_shown() ? pc_video_shown(f->video, &sw, &sh) : NULL;
+
+            pc_frame_rate_shown(pc_video_between(f->video), rgba, sw, sh);
+        }
         if (pc_render_scale_dump_shown()) {
             dump_shown(f, vblank);
         }
+    } else {
+        pc_frontend_headless_vblank(vblank);
     }
     if (f->perf) {
         perf_row(f, vblank, cpu, draw_begin);

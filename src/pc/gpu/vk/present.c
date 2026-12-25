@@ -148,6 +148,7 @@ struct VkPresent {
     VkPipeline vram_pipeline;
     VkDescriptorSet vram_set;
     u32 vram_made;          /* gpu_vk_picture's number for the view vram_set holds; 0: none */
+    u32 between;            /* ... and it is the in-between picture of this step; 0: the game's own */
     u32 direct;             /* the picture in `pic` came from there, to be shown at this scale; 0: from the host buffer */
     /* "Smooth edges" (docs/design-2.0/smooth-edges.md) */
     VkShaderModule shrink_fs;
@@ -742,7 +743,7 @@ static int from_vram(VkPresent *p, u32 x, u32 y, u32 scale) {
     return wait_frame(p);
 }
 
-int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h) {
+int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 step, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h) {
     const u32 limit = p->dev.props.limits.maxImageDimension2D < p->dev.props.limits.maxFramebufferWidth
                           ? p->dev.props.limits.maxImageDimension2D : p->dev.props.limits.maxFramebufferWidth;
     VkImageView view = VK_NULL_HANDLE;
@@ -759,7 +760,9 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h,
     for (;;) {
         int fits;
 
-        if (!gpu_vk_on(&p->dev) || !gpu_vk_picture(&view, &scale, &made)) {
+        /* the in-between picture asked for, or the game's own when it is gone (another scale, another device) */
+        p->between = step != 0 && gpu_vk_on(&p->dev) && gpu_vk_between_picture(step, &view, &scale, &made) ? step : 0;
+        if (p->between == 0 && (!gpu_vk_on(&p->dev) || !gpu_vk_picture(&view, &scale, &made))) {
             return vkpresent_draw(p, rgb, w, h, window_w, window_h);
         }
         shrink = gpu_vk_shrink();
@@ -796,6 +799,10 @@ int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h,
     p->log_w = w;
     p->log_h = h;
     return fit_window(p, window_w, window_h);
+}
+
+u32 vkpresent_between(const VkPresent *p) {
+    return p->direct != 0 ? p->between : 0;
 }
 
 u32 vkpresent_direct(const VkPresent *p) {
@@ -1803,9 +1810,14 @@ int vkpresent_draw(VkPresent *p, const u8 *rgb, u32 w, u32 h, u32 window_w, u32 
     return -1;
 }
 
-int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h) {
-    (void)p, (void)rgb, (void)x, (void)y, (void)w, (void)h, (void)window_w, (void)window_h;
+int vkpresent_draw_vram(VkPresent *p, const u8 *rgb, u32 step, u32 x, u32 y, u32 w, u32 h, u32 window_w, u32 window_h) {
+    (void)p, (void)rgb, (void)step, (void)x, (void)y, (void)w, (void)h, (void)window_w, (void)window_h;
     return -1;
+}
+
+u32 vkpresent_between(const VkPresent *p) {
+    (void)p;
+    return 0;
 }
 
 u32 vkpresent_direct(const VkPresent *p) {

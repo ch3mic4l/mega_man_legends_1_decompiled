@@ -190,6 +190,12 @@ void pc_crosshair_clear(void) {
     memset(marks, 0, sizeof(marks));
 }
 
+int pc_crosshair_place(unsigned page, PcOverlayPlace *centre) {
+    if (page > 1 || !marks[page].visible) return 0;
+    *centre = marks[page].centre;
+    return 1;
+}
+
 void pc_crosshair_draw(PcOverlay *overlay, unsigned page) {
     if (page > 1 || !marks[page].visible || !pc_aim_on()) return;
     pc_crosshair_mark(overlay, marks[page].centre);

@@ -75,9 +75,10 @@ void pc_video_prefer_vulkan(int on);
 
 /* For the next pc_video_present only: its picture is the display area that starts at word x, y of the Vulkan GPU's VRAM
  * (w and h as passed there). The Vulkan presenter then takes it from the graphics device at the scale it was drawn at and
- * shows it at that size; `rgb` is still passed, and is what any other presenter shows and what pc_video_last keeps. */
+ * shows it at that size; `rgb` is still passed, and is what any other presenter shows and what pc_video_last keeps.
+ * `step`: not 0, the same area of the in-between picture of that number (gpu_select_between_step) when it can be shown. */
 typedef struct {
-    u32 x, y;
+    u32 x, y, step;
 } PcVideoArea;
 void pc_video_set_area(PcVideo *v, const PcVideoArea *area);
 
@@ -86,6 +87,10 @@ void pc_video_picture_size(const PcVideo *v, u32 *w, u32 *h);
 
 /* The scale of the picture last presented if it went from the Vulkan GPU to the window on the device, else 0. */
 u32 pc_video_direct(const PcVideo *v);
+/* 1 while the Vulkan presenter has the window: only it can show an in-between picture. */
+int pc_video_on_vulkan(const PcVideo *v);
+/* The step of the in-between picture it was, 0 for any other. */
+u32 pc_video_between(const PcVideo *v);
 
 /* Developer keys: F9 calls step(-1) and F10 step(+1), each once per press; NULL (the default): the keys are the game's. */
 void pc_video_scale_keys(void (*step)(int delta));

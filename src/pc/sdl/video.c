@@ -520,6 +520,14 @@ void pc_video_picture_size(const PcVideo *v, u32 *w, u32 *h) {
     *h = (u32)at.h;
 }
 
+int pc_video_on_vulkan(const PcVideo *v) {
+    return v->vk != NULL;
+}
+
+u32 pc_video_between(const PcVideo *v) {
+    return v->vk != NULL ? pc_video_vk_between(v->vk) : 0;
+}
+
 u32 pc_video_direct(const PcVideo *v) {
     return v->direct;
 }

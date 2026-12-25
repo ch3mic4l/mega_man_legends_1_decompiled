@@ -44,7 +44,7 @@ static int lookup;
 
 /* the developers' switches --frame-list and --precise (renderer_opt.c); none of these tests gives them */
 void gpu_select_framelist(int on, u32 every) { (void)on, (void)every; }
-int pc_precise_lookup_enable(int on) { lookup = on; return 0; }
+int pc_precise_lookup_use(PcPreciseUser user, int on) { (void)user; lookup = on; return 0; }
 int pc_precise_lookup_on(void) { return lookup; }
 void pc_precise_trace(u32 every) { (void)every; }
 void pc_precise_lookup_report(FILE *out) { (void)out; }

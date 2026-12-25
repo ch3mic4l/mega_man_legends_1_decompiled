@@ -8,6 +8,7 @@
 
 static PcHistory *pair, *now, *old;
 static bool recording;
+static bool records;    /* the vertex records were switched on here, not by the lookup */
 static PcProjectionObserver observe;
 
 static void derived(PcVertex *v, unsigned parent) {
@@ -44,7 +45,13 @@ bool pc_history_enable(bool on) {
     }
     recording = false;
     now = old = NULL;
-    pc_precise_enable(on);
+    if (on && !pc_precise_enabled) {
+        pc_precise_enable(1);
+        records = true;
+    } else if (!on && records) {
+        pc_precise_enable(0);
+        records = false;
+    }
     return true;
 }
 

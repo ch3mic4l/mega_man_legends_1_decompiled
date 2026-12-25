@@ -12,7 +12,9 @@
 /* 1 when this build holds the Vulkan renderer */
 int vkback_built(void);
 void vkback_between_discard(void);
-int vkback_between_seed(void);
+int vkback_between_seeds(u32 count);
+int vkback_between_ready(u32 step);
+int vkback_between_room(void);
 int vkback_between_begin(void);
 int vkback_between_end(void);
 int vkback_between_pixels(u32 *out);

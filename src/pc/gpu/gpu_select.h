@@ -220,6 +220,18 @@ typedef void (*GpuBetweenFn)(u32 *words, const u32 record[4], GpuVkCorner *exact
 void gpu_select_between(GpuBetweenFn blend);
 int gpu_select_between_ready(void);
 int gpu_select_between_pixels(u32 *out, int live);
+
+/* The in-between pictures of the list being drawn, for the window (features/interp/frame_rate.h). `seeds` is asked at each
+ * flip (GP1(05h)) while the motion lists are kept: how many copies of the VRAM of that moment to keep, 0 to 3. Right after
+ * the ordering table was walked each gpu_select_between_walk draws the list so far again, with moved corners, into the next
+ * copy: 1, or 0 when it could not be drawn whole. gpu_select_between_step: 1 while the picture of walk `step` (from 1) since
+ * the last flip can be shown. NULL: one copy at every flip, for gpu_select_between. */
+typedef u32 (*GpuBetweenSeeds)(void);
+void gpu_select_between_ahead(GpuBetweenSeeds seeds);
+int gpu_select_between_walk(GpuBetweenFn blend);
+int gpu_select_between_step(u32 step);
+/* 0: the graphics device has no memory for the copies at this scale */
+int gpu_select_between_room(void);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
 typedef void (*GpuHistoryReset)(void);
