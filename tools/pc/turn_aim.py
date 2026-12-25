@@ -210,9 +210,9 @@ def lock_look():
     s, rng = CALM + PIN, random.Random(77)
     for foe in ("400,-500,0", "-300,600,50", "none"):
         for side in ("Left", "Right", "Down"):
-            for held in (1, 2, 3):
+            for held in ("", ".0 ", ".1 "):     # the turn has seven passes, and each word takes one
                 a, b, c = (rng.choice((-1, 1)) * rng.randrange(30, 300) for _ in "abc")
-                s += (f"*foe:{foe} +{side} .3 +{side}+X .1 *look:{a},0 +{side}+LOCK .{held} *look:{b},0 +{side} .1 *look:{c},0 .1 - .40 ")
+                s += (f"*foe:{foe} +{side} .3 +{side}+X *look:{a},0 +{side}+LOCK {held}*look:{b},0 +{side} *look:{c},0 .1 - .40 ")
     return s
 
 
@@ -286,7 +286,9 @@ def compare(name, mine, original):
     found = same_turns(name, mine, original)
     if name in NEED and not NEED[name](found, mine):
         raise ValueError(f"{name}: the run never came to what it is to show: turns {found['turns']}, {found['in_turn']} looks in one, {found['locked']} locked, "
+                         f"the lock-on button let go in one {let_go(mine)} times, "
                          f"{found['cut']} cut off, {found['raw']} headings outside 0..0xFFF")
+    print(f"  {name}: {found['in_turn']} looks in a turn, the lock-on button let go in one {let_go(mine)} times")
     return found
 
 
@@ -334,6 +336,8 @@ FAULTS = {
     "the lock does not turn him": ("lock_pad", [("        locked = 1;\n", "        locked = 1;\n        pl_yaw_back(rec);\n"), ("static int option_on;\n",
                                                 "static int option_on;\nstatic s16 entry_yaw;\nstatic void pl_yaw_back(void *rec) { ((PL_WORK *)rec)->rot.y = entry_yaw; }\n"),
                                                 (READ, "    entry_yaw = pl->rot.y;\n" + READ)]),
+    "the lock-on button let go in the turn takes it back": ("lock_look", [(TOP, "    static s16 kept;\n    static int down;\n    int now = REC16(rec, REC_INPUT) & 0x200;\n"
+                                                                            "    if (pl->f09 != 5) kept = pl->rot.y;\n    else if (down && !now) pl->rot.y = kept;\n    down = now;\n" + TOP)]),
     "thrown, he turns back": ("hit", [(TOP, "    static int thrown;\n    static s16 kept;\n    if (pl->f09 == 0xC) thrown = 1;\n    else {\n        if (thrown) pl->rot.y = kept;\n"
                                        "        thrown = 0;\n        kept = pl->rot.y;\n    }\n" + TOP)]),
     "cut off, the turn is taken back": ("cut", [(TOP, "    static s16 kept;\n    if (pl->f09 != 5) kept = pl->rot.y;\n    else if (!in_play) pl->rot.y = kept;\n" + TOP)]),
