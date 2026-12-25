@@ -78,7 +78,7 @@ static int sub_passes, was_sub;
 static u32 room = 8;
 
 /* The buttons the game has: what its pad routine made of the last read. */
-static u16 seen(void) {
+static u16 pad_seen(void) {
     const PadState *p = (const PadState *)Pad_state_port1;
 
     return p->id != 0xFF ? p->now : 0;
@@ -235,7 +235,7 @@ static void say(const char *kind, const char *name) {
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
            "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
@@ -586,12 +586,12 @@ void __wrap_pc_hook_frame(void) {
     }
     if (pc_options_menu_sub()) {
         sub_passes++;
-        leak |= seen();
+        leak |= pad_seen();
         dead = 0;
     } else {
         if (was_sub) dead = pc_pad_mask();
         dead &= pc_pad_mask();
-        late |= seen() & dead;
+        late |= pad_seen() & dead;
     }
     was_sub = pc_options_menu_sub();
     scene = D_800C4C48[0] != 0 ? D_800C4C48[1] : -1;
