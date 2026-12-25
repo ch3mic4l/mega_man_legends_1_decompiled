@@ -11,6 +11,8 @@ import sys
 
 import pytest
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+import original
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, build_game
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -30,26 +32,31 @@ class Live:
         self.marks = {m[1]: dict(re.findall(r"(\w+)=(\[.*?\]|\S+)", m[2])) for m in re.finditer(r"^mark (\S+) (.*)$", text, re.M)}
 
 
-def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900):
-    """The player's program in a home folder of its own, which the next run may take over."""
+def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900, new=False):
+    """The player's program in a home folder of its own, which the next run may take over. Its settings start as 1.0's; `new`: there are none."""
     home.mkdir(parents=True, exist_ok=True)
+    settings = home / "config/mml-pc/config-2.0.ini"
+    if not new and not settings.exists():
+        settings.parent.mkdir(parents=True, exist_ok=True)
+        settings.write_text(original.CONFIG)
     env = {**driver, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script}
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
     mode = [] if "--window" in options else ["--play"]
-    p = subprocess.run([str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
+    p = subprocess.run([str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if new or "--card1" in options else ["--no-card1"]), "--no-audio",
                         "--trace-state", *options], cwd=ROOT,
                        env=env, capture_output=True, text=True, timeout=timeout)
     return Live(p.stdout, p.stderr, p.returncode)
 
 
 def played(folder, n, path):
-    """A script file; its first line may be `# OPTION...` for the program."""
+    """A script file; its first line may be `# OPTION...` for the program, `# new OPTION...` for a new player's start."""
     text = path.read_text()
     first, _, rest = text.partition("\n")
     options = first[1:].split() if first.startswith("#") else []
-    return play(program, folder / f"home{n}", rest if options else text, *options, shots=folder / f"shots{n}")
+    new = options[:1] == ["new"]
+    return play(program, folder / f"home{n}", rest if options else text, *options[new:], shots=folder / f"shots{n}", new=new)
 
 
 GAME = {"game.run_and_shoot": 1, "game.fast_loading": 2, "game.save_anywhere": 3, "game.play_timer": 4, "game.skip_cutscenes": 5, "game.mash_text": 6}
@@ -102,7 +109,7 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
     assert m["prompt"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
     assert m["prompt"]["owner"] == "1" and "skip: stage 00 scene 01 run fast" in run.errors
     assert "fast wait begin" in run.text + run.errors
-    assert timer(m["play"]) and timer(m["menu"]) and not timer(m["off"]) and not timer(m["menu2"])
+    assert not timer(m["play"]) and timer(m["menu"]) and not timer(m["off"]) and not timer(m["menu2"])
     mashed = moves(run, "text", "read")
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     rows = saved(tmp_path)
@@ -121,7 +128,7 @@ def test_on_from_start(game, tmp_path):
                   "menu~Return .20 Up Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
     assert m["prompt"]["owner"] == "0" and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
-    assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and timer(m["on"])
+    assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and not timer(m["on"])
     assert walked(run, "s") > 0 and walked(run, "u") < walked(run, "s") / 2, (walked(run, "s"), walked(run, "u"))
     assert m["save"]["main"] == m["save2"]["main"] == "6" and m["again"]["main"] == "4" and m["back"]["main"] == "3"
     assert {k: saved(tmp_path).get(k) for k in GAME} == dict.fromkeys(GAME, "on")
@@ -129,6 +136,74 @@ def test_on_from_start(game, tmp_path):
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
     assert slow > moves(run, "text", "read") * 3 // 2 and "fast wait begin" in run.text + run.errors
     assert run.marks["prompt"]["options"].startswith("0111111") and run.marks["prompt"]["owner"] == "1" and "run fast" in run.errors
+
+
+def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
+    """No settings: scheme 2.0 and the six Game options. All seven put back to 1.0's in the Options screen are written and there at the next start; so are the new
+    ones chosen again. A choice from START is written the same way."""
+    old, new = dict(dict.fromkeys(GAME, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(GAME, "on"), **{"controls.scheme": "2.0"})
+    run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 =page 2 .20 A .20 2 .20 2 .20 {SIX.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
+                  new=True))
+    assert run.marks["fresh"]["options"].startswith("01111111") and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
+    assert saved(tmp_path) == old
+    run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {SIX.format('Right')} .20 S ?title .30", new=True))
+    assert run.marks["kept"]["options"].startswith("00000000") and "fast loading" not in run.text + run.errors
+    assert saved(tmp_path) == new
+    run = ok(play(game, tmp_path, f"title~Return .30 =again Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space text~W @8~F:400 .30 D .10 Space "
+                  f"play~D,Space menu~Return .20 W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
+    assert run.marks["again"]["options"].startswith("01111111") and run.marks["old"]["options"][7] == "0"
+    assert saved(tmp_path) == {**new, "controls.scheme": "1.0"}
+
+
+def test_every_way_to_start_has_its_defaults(game, tmp_path):
+    """The seven options as the running game reads them (the scheme, then the Game page), for each way in: a player's start has the new ones where nobody
+    chose, a run without --play has 1.0's, whatever the settings file says; 1.0 chosen stays, over restarts and out of a copied 1.0 file."""
+    disc = ["--chd", str(DISC), "--no-audio"]
+    no_flags = f"[game]\ndisc={DISC}\n[launcher]\nskip=1\n"
+    old = original.CONFIG
+    new, none = "1111111", "0000000"
+    ways = {        # name: (what it reads, arguments, config-2.0.ini, 1.0's config.ini)
+        "play": (new, ["--play", *disc], None, None),
+        "play_no_launcher": (new, ["--play", "--no-launcher", *disc], None, None),
+        "play_last": (new, [*disc, "--play"], None, None),
+        "play_headless": (new, ["--play", "--headless", *disc], None, None),
+        "play_fullscreen": (new, ["--play", "--fullscreen", *disc], None, None),
+        "no_arguments": (new, [], no_flags, None),
+        "no_launcher_alone": (new, ["--no-launcher"], no_flags, None),
+        "other_settings": (new, ["--play", *disc], "[audio]\nvolume=60\n[options]\n", None),
+        "empty_settings": (new, ["--play", *disc], "", None),
+        "copied_settings": (new, ["--play", *disc], None, "[audio]\nvolume=60\n[keyboard]\ncross=F\n"),
+        "scheme_by_flag": ("0" + new[1:], ["--play", *disc, "--option", "controls.scheme=1.0"], None, None),
+        "loading_by_flag": ("1101111", ["--play", *disc, "--option", "game.fast_loading=off"], None, None),
+        "scheme_chosen": ("0" + new[1:], ["--play", *disc], "[options]\ncontrols.scheme=1.0\n", None),
+        "scheme_copied": ("0" + new[1:], ["--play", *disc], None, "[options]\ncontrols.scheme=1.0\n"),
+        "all_chosen": (none, ["--play", *disc], old, None),
+        "all_chosen_no_arguments": (none, [], old + no_flags, None),
+        "developer": (none, disc, None, None),
+        "developer_window": (none, ["--window", *disc], None, None),
+        "developer_no_launcher": (none, ["--no-launcher", *disc], None, None),
+        "developer_frames": (none, ["--frames", "100", *disc], None, None),
+        "developer_beside_settings": (none, disc, "[options]\ncontrols.scheme=2.0\ngame.mash_text=on\n", None),
+        "developer_option": ("1000000", [*disc, "--option", "controls.scheme=2.0"], None, None)}
+
+    def read(name):
+        want, args, settings, legacy = ways[name]
+        folder = tmp_path / name / "config/mml-pc"
+        folder.mkdir(parents=True)
+        for file, text in (("config-2.0.ini", settings), ("config.ini", legacy)):
+            if text is not None:
+                (folder / file).write_text(text)
+        env = {**DUMMY, "HOME": str(tmp_path / name), "XDG_CONFIG_HOME": str(tmp_path / name / "config"), "XDG_DATA_HOME": str(tmp_path / name / "data"), "LIVE": ".20 =m"}
+        got = []
+        for _ in range(2):      # the second start finds what the first one left
+            p = subprocess.run([str(game), *args], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
+            m = re.search(r"^mark m .*options=(\d+)", p.stdout, re.M)
+            got.append(m[1][7] + m[1][1:7] if m and p.returncode == 0 else (p.stdout + p.stderr)[-400:])
+        return got
+
+    with ThreadPoolExecutor(min(4, len(os.sched_getaffinity(0)))) as pool:
+        got = dict(zip(ways, pool.map(read, ways)))
+    assert got == {name: [way[0]] * 2 for name, way in ways.items()}
 
 
 def test_button_pictures_with_a_gamepad(game, tmp_path):

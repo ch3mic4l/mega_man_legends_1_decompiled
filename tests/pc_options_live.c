@@ -9,7 +9,10 @@
  *                                                                   @N~KEY:P    KEY in 4 passes of 8, for P passes
  *     =NAME       prints a `mark` line                              !NAME       LIVE_SHOTS/NAME.png: the next picture in the window
  *     +KEY        down until the word -                             -           lets go of every key
+ *     %STATE~KEY  taps KEY, 4 passes of 8, until the game is there; the tap that brought it there is let go in its own time
+ *     *blur *focus  the window loses the focus, or has it again
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
+ *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
  *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
@@ -219,23 +222,24 @@ static void say(const char *kind, const char *name) {
     int bind[3];
     size_t i;
     SDL_Window **windows = SDL_GetWindows(NULL);
-    int w = 0, h = 0;
+    int w = 0, h = 0, mice = 0;
 
     if (windows != NULL && windows[0] != NULL) SDL_GetWindowSizeInPixels(windows[0], &w, &h);
     SDL_free(windows);
+    SDL_free(SDL_GetMice(&mice));
 
     pc_bindings_page_cursor(&bind[0], &bind[1], &bind[2]);
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d overlay=[%s] drawn=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
-           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, overlay, drawn);
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn);
     fflush(stdout);
 }
 
@@ -437,6 +441,14 @@ static int step(char *word) {
         if (!SDL_PushEvent(&e)) exit(9);
         return 1;
     }
+    if (strcmp(word, "*unplug") == 0) {
+        SDL_JoystickID id = SDL_GetJoystickID(pad);
+
+        SDL_CloseJoystick(pad);
+        pad = NULL;
+        if (!SDL_DetachVirtualJoystick(id)) exit(9);
+        return 1;
+    }
     if (strcmp(word, "*pad") == 0) {
         plug();
         return 1;
@@ -465,6 +477,31 @@ static int step(char *word) {
     }
     if (word[0] == '-') {
         release();
+        return 1;
+    }
+    if (word[0] == '%') {
+        static int came;
+        char state[32];
+
+        tail = strchr(word, '~');
+        if (tail == NULL) exit(8);
+        snprintf(state, sizeof(state), "%.*s", (int)(tail - word - 1), word + 1);
+        if (first) came = 0;
+        came |= there(state);
+        if (began % 8 == 1 && !came) press(tail + 1);
+        if (began % 8 == 5) release();
+        if (began > LIMIT) {
+            say("stuck", word);
+            exit(7);
+        }
+        return came && down[0] == SDL_SCANCODE_UNKNOWN;
+    }
+    if (strcmp(word, "*blur") == 0 || strcmp(word, "*focus") == 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = word[1] == 'b' ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        if (!SDL_PushEvent(&e)) exit(9);
         return 1;
     }
     if (word[0] == '@') {
@@ -533,7 +570,7 @@ void __wrap_pc_hook_frame(void) {
         }
         memset(&e, 0, sizeof(e));
         e.type = SDL_EVENT_WINDOW_FOCUS_GAINED;
-        if (count == 0 || !SDL_PushEvent(&e)) exit(9);
+        if (count == 0 || (!SDL_PushEvent(&e) && SDL_WasInit(SDL_INIT_VIDEO) != 0)) exit(9);     /* a run without a window has no events */
     }
     __real_pc_hook_frame();
     if (getenv("LIVE_TWIN")) {
@@ -561,6 +598,7 @@ void __wrap_pc_hook_frame(void) {
     if (Game_work[0] != was_main || scene != was_scene) say("state", at < count ? words[at] : "-");
     was_main = Game_work[0];
     was_scene = scene;
+    if (getenv("LIVE_TRACE") != NULL && at < count) say("pass", words[at]);
     while (at < count && step(words[at])) {
         char kind = words[at++][0];
 

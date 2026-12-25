@@ -411,6 +411,7 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
 static void on_options_pass(void) {
     pc_renderer_opt_pass();
     pc_option_pass(Game_work[0], Game_work[1]);
+    pc_timer_display_pass();
 }
 
 /* The option table comes into force: the config file's, and over them those of --option (given[row], already stored). */
@@ -1640,6 +1641,7 @@ int main(int argc, char **argv) {
     if (headless && (!player || fe_opts.window)) {
         return usage("--headless needs --play and excludes --window");
     }
+    pc_option_player_start(player); /* before the launcher: its Controls page shows the default scheme's keys */
     if (player) {
         int *create_config = &config_created;
 #ifdef PC_GAME_LAUNCHER

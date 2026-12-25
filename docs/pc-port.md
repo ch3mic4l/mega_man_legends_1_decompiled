@@ -1042,7 +1042,7 @@ at every change. Its rules are in `bindings.h`; the page that will draw it is in
 ### 2.0 aim
 
 `src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
-aims, standing or walking. **Off by default.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
+aims, standing or walking. **On by default for a player, off in a developer run.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
 between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--option controls.scheme=2.0` and `--option game.run_and_shoot=on`. Run and shoot is independent.
 - **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; a positive pitch shoots **down**: `Projectile_init_homing` turns (0, 0, -1) by it and y grows downwards). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
   places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
@@ -2468,9 +2468,13 @@ Every setting of a 2.0 feature is one row of `src/pc/features/options/option_tab
 (design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
 pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. One row has no default of its own (`PC_OPTION_FOLLOWS`):
-  until the player chooses, `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
-  `pc_option_default` alone. The config file gets its key only when its value is changed.
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. Eight rows keep "nobody chose" (`PC_OPTION_FOLLOWS`) until
+  the player chooses, and `pc_option_default` alone decides what that reads as. Seven are on for a player and off (`off`, 1.0's behaviour) in a developer run:
+  `controls.scheme`, `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`, `game.play_timer`, `game.skip_cutscenes`, `game.mash_text` (the
+  user, 2026-12-24; the row's `player`). `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
+  `--list-options` prints the player's. A tool with `--play` that replays or compares names 1.0's values itself (`tools/pc/original.py`).
+  The eighth: `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
+  `pc_option_default` alone. The config file gets a key only when the value is changed, to 1.0's way too.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
@@ -2481,7 +2485,7 @@ pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no s
 * **Values kept elsewhere.** `setting` names an existing config key (Display, Scaling, Filter); `game_byte` is room for the game's own saved
   settings in `Game_work`, which the same page will show. No row uses `game_byte` yet.
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
-  read the config file and start from the defaults, with which every feature reads as off.
+  read the config file and start with every feature off, also those that are on for a player.
 
 `graphics.fix_flicker` (`src/pc/features/fix_flicker/`) takes the 11-bit wrap (R14) out of the software renderer
 (`gpu_soft_set_offset_wrap`, `docs/design-2.0/flicker.md`, F4). `tools/pc/wrap_compare.py` compares the two drawings over the replays.
@@ -3719,7 +3723,7 @@ The AST rule `extern-bounds` is active in `tools/pc/pc_check.py` (`make pc-check
 
 ### Fast loading
 
-`pc_game --fast-loading` is shorthand for `--option game.fast_loading=on` (default off).
+`pc_game --fast-loading` is shorthand for `--option game.fast_loading=on` (on by default for a player, off in a developer run).
 **Fast loading** — Spend less time waiting for areas to load.
 
 The game thread samples the setting when it first sees stage entry or area

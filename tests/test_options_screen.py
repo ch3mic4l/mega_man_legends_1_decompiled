@@ -7,10 +7,14 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 
 import pytest
 
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, build_game, sdl_libs
+
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import original  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 
@@ -59,8 +63,10 @@ def moment(press):
 
 
 def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}):
-    """One headless player run with a home folder of its own, and `more` in its environment; returns what the probe printed."""
-    home.mkdir(parents=True)
+    """One headless player run with a home folder of its own, whose settings are 1.0's, and `more` in its environment; returns what the probe printed."""
+    settings = home / "config/mml-pc/config-2.0.ini"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(original.CONFIG)
     script = home / "presses"
     script.write_text("\n".join(sorted(presses, key=moment)) + "\n")
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), **more}
@@ -74,9 +80,9 @@ def play(game, home, presses, *options, frames=4800, card="--no-card1", more={})
 
 
 def options(home):
-    """The [options] lines in the config file of a run's home."""
+    """The [options] lines in the config file of a run's home that are not those it started with."""
     path = home / "config/mml-pc/config-2.0.ini"
-    return [line for line in path.read_text().split("[options]")[1].splitlines() if line and not line.startswith("#")]
+    return [line for line in path.read_text().split("[options]")[1].splitlines() if line and not line.startswith("#") and line not in original.CONFIG.splitlines()]
 
 
 @pytest.fixture(scope="module")

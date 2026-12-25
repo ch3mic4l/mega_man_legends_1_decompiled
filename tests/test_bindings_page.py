@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 import test_pc_overlay as overlay
-from test_options_live import NEW_GAME, PROMPT, TEXT, WRAPS, play
+from test_options_live import NEW_GAME, PROMPT, TEXT, WRAPS, original, play
 from test_pc_overlay import BUILD, DISC, ROOT, SDL
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
@@ -269,7 +269,7 @@ def up(n):
 
 HELD_OPEN = "+Z .20 =open - .10 "       # the Cross that opens the page stays down: it must start no change
 TITLE = "title~Return .30 Down Down Z ?options .30 2 .20 Up .10 "
-START = f"{NEW_GAME}{PROMPT}{TEXT}+A .2 - .10 play~Right,Z .20 =p0 +Up .12 =p1 - .20 menu~Return .20 =m0 Up =m1 Up =m2 .10 Z ?options .30 2 .20 Up .10 "
+START = f"{NEW_GAME}{PROMPT}{TEXT}+A .2 - .10 play~Right,Z .20 =p0 +Up .12 =p1 - .20 menu~Return .20 =m0 Up =m1 Up =m2 Up .10 Z ?options .30 2 .20 Up .10 "
 
 KEYS = (TITLE + HELD_OPEN + "*ini:start "
         + down(4) + "Z .10 =listen K .20 =key *ini:key "                # Cross (row 5): K
@@ -899,7 +899,7 @@ class Player:
 
     def way_in(self, start_menu=False):
         """From a new run to the open page. Title: Start leaves the title picture, Down Down and Cross open Options. START menu: Start and Cross
-        begin a new game and pass its first scene, Start opens the menu, Up Up and Cross open Options. Then R2 turns to Controls, Up goes to
+        begin a new game and pass its first scene, Start opens the menu, Up Up Up and Cross open Options (Quit game lies below it). Then R2 turns to Controls, Up goes to
         the row Key bindings, Cross opens the page."""
         assert not self.words
         self.own_way = True
@@ -924,6 +924,7 @@ class Player:
             self.state("played", "the game is not played", main="3")
             self.until("menu", "Start")
             self.wait(20)
+            self.press("Up")
             self.press("Up")
             self.press("Up")
             self.wait(10)
@@ -1577,7 +1578,7 @@ def test_the_way_fails_on_a_file_without_r2_and_on_a_player_with_a_wrong_key(gam
         back_to_reset_all(game, tmp_path / "other", "planted other", ini={"keyboard": {"r2": "K"}})
     print(f"PLANTED a key that is not R2's: {str(found.value).splitlines()[0][:200]}")
     (tmp_path / "old/config/mml-pc").mkdir(parents=True)
-    (tmp_path / "old/config/mml-pc/config-2.0.ini").write_text("[keyboard]\nl2=none\nr2=none\n")       # a file written before this rule
+    (tmp_path / "old/config/mml-pc/config-2.0.ini").write_text(original.CONFIG + "[keyboard]\nl2=none\nr2=none\n")       # a file written before this rule
     run = back_to_reset_all(game, tmp_path / "old", "an old file, repaired", ini={"keyboard": {"l2": "none"}})
     print(f"REPAIRED an old file `l2=none r2=none`: the program gives R2 its key 2 back: {len(run.marks)} marks, Reset all answered Yes")
 

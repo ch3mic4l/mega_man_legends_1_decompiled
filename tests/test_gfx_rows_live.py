@@ -13,7 +13,7 @@ import subprocess
 import pytest
 
 from test_gfx_rows import ABOVE, CRASHED, NEEDS, NO_DEVICE, SCALES, SMALL, STILL, STOPPED, fitting
-from test_options_live import BUILD, DISC, NEW_GAME, ROOT, build, ok, play, saved
+from test_options_live import BUILD, DISC, NEW_GAME, ROOT, build, ok, original, play, saved
 from test_option_table import names
 
 pytestmark = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1" or not (BUILD / "pc_game").is_file() or not DISC.is_file(),
@@ -39,9 +39,12 @@ def go(game, home, script, *options, env={}, code=0, **more):
 
 
 def settings(home, *rows, text=None):
+    """The player's settings file: 1.0's way of the rows a player's start has on since 2.0-test4 (tools/pc/original.py; these scripts press 1.0's
+    keys), then the test's own rows, which win."""
     path = home / "config/mml-pc/config-2.0.ini"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text if text is not None else "\n".join(["[options]", *rows, ""]))
+    chosen = {**original.ROWS, **dict(row.split("=", 1) for row in rows)}
+    path.write_text(text if text is not None else "\n".join(["[options]", *(f"{key}={value}" for key, value in chosen.items()), ""]))
     return path
 
 
@@ -85,7 +88,8 @@ def test_a_player_turns_it_on_from_a_fresh_settings_file(game, tmp_path):
 
 
 def test_an_old_settings_file_is_the_original_game_and_stays_as_it_is(game, tmp_path):
-    text = "# mine\n[game]\nscale=2\n\n[options]\ngame.play_timer=on\n"
+    text = "# mine\n[game]\nscale=2\n\n" + original.CONFIG.replace("game.play_timer=off", "game.play_timer=on")
+    assert "game.play_timer=on\n" in text
     path = settings(tmp_path, text=text)
     run = go(game, tmp_path, f"{TITLE_PAGE}Down =r Down =s S ?title .20")
     assert run.marks["r"]["renderer"] == "0/0" and NEEDS in said(run.marks["s"]) and path.read_text() == text and "ulkan" not in run.errors

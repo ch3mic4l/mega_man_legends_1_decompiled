@@ -8,55 +8,66 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import original  # noqa: E402
+
 PROGRAM = ROOT / "build/pc/pc_game"
 CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
 NOT_BUILT = "Not included in this build"
 SCHEME, RENDERER = "Needs control scheme 2.0", "Needs the High resolution renderer"
 
-# The table as the user agreed it: key -> (values, default, page, label, when it applies). A changed default is changed here too.
+# The table as the user agreed it: key -> (values, a player's default, a developer run's, page, label, when it applies). A new row states both
+# defaults, a changed one is changed here too. The developer run's is 1.0's behaviour: the kept replays and comparisons depend on it.
 ROWS = {
-    "controls.scheme": ("1.0|2.0", "1.0", "Controls", "Control scheme", "on close"),
-    "controls.mouse_sensitivity": ("1..10", "5", "Controls", "Mouse sensitivity", "now"),
-    "controls.stick_sensitivity": ("1..10", "5", "Controls", "Stick sensitivity", "now"),
-    "controls.invert_stick": ("off|on", "off", "Controls", "Invert right stick", "now"),
-    "controls.crosshair_color": ("white|red|orange|yellow|green|cyan|blue|pink", "white", "Controls", "Crosshair color", "now"),
-    "controls.crosshair_size": ("1..10", "4", "Controls", "Crosshair size", "now"),
-    "controls.crosshair_opacity": ("10|20|30|40|50|60|70|80|90|100", "100", "Controls", "Crosshair opacity", "now"),
-    "controls.button_pictures": ("shapes|ybax|xaby|auto", "shapes", "Controls", "Button pictures", "now"),
-    "controls.bindings": ("-", "-", "Controls", "Key bindings", "now"),
-    "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
-    "graphics.renderer": ("original|high", "original", "Graphics", "Renderer", "restart"),
-    "graphics.resolution": ("original|2x|3x|4x|6x|8x|display", "original", "Graphics", "Resolution", "now"),
-    "graphics.smooth_edges": ("off|on", "off", "Graphics", "Smooth edges", "now"),
-    "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "Graphics", "Upscaler", "now"),
-    "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
-    "graphics.frame_rate": ("30|60", "30", "Graphics", "Frame rate", "now"),
-    "graphics.fix_flicker": ("off|on", "off", "Graphics", "Fix flicker", "now"),
-    "graphics.steady_models": ("off|on", "off", "Graphics", "Steady models", "now"),
-    "graphics.scaling": ("4:3|integer|stretch", "4:3", "Graphics", "Scaling", "now"),
-    "graphics.filter": ("nearest|linear", "nearest", "Graphics", "Filter", "now"),
-    "game.run_and_shoot": ("off|on", "off", "Game", "Run and shoot", "on close"),
-    "game.fast_loading": ("off|on", "off", "Game", "Fast loading", "next load"),
-    "game.save_anywhere": ("off|on", "off", "Game", "Save anywhere", "on close"),
-    "game.play_timer": ("off|on", "off", "Game", "Play timer", "now"),
-    "game.skip_cutscenes": ("off|on", "off", "Game", "Skip cutscenes", "now"),
-    "game.mash_text": ("off|on", "off", "Game", "Mash through text", "now"),
+    "controls.scheme": ("1.0|2.0", "2.0", "1.0", "Controls", "Control scheme", "on close"),
+    "controls.mouse_sensitivity": ("1..10", "5", "5", "Controls", "Mouse sensitivity", "now"),
+    "controls.stick_sensitivity": ("1..10", "5", "5", "Controls", "Stick sensitivity", "now"),
+    "controls.invert_stick": ("off|on", "off", "off", "Controls", "Invert right stick", "now"),
+    "controls.crosshair_color": ("white|red|orange|yellow|green|cyan|blue|pink", "white", "white", "Controls", "Crosshair color", "now"),
+    "controls.crosshair_size": ("1..10", "4", "4", "Controls", "Crosshair size", "now"),
+    "controls.crosshair_opacity": ("10|20|30|40|50|60|70|80|90|100", "100", "100", "Controls", "Crosshair opacity", "now"),
+    "controls.button_pictures": ("shapes|ybax|xaby|auto", "shapes", "shapes", "Controls", "Button pictures", "now"),
+    "controls.bindings": ("-", "-", "-", "Controls", "Key bindings", "now"),
+    "graphics.display": ("windowed|fullscreen", "windowed", "windowed", "Graphics", "Display", "now"),
+    "graphics.renderer": ("original|high", "original", "original", "Graphics", "Renderer", "restart"),
+    "graphics.resolution": ("original|2x|3x|4x|6x|8x|display", "original", "original", "Graphics", "Resolution", "now"),
+    "graphics.smooth_edges": ("off|on", "off", "off", "Graphics", "Smooth edges", "now"),
+    "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "off", "Graphics", "Upscaler", "now"),
+    "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "native", "Graphics", "Upscaler quality", "now"),
+    "graphics.frame_rate": ("30|60", "30", "30", "Graphics", "Frame rate", "now"),
+    "graphics.fix_flicker": ("off|on", "off", "off", "Graphics", "Fix flicker", "now"),
+    "graphics.steady_models": ("off|on", "off", "off", "Graphics", "Steady models", "now"),
+    "graphics.scaling": ("4:3|integer|stretch", "4:3", "4:3", "Graphics", "Scaling", "now"),
+    "graphics.filter": ("nearest|linear", "nearest", "nearest", "Graphics", "Filter", "now"),
+    "game.run_and_shoot": ("off|on", "on", "off", "Game", "Run and shoot", "on close"),
+    "game.fast_loading": ("off|on", "on", "off", "Game", "Fast loading", "next load"),
+    "game.save_anywhere": ("off|on", "on", "off", "Game", "Save anywhere", "on close"),
+    "game.play_timer": ("off|on", "on", "off", "Game", "Play timer", "now"),
+    "game.skip_cutscenes": ("off|on", "on", "off", "Game", "Skip cutscenes", "now"),
+    "game.mash_text": ("off|on", "on", "off", "Game", "Mash through text", "now"),
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
+PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2]]
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
 def names(key):
     values = ROWS[key][0]
     return [str(n) for n in range(1, 11)] if ".." in values else values.split("|")
+
+
+def index(key, name):
+    """The number a value has in the program."""
+    return int(name) if ".." in ROWS[key][0] else names(key).index(name)
 
 
 @pytest.fixture(scope="module")
@@ -89,19 +100,63 @@ def test_the_table_is_the_agreed_one(run):
     got = listed(run("list", build="shipped"))
     assert list(got) == list(ROWS)
     for key, row in ROWS.items():
-        assert got[key] == (*row, SCHEME if key in LOOK else RENDERER if key in HIGH else "-" if key in IN_USE else NOT_BUILT)
-        assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[2].lower()
+        assert len(row) == 6, f"{key}: state a player's and a developer run's default"
+        assert got[key] == (*row[:2], *row[3:], SCHEME if key in LOOK else RENDERER if key in HIGH else "-" if key in IN_USE else NOT_BUILT)
+        assert re.fullmatch(r"(controls|graphics|game)\.[a-z_]+", key) and key.split(".")[0] == row[3].lower()
 
 
 @pytest.mark.parametrize("build", ["shipped", "all"])
-def test_every_feature_reads_as_off_by_default(run, build):
+def test_every_feature_reads_as_off_in_a_developer_run(run, build):
     for line in run("start", "rows", build=build):
         key, fields = line.split(" ", 1)
         row = dict(f.split("=", 1) for f in re.sub(r"(setting=)(.*)( read=)", lambda m: m[1] + m[2].replace(" ", "_") + m[3], fields).split())
         assert row["read"] == row["off"], line
-        assert row["fallback"] == ("-1" if key == "graphics.fix_flicker" else row["off"])     # -1: it follows the renderer
+        assert row["fallback"] == ("-1" if key == "graphics.fix_flicker" or key in PLAYER_ON else row["off"])     # -1: nobody chose
+        assert row["player"] == ("-1" if key == "graphics.fix_flicker" else "1" if key in PLAYER_ON else "0")     # -1: it follows the renderer
+        assert ROWS[key][2] == "-" or int(row["off"]) == index(key, ROWS[key][2])
         assert row["setting"].replace("_", " ") == ELSEWHERE.get(key, "-")
         assert row["built"] == ("1" if build == "all" or key in IN_USE else "0")
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
+    assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 7
+    assert original.ROWS == {key: ROWS[key][2] for key in PLAYER_ON}        # what the tools with --play name
+    assert original.options() == [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]
+    assert original.options(True) == [arg for arg in original.options()[:4] + original.options()[6:]]
+    assert original.CONFIG.splitlines() == ["[options]", *original.options()[1::2]]
+    gets = [step for key in ROWS for step in ("get", key)]
+    for steps, column in ((["player", "start"], 1), (["start"], 2)):
+        for (key, row), line in zip(ROWS.items(), run(*steps, *gets, build=build), strict=True):
+            if key != "controls.bindings":      # an action has no value
+                assert re.match(r"(\d+)/(\d+) ", line).groups() == (str(index(key, row[column])),) * 2, (key, steps, line)
+
+
+def test_a_player_finds_the_rows_of_scheme_2_usable(run):
+    steps = [step for key in LOOK for step in ("get", key)]
+    assert all(line.endswith(" -") for line in run("player", "start", *steps, build="shipped"))
+    assert all(line.endswith(SCHEME) for line in run("player", "set", "controls.scheme=1.0", "start", *steps, build="shipped"))
+
+
+@pytest.mark.parametrize("key", PLAYER_ON)
+def test_a_players_choice_of_the_old_way_is_written_and_kept(run, tmp_path, key):
+    """No key: the player's default, and saving something else writes none. 1.0's way is written, also over a line that is no value; so is 2.0's again."""
+    path, get = tmp_path / "config.ini", ("get", key)
+    old, new = names(key)
+    path.write_text("[options]\n")
+    assert run("import", path, "player", "start", *get) == ["1/1 -"]
+    run("player", "save", path, "controls.invert_stick=on")
+    assert key not in path.read_text() and run("player", "import", path, "start", *get) == ["1/1 -"]
+    for value, now in ((old, "0/0 -"), (new, "1/1 -"), (old, "0/0 -")):
+        run("player", "import", path, "start", "save", path, f"{key}={value}")
+        assert path.read_text().count(f"{key}={value}\n") == path.read_text().count(key) == 1
+        assert run("player", "import", path, "start", *get) == run("import", path, "start", *get) == [now]
+    path.write_text(f"[options]\n{key}=nonsense\n")
+    assert run("player", "import", path, "start", *get) == ["1/1 -"]
+    for value, now in ((new, "1/1 -"), (old, "0/0 -")):
+        path.write_text(f"[options]\n{key}=nonsense\n")
+        run("player", "save", path, f"{key}={value}")
+        assert path.read_text() == f"[options]\n{key}={value}\n" and run("player", "import", path, "start", *get) == [now]
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
@@ -277,8 +332,9 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     got, warnings = config(run, path, err=True)
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
-                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1"}
-    run("save", path, "game.fast_loading=off")
+                                                          "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1",
+                                                          **dict.fromkeys(PLAYER_ON, "-1")}
+    run("save", path, "controls.invert_stick=off")
     assert path.read_text() == text
 
 
@@ -286,7 +342,7 @@ def test_config_round_trip_of_every_row(run, tmp_path):
     for key in IN_CONFIG:
         path = tmp_path / f"{key}.ini"
         path.write_text("[game]\nscale=3\n")
-        value = next(v for v in reversed(names(key)) if v != ROWS[key][1])
+        value = next(v for v in reversed(names(key)) if v != ROWS[key][2])
         run("save", path, f"{key}={value}")
         assert path.read_text() == f"[game]\nscale=3\n# Options\n[options]\n{key}={value}\n"
         got, warnings = config(run, path, err=True)
@@ -298,7 +354,7 @@ def test_bad_config_lines_warn_and_take_the_default(run, tmp_path):
     path.write_text("[options]\ngame.fast_loading=yes\ngraphics.fix_flicker=2\ncontrols.mouse_sensitivity=99\ngame.nothing=on\n"
                     "graphics.display=fullscreen\ncontrols.bindings=on\n game.mash_text = on \n")
     got, warnings = config(run, path, err=True)
-    assert (got["game.fast_loading"], got["graphics.fix_flicker"], got["controls.mouse_sensitivity"], got["game.mash_text"]) == ("0", "-1", "5", "1")
+    assert (got["game.fast_loading"], got["graphics.fix_flicker"], got["controls.mouse_sensitivity"], got["game.mash_text"]) == ("-1", "-1", "5", "1")
     assert [re.search(r":(\d+): invalid (\S+);", w).groups() for w in warnings] == [
         ("2", "game.fast_loading"), ("3", "graphics.fix_flicker"), ("4", "controls.mouse_sensitivity"), ("5", "game.nothing"),
         ("6", "graphics.display"), ("7", "controls.bindings")]
@@ -357,26 +413,30 @@ def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_p
         if config is not None:
             path = home / "config/mml-pc/config-2.0.ini"
             path.parent.mkdir(parents=True)
-            path.write_text(f"[options]\ngame.fast_loading={config}\n")
+            path.write_text("[options]\n" + config)
         p = game(*(["--play", "--headless"] if player else []), "--chd", CHD, "--card1-scratch", "--trace-state", "--frames", 3000,
                  "--press", "cd:9+400", "START", "--press", "cd:9+700", "START", *args, home=home)
         assert p.returncode == 0, p.stderr
         return [line for line in p.stdout.splitlines() if re.match(r"pc_game: (state|main state|stage visit) ", line)], p.stdout
 
+    others = "".join(f"{key}={ROWS[key][2]}\n" for key in PLAYER_ON if key != "game.fast_loading")     # the way a developer run plays
     on, off = ("--option", "game.fast_loading=on"), ("--option", "game.fast_loading=off")
     with ThreadPoolExecutor(4) as pool:
         runs = {name: pool.submit(states, name, *args, **more) for name, args, more in (
             ("switch_off", ("--cd-timing", "off"), {}), ("switch_cpu", ("--cd-timing", "cpu"), {}),
             ("alias", ("--fast-loading",), {}), ("option_on", on, {}), ("no_option", (), {}), ("option_off", off, {}),
-            ("config_on", (), {"player": True, "config": "on"}),
-            ("config_on_option_off", off, {"player": True, "config": "on"}),
-            ("config_on_switch_cpu", ("--cd-timing", "cpu"), {"player": True, "config": "on"}))}
+            ("config_on", (), {"player": True, "config": others + "game.fast_loading=on\n"}),
+            ("config_off", (), {"player": True, "config": others + "game.fast_loading=off\n"}),
+            ("player_default", (), {"player": True, "config": others}),
+            ("config_on_option_off", off, {"player": True, "config": others + "game.fast_loading=on\n"}),
+            ("player_switch_cpu", ("--cd-timing", "cpu"), {"player": True, "config": others}),
+            ("config_on_switch_cpu", ("--cd-timing", "cpu"), {"player": True, "config": others + "game.fast_loading=on\n"}))}
         got = {name: run.result() for name, run in runs.items()}
     fast, default = got["option_on"][0], got["switch_cpu"][0]
     assert any(line.startswith("pc_game: main state 3 ") for line in default) and got["switch_off"][0] != default
-    for name in ("alias", "config_on", "option_on"):
+    for name in ("alias", "config_on", "option_on", "player_default"):
         assert got[name][0] == fast and got[name][1].count("fast loading: on") == 1, name
-    for name in ("no_option", "option_off", "config_on_option_off", "config_on_switch_cpu"):
+    for name in ("no_option", "option_off", "config_off", "config_on_option_off", "player_switch_cpu", "config_on_switch_cpu"):
         assert got[name][0] == default and "fast loading" not in got[name][1], name
 
 

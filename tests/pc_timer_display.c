@@ -10,7 +10,7 @@
 
 ScreenWork Card_screen_work;
 MojiSlot Moji_work[5];
-u8 Card_selected_port, Save_slot_records[5 * 0x180], Game_work[1];
+u8 Card_selected_port, Save_slot_records[5 * 0x180], Game_work[2];
 
 static int enabled;
 static CardModel cards;
@@ -20,6 +20,13 @@ CardModel *pc_card_model(void) { return &cards; }
 int pc_option(PcOptionId id) {
     assert(id == PC_OPT_PLAY_TIMER);
     return enabled;
+}
+
+/* The top of a pass that finds the game in this state. */
+static void pass(int state, int step) {
+    Game_work[0] = (u8)state;
+    Game_work[1] = (u8)step;
+    pc_timer_display_pass();
 }
 
 static void expect(const char *text) {
@@ -39,8 +46,6 @@ static void expect(const char *text) {
     pc_overlay_item_rect(layer.item, &picture, &box);
     pc_overlay_item_rect(layer.item + 1, &picture, &ink);
     assert(box.x >= 0 && box.x + box.w <= 320 && box.y + box.h <= 240);
-    if (pc_timer_playing() && !pc_timer_finished() && Game_work[0] != 4)
-        assert(box.x >= 52 && box.x + box.w <= 268);
     assert(ink.x >= box.x && ink.x + ink.w <= box.x + box.w);
     assert(ink.y >= box.y && ink.y + ink.h <= box.y + box.h);
 }
@@ -57,18 +62,39 @@ int main(void) {
     now = 1000;
     expect(NULL);
     enabled = 1;
-    expect("00:00:01");
-    Game_work[0] = 4;
+    for (int state = 0; state < 10; state++) {      /* play, scenes, loads, shops, GAME OVER and START's own way in and out */
+        for (int step = 0; step < 10; step++) {
+            if (state == 4 && step == 2) continue;
+            for (int i = 0; i < 5; i++) pass(state, step);
+            expect(NULL);
+        }
+    }
+    pass(4, 0);
+    pass(4, 1);
+    pass(4, 2);
+    expect(NULL);       /* nothing of START is drawn yet */
+    pass(4, 2);
+    expect(NULL);       /* drawn, not yet on show */
+    pass(4, 2);
+    expect("Real time 00:00:01");
+    enabled = 0;
+    expect(NULL);
+    enabled = 1;
     Moji_work[0].flags = 0x80000000;
     now += 2000;
     pc_hook_timer_loading(1);
     now += 3000;
-    expect("00:00:03");
+    expect("Real time 00:00:03");
     pc_hook_timer_loading(0);
     now += 1000;
-    expect("00:00:04");
-    Game_work[0] = 3;
+    expect("Real time 00:00:04");
+    pass(4, 3);
     expect(NULL);
+    pass(3, 1);
+    expect(NULL);
+    pass(4, 2);
+    expect(NULL);       /* opened again: from the start */
+    pass(3, 1);
     Moji_work[0].flags = 0;
     pc_hook_timer_quit();
 

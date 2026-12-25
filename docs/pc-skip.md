@@ -3,7 +3,7 @@
 Part of [pc-port.md](pc-port.md), "Video"; a file of its own because that one is at the 512 KB limit.
 
 2.0's Skip cutscene (m7-skipcore20a; its drawn prompt m7-skipprompt20a; `docs/design-2.0/cutscene-skip.md`, option C). The option
-`game.skip_cutscenes`, off by default (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
+`game.skip_cutscenes`, on by default for a player and off in a developer run (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
 menu, a prompt or a skip ends at once and the handler only passes on; a button it kept from the game stays kept until it is let go. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
 already there, and edits port 1's buffer just before the game reads it.
 
@@ -55,7 +55,7 @@ and over the Options screen, it draws nothing.
   device without any input for OK, or with only the wheel, which lets go between its notches, shows another's. The shapes come from the game's
   font page, also when that page holds other pictures.
 - **While it skips:** "Skipping" and a full ring. A scene run fast has a black window, so nothing else is on it; the game's own skip keeps its picture.
-- **Place:** bottom right, above the play timer's strip, 8 of the game's pixels from the right edge. If a text box (`Moji_work`, frame included) has
+- **Place:** bottom right, above the strip the play timer had until 2026-12-24 (its clock is now in the START menu only), 8 of the game's pixels from the right edge. If a text box (`Moji_work`, frame included) has
   rows in common with it, top right; if that is taken too, the lowest free rows between. Rows alone decide, because in "Stretch" the prompt
   covers other columns. It moves only when a box would touch it, also while the scene's own skip runs, which keeps the
   picture; a new prompt starts at the bottom right. A closed box counts for 8 vertical blanks more, since the picture on show is up to two

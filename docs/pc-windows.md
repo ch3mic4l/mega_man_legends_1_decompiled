@@ -328,7 +328,7 @@ ninja -f build/win/build.ninja -j8
 without `--chd`, `--cue` or `--data-root`. A second run uses the `bin/` executable with `--data-root C:\MML1\mml-winpaths1\portable`.
 The second folder differs from the configured `/MML1/mml-winpaths1` path; neither game run uses the configured root.
 Both use `--play --headless --no-card1 --no-card2 --no-audio --frames 3000 --ramhash build/NAME.hash` and compare the entire hash log
-with a Linux run using the same flags and explicit local CHD. The ramhash stop rule ends these title runs before the frame limit.
+with a Linux run using the same flags (since 2026-12-24 also 1.0's options, `tools/pc/original.py`) and explicit local CHD. The ramhash stop rule ends these title runs before the frame limit.
 
 ```text
 pc-selftest: PASS (1111 checks; SDL 3.4.16, arena 2097408 bytes)
@@ -436,7 +436,7 @@ Ready in `C:\MML1\mml-winwindow1` on the Windows PC (written by `win_window.py`,
    ("Mega Man Legends", with the banner). The disc field already names `disks\MEGAMAN_LEGENDS.chd`. Press **Start**.
 2. Check the **window**: the picture fills it, it can be resized and moved; **F11** toggles fullscreen and back.
 3. **Sound**: music and effects play through your default output device (SDL's WASAPI driver).
-4. **New Game**: start one and play a minute (keyboard: arrows, Z X A S = Cross Circle Square Triangle, Enter = Start).
+4. **New Game**: start one and play a minute (keyboard: W A S D move, Space, left Shift, F, E = Cross Circle Square Triangle, the mouse aims, Enter = Start).
 5. **Pad**: plug in an XInput controller (an Xbox pad or one in XInput mode) before or during the game; it should move Mega Man.
    `first_look.log` lists it (`pc_game: joystick ... gamepad=1`, `pc_game: gamepad ... opened=1`).
 6. **Save + Continue: not part of this look**: memory cards are off (`--no-card1 --no-card2`) until the Windows card host is on master

@@ -467,11 +467,10 @@ static const PcOverlay *test_card(void) {
     return card;
 }
 
-/* The Options window comes first: the timer would lie over its help line. */
 static const PcOverlay *play_timer(void) {
     PcOverlay *timer;
 
-    if (!pc_timer_visible() || pc_options_screen_overlay() != NULL) return NULL;
+    if (!pc_timer_visible()) return NULL;
     timer = pc_overlay_layer_begin(PC_OVERLAY_LAYER_TIMER);
     pc_timer_display(timer);
     return timer;

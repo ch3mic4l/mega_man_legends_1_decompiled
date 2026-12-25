@@ -48,9 +48,10 @@ def events(lose_focus=True):
 
 def game(work, name, args, plan_events):
     """One run under gdb: (pads [(pass, mask)], {pass: (main state, sub state, x, y, z)}, the program's output, the RAM hash file's bytes)."""
+    import original         # 1.0's keys and options, which the schedule is for: a player's start has 2.0's
     home = work / name
     (home / "mml-pc").mkdir(parents=True)
-    (home / "mml-pc/config-2.0.ini").write_text("")
+    (home / "mml-pc/config-2.0.ini").write_text(original.CONFIG)
     log, plan, ram = home / "pads.jev", home / "plan.json", home / "ramhash.json"
     plan.write_text(json.dumps(dict(events=plan_events, states=str(home / "states.json"))))
     command = ["build/pc/pc_game", "--play", "--chd", DISC, "--no-audio", "--no-card1", "--no-card2", "--frames", str(END), "--no-launcher", "--window",
