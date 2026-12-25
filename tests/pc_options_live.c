@@ -27,15 +27,17 @@
  *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
  *     *names      with a page of the Options layer up: a `name` line for every input of the three columns that has a name it can be saved by
- *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the texts the Key bindings
- *                 page has for it, each after its width in the game's pixels in the font on show), then a `names` line with their count
+ *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the text the Key bindings
+ *                 page has for it, its brief name and its tight one, each after its width in the game's pixels in the font on show; a
+ *                 controller's input has the first only), then a `names` line with their count
  *     *measure    a `measure` line (width, text) for each text of LIVE_MEASURE, which parts them by `|`, in the font on show
  *     *rand:S:N   while the Key bindings page is up, N passes at most: each pass one key or mouse button of RANDOM goes down or up, by seed S;
  *                 then everything is let go and a `rand` line says how many passes it was
  * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
  * `late` those it had after the page closed from a button held without a break since then.
  * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`; `high` has the height
- * of each of them in the same order (a line's letters are 12 high).
+ * of each of them in the same order (a line's letters are 12 high). `keys` is last: while the text boxes and START show key names, the three
+ * forms of each of the eight buttons' (parted by \037, a button's ended by \002), in the font's order: Circle, Triangle, Cross, Square, L1, L2, R1, R2.
  *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
  *     *lose       the graphics device fails                    *lost       the window's part of it fails, and cannot be started again
  *     *blur *focus  the window loses the keyboard, and has it again
@@ -52,6 +54,7 @@
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
 #include "../features/input/bind.h"
+#include "../features/key_names.h"
 #include "../features/options/bindings.h"
 #include "clock.h"
 #include "gpu_select.h"
@@ -85,7 +88,7 @@ static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
-static char shot[64], overlay[2048], drawn[8192], high[1024];
+static char shot[64], overlay[2048], drawn[8192], high[1024], key_forms[1024];
 static const PcOverlayFont *font_shown; /* of the Options layer's text in the list shown last */
 static int answer_question, question_pictures;
 static PcInputScreen owner;
@@ -267,14 +270,24 @@ static void say(const char *kind, const char *name) {
     options[i] = '\0';
     for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
+    key_forms[0] = 0;
+    if (pc_key_names() != NULL) { /* the names the text boxes and START show for the eight buttons, in the font's order (glyphs.h) */
+        size_t used = 0;
+
+        for (int i = 0; i < 8 && used < sizeof(key_forms) - 1; i++) {
+            const Glyph *g = &pc_key_names()[i];
+
+            used += (size_t)snprintf(key_forms + used, sizeof(key_forms) - used, "%s\037%s\037%s\002", g->name, g->compact, g->tight);
+        }
+    }
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s] high=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s] high=[%s] keys=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
-           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn, high);
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn, high, key_forms);
     fflush(stdout);
 }
 
@@ -393,8 +406,12 @@ static void names(void) {
             char text[PC_OVERLAY_MAX_TEXT];
 
             if (saved[0] == 0) continue;
+            PcBindNames forms;
+
             pc_bindings_input_text((PcBindColumn)column, input, text, sizeof(text));
-            printf("name\037%d\037%d\037%s\037%s\037%.0f\037%s\n", column, input, saved, refused != NULL ? refused : "", shown_width(text), text);
+            pc_bind_names((PcBindColumn)column, input, &forms);
+            printf("name\037%d\037%d\037%s\037%s\037%.0f\037%s\037%.0f\037%s\037%.0f\037%s\n", column, input, saved, refused != NULL ? refused : "",
+                   shown_width(text), text, shown_width(forms.brief), forms.brief, shown_width(forms.tight), forms.tight);
             count++;
         }
     }
