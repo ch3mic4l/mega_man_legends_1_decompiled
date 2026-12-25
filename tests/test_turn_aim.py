@@ -135,35 +135,41 @@ def test_a_run_that_shows_nothing_is_refused():
         assert not turn.NEED[name](turned, [p])
 
 
-def walk(way=None, later=0, far=40):
-    """A quick turn from 0 to 0x400, 70 passes of rest, then 10 with Up along `way` (none: along his heading)."""
+def walk(way=None, later=0, far=40, off=0xC00, last=0x380):
+    """A quick turn to the right from 0, `last` its last pass's heading and 0x400 the next one's, 70 passes of rest, then 10 with Up along `way` (none: ahead)."""
     import math
     yaw, x, z, rows = 0, 0, 0, []
     for n in range(100):
         act = 5 if 5 <= n <= 12 else 1 if 85 <= n < 95 else 0
-        yaw = 0x400 if n >= 12 else yaw
+        yaw = last if n == 12 else 0x400 if n > 12 else 0
         if n >= 60:
             yaw = 0x400 + later
         if act == 1:
             a = (yaw if way is None else way) * math.tau / 4096
-            x, z = x + round(far * math.sin(a)), z + round(far * math.cos(a))
-        rows.append(dict(n=n, act=act, yaw=yaw, off=0, x=x, z=z, pad=turn.UP if act == 1 else 0))
+            x, z = x - round(far * math.sin(a)), z - round(far * math.cos(a))
+        rows.append(dict(n=n, act=act, yaw=yaw, off=off if n >= 4 else 0, x=x, z=z, pad=turn.UP if act == 1 else 0))
     return rows
 
 
-def test_he_must_walk_where_the_turn_left_him_looking(monkeypatch):
-    monkeypatch.setattr(turn, "turns", lambda rows: [(5, 12, "right", 0, 0x400)])
+def test_he_must_walk_where_the_turn_left_him_looking():
     assert turn.walks(walk()) == [(0, 0x400, 0x400, 0x400, 360)] and turn.ahead("x", walk()) == 1
-    assert turn.walks(walk()[:80]) == [None] and turn.ahead("x", walk()[:80]) == 0
-    for wrong in (walk(way=0), walk(later=0x100), walk(later=0xC00), walk(far=2)):
-        with pytest.raises(ValueError, match="turned from 0 to 1024"):
+    assert turn.walks(walk()[:80]) == [None] and turn.ahead("x", walk()[:80]) == 0      # no walk; compare() wants twelve
+    assert turn.walks(walk(off=0)) == [None]        # no side the turn has
+    for wrong in (walk(way=0), walk(way=0xC00), walk(later=0x100), walk(later=0xC00), walk(later=-0x80), walk(far=2), walk(off=0x400), walk(off=0x800)):
+        with pytest.raises(ValueError, match="turned from 0, asked for"):
             turn.ahead("x", wrong)
 
 
 def test_the_turns_button_on_the_mouse_is_a_key_in_the_original():
-    text = turn.walking(True)
+    text = turn.walking("mouse")
     new, old = turn.script(text, True, False).split(), turn.script(text, False, False).split()
-    assert len(new) == len(old) and new.count("*mb:4:1") == new.count("*mb:4:0") == old.count("+Left+X") * 3 == 6
+    assert len(new) == len(old) and new.count("*mb:4:1") == new.count("*mb:4:0") == turn.WALKS == sum(w.endswith("+X") for w in old)
+
+
+def test_the_stick_holds_the_way_through_the_turn_and_is_let_go():
+    words = turn.walking("stick").split()
+    assert sum(w.startswith("*left:") for w in words) == 4 * turn.WALKS and words.count("*left:0,0") == 2 * turn.WALKS
+    assert words.count("+X") == words.count("-") == turn.WALKS
 
 
 def test_a_turn_cut_off_and_a_heading_below_0_are_counted():

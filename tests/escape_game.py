@@ -27,7 +27,7 @@ PLACES = {      # name -> (card, script)
     "save": (places.gate, SAVE + "Escape .200 =e0 Escape .200 =e1 Escape .200 =e2"),
     "save2": (places.gate, SAVE + "{OK} .400 =slot Escape .200 =e0 {OK} .400 =f0 {OK} .400 =f1 Escape .200 =e1 Escape .200 =e2 Escape .200 =e3 Escape .200 =e4"),
 }
-SHOWN = ("main", "ops", "card", "act", "x", "z", "text", "moves")
+SHOWN = ("main", "ops", "leaves", "card", "act", "x", "z", "text", "moves")
 
 
 def one(job):

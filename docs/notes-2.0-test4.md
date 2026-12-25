@@ -15,7 +15,8 @@ the game's Options screen. The [player guide](playing.md) has every key, option 
 - **Readable key names.** Where the game names a button and you play with keyboard and mouse, it shows the key's own
   name (Space, L Shift, L-click), also after you changed a key.
 - **Escape never closes the game.** In play it opens the START menu; there it goes back one step, and it leaves Options
-  and the Key bindings page in one step. To leave, choose
+  and the Key bindings page in one step. It also leaves the map, and goes back one step on the save screen, in the Support Car
+  and in a shop's list. It answers no question: choose the answer yourself. To leave the game, choose
   **Quit game** in the START menu and answer Yes. At the title, Escape or Select asks the same question.
 - **Save in the START menu** (Save anywhere): the entry Save, above Quit game. Continue then starts at the entrance of
   the area you saved in.
@@ -71,6 +72,5 @@ Smooth edges and Steady models (both off) are worth a try at 2x and above.
   cursor on the cell: the line below the list shows the whole name.
 - The line below the Key bindings list names its buttons by their shapes (Cross: change, Square: clear) also when you play
   with the keyboard: Cross is Space and Square is F unless you changed them.
-- On the save screen that Save opens, Escape does nothing: go back with Triangle (E on the keyboard).
 - At the title, the two little robots that walk across the screen are drawn in front of the Key bindings page when they
   pass it. Nothing else is wrong there.
