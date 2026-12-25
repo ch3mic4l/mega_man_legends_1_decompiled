@@ -1097,6 +1097,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             if shader in ("prim.vert", "prim.frag"):
                 vk_headers.append(edge(f"{b}/vk/depth_{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}",
                                        variables={"vn": f"depth_{stem}_spv", "defines": "-DDEPTH_PICTURE"}))
+                vk_headers.append(edge(f"{b}/vk/velocity_{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}",
+                                       variables={"vn": f"velocity_{stem}_spv", "defines": "-DVELOCITY_PICTURE"}))
         vk_flags = ["-DMML_VK", "-isystem", f"{vk['sdk']}/include", f"-I{b}/vk"]
     if fsr:
         vk_flags.append("-DMML_FSR")

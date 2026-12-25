@@ -102,6 +102,16 @@ void gpu_vk_exact(u32 corners, const GpuVkCorner *at);
 /* R32_SFLOAT, drawing-scale VRAM coordinates. Returns zero when disabled or unavailable. */
 int gpu_vk_read_depth(u32 x, u32 y, u32 w, u32 h, float *out);
 
+/* The velocity picture (velocity.h; docs/design-2.0/motion-vectors.md): four floats per pixel (x, y, 0, class), drawing-scale
+ * VRAM coordinates as gpu_vk_read_depth. Returns zero when disabled (MML_VK_VELOCITY is not 1) or unavailable. */
+int gpu_vk_read_velocity(u32 x, u32 y, u32 w, u32 h, float *out);
+
+/* The motion of the next polygon's corners, as gpu_vk_exact gives their places (call it after gpu_vk_exact, which forgets
+ * it): `cls` GPU_VK_MOTION_KNOWN with one vector per corner in PS1 pixels (the corner's previous place minus this one), or
+ * the reason there is none (`by` is not read). Without this call a primitive's pixels are GPU_VK_MOTION_NO_RECORD. Nothing
+ * happens without the velocity picture. */
+void gpu_vk_motion(u32 corners, u32 cls, const GpuVkMotion *by);
+
 /* While on, a kept list drawn again for its check writes its depth to a picture of its own: the check puts the colour back
  * itself, and its whole-VRAM writes would clear the live depth. 1 also without a depth picture, 0 after a Vulkan failure. */
 int gpu_vk_depth_aside(int on);
@@ -133,6 +143,8 @@ typedef struct {
     u32 dropped_size;   /* beyond the hardware's size limit, as gpu_soft counts them */
     u32 skipped;        /* reserved for unsupported drawing commands */
     u32 between_draw_calls; /* vkCmdDraw on private targets only */
+    u32 velocity_draws; /* vkCmdDraw into the velocity picture */
+    u32 motion_refused; /* gpu_vk_motion: a vector that was not a number or beyond +-4096, drawn as "unresolved" */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
     u32 exact;          /* of `polygons`: drawn with exact corners in the pass at scale (gpu_vk_exact) */

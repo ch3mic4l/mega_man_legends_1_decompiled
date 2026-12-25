@@ -26,6 +26,7 @@ typedef struct {
     PcInterpMotion motion;
     GpuVkCorner previous;
     bool exact;
+    unsigned char why;  /* PcMotionClass: the corner has a place in the pass before, or why it has none */
 } Answer;
 
 typedef struct {
@@ -39,6 +40,7 @@ typedef struct {
 
 static Frame *frames, *building, *display, *armed;
 static double fraction;
+static bool replaying;  /* the private picture is wanted (pc_between_enable); else only the answers (pc_between_answers) */
 static unsigned long long completed, moved_corners, pending_corners;
 
 void pc_between_report(void) {
@@ -163,26 +165,31 @@ static bool continuous(const Part *a, const Part *b) {
     return false;
 }
 
-static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) {
+/* One projection of the pass just finished against the pass before it: the answer both the private picture (blend) and the
+ * velocity picture (pc_between_motion) read. The class says which rule refused it; nothing is refused here that the
+ * private picture would move. */
+static PcMotionClass resolve(const PcHistory *now, const PcHistory *old, unsigned index) {
     const PcSample *s = &now->sample[index];
     const PcVertex *v = &s->point;
     const Part *part = &building->parts[index];
     Answer *a = &building->answers[index];
     a->motion.rule = PC_INTERP_NONE;
-    if (!s->stored || s->wrapped) return;
+    if (!s->stored) return PC_MOTION_NO_RECORD;
+    if (s->wrapped) return PC_MOTION_UNRESOLVED;
     const PcProjection *p = &now->matrix[v->number - 1];
-    if (!p->normal) return;
+    if (!p->normal) return PC_MOTION_UNRESOLVED;
     unsigned old_h;
     if (part->key.object) {
         const PcInterpTransform *prior = pc_interp_key_previous(&part->key, NULL);
         const Part *q = prior ? previous_part(part) : NULL;
-        if (!q || !pc_interp_key_kept(&part->key)) return;
+        if (!q) return PC_MOTION_NEW_OBJECT;
+        if (!pc_interp_key_kept(&part->key)) return PC_MOTION_UNRESOLVED;
         if (part->key.site >= PC_KEY_BILLBOARD) {
-            if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return;
-        } else if (!continuous(q, part)) return;
+            if (pc_interp_object(&q->origin, &part->origin, true) != PC_INTERP_OK) return PC_MOTION_OBJECT_JUMP;
+        } else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;
         const PcSample *last = &old->sample[q - display->parts];
         const PcProjection *lens = &old->matrix[last->point.number - 1];
-        if (!lens->normal || last->wrapped) return;
+        if (!lens->normal || last->wrapped) return PC_MOTION_UNRESOLVED;
         PcInterpCamera before = old->camera, after = now->camera;
         old_h = before.h = lens->h;
         after.h = p->h;
@@ -195,7 +202,7 @@ static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) 
         if (fixed_quad(part->key.site)) {
             const PcVertex *prev = &last->point;
             if (!last->stored || before.mode != after.mode || floor(prev->view[2]) <= before.h/2 ||
-                floor(v->view[2]) <= after.h/2) return;
+                floor(v->view[2]) <= after.h/2) return PC_MOTION_UNRESOLVED;
             a->motion = (PcInterpMotion){
                 .rule = PC_INTERP_KEY, .from = {prev->x, prev->y, prev->screen}, .to = in.newest,
                 .depth_from = ldexp(prev->view[2], -(before.shift & 31)),
@@ -206,17 +213,44 @@ static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) 
             a->motion = pc_interp_resolve(&in, true, &before, &after, PC_INTERP_OK);
         }
     } else {
-        if (p->form != PC_SCALED_WORLD) return;
+        if (p->form != PC_SCALED_WORLD) return PC_MOTION_UNRESOLVED;
         a->motion = pc_history_resolve(index, SIZE_MAX, PC_UNKNOWN_FORM).motion;
         old_h = old->matrices ? old->matrix[0].h : 0;
     }
-    if (a->motion.rule == PC_INTERP_NONE) return;
+    if (a->motion.rule == PC_INTERP_NONE)
+        return a->motion.verdict == PC_INTERP_NEW_OBJECT ? PC_MOTION_NEW_OBJECT :
+               a->motion.verdict == PC_INTERP_REUSED_SLOT || a->motion.verdict == PC_INTERP_TELEPORT ? PC_MOTION_OBJECT_JUMP :
+               PC_MOTION_UNRESOLVED;
     a->vertex = *v;
     PcVertex from = {.x = a->motion.from.x, .y = a->motion.from.y,
                      .h = old_h};
     memcpy(from.view, a->motion.previous, sizeof from.view);
     a->exact = pc_steady_corner(&from, a->motion.from.screen, &a->previous) != PC_STEADY_SATURATED;
+    return PC_MOTION_KNOWN;
 }
+
+PcMotionClass pc_between_motion(const PcVertex *v, u32 word, const GpuVkCorner *exact, float by[2]) {
+    by[0] = by[1] = 0;
+    /* After the frame top `display` is the pass whose ordering table is walked next. */
+    if (!frames || !v) return PC_MOTION_NO_RECORD;
+    if (!display->eligible) return PC_MOTION_CUT;
+    if (!v->projection || v->projection > display->count) return PC_MOTION_NO_RECORD;
+    const Answer *a = &display->answers[v->projection-1];
+    if (a->why != PC_MOTION_KNOWN) return a->why;
+    /* blend's own tests: the record is this pass's, the packet still holds the projected word */
+    if (word != v->screen || memcmp(v, &a->vertex, sizeof *v)) return PC_MOTION_NO_RECORD;
+    if (exact && !exact->whole) {
+        if (!a->exact) return PC_MOTION_UNRESOLVED;
+        by[0] = a->previous.x - exact->x;
+        by[1] = a->previous.y - exact->y;
+    } else {
+        u32 from = a->motion.from.screen;
+        by[0] = (float)((s16)(from & 0xffff) - (s16)(word & 0xffff));
+        by[1] = (float)((s16)(from >> 16) - (s16)(word >> 16));
+    }
+    return PC_MOTION_KNOWN;
+}
+
 
 static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
     if (fraction == 1) return;
@@ -247,8 +281,12 @@ static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
     }
 }
 
-bool pc_between_enable(double t) {
-    if (!(t >= 0 && t <= 1) || frames) return false;
+static bool start(double t, bool replay) {
+    if (!(t >= 0 && t <= 1)) return false;
+    if (frames) {
+        /* The answers are on already; the private picture can only be asked for before them. */
+        return !replay || replaying;
+    }
     frames = calloc(2, sizeof *frames);
     if (!frames || !pc_history_enable(true) || pc_precise_lookup_enable(1)) {
         pc_precise_lookup_enable(0);
@@ -261,11 +299,21 @@ bool pc_between_enable(double t) {
     display = frames + 1;
     fraction = t;
     pc_between_recording = 1;
+    replaying = replay;
     pc_interp_keys_enable(true);
-    gpu_select_motion_lists();
+    if (replay) gpu_select_motion_lists();
+    else gpu_select_answer_lists();
     pc_history_observe(observe);
     pc_history_begin();
     return true;
+}
+
+bool pc_between_enable(double t) {
+    return !frames && start(t, true);
+}
+
+bool pc_between_answers(void) {
+    return start(1, false);
 }
 
 void pc_between_frame(PcInterpPass pass) {
@@ -295,14 +343,14 @@ void pc_between_frame(PcInterpPass pass) {
                          pc_interp_eligible(&old->pass, &pass) == PC_INTERP_OK;
     building->count = now ? now->count : 0;
     if (building->eligible)
-        for (unsigned i = 0; i < now->count; ++i) resolve(now, old, i);
+        for (unsigned i = 0; i < now->count; ++i) building->answers[i].why = resolve(now, old, i);
     /* At this frame top the previous OT has been drawn, but its ending
      * flip is still ahead. Preserve display until the flip consumes it. */
     armed = display;
     const FrameListInfo *previous = framelist_info(1);
     bool consecutive = previous->state == FRAMELIST_WHOLE && previous->replayable &&
                        previous->number == armed->prior_list && list->number == armed->prior_list + 1;
-    gpu_select_between(armed->eligible && consecutive ? blend : NULL);
+    gpu_select_between(replaying && armed->eligible && consecutive ? blend : NULL);
     Frame *spare = display;
     display = building;
     building = spare;

@@ -768,6 +768,10 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
     }
 }
 
+static void motion_report(void) {
+    pc_motion_report(stderr);
+}
+
 /* Interactive play needs load boundaries and glyph updates even without a script. */
 static int between_draw;
 static int between_trace;
@@ -786,7 +790,8 @@ static void on_feature_pass(const PcPassEvent *ev) {
         if (ev->pass == between_last) between_file = NULL;
         else between_first++;
     }
-    if (between_draw) pc_between_pass(pc_clock_vblanks());
+    if (between_draw || pc_motion_on()) pc_between_pass(pc_clock_vblanks());
+    pc_motion_pass(Game_stage);         /* 2.0, developers (MML_VK_VELOCITY=1): the stage the velocity picture's counts go to */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
@@ -2049,7 +2054,7 @@ int main(int argc, char **argv) {
                 return setup_error("PC_FBCENSUS_DIR", err);
             }
         }
-        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace)) {
+        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace || pc_motion_wanted())) {
             gpu_select_reset();
             gpu_select_install();
         }
@@ -2073,6 +2078,11 @@ int main(int argc, char **argv) {
         return setup_error("--between-draw", "cannot allocate the interpolation history");
     }
     if (between_draw) atexit(pc_between_report);
+    /* the velocity picture (features/interp/motion.h; plan row P6): after --between-draw, which must ask for its private picture first */
+    if (pc_motion_wanted() && !pc_motion_enable()) {
+        return setup_error("MML_VK_VELOCITY", "cannot allocate the interpolation history");
+    }
+    if (pc_motion_on()) atexit(motion_report);
     if (between_path) {
         between_file = pc_out_open(out_name[between_name].path, err, sizeof(err));
         if (!between_file) return setup_error("--between-capture", err);

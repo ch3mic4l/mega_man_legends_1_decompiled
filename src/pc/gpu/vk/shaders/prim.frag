@@ -28,6 +28,10 @@ layout(location = 8) flat in ivec4 v_uv23;
 #ifdef DEPTH_PICTURE
 layout(location = 9) in float inverse_z;
 layout(location = 0) out float o_depth;
+#elif defined(VELOCITY_PICTURE)
+layout(location = 9) in vec2 v_motion;
+layout(location = 10) flat in float v_class;
+layout(location = 0) out vec4 o_velocity;
 #else
 layout(location = 0) out vec4 o_color;
 #endif
@@ -253,6 +257,9 @@ void main() {
 #ifdef DEPTH_PICTURE
     if (semi) discard;
     o_depth = inverse_z;
+#elif defined(VELOCITY_PICTURE)
+    if (semi) discard;
+    o_velocity = vec4(v_class == 1.0 ? v_motion : vec2(0.0), 0.0, v_class);
 #else
     o_color = vec4(vec3(c5) / 31.0, float(mask));
 #endif
