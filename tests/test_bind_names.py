@@ -8,6 +8,7 @@ cursor on its cell: the cell's text and the help line. The text boxes' names are
 Needs `make pc` and the disc.
 
 PLANTED: FAULTS, each in a copy of one source linked in place of the real one; the check that is there for it must fail."""
+import random
 import re
 from pathlib import Path
 
@@ -20,6 +21,7 @@ from test_options_live import original
 pytestmark = page.pytestmark
 
 SMALLEST = 8.0      # the least height of letters made smaller to fit, in the game's pixels (two thirds of a line; the document's figure)
+PICTURE = (320, 240)     # the game's picture, in its own pixels: the page is drawn in these at every window size
 CUT_SIGN = ".."     # ends a text whose end is left out (the same document)
 TIGHT_ROOM = 46     # the ink the narrowest strip of a text line holds (docs/design-2.0/glyphs.md, "Width available per strip": 48 less its edges)
 SDL_NAMES = ROOT / "bin/sdl3-src/src/events/SDL_keymap.c"
@@ -53,6 +55,7 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault): page
                                        (page.PAGE, "        if (size < SMALLEST) size = SMALLEST;\n", "")),
     # Start's two names make its row two lines high: counted in rows, the list would end a row early with the cursor below it
     "the cursor on Reset all loses the last row": (page.PAGE, "    if (page.top > last_top) page.top = last_top;", "    if (page.top > rows - shown) page.top = rows - shown;"),
+    "the list's columns end right of its window": (page.PAGE, "right = (float)(list->x + list->w), need", "right = (float)(list->x + list->w) + 60.0f, need"),
     "two inputs with one brief name": (page.INPUT, '{"", "L-click", "Mid-click", "R-click", "Side 1", "Side 2"}', '{"", "L-click", "Mid-click", "L-click", "Side 1", "Side 2"}'),
     "the text boxes have another brief name": ("src/pc/features/input/glyph_input.c", 'snprintf(g->compact, sizeof(g->compact), "%s", n.brief);',
                                                'snprintf(g->compact, sizeof(g->compact), "%s", n.tight);'),
@@ -140,14 +143,14 @@ def settings(section, names):
     return original.CONFIG + f"[{section}]\n" + "".join(f"{row}={name}\n" for row, name in zip(ROWS, names))
 
 
-def shown_rows(game, home, name, section, names, *options, pad=False, scheme="1.0"):
+def shown_rows(game, home, name, section, names, *options, pad=False, scheme="1.0", more=""):
     """One run: sixteen inputs given to the sixteen rows by the settings file, the page opened at the title, the cursor on each row in turn in
     the inputs' column. [(input, cell text, least height, help texts, every text of that picture)]. `pad`: the keys are all changed, so
-    the way to the page is a controller's."""
+    the way to the page is a controller's. `more`: other sections of the settings file."""
     column = ("keyboard", "mouse", "gamepad").index(section)
     ini = home / "config/mml-pc/config-2.0.ini"
     ini.parent.mkdir(parents=True, exist_ok=True)
-    ini.write_text(settings(section, names))
+    ini.write_text(settings(section, names) + more)
     script = ("*pad .20 " if pad else "") + in_scheme(page.TITLE + page.HELD_OPEN, scheme) + "Right " * column + ".6 =r0 " \
         + "".join(f"{in_scheme('Down', scheme)} .6 =r{n} " for n in range(1, len(ROWS)))
     run = played(game, home, name, script, "--option", f"controls.scheme={scheme}", *options)
@@ -157,6 +160,8 @@ def shown_rows(game, home, name, section, names, *options, pad=False, scheme="1.
         assert f"r{n}" in seen, f"{name}: the run never came to row {n + 1} (exit {run.live.code}):\n{run.trail()}\n{run.live.errors[-600:]}"
         things, high = seen[f"r{n}"][:2]
         assert all(h >= SMALLEST - 0.05 for h in high), f"{name} {label}: letters {min(high)} high, lower than the least ({SMALLEST}): {things}"
+        outside = [(x, y, w, t) for (x, y, w, t), h in zip(things, high) if x < 0 or y < 0 or x + w > PICTURE[0] or y + h > PICTURE[1]]
+        assert not outside, f"{name} {label}: drawn outside the picture of {PICTURE}: {outside}"
         cut = [t for _, _, _, t in things if t.endswith(CUT_SIGN)]
         assert not cut, f"{name} {label}: a text is cut: {cut}"
         if all("]" not in t and "|" not in t for *_, t in things):      # the page test's reading parts a line at these
@@ -177,17 +182,17 @@ def forms(run):
     return out
 
 
-def check_names(rows, want, where):
+def check_names(rows, want, where, known=KNOWN):
     """Each cell shows its input's whole name; or another text, and then the help has the whole one and the text is no beginning of it
-    (a cut). {input: the cell's text}."""
+    (a cut). {input: the cell's text}. `known`: the texts a player knows an input by (none: the reading of no_double alone)."""
     shown = {}
     for given, text, _, help_texts, _ in rows:
         whole = want[given]
         if text != whole:
             assert text not in ("", "-") and (not whole.startswith(text) or LEGENDS.get(given) == text), f"{where}: {given} shows `{text}`, a cut of `{whole}`"
             assert any(whole in t for t in help_texts), f"{where}: {given} shows `{text}` and the help has not the whole name `{whole}`: {help_texts}"
-        if given in KNOWN:
-            assert text in KNOWN[given], f"{where}: {given} shows `{text}`, a player knows it as {KNOWN[given]}"
+        if given in known:
+            assert text in known[given], f"{where}: {given} shows `{text}`, a player knows it as {known[given]}"
         shown[given] = text
     return shown
 
@@ -217,11 +222,11 @@ def all_keys(game, folder):
     return shown
 
 
-def all_mouse(game, folder):
+def all_mouse(game, folder, known=KNOWN):
     shown = {}
     for n, chunk in enumerate(chunks(list(MOUSE))):
         rows, _ = shown_rows(game, folder / f"mouse{n}", f"mouse {n}", "mouse", chunk)
-        shown.update(check_names(rows, MOUSE, f"mouse {n}"))
+        shown.update(check_names(rows, MOUSE, f"mouse {n}", known))
     assert set(shown) == set(MOUSE), sorted(set(MOUSE) - set(shown))
     return shown
 
@@ -322,6 +327,54 @@ def longest_run(game, folder):
     return rows
 
 
+WAY = {"start": "start", "up": "dpup", "down": "dpdown", "right": "dpright", "cross": "a", "r2": "right_trigger"}     # the controller's way to the page
+
+
+def any_three(seed):
+    """Sixteen keys, sixteen mouse inputs and ten controller buttons by the seed, the controller's among them always one of the widest names:
+    all three columns hold new names at once. The six rows the way to the page is walked by keep their controller buttons."""
+    rng = random.Random(seed)
+    free = [b for b in PAD if b not in WAY.values()]
+    buttons = rng.sample(free, len(ROWS) - len(WAY))
+    if not any(b.startswith(("paddle", "touchpad")) for b in buttons):
+        buttons[0] = "touchpad"
+    rows = [r for r in ROWS if r not in WAY]
+    return (rng.sample([name for name, _ in keys()], len(ROWS)), rng.sample(list(MOUSE), len(ROWS)), dict(zip(rows, buttons)),
+            ("shapes", "ybax", "xaby")[seed % 3])
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5, 6])
+def test_any_names_in_all_three_columns_at_once_are_whole_and_in_the_picture(game, tmp_path, seed):
+    """The reviewer's question, tried: new names in the three columns together, where the room is least. The keys' cells are read in the
+    odd seeds, the mouse's in the even ones; the reading of every picture (no cut, no letters under the least, nothing outside the picture
+    or in its neighbour) is shown_rows' own."""
+    key_names, mouse_names, buttons, layout = any_three(seed)
+    pad = "[gamepad]\n" + "".join(f"{row}={button}\n" for row, button in buttons.items())
+    if seed % 2:
+        more = "[mouse]\n" + "".join(f"{row}={name}\n" for row, name in zip(ROWS, mouse_names)) + pad
+        rows, run = shown_rows(game, tmp_path, f"three {seed}", "keyboard", key_names, "--option", f"controls.button_pictures={layout}", pad=True, more=more)
+        shown = check_names(rows, dict(keys()), f"three {seed}")
+    else:
+        more = "[keyboard]\n" + "".join(f"{row}={name}\n" for row, name in zip(ROWS, key_names)) + pad
+        rows, run = shown_rows(game, tmp_path, f"three {seed}", "mouse", mouse_names, "--option", f"controls.button_pictures={layout}", pad=True, more=more)
+        shown = check_names(rows, MOUSE, f"three {seed}")
+    no_double(shown, f"three {seed}")
+    wide = dict(zip(PAD, PAD_SHOWN[layout]))
+    texts = rows[0][4]
+    missing = [wide[b] for b in buttons.values() if wide[b] != "#" and wide[b] not in texts and LABELS[ROWS.index(next(r for r, v in buttons.items() if v == b))] in texts]
+    assert not missing, f"three {seed}: the controller column lacks {missing}: {texts}"
+    print(f"THREE {seed} ({layout}): least letters {min(r[2] for r in rows)}, cells {[r[1] for r in rows]}")
+
+
+def test_any_three_is_the_same_by_its_seed_and_takes_no_button_of_the_way():
+    assert any_three(3) == any_three(3) and any_three(3)[:2] != any_three(4)[:2]
+    for seed in range(1, 7):
+        key_names, mouse_names, buttons, layout = any_three(seed)
+        assert len(set(key_names)) == len(set(mouse_names)) == 16 and len(set(buttons.values())) == 10
+        assert not set(buttons) & set(WAY) and not set(buttons.values()) & set(WAY.values())
+        assert any(b.startswith(("paddle", "touchpad")) for b in buttons.values())
+
+
 def test_the_longest_names_are_all_whole(game, tmp_path):
     rows = longest_run(game, tmp_path)
     print(f"LONGEST: {[(given, text, high) for given, text, high, *_ in rows]}")
@@ -332,7 +385,8 @@ def test_the_longest_names_are_all_whole(game, tmp_path):
     ("a name too wide is cut, not made smaller", lambda game, folder: longest_run(game, folder), "a text is cut"),
     ("letters smaller than the least", backspace_run, "lower than the least"),
     ("the cursor on Reset all loses the last row", lambda game, folder: page.check_ok_key(game, folder), "no row OK in sight"),
-    ("two inputs with one brief name", lambda game, folder: no_double(all_mouse(game, folder), "the page"), "one name for two inputs"),
+    ("the list's columns end right of its window", backspace_run, "drawn outside the picture"),
+    ("two inputs with one brief name", lambda game, folder: no_double(all_mouse(game, folder, known={}), "the page"), "one name for two inputs"),
     ("the text boxes have another brief name", lambda game, folder: one_name(game, folder, "2.0"), "the text boxes have"),
     ("the page has the old mouse names", lambda game, folder: all_mouse(game, folder), "left shows `Left button`"),
 ])

@@ -252,7 +252,7 @@ def test_the_devices(game):
     names = {k: next(r for r in rows if r["drawn"]) for k, (_, rows, _) in runs.items()}
     assert names["pad"]["pad"] and names["none"]["pad"] and names["pad"]["text"] == ["Skip_Cutscene"]
     assert (names["key"]["text"], names["key"]["pad"]) == (["Z", "Skip_Cutscene"], False)
-    assert (names["mouse"]["text"], names["mouse"]["pad"]) == (["Left_button", "Skip_Cutscene"], False)
+    assert (names["mouse"]["text"], names["mouse"]["pad"]) == (["Left_click", "Skip_Cutscene"], False)     # the whole name, as the Key bindings page has it (pc_bind_names)
 
 
 def picture(path):
