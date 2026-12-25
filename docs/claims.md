@@ -1228,6 +1228,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-flowunmerged20a r1: tools/flowreport.py, config/flowreport.yaml, tests/test_flowreport.py, tools/orch/README.md; local test: lane tip (orchestrator) | live |
 | lane4 | m7-flowunmerged20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | live |
 | lane4 | m7-flowunmerged20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | released |
+| lane4 | m7-flowunmerged20afix1 r1: tools/flowreport.py, tests/test_flowreport.py | live |
 
 ## Coordination point: `game_80037534.c`
 
