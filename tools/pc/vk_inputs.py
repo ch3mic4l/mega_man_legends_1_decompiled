@@ -27,7 +27,8 @@ import runpy
 import sys
 
 TREES = ("tests", "tools", "src", "include")       # where an input of the step can lie, besides the Makefile
-INCLUDE = re.compile(r"^[ \t]*#[ \t]*(?:include|include_next|import|embed)\b[ \t]*(.*)$", re.M)
+_BLANK = r"(?:[ \t\f\v]|/\*(?:[^*]|\*(?!/))*\*/)*"        # a comment is a blank, before the `#` and behind it; `%:` is the `#` too
+INCLUDE = re.compile(rf"^{_BLANK}(?:#|%:){_BLANK}(?:include|include_next|import|embed)\b{_BLANK}(.*)$", re.M)
 NAME = re.compile(r'"([^"\n]+)"|<([^>\n]+)>')
 # a file of the tree named in a text: a source it compiles, a table it reads
 FILE_NAME = re.compile(r"\b(?:tests|tools|src|include)/(?:[\w-]+/)*[\w-]+(?:\.\w+)+")

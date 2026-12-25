@@ -41,7 +41,7 @@ def test_the_depth_picture_changes_no_picture(between, scale, steady):
 
 
 @pytest.mark.parametrize("src,case,scale,old,new,diagnostic", [
-    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth();\n", "", "!memcmp(depth, live_depth, bytes)"),
+    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth();\n", "    if (0) switch_depth();\n", "!memcmp(depth, live_depth, bytes)"),
     ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);\n", "",
      "604, 324"),
     ("gpu/gpu_select.c", "check", 1, "vkback_depth_aside(1) && ", "", "!memcmp(a, b, bytes)"),

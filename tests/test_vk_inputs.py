@@ -22,7 +22,8 @@ def tree(root, files):
 
 @pytest.mark.parametrize("line", ['#include "h.h"', "#include <h.h>", '  #\tinclude   "h.h" /* why */', '#include"h.h"', '#include_next "h.h"', '#import "h.h"',
                                   '#embed "h.h"', '#include \\\n "h.h"', '#include \\\r\n "h.h"', '#include "../include/h.h"', '#include "./h.h"',
-                                  '#if 0\n#include "h.h"\n#endif'])
+                                  '#if 0\n#include "h.h"\n#endif', '#/**/include "h.h"', '/* why */ #include <h.h>', '%:include "h.h"',
+                                  '/* two\n * lines **/ # /* a */ include /* b */ "h.h" // c', '\f%: include <h.h>'])
 def test_each_form_of_an_include_line_is_followed(tmp_path, line):
     tree(tmp_path, {"src/a.c": line + "\n", "include/h.h": "", "include/other.h": ""})
     assert vi.closure(tmp_path, ["src/a.c"], []) == {"src/a.c", "include/h.h"}
@@ -107,14 +108,14 @@ def test_what_lies_in_the_checkout(tmp_path):
 
 @pytest.mark.skipif(not shutil.which("gcc"), reason="no gcc")
 def test_the_closure_holds_all_that_gcc_itself_lists(tmp_path):
-    tree(tmp_path, {"tests/a.c": '#include "one.h"\n#include <two.h>\nint main(void) { return two; }\n', "tests/one.h": '#include "sub/three.h"\n',
-                    "tests/sub/three.h": "", "include/two.h": "#define two 0\n", "src/b.c": '#include "two.h"\nint b;\n'})
+    tree(tmp_path, {"tests/a.c": '#include "one.h"\n#include <two.h>\n#/**/include "four.h"\n/* a\n */ #include "five.h"\n%:include "six.h"\nint main(void) { return two; }\n', "tests/one.h": '#include "sub/three.h"\n',
+                    "tests/sub/three.h": "", "tests/four.h": "", "tests/five.h": "", "tests/six.h": "", "include/two.h": "#define two 0\n", "src/b.c": '#include "two.h"\nint b;\n'})
     subprocess.run(["gcc", "-Iinclude", "tests/a.c", "src/b.c", "-o", "out"], cwd=tmp_path, check=True,
                    env={"PATH": "/usr/bin:/bin", "DEPENDENCIES_OUTPUT": str(tmp_path / "deps")})
     rules = vi.make_rules((tmp_path / "deps").read_text())
     assert [inputs[0] for _t, inputs in rules] == ["tests/a.c", "src/b.c"]         # one rule per source, also of a line with two
     listed = {rel for _t, inputs in rules for p in inputs if (rel := vi.in_checkout(p, tmp_path))}
-    assert listed == vi.closure(tmp_path, ["tests/a.c", "src/b.c"], []) and len(listed) == 5
+    assert listed == vi.closure(tmp_path, ["tests/a.c", "src/b.c"], []) and len(listed) == 8
 
 
 @pytest.mark.parametrize("end, rc", [("", 0), ("sys.exit(3)", 3), ("raise ValueError('x')", 1)])
