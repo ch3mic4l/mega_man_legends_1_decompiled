@@ -473,6 +473,19 @@ static int step(char *word) {
     return pause_left-- == 0;
 }
 
+/* One changed word always changes it: every step has an inverse. Eight bytes at a time, since SDL_crc32 takes most of a run's time. */
+static unsigned long long checksum(const void *data, size_t size) {
+    unsigned long long sum = 0, word;
+    size_t i;
+
+    for (i = 0; i < size; i += sizeof(word)) {
+        memcpy(&word, (const char *)data + i, sizeof(word));
+        sum = (sum ^ word) * 0x9E3779B97F4A7C15ull;
+        sum ^= sum >> 32;
+    }
+    return sum;
+}
+
 void __real_pc_hook_frame(void);
 void __wrap_pc_hook_frame(void) {
     static int was_main = -1, was_scene = -1;
@@ -493,9 +506,8 @@ void __wrap_pc_hook_frame(void) {
     }
     __real_pc_hook_frame();
     if (getenv("LIVE_TWIN")) {
-        printf("twin %u %08x %08x\n", pc_hooks_frames_completed() + 1,
-               (unsigned)SDL_crc32(0, ps1ram, 2 * 1024 * 1024),
-               (unsigned)SDL_crc32(0, gpu_soft_vram(), 1024 * 512 * sizeof(u16)));
+        printf("twin %u %016llx %016llx\n", pc_hooks_frames_completed() + 1,
+               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)));
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
