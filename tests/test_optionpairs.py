@@ -56,10 +56,10 @@ def test_a_real_row_without_its_entry_and_a_real_entry_without_its_row_are_named
     assert later in source
     said = op.rules(checks, op.built(source.replace(later, later.replace("PC_OPTION_LATER", "1")), header))
     assert len(said) == 1 and said[0].startswith("option_checks.yaml: no entry for graphics.frame_rate, whose row")
-    gone = '.help = "",\n        TOGGLE, .built = 1},\n};'
-    assert gone in source       # the table's last row, game.mash_text
-    said = op.rules(checks, op.built(source.replace(gone, gone.replace("= 1", "= PC_OPTION_LATER")), header))
-    assert said == ["option_checks.yaml: game.mash_text: an entry for no row of option_table.c that is built (or, with `switch`, not built yet): take it out, "
+    gone = 'TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},\n};'
+    assert gone in source       # the table's last row, game.long_drops
+    said = op.rules(checks, op.built(source.replace(gone, gone.replace("= 1}", "= PC_OPTION_LATER}")), header))
+    assert said == ["option_checks.yaml: game.long_drops: an entry for no row of option_table.c that is built (or, with `switch`, not built yet): take it out, "
                     "or build the row in the same commit"]
 
 
@@ -808,6 +808,16 @@ if mode == "no hand":
     print("optionpairs: hand 1 key O at pass=1")
 if mode != "no sound":
     print("pc_game: audio: 100 frames over 9 ticks from tick 1 (2 vblanks); device 0 frames, " + ("3" if mode == "dropped" else "0") + " dropped, 5 skipped; x cd_dropped 4")
+if mode == "fell back":
+    print("pc_game: Vulkan cannot start: no device; using the original renderer")
+if mode == "stopped":
+    print("pc_game: Vulkan stopped: device lost; using the original renderer")
+if mode == "window again":
+    print("pc_game: Vulkan: device lost; started again on llvmpipe")
+if mode == "standard":
+    print("pc_game: Vulkan cannot start: no surface; using the standard renderer")
+if ("graphics.renderer=vulkan" in settings and mode != "not vulkan") or mode == "vulkan unasked":
+    print("pc_game: renderer=vulkan (llvmpipe)")
 if mode != "early":
     print("pc_game: frames 5 reached")
 sys.exit(3 if mode in ("exit", "exit row") or mode == "only " + " ".join(row) else 0)
@@ -840,7 +850,12 @@ def one_run(tmp_path, mode, routes=("r",)):
     ("settings", "not as it was written"), ("settings broken", "cannot be read back"), ("no sound", "GAP: no summary of the sound"),
     ("no record", "GAP: the record"), ("cut", "GAP: the record"), ("blind", "GAP: no picture"), ("option", "but the game has ('on', 'off')"),
     ("no sound file", "GAP: a result is missing"), ("no card", "GAP: a result is missing"), ("no field", "GAP: the record: a pass line after pass 0: missing: flags"),
-    ("short card", "GAP: a result is missing: card1-2.0.mcd is not a memory card")])
+    ("short card", "GAP: a result is missing: card1-2.0.mcd is not a memory card"),
+    ("fell back", "the renderer gave up: pc_game: Vulkan cannot start: no device; using the original renderer"),
+    ("stopped", "the renderer gave up: pc_game: Vulkan stopped: device lost; using the original renderer"),
+    ("window again", "the renderer gave up: pc_game: Vulkan: device lost; started again on llvmpipe"),
+    ("standard", "the renderer gave up: pc_game: Vulkan cannot start: no surface; using the standard renderer"),
+    ("vulkan unasked", "the High resolution renderer ran, and the row does not ask for it")])
 def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
     assert any(says in f for f in found) if says else found == [], found
@@ -922,6 +937,9 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
     assert len(linked) <= 1
 
 
+LOAD_ROUTES = op.load_routes        # the tool's own, kept here: a test may call `command` twice, and the second call must not wrap the first one's stand-in
+
+
 def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, kinds=("draws only",)):
     """(exit status, what it said) of the command with the stand-in."""
     (tmp_path / "build/pc").mkdir(parents=True)
@@ -934,8 +952,7 @@ def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, k
                                      f"routes: {{r: {{press: p.press, hands: p.hands, frames: 5, marks: ['cd:0+0 {mark}'], card_files: {files}}}}}")
     keys = [f"g.{k}" for k in "abc"[:len(kinds)]]
     (tmp_path / "checks.yaml").write_text("version: 1\noptions:\n" + "".join(f"  {k}: {{kind: {kind}, why: x}}\n" for k, kind in zip(keys, kinds)))
-    load = op.load_routes
-    monkeypatch.setattr(op, "load_routes", lambda: load(tmp_path / "r.yaml", tmp_path))
+    monkeypatch.setattr(op, "load_routes", lambda: LOAD_ROUTES(tmp_path / "r.yaml", tmp_path))
     monkeypatch.setattr(op, "ROOT", tmp_path)
     table(tmp_path, monkeypatch, keys)
     program = stand_in(tmp_path, mode, keys)
@@ -1638,3 +1655,14 @@ def test_a_default_that_stays_in_force_is_found(tmp_path):
         runner.program, runner.keys, runner.off = stand_in(folder, mode, ("g.a", "g.b")), ["g.a", "g.b"], {"g.a": "off", "g.b": "off"}
         assert runner.get({"g.a": "on"}, "r")["found"] == found
         assert (folder / "work/run0/home/.config/mml-pc/config-2.0.ini").read_text().endswith("[options]\ng.a=on\ng.b=off\n")
+
+
+@pytest.mark.parametrize("mode,says", [("", None), ("not vulkan", "graphics.renderer=vulkan in the row, but the program never said `pc_game: renderer=vulkan (DEVICE)`"),
+                                       ("fell back", "the renderer gave up")])
+def test_a_row_with_the_high_resolution_renderer_really_ran_on_it(tmp_path, mode, says):
+    """The stored value alone proves nothing: the program keeps `vulkan` in the settings when the device cannot start, and draws with the original."""
+    runner = one_run(tmp_path, mode)
+    runner.keys = ["g.a", "graphics.renderer"]
+    found = runner.get({"g.a": "on", "graphics.renderer": "vulkan"}, "r")["found"]
+    found = [f for f in found if "graphics.renderer=vulkan in the settings file" not in f]      # the stand-in records only its own keys
+    assert any(says in f for f in found) if says else found == [], found

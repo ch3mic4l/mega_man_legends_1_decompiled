@@ -75,6 +75,8 @@ NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why:
              "commit (docs/commands/pc.md, \"A new option's entry\")")
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent")
+GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
+ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
 AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped, \d+ skipped; .*cd_dropped (\d+)$", re.M)
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
@@ -677,6 +679,12 @@ class Runner:
             found.append("the route's last pass was not reached")
         if SANITIZER.search(text):
             found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({os.path.relpath(log, ROOT)})")
+        if GAVE_UP.search(text):     # in any row: a renderer that fell back draws another row's pictures
+            found.append(f"the renderer gave up: {GAVE_UP.search(text)[0]}")
+        if row.get("graphics.renderer") == "vulkan" and not ON_VULKAN.search(text):
+            found.append("graphics.renderer=vulkan in the row, but the program never said `pc_game: renderer=vulkan (DEVICE)`")
+        if row.get("graphics.renderer") != "vulkan" and ON_VULKAN.search(text):
+            found.append("the High resolution renderer ran, and the row does not ask for it")
         down = {int(n) for n in re.findall(r"^pc_game: press (\d+) .* down at pass=", text, re.M)}
         if down != set(range(1, presses + 1)):
             found.append(f"{presses - len(down)} of {presses} presses never went down, first: "

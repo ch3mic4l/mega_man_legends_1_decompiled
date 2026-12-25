@@ -607,14 +607,15 @@ pc-san-test-farm: pc-san
 	$(PYTHON) tools/pc/san_test.py --functest-farm --functest-local-in-window
 
 # the 2.0 options together (docs/pc-port.md, "Options together"): each alone, then every pair of their values, over scripted routes of the real game;
-# needs the disc image; QUICK=1: each alone only; SAN=1: the sanitized program; OPTIONS_ARGS: more arguments; PLANTED=1: in place of the rows, the
+# needs the disc image; QUICK=1: each alone only; SAN=1: the sanitized program; VK=1: the program with the Vulkan renderer, as the packages have it
+# (needs make pc-vk-sdk; VK_SWDRIVER=1: on the pinned CPU driver), so that the rows of Renderer, Resolution, Smooth edges and Steady models run; OPTIONS_ARGS: more arguments; PLANTED=1: in place of the rows, the
 # wrong options and entries that the test has to find in the real game (tests/test_optionpairs.py). First step: the rules of the entries, before the build. Never part of make check or pc-test
 .PHONY: pc-options-test
 pc-options-test:
 	$(PYTHON) tools/pc/optionpairs.py --rules
-	$(PYTHON) tools/pc/configure_pc.py $(if $(SAN),--sanitize)
+	$(if $(VK),MML_VK=1) $(PYTHON) tools/pc/configure_pc.py $(if $(SAN),--sanitize)
 	nice -n 19 ninja -f build/pc$(if $(SAN),-san)/build.ninja -j$(PC_JOBS) build/pc$(if $(SAN),-san)/pc_game
-	$(if $(PLANTED),OPTIONPAIRS_REAL=1 $(PYTHON) -m pytest -q -p no:cacheprovider tests/test_optionpairs.py -k test_wrong_options_are_found,$(PYTHON) tools/pc/optionpairs.py $(if $(QUICK),--quick) $(if $(SAN),--sanitize) $(OPTIONS_ARGS))
+	$(if $(VK),$(PC_VK_ENV)) $(if $(PLANTED),OPTIONPAIRS_REAL=1 $(PYTHON) -m pytest -q -p no:cacheprovider tests/test_optionpairs.py -k test_wrong_options_are_found,$(PYTHON) tools/pc/optionpairs.py $(if $(QUICK),--quick) $(if $(SAN),--sanitize) $(OPTIONS_ARGS))
 
 # the software GPU's VRAM against PCSX-Redux's, scene by scene (docs/pc-redux.md, "Comparing with PCSX-Redux"): needs make redux;
 # builds only the scene exporter (no SDL3); never part of make, make check, make pc-test or tools/ci_local.sh
