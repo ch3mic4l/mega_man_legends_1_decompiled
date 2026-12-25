@@ -9,8 +9,10 @@ in between, the game's next) under --out: game pictures, never commit them. --ag
 each renderer: every pass equal on the Vulkan one, the RAM hash chain, the sound and pictures on the software one.
 The cases live-1.0 and live-2.0 need the PC test objects too (`ninja`): a player at a gamepad in the town, in either scheme (tests/pc_options_live.c
 with tests/pc_lock_live.c), who turns with the stick and the buttons, looks up and down, runs, jumps, turns quickly, shoots, locks on,
-opens START and comes back, loses the window's focus, and then presses at random. Every pass's RAM is equal in the two runs, every place
-is judged, and each stretch of the script must have moved the sky as much as SEEN asks. On the CPU driver, not in a --gpu job.
+opens START and comes back, loses the window's focus, and then presses at random; weapon-2 to weapon-13: that special weapon (put into his
+hand by the test) shot on a Sub-City street while he locks on, runs and turns, and its own shot must have flown. Every pass's RAM is equal
+in the two runs, every place is judged, and each stretch of the script must have moved the sky as much as SEEN asks. On the CPU driver, not in
+a --gpu job.
 Exit 0, or 1 with the first difference, also when the scene itself moved fewer layers than the case asks for.
 """
 import argparse
@@ -48,6 +50,11 @@ def noise(seed, base, first, passes):
     return [{**p, "spec": f"{base}{first + int(p['spec'].removeprefix('pass:'))}"} for p in presses]
 
 
+def without_start(presses):
+    """No menu, so that the scene's sky stays."""
+    return [p for p in presses if "START" not in p["button"].split("+")]
+
+
 SHOPS = "config/pc_scale_play_moments.yaml"
 # the card config/pc_play_savepoint.press names in its head: the support car's menu, then the save screen
 SAVE = {"press_file": "config/pc_play_citygate.press", "save_at": "pass:26560", "entry": 1, "pos": "-3306,-1,1664,1024", "car": "3,1"}
@@ -56,6 +63,7 @@ SAVE = {"press_file": "config/pc_play_citygate.press", "save_at": "pass:26560", 
 CASES = {
     "live-1.0": (None, (FRAME, "town-continue"), 0, [], [], 0, 0),
     "live-2.0": (None, (FRAME, "town-continue"), 0, [], [], 0, 0),
+    **{f"weapon-{n}": (None, (FRAME, "subcity-street2-shot"), 0, [], [], 0, 0) for n in range(2, 14)},
     "opening": ("config/pc_play_death.press", None, 7000, [], [], 4000, 500),
     "idle": (None, None, 9000, [{"spec": "pass:8990", "button": "SELECT", "hold": 4}], [], 1, 11),
     "savepoint": ("config/pc_play_savepoint.press", (SAVE, "savepoint"), 10000, [], [], 5094, 1),
@@ -68,7 +76,7 @@ CASES = {
     "arena": (None, (FRAME, "mb-arena"), 9750, [], [], 5094, 100),
     "attack": (None, ({"release_card": "card-attack", "press": []}, "attack"), 10500, "config/pc_play_attack_card.press", [], 5124, 100),
     "uptown-boss": (None, (FRAME, "uptown-boss"), 14300, [], [], 5094, 100),
-    "streets": (None, (FRAME, "subcity-street2-shot"), 7600, noise(11, "cd:12+", 330, 1900), [], 5094, 100),
+    "streets": (None, (FRAME, "subcity-street2-shot"), 7600, without_start(noise(11, "cd:12+", 330, 1900)), [], 5094, 100),
     "again": ("config/pc_play_death_continue.press", (FRAME, "town"), 10900, noise(12, "pass:", 9400, 1400), [], 8000, 50),
     "takeoff": (None, (FRAME, "island-top"), 22600, [], [], 5094, 100),
     "ending": (None, (FRAME, "ending-from-win"), 9000, [], [], 5094, 100),
@@ -76,15 +84,21 @@ CASES = {
 
 
 # the script of the live cases, in turn_aim.py's words (1.0's keys; =NAME starts a stretch)
-LIVE = ("?game *pad ?play .60 =stand .30 =stick_right *stick:32000,0 .90 =stick_left *stick:-32000,0 .120 =stick_slow *stick:7000,0 .60 "
-        "=look *stick:0,-32000 .25 *stick:0,32000 .50 *stick:0,-32000 .25 *stick:0,0 .20 =button_right +W .70 - .10 =button_left +Q .120 - .10 "
+LIVE = ("?game *pad ?play .60 =stand .30 =stick_right *stick:32000,0 .90 =stick_left *stick:-32000,0 .120 *stick:0,0 .10 =stick_slow *stick:14000,0 .60 *stick:0,0 .10 "
+        "=look +2 .10 *stick:0,-32000 .25 *stick:0,32000 .50 *stick:0,-32000 .25 *stick:0,0 - .20 =look_buttons +2+1 .10 +2+1+Up .40 +2+1+Down .80 +2+1+Up .40 - .20 "
+        "=button_right +W .70 - .10 =button_left +Q .120 - .10 "
         "=run +Up .40 - .10 =jump +Up+Z .10 +Up .20 - .10 =quick +Left .3 +Left+X .12 - .40 +Down .3 +Down+X .12 - .40 "
         "=shoot +A .20 - .10 +S .20 - .20 =lock *foe:600,300,0 +LOCK .30 +LOCK+A .10 - .10 *foe:-500,-300,0 +LOCK .30 - *foe:none .20 "
         "=menu menu~Return .60 =back play~Return .40 =blur *focus:0 .30 *focus:1 .30 =after_blur *stick:20000,0 +W .40 *stick:0,0 - .10 =random ")
-# stretch: at least so many layers' pictures with a move, and one of at least so many pixels
-SEEN = {"live-1.0": {"button_right": (40, 20), "button_left": (80, 20), "quick": (10, 20), "lock": (5, 5), "after_blur": (20, 20), "random": (100, 20)},
-        "live-2.0": {"stick_right": (60, 20), "stick_left": (90, 20), "stick_slow": (30, 1), "look": (30, 5), "quick": (10, 20), "lock": (5, 5),
-                     "after_blur": (20, 20), "random": (100, 20)}}
+# a special weapon: a shot held while he locks on, stands, runs and turns
+WEAPON = ("?game *pad ?play .60 *calm .4 *foe:none *weapon:%d .90 =turn *stick:32000,0 .50 *stick:-32000,0 .70 *stick:0,0 .10 =shot *foe:300,0,250 +LOCK .16 "
+          "+LOCK+S .60 - .10 +S .40 - .10 +Up .6 +Up+S .24 - .10 *foe:none =shot_turn *stick:32000,0 +S .40 *stick:-32000,0 .40 - *stick:0,0 .30 ")
+# stretch: at least so many layers' pictures with a move, one of at least so many pixels sideways, and one of at least so many up or down
+SEEN = {"live-1.0": {"look_buttons": (30, 0, 2), "button_right": (40, 20, 0), "button_left": (80, 20, 0), "quick": (10, 20, 0), "lock": (5, 0, 3),
+                     "after_blur": (20, 20, 0), "random": (100, 20, 2)},
+        "live-2.0": {"stick_right": (60, 20, 0), "stick_left": (90, 20, 0), "stick_slow": (30, 1, 0), "look": (30, 0, 5), "quick": (10, 20, 0), "lock": (5, 5, 0),
+                     "after_blur": (20, 5, 0), "random": (100, 20, 2)},
+        **{f"weapon-{n}": {"turn": (60, 20, 0), "shot_turn": (40, 20, 0)} for n in range(2, 14)}}
 
 
 def at_random(seed):
@@ -95,7 +109,7 @@ def at_random(seed):
     return " ".join(words) + " *stick:0,0 .20"
 
 
-def live_run(game, folder, scheme, card, presses, mode):
+def live_run(game, folder, scheme, words, card, presses, mode):
     """One run of the live program; its lines, those of its stdout first."""
     from test_options_live import DISC, DUMMY
     import original
@@ -105,7 +119,7 @@ def live_run(game, folder, scheme, card, presses, mode):
     script = home / "run.press"
     script.write_text(sp.pressscript.format_script(presses, min_hold=1))
     env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE_LOG": str(home / "live.log"),
-           "LIVE": turn_aim.script(LIVE + at_random(21), scheme == "2.0", True), "LIVE_TWIN": "1",
+           "LIVE": turn_aim.script(words, scheme == "2.0", True), "LIVE_TWIN": "1",
            **{k: os.environ[k] for k in ("VK_ICD_FILENAMES", "VK_DRIVER_FILES") if k in os.environ}}
     done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-audio", *original.options(), "--renderer", "vulkan",
                            "--jev-record", "--jev-log", str((home / "pad").relative_to(ROOT)), "--press-file", str(script), "--card1", str(card),
@@ -118,19 +132,19 @@ def live_run(game, folder, scheme, card, presses, mode):
 
 
 def stretches(text):
-    """name -> the layers' pictures with a move in that stretch of the script, and the widest move of a whole pixel count, sideways or up and down."""
+    """name -> the layers' pictures with a move in that stretch of the script, and the widest move, sideways and up or down."""
     out, name = {}, None
     for line in text.splitlines():
         if m := re.match(r"mark (\S+) ", line):
             name = m[1]
-            out[name] = [0, 0]
+            out[name] = [0, 0, 0]
         elif name and (m := backdrop_check.LINE.fullmatch(line)) and m[11] == "placed" and m.group(3, 4) != m.group(5, 6):
             ways = []
             for a in (0, 1):
                 size = int(m[9 + a])
                 way = (int(m[5 + a]) - int(m[3 + a])) % size
                 ways.append(min(way, size - way))
-            out[name] = [out[name][0] + 1, max(out[name][1], *ways)]
+            out[name] = [out[name][0] + 1, max(out[name][1], ways[0]), max(out[name][2], ways[1])]
     return out
 
 
@@ -140,21 +154,29 @@ def live(case, card, presses, a):
     if a.against or a.sheets or a.scale != 1:
         raise ValueError("a live case takes no --against, --sheets or --scale")
     folder = a.out / case
+    weapon = int(case.removeprefix("weapon-")) if case.startswith("weapon-") else None
+    scheme = "2.0" if weapon else case.removeprefix("live-")
+    words = WEAPON % weapon if weapon else LIVE + at_random(21)
     game = join.build(folder / "program", "pc_lock_live.c", lock_aim.WRAPS)
     with multiprocessing.get_context("fork").Pool(2) as pool:
-        waiting = [pool.apply_async(live_run, (game, folder, case.removeprefix("live-"), card, presses, mode)) for mode in ("off", "on")]
+        waiting = [pool.apply_async(live_run, (game, folder, scheme, words, card, presses, mode)) for mode in ("off", "on")]
         off, on = (w.get() for w in waiting)
     rows = [re.findall(r"^twin .*$", text, re.M) for text in (off, on)]
-    if len(rows[0]) < 6000 or len(rows[0]) != len(rows[1]):
+    if len(rows[0]) < (5400 if weapon else 6000) or len(rows[0]) != len(rows[1]):
         raise ValueError(f"{len(rows[0])} and {len(rows[1])} passes")
     for x, y in zip(*rows, strict=True):
         if x != y:
             raise ValueError(f"first differing pass: {x} vs {y}")
     told, seen = backdrop_check.judge(on), stretches(on)
-    print(f"{case}: equal on {len(rows[0])} passes; stretch: moves, widest: {seen}", flush=True)
-    short = {n: seen.get(n) for n, (many, wide) in SEEN[case].items() if n not in seen or seen[n][0] < many or seen[n][1] < wide}
+    print(f"{case}: equal on {len(rows[0])} passes; stretch: moves, widest sideways, up or down: {seen}", flush=True)
+    short = {n: seen.get(n) for n, (many, wide, tall) in SEEN[case].items() if n not in seen or seen[n][0] < many or seen[n][1] < wide or seen[n][2] < tall}
     if short or "end" not in seen:
         raise ValueError(f"too little seen: {short}")
+    if weapon:
+        shots = {int(m[1]) for m in re.finditer(r"^T \d+ (\d+) ", (folder / "on/live.log").read_text(), re.M)}
+        print(f"{case}: shots of type {sorted(shots)}", flush=True)
+        if 128 + weapon not in shots:
+            raise ValueError(f"no shot of weapon {weapon}: {sorted(shots)}")
     return told
 
 
@@ -178,7 +200,7 @@ def play(case, a):
             if "release_card" in spec:
                 fcntl.flock(lock, fcntl.LOCK_EX)
             path, _, _ = frame_card.ensure(name, spec, program, a.cue)
-        if name == "town-continue":
+        if case in SEEN:
             return live(case, path, spec["press"][:6], a)
         opts, presses = ["--card1", str(path), "--card1-scratch"], presses or spec["press"]
     if isinstance(more, str):

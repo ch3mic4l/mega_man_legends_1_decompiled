@@ -68,3 +68,13 @@ def test_the_command_wants_movement(tmp_path, capsys, monkeypatch):
         monkeypatch.setattr(sys, "argv", ["backdrop_check.py", str(path), "--want-moved", want])
         assert bc.main() == code
     assert "too little seen" in capsys.readouterr().out
+
+
+def test_the_stretches_of_a_live_run():
+    """backdrop_play.py's count of each stretch of the script: what moved, how far to the side (round the wrap) and how far up or down."""
+    import backdrop_play as bp
+    marks = {0: "mark stand pass=2400", 5: "mark turn pass=5130", 8: "mark look pass=8070"}
+    lines = [x for n, line in enumerate([*LINES, "backdrop: pass 8073 layer 0 from 726 878 to 719 837 at 723 858 size 2560 2048 placed sprites 88 added 11"])
+             for x in ([marks[n]] if n in marks else []) + [line]]
+    assert bp.stretches("\n".join(lines)) == {"stand": [3, 2, 0], "turn": [2, 42, 0], "look": [1, 7, 41]}
+    assert bp.stretches("\n".join(LINES)) == {}
