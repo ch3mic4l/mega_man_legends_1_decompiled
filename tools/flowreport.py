@@ -9,12 +9,14 @@ flow-report.json, flow-alerts.log and flow-state.json). No network. Exit: 0 no n
 error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: tools/orch/README.md "Flow report"; thresholds and
 `history_full_days`: config/flowreport.yaml."""
 import argparse
+import concurrent.futures
 import csv
 import io
 import json
 import math
 import os
 import re
+import signal
 import sqlite3
 import statistics
 import subprocess
@@ -188,20 +190,82 @@ def parse_findings(text):
 # Collection (the only part that touches subprocess, git, the files and the clock-free filesystem)
 # ---------------------------------------------------------------------------------------------------------------------------------
 
+MJS_TIMEOUT_S = 2.0
+SERVBOT_TIMEOUT_S = 20.0
+GIT_TIMEOUT_S = 30.0
+HERDR_TIMEOUT_S = 5
+DEFAULT_CMD_TIMEOUT_S = 30.0
+_ORIG_SUBPROCESS_RUN = subprocess.run
+
+
 def _run(cmd, cwd=None, timeout=None, input=None):
-    """Run a command, return (returncode, stdout, stderr). A program that cannot be started is a CollectError. Tests replace this."""
-    kw = {"cwd": cwd, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace", "timeout": timeout}
-    if input is not None:
-        kw["input"] = input
+    """Run a command, return (returncode, stdout, stderr). A program that cannot be started or exceeds its deadline is a CollectError.
+    Every external command gets a finite timeout (DEFAULT_CMD_TIMEOUT_S when omitted). Real executions run in their own process group
+    so a timeout kills the child and any descendants and reaps the child before returning. Tests replace this or subprocess.run."""
+    eff_timeout = DEFAULT_CMD_TIMEOUT_S if timeout is None else timeout
+    if subprocess.run is not _ORIG_SUBPROCESS_RUN:
+        kw = {"cwd": cwd, "capture_output": True, "text": True, "encoding": "utf-8", "errors": "replace", "timeout": eff_timeout}
+        if input is not None:
+            kw["input"] = input
+        try:
+            r = subprocess.run(cmd, **kw)  # bytes that are no UTF-8: U+FFFD
+        except subprocess.TimeoutExpired as e:
+            raise CollectError(f"{' '.join(map(str, cmd))} timed out after {eff_timeout:g}s") from e
+        except (OSError, ValueError) as e:
+            raise CollectError(f"cannot run {cmd[0]}: {e}") from e
+        return r.returncode, r.stdout, r.stderr
+
+    proc = None
     try:
-        r = subprocess.run(cmd, **kw)  # bytes that are no UTF-8: U+FFFD
-    except (OSError, ValueError, subprocess.TimeoutExpired) as e:
-        raise CollectError(f"cannot run {cmd[0]}: {e}")
-    return r.returncode, r.stdout, r.stderr
+        proc = subprocess.Popen(
+            cmd,
+            cwd=cwd,
+            stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            start_new_session=True,
+        )
+        out, err = proc.communicate(input=input, timeout=eff_timeout)
+        return proc.returncode, out, err
+    except subprocess.TimeoutExpired as e:
+        if proc is not None:
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError:
+                try:
+                    proc.kill()
+                except OSError:
+                    pass
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                pass
+            for s in (proc.stdin, proc.stdout, proc.stderr):
+                if s is not None:
+                    try:
+                        s.close()
+                    except OSError:
+                        pass
+        raise CollectError(f"{' '.join(map(str, cmd))} timed out after {eff_timeout:g}s") from e
+    except (OSError, ValueError) as e:
+        raise CollectError(f"cannot run {cmd[0]}: {e}") from e
 
 
-def _json_cmd(cmd, what, cwd=None):
-    rc, out, err = _run(cmd, cwd)
+def _remaining(deadline, what, limit):
+    rem = deadline - time.monotonic()
+    if rem <= 0:
+        raise CollectError(f"{what} timed out after {limit:g}s")
+    return rem
+
+
+def _json_cmd(cmd, what, cwd=None, timeout=None):
+    eff = SERVBOT_TIMEOUT_S if timeout is None else timeout
+    rc, out, err = _run(cmd, cwd, timeout=eff)
     if rc != 0:
         raise CollectError(f"{what} failed ({rc}): {err.strip()[:200]}")
     try:
@@ -213,19 +277,19 @@ def _json_cmd(cmd, what, cwd=None):
     return res
 
 
-def _git(repo, *args):
-    rc, out, err = _run(["git", "-C", str(repo), *args])
+def _git(repo, *args, timeout=None):
+    rc, out, err = _run(["git", "-C", str(repo), *args], timeout=GIT_TIMEOUT_S if timeout is None else timeout)
     return rc, out
 
 
-def _git_stdin(repo, stdin_text, *args):
-    rc, out, err = _run(["git", "-C", str(repo), *args], input=stdin_text)
+def _git_stdin(repo, stdin_text, *args, timeout=None):
+    rc, out, err = _run(["git", "-C", str(repo), *args], timeout=GIT_TIMEOUT_S if timeout is None else timeout, input=stdin_text)
     return rc, out
 
 
 def main_checkout():
     """The first entry of `git worktree list` (never hard-coded)."""
-    rc, out, err = _run(["git", "worktree", "list", "--porcelain"])
+    rc, out, err = _run(["git", "worktree", "list", "--porcelain"], timeout=GIT_TIMEOUT_S)
     if rc != 0:
         raise CollectError(f"git worktree list failed: {err.strip()[:200]}")
     for line in out.splitlines():
@@ -344,7 +408,7 @@ def run_watchdog(args, orch, cfg_path, data, alerts, now):
         return None
     try:
         return orchwatch.check(alerts, data.get("last_poll"), now, orch, load_watchdog(cfg_path),
-                               lambda cmd: _run(cmd), dry_run=args.dry_run)
+                               lambda cmd: _run(cmd, timeout=HERDR_TIMEOUT_S), dry_run=args.dry_run)
     except Exception as e:
         print(f"flowreport: warning: watchdog skipped: {type(e).__name__}: " + " ".join(str(e).split())[:200], file=sys.stderr)
         return None
@@ -1795,36 +1859,73 @@ def parse_mjs_waits(text):
     return {"wait_median": statistics.median(waits) if waits else None, "jobs": len(waits), "queued": queued}
 
 
-def collect_mjs_load():
-    """Read MJS free slots and 6h median queue wait. Never raises CollectError: any failure returns unread fields."""
-    slots = None
-    try:
-        rc, out, _err = _run(["mjs", "hosts"], timeout=10)
-        if rc == 0:
-            slots = parse_mjs_hosts(out)
-    except (CollectError, OSError, subprocess.TimeoutExpired):
-        slots = None
-    waits = None
-    try:
-        rc, out, _err = _run(["mjs", "ls", "--since", "6h", "--json"], timeout=10)
-        if rc == 0:
-            waits = parse_mjs_waits(out)
-    except (CollectError, OSError, subprocess.TimeoutExpired):
-        waits = None
-    return {
+def collect_mjs_load(timeout=None):
+    """Read MJS free slots and 6h median queue wait within one shared deadline (default MJS_TIMEOUT_S = 2s).
+    Runs both queries side by side so delayed answers share the single deadline. Never raises CollectError:
+    any failure or timeout returns unread fields with their reason."""
+    limit = MJS_TIMEOUT_S if timeout is None else timeout
+    if not _finite(limit) or limit <= 0:
+        reason = "timed out"
+        return {"slots": None, "wait_median": None, "jobs": None, "queued": None,
+                "slots_error": reason, "waits_error": reason}
+    deadline = time.monotonic() + limit
+
+    def _query(cmd, parser):
+        rem = deadline - time.monotonic()
+        if rem <= 0:
+            return None, "timed out"
+        try:
+            rc, out, _err = _run(cmd, timeout=rem)
+        except subprocess.TimeoutExpired:
+            return None, "timed out"
+        except (CollectError, OSError) as e:
+            msg = " ".join(str(e).split())
+            if "timed out" in msg.lower():
+                return None, "timed out"
+            return None, msg[:80] if msg else type(e).__name__
+        if rc != 0:
+            return None, f"exit {rc}"
+        parsed = parser(out)
+        if parsed is None:
+            return None, "unparseable output"
+        return parsed, None
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        f_slots = pool.submit(_query, ["mjs", "hosts"], parse_mjs_hosts)
+        f_waits = pool.submit(_query, ["mjs", "ls", "--since", "6h", "--json"], parse_mjs_waits)
+        slots, slots_err = f_slots.result()
+        waits, waits_err = f_waits.result()
+
+    res = {
         "slots": slots,
         "wait_median": waits["wait_median"] if waits is not None else None,
         "jobs": waits["jobs"] if waits is not None else None,
         "queued": waits["queued"] if waits is not None else None,
     }
+    if slots_err is not None:
+        res["slots_error"] = slots_err
+    if waits_err is not None:
+        res["waits_error"] = waits_err
+    return res
 
 
 def fmt_mjs_load(mjs):
     """Format MJS queue wait and free slots for `coder_starved_minutes` and section 4."""
-    if not isinstance(mjs, dict) or (mjs.get("slots") is None and mjs.get("jobs") is None):
+    if not isinstance(mjs, dict):
+        return "MJS: unread"
+    slots = mjs.get("slots")
+    slots_err = mjs.get("slots_error")
+    waits_err = mjs.get("waits_error")
+    if slots is None and mjs.get("jobs") is None:
+        if slots_err and waits_err:
+            if slots_err == waits_err:
+                return f"MJS: unread ({slots_err})"
+            return f"MJS: wait median unread ({waits_err}), slots unread ({slots_err})"
+        if slots_err or waits_err:
+            return f"MJS: unread ({slots_err or waits_err})"
         return "MJS: unread"
     if mjs.get("jobs") is None:
-        wait_part = "wait median unread"
+        wait_part = f"wait median unread ({waits_err})" if waits_err else "wait median unread"
     else:
         q = mjs.get("queued") or 0
         q_part = f", {q} queued" if q else ""
@@ -1832,8 +1933,10 @@ def fmt_mjs_load(mjs):
             wait_part = f"wait median -- (0 jobs{q_part})"
         else:
             wait_part = f"wait median {fmt_age(mjs['wait_median'])} ({mjs['jobs']} jobs{q_part})"
-    slots = mjs.get("slots")
-    slots_part = "slots unread" if slots is None else f"{slots['free']}/{slots['total']} slots free"
+    if slots is None:
+        slots_part = f"slots unread ({slots_err})" if slots_err else "slots unread"
+    else:
+        slots_part = f"{slots['free']}/{slots['total']} slots free"
     return f"MJS: {wait_part}, {slots_part}"
 
 
@@ -1845,9 +1948,13 @@ def collect(a, now, th_cfg):
     if not orch.is_dir():
         raise CollectError(f"orch dir {orch} is not a directory")
     q = ["--queue", a["queue"]]
-    tasks = _json_cmd(["servbot", "ls", "--all", "--json", *q], "servbot ls")
-    tips = _json_cmd(["servbot", "tip", "ls", "--all", "--json", *q], "servbot tip ls")
-    jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls")
+    sb_deadline = time.monotonic() + SERVBOT_TIMEOUT_S
+    tasks = _json_cmd(["servbot", "ls", "--all", "--json", *q], "servbot ls",
+                      timeout=_remaining(sb_deadline, "servbot ls", SERVBOT_TIMEOUT_S))
+    tips = _json_cmd(["servbot", "tip", "ls", "--all", "--json", *q], "servbot tip ls",
+                     timeout=_remaining(sb_deadline, "servbot tip ls", SERVBOT_TIMEOUT_S))
+    jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls",
+                     timeout=_remaining(sb_deadline, "servbot job ls", SERVBOT_TIMEOUT_S))
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     pane_stays = pane_work(db_path.resolve().with_name("events.log"), a["queue"])
@@ -2962,7 +3069,7 @@ def notify(agent, lines, md_path):
         text += f"\n(+{len(lines) - 6} more)"
     text += f"\nFull report: {md_path}"
     try:
-        rc, out, err = _run(["herdr", "agent", "prompt", agent, text])
+        rc, out, err = _run(["herdr", "agent", "prompt", agent, text], timeout=HERDR_TIMEOUT_S)
         if rc != 0:
             print(f"flowreport: warning: herdr agent prompt {agent} failed ({rc}): {err.strip()[:200]}", file=sys.stderr)
     except (OSError, CollectError) as e:

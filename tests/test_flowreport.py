@@ -4071,10 +4071,10 @@ def test_mjs_load_beside_starved_coder_and_unread_on_failure(monkeypatch):
 
     monkeypatch.setattr(fr, "_run", fake_down)
     unread = fr.collect_mjs_load()
-    assert fr.fmt_mjs_load(unread) == "MJS: unread"
+    assert fr.fmt_mjs_load(unread) == "MJS: unread (cannot run mjs: not found)"
     _, alerts_unread = run(data(coders=CODERS[:1], mjs_load=unread))
     text_u = next(t for k, _, t in alerts_unread if k == "coder_starved_minutes")
-    assert "MJS: unread" in text_u
+    assert "MJS: unread (cannot run mjs: not found)" in text_u
 
 
 def test_servbot_down_fails_closed_exit_2(tmp_path, monkeypatch, capsys):
@@ -4085,6 +4085,209 @@ def test_servbot_down_fails_closed_exit_2(tmp_path, monkeypatch, capsys):
     rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--dry-run", "--now", str(NOW)])
     assert rc == 2
     assert "flowreport: error: servbot ls failed" in capsys.readouterr().err
+
+
+def _pid_alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _write_fake_bin(bindir, name, body):
+    p = bindir / name
+    p.write_text(body)
+    p.chmod(0o755)
+    return p
+
+
+def test_mjs_load_delayed_answers_within_shared_2s_budget(tmp_path, monkeypatch):
+    """Reviewer's 1.2 s probe: two delayed MJS queries run side by side under ONE 2.0 s budget and both succeed."""
+    assert fr.MJS_TIMEOUT_S == 2.0
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    waits_json = json.dumps([{"state": "done", "submitted": 100.0, "started": 160.0}])
+    _write_fake_bin(
+        bindir,
+        "mjs",
+        "#!/usr/bin/env python3\n"
+        "import sys, time\n"
+        "time.sleep(1.2)\n"
+        "if len(sys.argv) > 1 and sys.argv[1] == 'hosts':\n"
+        f"    sys.stdout.write({REAL_MJS_HOSTS!r})\n"
+        "elif len(sys.argv) > 1 and sys.argv[1] == 'ls':\n"
+        f"    sys.stdout.write({waits_json!r})\n"
+        "else:\n"
+        "    sys.exit(1)\n",
+    )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    t0 = time.monotonic()
+    mjs = fr.collect_mjs_load()
+    elapsed = time.monotonic() - t0
+    assert elapsed < 2.0, f"expected < 2.0s, took {elapsed:.3f}s"
+    assert mjs["slots"] == {"free": 163, "used": 44, "total": 207}
+    assert mjs["wait_median"] == 60.0 and mjs["jobs"] == 1
+    assert "slots_error" not in mjs and "waits_error" not in mjs
+    assert fr.fmt_mjs_load(mjs) == "MJS: wait median 1m (1 jobs), 163/207 slots free"
+
+
+@pytest.mark.parametrize("mode", ["hosts_only", "ls_only", "both_dead"])
+def test_mjs_load_one_answers_one_dead_and_both_dead(tmp_path, monkeypatch, mode):
+    """Silent MJS child (including a grandchild sleep) is bounded by the shared deadline, reported with reason, and killed."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    pids_file = tmp_path / "pids.txt"
+    waits_json = json.dumps([{"state": "done", "submitted": 100.0, "started": 160.0}])
+    _write_fake_bin(
+        bindir,
+        "mjs",
+        "#!/usr/bin/env python3\n"
+        "import os, subprocess, sys, time\n"
+        "sub = sys.argv[1] if len(sys.argv) > 1 else ''\n"
+        f"mode = {mode!r}\n"
+        "def hang():\n"
+        "    child = subprocess.Popen(['sleep', '30'])\n"
+        f"    with open({str(pids_file)!r}, 'a') as fh:\n"
+        "        fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
+        "        fh.flush()\n"
+        "    time.sleep(30)\n"
+        "if sub == 'hosts':\n"
+        "    if mode == 'hosts_only':\n"
+        f"        sys.stdout.write({REAL_MJS_HOSTS!r})\n"
+        "    else:\n"
+        "        hang()\n"
+        "elif sub == 'ls':\n"
+        "    if mode == 'ls_only':\n"
+        f"        sys.stdout.write({waits_json!r})\n"
+        "    else:\n"
+        "        hang()\n"
+        "else:\n"
+        "    sys.exit(1)\n",
+    )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    t0 = time.monotonic()
+    mjs = fr.collect_mjs_load(timeout=0.4)
+    elapsed = time.monotonic() - t0
+    assert elapsed < 1.5, f"expected bounded completion, took {elapsed:.3f}s"
+
+    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    assert pids, "expected sleeping child PIDs to be recorded"
+    for pid in pids:
+        assert not _pid_alive(pid), f"child pid {pid} survived timeout"
+
+    if mode == "hosts_only":
+        assert mjs["slots"] == {"free": 163, "used": 44, "total": 207}
+        assert mjs["jobs"] is None and mjs["waits_error"] == "timed out"
+        assert fr.fmt_mjs_load(mjs) == "MJS: wait median unread (timed out), 163/207 slots free"
+    elif mode == "ls_only":
+        assert mjs["slots"] is None and mjs["slots_error"] == "timed out"
+        assert mjs["jobs"] == 1 and mjs["wait_median"] == 60.0
+        assert fr.fmt_mjs_load(mjs) == "MJS: wait median 1m (1 jobs), slots unread (timed out)"
+    else:
+        assert mjs["slots"] is None and mjs["jobs"] is None
+        assert mjs["slots_error"] == "timed out" and mjs["waits_error"] == "timed out"
+        assert fr.fmt_mjs_load(mjs) == "MJS: unread (timed out)"
+        # Report still renders as usual with the unread reason
+        f, alerts = run(data(coders=CODERS[:1], mjs_load=mjs))
+        assert "MJS: unread (timed out)" in fr.render_md(f, alerts, NOW)
+
+
+@pytest.mark.parametrize("hang_on", ["ls", "tip"])
+def test_servbot_silent_timeout_through_main_exit_2_and_child_reaped(tmp_path, monkeypatch, capsys, hang_on):
+    """Through main(), a sleeping servbot (with a grandchild) hits the finite deadline, exits 2 naming the call, and leaves no process."""
+    assert fr.SERVBOT_TIMEOUT_S == 20.0
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    monkeypatch.setattr(fr, "SERVBOT_TIMEOUT_S", 0.4)
+    repo, orch = tmp_path / "repo", tmp_path / "orch"
+    repo.mkdir()
+    orch.mkdir()
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    pids_file = tmp_path / "servbot_pids.txt"
+    _write_fake_bin(
+        bindir,
+        "servbot",
+        "#!/usr/bin/env python3\n"
+        "import os, subprocess, sys, time\n"
+        "sub = sys.argv[1] if len(sys.argv) > 1 else ''\n"
+        f"if sub == {hang_on!r}:\n"
+        "    child = subprocess.Popen(['sleep', '30'])\n"
+        f"    with open({str(pids_file)!r}, 'a') as fh:\n"
+        "        fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
+        "        fh.flush()\n"
+        "    time.sleep(30)\n"
+        "sys.stdout.write('[]\\n')\n",
+    )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+    t0 = time.monotonic()
+    rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--dry-run", "--now", str(NOW)])
+    elapsed = time.monotonic() - t0
+    err = capsys.readouterr().err
+    assert rc == 2
+    assert elapsed < 2.0, f"expected bounded completion, took {elapsed:.3f}s"
+    assert len(err.strip().splitlines()) == 1
+    expected_call = "servbot ls" if hang_on == "ls" else "servbot tip ls"
+    assert expected_call in err and "timed out" in err
+    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    assert len(pids) == 2
+    for pid in pids:
+        assert not _pid_alive(pid), f"servbot pid {pid} survived timeout"
+
+
+def test_all_other_external_commands_have_finite_timeouts(tmp_path, monkeypatch, capsys):
+    """Every outside program flowreport invokes (git, herdr, watchdog, bare _run) has a finite timeout and kills silent children."""
+    assert fr.GIT_TIMEOUT_S > 0 and fr.HERDR_TIMEOUT_S > 0 and fr.DEFAULT_CMD_TIMEOUT_S > 0
+    seen = []
+
+    def spy_run(cmd, **kw):
+        seen.append((list(cmd), kw.get("timeout")))
+        if cmd[:2] == ["git", "worktree"]:
+            return subprocess.CompletedProcess(cmd, 0, f"worktree {tmp_path}\n", "")
+        return subprocess.CompletedProcess(cmd, 0, "[]", "")
+
+    monkeypatch.setattr(fr.subprocess, "run", spy_run)
+    fr._run(["echo", "hi"])
+    fr._json_cmd(["servbot", "ls"], "servbot ls")
+    fr._git(tmp_path, "status")
+    fr._git_stdin(tmp_path, "abc\n", "cat-file", "--batch-check")
+    fr.main_checkout()
+    fr.notify("mml-orchestrator", ["ALERT test"], tmp_path / "flow-report.md")
+    assert all(isinstance(t, (int, float)) and t > 0 for _, t in seen), f"missing timeout in {seen!r}"
+
+    # Real silent child tests for git (main_checkout) and herdr (notify)
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    monkeypatch.setattr(fr, "GIT_TIMEOUT_S", 0.3)
+    monkeypatch.setattr(fr, "HERDR_TIMEOUT_S", 0.3)
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    pids_file = tmp_path / "other_pids.txt"
+    for prog in ("git", "herdr"):
+        _write_fake_bin(
+            bindir,
+            prog,
+            "#!/usr/bin/env python3\n"
+            "import os, sys, time\n"
+            f"with open({str(pids_file)!r}, 'a') as fh:\n"
+            "    fh.write(f'{os.getpid()}\\n')\n"
+            "    fh.flush()\n"
+            "time.sleep(30)\n",
+        )
+    monkeypatch.setenv("PATH", f"{bindir}:{os.environ.get('PATH', '')}")
+
+    with pytest.raises(fr.CollectError, match=r"git worktree list.*timed out"):
+        fr.main_checkout()
+    fr.notify("mml-orchestrator", ["ALERT test"], tmp_path / "flow-report.md")
+    assert "herdr agent prompt mml-orchestrator failed" in capsys.readouterr().err
+
+    pids = [int(x) for x in pids_file.read_text().split() if x.strip()]
+    assert len(pids) == 2
+    for pid in pids:
+        assert not _pid_alive(pid), f"pid {pid} survived timeout"
 
 
 def test_carried_findings_bullet_ruling_clears_review_changes_unhandled():
