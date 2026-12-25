@@ -94,7 +94,7 @@ FAULTS = [
     ("the sign of y is wrong", BETWEEN, "(s16)(from >> 16) - (s16)(word >> 16)", "(s16)(word >> 16) - (s16)(from >> 16)",
      "pan", False, "FAIL pan wall"),
     ("the unit is wrong: the earlier place without the half pixel the exact corners carry", BETWEEN,
-     "by[0] = a->previous.x - exact->x;", "by[0] = (float)a->motion.from.x - exact->x;", "object", True, "FAIL object object"),
+     "by[0] = a->previous.x - exact->x;", "by[0] = (float)a->motion.from.x - exact->x;", "object", True, "FAIL object wall"),
     ("the unit is wrong: whole pixels where the corners are exact", BETWEEN, "if (exact && !exact->whole) {", "if (0) {",
      "turn", True, "FAIL turn wall"),
     ("last frame's keys are this frame's", KEYS, "return find_key(&passes[now ^ 1], key, origin);", "return find_key(&passes[now], key, origin);",
@@ -105,11 +105,11 @@ FAULTS = [
     ("a cut is not seen", BETWEEN, "if (!display->eligible) return PC_MOTION_CUT;", "", "cut", False, "FAIL cut "),
     ("a new object gets its present place as the earlier one", BETWEEN, "if (!q) return PC_MOTION_NEW_OBJECT;", "if (!q) return PC_MOTION_KNOWN;",
      "appear", False, "FAIL appear object"),
-    ("an object that jumped is followed", BETWEEN, "} else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;", "}",
+    ("an object that jumped is followed", BETWEEN, "} else if (!continuous(q, part)) return PC_MOTION_OBJECT_JUMP;", "} else (void)continuous(q, part);",
      "jump", False, "FAIL jump object"),
     ("one known corner makes the polygon known", MOTION, "if (cls == PC_MOTION_KNOWN) cls = one;", "if (i == 0) cls = one;",
      "mixed", False, "FAIL mixed wall"),
-    ("the polygons are not counted", MOTION, "g.st.polygons[stage][cls]++;", "", "still", False, "FAIL still count of"),
+    ("the polygons are not counted", MOTION, "g.st.polygons[stage][cls]++;", "(void)stage;", "still", False, "FAIL still count of"),
     ("the switch is not the option function's", MOTION, "    return vk_velocity_requested();", "    return true;", "off", False, "FAIL line"),
 ]
 

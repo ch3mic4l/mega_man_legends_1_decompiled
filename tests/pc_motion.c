@@ -254,7 +254,8 @@ static void pixel(const char *what, const Quad *q, unsigned scale) {
         for (int k = 0; k < 2; ++k) {
             /* drawn at the exact place less the half pixel the game's rounding takes off (steady-models.md), above 1x only */
             at[i][k] = exact_on && scale != 1 && q->cls != PC_MOTION_NO_RECORD ? q->c[i].now[k] - .5 : q->c[i].word[k];
-            v[i][k] = exact_on ? q->c[i].before[k] - q->c[i].now[k] : floor(q->c[i].before[k]) - q->c[i].word[k];
+            /* at 1x every corner is drawn at its whole pixel, so the vector is the whole pixels' (motion.h: the same kind of place) */
+            v[i][k] = exact_on && scale != 1 ? q->c[i].before[k] - q->c[i].now[k] : floor(q->c[i].before[k]) - q->c[i].word[k];
         }
     }
     if (q->cls == PC_MOTION_KNOWN) {

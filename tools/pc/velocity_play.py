@@ -24,7 +24,7 @@ import scale_play as sp
 PC = Path("build/pc").resolve()
 BASE, TIP = PC / "base_game", PC / "tip_game"
 OUT = PC / "p6"
-A = SimpleNamespace(cue=game_run.DEFAULT_CUE, timeout=3600)
+A = SimpleNamespace(cue=game_run.DEFAULT_CUE, timeout=3600, game_arg=[])    # game_arg: vk_shadow.probe's (its --game-arg)
 CLASSES = ("none", "known", "no-record", "cut", "new-object", "object-jump", "unresolved")
 PAINT = ((0, 0, 0), None, (0, 0, 90), (160, 0, 0), (160, 160, 0), (160, 0, 160), (200, 100, 0))
 SHARE = re.compile(r"^P6 share (\d+) stage (-?\d+) pixels (\d+) :((?: \d+){7}) longest ([0-9.]+)$", re.M)
