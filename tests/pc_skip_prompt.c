@@ -143,8 +143,8 @@ int main(void) {
     REQUIRE(look() && got.pictures == 0 && got.boxes == 1 && got.texts == 2 && strcmp(got.input, "Left Shift") == 0);
     REQUIRE(strcmp(got.label, "Skip Cutscene") == 0);
     column = PC_BIND_MOUSE;
-    name = "Left button";
-    REQUIRE(look() && strcmp(got.input, "Left button") == 0);
+    name = "Left click";
+    REQUIRE(look() && strcmp(got.input, "Left click") == 0);
 
     /* the scene is over and the skip has not seen it yet */
     for (int show = PC_SKIP_SHOWN; show <= PC_SKIP_SKIPPING; show++) {
