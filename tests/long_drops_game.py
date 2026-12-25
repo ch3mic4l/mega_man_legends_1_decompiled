@@ -527,11 +527,14 @@ def survey():
     """`survey DIR off|on|scene`: the traces of a release check run with PC_DROP_TRACE_DIR=DIR (every recorded route): where the pool was
     fullest, where the most drops lay at once, how the drops ended, what they did while a scene ran, every timeout drop's passes (off: the
     original's; on: twice; scene: PC_DROP_SWITCH_SCENE=1, twice for a drop whose original wait ended at or after the trace's switch) and, in
-    every trace, that no take got nothing while a drop past its original time stayed. A trace that cannot be read fails the survey."""
+    every trace, that no take got nothing while a drop past its original time stayed. A trace that cannot be read fails the survey.
+    scene: a drop "with the long time that lay while a scene ran" is one whose original wait ended at or after the switch, with passes under
+    a scene, that then ran out the doubled time or was still lying past the original's 150 when something else ended it (the recorded scenes
+    with drops are short and end with the pool emptied); one that began to blink after 150 passes is refused, however it ended."""
     folder, mode = Path(sys.argv[2]), sys.argv[3]
     if mode not in ("off", "on", "scene"):
         raise SystemExit("long_drops_game: survey DIR off|on|scene")
-    rows, ends, problems, timed, lost, switched, proven = [], {}, [], 0, 0, 0, [0, 0, 0]
+    rows, ends, problems, timed, lost, switched, proven, waits = [], {}, [], 0, 0, 0, [0, 0, 0, 0], []
     scenes = []
     for path in sorted(folder.glob("*.droptrace")):
         try:
@@ -551,10 +554,15 @@ def survey():
                 problems.append(f"{path.name}: switches {closing['switches']}")
             on_from = closing["switches"][0][0] if closing["switches"] else 10 ** 9
             switched += bool(closing["switches"])
-            long = [d for d in got if d["end"] == "timeout" and d["wait150"] is not None and d["wait150"] >= on_from and (d["scene_run"] or d["scene_still"])]
+            after = [d for d in got if d["wait150"] is not None and d["wait150"] >= on_from]
+            problems += [f"{path.name}: slot {d['slot']} from {d['from']}: began to blink after {d['wait']} passes although its original wait ended at pass "
+                         f"{d['wait150']}, after the switch at {on_from} (end {d['end']})" for d in after if d["end"] != "timeout" and d["wait"] <= WAIT and d["blink"]]
+            long = [d for d in after if (d["scene_run"] or d["scene_still"]) and (d["end"] == "timeout" or d["wait"] > WAIT)]
             proven[0] += len(long)
             proven[1] += sum(d["scene_run"] for d in long)
             proven[2] += sum(d["scene_still"] for d in long)
+            proven[3] += sum(d["end"] == "timeout" for d in long)
+            waits += [d["wait"] for d in long if d["end"] != "timeout"]
         elif closing["switches"]:
             problems.append(f"{path.name}: switches {closing['switches']} in a survey without them")
         problems += [f"{path.name}: {text}" for text in wrong_lives(got, {"off": 1, "on": 2, "scene": 1}[mode], on_from=on_from)]
@@ -574,7 +582,8 @@ def survey():
           f"takes that got nothing in {lost} passes")
     if mode == "scene":
         print(f"survey scene: {switched} traces switched the option on at a scene; {proven[0]} drops with the long time lay while a scene ran: "
-              f"{proven[1]} of their passes counted down, {proven[2]} stood still")
+              f"{proven[1]} of their passes counted down, {proven[2]} stood still; {proven[3]} of them ran out the doubled time, {len(waits)} were ended "
+              f"by something else after lying {sorted(set(waits))} passes (past the original's {WAIT})")
     for title, key in (("pool's highest use", 0), ("most drops at once", 1)):
         for row in sorted(rows, key=lambda r: r[key], reverse=True)[:8]:
             print(f"survey {mode}: {title}: {row[key]} in {row[6]} (pool high {row[0]} at pass {row[5]}, most drops {row[1]}, full {row[2]}, gave {row[3]}, {row[4]} drops)")

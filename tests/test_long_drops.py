@@ -282,6 +282,7 @@ def test_survey_judges(tmp_path):
                        for line in text.splitlines(True)).replace("high 9 at 3 full 0", "high 9 at 3 full 1")
 
     closing = "end passes 600 high 9 at 3 full 0 gave 0"
+    cut = lambda life, count: life[:count]      # noqa: E731  the record is gone after `count` samples, in no ending state (no line follows)
     short, long = trace(*a_life(150, 33, 33, start=110), closing=closing), trace(*a_life(300, 66, 33, start=110), closing=closing)
     in_scene = lambda text: text.replace(" scene 0 ", " scene 1 ")      # noqa: E731
     good = {
@@ -289,6 +290,8 @@ def test_survey_judges(tmp_path):
         "on": survey("on", long),
         "scene": survey("scene", "switch 100 on\n" + in_scene(long), short),
         # a drop whose original wait ended before the switch keeps the original's time
+        # the scene ends with the pool emptied while the drop is in its second wait (what the recorded routes hold)
+        "scene, cut in the second wait": survey("scene", "switch 100 on\n" + in_scene(trace(*cut(a_life(300, 66, 33, start=110), 192), closing=closing)), short),
         "scene, a drop from before the switch": survey("scene", in_scene(long).replace("pass 300 vb", "switch 300 on\npass 300 vb"), short),
         # the pool full while the drop is still within its original time: nothing had to give way
         "on, full within the original time": survey("on", full_from(long, 150)),
@@ -299,6 +302,7 @@ def test_survey_judges(tmp_path):
     assert "1 traces switched the option on at a scene; 1 drops with the long time lay while a scene ran: 366 of their passes counted down, 0 stood still" in good["scene"].stdout, good["scene"].stdout
     assert "takes that got nothing in 1 passes" in good["on, full within the original time"].stdout
     assert "takes that got nothing in 1 passes" in good["on, full in the pass that ends the first wait"].stdout
+    assert "1 drops with the long time lay while a scene ran: 190 of their passes counted down, 0 stood still; 0 of them ran out the doubled time, 1 were ended by something else after lying [190] passes" in good["scene, cut in the second wait"].stdout, good["scene, cut in the second wait"].stdout
     for name, got in good.items():
         if name == "scene, a drop from before the switch":
             # its drop lay 300, so with a switch after its first wait's end (pass 261) the survey must refuse it: the planted fault of the switch rule
@@ -310,6 +314,8 @@ def test_survey_judges(tmp_path):
         "the long time with the option off": (survey("off", long), "lay 300"),
         "the original's time with the option on": (survey("on", short), "lay 150"),
         "the original's time after the switch at a scene": (survey("scene", "switch 100 on\n" + in_scene(short)), "expected 300"),
+        "blinking after 150 passes after the switch, then cut": (survey("scene", "switch 100 on\n" + in_scene(trace(*cut(a_life(150, 33, 33, start=110), 162), closing=closing)), "switch 100 on\n" + in_scene(long)), "began to blink after 150 passes"),
+        "after the switch only drops cut within the original time": (survey("scene", "switch 100 on\n" + in_scene(trace(*cut(a_life(300, 66, 33, start=110), 102), closing=closing))), "nothing proven"),
         "no trace switched at a scene": (survey("scene", in_scene(short)), "nothing proven"),
         "a switch in a survey without them": (survey("on", "switch 100 on\n" + long), "in a survey without them"),
         "a take got nothing while a drop past its original time stayed": (survey("on", full_from(long, 300)), "takes got nothing while the drops of slots [4] were past their original time"),
