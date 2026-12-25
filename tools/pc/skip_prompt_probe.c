@@ -36,6 +36,7 @@ static PcOverlay kept;
 static PcOverlayLayerFn layer;
 static PcSkipHost host;
 static FILE *trace;
+static u32 pictures;                /* the lines handed to the trace */
 static unsigned began;          /* the vblank the scene began at; 0 before */
 static int waits;               /* the skip is to come on with the first walk (1) or with the scene (2) */
 static const char *shot;
@@ -173,10 +174,15 @@ PcDevice __wrap_pc_pad_sdl_device(SDL_GamepadType *type) {
     return *want == 'p' ? PC_DEVICE_PAD : *want == 'k' ? PC_DEVICE_KEY : *want == 'm' ? PC_DEVICE_MOUSE : device;
 }
 
+static void start_skip(void) {
+    printf("PROMPT the option is on\n");      /* skip_prompt_shots.py: a run without this line is no run with the option */
+    __real_pc_skip_start(&host);
+}
+
 void __wrap_pc_skip_start(const PcSkipHost *h) {
     host = *h;
     waits = *text("PROMPT_FROM", "") == 'w' ? 1 : *text("PROMPT_FROM", "") == 's' ? 2 : 0;
-    if (!waits) __real_pc_skip_start(&host);
+    if (!waits) start_skip();
 }
 
 static const PcOverlay *watched(void) {
@@ -275,6 +281,15 @@ static void widest(const PcOverlayFont *font) {
     printf("WIDEST %d %.1f %s\n", count, (double)widest, most);
 }
 
+/* Says how many lines the trace has to have; a trace that could not be written whole (a full disk) ends the run as failed. */
+static void trace_ends(void) {
+    if (fflush(trace) != 0 || ferror(trace)) {
+        fprintf(stderr, "PROMPT the trace could not be written\n");
+        _Exit(1);
+    }
+    printf("PROMPT pictures %u\n", pictures);
+}
+
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     static u32 last;
     static int told;
@@ -283,8 +298,10 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     PcSkipState state = pc_skip_state();
     int i, status = 0;
 
-    if (trace == NULL) trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
-    if (trace == NULL) abort();
+    if (trace == NULL) {
+        trace = fopen(text("PROMPT_TRACE", "/dev/null"), "w");
+        if (trace == NULL || atexit(trace_ends) != 0) abort();
+    }
     if (began == 0 && *text("PROMPT_QUICK", "") != 0) return 0;     /* on to the scene, unshown and unpaced */
     /* t | the scene | the skip | what is drawn: top row, bottom row, left column from the right, ring, texts | the rows of the
      * boxes | those of the letters | hashes */
@@ -314,6 +331,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     }
     letter_rows(trace);
     fprintf(trace, " ram=%08x picture=%08x\n", hash(ps1ram, PS1_RAM_SIZE), hash(rgb, (size_t)w * h * 3));
+    pictures++;
 
     if (began != 0 && due(last, t)) {
         int ww, wh, count;
@@ -336,7 +354,7 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (began != 0 && over == 0 && !D_800C4C48[0]) over = pc_clock_vblanks();
     if (began != 0 && (t >= strtoul(text("PROMPT_END", "4000000000"), NULL, 10) ||
                        (over != 0 && pc_clock_vblanks() - over >= strtoul(text("PROMPT_AFTER", "4000000000"), NULL, 10)))) {
-        fclose(trace);
+        trace_ends();               /* _Exit runs no atexit handler */
         fflush(stdout);
         _Exit(0);
     }
@@ -354,12 +372,12 @@ void __wrap_pc_hook_frame(void) {
         if (*text("PROMPT_SEEN", "") != 0) Sce_flag_set(0x380 + mode);
         if (waits == 2) {
             waits = 0;
-            __real_pc_skip_start(&host);
+            start_skip();
         }
     }
     if (waits == 1 && !D_800C4C48[0] && Game_work[0] == 3 && (Player_work[0] & Player_work[6] & 1)) {
         waits = 0;
-        __real_pc_skip_start(&host);
+        start_skip();
     }
     __real_pc_hook_frame();
 }

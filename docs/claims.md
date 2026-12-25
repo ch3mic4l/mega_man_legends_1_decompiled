@@ -1186,6 +1186,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | between-draw | m7-betweendraw20afix1 r1: docs/claims.md (own row), src/pc/gpu/gpu_select.c, src/pc/gpu/vk/framelist.c, src/pc/gpu/vk/framelist.h, src/pc/gpu/vk/gpu_vk.c, src/pc/gpu/vk/gpu_vk.h, tests/pc_between.c, tests/test_pc_between.py, docs/design-2.0/renderer-plan.md, docs/design-2.0/interpolation.md | released |
 | between-draw | m7-betweendraw20afix2 r1: docs/claims.md (own row), disposable N4 timing only | released |
 | shadow-scope | m7-shadowscope20afix2 r1: (mml-m7-shadowscope20afix2-r1, 2026-12-24, BASE `mml1-2.0` `a3604c26a3`): `docs/claims.md` (own row), `tools/pc/vk_classcensus.py`, `tests/test_vk_classcensus.py`, `tools/pc/vk_fbcensus.py` (the same scan), `tests/test_vk_fbcensus.py`, `docs/commands/pc.md`; local test: lane tip (orchestrator) | released |
+| compare-guard | m7-compareguard20a r1: tools/pc/compare_guard.py (new), tests/test_compare_guard.py (new), tools/pc/skip_prompt_shots.py, tools/pc/skip_prompt_probe.c, tests/test_pc_skip_prompt.py, tools/pc/fast_loading.py, tests/test_pc_fast_loading.py, tools/orch/mkbrief.py, tests/test_mkbrief.py, docs/commands.md, docs/commands/pc.md, docs/commands/release.md, docs/commands/orch.md, docs/pc-skip.md, tools/orch/mergetests.py, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
