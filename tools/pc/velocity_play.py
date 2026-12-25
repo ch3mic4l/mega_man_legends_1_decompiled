@@ -5,7 +5,9 @@ For each group of moments, one replay from power-on or from a card, then a camer
   the game of BASE writes every pass's display area, RAM and colour; the tip with the switch off, then with MML_VK_VELOCITY=1,
   must equal it byte for byte on every pass (the first differing pass is printed);
   with the switch on every pixel of every pass is checked for what the picture promises and counted by class, per stage;
-  at the moments and twice in the walk the colour and the velocity picture go side by side into a PNG in the job's private folder.
+  at the moments and twice in the walk the colour and the velocity picture go side by side into a PNG in the job's private folder;
+  at six passes of the walk the vectors are tried on the colour of the pass before (`back` lines): the place a vector names must
+  hold the pixel's colour better than the same place, half the vector, twice the vector and the vector reversed.
 `time`: milliseconds a pass over 144 passes, BASE, off and on, at 2x and 4x. In a --gpu job (tools/pc/gpu_run.py) on the card."""
 from collections import defaultdict
 import os
@@ -35,6 +37,8 @@ GROUPS = {
     "shop": ("config/pc_scale_play_moments.yaml", "junk-shop", None),
     "boss": ("config/pc_steady_moments.yaml", "ruin-boss", None),
 }
+PLANTED = {-1.0: False, 2.0: False, 0.5: False}     # the `back` check's planted faults: refused yet?
+LATE = []       # failures of the `back` lines: told at the end, after every other line of the job is out
 shares = defaultdict(lambda: [0, [0]*7, (0.0, "")])    # stage -> passes, pixels by class, the longest vector in PS1 pixels and where
 # Wall seconds for one card of the chain, replayed without drawing (release_check's own limit for one replay). frame_card's 300 s
 # was too short for the 87,281 passes of card-attack on a busy farm host (MJS 261225-104850-97255f: `replay timed out`).
@@ -106,6 +110,52 @@ def sheet(label, n, k, row):
           f"{known/max(drawn, 1):.1%} of what polygons drew)")
 
 
+def dump_of(k, n):
+    raw = (PC / f"v{k}.bin").read_bytes()
+    require(len(raw) >= 24, f"pass {k}: short capture")
+    p, scale, w, h, depth24, _ = struct.unpack_from("<6I", raw)
+    require(not depth24, f"pass {k}: a 24-bit display has no colour words to try the vectors on")
+    require(p == k and scale == n and len(raw) == 24 + 18*w*h, f"pass {k}: short capture")
+    return w, h, struct.unpack_from(f"<{w*h}H", raw, 24), struct.unpack_from(f"<{4*w*h}f", raw, 24 + 2*w*h)
+
+
+TRIED = (1, 0, 0.5, 2, -1)      # the vector as given, none, half, twice, reversed
+MOVING = 200                    # PS1 pixels moving two PS1 pixels or more: fewer and a pass says nothing
+
+
+def back(n, k, given=1.0):
+    """The vectors of pass K tried on the colour of pass K-1: (pixels judged, {multiple: summed colour difference}, pixels left
+    out because one of the tried places is outside the picture). `given`: a planted fault, the picture's vectors times it."""
+    w, h, now, v = dump_of(k, n)
+    w0, h0, before, _ = dump_of(k-1, n)
+    require((w0, h0) == (w, h), f"pass {k}: the display's size changed")
+    judged, outside, gaps = 0, 0, dict.fromkeys(TRIED, 0)
+    for i in range(w*h):
+        if v[4*i+3] != 1.0:
+            continue
+        dx, dy = given*v[4*i], given*v[4*i+1]
+        if abs(dx) < 2*n and abs(dy) < 2*n:
+            continue
+        places = [(i % w + round(m*dx), i // w + round(m*dy)) for m in TRIED]
+        if not all(0 <= x < w and 0 <= y < h for x, y in places):
+            outside += 1
+            continue
+        judged += 1
+        a = now[i]
+        for m, (x, y) in zip(TRIED, places):
+            b = before[y*w+x]
+            gaps[m] += abs((a & 31) - (b & 31)) + abs((a >> 5 & 31) - (b >> 5 & 31)) + abs((a >> 10 & 31) - (b >> 10 & 31))
+    return judged, gaps, outside
+
+
+def back_verdict(n, judged, gaps):
+    """None: too few moving pixels to say anything; "": the vector as given fits best; else what fits better."""
+    if judged < MOVING*n*n:
+        return None
+    better = [m for m in TRIED[1:] if gaps[m] <= gaps[1]]
+    return "" if not better else "the colour of the pass before fits the vector times " + ", ".join(f"{m:g}" for m in better) + " at least as well"
+
+
 def sheet_faults(label, n, k, row):
     path = PC / f"v{k}.bin"
     original = path.read_bytes()
@@ -168,6 +218,8 @@ def play(label, configs, faults):
     presses += sp.random_presses(random.Random(421), end+44, 100)
     named = {int(m["spec"].removeprefix("pass:")): m["name"] for m in ms if m["spec"].startswith("pass:")}
     dump = sorted({*named, end+12, end+36, end+100})
+    pairs = [end+k for k in (12, 21, 36, 61, 81, 100)]      # the camera turn (R1 to +42), then the random presses
+    dumped = sorted({*dump, *pairs, *(k-1 for k in pairs)})
     for n, steady in configs:
         tag = f"{n}x{'-steady' if steady else ''}"
         ref = run(BASE, label, f"base-{tag}", n, steady, ms, presses, opts, frames, velocity=False, capture="w", start=end)
@@ -182,9 +234,9 @@ def play(label, configs, faults):
                 print("planted:", reason, "(the capture given a wrong", fault + ")")
         for velocity in (False, True):
             name = f"{'on' if velocity else 'off'}-{tag}"
-            for k in dump:
+            for k in dumped:
                 (PC / f"v{k}.bin").unlink(missing_ok=True)
-            one = run(TIP, label, name, n, steady, ms, presses, opts, frames, velocity=velocity, capture="r", start=end, dump=dump)
+            one = run(TIP, label, name, n, steady, ms, presses, opts, frames, velocity=velocity, capture="r", start=end, dump=dumped)
             print(one.line())
             if not one.ok:
                 print(*re.findall(r"^FAIL .*", one.text, re.M), sep="\n")
@@ -218,6 +270,34 @@ def play(label, configs, faults):
                 if faults and (n, steady) == configs[0] and p == end+12:
                     sheet_faults(label, n, p, rows[p])
                 sheet(label, n, p, rows[p])
+            said = 0
+            for k in pairs:
+                if k not in rows or k-1 not in rows:
+                    print(f"back    {label} {tag} pass {k}: the display is blank in it or in the pass before, nothing tried")
+                    continue
+                judged, gaps, outside = back(n, k)
+                verdict = back_verdict(n, judged, gaps)
+                print(f"back    {label} {tag} pass {k}: {judged} pixels moving 2 PS1 pixels or more ({outside} more name a place outside); "
+                      "colour difference to the pass before, a pixel (three 5-bit channels summed): " +
+                      " ".join(f"x{m:g} {gaps[m]/max(judged, 1):.3f}" for m in TRIED) +
+                      (": too few to judge" if verdict is None else ": the vector fits best" if not verdict else ": FAIL " + verdict))
+                if verdict:
+                    LATE.append(f"{label} {tag} pass {k}: {verdict}")
+                if verdict is None:
+                    continue
+                said += 1
+                # planted on real passes: the picture's vectors reversed, doubled, halved must each be refused, on the first
+                # pass that has enough pixels moving for it (halved: twice as far)
+                for wrong in [m for m, seen in PLANTED.items() if not seen]:
+                    j, g, _ = back(n, k, wrong)
+                    refused = back_verdict(n, j, g)
+                    if refused is None:
+                        continue
+                    require(refused, f"{label} {tag} pass {k}: the vectors times {wrong:g} were accepted ({j} pixels, {g})")
+                    PLANTED[wrong] = True
+                    print(f"planted: {label} {tag} pass {k}: the vectors times {wrong:g} ({j} pixels): {refused}")
+            if not said:
+                LATE.append(f"{label} {tag}: no pass of the walk had {MOVING*n*n} moving pixels: the vectors were not tried on the game's colour")
         (PC / "twin.bin.gz").unlink()
 
 
@@ -264,6 +344,11 @@ def main():
               f"polygons drew; " + " ".join(f"{c} {v/total:.1%}" for c, v in zip(CLASSES, counts)) + f"; longest vector {longest:.1f} PS1 pixels ({where or 'none'})")
     if "time" in args:
         time_rows("boss", (2, 4))
+    if shares:
+        LATE.extend(f"the planted vectors times {m:g} were never judged: no pass had enough moving pixels" for m, seen in PLANTED.items() if not seen)
+    if LATE:
+        print(*("FAIL back: " + line for line in LATE), sep="\n")
+        raise SystemExit("velocity-play: FAIL " + " ".join(args))
     print("velocity-play: PASS " + " ".join(args))
 
 
