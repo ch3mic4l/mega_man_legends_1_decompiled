@@ -18,6 +18,16 @@ def install(repo):
     shutil.copyfile(ROOT / "tools/mjs/submit.py", repo / "tools/mjs/submit.py")
 
 
+def install_value_build_tools(fake):
+    """The candidate has build/us, so a failing value test needs a private BASE make all."""
+    fake.mkdir()
+    (fake / "ninja").write_text("#!/bin/sh\nexit 0\n")
+    (fake / "make").write_text(
+        '#!/bin/sh -e\nif [ "$1" = all ]; then\n    mkdir -p build/us\n    touch build/us/MML.cue\nfi\n')
+    for tool in ("ninja", "make"):
+        (fake / tool).chmod(0o755)
+
+
 def conflict(repo):
     assert not (repo / ".git/MERGE_HEAD").exists()
     tree = (repo / ".team/orch/merge-conflict").resolve(strict=True)

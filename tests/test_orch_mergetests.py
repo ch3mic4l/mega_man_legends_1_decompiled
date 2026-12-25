@@ -1,6 +1,6 @@
 """tools/orch/mergetests.py and its mergetip.sh step (m7-mergetests1, m7-mergetests1fix): the pytest files a merge touches run after
 `make pc`; a failing one aborts the merge (nothing committed, the tree back to master's HEAD) with its ids on the last line. Gate 155's two
-shapes on the real tests, the cap and its order, tmp repos with fake build tools (configure.py, ninja and make are no-ops), a fake pytest
+shapes on the real tests, the cap and its order, tmp repos with fake build tools (only make all creates a BASE product), a fake pytest
 for the failure and a real pytest on a tmp test file for the rest."""
 import contextlib
 import json
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import ready_clock
-from orch_mjs import install
+from orch_mjs import install, install_value_build_tools
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/orch"))
@@ -317,10 +317,7 @@ def repo(tmp_path):
     git(r, "add", ".")
     git(r, "commit", "-qm", "init")
     fake = tmp_path / "fakebin"
-    fake.mkdir()
-    for tool in ("ninja", "make"):
-        (fake / tool).write_text("#!/bin/sh\nexit 0\n")
-        (fake / tool).chmod(0o755)
+    install_value_build_tools(fake)
     return r, fake, tmp_path
 
 
@@ -355,6 +352,17 @@ def test_a_failing_selected_test_aborts_the_merge(repo):
     log = (r / ".team/orch/mergetip.log").read_text()
     assert "mergetests: selected tests/test_value.py (names include/value.h)" in log
     assert "mergetests: FAILED vs BASE " in log and ": 1 new: tests/test_value.py::test_value; 0 shared" in log and last in log
+
+
+def test_missing_private_base_build_refuses_shared_failure(repo):
+    r, fake, tmp = repo
+    (fake / "make").write_text("#!/bin/sh\nexit 0\n")
+    (r / "tests/test_value.py").write_text("# include/value.h\ndef test_value():\n    assert False\n")
+    git(r, "commit", "-qam", "inherited failure")
+    head = git(r, "rev-parse", "HEAD")
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"))
+    assert res.returncode == 1 and "BASE make all did not create a private build" in res.stdout
+    assert git(r, "rev-parse", "HEAD") == head
 
 
 def test_a_failure_base_shares_merges(repo):
