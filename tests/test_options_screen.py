@@ -282,7 +282,7 @@ def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
 #
 # The definition: with the same buttons, a run with the pages and one with --no-options-pages have, on every pass, the same memory at the top of
 # the pass (the whole arena and the scratchpad), the same memory just after the pages' own handler ran (pads_update), the same picture on show and
-# nothing laid over it. No exceptions. Not looked at: the picture memory that is not on show (the back buffer, textures and palettes), what the
+# nothing laid over it. One exception since quit-menu: the title's line "Select   Quit game", which both runs show (counted apart, `title`). Not looked at: the picture memory that is not on show (the back buffer, textures and palettes), what the
 # program keeps outside the game's memory (the disc drive, the sound chip and its clock, the pad), and the wall clock. A difference there is seen
 # only once it reaches the memory or the picture.
 #
@@ -437,11 +437,24 @@ TWIN = r'''
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* A run with the window, unpaced: sums of every picture the game made, of every picture in the window and of the memory, until 300 pictures
  * after the START menu was closed. */
 extern u8 ps1ram[], Game_work[];
-static u32 count, menu, after, overlays, pictures, shown, ram;
+static u32 count, menu, after, overlays, title_lines, pictures, shown, ram;
+
+/* quit-menu's line under the title's menu: the one thing laid over the picture with the pages never opened, and without the pages too. */
+static int quit_line(const PcOverlay *o) {
+    int lines = 0;
+
+    for (int i = 0; i < o->count; i++) {
+        if (o->item[i].look.text[0] == 0) continue;
+        if (strcmp(o->item[i].look.text, "Select   Quit game") != 0) return 0;
+        lines++;
+    }
+    return lines == 1;
+}
 
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n) {
@@ -450,7 +463,8 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
 }
 void __real_pc_video_set_overlay(PcVideo *v, const PcOverlay *o);
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
-    overlays += o != NULL;
+    if (o != NULL && quit_line(o)) title_lines++;
+    else overlays += o != NULL;
     __real_pc_video_set_overlay(v, o);
 }
 bool __real_SDL_RenderPresent(SDL_Renderer *r);
@@ -475,8 +489,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (++count % 60 == 0) ram = pc_png_crc32(ram, ps1ram, 0x200000);
     if (Game_work[0] == 4) menu++;
     else if (menu != 0 && ++after == 300) {
-        printf("twin count=%u menu=%u pictures=%08x window=%08x ram=%08x overlays=%u\n", count, menu, pictures, shown,
-               pc_png_crc32(ram, ps1ram, 0x200000), overlays);
+        printf("twin count=%u menu=%u pictures=%08x window=%08x ram=%08x overlays=%u title=%u\n", count, menu, pictures, shown,
+               pc_png_crc32(ram, ps1ram, 0x200000), overlays, title_lines);
         fflush(stdout);
         _Exit(0);
     }
@@ -513,7 +527,8 @@ def test_pages_that_are_not_opened_change_nothing(tmp_path):
     at = next(int(m[1]) for m in (re.search(r" at pass=(\d+) cd=15 since=160 ", line) for line in pads) if m) + 90
     seen, _ = run("opened", [TO_START[-1], *[f"pass:{at + after} {button},4" for after, button in CLOSE]])
     print(on, off, seen, sep="\n")
-    assert on == off and on["overlays"] == "0" and int(on["menu"]) > 100
+    # nothing is laid over the picture but the title's "Select   Quit game" (quit-menu), in both runs for the same passes
+    assert on == off and on["overlays"] == "0" and int(on["title"]) > 1000 and int(on["menu"]) > 100
     assert int(seen["overlays"]) > 100 and seen["window"] != on["window"]
 
 
