@@ -21,6 +21,7 @@ import flowreport as fr  # noqa: E402
 import flowstore as fs  # noqa: E402
 
 NOW = 1_800_000_000.0
+_REAL_SUBPROCESS_RUN = subprocess.run
 
 
 @pytest.fixture(autouse=True)
@@ -2765,7 +2766,7 @@ def test_starved_fires_for_a_free_coder_with_nothing_queued_for_its_model(minute
     if alerts:
         text = next(t for k, _, t in a if k == "coder_starved_minutes")
         assert text == (f"opus coder free for {minutes}m and no ready opus task is queued for it (limit 10m): queue from .team/orch/backlog.md; "
-                        f"no disposition logged since {time.strftime('%H:%M', time.localtime(NOW - 6 * H))}")
+                        f"MJS: unread; no disposition logged since {time.strftime('%H:%M', time.localtime(NOW - 6 * H))}")
     assert "- starved coder mml-coder2 (opus): no ready task of its model, free for" in fr.render_md(f, a, NOW)
 
 
@@ -3846,7 +3847,7 @@ def test_parse_review_range_accepted_and_refused_forms(text, expected_kind, expe
 def test_approved_unmerged_real_git_merged_contained_empty_and_unreadable(tmp_path, monkeypatch):
     """Planted-fault & real-git test: approved+merged not counted, contained tip counted once under outer,
     empty-range review not counted, unreadable/half-finished/missing-SHA listed as unreadable."""
-    monkeypatch.setattr(fr.subprocess, "run", subprocess.run)
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, g, base, make_commit = _real_git_repo(tmp_path)
 
     # 1) Merged branch -> ancestor of mml1-2.0
@@ -3963,7 +3964,7 @@ def test_parse_merge_log_real_lines_and_malformed():
 
 
 def test_hand_merges_count_in_latency_without_doubling_service_tips(tmp_path, monkeypatch):
-    monkeypatch.setattr(fr.subprocess, "run", subprocess.run)
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
     repo, g, base, make_commit = _real_git_repo(tmp_path)
     orch = tmp_path / "orch"
     orch.mkdir()
@@ -4067,7 +4068,7 @@ def test_servbot_down_fails_closed_exit_2(tmp_path, monkeypatch, capsys):
     repo, orch = tmp_path / "repo", tmp_path / "orch"
     repo.mkdir()
     orch.mkdir()
-    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (1, "", "servbot unreachable"))
+    monkeypatch.setattr(fr, "_run", lambda *a, **kw: (1, "", "servbot unreachable"))
     rc = fr.main(["--repo", str(repo), "--orch-dir", str(orch), "--dry-run", "--now", str(NOW)])
     assert rc == 2
     assert "flowreport: error: servbot ls failed" in capsys.readouterr().err
