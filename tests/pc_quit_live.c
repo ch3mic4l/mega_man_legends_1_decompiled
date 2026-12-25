@@ -45,12 +45,12 @@ int __wrap_pc_video_pump(PcVideo *v) {
 
 /* Observe the completed draw, including the first one back in on_vblank.
  * The background is held for the entire question, even as the cursor moves. */
-int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+/* pc_options_live.c has a wrap of the same function (the picture of the Vulkan presenter's window): with LIVE_OWN_PRESENT it is live_present, called here. */
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     static int held;
     int question = strstr(overlay, "Quit the game?") != NULL;
     u32 before = pc_video_presented(v);
-    int result = __real_pc_video_present(v, rgb, w, h, err, n);
+    int result = live_present(v, rgb, w, h, err, n);
     if (!result && (question || held)) {
         u32 width, height;
         const u8 *last = pc_video_last(v, &width, &height);

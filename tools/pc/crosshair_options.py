@@ -55,7 +55,7 @@ def probe(folder, live=False):
     source = Path("tests/pc_options_live.c").read_text()
     for old, new in [
         ("bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {", "bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {" + WIDE),
-        ("static char *words[400];", watch + "static char *words[800];"),
+        ("static char *words[8000];", watch + "static char *words[8000];"),
         ("    if (word[0] == '=')", SET + "    if (word[0] == '=')"),
         ("    __real_pc_hook_frame();", '    __real_pc_hook_frame();\n    ' + tick),
     ]:

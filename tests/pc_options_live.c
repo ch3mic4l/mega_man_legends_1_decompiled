@@ -632,7 +632,11 @@ static void picture(const char *name, const u8 *rgb, u32 w, u32 h) {
 
 /* The Vulkan presenter's window; the other one's is below. */
 int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+#ifdef LIVE_OWN_PRESENT        /* a program appended to this file (pc_quit_live.c, pc_crosshair_live.c) has the wrap: it calls this one in place of the real function */
+static int live_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+#else
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+#endif
     int result = __real_pc_video_present(v, rgb, w, h, err, n);
     u32 ww, wh, i;
     const u8 *shown = shot[0] != '\0' ? pc_video_shown(v, &ww, &wh) : NULL;

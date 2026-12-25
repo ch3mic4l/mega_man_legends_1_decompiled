@@ -362,8 +362,8 @@ def build(folder):
     from test_options_live import WRAPS, build_game
     source = (ROOT / "tests/pc_options_live.c").read_text()
     for site, text in [
-            ("static char *words[400];", "static void watch(const PcOverlay *o);\nstatic void before_pass(void), after_pass(void);\nstatic int extra(const char *word, int first), "
-             "extra_state(const char *state, int *is);\nstatic char *words[1200];"),
+            ("static char *words[8000];", "static void watch(const PcOverlay *o);\nstatic void before_pass(void), after_pass(void);\nstatic int extra(const char *word, int first), "
+             "extra_state(const char *state, int *is);\nstatic char *words[8000];"),
             ("    __real_pc_video_set_overlay(v, o);", "    watch(o);\n    __real_pc_video_set_overlay(v, o);"),
             ("    __real_pc_hook_frame();", "    before_pass();\n    __real_pc_hook_frame();\n    after_pass();"),
             ('    fprintf(stderr, "live: no state %s\\n", state);', '    if (extra_state(state, &i)) return i;\n    fprintf(stderr, "live: no state %s\\n", state);'),
@@ -373,8 +373,9 @@ def build(folder):
             raise ValueError(f"probe site {site!r}")
         source = source.replace(site, text)
     folder.mkdir(parents=True, exist_ok=True)
-    return build_game(folder, source + (ROOT / "tests/pc_crosshair_live.c").read_text(), WRAPS + [
-        "pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear"])
+    # WRAPS has pc_video_present (the player's own wrap is live_present here: LIVE_OWN_PRESENT; pc_crosshair_live.c has the wrap and calls it)
+    return build_game(folder, "#define LIVE_OWN_PRESENT 1\n" + source + (ROOT / "tests/pc_crosshair_live.c").read_text(), WRAPS + [
+        "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear"])
 
 
 RENDERER = []      # --renderer vulkan

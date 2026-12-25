@@ -162,8 +162,8 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
 
 @pytest.fixture(scope="module")
 def quit_game(tmp_path_factory):
-    probe = "\n".join((ROOT / "tests" / name).read_text() for name in ("pc_options_live.c", "pc_quit_live.c"))
-    return build_game(tmp_path_factory.mktemp("quit"), probe, [*WRAPS, "pc_video_pump", "pc_video_present"])
+    probe = "#define LIVE_OWN_PRESENT 1\n" + "\n".join((ROOT / "tests" / name).read_text() for name in ("pc_options_live.c", "pc_quit_live.c"))
+    return build_game(tmp_path_factory.mktemp("quit"), probe, [*WRAPS, "pc_video_pump"])
 
 
 @pytest.mark.parametrize("case", ["keyboard", "mouse", "pad", "start", "save", "window"])
