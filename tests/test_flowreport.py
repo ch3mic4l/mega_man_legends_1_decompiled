@@ -4387,7 +4387,7 @@ def test_approved_unmerged_short_sha_branch_merges_skips_git(tmp_path, monkeypat
     calls = []
     monkeypatch.setattr(fr, "_git_stdin", lambda *a, **kw: (calls.append(a), (0, ""))[1])
     au, _ = fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, tips, branch_merges={m1, p2})
-    assert au == {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": 0}
+    assert au == {"outer": [], "via": [], "acknowledged": [], "unreadable": [], "commits": 0, "unmerged_commits_total": 0}
     assert calls == []
 
 
@@ -4417,3 +4417,263 @@ def test_parked_starvation_needs_jobs():
     assert starved(run(d)[1]) == [("coder_starved_minutes", "mml-coder2")]
     d["tasks"] = [coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)]
     assert not starved(run(d)[1])
+
+
+# ---- m7-flowpicked20a: cherry-pick, patch-id, claim-only, rebuild-map, unmerged-ack, via BRANCH -----------------------------
+
+def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(tmp_path, monkeypatch):
+    """Rule 1 + planted faults: mml1-1.0 ancestry, cherry-pick -x, same subject+patch-id, claim-only commits,
+    and own base..tip range count as merged; nearest negative cases and a planted unmerged commit still alert."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+
+    # 1) Commit only in mml1-1.0 (not in mml1-2.0) -> merged
+    c_10 = make_commit(base, "mml1-1.0", "f10.txt", "1.0\n", "[tools] m7-in10-r1: in 1.0")
+    g("checkout", "-q", "mml1-2.0")
+
+    # 2) Cherry-picked commit (-x line in mml1-2.0) -> merged
+    c_cp_src = make_commit(base, "br-cp", "cp.txt", "cp\n", "[tools] m7-cp20a r1: picked work")
+    g("checkout", "-q", "mml1-2.0")
+    g("cherry-pick", "-x", c_cp_src)
+
+    # 3) Same subject + same patch-id (re-applied without -x) -> merged
+    c_pid_src = make_commit(base, "br-pid", "pid.txt", "pid\n", "[tools] m7-pid20a r1: same patch")
+    g("checkout", "-q", "mml1-2.0")
+    g("cherry-pick", c_pid_src)
+
+    # 4) Planted fault: same subject, DIFFERENT patch -> MUST stay unmerged
+    c_diffpatch = make_commit(base, "br-diffpatch", "dp.txt", "version-A\n", "[tools] m7-dp20a r1: same subject")
+    g("checkout", "-q", "mml1-2.0")
+    (repo / "dp.txt").write_text("version-B\n")
+    g("add", "dp.txt")
+    g("commit", "-q", "-m", "[tools] m7-dp20a r1: same subject")
+
+    # 5) Planted fault: DIFFERENT subject, same patch -> MUST stay unmerged
+    c_diffsubj = make_commit(base, "br-diffsubj", "ds.txt", "same-body\n", "[tools] m7-ds20a r1: orig subject")
+    g("checkout", "-q", "mml1-2.0")
+    (repo / "ds.txt").write_text("same-body\n")
+    g("add", "ds.txt")
+    g("commit", "-q", "-m", "[tools] m7-ds20a r1: altered subject")
+
+    # 6) Claim-only commits ([docs], only docs/claims.md) stacked on an unrelated unmerged commit -> merged
+    c_below = make_commit(base, "br-claim", "unrelated.txt", "other\n", "[tools] other task below")
+    c_claim1 = make_commit(c_below, "br-claim", "docs/claims.md", "| l | s | live |\n", "[docs] m7-claim20a r1: claim")
+    c_claim2 = make_commit(c_claim1, "br-claim", "docs/claims.md", "| l | s | released |\n", "[docs] m7-claim20a r1: release")
+
+    # 7) Planted fault: [docs] touching docs/claims.md AND another file -> MUST stay unmerged
+    g("checkout", "-q", "-B", "br-claim-plus", base)
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "claims.md").write_text("| l | s | live |\n")
+    (repo / "docs" / "extra.md").write_text("real doc\n")
+    g("add", "docs/claims.md", "docs/extra.md")
+    g("commit", "-q", "-m", "[docs] m7-claimplus20a r1: claim plus doc")
+    c_claim_plus = g("rev-parse", "HEAD")
+
+    # 8) Planted fault: [tools] touching only docs/claims.md -> MUST stay unmerged
+    c_tools_claim = make_commit(base, "br-tools-claim", "docs/claims.md", "| t | s | live |\n",
+                                "[tools] m7-toolsclaim20a r1: not docs prefix")
+
+    # 9) Stacked inner (unmerged) + outer (cherry-picked): outer being picked MUST NOT hide inner!
+    c_stack_in = make_commit(base, "br-stack-hide", "in.txt", "inner\n", "[tools] m7-stackin20a r1: inner unmerged")
+    c_stack_out = make_commit(c_stack_in, "br-stack-hide", "out.txt", "outer\n", "[tools] m7-stackout20a r1: outer picked")
+    g("checkout", "-q", "mml1-2.0")
+    g("cherry-pick", "-x", c_stack_out)
+
+    rdir = tmp_path / "reviews"
+    rdir.mkdir()
+
+    def mk_rev(name, b, t):
+        p = rdir / f"{name}.md"
+        p.write_text(f"# Review\n\nReviewed `{b}..{t}`.\nVERDICT: APPROVE\n")
+        return review(f"{name}-rev", name, "approve", NOW - 10 * H, report=str(p))[0]
+
+    tasks = [
+        mk_rev("mml-m7-in10-r1", base, c_10),
+        mk_rev("mml-m7-cp20a-r1", base, c_cp_src),
+        mk_rev("mml-m7-pid20a-r1", base, c_pid_src),
+        mk_rev("mml-m7-dp20a-r1", base, c_diffpatch),
+        mk_rev("mml-m7-ds20a-r1", base, c_diffsubj),
+        mk_rev("mml-m7-claim20a-r1", c_below, c_claim2),
+        mk_rev("mml-m7-claimplus20a-r1", base, c_claim_plus),
+        mk_rev("mml-m7-toolsclaim20a-r1", base, c_tools_claim),
+        mk_rev("mml-m7-stackin20a-r1", base, c_stack_in),
+        mk_rev("mml-m7-stackout20a-r1", c_stack_in, c_stack_out),
+    ]
+
+    au, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
+    found = {x["task"] for x in au["outer"]}
+    assert found == {
+        "mml-m7-dp20a-r1",
+        "mml-m7-ds20a-r1",
+        "mml-m7-claimplus20a-r1",
+        "mml-m7-toolsclaim20a-r1",
+        "mml-m7-stackin20a-r1",
+    }
+    assert all(x["commits"] == 1 for x in au["outer"])
+    assert au["commits"] == 5
+
+
+def test_approved_unmerged_rule2_rebuild_map_and_ack(tmp_path, monkeypatch):
+    """Rule 2 + Contract (a)/(b)/(e): rebuild-map pairs, transitive chains, squash ranges (only when target is merged),
+    unmerged-ack.txt exact (task, sha) matching, ack never hides inner task, malformed/unreadable files fail closed."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+    orch = tmp_path / "orch"
+    orch.mkdir()
+
+    # Merged target commits in mml1-2.0
+    c_new_pair = make_commit(base, "mml1-2.0", "rm1.txt", "new1\n", "[tools] rebuilt pair")
+    c_new_sq = make_commit(c_new_pair, "mml1-2.0", "rm2.txt", "new2\n", "[tools] squashed")
+
+    # Old unmerged commits mapped to merged targets
+    c_old_pair = make_commit(base, "br-rm-pair", "rm1.txt", "old1\n", "[tools] old pair")
+    c_old_mid = make_commit(base, "br-rm-mid", "rm_mid.txt", "mid\n", "[tools] mid")
+    c_old_sq1 = make_commit(base, "br-rm-sq", "sq1.txt", "sq1\n", "[tools] sq1")
+    c_old_sq2 = make_commit(c_old_sq1, "br-rm-sq", "sq2.txt", "sq2\n", "[tools] sq2")
+
+    # Planted fault: rebuild-map target NOT in mml1-2.0 -> MUST stay unmerged
+    c_unmerged_target = make_commit(base, "br-unm-tgt", "u.txt", "u\n", "[tools] unmerged target")
+    c_old_bad = make_commit(base, "br-rm-bad", "u.txt", "old-u\n", "[tools] old pointing to unmerged")
+
+    # Stacked ack test: inner unacked + outer acked -> outer acked, inner STILL alerts
+    c_inner = make_commit(base, "br-ack-stack", "ai.txt", "inner\n", "[tools] inner unacked")
+    c_outer = make_commit(c_inner, "br-ack-stack", "ao.txt", "outer\n", "[tools] outer acked")
+
+    # Ack identity test: wrong SHA and wrong task name must NOT acknowledge
+    c_wrong_sha = make_commit(base, "br-ack-sha", "ws.txt", "ws\n", "[tools] new commit")
+
+    g("checkout", "-q", "mml1-2.0")
+
+    (orch / "rebuild-map-good.txt").write_text(
+        f"# test rebuild (SR7-Q1 (b)): old -> new; squash of {c_old_sq1}..{c_old_sq2} = {c_new_sq}\n"
+        f"old tip {c_old_pair[:10]} -> new tip {c_new_pair[:10]}; rewritten 2\n"
+        f"{c_old_pair} {c_old_mid}\n"
+        f"{c_old_mid} SQUASHED-into-{c_new_pair}\n"
+        f"{c_old_bad[:10]} {c_unmerged_target[:10]}\n"
+        "wrote refs/rebuild/test\n"
+        "tree identical: yes; 10 commits reachable (old 10)\n"
+    )
+    (orch / "unmerged-ack.txt").write_text(
+        "# comment line\n"
+        f"mml-m7-outerack-r1 {c_outer[:10]} intentionally superseded by later rewrite\n"
+        f"mml-m7-wrongsha-r1 deadbeef00 older tip only\n"
+        f"mml-m7-othername-r1 {c_wrong_sha[:10]} wrong task name\n"
+    )
+
+    rdir = tmp_path / "reviews"
+    rdir.mkdir()
+
+    def mk_rev(name, b, t):
+        p = rdir / f"{name}.md"
+        p.write_text(f"# Review\n\nReviewed `{b}..{t}`.\nVERDICT: APPROVE\n")
+        return review(f"{name}-rev", name, "approve", NOW - 10 * H, report=str(p))[0]
+
+    tasks = [
+        mk_rev("mml-m7-rmpair-r1", base, c_old_pair),
+        mk_rev("mml-m7-rmsq-r1", base, c_old_sq2),
+        mk_rev("mml-m7-rmbad-r1", base, c_old_bad),
+        mk_rev("mml-m7-innerunack-r1", base, c_inner),
+        mk_rev("mml-m7-outerack-r1", c_inner, c_outer),
+        mk_rev("mml-m7-wrongsha-r1", base, c_wrong_sha),
+    ]
+
+    au, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [], orch_dir=orch)
+    assert {x["task"] for x in au["outer"]} == {"mml-m7-rmbad-r1", "mml-m7-innerunack-r1", "mml-m7-wrongsha-r1"}
+    assert [x["task"] for x in au["acknowledged"]] == ["mml-m7-outerack-r1"]
+    assert au["unreadable"] == []
+
+    f, alerts = run(data(tasks=tasks, approved_unmerged=au))
+    assert f["approved_unmerged"]["acknowledged_n"] == 1
+    assert any(k == "approved_unmerged_hours" for k, _, _ in alerts)
+    md = fr.render_md(f, alerts, NOW)
+    assert "acknowledged: 1 tip(s)" in md
+    assert "mml-m7-outerack-r1" in md and "intentionally superseded by later rewrite" in md
+
+    # Malformed lines in rebuild-map and unmerged-ack fail closed as GAPs
+    (orch / "rebuild-map-bad.txt").write_text("not a valid rebuild line\n")
+    (orch / "unmerged-ack.txt").write_text("mml-m7-x-r1 123456 missing-7-hex\nmml-m7-y-r1 abcdef1234\n")
+    _, _, rm_gaps = fr.parse_rebuild_maps(orch)
+    ack_entries, ack_gaps = fr.parse_unmerged_ack(orch)
+    assert len(rm_gaps) == 1 and "rebuild-map-bad.txt:1" in rm_gaps[0]["reason"]
+    assert ack_entries == [] and len(ack_gaps) == 2
+
+
+@pytest.mark.parametrize("state,is_via", [
+    ("queued", True), ("ready", True), ("running", True), ("parked", True),
+    ("done", False), ("failed", False), ("cancelled", False), ("mystery", False), (None, False),
+])
+def test_approved_unmerged_rule3_via_live_branch_closed_states(state, is_via, tmp_path, monkeypatch):
+    """Rule 3 + Contract (f): a tip contained in a live coder task's branch is shown as `via BRANCH` without alert
+    until that task ends; closed state list refuses ended and unknown states."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path)
+
+    c_tip = make_commit(base, "br-feature", "feat.txt", "feat\n", "[tools] m7-feat20a r1: approved feature")
+    c_stack = make_commit(c_tip, "gfx-stack", "stack.txt", "stack\n", "[tools] m7-gfxstack20a r1: stack")
+    # Deeper branch also containing c_tip: closest branch (gfx-stack) must win
+    make_commit(c_stack, "frame-rate", "fps.txt", "fps\n", "[tools] m7-pace20a r1: child")
+    g("checkout", "-q", "mml1-2.0")
+
+    rdir = tmp_path / "reviews"
+    rdir.mkdir()
+    rp = rdir / "m7-feat20a-r1-review.md"
+    rp.write_text(f"# Review\n\nReviewed `{base}..{c_tip}`.\nVERDICT: APPROVE\n")
+    brief_stack = rdir / "m7-gfxstack20a-r1-task.md"
+    brief_stack.write_text("**Step 0:** none: work in /tmp/x on the new local branch gfx-stack from abc1234;\n")
+    brief_child = rdir / "m7-pace20a-r1-task.md"
+    brief_child.write_text("**Step 0:** none: work in /tmp/y on the new local branch frame-rate from def5678;\n")
+
+    tasks = [
+        review("mml-m7-feat20a-r1-review", "mml-m7-feat20a-r1", "approve", NOW - 10 * H, report=str(rp))[0],
+        dict(task("mml-m7-gfxstack20a-r1", lane="lane1", role="code", state=state), brief=str(brief_stack)),
+        dict(task("mml-m7-pace20a-r1", lane="decomp", role="code", state=state), brief=str(brief_child)),
+    ]
+
+    au, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
+    f, alerts = run(data(tasks=tasks, approved_unmerged=au))
+    md = fr.render_md(f, alerts, NOW)
+    if is_via:
+        assert au["outer"] == []
+        assert len(au["via"]) == 1 and au["via"][0]["via"] == "gfx-stack"
+        assert not any(k == "approved_unmerged_hours" for k, _, _ in alerts)
+        assert "via gfx-stack" in md
+    else:
+        assert au["via"] == []
+        assert len(au["outer"]) == 1 and au["outer"][0]["task"] == "mml-m7-feat20a-r1"
+        assert any(k == "approved_unmerged_hours" for k, _, _ in alerts)
+
+
+@pytest.mark.parametrize("failing_cmd", [
+    "for-each-ref", "name-only", "cherry-picked", "subjects", "patch-log", "patch-id",
+])
+def test_approved_unmerged_new_git_children_fail_closed(failing_cmd, tmp_path, monkeypatch):
+    """Contract (c): every new git child process checks exit status and raises CollectError on non-zero."""
+    rdir = tmp_path / "r"
+    rdir.mkdir()
+    rp = rdir / "r.md"
+    rp.write_text("Reviewed `aaaaaaa..bbbbbbb`.\n")
+    tasks = [review("r1", "mml-m7-x-r1", "approve", NOW - H, report=str(rp))[0]]
+    a40, b40 = "a" * 40, "b" * 40
+
+    def fake(cmd, cwd=None, timeout=None, input=None):
+        if "for-each-ref" in cmd:
+            return (1, "", "err") if failing_cmd == "for-each-ref" else (0, f"mml1-2.0 {a40}\n", "")
+        if "cat-file" in cmd:
+            return 0, f"{a40} commit\n{b40} commit\n", ""
+        if "rev-list" in cmd:
+            return 0, f"{b40} {a40}\n", ""
+        if "--name-only" in cmd:
+            return (1, "", "err") if failing_cmd == "name-only" else (0, f"\x1e{b40}\x00[tools] subj\nfoo.py\n", "")
+        if "--grep=(cherry picked from commit " in cmd:
+            return (1, "", "err") if failing_cmd == "cherry-picked" else (0, "", "")
+        if "--no-merges" in cmd:
+            return (1, "", "err") if failing_cmd == "subjects" else (0, f"{a40}\x00[tools] subj\n", "")
+        if "-p" in cmd:
+            return (1, "", "err") if failing_cmd == "patch-log" else (0, f"commit {b40}\ndiff --git a/x b/x\n", "")
+        if "patch-id" in cmd:
+            return (1, "", "err") if failing_cmd == "patch-id" else (0, "", "")
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", fake)
+    with pytest.raises(fr.CollectError):
+        fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, [])

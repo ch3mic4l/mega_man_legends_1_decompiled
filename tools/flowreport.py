@@ -1439,6 +1439,23 @@ MERGE_LOG_RE = re.compile(
 MERGE_LOG_CANDIDATE_RE = re.compile(r"^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) merged\b")
 TASK_SUBJECT_RE = re.compile(r"(?<![\w-])m7-([\w-]+?)(?:(?:-r| r)(\d+))?(?![\w-])")
 CAT_FILE_COMMIT_RE = re.compile(r"^([0-9a-f]{40}) commit$")
+CHERRY_PICKED_RE = re.compile(r"^\(cherry picked from commit ([0-9a-f]{40})\)\s*$", re.I | re.M)
+REBUILD_PAIR_RE = re.compile(r"^([0-9a-f]{7,40})\s+(?:SQUASHED-into-)?([0-9a-f]{7,40})(?:\s+(.*))?$", re.I)
+REBUILD_SQUASH_RE = re.compile(r"\bsquash of ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\s*=\s*([0-9a-f]{7,40})\b", re.I)
+REBUILD_HAND_SQUASH_RE = re.compile(r"\bhand squash of ([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})\b", re.I)
+REBUILD_SUMMARY_RE = re.compile(
+    r"^(?:old tip [0-9a-f]{7,40} -> new tip [0-9a-f]{7,40}|squash [0-9a-f]{7,40} \(|wrote refs/|tree identical:)",
+    re.I,
+)
+UNMERGED_ACK_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._-]*)\s+([0-9a-fA-F]{7,40})\s+(\S.*)$")
+LIVE_TASK_STATES = frozenset(("queued", "ready", "running", "parked"))
+LIVE_BRIEF_BRANCH_RE = re.compile(
+    r"\*\*Step 0:\*\*[^\n]*?\bon (?:the new local |its EXISTING |the )?branch\s+([A-Za-z0-9][A-Za-z0-9._/-]*)",
+    re.I,
+)
+LEGACY_INTEGRATION_BRANCH = "mml1-1.0"
+PATCH_ID_LINE_RE = re.compile(r"^([0-9a-f]{40})\s+([0-9a-f]{40})$")
+ZERO_PATCH_ID = "0" * 40
 
 
 def parse_review_range(text):
@@ -1497,14 +1514,203 @@ def _resolve_git_commits(repo, shas):
     return resolved
 
 
-def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branch_merges=None):
-    """Collect approved reviews whose reviewed tip is not an ancestor of `branch`, deduplicating tips contained in another
-    approved unmerged tip under the outer one. Reviews of tasks that committed nothing do not count; reviews whose commit
-    cannot be read are listed as `unreadable`, never silently left out. Returns `(approved_data, review_tips_by_id)`."""
+def parse_rebuild_maps(orch_dir):
+    """Read `.team/orch/rebuild-map-*.txt` files. Returns `(pairs, squashes, gaps)` where:
+    - `pairs`: list of `(old_sha, new_sha)` lowercase hex strings
+    - `squashes`: list of `(start_sha, end_sha, new_sha)` lowercase hex strings
+    - `gaps`: list of unreadable-dict records for any unreadable file or unrecognized non-comment line."""
+    pairs, squashes, gaps = [], [], []
+    if not orch_dir:
+        return pairs, squashes, gaps
+    od = Path(orch_dir)
+    if not od.is_dir():
+        return pairs, squashes, gaps
+    for path in sorted(od.glob("rebuild-map-*.txt")):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError as e:
+            gaps.append({"review": path.name, "task": path.name, "report": str(path),
+                         "reason": f"cannot read {path}: {e}"})
+            continue
+        for lineno, raw in enumerate(text.splitlines(), 1):
+            line = raw.strip()
+            if not line:
+                continue
+            if line.startswith("#"):
+                for sm in REBUILD_SQUASH_RE.finditer(line):
+                    squashes.append((sm.group(1).lower(), sm.group(2).lower(), sm.group(3).lower()))
+                continue
+            pm = REBUILD_PAIR_RE.match(line)
+            if pm:
+                old_s, new_s, rest = pm.group(1).lower(), pm.group(2).lower(), pm.group(3) or ""
+                pairs.append((old_s, new_s))
+                for hm in REBUILD_HAND_SQUASH_RE.finditer(rest):
+                    squashes.append((hm.group(1).lower(), hm.group(2).lower(), new_s))
+                continue
+            if REBUILD_SUMMARY_RE.match(line):
+                continue
+            gaps.append({"review": path.name, "task": path.name, "report": str(path),
+                         "reason": f"{path.name}:{lineno}: unparsed rebuild-map line"})
+    return pairs, squashes, gaps
+
+
+def parse_unmerged_ack(orch_dir):
+    """Read `.team/orch/unmerged-ack.txt` (`TASK SHA reason` per line). Missing file returns `([], [])`.
+    Unreadable file or malformed non-comment line fails closed as a GAP entry."""
+    entries, gaps = [], []
+    if not orch_dir:
+        return entries, gaps
+    p = Path(orch_dir) / "unmerged-ack.txt"
+    if not p.exists():
+        return entries, gaps
+    try:
+        text = p.read_text(encoding="utf-8", errors="replace")
+    except OSError as e:
+        gaps.append({"review": p.name, "task": p.name, "report": str(p),
+                     "reason": f"cannot read {p}: {e}"})
+        return entries, gaps
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = UNMERGED_ACK_RE.match(line)
+        if not m:
+            gaps.append({"review": p.name, "task": p.name, "report": str(p),
+                         "reason": f"{p.name}:{lineno}: expected `TASK SHA reason`"})
+            continue
+        entries.append({"task": m.group(1), "sha": m.group(2).lower(), "reason": m.group(3).strip()})
+    return entries, gaps
+
+
+def _live_task_branches(tasks, lanes, wt_branches, exclude_branches):
+    """Map `{branch: set(task_ids)}` for live coder tasks (`state in LIVE_TASK_STATES`).
+    Prefers a scratch branch declared in the task's brief (`**Step 0:** ... on ... branch NAME`),
+    falling back to `wt_branches[worktree]` then `lanes[lane]`. Never returns an excluded branch."""
+    out = {}
+    lanes_map = lanes or {}
+    wt_map = wt_branches or {}
+    for t in tasks:
+        if t.get("role") != "code" or t.get("state") not in LIVE_TASK_STATES:
+            continue
+        tid = t.get("id")
+        if not isinstance(tid, str) or not tid:
+            continue
+        br = None
+        brief = t.get("brief")
+        if isinstance(brief, str) and brief:
+            try:
+                with open(brief, encoding="utf-8", errors="replace") as fh:
+                    head = fh.read(4096)
+                bm = LIVE_BRIEF_BRANCH_RE.search(head)
+                if bm:
+                    br = bm.group(1).strip()
+            except OSError:
+                pass
+        if not br and isinstance(t.get("worktree"), str) and t["worktree"]:
+            br = wt_map.get(t["worktree"])
+        if not br and isinstance(t.get("lane"), str) and t["lane"]:
+            br = lanes_map.get(t["lane"])
+        if br and br not in exclude_branches:
+            out.setdefault(br, set()).add(tid)
+    return out
+
+
+def _git_local_branches(repo):
+    """Return `{branch_name: full_40_sha}` from `git for-each-ref refs/heads/`."""
+    rc, out = _git(repo, "for-each-ref", "--format=%(refname:short) %(objectname)", "refs/heads/")
+    if rc != 0:
+        raise CollectError(f"git for-each-ref refs/heads/ failed (exit {rc})")
+    refs = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) == 2 and len(parts[1]) == 40:
+            refs[parts[0]] = parts[1].lower()
+    return refs
+
+
+def _commit_subjects_and_files(repo, shas):
+    """Batch-fetch `(subject, files_list)` for each commit SHA in `shas`."""
+    uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    rc, out = _git_stdin(repo, "\n".join(uniq) + "\n",
+                         "log", "--no-walk=unsorted", "--format=%x1e%H%x00%s", "--name-only", "--stdin")
+    if rc != 0:
+        raise CollectError(f"git log --no-walk --name-only failed (exit {rc})")
+    info = {}
+    for rec in out.split("\x1e"):
+        if not rec:
+            continue
+        lines = rec.splitlines()
+        if not lines or "\x00" not in lines[0]:
+            continue
+        sha, subj = lines[0].split("\x00", 1)
+        files = [f for f in lines[1:] if f]
+        info[sha.strip().lower()] = (subj, files)
+    return info
+
+
+def _is_claim_only_commit(subject, files):
+    """Rule 1: a `[docs]` commit touching only `docs/claims.md` never counts as missing."""
+    return isinstance(subject, str) and subject.startswith("[docs]") and files == ["docs/claims.md"]
+
+
+def _base_cherry_picks(repo, base_refs):
+    """Return set of full 40-char SHAs named in `(cherry picked from commit SHA)` lines in `base_refs`."""
+    rc, out = _git(repo, "log", "--grep=(cherry picked from commit ", "--fixed-strings", "--format=%b", *base_refs)
+    if rc != 0:
+        raise CollectError(f"git log --grep cherry-picked failed (exit {rc})")
+    return {m.lower() for m in CHERRY_PICKED_RE.findall(out)}
+
+
+def _base_subject_matches(repo, base_refs, wanted_subjects):
+    """Return `{sha: subject}` for non-merge commits in `base_refs` whose subject is in `wanted_subjects`."""
+    if not wanted_subjects:
+        return {}
+    rc, out = _git(repo, "log", "--no-merges", "--format=%H%x00%s", *base_refs)
+    if rc != 0:
+        raise CollectError(f"git log --no-merges subjects failed (exit {rc})")
+    matched = {}
+    for line in out.splitlines():
+        if "\x00" not in line:
+            continue
+        sha, subj = line.split("\x00", 1)
+        if subj in wanted_subjects:
+            matched[sha.strip().lower()] = subj
+    return matched
+
+
+def _commit_patch_ids(repo, shas):
+    """Compute stable git patch-ids for `shas` via `git log -p` and `git patch-id --stable`."""
+    uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    rc, patch_out = _git_stdin(repo, "\n".join(uniq) + "\n",
+                               "log", "--no-walk=unsorted", "-p", "--format=commit %H", "--stdin")
+    if rc != 0:
+        raise CollectError(f"git log --no-walk -p failed (exit {rc})")
+    rc2, pid_out, pid_err = _run(["git", "patch-id", "--stable"], cwd=str(repo), timeout=GIT_TIMEOUT_S, input=patch_out)
+    if rc2 != 0:
+        raise CollectError(f"git patch-id --stable failed (exit {rc2}): {pid_err.strip()[:200]}")
+    out = {}
+    for line in pid_out.splitlines():
+        m = PATCH_ID_LINE_RE.match(line.strip())
+        if m and m.group(1) != ZERO_PATCH_ID:
+            out[m.group(2).lower()] = m.group(1).lower()
+    return out
+
+
+def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branch_merges=None,
+                              orch_dir=None, lanes=None, wt_branches=None):
+    """Collect approved reviews whose task commits are not in `branch` (or `mml1-1.0`), accounting for:
+    1. direct ancestry in `branch`/`mml1-1.0`, `(cherry picked from commit SHA)`, same subject + patch-id, and `[docs]` claim-only commits;
+    2. `.team/orch/rebuild-map-*.txt` rewrite/squash pairs (only when the target commit is in `branch`/`mml1-1.0`) and `.team/orch/unmerged-ack.txt`;
+    3. tips contained in a live coder task's branch (`via BRANCH`, no alert until that task ends).
+    Counts only each task's own commits (`base..tip`). Returns `(approved_data, review_tips_by_id)`."""
     approved = [t for t in tasks if t.get("role") == "review" and t.get("state") == "done"
                 and parse_verdict(t.get("note")) == "approve" and _finite(t.get("finished"))]
     if not approved:
-        return {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": None}, {}
+        return {"outer": [], "via": [], "acknowledged": [], "unreadable": [], "commits": 0, "unmerged_commits_total": None}, {}
 
     approved_ids = {r["id"] for r in approved}
     branch_merges_full = {s.lower() for s in (branch_merges or ()) if isinstance(s, str) and len(s) == 40}
@@ -1580,11 +1786,37 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         if isinstance(rev, str) and rev:
             candidate_shas.add(rev)
 
+    rebuild_pairs, rebuild_squashes, rebuild_gaps = parse_rebuild_maps(orch_dir)
+    ack_entries, ack_gaps = parse_unmerged_ack(orch_dir)
+    unreadable = list(rebuild_gaps) + list(ack_gaps)
+
+    if not parsed and not open_tip_revs:
+        return {"outer": [], "via": [], "acknowledged": [], "unreadable": unreadable,
+                "commits": 0, "unmerged_commits_total": 0}, {}
+
+    local_refs = _git_local_branches(repo)
+    base_refs = [branch]
+    if LEGACY_INTEGRATION_BRANCH != branch and LEGACY_INTEGRATION_BRANCH in local_refs:
+        base_refs.append(LEGACY_INTEGRATION_BRANCH)
+    exclude_branches = set(base_refs)
+    live_branch_tasks = _live_task_branches(tasks, lanes, wt_branches, exclude_branches)
+    live_branch_heads = {br: local_refs[br] for br in live_branch_tasks if br in local_refs}
+
+    for old_s, new_s in rebuild_pairs:
+        candidate_shas.add(old_s)
+        candidate_shas.add(new_s)
+    for a_s, b_s, new_s in rebuild_squashes:
+        candidate_shas.add(a_s)
+        candidate_shas.add(b_s)
+        candidate_shas.add(new_s)
+    for head_sha in live_branch_heads.values():
+        candidate_shas.add(head_sha)
+
     resolved = _resolve_git_commits(repo, candidate_shas)
     all_resolved = sorted({sha for sha in resolved.values() if sha and sha not in branch_merges_full})
     parents = {}
     if all_resolved:
-        rev_input = f"^{branch}\n" + "\n".join(all_resolved) + "\n"
+        rev_input = "".join(f"^{ref}\n" for ref in base_refs) + "\n".join(all_resolved) + "\n"
         rc, out = _git_stdin(repo, rev_input, "rev-list", "--parents", "--stdin")
         if rc != 0:
             raise CollectError(f"git rev-list --parents ^{branch} failed (exit {rc})")
@@ -1613,8 +1845,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         return seen
 
     review_tips_by_id = {}
-    unmerged_reviews = []
-    unreadable = []
+    prelim_reviews = []
     for r in approved:
         rid = r["id"]
         if rid in merged_tip_reviews:
@@ -1648,10 +1879,109 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         if full_base and full_base == full_tip:
             continue  # task committed nothing
         if full_tip not in parents:
-            continue  # already merged into integration
-        if full_base and full_base in parents and full_tip in reachable(full_base):
-            continue  # 0 commits in base..tip: task committed nothing
-        unmerged_reviews.append({**r, "full_rev": full_tip})
+            continue  # already merged into integration or mml1-1.0
+        tip_reach = reachable(full_tip)
+        if full_base and full_base in parents:
+            if full_tip in reachable(full_base):
+                continue  # 0 commits in base..tip: task committed nothing
+            own_commits = tip_reach - reachable(full_base)
+        else:
+            own_commits = set(tip_reach)
+        own_nonmerge = {c for c in own_commits if len(parents.get(c, ())) <= 1}
+        if not own_nonmerge:
+            continue
+        prelim_reviews.append({**r, "full_rev": full_tip, "own_commits": own_nonmerge})
+
+    # Determine which candidate non-merge commits are accounted for as merged or claim-only.
+    all_candidates = set().union(*(r["own_commits"] for r in prelim_reviews)) if prelim_reviews else set()
+    merged_commits = set()
+
+    if all_candidates:
+        # 2a) rebuild-map pairs and squash ranges (only when target is in base_refs, i.e., not in parents)
+        rm_edges = {}
+        for old_s, new_s in rebuild_pairs:
+            ro, rn = resolved.get(old_s), resolved.get(new_s)
+            if ro and rn:
+                rm_edges.setdefault(ro, set()).add(rn)
+
+        def _reaches_merged_target(sha):
+            seen = {sha}
+            stack = [sha]
+            while stack:
+                cur = stack.pop()
+                for nxt in rm_edges.get(cur, ()):
+                    if nxt not in parents:
+                        return True
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        stack.append(nxt)
+            return False
+
+        for c in all_candidates:
+            if c in rm_edges and _reaches_merged_target(c):
+                merged_commits.add(c)
+
+        for a_s, b_s, new_s in rebuild_squashes:
+            ra, rb, rn = resolved.get(a_s), resolved.get(b_s), resolved.get(new_s)
+            if not (ra and rb and rn):
+                continue
+            if rn in parents and not _reaches_merged_target(rn):
+                continue
+            if ra in parents and rb in parents and ra in reachable(rb):
+                b_reach = reachable(rb)
+                for c in all_candidates - merged_commits:
+                    if c in b_reach and ra in reachable(c):
+                        merged_commits.add(c)
+
+        # 1d) claim commits ([docs], only docs/claims.md) and commit subjects for remaining candidates
+        rem = sorted(all_candidates - merged_commits)
+        subj_files = _commit_subjects_and_files(repo, rem) if rem else {}
+        for c in rem:
+            sf = subj_files.get(c)
+            if sf and _is_claim_only_commit(sf[0], sf[1]):
+                merged_commits.add(c)
+
+        # 1b) (cherry picked from commit SHA) in base_refs
+        rem2 = sorted(all_candidates - merged_commits)
+        if rem2:
+            picked = _base_cherry_picks(repo, base_refs)
+            for c in rem2:
+                if c in picked:
+                    merged_commits.add(c)
+
+        # 1c) same subject and same patch-id in base_refs
+        rem3 = sorted(all_candidates - merged_commits)
+        if rem3:
+            wanted_subjects = {subj_files[c][0] for c in rem3 if c in subj_files}
+            base_matched = _base_subject_matches(repo, base_refs, wanted_subjects)
+            if base_matched:
+                pids = _commit_patch_ids(repo, rem3 + list(base_matched))
+                base_pairs = {(subj, pids[msha]) for msha, subj in base_matched.items() if msha in pids}
+                for c in rem3:
+                    if c in subj_files and c in pids and (subj_files[c][0], pids[c]) in base_pairs:
+                        merged_commits.add(c)
+
+    def _find_ack(task_id, full_rev):
+        for entry in ack_entries:
+            if entry["task"] == task_id and full_rev.startswith(entry["sha"]):
+                return entry
+        return None
+
+    acknowledged = []
+    unmerged_reviews = []
+    for r in prelim_reviews:
+        missing = r["own_commits"] - merged_commits
+        if not missing:
+            continue
+        task_id = r.get("of") or r["id"]
+        ack = _find_ack(task_id, r["full_rev"])
+        if ack is not None:
+            acknowledged.append({"review": r["id"], "task": task_id,
+                                 "rev": r["full_rev"][:9], "full_rev": r["full_rev"],
+                                 "finished": r["finished"], "since": r["finished"],
+                                 "commits": len(missing), "contained": [], "reason": ack["reason"]})
+            continue
+        unmerged_reviews.append({**r, "missing_commits": missing})
 
     unique_approved = sorted({r["full_rev"] for r in unmerged_reviews})
     for tip_sha in unique_approved:
@@ -1660,9 +1990,24 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         rx = resolved.get(x.lower()) if isinstance(x, str) else None
         if rx:
             reachable(rx)
+    for head_sha in live_branch_heads.values():
+        reachable(head_sha)
+
+    def _find_live_branch(task_id, full_rev):
+        holders = []
+        for br, head_sha in live_branch_heads.items():
+            if not (live_branch_tasks.get(br, set()) - {task_id}):
+                continue
+            if full_rev == head_sha or full_rev in commits_of.get(head_sha, set()):
+                holders.append((len(commits_of.get(head_sha, set())), br))
+        if not holders:
+            return None
+        holders.sort()
+        return holders[0][1]
 
     outer_shas = [T for T in unique_approved if not any(T != U and T in commits_of[U] for U in unique_approved)]
-    outer = []
+    outer, via = [], []
+    outer_missing_union = set()
     for O in outer_shas:
         on_o = [r for r in unmerged_reviews if r["full_rev"] == O]
         inside_o = [r for r in unmerged_reviews if r["full_rev"] != O and r["full_rev"] in commits_of[O]]
@@ -1670,19 +2015,29 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         since = min(r["finished"] for r in on_o + inside_o)
         contained = sorted({r["of"] for r in inside_o if r.get("of")}
                            | {r["of"] for r in on_o if r["id"] != outer_rev["id"] and r.get("of")})
-        outer.append({"review": outer_rev["id"], "task": outer_rev.get("of") or outer_rev["id"],
-                      "rev": O[:9], "full_rev": O, "finished": outer_rev["finished"], "since": since,
-                      "commits": len(commits_of[O]), "contained": contained})
-    outer.sort(key=lambda x: (x["since"], x["task"], x["review"]))
+        missing_set = set().union(*(r["missing_commits"] for r in on_o + inside_o))
+        task_id = outer_rev.get("of") or outer_rev["id"]
+        item = {"review": outer_rev["id"], "task": task_id,
+                "rev": O[:9], "full_rev": O, "finished": outer_rev["finished"], "since": since,
+                "commits": len(missing_set), "contained": contained}
+        via_br = _find_live_branch(task_id, O)
+        if via_br is not None:
+            via.append({**item, "via": via_br})
+            continue
+        outer.append(item)
+        outer_missing_union |= missing_set
 
-    approved_union = set().union(*(commits_of[O] for O in outer_shas)) if outer_shas else set()
-    all_union = set(approved_union)
+    outer.sort(key=lambda x: (x["since"], x["task"], x["review"]))
+    via.sort(key=lambda x: (x["since"], x["task"], x["review"]))
+    acknowledged.sort(key=lambda x: (x["task"], x["rev"]))
+
+    all_union = set(outer_missing_union)
     for x in open_tip_revs:
         rx = resolved.get(x.lower()) if isinstance(x, str) else None
         if rx:
             all_union |= commits_of.get(rx, set())
-    return {"outer": outer, "unreadable": unreadable, "commits": len(approved_union),
-            "unmerged_commits_total": len(all_union)}, review_tips_by_id
+    return {"outer": outer, "via": via, "acknowledged": acknowledged, "unreadable": unreadable,
+            "commits": len(outer_missing_union), "unmerged_commits_total": len(all_union)}, review_tips_by_id
 
 
 def parse_merge_log(text, win0=None):
@@ -1970,7 +2325,8 @@ def collect(a, now, th_cfg):
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     pane_stays = pane_work(db_path.resolve().with_name("events.log"), a["queue"])
-    lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
+    wt_branches = _worktree_branches(repo)
+    lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, wt_branches)
     coders = _servbot_coders(repo)
     reviewers = _servbot_coders(repo, role="review")
     runnable = servbot_runnable(db_path, a["queue"], now=now, roles=("code", "review"))
@@ -2054,7 +2410,8 @@ def collect(a, now, th_cfg):
                                 th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
     open_tip_revs = [t["rev"] for t in tips if t.get("state") == "open" and t.get("rev")]
     approved_unmerged, review_tips_by_id = collect_approved_unmerged(
-        repo, branch, tasks, tips, open_tip_revs, branch_merges=branch_merges)
+        repo, branch, tasks, tips, open_tip_revs, branch_merges=branch_merges,
+        orch_dir=orch, lanes=lanes, wt_branches=wt_branches)
     hand_merges, merge_log_unparsed, merge_log_error = collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, since)
     mjs_load = collect_mjs_load()
     return {"unread": unread, "tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
@@ -2170,7 +2527,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             alert(AlertKey.LANE_CHANGES_IN_A_ROW, lane, f"{streak} reviews in a row asked for changes (limit {th['lane_changes_in_a_row']})")
         lanes[lane] = L
 
-    # ---- 1b. approved reviews whose reviewed tip is not in the integration branch (m7-flowunmerged20a) -----------------------
+    # ---- 1b. approved reviews whose reviewed tip is not in the integration branch (m7-flowunmerged20a, m7-flowpicked20a) -----
     raw_au = d.get("approved_unmerged") or {}
     au_outer = []
     for item in raw_au.get("outer") or []:
@@ -2178,6 +2535,13 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         age = max(0.0, now - since_ts) if _finite(since_ts) else None
         au_outer.append({**item, "age": age})
     au_outer.sort(key=lambda x: (x["since"] if _finite(x.get("since")) else math.inf, x.get("task") or "", x.get("review") or ""))
+    au_via = []
+    for item in raw_au.get("via") or []:
+        since_ts = item.get("since") if _finite(item.get("since")) else item.get("finished")
+        age = max(0.0, now - since_ts) if _finite(since_ts) else None
+        au_via.append({**item, "age": age})
+    au_via.sort(key=lambda x: (x["since"] if _finite(x.get("since")) else math.inf, x.get("task") or "", x.get("review") or ""))
+    au_ack = list(raw_au.get("acknowledged") or [])
     au_unreadable = list(raw_au.get("unreadable") or [])
     au_oldest = au_outer[0] if au_outer else None
     au_commits = raw_au.get("commits")
@@ -2190,6 +2554,10 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         "oldest_task": au_oldest["task"] if au_oldest else None,
         "oldest_review": au_oldest["review"] if au_oldest else None,
         "tips": au_outer,
+        "via": au_via,
+        "via_n": len(au_via),
+        "acknowledged": au_ack,
+        "acknowledged_n": len(au_ack),
         "unreadable": au_unreadable,
         "unreadable_n": len(au_unreadable),
     }
@@ -2657,12 +3025,19 @@ def render_md(f, alerts, now, trend=None):
         L.append(f"| {lane} | {when(x['last_merge'], now)} | {tip} | {um} | {streak} |")
     if not lane_gap:
         au = f.get("approved_unmerged") or {}
-        if au.get("count") or au.get("unreadable"):
+        if au.get("count") or au.get("via") or au.get("acknowledged") or au.get("unreadable"):
             oldest_str = f", oldest {au['oldest_task']} ({fmt_age(au['oldest_age'])} ago)" if au.get("oldest_task") else ""
             L.append(f"- approved, unmerged: {au.get('count', 0)} tip(s), {au.get('commits', 0)} commit(s){oldest_str}")
             for x in au.get("tips") or []:
                 extra = f" (contains {', '.join(x['contained'])})" if x.get("contained") else ""
                 L.append(f"  - {x['task']} ({x.get('rev') or '?'}): {x.get('commits', 0)} commit(s), approved {fmt_age(x.get('age'))} ago{extra}")
+            for x in au.get("via") or []:
+                extra = f" (contains {', '.join(x['contained'])})" if x.get("contained") else ""
+                L.append(f"  - {x['task']} ({x.get('rev') or '?'}): {x.get('commits', 0)} commit(s), approved {fmt_age(x.get('age'))} ago, via {x['via']}{extra}")
+            if au.get("acknowledged"):
+                L.append(f"  - acknowledged: {len(au['acknowledged'])} tip(s)")
+                for a in au["acknowledged"]:
+                    L.append(f"    - {a['task']} ({a.get('rev') or '?'}): {a['reason']}")
             for u in au.get("unreadable") or []:
                 L.append(f"  - GAP: approved review {u['review']} ({u['task']}) commit unreadable: {u['reason']}")
         else:
