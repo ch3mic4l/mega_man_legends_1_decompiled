@@ -361,16 +361,17 @@ int pc_menu_title_quit(void) {
            (Title_task_rec.b.state == 2 || Title_task_rec.b.state == 4);
 }
 
-/* A shop's list of goods or the entry of a sum waits: Triangle goes back one step there, as in START. A question does not count: there Triangle
- * is an answer, and Escape gives none. */
-static int list_goes_back(void) {
-    enum { LIST = 0xDC, SUM = 0xE9 }; /* Moji_cmd_DC_list_choice_answer, Moji_cmd_E9_number_entry */
+/* A menu waits in play (a shop, the Support Car) that the game itself lets Triangle leave: a choice with the script's cancel bit, a scrolling list of goods,
+ * the entry of a sum. At any other question Triangle leaves nothing, and Escape gives no answer. */
+static int menu_goes_back(void) {
+    enum { CHOICE = 0x97, SUM = 0xE9 };            /* Moji_cmd_97_choice_select, Moji_cmd_E9_number_entry */
+    enum { CANCEL = 0x8000, SCROLLS = 0x2000 };    /* the window's flags: set by the choice itself; by its rows, Moji_cmd_B7_read_scroll_choice */
 
     for (int i = 0; i < 5; ++i) {
         const MojiSlot *slot = &Moji_work[i];
         int op = slot->flags >> 31 && slot->w6C ? MOJI_SCRIPT_CMD(slot)->op : 0;
 
-        if (op == LIST || op == SUM) return 1;
+        if (op == SUM || (op == CHOICE && slot->flags & (CANCEL | SCROLLS))) return 1;
     }
     return 0;
 }
@@ -386,7 +387,7 @@ int pc_menu_escape_button(void) {
     }
     if (Game_work[0] >= START_MENU && Game_work[0] <= ISLAND_MAP) return 0x1000;
     if (Game_work[0] != PLAY) return 0;
-    if (list_goes_back()) return 0x1000;
+    if (menu_goes_back()) return 0x1000;
     if (Game_work[1] == 2 && !Stage_request->mode &&
         !D_800C4C48 && !Fade_timer[0] && !(D_80098A58 & 0x0F000000) &&
         pl->life >= 0 && !pl->fBD && pl->kind == 1)

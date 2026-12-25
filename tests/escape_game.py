@@ -1,13 +1,22 @@
-"""Escape on the screens of the game (docs/playing.md): it does what Triangle does there, answers no question and never closes the game.
+"""Escape on the screens of the game (docs/playing.md): it does what Triangle does in the maps and the menus, answers no question and never closes the game.
 
-Run in an MJS game-data job after `make` and `make pc`, outside pytest: .venv/bin/python tests/escape_game.py FOLDER [NAME...]
-The cards are player_start_game.py's. tests/pc_options_live.c plays each script; the marks say which screen he is on.
-"""
+Run in a disposable MJS --game-data checkout after `make` and `make pc`, outside pytest (the judge's own tests: tests/test_escape_game.py):
+    .venv/bin/python tests/escape_game.py FOLDER [NAME...]      every place, or those named
+    .venv/bin/python tests/escape_game.py FOLDER --random SEED...  a shop with random presses
+    .venv/bin/python tests/escape_game.py FOLDER --fault        breaks the checkout's source on purpose: passes when each fault turns its place red
+    .venv/bin/python tests/escape_game.py FOLDER --show [NAME...]  only prints the marks: nothing is judged
+
+Each script is played twice: with BACK as Escape, and with BACK as Triangle, which is the original's way back. WANT says what each mark must show, written from
+the pictures of the Triangle runs; and up to the first mark named start... both runs must be in the same state at every mark. The cards are
+player_start_game.py's; tests/pc_options_live.c plays the scripts. Exit 0: all passed."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import fnmatch
 import os
+import random
 import re
 import shutil
+import subprocess
 import sys
 
 import player_start_game as places
@@ -16,53 +25,170 @@ import test_options_live as live
 K = places.KEYS["on"]
 LOAD = places.CONTINUE + "?play .30 =in "
 OPEN = places.FIRST + places.SKIP
-SHOP = LOAD + "{CIR} ?text .20 @8~{SQU}:200 .60 =talk "
+TALK = LOAD + "{CIR} ?text .20 @8~{SQU}:200 .60 "
 SAVE = LOAD + "menu~Return .60 {D} {D} {D} {D} {D} {OK} ?main6 .400 =card "
-PLACES = {      # name -> (card, script)
-    "island": (places.gate, LOAD + "Right_Shift .60 =map Escape .60 =out Right_Shift .60 =again Escape:90 .60 =held"),
-    "local": (None, OPEN + places.READ + "Right_Shift .60 =map Escape .60 =out"),
-    "support": (places.car, LOAD + "*support ?main5 .300 =car {OK} .200 =c1 {OK} .200 =c2 Escape .60 =c3 Escape .60 =c4 Escape .60 =c5"),
-    "shop": (places.shop, SHOP + "Escape .60 =s0 {OK} .60 =s1 Escape .60 =s2 {OK} .60 =s3 @8~{SQU}:160 .60 =s4 {OK} .60 =s5 Escape .60 =s6 Escape .60 =s7 Escape .60 =s8"),
-    "question": (None, OPEN + "text~{U} =text Escape .30 =t0 @8~{SQU}:800 .30 =ask Escape .60 =a0 Escape:90 .60 =a1"),
-    "save": (places.gate, SAVE + "Escape .200 =e0 Escape .200 =e1 Escape .200 =e2"),
-    "save2": (places.gate, SAVE + "{OK} .400 =slot Escape .200 =e0 {OK} .400 =f0 {OK} .400 =f1 Escape .200 =e1 Escape .200 =e2 Escape .200 =e3 Escape .200 =e4"),
+# name -> (card, script, what each mark shows: `main` the game's state (3 play, 4 START, 5 the Support Car, 6 the card, 7 and 8 the maps), a pattern of the
+# commands the five text windows stand at, and + if a text was drawn since the mark before, = if none was)
+PLACES = {
+    "island": (places.gate, LOAD + "Right_Shift .60 =map BACK .60 =out Right_Shift .60 =again BACK:90 .60 =held Escape .60 =start",
+               "map 8 0000000000 = out 3 0000000000 = again 8 0000000000 = held 3 0000000000 = start 4 97* +"),
+    "local": (None, OPEN + places.READ.replace("=end", "=said") + "Right_Shift .60 =map BACK .60 =out Escape .60 =start",
+              "map 7 0000000000 = out 3 0000000000 = start 4 97* +"),
+    "support": (places.car, LOAD + "*support ?main5 .300 =car {D} {OK} .200 =data BACK .200 =back BACK .200 =out Escape .60 =start",
+                "car 5 9700000000 + data 5 978d000000 + back 5 9700000000 + out 3 0000000000 + start 4 97* +"),
+    # Buy, Item, the list of goods; back three times, and he is out
+    "shop": (places.shop, TALK + "=top {OK} .100 =buy {OK} .100 =goods BACK .100 =g1 BACK .100 =g2 BACK .100 =out Escape .60 =start",
+             "top 3 00978d8d00 + buy 3 00978d8d00 + goods 3 00978d8b00 + g1 3 00978d8d00 + g2 3 00978d8d00 + out 3 0000000000 + start 4 97* +"),
+    "question": (None, OPEN + "text~{U} =text @8~{SQU}:800 .30 =ask BACK .60 =a0 BACK:90 .60 =a1 {R} .20 {OK} .60 =no Escape .60 =start",
+                 "ask 3 9700000000 + a0 3 9700000000 = a1 3 9700000000 = no 3 0000000000 + start 4 97* +"),
+    "save": (places.gate, SAVE + "BACK .200 =out Escape .200 =start", "card 6 9595970000 + out 3 0000000000 + start 4 97* +"),
+    "save2": (places.gate, SAVE + "{OK} .400 =slot BACK .200 =s0 {OK} .400 =f0 {OK} .400 =over BACK .200 =s1 BACK .200 =s2 BACK .200 =out",
+              "card 6 9595970000 + slot 6 9595d9* + s0 6 9595970000 + f0 6 9595d9* + over 6 9595959700 + s1 6 9595d9* + s2 6 9595970000 + out 3 0000000000 +"),
+    # a page of text is no menu: Escape turns none, OK does (Triangle does too, so there is no second run)
+    "words": (places.shop, TALK + "=top {OK} .100 {OK} .100 =goods {OK} .100 =poor Escape .100 =w0 Escape:90 .60 =w1 {OK} .100 =w2",
+              "poor 3 00958d9f00 + w0 3 00958d9f00 = w1 3 00958d9f00 = w2 3 00978d8b00 +"),
 }
+ALONE = ("words",)
 SHOWN = ("main", "ops", "leaves", "card", "act", "x", "z", "text", "moves")
+SOURCE = "src/pc/features/start_menu_save.c"
+RANGE = "Game_work[0] >= START_MENU && Game_work[0] <= ISLAND_MAP"
+FAULTS = {      # name -> (the place that must turn red, the source's text, its replacement)
+    "nothing on the island map": ("island", RANGE, "Game_work[0] >= START_MENU && Game_work[0] < ISLAND_MAP"),
+    "nothing on the local map": ("local", RANGE, f"{RANGE} && Game_work[0] != 7"),
+    "nothing in the Support Car": ("support", RANGE, f"{RANGE} && Game_work[0] != 5"),
+    "nothing on the card screens": ("save", RANGE, f"{RANGE} && Game_work[0] != 6"),
+    "nothing in the list of goods": ("shop", "(CANCEL | SCROLLS)", "CANCEL"),
+    "nothing at a shop's choices": ("shop", "(CANCEL | SCROLLS)", "SCROLLS"),
+    "START over a shop": ("shop", "if (menu_goes_back()) return 0x1000;", "if (menu_goes_back()) return 8;"),
+    "a question is answered": ("question", "if (menu_goes_back()) return 0x1000;", "if (Moji_work[0].flags >> 31) return 0x4000;"),
+    "a page of text is turned": ("words", "if (menu_goes_back()) return 0x1000;", "if (Moji_work[1].flags >> 31) return 0x1000;"),
+}
 
 
-def one(job):
-    folder, program, name, card = job
-    home = folder / name
+def dice(seed):
+    """A shop with random presses; whenever he is out of it he walks up to the counter and talks again."""
+    rng, s = random.Random(5000 + seed), TALK + "=r0 "
+    for n in range(1, 41):
+        press = rng.choice(("{U}", "{D}", "{OK}", "{OK}", "BACK", "BACK:30"))
+        s += f"{press} .60 @8~{{SQU}}:40 .20 =r{n} text~{{U}},{{CIR}} .20 @8~{{SQU}}:120 .20 =t{n} "
+    return places.shop, s, ""
+
+
+def play(folder, program, name, place, card, back):
+    home = folder / f"{name}-{back}"
     home.mkdir(parents=True)
     options = []
     if card is not None:
         shutil.copy(card, home / "card.mcd")
         options = ["--card1", str(home / "card.mcd")]
-    script = PLACES[name][1].format(**K)
-    run = live.play(program, home, script, *options, shots=folder / f"shots-{name}", new=True, timeout=1500)
-    same = card is None or (home / "card.mcd").read_bytes() == card.read_bytes()
-    return name, run, same
+    script = place[1].replace("BACK", K["TRI"] if back == "triangle" else "Escape").format(**K)
+    run = live.play(program, home, script, *options, new=True, timeout=1500)
+    run.script, run.same_card = script, card is None or (home / "card.mcd").read_bytes() == card.read_bytes()
+    return run
 
 
-def main(folder, *names):
+def table(text):
+    words = text.split()
+    return [tuple(words[i:i + 4]) for i in range(0, len(words), 4)]
+
+
+def judge(want, run, twin=None):
+    """What is wrong with a run, and with it beside its twin."""
+    bad = []
+    for who, r in (("Escape", run), ("Triangle", twin)):
+        if r is None:
+            continue
+        order = re.findall(r"(?<= )=(\w+)", " " + r.script)
+        missing = [m for m in [*order, "end"] if m not in r.marks]
+        if r.code or missing or "window closed" in r.text:
+            bad.append(f"{who}: exit {r.code}, no mark {missing}{', the window was closed' if 'window closed' in r.text else ''}: it shows nothing {r.errors[-300:]}")
+            continue
+        if not r.same_card:
+            bad.append(f"{who}: the card was written")
+        for name, main, ops, moved in table(want):
+            m, before = r.marks[name], r.marks[order[order.index(name) - 1]]
+            if m["main"] != main or not fnmatch.fnmatchcase(m["ops"], ops) or (m["moves"] != before["moves"]) != (moved == "+"):
+                bad.append(f"{who}: at {name} state {m['main']}, windows {m['ops']}, texts {before['moves']} -> {m['moves']}; wanted {main} {ops} {moved}")
+    if twin is not None and not bad:
+        for name in re.findall(r"(?<= )=(\w+)", " " + run.script):
+            if name.startswith("start"):
+                break
+            unlike = [f"{k} {run.marks[name][k]}, with Triangle {twin.marks[name][k]}" for k in SHOWN if run.marks[name][k] != twin.marks[name][k]]
+            if unlike:
+                bad.append(f"at {name}: {'; '.join(unlike)}")
+                break
+    return bad
+
+
+def show(name, run):
+    print(f"  {name}: exit {run.code}, card {'unchanged' if run.same_card else 'CHANGED'}")
+    for mark, m in run.marks.items():
+        print("   ", mark, *(f"{k}={m[k]}" for k in SHOWN))
+
+
+def cards(pool, folder, wanted):
+    makers = list({make for make in wanted if make is not None})
+    return {None: None, **dict(zip(makers, pool.map(lambda make: make(folder), makers)))}
+
+
+def main(folder, *args):
     folder = Path(folder).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    program = live.build(folder)
-    names = names or list(PLACES)
+    mode = args[0] if args and args[0].startswith("--") else ""
+    names = args[1:] if mode else args
+    if mode not in ("", "--random", "--fault", "--show") or (mode == "--random") > bool(names) or mode == "--fault" and names:
+        raise SystemExit(__doc__)
+    if mode == "--fault":
+        return faults(folder)
+    chosen = {f"random{n}": dice(int(n)) for n in names} if mode == "--random" else {n: PLACES[n] for n in names or PLACES}
+    program, bad = live.build(folder), 0
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
-        makers = list({PLACES[n][0] for n in names} - {None})
-        made = dict(zip(makers, pool.map(lambda make: make(folder), makers)))
-        for name, run, same in pool.map(one, [(folder, program, n, made.get(PLACES[n][0])) for n in names]):
-            print(f"== {name}: exit {run.code}, card {'unchanged' if same else 'CHANGED'}{', CLOSED' if 'window closed' in run.text else ''}")
-            for line in run.text.splitlines():
-                m = re.match(r"(mark|state|stuck) (\S+) ", line)
-                if m:
-                    fields = dict(re.findall(r"(\w+)=(\S+)", line))
-                    print("  ", m[1], m[2], *(f"{k}={fields.get(k)}" for k in SHOWN))
-            if run.code:
-                print(run.errors[-600:])
-            sys.stdout.flush()
+        made = cards(pool, folder, [p[0] for p in chosen.values()])
+        runs = {(n, back): pool.submit(play, folder, program, n, p, made[p[0]], back) for n, p in chosen.items() for back in ("escape", "triangle")
+                if back == "escape" or n not in ALONE}
+        for n, p in chosen.items():
+            run, twin = runs[n, "escape"].result(), runs[n, "triangle"].result() if n not in ALONE else None
+            if mode == "--show":
+                show(n, run)
+                continue
+            wrong = judge(p[2], run, twin)
+            print(f"{n} {'FAIL ' + ' | '.join(wrong) if wrong else 'PASS'}: {len(run.marks)} marks{'' if twin is None else ', each as with Triangle'}", flush=True)
+            if wrong:
+                bad = 1
+                show(n + " Escape", run)
+                if twin is not None:
+                    show(n + " Triangle", twin)
+            elif mode == "--random":
+                print(f"  {n}: Escape or Triangle left {sum(m['main'] == '3' and m['text'] == '0' for k, m in run.marks.items() if k[0] == 'r')} times; "
+                      f"lists seen {sorted({m['ops'] for m in run.marks.values()})}")
+    return bad
+
+
+def faults(folder):
+    """Each fault turns its place red; without one every place is green (the run without --fault says so)."""
+    path = places.ROOT / SOURCE
+    source, programs = path.read_text(), {}
+    try:
+        for i, (name, (_, site, change)) in enumerate(FAULTS.items()):
+            if source.count(site) != 1:
+                raise RuntimeError(f"fault {name}: {source.count(site)} sites of {site!r}")
+            path.write_text(source.replace(site, change))
+            subprocess.run(["make", "pc", f"PC_JOBS={os.environ.get('MJS_CPUS', 4)}"], cwd=places.ROOT, check=True, stdout=subprocess.DEVNULL)
+            (folder / f"fault{i}").mkdir()
+            programs[name] = folder / f"fault{i}", live.build(folder / f"fault{i}")
+    finally:
+        path.write_text(source)
+    bad = 0
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        made = cards(pool, folder, [PLACES[case][0] for case, _, _ in FAULTS.values()])
+        runs = {name: pool.submit(play, *programs[name], case, PLACES[case], made[PLACES[case][0]], "escape") for name, (case, _, _) in FAULTS.items()}
+        for name, (case, _, _) in FAULTS.items():
+            wrong = judge(PLACES[case][2], runs[name].result())
+            told = [w for w in wrong if "it shows nothing" not in w]        # a run that did not end is no red
+            print(f"fault {name} ({case}): {'RED: ' + told[0] if told else 'the check stayed GREEN ' + ' | '.join(wrong)}", flush=True)
+            bad |= not told
+    return bad
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    sys.exit(main(*sys.argv[1:]))
