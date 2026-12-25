@@ -263,3 +263,48 @@ def text_mashed(case):
         out.append(f"the question comes after {soon} passes, and after {late} without the option: the text was not mashed through")
     same = ("flags", "pieces", "game", *PLACE, "hp", "gmode", "foes", "chapter", "step", "rand_calls")
     return out + [f"after the talk {k} is {a[k]}, not {b[k]}" for k in same if a[k] != b[k]]
+
+
+WAIT, BLINK = 150, (30, 37)     # the original's: the passes a drop lies, and the blink's countdown, which rand() gives (src/main/stage_fx.c)
+
+
+def drops_last(case):
+    """The drops of the route's spray lie twice 150 passes and blink twice the number rand() gave them, the same number as without the option;
+    nothing else is another one: every drop falls in the same slot at the same pass, and each pass of the run is the same in all the recorder
+    holds until the pass that ends the first original wait, and from there on in all but the memory as a whole (the drops' own records are
+    in it), the scratchpad and the pictures. The drops are read from each run's own trace (`pc_game --drop-trace`, tools/pc/drop_trace.py)."""
+    import drop_trace
+    run, ref = case.run, case.without
+    try:
+        got, was = (drop_trace.read(r["drops"])[0] for r in (run, ref))
+    except (drop_trace.Broken, OSError, KeyError) as e:
+        return [f"GAP: a trace of the drops cannot be read: {e}"]
+    if not was or not got:
+        return [f"GAP: {len(got)} drops with the option, {len(was)} without: nothing shows how long a drop lasts"]
+    born = lambda d: (d["slot"], d["from"], d["rest"], d["kind"], d["size"])  # noqa: E731
+    if [born(d) for d in got] != [born(d) for d in was]:
+        return [f"the drops are other ones than without the option (slot, first pass, pass of rest, kind, size): {[born(d) for d in got][:3]}, not {[born(d) for d in was][:3]}"]
+    out = []
+    for a, b in zip(got, was):
+        if not (b["end"] == "timeout" and b["wait"] == WAIT and BLINK[0] <= (b["first_blink"] or 0) <= BLINK[1] and b["blink"] == b["first_blink"] and not b["still"]):
+            out.append(f"GAP: without the option the drop of slot {b['slot']} is not one that ran out its time: {b['end']}, lay {b['wait']}, blinked {b['blink']} "
+                       f"(countdown {b['first_blink']}), stood still {b['still']}")
+        elif not (a["end"] == "timeout" and a["wait"] == 2 * WAIT and a["first_blink"] == b["first_blink"] and a["blink"] == 2 * b["first_blink"] and not a["still"]):
+            out.append(f"the drop of slot {a['slot']}: {a['end']}, lay {a['wait']}, blinked {a['blink']} (countdown {a['first_blink']}); want timeout, {2 * WAIT} and twice "
+                       f"the countdown {b['first_blink']} it has without the option")
+    ends = [d["wait150"] for d in was if d["wait150"] is not None]
+    if not ends:
+        return out + ["GAP: without the option no drop came to the end of its wait"]
+    first, later = min(ends), False
+    if len(run["passes"]) != len(ref["passes"]):
+        out.append(f"{len(run['passes'])} passes, not {len(ref['passes'])}")
+    for a, b in zip(run["passes"], ref["passes"]):
+        past = int(b["pass"]) > first
+        off = [k for k in b if a.get(k) != b[k] and not (past and k in ("ram", "pad", "pictures"))]
+        if off or set(a) != set(b):
+            out.append(f"pass {b['pass']} ({'after' if past else 'up to'} pass {first}, which ends the first wait): {', '.join(f'{k} {b[k]} -> {a.get(k)}' for k in off[:4])}")
+            return out
+        later |= past and a["ram"] != b["ram"]
+    if not later:
+        out.append(f"the memory is the same on every pass after pass {first}, so no drop's record shows the longer time")
+    return out

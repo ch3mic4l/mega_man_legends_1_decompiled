@@ -89,3 +89,10 @@ routes:
     hands: config/pc_options_talk.hands
     frames: 8000
     marks: ["cd:14+68 msg=1"]
+  drops:
+    what: New Game, in the first room a spray of drops beside the player (the game's own Stage_pickup_spray, as a fight leaves one), who stands until
+      the last of them has gone
+    press: config/pc_options_drops.press
+    hands: config/pc_options_drops.hands
+    frames: 9100
+    marks: ["cd:14+590 gmode=3 area=1", "cd:14+740 gmode=3 area=1", "cd:14+1080 gmode=3 area=1"]

@@ -816,7 +816,7 @@ if mode == "window again":
     print("pc_game: Vulkan: device lost; started again on llvmpipe")
 if mode == "standard":
     print("pc_game: Vulkan cannot start: no surface; using the standard renderer")
-if ("graphics.renderer=vulkan" in settings and mode != "not vulkan") or mode == "vulkan unasked":
+if ("graphics.renderer=high" in settings and mode != "not vulkan") or mode == "vulkan unasked":
     print("pc_game: renderer=vulkan (llvmpipe)")
 if mode != "early":
     print("pc_game: frames 5 reached")
@@ -1657,12 +1657,97 @@ def test_a_default_that_stays_in_force_is_found(tmp_path):
         assert (folder / "work/run0/home/.config/mml-pc/config-2.0.ini").read_text().endswith("[options]\ng.a=on\ng.b=off\n")
 
 
-@pytest.mark.parametrize("mode,says", [("", None), ("not vulkan", "graphics.renderer=vulkan in the row, but the program never said `pc_game: renderer=vulkan (DEVICE)`"),
-                                       ("fell back", "the renderer gave up")])
-def test_a_row_with_the_high_resolution_renderer_really_ran_on_it(tmp_path, mode, says):
-    """The stored value alone proves nothing: the program keeps `vulkan` in the settings when the device cannot start, and draws with the original."""
+@pytest.mark.parametrize("mode,row,says", [
+    ("", "high", None), ("not vulkan", "high", "graphics.renderer=high in the row, but the program never said `pc_game: renderer=vulkan (DEVICE)`"),
+    ("fell back", "high", "the renderer gave up"), ("window again", "high", "the renderer gave up: pc_game: Vulkan: device lost; started again on llvmpipe"),
+    ("vulkan unasked", "original", "the High resolution renderer ran, and the row does not ask for it"), ("", "original", None)])
+def test_a_row_with_the_high_resolution_renderer_really_ran_on_it(tmp_path, mode, row, says):
+    """The stored value alone proves nothing: the program keeps `high` in the settings when the device cannot start, and draws with the original.
+    The value's name is the table's own (option_table.c), read here from the source and not from the tool."""
+    names = re.search(r"static const PcOptionValue renderers\[\] = \{\{\.name = \"(\w+)\".*?\{\.name = \"(\w+)\"", (ROOT / "src/pc/features/options/option_table.c").read_text())
+    assert names and names.groups() == ("original", "high") == ("original", op.HIGH)
     runner = one_run(tmp_path, mode)
-    runner.keys = ["g.a", "graphics.renderer"]
-    found = runner.get({"g.a": "on", "graphics.renderer": "vulkan"}, "r")["found"]
-    found = [f for f in found if "graphics.renderer=vulkan in the settings file" not in f]      # the stand-in records only its own keys
+    runner.program, runner.keys = stand_in(tmp_path, mode, ("g.a", "graphics.renderer")), ["g.a", "graphics.renderer"]
+    found = runner.get({"g.a": "on", "graphics.renderer": row}, "r")["found"]
+    found = [f for f in found if f"graphics.renderer={row} in the settings file" not in f]      # the stand-in knows only on and off
     assert any(says in f for f in found) if says else found == [], found
+
+
+# --- m7-pairsdist20a: Drops last longer on the route `drops` -----------------------------------------------------------------------------------------
+
+def test_every_run_has_a_trace_of_its_drops_and_a_spray_is_a_hand(tmp_path):
+    runner = one_run(tmp_path, "")
+    run = runner.get({}, "r")
+    asked = (tmp_path / "asked").read_text().split()
+    assert asked[asked.index("--drop-trace") + 1] == str(run["drops"]) == str(tmp_path / "work/run0/r.droptrace")
+    assert op.HAND.fullmatch("cd:14+600 spray 100010,300 1") and op.HAND.fullmatch("+4 spray 100010,-300 1")
+    assert not op.HAND.fullmatch("cd:14+600 spray 100010 1") and not op.HAND.fullmatch("cd:14+600 spray 10001g,300 1")
+    hands = (ROOT / op.load_routes()[1]["drops"]["hands"]).read_text().splitlines()
+    assert [h.split()[1] for h in hands if not h.startswith("#")] == ["key", "spray"]
+
+
+def lying(folder, name, drops, n=700, cut=False, held=()):
+    """A run with its trace: drops [(slot, first pass, passes falling, passes lying, the countdown rand() gave, passes blinking)], sampled at the top of
+    each pass as pc_game --drop-trace does; `held`: passes in which nothing moves (START is open)."""
+    lines, age = [], {}
+    for number in range(1, n + 1):
+        items = []
+        for slot, first, fall, wait, countdown, blink in drops:
+            if number >= first and number not in held:
+                age[slot] = age.get(slot, -1) + 1
+            t = age.get(slot)
+            if t is None or t > fall + wait + blink:
+                continue
+            state, timer = (1, 0) if t < fall else (2, (wait - (t - fall) - 1) % 150 + 1) if t < fall + wait else (4, 0) if t == fall + wait + blink else \
+                (3, countdown if t == fall + wait else blink - (t - fall - wait))
+            items.append(f" {slot}:2:1:{state}:{timer}:{t % 2}")
+        if items:
+            lines.append(f"pass {number} vb {2 * number} use {len(items)} full 0 gave 0 mode 3.0 scene 0 drops {len(items)}:{''.join(items)}")
+    (folder / name).write_text("\n".join(lines + ([] if cut else [f"end passes {n} high 2 at 30 full 0 gave 0"])) + "\n")
+    return folder / name
+
+
+def lies(tmp_path, name, drops, change=(), n=700, differs=True, **how):
+    """A run of `n` passes with these drops; its memory is another one after pass 180 (the pass that ends the first wait of 150 after a rest at 31)."""
+    passes = [{**STATE, "pass": str(i), "ram": "r1" if differs and i > 180 else STATE["ram"], **dict(change).get(i, {})} for i in range(1, n + 1)]
+    return {"passes": passes, "drops": lying(tmp_path, name, drops, n, **how)}
+
+
+OFF_DROPS = [(3, 20, 11, 150, 31, 31), (7, 20, 14, 150, 36, 36)]
+ON_DROPS = [(3, 20, 11, 300, 31, 62), (7, 20, 14, 300, 36, 72)]
+
+
+def test_drops_that_last_longer(tmp_path):
+    off = lies(tmp_path, "off", OFF_DROPS, differs=False)
+    said = lambda name, drops=ON_DROPS, ref=off, **how: rows.drops_last(Row(lies(tmp_path, name, drops, **how), ref))  # noqa: E731
+    assert said("good") == []
+    # planted: the option does nothing; one drop lies as long as without it; the blink is not doubled; rand() gave it another number
+    assert said("as off", OFF_DROPS)[0].startswith("the drop of slot 3: timeout, lay 150, blinked 31 (countdown 31); want timeout, 300 and twice the countdown 31")
+    assert said("one", [ON_DROPS[0], OFF_DROPS[1]]) == ["the drop of slot 7: timeout, lay 150, blinked 36 (countdown 36); want timeout, 300 and twice the countdown 36 it has without the option"]
+    assert "lay 300, blinked 31 (countdown 31)" in said("blink", [(3, 20, 11, 300, 31, 31), ON_DROPS[1]])[0]
+    assert "blinked 64 (countdown 32); want timeout, 300 and twice the countdown 31" in said("luck", [(3, 20, 11, 300, 32, 64), ON_DROPS[1]])[0]
+    assert "lay 299" in said("short", [(3, 20, 11, 299, 31, 62), ON_DROPS[1]])[0]
+    # another slot, a later fall, a drop more or fewer: not the same drops
+    for name, drops in (("slot", [(4, 20, 11, 300, 31, 62), ON_DROPS[1]]), ("late", [(3, 21, 11, 300, 31, 62), ON_DROPS[1]]), ("fall", [(3, 20, 12, 300, 31, 62), ON_DROPS[1]]),
+                        ("fewer", ON_DROPS[:1]), ("more", [*ON_DROPS, (9, 20, 11, 300, 31, 62)])):
+        assert said(name, drops)[0].startswith("the drops are other ones than without the option"), name
+    # the run still open at the end, a drop that is taken away (the trace ends before it is freed)
+    assert "the drop of slot 7: open" in " ".join(said("open", n=380))
+    # something else of the game changes: before the first wait ends anything counts, after it all but memory, scratchpad and pictures
+    assert said("early", change={180: {"ram": "x"}}) == ["pass 180 (up to pass 180, which ends the first wait): ram 00000000000000a1 -> x"]
+    assert said("pictures early", change={100: {"pictures": "x"}})[0].startswith("pass 100 (up to pass 180")
+    assert said("rand", change={400: {"rand_calls": "13"}}) == ["pass 400 (after pass 180, which ends the first wait): rand_calls 12 -> 13"]
+    assert said("place", change={181: {"x": "9"}}) == ["pass 181 (after pass 180, which ends the first wait): x 1055 -> 9"]
+    assert said("late pictures", change={400: {"pictures": "x", "pad": "y"}}) == []
+    assert said("same memory", differs=False) == ["the memory is the same on every pass after pass 180, so no drop's record shows the longer time"]
+    assert said("passes", n=701)[0] == "701 passes, not 700"
+    # nothing to judge: no drop, a trace that is cut or missing, a route whose drops do not run out their time without the option
+    assert said("none", [])[0].startswith("GAP: 0 drops with the option, 2 without")
+    assert said("no off", ref=lies(tmp_path, "empty", [], differs=False))[0].startswith("GAP: 2 drops with the option, 0 without")
+    assert said("cut", cut=True)[0].startswith("GAP: a trace of the drops cannot be read:") and "no closing line" in said("cut2", cut=True)[0]
+    gone = lies(tmp_path, "gone", ON_DROPS)
+    gone["drops"].unlink()
+    assert rows.drops_last(Row(gone, off))[0].startswith("GAP: a trace of the drops cannot be read:")
+    held = lies(tmp_path, "held off", OFF_DROPS, differs=False, held=range(100, 110))
+    assert "GAP: without the option the drop of slot 3 is not one that ran out its time: timeout, lay 150, blinked 31 (countdown 31), stood still 10" in \
+        rows.drops_last(Row(lies(tmp_path, "held", ON_DROPS, held=range(100, 110)), held))[0]

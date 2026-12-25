@@ -158,9 +158,8 @@ options:
   graphics.smooth_edges:
     kind: draws only
     why: with the High resolution renderer the scene is drawn twice as large and the window's presenter shrinks it (src/pc/features/smooth_edges.c,
-      src/pc/gpu/vk/present.c); the game gets nothing back. The row is built and greyed for as long as the Renderer row is not built, so the
-      test's program cannot set it and no row holds it (printed as not covered, with the program's reason); the day the program takes the value, its
-      rows are run under this kind. Until then its own test stands for it (make pc-vk-smoothedges, tools/pc/smooth_edges.py)
+      src/pc/gpu/vk/present.c); the game gets nothing back. The program takes the value only beside the High resolution renderer, so its rows run in
+      the program that has it (make pc-options-test VK=1); in the one without it the row is greyed and printed as not covered, with the program's reason
   graphics.renderer:
     kind: draws only
     why: High resolution draws the game's own drawing commands on the graphics card (src/pc/features/renderer_opt.c, src/pc/gpu/gpu_select.c); the
@@ -212,6 +211,10 @@ options:
         from: cd:12+90
         test: tests/optionpairs_rows.py::scene_skipped
         with: [game.mash_text]
+      drops:
+        from: cd:12+140
+        test: tests/optionpairs_rows.py::scene_skipped
+        with: [game.long_drops]
   game.mash_text:
     kind: changes play
     why: a face button finishes a line of text or goes on to the next (src/pc/features/mash_text.c); what the text says and what is answered stay the same
@@ -224,3 +227,8 @@ options:
     kind: changes play
     why: a drop that has come to rest lies 300 passes and blinks twice its 30 to 37, not 150 and once (src/pc/features/long_drops.c); the fall, the
       amounts, rand() and everything else are the game's own
+    used:
+      drops:
+        from: cd:14+750
+        test: tests/optionpairs_rows.py::drops_last
+        with: [game.skip_cutscenes]

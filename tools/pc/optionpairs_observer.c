@@ -32,6 +32,7 @@ extern u32 Pool_class20_in_use, Pool_class40_in_use;
 #define PLAYER_BYTES 0x5F4
 #define GAME_BYTES 0x210
 #define PLAYER_YAW 0x56 /* s16, 4096 a turn */
+#define PLAYER_POS 0x14 /* three s16: x, y, z (include/playerpos.h) */
 #define GAME_FRAMES 0xC /* Game_play_frames, a u32: the play timer runs on in a wait */
 #define STAGE_CHOICE_BYTES 0xE00
 
@@ -93,10 +94,22 @@ static void push(SDL_Event *e) {
     }
 }
 
+void Stage_pickup_spray(void *pos, u32 spec); /* src/main/stage_fx.c */
+
 static void hand(const struct Hand *h, int down) {
     SDL_Event e;
 
     memset(&e, 0, sizeof(e));
+    if (strcmp(h->what, "spray") == 0) {
+        /* `spray SPEC,DX`: not a hand of the player, but what a fight leaves: the game's own spray of drops, DX units beside the player, at the
+         * top of the moment's first pass, as pc_game --drop-spray makes one at a pass (src/pc/features/long_drops.c). It draws rand() as any
+         * spray does, the same in every run of the route. */
+        const s16 *pos = (const s16 *)(Player_work + PLAYER_POS);
+        s16 at[4] = {(s16)(pos[0] + h->y), pos[1], pos[2], 0};
+
+        if (down) Stage_pickup_spray(at, (u32)h->x);
+        return;
+    }
     if (strcmp(h->what, "key") == 0 || strcmp(h->what, "tap") == 0) {
         e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
         e.key.scancode = SDL_GetScancodeFromName(h->name);
@@ -141,6 +154,8 @@ static void read_hands(void) {
         } else if (strcmp(h->what, "look") == 0 || strcmp(h->what, "stick") == 0) {
             if (sscanf(h->name, "%d,%d", &h->x, &h->y) != 2) goto bad;
             sticks += h->what[0] == 's';
+        } else if (strcmp(h->what, "spray") == 0) { /* SPEC (hex),DX */
+            if (sscanf(h->name, "%x,%d", (unsigned *)&h->x, &h->y) != 2 || h->y < -4096 || h->y > 4096) goto bad;
         } else if (strcmp(h->what, "tap") == 0) { /* KEY,DOWN/EVERY */
             if ((at = strchr(h->name, ',')) == NULL || sscanf(at, ",%d/%d", &h->x, &h->y) != 2 || h->x < 1 || h->x >= h->y) goto bad;
             *at = '\0';

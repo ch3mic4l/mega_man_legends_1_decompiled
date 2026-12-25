@@ -77,12 +77,13 @@ SHRINK = 64         # at most so many smaller sets are tried for one failing row
 WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent")
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
+HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
 AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped, \d+ skipped; .*cd_dropped (\d+)$", re.M)
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
 GAME_CLOCK = range(0xC, 0x10)       # Game_play_frames, which the recorder leaves out of the `game` hash too
 MOMENT = re.compile(r"cd:(\d+)\+(\d+)")
-HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|turn \d+|(?:look|stick) -?\d+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
+HAND = re.compile(r"(?:cd:\d+)?\+\d+ (?:key \w+|tap \w+,\d+/\d+|click L|turn \d+|(?:look|stick) -?\d+,-?\d+|spray [0-9a-f]+,-?\d+) [1-9]\d*")     # a line of a route's `hands`
 MARK = re.compile(r"(cd:\d+\+\d+)((?: \w+=-?\w+)*)")
 # What a record holds, written down here and not taken from what arrives: the fields of a pass line in the recorder's order, each with its form
 # (the recorder's own, then those of pc_jev_state_text), and the bytes of the two records at a mark. Anything else is a GAP.
@@ -236,7 +237,7 @@ def load_routes(path=ROUTES, root=ROOT):
                 raise SetupError(f"{path}: {name}: unequal: want at (moments of the route's marks), fields and why")
         hands = [line for line in (root / e["hands"]).read_text().splitlines() if line and not line.startswith("#")] if e.get("hands") else []
         if not all(HAND.fullmatch(h) for h in hands) or ("hands" in e and not hands) or (hands and hands[0].startswith("+")):
-            raise SetupError(f"{path}: {name}: hands: want lines `cd:N+K` or `+K` (after the line above) and key, tap, click, turn, look or stick, a name, passes")
+            raise SetupError(f"{path}: {name}: hands: want lines `cd:N+K` or `+K` (after the line above) and key, tap, click, turn, look, stick or spray, a name, passes")
         routes[name] = {**e, "presses": len(presses), "hand_count": len(hands), "unequal": unequal}
     for name, why in [*doc["waits"].items(), *((f, u["why"]) for r in routes.values() for u in r["unequal"] for f in u["fields"])]:
         part = PART.fullmatch(name)
@@ -644,7 +645,7 @@ class Runner:
         press, presses = ROOT / route["press"], route["presses"]
         if less:
             press, presses = press_without(press, less, folder / f"{name}.press")
-        record, wav, log = folder / f"{name}.rec", folder / f"{name}.wav", folder / f"{name}.log"
+        record, wav, log, drops = folder / f"{name}.rec", folder / f"{name}.wav", folder / f"{name}.log", folder / f"{name}.droptrace"
         mine = lambda: {f: h for f, h in files_of(home).items() if "2.0" not in f}  # noqa: E731
         old, asked = mine(), sections(settings)
         env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
@@ -659,7 +660,7 @@ class Runner:
         with log.open("wb") as stream:
             p = subprocess.Popen(["nice", "-n", "19", str(self.program), "--play", "--no-launcher", "--no-audio", "--audio-wav", str(wav), "--jev-log",
                                   str(folder / f"{name}.jev"), "--jev-record", "--press-file", str(press), "--frames",
-                                  str(route["frames"]), "--trace-state",
+                                  str(route["frames"]), "--trace-state", "--drop-trace", str(drops),
                                   *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()) if k in self.by_command)),
                                   *(self.switches[k][v] for k, v in sorted(row.items()) if v in self.switches.get(k, {}))],
                                  cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
@@ -681,9 +682,9 @@ class Runner:
             found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({os.path.relpath(log, ROOT)})")
         if GAVE_UP.search(text):     # in any row: a renderer that fell back draws another row's pictures
             found.append(f"the renderer gave up: {GAVE_UP.search(text)[0]}")
-        if row.get("graphics.renderer") == "vulkan" and not ON_VULKAN.search(text):
-            found.append("graphics.renderer=vulkan in the row, but the program never said `pc_game: renderer=vulkan (DEVICE)`")
-        if row.get("graphics.renderer") != "vulkan" and ON_VULKAN.search(text):
+        if row.get("graphics.renderer") == HIGH and not ON_VULKAN.search(text):
+            found.append(f"graphics.renderer={HIGH} in the row, but the program never said `pc_game: renderer=vulkan (DEVICE)`")
+        if row.get("graphics.renderer") != HIGH and ON_VULKAN.search(text):
             found.append("the High resolution renderer ran, and the row does not ask for it")
         down = {int(n) for n in re.findall(r"^pc_game: press (\d+) .* down at pass=", text, re.M)}
         if down != set(range(1, presses + 1)):
@@ -703,7 +704,7 @@ class Runner:
                 found.append("the settings file is not as it was written")
         except (OSError, configparser.Error) as e:
             found.append(f"the settings file cannot be read back: {e}")
-        result = {"found": found, "passes": None, "seconds": seconds, "settings": asked, "log": os.path.relpath(log, ROOT)}
+        result = {"found": found, "passes": None, "seconds": seconds, "settings": asked, "log": os.path.relpath(log, ROOT), "drops": drops}
         sound = AUDIO.findall(text)
         if len(sound) == 1:
             result["dropped"] = int(sound[0][2]) + int(sound[0][3])
