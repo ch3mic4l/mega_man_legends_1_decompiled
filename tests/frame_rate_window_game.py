@@ -7,10 +7,14 @@ another size, presses F11 (full screen on and off), takes and gives the focus an
   window   the way into the first ruin and a walk (a press script), then two sizes, full screen on and off, START (the pause) with a change of
            size in it, the focus lost and back. Every picture at 60 is held to three runs at 30, one in each size from the start.
   skip     START in the opening scene and OK held: "Skip cutscene" runs it fast, with Fast loading on. 60 against 30, every picture.
+           While OK is held a ring fills in the prompt, by the time and not by the pass: a finished pass at 60 has the ring of its own vertical
+           blank, one before 30 shows that pass. A run at 30 whose OK comes one pass later has just that ring over that pass; it is asked only
+           about the passes of the hold.
   keys     no press script: real key events, so that the focus really takes the pad away (tests/steady_window_game.py's run and its judge of
            the walk, the standing still and the pause). Pads, states, positions and RAM at 60 are 30's. No hashes of the window there.
 
-Planted faults: the window run judged without the runs of the other sizes, and with one picture of another vblank, must fail.
+Planted faults: the window run judged without the runs of the other sizes, and with one picture of another vblank, must fail; so must the
+skip judged without the run whose OK comes later.
 
 Needs build/pc/pc_game (make pc-vk-game), the disc and gdb, which sends the events (this file is its script too).
 """
@@ -29,7 +33,8 @@ CHANGES = [(780, "size", SIZES[1]), (840, "size", SIZES[0]), (880, "key", ("F11"
            (942, "key", ("F11", 0)), (980, "focus", "lost"), (1010, "focus", "gained"), (1090, "size", SIZES[1]), (1150, "size", SIZES[0]),
            (1220, "size", SIZES[1])]
 PAUSE, RESUME = 1050, 1120
-SKIP_START, SKIP_OK, SKIP_END = 640, 660, 1100
+# OK is held for 180 vertical blanks before the skip begins; the opening then runs fast for about 2900 passes (config/pc_steady_situations.yaml, opening-skip)
+SKIP_START, SKIP_OK, SKIP_FAST, SKIP_END = 640, 660, 660 + 90, 3900
 
 
 def way(last):
@@ -128,12 +133,20 @@ def part_window(work):
 def part_skip(work):
     import frame_rate_play as frp
     presses = [*way(SKIP_START - 20), f"pass:{SKIP_START} START,6", *(f"pass:{at} UP,25" for at in range(SKIP_END - 200, SKIP_END - 30, 30))]
-    plan = [(2, "focus", "gained"), (SKIP_OK, "key", ("Space", 1)), (SKIP_OK + 110, "key", ("Space", 0))]
+    held = lambda late: [(2, "focus", "gained"), (SKIP_OK + late, "key", ("Space", 1)), (SKIP_OK + 110, "key", ("Space", 0))]     # noqa: E731
+    plan = held(0)
     options = ["--option", "controls.scheme=2.0", "--option", "game.skip_cutscenes=on", "--option", "game.fast_loading=on"]
     low, high = (game(work, f"{rate} skip", rate, presses, plan, SKIP_END, options) for rate in (30, 60))
     seen = game(work, "30 skip, loading shown", 30, presses, plan, SKIP_END, options, {frp.SHOW_LOADING: "1"})
-    faults = same_game(low, high) + same_game(low, seen)
-    wrong = frp.judge(low["rows"], high["rows"], "60 skip", loading=seen["rows"])
+    later = game(work, "30 skip, OK a pass later", 30, presses, held(1), SKIP_END, options)
+    ring = [r for r in later["rows"] if r.known and SKIP_OK <= r.b < SKIP_FAST]
+    faults = same_game(low, high) + same_game(low, seen) + later["bad"]
+    wrong = frp.judge(low["rows"], high["rows"], "60 skip", [ring], seen["rows"])
+    print("skip: wrong:", *wrong[:12], sep="\n  ")
+    planted = frp.judge(low["rows"], high["rows"], "planted", loading=seen["rows"])
+    print(f"skip: planted fault, the run whose OK comes later left out: {len(planted)} wrong, the first {planted[:1]}")
+    if not planted:
+        faults.append("planted fault not found: the ring of another vertical blank passed")
     print("skip: finished passes the 30 run never came to show:", frp.never_shown(low["rows"], high["rows"]))
     faults += wrong[:12]
     for run in (low, high):
@@ -175,7 +188,9 @@ def main():
     with tempfile.TemporaryDirectory(dir="build") as folder:
         work = Path(folder).resolve()
         for part in (part_window, part_skip, part_keys):
-            faults += part(work)
+            got = part(work)
+            print(f"{part.__name__}: {len(got)} faults", *got, sep="\n  ", flush=True)
+            faults += got
     for f in faults:
         print("FAIL", f)
     print("frame_rate_window_game:", "FAIL" if faults else "PASS")

@@ -36,7 +36,7 @@ FOCUS = {"lost": "(int)SDL_EVENT_WINDOW_FOCUS_LOST", "gained": "(int)SDL_EVENT_W
 def events(lose_focus=True):
     """[(pass, kind, name, down)]: bindings_game's keys to the ruin, then this file's."""
     import bindings_game as bg
-    keys = bg.KEYS
+    keys = bg.KEYS["1.0"]       # the scheme of original.CONFIG, which game() writes
     out = [(at + (0 if down else hold), "key", keys[b], down) for at, buttons, hold in bg.schedule() if at < WALK for b in buttons for down in (1, 0)]
     out += [(WALK, "key", keys["UP"], 1), (BACK + 2, "key", keys["UP"], 0), (AGAIN, "key", keys["UP"], 1), (AGAIN + AGAIN_FOR, "key", keys["UP"], 0)]
     if lose_focus:
