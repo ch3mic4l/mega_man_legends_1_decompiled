@@ -1565,6 +1565,9 @@ def test_the_shortest_set(monkeypatch):
 REAL = "OPTIONPAIRS_REAL"
 NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)\n"
            "    seen:\n")
+STAYS = "        test: tests/optionpairs_rows.py::text_mashed\n        with: [game.skip_cutscenes]\n"         # the end of Mash text's entry
+PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n",
+           STAYS: "      drops:\n        from: cd:14+750\n        test: tests/optionpairs_rows.py::drops_last\n"}
 
 
 @pytest.mark.skipif(not os.environ.get(REAL), reason="the real game, minutes a case: `make pc-options-test PLANTED=1` runs it (an MJS job, --game-data), not the merge check")
@@ -1572,6 +1575,8 @@ NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long 
     ("memory", ["ruin"], ["graphics.fix_flicker=on"], ["graphics.fix_flicker=on"], ["not as without its drawing options: pass 1200: ", "ram "]),
     (NOWHERE, ["door", "look"], ["controls.crosshair_size=10,controls.scheme=2.0"], [],
      ["door: controls.crosshair_size=10 has to be seen here from cd:11+90 on (`seen` in the checks file: planted): no picture is another one than with controls.scheme=2.0"]),
+    (STAYS, ["drops"], ["game.mash_text=on"], ["game.mash_text=on"], ["lay 150, blinked", "want timeout, 300 and twice the countdown"]),
+    ("", ["drops"], ["game.long_drops=on"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"]),
     ("", ["look", "ruin"], ["controls.crosshair_size=10,controls.scheme=2.0", "graphics.fix_flicker=on"], None, ["optionpairs: PASS: 2 rows over 2 routes, 0 failed"]),
     ("alone", ["start"], ["game.play_timer=on"], ["game.play_timer=on"], ["pass 1200: ram"]),
     ("together", ["start"], ["game.play_timer=on", "controls.button_pictures=ybax", "game.play_timer=on,controls.button_pictures=ybax,game.fast_loading=on"], [],
@@ -1581,14 +1586,15 @@ NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long 
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
-    rows with nothing planted pass (on `look`, where the mouse aims, and `ruin`, the route on which Fix flicker changes a picture). `wrong`: the rows of one option that fail; None: no row fails."""
+    rows with nothing planted pass (on `look`, where the mouse aims, and `ruin`, the route on which Fix flicker changes a picture). An entry says that
+    Mash text makes the drops of the route `drops` last longer (the test of Drops last longer, on drops that last as ever); the row of Drops last longer itself passes there. `wrong`: the rows of one option that fail; None: no row fails."""
     assert (ROOT / "build/pc/pc_game").is_file() and (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(), "asked for, and there is no program or no disc image"
     subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)      # not an old one
-    how = ["--mutant", mutant] if mutant and mutant != NOWHERE else []
-    if mutant == NOWHERE:
+    how = ["--mutant", mutant] if mutant and mutant not in PLANTED else []
+    if mutant in PLANTED:
         text = op.CHECKS.read_text()
-        assert text.count(NOWHERE) == 1
-        (tmp_path / "checks.yaml").write_text(text.replace(NOWHERE, NOWHERE + "      door:\n        from: cd:11+90\n        why: planted\n"))
+        assert text.count(mutant) == 1
+        (tmp_path / "checks.yaml").write_text(text.replace(mutant, mutant + PLANTED[mutant]))
         how = ["--checks", str(tmp_path / "checks.yaml")]
     p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", *how, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
                        text=True, timeout=1800)

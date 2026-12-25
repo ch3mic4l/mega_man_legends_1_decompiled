@@ -2584,8 +2584,8 @@ set therefore runs with `VK=1 VK_SWDRIVER=1` (after `make pc-vk-sdk`).
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
 `make pc-options-test PLANTED=1` runs, in the real game, four wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
 that are right alone and wrong together, and Fix flicker writing a byte of the game's memory (`--mutant alone`, `together`, `play`, `memory`; the last on `ruin`, the
-only route on which Fix flicker changes a picture: from cd:28+668 on, after GAME OVER); an entry that says the sight is seen on a route where no mouse aims; and the same
-rows with nothing planted, over `look` and `ruin`, which pass.
+only route on which Fix flicker changes a picture: from cd:28+668 on, after GAME OVER); an entry that says the sight is seen on a route where no mouse aims; an entry that gives Mash text the test of Drops last longer on `drops`
+(its drops last as ever, which the test has to say); and, with nothing planted, the same rows over `look` and `ruin` and Drops last longer over `drops`, which pass.
 
 ## FSR 1
 
