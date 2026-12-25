@@ -174,7 +174,7 @@ sys.exit(99)
 def make_fake_mjs(tmp_path, scenario):
     """Create a stand-in `mjs` executable on a temp PATH dir and return (env, calls_file)."""
     bindir = tmp_path / "bin"
-    bindir.mkdir(exist_ok=True)
+    bindir.mkdir(parents=True, exist_ok=True)
     mjs_path = bindir / "mjs"
     mjs_path.write_text(FAKE_MJS_SCRIPT.format(python=sys.executable))
     mjs_path.chmod(mjs_path.stat().st_mode | stat.S_IXUSR)
