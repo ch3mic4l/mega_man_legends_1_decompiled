@@ -13,6 +13,7 @@ import sys
 import pytest
 
 from test_option_table import ROWS
+from test_options_menu import HIDDEN, NO_RENDERER
 from test_pc_overlay import BUILD, DISC, ROOT, build_game
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
@@ -40,6 +41,14 @@ int main(void) {{
 ''')
     subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", source, "-o", program], check=True, timeout=60)
     return subprocess.run([program], check=True, capture_output=True, text=True, timeout=30).stdout.split()
+
+
+def shown(keys):
+    """The rows a player of this program has on the page (first-fix; `make pc` builds without the High resolution renderer): not the two rows no build
+    has, and not the renderer's four. The lists are tests/test_options_menu.py's, written by hand; a wrong one sends Cross to another row and the tests
+    of the saved file go red (seen in the whole set at 916f7ef4e8: graphics.upscaler=fsr1 saved in place of Fix flicker)."""
+    assert KEY not in HIDDEN + NO_RENDERER
+    return [key for key in keys if key not in HIDDEN + NO_RENDERER]
 
 
 def steps_up(keys):
@@ -158,13 +167,13 @@ def program(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def steps(tmp_path_factory):
-    return steps_up(page_rows(tmp_path_factory.mktemp("rows")))
+    return steps_up(shown(page_rows(tmp_path_factory.mktemp("rows"))))
 
 
 def test_the_way_to_the_row_follows_the_table(steps, tmp_path):
     """The rows as test_option_table.py has them by hand; and a made-up row more: below Fix flicker one step more, above it none."""
     page = [key for key, row in ROWS.items() if row[3] == ROWS[KEY][3]]
-    assert page_rows(tmp_path) == page and steps == len(page) - page.index(KEY)
+    assert page_rows(tmp_path) == page and steps == len(shown(page)) - shown(page).index(KEY) and len(shown(page)) == len(page) - 6
     header, source = (TABLE / "option_table.h").read_text(), (TABLE / "option_table.c").read_text()
     for before, more in (("PC_OPT_SCALING", 1), ("PC_OPT_UPSCALER", 0)):
         assert header.count(f"    {before},\n") == source.count(f"    [{before}] = ") == 1
@@ -172,7 +181,7 @@ def test_the_way_to_the_row_follows_the_table(steps, tmp_path):
         made_up = '[PC_OPT_MADE_UP] = {.key = "graphics.made_up", .page = PC_OPTION_GRAPHICS, .label = "Made up", .help = "", TOGGLE, .built = 1},'
         (tmp_path / "option_table.c").write_text(source.replace(f"    [{before}] = ", f"    {made_up}\n    [{before}] = "))
         longer = page_rows(tmp_path, tmp_path)
-        assert len(longer) == len(page) + 1 and steps_up(longer) == steps + more
+        assert len(longer) == len(page) + 1 and steps_up(shown(longer)) == steps + more
 
 
 @pytest.mark.parametrize("old,new,command", [
@@ -338,7 +347,7 @@ def test_one_changed_byte_is_seen_in_random_play(random_runs):
 if __name__ == "__main__":      # FOLDER PASS...: does the replay still beat the first boss with the visit at this pass?
     folder = Path(sys.argv[1]).resolve()
     folder.mkdir(parents=True, exist_ok=True)
-    program, steps = build(folder), steps_up(page_rows(folder))
+    program, steps = build(folder), steps_up(shown(page_rows(folder)))
 
     def survey(at):
         alone = play(program, folder / f"visit{at}", boss_presses(at, 90000, steps), at + 700, shadow="none")

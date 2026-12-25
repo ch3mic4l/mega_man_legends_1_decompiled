@@ -112,7 +112,7 @@ def run(case):
             script += f"%controls.crosshair_color={color} %controls.crosshair_size={size} %controls.crosshair_opacity={alpha} .2 ={name} !{name} "
         script += moves
         if not day:
-            script += "menu~Return .25 W W .12 Space ?options .40 2 .20 S S S S D .10 =color !options S D .10 =size S A .10 =alpha !opacity .5"
+            script += "menu~Return .25 W W W .12 Space ?options .40 2 .20 S S S S D .10 =color !options S D .10 =size S A .10 =alpha !opacity .5"
         out = shots if styled else folder / "default"
         result = play(game, folder / str(styled), script, *args, shots=out)
         if result.code:

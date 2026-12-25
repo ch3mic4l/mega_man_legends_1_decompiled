@@ -13,12 +13,22 @@ from test_option_table import ROOT, names
 R, S, E, M = "graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.steady_models"
 NEEDS, NOT_BUILT = "Needs the High resolution renderer", "Not included in this build"
 NO_DEVICE = "This system has no supported graphics device"
-RESTART = "High resolution draws finer 3D. Works at the next start."
+
+
+def own_help(key):
+    """The row's own line of help, read from the table's source (the program under test is not asked): what a row says when it has nothing to report."""
+    table = (ROOT / "src/pc/features/options/option_table.c").read_text()
+    found = re.findall(r'\{\.key = "%s",[^\n]*?\.label = "[^"]*",\s*\.help = "([^"]*)"' % re.escape(key), table)
+    assert len(found) == 1 and found[0].strip(), (key, found)
+    return found[0]
+
+
+RESTART, PLAIN = own_help(R), own_help(S)
 CRASHED = "It stopped the game at its last start. Choose it again to retry."
 STOPPED = "The graphics device stopped. Original is used until a restart."
 ABOVE, LIMIT = "Needs a resolution above the original", "Only up to 4 times the original resolution"
 SMALL, NO_ROOM = "This window can only show the original size.", "Not enough graphics memory for this at the present resolution."
-LARGER, STILL = "Draws the scene larger and shrinks it. Up to 4 times the size.", "3D shapes stop wobbling when the camera turns."
+LARGER, STILL = own_help(E), own_help(M)
 HIGH = ("set", f"{R}=high")
 SCALES = {"original": 1, "2x": 2, "3x": 3, "4x": 4, "6x": 6, "8x": 8}
 
@@ -57,10 +67,10 @@ def test_the_choice_waits_for_the_next_start(run, tmp_path):
     got = run("start", tmp_path / "s.ini", *HIGH, "set", f"{S}=4x", "pass", 9, "scale", "get", R, "get", S)
     assert got == ["scale 1 1", f"{R} 0/1 - | {RESTART}", f"{S} 0/3 {NEEDS} | {NEEDS}"]
     got = run(*HIGH, "set", f"{S}=4x", "start", tmp_path / "s.ini", "pass", 9, "scale", "get", R, "get", S, "wrap")
-    assert got == ["driver asked", "scale 4 4", f"{R} 1/1 - | {RESTART}", f"{S} 3/3 - | ", "wrap 0"]
+    assert got == ["driver asked", "scale 4 4", f"{R} 1/1 - | {RESTART}", f"{S} 3/3 - | {PLAIN}", "wrap 0"]
     # back to Original while High resolution runs: what runs now stays, and with it all that needs it
     got = run(*HIGH, "start", tmp_path / "s.ini", "set", f"{R}=original", "set", f"{S}=2x", "pass", 9, "scale", "get", R, "get", S, "wrap")
-    assert got == ["driver asked", "scale 2 2", f"{R} 1/0 - | {RESTART}", f"{S} 1/1 - | ", "wrap 0"]
+    assert got == ["driver asked", "scale 2 2", f"{R} 1/0 - | {RESTART}", f"{S} 1/1 - | {PLAIN}", "wrap 0"]
 
 
 @pytest.mark.parametrize("value", SCALES)
@@ -93,7 +103,7 @@ def test_display_follows_the_window(run):
 def test_too_little_memory_says_so(run):
     more = f"{S} 5/5 - | Not enough graphics memory for 8x. Now 3x."
     assert run(*HIGH, "set", f"{S}=8x", "start", "-", "pass", 3, "scale", "get", S, "set", f"{S}=2x", "pass", 1, "get", S, ROOM="3")[1:] == [
-        "scale 3 8", more, f"{S} 1/1 - | "]
+        "scale 3 8", more, f"{S} 1/1 - | {PLAIN}"]
     assert run.errors.count("does not fit") == 1
     got = run(*HIGH, "set", f"{S}=display", "start", "-", "window", 2560, 1920, "asks", *["window", 2560, 1920] * 5, "asks", "get", S, ROOM="3")
     assert got[1:] == ["asks 2", "asks 2", more.replace("5/5", "6/6")] and run.errors.count("does not fit") == 1     # asked once, not at every frame
@@ -103,7 +113,7 @@ def test_the_scale_that_fits_chosen_after_one_that_did_not(run):
     """It is in force already, so nothing changes but what was asked for: the row stops talking of memory, and Smooth edges goes by the new choice."""
     short = (*HIGH, "set", f"{S}=8x", "set", f"{E}=on", "start", "-", "pass", 2, "get", S, "get", E, "shrink", "set", f"{S}=4x", "pass", 2, "scale", "get", S, "get", E, "shrink")
     assert run(*short, ROOM="4")[1:] == [f"{S} 5/5 - | Not enough graphics memory for 8x. Now 4x.", f"{E} 0/1 - | {LIMIT}", "shrink 1",
-                                         "scale 4 4", f"{S} 3/3 - | ", f"{E} 1/1 - | {NO_ROOM}", "shrink 1"]
+                                         "scale 4 4", f"{S} 3/3 - | {PLAIN}", f"{E} 1/1 - | {NO_ROOM}", "shrink 1"]
 
 
 def test_smooth_edges_goes_with_the_scale_and_the_renderer(run):
@@ -131,12 +141,12 @@ def test_the_smooth_edges_switch_says_when_it_does_nothing(run):
 
 def test_a_window_without_the_devices_picture_says_so(run):
     assert run(*HIGH, "set", f"{S}=4x", "start", "-", "shown", 0, "get", S, "shown", 4, "get", S)[1:] == [
-        f"{S} 3/3 - | This window can only show the original size.", f"{S} 3/3 - | "]
+        f"{S} 3/3 - | This window can only show the original size.", f"{S} 3/3 - | {PLAIN}"]
     # the rows of the larger picture say it too, also where only Smooth edges makes it larger; not where the window loses nothing by it
     rows = ("pass", 1, "get", S, "get", E, "get", M)
     assert run(*HIGH, "set", f"{E}=on", "set", f"{M}=on", "start", "-", "shown", 0, *rows, "shown", 1, *rows, "set", f"{E}=off", "set", f"{M}=off", "pass", 1, "shown", 0,
-               *rows)[1:] == [f"{S} 0/0 - | ", f"{E} 1/1 - | {SMALL}", f"{M} 1/1 - | {SMALL}", f"{S} 0/0 - | ", f"{E} 1/1 - | {LARGER}", f"{M} 1/1 - | {STILL}",
-                              f"{S} 0/0 - | ", f"{E} 0/0 - | {LARGER}", f"{M} 0/0 - | {STILL}"]
+               *rows)[1:] == [f"{S} 0/0 - | {PLAIN}", f"{E} 1/1 - | {SMALL}", f"{M} 1/1 - | {SMALL}", f"{S} 0/0 - | {PLAIN}", f"{E} 1/1 - | {LARGER}", f"{M} 1/1 - | {STILL}",
+                              f"{S} 0/0 - | {PLAIN}", f"{E} 0/0 - | {LARGER}", f"{M} 0/0 - | {STILL}"]
 
 
 def test_smooth_edges_without_the_memory_says_so(run):
@@ -301,7 +311,7 @@ def test_no_chain_of_starts_locks_the_player_out(run, tmp_path):
             runs = tried and device == "good"
             assert ("driver asked" in got) == tried, (seed, n, device, got)
             assert got[-3] == f"scale {2 if runs else 1} {2 if runs else 1}" and got[-2].startswith(f"{R} {int(runs)}/{int(high)} - |"), (seed, n, device, got)
-            assert got[-1] == (f"{S} 1/1 - | " if runs else f"{S} 0/1 {NEEDS} | {NEEDS}"), (seed, n, device, got)
+            assert got[-1] == (f"{S} 1/1 - | {PLAIN}" if runs else f"{S} 0/1 {NEEDS} | {NEEDS}"), (seed, n, device, got)
             if not high or again:
                 blocked = False
             if again:
