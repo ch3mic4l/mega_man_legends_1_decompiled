@@ -136,6 +136,12 @@ def test_the_census_block_of_pc_main_is_there_and_complete():
     assert start.index("frontend = pc_frontend_start(") < start.index('getenv("PC_FBCENSUS_DIR")') < start.index("pc_jev_start(")
     census = text("src/pc/gpu/fbcensus.c")
     assert "int fbcensus_begin_dir(" in census and "gpu_soft_set_observer(observe, NULL);" in census
+    # the class census (m7-shadowscope20a): its include and its one line, behind the framebuffer census's block (which installs
+    # the renderer for a headless run) and before the recorders; it takes the tap, a state the software GPU keeps in every mode
+    assert "src/pc/gpu/classcensus.c" in runtime and '#include "classcensus.h"' in main
+    line = 'if (classcensus_begin_dir(getenv("PC_CLASSCENSUS_DIR"), fbcensus_leg, pc_hooks_frames_completed, err, sizeof(err)) != 0) {'
+    assert start.count(line) == 1 and start.index("fbcensus_begin_dir(") < start.index(line) < start.index("pc_flickcap_start(")
+    assert "gpu_soft_set_tap(tap, NULL);" in text("src/pc/gpu/classcensus.c")
 
 
 def test_the_flicker_recorder_block_of_pc_main_is_there_beside_the_census():
@@ -190,6 +196,9 @@ SITES = {
     ("src/pc/game/frontend.c", "gpu_soft_display"): (2, STATE),
     ("src/pc/game/frontend.c", "gpu_select_set_unseen"): (1, HIDES),
     ("src/pc/gpu/display.c", "gpu_soft_display"): (1, STATE),
+    ("src/pc/gpu/classcensus.c", "gpu_soft_env"): (1, STATE),
+    ("src/pc/gpu/classcensus.c", "gpu_soft_set_tap"): (2, STATE),
+    ("src/pc/gpu/classcensus.c", "gpu_soft_stats"): (3, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_display"): (1, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_env"): (1, STATE),
     ("src/pc/gpu/fbcensus.c", "gpu_soft_set_observer"): (2, STATE),
@@ -223,7 +232,7 @@ def drawing_sites(root=ROOT):
 def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_switch():
     found = drawing_sites()
     assert {k: len(v) for k, v in found.items()} == {k: n for k, (n, _) in SITES.items()}
-    assert sum(len(v) for v in found.values()) == 43
+    assert sum(len(v) for v in found.values()) == 49
     for (rel, name), (_, kind) in SITES.items():
         assert kind in (THROUGH, STATE, ORIGINAL, HIDES), (rel, name)
         assert not PIXELS_PAST_THE_SWITCH.search(name) or (rel, name) in (
@@ -233,7 +242,7 @@ def test_every_place_that_touches_the_drawing_is_listed_and_goes_through_the_swi
     for (rel, name), lines in found.items():
         row = f"| `{rel}:{', '.join(map(str, lines))}` | `{name}` | {SITES[(rel, name)][1]} |"
         assert row in plan, row
-    assert f"{len(found)} rows, 43 calls" in plan
+    assert f"{len(found)} rows, 49 calls" in plan
 
 
 def test_the_census_of_drawing_sites_sees_a_call_past_the_switch(tmp_path):
@@ -390,15 +399,16 @@ def test_every_place_that_decides_by_a_box_a_count_or_a_late_write_is_listed():
 def test_the_reader_finds_the_functions_a_second_rule_finds():
     """The reader against a rule that shares nothing with it: the lines of the file that begin a definition at column 0 (the
     pattern the reader used before), and a count made by hand (`grep -c` with that pattern: 72 at
-    m7-sinkmerge20afix3, `stray_trace` the last added; 11 more with the kept frame lists, m7-precisejoin20a; 3 more with
-    `gpu_select_draw_exact`, `gpu_select_scale` and `gpu_select_set_scale` of the "Steady models" branch, m7-steady20afix1: plus
-    three from flicker (drawing_coord, gpu_select_on_mode and set_active_mode), and two presentation history functions,
-    gpu_select_set_picture and gpu_select_shrink, unseen_place, gpu_select_set_unseen and gpu_select_picture_old, plus five private drawing functions, keep_lists and gpu_select_motion_lists, 103 total). A function the
-    two do not agree on, in either direction, fails here."""
+    m7-sinkmerge20afix3, `stray_trace` the last added; 73 with `feats_of`, m7-shadowscope20a; 11 more with the kept frame lists,
+    m7-precisejoin20a; 3 more with `gpu_select_draw_exact`, `gpu_select_scale` and `gpu_select_set_scale` of the "Steady models"
+    branch, m7-steady20afix1: plus three from flicker (drawing_coord, gpu_select_on_mode and set_active_mode), and two presentation
+    history functions, gpu_select_set_picture and gpu_select_shrink, unseen_place, gpu_select_set_unseen and gpu_select_picture_old,
+    plus five private drawing functions, keep_lists and gpu_select_motion_lists, 104 total). A function the two do not agree on, in
+    either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 103
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 104
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
@@ -482,11 +492,11 @@ def test_the_reader_of_the_list_fails_on_a_form_it_does_not_know(form):
 def test_the_live_tolerance_has_the_reference_tests_numbers():
     """The live comparison's numbers are the reference test's, each read from its own file (and from this table: a change of
     both files alike still fails here)."""
-    want = {"GOURAUD_PERMILLE": "15u", "SLACK": "8u", "STEP": "1u", "STEEP": "64", "STEEP_MAX": "64", "TEXTURED_PERMILLE": "30u"}
+    want = {"GOURAUD_PERMILLE": "15u", "SLACK": "8u", "STEP": "1u", "STEEP": "64", "STEEP_MAX": "64", "TEXTURED_PERMILLE": "30u", "PAIR_STEP": "2"}
     live = dict(re.findall(r"^#define TOL_([A-Z_]+?)(?:_PIXELS)? +(\w+)", text("src/pc/gpu/gpu_select.c"), re.M))
     ref = dict(re.findall(r"^#define TOL_([A-Z_]+) +(\w+)", text("src/pc/gpuvk/vkcmp.c"), re.M))
     assert live == want
-    assert {k: ref[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX")} == {k: want[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX")}
+    assert {k: ref[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX", "PAIR_STEP")} == {k: want[k] for k in ("GOURAUD_PERMILLE", "STEP", "STEEP", "STEEP_MAX", "PAIR_STEP")}
     assert ref["TEX_PERMILLE"] == ref["TEX_GOURAUD_PERMILLE"] == want["TEXTURED_PERMILLE"] and ref["SMALL"] == want["SLACK"]
 
 

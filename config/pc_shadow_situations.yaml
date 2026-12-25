@@ -1,0 +1,24 @@
+# Situations of the real game for the side-by-side check of the 2.0 renderer that config/pc_shadow_scenes.yaml and the moments
+# of config/pc_frame_moments.yaml do not hold (m7-shadowscope20afix1; docs/design-2.0/renderer-plan.md, "Scenes for the
+# side-by-side check"). The same form, read by tools/pc/vk_shadow.py; no `shadow_kinds:` (a situation is a part of the game,
+# not a kind of drawing). Run with every frame compared, in both states of Fix flicker:
+#     make pc-vk-shadow VK_SWDRIVER=1 VK_SHADOW_ARGS="--moments config/pc_shadow_situations.yaml --every 1 --only title-options-pause --only shop-start-menu"
+#   title-options-pause  from power-on, the long stage-music route (config/pc_r5_bgm.press): the title menu's Options screen
+#                        (the release entry menu-options-cancel: passes 4000 to 4100), New Game, SELECT+START in the first
+#                        ruin (the pause screen, then the soft reset to the title), New Game again, and the pause screen and
+#                        the return from it (the release entry pause-return: pause at pass 10500, play again at 10800)
+#   shop-start-menu      the earned City Hall save with the route of the release entry card-road-stage10 cut at pass 11000:
+#                        the Junk Shop's talk, its buy list and two purchases (presses up to pass 8302), then the START screen
+#                        and the two parts equipped there (passes 8400 to 10736)
+# The lock-on fight has a file of its own (config/pc_shadow_situations_fight.yaml): a file has one press script from power-on.
+moments:
+  - {name: title-options-pause, spec: "pass:10800", what: "the title's Options screen, New Game, the soft reset, the pause screen and the return from it"}
+  - {name: shop-start-menu,     spec: "pass:11000", card: cityhall-heal, what: "the Junk Shop's buy list and the START screen with two parts equipped"}
+press: []
+run_press_file: config/pc_r5_bgm.press
+cards:
+  cityhall-heal:
+    what: "the earned City Hall save, with the committed route to the Junk Shop and the START screen (the release entry card-road-stage10)"
+    release_card: card-cityhall-unforged-heal
+    press: []
+    run_press_file: config/pc_play_road_stage10_shop.press
