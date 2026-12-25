@@ -108,7 +108,7 @@ def passes(run):
     """(pass, checksum of the game's memory, of its picture, of the button pictures in it, of the memory without the pad's record) of every pass."""
     got = [tuple(line.split()[1:]) for line in ok(run).text.splitlines() if line.startswith("twin ")]
     assert got, "no pass was printed"
-    assert [int(g[0]) for g in got] == list(range(int(got[0][0]), int(run.marks["end"]["pass"]) + 1)) and int(got[0][0]) <= 2, (got[0], run.marks["end"]["pass"])
+    assert [int(g[0]) for g in got] == list(range(1, int(run.marks["end"]["pass"]) + 1)), (got[0], len(got), run.marks["end"]["pass"])
     return got
 
 
@@ -242,7 +242,7 @@ def test_a_twin_trace_with_passes_missing_is_refused(base, cut):
     def without(run):
         lines = run.text.splitlines(True)
         twins = [n for n, line in enumerate(lines) if line.startswith("twin ")]
-        gone = {"first": twins[:5], "middle": twins[len(twins) // 2:][:1], "last": twins[-1:], "all": twins}[cut]
+        gone = {"first": twins[:1], "middle": twins[len(twins) // 2:][:1], "last": twins[-1:], "all": twins}[cut]
         assert gone and len(twins) > 100
         return type(run)("".join(line for n, line in enumerate(lines) if n not in gone), run.errors, run.code)
 
