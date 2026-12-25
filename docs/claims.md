@@ -1213,6 +1213,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | quick-turn | m7-quickturn20a r1: docs/claims.md (own row), docs/commands/pc.md (own row), docs/pc-port.md ("2.0 aim"), tools/pc/lock_aim.py, tools/pc/turn_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py, tests/test_turn_aim.py, src/pc/features/aim/aim.c | released |
 | first-fix | m7-firstfix20afix1 r1: `tests/test_menu_keys_live.py`, `tests/test_options_live.py`, `docs/claims.md` (own row): the live tests refuse a run that stops early, a trace with passes missing and a game that fails | released |
 | test4-live | m7-test4live20a r1: m7-test4live20a r1: tests/test_menu_keys_live.py tests/pc_options_live.c tests/test_bindings_page.py src/pc/features/ src/pc/runtime/ src/pc/sdl/ docs/ (two red spots of the joined version; docs/claims.md own row); tests/test_options_live.py | live |
+| dist-cap | m7-distcap20a r1: m7-distcap20a r1: (BASE `904a8f4488`; worktree `~/.cache/mml-tmp/distcap/wt`): `docs/claims.md` (own row), `tools/pc/dist.py`, `tests/test_pc_dist.py`, `docs/commands/release.md` | released |
 
 ## Coordination point: `game_80037534.c`
 

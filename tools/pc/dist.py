@@ -24,7 +24,9 @@ one must hold no PE link time (`check_link_time`);
 (2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
-regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; the archive is
+regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the member caps (64 MiB; 128 MiB for the
+Windows program, whose file stores its zero-filled arrays; at most 16 MiB of either program in blocks that are not all zero,
+`filled_bytes`: 14.6 MiB in the Windows program of 2.0-test4); the archive is
 read to its last byte (`read_archive`) and the program is whole (`cut_short`); LICENSE is the project's, and the readme is
 ours for that version, line by line; the notices file has a section with the whole licence text, by its hash in `NOTICE_TEXTS`, for every component linked
 into that program and nothing else (`notice_problems`: FSR 1 and the Vulkan headers when it holds them); no member
@@ -137,7 +139,12 @@ NOTICES_BY_MARK = {
     "miniz 3.0.2 (FidelityFX backend)": b"mml_ffx_mz_uncompress",
 }
 EXECUTABLE = set(RELEASE_EXE.values())
+# What keeps game data and stray files out of a member we do ship (m7-distcap20a). Our PE file stores the program's zero-filled arrays,
+# which the ELF file only names, so the Windows program has a size cap of its own; what a program holds besides empty blocks has a limit.
 MAX_MEMBER = 64 << 20
+MAX_WINDOWS_PROGRAM = 128 << 20
+FILLED_BLOCK = 4096
+MAX_FILLED = 16 << 20
 # the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
 # package SDL's configure step needs to find each (it drops a missing one silently) and what the player loses without it
 REQUIRED_DLOPEN = {
@@ -360,6 +367,20 @@ def cut_short(data, kind):
     except struct.error:
         return "its tables lie outside the file"
     return f"it is {len(data)} bytes long and needs {max(ends)}" if max(ends) > len(data) else None
+
+
+def filled_bytes(data):
+    """The bytes of `data` in blocks of FILLED_BLOCK that are not all zero. Whole blocks, not single bytes: data with many zeros in it
+    (a 4-bit picture) counts in full, only empty memory does not."""
+    blocks = (data[i:i + FILLED_BLOCK] for i in range(0, len(data), FILLED_BLOCK))
+    return sum(len(block) for block in blocks if block.count(0) != len(block))
+
+
+def check_size(member, size, windows):
+    """Refuse an archive member of `size` bytes over its cap; the Windows program is the one with a cap of its own."""
+    cap = MAX_WINDOWS_PROGRAM if windows and member.partition("/")[2] == RELEASE_EXE["windows"] else MAX_MEMBER
+    if size > cap:
+        raise Refusal(f"{member}: over the {cap >> 20} MiB member cap")
 
 
 def check_exe(path, forbidden=None):
@@ -601,8 +622,7 @@ def read_zip(raw):
         for info in sorted(z.infolist(), key=lambda info: info.header_offset):
             mode = info.external_attr >> 16
             regular = not info.is_dir() and stat.S_IFMT(mode) in (0, stat.S_IFREG)
-            if info.file_size > MAX_MEMBER:
-                raise Refusal(f"{info.filename}: over the {MAX_MEMBER >> 20} MiB member cap")
+            check_size(info.filename, info.file_size, windows=True)
             if info.header_offset != end:
                 raise Refusal(f"{info.filename}: bytes of no member before it")
             end += 30 + sum(struct.unpack_from("<HH", raw, end + 26)) + info.compress_size
@@ -622,8 +642,7 @@ def read_tar(raw):
     members, end = [], 0
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
         for ti in tar:
-            if ti.size > MAX_MEMBER:
-                raise Refusal(f"{ti.name}: over the {MAX_MEMBER >> 20} MiB member cap")
+            check_size(ti.name, ti.size, windows=False)
             members.append((ti.name, ti.isdir(), ti.isreg(), ti.mode, tar.extractfile(ti).read() if ti.isreg() else b""))
             end = ti.offset_data + (-(-ti.size // 512) * 512 if ti.isreg() else 0)
     if len(data) < end + 1024 or any(data[end:]):   # tarfile also stops, without a word, at a header it cannot read
@@ -741,6 +760,9 @@ def check_archive(path, forbidden=None):
                 raise Refusal(f"{member}: not an x86-64 ELF executable")
             if cut := cut_short(data, "PE" if windows else "ELF"):
                 raise Refusal(f"{member}: the program is cut short: {cut}")
+            if (filled := filled_bytes(data)) > MAX_FILLED:
+                raise Refusal(f"{member}: {filled} bytes in blocks that are not empty, over the {MAX_FILLED >> 20} MiB for a program: "
+                              "find out what was added before raising MAX_FILLED")
             if not windows and not mode & 0o100:
                 raise Refusal(f"{member}: not executable")
             if not windows:
