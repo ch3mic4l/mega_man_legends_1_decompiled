@@ -225,33 +225,69 @@ def random_words(seed, own, until=None):
     return (TALK + "@8~{C}:800 .60 ").format(**OWN["2.0"]) + " ".join(words + ([] if clicked else ["=click"])) + " .200", held
 
 
-def random_twin(run, seed, spoil=lambda text: text):
-    """(the first difference or None, the press that left the text or None, the judged run): the same random presses at a choice, a click and the arrow keys
-    against the scheme's own keys. One definition: the game's memory, but for the names of keys in it, is the same on every pass, and so is what every mark
-    says; only while the press that leaves the text is held on does the pad's record differ (the click is let go, the key is not), and nothing else.
-    The picture is the same whenever the button pictures are, and were in the two passes before: two pictures are in the video memory, the shown one was
-    drawn with the last names."""
+NAMES_PICTURE = 3       # for how many passes the picture may still show the other device's name, below
+
+
+def random_difference(a, b, judged, own, click, leaving):
+    """The first difference of two runs, or None. One definition: what every mark says is the same, and on every pass so are the game's memory and
+    picture, but for the names of keys: a click shows the mouse's, a key the keyboard's. `leaving`: the passes in which the press that left the text is
+    still held; there the pad's record differs too (the click is let go, the key is not), and nothing else.
+    From the click on the memory is judged on every pass without those names: a message that is over leaves its sprites, names and all, in a buffer
+    nobody reads, for as long as nothing is written over them. The names are judged by what is seen, the picture, which may show the other device's
+    only so long: a pass is printed at the top of the game's loop (src/main/game.c), where the new names are there at once; a message is drawn one
+    pass after it is written, so the two pictures there, drawn in passes n-1 and n-2, are of the messages of n-2 and n-3. With the same names on the
+    button pictures since pass n-3 the picture must be the same."""
+    if judged.keys() != own.keys():
+        return "marks", sorted(judged), sorted(own)
+    for m in own:
+        for k in PLACE:
+            if judged[m][k] != own[m][k]:
+                return m, k, judged[m][k], own[m][k]
+    if len(a) != len(b):
+        return "passes", len(a), len(b)
+    since = 0                   # the first pass from which on the button pictures are the same
+    for n, (x, y) in enumerate(zip(a, b)):
+        if x[3] != y[3]:
+            since = n + 1
+        if int(x[0]) in leaving:
+            if x[4] != y[4]:
+                return "memory", x, y
+        elif x[5] != y[5] or (x[1] != y[1] and int(x[0]) < click):
+            return "memory", x, y
+        if x[2] != y[2] and (int(x[0]) < click or n - since >= NAMES_PICTURE):
+            return "picture", x, y
+    return None
+
+
+def random_runs(run, seed, spoil=lambda text: text):
+    """What random_difference() compares, of the same random presses at a choice, a click and the arrow keys against the scheme's own keys; and the
+    press that left the text, or None."""
     first = run(f"r{seed}-first", random_words(seed, True)[0])
     left = next((n for n in range(16) if ok(first).marks[f"m{n}"]["owner"] == "0"), None)
     (text, held), (own_text, _) = random_words(seed, False, left), random_words(seed, True, left)
     judged, own = run(f"r{seed}", spoil(text)), run(f"r{seed}-own", own_text)
-    a, b, click = passes(judged), passes(own), int(judged.marks["click"]["pass"])
-    before = int(own.marks["k" if not left else f"m{left - 1}"]["pass"]) if left is not None else len(b)
-    if len(a) != len(b):
-        return ("passes", len(a), len(b)), left, judged
-    for n, (x, y) in enumerate(zip(a, b)):
-        leaving = before < int(x[0]) <= before + held + 3
-        column = 4 if leaving else 1 if int(x[0]) < click else 5
-        if x[column] != y[column]:
-            return ("memory", x, y), left, judged
-        if x[2] != y[2] and (int(x[0]) < click or all(a[i][3] == b[i][3] for i in range(max(n - 2, 0), n + 1))):
-            return ("picture", x, y), left, judged
-    return next(((m, k, judged.marks[m][k], own.marks[m][k]) for m in own.marks for k in PLACE if judged.marks[m][k] != own.marks[m][k]), None), left, judged
+    a, b, leaving = passes(judged), passes(own), range(0)
+    if left is not None:
+        before = int(own.marks[f"m{left - 1}" if left else "k"]["pass"])
+        leaving = range(before + 1, before + held + 4)
+    return (a, b, judged.marks, own.marks, int(judged.marks["click"]["pass"]), leaving), left
 
 
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_random_presses_at_a_choice_are_the_scheme_s_own_keys(runs, seed):
-    assert random_twin(lambda name, text: runs(name, text, "2.0"), seed)[0] is None
+    assert random_difference(*random_runs(lambda name, text: runs(name, text, "2.0"), seed)[0]) is None
+
+
+def test_a_name_of_the_other_device_that_stands_too_long_is_refused(runs):
+    """Real runs in which a message with a name is on the screen when a key follows the click. The picture is then made to differ in the last pass it
+    may, and in the next one; and the memory without the names may not differ even in the first."""
+    (a, b, *rest), _ = random_runs(lambda name, text: runs("long-" + name, text, "2.0"), 2)
+    back = next(n for n in range(1, len(a)) if a[n - 1][3] != b[n - 1][3] and a[n][3] == b[n][3] and a[n][2] != b[n][2])
+    assert all(a[n][3] == b[n][3] for n in range(back, back + NAMES_PICTURE + 1)), "another click too soon"
+    for column, n, kind in ((2, back + 2, None), (2, back + 3, "picture"), (5, back, "memory")):
+        wrong = [*a[:n], (*a[n][:column], "wrong", *a[n][column + 1:]), *a[n + 1:]]
+        found = random_difference(wrong, b, *rest)
+        assert (found and (found[0], found[1][0])) == (kind and (kind, a[n][0])), (column, n - back, found)
 
 
 def test_a_random_click_too_late_is_refused(runs):
@@ -261,7 +297,7 @@ def test_a_random_click_too_late_is_refused(runs):
         return head + "=click .0 " + re.sub(r" \.(\d+)", lambda m: f" .{int(m[1]) - 1}", tail, count=1)
 
     assert not re.match(r"\S+ \.0 ", random_words(1, False)[0].split("=click ")[1])
-    assert random_twin(lambda name, text: runs("late-" + name, text, "2.0"), 1, late)[0] is not None
+    assert random_difference(*random_runs(lambda name, text: runs("late-" + name, text, "2.0"), 1, late)[0]) is not None
 
 
 # What the comparison above must refuse. The base is one real judgement of PRESS START; then one of its runs is played again and goes wrong.
