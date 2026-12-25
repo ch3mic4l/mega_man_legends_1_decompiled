@@ -102,7 +102,24 @@ static void test_mouse_look(SDL_Window *window) {
     CHECK(!pc_input_mouse_captured() && look_is(0, 0));
     focus(1);
     pass();
-    CHECK(pc_input_mouse_captured() && look_is(0, 0));
+    /* wanted and focused, but the look steers nothing yet (the title, the scene before the player has him): the mouse stays the player's own, its
+     * motion nobody's */
+    CHECK(!pc_input_mouse_captured() && !SDL_GetWindowRelativeMouseMode(window) && look_is(0, 0));
+    motion(70, 30);
+    pass();
+    CHECK(!pc_input_mouse_captured() && look_is(0, 0));
+    pc_input_steer(1);
+    CHECK(pc_input_mouse_captured() && SDL_GetWindowRelativeMouseMode(window));
+    pass();
+    CHECK(look_is(0, 0));
+    /* back on the title, and into play again: taken at once, and what was moved meanwhile turns nothing */
+    pc_input_steer(0);
+    CHECK(!pc_input_mouse_captured() && !SDL_GetWindowRelativeMouseMode(window));
+    motion(-90, 15);
+    pc_input_steer(1);
+    CHECK(pc_input_mouse_captured() && SDL_GetWindowRelativeMouseMode(window));
+    pass();
+    CHECK(look_is(0, 0));
 
     /* motion is summed over the vblanks of a pass and used once; SDL's y grows downwards, look's upwards */
     motion(10, -4);

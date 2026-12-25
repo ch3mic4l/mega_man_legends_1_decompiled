@@ -14,6 +14,9 @@
 /* The option: 1 turns the scheme on. Each change sets the 2.0 pitch to 0 and starts with no look pending. */
 void pc_aim_set(int on);
 int pc_aim_on(void);
+/* 1 when the game read the pad for the player in the pass that just ended (asked before pc_aim_pass): the look reached him, he was steered.
+ * 0 in a scene, a text box, a menu, a demo, and with the scheme off. */
+int pc_aim_steered(void);
 
 /* Once at the top of each pass of the game loop, BEFORE pc_input_pass: it closes the last pass. That pass's look reached Mega Man only if
  * the game read the pad for him (PC_HOOK(player_input)); a scene, a menu or a text box that did not read it lost it, and the fraction of a

@@ -34,6 +34,7 @@ static u32 wants[PC_INPUT_USERS];
 static PcInputScreen screen;
 static SDL_Window *window;
 static bool focused, captured;
+static bool steers;                            /* the look reaches Mega Man: pc_input_steer */
 
 static float motion_x, motion_y;               /* counts since the last pass */
 static float carry_x, carry_y;                 /* fractions of a unit */
@@ -76,11 +77,12 @@ static bool ok_is_cross(void) {
 
 static void update_capture(void) {
     static bool warned;
-    bool capture = window != NULL && focused && screen != PC_INPUT_MENU && (wanted() & PC_INPUT_LOOK);
+    bool capture = window != NULL && focused && steers && screen != PC_INPUT_MENU && (wanted() & PC_INPUT_LOOK);
 
     if (capture == captured) return;
     captured = capture;
     motion_x = motion_y = 0.0f;
+    if (capture) SDL_FlushEvent(SDL_EVENT_MOUSE_MOTION);    /* what was moved while it was free and still waits to be read turns nothing either */
     if (!SDL_SetWindowRelativeMouseMode(window, capture) && !warned) {
         /* Motion still arrives until the pointer reaches the edge of the screen. */
         fprintf(stderr, "pc_game: cannot capture the mouse: %s\n", SDL_GetError());
@@ -95,6 +97,11 @@ void pc_input_want(PcInputUser user, u32 actions) {
     started = wanted() & ~before;
     if (started & PC_INPUT_LOOK) forget_look();
     if (started & PC_INPUT_OK) ok_event = ok_held = ok_pressed = false;
+    update_capture();
+}
+
+void pc_input_steer(int on) {
+    steers = on != 0;
     update_capture();
 }
 
