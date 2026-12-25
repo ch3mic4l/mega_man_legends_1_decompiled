@@ -47,13 +47,14 @@ def game(work, name, rate, presses, plan, end, options=(), more=None):
     """One run: (rows and passes of its pace log, output, RAM hash file, sound, trace lines, faults)."""
     import frame_rate_play as frp
     import game_run
+    from vk_shadow import MAX_CHECKPOINTS     # fewer would end the run at the last one
     home = work / name
     home.mkdir()
     (home / "run.press").write_text("\n".join(presses) + "\n")
     (home / "plan.json").write_text(json.dumps(plan))
     files = {k: home / k for k in ("pace.log", "ramhash.json", "sound.wav")}
     command = ["build/pc/pc_game", "--frames", str(end), "--window", "--dump-shown", "--unpaced", "--trace-passes", "--ramhash", str(files["ramhash.json"]),
-               "--checkpoints", "64", "--audio-wav", str(files["sound.wav"]), "--pace-log", str(files["pace.log"]), *game_run.disc_args(None, []),
+               "--checkpoints", str(MAX_CHECKPOINTS), "--audio-wav", str(files["sound.wav"]), "--pace-log", str(files["pace.log"]), *game_run.disc_args(None, []),
                *game_run.card_args([], "pc_framerate"), *OPTIONS, "--option", f"graphics.frame_rate={rate}", *options, "--press-file", str(home / "run.press")]
     env = {**os.environ, "SDL_VIDEO_DRIVER": "offscreen", "SDL_AUDIO_DRIVER": "dummy", "MML_PC_MISSING": "abort", "FRAME_RATE_PLAN": str(home / "plan.json"), **(more or {})}
     for gone in ("DISPLAY", "WAYLAND_DISPLAY", "SDL_VIDEODRIVER"):

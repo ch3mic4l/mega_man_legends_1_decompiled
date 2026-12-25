@@ -36,27 +36,24 @@ class Game:
         self.display, self.number, self.draw = 0, 0, 256
 
     def add(self, op, *args, **truth):
-        self.events.append(" ".join(map(str, [op, *args, *[0] * (5 - len(args))])))
+        self.events.append(" ".join(map(str, [op, *args, *[0] * (4 - len(args))])))
         self.truth.append((op, truth))
 
-    def present(self, turns, plain=True, missing=0):
-        self.add("P", self.display, int(plain), missing, turns or 0, int(turns is not None), plain=plain, display=self.display, vram=dict(self.vram),
-                 missing=missing, turns=turns)
+    def present(self, plain=True, missing=0):
+        self.add("P", self.display, int(plain), missing, plain=plain, display=self.display, vram=dict(self.vram), missing=missing)
 
-    def step(self, waits, *, verdict=OK, on=True, plain=True, flip=True, walk=True, fails=0, late=0, missed=0, unready=(), away=False):
+    def step(self, waits, *, verdict=OK, on=True, plain=True, flip=True, walk=True, fails=0, late=0, missed=0, unready=()):
         self.number += 1
         self.add("T", self.number, self.draw, verdict, int(plain) | 2 * on, on=on)
-        # what the frame loop will turn to at the end of this wait; a loading screen (`away`) has changed it already
-        turns = (self.display if away else 256 - self.draw) if flip else None
         for k in range(waits):
-            self.present(turns, plain, unready[k] if k < len(unready) else 0)
+            self.present(plain, unready[k] if k < len(unready) else 0)
         for _ in range(missed):
             self.add("M")
         if flip:
-            self.display = turns
+            self.display = 256 - self.draw
             self.add("F", self.display)
         for _ in range(late):               # a vblank between the flip and the walk
-            self.present(self.display, plain)
+            self.present(plain)
         self.vram[self.draw] = self.number if walk and plain else None
         self.add("W", int(walk), fails, walk=walk, fails=fails, number=self.number)
         self.draw = 256 - self.draw
@@ -95,9 +92,7 @@ def judge(game, out):
                 assert (a, b) == (walk - 1, walk) and t["vram"][y] == walk, ("wrong pair", where)
                 at = a + Fraction(step, good + 1)
                 assert position is None or at > position, ("repeated or back", where)
-            if kind in (BLEND, FULL):
-                assert t["vram"][t["display"]] == walk or (t["turns"] is not None and t["vram"][t["turns"]] == walk), ("the game turns elsewhere", where)
-            if kind != BLEND:
+            else:
                 assert not step and (kind != DISPLAY or y == t["display"]), where
                 assert (known, a, b) == ((1, truth, truth) if truth is not None and t["plain"] else (0, 0, 0)), ("wrong pass", where)
                 assert kind == DISPLAY or t["plain"], where
@@ -123,7 +118,6 @@ def test_even_play_shows_every_step_once(driver, p):
     (1, {}, {DISPLAY}), (5, {}, {DISPLAY}), (2, {"on": False}, {DISPLAY}), (2, {"verdict": MENU}, {DISPLAY}), (2, {"plain": False}, {DISPLAY}),
     (2, {"flip": False}, {DISPLAY}), (2, {"missed": 1}, {DISPLAY}), (2, {"fails": 1}, {DISPLAY}), (3, {"fails": 2}, {DISPLAY}),
     (2, {"walk": False}, {DISPLAY}), (1, {"late": 1}, {DISPLAY}), (2, {"unready": (1,)}, {FULL}),
-    (2, {"away": True}, {DISPLAY}),
 ])
 def test_what_is_not_even_play_shows_the_games_own_display(driver, waits, kwargs, kinds):
     g = Game()
@@ -152,7 +146,7 @@ def test_the_reason_the_log_gives(driver, fault, waits, reason):
 def test_one_fault_costs_no_step_back(driver, p, at):
     """One uneven pass of each kind in even play: judge() looks for the step back, and the play is even again three passes later."""
     for fault in ({"on": False}, {"verdict": MENU}, {"flip": False}, {"walk": False}, {"fails": 1}, {"late": 1}, {"missed": 1}, {"plain": False},
-                  {"unready": (1,)}, {"away": True}):
+                  {"unready": (1,)}):
         for waits in range(0, 7):
             g = Game()
             for n in range(20):
@@ -169,7 +163,7 @@ def test_random_orders(driver, seed):
         on = on != (rng.random() < .03)
         odd = rng.random() < .3
         g.step(rng.choice([2, 2, 2, 3, 4]) if not odd else rng.randrange(8), on=on, verdict=rng.choice([OK, OK, OK, MENU, FIRST]) if odd else OK,
-               flip=not odd or rng.random() > .2, away=odd and rng.random() < .2, walk=not odd or rng.random() > .2, plain=not odd or rng.random() > .1,
+               flip=not odd or rng.random() > .2, walk=not odd or rng.random() > .2, plain=not odd or rng.random() > .1,
                fails=rng.choice([0, 0, 1, 2]) if odd else 0, late=rng.choice([0, 0, 1]) if odd else 0, missed=rng.choice([0, 0, 1]) if odd else 0,
                unready=[rng.randrange(4) for _ in range(4)] if odd and rng.random() < .3 else ())
     shown = g.run(driver)
@@ -184,8 +178,6 @@ def test_random_orders(driver, seed):
     ("if (s->gap) return PC_INTERP_RESET;", "", ""),
     ("draw->ready(draw->user, out->frame.step)", "draw->ready != NULL", "no such picture"),
     ("s->whole != s->pace.pass && ", "", "repeated or back"),
-    ("!(next.plain && next.x == walked->x && next.y == walked->y)", "!next.plain", "the game turns elsewhere"),
-    ("!(next.plain && next.x == walked->x && next.y == walked->y)", "!(next.x == walked->x && next.y == walked->y)", "the game turns elsewhere"),
     ("walked && s->plain);", "true);", "wrong pass"),
     ("if (!s->on || !s->pace.anchored)", "if (!s->pace.anchored)", ""),
     ("if (step < interval) reason = PC_INTERP_RESET;", "", "FULL"),

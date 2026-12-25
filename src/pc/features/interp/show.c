@@ -61,7 +61,7 @@ PcInterpReason pc_show_walk(PcShow *s, bool walked, const PcShowDraw *draw) {
     s->waiting = false;
     keep(s, s->x, s->y, s->pass, walked && s->plain);
     if (!walked) {
-        /* the buffer is cleared and stays empty: what the game shows is right */
+        /* nothing was drawn (a loading screen may keep the last pass in this very buffer): what the game shows is right */
         pc_pace_reset(&s->pace, true);
         s->gap = false;
         return PC_INTERP_SKIP_OTAG;
@@ -99,7 +99,7 @@ static void finished(PcShowPicture *out, const PcShowBuffer *b) {
     out->from = out->to = b->pass;
 }
 
-void pc_show_present(PcShow *s, PcShowArea display, PcShowArea next, const PcShowDraw *draw, PcShowPicture *out) {
+void pc_show_present(PcShow *s, PcShowArea display, const PcShowDraw *draw, PcShowPicture *out) {
     const PcShowBuffer *shown = display.plain ? buffer_at(s, display.x, display.y) : NULL;
     const PcShowBuffer *walked = NULL;      /* the last pass drawn, in its buffer */
 
@@ -121,12 +121,6 @@ void pc_show_present(PcShow *s, PcShowArea display, PcShowArea next, const PcSho
     }
     for (int i = 0; i < 2; i++) {
         if (s->buffer[i].known && s->buffer[i].pass == s->pace.pass) walked = &s->buffer[i];
-    }
-    if (walked && walked != shown && !(next.plain && next.x == walked->x && next.y == walked->y)) {
-        if (wish == PC_PACE_BLEND || wish == PC_PACE_FULL) out->instead = "turned-away";
-        s->lead = false;
-        s->whole = out->known ? out->to : 0;
-        return;
     }
     /* a pass that was shown finished, for a picture that was not ready, is not taken back for a later step */
     if (wish == PC_PACE_BLEND && walked && s->whole != s->pace.pass && draw->ready(draw->user, out->frame.step)) {

@@ -91,8 +91,7 @@ def test_each_fault_is_named(change, said):
 
 
 def test_the_way_to_a_pass_the_game_takes_back_is_refused():
-    """A loading screen turns the display elsewhere: the 30 run stays at pass 3 where pass 4 was due (m7-pace60x20a, the shop's and the
-    fight's loads). Only the way to 4 is shown here, not 4 itself."""
+    """The 30 run stays at pass 3 where pass 4 was due. Only the way to 4 is shown here, not 4 itself."""
     low, high = pair()
     stay = lambda v: clock(v, "display", 3, 3, 0, 1, 3)     # noqa: E731
     low = [stay(int(line.split()[0][6:])) if " to=4 " in line else line for line in low]
@@ -104,6 +103,26 @@ def test_the_way_to_a_pass_the_game_takes_back_is_refused():
     rows = {name: frp.read("\n".join(log))[0] for name, log in (("30", low), ("60", taken))}
     near = frp.around(found, rows)
     assert any(line.startswith("near    9 60: vblank 9 blend 3..4 t=1/2") for line in near) and any(" 30: vblank 9 display 3..3" in line for line in near), near
+
+
+def test_a_pass_a_loading_screen_keeps_has_no_number_and_is_judged_by_its_picture():
+    """The shop's and the fight's loads: 30 shows pass 4 after pass 3, and its log says from=- to=-, as nothing was drawn after it."""
+    bare = lambda line: line.replace("from=4 to=4", "from=- to=-")      # noqa: E731
+    low, high = pair()
+    low, high = [bare(line) if "display" in line else line for line in low], high
+    a, run = (frp.read("\n".join(log))[0] for log in (low, high))
+    assert frp.unnumbered(a) == {4: window(4)} and frp.never_shown(a, run) == [] and problems(low, high) == []
+    # the game shows something else there: pass 3 again, or the loading screen's own picture
+    for pixels in (3, 99):
+        other = [line[:-40] + window(pixels) if "from=- to=-" in line else line for line in low]
+        found = problems(other, high)
+        assert any("the finished pass 4 is not what the 30 run shows" in p for p in found), found
+    # only the way to 4 is shown, never 4: nothing says what the game's picture is
+    way = [bare(line).replace("shown=full t=2/2", "shown=display t=0/1") if " to=4 " in line and "full" in line else line for line in high]
+    assert any("on the way to pass 4, which was never shown" in p for p in problems(low, way))
+    # a vblank is missing between the two: no neighbour, no name
+    gone = [f"{line.split()[0]} nothing" if line.startswith("clock=11 ") else line for line in low]
+    assert 4 in frp.never_shown(frp.read("\n".join(gone))[0], run)
 
 
 @pytest.mark.parametrize("jobs", [1, 3])

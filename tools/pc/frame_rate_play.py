@@ -21,6 +21,9 @@ THE PICTURES, judged against the 30 run's window and not against what the progra
     only about passes the 30 run never showed;
   - `blend`: the window took the step that was chosen; it lies between the passes N-1 and N, at growing times, each once, and the 30 run
     comes to show N too (the same exception at the end, and the same fourth run): else it would be a way to a picture the game takes back;
+  - a loading screen keeps the last pass N on the display and draws nothing into its buffer, so the log has no number for it. The first
+    picture without a number, one vblank after N-1, is then what 30 shows for N: `full` N must equal it, and the way to N counts only
+    in a run that shows N finished too;
   - no picture is older than the one before it, but where the game itself shows an older one (the 30 run's display at that vblank);
   - in the 30 run every picture is `display`.
 Anything the log lacks (a vblank, a hash, a pass the 30 run never showed, the last line) is a failure, not a skip.
@@ -105,9 +108,14 @@ def past_the_end(ref, r):
     return r.kind in ("full", "blend") and r.known and (left == 0 or r.kind == "blend" and 0 < left < 4) and ref[-1].known and r.b == ref[-1].b + 1
 
 
+def unnumbered(rows):
+    """{pass N: window} of the pictures right after N-1's that have no number (a loading screen begins): what the game shows for N."""
+    return {p.b + 1: r.window for p, r in zip(rows, rows[1:]) if p.kind == r.kind == "display" and p.known and not r.known and r.clock == p.clock + 1}
+
+
 def never_shown(ref, run):
     """The passes `run` showed finished, or the way to, and the 30 run `ref` never came to show."""
-    seen = {r.b for r in ref if r.known}
+    seen = {r.b for r in ref if r.known} | set(unnumbered(ref))
     return sorted({r.b for r in run if r.kind in ("full", "blend") and r.known and r.b not in seen and not past_the_end(ref, r)})
 
 
@@ -123,7 +131,11 @@ def judge(ref, run, name="60", others=(), loading=None):
         if r.known:
             of_pass.setdefault(r.b, set()).add(r.window)
         own_windows.setdefault(r.clock, set()).add(r.window)
-    left_out = {}
+    left_out, no_number = {}, {}
+    for one in (ref, *others, loading or ()):
+        for n, window in unnumbered(one).items():
+            if n not in of_pass:
+                no_number.setdefault(n, set()).add(window)
     for r in loading or ():
         if r.kind != "display" or r.step or r.took or (r.clock in at and at[r.clock].window != r.window):
             problems.append(f"30 with its loading shown: vblank {r.clock} is not the 30 run's")
@@ -133,6 +145,8 @@ def judge(ref, run, name="60", others=(), loading=None):
         problems.append("30 with its loading shown: vblanks of the 30 run are missing")
     if [r.clock for r in ref] != [r.clock for r in run]:
         problems.append(f"{name}: other vblanks than the 30 run's have a picture ({len(run)} against {len(ref)})")
+    shows = {**no_number, **left_out, **of_pass}
+    whole = {r.b for r in run if r.kind == "full"}
     before = None
     for r in run:
         own = at.get(r.clock)
@@ -146,13 +160,13 @@ def judge(ref, run, name="60", others=(), loading=None):
         elif r.kind == "full":
             if past_the_end(ref, r):
                 pass
-            elif not r.known or (r.b not in of_pass and r.b not in left_out):
+            elif not r.known or r.b not in shows:
                 problems.append(f"{name}: vblank {r.clock}: the finished pass {r.b} was never shown by the 30 run")
-            elif r.window not in (of_pass.get(r.b) or left_out[r.b]):
+            elif r.window not in shows[r.b]:
                 problems.append(f"{name}: vblank {r.clock}: the finished pass {r.b} is not what the 30 run shows of it")
         elif not (r.kind == "blend" and r.known and r.b == r.a + 1 and r.step and 0 < r.t < 1):
             problems.append(f"{name}: vblank {r.clock}: no picture in between: {r.kind} {r.a} {r.b} {r.t}")
-        elif r.b not in of_pass and r.b not in left_out and not past_the_end(ref, r):
+        elif (r.b not in shows or (shows[r.b] is no_number.get(r.b) and r.b not in whole)) and not past_the_end(ref, r):
             problems.append(f"{name}: vblank {r.clock}: on the way to pass {r.b}, which was never shown by the 30 run")
         place = r.place
         if before is not None and place is not None and before.place is not None:

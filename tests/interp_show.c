@@ -23,9 +23,9 @@ int main(void) {
     static PcShow s;
     const PcShowDraw draw = {replay, ready, NULL};
     char op;
-    unsigned a, b, c, d, e;
+    unsigned a, b, c, d;
 
-    while (scanf(" %c %u %u %u %u %u", &op, &a, &b, &c, &d, &e) == 6) {
+    while (scanf(" %c %u %u %u %u", &op, &a, &b, &c, &d) == 5) {
         PcShowPicture p;
 
         if (op == 'T') {
@@ -42,7 +42,7 @@ int main(void) {
             puts("-");
         } else {
             missing = c;
-            pc_show_present(&s, (PcShowArea){0, a, b}, (PcShowArea){0, d, e}, &draw, &p);
+            pc_show_present(&s, (PcShowArea){0, a, b}, &draw, &p);
             printf("%d %u %u %d %u %u %u\n", p.frame.picture, p.step, p.y, p.known, p.from, p.to, s.refused);
         }
     }

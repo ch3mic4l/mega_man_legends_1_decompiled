@@ -873,6 +873,10 @@ play would meet records nobody knows. That writes nothing the game reads.
 `tools/pc/frame_rate_play.py` plays the game's replays at 30, at 60 and switched
 at random and judges RAM, sound and every picture of the window.
 
+A loading screen keeps the last pass N on the display: `Load_screen_begin_step` points both display records at the
+buffer N was drawn in, and nothing is drawn or cleared after that. The log has no number for that picture, so the tool
+takes the first picture after N-1 for it and compares the pixels.
+
 ### N8 consumer contract
 
 Twin criterion: with identical presses, every Jev pass must have the same raw
