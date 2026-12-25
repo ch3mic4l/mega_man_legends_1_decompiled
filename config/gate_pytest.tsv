@@ -93,6 +93,7 @@ tests/test_orch_automerge.py	farm	passes in a game-free git-archive copy, no ski
 tests/test_orch_wake.py	farm	passes in a game-free git-archive copy, no skips	-
 tests/test_ovl_link.py	farm	passes in a game-free git-archive copy, no skips	0.4
 tests/test_ovl_symbols.py	farm	passes in a game-free git-archive copy, no skips	0.3
+tests/test_parkwait.py	farm	passes in a game-free git-archive copy, no skips	0.5
 tests/test_pc_bindings.py	local	skips all of its tests without build/: build SDL3 first	-
 tests/test_pc_card_host.py	local	skips 44 of 64 tests without game data or build/ (here 0): run `make pc-game` first	19.1
 tests/test_pc_check.py	farm	passes in a game-free git-archive copy, no skips	5.2
