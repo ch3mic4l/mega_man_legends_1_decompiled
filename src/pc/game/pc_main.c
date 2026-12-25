@@ -1872,7 +1872,7 @@ int main(int argc, char **argv) {
             const char *leg = fbcensus_leg != NULL ? fbcensus_leg : "run";
 
             if (strrchr(leg, '/') != NULL) leg = strrchr(leg, '/') + 1;
-            if (snprintf(path, sizeof(path), "%s/%s.%ld.droptrace", dir, leg, (long)getpid()) >= (int)sizeof(path)) {
+            if (snprintf(path, sizeof(path), "%s/%s.%d.droptrace", dir, leg, (int)getpid()) >= (int)sizeof(path)) {
                 return setup_error("PC_DROP_TRACE_DIR", "the path is too long");
             }
             drop_trace = path;
