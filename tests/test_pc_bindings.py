@@ -36,6 +36,16 @@ def gcc(*args):
     assert p.returncode == 0, p.stderr
 
 
+def objects_key(later, more):
+    """All that the unchanged sources' objects depend on and that is not the same for the whole run."""
+    return f"bindings-objects{later}{''.join(more)}"
+
+
+@pytest.mark.parametrize("one, other", [((0, []), (1, [])), ((0, []), (0, [CHANGED]))], ids=["later", "flags"])
+def test_objects_built_another_way_are_kept_apart(one, other):
+    assert objects_key(*one) != objects_key(*other)
+
+
 @pytest.fixture(scope="module")
 def build(tmp_path_factory):
     """build(work, later, change): the program; `change` = (source, old, new) builds it with that text changed, (source, None, text) with another text
@@ -51,7 +61,7 @@ def build(tmp_path_factory):
 
     def one(work, later, change=None):
         more = [CHANGED] if change else []
-        folder = once(tmp_path_factory, f"bindings-objects{later}{''.join(more)}", lambda folder: compile_all(folder, later, more))
+        folder = once(tmp_path_factory, objects_key(later, more), lambda folder: compile_all(folder, later, more))
         objects = [folder / f"{i}.o" for i in range(len(sources))]
         if change:
             source, old, new = change
