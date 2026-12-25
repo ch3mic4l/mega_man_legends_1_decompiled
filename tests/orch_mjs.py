@@ -12,10 +12,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def install(repo):
-    for name in ("mjs_job.py", "mjs_checks.sh", "merge_candidate.sh"):
+    for name in ("mjs_job.py", "mjs_checks.sh", "merge_build.sh", "merge_candidate.sh", "merge_parts.py", "merge_dispatch.py"):
         shutil.copyfile(ROOT / "tools/orch" / name, repo / "tools/orch" / name)
     (repo / "tools/mjs").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / "tools/mjs/submit.py", repo / "tools/mjs/submit.py")
+
+
+def install_value_build_tools(fake):
+    """The candidate has build/us, so a failing value test needs a private BASE make all."""
+    fake.mkdir()
+    (fake / "ninja").write_text("#!/bin/sh\nexit 0\n")
+    (fake / "make").write_text(
+        '#!/bin/sh -e\nif [ "$1" = all ]; then\n    mkdir -p build/us\n    touch build/us/MML.cue\nfi\n')
+    for tool in ("ninja", "make"):
+        (fake / tool).chmod(0o755)
 
 
 def conflict(repo):
@@ -46,7 +56,7 @@ def worker(job, directory):
     repo = Path(job["repo"])
     dest = directory / job["id"]
     dest.mkdir()
-    env = {**os.environ, "MJS_JOB_ID": job["id"], "MJS_CPUS": job["cpus"], "FAKE_LIVE_REPO": str(repo), **job["env"]}
+    env = {**os.environ, "GAME_WORK": str(dest), "MJS_JOB_ID": job["id"], "MJS_CPUS": job["cpus"], "FAKE_LIVE_REPO": str(repo), **job["env"]}
     with (dest / "log").open("w") as log:
         def run(args, cwd=dest, **kw):
             return subprocess.run(args, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT, **kw).returncode
@@ -67,6 +77,12 @@ def worker(job, directory):
         for name in ("make", "ninja"):
             tool = Path(shutil.which(name) or "/")
             assert directory.parent in tool.parents, f"{name} is not a fixture stub: {tool}"
+        # Stand in for the outputs of the fixture make and ninja stubs.
+        for root in ("asm", "expected", "build/us"):
+            (dest / root).mkdir(parents=True, exist_ok=True)
+        (dest / "build/us/MML.cue").touch()
+        if "--merge-checkpoint" in job["options"]:
+            shutil.copy(job["options"][job["options"].index("--merge-checkpoint") + 1], dest)
         return run(job["command"])
 
 
@@ -90,10 +106,11 @@ def main(argv):
             else:
                 rc = worker(job, directory)
                 moved = directory / "hand-merge"
-                if os.environ.get("FAKE_MOVE_MASTER_ONCE") and not moved.exists():
+                move_part = os.environ.get("FAKE_MOVE_DURING_PART") and job["key"].startswith("mml-mergetests-")
+                if (os.environ.get("FAKE_MOVE_MASTER_ONCE") or move_part) and not moved.exists():
                     subprocess.run(["git", "commit", "--allow-empty", "-qm", "hand merge"], cwd=job["repo"], check=True)
                     moved.touch()
-                job.update(state="failed" if rc else "done", exit=rc)
+                job.update(state="failed" if rc else "done", exit=rc, active=False)
             path.write_text(json.dumps(job))
         return int(job["state"] != "done")
     if os.environ.get("FAKE_REFUSE"):

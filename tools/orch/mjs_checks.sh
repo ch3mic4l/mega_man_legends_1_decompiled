@@ -6,7 +6,7 @@ shift 3
 fail() { echo "orch-mjs $rev FAILED $*"; exit 1; }
 step() { local label=$1; shift; echo "orch-mjs $rev running $label"; "$@" || fail "$label"; }
 [[ -n ${MJS_JOB_ID:-} && $(git rev-parse HEAD) == "$rev" ]] || fail "MJS: wrong worker checkout"
-cpus=${MJS_CPUS:?}
+: "${MJS_CPUS:?}"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p .team/orch
@@ -84,20 +84,16 @@ if [[ $mode == merge ]]; then
 elif [[ $mode != gate ]]; then
   fail "unknown job $mode"
 fi
-flags=()
-[[ $force != 1 ]] || flags+=(--force-splat)
-step configure .venv/bin/python configure.py --version us "${flags[@]}"
-step ninja ninja "-j$cpus"
-step 'ninja expected' ninja "-j$cpus" expected
-step 'make check' make check
-step 'make pc-check' make pc-check
-step 'make pc' make pc
+source tools/orch/merge_build.sh
 if [[ $mode == merge ]]; then
   # BASE compare (m7-mergebase1): fails only on a failure the merge adds over $base, run in this job on this host; exit 3 = no verdict
   if ! .venv/bin/python tools/orch/mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md \
-       --failed "$tmp/failed"; then
+       --write-plan "$tmp/plan" --failed "$tmp/failed"; then
     ids=$(paste -sd ' ' "$tmp/failed" 2>/dev/null || true)
     fail "pytest: ${ids:-no ids}"
+  fi
+  if [[ -s $tmp/plan ]]; then
+    products=$(.venv/bin/python tools/orch/merge_parts.py --products) || fail "merge build products"
   fi
   if [[ $release == 1 ]]; then
     step 'release pytest' python3 tools/mml_temp.py run --timeout 1500 pytest nice .venv/bin/python -m pytest -q \
@@ -113,4 +109,8 @@ else
   step 'make pc-test' make pc-test
   step 'make pc-san-test' make pc-san-test
 fi
-echo "orch-mjs $rev PASS"
+if [[ -s $tmp/plan ]]; then
+  echo "orch-mjs $rev PARTS $products $(cat "$tmp/plan")"
+else
+  echo "orch-mjs $rev PASS"
+fi

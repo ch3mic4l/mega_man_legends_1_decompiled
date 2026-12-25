@@ -599,7 +599,11 @@ SN_SPELLINGS = {
     "make mergetests-range": ["mergetests", "mergetests-range", "make-mergetests-range", "make mergetests",
                               "make make-mergetests-range", "Make Mergetests-Range", "MERGETESTS", "tools/orch/mergetests.py"],
 }
-SN_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
+SN_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; '
+           "awk '/^mergetests\\| / {print; next} {tail[n++ % 30]=$0} "
+           "END {for(i=(n>30?n-30:0);i<n;i++) print tail[i%30]}' "
+           '"${TMPDIR:-/tmp}/gate-mergetests.log" || exit 2; exit $rc')
+SN_OLD_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
            '| head -n 1200 || true; { grep -v -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" || true; } | tail -n 30; '
            'exit $rc')
 SN_OWN = {"make check": ('f="${TMPDIR:-/tmp}/gate-make-check.log"; make check >"$f" 2>&1; rc=$?; grep -E "^make check: all [0-9]+ '
@@ -654,6 +658,15 @@ def test_sn_the_written_commands_are_gate_pys(monkeypatch):
     monkeypatch.setattr(gate, "has_guard", lambda rev: False)
     got = dict(gate.steps("tip", SN_TASK, SN_BASE, SN_REV, ["tests/test_x.py"], [("mml1-2.0", "c" * 40)], []))
     assert {n: got[n] for n in SN_FOUR} == SN_OWN
+
+
+def test_sn_historical_filter_still_requires_the_make_exit_status():
+    name = "make mergetests-range"
+    old = SN_OWN[name].replace(SN_KEEP, SN_OLD_KEEP)
+    job, log, head = sn_job(sn_renamed(name, name, old))
+    assert cs.gate_red_steps(job, log, SN_REV, head) == (["branchclash"], None)
+    job, log, head = sn_job(sn_renamed(name, name, old.replace("exit $rc", "exit 0")))
+    assert cs.gate_red_steps(job, log, SN_REV, head)[0] is None
 
 
 def test_sn_the_forged_check_true_job_is_refused():
