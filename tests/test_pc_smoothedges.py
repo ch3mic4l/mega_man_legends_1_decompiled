@@ -2,7 +2,8 @@
 the game's window code and the Vulkan presenter on SDL's offscreen video driver.
 
 `make pc-vk-smoothedges-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one);
-it sets MML_VK_TEST=1. Without it everything here is skipped. With MML_VK_VALIDATION=1 (the caller has set the loader's variables
+it sets MML_VK_TEST=1. Without it everything here is skipped. In a card run (`tools/pc/gpu_run.py --window-manager`) the program's
+window is on the hidden screen instead, and every Vulkan run (including planted faults) is judged by `gpu_run.check_program`. With MML_VK_VALIDATION=1 (the caller has set the loader's variables
 for the Khronos layer) the `random` case also needs a clean layer: any message fails it, and a planted missing barrier must give
 one, so a layer that is not there fails too. The game's own pictures: tools/pc/smooth_edges.py."""
 import os
@@ -48,10 +49,12 @@ def run(program, *case, check=True, validation=False):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE", "SDL_VULKAN_LIBRARY")}
     if not validation:
         env.pop("VK_INSTANCE_LAYERS", None)
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0")
+    env.update(**sp.gpu_run.program_screen(), SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0")
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=3000)
     if check:
         assert p.returncode == 0 and "smoothedges: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
+    if case[:1] != ("ties",) or "renderer=" in p.stderr:    # every case but pure-CPU `ties` opens Vulkan; planted faults too
+        sp.gpu_run.check_program(p.stderr, f"smoothedges {' '.join(map(str, case))}")
     return p
 
 
@@ -228,3 +231,36 @@ def test_the_validation_layer_sees_a_missing_barrier(mutant, name, capsys):
     assert said, (p.stdout + p.stderr)[-3000:]
     with capsys.disabled():
         print(f"\nplanted fault {name} (random {orders[0]} {orders[1]}): {said[0][:300]}")
+
+
+def test_a_run_off_the_card_is_refused(tmp_path, monkeypatch):
+    """In a card run, every Vulkan run (including planted faults) must name the card; only pure-CPU `ties` needs no device."""
+    monkeypatch.setenv(sp.gpu_run.CARD, "Some Card")
+    monkeypatch.setenv(sp.gpu_run.SCREEN, ":0")
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(sp.gpu_run.LEDGER, str(ledger))
+    fake = tmp_path / "program"
+
+    def write(stderr, stdout="smoothedges: PASS\n", code=0):
+        fake.write_text(f"#!/bin/sh\nprintf %s {shlex.quote(stderr)} >&2\nprintf %s {shlex.quote(stdout)}\nexit {code}\n")
+        fake.chmod(0o755)
+
+    write("pc_game: video=x11 renderer=vulkan (Some Card)\n")
+    assert run(fake, "flat", 1).returncode == 0
+    write("pc_game: video=x11 renderer=vulkan (Some Card)\n", "FAIL planted\n", 1)
+    assert run(fake, "flat", 1, check=False).returncode == 1
+    write("", "ties: 8 quads as worked out\nsmoothedges: PASS\n", 0)
+    assert run(fake, "ties").returncode == 0
+    assert sp.gpu_run.verdict(ledger, 0)[0] == 0
+
+    for case, check, stderr, stdout, code, match in [
+        (("flat", 1), True, "pc_game: video=x11 renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n", "smoothedges: PASS\n", 0, "draws on llvmpipe"),
+        (("flat", 1), True, "", "smoothedges: PASS\n", 0, "no device that can be read"),
+        (("flat", 1), False, "pc_game: video=x11 renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n", "FAIL planted\n", 1, "draws on llvmpipe"),
+        (("flat", 1), False, "", "FAIL planted\n", 1, "no device that can be read"),
+        (("ties",), True, "pc_game: video=x11 renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n", "smoothedges: PASS\n", 0, "draws on llvmpipe"),
+    ]:
+        write(stderr, stdout, code)
+        with pytest.raises(sp.gpu_run.CardError, match=match):
+            run(fake, *case, check=check)
+    assert "5 not on the card" in sp.gpu_run.verdict(ledger, 0)[1]

@@ -15,6 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
+import gpu_run  # noqa: E402
 import steady_check as sc  # noqa: E402
 
 LIB = ROOT / "build/pc/libpcrt.a"
@@ -128,6 +129,8 @@ def run(program, *case, check=True):
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=1500)
     if check:
         assert p.returncode == 0 and f"steady: PASS {case[0]}" in p.stdout and "FAIL" not in p.stdout, p.stdout + p.stderr
+    if case[:1] == ("draw",) or "renderer=" in p.stderr:
+        gpu_run.check_program(p.stderr, f"steady {' '.join(map(str, case))}")
     return p
 
 
