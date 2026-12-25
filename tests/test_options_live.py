@@ -17,7 +17,7 @@ from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, build_game
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 WRAPS = ["pc_hook_frame", "pc_video_open_player", "pc_video_set_overlay", "pc_input_set_screen", "SDL_RenderPresent",
-         "pc_video_present", "vkback_set_picture", "vkback_start", "pc_options_menu_pass"]
+         "pc_video_present", "vkback_set_picture", "vkback_start", "pc_options_menu_pass", "pc_hook_key_name"]
 WORKERS = min(8, len(os.sched_getaffinity(0)))
 
 
@@ -322,7 +322,7 @@ def test_escape_twins(quit_game, tmp_path, monkeypatch, scheme, seed):
         run = ok(play(quit_game, tmp_path / str(escape), script, "--option", "controls.scheme=" + scheme))
         assert run.marks["scene"]["scene"].split("/")[0] != "0"
         assert int(run.marks["alive"]["pass"]) > int(run.marks["scene"]["pass"]) + 65
-        rows = re.findall(r"^twin (\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) [0-9a-f]{8} [0-9a-f]{16}$", run.text, re.M)   # pass, RAM, VRAM (the line is first-fix's)
+        rows = re.findall(r"^twin (\d+) ([0-9a-f]{16}) ([0-9a-f]{16}) [0-9a-f]{8} [0-9a-f]{16} [0-9a-f]{16}$", run.text, re.M)   # pass, RAM, VRAM (the line is first-fix's)
         assert [int(row[0]) for row in rows] == list(range(1, int(run.marks["end"]["pass"]) + 1))
         return rows
 
