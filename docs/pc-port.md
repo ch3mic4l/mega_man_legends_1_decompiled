@@ -1070,6 +1070,9 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
   stance; the heading stays where the lock turned him. Until m7-lockaim20a the lock wrote into the 2.0 pitch: one lock on something near and low left every later shot, standing or running, going
   into the ground until the mouse was moved up. The steps during the hold are the original's,
   a steep angle at something close included; a pass without a look leaves his heading as the game wrote it, so nothing the game works out from it is a unit off. A target lost with the stance still held takes the camera from the lock's pitch to the player's own in one pass. `tools/pc/lock_aim.py` plays it in the real game against a model of its own (`docs/commands/pc.md`).
+- **The game's own turns** (quick turn, thrown on his back, door, stage change, scene) are the original's: the 2.0 hook only adds the look, so the heading they end at stays, for body, view and crosshair.
+  What can look like a quick turn that springs back is the lock-on: 2.0 has it on L2 with R2, where the original has the stance without the lock, and it turns him to the nearest target
+  (`tools/pc/turn_aim.py`, case `seen`).
 - **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, and the pitch `shot_pitch` answers) and whether it is to be shown: the option is on, the mouse looked last and
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
