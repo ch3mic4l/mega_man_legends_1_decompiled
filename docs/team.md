@@ -491,6 +491,17 @@ would tell the orchestrator the worker is done when it may still be editing.
    path. Off: `automerge: {batch: false}` in `config/local/orch.local.yaml`; `orch_automerge.py --dry-run --once` prints the batch
    it would build.
 
+   The merge lock covers the scratch build, all pytest parts and the final base check. A second merger exits 3 and
+   ready tips wait for the next poll. The build returns a file list for every nonempty selection. The host submits up
+   to four eight-core jobs and waits for all of them. See the part IDs in `.team/orch/mergetip.log`. On interruption
+   the caller stages the checkpoint as a digest-checked MJS input to run only missing nodes.
+   The build and parts source tools/orch/merge_build.sh in the same order. The host checks the build job’s
+   merge-products.json digest and includes the required paths in each checkpoint. Before pytest each part
+   reports the count and first 20 missing paths. Extra files are harmless. METADATA in merge_parts.py lists
+   ignored caches, diagnostics, stamps and timings. Per-test rows stay in the MJS journal. A manual rerun of a held part replaces only
+   its confirmed-ended key and reattaches to its siblings. A timeout, missing result or collection error blocks
+   integration. A changed integration HEAD restarts the merge against the new base.
+
 ## Herdr restarts
 
 Herdr restarts its server occasionally and restores every pane via `claude --resume` / `codex

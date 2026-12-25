@@ -736,3 +736,23 @@ def test_overlapping_cold_preparations_submit_one_canonical_base(tmp_path, monke
     manifests = [json.loads((inputs_of(ch)[0] / "manifest.json").read_text())["base"] for ch in children]
     assert manifests[0] == manifests[1] and manifests[0]["folder"] == bases[0][0].name
     assert [clones_rev(tmp_path, ch, f"clone-{i}") for i, ch in enumerate(children)] == [c["l1"], c["l2"]]
+
+
+def test_merge_input_same_digest_and_corrupt_copy(tmp_path):
+    import hashlib
+    data = b'[["selected",[]]]'
+    name = "merge-" + hashlib.sha256(data).hexdigest() + ".json"
+    path = tmp_path / name
+    with pytest.raises(ValueError):
+        runner.merge_input(path)
+    path.write_bytes(data)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(2) as pool:
+        assert list(pool.map(runner.merge_input, [path, path])) == [["--input", str(path)]] * 2
+    path.write_bytes(b"[]")
+    with pytest.raises(ValueError, match="digest"):
+        runner.merge_input(path)
+    path.unlink()
+    path.symlink_to(tmp_path)
+    with pytest.raises(ValueError):
+        runner.merge_input(path)

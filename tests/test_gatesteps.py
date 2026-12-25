@@ -45,9 +45,10 @@ def results_of(red=(), warn=(), steps=STEPS):
 
 # the commands gate.py gives the steps a red gate is cited for, written out here (test_the_written_commands_are_gate_pys
 # compares them with gate.steps)
-KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
-        '| head -n 1200 || true; { grep -v -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" || true; } | tail -n 30; '
-        'exit $rc')
+KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; '
+                   "awk '/^mergetests\\| / {print; next} {tail[n++ % 30]=$0} "
+                   "END {for(i=(n>30?n-30:0);i<n;i++) print tail[i%30]}' "
+                   '"${TMPDIR:-/tmp}/gate-mergetests.log" || exit 2; exit $rc')
 OWN = {"make check": ('f="${TMPDIR:-/tmp}/gate-make-check.log"; make check >"$f" 2>&1; rc=$?; grep -E "^make check: all [0-9]+ files" '
                       '"$f"; tail -n 30 "$f" | grep -v -E "^make check: all [0-9]+ files"; exit $rc'),
        "make pc-check": "make pc-check 2>&1 | tail -n 30", "make hygiene": "make hygiene 2>&1 | tail -n 30",
@@ -582,3 +583,13 @@ def test_pre_review_h13_takes_the_same_line(tree):
     run = lambda body: rp.tip_gate_fails(lines(body), t, tip, lambda i: False, None, fetch=lambda j: log, submitted=lambda j: 1.0)
     assert [r for r, _n, _m in run("")] == ["H13"]
     assert run(ruling("branchclash")) == []
+
+
+@pytest.mark.parametrize("rc", [0, 1, 3])
+def test_gate_keeps_all_failure_lines(tmp_path, rc):
+    command = f"(cat; exit {rc}) " + gate.MERGETESTS_KEEP
+    lines = [f"mergetests| failure line {i}\n" for i in range(4100)]
+    tail = [f"rest {i}\n" for i in range(50)]
+    result = subprocess.run(["bash", "-c", command], env={"TMPDIR": str(tmp_path)}, input="".join(lines + tail),
+                            capture_output=True, text=True)
+    assert result.returncode == rc and result.stdout == "".join(lines + tail[-30:])

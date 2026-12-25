@@ -3,7 +3,8 @@
  *
  * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, or Mouse for its left button, and A+B are two
  * keys at once. LIVE_DROP names a key (or all: every key) that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
- * picture, the pictures of the buttons, and the memory without the first pad's record on every pass as checksums:
+ * picture, the pictures of the buttons, the memory without the first pad's record and the names of keys in messages, and the memory without those names
+ * (the game's own sprites instead) on every pass as checksums:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
  *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns; a KEY *key:NAME, *mb:N or *pb:N is that device's
@@ -65,6 +66,7 @@
 #include "padstate.h"
 #include "plwork.h"
 #include "png.h"
+#include "psyq/libgpu.h"
 #include "taskrec.h"
 #include "video.h"
 #include <SDL3/SDL.h>
@@ -699,6 +701,51 @@ static unsigned long long checksum(const void *data, size_t size) {
     return sum;
 }
 
+/* The names of keys in a message (key_names.c) are written into the game's own sprites, in its memory: another place, piece of the font page and width.
+ * For each word of those sprites: what the game wrote, and what the names made of it. Only the four fields below may be theirs. */
+enum { RAM_WORDS = 2 * 1024 * 1024 / 4 };
+static u32 games[RAM_WORDS], named_word[RAM_WORDS];
+static bool sprite_word[RAM_WORDS];
+
+void __real_pc_hook_key_name(void *slot, void *sprite);
+void __wrap_pc_hook_key_name(void *slot, void *sprite) {
+    static struct { SPRT *at, game; } message[4096];
+    static size_t count;
+    size_t i;
+
+    if (getenv("LIVE_TWIN") != NULL && sprite != NULL) {
+        if (count == SDL_arraysize(message)) exit(9);
+        message[count].at = sprite;
+        message[count++].game = *(SPRT *)sprite;
+    }
+    __real_pc_hook_key_name(slot, sprite);
+    if (sprite != NULL) return;
+    for (i = 0; i < count; i++) {       /* the message is whole: the names are in its last line too */
+        SPRT now = message[i].game;
+        size_t word = (size_t)((u8 *)message[i].at - ps1ram) / 4, w;
+
+        if (word > RAM_WORDS - sizeof(now) / 4) exit(9);
+        now.x0 = message[i].at->x0;
+        now.u0 = message[i].at->u0;
+        now.v0 = message[i].at->v0;
+        now.w = message[i].at->w;
+        memcpy(&games[word], &message[i].game, sizeof(now));
+        memcpy(&named_word[word], &now, sizeof(now));
+        for (w = 0; w < sizeof(now) / 4; w++) sprite_word[word + w] = true;
+    }
+    count = 0;
+}
+
+/* The game's memory with those sprites as the game wrote them. A word that something has written since is judged as it is. */
+static const u8 *unnamed(void) {
+    static u32 memory[RAM_WORDS];
+    size_t i;
+
+    memcpy(memory, ps1ram, sizeof(memory));
+    for (i = 0; i < RAM_WORDS; i++) if (sprite_word[i] && memory[i] == named_word[i]) memory[i] = games[i];
+    return (const u8 *)memory;
+}
+
 void __real_pc_hook_frame(void);
 void __wrap_pc_hook_frame(void) {
     static int was_main = -1, was_scene = -1;
@@ -720,10 +767,11 @@ void __wrap_pc_hook_frame(void) {
     __real_pc_hook_frame();
     if (getenv("LIVE_TWIN")) {
         size_t record = (size_t)(Pad_state_port1 - ps1ram), after = record + sizeof(PadState);
+        const u8 *games_own = unnamed();
 
-        printf("twin %u %016llx %016llx %08x %016llx\n", pc_hooks_frames_completed() + 1,
+        printf("twin %u %016llx %016llx %08x %016llx %016llx\n", pc_hooks_frames_completed() + 1,
                checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
-               checksum(ps1ram, record) ^ checksum(ps1ram + after, 2 * 1024 * 1024 - after));
+               checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after), checksum(games_own, 2 * 1024 * 1024));
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;

@@ -90,9 +90,13 @@ MERGETESTS_CAP = 2700  # seconds; the merge-test selection's cap inside a gate j
 PY = ".venv/bin/python"
 # m7-sigintflake1: the full output to a file; the traceback lines of a new failure (`mergetests| `, tools/orch/mergetests.py
 # print_tracebacks) are kept whole, then the last 30 other lines as before; the status is make's
-MERGETESTS_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
+OLD_MERGETESTS_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; grep -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" '
                    '| head -n 1200 || true; { grep -v -E "^mergetests\\| " "${TMPDIR:-/tmp}/gate-mergetests.log" || true; } | tail -n 30; '
                    'exit $rc')
+MERGETESTS_KEEP = ('>"${TMPDIR:-/tmp}/gate-mergetests.log" 2>&1; rc=$?; '
+                   "awk '/^mergetests\\| / {print; next} {tail[n++ % 30]=$0} "
+                   "END {for(i=(n>30?n-30:0);i<n;i++) print tail[i%30]}' "
+                   '"${TMPDIR:-/tmp}/gate-mergetests.log" || exit 2; exit $rc')
 WAKE = "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py"
 # the full output goes to a file; the summary line checksummary reads (`make check: all N files byte-identical`) is printed first, then the
 # tail without it (a plain `| tail` cut that line: 40 lines of absrefs notes follow it; job 261208-144308-1eac98), the status is make's
@@ -275,9 +279,8 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     if kind == "tip" and any(FUNCTEST_INPUTS.fullmatch(p) for p in files):      # a final gate runs the whole pc-test
         out.append(FUNCTEST_STEP)
     if any(p.startswith(("config/", "tests/")) for p in files):
-        # m7-dualpath1fix1: the plain route places gates on farm hosts, where the selection outruns mergetests' own 1200 s
-        # default (MJS 261214-013718-64458e on white-box cut it at the cap): the gate gives it MERGETESTS_CAP (inside the
-        # tip gate's -t 90m, SIZES)
+        # This bounds a hung lane check within the tip job. A timeout fails
+        # make and therefore the gate, even with no earlier failed test.
         out.append(("make mergetests-range", f"MERGETESTS_CAP={MERGETESTS_CAP} make mergetests-range BASE={base} {MERGETESTS_KEEP}"))
     for name, cmd in map(pair, also):
         out.append((name, f"export MML_RANGE_INTEGRATION={side}\n{cmd}" if side else cmd))
