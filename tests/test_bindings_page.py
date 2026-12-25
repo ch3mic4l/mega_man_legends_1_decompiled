@@ -42,8 +42,8 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "OK's own key is no press": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "(void)ok;", "OK's own key, let go and pressed again, started no change"),
     "OK's own controller button is no press": (PADS, "return ((keyboard_mask() | gamepads_mask()) & PC_INPUT_OK_BIT) != 0;",
                                                "return (keyboard_mask() & PC_INPUT_OK_BIT) != 0;", "OK's own controller button, let go and pressed again, started no change"),
-    "OK's own mouse button is no press": (INPUT, "return pc_pad_sdl_ok_alone() || (focused && ok_bound && !as_cross && source_down(ok_source));",
-                                          "return pc_pad_sdl_ok_alone() || (as_cross && !focused && !ok_bound);", None),
+    "OK's own mouse button is no press": (INPUT, "return pc_pad_sdl_ok_alone() || (focused && ok_bound && !ok_is_cross() && source_down(ok_source));",
+                                          "return pc_pad_sdl_ok_alone() || (ok_is_cross() && !focused && !ok_bound);", None),
     "a held OK is a press in every pass": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "if (ok) pressed |= PC_PAD_CROSS;", "OK did not answer No"),
     # a keyboard repeats a key that stays down: two places drop the repeats of one held since it was bound, and this line passes both
     "a held key's repeats are presses": (PADS, "if (pc_input_gate_event(event)) return;",

@@ -206,6 +206,15 @@ static bool testable(PcBindColumn column, int input) {
     return pc_bind_name(column, input)[0] != 0;
 }
 
+/* 1: the presses below are made with a menu up, where an arrow key that has no row is a direction in control scheme 2.0. The page says what an
+ * input does in play, so that is where all others are made. */
+static int in_menu;
+
+static u32 menu_arrow(int key) {
+    return key == SDL_SCANCODE_UP ? PC_PAD_UP : key == SDL_SCANCODE_DOWN ? PC_PAD_DOWN : key == SDL_SCANCODE_LEFT ? PC_PAD_LEFT
+           : key == SDL_SCANCODE_RIGHT ? PC_PAD_RIGHT : 0;
+}
+
 static void check_input(const Page *page, PcBindColumn column, int input, const char *when) {
     const char *text = text_of(column, input);
     /* SDL calls two keys "Return": the name means the first, and the other one, which cannot be bound, does nothing */
@@ -217,6 +226,7 @@ static void check_input(const Page *page, PcBindColumn column, int input, const 
     for (row = 0; row < pc_bindings_rows(); row++) {
         if (own && shows(page->text[row][column], text)) want |= pc_bindings_bit(row);
     }
+    if (in_menu && column == PC_BIND_KEYBOARD && want == 0 && pc_option(PC_OPT_SCHEME)) want = menu_arrow(input);
     pressed_inputs++;
     CHECK(mask == 0 && !pc_input_ok_held(), "%s: before %s: mask %04x ok %d", when, text, mask, pc_input_ok_held());
     put(column, input, 1);
@@ -588,16 +598,7 @@ static void r2_keeps_an_input(void) {
         CHECK(mask == PC_PAD_R2, "scheme %d: R2's own mouse button gives %04x", modern, mask);
         put(PC_BIND_MOUSE, SDL_BUTTON_X1, 0);
         frame();
-        if (!modern) {
-            check_all("R2 on the mouse");
-        } else {
-            /* 2.0 with a menu up: the left button is Cross whatever the page says (scheme_pass has that press), so not every input here */
-            read_page(&after);
-            check_input(&after, PC_BIND_MOUSE, SDL_BUTTON_X1, "R2 on the mouse, scheme 2.0");
-            check_input(&after, PC_BIND_MOUSE, SDL_BUTTON_RIGHT, "R2 on the mouse, scheme 2.0");
-            check_input(&after, PC_BIND_MOUSE, SDL_BUTTON_MIDDLE, "R2 on the mouse, scheme 2.0");
-            check_input(&after, PC_BIND_KEYBOARD, SDL_SCANCODE_2, "R2 on the mouse, scheme 2.0");
-        }
+        check_all(modern ? "R2 on the mouse, scheme 2.0" : "R2 on the mouse");
         check_reload(modern ? "R2 on the mouse, scheme 2.0" : "R2 on the mouse");
         if (modern) {
             /* back to the right click with L2: that is no input of R2's own */
@@ -1101,14 +1102,20 @@ static void scheme_pass(const char *when) {
     for (int row = 0; row < pc_bindings_rows(); row++) bits |= pc_bindings_bit(row);
     CHECK(bits == 0x1ffff && pc_bindings_rows() == 17, "%s: incomplete rows %x", when, bits);
     check_rules(&page, when);
-    for (int key = 1; key < SDL_SCANCODE_COUNT; key++) check_input(&page, PC_BIND_KEYBOARD, key, when);
+    for (in_menu = 1; in_menu >= 0; in_menu--) {
+        pc_input_set_screen(in_menu ? PC_INPUT_MENU : PC_INPUT_PLAY);
+        for (int key = 1; key < SDL_SCANCODE_COUNT; key++) check_input(&page, PC_BIND_KEYBOARD, key, when);
+    }
+    in_menu = 0;
     check_input(&page, PC_BIND_MOUSE, SDL_BUTTON_RIGHT, when);
     check_input(&page, PC_BIND_MOUSE, SDL_BUTTON_MIDDLE, when);
+    pc_input_set_screen(PC_INPUT_MENU);
     put(PC_BIND_MOUSE, SDL_BUTTON_LEFT, 1);
     frame();
-    CHECK(mask == (pc_option(PC_OPT_SCHEME) ? PC_PAD_CROSS : 0) && pc_input_ok_held(), "%s: menu click %04x", when, mask);
+    CHECK(mask == PC_PAD_CROSS && pc_input_ok_held(), "%s: menu click %04x", when, mask);
     put(PC_BIND_MOUSE, SDL_BUTTON_LEFT, 0);
     frame();
+    pc_input_set_screen(PC_INPUT_PLAY);
 }
 
 /* Independent display order. OK can own inputs or follow Cross. */
@@ -1488,7 +1495,6 @@ static void key_mask(SDL_Scancode key, u16 expected, int modern, int layout) {
     CHECK(mask == expected, "movement scheme %d layout %d key %d got %04x expected %04x", modern, layout, key, mask, expected);
     push_key(key, 0, 0);
     frame();
-    pc_input_set_screen(PC_INPUT_MENU);
     pc_input_layout(layout);
 }
 
@@ -1978,7 +1984,7 @@ int main(int argc, char **argv) {
         return 2;
     }
     pc_input_want(PC_INPUT_SKIP, PC_INPUT_OK);
-    pc_input_set_screen(PC_INPUT_MENU);
+    pc_input_set_screen(PC_INPUT_PLAY);
     push_focus(1);
     plug(1);
     if (strcmp(mode, "twin") == 0) {
