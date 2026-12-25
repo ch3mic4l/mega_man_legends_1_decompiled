@@ -402,12 +402,12 @@ def test_the_reader_finds_the_functions_a_second_rule_finds():
     m7-precisejoin20a; 3 more with `gpu_select_draw_exact`, `gpu_select_scale` and `gpu_select_set_scale` of the "Steady models"
     branch, m7-steady20afix1: plus three from flicker (drawing_coord, gpu_select_on_mode and set_active_mode), and two presentation
     history functions, gpu_select_set_picture and gpu_select_shrink, unseen_place, gpu_select_set_unseen and gpu_select_picture_old,
-    plus five private drawing functions, keep_lists and gpu_select_motion_lists, 104 total). A function the two do not agree on, in
+    plus five private drawing functions, keep_lists and gpu_select_motion_lists, plus `gpu_select_between_sprites`, m7-backdrop20a, 105 total). A function the two do not agree on, in
     either direction, fails here."""
     source = text("src/pc/gpu/gpu_select.c")
     by_line = [m.group(1) for m in map(DEFINITION_RE.match, source.splitlines()) if m]
     by_brace = [name for name, _ in file_scope_functions(source)]
-    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 104
+    assert by_brace == by_line and len(by_brace) == len(set(by_brace)) == 105
 
 
 def test_the_list_of_coarse_decisions_sees_a_new_one():
