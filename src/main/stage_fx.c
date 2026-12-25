@@ -1449,6 +1449,7 @@ void Stage_pickup_wait(u8 *rec) {
     if (spray->timer == 0) {
         spray->state++;
         spray->timer = (rand() & 7) + 0x1E;
+        PC_HOOK(drop_drawn, rec);
     }
     floor = Map_probe_floor(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
     lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
