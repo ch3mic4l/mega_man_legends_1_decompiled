@@ -1813,6 +1813,10 @@ u32 vkpresent_direct(const VkPresent *p) {
     return 0;
 }
 
+void vkpresent_test_faults(u32 faults) {      /* no presenter in this build: nothing to break (the test players of both builds link it) */
+    (void)faults;
+}
+
 void vkpresent_test_capture(int on) {
     (void)on;
 }
