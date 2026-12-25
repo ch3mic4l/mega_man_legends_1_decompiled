@@ -146,14 +146,14 @@ def test_a_new_players_defaults_and_a_choice_of_the_old_way(game, tmp_path):
     old, new = dict(dict.fromkeys(GAME, "off"), **{"controls.scheme": "1.0"}), dict(dict.fromkeys(GAME, "on"), **{"controls.scheme": "2.0"})
     run = ok(play(game, tmp_path, f"title~Return .30 =fresh S S .10 Space ?options .30 =page 2 .20 A .20 2 .20 2 .20 {SIX.format('A').replace('Down', 'S')} .20 E ?title .30 =off",
                   new=True))
-    assert run.marks["fresh"]["options"].startswith("01111111") and run.marks["fresh"]["options"][11] == "1" and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
+    assert run.marks["fresh"]["options"][1:8] == "1111111" and run.marks["fresh"]["options"][11] == "1" and run.marks["page"]["owner"] == "2" and run.marks["page"]["captured"] == "0"
     assert saved(tmp_path) == old
     run = ok(play(game, tmp_path, f"title~Return .30 =kept Down Down .10 Z ?options .30 2 .20 Right .20 2 .20 2 .20 {SIX.format('Right')} .20 S ?title .30", new=True))
-    assert run.marks["kept"]["options"].startswith("00000000") and run.marks["kept"]["options"][11] == "0" and "fast loading" not in run.text + run.errors
+    assert run.marks["kept"]["options"][1:8] == "0000000" and run.marks["kept"]["options"][11] == "0" and "fast loading" not in run.text + run.errors
     assert saved(tmp_path) == new
     run = ok(play(game, tmp_path, f"title~Return .30 =again Return ?game scene~Space .60 Return .30 Space:120 .10 free~Space text~W @8~F:400 .30 D .10 Space "
                   f"play~D,Space menu~Return .20 W W W W .10 Space ?options .30 2 .20 A .20 E ?menu .20 =old", new=True))
-    assert run.marks["again"]["options"].startswith("01111111") and run.marks["again"]["options"][11] == "1" and run.marks["old"]["options"][7] == "0"
+    assert run.marks["again"]["options"][1:8] == "1111111" and run.marks["again"]["options"][11] == "1" and run.marks["old"]["options"][7] == "0"
     assert saved(tmp_path) == {**new, "controls.scheme": "1.0"}
 
 

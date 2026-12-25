@@ -11,6 +11,7 @@ import sys
 
 import pytest
 
+from test_options_menu import HIDDEN, KEYS, NO_RENDERER
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, build_game, sdl_libs
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
@@ -62,8 +63,9 @@ def moment(press):
     return kind, [int(n) for n in at.split("+")]
 
 
-def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}):
-    """One headless player run with a home folder of its own, whose settings are 1.0's, and `more` in its environment; returns what the probe printed."""
+def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}, player=True):
+    """One headless player run with a home folder of its own, whose settings are 1.0's, and `more` in its environment; returns what the probe printed.
+    player=False: the same run without --play (a developer's start: every row of the table is on its page)."""
     settings = home / "config/mml-pc/config-2.0.ini"
     settings.parent.mkdir(parents=True)
     settings.write_text(original.CONFIG)
@@ -73,7 +75,7 @@ def play(game, home, presses, *options, frames=4800, card="--no-card1", more={})
     if "OPTIONS_SHOTS" in env:
         env["OPTIONS_SHOTS"] = str(Path(env["OPTIONS_SHOTS"]) / f"{home.parent.name}-{home.name}")
         os.makedirs(env["OPTIONS_SHOTS"], exist_ok=True)
-    p = subprocess.run([str(game), "--play", "--headless", "--no-launcher", "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
+    p = subprocess.run([str(game), *(["--play", "--headless", "--no-launcher"] if player else []), "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
                         str(script), "--frames", str(frames), *options], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
     assert p.returncode == 0, (p.returncode, p.stdout[-1500:], p.stderr[-1500:])
     return Run(p.stdout)
@@ -149,9 +151,15 @@ def bar_fits(margin):
 
 def test_the_eleventh_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in_the_window(game, tmp_path):
     downs = [f"cd:9+{700 + 40 * i} DOWN,4" for i in range(10)]
-    run = play(game, tmp_path / "eleven", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")})
+    # Since first-fix a player has only the rows this program has a feature for (tests/test_options_menu.py: not the two no build has, and in a
+    # program built without the High resolution renderer not its four): the cursor goes round them, and no other row comes.
+    mine = [key for key in KEYS[2] if key not in HIDDEN + NO_RENDERER]
+    theirs = [s["row"] for s in play(game, tmp_path / "player", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs]).screens if s["page"] == "2"]
+    assert len(KEYS[2]) == 11 and len(mine) == 5 and len(theirs) == 11 and len(set(theirs)) == 5 and theirs == (theirs[:5] * 3)[:11], theirs
+    # The whole table, the eleventh row and the list's bar: a start without --play.
+    run = play(game, tmp_path / "eleven", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")}, player=False)
     rows = [s["row"] for s in run.screens if s["page"] == "2"]
-    assert len(rows) == len(set(rows)) == 11, rows                              # every row of the page, the eleventh too
+    assert len(rows) == len(set(rows)) == 11 and set(theirs) < set(rows), rows  # every row of the page, the eleventh too
     assert [s for s in run.screens if s["page"] == "2"][-1]["shown"] == "1"
     under = [int(u["items"]) for u in run.under if u["page"] == "2"]
     assert len(under) == 11 and all(0 < n < 64 for n in under), under            # drawn on each row; nothing left out of the list (64 items)

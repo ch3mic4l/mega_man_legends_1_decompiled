@@ -139,7 +139,8 @@ NO_RENDERER = ["graphics.renderer", "graphics.resolution", "graphics.smooth_edge
 @pytest.mark.parametrize("build", ["shipped", "all"])
 @pytest.mark.parametrize("page", [1, 2, 3])
 def test_a_player_never_meets_a_row_whose_feature_is_not_in_the_build(programs, build, page):
-    """The cursor goes once round the page. A row a player can wake (control scheme 2.0) stays, greyed and with its reason."""
+    """The cursor goes once round the page. A row a player can wake (control scheme 2.0) stays, greyed and with its reason: for the player who
+    chose scheme 1.0. A new player has scheme 2.0 (scheme-default), so none of their rows says it."""
     want = [key for key in KEYS[page] if build == "all" or key not in HIDDEN]
     seen = states(run(programs, "player", *["r2"] * page, *["down"] * len(want), "up", build=build))[page - 1:]
     assert [s[1] for s in seen] == [*want, want[0], want[-1]]
@@ -148,7 +149,10 @@ def test_a_player_never_meets_a_row_whose_feature_is_not_in_the_build(programs, 
         assert not [t for t in texts if t.startswith("Not included")], key
         if build == "shipped":
             assert not {ROWS[k][4] for k in HIDDEN} & set(texts), key
-            assert ("Needs control scheme 2.0" in texts) == (key in LOOK), key
+            assert "Needs control scheme 2.0" not in texts, key
+            old = [i.split(" ", 6)[6] for i in of(run(programs, "player", "set:controls.scheme=1.0", *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
+            assert ("Needs control scheme 2.0" in old) == (key in LOOK), key
+            assert not [t for t in old if t.startswith("Not included")] and not {ROWS[k][4] for k in HIDDEN} & set(old), key
 
 
 def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(programs):
