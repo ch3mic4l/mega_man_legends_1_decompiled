@@ -165,6 +165,8 @@ SWITCH_MUTANTS = {
     # m7-shadowscope20afix1 (the merge of mml1-2.0 at 711034946e, where vk_feed steps the caller's state): the commands of a
     # compared call booked by the state behind the call
     "held-by-the-state-after-the-call": ("        (void)call_span(words, count, env0, &up0, &span2, &cmd2, &scope2, &again, 1);",
+                                         # the two copies stay read: the mutant must compile under -Werror
+                                         "        (void)env0;\n        (void)up0;\n"
                                          "        (void)call_span(words, count, env, &up, &span2, &cmd2, &scope2, &again, 1);"),
     # m7-shadowscope20afix1: the judge before the pairs (a quad's two triangles each with a texel move of its own)
     "pairs-not-tried": ("        if (nv == 4 && step[0] <= TOL_PAIR_STEP && step[1] <= TOL_PAIR_STEP) {\n            s32 nu",
