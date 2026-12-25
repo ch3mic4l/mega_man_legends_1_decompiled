@@ -118,6 +118,8 @@ FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"),)     # linke
 # is deleted (or loses its mark) would take its programs out of the census with it and the step would stay green. The files
 # the rule finds must be exactly these: one more or one less FAILS (a new Vulkan test file gets its line here in its commit).
 TEST_FILES = (
+    "tests/test_gfx_rows_live.py",
+    "tests/test_options_live.py",
     "tests/test_pc_between.py",
     "tests/test_pc_flickcap.py",
     "tests/test_pc_framelist.py",
@@ -129,6 +131,7 @@ TEST_FILES = (
     "tests/test_pc_steady.py",
     "tests/test_pc_vkpresent.py",
     "tests/test_renderall.py",
+    "tests/test_vk_live_programs.py",
 )
 
 

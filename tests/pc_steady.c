@@ -160,6 +160,7 @@ static void to_mode(GpuSelectMode mode) {
         exit(1);
     }
     CHECK(gpu_select_mode() == mode);
+    if (mode != GPU_SELECT_SOFT) fprintf(stderr, "drawing device: %s\n", vkback_device());      /* read by test_pc_steady.py, run() */
 }
 
 static void to_scale(u32 scale) {

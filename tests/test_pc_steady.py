@@ -15,6 +15,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
+import gpu_run  # noqa: E402
 import steady_check as sc  # noqa: E402
 
 LIB = ROOT / "build/pc/libpcrt.a"
@@ -126,9 +127,23 @@ def program(tmp_path_factory):
 def run(program, *case, check=True):
     env = {k: v for k, v in os.environ.items() if k != "MML_VK_DEVICE"}
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=1500)
+    for device in dict.fromkeys(re.findall(r"^drawing device: (.+)$", p.stderr, re.M)):
+        gpu_run.check_device(device, "steady " + " ".join(map(str, case)))      # in a card run: the card
     if check:
         assert p.returncode == 0 and f"steady: PASS {case[0]}" in p.stdout and "FAIL" not in p.stdout, p.stdout + p.stderr
     return p
+
+
+@pytest.mark.skipif(not WITH_VULKAN, reason="make pc-vk-steady-test")
+def test_a_run_on_another_device_is_refused(program, tmp_path, monkeypatch):
+    """The planted fault of run(): the same good run, with another card asked for."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.CARD, "no such card")
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    with pytest.raises(gpu_run.CardError, match="not no such card"):
+        run(program, "option")
+    code, line = gpu_run.verdict(ledger, 0)
+    assert code == 1 and "1 runs judged, 1 not on the card" in line
 
 
 DRAW = re.compile(r"^steady: draw (\w+) at (\d+)x: native ([0-9A-F]{8}), 2D cells ([0-9A-F]{8}), 3D cells ([0-9A-F]{8}), (\d+) pixels decided "
