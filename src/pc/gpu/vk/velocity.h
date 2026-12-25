@@ -2,6 +2,8 @@
 #define PC_VK_VELOCITY_H
 
 #include "depth.h"
+#include <stdlib.h>
+#include <string.h>
 
 /* The velocity picture (docs/design-2.0/motion-vectors.md; renderer-plan.md, row P6): beside the depth picture, the same
  * size, R16G16B16A16_SFLOAT. Per pixel, for the last solid write in GP0 order (depth.c's rules, by the same shader):

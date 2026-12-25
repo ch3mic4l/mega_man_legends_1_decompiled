@@ -111,6 +111,7 @@ SCRIPTS = (
     ("tools/pc/vk_scale.sh", (), "build_scale", "build_scale"),
     ("tools/pc/vk_speed.sh", ("flags",), "compile", "compile src/pc/gpu/vk/gpu_vk.c vk-compile-speed"),
     ("tools/pc/vk_depth.sh", (), "build_depth", "build_depth"),
+    ("tools/pc/vk_velocity.sh", (), "build_velocity", "build_velocity"),
 )
 MAKE_PROGRAMS = (("pc-vk-test", "tests/vk_prim.c"),)
 FSR_PROGRAMS = (("pc-fsr-link-test", "tools/pc/fsr_link_test.cpp"),)     # linked against the MML_FSR=1 build
@@ -123,6 +124,7 @@ TEST_FILES = (
     "tests/test_pc_between.py",
     "tests/test_pc_flickcap.py",
     "tests/test_pc_framelist.py",
+    "tests/test_pc_motion.py",
     "tests/test_pc_gpuselect.py",
     "tests/test_pc_overlay.py",
     "tests/test_pc_precise.py",
