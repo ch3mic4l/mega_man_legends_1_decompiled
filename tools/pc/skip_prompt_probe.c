@@ -365,8 +365,22 @@ static void stop(const char *why) {
     _Exit(4);
 }
 
+/* The place of the parent's file `fd`; -1 where it cannot be read. */
+static long long parents_place(int fd) {
+    char path[64];
+    long long at = -1;
+    FILE *f;
+
+    snprintf(path, sizeof(path), "/proc/%d/fdinfo/%d", (int)getppid(), fd);
+    if ((f = fopen(path, "r")) == NULL) return -1;
+    if (fscanf(f, "pos: %lld", &at) != 1) at = -1;
+    fclose(f);
+    return at;
+}
+
 /* A forked process shares the place in each open file with its parent and the other children: open them anew, at the same place. A file open for
- * writing cannot be shared, so there may be none. */
+ * writing cannot be shared, so there may be none. A shared place would show only where two runs read at the same moment, so each run moves its own
+ * once and looks that the parent's, which never reads again, stays. */
 static void own_files(void) {
     struct stat st;
     char path[64];
@@ -388,6 +402,7 @@ static void own_files(void) {
         now = open(path, O_RDONLY);
         if (now < 0 || lseek(now, at, SEEK_SET) != at || dup2(now, fd) != fd) stop("a file does not open again");
         close(now);
+        if (lseek(fd, at + 1, SEEK_SET) != at + 1 || parents_place(fd) != (long long)at || lseek(fd, at, SEEK_SET) != at) stop("a file's place is shared");
     }
 }
 
