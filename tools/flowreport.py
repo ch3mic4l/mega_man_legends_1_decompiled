@@ -191,7 +191,13 @@ def parse_findings(text):
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 MJS_TIMEOUT_S = 2.0
-SERVBOT_TIMEOUT_S = 20.0
+# Independent budgets. The full tip history alone took ~50s in December 2026.
+SERVBOT_TIMEOUT_S = {"tasks": 20, "tips": 180, "jobs": 20}
+SERVBOT_STATES = {
+    "tasks": ("queued", "running", "parked", "ready", "done", "failed", "cancelled"),
+    "tips": ("open", "merged", "superseded", "dropped"),
+    "jobs": ("open", "done", "failed", "cancelled"),
+}
 GIT_TIMEOUT_S = 30.0
 HERDR_TIMEOUT_S = 5
 DEFAULT_CMD_TIMEOUT_S = 30.0
@@ -256,21 +262,14 @@ def _run(cmd, cwd=None, timeout=None, input=None):
         raise CollectError(f"cannot run {cmd[0]}: {e}") from e
 
 
-def _remaining(deadline, what, limit):
-    rem = deadline - time.monotonic()
-    if rem <= 0:
-        raise CollectError(f"{what} timed out after {limit:g}s")
-    return rem
-
-
 def _json_cmd(cmd, what, cwd=None, timeout=None):
-    eff = SERVBOT_TIMEOUT_S if timeout is None else timeout
+    eff = DEFAULT_CMD_TIMEOUT_S if timeout is None else timeout
     rc, out, err = _run(cmd, cwd, timeout=eff)
     if rc != 0:
         raise CollectError(f"{what} failed ({rc}): {err.strip()[:200]}")
     try:
         res = json.loads(out)
-    except ValueError as e:
+    except (ValueError, RecursionError) as e:
         raise CollectError(f"{what}: not JSON ({e})")
     if not isinstance(res, list) or not all(isinstance(x, dict) for x in res):
         raise CollectError(f"{what}: not a JSON list of objects")
@@ -1947,14 +1946,27 @@ def collect(a, now, th_cfg):
         raise CollectError(f"repo {repo} is not a directory")
     if not orch.is_dir():
         raise CollectError(f"orch dir {orch} is not a directory")
-    q = ["--queue", a["queue"]]
-    sb_deadline = time.monotonic() + SERVBOT_TIMEOUT_S
-    tasks = _json_cmd(["servbot", "ls", "--all", "--json", *q], "servbot ls",
-                      timeout=_remaining(sb_deadline, "servbot ls", SERVBOT_TIMEOUT_S))
-    tips = _json_cmd(["servbot", "tip", "ls", "--all", "--json", *q], "servbot tip ls",
-                     timeout=_remaining(sb_deadline, "servbot tip ls", SERVBOT_TIMEOUT_S))
-    jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls",
-                     timeout=_remaining(sb_deadline, "servbot job ls", SERVBOT_TIMEOUT_S))
+    unread = {}
+
+    def query(name, *verb):
+        label = " ".join(("servbot", *verb))
+        try:
+            rows = _json_cmd(["servbot", *verb, "--all", "--json", "--queue", a["queue"]],
+                             label, timeout=SERVBOT_TIMEOUT_S[name])
+            seen = set()
+            for i, row in enumerate(rows):
+                ident = row.get("id")
+                if not isinstance(ident, str) or not ident or ident in seen or row.get("state") not in SERVBOT_STATES[name]:
+                    raise CollectError(f"{label}: invalid id, duplicate or unknown state at row {i + 1}")
+                seen.add(ident)
+            return rows
+        except CollectError as e:
+            unread[name] = " ".join(str(e).split())
+            return []
+
+    tasks = query("tasks", "ls")
+    tips = query("tips", "tip", "ls")
+    jobs = query("jobs", "job", "ls")
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
     pane_stays = pane_work(db_path.resolve().with_name("events.log"), a["queue"])
@@ -2045,7 +2057,7 @@ def collect(a, now, th_cfg):
         repo, branch, tasks, tips, open_tip_revs, branch_merges=branch_merges)
     hand_merges, merge_log_unparsed, merge_log_error = collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, since)
     mjs_load = collect_mjs_load()
-    return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
+    return {"unread": unread, "tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "tip_merge_unknown": tip_merge_unknown, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
@@ -2109,9 +2121,14 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     win0 = now - window_hours * 3600
     tasks = d["tasks"]
     by_id = {t["id"]: t for t in tasks}
-    alerts = []
+    unread = d.get("unread", {})
+    alerts = [("servbot_unread", name, why) for name, why in unread.items()]
 
     def alert(key: AlertKey, subject, text):
+        if "tips" in unread and key in (AlertKey.APPROVED_UNMERGED_HOURS, AlertKey.REVIEW_CHANGES_UNHANDLED):
+            return
+        if "jobs" in unread and key == AlertKey.TASK_PANE_IDLE_MINUTES:
+            return
         alerts.append((key.value, subject, text))
 
     # ---- reviews: verdicts, newest last -------------------------------------------------------------------------------------
@@ -2331,7 +2348,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     # ---- 4b. free coders (one shared queue, user 2026-11-26): a coder pane with no running task while a ready task of its model waits
     # Servbot's own blockers decide what is ready (`runnable`, from collect()); unreadable: the check is skipped, never guessed
     blockers_unread = d.get("coders") is not None and "runnable" in d and d["runnable"] is None
-    free_coders = None if d.get("coders") is None or blockers_unread else \
+    free_coders = None if "tasks" in unread or d.get("coders") is None or blockers_unread else \
         free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("pane_work"))
     for c in free_coders or []:
         if c["idle"] / 60 > th["coder_idle_minutes"]:
@@ -2351,8 +2368,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     # ---- 4c. starved coders (m7-flowalert1): a free coder pane and no ready task of its model, the empty queue 4b leaves out --------
     # Herdr unreadable (agent_states None): Servbot cannot tell which pane takes input, so neither can this check: skipped, not guessed
     starved_herdr_unread = d.get("coders") is not None and not blockers_unread and d.get("agent_states") is None
-    starved = None if d.get("coders") is None or blockers_unread or starved_herdr_unread else \
-        starved_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("parked_at"), d.get("agent_states"), d["jobs"])
+    starved = None if "tasks" in unread or d.get("coders") is None or blockers_unread or starved_herdr_unread else \
+        starved_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("parked_at"), d.get("agent_states"), None if "jobs" in unread else d["jobs"])
     mjs_load = d.get("mjs_load")
     mjs_text = fmt_mjs_load(mjs_load)
     for c in starved or []:
@@ -2365,13 +2382,13 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                   f"(limit {th['coder_starved_minutes']}m): queue from .team/orch/backlog.md"
                   f"{c.get('reason', '')}; {mjs_text}; {disposition}")
     # ---- 4d. early warning (m7-flowalert1): every enabled coder of a model on a task, too little queued behind them -----------------
-    last_tasks = None if d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
+    last_tasks = None if "tasks" in unread or d.get("coders") is None or blockers_unread else type_last_tasks(d["coders"], tasks, by_id, d.get("runnable"))
     for model, x in (last_tasks or {}).items():
         if x["queued"] < th["coder_type_queue_below"]:
             on = ", ".join(f"{p} {t}" for p, t in x["panes"])
             parked = [(c["pane"], t["id"]) for c in d["coders"]
                       for t in parked_tasks(c, tasks) if t["id"] in open_jobs]
-            parked_text = ", ".join(f"{p} {t}" for p, t in parked) or "none"
+            parked_text = "unread" if "jobs" in unread else ", ".join(f"{p} {t}" for p, t in parked) or "none"
             alert(AlertKey.CODER_TYPE_QUEUE_BELOW, model, f"all {len(x['panes'])} enabled {model} coder(s) are on a task ({on}) and {x['queued']} "
                   f"{model} task(s) are queued behind them (limit below {th['coder_type_queue_below']}): queue from .team/orch/backlog.md "
                   f"before one goes idle; parked on live jobs: {parked_text}")
@@ -2405,7 +2422,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             marks = [job_fin.get(t.get("job"))]
             marks += [by_id[r["review"]].get("finished") for r in (t.get("reviews") or []) if r.get("review") in by_id]
             marks = [m for m in marks if m is not None]
-            since = max(marks) if marks else None
+            missing = ("jobs" in unread and t.get("job")) or ("tasks" in unread and t.get("reviews"))
+            since = max(marks) if marks and not missing else None
             tips_ready.append({"id": t["id"], "lane": t.get("lane"), "since": since})
             if since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
                 alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
@@ -2465,6 +2483,8 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
                "free_coders": free_coders, "free_coders_unread": blockers_unread,
                "starved_coders": starved, "starved_herdr_unread": starved_herdr_unread, "mjs_load": mjs_load,
                "type_last_tasks": last_tasks, "orch_context": ctx, "held_tips": held, "progress": prog}
+    if unread:
+        figures["unread"] = unread
     return figures, alerts
 
 
@@ -2540,7 +2560,9 @@ def starved_coder_panes(coders, tasks, by_id, now, runnable=None, parked_at=None
         if ready_for(c, tasks, by_id, now, runnable):
             continue  # coder_idle_minutes' case
         parked = parked_tasks(c, tasks)
-        waiting = [j for j in jobs if j.get("task") in {t["id"] for t in parked}]
+        if parked and jobs is None:
+            continue
+        waiting = [j for j in (jobs or ()) if j.get("task") in {t["id"] for t in parked}]
         if any(j.get("state") == "open" for j in waiting):
             continue
         closed = [j for j in waiting if j.get("finished") is not None]
@@ -2613,55 +2635,73 @@ def render_md(f, alerts, now, trend=None):
     if f.get("starved_herdr_unread"):
         L[-1] += " (coder_starved_minutes skipped: Herdr unavailable)"
     L.append("")
+    unread = f.get("unread", {})
+
+    def gap(section, *inputs):
+        missing = [f"{k} unread ({unread[k]})" for k in inputs if k in unread]
+        if missing:
+            L.append(f"- GAP {section}: " + ", ".join(missing))
+        return bool(missing)
+
     L.append("## 1. Lanes")
+    lane_gap = gap("approved unmerged", "tasks", "tips")
     L.append("| lane | last merge | open tip (status, rev) | unmerged / oldest | changes in a row |")
     L.append("|---|---|---|---|---|")
     for lane, x in f["lanes"].items():
         t = x["tip"]
         tip = "--" if not t else f"{t['id']} {t['status']} {t['rev']}"
         um = "--" if not t or t["unmerged"] is None else f"{t['unmerged']} / {fmt_age(now - t['oldest_unmerged']) if t['oldest_unmerged'] else '--'}"
-        L.append(f"| {lane} | {when(x['last_merge'], now)} | {tip} | {um} | {x['changes_in_a_row']} |")
-    au = f.get("approved_unmerged") or {}
-    if au.get("count") or au.get("unreadable"):
-        oldest_str = f", oldest {au['oldest_task']} ({fmt_age(au['oldest_age'])} ago)" if au.get("oldest_task") else ""
-        L.append(f"- approved, unmerged: {au.get('count', 0)} tip(s), {au.get('commits', 0)} commit(s){oldest_str}")
-        for x in au.get("tips") or []:
-            extra = f" (contains {', '.join(x['contained'])})" if x.get("contained") else ""
-            L.append(f"  - {x['task']} ({x.get('rev') or '?'}): {x.get('commits', 0)} commit(s), approved {fmt_age(x.get('age'))} ago{extra}")
-        for u in au.get("unreadable") or []:
-            L.append(f"  - GAP: approved review {u['review']} ({u['task']}) commit unreadable: {u['reason']}")
-    else:
-        L.append("- approved, unmerged: 0")
+        if "tips" in unread:
+            tip = um = "unread"
+        streak = "unread" if "tasks" in unread else x["changes_in_a_row"]
+        L.append(f"| {lane} | {when(x['last_merge'], now)} | {tip} | {um} | {streak} |")
+    if not lane_gap:
+        au = f.get("approved_unmerged") or {}
+        if au.get("count") or au.get("unreadable"):
+            oldest_str = f", oldest {au['oldest_task']} ({fmt_age(au['oldest_age'])} ago)" if au.get("oldest_task") else ""
+            L.append(f"- approved, unmerged: {au.get('count', 0)} tip(s), {au.get('commits', 0)} commit(s){oldest_str}")
+            for x in au.get("tips") or []:
+                extra = f" (contains {', '.join(x['contained'])})" if x.get("contained") else ""
+                L.append(f"  - {x['task']} ({x.get('rev') or '?'}): {x.get('commits', 0)} commit(s), approved {fmt_age(x.get('age'))} ago{extra}")
+            for u in au.get("unreadable") or []:
+                L.append(f"  - GAP: approved review {u['review']} ({u['task']}) commit unreadable: {u['reason']}")
+        else:
+            L.append("- approved, unmerged: 0")
     r = f["reviews"]
     L.append("")
     L.append("## 2. Reviews")
-    L.append(f"- last {r['last10_n']}: {r['last10']['approve']} approve / {r['last10']['changes']} changes, changes rate {pct(r['last10']['rate'])}")
-    L.append(f"- last {f['window_hours']}h: {r['window']['approve']} approve / {r['window']['changes']} changes, rate {pct(r['window']['rate'])}")
-    L.append("- per day (0-24h, 24-48h, 48-72h): " + ", ".join(f"{d['approve']}/{d['changes']} ({pct(d['rate'])})" for d in r["days"]))
-    L.append("- findings by severity: " + " ".join(f"{k}={v}" for k, v in r["findings_by_severity"].items())
-             + f" (review files missing: {r['files_missing']})")
-    L.append("- findings by class: " + " ".join(f"{k}={v}" for k, v in r["findings_by_class"].items()))
+    if not gap("reviews", "tasks"):
+        L.append(f"- last {r['last10_n']}: {r['last10']['approve']} approve / {r['last10']['changes']} changes, changes rate {pct(r['last10']['rate'])}")
+        L.append(f"- last {f['window_hours']}h: {r['window']['approve']} approve / {r['window']['changes']} changes, rate {pct(r['window']['rate'])}")
+        L.append("- per day (0-24h, 24-48h, 48-72h): " + ", ".join(f"{d['approve']}/{d['changes']} ({pct(d['rate'])})" for d in r["days"]))
+        L.append("- findings by severity: " + " ".join(f"{k}={v}" for k, v in r["findings_by_severity"].items())
+                 + f" (review files missing: {r['files_missing']})")
+        L.append("- findings by class: " + " ".join(f"{k}={v}" for k, v in r["findings_by_class"].items()))
     la = f["latency"]
     L.append("")
     L.append("## 3. Latency (last coder task finish to merge)")
-    inc = "" if la.get("complete", True) else f" (INCOMPLETE: {len(la['unknown'])} merged tip(s) without a merge time left out)"
-    L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}{inc}")
-    for x in la["tips"]:
-        L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
-    if la.get("merged_before_finish"):
-        L.append(f"- {len(la['merged_before_finish'])} tip(s) recorded as merged BEFORE their last coder task finished, left out of the "
-                 "median (a wrong merge time, never a latency): "
-                 + ", ".join(f"{x['tip']} {x['lane']} {-x['seconds']:.0f} s early" for x in la["merged_before_finish"]))
-    for x in la.get("unknown", []):
-        L.append(f"- GAP: merge time of tip {x['tip']} ({x['lane']}) unknown, left out of the median: {x['reason']}")
+    if not gap("latency", "tasks", "tips"):
+        inc = "" if la.get("complete", True) else f" (INCOMPLETE: {len(la['unknown'])} merged tip(s) without a merge time left out)"
+        L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}{inc}")
+        for x in la["tips"]:
+            L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
+        if la.get("merged_before_finish"):
+            L.append(f"- {len(la['merged_before_finish'])} tip(s) recorded as merged BEFORE their last coder task finished, left out of the "
+                     "median (a wrong merge time, never a latency): "
+                     + ", ".join(f"{x['tip']} {x['lane']} {-x['seconds']:.0f} s early" for x in la["merged_before_finish"]))
+        for x in la.get("unknown", []):
+            L.append(f"- GAP: merge time of tip {x['tip']} ({x['lane']}) unknown, left out of the median: {x['reason']}")
     L.append("")
     L.append("## 4. Idle lanes")
+    gap("idle lanes and free coders", "tasks")
+    gap("parked jobs, idle task alerts and parked coder starvation", "jobs")
+    gap("unhandled changes", "tips")
     if f.get("task_panes") is None:
         L.append("- Herdr unavailable: running-task pane idle check skipped.")
     if f.get("limited_panes"):
         L.append("- Usage-limited panes (a running task each, no idle alert):")
         L.extend(f"  - {x['id']} on {x['pane']}: {x['line']}" for x in f["limited_panes"])
-    for lane, x in f["idle"].items():
+    for lane, x in (() if "tasks" in unread else f["idle"].items()):
         if not x["active"]:
             L.append(f"- {lane}: inactive (no coder task started in the window)")
             continue
@@ -2698,11 +2738,16 @@ def render_md(f, alerts, now, trend=None):
     e = f["events"]
     L.append("")
     L.append("## 5. Unprocessed events")
+    gap("ready times", "tasks", "tips", "jobs")
+    gap("held tips", "tips")
+    incomplete = gap("finished events", "tasks", "jobs")
     if e["last_poll"] is None:
         L.append("- wake-state.json has no last_poll")
     else:
         o = e["oldest"]
-        L.append(f"- last wake poll {when(e['last_poll'], now)}; " + ("nothing finished since" if not o else
+        empty = "no known finishes" if incomplete else "nothing finished since"
+        prefix = "known subset, " if incomplete else ""
+        L.append(f"- last wake poll {when(e['last_poll'], now)}; {prefix}" + (empty if not o else
                  f"{e['count']} finished since, oldest {o['id']} at {fmt_time(o['finished'])} ({fmt_age(o['age'])} ago)"))
     for t in f["tips_ready"]:
         L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}")
@@ -3178,6 +3223,8 @@ def _main(argv):
     now = args.now if args.now is not None else time.time()
     try:
         repo = args.repo
+        sending = args.notify_agent and not args.dry_run and not args.read_mode
+        out_md = args.out or "flow-report.md"
         orch = args.orch_dir
         if not orch:
             repo = repo or main_checkout()
@@ -3187,9 +3234,20 @@ def _main(argv):
             read_back(args, db_path, now)
             return 0
         repo = repo or main_checkout()
+        out_md = args.out or str(Path(orch) / "flow-report.md")
+        # Check before config and collection, even if this run fails too. The timer ticks every 15 minutes.
+        if sending:
+            try:
+                age = now - Path(out_md).stat().st_mtime
+                stale = f"last report is {fmt_age(age)} old" if age > 20 * 60 else None
+            except FileNotFoundError:
+                stale = "last report missing" if db_path.exists() else None
+            except OSError as e:
+                stale = f"last report unread: {e}"
+            if stale:
+                notify(args.notify_agent, [f"ALERT flow_stale report: {stale}"], out_md)
         cfg = args.config or str(Path(repo) / "config" / "flowreport.yaml")
         th, realert, branches, history_days, per_key = load_config(cfg)
-        out_md = args.out or str(Path(orch) / "flow-report.md")
         # Everything collected is made storable once, here: one odd character in a lane name, a task id or a review line must not stop the run
         data = flowstore.safe_data(collect({"repo": repo, "orch_dir": orch, "queue": args.queue, "window_hours": args.window_hours,
                                             "orch_agent": args.notify_agent}, now,
@@ -3200,7 +3258,11 @@ def _main(argv):
         rc = write_run(args, orch, db_path, out_md, figures, alerts, now, realert, history_days, per_key)
         run_watchdog(args, orch, cfg, data, alerts, now)
         return rc
-    except (CollectError, StoreError) as e:
+    except Exception as e:
+        if sending:
+            notify(args.notify_agent, [f"ALERT flow_failed report: {type(e).__name__}: {str(e)[:200]}"], out_md)
+        if not isinstance(e, (CollectError, StoreError)):
+            raise
         print("flowreport: error: " + " ".join(str(e).split()), file=sys.stderr)  # one line, whatever the exception text
         return 2
 
@@ -3209,8 +3271,18 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
     """Render the report, then the order of effects: stage the run in one transaction, write flow-report.md atomically, commit; only
     then rename the old files, print the new alert lines and notify. A failure before the commit rolls the transaction back (exit 2), so
     the database holds nothing of this run and the next run reports the same alerts again."""
+    incomplete = bool(figures.get("unread"))
     metrics = flatten_metrics(figures)
-    store = flowstore.FlowStore.open_ro(db_path) if args.dry_run else flowstore.FlowStore.open_rw(db_path)
+    if incomplete:
+        # Never put an inferred zero into the trend or history.
+        missing = figures["unread"]
+        if "tasks" in missing:
+            metrics.pop("reviews.last10.rate", None)
+            metrics.pop("summary.lanes_idle_now", None)
+        if "tasks" in missing or "tips" in missing:
+            metrics.pop("latency.median", None)
+            metrics.pop("summary.unmerged_total", None)
+    store = flowstore.FlowStore.open_ro(db_path) if args.dry_run or incomplete else flowstore.FlowStore.open_rw(db_path)
     try:
         since = now - TREND_LOOKBACK_DAYS * flowstore.DAY
         runs = store.runs_with([k for _, k, _ in TREND] + list(TREND_INCOMPLETE.values()), since) if store else []
@@ -3220,28 +3292,31 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
             accepted = accepted_alerts(store, alerts, figures, now, accepted_hours)
             return new_alerts(alerts, in_force, now, realert, per_key, accepted, accepted_hours)
 
-        if args.dry_run:
-            if store is not None:
-                in_force = store.in_force()
-            else:  # no database yet: a real run would import the old state file, so it decides what is new here too
-                in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
-            new, _ = plan(in_force)
-            print(md, end="")
-            print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
-            return 1 if new else 0
-        old = read_old_files(orch) if store.is_new else None
-
         def write_md():
             try:
                 atomic_write(out_md, md)
             except OSError as e:
                 raise CollectError(f"cannot write {out_md}: {e}")
 
-        with store.transaction():
-            new, imported = store.stage_run(now, args.window_hours, json.dumps(figures, sort_keys=True, default=str), metrics, alerts,
-                                            plan, history_days, old)
+        if args.dry_run or incomplete:
+            if store is not None:
+                in_force = store.in_force()
+            else:  # no database yet: a real run would import the old state file, so it decides what is new here too
+                in_force = {tuple(k.split(" ", 1)): v for k, v in read_old_files(orch)["alerts"].items() if " " in k}
+            new, _ = plan(in_force)
+            if args.dry_run:
+                print(md, end="")
+                print(f"flowreport: dry run, nothing written or sent; {len(new)} new alert(s)")
+                return 1 if new else 0
+            # Publish and notify, but never clear or advance any episode on incomplete evidence.
             write_md()
-        # committed
+            imported = False
+        else:
+            old = read_old_files(orch) if store.is_new else None
+            with store.transaction():
+                new, imported = store.stage_run(now, args.window_hours, json.dumps(figures, sort_keys=True, default=str), metrics, alerts,
+                                                plan, history_days, old)
+                write_md()
         if imported:
             retire_old_files(orch)
             parts = ([f"{old['skipped']} line(s) of flow-alerts.log did not parse"] if old["skipped"] else []) + \
