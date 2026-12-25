@@ -29,6 +29,7 @@ QUICK, THROWN = 5, 0xC      # his actions
 REST = 24                   # so many passes without a button or a look until the view stands still behind him
 SIDES = {0x400: "left", 0x800: "back", 0xC00: "right"}
 UP, SECONDS2 = 0x10, 60      # the pad's Up; passes in two seconds
+NEAR = 24                   # a walk's least length: the corridor's walls end some after 30 (a pass is 36), and one unit aside is then still 2 degrees
 KEYS = {"Up": "W", "Down": "S", "Left": "A", "Right": "D", "X": "Left_Shift", "1": "Q", "2": "2", "Z": "Space", "A": "F"}      # 2.0's keys for 1.0's
 SAME = ("main", "stage", "scene", "kind", "act", "off", "window")
 STILL = ("x", "y", "z", "vx", "vz", "campitch", "camaim", "g108", "life")
@@ -118,7 +119,7 @@ def ahead(name, rows):
     seen = [w for w in walks(rows) if w]
     print(f"  {name}: (heading before the turn, asked for, two seconds later, the way he then walked, how far) {seen}")
     for before, asked, later, way, far in seen:
-        if far < 100 or later != asked or abs(wrap(way - asked)) > 0x40:
+        if far < NEAR or later != asked or abs(wrap(way - asked)) > 0x40:
             raise ValueError(f"{name}: turned from {before}, asked for {asked}, two seconds later {later}, walked {far} towards {way}")
     return len(seen)
 
@@ -218,7 +219,7 @@ STICK = {"Left": "*left:-32767,0 ", "Right": "*left:32767,0 ", "Down": "*left:0,
 def walking(by):
     """A quick turn, two seconds of rest, then forward: by the "keys", with the turn's button on the "mouse", or the way given by the left "stick". The turn comes
     out of a first step and out of a run, its keys tapped or held on for two seconds. He is held in the middle of the corridor while he turns, and walks back
-    afterwards: a wall must not end a walk before it shows its way. (L2 beside a way turns nobody, in 1.0 neither: nothing calls Actor_try_snap_turn.)"""
+    afterwards: a wall may end a walk (NEAR), but not before it shows its way. (L2 beside a way turns nobody, in 1.0 neither: nothing calls Actor_try_snap_turn.)"""
     s = CALM
     for run, held in ((3, 4), (16, 4), (3, 60), (16, 60)):
         for side in ("Left", "Right", "Down"):

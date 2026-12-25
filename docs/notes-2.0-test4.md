@@ -16,7 +16,7 @@ the game's Options screen. The [player guide](playing.md) has every key, option 
   name (Space, L Shift, L-click), also after you changed a key.
 - **Escape never closes the game.** In play it opens the START menu; there it goes back one step, and it leaves Options
   and the Key bindings page in one step. It also leaves the map, and goes back one step on the save screen, in the Support Car
-  and in a shop's list. It answers no question: choose the answer yourself. To leave the game, choose
+  and in a shop's list. At a question it does what Triangle does: it backs out where the game lets you. To leave the game, choose
   **Quit game** in the START menu and answer Yes. At the title, Escape or Select asks the same question.
 - **Save in the START menu** (Save anywhere): the entry Save, above Quit game. Continue then starts at the entrance of
   the area you saved in.

@@ -154,6 +154,7 @@ def walk(way=None, later=0, far=40, off=0xC00, last=0x380):
 def test_he_must_walk_where_the_turn_left_him_looking():
     assert turn.walks(walk()) == [(0, 0x400, 0x400, 0x400, 360)] and turn.ahead("x", walk()) == 1
     assert turn.walks(walk()[:80]) == [None] and turn.ahead("x", walk()[:80]) == 0      # no walk; compare() wants twelve
+    assert turn.ahead("x", walk(far=3)) == 1        # 27 units: a wall ended it, the way still shows; 18 (below) are none
     assert turn.walks(walk(off=0)) == [None]        # no side the turn has
     for wrong in (walk(way=0), walk(way=0xC00), walk(later=0x100), walk(later=0xC00), walk(later=-0x80), walk(far=2), walk(off=0x400), walk(off=0x800)):
         with pytest.raises(ValueError, match="turned from 0, asked for"):
