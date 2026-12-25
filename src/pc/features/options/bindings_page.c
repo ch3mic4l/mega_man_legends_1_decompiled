@@ -315,26 +315,43 @@ static void draw_cell(PcOverlay *o, const PcOptionsIcons *icons, float x, float 
     }
 }
 
+/* The columns' widths for cells whose widest names are text[] wide, their letters k of a line high: a column holds the cursor's place, its
+ * widest name and CELL_PAD, and its head. The last head ends at the list's end and may begin left of its column, as far as the head
+ * before it leaves room (`both`: the two heads side by side), so the last column need not be as wide as its word. Returns their sum. */
+static float widths(const float head[PC_BIND_COLUMNS], const float text[PC_BIND_COLUMNS], float both, float k, float w[PC_BIND_COLUMNS]) {
+    float sum = 0.0f;
+
+    for (int c = 0; c < PC_BIND_COLUMNS; c++) {
+        float least = c < PC_BIND_COLUMNS - 1 ? head[c] : both - w[c - 1];
+
+        w[c] = LINE + k * text[c] + CELL_PAD;
+        if (w[c] < LINE + CELL_MIN) w[c] = LINE + CELL_MIN;
+        if (w[c] < least) w[c] = least;
+        sum += w[c];
+    }
+    return sum;
+}
+
 /* Where the columns begin: the cursor's place, a cell's text one cell further right. x[PC_BIND_COLUMNS] is the list's right end. brief[c]: the
  * column shows the names for a narrow place.
  *
  * One rule for every name (docs/pc-options-pages.md, "Key bindings"): a column is as wide as its head and as the widest name of its cells of
- * all rows, in sight or not, by the brief names. Room that is left goes to the whole names, a column at a time from the left, where all of a
- * column's fit; the rest is the mouse's. The last head ends at the list's end: it may begin left of its column, as far as the head before
- * it leaves room, so its column need not be as wide as the word. Columns that together need more than the list has are each as wide as
- * their heads at least and give way by what each has over its head. */
+ * all rows, in sight or not. By the brief names first; then a column at a time from the left gets the whole names, where all of a column's
+ * still fit. Columns that need more than the list has even by the brief names are as wide as their widest names in letters made smaller
+ * by one measure for all (fitted() then draws the names that are too wide that much smaller, the others as they are). Room that is left
+ * is the mouse's. */
 static void columns(const PcOverlay *o, const PcOptionsIcons *icons, const PcOptionsWindow *list, float x[PC_BIND_COLUMNS + 1],
                     int brief[PC_BIND_COLUMNS]) {
     float label = 0.0f, right = (float)(list->x + list->w), need[PC_BIND_COLUMNS], whole[PC_BIND_COLUMNS], head[PC_BIND_COLUMNS];
-    float room, spare, over = 0.0f, both, first, last;
+    float room, spare, over = 1.0f, both, w[PC_BIND_COLUMNS], k = 1.0f, first, last;
     char text[16];
 
     for (int row = 0; row < pc_bindings_rows(); row++) {
-        float w;
+        float wide;
 
         pc_bindings_label(row, text, sizeof(text));
-        w = pc_options_draw_width(o, text);
-        if (w > label) label = w;
+        wide = pc_options_draw_width(o, text);
+        if (wide > label) label = wide;
     }
     for (int row = 1; row <= pc_bindings_rows(); row++) { /* the head's count stands over the labels and may be the wider */
         float count;
@@ -349,48 +366,48 @@ static void columns(const PcOverlay *o, const PcOptionsIcons *icons, const PcOpt
     for (int c = 0; c < PC_BIND_COLUMNS; c++) {
         head[c] = pc_options_draw_width(o, heads[c]) + (c < PC_BIND_COLUMNS - 1 ? GAP : 0);
         if (head[c] < LINE + CELL_MIN) head[c] = LINE + CELL_MIN;
-        need[c] = whole[c] = c < PC_BIND_COLUMNS - 1 ? head[c] : LINE + CELL_MIN;
+        need[c] = whole[c] = 0.0f;
+        brief[c] = 1;
         for (int row = 0; row < pc_bindings_rows(); row++) {
             PcBindingCell cell;
-            float w;
+            float wide;
 
             pc_bindings_cell(row, (PcBindColumn)c, &cell);
-            w = LINE + widest_part(o, icons, or_none(cell.brief)) + CELL_PAD;
-            if (w > need[c]) need[c] = w;
-            w = LINE + widest_part(o, icons, or_none(cell.text)) + CELL_PAD;
-            if (w > whole[c]) whole[c] = w;
+            wide = widest_part(o, icons, or_none(cell.brief));
+            if (wide > need[c]) need[c] = wide;
+            wide = widest_part(o, icons, or_none(cell.text));
+            if (wide > whole[c]) whole[c] = wide;
         }
     }
-    /* the last two heads side by side: the last column is as wide as that leaves it, or, where the columns must give way, as its head */
     both = head[PC_BIND_COLUMNS - 2] + head[PC_BIND_COLUMNS - 1];
-    spare = room - need[0] - need[1] - (need[2] > both - need[1] ? need[2] : both - need[1]);
-    for (int c = 0; c < PC_BIND_COLUMNS; c++) {
-        if (c == PC_BIND_COLUMNS - 1) {
-            last = spare < 0.0f ? head[c] : both - need[c - 1]; /* the least the last column is wide */
-            if (need[c] < last) need[c] = last;
-            if (whole[c] < need[c]) whole[c] = need[c];
-        }
-        over += need[c] - head[c];
-        room -= need[c];
-    }
-    spare = room;
-    for (int c = 0; c < PC_BIND_COLUMNS; c++) {
-        brief[c] = spare < 0.0f || whole[c] - need[c] > spare;
-        if (!brief[c]) {
-            spare -= whole[c] - need[c];
+    if (widths(head, need, both, 1.0f, w) <= room + SLACK) {
+        for (int c = 0; c < PC_BIND_COLUMNS; c++) { /* the whole names, where a column's all fit */
+            float kept = need[c];
+
             need[c] = whole[c];
-        } else if (spare < 0.0f && over >= -spare) {
-            need[c] += spare * (need[c] - head[c]) / over;
+            if (widths(head, need, both, 1.0f, w) <= room + SLACK) brief[c] = 0;
+            else need[c] = kept;
         }
+    } else {
+        float low = SMALLEST / LINE; /* `over`: letters that high need over the room */
+
+        for (int i = 0; i < 16; i++) { /* the largest letters with which the widest names fit */
+            k = (low + over) / 2.0f;
+            if (widths(head, need, both, k, w) <= room + SLACK) low = k;
+            else over = k;
+        }
+        k = low;
     }
-    if (spare > 0.0f) need[1] += spare;
-    first = need[0];
+    spare = room - widths(head, need, both, k, w);
+    if (spare < -SLACK) { /* a font too wide for the heads, or names too wide in the smallest letters: three alike */
+        x[1] = x[0] + room / 3.0f;
+        x[2] = x[0] + room * 2.0f / 3.0f;
+        return;
+    }
+    first = w[0];
+    last = w[PC_BIND_COLUMNS - 1];
     x[1] = x[0] + first;
-    x[2] = x[1] + need[1];
-    if (spare < 0.0f && over < -spare) { /* a font too wide for the heads: three alike */
-        x[1] = x[0] + (right - x[0]) / 3.0f;
-        x[2] = x[0] + (right - x[0]) * 2.0f / 3.0f;
-    }
+    x[2] = right - last; /* the room that is left is the mouse's */
 }
 
 /* `question`, then Yes and No with the cursor at one of them. */
@@ -447,7 +464,7 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
     const PcOptionsWindow *list = &layout->list, *help = &layout->help;
     int rows = pc_bindings_rows(), shown = list->h / LINE - 1, waiting = page.state == PC_BINDINGS_LET_GO || page.state == PC_BINDINGS_LISTENING;
     float x[PC_BIND_COLUMNS + 1], y = (float)layout->heading.y + (float)(layout->heading.h - LINE) / 2.0f, bottom, last;
-    int brief[PC_BIND_COLUMNS], lines = 0, high[ROWS_MOST];
+    int brief[PC_BIND_COLUMNS], lines = 0, high[ROWS_MOST] = {0};
     PcOverlayColor hand = waiting || asking() ? dark : bright;
     PcBindingCell under = {0};
     char text[PC_OVERLAY_MAX_TEXT];
