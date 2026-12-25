@@ -25,7 +25,7 @@ static const PcOptionValue toggle[] = {{.name = "off", .text = "Off"}, {.name = 
 static const PcOptionValue schemes[] = {
     {.name = "1.0", .text = "1.0 (original)", .help = "The original game's controls. Works when you leave Options."}, {.name = "2.0", .text = "2.0 (mouse and stick aim)", .help = "The mouse or right stick aims. Works when you leave Options."}};
 static const PcOptionValue pictures[] = {
-    {.name = "shapes", .text = "△○×□", .help = "Shows controller buttons as these shapes. Works at once."}, {.name = "ybax", .text = "YBAX", .help = "Shows controller buttons as these letters. Works at once."}, {.name = "xaby", .text = "XABY", .help = "Shows controller buttons as these letters. Works at once."},
+    {.name = "shapes", .text = "△○×□", .help = "Controllers show shapes, keys their names. Works at once."}, {.name = "ybax", .text = "YBAX", .help = "Controllers show these letters, keys their names. Works at once."}, {.name = "xaby", .text = "XABY", .help = "Controllers show these letters, keys their names. Works at once."},
     {.name = "auto", .text = "Auto", .help = "Shows what is on your controller or keyboard. Works at once."}};
 static const PcOptionValue displays[] = {{.name = "windowed", .text = "Windowed"}, {.name = "fullscreen", .text = "Full screen"}};
 static const PcOptionValue renderers[] = {{.name = "original", .text = "Original"}, {.name = "high", .text = "High resolution"}};
