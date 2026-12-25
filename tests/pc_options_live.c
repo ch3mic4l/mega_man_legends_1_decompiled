@@ -26,6 +26,10 @@
  *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
  *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
+ *     *names      with a page of the Options layer up: a `name` line for every input of the three columns that has a name it can be saved by
+ *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the texts the Key bindings
+ *                 page has for it, each after its width in the game's pixels in the font on show), then a `names` line with their count
+ *     *measure    a `measure` line (width, text) for each text of LIVE_MEASURE, which parts them by `|`, in the font on show
  *     *rand:S:N   while the Key bindings page is up, N passes at most: each pass one key or mouse button of RANDOM goes down or up, by seed S;
  *                 then everything is let go and a `rand` line says how many passes it was
  * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
@@ -46,6 +50,8 @@
 #include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
+#include "../features/input/bind.h"
+#include "../features/options/bindings.h"
 #include "clock.h"
 #include "gpu_select.h"
 #include "gpu_soft.h"
@@ -79,6 +85,7 @@ static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
 static char shot[64], overlay[2048], drawn[8192];
+static const PcOverlayFont *font_shown; /* of the Options layer's text in the list shown last */
 static int answer_question, question_pictures;
 static PcInputScreen owner;
 static u16 leak, late, dead;
@@ -344,6 +351,74 @@ static void ini(const char *name) {
     fflush(stdout);
 }
 
+/* A text's width on the Key bindings page, in the game's pixels: its letters in the font on show, a face button's shape a letter cell. */
+static float shown_width(const char *text) {
+    static const char *const shapes[4] = {"\xe2\x96\xb3", "\xe2\x97\x8b", "\xc3\x97", "\xe2\x96\xa1"};
+    char letters[PC_OVERLAY_MAX_TEXT];
+    size_t n = 0;
+    float cells = 0.0f;
+
+    if (font_shown == NULL) {
+        printf("names: no text of the Options layer has been shown\n");
+        exit(8);
+    }
+    while (*text != 0 && n < sizeof(letters) - 1) {
+        int i;
+
+        for (i = 0; i < 4 && strncmp(text, shapes[i], strlen(shapes[i])) != 0; i++) {}
+        if (i < 4) {
+            cells += PC_OVERLAY_CELL;
+            text += strlen(shapes[i]);
+        } else {
+            letters[n++] = *text++;
+        }
+    }
+    if (*text != 0) {
+        printf("names: a text is longer than the overlay takes\n");
+        exit(8);
+    }
+    letters[n] = 0;
+    return cells + pc_overlay_text_width(font_shown, PC_OVERLAY_GAME_TEXT, letters) * PC_OVERLAY_GAME_LINES;
+}
+
+static void names(void) {
+    /* the last input a column can have: SDL's scancodes; the mouse's 32 buttons, then the wheel up and down; the gate's 64 gamepad inputs */
+    static const int last[PC_BIND_COLUMNS] = {SDL_SCANCODE_COUNT - 1, 34, 64};
+    int count = 0;
+
+    for (int column = 0; column < PC_BIND_COLUMNS; column++) {
+        for (int input = 1; input <= last[column]; input++) {
+            const char *saved = pc_bind_name((PcBindColumn)column, input), *refused = pc_bind_refused((PcBindColumn)column, input);
+            char text[PC_OVERLAY_MAX_TEXT];
+
+            if (saved[0] == 0) continue;
+            pc_bindings_input_text((PcBindColumn)column, input, text, sizeof(text));
+            printf("name\037%d\037%d\037%s\037%s\037%.0f\037%s\n", column, input, saved, refused != NULL ? refused : "", shown_width(text), text);
+            count++;
+        }
+    }
+    printf("names %d\n", count);
+}
+
+static void measure(void) {
+    const char *list = getenv("LIVE_MEASURE");
+    char text[PC_OVERLAY_MAX_TEXT];
+
+    if (list == NULL) {
+        printf("measure: LIVE_MEASURE is not set\n");
+        exit(8);
+    }
+    while (*list != 0) {
+        size_t n = strcspn(list, "|");
+
+        if (n >= sizeof(text)) exit(8);
+        memcpy(text, list, n);
+        text[n] = 0;
+        printf("measure\037%.0f\037%s\n", shown_width(text), text);
+        list += n + (list[n] != 0);
+    }
+}
+
 /* One random event of the keyboard or the mouse a pass. Triangle's key and Escape are not among them: they end the page or the program. */
 static int random_input(const char *word, int passes) {
     static const char *const RANDOM[] = {"Up", "Down", "Left", "Right", "Z", "X", "A", "Q", "W", "1", "2", "Return", "Right Shift", "K", "I", "J", "Space"};
@@ -482,6 +557,14 @@ static int step(char *word) {
     }
     if (strncmp(word, "*ini:", 5) == 0) {
         ini(word + 5);
+        return 1;
+    }
+    if (strcmp(word, "*names") == 0) {
+        names();
+        return 1;
+    }
+    if (strcmp(word, "*measure") == 0) {
+        measure();
         return 1;
     }
     if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
@@ -698,6 +781,7 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
         int is_text = look->kind == PC_OVERLAY_TEXT;
         float w = is_text ? pc_overlay_text_width(look->font, look->h, look->text) : look->w;
 
+        if (is_text) font_shown = look->font;
         if (o->item[i].place.anchor != PC_OVERLAY_CENTRE || (!is_text && look->kind != PC_OVERLAY_PICTURE)) continue;
         n += (size_t)snprintf(drawn + n, sizeof(drawn) - n, "%.0f;%.0f;%.0f;%s|", (o->item[i].place.x - w / 2) * 240 + 160,
                               (o->item[i].place.y - look->h / 2) * 240 + 120, w * 240, is_text ? look->text : "#");
