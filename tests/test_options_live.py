@@ -82,7 +82,9 @@ def game(tmp_path_factory):
 
 
 def ok(run):
+    """The run, played to its script's end: a window closed on the way ends with exit code 0 too. tests/test_menu_keys_live.py has the runs it refuses."""
     assert run.code == 0, run.text[-900:] + run.errors[-900:]
+    assert "end" in run.marks, "the script did not end: " + run.text[-900:]
     return run
 
 
