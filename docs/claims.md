@@ -1211,7 +1211,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | merge-all | m7-mergeall20afix1 r1: tools/orch/ tools/orch_automerge.py tools/mjs/run.py tests/ docs/commands/ docs/team.md | released |
 | merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | released |
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
-| turn-stays | m7-turnstays20a r1: m7-turnstays20a r1: `docs/claims.md` (own row), `src/pc/features/start_menu_save.c`, `src/pc/game/frontend.c` (menu_sample), `tools/pc/turn_aim.py`, `tests/escape_game.py` (new), `tests/test_escape_game.py` (new), `tests/pc_lock_live.c`, `tests/pc_options_live.c` (mark fields), `tests/test_turn_aim.py`, `config/gate_pytest.tsv`, `docs/playing.md`, `docs/pc-port.md`, `docs/commands/pc.md`, `docs/notes-2.0-test4.md`; local test: lane tip (orchestrator) | live |
+| turn-stays | m7-turnstays20a r1: m7-turnstays20a r1: `docs/claims.md` (own row), `src/pc/features/start_menu_save.c`, `src/pc/game/frontend.c` (menu_sample), `tools/pc/turn_aim.py`, `tests/escape_game.py` (new), `tests/test_escape_game.py` (new), `tests/pc_lock_live.c`, `tests/pc_options_live.c` (mark fields), `tests/test_turn_aim.py`, `config/gate_pytest.tsv`, `docs/playing.md`, `docs/pc-port.md`, `docs/commands/pc.md`, `docs/notes-2.0-test4.md`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
