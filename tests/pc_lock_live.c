@@ -11,7 +11,7 @@
  * *foe:real the game's own choice again; *talk:F,E the game's own request for the stage's text E, as a
  * chest (F 2: he keeps the pad) or a trigger (F 0) posts it; *hands:B the bits of his byte +0xBD by which a scene (0x40) or a door's walk (0x20) takes
  * the pad, 0: back; *weapon:N the special weapon; *life:N (0: all of it); *skates; *calm the enemies of the area are taken out on every pass, he keeps
- * his life. */
+ * his life; *pin holds him at the place where he is (not in height), *pin:0 lets him go. */
 #include "hooks.h"
 #include "memmap.h"
 #include "psyq/libgte.h"
@@ -28,6 +28,8 @@ void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b);
 static FILE *live_log;
 static int foe_mode, calm, weapon_next, foe_slot = -1; /* foe_mode: 0 the game's, 1 staged, 2 none */
 static s16 foe_at[3];
+static int pinned;
+static s16 pin_at[2];
 
 static FILE *log_file(void) {
     if (live_log == NULL && (live_log = fopen(getenv("LIVE_LOG"), "w")) == NULL) exit(9);
@@ -134,6 +136,10 @@ static void before_pass(void) {
         for (int i = 0; i < 4; i++) Pool_class40_records[0x5A4 * i] = 0;
         if (pl->life > 0 && pl->life < pl->life_max) pl->life = pl->life_max;
     }
+    if (pinned) {
+        pl->pos.x = pin_at[0];
+        pl->pos.z = pin_at[1];
+    }
     if (weapon_next != 0) {
         extern void Stage_sync_player_sounds(void);
 
@@ -184,6 +190,12 @@ static int extra(const char *word, int first) {
     }
     if (strcmp(word, "*calm") == 0) {
         calm = 1;
+        return 1;
+    }
+    if (strcmp(word, "*pin") == 0 || strcmp(word, "*pin:0") == 0) {
+        pinned = word[4] == '\0';
+        pin_at[0] = pl->pos.x;
+        pin_at[1] = pl->pos.z;
         return 1;
     }
     if (strcmp(word, "*skates") == 0) {

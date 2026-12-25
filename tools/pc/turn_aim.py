@@ -113,7 +113,9 @@ def same_turns(name, mine, original):
             if abs(wrap(view(a) - a["yaw"] - view(b) + b["yaw"])) > 2:
                 wrong.append(f"at rest the view is {wrap(view(a) - a['yaw'])} off his heading, the original's {wrap(view(b) - b['yaw'])}")
         if wrong:
-            raise ValueError(f"{name}: unlike the original at pass {n} (action {a['act']:#x}): {'; '.join(wrong)}")
+            near = [f"    {k}: " + ", ".join(f"{p[k]}" for p in run[max(0, n - run[0]['n'] - 6):n - run[0]['n'] + 3]) for run in (mine, original)
+                    for k in ("n", "act", "off", "yaw", "looks", "pad", "held", "read", "window", "x", "y", "z", "target")]
+            raise ValueError(f"{name}: unlike the original at pass {n} (action {a['act']:#x}): {'; '.join(wrong)}\n" + "\n".join(near))
     if not was_on or not rests:
         raise ValueError(f"{name}: scheme 2.0 was never on, or he never rested: it proves nothing")
     done = turns(mine)
@@ -125,6 +127,7 @@ def same_turns(name, mine, original):
 
 # --- the scripts: a list of words with the lock-on button as LOCK; 1.0's keys, which script() turns into each scheme's ---
 CALM = "*calm .4 *foe:none .2 "
+PIN = "*pin "        # with a look the two runs walk different ways: held at one place, no wall is in the way of one of them alone
 
 
 def script(text, new, pad):
@@ -156,7 +159,7 @@ def quick():
 
 def looking(stick):
     """The look before, in and after the turn; the mouse, or the right stick for so many passes."""
-    s, rng = CALM, random.Random(5 + stick)
+    s, rng = CALM + PIN, random.Random(5 + stick)
     for side in ("Left", "Right", "Down") * 2:
         for button in ("X", "1"):
             for when in (0, 1, 2, 3):
@@ -180,7 +183,7 @@ def locking():
 def dice(seed):
     """Random directions, buttons, lengths, looks and holds, in one order for both schemes."""
     rng = random.Random(3000 + seed)
-    s = CALM
+    s = CALM + PIN
     for _ in range(60):
         side = rng.choice(("Left", "Right", "Down", "Left", "Right", "Down", "Up"))
         look = lambda: rng.choice(("", "", f"*look:{rng.randrange(-400, 401)},{rng.randrange(-40, 41)} "))  # noqa: E731
@@ -206,7 +209,7 @@ CASES = {
     "lock_pad": (AT["pad"] + locking(), join.route("death", 1395), True, True), "lock_keys": (AT["keys"] + locking(), join.route("death", 1395), False, True),
     # the game's other turns: thrown on his back, a door into another area, another stage, New Game's scene
     "hit": (".1340 *scheme ?act12 ?act0 .60 *calm " + TURN, join.route("death", 1395), False, False),
-    "door": (".3960 *scheme ?main2 ?play .60 *calm *foe:none " + TURN, join.route("area2", 4000, (3966, 24)), False, False),
+    "door": (".3960 ?main2 *scheme ?play .60 *calm *foe:none " + TURN, join.route("area2", 4000, (3966, 24)), False, False),
     "stage": (".32640 *scheme ?main1 ?stage4 .60 " + TURN, join.route("stage4"), False, False),
     "scene": ("*pad " + NEW_GAME + TURN, [], True, True)} if (ROOT / "config/pc_play_death.press").is_file() else {}
 
@@ -236,11 +239,16 @@ SEEN = "+Left .3 +Left+X .12 - .40 {} .24 - .40 "      # the steps of the observ
 def seen(game, folder):
     """The observation itself (m7-schemedefault20a): after a quick turn the heading fell back "under 2.0" when both triggers went down. The turn stays; what
     moves him is the lock-on, which 2.0 has on L2 with R2 and the original on R2 alone."""
-    at = {}
-    for foe in ("*foe:900,-300,0", "*foe:real"):
-        for name, new, buttons in (("2.0, L2 R2", True, "+1+2"), ("1.0, L2 R2", False, "+1+2"), ("1.0, R2", False, "+2")):
-            text = AT["pad"] + foe + " " + SEEN.format(buttons)
-            rows = passes(lock.play(game, folder, "seen", (text, join.route("death", 1395), "2.0" if new else "1.0")))
+    foes = ("*foe:900,-300,0", "*foe:real")
+    ways = (("2.0, L2 R2", True, "+1+2"), ("1.0, L2 R2", False, "+1+2"), ("1.0, R2", False, "+2"))
+    route = join.route("death", 1395)
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        runs = {(foe, name): pool.submit(lock.play, game, folder, f"seen{i}{k}", (f"{AT['pad']}{foe} {SEEN.format(buttons)}", route, "2.0" if new else "1.0"))
+                for i, foe in enumerate(foes) for k, (name, new, buttons) in enumerate(ways)}
+    for foe in foes:
+        at = {}
+        for name, _, _ in ways:
+            rows = passes(runs[foe, name].result())
             start, end, side, before, after = turns(rows)[0]
             rest = [p for p in rows if p["n"] > end and p["act"] == 0][30]
             held = [p for p in rows if p["n"] > end and p["pad"] & lock.R2]
@@ -248,9 +256,9 @@ def seen(game, folder):
             print(f"seen, {foe}, {name}: heading {before} before the turn, {after} after it, {rest['yaw']} at rest, {held[-1]['yaw']} with the triggers down, "
                   f"{rows[-1]['yaw']} at the end; locked in {at[name][4]} passes; view {view(rest) % 0x1000} at rest")
         new, both, one = at.values()
-        if not (new[0] == new[1] == both[0] == both[1] == one[1] and new[2:] == one[2:] and new[4]):
+        if not (new[:2] == both[:2] == one[:2] and new[2:] == one[2:] and new[4]):
             raise ValueError(f"seen, {foe}: {at}")
-        if both[4] or both[2] != both[0]:
+        if both[4] or both[2] != both[1]:
             raise ValueError(f"seen, {foe}: L2 with R2 locked on in the original: {both}")
 
 
@@ -281,18 +289,12 @@ def run(game, folder, name, case, new):
 
 
 def faults(folder):
-    """Each fault, built and played in turn, must turn its case red; the same case is green first."""
+    """Each fault must turn its case red; the same case without it is green. The programs are built one after the other, then all runs go side by side."""
     source = (ROOT / lock.AIM).read_text()
     wanted = sorted({case for case, _ in FAULTS.values()})
-    bad = 0
+    games = {}
     try:
-        game = join.build(folder / "none", "pc_lock_live.c", lock.WRAPS)
-        with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
-            old = dict(zip(wanted, pool.map(lambda n: run(game, folder / "none", n, CASES[n], False), wanted)))
-            new = dict(zip(wanted, pool.map(lambda n: run(game, folder / "none", n, CASES[n], True), wanted)))
-        for name in wanted:
-            compare(name, new[name], old[name])
-        for name, (case, edits) in FAULTS.items():
+        for i, (name, edits) in enumerate({"none": [], **{name: edits for name, (_, edits) in FAULTS.items()}}.items()):
             text = source
             for site, change in edits:
                 if text.count(site) != 1:
@@ -300,17 +302,26 @@ def faults(folder):
                 text = text.replace(site, change)
             (ROOT / lock.AIM).write_text(text)
             join.make(name)
-            here = folder / "fault"
-            game = join.build(here, "pc_lock_live.c", lock.WRAPS)
-            try:
-                compare(case, run(game, here, case, CASES[case], True), old[case])
-            except ValueError as exc:
-                print(f"fault {name}: RED: {exc}", flush=True)
-            else:
-                print(f"fault {name}: the check stayed GREEN", flush=True)
-                bad = 1
+            games[name] = folder / f"fault{i}", join.build(folder / f"fault{i}", "pc_lock_live.c", lock.WRAPS)
     finally:
         (ROOT / lock.AIM).write_text(source)
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        def start(name, case, new):
+            return pool.submit(run, games[name][1], games[name][0], case, CASES[case], new)
+        old, new = ({case: start("none", case, side) for case in wanted} for side in (False, True))
+        broken = {name: start(name, case, True) for name, (case, _) in FAULTS.items()}
+    for case in wanted:
+        compare(case, new[case].result(), old[case].result())
+    bad = 0
+    for name, (case, _) in FAULTS.items():
+        log = broken[name].result()     # a run that did not end is no red
+        try:
+            compare(case, log, old[case].result())
+        except ValueError as exc:
+            print(f"fault {name}: RED: {exc}", flush=True)
+        else:
+            print(f"fault {name}: the check stayed GREEN", flush=True)
+            bad = 1
     return bad
 
 
