@@ -76,7 +76,7 @@ CASES = {
     "arena": (None, (FRAME, "mb-arena"), 9750, [], [], 5094, 100),
     "attack": (None, ({"release_card": "card-attack", "press": []}, "attack"), 10500, "config/pc_play_attack_card.press", [], 5124, 100),
     "uptown-boss": (None, (FRAME, "uptown-boss"), 14300, [], [], 5094, 100),
-    "streets": (None, (FRAME, "subcity-street2-shot"), 7600, without_start(noise(11, "cd:12+", 330, 1900)), [], 5094, 100),
+    "streets": (None, (FRAME, "subcity-street2-shot"), 7600, moved(TURN, "cd:12+", 330) + without_start(noise(11, "cd:12+", 830, 1400)), [], 5094, 100),
     "again": ("config/pc_play_death_continue.press", (FRAME, "town"), 10900, noise(12, "pass:", 9400, 1400), [], 8000, 50),
     "takeoff": (None, (FRAME, "island-top"), 22600, [], [], 5094, 100),
     "ending": (None, (FRAME, "ending-from-win"), 9000, [], [], 5094, 100),
@@ -96,7 +96,7 @@ WEAPON = ("?game *pad ?play .60 *calm .4 *foe:none *weapon:%d .90 =turn *stick:3
 # stretch: at least so many layers' pictures with a move, one of at least so many pixels sideways, and one of at least so many up or down
 SEEN = {"live-1.0": {"look_buttons": (30, 0, 2), "button_right": (40, 20, 0), "button_left": (80, 20, 0), "quick": (10, 20, 0), "lock": (5, 0, 3),
                      "after_blur": (20, 20, 0), "random": (100, 20, 2)},
-        "live-2.0": {"stick_right": (60, 20, 0), "stick_left": (90, 20, 0), "stick_slow": (30, 1, 0), "look": (30, 0, 5), "quick": (10, 20, 0), "lock": (5, 5, 0),
+        "live-2.0": {"stick_right": (60, 20, 0), "stick_left": (90, 20, 0), "stick_slow": (30, 1, 0), "look": (30, 0, 5), "quick": (10, 20, 0), "lock": (5, 0, 5),
                      "after_blur": (20, 5, 0), "random": (100, 20, 2)},
         **{f"weapon-{n}": {"turn": (60, 20, 0), "shot_turn": (40, 20, 0)} for n in range(2, 14)}}
 
