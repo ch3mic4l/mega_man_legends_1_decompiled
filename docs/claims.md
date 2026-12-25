@@ -1201,6 +1201,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lock-aim | m7-lockaim20a r2: tools/pc/interp_census.py | released |
 | lock-aim | m7-lockaim20a r3: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
 | lock-aim | m7-lockaim20a r4: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
+| skip-shop | m7-skipshop20a r1: `docs/claims.md` (own row), `src/pc/features/skip/skip.c`, `src/pc/features/skip/skip.h`, `src/pc/features/skip/skip_scenes.c`, `src/pc/features/skip/skip_waits.c`, `tests/test_pc_skip.py`, `tests/pc_skip.c`, `tests/test_pc_skip_shop.py` (new), `tools/pc/skip_shop.py` (new), `tools/pc/skip_shop_probe.c` (new), `tools/pc/skip_talks.py` (new), `docs/pc-skip.md`, `docs/design-2.0/cutscene-skip.md`, `docs/commands/pc.md`, `config/gate_pytest.tsv` | released |
 
 ## Coordination point: `game_80037534.c`
 
