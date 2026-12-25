@@ -238,6 +238,19 @@ static void finish(void) {
     }
 }
 
+/* OPTIONPAIRS_OFF=1 (the tool sets it beside --list-options, which prints a player's defaults): one line per option with the value that is
+ * 1.0's behaviour, the one a row of the test starts from, before the program's own output. */
+__attribute__((constructor)) static void say_off(void) {
+    if (getenv("OPTIONPAIRS_OFF") == NULL) return;
+    for (int i = 0; i < PC_OPT_COUNT; i++) {
+        char off[32] = "-";
+
+        pc_option_name((PcOptionId)i, pc_option_row((PcOptionId)i)->off, off, sizeof(off));
+        printf("optionpairs: off %s %s\n", pc_option_row((PcOptionId)i)->key, off);
+    }
+    fflush(stdout);
+}
+
 static void start(void) {
     const char *path = getenv("OPTIONPAIRS_LOG");
 

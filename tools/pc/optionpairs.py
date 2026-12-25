@@ -6,15 +6,18 @@
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
-printed as not covered with the program's reason. A row of the test sets some options in the player's own settings file; the rows are the defaults,
-each value alone, then a set (greedy, fixed seed) in which any two values of two options meet at least once.
+printed as not covered with the program's reason. A row of the test sets some options in the player's own settings file and every other one to
+the value that is 1.0's behaviour ("off": the recorder says which, OPTIONPAIRS_OFF; a player who has chosen nothing gets the defaults, which are
+no longer off). The rows are everything off, the defaults (a player's, as --list-options prints them: one row of several options, judged as any
+such row), each value alone, then a set (greedy, fixed seed) in which any two values of two options meet at least once. "Without an option" is
+always: with that option off.
 
 What must hold for an option is its `kind` in src/pc/features/options/option_checks.yaml, for a row the weakest kind of its options:
   draws only    the game's memory, clock, sound and saves are the same on every pass as without it, and the pictures are not
-  changes time  the state at the route's marks is the same as with the defaults (config/pc_options_routes.yaml; waits and what they move left out)
+  changes time  the state at the route's marks is the same as with everything off (config/pc_options_routes.yaml; waits and what they move left out)
   changes play  the same on every pass as without it on a route where it is not used, and before it is used; from there on the test its entry names for
                 that route judges this row (its settings, its recorded runs), or the state at the marks is the same. No such entry: a GAP
-A value under an entry's `same` has to run as the default does, pictures too; what it does elsewhere is printed as not covered. One under `hidden` has to
+A value under an entry's `same` has to run as the option's off value does, pictures too; what it does elsewhere is printed as not covered. One under `hidden` has to
 show nothing beside the value of the other option it names there (and something wherever that one is not set). An entry's `seen` names the routes on
 which its pictures have to be other ones than without it, and the moment before which they may not; `pairs` the values that stand in the rows of several
 options (each value still runs alone; the others are printed as not covered beside other options).
@@ -22,7 +25,7 @@ The rules themselves need no program: every row of option_table.c that is built 
 the first thing the command does, --rules alone before `make pc-options-test` builds, and tests/test_optionpairs.py's first test).
 In a row of several, its `draws only` options are taken out (the rest must run the same on every pass), those and its `changes time` options (the
 same state at the marks), each `changes play` option (above), and each option by itself (something must change, or the others switched it off). Always: the program ends by itself with
-exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than the defaults and its own options alone, the
+exit 0 at the route's last pass, every press went down, no sanitizer finding, no more dropped sound than everything off and its own options alone, the
 settings are read and kept as written, the files of 1.0 are unchanged. That holds for every run that is started, also one that is only there to be
 compared with: it fails the command by its own name. A failing row is run again with fewer options: the shortest set that fails is printed.
 
@@ -268,6 +271,46 @@ def listed(text):
     return out, left
 
 
+def said_off(text):
+    """({key: its off value}, the rest of the text) of the program's output under OPTIONPAIRS_OFF: the recorder's lines `optionpairs: off KEY VALUE`."""
+    off, rest = {}, []
+    for line in text.splitlines():
+        m = re.fullmatch(r"optionpairs: off ([a-z_]+\.[a-z0-9_]+) (\S+)", line)
+        if m and m[1] in off:
+            raise SetupError(f"the recorder names {m[1]} twice among the off values")
+        if m:
+            off[m[1]] = m[2]
+        else:
+            rest.append(line)
+    return off, "\n".join(rest)
+
+
+def baseline(options, off):
+    """(the options with the off value in the place of the default, {key: a player's default where it is not off}). The off value is what a row
+    starts from; it has to be one of the values the row is run with, and the recorder has to name it for every option and for no other."""
+    held = {k for k, _, _, _ in options}
+    if set(off) - {k for k, v in off.items() if v == "-"} != held:
+        raise SetupError(f"the recorder's off values are not those of the options of --list-options: {sorted(held ^ {k for k, v in off.items() if v != '-'})}")
+    for key, values, _, _ in options:
+        if off[key] not in values:
+            raise SetupError(f"{key}: its off value {off[key]!r} is not one of the values it is run with, {values}")
+    return [(k, vs, off[k], r) for k, vs, _, r in options], {k: d for k, _, d, _ in options if d != off[k]}
+
+
+def defaults_row(player, needs, ask):
+    """(the row of a player's defaults, {what of it is not covered: why}): the defaults that are not off, with what they need; one the program greys
+    beside the others reads as off and is named."""
+    row, left = {}, {}
+    for key, value in player.items():
+        if (key, value) in needs:
+            row.update({**needs[key, value], key: value})
+        else:
+            left[f"{key}={value}, a player's default"] = "the program greys it (see its own line)"
+    for key, why in ask(row).items():
+        left[f"{key}={row.pop(key)}, a player's default, beside the other defaults"] = why
+    return row, left
+
+
 def not_in_options(source, keys):
     """The options the player's settings file does not keep under [options] (`.setting` or `.game_byte` in the table's source): set by --option."""
     rows = re.findall(r'^    \[PC_OPT_\w+\] = \{\.key = "([^"]+)"(.*?)(?=^    \[PC_OPT_|^\};)', source, re.M | re.S)
@@ -369,10 +412,10 @@ def pairs_of(row, keys):
     return {frozenset(p) for p in itertools.combinations([(k, row[k]) for k in keys], 2)}
 
 
-def cover(options, needs, ask, seed=SEED, only=None):
-    """(rows, impossible): full rows that together with the defaults and each value alone hold every pair of usable values; impossible:
-    {pair: reason} for two values the program itself does not take together. `only`: {key: values}, of an option the values that stand in pairs
-    (and its default); its other values run alone."""
+def cover(options, needs, ask, seed=SEED, only=None, first=()):
+    """(rows, impossible): full rows that together with everything off, each value alone and the rows `first` hold every pair of usable values;
+    impossible: {pair: reason} for two values the program itself does not take together. `only`: {key: values}, of an option the values that stand
+    in pairs (and its off value); its other values run alone. "default" below is the off value, what a row starts from."""
     default = {k: d for k, _, d, _ in options if any(o == k for o, _ in needs)}
     domain = {k: [v for v in values if (k, v) in needs and (k not in (only or {}) or v in only[k] or v == default[k])] for k, values, _, _ in options if k in default}
     keys, rng, impossible, rows = list(default), random.Random(seed), {}, []
@@ -383,7 +426,7 @@ def cover(options, needs, ask, seed=SEED, only=None):
         no = ask(row)
         return pairs_of(row, [k for k in keys if k not in no])
 
-    for row in [default, *({**default, **more, k: v} for (k, v), more in needs.items() if v in domain[k])]:
+    for row in [default, *({**default, **more, k: v} for (k, v), more in needs.items() if v in domain[k]), *({**default, **r} for r in first)]:
         todo -= held(row)
     while todo:
         pair = rng.choice(sorted(todo, key=sorted))
@@ -437,7 +480,7 @@ def drop(row, key, ask):
 
 
 def show(row):
-    return " ".join(f"{k}={v}" for k, v in sorted(row.items())) or "the defaults"
+    return " ".join(f"{k}={v}" for k, v in sorted(row.items())) or "everything off"
 
 
 # --- the program and its runs -----------------------------------------------------------------------------------------------------------------
@@ -545,8 +588,9 @@ def press_without(path, button, out):
 class Runner:
     """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
 
-    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None):
+    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None):
         self.program, self.disc, self.card, self.routes, self.work, self.keep = program, disc, card, routes, work, keep
+        self.off = off or {}        # {key: its off value}: written for every option a row does not set, or a player's defaults would be in force
         self.by_command, self.switches, self.keys, self.mutant = by_command, switches or {}, keys, mutant
         self.timeout = 3600 if sanitize else 1200
         self.pool = ThreadPoolExecutor(jobs)
@@ -580,7 +624,7 @@ class Runner:
         (config / "config.ini").write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=60\n[keyboard]\ncross=K\n")
         settings = config / "config-2.0.ini"
         settings.write_text(f"[game]\ndisc={self.disc}\nscale=2\n[audio]\nvolume=70\n[mouse]\nsquare=left\n[keyboard]\ncross=K\nright=Right\nok=O\n[options]\n"
-                            + "".join(f"{k}={v}\n" for k, v in sorted(row.items()) if k not in self.by_command and k not in self.switches))
+                            + "".join(f"{k}={v}\n" for k, v in sorted({**self.off, **row}.items()) if k not in self.by_command and k not in self.switches))
         shutil.copyfile(self.card, data / "card1.mcd")
         out = {}
         for name in [n for n in self.routes if self.group[n] == first and (not less or n == first)]:
@@ -664,6 +708,9 @@ class Runner:
                     continue
                 if options.get(key) != (value, value):
                     found.append(f"{key}={value} in the settings file, but the game has {options.get(key)}")
+            for key, value in self.off.items():     # what the row does not set is off, and not a player's default
+                if key not in row and key not in self.by_command and options.get(key) != (value, value):
+                    found.append(f"{key}={value} (off) in the settings file, but the game has {options.get(key)}")
             if not result["end"]["pictures"]:
                 found.append("GAP: no picture was seen")
         except (OSError, ValueError, KeyError) as e:
@@ -1126,10 +1173,12 @@ def main(argv=None):
         program = link(build, work, bool(a.mutant))
         switches = {k: e["switch"] for k, e in checks.items() if "switch" in e}
         ask = lambda row: refusals(program, {k: v for k, v in row.items() if k not in switches})  # noqa: E731
-        p = subprocess.run([str(program), "--list-options"], capture_output=True, text=True, timeout=60)
+        p = subprocess.run([str(program), "--list-options"], capture_output=True, text=True, timeout=60, env={**os.environ, "OPTIONPAIRS_OFF": "1"})
         if p.returncode:
             raise SetupError(f"--list-options: exit {p.returncode}")
-        options, left = listed(p.stdout)
+        off, table = said_off(p.stdout)
+        options, left = listed(table)
+        options, player = baseline(options, off)
         for key, words in switches.items():
             values = next((v for k, v, d, _ in options if k == key for v in [set(v) - {d}]), None)
             if values != set(words) or any(key not in refusals(program, {key: v}) for v in words):
@@ -1144,7 +1193,10 @@ def main(argv=None):
         singles = [{**more, k: v} for (k, v), more in needs.items() if v != default[k]]
         only, alone = paired(checks, needs, default, a.checks)
         left.update(alone)
-        pairs, impossible = cover(options, needs, ask, only=only)
+        mine, lost = defaults_row(player, needs, ask)
+        left.update(lost)
+        mine = [mine] if mine and mine not in singles else []        # no row of its own when the defaults are everything off, or one value
+        pairs, impossible = cover(options, needs, ask, only=only, first=mine)
         unruled = sorted({k for k, _ in needs if any(o == k and v != default[k] for o, v in needs)} - set(checks))
         if unruled or not set(checks) <= {o[0] for o in options}:
             raise SetupError(f"{a.checks}: no entry for {unruled}, or one for no option: {sorted(set(checks) - {o[0] for o in options})}")
@@ -1160,17 +1212,20 @@ def main(argv=None):
             if tuple(other.split("=", 1)) not in needs or other in {f"{k}={v}" for k, v in default.items()}:
                 raise SetupError(f"{a.checks}: {key}: once: {other}: want a value that can be used, besides the default")
             left[f"{', '.join(e['fields'])} on one pass of {key} beside {other}"] = e["why"]
-        by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", p.stdout, re.M))
-        print(f"optionpairs: {len(options)} options; {len(singles)} values besides the defaults can be used; rows: the defaults, {len(singles)} alone, {len(pairs)} for the other pairs (seed {SEED})")
-        for i, row in enumerate([{}, *singles, *pairs]):
-            print(f"optionpairs: row {i}: {show(row)}")
+        by_command = not_in_options(OPTION_TABLE.read_text(), re.findall(r"^[^\t\n]+", table, re.M))
+        print(f"optionpairs: {len(options)} options; {len(singles)} values besides off can be used; rows: everything off, {'the defaults, ' if mine else ''}{len(singles)} alone, "
+              f"{len(pairs)} for the other pairs (seed {SEED})")
+        for i, row in enumerate([{}, *mine, *singles, *pairs]):
+            print(f"optionpairs: row {i}: {show(row)}{' (the defaults)' if [row] == mine or row == player else ''}")
+        if not mine and player:
+            print(f"optionpairs: the defaults are the row {show(player)}")
         for what, why in left.items():
             print(f"optionpairs: not covered: {what}: {why}")
         for pair, why in impossible.items():
             print(f"optionpairs: never together: {show(dict(pair))}: {why}")
         if a.list:
             return 0
-        rows = [{}, *singles, *([] if a.quick else pairs)]
+        rows = [{}, *mine, *singles, *([] if a.quick else pairs)]
         if a.only:
             rows = [parse_row(t) for t in a.only]
             for k, v in (kv for row in rows for kv in row.items()):
@@ -1182,7 +1237,8 @@ def main(argv=None):
         print(f"optionpairs: setup error: {e}", file=sys.stderr)
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
-    runner = Runner(program, a.disc.resolve(), card, needed(routes, names), work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant)
+    runner = Runner(program, a.disc.resolve(), card, needed(routes, names), work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant,
+                    {k: d for k, _, d, _ in options})
     for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in runner.routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         if not a.runs_only:
             runner.start({}, name, again=True)
@@ -1198,7 +1254,7 @@ def main(argv=None):
             off = ["the pictures are other ones"]
         for f in off:
             failed += 1
-            print(f"optionpairs: FAIL the defaults run twice are not the same: {name}: {f}")
+            print(f"optionpairs: FAIL everything off run twice is not the same: {name}: {f}")
     for row in rows:
         try:
             found = judge_alone(runner, checks, row, names) if a.runs_only else judge(runner, checks, waits, row, names, singles, ask)

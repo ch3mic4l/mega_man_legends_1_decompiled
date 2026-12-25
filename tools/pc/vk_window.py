@@ -8,6 +8,9 @@ def problem(text):
                     "using the standard renderer", "not shown through Vulkan", "FSR 1 unavailable"):
         if warning in text:
             return f"unexpected {warning}"
+    # video_vk.c: "pc_game: Vulkan: WHY; started again on DEVICE": the window lost its device once; still Vulkan, but not a clean run
+    if re.search(r"^pc_game: Vulkan: ", text, re.M):
+        return "unexpected pc_game: Vulkan: (the window lost its device and started again)"
     if re.search(r"--option\b.*has no effect", text):
         return "an --option has no effect"
     lines = text.splitlines()

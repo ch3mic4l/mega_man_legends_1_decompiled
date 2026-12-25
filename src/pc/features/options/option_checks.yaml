@@ -161,6 +161,17 @@ options:
       src/pc/gpu/vk/present.c); the game gets nothing back. The row is built and greyed for as long as the Renderer row is not built, so the
       test's program cannot set it and no row holds it (printed as not covered, with the program's reason); the day the program takes the value, its
       rows are run under this kind. Until then its own test stands for it (make pc-vk-smoothedges, tools/pc/smooth_edges.py)
+  graphics.renderer:
+    kind: draws only
+    why: High resolution draws the game's own drawing commands on the graphics card (src/pc/features/renderer_opt.c, src/pc/gpu/gpu_select.c); the
+      game gets nothing back from either renderer
+  graphics.resolution:
+    kind: draws only
+    why: how finely the High resolution renderer draws (src/pc/features/render_scale.c); the game's own picture memory keeps its size
+  graphics.steady_models:
+    kind: draws only
+    why: with the High resolution renderer the corners of the models are drawn where the game computed them, not at the whole pixel
+      (src/pc/features/steady_models.c, src/pc/features/precise/lookup.c); the lookup reads the game's numbers and writes none
   graphics.scaling:
     kind: draws only
     why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
@@ -209,3 +220,7 @@ options:
         from: cd:15+8
         test: tests/optionpairs_rows.py::text_mashed
         with: [game.skip_cutscenes]
+  game.long_drops:
+    kind: changes play
+    why: a drop that has come to rest lies 300 passes and blinks twice its 30 to 37, not 150 and once (src/pc/features/long_drops.c); the fall, the
+      amounts, rand() and everything else are the game's own

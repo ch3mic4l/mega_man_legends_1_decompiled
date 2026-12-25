@@ -35,6 +35,10 @@ def play(game, chd, icd, scale, options):
     if problem:
         raise dist.Refusal(problem)
     lines = result.stderr.splitlines()
+    # video.c: "pc_game: fullscreen unavailable: WHY; staying windowed": at this scale the window is then as large as the picture, and
+    # nothing is enlarged, so FSR 1 cannot run at all
+    if "--fullscreen" in options and any(line.startswith("pc_game: fullscreen unavailable") for line in lines):
+        raise dist.Refusal("unexpected fullscreen unavailable: the window stayed windowed, where nothing is enlarged")
     starts = [line for line in lines if line.startswith("pc_game: renderer=")]
     if (len(starts) != 1 or
             not re.fullmatch(r"pc_game: renderer=vulkan \(.+\)", starts[0])):

@@ -421,12 +421,12 @@ def test_what_holds_is_clean():
     (["draw"], {"draw": made(vblank=8, pictures="p1")}, "vblank"),
     (["draw"], {"draw": made(wav="v", pictures="p1")}, "sound"),
     (["draw"], {"draw": made(card="d", pictures="p1")}, "memory card"),
-    (["draw"], {"draw": made()}, "no picture is another one than with the defaults"),
+    (["draw"], {"draw": made()}, "no picture is another one than with everything off"),
     (["draw"], {"none": {"found": ["x"], "passes": None}}, "nothing to compare"),
     (["time"], {"time": made(ram="8", vblank=5)}, "mark cd:1+1: 1 differ: ram 7 -> 8"),
     (["time"], {"time": made(vblank=5, cd="2")}, "was not reached with the options"),
     (["time"], {"none": made(cd="2"), "time": made(vblank=5)}, "was not reached without"),
-    (["time"], {"time": made()}, "nothing is another one than with the defaults, so nothing shows that g.time ran"),
+    (["time"], {"time": made()}, "nothing is another one than with everything off, so nothing shows that g.time ran"),
     (["time"], {"time": made(vblank=5, dropped=1)}, "1 sound frames dropped, 0 at most"),
     (["time"], {"time": {**made(vblank=5), "heard": {"cd:1+1": False}}, "none": {**made(), "heard": {"cd:1+1": True}}}, "sound in the second before it: True -> False"),
     (["time"], {"time": made(vblank=5, foes="f1:2"), "none": made(foes="f1:3")}, "foes f1:3 -> f1:2"),
@@ -467,7 +467,7 @@ def test_two_that_change_play_and_one_hides_the_other():
 
 
 @pytest.mark.parametrize("auto,both,says", [
-    (made(), made(vblank=5), None), (made(pictures="p1"), made(vblank=5), "g.draw=auto has to be as the defaults here"),
+    (made(), made(vblank=5), None), (made(pictures="p1"), made(vblank=5), "g.draw=auto has to be as everything off here"),
     (made(), made(vblank=5, pictures="p1"), "g.draw=auto has to be as g.time=on here"), (made(ram="8"), made(vblank=5), "ram 7 -> 8")])
 def test_a_value_that_is_the_same_here_has_to_be(auto, both, says):
     checks = {**CHECKS, "g.draw": {"kind": "draws only", "same": {"auto": "w"}}}
@@ -482,7 +482,7 @@ def test_a_value_that_is_the_same_here_has_to_be(auto, both, says):
     ({"by_draw": made(pictures="p3")}, {"g.draw": "on", "g.by": "x"}, "g.draw=on has to show nothing beside g.by=x (`hidden` in the checks file), and does"),
     ({}, {"g.draw": "on", "g.by": "y"}, "no picture is another one than with g.by=y, so nothing shows that g.draw ran"),
     ({}, {"g.draw": "more", "g.by": "x"}, "no picture is another one than with g.by=x, so nothing shows that g.draw ran"),
-    ({"draw": made()}, {"g.draw": "on"}, "no picture is another one than with the defaults")])
+    ({"draw": made()}, {"g.draw": "on"}, "no picture is another one than with everything off")])
 def test_a_value_hidden_beside_another_has_to_be_and_only_there(runs, row, says):
     checks = {"g.draw": {"kind": "draws only", "hidden": {"on": {"g.by=x": "w"}}}, "g.by": {"kind": "draws only"}}
     runs = {"none": made(), "draw": made(pictures="p1"), "by": made(pictures="p2"), "by_draw": made(pictures="p2"), **runs}
@@ -503,9 +503,9 @@ SEEN = {"g.draw": {"kind": "draws only", "seen": {"r": {"from": "cd:1+2", "why":
 @pytest.mark.parametrize("draw,says", [
     (shown("a", "a", "b"), None), (shown("a", "a", "a", end="b"), None),
     (shown("a", "b", "b"), "g.draw=on has to be seen here from cd:1+2 on (`seen` in the checks file: the mouse moves): a picture is another one by pass 2 (cd:1+2), "
-                           "before cd:1+2 than with the defaults"),
+                           "before cd:1+2 than with everything off"),
     (shown("b", "b", "b"), "a picture is another one by pass 1 (cd:1+1), before cd:1+2"),
-    (shown("a", "a", "a"), "no picture is another one than with the defaults, so nothing shows that g.draw ran"),
+    (shown("a", "a", "a"), "no picture is another one than with everything off, so nothing shows that g.draw ran"),
     ({**shown("a", "a", "b"), "passes": [{**p, "since": str(int(p["since"]) + 5)} for p in shown("a", "a", "b")["passes"]]}, "pass 1: since 1 -> 6")])
 def test_an_option_that_has_to_be_seen_on_a_route_is_seen_there_and_not_before(draw, says):
     found = [f for _, f in op.judge(Runs(none=shown("a", "a", "a"), draw=draw), SEEN, WAITS, {"g.draw": "on"}, ["r"], [], free)]
@@ -517,7 +517,7 @@ def test_what_is_seen_on_another_route_only_is_not_seen_here():
     runs = Runs(**{"none": shown("a", "a", "a"), "draw@r": shown("a", "a", "a"), "draw@s": shown("a", "a", "b")})
     runs.routes = {"r": ROUTES["r"], "s": ROUTES["r"]}
     assert op.judge(runs, SEEN, WAITS, {"g.draw": "on"}, ["r", "s"], [], free) == [
-        ("r", "g.draw=on has to be seen here from cd:1+2 on (`seen` in the checks file: the mouse moves): no picture is another one than with the defaults")]
+        ("r", "g.draw=on has to be seen here from cd:1+2 on (`seen` in the checks file: the mouse moves): no picture is another one than with everything off")]
     assert op.judge(runs, SEEN, WAITS, {"g.draw": "on"}, ["s"], [], free) == []      # r is not run (--routes): its `not covered` line says so
     runs.runs["draw@r"] = shown("a", "a", "b")
     assert op.judge(runs, SEEN, WAITS, {"g.draw": "on"}, ["r", "s"], [], free) == []
@@ -735,8 +735,10 @@ STAND_IN = """#!{python}
 import os, pathlib, random, sys, time, wave
 mode, a, keys = {mode!r}, sys.argv, {keys!r}
 if "--list-options" in a:
+    for k in keys if mode != "no off" else keys[1:]:        # the recorder's lines, before the program's own
+        print("optionpairs: off " + k + " off")
     for k in keys:
-        print(chr(9).join([k, "off|on", "off", "Game", "L", "now", "-"]))
+        print(chr(9).join([k, "off|on", "on" if mode == "player" and k in keys[-2:] else "off", "Game", "L", "now", "-"]))
     sys.exit(0)
 if "no-disc.chd" in a:      # what can be used?
     print("no-disc.chd", file=sys.stderr)
@@ -767,6 +769,8 @@ if mode == "slow":
 data, config = home / ".local/share/mml-pc", home / ".config/mml-pc"
 settings = (config / "config-2.0.ini").read_text()
 row = [k for k in keys if k + "=on" in settings or k + "=on" in a]
+if mode == "stays on":      # a program whose default stays in force though the settings file says off
+    row = sorted(set(row) | {{keys[-1]}})
 on = "g.a" in row
 used = "on" if on and mode != "option" else "off"
 ram = "%016x" % (random.getrandbits(60) if mode == "unsteady" else 2 if on and mode == "touches" else 1)
@@ -900,7 +904,7 @@ def test_the_command_stops_when_the_program_or_an_entry_is_not_known(tmp_path, m
         (tmp_path / name).write_text("")
     program = tmp_path / "program"
     program.write_text(f"#!/bin/sh\n[ \"$1\" = --list-options ] || {{ echo no-disc.chd >&2; exit 2; }}\n"
-                       f"[ -z '{key}' ] || printf '{key}\\toff|on\\toff\\tGame\\tL\\tnow\\t-\\n'\nexit {exit_status}\n")
+                       f"[ -z '{key}' ] || printf 'optionpairs: off {key} off\\n{key}\\toff|on\\toff\\tGame\\tL\\tnow\\t-\\n'\nexit {exit_status}\n")
     program.chmod(0o755)
     (tmp_path / "checks.yaml").write_text("version: 1\noptions: {g.a: {kind: draws only, why: x}}\n")
     monkeypatch.setattr(op, "ROOT", tmp_path)
@@ -942,7 +946,7 @@ def command(tmp_path, monkeypatch, capsys, mode, more, mark="pass=1", files=1, k
 
 @pytest.mark.parametrize("mode,only,ends,says", [
     ("", None, 0, "optionpairs: PASS: 2 rows over 1 routes, 0 failed"), ("touches", None, 1, "FAIL g.a=on | draws only"),
-    ("unsteady", None, 1, "FAIL the defaults run twice are not the same: r: pass 1: ram"), ("exit", None, 2, "making the card"),
+    ("unsteady", None, 1, "FAIL everything off run twice is not the same: r: pass 1: ram"), ("exit", None, 2, "making the card"),
     ("early", None, 1, "last pass was not reached"), ("", "g.a=maybe", 2, "is no value of an option"), ("", "g.x=on", 2, "is no value of an option")])
 def test_the_command_from_end_to_end(tmp_path, monkeypatch, capsys, mode, only, ends, says):
     code, said = command(tmp_path, monkeypatch, capsys, mode, ["--only", only] if only else [])
@@ -953,7 +957,7 @@ def test_each_run_says_that_it_ended(tmp_path, monkeypatch, capsys):
     """A job that is stopped has no line of a row yet: these say how far it came."""
     out = command(tmp_path, monkeypatch, capsys, "early", [])[1].out
     ran = [re.sub(r"\d+ s", "N s", line) for line in out.splitlines() if line.startswith("optionpairs: ran ")]
-    assert sorted(ran) == sorted(f"optionpairs: ran {r} | N s | the route's last pass was not reached" for r in ("r | the defaults", "r again | the defaults", "r | g.a=on"))
+    assert sorted(ran) == sorted(f"optionpairs: ran {r} | N s | the route's last pass was not reached" for r in ("r | everything off", "r again | everything off", "r | g.a=on"))
 
 
 @pytest.mark.parametrize("mode,more,ends,says", [
@@ -1001,7 +1005,7 @@ def test_every_run_that_is_no_selected_row_is_looked_at(tmp_path):
     runner.start({"g.a": "on"}, "r", less="START")
     runner.start({}, "r")
     assert sorted({(what, name) for what, name, _ in op.side_runs(runner, [{"g.a": "on"}], ["r"])}) == sorted([
-        ("g.a=on", "s"), ("g.a=on again", "r"), ("g.a=on again", "s"), ("g.a=on without START", "r"), ("the defaults", "r"), ("the defaults", "s")])
+        ("g.a=on", "s"), ("g.a=on again", "r"), ("g.a=on again", "s"), ("g.a=on without START", "r"), ("everything off", "r"), ("everything off", "s")])
 
 
 def test_whatever_is_wrong_with_any_one_run_fails_the_command(tmp_path, monkeypatch, capsys):
@@ -1013,7 +1017,7 @@ def test_whatever_is_wrong_with_any_one_run_fails_the_command(tmp_path, monkeypa
         return code, said.out, len(list((tmp_path / name).glob("nth*")))
 
     code, out, runs = ends("clean", "nth -1 x")
-    assert code == 0 and runs == out.count("optionpairs: ran ") > 6, out      # five rows, the defaults again, and the pairs one is compared with
+    assert code == 0 and runs == out.count("optionpairs: ran ") > 6, out      # five rows, everything off again, and the pairs one is compared with
     kinds = ("exit row", "sanitizer", "killed", "no record", "cut", "press", "early", "no sound")
     for n in range(runs):
         for kind in (kinds[n % len(kinds)], kinds[(n + 4) % len(kinds)]):
@@ -1576,3 +1580,61 @@ def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
         shown = " ".join(sorted(row.split(",")))
         assert f"{'FAIL' if wrong is not None and (row in wrong or ',' in row) else 'ok  '} {shown} |" in p.stdout, p.stdout
     assert all(s in p.stdout for s in says), p.stdout
+
+
+# --- m7-pairsdist20a: a player's defaults are no longer "off"; a row starts from the off values, and the defaults are a row ------------------
+
+def test_the_off_values_are_the_recorders_and_the_defaults_are_what_differs():
+    text = "optionpairs: off g.a off\noptionpairs: off g.act -\noptionpairs: off g.r 5\ng.a\toff|on\ton\tGame\tL\tnow\t-\ng.r\t1..10\t5\tGame\tR\tnow\t-\ng.act\t-\t-\tGame\tA\tnow\t-"
+    off, table = op.said_off(text)
+    assert off == {"g.a": "off", "g.act": "-", "g.r": "5"} and table.splitlines()[0].startswith("g.a\t") and "optionpairs: off" not in table
+    options, _ = op.listed(table)
+    assert options[0] == ("g.a", ["off", "on"], "on", "-")       # the program's list has the player's default
+    based, player = op.baseline(options, off)
+    assert based == [("g.a", ["off", "on"], "off", "-"), ("g.r", ["1", "5", "10"], "5", "-")] and player == {"g.a": "on"}
+    with pytest.raises(op.SetupError, match="twice"):
+        op.said_off(text + "\noptionpairs: off g.a on")
+    # planted: the recorder leaves an option out, names one the list does not have, or an off value the row is not run with
+    for wrong, says in (({"g.a": "off", "g.act": "-"}, "g.r"), ({**off, "g.x": "off"}, "g.x"), ({**off, "g.a": "maybe"}, "'maybe' is not one of the values"),
+                        ({**off, "g.r": "3"}, "'3' is not one of the values"), ({}, "g.a")):
+        with pytest.raises(op.SetupError, match=says):
+            op.baseline(options, wrong)
+
+
+def test_the_row_of_the_defaults_brings_what_they_need_and_names_what_is_greyed():
+    needs, _ = op.usable(OPTIONS, ask)
+    assert op.defaults_row({}, needs, ask) == ({}, {})
+    assert op.defaults_row({"g.c": "on", "g.e": "10"}, needs, ask) == ({"g.b": "y", "g.c": "on", "g.e": "10"}, {})
+    row, left = op.defaults_row({"g.a": "on", "g.d": "on"}, needs, ask)       # d is in no build
+    assert row == {"g.a": "on"} and list(left) == ["g.d=on, a player's default"]
+    needs["g.b", "z"] = {}
+    row, left = op.defaults_row({"g.b": "z", "g.a": "on"}, needs, ask)        # a is greyed beside z: it reads as off there
+    assert row == {"g.b": "z"} and left == {"g.a=on, a player's default, beside the other defaults": "Not with z"}
+
+
+def test_the_defaults_are_a_row_and_every_other_option_is_written_off(tmp_path, monkeypatch, capsys):
+    """g.b and g.c are on for a player: the row of the defaults is judged as a row; in each run's settings file every option the row does not set is off."""
+    code, said = command(tmp_path, monkeypatch, capsys, "player", [], kinds=THREE)
+    assert code == 0 and "rows: everything off, the defaults, 3 alone" in said.out and "row 1: g.b=on g.c=on (the defaults)" in said.out, said
+    assert "ok   g.b=on g.c=on | changes time |" in said.out
+    assert "row 0: everything off" in said.out and "ok   everything off | - |" in said.out
+    files = {p.read_text().split("[options]\n")[1] for p in tmp_path.glob("build/pc/optionpairs/run-*/run*/home/.config/mml-pc/config-2.0.ini")}
+    assert "g.a=off\ng.b=off\ng.c=off\n" in files and "g.a=off\ng.b=on\ng.c=on\n" in files and all(f.count("=") == 3 for f in files), files
+    code, said = command(tmp_path / "two", monkeypatch, capsys, "", [], kinds=THREE)      # the twin: nothing is on for a player, no such row
+    assert code == 0 and "the defaults" not in said.out and "rows: everything off, 3 alone" in said.out, said
+
+
+def test_a_program_that_does_not_say_what_is_off_stops(tmp_path, monkeypatch, capsys):
+    code, said = command(tmp_path, monkeypatch, capsys, "no off", [], kinds=THREE)
+    assert code == 2 and "the recorder's off values are not those of the options of --list-options: ['g.a']" in said.err, said
+
+
+def test_a_default_that_stays_in_force_is_found(tmp_path):
+    """Planted: the settings file says g.b=off, and the program runs with its default, on. The twin: the same program without the fault."""
+    for mode, found in (("stays on", ["g.b=off (off) in the settings file, but the game has ('on', 'on')"]), ("", [])):
+        folder = tmp_path / (mode or "good")
+        folder.mkdir()
+        runner = one_run(folder, mode)
+        runner.program, runner.keys, runner.off = stand_in(folder, mode, ("g.a", "g.b")), ["g.a", "g.b"], {"g.a": "off", "g.b": "off"}
+        assert runner.get({"g.a": "on"}, "r")["found"] == found
+        assert (folder / "work/run0/home/.config/mml-pc/config-2.0.ini").read_text().endswith("[options]\ng.a=on\ng.b=off\n")
