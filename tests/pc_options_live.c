@@ -50,7 +50,9 @@
  * `title` (from the title task's first pass until a stage is loaded; as the pass began), `had` (since then the player had Mega Man in hand in some
  * pass, this one too), `run` (for how many passes in a row he had as this one began, up to 3) and `play` (he has him in this pass). The state `hand`
  * is the sixth pass in a row in which he has him: the opening's last three passes have him so before the first room is loaded, and the game does not
- * read the pad for him there. *free:X,Y moves the mouse only while the window has it free. LIVE_STEER plants a fault there: `always` is the program
+ * read the pad for him there. *free:X,Y moves the mouse only while the window has it free. *same:X,Y moves it only where the program before
+ * m7-titlemouse20a and the one after it agree on who has it, told from the game and not from either: with a menu's screen up, and once he was in
+ * hand for six passes in a row since the title (not in the title's intro, nor from the menu's last passes to that sixth pass). LIVE_STEER plants a fault there: `always` is the program
  * before m7-titlemouse20a (the screen alone decides), `never` one that never takes the mouse, `late` one that takes it four passes after its time,
  * `keep` one that turns him by what the mouse was moved while it was free.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
@@ -108,6 +110,7 @@ static u16 leak, late, dead;
 static int sub_passes, was_sub;
 static u32 room = 8;
 static int in_hand;      /* passes in a row with Mega Man in hand, this one too (mouse_trace), up to 8 */
+static int in_play;      /* since the title he was in hand for six passes in a row (mouse_trace) */
 
 /* The buttons the game has: what its pad routine made of the last read. */
 static u16 pad_seen(void) {
@@ -146,7 +149,8 @@ static int there(const char *state) {
     if (strcmp(state, "hand") == 0) return in_hand >= 6;
     if (strcmp(state, "menu") == 0) return Game_work[0] == 4 && window_up() && !options_up();
     if (strcmp(state, "reset") == 0) return at_title;
-    if (strcmp(state, "demo") == 0) return Title_task_rec.b.state == 3 && Game_work[0] == 3;      /* the title's demo plays */
+    if (strcmp(state, "demo") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.stage_toggle == 0;      /* the title's other stage, its demo */
+    if (strcmp(state, "front") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.stage_toggle != 0;     /* the title's own stage */
     if (strncmp(state, "stage", 5) == 0) return free && Game_stage == atoi(state + 5);
     if (strncmp(state, "main", 4) == 0) return !at_title && Game_work[0] == atoi(state + 4);
     fprintf(stderr, "live: no state %s\n", state);
@@ -619,6 +623,13 @@ static int step(char *word) {
         SDL_free(windows);
         return 1;
     }
+    if (strncmp(word, "*same:", 6) == 0) {
+        char look[48];
+
+        snprintf(look, sizeof(look), "*look:%s", word + 6);
+        if (owner == PC_INPUT_MENU || in_play) mouse(look);
+        return 1;
+    }
     if (strncmp(word, "*key:", 5) == 0 || strncmp(word, "*mb:", 4) == 0 || strncmp(word, "*pb:", 4) == 0 || strncmp(word, "*wheel:", 7) == 0 ||
         strncmp(word, "*focus:", 7) == 0 || strcmp(word, "*quit") == 0 || strcmp(word, "*unplug") == 0) {
         device(word);
@@ -729,6 +740,7 @@ static void mouse_trace(void) {
              rel, SDL_CursorVisible(), pc_option(PC_OPT_SCHEME), mouse_focus, owner, title, had, run, play);
     run = play ? run + (run < 3) : 0;
     in_hand = play ? in_hand + (in_hand < 8) : 0;
+    in_play = !at_title && (in_play || in_hand >= 6);
     title = at_title;
     if (strcmp(now, was) != 0) {
         printf("mouse pass=%u %s main=%d tstate=%d tsub=%d scene=%d\n", pc_hooks_frames_completed() + 1, now, Game_work[0], Title_task_rec.b.state,
