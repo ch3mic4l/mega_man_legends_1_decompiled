@@ -208,8 +208,10 @@ install_pins() {
 KNOWN=docs/mergetests-known-failures.md
 record_known() {
   [[ -f $KNOWN && $job != unassigned ]] || return 0
-  local out
-  out=$(.venv/bin/python tools/orch/mergetests.py --record-known "$L" --job "$job" --known "$KNOWN" 2>&1) || {
+  local out id
+  local -a ids=()
+  for id in "$@"; do ids+=(--job "$id"); done
+  out=$(.venv/bin/python tools/orch/mergetests.py --record-known "$L" "${ids[@]}" --known "$KNOWN" 2>&1) || {
     echo "mergetip.sh: known-failure list not updated: $out" >> "$L"; git checkout -q -- "$KNOWN"; return 0; }
   git diff --quiet -- "$KNOWN" && return 0
   if ! git commit -q -m "[docs] mergetests known failures: MJS $job ($LANE $SHA)$TR" -- "$KNOWN" >> "$L" 2>&1; then
@@ -357,11 +359,7 @@ while :; do
     refused_by_git
   fi
   rollback=0
-  build_job=$job
-  for job in "${result[@]}"; do
-    record_known
-  done
-  job=$build_job
+  record_known "${result[@]}"
   if (( batch )); then                                       # one merge.log line per tip, each naming its own merge commit
     for k in "${!stacked[@]}"; do
       i=${stacked[k]}

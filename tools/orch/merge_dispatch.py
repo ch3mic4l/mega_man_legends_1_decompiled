@@ -1,5 +1,4 @@
 """Host MJS caller for a merge's whole-file pytest parts. No scheduler inside workers."""
-import base64
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 import hashlib
@@ -10,7 +9,7 @@ import re
 import subprocess
 import sys
 import time
-import zlib
+import tempfile
 
 import merge_parts as parts
 from mjs_job import JOB, PRIORITY, WAKE, call, submit
@@ -61,38 +60,83 @@ def terminal(record, job, key):
 
 
 def part_key(identity, index, payload, retry, replay):
-    # Keep the original rehearsal keys. Production never checks out a
-    # historical target and must not reuse a rehearsal receipt.
+    # The rehearsal checks out a historical target. Never share its receipts.
     fields = [identity, index, payload]
     if not replay:
         fields.append("production")
     return "mml-mergetests-" + hashlib.sha256(json.dumps(fields).encode()).hexdigest() + f"-{retry}"
 
 
-def run_part(index, files, identity, runner, log, replay):
+class PartFailure(ValueError):
+    def __init__(self, job, message):
+        super().__init__(message)
+        self.job = job
+
+
+def replacement(key):
+    # Only keys confirmed ended by --rerun are replaced. Repeated requests
+    # against the same hold are idempotent, including after a caller restart.
+    for old in os.environ.get("MML_ORCH_PART_RERUN", "").split(","):
+        if old == key:
+            key = "mml-mergetests-" + hashlib.sha256(key.encode()).hexdigest()
+    return key
+
+
+def stage_checkpoint(folder, prior):
+    if not prior:
+        return "", []
+    payload = json.dumps(prior, separators=(",", ":")).encode()
+    digest = hashlib.sha256(payload).hexdigest()
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"merge-{digest}.json"
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False) as tmp:
+        tmp.write(payload)
+    Path(tmp.name).chmod(0o644)
+    Path(tmp.name).replace(path)
+    return digest, ["--merge-checkpoint", str(path)]
+
+
+def run_part(index, files, identity, runner, log, replay, products="", submitted=None,
+             prior=None, folder=None):
     rev, base, target, task, attempt = identity
     interpreter = sys.executable if "MML_ORCH_MJS_RUN" in os.environ else str(Path.cwd()/".venv/bin/python")
-    prior = []
-    for retry in range(2):
-        payload = json.dumps(dict(files=files, prior=prior), separators=(",", ":"))
-        spec = base64.b64encode(zlib.compress(payload.encode())).decode()
-        key = part_key(identity, index, payload, retry, replay)
+    folder = folder or Path.cwd() / ".team/orch/mjs-inputs"
+    prior = prior or []
+    for retry in range(int(bool(prior)), 2):
+        digest, inputs = stage_checkpoint(folder, prior)
+        payload = [files, digest, products]
+        key = replacement(part_key(identity, index, payload, retry, replay))
         script = 'set -eo pipefail\n'
         if replay:
             script += ('mkdir -p "$TMPDIR/driver/tools"\ncp -r tools/orch tools/gitrec.py "$TMPDIR/driver/tools/"\n'
                        'git checkout --detach "$1"\nshift\ndriver="$TMPDIR/driver/tools/orch"\n')
         else:
             script += 'driver=tools/orch\nshift\n'
-        script += ('make expected\nninja -j8\nmake pc\n'
-                   'exec .venv/bin/python "$driver/merge_parts.py" "$@"')
-        cmd = [interpreter, runner, rev, "--game-data", "-d", "-c", "8", "-m", "16G", "-t", "7h",
-               *([] if replay else ["--priority", PRIORITY]), "-n", f"mml-{task}-part{index}", "--key", key, "--", "bash", "-ec", script, "mergetests", target, base,
-               *[spec[i:i+64000] for i in range(0, len(spec), 64000)]]
+        script += ('.venv/bin/python configure.py --version us\nninja -j8\nninja -j8 expected\n'
+                   'ninja -j8 disc\nninja -j8 gprobe\nmake pc\n')
+        if replay:
+            # Compare the part before pytest with the full build at exactly this checkout.
+            script += ('before=$(.venv/bin/python "$driver/merge_parts.py" --products)\n'
+                       'mv build/us/MML.cue "$TMPDIR/probe.cue"\n'
+                       'broken=$(.venv/bin/python "$driver/merge_parts.py" --products)\n'
+                       'mv "$TMPDIR/probe.cue" build/us/MML.cue\n'
+                       'echo "missing cue $broken expected $before"\ntest "$broken" != "$before"\n'
+                       'make check\nmake pc-check\n'
+                       'after=$(.venv/bin/python "$driver/merge_parts.py" --products)\n'
+                       'echo "part products $before full $after"\ntest "$before" = "$after"\n'
+                       'set -- "$1" "$after" "$3" "$4"\n')
+        script += 'exec .venv/bin/python "$driver/merge_parts.py" "$@"'
+        cmd = [interpreter, runner, rev, "--game-data", "-d", "-c", "8", "-m", "16G", "-t", "90m" if replay else "7h",
+               *inputs, *([] if replay else ["--priority", PRIORITY]), "-n", f"mml-{task}-part{index}",
+               "--key", key, "--", "bash", "-ec", script, "mergetests", target, base,
+               products, json.dumps(files), digest]
         reply = submit(cmd, key, cwd=Path.cwd())
         ids = re.findall("^(" + JOB + ")$", reply.stdout, re.M)
         if reply.returncode or len(ids) != 1:
             raise ValueError("part submission: " + reply.stdout[-500:])
         job, = ids
+        if submitted is not None:
+            submitted.append(job)
         print(f"orch-mjs: {key} job {job}", file=log)
         print(f"mergetests: part {index} MJS {job} files={len(files)} retry={retry}", file=log, flush=True)
         if replay and "--submit" in sys.argv:
@@ -100,7 +144,7 @@ def run_part(index, files, identity, runner, log, replay):
         wait = call([sys.executable, os.environ.get("MML_ORCH_MJS_WAKE", str(WAKE)), job], stdout=log, stderr=subprocess.STDOUT)
         record = json.loads(checked("mjs", "status", job, "--json"))
         text = checked("mjs", "logs", job)
-        print(text, file=log, flush=True)
+        print("\n".join(line for line in text.splitlines() if not line.startswith("mt-row ")), file=log, flush=True)
         try:
             if record.get("state") == "failed" and "mt-interrupted pytest" in text.splitlines():
                 record = dict(record, reason="killed pytest")
@@ -124,21 +168,26 @@ def run_part(index, files, identity, runner, log, replay):
     raise ValueError("missing after retry: " + " ".join(missing or files))
 
 
-def dispatch(files, identity, runner, log, times, replay=False):
+def dispatch(files, identity, runner, log, times, replay=False, products=""):
     start = time.monotonic()
     if not files or len(files) != len(set(files)) or any(not parts.mt.TEST.fullmatch(f) for f in files):
         raise ValueError("malformed merge selection")
     groups = parts.split(files, times)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(run_part, i, group, identity, runner, log, replay) for i, group in enumerate(groups)]
+        submitted = [[] for group in groups]
+        futures = [pool.submit(run_part, i, group, identity, runner, log, replay, products, submitted[i])
+                   for i, group in enumerate(groups)]
     if replay and "--submit" in sys.argv:
         print("submitted", [f.result() for f in futures])
         return
     all_done = {}
     jobs = []
     errors = []
-    for group, future in zip(groups, futures):
+    failed_job = ""
+    for group, future, ids in zip(groups, futures, submitted):
         if future.exception():
+            if ids and not failed_job:
+                failed_job = ids[-1]
             errors.append(f"{future.exception()} (unverified: {' '.join(group)})")
             continue
         job, rows, text = future.result()
@@ -149,7 +198,7 @@ def dispatch(files, identity, runner, log, times, replay=False):
         jobs.append(job)
     if errors:
         print("mergetests: FAILED " + " | ".join(errors), file=log, flush=True)
-        raise ValueError(" | ".join(errors))
+        raise PartFailure(failed_job, " | ".join(errors))
     with redirect_stdout(log):
         times.update(parts.summary(all_done))
         print(f"mergetests: {len(files)} files wall={time.monotonic()-start:.2f}s jobs={jobs}")
@@ -162,6 +211,24 @@ def dispatch(files, identity, runner, log, times, replay=False):
 
 
 if __name__ == "__main__":
+    # Submit one recorded part plus a killed redux checkpoint through the real transport.
+    if sys.argv[1] == "--resume-audit":
+        rev, target, base, part, redux, folder = sys.argv[2:8]
+        def journal(job):
+            path = Path("/mjs/jobs") / job / "work/merge.jsonl"
+            return parts.read_rows([json.loads(line) for line in path.read_text().splitlines()])
+        nodes, _ = journal(part)
+        files = sorted({node.split("::")[0] for node in nodes})
+        assert len(files) == 56 and "tests/test_buildpath.py" in files
+        extra = "tests/test_redux_ramhash.py"
+        _, results = journal(redux)
+        ids = sorted(n for n in results if n.startswith(extra + "::"))
+        assert extra not in files and len(ids) > 1
+        prior = [["selected", ids], *(results[n] for n in ids[:-1])]
+        print("resume", len(ids)-1, "finished, one missing, alongside", len(files), "files")
+        run_part(2, files + [extra], (rev, base, target, "m7-mergeall20afix1-r1", 1),
+                 "tools/mjs/run.py", sys.stdout, True, prior=prior, folder=Path(folder))
+        sys.exit(0)
     # Rehearse the original selection with only the driver supplied by the newer revision.
     rev, target, base, old_job, times_path = sys.argv[1:6]
     files = re.findall(r"^mergetests: selected (tests/\S+\.py) ", checked("mjs", "logs", old_job), re.M)

@@ -99,6 +99,9 @@ if [[ $mode == merge ]]; then
     ids=$(paste -sd ' ' "$tmp/failed" 2>/dev/null || true)
     fail "pytest: ${ids:-no ids}"
   fi
+  if [[ -s $tmp/plan ]]; then
+    products=$(.venv/bin/python tools/orch/merge_parts.py --products) || fail "merge build products"
+  fi
   if [[ $release == 1 ]]; then
     step 'release pytest' python3 tools/mml_temp.py run --timeout 1500 pytest nice .venv/bin/python -m pytest -q \
       tests/test_release_check.py tests/test_pc_frame.py tests/test_story_card.py tests/test_jev_play.py tests/test_doorroute.py
@@ -114,7 +117,7 @@ else
   step 'make pc-san-test' make pc-san-test
 fi
 if [[ -s $tmp/plan ]]; then
-  echo "orch-mjs $rev PARTS $(cat "$tmp/plan")"
+  echo "orch-mjs $rev PARTS $products $(cat "$tmp/plan")"
 else
   echo "orch-mjs $rev PASS"
 fi

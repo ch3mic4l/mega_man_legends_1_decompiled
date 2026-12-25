@@ -677,7 +677,7 @@ def main(argv=None):
                     help="PASS when the tip adds no failure over BASE (same host; m7-mergebase1); default: strict, any failure fails")
     ap.add_argument("--known", help="the tracked known-failure list: shared failures it holds are marked (listed); information only")
     ap.add_argument("--record-known", metavar="LOG", help="append LOG's `mergetests: KNOWN` lines to --known and exit (host side)")
-    ap.add_argument("--job", help="with --record-known: only the lines of this MJS job")
+    ap.add_argument("--job", action="append", help="with --record-known: restrict to these MJS jobs (repeatable)")
     a = ap.parse_args(argv)
     if a.record_known:
         if not a.known:
@@ -1252,9 +1252,10 @@ def record_known(log, job, known):
         return 0
     have = set(re.findall(r"^\|[^|\n]*\|\s*(\S+)\s*\|[^|\n]*\|\s*`([^`\n]+)`\s*\|\s*$", text, re.M))
     rows = []
+    jobs = {job} if isinstance(job, str) else set(job or [])
     for line in Path(log).read_text(errors="replace").splitlines():
         m = pat.match(line.strip())
-        if not m or (job and m.group(2) != job) or (m.group(2), m.group(4)) in have:
+        if not m or (job and m.group(2) not in jobs) or (m.group(2), m.group(4)) in have:
             continue
         have.add((m.group(2), m.group(4)))
         rows.append(f"| {m.group(1)} | {m.group(2)} | {m.group(3)} | `{m.group(4)}` |\n")

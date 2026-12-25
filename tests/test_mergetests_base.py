@@ -255,6 +255,8 @@ def test_record_known_appends_once_per_job_and_id(tmp_path, capsys):
     assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x[a b]` |" in text
     assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_b.py` |" in text and "test_c" not in text
     assert mt.known_ids(known) == {"tests/test_a.py::test_x[a b]", "tests/test_b.py"}
+    assert mt.main(args + ["--job", "261214-999999-ffffff"]) == 0
+    assert "test_c.py::t" in known.read_text()
 
 
 def test_record_known_needs_no_base(tmp_path, capsys):
@@ -298,7 +300,7 @@ def test_the_merge_hook_records_and_commits_the_shared_failures(tmp_path):
     log.write_text("mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_a.py::test_x\n"
                    "mergetests: KNOWN 2026-12-14 MJS 261214-999999-ffffff BASE 0123456789ab tests/test_c.py::t\n")
     env = {**os.environ, "L": str(log), "job": "261214-120000-abcdef", "LANE": "lane6", "SHA": "0123456789ab", "TR": ""}
-    p = subprocess.run(["bash", "-c", hook_record_known() + "record_known"], cwd=r, env=env, text=True, capture_output=True,
+    p = subprocess.run(["bash", "-c", hook_record_known() + 'record_known "$job" 261214-111111-aaaaaa'], cwd=r, env=env, text=True, capture_output=True,
                        stdin=subprocess.DEVNULL, timeout=60)
     assert p.returncode == 0, p.stderr
     text = log.read_text()
@@ -324,7 +326,7 @@ def test_the_merge_gate_runs_the_base_compare_and_records_the_list():
     checks = (ROOT / "tools/orch/mjs_checks.sh").read_text()
     assert 'mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md' in checks
     tip = (ROOT / "tools/orch/mergetip.sh").read_text()
-    assert "--record-known" in tip and 'for job in "${result[@]}"; do\n    record_known\n' in tip
+    assert "--record-known" in tip and tip.count('record_known "${result[@]}"') == 1
 
 
 def test_the_base_run_gets_the_local_temp_folder_too(repo, capsys, monkeypatch, tmp_path):

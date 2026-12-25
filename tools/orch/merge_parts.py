@@ -1,6 +1,7 @@
 """Whole-file merge shards and their independent collection/result reconciliation."""
 from collections import Counter, defaultdict
 import json
+import hashlib
 import fcntl
 import os
 from pathlib import Path
@@ -71,14 +72,43 @@ def worker(base, files, prior, journal):
     return rc
 
 
+def products():
+    """Fingerprint generated paths before pytest can create or remove any products."""
+    names = []
+    def fail(error):
+        raise error
+    for root in ("build", "expected", "asm", "assets"):
+        if os.path.lexists(root):
+            for folder, _, files in os.walk(root, onerror=fail):
+                for name in files:
+                    path = Path(folder, name)
+                    if not path.is_file():
+                        raise ValueError(f"missing product {path}")
+                    names.append(str(path))
+    return hashlib.sha256(json.dumps(sorted(names)).encode()).hexdigest()
+
+
+def verify_products(expected):
+    actual = products()
+    if actual != expected:
+        raise ValueError(f"merge build products differ: {actual} expected {expected}")
+
+
+def checkpoint(path, digest):
+    payload = path.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != digest:
+        raise ValueError("wrong merge checkpoint digest")
+    return json.loads(payload)
+
+
 if __name__ == "__main__":
-    import base64
-    import zlib
-    base, *chunks = sys.argv[1:]
-    spec = "".join(chunks)
-    data = json.loads(zlib.decompress(base64.b64decode(spec)))
-    journal = Path(os.environ["GAME_WORK"]) / "merge.jsonl"
-    # If stdout is a regular log, the plugin writes via another open file
-    # description. Keep this process from overwriting that progress.
+    if sys.argv[1:] == ["--products"]:
+        print(products())
+        sys.exit(0)
+    base, expected, files, digest = sys.argv[1:]
+    verify_products(expected)
+    folder = Path(os.environ["GAME_WORK"])
+    prior = checkpoint(folder / f"merge-{digest}.json", digest) if digest else []
+    journal = folder / "merge.jsonl"
     fcntl.fcntl(1, fcntl.F_SETFL, fcntl.fcntl(1, fcntl.F_GETFL) | os.O_APPEND)
-    sys.exit(worker(base, data["files"], data["prior"], journal))
+    sys.exit(worker(base, json.loads(files), prior, journal))

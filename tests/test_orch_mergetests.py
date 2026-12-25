@@ -1583,6 +1583,9 @@ def test_mergetip_waits_for_both_parts(repo, cut):
                       MERGETESTS_PYTEST=f"{sys.executable} -m pytest", MERGETESTS_CAP="0.001" if cut else "180")
     log = (r / ".team/orch/mergetip.log").read_text()
     assert "part 0 MJS" in log and "part 1 MJS" in log, log
+    assert "mt-row " not in log
+    if cut:
+        assert "key mml-mergetests-" in log.split("CHECK FAILED (")[-1], log
     assert result.returncode == int(cut), log
     if cut:
         assert git(r, "rev-parse", "HEAD") == before and "not run=" in log

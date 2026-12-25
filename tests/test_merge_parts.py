@@ -59,7 +59,8 @@ def test_whole_file_greedy_balance():
 
 
 @pytest.mark.parametrize("fault", ["submit", "wait", "status", "logs", "lost", "cancelled", "timeout", "missing"])
-def test_only_interrupted_parts_continue(monkeypatch, fault):
+def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
+    monkeypatch.chdir(tmp_path)
     keys = []
 
     def submit(cmd, key, **kw):
@@ -86,6 +87,8 @@ def test_only_interrupted_parts_continue(monkeypatch, fault):
     if fault in ("lost", "cancelled", "timeout"):
         _, rows, _ = host.run_part(*args)
         assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}
+        assert "mt-row " not in args[-2].getvalue()
+        assert "mt-complete 2" in args[-2].getvalue()
     else:
         with pytest.raises((ValueError, subprocess.CalledProcessError)):
             host.run_part(*args)
@@ -106,11 +109,12 @@ def test_key_inputs(monkeypatch):
         with pytest.raises(ValueError):
             host.run_part(int(n == 5), [FILE] if n != 6 else ["tests/test_x.py"], identity, "", io.StringIO(), False)
     assert len(set(keys)) == 8
-    payload = json.dumps(dict(files=[FILE], prior=[]))
-    checkpoint = json.dumps(dict(files=[FILE], prior=[MANIFEST, FIRST]))
+    payload = [[FILE], "", "a"*64]
+    checkpoint = [[FILE], "f"*64, "a"*64]
     key = host.part_key(original, 0, payload, 0, False)
     assert key == host.part_key(original, 0, payload, 0, False)
     assert key != host.part_key(original, 0, checkpoint, 0, False)
+    assert key != host.part_key(original, 0, [[FILE], "", "b"*64], 0, False)
     assert key != host.part_key(original, 0, payload, 1, False)
     assert key != host.part_key(original, 0, payload, 0, True)
 
@@ -170,3 +174,67 @@ def test_random_completion_orders_against_uninterrupted_result():
         if missing:
             with pytest.raises(ValueError, match="not run"):
                 host.reconcile([FILE], prior, log.replace(stream(rest[-1]).splitlines()[0], ""), True)
+
+
+@pytest.mark.parametrize("name", ["build/us/MML.cue", "build/us/MML.bin", "build/pc/pc_game",
+                                  "expected/us/a.o", "asm/us/a.s", "assets/us/a"])
+def test_missing_merge_product(tmp_path, monkeypatch, name):
+    monkeypatch.chdir(tmp_path)
+    product = Path(name)
+    product.parent.mkdir(parents=True)
+    product.touch()
+    before = parts.products()
+    parts.verify_products(before)
+    product.unlink()
+    with pytest.raises(ValueError, match="merge build products differ"):
+        parts.verify_products(before)
+
+
+def test_real_redux_argv_and_file(tmp_path, monkeypatch):
+    """Run the old submit across exec with pytest's actual ids, then the file transport."""
+    import base64
+    import errno
+    import os
+    import zlib
+    import mjs_job
+    file = "tests/test_redux_ramhash.py"
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("MT_", "PYTEST_", "MERGETESTS_"))}
+    output = subprocess.check_output([sys.executable, "-m", "pytest", "--collect-only", "-q",
+                                      "-p", "no:cacheprovider", file], cwd=ROOT, env=env, text=True)
+    ids = [line for line in output.splitlines() if line.startswith(file + "::")]
+    assert len(ids) > 1 and max(map(len, ids)) > 1_000_000
+    prior = [["selected", ids], *(["done", n, "passed", "", 1.] for n in ids[:-1])]
+    payload = json.dumps(dict(files=[file], prior=prior), separators=(",", ":"))
+    spec = base64.b64encode(zlib.compress(payload.encode())).decode()
+    cmd = [sys.executable, "-c", "pass", "--key", "old"]
+    with pytest.raises(OSError) as exc:
+        mjs_job.submit(cmd + [spec[i:i+64000] for i in range(0, len(spec), 64000)], "old")
+    assert exc.value.errno == errno.E2BIG
+    runner = tmp_path / "runner.py"
+    runner.write_text("import sys\nfrom pathlib import Path\n"
+                      "p=Path(sys.argv[sys.argv.index('--merge-checkpoint')+1])\n"
+                      "assert p.stat().st_size > 2000000\nprint('" + JOB + "')\n")
+    monkeypatch.setattr(sys, "argv", ["audit", "--submit"])
+    assert host.run_part(0, [file], ("a"*40, "b"*40, "c"*40, "task", 1),
+                         str(runner), io.StringIO(), True, prior=prior, folder=tmp_path) == JOB
+    path, = tmp_path.glob("merge-*.json")
+    digest = path.stem[6:]
+    assert parts.checkpoint(path, digest) == prior
+    path.write_text("[]")
+    with pytest.raises(ValueError, match="digest"):
+        parts.checkpoint(path, digest)
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        parts.checkpoint(path, digest)
+
+
+def test_only_failed_key_replaced(monkeypatch):
+    keys = ["mml-mergetests-" + str(i)*64 + "-0" for i in range(3)]
+    passed, failed, running = keys
+    monkeypatch.setenv("MML_ORCH_PART_RERUN", failed)
+    new = host.replacement(failed)
+    assert new != failed
+    assert list(map(host.replacement, keys)) == [passed, new, running]
+    monkeypatch.setenv("MML_ORCH_PART_RERUN", failed + "," + new)
+    assert host.replacement(failed) not in (failed, new)
+    assert host.replacement(passed) == passed and host.replacement(running) == running

@@ -906,3 +906,23 @@ def test_shell_push_is_a_plain_push_to_a_bare_remote(tmp_path, monkeypatch):
     g("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--amend", "--allow-empty", "-m", "b")
     rc, out = sh.push("origin", "mml1-1.0")
     assert rc != 0 and "rejected" in out                                          # never forced
+
+
+@pytest.mark.parametrize("state", ["active", "unknown", "ended", "reusable"])
+def test_part_rerun_never_rekeys_the_build_or_siblings(tmp_path, state, capsys):
+    key = "mml-mergetests-" + "f"*64 + "-0"
+    line = CF_JOB.replace("mml-merge-decomp-" + "7"*12, key)
+    sh, asked, _ = held_rerun_walk(tmp_path, line, (state, "scheduler"))
+    assert asked == [(HELD_JOB, key)]
+    assert HELD_JOB in capsys.readouterr().out
+    prefix = ["env", "MML_ORCH_PART_RERUN=" + key] if state == "ended" else []
+    assert sh.ran[1] == prefix + sh.ran[0]
+
+
+@pytest.mark.parametrize("active,state,want", [(False, "done", "reusable"), (None, "failed", "unknown"),
+                                              (True, "running", "active"), (False, "failed", "ended")])
+def test_part_rerun_status(monkeypatch, active, state, want):
+    key = "mml-mergetests-" + "a"*64
+    record = dict(id=HELD_JOB, key=key, state=state, active=active, exit=0 if state == "done" else 1)
+    monkeypatch.setattr(am.subprocess, "run", lambda *a, **k: am.subprocess.CompletedProcess(a, 0, json.dumps(record)))
+    assert am.mjs_job_state(HELD_JOB, key)[0] == want

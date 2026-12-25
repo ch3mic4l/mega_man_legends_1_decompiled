@@ -138,13 +138,20 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                 if mode == 'merge' and len(markers) == 1 and markers[0][0] == 'PARTS':
                     # Do not write a build-only receipt. Reattachment revalidates
                     # every keyed part, including its independent collection.
-                    from merge_dispatch import dispatch
+                    from merge_dispatch import dispatch, PartFailure
                     from mergetests import load_times
                     with tempfile.TemporaryDirectory() as folder:
                         tsv = Path(folder) / 'times'
                         tsv.write_bytes(base64.b64decode(times, validate=True))
-                        jobs = dispatch(json.loads(markers[0][1]), (rev, worker_args[1], rev, name, rerun),
-                                        runner, log, load_times(tsv) or {})
+                        products, plan = markers[0][1].split(' ', 1)
+                        if not re.fullmatch('[0-9a-f]{64}', products):
+                            raise ValueError('invalid merge build products')
+                        try:
+                            jobs = dispatch(json.loads(plan), (rev, worker_args[1], rev, name, rerun),
+                                            runner, log, load_times(tsv) or {}, products=products)
+                        except PartFailure as error:
+                            job = error.job
+                            raise
                     result.write_text('\n'.join([job, *jobs]) + '\n')
                     return 0
                 if markers != [('PASS', '')]:
@@ -185,7 +192,8 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                 continue
             raise ValueError(f'{reason}; no worker verdict')
     except (OSError, ValueError, KeyError, TypeError, IndexError, subprocess.SubprocessError) as error:
-        result.write_text(f'{job or "unassigned"}\nMJS: {error}\n')
+        reason = " ".join(str(error).splitlines())
+        result.write_text(f'{job or "unassigned"}\nMJS: {reason}\n')
         return 1
     finally:
         # An interrupted waiter, unknown status or lost worker must keep the original

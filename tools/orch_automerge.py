@@ -219,7 +219,7 @@ def held_asks(h):
 
 
 def mjs_job_state(job, key=None):
-    """("ended" | "active" | "unknown", what MJS said) for the MJS job a CHECK FAILED hold names (m7-splatrc1fix1). "ended" only when
+    """("ended" | "active" | "unknown" | "reusable", what MJS said) for the MJS job a CHECK FAILED hold names (m7-splatrc1fix1). "ended" only when
     `mjs status JOB --json` answers for that very job (and its key, when the hold knows it), not active, in an ended state; anything
     else (no job, a failed or unreadable answer, a pruned job, another key) is "unknown", which `--rerun` treats as still active."""
     if not job:
@@ -232,6 +232,11 @@ def mjs_job_state(job, key=None):
     if not isinstance(record, dict) or record.get("id") != job or (key and record.get("key") != key):
         return "unknown", f"mjs status {job} gave no record of that job" + (f" under key {key}" if key else "")
     state = record.get("state")
+    if (key or "").startswith("mml-mergetests-"):
+        if type(record.get("active")) is not bool:
+            return "unknown", f"MJS {job} unconfirmed activity"
+        if state == "done" and record.get("exit") == 0 and not record["active"]:
+            return "reusable", f"MJS {job} done, revalidate the journal"
     if not record.get("active") and state in MJS_ENDED:
         return "ended", f"MJS {job} {state}"
     return ("active" if record.get("active") or state in ("queued", "starting", "running") else "unknown"), f"MJS {job} {state}"
@@ -254,14 +259,23 @@ def request_rerun(tip, root=ROOT, say=print, job_state=mjs_job_state):
         reruns = load_reruns(root)
         prev = reruns.get(tip) if isinstance(reruns.get(tip), dict) and reruns[tip].get("rev") == h["rev"] else {}
         state, what = job_state(h["job"], h.get("key")) if h.get("job") else ("unknown", "the hold names no MJS job")
-        n = max(int(prev.get("count") or 0), int(h.get("rerun") or 0)) + (state == "ended")
+        part = (h.get("key") or "").startswith("mml-mergetests-")
+        replacements = prev.get("parts", [])
+        if part and state == "ended" and h["key"] not in replacements:
+            replacements = [*replacements, h["key"]]
+        n = max(int(prev.get("count") or 0), int(h.get("rerun") or 0)) + (state == "ended" and not part)
         asks = max(rerun_asks({tip: prev}, {"id": tip, "rev": h["rev"]}), held_asks(h)) + 1
         reruns[tip] = {"rev": h["rev"], "count": n, "asks": asks, "at": time.time()}
+        if replacements:
+            reruns[tip]["parts"] = replacements
         tmp = p.with_name(p.name + f".{os.getpid()}")
         tmp.write_text(json.dumps(reruns, indent=1, sort_keys=True) + "\n")
         tmp.replace(p)
     head = f"orch_automerge: tip {tip} ({h.get('lane') or '?'} {h['rev'][:9]})"
-    if state == "ended":
+    if part:
+        action = "replace only this ended part" if state == "ended" else "reattach under the same key"
+        say(f"{head} part {h['job']} ({what}): {action}")
+    elif state == "ended":
         say(f"{head} rerun {n} requested ({what}): the next poll merges it again with MML_ORCH_MJS_RERUN={n} (MJS key ...-rerun{n})")
     else:
         say(f"{head} rerun requested, but its job is {state} ({what}): no new key; the next poll merges it again under the same key "
@@ -800,7 +814,10 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
             pre = lines                                      # red: today's one-tip path for the oldest, in this poll
     reruns = sh.load_reruns()
     rerun, asks = rerun_count(reruns, t), rerun_asks(reruns, t)
-    argv = ([] if not rerun else ["env", f"MML_ORCH_MJS_RERUN={rerun}"]) + shlex.split(merge_cmd) + [lane, rev, title]
+    env = [f"MML_ORCH_MJS_RERUN={rerun}"] if rerun else []
+    if asks and reruns[t["id"]].get("parts"):
+        env.append("MML_ORCH_PART_RERUN=" + ",".join(reruns[t["id"]]["parts"]))
+    argv = (["env", *env] if env else []) + shlex.split(merge_cmd) + [lane, rev, title]
     if dry_run:
         return f"AUTOMERGE dry run: would merge {lane} {rev} (tip {t['id']}) with: {shlex.join(argv)[:300]}", []
     rc, output = sh.merge(argv)
