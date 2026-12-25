@@ -476,15 +476,20 @@ writer whose movement also falls inside the fallback limits.
 ### Camera fallback
 
 **N4 follow cuts.** For adjacent single-view passes in the same map, keep
-the existing entry bits. Also compare the player positions sampled at
+the existing entry bits. The player's placement is cut at run time, by the
+rule below, and has no hook of its own. Also compare the player positions sampled at
 `Camera_scene_step` after the queued command. When the destination
 follows the player (normal 5 or first 36, turning 7, locked 38, default
 40), take each signed 16-bit modular difference and sum its square in
 64 bits. Above 128², show the new picture immediately, even inside the
 camera limits. Equality is motion. Keep continuous falls when the step differs
 from the preceding step by at most three units (gravity adds three each pass).
-Path 37 sets aim heading even while the position still blends. Bit 46 guards
-the later switch to direct position. Scripted shots and target tracking
+A fall passes 128 after some 43 passes (`seg_clozer_key535`, passes 5154 to
+5172, falls 126 to 180 a pass): without that exception the window would be back
+at 30 pictures a second until the landing.
+Path 37 (aim) is outside the rule on purpose: it sets the aim heading even while
+the position still blends, so the step of the player says nothing of the step of
+the camera there. Bit 46 guards the later switch to direct position. Scripted shots and target tracking
 can hold still while the player moves elsewhere.
 
 Across the played runs, after map and bit cuts, the fastest followed
@@ -628,8 +633,8 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | N2 (done) | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c:1619,1686`, two passes in `src/pc/features/interp/history.c` and `history.h` | P1 | RAM-hash test equal; record sizes on record |
 | N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
 | N4 | Replay the kept list into a private target with corners blended on the CPU | `src/pc/features/interp/between.c`, `gpu_select.c`, `gpu_vk.c` | V10, P3, N3 | test 3 |
-| N5 | Presenter pacing (timing decision built, not wired): P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
-| N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
+| N5 (done) | Presenter pacing: P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
+| N6 (done) | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/options/option_table.c` row, `src/pc/features/interp/frame_rate.c` | N5, the options-menu task | tests 1 and 2 in a job |
 | N7 (camera measured, object pending) | Limits from a capture, replay run and tables | `tools/pc/interp_census.py`, this note | N1, N2 | test 5 |
 | N8 | Object keys 1: Mega Man's parts, jointed models' joints, placed models; generation hooks in the `Pool_take_*` functions; rule 1 | hook lines in `src/main/world_draw.c`, `src/main/pool_alloc.c`; `resolve.c` | N3 | test 4's object scene; test 6 for one stage |
 | N9 | Object keys 2: the `Model_slot_draw_handlers` handlers, effect sprites and squares, shadows (the actor address kept beside the queue, outside game memory) | hook lines in `src/main/world_draw.c`, `src/main/model_tables.c`, `src/main/shadow.c` | N8 | test 6 |
@@ -669,7 +674,7 @@ remaining interior steps. Display to OK drops the previous full
 endpoint and begins motion from it immediately, avoiding a stall.
 Reset cancels pending steps and preserves the pass floor. Pause, focus
 loss and missed walks with a confirmed flip preserve the picture. A missed
-walk without a confirmed flip resets with picture_lost=true. HOLD preserves the
+walk that did not flip, or may not have, resets with picture_lost=true. HOLD preserves the
 last available picture, including a blend, with 0/1 and the latest ID.
 A renderer switch loses the target. DISPLAY seeds a new one.
 
@@ -808,6 +813,65 @@ The game still presents the live target. The developer switch fixes t at
 one half and leaves the timing decision to N5. Only the explicit diagnostic
 switches in [the PC commands](../commands/pc.md) request pixel readback for
 twins and contact sheets.
+
+### N5 and N6 as built
+
+`graphics.frame_rate` = 60 with the `high` renderer (m7-pace60x20a). The game's
+logic, its timing and its sound do not know of it.
+
+| Part | File | What it does |
+|---|---|---|
+| the choice | `interp/show.c` | pure: which picture each present shows, from what the frame loop did; `pace.c` gives t |
+| the driver | `interp/frame_rate.c` | the option (read in one function), the hooks, the log |
+| the drawing | `interp/between.c`, `gpu_select_between_walk` | the list just walked, once more for each t, with moved corners |
+| the copies | `gpu_vk_between_seeds` | 1 to 3 private copies of the VRAM at the flip, one for each picture in between |
+| the window | `vkpresent_draw_vram`, `step` | an in-between picture straight from the device, or the game's own |
+
+**The order.** The pass N is walked at vblank V, right after the flip to N-1.
+`PC_HOOK(walked)` then draws the in-between pictures at once. With p presents
+between two walks the window shows k/p of the way from N-1 to N at V+k and N
+itself at V+p, out of the buffer it was drawn in, before the game's own flip
+turns to it. At 30 the window shows N from V+p+1 on.
+
+**When it is late or odd** the window shows the game's own display, the picture
+of 30 FPS, and never an older pass than it showed before:
+
+| What happened | Reason in the log |
+|---|---|
+| 1 or more than 4 vblanks between two walks | `interval` |
+| the first pass after a start, a switch or a gap | `first` |
+| a menu page, a movie, a loading screen, a skipped scene, another stage or area, a cut of the camera | the names of `eligible.c` |
+| a vblank that showed nothing (fast loading), a list or a copy not whole | `reset` |
+| the pass was not walked, or the display not turned | `skip-otag`, `skip-env` |
+
+A display that is blank, 24 bits deep (a movie) or not 320 x 240 is always shown
+as it is.
+
+**The row** is greyed without the `high` renderer (`Needs the High resolution
+renderer`), in a window Vulkan does not have (`This window cannot show it`) and
+after a copy did not fit (`Too little graphics memory. Lower the resolution.`).
+The renderer itself goes on then.
+
+**Displays of another rate.** The window is given 60 pictures a second whatever
+the display does, and the display shows the newest at each refresh of its own.
+`tests/test_interp_show.py`, `test_display_rates`:
+
+| Display | Of the 60 pictures a second | Each stays for |
+|---|---|---|
+| 50 Hz | 50 are seen, every sixth is left out | 1 refresh |
+| 60 Hz | all | 1 |
+| 75 Hz | all | 1 or 2, uneven |
+| 120 Hz | all | 2 |
+| 144 Hz | all | 2 or 3, uneven |
+
+No rate shows a picture out of order. More than 60 pictures a second are not made.
+
+**Owners of records.** `Pool_take_*` and `Pool_free` tell the key tables who has
+which record from the start of the program on, also at 30, or a switch during
+play would meet records nobody knows. That writes nothing the game reads.
+
+`tools/pc/frame_rate_play.py` plays the game's replays at 30, at 60 and switched
+at random and judges RAM, sound and every picture of the window.
 
 ### N8 consumer contract
 
