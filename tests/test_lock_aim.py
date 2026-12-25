@@ -152,19 +152,23 @@ def test_the_original_presses_the_same_but_for_the_lock_button():
 
 
 def test_a_case_must_show_what_it_is_named_for():
-    p = dict(n=1, act=0, read=True, shots=[], main=3, stage=0, window=0, scene=0, choice=0, page=0)
+    p = dict(n=1, act=0, read=True, shots=[], main=3, stage=0, window=0, scene=0, choice=0, page=0, pad=0)
     menu, shot, skate = p | {"main": 4}, p | {"shots": [5]}, p | {"act": 3}
     lock.shown("keys", [p, menu, shot])
     lock.shown("skates", [skate, shot])
     lock.shown("dying", [p, p | {"main": 9}])
-    lock.shown("choice", [p | {"choice": 0x97}, shot])
-    for name, rows in [("keys", [p, shot]), ("keys", [shot, menu, p]), ("skates", [skate | {"read": False}, shot]), ("dying", [p]), ("choice", [p | {"window": 1}, shot])]:
+    for name, rows in [("keys", [p, shot]), ("keys", [shot, menu, p]), ("skates", [skate | {"read": False}, shot]), ("dying", [p]), ("shop", [p | {"window": 1}, menu])]:
         with pytest.raises(ValueError, match="never came"):
             lock.shown(name, rows)
     opened = [menu | {"page": n} for n in (0, 1, 2, 5)]
     lock.shown("pages", [*opened, shot])
     with pytest.raises(ValueError, match="only"):
         lock.shown("pages", [*opened[:3], shot])
-    lock.shown("shop", [p | {"choice": 0x97}, menu])
+    lists = [p | {"choice": op, "pad": 0x300} for op in (0x97, 0xD9)]
+    lock.shown("shop", [*lists, menu])
+    for rows, says in [([lists[0], menu], "a talk's choice"), ([lists[1], menu], "a shop's list"), ([lists[0], lists[1] | {"pad": 0x200}, menu], "a talk's choice"),
+                       ([lists[0] | {"pad": 0x100}, lists[1], menu], "a shop's list")]:
+        with pytest.raises(ValueError, match=f"button held: {says}$"):
+            lock.shown("shop", rows)
     with pytest.raises(ValueError, match="never open"):
-        lock.shown("shop", [p | {"choice": 0x97}, shot])
+        lock.shown("shop", [*lists, shot])

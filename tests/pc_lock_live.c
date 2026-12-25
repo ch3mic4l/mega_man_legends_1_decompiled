@@ -109,10 +109,10 @@ static void before_pass(void) {
         memcpy(&g108, Player_work + 0x108, 2);
         memcpy(&held, Player_work + 0x11C, 2);
         pc_aim_crosshair(&cross);
-        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
+        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
                 Game_work[0], Game_stage, D_800C4C48[0], window_up(), pl->kind, pl->f09, held, pl->f174 & 0xC0, pl->life, pl->pos.x, pl->pos.y, pl->pos.z,
                 pl->rot.y & 0xFFF, g108, tgt, t != NULL ? t[2] : -1, at_foe[0], at_foe[1], at_foe[2], (Hud_drawn_gauges[0] & 2) != 0, D_800A396C[0],
-                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch, choice_op(), (s8)Start_menu_step[0]);
+                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch, choice_op(), (s8)Start_menu_step[0], pc_pad_mask());
     }
     begun = 1;
     if (calm) {
@@ -203,8 +203,7 @@ static int extra(const char *word, int first) {
     return 0;
 }
 
-/* lock: the game has a target; nolock: it has none; choice: a list of answers waits; actN: his action is N; passN: the game is at pass N of a press file or
- * later (.N counts the script's own steps, which fall behind the passes on a long route; a state is waited for 9000 steps at most, so a far one needs a .N first). */
+/* lock: the game has a target; nolock: it has none; choice: a list of answers waits; actN: his action is N. */
 static int extra_state(const char *state, int *is) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int here = !at_title && Game_work[0] == 3 && pl->kind == 1;
@@ -212,7 +211,6 @@ static int extra_state(const char *state, int *is) {
     if (strcmp(state, "lock") == 0) *is = here && Nearobj_target[0] != 0;
     else if (strcmp(state, "nolock") == 0) *is = here && Nearobj_target[0] == 0;
     else if (strcmp(state, "choice") == 0) *is = Game_work[0] == 3 && choice_op() != 0;
-    else if (strncmp(state, "pass", 4) == 0) *is = pc_hooks_frames_completed() + 1 >= (unsigned)atoi(state + 4);
     else if (strncmp(state, "act", 3) == 0) *is = here && pl->f09 == atoi(state + 3);
     else return 0;
     return 1;

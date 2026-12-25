@@ -31,11 +31,12 @@ sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
 import crosshair_join as join  # noqa: E402
 
 WRAPS = ("pc_hook_player_input", "pc_hook_aim_pitch", "pc_hook_player_placed", "Camera_get_shot_pitch", "Nearobj_pick_nearest")
-FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice page").split()
+FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice page pad").split()
 SIZES = {"H": 1, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
 LIMIT = 0x200
 SKATE = 0x03         # his action on the Jet Skates
-L2, R2 = 0x0100, 0x0200      # the buttons of button layout 0 in the record's held word
+L2, R2 = 0x0100, 0x0200      # the buttons of button layout 0 in the record's held word and in the mask of the pressed keys and buttons (pad)
+LISTS = {0x97: "a shop's list", 0xD9: "a talk's choice"}      # the text commands `shop` must wait in with the lock-on button held
 
 
 def read(text):
@@ -188,7 +189,7 @@ def same_hold(name, mine, original, places):
     print(f"{name} hold PASS: {places} places, {sum(min(map(len, h)) for h in zip(a, b))} passes with the original's pitch steps")
 
 
-BUTTONS = {"held", "on", "cyaw", "cpitch"}      # all that may differ: L2 is held too, and the crosshair is 2.0's
+BUTTONS = {"held", "pad", "on", "cyaw", "cpitch"}      # all that may differ: L2 is held too, and the crosshair is 2.0's
 
 
 def same_play(name, mine, original):
@@ -330,10 +331,6 @@ CASES = {
     "switch": (switch(), DEATH + KEEN, "2.0"), "switch_original": (switch("+2"), DEATH, "1.0"),
     "kill": (kill(), DEATH + KEEN, "2.0"), "kill_original": (kill("+2"), DEATH, "1.0"),
     "saving": (saving(), DEATH + KEEN + ["--option", "game.save_anywhere=on"], "2.0"),
-    # Roll's Yes / No and her list of answers at the Flutter: a hold in front of her, one through the talk's texts and lists, one after it (the recording's own press
-    # opens the talk, in its scheme 1.0)
-    "choice": (".50000 ?pass56236 ?play *scheme:1 *look:0,-20 *foe:300,0,250 *right:1 .14 *right:0 .2 *scheme:0 ?text *scheme:1 *right:1 ?choice *look:0,40 .40 *right:0 .4 *right:1 ?play .20 *right:0 .4 *down .16 *up .4 "
-               "*right:1 .20 *down .20 *up .4 *right:0 .4 *down .16 *up .10", join.route("uptown", 62000, (56235, 40)) + KEEN, "1.0"),
     "skates": (START + "*foe:300,0,250 *look:0,-15 .4 *skates +X .60 +X+Up .30 +X+Up+2+1 .20 +X+2+1+A .30 +X+Up .20 +X+Up+A .20 - .4 +A .20 - .20 +2+1 .20 +X+2+1 .20 +X+1+A .20 - .20 +A .20 - .20",
                DEATH + KEEN, "2.0"),
     # nobody presses anything but the lock: the title's demos
@@ -445,7 +442,7 @@ FAULTS = {
 
 
 # what a run must have shown, or it is no test of its name: a pass that fits
-NEED = {"choice": lambda p: p["choice"], "saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
+NEED = {"saving": lambda p: p["main"] == 6, "keys": lambda p: p["main"] == 4, "scene": lambda p: p["scene"],
         "dying": lambda p: p["main"] == 9, "stage": lambda p: p["stage"] == 4, "skates": lambda p: p["read"] and p["act"] == SKATE,
         "pages": lambda p: p["main"] == 4, "shop": lambda p: p["choice"]}
 UNARMED = ("stage", "shop")      # no weapon there: the crosshair says the pitch
@@ -462,8 +459,11 @@ def shown(name, rows):
         raise ValueError(f"pages: START showed its steps {steps} only")
     if name == "shop" and not steps:
         raise ValueError("shop: START was never open")
+    held = {op: sum(p["choice"] == op and p["pad"] & (L2 | R2) == L2 | R2 for p in rows) for op in LISTS}
+    if name == "shop" and not all(held.values()):
+        raise ValueError(f"shop: not with the button held: {', '.join(LISTS[op] for op in LISTS if not held[op])}")
     print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}" + (f", START steps {steps}" if steps else "")
-          + "".join(f", list {op:#x} in {sum(p['choice'] == op for p in rows)} passes" for op in sorted({p["choice"] for p in rows} - {0})))
+          + "".join(f", list {op:#x} in {sum(p['choice'] == op for p in rows)} passes, button held in {held.get(op, 0)}" for op in sorted({p["choice"] for p in rows} - {0})))
 
 
 def faults(folder):
