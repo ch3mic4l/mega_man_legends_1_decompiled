@@ -1,10 +1,16 @@
 """N4 through real OT recording, two bank changes and a private Vulkan target."""
 import os
+from pathlib import Path
+import re
 import subprocess
+import sys
 
 import pytest
 
 from test_pc_steady import WITH_VULKAN, build
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+import gpu_run  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="make pc-vk-steady-test")
 
@@ -17,13 +23,35 @@ def between(tmp_path_factory):
     return out
 
 
+def play(program, *case, good=True, **env):
+    """One run of the program. It must name the one device it draws on; in a card run (tools/pc/gpu_run.py) that is the card."""
+    p = subprocess.run([str(program), *map(str, case)], env={**os.environ, **env}, capture_output=True, text=True)
+    print(*case, p.returncode, p.stdout, p.stderr)
+    device = re.findall(r"^pc_between: device (.+)$", p.stderr, re.M)
+    assert len(device) == 1, p.stderr
+    gpu_run.check_device(device[0], "between " + " ".join(map(str, case)))
+    assert p.returncode == 0 or not good, p.stderr
+    return p
+
+
+def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
+    """The planted fault of play(): the same good run, with another card asked for."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.CARD, "no such card")
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    with pytest.raises(gpu_run.CardError, match="not no such card"):
+        play(between, "half", 1)
+    code, line = gpu_run.verdict(ledger, 0)
+    assert code == 1 and "1 runs judged, 1 not on the card" in line
+
+
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
                                   "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
-    subprocess.run([between, case, str(scale)], check=True, env={**os.environ, "MML_VK_DEPTH": depth})
+    play(between, case, scale, MML_VK_DEPTH=depth)
 
 
 @pytest.mark.parametrize("scale", [1, 2])
@@ -31,10 +59,9 @@ def test_between(between, case, scale, depth):
 def test_the_depth_picture_changes_no_picture(between, scale, steady):
     """The twin: the same random input with the depth picture off and on gives the same live and private colour on every pass, no
     exception. Inside each run the live depth is compared before and after every private draw."""
-    env = {**os.environ, **({"N4_STEADY": "1"} if steady else {})}
+    env = {"N4_STEADY": "1"} if steady else {}
     for seed in range(4):
-        out = [subprocess.run([between, "random", str(scale), str(seed)], check=True, capture_output=True, text=True,
-                              env={**env, "MML_VK_DEPTH": depth}).stdout.splitlines() for depth in ("0", "1")]
+        out = [play(between, "random", scale, seed, MML_VK_DEPTH=depth, **env).stdout.splitlines() for depth in ("0", "1")]
         assert len(out[0]) == 20 and len({line.split()[5] for line in out[0] if " ready 1 " in line}) > 5
         for off, on in zip(*out, strict=True):
             assert off == on, f"seed {seed}"
@@ -44,8 +71,7 @@ def test_the_depth_picture_changes_no_picture(between, scale, steady):
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, scale, depth):
     """At t = 1 the private picture is the live one, colour and depth, for 48 random polygons a list whose sums wrap; no exception."""
-    lit = [int(subprocess.run([between, "wrap-random", str(scale), str(seed)], check=True, capture_output=True, text=True,
-                              env={**os.environ, "MML_VK_DEPTH": depth}).stdout.split()[1]) for seed in range(8)]
+    lit = [int(play(between, "wrap-random", scale, seed, MML_VK_DEPTH=depth).stdout.split()[1]) for seed in range(8)]
     assert min(lit) > 5000, lit         # of 76800: the polygons reach the picture
 
 
@@ -68,7 +94,6 @@ def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, sc
     ("features/interp/between.c", "deep", 1, "(1-fraction)*m->previous[2]", "(1-fraction)*exact[i].depth", "1.f/384", "1"),
 ])
 def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
-    from pathlib import Path
     src = Path("src/pc") / src
     original = src.read_text()
     assert original.count(old) == 1
@@ -79,8 +104,7 @@ def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
     assert p.returncode == 0, p.stdout + p.stderr
     red = []
     for seed in range(8) if case == "wrap-random" else [1]:     # the seeds of the test above: one of them must see it
-        p = subprocess.run([out, case, str(scale), str(seed)], capture_output=True, text=True, env={**os.environ, "MML_VK_DEPTH": depth})
-        print(case, seed, p.returncode, p.stderr)
+        p = play(out, case, scale, seed, good=False, MML_VK_DEPTH=depth)
         red.append(p.returncode != 0 and diagnostic in p.stderr)
     assert any(red)
 
@@ -95,7 +119,6 @@ def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
     ("extra", "list->number == display->prior_list + 1", "true", "!gpu_select_between_ready()"),
 ])
 def test_between_fault(tmp_path, case, old, new, diagnostic):
-    from pathlib import Path
     src = Path("src/pc/features/interp/between.c")
     original = src.read_text()
     assert original.count(old) == 1
@@ -104,15 +127,14 @@ def test_between_fault(tmp_path, case, old, new, diagnostic):
     out = tmp_path / "mutant"
     p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
     assert p.returncode == 0, p.stdout + p.stderr
-    p = subprocess.run([out, case, "1"], capture_output=True, text=True)
-    print(case, p.stderr)
+    p = play(out, case, 1, good=False)
     assert p.returncode != 0 and diagnostic in p.stderr
 
 
 @pytest.mark.parametrize("scale", [1, 2, 4])
 def test_between_time(between, scale):
     for mode in ("bench-off", "bench-on"):
-        subprocess.run([between, mode, str(scale)], check=True)
+        play(between, mode, scale)
 
 
 @pytest.mark.parametrize("case,old,new,diagnostic", [
@@ -121,7 +143,6 @@ def test_between_time(between, scale):
     ("env", "sent[j] != want", "sent[j] != want && (!sent[j] || j != 4)", "!memcmp(result,"),
 ])
 def test_replay_fault(tmp_path, case, old, new, diagnostic):
-    from pathlib import Path
     src = Path("src/pc/gpu/vk/framelist.c")
     original = src.read_text()
     assert original.count(old) == 1
@@ -130,6 +151,5 @@ def test_replay_fault(tmp_path, case, old, new, diagnostic):
     out = tmp_path / "mutant"
     p = build(out, [mutant], fixture="tests/pc_between.c")
     assert p.returncode == 0, p.stdout + p.stderr
-    p = subprocess.run([out, case, "4"], capture_output=True, text=True)
-    print(case, p.stderr)
+    p = play(out, case, 4, good=False)
     assert p.returncode != 0 and diagnostic in p.stderr

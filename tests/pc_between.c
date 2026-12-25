@@ -326,6 +326,7 @@ int main(int argc, char **argv) {
     gpu_select_install();
     assert(!gpu_select_set_mode(GPU_SELECT_VULKAN, 100000, why, sizeof why));
     assert(!gpu_select_set_scale(scale, why, sizeof why));
+    fprintf(stderr, "pc_between: device %s\n", gpu_vk_device_name());       /* read by test_pc_between.py, play() */
     if (CASE("changes")) {
         check_changes();
         return 0;
