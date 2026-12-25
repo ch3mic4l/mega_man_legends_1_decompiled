@@ -1176,6 +1176,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | known-proof | m7-knownproof20afix1 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (shared failure proof fixes) | released |
 | known-proof | m7-knownproof20afix2 r1: tools/orch/mergetests.py tools/orch/pytest_hook/mergetests_hook.py tests/test_mergetests_base.py docs/mergetests-known-failures.md (failure identity) | released |
 | merge-all | m7-mergeall20afix1 r1: tools/orch/ tools/orch_automerge.py tools/mjs/run.py tests/ docs/commands/ docs/team.md | released |
+| merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | live |
 
 ## Coordination point: `game_80037534.c`
 
