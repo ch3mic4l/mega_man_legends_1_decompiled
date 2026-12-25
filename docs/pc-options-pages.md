@@ -58,10 +58,28 @@ The page of the row `Key bindings` on Controls (`bindings_page.c`, over the mode
 the row again.
 
 * **What it shows.** The three windows of the other pages, at the same places. The heading window is the table's head: the cursor's row of the rows
-  (`3/17`; nothing on the ninth line), then `Keyboard`, `Mouse`, `Controller`. The list window has eight rows, which scroll with the cursor, and a ninth line that
-  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label or the widest count of the head (`11/17`), `Keyboard` and
-  `Controller` as wide as their heads, and the mouse, whose names are the longest, has the rest. A text too long for its cell is cut at the
-  cell and shown whole in the help window. A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
+  (`3/17`; nothing on the ninth line), then `Keyboard`, `Mouse`, `Controller`. The list window has eight lines of rows, which scroll with the cursor, and a ninth line that
+  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label or the widest count of the head (`11/17`).
+  A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
+* **Names.** Every name is shown whole; none is cut in the middle (`columns()` and `fitted()` in `bindings_page.c`). A key and a mouse
+  input have three names, the same wherever the game names them (`pc_bind_names`, `input/bind.h`: this page, the Skip prompt, the text
+  boxes and START): the whole one (`Left Shift`, `Left click`, `Enter` for the Return key, `Wheel down`), the brief one for a narrow place
+  (`L Shift`, `L-click`, `KP Enter`, `Whl down`) and the tight one for the narrowest strip of a text line (`LShft`, `LMB`, `Whl dn`: the 46
+  pixels there have no room for `down` beside another letter). A controller's button has the one name of the option `Button pictures`.
+  The one rule for the page's 308 names (243 keys, 34 mouse inputs, 28 controller buttons, and 3 keys the page refuses):
+  1. A column is as wide as its head and as the widest name of its cells, of all rows, in sight or not, with the cursor's place left
+     of it and 2 pixels right of it. The last head, `Controller`, ends at the list's right end and may begin left of its column where
+     `Mouse` leaves it room, so that column need not be as wide as the word.
+  2. The columns are measured by the brief names. Where there is room, a column at a time from the left gets the whole names, if all
+     of that column's fit; the room then left is the mouse's.
+  3. A cell with two names that have no room side by side (`Enter,` over `KP Enter`, the default of Start) shows them one under the
+     other, and its row is two lines high; fewer rows are then in sight, the cursor's always.
+  4. If the columns need more than the list has even by the brief names, the letters of the names that are too wide are made
+     smaller, by one measure for all columns, the largest that fits and never under 8 of the 12 pixels of a line (two thirds).
+  5. Only a name that is too wide even so (none of the 308 is, with any sixteen of them on the page) loses its end, and then it ends
+     in `..`.
+  With the cursor on a cell that does not show its whole names at the line's size (brief names, smaller letters, an end left out),
+  the help window has them whole.
 * **Controller column.** The names are those of the layout the button pictures have now (`pc_glyph_pad_layout`, `glyph_input.c`): the value
   of `Button pictures`, and for `Auto` the type of the connected controller. The four shapes are the game's own pictures
   (`pc_glyph_original`), also while the font page shows a key or a letter in their place.
