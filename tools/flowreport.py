@@ -1394,17 +1394,18 @@ def parse_review_range(text):
                 return
         pairs.append((b, t))
 
-    for m in REVIEW_RANGE_HEADER_RE.finditer(text):
-        prefix, b, t = m.group(1), m.group(2), m.group(3)
-        eol = text.find("\n", m.end())
-        rest = text[m.end():eol if eol >= 0 else len(text)]
-        first_clause = re.split(r"[.;!?](?:\s|$)", rest.lstrip("`*"), maxsplit=1)[0]
-        if REVIEW_OTHER_RE.search(prefix) or REVIEW_OTHER_RE.search(first_clause):
-            continue
-        add_pair(b, t)
-    if not pairs:
-        for m in REVIEW_RANGE_WORDS_RE.finditer(text):
-            add_pair(m.group(1), m.group(2))
+    if ".." in text:
+        for m in REVIEW_RANGE_HEADER_RE.finditer(text):
+            prefix, b, t = m.group(1), m.group(2), m.group(3)
+            eol = text.find("\n", m.end())
+            rest = text[m.end():eol if eol >= 0 else len(text)]
+            first_clause = re.split(r"[.;!?](?:\s|$)", rest.lstrip("`*"), maxsplit=1)[0]
+            if REVIEW_OTHER_RE.search(prefix) or REVIEW_OTHER_RE.search(first_clause):
+                continue
+            add_pair(b, t)
+        if not pairs:
+            for m in REVIEW_RANGE_WORDS_RE.finditer(text):
+                add_pair(m.group(1), m.group(2))
     if not pairs:
         for m in REVIEW_AT_BASE_RE.finditer(text):
             add_pair(m.group(2), m.group(1))
@@ -1433,7 +1434,7 @@ def _resolve_git_commits(repo, shas):
     return resolved
 
 
-def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
+def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branch_merges=None):
     """Collect approved reviews whose reviewed tip is not an ancestor of `branch`, deduplicating tips contained in another
     approved unmerged tip under the outer one. Reviews of tasks that committed nothing do not count; reviews whose commit
     cannot be read are listed as `unreadable`, never silently left out. Returns `(approved_data, review_tips_by_id)`."""
@@ -1442,31 +1443,39 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
     if not approved:
         return {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": None}, {}
 
-    tip_shas = set()
-    for tip in tips:
-        if tip.get("state") == "merged":
-            if isinstance(tip.get("rev"), str) and tip["rev"]:
-                tip_shas.add(tip["rev"])
-            if isinstance(tip.get("merged_as"), str) and tip["merged_as"]:
-                tip_shas.add(tip["merged_as"])
-    resolved_tips = _resolve_git_commits(repo, tip_shas)
-    resolved_tip_vals = sorted({sha for sha in resolved_tips.values() if sha})
-    unmerged_tip_set = set()
-    if resolved_tip_vals:
-        rc, out = _git_stdin(repo, f"^{branch}\n" + "\n".join(resolved_tip_vals) + "\n", "rev-list", "--stdin")
-        if rc != 0:
-            raise CollectError(f"git rev-list {branch} failed (exit {rc})")
-        unmerged_tip_set = set(out.split())
     merged_tip_reviews = set()
+    unverified_tips = []
+    tip_shas = set()
     for tip in tips:
         if tip.get("state") != "merged":
             continue
-        rev_full = resolved_tips.get((tip.get("rev") or "").lower())
-        mas_full = resolved_tips.get((tip.get("merged_as") or "").lower())
-        if (rev_full and rev_full not in unmerged_tip_set) or (mas_full and mas_full not in unmerged_tip_set):
+        mas = (tip.get("merged_as") or "").lower()
+        if branch_merges and mas and mas in branch_merges:
             for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
                 if isinstance(entry, dict) and entry.get("review"):
                     merged_tip_reviews.add(entry["review"])
+            continue
+        unverified_tips.append(tip)
+        if isinstance(tip.get("rev"), str) and tip["rev"]:
+            tip_shas.add(tip["rev"])
+        if mas:
+            tip_shas.add(mas)
+    if tip_shas:
+        resolved_tips = _resolve_git_commits(repo, tip_shas)
+        resolved_tip_vals = sorted({sha for sha in resolved_tips.values() if sha})
+        unmerged_tip_set = set()
+        if resolved_tip_vals:
+            rc, out = _git_stdin(repo, f"^{branch}\n" + "\n".join(resolved_tip_vals) + "\n", "rev-list", "--stdin")
+            if rc != 0:
+                raise CollectError(f"git rev-list {branch} failed (exit {rc})")
+            unmerged_tip_set = set(out.split())
+        for tip in unverified_tips:
+            rev_full = resolved_tips.get((tip.get("rev") or "").lower())
+            mas_full = resolved_tips.get((tip.get("merged_as") or "").lower())
+            if (rev_full and rev_full not in unmerged_tip_set) or (mas_full and mas_full not in unmerged_tip_set):
+                for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
+                    if isinstance(entry, dict) and entry.get("review"):
+                        merged_tip_reviews.add(entry["review"])
 
     parsed = {}
     candidate_shas = set()
@@ -1481,9 +1490,6 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
             with open(rpt, encoding="utf-8", errors="replace") as fh:
                 text = fh.read(8192)
                 kind, payload = parse_review_range(text)
-                if kind == "unreadable" and len(text) == 8192:
-                    text += fh.read(57344)
-                    kind, payload = parse_review_range(text)
         except OSError as e:
             parsed[r["id"]] = ("unreadable", f"cannot read {rpt}: {e}")
             continue
@@ -1844,6 +1850,7 @@ def collect(a, now, th_cfg):
         records = gitrec.log_records(out, 3)
     except gitrec.GitRecordError as e:
         raise CollectError(f"git log of {branch}: {e}") from e
+    branch_merges = {sha.lower() for sha, _ct, _subject in records}
     for sha, ct, subject in records:
         m = re.match(r"Merge (\S+) at ", subject)
         if m:
@@ -1909,7 +1916,8 @@ def collect(a, now, th_cfg):
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
                                 th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
     open_tip_revs = [t["rev"] for t in tips if t.get("state") == "open" and t.get("rev")]
-    approved_unmerged, review_tips_by_id = collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs)
+    approved_unmerged, review_tips_by_id = collect_approved_unmerged(
+        repo, branch, tasks, tips, open_tip_revs, branch_merges=branch_merges)
     hand_merges, merge_log_unparsed, merge_log_error = collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, since)
     mjs_load = collect_mjs_load()
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
