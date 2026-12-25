@@ -451,6 +451,57 @@ def case_choice(row, hold=220):
     judge_window("a choice (the tutorial's question) while drops lie", runs, lambda msg, ask: ask != 0, 150)
 
 
+LIST_ROUTE = Path("config/pc_play_stage12door.press")    # the recorded route with a text over a list (`windows`: two windows and a question of five rows)
+LIST_BY = 60000                                         # the passes of it that are searched for the list (`windows` found it before pass 58500)
+
+
+def is_list(msg, ask):
+    """Two text windows at once (the state line's msg has a bit a window) and a question in one of them: a text over a list."""
+    return ask != 0 and bin(msg).count("1") >= 2
+
+
+def case_list(row, hold=220):
+    """A text over a list: the first one of LIST_ROUTE (found in a run of the route as recorded, not written here), held open `hold` passes
+    while sprayed drops are in the pool. The spray comes before the talk that leads to the list begins, beside the player on his way
+    there; the sides and passes are tried in turn until a drop lies when the list opens. The route's presses of the list and of the
+    talk after it are played `hold` passes late; when the talk is over no button is pressed, so that the drops run out their time."""
+    text = LIST_ROUTE.read_text()
+    probe = states(play("list-probe", LIST_BY, presses=text))
+    listed = window_passes(probe, is_list)
+    if not listed:
+        verdict("a list while drops lie", [f"{LIST_ROUTE} as recorded shows no text over a list in its first {LIST_BY} passes"], "")
+        return
+    opens = listed[0]
+    talk = [n for n in sorted(probe) if fact(probe[n], "msg") != 0]
+    begins = opens
+    while any(begins - 40 <= n < begins for n in talk):       # the talk the list belongs to: no 40 passes without a window
+        begins = min(n for n in talk if begins - 40 <= n < begins)
+    ends = opens
+    while any(ends < n <= ends + 40 for n in talk):
+        ends = max(n for n in talk if ends < n <= ends + 40)
+    place = tuple(fact(probe[opens], name) for name in ("stage", "area", "gmode", "x", "z"))
+    answer = "the list answered at once" in PLANT
+    wait = 0 if answer else hold
+    presses = "".join(line if not line.startswith("pass:") or press_pass(line) < opens else f"pass:{press_pass(line) + wait} {line.split(None, 1)[1]}"
+                      for line in text.splitlines(True) if not line.startswith("pass:") or press_pass(line) <= ends)
+    frames, runs, tried = ends + hold + 520, {}, []
+    for at, dx in ((begins - 100, 300), (begins - 100, -300), (begins - 200, 300), (begins - 200, -300), (begins - 60, 150)):
+        folder = play("list-off", frames, "--drop-spray", f"{at}:{spec(row)}:{dx}", presses=presses)
+        got, lines = drops(folder)[0], states(folder)
+        opened = window_passes(lines, is_list)
+        mine = [d for d in got if at <= d["from"] < at + 5]
+        lying = [d for d in mine if d["rest"] is not None and opened and d["rest"] < opened[0] < d.get("gone", 10 ** 9)]
+        tried.append(f"spray at {at} side {dx}: {len(mine)} drops, {len(lying)} lying at the list's opening {opened[:1]}, ends {sorted({d['end'] for d in mine})}")
+        if lying and any(d["end"] == "timeout" for d in lying) or answer or (at, dx) == (begins - 60, 150):
+            shutil.rmtree(SCRATCH / "list-kept", ignore_errors=True)
+            folder = folder.rename(SCRATCH / "list-kept")
+            runs["off"] = (folder, at, 1)
+            runs["on"] = (play("list-on", frames, "--drop-spray", f"{at}:{spec(row)}:{dx}", "--drop-switch", f"{at - 10}:on", presses=presses), at, 2)
+            break
+    print(f"a list: {LIST_ROUTE}: the talk of passes {begins} to {ends}, the list opens at {opens} (stage, area, mode, x, z {place}); {'; '.join(tried)}", flush=True)
+    judge_window("a list (a text over a list of the recorded route) while drops lie", runs, is_list, 150)
+
+
 def kept_through_full(path):
     """The passes of a trace in which a take found the pool full and got nothing although a drop in its second wait of 150 past the
     original's shortest time (30 passes into that wait, or blinking after it) lay there before the pass and after it: such a drop had to
@@ -772,13 +823,13 @@ MUTANTS = [
 ]
 INPUTS = [("START not pressed", ["START open"]), ("the START menu not opened", ["save screen"]), ("the door not reached", ["area change"]),
           ("the spray long before the text", ["text box"]), ("the switch left out", ["switched on during the first wait"]),
-          ("the question answered at once", ["a choice"])]
+          ("the question answered at once", ["a choice"]), ("the list answered at once", ["a list"])]
 
 
 def run_cases(tokens, stand):
     table = {"kinds": lambda: case_kinds(stand), "off = BASE": case_base, "on and off on the recorded route": case_base,
              "twin": lambda: case_twin(stand, ROW[0]), "full pool": lambda: case_pool(stand, ROW[0]), "START open": lambda: case_start(stand, ROW[0]),
-             "switched off, then a full pool": lambda: case_switchfull(stand, ROW[0]), "a choice": lambda: case_choice(ROW[0]),
+             "switched off, then a full pool": lambda: case_switchfull(stand, ROW[0]), "a choice": lambda: case_choice(ROW[0]), "a list": lambda: case_list(ROW[0]),
              "save screen": lambda: case_save(ROW[0]), "area change": lambda: case_area(ROW[0]), "text box": lambda: case_text(ROW[0]),
              "switched": lambda: case_switch(stand, ROW[0]), "a slot used again": lambda: case_again(stand, ROW[0]),
              "a player's start": lambda: case_player(stand, ROW[0])}
@@ -873,7 +924,7 @@ def check():
     stand = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[2].isdigit() else STAND
     case_kinds(stand)
     rows = list(ROW)
-    run_cases(["off = BASE", "twin", "full pool", "switched off, then a full pool", "START open", "save screen", "area change", "text box", "a choice", "switched on",
+    run_cases(["off = BASE", "twin", "full pool", "switched off, then a full pool", "START open", "save screen", "area change", "text box", "a choice", "a list", "switched on",
                "a slot used again", "a player's start"], stand)
     print(f"long_drops_game: cases: {'FAIL: ' + ', '.join(failures) if failures else 'PASS'}", flush=True)
     green = plant(stand, rows) if "--no-plant" not in sys.argv else []

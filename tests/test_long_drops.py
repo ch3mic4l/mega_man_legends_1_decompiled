@@ -228,11 +228,14 @@ def check_switchfull(exe):
     while the option was on: 150 + 40 passes or more since they came to rest) still give way, in the same order; a drop whose wait
     ended after the switch has the original's time and stays, however long it blinks. A run that never had the option on gives nothing."""
     gave = younger = 0
+    with_drops = {"off": 0, "on": 0}
     for seed in SEEDS:
         for mode in ("off", "on"):
             out = run(exe, mode, "switchfull", seed)
             drops, takes = rows(out, DROP), rows(out, TAKE)
-            assert drops and "switched off 40" in out and out[-1] == f"take {len(takes)} none", out[-3:]
+            # with the option never on, every drop of a seed may be gone 40 passes later: the pool is then full of other effects only
+            assert (drops or mode == "off") and "switched off 40" in out and out[-1] == f"take {len(takes)} none", out[-3:]
+            with_drops[mode] += bool(drops)
             due = {d["slot"]: d for d in drops if d["state"] in (2, 3) and d["age"] >= WAIT + 40}
             if mode == "off":
                 assert not takes, (seed, takes)
@@ -244,6 +247,7 @@ def check_switchfull(exe):
             younger += len([d for d in drops if d["state"] in (2, 3) and WAIT <= d["age"] < WAIT + 40])
             gave += len(takes)
     assert gave > 20 and younger > 0, f"{gave} gave way; {younger} drops whose wait ended after the switch stayed"
+    assert with_drops["on"] == len(SEEDS) and with_drops["off"] >= len(SEEDS) // 2, f"seeds with drops in the full pool: {with_drops}"
     return f"switchfull: {len(SEEDS)} seeds, {gave} drops in their added time gave way after the option was switched off, {younger} with the original's time stayed"
 
 
