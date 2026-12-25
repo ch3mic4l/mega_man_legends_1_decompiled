@@ -470,16 +470,21 @@ def test_record_with_vulkan_refuses_fallback_and_accepts_good_log(tmp_path, monk
     monkeypatch.setenv("GAME_WORK", str(tmp_path))
     monkeypatch.setattr(join, "RENDERER", ["--renderer", "vulkan"])
     game = tmp_path / "game"
+    err_file = tmp_path / "fake.err"
     good_log = log()
-    game.write_text("#!/bin/sh\ncat > \"$LIVE_LOG\" <<'EOF'\n" + good_log + "\nEOF\nprintf '%s' \"$FAKE_ERR\" >&2\n")
+    game.write_text(
+        "#!/bin/sh\n"
+        "cat > \"$LIVE_LOG\" <<'EOF'\n" + good_log + "\nEOF\n"
+        f"cat '{err_file}' >&2\n"
+    )
     game.chmod(0o755)
-    monkeypatch.setenv("FAKE_ERR", VK_GOOD)
+    err_file.write_text(VK_GOOD)
     assert join.record(game, tmp_path, "menus")
     fallback_err = (
         "pc_game: renderer=vulkan (llvmpipe)\n"
         "pc_game: video=offscreen renderer=software startup=default\n"
         "gpu_select: renderer=vulkan (llvmpipe) frames=12 commands=180 fallbacks=0\n"
     )
-    monkeypatch.setenv("FAKE_ERR", fallback_err)
+    err_file.write_text(fallback_err)
     with pytest.raises(ValueError, match="window fell back to non-Vulkan renderer"):
         join.record(game, tmp_path, "menus")
