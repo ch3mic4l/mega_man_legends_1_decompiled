@@ -31,6 +31,8 @@ TARGETS = {0xBF: (2,), 0x9C: (3, 4), 0xA6: (3, 4), 0x99: (2,), 0xB9: (3,), 0xBB:
 ALL = {0xD5, 0x97, 0xE8, 0xEA, 0xB5, 0xB8, 0xBE, 0xC2, 0xC3, 0xCA, 0xD9, 0xDC, 0xE2, 0xE4, 0xEB, 0xEC}
 INSTALL = re.compile(r'(?:script_record|\bfA4|Scene_script_record_address|table_address|Scene_start_script\(|QUAD_WORD\([^;]*?fA7)[^;=(]*[=(,]?\s*(?:PS1_A\()?&?\b'
                      r'(\w+(?:_cues(?:_[ab])?|_cue_rows|_cue_table|_handler_rows|_callback|_script)|D_80\w{6})\b')
+MENU_TEXTS = {'SUB_KEY', 'SUB_WPN'}     # the START menu's own texts, files 204 and 205: a menu is main state 4, and the prompt needs 3 (play)
+MENU_LOAD = re.compile(r'\bCd_enqueue_\w+\([^;]*\b(?:0x0*C[CD]|204|205)\b', re.I)
 PAYS = re.compile(r'\bGame_zenny_add\(\s*-')       # a payment made by code, not by a text
 START = re.compile(r'\b(Moji_start_stage_message|Player_post_request)\(([^;]*)\);')
 
@@ -68,6 +70,16 @@ def timeline(image, base, address, most=64):
 def held(rows):
     """One record that never ends, with the end marker behind it: a shot held until something else ends the scene."""
     return len(rows) == 1 and rows[0][2] == -1
+
+
+def loaded_in_play(units, menu):
+    """The functions that load a menu text, or name one that does, and are not run by the START menu alone. No loader at all is a fault too."""
+    loads = {(u, f) for u, unit in units.items() for f in unit.bodies if MENU_LOAD.search(unit.bodies[f][2])}
+    if not loads:
+        return ['nothing loads them']
+    names = re.compile(r'\b(?:%s)\b' % '|'.join(sorted({f for _, f in loads} | {'Start_step_menu_screen'})))
+    named = {(u, f) for u, unit in units.items() for f in unit.bodies if names.search(unit.bodies[f][2])}
+    return [f'{u}:{f}' for u, f in sorted(loads | named) if u != 'main' or f not in menu]
 
 
 def commands(text, lengths):
@@ -162,11 +174,16 @@ def main():
             texts[bank] = bank_entries(bank, lengths)
         except (ValueError, IndexError, struct.error) as e:
             problems.append(f'text bank of {sorted(names)}: {e}')
-    for bank, names in others.items():      # texts loaded elsewhere have no scene here, so none may sell anything
+    menu = closure(units['main'], exe, EXE, 'Start_menu_state')
+    for bank, names in others.items():      # texts loaded elsewhere have no scene here, so none but the START menu's may open a list
         try:
             sells = [n for n, (ops, _) in bank_entries(bank, lengths).items() if ops & SHOP]
         except (ValueError, IndexError, struct.error) as e:
             sells = [f'unreadable: {e}']
+        else:
+            if sells and names <= MENU_TEXTS:
+                sells = [f'in play, by {f}' for f in loaded_in_play(units, menu)]
+                print(f"texts of the START menu alone: {' '.join(sorted(names))}: {'no' if sells else 'yes'}")
         if sells:
             problems.append(f'text bank of {sorted(names)}, not at {MESSAGES:#x}: entries {sells} open a price list or cannot be read')
     print(f'banks at another address: {len(others)}')

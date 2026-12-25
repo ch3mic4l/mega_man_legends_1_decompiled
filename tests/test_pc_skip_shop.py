@@ -52,7 +52,8 @@ def test_a_run_that_fails_or_stops_early_is_no_result(tmp_path, monkeypatch, scr
 
 @pytest.mark.parametrize("fault, said", [(None, "skip-talks: 0 problems"), ("a shop too few", "scene 10/1D opens"), ("a scene too many", "05/50 is in"),
                                          ("no code", "no code"), ("no end", "no end"), ("a text", "text bank of"),
-                                         ("a scene that pays", "scene 14/25 opens")])
+                                         ("a scene that pays", "scene 14/25 opens"), ("a menu text in play", "in play, by st05:"),
+                                         ("a menu step in play", "in play, by st05:"), ("another bank", "text bank of ['SUB_KEY', 'SUB_WPN'], not at")])
 def test_the_game_s_own_scripts(monkeypatch, capsys, tmp_path, fault, said):
     pytest.importorskip("yaml")
     from pc import skip_talks
@@ -86,6 +87,19 @@ def test_the_game_s_own_scripts(monkeypatch, capsys, tmp_path, fault, said):
 
         main = unit("main")
         monkeypatch.setattr(skip_talks.scene_census, "Unit", paying)
+    elif fault in ("a menu text in play", "a menu step in play"):
+        plain = skip_talks.scene_census.Unit
+
+        def loading(name):
+            u = plain(name)
+            if name == "st05":
+                f = min(u.bodies)
+                u.bodies[f] = (*u.bodies[f][:2], u.bodies[f][2] + ("Cd_enqueue_6(0xCD);" if "text" in fault else "Start_down_menu_step(0);"), *u.bodies[f][3:])
+            return u
+
+        monkeypatch.setattr(skip_talks.scene_census, "Unit", loading)
+    elif fault == "another bank":
+        monkeypatch.setattr(skip_talks, "MENU_TEXTS", set())
     assert skip_talks.main() == (0 if fault is None else 1)
     assert said in capsys.readouterr().out
 
