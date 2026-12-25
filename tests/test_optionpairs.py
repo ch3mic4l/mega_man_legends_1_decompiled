@@ -198,6 +198,8 @@ def test_the_real_files_load():
         "{}", "{g.b=on: w}", "{g.b=on: {fields: [ram]}}", "{g.b=on: {fields: [], why: w}}", "{g.b=on: {fields: [rom], why: w}}", "{g.b=on: {fields: [ram], why: ''}}",
         "{g.a=on: {fields: [ram], why: w}}", "{g.b: {fields: [ram], why: w}}", "{g.b=on: {fields: ram, why: w}}")),
     "version: 1\noptions: {g.a: {kind: draws only, why: x, once: {g.b=on: {fields: [ram], why: w}}}}",
+    "version: 1\noptions: {g.a: {kind: draws only, why: x, names: w}}", "version: 1\noptions: {g.a: {kind: changes play, why: x, names: ''}}",
+    "version: 1\noptions: {g.a: {kind: changes play, why: x, names: [w]}}",
     "version: 1\noptions: {g.a: {kind: draws only, why: x, quiet: 1}}", "version: 1\noptions: {g.a: {kind: changes time, why: x, hidden: {'on': {g.b=on: w}}}}",
     *(f"version: 1\noptions: {{g.a: {{kind: draws only, why: x, same: {same}}}}}" for same in ("{}", "auto", "{auto: ''}", "{on: x}", "{auto: 1}", ""))])
 def test_a_checks_file_that_is_not_sure_stops(tmp_path, text):
@@ -310,7 +312,7 @@ LINE = ("P pass=1 vblank=9 cd=0 since=0 ram=00000000000000a1 pad=00000000000000a
         " flag605=0 flag606=0 flag608=0 flag609=0 flag7e1=0 flag21=0 flag44=0 flag53=0 flag534=0 flag535=0 flag536=0 flag49=0 flag607=0 flag2a=0 flag44b=0"
         " flag563=0 flag4c8=0 wsel=0 flag604=0 flag521=0 jump=0")
 LINE2 = LINE.replace("pass=1 ", "pass=2 ").replace("cd=0 since=0", "cd=1 since=1").replace("a1 pad", "b1 pad")
-RECORD = f"O g.a off off\n{LINE}\n{LINE2}\nE 2 9 3 {'c' * 16}\n"
+RECORD = f"O g.a off off\n{LINE}\n{LINE2}\nE 2 9 3 {'c' * 16} 0\n"
 AT_MARK = RECORD.replace("\nE 2", f"\nB player {'0a' * 0x5F4}\nB game {'01' * 0x210}\nE 2")
 
 
@@ -325,7 +327,7 @@ def test_a_record_is_whole_or_refused():
     assert options == {"g.a": ("off", "off")} and [p["ram"][-2:] for p in passes] == ["a1", "b1"] and end["pictures"] == 3 and len(passes[0]) == 60
     lines = RECORD.splitlines(keepends=True)
     for bad in ("", "".join(lines[:-1]), "".join(lines[1:]), "".join([lines[0], *lines[2:]]), RECORD + "x\n", RECORD.replace("E 2", "E 3"),
-                "".join([lines[0], lines[2], lines[1], lines[3]]), RECORD.replace("P pass=2", "Q pass=2"), lines[0] + f"E 0 0 0 {'c' * 16}\n",
+                "".join([lines[0], lines[2], lines[1], lines[3]]), RECORD.replace("P pass=2", "Q pass=2"), lines[0] + f"E 0 0 0 {'c' * 16} 0\n", RECORD.replace(f"{'c' * 16} 0", "c" * 16),
                 RECORD.replace("c" * 16, "c"), lines[0] + RECORD, RECORD.replace("O g.a", "O g.b")):
         with pytest.raises(ValueError):
             op.parse_record(bad, ["g.a"], [])
@@ -779,7 +781,7 @@ if mode == "no field":
     line = line.replace(" flags=00000000000000a3", "")
 record = "O g.a " + ("on " if on else "off ") + used + chr(10)
 record += "".join("O " + k + (" on on" if k in row else " off off") + chr(10) for k in keys[1:]) + line + chr(10) + "B player " + "00" * 0x5F4 + chr(10) + "B game " + "00" * 0x210 + chr(10)
-record += "" if mode == "cut" else "E 1 2 " + ("0" if mode == "blind" else "1") + " " + ("f" if on else "e") * 16 + chr(10)
+record += "" if mode == "cut" else "E 1 2 " + ("0" if mode == "blind" else "1") + " " + ("f" if on else "e") * 16 + (" 5" if mode == "named" else " 0") + chr(10)
 if mode != "no record":
     pathlib.Path(os.environ["OPTIONPAIRS_LOG"]).write_text(record)
 if mode != "no sound file":
@@ -859,6 +861,30 @@ def one_run(tmp_path, mode, routes=("r",)):
 def test_one_thing_wrong_with_a_run(tmp_path, mode, says):
     found = one_run(tmp_path, mode).get({"g.a": "on"}, "r")["found"]
     assert any(says in f for f in found) if says else found == [], found
+
+
+def test_sprites_put_back_need_an_option_that_names_keys(tmp_path):
+    """m7-pairsdist20a: the recorder judges a message's sprites as the game wrote them where the names of keys rewrote them, and counts the words. A
+    count in a run whose row has no option with `names` in the checks file is a finding; with such an option it is not; and no count, none."""
+    said = "5 words of a message's sprites were not as the game wrote them"
+    assert any(said in f for f in one_run(tmp_path, "named").get({"g.a": "on"}, "r")["found"])
+    (tmp_path / "b").mkdir()
+    runner = one_run(tmp_path / "b", "named")
+    runner.names = frozenset({"g.a"})
+    run = runner.get({"g.a": "on"}, "r")
+    assert run["found"] == [] and run["end"]["named"] == 5
+    (tmp_path / "c").mkdir()
+    runner = one_run(tmp_path / "c", "named")
+    runner.names = frozenset({"g.b"})       # an option that names keys, and the row does not hold it
+    assert any(said in f for f in runner.get({"g.a": "on"}, "r")["found"])
+    (tmp_path / "d").mkdir()
+    assert one_run(tmp_path / "d", "").get({"g.a": "on"}, "r")["end"]["named"] == 0
+
+
+def test_the_scheme_is_the_one_option_that_names_keys():
+    checks = op.load_checks()
+    assert [k for k, e in checks.items() if "names" in e] == ["controls.scheme"]
+    assert "pc_hook_key_name" in op.WRAPS       # without the wrap the recorder would count nothing and judge the sprites as the names left them
 
 
 def test_dropped_sound_is_both_counts(tmp_path):
@@ -1566,7 +1592,8 @@ REAL = "OPTIONPAIRS_REAL"
 NOWHERE = ("  controls.crosshair_size:\n    kind: draws only\n    why: how long the arms of that sight are (src/pc/features/aim/crosshair.h, pc_overlay_cross)\n"
            "    seen:\n")
 STAYS = "        test: tests/optionpairs_rows.py::text_mashed\n        with: [game.skip_cutscenes]\n"         # the end of Mash text's entry
-PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n",
+NAMELESS = "    names: with 2.0 a message names the keys"          # the first line of the scheme's `names`: the planted entry has no such key
+PLANTED = {NAMELESS: None, NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n",
            STAYS: "      drops:\n        from: cd:14+750\n        test: tests/optionpairs_rows.py::drops_last\n"}
 
 
@@ -1579,6 +1606,9 @@ PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n
     ("", ["drops"], ["game.long_drops=on"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"]),
     ("", ["look", "ruin"], ["controls.crosshair_size=10,controls.scheme=2.0", "graphics.fix_flicker=on"], None, ["optionpairs: PASS: 2 rows over 2 routes, 0 failed"]),
     ("alone", ["start"], ["game.play_timer=on"], ["game.play_timer=on"], ["pass 1200: ram"]),
+    ("names", ["ruin"], ["controls.scheme=2.0"], ["controls.scheme=2.0"], ["ruin: not as without controls.scheme, which is not used yet: pass ", ": ram "]),
+    (NAMELESS, ["ruin"], ["controls.scheme=2.0"], ["controls.scheme=2.0"], [" words of a message's sprites were not as the game wrote them, and no option of the row says"]),
+    ("", ["ruin"], ["controls.scheme=2.0"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"]),
     ("together", ["start"], ["game.play_timer=on", "controls.button_pictures=ybax", "game.play_timer=on,controls.button_pictures=ybax,game.fast_loading=on"], [],
      ["shortest set that fails: controls.button_pictures=ybax game.play_timer=on\n"]),
     ("play", ["field"], ["game.run_and_shoot=on", "game.save_anywhere=on", "game.run_and_shoot=on,game.save_anywhere=on"], [],
@@ -1586,7 +1616,9 @@ PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n
 def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
-    rows with nothing planted pass (on `look`, where the mouse aims, and `ruin`, the route on which Fix flicker changes a picture). An entry says that
+    rows with nothing planted pass (on `look`, where the mouse aims, and `ruin`, the route on which Fix flicker changes a picture). With scheme 2.0 a letter
+    of a message stands a line lower (`names`: a field the names of keys do not write, so the memory is another one), the scheme's entry has lost its
+    `names` (the recorder's count is then a finding), and the control: the scheme alone passes on `ruin`, whose talk names keys. An entry says that
     Mash text makes the drops of the route `drops` last longer (the test of Drops last longer, on drops that last as ever); the row of Drops last longer itself passes there. `wrong`: the rows of one option that fail; None: no row fails."""
     assert (ROOT / "build/pc/pc_game").is_file() and (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(), "asked for, and there is no program or no disc image"
     subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)      # not an old one
@@ -1594,7 +1626,13 @@ def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     if mutant in PLANTED:
         text = op.CHECKS.read_text()
         assert text.count(mutant) == 1
-        (tmp_path / "checks.yaml").write_text(text.replace(mutant, mutant + PLANTED[mutant]))
+        if PLANTED[mutant] is None:     # the entry's key goes, with both its lines
+            at = text.index(mutant)
+            end = text.index("\n", text.index("\n", at) + 1) + 1
+            assert text[end:].startswith("    once:")
+            (tmp_path / "checks.yaml").write_text(text[:at] + text[end:])
+        else:
+            (tmp_path / "checks.yaml").write_text(text.replace(mutant, mutant + PLANTED[mutant]))
         how = ["--checks", str(tmp_path / "checks.yaml")]
     p = subprocess.run([sys.executable, "tools/pc/optionpairs.py", *how, "--routes", *routes, "--only", *rows], cwd=ROOT, capture_output=True,
                        text=True, timeout=1800)

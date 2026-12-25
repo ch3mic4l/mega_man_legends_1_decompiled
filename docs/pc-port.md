@@ -2541,6 +2541,11 @@ Steady models and Smooth edges both work with, and `display`, which follows the 
 and the others are printed as not covered beside other options.
 An option that changes play may name under `once` another option's value beside which some fields differ on one single pass where it is not used
 (`scheme=2.0` beside `skip_cutscenes=on`: OK is held for three seconds one pass later); a second pass or another field is a finding.
+With scheme 2.0 a message names the keys of the keyboard where it showed a button's picture (`src/pc/features/key_names.c`): the place, the piece of the font
+page and the width of the message's own sprites are rewritten in the game's memory, from the first message on, long before the scheme is used. The scheme's entry
+says so under `names`. The recorder takes each sprite as the game wrote it (it wraps `pc_hook_key_name`, as `tests/pc_options_live.c` does), hashes the memory
+with those four fields put back wherever a word still holds what the names made of it, and counts the words in its end line. Any other field of a sprite is
+judged as it is, and a count in a run whose row has no option with `names` is a finding.
 What a press file cannot say, a route's `hands` do: a key held or tapped, the left mouse button, the mouse moved, the right stick (`config/pc_options_*.hands`,
 real SDL events and a virtual controller). One line there is no hand of the player: `spray SPEC,DX` calls the game's own `Stage_pickup_spray`, `DX` units
 beside the player, at the top of the moment's first pass, as a fight leaves drops (the route `drops`, for Drops last longer; it draws `rand()` the same in every run).
@@ -2568,6 +2573,8 @@ with no other: only what the run itself shows is looked at (sanitizer lines, the
 * at the marks of an option that changes time, the rest of the memory (it holds the clocks): compared are the story flags, the stages' piece
   states, the player's and the game's records, the list of enemies and actors (kind, life, place, step) and the state line. Of the sound only
   whether anything is heard in the second before a mark, and what was dropped;
+* where the names of keys put a letter of a message, which piece of the font page it shows and how wide it is (`names`): that is the test of the names
+  themselves (`tests/test_options_live.py`); a word of an old sprite that happens to hold again exactly what the names once left there;
 * of an option that changes play, what its test does not look at; where a test takes the run without the option as its measure, a fault both share;
 * a connected controller's buttons and left stick (`hands` move only the right one), a graphics card (the High resolution renderer's rows draw with the CPU
   driver that `VK_SWDRIVER=1` unpacks, every other row shows through SDL's dummy driver), device sound, changing an option during play, and any place of the game no route visits.
@@ -2582,10 +2589,12 @@ the Renderer's value `high` and with it Resolution, Steady models and Smooth edg
 set therefore runs with `VK=1 VK_SWDRIVER=1` (after `make pc-vk-sdk`).
 
 Tests: `tests/test_optionpairs.py` on made-up runs. The real game is not part of the merge check (its 20 minutes are for all tests together):
-`make pc-options-test PLANTED=1` runs, in the real game, four wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
+`make pc-options-test PLANTED=1` runs, in the real game, five wrong options (`tests/data/optionpairs_mutant.c`) that the tool has to find: one wrong alone, two pairs
 that are right alone and wrong together, and Fix flicker writing a byte of the game's memory (`--mutant alone`, `together`, `play`, `memory`; the last on `ruin`, the
 only route on which Fix flicker changes a picture: from cd:28+668 on, after GAME OVER); an entry that says the sight is seen on a route where no mouse aims; an entry that gives Mash text the test of Drops last longer on `drops`
-(its drops last as ever, which the test has to say); and, with nothing planted, the same rows over `look` and `ruin` and Drops last longer over `drops`, which pass.
+(its drops last as ever, which the test has to say); a letter of a message one line lower with scheme 2.0 (`--mutant names`: a field the names of keys never
+write) and the scheme's entry without its `names` (the recorder's count of words put back is then a finding), both on `ruin`; and, with nothing planted,
+the same rows over `look` and `ruin`, Drops last longer over `drops` and the scheme alone over `ruin`, which pass.
 
 ## FSR 1
 

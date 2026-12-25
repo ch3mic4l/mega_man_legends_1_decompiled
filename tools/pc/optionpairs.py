@@ -2,7 +2,7 @@
 """The 2.0 options together: every option alone, then every pair of their values, over scripted routes of the real game (`make pc-options-test`).
 
   .venv/bin/python tools/pc/optionpairs.py [--quick] [--sanitize [--runs-only]] [--jobs N] [--routes NAME ...] [--only KEY=VALUE[,KEY=VALUE...] ...] [--list] [--rules]
-                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory] [--checks FILE]
+                                           [--disc CHD] [--keep DIR] [--mutant alone|together|play|memory|names] [--checks FILE]
 
 The options and their values come from the program itself (`pc_game --list-options`), never from a list here, and so does what can be used:
 each choice is tried with `--option`, and one the program greys is tried again beside every usable value until it works. What stays greyed is
@@ -74,7 +74,7 @@ BUILT = {"1": True, "0": False, "PC_OPTION_LATER": False}      # what a row's `.
 NEW_ENTRY = ("add `{key}: {{kind: draws only | changes time | changes play, why: ...}}` to src/pc/features/options/option_checks.yaml in the option's own "
              "commit (docs/commands/pc.md, \"A new option's entry\")")
 SHRINK = 64         # at most so many smaller sets are tried for one failing row
-WRAPS = ("pc_jev_top", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show")
+WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_ticks_ms", "SDL_RenderPresent", "pc_video_vk_show")
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
@@ -142,11 +142,14 @@ def load_checks(path=CHECKS, root=ROOT):
     `hidden`: {value: {OPTION=VALUE: why it shows nothing beside that one}}, of an option that draws only; `once`: {OPTION=VALUE: {fields, why}},
     of one that changes play: beside that other value, these fields may differ on one single pass where this option is not used; `seen`:
     {route: {from, why}}, of one that draws only: there its pictures are other ones than without it, and not before that moment; `pairs`: {values, why},
-    of one that draws only: the values that stand in the rows of several options."""
+    of one that draws only: the values that stand in the rows of several options; `names`: why, of one that changes play: with it the names of keys stand
+    in the game's messages, and the recorder judges the four fields of a sprite they write as the game wrote them."""
     out = load_yaml(path, ["options"])["options"]
     for key, e in (out or {}).items():
-        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once", "seen", "pairs"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
+        if not isinstance(e, dict) or not set(e) <= {"kind", "why", "used", "switch", "same", "hidden", "once", "seen", "pairs", "names"} or e.get("kind") not in KINDS or not str(e.get("why") or "").strip():
             raise SetupError(f"{path}: {key}: want a kind of {KINDS} and a why")
+        if "names" in e and (e["kind"] != "changes play" or not isinstance(e["names"], str) or not e["names"].strip()):
+            raise SetupError(f"{path}: {key}: names: want why, for an option that changes play")
         if "used" in e and (e["kind"] != "changes play" or not isinstance(e["used"], dict) or not e["used"]):
             raise SetupError(f"{path}: {key}: used: routes of a `changes play` option")
         switch = e.get("switch", {"-": "--x"})
@@ -564,8 +567,8 @@ def parse_record(text, keys, marks):
             if name in at or len(bytes.fromhex(data)) != BYTES.get(name):
                 raise ValueError(f"the bytes of {name}: twice, of another size or of no record this tool knows")
             at[name] = bytes.fromhex(data)
-        elif kind == "E" and re.fullmatch(rf"\d+ \d+ \d+ {HASH}", rest):
-            end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3])
+        elif kind == "E" and re.fullmatch(rf"\d+ \d+ \d+ {HASH} \d+", rest):
+            end = dict(zip(("passes", "presents", "pictures"), map(int, rest.split()[:3])), hash=rest.split()[3], named=int(rest.split()[4]))
         else:
             raise ValueError(f"not a line of the recorder: {line[:80]!r}")
     if end is None or end["passes"] != len(passes) or not passes or not options:
@@ -592,10 +595,11 @@ def press_without(path, button, out):
 class Runner:
     """Runs of one program; a (row, first route) is run once and its later routes (`after`) follow in the same home."""
 
-    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None):
+    def __init__(self, program, disc, card, routes, work, jobs, keep=None, sanitize=False, by_command=frozenset(), switches=None, keys=(), mutant=None, off=None, names=frozenset()):
         self.program, self.disc, self.card, self.routes, self.work, self.keep = program, disc, card, routes, work, keep
         self.off = off or {}        # {key: its off value}: written for every option a row does not set, or a player's defaults would be in force
         self.by_command, self.switches, self.keys, self.mutant = by_command, switches or {}, keys, mutant
+        self.names = names      # the options with which the names of keys stand in the game's messages (`names` in the checks file)
         self.timeout = 3600 if sanitize else 1200
         self.pool = ThreadPoolExecutor(jobs)
         self.runs = {}
@@ -726,6 +730,9 @@ class Runner:
                     found.append(f"{key}={value} (off) in the settings file, but the game has {options.get(key)}")
             if not result["end"]["pictures"]:
                 found.append("GAP: no picture was seen")
+            if result["end"]["named"] and not self.names & set(row):
+                found.append(f"{result['end']['named']} words of a message's sprites were not as the game wrote them, and no option of the row says that it "
+                             "writes names of keys there (`names` in the checks file)")
         except (OSError, ValueError, KeyError) as e:
             found.append(f"GAP: the record: {e}")
         try:
@@ -1159,7 +1166,7 @@ def main(argv=None):
     ap.add_argument("--only", nargs="+", help="only these rows (KEY=VALUE,KEY=VALUE; an empty one: the defaults)")
     ap.add_argument("--disc", type=Path, default=ROOT / "disks/us/MEGAMAN_LEGENDS.chd")
     ap.add_argument("--keep", type=Path, help="copy every record and log there")
-    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
+    ap.add_argument("--mutant", choices=("alone", "together", "play", "memory", "names"), help="link a wrong option of tests/data/optionpairs_mutant.c, which has to be found")
     ap.add_argument("--checks", type=Path, default=CHECKS)
     a = ap.parse_args(argv)
     began = time.monotonic()
@@ -1251,7 +1258,7 @@ def main(argv=None):
         return 2
     cpus = int(os.environ.get("MJS_CPUS") or len(os.sched_getaffinity(0)))
     runner = Runner(program, a.disc.resolve(), card, needed(routes, names), work, a.jobs or cpus, a.keep, a.sanitize, by_command, switches, {o[0] for o in options} | {k for k in left if re.fullmatch(r"[a-z_]+\.[a-z0-9_]+", k)}, a.mutant,
-                    {k: d for k, _, d, _ in options})
+                    {k: d for k, _, d, _ in options}, frozenset(k for k, e in checks.items() if "names" in e))
     for name in sorted(names, key=lambda n: -sum(r["frames"] for m, r in runner.routes.items() if runner.group[m] == runner.group[n])):     # the longest first
         if not a.runs_only:
             runner.start({}, name, again=True)

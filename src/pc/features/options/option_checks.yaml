@@ -19,6 +19,9 @@
 # that moment. Without `seen` a picture has to differ on some route, whichever.
 # `pairs`: {values: [...], why}, of an option that draws only: only these values (and the default) stand in the rows of several options; every value
 # still runs alone, and the others are printed as not covered beside other options.
+# `names`: why, of an option that changes play: with it the names of keys stand in the game's messages (src/pc/features/key_names.c), which writes the
+# place, the piece of the font page and the width of the message's sprites, in the game's memory. The recorder judges these four fields as the game
+# wrote them and counts the words it put back; any other field, and a count in a row without such an option, is a finding.
 # `same`: a value that is as the default on the test's machine, which is checked, with what is therefore not covered.
 version: 1
 options:
@@ -95,6 +98,8 @@ options:
   controls.scheme:
     kind: changes play
     why: with 2.0 the mouse and the right stick turn the player and aim (src/pc/features/aim/aim.h); the turn buttons no longer do
+    names: with 2.0 a message names the keys of the keyboard where it showed a button's picture (key_names.c, `fit`), from the first message on, long
+      before the scheme is used; the game draws those sprites and never reads them back (found on `ruin` at cd:20+26, the talk before the ruin)
     once:
       game.skip_cutscenes=on:
         fields: [ram]

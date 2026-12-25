@@ -1,5 +1,5 @@
 /* The recorder of tools/pc/optionpairs.py, linked into the unchanged game program (docs/pc-port.md, "Options together"). At every top of the
- * frame loop it writes one line with the hashes of the game's memory and the state line; it reads and never writes. Three things differ from
+ * frame loop it writes one line with the hashes of the game's memory and the state line; it reads and never writes (the names of keys in a message are judged apart, below). Three things differ from
  * a player's run, the same in every run of the tool: the window does not wait for real time, the play timer counts the game's own clock, and the
  * window is not 4:3 (a player can pull it so), or Scaling would show nothing. OPTIONPAIRS_HANDS is a route's file of what the player does at the
  * keyboard, the mouse and the right stick, which no press file can say (config/pc_options_routes.yaml, `hands`). */
@@ -8,6 +8,7 @@
 #include "jev_foe.h"
 #include "jev_link.h"
 #include "kernel.h"
+#include "psyq/libgpu.h"
 #include "runtime.h"
 #include "video.h"
 
@@ -55,6 +56,65 @@ static uint64_t hash(const void *p, size_t size, uint64_t h) {
     }
     for (; size > 0; size--) h = (h ^ *b++) * 0x100000001B3u;
     return h;
+}
+
+/* The names of keys in a message (src/pc/features/key_names.c, with control scheme 2.0) are written into the game's own sprites, in its memory:
+ * another place, piece of the font page and width. For each word of those sprites: what the game wrote, and what the names made of it. Only
+ * these four fields may be theirs; the memory is judged with them as the game wrote them (as tests/pc_options_live.c does). */
+enum { RAM_WORDS = PS1_RAM_SIZE / 4 };
+static u32 games[RAM_WORDS], named_word[RAM_WORDS], unnamed_ram[RAM_WORDS];
+static u8 sprite_word[RAM_WORDS];
+static unsigned long long put_back;
+
+void optionpairs_mutant_sprite(void *sprite) __attribute__((weak)); /* tests/data/optionpairs_mutant.c */
+
+void __real_pc_hook_key_name(void *slot, void *sprite);
+void __wrap_pc_hook_key_name(void *slot, void *sprite) {
+    static struct { SPRT *at, game; } message[4096];
+    static size_t count;
+
+    if (sprite != NULL) {
+        if (count == SDL_arraysize(message)) {
+            fprintf(stderr, "optionpairs: a message of more than %zu sprites\n", count);
+            _Exit(3);
+        }
+        message[count].at = sprite;
+        message[count++].game = *(SPRT *)sprite;
+    }
+    __real_pc_hook_key_name(slot, sprite);
+    if (sprite != NULL) {
+        if (optionpairs_mutant_sprite) optionpairs_mutant_sprite(sprite);
+        return;
+    }
+    for (size_t i = 0; i < count; i++) { /* the message is whole: the names are in its last line too */
+        SPRT now = message[i].game;
+        size_t at = (size_t)((u8 *)message[i].at - ps1ram), word = at / 4;
+
+        if (at % 4 != 0 || word > RAM_WORDS - sizeof(now) / 4) {
+            fprintf(stderr, "optionpairs: a sprite of a message outside the game's memory\n");
+            _Exit(3);
+        }
+        now.x0 = message[i].at->x0;
+        now.u0 = message[i].at->u0;
+        now.v0 = message[i].at->v0;
+        now.w = message[i].at->w;
+        memcpy(&games[word], &message[i].game, sizeof(now));
+        memcpy(&named_word[word], &now, sizeof(now));
+        memset(&sprite_word[word], 1, sizeof(now) / 4);
+    }
+    count = 0;
+}
+
+/* The game's memory with those sprites as the game wrote them. A word that something has written since is judged as it is. */
+static const u8 *unnamed(void) {
+    memcpy(unnamed_ram, ps1ram, sizeof(unnamed_ram));
+    for (size_t i = 0; i < RAM_WORDS; i++) {
+        if (sprite_word[i] && unnamed_ram[i] == named_word[i] && games[i] != named_word[i]) {
+            unnamed_ram[i] = games[i];
+            put_back++;
+        }
+    }
+    return (const u8 *)unnamed_ram;
 }
 
 /* Is this one of the moments of OPTIONPAIRS_MARKS ("cd:N+K cd:N+K ...")? */
@@ -246,7 +306,7 @@ static void move_hands(const PcPassEvent *ev) {
 
 /* A run that ends any other way than through exit() has no E line, and the tool refuses it. */
 static void finish(void) {
-    fprintf(out, "E %u %u %u %016" PRIx64 "\n", passes, presents, pictures, pictures_hash);
+    fprintf(out, "E %u %u %u %016" PRIx64 " %llu\n", passes, presents, pictures, pictures_hash, put_back); /* the last: words of sprites put back, all passes */
     if (ferror(out) || fclose(out) != 0) {
         fprintf(stderr, "optionpairs: the record cannot be written\n");
         _Exit(3);
@@ -295,7 +355,7 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
     jev_recs_text(foes, sizeof(foes), 'f', D_8009F108, JEV_FOE_POOL_RECORDS, JEV_FOE_POOL_STRIDE, Pool_class20_in_use);
     jev_recs_text(foes, sizeof(foes), 'b', Pool_class40_records, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, Pool_class40_in_use);
     fprintf(out, "P pass=%u vblank=%u cd=%u since=%u ram=%016" PRIx64 " pad=%016" PRIx64 " flags=%016" PRIx64 " pieces=%016" PRIx64
-            " player=%016" PRIx64 " game=%016" PRIx64 " pictures=%016" PRIx64 " start=%u pitch=%d %s %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(ps1ram, PS1_RAM_SIZE, 1),
+            " player=%016" PRIx64 " game=%016" PRIx64 " pictures=%016" PRIx64 " start=%u pitch=%d %s %s\n", ev->pass, pc_clock_vblanks(), ev->cd, ev->since, hash(unnamed(), PS1_RAM_SIZE, 1),
             hash(PS1_P(const u8, PS1_SCRATCH_BASE), PS1_SCRATCH_SIZE, 1), hash(Sce_flag, SCE_FLAG_BYTES, 1),
             hash(Stage_choice_words, STAGE_CHOICE_BYTES, 1), hash(Player_work, PLAYER_BYTES, 1),
             hash(Game_work + GAME_FRAMES + 4, GAME_BYTES - GAME_FRAMES - 4, hash(Game_work, GAME_FRAMES, 1)), pictures_hash,

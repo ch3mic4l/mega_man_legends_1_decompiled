@@ -3,10 +3,12 @@
  *   together  the same, only where the button pictures are YBAX too: each of the two is right by itself
  *   play      a shot of Run and shoot on the run costs life where Save anywhere is on too. The game's own shots on the run do not: each of the two
  *             is right by itself
- *   memory    Fix flicker, which only draws, changes a byte of the game's memory */
+ *   memory    Fix flicker, which only draws, changes a byte of the game's memory
+ *   names     with control scheme 2.0 a letter of a message stands one line lower: a fifth field of a sprite, which the names of keys never write */
 #include "hooks.h"
 #include "pc_hooks.h"
 #include "plwork.h"
+#include "psyq/libgpu.h"
 
 #include "../../src/pc/features/options/option_table.h"
 
@@ -14,6 +16,13 @@
 #include <string.h>
 
 extern u8 Sce_flag[], Player_work[];
+
+void optionpairs_mutant_sprite(void *sprite);
+void optionpairs_mutant_sprite(void *sprite) {
+    const char *name = getenv("OPTIONPAIRS_MUTANT");
+
+    if (name != NULL && strcmp(name, "names") == 0 && pc_option(PC_OPT_SCHEME) != 0) ((SPRT *)sprite)->y0++;
+}
 
 void optionpairs_mutant(const PcPassEvent *ev);
 void optionpairs_mutant(const PcPassEvent *ev) {
