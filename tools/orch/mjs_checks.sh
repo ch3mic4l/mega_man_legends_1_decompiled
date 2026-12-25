@@ -93,7 +93,15 @@ if [[ $mode == merge ]]; then
     fail "pytest: ${ids:-no ids}"
   fi
   if [[ -s $tmp/plan ]]; then
+    # The list is taken before any test runs: a file a test leaves behind is no product.
     products=$(.venv/bin/python tools/orch/merge_parts.py --products) || fail "merge build products"
+    rc=0
+    .venv/bin/python tools/orch/merge_parts.py --inline "$base" "$tmp/plan" "$tmp/failed" || rc=$?
+    case $rc in
+      0) rm -- "$tmp/plan" ;;     # every selected test ran here: a plain PASS
+      4) ;;                       # NEEDS_PARTS: the PARTS verdict below
+      *) ids=$(paste -sd ' ' "$tmp/failed" 2>/dev/null || true); fail "pytest: ${ids:-no ids}" ;;
+    esac
   fi
   if [[ $release == 1 ]]; then
     step 'release pytest' python3 tools/mml_temp.py run --timeout 1500 pytest nice .venv/bin/python -m pytest -q \

@@ -104,7 +104,7 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
     prior = prior or []
     for retry in range(int(bool(prior)), 2):
         digest, inputs = stage_checkpoint(folder, dict(prior=prior, products=products))
-        payload = [files, digest, force]
+        payload = [files, digest, force, "products"]
         key = replacement(part_key(identity, index, payload, retry, replay))
         script = 'set -eo pipefail\n'
         if replay:
@@ -112,7 +112,7 @@ def run_part(index, files, identity, runner, log, replay, products="", submitted
                        'git checkout --detach "$1"\nshift\ndriver="$TMPDIR/driver/tools/orch"\n')
         else:
             script += 'driver=tools/orch\nshift\n'
-        script += ('force=$1; shift\nstep() { shift; "$@"; }\nsource "$driver/merge_build.sh"\n')
+        script += ('force=$1; shift\nproducts_only=1\nstep() { shift; "$@"; }\nsource "$driver/merge_build.sh"\n')
         if replay:
             script += '.venv/bin/python "$driver/merge_probe.py" "$3"\n'
         script += 'exec .venv/bin/python "$driver/merge_parts.py" "$@"'
@@ -163,7 +163,8 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
     if not files or len(files) != len(set(files)) or any(not parts.mt.TEST.fullmatch(f) for f in files):
         raise ValueError("malformed merge selection")
     parts.manifest(products)
-    groups = parts.split(files, times)
+    # At least one part: a selection cut off in the build job comes here with a short expected time.
+    groups = parts.split(files, times, 4 if replay else max(1, parts.count(files, times)))
     with ThreadPoolExecutor(max_workers=4) as pool:
         submitted = [[] for group in groups]
         futures = [pool.submit(run_part, i, group, identity, runner, log, replay, products, submitted[i], force=force)
@@ -193,12 +194,27 @@ def dispatch(files, identity, runner, log, times, replay=False, products="", for
     with redirect_stdout(log):
         times.update(parts.summary(all_done))
         print(f"mergetests: {len(files)} files wall={time.monotonic()-start:.2f}s jobs={jobs}")
+    save_times(times)
+    return jobs
+
+
+def save_times(times):
     path = Path(".team/orch/pytest-times.tsv")
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".new")
     tmp.write_text("".join(f"{t:.6f}\t{f}\n" for f,t in sorted(times.items())))
     tmp.replace(path)
-    return jobs
+
+
+def confirm_inline(files, journal, log, times):
+    """The host's own look at a PASS whose tests ran in the build job: each selected file collected, each collected test finished."""
+    selected, done = parts.read_rows([json.loads(line) for line in journal.read_text().splitlines()])
+    absent = sorted(set(files) - {n.split("::")[0] for n in selected})
+    if absent:
+        raise ValueError("not run: " + " ".join(absent))
+    with redirect_stdout(log):
+        times.update(parts.summary(done))
+    save_times(times)
 
 
 if __name__ == "__main__":

@@ -118,6 +118,7 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             state = record.get('state')
             markers = []
             patch_failed = False
+            chosen, choosing = [], True       # the test files the worker selected, before any test's own output
             verdict_line = re.compile(r'orch-mjs ' + rev + r' (PASS|FAILED|ERROR|CONFLICT|PARTS)(?: (.*))?')
             with tempfile.TemporaryFile(mode='w+', encoding='utf-8', errors='replace') as output:
                 logs = call(['mjs', 'logs', job], stdout=output, stderr=subprocess.STDOUT, timeout=120)
@@ -127,6 +128,11 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     match = verdict_line.fullmatch(line.rstrip('\n'))
                     if match:
                         markers.append((match[1], match[2] or ''))
+                    if line.startswith('mergetests: build job:'):
+                        choosing = False
+                    pick = choosing and re.match(r'mergetests: selected (tests/\S+\.py) ', line)
+                    if pick:
+                        chosen.append(pick[1])
                     if line.startswith('maspsx-patch:') and ('neither applies' in line or ' failed' in line):
                         patch_failed = True
                 log.flush()
@@ -135,6 +141,9 @@ def run(mode, name, rev, publisher, result, log, worker_args):
             if record.get('active') or state in ('queued', 'starting', 'running'):
                 raise ValueError('wait ended while job was active; reattach using the same key')
             if state == 'done' and record.get('exit') == 0:
+                work = Path('/mjs/jobs') / job / 'work'
+                if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
+                    work = Path(os.environ['FAKE_ORCH_MJS']) / job
                 if mode == 'merge' and len(markers) == 1 and markers[0][0] == 'PARTS':
                     # Do not write a build-only receipt. Reattachment revalidates
                     # every keyed part, including its independent collection.
@@ -147,9 +156,6 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                         products, plan = markers[0][1].split(' ', 1)
                         if not re.fullmatch('[0-9a-f]{64}', products):
                             raise ValueError('invalid merge build products')
-                        work = Path('/mjs/jobs') / job / 'work'
-                        if 'MML_ORCH_MJS_RUN' in os.environ and 'FAKE_ORCH_MJS' in os.environ:
-                            work = Path(os.environ['FAKE_ORCH_MJS']) / job
                         paths = checkpoint(work / 'merge-products.json', products)
                         try:
                             jobs = dispatch(json.loads(plan), (rev, worker_args[1], rev, name, rerun),
@@ -161,6 +167,13 @@ def run(mode, name, rev, publisher, result, log, worker_args):
                     return 0
                 if markers != [('PASS', '')]:
                     raise ValueError('missing or conflicting worker verdict')
+                if mode == 'merge' and chosen:
+                    from merge_dispatch import confirm_inline
+                    from mergetests import load_times
+                    with tempfile.TemporaryDirectory() as folder:
+                        tsv = Path(folder) / 'times'
+                        tsv.write_bytes(base64.b64decode(times, validate=True))
+                        confirm_inline(chosen, work / 'merge.jsonl', log, load_times(tsv) or {})
                 receipt.parent.mkdir(parents=True, exist_ok=True)
                 temp = receipt.with_suffix('.tmp')
                 temp.write_text(json.dumps({'job': job, 'key': key, 'rev': rev,

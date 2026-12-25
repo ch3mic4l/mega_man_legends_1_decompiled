@@ -3,18 +3,41 @@ from collections import Counter, defaultdict
 import json
 import hashlib
 import fcntl
+import math
 import os
 from pathlib import Path
+import re
 import sys
 import time
 
 import mergetests as mt
 
 
+def weigh(files, times):
+    return {f: (times or {}).get(f, mt.LONG_SECS.get(f, mt.DEFAULT_SECS)) for f in files}
+
+
+MAX_PARTS = 4
+INLINE_SECS = 400.0
+PART_SECS = 240.0
+INLINE_CAP = 2400.0
+NEEDS_PARTS = 4
+
+
+def expected_wall(files, times):
+    return sum(weigh(files, times).values()) / mt.speedup(mt.DEFAULT_WORKERS)
+
+
+def count(files, times):
+    """How many part jobs the selection is worth; 0 = none, its tests run in the build job."""
+    secs = expected_wall(files, times)
+    return 0 if secs <= INLINE_SECS else min(MAX_PARTS, len(files), math.ceil(secs / PART_SECS))
+
+
 def split(files, times, count=4):
     parts = [[] for _ in range(min(count, len(files)))]
     costs = [0.] * len(parts)
-    weights = {f: (times or {}).get(f, mt.LONG_SECS.get(f, mt.DEFAULT_SECS)) for f in files}
+    weights = weigh(files, times)
     for f in sorted(files, key=lambda f: (-weights[f], f)):
         i = min(range(len(parts)), key=lambda i: (costs[i], len(parts[i]), i))
         parts[i].append(f)
@@ -42,7 +65,7 @@ def summary(results):
     return times
 
 
-def worker(base, files, prior, journal):
+def worker(base, files, prior, journal, extra=()):
     start = time.monotonic()
     if not files or not set(files) <= selection(base).keys():
         raise ValueError("wrong selection")
@@ -52,7 +75,7 @@ def worker(base, files, prior, journal):
     journal.write_text("")
     mt.JOURNAL = journal
     mt.PRIOR = finished
-    args = ["--base", base, "--base-compare", "--known", "docs/mergetests-known-failures.md"]
+    args = ["--base", base, "--base-compare", "--known", "docs/mergetests-known-failures.md", *extra]
     mt.PART = files
     rc = mt.main(args)
     rows = [json.loads(line) for line in journal.read_text().splitlines()]
@@ -70,6 +93,30 @@ def worker(base, files, prior, journal):
     if not rc:
         print("mt-complete", len(done))
     return rc
+
+
+# What mergetests.py writes for a run the cap or a kill stopped with no failed test. Any other line is a red merge.
+CUT_OFF = re.compile(r"cut off running .*|pytest exit (?:-9|-15|137|143)(?: without comparable results)?")
+
+
+def inline(base, files, times, journal, failed):
+    """Run a short selection in the build job. NEEDS_PARTS: it is long, or was cut off here, so the host starts parts for all of it."""
+    n = count(files, times)
+    print(f"mergetests: build job: {len(files)} files, expected wall {expected_wall(files, times):.0f} s, "
+          + (f"{n} parts" if n else "run here"), flush=True)
+    if n:
+        return NEEDS_PARTS
+    mt.STREAM = False
+    cap = min(INLINE_CAP, float(os.environ.get("MERGETESTS_CAP") or INLINE_CAP))
+    try:
+        return worker(base, files, [], journal, ["--cap", str(cap), "--failed", str(failed)])
+    except ValueError as error:
+        print(f"mergetests: build job: incomplete: {error}")
+        why = failed.read_text().splitlines() if failed.is_file() else []
+        if why and all(CUT_OFF.fullmatch(line) for line in why):
+            print("mergetests: build job: cut off with no failure; every file runs again in parts")
+            return NEEDS_PARTS
+        return 1
 
 
 ROOTS = ("build", "expected", "asm", "assets")
@@ -137,6 +184,10 @@ if __name__ == "__main__":
         (folder / "merge-products.json").write_bytes(payload)
         print(hashlib.sha256(payload).hexdigest())
         sys.exit(0)
+    if sys.argv[1] == "--inline":
+        base, plan, failed = sys.argv[2:]
+        sys.exit(inline(base, json.loads(Path(plan).read_text()), mt.load_times(".team/orch/pytest-times.tsv"),
+                        folder / "merge.jsonl", Path(failed)))
     base, files, digest = sys.argv[1:]
     data = checkpoint(folder / f"merge-{digest}.json", digest)
     verify_products(data["products"])

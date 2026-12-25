@@ -272,18 +272,82 @@ def test_invalid_inventory(bad):
         parts.verify_products(bad)
 
 
-@pytest.mark.parametrize("failed", range(7))
-def test_shared_build_order_and_failure(failed):
+@pytest.mark.parametrize("part,failed", [(p, n) for p in (0, 1) for n in range(7 - p)])
+def test_shared_build_order_and_failure(part, failed):
+    checks = ["ninja disc gprobe ninja -j8 disc gprobe"] if part else ["make check make check", "make pc-check make pc-check"]
     steps = ["configure .venv/bin/python configure.py --version us --force-splat",
-             "ninja ninja -j8", "ninja expected ninja -j8 expected",
-             "make check make check", "make pc-check make pc-check", "make pc make pc"]
+             "ninja ninja -j8", "ninja expected ninja -j8 expected", *checks, "make pc make pc"]
     result = subprocess.run(["bash", "-ec", """
         force=1 MJS_CPUS=8 n=0 fail=$1
+        [[ $2 == 0 ]] || products_only=1
         step() { echo "$*"; n=$((n+1)); [[ $n != "$fail" ]]; }
         source tools/orch/merge_build.sh
-    """, "build", str(failed)], cwd=ROOT, text=True, capture_output=True)
+    """, "build", str(failed), str(part)], cwd=ROOT, text=True, capture_output=True)
     assert result.stdout.splitlines() == steps[:failed or None]
     assert result.returncode == int(bool(failed))
+
+
+def real_selection(name):
+    rows = [line.split("\t") for line in (ROOT / "tests/data/merge_times.tsv").read_text().splitlines() if line[0] != "#"]
+    return [f for n, _, f in rows if n == name], {f: float(s) for n, s, f in rows if n == name and s != "-"}
+
+
+def test_part_count_of_the_two_real_selections():
+    files, times = real_selection("lane4")
+    assert len(files) == 52 and parts.count(files, times) == 0
+    files, times = real_selection("all")
+    n = parts.count(files, times)
+    assert len(files) == 164 and 2 <= n <= 4
+    groups = parts.split(files, times, n)
+    assert len(groups) == n and sorted(sum(groups, [])) == files
+
+
+def test_part_count_boundary():
+    speed = parts.mt.speedup(parts.mt.DEFAULT_WORKERS)
+    files = [f"tests/test_{i}.py" for i in range(6)]
+    def n(secs, files=files):
+        return parts.count(files, {f: secs * speed / len(files) for f in files})
+    assert n(parts.INLINE_SECS - 1) == 0 and n(parts.INLINE_SECS + 1) >= 2
+    assert n(100 * parts.INLINE_SECS) == parts.MAX_PARTS and n(100 * parts.INLINE_SECS, files[:1]) == 1
+    # A file nobody has timed costs the default, never nothing.
+    many = [f"tests/test_{i}.py" for i in range(1000)]
+    assert parts.count(many, None) == parts.count(many, {}) == parts.MAX_PARTS
+
+
+@pytest.mark.parametrize("line,cut", [
+    ("cut off running tests/test_a.py::test_b", True), ("pytest exit 137 without comparable results", True),
+    ("pytest exit -9", True), ("pytest exit 3 without comparable results", False), ("tests/test_a.py::test_b", False),
+    ("setup: no memory cap could be set", False), ("", False)])
+@pytest.mark.parametrize("also", [None, "tests/test_a.py::test_c"])
+def test_only_a_clean_cut_off_goes_on_to_parts(tmp_path, monkeypatch, line, cut, also):
+    """A failed test beside the cut-off is a red merge at once."""
+    failed = tmp_path / "failed"
+    def worker(*args):
+        failed.write_text("\n".join(x for x in (line, also) if x is not None) + "\n")
+        raise ValueError("not run=1")
+    monkeypatch.setattr(parts, "worker", worker)
+    monkeypatch.setattr(parts.mt, "STREAM", True)
+    want = parts.NEEDS_PARTS if cut and not also else 1
+    assert parts.inline("base", [FILE], {}, tmp_path / "journal", failed) == want
+
+
+@pytest.mark.parametrize("rows,files,why", [
+    ([MANIFEST, FIRST, SECOND], [FILE], None), ([MANIFEST, FIRST], [FILE], "not run=1"), ([], [FILE], "missing collection"),
+    ([MANIFEST, FIRST, SECOND], [FILE, "tests/test_lost.py"], "not run: tests/test_lost.py"), (None, [FILE], "journal")])
+def test_host_confirms_tests_of_the_build_job(tmp_path, monkeypatch, rows, files, why):
+    monkeypatch.chdir(tmp_path)
+    journal = tmp_path / "journal"
+    if rows is not None:
+        journal.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    log = io.StringIO()
+    if why:
+        with pytest.raises((ValueError, OSError), match=why):
+            host.confirm_inline(files, journal, log, {})
+        assert not Path(".team").exists()
+    else:
+        host.confirm_inline(files, journal, log, {"tests/test_kept.py": 7.})
+        assert "selected=2 passed=1 skipped=1" in log.getvalue()
+        assert parts.mt.load_times(".team/orch/pytest-times.tsv") == {FILE: 3., "tests/test_kept.py": 7.}
 
 
 def test_manifest_transport_and_key(tmp_path, monkeypatch):
