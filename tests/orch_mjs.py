@@ -20,6 +20,9 @@ def install(repo):
         shutil.copyfile(ROOT / "tools/pc" / name, repo / "tools/pc" / name)
     if not (repo / "Makefile").exists():           # --needed reads the census of a revision from tests/, tools/pc and the Makefile
         (repo / "Makefile").write_text("# a fixture's Makefile: no program of a Vulkan test is named here\n")
+    if not (repo / "tests").exists():              # it refuses a revision without tests/; a changed config/symbols.* makes it read one
+        (repo / "tests").mkdir()
+        (repo / "tests/README.md").write_text("a fixture's tests/: no Vulkan test\n")
     shutil.copyfile(ROOT / "tools/mjs/submit.py", repo / "tools/mjs/submit.py")
 
 
