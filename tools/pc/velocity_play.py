@@ -109,11 +109,12 @@ def sheet_faults(label, n, k, row):
     first = 24 + 2*(w*3//2 if depth24 else w)*h
     known = next(i for i in range(w*h) if struct.unpack_from("<f", original, first + 16*i + 12)[0] == 1.0)
     other = next(i for i in range(w*h) if struct.unpack_from("<f", original, first + 16*i + 12)[0] != 1.0)
+    moved = 3.0 if struct.unpack_from("<f", original, first + 16*other + 12)[0] == 2.0 else 2.0     # another class without a vector
     for offset, data, why in (
             (0, None, "short capture"),
             (first + 16*known + 12, struct.pack("<f", 9), "invalid class"),
             (first + 16*other, struct.pack("<f", 1), "a vector without the class for it"),
-            (first + 16*known + 12, struct.pack("<f", 0), "are not the run's line")):
+            (first + 16*other + 12, struct.pack("<f", moved), "are not the run's line")):
         try:
             path.write_bytes(original[:100] if data is None else original[:offset] + data + original[offset+len(data):])
             reject(lambda: sheet("fault", n, k, row), why)
