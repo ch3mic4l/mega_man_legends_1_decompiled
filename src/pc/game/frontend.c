@@ -620,6 +620,12 @@ static void on_vblank(u32 vblank) {
     int i;
     uint64_t cpu = f->perf ? stamp(CLOCK_THREAD_CPUTIME_ID) : 0, draw_begin = 0;
 
+    if (f->video != NULL && pc_render_scale_direct()) {
+        u32 w, h;
+
+        pc_video_picture_size(f->video, &w, &h);
+        pc_render_scale_window(w, h);
+    }
     pc_render_scale_frame(vblank);      /* the frame edge: a change of the renderer's scale is made before anything reads the picture */
     pc_display_area(&area);
     for (i = 0; i < f->o.ndumps && !pc_render_scale_dump_shown(); i++) {

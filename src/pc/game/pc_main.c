@@ -396,6 +396,7 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
     char err[512];
 
     if (kept_config == NULL) return;
+    if (changed[PC_OPT_RENDERER]) pc_renderer_opt_chosen();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (changed[i]) kept_config->options[i] = pc_option_stored((PcOptionId)i);
     }
@@ -408,11 +409,12 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
 }
 
 static void on_options_pass(void) {
+    pc_renderer_opt_pass();
     pc_option_pass(Game_work[0], Game_work[1]);
 }
 
 /* The option table comes into force: the config file's, and over them those of --option (given[row], already stored). */
-static void start_options(const PcUserConfig *config, const int given[PC_OPT_COUNT], int cd_timing_given) {
+static void start_options(const PcUserConfig *config, const char *config_path, const int given[PC_OPT_COUNT], int cd_timing_given) {
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (config != NULL && !given[i] && pc_option_in_config((PcOptionId)i)) {
             pc_option_set((PcOptionId)i, config->options[i]);
@@ -434,7 +436,9 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     pc_fix_flicker_install();
     pc_steady_models_install();     /* why the row `graphics.steady_models` is greyed (the renderer, the scale) */
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
+    pc_renderer_opt_start(config_path);
     pc_option_start();
+    pc_render_scale_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
 
@@ -1119,7 +1123,7 @@ int main(int argc, char **argv) {
         return setup_error("start-up", err);
     }
 #endif
-    pc_renderer_opt_args(&argc, argv);      /* 2.0: --renderer (features/renderer_opt.h); without it nothing happens here */
+    pc_renderer_opt_args(&argc, argv);      /* 2.0: --renderer (features/renderer_opt.h) */
     pc_steady_models_args(&argc, argv);     /* 2.0 "Steady models": its developer switches (features/steady_models.h) */
     pc_frontend_options_init(&fe_opts);
 
@@ -1733,7 +1737,7 @@ int main(int argc, char **argv) {
     }
     pc_option_on_change(PC_OPT_SCHEME, change_scheme);
     pc_option_on_change(PC_OPT_RUN_AND_SHOOT, change_run_shoot);
-    start_options(player ? &user_config : NULL, option_given, cd_timing_given);
+    start_options(player ? &user_config : NULL, player && !option_given[PC_OPT_RENDERER] ? user_paths.config : NULL, option_given, cd_timing_given);
     if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
     pc_key_names_install();

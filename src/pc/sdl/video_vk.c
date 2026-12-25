@@ -46,6 +46,11 @@ static int make_surface(void *user, void *instance, uint64_t *surface) {
     return 1;
 }
 
+VkPresentFit pc_video_vk_fit(SDL_RendererLogicalPresentation fit) {
+    return fit == SDL_LOGICAL_PRESENTATION_INTEGER_SCALE ? VKPRESENT_FIT_INTEGER
+           : fit == SDL_LOGICAL_PRESENTATION_STRETCH ? VKPRESENT_FIT_STRETCH : VKPRESENT_FIT_ASPECT;
+}
+
 PcVideoVk *pc_video_vk_open(SDL_Window *window, SDL_ScaleMode filter, SDL_RendererLogicalPresentation fit, char *err, size_t err_size) {
     PcVideoVk *vk = calloc(1, sizeof(*vk));
     Uint32 count = 0;
@@ -60,8 +65,7 @@ PcVideoVk *pc_video_vk_open(SDL_Window *window, SDL_ScaleMode filter, SDL_Render
     vk->config.extension_count = count;
     vk->config.make_surface = make_surface;
     vk->config.user = window;
-    vk->config.fit = fit == SDL_LOGICAL_PRESENTATION_INTEGER_SCALE ? VKPRESENT_FIT_INTEGER
-                     : fit == SDL_LOGICAL_PRESENTATION_STRETCH ? VKPRESENT_FIT_STRETCH : VKPRESENT_FIT_ASPECT;
+    vk->config.fit = pc_video_vk_fit(fit);
     vk->config.smooth = filter == SDL_SCALEMODE_LINEAR;
     if (vk->config.extensions == NULL) {
         snprintf(err, err_size, "%s", SDL_GetError());

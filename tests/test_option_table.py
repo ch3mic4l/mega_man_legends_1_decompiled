@@ -30,7 +30,7 @@ ROWS = {
     "controls.bindings": ("-", "-", "Controls", "Key bindings", "now"),
     "graphics.display": ("windowed|fullscreen", "windowed", "Graphics", "Display", "now"),
     "graphics.renderer": ("original|high", "original", "Graphics", "Renderer", "restart"),
-    "graphics.resolution": ("original|display", "original", "Graphics", "Resolution", "now"),
+    "graphics.resolution": ("original|2x|3x|4x|6x|8x|display", "original", "Graphics", "Resolution", "now"),
     "graphics.smooth_edges": ("off|on", "off", "Graphics", "Smooth edges", "now"),
     "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "Graphics", "Upscaler", "now"),
     "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "Graphics", "Upscaler quality", "now"),
@@ -48,8 +48,8 @@ ROWS = {
 }
 ELSEWHERE = {"graphics.display": "[game] fullscreen", "graphics.scaling": "[display] fit", "graphics.filter": "[display] filter"}
 LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.crosshair_color", "controls.mouse_sensitivity", "controls.stick_sensitivity", "controls.invert_stick")
-HIGH = ("graphics.smooth_edges",)        # in the build, and usable once the Renderer row is
-IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", *HIGH, "graphics.upscaler", "graphics.fix_flicker", "graphics.steady_models",
+HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
+IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
@@ -105,15 +105,17 @@ def test_every_feature_reads_as_off_by_default(run, build):
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
-    assert run("set", "graphics.renderer=high", "start", "get", "graphics.renderer", build="shipped") == [f"0/1 {NOT_BUILT}"]
+    assert run("set", "graphics.renderer=high", "set", "graphics.frame_rate=60", "start", "get", "graphics.frame_rate", build="shipped") == [
+        f"0/1 {NOT_BUILT}"]
+    # a value of its own can be missing too
+    assert run("set", "graphics.renderer=high", "set", "graphics.upscaler=fsr2.3", "start", "get", "graphics.upscaler", build="shipped") == [f"0/2 {NOT_BUILT}"]
 
 
-def test_smooth_edges_lives_and_dies_with_the_renderer_row(run):
+def test_smooth_edges_lives_and_dies_with_the_renderer_that_runs(run):
     get = ("get", "graphics.smooth_edges")
     chosen = ("set", "graphics.smooth_edges=on")
     assert run("start", *get, build="shipped") == [f"0/0 {RENDERER}"]
-    # the Renderer row is not in the shipped build: a choice of it from a file does not wake this one
-    assert run(*chosen, "set", "graphics.renderer=high", "start", *get, build="shipped") == [f"0/1 {RENDERER}"]
+    assert run(*chosen, "set", "graphics.renderer=high", "start", *get, build="shipped") == ["1/1 -"]
     assert run(*chosen, "start", *get, "set", "graphics.renderer=high", *get, "start", *get, "set", "graphics.renderer=original", "start", *get) == [
         f"0/1 {RENDERER}", f"0/1 {RENDERER}", "1/1 -", f"0/1 {RENDERER}"]
     assert run("set", "graphics.renderer=high", "start", *get) == ["0/0 -"]                 # live, and off until chosen
@@ -160,6 +162,32 @@ def test_fix_flicker_in_the_config_file(run, tmp_path):
         assert f"graphics.fix_flicker={value}\n" in path.read_text()
         run("save", path, f"graphics.renderer={other}")
         assert run("import", path, "start", *get) == [want]
+
+
+def test_a_renderer_that_runs_otherwise_than_stored(run):
+    """What runs decides, before the start and after it; the stored value stays the player's, and so does what follows the renderer."""
+    get = ("get", "graphics.renderer", "get", "graphics.resolution", "get", "graphics.fix_flicker")
+    off, on = [f"0/3 {RENDERER}", "0/0 -"], ["3/3 -", "1/1 -"]
+    four, high = ("set", "graphics.resolution=4x"), ("set", "graphics.renderer=high")
+    assert run(*four, *high, "running", "graphics.renderer", 0, "start", *get, build="shipped") == ["0/1 -", *off]
+    assert run(*four, "running", "graphics.renderer", 1, "start", *get, build="shipped") == ["1/0 -", *on]
+    assert run("watch", "graphics.fix_flicker", *four, *high, "start", "running", "graphics.renderer", 0, *get, build="shipped") == [
+        "changed 0 1", "changed 1 0", "0/1 -", *off]
+
+
+def test_a_check_of_the_off_value_greys_the_whole_row(run):
+    assert run("nocheck", "graphics.renderer", "set", "graphics.renderer=high", "start", "row", "graphics.renderer", build="shipped") == ["no such thing"]
+    assert run("start", "row", "graphics.renderer", "check", "row", "graphics.upscaler", build="shipped") == ["-", "-"]
+
+
+def test_the_line_of_help(run):
+    """Why the value is greyed, else the feature's own text, else the value's, else the row's."""
+    renderer = ("help", "graphics.renderer")
+    own = ("ownhelp", "graphics.renderer")
+    assert run(*renderer, *own, *renderer, "nocheck", "graphics.renderer", *renderer, build="shipped") == [
+        "Takes effect when the game is started again.", "as things stand", "no such thing"]
+    assert run("set", "graphics.upscaler=fsr1", "help", "graphics.upscaler", "help", "graphics.resolution", build="shipped") == [
+        "Enlarges and sharpens. Uses Filter if the picture fills either dimension.", RENDERER]
 
 
 def test_changes_are_told_once_in_force(run):
@@ -301,15 +329,21 @@ def game(tmp_path):
 
 def test_command_line_of_the_game(game, run):
     p = game("--list-options")
-    assert p.returncode == 0 and p.stdout.splitlines() == run("list", build="shipped")
+    built = p.stdout.splitlines()
+    vulkan = not any(line.startswith("graphics.renderer\t") and line.endswith(NOT_BUILT) for line in built)
+    want = [line[:-1] + NOT_BUILT if line.startswith("graphics.renderer\t") and not vulkan else line for line in run("list", build="shipped")]
+    assert p.returncode == 0 and built == want
     for args, why in ((["--option", "game.nothing=on"], "no option of that name"), (["--option", "game.fast_loading=x"], "not a value"),
                       (["--option"], "incomplete argument"),
                       (["--cd-timing", "off", "--option", "game.fast_loading=on"], "give only one --cd-timing")):
         p = game(*args)
         assert p.returncode == 2 and why in p.stderr
-    p = game("--option", "graphics.renderer=high", "--option", "game.play_timer=off", "--chd", "missing.chd")
+    p = game("--option", "graphics.frame_rate=60", "--option", "game.play_timer=off", "--chd", "missing.chd")
     assert p.returncode == 2 and [line for line in p.stderr.splitlines() if "no effect" in line] == [
-        f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}"]
+        f"pc_game: --option graphics.frame_rate has no effect: {NOT_BUILT}"]
+    if not vulkan:      # a build without the renderer says so, and goes on
+        p = game("--option", "graphics.renderer=high", "--chd", "missing.chd")
+        assert p.returncode == 2 and f"pc_game: --option graphics.renderer has no effect: {NOT_BUILT}" in p.stderr.splitlines()
 
 
 def test_a_new_game_uses_the_same_loading_option_from_config_and_cli(game, tmp_path):

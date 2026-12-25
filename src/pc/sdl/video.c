@@ -483,6 +483,17 @@ void pc_video_set_area(PcVideo *v, const PcVideoArea *area) {
     }
 }
 
+void pc_video_picture_size(const PcVideo *v, u32 *w, u32 *h) {
+    VkPresentRect at = {0};
+    int ww = 0, wh = 0;
+
+    if (SDL_GetWindowSizeInPixels(v->window, &ww, &wh) && (SDL_GetWindowFlags(v->window) & SDL_WINDOW_MINIMIZED) == 0 && ww > 0 && wh > 0) {
+        vkpresent_fit_rect(pc_video_vk_fit(v->fit), WINDOW_W, WINDOW_H, (u32)ww, (u32)wh, &at);
+    }
+    *w = (u32)at.w;
+    *h = (u32)at.h;
+}
+
 u32 pc_video_direct(const PcVideo *v) {
     return v->direct;
 }

@@ -67,12 +67,12 @@ def test_a_held_direction_repeats_like_the_games(programs):
 def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key):
     page = PAGES.index(ROWS[key][2]) + 1
     there = [*["r2"] * page, *["down"] * KEYS[page].index(key)]
-    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0"]
+    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0", "set:graphics.renderer=high"]
     if key in ("controls.scheme", "graphics.renderer", "graphics.upscaler"):
         ready = [r for r in ready if key not in r]
     values = ROWS[key][0]
     names = [str(n) for n in range(1, 11)] if ".." in values else [] if values == "-" else values.split("|")
-    usable = bool(names) and (build == "all" or key in IN_USE and key not in HIGH)
+    usable = bool(names) and (build == "all" or key in IN_USE)
     right = run(programs, *ready, *there, *["left"] * 12, *["right"] * 12, build=build)
     seen = [s[2] for s in states(right)][len(there):]
     if not usable:
@@ -150,9 +150,9 @@ def lines_of(text):
 
 def test_every_help_text_fits_its_two_lines():
     """The window has two lines and draw_help leaves out what is past them: the last word of Smooth edges' text was once lost."""
-    texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c") for t in
-             re.findall(r'(?:\.help = |, |[?:] |return )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
-    assert len(texts) >= 14 and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
+    texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c", "render_scale.c", "steady_models.c") for t in
+             re.findall(r'(?:\.help = |, |[?:] |return |trouble = )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
+    assert len(texts) >= 21 and any(t.startswith("The graphics device stopped") for t in texts) and any("graphics memory" in t for t in texts) and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
     assert [t for t in texts if len(lines_of(t)) > 2] == [UPSCALER]
     assert len(lines_of("Draws the scene larger and shrinks it. Up to 4 times the original resolution.")) == 3     # what the game cut
 

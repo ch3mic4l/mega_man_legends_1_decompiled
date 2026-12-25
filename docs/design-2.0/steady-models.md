@@ -18,13 +18,13 @@ draws a polygon whose corners all have a projection on record at those corners' 
 - **Only the picture at scale.** The vertex carries both places (`Vertex.exact`: x, y, view depth, a set flag). The pass at the
   original size, which textures, palettes and reads use, draws the whole-pixel place: that picture is the original's, pixel for
   pixel. The pass at scale reads the exact place (`prim.vert`). At scale 1 there is one pass, the native one, and the option
-  does nothing: its row is greyed there ("Needs a resolution above the original").
+  does nothing: On is greyed there ("Needs a resolution above the original"). Smooth edges alone (a picture twice as large) is enough.
 - **Nothing 2D moves.** Text, the HUD, menus, sprites and full-screen pictures have no projection on record, so they are
   never asked to move. The clip area and the drawing offset are applied as before (the offset is added to the exact place as
   it is to the whole one). A polygon with a corner whose sum with the offset wraps (R14) stays whole-pixel, counted.
 - **Off.** One test per pass (`pc_steady_models_pass`). The lookup is not switched on, no record is kept, the renderer gets no
-  exact corner: the same words and pixels as before the feature. With the original renderer and in shadow mode the row is
-  greyed ("Needs the High resolution renderer") and reads as off.
+  exact corner: the same words and pixels as before the feature. With the original renderer and in shadow mode the whole row is
+  greyed (the option table's `needs`) ("Needs the High resolution renderer") and reads as off.
 - **The game never sees it.** Nothing here writes the game's RAM or a GP0 word; the memory hash of every pass, the hash chain
   and the sound are those of the run with the option off (see "Proof").
 

@@ -23,12 +23,23 @@
  * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
  * `late` those it had after the page closed from a button held without a break since then.
  * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`.
+ *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
+ *     *lose       the graphics device fails                    *lost       the window's part of it fails, and cannot be started again
+ *     *blur *focus  the window loses the keyboard, and has it again
+ * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
+ * Each press that changes a row of the Graphics page prints a `took` line; with LIVE_QUIET set the menu plays no sound for it.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
+#include "../features/options/options_menu.h"
+#include "../features/renderer_opt.h"
+#include "../features/steady_models.h"
+#include "../gpu/vk/vk_backend.h"
+#include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
 #include "clock.h"
+#include "gpu_select.h"
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "mojislot.h"
@@ -40,6 +51,7 @@
 #include "video.h"
 #include <SDL3/SDL.h>
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -56,10 +68,11 @@ static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
-static char shot[64], overlay[512], drawn[8192];
+static char shot[64], overlay[2048], drawn[8192];
 static PcInputScreen owner;
 static u16 leak, late, dead;
 static int sub_passes, was_sub;
+static u32 room = 8;
 
 /* The buttons the game has: what its pad routine made of the last read. */
 static u16 seen(void) {
@@ -204,16 +217,24 @@ static void say(const char *kind, const char *name) {
     char options[SDL_arraysize(ids) + 1];
     int bind[3];
     size_t i;
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    int w = 0, h = 0;
+
+    if (windows != NULL && windows[0] != NULL) SDL_GetWindowSizeInPixels(windows[0], &w, &h);
+    SDL_free(windows);
 
     pc_bindings_page_cursor(&bind[0], &bind[1], &bind[2]);
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d overlay=[%s] drawn=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), seen(), leak, late, sub_passes, owner, font(1), font(0),
-           pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2], overlay, drawn);
+           pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
+           pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
+           pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, overlay, drawn);
     fflush(stdout);
 }
 
@@ -375,6 +396,34 @@ static int step(char *word) {
         Game_work[0x81] = 1; /* PS1-layout: the game record's request byte (support_at.c) */
         return 1;
     }
+    if (strncmp(word, "*size:", 6) == 0) {
+        SDL_Window **windows = SDL_GetWindows(NULL);
+        int w, h;
+
+        if (sscanf(word, "*size:%d,%d", &w, &h) != 2 || windows == NULL || windows[0] == NULL || !SDL_SetWindowSize(windows[0], w, h)) exit(8);
+        SDL_free(windows);
+        return 1;
+    }
+    if (strncmp(word, "*room:", 6) == 0) {
+        room = (u32)atoi(word + 6);
+        return 1;
+    }
+    if (strcmp(word, "*lose") == 0) {
+        vkback_inject_failure("the device was lost (test)");
+        return 1;
+    }
+    if (strcmp(word, "*lost") == 0) {
+        vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST | VKPRESENT_FAULT_OPEN);
+        return 1;
+    }
+    if (strcmp(word, "*blur") == 0 || strcmp(word, "*focus") == 0) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = word[1] == 'b' ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        if (!SDL_PushEvent(&e)) exit(9);
+        return 1;
+    }
     if (strcmp(word, "*pad") == 0) {
         plug();
         return 1;
@@ -513,10 +562,23 @@ void __wrap_pc_input_set_screen(PcInputScreen now) {
     __real_pc_input_set_screen(now);
 }
 
+/* The menu's answer to a press: a change on the Graphics page (not a turn of the page) is told, and silent with LIVE_QUIET. */
+PcOptionsCue __real_pc_options_menu_pass(u16 held, u16 pressed);
+PcOptionsCue __wrap_pc_options_menu_pass(u16 held, u16 pressed) {
+    int page = pc_options_menu_page(), row = pc_options_menu_row();
+    PcOptionsCue cue = __real_pc_options_menu_pass(held, pressed);
+
+    if (cue != PC_OPTIONS_CUE_CHANGE || pc_options_menu_page() != page || row < 0 || pc_option_row((PcOptionId)row)->page != PC_OPTION_GRAPHICS) return cue;
+    printf("took pass=%u %s\n", pc_hooks_frames_completed() + 1, pc_option_row((PcOptionId)row)->key);
+    fflush(stdout);
+    return getenv("LIVE_QUIET") != NULL ? PC_OPTIONS_CUE_NONE : cue;
+}
+
 /* As fast as the machine can. */
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n) {
     (void)pace;
+    if (getenv("LIVE_SHOTS") != NULL) pc_video_keep_shown(1);
     return __real_pc_video_open_player(scale, 0, config, fullscreen, err, n);
 }
 
@@ -541,14 +603,54 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
     __real_pc_video_set_overlay(v, o);
 }
 
+static void picture(const char *name, const u8 *rgb, u32 w, u32 h) {
+    char path[512];
+    FILE *f;
+
+    snprintf(path, sizeof(path), "%s/%s.png", getenv("LIVE_SHOTS"), name);
+    if ((f = fopen(path, "wb")) == NULL || pc_png_write_rgb(f, rgb, w, h) != 0) exit(9);
+    fclose(f);
+}
+
+/* The Vulkan presenter's window; the other one's is below. */
+int __real_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n);
+int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+    int result = __real_pc_video_present(v, rgb, w, h, err, n);
+    u32 ww, wh, i;
+    const u8 *shown = shot[0] != '\0' ? pc_video_shown(v, &ww, &wh) : NULL;
+
+    if (shown != NULL) {
+        u8 *three = malloc((size_t)ww * wh * 3);
+
+        if (three == NULL) exit(9);
+        for (i = 0; i < ww * wh; i++) memcpy(three + i * 3, shown + i * 4, 3);
+        picture(shot, three, ww, wh);
+        free(three);
+        shot[0] = '\0';
+    }
+    return result;
+}
+
+/* As the renderer does without room: first without the larger picture of "Smooth edges", then smaller. */
+int __real_vkback_set_picture(u32 scale, u32 shrink, char *why, size_t why_size);
+int __wrap_vkback_set_picture(u32 scale, u32 shrink, char *why, size_t why_size) {
+    return __real_vkback_set_picture(scale < room ? scale : room, scale * shrink <= room ? shrink : 1, why, why_size);
+}
+
+/* The driver takes the program down (LIVE_CRASH), as a broken one does. */
+int __real_vkback_start(u32 scale, char *why, size_t why_size);
+int __wrap_vkback_start(u32 scale, char *why, size_t why_size) {
+    if (getenv("LIVE_CRASH") != NULL) raise(SIGKILL);
+    if (getenv("LIVE_NO_WINDOW") != NULL) vkpresent_test_faults(VKPRESENT_FAULT_OPEN);
+    return __real_vkback_start(scale, why, why_size);
+}
+
 bool __real_SDL_RenderPresent(SDL_Renderer *r);
 bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
     if (shot[0] != '\0') {
         const char *folder = getenv("LIVE_SHOTS");
         SDL_RendererLogicalPresentation mode;
         SDL_Surface *s, *rgb;
-        char path[512];
-        FILE *f;
         int w, h;
 
         SDL_GetRenderLogicalPresentation(r, &w, &h, &mode);
@@ -557,12 +659,8 @@ bool __wrap_SDL_RenderPresent(SDL_Renderer *r) {
         SDL_SetRenderLogicalPresentation(r, w, h, mode);
         rgb = s != NULL ? SDL_ConvertSurface(s, SDL_PIXELFORMAT_RGB24) : NULL;
         if (rgb == NULL) exit(9);
-        if (folder != NULL) {
-            snprintf(path, sizeof(path), "%s/%s.png", folder, shot);
-            if ((f = fopen(path, "wb")) == NULL) exit(9);
-            if (rgb->pitch != rgb->w * 3 || pc_png_write_rgb(f, rgb->pixels, (u32)rgb->w, (u32)rgb->h) != 0) exit(9);
-            fclose(f);
-        }
+        if (rgb->pitch != rgb->w * 3) exit(9);
+        if (folder != NULL) picture(shot, rgb->pixels, (u32)rgb->w, (u32)rgb->h);
         SDL_DestroySurface(rgb);
         SDL_DestroySurface(s);
         shot[0] = '\0';

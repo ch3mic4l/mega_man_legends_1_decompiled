@@ -32,6 +32,14 @@ def test_passes_out_of_order_are_named():
     assert wrong == ["the trace's passes are out of order: pass 2 follows pass 2"]
 
 
+def test_a_pass_that_both_traces_lack_is_named():
+    """The two lists are then equal: only the numbers themselves show it. In the middle, and at the start (the first pass is 1)."""
+    for passes, said in (([p for p in range(1, 300) if p not in (150, 151)], "150 to 151"), (range(3, 300), "1 to 2")):
+        rows, _, wrong = sp.pass_rows(trace(passes))
+        assert sp.first_differing_pass(rows, list(rows)) is None and wrong == [f"the trace has no line for the passes {said}"]
+    assert sp.pass_rows(trace(range(1, 300)))[2] == []
+
+
 def test_a_trace_problem_fails_the_definition():
     class Run:
         def __init__(self, name, text):
@@ -271,6 +279,19 @@ def test_the_pictures_are_held_against_the_original_renderers():
     # the original renderer's own pixels may differ (two renderers): said, not failed
     problems, report = judge(off=(2, 1, px(A, (40, 50, 68))))
     assert problems == [] and "differ from off in 1 pixels (largest channel difference 8 of 255)" in report[0]
+
+
+def test_by_rows_chooses_with_the_options_and_with_nothing_else(monkeypatch):
+    monkeypatch.setattr(sp, "BY_ROWS", True)
+    want = ["--option", "graphics.renderer=high", "--option", "graphics.resolution=4x"]
+    assert sp.scale_args(4) == want and sp.scale_args(4, [(60, 2)]) == want + ["--scale-at", "60:2"]
+    assert sp.scale_args(1)[-1] == "graphics.resolution=original"
+
+
+def test_by_rows_refuses_what_the_rows_cannot_ask_for(capsys):
+    for args in ([], ["--part", "shown"], ["--part", "pace"], ["--part", "chains", "--part", "pace"], ["--part", "chains", "--scales", "1", "5"]):
+        assert sp.main(["--by-rows", *args]) == 2
+        assert "--by-rows is for" in capsys.readouterr().err
 
 
 def test_an_unpaced_run_is_held_to_its_paced_twin():

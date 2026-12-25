@@ -7,14 +7,16 @@
 
 static void changed(int before, int on) {
     /* Close the Vulkan journal under the old rule. At most one readback,
-     * and a failed read replays the old commands before we change the flag. */
+     * and a failed read replays the old commands before we change the flag.
+     * The failure can change the row's default, so the value is read after it. */
     (void)before;
+    (void)on;
     if (gpu_select_mode() == GPU_SELECT_VULKAN) (void)gpu_select_vram();
-    gpu_soft_set_offset_wrap(!on);
+    gpu_soft_set_offset_wrap(!pc_option(PC_OPT_FIX_FLICKER));
 }
 
 static void renderer_changed(GpuSelectMode mode) {
-    pc_option_active_renderer(mode == GPU_SELECT_VULKAN); /* shadow displays the original */
+    pc_option_set_running(PC_OPT_RENDERER, mode == GPU_SELECT_VULKAN); /* shadow displays the original */
 }
 
 void pc_fix_flicker_install(void) {

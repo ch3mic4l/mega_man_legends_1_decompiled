@@ -29,12 +29,15 @@ static const PcOptionValue pictures[] = {
     {.name = "auto", .text = "Auto", .help = "Follows the type of the connected controller."}};
 static const PcOptionValue displays[] = {{.name = "windowed", .text = "Windowed"}, {.name = "fullscreen", .text = "Full screen"}};
 static const PcOptionValue renderers[] = {{.name = "original", .text = "Original"}, {.name = "high", .text = "High resolution"}};
-static const PcOptionValue resolutions[] = { /* the sizes in between come with the renderer, which knows the display */
-    {.name = "original", .text = "Original (320x240)"}, {.name = "display", .text = "Display"}};
+static const PcOptionValue resolutions[] = { /* a name's number is the scale (render_scale.c) */
+    {.name = "original", .text = "Original (320x240)"}, {.name = "2x", .text = "2x (640x480)"}, {.name = "3x", .text = "3x (960x720)"},
+    {.name = "4x", .text = "4x (1280x960)"}, {.name = "6x", .text = "6x (1920x1440)"}, {.name = "8x", .text = "8x (2560x1920)"},
+    {.name = "display", .text = "Display"}};
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
     {.name = "fsr1", .text = "FSR 1", .help = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."},
-    {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER}, {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER}};
+    {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER, .later = !PC_OPTION_LATER},
+    {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER, .later = !PC_OPTION_LATER}};
 static const PcOptionValue qualities[] = {
     {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
     {.name = "performance", .text = "Performance"}, {.name = "ultra", .text = "Ultra performance"}};
@@ -89,10 +92,9 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         CHOICE(displays), .setting = "[game] fullscreen", .built = 1},
     [PC_OPT_RENDERER] = {.key = "graphics.renderer", .page = PC_OPTION_GRAPHICS, .label = "Renderer",
         .help = "Takes effect when the game is started again.",
-        CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = PC_OPTION_LATER},
+        CHOICE(renderers), .applies = PC_OPTION_RESTART, .built = 1},
     [PC_OPT_RESOLUTION] = {.key = "graphics.resolution", .page = PC_OPTION_GRAPHICS, .label = "Resolution", .help = "",
-        CHOICE(resolutions), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
-    /* in the build, and greyed for as long as the Renderer row is */
+        CHOICE(resolutions), .needs = NEEDS_RENDERER, .built = 1},
     [PC_OPT_SMOOTH_EDGES] = {.key = "graphics.smooth_edges", .page = PC_OPTION_GRAPHICS, .label = "Smooth edges",
         .help = "Draws the scene larger and shrinks it. Up to 4 times the size.",
         TOGGLE, .needs = NEEDS_RENDERER, .built = 1},
@@ -106,11 +108,10 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_FIX_FLICKER] = {.key = "graphics.fix_flicker", .page = PC_OPTION_GRAPHICS, .label = "Fix flicker",
         .help = "Stops shapes below the screen from flashing across the picture.",
         TOGGLE, .fallback = PC_OPTION_FOLLOWS, .built = 1},
-    /* Greyed by its own test while the original renderer draws or the scale is 1 (src/pc/features/steady_models.c): there it
-     * would do nothing. No `needs`: the Renderer row is a developer switch until it is joined to the table. */
+    /* At the original size it would do nothing: its own test greys "On" there (src/pc/features/steady_models.c). */
     [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
         .help = "3D shapes stop wobbling when the camera turns.",
-        TOGGLE, .built = 1},
+        TOGGLE, .needs = NEEDS_RENDERER, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
         CHOICE(scalings), .setting = "[display] fit", .built = 1},
     [PC_OPT_FILTER] = {.key = "graphics.filter", .page = PC_OPTION_GRAPHICS, .label = "Filter", .help = "",
@@ -138,7 +139,9 @@ static struct {
     int stored[PC_OPT_COUNT];
     int in_force[PC_OPT_COUNT];
     int told[PC_OPT_COUNT]; /* what the row's `changed` last heard, `off` before it heard anything */
+    int runs[PC_OPT_COUNT], running[PC_OPT_COUNT]; /* pc_option_set_running: said at all, and what */
     PcOptionCheck check[PC_OPT_COUNT];
+    PcOptionHelp help[PC_OPT_COUNT];
     PcOptionChanged changed[PC_OPT_COUNT];
 } table;
 
@@ -177,17 +180,9 @@ const char *pc_option_page_name(PcOptionPage page) {
     return names[page];
 }
 
-static int active_high = -1;
-
-void pc_option_active_renderer(int high) {
-    active_high = high;
-    tell_changes();
-}
-
 /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3). */
 int pc_option_default(PcOptionId id) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
-    if (active_high >= 0) return active_high;
     return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
 }
 
@@ -212,7 +207,9 @@ int pc_option_in_config(PcOptionId id) {
 }
 
 const char *pc_option_reason(PcOptionId id) {
-    return rows[id].built ? missing(&rows[id].needs) : NOT_BUILT;
+    const char *reason = rows[id].built ? missing(&rows[id].needs) : NOT_BUILT;
+
+    return reason == NULL && table.check[id] != NULL ? table.check[id](rows[id].off) : reason;
 }
 
 const char *pc_option_value_reason(PcOptionId id, int value) {
@@ -220,6 +217,7 @@ const char *pc_option_value_reason(PcOptionId id, int value) {
     const char *reason = pc_option_reason(id);
 
     if (reason == NULL && row->values != NULL) reason = missing(&row->values[value].needs);
+    if (reason == NULL && row->values != NULL && row->values[value].later) reason = NOT_BUILT;
     if (reason == NULL && table.check[id] != NULL) reason = table.check[id](value);
     return reason;
 }
@@ -247,8 +245,17 @@ int pc_option_set(PcOptionId id, int value) {
 
 void pc_option_start(void) {
     ready();
-    memcpy(table.in_force, table.stored, sizeof(table.in_force));
+    for (int i = 0; i < PC_OPT_COUNT; i++) table.in_force[i] = table.runs[i] ? table.running[i] : table.stored[i];
     table.started = 1;
+    tell_changes();
+}
+
+void pc_option_set_running(PcOptionId id, int value) {
+    ready();
+    table.runs[id] = 1;
+    table.running[id] = value;
+    if (!table.started) return; /* pc_option_start takes it */
+    table.in_force[id] = value;
     tell_changes();
 }
 
@@ -268,6 +275,20 @@ void pc_option_pass(int game_state, int game_step) {
 
 void pc_option_set_check(PcOptionId id, PcOptionCheck check) {
     table.check[id] = check;
+}
+
+void pc_option_set_help(PcOptionId id, PcOptionHelp help) {
+    table.help[id] = help;
+}
+
+const char *pc_option_help(PcOptionId id) {
+    const PcOptionRow *row = &rows[id];
+    int value = pc_option_stored(id);
+    const char *help = pc_option_value_reason(id, value);
+
+    if (help == NULL && table.help[id] != NULL) help = table.help[id]();
+    if (help == NULL && row->values != NULL) help = row->values[value].help;
+    return help != NULL ? help : row->help;
 }
 
 void pc_option_on_change(PcOptionId id, PcOptionChanged changed) {

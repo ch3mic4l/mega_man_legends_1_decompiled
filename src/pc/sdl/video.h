@@ -79,6 +79,9 @@ typedef struct {
 } PcVideoArea;
 void pc_video_set_area(PcVideo *v, const PcVideoArea *area);
 
+/* The size in window pixels that a 320x240 picture has in the window as it is now, with the fit in force; 0 x 0 while it is minimised. */
+void pc_video_picture_size(const PcVideo *v, u32 *w, u32 *h);
+
 /* The scale of the picture last presented if it went from the Vulkan GPU to the window on the device, else 0. */
 u32 pc_video_direct(const PcVideo *v);
 

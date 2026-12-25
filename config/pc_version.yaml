@@ -20,9 +20,14 @@ features:
     text: Turn on Mash through text to finish or advance text with any of the four face buttons.
   - option: graphics.upscaler
     text: FSR 1 upscaler, off unless you turn it on. It enlarges the picture with smooth, sharpened edges, and shows only where the window is larger than the drawn picture.
+  - option: graphics.renderer
+    text: A new renderer, called High resolution, that draws on the graphics card. Choose it on the Graphics page of the Options screen; it takes effect when the game is started again. If it cannot start, the game uses the original renderer and the page says why.
+  - option: graphics.resolution
+    text: With the new renderer, the 3D scene can be drawn at up to eight times the size, or at the size of your window. Choose it on the Graphics page of the Options screen, while the game runs.
+  - option: graphics.smooth_edges
+    text: Smooth edges, off unless you turn it on. With the new renderer, at up to four times the size, the scene is drawn larger and shrunk, so edges look smoother.
   - option: graphics.steady_models
     text: Steady models, off unless you turn it on. With the new renderer at 2x or more, the corners of 3D models no longer snap to whole pixels of the original picture, so edges and textures stop shaking as the camera moves.
-  - text: A new renderer that draws on the graphics card, off unless you start the game with --play --renderer vulkan. Add --scale 4 and the 3D scene is drawn at four times the size (1 to 8 work). If it cannot start, the game uses the original renderer.
   - option: controls.button_pictures
     text: Show button prompts as shapes or letters, or let the game choose for your controller. Using the keyboard or mouse shows your assigned keys or buttons.
   - text: The game's own Options screen has new pages for the 2.0 settings. L2 and R2 turn the pages, on the title and in the START menu.

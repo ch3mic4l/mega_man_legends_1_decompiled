@@ -17,6 +17,9 @@ typedef struct PcVideoVk PcVideoVk;
 int pc_video_vk_wanted(void);
 void pc_video_vk_prefer(int on);
 
+/* the presenter's name for a fit */
+VkPresentFit pc_video_vk_fit(SDL_RendererLogicalPresentation fit);
+
 /* On a window made with SDL_WINDOW_VULKAN. NULL with a message. */
 PcVideoVk *pc_video_vk_open(SDL_Window *window, SDL_ScaleMode filter, SDL_RendererLogicalPresentation fit, char *err, size_t err_size);
 
