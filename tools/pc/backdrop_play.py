@@ -7,17 +7,25 @@ Both runs trace every pass (RAM hash, live picture, scratchpad); tools/pc/betwee
 tools/pc/backdrop_check.py judges every place the second run printed. --sheets keeps the pictures of those passes (the game's, the one
 in between, the game's next) under --out: game pictures, never commit them. --against PROGRAM (a pc_game built elsewhere, for the option off): the same replay with both programs instead, without the switches, once on
 each renderer: every pass equal on the Vulkan one, the RAM hash chain, the sound and pictures on the software one.
+The cases live-1.0 and live-2.0 need the PC test objects too (`ninja`): a player at a gamepad in the town, in either scheme (tests/pc_options_live.c
+with tests/pc_lock_live.c), who turns with the stick and the buttons, looks up and down, runs, jumps, turns quickly, shoots, locks on,
+opens START and comes back, loses the window's focus, and then presses at random. Every pass's RAM is equal in the two runs, every place
+is judged, and each stretch of the script must have moved the sky as much as SEEN asks. On the CPU driver, not in a --gpu job.
 Exit 0, or 1 with the first difference, also when the scene itself moved fewer layers than the case asks for.
 """
 import argparse
 import fcntl
 import multiprocessing
+import os
 import random
+import re
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "tools/pc"), str(ROOT / "tests")]
 import backdrop_check  # noqa: E402
 import between_check  # noqa: E402
 import frame_card  # noqa: E402
@@ -46,6 +54,8 @@ SAVE = {"press_file": "config/pc_play_citygate.press", "save_at": "pass:26560", 
 # name: press file or None, card (a moments file and its name) or None, passes, presses after the route's own, arguments of both runs,
 # the pass from which the scene's own sky counts (the title's layers move before it), and at least so many layers' pictures with a move
 CASES = {
+    "live-1.0": (None, (FRAME, "town-continue"), 0, [], [], 0, 0),
+    "live-2.0": (None, (FRAME, "town-continue"), 0, [], [], 0, 0),
     "opening": ("config/pc_play_death.press", None, 7000, [], [], 4000, 500),
     "idle": (None, None, 9000, [{"spec": "pass:8990", "button": "SELECT", "hold": 4}], [], 1, 11),
     "savepoint": ("config/pc_play_savepoint.press", (SAVE, "savepoint"), 10000, [], [], 5094, 1),
@@ -56,9 +66,96 @@ CASES = {
     "shop": (None, (SHOPS, "junk-shop"), 11100, [], [], 5094, 100),
     "airfight": (None, (FRAME, "clozer-flight"), 7500, noise(9, "cd:12+", 400, 1900), [], 5094, 100),
     "arena": (None, (FRAME, "mb-arena"), 9750, [], [], 5094, 100),
+    "attack": (None, ({"release_card": "card-attack", "press": []}, "attack"), 10500, "config/pc_play_attack_card.press", [], 5124, 100),
+    "uptown-boss": (None, (FRAME, "uptown-boss"), 14300, [], [], 5094, 100),
+    "streets": (None, (FRAME, "subcity-street2-shot"), 7600, noise(11, "cd:12+", 330, 1900), [], 5094, 100),
+    "again": ("config/pc_play_death_continue.press", (FRAME, "town"), 10900, noise(12, "pass:", 9400, 1400), [], 8000, 50),
     "takeoff": (None, (FRAME, "island-top"), 22600, [], [], 5094, 100),
     "ending": (None, (FRAME, "ending-from-win"), 9000, [], [], 5094, 100),
 }
+
+
+# the script of the live cases, in turn_aim.py's words (1.0's keys; =NAME starts a stretch)
+LIVE = ("?game *pad ?play .60 =stand .30 =stick_right *stick:32000,0 .90 =stick_left *stick:-32000,0 .120 =stick_slow *stick:7000,0 .60 "
+        "=look *stick:0,-32000 .25 *stick:0,32000 .50 *stick:0,-32000 .25 *stick:0,0 .20 =button_right +W .70 - .10 =button_left +Q .120 - .10 "
+        "=run +Up .40 - .10 =jump +Up+Z .10 +Up .20 - .10 =quick +Left .3 +Left+X .12 - .40 +Down .3 +Down+X .12 - .40 "
+        "=shoot +A .20 - .10 +S .20 - .20 =lock *foe:600,300,0 +LOCK .30 +LOCK+A .10 - .10 *foe:-500,-300,0 +LOCK .30 - *foe:none .20 "
+        "=menu menu~Return .60 =back play~Return .40 =blur *focus:0 .30 *focus:1 .30 =after_blur *stick:20000,0 +W .40 *stick:0,0 - .10 =random ")
+# stretch: at least so many layers' pictures with a move, and one of at least so many pixels
+SEEN = {"live-1.0": {"button_right": (40, 20), "button_left": (80, 20), "quick": (10, 20), "lock": (5, 5), "after_blur": (20, 20), "random": (100, 20)},
+        "live-2.0": {"stick_right": (60, 20), "stick_left": (90, 20), "stick_slow": (30, 1), "look": (30, 5), "quick": (10, 20), "lock": (5, 5),
+                     "after_blur": (20, 20), "random": (100, 20)}}
+
+
+def at_random(seed):
+    rng, words = random.Random(seed), []
+    for _ in range(70):
+        keys = "+".join(rng.sample(("Up", "Down", "Left", "Right", "Q", "W", "A", "S", "Z", "X", "2"), rng.choice((1, 1, 2, 3))))
+        words.append(f"*stick:{rng.choice((0, rng.randint(-32000, 32000)))},{rng.choice((0, 0, rng.randint(-32000, 32000)))} +{keys} .{rng.randint(1, 25)} - .{rng.randint(1, 12)}")
+    return " ".join(words) + " *stick:0,0 .20"
+
+
+def live_run(game, folder, scheme, card, presses, mode):
+    """One run of the live program; its lines, those of its stdout first."""
+    from test_options_live import DISC, DUMMY
+    import original
+    import turn_aim
+    home = folder / mode
+    home.mkdir(parents=True, exist_ok=True)
+    script = home / "run.press"
+    script.write_text(sp.pressscript.format_script(presses, min_hold=1))
+    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE_LOG": str(home / "live.log"),
+           "LIVE": turn_aim.script(LIVE + at_random(21), scheme == "2.0", True), "LIVE_TWIN": "1",
+           **{k: os.environ[k] for k in ("VK_ICD_FILENAMES", "VK_DRIVER_FILES") if k in os.environ}}
+    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-audio", *original.options(), "--renderer", "vulkan",
+                           "--jev-record", "--jev-log", str((home / "pad").relative_to(ROOT)), "--press-file", str(script), "--card1", str(card),
+                           "--card1-scratch", "--option", f"controls.scheme={scheme}", *(["--between-draw", "--between-backdrop"] if mode == "on" else [])],
+                          cwd=ROOT, env=env, capture_output=True, text=True, timeout=3000)
+    (folder / f"{mode}.log").write_text(done.stdout + done.stderr)
+    if done.returncode or "gpu_select: renderer=vulkan" not in done.stderr or not re.search(r"fallbacks=0\b", done.stderr):
+        raise ValueError(f"{mode}: exit {done.returncode}, or not on the Vulkan renderer to the end\n{done.stdout[-400:]}\n{done.stderr[-1200:]}")
+    return done.stdout + done.stderr
+
+
+def stretches(text):
+    """name -> the layers' pictures with a move in that stretch of the script, and the widest move of a whole pixel count, sideways or up and down."""
+    out, name = {}, None
+    for line in text.splitlines():
+        if m := re.match(r"mark (\S+) ", line):
+            name = m[1]
+            out[name] = [0, 0]
+        elif name and (m := backdrop_check.LINE.fullmatch(line)) and m[11] == "placed" and m.group(3, 4) != m.group(5, 6):
+            ways = []
+            for a in (0, 1):
+                size = int(m[9 + a])
+                way = (int(m[5 + a]) - int(m[3 + a])) % size
+                ways.append(min(way, size - way))
+            out[name] = [out[name][0] + 1, max(out[name][1], *ways)]
+    return out
+
+
+def live(case, card, presses, a):
+    import crosshair_join as join
+    import lock_aim
+    if a.against or a.sheets or a.scale != 1:
+        raise ValueError("a live case takes no --against, --sheets or --scale")
+    folder = a.out / case
+    game = join.build(folder / "program", "pc_lock_live.c", lock_aim.WRAPS)
+    with multiprocessing.get_context("fork").Pool(2) as pool:
+        waiting = [pool.apply_async(live_run, (game, folder, case.removeprefix("live-"), card, presses, mode)) for mode in ("off", "on")]
+        off, on = (w.get() for w in waiting)
+    rows = [re.findall(r"^twin .*$", text, re.M) for text in (off, on)]
+    if len(rows[0]) < 6000 or len(rows[0]) != len(rows[1]):
+        raise ValueError(f"{len(rows[0])} and {len(rows[1])} passes")
+    for x, y in zip(*rows, strict=True):
+        if x != y:
+            raise ValueError(f"first differing pass: {x} vs {y}")
+    told, seen = backdrop_check.judge(on), stretches(on)
+    print(f"{case}: equal on {len(rows[0])} passes; stretch: moves, widest: {seen}", flush=True)
+    short = {n: seen.get(n) for n, (many, wide) in SEEN[case].items() if n not in seen or seen[n][0] < many or seen[n][1] < wide}
+    if short or "end" not in seen:
+        raise ValueError(f"too little seen: {short}")
+    return told
 
 
 def side_by_side(jobs):
@@ -76,12 +173,16 @@ def play(case, a):
     presses = rf.load_run_presses(rf.repo_file(press, "press", "press file"), "press") if press else []
     if card:
         source, name = card
-        spec = source if isinstance(source, dict) else rf.load_cards(source, rf.load_moments(source))[name]
+        spec = source if isinstance(source, dict) else rf.load_cards(source, rf.load_moments(source))["town" if name == "town-continue" else name]
         with open(a.out / "cards.lock", "w") as lock:       # the release cards share most of their chain: made once, not by every case
             if "release_card" in spec:
                 fcntl.flock(lock, fcntl.LOCK_EX)
             path, _, _ = frame_card.ensure(name, spec, program, a.cue)
+        if name == "town-continue":
+            return live(case, path, spec["press"][:6], a)
         opts, presses = ["--card1", str(path), "--card1-scratch"], presses or spec["press"]
+    if isinstance(more, str):
+        more = rf.load_run_presses(rf.repo_file(more, "press", "press file"), "press")
     presses = presses + more
     if a.against:
         return against(case, a, options, program, presses, [*opts, *both], frames)

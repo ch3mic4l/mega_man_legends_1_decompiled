@@ -52,7 +52,10 @@ def compared(p):
 def test_sky(sky, case, scale):
     count, moved = compared(play(sky, case, scale))
     assert count == PASSES - 1 - (case == "cut")
-    assert moved >= count - 1       # the drifting layer moves in every case
+    if case == "jump":              # the drifting layer is put elsewhere twice, and nothing else moves in those two passes
+        assert moved == count - 2
+    else:
+        assert moved >= count - 1   # the drifting layer moves
 
 
 @pytest.mark.parametrize("t", ["0", "0.333333", "0.666667", "0.75", "1"])
