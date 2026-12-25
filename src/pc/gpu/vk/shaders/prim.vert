@@ -19,7 +19,7 @@ layout(location = 6) in uvec4 a_mode;   /* the second flag byte (prim.frag: MODE
 layout(location = 7) in ivec4 a_uv01;
 layout(location = 8) in ivec4 a_uv23;
 layout(location = 9) in vec4 a_exact;   /* the corner's exact place (gpu_vk_exact): x, y in VRAM pixels with their fraction, the
-                                         * view depth (for the depth picture, plan row P4: not read yet), and 1 when set, else 0 */
+                                         * view depth (for the depth picture, plan row P4), and 1 when set, else 0 */
 
 layout(location = 0) out vec3 v_col;
 layout(location = 1) out vec2 v_uv;
@@ -31,7 +31,14 @@ layout(location = 6) flat out uint v_mode;
 layout(location = 7) flat out ivec4 v_uv01;
 layout(location = 8) flat out ivec4 v_uv23;
 
+#ifdef DEPTH_PICTURE
+layout(location = 9) out float inverse_z;
+#endif
+
 void main() {
+#ifdef DEPTH_PICTURE
+    inverse_z = a_exact.z > 0.0 ? 1.0 / max(a_exact.z, 1.0) : 0.0;
+#endif
     /* The exact place only in the pass at scale: the native pass (scale 1), which textures and reads use, keeps the whole pixel.
      * A whole-pixel corner x and an exact corner at x.0 give the same position. */
     vec2 at = a_exact.w != 0.0 && pc.scale != 1.0 ? a_exact.xy : vec2(a_pos);

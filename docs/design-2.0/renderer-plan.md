@@ -234,7 +234,7 @@ that draws.)
 | `src/pc/features/renderer_opt.c:89` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:52` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:53` | `vkback_stop` | through the switch |
-| `src/pc/features/steady_models.c:301` | `vkback_exact_counts` | state the software GPU keeps in every mode |
+| `src/pc/features/steady_models.c:310` | `vkback_exact_counts` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:386, 437` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:276` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
@@ -699,10 +699,9 @@ upload never lands on the picture, so no upload has to be merged with scaled dra
 
 For FSR 2.3 / 3.1 (study U2) and for 60 FPS drawing by interpolation (GPU-Q5b: the game's logic stays at 30):
 
-1. **Depth is a planned addition (P3, P4), not there yet.** Today `Vertex` holds integer x and y and no depth,
-   `prim.vert` writes z = 0, and the render pass has one colour attachment. P3 adds the precise position and depth to
-   the vertex, P4 the depth attachment, P6 the velocity attachment. No depth test runs before or after: the PS1's
-   painter's order is what the ordering table gives.
+1. **Depth follows the ordering table (P3, P4).** The vertex can carry a precise place and view depth.
+   The optional second draw writes reciprocal depth to a separate image. Neither draw uses a depth test.
+   Motion vectors are a separate step (P6).
 2. **The 3D pass and the 2D pass stay separable.** FSR must see the 3D picture before the 2D picture (text, menus, HUD)
    is drawn; the user's GPU-Q2 wants 2D pixel-sharp. The decoder already knows which primitives are rectangles and
    which polygons; V9 adds the tag (3D, 2D, overlay) per primitive, decided from the R2 table (a vertex with a GTE
@@ -846,9 +845,30 @@ their owned files do not overlap. All renderer code stays under `src/pc/gpu/vk/`
 | P1 | The GTE record: a `PC_HOOK` in `src/pc/gte/gte.c` stores sub-pixel x, y and depth for every projected vertex, keyed by the address the screen word is stored to; the table lives outside `ps1ram` and is cleared per frame | `src/pc/features/precise/record.c` (new), the hook lines in `src/pc/gte/gte.c` | none (can start now) | a test proves the game's RAM hash is unchanged with the record on |
 | P2 | The lookup: the sink is told the address of each primitive (the ordering-table walk knows it); hits and misses are counted per primitive class | `src/pc/features/precise/lookup.c` (new), `src/pc/gpu/gpu_select.c` | P1, V8 | hit rate per stage on record (done, m7-precise20a: [precise-lookup.md](precise-lookup.md); every stage's share is P1's, and the note names P5's goal) |
 | P3 | Precise positions and depth as new vertex fields, read by the vertex shader, integer fallback on a miss | `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | P2, V9 | no wobble on a turning camera at N = 4; option off = integer positions, harness unchanged; **built** (m7-steady20a: [steady-models.md](steady-models.md); the option `graphics.steady_models`) |
-| P4 | Depth attachment written from the record (no depth test for PS1 order; the buffer is for FSR and the flicker fix) | `gpu_vk.c` (render pass description), `src/pc/gpu/vk/depth.c` (new) | P3 | a depth picture of a stage that looks right |
+| P4 | **Done (m7-depthimage20a).** Optional reciprocal depth in packet order | `gpu_vk.c`, `src/pc/gpu/vk/depth.c` | P3 | paired stage pictures and a slanted plane checked per pixel |
 | P5 | **Done (m7-precisewriters20a, joined in m7-precisejoin20a).** The misses: the places that copy or compute screen words by hand (`Tile_split_quad` and the like) get their own record calls through `PC_HOOK` | `src/pc/features/precise/`, hook lines in the named game files | P2 | hit rate above the number P2 set as the goal |
 | P6 | Motion vectors from two frames of records; the velocity attachment | `src/pc/gpu/vk/velocity.c` (new), `framelist.c` | P4, V10 | a velocity picture of a moving camera that looks right |
+
+### P4 depth picture
+
+Set `MML_VK_DEPTH=1` before starting the Vulkan renderer. With the switch off there is no image,
+extra draw or depth readback. With it on, `gpu_vk_read_depth` takes a rectangle in drawing pixels
+and returns one row-major float per pixel. The rectangle begins at the display origin times the
+drawing scale. Read before shrinking for Smooth edges. A zero return invalidates the entire result.
+
+`src/pc/gpu/vk/depth.c` defines which writes survive. The image is R32_SFLOAT over the full
+1024 × 512 VRAM times the drawing scale on each axis. It uses 2 MiB at 1× and 32 MiB at 4×
+before alignment. The two display buffers share that allocation. Readback reuses the staging buffer.
+Near is 1 SZ unit, larger values of 1/z are nearer and zero means unknown at infinity. A consumer
+uses inverted and infinite depth. At 1× or with Steady models off the record supplies z alone.
+The original integer screen positions, sprite classification and colour draw stay in force.
+
+On lavapipe with four threads, the 144-pass ruin turn with Steady models off took
+8.89 ms per picture without depth and 15.15 ms with it at 1× (1.70×).
+At 4× the times were 57.59 and 84.24 ms (1.46×). These are whole-game timings
+with the queue drained at each endpoint and no capture during the turn. The renderer
+reported 15,925,248 and 18,022,400 bytes at 1×, 80,936,960 and 114,491,392 at 4×
+(MJS 261224-094554-bc2cfa, e1380665e7, before the later town replay ran out of memory).
 
 ### Order and what can run in parallel
 

@@ -30,9 +30,10 @@ u32 vkback_gp0(const u32 *words, u32 count);
 
 /* One corner's exact place (docs/design-2.0/steady-models.md; renderer-plan.md, row P3): x and y in the units and the space of a
  * polygon's position word (screen pixels before the drawing offset), with their fraction; `depth` the view depth, carried for
- * the depth picture (row P4), read by nothing yet. */
+ * the depth picture (row P4), in SZ units. */
 typedef struct {
     float x, y, depth;
+    int whole;      /* depth only: retain packet geometry and sprite classification */
 } GpuVkCorner;
 
 /* Transfer the whole drawing attachment, in unconverted RGBA bytes. */
