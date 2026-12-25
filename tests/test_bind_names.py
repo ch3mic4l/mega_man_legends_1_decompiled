@@ -10,12 +10,13 @@ Needs `make pc` and the disc.
 PLANTED: FAULTS, each in a copy of one source linked in place of the real one; the check that is there for it must fail."""
 import random
 import re
+import types
 from pathlib import Path
 
 import pytest
 
 import test_bindings_page as page
-from test_bindings_page import ROOT, Run, down, in_scheme, played
+from test_bindings_page import ROOT, down, in_scheme, played
 from test_options_live import original
 
 pytestmark = page.pytestmark
@@ -65,6 +66,8 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault): page
 FAULTS["a controller button without its written name"] = (
     page.MODEL, '    else snprintf(out, size, "%s", name);\n    if (size > 0) out[0] = (char)toupper((unsigned char)out[0]);\n',
     '    else snprintf(out, size, "%s", name);\n')
+# the Keyboard column 40 pixels and its gap left of its place: its cells stand in the labels
+FAULTS["a column begins in its neighbour"] = (page.PAGE, "    x[0] = (float)list->x + label + GAP;", "    x[0] = (float)list->x + label - 40.0f;")
 page.FAULTS.update({name: (*fault[:3], None, *fault[3:]) for name, fault in FAULTS.items()})
 
 
@@ -171,6 +174,19 @@ def settings(section, names):
     return original.CONFIG + f"[{section}]\n" + "".join(f"{row}={name}\n" for row, name in zip(ROWS, names))
 
 
+def apart(things, high, where):
+    """No two drawn things share a pixel: the rule of the page test's nothing_runs_into_its_neighbour (two pixels of slack: places and sizes
+    are rounded apart), on marks()' reading, which parts no name at its `]` or `|`: so no picture is left out. A picture with nothing in it,
+    or a thing without a width or a height, would pass unseen, so it fails."""
+    boxes = sorted(zip(things, high))
+    assert boxes, f"{where}: nothing is drawn"
+    assert all(w > 0 and h > 0 for (_, _, w, _), h in boxes), f"{where}: a drawn thing has no width or height: {boxes}"
+    for i, ((x, y, w, text), h) in enumerate(boxes):
+        for (x2, y2, _, text2), h2 in boxes[i + 1:]:
+            assert not (y2 < y + h - 1 and y < y2 + h2 - 1 and x2 < x + w - 2), \
+                f"{where}: `{text}` at {x},{y} ({w} wide, {h} high) and `{text2}` at {x2},{y2} run into each other"
+
+
 def shown_rows(game, home, name, section, names, *options, pad=False, scheme="1.0", more=""):
     """One run: sixteen inputs given to the sixteen rows by the settings file, the page opened at the title, the cursor on each row in turn in
     the inputs' column. [(input, cell text, least height, help texts, every text of that picture)]. `pad`: the keys are all changed, so
@@ -192,8 +208,7 @@ def shown_rows(game, home, name, section, names, *options, pad=False, scheme="1.
         assert not outside, f"{name} {label}: drawn outside the picture of {PICTURE}: {outside}"
         cut = [t for _, _, _, t in things if t.endswith(CUT_SIGN)]
         assert not cut, f"{name} {label}: a text is cut: {cut}"
-        if all("]" not in t and "|" not in t for *_, t in things):      # the page test's reading parts a line at these
-            Run(run.live, name).nothing_runs_into_its_neighbour(f"r{n}")
+        apart(things, high, f"{name} {label}")
         out.append((given, *cell(things, high, label, column), [t for *_, t in things]))
     assert run.live.code == 0, f"{name}: exit {run.live.code}\n{run.live.errors[-600:]}"
     return out, run
@@ -355,6 +370,17 @@ def longest_run(game, folder):
     return rows
 
 
+def bars_run(game, folder):
+    """Sixteen keys, first those whose shown name holds `]` or `|`: the pictures the page test's reading cannot part into their things."""
+    bars = [k for k in keys() if "]" in k[1] or "|" in k[1]]
+    assert len(bars) >= 2, f"SDL's table has {bars} with `]` or `|` in the name: the run would not be of such pictures"
+    rest = [k for k in keys() if k not in bars][:len(ROWS) - len(bars)]
+    rows, _ = shown_rows(game, folder / "keys", "bars", "keyboard", [name for name, _ in bars + rest], pad=True)
+    shown = check_names(rows, dict(keys()), "bars")
+    assert all(any(c in shown[name] for c in "]|") for name, _ in bars), f"bars: the names are shown without their `]` or `|`: {shown}"
+    print(f"BARS {[(name, shown[name]) for name, _ in bars]}")
+
+
 WAY = {"start": "start", "up": "dpup", "down": "dpdown", "right": "dpright", "cross": "a", "r2": "right_trigger"}     # the controller's way to the page
 
 
@@ -423,13 +449,29 @@ def test_the_longest_names_are_all_whole(game, tmp_path):
     ("the text boxes have another brief name", lambda game, folder: one_name(game, folder, "2.0"), "the text boxes have"),
     ("the page has the old mouse names", lambda game, folder: all_mouse(game, folder), "left shows `Left button`"),
     ("a controller button without its written name", lambda game, folder: three(game, folder, 3), "the controller column of row"),
+    ("a column begins in its neighbour", bars_run, "run into each other"),
 ])
 def test_planted_faults_are_found(tmp_path_factory, fault, check, words):
     planted(tmp_path_factory, fault, check, words)
 
 
+def test_names_with_a_bracket_or_a_bar_are_in_pictures_whose_neighbours_are_looked_at(game, tmp_path):
+    bars_run(game, tmp_path)
+
+
 def test_the_readings_fail_on_their_nearest_wrong_texts():
     """PLANTED in the readings themselves, without the program."""
+    # a run's line (its form copied from a real one) with names that hold `|` and `]`: each thing is read whole, and one in its neighbour is found
+    line = "mark r0 pass=625 overlay=[1/17|] drawn=[28;62;16;Up|93;62;12;#|105;62;28;KP |||140;62;8;]|183;62;8;-|40;158;60;Reset all|] " \
+           "high=[12.0|12.0|12.0|12.0|12.0|12.0|] keys=[]"
+    things, high, _ = marks(types.SimpleNamespace(name="x", live=types.SimpleNamespace(text=line)))["r0"]
+    assert things == [(28, 62, 16, "Up"), (93, 62, 12, "#"), (105, 62, 28, "KP ||"), (140, 62, 8, "]"), (183, 62, 8, "-"), (40, 158, 60, "Reset all")]
+    apart(things, high, "x")
+    for wrong, words in (((105, 62, 40, "KP ||"), "`KP \\|\\|` at 105,62 .* and `]` at 140,62 run into each other"), ((105, 62, 0, "KP ||"), "no width or height")):
+        with pytest.raises(AssertionError, match=words):
+            apart([wrong if t[3] == "KP ||" else t for t in things], high, "x")
+    with pytest.raises(AssertionError, match="nothing is drawn"):
+        apart([], [], "x")
     help_texts = ["Left Shift", "Default: ", "X"]
     assert check_names([("Left Shift", "L Shift", 12.0, help_texts, [])], {"Left Shift": "Left Shift"}, "x") == {"Left Shift": "L Shift"}
     for text, texts, words in (("Left S", help_texts, "a cut of"), ("L Shift", ["Default: ", "X"], "the help has not"), ("-", help_texts, "a cut of"),
