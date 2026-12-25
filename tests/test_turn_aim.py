@@ -130,7 +130,7 @@ def test_a_run_that_shows_nothing_is_refused():
     with pytest.raises(ValueError, match="2.0 is on in the original"):
         turn.same_turns("x", play(True), play(True))
     turned = {"raw": 0, "cut": 0, "turns": [], "looks": 0, "in_turn": 0, "locked": 0}
-    p = dict(act=0, on=1, placed=False, scene=0, main=3)
+    p = dict(act=0, on=1, placed=False, scene=0, main=3, pad=0)
     for name in turn.NEED:
         assert not turn.NEED[name](turned, [p])
 
@@ -163,6 +163,48 @@ def test_every_script_fits_the_player():
         for new in (True, False):
             words = turn.script(text, new, "*pad" in text).split()
             assert len(words) < 1200 and all(word.count("+") <= 4 and len(word) < 64 for word in words)
+
+
+def test_the_lock_let_go_in_a_turn_is_counted():
+    rows = [dict(act=a, pad=p) for a, p in [(0, 0x200), (0, 0), (5, 0x300), (5, 0), (5, 0x200), (0, 0)]]
+    assert turn.let_go(rows) == 1
+
+
+@pytest.fixture
+def played(tmp_path, monkeypatch):
+    """turn_aim.py as its callers start it, with a program made up here in the game's place: its exit status and the log it leaves."""
+    def go(body, *args):
+        game = tmp_path / "game"
+        game.write_text("#!/bin/sh\n" + body + "\n")
+        game.chmod(0o755)
+        monkeypatch.setenv("GAME_WORK", "x")
+        monkeypatch.setattr(turn, "ROOT", tmp_path)
+        monkeypatch.setattr(turn.join, "build", lambda *a: game)
+        monkeypatch.setattr(turn, "CASES", {"quick_pad": ("*pad", [], True, True)})
+        return turn.main(list(args))
+    return go
+
+
+@pytest.mark.parametrize("body, says", [("exit 3", "exit 3"), ('echo "P 1" > "$LIVE_LOG"', "unparsed"), ('printf "H 0" > "$LIVE_LOG"', "ends inside a line"),
+                                        ('echo "H 0" > "$LIVE_LOG"', "no pass")])
+def test_a_game_that_fails_or_leaves_half_a_log_is_a_failure(played, capsys, body, says):
+    assert played(body, "quick_pad") == 1
+    assert "quick_pad FAIL" in (said := capsys.readouterr().out) and says in said
+
+
+def test_no_log_and_an_unknown_case_stop_the_tool(played):
+    with pytest.raises(FileNotFoundError):
+        played("exit 0", "quick_pad")
+    with pytest.raises(KeyError):
+        played("exit 0", "quick")
+    with pytest.raises(SystemExit):
+        played("exit 0")
+
+
+def test_a_program_that_does_not_build_stops_the_faults(monkeypatch):
+    monkeypatch.setattr(turn.join.subprocess, "run", lambda *a, **k: turn.join.subprocess.CompletedProcess(a, 1, "no", ""))
+    with pytest.raises(RuntimeError, match="does not build"):
+        turn.join.make("x")
 
 
 def test_every_fault_has_its_site():

@@ -90,6 +90,11 @@ def away(rows):
     return out
 
 
+def let_go(rows):
+    """How often the lock-on button was let go in a quick turn."""
+    return sum(bool(a["pad"] & lock.R2 and not b["pad"] & lock.R2 and a["act"] == b["act"] == QUICK) for a, b in zip(rows, rows[1:]))
+
+
 def view(p):
     return round(math.atan2(-p["vx"], -p["vz"]) * 0x1000 / math.tau)
 
@@ -200,6 +205,17 @@ def locking():
     return s
 
 
+def lock_look():
+    """The mouse moved in the turn, the lock-on button pressed and let go in the same turn, and the mouse moved on in it."""
+    s, rng = CALM + PIN, random.Random(77)
+    for foe in ("400,-500,0", "-300,600,50", "none"):
+        for side in ("Left", "Right", "Down"):
+            for held in (1, 2, 3):
+                a, b, c = (rng.choice((-1, 1)) * rng.randrange(30, 300) for _ in "abc")
+                s += (f"*foe:{foe} +{side} .3 +{side}+X .1 *look:{a},0 +{side}+LOCK .{held} *look:{b},0 +{side} .1 *look:{c},0 .1 - .40 ")
+    return s
+
+
 # what takes the pad from him, and gives it back: START, a text of the first ruin, the bits a scene and a door's walk set, a lost focus
 CUTS = ("menu~Return *look:150,0 .20 play~Return", "*talk:0,2 ?text *look:150,0 .20 play~Z", "*hands:64 .10 *look:150,0 .20 *hands:0", "*hands:32 .10 *look:150,0 .20 *hands:0",
         "*focus:0 .20 *focus:1")
@@ -243,6 +259,7 @@ CASES = {
     "quick_pad": (AT["pad"] + quick(), join.route("death", 1395), True, True), "quick_keys": (AT["keys"] + quick(), join.route("death", 1395), False, True),
     "mouse": (AT["keys"] + looking(False), join.route("death", 1395), False, True), "stick": (AT["pad"] + looking(True), join.route("death", 1395), True, True),
     "lock_pad": (AT["pad"] + locking(), join.route("death", 1395), True, True), "lock_keys": (AT["keys"] + locking(), join.route("death", 1395), False, True),
+    "lock_look": (AT["keys"] + lock_look(), join.route("death", 1395), False, True),
     "cut": (AT["keys"] + cut(), join.route("death", 1395), False, True),
     # the game's other turns: thrown on his back, a door into another area, another stage, New Game's scene
     "hit": (".1340 *scheme ?act12 ?act0 .60 *calm " + TURN, join.route("death", 1395), False, False),
@@ -256,6 +273,7 @@ def dice_case(seed):
 
 
 NEED = {"quick_pad": lambda f, p: all(sum(t[2] == s for t in f["turns"]) >= 6 for s in SIDES.values()), "mouse": lambda f, p: f["in_turn"] >= 6,
+        "lock_look": lambda f, p: f["in_turn"] >= 18 and let_go(p) >= 18,
         "cut": lambda f, p: f["cut"] >= 9 and len(f["turns"]) >= 12,
         "lock_pad": lambda f, p: f["locked"] >= 200 and len(f["turns"]) >= 12 and f["raw"], "hit": lambda f, p: any(x["act"] == THROWN and x["on"] for x in p),
         "door": lambda f, p: any(x["main"] == 2 and x["on"] for x in p) and f["turns"], "stage": lambda f, p: any(x["placed"] and x["on"] for x in p),
