@@ -88,7 +88,8 @@ def test_each_fault_is_named(change, said):
     assert any(said in p for p in found), found
 
 
-def test_a_run_without_what_is_expected_is_refused(tmp_path, monkeypatch):
+@pytest.mark.parametrize("jobs", [1, 3])
+def test_a_run_without_what_is_expected_is_refused(tmp_path, monkeypatch, jobs):
     """The whole of group() with made runs: --expect, a run missing, a run that never switched."""
     low, high = pair()
     logs = {"30": low, "60": high, "switched": low}
@@ -110,6 +111,7 @@ def test_a_run_without_what_is_expected_is_refused(tmp_path, monkeypatch):
     class A:
         seeds, random_passes, switches, option, scale, dead = [1], 0, 4, [], 2, None
         expect = ["blend"]
+    A.jobs = jobs
     assert frp.group(A, None, tmp_path, "g", [], [], [])[0] == ["g 1: the switched run never switched"]
     A.expect = ["no-menu"]
     assert "no picture of the kind no-menu" in " ".join(frp.group(A, None, tmp_path, "g", [], [], [])[0])

@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/pc/frame_rate_play.py [--moments FILE [--press-file FILE]] [--only NAME ...] [--scale 2] [--seeds 11]
                                                  [--random-passes N] [--switches N] [--option KEY=VALUE ...] [--expect KIND ...]
-                                                 [--out build/pc/framerate] [--program build/pc/pc_game] [--timeout SECONDS]
+                                                 [--out build/pc/framerate] [--program build/pc/pc_game] [--timeout SECONDS] [--jobs 3]
 
 Needs `make pc-vk-game`, the disc image and a Vulkan driver (the CPU one will do). The window is on SDL's offscreen driver; every vblank's
 window pixels go to the --pace-log as a hash. Per group of moments and seed three runs with one input (the moments' script, then random
@@ -32,6 +32,7 @@ import re
 import statistics
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from fractions import Fraction
 from pathlib import Path
 
@@ -174,7 +175,9 @@ def group(a, program, out, label, moments, presses, card_opts):
         at = sorted(rng.sample(range(20, frames), a.switches))
         runs = {}
         options = [x for o in a.option for x in ("--option", o)]
-        for mode, start, plan in (("30", 30, []), ("60", 60, []), ("switched", 30, at)):
+
+        def play(mode, start, plan):
+            """One run in a folder of its own; its card is in memory only, so the three can run at the same time."""
             folder = out / label / f"{seed}-{mode}"
             folder.mkdir(parents=True, exist_ok=True)
             log = rf.checked_destination(folder / "pace.log", "the pace log")
@@ -183,7 +186,11 @@ def group(a, program, out, label, moments, presses, card_opts):
                     "--option", f"graphics.frame_rate={start}", *options, "--pace-log", str(log)]
             for n, p in enumerate(plan):
                 args += ["--frame-rate-at", f"{p}:{30 if n % 2 else 60}"]
-            run = sp.Run(a, program, out, label, f"{seed}-{mode}", args, moments, presses + extra, card_opts, frames, window=True)
+            return mode, log, sp.Run(a, program, out, label, f"{seed}-{mode}", args, moments, presses + extra, card_opts, frames, window=True)
+
+        with ThreadPoolExecutor(a.jobs) as pool:
+            played = list(pool.map(play, ("30", "60", "switched"), (30, 60, 30), ([], [], at)))      # a run that raises, raises here
+        for mode, log, run in played:       # the 30 run first: the others are judged against it
             report.append(run.line())
             if not run.ok:
                 problems.append(f"{run.name}: the run did not end at its frame bound ({run.msg}; log {run.log})")
@@ -226,6 +233,7 @@ def main(argv=None):
     ap.add_argument("--option", action="append", default=[], metavar="KEY=VALUE")
     ap.add_argument("--expect", action="append", default=[], metavar="KIND")
     ap.add_argument("--timeout", type=float, default=7200.0)
+    ap.add_argument("--jobs", type=int, default=3, choices=(1, 2, 3), help="the runs of a group at the same time; 1 for a time worth quoting")
     ap.set_defaults(game_arg=[])    # vk_shadow.probe reads it
     a = ap.parse_args(argv)
     program = ROOT / a.program
