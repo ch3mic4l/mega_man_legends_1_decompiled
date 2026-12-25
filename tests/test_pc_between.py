@@ -1,4 +1,5 @@
 """N4 through real OT recording, two bank changes and a private Vulkan target."""
+import os
 import subprocess
 
 import pytest
@@ -18,10 +19,49 @@ def between(tmp_path_factory):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn"])
+                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check"])
 @pytest.mark.parametrize("scale", [1, 4])
-def test_between(between, case, scale):
-    subprocess.run([between, case, str(scale)], check=True)
+@pytest.mark.parametrize("depth", ["0", "1"])
+def test_between(between, case, scale, depth):
+    subprocess.run([between, case, str(scale)], check=True, env={**os.environ, "MML_VK_DEPTH": depth})
+
+
+@pytest.mark.parametrize("scale", [1, 2])
+@pytest.mark.parametrize("steady", [False, True])
+def test_the_depth_picture_changes_no_picture(between, scale, steady):
+    """The twin: the same random input with the depth picture off and on gives the same live and private colour on every pass, no
+    exception. Inside each run the live depth is compared before and after every private draw."""
+    env = {**os.environ, **({"N4_STEADY": "1"} if steady else {})}
+    for seed in range(4):
+        out = [subprocess.run([between, "random", str(scale), str(seed)], check=True, capture_output=True, text=True,
+                              env={**env, "MML_VK_DEPTH": depth}).stdout.splitlines() for depth in ("0", "1")]
+        assert len(out[0]) == 20 and len({line.split()[5] for line in out[0] if " ready 1 " in line}) > 5
+        for off, on in zip(*out, strict=True):
+            assert off == on, f"seed {seed}"
+
+
+@pytest.mark.parametrize("src,case,scale,old,new,diagnostic", [
+    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth();\n", "", "!memcmp(depth, live_depth, bytes)"),
+    ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);\n", "",
+     "604, 324"),
+    ("gpu/gpu_select.c", "check", 1, "vkback_depth_aside(1) && ", "", "!memcmp(a, b, bytes)"),
+    ("features/steady_models.c", "check", 4, "out[i].whole = 1;", "out[i].whole = !replay;", "!c.differing"),
+    ("features/interp/between.c", "clipped", 4, "!exact[i].whole && ", "", "!result["),
+    ("features/interp/between.c", "deep", 1, "(1-fraction)*m->previous[2]", "(1-fraction)*exact[i].depth", "1.f/384"),
+])
+def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic):
+    from pathlib import Path
+    src = Path("src/pc") / src
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = subprocess.run([out, case, str(scale)], capture_output=True, text=True, env={**os.environ, "MML_VK_DEPTH": "1"})
+    print(case, p.stderr)
+    assert p.returncode != 0 and diagnostic in p.stderr
 
 @pytest.mark.parametrize("case,old,new,diagnostic", [
     ("half", "fraction = t;", "fraction = 1;", "!memcmp(result,"),

@@ -234,7 +234,7 @@ that draws.)
 | `src/pc/features/renderer_opt.c:89` | `vkback_device` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:52` | `vkback_start` | through the switch |
 | `src/pc/features/renderer_opt.c:53` | `vkback_stop` | through the switch |
-| `src/pc/features/steady_models.c:310` | `vkback_exact_counts` | state the software GPU keeps in every mode |
+| `src/pc/features/steady_models.c:312` | `vkback_exact_counts` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:386, 437` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:276` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |
@@ -869,6 +869,13 @@ At 4× the times were 57.59 and 84.24 ms (1.46×). These are whole-game timings
 with the queue drained at each endpoint and no capture during the turn. The renderer
 reported 15,925,248 and 18,022,400 bytes at 1×, 80,936,960 and 114,491,392 at 4×
 (MJS 261224-094554-bc2cfa, e1380665e7, before the later town replay ran out of memory).
+The final revision (3c618d4303, MJS 261224-125403-79c718) measured 4.51 and 9.60 ms at 1× (2.13×), 18.21 and 28.24 ms at 4× (1.55×).
+
+**With the picture in between and the kept list (m7-gfxstack20a).** The private picture has its own depth image: copied from the
+live one when the private colour is seeded, drawn, cleared and written by the same rules, with each corner's SZ between its two
+frames (`gpu_vk_between_depth`). No private draw reaches the live depth. A list check draws into that second image too
+(`gpu_vk_depth_aside`), because its whole-VRAM writes would clear the live one. A corner that only carries depth (`whole`) stays
+whole-pixel in both replays, so the switch changes no colour. Cost while both switches are on: two more depth images.
 
 ### Order and what can run in parallel
 

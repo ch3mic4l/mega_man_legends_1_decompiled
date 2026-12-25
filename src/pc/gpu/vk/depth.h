@@ -28,6 +28,7 @@ typedef struct {
 void depth_drop(VkDepthPicture *p, VkDevice device);
 void depth_clear(VkDepthPicture *p, VkCommandBuffer cmd, unsigned count, const VkClearRect *rects);
 void depth_draw(VkDepthPicture *p, VkCommandBuffer cmd, unsigned first, unsigned count);
+void depth_copy(VkDepthPicture *p, VkCommandBuffer cmd, VkImage to, VkImageLayout *layout);
 void depth_read(VkDepthPicture *p, VkCommandBuffer cmd, VkBuffer buffer, unsigned x, unsigned y, unsigned w, unsigned h);
 #endif
 #endif

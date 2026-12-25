@@ -168,7 +168,9 @@ typedef struct {
 
 static struct Between {
     Alternate colour, native, finished;
+    Alternate depth, finished_depth;    /* the same for the depth picture, when there is one */
     int seeded, active, valid, overflow;
+    int aside;                          /* a list check draws into `depth` (gpu_vk_depth_aside) */
     u32 env[6];
     int port_valid;
     u32 draws, count, used, next, replayed;
@@ -1487,7 +1489,7 @@ int gpu_vk_picture_pixels(u32 *pixels, int write) {
 }
 
 int gpu_vk_read_depth(u32 x, u32 y, u32 w, u32 h, float *out) {
-    if (!g.ready || g.failed || !g.depth.image || !out || !w || !h ||
+    if (!g.ready || g.failed || between.active || !g.depth.image || !out || !w || !h ||
         x >= g.depth.size.width || y >= g.depth.size.height ||
         w > g.depth.size.width - x || h > g.depth.size.height - y) return 0;
     submit_wait();  /* free the entire staging buffer before reusing offset zero */
@@ -1592,7 +1594,7 @@ static int make_image(u32 w, u32 h, VkImageUsageFlags usage, VkImage *image, VkD
     memset(&ci, 0, sizeof(ci));
     ci.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
     ci.imageType = VK_IMAGE_TYPE_2D;
-    ci.format = image == &g.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
+    ci.format = image == &g.depth.image || image == &between.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
     ci.extent.width = w;
     ci.extent.height = h;
     ci.extent.depth = 1;
@@ -1634,7 +1636,7 @@ static int make_view(VkImage image, VkImageView *view) {
     ci.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
     ci.image = image;
     ci.viewType = VK_IMAGE_VIEW_TYPE_2D;
-    ci.format = image == g.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
+    ci.format = image == g.depth.image || image == between.depth.image ? VK_FORMAT_R32_SFLOAT : VRAM_FORMAT;
     ci.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     ci.subresourceRange.levelCount = 1;
     ci.subresourceRange.layerCount = 1;
@@ -1981,7 +1983,7 @@ static int make_alternate(Alternate *a, u32 scale) {
 
     if (a->fb) return 1;
     fi.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
-    fi.renderPass = g.pass;
+    fi.renderPass = a == &between.depth ? g.depth.pass : g.pass;
     fi.attachmentCount = 1;
     fi.pAttachments = &a->view;
     fi.width = VRAM_W * scale;
@@ -2008,9 +2010,14 @@ static void exchange(Alternate *a, VkImage *image, VkFramebuffer *fb, VkImageLay
     a->layout = l;
 }
 
+static void switch_depth(void) {
+    exchange(&between.depth, &g.depth.image, &g.depth.fb, &g.depth.layout);
+}
+
 static void switch_target(void) {
     exchange(&between.colour, &g.rt, &g.fb, &g.layouts[0]);
     exchange(&between.native, &g.stage, &g.native_fb, &g.layouts[2]);
+    if (g.depth.image) switch_depth();
 }
 
 void gpu_vk_between_discard(void) {
@@ -2022,7 +2029,8 @@ int gpu_vk_between_seed(void) {
 
     between.seeded = 0;
     if (!g.ready || g.failed || !make_alternate(&between.colour, g.scale) ||
-        !make_alternate(&between.native, 1) || !transfer_begin()) return 0;
+        !make_alternate(&between.native, 1) ||
+        (g.depth.image && !make_alternate(&between.depth, g.scale)) || !transfer_begin()) return 0;
     prepare_images(SOURCE, 0, g.scale > 1 ? SOURCE : 0, 0);
     switch_target();
     prepare_images(DEST, 0, g.scale > 1 ? DEST : 0, 0);
@@ -2038,6 +2046,7 @@ int gpu_vk_between_seed(void) {
         vkCmdCopyImage(g.cmd, between.native.image, SOURCE, g.stage, DEST, 1, &copy);
     }
     switch_target();
+    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);
     between.draws = between.used = between.count = between.replayed = between.next = 0;
     between.seeded = 1;
     return 1;
@@ -2074,6 +2083,9 @@ int gpu_vk_between_end(void) {
     Alternate spare = between.finished;
     between.finished = between.colour;
     between.colour = spare;
+    spare = between.finished_depth;
+    between.finished_depth = between.depth;
+    between.depth = spare;
     between.valid = !between.overflow && !g.failed;
     return between.valid;
 }
@@ -2086,6 +2098,24 @@ int gpu_vk_between_pixels(u32 *out) {
     return ok_read;
 }
 
+int gpu_vk_between_depth(u32 x, u32 y, u32 w, u32 h, float *out) {
+    if (!between.valid || !between.finished_depth.image || !transfer_begin()) return 0;
+    exchange(&between.finished_depth, &g.depth.image, &g.depth.fb, &g.depth.layout);
+    int ok_read = gpu_vk_read_depth(x, y, w, h, out);
+    exchange(&between.finished_depth, &g.depth.image, &g.depth.fb, &g.depth.layout);
+    return ok_read;
+}
+
+int gpu_vk_depth_aside(int on) {
+    if (!g.ready || g.failed) return 0;
+    if (!g.depth.image || on == between.aside) return 1;
+    between.seeded = 0;     /* the seed's depth is drawn over */
+    if (!make_alternate(&between.depth, g.scale) || !transfer_begin()) return 0;
+    switch_depth();
+    between.aside = on;
+    return 1;
+}
+
 /* Everything made on the device, not the device: afterwards every handle is null and nothing is recorded. */
 static void objects_drop(void) {
     VkDevice d = g.dev.device;
@@ -2095,6 +2125,8 @@ static void objects_drop(void) {
         drop_alternate(d, &between.colour);
         drop_alternate(d, &between.native);
         drop_alternate(d, &between.finished);
+        drop_alternate(d, &between.depth);
+        drop_alternate(d, &between.finished_depth);
         memset(&between, 0, offsetof(struct Between, writes));
         vkDestroyFence(d, g.fence, NULL);
         vkDestroyCommandPool(d, g.cpool, NULL);

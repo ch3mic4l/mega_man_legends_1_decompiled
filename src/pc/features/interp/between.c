@@ -230,16 +230,19 @@ static void blend(u32 *words, const u32 record[4], GpuVkCorner *exact) {
         const PcInterpMotion *m = &a->motion;
         u32 *word = &words[1 + stride*i];
         if (m->rule == PC_INTERP_NONE || *word != v->screen ||
-            memcmp(v, &a->vertex, sizeof *v) || (exact && !a->exact)) continue;
+            memcmp(v, &a->vertex, sizeof *v) || (exact && !exact[i].whole && !a->exact)) continue;
         u32 original = *word;
         *word = pc_interp_blend(m, fraction).screen;
         pending_corners += *word != original;
         if (exact) {
             double depth = (1 - fraction)*m->depth_from + fraction*m->depth_to;
             double w = fraction*m->depth_to / depth;
-            exact[i].x = (float)((1-w)*a->previous.x + w*exact[i].x);
-            exact[i].y = (float)((1-w)*a->previous.y + w*exact[i].y);
-            exact[i].depth = (float)((1-fraction)*a->previous.depth + fraction*exact[i].depth);
+            /* Whole corners carry depth only. They move without an exact earlier place. */
+            if (a->exact) {
+                exact[i].x = (float)((1-w)*a->previous.x + w*exact[i].x);
+                exact[i].y = (float)((1-w)*a->previous.y + w*exact[i].y);
+            }
+            exact[i].depth = (float)((1-fraction)*m->previous[2] + fraction*exact[i].depth);
         }
     }
 }

@@ -1973,7 +1973,7 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         up_words = up_store[1];
         s.up_live = 0;
         memset(&redraw, 0, sizeof(redraw));
-        ok = vkback_write(0, 0, VW, VH, begin);
+        ok = vkback_depth_aside(1) && vkback_write(0, 0, VW, VH, begin);
         if (scale > 1) ok = ok && vkback_picture_pixels(boundary[which], 1);
         sent = ok ? framelist_replay(which, redraw_vulkan, NULL, NULL) : -1;
         ok = ok && vkback_read(0, 0, VW, VH, got_vk);
@@ -1990,6 +1990,7 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
         ok = vkback_write(0, 0, VW, VH, now) && ok;
         if (scale > 1) ok = vkback_picture_pixels(live_picture, 1) && ok;
         ok = vkback_gp0(env, 6) == 6 && ok;
+        ok = vkback_depth_aside(0) && ok;
         up_words = up_store[0];
         s.up_live = up_live;
         s.up_first = up_first;

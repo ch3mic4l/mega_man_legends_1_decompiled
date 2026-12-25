@@ -114,8 +114,11 @@ static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4]
         }
         ideal += how[i] == PC_STEADY_IDEAL;
     }
+    if (g.depth_only && result == PC_STEADY_EXACT) {    /* a replay draws whole corners too, as the direct draw did */
+        for (i = 0; i < corners; ++i) out[i].whole = 1;
+    }
     /* A replay is not another polygon from the game or another trace row. */
-    if (replay) return result == PC_STEADY_EXACT && !g.measure;
+    if (replay) return result == PC_STEADY_EXACT && (g.depth_only || !g.measure);
     g.st.polygons[stage][code - 0x20u][result]++;
     if (result == PC_STEADY_EXACT) {
         g.st.ideal += ideal;
@@ -136,7 +139,6 @@ static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4]
         g.win_bad |= ferror(g.trace) != 0;
     }
     if (g.depth_only && result == PC_STEADY_EXACT) {
-        for (i = 0; i < corners; ++i) out[i].whole = 1;
         return 1;
     }
     return result == PC_STEADY_EXACT && !g.measure;

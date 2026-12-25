@@ -9,10 +9,10 @@ sed -i '/pc_steady_models_pass(ev->pass/a\    { extern void capture_pass(u32); c
 gpu=src/pc/gpu/vk/gpu_vk.c
 echo '#include "../../../../tests/vk_depth_capture.h"' >> "$gpu"
 make pc-vk-game PC_JOBS=4
-# A second binary labels EVERY non-sprite polygon by its GP0 opcode,
+# A second binary labels EVERY polygon by its GP0 opcode (a sprite-shaped one 64 higher),
 # independently of the corner recorder. No change to its geometry.
 cp build/pc/pc_game build/pc/normal
-sed -i '/if (g.depth.image && !have_exact && g.exact_n == nv)/i\    if (!(t.flags \& FLAG_SPRITE)) { for (i=0;i<nv;++i) exact[i].depth=(float)c; t.first=v; t.depth_only=exact; }' "$gpu"
+sed -i '/if (g.depth.image && !have_exact && g.exact_n == nv)/i\    for (i=0;i<nv;++i) exact[i].depth=(float)(c + (t.flags \& FLAG_SPRITE ? 64 : 0)); t.first=v; t.depth_only=exact;' "$gpu"
 sed -i 's/if (g.depth.image && !have_exact && g.exact_n == nv)/if (0)/' "$gpu"
 ninja -f build/pc/build.ninja -j4 build/pc/pc_game
 .venv/bin/python -u tools/pc/depth_play.py "$@"

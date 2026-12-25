@@ -74,6 +74,7 @@ def sheet(label):
         require(colour == marked, "marker changed colour")
         missing = Counter()
         known = 0
+        sprites = [0, 0]      # unknown, known: a sprite-shaped quad (a billboard, a square-on wall) can have a record too
         left, right = bytearray(), bytearray()
         spots = {}
         for index, ((word,), d, tag) in enumerate(zip(struct.iter_unpack("<H", colour), depth, mask, strict=True)):
@@ -84,17 +85,20 @@ def sheet(label):
             require(0 <= tag <= 1, "invalid opcode")
             if tag:
                 code = round(1/tag)
-                require(32 <= code < 64 and abs(code*tag-1)<1e-5, "invalid opcode")
-                if d:
+                shaped = 96 <= code < 128      # depth_play.sh tags a sprite-shaped quad 64 higher
+                code -= 64*shaped
+                require(32 <= code < 64 and abs((code + 64*shaped)*tag-1)<1e-5, "invalid opcode")
+                if shaped:
+                    sprites[d > 0] += 1
+                elif d:
                     known += 1
                 else:
                     missing[hex(code)] += 1
                     spots.setdefault(hex(code), (index%320, index//320))
-            else:
-                pass  # A sprite-shaped quad can itself have a record.
         total = known + sum(missing.values())
         require(known > 0, "empty depth")
-        print(label, k, known, total, f"{known/total:.2%} known", missing, "first xy", spots)
+        print(label, k, known, total, f"{known/total:.2%} known", missing, "first xy", spots,
+              f"sprite-shaped: {sprites[1]} known, {sprites[0]} unknown")
         for y in range(240):
             rows += left[y*960:y*960+960] + right[y*960:y*960+960]
     dest = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"] / f"{label}.png"

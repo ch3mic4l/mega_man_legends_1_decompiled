@@ -22,19 +22,23 @@ void depth_drop(VkDepthPicture *p, VkDevice d) {
     memset(p, 0, sizeof(*p));
 }
 
-static void transition(VkDepthPicture *p, VkCommandBuffer cmd, VkImageLayout layout) {
+static void transition_image(VkImage image, VkImageLayout *from, VkCommandBuffer cmd, VkImageLayout layout) {
     VkImageMemoryBarrier barrier = {0};
     barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
-    barrier.srcAccessMask = p->layout ? VK_ACCESS_MEMORY_WRITE_BIT : 0;
+    barrier.srcAccessMask = *from ? VK_ACCESS_MEMORY_WRITE_BIT : 0;
     barrier.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
-    barrier.oldLayout = p->layout;
-    barrier.newLayout = p->layout = layout;
+    barrier.oldLayout = *from;
+    barrier.newLayout = *from = layout;
     barrier.srcQueueFamilyIndex = barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
-    barrier.image = p->image;
+    barrier.image = image;
     barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     barrier.subresourceRange.levelCount = barrier.subresourceRange.layerCount = 1;
     vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
                          0, 0, NULL, 0, NULL, 1, &barrier);
+}
+
+static void transition(VkDepthPicture *p, VkCommandBuffer cmd, VkImageLayout layout) {
+    transition_image(p->image, &p->layout, cmd, layout);
 }
 
 static void begin(VkDepthPicture *p, VkCommandBuffer cmd) {
@@ -64,6 +68,19 @@ void depth_draw(VkDepthPicture *p, VkCommandBuffer cmd, unsigned first, unsigned
     vkCmdEndRenderPass(cmd);
 }
 
+/* The whole picture into another image of the same size and format. */
+void depth_copy(VkDepthPicture *p, VkCommandBuffer cmd, VkImage to, VkImageLayout *layout) {
+    VkImageCopy copy = {0};
+    transition(p, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    transition_image(to, layout, cmd, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    copy.srcSubresource.aspectMask = copy.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    copy.srcSubresource.layerCount = copy.dstSubresource.layerCount = 1;
+    copy.extent.width = p->size.width;
+    copy.extent.height = p->size.height;
+    copy.extent.depth = 1;
+    vkCmdCopyImage(cmd, p->image, p->layout, to, *layout, 1, &copy);
+}
+
 void depth_read(VkDepthPicture *p, VkCommandBuffer cmd, VkBuffer buffer, unsigned x, unsigned y, unsigned w, unsigned h) {
     VkBufferImageCopy region = {0};
     transition(p, cmd, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
@@ -75,6 +92,12 @@ void depth_read(VkDepthPicture *p, VkCommandBuffer cmd, VkBuffer buffer, unsigne
     region.imageExtent.height = h;
     region.imageExtent.depth = 1;
     vkCmdCopyImageToBuffer(cmd, p->image, p->layout, buffer, 1, &region);
+    /* the fence alone does not make the copy visible to the host's read */
+    VkMemoryBarrier host = {0};
+    host.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    host.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+    host.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &host, 0, NULL, 0, NULL);
 }
 #else /* !MML_VK */
 typedef int depth_not_built;

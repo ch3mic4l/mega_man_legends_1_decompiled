@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 #include "common.h"
 #include "runtime.h"
 #include "pc_hooks.h"
@@ -17,17 +18,27 @@
 #include "record.h"
 #include "../src/pc/features/interp/between.h"
 #include "../src/pc/features/interp/keys.h"
+#include "../src/pc/features/steady_models.h"
 
 signed char Game_stage[1], D_800C1B61[1], Effect_sprite_queue_count[4], Shadow_queue_count[4];
 static unsigned char player[2 * 0x5F4];
 static u32 quad[2][5];
 static const char *scenario;
 #define CASE(s) (!strcmp(scenario, s))
+/* MML_VK_DEPTH=1: the same scenes with the depth picture. It may change no
+ * colour, live or private, and no private draw may touch the live depth. */
+static int depth_on;
+static int drawn_left[2], drawn_deep[2] = {1, 1};     /* random: this bank's place, and its depth over 256 */
 
 static void build(unsigned bank) {
     u32 *p = quad[bank];
     u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [26]=256};
     int left = (bank ^ CASE("reverse")) ? 48 : 16;
+    int deep = CASE("deep") && bank ? 2 : 1;
+    if (CASE("random")) {
+        left = drawn_left[bank];
+        deep = drawn_deep[bank];
+    }
     g_scratch[0] = bank;
     memcpy(g_scratch + 8, ctrl, 32);
     pc_hook_interp_camera();
@@ -43,7 +54,10 @@ static void build(unsigned bank) {
         if (bank) pc_hook_interp_event(46);
     }
     if ((!bank && CASE("appear")) || (bank && CASE("vanish"))) return;
-    ctrl[5] = left;
+    /* deep: twice as far, the camera moved so that the left edge stays put */
+    int from = CASE("clipped") && !bank ? 2000 : left;
+    ctrl[5] = from * deep;
+    ctrl[7] = 256 * (deep - 1);
     short root = bank && CASE("jump") ? 500 : left;
     short origin = left;
     if (bank && (CASE("root-limit") || CASE("root-over")))
@@ -57,10 +71,11 @@ static void build(unsigned bank) {
     if (pc_between_recording) assert(pc_interp_key_current());
     p[0] = 0x28f8f8f8;
     for (int i = 0; i < 4; ++i) {
-        int x = left + (i & 1)*8, y = 8 + (i >> 1)*8;
-        int64_t view[] = {x*4096, y*4096, 256*4096}, input[] = {x-left, y, 256};
-        p[i+1] = (y << 16) | x;
-        if (pc_precise_enabled) pc_hook_precise_project(view, 65536, x, y, ctrl, p[i+1], input, 1);
+        int vx = from*deep + (i & 1)*8, vy = 8 + (i >> 1)*8, x = vx/deep, y = vy/deep;
+        /* check: 0.9 of a pixel that only the exact corners know */
+        int64_t view[] = {vx*4096 + (CASE("check") ? 3686 : 0), vy*4096, 256*deep*4096}, input[] = {(i & 1)*8, vy, 256};
+        p[i+1] = (y << 16) | (x > 1023 ? 1023 : x);
+        if (pc_precise_enabled) pc_hook_precise_project(view, 65536/deep, vx, vy, ctrl, p[i+1], input, 1);
         if (pc_precise_enabled) pc_hook_precise_store(14, p+i+1, p[i+1]);
     }
     pc_hook_key_end();
@@ -167,12 +182,92 @@ static void bench(unsigned scale, int enabled) {
     printf("N4 synthetic scale=%u enabled=%d passes=32 ms/pass=%.5f\n", scale, enabled, (milliseconds()-start)/32);
 }
 
+static float depth_at(const float *depth, unsigned scale, unsigned x, unsigned y) {
+    return depth[(size_t)y*scale*1024*scale + x*scale];
+}
+
+/* Depth and colour outside the cleared picture: only a copy brings them
+ * into the private images, and only a clear can lose them. */
+static void mark(void) {
+    const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000};
+    const u32 packet[] = {0x200000ff, 0x01400258, 0x01400278, 0x01600258};      /* (600,320) (632,320) (600,352) */
+    const GpuVkCorner at[] = {{600, 320, 64, 1}, {632, 320, 64, 1}, {600, 352, 64, 1}};
+    gpu_select_gp0(env, 6);
+    gpu_vk_exact(3, at);
+    assert(gpu_vk_gp0(packet, 4) == 1);
+}
+
+static u32 hash(u32 h, const u32 *p, size_t bytes) {
+    for (size_t i = 0; i < bytes/4; ++i) h = (h ^ p[i])*16777619u;
+    return h;
+}
+
+/* Random places, depths and rests. The caller compares the printed lines
+ * of the same seed with the depth picture off and on. */
+static void random_run(unsigned seed, unsigned scale, u32 *pixels, size_t bytes, float *a, float *b) {
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    unsigned size = 1024*scale, rows = 512*scale, ready = 0;
+    srand(seed);
+    for (unsigned i = 0; i < 20; ++i) {
+        if (rand() % 4) {
+            drawn_left[i & 1] = rand() % 180;
+            drawn_deep[i & 1] = 1 + rand() % 2;
+        } else {
+            drawn_left[i & 1] = drawn_left[!(i & 1)];
+            drawn_deep[i & 1] = drawn_deep[!(i & 1)];
+        }
+        build(i & 1);
+        assert(gpu_vk_read_depth(0, 0, size, rows, a) == depth_on);
+        flip(pass);
+        assert(gpu_vk_read_depth(0, 0, size, rows, b) == depth_on);
+        assert(!depth_on || !memcmp(a, b, bytes));
+        u32 h = 0;
+        int now = gpu_select_between_ready();
+        ready += now;
+        if (now) {
+            assert(gpu_select_between_pixels(pixels, 0));
+            h = hash(h, pixels, bytes);
+        }
+        assert(gpu_select_between_pixels(pixels, 1));
+        printf("pass %u ready %d private %08x live %08x\n", i, now, h, hash(0, pixels, bytes));
+        draw(i & 1);
+    }
+    assert(ready >= 12);
+}
+
+/* A checked list: the replay equals the direct draw, and the check leaves
+ * the live colour and depth as they were. */
+static void checked_list(u32 *before, u32 *after, size_t bytes, float *a, float *b, unsigned scale) {
+    GpuSelectListCheck c;
+    gpu_select_framelist(1, 1);
+    pc_steady_models_pass(1, 0);
+    mark();
+    gpu_select_gp1(0x05000000u);
+    build(1);
+    draw(1);
+    assert(vkback_picture_pixels(before, 0));
+    assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, a) == depth_on);
+    gpu_select_gp1(0x05000000u);
+    gpu_select_framelist_checks(&c);
+    assert(c.checked == 1 && !c.lost && !c.unsure && !c.not_replayable);
+    assert(!c.differing);
+    assert(vkback_picture_pixels(after, 0) && !memcmp(before, after, bytes));
+    assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, b) == depth_on);
+    if (depth_on) {
+        assert(depth_at(a, scale, 52, 12) == 1.f/256 && depth_at(a, scale, 604, 324) == 1.f/64);
+        assert(!memcmp(a, b, bytes));
+    }
+}
+
 int main(int argc, char **argv) {
-    assert(argc == 3);
+    assert(argc == 3 || argc == 4);
+    depth_on = getenv("MML_VK_DEPTH") && !strcmp(getenv("MML_VK_DEPTH"), "1");
+    pc_steady_models_force(getenv("N4_STEADY") != NULL);
     scenario = argv[1];
     unsigned scale = atoi(argv[2]);
     size_t bytes = 1024 * 512 * scale * scale * sizeof(u32);
     u32 *prior = malloc(bytes), *live = malloc(bytes), *result = malloc(bytes);
+    float *prior_depth = malloc(bytes), *live_depth = malloc(bytes), *depth = malloc(bytes);
     char why[256] = "";
     gpu_select_reset();
     gpu_select_install();
@@ -186,14 +281,26 @@ int main(int argc, char **argv) {
         bench(scale, CASE("bench-on"));
         return 0;
     }
+    if (CASE("check")) {
+        checked_list(prior, live, bytes, prior_depth, live_depth, scale);
+        return 0;
+    }
     assert(pc_between_enable((CASE("end") || CASE("batch") || CASE("env")) ? 1 : CASE("start") ? 0 : 0.5));
     pc_hook_key_reset(1, player);
+    pc_steady_models_pass(1, 0);        /* with the depth picture or N4_STEADY: the corners' answers, as in the game */
+    mark();
     PcInterpPass pass = {.full_clear=true, .vblanks=2};
     flip(pass);
+    if (CASE("random")) {
+        assert(argc == 4);
+        random_run(atoi(argv[3]), scale, result, bytes, prior_depth, live_depth);
+        return 0;
+    }
     build(0);
     flip(pass);
     draw(0);
     assert(vkback_picture_pixels(prior, 0));
+    assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, prior_depth) == depth_on);
     build(1);
     pass.skip_scene_draw = CASE("skip");
     pass.camera_reset = CASE("camera");
@@ -209,6 +316,7 @@ int main(int argc, char **argv) {
     } else flip(pass);
     if (!CASE("empty")) draw(1);
     assert(vkback_picture_pixels(live, 0));
+    assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, live_depth) == depth_on);
     if (CASE("loss")) {
         vkback_inject_failure("N4 synthetic loss");
         flip(pass);
@@ -225,6 +333,10 @@ int main(int argc, char **argv) {
         assert(calls == (scale == 1 ? 1u : 2u));
     }
     assert(vkback_picture_pixels(result, 0) && !memcmp(result, live, bytes));
+    if (depth_on) {
+        assert(gpu_vk_read_depth(0, 0, 1024*scale, 512*scale, depth));
+        assert(!memcmp(depth, live_depth, bytes));      /* live depth after the private draw */
+    }
     if (CASE("skip") || CASE("camera") || CASE("placed") || CASE("follow") ||
         CASE("overflow") || CASE("resume") || CASE("aim") || CASE("extra") ||
         CASE("empty") || CASE("overflow-list") || CASE("scale") || CASE("missing") || CASE("half-turn")) {
@@ -232,6 +344,31 @@ int main(int argc, char **argv) {
         return 0;
     }
     assert(gpu_select_between_pixels(result, 0));
+    assert(gpu_vk_between_depth(0, 0, 1024*scale, 512*scale, depth) == depth_on);
+    if (depth_on) {
+        assert(depth_at(depth, scale, 604, 324) == 1.f/64);     /* the mark came with the copy */
+        assert(depth_at(depth, scale, 84, 20) == 0);            /* a quad without a record */
+    }
+    if (depth_on && CASE("half")) {
+        assert(depth_at(depth, scale, 36, 12) == 1.f/256 && depth_at(depth, scale, 52, 12) == 0);
+        assert(depth_at(live_depth, scale, 52, 12) == 1.f/256 && depth_at(live_depth, scale, 36, 12) == 0);
+    }
+    if (depth_on && CASE("start")) assert(!memcmp(depth, prior_depth, bytes));
+    if (depth_on && (CASE("end") || CASE("batch") || CASE("env"))) assert(!memcmp(depth, live_depth, bytes));
+    if (CASE("deep")) {
+        /* halfway from 256 to 512; 112/2 = 56 of view x at 384 is pixel 37 */
+        if (depth_on) {
+            assert(fabsf(depth_at(depth, scale, 40, 8) - 1.f/384) < 1e-7f && depth_at(depth, scale, 50, 6) == 0);
+            assert(fabsf(depth_at(live_depth, scale, 50, 6) - 1.f/512) < 1e-7f);
+        }
+        assert(result[(size_t)8*scale*1024*scale + 40*scale] && !live[(size_t)8*scale*1024*scale + 40*scale]);
+        return 0;
+    }
+    if (CASE("clipped")) {      /* the earlier place has no exact corner; the quad leaves (48,8) all the same */
+        assert(live[(size_t)12*scale*1024*scale + 52*scale]);
+        assert(!result[(size_t)12*scale*1024*scale + 52*scale]);
+        return 0;
+    }
     if (CASE("half") || CASE("track") || CASE("reverse") || CASE("root-limit") || CASE("offset-limit")) {
         unsigned x = CASE("reverse") ? 16 : 48;
         for (unsigned y = 8*scale; y < 16*scale; ++y) {
