@@ -3,6 +3,7 @@ import collections
 from concurrent.futures import ThreadPoolExecutor
 import os
 import random
+import re
 import shlex
 import subprocess
 from pathlib import Path
@@ -114,7 +115,7 @@ def test_any_sequence_does_what_the_page_shows(programs, tmp_path, seed, later):
 @pytest.mark.parametrize("later", [0, 1])
 def test_chosen_cases(programs, tmp_path, later):
     p = run(programs[later], tmp_path, "cases", config="# mine\n[keyboard]\n")
-    passed(p)
+    assert "R2 keeps an input: schemes 2 failures 0" in passed(p), p.stdout[-600:]      # both schemes were in force, not only asked for
     assert p.stderr.count("using default") == 0
 
 
@@ -164,8 +165,14 @@ def cells(p):
     ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=left\n", {"keyboard.Triangle": "S", "mouse.Triangle": "Left button"},
      ["triangle has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\nup=none\n", {"keyboard.Up": "Up"}, ["up has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\nstart=none\n", {"keyboard.Start": "Return, Keypad Enter"}, ["start has no key or mouse button of its own; using the default key"]),
     ("[keyboard]\ntriangle=none\n[mouse]\ntriangle=x1\n", {"keyboard.Triangle": "", "mouse.Triangle": "Side button 1"}, []),
-    ("[gamepad]\ncross=south\nl2=left_trigger\ncircle=none\n", {"gamepad.Cross": "×", "gamepad.L2": "L2", "gamepad.Circle": ""}, []),
+    # R2 turns the Options pages: a file from before that rule, or edited by hand, is read as Start's is (m7-bindpage20afix3)
+    ("[keyboard]\nr2=none\n", {"keyboard.R2": "2"}, ["r2 has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\nl2=none\nr2=none\n", {"keyboard.R2": "2", "keyboard.L2": ""}, ["r2 has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\nr2=none\n[mouse]\nr2=left\n", {"keyboard.R2": "2", "mouse.R2": "Left button"},
+     ["r2 has no key or mouse button of its own; using the default key"]),
+    ("[keyboard]\nr2=none\n[mouse]\nr2=x1\n", {"keyboard.R2": "", "mouse.R2": "Side button 1"}, []),
 ])
 def test_a_settings_file_by_hand_or_from_the_launcher(programs, tmp_path, config, shown, lines):
     p = run(programs[0], tmp_path, "load", config=config)
@@ -293,12 +300,19 @@ MODEL, INPUT, VIDEO = "src/pc/features/options/bindings.c", "src/pc/features/inp
     (MODEL, "        if (!must_stay(row) || menu_hand(t, row)) continue;", "        continue;"),
     (MODEL, "next.cell[other][column] = (Cell){1, had};", "(void)had;"),
     (MODEL, "    snprintf(kept, PC_USER_BINDING_MAX, \"%s\", name);\n    dirty = 1;\n    return 1;", "    dirty = 1;\n    return 0;"),
-], ids=["let-go", "gamepad-gate", "waits-for-release", "five-seconds", "guide-twice", "wheel-flick", "shared-with-ok", "focus", "pump", "never-lose", "swap", "saving"])
+    # m7-bindpage20afix3: R2 out of the buttons that stay; the right click it has with L2 counted as its own; the rule kept for a clear only
+    (MODEL, "    if (bit == PC_PAD_R2) return 1;", ""),
+    (MODEL, "    if (pc_bind_row(row) == PC_PAD_R2 && has(t, row_of(PC_PAD_L2), PC_BIND_MOUSE, mouse)) return 0;\n", ""),
+    (MODEL, "        if (!must_stay(row) || menu_hand(t, row)) continue;",
+     "        if (!must_stay(row) || menu_hand(t, row) || (pc_bind_row(row) == PC_PAD_R2 && !clear)) continue;"),
+], ids=["let-go", "gamepad-gate", "waits-for-release", "five-seconds", "guide-twice", "wheel-flick", "shared-with-ok", "focus", "pump", "never-lose", "swap", "saving",
+        "r2-may-go", "half-counts", "r2-swap-not-kept"])
 def test_a_broken_rule_is_found(build, tmp_path, source, old, new):
     program = build(tmp_path, 1, (source, old, new))
     runs = [run(program, tmp_path / str(i), *args) for i, args in enumerate([("cases",), ("random", 1, 300), ("random", 2, 300)])
             if (tmp_path / str(i)).mkdir() is None]
     assert any(p.returncode == 1 and "FAIL" in p.stdout for p in runs), [p.stdout[-300:] + p.stderr[-300:] for p in runs]
+    print("PLANTED", old.strip()[:60], "/", next(line for p in runs for line in p.stdout.splitlines() if line.startswith("FAIL"))[:240])
 
 
 @pytest.mark.parametrize("old,new,said", [
@@ -335,7 +349,7 @@ def test_a_label_from_the_raw_line_is_found(programs, tmp_path, files):
     (MODEL, "    before = table;\n    table = *next;", "    before = table;\n    table = *next;\n    if (column == PC_BIND_GAMEPAD) table.cell[0][0] = (Cell){1, 0};", "lost last key"),
     (MODEL, "if (paired(t, row, column)) row", "if (0) row", "paired mask"),
     (MODEL, "if (reset || input == had) return 0;", "if (reset) return 0;", "pair asked: Already used"),
-    (MODEL, "if (lost(t, row, clear ? edited : -1, column))", "if (0)", "cleared R2 indirectly"),
+    (MODEL, "if (lost(t, row, clear ? edited : -1, column))", "if (0)", "took L1's last key"),
     (MODEL, "*c = (Cell){1, input};\n    if (other", "*c = (Cell){direction(row, column) && input == 14 ? MOVED : 1, input};\n    if (other", "key 14 got 0800 expected 0020"),
     (MODEL, "    table = *next;", "    table = *next;\n    if (column == PC_BIND_GAMEPAD) table.cell[0][2] = (Cell){1, 0};", "lost pad on row"),
     (MODEL, "    write_what_differs();\n}", "    write_what_differs();\n    if (changed_column == PC_BIND_GAMEPAD) strcpy(config->gamepad[0], \"none\");\n}", "changed on reload"),
@@ -384,11 +398,29 @@ def table(text):
     return {(row, column): cells[3 * i + column] for i, row in enumerate(LINES) for column in range(3)}
 
 
-def one_edit(program, home, count=CASES):
-    return edits(passed(run(program, home, "compare", SEED, count)), count)
+SHOWN, NORMAL = collections.defaultdict(set), collections.defaultdict(set)
 
 
-def edits(text, count=CASES):
+def learn(cases):
+    """What the tables call an input, read where nothing is refused: the cell of an allowed `give` or `take` shows the given input
+    (SHOWN[column, input]), and a cell marked as its default shows the default (NORMAL[scheme, launcher, row, column]). Two cells are left
+    out: OK's key and gamepad button, whose mark means that it follows Cross (it has no default of its own), and R2's mouse button in scheme
+    2.0, whose mark means the half of L2's right click. A name with two texts is in both sets: `taken` then says it is not sure."""
+    for c in cases:
+        if not c.refused and c.op in ("give", "take"):
+            SHOWN[c.column, c.input].add(c.after[c.row, c.column].rstrip("*"))
+        for (row, column), text in c.before.items():
+            if text.endswith("*") and not (row == "OK" and column != MOUSE) and not (c.scheme and row == "R2" and column == MOUSE):
+                NORMAL[c.scheme, c.op in ("take", "put_back"), row, column].add(text.rstrip("*"))
+
+
+def one_edit(program, home, count=CASES, real=False):
+    """`real`: the run of a model as it is (2.0's, this version's): its tables are read for the words (learn). A run of a planted fault is not."""
+    return edits(passed(run(program, home, "compare", SEED, count)), count, real)
+
+
+def edits(text, count=CASES, real=False):
+    """The edits in what a run said. SHOWN and NORMAL are this process's own: a worker that reads a shared run learns its words too."""
     out = []
     for line in text.splitlines():
         if line.startswith("CASE\x1f"):
@@ -396,6 +428,8 @@ def edits(text, count=CASES):
             assert refused in ("refused", "allowed") and int(n) == len(out), line
             out.append(Case(int(n), int(scheme), op, row, int(column), given, table(before), refused == "refused", said, table(after)))
     assert len(out) == count, f"{len(out)} of {count} edits"
+    if real:
+        learn(out)
     return out
 
 
@@ -407,50 +441,199 @@ def groups(cells, row, after=False):
     return {name for name, columns in (("hand", (KEY, MOUSE)), ("pad", (PAD,))) if any(has(c) for c in columns)}
 
 
+def menu_hand(cells, row):
+    """A key, or a mouse button that is not OK's as well: what a row of the menus needs without a gamepad (bindings.h's rule, written again here)."""
+    mouse = cells[row, MOUSE].strip("*")
+    if row == "R2" and mouse in cells["L2", MOUSE].strip("*").split(", "):      # with L2 it turns no page: not R2's own
+        mouse = ""
+    return bool(cells[row, KEY].strip("*")) or bool(mouse) and mouse not in cells["OK", MOUSE].strip("*").split(", ")
+
+
+MENU = {"2.0": ("Up", "Down", "Cross", "Triangle"), "this version": ("Up", "Down", "Cross", "Triangle", "Start", "R2")}
+USED, GIVE, KEEP = "Used by {0}, which has no other. Change {0} first.", "Give {0} another {1} first.", "{0} must keep a key or mouse button of its own."
+R2_FIRST = "Reset L2 first to give R2 the right button."
+R2_LAST, R2_WORDS = "R2's last key or mouse button", "R2's last key, the right click with L2 still there: the words of a button that stays"
+HALF = "Right button*"      # L2's and R2's mouse cell in scheme 2.0 while R2 has the half of L2's right click
+R2_HALF_ONLY = "R2's half of the right click, asked for by an R2 whose only input of its own is the button it gives up for it"
+
+
+def own(cells, row, column, version):
+    """The inputs of a cell that are the row's own, as the table shows them. OK's key or gamepad button with the default's mark is Cross's
+    (OK follows it); R2's half of the right click was no input of R2's for 2.0."""
+    text = cells[row, column]
+    if text.endswith("*") and row == "OK" and column != MOUSE:
+        return set()
+    if version == "2.0" and row == "R2" and column == MOUSE and text == cells["L2", MOUSE] == HALF:
+        return set()
+    return set(filter(None, text.rstrip("*").split(", ")))
+
+
+def taken(c, shown, normal):
+    """(the texts of the input the edit puts into its cell, None) or (None, why this is not known). A clear puts nothing there; a reset its
+    default, which OK's key and gamepad button (it follows Cross again) and R2's mouse button in scheme 2.0 do not have."""
+    if c.op == "clear" or (c.op in ("reset", "put_back") and ((c.row == "OK" and c.column != MOUSE) or (c.scheme and c.row == "R2" and c.column == MOUSE))):
+        return set(), None
+    texts = shown.get((c.column, c.input)) if c.op in ("give", "take") else normal.get((c.scheme, c.op == "put_back", c.row, c.column))
+    if texts is None or len(texts) != 1:
+        what = f"the input {c.input!r} of column {c.column}" if c.op in ("give", "take") else f"the default of {c.row} column {c.column} in scheme {c.scheme}"
+        return None, f"no table of an allowed edit shows one text for {what}: {sorted(texts or [])}"
+    return set(filter(None, next(iter(texts)).split(", "))), None
+
+
+def called_for(c, version, shown=SHOWN, normal=NORMAL):
+    """None when the refusal's sentence is one its own edit and its own table call for, else what is missing. Written from the rules
+    (docs/design-2.0/options-menu.md, "The bindings sub-page"; docs/pc-options-pages.md), not from the model:
+    `Used by X`: X is another row, and the input the edit puts into its cell is the only one X has in that group (keys and mouse buttons
+    are one group, gamepad buttons the other).
+    `X must keep`: X is a button of the menus; the edit is its own key or mouse cell, or takes a key or mouse button of X's; and X has no
+    key or mouse button of its own for the menus outside that column (a mouse button that OK has too is not its own, nor is for R2 one
+    that L2 has too).
+    `Give X another ...`: X is the edited row, the words are those of the edited column's group, the edit is no clear, and all X has in
+    that group is in the edited cell. `Reset L2 first`: R2's mouse cell in scheme 2.0, no clear."""
+    cells, column = c.before, c.column
+    group = (PAD,) if column == PAD else (KEY, MOUSE)
+    gets, unsure = taken(c, shown, normal)
+    if unsure:
+        return unsure
+
+    def last(row):
+        """The row has an input in the edited column's group, and none of it outside the edited column."""
+        return bool(own(cells, row, column, version)) and not any(own(cells, row, other, version) for other in group if other != column)
+
+    for row in LINES:
+        if c.said == USED.format(row):
+            if row == c.row:
+                return "the row named is the edited one"
+            if not last(row) or not own(cells, row, column, version) <= gets:
+                return f"{row} has {sorted(own(cells, row, column, version))} in the edited column and the edit puts {sorted(gets)} there: it does not take {row}'s last"
+            return None
+        if c.said == KEEP.format(row):
+            if row not in MENU[version]:
+                return f"{row} is no button of the menus for {version}"
+            if column == PAD or not (row == c.row or own(cells, row, column, version) & gets):
+                return f"the edit is not {row}'s key or mouse cell and takes none of its keys or mouse buttons"
+            other = MOUSE if column == KEY else KEY
+            if other == KEY and own(cells, row, KEY, version):
+                return f"{row} has a key"
+            shared = (set() if row == "Cross" else own(cells, "OK", MOUSE, version)) | (own(cells, "L2", MOUSE, version) if row == "R2" else set())
+            if other == MOUSE and own(cells, row, MOUSE, version) - shared:
+                return f"{row} has a mouse button that is not OK's"
+            return None
+        for words, columns in (("gamepad button", (PAD,)), ("key or mouse button", (KEY, MOUSE))):
+            if c.said == GIVE.format(row, words):
+                if version == "2.0":
+                    return "2.0 has no such sentence"
+                if row != c.row or column not in columns or c.op == "clear":
+                    return f"the edit is {c.op} of {c.row} column {column}"
+                return None if last(row) else f"{row} has an input of that group outside the edited cell, or none in it"
+    if c.said == R2_FIRST and version != "2.0":
+        return None if (c.scheme, c.row, column) == (1, "R2", MOUSE) and c.op != "clear" else f"the edit is {c.op} of {c.row} column {column} in scheme {c.scheme}"
+    return "no sentence of a refusal"
+
+
+def refusal_faults(c, version):
+    """What is wrong with a refused edit by itself, whatever the other version did: it leaves its whole table as it was, and its sentence is
+    one that its own edit and its own table call for (called_for). Read before any allowed difference."""
+    if not c.refused:
+        return []
+    out = []
+    cells = sorted(cell for cell in c.before.keys() | c.after.keys() if c.before.get(cell) != c.after.get(cell))
+    if cells:
+        out.append(f"{version} refuses and changes {cells}")
+    why = called_for(c, version)
+    if why:
+        out.append(f"{version} refuses with the sentence {c.said!r}, which this edit does not call for: {why}")
+    return out
+
+
 def allowed_difference(two, tip):
     """The rule for an edit the two versions answer differently, from the table before it and the ones after it; None: no rule."""
     if two.refused and tip.refused:
         # not a difference in what is refused: the edited row's own last input, in the words 2.0 had for the four menu buttons only
         words = (f"{two.row} must keep a key or mouse button of its own.", f"Give {two.row} another key or mouse button first.")
-        return "the same refusal in the new words" if (two.said, tip.said) == words and two.after == tip.after == two.before else None
+        if (two.said, tip.said) == words and two.after == tip.after == two.before:
+            return "the same refusal in the new words"
+        # another row takes R2's last key while R2 has the right button with L2: for 2.0 R2 then had nothing (`Used by R2`), here it has
+        # nothing of its own (`R2 must keep`)
+        half = two.before["L2", MOUSE] == two.before["R2", MOUSE] == HALF
+        if two.scheme and two.column == KEY and two.row != "R2" and half and two.before["R2", KEY].strip("*") and \
+                (two.said, tip.said) == (USED.format("R2"), KEEP.format("R2")) and two.after == tip.after == two.before:
+            return R2_WORDS
+        return None
     if not tip.refused and (two.scheme, two.op, two.row, two.column, two.input) == (1, "give", "R2", MOUSE, "right") and \
             two.before["L2", MOUSE] == "Right button*" and tip.after == {**two.before, ("R2", MOUSE): "Right button*"}:
-        return "R2's half of the right click, given"    # 2.0 takes the button from L2, or refuses when L2 has no other
+        # 2.0 takes the button from L2, or refuses when L2 has no other
+        return "R2's half of the right click, given" if not two.refused or two.said == USED.format("L2") else None
     if two.refused == tip.refused:
         return None
+    if tip.refused and tip.said == KEEP.format("R2") and (two.scheme, two.op, two.row, two.column, two.input) == (1, "give", "R2", MOUSE, "right") and \
+            two.before["L2", MOUSE] == HALF:
+        # 2.0 takes the button from L2 (a swap). This version would give R2 the half of L2's right click (the rule above), which is no
+        # input of R2's own: the table that would give, written here, leaves R2 without one
+        joined = {**two.before, ("R2", MOUSE): HALF}
+        return R2_HALF_ONLY if menu_hand(two.before, "R2") and not menu_hand(joined, "R2") else None
     after = tip.after if two.refused else two.after
     lost = {row: groups(two.before, row) - groups(after, row, True) for row in LINES}
     own = "pad" if two.column == PAD else "hand"
     if two.refused:
-        # 2.0 did not count the half: another row takes R2's last key, and R2 still has the right button with L2
-        half = all(cells[row, MOUSE] == "Right button*" for cells in (two.before, after) for row in ("L2", "R2"))
-        if two.scheme and two.column == KEY and two.row != "R2" and half and two.before["R2", KEY].strip("*") and not after["R2", KEY] and not any(lost.values()):
-            return "R2's half of the right click, still there"
         return None
-    if two.scheme and two.column == MOUSE and two.row != "R2" and two.before["L2", MOUSE] == two.before["R2", MOUSE] == "Right button*" and lost["R2"]:
-        return "R2's half of the right click"
-    if two.op in ("reset", "put_back") and two.after[two.row, two.column] == "*" and own in lost[two.row]:
+    if tip.said == KEEP.format("Start"):
+        # 2.0 let Start lose its last key or mouse button of its own: no way past the title or into the START menu without a gamepad
+        return "Start's last key or mouse button" if menu_hand(two.before, "Start") and not menu_hand(two.after, "Start") else None
+    if tip.said == KEEP.format("R2"):
+        # 2.0 let R2 lose its last key or mouse button of its own: no way to the Controls page of Options without a gamepad
+        return R2_LAST if menu_hand(two.before, "R2") and not menu_hand(two.after, "R2") else None
+    if two.op in ("reset", "put_back") and two.after[two.row, two.column] == "*" and own in lost[two.row] and \
+            tip.said == (R2_FIRST if (two.scheme, two.row, two.column) == (1, "R2", MOUSE) else
+                         GIVE.format(two.row, "gamepad button" if two.column == PAD else "key or mouse button")):
         return "a reset to an empty default"
     return None
 
 
-def compare(two, tip):
-    """(what no rule explains, how often each rule was needed)"""
+REPAIRED = "Start without a key in the settings file, repaired when read (not compared)"
+REPAIRED_R2 = "R2 without a key of its own in the settings file, repaired when read (not compared)"
+REPAIRED_BOTH = "Start and R2 without a key in the settings file, repaired when read (not compared)"
+REPAIRS = {("Start",): REPAIRED, ("R2",): REPAIRED_R2, ("R2", "Start"): REPAIRED_BOTH}
+
+
+def repaired(a, b):
+    """The rule for two edits whose tables differ before the edit, by its actual cause: the rows of (R2, Start) that have no key or mouse
+    button of their own in 2.0's table and a key in this version's, with the mouse cell as it was (the repair gives the key only).
+    None: the tables differ for no such row."""
+    rows = tuple(row for row in ("R2", "Start") if not menu_hand(a.before, row) and menu_hand(b.before, row) and b.before[row, KEY].strip("*") and
+                 a.before[row, MOUSE] == b.before[row, MOUSE] and not a.before[row, KEY].strip("*"))
+    others = [row for row in ("R2", "Start") if row not in rows and menu_hand(a.before, row) != menu_hand(b.before, row)]
+    elsewhere = [cell for cell in a.before if cell[1] != KEY and a.before[cell] != b.before[cell]]      # the repair gives keys only
+    return None if others or elsewhere else REPAIRS.get(rows)
+
+
+def compare(two, tip, versions=("2.0", "this version")):
+    """(what no rule explains, how often each rule was needed). `versions`: whose rules each side's refusals are read by; a list compared
+    with itself is read by its own on both sides."""
     assert len(two) == len(tip) > 0, f"{len(two)} and {len(tip)} edits"
     found, rules = [], collections.Counter()
     for a, b in zip(two, tip):
-        assert a[:7] == b[:7], f"edit {a.edit} does not start alike: {a[:7]} {b[:7]}"
-        if (a.refused, a.said, a.after) == (b.refused, b.said, b.after):
+        faults = refusal_faults(a, versions[0]) + refusal_faults(b, versions[1])      # first: no rule below excuses one
+        about = f"edit {a.edit} scheme {a.scheme} {a.op} {a.row} column {a.column} {a.input}"
+        if a.before != b.before:
+            # the tables 2.0 could start from and this version cannot: Start, or R2, without a key or mouse button of its own (repaired
+            # when read). The two edits are then not one edit: nothing of them is compared, and the case is counted under its cause.
+            assert a[:6] == b[:6] and repaired(a, b), f"edit {a.edit} does not start alike: {a[:7]} {b[:7]}"
+            if faults:
+                found.append(f"not compared, a refusal at fault: {about}: {'; '.join(faults)}")
+            else:
+                rules[repaired(a, b), a.row] += 1
             continue
-        rule = allowed_difference(a, b)
+        assert a[:6] == b[:6], f"edit {a.edit} does not start alike: {a[:7]} {b[:7]}"
+        same = (a.refused, a.said, a.after) == (b.refused, b.said, b.after)
+        rule = None if same or faults else allowed_difference(a, b)
         if rule:
             rules[rule, a.row] += 1
-        else:
+        elif faults or not same:
             changed = {cell: (a.before[cell], a.after[cell], b.after[cell]) for cell in a.before if not a.before[cell] == a.after[cell] == b.after[cell]}
-            what = "both refuse, not alike" if a.refused and b.refused else "2.0 refuses, the other allows" if a.refused else \
-                "this version refuses, the other allows" if b.refused else "both allow, not alike"
-            found.append(f"{what}: edit {a.edit} scheme {a.scheme} {a.op} {a.row} "
-                         f"column {a.column} {a.input}: {a.said!r} {b.said!r} {changed}")
+            what = "alike, a refusal at fault" if same else "both refuse, not alike" if a.refused and b.refused else \
+                "2.0 refuses, the other allows" if a.refused else "this version refuses, the other allows" if b.refused else "both allow, not alike"
+            found.append(f"{what}: {about}: {a.said!r} {b.said!r} {changed}" + "".join(f"; {fault}" for fault in faults))
     return found, rules
 
 
@@ -459,7 +642,7 @@ def two_0(build, tmp_path_factory):
     def make(folder):
         program = build(folder, 0, (MODEL, None, at_commit(TWO_0)))
         (folder / "said").write_bytes(passed(run(program, folder, "compare", SEED, CASES)).encode())
-    return edits((once(tmp_path_factory, "bindings-two_0", make) / "said").read_bytes().decode())
+    return edits((once(tmp_path_factory, "bindings-two_0", make) / "said").read_bytes().decode(), real=True)
 
 
 @pytest.fixture(scope="module")
@@ -467,12 +650,18 @@ def tip(programs, tmp_path_factory):
     """The same edits by the program as it is."""
     def make(folder):
         (folder / "said").write_bytes(passed(run(programs[0], folder, "compare", SEED, CASES)).encode())
-    return edits((once(tmp_path_factory, "bindings-tip", make) / "said").read_bytes().decode())
+    return edits((once(tmp_path_factory, "bindings-tip", make) / "said").read_bytes().decode(), real=True)
 
 
 def test_one_edit_is_refused_as_2_0_refuses_it(two_0, tip):
     found, rules = compare(two_0, tip)
     seen = collections.Counter((c.scheme, c.op, c.refused) for c in tip)
+    said = collections.Counter((version, re.sub(r"\b(%s)\b" % "|".join(LINES), "X", c.said)) for version, cases in (("2.0", two_0), ("this version", tip))
+                               for c in cases if c.refused)
+    for (version, sentence), n in sorted(said.items()):
+        print(f"refusals of {version}: {n} {sentence!r}, each called for by its own edit and table")
+    unsure = [name for name, texts in [*SHOWN.items(), *NORMAL.items()] if len(texts) != 1]
+    print(f"words read from allowed edits: {len(SHOWN)} inputs, {len(NORMAL)} defaults, with two texts: {unsure}")
     print(f"edits {len(tip)} refused by 2.0 {sum(c.refused for c in two_0)} here {sum(c.refused for c in tip)} unexplained {len(found)}")
     for (rule, row), n in sorted(rules.items()):
         print(f"allowed difference: {rule}: {row} {n}")
@@ -480,8 +669,12 @@ def test_one_edit_is_refused_as_2_0_refuses_it(two_0, tip):
     for scheme in (0, 1):
         for op in ("clear", "reset", "give", "take", "put_back"):
             assert seen[scheme, op, False] > 400 and (seen[scheme, op, True] or op == "put_back"), (scheme, op, seen)
-    assert {rule for rule, _ in rules} == {"R2's half of the right click", "R2's half of the right click, still there", "R2's half of the right click, given",
-                                           "a reset to an empty default", "the same refusal in the new words"}, rules
+    assert {rule for rule, _ in rules} - {REPAIRED_BOTH} == {R2_LAST, R2_WORDS, R2_HALF_ONLY, "R2's half of the right click, given", "a reset to an empty default",
+                                                             "the same refusal in the new words", "Start's last key or mouse button", REPAIRED, REPAIRED_R2}, rules
+    assert sum(n for (rule, _), n in rules.items() if rule in REPAIRS.values()) < len(tip) // 5, "too few edits were compared"
+    # R2 has a key or a mouse button of its own in every table this version starts from or leaves
+    for c in tip:
+        assert menu_hand(c.before, "R2") and menu_hand(c.after, "R2"), f"edit {c.edit}: R2 has no key or mouse button of its own: {c}"
     follows = [c for c in tip if not c.refused and c.op != "clear" and groups(c.before, "OK") - groups(c.after, "OK")]
     ways = collections.Counter((c.op, c.row) for c in follows)
     print("OK back to Cross:", dict(ways))
@@ -514,35 +707,33 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, tip):
     """Each input a rule reads, changed so that the rule no longer calls for the difference."""
     pairs = {}
     for a, b in zip(two_0, tip):
-        if a.refused != b.refused:
+        if a.before == b.before and a.refused != b.refused:
             pairs.setdefault(allowed_difference(a, b), (a, b))
 
     def refused(rule, cell=None, text=None, **fields):
+        """The pair of the rule with one input changed: one finding, and not for a refusal's own fault (the version that refused keeps its table)."""
         a, b = (c._replace(**fields) for c in pairs[rule])
         if cell:
             when, *cell = cell
-            a, b = (c._replace(**{when: {**getattr(c, when), tuple(cell): text}}) for c in (a, b))
-        assert len(compare([a], [b])[0]) == 1, (rule, cell, text, fields)
+            tables = lambda c: ("before", "after") if when == "before" and c.refused else () if when == "after" and c.refused else (when,)
+            a, b = (c._replace(**{t: {**getattr(c, t), tuple(cell): text} for t in tables(c)}) for c in (a, b))
+        found = compare([a], [b])[0]
+        assert len(found) == 1 and "refuses and changes" not in found[0], (rule, cell, text, fields, found)
 
     for rule, (a, b) in pairs.items():
         assert rule and compare([a], [b])[0] == []
         other = [a._replace(refused=b.refused, after=b.after)], [b._replace(refused=a.refused, after=a.after)]
         assert len(compare(*other)[0]) == 1, f"{rule}: the other way round"
-    half, still, empty = "R2's half of the right click", "R2's half of the right click, still there", "a reset to an empty default"
-    refused(half, scheme=0)
-    refused(half, column=KEY)
-    refused(half, row="R2")
-    refused(half, ("after", "R2", KEY), "K")                   # R2 has a key left
-    refused(half, ("before", "R2", MOUSE), "Right button")     # the button is R2's own
-    refused(still, scheme=0)
-    refused(still, column=PAD)
-    refused(still, row="R2")
-    refused(still, ("after", "R2", MOUSE), "")                 # the half is gone
-    refused(still, ("after", "L2", MOUSE), "Middle button")
-    refused(still, ("before", "R2", MOUSE), "Right button")
-    refused(still, ("after", "R2", KEY), "K")
-    last = next(row for row in LINES if "pad" in groups(pairs[still][0].before, row))
-    refused(still, ("after", last, PAD), "")                   # another row loses its last
+    empty = "a reset to an empty default"
+    refused(R2_LAST, ("after", "R2", KEY), "K")                # R2 has a key left
+    refused(R2_LAST, said=KEEP.format("Triangle"))             # another row's sentence
+    refused(R2_LAST, said=USED.format("R2"))                   # the sentence of a row's last input: R2 has not lost its last in such a pair
+    # R2 is left with the right click it has with L2, which is not its own: with a button of its own there the rule does not hold
+    halved = next((a, b) for a, b in zip(two_0, tip) if a.before == b.before and allowed_difference(a, b) == R2_LAST and a.after["R2", MOUSE] == a.after["L2", MOUSE] == HALF)
+    first, pairs[R2_LAST] = pairs[R2_LAST], halved
+    refused(R2_LAST, ("after", "R2", MOUSE), "Side button 2")
+    refused(R2_LAST, ("after", "L2", MOUSE), "Middle button")  # the right button is then R2's alone
+    pairs[R2_LAST] = first
     given = "R2's half of the right click, given"
     refused(given, scheme=0)
     refused(given, op="take")
@@ -553,36 +744,216 @@ def test_the_nearest_to_each_allowed_difference_is_found(two_0, tip):
     refused(given, ("after", "R2", MOUSE), "Right button")
     refused(given, ("after", "L2", MOUSE), "")                 # L2 loses it
     refused(given, ("after", "Up", KEY), "")
+    # the same edit refused: only while the half would be all R2 has of its own
+    refused(R2_HALF_ONLY, scheme=0)
+    refused(R2_HALF_ONLY, op="take")
+    refused(R2_HALF_ONLY, row="L2")
+    refused(R2_HALF_ONLY, column=PAD)
+    refused(R2_HALF_ONLY, input="left")
+    refused(R2_HALF_ONLY, ("before", "L2", MOUSE), "Right button")    # the button is L2's own: no half to join
+    refused(R2_HALF_ONLY, ("before", "R2", KEY), "K")                  # R2 has a key: the half may be given
+    refused(R2_HALF_ONLY, said=KEEP.format("Start"))                   # another row's sentence
+    refused(R2_HALF_ONLY, said=USED.format("L2"))
     # both allow, and both refuse: another table or another sentence
-    a, b = next((a, b) for a, b in zip(two_0, tip) if not a.refused and not b.refused and a.after != b.after)
+    a, b = next((a, b) for a, b in zip(two_0, tip) if a.before == b.before and not a.refused and not b.refused and a.after != b.after)
     assert allowed_difference(a, b) == given and len(compare([a], [b._replace(after=a.after)])[0]) == 1
-    a, b = next((a, b) for a, b in zip(two_0, tip) if a.refused and b.refused and a.said != b.said)
-    assert allowed_difference(a, b)
+    words = {}
+    for a, b in zip(two_0, tip):
+        if a.before == b.before and a.refused and b.refused and a.said != b.said:
+            words.setdefault(allowed_difference(a, b), (a, b))
+    assert words.keys() == {"the same refusal in the new words", R2_WORDS}, words.keys()
+    a, b = words["the same refusal in the new words"]
     other = {**b.after, ("Up", KEY): "K"}
     for x, y in ((a, b._replace(said="Give Start another key or mouse button first.")), (a._replace(row="Start"), b._replace(row="Start")),
                  (a, b._replace(after=other)), (a._replace(after=other), b._replace(after=other))):
         assert "both refuse, not alike" in compare([x], [y])[0][0]
+    a, b = words[R2_WORDS]
+    whole = lambda c: c._replace(before={**c.before, ("R2", MOUSE): "Middle button"}, after={**c.after, ("R2", MOUSE): "Middle button"})
+    for x, y in ((a, b._replace(said="Give R2 another key or mouse button first.")), (a, b._replace(said=KEEP.format("Start"))),
+                 (a._replace(scheme=0), b._replace(scheme=0)), (a._replace(row="R2"), b._replace(row="R2")),
+                 (a._replace(column=MOUSE), b._replace(column=MOUSE)), (whole(a), whole(b)),      # a button of R2's own: nothing is refused for R2
+                 (a, b._replace(after=other)), (a._replace(after=other), b._replace(after=other))):
+        found = compare([x], [y])[0]
+        assert len(found) == 1 and ("both refuse, not alike" in found[0] or "a refusal at fault" in found[0]), found
     row, column = pairs[empty][0].row, pairs[empty][0].column
     refused(empty, op="give")
     refused(empty, ("after", row, column), "K*")               # the default is not empty
     if column != PAD:
         refused(empty, ("after", row, KEY if column == MOUSE else MOUSE), "K")      # the row has another input
+    start = "Start's last key or mouse button"
+    refused(start, ("after", "Start", KEY), "K")               # Start has a key left
+    refused(start, ("after", "Start", MOUSE), "Side button 1")  # or a mouse button that is not OK's
+    refused(start, said=KEEP.format("Triangle"))               # another row's sentence
+    # the tables 2.0 starts from otherwise: only Start, or R2, without a key or mouse button of its own there, with a key here, is let
+    # through, each for its own cause
+    for row, rule in (("Start", REPAIRED), ("R2", REPAIRED_R2)):
+        a, b = next((a, b) for a, b in zip(two_0, tip) if a.before != b.before and repaired(a, b) == rule and not a.refused and not b.refused)
+        assert compare([a], [b]) == ([], {(rule, a.row): 1})
+        # no key and no mouse button of its own, and not 2.0's table again (that would be one edit on one table, no case of this rule)
+        gone = "" if a.before[row, MOUSE] != "" else b.before["OK", MOUSE].strip("*").split(", ")[0]
+        assert gone != a.before[row, MOUSE] and not menu_hand({**b.before, (row, KEY): "", (row, MOUSE): gone}, row), (row, gone)
+        nearest = [(a._replace(before={**a.before, (row, KEY): "K"}), b),                                   # 2.0's table has a key: nothing to repair
+                   (a, b._replace(before={**b.before, (row, KEY): "", (row, MOUSE): gone})),                  # this version's has none
+                   (a._replace(before={**a.before, (row, MOUSE): "Side button 2"}), b),                      # 2.0's has a mouse button of its own
+                   (a, b._replace(before={**b.before, (row, MOUSE): "Side button 2"})),                      # the repair gave more than the key
+                   (a, b._replace(before={**b.before, ("L3", PAD): "K"})),                                    # a cell no repair touches
+                   (a, b._replace(row="Up" if b.row != "Up" else "Down"))]
+        other = "Start" if row == "R2" else "R2"      # the other row's cause is not this one's: another rule's name, or none
+        swapped = b._replace(before={**b.before, (other, KEY): "", (other, MOUSE): ""})
+        assert repaired(a, swapped) is None, (row, repaired(a, swapped))
+        nearest.append((a, swapped))
+        for pair in nearest:
+            with pytest.raises(AssertionError, match="does not start alike"):
+                compare([pair[0]], [pair[1]])
+    a, b = next((a, b) for a, b in zip(two_0, tip) if a.before != b.before and repaired(a, b) == REPAIRED_R2)
+    halves = 0
+    for button in (b.before["L2", MOUSE] or "Middle button", "Middle button", "Side button 2"):
+        half = b._replace(before={**b.before, ("R2", KEY): "", ("R2", MOUSE): button, ("L2", MOUSE): button})
+        if half.before == a.before:      # 2.0's own table (its R2 had the right click with L2): one edit on one table, no case of this rule
+            continue
+        halves += 1
+        assert not menu_hand(half.before, "R2")
+        with pytest.raises(AssertionError, match="does not start alike"):      # the button R2 has with L2 is not a repair
+            compare([a], [half])
+    assert halves >= 2, halves
+
+
+SIDES = {R2_LAST: "this version", R2_HALF_ONLY: "this version", "a reset to an empty default": "this version", "Start's last key or mouse button": "this version",
+         R2_WORDS: "both", "R2's half of the right click, given": "2.0", "the same refusal in the new words": "both",
+         REPAIRED: "this version", REPAIRED_R2: "this version", "alike": "both"}
+
+
+def test_a_refusal_that_changes_its_table_or_says_nothing_is_found(two_0, tip):
+    """Planted in real records of every allowed difference (and of a refusal both versions give alike): an unrelated cell changed in the
+    refused version's table, its sentence emptied, its sentence another row's. Each is reported, whatever the rule would allow."""
+
+    def bystander(c):
+        """A row the edit has nothing to do with, by a rule of this test's own: not the edited row, not L2 or R2 (the right click's pair),
+        and nothing at all in the edited column. None: this record has no such row."""
+        return next((row for row in LINES if row not in (c.row, "L2", "R2") and not c.before[row, c.column].strip("*")), None)
+
+    pairs = {}
+    for a, b in zip(two_0, tip):
+        same = (a.refused, a.said, a.after) == (b.refused, b.said, b.after)
+        rule = repaired(a, b) if a.before != b.before else "alike" if same else allowed_difference(a, b)
+        if rule == REPAIRED_BOTH:      # both causes at once: too rare for a record of each kind; compare() reads it by the same lines
+            continue
+        if (a.refused or b.refused) and (rule not in REPAIRS.values() or (b.refused and not a.refused)) and all(bystander(c) for c in (a, b) if c.refused):
+            pairs.setdefault(rule, (a, b))
+    assert pairs.keys() == SIDES.keys(), pairs.keys() ^ SIDES.keys()      # the list of rules is written here, not taken from the comparison
+    planted, valid = 0, collections.Counter()
+    for rule, (a, b) in pairs.items():
+        assert compare([a], [b])[0] == [], rule
+        for version, c in (("2.0", a), ("this version", b)):
+            if not c.refused:
+                assert SIDES[rule] not in (version, "both"), (rule, version)
+                continue
+            assert SIDES[rule] in (version, "both"), (rule, version)
+            cell = next(cell for cell in (("Start", PAD), ("Select", PAD)) if cell[0] != c.row and c.after[cell].strip("*"))
+            other = next(row for row in ("Select", "L3") if row != c.row)
+            # wrong and allowed: sentences each version does say, about a row this edit cannot be about, or in the other group's words
+            by = bystander(c)
+            menu = next((row for row in MENU[version] if row != c.row and (c.column == PAD or not c.before[row, c.column].strip("*"))), None)
+            wrong = [(USED.format(by), f"it does not take {by}'s last")]
+            if menu:
+                wrong.append((KEEP.format(menu), f"the edit is not {menu}'s key or mouse cell"))
+            if c.said.startswith("Give "):
+                words = "gamepad button" if c.column != PAD else "key or mouse button"
+                wrong.append((GIVE.format(c.row, words), f"the edit is {c.op} of {c.row} column {c.column}"))
+            assert all(sentence != c.said for sentence, _ in wrong), (rule, version, c.said)
+            for change, words in (({"after": {**c.after, cell: ""}}, f"{version} refuses and changes [{cell!r}]"),
+                                  ({"said": ""}, f"{version} refuses with the sentence ''"),
+                                  ({"said": KEEP.format(other)}, f"{version} refuses with the sentence '{other} must keep"),
+                                  *(({"said": sentence}, why) for sentence, why in wrong)):
+                pair = (a._replace(**change), b) if c is a else (a, b._replace(**change))
+                found = compare([pair[0]], [pair[1]])[0]
+                assert len(found) == 1 and words in found[0], (rule, version, change, found)
+                planted += 1
+                if change.get("said") in [sentence for sentence, _ in wrong]:
+                    valid[rule] += 1
+                    print(f"PLANTED wrong but allowed sentence / {rule} / {version} / edit {c.edit}: {found[0][:70]} ... {found[0][found[0].index(version + ' refuses'):][:230]}")
+                else:
+                    print(f"PLANTED {rule} / {version} / {next(iter(change))}: {found[0][:60]} ... {found[0][found[0].index(words):][:90]}")
+    assert planted >= 4 * len(SIDES) and valid.keys() == SIDES.keys() and valid[REPAIRED] >= 1 and valid[REPAIRED_R2] >= 1, valid
+
+
+def test_a_refusal_is_called_for_by_its_edit_and_table_and_the_nearest_is_not():
+    """called_for on records written down here: each sentence with an edit and a table that call for it, then one input of its rule changed.
+    The words are this test's own, so it needs no run of the program."""
+    blank = {(row, column): "" for row in LINES for column in range(3)}
+    usual = {**blank, ("Up", KEY): "Up*", ("Cross", KEY): "Z*", ("OK", KEY): "Z*", ("OK", MOUSE): "Left button*", ("L1", KEY): "Q*", ("L1", PAD): "L1*",
+             ("L2", MOUSE): HALF, ("R2", MOUSE): HALF, ("L2", KEY): "1*", ("Circle", KEY): "K", ("Circle", PAD): "Circle*"}
+    shown = {(KEY, "K"): {"K"}, (KEY, "J"): {"J"}, (PAD, "K"): {"K"}, (MOUSE, "middle"): {"Middle button"}, (KEY, "both"): {"K", "Key K"}}
+    normal = {(scheme, False, "L1", KEY): {"Q"} for scheme in (0, 1)}
+
+    def why(said, op="give", row="Up", column=KEY, given="K", scheme=1, cells=usual, version="this version"):
+        return called_for(Case(0, scheme, op, row, column, given, cells, True, said, cells), version, shown, normal)
+
+    used, keep, give = USED.format("Circle"), KEEP.format("Up"), GIVE.format("L1", "key or mouse button")
+    assert why(used) is None                                                                    # Up takes K, Circle's only key
+    assert "does not take" in why(used, given="J")                                              # another key
+    assert "does not take" in why(used, cells={**usual, ("Circle", MOUSE): "Middle button"})     # Circle has a mouse button too
+    assert "does not take" in why(used, column=PAD)                                             # the other group, where Circle has another
+    assert "does not take" in why(used, op="clear")                                             # a clear takes nothing
+    assert "does not take" in why(USED.format("L1"))                                            # a row the edit is not about
+    assert "edited one" in why(USED.format("Up"))
+    half = dict(row="L2", column=MOUSE, given="middle")
+    for version in ("this version", "2.0"):      # L2's mouse cell: R2 keeps a key or a button of its own here, and for 2.0 the half was no input
+        assert "does not take" in why(USED.format("R2"), **half, version=version)
+        assert "does not take" in why(USED.format("R2"), **half, cells={**usual, ("R2", KEY): "2*"}, version=version)
+    r2, keyed = KEEP.format("R2"), {**usual, ("R2", KEY): "J*"}
+    assert why(r2, op="clear", row="R2", cells=keyed) is None                                   # the right click with L2 is not R2's own
+    assert why(r2, row="Up", given="J", cells=keyed) is None                                    # Up takes J, R2's only key
+    assert "takes none of its keys" in why(r2, row="Up", given="K", cells=keyed)                # another key
+    assert "has a mouse button" in why(r2, op="clear", row="R2", cells={**keyed, ("R2", MOUSE): "Middle button"})
+    assert why(r2, op="clear", row="R2", cells={**keyed, ("R2", MOUSE): "Left button"}) is None  # that mouse button is OK's as well
+    assert why(r2, op="clear", row="R2", scheme=0, cells={**keyed, ("R2", MOUSE): "", ("L2", MOUSE): ""}) is None
+    assert "has a key" in why(r2, op="clear", row="R2", column=MOUSE, cells={**keyed, ("R2", MOUSE): "Middle button"})
+    assert why(r2, op="clear", row="R2", column=MOUSE, cells={**usual, ("R2", MOUSE): "Middle button"}) is None
+    assert "not R2's key or mouse cell" in why(r2, op="clear", row="R2", column=PAD, cells=keyed)
+    assert "no button of the menus" in why(r2, op="clear", row="R2", cells=keyed, version="2.0")
+    assert why(keep, op="clear") is None                                                        # Up's only key cleared
+    assert "has a mouse button" in why(keep, op="clear", cells={**usual, ("Up", MOUSE): "Middle button"})
+    assert why(keep, op="clear", cells={**usual, ("Up", MOUSE): "Left button"}) is None          # that mouse button is OK's as well
+    assert "has a key" in why(keep, op="clear", column=MOUSE)
+    assert "not Down's key or mouse cell" in why(KEEP.format("Down"), op="clear")               # another button of the menus
+    assert "not Up's key or mouse cell" in why(keep, op="clear", column=PAD)
+    assert "no button of the menus" in why(KEEP.format("L1"), op="clear", row="L1")
+    assert "no button of the menus" in why(KEEP.format("Start"), op="clear", row="Start", cells={**usual, ("Start", KEY): "Return*"}, version="2.0")
+    assert why(KEEP.format("Start"), op="clear", row="Start", cells={**usual, ("Start", KEY): "Return, Keypad Enter*"}) is None
+    assert why(give, op="reset", row="L1") is None
+    assert "the edit is reset of L1" in why(GIVE.format("L1", "gamepad button"), op="reset", row="L1")      # the other group's words
+    assert "the edit is clear of L1" in why(give, op="clear", row="L1")                         # a clear may empty its own cell
+    assert "the edit is give of Up" in why(give)                                                # another row
+    assert "outside the edited cell" in why(give, op="reset", row="L1", cells={**usual, ("L1", MOUSE): "Middle button"})
+    assert why(give, op="reset", row="L1", version="2.0") == "2.0 has no such sentence"
+    first = dict(op="reset", row="R2", column=MOUSE)
+    assert why(R2_FIRST, **first) is None
+    assert why(R2_FIRST, **first, scheme=0) and why(R2_FIRST, **{**first, "column": KEY}) and why(R2_FIRST, **{**first, "row": "L2"}) and why(R2_FIRST, **{**first, "op": "clear"})
+    assert why(R2_FIRST, **first, version="2.0") == "no sentence of a refusal"
+    assert why("", op="clear") == why("Nothing changed.", op="clear") == why("Already used by Circle.") == "no sentence of a refusal"
+    # NOT SURE is a fault, never a pass: an input no allowed edit showed, one shown with two texts, a default no table showed
+    for given in ("unseen", "both"):
+        assert "no table of an allowed edit shows one text for the input" in why(used, given=given), given
+    assert "no table of an allowed edit shows one text for the default of Up" in why(used, op="reset")
 
 
 def test_the_comparison_leaves_nothing_out(two_0):
-    good = two_0[:2000]
-    assert compare(good, good) == ([], {})
+    good, both = two_0[:2000], ("2.0", "2.0")       # 2.0's edits on both sides: each refusal is read by 2.0's rules
+    assert compare(good, good, both) == ([], {})
+    # the same list read by this version's rules on one side is not clean: 2.0 did not count R2's half of the right click
+    assert any("this version refuses with the sentence 'Used by R2" in line for line in compare(good, good)[0])
     with pytest.raises(AssertionError, match="1999 edits"):
         compare(good, good[:-1])
     other = dict(good[7].before)
     other["OK", PAD] += "x"
     with pytest.raises(AssertionError, match="edit 7 does not start alike"):
-        compare(good, [*good[:7], good[7]._replace(before=other), *good[8:]])
+        compare(good, [*good[:7], good[7]._replace(before=other), *good[8:]], both)
     one = next(c for c in good if not c.refused)
     for change in ({"after": {**one.after, ("Start", PAD): "x"}}, {"said": "x"}):
-        assert "both allow, not alike" in compare([one], [one._replace(**change)])[0][0]
+        assert "both allow, not alike" in compare([one], [one._replace(**change)], both)[0][0]
     one = next(c for c in good if c.refused and c.row != "R2")
-    assert "2.0 refuses" in compare([one], [one._replace(refused=False)])[0][0]
+    assert "2.0 refuses" in compare([one], [one._replace(refused=False)], both)[0][0]
     with pytest.raises(AssertionError, match="no src/pc"):
         at_commit("0" * 40)
 

@@ -26,7 +26,8 @@ import sys
 import threading
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "tests"))
+sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
+import original
 
 SHOT = 18 * 100       # a shot nothing stops
 KINDS = (0, 1, 2, 3)   # the mode byte: Actor_mode_handlers has four entries (not set up, in play, out of life, posed by a scene)
@@ -249,7 +250,7 @@ def menus(on):
     s = "*pad title~Return .30 Return ?game scene~Z .60 Return .30 free~Z play~Z .40 *look:0,-60 .8 "
     for i in range(22):
         sign = 1 if i % 2 else -1
-        s += f".{rng.randrange(6, 25)} =play{i} menu~Return .25 Up Up .12 Z ?options .{rng.randrange(20, 45)} =open{i} S ?menu .{rng.randrange(8, 30)} "
+        s += f".{rng.randrange(6, 25)} =play{i} menu~Return .25 Up Up Up .12 Z ?options .{rng.randrange(20, 45)} =open{i} S ?menu .{rng.randrange(8, 30)} "
         s += f"play~Return *look:{sign * rng.randrange(60, 200)},{-sign * 120} .{rng.randrange(6, 14)} "
         if on and i == 20:
             s += "*scheme:0 .10 =old *scheme:1 .10 =new *look:1,0 .10 *stick:0,-20000 .10 =stick *stick:0,0 .6 *look:0,1 .10 "
@@ -358,12 +359,14 @@ FAULTS = {
                                        ("src/pc/game/pc_main.c", "    pc_frontend_sight_pass(); ", "    pc_crosshair_capture();\n    pc_frontend_sight_pass(); ")])}
 
 
-def build(folder):
+def build(folder, live="pc_crosshair_live.c",
+          wraps=("pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear")):
+    """The game with the scripted player and the probe tests/`live`, which defines what the lines below declare."""
     from test_options_live import WRAPS, build_game
     source = (ROOT / "tests/pc_options_live.c").read_text()
     for site, text in [
-            ("static char *words[400];", "static void watch(const PcOverlay *o);\nstatic void before_pass(void), after_pass(void);\nstatic int extra(const char *word, int first), "
-             "extra_state(const char *state, int *is);\nstatic char *words[1200];"),
+            ("static char *words[8000];", "static void watch(const PcOverlay *o);\nstatic void before_pass(void), after_pass(void);\nstatic int extra(const char *word, int first), "
+             "extra_state(const char *state, int *is);\nstatic char *words[8000];"),
             ("    __real_pc_video_set_overlay(v, o);", "    watch(o);\n    __real_pc_video_set_overlay(v, o);"),
             ("    __real_pc_hook_frame();", "    before_pass();\n    __real_pc_hook_frame();\n    after_pass();"),
             ('    fprintf(stderr, "live: no state %s\\n", state);', '    if (extra_state(state, &i)) return i;\n    fprintf(stderr, "live: no state %s\\n", state);'),
@@ -373,8 +376,10 @@ def build(folder):
             raise ValueError(f"probe site {site!r}")
         source = source.replace(site, text)
     folder.mkdir(parents=True, exist_ok=True)
-    return build_game(folder, source + (ROOT / "tests/pc_crosshair_live.c").read_text(), WRAPS + [
-        "pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear"])
+    # The player has its own wrap of pc_video_present (WRAPS). A probe that wraps it too (pc_crosshair_live.c) gets the player's as
+    # live_present (LIVE_OWN_PRESENT) and calls it; a probe without one (pc_lock_live.c) leaves the player's in place.
+    own = "#define LIVE_OWN_PRESENT 1\n" if "pc_video_present" in wraps else ""
+    return build_game(folder, own + source + (ROOT / "tests" / live).read_text(), WRAPS + [w for w in wraps if w not in WRAPS])
 
 
 RENDERER = []      # --renderer vulkan
@@ -396,7 +401,7 @@ def record(game, folder, case, on=True, mark=True):
            "LIVE_SHOTS": str(shots), "LIVE_LOG": str(log), **({} if mark else {"MARK_OFF": "1"})}
     if "--press-file" in args:      # beside a window only the recorder takes a press file
         args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
-    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--scale", "2", *RENDERER, *args,
+    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--scale", "2", *RENDERER, *original.options(), *args,
                            "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=6000)
     run = Live(done.stdout, done.stderr, done.returncode)
     if run.code:

@@ -120,8 +120,9 @@ The launcher's Controls page is on the same model (`src/pc/features/options/bind
 and settings lines, without the question before a swap. A change in either place writes the lines of the cells it changes and no other,
 unless the file would then give something else than is shown.
 
-The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The row
-`Key bindings` stays `Not included in this build` until the page is there.
+The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is what the page shows and which call it makes. The page
+is built (m7-bindpage20a: `bindings_page.c`; `docs/pc-options-pages.md`, "Key bindings", says where it differs from this list and why),
+and the row `Key bindings` is live.
 
 - **Rows:** `pc_bindings_rows()`, 17 today: the sixteen buttons of the input layer's table in its order, then `OK`. Text:
   `pc_bindings_label`. Then two lines of the page's own, `Reset all` and `Back`. 19 lines do not fit one window: show 8 and
@@ -132,8 +133,10 @@ The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is
   text is Cross's, shaded, and its `normal` is Cross's present input too.
 - **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,
   Select `pc_bindings_reset`, Triangle leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`; call the save after each
-  change too, for Escape still closes the game except while a press is waited for (it writes only when something changed). Call
-  `pc_bindings_pass` once a pass.
+  change too, because the window can close at any time (it writes only when something changed). Call
+  `pc_bindings_pass` once a pass. OK here is also an input bound to OK alone, which no pad mask holds: the screen hands its press to the
+  page as Cross's (`pc_options_screen_ok`; `docs/pc-options-pages.md`, "OK"), on the other new pages too. The page has no Back or Cancel
+  binding of its own: Triangle is the only way back besides the line `Back`, and the model never lets Triangle lose its last key.
 
 | State (`pc_bindings_pass`) | Shown in the help line | What the page does |
 |---|---|---|
@@ -148,12 +151,12 @@ The logic exists (`src/pc/features/options/bindings.h`, m7-bindings20a); this is
 | Text | When |
 |---|---|
 | `Nothing changed.` | Escape, 5 seconds without a press, the window lost the focus, the controller was unplugged |
-| `This key closes the game.` | Escape as a key (the wait already ends on it, so only a caller that asks for it by itself sees this) |
+| `This key opens the menu.` | Escape as a key (the wait already ends on it, so only a caller that asks for it by itself sees this) |
 | `This key turns full screen on and off.` | F11 |
 | `This key cannot be used.`, `This button cannot be used.` | it has no name the settings file could keep |
 | `No controller is connected.` | the Controller column without one |
 | `Used by L1, which has no other. Change L1 first.` | a swap would leave the other row with nothing |
-| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up and Down | the change would leave menus without a confirm, a way back or a way to the other lines. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too |
+| `Cross must keep a key or mouse button of its own.`, the same for Triangle, Up, Down, Start and R2 | the change would leave menus without a confirm, a way back or a way to the other lines, or (Start, m7-bindpage20a) the game without a way past the title picture and into the START menu, where this page is, or (R2, m7-bindpage20afix3) the Options screen without a way to its Controls page, where this page is. A controller does not count: it can be unplugged; nor, but for Cross, a mouse button that is OK too; nor, for R2, the right click it has together with L2 under control scheme 2.0 |
 
 **Rules the page can rely on:** a change acts at once; what is held at that moment, the new input included, reaches nobody before it is let go and
 pressed again (the wheel: until it has rested for a quarter of a second). An input is in one row of its column; only OK may share, with Cross, and on the mouse with any button (the left button is OK in
@@ -252,7 +255,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 | `label`, `help` | the text as shown, and the explanation line under the page (may be empty) |
 | `kind` | toggle (Off / On), choice (a list of value texts), range (low, high, step; shown as a bar and a number) or action (opens a sub-page, e.g. the bindings) |
 | `values` | for a choice: per value its config name (`fsr1`) and its text as shown (`FSR 1`); a toggle's names are `off` and `on` |
-| `fallback` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off` |
+| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Seven rows have two: `player` for a player's start, `off` for a developer run (the user, 2026-12-24) |
 | `off` | the value that gives the 1.0 behaviour (`off`, `original`, `30`, ...); for a row with no such value (the sensitivities, `Upscaler quality`) the same as `fallback`, since the row acts only while another option is on |
 | `disabled()` | NULL, or a function that returns NULL when the entry can be changed, else the reason as a short text; the entry is then drawn grey and its reason shown on the help line ("greyed out with the reason", never hidden) |
 | `value_disabled(v)` | the same per value of a choice (an upscaler version this system cannot run) |
@@ -264,6 +267,9 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   setting anywhere else (foundation.md, option C, rule 1).
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
+- **Seven rows are on for a player** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
+  timer`, `Skip cutscenes`, `Mash through text`. A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
+  Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
 - **`Fix flicker` is the one feature row whose default follows another row** (GPU-Q3: on by default with the new
   renderer, off with the original one). It can be used with both (m7-flickfix1). Until the player sets it, it reads On
   once High resolution is in force and Off with Original (`pc_option_default`); a value the player set holds with both.
@@ -277,13 +283,13 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 - **Command line, for tests.** `--option KEY=VALUE`, repeatable, the same keys and value names; an unknown key or
   value is a usage error (exit 2), a disabled one is accepted and reads as its `off` value with one warning line.
   `--list-options` prints the table (key, values, default, page, label), for tests and for the documentation.
-  Developer runs do not read the player's file; they start from the listed defaults unless `--option` says otherwise.
+  Developer runs do not read the player's file; they start from the listed defaults, the seven rows above from their `off` value, unless `--option` says otherwise.
   With those, every feature reads as its `off` value (`Fix flicker` too, since `Renderer` is Original and its default follows it), which keeps the
   release replay on 1.0 behaviour now that the separate "1.0 mode" switch is dropped. `--option` is each feature's
   test handle.
 - **Self-tests** (no disc): keys unique and well formed; every `fallback` and `off` value valid; **every row's default
-  equals the one listed in the tables below** (the test holds its own copy of the list, so changing a default means
-  changing both); with all defaults in force every feature row reads as its `off` value; `Fix flicker` reads On with
+  equals the one listed in the tables below** (the test holds its own copy of the list with a player's and a developer run's default of
+  every row, so changing a default means changing both); with a developer run's defaults in force every feature row reads as its `off` value; `Fix flicker` reads On with
   `graphics.renderer` at High resolution and Off with Original while nobody set it, and as set with both once it is; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
   page's width in the game's font widths; a lint over every text a player can see (labels, values, help, reasons, the
   prompt line) that refuses the brand words Sony, PlayStation, Microsoft, Xbox, Nintendo and Switch and the name
@@ -299,20 +305,21 @@ The other three pages come from the table.
 
  "Key" is the row's key. "Default" is the row's own
 default: off (the 1.0 behaviour) unless a user answer, named in the cell, says otherwise. Each row was checked against
-parts 5a and 5b of the user's answers: GPU-Q3 is the only one that turns a feature on by default.
+parts 5a and 5b of the user's answers: GPU-Q3 turned one feature on by default; on 2026-12-24 the user added the seven marked **bold** below
+(a player's default; a developer run has the other value).
 
 **Controls**
 
 | Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
 |---|---|---|---|---|---|
-| `Control scheme` | `1.0 (original)` / `2.0 (mouse and stick aim)` | `1.0 (original)` | `controls.scheme` | on close | |
+| `Control scheme` | `1.0 (original)` / `2.0 (mouse and stick aim)` | **`2.0 (mouse and stick aim)`** | `controls.scheme` | on close | |
 | `Mouse sensitivity` | bar, 1 to 10 | 5 | `controls.mouse_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Stick sensitivity` | bar, 1 to 10 | 5 | `controls.stick_sensitivity` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Invert right stick` | `Off` / `On` | `Off` | `controls.invert_stick` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Crosshair color` | white / red / orange / yellow / green / cyan / blue / pink | white | `controls.crosshair_color` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Crosshair size` | 1..10 | 4 | `controls.crosshair_size` | now | scheme is 1.0: `Needs control scheme 2.0` |
 | `Crosshair opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | `controls.crosshair_opacity` | now | scheme is 1.0: `Needs control scheme 2.0` |
-| `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Follows the type of the connected controller.` | `△○×□` (the original) | `controls.button_pictures` | now | |
+| `Button pictures` | `△○×□` / `YBAX` / `XABY` / `Auto`; help line for `Auto`: `Shows what is on your controller or keyboard. Works at once.` | `Auto` (first `△○×□`; the user, 2026-12-24) | `controls.button_pictures` | now | |
 | `Key bindings` | opens the bindings sub-page (keyboard, mouse, gamepad; every mouse button bindable, CTL-Q5) | (none: an action) | (action) | now | |
 
 **`Auto`** (config name `auto`; the others are `shapes`, `ybax`, `xaby`) follows the connected pad's type, as the user
@@ -336,14 +343,14 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
 |---|---|---|---|---|---|
 | `Display` | `Windowed` / `Full screen` | `Windowed` (1.0's) | `[game] fullscreen` (existing) | now | |
-| `Renderer` | `Original` / `High resolution` | `Original` | `graphics.renderer` | restart (the first build; `now` if the renderer task proves a live switch) | no usable graphics device: `This system has no supported graphics device` |
-| `Resolution` | `Original (320x240)` / `Display (WxH)` / the whole multiples between them, as `WxH` | `Original (320x240)` | `graphics.resolution` | now | renderer is Original: `Needs the High resolution renderer` |
-| `Smooth edges` | `Off` / `On` | `Off` | `graphics.smooth_edges` | now | renderer is Original: `Needs the High resolution renderer`; above 4 times: `Only up to 4 times the original resolution` |
+| `Renderer` | `Original` / `High resolution` | `Original` | `graphics.renderer` | restart | the value High resolution, when it did not start: `This system has no supported graphics device`; after a crash at the start: `It stopped the game at its last start. Choose it again to retry.`; lost in play: `The graphics device stopped. Original is used until a restart.`; the row, in a build without it: `Not included in this build` |
+| `Resolution` | `Original (320x240)` / `2x (640x480)` / `3x (960x720)` / `4x (1280x960)` / `6x (1920x1440)` / `8x (2560x1920)` / `Display` (follows the window; its help says the scale in force) | `Original (320x240)` | `graphics.resolution` | now | High resolution is not running: `Needs the High resolution renderer` |
+| `Smooth edges` | `Off` / `On` | `Off` | `graphics.smooth_edges` | now | renderer is Original: `Needs the High resolution renderer`; above 4 times: `Only up to 4 times the original resolution`. Its help, where nothing comes of it: `Not enough graphics memory for this at the present resolution.`; `This window can only show the original size.` |
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
-| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `The game itself still runs at 30. Only the drawing is smoothed.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
+| `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. The game keeps its speed. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
 | `Fix flicker` | `Off` / `On` | follows the renderer until set: Original `Off`, High resolution **`On`** (GPU-Q3) | `graphics.fix_flicker` | now | |
-| `Steady models` | `Off` / `On`; help line: `3D shapes stop wobbling when the camera turns.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; resolution is Original: `Needs a resolution above the original` (m7-steady20a; `steady-models.md`) |
+| `Steady models` | `Off` / `On`; help line: `3D shapes stop wobbling when the camera turns. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
 | `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |
 
@@ -356,17 +363,22 @@ be filled by a function.
 
 | Text as shown | Values as shown | Default | Key | Applies | Greyed out when (reason shown) |
 |---|---|---|---|---|---|
-| `Run and shoot` | `Off` / `On` | `Off` | `game.run_and_shoot` | on close | |
-| `Fast loading` | `Off` / `On` | `Off` | `game.fast_loading` | next load | |
-| `Save anywhere` | `Off` / `On` | `Off` | `game.save_anywhere` | on close | |
-| `Play timer` | `Off` / `On` | `Off` | `game.play_timer` | now | |
-| `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | `Off` | `game.skip_cutscenes` | now | |
-| `Mash through text` | `Off` / `On` | `Off` | `game.mash_text` | now | |
+| `Run and shoot` | `Off` / `On` | **`On`** | `game.run_and_shoot` | on close | |
+| `Fast loading` | `Off` / `On` | **`On`** | `game.fast_loading` | next load | |
+| `Save anywhere` | `Off` / `On` | **`On`** | `game.save_anywhere` | on close | |
+| `Play timer` | `Off` / `On` | **`On`** | `game.play_timer` | now | |
+| `Skip cutscenes` | `Off` / `On`; help line: `In a cutscene press Start, then hold OK 3 seconds. Works at once.` | **`On`** | `game.skip_cutscenes` | now | |
+| `Mash through text` | `Off` / `On` | **`On`** | `game.mash_text` | now | |
+| `Drops last longer` | `Off` / `On`; help line: `Dropped items stay twice as long before they vanish. Works at once.` | **`On`** | `game.long_drops` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
-it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only:
-the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
+it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only
+(in the START menu, in the save and load lists and at the ending; never during play, the user 2026-12-24): the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
 greyed with its reason where saving is refused (SAVE-Q7).
+`Drops last longer` (the user, 2026-12-24) is, like the six rows above it, on for a player who has not chosen (`--play`, the
+launcher, no arguments) and off in a developer run, so that a developer run stays the unchanged game: the row's `player` cell in
+`option_table.c` says so, and `--list-options` prints a player's default. Switched while a drop lies, it counts for each step that drop
+has not yet reached (its second wait, its blink): [pc-port.md](../pc-port.md), "Drops last longer".
 
 ## Recommendation
 

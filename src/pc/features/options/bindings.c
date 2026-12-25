@@ -34,7 +34,10 @@ static Table before;                    /* the table before the last change */
 /* The option's state, in one place. Scheme 2.0 fires with the left mouse button and locks on (the game's L2) with the right one. The
  * launcher comes before the options are set: there it is the settings file's, as the game's start will take it. */
 static int scheme_2(void) {
-    if (in_launcher) return config->options[PC_OPT_SCHEME] > 0 && pc_option_value_reason(PC_OPT_SCHEME, config->options[PC_OPT_SCHEME]) == NULL;
+    if (in_launcher) {
+        int value = pc_option_read(PC_OPT_SCHEME, config->options[PC_OPT_SCHEME]);
+        return value > 0 && pc_option_value_reason(PC_OPT_SCHEME, value) == NULL;
+    }
     return pc_option(PC_OPT_SCHEME) != 0;
 }
 
@@ -202,14 +205,17 @@ static int lost(const Table *next, int row, int cleared, int column) {
 static int must_stay(int row) {
     u32 bit = pc_bind_row(row);
 
-    return is_cross(row) || bit == PC_PAD_TRIANGLE || bit == PC_PAD_UP || bit == PC_PAD_DOWN;
+    if (bit == PC_PAD_R2) return 1; /* R2: alone it turns the Options screen to every page, so to Controls, where this page is */
+    return is_cross(row) || bit == PC_PAD_TRIANGLE || bit == PC_PAD_UP || bit == PC_PAD_DOWN || bit == PC_PAD_START; /* Start: the title and the START menu open by it alone */
 }
 
-/* The row works in a menu without a gamepad: a mouse button that is OK as well confirms there, whatever else it is. */
+/* The row works in a menu without a gamepad: a mouse button that is OK as well confirms there, whatever else it is. A button that
+ * L2 has too (2.0's right click) presses both, and L2 with R2 turns no page (options_menu.c): it is not R2's own. */
 static int menu_hand(const Table *t, int row) {
     int mouse = input_at(t, row, PC_BIND_MOUSE, 0);
 
     if (input_at(t, row, PC_BIND_KEYBOARD, 0) != PC_BIND_NONE) return 1;
+    if (pc_bind_row(row) == PC_PAD_R2 && has(t, row_of(PC_PAD_L2), PC_BIND_MOUSE, mouse)) return 0;
     return mouse != PC_BIND_NONE && (is_cross(row) || !has(t, row_of(PC_INPUT_OK_BIT), PC_BIND_MOUSE, mouse));
 }
 
@@ -410,8 +416,14 @@ void pc_bindings_label(int row, char *out, size_t size) {
     if (size > 0) out[0] = (char)toupper((unsigned char)out[0]);
 }
 
+static int (*pad_names)(void);
+
+void pc_bindings_pad_names(int (*names)(void)) {
+    pad_names = names;
+}
+
 void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t size) {
-    /* by the value of "Button pictures": the shapes, YBAX, XABY. "Auto" has the shapes until the pictures know the gamepad's type. */
+    /* the shapes, YBAX, XABY: as the pictures have it now (pc_bindings_pad_names), else by the value of "Button pictures", "Auto" as the shapes */
     static const struct {
         const char *name, *text[3];
     } pad[] = {
@@ -430,7 +442,7 @@ void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t si
         {"wheel_up", "Wheel up"}, {"wheel_down", "Wheel down"},
     };
     const char *name = pc_bind_name(column, input);
-    int pictures = pc_option(PC_OPT_BUTTON_PICTURES);
+    int pictures = pad_names != NULL ? pad_names() : pc_option(PC_OPT_BUTTON_PICTURES);
     size_t i;
 
     if (input == PC_BIND_NONE) name = "";

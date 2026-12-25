@@ -7,6 +7,7 @@
 static const char *const names[PC_OVERLAY_LAYER_COUNT] = {
     [PC_OVERLAY_LAYER_TIMER] = "play timer",     [PC_OVERLAY_LAYER_CROSSHAIR] = "crosshair",
     [PC_OVERLAY_LAYER_SKIP] = "Skip prompt",     [PC_OVERLAY_LAYER_OPTIONS] = "Options window",
+    [PC_OVERLAY_LAYER_QUIT] = "Quit game",
     [PC_OVERLAY_LAYER_TEST_CARD] = "test card",
 };
 

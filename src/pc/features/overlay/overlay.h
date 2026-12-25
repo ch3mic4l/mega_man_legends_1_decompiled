@@ -153,6 +153,7 @@ typedef enum {
     PC_OVERLAY_LAYER_TIMER,
     PC_OVERLAY_LAYER_SKIP,      /* the Skip prompt */
     PC_OVERLAY_LAYER_OPTIONS,   /* the Options window */
+    PC_OVERLAY_LAYER_QUIT,
     PC_OVERLAY_LAYER_TEST_CARD, /* for developers */
     PC_OVERLAY_LAYER_COUNT
 } PcOverlayLayer;

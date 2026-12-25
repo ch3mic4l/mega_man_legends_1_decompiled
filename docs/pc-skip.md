@@ -3,7 +3,7 @@
 Part of [pc-port.md](pc-port.md), "Video"; a file of its own because that one is at the 512 KB limit.
 
 2.0's Skip cutscene (m7-skipcore20a; its drawn prompt m7-skipprompt20a; `docs/design-2.0/cutscene-skip.md`, option C). The option
-`game.skip_cutscenes`, off by default (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
+`game.skip_cutscenes`, on by default for a player and off in a developer run (`--skip-cutscene` turns it on for one run). Until it is first on nothing is installed. Turned off in the
 menu, a prompt or a skip ends at once and the handler only passes on; a button it kept from the game stays kept until it is let go. No game hook of its own: it takes `PC_HOOK(pads_update)`, in front of the handler
 already there, and edits port 1's buffer just before the game reads it.
 
@@ -11,6 +11,12 @@ already there, and edits port 1's buffer just before the game reads it.
   go empties the ring; 5 seconds without OK, or a question, hides the prompt; taps
   under half a second are meant for the text and do not keep it up. OK must go down after the prompt came up. The title screen and its demo
   keep their own Start.
+- **Shops:** the talk with the Junk Shop's keeper runs as a scene, but there is nothing to skip, so no prompt comes up and Start and OK do what they
+  do without the option (m7-skipshop20a). The rule: a scene whose own text opens a price list or takes a payment is a shop. `pc_skip_shops`
+  (`skip_scenes.c`) holds the two there are, 04/09 (Apple Market) and 10/1D (Yass Plateau). `tools/pc/skip_talks.py` reads every message text and the
+  code of every scene from the disc's files and fails when the list differs. No other text of a stage does either, and no scene's code takes a payment
+  (City Hall's contributions are paid in a talk held as scene FF, which has no prompt); what else gives money (command `C8`) are
+  prizes and rewards. Saving, the support car, START and the map are main states of their own, and other talk is no scene: no prompt there either.
 - **The pad under the prompt:** until the hold is over the game sees what it would see without the option, less Start and less the buttons the
   input bound to OK presses, both from the pass the prompt opens until that input is let go. Every other button goes through at once. The input
   layer names OK's buttons (`pc_input_ok_bits`): Cross while OK follows it, none for a key or a mouse button that is OK alone, and that button for
@@ -40,6 +46,8 @@ already there, and edits port 1's buffer just before the game reads it.
 - **Tests:** `tests/test_pc_skip.py` (the states, random buttons compared in every pass, and each wait of the table, on a made-up game; the list of
   the game's pad readers against its code; the opening scene watched and skipped). `tools/pc/skip_compare.py` does the
   latter for its list of scenes: stage, position, money, items, flags, save and music must be equal.
+  `tools/pc/skip_shop.py` (`tests/test_pc_skip_shop.py`): both shops with random Start, OK and list presses, the game's memory equal after every pass
+  with the option off and on.
 - **Two such runs in one tree** (two tests at once) keep apart: `release_check.run_local` tells its caller its run folder, whose name is also in the
   cards' names, `release_check.build` runs one at a time, and `tools/pc/probe_link.py` puts a finished probe in place in one step.
 
@@ -55,7 +63,7 @@ and over the Options screen, it draws nothing.
   device without any input for OK, or with only the wheel, which lets go between its notches, shows another's. The shapes come from the game's
   font page, also when that page holds other pictures.
 - **While it skips:** "Skipping" and a full ring. A scene run fast has a black window, so nothing else is on it; the game's own skip keeps its picture.
-- **Place:** bottom right, above the play timer's strip, 8 of the game's pixels from the right edge. If a text box (`Moji_work`, frame included) has
+- **Place:** bottom right, above the strip the play timer had until 2026-12-24 (its clock is now in the START menu only), 8 of the game's pixels from the right edge. If a text box (`Moji_work`, frame included) has
   rows in common with it, top right; if that is taken too, the lowest free rows between. Rows alone decide, because in "Stretch" the prompt
   covers other columns. It moves only when a box would touch it, also while the scene's own skip runs, which keeps the
   picture; a new prompt starts at the bottom right. A closed box counts for 8 vertical blanks more, since the picture on show is up to two
