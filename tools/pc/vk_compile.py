@@ -44,7 +44,8 @@ compile). This step needs no driver, no card and no disc data. In order:
   restore   build/pc is the ordinary build again (the tests after this step expect a build without Vulkan), at no compile:
             before the build the step moves build/pc and ninja's records aside (build/pc.vk-compile-aside), builds in an empty
             build/pc without a record, removes that and moves the first back. A run that was cut leaves the folder aside: the next run puts it
-            back first. `--keep` builds in build/pc as it is and leaves the Vulkan build there.
+            back first. What a script's function compiles into build/ itself is removed too, unless it was there before.
+            `--keep` builds in build/pc as it is and leaves the Vulkan build there.
 
 When the step is needed (the gate, tools/mjs/gate.py, and the merge check, tools/orch/mjs_checks.sh, ask; otherwise they
 have no such step and spend no time): a changed path of the range is one of
@@ -686,6 +687,8 @@ def shell_assignment(text, name):
 def script_programs(findings, sdk, root=ROOT):
     """Compiles the shell scripts' programs with the scripts' own functions. Returns the records, as the plugin writes them."""
     records = []
+    build = Path(root) / "build"
+    before = set(os.listdir(build)) if build.is_dir() else set()
     for script, variables, function, call in SCRIPTS:
         path = Path(root) / script
         try:
@@ -712,8 +715,13 @@ def script_programs(findings, sdk, root=ROOT):
         elif not lines:
             findings.add(f"programs: {script}: `{call}` started no compiler")
         for line in lines:
-            records.append({"kind": "compile", "argv": ["cc", *line.split()], "cwd": str(root), "test": script,
+            words = line.split()
+            records.append({"kind": "compile", "argv": ["cc", *words], "cwd": str(root), "test": script,
                             "rc": p.returncode, "err": ""})
+            # beside build/pc nothing stays: the merge check takes what lies in build/ for products (tools/orch/merge_parts.py)
+            for out in (Path(root) / b for a, b in zip(words, words[1:]) if a == "-o"):
+                if out.parent == build and out.name not in before:
+                    out.unlink(missing_ok=True)
     return records
 
 

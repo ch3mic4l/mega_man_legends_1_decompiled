@@ -375,6 +375,24 @@ def test_the_scripts_own_functions_compile_their_programs(tmp_path, monkeypatch)
     assert vc.compiled_programs(records, root) == {"tests/vk_scale.c", "tests/vk_speed.c", "tests/vk_depth.c", "src/pc/gpu/vk/gpu_vk.c"}
 
 
+def test_what_a_script_compiles_outside_build_pc_is_gone_afterwards(tmp_path, monkeypatch):
+    """The merge check lists every file under build/ after this step and asks each pytest part, which has no such step, for all of them
+    (tools/orch/merge_parts.py). A file that was there before stays; so does what lies in build/pc, which put_back() removes."""
+    fake_cc(tmp_path, monkeypatch)
+    cc = tmp_path / "bin/cc"
+    cc.write_text(cc.read_text().replace("exit 0", 'while [ "$1" != -o ]; do shift; done; mkdir -p build/pc; echo made > "$2"'))
+    root = script_tree(tmp_path)
+    (root / "build").mkdir()
+    (root / "build/cost.o").write_text("before")
+    f = findings()
+    vc.script_programs(f, "/kit", root)
+    built = lambda: sorted(p.relative_to(root).as_posix() for p in (root / "build").rglob("*") if p.is_file())  # noqa: E731
+    assert not f.items and built() == ["build/cost.o", "build/pc/pc_vkdepth"], texts(f)
+    (root / "build/cost.o").unlink()
+    vc.script_programs(f, "/kit", root)
+    assert not f.items and built() == ["build/pc/pc_vkdepth"], texts(f)
+
+
 def test_a_script_whose_compiler_fails_is_a_finding(tmp_path, monkeypatch):
     fake_cc(tmp_path, monkeypatch, rc=3)
     root = script_tree(tmp_path)
@@ -1237,7 +1255,8 @@ def test_the_merge_check_runs_the_step_only_on_yes_and_fails_on_anything_else():
     block = text[text.index("vk=0"):text.index("# BASE compare")]
     assert '.venv/bin/python tools/pc/vk_compile.py --needed "$base" "${tips[@]}" || vk=$?' in block
     assert re.search(r"0\) step 'make pc-vk-compile' make pc-vk-compile ;;\n\s+10\) ;;\n\s+\*\) fail ", block)
-    assert text.index("step 'make pc' make pc") < text.index("vk=0") < text.index("tools/orch/mergetests.py --base")
+    assert "step 'make pc' make pc\n" in (ROOT / "tools/orch/merge_build.sh").read_text()
+    assert text.index("\nsource tools/orch/merge_build.sh\n") < text.index("vk=0") < text.index("tools/orch/mergetests.py --base")
     script = "set -eu\nfail() { echo \"FAILED $*\"; exit 1; }\nstep() { shift; echo \"RUN $*\"; }\n" \
              "base=B; tips=(T1 T2)\n" + block.replace(".venv/bin/python tools/pc/vk_compile.py", "answer")
     for status, want, rc in ((0, "RUN make pc-vk-compile", 0), (10, "", 0), (2, "FAILED vk compile: cannot tell whether the merge needs it (exit 2)", 1),
