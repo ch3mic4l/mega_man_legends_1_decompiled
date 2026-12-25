@@ -1211,7 +1211,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | merge-all | m7-mergeall20afix1 r1: tools/orch/ tools/orch_automerge.py tools/mjs/run.py tests/ docs/commands/ docs/team.md | released |
 | merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | released |
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
-| neon-small4 | m7-neonsmall20d r1: m7-neonsmall20d r1: docs/claims.md (own row), tests/test_beside10.py, tools/pc/smooth_edges.py, tests/test_smooth_edges.py, tools/pc/crosshair_join.py, tests/test_crosshair_join.py, tools/pc/gpu_run.py, tests/test_gpu_run.py; local test: lane tip (orchestrator) | LIVE |
+| neon-small4 | m7-neonsmall20d r1: m7-neonsmall20d r1: docs/claims.md (own row), tests/test_beside10.py, tools/pc/smooth_edges.py, tests/test_smooth_edges.py, tools/pc/crosshair_join.py, tests/test_crosshair_join.py, tools/pc/gpu_run.py, tests/test_gpu_run.py; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
