@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Which scenes are services, not cutscenes (Skip cutscene, src/pc/features/skip/skip.c; docs/pc-skip.md). Needs `make extract` and configure.
+
+1. The timeline of every scene mode: the cue tables its code installs, read from the game's own overlays.
+2. Every message text that opens a list or a purchase, and which scene modes' code starts it.
+A timeline that cannot be read, a text that cannot be parsed or a mode without code ends the run with 1: nothing is left out silently.
+"""
+from collections import defaultdict
+from pathlib import Path
+import re
+import struct
+import sys
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'tools'))
+import glyph_census  # noqa: E402
+from mmlarc import walk_archive  # noqa: E402
+from pc import scene_census  # noqa: E402
+
+EXE = 0x8000F800
+MESSAGES = 0x80153000       # STAGE_MSG_DATA
+CHOICES = {0x97, 0xE8, 0xEA, 0xCE, 0xD9, 0xDC, 0xE2, 0xE4, 0xE9, 0xEC}
+LISTS = {0xB8, 0xBE, 0xDC, 0xDD, 0xB7}          # lists of things the player owns or may buy
+PRICES = {0xBC: 'BC try to pay', 0xBD: 'BD apply', 0xC4: 'C4 fee', 0xC8: 'C8 add', 0xD2: 'D2 pay'}
+# where a command names other entries of its bank: offsets in the command, None: every operand byte (more than there are, never fewer)
+TARGETS = {0xBF: (2,), 0x9C: (3, 4), 0xA6: (3, 4), 0x99: (2,), 0xB9: (3,), 0xBB: (4,), 0x90: (1,)}
+ALL = {0xD5, 0x97, 0xE8, 0xEA, 0xB5, 0xB8, 0xBE, 0xC2, 0xC3, 0xCA, 0xD9, 0xDC, 0xE2, 0xE4, 0xEB, 0xEC}
+INSTALL = re.compile(r'(?:script_record|\bfA4|Scene_script_record_address|table_address|Scene_start_script\(|QUAD_WORD\([^;]*?fA7)[^;=(]*[=(,]?\s*(?:PS1_A\()?&?'
+                     r'(\w+(?:_cues(?:_[ab])?|_cue_rows|_cue_table|_handler_rows|_callback|_script)|D_80\w{6})\b')
+START = re.compile(r'\b(Moji_start_stage_message|Player_post_request)\(([^;]*)\);')
+
+
+
+def timeline(image, base, address, most=64):
+    """The records {first, second, frames, handler} up to the first byte 0xFF."""
+    rows, at = [], address - base
+    while 0 <= at and at + 8 <= len(image):
+        first, second, frames, handler = struct.unpack_from('<BBhI', image, at)
+        if first == 0xFF:
+            return rows
+        rows.append((first, second, frames, handler))
+        at += 8
+        if len(rows) == most:
+            break
+    raise ValueError(f'timeline at {address:#x} has no end')
+
+
+def held(rows):
+    """One record that never ends, with the end marker behind it: a shot held until something else ends the scene."""
+    return len(rows) == 1 and rows[0][2] == -1
+
+
+def commands(text, lengths):
+    pos = choices = 0
+    while pos < len(text):
+        op = text[pos]
+        if op < 0x84:
+            pos += 1
+            continue
+        if op == 0x93:
+            size = lengths.get(0x9300 + text[pos + 1])
+        elif op == 0xD5:
+            size = 2 + text[pos + 1]
+        elif op in (0x97, 0xE8, 0xEA):
+            size, choices = 2 + choices, 0
+        else:
+            size = lengths.get(op)
+        if not size or pos + size > len(text):
+            raise ValueError(f'command {op:#x} at {pos:#x}')
+        choices += op in (0x96, 0xAD, 0xB7)
+        yield text[pos:pos + size]
+        pos += size
+
+
+def bank_entries(bank, lengths):
+    """entry -> (its commands' opcodes, the entries it names)."""
+    at = glyph_census.offsets(bank, 0) + [len(bank)]
+    out = {}
+    for n, (a, b) in enumerate(zip(at, at[1:])):
+        ops, to = set(), set()
+        for c in commands(bank[a:b], lengths):
+            ops.add(c[0])
+            if c[0] in TARGETS:
+                to.update(c[i] for i in TARGETS[c[0]])
+            elif c[0] in ALL:
+                to.update(c[1:])
+        out[n] = ops, {t for t in to if t < len(at) - 1}
+    return out
+
+
+def reach(entries, start):
+    seen, todo = set(), [start]
+    while todo:
+        n = todo.pop()
+        if n in seen or n not in entries:
+            continue
+        seen.add(n)
+        todo.extend(entries[n][1])
+    return seen
+
+
+def closure(unit, image, base, name):
+    """Every function of the overlay that the named one may run: the names in its body, and the addresses in the tables it names."""
+    seen, todo = set(), [name]
+    while todo:
+        f = todo.pop()
+        if f in seen or f not in unit.bodies:
+            continue
+        seen.add(f)
+        for word in set(re.findall(r'\b[A-Za-z_]\w+\b', unit.bodies[f][2])):
+            if word in unit.bodies:
+                todo.append(word)
+            elif unit.symbols.get(word, 0) >= base and unit.symbols[word] - base < len(image):
+                a = unit.symbols[word] - base
+                for i in range(a, min(a + 4 * 200, len(image) - 3), 4):
+                    if i > a and base + i in unit.by_addr:
+                        break
+                    child = unit.lookup(struct.unpack_from('<I', image, i)[0])
+                    if child:
+                        todo.append(child)
+    return seen
+
+
+def main():
+    problems = []
+    lengths = glyph_census.dispatch((glyph_census.ROOT / 'disc/ROCK_NEO.EXE').read_bytes())
+    exe = (glyph_census.ROOT / 'disc/ROCK_NEO.EXE').read_bytes()
+    units = {k: scene_census.Unit(k) for k in ['main'] + [f'st{i:02x}' for i in range(31)]}
+    bases = {u['id']: int(u['vram'], 16) for u in yaml.safe_load((ROOT / 'config/overlays.us.yaml').read_text())['units']}
+    images = {k: ((glyph_census.ROOT / f'ovl/{k}.bin').read_bytes(), bases[k]) for k in units if k != 'main'}
+    images['main'] = exe, EXE
+
+    banks = defaultdict(set)
+    for path in sorted((glyph_census.ROOT / 'disc/CDDATA/DAT').glob('*.BIN')):
+        for chunk in walk_archive(path.read_bytes()):
+            h = chunk.header
+            if h.path.lower().endswith('.msg') and h.param == MESSAGES:
+                banks[chunk.payload[:h.size]].add(path.stem)
+    texts = {}
+    for bank, names in banks.items():
+        try:
+            texts[bank] = bank_entries(bank, lengths)
+        except ValueError as e:
+            problems.append(f'text bank of {sorted(names)}: {e}')
+    print(f'banks {len(banks)} in {sum(map(len, banks.values()))} archives, entries {sum(map(len, texts.values()))}')
+
+    slots = units['main'].tables[units['main'].symbols['Scene_mode_handlers']]
+    starts = defaultdict(set)       # (stage, entry) -> modes
+    alike = []
+    print('\n## Timelines')
+    for mode, address in enumerate(slots):
+        if not address:
+            continue
+        found = scene_census.candidates(units, mode, address) if address >= 0x80100000 else [units['main']]
+        if not found:
+            problems.append(f'mode {mode:02X}: no code')
+        for unit in found:
+            image, base = images[unit.name]
+            root = unit.lookup(address)
+            functions = closure(unit, image, base, root) if root else set()
+            if not functions:
+                problems.append(f'mode {mode:02X} {unit.name}: no code at {address:#x}')
+            tables = sorted({t for f in functions for t in INSTALL.findall(unit.bodies[f][2])})
+            shapes = []
+            for t in tables:
+                if t not in unit.symbols:
+                    problems.append(f'mode {mode:02X} {unit.name}: no address for {t}')
+                    continue
+                try:
+                    rows = timeline(image, base, unit.symbols[t])
+                except ValueError as e:
+                    problems.append(f'mode {mode:02X} {unit.name} {t}: {e}')
+                    continue
+                shapes.append(f"{t}[{' '.join(str(r[2]) for r in rows[:12])}{' ...' if len(rows) > 12 else ''}]")
+                if held(rows):
+                    alike.append((unit.name, mode, t))
+            entries = set()
+            for f in functions:
+                for call, args in START.findall(unit.bodies[f][2]):
+                    entries.add(args.strip() if call.startswith('Moji') else 'post ' + args.strip())
+                    last = args.split(',')[1 if call.startswith('Moji') else 2].strip() if args.count(',') else ''
+                    if re.fullmatch(scene_census.NUMBER, last):
+                        starts[unit.name, int(last, 0)].add(mode)
+            print(f"{unit.name}/{mode:02X} {root}: {' '.join(shapes) or 'NONE'} | spawns {any('Scene_spawn' in unit.bodies[f][2] for f in functions)} | texts {sorted(entries)}")
+    print('\n## One record that never ends')
+    for row in alike:
+        print('%s/%02X %s' % row)
+
+    print('\n## Texts with a list or a purchase, and the scene modes that start them')
+    for bank, names in sorted(banks.items(), key=lambda x: sorted(x[1])):
+        entries = texts.get(bank, {})
+        for n in entries:
+            ops = set().union(*(entries[k][0] for k in reach(entries, n)))
+            if not ops & (LISTS | set(PRICES)):
+                continue
+            own = entries[n][0]
+            modes = {m for name in names for m in starts.get((name[:4].lower(), n), ())}
+            if own & (LISTS | set(PRICES)) or modes:
+                print(f"{min(names)}(+{len(names) - 1}) entry {n}: own {' '.join(f'{o:02X}' for o in sorted(own & (LISTS | set(PRICES) | CHOICES)))}"
+                      f" reach {' '.join(f'{o:02X}' for o in sorted(ops & (LISTS | set(PRICES) | CHOICES)))} scenes {[f'{m:02X}' for m in sorted(modes)]}")
+    for p in problems:
+        print('PROBLEM', p)
+    print(f'skip-talks: {len(problems)} problems')
+    return 1 if problems else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
