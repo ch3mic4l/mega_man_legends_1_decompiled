@@ -316,9 +316,11 @@ def city_card():
 
 
 def broken():
-    """A text and a scene that begin while the lock follows a target: the button held through them, let go in them; the look moves in each."""
+    """A text and a scene that begin while the lock follows a target: the button held through them, let go in them; the look moves in each.
+
+    The texts are two of the first ruin that close on Space (others, 0 and 12 among them, stay up for good, with or without the button)."""
     s = ".1400 *calm .4 *foe:300,0,250 *look:0,-30 .4 "
-    for begin, end in [("*talk:0,0 ?text", "play~Space"), ("*talk:2,12 ?text", "play~Space"), ("*hands:64", "*hands:0"), ("*hands:32", "*hands:0")]:
+    for begin, end in [("*talk:0,2 ?text", "play~Space"), ("*talk:2,3 ?text", "play~Space"), ("*hands:64", "*hands:0"), ("*hands:32", "*hands:0")]:
         for let_go in ("", "*right:0 "):
             s += f"*right:1 .20 {begin} .4 *look:0,20 .10 {let_go}.10 {end} .10 *right:0 .6 *down .16 *up .10 "
     return s
