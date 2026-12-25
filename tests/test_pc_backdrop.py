@@ -11,10 +11,11 @@ from test_pc_steady import WITH_VULKAN, build
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
 import backdrop_check  # noqa: E402
+import build_libchdr  # noqa: E402
 import gpu_run  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not WITH_VULKAN, reason="make pc-vk-steady-test")
-GAME = ["build/pc/libgame.a", "build/pc/libpcrt.a", "build/pc/syms.ld", "-T", "src/pc/runtime/arena.ld", "-Wl,--gc-sections"]
+GAME = ["build/pc/libgame.a", "build/pc/libpcrt.a", *(f"build/pc/chdr/{a}" for a in build_libchdr.ARCHIVES), "build/pc/syms.ld", "-T", "src/pc/runtime/arena.ld", "-Wl,--gc-sections"]
 PASSES = 24
 CASES = ["slow-right", "slow-left", "fast-right", "fast-left", "look-up", "look-down", "fast-look", "cut", "hide", "tiles", "still"]
 
