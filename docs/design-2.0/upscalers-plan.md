@@ -161,7 +161,7 @@ Per device the kit needs Vulkan with compute shaders, storage-image support for 
 |---|---|---|
 | Precise positions and depth per vertex | P3 | planned |
 | Depth image | **P4** (`src/pc/gpu/vk/depth.c`) | planned |
-| Motion-vector image | **P6** (`src/pc/gpu/vk/velocity.c`; needs P4 and V10, the frame list) | planned |
+| Motion-vector image | **P6** (`src/pc/gpu/vk/velocity.c`; needs P4 and V10, the frame list) | there, behind the developer switch `MML_VK_VELOCITY=1` (`motion-vectors.md`: convention, classes, cost, the share of pixels with a vector); U2 changes the one line that asks for it |
 | 3D picture separate from the 2D layer | V9 (the 2D / 3D tag per primitive) | planned |
 | An output image that is not VRAM | V7 (the presenter) | planned |
 | Device, queue and images handed to the kit | `VkDev` (plan item 7) | there |
