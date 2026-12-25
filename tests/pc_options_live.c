@@ -34,7 +34,8 @@
  *                 then everything is let go and a `rand` line says how many passes it was
  * A mark's `seen` is the buttons the game's own pad record has now; `leak` those it had in any pass with the Key bindings page up (`subn` passes);
  * `late` those it had after the page closed from a button held without a break since then.
- * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`.
+ * A mark's `drawn` is everything the Options layer draws, `x;y;width;text|` in the game's pixels, a picture as `#`; `high` has the height
+ * of each of them in the same order (a line's letters are 12 high).
  *     *size:W,H   gives the window that size                    *room:N     the graphics device has memory for scale N at most from now on
  *     *lose       the graphics device fails                    *lost       the window's part of it fails, and cannot be started again
  *     *blur *focus  the window loses the keyboard, and has it again
@@ -84,7 +85,7 @@ static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
 static SDL_Joystick *pad;
-static char shot[64], overlay[2048], drawn[8192];
+static char shot[64], overlay[2048], drawn[8192], high[1024];
 static const PcOverlayFont *font_shown; /* of the Options layer's text in the list shown last */
 static int answer_question, question_pictures;
 static PcInputScreen owner;
@@ -267,13 +268,13 @@ static void say(const char *kind, const char *name) {
     for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s] high=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
-           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn);
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn, high);
     fflush(stdout);
 }
 
@@ -769,10 +770,10 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
 
 void __real_pc_video_set_overlay(PcVideo *v, const PcOverlay *o);
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
-    size_t n = 0;
+    size_t n = 0, m = 0;
     int i;
 
-    overlay[0] = '\0';
+    overlay[0] = high[0] = '\0';
     for (i = 0; o != NULL && i < o->count && n < sizeof(overlay) - 1; i++) {
         if (o->item[i].look.text[0] != '\0') n += (size_t)snprintf(overlay + n, sizeof(overlay) - n, "%s|", o->item[i].look.text);
     }
@@ -785,6 +786,7 @@ void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
         if (o->item[i].place.anchor != PC_OVERLAY_CENTRE || (!is_text && look->kind != PC_OVERLAY_PICTURE)) continue;
         n += (size_t)snprintf(drawn + n, sizeof(drawn) - n, "%.0f;%.0f;%.0f;%s|", (o->item[i].place.x - w / 2) * 240 + 160,
                               (o->item[i].place.y - look->h / 2) * 240 + 120, w * 240, is_text ? look->text : "#");
+        if (m < sizeof(high) - 1) m += (size_t)snprintf(high + m, sizeof(high) - m, "%.1f|", look->h * 240);
     }
     __real_pc_video_set_overlay(v, o);
 }

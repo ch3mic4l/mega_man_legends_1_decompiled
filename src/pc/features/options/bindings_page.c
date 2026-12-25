@@ -10,6 +10,11 @@
 #define LINE PC_OVERLAY_CELL  /* a line of text, in the game's pixels */
 #define GAP 6                 /* between two texts of one line */
 #define CELL_MIN 24           /* the least room a cell's text needs */
+#define CELL_PAD 2            /* between a cell's text and the next column */
+#define SMALLEST 8.0f         /* the least height of a text that is made smaller to fit: two thirds of a line */
+#define CUT_SIGN ".."         /* ends a text whose end is left out */
+#define SLACK 0.01f           /* a width is a sum of fractions */
+#define ROWS_MOST 64          /* more rows than the model has */
 
 static const PcOverlayColor bright = {255, 255, 255, 255}, dark = {128, 128, 128, 255}, changed = {255, 216, 96, 255};
 static const char *const heads[PC_BIND_COLUMNS] = {"Keyboard", "Mouse", "Controller"};
@@ -162,51 +167,166 @@ static const PcOverlayPicture *shape(const PcOptionsIcons *icons, const char *s,
     return NULL;
 }
 
-/* The start of `s` that fits `room`, at x, y: letters, and the shapes as the game's own pictures. Draws nothing without a list. Returns the
- * width it took; *cut = 1 when not all of it fitted. */
-static float rich(PcOverlay *o, const PcOverlay *measure, const PcOptionsIcons *icons, float x, float y, PcOverlayColor color, const char *s,
-                  float room, int *cut) {
+static const char *or_none(const char *text) {
+    return *text != 0 ? text : "-";
+}
+
+/* A text of the model at the line's size: its letters, and a letter cell for each shape. */
+static float natural_width(const PcOverlay *o, const PcOptionsIcons *icons, const char *s) {
     float used = 0.0f;
 
-    *cut = 0;
     while (*s != 0) {
         char run[PC_OVERLAY_MAX_TEXT];
-        size_t n = 0, bytes, fits;
-        const PcOverlayPicture *p = shape(icons, s, &bytes);
+        size_t n = 0, bytes;
 
-        if (p != NULL) {
-            if (used + LINE > room) break;
-            if (o != NULL) pc_options_draw_picture(o, x + used, y, color, p);
+        if (shape(icons, s, &bytes) != NULL) {
             used += LINE;
             s += bytes;
             continue;
         }
         while (s[n] != 0 && n < sizeof(run) - 1 && shape(icons, s + n, &bytes) == NULL) n++;
-        for (fits = n; fits > 0; fits--) {
-            memcpy(run, s, fits);
-            run[fits] = 0;
-            if (used + pc_options_draw_width(measure, run) <= room) break;
-        }
-        if (fits > 0) {
-            if (o != NULL) pc_options_draw_text(o, x + used, y, color, run);
-            used += pc_options_draw_width(measure, run);
-        }
-        s += fits;
-        if (fits < n) break;
+        memcpy(run, s, n);
+        run[n] = 0;
+        used += pc_options_draw_width(o, run);
+        s += n;
     }
-    *cut = *s != 0;
     return used;
 }
 
-static float rich_width(const PcOverlay *o, const PcOptionsIcons *icons, const char *s) {
-    int cut;
+/* `s` at x, y in letters `size` high, their feet on the line's: letters, and the shapes as the game's own pictures. A text wider than `room`
+ * ends in CUT_SIGN, which says that something is left out: never in the middle without a sign. Returns the width it took; *cut = 1 when
+ * not all of it fitted. */
+static float rich_sized(PcOverlay *o, const PcOptionsIcons *icons, float x, float y, PcOverlayColor color, const char *s, float size, float room,
+                  int *cut) {
+    float used = 0.0f, k = size / LINE, sign = pc_options_draw_width(o, CUT_SIGN) * k;
+    int whole = natural_width(o, icons, s) * k <= room + SLACK;
+    float limit = whole ? room + SLACK : room - sign;
 
-    return rich(NULL, o, icons, 0.0f, 0.0f, bright, s, 100000.0f, &cut);
+    y += LINE - size;
+    *cut = !whole;
+    while (*s != 0) {
+        char run[PC_OVERLAY_MAX_TEXT];
+        size_t n = 0, bytes, fits, most = sizeof(run) - 1 - (whole ? 0 : strlen(CUT_SIGN));
+        const PcOverlayPicture *p = shape(icons, s, &bytes);
+
+        if (p != NULL) {
+            if (used + size > limit) break;
+            pc_options_draw_picture_sized(o, x + used, y, size, color, p);
+            used += size;
+            s += bytes;
+            continue;
+        }
+        while (s[n] != 0 && n < most && shape(icons, s + n, &bytes) == NULL) n++;
+        for (fits = n; fits > 0; fits--) {
+            memcpy(run, s, fits);
+            run[fits] = 0;
+            if (used + pc_options_draw_width(o, run) * k <= limit) break;
+        }
+        run[fits] = 0;
+        s += fits;
+        if (fits < n) { /* the letters end here: the sign is part of them, one thing to draw */
+            while (fits > 0 && (run[fits - 1] == ' ' || run[fits - 1] == ',')) run[--fits] = 0;
+            strcat(run, CUT_SIGN);
+            pc_options_draw_text_sized(o, x + used, y, size, color, run);
+            return used + pc_options_draw_width(o, run) * k;
+        }
+        pc_options_draw_text_sized(o, x + used, y, size, color, run);
+        used += pc_options_draw_width(o, run) * k;
+    }
+    if (!whole) {
+        pc_options_draw_text_sized(o, x + used, y, size, color, CUT_SIGN);
+        used += sign;
+    }
+    return used;
 }
 
-/* Where the columns begin: the cursor's place, a cell's text one cell further right. x[PC_BIND_COLUMNS] is the list's right end. */
-static void columns(const PcOverlay *o, const PcOptionsWindow *list, float x[PC_BIND_COLUMNS + 1]) {
-    float label = 0.0f, right = (float)(list->x + list->w), first, last;
+/* A text in `room`: at the line's size when it fits; else in smaller letters, down to SMALLEST; only then with its end left out for
+ * CUT_SIGN. *as_it_is = 1 when it stands there whole and at the line's size. */
+static float fitted(PcOverlay *o, const PcOptionsIcons *icons, float x, float y, PcOverlayColor color, const char *s, float room, int *as_it_is) {
+    float natural = natural_width(o, icons, s), size = LINE, used;
+    int cut;
+
+    if (natural > room + SLACK) {
+        size = LINE * room / natural;
+        if (size < SMALLEST) size = SMALLEST;
+    }
+    used = rich_sized(o, icons, x, y, color, s, size, room, &cut);
+    *as_it_is = size == LINE && !cut;
+    return used;
+}
+
+/* The n-th input's name of a cell's text ("Enter, Keypad Enter"), with the comma that follows it; 0 when the text has no n-th. A name is
+ * never empty, so a comma that begins one is the comma key's name. */
+static int part(const char *s, int n, char out[PC_OVERLAY_MAX_TEXT]) {
+    for (;; n--) {
+        const char *end = *s != 0 ? strstr(s + 1, ", ") : NULL;
+        size_t len = end != NULL ? (size_t)(end - s) + 1 : strlen(s);
+
+        if (*s == 0) return 0;
+        if (n == 0) {
+            if (len > PC_OVERLAY_MAX_TEXT - 1) len = PC_OVERLAY_MAX_TEXT - 1;
+            memcpy(out, s, len);
+            out[len] = 0;
+            return 1;
+        }
+        if (end == NULL) return 0;
+        s = end + 2;
+    }
+}
+
+/* The widest of a cell's names: what its column must hold at the line's size. */
+static float widest_part(const PcOverlay *o, const PcOptionsIcons *icons, const char *s) {
+    char name[PC_OVERLAY_MAX_TEXT];
+    float most = 0.0f;
+
+    for (int n = 0; part(s, n, name); n++) {
+        float w = natural_width(o, icons, name);
+
+        if (w > most) most = w;
+    }
+    return most;
+}
+
+/* The lines a cell takes in `room`: one when its text fits it, else one for each of its names. */
+static int cell_lines(const PcOverlay *o, const PcOptionsIcons *icons, const char *s, float room) {
+    char name[PC_OVERLAY_MAX_TEXT];
+    int n = 0;
+
+    if (natural_width(o, icons, s) <= room + SLACK) return 1;
+    while (part(s, n, name)) n++;
+    return n > 1 ? n : 1;
+}
+
+/* A cell's text in `room`, from y down: on one line when it fits, else its names one under the other, each as fitted() has it.
+ * *as_it_is = 1 when every name stands there whole and at the line's size. */
+static void draw_cell(PcOverlay *o, const PcOptionsIcons *icons, float x, float y, PcOverlayColor color, const char *s, float room, int *as_it_is) {
+    char name[PC_OVERLAY_MAX_TEXT];
+
+    if (cell_lines(o, icons, s, room) == 1) {
+        fitted(o, icons, x, y, color, s, room, as_it_is);
+        return;
+    }
+    *as_it_is = 1;
+    for (int n = 0; part(s, n, name); n++) {
+        int whole;
+
+        fitted(o, icons, x, y + (float)(n * LINE), color, name, room, &whole);
+        if (!whole) *as_it_is = 0;
+    }
+}
+
+/* Where the columns begin: the cursor's place, a cell's text one cell further right. x[PC_BIND_COLUMNS] is the list's right end. brief[c]: the
+ * column shows the names for a narrow place.
+ *
+ * One rule for every name (docs/pc-options-pages.md, "Key bindings"): a column is as wide as its head and as the widest name of its cells of
+ * all rows, in sight or not, by the brief names. Room that is left goes to the whole names, a column at a time from the left, where all of a
+ * column's fit; the rest is the mouse's. The last head ends at the list's end: it may begin left of its column, as far as the head before
+ * it leaves room, so its column need not be as wide as the word. Columns that together need more than the list has are each as wide as
+ * their heads at least and give way by what each has over its head. */
+static void columns(const PcOverlay *o, const PcOptionsIcons *icons, const PcOptionsWindow *list, float x[PC_BIND_COLUMNS + 1],
+                    int brief[PC_BIND_COLUMNS]) {
+    float label = 0.0f, right = (float)(list->x + list->w), need[PC_BIND_COLUMNS], whole[PC_BIND_COLUMNS], head[PC_BIND_COLUMNS];
+    float room, spare, over = 0.0f, both, first, last;
     char text[16];
 
     for (int row = 0; row < pc_bindings_rows(); row++) {
@@ -223,22 +343,54 @@ static void columns(const PcOverlay *o, const PcOptionsWindow *list, float x[PC_
         count = pc_options_draw_width(o, text);
         if (count > label) label = count;
     }
-    first = pc_options_draw_width(o, heads[0]) + GAP;
-    last = pc_options_draw_width(o, heads[PC_BIND_COLUMNS - 1]);
-    if (first < LINE + CELL_MIN) first = LINE + CELL_MIN;
-    if (last < LINE + CELL_MIN) last = LINE + CELL_MIN;
     x[0] = (float)list->x + label + GAP;
+    x[PC_BIND_COLUMNS] = right;
+    room = right - x[0];
+    for (int c = 0; c < PC_BIND_COLUMNS; c++) {
+        head[c] = pc_options_draw_width(o, heads[c]) + (c < PC_BIND_COLUMNS - 1 ? GAP : 0);
+        if (head[c] < LINE + CELL_MIN) head[c] = LINE + CELL_MIN;
+        need[c] = whole[c] = c < PC_BIND_COLUMNS - 1 ? head[c] : LINE + CELL_MIN;
+        for (int row = 0; row < pc_bindings_rows(); row++) {
+            PcBindingCell cell;
+            float w;
+
+            pc_bindings_cell(row, (PcBindColumn)c, &cell);
+            w = LINE + widest_part(o, icons, or_none(cell.brief)) + CELL_PAD;
+            if (w > need[c]) need[c] = w;
+            w = LINE + widest_part(o, icons, or_none(cell.text)) + CELL_PAD;
+            if (w > whole[c]) whole[c] = w;
+        }
+    }
+    /* the last two heads side by side: the last column is as wide as that leaves it, or, where the columns must give way, as its head */
+    both = head[PC_BIND_COLUMNS - 2] + head[PC_BIND_COLUMNS - 1];
+    spare = room - need[0] - need[1] - (need[2] > both - need[1] ? need[2] : both - need[1]);
+    for (int c = 0; c < PC_BIND_COLUMNS; c++) {
+        if (c == PC_BIND_COLUMNS - 1) {
+            last = spare < 0.0f ? head[c] : both - need[c - 1]; /* the least the last column is wide */
+            if (need[c] < last) need[c] = last;
+            if (whole[c] < need[c]) whole[c] = need[c];
+        }
+        over += need[c] - head[c];
+        room -= need[c];
+    }
+    spare = room;
+    for (int c = 0; c < PC_BIND_COLUMNS; c++) {
+        brief[c] = spare < 0.0f || whole[c] - need[c] > spare;
+        if (!brief[c]) {
+            spare -= whole[c] - need[c];
+            need[c] = whole[c];
+        } else if (spare < 0.0f && over >= -spare) {
+            need[c] += spare * (need[c] - head[c]) / over;
+        }
+    }
+    if (spare > 0.0f) need[1] += spare;
+    first = need[0];
     x[1] = x[0] + first;
-    x[2] = right - last;
-    x[3] = right;
-    if (x[2] - x[1] < LINE + CELL_MIN) { /* a font too wide for the heads: three alike */
+    x[2] = x[1] + need[1];
+    if (spare < 0.0f && over < -spare) { /* a font too wide for the heads: three alike */
         x[1] = x[0] + (right - x[0]) / 3.0f;
         x[2] = x[0] + (right - x[0]) * 2.0f / 3.0f;
     }
-}
-
-static const char *or_none(const char *text) {
-    return *text != 0 ? text : "-";
 }
 
 /* `question`, then Yes and No with the cursor at one of them. */
@@ -265,15 +417,16 @@ static float draw_button(PcOverlay *o, float x, float y, const PcOverlayPicture 
     return x + pc_options_draw_width(o, text) + 2 * GAP;
 }
 
-/* The help of a cell: what the buttons do, and its default. A text the cell had no room for is shown whole. */
+/* The help of a cell: what the buttons do, and its default. `was_cut`: the cell does not show its inputs by their whole names at the line's
+ * size (brief names, smaller letters or an end left out); the help then has them so. */
 static void draw_cell_help(PcOverlay *o, const PcOptionsWindow *w, const PcOptionsIcons *icons, const PcBindingCell *cell, int was_cut) {
     float x = (float)w->x, y = (float)w->y, room = (float)w->w, used;
-    int cut, both = 0;
+    int cut, both = 0; /* what fitted() says of the help's own texts is not asked */
 
     if (was_cut && strcmp(cell->text, cell->normal) != 0) {
-        both = rich_width(o, icons, cell->text) + 2 * GAP + pc_options_draw_width(o, "Default: ") + rich_width(o, icons, or_none(cell->normal)) <= room;
+        both = natural_width(o, icons, cell->text) + 2 * GAP + pc_options_draw_width(o, "Default: ") + natural_width(o, icons, or_none(cell->normal)) <= room;
         if (!both) { /* the whole text takes the buttons' line */
-            rich(o, o, icons, x, y, bright, cell->text, room, &cut);
+            fitted(o, icons, x, y, bright, cell->text, room, &cut);
             y += LINE;
         }
     }
@@ -284,16 +437,17 @@ static void draw_cell_help(PcOverlay *o, const PcOptionsWindow *w, const PcOptio
         x = (float)w->x;
         y += LINE;
     }
-    if (both) x += rich(o, o, icons, x, y, bright, cell->text, room, &cut) + 2 * GAP;
+    if (both) x += fitted(o, icons, x, y, bright, cell->text, room, &cut) + 2 * GAP;
     pc_options_draw_text(o, x, y, bright, "Default: ");
     used = x - (float)w->x + pc_options_draw_width(o, "Default: ");
-    rich(o, o, icons, (float)w->x + used, y, bright, or_none(cell->normal), room - used, &cut);
+    fitted(o, icons, (float)w->x + used, y, bright, or_none(cell->normal), room - used, &cut);
 }
 
 static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIcons *icons) {
     const PcOptionsWindow *list = &layout->list, *help = &layout->help;
     int rows = pc_bindings_rows(), shown = list->h / LINE - 1, waiting = page.state == PC_BINDINGS_LET_GO || page.state == PC_BINDINGS_LISTENING;
-    float x[PC_BIND_COLUMNS + 1], y = (float)layout->heading.y + (float)(layout->heading.h - LINE) / 2.0f, bottom;
+    float x[PC_BIND_COLUMNS + 1], y = (float)layout->heading.y + (float)(layout->heading.h - LINE) / 2.0f, bottom, last;
+    int brief[PC_BIND_COLUMNS], lines = 0, high[ROWS_MOST];
     PcOverlayColor hand = waiting || asking() ? dark : bright;
     PcBindingCell under = {0};
     char text[PC_OVERLAY_MAX_TEXT];
@@ -303,7 +457,8 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
     if (shown > rows) shown = rows;
     if (shown < 1) shown = 1;
     if (page.top > rows - shown) page.top = rows - shown;
-    columns(o, list, x);
+    if (rows > ROWS_MOST) rows = ROWS_MOST;
+    columns(o, icons, list, x, brief);
     pc_options_draw_window(o, &layout->heading);
     pc_options_draw_window(o, list);
     pc_options_draw_window(o, help);
@@ -311,25 +466,40 @@ static void draw(PcOverlay *o, const PcOptionsLayout *layout, const PcOptionsIco
     /* the table's head */
     snprintf(text, sizeof(text), "%d/%d", page.line + 1, rows); /* the cursor's row; columns() keeps its room */
     if (page.line < rows) pc_options_draw_text(o, (float)list->x, y, bright, text);
-    for (int c = 0; c < PC_BIND_COLUMNS; c++) pc_options_draw_text(o, x[c], y, bright, heads[c]);
+    last = x[PC_BIND_COLUMNS] - pc_options_draw_width(o, heads[PC_BIND_COLUMNS - 1]); /* the last head ends at the list's end (columns()) */
+    for (int c = 0; c < PC_BIND_COLUMNS; c++) pc_options_draw_text(o, c == PC_BIND_COLUMNS - 1 && last < x[c] ? last : x[c], y, bright, heads[c]);
 
-    for (int i = 0; i < shown; i++) {
-        int row = page.top + i;
+    /* a row is as high as its highest cell: two names that have no room side by side stand one under the other. The rows from the top
+     * one on that fit the list's lines are in sight, and the cursor's is one of them */
+    for (int row = 0; row < rows; row++) {
+        high[row] = 1;
+        for (int c = 0; c < PC_BIND_COLUMNS; c++) {
+            PcBindingCell cell;
+            int n;
 
-        y = (float)(list->y + i * LINE);
+            pc_bindings_cell(row, (PcBindColumn)c, &cell);
+            n = cell_lines(o, icons, or_none(brief[c] ? cell.brief : cell.text), x[c + 1] - x[c] - LINE - CELL_PAD);
+            if (n > high[row]) high[row] = n;
+        }
+    }
+    for (int row = page.top; page.line < rows && row <= page.line; row++) lines += high[row];
+    while (lines > shown && page.top < page.line) lines -= high[page.top++];
+    lines = 0;
+    for (int row = page.top; row < rows && lines + high[row] <= shown; lines += high[row++]) {
+        y = (float)(list->y + lines * LINE);
         pc_bindings_label(row, text, sizeof(text));
         pc_options_draw_text(o, (float)list->x, y, bright, text);
         for (int c = 0; c < PC_BIND_COLUMNS; c++) {
             PcBindingCell cell;
-            int cut;
+            int as_it_is;
 
             pc_bindings_cell(row, (PcBindColumn)c, &cell);
-            rich(o, o, icons, x[c] + LINE, y, cell.follows ? dark : cell.is_default ? bright : changed, or_none(cell.text), x[c + 1] - x[c] - LINE - 2.0f,
-                 &cut);
+            draw_cell(o, icons, x[c] + LINE, y, cell.follows ? dark : cell.is_default ? bright : changed, or_none(brief[c] ? cell.brief : cell.text),
+                      x[c + 1] - x[c] - LINE - CELL_PAD, &as_it_is);
             if (row != page.line || c != page.column) continue;
             pc_options_draw_picture(o, x[c], y, hand, &icons->cursor);
             under = cell;
-            under_cut = cut;
+            under_cut = !as_it_is || strcmp(brief[c] ? cell.brief : cell.text, cell.text) != 0;
         }
     }
     bottom = (float)(list->y + shown * LINE);
