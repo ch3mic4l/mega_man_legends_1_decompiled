@@ -300,6 +300,22 @@ def test_a_random_click_too_late_is_refused(runs):
     assert random_difference(*random_runs(lambda name, text: runs("late-" + name, text, "2.0"), 1, late)[0]) is not None
 
 
+def test_only_the_pads_record_may_differ_while_the_press_that_left_the_text_is_held(runs):
+    """Seed 12: its second press, a Cross held for 6 passes, leaves the text while it is still down (seeds 1 to 3 never do). In play the click is let go
+    and the key is not, so the pad's record differs in some of the 9 passes the press lasts, and nothing else does, nor anything after them."""
+    (a, b, judged, own, *rest), left = random_runs(lambda name, text: runs("held-" + name, text, "2.0"), 12)
+    assert left == 1 and "Mouse:6 " in random_words(12, False, left)[0]
+    down = int(own["m0"]["pass"])                       # the press starts in the next pass
+    differs = [int(x[0]) for x, y in zip(a, b) if x[5] != y[5]]
+    assert differs and down < differs[0] <= differs[-1] <= down + 9, (down, differs)
+    assert random_difference(a, b, judged, own, *rest) is None
+    for column, at, kind in ((4, differs[0], "memory"), (5, down + 9, None), (5, down + 10, "memory")):
+        n = at - 1
+        wrong = [*a[:n], (*a[n][:column], "wrong", *a[n][column + 1:]), *a[n + 1:]]
+        found = random_difference(wrong, b, judged, own, *rest)
+        assert (found and (found[0], found[1][0])) == (kind and (kind, str(at))), (column, at - down, found)
+
+
 # What the comparison above must refuse. The base is one real judgement of PRESS START; then one of its runs is played again and goes wrong.
 BASE_MENU = "press-start-1.0"
 PARTS = ("", "-own", "-C")                 # the judged run, the scheme's own, the one that loses its click
