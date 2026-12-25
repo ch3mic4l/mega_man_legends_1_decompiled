@@ -1162,7 +1162,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lock-aim | m7-lockaim20a r2: tools/pc/interp_census.py | released |
 | lock-aim | m7-lockaim20a r3: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
 | lock-aim | m7-lockaim20a r4: docs/commands/pc.md (own row), tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py | released |
-| quick-turn | m7-quickturn20a r1: docs/claims.md (own row), docs/commands/pc.md (own row), docs/pc-port.md ("2.0 aim"), tools/pc/lock_aim.py, tools/pc/turn_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py, tests/test_turn_aim.py, src/pc/features/aim/aim.c | live |
+| quick-turn | m7-quickturn20a r1: docs/claims.md (own row), docs/commands/pc.md (own row), docs/pc-port.md ("2.0 aim"), tools/pc/lock_aim.py, tools/pc/turn_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py, tests/test_turn_aim.py, src/pc/features/aim/aim.c | released |
 
 ## Coordination point: `game_80037534.c`
 
