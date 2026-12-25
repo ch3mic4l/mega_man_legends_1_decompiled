@@ -26,15 +26,15 @@ def git(tree, *args):
 def tree(tmp_path):
     t = tmp_path / "tree"
     t.mkdir()
-    git(t, "init", "-q")
+    git(t, "init", "-q", "-b", "main")
     (t / ".gitignore").write_text(".team/\n")
     (t / "a.txt").write_text("one\n")
     git(t, "add", "-A")
     git(t, "commit", "-qm", "base")
-    (t / "tools").mkdir()
-    (t / "tools" / "x.py").write_text("x = 1\n")
+    (t / "src").mkdir()
+    (t / "src" / "x.c").write_text("int x = 1;\n")
     git(t, "add", "-A")
-    git(t, "commit", "-qm", "[tools] m7-x r1: change")
+    git(t, "commit", "-qm", "[main] m7-x r1: change")
     (t / ".team").mkdir()
     return t
 
@@ -289,3 +289,324 @@ def test_a_failing_mjs_client_is_a_gap_not_its_partial_output(tree, fake_mjs):
 def test_a_green_gate_through_the_client_is_clean(tree, fake_mjs):
     (fake_mjs / f"{JOB}.log").write_text(gatelog(revs(tree)[1], GREEN))
     assert run_lint(tree, f"- Tip gate: MJS {JOB}: 3/3 passed", pre_review=True) == []
+
+
+# ---- [H13] golden rule 3 docs-only exemption (m7-h13docs20a) ----------------------------------------------------------------------
+
+# Real ranges of this repository (ROOT):
+REAL_CLAIMS_ONLY = ("7058d34e89", "44fcf51878")       # only docs/claims.md
+REAL_ONE_TOOLS = ("c77eec0469", "4e70c7a2b9")         # one covered tools/ file (tools/maspsx-patches/0003-hilo-load-nop.patch)
+REAL_RENAME_COVERED = ("b789fb88b4", "98977df511")    # rename non-covered -> covered (tools/q_templates/ -> config/servbot-templates/)
+REAL_MERGE_CODE = ("8783382e11", "a3604c26a3")        # merge commit bringing code in (Makefile, src/pc/...)
+REAL_REVERTED_CODE = ("13f57229f1", "911400e8b4")     # Makefile changed then reverted (net diff empty)
+
+
+def _h13_with_infos(tree, text, tip, logs=None, times=None):
+    lines = rp.report_lines(text)
+    st = rp.STATUS_RE.match(lines[-1])
+    infos = []
+    found = rp.tip_gate_fails(lines, tree, tip, lambda _i: False, st,
+                              fetch=(logs or {}).get, submitted=(TIMES if times is None else times).get, infos=infos)
+    return [m for _r, _n, m in found], infos
+
+
+def test_real_repo_claims_only_range_passes_without_gate_and_notes_rule(tmp_path, capsys):
+    """Real claims-only range in ROOT passes [H13] without a tip gate (and even with a failed tip gate cited), emitting a
+    [H13-info] note naming CLAUDE.md golden rule 3; tested both via tip_gate_fails and through the real CLI --pre-review entry."""
+    base = git(ROOT, "rev-parse", REAL_CLAIMS_ONLY[0])
+    tip = git(ROOT, "rev-parse", REAL_CLAIMS_ONLY[1])
+    state, detail = rp.h13_docs_only_range(ROOT, f"{base}..{tip}", tip)
+    assert state == "exempt" and "golden rule 3" in detail and "RETRO-Q1" in detail
+
+    # 1. No tip gate cited -> clean + [H13-info] note
+    text = (f"Worktree: {ROOT}, branch lane4, tip {tip}\n# m7-docs r1 report\n"
+            f"Review range: `{base}..{tip}`\n## Checks\n- reportlint: 0 findings\nTested: {tip}\nSTATUS: DONE\n")
+    found, infos = _h13_with_infos(ROOT, text, tip)
+    assert found == []
+    assert any("[H13-info]" in m and "golden rule 3" in m for m in infos), infos
+
+    # 2. Failed tip gate cited on a docs-only range -> still exempt (golden rule 3 needs no gate)
+    text_red = text.replace("- reportlint:", f"- Tip gate: MJS {JOB}: 2/3 passed\n- reportlint:")
+    found_red, infos_red = _h13_with_infos(ROOT, text_red, tip, logs={JOB: gatelog(tip, RED)})
+    assert found_red == []
+    assert any("[H13-info]" in m and "golden rule 3" in m for m in infos_red), infos_red
+
+    # 3. Real CLI caller (`tools/reportlint.py REPORT --brief BRIEF --tree ROOT --rev TIP --pre-review`, Servbot pre_review)
+    rep = tmp_path / "m7-docs-r1-report.md"
+    brief = tmp_path / "m7-docs-r1-task.md"
+    brief.write_text("# Task m7-docs (attempt r1)\n")
+    rep.write_text(text)
+    rc = rp.main([str(rep), "--brief", str(brief), "--tree", str(ROOT), "--rev", tip, "--pre-review"])
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert "[H13-info]" in out and "golden rule 3" in out and "[H13]" not in out.replace("[H13-info]", ""), out
+
+
+@pytest.mark.parametrize("label,pair", [
+    ("one_covered_tools", REAL_ONE_TOOLS),
+    ("rename_to_covered", REAL_RENAME_COVERED),
+    ("merge_bringing_code", REAL_MERGE_CODE),
+    ("reverted_code", REAL_REVERTED_CODE),
+])
+def test_real_repo_covered_ranges_require_tip_gate(label, pair):
+    """Real ranges of ROOT touching any reportaudit.covered() path (a single covered tools/ file, a rename into covered, a
+    merge bringing code in, or a code change reverted later in the range) still require a tip gate."""
+    base = git(ROOT, "rev-parse", pair[0])
+    tip = git(ROOT, "rev-parse", pair[1])
+    state, detail = rp.h13_docs_only_range(ROOT, f"{base}..{tip}", tip)
+    assert state == "covered" and rp.reportaudit.covered(detail), (label, state, detail)
+
+    text = (f"Worktree: {ROOT}, branch lane4, tip {tip}\n# m7-cov r1 report\n"
+            f"Review range: `{base}..{tip}`\n## Checks\n- reportlint: 0 findings\nTested: {tip}\nSTATUS: DONE\n")
+    found, infos = _h13_with_infos(ROOT, text, tip)
+    assert len(found) == 1 and found[0].startswith("GAP: the report cites no tip gate job"), (label, found)
+    assert not any("[H13-info]" in m for m in infos), (label, infos)
+
+
+def _init_repo(tmp_path, name="repo"):
+    t = tmp_path / name
+    t.mkdir()
+    git(t, "init", "-q", "-b", "main")
+    (t / ".gitignore").write_text(".team/\n")
+    (t / "docs").mkdir()
+    (t / "docs" / "note.md").write_text("hello\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "base")
+    return t
+
+
+def test_file_moved_docs_to_covered_tools_and_back_and_docs_to_docs(tmp_path):
+    """Moving a file from docs/ to a covered tools/ path (tools/disc/) or out of it requires a tip gate; moving docs/ -> docs/
+    stays exempt."""
+    t = _init_repo(tmp_path, "move")
+    base = git(t, "rev-parse", "HEAD")
+    # docs/ -> docs/ (exempt)
+    git(t, "mv", "docs/note.md", "docs/other.md")
+    git(t, "commit", "-qm", "[docs] rename doc")
+    doc_tip = git(t, "rev-parse", "HEAD")
+    assert rp.h13_docs_only_range(t, f"{base}..{doc_tip}", doc_tip)[0] == "exempt"
+
+    # docs/ -> tools/disc/ (covered by reportaudit.covered())
+    (t / "tools" / "disc").mkdir(parents=True)
+    git(t, "mv", "docs/other.md", "tools/disc/note.py")
+    git(t, "commit", "-qm", "[tools] move doc into tools/disc")
+    cov_tip = git(t, "rev-parse", "HEAD")
+    state, detail = rp.h13_docs_only_range(t, f"{doc_tip}..{cov_tip}", cov_tip)
+    assert state == "covered" and detail == "tools/disc/note.py"
+
+    # tools/disc/ -> docs/ (old path was covered -> still covered!)
+    git(t, "mv", "tools/disc/note.py", "docs/back.md")
+    git(t, "commit", "-qm", "[docs] move back out of tools/disc")
+    back_tip = git(t, "rev-parse", "HEAD")
+    state2, detail2 = rp.h13_docs_only_range(t, f"{cov_tip}..{back_tip}", back_tip)
+    assert state2 == "covered" and detail2 == "tools/disc/note.py"
+
+
+def test_merges_ours_evil_and_docs_only(tmp_path):
+    """A docs-only merge is exempt; a `-s ours` merge whose side branch touched covered code and an evil merge that edits a
+    covered file during conflict resolution both require a tip gate."""
+    t = _init_repo(tmp_path, "merges")
+    base = git(t, "rev-parse", "HEAD")
+
+    # Docs-only branch merged in -> exempt
+    git(t, "checkout", "-qb", "docs-side")
+    (t / "docs" / "side.md").write_text("side\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] side doc")
+    git(t, "checkout", "-q", "main")
+    (t / "docs" / "main.md").write_text("main\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] main doc")
+    git(t, "merge", "--no-ff", "-m", "merge docs", "docs-side")
+    docs_merge = git(t, "rev-parse", "HEAD")
+    assert rp.h13_docs_only_range(t, f"{base}..{docs_merge}", docs_merge)[0] == "exempt"
+
+    # Side branch touches src/a.c, merged with `-s ours` -> rev-list still sees side commit -> covered!
+    git(t, "checkout", "-qb", "code-side", docs_merge)
+    (t / "src").mkdir()
+    (t / "src" / "a.c").write_text("int a = 1;\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[main] add a.c")
+    git(t, "checkout", "-q", "-")
+    git(t, "merge", "--no-ff", "-s", "ours", "-m", "merge ours", "code-side")
+    ours_merge = git(t, "rev-parse", "HEAD")
+    state, detail = rp.h13_docs_only_range(t, f"{docs_merge}..{ours_merge}", ours_merge)
+    assert state == "covered" and detail == "src/a.c"
+
+    # Evil merge: side branch only touches docs, merge itself modifies src/evil.c -> diff-tree -m --first-parent catches it
+    git(t, "checkout", "-qb", "evil-side", ours_merge)
+    (t / "docs" / "e.md").write_text("e\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] e")
+    git(t, "checkout", "-q", "-")
+    git(t, "merge", "--no-ff", "--no-commit", "evil-side")
+    (t / "src").mkdir(exist_ok=True)
+    (t / "src" / "evil.c").write_text("int evil = 1;\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "evil merge")
+    evil_merge = git(t, "rev-parse", "HEAD")
+    state_e, detail_e = rp.h13_docs_only_range(t, f"{ours_merge}..{evil_merge}", evil_merge)
+    assert state_e == "covered" and detail_e == "src/evil.c"
+
+
+def test_non_ascii_covered_filename_is_not_masked_by_git_quoting(tmp_path):
+    """git diff-tree -z avoids C-quoting non-ASCII paths (which would start with '\"' and fool path.startswith('src/'))."""
+    t = _init_repo(tmp_path, "nonascii")
+    base = git(t, "rev-parse", "HEAD")
+    (t / "src").mkdir()
+    (t / "src" / "caf\u00e9 file.c").write_text("int c = 1;\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[main] non-ascii path")
+    tip = git(t, "rev-parse", "HEAD")
+    state, detail = rp.h13_docs_only_range(t, f"{base}..{tip}", tip)
+    assert state == "covered" and detail == "src/caf\u00e9 file.c"
+
+
+# ---- Contract matrix tests (a)-(f) ------------------------------------------------------------------------------------------------
+
+def test_contract_a_identity_each_input_controls_exemption(tmp_path):
+    """Contract (a) Identity: changing tree, BASE, TIP or tested tip individually changes the decision (no cross-reuse)."""
+    t = _init_repo(tmp_path, "id")
+    b0 = git(t, "rev-parse", "HEAD")
+    (t / "src").mkdir()
+    (t / "src" / "c.c").write_text("int c;\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "code")
+    b1 = git(t, "rev-parse", "HEAD")
+    (t / "docs" / "d.md").write_text("doc\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "doc")
+    b2 = git(t, "rev-parse", "HEAD")
+
+    assert rp.h13_docs_only_range(t, f"{b1}..{b2}", b2)[0] == "exempt"
+    assert rp.h13_docs_only_range(t, f"{b0}..{b2}", b2)[0] == "covered"      # BASE changed
+    assert rp.h13_docs_only_range(t, f"{b0}..{b1}", b1)[0] == "covered"      # TIP changed
+    assert rp.h13_docs_only_range(t, f"{b1}..{b2}", b1)[0] == "unreadable"   # tested tip mismatch
+    assert rp.h13_docs_only_range(tmp_path / "other", f"{b1}..{b2}", b2)[0] == "unreadable"  # tree changed
+
+
+@pytest.mark.parametrize("case,tok_fn,tip_override,tree_override", [
+    ("no_tree", lambda b, h: f"{b}..{h}", None, None),
+    ("missing_base", lambda b, h: f"0000000000000000000000000000000000000000..{h}", None, "real"),
+    ("missing_tip", lambda b, h: f"{b}..0000000000000000000000000000000000000000", None, "real"),
+    ("reversed_range", lambda b, h: f"{h}..{b}", None, "real"),
+    ("zero_commits", lambda b, h: f"{h}..{h}", None, "real"),
+    ("tested_tip_mismatch", lambda b, h: f"{b}..{h}", "HEAD~1", "real"),
+])
+def test_contract_b_fail_closed_unreadable_ranges_stay_findings(tmp_path, case, tok_fn, tip_override, tree_override):
+    """Contract (b) Fail closed: unreadable, missing, reversed, empty or mismatched ranges never pass [H13]."""
+    t = _init_repo(tmp_path, case)
+    base = git(t, "rev-parse", "HEAD")
+    (t / "docs" / "d.md").write_text("doc\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] doc")
+    tip = git(t, "rev-parse", "HEAD")
+    use_tree = None if tree_override is None else t
+    tok = tok_fn(base, tip)
+    use_tip = tip_override or tip
+    assert rp.h13_docs_only_range(use_tree, tok, use_tip)[0] == "unreadable", case
+
+    text = f"Worktree: {t}, branch lane4, tip {tip}\n# m7-x r1 report\nReview range: `{tok}`\nTested: {use_tip}\nSTATUS: DONE\n"
+    found, _infos = _h13_with_infos(use_tree, text, use_tip)
+    assert len(found) == 1 and found[0].startswith("GAP:"), (case, found)
+
+
+def test_contract_b_invalid_range_field_missing_endpoint_stays_finding(tmp_path):
+    """Contract (b) + brief #2: a `Review range:` field missing BASE or TIP (`..TIP`, `BASE..`, empty) stays an [H13] GAP."""
+    t = _init_repo(tmp_path, "invalidfield")
+    tip = git(t, "rev-parse", "HEAD")
+    for bad in (f"..{tip}", f"{tip}..", ""):
+        text = f"Worktree: {t}, branch lane4, tip {tip}\n# m7-x r1 report\nReview range: `{bad}`\nTested: {tip}\nSTATUS: DONE\n"
+        found, _infos = _h13_with_infos(t, text, tip)
+        assert len(found) == 1 and "cannot be read" in found[0], (bad, found)
+
+
+@pytest.mark.parametrize("fail_cmd", ["rev-parse-base", "rev-parse-tip", "rev-parse-tested", "merge-base", "rev-list", "diff-tree"])
+def test_contract_c_every_git_child_nonzero_fails_closed(tmp_path, monkeypatch, fail_cmd):
+    """Contract (c) Exit status: making each git child exit non-zero individually fails closed as unreadable / GAP."""
+    t = _init_repo(tmp_path, fail_cmd)
+    base = git(t, "rev-parse", "HEAD")
+    (t / "docs" / "d.md").write_text("doc\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] doc")
+    tip = git(t, "rev-parse", "HEAD")
+
+    real_git = rp._h13_git
+    calls = {"rev-parse": 0}
+
+    def failing_git(tree_arg, args, stdin=None):
+        cmd = args[0]
+        if cmd == "rev-parse":
+            calls["rev-parse"] += 1
+            if ((fail_cmd == "rev-parse-base" and calls["rev-parse"] == 1)
+                    or (fail_cmd == "rev-parse-tip" and calls["rev-parse"] == 2)
+                    or (fail_cmd == "rev-parse-tested" and calls["rev-parse"] == 3)):
+                return 128, b"", "forced git failure"
+        elif cmd == fail_cmd:
+            return 128, b"", "forced git failure"
+        return real_git(tree_arg, args, stdin=stdin)
+
+    monkeypatch.setattr(rp, "_h13_git", failing_git)
+    state, _detail = rp.h13_docs_only_range(t, f"{base}..{tip}", tip)
+    assert state == "unreadable", fail_cmd
+
+    calls["rev-parse"] = 0
+    text = f"Worktree: {t}, branch lane4, tip {tip}\n# m7-x r1 report\nReview range: `{base}..{tip}`\nTested: {tip}\nSTATUS: DONE\n"
+    found, _infos = _h13_with_infos(t, text, tip)
+    assert len(found) == 1 and found[0].startswith("GAP:"), (fail_cmd, found)
+
+
+def test_contract_d_oracle_uses_reportaudit_covered_not_report_prose(tmp_path, monkeypatch):
+    """Contract (d) Oracle: [H13] decides from git + reportaudit.covered(), never from report prose or a private list."""
+    t = _init_repo(tmp_path, "oracle")
+    base = git(t, "rev-parse", "HEAD")
+    (t / "docs" / "custom.md").write_text("doc\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] custom")
+    tip = git(t, "rev-parse", "HEAD")
+
+    assert rp.h13_docs_only_range(t, f"{base}..{tip}", tip)[0] == "exempt"
+    # If reportaudit.covered() accepts docs/custom.md, h13_docs_only_range must immediately require a gate.
+    orig = rp.reportaudit.covered
+    monkeypatch.setattr(rp.reportaudit, "covered", lambda p: p == "docs/custom.md" or orig(p))
+    assert rp.h13_docs_only_range(t, f"{base}..{tip}", tip) == ("covered", "docs/custom.md")
+
+
+@pytest.mark.parametrize("tok,want", [
+    ("HEAD~1..HEAD", "exempt"),          # accepted: ref..ref
+    ("HEAD~1...HEAD", "unreadable"),     # refused: three-dot syntax
+    ("--all..HEAD", "unreadable"),       # refused: option-like BASE
+    ("HEAD~1..--all", "unreadable"),     # refused: option-like TIP
+    ("..HEAD", "unreadable"),            # refused: missing BASE
+    ("HEAD~1..", "unreadable"),          # refused: missing TIP
+    ("HEAD", "unreadable"),              # refused: bare ref
+])
+def test_contract_e_foreign_syntax_range_forms(tmp_path, tok, want):
+    """Contract (e) Foreign syntax: accepted two-dot range forms vs refused git revision forms."""
+    t = _init_repo(tmp_path, "syntax")
+    (t / "docs" / "d.md").write_text("doc\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] doc")
+    tip = git(t, "rev-parse", "HEAD")
+    state, _detail = rp.h13_docs_only_range(t, tok, tip)
+    assert state == want, (tok, state)
+
+
+def test_contract_f_closed_input_states(tmp_path):
+    """Contract (f) Input states: h13_docs_only_range returns only members of H13_DOCS_ONLY_STATES."""
+    assert rp.H13_DOCS_ONLY_STATES == frozenset({"exempt", "covered", "unreadable"})
+    t = _init_repo(tmp_path, "states")
+    base = git(t, "rev-parse", "HEAD")
+    (t / "docs" / "d.md").write_text("doc\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[docs] doc")
+    doc_tip = git(t, "rev-parse", "HEAD")
+    (t / "src").mkdir()
+    (t / "src" / "s.c").write_text("int s;\n")
+    git(t, "add", "-A")
+    git(t, "commit", "-qm", "[main] src")
+    code_tip = git(t, "rev-parse", "HEAD")
+
+    assert rp.h13_docs_only_range(t, f"{base}..{doc_tip}", doc_tip)[0] == "exempt"
+    assert rp.h13_docs_only_range(t, f"{doc_tip}..{code_tip}", code_tip)[0] == "covered"
+    assert rp.h13_docs_only_range(t, f"{code_tip}..{base}", base)[0] == "unreadable"

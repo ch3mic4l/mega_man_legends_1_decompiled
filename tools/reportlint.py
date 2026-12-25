@@ -211,12 +211,15 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         for each red step of that job on a line of its own: `Gate ruling: MJS JOB step STEP: orchestrator
                         YYYY-MM-DD HH:MM, "the words of the ruling"`. No such line: nothing changes, and the finding names
                         the red step and the form. Any other red step is never accepted. docs/commands/reports.md, [C7a] row.
-  [H13] tip gate FAIL   (m7-retrotool34 r1, retro 2026-12-18 #2) --pre-review only, not for a BLOCKED report: every FAIL step
+  [H13] tip gate FAIL   (m7-retrotool34 r1, retro 2026-12-18 #2; m7-h13docs20a) --pre-review only, not for a BLOCKED report: every FAIL step
                         (`gate: CHECK: FAIL`) in the log of the tip gate the report cites for the tip (MJS IDs on a line saying
                         `tip gate` / `final gate` / `--kind tip|final`; `mjs logs ID`; a job at another revision is skipped, a step
                         a later cited tip job passed counts as passed) is a finding unless a line naming the step cites a ruling
-                        ([H12] form); no ack. GAP findings: an unreadable or unparsed log (no revision, no step or total line), a
-                        report with a `Review range:` field that cites no tip gate, cited tip gates none of which ran at the tip.
+                        ([H12] form); no ack. Satisfied without a gate (emitting a `[H13-info]` note citing CLAUDE.md golden rule 3 /
+                        RETRO-Q1) when no commit in `BASE..TIP` touches a path `reportaudit.covered()` accepts (any covered path in
+                        any commit, even one reverted later, still needs a gate). GAP findings: an unreadable or unparsed log (no
+                        revision, no step or total line), a report with a `Review range:` field that cannot be read or cites no tip
+                        gate, cited tip gates none of which ran at the tip.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
@@ -2169,38 +2172,135 @@ def report_only_range(lines, tree, tok):
     return bool(ra) and ra == checksummary.resolve(tree, b)
 
 
-def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=None):
-    """[H13] (--pre-review; m7-retrotool34, retro 2026-12-18 #2): every FAIL step of the tip gate the report cites for the TIP is a
-    finding unless a report line that names the step cites a ruling (RULING_RE, the [H12] form). The cited gate jobs are the MJS
-    IDs on the lines that say `tip gate` / `final gate` / `--kind tip|final` (outside fences and pasted diagnostics); each one's log
-    is read with FETCH (default `mjs logs ID` through checksummary's client: `$CHECKSUMMARY_MJS` in tests). A job at another
-    revision than TIP is an earlier gate and is skipped; a step that FAILs in one tip job and PASSes in a cited tip job submitted
-    later (a `--rerun-failed` of an infrastructure failure) counts as passed. "Later" is the real submission order: the job
-    records' `submitted` times (SUBMITTED, default `mjs status ID --json` through checksummary.mjs_job), never the job ids (their
-    6-hex suffix is random, so two jobs of one second have no order by id; m7-retrotool34fix1). When the order cannot be told (a
-    record or its time missing, or equal times) the FAIL stands (fail closed) and its finding says why. Fails closed: a log that
-    cannot be read or parsed, a report with a `Review range:` that cites no tip gate job, and cited tip gates none of which ran
-    at TIP are each a GAP finding. Not for a BLOCKED report. A report-only range (report_only_range: the marker and one revision;
-    m7-retrotool35) holds no commit and needs no tip gate; a tip gate it does cite is still read."""
+H13_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+H13_DOCS_ONLY_STATES = frozenset({"exempt", "covered", "unreadable"})
+
+
+def _h13_git(tree, args, stdin=None):
+    """Run git in TREE with strict exit-status collection for [H13]. Returns (returncode_or_None, stdout_bytes, stderr_str)."""
+    try:
+        run = subprocess.run(["git", *args], cwd=tree, input=stdin, capture_output=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return None, b"", str(error)
+    return run.returncode, run.stdout, run.stderr.decode("utf-8", errors="replace").strip()
+
+
+def h13_docs_only_range(tree, tok, tip=None):
+    """(state, detail) for [H13] golden-rule-3 exemption (m7-h13docs20a): state is in H13_DOCS_ONLY_STATES
+    ({"exempt", "covered", "unreadable"}).
+
+    "exempt" ONLY when TREE is readable, TOK is a two-dot `BASE..TIP` range whose endpoints both resolve to commits
+    (no leading `-`, no three-dot `...`), BASE is a strict ancestor of TIP (at least one commit in `BASE..TIP`), TIP
+    matches the report's tested tip when TIP is provided, every git child process exits 0, and NO commit in
+    `git rev-list BASE..TIP` touches any path accepted by `reportaudit.covered()` (checked per commit with
+    `git diff-tree --stdin -m --first-parent --root --no-renames --no-commit-id --name-only -r -z`, so renames into
+    or out of covered paths, merges bringing code in, and code changes reverted in a later commit all return "covered").
+    Any unreadable, reversed, empty, mismatched or failing state fails closed as "unreadable"."""
+    if not tree:
+        return "unreadable", "no git tree to inspect the range"
+    if not tok or "..." in tok or ".." not in tok:
+        return "unreadable", f"invalid range syntax `{tok}`"
+    a, b = tok.split("..", 1)
+    if not a or not b or a.startswith("-") or b.startswith("-"):
+        return "unreadable", f"invalid range endpoints `{tok}`"
+    rc, out, err = _h13_git(tree, ["rev-parse", "--verify", "--quiet", f"{a}^{{commit}}"])
+    if rc != 0:
+        return "unreadable", f"cannot resolve BASE `{a}`" + (f" ({err[:100]})" if err else "")
+    rbase = out.decode("utf-8", errors="replace").strip()
+    if not H13_HEX40_RE.fullmatch(rbase):
+        return "unreadable", f"unexpected BASE sha for `{a}`"
+    rc, out, err = _h13_git(tree, ["rev-parse", "--verify", "--quiet", f"{b}^{{commit}}"])
+    if rc != 0:
+        return "unreadable", f"cannot resolve TIP `{b}`" + (f" ({err[:100]})" if err else "")
+    rtip = out.decode("utf-8", errors="replace").strip()
+    if not H13_HEX40_RE.fullmatch(rtip):
+        return "unreadable", f"unexpected TIP sha for `{b}`"
+    if tip:
+        rc, out, err = _h13_git(tree, ["rev-parse", "--verify", "--quiet", f"{tip}^{{commit}}"])
+        if rc != 0:
+            return "unreadable", f"cannot resolve tested tip `{tip}`" + (f" ({err[:100]})" if err else "")
+        full_tip = out.decode("utf-8", errors="replace").strip()
+        if full_tip != rtip:
+            return "unreadable", f"range tip {rtip[:10]} does not match tested tip {full_tip[:10]}"
+    rc, _out, err = _h13_git(tree, ["merge-base", "--is-ancestor", rbase, rtip])
+    if rc == 1:
+        return "unreadable", f"BASE {rbase[:10]} is not an ancestor of TIP {rtip[:10]}"
+    if rc != 0:
+        return "unreadable", f"git merge-base failed (exit {rc}): {err[:120]}"
+    if rbase == rtip:
+        return "unreadable", f"range {rbase[:10]}..{rtip[:10]} holds 0 commits (use `(empty: report only)` for a report-only range)"
+    rc, out, err = _h13_git(tree, ["rev-list", f"{rbase}..{rtip}"])
+    if rc != 0:
+        return "unreadable", f"git rev-list failed (exit {rc}): {err[:120]}"
+    revs = [line.strip() for line in out.decode("utf-8", errors="replace").splitlines() if line.strip()]
+    if not revs or any(not H13_HEX40_RE.fullmatch(r) for r in revs):
+        return "unreadable", f"git rev-list returned no valid commits for {rbase[:10]}..{rtip[:10]}"
+    rc, out, err = _h13_git(
+        tree,
+        ["diff-tree", "--stdin", "-m", "--first-parent", "--root", "--no-renames", "--no-commit-id", "--name-only", "-r", "-z"],
+        stdin=("\n".join(revs) + "\n").encode("ascii"),
+    )
+    if rc != 0:
+        return "unreadable", f"git diff-tree failed (exit {rc}): {err[:120]}"
+    paths = [p for p in out.decode("utf-8", errors="surrogateescape").split("\0") if p]
+    for path in paths:
+        if reportaudit.covered(path):
+            return "covered", path
+    return (
+        "exempt",
+        f"CLAUDE.md golden rule 3 (RETRO-Q1): no commit in {rbase[:10]}..{rtip[:10]} ({len(revs)} commit(s)) "
+        "touches a reportaudit.covered() path; tip gate not required",
+    )
+
+
+def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=None, infos=None):
+    """[H13] (--pre-review; m7-retrotool34, retro 2026-12-18 #2; m7-h13docs20a): every FAIL step of the tip gate the report cites
+    for the TIP is a finding unless a report line that names the step cites a ruling (RULING_RE, the [H12] form). The cited gate
+    jobs are the MJS IDs on the lines that say `tip gate` / `final gate` / `--kind tip|final` (outside fences and pasted
+    diagnostics); each one's log is read with FETCH (default `mjs logs ID` through checksummary's client: `$CHECKSUMMARY_MJS` in
+    tests). A job at another revision than TIP is an earlier gate and is skipped; a step that FAILs in one tip job and PASSes in
+    a cited tip job submitted later (a `--rerun-failed` of an infrastructure failure) counts as passed. "Later" is the real
+    submission order: the job records' `submitted` times (SUBMITTED, default `mjs status ID --json` through checksummary.mjs_job),
+    never the job ids (their 6-hex suffix is random, so two jobs of one second have no order by id; m7-retrotool34fix1). When the
+    order cannot be told (a record or its time missing, or equal times) the FAIL stands (fail closed) and its finding says why.
+    Fails closed: a log that cannot be read or parsed, a report with a `Review range:` that cannot be read or cites no tip gate
+    job, and cited tip gates none of which ran at TIP are each a GAP finding. Not for a BLOCKED report. A documents-only range
+    (h13_docs_only_range: no commit in BASE..TIP touches a reportaudit.covered() path; CLAUDE.md golden rule 3 / RETRO-Q1) needs
+    no tip gate and emits a `[H13-info]` note in INFOS naming that rule. A report-only range (report_only_range: the marker and
+    one revision; m7-retrotool35) holds no commit and needs no tip gate; a tip gate it does cite is still read."""
     if status and status.group(1) == "BLOCKED":
         return []
     fetch = fetch or (lambda jid: checksummary.mjs_out("logs", jid))
     submitted = submitted or (lambda jid: (checksummary.mjs_job(jid) or {}).get("submitted"))
     if tree and tip:
         tip = checksummary.resolve(tree, tip) or tip          # a short `Tested:` sha compares as the full one
+    field = range_field(lines)
+    if field[0] == "valid" and not empty_range_marked(lines):
+        docs_state, docs_detail = h13_docs_only_range(tree, field[1], tip)
+        if docs_state == "exempt":
+            if infos is not None:
+                infos.append(f"[H13-info] {docs_detail}")
+            return []
+    else:
+        docs_state, docs_detail = None, ""
     cited = {}
     for i, x in logical_lines(lines, in_fence):
         x = diagnostic_cut(x)
         if H13_GATE_RE.search(x):
             for jid in MJS_ID_RE.findall(x):
                 cited.setdefault(jid, i)
-    field = range_field(lines)
     if not cited:
         if field[0] == "valid" and report_only_range(lines, tree, field[1]):
+            if infos is not None:
+                infos.append(f"[H13-info] report-only range ({field[1]}, empty: report only): no commits to gate")
             return []                     # m7-retrotool35: `BASE..BASE (empty: report only)` holds no commit, so it has no tip to gate
         if field[0] == "valid":
+            extra = f" (range not exempt: {docs_detail})" if docs_state == "unreadable" and docs_detail else ""
             return [("H13", field[2], "GAP: the report cites no tip gate job (no line naming `tip gate` / `--kind tip` with an MJS "
-                     "ID), so the tip gate's steps cannot be read: cite the tip gate's MJS ID(s) on the line that reports it")]
+                     f"ID), so the tip gate's steps cannot be read{extra}: cite the tip gate's MJS ID(s) on the line that reports it")]
+        if field[0] == "invalid":
+            return [("H13", field[2], f"GAP: the `Review range:` field (`{field[1]}`) cannot be read (missing BASE or TIP), "
+                     "so [H13] cannot verify whether a tip gate is required: fix `Review range: BASE..TIP`")]
         return []
     out, at_tip = [], []
     for jid, i in sorted(cited.items()):
@@ -4792,7 +4892,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     if pre_review:
         # m7-retrotool34 r1 (retro 2026-12-18 #2): [H13] a FAIL step in the tip gate the report cites for the tip
         try:
-            out += tip_gate_fails(lines, tree, rtip or named_tip, in_fence, status)
+            out += tip_gate_fails(lines, tree, rtip or named_tip, in_fence, status, infos=infos)
         except Exception as error:
             out.append(("H13", 1, f"GAP: the tip gate's steps could not be checked: {type(error).__name__}: {error}"))
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
