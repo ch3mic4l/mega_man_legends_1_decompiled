@@ -310,7 +310,7 @@ def repo(tmp_path):
     (r / "include").mkdir()
     (r / "include/value.h").write_text("#define VALUE 1\n")
     (r / "include/other.h").write_text("#define OTHER 1\n")
-    (r / "tests").mkdir()
+    (r / "tests").mkdir(exist_ok=True)      # install() made it
     (r / "tests/test_value.py").write_text(
         "from pathlib import Path\n\n\ndef test_value():\n    assert '1' in (Path(__file__).parents[1] / 'include' / 'value.h').read_text()\n")
     git(r, "add", ".")
