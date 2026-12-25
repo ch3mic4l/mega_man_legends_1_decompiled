@@ -65,7 +65,9 @@ the row again.
   input have three names, the same wherever the game names them (`pc_bind_names`, `input/bind.h`: this page, the Skip prompt, the text
   boxes and START): the whole one (`Left Shift`, `Left click`, `Enter` for the Return key, `Wheel down`), the brief one for a narrow place
   (`L Shift`, `L-click`, `KP Enter`, `Whl down`) and the tight one for the narrowest strip of a text line (`LShft`, `LMB`, `Whl dn`: the 46
-  pixels there have no room for `down` beside another letter). A controller's button has the one name of the option `Button pictures`.
+  pixels there have no room for `down` beside another letter). A brief name is a legend a player finds on a key, never a name with its
+  end left out: four of them begin their key's name (`Ins`, `Del`, `Caps`, `App`), as the keys have them. Every tight name fits the 46 pixels
+  (`Keypad 00` is `K00` there; `KP 00` took 48). A controller's button has the one name of the option `Button pictures`.
   The one rule for the page's 308 names (243 keys, 34 mouse inputs, 28 controller buttons, and 3 keys the page refuses):
   1. A column is as wide as its head and as the widest name of its cells, of all rows, in sight or not, with the cursor's place left
      of it and 2 pixels right of it. The last head, `Controller`, ends at the list's right end and may begin left of its column where
@@ -73,7 +75,8 @@ the row again.
   2. The columns are measured by the brief names. Where there is room, a column at a time from the left gets the whole names, if all
      of that column's fit; the room then left is the mouse's.
   3. A cell with two names that have no room side by side (`Enter,` over `KP Enter`, the default of Start) shows them one under the
-     other, and its row is two lines high; fewer rows are then in sight, the cursor's always.
+     other, and its row is two lines high; fewer rows are then in sight, the cursor's always. With the cursor on `Reset all` or `Back` the
+     list never ends higher than its last row (the last rows fill its lines).
   4. If the columns need more than the list has even by the brief names, the letters of the names that are too wide are made
      smaller, by one measure for all columns, the largest that fits and never under 8 of the 12 pixels of a line (two thirds).
   5. Only a name that is too wide even so (none of the 308 is, with any sixteen of them on the page) loses its end, and then it ends
