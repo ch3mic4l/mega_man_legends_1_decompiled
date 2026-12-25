@@ -6,6 +6,7 @@ that is judged. That a press does anything is shown by losing it on its way (LIV
 the table below, and nowhere else. And in play nothing is new: random play with arrow keys thrown in is the same play without them.
 tests/pc_options_live.c is the player. Needs `make pc` and the disc."""
 from concurrent.futures import ThreadPoolExecutor
+import copy
 import os
 from pathlib import Path
 import random
@@ -106,7 +107,8 @@ class Runs:
 def passes(run):
     """(pass, checksum of the game's memory, of its picture, of the button pictures in it, of the memory without the pad's record) of every pass."""
     got = [tuple(line.split()[1:]) for line in ok(run).text.splitlines() if line.startswith("twin ")]
-    assert [int(g[0]) for g in got] == list(range(int(got[0][0]), int(run.marks["end"]["pass"]) + 1)) and int(got[0][0]) <= 2, (got[0], run.marks["end"]["pass"])
+    assert got, "no pass was printed"
+    assert [int(g[0]) for g in got] == list(range(1, int(run.marks["end"]["pass"]) + 1)), (got[0], len(got), run.marks["end"]["pass"])
     return got
 
 
@@ -147,7 +149,7 @@ def judge(runs, menu, scheme, shots=None):
         runs(name + "-shots", script(menu, scheme, False, True), scheme, *more, shots=shots / name, **how)
     lost = {k: runs(f"{name}-{k}", text, scheme, *more, lost=JUDGED[k], **how) for k in presses if scheme == "2.0" or k == "C"}
     assert presses.index("C") == len(presses) - 1
-    click = int(whole.marks["k" + presses[:-1][-1:]]["pass"])       # the mark before the click
+    click = int(ok(whole).marks["k" + presses[:-1][-1:]]["pass"])       # the mark before the click
     return pressed_alike(passes(whole), passes(own), click, menu in LEAVES), answered(whole, lost)
 
 
@@ -171,6 +173,84 @@ def test_a_click_and_the_arrow_keys_are_the_scheme_s_own_keys(verdicts, menu, sc
     different, answers = verdicts[menu, scheme]
     assert different is None
     assert set(answers) == {k for k in MENUS[menu][2] if scheme == "2.0" or k == "C"}      # 1.0's own direction keys are the arrow keys
+
+
+# What the comparison above must refuse. The base is one real judgement of PRESS START; then one of its runs is played again and goes wrong.
+BASE_MENU = "press-start-1.0"
+PARTS = ("", "-own", "-C")                 # the judged run, the scheme's own, the one that loses its click
+
+
+@pytest.fixture(scope="module")
+def base(runs):
+    """The three real runs by name, which the comparison accepts."""
+    kept = {}
+
+    def keep(name, *args, **how):
+        kept[name] = runs(name, *args, **how)
+        return kept[name]
+
+    assert judge(keep, "press-start", "1.0") == (None, "C") and set(kept) == {BASE_MENU + part for part in PARTS}
+    return kept
+
+
+def judge_with(base, wrong):
+    """The same judgement; `wrong` has the runs that take the place of real ones: a Live, or what plays it."""
+    def player(name, *args, **how):
+        run = wrong.get(name, base[name])
+        return run(name, *args, **how) if callable(run) else run
+    return judge(player, "press-start", "1.0")
+
+
+@pytest.mark.parametrize("part", PARTS)
+@pytest.mark.parametrize("last, code", [(" ?menu", 7), (" *quit .60", 0)], ids=["state-never-comes", "window-closed"])
+def test_a_run_that_ends_before_its_script_is_refused(runs, base, last, code, part):
+    """The game's menu never opens at the title: the player gives up. A closed window ends the program with exit code 0. Every mark judged is there."""
+    seen_runs = []
+
+    def early(name, text, *args, **how):
+        seen_runs.append(runs(name + "-early", text + last, *args, **how))
+        return seen_runs[-1]
+
+    with pytest.raises(AssertionError):
+        judge_with(base, {BASE_MENU + part: early})
+    run, = seen_runs
+    assert run.code == code and "end" not in run.marks and set(run.marks) == set(base[BASE_MENU].marks) - {"end"}, (run.code, set(run.marks), run.errors[-900:])
+
+
+@pytest.mark.parametrize("part", PARTS)
+def test_a_game_that_ends_with_an_error_is_refused(runs, base, tmp_path, part):
+    """The game plays its script to the end, every line is there, and only its exit code is wrong."""
+    failing = copy.copy(runs)
+    failing.game = tmp_path / "game"
+    failing.game.write_text(f'#!/bin/sh\n"{runs.game}" "$@"\nexit 3\n')
+    failing.game.chmod(0o755)
+    seen_runs = []
+
+    def fails(name, *args, **how):
+        seen_runs.append(failing(name + "-fails", *args, **how))
+        return seen_runs[-1]
+
+    with pytest.raises(AssertionError):
+        judge_with(base, {BASE_MENU + part: fails})
+    run, = seen_runs
+    assert run.code == 3 and "end" in run.marks and run.marks == base[BASE_MENU + part].marks, (run.code, run.errors[-900:])
+
+
+@pytest.mark.parametrize("cut", ["first", "middle", "last", "all"])
+def test_a_twin_trace_with_passes_missing_is_refused(base, cut):
+    """The same passes are missing on both sides, so the two still agree with each other."""
+    def without(run):
+        lines = run.text.splitlines(True)
+        twins = [n for n, line in enumerate(lines) if line.startswith("twin ")]
+        gone = {"first": twins[:1], "middle": twins[len(twins) // 2:][:1], "last": twins[-1:], "all": twins}[cut]
+        assert gone and len(twins) > 100
+        return type(run)("".join(line for n, line in enumerate(lines) if n not in gone), run.errors, run.code)
+
+    both = {BASE_MENU + part: without(base[BASE_MENU + part]) for part in ("", "-own")}
+    with pytest.raises(AssertionError):
+        judge_with(base, both)
+    with pytest.raises(AssertionError):                     # and one side alone
+        judge_with(base, {BASE_MENU: both[BASE_MENU]})
 
 
 def random_play(seed, scheme, arrows):

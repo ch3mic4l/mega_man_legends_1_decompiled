@@ -1211,6 +1211,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | test4-join | m7-test4join20a r1: src/pc/features/ src/pc/game/pc_main.c src/pc/sdl/ src/pc/runtime/ include/pc_hooks.h tests/ config/pc_version.yaml docs/ (join of the approved 2.0-test4 pieces by merge; player notes of 2.0-test4; docs/claims.md own row); local test: lane tip (orchestrator) | live |
 | first-fix | m7-firstfix20a r1: m7-firstfix20a r1: (BASE `62c9a02468`; worktree `~/.cache/mml-tmp/firstfix/wt`): `docs/claims.md` (own row), `src/pc/**`, `tests/**`, `config/gate_pytest.tsv` (one row), `docs/playing.md`, `docs/pc-port.md`, `docs/commands/pc.md`, `docs/design-2.0/**`, `docs/pc-options-pages.md`, `tools/pc/dist.py` (the FSR 1 text it looks for): click and arrow keys in every menu, button names by the device, help texts of the Options rows and of START > Save, rows not in the build hidden | released |
 | quick-turn | m7-quickturn20a r1: docs/claims.md (own row), docs/commands/pc.md (own row), docs/pc-port.md ("2.0 aim"), tools/pc/lock_aim.py, tools/pc/turn_aim.py, tests/pc_lock_live.c, tests/test_lock_aim.py, tests/test_turn_aim.py, src/pc/features/aim/aim.c | released |
+| first-fix | m7-firstfix20afix1 r1: `tests/test_menu_keys_live.py`, `tests/test_options_live.py`, `docs/claims.md` (own row): the live tests refuse a run that stops early, a trace with passes missing and a game that fails | released |
 
 ## Coordination point: `game_80037534.c`
 
