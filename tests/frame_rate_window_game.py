@@ -60,7 +60,8 @@ def game(work, name, rate, presses, plan, end, options=(), more=None):
         env.pop(gone, None)
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=3000)
     text = p.stdout + p.stderr
-    assert p.returncode == 0 and f"frames {end} reached" in text and "DONE all" in text, (name, p.returncode, text[-4000:])
+    assert p.returncode == 0 and f"frames {end} reached" in text, (name, p.returncode, p.stdout[-1500:], p.stderr[-1500:])
+    assert (home / "plan.done").is_file(), (name, "not every event was sent", p.stdout[-1500:], p.stderr[-1500:])
     rows, walks, bad, nothing = frp.read(files["pace.log"].read_text(), name)
     print("\n".join(frp.told(name, rows, walks, nothing)))
     import scale_play as sp
@@ -223,7 +224,7 @@ def under_gdb():
             done += 1
         if done == len(plan) and top.enabled and at > max(m for m, *_ in plan):
             top.enabled = False         # nothing more to send: the rest at full speed
-            print("DONE all")
+            Path(os.environ["FRAME_RATE_PLAN"]).with_suffix(".done").write_text("all\n")
         gdb.execute("continue")
         if not top.enabled:
             break

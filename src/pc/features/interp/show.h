@@ -17,6 +17,8 @@
  * WHAT HOLDS, whatever the order and the times (tests/test_interp_show.py, random):
  *   - no present shows an older pass than the one before it did, unless the game's own display does so with nothing newer left;
  *   - an in-between picture is only ever shown between its two passes, at growing times, each once;
+ *   - no pass is shown that the game's next flip would not show: a loading screen turns the display elsewhere, and the picture
+ *     would be taken back;
  *   - where anything is not as an in-between picture needs it, the game's own display is shown (also for pace.h's HOLD);
  *   - with `on` never given, every present shows the game's own display. */
 
@@ -65,6 +67,7 @@ unsigned pc_show_flip(PcShow *s, unsigned x, unsigned y);
 PcInterpReason pc_show_walk(PcShow *s, bool walked, const PcShowDraw *draw);
 /* a vblank that showed nothing (fast loading does not wait for the window) */
 void pc_show_missed(PcShow *s);
-void pc_show_present(PcShow *s, PcShowArea display, const PcShowDraw *draw, PcShowPicture *out);
+/* `next`: where the next flip will point the display, as the game has it now (not `plain`: it will not flip) */
+void pc_show_present(PcShow *s, PcShowArea display, PcShowArea next, const PcShowDraw *draw, PcShowPicture *out);
 
 #endif

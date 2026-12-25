@@ -19,7 +19,8 @@ THE PICTURES, judged against the 30 run's window and not against what the progra
     With fast loading the 30 run may leave out the very vblanks on which pass N was due. Then a fourth run at 30 is played with
     MML_SHOW_LOADING=1, which leaves none out; it must equal the 30 run in RAM, sound and every picture both have, and it is asked
     only about passes the 30 run never showed;
-  - `blend`: the window took the step that was chosen; it lies between the passes N-1 and N, at growing times, each once;
+  - `blend`: the window took the step that was chosen; it lies between the passes N-1 and N, at growing times, each once, and the 30 run
+    comes to show N too (the same exception at the end, and the same fourth run): else it would be a way to a picture the game takes back;
   - no picture is older than the one before it, but where the game itself shows an older one (the 30 run's display at that vblank);
   - in the 30 run every picture is `display`.
 Anything the log lacks (a vblank, a hash, a pass the 30 run never showed, the last line) is a failure, not a skip.
@@ -99,14 +100,15 @@ def read(text, name="log"):
 
 
 def past_the_end(ref, r):
-    """The run's last vblank shows the pass after the last one the 30 run came to show."""
-    return r.kind == "full" and r.known and r.clock == ref[-1].clock and ref[-1].known and r.b == ref[-1].b + 1
+    """The run's last vblank shows the pass after the last one the 30 run came to show, or the last vblanks the way to it."""
+    left = ref[-1].clock - r.clock
+    return r.kind in ("full", "blend") and r.known and (left == 0 or r.kind == "blend" and 0 < left < 4) and ref[-1].known and r.b == ref[-1].b + 1
 
 
 def never_shown(ref, run):
-    """The passes `run` showed finished and the 30 run `ref` never came to show."""
+    """The passes `run` showed finished, or the way to, and the 30 run `ref` never came to show."""
     seen = {r.b for r in ref if r.known}
-    return sorted({r.b for r in run if r.kind == "full" and r.known and r.b not in seen and not past_the_end(ref, r)})
+    return sorted({r.b for r in run if r.kind in ("full", "blend") and r.known and r.b not in seen and not past_the_end(ref, r)})
 
 
 def judge(ref, run, name="60", others=(), loading=None):
@@ -150,6 +152,8 @@ def judge(ref, run, name="60", others=(), loading=None):
                 problems.append(f"{name}: vblank {r.clock}: the finished pass {r.b} is not what the 30 run shows of it")
         elif not (r.kind == "blend" and r.known and r.b == r.a + 1 and r.step and 0 < r.t < 1):
             problems.append(f"{name}: vblank {r.clock}: no picture in between: {r.kind} {r.a} {r.b} {r.t}")
+        elif r.b not in of_pass and r.b not in left_out and not past_the_end(ref, r):
+            problems.append(f"{name}: vblank {r.clock}: on the way to pass {r.b}, which was never shown by the 30 run")
         place = r.place
         if before is not None and place is not None and before.place is not None:
             if place < before.place and not (r.kind == "display" and own.known and before.kind == "display"):
@@ -171,6 +175,16 @@ def delays(rows, walks):
                 whole.setdefault(r.b, r.clock)
     return [(first[n] - walked[n - 1], whole[n] - walked[n - 1]) for n in whole
             if n - 1 in walked and n in walked and walked[n] - walked[n - 1] == 2]
+
+
+def around(problems, logs, most=3):
+    """The rows of each run near the first wrong vblanks, for the reader: the logs stay in the job."""
+    out = []
+    for v in sorted({int(m[1]) for p in problems if (m := re.search(r": vblank (\d+):", p))})[:most]:
+        for mode, rows in logs.items():
+            out += [f"near    {v} {mode}: vblank {r.clock} {r.kind} {r.a}..{r.b} t={r.t} {r.reason} instead={r.instead} window={r.window[:8]}"
+                    for r in rows if abs(r.clock - v) <= 4]
+    return out
 
 
 def told(name, rows, walks, nothing):
@@ -250,6 +264,7 @@ def group(a, program, out, label, moments, presses, card_opts):
                 wrong = judge(runs["30"][1], rows, run.name, loading=loading)
                 report.append(f"window  {run.name}: {len(rows)} vblanks, {sum(past_the_end(runs['30'][1], r) for r in rows)} past the end, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG"))
                 problems += wrong[:12]
+                report += around(wrong, {**{m: r[1] for m, r in runs.items()}, **({"loading": loading} if loading else {})})
             if mode == "60":
                 kinds = {r.kind for r in rows} | {f"no-{w[2]}" for w in walks}
                 problems += [f"{run.name}: no picture of the kind {k}" for k in a.expect if k not in kinds]

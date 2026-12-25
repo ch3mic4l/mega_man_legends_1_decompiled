@@ -58,6 +58,8 @@ def ending(last):
 def test_the_last_picture_may_lie_past_the_30_runs_end_and_no_other():
     assert problems(*ending(clock(16, "full", 7, 7, 2, 2, 7))) == []
     assert any("was never shown by the 30 run" in p for p in problems(*ending(clock(16, "full", 8, 8, 2, 2, 8))))        # a pass further
+    half = [*pair()[1][:-4], walk(7, 14), clock(15, "blend", 6, 7, 1, 2, 1007), "end"]
+    assert problems([*pair()[0][:-3], "end"], half) == []                                                              # ends on the way to it
     low, high = ending(clock(16, "full", 7, 7, 2, 2, 7))
     high[-4] = clock(14, "full", 6, 6, 2, 2, 99)                                                                       # not the last vblank
     assert any("not what the 30 run shows" in p for p in problems(low, high))
@@ -86,6 +88,22 @@ def test_each_fault_is_named(change, said):
     found = problems(*change(*pair()))
     print(found[0] if found else "-")
     assert any(said in p for p in found), found
+
+
+def test_the_way_to_a_pass_the_game_takes_back_is_refused():
+    """A loading screen turns the display elsewhere: the 30 run stays at pass 3 where pass 4 was due (m7-pace60x20a, the shop's and the
+    fight's loads). Only the way to 4 is shown here, not 4 itself."""
+    low, high = pair()
+    stay = lambda v: clock(v, "display", 3, 3, 0, 1, 3)     # noqa: E731
+    low = [stay(int(line.split()[0][6:])) if " to=4 " in line else line for line in low]
+    taken = [stay(int(line.split()[0][6:])) if " to=4 " in line and "blend" not in line else line for line in high]
+    found = problems(low, taken)
+    assert any("on the way to pass 4, which was never shown" in p for p in found) and any("back from 3.50" in p for p in found), found
+    kept = [stay(int(line.split()[0][6:])) if " to=4 " in line else line for line in high]
+    assert problems(low, kept) == []
+    rows = {name: frp.read("\n".join(log))[0] for name, log in (("30", low), ("60", taken))}
+    near = frp.around(found, rows)
+    assert any(line.startswith("near    9 60: vblank 9 blend 3..4 t=1/2") for line in near) and any(" 30: vblank 9 display 3..3" in line for line in near), near
 
 
 @pytest.mark.parametrize("jobs", [1, 3])

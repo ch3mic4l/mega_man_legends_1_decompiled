@@ -174,6 +174,13 @@ void pc_frame_rate_missed(unsigned vblank) {
     if (g.log != NULL) fprintf(g.log, "clock=%u nothing\n", vblank);
 }
 
+/* Where the game's next flip will point the display, from the record it will be given. */
+static PcShowArea next_display(void) {
+    if (D_80098934[0] == 0 || Frame_skip_put_env != 0) return (PcShowArea){0, 0, false};
+    const DISPENV *e = &PS1_P(GameDB, D_80098934[0])->disp;
+    return (PcShowArea){(unsigned)e->disp.x, (unsigned)e->disp.y, e->disp.w == 320 && e->disp.h == 240 && !e->isrgb24};
+}
+
 unsigned pc_frame_rate_present(unsigned vblank, PcDisplayArea *area, int covered) {
     PcShowArea display = {area->x, area->y, area->w == 320 && area->h == 240 && !area->depth24 && !area->blank && !covered};
 
@@ -182,7 +189,7 @@ unsigned pc_frame_rate_present(unsigned vblank, PcDisplayArea *area, int covered
         g.picture.frame.picture = PC_PACE_DISPLAY;
         return 0;
     }
-    pc_show_present(&g.show, display, &draw, &g.picture);
+    pc_show_present(&g.show, display, next_display(), &draw, &g.picture);
     area->x = (u16)g.picture.x;
     area->y = (u16)g.picture.y;
     return g.picture.step;

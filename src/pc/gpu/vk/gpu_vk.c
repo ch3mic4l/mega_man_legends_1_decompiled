@@ -2138,7 +2138,10 @@ int gpu_vk_between_begin(void) {
     u32 at = between.first + between.taken;
     Set *set = at < GPU_VK_BETWEEN_MAX ? &between.set[at] : NULL;
 
-    if (between.active || !set || !set->seeded || g.wr_active || g.exact_n || !transfer_begin()) return 0;
+    if (between.active || !set || !set->seeded || g.wr_active || g.exact_n) return 0;
+    /* a replay cannot be cut in two: one that may not fit into what is left of the buffers begins in empty ones */
+    if (g.vtx_count + between.draws * 6u > MAX_VERTICES || g.stage_used + between.used * 4u > STAGE_BYTES) submit_wait();
+    if (!transfer_begin()) return 0;
     between.taken++;
     between.seeded--;
     set->seeded = set->valid = between.overflow = 0;
