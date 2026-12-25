@@ -7,17 +7,24 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 
 * **`options_menu.c`** is the page model: the page, the cursor, what a press does, and the list of things to draw. It knows no game memory.
   General, the game's own page, is page 0: there it only takes L2 and R2 and only draws the pages' names. The cursor also visits greyed
-  rows, whose help line gives the reason. A page with more rows than lines (Graphics: eleven, nine lines) moves on with the cursor;
-  a thin bar in the window's right margin shows which part is on show. Key bindings is such a row: its page is not built, and the model has no sub-pages yet.
+  rows, whose help line gives the reason. A row or value whose feature is not in the build is greyed in a developer run only: when a player
+  started the program (`pc_option_player_start`) it is left out (`pc_option_shown`), and Steady models with the renderer it needs. A page with more rows than lines (Graphics: eleven, nine lines) moves on with the cursor;
+  a thin bar in the window's right margin shows which part is on show. An action row (Key bindings) may have a page of its own
+  (`PcOptionsSubPage`): Cross opens it, and until it closes it has every pass and the whole picture.
 * **`options_screen.c`** joins it to the running game. The screen is open while text window 0 shows the text `Pad_layout_message[0]` in the
   START menu or in the title's state 6; a press counts once the window's answer command (`0x97`) waits for one. It runs in the `pads_update`
   hook, before the game samples the pad.
 * **Buttons.** The game never sees L2 or R2 on this screen. On a new page it sees only Start, Triangle, L1 and R1, so leaving the screen and
   turning to another START page are the game's own doing. A button held while the page turns counts once it has been let go. The pad's
   buffer is the only game memory written, besides the sound queue (the game's cursor and change sounds, `0x81` and `0x82`).
-* **Mouse.** In control scheme 2.0 the mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
+* **OK.** A key or controller button the player bound to OK alone is in no pad mask (`PC_INPUT_OK_BIT` is not one of the sixteen bits), so
+  the screen asks for it by itself in every pass (`pc_options_screen_ok`, given `pc_input_ok_alone` by `pc_main.c`) and hands its press to
+  the pages as a press of Cross: on a new page it changes the row or opens the Key bindings page, and on that page it does all that Cross
+  does. Only the press counts, never the hold. The game's own page and the game never get it. A mouse button bound to OK counts the same
+  way in scheme 1.0 if it is another pad button too; otherwise the mouse's mask already gives it as Cross (next point). While OK follows Cross there is no such input.
+* **Mouse.** The mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
   owner is the menu while the screen is up (`input_screen` in `pc_main.c`). A button still held when the screen closes does nothing until it
-  is pressed again. In scheme 1.0 the mouse does nothing here unless it is bound.
+  is pressed again.
 * **Picture.** The game's page keeps waiting underneath. Its windows are translucent, and so are ours, so on a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.
@@ -43,3 +50,80 @@ passes `docs/design-2.0/flicker.md` names are; the game's memory is the same aft
 and that the choice is saved and read back; and it plays with random buttons from three fixed seeds, the row on in one run and off in the other: the
 memory must be the same on every pass. `python tests/test_fix_flicker_screen.py FOLDER PASS...` prints, for a visit from START at each of these
 passes, whether the replay still gets past the boss: `VISIT_AT` and `SHIFT` come from there.
+
+## Key bindings
+
+The page of the row `Key bindings` on Controls (`bindings_page.c`, over the model `bindings.c`; design: `docs/design-2.0/options-menu.md`,
+"The bindings sub-page"). Cross on the row opens it, on the title and in the START menu; Triangle or `Back` closes it, and the cursor is on
+the row again.
+
+* **What it shows.** The three windows of the other pages, at the same places. The heading window is the table's head: the cursor's row of the rows
+  (`3/17`; nothing on the ninth line), then `Keyboard`, `Mouse`, `Controller`. The list window has eight rows, which scroll with the cursor, and a ninth line that
+  never scrolls: `Reset all` and `Back`. The cursor stands left of a cell. The label column is as wide as the longest label or the widest count of the head (`11/17`), `Keyboard` and
+  `Controller` as wide as their heads, and the mouse, whose names are the longest, has the rest. A text too long for its cell is cut at the
+  cell and shown whole in the help window. A cell that is not its default is yellow; OK while it follows Cross is shaded; no input is `-`.
+* **Controller column.** The names are those of the layout the button pictures have now (`pc_glyph_pad_layout`, `glyph_input.c`): the value
+  of `Button pictures`, and for `Auto` the type of the connected controller. The four shapes are the game's own pictures
+  (`pc_glyph_original`), also while the font page shows a key or a letter in their place.
+* **Help window** (two lines). On a cell: what Cross, Square and Select do, then `Default:` and the cell's default. The two face buttons
+  are the game's own shapes, as in the Controller column (a key's small picture from the font page is too dark to read on this window): the words of the design's line
+  (`Cross: change   Square: clear   Select: reset`) do not fit one line of this window. After a refusal: the model's message, until the
+  cursor moves. While it waits: `Let go of everything.`, then `Press the new key.` (mouse button, controller button) and `Esc: cancel` with the
+  seconds left. The two questions, `Swap the two?` and `Reset all?`, have `Yes` and `No` with the cursor on `No`: Left and Right move it,
+  and so do Up and Down (a player may clear Left and Right on this page; Up and Down keep a key or mouse button, as Cross does:
+  `must_stay` in `bindings.c`). Cross answers, Triangle says no.
+* **Buttons.** While the page is up the game sees no button at all (`pc_options_menu_sub` in `options_screen.c`). A button held when
+  the page opens or closes counts for nobody until it has been let go: the Cross that opened it starts no change, and the Triangle that
+  closed it does not close the Options screen. While a press is waited for the input layer's capture has every input (`bind.h`), Escape
+  included, so the page itself does nothing then. Where this page says Cross, an input bound to OK alone does the same ("OK" above): it
+  starts a change, answers a question, chooses `Reset all` and `Back`. One that was just bound to OK, and is still held, does nothing until
+  it has been let go and pressed again: the input layer leaves out what is held since a binding changed (`pc_bind_let_go`), a repeating
+  key too.
+* **No way to lock oneself out.** The model refuses a change that leaves Cross, Triangle, Up, Down, Start or R2 without a key or mouse button of
+  its own (`must_stay` in `bindings.c`; a controller does not count, it can be unplugged). Start is among them since this page: the title
+  picture and the START menu, where the page is, open by Start alone. A settings file that says otherwise gets the default key back.
+  The one-edit comparison with 2.0's model (`tests/test_pc_bindings.py`, `compare`) names both as differences it allows: an edit 2.0 allowed
+  and this model refuses with Start's sentence, and a settings file 2.0 read with Start empty (the two tables differ before the edit, so
+  that case is counted and not compared). The same two hold for R2, each under its own name and for its own cause (`repaired`), and one
+  more: another row takes R2's last key while R2 has the right click with L2, which 2.0 refused as `Used by R2` and this model refuses as
+  `R2 must keep`; and an R2 whose only input of its own is one mouse button asks for the right click while L2 has it by default: 2.0
+  swapped the two buttons, this model would give R2 its half of L2's right click, which is not R2's own, and refuses with `R2 must keep`
+  (give R2 a key first). Before any allowed difference it reads every refused edit of either model by itself, the
+  ones that are not compared too: the whole table as it was, and a sentence that this edit and this table call for (`called_for`: the row
+  a sentence names must be the one that would lose its last input, by the edited cell, the input put there and what the row has besides).
+  What the tables call an input is read from the tables of allowed edits; an input no such table shows is a fault, not a pass.
+* **The way back to Reset all.** R2 is among the buttons that stay since m7-bindpage20afix3: alone it turns the Options screen to
+  Controls, where the row Key bindings is, and the General page is the game's own, so no other kept button could turn a page. The
+  right click R2 has together with L2 under control scheme 2.0 is not its own input: it presses both, and both together turn no page
+  (`options_menu.c`, `pc_options_menu_pass`). L2 is free to clear. Every step from a new run to Reset all answered Yes and back into
+  the game is then taken by a button that keeps a key or a mouse button of its own, in both control schemes:
+
+  | Step | Buttons that take it | Kept by |
+  |---|---|---|
+  | title picture to the title's menu | Start | `must_stay` |
+  | title's menu to Options (or New Game, Continue) | Up or Down, then Cross or OK (New Game: Start too) | `must_stay` (Up, Down, Cross) |
+  | new game to play: its first scene and prompt | Cross, Start | `must_stay` |
+  | play to the START menu, and back | Start | `must_stay` |
+  | START menu to Options | Up or Down, then Cross | `must_stay` |
+  | Options, General to Controls | R2 alone (L2 alone, three times) | `must_stay` (R2); L2: nothing, not needed |
+  | to the row Key bindings | Up or Down | `must_stay` |
+  | the page opened | Cross or OK | `must_stay` (Cross) |
+  | to Reset all, and chosen | Up or Down, Cross or OK | `must_stay` |
+  | the question to Yes, answered | Up, Down, Left or Right; Cross or OK | `must_stay` (Up, Down, Cross) |
+  | the page left | Triangle, or Back with Cross or OK | `must_stay` |
+  | Options left | Triangle (Start, L1 or R1 as well) | `must_stay` (Triangle, Start) |
+
+  `tests/test_bindings_page.py` walks this table (`Player.way_in`, `way_out`, `back_to_reset_all`): after every set of edits the page
+  allows, a new run with the settings file those edits left is played by a player who has that file's inputs and no others.
+* **Saving.** After each change, each answered question and on leaving, `pc_bindings_save` writes the settings file (only when something
+  changed). The screen closing under the page, or the program ending on it, closes the page first (`pc_options_menu_open`).
+
+Tests: `tests/test_bindings_page.py` plays it with `tests/pc_options_live.c`, the player at the keyboard, the mouse and a gamepad (SDL events
+through the program's own event loop), on both menus: OK with a key and with a controller button of its own among the cases, a new input
+held from its binding until the game plays again (a repeating key, a controller button), and after random presses a second run that leaves
+the page and the screen with the inputs the settings file then has; and for every set of cells the page lets a player clear (alone,
+together, after random clears and swaps), a player who presses only inputs that are still bound answers Yes to a swap and to Reset all
+and leaves (keyboard, controller, mouse, the controller unplugged in the question; on the title, and once in the START menu of a played
+game; in control scheme 2.0 too, with that scheme's own keys: W and S answer there, the mouse's own buttons of 2.0 are left alone). Each question is answered by Up and by Down by turns; `BINDPAGE_FIRST=Down` starts the other way, and `BINDPAGE_SEEDS` (`S` a
+keyboard run, `Sp` one with a controller) and `BINDPAGE_EDITS` give the random test other seeds and lengths for a probe.
+`tests/test_options_menu.py` has the row without its page.

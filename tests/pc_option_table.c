@@ -9,6 +9,8 @@
 int pc_user_renderer_available(const char *name) { return strcmp(name, "auto") == 0; }
 
 static void changed(int before, int now) { printf("changed %d %d\n", before, now); }
+static const char *never(int value) { (void)value; return "no such thing"; }
+static const char *own_help(void) { return "as things stand"; }
 static const char *no_fsr1(int value) { return value == 1 ? "Not supported by this graphics device" : NULL; }
 
 static PcOptionId row(const char *key) {
@@ -49,11 +51,13 @@ int main(int argc, char **argv) {
         } else if (strcmp(step, "rows") == 0) {
             for (int r = 0; r < PC_OPT_COUNT; r++) {
                 const PcOptionRow *o = pc_option_row((PcOptionId)r);
-                printf("%s kind=%d fallback=%d off=%d built=%d setting=%s read=%d\n", o->key, o->kind, o->fallback, o->off, o->built,
+                printf("%s kind=%d fallback=%d player=%d off=%d built=%d setting=%s read=%d\n", o->key, o->kind, o->fallback, o->player, o->off, o->built,
                        o->setting != NULL ? o->setting : "-", pc_option((PcOptionId)r));
             }
         } else if (strcmp(step, "start") == 0) {
             pc_option_start();
+        } else if (strcmp(step, "player") == 0) {
+            pc_option_player_start(1);
         } else if (strcmp(step, "close") == 0) {
             pc_option_moment(PC_OPTION_ON_CLOSE);
         } else if (strcmp(step, "fast") == 0) {
@@ -64,6 +68,18 @@ int main(int argc, char **argv) {
             pc_option_on_change(row(argv[++i]), changed);
         } else if (strcmp(step, "check") == 0) {
             pc_option_set_check(PC_OPT_UPSCALER, no_fsr1);
+        } else if (strcmp(step, "nocheck") == 0) { /* KEY: its check refuses every value */
+            pc_option_set_check(row(argv[++i]), never);
+        } else if (strcmp(step, "ownhelp") == 0) {
+            pc_option_set_help(row(argv[++i]), own_help);
+        } else if (strcmp(step, "help") == 0) {
+            printf("%s\n", pc_option_help(row(argv[++i])));
+        } else if (strcmp(step, "row") == 0) { /* KEY: why the whole row is greyed */
+            const char *reason = pc_option_reason(row(argv[++i]));
+            printf("%s\n", reason != NULL ? reason : "-");
+        } else if (strcmp(step, "running") == 0) { /* KEY N */
+            PcOptionId id = row(argv[++i]);
+            pc_option_set_running(id, atoi(argv[++i]));
         } else if (strcmp(step, "pass") == 0) {
             int state = atoi(argv[++i]);
             pc_option_pass(state, atoi(argv[++i]));

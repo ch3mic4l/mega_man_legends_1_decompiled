@@ -1014,13 +1014,15 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 
 `src/pc/features/input/` adds three actions that are not PS1 buttons: look X, look Y and OK (`docs/design-2.0/controls.md`). `input.h` is what a feature includes (no SDL type);
 `input_sdl.h` is for `src/pc/sdl/`. `pad_sdl.c` hands every event on to it and ORs in the PS1 buttons the player bound to the mouse (none by default). `video.c` attaches the window.
-- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim calls these, and only while it is on
-  ("2.0 aim" below); otherwise the mouse is never captured and the pad bytes are 1.0's.
+- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim wants a look, and only while it is on
+  ("2.0 aim" below); otherwise the mouse is never captured. `input_screen` (`pc_main.c`) answers the screen in both control schemes: the title counts as a menu from PRESS START on (its intro and demo do not).
 - **Look** is in the game's angle units (4096 a turn), whole units with the fraction carried: one unit a mouse count, up to 72 (0x48) a pass from the right stick [A]; right and up are positive.
   The stick has a round dead zone of 8000 of 32767 and a squared curve [A]. Motion is summed between passes and used once.
 - **Relative mouse mode** is on only while look is wanted, the window has the focus and the screen is not a menu.
 - **OK** follows Cross's key, gamepad button and mouse button until `ok` is bound. The mouse button bound to OK (left by default) counts only if it goes down while a text box or a menu is up.
+  There it is Cross in the pad mask too, in both schemes; in 1.0 a mouse button the player gave to a pad button stays that button. One held as play begins or ends does nothing until it is pressed again.
   Presses come from the events of keys, gamepad buttons and mouse buttons, so one shorter than a vblank counts; a trigger bound to OK has no such event and is looked at once a vblank.
+- **Arrow keys in 2.0** (`pc_pad_sdl_menu_arrows`): scheme 2.0 moves with W, A, S and D and binds no arrow key. While a menu or a text box is up an arrow key without a binding is a direction too; one with a binding is that button only, everywhere. One held as play begins or ends counts from its next press.
 - **Without the focus** look and OK are neutral on every pass, and nothing pressed or moved then arrives when the focus is back (a button still held is held, not pressed). The pad bytes do not follow this rule:
   they are 1.0's, a background gamepad included.
 - **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A]. For OK the wheel is counted apart from the pad bytes: only what is turned with the focus,
@@ -1036,13 +1038,13 @@ at every change. Its rules are in `bindings.h`; the page that will draw it is in
 - **The gate** (`pc_input_gate_event`, `pc_input_gate_pad`) sits in front of `pad_sdl.c`'s keys, mouse and polled gamepads. While a press is captured nothing passes. At its
   end, and at every change, all that is held counts as let go until it really is (`pc_bind_let_go`), the rest of a flick of the wheel included. The pump asks `pc_input_owns_key` first, so a captured Escape or F11 does not act.
 - **A settings file that asks for the impossible:** a bad name, and an input a second row has too, take the default with one `using default` line. A default
-  that another row's saved input took is swapped with that row's default, without a line. Cross, Triangle, Up and Down without a key or mouse button of their own get their default key back.
+  that another row's saved input took is swapped with that row's default, without a line. Cross, Triangle, Up, Down and Start without a key or mouse button of their own get their default key back.
 - **Tests:** `tests/test_pc_bindings.py` drives the real pump with SDL events: after random changes, pressing an input holds what the rows showing it say and nothing else.
 
 ### 2.0 aim
 
 `src/pc/features/aim/` is control scheme 2.0's aim (`docs/design-2.0/controls.md`, option B, hooks 1 to 3): the mouse or the right stick turns Mega Man and aims up and down, and shots go where he
-aims, standing or walking. **Off by default.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
+aims, standing or walking. **On by default for a player, off in a developer run.** The option table calls `change_scheme` at startup and on Options close. It resets the input and aim state and installs or removes the aim hooks
 between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--option controls.scheme=2.0` and `--option game.run_and_shoot=on`. Run and shoot is independent.
 - **The 2.0 pitch** is a value `aim.c` keeps (-0x200 .. 0x200, the game's manual limits; a positive pitch shoots **down**: `Projectile_init_homing` turns (0, 0, -1) by it and y grows downwards). The game's own pitch field (+0x108 of the player record) is zeroed by the game in several
   places and is only its copy in the aim stance. It starts at 0 when the option is switched and when the player is placed at a spawn point.
@@ -1057,13 +1059,21 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 | Hook | Site | What the handler does |
 |---|---|---|
 | `player_input` | `Player_step_input`, after the pad row is copied into player 0's record (not on the scripted or cleared branch) | heading +0x56 += look X (mod 0x1000), 2.0 pitch += look Y (clamped); the turn buttons (+0x128, +0x12A) are cleared from the four input words |
-| `aim_pitch` | `Actor_action_aim_target`, before each `Camera_set_aim_pitch` call | manual path: +0x108 = the 2.0 pitch, +0x10C = 0 (over what the stance's entry and pitch buttons wrote); lock-on path: the 2.0 pitch = +0x108 |
-| `shot_pitch` | entry of `Camera_get_shot_pitch` | the shot takes the 2.0 pitch, the aim camera up or not |
+| `aim_pitch` | `Actor_action_aim_target`, before each `Camera_set_aim_pitch` call | manual path: +0x108 = the 2.0 pitch, +0x10C = 0 (over what the stance's entry and pitch buttons wrote); lock-on path: +0x108 is this pass's shot pitch; the 2.0 pitch is left alone |
+| `shot_pitch` | entry of `Camera_get_shot_pitch` | the shot takes the 2.0 pitch, the aim camera up or not; while the lock-on follows a target, the pitch the lock set |
 | `manual_aim` | `Actor_manual_aim_requested`, after its test of the saved option Game_work +0x56 | manual unless the lock-on button, the game's +0x13E action (L2), is held |
 | `player_placed` | entry of `Player_place_at_spawn` | the 2.0 pitch = 0 |
 
-- **Lock-on** is the game's own and runs only while the lock-on button is held; the aim then carries on from where the lock left it.
-- **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, the 2.0 pitch) and whether it is to be shown: the option is on, the mouse looked last and
+- **Lock-on** is the game's own and runs only while the lock-on button is held, in the aim stance, with a target (`Nearobj_pick_nearest`: the nearest object the game allows within 2000 units,
+  also behind him). It turns his heading and moves +0x108 to the target's elevation, at most +-0x1C0; shots and crosshair take that pitch from the step that followed the target up to the next
+  pass that reads the pad. The player's own 2.0 pitch is moved by the look alone, also during the lock, and is the shots' again as soon as the button is let go, the target is gone or he leaves the
+  stance; the heading stays where the lock turned him. Until m7-lockaim20a the lock wrote into the 2.0 pitch: one lock on something near and low left every later shot, standing or running, going
+  into the ground until the mouse was moved up. The steps during the hold are the original's,
+  a steep angle at something close included; a pass without a look leaves his heading as the game wrote it, so nothing the game works out from it is a unit off. A target lost with the stance still held takes the camera from the lock's pitch to the player's own in one pass. `tools/pc/lock_aim.py` plays it in the real game against a model of its own (`docs/commands/pc.md`).
+- **The game's own turns** (quick turn, thrown on his back, door, stage change, scene) are the original's: the 2.0 hook only adds the look, so the heading they end at stays, for body, view and crosshair.
+  What can look like a quick turn that springs back is the lock-on: 2.0 has it on L2 with R2, where the original has the stance without the lock, and it turns him to the nearest target
+  (`tools/pc/turn_aim.py`, case `seen`).
+- **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, and the pitch `shot_pitch` answers) and whether it is to be shown: the option is on, the mouse looked last and
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,
   `Projectile_init_homing` launches it with that yaw and `Camera_get_shot_pitch()`). The PC presenter draws the mark when the mouse is captured.
@@ -1162,7 +1172,7 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 Tests: `pc_padinput` (`src/pc/padinput/aim.c`: scripted motion and stick values on a record of its own: exact angles per pass, the sum over 300 passes, both pitch limits, the shot's pitch against the
 crosshair, scenes, menus, text boxes and focus loss, and the fraction of a unit across a scene and a text box) and the function tests `Pc_aim_hooks` (the hook sites in the game's C, with
 recording handlers) and `Pc_aim_lockon` (the handlers of `aim.c` itself under the game's aim-stance step, through a lock-on turn, then a shot spawned and launched by the game's code: its
-launch rotation is the crosshair's).
+launch rotation is the crosshair's; and random play with and without the lock-on button, which must leave the same pitch).
 
 ### Assumptions [A] (all in one place each: `clock.h`, `libetc.c`, `pad.h`, `pad_sdl.h`)
 
@@ -2468,9 +2478,14 @@ Every setting of a 2.0 feature is one row of `src/pc/features/options/option_tab
 (design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
 pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. One row has no default of its own (`PC_OPTION_FOLLOWS`):
-  until the player chooses, `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
-  `pc_option_default` alone. The config file gets its key only when its value is changed.
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. Ten rows keep "nobody chose" (`PC_OPTION_FOLLOWS`) until
+  the player chooses, and `pc_option_default` alone decides what that reads as. Eight are on for a player and off (`off`, 1.0's behaviour) in a developer run:
+  `controls.scheme`, `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`, `game.play_timer`, `game.skip_cutscenes`, `game.mash_text`, `game.long_drops` (the
+  user, 2026-12-24; the row's `player`). `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player` too).
+  `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
+  `--list-options` prints the player's. A tool with `--play` that replays or compares names 1.0's values itself (`tools/pc/original.py`).
+  The tenth: `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
+  `pc_option_default` alone. The config file gets a key only when the value is changed, to 1.0's way too.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;
@@ -2481,7 +2496,7 @@ pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no s
 * **Values kept elsewhere.** `setting` names an existing config key (Display, Scaling, Filter); `game_byte` is room for the game's own saved
   settings in `Game_work`, which the same page will show. No row uses `game_byte` yet.
 * **Command line.** An unknown key or value is a usage error (exit 2); a greyed one is accepted with one warning line. Developer runs do not
-  read the config file and start from the defaults, with which every feature reads as off.
+  read the config file and start with every feature off, also those that are on for a player.
 
 `graphics.fix_flicker` (`src/pc/features/fix_flicker/`) takes the 11-bit wrap (R14) out of the software renderer
 (`gpu_soft_set_offset_wrap`, `docs/design-2.0/flicker.md`, F4). `tools/pc/wrap_compare.py` compares the two drawings over the replays.
@@ -2778,7 +2793,7 @@ as the `DrawOTag` sink (`gpu_soft_reset()`, `gpu_soft_install()`): `pc_game` did
 
 | Option | Effect |
 |---|---|
-| `--window` | opens the window (resizable, first size `--scale` x 320x240, default 2; the picture letterboxed, nearest-neighbour scaling, so aspect and integer scaling are left to SDL's logical presentation), presents once per vblank, **paced to 60 presents a second** (it is a real-time view: the boot's CD time is paced too, so the first seconds are slow; a run that falls behind does not catch up in a burst). The keyboard and gamepads reach port 1 through `pad_sdl` (mapping in `pad_sdl.h`). Closing the window, SDL's quit event (also SIGINT/SIGTERM) or Escape ends the run: `pc_game: window closed`, exit 0. No device: `pc_game: setup error: the picture: --window: SDL_Init: ...`, exit 2. |
+| `--window` | opens the window (resizable, first size `--scale` x 320x240, default 2; the picture letterboxed, nearest-neighbour scaling, so aspect and integer scaling are left to SDL's logical presentation), presents once per vblank, **paced to 60 presents a second** (it is a real-time view: the boot's CD time is paced too, so the first seconds are slow; a run that falls behind does not catch up in a burst). The keyboard and gamepads reach port 1 through `pad_sdl` (mapping in `pad_sdl.h`). Closing the window, SDL's quit event (also SIGINT/SIGTERM) or confirming Quit game ends the run: `pc_game: window closed`, exit 0. No device: `pc_game: setup error: the picture: --window: SDL_Init: ...`, exit 2. |
 | `--scale N` | the window's first size, 1..8; needs `--window` |
 | `--dump-frame N FILE` | repeatable (up to 64): the display area as it is at vblank N (N >= 1) written as an 8-bit RGB PNG (our writer: stored deflate, CRC-32, Adler-32; no new third-party code; big files, 230 KB for 320x240), prints `pc_game: dumped vblank N (WxH) to PATH`. Headless or with `--window`. FILE is absolute or relative to the repository root and must resolve under `<root>/build` (`src/pc/runtime/outpath.h`: no symbolic link in the path or as the file; the destination must be absent or a plain file with **one** hard link). Every destination is normalised and checked first, with nothing created, opened, truncated or removed; two dumps with the same normalised path are refused (the later one is named); a file name starting with `.pcout-` is refused; only then is each directory tried with a file made and removed again, so a bad path is exit 2 before the game starts (`pc_game: setup error: the picture: --dump-frame N: ...`). Every refusal message of the output paths (`outpath.c`, `framedump.c`, `ramhash.c`, `frontend.c`) says its reason first and ends with the path (an errno text sits before the path too), so a buffer that cuts a very long path short never cuts the reason (`tests/test_pc_ramhash.py`, `test_a_long_destination_keeps_the_reason_of_its_refusal`: absolute paths of 200, 254 and 290 characters). A dump goes to a uniquely named, exclusively created temporary (`.pcout-XXXXXX`, `mkstemp`, in the destination's directory, so no requested destination, existing file or link can be one), is fsync'd, and renamed over the destination; before the temporary is made and again just before the rename the destination must still be the same file (device and inode; absent stays absent) with one link, so a link or file put there after the start is refused (`pc_game: ... changed since the start of the run`, the run stops) and the destination is left as it was. FILE.tmp is therefore an ordinary destination of its own and is never touched by a dump of FILE. **With `--ramhash`/`--ramlines` the outputs of the run are validated together**: `pc_game` resolves the RAM writer's names first (`pc_ramhash_names`: the page result, and the lines result when `--ramlines` is given, each as written and behind the directory's real path), then looks at every dump destination against them and against each other (`pc_frontend_check`, nothing created, opened, truncated or removed), and only then opens the RAM writer and the frontend. A dump that is either of those names, in either option order and under any spelling (`dir/./X`, `dir/../dir/X`), is `pc_game: setup error: the picture: --dump-frame N: ... is one of the files the RAM hash output writes` with exit 2 and every file that was there unchanged; the lines name counts only when `--ramlines` is given. A dump the run ended before (`--frames`) is `pc_game: --dump-frame N: the run ended at vblank M` and exit 1. A stop at a `pc_missing_*` stub before it is that stop. |
 
@@ -2792,7 +2807,7 @@ display, a buffer one byte short); the display area as GP1(05h)/(08h)/(03h) set 
 and the confined output (files written under `build/pc/videotest-work/`, decoded with `zlib` only by the Python test against the same pixel formulas,
 including a 240,200-byte image of four stored blocks; the refusals: outside `build/`, `..`, a symbolic link as directory or file, a hard-linked
 final file, a directory as the file; destinations named like the old fixed temporary in both orders (each its own file), duplicates under two spellings, the reserved prefix, an existing `FILE.tmp` kept through a failed and a good setup, a destination turned into a hard link, a symbolic link or a new file after start-up; a dump equal to each of the RAM writer's result names (as written and as `dir/../dir/./X`, either position among two dumps; an existing file kept, nothing created; the lines names only when the lines file is part of the run; `tests/test_pc_ramhash.py` runs the same on `pc_game`, with a combined `--ramhash`/`--ramlines`/`--dump-frame` run that writes all its outputs); the four bit-2/bit-5 combinations of the display height); then the window on SDL's dummy video driver, with a conflicting `SDL_VIDEO_DRIVER`/`SDL_VIDEODRIVER`/`SDL_RENDER_DRIVER` in the environment and no `DISPLAY` (every open sets the hints with `SDL_HINT_OVERRIDE`, fails before creating a window if one is refused or does not read back, and checks `SDL_GetCurrentVideoDriver()` is `dummy`; a real window is never opened in a test) (open, present, the picture kept, a size change, quit by event and by
-Escape, a key reaching the pad core, the pacing lower bound, the refusals). `pc_padtest` also checks the clock observer (once per counted vblank,
+Escape as a menu request, a key reaching the pad core, the pacing lower bound, the refusals). `pc_padtest` also checks the clock observer (once per counted vblank,
 in order, before the callback, not while vblank handling is off, nested vblanks included, kept across `pc_clock_reset`).
 
 **What it shows today (2026-10-03, `make pc-game DUMP=...`, `--frames 6000`; `pc_game` then stops at `pc_missing_func: Title_draw_lower_quads`).** Vblank 100 and 300:
@@ -2849,6 +2864,16 @@ writes neither the game's memory nor the VRAM, and the dumps never hold it.
   mode, the work done by an empty layer, and equal RAM, VRAM and pictures over the first 700 vblanks of the boot with the card on and off.
   It also checks a window's inside over five backgrounds and every level of each channel, and each window of the running game (New Game to
   the first ruin) against ours over the same picture, with the software renderer and, given a Vulkan driver, with SDL's Vulkan one.
+
+### Keyboard and mouse names
+
+The [button picture study](design-2.0/glyphs.md) records the width limits and the choice of option B.
+`features/key_names.c` adjusts the sprites emitted by Moji_run_windows before drawing. It uses
+the same GPU selection path as the watched font, so both renderers see the same strips. Options
+draws page controls as overlay text. The skip prompt and launcher already use text for keys.
+Use `--glyphs off` for the original page. With the US extract and SDL built, run
+`tests/test_pc_glyphs.py` with GLYPH_SHEET and KEY_ROWS set to private output paths to save
+the font samples and the before and after sheets beside the row data. Keep those pictures local.
 
 ### Skip cutscene
 
@@ -3707,9 +3732,112 @@ The AST rule `extern-bounds` is active in `tools/pc/pc_check.py` (`make pc-check
 - **Total acknowledged baseline:** **187 sites/pairs** (47 + 11 + 129, across 60 files; 0 new sites allowed without acknowledgement; runtime caller-pointer overlaps such as `func_8002C8CC` remain outside static detection and rely on the unsized `[]` view or `PS1_P` pattern and `gcc-12`/`gcc-13` testing).
 - **Fix candidates for a later task (not fixed here):** the **R1** and **R2** sites in `config/pc_lint_acknowledged.yaml` — Pass 1 R1-high (3: `Camera_scene_step`, `Card_screen_step`, `St09_update_pacing_object`) and R2-medium (1: `St0a_setup_area_locks`), Pass 2 P2/R2-neg (11 across 8 `src/main` functions), and Pass 3a R1-exact-rw (84), R1-exact-call (16), R2-dyn-rw (19), R2-call-call (10).
 
+### Drops last longer
+
+The option `game.long_drops` (Game page, "Drops last longer"; `src/pc/features/long_drops.c`; the user, 2026-12-24). On for a player
+who has not chosen (`--play`, the launcher, no arguments), off in a developer run, which stays the unchanged game.
+
+**What a drop is.** A refractor shard or a life cube is a kind 0x87 record of the 64-record effect pool (`Pool_class80_records`, 0x48
+bytes each), made only by `Stage_pickup_spray` (`src/main/stage_fx.c`; its callers `Stage_pickup_drop_first` and `_row` are called from
+104 places in 49 files: main, 14 overlays and the PC runtime). Its states are the eight handlers of `Stage_pickup_handlers`: start, move
+(fall and bounce), wait (lying), blink, free, and three for being taken by the player. A drop that has come to rest waits 0x96 = 150
+passes, blinks 0x1E + (rand() & 7) = 30 to 37 passes, one flip a pass, and is freed: 5.0 s and 1.0 to 1.2 s at 30 passes a second.
+
+**What makes a drop vanish**, and what the option does there:
+
+| Place | What it does | With the option on |
+|---|---|---|
+| `Stage_pickup_free` (state 4), after the wait and the blink | frees the record | the wait runs twice (300 passes) and the blink starts at twice its number (60 to 74) |
+| `Stage_pickup_take_end` (state 7) | the player took it | unchanged |
+| `Stage_pickup_spray`, a type roll of 5 or more | the piece is never made | unchanged |
+| `Pool_reset_actor_pools` (`actor_math.c`; an area change, a new game, game over), st07's attract demo and st05's intro | empty the whole pool | unchanged |
+| `Pool_take_small_effect` with all 64 records in use | the new piece is left out | a drop past its original time gives way (below) |
+
+The vacuum arm (`shl_07/attract_effect.c`) pulls drops in but ends none. Not drops, and unchanged: the life stations
+(`Player_change_life`), shop and quest awards (`Game_zenny_add`), chests, holes and quest items, which are actors of other pools.
+
+**How.** The countdown is one byte (the record's +0xB), so 300 does not fit. Four `PC_HOOK()` lines in `stage_fx.c` (the PS1 build
+drops them):
+- `drop_rest`, where `Stage_pickup_move` sets the countdown to 0x96: the slot's phase is set back to "first wait";
+- `drop_drawn`, in `Stage_pickup_wait` right after the game has ended the wait and drawn the blink's number N with its one rand(), in
+  the pass it always did: N is kept in the slot's side table and the drop is put back into its wait with 0x96 passes to go (150 + 150);
+- `drop_wait`, at the entry of `Stage_pickup_wait`: in the last pass of the added wait (the byte is 1) the drop is made a blinking
+  one with N again, before the game's step, which then finds nothing to end: no second rand(). This holds whatever the option says
+  by then: the added wait ends as it began;
+- `drop_blink`, at the entry of `Stage_pickup_blink`: the first time after an added wait, N (30 to 37) is doubled.
+
+The phase and N are one byte each per pool slot, kept outside game memory. The fall, bounce, spin, blink rhythm, pick-up reach, amounts,
+sounds and the number of drops are the game's. rand() is called once per drop, in the same pass and at the same place in the row of
+random numbers as with the option off, so every later random number of the game (another spray's angle, pieces and speeds, an enemy's
+choice) is the one it would be without the option. (Until m7-longdrops20afix1 the draw came 150 passes late and every later random
+number moved.)
+
+**The twin rule.** With the same input, the state lines (place, life, mode, windows, the rand() count) are the same with the option on
+as with it off on every pass until the player picks up a drop that the original had lost, or a drop gives way (a full pool, below):
+from there the player has gained something and the runs part. Game memory is the same before the first pass that ends a drop's
+original wait of 150; from that pass it differs in the records of the drops that lie on, and in nothing else until the rule ends. One
+thing follows from the records and is named here: when two drops end their original wait in the same pass, which of them gets which of
+the two numbers goes by their slots, and a new drop's slot can differ once a drop the original had lost still holds one; the count and
+the place in the row do not change. The option switched while a drop lies counts for each step the drop has not yet reached: switched
+on during the first wait, the drop gets the long time; switched off during the added wait, that wait ends as begun and the blink is
+the original's (switched on again before its end, the long one); switched on after the original wait's end, nothing more happens to
+that drop.
+
+**A full pool.** The pool is shared with shot effects, sparks and explosions. `Pool_take_small_effect` returns 0 when all 64 records
+are in use and the caller leaves its piece out: nothing is replaced. The original fills the pool by itself (the recorded attack route,
+option off: 135 takes got nothing). So that nothing new goes missing because old drops lie longer, a fourth hook `drop_give_way` sits
+where the take would return 0: the drop whose original time is over and who has the least time left (a blinking one before a lying one,
+the longest lying first) is freed on the spot and its slot handed out, its head set as a take sets it. The original time counts as
+over 150 + 30 passes after the drop came to rest, the shortest blink there is: with a longer one a slot the original had free again
+would be kept. So a slot is in use with the option on only if it is in use, or could be for up to 7 passes more, without it; a drop
+younger than that stays, as it would without the option. A drop in its added time gives way whatever the option says at that moment:
+switching the option off while drops lie does not shorten the time they have left, so they must not keep a slot from anything either.
+
+**Time standing still.** START open and the save screen do not run the drop handlers: a drop's countdown stands, with the option on
+as with it off, and goes on where it was when the menu closes. A text that stops play holds the drops in the same way, a choice (Yes /
+No) and a text over a list held open included; a caption shown while play goes on leaves them counting. An area change empties the pool: no drop of the old area is there afterwards, and the drops of
+the new area get the full time. A scripted scene decides for itself, as in the original: in the recorded routes the drops lying
+when a scene begins count on through some scenes (at most 80 passes there) and stand through others (90 passes at the main gate), and
+every such scene ends with the pool emptied; with the option switched on at the scene's first pass their second wait begins inside the
+scene and counts one pass at a time (`long_drops_game.py survey DIR scene`).
+
+**Measured** (the release check's 373 recorded routes with a trace each, revision d97a968b9b). Option off: 5099 drops in 141 routes,
+4639 of them ran out their time, each after 150 passes and its own 30 to 37; at most 27 drops lay at once (the Clozer boss); the pool
+was full at some pass in 46 routes (8121 takes got nothing): the original runs out of records by itself, mostly without any drop
+lying. Option on from the start, at that revision (the draw still came 150 passes late there): the routes left their recorded path at
+the first drop, 133 of 373 milestones were still reached; 717 drops ran out their time, each after 300 passes and twice its countdown;
+no drop had to give way. Since m7-longdrops20afix1 a route with the option on leaves its path only where the recording picks up, or
+walks through, a drop the original had lost. The test that
+fills the pool on purpose (a spray every 16 passes beside the standing player while the route's own effects go on): with the option
+off 788 takes got nothing, with it on 781, 111 drops gave way after 183 passes or more, and in no pass did a take get nothing while a
+drop past its original time was kept.
+
+**Kinds and sizes.** The spray's type table (`Stage_pickup_spray_type_rows`) holds two kinds (refractor shard, life cube) in the sizes
+0 to 3 in its rows 0 to 15 and also size 4 in rows 16 to 31. The hooks read neither: every kind and size gets the same passes.
+
+**Why drops seemed quicker (measured, nothing changed for it).** The guess was that the console spent 3 or more vblanks on a pass in
+busy fights, so that 150 passes lasted longer there. `tools/pc/pass_rate.py` on the three PCSX-Redux probe logs we have (the routes
+"door", "gauge" and "won"; passes against the emulator's vblank count, in windows of 180 passes, a drop's whole life) gives a median of
+2.000 vblanks a pass in all three; of 339 timed windows one is above 2.25: 2.778 in the boss arena of stage 26 (a drop's 180 passes
+take 8.3 s there, not 6.0), the next 2.111. PCSX-Redux is an emulator, not the console: it does not model how long the CPU and GPU
+really took, so these logs can show only the slowdown the game's own frame limiter decides, and they do not confirm the guess for
+ordinary fights. The PC build holds 2 vblanks a pass everywhere (`--drop-trace` lines carry the vblank count; `drop_trace.py` prints
+vblanks a pass for each drop that ran out its time).
+
+**Developer tools.** `pc_game --drop-trace FILE` and `tools/pc/drop_trace.py` (each drop's passes lying, blinking and standing still,
+and how it ended: timeout, taken, gave, cut, open; the pool's highest use; how often it was full and a drop gave way);
+`PC_DROP_TRACE_DIR` (a trace per run, for a survey of every recorded route); `pc_game --drop-spray PASS:SPEC[:DX]` (the game's own
+spray at a pass, for tests); `pc_game --drop-switch PASS:on|off` (the option changed at a pass, as a player changes it while playing:
+a recorded route runs as recorded up to that pass) and `PC_DROP_SWITCH_SCENE=1` (switched on at the first pass in which a scene runs
+while a drop lies). Tests: `tests/test_long_drops.py` (the game's handlers with the option off and on, planted faults),
+`tests/long_drops_game.py` (the real game: every kind and size, off = the unchanged program, twin runs with random input, a full pool,
+START, the save screen, an area change, a text box, a choice and a text over a list held open, the option switched while drops lie and
+switched off before a full pool, a slot used again, a player's start, each with planted faults; `survey` over the traces of a release
+check; `windows` lists where a route shows a question or two windows, `cases NAME...` runs named cases only).
+
 ### Fast loading
 
-`pc_game --fast-loading` is shorthand for `--option game.fast_loading=on` (default off).
+`pc_game --fast-loading` is shorthand for `--option game.fast_loading=on` (on by default for a player, off in a developer run).
 **Fast loading** — Spend less time waiting for areas to load.
 
 The game thread samples the setting when it first sees stage entry or area

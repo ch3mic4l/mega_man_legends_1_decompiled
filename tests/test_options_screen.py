@@ -7,10 +7,15 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 
 import pytest
 
+from test_options_menu import HIDDEN, KEYS, NO_RENDERER
 from test_pc_overlay import BUILD, DISC, DUMMY, ROOT, SDL, build, build_game, sdl_libs
+
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import original  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not (BUILD / "pc_game").is_file() or not DISC.is_file(), reason="make pc and the disc first")
 
@@ -58,25 +63,28 @@ def moment(press):
     return kind, [int(n) for n in at.split("+")]
 
 
-def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}):
-    """One headless player run with a home folder of its own, and `more` in its environment; returns what the probe printed."""
-    home.mkdir(parents=True)
+def play(game, home, presses, *options, frames=4800, card="--no-card1", more={}, player=True):
+    """One headless player run with a home folder of its own, whose settings are 1.0's, and `more` in its environment; returns what the probe printed.
+    player=False: the same run without --play (a developer's start: every row of the table is on its page)."""
+    settings = home / "config/mml-pc/config-2.0.ini"
+    settings.parent.mkdir(parents=True)
+    settings.write_text(original.CONFIG)
     script = home / "presses"
     script.write_text("\n".join(sorted(presses, key=moment)) + "\n")
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), **more}
     if "OPTIONS_SHOTS" in env:
         env["OPTIONS_SHOTS"] = str(Path(env["OPTIONS_SHOTS"]) / f"{home.parent.name}-{home.name}")
         os.makedirs(env["OPTIONS_SHOTS"], exist_ok=True)
-    p = subprocess.run([str(game), "--play", "--headless", "--no-launcher", "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
+    p = subprocess.run([str(game), *(["--play", "--headless", "--no-launcher"] if player else []), "--chd", str(DISC), *card.split(), "--no-audio", "--press-file",
                         str(script), "--frames", str(frames), *options], cwd=ROOT, env=env, capture_output=True, text=True, timeout=600)
     assert p.returncode == 0, (p.returncode, p.stdout[-1500:], p.stderr[-1500:])
     return Run(p.stdout)
 
 
 def options(home):
-    """The [options] lines in the config file of a run's home."""
+    """The [options] lines in the config file of a run's home that are not those it started with."""
     path = home / "config/mml-pc/config-2.0.ini"
-    return [line for line in path.read_text().split("[options]")[1].splitlines() if line and not line.startswith("#")]
+    return [line for line in path.read_text().split("[options]")[1].splitlines() if line and not line.startswith("#") and line not in original.CONFIG.splitlines()]
 
 
 @pytest.fixture(scope="module")
@@ -143,9 +151,15 @@ def bar_fits(margin):
 
 def test_the_eleventh_row_of_graphics_is_reached_in_the_game_and_its_bar_lies_in_the_window(game, tmp_path):
     downs = [f"cd:9+{700 + 40 * i} DOWN,4" for i in range(10)]
-    run = play(game, tmp_path / "eleven", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")})
+    # Since first-fix a player has only the rows this program has a feature for (tests/test_options_menu.py: not the two no build has, and in a
+    # program built without the High resolution renderer not its four): the cursor goes round them, and no other row comes.
+    mine = [key for key in KEYS[2] if key not in HIDDEN + NO_RENDERER]
+    theirs = [s["row"] for s in play(game, tmp_path / "player", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs]).screens if s["page"] == "2"]
+    assert len(KEYS[2]) == 11 and len(mine) == 5 and len(theirs) == 11 and len(set(theirs)) == 5 and theirs == (theirs[:5] * 3)[:11], theirs
+    # The whole table, the eleventh row and the list's bar: a start without --play.
+    run = play(game, tmp_path / "eleven", [*TITLE, "cd:9+640 R2,4", "cd:9+660 R2,4", *downs], more={"OPTIONS_SHOTS": str(tmp_path / "shots")}, player=False)
     rows = [s["row"] for s in run.screens if s["page"] == "2"]
-    assert len(rows) == len(set(rows)) == 11, rows                              # every row of the page, the eleventh too
+    assert len(rows) == len(set(rows)) == 11 and set(theirs) < set(rows), rows  # every row of the page, the eleventh too
     assert [s for s in run.screens if s["page"] == "2"][-1]["shown"] == "1"
     under = [int(u["items"]) for u in run.under if u["page"] == "2"]
     assert len(under) == 11 and all(0 < n < 64 for n in under), under            # drawn on each row; nothing left out of the list (64 items)
@@ -201,7 +215,7 @@ def test_display_scaling_and_filter_act_on_the_window(tmp_path):
 # --- the START menu ---
 
 # the title's New Game and the first stage (config/pc_r5_bgm.press), START in play, then up twice to Options
-TO_START = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START", "cd:14+5700 START", "cd:15+120 UP,4", "cd:15+150 UP,4", "cd:15+180 CROSS"]
+TO_START = ["cd:9+400 START", "cd:9+920 START", "cd:12+140 START", "cd:14+5700 START", "cd:15+120 UP,4", "cd:15+140 UP,4", "cd:15+160 UP,4", "cd:15+180 CROSS"]     # three up: Quit game lies below Options
 BACK = "LEFT UP LEFT UP LEFT UP LEFT UP LEFT".split()
 CLOSE = [(600, "TRIANGLE"), (760, "START")]     # to the menu's top level, then back to play
 SAVED = 1100                                    # passes from the open screen to the save, in play again
@@ -276,7 +290,7 @@ def test_a_visit_to_the_new_pages_changes_no_setting_and_no_save(start):
 #
 # The definition: with the same buttons, a run with the pages and one with --no-options-pages have, on every pass, the same memory at the top of
 # the pass (the whole arena and the scratchpad), the same memory just after the pages' own handler ran (pads_update), the same picture on show and
-# nothing laid over it. No exceptions. Not looked at: the picture memory that is not on show (the back buffer, textures and palettes), what the
+# nothing laid over it. One exception since quit-menu: the title's line "Select   Quit game", which both runs show (counted apart, `title`). Not looked at: the picture memory that is not on show (the back buffer, textures and palettes), what the
 # program keeps outside the game's memory (the disc drive, the sound chip and its clock, the pad), and the wall clock. A difference there is seen
 # only once it reaches the memory or the picture.
 #
@@ -431,11 +445,24 @@ TWIN = r'''
 #include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* A run with the window, unpaced: sums of every picture the game made, of every picture in the window and of the memory, until 300 pictures
  * after the START menu was closed. */
 extern u8 ps1ram[], Game_work[];
-static u32 count, menu, after, overlays, pictures, shown, ram;
+static u32 count, menu, after, overlays, title_lines, pictures, shown, ram;
+
+/* quit-menu's line under the title's menu: the one thing laid over the picture with the pages never opened, and without the pages too. */
+static int quit_line(const PcOverlay *o) {
+    int lines = 0;
+
+    for (int i = 0; i < o->count; i++) {
+        if (o->item[i].look.text[0] == 0) continue;
+        if (strcmp(o->item[i].look.text, "Select   Quit game") != 0) return 0;
+        lines++;
+    }
+    return lines == 1;
+}
 
 PcVideo *__real_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n);
 PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t n) {
@@ -444,7 +471,8 @@ PcVideo *__wrap_pc_video_open_player(int scale, int pace, const PcUserConfig *co
 }
 void __real_pc_video_set_overlay(PcVideo *v, const PcOverlay *o);
 void __wrap_pc_video_set_overlay(PcVideo *v, const PcOverlay *o) {
-    overlays += o != NULL;
+    if (o != NULL && quit_line(o)) title_lines++;
+    else overlays += o != NULL;
     __real_pc_video_set_overlay(v, o);
 }
 bool __real_SDL_RenderPresent(SDL_Renderer *r);
@@ -469,8 +497,8 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
     if (++count % 60 == 0) ram = pc_png_crc32(ram, ps1ram, 0x200000);
     if (Game_work[0] == 4) menu++;
     else if (menu != 0 && ++after == 300) {
-        printf("twin count=%u menu=%u pictures=%08x window=%08x ram=%08x overlays=%u\n", count, menu, pictures, shown,
-               pc_png_crc32(ram, ps1ram, 0x200000), overlays);
+        printf("twin count=%u menu=%u pictures=%08x window=%08x ram=%08x overlays=%u title=%u\n", count, menu, pictures, shown,
+               pc_png_crc32(ram, ps1ram, 0x200000), overlays, title_lines);
         fflush(stdout);
         _Exit(0);
     }
@@ -504,10 +532,11 @@ def test_pages_that_are_not_opened_change_nothing(tmp_path):
         on, off = [pool.submit(run, *case) for case in (("on", closed), ("off", closed, "--no-options-pages"))]
         (on, pads), (off, _) = on.result(), off.result()
     # the presses on the open screen count in passes, as in the runs above
-    at = next(int(m[1]) for m in (re.search(r" at pass=(\d+) cd=15 since=150 ", line) for line in pads) if m) + 100
+    at = next(int(m[1]) for m in (re.search(r" at pass=(\d+) cd=15 since=160 ", line) for line in pads) if m) + 90
     seen, _ = run("opened", [TO_START[-1], *[f"pass:{at + after} {button},4" for after, button in CLOSE]])
     print(on, off, seen, sep="\n")
-    assert on == off and on["overlays"] == "0" and int(on["menu"]) > 100
+    # nothing is laid over the picture but the title's "Select   Quit game" (quit-menu), in both runs for the same passes
+    assert on == off and on["overlays"] == "0" and int(on["title"]) > 1000 and int(on["menu"]) > 100
     assert int(seen["overlays"]) > 100 and seen["window"] != on["window"]
 
 

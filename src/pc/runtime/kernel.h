@@ -70,6 +70,9 @@ u32 pc_kernel_tcb_addr(u32 i);
 /* The handle of the running thread. */
 u32 pc_kernel_current_thread(void);
 
+/* Includes suspended threads, until CloseTh removes them. */
+int pc_kernel_has_entry(void (*entry)(void));
+
 /* Critical sections nest by a counter (they exclude nothing: the PC has no asynchronous interrupts, so game code is never preempted).
  * The depth is 0 when balanced; a test asserts it. An Exit without an Enter makes it negative (not a failure: it is the net that
  * matters, as a switch can sit between the two halves). */

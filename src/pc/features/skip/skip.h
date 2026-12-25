@@ -42,6 +42,14 @@ NATIVE_ONLY(PcSkipScene);
 extern const PcSkipScene pc_skip_own_scenes[];
 extern const int pc_skip_own_scene_count;
 
+/* Scenes that are a service, no cutscene: the talk with a shop's keeper (skip_scenes.c). No prompt there. */
+typedef struct {
+    u8 stage, mode;
+} PcSkipShop;
+NATIVE_ONLY(PcSkipShop);
+extern const PcSkipShop pc_skip_shops[];
+extern const int pc_skip_shop_count;
+
 /* The text commands that read the pad (skip_waits.c). */
 typedef struct {
     u8 op;

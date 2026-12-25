@@ -90,6 +90,7 @@ $rc = Play $d @()
 Check 'first start: exit 0' ($rc -eq 0)
 Check 'first start: says what the build is' (@($script:log -match '^Mega Man Legends 2\.0 test build 2\.').Count -eq 1)
 Check 'first start: the 1.0 settings are copied, and unchanged' ((Copied $d) -and (Hash $ini) -eq $iniHash)
+Check 'first start: fast loading is on, as for every player who has not chosen' (@($script:log -match '^pc_game: fast loading: on').Count -eq 1)
 Settings $d @('[audio]', 'volume=70') 'config.ini'
 Check 'first start: the 2.0 card holds the 1.0 save, marked imported' (Imported $old $new)
 Check 'first start: the 1.0 card is unchanged' ((Hash $old) -eq $legacyHash)
@@ -104,6 +105,14 @@ Check 'second start: the 1.0 card is unchanged' ((Hash $old) -eq $otherHash)
 Remove-Item -LiteralPath $old
 $rc = Play $d @()
 Check 'third start, the 1.0 card gone: exit 0, the 2.0 card kept' ($rc -eq 0 -and $first -ne '' -and (Hash $new) -eq $first -and -not (Exists $old))
+
+# 1b. a choice of the old way holds at every start (one option for all: they are one table, tests/test_option_table.py)
+$d = Case 'chosen'
+Settings $d @('[options]', 'controls.scheme=1.0', 'game.fast_loading=off')
+$rc = Play $d @()
+$off = $rc -eq 0 -and -not ($script:log -match 'fast loading: on')
+$rc = Play $d @()
+Check 'fast loading switched off: off at each start' ($off -and $rc -eq 0 -and -not ($script:log -match 'fast loading: on'))
 
 # 2. a read-only 1.0 card
 $d = Case 'readonly'; $old = Join-Path $d 'data\mml-pc\card1.mcd'; $new = Join-Path $d 'data\mml-pc\card1-2.0.mcd'

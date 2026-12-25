@@ -21,6 +21,7 @@ LIB = ROOT / "build/pc/libpcrt.a"
 STEADY = ROOT / "src/pc/features/steady_models.c"
 SELECT = ROOT / "src/pc/gpu/gpu_select.c"
 GPU = ROOT / "src/pc/gpu/vk/gpu_vk.c"
+TABLE = ROOT / "src/pc/features/options/option_table.c"
 RECORD = ROOT / "src/pc/features/precise/record.c"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
 SCALES = (2, 3, 4, 8)
@@ -67,7 +68,7 @@ MUTANTS = {
     "switched off, a lookup somebody else switched on goes off": (
         STEADY, "        g.mine = !pc_precise_lookup_on();", "        g.mine = 1;", ("off",), True),
     "the row is not greyed with the original renderer": (
-        STEADY, '        return "Needs the High resolution renderer";', "        return NULL;", ("option",), False),
+        TABLE, "        TOGGLE, .needs = NEEDS_RENDERER, .built = 1},\n    [PC_OPT_SCALING]", "        TOGGLE, .built = 1},\n    [PC_OPT_SCALING]", ("option",), False),
     "the row is not greyed at scale 1": (
         STEADY, '        return "Needs a resolution above the original";', "        return NULL;", ("option",), True),
     "the feature reads the stored value, not the one in force": (

@@ -25,6 +25,7 @@
 
 #include "common.h"
 #include "runtime.h"
+#include "../src/pc/features/fix_flicker/fix_flicker.h"
 #include "../src/pc/features/options/option_table.h"
 #include "../src/pc/features/precise/lookup.h"
 #include "../src/pc/features/precise/record.h"
@@ -273,11 +274,13 @@ static void case_option(void) {
     gpu_select_reset();
     gpu_select_install();
     CHECK(strcmp(row->key, "graphics.steady_models") == 0 && strcmp(row->label, "Steady models") == 0);
+    pc_fix_flicker_install();       /* tells the row Renderer which one draws, as in the game */
     pc_steady_models_install();
     pc_option_start();
     CHECK(pc_option_stored(PC_OPT_STEADY_MODELS) == 0 && pc_steady_models_option() == 0);       /* off by default */
-    CHECK(pc_option_value_reason(PC_OPT_STEADY_MODELS, 0) == NULL);
-    /* the original renderer: greyed with its reason, and it reads off whatever is stored */
+    /* the original renderer: the whole row greyed with its reason, and it reads off whatever is stored */
+    why = pc_option_reason(PC_OPT_STEADY_MODELS);
+    CHECK(why != NULL && strcmp(why, "Needs the High resolution renderer") == 0);
     (void)pc_option_set(PC_OPT_STEADY_MODELS, 1);
     why = pc_option_value_reason(PC_OPT_STEADY_MODELS, 1);
     CHECK(why != NULL && strcmp(why, "Needs the High resolution renderer") == 0);
@@ -286,6 +289,7 @@ static void case_option(void) {
     CHECK(!pc_steady_models_active());
 #ifdef MML_VK
     to_mode(GPU_SELECT_VULKAN);
+    CHECK(pc_option_reason(PC_OPT_STEADY_MODELS) == NULL && pc_option_value_reason(PC_OPT_STEADY_MODELS, 0) == NULL);     /* off can always be chosen */
     why = pc_option_value_reason(PC_OPT_STEADY_MODELS, 1);
     CHECK(why != NULL && strcmp(why, "Needs a resolution above the original") == 0 && pc_steady_models_option() == 0);
     pc_steady_models_pass(1, 1);

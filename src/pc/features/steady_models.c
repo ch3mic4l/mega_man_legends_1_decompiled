@@ -5,7 +5,6 @@
 #include "options/option_table.h"
 #include "precise/lookup.h"
 #include "render_scale.h"
-#include "renderer_opt.h"
 #include "../gpu/gpu_select.h"
 #include "../gpu/vk/depth.h"
 #include "../gte/gte_state.h"
@@ -144,12 +143,10 @@ static int on_exact(void *user, const u32 *words, u32 count, const u32 record[4]
     return result == PC_STEADY_EXACT && !g.measure;
 }
 
+/* The original renderer greys the whole row in the table itself (`needs`). */
 static const char *greyed(int value) {
     if (value == 0) {
         return NULL;    /* off can always be chosen */
-    }
-    if (pc_renderer_active() != PC_RENDERER_VULKAN) {
-        return "Needs the High resolution renderer";
     }
     if (pc_render_scale_now() * gpu_select_shrink() < 2) {
         return "Needs a resolution above the original";

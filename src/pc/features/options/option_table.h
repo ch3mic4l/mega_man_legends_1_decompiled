@@ -41,6 +41,7 @@ typedef enum {
     PC_OPT_PLAY_TIMER,
     PC_OPT_SKIP_CUTSCENES,
     PC_OPT_MASH_TEXT,
+    PC_OPT_LONG_DROPS,
     PC_OPT_COUNT
 } PcOptionId;
 
@@ -77,6 +78,7 @@ typedef struct {
     const char *text; /* as shown */
     const char *help; /* NULL: the row's */
     PcOptionNeed needs;
+    int later; /* 1: this value's feature is not in this build, though the row's is */
 } PcOptionValue;
 
 /* A `fallback`, and so a stored value, that is no value: nobody chose one, and it reads as pc_option_default(). pc_option_set refuses it. */
@@ -92,8 +94,10 @@ typedef struct {
     const PcOptionValue *values; /* a toggle's or choice's; a value is an index into it */
     int low, high;               /* a toggle or choice: 0 and its last index */
     int fallback;                /* the row's default, or PC_OPTION_FOLLOWS */
+    int player;                  /* of a PC_OPTION_FOLLOWS row: a player's default (a developer run's is `off`), or PC_OPTION_FOLLOWS: the
+                                  * renderer in force decides. Unused in the other rows */
     int off;                     /* 1.0's behaviour, what a greyed row reads as. The same as `fallback` where 1.0 has no such setting */
-    int built;                   /* 0: the feature is not in this build, the row is shown greyed */
+    int built;                   /* 0: the feature is not in this build (pc_option_shown) */
     PcOptionNeed needs;
     /* Where the value lives when it is not the row's own key in [options]; at most one of the two is set. */
     unsigned game_byte;  /* the offset in Game_work of the game's own saved setting (the pad layout, ...), or 0. No row uses it yet: the
@@ -103,10 +107,13 @@ typedef struct {
 
 const char *pc_option_page_name(PcOptionPage page);
 const PcOptionRow *pc_option_row(PcOptionId id);
-/* The row's default. A PC_OPTION_FOLLOWS row has the one of the renderer in force, for as long as nobody chose a value. */
+/* The row's default. A PC_OPTION_FOLLOWS row has a player's or a developer run's, or the one of the renderer in force, for as long as
+ * nobody chose a value. */
 int pc_option_default(PcOptionId id);
-/* The active renderer can differ from the configured one (startup override or fallback). */
-void pc_option_active_renderer(int high);
+/* 1: a player started the program (--play, the launcher, no arguments); 0, as at first: a developer run, whose defaults are all 1.0's. */
+void pc_option_player_start(int player);
+/* A value as the settings file or the table keeps it: PC_OPTION_FOLLOWS, which nobody chose, is the row's default of the moment. */
+int pc_option_read(PcOptionId id, int value);
 /* The row with this key, or -1. */
 int pc_option_find(const char *key);
 /* 1 when [options] holds the row's value. */
@@ -120,6 +127,9 @@ int pc_option_stored(PcOptionId id);
 int pc_option_set(PcOptionId id, int value);
 /* Puts every stored value into force: once, at start-up, before the game runs. */
 void pc_option_start(void);
+/* What really runs, for a row that applies at a restart: a command-line switch or a failure can make it another value than the stored
+ * one. From then on this is what the row reads as, and what the rows that need it go by; the stored value stays the player's. */
+void pc_option_set_running(PcOptionId id, int value);
 /* The moment has come: puts the values waiting for it into force. */
 void pc_option_moment(PcOptionMoment moment);
 /* Once per pass of the frame loop, with the first two bytes of the game's state record: tells when an area load is due. */
@@ -128,9 +138,18 @@ void pc_option_pass(int game_state, int game_step);
 /* Why the row (or this value of it) is greyed, as shown to the player; NULL when it can be used. */
 const char *pc_option_reason(PcOptionId id);
 const char *pc_option_value_reason(PcOptionId id, int value);
+/* 0: the feature is not in this build and a player started the program, so the pages leave the row (or this value of it) out. A developer
+ * run shows it greyed. What a player can change, such as the control scheme, never hides a row. */
+int pc_option_shown(PcOptionId id);
+int pc_option_value_shown(PcOptionId id, int value);
 /* A feature's own test of what this system can run, asked for each value (NULL answer: it can). */
 typedef const char *(*PcOptionCheck)(int value);
 void pc_option_set_check(PcOptionId id, PcOptionCheck check);
+/* The row's line of help as things stand: why its stored value is greyed, else the feature's own text (NULL answer: it has none now), else
+ * the value's, else the row's. "" for none. */
+const char *pc_option_help(PcOptionId id);
+typedef const char *(*PcOptionHelp)(void);
+void pc_option_set_help(PcOptionId id, PcOptionHelp help);
 /* Called whenever what pc_option() reads changes, from pc_option_start() on, which calls it once if the row then reads anything but `off`.
  * It does not matter whether the value was stored before or after the handler was installed. Installed after the start, the handler is
  * called at once if the row reads anything else than the last handler heard (`off`, if there was none). One handler per row. */
@@ -143,7 +162,7 @@ int pc_option_parse(PcOptionId id, const char *text);
 int pc_option_name(PcOptionId id, int value, char *out, size_t size);
 /* --option KEY=VALUE: stores the value and returns the row, or -1 with a message. */
 int pc_option_command(const char *text, char *err, size_t size);
-/* --list-options: one line per row, tab-separated: key, values, default, page, label, when it applies, why it is greyed ("-": it is not). */
+/* --list-options: one line per row, tab-separated: key, values, a player's default, page, label, when it applies, why it is greyed ("-": it is not). */
 void pc_option_list(FILE *out);
 
 #ifdef __cplusplus

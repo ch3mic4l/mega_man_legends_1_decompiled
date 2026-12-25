@@ -350,7 +350,9 @@ pc:
 .PHONY: pc-vk-compile
 pc-vk-compile:
 	$(PYTHON) tools/pc/vk_compile.py -j$(PC_JOBS) $(VK_COMPILE_ARGS)
-.PHONY: pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
+# pc-vk-gfxrows-test (m7-gfxrows20a): the rows Renderer and Resolution in the running game (tests/test_gfx_rows_live.py; needs the disc; VK_SWDRIVER=1 as
+# above; GFXROWS_ARGS: more arguments for pytest).
+.PHONY: pc-vk-gfxrows-test pc-vk-sdk pc-vk pc-vk-test pc-vk-game pc-vk-present-test pc-vk-select-test pc-vk-shadow pc-vk-skip pc-vk-scaleplay-test pc-vk-scaleplay-layer pc-vk-scaleplay pc-vk-smoothedges-test pc-vk-smoothedges pc-vk-steady-test
 pc-vk-steady-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
 	MML_VK=1 $(PYTHON) tools/pc/configure_pc.py
@@ -368,6 +370,8 @@ pc-vk-scaleplay-layer:
 	rm -rf build/pc/vk-layer
 	bash tools/pc/vk_layer.sh build/pc/vk-layer
 	$(PC_VK_ENV) MML_VK_TEST=1 MML_VK_LAYER="$(CURDIR)/build/pc/vk-layer" $(PYTHON) -m pytest -q -rs -s -k layer tests/test_pc_scaleplay.py
+pc-vk-gfxrows-test: pc-vk-game
+	$(PC_VK_ENV) MML_VK_TEST=1 $(PYTHON) -m pytest -q -rs -s $(GFXROWS_ARGS) tests/test_gfx_rows_live.py
 # pc-vk-smoothedges-test (m7-smoothedge20a): the option "Smooth edges" on synthetic input (tests/pc_smoothedges.c; PYTEST_ARGS: a part of it).
 pc-vk-smoothedges-test:
 	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout

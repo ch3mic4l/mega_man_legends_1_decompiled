@@ -19,6 +19,8 @@
  * --version (alone) prints what this build is (config/pc_version.yaml and the commit); every run's first line says the same.
  * --perf-log FILE (under build/; docs/playing.md, "Performance") records one CSV row per vblank, up to 216,000 rows (~one hour).
  * Headless logging installs the software GPU and is unpaced. Reaching the limit closes the log and play continues.
+ * --drop-trace FILE (under build/; docs/pc-port.md, "Drops last longer") writes one line per pass in which a drop lies in the effect pool, and the
+ * pool's highest use at the end, a developer option.
  * --flicker-log FILE (under build/; docs/pc-port.md, "Flicker capture") records what flickered in each pass and why, a developer option;
  * --flicker-passes limits its lines to a range of passes. It draws with the software GPU and changes nothing of the game's state.
  *
@@ -157,6 +159,7 @@
 #include "kernel.h"
 #include "pc_card.h"
 #include "plwork.h"
+#include "taskrec.h"
 #include "clock.h"
 #include "../features/play_timer.h"
 #include "../features/timer_display.h"
@@ -205,7 +208,9 @@
 #include "../features/skip/skip_prompt.h"
 #include "mojislot.h"
 #include "../features/glyphs.h"
+#include "../features/key_names.h"
 #include "../features/fast_loading.h"
+#include "../features/long_drops.h"
 #include "../features/aim/aim.h"
 #include "../features/aim/crosshair.h"
 #include "../features/aim/targets.h"
@@ -325,11 +330,16 @@ static int skip_ok_held(void) {
     return skip_window ? pc_input_ok_held() : (pc_pad_mask() & PC_PAD_CROSS) != 0; /* no window, no focus: the pad script's CROSS */
 }
 
+/* The Options pages' OK of its own (options_screen.h). No window: the pad script has no such input. */
+static int options_ok(void) {
+    return skip_window && pc_input_ok_alone();
+}
+
 static u16 skip_ok_bits(void) {
     return skip_window ? pc_input_ok_bits() : pc_pad_mask() & PC_PAD_CROSS;
 }
 
-/* In scheme 2.0 the owner is asked again before every input (poll_input_owner), here first so that nothing older counts for the prompt. */
+/* The owner is asked again before every input (poll_input_owner), here first so that nothing older counts for the prompt. */
 static void skip_prompt(int up) {
     skip_prompt_up = up;
     pc_input_set_screen(up ? PC_INPUT_TEXT : PC_INPUT_PLAY);
@@ -367,6 +377,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]... [--overlay-test-card]] [--skip-cutscene] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE] [--flicker-log FILE [--flicker-passes FIRST:LAST]]\n"
+                    "                [--drop-trace FILE] [--drop-spray PASS:SPEC[:DX]]... [--drop-switch PASS:on|off]...\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound] [--aim-2.0]\n"
                     "                [--run-shoot]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
@@ -392,6 +403,7 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
     char err[512];
 
     if (kept_config == NULL) return;
+    if (changed[PC_OPT_RENDERER]) pc_renderer_opt_chosen();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (changed[i]) kept_config->options[i] = pc_option_stored((PcOptionId)i);
     }
@@ -404,11 +416,14 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
 }
 
 static void on_options_pass(void) {
+    pc_renderer_opt_pass();
     pc_option_pass(Game_work[0], Game_work[1]);
+    pc_timer_display_pass();
+    pc_long_drops_pass(pc_hooks_frames_completed() + 1, pc_clock_vblanks());
 }
 
 /* The option table comes into force: the config file's, and over them those of --option (given[row], already stored). */
-static void start_options(const PcUserConfig *config, const int given[PC_OPT_COUNT], int cd_timing_given) {
+static void start_options(const PcUserConfig *config, const char *config_path, const int given[PC_OPT_COUNT], int cd_timing_given) {
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         if (config != NULL && !given[i] && pc_option_in_config((PcOptionId)i)) {
             pc_option_set((PcOptionId)i, config->options[i]);
@@ -430,7 +445,9 @@ static void start_options(const PcUserConfig *config, const int given[PC_OPT_COU
     pc_fix_flicker_install();
     pc_steady_models_install();     /* why the row `graphics.steady_models` is greyed (the renderer, the scale) */
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
+    pc_renderer_opt_start(config_path);
     pc_option_start();
+    pc_render_scale_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         const char *reason = given[i] ? pc_option_value_reason((PcOptionId)i, pc_option_stored((PcOptionId)i)) : NULL;
 
@@ -477,6 +494,12 @@ extern u32 D_80098934[];  /* the address of the display buffer being filled (src
 static void close_flicker_log(void) {
     if (pc_flickcap_stop() != 0) {
         fprintf(stderr, "pc_game: --flicker-log: the log could not be written whole\n");
+    }
+}
+
+static void close_drop_trace(void) {
+    if (pc_long_drops_trace_end() != 0) {
+        fprintf(stderr, "pc_game: --drop-trace: the trace could not be written whole\n");
     }
 }
 
@@ -777,9 +800,22 @@ static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, p
 static PcInputSettings look_defaults = {100, 100, 0, 0};
 extern MojiSlot Moji_work[];
 
+/* The title task runs in the play state and has no text box of its own. Its record outlives it: New Game leaves the menu at step 5, Continue leaves
+ * its card screen at step 4 (Title_menu_step, Title_continue_step). States 0 and 3 are its intro and demo, which run as scenes. */
+static int title_up(void) {
+    switch (Title_task_rec.b.state) {
+    case 1: case 2: case 6: return 1;    /* PRESS START and its set-up; Options */
+    case 4: return Title_task_rec.b.sub != 5;
+    case 5: return Title_task_rec.b.sub != 4;
+    default: return 0;
+    }
+}
+
 static PcInputScreen input_screen(void) {
+    if (pc_frontend_quit_open()) return PC_INPUT_MENU;
     if (Game_work[0] != 3 || pc_options_screen_up()) return PC_INPUT_MENU;    /* the title's Options screen is in state 3 */
     if (skip_prompt_up) return PC_INPUT_TEXT;
+    if (title_up()) return PC_INPUT_MENU;
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     /* Player_step_input takes port 1 only on the live, unscripted path.
      * A radio line does not interrupt it. A question does need Cross. */
@@ -817,7 +853,6 @@ static void change_scheme(int before, int now) {
     (void)before;
     pc_input_scheme(now);
     pc_bindings_refresh();
-    pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
     pc_crosshair_clear();
     input_latched = now;
@@ -1116,9 +1151,10 @@ int main(int argc, char **argv) {
     float audio_gain = 1.0f;
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
-    const char *flicker_log = NULL, *flicker_passes = NULL;
+    const char *flicker_log = NULL, *flicker_passes = NULL, *drop_trace = NULL;
     const char *between_path = NULL;
     int between_name = -1;
+    int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
     int flicker_name = -1;          /* the flicker log's place in out_name */
     const char *spu_snap_dir = NULL; /* --spu-snaps' DIR */
@@ -1141,7 +1177,7 @@ int main(int argc, char **argv) {
         return setup_error("start-up", err);
     }
 #endif
-    pc_renderer_opt_args(&argc, argv);      /* 2.0: --renderer (features/renderer_opt.h); without it nothing happens here */
+    pc_renderer_opt_args(&argc, argv);      /* 2.0: --renderer (features/renderer_opt.h) */
     pc_steady_models_args(&argc, argv);     /* 2.0 "Steady models": its developer switches (features/steady_models.h) */
     pc_frontend_options_init(&fe_opts);
 
@@ -1230,6 +1266,29 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--perf-log") == 0 && i + 1 < argc) {
             if (fe_opts.perf_file != NULL) return usage("--perf-log given twice");
             fe_opts.perf_file = argv[++i];
+        } else if (strcmp(argv[i], "--drop-trace") == 0 && i + 1 < argc) {
+            if (drop_trace != NULL) return usage("--drop-trace given twice");
+            drop_trace = argv[++i];
+        } else if (strcmp(argv[i], "--drop-spray") == 0 && i + 1 < argc) {
+            unsigned at_pass, spec;
+            int dx = 0, used_chars = 0;
+            const char *text = argv[++i];
+
+            if (sscanf(text, "%u:%x%n:%d%n", &at_pass, &spec, &used_chars, &dx, &used_chars) < 2 || text[used_chars] != '\0' || at_pass == 0 ||
+                dx < -4096 || dx > 4096) {
+                return usage("--drop-spray is not PASS:SPEC[:DX] (PASS from 1, SPEC in hex, DX -4096 to 4096)");
+            }
+            if (pc_long_drops_spray(at_pass, spec, dx) != 0) return usage("--drop-spray given more than 64 times");
+        } else if (strcmp(argv[i], "--drop-switch") == 0 && i + 1 < argc) {
+            unsigned at_pass;
+            int used_chars = 0;
+            const char *text = argv[++i];
+
+            if (sscanf(text, "%u:%n", &at_pass, &used_chars) < 1 || used_chars == 0 || at_pass == 0 ||
+                (strcmp(text + used_chars, "on") != 0 && strcmp(text + used_chars, "off") != 0)) {
+                return usage("--drop-switch is not PASS:on or PASS:off (PASS from 1)");
+            }
+            if (pc_long_drops_switch(at_pass, strcmp(text + used_chars, "on") == 0) != 0) return usage("--drop-switch given more than 8 times");
         } else if (strcmp(argv[i], "--flicker-log") == 0 && i + 1 < argc) {
             if (flicker_log != NULL) return usage("--flicker-log given twice");
             flicker_log = argv[++i];
@@ -1666,6 +1725,7 @@ int main(int argc, char **argv) {
     if (headless && (!player || fe_opts.window)) {
         return usage("--headless needs --play and excludes --window");
     }
+    pc_option_player_start(player); /* before the launcher: its Controls page shows the default scheme's keys */
     if (player) {
         int *create_config = &config_created;
 #ifdef PC_GAME_LAUNCHER
@@ -1764,9 +1824,10 @@ int main(int argc, char **argv) {
     }
     pc_option_on_change(PC_OPT_SCHEME, change_scheme);
     pc_option_on_change(PC_OPT_RUN_AND_SHOOT, change_run_shoot);
-    start_options(player ? &user_config : NULL, option_given, cd_timing_given);
+    start_options(player ? &user_config : NULL, player && !option_given[PC_OPT_RENDERER] ? user_paths.config : NULL, option_given, cd_timing_given);
     if (player) pc_bindings_start(&user_config, user_paths.config); /* after the options: the mouse's defaults follow the control scheme */
     pc_glyph_install(glyph_switch);
+    pc_key_names_install();
     if (player) {
         kept_config = &user_config;
         kept_config_path = user_paths.config;
@@ -1869,6 +1930,30 @@ int main(int argc, char **argv) {
         (flicker_log != NULL && add_output("--flicker-log", flicker_log, NULL) != 0) ||
         (have_jev && jev.log != NULL && add_output("--jev-log", jev.log, NULL) != 0)) {
         return 2;
+    }
+    if (drop_trace == NULL) {
+        /* developer: a folder for the traces of many runs (a survey of every recorded route), DIR/<the last press file's name>.<pid>.droptrace */
+        const char *dir = getenv("PC_DROP_TRACE_DIR");
+        static char path[PATH_MAX];
+
+        if (dir != NULL && *dir != '\0') {
+            const char *leg = fbcensus_leg != NULL ? fbcensus_leg : "run";
+
+            if (strrchr(leg, '/') != NULL) leg = strrchr(leg, '/') + 1;
+            if (snprintf(path, sizeof(path), "%s/%s.%d.droptrace", dir, leg, (int)getpid()) >= (int)sizeof(path)) {
+                return setup_error("PC_DROP_TRACE_DIR", "the path is too long");
+            }
+            drop_trace = path;
+        }
+    }
+    {
+        const char *at_scene = getenv("PC_DROP_SWITCH_SCENE");
+
+        if (at_scene != NULL && strcmp(at_scene, "1") == 0) pc_long_drops_switch_at_scene();
+    }
+    if (drop_trace != NULL) {
+        drop_name = nouts;
+        if (add_output("--drop-trace", drop_trace, NULL) != 0) return 2;
     }
     if (have_jev && jev.log != NULL && jev.ram_n != 0) {
         if (snprintf(out_file, sizeof(out_file), "%s.", jev.log) >= (int)sizeof(out_file) || add_output("--jev-ramdump", out_file, ".ram") != 0) {
@@ -1992,6 +2077,15 @@ int main(int argc, char **argv) {
         between_file = pc_out_open(out_name[between_name].path, err, sizeof(err));
         if (!between_file) return setup_error("--between-capture", err);
     }
+    if (drop_trace != NULL) {
+        FILE *f = pc_out_open(out_name[drop_name].path, err, sizeof(err));
+
+        if (f == NULL) {
+            return setup_error("--drop-trace", err);
+        }
+        pc_long_drops_trace(f);
+        atexit(close_drop_trace);
+    }
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
@@ -2005,9 +2099,12 @@ int main(int argc, char **argv) {
     }
     if (options_pages) {
         pc_options_screen_install(save_options); /* after the pad phase's handler, which it calls first */
+        pc_options_screen_ok(options_ok);
         atexit(pc_options_screen_close);
     }
+    if (fe_opts.window) pc_frontend_menu_install();
     skip_window = fe_opts.window;
+    pc_input_set_owner_poll(poll_input_owner);
     pc_option_on_change(PC_OPT_SKIP_CUTSCENES, on_skip_option);  /* here, so that its handler stands in front of the Options pages' */
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);
