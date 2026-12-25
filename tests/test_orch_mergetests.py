@@ -1578,9 +1578,125 @@ def test_main_hands_the_local_folder_to_pytest_and_removes_it(monkeypatch, tmp_p
     assert used.parent == local and f"in local {used} " in out and "mergetests: 1 test files passed" in out
     assert not used.exists() and list(local.iterdir()) == []       # removed when the run ends
 
+LONG = "".join(f"3000\ttests/test_{n}.py\n" for n in ("value", "second"))
+
+
+def parts_setup(r, fake, times=LONG):
+    """Stored times decide between the build job and parts; the build tools log each call with the job that made it."""
+    (r / ".team/orch").mkdir(parents=True, exist_ok=True)
+    (r / ".team/orch/pytest-times.tsv").write_text(times)
+    calls = fake.parent / "calls"
+    for tool in ("ninja", "make"):
+        path = fake / tool
+        path.write_text(path.read_text().replace("\n", f'\necho "$MJS_JOB_ID {tool} $*" >> {calls}\n', 1))
+    return calls
+
+
+def jobs_and_calls(calls):
+    jobs = {}
+    for line in calls.read_text().splitlines():
+        job, _, call = line.partition(" ")
+        jobs.setdefault(job, []).append(call)
+    return list(jobs.values())
+
+
+FULL_BUILD = ["ninja -j8", "ninja -j8 expected", "make check", "make pc-check", "make pc"]
+PART_BUILD = ["ninja -j8", "ninja -j8 expected", "ninja -j8 disc gprobe", "make pc"]
+REAL_PYTEST = dict(MERGETESTS_WORKERS="8", MERGETESTS_PYTEST=f"{sys.executable} -m pytest")
+
+
+def test_a_short_selection_runs_in_the_build_job(repo):
+    r, fake, tmp = repo
+    calls = parts_setup(r, fake, "5\ttests/test_value.py\n7\ttests/test_gone.py\n")
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    result = mergetip(r, fake, tmp, tip, **REAL_PYTEST)
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert result.returncode == 0, log
+    assert jobs_and_calls(calls) == [FULL_BUILD]
+    assert "selected=1 passed=1" in log and "part 0 MJS" not in log and "mt-row " not in log
+    times = mt.load_times(r / ".team/orch/pytest-times.tsv")
+    assert set(times) == {"tests/test_value.py", "tests/test_gone.py"} and times["tests/test_value.py"] < 5
+
+
+@pytest.mark.parametrize("long", [False, True])
+@pytest.mark.parametrize("step", ["check", "pc-check", "pc"])
+def test_a_red_build_starts_no_test_and_no_part(repo, step, long):
+    r, fake, tmp = repo
+    calls = parts_setup(r, fake, LONG if long else "")
+    make = fake / "make"
+    make.write_text(make.read_text() + f'[ "$1" != {step} ]\n')
+    before = git(r, "rev-parse", "HEAD")
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    result = mergetip(r, fake, tmp, tip, **REAL_PYTEST)
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert result.returncode == 1 and f"CHECK FAILED (make {step})" in log, log
+    assert len(jobs_and_calls(calls)) == 1 and "mergetests: selected" not in log
+    assert git(r, "rev-parse", "HEAD") == before
+
+
+@pytest.mark.parametrize("sigint,ending", [("default", "incomplete: not run=1"), ("ignore", "selected=2 passed=2")])
+def test_a_selection_cut_off_in_the_build_job_runs_whole_in_a_part(repo, sigint, ending):
+    """The stored time was wrong: the build job stops at its cap, and only the part's complete run lets the merge through. The running
+    test dies of the SIGINT, or it goes on and ends within the grace, so that every result is there."""
+    r, fake, tmp = repo
+    calls = parts_setup(r, fake, "1\ttests/test_value.py\n")
+    script = r / "tools/orch/merge_parts.py"
+    text = script.read_text()
+    assert text.count("\nINLINE_CAP = ") == 1
+    script.write_text(re.sub(r"\nINLINE_CAP = \S+", "\nINLINE_CAP = 6.0", text))
+    (r / "tests/test_value.py").write_text(
+        "# include/value.h\nimport time\ndef test_quick():\n    pass\ndef test_slow():\n    time.sleep(9)\n")
+    git(r, "commit", "-qam", "slow test")
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    command = f"env --{sigint}-signal=INT {REAL_PYTEST['MERGETESTS_PYTEST']}"
+    result = mergetip(r, fake, tmp, tip, **{**REAL_PYTEST, "MERGETESTS_PYTEST": command})
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert result.returncode == 0, log
+    inline, cut, part = log.partition("build job: cut off with no failure")
+    assert cut and ending in inline and "part 0 MJS" in part and "selected=2 passed=2" in part, log
+    assert jobs_and_calls(calls) == [FULL_BUILD, PART_BUILD]
+
+
+@pytest.mark.parametrize("fault", ["result", "journal", "log"])
+def test_a_pass_of_the_build_job_without_its_results_is_refused(repo, fault):
+    """Planted fault: the worker says PASS, but its journal lost a result or is gone."""
+    r, fake, tmp = repo
+    parts_setup(r, fake, "")
+    script = r / "tools/orch/merge_parts.py"
+    damage = ("journal.write_text(journal.read_text().splitlines()[0] + '\\n')" if fault == "result" else "journal.unlink()")
+    text = script.read_text()
+    old = '        print("mt-complete", len(done))\n'
+    assert text.count(old) == 1
+    if fault == "log":             # the journal is whole, but the log lost the line that names the selected file
+        script = r / "tools/orch/mergetests.py"
+        text, old = script.read_text(), '        print(f"mergetests: selected {f} '
+        assert text.count(old) == 1
+        script.write_text(text.replace(old, old.replace("selected", "picked")))
+    else:
+        script.write_text(text.replace(old, old + "        " + damage + "\n"))
+    git(r, "commit", "-qam", "damaged worker")
+    before = git(r, "rev-parse", "HEAD")
+    tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
+    result = mergetip(r, fake, tmp, tip, **REAL_PYTEST)
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert " PASS\n" in log and result.returncode == 1 and "CHECK FAILED (MJS: " in log, log
+    assert git(r, "rev-parse", "HEAD") == before
+
+
+def test_a_failing_test_in_a_part_stops_the_merge(repo):
+    r, fake, tmp = repo
+    parts_setup(r, fake)
+    before = git(r, "rev-parse", "HEAD")
+    result = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), **REAL_PYTEST)
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert result.returncode == 1 and "part 0 MJS" in log and "FAILED vs BASE" in log, log
+    assert git(r, "rev-parse", "HEAD") == before
+
+
 @pytest.mark.parametrize("cut", [False, True])
 def test_mergetip_waits_for_both_parts(repo, cut):
     r, fake, tmp = repo
+    calls = parts_setup(r, fake)
     (r / "tests/test_second.py").write_text(
         "# include/value.h\ndef test_second():\n    assert True\n")
     git(r, "add", "tests")
@@ -1591,6 +1707,8 @@ def test_mergetip_waits_for_both_parts(repo, cut):
                       MERGETESTS_PYTEST=f"{sys.executable} -m pytest", MERGETESTS_CAP="0.001" if cut else "180")
     log = (r / ".team/orch/mergetip.log").read_text()
     assert "part 0 MJS" in log and "part 1 MJS" in log, log
+    assert jobs_and_calls(calls)[0] == FULL_BUILD and set(map(tuple, jobs_and_calls(calls)[1:])) == {tuple(PART_BUILD)}
+    assert "build job: 2 files, expected wall 1200 s" in log
     assert "mt-row " not in log
     if cut:
         assert "key mml-mergetests-" in log.split("CHECK FAILED (")[-1], log
@@ -1605,9 +1723,14 @@ def test_mergetip_waits_for_both_parts(repo, cut):
 
 def test_moved_during_part_rebuilds_and_discards_success(repo):
     r, fake, tmp = repo
+    calls = parts_setup(r, fake)
     tip = lane(r, "include/value.h", "#define VALUE 1 /* changed */\n")
     result = mergetip(r, fake, tmp, tip, FAKE_MOVE_DURING_PART="1")
     log = (r / ".team/orch/mergetip.log").read_text()
     assert result.returncode == 0 and "moved during MJS" in log, log
-    assert log.count("part 0 MJS") == 2
+    # The part measured the test, so the second candidate runs it in its build job. It builds and tests anew all the same.
+    first, second = log.split("moved during MJS")
+    assert "part 0 MJS" in first and "part 0 MJS" not in second, log
+    assert "selected=1 passed=1" in first and "selected=1 passed=1" in second, log
+    assert jobs_and_calls(calls) == [FULL_BUILD, PART_BUILD, FULL_BUILD]
     assert git(r, "log", "-1", "--format=%s", "HEAD^1").strip() == "hand merge"

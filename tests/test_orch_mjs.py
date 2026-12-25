@@ -30,7 +30,7 @@ def receipt_runner(tmp_path, monkeypatch):
         if argv[:2] == ['mjs', 'logs']:
             if state['fail_logs']:
                 raise subprocess.TimeoutExpired(argv, 120)
-            kwargs['stdout'].write(f'orch-mjs {rev} PASS\n')
+            kwargs['stdout'].write(f'mergetests: no test to run (1 changed paths, 0 selected)\norch-mjs {rev} PASS\n')
         elif '--key' in argv:
             state['submits'] += 1
             state['commands'].append(argv)

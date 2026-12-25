@@ -1212,6 +1212,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | merge-all | m7-mergeall20afix1 r1: tools/orch/ tools/orch_automerge.py tools/mjs/run.py tests/ docs/commands/ docs/team.md | released |
 | merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | released |
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
+| merge-parts-lean | m7-partslean20a r1: `docs/claims.md` (own row), `tools/orch/merge_build.sh`, `tools/orch/merge_parts.py`, `tools/orch/merge_dispatch.py`, `tools/orch/mjs_checks.sh`, `tools/orch/mjs_job.py`, `tools/orch/mergetests.py` (journal streaming switch), `tests/test_merge_parts.py`, `tests/test_orch_mergetests.py`, `tests/orch_mjs.py`, `tests/test_orch_mjs.py`, `tests/test_orch_gate_rev.py`, `tests/test_orch_submodule.py`, `docs/team.md`, `docs/commands.md`, `docs/commands/orch.md`; `tests/data/merge_times.tsv` (new) | released |
 
 ## Coordination point: `game_80037534.c`
 
