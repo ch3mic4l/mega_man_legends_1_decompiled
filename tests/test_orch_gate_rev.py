@@ -30,6 +30,8 @@ fi
 # vk_compile.py --needed BASE TIP...: 10 = this merge does not need the step `make pc-vk-compile` (m7-gatevk20a), as the real
 # tool answers for these fixtures (a.txt, b.txt); VK_NEEDED gives another answer
 [ "{name}" = python ] && [ "$1" = tools/pc/vk_compile.py ] && [ "$2" = --needed ] && exit "${{VK_NEEDED:-10}}"
+# mjs_job.py refuses a green merge log that never says how many test files ran
+[ "{name}" = python ] && [ "$1" = tools/orch/mergetests.py ] && echo "mergetests: no test to run (stub)"
 exit 0
 """
 
