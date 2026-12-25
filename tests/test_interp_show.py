@@ -31,7 +31,7 @@ class Game:
     """The frame loop as src/main/game.c has it: wait, flip to the pass before, draw this one, turn the buffers."""
 
     def __init__(self):
-        self.events, self.truth = [], []
+        self.events, self.truth, self.reasons = [], [], {}
         self.vram = {0: None, 256: None}
         self.display, self.number, self.draw = 0, 0, 256
 
@@ -74,7 +74,8 @@ def judge(game, out):
             seeds = int(row)
             assert seeds <= 3 and (on or not seeds), where
         elif op == "W":
-            times = row.split()[:-1]
+            *times, reason = row.split()
+            game.reasons[t["number"]] = int(reason)
             if t["walk"]:
                 walk = t["number"]
             assert len(times) <= seeds, ("more drawn than asked for", where)
@@ -126,6 +127,20 @@ def test_what_is_not_even_play_shows_the_games_own_display(driver, waits, kwargs
     assert shown == kinds, [NAMES[k] for k in shown]
 
 
+REASONS = [({"on": False}, 2, FIRST), ({"verdict": MENU}, 2, MENU), ({"flip": False}, 2, ENV), ({"walk": False}, 2, OTAG), ({}, 1, INTERVAL),
+           ({}, 5, INTERVAL), ({"missed": 1}, 2, RESET), ({"plain": False}, 2, RESET), ({"fails": 1}, 2, RESET), ({}, 3, OK)]
+
+
+@pytest.mark.parametrize("fault,waits,reason", REASONS)
+def test_the_reason_the_log_gives(driver, fault, waits, reason):
+    """One odd pass in even play."""
+    g = Game()
+    for n in range(1, 21):
+        g.step(waits if n == 10 else 2, **(fault if n == 10 else {}))
+    g.run(driver)
+    assert g.reasons[9] == OK and g.reasons[10] == reason, ("reason", fault, waits, g.reasons)
+
+
 @pytest.mark.parametrize("p", [2, 3, 4])
 @pytest.mark.parametrize("at", range(6))
 def test_one_fault_costs_no_step_back(driver, p, at):
@@ -166,7 +181,7 @@ def test_random_orders(driver, seed):
     ("walked && s->plain);", "true);", "wrong pass"),
     ("if (!s->on || !s->pace.anchored)", "if (!s->pace.anchored)", ""),
     ("if (step < interval) reason = PC_INTERP_RESET;", "", "FULL"),
-    ("if (!s->flipped) reason = PC_INTERP_SKIP_ENV;", "if (0) ;", ""),
+    ("if (!s->flipped) reason = PC_INTERP_SKIP_ENV;", "if (0) ;", "reason"),
     ("s->pace.pass) walked", "s->pace.pass - 1) walked", ""),
 ])
 def test_planted_faults(tmp_path, old, new, said):
@@ -178,6 +193,7 @@ def test_planted_faults(tmp_path, old, new, said):
                   lambda: [test_what_is_not_even_play_shows_the_games_own_display(exe, *case) for case in
                            ((5, {}, {DISPLAY}), (2, {"on": False}, {DISPLAY}), (2, {"missed": 1}, {DISPLAY}), (2, {"flip": False}, {DISPLAY}),
                             (2, {"fails": 1}, {DISPLAY}), (3, {"fails": 2}, {DISPLAY}))],
+                  lambda: [test_the_reason_the_log_gives(exe, *case) for case in REASONS],
                   lambda: [test_random_orders(exe, seed) for seed in range(3)]):
         try:
             check()

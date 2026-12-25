@@ -118,7 +118,7 @@ static void start_display(void) {
 }
 
 /* page k & 1 cleared, `count` primitives of `seed` drawn into it */
-static void paint(u32 k, u32 seed, u32 count, int exact) {
+static void paint_quads(u32 k, u32 seed, u32 count, int exact) {
     const u32 py = (k & 1u) * LH;
     u32 i;
 
@@ -133,7 +133,7 @@ static void paint(u32 k, u32 seed, u32 count, int exact) {
 
 /* frame k: that, then shown (GP1(05h) ends the frame) */
 static void frame(u32 k, u32 seed, u32 count, int exact) {
-    paint(k, seed, count, exact);
+    paint_quads(k, seed, count, exact);
     gpu_select_gp1(0x05000000u | ((k & 1u) * LH << 10));
 }
 
@@ -1414,7 +1414,7 @@ static void case_between(u32 scale) {
 
         seeds_wanted = n;
         gpu_select_gp1(0x05000000u | (((k - 1) & 1u) * LH << 10));      /* the flip: the copies are made here */
-        paint(k, 7, 24, 0);
+        paint_quads(k, 7, 24, 0);
         area.y = (u16)((k & 1u) * LH);                                    /* the page drawn, which the display does not show yet */
         CHECK(gpu_vk_picture_pixels(own, 0), "frame %u: the picture could not be read", k);
         for (i = 0; i < n; i++) {
@@ -1464,7 +1464,7 @@ static void case_between(u32 scale) {
         gpu_select_gp1(0x05000000u | ((k & 1u) * LH << 10));
         alloc_from = 0xFFFFFFFFu;
         k++;
-        paint(k, 7, 24, 0);
+        paint_quads(k, 7, 24, 0);
         area.y = (u16)((k & 1u) * LH);
         CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && !gpu_vk_error(), "allocation %u refused: the renderer is lost", i);
         if (alloc_refused == 0) break;

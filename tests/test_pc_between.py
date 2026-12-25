@@ -112,9 +112,9 @@ STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_en
 
 
 @pytest.mark.parametrize("case,old,new,diagnostic", [
-    ("half", STARTS, STARTS.replace("= t", "= 1"), "!memcmp(result,"),
-    ("start", STARTS, STARTS.replace("= t", "= 0.5"), "!memcmp(result,"),
-    ("end", STARTS, STARTS.replace("= t", "= 0.5"), "!memcmp(result,"),
+    ("half", STARTS, STARTS.replace("= t", "= t*0 + 1"), "!memcmp(result,"),
+    ("start", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
+    ("end", STARTS, STARTS.replace("= t", "= t*0 + 0.5"), "!memcmp(result,"),
     ("jump", "!continuous(q, part)", "(!continuous(q, part) && 0)", "!memcmp(result,"),
     ("root-limit", "fabs((double)root) >", "fabs((double)root) >=", "!memcmp(result,"),
     ("offset-over", "fabs(step - root) >", "fabs(step - root) > 1 +", "!memcmp(result,"),
@@ -138,7 +138,7 @@ REPLAY = "    armed = display;\n    fraction = t;"
 
 
 @pytest.mark.parametrize("src,old,new,diagnostic", [
-    ("features/interp/between.c", REPLAY, REPLAY.replace("= t", "= 0.5"), "!memcmp(result, want, bytes)"),
+    ("features/interp/between.c", REPLAY, REPLAY.replace("= t", "= t*0 + 0.5"), "!memcmp(result, want, bytes)"),
     ("features/interp/between.c", REPLAY, REPLAY.replace("= t", "= 1 - t"), "!memcmp(result, want, bytes)"),
     ("gpu/vk/gpu_vk.c", "    between.taken++;\n", "    between.taken += 2;\n", "gpu_select_between_step(k)"),
 ])
