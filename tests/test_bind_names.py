@@ -62,6 +62,9 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault): page
     "the page has the old mouse names": (page.MODEL, 'snprintf(out, size, "%s", input == PC_BIND_NONE ? "" : brief ? names.brief : names.whole);',
                                          'snprintf(out, size, "%s", input == PC_BIND_NONE ? "" : column == PC_BIND_MOUSE && input == 1 ? "Left button" : brief ? names.brief : names.whole);'),
 }
+FAULTS["a controller button without its written name"] = (
+    page.MODEL, '    else snprintf(out, size, "%s", name);\n    if (size > 0) out[0] = (char)toupper((unsigned char)out[0]);\n',
+    '    else snprintf(out, size, "%s", name);\n')
 page.FAULTS.update({name: (*fault[:3], None, *fault[3:]) for name, fault in FAULTS.items()})
 
 
@@ -137,6 +140,31 @@ def cell(things, high, label, column):
     text = " ".join("".join(t for yy, x, t, h in sorted(mine) if (yy - y) // 12 == n) for n in sorted({(yy - y) // 12 for yy, *_ in mine}))
     help_top = max(yy for _, yy, _, t in things if t == "Back")
     return text, min(h for *_, h in mine), [t for x, yy, w, t in things if yy > help_top]
+
+
+def pad_cell(things, label):
+    """The text of the row's cell in the Controller column, whatever column the cursor is in: every text of the row's lines that begins at
+    or right of that column's head (a row is known by its label LEFT of the Keyboard column: a button's name may be a row's label)."""
+    heads = {t: x for x, _, _, t in things if t in ("Keyboard", "Mouse", "Controller")}
+    assert len(heads) == 3, f"the three heads are not in sight: {things}"
+    lines = sorted({yy for x, yy, _, t in things if t in LABELS + ["OK"] and x < heads["Keyboard"] - 12})
+    rows = [yy for x, yy, _, t in things if t == label and x < heads["Keyboard"] - 12]
+    assert len(rows) == 1, f"no row {label} in sight: {[t for _, _, _, t in things]}"
+    below = min([yy for yy in lines if yy > rows[0]] + [min(yy for _, yy, _, t in things if t == "Reset all")])
+    return "".join(t for yy, x, t in sorted((yy, x, t) for x, yy, _, t in things if rows[0] <= yy < below and x >= heads["Controller"]))
+
+
+def check_pad(run, buttons, layout, where):
+    """Each of the sixteen rows, in the picture with the cursor in that row, shows its controller button by the written name of the picture
+    style (PAD_SHOWN), whole and alone in its cell. `buttons`: {row: button}. {row: the cell's text}."""
+    wide, seen, shown = dict(zip(PAD, PAD_SHOWN[layout])), marks(run), {}
+    assert set(buttons) == set(ROWS), f"{where}: no button written for the rows {sorted(set(ROWS) - set(buttons))}"
+    for n, (row, label) in enumerate(zip(ROWS, LABELS)):
+        assert f"r{n}" in seen, f"{where}: the run never came to row {n + 1}"
+        shown[row] = pad_cell(seen[f"r{n}"][0], label)
+        assert shown[row] == wide[buttons[row]], \
+            f"{where}: the controller column of row {label} shows `{shown[row]}`, not `{wide[buttons[row]]}` ({buttons[row]}): {seen[f'r{n}'][0]}"
+    return shown
 
 
 def settings(section, names):
@@ -343,27 +371,32 @@ def any_three(seed):
             ("shapes", "ybax", "xaby")[seed % 3])
 
 
-@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5, 6])
-def test_any_names_in_all_three_columns_at_once_are_whole_and_in_the_picture(game, tmp_path, seed):
-    """The reviewer's question, tried: new names in the three columns together, where the room is least. The keys' cells are read in the
-    odd seeds, the mouse's in the even ones; the reading of every picture (no cut, no letters under the least, nothing outside the picture
-    or in its neighbour) is shown_rows' own."""
+def three(game, folder, seed, keys_column=None):
+    """One run of any_three(seed), the cursor in the Keyboard column (`keys_column`; by default in the odd seeds) or the Mouse column: that
+    column's cells by check_names, the Controller column's sixteen cells by check_pad in the same pictures."""
     key_names, mouse_names, buttons, layout = any_three(seed)
+    keys_column = bool(seed % 2) if keys_column is None else keys_column
     pad = "[gamepad]\n" + "".join(f"{row}={button}\n" for row, button in buttons.items())
-    if seed % 2:
+    if keys_column:
         more = "[mouse]\n" + "".join(f"{row}={name}\n" for row, name in zip(ROWS, mouse_names)) + pad
-        rows, run = shown_rows(game, tmp_path, f"three {seed}", "keyboard", key_names, "--option", f"controls.button_pictures={layout}", pad=True, more=more)
+        rows, run = shown_rows(game, folder, f"three {seed}", "keyboard", key_names, "--option", f"controls.button_pictures={layout}", pad=True, more=more)
         shown = check_names(rows, dict(keys()), f"three {seed}")
     else:
         more = "[keyboard]\n" + "".join(f"{row}={name}\n" for row, name in zip(ROWS, key_names)) + pad
-        rows, run = shown_rows(game, tmp_path, f"three {seed}", "mouse", mouse_names, "--option", f"controls.button_pictures={layout}", pad=True, more=more)
+        rows, run = shown_rows(game, folder, f"three {seed}", "mouse", mouse_names, "--option", f"controls.button_pictures={layout}", pad=True, more=more)
         shown = check_names(rows, MOUSE, f"three {seed}")
     no_double(shown, f"three {seed}")
-    wide = dict(zip(PAD, PAD_SHOWN[layout]))
-    texts = rows[0][4]
-    missing = [wide[b] for b in buttons.values() if wide[b] != "#" and wide[b] not in texts and LABELS[ROWS.index(next(r for r, v in buttons.items() if v == b))] in texts]
-    assert not missing, f"three {seed}: the controller column lacks {missing}: {texts}"
-    print(f"THREE {seed} ({layout}): least letters {min(r[2] for r in rows)}, cells {[r[1] for r in rows]}")
+    cells = check_pad(run, {**WAY, **buttons}, layout, f"three {seed}")
+    print(f"THREE {seed} ({layout}, {'keys' if keys_column else 'mouse'}): least letters {min(r[2] for r in rows)}, cells {[r[1] for r in rows]}, "
+          f"controller {[cells[row] for row in ROWS]}")
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3, 4, 5, 6])
+def test_any_names_in_all_three_columns_at_once_are_whole_and_in_the_picture(game, tmp_path, seed):
+    """The reviewer's question, tried: new names in the three columns together, where the room is least. The keys' cells are read in the
+    odd seeds, the mouse's in the even ones, the controller's sixteen in every one; the reading of every picture (no cut, no letters
+    under the least, nothing outside the picture or in its neighbour) is shown_rows' own."""
+    three(game, tmp_path, seed)
 
 
 def test_any_three_is_the_same_by_its_seed_and_takes_no_button_of_the_way():
@@ -389,6 +422,7 @@ def test_the_longest_names_are_all_whole(game, tmp_path):
     ("two inputs with one brief name", lambda game, folder: no_double(all_mouse(game, folder, known={}), "the page"), "one name for two inputs"),
     ("the text boxes have another brief name", lambda game, folder: one_name(game, folder, "2.0"), "the text boxes have"),
     ("the page has the old mouse names", lambda game, folder: all_mouse(game, folder), "left shows `Left button`"),
+    ("a controller button without its written name", lambda game, folder: three(game, folder, 3), "the controller column of row"),
 ])
 def test_planted_faults_are_found(tmp_path_factory, fault, check, words):
     planted(tmp_path_factory, fault, check, words)
@@ -418,3 +452,10 @@ def test_the_readings_fail_on_their_nearest_wrong_texts():
              (182, 62, 50, "Mouse 32"), (248, 62, 16, "Up"), (28, 74, 36, "Down"), (112, 74, 8, "-"), (182, 74, 8, "-"), (248, 77, 30, "Paddle1"),
              (40, 160, 60, "Reset all"), (182, 160, 30, "Back"), (28, 190, 50, "Mouse 32")]
     assert cell(lower, [12.0] * 11 + [9.0] + [12.0] * 3, "Up", 1) == ("Mouse 32", 12.0, ["Mouse 32"])
+    # the controller's cell: a button's name that is another row's label (`Up`, `L1`) names no row, and a cell is its own row's only
+    assert (pad_cell(lower, "Up"), pad_cell(lower, "Down")) == ("Up", "Paddle1")
+    named = [(100, 38, 61, "Keyboard"), (170, 38, 40, "Mouse"), (225, 38, 67, "Controller"), (28, 62, 16, "Up"), (112, 62, 8, "-"), (182, 62, 8, "-"),
+             (248, 62, 16, "L1"), (28, 74, 36, "Down"), (112, 74, 8, "-"), (182, 74, 8, "-"), (236, 74, 12, "#"), (40, 160, 60, "Reset all"), (182, 160, 30, "Back")]
+    assert (pad_cell(named, "Up"), pad_cell(named, "Down")) == ("L1", "#")
+    with pytest.raises(AssertionError, match="no row L1 in sight"):
+        pad_cell(named, "L1")
