@@ -20,6 +20,7 @@
  *   rules          the switch's answers: range, the shadow mode, the scale kept for a later start */
 #include "video.h"
 #include "overlay_sdl.h"
+#include "../src/pc/features/options/option_table.h"
 #include "../src/pc/gpu/display.h"
 #include "../src/pc/gpu/gpu_select.h"
 #include "../src/pc/gpu/vk/gpu_vk.h"
@@ -307,8 +308,6 @@ static u8 *copy_shown(PcVideo *v, u32 *w, u32 *h) {
     return copy;
 }
 
-#include "../src/pc/features/options/option_table.h"
-
 /* A letter F over a diagonal edge. The third bar blends, the first two
  * set a mask that refuses a later colour. The world-only and whole-picture
  * references run with tracking disabled through the same presenter. */
@@ -322,12 +321,12 @@ static void case_letters(void) {
     for (u32 n = 2; n <= 4; n += 2) {
         u32 py = n == 2 ? 0 : 256;
         resize(LW * n, LH * n);
-        for (int order = 0; order < 4; ++order) {
+        for (int order = 0; order < 6; ++order) {
             u8 *ref = NULL;
             CHECK(!pc_option_set(PC_OPT_UPSCALER, order != 1), "FSR order %d", order);
             for (int split = 0; split <= 1; ++split) {
                 u32 w, h;
-                gpu_vk_layers(split);
+                gpu_select_layers(split);
                 GP0(0xE100050Au, 0xE2000000u, 0xE3000000u | (py << 10), 0xE4000000u | ((py + LH - 1u) << 10) | (LW - 1u),
                     0xE5000000u | (py << 11), 0xE6000000u);
                 GP0(CMD(2, 0x202020), XY(0, py), XY(LW, LH));
@@ -345,6 +344,8 @@ static void case_letters(void) {
                         GP0(CMD(0x20, 0xff0000), XY(95,92), XY(115,100), XY(96,130));
                     }
                     if (order == 3) GP0(0xA0000000u, XY(112,100+py), XY(2,1), 0x001f001fu);
+                    if (order == 4) GP0(CMD(0x20, 0xff0000), XY(10,10), XY(20,10), XY(10,20));
+                    if (order == 5) GP0(0x80000000u, XY(1,py), XY(110,100+py), XY(1,1));
                 }
                 gpu_select_gp1(0x05000000u | (py << 10));
                 show(v, 1);

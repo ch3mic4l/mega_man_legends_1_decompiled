@@ -777,7 +777,7 @@ static void put_primitive(const Vtx *v, u32 n, const Tex *t) {
     }
     if (layers.enabled || layers.drawing) {
         int feedback = (t->flags & FLAG_TEXTURED) && t->page_x < 320 && ((t->flags >> FLAG_DEPTH_SHIFT) & 3u) == 2;
-        layer_primitive(box, feedback ? -1 : layers.polygon >= 0 && !t->exact && !t->depth_only);
+        layer_primitive(box, feedback || layers.polygon == -2 ? -1 : layers.polygon >= 0 && !t->exact && !t->depth_only);
     }
     if (reads && n == 4) {
         int64_t s0 = side_of(&v[1], &v[2], &v[0]), s3 = side_of(&v[1], &v[2], &v[3]);
@@ -1354,7 +1354,7 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
             }
             break;
         case 1:
-            if (!layers.polygon) layers.polygon = -1;
+            if (!layers.polygon) layers.polygon = -2;  /* no watcher or no packet address */
             exec_polygon(words + i);
             layers.polygon = 0;
             g.exact_n = 0;

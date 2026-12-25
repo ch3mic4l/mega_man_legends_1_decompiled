@@ -1935,6 +1935,10 @@ void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) {
     s.exact_user = fn != NULL ? user : NULL;
 }
 
+void gpu_select_layers(int enabled) {
+    vkback_layers(enabled);
+}
+
 void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user) {
     s.watch_fn = fn;
     s.watch_user = fn != NULL ? user : NULL;

@@ -187,6 +187,10 @@ void gpu_select_stats(GpuSelectStats *out);
  * walker's sink is the software GPU's own again; with a watcher it is this file's, which tells the watcher and then calls the
  * software GPU's with the same words. */
 typedef void (*GpuSelectPolygonFn)(void *user, const u32 *source, const u32 *words, u32 count, u32 record[4]);
+/* Allow the presenter to separate an ordered screen-space suffix. A lost
+ * projection record invalidates both pending pages until a fresh clear. */
+void gpu_select_layers(int enabled);
+
 void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user);
 
 /* ---- drawing with the exact corners (docs/design-2.0/steady-models.md; renderer-plan.md, row P3) ----------------------------

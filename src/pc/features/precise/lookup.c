@@ -205,7 +205,10 @@ static void on_polygon(void *user, const u32 *source, const u32 *words, u32 coun
     PcPrecisePrim prim;
 
     (void)user;
+    uint64_t overflow = g.st.overflow;
     pc_precise_polygon(source, words, count, &prim);
+    /* A full ring can hide every projected corner behind zero IDs. */
+    if (pc_precise_incomplete || g.st.overflow != overflow) gpu_select_layers(0);
     memcpy(record, prim.id, sizeof(prim.id));
 }
 
