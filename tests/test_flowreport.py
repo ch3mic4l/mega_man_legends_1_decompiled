@@ -3937,7 +3937,14 @@ def test_approved_unmerged_git_child_failures_fail_closed(tmp_path, monkeypatch)
     rp.write_text("Reviewed `aaaaaaa..bbbbbbb`.\n")
     tasks = [review("r1", "mml-m7-x-r1", "approve", NOW - H, report=str(rp))[0]]
 
-    monkeypatch.setattr(fr, "_run", lambda cmd, **kw: (128, "", "fatal") if "rev-list" in cmd else (0, "", ""))
+    def bad_rev_list(cmd, **kw):
+        if "cat-file" in cmd:
+            return 0, f"{'a' * 40} commit\n{'b' * 40} commit\n", ""
+        if "rev-list" in cmd:
+            return 128, "", "fatal"
+        return 0, "", ""
+
+    monkeypatch.setattr(fr, "_run", bad_rev_list)
     with pytest.raises(fr.CollectError, match="git rev-list"):
         fr.collect_approved_unmerged(str(tmp_path), "mml1-2.0", tasks, [])
 

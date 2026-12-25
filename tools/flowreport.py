@@ -1441,10 +1441,6 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
                 and parse_verdict(t.get("note")) == "approve" and _finite(t.get("finished"))]
     if not approved:
         return {"outer": [], "unreadable": [], "commits": 0, "unmerged_commits_total": None}, {}
-    rc, out = _git(repo, "rev-list", branch)
-    if rc != 0:
-        raise CollectError(f"git rev-list {branch} failed (exit {rc})")
-    branch_commits = set(out.split())
 
     tip_shas = set()
     for tip in tips:
@@ -1454,13 +1450,20 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
             if isinstance(tip.get("merged_as"), str) and tip["merged_as"]:
                 tip_shas.add(tip["merged_as"])
     resolved_tips = _resolve_git_commits(repo, tip_shas)
+    resolved_tip_vals = sorted({sha for sha in resolved_tips.values() if sha})
+    unmerged_tip_set = set()
+    if resolved_tip_vals:
+        rc, out = _git_stdin(repo, f"^{branch}\n" + "\n".join(resolved_tip_vals) + "\n", "rev-list", "--stdin")
+        if rc != 0:
+            raise CollectError(f"git rev-list {branch} failed (exit {rc})")
+        unmerged_tip_set = set(out.split())
     merged_tip_reviews = set()
     for tip in tips:
         if tip.get("state") != "merged":
             continue
         rev_full = resolved_tips.get((tip.get("rev") or "").lower())
         mas_full = resolved_tips.get((tip.get("merged_as") or "").lower())
-        if (rev_full and rev_full in branch_commits) or (mas_full and mas_full in branch_commits):
+        if (rev_full and rev_full not in unmerged_tip_set) or (mas_full and mas_full not in unmerged_tip_set):
             for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
                 if isinstance(entry, dict) and entry.get("review"):
                     merged_tip_reviews.add(entry["review"])
@@ -1495,6 +1498,35 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
             candidate_shas.add(rev)
 
     resolved = _resolve_git_commits(repo, candidate_shas)
+    all_resolved = sorted({sha for sha in resolved.values() if sha})
+    rev_input = f"^{branch}\n" + ("\n".join(all_resolved) + "\n" if all_resolved else "")
+    rc, out = _git_stdin(repo, rev_input, "rev-list", "--parents", "--stdin")
+    if rc != 0:
+        raise CollectError(f"git rev-list --parents ^{branch} failed (exit {rc})")
+    parents = {}
+    for line in out.splitlines():
+        parts = line.split()
+        if parts:
+            parents[parts[0]] = parts[1:]
+
+    commits_of = {}
+
+    def reachable(root):
+        if root in commits_of:
+            return commits_of[root]
+        if root not in parents:
+            commits_of[root] = set()
+            return commits_of[root]
+        seen = {root}
+        stack = [root]
+        while stack:
+            cur = stack.pop()
+            for p in parents.get(cur, ()):
+                if p in parents and p not in seen:
+                    seen.add(p)
+                    stack.append(p)
+        commits_of[root] = seen
+        return seen
 
     review_tips_by_id = {}
     unmerged_reviews = []
@@ -1531,26 +1563,20 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
         review_tips_by_id[rid] = full_tip
         if full_base and full_base == full_tip:
             continue  # task committed nothing
-        if full_tip in branch_commits:
+        if full_tip not in parents:
             continue  # already merged into integration
-        if full_base and full_base not in branch_commits:
-            rc, _ = _git(repo, "merge-base", "--is-ancestor", full_tip, full_base)
-            if rc == 0:
-                continue  # 0 commits in base..tip: task committed nothing
-            if rc != 1:
-                raise CollectError(f"git merge-base --is-ancestor {full_tip} {full_base} failed (exit {rc})")
+        if full_base and full_base in parents and full_tip in reachable(full_base):
+            continue  # 0 commits in base..tip: task committed nothing
         unmerged_reviews.append({**r, "full_rev": full_tip})
 
-    commits_of = {}
-    rev_list_targets = sorted({r["full_rev"] for r in unmerged_reviews}
-                              | {resolved[x.lower()] for x in open_tip_revs if isinstance(x, str) and resolved.get(x.lower())})
-    for tip_sha in rev_list_targets:
-        rc, out = _git(repo, "rev-list", f"^{branch}", tip_sha)
-        if rc != 0:
-            raise CollectError(f"git rev-list ^{branch} {tip_sha} failed (exit {rc})")
-        commits_of[tip_sha] = set(out.split())
-
     unique_approved = sorted({r["full_rev"] for r in unmerged_reviews})
+    for tip_sha in unique_approved:
+        reachable(tip_sha)
+    for x in open_tip_revs:
+        rx = resolved.get(x.lower()) if isinstance(x, str) else None
+        if rx:
+            reachable(rx)
+
     outer_shas = [T for T in unique_approved if not any(T != U and T in commits_of[U] for U in unique_approved)]
     outer = []
     for O in outer_shas:
