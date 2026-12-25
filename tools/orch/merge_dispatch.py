@@ -60,6 +60,15 @@ def terminal(record, job, key):
     raise ValueError(job + " " + state + " " + str(record.get("reason")))
 
 
+def part_key(identity, index, payload, retry, replay):
+    # Keep the original rehearsal keys. Production never checks out a
+    # historical target and must not reuse a rehearsal receipt.
+    fields = [identity, index, payload]
+    if not replay:
+        fields.append("production")
+    return "mml-mergetests-" + hashlib.sha256(json.dumps(fields).encode()).hexdigest() + f"-{retry}"
+
+
 def run_part(index, files, identity, runner, log, replay):
     rev, base, target, task, attempt = identity
     interpreter = sys.executable if "MML_ORCH_MJS_RUN" in os.environ else str(Path.cwd()/".venv/bin/python")
@@ -67,7 +76,7 @@ def run_part(index, files, identity, runner, log, replay):
     for retry in range(2):
         payload = json.dumps(dict(files=files, prior=prior), separators=(",", ":"))
         spec = base64.b64encode(zlib.compress(payload.encode())).decode()
-        key = "mml-mergetests-" + hashlib.sha256(json.dumps([identity, index, payload]).encode()).hexdigest() + f"-{retry}"
+        key = part_key(identity, index, payload, retry, replay)
         script = 'set -eo pipefail\n'
         if replay:
             script += ('mkdir -p "$TMPDIR/driver/tools"\ncp -r tools/orch tools/gitrec.py "$TMPDIR/driver/tools/"\n'

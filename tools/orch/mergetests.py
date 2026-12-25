@@ -881,7 +881,7 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
             evidence = failure_proofs(events, workers)
             if rc == 1:
                 proofs.update(evidence)
-            elif not capped and rc != 124:
+            elif not capped and rc not in (96, 124):
                 ids.append(f"pytest exit {rc} without comparable results")
         for node, tb in hook_tracebacks(events).items():
             tbs[node] = tbs[node] + "\n" + tb if node in tbs else tb

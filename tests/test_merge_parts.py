@@ -106,6 +106,13 @@ def test_key_inputs(monkeypatch):
         with pytest.raises(ValueError):
             host.run_part(int(n == 5), [FILE] if n != 6 else ["tests/test_x.py"], identity, "", io.StringIO(), False)
     assert len(set(keys)) == 8
+    payload = json.dumps(dict(files=[FILE], prior=[]))
+    checkpoint = json.dumps(dict(files=[FILE], prior=[MANIFEST, FIRST]))
+    key = host.part_key(original, 0, payload, 0, False)
+    assert key == host.part_key(original, 0, payload, 0, False)
+    assert key != host.part_key(original, 0, checkpoint, 0, False)
+    assert key != host.part_key(original, 0, payload, 1, False)
+    assert key != host.part_key(original, 0, payload, 0, True)
 
 
 @pytest.mark.parametrize("collect_error", [False, True])
