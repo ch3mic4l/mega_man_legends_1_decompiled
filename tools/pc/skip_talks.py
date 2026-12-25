@@ -2,8 +2,8 @@
 """Which scenes are services, not cutscenes (Skip cutscene, src/pc/features/skip/skip.c; docs/pc-skip.md). Needs `make extract` and configure.
 
 1. The timeline of every scene mode: the cue tables its code installs, read from the game's own overlays.
-2. Every message text that opens a list or a purchase, and which scene modes' code starts it.
-A timeline that cannot be read, a text that cannot be parsed or a mode without code ends the run with 1: nothing is left out silently.
+2. Every message text that opens a list or a purchase, and which scene modes' code starts it: those are the shops of skip_scenes.c.
+A shop missing there or one too many, a timeline that cannot be read, a text that cannot be parsed or a mode without code ends the run with 1: nothing is left out silently.
 """
 from collections import defaultdict
 from pathlib import Path
@@ -23,14 +23,31 @@ EXE = 0x8000F800
 MESSAGES = 0x80153000       # STAGE_MSG_DATA
 CHOICES = {0x97, 0xE8, 0xEA, 0xCE, 0xD9, 0xDC, 0xE2, 0xE4, 0xE9, 0xEC}
 LISTS = {0xB8, 0xBE, 0xDC, 0xDD, 0xB7}          # lists of things the player owns or may buy
+SHOP = {0xB8, 0xBE, 0xDC, 0xDD, 0xBC, 0xBD, 0xC4, 0xD2}      # a list of wares, a price, a payment; C8 only gives (a prize)
+TABLE = ROOT / 'src/pc/features/skip/skip_scenes.c'
 PRICES = {0xBC: 'BC try to pay', 0xBD: 'BD apply', 0xC4: 'C4 fee', 0xC8: 'C8 add', 0xD2: 'D2 pay'}
 # where a command names other entries of its bank: offsets in the command, None: every operand byte (more than there are, never fewer)
 TARGETS = {0xBF: (2,), 0x9C: (3, 4), 0xA6: (3, 4), 0x99: (2,), 0xB9: (3,), 0xBB: (4,), 0x90: (1,)}
 ALL = {0xD5, 0x97, 0xE8, 0xEA, 0xB5, 0xB8, 0xBE, 0xC2, 0xC3, 0xCA, 0xD9, 0xDC, 0xE2, 0xE4, 0xEB, 0xEC}
-INSTALL = re.compile(r'(?:script_record|\bfA4|Scene_script_record_address|table_address|Scene_start_script\(|QUAD_WORD\([^;]*?fA7)[^;=(]*[=(,]?\s*(?:PS1_A\()?&?'
+INSTALL = re.compile(r'(?:script_record|\bfA4|Scene_script_record_address|table_address|Scene_start_script\(|QUAD_WORD\([^;]*?fA7)[^;=(]*[=(,]?\s*(?:PS1_A\()?&?\b'
                      r'(\w+(?:_cues(?:_[ab])?|_cue_rows|_cue_table|_handler_rows|_callback|_script)|D_80\w{6})\b')
 START = re.compile(r'\b(Moji_start_stage_message|Player_post_request)\(([^;]*)\);')
 
+
+
+def listed(text):
+    """The shops of skip_scenes.c, as (stage, mode)."""
+    body = re.search(r'pc_skip_shops\[\] = \{\n(.*?)^\};', text, re.S | re.M)
+    rows = [re.fullmatch(r'\{0x([0-9A-F]{2}), 0x([0-9A-F]{2})\},', line.strip()) for line in body[1].splitlines()] if body else []
+    if not rows or None in rows:
+        raise ValueError('pc_skip_shops cannot be read')
+    return {(int(r[1], 16), int(r[2], 16)) for r in rows}
+
+
+def disagreement(found, table):
+    """One line for each scene that only the scripts or only the table call a shop."""
+    return [f'scene {s:02X}/{m:02X} {why}' for scenes, why in ((found - table, 'opens a price list or takes a payment, but is not in pc_skip_shops'),
+                                                               (table - found, 'is in pc_skip_shops, but no text it starts opens a price list')) for s, m in sorted(scenes)]
 
 
 def timeline(image, base, address, most=64):
@@ -147,7 +164,7 @@ def main():
     print(f'banks {len(banks)} in {sum(map(len, banks.values()))} archives, entries {sum(map(len, texts.values()))}')
 
     slots = units['main'].tables[units['main'].symbols['Scene_mode_handlers']]
-    starts = defaultdict(set)       # (stage, entry) -> modes
+    starts = defaultdict(set)       # (stage, entry) -> modes; entry None: worked out at run time, so any text of the stage
     alike = []
     print('\n## Timelines')
     for mode, address in enumerate(slots):
@@ -181,14 +198,14 @@ def main():
                 for call, args in START.findall(unit.bodies[f][2]):
                     entries.add(args.strip() if call.startswith('Moji') else 'post ' + args.strip())
                     last = args.split(',')[1 if call.startswith('Moji') else 2].strip() if args.count(',') else ''
-                    if re.fullmatch(scene_census.NUMBER, last):
-                        starts[unit.name, int(last, 0)].add(mode)
+                    starts[unit.name, int(last.rstrip('Uu'), 0) if re.fullmatch(scene_census.NUMBER + '[Uu]?', last) else None].add(mode)
             print(f"{unit.name}/{mode:02X} {root}: {' '.join(shapes) or 'NONE'} | spawns {any('Scene_spawn' in unit.bodies[f][2] for f in functions)} | texts {sorted(entries)}")
     print('\n## One record that never ends')
     for row in alike:
         print('%s/%02X %s' % row)
 
     print('\n## Texts with a list or a purchase, and the scene modes that start them')
+    shops = set()
     for bank, names in sorted(banks.items(), key=lambda x: sorted(x[1])):
         entries = texts.get(bank, {})
         for n in entries:
@@ -196,10 +213,15 @@ def main():
             if not ops & (LISTS | set(PRICES)):
                 continue
             own = entries[n][0]
-            modes = {m for name in names for m in starts.get((name[:4].lower(), n), ())}
+            who = {(name[:4].lower(), m) for name in names for e in (n, None) for m in starts.get((name[:4].lower(), e), ())}
+            modes = {m for _, m in who}
+            if ops & SHOP:
+                shops |= {(int(unit[2:], 16), m) for unit, m in who}
             if own & (LISTS | set(PRICES)) or modes:
                 print(f"{min(names)}(+{len(names) - 1}) entry {n}: own {' '.join(f'{o:02X}' for o in sorted(own & (LISTS | set(PRICES) | CHOICES)))}"
                       f" reach {' '.join(f'{o:02X}' for o in sorted(ops & (LISTS | set(PRICES) | CHOICES)))} scenes {[f'{m:02X}' for m in sorted(modes)]}")
+    print('\n## Shops', ' '.join(f'{s:02X}/{m:02X}' for s, m in sorted(shops)) or 'none')
+    problems += disagreement(shops, listed(TABLE.read_text()))
     for p in problems:
         print('PROBLEM', p)
     print(f'skip-talks: {len(problems)} problems')
