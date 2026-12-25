@@ -1,6 +1,7 @@
 /* Appended to tests/pc_options_live.c by tools/pc/lock_aim.py: what the lock-on button does to the shots of the real game. LIVE_LOG gets one line per
  * event, in the order the game makes them; nothing in it is asked of aim.c except the two last numbers of a P line, which are only compared:
  *     H look        the game read the pad for him; the look the input layer had for this pass
+ *     Y look B A    right after it: the look to the side the input layer had, his heading (the record's halfword) before and after the 2.0 hook
  *     A lock pitch  the aim stance's step: 1 it followed a target, 0 its manual path; the game's own pitch +0x108 as the step left it for the camera
  *     S pitch       a weapon asked the game for the pitch of its shot, and what it was told
  *     Z             he was placed at a spawn point
@@ -39,8 +40,11 @@ static void watch(const PcOverlay *o) {
 
 void __real_pc_hook_player_input(void *rec);
 void __wrap_pc_hook_player_input(void *rec) {
+    int before = ((PL_WORK *)rec)->rot.y;
+
     fprintf(log_file(), "H %d\n", pc_input_look_y());
     __real_pc_hook_player_input(rec);
+    fprintf(live_log, "Y %d %d %d\n", pc_input_look_x(), before, ((PL_WORK *)rec)->rot.y);
 }
 
 void __real_pc_hook_aim_pitch(void *rec, int lock_on);
@@ -99,6 +103,7 @@ static void before_pass(void) {
     PL_WORK *pl = (PL_WORK *)Player_work;
     u32 tgt = (u32)Nearobj_target[0];
     const u8 *t = tgt != 0 ? PS1_P(u8, tgt) : NULL;
+    const s16 *view = MEMMAP_PTR(SCRATCHPAD(8)); /* the matrix the pass drew with: its third row looks ahead */
     s16 at_foe[3] = {0}, g108;
     PcAimCrosshair cross;
     u16 held;
@@ -117,10 +122,11 @@ static void before_pass(void) {
         memcpy(&g108, Player_work + 0x108, 2);
         memcpy(&held, Player_work + 0x11C, 2);
         pc_aim_crosshair(&cross);
-        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
+        fprintf(log_file(), "P %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\n", pc_hooks_frames_completed(),
                 Game_work[0], Game_stage, D_800C4C48[0], window_up(), pl->kind, pl->f09, held, pl->f174 & 0xC0, pl->life, pl->pos.x, pl->pos.y, pl->pos.z,
                 pl->rot.y & 0xFFF, g108, tgt, t != NULL ? t[2] : -1, at_foe[0], at_foe[1], at_foe[2], (Hud_drawn_gauges[0] & 2) != 0, D_800A396C[0],
-                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch, choice_op(), (s8)Start_menu_step[0], pc_pad_mask());
+                Camera_shot_pitch_enabled[0], *(s16 *)&PLW_U8(0x3E0), *(s16 *)&PLW_U8(0x3E2), *(s16 *)&PLW_U8(0x3E4), pc_aim_on(), cross.yaw, cross.pitch, choice_op(), (s8)Start_menu_step[0], pc_pad_mask(),
+                *(u16 *)&PLW_U8(0x116) & 0xFFF, view[6], view[8]);
     }
     begun = 1;
     if (calm) {

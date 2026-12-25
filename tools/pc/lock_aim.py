@@ -31,8 +31,8 @@ sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
 import crosshair_join as join  # noqa: E402
 
 WRAPS = ("pc_hook_player_input", "pc_hook_aim_pitch", "pc_hook_player_placed", "Camera_get_shot_pitch", "Nearobj_pick_nearest")
-FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice page pad").split()
-SIZES = {"H": 1, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
+FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice page pad off vx vz").split()
+SIZES = {"H": 1, "Y": 3, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
 LIMIT = 0x200
 SKATE = 0x03         # his action on the Jet Skates
 L2, R2 = 0x0100, 0x0200      # the buttons of button layout 0 in the record's held word and in the mask of the pressed keys and buttons (pad)
