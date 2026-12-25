@@ -68,7 +68,7 @@ static void synthetic_menu(void) {
 static void trace(u32 step) {
     fwrite(&step, sizeof(step), 1, stdout);
     fwrite(Game_work, 0x210, 1, stdout);
-    fwrite(Moji_work, sizeof(MojiSlot), 5, stdout);
+    /* The scripts, cursor indices and help slots intentionally differ. */
     fwrite(&D_80098A58, sizeof(int), 1, stdout);
 }
 
@@ -80,30 +80,31 @@ static int choose(int count, int cursor, int pad, int blocked) {
     MojiSlot *s = Moji_work;
     u8 *m = PS1_P(u8, s->w48);
     assert(m[10] == count);
-    int extra = count == 6 ? 0 : blocked ? 13 : 9;
+    int extra = count == 6 ? 0 : count == 7 ? 14 : blocked ? 27 : 23;
     if (extra) {
-        assert((u32)s->w44 == PC_START_TEXT && m[16] == 0x61 && m[100] == 0x46);
-        assert(m[98+extra+2] == 0x50 && m[109+extra] == 1);
+        assert((u32)s->w44 == PC_START_TEXT && m[16] == (count == 7 ? 0x61 : 0x71) && m[100] == 0x46);
+        assert(m[98+extra+2] == (count == 7 ? 0x50 : 0x60) && m[109+extra] == 1);
         if (blocked)
             assert(m[102] == 0xB0 && m[103] == 0x40 && m[108] == 0xB0 && m[109] == 0x80);
-        assert(m[blocked ? 104 : 102] == 0x27 && m[blocked ? 106 : 104] == 0x46);
+        if (count == 8) assert(m[blocked ? 104 : 102] == 0x27 && m[blocked ? 106 : 104] == 0x46);
         s->draw = s->w48 + 14;
         s->b73 = 0;
         s->pad.w = 0;
         s->pad.h.hBA = 0x10;
         Moji_draw_96_choice_cursor(s);
-        assert(s->b71 == 6);
+        assert(s->b71 == count - 1);
     }
     s->flags = 0x1008000;
+    s->cnt = 0;
     s->b71 = cursor;
     s->b72 = count;
     s->draw = s->w48 + 107 + extra;
     Moji_draw_D6_text_request(s);
     u8 *help = PS1_P(u8, Moji_work[2].w48);
-    if (extra && cursor == 5)
+    if (extra && cursor >= 5 && cursor < count - 1)
         assert(help[17] >= 0x15 && help[17] <= 0x2F);
     else
-        assert(help[17] == (cursor == 6 ? 6 : cursor+1));
+        assert(help[17] == (cursor == count - 1 ? 6 : cursor+1));
     s->w6C = s->draw;
     s->w74 = s->w48 + 17;
     s->pad.w = 0;
@@ -145,7 +146,7 @@ static void roundtrip(int stage, int area) {
     Player_work[0x56] = 37;
     int prior = visits;
     packing = 1;
-    assert(choose(7, 5, 0x4000, 0) == 8 && visits == prior + 1);
+    assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 1);
     packing = 0;
     u8 *image = Cd_sector_ring.bytes;
     memset(image, 0, sizeof slot);
@@ -216,7 +217,7 @@ static void downtown(void) {
     memcpy(counts, Game_work + 0x66, sizeof counts);
     int prior = visits;
     packing = 1;
-    assert(choose(7, 5, 0x4000, 0) == 8 && visits == prior + 1);
+    assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 1);
     packing = 0;
     assert(idx[0].node == 0);
     assert(!memcmp(choices, Stage_choice_words, sizeof choices));
@@ -226,25 +227,33 @@ static void downtown(void) {
 
 int main(int argc, char **argv) {
     synthetic_menu();
-    int count = argc == 1 ? 6 : 7;
-    if (count == 7)
+    int count = argc == 1 ? 6 : !strcmp(argv[1], "off") ? 7 : 8;
+    if (count == 8)
         pc_option_set(PC_OPT_SAVE_ANYWHERE, 1);
     pc_option_start();
     Player_work[8] = 1;
     enter(4, 0);
     for (int i = 0; i < count; ++i) {
-        assert(choose(count, i, 0x4000, 0) == (i < 5 ? i+2 : 8));
-        assert(visits == (count == 7 && i >= 5));
+        /* Compare the original commands in order. Exercise the inserted
+         * command separately so it cannot change the starting state. */
+        if (count == 7 && i == 5) continue;
+        assert(choose(count, i, 0x4000, 0) == (i < 5 ? i+2 : count > 6 && i == count-2 ? 1 : 8));
+        assert(pc_quit_requested() == (count > 6 && i == count-2));
+        assert(visits == (count == 8 && i >= 5));
         assert(!Game_work[0x81]);
     }
     assert(choose(count, 0, 0x1000, 0) == 8);
     assert(choose(count, 0, 8, 0) == 8);
     assert(choose(count, 0, 1, 0) == 7);
     if (count == 7) {
+        assert(choose(7, 5, 0x4000, 0) == 1 && pc_quit_requested());
+        assert(!pc_quit_requested());
+    }
+    if (count == 8) {
         int prior = visits;
         for (interrupt = 1; interrupt <= 6; ++interrupt) {
             PL_WORK *pl = (PL_WORK *)Player_work;
-            assert(choose(7, 5, 0x4000, 0) == 8 && !Game_work[0x81]);
+            assert(choose(8, 5, 0x4000, 0) == 8 && !Game_work[0x81]);
             D_800C4C48 = Fade_timer[0] = D_80098A58 = 0;
             pl->life = pl->fBD = 0;
             pl->kind = 1;
@@ -257,22 +266,23 @@ int main(int argc, char **argv) {
         roundtrip(4, 0);
         roundtrip(0xE, 1);
         enter(0x1A, 15);
-        assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
-        assert(choose(7, 5, 0x1000, 1) == 8 && !Game_work[0x81]);
+        assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        assert(choose(8, 5, 0x1000, 1) == 8 && !Game_work[0x81]);
         enter(5, 0);
         Hud_rows_taken = 1;
-        assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         Hud_rows_taken = 0;
         Game_work[0x64] = 1;
-        assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        assert(choose(8, 6, 0x4000, 1) == 1 && pc_quit_requested());
         Game_work[0x64] = 0;
         downtown();
         enter(6, 0);
         Game_work[0x65] = 1;
-        assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         Game_work[0x65] = 0;
         Stage_request->mode = 1;
-        assert(choose(7, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
     }
     return 0;
 }

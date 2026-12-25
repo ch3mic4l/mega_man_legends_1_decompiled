@@ -98,6 +98,7 @@ static int there(const char *state) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     int free = Game_work[0] == 3 && !at_title && D_800C4C48[0] == 0 && (pl->f00 & pl->f06 & 1);
 
+    if (strcmp(state, "hold") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.sub == 3;
     if (strcmp(state, "title") == 0) return at_title && Title_task_rec.b.state == 4 && !options_up();
     if (strcmp(state, "options") == 0) return options_up();
     if (strcmp(state, "closed") == 0) return !options_up();
@@ -386,6 +387,18 @@ static int step(char *word) {
         return shot[0] == '\0';
     }
     if (word[0] == '.') return began > atoi(word + 1);
+    if (!strcmp(word, "*blur") || !strcmp(word, "*focus") || !strcmp(word, "*repeat")) {
+        SDL_Event event = {0};
+        if (!strcmp(word, "*repeat")) {
+            event.type = SDL_EVENT_KEY_DOWN;
+            event.key.scancode = SDL_SCANCODE_ESCAPE;
+            event.key.down = event.key.repeat = true;
+        } else {
+            event.type = !strcmp(word, "*blur") ? SDL_EVENT_WINDOW_FOCUS_LOST : SDL_EVENT_WINDOW_FOCUS_GAINED;
+        }
+        if (!SDL_PushEvent(&event)) exit(9);
+        return 1;
+    }
     if (word[0] == '+') {
         release();
         press(word + 1);
@@ -523,6 +536,11 @@ void __wrap_pc_hook_frame(void) {
         if (count == 0 || !SDL_PushEvent(&e)) exit(9);
     }
     __real_pc_hook_frame();
+    if (getenv("LIVE_TWIN")) {
+        printf("twin %u %08x %08x\n", pc_hooks_frames_completed() + 1,
+               (unsigned)SDL_crc32(0, ps1ram, 2 * 1024 * 1024),
+               (unsigned)SDL_crc32(0, gpu_soft_vram(), 1024 * 512 * sizeof(u16)));
+    }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
     for (i = 0; i < 5; i++) {

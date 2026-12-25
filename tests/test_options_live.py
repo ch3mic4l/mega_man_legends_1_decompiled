@@ -3,6 +3,7 @@
 The program runs as a player starts it, with a window of SDL's dummy driver; tests/pc_options_live.c is the player. Needs `make pc` and the disc."""
 from concurrent.futures import ThreadPoolExecutor
 import os
+import random
 from pathlib import Path
 import re
 import subprocess
@@ -36,7 +37,8 @@ def play(game, home, script, *options, shots=None, driver=DUMMY, timeout=900):
     if shots is not None:
         shots.mkdir(parents=True, exist_ok=True)
         env["LIVE_SHOTS"] = str(shots)
-    p = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
+    mode = [] if "--window" in options else ["--play"]
+    p = subprocess.run([str(game), *mode, "--no-launcher", "--chd", str(DISC), *([] if "--card1" in options else ["--no-card1"]), "--no-audio",
                         "--trace-state", *options], cwd=ROOT,
                        env=env, capture_output=True, text=True, timeout=timeout)
     return Live(p.stdout, p.stderr, p.returncode)
@@ -94,7 +96,7 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
     assert {k: rows.get(k) for k in GAME} == dict.fromkeys(GAME, "on") and rows["controls.button_pictures"] == "ybax", rows
 
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =play {WALKS.format('s')} menu~Return .20 =menu "
-                  f"Up Up Up .10 Z ?options .30 1 .20 {SIX.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
+                  f"Up Up Up Up .10 Z ?options .30 1 .20 {SIX.format('Left')} .20 1 .20 1 .20 Down Down Down Down Down Down Down Left .20 S ?menu .20 play~Return .30 =off "
                   f"{WALKS.format('u')} menu~Return .20 =menu2"))
     m = run.marks
     assert m["prompt"]["options"].startswith("1111111") and m["off"]["options"].startswith("0010000")     # fast loading: the program's next start
@@ -114,9 +116,9 @@ def test_on_from_the_title_off_from_start(game, tmp_path):
 
 def test_on_from_start(game, tmp_path):
     """The same from START: nothing acts before, everything after, Save and Options open and close in turn, and a restart finds them on."""
-    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up .10 Z ?options .30 1 .20 "
-                  f"{SIX.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
-                  "menu~Return .20 Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
+    run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}play~Right,Z .20 =before {WALKS.format('u')} menu~Return .20 =menu Up Up Up .10 Z ?options .30 1 .20 "
+                  f"{SIX.format('Right')} .20 S ?menu .20 =menuon play~Return .30 =on {WALKS.format('s')} menu~Return .20 Up Up Up .10 Z ?main6 .60 =save S .60 ?play =back "
+                  "menu~Return .20 Up Up Up Up .10 Z ?options .30 =again S ?menu .20 Up Up Up .10 Z ?main6 .60 =save2 S .60 ?play =end"))
     m = run.marks
     assert m["prompt"]["owner"] == "0" and "run fast" not in run.errors and not timer(m["before"]) and not timer(m["menu"])
     assert m["on"]["options"].startswith("0101111") and timer(m["menuon"]) and timer(m["on"])
@@ -144,7 +146,7 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
     by being opened, and Triangle's key closes that page, then Options."""
     two = scheme == "2.0"
     pick = "Down Down Z ?options .30 2 .20 Right .8 S ?title .20 =set W W " if two else ""
-    menu = ("menu~Return .20 W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E .10 =page2 E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
+    menu = ("menu~Return .20 W W W .10 Space ?options .30 =general 2 .20 =page S S S S S S S S .10 *down .10 =clicked E .10 =page2 E ?menu .20 =inmenu play~Return .10 =closed *up .4 *down .4 =again *up .20 "
             "*pad .20 =n0 *stick:0,-20000 .10 =n1 *stick:0,0 .10") if two else ""
     run = ok(play(game, tmp_path, f"title~Return .30 {pick}Return ?game scene~{'Space' if two else 'Z'} .60 Return .30 =prompt *down .200 =held *up .10 "
                   f"free~{'Space' if two else 'Z'} play~{'Space' if two else 'Z'} .100 =l0 *look:100,0 .3 =l1 *down .4 =shot *up .20 {menu}", "--option", "game.skip_cutscenes=on"))
@@ -156,6 +158,145 @@ def test_skip_with_the_mouse_and_the_scheme(game, tmp_path, scheme):
         assert m["general"]["owner"] == m["page"]["owner"] == m["clicked"]["owner"] == m["inmenu"]["owner"] == "2" and m["closed"]["owner"] == "0"
         assert m["closed"]["fire"] == "00" and m["again"]["fire"] != "00" and m["n0"]["pitch"] != m["n1"]["pitch"]
         assert (m["clicked"]["sub"], m["page2"]["sub"], m["page2"]["page"], m["page2"]["row"]) == ("1", "0", "1", "8"), (m["clicked"], m["page2"])
+
+
+@pytest.fixture(scope="module")
+def quit_game(tmp_path_factory):
+    probe = "\n".join((ROOT / "tests" / name).read_text() for name in ("pc_options_live.c", "pc_quit_live.c"))
+    return build_game(tmp_path_factory.mktemp("quit"), probe, [*WRAPS, "pc_video_pump", "pc_video_present"])
+
+
+@pytest.mark.parametrize("case", ["keyboard", "mouse", "pad", "start", "save", "window"])
+def test_confirm(quit_game, tmp_path, monkeypatch, case):
+    shots = Path(os.environ.get("QUIT_SHOTS", tmp_path)) / case
+    options = ["--scale", "2"]
+    if case in ("keyboard", "window"):
+        if case == "window":
+            options += ["--window", "--frames", "5000"]
+        script = ("title~Return .45 !title =title *blur Escape .65 *focus *repeat .65 =focused "
+                  "Escape:90 .65 =alive Escape .65 Escape .65 Escape .65")
+        answers = "ncey"
+    elif case == "mouse":
+        options += ["--option", "controls.scheme=2.0"]
+        script = "title~Return .65 =alive Escape .65"
+        answers = "m"
+    elif case == "pad":
+        script = "*pad title~Return .45 !title Right_Shift .65 =alive Right_Shift .65"
+        answers = "cy"
+    else:
+        if case == "save":
+            options.append("--save-anywhere")
+        script = (NEW_GAME + PROMPT + TEXT + "play~Right,Z .30 Escape:90 ?menu .30 =alive !menu "
+                  "Escape ?play .65 =closed Escape ?menu .30 Up Up .10 !quit Z .65 =back Z .65")
+        answers = "ey"
+    monkeypatch.setitem(DUMMY, "ANSWERS", answers)
+    run = play(quit_game, tmp_path, script, *options, shots=shots, timeout=300)
+    print(run.text[-3000:], run.errors[-800:])
+    assert run.code == 0 and "pc_game: window closed" in run.text
+    assert run.text.count("question open ") == run.text.count("answer send ") == len(answers)
+    assert "alive" in run.marks and "end" not in run.marks
+    if case in ("keyboard", "window"):
+        assert run.text.index("mark focused ") < run.text.index("question open ")
+    if case in ("start", "save"):
+        assert [run.marks[k]["main"] for k in ("alive", "closed", "back")] == ["4", "3", "4"]
+        choices = 8 if case == "save" else 7
+        assert f"START cursor={choices-2} choices={choices} edge=4000" in run.errors
+    else:
+        assert "Select   Quit game" in run.marks["alive"]["overlay"]
+
+
+@pytest.mark.parametrize("scheme,seed", [("1.0", 403), ("2.0", 827)])
+def test_escape_twins(quit_game, tmp_path, monkeypatch, scheme, seed):
+    """Random directions during boot and the opening script. Escape must be inert on every pass."""
+    monkeypatch.setitem(DUMMY, "LIVE_TWIN", "1")
+    rng = random.Random(seed)
+    changes = [(rng.choice(["Left", "Up", "Right", "Down"]), rng.randrange(2, 14)) for _ in range(24)]
+
+    def trace(escape):
+        words = [f"{key}{'+Escape' if escape else ''}:{length}" for key, length in changes]
+        script = " ".join(words[:5] + ["=boot .65", NEW_GAME, "?scene =scene"] + words[5:] + [".65 =alive"])
+        run = ok(play(quit_game, tmp_path / str(escape), script, "--option", "controls.scheme=" + scheme))
+        assert run.marks["scene"]["scene"].split("/")[0] != "0"
+        assert int(run.marks["alive"]["pass"]) > int(run.marks["scene"]["pass"]) + 65
+        rows = re.findall(r"^twin (\d+) ([0-9a-f]{8}) ([0-9a-f]{8})$", run.text, re.M)
+        assert [int(row[0]) for row in rows] == list(range(1, int(run.marks["end"]["pass"]) + 1))
+        return rows
+
+    baseline, attempted = trace(False), trace(True)
+    for a, b in zip(baseline, attempted, strict=True):
+        assert a == b, f"seed {seed}, first differing pass {a[0]}: {a} vs {b}"
+    print("Escape twins", seed, len(baseline), "passes")
+
+
+def check_title_question(run, direct):
+    """Seven scripted pumps, then the very next present in the same vblank."""
+    print(run.text[-1800:], run.errors[-500:])
+    ok(run)
+    assert run.marks["before"]["title"] == run.marks["after"]["title"] == "2"
+    assert "Select   Quit game" in run.marks["before"]["overlay"]
+    assert run.text.count("question open ") == run.text.count("answer send ") == 1
+    assert run.text.index("mark before ") < run.text.index("question open ") < run.text.index("mark after ")
+    pictures = [line for line in run.text.splitlines() if line.startswith("picture ")]
+    assert len(pictures) == 8, pictures
+    first = re.fullmatch(r"picture held direct=\d+ rgb=([0-9a-f]{8})", pictures[0])
+    assert first, pictures
+    rgb = first[1]
+    for i, (picture, phase) in enumerate(zip(pictures, ["held"] * 7 + ["back"], strict=True)):
+        assert picture == f"picture {phase} direct={direct} rgb={rgb}", (i, picture, direct, rgb)
+
+
+@pytest.mark.parametrize("direct", [0, 1, 2] if os.environ.get("MML_VK_TEST") == "1" else [0])
+def test_title_picture(quit_game, tmp_path, monkeypatch, direct):
+    monkeypatch.setitem(DUMMY, "ANSWERS", "c")
+    args = ["--renderer", "original"]
+    if direct:
+        monkeypatch.setitem(DUMMY, "SDL_VIDEO_DRIVER", "offscreen")
+        monkeypatch.setitem(DUMMY, "MML_VK_PRESENT", "1")
+        args = ["--renderer", "vulkan", "--scale", str(direct)]
+        if direct == 1:
+            args.append("--smooth-edges")
+    run = play(quit_game, tmp_path, "?hold .12 =before Escape .65 =after", *args)
+    check_title_question(run, direct)
+    if direct == 1:
+        assert "Smooth edges on" in run.errors
+
+
+@pytest.mark.parametrize("screen,keys", [("6", "Down Down Z ?options .40"), ("5", "Down Z .150")])
+def test_title_escape(quit_game, tmp_path, screen, keys):
+    run = ok(play(quit_game, tmp_path, f"title~Return .60 {keys} =inside Escape .90 =outside"))
+    print(run.text[-1200:])
+    assert run.marks["inside"]["title"] == screen
+    assert run.marks["outside"]["title"] == "4"
+    assert "Select   Quit game" in run.marks["outside"]["overlay"]
+
+
+def returned_title(game, home, route, pad, *args):
+    """Disc regression caller supplies a private card or the death replay and ANSWERS=c."""
+    key = "*pad Right_Shift" if pad else "Escape"
+    run = play(game, home, route + f" ?hold .15 =before {key} .65 =after", *args)
+    check_title_question(run, 0)
+    return run
+
+
+def test_quit_after_soft_reset(quit_game, tmp_path, monkeypatch):
+    """Continue a private stage 4 save and quit before pressing Start on the returned title."""
+    import uuid
+    card = BUILD / "cards" / f"quit-{uuid.uuid4().hex}.mcd"
+    monkeypatch.setitem(DUMMY, "ANSWERS", "c")
+    subprocess.run([sys.executable, "tools/pc/game_run.py", "--timeout", "300", "--trace-state",
+                    "--press", "cd:9+400", "START", "--press", "cd:9+700", "CROSS", "--frames", "8100",
+                    "--save-at", "pass:8000", "0", "--save-card", card.name, "--save-stage", "4",
+                    "--save-entry", "0", "--save-pos=-3584,-1,3072,2048", "--", "--no-audio", "--cd-timing", "cpu"],
+                   cwd=ROOT, check=True, timeout=330)
+    try:
+        route = "title~Return .60 Down Z .120 @8~Z:300 stage4~Z .90 =play Return+Right_Shift:70"
+        for pad in (False, True):
+            run = returned_title(quit_game, tmp_path / str(pad), route, pad, "--card1", str(card), "--card1-scratch")
+            assert run.marks["play"]["main"] == "3"
+            assert run.marks["play"]["stage"] == run.marks["before"]["stage"] == "4"
+            assert "Quit game" not in run.marks["play"]["overlay"]
+    finally:
+        card.unlink()
 
 
 if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints what it saw, to write a new one

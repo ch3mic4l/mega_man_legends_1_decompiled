@@ -752,10 +752,10 @@ static void cases(void) {
     CHECK(pc_bindings_change(0, PC_BIND_GAMEPAD) != 0, "waits for no gamepad");
     SAYS("No controller is connected.");
 
-    /* a quit still quits */
+    /* Outside capture Escape requests the menu. */
     push_key(SDL_SCANCODE_ESCAPE, 1, 0);
     quit = pc_video_pump(video);
-    CHECK(quit == 1, "Escape no longer closes the game");
+    CHECK(quit == 0 && pc_video_escape(video), "Escape did not request the menu");
 }
 
 /* Every input that can be bound comes back from the file as itself, by the names the launcher writes. */

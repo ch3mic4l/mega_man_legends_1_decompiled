@@ -518,7 +518,7 @@ const char *pc_bind_name(PcBindColumn column, int input) {
 }
 
 const char *pc_bind_refused(PcBindColumn column, int input) {
-    if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_ESCAPE) return "This key closes the game.";
+    if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_ESCAPE) return "This key opens the menu.";
     if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_F11) return "This key turns full screen on and off.";
     /* the settings file has names only: one that does not lead back to the input would be another one after a restart */
     if (pc_bind_input(column, pc_bind_name(column, input)) != input) {

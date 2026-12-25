@@ -762,6 +762,7 @@ static PcInputSettings look_defaults = {100, 100, 0, 0};
 extern MojiSlot Moji_work[];
 
 static PcInputScreen input_screen(void) {
+    if (pc_frontend_quit_open()) return PC_INPUT_MENU;
     if (Game_work[0] != 3 || pc_options_screen_up()) return PC_INPUT_MENU;    /* the title's Options screen is in state 3 */
     if (skip_prompt_up) return PC_INPUT_TEXT;
     const PL_WORK *pl = (const PL_WORK *)Player_work;
@@ -1965,6 +1966,7 @@ int main(int argc, char **argv) {
         pc_options_screen_ok(options_ok);
         atexit(pc_options_screen_close);
     }
+    if (fe_opts.window) pc_frontend_menu_install();
     skip_window = fe_opts.window;
     pc_option_on_change(PC_OPT_SKIP_CUTSCENES, on_skip_option);  /* here, so that its handler stands in front of the Options pages' */
     if (trace_sound) {

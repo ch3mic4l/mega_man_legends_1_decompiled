@@ -201,7 +201,7 @@ First run
      the one of 1.0; if GNOME shows it greyed out, right-click it and choose
      Allow Launching.
   4. At the title press Return (Start); the arrow keys move, Z is Cross.
-     Escape or closing the window quits, F11 toggles fullscreen.
+     Escape opens the menu. Choose Quit game to exit. F11 toggles fullscreen.
 
 Settings are saved in $XDG_CONFIG_HOME/mml-pc/config-2.0.ini (else
 ~/.config/mml-pc/config-2.0.ini), memory cards in $XDG_DATA_HOME/mml-pc/
@@ -266,7 +266,7 @@ First run
    retain every BIN referenced by the CUE beside it.
 3. Double-click "Mega Man Legends.exe" (the blue MML icon). Choose your disc
    under Disc, adjust display, audio and controls, then Start. Return is
-   Start, arrows move, Z is Cross; Escape quits and F11 toggles fullscreen.
+   Start, arrows move, Z is Cross; Escape opens the menu and F11 toggles fullscreen.
 
 The default data root is the folder containing the program, independent of
 where it is started. Keep that folder writable: build holds output files.

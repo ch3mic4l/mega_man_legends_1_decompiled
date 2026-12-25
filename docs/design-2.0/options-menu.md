@@ -133,7 +133,7 @@ and the row `Key bindings` is live.
   text is Cross's, shaded, and its `normal` is Cross's present input too.
 - **Buttons on a cell** (nothing reaches the game while the sub-page is open): Cross or OK `pc_bindings_change`, Square `pc_bindings_clear`,
   Select `pc_bindings_reset`, Triangle leaves. The way out calls `pc_bindings_cancel` and `pc_bindings_save`; call the save after each
-  change too, for Escape still closes the game except while a press is waited for (it writes only when something changed). Call
+  change too, because the window can close at any time (it writes only when something changed). Call
   `pc_bindings_pass` once a pass. OK here is also an input bound to OK alone, which no pad mask holds: the screen hands its press to the
   page as Cross's (`pc_options_screen_ok`; `docs/pc-options-pages.md`, "OK"), on the other new pages too. The page has no Back or Cancel
   binding of its own: Triangle is the only way back besides the line `Back`, and the model never lets Triangle lose its last key.
@@ -151,7 +151,7 @@ and the row `Key bindings` is live.
 | Text | When |
 |---|---|
 | `Nothing changed.` | Escape, 5 seconds without a press, the window lost the focus, the controller was unplugged |
-| `This key closes the game.` | Escape as a key (the wait already ends on it, so only a caller that asks for it by itself sees this) |
+| `This key opens the menu.` | Escape as a key (the wait already ends on it, so only a caller that asks for it by itself sees this) |
 | `This key turns full screen on and off.` | F11 |
 | `This key cannot be used.`, `This button cannot be used.` | it has no name the settings file could keep |
 | `No controller is connected.` | the Controller column without one |
