@@ -175,6 +175,11 @@ static void shapes(int height) {
     printf("shapes %d\n", height);
 }
 
+static const char *no_renderer(int value) {
+    (void)value;
+    return "Not included in this build";
+}
+
 int main(int argc, char **argv) {
     char err[256];
     char *none[] = {argv[0], NULL};
@@ -184,6 +189,14 @@ int main(int argc, char **argv) {
     for (int i = 1; i < argc; i++) {
         if (strncmp(argv[i], "scale:", 6) == 0) scale = atoi(argv[i] + 6);
         if (strncmp(argv[i], "set:", 4) == 0 && pc_option_command(argv[i] + 4, err, sizeof(err)) < 0) return fprintf(stderr, "%s\n", err), 2;
+    }
+    if (argc > 1 && strcmp(argv[1], "player") == 0) {
+        pc_option_player_start(1);
+        argv++, argc--;
+    }
+    if (argc > 1 && strcmp(argv[1], "norenderer") == 0) { /* a program built without the renderer: its row's check, as renderer_opt.c's */
+        pc_option_set_check(PC_OPT_RENDERER, no_renderer);
+        argv++, argc--;
     }
     pc_smooth_edges_args(&one, none);   /* its row's own check */
     pc_option_start();

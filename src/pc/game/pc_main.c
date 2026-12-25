@@ -159,6 +159,7 @@
 #include "kernel.h"
 #include "pc_card.h"
 #include "plwork.h"
+#include "taskrec.h"
 #include "clock.h"
 #include "../features/play_timer.h"
 #include "../features/timer_display.h"
@@ -336,7 +337,7 @@ static u16 skip_ok_bits(void) {
     return skip_window ? pc_input_ok_bits() : pc_pad_mask() & PC_PAD_CROSS;
 }
 
-/* In scheme 2.0 the owner is asked again before every input (poll_input_owner), here first so that nothing older counts for the prompt. */
+/* The owner is asked again before every input (poll_input_owner), here first so that nothing older counts for the prompt. */
 static void skip_prompt(int up) {
     skip_prompt_up = up;
     pc_input_set_screen(up ? PC_INPUT_TEXT : PC_INPUT_PLAY);
@@ -773,10 +774,22 @@ static const PcAimHooks aim_hooks = {pc_aim_player_input, pc_aim_stance_pitch, p
 static PcInputSettings look_defaults = {100, 100, 0, 0};
 extern MojiSlot Moji_work[];
 
+/* The title task runs in the play state and has no text box of its own. Its record outlives it: New Game leaves the menu at step 5, Continue leaves
+ * its card screen at step 4 (Title_menu_step, Title_continue_step). States 0 and 3 are its intro and demo, which run as scenes. */
+static int title_up(void) {
+    switch (Title_task_rec.b.state) {
+    case 1: case 2: case 6: return 1;    /* PRESS START and its set-up; Options */
+    case 4: return Title_task_rec.b.sub != 5;
+    case 5: return Title_task_rec.b.sub != 4;
+    default: return 0;
+    }
+}
+
 static PcInputScreen input_screen(void) {
     if (pc_frontend_quit_open()) return PC_INPUT_MENU;
     if (Game_work[0] != 3 || pc_options_screen_up()) return PC_INPUT_MENU;    /* the title's Options screen is in state 3 */
     if (skip_prompt_up) return PC_INPUT_TEXT;
+    if (title_up()) return PC_INPUT_MENU;
     const PL_WORK *pl = (const PL_WORK *)Player_work;
     /* Player_step_input takes port 1 only on the live, unscripted path.
      * A radio line does not interrupt it. A question does need Cross. */
@@ -814,7 +827,6 @@ static void change_scheme(int before, int now) {
     (void)before;
     pc_input_scheme(now);
     pc_bindings_refresh();
-    pc_input_set_owner_poll(now ? poll_input_owner : NULL);
     pc_aim_set(now);
     pc_crosshair_clear();
     input_latched = now;
@@ -2038,6 +2050,7 @@ int main(int argc, char **argv) {
     }
     if (fe_opts.window) pc_frontend_menu_install();
     skip_window = fe_opts.window;
+    pc_input_set_owner_poll(poll_input_owner);
     pc_option_on_change(PC_OPT_SKIP_CUTSCENES, on_skip_option);  /* here, so that its handler stands in front of the Options pages' */
     if (trace_sound) {
         pc_snd_observe_calls(on_sound_call);

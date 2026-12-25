@@ -77,6 +77,7 @@ tests/test_local_window.py	farm	passes in a game-free git-archive copy, no skips
 tests/test_maspsx_extern.py	local	needs tools/maspsx (submodule) and bin/ compilers	5.0
 tests/test_mcd_inspect.py	farm	skips the same tests here (a generated image has no chain)	0.6
 tests/test_mcd_ref.py	local	skips 145 of 224 tests without game data or build/ (here 0): pc_cardtest not built	78.8
+tests/test_menu_keys_live.py	local	skips all of its tests without build/pc/pc_game or the disc (make pc)	-
 tests/test_mergedeps.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_mergeloss.py	farm	makes its own small git repositories; passes in a game-free git-archive copy, no skips (m7-mergeguard20a)	-
 tests/test_mjs_farmfirst.py	farm	passes in a game-free git-archive copy, no skips (synthetic commands, fake submit; m7-mjsfarmfirst1)	1.0

@@ -132,18 +132,62 @@ def test_a_greyed_row_says_why(programs):
         assert [t for t in texts if t.startswith(("Not included", "Needs"))] == ([reason] if reason else []), steps
 
 
+HIDDEN = ["graphics.upscaler_quality", "graphics.frame_rate"]      # the two rows no build has yet; the renderer's rows are in every table since gfx-rows
+NO_RENDERER = ["graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.steady_models"]      # and gone in a program built without it
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+@pytest.mark.parametrize("page", [1, 2, 3])
+def test_a_player_never_meets_a_row_whose_feature_is_not_in_the_build(programs, build, page):
+    """The cursor goes once round the page. A row a player can wake (control scheme 2.0) stays, greyed and with its reason."""
+    want = [key for key in KEYS[page] if build == "all" or key not in HIDDEN]
+    seen = states(run(programs, "player", *["r2"] * page, *["down"] * len(want), "up", build=build))[page - 1:]
+    assert [s[1] for s in seen] == [*want, want[0], want[-1]]
+    for n, key in enumerate(want):
+        texts = [i.split(" ", 6)[6] for i in of(run(programs, "player", *["r2"] * page, *["down"] * n, "draw", build=build), "item")]
+        assert not [t for t in texts if t.startswith("Not included")], key
+        if build == "shipped":
+            assert not {ROWS[k][4] for k in HIDDEN} & set(texts), key
+            assert ("Needs control scheme 2.0" in texts) == (key in LOOK), key
+
+
+def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(programs):
+    """`norenderer`: the Renderer row's check says "Not included in this build" for every value, as renderer_opt.c does without Vulkan."""
+    def page(*steps):
+        want = [key for key in KEYS[2] if key not in (HIDDEN + NO_RENDERER if "norenderer" in steps else HIDDEN)]
+        seen = [s[1] for s in states(run(programs, "player", *steps, "r2", "r2", *["down"] * 20))[1:]]
+        texts = {t for n in range(len(want)) for t in
+                 (i.split(" ", 6)[6] for i in of(run(programs, "player", *steps, "r2", "r2", *["down"] * n, "draw"), "item"))}
+        return want, seen[:len(want)], seen[len(want):2 * len(want)], texts
+    want, first, again, texts = page("norenderer")
+    assert first == again == want and len(want) == len(KEYS[2]) - 6 and not {t for t in texts if t.startswith("Not included")}
+    assert not {ROWS[k][4] for k in NO_RENDERER} & texts and "Upscaler" in texts
+    want, first, again, texts = page()
+    assert first == again == want and set(NO_RENDERER) < set(want) and {ROWS[k][4] for k in NO_RENDERER} < texts
+    assert not {t for t in texts if t.startswith("Not included")}
+    # a developer run of the same program keeps every row, greyed with the reason
+    lines = run(programs, "norenderer", "r2", "r2", *["down"] * KEYS[2].index("graphics.renderer"), "draw")
+    assert states(lines)[-1][1] == "graphics.renderer" and "Not included in this build" in [i.split(" ", 6)[6] for i in of(lines, "item")]
+
+
+def test_a_player_never_meets_an_upscaler_whose_renderer_is_not_in_the_build(programs):
+    there = [*["r2"] * 2, *["down"] * [k for k in KEYS[2] if k not in HIDDEN].index("graphics.upscaler")]
+    walk = lambda *steps, **how: [s[2] for s in states(run(programs, "player", *steps, **how))][-6:]
+    assert walk(*there, *["right"] * 3, *["cross"] * 3) == ["fsr1", "fsr1", "fsr1", "off", "fsr1", "off"]
+    assert walk("set:graphics.upscaler=fsr3.1", *there, *["right"] * 4, "left", "left") == ["fsr3.1"] * 4 + ["fsr1", "off"]      # chosen in another build
+    there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.upscaler")]
+    assert walk("set:graphics.renderer=high", *there, *["right"] * 3, *["cross"] * 3, build="all") == ["fsr1", "fsr2.3", "fsr3.1", "off", "fsr1", "fsr2.3"]
+
+
 def test_key_bindings_is_a_row_in_use_that_waits_for_its_page(programs):
     """The row is live and says what it is for. Its page is the game's to give (options_screen.c): without one, Cross does nothing."""
     lines = run(programs, "r2", "up", "cross", "left", "right", "draw")
     assert set(states(lines)[1:]) == {("1", "controls.bindings", "-")} and not of(lines, "changed")       # [0]: the page turn, on its first row
     assert of(lines, "cue") == ["0 change", "0 move"]          # the page turn and the cursor, nothing after them
-    assert "Change the keys, mouse buttons and controller buttons." in " ".join(i.split(" ", 6)[6] for i in of(lines, "item"))     # on two lines
+    assert "Change keys, mouse and controller buttons. Works at once." in " ".join(i.split(" ", 6)[6] for i in of(lines, "item"))     # on two lines
 
 
 LINE_CHARS = 34     # "Draws the scene larger and shrinks" fills a line of the help window in the game's own font (a page of the game, m7-smoothtip20a)
-
-
-UPSCALER = "Enlarges and sharpens. Uses Filter if the picture fills either dimension."     # narrow letters: read on the game's page
 
 
 def lines_of(text):
@@ -154,10 +198,32 @@ def lines_of(text):
 def test_every_help_text_fits_its_two_lines():
     """The window has two lines and draw_help leaves out what is past them: the last word of Smooth edges' text was once lost."""
     texts = [t for f in ("options/option_table.c", "smooth_edges.c", "renderer_opt.c", "render_scale.c", "steady_models.c") for t in
-             re.findall(r'(?:\.help = |, |[?:] |return |trouble = )"([A-Z][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
-    assert len(texts) >= 21 and any(t.startswith("The graphics device stopped") for t in texts) and any("graphics memory" in t for t in texts) and any("shrinks it" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
-    assert [t for t in texts if len(lines_of(t)) > 2] == [UPSCALER]
+             re.findall(r'(?:\.help = |, |[?:] |return |trouble = )"([A-Z0-9][^"\n]* [^"\n]* [^"\n]*)"', (ROOT / "src/pc/features" / f).read_text())]
+    assert len(texts) >= 21 and any(t.startswith("The graphics device stopped") for t in texts) and any("graphics memory" in t for t in texts) and any("jagged" in t for t in texts) and any(t.startswith("Only up to 4") for t in texts), texts
+    assert not [t for t in texts if len(lines_of(t)) > 2]
     assert len(lines_of("Draws the scene larger and shrinks it. Up to 4 times the original resolution.")) == 3     # what the game cut
+
+
+def help_shown(programs, key, *steps):
+    """The help window's text with the cursor on the row, in the build that has every feature."""
+    page = PAGES.index(ROWS[key][3]) + 1
+    items = [i.split(" ", 6) for i in of(run(programs, *steps, *["r2"] * page, *["down"] * KEYS[page].index(key), "draw", build="all"), "item")]
+    return " ".join(i[6] for i in items if i[0] == "0" and float(i[2]) >= 187.9)
+
+
+WORKS = {"now": "Works at once.", "on close": "Works when you leave Options.", "restart": "Works at the next start.", "next load": "Works from the next load."}
+CROSSHAIR_CHARS = 27        # the sample of the crosshair takes the end of the window
+
+
+@pytest.mark.parametrize("key", list(ROWS))
+def test_every_row_and_value_says_what_it_does_and_when(programs, key):
+    ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"]
+    choice = "|" in ROWS[key][0]
+    said = [help_shown(programs, key, *ready, *([f"set:{key}={v}"] if choice else [])) for v in ROWS[key][0].split("|")]
+    for text in said:
+        assert text.endswith(" " + WORKS[ROWS[key][5]]), text
+        assert len(text) > len(WORKS[ROWS[key][5]]) + 10, text          # and something before it
+        assert "crosshair" not in key or len(textwrap.wrap(text, CROSSHAIR_CHARS)) <= 2, text
 
 
 def smooth_page(programs, *steps, build="all"):
@@ -171,7 +237,7 @@ def smooth_page(programs, *steps, build="all"):
 @pytest.mark.parametrize("scale", range(1, 9))
 def test_smooth_edges_says_what_it_does_at_every_scale(programs, scale):
     high = [f"scale:{scale}", "set:graphics.renderer=high"]
-    offer = "Draws the scene larger and shrinks it. Up to 4 times the size."
+    offer = "Softens jagged edges. Works at once."
     assert smooth_page(programs, *high) == (offer, "128")
     said, on = smooth_page(programs, *high, "set:graphics.smooth_edges=on")
     assert said == (offer if scale <= 4 else "Only up to 4 times the original resolution")

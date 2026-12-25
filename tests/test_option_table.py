@@ -31,7 +31,7 @@ ROWS = {
     "controls.crosshair_color": ("white|red|orange|yellow|green|cyan|blue|pink", "white", "white", "Controls", "Crosshair color", "now"),
     "controls.crosshair_size": ("1..10", "4", "4", "Controls", "Crosshair size", "now"),
     "controls.crosshair_opacity": ("10|20|30|40|50|60|70|80|90|100", "100", "100", "Controls", "Crosshair opacity", "now"),
-    "controls.button_pictures": ("shapes|ybax|xaby|auto", "shapes", "shapes", "Controls", "Button pictures", "now"),
+    "controls.button_pictures": ("shapes|ybax|xaby|auto", "auto", "shapes", "Controls", "Button pictures", "now"),
     "controls.bindings": ("-", "-", "-", "Controls", "Key bindings", "now"),
     "graphics.display": ("windowed|fullscreen", "windowed", "windowed", "Graphics", "Display", "now"),
     "graphics.renderer": ("original|high", "original", "original", "Graphics", "Renderer", "restart"),
@@ -57,7 +57,8 @@ LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.cross
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
-PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2]]
+PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the eight a player starts with on
+PLAYER_OTHER = [key for key, row in ROWS.items() if row[1] != row[2] and key not in PLAYER_ON]              # first-fix: the button pictures follow the controller
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -112,8 +113,8 @@ def test_every_feature_reads_as_off_in_a_developer_run(run, build):
         key, fields = line.split(" ", 1)
         row = dict(f.split("=", 1) for f in re.sub(r"(setting=)(.*)( read=)", lambda m: m[1] + m[2].replace(" ", "_") + m[3], fields).split())
         assert row["read"] == row["off"], line
-        assert row["fallback"] == ("-1" if key == "graphics.fix_flicker" or key in PLAYER_ON else row["off"])     # -1: nobody chose
-        assert row["player"] == ("-1" if key == "graphics.fix_flicker" else "1" if key in PLAYER_ON else "0")     # -1: it follows the renderer
+        assert row["fallback"] == ("-1" if key in ("graphics.fix_flicker", "controls.button_pictures") or key in PLAYER_ON else row["off"])     # -1: nobody chose
+        assert row["player"] == ("-1" if key == "graphics.fix_flicker" else "3" if key == "controls.button_pictures" else "1" if key in PLAYER_ON else "0")     # -1: it follows the renderer; 3: auto
         assert ROWS[key][2] == "-" or int(row["off"]) == index(key, ROWS[key][2])
         assert row["setting"].replace("_", " ") == ELSEWHERE.get(key, "-")
         assert row["built"] == ("1" if build == "all" or key in IN_USE else "0")
@@ -122,6 +123,7 @@ def test_every_feature_reads_as_off_in_a_developer_run(run, build):
 @pytest.mark.parametrize("build", ["shipped", "all"])
 def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
     assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 8
+    assert PLAYER_OTHER == ["controls.button_pictures"]
     assert original.ROWS == {key: ROWS[key][2] for key in PLAYER_ON}        # what the tools with --play name
     assert original.options() == [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]
     assert original.options(True) == [arg for arg in original.options()[:4] + original.options()[6:]]
@@ -158,6 +160,19 @@ def test_a_players_choice_of_the_old_way_is_written_and_kept(run, tmp_path, key)
         path.write_text(f"[options]\n{key}=nonsense\n")
         run("player", "save", path, f"{key}={value}")
         assert path.read_text() == f"[options]\n{key}={value}\n" and run("player", "import", path, "start", *get) == [now]
+
+
+def test_button_pictures_follow_the_controller_for_a_player_who_has_not_chosen(run, tmp_path):
+    """Auto for a player, the shapes in a developer run. A chosen value holds in both, also one that is the default; what nobody chose is not written."""
+    path, get = tmp_path / "config.ini", ("get", "controls.button_pictures")
+    assert run("start", *get, "player", *get) == ["0/0 -", "3/3 -"]
+    path.write_text("")
+    run("save", path, "game.fast_loading=on")
+    assert "button_pictures" not in path.read_text() and run("player", "import", path, "start", *get) == ["3/3 -"]
+    for n, value in enumerate(("shapes", "ybax", "xaby", "auto")):
+        run("player", "save", path, f"controls.button_pictures={value}")
+        assert f"controls.button_pictures={value}\n" in path.read_text()
+        assert run("import", path, "start", *get, "player", *get) == [f"{n}/{n} -"] * 2
 
 
 def test_a_row_not_in_the_build_keeps_its_value_and_reads_as_off(run):
@@ -241,9 +256,9 @@ def test_the_line_of_help(run):
     renderer = ("help", "graphics.renderer")
     own = ("ownhelp", "graphics.renderer")
     assert run(*renderer, *own, *renderer, "nocheck", "graphics.renderer", *renderer, build="shipped") == [
-        "Takes effect when the game is started again.", "as things stand", "no such thing"]
+        "High resolution draws finer 3D. Works at the next start.", "as things stand", "no such thing"]
     assert run("set", "graphics.upscaler=fsr1", "help", "graphics.upscaler", "help", "graphics.resolution", build="shipped") == [
-        "Enlarges and sharpens. Uses Filter if the picture fills either dimension.", RENDERER]
+        "Clean edges when the picture is enlarged. Works at once.", RENDERER]
 
 
 def test_changes_are_told_once_in_force(run):
@@ -334,7 +349,7 @@ def test_an_old_config_loads_unchanged(run, tmp_path):
     assert not warnings
     assert {k: v for k, v in got.items() if v != "0"} == {"controls.mouse_sensitivity": "5", "controls.stick_sensitivity": "5",
                                                           "controls.crosshair_size": "4", "controls.crosshair_opacity": "9", "graphics.fix_flicker": "-1",
-                                                          **dict.fromkeys(PLAYER_ON, "-1")}
+                                                          "controls.button_pictures": "-1", **dict.fromkeys(PLAYER_ON, "-1")}
     run("save", path, "controls.invert_stick=off")
     assert path.read_text() == text
 

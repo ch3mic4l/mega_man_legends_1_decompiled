@@ -63,7 +63,7 @@ int pc_input_ok_pressed(void);
 u16 pc_input_ok_bits(void);
 
 /* 1 while an input the player bound to OK is held that the pad mask does not already give as Cross: OK's own key or gamepad button, and its
- * own mouse button except where the mouse mask makes that one Cross (control scheme 2.0 with a text box or a menu up) and without the focus.
+ * own mouse button except where the mouse mask makes that one Cross (with a text box or a menu up; pc_input_mouse_mask) and without the focus.
  * 0 while OK follows Cross. For a menu of ours, which takes OK as it takes Cross (the Options pages); nobody has to want OK for it. */
 int pc_input_ok_alone(void);
 

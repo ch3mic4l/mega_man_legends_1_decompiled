@@ -1014,13 +1014,15 @@ from 16384 of ±32768 away from the centre (a dead zone of half) [A]; up to four
 
 `src/pc/features/input/` adds three actions that are not PS1 buttons: look X, look Y and OK (`docs/design-2.0/controls.md`). `input.h` is what a feature includes (no SDL type);
 `input_sdl.h` is for `src/pc/sdl/`. `pad_sdl.c` hands every event on to it and ORs in the PS1 buttons the player bound to the mouse (none by default). `video.c` attaches the window.
-- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim calls these, and only while it is on
-  ("2.0 aim" below); otherwise the mouse is never captured and the pad bytes are 1.0's.
+- **Use:** `pc_input_want(user, actions)` turns an action on, `pc_input_set_screen` says play, text or menu, and `pc_input_pass` once a pass latches the values the getters return. Only 2.0 aim wants a look, and only while it is on
+  ("2.0 aim" below); otherwise the mouse is never captured. `input_screen` (`pc_main.c`) answers the screen in both control schemes: the title counts as a menu from PRESS START on (its intro and demo do not).
 - **Look** is in the game's angle units (4096 a turn), whole units with the fraction carried: one unit a mouse count, up to 72 (0x48) a pass from the right stick [A]; right and up are positive.
   The stick has a round dead zone of 8000 of 32767 and a squared curve [A]. Motion is summed between passes and used once.
 - **Relative mouse mode** is on only while look is wanted, the window has the focus and the screen is not a menu.
 - **OK** follows Cross's key, gamepad button and mouse button until `ok` is bound. The mouse button bound to OK (left by default) counts only if it goes down while a text box or a menu is up.
+  There it is Cross in the pad mask too, in both schemes; in 1.0 a mouse button the player gave to a pad button stays that button. One held as play begins or ends does nothing until it is pressed again.
   Presses come from the events of keys, gamepad buttons and mouse buttons, so one shorter than a vblank counts; a trigger bound to OK has no such event and is looked at once a vblank.
+- **Arrow keys in 2.0** (`pc_pad_sdl_menu_arrows`): scheme 2.0 moves with W, A, S and D and binds no arrow key. While a menu or a text box is up an arrow key without a binding is a direction too; one with a binding is that button only, everywhere. One held as play begins or ends counts from its next press.
 - **Without the focus** look and OK are neutral on every pass, and nothing pressed or moved then arrives when the focus is back (a button still held is held, not pressed). The pad bytes do not follow this rule:
   they are 1.0's, a background gamepad included.
 - **Wheel:** a notch holds its button for three vblanks and lets go for three; at most four notches wait [A]. For OK the wheel is counted apart from the pad bytes: only what is turned with the focus,
@@ -2473,12 +2475,13 @@ Every setting of a 2.0 feature is one row of `src/pc/features/options/option_tab
 (design: `docs/design-2.0/options-menu.md`). `[options]` in the config file, `--option KEY=VALUE`, `--list-options` and the options
 pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no setting of its own.
 
-* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. Nine rows keep "nobody chose" (`PC_OPTION_FOLLOWS`) until
+* **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. Ten rows keep "nobody chose" (`PC_OPTION_FOLLOWS`) until
   the player chooses, and `pc_option_default` alone decides what that reads as. Eight are on for a player and off (`off`, 1.0's behaviour) in a developer run:
   `controls.scheme`, `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`, `game.play_timer`, `game.skip_cutscenes`, `game.mash_text`, `game.long_drops` (the
-  user, 2026-12-24; the row's `player`). `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
+  user, 2026-12-24; the row's `player`). `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player` too).
+  `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
   `--list-options` prints the player's. A tool with `--play` that replays or compares names 1.0's values itself (`tools/pc/original.py`).
-  The ninth: `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
+  The tenth: `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
   `pc_option_default` alone. The config file gets a key only when the value is changed, to 1.0's way too.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.

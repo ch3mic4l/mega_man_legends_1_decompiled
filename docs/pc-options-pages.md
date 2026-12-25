@@ -7,7 +7,8 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 
 * **`options_menu.c`** is the page model: the page, the cursor, what a press does, and the list of things to draw. It knows no game memory.
   General, the game's own page, is page 0: there it only takes L2 and R2 and only draws the pages' names. The cursor also visits greyed
-  rows, whose help line gives the reason. A page with more rows than lines (Graphics: eleven, nine lines) moves on with the cursor;
+  rows, whose help line gives the reason. A row or value whose feature is not in the build is greyed in a developer run only: when a player
+  started the program (`pc_option_player_start`) it is left out (`pc_option_shown`), and Steady models with the renderer it needs. A page with more rows than lines (Graphics: eleven, nine lines) moves on with the cursor;
   a thin bar in the window's right margin shows which part is on show. An action row (Key bindings) may have a page of its own
   (`PcOptionsSubPage`): Cross opens it, and until it closes it has every pass and the whole picture.
 * **`options_screen.c`** joins it to the running game. The screen is open while text window 0 shows the text `Pad_layout_message[0]` in the
@@ -20,10 +21,10 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
   the screen asks for it by itself in every pass (`pc_options_screen_ok`, given `pc_input_ok_alone` by `pc_main.c`) and hands its press to
   the pages as a press of Cross: on a new page it changes the row or opens the Key bindings page, and on that page it does all that Cross
   does. Only the press counts, never the hold. The game's own page and the game never get it. A mouse button bound to OK counts the same
-  way in scheme 1.0; in scheme 2.0 the mouse's mask already gives it as Cross (next point). While OK follows Cross there is no such input.
-* **Mouse.** In control scheme 2.0 the mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
+  way in scheme 1.0 if it is another pad button too; otherwise the mouse's mask already gives it as Cross (next point). While OK follows Cross there is no such input.
+* **Mouse.** The mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
   owner is the menu while the screen is up (`input_screen` in `pc_main.c`). A button still held when the screen closes does nothing until it
-  is pressed again. In scheme 1.0 the mouse does nothing here unless it is bound.
+  is pressed again.
 * **Picture.** The game's page keeps waiting underneath. Its windows are translucent, and so are ours, so on a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.

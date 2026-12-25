@@ -61,6 +61,7 @@ static void synthetic_menu(void) {
         u32 addr = Moji_script_table[0xDD+i] = 0x80012000 + 36*i;
         u8 *help = PS1_P(u8, addr);
         help[17] = 1+i;
+        help[14] = 0x31, help[15] = 0x32, help[16] = 0x33; /* the indent's three bytes, here three other glyphs */
         help[29] = 0x8A;
     }
 }
@@ -101,8 +102,13 @@ static int choose(int count, int cursor, int pad, int blocked) {
     s->draw = s->w48 + 107 + extra;
     Moji_draw_D6_text_request(s);
     u8 *help = PS1_P(u8, Moji_work[2].w48);
-    if (extra && cursor >= 5 && cursor < count - 1)
+    if (extra && cursor >= 5 && cursor < count - 1) {
         assert(help[17] >= 0x15 && help[17] <= 0x2F);
+        /* "Saves the game." and the second line's indent and "at", with the game's codes; then what closes the stock line */
+        static const u8 saves[] = {0x27, 0x30, 0x46, 0x34, 0x43, 0x4F, 0x44, 0x37, 0x34, 0x4F, 0x36, 0x30, 0x3C, 0x34, 0x5E, 0x4F}, at[] = {0x86, 0x31, 0x32, 0x33, 0x30, 0x44, 0x4F};
+        if (!blocked && count == 8 && cursor == 5) /* Save's row; Quit game's help is one line */
+            assert(!memcmp(help + 17, saves, sizeof saves) && !memcmp(help + 17 + 31, at, sizeof at) && help[17 + 64] == 0x8A);
+    }
     else
         assert(help[17] == (cursor == count - 1 ? 6 : cursor+1));
     s->w6C = s->draw;

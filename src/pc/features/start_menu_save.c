@@ -113,10 +113,10 @@ static const char *reason(void) {
     return NULL;
 }
 
-/* Letters and spaces in the new rows and help lines. */
+/* Only what our own strings use: letters but U to Z, the space, the full stop and the line's end. */
 static u8 *letters(u8 *out, const char *text) {
     for (; *text; ++text)
-        *out++ = *text == ' ' ? 0x4F : *text >= 'a' ? *text - 'a' + 0x30 + (*text >= 'o') : *text - 'A' + 0x15;
+        *out++ = *text == ' ' ? 0x4F : *text == '.' ? 0x5E : *text == '\n' ? 0x86 : *text >= 'a' ? *text - 'a' + 0x30 + (*text >= 'o') : *text - 'A' + 0x15;
     return out;
 }
 
@@ -281,12 +281,18 @@ static int build(u16 *table, const u8 *menu, const u32 *help, const char *why) {
     if (p - close < 33 || close[29] != 0x8A)
         return 0;
     for (int row = 5; row < last; row++) {
-        const char *text = row == quit_row ? "Quit the game" : why ? why : "Load at entrance";
+        const char *text = row == quit_row ? "Quit the game" : why ? why : "Saves the game. Continue starts\n";
+        const char *more = row != quit_row && !why ? "at the entrance of this area." : NULL;
         /* PS1-layout: copy 17 header bytes and four bytes at +29. */
-        if (p - base + 21 + strlen(text) > PC_START_TEXT_SIZE) return 0;
+        if (p - base + 21 + strlen(text) + (more ? 3 + strlen(more) : 0) > PC_START_TEXT_SIZE) return 0;
         table[row+1] = p - base;
         memcpy(p, close, 17);
         p = letters(p + 17, text);
+        if (more) {
+            /* PS1-layout: the stock line's indent (opcode 0xA0, three bytes before its glyphs), which a new line does not keep. */
+            memcpy(p, close + 14, 3);
+            p = letters(p + 3, more);
+        }
         memcpy(p, close + 29, 4);
         p += 4;
     }

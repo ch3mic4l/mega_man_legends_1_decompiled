@@ -13,7 +13,7 @@ from test_option_table import ROOT, names
 R, S, E, M = "graphics.renderer", "graphics.resolution", "graphics.smooth_edges", "graphics.steady_models"
 NEEDS, NOT_BUILT = "Needs the High resolution renderer", "Not included in this build"
 NO_DEVICE = "This system has no supported graphics device"
-RESTART = "Takes effect when the game is started again."
+RESTART = "High resolution draws finer 3D. Works at the next start."
 CRASHED = "It stopped the game at its last start. Choose it again to retry."
 STOPPED = "The graphics device stopped. Original is used until a restart."
 ABOVE, LIMIT = "Needs a resolution above the original", "Only up to 4 times the original resolution"
@@ -178,7 +178,7 @@ def test_no_device_is_the_original_game_and_says_why(run, tmp_path):
     got = run(*HIGH, "set", f"{S}=4x", "set", "graphics.upscaler=fsr1", "start", settings, "pass", 100, "scale", "get", R, "get", S,
               "get", "graphics.upscaler", "wrap", DEVICE="none")
     assert got == ["driver asked", "scale 1 1", f"{R} 0/1 - | {NO_DEVICE}", f"{S} 0/3 {NEEDS} | {NEEDS}", "graphics.upscaler 1/1 - | "
-                   "Enlarges and sharpens. Uses Filter if the picture fills either dimension.", "wrap 1"]
+                   "Clean edges when the picture is enlarged. Works at once.", "wrap 1"]
     assert run.errors.count("\n") == 1 and "Vulkan cannot start: no device; using the original renderer" in run.errors
     assert not list(tmp_path.iterdir())
     # the player can still go back: only the value that did not work is greyed
@@ -198,7 +198,7 @@ def test_a_device_that_stops_in_play(run):
 def test_fsr_1_goes_with_either_renderer(run):
     """Both presenters have it, so the row stays as chosen when High resolution starts, when it cannot, and when it is lost in play."""
     fsr = ("set", "graphics.upscaler=fsr1", "start", "-", "get", "graphics.upscaler")
-    live = "graphics.upscaler 1/1 - | Enlarges and sharpens. Uses Filter if the picture fills either dimension."
+    live = "graphics.upscaler 1/1 - | Clean edges when the picture is enlarged. Works at once."
     assert run(*fsr) == [live] and run(*HIGH, *fsr, DEVICE="none")[1:] == [live]
     assert run(*HIGH, *fsr, "lose", "pass", 1, "get", "graphics.upscaler")[1:] == [live, live]
     for later in ("fsr2.3", "fsr3.1"):

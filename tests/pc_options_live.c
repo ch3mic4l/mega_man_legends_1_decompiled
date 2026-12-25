@@ -1,7 +1,9 @@
 /* Linked into the real game by tests/test_options_live.py: a player at the keyboard of `pc_game --play` with a window (SDL's dummy one). It waits for
  * what the game shows, not for pass numbers, so the same script works whatever the options do to the game's timing.
  *
- * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, and A+B are two keys at once:
+ * LIVE is the script, words with blanks between them; a key is SDL's name for it, with _ for a blank, or Mouse for its left button, and A+B are two
+ * keys at once. LIVE_DROP names a key (or all: every key) that is lost on the way while a menu or a text box has the input; LIVE_TWIN prints the game's memory and
+ * picture, the pictures of the buttons, and the memory without the first pad's record on every pass as checksums:
  *     KEY         down for 4 passes, then 12 without a key          KEY:N       down for N passes, then 2 without
  *     .N          N passes without a key                            ?STATE      until the game is there
  *     STATE~KEY   KEY every 16 passes until the game is there; KEY,KEY takes turns; a KEY *key:NAME, *mb:N or *pb:N is that device's
@@ -13,7 +15,7 @@
  *     *blur *focus  the window loses the focus, or has it again
  *     *support    asks for the support car's menu as the stage objects do (as --support-at)
  *     *unplug     the gamepad is gone; the keys are pressed on the keyboard again
- *     *pad        plugs a gamepad in; from here on the keys' buttons are pressed on it
+ *     *pad        plugs a gamepad in, *pad:VVVV:PPPP one of that vendor and product; from here on the keys' buttons are pressed on it
  *     *down *up   the left mouse button, whatever the keys do meanwhile
  *     *look:X,Y   moves the mouse                               *stick:X,Y  puts the gamepad's right stick there
  *     *key:KEY:D  the key down (D 1) or up (0), with a gamepad plugged in too; D 2: the event a keyboard repeats while the key stays down
@@ -69,6 +71,8 @@ extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
 extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor */
 
+#define LEFT_BUTTON SDL_SCANCODE_COUNT    /* the key name Mouse: its left button */
+
 static char *words[8000];
 static int count, at, left, pause_left, began = -1, at_title = 1, text_moves;
 static SDL_Scancode down[4];
@@ -106,6 +110,7 @@ static int there(const char *state) {
 
     if (strcmp(state, "hold") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.sub == 3;
     if (strcmp(state, "title") == 0) return at_title && Title_task_rec.b.state == 4 && !options_up();
+    if (strcmp(state, "start") == 0) return Title_task_rec.b.state == 2;    /* PRESS START */
     if (strcmp(state, "options") == 0) return options_up();
     if (strcmp(state, "closed") == 0) return !options_up();
     if (strcmp(state, "game") == 0) return !at_title;
@@ -148,7 +153,7 @@ static void pad_key(SDL_Scancode code, bool pressed) {
     exit(8);
 }
 
-static void plug(void) {
+static void plug(const char *ids) {
     SDL_VirtualJoystickDesc desc;
 
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -157,6 +162,7 @@ static void plug(void) {
     desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
     desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
     desc.name = "test pad";
+    if (sscanf(ids, ":%hx:%hx", &desc.vendor_id, &desc.product_id) == 1) exit(8);
     pad = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&desc));
     if (pad == NULL) {
         fprintf(stderr, "live: no gamepad: %s\n", SDL_GetError());
@@ -166,9 +172,24 @@ static void plug(void) {
     pad_key(SDL_SCANCODE_2, false);
 }
 
+static void mouse(const char *word);
+
+static SDL_Scancode named(const char *name) {
+    return strcmp(name, "Mouse") == 0 ? LEFT_BUTTON : SDL_GetScancodeFromName(name);
+}
+
 static void key(SDL_Scancode code, bool pressed) {
+    const char *lost = getenv("LIVE_DROP");
     SDL_Event e;
 
+    if (pressed && owner != PC_INPUT_PLAY && lost != NULL && (strcmp(lost, "all") == 0 || code == named(lost))) {
+        if (code == LEFT_BUTTON && strcmp(lost, "all") != 0) mouse("*look:1,0");    /* the button pictures still change to the mouse's names */
+        return;
+    }
+    if (code == LEFT_BUTTON) {
+        mouse(pressed ? "*down" : "*up");
+        return;
+    }
     if (pad != NULL) {
         pad_key(code, pressed);
         return;
@@ -194,7 +215,7 @@ static void press(const char *keys) {
     snprintf(text, sizeof(text), "%s", keys);
     for (name = strtok(text, "+"); name != NULL && n < 4; name = strtok(NULL, "+")) {
         for (char *c = name; *c != '\0'; c++) if (*c == '_') *c = ' ';
-        down[n] = SDL_GetScancodeFromName(name);
+        down[n] = named(name);
         if (down[n] == SDL_SCANCODE_UNKNOWN) {
             fprintf(stderr, "live: no key %s\n", name);
             exit(8);
@@ -222,7 +243,7 @@ static void say(const char *kind, const char *name) {
                                      PC_OPT_SCHEME,          PC_OPT_MOUSE_SENSITIVITY, PC_OPT_STICK_SENSITIVITY, PC_OPT_INVERT_STICK,
                                      PC_OPT_LONG_DROPS}; /* new rows at the end: the scripts read the others by their place */
     const PL_WORK *pl = (const PL_WORK *)Player_work;
-    char options[SDL_arraysize(ids) + 1];
+    char options[SDL_arraysize(ids) + 1], stored[8 * PC_OPT_COUNT + 1] = "";
     int bind[3];
     size_t i;
     SDL_Window **windows = SDL_GetWindows(NULL);
@@ -235,11 +256,13 @@ static void say(const char *kind, const char *name) {
     pc_bindings_page_cursor(&bind[0], &bind[1], &bind[2]);
     for (i = 0; i < SDL_arraysize(ids); i++) options[i] = (char)('0' + pc_option(ids[i]));
     options[i] = '\0';
+    for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
-    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d step=%08x text=%d moves=%d x=%d z=%d options=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
-           pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state,
-           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
+    printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\
+", kind, name,
+           pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
+           Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
@@ -453,8 +476,8 @@ static int step(char *word) {
         if (!SDL_DetachVirtualJoystick(id)) exit(9);
         return 1;
     }
-    if (strcmp(word, "*pad") == 0) {
-        plug();
+    if (strncmp(word, "*pad", 4) == 0) {
+        plug(word + 4);
         return 1;
     }
     if (strncmp(word, "*ini:", 5) == 0) {
@@ -562,6 +585,19 @@ static int step(char *word) {
     return pause_left-- == 0;
 }
 
+/* One changed word always changes it: every step has an inverse. Eight bytes at a time, since SDL_crc32 takes most of a run's time. */
+static unsigned long long checksum(const void *data, size_t size) {
+    unsigned long long sum = 0, word;
+    size_t i;
+
+    for (i = 0; i < size; i += sizeof(word)) {
+        memcpy(&word, (const char *)data + i, sizeof(word));
+        sum = (sum ^ word) * 0x9E3779B97F4A7C15ull;
+        sum ^= sum >> 32;
+    }
+    return sum;
+}
+
 void __real_pc_hook_frame(void);
 void __wrap_pc_hook_frame(void) {
     static int was_main = -1, was_scene = -1;
@@ -582,9 +618,11 @@ void __wrap_pc_hook_frame(void) {
     }
     __real_pc_hook_frame();
     if (getenv("LIVE_TWIN")) {
-        printf("twin %u %08x %08x\n", pc_hooks_frames_completed() + 1,
-               (unsigned)SDL_crc32(0, ps1ram, 2 * 1024 * 1024),
-               (unsigned)SDL_crc32(0, gpu_soft_vram(), 1024 * 512 * sizeof(u16)));
+        size_t record = (size_t)(Pad_state_port1 - ps1ram), after = record + sizeof(PadState);
+
+        printf("twin %u %016llx %016llx %08x %016llx\n", pc_hooks_frames_completed() + 1,
+               checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
+               checksum(ps1ram, record) ^ checksum(ps1ram + after, 2 * 1024 * 1024 - after));
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;

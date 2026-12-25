@@ -83,6 +83,21 @@ static u32 movement(u32 bit) {
     if (side_buttons && bit == PC_PAD_RIGHT) return PC_PAD_R1;
     return bit;
 }
+
+/* The arrow keys, which control scheme 2.0 binds to nothing: directions while a menu or a text box is up, beside W, A, S and D. One that has
+ * a binding is that button and no more. */
+static const struct {
+    SDL_Scancode key;
+    u32 bit;
+} arrows[4] = {{SDL_SCANCODE_UP, PC_PAD_UP}, {SDL_SCANCODE_DOWN, PC_PAD_DOWN}, {SDL_SCANCODE_LEFT, PC_PAD_LEFT}, {SDL_SCANCODE_RIGHT, PC_PAD_RIGHT}};
+static bool arrow_down[4], menu_arrows;
+
+void pc_pad_sdl_menu_arrows(int on) {
+    if (menu_arrows == (on != 0)) return;
+    menu_arrows = on != 0;
+    memset(arrow_down, 0, sizeof(arrow_down));    /* held since before: no press here */
+}
+
 static SDL_Gamepad *gamepads[PC_PAD_SDL_MAX_GAMEPADS];
 static SDL_JoystickID last_pad;
 static PcDevice last_device;
@@ -295,9 +310,7 @@ int pc_pad_sdl_init(void) {
     if (!SDL_WasInit(SDL_INIT_GAMEPAD)) {
         return -1;
     }
-    for (i = 0; i < (int)N_KEYS; i++) {
-        key_down[i] = false;
-    }
+    pc_pad_sdl_release_keys();
     pc_input_reset();
 #ifdef _WIN32
     {   /* the Windows first-look log (m7-winwindow1): every joystick SDL sees (XInput, DirectInput, ...) and whether it is a gamepad */
@@ -336,9 +349,7 @@ void pc_pad_sdl_quit(void) {
             gamepads[i] = NULL;
         }
     }
-    for (i = 0; i < (int)N_KEYS; i++) {
-        key_down[i] = false;
-    }
+    pc_pad_sdl_release_keys();
     pc_input_reset();
 }
 
@@ -385,6 +396,9 @@ void pc_pad_sdl_handle_event(const SDL_Event *event) {
     case SDL_EVENT_KEY_UP:
         /* Even a key with no binding in the previous scheme can repeat. */
         if (switched && event->key.down && event->key.repeat) break;
+        for (i = 0; i < SDL_arraysize(arrows); i++) {
+            if (event->key.scancode == arrows[i].key && !(event->key.down && event->key.repeat)) arrow_down[i] = event->key.down;
+        }
         for (i = 0; i < N_KEYS; i++) {
             if (k_keys[i].source != SDL_SCANCODE_UNKNOWN && (int)event->key.scancode == k_keys[i].source) {
                 if (event->key.down && !key_down[i] && k_keys[i].bit == ok_bit[0]) pc_input_ok_press();
@@ -393,9 +407,7 @@ void pc_pad_sdl_handle_event(const SDL_Event *event) {
         }
         break;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
-        for (i = 0; i < N_KEYS; i++) {
-            key_down[i] = false;
-        }
+        pc_pad_sdl_release_keys();
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         /* the mask is polled; only OK must not lose a press shorter than a vblank */
@@ -451,6 +463,15 @@ static u32 gamepad_mask(SDL_Gamepad *pad) {
     return m;
 }
 
+static bool key_bound(SDL_Scancode key) {
+    size_t i;
+
+    for (i = 0; i < N_KEYS; i++) {
+        if (k_keys[i].source == (int)key) return true;
+    }
+    return false;
+}
+
 static u32 keyboard_mask(void) {
     u32 m = 0;
     size_t i;
@@ -460,6 +481,9 @@ static u32 keyboard_mask(void) {
             u32 bit = k_keys[i].bit;
             m |= (explicit_keys & bit) ? bit : movement(bit);
         }
+    }
+    for (i = 0; menu_arrows && i < SDL_arraysize(arrows); i++) {
+        if (arrow_down[i] && !key_bound(arrows[i].key)) m |= arrows[i].bit;
     }
     return m;
 }
@@ -513,6 +537,7 @@ void pc_pad_sdl_release_keys(void) {
     size_t i;
 
     for (i = 0; i < N_KEYS; i++) key_down[i] = false;
+    memset(arrow_down, 0, sizeof(arrow_down));
 }
 
 SDL_Gamepad *pc_pad_sdl_gamepad(int slot) {

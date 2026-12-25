@@ -24,9 +24,9 @@ After Start the game reads its first files from the disc and has no picture of i
 that time the window shows **Loading...** at the bottom right, in the game's own font (read from your
 disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
 
-At the title, press Return (Start), then use W and S to choose New Game and Space (Cross)
-to confirm the menus. Wait through the opening scene, or press Start and hold Space for 3 seconds to skip it. The first ruin
-then shows the player, HUD and Roll's tutorial messages; Space also advances those messages.
+At the title, press Return (Start) or click, then use W and S or the arrow keys to choose New Game and Space (Cross)
+or a click to confirm the menus. Wait through the opening scene, or press Start and hold Space for 3 seconds to skip it. The first ruin
+then shows the player, HUD and Roll's tutorial messages; Space or a click also advances those messages.
 Keep the default controls below in mind: W, A, S and D move, the mouse aims and its left button fires.
 With control scheme 1.0 the arrow keys move, Q/W (L1/R1) turn and Z is Cross.
 
@@ -240,7 +240,7 @@ set the seven rows of the Game page to Off. What you choose is written to the co
 | `controls.crosshair_color` | white / red / orange / yellow / green / cyan / blue / pink | white | Choose the ink color. The outline stays black. |
 | `controls.crosshair_size` | 1..10 | 4 | Change the size of the crosshair. |
 | `controls.crosshair_opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | Set the opacity of both the cross and its outline in percent. |
-| `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `shapes` | Choose shapes or controller letters. `auto` follows the controller. All four settings show assigned names while you use the keyboard or mouse. |
+| `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `auto` | Choose shapes or controller letters. `auto` follows the controller. All four settings show assigned names while you use the keyboard or mouse. |
 | `graphics.renderer` | `original` / `high` | `original` | `high` draws the game with your graphics card. It takes effect when the game is started again. If the card cannot do it, the game starts with the original renderer and the Options screen says why. Only in builds that include it. |
 | `graphics.resolution` | `original` / `2x` / `3x` / `4x` / `6x` / `8x` / `display` | `original` | With the `high` renderer: how much finer the 3D scenes are drawn. `display` follows the size of your window. A change shows at once. |
 | `graphics.smooth_edges` | `off` / `on` | `off` | With the `high` renderer, up to `4x`: draws the scene larger and shrinks it, so edges look smoother. It needs more graphics memory. A change shows at once. |
@@ -263,7 +263,7 @@ game.fast_loading=off
 
 `pc_game --list-options` prints every option with its values, its default for a player and the reason it cannot be used yet. The
 options of features still to come are in that list with `Not included in this build`; you can set them, but they do
-nothing. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
+nothing, and the Options screen leaves their rows out. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
 
 ## Controls
@@ -285,6 +285,8 @@ Space to jump, left Shift to walk and E for the special weapon. For a quick turn
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
 While you hold lock-on, Mega Man stands still, turns to the nearest target and shoots at it; with no target nothing changes.
 When you let go, he keeps facing that way and your shots go as high or low as you aimed before.
+The arrow keys move the choice in every menu and question, beside WASD; in play they do nothing. An arrow key you gave to a button is that button
+everywhere, menus included.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
 For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
 In 2.0 with button layout 1, Left and Right still strafe when a swap moves them automatically
@@ -299,8 +301,8 @@ ignores the conflicting line for that scheme. OK can share Cross's key.
 
 All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
 OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
-In control scheme 2.0 the mouse OK button (left by default) presses Cross in
-menus, questions and dialogue that takes control. During radio messages you can still move, shoot and hold lock-on.
+The mouse OK button (left by default) presses Cross at PRESS START and in
+menus, questions and dialogue that takes control, in both schemes. In 1.0 a mouse button you gave to a game button stays that button there. During radio messages you can still move, shoot and hold lock-on.
 Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
 
 You can change all of this inside the game: on the Options screen (title or START menu) turn to Controls with R2 and open

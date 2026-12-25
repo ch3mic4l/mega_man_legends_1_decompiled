@@ -42,8 +42,7 @@ FAULTS = {      # name: (file, the line as it is, the line with the fault, the w
     "OK's own key is no press": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "(void)ok;", "OK's own key, let go and pressed again, started no change"),
     "OK's own controller button is no press": (PADS, "return ((keyboard_mask() | gamepads_mask()) & PC_INPUT_OK_BIT) != 0;",
                                                "return (keyboard_mask() & PC_INPUT_OK_BIT) != 0;", "OK's own controller button, let go and pressed again, started no change"),
-    "OK's own mouse button is no press": (INPUT, "return pc_pad_sdl_ok_alone() || (focused && ok_bound && !as_cross && source_down(ok_source));",
-                                          "return pc_pad_sdl_ok_alone() || (as_cross && !focused && !ok_bound);", None),
+    "OK's own mouse button is no press": (INPUT, "    if (ok && focused && source_down(ok_source)) mask |= PC_PAD_CROSS;\n    return mask;", "    return mask;", None),
     "a held OK is a press in every pass": (SCREEN, "if (ok && !s.ok_held) pressed |= PC_PAD_CROSS;", "if (ok) pressed |= PC_PAD_CROSS;", "OK did not answer No"),
     # a keyboard repeats a key that stays down: two places drop the repeats of one held since it was bound, and this line passes both
     "a held key's repeats are presses": (PADS, "if (pc_input_gate_event(event)) return;",
@@ -1310,16 +1309,16 @@ def test_yes_can_be_answered_in_control_scheme_2(game, tmp_path, what):
     print(f"YES scheme 2.0 {what}: {sets} sets of cleared keys, each followed by Yes to {'a swap and ' if what == 'swap' else ''}Reset all ({words} words)")
 
 
-def test_the_scheme_2_run_fails_when_the_player_has_the_keys_of_scheme_1(game, tmp_path):
-    """PLANTED in the test: a player with the keys of scheme 1.0 in a game started in 2.0 (the arrow keys are no button there): the first
-    mark after a press is not where the player thinks it is."""
-    p = Player(scheme="2.0")
-    p.keys[0].update({a: list(KEYBOARD[a]) for a in ("Up", "Down", "Left", "Right")})
-    p.goto(3)
+def test_the_scheme_2_run_fails_in_a_game_of_scheme_1(game, tmp_path):
+    """PLANTED in the test: a player with the direction keys of scheme 2.0 in a game started in 1.0, where W is R1: the first mark after a press
+    is not where the player thinks it is. (The other way round nothing is wrong: the arrow keys move in the menus of 2.0 too.)"""
+    p = Player()
+    p.keys[0].update({a: list(KEYBOARD_2[a]) for a in ("Up", "Down", "Left", "Right")})
+    p.goto(BACK)        # one press of Up, over the page's first line
     p.here("wrong")
     with pytest.raises(AssertionError, match="the player's presses lead to") as found:
         p.play(game, tmp_path / "home", "planted scheme")
-    print(f"PLANTED the keys of scheme 1.0 in scheme 2.0: {str(found.value).splitlines()[0][:200]}")
+    print(f"PLANTED the keys of scheme 2.0 in scheme 1.0: {str(found.value).splitlines()[0][:200]}")
 
 
 def test_yes_can_be_answered_in_the_start_menu(game, tmp_path):
@@ -1625,7 +1624,8 @@ def test_the_yes_tests_fail_on_a_settings_file_that_is_not_what_the_edits_give(g
 @pytest.mark.parametrize("fault", list(FAULTS))
 def test_a_planted_fault_is_found(tmp_path, fault):
     faulty = build(tmp_path / "build", fault)
-    checks = {"keys": lambda f: check_keys(faulty, f), "random": lambda f: check_random(faulty, f, 11), "rows": lambda f: check_rows(faulty, f),
+    checks = {"keys": lambda f: check_keys(faulty, f), "random": lambda f: check_random(faulty, f, 11, first="Q .10 W .10 "),    # L1 and R1 are let through by the fault, whatever the seed presses
+              "rows": lambda f: check_rows(faulty, f),
               "ok key": lambda f: check_ok_key(faulty, f), "ok pad": lambda f: check_ok_pad(faulty, f), "ok mouse": lambda f: check_ok_mouse(faulty, f),
               "ok start": lambda f: check_ok_start(faulty, f), "held through": lambda f: check_held_through(faulty, f),
               "held through pad": lambda f: check_held_through(faulty, f, HELD_THROUGH_PAD, 2, "Guide"), "column": lambda f: check_column(faulty, f, "ybax", "ABXY"),

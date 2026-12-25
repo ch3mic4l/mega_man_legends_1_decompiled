@@ -71,7 +71,7 @@ def test_a_player_turns_it_on_from_a_fresh_settings_file(game, tmp_path):
     m = a.marks
     assert "renderer=vulkan" not in a.errors and "Vulkan" not in a.errors
     assert [m[k]["renderer"] for k in ("before", "chosen", "greyed")] == ["0/0", "0/1", "0/1"] and {v["scale"] for v in m.values()} == {"1"}
-    assert "Takes effect when the game is started again." in said(m["chosen"]) and NEEDS in said(m["greyed"]) and m["greyed"]["resolution"] == "0/0"
+    assert "High resolution draws finer 3D. Works at the next start." in said(m["chosen"]) and NEEDS in said(m["greyed"]) and m["greyed"]["resolution"] == "0/0"
     rows = saved(tmp_path)
     assert rows["graphics.renderer"] == "high" and "graphics.resolution" not in rows
 
