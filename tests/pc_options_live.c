@@ -72,6 +72,7 @@ extern u8 ps1ram[], Game_work[], D_800C4C48[], Pad_state_port1[];
 extern s8 Game_stage;
 extern MojiSlot Moji_work[];
 extern u32 Pad_layout_message[], Start_menu_step[];
+extern s32 Card_screen_state[];
 extern s32 D_80098AB4[]; /* the title task's record at +0xC: the menu's cursor */
 
 #define LEFT_BUTTON SDL_SCANCODE_COUNT    /* the key name Mouse: its left button */
@@ -105,6 +106,14 @@ static int window_up(void) {
 
 static int options_up(void) {
     return (Moji_work[0].flags >> 31) != 0 && Moji_work[0].w48 == (s32)Pad_layout_message[0];
+}
+
+/* The command each text window stands at (0: no window), the first five windows' in one number, the first at the top. */
+static unsigned long long text_ops(void) {
+    unsigned long long ops = 0;
+
+    for (int i = 0; i < 5; i++) ops = ops << 8 | (Moji_work[i].flags >> 31 && Moji_work[i].w6C != 0 ? *PS1_P(u8, Moji_work[i].w6C) : 0);
+    return ops;
 }
 
 static int there(const char *state) {
@@ -262,13 +271,13 @@ static void say(const char *kind, const char *name) {
     for (i = 0; i < PC_OPT_COUNT; i++) snprintf(stored + strlen(stored), 8, "%d,", pc_option_stored((PcOptionId)i));
 
     printf("%s %s pass=%u vblank=%u main=%d stage=%d scene=%d/%02x title=%d title_sub=%d cursor=%d step=%08x text=%d moves=%d x=%d z=%d options=%s stored=%s "
-           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d overlay=[%s] drawn=[%s]\n", kind, name,
+           "yaw=%d pitch=%d act=%d fire=%02x pad=%04x seen=%04x leak=%04x late=%04x subn=%d owner=%d cells=%08x font=%08x y=%d page=%d row=%d sub=%d bind=%d,%d,%d renderer=%d/%d resolution=%d/%d scale=%d smooth=%d/%u steady=%d/%d/%d flicker=%d fsr=%d window=%dx%d captured=%d mice=%d ops=%010llx card=%08x overlay=[%s] drawn=[%s]\n", kind, name,
            pc_hooks_frames_completed() + 1, pc_clock_vblanks(), Game_work[0], Game_stage, D_800C4C48[0], D_800C4C48[1], Title_task_rec.b.state, Title_task_rec.b.sub, (s8)D_80098AB4[0],
            Start_menu_step[0], window_up(), text_moves, pl->pos.x, pl->pos.z, options, stored, pl->rot.y, pc_aim_pitch(), pl->f09, pl->f174, pc_pad_mask(), pad_seen(), leak, late, sub_passes, owner, font(1), font(0),
            pl->pos.y, pc_options_menu_page(), pc_options_menu_row(), pc_options_menu_sub(), bind[0], bind[1], bind[2],
            pc_option(PC_OPT_RENDERER), pc_option_stored(PC_OPT_RENDERER), pc_option(PC_OPT_RESOLUTION), pc_option_stored(PC_OPT_RESOLUTION),
            pc_render_scale_now(), pc_option(PC_OPT_SMOOTH_EDGES), (unsigned)gpu_select_shrink(),
-           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, overlay, drawn);
+           pc_option(PC_OPT_STEADY_MODELS), pc_option_stored(PC_OPT_STEADY_MODELS), pc_steady_models_active(), pc_option(PC_OPT_FIX_FLICKER), pc_option(PC_OPT_UPSCALER), w, h, pc_input_mouse_captured(), mice, text_ops(), (unsigned)Card_screen_state[0], overlay, drawn);
     fflush(stdout);
 }
 
