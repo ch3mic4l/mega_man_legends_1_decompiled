@@ -109,8 +109,14 @@ static void fit(const MojiSlot *slot) {
     if (start >= left + 60 && code_of(line[0]) == BUTTON + 4) left += 60;
     for (int i = 0; i < 320; i++) {
         int code = first ? *PS1_P(u8, first + i) : i < count ? code_of(line[i]) : CODES;
-        if (code == 0x89) { i++; continue; } /* colour */
-        if (code == 0x8a) { i += 2; continue; } /* speed */
+        if (code == 0x89 || code == 0xb0) { i++; continue; } /* colour or shade */
+        if (code == 0x8a || code == 0xae) { i += 2; continue; } /* speed or variable shade */
+        if (code == 0xa0) { /* relative pen move in the Turn choices */
+            const u8 *delta = PS1_P(u8, first + i + 1);
+            end += (s16)(delta[0] | (u32)delta[1] << 8); /* PS1-layout: signed little-endian displacement */
+            i += 2;
+            continue;
+        }
         if (code >= CODES) break;
         end += Moji_glyph_advances[code];
         int k = code - BUTTON;
