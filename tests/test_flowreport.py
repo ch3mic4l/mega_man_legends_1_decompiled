@@ -4097,4 +4097,3 @@ def test_carried_findings_bullet_ruling_clears_review_changes_unhandled():
     assert carried == {"mml-m7-stepnames20a-r2-review", "mml-m7-gatesteps20a-r1-review"}
     unhandled = fr.unhandled_reviews(tasks, [], now_t, 20, 24, carried)
     assert {r["id"] for r in unhandled} == {"mml-m7-stepnames20a-r1-review", "mml-m7-open20a-r1-review", "mml-m7-early20a-r1-review"}
-
