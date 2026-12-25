@@ -116,12 +116,14 @@ void pc_show_present(PcShow *s, PcShowArea display, const PcShowDraw *draw, PcSh
     if (!display.plain) {
         if (wish == PC_PACE_BLEND || wish == PC_PACE_FULL) out->instead = "display";
         s->lead = false;
+        s->whole = 0;
         return;
     }
     for (int i = 0; i < 2; i++) {
         if (s->buffer[i].known && s->buffer[i].pass == s->pace.pass) walked = &s->buffer[i];
     }
-    if (wish == PC_PACE_BLEND && walked && draw->ready(draw->user, out->frame.step)) {
+    /* a pass that was shown finished, for a picture that was not ready, is not taken back for a later step */
+    if (wish == PC_PACE_BLEND && walked && s->whole != s->pace.pass && draw->ready(draw->user, out->frame.step)) {
         out->frame.picture = PC_PACE_BLEND;
         out->step = out->frame.step;
         out->x = walked->x;
@@ -130,7 +132,7 @@ void pc_show_present(PcShow *s, PcShowArea display, const PcShowDraw *draw, PcSh
         out->from = s->pace.pass - 1;
         out->to = s->pace.pass;
     } else if ((wish == PC_PACE_BLEND || wish == PC_PACE_FULL) && walked) {
-        if (wish == PC_PACE_BLEND) out->instead = "not-ready";
+        if (wish == PC_PACE_BLEND) out->instead = s->whole == s->pace.pass ? "finished" : "not-ready";
         finished(out, walked, PC_PACE_FULL);
     } else if (wish == PC_PACE_BLEND || wish == PC_PACE_FULL) {
         out->instead = "no-buffer";
@@ -143,4 +145,5 @@ void pc_show_present(PcShow *s, PcShowArea display, const PcShowDraw *draw, PcSh
     }
     s->lead = out->frame.picture != PC_PACE_DISPLAY;
     if (s->lead) s->newest = out->to;
+    s->whole = out->known && out->from == out->to ? out->to : 0;
 }

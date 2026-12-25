@@ -48,6 +48,7 @@ typedef struct {
     bool gap;                   /* a vblank since the last walk showed nothing */
     bool lead;                  /* the last present was ahead of the game's own display ... */
     unsigned newest;            /* ... and showed this pass, or the way to it */
+    unsigned whole;             /* the pass the last present showed finished; 0: it showed another picture */
     unsigned refused;           /* walks pace.c did not take: 0 */
 } PcShow;
 

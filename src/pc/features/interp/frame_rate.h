@@ -4,6 +4,7 @@
 #include "../../gpu/display.h"
 #include "../overlay/overlay.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 
 /* The row `graphics.frame_rate`: 30 FPS (original) or 60 FPS (docs/design-2.0/interpolation.md, N5 and N6). The game's logic
