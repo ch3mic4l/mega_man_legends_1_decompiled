@@ -11,7 +11,7 @@ holds only our own shims and scripts (tools/pc/fsr/).
                                                                  download (or take from DIR) and verify the pinned archives, unpack
                                                                  ONLY the kit's MIT-listed upscaler, API and Vulkan backend files,
                                                                  (and the one header of another part they include: KIT_FILES),
-                                                                 check each against the kit's licence list, apply our three edits;
+                                                                 check each against the kit's licence list, apply our edits;
                                                                  --keep: nothing when the folder already holds the fetch of THIS
                                                                  identity (a second target then reuses the shaders and the first
                                                                  target stays); a fetch of another identity is done again
@@ -25,7 +25,7 @@ holds only our own shims and scripts (tools/pc/fsr/).
 
 The folder: `$MML_FSR_SDK` when set, else `${XDG_CACHE_HOME:-~/.cache}/mml1/fsr-sdk/<key>`. The IDENTITY of a build
 (identity()) is everything that decides its result: the pinned `fsr` entries, the pinned `vk` entries (headers and shader
-compiler source), the bytes of this script and of every file in tools/pc/fsr/, and the settings (the three edits, the kit
+compiler source), the bytes of this script and of every file in tools/pc/fsr/, and the settings (the edits, the kit
 parts kept, the shader compiler's options and command line, the compile flags of both targets); <key> is the first 16 hex
 digits of the sha256 over it, so a new pin or a changed shim is a new folder. Every record below holds the whole identity
 it was made from, and every step that would reuse an earlier result (fetch --keep, the shader compiler, the shaders, a
@@ -33,11 +33,11 @@ second target) and `check` compare it (record_faults(), same_identity()): under 
 shim, edit, pin or setting makes each record another identity's, and each step is done again; an old result is never
 taken for a new one. A folder inside the checkout is refused. Layout:
 
-    src/kit/Kits/FidelityFX/{api,backend/vk,upscalers}/   the kit's files we use, unpacked; three of them edited by `fetch`
+    src/kit/Kits/FidelityFX/{api,backend/vk,upscalers}/   the kit's files we use, unpacked; files edited by `fetch`
                                  (EDITS): api/internal/ffx_provider.h gains one #include of our stand-in for the driver-side
                                  provider the public source names but does not define; api/internal/ffx_internal_types.h has
                                  its one context size raised (wchar_t is 4 bytes on Linux and the kit's contexts hold wide
-                                 names); backend/vk/ffx_vk.cpp takes a visible memory type on a device that has no hidden one
+                                 names); backend/vk/ffx_vk.cpp takes a visible memory type on a device that has no hidden one. Both dispatchers and the job loop stop at the first error.
     src/miniz/                   miniz (MIT), which the backend uses to unpack shader blobs
     licenses/FidelityFX-SDK/     license.md as shipped, and MIT.txt: the MIT text that covers the listed files (the release's
                                  third-party notice); licenses/miniz/LICENSE
@@ -171,7 +171,7 @@ def settings():
     stand-in paths: where the checkout or the folder lies is no part of the result)."""
     stand_in = Path("/dest"), Path("/vk")
     flags = {t: [[str(f).replace(str(SHIMS), "/shims") for f in part] for part in compile_flags(*stand_in, t)] for t in TARGETS}
-    return {"edits": [list(e) for e in EDITS], "kit_prefixes": list(KIT_PREFIXES), "kit_files": list(KIT_FILES),
+    return {"dispatch": {k: list(v) for k, v in DISPATCH.items()}, "edits": [list(e) for e in EDITS], "kit_prefixes": list(KIT_PREFIXES), "kit_files": list(KIT_FILES),
             "upscalers": [list(u) for u in UPSCALERS], "variants": list(VARIANTS), "max_options": MAX_OPTIONS,
             "shader_defines": list(SHADER_DEFINES), "shifts": dict(SHIFTS), "glslang_options": dict(GLSLANG_OPTIONS),
             "glslang_command": [str(c) for c in glslang_command("glslang", "in", "out", [], [])], "compile_flags": flags,
@@ -253,8 +253,14 @@ def file_entry(path):
     return {"sha256": vk_sdk.sha256_of(path), "size": Path(path).stat().st_size}
 
 
+DISPATCH = {"fsr2": (7, 8, 4, 6), "fsr3upscaler": (12, 10, 3, 9)}
+
+def dispatch_path(name):
+    return f"upscalers/fsr3/internal/ffx_{name}.cpp"
+
 def edited_files():
-    return tuple(dict.fromkeys(f"src/kit/{KIT_ROOT}/{rel}" for rel, _, _, _ in EDITS))
+    paths = [e[0] for e in EDITS] + [dispatch_path(n) for n in DISPATCH]
+    return tuple(dict.fromkeys(f"src/kit/{KIT_ROOT}/{rel}" for rel in paths))
 
 
 def built_files(dest, target):
@@ -357,6 +363,41 @@ def edit_once(path, old, new, what):
     Path(path).write_text(text.replace(old, new))
 
 
+def edit_dispatchers(root):
+    """Only the pinned call statements, between unique function boundaries.
+    FFX_VALIDATE returns the original code. Keep it a single statement under if."""
+    for call in ("fpCreateResource(backendInterface, &uploadDesc, effectContextId, &copySrc)",
+                 "fpQueryNextGpuJobDesc(backendInterface, &copyJob)",
+                 "fpGetDeviceCapabilities(backendInterface, &capabilities)"):
+        expr = "backendInterface->" + call
+        edit_once(root / "backend/vk/ffx_vk.cpp", expr + ";", "FFX_VALIDATE(" + expr + ");", call)
+    edit_once(root / "backend/vk/ffx_vk.cpp", "            endMarkerVK(backendContext, vkCommandBuffer);\n        }\n    }\n\n    // check the execute",
+              "            endMarkerVK(backendContext, vkCommandBuffer);\n        }\n"
+              "        if (errorCode != FFX_OK) return errorCode;\n    }\n\n    // check the execute", "job result")
+    base = "context->contextDescription.backendInterface."
+    for name, counts in DISPATCH.items():
+        path = root / dispatch_path(name)
+        edit_once(path, "static void scheduleDispatch(", "static FfxErrorCode scheduleDispatch(", "schedule type")
+        edit_once(path, base + "fpScheduleGpuJob(&context->contextDescription.backendInterface, &dispatchJob);",
+                  "return " + base + "fpScheduleGpuJob(&context->contextDescription.backendInterface, &dispatchJob);",
+                  "schedule result")
+        start = f"static FfxErrorCode {name}Dispatch("
+        end = base + "fpUnregisterResources("
+        text = path.read_text()
+        if text.count(start) != 1 or text.count(end) != 1 or text.index(start) >= text.index(end):
+            raise Problem(f"{path}: dispatch boundaries changed")
+        first = text.index(start)
+        last = text.find(";", text.index(end)) + 1
+        body = text[first:last]
+        calls = [base + "fp" + s for s in ("ScheduleGpuJob", "RegisterResource", "StageConstantBufferDataFunc")]
+        for call, count in zip([*calls, "scheduleDispatch", base + "fpExecuteGpuJobs", end[:-1]], (*counts, 1, 1)):
+            pattern = r"(?m)^([ \t]*)(" + re.escape(call) + r"\([^;{}]*\));"
+            body, found = re.subn(pattern, r"\1{ FFX_VALIDATE(\2); }", body)
+            if found != count or body.count(call + "(") != count:
+                raise Problem(f"{path}: dispatch {call} expected {count}, found {found}")
+        path.write_text(text[:first] + body + text[last:])
+
+
 def is_fetched(dest, ident):
     """True when `dest` holds the kit as `fetch` of exactly this identity left it (its record is whole and of this
     identity, the licence files and the edited files are there with the recorded checksums). Anything else (no record,
@@ -400,6 +441,7 @@ def fetch(dest, entries, ident, archives=None):
     shutil.copyfile(dest / "src/miniz/LICENSE", dest / "licenses/miniz/LICENSE")
     for rel, old, new, what in EDITS:
         edit_once(src / KIT_ROOT / rel, old, new, what)
+    edit_dispatchers(src / KIT_ROOT)
     write_json(dest / "fetched.json", {"identity": ident, "kit_files": len(used), "mit_listed": len(listed), "tools": pins(entries),
                                        "files": {rel: file_entry(dest / rel) for rel in (*FETCH_LEAVES, *edited_files())}})
     print(f"fsr_sdk: {len(used)} kit files (all on the MIT list of {len(listed)}) and miniz in {dest}")

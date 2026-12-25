@@ -2,7 +2,8 @@
 switch, the game's window code and the Vulkan presenter on SDL's offscreen video driver.
 
 `make pc-vk-scaleplay-test` builds with MML_VK=1 and runs every case on a Vulkan driver (VK_SWDRIVER=1: the pinned CPU one); it
-sets MML_VK_TEST=1. Without it everything here is skipped: there is no scale without Vulkan. No display, no game data. The
+sets MML_VK_TEST=1. Without it everything here is skipped: there is no scale without Vulkan. No display, no game data. In a
+card run (`tools/pc/gpu_run.py --window-manager`) the program's window is on the hidden screen instead. The
 game's own replays at each scale: tools/pc/scale_play.py."""
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ import sys
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import gpu_run  # noqa: E402
 SDL = ROOT / "build/pc/sdl3/install"
 WITH_VULKAN = os.environ.get("MML_VK_TEST") == "1"
 
@@ -65,10 +68,12 @@ def sanitized(tmp_path_factory):
 
 def run(program, *case, check=True, timeout=3000):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT", "MML_VK_DEVICE", "SDL_VULKAN_LIBRARY")}
-    env.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0", ASAN_OPTIONS=SAN_OPTIONS)
+    env.update(**gpu_run.program_screen(), SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software", SDL_FRAMEBUFFER_ACCELERATION="0", ASAN_OPTIONS=SAN_OPTIONS)
     p = subprocess.run([str(program), *map(str, case)], env=env, capture_output=True, text=True, timeout=timeout)
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
+    if check or "renderer=" in p.stderr:    # a planted fault may end the program before it names a device
+        gpu_run.check_program(p.stderr, f"scaleplay {' '.join(map(str, case))}")
     return p
 
 
@@ -227,7 +232,14 @@ def test_the_switch_rules(program):
     run(program, "rules")
 
 
+def one_memory_type_only():
+    """The `memory` case stands the lists of other devices on the CPU driver's one memory type; a card has its own list."""
+    if gpu_run.CARD in os.environ:
+        pytest.skip("the case needs the CPU driver's one memory type")
+
+
 def test_what_is_read_back_lies_in_cached_memory(program):
+    one_memory_type_only()
     p = run(program, "memory")
     seen = re.findall(r"memory: (with a cached type|without one): read back from uncached (\d+), cached (\d+);", p.stdout)
     assert [s[0] for s in seen] == ["with a cached type", "without one"], p.stdout
@@ -359,9 +371,28 @@ def caught(program, case, says, timeout=600):
 @pytest.mark.parametrize("name", sorted(MUTANTS))
 def test_a_planted_fault_fails(mutant, name, capsys):
     case, says = MUTANTS[name][3:]
+    if case == ("memory",):
+        one_memory_type_only()
     how = caught(mutant(name), case, says)
     with capsys.disabled():
         print(f"\nplanted fault {name} ({' '.join(map(str, case))}): {how}")
+
+
+def test_a_planted_fault_that_ran_on_another_device_is_refused(tmp_path, monkeypatch):
+    """In a card run also a program that is meant to fail must have run on the card."""
+    monkeypatch.setenv(gpu_run.CARD, "Some Card")
+    monkeypatch.setenv(gpu_run.SCREEN, ":0")
+    monkeypatch.setenv(gpu_run.LEDGER, str(tmp_path / "ledger"))
+    fake = tmp_path / "program"
+    for device in ("Some Card", "llvmpipe (LLVM 20.1.2, 256 bits)"):
+        fake.write_text(f"#!/bin/sh\necho 'pc_game: video=x11 renderer=vulkan ({device})' >&2\necho 'FAIL planted'\nexit 1\n")
+        fake.chmod(0o755)
+        if device == "Some Card":
+            assert run(fake, "x", check=False).returncode == 1
+        else:
+            with pytest.raises(gpu_run.CardError, match="draws on llvmpipe"):
+                run(fake, "x", check=False)
+    assert "1 not on the card" in gpu_run.verdict(tmp_path / "ledger", 0)[1]
 
 
 # ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------

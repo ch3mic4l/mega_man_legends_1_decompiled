@@ -1,0 +1,215 @@
+"""The judge of tools/pc/turn_aim.py on logs made up here: what it must accept, and each fault it must refuse. Needs neither the game nor the disc."""
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import lock_aim as lock
+import turn_aim as turn
+
+FIRST, LAST = 5, 12        # the quick turn: eight steps of -0x80, from an offset of 0x400 to none
+
+
+def play(new, looks=None, change=None, passes=60, lock_at=()):
+    """By hand: he stands at 100, steps left (the game adds 0x400), turns back over eight passes to 100 again, less what the offset takes; `looks`: pass -> look."""
+    out, yaw = [], 100
+    for n in range(passes):
+        look = (looks or {}).get(n, 0) if new else 0
+        before, yaw = yaw, yaw + look & 0xFFF
+        lines = ["H 0", f"Y {look} {before} {yaw}"]
+        off = 0
+        if n == FIRST - 1:
+            yaw, off = yaw + 0x400 & 0xFFF, 0x400
+        elif FIRST <= n <= LAST:
+            yaw, off = yaw - 0x80 & 0xFFF, 0x400 - 0x80 * (n - FIRST + 1)
+        if n in lock_at:
+            lines.append("A 1 0")
+            yaw = 900
+        row = dict.fromkeys(lock.FIELDS, 0) | dict(n=n, main=3, kind=1, on=int(new), yaw=yaw, cyaw=yaw, off=off, act=5 if FIRST <= n <= LAST else 0, vx=0, vz=-4096)
+        lines.append(row)
+        out.append(lines)
+    # the view stands behind him
+    for lines in out:
+        import math
+        a = lines[-1]["yaw"] * math.tau / 4096
+        lines[-1] |= dict(vx=round(-4096 * math.sin(a)), vz=round(-4096 * math.cos(a)))
+    if change:
+        change(out)
+    text = "\n".join(x if isinstance(x, str) else "P " + " ".join(str(x[k]) for k in lock.FIELDS) for lines in out for x in lines) + "\n"
+    return turn.passes(lock.read(text))
+
+
+def test_the_same_turn_passes_and_is_counted():
+    found = turn.same_turns("x", play(True), play(False))
+    assert found == {"raw": 0, "cut": 0, "turns": [(FIRST, LAST, "left", 1124, 100)], "looks": 0, "in_turn": 0, "locked": 0}
+
+
+def test_looks_before_in_and_after_the_turn_stay():
+    found = turn.same_turns("x", play(True, {2: 50, 7: -300, 20: 4000}), play(False))
+    assert (found["looks"], found["in_turn"]) == (3, 1)
+
+
+def from_pass(first, **change):
+    def spoil(out):
+        for lines in out[first:]:
+            if "yaw" in change:       # a heading that is kept: the hook of the next pass sees it too
+                shift = change["yaw"]
+                look, before, after = map(int, lines[1].split()[1:])
+                lines[1] = f"Y {look} {before + (shift if lines is not out[first] else 0) & 0xFFF} {after + (shift if lines is not out[first] else 0) & 0xFFF}"
+                lines[-1] |= {k: lines[-1][k] + shift & 0xFFF for k in ("yaw", "cyaw")}
+            else:
+                lines[-1] |= change
+    return spoil
+
+
+@pytest.mark.parametrize("change, says", [
+    (from_pass(LAST + 1, yaw=0x400), r"pass 13 .*heading 1124, the original's 100"),       # back to where he was before the turn
+    (from_pass(20, x=1), "pass 20 .*x 1, the original's 0"), (from_pass(20, off=4), "off 4"), (from_pass(20, act=1), "act 1"),
+    (from_pass(20, campitch=3), "campitch 3"), (from_pass(20, vx=4096, vz=0), "vx 4096")])
+def test_a_run_unlike_the_original_is_refused(change, says):
+    with pytest.raises(ValueError, match=says):
+        turn.same_turns("x", play(True, change=change), play(False))
+
+
+def test_a_look_that_is_lost_or_taken_back_is_refused():
+    looks = {7: 200}
+
+    def lost(out):      # the hook leaves the look out of his heading
+        out[7][1] = out[7][1].replace("Y 200", "Y 0")
+    mine = play(True, looks, lambda out: None)
+    assert turn.same_turns("x", mine, play(False))
+    with pytest.raises(ValueError, match="pass 7: the look is 0, the heading went"):
+        play(True, looks, lost)
+    with pytest.raises(ValueError, match="heading .* and looks of 200"):
+        turn.same_turns("x", play(True, looks, from_pass(30, yaw=-200)), play(False))
+
+
+def test_the_view_must_come_to_rest_behind_him():
+    def beside(out):
+        for lines in out[40:]:
+            lines[-1] |= dict(vx=0, vz=4096)
+    with pytest.raises(ValueError, match="at rest the view is"):
+        turn.same_turns("x", play(True, {2: 50}, beside), play(False))
+
+
+@pytest.mark.parametrize("line, says", [
+    ("Y 0 100 90", "the look is 0, the heading went from 100 to 90"), ("Y 0 100 4196", "went from 100 to 4196"),       # rewritten without a look, one direction or not
+    ("Y 5 100 104", "the look is 5"), ("Y 0 90 90", "heading 100 became 90 before the pad was read")])
+def test_the_hook_changes_the_heading_by_the_look_alone(line, says):
+    def change(out):
+        out[2][1] = line
+    with pytest.raises(ValueError, match=says):
+        play(True, change=change)
+
+
+def test_the_crosshair_has_his_heading():
+    def change(out):
+        out[2][-1]["cyaw"] = 99
+    with pytest.raises(ValueError, match="crosshair's heading is 99, his 100"):
+        play(True, change=change)
+
+
+def test_the_lock_sets_the_heading_and_must_be_the_originals():
+    held = range(20, 25)
+    turn.same_turns("x", play(True, lock_at=held), play(False, lock_at=held))
+    turn.same_turns("x", play(True, {2: 50, 30: 7}, lock_at=held), play(False, lock_at=held))
+    with pytest.raises(ValueError, match="locked True, the original False"):
+        turn.same_turns("x", play(True, lock_at=held), play(False))
+    with pytest.raises(ValueError, match="pass 40 .*and looks of 57"):      # the looks count anew from the lock's last pass
+        turn.same_turns("x", play(True, {2: 50, 30: 57}, from_pass(40, yaw=-57), lock_at=held), play(False, lock_at=held))
+
+
+def test_a_run_that_shows_nothing_is_refused():
+    with pytest.raises(ValueError, match="60 against 59"):
+        turn.same_turns("x", play(True), play(False, passes=59))
+    for mine, original in [(play(False), play(False)), (play(True, passes=30), play(False, passes=30))]:
+        with pytest.raises(ValueError, match="proves nothing"):
+            turn.same_turns("x", mine, original)
+    with pytest.raises(ValueError, match="2.0 is on in the original"):
+        turn.same_turns("x", play(True), play(True))
+    turned = {"raw": 0, "cut": 0, "turns": [], "looks": 0, "in_turn": 0, "locked": 0}
+    p = dict(act=0, on=1, placed=False, scene=0, main=3, pad=0)
+    for name in turn.NEED:
+        assert not turn.NEED[name](turned, [p])
+
+
+def test_a_turn_cut_off_and_a_heading_below_0_are_counted():
+    def spoil(out):
+        for lines in out[8:20]:        # the pad is taken from him in the turn
+            lines[:] = lines[-1:]
+            lines[0] |= out[7][-1] | {"n": lines[0]["n"]}
+    rows = play(True, change=spoil, passes=20) + play(True)[20:]
+    assert turn.away(rows) == [(7, 20, 740, 100, True)]
+    assert turn.away(play(True)) == []
+
+    def below(out):
+        out[2][1] = "Y 0 -3996 -3996"
+    assert [p["n"] for p in play(True, change=below) if p["raw"]] == [2]
+
+
+def test_the_two_schemes_press_the_same_but_for_the_lock_button_and_the_keys():
+    text = "+Left .3 +Left+X .2 +LOCK .4 +LOCK+1 .2 - *scheme"
+    assert turn.script(text, False, True) == "+Left .3 +Left+X .2 +2 .4 +2+1 .2 - *scheme:0"
+    assert turn.script(text, True, True) == "+Left .3 +Left+X .2 +2+1 .4 +2+1 .2 - *scheme:1"
+    assert turn.script(text, True, False) == "+A .3 +A+Left_Shift .2 +2+Q .4 +2+Q .2 - *scheme:1"
+    assert [turn.script("menu~Return play~Z,Up", *how) for how in ((True, False), (True, True), (False, False))] == [
+        "menu~Return play~Space,W", "menu~Return play~Z,Up", "menu~Return play~Z,Up"]
+
+
+def test_every_script_fits_the_player():
+    for text in [case[0] for case in turn.CASES.values()] + [turn.dice_case(n)[0] for n in range(20)]:
+        for new in (True, False):
+            words = turn.script(text, new, "*pad" in text).split()
+            assert len(words) < 1200 and all(word.count("+") <= 4 and len(word) < 64 for word in words)
+
+
+def test_the_lock_let_go_in_a_turn_is_counted():
+    rows = [dict(act=a, pad=p) for a, p in [(0, 0x200), (0, 0), (5, 0x300), (5, 0), (5, 0x200), (0, 0)]]
+    assert turn.let_go(rows) == 1
+
+
+@pytest.fixture
+def played(tmp_path, monkeypatch):
+    """turn_aim.py as its callers start it, with a program made up here in the game's place: its exit status and the log it leaves."""
+    def go(body, *args):
+        game = tmp_path / "game"
+        game.write_text("#!/bin/sh\n" + body + "\n")
+        game.chmod(0o755)
+        monkeypatch.setenv("GAME_WORK", "x")
+        monkeypatch.setattr(turn, "ROOT", tmp_path)
+        monkeypatch.setattr(turn.join, "build", lambda *a: game)
+        monkeypatch.setattr(turn, "CASES", {"quick_pad": ("*pad", [], True, True)})
+        return turn.main(list(args))
+    return go
+
+
+@pytest.mark.parametrize("body, says", [("exit 3", "exit 3"), ('echo "P 1" > "$LIVE_LOG"', "unparsed"), ('printf "H 0" > "$LIVE_LOG"', "ends inside a line"),
+                                        ('echo "H 0" > "$LIVE_LOG"', "no pass")])
+def test_a_game_that_fails_or_leaves_half_a_log_is_a_failure(played, capsys, body, says):
+    assert played(body, "quick_pad") == 1
+    assert "quick_pad FAIL" in (said := capsys.readouterr().out) and says in said
+
+
+def test_no_log_and_an_unknown_case_stop_the_tool(played):
+    with pytest.raises(FileNotFoundError):
+        played("exit 0", "quick_pad")
+    with pytest.raises(KeyError):
+        played("exit 0", "quick")
+    with pytest.raises(SystemExit):
+        played("exit 0")
+
+
+def test_a_program_that_does_not_build_stops_the_faults(monkeypatch):
+    monkeypatch.setattr(turn.join.subprocess, "run", lambda *a, **k: turn.join.subprocess.CompletedProcess(a, 1, "no", ""))
+    with pytest.raises(RuntimeError, match="does not build"):
+        turn.join.make("x")
+
+
+def test_every_fault_has_its_site():
+    source = (ROOT / lock.AIM).read_text()
+    for name, (case, edits) in turn.FAULTS.items():
+        assert case in turn.CASES, name
+        for site, _ in edits:
+            assert source.count(site) == 1, name

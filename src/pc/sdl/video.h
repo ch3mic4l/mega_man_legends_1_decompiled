@@ -45,8 +45,10 @@ void pc_video_set_picture(PcVideo *v, PcUserFit fit, PcUserFilter filter);
 /* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask or PC_INPUT_OK_BIT. Before opening the window. */
 int pc_video_bind(int gamepad, u32 bit, const char *name);
 
-/* Handles the pending events: keyboard and gamepad to the pad core, a click on the window's close button, SDL_EVENT_QUIT or the Escape
- * key to the quit flag. Returns 1 once a quit was asked for (and from then on), else 0. */
+/* Escape is a one-shot menu request. Only window close and SDL quit latch the quit flag. */
+int pc_video_escape(PcVideo *v);
+u16 pc_video_buttons(PcVideo *v);
+u16 pc_video_question_buttons(PcVideo *v);
 int pc_video_pump(PcVideo *v);
 
 /* Shows the picture rgb[w * h * 3] (R, G, B per pixel, row-major; 1..PC_DISPLAY_MAX of each): uploads it, draws it letterboxed, presents it
@@ -78,6 +80,9 @@ typedef struct {
     u32 x, y;
 } PcVideoArea;
 void pc_video_set_area(PcVideo *v, const PcVideoArea *area);
+
+/* The size in window pixels that a 320x240 picture has in the window as it is now, with the fit in force; 0 x 0 while it is minimised. */
+void pc_video_picture_size(const PcVideo *v, u32 *w, u32 *h);
 
 /* The scale of the picture last presented if it went from the Vulkan GPU to the window on the device, else 0. */
 u32 pc_video_direct(const PcVideo *v);

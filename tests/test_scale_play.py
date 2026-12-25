@@ -32,6 +32,14 @@ def test_passes_out_of_order_are_named():
     assert wrong == ["the trace's passes are out of order: pass 2 follows pass 2"]
 
 
+def test_a_pass_that_both_traces_lack_is_named():
+    """The two lists are then equal: only the numbers themselves show it. In the middle, and at the start (the first pass is 1)."""
+    for passes, said in (([p for p in range(1, 300) if p not in (150, 151)], "150 to 151"), (range(3, 300), "1 to 2")):
+        rows, _, wrong = sp.pass_rows(trace(passes))
+        assert sp.first_differing_pass(rows, list(rows)) is None and wrong == [f"the trace has no line for the passes {said}"]
+    assert sp.pass_rows(trace(range(1, 300)))[2] == []
+
+
 def test_a_trace_problem_fails_the_definition():
     class Run:
         def __init__(self, name, text):
@@ -271,3 +279,33 @@ def test_the_pictures_are_held_against_the_original_renderers():
     # the original renderer's own pixels may differ (two renderers): said, not failed
     problems, report = judge(off=(2, 1, px(A, (40, 50, 68))))
     assert problems == [] and "differ from off in 1 pixels (largest channel difference 8 of 255)" in report[0]
+
+
+def test_by_rows_chooses_with_the_options_and_with_nothing_else(monkeypatch):
+    monkeypatch.setattr(sp, "BY_ROWS", True)
+    want = ["--option", "graphics.renderer=high", "--option", "graphics.resolution=4x"]
+    assert sp.scale_args(4) == want and sp.scale_args(4, [(60, 2)]) == want + ["--scale-at", "60:2"]
+    assert sp.scale_args(1)[-1] == "graphics.resolution=original"
+
+
+def test_by_rows_refuses_what_the_rows_cannot_ask_for(capsys):
+    for args in ([], ["--part", "shown"], ["--part", "pace"], ["--part", "chains", "--part", "pace"], ["--part", "chains", "--scales", "1", "5"]):
+        assert sp.main(["--by-rows", *args]) == 2
+        assert "--by-rows is for" in capsys.readouterr().err
+
+
+def test_an_unpaced_run_is_held_to_its_paced_twin():
+    """judge_pace: a picture that differs, one that is missing, and a "paced" run that never waited (then nothing was compared)."""
+    class Twin:
+        def __init__(self, name, seconds, pictures):
+            self.name, self.seconds, self.pictures = name, seconds, pictures
+
+        def window(self, v):
+            return self.pictures.get(v)
+
+    one = {60: (1, 1, b"abc"), 90: (1, 1, b"abd")}
+    paced = Twin("paced", 10.2, one)
+    assert sp.judge_pace(paced, Twin("free", 2.0, dict(one)), 600, [60, 90]) == []
+    assert "vblank 90 differs" in sp.judge_pace(paced, Twin("free", 2.0, {**one, 90: (1, 1, b"abe")}), 600, [60, 90])[0]
+    assert "no picture" in sp.judge_pace(paced, Twin("free", 2.0, {60: one[60]}), 600, [60, 90])[0]
+    assert "not paced" in sp.judge_pace(Twin("paced", 9.0, one), Twin("free", 2.0, dict(one)), 600, [60, 90])[0]

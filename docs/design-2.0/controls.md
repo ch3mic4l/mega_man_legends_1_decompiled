@@ -126,11 +126,13 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      not reached, so scenes are never steered.
   1b. `aim_pitch`, in `Actor_action_aim_target`, one hook at two sites, each right before the `Camera_set_aim_pitch`
      call. Manual path (`src/main/game_8003BE40.c:1883`, after the `Actor_aim_pitch_from_input` call at `:1882`): in the
-     2.0 scheme it stores the 2.0 aim pitch in +0x108 and 0 in the pitch speed +0x10C. Lock-on path (`:1947`): it copies
-     the game's +0x108 back into the 2.0 aim pitch, so the aim carries on from the target when the lock-on binding is
-     let go.
+     2.0 scheme it stores the 2.0 aim pitch in +0x108 and 0 in the pitch speed +0x10C. Lock-on path (`:1947`): it takes
+     the game's +0x108 as the pitch of this pass's shots and crosshair, and leaves the 2.0 aim pitch to the player: when
+     the lock-on binding is let go or the target is gone, the pitch is the one from before the lock plus what the mouse or
+     stick moved meanwhile. The heading stays where the lock turned him. (Until m7-lockaim20a the 2.0 aim pitch took
+     +0x108 over and kept it: after a lock on something near and low every later shot went into the ground.)
   2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
-     pitch (the PC layer's value, not +0x108) also when the aim camera is not up. One main function, so every weapon
+     pitch (the PC layer's value; the lock's +0x108 while the lock follows a target) also when the aim camera is not up. One main function, so every weapon
      overlay that calls it is covered.
   3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
      unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
@@ -169,7 +171,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
     but the 2.0 aim pitch stays, so the aim is kept while walking (the point of hook 2). The PC layer sets it to 0
     itself when the scheme is switched and when a stage is set up.
   - **Lock-on path** (lock-on binding held and a target): the game's own code moves +0x108 towards the target
-    (`:1887` to `:1947`, clamp +-0x1C0); hook 1b only reads it back.
+    (`:1887` to `:1947`, clamp +-0x1C0); hook 1b only reads it, for the shots of that pass.
   - **Off:** in the 1.0 scheme hook 1b returns at once at both sites and hook 1 writes nothing; the function runs as
     today. On the PS1 build both lines are empty.
   - **Open feasibility items** (settled by the first implementation task's tests, not by this study): (a) a functest of
@@ -216,9 +218,11 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Saved:** in the PC config, not in the save file (a control preference, like the bindings).
 
 The option table puts Run and shoot on Game. Controls has Control scheme, Mouse sensitivity, Stick sensitivity,
-Invert right stick and Button pictures. For the Key bindings page use one mouse field per row (Up, Down, Left,
-Right, Cross, Circle, Square, Triangle, L1, R1, L2, R2, L3, R3, Start, Select and OK). Offer None, Left, Middle,
-Right, X1, X2, Button 6 through Button 32, Wheel up and Wheel down. Show all actions on a shared source.
+Invert right stick, Button pictures and Key bindings. The Key bindings page is the one of
+[options-menu.md](options-menu.md), "The bindings sub-page" (built: `docs/pc-options-pages.md`, "Key bindings"): a row for each
+of the sixteen buttons and OK, and three columns, Keyboard, Mouse and Controller. A mouse cell is not a field with a list to
+choose from: like the other cells it waits for the press of the button itself (left, middle, right, the side buttons, button 6
+to 32, a wheel notch up or down), and Square clears it. A cell shows every input its row has in that column.
 An explicit assignment replaces a gameplay default on that source. The bindings page resolves conflicts. Right click pairs L2 with R2 while both mouse rows retain their defaults.
 Mouse OK takes priority in menus and text. See `docs/playing.md` for the config spelling. The Options frontend
 must store edits with `pc_option_set` and call `pc_option_moment(PC_OPTION_ON_CLOSE)` once between passes on close.

@@ -49,7 +49,7 @@ VKDEV_FUNCS(VKDEV_DECLARE)
 VKDEV_SURFACE_FUNCS(VKDEV_DECLARE)
 #undef VKDEV_DECLARE
 
-typedef struct {
+typedef struct VkDev {
     VkInstance instance;
     VkSurfaceKHR surface;       /* vkdev_open_surface only; destroyed by vkdev_close */
     VkPhysicalDevice physical;

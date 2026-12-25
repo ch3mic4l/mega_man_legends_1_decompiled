@@ -979,3 +979,112 @@ def test_an_explicit_config_is_passed_as_given(fake, tmp_path):
     (fr,) = f.of("flowreport")
     assert fr[fr.index("--config") + 1] == "/some/where/flow.yaml"
     assert fr.count("--config") == 1
+
+
+# ---- reverted proposals are left out of the applied block (m7-retrorevert20a, retro 2026-12-24) -----------------------------------
+
+def _applied_block(tmp_path, rows, runs=((NOW - 3 * 86400, 0.5), (NOW - H, 0.25)), day="2026-11-17"):
+    put_applied(tmp_path, runs, rows)
+    st = fs.FlowStore.open_ro(orch_db(tmp_path))
+    try:
+        return rq.applied_block(st, rq.resolve_date(day, NOW))
+    finally:
+        st.close()
+
+
+def test_reverted_later_is_left_out_with_closing_count(tmp_path):
+    block = _applied_block(tmp_path, [
+        (NOW - 2 * 86400, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t1", "taken back"),
+        (NOW - 2 * 86400, "2026-11-16", "applied", 2, "A", "reviews.last10.rate", "t2", "still active"),
+        (NOW - 86400, "2026-11-16", "reverted", 1, "", "", "t1", "reverted"),
+    ])
+    assert block.splitlines() == [
+        "   - 2026-11-16 #2: still active | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   (1 taken back, not listed)",
+    ]
+
+
+def test_reverted_then_applied_again_is_listed_again(tmp_path):
+    block = _applied_block(tmp_path, [
+        (NOW - 3 * 86400 + 10, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t1", "first try"),
+        (NOW - 2 * 86400, "2026-11-16", "reverted", 1, "", "", "t1", "backed out"),
+        (NOW - 86400, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t2", "applied again"),
+    ])
+    assert block.splitlines() == [
+        "   - 2026-11-16 #1: applied again | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   (1 taken back, not listed)",
+    ]
+
+
+def test_reverted_of_other_date_or_number_changes_nothing(tmp_path):
+    block = _applied_block(tmp_path, [
+        (NOW - 2 * 86400, "2026-11-15", "applied", 1, "A", "reviews.last10.rate", "t1", "other date stays"),
+        (NOW - 2 * 86400, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t2", "other number stays"),
+        (NOW - 2 * 86400, "2026-11-16", "applied", 2, "A", "reviews.last10.rate", "t3", "matching revert goes"),
+        (NOW - 86400, "2026-11-14", "reverted", 1, "", "", "", "different date"),
+        (NOW - 86400, "2026-11-16", "reverted", 3, "", "", "", "different number"),
+        (NOW - 86400, "2026-11-16", "reverted", 2, "", "", "", "matches #2"),
+    ])
+    assert block.splitlines() == [
+        "   - 2026-11-15 #1: other date stays | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   - 2026-11-16 #1: other number stays | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   (1 taken back, not listed)",
+    ]
+
+
+def test_same_second_decided_by_log_row_order(tmp_path):
+    t = NOW - 86400
+    block = _applied_block(tmp_path, [
+        (t, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t1", "applied then reverted"),
+        (t, "2026-11-16", "reverted", 1, "", "", "t1", "reverted same second"),
+        (t, "2026-11-16", "reverted", 2, "", "", "t2", "reverted before applied"),
+        (t, "2026-11-16", "applied", 2, "A", "reviews.last10.rate", "t2", "applied after revert"),
+        (t, "2026-11-16", "applied", 3, "A", "reviews.last10.rate", "t3", "first #3"),
+        (t, "2026-11-16", "reverted", 3, "", "", "t3", "reverted #3"),
+        (t, "2026-11-16", "applied", 3, "A", "reviews.last10.rate", "t3", "reapplied #3"),
+    ])
+    assert block.splitlines() == [
+        "   - 2026-11-16 #2: applied after revert | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   - 2026-11-16 #3: reapplied #3 | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   (2 taken back, not listed)",
+    ]
+
+
+def test_all_rows_taken_back_says_so_not_nothing_applied(tmp_path):
+    block = _applied_block(tmp_path, [
+        (NOW - 2 * 86400, "2026-11-15", "applied", 1, "A", "reviews.last10.rate", "t1", "first"),
+        (NOW - 2 * 86400, "2026-11-16", "applied", 2, "A", "reviews.last10.rate", "t2", "second"),
+        (NOW - 86400, "2026-11-15", "reverted", 1, "", "", "t1", "undo first"),
+        (NOW - 43200, "2026-11-15", "reverted", 1, "", "", "t1", "duplicate revert counts once"),
+        (NOW - 86400, "2026-11-16", "reverted", 2, "", "", "t2", "undo second"),
+    ])
+    assert block == "   (2 taken back, not listed)"
+    assert block != rq.NOTHING_APPLIED
+
+
+def test_reverted_before_applied_or_declined_stays_listed_and_zero_taken_back_has_no_closing_line(tmp_path):
+    # Sub-case 1: no row taken back (earlier revert, later declined) -> no closing line.
+    d1 = tmp_path / "none_taken_back"
+    block1 = _applied_block(d1, [
+        (NOW - 2 * 86400, "2026-11-16", "reverted", 1, "", "", "t1", "prior revert"),
+        (NOW - 86400, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t1", "applied later"),
+        (NOW - 2 * 86400, "2026-11-16", "applied", 2, "A", "reviews.last10.rate", "t2", "applied then declined"),
+        (NOW - 86400, "2026-11-16", "declined", 2, "", "", "t2", "not a revert"),
+    ])
+    assert block1.splitlines() == [
+        "   - 2026-11-16 #1: applied later | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   - 2026-11-16 #2: applied then declined | metric reviews.last10.rate: before 0.5, now 0.25",
+    ]
+    assert "taken back" not in block1
+    # Sub-case 2: one of them later reverted -> only that one is left out (fails on BASE).
+    d2 = tmp_path / "one_taken_back"
+    block2 = _applied_block(d2, [
+        (NOW - 2 * 86400, "2026-11-16", "reverted", 1, "", "", "t1", "prior revert"),
+        (NOW - 86400, "2026-11-16", "applied", 1, "A", "reviews.last10.rate", "t1", "applied later"),
+        (NOW - 2 * 86400, "2026-11-16", "applied", 2, "A", "reviews.last10.rate", "t2", "later reverted"),
+        (NOW - 86400, "2026-11-16", "reverted", 2, "", "", "t2", "reverted"),
+    ])
+    assert block2.splitlines() == [
+        "   - 2026-11-16 #1: applied later | metric reviews.last10.rate: before 0.5, now 0.25",
+        "   (1 taken back, not listed)",
+    ]

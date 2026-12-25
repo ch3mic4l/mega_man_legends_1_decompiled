@@ -17,7 +17,7 @@ one builds on: [cutscene-skip.md](cutscene-skip.md), "Decided".
    goes in the 256 bytes of each save block that the game never reads or writes. The 1.0 card is opened read-only, to
    import; nothing is ever written to it.
 4. **The 2.0 timer** is a real-time clock kept by the PC layer, outside game memory, stored in the 2.0 save. It is drawn
-   over the picture (bottom right), shown beside the selected slot in the load menu, and counts through the whole
+   over the picture of the START menu (bottom right), shown beside the selected slot in the load menu, and counts through the whole
    ending: it stops when the game's last screen, the clear-time screen of the epilogue, comes up. The game's own clear
    time (taken earlier, when the ending's first scene starts) is left as it is.
 5. **The game already has an end screen with a clear time** (its own 30-a-second counter), in the epilogue. The
@@ -258,8 +258,9 @@ the player's older saves and the import path limit but do not remove.
 
 #### Where it is shown
 
-- **On screen (option, off by default; answered Q6):** `HH:MM:SS` in the bottom right, drawn by the overlay layer over
-  the finished picture at display resolution (the layer the skip prompt uses; the prompt sits above it, skip decision
+- **On screen (option; changed by the user 2026-12-24: on by default for a player, and only in the START menu, never during play; before,
+  answered Q6: off by default and during play too):** `Real time HH:MM:SS` in the bottom right, drawn by the overlay layer over
+  the finished picture at display resolution (the layer the skip prompt uses; the prompt keeps its place above that strip, skip decision
   Q6). Hours simply grow past 99. Hidden on the title screen. **Size:** 1 to 2 coder-days once the overlay layer exists.
 - **In the load menu (answered Q6):** while the cursor is on a slot of the load (or save) screen, the overlay shows
   that slot's 2.0 time. The slot's row keeps the game's own time, which the game draws itself.

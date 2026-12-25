@@ -271,7 +271,7 @@ static void test_default_ok(VPad *pad) {
     click(SDL_BUTTON_LEFT, 0);
     click(SDL_BUTTON_LEFT, 1);
     pass();
-    CHECK(ok_is(1, 1) && pad_is(0));    /* OK only: the game's pad has no Cross */
+    CHECK(ok_is(1, 1) && pad_is(PC_PAD_CROSS));    /* Cross in the game's own menus and text boxes, with 1.0's keys too */
     pass();
     CHECK(ok_is(0, 1));
     pc_input_set_screen(PC_INPUT_PLAY);
@@ -774,7 +774,7 @@ static void test_bound_ok(VPad *pad) {
     click(SDL_BUTTON_LEFT, 0);
     click(SDL_BUTTON_MIDDLE, 1);
     pass();
-    CHECK(ok_is(1, 1) && pad_is(0));
+    CHECK(ok_is(1, 1) && pad_is(PC_PAD_CROSS));
     click(SDL_BUTTON_MIDDLE, 0);
     pass();
     CHECK(ok_is(0, 0));
@@ -794,6 +794,116 @@ static void test_bound_ok(VPad *pad) {
     click(SDL_BUTTON_MIDDLE, 0);
     key(SDL_SCANCODE_SPACE, 0);
     pass();
+}
+
+/* A click is Cross in every menu and text box, with either scheme's keys; the arrow keys are directions there in 2.0, whose own are W, A, S and D.
+ * Whatever is held from one side to the other does nothing before it is let go. */
+static void test_menu_keys(void) {
+    static const struct {
+        SDL_Scancode key;
+        u16 bit;
+        const char *name;
+    } arrow[] = {{SDL_SCANCODE_UP, PC_PAD_UP, "Up"}, {SDL_SCANCODE_DOWN, PC_PAD_DOWN, "Down"}, {SDL_SCANCODE_LEFT, PC_PAD_LEFT, "Left"},
+                 {SDL_SCANCODE_RIGHT, PC_PAD_RIGHT, "Right"}};
+    static const PcInputScreen screens[] = {PC_INPUT_TEXT, PC_INPUT_MENU};
+    int modern, i, s;
+
+    for (modern = 0; modern <= 1; modern++) {
+        pc_input_scheme(modern);
+        for (s = 0; s < 2; s++) {
+            u16 play = modern ? PC_PAD_SQUARE : 0;
+
+            pc_input_set_screen(PC_INPUT_PLAY);
+            click(SDL_BUTTON_LEFT, 1);
+            frame();
+            CHECK(pad_is(play));
+            pc_input_set_screen(screens[s]);
+            frame();
+            CHECK(pad_is(0));
+            click(SDL_BUTTON_LEFT, 0);
+            click(SDL_BUTTON_LEFT, 1);
+            frame();
+            CHECK(pad_is(PC_PAD_CROSS));
+            pc_input_set_screen(PC_INPUT_PLAY);
+            frame();
+            CHECK(pad_is(0));
+            click(SDL_BUTTON_LEFT, 0);
+            click(SDL_BUTTON_LEFT, 1);
+            frame();
+            CHECK(pad_is(play));
+            click(SDL_BUTTON_LEFT, 0);
+
+            for (i = 0; i < 4; i++) {
+                u16 in_play = modern ? 0 : arrow[i].bit;
+
+                key(arrow[i].key, 1);
+                frame();
+                CHECK(pad_is(in_play));
+                pc_input_set_screen(screens[s]);
+                frame();
+                CHECK(pad_is(in_play));    /* 2.0: held since play, not a press here, nor are its repeats */
+                push(&(SDL_Event){.key = {.scancode = arrow[i].key, .down = true, .repeat = true}}, SDL_EVENT_KEY_DOWN);
+                frame();
+                CHECK(pad_is(in_play));
+                key(arrow[i].key, 0);
+                key(arrow[i].key, 1);
+                frame();
+                CHECK(pad_is(arrow[i].bit));
+                pc_input_set_screen(screens[!s]);    /* from a menu to its question */
+                frame();
+                CHECK(pad_is(arrow[i].bit));
+                pc_input_set_screen(PC_INPUT_PLAY);
+                frame();
+                CHECK(pad_is(in_play));
+                key(arrow[i].key, 0);
+                frame();
+                CHECK(pad_is(0));
+            }
+        }
+    }
+    /* two keys for one direction, and one without the focus */
+    pc_input_set_screen(PC_INPUT_MENU);
+    key(SDL_SCANCODE_W, 1);
+    key(SDL_SCANCODE_UP, 1);
+    key(SDL_SCANCODE_W, 0);
+    frame();
+    CHECK(pad_is(PC_PAD_UP));
+    focus(0);
+    frame();
+    CHECK(pad_is(0));
+    focus(1);
+    frame();
+    CHECK(pad_is(0));
+    key(SDL_SCANCODE_UP, 0);
+    /* an arrow key the player gave to a button is that button, in play and in menus; the direction keeps its other key */
+    for (i = 0; i < 4; i++) {
+        CHECK(pc_pad_sdl_bind(0, PC_PAD_CIRCLE, arrow[i].name) == 0);
+        for (s = 0; s < 3; s++) {
+            pc_input_set_screen(s < 2 ? screens[s] : PC_INPUT_PLAY);
+            key(arrow[i].key, 1);
+            frame();
+            CHECK(pad_is(PC_PAD_CIRCLE));
+            key(arrow[i].key, 0);
+            frame();
+        }
+        CHECK(pc_pad_sdl_bind_default(0, PC_PAD_CIRCLE) == 0);
+    }
+    /* 1.0: a mouse button the player gave to a pad button is that one in menus too; in 2.0 it is OK there */
+    CHECK(pc_input_bind_mouse(PC_PAD_CIRCLE, "left") == 0);
+    pc_input_set_screen(PC_INPUT_MENU);
+    for (modern = 0; modern <= 1; modern++) {
+        pc_input_scheme(modern);
+        click(SDL_BUTTON_LEFT, 1);
+        frame();
+        CHECK(pad_is(modern ? PC_PAD_CROSS : PC_PAD_CIRCLE));
+        click(SDL_BUTTON_LEFT, 0);
+        frame();
+    }
+    CHECK(pc_input_bind_mouse(PC_PAD_CIRCLE, "none") == 0);
+    pc_input_scheme(0);
+    pc_input_set_screen(PC_INPUT_PLAY);
+    frame();
+    CHECK(pad_is(0));
 }
 
 void test_actions(VPad *pad) {
@@ -816,6 +926,7 @@ void test_actions(VPad *pad) {
     test_base_pad(pad);
     pc_input_want(PC_INPUT_AIM, 0);
 
+    test_menu_keys();
     test_scheme(pad);
     test_mouse_bindings();
     test_bound_ok(pad);

@@ -63,6 +63,7 @@ typedef struct {
     int rd_active;          /* GP0(C0h) data pending on GPUREAD */
     u32 rd_x, rd_y, rd_w, rd_h, rd_idx;
     GpuSoftStats stats;
+    u8 old[2];              /* gpu_soft_frames_old: the frame buffer above y 256, the one below */
 } Gpu;
 
 static u16 vram[VRAM_WORDS];
@@ -352,8 +353,33 @@ void gpu_soft_set_unseen(int on) {
     unseen = on;
 }
 
+int gpu_soft_unseen_at(s32 area_x2) {
+    return unseen && area_x2 < 320;
+}
+
+void gpu_soft_frames_old(void) {
+    g.old[0] = g.old[1] = 1;
+}
+
+int gpu_soft_picture_old(void) {
+    return g.disp.start_x < 320 && g.old[(g.disp.start_y >> 8) & 1u];
+}
+
+/* The fill at `w`: a frame buffer it covers whole is not old any more. The game clears so before it draws each picture; while it loads it does not,
+ * and draws over the picture before. */
+static void frame_cleared(const u32 *w) {
+    u32 x = w[1] & 0x3F0u, y0 = (w[1] >> 16) & 0x1FFu, y1 = y0 + ((w[2] >> 16) & 0x1FFu), i;
+    u32 width = ((w[2] & 0x3FFu) + 0xFu) & ~0xFu;
+
+    for (i = 0; i < 2; i++) {
+        if (x == 0 && width >= 320 && y0 <= i * 256u && y1 >= i * 256u + 240u) {
+            g.old[i] = 0;
+        }
+    }
+}
+
 static int draws_unseen(void) {
-    return unseen && g.area_x2 < 320;
+    return gpu_soft_unseen_at(g.area_x2);
 }
 
 /* the box [*x0, *x1] x [*y0, *y1] cut to the draw area and VRAM; 0 when empty, or when nothing is to be drawn there now */
@@ -1085,6 +1111,7 @@ u32 gpu_soft_gp0(const u32 *words, u32 count) {
         case 0:
             if (cmd == 0x02) {
                 g.stats.fills++;
+                frame_cleared(words + i);
                 exec_fill(words + i);
             } else if (cmd == 0x03) {
                 g.stats.unknown++;

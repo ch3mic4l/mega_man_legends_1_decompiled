@@ -5,7 +5,7 @@
 # user's own are never opened. ASCII source: such letters are written as [char]0x.. .
 # The current folder is the task folder. Pictures and logs go into build\vkrun.zip. Prints one "vkrun: RUN: NAME: ok|FAIL" line per check and a
 # last PASS/FAIL line.
-param([int]$Seconds = 5, [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd')
+param([int]$Seconds = 5, [string]$Disc = 'disks\MEGAMAN_LEGENDS.chd', [Parameter(Mandatory)][string]$Options)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type @"
@@ -134,7 +134,7 @@ function Run-Game([string]$name, [bool]$vulkan) {
     $script:run = $name
     $env:MML_VK_PRESENT = if ($vulkan) { '1' } else { $null }
     $log = Join-Path $out "$name-out.txt"; $err = Join-Path $out "$name-err.txt"
-    $arguments = "--play --no-launcher --window --scale 2 --no-card1 --no-card2 --no-audio --trace-state --chd `"$Disc`" --dump-at cd:9+400 `"$(Join-Path $out "$name-title.ppm")`""
+    $arguments = "--play --no-launcher --window --scale 2 --no-card1 --no-card2 --no-audio --trace-state $Options --chd `"$Disc`" --dump-at cd:9+400 `"$(Join-Path $out "$name-title.ppm")`""
     $script:game = Start-Process -PassThru -WorkingDirectory $play -FilePath (Join-Path $play 'pc_game.exe') -ArgumentList $arguments `
         -RedirectStandardOutput $log -RedirectStandardError $err
     $null = $script:game.Handle         # without it ExitCode stays empty

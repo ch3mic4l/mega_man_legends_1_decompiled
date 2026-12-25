@@ -24,7 +24,9 @@ one must hold no PE link time (`check_link_time`);
 (2) replay its link with `-Wl,-Map` and require byte-identical output, so the map describes the shipped binary;
 (3) generate notices from that map; (4) write the platform README, including Linux's minimum glibc symbol version;
 (5) write a deterministic archive (sorted members and fixed metadata); (6) check the shared four-file allow-list,
-regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the 64 MiB member cap; the archive is
+regular files, x86-64 ELF or PE executable, UTF-8 text, no PlayStation/disc headers and the member caps (64 MiB; 128 MiB for the
+Windows program, whose file stores its zero-filled arrays; at most 16 MiB of either program in blocks that are not all zero,
+`filled_bytes`: 14.6 MiB in the Windows program of 2.0-test4); the archive is
 read to its last byte (`read_archive`) and the program is whole (`cut_short`); LICENSE is the project's, and the readme is
 ours for that version, line by line; the notices file has a section with the whole licence text, by its hash in `NOTICE_TEXTS`, for every component linked
 into that program and nothing else (`notice_problems`: FSR 1 and the Vulkan headers when it holds them); no member
@@ -131,13 +133,18 @@ NOTICE_TEXTS_PLATFORM = {
 # in the source it stands for); every other section of NOTICE_TEXTS is always needed. The section and the text go together: one
 # without the other is refused, so a text that has changed in the source cannot switch the check off.
 NOTICES_BY_MARK = {
-    "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Enlarges and sharpens. Uses Filter if the picture fills either dimension.",
+    "FidelityFX Super Resolution 1 (ported to C), MIT licence": b"Clean edges when the picture is enlarged. Works at once.",
     'Vulkan-Headers (Khronos Group), used under the MIT licence of its "Apache-2.0 OR MIT" choice': b"no usable Vulkan device (%u found",
     "FidelityFX SDK (MIT-listed sources)": b"mml_ffx_vkGetDeviceProcAddr",
     "miniz 3.0.2 (FidelityFX backend)": b"mml_ffx_mz_uncompress",
 }
 EXECUTABLE = set(RELEASE_EXE.values())
+# What keeps game data and stray files out of a member we do ship (m7-distcap20a). Our PE file stores the program's zero-filled arrays,
+# which the ELF file only names, so the Windows program has a size cap of its own; what a program holds besides empty blocks has a limit.
 MAX_MEMBER = 64 << 20
+MAX_WINDOWS_PROGRAM = 128 << 20
+FILLED_BLOCK = 4096
+MAX_FILLED = 16 << 20
 # the sonames the Linux program's SDL3 must be able to load (its `.note.dlopen` lists them), with the build host's development
 # package SDL's configure step needs to find each (it drops a missing one silently) and what the player loses without it
 REQUIRED_DLOPEN = {
@@ -153,16 +160,18 @@ This is a 2.0 test build: unfinished work for trying out, not a release.
 Source revision: {revision}.
 
 A native PC port of the US release of Mega Man Legends (NTSC-U, SLUS-00603),
-rebuilt from the project's decompiled C. With no option turned on
-it plays as 1.0 does.
+rebuilt from the project's decompiled C. 2.0's controls are the default;
+choose 1.0 (original) under Options, Controls. With the options of the Game
+page off too, it plays as 1.0 does.
 
 New in 2.0 so far
 -----------------
 {features}
 
-Options go under [options] in the settings file, for example
-game.fast_loading=on. ./"Mega Man Legends" --list-options prints them all; the
-ones "Not included in this build" do nothing yet.
+Set the options in the game (Options, L2 and R2 turn the pages) or under
+[options] in the settings file, for example controls.scheme=1.0.
+./"Mega Man Legends" --list-options prints them all; the ones "Not included in
+this build" do nothing yet.
 
 Beside an installed 1.0
 -----------------------
@@ -200,8 +209,9 @@ First run
      It adds a "Mega Man Legends 2.0" shortcut to your desktop folder, beside
      the one of 1.0; if GNOME shows it greyed out, right-click it and choose
      Allow Launching.
-  4. At the title press Return (Start); the arrow keys move, Z is Cross.
-     Escape or closing the window quits, F11 toggles fullscreen.
+  4. At the title press Return (Start). W, A, S and D move, the mouse aims and
+     fires, Space is Cross: it confirms and jumps.
+     Escape opens the menu. Choose Quit game to exit. F11 toggles fullscreen.
 
 Settings are saved in $XDG_CONFIG_HOME/mml-pc/config-2.0.ini (else
 ~/.config/mml-pc/config-2.0.ini), memory cards in $XDG_DATA_HOME/mml-pc/
@@ -232,15 +242,17 @@ README_WINDOWS = """Mega Man Legends PC {version} (Windows x86-64)
 =================================================
 This is a 2.0 test build: unfinished work for trying out, not a release.
 Source revision: {revision}
-With no option turned on it plays as 1.0 does.
+2.0's controls are the default; choose 1.0 (original) under Options, Controls.
+With the options of the Game page off too, it plays as 1.0 does.
 
 New in 2.0 so far
 -----------------
 {features}
 
-Options go under [options] in the settings file, for example
-game.fast_loading=on. "Mega Man Legends.exe" --list-options prints them all;
-the ones "Not included in this build" do nothing yet.
+Set the options in the game (Options, L2 and R2 turn the pages) or under
+[options] in the settings file, for example controls.scheme=1.0.
+"Mega Man Legends.exe" --list-options prints them all; the ones "Not included
+in this build" do nothing yet.
 
 Beside an installed 1.0
 -----------------------
@@ -266,7 +278,8 @@ First run
    retain every BIN referenced by the CUE beside it.
 3. Double-click "Mega Man Legends.exe" (the blue MML icon). Choose your disc
    under Disc, adjust display, audio and controls, then Start. Return is
-   Start, arrows move, Z is Cross; Escape quits and F11 toggles fullscreen.
+   Start, W, A, S and D move, the mouse aims and fires, Space is Cross (it
+   confirms and jumps); Escape opens the menu and F11 toggles fullscreen.
 
 The default data root is the folder containing the program, independent of
 where it is started. Keep that folder writable: build holds output files.
@@ -354,6 +367,20 @@ def cut_short(data, kind):
     except struct.error:
         return "its tables lie outside the file"
     return f"it is {len(data)} bytes long and needs {max(ends)}" if max(ends) > len(data) else None
+
+
+def filled_bytes(data):
+    """The bytes of `data` in blocks of FILLED_BLOCK that are not all zero. Whole blocks, not single bytes: data with many zeros in it
+    (a 4-bit picture) counts in full, only empty memory does not."""
+    blocks = (data[i:i + FILLED_BLOCK] for i in range(0, len(data), FILLED_BLOCK))
+    return sum(len(block) for block in blocks if block.count(0) != len(block))
+
+
+def check_size(member, size, windows):
+    """Refuse an archive member of `size` bytes over its cap; the Windows program is the one with a cap of its own."""
+    cap = MAX_WINDOWS_PROGRAM if windows and member.partition("/")[2] == RELEASE_EXE["windows"] else MAX_MEMBER
+    if size > cap:
+        raise Refusal(f"{member}: over the {cap >> 20} MiB member cap")
 
 
 def check_exe(path, forbidden=None):
@@ -595,8 +622,7 @@ def read_zip(raw):
         for info in sorted(z.infolist(), key=lambda info: info.header_offset):
             mode = info.external_attr >> 16
             regular = not info.is_dir() and stat.S_IFMT(mode) in (0, stat.S_IFREG)
-            if info.file_size > MAX_MEMBER:
-                raise Refusal(f"{info.filename}: over the {MAX_MEMBER >> 20} MiB member cap")
+            check_size(info.filename, info.file_size, windows=True)
             if info.header_offset != end:
                 raise Refusal(f"{info.filename}: bytes of no member before it")
             end += 30 + sum(struct.unpack_from("<HH", raw, end + 26)) + info.compress_size
@@ -616,8 +642,7 @@ def read_tar(raw):
     members, end = [], 0
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
         for ti in tar:
-            if ti.size > MAX_MEMBER:
-                raise Refusal(f"{ti.name}: over the {MAX_MEMBER >> 20} MiB member cap")
+            check_size(ti.name, ti.size, windows=False)
             members.append((ti.name, ti.isdir(), ti.isreg(), ti.mode, tar.extractfile(ti).read() if ti.isreg() else b""))
             end = ti.offset_data + (-(-ti.size // 512) * 512 if ti.isreg() else 0)
     if len(data) < end + 1024 or any(data[end:]):   # tarfile also stops, without a word, at a header it cannot read
@@ -735,6 +760,9 @@ def check_archive(path, forbidden=None):
                 raise Refusal(f"{member}: not an x86-64 ELF executable")
             if cut := cut_short(data, "PE" if windows else "ELF"):
                 raise Refusal(f"{member}: the program is cut short: {cut}")
+            if (filled := filled_bytes(data)) > MAX_FILLED:
+                raise Refusal(f"{member}: {filled} bytes in blocks that are not empty, over the {MAX_FILLED >> 20} MiB for a program: "
+                              "find out what was added before raising MAX_FILLED")
             if not windows and not mode & 0o100:
                 raise Refusal(f"{member}: not executable")
             if not windows:

@@ -2,10 +2,10 @@
 """The game's replays at each scale of the Vulkan renderer (`make pc-vk-scaleplay`; docs/design-2.0/scale-play.md; task
 m7-scaleplay20a). The synthetic half is tests/test_pc_scaleplay.py.
 
-    .venv/bin/python tools/pc/scale_play.py [--part chains|twins|shown ...] [--only NAME ...] [--scales 1 2 4] [--seeds 11 12]
+    .venv/bin/python tools/pc/scale_play.py [--part chains|twins|shown|pace ...] [--only NAME ...] [--scales 1 2 4] [--seeds 11 12]
                                             [--random-passes N] [--changes N] [--pictures DIR] [--out build/pc/scaleplay]
                                             [--moments FILE [--press-file FILE]]
-                                            [--program build/pc/pc_game] [--cue CUE] [--timeout SECONDS]
+                                            [--by-rows] [--program build/pc/pc_game] [--cue CUE] [--timeout SECONDS]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do: `make pc-vk-scaleplay VK_SWDRIVER=1`). The moments and their groups are tools/pc/vk_shadow.py's (one run from power-on for
@@ -35,7 +35,14 @@ pass is printed.
            its enlarged pixels until the game draws). Printed per change: the pixels that differ from that run at each of
            the vblanks, kept and wrong apart. `--pictures DIR`: for every moment the window at scale 1 beside the window
            at scale 4 as one PNG, and for a change with kept pixels the change run beside the new scale's run, in DIR
-           (outside the checkout; game output).
+           (outside the checkout; game output). The window does not wait for 1/60 s (`--unpaced`), which the next part allows.
+  pace     only when asked for: what `--unpaced` may change, which is nothing but the time. Per group and seed two runs of the
+           Vulkan renderer in the same window with --random-passes passes of random input after the last moment, one paced
+           at 60 vblanks a second and one not. Judged: the definition between the two, and the window's pixels at the moments
+           and at 12 random vblanks; the paced run took its vblanks' time (else nothing was tested).
+
+`--by-rows` (chains and twins): the renderer and its first scale are chosen by the option rows a player has (graphics.renderer,
+graphics.resolution) and not by --renderer and --scale.
 
 Last line `pc-vk-scaleplay: PASS|FAIL ...`. Exit status: 0 pass, 1 a check failed or a run failed, 2 setup error."""
 import argparse
@@ -61,7 +68,7 @@ import vk_shadow as vs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/scaleplay"
-PARTS = ("chains", "twins", "shown")
+PARTS = ("chains", "twins", "shown")     # by default; "pace" only when asked for
 PASS_RE = re.compile(r"^pc_game: pass (\d+) ram=([0-9a-f]{16}) scale=(\d)$", re.M)
 MOMENT_RE = re.compile(r"^pc_game: dumped moment (\S+) .*: pass=(\d+) cd=\d+ since=\d+ vblank=(\d+) ", re.M)
 SHOWN_RE = re.compile(r"^pc_game: dumped the window of vblank (\d+) \((\d+)x(\d+), scale (\d)\) to ", re.M)
@@ -79,9 +86,15 @@ class Problem(Exception):
     pass
 
 
+BY_ROWS = False     # --by-rows
+
+
 def scale_args(scale, plan=()):
     """pc_game's arguments for the Vulkan renderer at `scale`, with the changes [(vblank, scale)] of `plan`."""
-    out = ["--renderer", "vulkan", "--scale", str(scale)]
+    if BY_ROWS:
+        out = ["--option", "graphics.renderer=high", "--option", f"graphics.resolution={'original' if scale == 1 else f'{scale}x'}"]
+    else:
+        out = ["--renderer", "vulkan", "--scale", str(scale)]
     for vblank, to in plan:
         out += ["--scale-at", f"{vblank}:{to}"]
     return out
@@ -90,7 +103,7 @@ def scale_args(scale, plan=()):
 def pass_rows(text):
     """[(pass, RAM hash)] of a log's --trace-passes lines, the scales the lines name in order of appearance, and what is wrong
     with the trace itself: a line that began and cannot be read (the log takes the game's stderr too, and a line from there
-    once cut a trace line in two: the pass was then missing from the list, not different), or passes out of order."""
+    once cut a trace line in two: the pass was then missing from the list, not different), passes out of order, or passes without a line."""
     found = PASS_RE.findall(text)
     rows = [(int(p), h) for p, h, _ in found]
     scales = list(dict.fromkeys(int(s) for _, _, s in found))
@@ -101,6 +114,10 @@ def pass_rows(text):
     back = [(x[0], y[0]) for x, y in zip(rows, rows[1:]) if y[0] <= x[0]]
     if back:
         wrong.append(f"the trace's passes are out of order: pass {back[0][1]} follows pass {back[0][0]}")
+    lost = [(0, rows[0][0])] if rows and rows[0][0] > 1 else []     # a pass two traces lack alike is compared by neither
+    lost += [(x[0], y[0]) for x, y in zip(rows, rows[1:]) if y[0] > x[0] + 1]
+    if lost and not wrong:
+        wrong.append(f"the trace has no line for the passes {lost[0][0] + 1} to {lost[0][1] - 1}")
     return rows, scales, wrong
 
 
@@ -199,7 +216,7 @@ def read_ppm(path):
 class Run:
     """One run of pc_game and what it left."""
 
-    def __init__(self, a, program, out, label, mode, args, moments, presses, card_opts, frames, window=False, shown=()):
+    def __init__(self, a, program, out, label, mode, args, moments, presses, card_opts, frames, window=False, shown=(), paced=False):
         self.name = f"{label} {mode}"
         folder = out / label / mode
         folder.mkdir(parents=True, exist_ok=True)
@@ -214,7 +231,7 @@ class Run:
                 self.shown_files[v] = rf.checked_destination(folder / f"window-{v}.ppm", "a picture")
                 self.shown_files[v].unlink(missing_ok=True)
                 extra += ["--dump-frame", str(v), str(self.shown_files[v])]
-            extra += ["--window", "--dump-shown"]
+            extra += ["--window", "--dump-shown", *([] if paced else ["--unpaced"])]
         else:
             for m in moments:
                 self.files[m["name"]] = rf.checked_destination(folder / f"{m['name']}.png", "a picture")
@@ -411,6 +428,44 @@ def part_twins(a, program, out, label, moments, presses, card_opts, rng):
     return problems, report
 
 
+def judge_pace(paced, free, vblanks, shots):
+    """The problems of an unpaced run against its paced twin (the definition apart), VBLANKS long, with pictures at the vblanks SHOTS."""
+    problems = []
+    if paced.seconds < 0.95 * vblanks / 60:
+        problems.append(f"{paced.name}: {vblanks} vblanks in {paced.seconds:.1f} s: it was not paced, so nothing was compared")
+    for v in shots:
+        one, two = paced.window(v), free.window(v)
+        if one is None or two is None:
+            problems.append(f"{free.name}: no picture of the window at vblank {v}")
+        elif one != two:
+            problems.append(f"{free.name}: the window at vblank {v} differs from the paced run's")
+            break
+    return problems
+
+
+def part_pace(a, program, out, label, moments, presses, card_opts, rng):
+    problems, report = [], []
+    end, at, last = probe(a, program, out, label, moments, presses, card_opts)
+    for seed in a.seeds:
+        r = random.Random(f"pace-{label}-{seed}")
+        extra = random_presses(r, end + 1, a.random_passes)
+        shots = sorted(set(at.values()) | set(r.sample(range(60, last + a.random_passes), 12)))
+        check_dumps(label, shots)
+        common = (moments, presses + extra, card_opts, end + a.random_passes)
+        paced, free = (Run(a, program, out, label, f"pace-{seed}-{name}", scale_args(WINDOW), *common, window=True, shown=shots, paced=name == "paced")
+                       for name in ("paced", "free"))
+        report += [f"pace    {label} seed {seed}: {len(extra)} random presses, pictures at the vblanks {shots}", paced.line(), free.line()]
+        bad = [f"{x.name}: the run did not end at its frame bound ({x.msg}; log {x.log})" for x in (paced, free) if not x.ok]
+        problems += bad
+        if not bad:
+            for x in (paced, free):
+                problems += [f"{x.name}: {p}" for p in judge_vulkan(x, [WINDOW])]
+            got, lines = judge_definition(paced, free)
+            problems += got + judge_pace(paced, free, last + a.random_passes, shots)
+            report += lines
+    return problems, report
+
+
 def part_shown(a, program, out, label, moments, presses, card_opts, rng):
     problems, report = [], []
     end, at, last = probe(a, program, out, label, moments, presses, card_opts)
@@ -502,7 +557,8 @@ def part_shown(a, program, out, label, moments, presses, card_opts, rng):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Run the game's moments at each scale of the Vulkan renderer and compare with the original renderer.")
-    ap.add_argument("--part", action="append", choices=PARTS, default=[], help="default: all three")
+    ap.add_argument("--part", action="append", choices=(*PARTS, "pace"), default=[], help="default: chains, twins and shown")
+    ap.add_argument("--by-rows", action="store_true", help="choose the renderer and the scale by the option rows (chains, twins)")
     ap.add_argument("--program", default="build/pc/pc_game")
     ap.add_argument("--cue", default=game_run.DEFAULT_CUE)
     ap.add_argument("--out", default=DEFAULT_OUT, help="logs, RAM hash files, sound and pictures (under build/)")
@@ -519,6 +575,11 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=7200.0, help="wall-clock seconds per run")
     ap.add_argument("--pictures", metavar="DIR", help="the shown part's pictures side by side, as PNG (outside the checkout; game output)")
     a = ap.parse_args(argv)
+    global BY_ROWS
+    BY_ROWS = a.by_rows
+    if a.by_rows and (not a.part or set(a.part) - {"chains", "twins"} or {5, 7} & set(a.scales)):
+        print("pc-vk-scaleplay: error: --by-rows is for --part chains and twins, at the scales the row has", file=sys.stderr)
+        return 2
     parts = a.part or list(PARTS)
     program = ROOT / a.program
     if not program.is_file():
@@ -553,7 +614,7 @@ def main(argv=None):
     except frame_card.CardError as e:
         print(f"pc-vk-scaleplay: FAIL ({e})")
         return 1
-    if "shown" in parts:    # the window on no display: SDL's offscreen video driver, no sound device
+    if {"shown", "pace"} & set(parts):    # the window on no display: SDL's offscreen video driver, no sound device
         os.environ.update(SDL_VIDEO_DRIVER="offscreen", SDL_AUDIO_DRIVER="dummy")
         for name in ("DISPLAY", "WAYLAND_DISPLAY"):
             os.environ.pop(name, None)
@@ -562,7 +623,7 @@ def main(argv=None):
         for label, ms, pr, card_opts in plan:
             rng = random.Random(f"{part}-{label}-{a.seed}")
             try:
-                got, report = {"chains": part_chains, "twins": part_twins, "shown": part_shown}[part](a, program, out / part, label, ms, pr, card_opts, rng)
+                got, report = {"chains": part_chains, "twins": part_twins, "shown": part_shown, "pace": part_pace}[part](a, program, out / part, label, ms, pr, card_opts, rng)
             except Problem as e:
                 got, report = [str(e)], []
             print("\n".join(report), flush=True)
@@ -570,7 +631,7 @@ def main(argv=None):
             changes += a.changes if part in ("chains", "shown") else len(a.seeds)
     for p in problems:
         print(f"FAIL    {p}")
-    ran = "; ".join(f"{part} at scales {' '.join(map(str, (1, WINDOW) if part == 'shown' else a.scales))}" for part in parts)
+    ran = "; ".join(f"{part} at scales {' '.join(map(str, {'shown': (1, WINDOW), 'pace': (WINDOW,)}.get(part, a.scales)))}" for part in parts)
     summary = (f"{ran}, {len(moments)} moments in {len(plan)} groups, "
                f"{changes} changes of scale while running")
     if problems:

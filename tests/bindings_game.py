@@ -1,7 +1,8 @@
 """The launcher's labels in the real game, for an MJS game-data job, outside pytest (`.venv/bin/python tests/bindings_game.py`).
 
 For each settings file the launcher's Controls page (pc_launcher_demo --bindings) says which key each button has. Those keys are pressed in the
-running game's window as SDL key events: the title's Start and New Game, a walk, START and back. The pads the game was shown must be the buttons
+running game's window as SDL key events: the title's Start and New Game, a walk, START and back, in both control schemes: 2.0 as a new player
+has it, with no word in the settings, and 1.0 chosen there. The pads the game was shown must be the buttons
 the keys stand for, and the twin, a run with no settings and the keys of KEYS (written down here, from docs/playing.md's defaults) at the same
 passes, must have the same state and position on every pass. (No press script as the twin: its pads are there at the first vertical blank of a
 pass, a key's at the second.)
@@ -15,11 +16,18 @@ import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/pc"))
+import original
+
 DISC = "disks/us/MEGAMAN_LEGENDS.chd"
 BITS = {name: 1 << i for i, name in enumerate(
     "SELECT L3 R3 START UP RIGHT DOWN LEFT L2 R2 L1 R1 TRIANGLE CIRCLE CROSS SQUARE".split())}
 WALK, MENU, END = 740, 800, 960
-KEYS = {"START": "Return", "CROSS": "Z", "CIRCLE": "X", "UP": "Up"}
+KEYS = {"2.0": {"START": "Return", "CROSS": "Space", "CIRCLE": "Left Shift", "UP": "W"},
+        "1.0": {"START": "Return", "CROSS": "Z", "CIRCLE": "X", "UP": "Up"}}
+CHOSEN = {"2.0": "", "1.0": "[options]\ncontrols.scheme=1.0\n"}
+# the recorded way counts passes: the game's own options as they were
+GAME_OPTIONS = original.options()[2:]       # the scheme is the first
 SETTINGS = {
     "one-key-given": "[keyboard]\ncross=X\nstart=Tab\nup=I\n",                                   # Circle has no line: it gets Cross's key
     "one-key-twice": "[keyboard]\ncross=K\nsquare=K\ncircle=nothing-like-it\nup=Up\n[mouse]\nl2=none-such\n",
@@ -58,7 +66,7 @@ def game(work, name, settings, args, keys):
     log, plan = home / "pads.jev", home / "plan.json"
     plan.write_text(json.dumps(dict(keys=keys, states=str(home / "states.json"))))
     command = ["build/pc/pc_game", "--play", "--chd", DISC, "--no-audio", "--no-card1", "--no-card2", "--frames", str(END),
-               "--jev-log", str(log), "--jev-record", *args]
+               "--jev-log", str(log), "--jev-record", *GAME_OPTIONS, *args]
     env = {**os.environ, "XDG_CONFIG_HOME": str(home), "XDG_DATA_HOME": str(home), "SDL_VIDEODRIVER": "dummy", "SDL_RENDER_DRIVER": "software",
            "BINDINGS_GAME_PLAN": str(plan)}
     p = subprocess.run(["gdb-multiarch", "-nx", "-batch", "-x", __file__, "--args", *command], env=env, capture_output=True, text=True, timeout=600)
@@ -103,35 +111,45 @@ def compare(work, name, settings, keys, twin):
     different = [p for p in sorted(states.keys() & twin[1].keys()) if states[p] != twin[1][p]]
     if different:
         faults.append(f"{len(different)} passes differ from the twin, first {different[0]}: {states[different[0]]} and {twin[1][different[0]]}")
-    print(name, "keys", {b: keys[b] for b in KEYS}, "presses", len(held(pads)), "passes equal to the twin",
+    print(name, "keys", {b: keys[b] for b in KEYS["1.0"]}, "presses", len(held(pads)), "passes equal to the twin",
           len(states.keys() & twin[1].keys()) - len(different), "of", len(states), flush=True)
     return faults
 
 
 def main():
+    bad = 0
     with tempfile.TemporaryDirectory(dir="build") as folder:
-        work, bad = Path(folder).resolve(), 0
-        (work / "none.ini").write_text("")
-        page = labels(work / "none.ini")
-        twin = game(work, "twin", "", ["--no-launcher", "--window"], events(KEYS))
-        faults = faults_of(*twin) + [f"without settings the page shows {page[b]} for {b}, not {k}" for b, k in KEYS.items() if page[b] != k]
-        print("twin: presses", held(twin[0]), "passes", len(twin[1]), "places", len({s[2:] for s in twin[1].values()}), flush=True)
-        for fault in faults:
-            print("FAIL twin", fault)
-            bad = 1
-        for name, settings in SETTINGS.items():
-            path = work / (name + ".ini")
-            path.write_text(settings)
-            for fault in compare(work, name, settings, labels(path), twin):
-                print("FAIL", name, fault)
+        for scheme, defaults in KEYS.items():
+            work = Path(folder).resolve() / scheme
+            work.mkdir()
+
+            def file(name, settings):
+                path = work / (name + ".ini")
+                path.write_text(settings + CHOSEN[scheme])
+                return path
+
+            page = labels(file("none", ""))
+            twin = game(work, "twin", CHOSEN[scheme], ["--no-launcher", "--window"], events(defaults))
+            faults = faults_of(*twin) + [f"without settings the page shows {page[b]} for {b}, not {k}" for b, k in defaults.items() if page[b] != k]
+            print(f"{scheme} twin: presses", held(twin[0]), "passes", len(twin[1]), "places", len({s[2:] for s in twin[1].values()}), flush=True)
+            for fault in faults:
+                print("FAIL", scheme, "twin", fault)
                 bad = 1
-        # the fault of the review, planted: Circle's label as the launcher drew it before (its default, which Cross has)
-        name = "one-key-given"
-        faults = compare(work, "planted", SETTINGS[name], {**labels(work / (name + ".ini")), "CIRCLE": "X"}, twin)
-        print("planted fault:", faults)
-        if not any("buttons shown" in f for f in faults) or not any("passes differ" in f for f in faults):
-            print("FAIL the planted fault was not found")
-            bad = 1
+            for name, settings in SETTINGS.items():
+                path = file(name, settings)
+                for fault in compare(work, name, path.read_text(), labels(path), twin):
+                    print("FAIL", scheme, name, fault)
+                    bad = 1
+            # two faults, planted: Circle's label as the launcher drew it once (1.0's default, which Cross has here), and the other scheme's keys
+            name = "one-key-given"
+            other = KEYS["1.0" if scheme == "2.0" else "2.0"]
+            for planted, path, keys in (("circle", work / (name + ".ini"), {**labels(work / (name + ".ini")), "CIRCLE": "X"}),
+                                        ("other-scheme", work / "none.ini", {**page, **other})):
+                faults = compare(work, "planted-" + planted, path.read_text(), keys, twin)
+                print(scheme, "planted fault", planted, faults)
+                if not any("buttons shown" in f for f in faults) or not any("passes differ" in f for f in faults):
+                    print("FAIL the planted fault was not found")
+                    bad = 1
     print("bindings_game:", "FAIL" if bad else "PASS")
     return bad
 

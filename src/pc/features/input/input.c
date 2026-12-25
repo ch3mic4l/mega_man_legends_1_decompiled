@@ -62,6 +62,18 @@ static void forget_actions(void) {
     forget_look();
 }
 
+/* The mouse's OK button presses Cross while a menu or a text box is up. Control scheme 1.0 has no mouse button of its own: there a button the player
+ * gave to a pad button keeps only that. */
+static bool ok_is_cross(void) {
+    int i;
+
+    if (screen == PC_INPUT_PLAY || ok_source == MOUSE_NONE) return false;
+    for (i = 0; !modern && i < 16; i++) {
+        if (button_source[i] == ok_source) return false;
+    }
+    return true;
+}
+
 static void update_capture(void) {
     static bool warned;
     bool capture = window != NULL && focused && screen != PC_INPUT_MENU && (wanted() & PC_INPUT_LOOK);
@@ -87,7 +99,10 @@ void pc_input_want(PcInputUser user, u32 actions) {
 }
 
 void pc_input_set_screen(PcInputScreen now) {
-    if (modern && (screen == PC_INPUT_PLAY) != (now == PC_INPUT_PLAY) && ok_source) {
+    PcInputScreen before = screen;
+
+    screen = now == PC_INPUT_PLAY ? before : now;    /* the one of the two that is no play */
+    if ((before == PC_INPUT_PLAY) != (now == PC_INPUT_PLAY) && (modern ? ok_source != MOUSE_NONE : ok_is_cross())) {
         /* Only OK changes meaning, and even it can already be Cross. */
         u32 actions = 0;
         for (int i = 0; i < 16; i++)
@@ -103,6 +118,7 @@ void pc_input_set_screen(PcInputScreen now) {
         forget_look();
     }
     screen = now;
+    pc_pad_sdl_menu_arrows(modern && screen != PC_INPUT_PLAY);
     if (screen == PC_INPUT_PLAY) ok_mouse = false;
     update_capture();
 }
@@ -136,6 +152,7 @@ static s32 take_units(float *carry, float units) {
 }
 
 static bool cross_mouse_down(void);
+static bool source_down(int source);
 
 void pc_input_pass(void) {
     u32 want = focused ? wanted() : 0;    /* without the focus every action is neutral */
@@ -186,6 +203,10 @@ int pc_input_ok_held(void) {
 
 int pc_input_ok_pressed(void) {
     return ok_pressed;
+}
+
+int pc_input_ok_alone(void) {
+    return pc_pad_sdl_ok_alone() || (focused && ok_bound && !ok_is_cross() && source_down(ok_source));
 }
 
 u16 pc_input_ok_bits(void) {
@@ -286,29 +307,30 @@ int pc_input_mouse_ok_source(void) {
 }
 
 u16 pc_input_mouse_mask(void) {
+    bool ok = ok_is_cross();
     u16 mask = 0;
     int i;
 
     if (modern && !focused) return 0;
     for (i = 0; i < 16; i++) {
         int source = source_for(i);
-        if (modern && screen != PC_INPUT_PLAY && source == ok_source) continue;
+        if (ok && source == ok_source) continue;
         if (source_down(source)) mask |= (u16)(1u << i);
     }
-    if (modern && screen != PC_INPUT_PLAY && source_down(ok_source)) mask |= PC_PAD_CROSS;
+    if (ok && focused && source_down(ok_source)) mask |= PC_PAD_CROSS;
     return mask;
 }
 
 u16 pc_input_mouse_ok_mask(void) {
-    bool ok_is_cross = modern && screen != PC_INPUT_PLAY; /* as in pc_input_mouse_mask */
+    bool as_cross = ok_is_cross();
     int i, cross = ok_bound ? MOUSE_NONE : pc_input_mouse_source(PC_PAD_CROSS);
-    u16 mask = ok_is_cross && source_down(ok_source) ? PC_PAD_CROSS : 0;
+    u16 mask = as_cross && focused && source_down(ok_source) ? PC_PAD_CROSS : 0;
 
     if (modern && !focused) return 0;
     for (i = 0; i < 16; i++) {
         int source = source_for(i);
 
-        if ((source == ok_source && !ok_is_cross) || (source == cross && source != ok_source)) {
+        if ((source == ok_source && !as_cross) || (source == cross && source != ok_source)) {
             if (source_down(source)) mask |= (u16)(1u << i);
         }
     }
@@ -407,6 +429,7 @@ void pc_input_reset(void) {
 void pc_input_scheme(int enabled) {
     modern = enabled != 0;
     pc_pad_sdl_scheme(enabled);
+    pc_pad_sdl_menu_arrows(modern && screen != PC_INPUT_PLAY);
     pc_input_reset();
     look_mouse = false;
     ok_pad = false;
@@ -511,7 +534,7 @@ const char *pc_bind_name(PcBindColumn column, int input) {
 }
 
 const char *pc_bind_refused(PcBindColumn column, int input) {
-    if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_ESCAPE) return "This key closes the game.";
+    if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_ESCAPE) return "This key opens the menu.";
     if (column == PC_BIND_KEYBOARD && input == SDL_SCANCODE_F11) return "This key turns full screen on and off.";
     /* the settings file has names only: one that does not lead back to the input would be another one after a restart */
     if (pc_bind_input(column, pc_bind_name(column, input)) != input) {

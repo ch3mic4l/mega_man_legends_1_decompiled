@@ -18,6 +18,7 @@ import zipfile
 from pathlib import Path
 
 import run_remote as rr
+import original
 
 HERE = Path(__file__).resolve().parent
 OUT = rr.ROOT / 'build/win/vkrun'
@@ -55,9 +56,10 @@ def window(wdir, build, seconds, rerun):
     inputs = {'bin/pc_game.exe': with_vulkan(build / 'pc_game.exe'), 'bin/vk_run.ps1': HERE / 'vk_run.ps1', f'disks/{rr.DISC.name}': rr.DISC}
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
+    # 1.0's options: the script presses START through the opening scenes, which a player's Skip cutscenes answers with its prompt.
     # The step's files come back only from a job that ended with 0, and the pictures matter most when a check failed: the script's own
     # exit code goes into the log, and the verdict is read from its last line.
-    lines = [POWERSHELL + rf'bin\vk_run.ps1 -Seconds {seconds}', 'echo vkrun-exit: %errorlevel%', 'ver >nul']
+    lines = [POWERSHELL + rf'bin\vk_run.ps1 -Seconds {seconds} -Options "{" ".join(original.options())}"', 'echo vkrun-exit: %errorlevel%', 'ver >nul']
     rc, log = rr.win.step('vkrun', wdir, lines, home_only=True, desktop=True, inputs=inputs, outputs={'build/vkrun.zip': OUT / 'vkrun.zip'},
                           memory='2G', limit='30m', rerun=rerun)
     print('\n'.join(log))

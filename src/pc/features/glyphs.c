@@ -1,4 +1,4 @@
-/* Text-box button pictures. Only the eight cells in row four are writable.
+/* Text-box button pictures. Row four holds pad pictures; key_names.c owns the spare rows.
  * All coordinates below are VRAM words, except inside the pixel artist.
  * The font page is watched, read and written through the renderer switch
  * (gpu_select.h, "the listeners"): the pixels are the drawing renderer's. */
@@ -15,6 +15,12 @@ static Glyph shown[8];
 static int page; /* the recognised font is in VRAM and its cells are saved */
 static unsigned tiles;
 static GlyphLayout option;
+static void (*names)(const Glyph *);
+
+void pc_glyph_on_names(void (*update)(const Glyph *)) {
+    names = update;
+    if (page) names(shown);
+}
 
 /* Four columns by six rows, high nibble first. Narrow lowercase forms
  * distinguish the second letters of the short key names. */
@@ -108,6 +114,7 @@ static void move_cell(int i, Cell cell, int save) {
 static void forget(void) {
     int i;
     if (page) {
+        if (names) names(NULL);
         for (i = 0; i < 8; i++) move_cell(i, originals[i], 0);
         page = 0;
         memset(originals, 0, sizeof(originals));
@@ -117,6 +124,12 @@ static void forget(void) {
 
 GlyphLayout pc_glyph_layout(void) {
     return option;
+}
+
+int pc_glyph_original(int i, u16 words[12][3]) {
+    if (!page || i < 0 || i >= 8) return 0;
+    memcpy(words, originals[i], sizeof(originals[i]));
+    return 1;
 }
 
 void pc_glyph_refresh(void) {
@@ -139,6 +152,7 @@ void pc_glyph_refresh(void) {
         }
     }
     memcpy(shown, current, sizeof(shown));
+    if (names) names(shown);
 }
 
 static int recognised(void) {

@@ -53,6 +53,7 @@ u8 *Pool_take_small_effect(void) {
             }
         }
     }
+    PC_HOOK(drop_give_way);
     return 0;
 }
 

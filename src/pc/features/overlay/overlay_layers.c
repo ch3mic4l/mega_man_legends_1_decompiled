@@ -7,6 +7,7 @@
 static const char *const names[PC_OVERLAY_LAYER_COUNT] = {
     [PC_OVERLAY_LAYER_TIMER] = "play timer",     [PC_OVERLAY_LAYER_CROSSHAIR] = "crosshair",
     [PC_OVERLAY_LAYER_SKIP] = "Skip prompt",     [PC_OVERLAY_LAYER_OPTIONS] = "Options window",
+    [PC_OVERLAY_LAYER_QUIT] = "Quit game",
     [PC_OVERLAY_LAYER_TEST_CARD] = "test card",
 };
 
@@ -17,7 +18,7 @@ static struct {
     const u16 *(*vram)(void);
     PcOverlayFont font;
     PcOverlay picture;
-    int warned;
+    int warned, hold;
 } s;
 
 void pc_overlay_layer_set(PcOverlayLayer slot, PcOverlayLayerFn fn) {
@@ -30,8 +31,12 @@ void pc_overlay_layers_font(const PcOverlayGameFont *game, const u16 *(*vram)(vo
     s.vram = vram;
 }
 
+void pc_overlay_layers_hold(int on) {
+    s.hold = on;
+}
+
 PcOverlay *pc_overlay_layer_begin(PcOverlayLayer slot) {
-    if (s.vram != NULL) {
+    if (s.vram != NULL && !(s.hold && s.font.version != 0)) {
         PcOverlayGameFont game = s.game;
 
         game.vram = s.vram();

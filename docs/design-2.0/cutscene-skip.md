@@ -358,7 +358,7 @@ The user answered all eight questions on 2026-12-01 23:37 ("go with your recomme
 - **Q5:** the four face buttons and whatever is bound to OK mash; not Start, the d-pad or the shoulder buttons.
 - **Q6:** the prompt sits above the timer, bottom right.
 - **Q7:** a scene with a choice: the skip stops at the choice and resumes after the player chooses.
-- **Q8:** mashing applies to every text box (shops and talk too); the prompt only to scenes. Choices, name entry and
+- **Q8:** mashing applies to every text box (shops and talk too); the prompt only to scenes, and not to the two that are shops. Choices, name entry and
   number entry are untouched.
 - **Where the new `PC_HOOK()` lines live:** only on `mml1-2.0`, so `mml1-1.0` stays exactly as tagged. The cost is a
   small merge conflict when 1.0 work edits the same functions, looked at again only if that cost grows. This holds for

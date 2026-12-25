@@ -6,7 +6,7 @@
  *      decodes them with zlib and compares them with the same formulas; the refusals (outside build/, `..`, a symbolic link as the
  *      directory or the file, a hard-linked file, a directory as the file);
  *   4. the window (src/pc/sdl/video.c) on SDL's dummy video driver: open, present, the picture kept, a size change, the quit flag by
- *      SDL_EVENT_QUIT and by Escape, the keyboard reaching the pad core, the 60 Hz pacing, the refusals.
+ *      SDL_EVENT_QUIT, Escape as a menu request, the keyboard reaching the pad core, the 60 Hz pacing, the refusals.
  *
  *     pc_videotest [WORKDIR]    (default build/pc/videotest-work; it must lie under the repository's build/)
  *
@@ -826,7 +826,11 @@ static void window_cases(void) {
     push_key(SDL_SCANCODE_F5, SDLK_F5, 1);                   /* any other key does not end it */
     CHECK(pc_video_pump(v) == 0);
     push_key(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, 1);
-    CHECK(pc_video_pump(v) == 1);
+    CHECK(pc_video_pump(v) == 0);
+    CHECK(pc_video_escape(v) == 1);
+    CHECK(pc_video_escape(v) == 0);
+    push_key(SDL_SCANCODE_ESCAPE, SDLK_ESCAPE, 1);
+    CHECK(pc_video_pump(v) == 0 && !pc_video_escape(v));
     {
         SDL_Event e;
 

@@ -44,7 +44,7 @@ def test_start_menu_save(tmp_path):
                 aliases.append(f"-Wl,--defsym={name}=ps1ram+{addr - 0x80000000}")
         exe = tmp_path / "save"
         run(*flags, "-Wl,--gc-sections", *objects, *aliases, "-o", exe)
-        traces.append(run(exe))
+        traces.append(run(exe, "off") if hooks else run(exe))
         if hooks:
             run(exe, "on")
             feature = ROOT / "src/pc/features/start_menu_save.c"
@@ -52,18 +52,25 @@ def test_start_menu_save(tmp_path):
                     ("idx[0].node = node;", "idx[0].node == 0"),
                     ("memcpy(Stage_choice_words, choices, sizeof choices);", "memcmp(choices,"),
                     ("memcpy(Game_work + 0x28, totals, sizeof totals);", "memcmp(totals,"),
-                    ("memcpy(Game_work + 0x66, counts, sizeof counts);", "memcmp(counts,")]:
+                    ("memcpy(Game_work + 0x66, counts, sizeof counts);", "memcmp(counts,"),
+                    ("quit_row = enabled() ? 6 : 5;", "m[10] == count")]:
                 source = feature.read_text()
                 assert source.count(store) == 1
                 mutant = tmp_path / feature.name
-                mutant.write_text(source.replace(store, ""))
+                missing_quit = store.startswith("quit_row")
+                mutant.write_text(source.replace(store, "if (!enabled()) return; quit_row = 6;" if missing_quit else ""))
                 run(*flags, "-iquote", feature.parent, "-c", mutant,
                     "-o", tmp_path / "src_pc_features_start_menu_save.o")
                 run(*flags, "-Wl,--gc-sections", *objects, *aliases, "-o", exe)
-                result = subprocess.run([exe, "on"], cwd=tmp_path, capture_output=True)
+                result = subprocess.run([exe, "off" if missing_quit else "on"], cwd=tmp_path, capture_output=True)
                 assert result.returncode == -6 and failure.encode() in result.stderr, result.stderr
-                print("Downtown caught omitted", store)
-    assert traces[0] and traces[0] == traces[1]
+                print("START caught", store, failure)
+    # Five original commands, Close, Triangle, START and Select. Compare
+    # both sides of each action, omitting only the separate Quit trial.
+    stride = 2 * (4 + 0x210 + 4)
+    assert len(traces[0]) == 9 * stride and len(traces[1]) == 10 * stride
+    for i in range(9):
+        assert traces[0][i*stride:(i+1)*stride] == traces[1][i*stride:(i+1)*stride], i
 
 
 def disc_walk(stage):
@@ -123,7 +130,7 @@ def disc_walk(stage):
     log = play(*menu, "--frames", "13500", *navigate, *presses(10000, SAVE + CANCEL),
                "--press", "pass:13000", "START", "--", "--save-anywhere")
     compare_visit(log)
-    assert re.findall(r"START cursor=(\d+) choices=7 edge=", log)[:8] == list("01234565")
+    assert re.findall(r"START cursor=(\d+) choices=8 edge=", log)[:8] == list("01234565")
     assert "START choice=5" in log
     assert "main state 6 step 0" in log
     assert f"START packing entrance for stage={stage} area=0" in log
@@ -173,8 +180,8 @@ def arena_walk():
         assert "main state 4 step 2" in log and "main state 6 step 0" not in log
         if option:
             assert re.search(r"START save stage=26 area=15 (Battle|Boss battle) in progress", log)
-            assert "START cursor=5 choices=7 edge=4000" in log
-            assert "START cursor=5 choices=7 edge=0040" in log
+            assert "START cursor=5 choices=8 edge=4000" in log
+            assert "START cursor=5 choices=8 edge=0040" in log
             assert "START choice=5" not in log
         else:
             assert "START save stage=" not in log

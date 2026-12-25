@@ -44,8 +44,13 @@ u32 pc_bindings_bit(int row);
 void pc_bindings_label(int row, char *out, size_t size);
 void pc_bindings_cell(int row, PcBindColumn column, PcBindingCell *cell);
 
-/* The one text of an input, for the page and the help line: a key, a mouse button, or a gamepad button as the option "Button pictures" has it. */
+/* The one text of an input, for the page and the help line: a key, a mouse button, or a gamepad button as the option "Button pictures" has it:
+ * the four shapes (UTF-8), or the letters of pc_bindings_pad_names' answer. */
 void pc_bindings_input_text(PcBindColumn column, int input, char *out, size_t size);
+
+/* Whose names the gamepad's buttons have: `names` answers 0 for the shapes, 1 for YBAX, 2 for XABY (the game gives the pictures' present
+ * layout, which knows the connected gamepad's type: glyphs.h). NULL, as before the first call: by the option's value, "Auto" as the shapes. */
+void pc_bindings_pad_names(int (*names)(void));
 
 /* What the player does to a cell. 0, or -1 when refused; pc_bindings_message says why. Only while the state is PC_BINDINGS_IDLE. */
 int pc_bindings_change(int row, PcBindColumn column);    /* waits for a press */

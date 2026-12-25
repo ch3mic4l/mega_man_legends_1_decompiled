@@ -274,12 +274,12 @@ its samples. A 4× draw alone does not perform a 16-sample resolve. **Light** as
 decodes each sample, averages in linear light and re-encodes. Both use the same 4×4 subpixel positions
 at output resolution and score in display RGB. Bilinear uses an unjittered input. Flicker is the mean
 absolute change in 8-bit RGB between adjacent frames, zero for still bilinear. Start-up covers the
-first seven pairs (or all available if shorter). Settled covers the last eight pairs from 16 frames
+first seven pairs (or all available if shorter). Settled covers the last eight pairs from 24 frames
 onward. Shorter runs print “no settled window”. This split measures time since reset. The 16-frame
 tail can still catch decay in FSR 2, so use 32 frames for the decision. The cut resets on the last frame.
 
-**U2-2 should use raw display codes without flags for both 2.3.4 and 3.1.6.** The settled figure
-supports the same choice. On lavapipe at 320×240 → 640×480 (`--colour all --frames 32`), the
+**U2-2 should use raw display codes without flags for both 2.3.4 and 3.1.6.** The decision rests on the encoded reference, as the lead in light varies with size and run length and settled change is a weak tie-breaker.
+On lavapipe at 320×240 → 640×480 (`--colour all --frames 32`), the
 four still views give these final-frame PSNRs in dB (mean / worst, higher is better) and changes
 in channel codes (lower is better). Flagged output matched raw byte for byte on every frame.
 
@@ -297,3 +297,18 @@ references (encoded / light gains of 1.41 / 0.22 and 1.52 / 0.16 dB respectively
 Revisit each choice if the renderer starts blending in linear light, a provider acts on the flags,
 or GPU captures of game scenes show that linear improves the renderer-matched score or visibly
 reduces shimmer without sacrificing detail.
+
+RTX 5080, 320×240 to 640×480, same four still views (December 23, rtx-16.log and
+rtx-32.log). Mean / worst in dB. The old logs label a 16-frame tail that we now omit.
+
+| Frames | Version | Setting | Encoded | Light | Start-up | Settled |
+|---|---|---|---|---|---:|---:|
+| 16 | 2.3.4 | Raw | 27.31 / 21.88 | 26.29 / 21.05 | 6.4199 | — |
+| 16 | 2.3.4 | Linear | 25.54 / 20.73 | 25.97 / 21.16 | 6.8550 | — |
+| 16 | 3.1.6 | Raw | 26.60 / 21.06 | 25.52 / 20.40 | 0.6172 | — |
+| 16 | 3.1.6 | Linear | 25.59 / 20.11 | 25.87 / 20.49 | 0.7260 | — |
+| 32 | 2.3.4 | Raw | 28.75 / 23.55 | 27.33 / 22.37 | 6.4199 | 0.2039 |
+| 32 | 2.3.4 | Linear | 26.78 / 22.22 | 27.47 / 22.89 | 6.8550 | 0.2159 |
+| 32 | 3.1.6 | Raw | 27.56 / 22.19 | 26.26 / 21.34 | 0.6172 | 0.1302 |
+| 32 | 3.1.6 | Linear | 26.40 / 21.13 | 26.86 / 21.68 | 0.7260 | 0.1374 |
+| 16 / 32 | Both | Bilinear | 24.18 / 18.91 | 23.78 / 18.69 | 0 | — / 0 |

@@ -1408,6 +1408,7 @@ void Stage_pickup_move(u8 *rec) {
         if ((hit & 0x1000) || --rec[0xB] == 0) {
             if (((s32)((u32)*(u16 *)(rec + 0x2E) << 16) >> 17) < 2) { /* PS1-layout */
                 rec[0xB] = 0x96;
+                PC_HOOK(drop_rest, rec);
                 scale = *(u16 *)(rec + 0x3E);
                 *(u16 *)(rec + 0x2E) = 0;
                 *(u16 *)(rec + 0x26) = 0;
@@ -1443,10 +1444,12 @@ void Stage_pickup_wait(u8 *rec) {
     s32 room; /* the height left between the floor (less the entry's limit) and the record's height */
     s32 speed;
 
+    PC_HOOK(drop_wait, rec);
     spray->timer--;
     if (spray->timer == 0) {
         spray->state++;
         spray->timer = (rand() & 7) + 0x1E;
+        PC_HOOK(drop_drawn, rec);
     }
     floor = Map_probe_floor(rec + 0x38 /* PS1-layout: the owner's position pointer */, (s32 *)(spray->f03 * 0x30 + Stage_pickup_contact_rows + spray->type * 0xC), *(s16 *)(rec + 0x2E) /* PS1-layout: a signed read of the u16 vel[1] */, 0xFFFF); /* PS1-layout: 0x30/0xC-byte table rows */
     lim = *(s16 *)(Stage_pickup_floor_clearances + spray->type * 0xC + spray->f03 * 0x30) + 1; /* PS1-layout: the halfword +0xA of a 0xC-byte table entry */
@@ -1475,6 +1478,7 @@ void Stage_pickup_blink(u8 *rec) {
     s32 speed;
     u8 count; /* a byte: the asm wraps it at 8 bits (formlint: a wider local differs in 12 lines) */
 
+    PC_HOOK(drop_blink, rec);
     count = spray->timer - 1;
     spray->kind ^= 2;
     spray->timer = count;

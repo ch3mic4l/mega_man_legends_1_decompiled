@@ -13,7 +13,7 @@
  *
  *     --window [--scale N]            opens an SDL3 window (src/pc/sdl/video.c, 60 presents a second) showing the display area of the
  *                                     software GPU's VRAM once per vblank; the keyboard and gamepad drive port 1; closing the window
- *                                     or Escape ends the run (`pc_game: window closed`, exit 0). Without it SDL's video is never started.
+ *                                     ends the run (`pc_game: window closed`, exit 0). Without it SDL's video is never started.
  *     --dump-frame N FILE             (repeatable, up to PC_FRONTEND_MAX_DUMPS) the display area as it is at vblank N of the virtual
  *                                     clock (seen when the counter reaches N, before that vblank's VSyncCallback function) as an 8-bit RGB PNG at FILE, under
  *                                     the repository's build/ (src/pc/runtime/outpath.h). Headless or windowed.
@@ -98,6 +98,8 @@ void pc_frontend_audio(PcFrontend *f, PcAudioOut *audio);
 void pc_frontend_unseen(PcFrontend *f, int on);
 
 /* At the top of a pass in control scheme 2.0, before pc_crosshair_capture: the window takes the marks of the passes whose pictures come up now. */
+void pc_frontend_menu_install(void);
+int pc_frontend_quit_open(void);
 void pc_frontend_sight_pass(void);
 
 /* The dumps asked for and not taken: the run ended before their vblank or moment. Prints one line each (`pc_game: --dump-frame N: the run

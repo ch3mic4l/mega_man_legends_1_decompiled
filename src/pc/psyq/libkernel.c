@@ -24,6 +24,7 @@
 
 typedef struct {
     PcCoro *coro;
+    void (*entry)(void);
     int used;
 } Thread;
 
@@ -71,6 +72,13 @@ u32 pc_kernel_tcb_addr(u32 i) {
 
 u32 pc_kernel_current_thread(void) {
     return TH_HANDLE(current);
+}
+
+int pc_kernel_has_entry(void (*entry)(void)) {
+    for (u32 i = 1; i < PC_KERNEL_THREADS; ++i) {
+        if (threads[i].used && threads[i].entry == entry) return 1;
+    }
+    return 0;
 }
 
 s32 pc_kernel_critical_depth(void) {
@@ -132,6 +140,7 @@ u32 OpenTh(void (*entry)(void), u32 sp, u32 gp) {
         ps1_fatal("OpenTh: the TCB of the running thread (closed, not yet switched away) would be reopened");
     }
     threads[i].coro = pc_coro_new(entry, 0);
+    threads[i].entry = entry;
     threads[i].used = 1;
     t = pc_kernel_tcb(i);
     t->status = PC_TCB_IN_USE;

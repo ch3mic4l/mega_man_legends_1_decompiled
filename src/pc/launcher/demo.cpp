@@ -68,6 +68,20 @@ bool test_labels()
     return pc_bindings_put_back(14, 0) == 0 && label_is(config, 14, 0, "Z") && label_is(config, 13, 0, "X");
 }
 
+// A player who has not chosen a scheme sees 2.0's keys; the one who chose 1.0 sees 1.0's.
+bool test_player_labels()
+{
+    PcUserConfig config;
+    pc_user_config_init(&config);
+    pc_option_player_start(1);
+    bool ok = label_is(config, 4, 0, "W") && label_is(config, 14, 0, "Space") && label_is(config, 13, 0, "Left Shift") &&
+              label_is(config, 15, 0, "F") && label_is(config, 14, 1, "a");
+    config.options[PC_OPT_SCHEME] = 0;
+    ok = ok && label_is(config, 4, 0, "Up") && label_is(config, 14, 0, "Z");
+    pc_option_player_start(0);
+    return ok;
+}
+
 // The Controls page as the window drew it for a settings file: "message=TEXT", then "keyboard.BUTTON=TEXT" and
 // "gamepad.BUTTON=TEXT" (tests/test_pc_bindings.py compares them with the inputs that press each button).
 const char *drawn_bindings()
@@ -81,6 +95,7 @@ int print_bindings(int count, char **files)
     if (!set_environment("SDL_VIDEODRIVER", "dummy") || !set_environment("SDL_RENDER_DRIVER", "software") ||
         !set_environment("MML_LAUNCHER_TEST", "bindings") || !set_environment("MML_LAUNCHER_SCREENSHOT", ""))
         return 1;
+    pc_option_player_start(1);  // the launcher is a player's start
     for (int i = 0; i < count; i++) {
         PcUserConfig config;
         char err[512]{};
@@ -420,7 +435,7 @@ int run_smoke(const fs::path &directory)
         return 1;
     const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
-    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_icon() ||
+    if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_player_labels() || !test_icon() ||
         !test_desktop_icon() || !test_file_icon(directory))
         return 1;
 
@@ -569,6 +584,7 @@ int main(int argc, char **argv)
     }
 
     PcUserConfig config;
+    pc_option_player_start(1);
     pc_user_config_init(&config);
     char err[256];
     const int result = pc_launcher_run(&config, nullptr, 3, err, sizeof(err));

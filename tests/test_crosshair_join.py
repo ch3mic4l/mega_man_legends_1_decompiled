@@ -388,11 +388,11 @@ def test_a_planted_fault_counts_only_when_the_check_goes_red_for_it(tmp_path, mo
     assert (tmp_path / "a.c").read_text() == source and len(seen) == len(runs)
 
 
-@pytest.mark.parametrize("spoil", ["", "static char *words[400]; static char *words[400];"])
+@pytest.mark.parametrize("spoil", ["", "static char *words[8000]; static char *words[8000];"])
 def test_a_probe_that_no_longer_fits_the_player_is_refused(tmp_path, monkeypatch, spoil):
     """A site of tests/pc_options_live.c that is gone, or there twice, is an error, not a probe with a part missing."""
     (tmp_path / "tests").mkdir()
-    (tmp_path / "tests/pc_options_live.c").write_text((ROOT / "tests/pc_options_live.c").read_text().replace("static char *words[400];", spoil))
+    (tmp_path / "tests/pc_options_live.c").write_text((ROOT / "tests/pc_options_live.c").read_text().replace("static char *words[8000];", spoil))
     monkeypatch.setattr(join, "ROOT", tmp_path)
     with pytest.raises(ValueError, match="probe site 'static char"):
         join.build(tmp_path / "out")

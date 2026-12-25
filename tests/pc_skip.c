@@ -17,8 +17,12 @@
 u8 D_800C4C48[16], Game_work[64], Player_work[0x600], Pad_state_port1[0x168];
 s8 Game_stage, Game_scene_skip_allowed;
 MojiSlot Moji_work[5];
+#ifndef REAL_SCENES             /* else skip_scenes.c is linked */
 const PcSkipScene pc_skip_own_scenes[] = {{0x10, 0x22, 1}, {0x06, 0x13, 0}};
 const int pc_skip_own_scene_count = 2;
+const PcSkipShop pc_skip_shops[] = {{0x02, 0x33}};
+const int pc_skip_shop_count = 1;
+#endif
 
 static u8 script[4];
 static u32 vblank;
@@ -266,6 +270,32 @@ static void stop_at(u8 op) {
     printf(" end: %s unseen=%d\n", state(), unseen);
 }
 
+/* Start, then a tap of OK, over a waiting box in every scene of every stage: prints the scenes that keep their own buttons. */
+static int every_scene(void) {
+    int stage, mode;
+
+    for (stage = 0; stage < 0x1F; stage++) {
+        for (mode = 0; mode < 0x100; mode++) {
+            int up, own;
+
+            start((u8)stage, (u8)mode);
+            window(1, 0x9F);
+            press_start();
+            up = prompts;
+            own = (pressed & PC_PAD_START) != 0;
+            mask = 0;
+            passes(3);
+            mask = PC_PAD_CROSS;
+            ok = 1;
+            passes(1);
+            own &= (pressed & PC_PAD_CROSS) != 0;
+            if (up == own) printf("%02X/%02X neither\n", stage, mode);
+            else if (!up) printf("%02X/%02X\n", stage, mode);
+        }
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     int i, answers, leaks;
 
@@ -275,6 +305,7 @@ int main(int argc, char **argv) {
         }
         return 0;
     }
+    if (argc == 2 && strcmp(argv[1], "scenes") == 0) return every_scene();
     if (argc == 2 && strcmp(argv[1], "waits") == 0) {
         for (i = 0; i < pc_skip_wait_count; i++) stop_at(pc_skip_waits[i].op);
         return 0;

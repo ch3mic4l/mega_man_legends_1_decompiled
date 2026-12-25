@@ -205,6 +205,12 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         ruling: a ruling cited on the line (an id like TC6-Q1 or SR7-Q1, `orchestrator|user YYYY-MM-DD`),
                         RETRO-Q1 (no make check for a documents-only range, no mergetests-range without config/ or tests/;
                         [C7]) and a brief's explicit farm waiver ([F1]). Words in backticks are quotations, not marks.
+  [C7a] gate rulings    (m7-gatesteps20a) a retained record of a step that passed inside a tip gate red only by claimslint,
+                        branchclash or mergeloss (its `# gate red steps:`; tools/checksummary.py gate_red_steps) is a pass for
+                        [U1], [H7], [H8] and [H11] when the job ran at exactly the reviewed tip and the report quotes the ruling
+                        for each red step of that job on a line of its own: `Gate ruling: MJS JOB step STEP: orchestrator
+                        YYYY-MM-DD HH:MM, "the words of the ruling"`. No such line: nothing changes, and the finding names
+                        the red step and the form. Any other red step is never accepted. docs/commands/reports.md, [C7a] row.
   [H13] tip gate FAIL   (m7-retrotool34 r1, retro 2026-12-18 #2) --pre-review only, not for a BLOCKED report: every FAIL step
                         (`gate: CHECK: FAIL`) in the log of the tip gate the report cites for the tip (MJS IDs on a line saying
                         `tip gate` / `final gate` / `--kind tip|final`; `mjs logs ID`; a job at another revision is skipped, a step
@@ -1516,6 +1522,7 @@ class Runs:
         # finding; before it (no record header anywhere), unchecked
         self.recorded = any(o["recorded"] for o in self.outs)
         self._trees = {}
+        self.gate_rulings(text)
         # m7-checksumjob1 r1: an MJS job record (`checksummary.py record`) backs a PASS like a `run` record, unless it ran at a
         # revision the tip does not contain (or names none): then it is no pass ([U1], [K4])
         for o in self.outs:
@@ -1523,6 +1530,35 @@ class Runs:
             if why:
                 o["mjs_foreign"] = why
                 o["failed_closed"] = o["failed_closed"] or why
+
+    def gate_rulings(self, text):
+        """m7-gatesteps20a: a retained record of a step that passed inside a tip gate red only by accepted steps (its
+        `# gate red steps:`, written by checksummary after gate_red_steps proved the job) fails closed like every record of a
+        failed job, unless the job ran at exactly the reviewed tip (the range's end, else HEAD; no ancestor, no equal tree) and
+        the report quotes the orchestrator's ruling for EACH red step of THAT job in gateresult.RULING_FORM, on a line of
+        its own outside fences. Then it is a pass for [U1], [H7], [H8] and [H11]. Without that it stays failed closed and its
+        reason names the red steps still unruled, the form, and each `Gate ruling:` line that does not fit."""
+        marked = [o for o in self.outs if o.get("gate_red")]
+        if not marked:
+            return
+        lines = report_lines(text)
+        fences = fenced_blocks(lines)
+        fenced = lambda i: any(st < i < st + body.count("\n") + 2 for st, body in fences)
+        good, bad = checksummary.gateresult.ruling_lines(["" if fenced(i) else x for i, x in enumerate(lines, 1)])
+        tip = self.rng[1] if self.rng and self.rng[1] else self.head
+        tip = (checksummary.resolve(self.tree, tip) or tip) if tip and self.tree else tip
+        for o in marked:
+            rev = (checksummary.resolve(self.tree, o["rev"]) or o["rev"]) if o.get("rev") and self.tree else o.get("rev")
+            missing = [s for s in o["gate_red"] if (o["mjs_job"], s) not in good]
+            if not tip or rev != tip:
+                o["failed_closed"] += (f"; and the job ran at {str(rev)[:10]}, not exactly the reviewed tip {str(tip)[:10]}: "
+                                       "no ruling counts it")
+            elif missing:
+                o["failed_closed"] += ("; not quoted for this job: " + ", ".join(f"step {s}" for s in missing)
+                                       + "".join(f"; the `Gate ruling:` line {i} counts for nothing: {why}" for i, why in bad))
+            else:
+                o["gate_ruled"] = {s: good[(o["mjs_job"], s)] for s in o["gate_red"]}
+                o["failed_closed"] = o.get("closed_else")
 
     def tree_of(self, rev):
         if rev not in self._trees:
@@ -1645,9 +1681,12 @@ def tip_gates(tree, base, tip, lines, runs, line):
         revs = reportaudit.evidence_revisions(tree, lines, kind) if passed else _mergetests_line_revs(tree, lines)
         if any(_at_tip(runs, r, at) for r in revs):
             continue
+        # m7-gatesteps20a: a passed step of a gate red only by accepted steps: say which ruling line would count it
+        ruled = next((f"; or `{u_name(runs.tree, o)}`: {o['failed_closed']}" for o in runs.of(kind)
+                      if o.get("gate_red") and o.get("failed_closed")), "")
         out.append((rule, line, f"the range changes {len(wanted)} {what} (`{wanted[0]}`{', ...' if len(wanted) > 1 else ''}), "
                     f"but no {'passing' if passed else 'finished'} `{kind}` run is of the tip {at[:10]} (seen: "
-                    f"{_seen(runs, kind, revs)}); {fix}"))
+                    f"{_seen(runs, kind, revs)}); {fix}{ruled}"))
     return out
 
 

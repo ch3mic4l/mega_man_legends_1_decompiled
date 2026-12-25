@@ -183,7 +183,7 @@ void n7_motion(int x, int y) {
     aim = Path("src/pc/features/aim/aim.c")
     sources[aim] = aim.read_text().splitlines(True)
     Observer(sources[aim]).insert("pc_aim_player_input",
-        "pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);", "        n7_consumed = pc_input_look_x();")
+        "if (pc_input_look_x() != 0) pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);", "        n7_consumed = pc_input_look_x();")
     sources[aim].insert(0, "int n7_consumed;\n")
     actor = Path("src/main/actor_actions.c")
     sources[actor] = actor.read_text().splitlines(True)

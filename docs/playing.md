@@ -13,7 +13,7 @@ Run the built program with no arguments, using its absolute path if you are outs
 ```
 
 The launcher opens on a normal desktop start. Choose your disc and select **Start** to save
-your settings and open the game. Close the game window or press Escape to quit. F11 toggles
+your settings and open the game. Escape opens START in play and backs out one step in that menu. Choose Quit game, then Yes to leave. At the title use Escape or Select for the same question. Escape backs out of Options and Continue. No keeps playing. Closing the window quits immediately. F11 toggles
 desktop fullscreen. The taskbar and window switcher list the launcher and the game as
 **Mega Man Legends**, with a blue `MML` icon (a source build's program is `build/pc/pc_game`; in the
 release archive it is called `Mega Man Legends`). GNOME's dock
@@ -24,10 +24,11 @@ After Start the game reads its first files from the disc and has no picture of i
 that time the window shows **Loading...** at the bottom right, in the game's own font (read from your
 disc). It goes away when the game draws its first picture. Later loads look as they do on the PlayStation.
 
-At the title, press Return (Start), then use the arrow keys to choose New Game and Z (Cross)
-to confirm the menus. Wait through the opening scene, or use Start to skip it. The first ruin
-then shows the player, HUD and Roll's tutorial messages; Z also advances those messages.
-Keep the default controls below in mind: the arrow keys move, and Q/W (L1/R1) turn.
+At the title, press Return (Start) or click, then use W and S or the arrow keys to choose New Game and Space (Cross)
+or a click to confirm the menus. Wait through the opening scene, or press Start and hold Space for 3 seconds to skip it. The first ruin
+then shows the player, HUD and Roll's tutorial messages; Space or a click also advances those messages.
+Keep the default controls below in mind: W, A, S and D move, the mouse aims and its left button fires.
+With control scheme 1.0 the arrow keys move, Q/W (L1/R1) turn and Z is Cross.
 
 If an X11 launch exits with `X_GLXCreateContext` / `BadValue` on a remote or restricted display,
 try SDL's EGL context path and software renderer:
@@ -224,49 +225,68 @@ changes it; Triangle or Start leaves the screen, which also saves the changes. A
 The Graphics page also has Display (window or full screen), Scaling and Filter, the same settings as `fullscreen`, `fit` and `filter`.
 
 In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
-such section and works unchanged.
+such section and works unchanged: your own keys and buttons come along, and the options start with the defaults below.
+
+**Eight options are on from the first start:** control scheme 2.0 (mouse and right stick aim), Run and shoot, Fast loading, Save
+anywhere, Play timer, Skip cutscenes, Mash through text and Drops last longer. To play as in 1.0, choose `1.0 (original)` under Options, Controls and
+set the seven rows of the Game page to Off. What you choose is written to the config file and stays, whatever a later version starts with.
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
-| `controls.scheme` | `1.0` / `2.0` | `1.0` | Choose original controls or aim with the mouse or right stick. |
+| `controls.scheme` | `1.0` / `2.0` | `2.0` | Choose original controls or aim with the mouse or right stick. |
 | `controls.mouse_sensitivity` | 1–10 | 5 | Each step is 20% of your base mouse speed in 2.0. |
 | `controls.stick_sensitivity` | 1–10 | 5 | Each step is 20% of your base right stick speed in 2.0. |
 | `controls.invert_stick` | `off` / `on` | `off` | Reverse your configured vertical stick direction in 2.0. |
 | `controls.crosshair_color` | white / red / orange / yellow / green / cyan / blue / pink | white | Choose the ink color. The outline stays black. |
 | `controls.crosshair_size` | 1..10 | 4 | Change the size of the crosshair. |
 | `controls.crosshair_opacity` | 10 / 20 / 30 / 40 / 50 / 60 / 70 / 80 / 90 / 100 | 100 | Set the opacity of both the cross and its outline in percent. |
-| `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `shapes` | The buttons shown in texts and menus: the console's shapes, or the letters of your controller. `auto` follows the controller, or shows your assigned keys while you use the keyboard or mouse. |
+| `controls.button_pictures` | `shapes` / `ybax` / `xaby` / `auto` | `auto` | Choose shapes or controller letters. `auto` follows the controller. All four settings show assigned names while you use the keyboard or mouse. |
+| `graphics.renderer` | `original` / `high` | `original` | `high` draws the game with your graphics card. It takes effect when the game is started again. If the card cannot do it, the game starts with the original renderer and the Options screen says why. Only in builds that include it. |
+| `graphics.resolution` | `original` / `2x` / `3x` / `4x` / `6x` / `8x` / `display` | `original` | With the `high` renderer: how much finer the 3D scenes are drawn. `display` follows the size of your window. A change shows at once. |
+| `graphics.smooth_edges` | `off` / `on` | `off` | With the `high` renderer, up to `4x`: draws the scene larger and shrinks it, so edges look smoother. It needs more graphics memory. A change shows at once. |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. Where the picture already fills either dimension of the window, `filter` is used (4 times the original size in a window of 960x720, for example). It softens text and menus too. With the original renderer it uses more of the processor, most of all in a large window; with the High resolution renderer it runs on the graphics card. |
-| `graphics.fix_flicker` | `off` / `on` | `off` | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
-| `game.run_and_shoot` | `off` / `on` | `off` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
-| `game.fast_loading` | `off` / `on` | `off` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
-| `game.save_anywhere` | `off` / `on` | `off` | Adds Save to the START menu, outside boss fights and locked rooms. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
-| `game.play_timer` | `off` / `on` | `off` | Show elapsed time at bottom right, including time in START and excluding loads. It hides while text is on screen. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
-| `game.skip_cutscenes` | `off` / `on` | `off` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
-| `game.mash_text` | `off` / `on` | `off` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
+| `graphics.fix_flicker` | `off` / `on` | `off`; `on` with the `high` renderer | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
+| `graphics.steady_models` | `off` / `on` | `off` | With the `high` renderer: 3D shapes stop wobbling when the camera turns. It needs a resolution above `original`, or `graphics.smooth_edges`. Text and menus stay as they are. A change shows at once. |
+| `game.run_and_shoot` | `off` / `on` | `on` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
+| `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |
+| `game.save_anywhere` | `off` / `on` | `on` | Adds Save to the START menu, outside boss fights and locked rooms. Continue starts at the entrance you used. Takes effect when you leave the Options screen. |
+| `game.play_timer` | `off` / `on` | `on` | Show the time you have played (real time, loads excluded) at bottom right in the START menu; nothing is shown while you play. It counts in START too. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
+| `game.skip_cutscenes` | `off` / `on` | `on` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
+| `game.mash_text` | `off` / `on` | `on` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
+| `game.long_drops` | `off` / `on` | `on` | Refractor shards, life cubes and other dropped items lie on the ground twice as long before they blink and vanish: about 10 seconds and 2 seconds of blinking, not 5 and 1. Nothing else about them changes. |
 
 ```ini
 [options]
-game.fast_loading=on
+controls.scheme=1.0
+game.fast_loading=off
 ```
 
-`pc_game --list-options` prints every option with its values, its default and the reason it cannot be used yet. The
+`pc_game --list-options` prints every option with its values, its default for a player and the reason it cannot be used yet. The
 options of features still to come are in that list with `Not included in this build`; you can set them, but they do
-nothing. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
+nothing, and the Options screen leaves their rows out. For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
 
 ## Controls
+
+Instructions show the key or mouse button to press. On crowded lines, **L Shift** means left Shift,
+**KP** means the numeric keypad, and **L-click** and **R-click** mean left and right click.
+If right click holds both shoulders for lock-on, use the separate keys shown at the top of Options
+to change pages. **Unbound** means you need to assign a control.
 
 The config keys in the first column work in both `[keyboard]` and `[gamepad]`. Missing entries keep
 these defaults. Keyboard values are SDL scancode names, such as `Z`, `Space`, `Return`, `Right Shift`
 or `Up`. Gamepad values are SDL mapping names, such as `a`, `b`, `x`, `y`, `back`, `start`, `leftstick`,
 `rightstick`, `leftshoulder`, `rightshoulder`, `dpup`, `dpright`, `dpdown`, `dpleft`; the positional aliases
 `south`, `east`, `west`, `north` and the axes `left_trigger`, `right_trigger` also work. `none` disables a
-binding. Escape and F11 are reserved for the window.
+binding. Escape and F11 are reserved. Escape cancels a binding wait.
 
-The table below shows 1.0. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
+2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on.
+While you hold lock-on, Mega Man stands still, turns to the nearest target and shoots at it; with no target nothing changes.
+When you let go, he keeps facing that way and your shots go as high or low as you aimed before.
+The arrow keys move the choice in every menu and question, beside WASD; in play they do nothing. An arrow key you gave to a button is that button
+everywhere, menus included.
 Use 2 for the aim stance, Q for L2, F to fire and 3 and 4 for L1 and R1. Your explicit bindings take precedence.
 For example, assigning `r1=E` in 2.0 moves the special weapon to 4, the usual key for R1.
 In 2.0 with button layout 1, Left and Right still strafe when a swap moves them automatically
@@ -281,32 +301,40 @@ ignores the conflicting line for that scheme. OK can share Cross's key.
 
 All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
 OK is whatever `cross` is bound to, and also the left mouse button while a text box or a menu is open.
-In control scheme 2.0 the mouse OK button (left by default) presses Cross in
-menus, questions and dialogue that takes control. During radio messages you can still move, shoot and hold lock-on.
+The mouse OK button (left by default) presses Cross at PRESS START and in
+menus, questions and dialogue that takes control, in both schemes. In 1.0 a mouse button you gave to a game button stays that button there. During radio messages you can still move, shoot and hold lock-on.
 Loading keeps the previous controls, so holding fire through a door keeps firing. If a held button changes meaning, release it before pressing it again. Other held buttons keep working.
 
-The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file. Its other cells show
+You can change all of this inside the game: on the Options screen (title or START menu) turn to Controls with R2 and open
+`Key bindings`. Move to a cell, press Cross and then the new key, mouse button or controller button; Square clears the cell,
+Select gives it its default back, `Reset all` does that for every row, and Triangle or `Back` returns. The game asks before it
+swaps an input that another button has, and each change is written to the settings file at once. Cross, Triangle, Up, Down,
+Start and R2 always keep a key or mouse button, so the menus and this page stay within reach without a controller.
+
+The launcher's Controls page does not show the mouse, `ok` or look settings; set them in the config file or on that page. Its other cells show
 the input that presses the button in the game, whatever wrote the file, and a key that another button has is swapped with it.
 
-| PS1 button / config key | Keyboard | SDL gamepad |
-| --- | --- | --- |
-| `up`, `right`, `down`, `left` | Arrow keys | D-pad; left stick also supplies directions |
-| `cross` | Z | South (A) |
-| `circle` | X | East (B) |
-| `square` | A | West (X) |
-| `triangle` | S | North (Y) |
-| `l1`, `r1` | Q, W | Left, right shoulder |
-| `l2`, `r2` | 1, 2 | Left, right trigger |
-| `start` | Return or keypad Enter | Start |
-| `select` | Right Shift | Back / Select |
-| `l3`, `r3` | Unbound | Left, right stick click |
+| PS1 button / config key | Keyboard in 2.0 | Keyboard in 1.0 | SDL gamepad |
+| --- | --- | --- | --- |
+| `up`, `right`, `down`, `left` | W, D, S, A | Arrow keys | D-pad; left stick also supplies directions |
+| `cross` | Space | Z | South (A) |
+| `circle` | Left Shift | X | East (B) |
+| `square` | F | A | West (X) |
+| `triangle` | E | S | North (Y) |
+| `l1`, `r1` | 3, 4 | Q, W | Left, right shoulder |
+| `l2`, `r2` | Q, 2 | 1, 2 | Left, right trigger |
+| `start` | Return or keypad Enter | Return or keypad Enter | Start |
+| `select` | Right Shift | Right Shift | Back / Select |
+| `l3`, `r3` | Unbound | Unbound | Left, right stick click |
 
 Each configured button replaces its default binding (including both Enter keys for Start). In each
 section an input belongs to one button. If two lines name the same one, the button further down the list of
 bindings gets its default back, and the program says so. If a line names another button's default, the two are swapped:
-with `cross=X`, Circle is on Z (the launcher shows it too). A button without a default (`l3`, `r3`)
+in scheme 1.0 with `cross=X`, Circle is on Z (the launcher shows it too). A button without a default (`l3`, `r3`)
 has none to give: `l3=Q` is refused, and the program says so. Only `ok` may share: with `cross`, and in `[mouse]` with any button.
-`cross`, `triangle`, `up` and `down` always keep a key or mouse button of their own, so that the menus can be used without a gamepad.
+`cross`, `triangle`, `up`, `down`, `start` and `r2` always keep a key or mouse button of their own, so that the menus and the Key
+bindings page can be reached without a gamepad: a line that leaves one of them with none gets the default key back, and the program
+says so (for `r2` the right click it has together with `l2` under control scheme 2.0 does not count).
 Left-stick directions remain active alongside configured digital D-pad
 bindings. The bindings change host input only; the game's controls and menus are unchanged.
 
@@ -318,6 +346,7 @@ For a bounded headless check using the player config and paths:
 
 This skips display and audio-device settings. The scratch-card
 option keeps the persistent card untouched. Further developer options are in [commands.md](commands.md).
+A developer run (options without `--play`) starts with every option as in 1.0, whatever the table above says.
 
 Window startup first probes SDL video and a hidden renderer in a child process. A fatal GLX error
 in that probe makes the parent select EGL before its own SDL initialization. Returned failures
@@ -338,11 +367,11 @@ one field from completion.
 Sustained overload can still lower the attained rate. Headless developer runs advance virtual
 time without wall-clock pacing.
 
-Loading follows the original CD timing. Since 2026-12-01 that includes the CPU time the game
+Fast loading is on by default (`game.fast_loading`). Switched off, loading follows the original CD timing. Since 2026-12-01 that includes the CPU time the game
 spends setting up a stage (the stage set-up charge, m7-cdcharge5), so a stage's first disc
 reads finish when they did on the console. `build/pc/pc_game --no-stage-setup-charge` turns this off
 (the behaviour before 2026-12-01, kept for comparisons); `--cd-timing off` turns off all modelled
-CPU time. Faster loading is planned as an option after 1.0.
+CPU time.
 
 For a timing capture, build the PC program and run from the checkout:
 

@@ -14,6 +14,15 @@ extern u8 Card_selected_port, Save_slot_records[], Game_work[];
 #define WINDOW_ACTIVE (1u << 31)
 #define WINDOW_LIST_READY (WINDOW_ACTIVE | (1u << 11))
 
+/* START's own steps (Start_menu_state's step 2) at the top of this many passes in a row, 3 at most. After the first none has drawn yet, after the
+ * second the window still shows the picture before: from the third on START's own picture is on show. */
+static int menu_passes;
+
+void pc_timer_display_pass(void) {
+    if (Game_work[0] != 4 || Game_work[1] != 2) menu_passes = 0;
+    else if (menu_passes < 3) menu_passes++;
+}
+
 int pc_timer_visible(void) {
     return pc_option(PC_OPT_PLAY_TIMER);
 }
@@ -33,32 +42,23 @@ static int selected_time(Card20Extra *time) {
 void pc_timer_display(PcOverlay *overlay) {
     Card20Extra time;
     char digits[32], line[PC_OVERLAY_MAX_TEXT];
-    const char *label = "";
+    const char *label;
     if (!pc_timer_visible()) return;
     if (Card_screen_work.active) {
         if (!selected_time(&time)) return;
         label = "Play time ";
     } else {
-        if (!pc_timer_playing()) return;
-        if (pc_timer_finished()) {
-            label = "Real time ";
-        } else if (Game_work[0] != 4) {
-            /* Leave dialogue, choices and scripted text the full picture. */
-            for (int i = 0; i < 5; ++i)
-                if (Moji_work[i].flags & WINDOW_ACTIVE) return;
-        }
+        /* The ending and the START menu, never play itself (the user, 2026-12-24). */
+        if (!pc_timer_playing() || (!pc_timer_finished() && menu_passes < 3)) return;
+        label = "Real time ";      /* both have the game's own time too */
         time = pc_timer_read();
     }
     pc_timer_format(digits, sizeof(digits), time);
     snprintf(line, sizeof(line), "%s%s%s", label, digits,
-             *label && (time.flags & CARD20_IMPORTED) ? " (imported)" : "");
+             (time.flags & CARD20_IMPORTED) ? " (imported)" : "");
 
     const float px = PC_OVERLAY_GAME_PIXEL;
-    /* The weapon gauge extends into the bottom strip, even behind Save.
-     * Leave both gauges clear when the game picture is still visible. */
-    int hud = pc_timer_playing() && !pc_timer_finished() && Game_work[0] != 4;
-    float right = (hud ? 52 : 3) * px;
-    float limit = (hud ? 206 : 300) * px;
+    const float right = 3 * px, limit = 300 * px;
     float size = 10 * px;
     float width = pc_overlay_text_width(overlay->font, size, line);
     if (width > limit) {

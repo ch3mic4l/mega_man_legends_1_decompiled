@@ -4,6 +4,7 @@
 #include "pad_sdl.h"
 
 #include <string.h>
+#include <stdio.h>
 
 static GlyphLayout automatic(SDL_GamepadType type) {
     switch (type) {
@@ -29,6 +30,100 @@ static void label(Glyph *g, const char *s) {
 static void number(Glyph *g, char prefix, int n) {
     g->label[0] = n < 10 ? prefix : '0' + n / 10;
     g->label[1] = '0' + n % 10;
+}
+
+/* Prefer the name used by bindings. Tight lines use the legends found on keys, keeping
+ * keypad, side and direction distinctions even for the unusual SDL names. */
+static void key_name(Glyph *g, int key) {
+    static const struct { const char *name, *shorter; } forms[] = {
+        {"Backspace","Bksp"}, {"PrintScreen","PrtSc"}, {"PageUp","PgUp"}, {"PageDown","PgDn"},
+        {"ScrollLock","ScrLk"}, {"CapsLock","Caps"}, {"Numlock","NumLk"}, {"Insert","Ins"}, {"Delete","Del"},
+        {"NonUSBackslash","ISO \\"}, {"Application","App"}, {"VolumeUp","Vol+"}, {"VolumeDown","Vol-"},
+        {"Keypad = (AS400)","AS400 ="}, {"Keypad Backspace","KP Bksp"}, {"Keypad MemStore","KP MS"},
+        {"Keypad MemRecall","KP MR"}, {"Keypad MemClear","KP MC"}, {"Keypad MemAdd","KP M+"},
+        {"Keypad MemSubtract","KP M-"}, {"Keypad MemMultiply","KP M*"}, {"Keypad MemDivide","KP M/"},
+        {"Keypad ClearEntry","KP CE"}, {"Keypad Binary","KP Bin"}, {"Keypad Octal","KP Oct"},
+        {"Keypad Decimal","KP Dec"}, {"Keypad Hexadecimal","KP Hex"}, {"Clear / Again","Clr/Again"},
+        {"ThousandsSeparator","1000 sep"}, {"DecimalSeparator","Dec sep"}, {"CurrencyUnit","Curr unit"},
+        {"CurrencySubUnit","Curr sub"}, {"ChannelUp","Ch+"}, {"ChannelDown","Ch-"},
+        {"MediaPlay","Play"}, {"MediaPause","AV Pause"}, {"MediaRecord","Record"}, {"MediaFastForward","Fast fwd"},
+        {"MediaRewind","Rewind"}, {"MediaTrackNext","Next trk"}, {"MediaTrackPrevious","Prev trk"},
+        {"MediaStop","AV Stop"}, {"MediaPlayPause","Play/Pause"}, {"MediaSelect","AV Select"},
+        {"AC Properties","AC Props"}, {"AC Bookmarks","AC Marks"}, {"AC Forward","AC Fwd"}, {"AC Refresh","AC Reload"}
+    };
+    static const struct { const char *prefix, *abbr; } prefixes[] = {
+        {"Left ","L "}, {"Right ","R "}, {"International ","Intl "}, {"Language ","Lang "}, {"Keypad ","KP "}
+    };
+    const char *name = key == SDL_SCANCODE_UNKNOWN ? "Unbound" : key == SDL_SCANCODE_RETURN ? "Enter" :
+                       SDL_GetScancodeName((SDL_Scancode)key);
+    snprintf(g->name, sizeof(g->name), "%s", name);
+    for (size_t i = 0; i < SDL_arraysize(forms); i++) {
+        if (!strcmp(name, forms[i].name)) {
+            snprintf(g->compact, sizeof(g->compact), "%s", forms[i].shorter);
+            return;
+        }
+    }
+    for (size_t i = 0; i < SDL_arraysize(prefixes); i++) {
+        size_t n = strlen(prefixes[i].prefix);
+        if (!strncmp(name, prefixes[i].prefix, n)) {
+            snprintf(g->compact, sizeof(g->compact), "%s%s", prefixes[i].abbr, name + n);
+            return;
+        }
+    }
+    snprintf(g->compact, sizeof(g->compact), "%s", name);
+}
+
+/* The last strip has 46 pixels of ink. Keep an ordinary legend when it
+ * fits, and distinguish keypad, media, browser and mouse sources. */
+static void key_with_tight_form(Glyph *g, int key) {
+    static const struct { const char *legend, *tight; } forms[] = {
+        {"Space","Spc"}, {"Unbound","None"}, {"L Shift","LShft"}, {"R Shift","RShft"},
+        {"Execute","Exec"}, {"AltErase","AltEr"}, {"Separator","Sep"}, {"Clr/Again","ClrAg"},
+        {"1000 sep","1kSp"}, {"Dec sep","DSep"}, {"Curr unit","Curr"}, {"Curr sub","C sub"},
+        {"AS400 =","AS4="}, {"KP 000","K000"}, {"KP Enter","KPEnt"}, {"KP Bksp","KPBk"},
+        {"KP Tab","KTab"}, {"KP Space","KPSp"}, {"KP XOR","KXor"}, {"KP +/-","KP+-"},
+        {"KP Clear","KPClr"}, {"KP Oct","KOct"}, {"KP Dec","KDec"}, {"KP Hex","KHex"},
+        {"ModeSwitch","Mode"}, {"AV Pause","AV II"}, {"Fast fwd","Fast"}, {"Next trk","Next"},
+        {"Prev trk","Prev"}, {"AV Stop","AV St"}, {"Play/Pause","PlayII"}, {"AV Select","AVSl"},
+        {"AC New","New"}, {"AC Open","Open"}, {"AC Close","Close"}, {"AC Exit","Exit"},
+        {"AC Save","Save"}, {"AC Print","Print"}, {"AC Props","Props"}, {"AC Search","Srch"},
+        {"AC Home","WebH"}, {"AC Back","Back"}, {"AC Fwd","Fwd"}, {"AC Stop","WebS"},
+        {"AC Reload","Rld"}, {"AC Marks","Fav"}, {"SoftLeft","Sft L"}, {"SoftRight","Sft R"},
+        {"EndCall","Hang"}
+    };
+    key_name(g, key);
+    const char *shortest = g->compact;
+    if (key == SDL_SCANCODE_RETURN2) shortest = "Ret2";
+    else if (!strncmp(shortest, "Lang ", 5)) {
+        snprintf(g->tight, sizeof(g->tight), "Lng%c", shortest[5]);
+        return;
+    } else {
+        for (size_t i = 0; i < SDL_arraysize(forms); i++)
+            if (!strcmp(shortest, forms[i].legend)) {
+                shortest = forms[i].tight;
+                break;
+            }
+    }
+    snprintf(g->tight, sizeof(g->tight), "%s", shortest);
+}
+
+static void mouse_name(Glyph *g, int mouse) {
+    static const char *const names[] = {"", "Left click", "Middle click", "Right click", "Side 1", "Side 2"};
+    static const char *const brief[] = {"", "L-click", "Mid-click", "R-click", "Side 1", "Side 2"};
+    static const char *const tight[] = {"", "LMB", "MMB", "RMB", "Side1", "Side2"};
+    if (mouse <= 5) {
+        snprintf(g->tight, sizeof(g->tight), "%s", tight[mouse]);
+        snprintf(g->name, sizeof(g->name), "%s", names[mouse]);
+        snprintf(g->compact, sizeof(g->compact), "%s", brief[mouse]);
+    } else if (mouse > PC_INPUT_MOUSE_BUTTONS) {
+        snprintf(g->tight, sizeof(g->tight), "Wh%s", mouse == 33 ? "up" : "dn");
+        snprintf(g->name, sizeof(g->name), "Wheel %s", mouse == 33 ? "up" : "down");
+        snprintf(g->compact, sizeof(g->compact), "Wheel %s", mouse == 33 ? "up" : "dn");
+    } else {
+        snprintf(g->tight, sizeof(g->tight), "M%d", mouse);
+        snprintf(g->name, sizeof(g->name), "Mouse %d", mouse);
+        snprintf(g->compact, sizeof(g->compact), "Mouse %d", mouse);
+    }
 }
 
 static void keycap(Glyph *g, int key) {
@@ -94,6 +189,17 @@ static void pad_picture(Glyph *g, GlyphLayout layout, int source) {
     else number(g, 'P', source);
 }
 
+GlyphLayout pc_glyph_pad_layout(void) {
+    GlyphLayout layout = pc_glyph_layout();
+    SDL_GamepadType type;
+
+    if (layout == GLYPH_AUTO) {
+        pc_pad_sdl_device(&type);
+        layout = pc_pad_sdl_gamepad_count() != 0 ? automatic(type) : GLYPH_SHAPES;
+    }
+    return layout == GLYPH_YBAX || layout == GLYPH_XABY ? layout : GLYPH_SHAPES;
+}
+
 /* Headless replays have no SDL events. A real device always takes precedence. */
 static int script_pad;
 
@@ -123,15 +229,32 @@ void pc_glyph_bindings(GlyphLayout layout, Glyph out[8]) {
         if (device == PC_DEVICE_PAD || device == PC_DEVICE_NONE) {
             pad_picture(out + i, layout, pc_pad_sdl_source(1, bits[i]));
         } else if (mouse && (device == PC_DEVICE_MOUSE || !key)) {
+            mouse_name(out + i, mouse);
             if (mouse > 32) label(out + i, mouse == 33 ? "W^" : "Wv");
             else {
                 if (mouse >= 10) out[i].style = GLYPH_MOUSE_NUMBER;
                 number(out + i, 'M', mouse);
             }
         } else {
+            key_with_tight_form(out + i, key);
             keycap(out + i, key);
         }
     }
+}
+
+/* Lock-on can use one click for both shoulders. The Options page turn accepts
+ * just one shoulder at a time, so show the separate keyboard inputs there. */
+const Glyph *pc_glyph_page_keys(const Glyph *keys) {
+    static Glyph pages[8];
+    if (!keys || strcmp(keys[5].name, keys[7].name)) return keys;
+    int left = pc_pad_sdl_source(0, PC_PAD_L2), right = pc_pad_sdl_source(0, PC_PAD_R2);
+    int mouse = pc_input_mouse_source(PC_PAD_L2), other = pc_input_mouse_source(PC_PAD_R2);
+    memcpy(pages, keys, sizeof(pages));
+    if (mouse && mouse != other) mouse_name(pages + 5, mouse);
+    else key_with_tight_form(pages + 5, left != right ? left : SDL_SCANCODE_UNKNOWN);
+    if (other && other != mouse) mouse_name(pages + 7, other);
+    else key_with_tight_form(pages + 7, left != right ? right : SDL_SCANCODE_UNKNOWN);
+    return pages;
 }
 
 PcBindColumn pc_glyph_ok(int *input, Glyph *picture) {

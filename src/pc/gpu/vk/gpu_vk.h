@@ -17,6 +17,7 @@
 #ifdef MML_VK
 
 #include "common.h"
+#include "vk_backend.h"      /* GpuVkCorner */
 
 #include <stddef.h>
 
@@ -72,6 +73,18 @@ void gpu_vk_gp1(u32 word);
 /* A GpuPrimSink (gpu_classic.h): the same sink signature as gpu_soft_sink. */
 void gpu_vk_sink(const u32 *words, u32 count, void *user);
 
+/* The exact corners of the next polygon (docs/design-2.0/steady-models.md; renderer-plan.md, row P3): `corners` (3 or 4) places
+ * in the polygon's vertex order, in the space of its position words (the drawing offset is added here). They hold for the next
+ * command only, and only if it is a polygon (GP0 20h..3Fh) with that many corners; any other command forgets them. Then, at a
+ * scale above 1, the pass at scale draws the polygon with these corners in place of the whole-pixel ones: all of them or none,
+ * never a mix. The native pass, which textures, palettes, GPUREAD and gpu_vk_read_vram read, draws the whole-pixel corners as
+ * ever, so the native picture is the same with and without this call. Whole-pixel all the same (counted in GpuVkStats): at scale
+ * 1 (the one pass is the native one); a polygon beyond the size limit; a corner whose sum with the drawing offset wraps (R14); a
+ * place that is not a number or lies beyond +-2048. An exact polygon is never drawn by the sprite path (its pixels keep the
+ * native grid). A place may lie up to a few pixels from the whole-pixel corner: the box that is brought up to date for blending
+ * holds both. */
+void gpu_vk_exact(u32 corners, const GpuVkCorner *at);
+
 /* Reads the w x h rectangle at (x, y) of VRAM at PS1 resolution into out[w * h] as 16-bit words (bit 15 the mask bit):
  * the native pass at every scale. x + w <= 1024, y + h <= 512 (no wrap). Everything drawn so far is
  * finished first. 1, or 0 on a bad rectangle or a Vulkan failure (gpu_vk_error). */
@@ -100,6 +113,9 @@ typedef struct {
     u32 skipped;        /* reserved for unsupported drawing commands */
     u32 submits;        /* command buffers sent to the device */
     u32 tex_syncs;      /* copies of drawn pixels into the texture copy of VRAM (for a texture, or for a blend or mask test) */
+    u32 exact;          /* of `polygons`: drawn with exact corners in the pass at scale (gpu_vk_exact) */
+    u32 exact_wrapped;  /* given exact corners, drawn whole-pixel: a corner's sum with the drawing offset wrapped */
+    u32 exact_refused;  /* gpu_vk_exact calls refused: a place that is not a number or beyond +-2048 */
 } GpuVkStats;
 
 void gpu_vk_stats(GpuVkStats *out);

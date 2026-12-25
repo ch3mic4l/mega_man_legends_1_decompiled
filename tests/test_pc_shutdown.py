@@ -84,6 +84,11 @@ int main(int argc, char **argv) {
         event.key.key = SDLK_ESCAPE;
         event.key.scancode = SDL_SCANCODE_ESCAPE;
         event.key.down = true;
+        assert(SDL_PushEvent(&event));
+        pc_clock_advance(60 * 150);
+        assert(pc_clock_vblanks() == 63);
+        puts("probe: alive 60 vblanks after Escape");
+        event.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
     } else if (strcmp(argv[1], "quit") == 0) {
         event.type = SDL_EVENT_QUIT;
     } else {
@@ -129,6 +134,8 @@ def test_event_shutdown_orders_audio_before_sdl_quit(shutdown_probe, event):
                  "UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"})
     assert result.returncode == 0, (result.returncode, result.stdout, result.stderr)
     assert "pc_game: window closed" in result.stdout
+    if event == "escape":
+        assert "probe: alive 60 vblanks after Escape" in result.stdout
     assert result.stdout.count("probe: audio closed before SDL_Quit") == 1
     assert result.stderr.count("pc_game: audio:") == 2
     assert "Sanitizer" not in result.stderr and "runtime error:" not in result.stderr

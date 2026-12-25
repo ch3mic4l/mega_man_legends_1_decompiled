@@ -899,6 +899,20 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
+def upscale_object(edge, b, vk, fsr, target):
+    flags = ["-std=c++20", "-O2", "-ffunction-sections", "-fdata-sections"]
+    if fsr:
+        import fsr_link
+        kit = fsr_link.checked(target) / "src/kit/Kits/FidelityFX"
+        flags += ["-DVERSION_PC", "-DMML_VK", "-DMML_FSR", "-D_Static_assert=static_assert",
+                  "-Wno-literal-suffix", "-Iinclude", "-Isrc/pc/gpu/vk", f"-I{vk['sdk']}/include",
+                  f"-I{kit}/api/include", f"-I{kit}/upscalers/include"]
+        if target == "linux":
+            flags += ["-D__declspec(x)=", "-fno-pie"]
+    return edge(f"{b}/obj/src/pc/features/upscale/upscale.o", "cxx", "src/pc/features/upscale/upscale.cpp",
+                variables={"cxxflags": shlex.join(flags).replace("$", "$$")})
+
+
 def fsr_build(n, b, vk, target, prefix=""):
     if os.environ.get("MML_FSR", "") in ("", "0"):
         return []
@@ -1086,6 +1100,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         runtime.append(VK_SRC_DIR + "ffx_loader.c")
     rt_objs = objects([r for r in runtime if not r.startswith(VK_SRC_DIR)], lambda rel: rt_flags)
     rt_objs += objects([r for r in runtime if r.startswith(VK_SRC_DIR)], lambda rel: rt_flags + vk_flags, order_only=vk_headers or None)
+    rt_objs.append(upscale_object(edge, b, vk, fsr, "linux"))
     gv_objs = objects(vk["sources"], lambda rel: rt_flags + vk_flags + [f"-I{VK_SRC_DIR[:-1]}"]) if vk else []
     gt_objs = objects(gputest, lambda rel: rt_flags)
     gte_objs = objects(gtetest, lambda rel: rt_flags)

@@ -4,6 +4,7 @@ docs/design-2.0/renderer-plan.md, "The sink switch"; task m7-vksink20a).
 
     .venv/bin/python tools/pc/vk_shadow.py [--program build/pc/pc_game] [--cue CUE] [--out build/pc/vkshadow] [--every N]
                                            [--timeout SECONDS] [--only NAME ...] [--pictures DIR] [--base-program FILE]
+                                           [--frame-list N [--list-over K]]
 
 Needs a pc_game built with the Vulkan renderer (`make pc-vk-game`), the disc image and a Vulkan driver (the pinned CPU one will
 do: `make pc-vk-shadow VK_SWDRIVER=1`). For every group of moments (the ones without a card in one run from power-on, each card's
@@ -26,6 +27,14 @@ each with `--dump-at` for the group's moments and `--ramhash` (a hash of the gam
 `--base-program FILE` (m7-vksink20afix1): a pc_game built from an earlier revision, one without the switch. It runs a fourth
 time per group, `base`, with `off`'s arguments, and its RAM hash chain and its pictures must equal `off`'s: the switch, left off,
 changes nothing of the game against the revision before it.
+
+`--frame-list N` (m7-framelist20a): two more runs per group, `vulkan-list` and `shadow-list`: the modes above with
+`--frame-list check:N` (the frame lists of src/pc/gpu/vk/framelist.h are kept, and every N-th list is drawn again at its flip
+and compared with the direct run, all of VRAM). Checked: their RAM hash chains equal `off`'s; `vulkan-list`'s pictures equal
+`vulkan`'s and `shadow-list`'s equal `off`'s, byte for byte (keeping the lists changes neither the game nor the picture); the
+run's line `gpu_select: frame list: drawn again every N: checked=C differing=D not replayable=R unsure=U` is there with C at
+least 1, D = 0, U = 0 and R at most `--list-over K` (default 0: lists over the ceiling that were due for a check; they cannot
+be drawn again, so they count as not checked). A run without that line fails.
 
 Printed per moment: the pixels of the `vulkan` picture that differ from `off`'s (a figure, not judged here). Printed per run: the
 switch's own lines (`gpu_select: ...`), which hold shadow mode's table and, for dithered polygons, texture-window primitives and
@@ -56,17 +65,41 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = "build/pc/vkshadow"
 DEFAULT_MOMENTS = ("intro-start", "title-logo", "menu-new-game", "door-pre", "boss-dark-left", "tree-green")
 MODES = ("off", "vulkan", "shadow")
+LIST_MODES = ("vulkan-list", "shadow-list")     # --frame-list: MODES[1:] with the frame lists kept and checked
+LIST_RE = re.compile(r"gpu_select: frame list: drawn again every (\d+): checked=(\d+) differing=(\d+) not replayable=(\d+) unsure=(\d+)")
 DUMPED_PASS_RE = re.compile(r"^pc_game: dumped moment .*: pass=(\d+) cd=", re.M)
 FRAME_MARGIN = 2    # passes of the frame loop run past the last moment's
 MAX_CHECKPOINTS = 1000  # --checkpoints: under pc_game's limit (1024), so the frame bound ends the run, not the hash file's stop rule
 SWITCH_RE = re.compile(r"^(?:gpu_select: |pc_game: (?:Vulkan|renderer=)).*$", re.M)
 
 
-def mode_args(mode, every):
-    """pc_game's arguments for one of MODES."""
+def mode_args(mode, every, list_every=0):
+    """pc_game's arguments for one of MODES or LIST_MODES."""
     if mode == "off":
         return []
-    return ["--renderer", "vulkan" if mode == "vulkan" else f"shadow:{every}"]
+    base = mode.removesuffix("-list")
+    return ["--renderer", "vulkan" if base == "vulkan" else f"shadow:{every}"] + (["--frame-list", f"check:{list_every}"] if base != mode else [])
+
+
+def judge_list(lines, list_every, over):
+    """The problems the frame-list check's own line shows: no line, nothing checked, a difference, a check without a verdict, more
+    lists over the ceiling than `over`."""
+    found = LIST_RE.findall("\n".join(lines))
+    if len(found) != 1:
+        return [f"the frame-list check printed {len(found)} result lines, not one"]
+    every, checked, differing, unreplayable, unsure = (int(v) for v in found[0])
+    problems = []
+    if every != list_every:
+        problems.append(f"the frame-list check ran every {every}, not every {list_every}")
+    if checked < 1:
+        problems.append("the frame-list check drew no list again")
+    if differing:
+        problems.append(f"{differing} of {checked} frame lists drawn again differ from the direct run")
+    if unsure:
+        problems.append(f"{unsure} frame-list checks ended without a verdict")
+    if unreplayable > over:
+        problems.append(f"{unreplayable} frame lists due for a check were over the ceiling (allowed: {over})")
+    return problems
 
 
 def chain(path):
@@ -114,6 +147,8 @@ def judge_switch(mode, lines):
         problems.append("Vulkan did not start")
     if "Vulkan stopped" in joined or not re.search(r"fallbacks=0\b", joined):
         problems.append("the Vulkan GPU failed during the run (or no report was printed)")
+    if mode not in MODES:
+        raise ValueError(f"judge_switch: unknown mode {mode}")
     if mode == "vulkan" and "gpu_select: renderer=vulkan" not in joined:
         problems.append("the run did not end on the Vulkan renderer")
     if mode == "shadow":
@@ -160,7 +195,8 @@ def run_group(a, program, out, card, moments, presses, card_opts):
         return [f"{label}: the run without the switch did not reach its moments ({msg})"], report
     frames = end + FRAME_MARGIN
     report.append(f"probe   {label}: last moment at pass {end}; the three runs end at pass {frames}")
-    for mode in MODES + (("base",) if a.base_program else ()):
+    list_modes = LIST_MODES if a.frame_list else ()
+    for mode in MODES + list_modes + (("base",) if a.base_program else ()):
         folder = out / mode
         folder.mkdir(parents=True, exist_ok=True)
         log = rf.checked_destination(out / f"pc_game-{label}-{mode}.log", "the program log")
@@ -172,7 +208,7 @@ def run_group(a, program, out, card, moments, presses, card_opts):
             png.unlink(missing_ok=True)
             extra += ["--dump-at", m["spec"], str(png)]
         extra += ["--frames", str(frames), "--ramhash", str(ramhash), "--checkpoints", str(MAX_CHECKPOINTS),
-                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args("off" if mode == "base" else mode, a.every)]
+                  *game_run.disc_args(a.cue, []), *card_opts, *mode_args("off" if mode == "base" else mode, a.every, a.frame_list)]
         with tempfile.TemporaryDirectory(prefix="vkshadow-input-", dir=out) as work:
             script = Path(work) / "run.press"
             script.write_text(pressscript.format_script(presses, min_hold=1))
@@ -185,7 +221,9 @@ def run_group(a, program, out, card, moments, presses, card_opts):
         if not (ok and f"frames {frames} reached" in msg):
             problems.append(f"{label} {mode}: the run did not end at its frame bound ({msg.removeprefix('pc-game: ')}; log {log})")
             continue
-        problems += [f"{label} {mode}: {p}" for p in judge_switch("off" if mode == "base" else mode, lines)]
+        problems += [f"{label} {mode}: {p}" for p in judge_switch("off" if mode == "base" else mode.removesuffix("-list"), lines)]
+        if mode in LIST_MODES:
+            problems += [f"{label} {mode}: {p}" for p in judge_list(lines, a.frame_list, a.list_over)]
         try:
             chains[mode] = chain(ramhash)
         except (OSError, ValueError, KeyError) as e:
@@ -196,7 +234,7 @@ def run_group(a, program, out, card, moments, presses, card_opts):
                 pictures[(mode, m["name"])] = rf.read_png(png.read_bytes())
             else:
                 problems.append(f"{label} {mode}: no picture of {m['name']}")
-    for mode in MODES[1:] + ("base",):
+    for mode in MODES[1:] + list_modes + ("base",):
         if "off" in chains and mode in chains:
             why = compare_chains(chains["off"], chains[mode])
             report.append(f"chain   {label} {mode}: {len(chains[mode])} checkpoints, " + ("equal to off's" if why is None else f"DIFFERENT: {why}"))
@@ -208,6 +246,13 @@ def run_group(a, program, out, card, moments, presses, card_opts):
             problems.append(f"{label}: the base program's picture of {m['name']} is not the off run's")
         if off and sh and off != sh:
             problems.append(f"{label}: the shadow run's picture of {m['name']} is not the original renderer's")
+        for mode, twin in (("vulkan-list", vk), ("shadow-list", off)) if list_modes else ():
+            mine = pictures.get((mode, m["name"]))
+            if mine and twin:       # a missing picture is a problem already
+                same = mine == twin
+                report.append(f"picture {m['name']}: {mode} " + ("equal to" if same else "DIFFERENT from") + " the run without the frame lists")
+                if not same:
+                    problems.append(f"{label}: the {mode} run's picture of {m['name']} is not the one without the frame lists")
         if off and vk:
             if off[:2] != vk[:2]:
                 problems.append(f"{label}: the Vulkan picture of {m['name']} has another size")
@@ -229,6 +274,9 @@ def main(argv=None):
     ap.add_argument("--timeout", type=float, default=3600.0, help="wall-clock seconds per run (default 3600: a CPU Vulkan driver is slow)")
     ap.add_argument("--pictures", metavar="DIR", help="copy off/ and vulkan/ pictures there (outside the checkout; game output)")
     ap.add_argument("--base-program", metavar="FILE", help="a pc_game of an earlier revision: a fourth run per group with off's arguments, equal to off's")
+    ap.add_argument("--frame-list", type=int, default=0, metavar="N",
+                    help="two more runs per group with the frame lists kept and every N-th drawn again and compared (--frame-list check:N)")
+    ap.add_argument("--list-over", type=int, default=0, metavar="K", help="frame lists over the ceiling a run may meet at a check (default 0)")
     a = ap.parse_args(argv)
     program = ROOT / a.program
     if not program.is_file():
@@ -239,6 +287,9 @@ def main(argv=None):
         return 2
     if a.every < 1:
         print("pc-vk-shadow: error: --every takes a count from 1", file=sys.stderr)
+        return 2
+    if a.frame_list < 0 or a.list_over < 0:
+        print("pc-vk-shadow: error: --frame-list and --list-over take counts from 0", file=sys.stderr)
         return 2
     try:
         listed = rf.load_moments(a.moments)
@@ -280,12 +331,14 @@ def main(argv=None):
         print(f"pictures copied to {dest}")
     for p in problems:
         print(f"FAIL    {p}")
-    summary = f"{len(moments)} moments in {len(plan)} groups, a probe and {4 if a.base_program else 3} runs each, shadow every {a.every}"
+    summary = f"{len(moments)} moments in {len(plan)} groups, a probe and {3 + (1 if a.base_program else 0) + (2 if a.frame_list else 0)} runs each, shadow every {a.every}"
     if problems:
         print(f"pc-vk-shadow: FAIL {summary}: {len(problems)} problems")
         return 1
     print(f"pc-vk-shadow: PASS {summary}: RAM hash chains equal, shadow inside the tolerance"
-          + (", the base program's chains and pictures equal to off's" if a.base_program else ""))
+          + (", the base program's chains and pictures equal to off's" if a.base_program else "")
+          + (f", every {a.frame_list}th frame list drawn again equal to the direct run, chains and pictures equal with the lists kept"
+             if a.frame_list else ""))
     return 0
 
 

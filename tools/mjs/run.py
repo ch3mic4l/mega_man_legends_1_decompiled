@@ -44,6 +44,12 @@ def image_tag():
     return 'localhost/mml-job:' + digest.hexdigest()[:16]
 
 
+def gpu_image_tag():
+    """The image of a --gpu job: tools/mjs/Containerfile.gpu on top of image_tag()."""
+    digest = hashlib.sha256(image_tag().encode() + b'\0' + (ROOT / 'tools/mjs/Containerfile.gpu').read_bytes())
+    return 'localhost/mml-job-gpu:' + digest.hexdigest()[:16]
+
+
 def pin_present(mirror, tag, sha):
     """Read the direct, unpeeled ref even when its object needs repair."""
     result = subprocess.run([*mirror, 'for-each-ref', '--format=%(refname) %(objectname) %(symref)', tag],
@@ -178,7 +184,7 @@ def submodules(source, rev, prefix):
 # of these (allow_abbrev), so the guard resolves each spelling the same way before judging it.
 MJS_LONG_OPTIONS = ('--detach', '--cpus', '--mem', '--timeout', '--key', '--env', '--name', '--dir', '--post', '--notify-cmd',
                     '--notify', '--notify-group-cmd', '--priority', '--image', '--host', '--os', '--keep', '--portable',
-                    '--input', '--desktop', '--when', '--home-only', '--game-data', '--rerun-failed', '--help')
+                    '--input', '--desktop', '--when', '--home-only', '--game-data', '--rerun-failed', '--gpu', '--help')
 
 
 def mjs_option(spelling):
@@ -408,6 +414,60 @@ def home_inputs():
     return ['--portable', *env, *(v for p in game_scripts('HEAD') for v in ('--input', str(p)))]
 
 
+# m7-gpujobs20a: `mjs run --gpu` refuses --portable, which every other route of ours uses for its own folder. The same verified
+# entry runs from the folder MJS copied the inputs to; the disc, extract, tools and expected names are the home route's.
+GPU_VALUE = {'-c': '--cpus', '-m': '--mem', '-t': '--timeout', '-n': '--name', '-e': '--env', '--cpus': '--cpus', '--mem': '--mem',
+             '--timeout': '--timeout', '--name': '--name', '--env': '--env', '--key': '--key', '--priority': '--priority'}
+GPU_FLAGS = ('-d', '--detach', '--rerun-failed')
+GPU_CPUS = 8
+GPU_NOT_ENV = ('MML_DISC', 'MML_EXTRACT', 'MML_EXPECTED', 'MML_TOOLS_BIN', 'MML_GAME_', 'GAME_', 'MML_VERDICTS', 'MML_CARD', 'MJS_')
+GPU_BOOTSTRAP = 'cd "$MJS_INPUTS" && exec ./game/entry.sh "$@"'
+
+
+def gpu_options(options):
+    """OPTIONS of a --gpu job when every one is on the closed list above, each spelled exactly, with a limit of time and 1 to
+    GPU_CPUS cpus; else ValueError. The farm routes' options and what would replace the image or the entry's inputs are not on it."""
+    farm = ('--portable', '--input', '--game-data', '--home-only', '--when')
+    out, given, i = [], {}, 0
+    while i < len(options):
+        spelling, eq, value = options[i].partition('=')
+        name = GPU_VALUE.get(spelling)
+        if name and eq and spelling.startswith('--'):
+            i += 1
+        elif name and not eq and i + 1 < len(options):
+            value = options[i + 1]
+            i += 2
+        elif options[i] in GPU_FLAGS:
+            out.append(options[i])
+            i += 1
+            continue
+        elif mjs_option(spelling) in farm:
+            raise ValueError(f'--gpu refuses {spelling}: a job with the graphics card runs at home, never on the farm, and brings its '
+                             'own verified inputs (docs/mjs.md, "GPU jobs")')
+        else:
+            raise ValueError(f'--gpu does not take {options[i]}: only {" ".join([*GPU_FLAGS, *GPU_VALUE])}')
+        if name == '--env' and value.split('=')[0].startswith(GPU_NOT_ENV):
+            raise ValueError(f'--gpu refuses -e {value.split("=")[0]}: the verified inputs and the card check set it')
+        given[name] = value
+        out += [spelling, value]
+    if '--timeout' not in given:
+        raise ValueError('--gpu needs -t: one job at a time has the card, so say how long it takes')
+    if not re.fullmatch('[1-9][0-9]*', given.get('--cpus', '')) or int(given['--cpus']) > GPU_CPUS:
+        raise ValueError(f'--gpu needs -c from 1 to {GPU_CPUS}: the card does the drawing')
+    return out
+
+
+def gpu_submit(sha, options, command, dry_run):
+    """Submit COMMAND as the one GPU job of its revision: the home route's staged entry and pinned names, not portable."""
+    options = gpu_options(options)
+    if dry_run:
+        print(f'mjs-dry-run: rev={sha} mode=run gpu=yes image={gpu_image_tag()} staged game entry; pinned disc, extract, expected '
+              'and bin verified on the share; never the farm')
+        return 0
+    inputs = [v for v in home_inputs() if v != '--portable']
+    return submit_image(sha, [*options, '--gpu', '--game-data', *inputs], pipeline_command(command), gpu=True)
+
+
 def tools_env():
     """The code-only entry's tools name (code_entry.tools_dir verifies the bin it links against it)."""
     return ['-e', 'MML_TOOLS_BIN_SUM=' + game_data.pinned()[PREFIX_TOOLS]]
@@ -423,8 +483,11 @@ def main(argv):
     if argv == ['--image-tag']:
         print(image_tag())
         return 0
+    if argv == ['--gpu-image-tag']:
+        print(gpu_image_tag())
+        return 0
     if '--' not in argv or argv.index('--') < 1 or not argv[argv.index('--') + 1:]:
-        print('usage: run.py [--map] REV [mjs options] -- CMD ... | --image-tag', file=sys.stderr)
+        print('usage: run.py [--map] REV [mjs options] -- CMD ... | --image-tag | --gpu-image-tag', file=sys.stderr)
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
@@ -470,6 +533,14 @@ def main(argv):
     # m7-mjsdefprio1: every route (run/map, portable kinds, --code-portable preparation and child) carries MML's default
     # priority when the caller gave none; an explicit --priority, 0 included, wins (tools/mjs/mjs_priority.py)
     options = mjs_priority.with_default(options)
+    gpu = [v for v in options if mjs_option(v.partition('=')[0]) == '--gpu']
+    if gpu:
+        if gpu != ['--gpu'] or mode != 'run':
+            raise ValueError('--gpu is given once, without a value, and not with --map: one job runs all cases of a revision')
+        if code_only or code_portable or kind is not None or snapshot or home_reason is not None or tip_submit:
+            raise ValueError('--gpu refuses --code-only, --code-portable, --kind, --servbot-snapshot, --home-reason and --tip-submit: '
+                             'a job with the graphics card runs at home, never on the farm')
+        return gpu_submit(git('rev-parse', '--verify', rev + '^{commit}'), [v for v in options if v != '--gpu'], command, dry_run)
     home_options = [v for v in options if mjs_option(v.partition('=')[0]) == '--home-only']
     game = [v for v in options if mjs_option(v.partition('=')[0]) == '--game-data']
     if game and (home_options or code_only or code_portable or kind or any('=' in v for v in game)):
@@ -638,9 +709,9 @@ def wait_script_input(sha, command):
 
 
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
-                 found=None, fallback=False, refs=()):
+                 found=None, fallback=False, refs=(), gpu=False):
     options = list(options)
-    private = not home_only and found is None
+    private = not home_only and found is None and not gpu
     if fallback:
         # The game entry supplies extract but no graph. Keep caller argv separate from shell text.
         options, key = with_plain_key(options)
@@ -653,6 +724,10 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
         setup += ['.venv/bin/python configure.py --version us', *FALLBACK_EXPECTED, 'exec "$@"']
         command = ['bash', '-ec', '\n'.join(setup), 'snapshot-fallback', *command]
     entry = ['./game/entry.sh', sha, *command]
+    image = image_tag()
+    if gpu:
+        entry = ['bash', '-c', GPU_BOOTSTRAP, 'gpu-entry', sha, *command]
+        image = gpu_image_tag()
     if private:
         inputs = game_options(sha)
         if inputs is None:
@@ -693,8 +768,8 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
     options += wait_script_input(sha, command)
     # Explicit entry is needed because MJS starts its own shell wrapper.
-    args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
-    print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
+    args = ['mjs', mode, '--image', image, *env, *snap_env, *options, '--', *entry]
+    print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image, flush=True)
     submit_dir = Path.cwd() if private else ROOT
     # MJS compares the client's cwd even outside the share. Servbot creates
     # a different checkout per test. Both tip routes use absolute inputs

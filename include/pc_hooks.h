@@ -49,6 +49,14 @@ void pc_hook_save_spawn(const void *request);
 void pc_hook_save_modal(void);
 void pc_hook_save_pack(unsigned char *image);
 
+extern int pc_precise_enabled;
+void pc_precise_copy(const void *dst, const void *src);
+void pc_precise_splice(const void *packet);
+void pc_precise_reflect(const void *packet, const void *centre);
+#define pc_hook_precise_copy(dst, src) ((void)(pc_precise_enabled && (pc_precise_copy(dst, src), 1)))
+#define pc_hook_precise_splice(p) ((void)(pc_precise_enabled && (pc_precise_splice(p), 1)))
+#define pc_hook_precise_reflect(p, c) ((void)(pc_precise_enabled && (pc_precise_reflect(p, c), 1)))
+
 void pc_mash_text_enable(int on);
 void pc_hook_mash_input(unsigned held, unsigned edge);
 typedef struct { unsigned remaining; int printing; } PcMashPass;
@@ -66,6 +74,7 @@ int pc_mash_step(PcMashPass *pass, void *window);
 
 /* the entry of Cd_request_finish (src/main/cd_loader.c): the boot-rung RAM comparison's checkpoint */
 void pc_hook_checkpoint(void);
+void pc_hook_key_name(void *slot, void *sprite);
 
 /* the frame loop's wait for the VSync callback (Game_run_frame_loop, src/main/game.c): the loop spins on a counter only the callback changes, so
  * each pass of the spin spends one vertical blank of model time through the clock (src/pc/runtime/hooks.c), but only while the wait is
@@ -100,6 +109,11 @@ void pc_hook_aim_pitch(void *rec, int lock_on);
 int pc_hook_shot_pitch(int *pitch);
 int pc_hook_manual_aim(void *rec, int *manual);
 void pc_hook_player_placed(void *rec);
+/* The crosshair's look at what a shot can hit (src/pc/features/aim/targets.h), in Game_step_frame (src/main/game_states.c):
+ * solids_queued right before Contact_run_queue, spheres_queued right before Nearobj_collide_pairs. Each list is complete there and empty
+ * after the call. They read it only, and do nothing until pc_game installs the handlers. */
+void pc_hook_solids_queued(void);
+void pc_hook_spheres_queued(void);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
  * byte-copy loops (src/main/cd_loader.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
@@ -213,5 +227,20 @@ enum {
 void pc_hook_draw_tile(unsigned cell, int depth);
 void pc_hook_draw_source(int kind, const void *obj, int depth);
 void pc_hook_draw_reject(int reason, int depth, unsigned uv01, unsigned uv23);
+
+/* 2.0 "Drops last longer" (src/pc/features/long_drops.c; the option row game.long_drops). `rec` is the drop's record (a u8 *). With the
+ * option off, and no drop left from the time it was on, the first four change nothing and the fifth answers 0.
+ *   drop_rest: Stage_pickup_move (src/main/stage_fx.c), where a drop comes to rest and its countdown +0xB is set to 0x96.
+ *   drop_drawn: Stage_pickup_wait, right after the wait's end and its rand(): the number drawn is kept and the wait runs a second time.
+ *   drop_wait: the entry of Stage_pickup_wait, before the countdown's step: the second wait ends without a rand().
+ *   drop_blink: the entry of Stage_pickup_blink, before the countdown's step: the blink starts at twice its number.
+ *   drop_give_way: Pool_take_small_effect (src/main/pool_bearing.c), where all 64 records are in use: a drop whose original time is
+ *     over is freed and its slot returned in place of the 0. */
+void pc_hook_drop_rest(unsigned char *rec);
+void pc_hook_drop_drawn(unsigned char *rec);
+void pc_hook_drop_wait(unsigned char *rec);
+void pc_hook_drop_blink(unsigned char *rec);
+unsigned char *pc_long_drops_give_way(void);
+#define pc_hook_drop_give_way() do { unsigned char *given = pc_long_drops_give_way(); if (given != 0) return given; } while (0)
 
 #endif /* PC_HOOKS_H */

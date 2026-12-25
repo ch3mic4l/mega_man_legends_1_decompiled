@@ -84,6 +84,16 @@ int gpu_soft_read_vram(u32 x, u32 y, u32 w, u32 h, u16 *out);
  * sees (Skip cutscene). Fills, transfers and drawing elsewhere go on. The game reads no VRAM back, so its state cannot depend on it. */
 void gpu_soft_set_unseen(int on);
 
+/* The rule itself, for the Vulkan GPU too: 1 while that flag is on and a draw area with the right edge `area_x2` lies in the frame buffers. The
+ * switch sets the flag (gpu_select_set_unseen). */
+int gpu_soft_unseen_at(s32 area_x2);
+
+/* The run nobody saw is over: what the two frame buffers (left of x 320, above and below y 256) hold is old, each until a fill covers it whole
+ * (320 x 240); what is drawn over an old picture does not make it new. gpu_soft_picture_old: 1 while the display starts in one that is still old.
+ * The same in every mode, drawing on or off. */
+void gpu_soft_frames_old(void);
+int gpu_soft_picture_old(void);
+
 /* On (the default, and what gpu_soft_reset leaves alone), a polygon or line corner plus the drawing offset wraps to 11 signed bits, as in
  * PCSX-Redux (R14). Off is 2.0's "Fix flicker" (docs/design-2.0/flicker.md, F4): with the wrap a shape far below the screen comes out torn
  * across the picture while the lower display buffer is drawn. The size check comes before the offset and is the same either way. */

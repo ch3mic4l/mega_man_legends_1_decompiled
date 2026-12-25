@@ -131,6 +131,16 @@ static int own_skip(void) {
     return Sce_flag_test(0x380 + s.mode) != 0;
 }
 
+/* A shop runs as a scene, but there is nothing to skip: Start and OK stay the game's. */
+static int in_shop(void) {
+    int i;
+
+    for (i = 0; i < pc_skip_shop_count; i++) {
+        if (pc_skip_shops[i].stage == (u8)Game_stage && pc_skip_shops[i].mode == D_800C4C48[1]) return 1;
+    }
+    return 0;
+}
+
 static void enter(Phase phase) {
     int was_fast = s.phase == FAST;
 
@@ -297,7 +307,7 @@ static void on_pads_update(void) {
     ok = s.host.ok_held();      /* every pass, so that no old press waits for the next prompt */
     asking = pc_skip_asks() || pc_skip_player_plays();
     scene = D_800C4C48[0] != 0 && D_800C4C48[1] != NO_MODE && D_800C4C48[1] != TITLE_MODE && D_800C4C48[1] != DEMO_MODE &&
-            Game_work[0] == 3;
+            Game_work[0] == 3 && !in_shop();
     if (s.on && (s.phase == IDLE || s.phase == PROMPT)) watch_prompt(raw, pressed, scene, asking, ok, ok_bits);
     if (s.phase != IDLE && s.phase != PROMPT) {
         s.hidden |= s.phase == ANSWER ? raw & PC_PAD_START : raw;   /* Start would set off the scene's own skip at once */
