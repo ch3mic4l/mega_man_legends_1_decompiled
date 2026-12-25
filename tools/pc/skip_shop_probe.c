@@ -10,7 +10,6 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "scene.h"
-#include "startscr.h"
 #include "stgreq.h"
 #include "../../src/pc/features/skip/skip.h"
 
@@ -20,6 +19,7 @@
 
 typedef unsigned long long u64;
 extern u8 D_800C4C48[], Game_work[], Player_work[], Moji_price_unaffordable;
+extern s32 Game_zenny[];
 extern MojiSlot Moji_work[];
 void Scene_start_transition(s32 mode);
 extern void __real_pc_hook_frame(void);
