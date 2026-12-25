@@ -362,11 +362,16 @@ be filled by a function.
 | `Play timer` | `Off` / `On` | `Off` | `game.play_timer` | now | |
 | `Skip cutscenes` | `Off` / `On`; help line: `Press Start in a cutscene, then hold OK for 3 seconds.` | `Off` | `game.skip_cutscenes` | now | |
 | `Mash through text` | `Off` / `On` | `Off` | `game.mash_text` | now | |
+| `Drops last longer` | `Off` / `On`; help line: `Dropped items stay twice as long before they vanish.` | `On` for a player, `Off` in a developer run | `game.long_drops` | now | |
 
 `Run and shoot` is on the Game page because the user's list puts it under Game Options ([controls.md](controls.md) had
 it under Controls); it works in both control schemes (CTL-Q3). `Play timer` shows or hides the clock on screen only:
 the time is always kept in the 2.0 save (SAVE-Q1). While `Save anywhere` is on, the START menu has the entry `Save`,
 greyed with its reason where saving is refused (SAVE-Q7).
+`Drops last longer` (the user, 2026-12-24) is the one row of this page that is on for a player who has not chosen (`--play`, the
+launcher, no arguments) and off in a developer run, so that a developer run stays the unchanged game: the row's `player` cell in
+`option_table.c` says so, and `--list-options` prints a player's default. Switched while a drop lies, it counts for each step that drop
+has not yet reached (its second wait, its blink): [pc-port.md](../pc-port.md), "Drops last longer".
 
 ## Recommendation
 

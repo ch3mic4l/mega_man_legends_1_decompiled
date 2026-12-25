@@ -3707,6 +3707,94 @@ The AST rule `extern-bounds` is active in `tools/pc/pc_check.py` (`make pc-check
 - **Total acknowledged baseline:** **187 sites/pairs** (47 + 11 + 129, across 60 files; 0 new sites allowed without acknowledgement; runtime caller-pointer overlaps such as `func_8002C8CC` remain outside static detection and rely on the unsized `[]` view or `PS1_P` pattern and `gcc-12`/`gcc-13` testing).
 - **Fix candidates for a later task (not fixed here):** the **R1** and **R2** sites in `config/pc_lint_acknowledged.yaml` — Pass 1 R1-high (3: `Camera_scene_step`, `Card_screen_step`, `St09_update_pacing_object`) and R2-medium (1: `St0a_setup_area_locks`), Pass 2 P2/R2-neg (11 across 8 `src/main` functions), and Pass 3a R1-exact-rw (84), R1-exact-call (16), R2-dyn-rw (19), R2-call-call (10).
 
+### Drops last longer
+
+The option `game.long_drops` (Game page, "Drops last longer"; `src/pc/features/long_drops.c`; the user, 2026-12-24). On for a player
+who has not chosen (`--play`, the launcher, no arguments), off in a developer run, which stays the unchanged game.
+
+**What a drop is.** A refractor shard or a life cube is a kind 0x87 record of the 64-record effect pool (`Pool_class80_records`, 0x48
+bytes each), made only by `Stage_pickup_spray` (`src/main/stage_fx.c`; its callers `Stage_pickup_drop_first` and `_row` are called from
+104 places in 49 files: main, 14 overlays and the PC runtime). Its states are the eight handlers of `Stage_pickup_handlers`: start, move
+(fall and bounce), wait (lying), blink, free, and three for being taken by the player. A drop that has come to rest waits 0x96 = 150
+passes, blinks 0x1E + (rand() & 7) = 30 to 37 passes, one flip a pass, and is freed: 5.0 s and 1.0 to 1.2 s at 30 passes a second.
+
+**What makes a drop vanish**, and what the option does there:
+
+| Place | What it does | With the option on |
+|---|---|---|
+| `Stage_pickup_free` (state 4), after the wait and the blink | frees the record | the wait runs twice (300 passes) and the blink starts at twice its number (60 to 74) |
+| `Stage_pickup_take_end` (state 7) | the player took it | unchanged |
+| `Stage_pickup_spray`, a type roll of 5 or more | the piece is never made | unchanged |
+| `Pool_reset_actor_pools` (`actor_math.c`; an area change, a new game, game over), st07's attract demo and st05's intro | empty the whole pool | unchanged |
+| `Pool_take_small_effect` with all 64 records in use | the new piece is left out | a drop past its original time gives way (below) |
+
+The vacuum arm (`shl_07/attract_effect.c`) pulls drops in but ends none. Not drops, and unchanged: the life stations
+(`Player_change_life`), shop and quest awards (`Game_zenny_add`), chests, holes and quest items, which are actors of other pools.
+
+**How.** The countdown is one byte (the record's +0xB), so 300 does not fit. Three `PC_HOOK()` lines in `stage_fx.c` (the PS1 build
+drops them):
+- `drop_rest`, where `Stage_pickup_move` sets the countdown to 0x96: the slot's phase is set back to "first wait";
+- `drop_wait`, at the entry of `Stage_pickup_wait`: in the pass that would end the first wait (the byte is 1) the byte is put back to
+  0x97, so the game's own step leaves 0x96 and no rand() is called: 150 + 150 passes;
+- `drop_blink`, at the entry of `Stage_pickup_blink`: the first time after a second wait, the byte rand() gave (30 to 37) is doubled.
+
+The phase is one byte per pool slot, kept outside game memory. The fall, bounce, spin, blink rhythm, pick-up reach, amounts, sounds and
+the number of drops are the game's. rand() is called once per drop as before, but 150 passes later (when the second wait ends), so
+from the first pass in which a drop's original wait ends the two runs are no longer the same.
+
+**The twin rule.** With the same input, game memory, the state lines and the rand() count are the same with the option on as with it
+off on every pass before the first pass that ends a drop's original wait of 150; that pass differs. The option switched while a drop
+lies counts for each step the drop has not yet reached: switched on during the first wait, the drop gets the long time; switched off
+during the second wait, that wait ends as begun and the blink is the original's.
+
+**A full pool.** The pool is shared with shot effects, sparks and explosions. `Pool_take_small_effect` returns 0 when all 64 records
+are in use and the caller leaves its piece out: nothing is replaced. The original fills the pool by itself (the recorded attack route,
+option off: 135 takes got nothing). So that nothing new goes missing because old drops lie longer, a fourth hook `drop_give_way` sits
+where the take would return 0: the drop whose original time is over and who has the least time left (a blinking one before a lying one,
+the longest lying first) is freed on the spot and its slot handed out, its head set as a take sets it. The original time counts as
+over 150 + 30 passes after the drop came to rest, the shortest blink there is: which of the 30 to 37 the drop would have had is not
+drawn yet, and with a longer one a slot the original had free again would be kept. So a slot is in use with the option on only if it
+is in use, or could be for up to 7 passes more, without it; a drop younger than that stays, as it would without the option.
+
+**Time standing still.** START open and the save screen do not run the drop handlers: a drop's countdown stands, with the option on
+as with it off, and goes on where it was when the menu closes. A text that stops play holds the drops in the same way; a caption shown
+while play goes on leaves them counting. An area change empties the pool: no drop of the old area is there afterwards, and the drops of
+the new area get the full time. A scripted scene decides for itself, as in the original: in the recorded routes the drops lying
+when a scene begins count on through some scenes (at most 80 passes there) and stand through others (90 passes at the main gate), and
+every such scene ends with the pool emptied; with the option switched on at the scene's first pass their second wait begins inside the
+scene and counts one pass at a time (`long_drops_game.py survey DIR scene`).
+
+**Measured** (the release check's 373 recorded routes with a trace each, revision d97a968b9b). Option off: 5099 drops in 141 routes,
+4639 of them ran out their time, each after 150 passes and its own 30 to 37; at most 27 drops lay at once (the Clozer boss); the pool
+was full at some pass in 46 routes (8121 takes got nothing): the original runs out of records by itself, mostly without any drop
+lying. Option on from the start: the routes leave their recorded path at the first drop (rand() is asked later), 133 of 373 milestones
+are still reached; 717 drops ran out their time, each after 300 passes and twice its countdown; no drop had to give way. The test that
+fills the pool on purpose (a spray every 16 passes beside the standing player while the route's own effects go on): with the option
+off 788 takes got nothing, with it on 781, 111 drops gave way after 183 passes or more, and in no pass did a take get nothing while a
+drop past its original time was kept.
+
+**Kinds and sizes.** The spray's type table (`Stage_pickup_spray_type_rows`) holds two kinds (refractor shard, life cube) in the sizes
+0 to 3 in its rows 0 to 15 and also size 4 in rows 16 to 31. The hooks read neither: every kind and size gets the same passes.
+
+**Why drops seemed quicker (measured, nothing changed for it).** The guess was that the console spent 3 or more vblanks on a pass in
+busy fights, so that 150 passes lasted longer there. `tools/pc/pass_rate.py` on the three PCSX-Redux probe logs we have (the routes
+"door", "gauge" and "won"; passes against the emulator's vblank count, in windows of 180 passes, a drop's whole life) gives a median of
+2.000 vblanks a pass in all three; of 339 timed windows one is above 2.25: 2.778 in the boss arena of stage 26 (a drop's 180 passes
+take 8.3 s there, not 6.0), the next 2.111. PCSX-Redux is an emulator, not the console: it does not model how long the CPU and GPU
+really took, so these logs can show only the slowdown the game's own frame limiter decides, and they do not confirm the guess for
+ordinary fights. The PC build holds 2 vblanks a pass everywhere (`--drop-trace` lines carry the vblank count; `drop_trace.py` prints
+vblanks a pass for each drop that ran out its time).
+
+**Developer tools.** `pc_game --drop-trace FILE` and `tools/pc/drop_trace.py` (each drop's passes lying, blinking and standing still,
+and how it ended: timeout, taken, gave, cut, open; the pool's highest use; how often it was full and a drop gave way);
+`PC_DROP_TRACE_DIR` (a trace per run, for a survey of every recorded route); `pc_game --drop-spray PASS:SPEC[:DX]` (the game's own
+spray at a pass, for tests); `pc_game --drop-switch PASS:on|off` (the option changed at a pass, as a player changes it while playing:
+a recorded route runs as recorded up to that pass) and `PC_DROP_SWITCH_SCENE=1` (switched on at the first pass in which a scene runs
+while a drop lies). Tests: `tests/test_long_drops.py` (the game's handlers with the option off and on, planted faults),
+`tests/long_drops_game.py` (the real game: every kind and size, off = the unchanged program, twin runs with random input, a full pool,
+START, the save screen, an area change, a text box, the option switched while drops lie, a slot used again, a player's start, each
+with planted faults; `survey` over the traces of a release check).
+
 ### Fast loading
 
 `pc_game --fast-loading` is shorthand for `--option game.fast_loading=on` (default off).

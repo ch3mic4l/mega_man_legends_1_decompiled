@@ -244,6 +244,7 @@ such section and works unchanged.
 | `game.play_timer` | `off` / `on` | `off` | Show elapsed time at bottom right, including time in START and excluding loads. It hides while text is on screen. The save and load lists show the highlighted save’s time. The ending shows the final time. “Imported” means timing began with the original save’s game clock. |
 | `game.skip_cutscenes` | `off` / `on` | `off` | Press Start in a cutscene, then hold OK (the Cross button) for 3 seconds to skip the rest of it. It stops at every question for your answer. A prompt in the picture shows the button or key to hold (its picture follows `controls.button_pictures`) and a ring that fills; it goes away after 5 seconds without OK. |
 | `game.mash_text` | `off` / `on` | `off` | Any of the four face buttons finishes a line of text or goes on to the next. To answer a question, let go of them for half a second or move the cursor first. |
+| `game.long_drops` | `off` / `on` | `on` | Refractor shards, life cubes and other dropped items lie on the ground twice as long before they blink and vanish: about 10 seconds and 2 seconds of blinking, not 5 and 1. Nothing else about them changes. |
 
 ```ini
 [options]
