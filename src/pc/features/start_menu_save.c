@@ -171,7 +171,12 @@ static int build(u16 *table, const u8 *menu, const u32 *help, const char *why) {
         return 0;
     table[6] = p - base;
     memcpy(p, close, 17);
-    p = letters(p + 17, why ? why : "Saves the game. Continue starts\nat the entrance of this area.");
+    p = letters(p + 17, why ? why : "Saves the game. Continue starts\n");
+    if (!why) {
+        /* PS1-layout: the stock line's indent (opcode 0xA0, three bytes before its glyphs), which a new line does not keep. */
+        memcpy(p, close + 14, 3);
+        p = letters(p + 3, "at the entrance of this area.");
+    }
     memcpy(p, close + 29, 4);
     return 1;
 }
