@@ -17,7 +17,7 @@
  * WHAT HOLDS, whatever the order and the times (tests/test_interp_show.py, random):
  *   - no present shows an older pass than the one before it did, unless the game's own display does so with nothing newer left;
  *   - an in-between picture is only ever shown between its two passes, at growing times, each once;
- *   - where anything is not as an in-between picture needs it, the game's own display is shown;
+ *   - where anything is not as an in-between picture needs it, the game's own display is shown (also for pace.h's HOLD);
  *   - with `on` never given, every present shows the game's own display. */
 
 typedef struct {
@@ -46,8 +46,7 @@ typedef struct {
     bool flipped;
     unsigned seeds;             /* copies asked for at the flip */
     bool gap;                   /* a vblank since the last walk showed nothing */
-    bool lead;                  /* the last present was ahead of the game's own display ... */
-    unsigned newest;            /* ... and showed this pass, or the way to it */
+    bool lead;                  /* the last present was ahead of the game's own display */
     unsigned whole;             /* the pass the last present showed finished; 0: it showed another picture */
     unsigned refused;           /* walks pace.c did not take: 0 */
 } PcShow;

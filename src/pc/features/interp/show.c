@@ -90,8 +90,8 @@ void pc_show_missed(PcShow *s) {
     s->gap = true;
 }
 
-static void finished(PcShowPicture *out, const PcShowBuffer *b, PcPacePicture as) {
-    out->frame.picture = as;
+static void finished(PcShowPicture *out, const PcShowBuffer *b) {
+    out->frame.picture = PC_PACE_FULL;
     out->step = 0;
     out->x = b->x;
     out->y = b->y;
@@ -133,17 +133,10 @@ void pc_show_present(PcShow *s, PcShowArea display, const PcShowDraw *draw, PcSh
         out->to = s->pace.pass;
     } else if ((wish == PC_PACE_BLEND || wish == PC_PACE_FULL) && walked) {
         if (wish == PC_PACE_BLEND) out->instead = s->whole == s->pace.pass ? "finished" : "not-ready";
-        finished(out, walked, PC_PACE_FULL);
+        finished(out, walked);
     } else if (wish == PC_PACE_BLEND || wish == PC_PACE_FULL) {
         out->instead = "no-buffer";
     }
-    if (out->frame.picture == PC_PACE_DISPLAY && s->lead && shown && shown->pass < s->newest) {
-        /* the game's own display is still at a pass older than what was shown */
-        for (int i = 0; i < 2; i++) {
-            if (s->buffer[i].known && s->buffer[i].pass == s->newest) finished(out, &s->buffer[i], PC_PACE_HOLD);
-        }
-    }
     s->lead = out->frame.picture != PC_PACE_DISPLAY;
-    if (s->lead) s->newest = out->to;
     s->whole = out->known && out->from == out->to ? out->to : 0;
 }

@@ -76,8 +76,8 @@ def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, sc
 
 
 @pytest.mark.parametrize("src,case,scale,old,new,diagnostic,depth", [
-    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth();\n", "    if (0) switch_depth();\n", "!memcmp(depth, live_depth, bytes)", "1"),
-    ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, between.depth.image, &between.depth.layout);\n", "",
+    ("gpu/vk/gpu_vk.c", "half", 1, "    if (g.depth.image) switch_depth(&set->depth);\n", "    if (0) switch_depth(&set->depth);\n", "!memcmp(depth, live_depth, bytes)", "1"),
+    ("gpu/vk/gpu_vk.c", "start", 1, "    if (g.depth.image) depth_copy(&g.depth, g.cmd, set->depth.image, &set->depth.layout);\n", "",
      "604, 324", "1"),
     ("gpu/gpu_select.c", "check", 1, "vkback_depth_aside(1) && ", "", "!memcmp(a, b, bytes)", "1"),
     ("gpu/vk/gpu_vk.c", "wrap", 1, "    vp.x = vp.y = (float)(g.view_lo * (s32)n);\n",
@@ -108,10 +108,13 @@ def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
         red.append(p.returncode != 0 and diagnostic in p.stderr)
     assert any(red)
 
+STARTS = "    fraction = t;\n    pc_between_recording = 1;"      # pc_between_enable's; pc_between_replay has a t of its own
+
+
 @pytest.mark.parametrize("case,old,new,diagnostic", [
-    ("half", "fraction = t;", "fraction = 1;", "!memcmp(result,"),
-    ("start", "fraction = t;", "fraction = 0.5;", "!memcmp(result,"),
-    ("end", "fraction = t;", "fraction = 0.5;", "!memcmp(result,"),
+    ("half", STARTS, STARTS.replace("= t", "= 1"), "!memcmp(result,"),
+    ("start", STARTS, STARTS.replace("= t", "= 0.5"), "!memcmp(result,"),
+    ("end", STARTS, STARTS.replace("= t", "= 0.5"), "!memcmp(result,"),
     ("jump", "!continuous(q, part)", "(!continuous(q, part) && 0)", "!memcmp(result,"),
     ("root-limit", "fabs((double)root) >", "fabs((double)root) >=", "!memcmp(result,"),
     ("offset-over", "fabs(step - root) >", "fabs(step - root) > 1 +", "!memcmp(result,"),

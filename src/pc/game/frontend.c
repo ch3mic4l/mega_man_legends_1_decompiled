@@ -627,7 +627,7 @@ void pc_frontend_headless_vblank(u32 vblank) {
     PcDisplayArea area;
 
     pc_display_area(&area);
-    pc_frame_rate_shown(pc_frame_rate_present(vblank, &area), NULL, 0, 0);
+    pc_frame_rate_shown(pc_frame_rate_present(vblank, &area, 0), NULL, 0, 0);
 }
 
 static void menu_input(PcFrontend *f, const u8 *rgb, u32 w, u32 h, const PcVideoArea *source);
@@ -671,7 +671,7 @@ static void on_vblank(u32 vblank) {
             f->blank -= f->blank > 0;
             area.blank = 1;
         }
-        u32 step = pc_frame_rate_present(vblank, &area);    /* 60 FPS: which picture; at 30 the area stays the display's */
+        u32 step = pc_frame_rate_present(vblank, &area, pc_loading_showing());     /* 60 FPS: which picture; at 30 the area stays the display's */
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
         size_t n = pc_display_rgb(area.blank ? NULL : gpu_select_vram(), &area, rgb, sizeof(rgb)); /* black: nothing is read back */
 

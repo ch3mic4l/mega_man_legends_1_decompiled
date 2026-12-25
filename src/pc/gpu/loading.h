@@ -26,4 +26,7 @@ int pc_loading_start(const u8 *file, size_t size);
  * dots step with `vblank`) and returns 1. Else leaves it alone and returns 0. */
 int pc_loading_draw(u8 *rgb, u32 *w, u32 *h, u32 vblank);
 
+/* 1 while the text is not over: the next picture may still be it. */
+int pc_loading_showing(void);
+
 #endif /* PC_GPU_LOADING_H */

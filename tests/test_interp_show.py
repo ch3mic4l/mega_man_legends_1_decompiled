@@ -9,6 +9,7 @@ import pytest
 
 SRC = Path("src/pc/features/interp")
 DISPLAY, BLEND, FULL, HOLD = range(4)
+NAMES = ("DISPLAY", "BLEND", "FULL", "HOLD")
 OK, FIRST, OTAG, ENV, MENU, INTERVAL, RESET = 0, 1, 3, 4, 6, 12, 13
 
 
@@ -121,7 +122,8 @@ def test_what_is_not_even_play_shows_the_games_own_display(driver, waits, kwargs
     g = Game()
     for _ in range(20):
         g.step(waits, **kwargs)
-    assert {row[0] for row in g.run(driver)[2 * waits + 2:]} == kinds
+    shown = {row[0] for row in g.run(driver)[2 * waits + 2:]}
+    assert shown == kinds, [NAMES[k] for k in shown]
 
 
 @pytest.mark.parametrize("p", [2, 3, 4])
@@ -152,7 +154,7 @@ def test_random_orders(driver, seed):
     shown = g.run(driver)
     counts = [sum(row[0] == kind for row in shown) for kind in range(4)]
     print(seed, counts)
-    assert min(counts) > 0 and counts[BLEND] > 2000
+    assert min(counts[:HOLD]) > 0 and counts[BLEND] > 2000 and not counts[HOLD]      # pace.c's HOLD is the game's own display here
 
 
 @pytest.mark.parametrize("old,new,said", [
@@ -162,9 +164,8 @@ def test_random_orders(driver, seed):
     ("draw->ready(draw->user, out->frame.step)", "draw->ready != NULL", "no such picture"),
     ("s->whole != s->pace.pass && ", "", "repeated or back"),
     ("walked && s->plain);", "true);", "wrong pass"),
-    ("shown->pass < s->newest", "0", "step back"),
     ("if (!s->on || !s->pace.anchored)", "if (!s->pace.anchored)", ""),
-    ("if (step < interval) reason = PC_INTERP_RESET;", "", "no such picture"),
+    ("if (step < interval) reason = PC_INTERP_RESET;", "", "FULL"),
     ("if (!s->flipped) reason = PC_INTERP_SKIP_ENV;", "if (0) ;", ""),
     ("s->pace.pass) walked", "s->pace.pass - 1) walked", ""),
 ])
@@ -175,7 +176,8 @@ def test_planted_faults(tmp_path, old, new, said):
     red = []
     for check in (lambda: [test_even_play_shows_every_step_once(exe, p) for p in (2, 3, 4)],
                   lambda: [test_what_is_not_even_play_shows_the_games_own_display(exe, *case) for case in
-                           ((5, {}, {DISPLAY}), (2, {"on": False}, {DISPLAY}), (2, {"missed": 1}, {DISPLAY}), (2, {"flip": False}, {DISPLAY}))],
+                           ((5, {}, {DISPLAY}), (2, {"on": False}, {DISPLAY}), (2, {"missed": 1}, {DISPLAY}), (2, {"flip": False}, {DISPLAY}),
+                            (2, {"fails": 1}, {DISPLAY}), (3, {"fails": 2}, {DISPLAY}))],
                   lambda: [test_random_orders(exe, seed) for seed in range(3)]):
         try:
             check()

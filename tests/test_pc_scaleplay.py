@@ -228,6 +228,15 @@ def test_triangles_that_wait_are_in_the_picture(program):
     assert "waiting: the triangle is in the window" in run(program, "waiting").stdout
 
 
+@pytest.mark.parametrize("scale", [1, 2, 4])
+def test_the_window_shows_the_in_between_picture_asked_for(program, scale):
+    p = run(program, "between", scale)
+    m = re.search(r"between: scale \d, (\d+) in-between pictures in the window, (\d+) window pixels compared, (\d+) allocations refused", p.stdout)
+    # 18 frames of 1 to 3 pictures: 6 x (3 + 6 + 9) asks, each compared over the whole window, and one for each refusal
+    assert m and int(m[1]) > 40 and int(m[2]) == (6 * 18 + int(m[3])) * 640 * 480, p.stdout
+    assert quiet(p), p.stderr
+
+
 def test_the_switch_rules(program):
     run(program, "rules")
 
@@ -255,6 +264,11 @@ LOSE = "            if (%s) {\n                memset(words + 50 * VRAM_W, 0, 32
 
 # name: (file, the text, what replaces it, the case that must fail, a part of what it prints: None for a crash)
 MUTANTS = {
+    # 60 FPS: another step's picture, the live picture in place of the step, a set drawn into twice, a copy left out
+    "another-step": ("src/pc/gpu/vk/gpu_vk.c", "    Set *set = &between.set[between.first + step - 1];", "    Set *set = &between.set[between.first];", ("between", 2), "the picture's sample"),
+    "step-not-asked": ("src/pc/gpu/vk/present.c", "gpu_vk_between_picture(step, &view, &scale, &made) ? step : 0;", "0 ? step : 0;", ("between", 2), "asked, 0 shown"),
+    "one-number-for-all": ("src/pc/gpu/vk/gpu_vk.c", "    a->made = 0x80000000u | ++alternates_made;", "    a->made = 0x80000000u;", ("between", 2), "the picture's sample"),
+    "no-room-is-a-failure": ("src/pc/gpu/vk/gpu_vk.c", "        g.failed = 0;\n        g.error[0] = '\\0';\n        submit_wait();", "        submit_wait();", ("between", 2), "the renderer is lost"),
     # the display area's corner not scaled: the wrong part of the image is shown from the second picture on (page 1)
     "area-not-scaled": ("src/pc/gpu/vk/present.c", "    push.picture[1] = (s32)(y * scale);", "    push.picture[1] = (s32)y;", ("shown", 2), "the picture's sample"),
     # the picture placed by its size in samples instead of the original size: too large in every fit
@@ -323,6 +337,8 @@ LAYER_MUTANTS = {
     # After a change of scale the new images are taken for ones already in the old images' layouts.
     "layouts-kept": ("src/pc/gpu/vk/gpu_vk.c", "    memset(g.layouts, 0, sizeof(g.layouts));\n", "", ("edge",)),
     # The presenter samples the image in whatever layout the last drawing left it.
+    "step-left-as-drawn": ("src/pc/gpu/vk/gpu_vk.c", "    if (g.layouts[0] != SAMPLE) prepare_images(SAMPLE, 0, 0, 0);\n", "", ("between", 2)),
+    # The same of the game's own picture.
     "picture-left-as-drawn": ("src/pc/gpu/vk/gpu_vk.c", "        prepare_images(SAMPLE, 0, 0, 0);\n", "", ("shown", 2)),
     # What waits is drawn after the layout was looked at.
     "layout-before-the-waiting": ("src/pc/gpu/vk/gpu_vk.c", "    batch_emit();       /* first:", "    /* first:", ("waiting",)),
@@ -414,7 +430,7 @@ def said(p):
 
 
 @needs_layer
-@pytest.mark.parametrize("case", [("shown", 1), ("shown", 2), ("edge",), ("change", 0, 2), ("waiting",), ("lost",), ("overlay",)], ids=lambda c: "-".join(map(str, c)))
+@pytest.mark.parametrize("case", [("shown", 1), ("shown", 2), ("between", 2), ("edge",), ("change", 0, 2), ("waiting",), ("lost",), ("overlay",)], ids=lambda c: "-".join(map(str, c)))
 def test_the_layer_has_nothing_to_say(program, monkeypatch, case):
     layer_env(monkeypatch)
     assert said(run(program, *case)) == []

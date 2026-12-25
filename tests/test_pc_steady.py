@@ -65,9 +65,9 @@ MUTANTS = {
         STEADY, "    int can = gpu_select_mode() == GPU_SELECT_VULKAN && gpu_select_scale() * gpu_select_shrink() > 1;",
         "    int can = gpu_select_mode() == GPU_SELECT_VULKAN;", ("off",), True),
     "switched off, the lookup this feature switched on stays on": (
-        STEADY, "        if (g.mine) {\n            (void)pc_precise_lookup_enable(0);\n        }", "", ("off",), True),
+        STEADY, "        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);", "", ("off",), True),
     "switched off, a lookup somebody else switched on goes off": (
-        STEADY, "        g.mine = !pc_precise_lookup_on();", "        g.mine = 1;", ("off",), True),
+        STEADY, "        (void)pc_precise_lookup_use(PC_PRECISE_STEADY, 0);", "        (void)pc_precise_lookup_enable(0);", ("off",), True),
     "the row is not greyed with the original renderer": (
         TABLE, "        TOGGLE, .needs = NEEDS_RENDERER, .built = 1},\n    [PC_OPT_SCALING]", "        TOGGLE, .built = 1},\n    [PC_OPT_SCALING]", ("option",), False),
     "the row is not greyed at scale 1": (
@@ -208,7 +208,7 @@ def test_kept_picture(program, mode, scale, shrink):
 
 @vulkan
 @pytest.mark.parametrize("fault,old,new,says", [
-    ("frozen", "            between_fn(copy, e->record, e->exact ? at : NULL);", "", "after[20 * scale]"),
+    ("frozen", "            blend(copy, e->record, e->exact ? at : NULL);", "", "after[20 * scale]"),
     ("missed transfer", "    replay_writes();\n    if (between.next", "    between.next = between.count;\n    if (between.next", "!after[0]"),
     ("private pixels", "int ok_read = gpu_vk_picture_pixels(out, 0);",
      "int ok_read = gpu_vk_picture_pixels(out, 0); out[0] ^= 1;", "!after[0]"),

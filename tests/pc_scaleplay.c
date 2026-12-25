@@ -17,6 +17,9 @@
  *                  closes, starts again, is resized, the switch falls back, in the order given: no call on a device that is gone, no
  *                  device closed with an image on it, and VRAM as the original renderer draws it after every frame
  *   orders A B     seeds A..A+B-1: the same with random letters
+ *   between N      60 FPS at scale N: 1 to 3 in-between pictures a frame, each different, asked of the window in random order: the
+ *                  window shows exactly the one asked for, the game's own picture stays as it is and comes back, and a step that is
+ *                  not there is the game's own picture; then a device without room for them, at each allocation of a set
  *   rules          the switch's answers: range, the shadow mode, the scale kept for a later start */
 #include "video.h"
 #include "overlay_sdl.h"
@@ -114,8 +117,8 @@ static void start_display(void) {
     gpu_select_gp1(0x03000000u);    /* display on */
 }
 
-/* frame k: page k & 1 cleared, `count` primitives of `seed` drawn into it, then shown (GP1(05h) ends the frame) */
-static void frame(u32 k, u32 seed, u32 count, int exact) {
+/* page k & 1 cleared, `count` primitives of `seed` drawn into it */
+static void paint(u32 k, u32 seed, u32 count, int exact) {
     const u32 py = (k & 1u) * LH;
     u32 i;
 
@@ -126,7 +129,12 @@ static void frame(u32 k, u32 seed, u32 count, int exact) {
     for (i = 0; i < count; i++) {
         prim(py, exact);
     }
-    gpu_select_gp1(0x05000000u | (py << 10));
+}
+
+/* frame k: that, then shown (GP1(05h) ends the frame) */
+static void frame(u32 k, u32 seed, u32 count, int exact) {
+    paint(k, seed, count, exact);
+    gpu_select_gp1(0x05000000u | ((k & 1u) * LH << 10));
 }
 
 static void to_mode(GpuSelectMode mode) {
@@ -189,7 +197,7 @@ static void show(PcVideo *v, int direct) {
     CHECK(area.w == LW && area.h == LH && !area.depth24 && !area.blank, "area %ux%u", area.w, area.h);
     CHECK(pc_display_rgb(gpu_select_vram(), &area, native_rgb, sizeof(native_rgb)) == LW * LH * 3, "the picture");
     if (direct) {
-        const PcVideoArea at = {area.x, area.y};
+        const PcVideoArea at = {area.x, area.y, 0};
 
         pc_video_set_area(v, &at);
     }
@@ -584,7 +592,7 @@ static void case_edge(void) {
 static void case_waiting(void) {
     static const u32 red[] = {CMD(0x20, 0x0000F8), XY(10, 10), XY(200, 10), XY(10, 200)};
     PcVideo *v;
-    const PcVideoArea at = {0, 0};
+    const PcVideoArea at = {0, 0, 0};
     const u8 *shown;
     u32 w = 0, h = 0, i;
 
@@ -1337,6 +1345,129 @@ static void case_memory(void) {
     }
 }
 
+/* ---- the in-between pictures of 60 FPS -------------------------------------------------------------------------------- */
+
+static u32 seeds_wanted, seeds_shift;
+
+static u32 seeds(void) {
+    return seeds_wanted;
+}
+
+static void moved(u32 *words, const u32 record[4], GpuVkCorner *exact) {
+    (void)record, (void)exact;
+    words[1] = (words[1] & 0xFFFF0000u) | ((words[1] + seeds_shift) & 0x7FFu);
+}
+
+/* the area's part of a picture of the whole VRAM at `scale` (RGBA, one word a pixel), in the window's 5 bits a channel */
+static u8 *part_of(const u32 *whole, u32 scale) {
+    const u32 w = LW * scale, h = LH * scale;
+    u8 *rgb = malloc((size_t)w * h * 3);
+    u32 x, y, c;
+
+    CHECK(rgb != NULL, "memory");
+    for (y = 0; y < h; y++) {
+        for (x = 0; x < w; x++) {
+            const u8 *p = (const u8 *)&whole[(size_t)(area.y * scale + y) * 1024u * scale + area.x * scale + x];
+
+            for (c = 0; c < 3; c++) {
+                const u32 five = p[c] >> 3;
+
+                rgb[((size_t)y * w + x) * 3 + c] = (u8)((five << 3) | (five >> 2));
+            }
+        }
+    }
+    return rgb;
+}
+
+static void ask(PcVideo *v, u32 step, u32 want, const u32 *whole, u32 scale, const char *what) {
+    const PcVideoArea at = {area.x, area.y, step};
+    u8 *rgb = part_of(whole, scale);
+
+    pc_video_set_area(v, &at);
+    CHECK(pc_video_present(v, native_rgb, LW, LH, err, sizeof(err)) == 0, "%s", err);
+    CHECK(pc_video_direct(v) == scale && pc_video_between(v) == want, "%s: step %u asked, %u shown", what, step, pc_video_between(v));
+    check_window(v, rgb, LW * scale, LH * scale, 1, PC_USER_FILTER_NEAREST, what);
+    free(rgb);
+}
+
+static void case_between(u32 scale) {
+    const size_t bytes = (size_t)PIXELS * scale * scale * sizeof(u32);
+    u32 *own = malloc(bytes), *after = malloc(bytes), *step[3] = {malloc(bytes), malloc(bytes), malloc(bytes)};
+    PcVideo *v;
+    char what[96];
+    u32 k, i, shown = 0, refused = 0;
+
+    CHECK(own && after && step[0] && step[1] && step[2], "memory");
+    fresh();
+    to_mode(GPU_SELECT_VULKAN);
+    to_scale(scale);
+    v = open_window(PC_USER_FIT_INTEGER, PC_USER_FILTER_NEAREST);
+    resize(640, 480);
+    gpu_select_motion_lists();
+    gpu_select_between_ahead(seeds);
+    seeds_wanted = 0;
+    frame(0, 7, 24, 0);
+    show(v, 1);
+    for (k = 1; k <= 18; k++) {
+        const u32 n = 1 + k % 3, asks = 3 * n;
+
+        seeds_wanted = n;
+        gpu_select_gp1(0x05000000u | (((k - 1) & 1u) * LH << 10));      /* the flip: the copies are made here */
+        paint(k, 7, 24, 0);
+        area.y = (u16)((k & 1u) * LH);                                    /* the page drawn, which the display does not show yet */
+        CHECK(gpu_vk_picture_pixels(own, 0), "frame %u: the picture could not be read", k);
+        for (i = 0; i < n; i++) {
+            seeds_shift = 5 + 9 * i;
+            CHECK(!gpu_select_between_step(i + 1), "frame %u: step %u before it was drawn", k, i + 1);
+            CHECK(gpu_select_between_walk(moved) && gpu_vk_between_pixels(step[i]), "frame %u: step %u was not drawn", k, i + 1);
+            CHECK(memcmp(step[i], own, bytes) != 0 && (i == 0 || memcmp(step[i], step[i - 1], bytes) != 0), "frame %u: step %u is another's picture", k, i + 1);
+        }
+        CHECK(!gpu_select_between_walk(moved), "frame %u: more pictures than copies", k);
+        CHECK(gpu_vk_picture_pixels(after, 0) && memcmp(own, after, bytes) == 0, "frame %u: the game's picture changed", k);
+        rnd_state = 77u + k;
+        for (i = 0; i < asks; i++) {
+            const u32 s = below(n + 2);     /* 0: the game's own; n + 1: none of that number */
+
+            snprintf(what, sizeof(what), "between: scale %u frame %u ask %u", scale, k, i);
+            ask(v, s, s <= n ? s : 0, s >= 1 && s <= n ? step[s - 1] : own, scale, what);
+            shown += s >= 1 && s <= n;
+        }
+    }
+    /* no room: one more allocation is granted each time, until all of a flip's are */
+    plant();
+    for (i = 0;; i++) {
+        const u32 to = scale == 1 ? 2 : 1;
+
+        to_scale(to);           /* new images: every set is gone, and with it the memory of the refusal */
+        to_scale(scale);
+        seeds_wanted = 3;
+        frame(k, 7, 24, 0);     /* a list of its own from here on */
+        alloc_refused = 0;
+        to_scale(to);
+        to_scale(scale);
+        alloc_from = alloc_calls + i;
+        gpu_select_gp1(0x05000000u | ((k & 1u) * LH << 10));
+        alloc_from = 0xFFFFFFFFu;
+        k++;
+        paint(k, 7, 24, 0);
+        area.y = (u16)((k & 1u) * LH);
+        CHECK(gpu_select_mode() == GPU_SELECT_VULKAN && !gpu_vk_error(), "allocation %u refused: the renderer is lost", i);
+        if (alloc_refused == 0) break;
+        refused++;
+        CHECK(!gpu_select_between_room() && !gpu_select_between_walk(moved) && !gpu_select_between_step(1), "allocation %u refused: a picture all the same", i);
+        CHECK(gpu_vk_picture_pixels(own, 0), "the picture could not be read");
+        ask(v, 1, 0, own, scale, "between: no room");
+    }
+    CHECK(gpu_select_between_room() && gpu_select_between_walk(moved) && gpu_select_between_step(1), "no picture though every allocation was granted");
+    CHECK(refused >= 6, "%u allocations refused", refused);
+    gpu_select_between_ahead(NULL);
+    CHECK(!gpu_select_between_step(1), "a step after the end");
+    gpu_select_framelist(0, 0);
+    pc_video_close(v);
+    printf("between: scale %u, %u in-between pictures in the window, %u window pixels compared, %u allocations refused\n", scale, shown, n_pixels, refused);
+    free(own), free(after), free(step[0]), free(step[1]), free(step[2]);
+}
+
 /* ---- rules ------------------------------------------------------------------------------------------------------------ */
 
 static void case_rules(void) {
@@ -1379,6 +1510,7 @@ int main(int argc, char **argv) {
     else if (strcmp(name, "lost") == 0) case_lost();
     else if (strcmp(name, "order") == 0 && argc == 4) case_order(argv[2], (u32)atoi(argv[3]));
     else if (strcmp(name, "orders") == 0 && argc == 4) case_orders((u32)atoi(argv[2]), (u32)atoi(argv[3]));
+    else if (strcmp(name, "between") == 0 && argc == 3) case_between((u32)atoi(argv[2]));
     else if (strcmp(name, "rules") == 0) case_rules();
     else if (strcmp(name, "memory") == 0) case_memory();
     else CHECK(0, "no case \"%s\"", name);

@@ -14,7 +14,8 @@ the same sound, sample for sample. No exception.
 
 THE PICTURES, judged against the 30 run's window and not against what the program says of itself:
   - `display`: the window equals the 30 run's at the same vblank;
-  - `full` and `hold` of pass N: it equals what the 30 run's window shows while N is on its display;
+  - `full` of pass N: it equals what the 30 run's window shows while N is on its display. That is one vblank later, so the run's very last
+    picture can have no partner: that one, and only when it is the pass after the 30 run's last, is counted as `past the end`;
   - `blend`: the window took the step that was chosen; it lies between the passes N-1 and N, at growing times, each once;
   - no picture is older than the one before it, but where the game itself shows an older one (the 30 run's display at that vblank);
   - in the 30 run every picture is `display`.
@@ -92,6 +93,11 @@ def read(text, name="log"):
     return rows, walks, problems, nothing
 
 
+def past_the_end(ref, r):
+    """The run's last vblank shows the pass after the last one the 30 run came to show."""
+    return r.kind == "full" and r.known and r.clock == ref[-1].clock and ref[-1].known and r.b == ref[-1].b + 1
+
+
 def judge(ref, run, name="60"):
     """The problems of the pictures `run` against those of the 30 run `ref`, both lists of Row."""
     problems = []
@@ -114,8 +120,8 @@ def judge(ref, run, name="60"):
         if r.kind == "display":
             if r.window != own.window:
                 problems.append(f"{name}: vblank {r.clock}: the window differs from the 30 run's, with the game's own display chosen")
-        elif r.kind in ("full", "hold"):
-            if not r.known or r.window not in of_pass.get(r.b, ()):
+        elif r.kind == "full":
+            if not past_the_end(ref, r) and (not r.known or r.window not in of_pass.get(r.b, ())):
                 problems.append(f"{name}: vblank {r.clock}: the finished pass {r.b} is not what the 30 run shows of it")
         elif not (r.kind == "blend" and r.known and r.b == r.a + 1 and r.step and 0 < r.t < 1):
             problems.append(f"{name}: vblank {r.clock}: no picture in between: {r.kind} {r.a} {r.b} {r.t}")
@@ -193,7 +199,7 @@ def group(a, program, out, label, moments, presses, card_opts):
                 problems += got
                 report += lines
                 wrong = judge(runs["30"][1], rows, run.name)
-                report.append(f"window  {run.name}: {len(rows)} vblanks, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG"))
+                report.append(f"window  {run.name}: {len(rows)} vblanks, {sum(past_the_end(runs['30'][1], r) for r in rows)} past the end, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG"))
                 problems += wrong[:12]
             if mode == "60":
                 kinds = {r.kind for r in rows} | {f"no-{w[2]}" for w in walks}

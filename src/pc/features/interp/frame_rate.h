@@ -32,10 +32,11 @@ void pc_frame_rate_pass(unsigned pass, unsigned vblanks);
 
 /* The window's side, once per vblank, in this order: what kind of window it is (on_vulkan; a run without one says true),
  * then either missed (nothing shown) or present and, when it is on the screen, shown. `present` turns `area` to where the
- * picture lies and answers the step of an in-between picture, or 0. `rgba` (with --dump-shown): the window's pixels. */
+ * picture lies and answers the step of an in-between picture, or 0; `covered`: the window shows a text of ours in place of the
+ * display (the start-up's "Loading..."), so nothing is chosen. `rgba` (with --dump-shown): the window's pixels. */
 void pc_frame_rate_window(bool on_vulkan);
 void pc_frame_rate_missed(unsigned vblank);
-unsigned pc_frame_rate_present(unsigned vblank, PcDisplayArea *area);
+unsigned pc_frame_rate_present(unsigned vblank, PcDisplayArea *area, int covered);
 void pc_frame_rate_shown(unsigned step, const unsigned char *rgba, unsigned w, unsigned h);
 
 /* The crosshair of the picture chosen last, when that is not the game's own display: 1 with `out` made (empty: no mark). */

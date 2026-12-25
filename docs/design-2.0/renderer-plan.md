@@ -238,7 +238,7 @@ that draws.)
 | `src/pc/features/precise/lookup.c:299` | `gpu_soft_set_observer` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:40, 45, 137` | `vkback_built` | state the software GPU keeps in every mode |
 | `src/pc/features/renderer_opt.c:123` | `vkback_device` | state the software GPU keeps in every mode |
-| `src/pc/features/steady_models.c:309` | `vkback_exact_counts` | state the software GPU keeps in every mode |
+| `src/pc/features/steady_models.c:302` | `vkback_exact_counts` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:391, 444` | `gpu_soft_display` | state the software GPU keeps in every mode |
 | `src/pc/game/frontend.c:281` | `gpu_select_set_unseen` | leaves out drawing nobody sees: original and Vulkan by one rule, shadow draws all |
 | `src/pc/gpu/display.c:11` | `gpu_soft_display` | state the software GPU keeps in every mode |

@@ -174,8 +174,8 @@ void pc_frame_rate_missed(unsigned vblank) {
     if (g.log != NULL) fprintf(g.log, "clock=%u nothing\n", vblank);
 }
 
-unsigned pc_frame_rate_present(unsigned vblank, PcDisplayArea *area) {
-    PcShowArea display = {area->x, area->y, area->w == 320 && area->h == 240 && !area->depth24 && !area->blank};
+unsigned pc_frame_rate_present(unsigned vblank, PcDisplayArea *area, int covered) {
+    PcShowArea display = {area->x, area->y, area->w == 320 && area->h == 240 && !area->depth24 && !area->blank && !covered};
 
     g.vblank = vblank;
     if (!busy()) {

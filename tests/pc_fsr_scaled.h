@@ -3,7 +3,7 @@
 /* Direct samples, through the same area handoff as frontend.c. The RGB fallback is
  * deliberately black for the AMD case, so using it cannot satisfy the comparison. */
 static const u8 *sample(PcVideo *v, u32 scale, u32 *w, u32 *h) {
-    const PcVideoArea at = {16, 8};
+    const PcVideoArea at = {16, 8, 0};
     const u8 *out;
 
     if (scale) pc_video_set_area(v, &at);
@@ -151,7 +151,7 @@ static void case_scaled(void) {
 /* The same scaled VRAM and swapchain in both cases, with no capture or game pacing. */
 static void case_cost(void) {
     static u16 words[320*240];
-    const PcVideoArea at = {0, 0};
+    const PcVideoArea at = {0, 0, 0};
     PcVideo *v;
 
     pc_option_start();

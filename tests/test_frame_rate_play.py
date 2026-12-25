@@ -48,6 +48,21 @@ def test_a_good_pair_is_accepted_and_the_delay_is_counted():
         assert set(frp.delays(rows, walks)) == want         # at 30: walk n-1 at 2n-2, n on the screen at 2n+3
 
 
+def ending(last):
+    """A run that ends at the vblank at which 60 shows the last pass finished: the 30 run never comes to show it."""
+    low, high = pair()
+    low, high = low[:-2] + ["end"], high[:-2] + ["end"]
+    return low, [*high[:-2], last, "end"]
+
+
+def test_the_last_picture_may_lie_past_the_30_runs_end_and_no_other():
+    assert problems(*ending(clock(16, "full", 7, 7, 2, 2, 7))) == []
+    assert any("not what the 30 run shows" in p for p in problems(*ending(clock(16, "full", 8, 8, 2, 2, 8))))        # a pass further
+    low, high = ending(clock(16, "full", 7, 7, 2, 2, 7))
+    high[-4] = clock(14, "full", 6, 6, 2, 2, 99)                                                                       # not the last vblank
+    assert any("not what the 30 run shows" in p for p in problems(low, high))
+
+
 def swap(lines, i, line):
     return [*lines[:i], line, *lines[i + 1:]]
 
