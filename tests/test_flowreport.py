@@ -3827,6 +3827,7 @@ def _real_git_repo(tmp_path):
     ("Range 635f1af96a..42a71b8eb0 (merge-all, `/wt`).", "ranges", "42a71b8eb0"),
     ("Worktree /wt, branch key-names. Range 66f2ad2317..6cd58ed17b.", "ranges", "6cd58ed17b"),
     ("Range: BASE c9b8e96a47 (mml1-1.0 merge) .. tip cbf90a5a5f, 4 commits", "ranges", "cbf90a5a5f"),
+    ("Reviewed `/home/chris/.cache/mml-tmp/test4/wt`, branch `test4-join`, at `8cdece2e19577cd48a46a1d5624acdc75ea821b2`, against BASE `a3604c26a30272b702f4d0f8b8b46f762b2f9667`.", "ranges", "8cdece2e19577cd48a46a1d5624acdc75ea821b2"),
     ("- MML1 range 1519b52ce3..46dd536885 in ~/MML1-lane8.", "ranges", "46dd536885"),
     ("Review range: none (report only)", "empty", None),
     ("Range: `aaaaaaa..aaaaaaa` (empty: report only)", "ranges", "aaaaaaa"),
@@ -3953,14 +3954,19 @@ def test_approved_unmerged_git_child_failures_fail_closed(tmp_path, monkeypatch)
 
 
 def test_parse_merge_log_real_lines_and_malformed():
+    old_bad = "2026-10-31 01:58:19 merged lane4 d37f44d1c m7-stageasm37-r1 -> 5d2dc24a2 (old)"
     bad = "2026-12-24 12:09:10 merged lane8 NOTASHA"
     bad_ts = "2026-13-99 99:99:99 merged lane8 c3ba533816 as 636107f950 (MJS x)"
-    entries, unparsed = fr.parse_merge_log("\n".join(REAL_MERGE_LOG_LINES + [bad, bad_ts]))
+    entries, unparsed = fr.parse_merge_log("\n".join(REAL_MERGE_LOG_LINES + [old_bad, bad, bad_ts]))
     assert len(entries) == 3
     assert entries[0]["lane"] == "lane4" and entries[0]["merged_as"] == "f0d5203333"
     assert entries[1]["lane"] == "lane8" and entries[1]["merged_as"] == "636107f950"
     assert entries[2]["lane"] == "lane3" and entries[2]["merged_as"] == "afba9c2107"
-    assert len(unparsed) == 2
+    assert len(unparsed) == 3
+    # With win0 set to 2026-12-24 00:00:00, pre-window legacy lines are skipped while in-window malformed & invalid timestamps fail closed
+    win0 = time.mktime(time.strptime("2026-12-24 00:00:00", "%Y-%m-%d %H:%M:%S"))
+    _, unparsed_win = fr.parse_merge_log("\n".join(REAL_MERGE_LOG_LINES + [old_bad, bad, bad_ts]), win0=win0)
+    assert len(unparsed_win) == 2
 
 
 def test_hand_merges_count_in_latency_without_doubling_service_tips(tmp_path, monkeypatch):
@@ -3988,7 +3994,7 @@ def test_hand_merges_count_in_latency_without_doubling_service_tips(tmp_path, mo
     (orch / "merge.log").write_text(
         f"{svc_str} merged lane4 {c_svc} as {m_svc[:10]} (make check + pc-check; push at next gate) (MJS 261224-1)\n"
         f"{hand_str} merged lane8 {c_hand} as {m_hand[:10]} (batch of 2 at {m_hand[:10]}; make check) (MJS 261224-2)\n"
-        "2026-12-24 12:09:10 merged lane9 BROKEN_LINE\n"
+        f"{hand_str} merged lane9 BROKEN_LINE\n"
     )
 
     tasks = [

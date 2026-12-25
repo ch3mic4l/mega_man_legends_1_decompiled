@@ -1359,6 +1359,10 @@ REVIEW_RANGE_WORDS_RE = re.compile(
     r"^[ \t>*_-]*Range\b:?[ \t]*BASE[ \t]+([0-9a-fA-F]{7,40})[^\n]*?\.\.[ \t]*tip[ \t]+([0-9a-fA-F]{7,40})\b",
     re.M | re.I,
 )
+REVIEW_AT_BASE_RE = re.compile(
+    r"^[ \t>*_-]*Reviewed\b[^\n]*?\bat\s+[`*]*([0-9a-fA-F]{7,40})[`*]*[^\n]*?\bBASE\s+[`*]*([0-9a-fA-F]{7,40})\b",
+    re.M | re.I,
+)
 REVIEW_EMPTY_RE = re.compile(
     r"^[ \t>*_-]*(?:Review\s+range|Range)\s*[:=]\s*(?:none\b|empty\b|[^\n]*\(empty:\s*report only\))",
     re.M | re.I,
@@ -1369,7 +1373,7 @@ SLOTS_RE = re.compile(r"^([0-9]+)/([0-9]+)$")
 MERGE_LOG_RE = re.compile(
     r"^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) merged (\S+) ([0-9a-fA-F]{7,40}) as ([0-9a-fA-F]{7,40})(?:\s|\(|$)"
 )
-MERGE_LOG_CANDIDATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} merged\b")
+MERGE_LOG_CANDIDATE_RE = re.compile(r"^([0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}) merged\b")
 TASK_SUBJECT_RE = re.compile(r"(?<![\w-])m7-([\w-]+?)(?:(?:-r| r)(\d+))?(?![\w-])")
 CAT_FILE_COMMIT_RE = re.compile(r"^([0-9a-f]{40}) commit$")
 
@@ -1401,6 +1405,9 @@ def parse_review_range(text):
     if not pairs:
         for m in REVIEW_RANGE_WORDS_RE.finditer(text):
             add_pair(m.group(1), m.group(2))
+    if not pairs:
+        for m in REVIEW_AT_BASE_RE.finditer(text):
+            add_pair(m.group(2), m.group(1))
     if pairs:
         return "ranges", pairs
     if REVIEW_EMPTY_RE.search(text):
@@ -1439,66 +1446,71 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
         raise CollectError(f"git rev-list {branch} failed (exit {rc})")
     branch_commits = set(out.split())
 
+    tip_shas = set()
+    for tip in tips:
+        if tip.get("state") == "merged":
+            if isinstance(tip.get("rev"), str) and tip["rev"]:
+                tip_shas.add(tip["rev"])
+            if isinstance(tip.get("merged_as"), str) and tip["merged_as"]:
+                tip_shas.add(tip["merged_as"])
+    resolved_tips = _resolve_git_commits(repo, tip_shas)
+    merged_tip_reviews = set()
+    for tip in tips:
+        if tip.get("state") != "merged":
+            continue
+        rev_full = resolved_tips.get((tip.get("rev") or "").lower())
+        mas_full = resolved_tips.get((tip.get("merged_as") or "").lower())
+        if (rev_full and rev_full in branch_commits) or (mas_full and mas_full in branch_commits):
+            for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
+                if isinstance(entry, dict) and entry.get("review"):
+                    merged_tip_reviews.add(entry["review"])
+
     parsed = {}
     candidate_shas = set()
     for r in approved:
+        if r["id"] in merged_tip_reviews:
+            continue
         rpt = r.get("report")
         if not isinstance(rpt, str) or not rpt:
             parsed[r["id"]] = ("unreadable", "no review report path")
             continue
         try:
             with open(rpt, encoding="utf-8", errors="replace") as fh:
-                text = fh.read(65536)
+                text = fh.read(8192)
+                kind, payload = parse_review_range(text)
+                if kind == "unreadable" and len(text) == 8192:
+                    text += fh.read(57344)
+                    kind, payload = parse_review_range(text)
         except OSError as e:
             parsed[r["id"]] = ("unreadable", f"cannot read {rpt}: {e}")
             continue
-        kind, payload = parse_review_range(text)
         parsed[r["id"]] = (kind, payload)
         if kind == "ranges":
             for b, t in payload:
                 candidate_shas.add(b)
                 candidate_shas.add(t)
 
-    for tip in tips:
-        if tip.get("state") == "merged":
-            if isinstance(tip.get("rev"), str) and tip["rev"]:
-                candidate_shas.add(tip["rev"])
-            if isinstance(tip.get("merged_as"), str) and tip["merged_as"]:
-                candidate_shas.add(tip["merged_as"])
     for rev in open_tip_revs:
         if isinstance(rev, str) and rev:
             candidate_shas.add(rev)
 
     resolved = _resolve_git_commits(repo, candidate_shas)
 
-    merged_tip_reviews = set()
-    for tip in tips:
-        if tip.get("state") != "merged":
-            continue
-        rev_full = resolved.get((tip.get("rev") or "").lower())
-        mas_full = resolved.get((tip.get("merged_as") or "").lower())
-        if (rev_full and rev_full in branch_commits) or (mas_full and mas_full in branch_commits):
-            for entry in (tip.get("reviews") or []) + (tip.get("contained_reviews") or []):
-                if isinstance(entry, dict) and entry.get("review"):
-                    merged_tip_reviews.add(entry["review"])
-
     review_tips_by_id = {}
     unmerged_reviews = []
     unreadable = []
     for r in approved:
         rid = r["id"]
+        if rid in merged_tip_reviews:
+            continue
         kind, payload = parsed[rid]
         if kind == "unreadable":
-            if rid in merged_tip_reviews:
-                continue
             unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"), "reason": payload})
             continue
         if kind == "empty":
             continue
         matched = [(resolved.get(b), resolved.get(t), t) for b, t in payload if resolved.get(t) is not None]
         if not matched:
-            if rid in merged_tip_reviews:
-                continue
             unreadable.append({"review": rid, "task": r.get("of") or rid, "report": r.get("report"),
                                "reason": f"reviewed commit {payload[0][1]} not found in git"})
             continue
@@ -1521,7 +1533,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
             continue  # task committed nothing
         if full_tip in branch_commits:
             continue  # already merged into integration
-        if full_base:
+        if full_base and full_base not in branch_commits:
             rc, _ = _git(repo, "merge-base", "--is-ancestor", full_tip, full_base)
             if rc == 0:
                 continue  # 0 commits in base..tip: task committed nothing
@@ -1563,10 +1575,11 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=()):
             "unmerged_commits_total": len(all_union)}, review_tips_by_id
 
 
-def parse_merge_log(text):
+def parse_merge_log(text, win0=None):
     """Parse `tools/orch/mergetip.sh` lines from `.team/orch/merge.log`.
     Returns `(entries, unparsed)` where each entry is `{ts, lane, rev, merged_as}` and `unparsed` lists any
-    `YYYY-MM-DD HH:MM:SS merged ...` line whose fields or timestamp did not parse."""
+    `YYYY-MM-DD HH:MM:SS merged ...` line whose fields or timestamp did not parse (skipping pre-window legacy lines
+    with a valid timestamp `< win0` when `win0` is given)."""
     entries, unparsed = [], []
     for lineno, raw in enumerate((text or "").splitlines(), 1):
         line = raw.strip()
@@ -1581,8 +1594,17 @@ def parse_merge_log(text):
                 unparsed.append({"line": lineno, "reason": f"invalid timestamp {ts_str!r}"})
                 continue
             entries.append({"ts": float(ts), "lane": lane, "rev": rev.lower(), "merged_as": merged_as.lower()})
-        elif MERGE_LOG_CANDIDATE_RE.match(line):
-            unparsed.append({"line": lineno, "reason": f"malformed merge.log line: {line[:80]}"})
+        else:
+            cm = MERGE_LOG_CANDIDATE_RE.match(line)
+            if cm:
+                if win0 is not None:
+                    try:
+                        cts = time.mktime(time.strptime(cm.group(1), "%Y-%m-%d %H:%M:%S"))
+                    except (ValueError, OverflowError):
+                        cts = None
+                    if cts is not None and cts < win0:
+                        continue
+                unparsed.append({"line": lineno, "reason": f"malformed merge.log line: {line[:80]}"})
     return entries, unparsed
 
 
@@ -1603,7 +1625,7 @@ def collect_hand_merges(repo, orch, tasks, tips, review_tips_by_id, win0):
         text = path.read_text(errors="replace")
     except OSError as e:
         return [], [], f"cannot read {path}: {e}"
-    entries, unparsed = parse_merge_log(text)
+    entries, unparsed = parse_merge_log(text, win0=win0)
     merged_tips = [t for t in tips if t.get("state") == "merged"]
     code_by_bare = {}
     for t in tasks:
