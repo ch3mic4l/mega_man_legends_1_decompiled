@@ -21,6 +21,9 @@ gpu=src/pc/gpu/vk/gpu_vk.c
 instrument() {
     sed -i '/pc_steady_models_pass(ev->pass/a\    { extern void capture_pass(u32); capture_pass(ev->pass); }' src/pc/game/pc_main.c
     grep -q 'capture_pass(ev->pass)' src/pc/game/pc_main.c
+    # the box of every semi-transparent primitive goes to the capture: where the colour is a mix, the vectors are not tried on it
+    sed -i 's|^    if (reads \&\& n == 4) {$|    if (t->mode \& MODE_SEMI) { extern void capture_semi(s32, s32, s32, s32); capture_semi(box.x0, box.y0, box.x1, box.y1); }\n&|' "$gpu"
+    test "$(grep -c 'capture_semi(box.x0' "$gpu")" = 1
     echo "$1" >> "$gpu"
     echo '#include "../../../../tests/vk_velocity_capture.h"' >> "$gpu"
 }
@@ -37,6 +40,7 @@ weapons() {
 weapons base "$@"
 # the tip again
 sed -i '/capture_pass(ev->pass)/d' src/pc/game/pc_main.c
+sed -i '/capture_semi(box.x0/d' "$gpu"
 sed -i '$d' "$gpu"
 sed -i '$d' "$gpu"
 patch -p1 --no-backup-if-mismatch < "$patch_file"

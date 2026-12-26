@@ -142,3 +142,53 @@ def test_the_window_runs_events_are_scheme_1_0s_keys_at_the_helpers_passes(monke
     assert [(at, name) for at, kind, name, _ in got if kind == "focus"] == [(swg.LOST, "lost"), (swg.BACK, "gained")]
     assert not [e for e in swg.events(lose_focus=False) if e[1] == "focus"]
     assert (swg.WALK, "key", "Up", 1) in got and got == sorted(got)
+
+
+def _dump(folder, k, w, h, colour, vectors, veil):
+    import struct
+    raw = struct.pack("<6I", k, 1, w, h, 0, 0) + struct.pack(f"<{w*h}H", *colour) + struct.pack(f"<{4*w*h}f", *vectors) + bytes(veil)
+    (folder / f"v{k}.bin").write_bytes(raw)
+
+
+def test_the_colour_comparison_leaves_out_what_lies_under_a_semi_transparent_box_and_still_refuses_beside_it(tmp_path, monkeypatch):
+    """The dumps have the form tests/vk_velocity_capture.h writes (header, colour, four floats a pixel, the veil's byte a pixel).
+    Pass 2 is pass 1 moved three pixels: every pixel's place in the pass before is three to the right."""
+    monkeypatch.setattr(vp, "PC", tmp_path)
+    w, h = 40, 20
+    stripe = lambda x: (x * 7 % 32) | (x * 3 % 32) << 5 | (x * 11 % 32) << 10     # noqa: E731
+    before = [stripe(x) for _ in range(h) for x in range(w)]
+    now = [stripe(x + 3) for _ in range(h) for x in range(w)]
+    vectors = [3.0, 0.0, 0.0, 1.0] * (w * h)
+    clear = [0] * (w * h)
+
+    def verdicts(veil_now, veil_before):
+        _dump(tmp_path, 1, w, h, before, vectors, veil_before)
+        _dump(tmp_path, 2, w, h, now, vectors, veil_now)
+        right, wrong = vp.back(1, 2), vp.back(1, 2, -1.0)
+        return right, vp.back_verdict(1, right[0], right[1]), vp.back_verdict(1, wrong[0], wrong[1])
+
+    # no veil: the columns 3..33 have all five tried places inside; the vector fits, the reversed one is refused
+    right, said, reversed_ = verdicts(clear, clear)
+    assert (right[0], right[2], right[3]) == (31 * h, 9 * h, 0) and right[1][1] == 0 and said == "" and "times" in reversed_
+    # the whole pass under a box: nothing is tried, and the pass says nothing (it does not count as judged)
+    right, said, reversed_ = verdicts([1] * (w * h), clear)
+    assert (right[0], right[3]) == (0, 31 * h) and said is None and reversed_ is None
+    # one column of this pass under a box: only that column is left out; beside it the reversed vectors are still refused
+    right, said, reversed_ = verdicts([int(x == 10) for _ in range(h) for x in range(w)], clear)
+    assert (right[0], right[3]) == (30 * h, h) and said == "" and "times" in reversed_
+    # the right half of the pass before under a box: a pixel is left out when any tried place lies there (x+6 >= 20), the rest refuses
+    right, said, reversed_ = verdicts(clear, [int(x >= 20) for _ in range(h) for x in range(w)])
+    assert (right[0], right[3]) == (11 * h, 20 * h) and said == "" and "times" in reversed_
+    # a dump without the veil's bytes, and one with another value in them
+    _dump(tmp_path, 2, w, h, now, vectors, [])
+    with pytest.raises(ValueError, match="pass 2: short capture"):
+        vp.back(1, 2)
+    _dump(tmp_path, 2, w, h, now, vectors, [2] + clear[1:])
+    with pytest.raises(ValueError, match="pass 2: the veil holds another value than 0 and 1"):
+        vp.back(1, 2)
+
+
+def test_a_share_gap_names_the_first_pass_without_a_line():
+    text = "P6 share 1 stage 0 pixels 2 : 1 1 0 0 0 0 0 longest 0.000\nP6 share 3 stage 0 blank\n"
+    with pytest.raises(ValueError, match=r"share gap: 1 \+ 1 blank of 3 passes \(first without a line: 2\)"):
+        vp.share_rows(text, 1, 2)
