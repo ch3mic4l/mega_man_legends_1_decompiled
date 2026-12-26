@@ -45,13 +45,16 @@ def instrument(points, seed):
     if (ev->pass == 1) {
         char why[256];
         pc_pad_set_source(NULL);
-        if (pc_pad_script_add_file("config/pc_play_area2.press", why, sizeof(why))) abort();
+        if (pc_pad_script_add_file("config/pc_play_area2.press", why, sizeof(why)) <= 0) abort();
     }
 """.replace("FOCUS_POINTS", " || ".join(f"ev->pass == {p}" for p in points)))
-        insert("game/pc_main.c", "            pc_pad_set_mask(mask);", """
+        insert("game/pc_main.c", "        if (changed && mask) pc_glyph_script_pad();", """
             static unsigned rng = SEED;
             rng = rng * 1664525u + 1013904223u;
-            if (ev->pass > 830 && (rng & 4)) mask |= (rng & 8) ? PC_PAD_LEFT : PC_PAD_RIGHT;
+            if (ev->pass > 830) {
+                changed = 1;
+                if (rng & 0x40000) mask |= (rng & 0x80000) ? PC_PAD_LEFT : PC_PAD_RIGHT;
+            }
 """.replace("SEED", str(seed)))
         insert("game/frontend.c", "        int result = pc_video_wait_focus", r"""
         PcAudioStats before = pc_audio_stats(f->audio);
@@ -108,7 +111,7 @@ def run(folder, screen, mode, scheme, points):
                     if mode != "control":
                         focus(1)  # PointerRoot is unsuitable when the mouse is over the game
                         focus(0)  # None, even with the pointer inside
-                    game.stdin.write("y\n")
+                    game.stdin.write("y")
                     game.stdin.flush()
                     if mode != "control":
                         time.sleep(0.7)
@@ -116,7 +119,7 @@ def run(folder, screen, mode, scheme, points):
                 elif line.startswith("WAIT "):
                     print(line.strip(), flush=True)
                     waits.append(list(map(int, line.split()[1:])))
-                elif any(token in line for token in ("saved ", "stage visit", "main state", "audio:", "video=", "error", "failed")):
+                elif not states or any(token in line for token in ("saved ", "stage visit", "main state", "audio:", "video=", "error", "failed")):
                     print(line.strip()[:240], flush=True)
             if game.wait() or not window or len(states) != END or switches != points:
                 raise ValueError(f"{mode} exit={game.returncode} states={len(states)} switches={switches}")
@@ -145,7 +148,7 @@ def compare(control, trial, points):
 
 
 def main():
-    if not os.environ.get("MJS_JOB_ID"):
+    if not os.environ.get("MJS_CPUS"):
         raise RuntimeError("use a disposable MJS job")
     seed = 251225
     rng = random.Random(seed)
