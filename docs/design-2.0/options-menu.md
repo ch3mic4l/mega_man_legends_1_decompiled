@@ -257,7 +257,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 | `label`, `help` | the text as shown, and the explanation line under the page (may be empty) |
 | `kind` | toggle (Off / On), choice (a list of value texts), range (low, high, step; shown as a bar and a number) or action (opens a sub-page, e.g. the bindings) |
 | `values` | for a choice: per value its config name (`fsr1`) and its text as shown (`FSR 1`); a toggle's names are `off` and `on` |
-| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Nine rows have a player default that differs from developer runs: eight on-by-default rows and `Button pictures` (`Auto` for a player, `△○×□` in a developer run; the user, 2026-12-24; `option_table.c:62, 79, 118-137`) |
+| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Ten rows have a player default that differs from an Original developer run: nine on-by-default rows and `Button pictures` (`Auto` for a player, `△○×□` in a developer run; the user, 2026-12-24; `option_table.c:62, 79, 118-137`) |
 | `off` | the value that gives the 1.0 behaviour (`off`, `original`, `30`, ...); for a row with no such value (the sensitivities, `Upscaler quality`) the same as `fallback`, since the row acts only while another option is on |
 | `disabled()` | NULL, or a function that returns NULL when the entry can be changed, else the reason as a short text; the entry is then drawn grey and its reason shown on the help line ("greyed out with the reason", never hidden) |
 | `value_disabled(v)` | the same per value of a choice (an upscaler version this system cannot run) |
@@ -269,7 +269,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   setting anywhere else (foundation.md, option C, rule 1).
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
-- **Eight rows are on for a player** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
+- **Eight rows are on for a player and off for every developer start by default** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
   timer`, `Skip cutscenes`, `Mash through text` and `Drops last longer` (plus `Button pictures` defaults to `Auto` for a player). A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
   Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
 - **Fix flicker** defaults to On for players with either renderer (FLICKER-Q1, 2026-12-25). A saved choice holds across
@@ -306,7 +306,7 @@ The other three pages come from the table.
 
  "Key" is the row's key. "Default" is the row's own
 default: off (the 1.0 behaviour) unless a user answer, named in the cell, says otherwise. Each row was checked against
-parts 5a and 5b of the user's answers: GPU-Q3 turned one feature on by default; on 2026-12-24 the user added the eight marked **bold** below
+parts 5a and 5b of the user's answers: FLICKER-Q1 turns Fix flicker on with either renderer; on 2026-12-24 the user added the eight marked **bold** below
 (plus `Button pictures` = `Auto`; a player's default; a developer run has the other value).
 
 **Controls**
@@ -415,7 +415,7 @@ a Graphics row whose feature is not built yet is in the table from the start, hi
 
 None for the user. OPT-Q1 (one Options screen on both menus), OPT-Q2 (the game's font and window style), OPT-Q4
 (`Display`, `Scaling` and `Filter` here and in the launcher) and OPT-Q5 (`Save` is an entry of the START menu; no
-button of its own) were answered on 2026-12-21; OPT-Q3 (`Fix flicker`) is settled by GPU-Q3.
+button of its own) were answered on 2026-12-21; OPT-Q3 (`Fix flicker`) is settled by FLICKER-Q1.
 
 Gaps left for the build tasks: whether the heading
 window has room for the longest page name with both pictures (it has, split around `Options`: m7-optmenu20a), and which characters the font lacks (built in `src/pc/features/overlay/`); the renderer applies on restart (`PC_OPTION_RESTART`, `option_table.c:94`).
