@@ -124,24 +124,30 @@ def check_asked(stderr, args, what, env=os.environ):
     """For a tool that started the game only to ask it something, with arguments that name the Vulkan renderer (optionpairs.py asks
     which values the program greys; without a disc it ends before any window or frame): the reason why that was no mere question,
     or None. Such a program does start its device (renderer_opt.c, start(): one line `pc_game: renderer=vulkan (DEVICE)`, or the
-    line that Vulkan cannot start; MJS 261226-092203-795921), and says nothing else of a renderer. In a card run the device must be
+    line that Vulkan cannot start; MJS 261226-092203-795921) and ends it (gpu_select.c: the same device with `frames=0 commands=0
+    fallbacks=0`; MJS 261226-094211-f95695), and says nothing else of a renderer. In a card run the device must be
     the card, since the answers are taken for runs on it. Starts sees such a program like any other, so a good one is noted with its
     command line, and the verdict takes exactly the programs with that command line out of the runs nobody judged; a bad one is
     noted as a run that failed."""
     if not asks_vulkan(args):
         return None
-    starts, cannot, problems = [], [], []
+    starts, cannot, ends, problems = [], [], [], []
     for line in map(str.rstrip, stderr.splitlines()):
         if line.startswith("pc_game: --option "):       # its answers may name a renderer
             continue
+        end = END_RE.fullmatch(line)
         if START_RE.fullmatch(line):
             starts.append(START_RE.fullmatch(line)[1])
         elif CANNOT_RE.fullmatch(line):
             cannot.append(line)
+        elif end and end.groups()[1:] == ("0", "0", "0"):      # the device's last line: it drew nothing (gpu_select.c; MJS 261226-094211-f95695)
+            ends.append(end[1])
         elif any(r.search(line) for r in (START_RE, WINDOW_RE, END_RE, AGAIN_RE, LEFT_RE)) or re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line):
             problems.append(f"asked only, but a renderer spoke: {line[:160]}")
     if len(starts) + len(cannot) > 1:
         problems.append(f"asked only, but {len(starts) + len(cannot)} lines of a device's start")
+    if ends and ends != starts:
+        problems.append(f"asked only, but the device's last line names {', '.join(ends)}, and started was {', '.join(starts) or 'none'}")
     if CARD in env:
         problems += [f"asked on {d}, not {env[CARD]}" for d in starts if d != env[CARD]]
         problems += [f"asked in a card run, but {line[9:160]}" for line in cannot]

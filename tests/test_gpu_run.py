@@ -193,7 +193,10 @@ def test_a_program_that_was_only_asked_is_no_run(tmp_path):
     good = json.dumps({"run": "a", "problems": [], "game": True})
     game = "build/pc/pc_game --window --option graphics.renderer=high --play door.rec "      # the run that `good` judged, as Starts saw it
     said = "pc_game: --option graphics.resolution has no effect: it needs the renderer=vulkan (llvmpipe) of Renderer\npc_game: no-disc.chd: cannot open\n"
-    answer = "pc_game: renderer=vulkan (" + CARD + ")\n" + said
+    # the lines of the real program (MJS 261226-094211-f95695, `=== ASK with VK`; there the device was the CPU driver)
+    last = "gpu_select: renderer=vulkan (%s) frames=0 commands=0 fallbacks=0\ngpu_select: seen: dithered polygons=0, textured under a texture window=0, lines=0; done by the switch on the CPU: copies=0, reads=0\n"
+    said = "pc_game: scale 4\npc_game: setup error: the disc image: CHD: no-disc.chd: file not found\n" + said
+    answer = "pc_game: renderer=vulkan (" + CARD + ")\n" + said + last % CARD
     ledger.write_text(good + "\n")
     assert cr.check_asked(answer, ASK, "asks", env) is None
     seen = " ".join(ASK) + " "                      # as Starts keeps a command line of /proc
@@ -212,6 +215,10 @@ def test_a_program_that_was_only_asked_is_no_run(tmp_path):
             ("pc_game: video=x11 renderer=vulkan (" + CARD + ")", "a renderer spoke", "a renderer spoke"),
             ("pc_game: video=dummy renderer=software startup=default", "a renderer spoke", "a renderer spoke"),
             ("gpu_select: renderer=vulkan (" + CARD + ") frames=5 commands=9 fallbacks=0", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=0 commands=0 fallbacks=1", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=0 commands=1 fallbacks=0", "a renderer spoke", "a renderer spoke"),
+            ("gpu_select: renderer=vulkan (" + CARD + ") frames=0 commands=0 fallbacks=0", "the device's last line names", "the device's last line names"),
+            ("gpu_select: renderer=vulkan (some other card) frames=0 commands=0 fallbacks=0", "the device's last line names", "the device's last line names"),
             ("pc_game: Vulkan stopped: device lost; using the original renderer", "a renderer spoke", "a renderer spoke"),
             ("pc_game: the last start with the High resolution renderer did not finish; using the original renderer", "a renderer spoke", "a renderer spoke"),
             ("pc_game: renderer=vulkan (" + CARD + ")", "2 lines of a device's start", "2 lines of a device's start")):
@@ -223,12 +230,15 @@ def test_a_program_that_was_only_asked_is_no_run(tmp_path):
         assert why_plain in cr.check_asked(answer + spoke + "\n", ASK, "asks", {})     # outside a card run the same answer, and no ledger
     for first, why_card in ((cpu, "asked on llvmpipe (LLVM 20.1.2, 256 bits), not " + CARD), (cannot, "asked in a card run, but Vulkan cannot start")):
         ledger.write_text(good + "\n")              # answered by another device, or by the original renderer: the card's rows may not use it
-        why = cr.check_asked(first + "\n" + said, ASK, "asks", env)
+        tail = last % first[26:-1] if first is cpu else ""       # the CPU driver's whole answer, as the job printed it
+        assert tail or first is cannot
+        why = cr.check_asked(first + "\n" + said + tail, ASK, "asks", env)
         assert why and why_card in why
         code, line = cr.verdict(ledger, 0, [game, seen])
         assert code == 1 and why_card in line and "so 1 may have been drawn anywhere" in line
-        assert cr.check_asked(first + "\n" + said, ASK, "asks", {}) is None        # the CPU driver's test, and a program without the renderer
+        assert cr.check_asked(first + "\n" + said + tail, ASK, "asks", {}) is None        # the CPU driver's test, and a program without the renderer
     assert cr.check_asked(answer, ASK, "asks", {}) is None and cr.check_asked(said, ASK, "asks", {}) is None
+    assert "started was none" in cr.check_asked(said + last % CARD, ASK, "asks", {})      # a last line without a start
 
 
 def test_a_run_nobody_judged_is_seen(tmp_path):
