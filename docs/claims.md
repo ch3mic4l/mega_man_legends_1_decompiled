@@ -1216,6 +1216,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | released |
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
 | title-mouse | m7-titlemouse20a r1: m7-titlemouse20a r1 (BASE `288f2a5287`, worktree `~/.cache/mml-tmp/titlemouse/wt`; the mouse is free on the title, in its menu and until the player first steers): `docs/claims.md` (own row), `src/pc/game/pc_main.c`, `src/pc/features/input/**`, `src/pc/features/aim/**`, `src/pc/padinput/**`, `tests/**`, `config/gate_pytest.tsv`, `docs/design-2.0/**`, `docs/playing.md`, `docs/pc-port.md`, `docs/commands/pc.md` | released |
+| lock-hits | m7-lockhits20a r1: docs/claims.md (own row), tools/pc/lock_shots.py, tools/pc/lock_aim.py, tests/pc_hits_live.c, tests/pc_lock_live.c, tests/test_lock_shots.py, docs/commands/pc.md (own row), docs/pc-port.md ("2.0 aim"), src/pc/features/aim/** (only the cherry-pick of m7-lockup20a's repair) | live |
 
 ## Coordination point: `game_80037534.c`
 
