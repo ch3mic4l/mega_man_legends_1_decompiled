@@ -60,7 +60,7 @@ features:
   - option: game.run_and_shoot
     text: 'Run and shoot, on unless you turn it off: keep moving while firing the buster with either control scheme.'
   - text: Escape never closes the game. In play it opens the START menu, and in a menu it goes back one step. To leave, choose Quit game in the START menu and answer Yes. At the title, Escape or Select asks the same question.
-  - text: In 2.0, hold lock-on to face a target. On a controller, pressing lock levels your aim. If you lose the target while holding lock, shots go straight ahead. Loading a save restores its Lock-On setting. If it is off, you cannot track enemies.
+  - text: In 2.0, hold lock-on to face a target. On a controller, pressing lock levels your aim and shots go straight ahead if you lose the target while holding lock. With a mouse, shots return to the height you set. Loading restores the Lock-On setting. When it is off, you cannot track enemies.
   - text: Use the arrow keys in menus and the mouse OK button to confirm. In 1.0, a mouse button assigned to a game button keeps that action instead.
   - text: Where the game names a key, the keyboard's own name for it is shown, also after you change a key on the Key bindings page.
   - text: The talk with a shopkeeper shows no skip prompt, because there is nothing to skip there. Start and OK do in a shop what they always did.

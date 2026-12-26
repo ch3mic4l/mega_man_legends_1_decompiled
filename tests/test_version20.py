@@ -1,4 +1,5 @@
 """config/pc_version.yaml and tools/pc/version20.py: what the 2.0 build is called and the list of what it holds."""
+import json
 import os
 from pathlib import Path
 import re
@@ -74,12 +75,16 @@ def test_header_follows_the_commit_and_keeps_its_time(tmp_path, monkeypatch):
     monkeypatch.setenv("MML_BUILD_REV", "a" * 40)
     header = version20.write_header("build/x", tmp_path)
     assert '"2.0-test9 (aaaaaaaaaaaa)"' in header.read_text()
+    title = tmp_path / "build/x/gen/pc_build_title.h"
+    os.utime(title, (1, 1))
     os.utime(header, (1, 1))
     version20.write_header("build/x", tmp_path)
     assert header.stat().st_mtime == 1
     monkeypatch.setenv("MML_BUILD_REV", "b" * 40 + "+dirty")
     version20.write_header("build/x", tmp_path)
     assert '"2.0-test9 (bbbbbbbbbbbb+dirty)"' in header.read_text() and header.stat().st_mtime != 1
+    assert title.stat().st_mtime == 1
+    assert "PC_BUILD_VERSION" not in title.read_text()
     monkeypatch.setenv("MML_BUILD_REV", "none")
     assert version20.label(tmp_path) == "2.0-test9 (unknown commit)"
 
@@ -112,7 +117,7 @@ def test_the_program_says_what_it_is(program, tmp_path):
         return subprocess.run([str(program), *args], capture_output=True, text=True, cwd=tmp_path, env=env, timeout=30)
     p = run("--version")
     version, _ = version20.load()
-    expected = "Mega Man Legends 2.0" + (" test build" if "-" in version else "")
+    expected = "Mega Man Legends 2.0 test build" if "-" in version else "Mega Man Legends"
     assert p.returncode == 0 and not p.stderr and p.stdout == f"{expected} {version20.label()}\n"
     print(program, p.stdout.strip())
     assert not list(tmp_path.iterdir())
@@ -162,7 +167,7 @@ def test_player_texts(tmp_path, monkeypatch, version, expected):
                 print(platform, text)
             assert text.startswith(f"Mega Man Legends PC {version}{suffix} (")
             assert features in text
-            for phrase in ("test build", "unfinished", "so far"):
+            for phrase in ("test build", "unfinished", "so far", 'options marked "not included in this build" do nothing yet.'):
                 assert (phrase in text.lower()) == preview, (platform, phrase)
             if not preview:
                 assert not re.search("test|unfinished|so far|not included in this build|do nothing yet", " ".join(text.split()), re.I)
@@ -170,25 +175,56 @@ def test_player_texts(tmp_path, monkeypatch, version, expected):
     header = version20.write_header("build", tmp_path)
     label = f"{version} (aaaaaaaaaaaa)"
     assert f'#define PC_BUILD_VERSION "{label}"' in header.read_text()
-    assert f'#define PC_BUILD_TITLE "{expected}"' in header.read_text()
-    line = f"{expected} {label}\n"
+    title = tmp_path / "build/gen/pc_build_title.h"
+    assert f'#define PC_BUILD_TITLE "{expected}"' in title.read_text()
+    prefix = expected if preview else "Mega Man Legends"
+    line = f"{prefix} {label}\n"
     assert beside10.matches_version(line, version)
     assert beside10.matches_version(line.replace(")", "+dirty)"), version)
-    for bad in (line.replace("2.0 ", "2.0 test build ", 1), line.replace(" test build", "") if preview else "",
+    for bad in (line.replace("Legends ", "Legends 2.0 ", 1), line.replace(" test build", "") if preview else "",
                 line[:-4], line + line, line.replace("aaaaaaaaaaaa", "unknown commit")):
         assert not beside10.matches_version(bad, version)
 
     # Expand the expressions actually used at all three call sites with their configured flags.
     import configure_pc
     for source, expression, want in (
-        ("src/pc/game/pc_main.c", 'printf("%s %s\\n", PC_APP_TITLE, pc_version())', line.rstrip()),
+        ("src/pc/game/pc_main.c", 'printf("%s %s\\n", PC_APP_PREFIX, pc_version())', line.rstrip()),
         ("src/pc/sdl/video.c", "const char *title = PC_APP_TITLE;", expected),
-        ("src/pc/launcher/launcher.cpp", 'std::string(PC_APP_TITLE " - ") + pc_version()', expected + " - " + label),
+        ("src/pc/launcher/launcher.cpp", 'std::string(PC_APP_PREFIX " ") + pc_version()', line.rstrip()),
     ):
         assert expression in (ROOT / source).read_text()
         flags = configure_pc.title_flags(tmp_path / "build", source)
         expanded = subprocess.run(["gcc", "-E", "-P", "-x", "c", *flags, "-I", str(ROOT), "-"],
-                                  input='#include "src/pc/features/version/version.h"\nPC_APP_TITLE\nPC_BUILD_VERSION\n',
+                                  input='#include "src/pc/features/version/version.h"\nPC_APP_TITLE\nPC_APP_PREFIX\n',
                                   check=True, text=True, capture_output=True).stdout.splitlines()
-        assert expanded[-2:] == [f'"{expected}"', f'"{label}"']
+        assert expanded[-2:] == [f'"{expected}"', f'"{prefix}"']
         print(source, want)
+
+
+@pytest.mark.parametrize("platform", ["pc", "win"])
+def test_configured_title_objects(tmp_path, platform):
+    """Ask Ninja for the effective commands, including the separate Windows release launcher."""
+    import configure_pc
+    from win import configure_win
+
+    build = f"build/{platform}"
+    graph = tmp_path / "build.ninja"
+    with graph.open("w") as out:
+        args = (lambda rel: [], "build/us/main.elf", out)
+        if platform == "win":
+            configure_win.generate(ROOT, build, "bin/mingw-w64", *args)
+        else:
+            configure_pc.generate(ROOT, build, *args)
+    db = subprocess.run(["ninja", "-f", str(graph), "-t", "compdb"], cwd=tmp_path,
+                        check=True, capture_output=True, text=True)
+    # The Linux release shares its launcher. Both platforms share video.c.
+    expected = {"src/pc/game/pc_main.c": 2, "src/pc/sdl/video.c": 1,
+                "src/pc/launcher/launcher.cpp": 2 if platform == "win" else 1}
+    for source, count in expected.items():
+        edges = [row for row in json.loads(db.stdout) if row["file"] == source]
+        assert len(edges) == count, source
+        for row in edges:
+            flags = row["command"].split()
+            assert "-DPC_CONFIGURED_TITLE" in flags, row["output"]
+            assert f"-I{build}/gen" in flags, row["output"]
+            print(row["output"], "configured title")

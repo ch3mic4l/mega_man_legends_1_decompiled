@@ -13,7 +13,7 @@ import player20_run as p20
 DIR = r'C:\MML1\mml-test'
 
 
-@pytest.mark.parametrize('version,title', [('2.0', 'Mega Man Legends 2.0'), ('2.0-test5.2', 'Mega Man Legends 2.0 test build')])
+@pytest.mark.parametrize('version,title', [('2.0', 'Mega Man Legends'), ('2.0-test5.2', 'Mega Man Legends 2.0 test build')])
 @pytest.mark.parametrize('rc,log,want', [
     (0, ['player20: first start: exit 0: ok', 'player20: PASS (1 checks, 0 failed)'], 0),
     (1, ['player20: first start: exit 0: FAIL', 'player20: FAIL (1 checks, 1 failed)'], 1),

@@ -70,7 +70,7 @@ def main(argv=None):
             inputs['bin/old10.exe'] = path
             old = r' -Old10 bin\old10.exe'
         version = version20.load()[0]
-        identity = f'set MML_EXPECTED_BUILD={version20.title(version)} {version}'
+        identity = f'set MML_EXPECTED_BUILD={version20.prefix(version)} {version}'
         rc, log = rr.win.step('player20', wdir, [*rr.DUMMY, identity, r'powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File bin\player20.ps1' + old],
                               home_only=not args.no_disc, rerun=args.rerun, inputs=inputs, memory='2G', limit='15m')
     except (OSError, ValueError, zipfile.BadZipFile, rr.win.SetupError) as exc:

@@ -25,7 +25,7 @@ NEW = ("config-2.0.ini", "card1-2.0.mcd", "card1-2.0.mcd.lock", "Mega Man Legend
 
 
 def matches_version(out, version):
-    prefix = re.escape(f"{version20.title(version)} {version}")
+    prefix = re.escape(f"{version20.prefix(version)} {version}")
     return bool(re.fullmatch(prefix + r" \([0-9a-f]{12}(?:\+dirty)?\)\n", out))
 
 

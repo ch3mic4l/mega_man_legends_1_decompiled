@@ -262,6 +262,7 @@ game.fast_loading=off
 ```
 
 `pc_game --list-options` prints every option with its values, its default for a player and any restrictions.
+In a test build, options marked "Not included in this build" do nothing yet.
 For one run, `--option KEY=VALUE` (as often as needed) overrides the config file; a key or value that does not
 exist stops the program with a message.
 
@@ -300,7 +301,7 @@ Set `square=none` to remove the mouse shot. Changing either L2 or R2 on the mous
 Each scheme checks your bindings against its own defaults. If a swap would leave a keyless button, the game
 ignores the conflicting line for that scheme. OK can share Cross's key.
 
-All three sections also take `ok`, the button to hold to skip a cutscene. If you leave it unset, use the button assigned to `cross`.
+All three sections also take `ok`. Hold OK to skip a cutscene. If you leave it unset, use the button assigned to `cross` or the left mouse button.
 In 2.0 the game takes the mouse only while it aims: on the title screen, in its menu and Options, and until you first control
 Mega Man after New Game or Continue, the pointer stays free and can leave the window. START, Options and the Quit question free it again.
 The mouse OK button (left by default) presses Cross at PRESS START and in

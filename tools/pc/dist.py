@@ -167,7 +167,7 @@ rebuilt from the project's decompiled C.
 
 Set the options in the game (Options, L2 and R2 turn the pages) or under
 [options] in the settings file, for example controls.scheme=1.0.
-./"Mega Man Legends" --list-options shows the settings and their values.
+./"Mega Man Legends" --list-options shows the settings and their values.{advice}
 
 Beside an installed 1.0
 -----------------------
@@ -242,7 +242,7 @@ README_WINDOWS = """Mega Man Legends PC {version} (Windows x86-64)
 
 Set the options in the game (Options, L2 and R2 turn the pages) or under
 [options] in the settings file, for example controls.scheme=1.0.
-"Mega Man Legends.exe" --list-options shows the settings and their values.
+"Mega Man Legends.exe" --list-options shows the settings and their values.{advice}
 
 Beside an installed 1.0
 -----------------------
@@ -682,6 +682,7 @@ def readme_text(platform, version, revision, glibc=""):
     return (README_WINDOWS if platform == "windows" else README).format(
         version=version, revision=revision, glibc=glibc, glibc_example=glibc_example(glibc),
         warning="This is a 2.0 test build: unfinished work for trying out, not a release.\n" if preview else "",
+        advice='\nOptions marked "Not included in this build" do nothing yet.' if preview else "",
         heading=heading + "\n" + "-" * len(heading),
         controls="""The default is 2.0 (mouse and stick aim).
 For 1.0 (original), open Options, then Controls. The change takes effect

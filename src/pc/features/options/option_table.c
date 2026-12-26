@@ -112,7 +112,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = PC_OPTION_FOLLOWS, .built = 1},
     /* At the original size it would do nothing: its own test greys "On" there (src/pc/features/steady_models.c). */
     [PC_OPT_STEADY_MODELS] = {.key = "graphics.steady_models", .page = PC_OPTION_GRAPHICS, .label = "Steady models",
-        .help = "3D shapes stop wobbling when the camera turns. Works at once.",
+        .help = "Reduces wobble at 2x or higher, or with Smooth edges.",
         TOGGLE, .needs = NEEDS_RENDERER, .built = 1},
     [PC_OPT_SCALING] = {.key = "graphics.scaling", .page = PC_OPTION_GRAPHICS, .label = "Scaling", .help = "",
         CHOICE(scalings), .setting = "[display] fit", .built = 1},
@@ -135,7 +135,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
         TOGGLE, PLAYER_ON, .built = 1},
     /* on for a player who has not chosen, off in a developer run (the user, 2026-12-24) */
     [PC_OPT_LONG_DROPS] = {.key = "game.long_drops", .page = PC_OPTION_GAME, .label = "Drops last longer",
-        .help = "Dropped items stay twice as long before they vanish. Works at once.",
+        .help = "Drops can last twice as long after landing, space permitting.",
         TOGGLE, .fallback = PC_OPTION_FOLLOWS, .player = 1, .built = 1},
 };
 
