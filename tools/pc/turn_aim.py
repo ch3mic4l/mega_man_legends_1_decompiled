@@ -587,12 +587,52 @@ def fights(game, here, seeds):
     return bad
 
 
+# BOSS_BEGIN
+def encounter(cut, pad, new):
+    text = f".{cut} " + ("*pad .4 " if pad else "") + f"*fight:{int(new)} .4 "
+    mouse = new and not pad
+    lock_on, release = ("*right:1", "*right:0") if mouse else ("+LOCK", "-")
+    look = "*stick:16000,0 .2 *stick:0,0" if pad else "*look:30,0 .2 .0"
+    if not new:
+        look = ".4"
+    fire = "*down" if mouse else "+LOCK+A"
+    stop = "*up" if mouse else "+LOCK"
+    text += f"{lock_on} .22 {fire} .14 {look} .20 {stop} .6 {release} .12 "
+    text += ("*down .15 *up" if mouse else "+A .15 -") + " .14 "
+    text += ("+Up *down .30 *up -" if mouse else "+Up +Up+A .30 +Up -") + " .20 "
+    text += f"+Left .3 +Left+X .2 - .24 {look} .8 *weapon:2 .90 "
+    text += ("+E" if mouse else "+S") + " .30 - .60"
+    return script(text, new, pad)
+
+
+def bosses(game, here):
+    import time
+    os.environ["BOSS_PROBE"] = "1"
+    lock.SIZES.update(O=9, B=2)
+    start = time.monotonic()
+    for pad in (True, False):
+        with ThreadPoolExecutor(2) as pool:
+            jobs = [pool.submit(lock.play, game, here, f"ruin{pad}{new}",
+                                (encounter(11000, pad, new), join.route("kattelox", 11000), "1.0")) for new in (True, False)]
+            for job in jobs:
+                log = job.result()
+                print("elapsed", time.monotonic()-start, [v for k,v in log if k=="O"], flush=True)
+                rows = lock.judge(log)
+                print("launch", [(f["n"], f["type"], f["pitch"]) for f in lock.flights(log) if f["n"]>11000])
+                acts("ruin", rows[11000:])
+                print("target", sorted({(p["type"], p["locked"]) for p in rows[11000:]}))
+                print("trace", [(p["n"],p["act"],p["fire"],p["pad"],p["shots"],p["locked"],p["life"]) for p in rows[11000::10]])
+    return 0
+
+
 def main(args):
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     mode = args.pop(0) if args and args[0].startswith("--") else ""
     here = ROOT / "build/pc/turn"
     if mode == "--fight" and args:
+        if args == ["ruin"]:
+            return bosses(join.build(here, "pc_lock_live.c", lock.WRAPS), here)
         return fights(join.build(here, "pc_lock_live.c", lock.WRAPS), here, list(map(int, args)))
     if mode == "--fault" and not args:
         return faults(here)
