@@ -70,9 +70,10 @@ static void game_pass(int play, int held) {
     }
 }
 
+/* `pitch`: how far up he aims; the game's own pitch has up negative */
 static int aim_is(int heading, int pitch) {
-    if (rec.rot.y == heading && pc_aim_pitch() == pitch) return 1;
-    fprintf(stderr, "  heading 0x%X pitch %d, wanted 0x%X %d\n", (unsigned)rec.rot.y, (int)pc_aim_pitch(), (unsigned)heading, pitch);
+    if (rec.rot.y == heading && pc_aim_pitch() == -pitch) return 1;
+    fprintf(stderr, "  heading 0x%X up %d, wanted 0x%X %d\n", (unsigned)rec.rot.y, -(int)pc_aim_pitch(), (unsigned)heading, pitch);
     return 0;
 }
 
@@ -89,7 +90,7 @@ static int shot_is_crosshair(int shown) {
     return shot_goes(shown, (int)pc_aim_pitch());
 }
 
-enum { TURN_LEFT = 0x0004, TURN_RIGHT = 0x0008, FORWARD = 0x1000, FIRE = 0x8000, LOCK = 0x0100 };
+enum { TURN_LEFT = 0x0004, TURN_RIGHT = 0x0008, FORWARD = 0x1000, FIRE = 0x8000, LOCK = 0x0100, STANCE = 0x0200 };
 
 static void test_off(SDL_Window *window) {
     PcAimCrosshair cross;
@@ -122,7 +123,7 @@ static void test_mouse(void) {
     game_pass(PLAY, 0);
     CHECK(aim_is(0x0FF0, 0));
 
-    /* a turn lands in the pass after the motion, whole, once: right is a larger heading, modulo a full turn; up is a larger pitch */
+    /* a turn lands in the pass after the motion, whole, once: right is a larger heading, modulo a full turn; up is up */
     motion(40, -10);
     game_pass(PLAY, 0);
     CHECK(aim_is(0x0018, 10) && shot_is_crosshair(1));
@@ -213,7 +214,7 @@ static void test_stance_and_lock(void) {
     w16(PITCH, 0x77);
     w16(PITCH_SPEED, 9);
     pc_aim_stance_pitch(&rec, 0);
-    CHECK(r16(PITCH) == -0x1FE && r16(PITCH_SPEED) == 0 && shot_is_crosshair(1));
+    CHECK(r16(PITCH) == 0x1FE && r16(PITCH_SPEED) == 0 && shot_is_crosshair(1));
     /* manual unless the lock-on button is held */
     w16(INPUT, FORWARD);
     CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
@@ -236,7 +237,7 @@ static void test_stance_and_lock(void) {
     game_pass(PLAY, LOCK);
     CHECK(shot_is_crosshair(1));
     pc_aim_stance_pitch(&rec, 0);
-    CHECK(aim_is(0x0800, -0x1F0) && r16(PITCH) == -0x1F0 && shot_is_crosshair(1));
+    CHECK(aim_is(0x0800, -0x1F0) && r16(PITCH) == 0x1F0 && shot_is_crosshair(1));
     /* let go out of a lock into a walk: no stance step comes any more */
     w16(PITCH, 0x1C0);
     pc_aim_stance_pitch(&rec, 1);
@@ -248,7 +249,7 @@ static void test_stance_and_lock(void) {
     CHECK(shot_goes(1, 0x1C0));
     game_pass(SCENE, 0);
     game_pass(SCENE, 0);
-    CHECK(shot_goes(0, -0x1F0));
+    CHECK(shot_goes(0, 0x1F0));
     /* placed at a spawn point out of a lock */
     game_pass(PLAY, LOCK);
     pc_aim_stance_pitch(&rec, 1);
@@ -362,6 +363,171 @@ static void test_fraction(void) {
     settings(100, 0, 100, 0);
 }
 
+/* a gamepad's stance button locks on alone, whatever the stick does and whatever looked last; the same button of the keyboard does not */
+static void test_pad_lock(VPad *pad) {
+    int v = 7;
+
+    motion(1, 0);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0);
+    motion(1, 0);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0);
+    /* let go on the pad, the game's word still has it: its last pass locks too */
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0);
+    game_pass(PLAY, 0);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
+    /* a press of either trigger levels his aim, once: the stick moves it from there, in the hold and after it */
+    motion(0, -50);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_pitch() == -50);
+    game_pass(PLAY, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+    motion(0, -7);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_pitch() == -7);
+    motion(0, -5);
+    game_pass(PLAY, STANCE | LOCK);
+    CHECK(pc_aim_pitch() == -12);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+    game_pass(PLAY, 0);
+    CHECK(pc_aim_pitch() == -12);
+    /* the other trigger is not the stance's */
+    vaxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 32767);
+    game_pass(PLAY, STANCE | LOCK);
+    CHECK(pc_aim_pitch() == 0);
+    /* the stance's trigger levels also when it comes second */
+    motion(0, -9);
+    game_pass(PLAY, LOCK);
+    CHECK(pc_aim_pitch() == -9);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+    game_pass(PLAY, STANCE | LOCK);
+    CHECK(pc_aim_pitch() == 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+    game_pass(PLAY, LOCK);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
+    vaxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0);
+    game_pass(PLAY, 0);
+    motion(-1, 0);    /* the first look's one unit; the second was made in the lock and turned nothing */
+    game_pass(PLAY, 0);
+}
+
+/* The look does not turn him in a pass whose lock follows a target, with either device's button and however fast it is; without the lock it does,
+ * from the heading the lock left. A heading outside 0..0xFFF comes back as the game wrote it. */
+static void test_lock_heading(VPad *pad) {
+    int heading = rec.rot.y, held, v;
+
+    for (held = LOCK; held <= STANCE; held += STANCE - LOCK) {
+        if (held == STANCE) vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+        rec.rot.y = -0x80;
+        motion(300, 0);
+        game_pass(PLAY, held | STANCE);
+        CHECK(rec.rot.y == 300 - 0x80);
+        CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0 && rec.rot.y == -0x80);
+        pc_aim_stance_pitch(&rec, 1);
+        CHECK(rec.rot.y == -0x80);
+        /* the lock turned him: a pass without a look leaves that, asked twice too */
+        rec.rot.y = 0x0340;
+        game_pass(PLAY, held | STANCE);
+        CHECK(pc_aim_manual(&rec, &v) == 1 && v == 0 && pc_aim_manual(&rec, &v) == 1 && rec.rot.y == 0x0340);
+        /* no target: the game does not ask, the look turns him */
+        motion(300, 0);
+        game_pass(PLAY, held | STANCE);
+        pc_aim_stance_pitch(&rec, 0);
+        CHECK(rec.rot.y == 0x0340 + 300);
+        if (held == STANCE) vaxis(pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+        game_pass(PLAY, 0);
+    }
+    /* the keyboard's stance alone follows nothing */
+    motion(-300, 0);
+    game_pass(PLAY, STANCE);
+    CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1 && rec.rot.y == 0x0340);
+    game_pass(PLAY, 0);
+    rec.rot.y = (s16)heading;
+}
+
+/* the two buttons as the game's word has them: from the bytes the game reads (psx-spx: byte 3, bit 0 is L2, bit 1 is R2, 0 is held) */
+static int port_word(void) {
+    return ((port1[3] & 1) ? 0 : LOCK) | ((port1[3] & 2) ? 0 : STANCE);
+}
+
+/* One pass as the game makes it near an enemy: its word is the port's, `lag` passes old (0 or 1); its stance step follows the target unless
+ * PC_HOOK(aim_manual) says manual. The mouse looks 10 up. Returns 1 when it was manual. */
+static int foe_pass(int lag) {
+    static int last;
+    int manual = 7, now, i;
+
+    motion(0, -10);
+    frame();
+    now = port_word();
+    pc_aim_pass();
+    pc_input_pass();
+    for (i = 0; i < 4; i++) w16(INPUT + 2 * i, lag ? last : now);
+    last = now;
+    pc_aim_player_input(&rec);
+    CHECK(pc_aim_manual(&rec, &manual) == 1);
+    pc_aim_stance_pitch(&rec, !manual);
+    return manual;
+}
+
+/* A key and a gamepad hold the same button, then the gamepad lets go (`unplug`: is unplugged) while the key stays down: the word never
+ * drops the button, but two passes later it is the key's alone, and his aim the mouse's again. `sc`/`trigger`: the stance's button or the
+ * lock-on's, which locks with the key too, but no longer levels. */
+static void key_and_pad_case(SDL_Scancode sc, SDL_GamepadAxis trigger, int unplug, int lag) {
+    int stance = trigger == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, bit = stance ? STANCE : LOCK, i, before;
+    VPad pad = {NULL, 0};
+
+    CHECK(vattach(&pad, "padinput aim gamepad") == 0);
+    if (pad.joy == NULL) return;
+    pc_aim_player_placed(&rec);
+    foe_pass(lag);
+    foe_pass(lag);
+    /* the key alone: the mouse's pitch stays, every pass */
+    key(sc, 1);
+    for (i = 0; i < 4; i++) {
+        before = (int)pc_aim_pitch();
+        CHECK(foe_pass(lag) == (stance || (lag && i == 0)) && pc_aim_pitch() == before - 10);
+    }
+    /* the gamepad too: it locks on and levels */
+    vaxis(&pad, trigger, 32767);
+    for (i = 0; i < 4; i++) CHECK(foe_pass(lag) == 0 && pc_aim_pitch() == 0);
+    if (unplug) vdetach(&pad);
+    else vaxis(&pad, trigger, 0);
+    foe_pass(lag);
+    foe_pass(lag);
+    for (i = 0; i < 6; i++) {
+        before = (int)pc_aim_pitch();
+        CHECK(foe_pass(lag) == stance && pc_aim_pitch() == before - 10);
+        CHECK(port_word() == bit && r16(INPUT) == bit);
+    }
+    key(sc, 0);
+    foe_pass(lag);
+    foe_pass(lag);
+    CHECK(port_word() == 0);
+    if (!unplug) vdetach(&pad);
+}
+
+static void test_key_and_pad(void) {
+    int i, heading = rec.rot.y;
+
+    for (i = 0; i < 4; i++) {
+        key_and_pad_case(SDL_SCANCODE_2, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, i & 1, i >> 1);
+        key_and_pad_case(SDL_SCANCODE_1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, i & 1, i >> 1);
+    }
+    pc_aim_player_placed(&rec);
+    rec.rot.y = (s16)heading;
+    w16(PITCH, 0);
+    game_pass(PLAY, 0);
+}
+
 static void test_stick(VPad *pad) {
     int i;
 
@@ -423,12 +589,16 @@ void test_aim(VPad *pad) {
     rec.btn_forward = FORWARD;
     rec.btn_normal_attack = FIRE;
     rec.btn_snap_turn = LOCK;
+    rec.btn_aim = STANCE;
 
     test_off(window);
     test_mouse();
     test_stance_and_lock();
     test_ignored();
     test_fraction();
+    test_pad_lock(pad);
+    test_lock_heading(pad);
+    test_key_and_pad();
     test_stick(pad);
 
     pc_aim_set(0);

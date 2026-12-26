@@ -9,20 +9,23 @@
     lock_aim.py --fault          breaks the program on purpose (the checkout's source): passes when the check goes red, each fault of FAULTS
 
 The definition (judge), kept by a model of its own from the events of tests/pc_lock_live.c, never from aim.c:
-    OWN     the player's pitch: 0 at a spawn point, plus the look of every pass in which the game read the pad for him, within +-0x200. Nothing else
-            moves it: the lock-on button, a target and the end of either do not.
+    OWN     the player's pitch, up negative as in the game: 0 at a spawn point, less the look (up positive) of every pass in which the game read the pad
+            for him, within +-0x200. Nothing else moves it: the keyboard's or mouse's lock-on button, a target and the end of either do not. A gamepad's L2
+            or R2 sets it to 0 when the first of them goes down, R2 also when L2 is down already, and it is 0 in every pass in which the lock follows a target while one is held.
+    START   a lock after a step without one sets out from 0: its first step is the game's own, 4 at most.
     LOCKED  from the aim stance's step with a target up to the next pass that reads the pad, or that ends without having read it.
     A shot asks for its pitch: locked, it is told the game's own +0x108; else OWN. The crosshair says the same, and his heading.
-TWIN (twins): the same script with and without the lock-on button gives the same OWN on every pass, and the same shot pitch wherever neither is locked.
+TWIN (twins): the same script with and without the lock-on key gives the same OWN on every pass, and the same shot pitch wherever neither is locked.
 HOLD (same_hold): at the same staged place the game's own pitch +0x108 takes the same steps in every pass of the hold as in the original (scheme 1.0, where
 R2 alone locks).
-ORIGINAL (same_play): a player who never moves the look and holds only with a target gets the original's game: on every pass the same place, heading, pitch, action,
+ORIGINAL (same_play): a player who never moves the look, or moves it only while the lock follows a target (sideways), and holds only with a target gets the original's game: on every pass the same place, heading, pitch, action,
 camera and target, and the same shots in flight."""
 from concurrent.futures import ThreadPoolExecutor
 import math
 import os
 from pathlib import Path
 import random
+import re
 import subprocess
 import sys
 
@@ -33,7 +36,7 @@ import original  # noqa: E402
 
 WRAPS = ("pc_hook_player_input", "pc_hook_aim_pitch", "pc_hook_player_placed", "Camera_get_shot_pitch", "Nearobj_pick_nearest")
 FIELDS = ("n main stage scene window kind act held fire life x y z yaw g108 target type tx ty tz gauge campitch camaim mx my mz on cyaw cpitch choice page pad off vx vz").split()
-SIZES = {"H": 1, "Y": 3, "A": 2, "S": 1, "Z": 0, "T": 9, "P": len(FIELDS)}
+SIZES = {"G": 2, "H": 1, "Y": 3, "A": 2, "S": 1, "Z": 0, "K": 9, "T": 9, "P": len(FIELDS)}
 LIMIT = 0x200
 SKATE = 0x03         # his action on the Jet Skates
 L2, R2 = 0x0100, 0x0200      # the buttons of button layout 0 in the record's held word and in the mask of the pressed keys and buttons (pad)
@@ -66,16 +69,27 @@ def read(text):
 def judge(log):
     """Every shot, every crosshair and every step of the stance against the model. Returns one dict a pass; raises with the first wrong one."""
     own, locked, lock_pitch, read_pad, shots, wrong, out = 0, False, 0, False, [], [], []
+    pad, manual = 0, False      # the gamepad's L2 and R2 while held; the stance's last step had no target
     for kind, v in log:
         if kind == "Z":
             own = 0
+        elif kind == "G":
+            press = v[0] & v[1] & ~pad
+            if press & R2 or press and not pad:
+                own = 0
+            pad = (pad | v[0]) & v[1]
         elif kind == "H":
-            own = max(-LIMIT, min(LIMIT, own + v[0]))
+            own = max(-LIMIT, min(LIMIT, own - v[0]))
             read_pad, locked = True, False
         elif kind == "A":
             locked, lock_pitch = v[0] == 1, v[1]
             if not locked:
                 shots.append(("the stance", v[1], own))
+            elif manual and abs(v[1]) > 4:
+                shots.append(("the lock's first step", v[1], 0))
+            if locked and pad:
+                own = 0
+            manual = not locked
         elif kind == "S":
             shots.append(("a shot", v[0], lock_pitch if locked else own))
         elif kind == "P":
@@ -265,11 +279,12 @@ def kill(lock="+2+1"):
 
 
 def devices(on):
-    """L2 alone (the quick turn), the keys, the stick; a tap of every length; a target that dies in the hold; hold in a jump."""
+    """L2 alone (the quick turn), the keys, the stick; a tap of every length; a target that dies in the hold; hold in a jump; R2 after L2."""
     s = START + "*foe:300,0,250 *look:0,-15 .4 +1 .20 - .20 +A .10 - .10 +1+A .30 - .20 "
     s += "".join(f"+2+1 .{n} - .3 +A .12 - .12 " for n in (1, 2, 3, 5, 8, 13))
     s += "+2+1 .20 +2+1+A .20 *foe:none .20 *foe:300,0,250 .20 *look:0,25 .10 *stick:0,12000 .20 *stick:0,0 .10 - .10 +A .20 - .20 "
     s += "+Up+Z .4 +2+1 .6 +2+1+A .30 - .20 +Up+Z .4 +1+A .30 - .30 +A .16 - .10 "
+    s += "*foe:none .4 +1 .6 *look:0,20 .4 +1+2 .10 +1+2+A .20 - .20 "      # L2, the look, then R2
     return s
 
 
@@ -369,25 +384,26 @@ CASES = {
 
 def held_cases(seeds):
     """2.0 without run and shoot, which the original has not."""
-    return {f"held{n}{'' if two else '_original'}": (held_play(int(n), "+2+1" if two else "+2"), DEATH, "2.0" if two else "1.0") for n in seeds for two in (True, False)}
+    kinds = [("", "+2+1", "2.0"), ("r2", "+2", "2.0"), ("_original", "+2", "1.0")]      # a gamepad's R2 locks on alone, as the original's
+    return {f"held{n}{kind}": (held_play(int(n), lock), DEATH, scheme) for n in seeds for kind, lock, scheme in kinds}
 
 
 PAIRS = [("geometry1", "original1", 6), ("geometry2", "original2", 5), ("mouse1", "original1", 6), ("mouse2", "original2", 5)]
 
 
 def dice(seed, lock):
-    """Random play in the first ruin with staged targets; `lock` False: the same without the lock-on button."""
+    """Random play in the first ruin with staged targets; `lock` False: the same without the lock-on key (a gamepad's button levels his aim: judge)."""
     rng = random.Random(seed)
     s = START
     for _ in range(70):
         s += rng.choice(("*foe:none ", *["*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-500, 500))] * 3, "", "", ""))
         press = rng.random() < .5       # drawn in both runs: everything else stays the same
-        s += f"*l2:{int(press and lock)} *r2:{int(rng.random() < .6)} "
+        s += f"*key:Q:{int(press and lock)} *key:2:{int(rng.random() < .6)} "
         s += rng.choice(("", f"*look:{rng.randrange(-90, 91)},{rng.randrange(-60, 61)} ", f"*look:0,{rng.randrange(-60, 61)} "))
         if rng.random() < .1:
             s += f"*stick:0,{rng.randrange(-20000, 20000)} .5 *stick:0,0 "
         s += f"+{'+'.join(rng.sample(['Up', 'Down', 'Left', 'Z', 'A', 'A', 'S'], rng.choice((1, 2))))} .{rng.randrange(1, 22)} - .{rng.randrange(1, 9)} "
-    return s + "*l2:0 *r2:0 .20 +A .20 - .10"
+    return s + "*key:Q:0 *key:2:0 .20 +A .20 - .10"
 
 
 def held_play(seed, lock):
@@ -399,6 +415,28 @@ def held_play(seed, lock):
         s += rng.choice(("", "", "+Up+Z .5 ")) + f"{lock} .{rng.randrange(1, 40)} {lock}+A .{rng.randrange(1, 40)} - .{rng.randrange(1, 9)} "
         s += rng.choice(("", "+A .12 - .4 ", "+Up .9 - .4 ", "+Up+A .14 - .4 ", "+Z .4 +A .10 - .20 "))
     return s + "- .20"
+
+
+def sideways(seed, kind):
+    """Holds of one staged target each, standing. Once locked the look goes sideways as fast as the device can, to either side, and rests again before the
+    button is let go. Every word takes one pass and .N one more than N, so the three scripts keep step. `kind`: a gamepad's stick with R2, the mouse with its
+    right button, or the original, where nothing looks."""
+    rng = random.Random(4000 + seed)
+    s = START + "*foe:none *stick:0,0 "
+    for _ in range(24):
+        s += "*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-400, 400))
+        n, side, y = rng.randrange(20, 60), rng.choice((-1, 1)), rng.randrange(-32767, 32768)
+        s += "*right:1 .40 +A " if kind == "mouse" else "+2 .40 +2+A "
+        s += {"stick": f"*stick:{32767 * side},{y} .1 " + ".1 " * (n - 1), "mouse": f"*look:{400 * side},0 " * (2 * n + 1), "original": "*stick:0,0 " + ".1 " * n}[kind]
+        s += "*stick:0,0 - .2 *right:0 .40 " if kind == "mouse" else "*stick:0,0 +2 .2 - .40 "
+        s += rng.choice(("", "+A .12 - .24 ", "+Up .9 - .24 ", "+Up+A .14 - .24 "))
+    return s + "- .20"
+
+
+def side_cases(seeds):
+    fast = ["--option", "controls.stick_sensitivity=10"]
+    kinds = [("stick", fast, "2.0"), ("mouse", [], "2.0"), ("original", [], "1.0")]
+    return {f"side{n}{'_' if kind == 'original' else ''}{kind}": (sideways(int(n), kind), DEATH + options, scheme) for n in seeds for kind, options, scheme in kinds}
 
 
 def wild(seed):
@@ -446,14 +484,22 @@ AIM = "src/pc/features/aim/aim.c"
 HOLD_FAULT = "lock steps unlike the original's"
 TURN_FAULT = "lock turns him unlike the original's"
 HEADING_FAULT = "heading rewritten without a look"
+SIDE_FAULT = "the look turns him out of the lock"
+COMPARED = (HOLD_FAULT, TURN_FAULT, HEADING_FAULT, SIDE_FAULT)     # the judge does not see these: a run beside the original's does
 FAULTS = {
     "pitch left where the lock put it": [("        locked = 1;\n", "        locked = 1;\n        aim_pitch = REC16(rec, REC_AIM_PITCH);\n")],
     "look lost during the lock": [("    used = 1;\n    locked = 0;", "    int was = locked;\n    used = 1;\n    locked = 0;"),
-                                  ("aim_pitch + pc_input_look_y()", "aim_pitch + (was ? 0 : pc_input_look_y())")],
+                                  ("aim_pitch - pc_input_look_y()", "aim_pitch - (was ? 0 : pc_input_look_y())")],
+    "up is down": [("aim_pitch - pc_input_look_y()", "aim_pitch + pc_input_look_y()")],
+    "the lock sets out from his own pitch": [("        REC16(rec, REC_AIM_PITCH) = REC16(rec, REC_LOCK_PITCH_SPEED) = 0;\n", "")],
+    "a gamepad's press leaves the old pitch": [("pad_lock == 0)) aim_pitch = 0;", "pad_lock == 0)) aim_pitch += 0;")],
+    "R2 after L2 levels nothing": [("(press & pl->btn_aim) || ", "")],
+    "the stick moves his pitch unseen in the lock": [("        if (pad_lock) aim_pitch = 0;\n", "")],
     "lock without a target": [("    used = 1;\n    locked = 0;", "    used = 1;")],
     "crosshair keeps the player's pitch": [("    out->pitch = shot_pitch();", "    out->pitch = aim_pitch;")],
     HOLD_FAULT: [("        locked = 1;\n", "        REC16(rec, REC_AIM_PITCH) += 1;\n        locked = 1;\n")],
     TURN_FAULT: [("        locked = 1;\n", "        ((PL_WORK *)rec)->rot.y += 1;\n        locked = 1;\n")],
+    SIDE_FAULT: [("    if (looked) pl->rot.y = heading;\n", "")],
     HEADING_FAULT: [("        if (pc_input_look_x() != 0) pl->rot.y", "        pl->rot.y")]}
 
 
@@ -517,10 +563,21 @@ def shown(name, rows):
     print(f"{name} shown: {len(at)} passes, first {rows[at[0]]['n']}, last {rows[at[-1]]['n']}" + (f", START steps {steps}" if steps else ""))
 
 
+def plays_alike(name, mine, original):
+    try:
+        same_play(name, mine, original)
+    except ValueError as exc:
+        print(f"  {exc}")
+        return False
+    return True
+
+
 def faults(folder):
-    """Each fault, built and played in turn, must turn the judge of `devices` red (HOLD_FAULT: the comparison of `geometry1` with the original;
-    TURN_FAULT and HEADING_FAULT: random holds against the original's);
-    the program without them is green first."""
+    """Each fault, built and played in turn, must turn the judge red in `devices` (a gamepad's lock, which levels his own pitch in every pass) or in `dice1` (random
+    play with the lock-on key, which leaves it to him); HOLD_FAULT: the comparison of `geometry1` with the original;
+    TURN_FAULT and HEADING_FAULT: random holds against the original's; SIDE_FAULT: the look sideways in the lock, stick and mouse, against the original's;
+    the program without them is green first. All are played before a fault that stayed green ends it."""
+    cases, green = {**CASES, "dice1": (dice(1, True), DEATH + KEEN, "2.0")}, []
     source = (ROOT / AIM).read_text()
     try:
         for name, edits in {"none": [], **FAULTS}.items():
@@ -533,13 +590,22 @@ def faults(folder):
             join.make(name)
             here = folder / name.replace(" ", "-").replace("'", "")
             game = join.build(here, "pc_lock_live.c", WRAPS)
-            wanted = ["devices"] + ["geometry1", "original1"] * (name in ("none", HOLD_FAULT)) + ["held2", "held2_original"] * (name in ("none", TURN_FAULT, HEADING_FAULT))
-            logs = {n: play(game, here, n, CASES[n]) for n in wanted}
+            wanted = ["devices", "dice1"] * (name not in COMPARED) + ["geometry1", "original1"] * (name in ("none", HOLD_FAULT))
+            wanted += ["held2", "held2_original"] * (name in ("none", TURN_FAULT, HEADING_FAULT))
+            wanted += ["side1stick", "side1mouse", "side1_original"] * (name in ("none", SIDE_FAULT))
+            logs = {n: play(game, here, n, cases[n]) for n in wanted}
             try:
-                if name not in (HOLD_FAULT, TURN_FAULT, HEADING_FAULT):
-                    judge(logs["devices"])
+                for n in ("devices", "dice1"):
+                    if n in logs:
+                        try:
+                            judge(logs[n])
+                        except ValueError as exc:
+                            raise ValueError(f"{n}: {exc}") from exc
                 if "held2" in logs:
                     same_play(name, logs["held2"], logs["held2_original"])
+                red = [n for n in ("side1stick", "side1mouse") if n in logs and not plays_alike(n, logs[n], logs["side1_original"])]
+                if red:
+                    raise ValueError(f"{' and '.join(red)} unlike the original") if len(red) == 2 or not edits else RuntimeError(f"fault {name}: only {red[0]} is red")
                 if "geometry1" in logs:
                     same_hold(name, logs["geometry1"], logs["original1"], 6)
             except ValueError as exc:
@@ -548,10 +614,12 @@ def faults(folder):
                 print(f"fault {name}: RED: {exc}")
             else:
                 if edits:
-                    raise RuntimeError(f"fault {name}: the check stayed green")
-                print("without a fault: green")
+                    green.append(name)
+                print(f"fault {name}: NOT RED" if edits else "without a fault: green")
     finally:
         (ROOT / AIM).write_text(source)
+    if green:
+        raise RuntimeError(f"the check stayed green with {len(green)} faults: {'; '.join(green)}")
 
 
 def play(game, folder, name, case):
@@ -570,7 +638,7 @@ def play(game, folder, name, case):
     return read(log.read_text())
 
 
-CASES |= held_cases([1, 2])
+CASES |= held_cases([1, 2]) | side_cases([1])
 if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
@@ -586,7 +654,7 @@ if __name__ == "__main__":
         CASES = {f"dice{seed}{'' if lock else '-without'}": (dice(int(seed), lock), DEATH + KEEN, "2.0") for seed in names for lock in (True, False)}
         names = list(CASES)
     if mode == "--original":
-        CASES = held_cases(names)
+        CASES = held_cases(names) | side_cases(names)
         names = list(CASES)
     if mode == "--shop":
         CASES = shop(city_card())
@@ -618,9 +686,10 @@ if __name__ == "__main__":
             print(f"{n} FAIL {exc}")
             bad = 1
     for n in names if mode != "--survey" else ():
-        if n.startswith(("held", "weapon")) and n in logs and n + "_original" in logs:
+        other = re.sub("(r2|stick|mouse)$", "", n) + "_original"
+        if n.startswith(("held", "side", "weapon")) and n in logs and other in logs:
             try:
-                same_play(n, logs[n], logs[n + "_original"])
+                same_play(n, logs[n], logs[other])
             except ValueError as exc:
                 print(f"{n} original FAIL {exc}")
                 bad = 1

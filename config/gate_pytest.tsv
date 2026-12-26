@@ -4,7 +4,6 @@
 # submodule. A test file not listed runs locally. seconds = the gate time when classified (.team/orch/pytest-times.tsv).
 file	class	reason	seconds
 tests/test_absrefs.py	farm	passes in a game-free git-archive copy, no skips	3.3
-tests/test_autodecomp_farm.py	farm	passes in a game-free git-archive copy, no skips	6.5
 tests/test_beside10.py	local	compiles 1.0.1's config code from the commit 97e53dafcd (git history, not in a git archive)	-
 tests/test_bootflow.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_branchclash.py	farm	passes in a game-free git-archive copy, no skips	0.3
@@ -38,7 +37,6 @@ tests/test_extern_absolute.py	local	skips 1 of 4 tests without game data or buil
 tests/test_extract_ovl.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_families.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_family_apply.py	farm	passes in a game-free git-archive copy, no skips	0.2
-tests/test_farm_node_setup.py	farm	passes in a game-free git-archive copy, no skips	0.7
 tests/test_fetch.py	farm	passes in a game-free git-archive copy, no skips	0.2
 tests/test_filenames.py	farm	passes in a game-free git-archive copy, no skips	1.0
 tests/test_fix_flicker_screen.py	local	skips all 15 of its tests without build/pc/pc_game or the disc (make pc)	-
@@ -175,7 +173,6 @@ tests/test_title_mouse.py	local	skips all of its tests without build/pc/pc_game 
 tests/test_trace_report.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_untested_functional.py	farm	passes in a game-free git-archive copy, no skips	3.2
 tests/test_version20.py	local	skips 2 tests without build/pc programs	-
-tests/test_walk_farm.py	farm	passes in a game-free git-archive copy, no skips	42.5
 tests/test_walkgen.py	farm	passes in a game-free git-archive copy, no skips	0.3
 tests/test_wet_compare.py	farm	passes in a game-free git-archive copy, no skips	23.2
 tests/test_wrappers.py	farm	passes in a game-free git-archive copy, no skips	0.3
