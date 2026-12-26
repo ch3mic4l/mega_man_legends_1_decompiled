@@ -71,25 +71,31 @@ def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
     def checked(_, what, *args):
         if what == fault:
             raise subprocess.CalledProcessError(1, what)
-        interrupted = fault in ("lost", "cancelled", "timeout")
+        interrupted = fault in ("lost", "timeout")
         if what == "status":
             data = dict(RECORD, key=keys[-1])
-            if interrupted and len(keys) == 1:
+            if fault == "cancelled":
+                data.update(state="cancelled", active=False, exit=None, reason="cancelled")
+            elif interrupted and len(keys) == 1:
                 data.update(state="failed" if fault == "timeout" else fault, exit=None, reason=fault)
             return json.dumps(data)
         if len(keys) == 2:
             return stream(["selected", [B]], SECOND)
-        return stream(MANIFEST, FIRST) if interrupted or fault == "missing" else stream(MANIFEST, FIRST, SECOND)
+        return stream(MANIFEST, FIRST) if interrupted or fault in ("missing", "cancelled") else stream(MANIFEST, FIRST, SECOND)
 
     monkeypatch.setattr(host, "submit", submit)
     monkeypatch.setattr(host, "checked", checked)
     monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, int(fault == "wait")))
     args = (0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1), "runner", io.StringIO(), False)
-    if fault in ("lost", "cancelled", "timeout"):
+    if fault in ("lost", "timeout"):
         _, rows, _ = host.run_part(*args)
         assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}
         assert "mt-row " not in args[-2].getvalue()
         assert "mt-complete 2" in args[-2].getvalue()
+    elif fault == "cancelled":
+        with pytest.raises(ValueError, match=f"{JOB} cancelled"):
+            host.run_part(*args)
+        assert len(keys) == 1
     else:
         with pytest.raises((ValueError, subprocess.CalledProcessError)):
             host.run_part(*args)
@@ -249,8 +255,12 @@ def test_extra_files_and_missing_list(tmp_path, monkeypatch):
     for root in ("asm", "expected", "build"):
         Path(root).mkdir()
     Path("build/us").mkdir()
+    Path("build/pc/obj").mkdir(parents=True)
     Path("build/us/MML.cue").touch()
-    expected = ["build/us/MML.cue"]
+    # Nearest cases to METADATA (`pytest-times.tsv`, `build/pc_check_cache.json`): real products must stay required.
+    Path("build/pc/obj/cpu_time.o").touch()
+    Path("build/pc/SDL_time.h").touch()
+    expected = sorted(["build/us/MML.cue", "build/pc/obj/cpu_time.o", "build/pc/SDL_time.h"])
     for path in ("build/pc_check_cache.json", "expected/.splat-stamp", "build/.ninja_log",
                  "build/pytest-times.tsv", "build/configure.log"):
         Path(path).touch()
@@ -261,9 +271,56 @@ def test_extra_files_and_missing_list(tmp_path, monkeypatch):
     with pytest.raises(ValueError) as exc:
         parts.verify_products(missing + expected)
     assert str(exc.value) == "missing 23 merge products: " + ", ".join(missing[:20])
+    Path("build/pc/obj/cpu_time.o").unlink()
+    with pytest.raises(ValueError, match="missing 1 merge products: build/pc/obj/cpu_time.o"):
+        parts.verify_products(expected)
+    Path("build/pc/obj/cpu_time.o").touch()
     Path("build/us/MML.cue").unlink()
     with pytest.raises(ValueError, match="missing 1 merge products: build/us/MML.cue"):
         parts.verify_products(expected)
+
+
+def test_dispatch_two_bad_parts_names_both(tmp_path, monkeypatch):
+    """Repair 3: when two parts of a merge are bad (exceptions or overlapping parts), the message names both parts and jobs."""
+    monkeypatch.chdir(tmp_path)
+    f0, f1, f2 = "tests/test_p0.py", "tests/test_p1.py", "tests/test_p2.py"
+    j0, j1, j2 = "261224-100001-aaaaaa", "261224-100002-bbbbbb", "261224-100003-cccccc"
+    times = {f0: 5000.0, f1: 5000.0, f2: 5000.0}
+    ident = ("a" * 40, "b" * 40, "a" * 40, "task", 1)
+    # Case 1: two parts raise exceptions (one succeeds)
+    def run_two_fail(index, group, identity, runner, log, replay, products="", submitted=None, **kw):
+        jid = [j0, j1, j2][index]
+        if submitted is not None:
+            submitted.append(jid)
+        if index in (0, 2):
+            raise ValueError(f"missing after retry: {' '.join(group)}")
+        node = f"{group[0]}::test_ok"
+        return jid, [["selected", [node]], ["done", node, "passed", "", 1.0]], ""
+    monkeypatch.setattr(host, "run_part", run_two_fail)
+    log = io.StringIO()
+    with pytest.raises(host.PartFailure) as exc:
+        host.dispatch([f0, f1, f2], ident, "runner", log, dict(times), products=["build/us/MML.cue"])
+    msg = str(exc.value)
+    assert exc.value.job == j0 and exc.value.jobs == (j0, j2)
+    assert f"part 0 ({j0})" in msg and f"part 2 ({j2})" in msg
+    assert f0 in msg and f2 in msg and f1 not in msg
+    assert "mergetests: FAILED " + msg in log.getvalue()
+    # Case 2: one part raises an exception and another returns overlapping nodes
+    def run_fail_and_overlap(index, group, identity, runner, log, replay, products="", submitted=None, **kw):
+        jid = [j0, j1, j2][index]
+        if submitted is not None:
+            submitted.append(jid)
+        if index == 0:
+            raise ValueError(f"failed part 0: {' '.join(group)}")
+        node = f"{f1}::test_dup"
+        return jid, [["selected", [node]], ["done", node, "passed", "", 1.0]], ""
+    monkeypatch.setattr(host, "run_part", run_fail_and_overlap)
+    log2 = io.StringIO()
+    with pytest.raises(host.PartFailure) as exc2:
+        host.dispatch([f0, f1, f2], ident, "runner", log2, dict(times), products=["build/us/MML.cue"])
+    msg2 = str(exc2.value)
+    assert exc2.value.job == j0 and exc2.value.jobs == (j0, j2)
+    assert f"part 0 ({j0})" in msg2 and f"part 2 ({j2})" in msg2 and "overlapping parts" in msg2
 
 
 @pytest.mark.parametrize("bad", [None, [], ["build/a", "build/a"], ["asm/b", "asm/a"],
@@ -390,3 +447,61 @@ def test_manifest_transport_and_key(tmp_path, monkeypatch):
             host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1),
                           "runner", io.StringIO(), False, products=[path], force=force)
     assert len(set(keys)) == 3
+
+
+def test_cancelled_part_fails_without_retry_through_dispatch(tmp_path, monkeypatch):
+    """Real mjs status shape for 261225-152752-dcb489: cancelled ends dispatch red with `cancelled` and the job id, no retry."""
+    monkeypatch.chdir(tmp_path)
+    real_job = "261225-152752-dcb489"
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 0, real_job + "\n")
+
+    def checked(_, what, *args):
+        if what == "status":
+            return json.dumps({
+                "id": real_job, "group": None, "name": "mml-batch-part2", "cancel_requested": False,
+                "state": "cancelled", "active": False, "node": None, "ran_on": None,
+                "key": keys[-1], "exit": None, "reason": "cancelled",
+            })
+        return stream(MANIFEST, FIRST)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, 1))
+    log = io.StringIO()
+    with pytest.raises(host.PartFailure) as exc:
+        host.dispatch([FILE], ("a"*40, "b"*40, "a"*40, "batch", ""), "runner", log, {}, products=["build/us/MML.cue"])
+    assert len(keys) == 1
+    assert exc.value.job == real_job and real_job in str(exc.value) and "cancelled" in str(exc.value)
+    assert f"mergetests: FAILED part 0 ({real_job}): {real_job} cancelled" in log.getvalue()
+
+
+@pytest.mark.parametrize("record_patch", [
+    {"state": "lost", "exit": None, "reason": "node lost"},
+    {"state": "failed", "exit": 137, "reason": "exit code 137"},
+    {"state": "failed", "exit": 143, "reason": "killed on host"},
+])
+def test_lost_or_killed_part_still_retries_once(tmp_path, monkeypatch, record_patch):
+    monkeypatch.chdir(tmp_path)
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 0, JOB + "\n")
+
+    def checked(_, what, *args):
+        if what == "status":
+            data = dict(RECORD, key=keys[-1])
+            if len(keys) == 1:
+                data.update(record_patch)
+            return json.dumps(data)
+        return stream(["selected", [B]], SECOND) if len(keys) == 2 else stream(MANIFEST, FIRST)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, 0))
+    _, rows, _ = host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "batch", ""), "runner", io.StringIO(), False)
+    assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}

@@ -26,15 +26,15 @@ on. Siblings this note builds on: [controls.md](controls.md), [glyphs.md](glyphs
    over the finished picture, with the font cells read from video memory at run time and the same three windows as the
    game's page, scaled by whole numbers so they stay pixel-sharp at any resolution. The game's five settings are still
    changed, applied and saved by the game's own code.
-4. **`Save` in the START menu** (user, 2026-12-21): a seventh entry between `Options` and `Close`, shown only while Save
-   anywhere is on. **Recommended: the game's text engine draws it (T1)**, from a copy of the menu's text that PC code
-   extends at run time and keeps outside game memory. With the option off the menu is exactly the original.
-5. **One option table** in `src/pc/features/option_table.c`: a row per option with its key, page, text as shown,
+4. **`Save` and `Quit game` in the START menu** (user, 2026-12-21 and 2026-12-24): `Save` is added between `Options` and `Close` while Save
+   anywhere is on, and `Quit game` is an entry in the START menu (Escape never closes the game; `src/pc/features/start_menu_save.c:254`). **Recommended: the game's text engine draws them (T1)**, from a copy of the menu's text that PC code
+   extends at run time and keeps outside game memory.
+5. **One option table** in `src/pc/features/options/option_table.c`: a row per option with its key, page, text as shown,
    values, its own default, its "off" value, "greyed out with the reason" test and the moment a change applies. The
    menu, the config file (a new `[options]` section of the existing INI) and the command line (`--option KEY=VALUE`)
    all read that one table. A self-test walks it; a lint refuses a brand name in any text a player sees.
-6. **Four pages:** General (the game's five settings) and three new ones with 23 entries: Controls (6), Graphics (11),
-   Game (6), listed below with their text. **Build order:** six tasks of at most a day each (table, config and command
+6. **Four pages:** General (the game's five settings) and three new ones with 27 entries: Controls (9), Graphics (11),
+   Game (7), listed below with their text. **Build order:** six tasks of at most a day each (table, config and command
    line, overlay text module, page model, joining the game's screen, first real option), about 5 to 6 coder-days; after
    task 2 every feature can register its rows, and after task 5 they all appear in the menu with no further menu work.
 
@@ -246,7 +246,7 @@ to be ours. T1 lets the engine do what it already does.
 
 ### The option table
 
-One file, `src/pc/features/option_table.c`, holds the whole list in menu order; its header `option_table.h` gives
+One file, `src/pc/features/options/option_table.c`, holds the whole list in menu order; its header `option_table.h` gives
 every feature a named index. The list is static (a table of rows, not calls at start-up), so the order is the
 menu's order, a self-test can walk it before anything runs, and no feature can exist outside it.
 
@@ -257,7 +257,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 | `label`, `help` | the text as shown, and the explanation line under the page (may be empty) |
 | `kind` | toggle (Off / On), choice (a list of value texts), range (low, high, step; shown as a bar and a number) or action (opens a sub-page, e.g. the bindings) |
 | `values` | for a choice: per value its config name (`fsr1`) and its text as shown (`FSR 1`); a toggle's names are `off` and `on` |
-| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Seven rows have two: `player` for a player's start, `off` for a developer run (the user, 2026-12-24) |
+| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Nine rows have a player default that differs from developer runs: eight on-by-default rows and `Button pictures` (`Auto` for a player, `△○×□` in a developer run; the user, 2026-12-24; `option_table.c:62, 79, 118-137`) |
 | `off` | the value that gives the 1.0 behaviour (`off`, `original`, `30`, ...); for a row with no such value (the sensitivities, `Upscaler quality`) the same as `fallback`, since the row acts only while another option is on |
 | `disabled()` | NULL, or a function that returns NULL when the entry can be changed, else the reason as a short text; the entry is then drawn grey and its reason shown on the help line ("greyed out with the reason", never hidden) |
 | `value_disabled(v)` | the same per value of a choice (an upscaler version this system cannot run) |
@@ -269,8 +269,8 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   setting anywhere else (foundation.md, option C, rule 1).
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
-- **Seven rows are on for a player** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
-  timer`, `Skip cutscenes`, `Mash through text`. A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
+- **Eight rows are on for a player** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
+  timer`, `Skip cutscenes`, `Mash through text` and `Drops last longer` (plus `Button pictures` defaults to `Auto` for a player). A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
   Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
 - **`Fix flicker` is the one feature row whose default follows another row** (GPU-Q3: on by default with the new
   renderer, off with the original one). It can be used with both (m7-flickfix1). Until the player sets it, it reads On
@@ -285,7 +285,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 - **Command line, for tests.** `--option KEY=VALUE`, repeatable, the same keys and value names; an unknown key or
   value is a usage error (exit 2), a disabled one is accepted and reads as its `off` value with one warning line.
   `--list-options` prints the table (key, values, default, page, label), for tests and for the documentation.
-  Developer runs do not read the player's file; they start from the listed defaults, the seven rows above from their `off` value, unless `--option` says otherwise.
+  Developer runs do not read the player's file; they start from the listed defaults, the eight on-by-default rows above and `Button pictures` from their `off` value, unless `--option` says otherwise.
   With those, every feature reads as its `off` value (`Fix flicker` too, since `Renderer` is Original and its default follows it), which keeps the
   release replay on 1.0 behaviour now that the separate "1.0 mode" switch is dropped. `--option` is each feature's
   test handle.
@@ -307,8 +307,8 @@ The other three pages come from the table.
 
  "Key" is the row's key. "Default" is the row's own
 default: off (the 1.0 behaviour) unless a user answer, named in the cell, says otherwise. Each row was checked against
-parts 5a and 5b of the user's answers: GPU-Q3 turned one feature on by default; on 2026-12-24 the user added the seven marked **bold** below
-(a player's default; a developer run has the other value).
+parts 5a and 5b of the user's answers: GPU-Q3 turned one feature on by default; on 2026-12-24 the user added the eight marked **bold** below
+(plus `Button pictures` = `Auto`; a player's default; a developer run has the other value).
 
 **Controls**
 
@@ -386,7 +386,7 @@ has not yet reached (its second wait, its blink): [pc-port.md](../pc-port.md), "
 
 S1 with D3, T1 and the one static table: the game's Options screen, reached as today from the title and the START menu, with
 its own page first and three new pages behind L2 and R2, drawn by the overlay layer in the game's font and windows, and
-`src/pc/features/option_table.c` behind the pages, the config file and `--option`. The player sees one screen with all
+`src/pc/features/options/option_table.c` behind the pages, the config file and `--option`. The player sees one screen with all
 settings, as the user asked. The game's settings keep working and saving as in 1.0 because the game's own code still
 does it, which S2 would have to prove setting by setting. The text module is needed anyway by the skip prompt and the
 timer. `Save` joins the START menu as a seventh line of the game's own text, so it looks and moves like the other six.
@@ -409,7 +409,7 @@ appear in the menu by being in the table. Suggested order of the features on top
 text, the play timer (needs task 3), skip cutscenes (task 3, and task 5's holding back of buttons), save anywhere (with
 task 7), the control scheme and bindings sub-page, button pictures (its test feeds `Auto` a faked pad type: one of each
 family, an unknown one, none, two pads used in turn, and a keyboard press), then the renderer rows as that work lands;
-a Graphics row whose feature is not built yet is in the table from the start, greyed with `Not included in this build`.
+a Graphics row whose feature is not built yet is in the table from the start, hidden for players (`pc_option_shown` in `option_table.c:190`) and greyed with `Not included in this build` in developer runs.
 
 ## Open questions
 
@@ -418,5 +418,4 @@ None for the user. OPT-Q1 (one Options screen on both menus), OPT-Q2 (the game's
 button of its own) were answered on 2026-12-21; OPT-Q3 (`Fix flicker`) is settled by GPU-Q3.
 
 Gaps left for the build tasks: whether the heading
-window has room for the longest page name with both pictures (it has, split around `Options`: m7-optmenu20a), and which characters the font lacks (task 3); whether
-the renderer can switch without a restart (the renderer task).
+window has room for the longest page name with both pictures (it has, split around `Options`: m7-optmenu20a), and which characters the font lacks (built in `src/pc/features/overlay/`); the renderer applies on restart (`PC_OPTION_RESTART`, `option_table.c:94`).
