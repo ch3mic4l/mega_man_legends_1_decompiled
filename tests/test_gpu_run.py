@@ -411,6 +411,22 @@ def test_a_slow_run_is_told_from_one_that_stopped(job, tmp_path, busy, says, nev
     assert p.returncode == 1 and "False pc-game: FAIL (" + says in out and never not in out.split("FAIL (")[1].splitlines()[0], out
 
 
+@pytest.mark.parametrize("busy, says", [
+    (4.5, "no pass advance within 6 s: hang at pass 1"),       # pictures until the last pass, none after it
+    (60, "no pass advance within 6 s: slow, or stuck with its picture still drawn; not stopped"),
+])
+def test_the_screen_is_looked_at_again_after_a_new_pass(job, tmp_path, busy, says):
+    """A run under 60 s is timed from its last pass: a look at the screen from before that pass (here at 3 s, the pass at 4 s) does not count."""
+    (tmp_path / "Xvfb").write_text(SCREEN_WORKS % busy)
+    game = tmp_path / "game"
+    game.write_text("#!/bin/sh\nsleep 4\necho 'pc_game: progress 1'\nexec sleep 60\n")
+    game.chmod(0o755)
+    p = job(sys.executable, "-c", f"import sys; sys.path[:0] = [{str(ROOT / 'tools')!r}, {str(ROOT / 'tools/pc')!r}]; import game_run; "
+            f"ok, msg = game_run.run({str(game)!r}, 6, {str(tmp_path / 'log')!r}, {WINDOW!r}); print(ok, msg); sys.exit(not ok)")
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 1 and "False pc-game: FAIL (" + says in out, out
+
+
 def test_only_a_window_on_the_hidden_screen_is_told_so():
     env = {cr.CARD: CARD, cr.SCREEN_PID: str(os.getpid())}
     assert cr.screen_time(WINDOW, env) > 0
