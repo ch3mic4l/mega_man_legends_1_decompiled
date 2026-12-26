@@ -1,0 +1,283 @@
+"""Every tool and test that starts the game "the old way" (tools/pc/original.py): the command it REALLY builds, caught where it would start the program.
+
+Before m7-padcross20a no such command named "Fix flicker": the program's default followed the renderer that draws, off with the original one and on
+with the Vulkan one. Since then a run with --play has the player's default, on, so each of these commands names the old value itself, and it must be
+the one of the renderer the same command draws with (m7-padcross20afix1: tools/pc/backdrop_play.py drew with Vulkan and named Off; tools/pc/win/vk_run.py
+drew with the original renderer and named On).
+
+What is expected is this file's own table (EXPECT) and its own reading of the words (reading), not original.checked. The list of callers is a search
+of the sources (callers), compared with the table: a new caller without a row here is red."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from types import SimpleNamespace
+import zipfile
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools/pc/win"), str(ROOT / "tests"), str(ROOT / "tools/pc")]
+
+DIR = r"C:\MML1\mml-test"
+EIGHT = ["controls.scheme=1.0", "game.run_and_shoot=off", "game.fast_loading=off", "game.save_anywhere=off", "game.play_timer=off",
+         "game.skip_cutscenes=off", "game.mash_text=off", "game.long_drops=off"]
+ORIGINAL, VULKAN = (["original"], ["off"]), (["vulkan"], ["on"])       # the renderer words and the Fix flicker words of one command
+# caller: what its command must name. The renderer is the one the tool's own text says it draws with.
+EXPECT = {
+    "backdrop_play live-1.0": VULKAN, "backdrop_play live-2.0": VULKAN, "backdrop_play weapon-5": VULKAN,
+    "crosshair_join": ORIGINAL, "crosshair_join --renderer vulkan": VULKAN,
+    "lock_aim": ORIGINAL, "lock_aim --cd-timing": ORIGINAL,
+    "soak": ORIGINAL, "bindings_game": ORIGINAL,
+    "card_run windows": ORIGINAL, "win_window windows": ORIGINAL, "win_window linux": ORIGINAL,
+    "run_remote parity": ORIGINAL, "run_remote zip_proof": ORIGINAL,
+    "vk_run window": ORIGINAL,      # both of vk_run.ps1's runs draw with the original renderer: MML_VK_PRESENT is the window's presenter
+}
+# the files that call original.options, and the rows above that catch each one's command; the last four only read the helper in tests
+FILES = {
+    "tools/pc/backdrop_play.py": ["backdrop_play live-1.0", "backdrop_play live-2.0", "backdrop_play weapon-5"],
+    "tools/pc/crosshair_join.py": ["crosshair_join", "crosshair_join --renderer vulkan"],
+    "tools/pc/lock_aim.py": ["lock_aim", "lock_aim --cd-timing"],
+    "tools/pc/soak.py": ["soak"], "tests/bindings_game.py": ["bindings_game"],
+    "tools/pc/win/card_run.py": ["card_run windows"], "tools/pc/win/win_window.py": ["win_window windows", "win_window linux"],
+    "tools/pc/win/run_remote.py": ["run_remote parity", "run_remote zip_proof"], "tools/pc/win/vk_run.py": ["vk_run window"],
+    "tests/test_option_table.py": [], "tests/test_vk_run.py": [], "tests/test_run_remote.py": [], "tests/test_original_callers.py": []}
+# Commands with --play that name a renderer without the helper: file, and why Fix flicker is what it was (or what the test wants)
+PLAY_AND_RENDERER = {
+    "tools/pc/crosshair_join.py": "the helper (above); the words are its usage text and the switch it reads",
+    "tools/pc/original.py": "the helper itself",
+    "tests/steady_window_game.py": "--renderer vulkan with the player's default: on before (Vulkan) and now",
+    "tests/test_title_mouse.py": "a new player's run: the player's default is what it is about; it compares no picture with an older program",
+    "tests/test_gfx_rows_live.py": "a player's settings file and the rows of the Options screen: the player's default is what it is about",
+    "tests/test_options_live.py": "a player's run and a developer's, each with its own default: the table's test (test_option_table.py) says which",
+    "tests/test_option_table.py": "the table's own test",
+    "tests/test_pc_flickcap.py": "names Fix flicker itself wherever a picture is compared",
+    "tests/test_original_callers.py": "this file"}
+
+
+class Captured(Exception):
+    """Raised where the program would start; the command is its argument."""
+
+
+def reading(words):
+    """This file's own reading of a command: (the values after --renderer, the values of the Fix flicker row), and the eight old rows are there."""
+    words = [str(word) for word in words]
+    assert not any(word.startswith("graphics.renderer=") for word in words), words
+    assert [word for word in words if word.split("=")[0] in [row.split("=")[0] for row in EIGHT[1:]]] == [
+        row for row in EIGHT[1:] if not ("--cd-timing" in words and row.startswith("game.fast_loading"))], words
+    assert "--play" in words, words
+    return ([words[i + 1] for i, word in enumerate(words[:-1]) if word == "--renderer"],
+            [word.split("=", 1)[1] for word in words if word.startswith("graphics.fix_flicker=")])
+
+
+@pytest.fixture
+def trap(monkeypatch, tmp_path):
+    """subprocess.run, subprocess.Popen and the Windows step, each stopped as it is called; a forked worker's command is kept in a file."""
+    import mjs_win
+    kept = tmp_path / "trap"
+    kept.mkdir()
+
+    def stop(command, *a, **kw):
+        (kept / f"{os.getpid()}-{len(list(kept.iterdir()))}.json").write_text(json.dumps([str(word) for word in command]))
+        raise Captured(command)
+
+    def step(label, folder, commands, **kw):
+        raise Captured(commands)        # the lines of the Windows step
+
+    monkeypatch.setattr(subprocess, "run", stop)
+    monkeypatch.setattr(subprocess, "Popen", stop)
+    monkeypatch.setattr(mjs_win, "step", step)
+    monkeypatch.setenv("GAME_WORK", str(tmp_path / "work"))
+    return kept
+
+
+def caught(call, *args, **kw):
+    with pytest.raises(Captured) as stopped:
+        call(*args, **kw)
+    return list(stopped.value.args[0])
+
+
+def backdrop(case, trap, tmp_path, monkeypatch):
+    """As backdrop_play.py CASE reaches live(): the case's card presses from config/pc_frame_moments.yaml; both runs, one process each."""
+    import backdrop_play as bp
+    import crosshair_join as join
+    monkeypatch.setattr(join, "build", lambda folder, *a, **kw: folder / "pc_game")
+    press, (source, name), *_ = bp.CASES[case]
+    spec = bp.rf.load_cards(source, bp.rf.load_moments(source))["town" if name == "town-continue" else name]
+    with pytest.raises(Captured):
+        bp.live(case, tmp_path / "card.mcd", spec["press"][:6], SimpleNamespace(against=None, sheets=None, scale=1, out=tmp_path / "out"))
+    commands = [json.loads(path.read_text()) for path in sorted(trap.iterdir())]
+    assert len(commands) == 2 and sum("--between-backdrop" in command for command in commands) == 1, commands      # the off run and the on run
+    return commands
+
+
+def crosshair(renderer, trap, tmp_path, monkeypatch):
+    import crosshair_join as join
+    monkeypatch.setattr(join, "RENDERER", renderer)        # as its main() does for `--renderer vulkan`
+    return [caught(join.record, tmp_path / "pc_game", tmp_path, case, on) for case in ("stick", "menus", "stick_scene") for on in (True, False)]
+
+
+def lock(cd_timing, trap, tmp_path, monkeypatch):
+    import lock_aim
+    cases = {name: (script, [*args, *(["--cd-timing", "cpu"] if cd_timing else [])], scheme) for name, (script, args, scheme) in lock_aim.CASES.items()}
+    assert len(cases) >= 5
+    return [caught(lock_aim.play, tmp_path / "pc_game", tmp_path, name, case) for name, case in cases.items()]
+
+
+def soak(trap, tmp_path, monkeypatch):
+    spec = importlib.util.spec_from_file_location("soak", ROOT / "tools/pc/soak.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    args = SimpleNamespace(disc="disc.chd", card=None, pilot=True, loader=None, host_load=False)
+    return [caught(module.run_one, mode, tmp_path, tmp_path / "pc_game", args) for mode in ("route", "menu")]
+
+
+def bindings(trap, tmp_path, monkeypatch):
+    import bindings_game
+    command = caught(bindings_game.game, tmp_path, "run", "", ["--frames", "3"], {})
+    assert command[:5] == ["gdb-multiarch", "-nx", "-batch", "-x", bindings_game.__file__]
+    return [command[command.index("--args") + 1:]]
+
+
+def card(trap, tmp_path, monkeypatch):
+    import card_run
+    import run_remote as rr
+    (tmp_path / "build").mkdir()
+    monkeypatch.setattr(rr, "ROOT", tmp_path)
+    monkeypatch.setattr(sys, "argv", ["card_run.py", "--dir", DIR, "--route"])
+    return [caught(card_run.main)[-1].split()]
+
+
+def window_windows(trap, tmp_path, monkeypatch):
+    import win_window
+    return [caught(win_window.run_game, DIR, 1300, [300, 1200], {})[-1].split()]
+
+
+def window_linux(trap, tmp_path, monkeypatch):
+    import mjs_win
+    import win_window
+    (tmp_path / "build/pc").mkdir(parents=True)
+    (tmp_path / "build/pc/pc_game").write_text("")
+    monkeypatch.setattr(win_window, "ROOT", tmp_path)
+    monkeypatch.setattr(mjs_win, "step", lambda *a, **kw: (0, ["pc_game: video=windows renderer=software", "pc_game: audio=wasapi"]))
+    return [caught(win_window.run_game, DIR, 1300, [300, 1200], {})]
+
+
+def parity(trap, tmp_path, monkeypatch):
+    import run_remote as rr
+    return [caught(rr.parity, DIR, mode, 600, 300) for mode in ("game", "release", "paths")]
+
+
+def zip_proof(trap, tmp_path, monkeypatch):
+    import run_remote as rr
+    archive = tmp_path / "mml-pc-2.0-windows-x86_64.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr(f"{archive.stem}/{rr.RELEASE_EXE}", b"MZ")
+    linux = tmp_path / "linux/pc_game"
+    linux.parent.mkdir()
+    linux.write_text("")
+    return [caught(rr.zip_proof, DIR, archive, linux, 600)]
+
+
+def vk_window(trap, tmp_path, monkeypatch):
+    import vk_run
+    monkeypatch.setattr(vk_run, "with_vulkan", lambda path: path)
+    monkeypatch.setattr(vk_run, "OUT", tmp_path / "vkrun")
+    line = caught(vk_run.window, DIR, tmp_path, 3, False)[0]
+    script = (ROOT / "tools/pc/win/vk_run.ps1").read_text()
+    # the script puts $Options into its one command line of the game, which has --play and no renderer word of its own
+    game, = re.findall(r'^\s*\$arguments = "(--play [^\n]*)\$Options ([^\n]*)"$', script, re.M)
+    assert "renderer" not in game[0] + game[1] and "fix_flicker" not in script
+    return [["--play", *re.fullmatch(r'.* -File bin\\vk_run\.ps1 -Seconds 3 -Options "([^"]+)"', line)[1].split()]]
+
+
+CALLS = {
+    "backdrop_play live-1.0": lambda *a: backdrop("live-1.0", *a), "backdrop_play live-2.0": lambda *a: backdrop("live-2.0", *a),
+    "backdrop_play weapon-5": lambda *a: backdrop("weapon-5", *a),
+    "crosshair_join": lambda *a: crosshair([], *a), "crosshair_join --renderer vulkan": lambda *a: crosshair(["--renderer", "vulkan"], *a),
+    "lock_aim": lambda *a: lock(False, *a), "lock_aim --cd-timing": lambda *a: lock(True, *a),
+    "soak": soak, "bindings_game": bindings, "card_run windows": card, "win_window windows": window_windows, "win_window linux": window_linux,
+    "run_remote parity": parity, "run_remote zip_proof": zip_proof, "vk_run window": vk_window}
+
+
+@pytest.mark.parametrize("caller", sorted(EXPECT))
+def test_the_command_names_fix_flicker_as_it_was_with_its_renderer(caller, trap, tmp_path, monkeypatch):
+    commands = CALLS[caller](trap, tmp_path, monkeypatch)
+    assert commands, caller
+    for command in commands:
+        assert reading(command) == EXPECT[caller], f"{caller}: {' '.join(map(str, command))}"
+
+
+def callers(pattern, also=r"."):
+    """The files of tools/ and tests/ (Python and PowerShell) whose text has both patterns."""
+    return sorted(str(path.relative_to(ROOT)) for top in ("tools", "tests") for path in (ROOT / top).rglob("*")
+                  if path.suffix in (".py", ".ps1") and "/maspsx" not in str(path) and re.search(pattern, text := path.read_text(errors="replace"))
+                  and re.search(also, text))
+
+
+def test_every_caller_has_its_row():
+    """Whoever calls the helper is caught above, and whoever names --play and a renderer without it is known by name."""
+    assert set(CALLS) == set(EXPECT) == {row for rows in FILES.values() for row in rows}
+    assert callers(r"\boriginal\.options\(") == sorted(FILES)
+    assert callers(r"--play\b", r"--renderer\b|graphics\.renderer") == sorted(PLAY_AND_RENDERER)
+    # a caller cannot leave the renderer out: the helper has no default for it
+    import original
+    for call in (lambda: original.options(), lambda: original.options(True), lambda: original.options("vulkan"), lambda: original.options(renderer="high")):
+        with pytest.raises((TypeError, ValueError)):
+            call()
+
+
+OLD = [word for row in EIGHT for word in ("--option", row)]
+GOOD = {"original": [*OLD, "--option", "graphics.fix_flicker=off", "--renderer", "original"],
+        "vulkan": [*OLD, "--option", "graphics.fix_flicker=on", "--renderer", "vulkan"]}
+
+
+def test_the_helper_names_renderer_and_fix_flicker_together():
+    import original
+    assert {name: original.options(renderer=name) for name in GOOD} == GOOD
+    assert original.options(renderer="vulkan", cd_timing=True) == [*GOOD["vulkan"][:4], *GOOD["vulkan"][6:]]
+    for words in GOOD.values():
+        assert original.checked(["pc_game", "--play", *words]) == ["pc_game", "--play", *words]
+
+
+# the forms of pc_game's renderer words (src/pc/features/renderer_opt.c pc_renderer_opt_args, option_table.c `renderers`): each with what draws
+@pytest.mark.parametrize("words, draws", [
+    (["--renderer", "original"], "original"), (["--renderer", "vulkan"], "vulkan"), (["--renderer", "shadow"], "original"),
+    (["--renderer", "shadow:15"], "original"), (["--renderer", "shadow:100000"], "original"),
+    (["--option", "graphics.renderer=high"], "vulkan"), (["--option", "graphics.renderer=original"], "original"),
+    (["--renderer", "vulkan", "--option", "graphics.renderer=high"], "vulkan"), ([], None), (["--frames", "3"], None)])
+def test_the_renderer_a_command_names(words, draws):
+    import original
+    assert original.draws(["pc_game", *words]) == draws
+
+
+@pytest.mark.parametrize("words", [
+    ["--renderer"], ["--renderer", "high"], ["--renderer", "Vulkan"], ["--renderer", "shadow:0"], ["--renderer", "shadow:"], ["--renderer", "shadow:1000000"],
+    ["--renderer=vulkan"], ["--renderer-stall"], ["--option", "graphics.renderer=vulkan"], ["graphics.renderer=high"], ["--option=graphics.renderer=high"],
+    ["--option", "graphics.renderer"], ["--renderer", "vulkan", "--renderer", "original"], ["--renderer", "original", "--option", "graphics.renderer=high"]])
+def test_a_renderer_word_the_program_does_not_have_is_refused(words):
+    import original
+    with pytest.raises(ValueError):
+        original.draws(["pc_game", *words])
+
+
+@pytest.mark.parametrize("spoil", [
+    lambda w: [x for x in w if x != "--renderer" and x not in ("original", "vulkan")],                 # no renderer named: the settings file would choose
+    lambda w: [x for x in w if not x.startswith("graphics.fix_flicker")][:-3] + w[-2:],              # Fix flicker not named: the player's On
+    lambda w: [{"graphics.fix_flicker=off": "graphics.fix_flicker=on", "graphics.fix_flicker=on": "graphics.fix_flicker=off"}.get(x, x) for x in w],
+    lambda w: [*w[:-1], "vulkan" if w[-1] == "original" else "original"],                              # the other renderer beside the same Fix flicker
+    lambda w: [*w, "--renderer", "vulkan" if w[-1] == "original" else "shadow"],                       # a second renderer word, as BASE's backdrop_play had
+    lambda w: [*w, "--option", "graphics.fix_flicker=" + ("off" if w[-1] == "original" else "on")],  # named twice, the last one wins in the program
+    lambda w: [*w, "--option", "graphics.fix_flicker=" + ("on" if w[-1] == "original" else "off")],
+    lambda w: [*w[:-4], w[-3], *w[-2:]],                                                               # the row without --option before it
+    lambda w: [*w, "--option=graphics.fix_flicker=on"]])
+@pytest.mark.parametrize("renderer", sorted(GOOD))
+def test_a_command_whose_words_do_not_fit_is_refused(renderer, spoil):
+    import original
+    words = spoil(list(GOOD[renderer]))
+    assert words != GOOD[renderer]
+    with pytest.raises(ValueError):
+        original.checked(["pc_game", "--play", *words])

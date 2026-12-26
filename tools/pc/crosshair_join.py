@@ -582,7 +582,7 @@ def build(folder, live="pc_crosshair_live.c",
     return build_game(folder, own + source + (ROOT / "tests" / live).read_text(), WRAPS + [w for w in wraps if w not in WRAPS])
 
 
-RENDERER = []      # --renderer vulkan
+RENDERER = []      # --renderer vulkan: not empty, and record() asks original.options for that renderer
 
 VK_START_RE = re.compile(r"pc_game: renderer=vulkan \((.+)\)")
 VK_WINDOW_RE = re.compile(r"pc_game: video=\S+ renderer=vulkan \((.+)\)")
@@ -642,8 +642,9 @@ def record(game, folder, case, on=True, mark=True):
            "LIVE_SHOTS": str(shots), "LIVE_LOG": str(log), **({} if mark else {"MARK_OFF": "1"})}
     if "--press-file" in args:      # beside a window only the recorder takes a press file
         args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
-    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--scale", "2", *RENDERER, *original.options(high=bool(RENDERER)), *args,
-                           "--option", f"controls.scheme={scheme}"], cwd=ROOT, env=env, capture_output=True, text=True, timeout=6000)
+    done = subprocess.run(original.checked([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in args else ["--no-card1"]), "--no-audio", "--scale", "2",
+                                            *original.options(renderer="vulkan" if RENDERER else "original"), *args, "--option", f"controls.scheme={scheme}"]),
+                          cwd=ROOT, env=env, capture_output=True, text=True, timeout=6000)
     run = Live(done.stdout, done.stderr, done.returncode)
     if run.code:
         lines = [x[:240] + (" ... " + x[-360:] if len(x) > 600 else x[240:]) for x in run.text.splitlines() if x.startswith(("mark", "stuck", "state"))][-6:]

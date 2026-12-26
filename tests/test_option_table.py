@@ -129,9 +129,10 @@ def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
     assert original.FLICKER == FLICKER and FLICKER not in original.ROWS and [key for key, row in ROWS.items() if row[1] != row[2]] == [
         *PLAYER_ON[:1], *PLAYER_OTHER, FLICKER, *PLAYER_ON[1:]]
     eight = [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]
-    assert original.options() == [*eight, "--option", f"{FLICKER}=off"]      # Fix flicker as a developer run has it with the original renderer,
-    assert original.options(high=True) == [*eight, "--option", f"{FLICKER}=on"]         # and with the other one
-    assert original.options(True) == [arg for arg in original.options()[:4] + original.options()[6:]]
+    # Fix flicker as a developer run has it with the renderer that draws, which the helper names with it (tests/test_original_callers.py)
+    assert original.options(renderer="original") == [*eight, "--option", f"{FLICKER}=off", "--renderer", "original"]
+    assert original.options(renderer="vulkan") == [*eight, "--option", f"{FLICKER}=on", "--renderer", "vulkan"]
+    assert original.options(renderer="original", cd_timing=True) == [*original.options(renderer="original")[:4], *original.options(renderer="original")[6:]]
     assert original.CONFIG.splitlines() == ["[options]", *eight[1::2]]
     gets = [step for key in ROWS for step in ("get", key)]
     for steps, column in ((["player", "start"], 1), (["start"], 2)):
