@@ -87,8 +87,8 @@ def test_a_real_shot_in_the_air_is_not_near_what_it_flies_at():
         judged(flown(True))
 
 
-def climb(way, place, pitches=(0, 0, 0), sphere=None):
-    """The shot along WAY at a target whose place is PLACE (y, z) and whose sphere is SPHERE (y, z); PITCHES: his own in the passes 0 to 2."""
+def climb(way, place, pitches=(0, 0, 0), sphere=None, yaw=(0, 0, 0)):
+    """The shot along WAY at a target whose place is PLACE (y, z) and whose sphere is SPHERE (y, z); PITCHES, YAW: his own in the passes 0 to 2."""
     (y, z), (sy, sz) = place, sphere or place
 
     def change(passes):
@@ -100,7 +100,7 @@ def climb(way, place, pitches=(0, 0, 0), sphere=None):
                 elif x.startswith("Q"):
                     p[i] = f"Q 9 0 {sy} {sz} 100 0 {sy} {sz} 100"
                 elif x.startswith("P"):
-                    p[i] = row(n, g108=pitches[min(n, 2)])
+                    p[i] = row(n, g108=pitches[min(n, 2)], yaw=yaw[min(n, 2)])
     return log(change, way=way, mark=(), end=())
 
 
@@ -120,6 +120,42 @@ def climb(way, place, pitches=(0, 0, 0), sphere=None):
     (climb((0, 10, -99), (700, -700), (70, 66, 66)), "range turning"), (climb((0, 10, -99), (700, -700), (62, 66, 66)), "range WRONG pitch")])
 def test_a_pitch_is_excused_only_by_the_originals_own_step(text, count):
     assert result(text) == {count: 1}
+
+
+@pytest.mark.parametrize("text, count", [
+    (climb((13, 0, -99), (0, -500), sphere=(-400, -500)), "range asked"),                   # 85 to the side, the sphere is wider than that
+    (climb((45, 0, -89), (0, -500), sphere=(-400, -500)), "range WRONG heading"),           # beside it, and he stands still
+    (climb((-45, 0, -89), (0, -500), sphere=(-400, -500)), "range WRONG heading"),
+    (climb((0, 0, 100), (0, -500), sphere=(-400, -500)), "range WRONG heading"),            # his back to it
+    (climb((45, 0, -89), (0, -500), sphere=(-400, -500), yaw=(256, 128, 0)), "range turning"),
+    (climb((45, -63, -63), (-1500, -500), (-448,) * 3), "range WRONG heading"),             # at the steepest pitch too
+    (climb((45, 0, -89), (0, -500), (-6, -6, 0), sphere=(-400, -500)), "range WRONG heading")])      # the last step of the pitch is no turn of the heading
+def test_a_pitch_the_original_asks_for_excuses_no_wrong_heading(text, count):
+    assert result(text) == {count: 1}
+    with pytest.raises(ValueError, match="WRONG|heading that does not go|none of 1 locked shots hit"):
+        judged(text)
+
+
+def test_a_level_shot_just_over_a_low_target_as_the_real_run_has_it():
+    """9+4-pad_run, seed 5, pass 3512 (MJS 261226-052136-3f87a2): level, as the original's step ends for a target on his own floor, 1 over the top of its sphere; exactly its height off, so not `more than`."""
+    ball, there = "Q 9 451 -1193 -2201 40 451 -1193 -2201 40", "N 2148200000 9 19 1 451 -1153 -2201 1 451 -1193 -2201 40"
+
+    def run(heading, pitch=0):
+        b = heading / hits.UNIT
+        way = [round(25600 * w) for w in (-math.sin(b), math.sin(pitch / hits.UNIT), -math.cos(b))]
+
+        def change(passes):
+            for n, p in enumerate(passes):
+                for i, x in enumerate(p):
+                    if x == TARGET:
+                        p[i] = there
+                    elif x[0] in "QJP":
+                        p[i] = (ball if x[0] == "Q" else row(n, x=863, y=-1153, z=-2015, g108=pitch) if x[0] == "P" else
+                                f"J 2 {x.split()[2]} 20 {836 + (x.split()[2] == '1') * way[0] // 256} -1257 {-2043 + (x.split()[2] == '1') * way[2] // 256} " + " ".join(map(str, way)))
+        return dict(hits.table("9+4-pad_run", hits.read(log(change, mark=(), end=("E 2 5 0",))))[2])
+    assert run(749) == {"map asked": 1}
+    assert run(749 + 200) == {"map WRONG heading": 1}
+    assert run(749, -60) == {"map WRONG pitch": 1}
 
 
 def test_hits_are_counted_by_place_and_by_his_moving(capsys):

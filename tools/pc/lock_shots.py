@@ -18,7 +18,8 @@ A shot that did not hit is looked at once more, from its first place along its f
     turning it does not, and the lock was still bringing him round: his heading or pitch changed in the last pass, or the pitch stood still for the one pass
             in which the original's step turns back (the target went from above his aim to below it, or the other way)
     asked   it does not, but its pitch is the one the original's own step ends at for this target: from his place to the target's, 0x1C0 at most. The
-            target stands too high or low for that, or its spheres are far from its place
+            target stands too high or low for that, or its spheres are far from its place. His heading must be right as well: within the target's
+            width, or the bearing from his place to the target's; else it is `turning` or WRONG like any other
     WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault. A pitch is WRONG in the turn too when the lock
             set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level.
             Only in the original (a case named *original*) it may set out from the pitch the player steered to in the same hold, with up or down and
@@ -187,8 +188,11 @@ def verdict(f):
     t = f["target"]
     ask = round(math.atan2(t["y"] - f["me"][1], math.hypot(t["x"] - f["me"][0], t["z"] - f["me"][2])) * UNIT)
     ask = max(-STEEPEST, min(STEEPEST, ask))
-    if abs(down) > room and abs(pitch - ask) <= REST:
+    high = abs(pitch - ask) <= REST
+    bearing = math.atan2(f["me"][0] - t["x"], f["me"][2] - t["z"]) - math.atan2(-f["way"][0], -f["way"][2])
+    if high and (abs(side) <= room or abs((bearing + math.pi) % math.tau - math.pi) * UNIT <= REST):
         return what, "asked"
+    down = 0 if high else down      # with the pitch as the original has it only the heading is left to be at fault
     if f["brought"] and abs(down) > max(room, abs(down - pitch)):
         return what, "WRONG pitch"
     if not f["rest"] or abs(down) > room and (f["step"] if ask > pitch else -f["step"]) >= LEAST:
