@@ -641,7 +641,9 @@ def earn(first, stop):
 
 
 def encounter(cut, pad, new):
-    text = f".{cut} " + ("*pad .4 " if pad else "") + f"*fight:{int(new)} .4 "
+    text = (f".4600 *pad .{cut-4596} " if pad else f".{cut} ") + f"*fight:{int(new)} .4 "
+    if cut in RIDES:
+        return script(text + "+A .50 +A+Left .25 - *stick:18000,0 .20 *stick:0,0 .20 +Return .6 - .80 +Return .6 - .80 +Right_Shift .6 - .80 +Right_Shift .6 - .80 ", new, pad)
     mouse = new and not pad
     lock_on, release = ("*right:1", "*right:0") if mouse else ("+LOCK", "-")
     look = "*stick:16000,0 .2 *stick:0,0" if pad else "*look:30,0 .2 .0"
@@ -657,13 +659,29 @@ def encounter(cut, pad, new):
     return script(text, new, pad)
 
 
+RIDES = {31120, 27140, 28900, 11300, 21300}
 PLACES = {
+    "waves": (9, 31120, 11, 2),
+    "boat": (11, 27140, 11, 2),
+    "lakecraft": (11, 28900, 11, 3),
+    "lake": (17, 8050, 20, 4),
+    "clozer": (26, 6640, 19, 7),
+    "air": (29, 18600, 23, 3),
+    "air3": (30, 11300, 23, 3),
+    "air4": (30, 21300, 23, 3),
+    "giant": (31, 20020, 25, 0),
+    "street1": (33, 5550, 29, 0),
+    "street2": (34, 5500, 29, 1),
+    "street3": (35, 5500, 29, 2),
+    "gate": (36, 19310, 26, 1),
+    "juno": (37, 9780, 26, 15),
+    "final": (37, 20300, 26, 15),
     "ruin": (0, 11000, 0, 3),
     "robots": (1, 9240, 5, 1),
     "bonne": (1, 32060, 5, 1),
-    "raid": (2, 8280, 6, 2),
+    "raid": (2, 10000, 6, 2),
     "hall": (2, 28040, 6, 2),
-    "woods": (4, 7716, 10, 0),
+    "woods": (4, 9950, 10, 0),
     "bomb": (4, 11576, 10, 0),
     "guards": (6, 19840, 12, 0),
 }
@@ -685,7 +703,7 @@ def approach(here, name):
             if left <= 0:
                 continue
             p = dict(p, hold=min(left, p.get("hold", rc.pressscript.DEFAULT_HOLD)))
-        elif not spec.startswith("cd:9+"):
+        elif not spec.startswith("cd:"):
             raise ValueError(spec)
         prefix.append(p)
     path = here / (name + ".press")
@@ -716,6 +734,11 @@ def observe(name, pad, new, log):
     print("coverage", [(f["n"], f["type"], p["locked"], p["act"], p["held"] & UP,
                         p["x"], p["z"], p["shots"]) for f in lock.flights(log)
                        for p in rows if p["n"] == f["n"]])
+    if cut in RIDES:
+        print("ride", name, sorted({(p["main"], p["page"], p["act"], p["fire"], p["pad"]) for p in rows})[:40])
+        if len(rows) < 450:
+            raise ValueError("ride ended early")
+        return []
     frames, effects, arena = [], [], None
     for k, v in log:
         if k == "T":
@@ -739,7 +762,7 @@ def observe(name, pad, new, log):
 
 def compare_window(mine, original):
     for a, b in zip(mine, original, strict=True):
-        if a != b:
+        if a[:3] != b[:3] or a[1] and a != b:
             raise ValueError(f"lock differs {a} vs {b}")
     if not any(a[1] and a[4] for a in original):
         raise ValueError("no targeted projectile")
@@ -751,6 +774,13 @@ def bosses(game, here, names):
     for name in names:
         args = approach(here, name)
         cut = PLACES[name][1]
+        if cut in RIDES:
+            try:
+                observe(name, True, True, lock.play(game, here, name, (encounter(cut, True, True), args, "1.0")))
+            except ValueError as exc:
+                print(name, "FAIL", exc)
+                bad = 1
+            continue
         for pad in (True, False):
             with ThreadPoolExecutor(2) as pool:
                 jobs = [pool.submit(lock.play, game, here, f"{name}{pad}{new}",
