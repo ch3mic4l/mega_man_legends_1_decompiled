@@ -25,11 +25,11 @@ CALL = "    int again = pc_save_rescue();\n"
 
 # Planted fault: what the save it breaks is called in tests/save_rescue.c.
 FAULTS = {
-    "whole row": ("    {5, 1, 9, 0x59},", "", "Downtown attack"),
+    "whole row": ("    {5, 1, RESTART, 9, 0x59},", "", "Downtown attack"),
     "Continue only": ("!(Game_work[RESTORING] & 1)", "0", "walking in"),
-    "stage": ("(u8)Game_work[STAGE] != missions[i].stage || ", "", "other stage"),
+    "stage": ("(u8)Game_work[STAGE] != missions[i].stage || ", "", "other area"),
     "stage or later": ("!= missions[i].stage", "< missions[i].stage", "other stage"),
-    "stage or earlier": ("!= missions[i].stage", "> missions[i].stage", "other stage below"),
+    "stage or earlier": ("!= missions[i].stage", "> missions[i].stage", "other area"),
     "area": ("(u8)Game_work[AREA] != missions[i].area ||", "", "other area"),
     "area or later": ("!= missions[i].area", "< missions[i].area", "other area above"),
     "area or earlier": ("!= missions[i].area", "> missions[i].area", "other area"),
@@ -39,6 +39,18 @@ FAULTS = {
     "steps cleared": ("            Sce_flag_clear(n);\n", "            ;\n", "Downtown attack"),
     "steps start": ("STEPS = 0x600", "STEPS = 0x5F0", "Downtown attack"),
     "steps end": ("STEPS_END = 0x800", "STEPS_END = 0x7F8", "Downtown attack"),
+    "raid row": ("    {6, 2, RESTART, 0x626, 0x640},", "", "City Hall raid, last machine falls"),
+    "raid begun": ("0x626, 0x640", "0x622, 0x640", "City Hall raid, last machine falls"),
+    "raid won": ("0x626, 0x640", "0x626, 0x641", "City Hall raid, last machine falls"),
+    "raid area": ("{6, 2, RESTART", "{6, 4, RESTART", "City Hall raid, last machine falls"),
+    "Woods row": ("    {0xA, 0, WIN, 0x604, 0x10},", "", "Woods, boss dead"),
+    "Woods fight again": ("{0xA, 0, WIN", "{0xA, 0, RESTART", "Woods, boss dead"),
+    "Woods before the kill": ("WIN, 0x604", "WIN, 0x26", "Woods, boss dead"),
+    "Woods win not given": ("            Sce_flag_set(missions[i].won);\n", "", "Woods, boss dead"),
+    "Uptown row": ("    {0x19, 0, RESTART, 0x34, 0x52},", "", "Uptown fight"),
+    "Uptown given": ("{0x19, 0, RESTART", "{0x19, 0, WIN", "Uptown fight"),
+    "Uptown begun": ("0x34, 0x52", "0x35, 0x52", "Uptown fight"),
+    "Uptown won": ("0x34, 0x52", "0x34, 0x53", "Uptown fight"),
 }
 
 
