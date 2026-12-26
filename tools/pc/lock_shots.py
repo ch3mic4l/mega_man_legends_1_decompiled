@@ -1,7 +1,7 @@
 """Does a locked-on buster shot HIT, in the real game? Run in a disposable MJS --game-data checkout after building pc_game.
 
     lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
-    lock_shots.py --survey CASE...  the same runs and their table, nothing judged; a run without a lock or a locked shot says PROVES NOTHING
+    lock_shots.py --survey CASE...  the same runs and their table, no pitch judged; a run without a lock or a locked shot says PROVES NOTHING and is an error
     lock_shots.py [--survey] --areas STAGE...   every area of these stages (3), or the one place (0/4), the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
     lock_shots.py [--survey] --raids [NAME...]  the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
     --seed N, first of all: another random walk than the usual one (1) for --areas and --raids
@@ -370,7 +370,7 @@ FAULTS = {
     "the button locks nothing": ([(AIM, "    *manual = (", "    if (used) return *manual = 1;\n    *manual = (")], None, "never followed a target"),
     "R2 after L2 leaves the look's pitch": ([(AIM, "(press & pl->btn_aim) || (press && pad_lock == 0)", "press && pad_lock == 0")], "first_l2_alone", "without a target left with a pitch that is not level"),
     "every shot is said to have met the target": ([(PROBE, " || word(q, 0xC4) >> 24 == 0) continue;", ") continue;"),
-                                                   (PROBE, "    hit = word(mine, 0) >> 24 != 0;", "    hit = Nearobj_table[row].link >> 24 == Nearobj_selected_id;")], None, "no sphere of that is near it"),
+                                                   (PROBE, "    hit = word(mine, 0) >> 24 != 0;", "    hit = Nearobj_table[row].link >> 24 == (u32)Nearobj_selected_id;")], None, "no sphere of that is near it"),
     "a sphere met is not named": ([(PROBE, "    hit = word(mine, 0) >> 24 != 0;", "    hit = 0;")], None, "no object explains"),
     "the probe keeps the damage": ([(PROBE, "    memcpy(its, kept_its, 16);\n    memcpy(mine", "    memset(its, 0, 16);\n    memcpy(mine")], None, "the probe changes the game"),
     "the player holds no lock button": ([], meet(""), "never followed a target"),
@@ -383,6 +383,26 @@ def look(name, log, every=True):
         judge_alone(name, log)
     else:
         judge(name, *table(name, log, every))
+
+
+def report(names, runs, survey):
+    """The tables of all runs, in their order; True when one of them failed or, in a survey too, proved nothing."""
+    bad = False
+    for n in names:
+        try:
+            log = runs[n].result()
+            if not survey:
+                look(n, log)
+                print(f"{n} PASS")
+                continue
+            found = table(n, log)
+            if not found[1]:
+                print(f"{n} PROVES NOTHING: {'no shot left with the lock on' if found[0] else 'the lock never followed a target'}")
+                bad = True
+        except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
+            print(f"{n} FAIL {exc}")
+            bad = True
+    return bad
 
 
 def faults(folder):
@@ -402,6 +422,9 @@ def faults(folder):
                     (ROOT / file).write_text(text.replace(old, new))
                 join.make(name)
                 game = program(here)
+            except (AssertionError, RuntimeError) as exc:       # the others still run; this one is not caught
+                runs[name] = case, exc
+                continue
             finally:
                 for file, text in kept.items():
                     (ROOT / file).write_text(text)
@@ -409,8 +432,11 @@ def faults(folder):
         plain = bare.result()
         for name, (edits, script, says) in FAULTS.items():
             case, run = runs[name]
-            log, said = run.result(), "green"
+            said = "green"
             try:
+                if isinstance(run, Exception):
+                    raise ValueError(f"no game to play: {run}")
+                log = run.result()
                 look(case, log, False)
                 if script is None and AIM not in [e[0] for e in edits]:
                     ours = [e for e in log if e[0] not in SIZES]
@@ -435,7 +461,7 @@ if __name__ == "__main__":
             raise SystemExit("--seed N goes before --areas, --raids or --survey")
         SEED, names = int(names[1]), names[2:]
     if names == ["--fault"]:
-        raise SystemExit(faults(ROOT / "build/pc/lock-shots-faults"))
+        raise SystemExit(bool(faults(ROOT / "build/pc/lock-shots-faults")))
     survey = names[:1] == ["--survey"]
     names = names[survey:]
     if names[:1] == ["--areas"]:
@@ -452,18 +478,4 @@ if __name__ == "__main__":
     game = program(here)
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         runs = {n: pool.submit(play, game, here, n, CASES[n]) for n in names}
-    bad = 0
-    for n in names:
-        try:
-            log = runs[n].result()
-            if not survey:
-                look(n, log)
-                print(f"{n} PASS")
-                continue
-            found = table(n, log)
-            if not found[1]:
-                print(f"{n} PROVES NOTHING: {'no shot left with the lock on' if found[0] else 'the lock never followed a target'}")
-        except (ValueError, subprocess.TimeoutExpired) as exc:
-            print(f"{n} FAIL {exc}")
-            bad = 1
-    raise SystemExit(bad)
+    raise SystemExit(report(names, runs, survey))

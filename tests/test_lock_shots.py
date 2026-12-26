@@ -292,3 +292,66 @@ def test_a_game_that_fails_or_leaves_no_log_is_no_run(tmp_path):
         (tmp_path / "x.log").write_text(log())          # one of an earlier run: never read again
         with pytest.raises(error):
             hits.play(game, tmp_path, "x", case)
+
+
+class Ran:
+    """A finished run of the pool: its log, or what it raised."""
+    def __init__(self, what):
+        self.what = what
+
+    def result(self):
+        if isinstance(self.what, Exception):
+            raise self.what
+        return hits.read(self.what)
+
+
+NO_LOCK = log(swap("A 1 0", "A 0 0"))
+NO_SHOT = log(lambda p: [q.__setitem__(slice(None), [x for x in q if x[0] not in "JQBE"]) for q in p])
+
+
+@pytest.mark.parametrize("survey", [False, True])
+@pytest.mark.parametrize("what, says", [
+    (NO_LOCK, "never followed a target"), (NO_SHOT, "no shot left with the lock on"), (ValueError("exit 3"), "FAIL exit 3"), (FileNotFoundError("no log"), "FAIL no log"),
+    (hits.subprocess.TimeoutExpired("game", 1500), "timed out")])
+def test_one_bad_run_among_good_ones_is_an_error(what, says, survey, capsys):
+    assert hits.report(["a", "b"], {"a": Ran(log()), "b": Ran(log())}, survey) is False
+    assert hits.report(["a", "b", "c"], {"a": Ran(log()), "b": Ran(what), "c": Ran(log())}, survey) is True
+    out = capsys.readouterr().out
+    assert says in out and "b PASS" not in out.split("a: ")[-1]
+
+
+def failing(folder, name, text="exit 1"):
+    tool = folder / name
+    tool.write_text(f"#!/bin/sh\n{text}\n")
+    tool.chmod(0o755)
+    return tool
+
+
+def test_a_build_that_fails_is_no_game(tmp_path, monkeypatch):
+    failing(tmp_path, "ninja")
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    with pytest.raises(RuntimeError, match="does not build"):
+        hits.join.make("t")
+
+
+def test_a_card_that_is_not_saved_is_no_card(tmp_path, monkeypatch):
+    import crosshair_foes as foes
+    monkeypatch.setattr(foes.base, "BUILD", tmp_path)
+    (tmp_path / "cards").mkdir()
+    saved = 'echo "pc_game: saved x result 0"'
+    for text, good in ((saved, True), (saved + "; exit 1", False), ('echo "pc_game: saved x result 1"', False), ("true", False)):
+        monkeypatch.setattr(foes.base, "GAME", [str(failing(tmp_path, "game", text))])
+        if good:
+            assert foes.make_card("0@1,0,0,0,0") == "foes0@1,0,0,0,0.mcd"
+        else:
+            with pytest.raises(ValueError, match="not saved"):
+                foes.make_card("0@1,0,0,0,0")
+
+
+def test_a_release_checker_that_fails_makes_no_card(tmp_path, monkeypatch):
+    monkeypatch.chdir(ROOT)
+    sys.path.insert(0, str(ROOT / "tests"))
+    import scheme_game
+    monkeypatch.setattr(scheme_game.sys, "executable", str(failing(tmp_path, "python")))
+    with pytest.raises(hits.subprocess.CalledProcessError):
+        scheme_game.chain_cards(tmp_path, "card-attack")
