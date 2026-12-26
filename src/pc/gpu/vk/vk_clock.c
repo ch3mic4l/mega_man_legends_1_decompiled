@@ -165,7 +165,7 @@ static void slow_read(void) {
 }
 
 static void slow_picture(void) {
-    struct timespec t = {slow_wait / 1000u, (long)(slow_wait % 1000u) * 1000000};
+    struct timespec t = {slow_wait / 1000u, slow_wait % 1000u * 1000000u};
     uint64_t end = now() + (uint64_t)slow_cpu * 1000000u;
 
     if (slow_wait != 0) {
