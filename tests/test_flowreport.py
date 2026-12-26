@@ -5276,27 +5276,24 @@ def test_approved_unmerged_conflict_resolution_content_fallback(tmp_path, monkey
         assert au6["outer"][0]["commits"] == 1
 
     # 7) Carried P3 (flowpicked20afix2 12-25 21:36): lost resolution at the original place, plus an identical
-    #    resolved block added elsewhere by a later hand-made edit -> MUST stay REPORTED.
+    #    resolved block (the full -U3 hunk) added elsewhere by a later hand-made edit -> MUST stay REPORTED.
     r7, g7, _, mc7, mk7 = _new_repo("moved_block")
-    base7 = [
-        "head1", "head2", "ctx_a", "base_slot", "ctx_b",
-        "mid1", "mid2", "mid3", "mid4", "mid5", "tail1", "tail2",
-    ]
+    base7 = [f"pre{i}" for i in range(10)] + ["base_slot"] + [f"post{i}" for i in range(10)]
     (r7 / "moved.txt").write_text("\n".join(base7) + "\n")
     g7("add", "moved.txt")
     g7("commit", "-q", "-m", "[tools] seed moved.txt")
     seed7 = g7("rev-parse", "HEAD")
     s7a = list(base7)
-    s7a[3] = "side1_slot"
+    s7a[10] = "side1_slot"
     s7b = list(base7)
-    s7b[3] = "side2_slot"
+    s7b[10] = "side2_slot"
     c7a = mc7(seed7, "b1", "moved.txt", "\n".join(s7a) + "\n", "[tools] m7-cf7a-r1: side1")
     c7b = mc7(seed7, "b2", "moved.txt", "\n".join(s7b) + "\n", "[tools] m7-cf7b-r1: side2")
     g7("checkout", "-q", "b1")
     res7 = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r7), capture_output=True, text=True)
     assert res7.returncode != 0
     resolved7 = list(base7)
-    resolved7[3] = "approved resolution"
+    resolved7[10] = "approved resolution"
     (r7 / "moved.txt").write_text("\n".join(resolved7) + "\n")
     g7("add", "moved.txt")
     g7("commit", "-q", "-m", "[tools] m7-cf7-r1: resolve moved conflict")
@@ -5304,10 +5301,10 @@ def test_approved_unmerged_conflict_resolution_content_fallback(tmp_path, monkey
     g7("checkout", "-q", "mml1-2.0")
     g7("cherry-pick", "-x", c7a)
     g7("cherry-pick", "-x", "-X", "theirs", c7b)
-    # Conflict site has unrelated_slot (resolution lost), but a copy of ctx_a/approved resolution/ctx_b is appended at EOF:
+    # Conflict site has unrelated_slot (resolution lost), but the exact -U3 resolved hunk (pre7..post2) is appended at EOF:
     forged7 = list(base7)
-    forged7[3] = "unrelated_slot"
-    forged7.extend(["ctx_a", "approved resolution", "ctx_b"])
+    forged7[10] = "unrelated_slot"
+    forged7.extend(resolved7[7:14])
     (r7 / "moved.txt").write_text("\n".join(forged7) + "\n")
     g7("add", "moved.txt")
     g7("commit", "-q", "-m", "[tools] m7-cf7-r1: resolve moved conflict")
