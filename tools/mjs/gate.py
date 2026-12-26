@@ -309,13 +309,13 @@ def vk_step(rev, kit=None, fsr=None):
 def vk_needed(files, base, rev, touched=None):
     """True when the range's changed FILES can break what only the Vulkan build compiles (vk_compile.touched: the static
     paths, or an input of the census at BASE, at REV or, in a range that merged the integration branch, at the commit its files
-    are compared with). Unsure (a revision that cannot be read) is True, and said."""
+    are compared with). Unsure (a revision that cannot be read, a range that cannot be compared) is True, and said."""
     sys.path.insert(0, str(ROOT / "tools" / "pc"))
     import vk_compile
     try:
         compared = rangebase.comparison_base(ROOT, base, rev) if base and any(map(vk_compile.CANDIDATE.fullmatch, files)) else None
         return bool((touched or vk_compile.touched)(files, [r for r in dict.fromkeys((base, compared, rev)) if r], ROOT))
-    except vk_compile.Unsure as e:
+    except (vk_compile.Unsure, subprocess.CalledProcessError, RuntimeError) as e:     # the last two: rangebase.comparison_base
         print(f"gate: vk compile: cannot tell whether the range needs it ({e}); the step runs", file=sys.stderr)
         return True
 
