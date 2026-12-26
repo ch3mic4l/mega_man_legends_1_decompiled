@@ -152,7 +152,8 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
      These exclusions take precedence over both transforms.
 - **Why this needs no pairing:** every vertex of the newest list carries what it needs; a face that was culled or a tile
   that was outside the window one pass earlier still gets a correct in-between position. Things appear and vanish
-  half a pass early at most.
+  half a pass early at most. The other way round, a tile that left the picture with the newest pass is not in its list
+  at all: see "The picture's edge" below.
 - **Backdrop:** both passes' sprite chains are drawn, the older shifted forward by half the scroll change and the newer
   shifted back by half; where both cover they are the same picture, and together they leave no bare strip at the edge.
 - **Delay:** +16.7 ms against the same capture point; see "Present point" for the net figure.
@@ -723,7 +724,8 @@ Where an endpoint has floor(z) ≤ floor(H/2) the RTPS divide overflows and stop
 corner stands on the screen as if at depth H/2, also when it is behind the camera. It moves like any
 other, with d taken from max(z, H/2) (`pc_interp_depth`). Until 2026-12-26 such a corner kept its newest
 place while its neighbours moved, and a wall close to the camera came apart from the next one: a thin
-black gap in the picture in between when he turned beside a wall.
+black gap in the picture in between when he turned beside a wall. A corner whose place a pass earlier was beyond
+-1024 to 1023 stayed where it was too, until the same day; it moves now.
 At t=0 project the old point with signed IR saturation after flooring, SZ limited to 65535, the GTE
 UNR reciprocal and 16.16 offsets. Keep the unclipped pixel coordinates and floor and clamp SXY to
 [-1024,1023]. At t=1 copy all newest fields verbatim. Between them interpolate homogeneous endpoints
@@ -837,6 +839,14 @@ between two walks the window shows k/p of the way from N-1 to N at V+k and N
 itself at V+p, out of the buffer it was drawn in, before the game's own flip
 turns to it. At 30 the window shows N from V+p+1 on.
 
+**The picture's edge.** The game does not send a tile that lies outside the picture. When the camera turns, a tile of
+pass N-1 that is outside in pass N is therefore missing in N's list, and half way back a bare strip showed at the side
+it left by (seen in the town, the arena and the shop street on 2026-12-26). `between.c` looks for such polygons in the
+list of N-1: world polygons without an object key that lie wholly beyond one side of the picture for N's camera and did
+not for N-1's. It draws them among N's own by depth, under the HUD, moved like all others. One that went for another
+reason (a door that opened) lies inside N's picture and is not drawn. There is room for 1,024 a pass; `between:
+edge-polygons=... left-out=...` at the end of a run counts them.
+
 **When it is late or odd** the window shows the game's own display, the picture
 of 30 FPS, and never an older pass than it showed before:
 
@@ -903,6 +913,32 @@ play would meet records nobody knows. That writes nothing the game reads.
 
 `tools/pc/frame_rate_play.py` plays the game's replays at 30, at 60 and switched
 at random and judges RAM, sound and every picture of the window.
+
+With `--pixels` it also compares the pixels of each picture half way between two passes with a second drawing of the same
+two passes, made by a run at 30 after its flip. A picture without that second drawing is a fault, never a pass; without
+`--pixels` the last line says that only the order was checked. The second drawing shares the code that moves the corners,
+so it finds a picture of another pass, another time or a repeated one, not a wrong rule in that code: that is held against
+fixed places by `tests/test_interp_resolve.py`, `tests/test_interp_history.py` and `tests/test_pc_between.py`.
+
+**Special weapons at 60.** `tools/pc/frame_rate_weapons.py` gives him each weapon the equip menu can (`Start_down_menu_step`:
+slot 0, or 2 to 13) at the same pass of all three runs and has him fire it: tapped, held, with the lock-on, turning,
+walking. The handler is the one `Weapon_dispatch_special` takes from `Weapon_special_handlers` for the slot.
+
+| Slot | Weapon | Handler entered |
+|---|---|---|
+| 0 | nothing equipped (the kick) | `Weapon_step_special_attack` |
+| 2 | Machine Buster | `Weapon_step_special_attack` |
+| 3 | Powered Buster | `Weapon_step_special_recoil` |
+| 4 | Drill Arm | `Weapon_step_sustained_special` |
+| 5 | Grenade Arm | `Weapon_step_special_attack` |
+| 6 | Spread Buster | `Weapon_step_special_attack` |
+| 7 | Vacuum Arm | `Weapon_step_sustained_special` |
+| 8 | Active Buster | `Weapon_step_special_attack` |
+| 9 | Blade Arm | `Weapon_step_special_lunge` |
+| 10 | Grand Grenade | `Weapon_step_special_attack` |
+| 11 | Splash Mine | `Weapon_step_special_attack` |
+| 12 | Shield Arm | `Weapon_step_sustained_special` |
+| 13 | Shining Laser | `Weapon_step_sustained_special` |
 
 **Input delay**, from the logs (2026-12-25; the replay `button-text` and 300 random passes, 1,389 passes of two
 vertical blanks), counted from the walk of pass N-1, after which the pads for N are read:
