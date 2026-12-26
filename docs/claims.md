@@ -1219,7 +1219,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | first-failure | m7-firstfail20a r1: tools/mjs/parkwait.py, tests/test_parkwait.py, config/gate_pytest.tsv, docs/lane-rules.md, docs/commands.md, docs/commands/mjs.md, docs/claims.md | released |
 | gate-names | m7-neonsmall20e r1: tools/checksummary.py, tools/orch/merge_dispatch.py, tests/test_checksummary.py, tests/test_merge_parts.py | released |
 | flow-limit | m7-flowlimit20a r1: tools/flowreport.py tests/test_flowreport.py docs/commands/orch.md | released |
-| drop-tip | m7-droptip20a r1: tools/orch_automerge.py, tools/orch/merge_dispatch.py, tools/flowreport.py, tests/test_orch_automerge.py, tests/test_orch_batchmerge.py, tests/test_merge_parts.py, tests/test_flowreport.py, tests/test_orch_mergefail.py, tests/test_orch_mjs.py | live |
+| drop-tip | m7-droptip20a r1: tools/orch_automerge.py, tools/orch/merge_dispatch.py, tools/flowreport.py, tests/test_orch_automerge.py, tests/test_orch_batchmerge.py, tests/test_merge_parts.py, tests/test_flowreport.py, tests/test_orch_mergefail.py, tests/test_orch_mjs.py | released |
 
 ## Coordination point: `game_80037534.c`
 
