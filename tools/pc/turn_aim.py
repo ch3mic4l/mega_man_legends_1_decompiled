@@ -492,12 +492,35 @@ def fight(seed, slot, pad, new, modes, directions):
     return script(text, new, pad), route, "2.0" if slot and new else "1.0"
 
 
-def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS):
+def fight_options(name, slot, pad, mine, original):
+    # A .N word consumes N+1 passes. The pad adds plug and neutral stick
+    # in the room, plug and .4 before switching at the boss.
+    entry = (1411 + 2 * pad + 92 * (slot > 1)) if slot else (11001 + 6 * pad)
+    for log, value in ((mine, 1), (original, 0)):
+        settings = [(i, v) for i, (k, v) in enumerate(log) if k == "O"]
+        print(name, "entry scheme run fast save timer skip mash drops", [v for _, v in settings])
+        if len(settings) != 1 or settings[0][1] != [entry] + [value] * 8:
+            raise ValueError(f"{name}: wrong fight settings {settings}")
+        i = settings[0][0]
+        if not i or log[i-1][0] != "P" or log[i-1][1]["n"] != entry:
+            raise ValueError(f"{name}: settings out of order at {entry}")
+
+
+def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS, *, pad=True):
     """Same turn, weapon action, shot positions and velocities at every pass, including after release."""
     for log in (mine, original):
         lock.judge(log)
     rows = passes(mine)
     found = same_turns(name, rows, passes(original))
+    # Only the boss approach on keys starts walking with the old buster
+    # still active. pc_run_end restores bit 7 until it expires. Require
+    # that exact transition, leaving every effect and target in the twin.
+    if not slot and not pad:
+        for log, expected in ((mine, [128, 128, 128]), (original, [128, 0, 0])):
+            edge = [(v["n"], v["act"], v["fire"]) for k, v in log if k == "P" and 11006 <= v["n"] <= 11008]
+            if edge != list(zip(range(11006, 11009), (0, 2, 2), expected)):
+                raise ValueError(f"{name}: wrong buster transition {edge}")
+        mine = [(k, dict(v, fire=0) if k == "P" and v["n"] in (11007, 11008) else v) for k, v in mine]
     shots = [[(k, v if k == "T" else (v["n"], v["fire"], v["target"])) for k, v in log if k in ("T", "P")] for log in (mine, original)]
     for i, (x, y) in enumerate(zip(*shots, strict=True)):
         if x != y:
@@ -551,16 +574,12 @@ def fights(game, here, seeds):
                 jobs = {}
                 for pad in (False, True):
                     name = f"fight{seed}_{slot}_{directions[0]}_{int(modes[0])}_{'pad' if pad else 'keys'}"
-                    jobs[name] = [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes, directions)) for new in (True, False)]
-                for name, pair in jobs.items():
+                    jobs[pad] = name, [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes, directions)) for new in (True, False)]
+                for pad, (name, pair) in jobs.items():
                     try:
                         logs = [job.result() for job in pair]
-                        for log, value in zip(logs, (1, 0)):
-                            settings = [v for k, v in log if k == "O"]
-                            print(name, "entry scheme run fast save timer skip mash drops", settings)
-                            if len(settings) != 1 or settings[0][1:] != [value] * 8:
-                                raise ValueError(f"{name}: wrong fight settings {settings}")
-                        check_fight(name, slot, modes, *logs, directions=directions)
+                        fight_options(name, slot, pad, *logs)
+                        check_fight(name, slot, modes, *logs, directions=directions, pad=pad)
                     except ValueError as exc:
                         print(name, "FAIL", exc, flush=True)
                         bad = 1
