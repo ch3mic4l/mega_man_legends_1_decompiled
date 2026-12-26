@@ -417,7 +417,7 @@ if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints
 @pytest.mark.parametrize("entry", ["title", "start"])
 def test_options_windows_every_pass(game, tmp_path, renderer, entry):
     """Each visit starts on General. S and Return are Triangle and START on the original bindings."""
-    from test_gfx_rows_live import on_vulkan, screen_env
+    from test_gfx_rows_live import gpu_run, on_vulkan, screen_env
 
     title = entry == "title"
     script = "title~Return .30 Down Down " if title else NEW_GAME + PROMPT + TEXT + "play~Right,Z .20 "
@@ -433,6 +433,8 @@ def test_options_windows_every_pass(game, tmp_path, renderer, entry):
                   "--option", "game.save_anywhere=on", "--option", "game.skip_cutscenes=on",
                   driver=screen_env() if renderer == "vulkan" else DUMMY, more={"LIVE_WINDOWS": "1"}))
     assert on_vulkan(run) == (renderer == "vulkan"), run.errors[-800:]
+    if renderer == "vulkan":
+        gpu_run.check_program(run.errors, f"options windows {entry}")      # in a card run: the card
     windows = [line.split() for line in run.text.splitlines() if line.startswith("window ")]
     outside = [line.split() for line in run.text.splitlines() if line.startswith("outside ")]
     # The title box isn't a message slot. Identify it and the START list by their top left corners.
