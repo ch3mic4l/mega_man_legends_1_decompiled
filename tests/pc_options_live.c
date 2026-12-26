@@ -906,6 +906,22 @@ void __wrap_pc_hook_frame(void) {
         printf("twin %u %016llx %016llx %08x %016llx %016llx\n", pc_hooks_frames_completed() + 1,
                checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
                checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after), checksum(games_own, 2 * 1024 * 1024));
+        if (getenv("LIVE_CONFIRM")) {
+            /* Cross in pad history, Card_screen_step and the four MojiSlot
+             * held words (+0xB8, stride 0xC4). Retain every other bit. */
+            static u8 copy[sizeof(games)];
+            const size_t fields[] = {record + 3, record + 0x27, record + 0x29, record + 0x2B, record + 0x2D,
+                                     0x98919, 0xBB771, 0xBB835, 0xBB8F9, 0xBB9BD, 0xB52D1, 0xB52CD}; /* Player_work + 0x120 and +0x11C */
+            unsigned bits = 0;
+            size_t k;
+            memcpy(copy, ps1ram, sizeof(copy));
+            for (k = 0; k < SDL_arraysize(fields); ++k) {
+                size_t pos = fields[k];
+                bits |= ((copy[pos] >> 6) & 1u) << k;
+                copy[pos] &= ~0x40;
+            }
+            printf("confirm %u %016llx %u\n", pc_hooks_frames_completed() + 1, checksum(copy, sizeof(copy)), bits);
+        }
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;

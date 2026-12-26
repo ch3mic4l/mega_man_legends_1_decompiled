@@ -295,6 +295,21 @@ static int extra(const char *word, int first) {
         if (!SDL_PushEvent(&e)) exit(9);
         return 1;
     }
+    if (sscanf(word, "*fight:%d", &n) == 1) {
+        static const PcOptionId ids[] = {PC_OPT_SCHEME, PC_OPT_RUN_AND_SHOOT, PC_OPT_FAST_LOADING, PC_OPT_SAVE_ANYWHERE,
+                                         PC_OPT_PLAY_TIMER, PC_OPT_SKIP_CUTSCENES, PC_OPT_MASH_TEXT, PC_OPT_LONG_DROPS};
+        if (pc_option_set(PC_OPT_SCHEME, n)) exit(8);
+        if (n) {
+            for (size_t i = 1; i < SDL_arraysize(ids); i++) if (pc_option_set(ids[i], 1)) exit(8);
+
+            pc_option_moment(PC_OPTION_NEXT_LOAD); /* apply fast loading after the recorded approach */
+        }
+        pc_option_moment(PC_OPTION_ON_CLOSE);
+        fprintf(log_file(), "O %u", pc_hooks_frames_completed());
+        for (size_t i = 0; i < SDL_arraysize(ids); i++) fprintf(live_log, " %d", pc_option(ids[i]));
+        fprintf(live_log, "\n");
+        return 1;
+    }
     if (sscanf(word, "*scheme:%d", &n) == 1) {
         if (pc_option_set(PC_OPT_SCHEME, n) != 0) exit(8);
         pc_option_moment(PC_OPTION_ON_CLOSE); /* as the Options screen does when it closes */
