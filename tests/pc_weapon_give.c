@@ -10,8 +10,8 @@
  *     weapon: pass=P handler=NAME slot=N phase=N lock=B            the game entered this handler of Weapon_special_handlers for him
  *     weapon: pass=P shot=TYPE                                     a shot record came to life; TYPE is 128 + the weapon that fired it
  *     drawn: pass=P live=SHA1 between=SHA1|-                       in place of --between-capture's pixels: what the pace log would call them */
-#include "../../cd/sha1.h"
-#include "../../gpu/vk/framelist.h"
+#include "../cd/sha1.h"
+#include "../gpu/vk/framelist.h"
 #include "gamehelpers.h"
 #include "gpu_select.h"
 #include "hooks.h"

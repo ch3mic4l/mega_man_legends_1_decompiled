@@ -3,12 +3,14 @@
 from pathlib import Path
 from types import SimpleNamespace
 import re
+import subprocess
 import sys
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools/pc")]
+import configure_pc  # noqa: E402
 import frame_rate_weapons as frw  # noqa: E402
 
 SLOTS = sorted(frw.HANDLERS)
@@ -86,3 +88,11 @@ def test_a_drawing_that_misses_a_pass_is_refused():
     assert frw.drawn(run, None, 5, 6, 2) == {4: ("a" * 40, None), 5: ("a" * 40, "b" * 40)}
     with pytest.raises(ValueError):
         frw.drawn(run, None, 5, 7, 2)
+
+
+def test_the_program_part_compiles_from_another_folder(tmp_path):
+    """build_game copies it out of tests/ and compiles it with src/pc/game/frontend.c's flags: a header named from its own folder is not found there."""
+    (tmp_path / "probe.c").write_text((ROOT / "tests/pc_weapon_give.c").read_text())
+    p = subprocess.run(["gcc", *configure_pc.PC_FLAGS, *configure_pc.OWN_WARN, *configure_pc.PC_SRC_INCLUDES, "-Isrc/pc/game", "-fsyntax-only",
+                        str(tmp_path / "probe.c")], cwd=ROOT, capture_output=True, text=True, timeout=120)
+    assert p.returncode == 0, p.stderr
