@@ -2101,14 +2101,14 @@ def _git_ls_tree_entry(repo, rev, path):
         raise CollectError(f"git ls-tree {rev} -- {path} failed (exit {rc}): {(err or '').strip()[:200]}")
     if not out:
         return None
-    rec = out.split("\x00", 1)[0]
-    if "\t" not in rec:
-        raise CollectError(f"git ls-tree {rev} -- {path}: malformed entry")
-    meta, entry_path = rec.split("\t", 1)
-    parts = meta.split()
-    if len(parts) != 3 or entry_path != path or not FULL_SHA_RE.match(parts[2]):
-        raise CollectError(f"git ls-tree {rev} -- {path}: unexpected entry {rec[:120]!r}")
-    return parts[0], parts[1], parts[2].lower()
+    try:
+        entries = gitrec.tree_entries(out, z=True)
+    except gitrec.GitRecordError as e:
+        raise CollectError(f"git ls-tree {rev} -- {path}: {e}") from e
+    if len(entries) != 1 or entries[0].path != path:
+        raise CollectError(f"git ls-tree {rev} -- {path}: unexpected entry count/path ({entries!r:.120})")
+    e = entries[0]
+    return e.mode, e.kind, e.oid.lower()
 
 
 def _blob_seen_since_merge_base(repo, merge_sha, base_ref, path, target_mode, target_sha):
