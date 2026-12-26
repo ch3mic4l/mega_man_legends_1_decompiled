@@ -57,7 +57,7 @@ void be_gate(void) {
         strcpy(said, row), be_same = 0;
     }
     be_same++, be_last = be_now;
-    if (be_after && !was && !be_load() && !getenv("BE_VISIT") && ++be_open <= 1024 && (be_open & (be_open - 1)) == 0) snapshot();
+    if (be_after && !was && !be_load() && !getenv("BE_VISIT") && ++be_open <= 8192 && (be_open & (be_open - 1)) == 0) snapshot();
 }
 unsigned be_pad(unsigned pass, unsigned mask) {
     static unsigned fought, stood;
@@ -308,7 +308,59 @@ def load(name, seed, slot, where):
     return f"LOAD {name} saved {where} at {slot[0x194]}.{slot[0x195]}\n" + rows(log, limit=50)
 
 
+def street():
+    """The third Sub-City street (29.2): flag 68 ends the fight there, long after the train's display. The recorded fight is played again from saves of the whole window."""
+    from concurrent.futures import ThreadPoolExecutor
+    import release_check as rc
+    for i, e, log, images, cards in links(36):
+        pass
+    assert e["id"] == "card-lake-earned-mb-maingate-entry"
+    saves = [(int(p), at) for p, at in re.findall(r"^BE SAVE (\d+) 29\.2 after the end at (\d+)", log, re.M)]
+    count = len(re.findall(r"^BE SAVE", log, re.M))
+    assert len(images) == 0x1F00 * count, (len(images), count)
+    slots = {}
+    for n, p in enumerate(int(x) for x in re.findall(r"^BE SAVE (\d+)", log, re.M)):
+        slots[p] = images[0x1F00 * n:0x1F00 * (n + 1)]
+    end, dead, won = int(saves[0][1]), int(re.search(r"^BE FLAG (\d+) 71 29\.2", log, re.M)[1]), int(re.search(r"^BE FLAG (\d+) 68 29\.2", log, re.M)[1])
+    window = [p for p, _ in saves if p < won]
+    before, after = [p for p in window if p < dead], [p for p in window if p >= dead]
+    print("STREET display ends", end, "flag 71", dead, "flag 68", won, "saves in the window", window)
+    assert before and after
+    chosen = sorted({before[0], after[0], after[len(after) // 2], after[-1]})
+    parent = cards[e["start"]].read_bytes()
+    assert tuple(parent[0x2194:0x2196]) == (29, 2), tuple(parent[0x2194:0x2196])
+
+    def again(name, slot, until):
+        card = bytearray(parent)
+        card[0x2000:0x3F00] = slot
+        mine, work = CARDS / f"{name}.mcd", WORK / name
+        work.mkdir()
+        mine.write_bytes(card)
+        cmd = rc.command(e, SimpleNamespace(program=GAME, cue=None, chd=None, cd_timing="cpu"), work, {e["start"]: mine, e["id"]: CARDS / f"{name}-out.mcd"})
+        script = work / (e["id"] + ".press")
+        script.write_text("".join(x for x in script.read_text().splitlines(True) if not x.startswith("pass:") or int(re.match(r"pass:(\d+)", x)[1]) < until))
+        cmd[cmd.index("--frames") + 1] = "66000"
+        done = subprocess.run(cmd, cwd=ROOT, env={**ENV, "BE_VISIT": "1"}, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1500)
+        got = done.stdout.decode(errors="replace")
+        fight, down, clear = (re.search(x, got, re.M) for x in (r"^BE HUD (\d+) 1 29\.2", r"^BE HUD (\d+) 0 29\.2", r"^BE FLAG (\d+) 68 29\.2"))
+        on = clear and re.search(r"^BE GATE (?!0)\d+ 29\.5 .*now yes", got[clear.end():], re.M)
+        return (f"AGAIN {name} exit {done.returncode}: fight {fight and fight[1]} train down {down and down[1]} flag 68 {clear and clear[1]} walks on and may save {bool(on)}\n" + rows(got, limit=50),
+                done.returncode == 0 and bool(fight and down and clear and on))
+
+    with ThreadPoolExecutor(4) as pool:
+        jobs = [(f"save-{p}", True, pool.submit(again, f"save-{p}", slots[p], 1 << 30)) for p in chosen]
+        jobs.append(("plant: the same save, he stops fighting at 30000", False, pool.submit(again, "plant", slots[chosen[0]], 30000)))
+        wrong = []
+        for name, want, job in jobs:
+            text, finished = job.result()
+            print(text)
+            print("CHECK", "ok" if finished == want else "WRONG", name, "finished", finished, flush=True)
+            if finished != want:
+                wrong.append(name)
+    assert not wrong, wrong
+
+
 if __name__ == "__main__":
     WORK.mkdir(parents=True, exist_ok=True)
     CARDS.mkdir(parents=True, exist_ok=True)
-    {"build": build, "raid": raid, "chain": lambda: chain(int(sys.argv[2]) if len(sys.argv) > 2 else 38)}[sys.argv[1]]()
+    {"build": build, "raid": raid, "street": street, "chain": lambda: chain(int(sys.argv[2]) if len(sys.argv) > 2 else 38)}[sys.argv[1]]()
