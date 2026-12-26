@@ -122,7 +122,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   mouse X / right stick X turns Mega Man at once, mouse Y / right stick Y aims up and down, with the camera following his
   facing as today. Shots go where he aims, also while walking. With run-and-shoot on he keeps moving while he fires the
   buster. Lock-on: off while the mouse or stick is aiming; a held *lock-on* binding (default right mouse button / L2
-  equivalent) turns the game's own lock-on back on for as long as it is held. Default keyboard and mouse bindings:
+  equivalent; on a controller also R2, the stance's own button, alone) turns the game's own lock-on back on for as long as it is held. Default keyboard and mouse bindings:
   left click buster, right click lock-on, E special weapon, Space jump, Shift walk, Q quick turn.
 - **Hooks (all new, all on `mml1-2.0` only):**
   1. `player_input`, in `Player_step_input` right after the pad branch's `SET_INPUT(0, D_800C0C26)`
@@ -138,11 +138,13 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      the lock-on binding is let go or the target is gone, the pitch is the one from before the lock plus what the mouse or
      stick moved meanwhile. The heading stays where the lock turned him. (Until m7-lockaim20a the 2.0 aim pitch took
      +0x108 over and kept it: after a lock on something near and low every later shot went into the ground.)
+     The lock starts from level, not from the 2.0 aim pitch, and a controller's press of R2, or of L2 before it, sets that pitch to 0, because
+     no crosshair shows it there (m7-lockup20a, after the player's shots went into the ceiling).
   2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
      pitch (the PC layer's value; the lock's +0x108 while the lock follows a target) also when the aim camera is not up. One main function, so every weapon
      overlay that calls it is covered.
   3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
-     unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
+     unless the lock-on binding, or R2 on a controller, is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
      hook leaves it alone.)
   4. Run-and-shoot is independent and off by default. With it on, the row 1 buster adds shots to the same
      ground movement as the identical input without fire. Both action handlers see the original movement
