@@ -25,11 +25,14 @@ per option (design: `docs/design-2.0/options-menu.md`). `--no-options-pages` lea
 * **Mouse.** The mouse button that is OK (left) presses Cross here, and the mouse is not captured: the input layer's
   owner is the menu while the screen is up (`input_screen` in `pc_main.c`). A button still held when the screen closes does nothing until it
   is pressed again.
-* **Picture.** The game's page keeps waiting underneath. Its windows are translucent, and so are ours, so on a new page the
+* **Picture.** The game's page keeps waiting underneath. On a new page the
   ordering-table walk leaves out its packets (`gpu_set_walk_filter`: the six primitives of each text window, and every 12x12 sprite); what the
   game drew behind them stays. The overlay list is made when a picture is drawn and shown with that same picture, one pass later.
   It goes to the Options window's slot of the overlay (pc-port.md, "Overlay layer"). The game has two pairs of window colours and takes this screen's by
   the end index of its window (`Moji_window_colour_by_end`), as the pages do; the first pair, the message windows', is a flat blue here.
+  Options subtracts white before the normal half blend, so the robots behind the text disappear. General does this at delivery of
+  the subtractive quad, restoring its command immediately afterwards. The other pages and the extra strip for long key names use
+  a private copy of the window colours. Both keep the original tint and frame. Other message windows use the original pair.
 * **Keeping the values.** When the screen closes, or the program ends on it, `on close` options come into force and the changed rows are
   written to the config file; values given with `--option` for one run are not. A developer run keeps nothing.
 * **Display, Scaling and Filter** act on the window at once (`pc_video_set_fullscreen`, `pc_video_set_picture`). F11 changes the Display row

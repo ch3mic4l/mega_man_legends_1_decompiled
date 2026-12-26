@@ -75,6 +75,7 @@
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "mojislot.h"
+#include "ps1ptr.h"
 #include "pad.h"
 #include "padstate.h"
 #include "plwork.h"
@@ -132,6 +133,26 @@ static int window_up(void) {
 
 static int options_up(void) {
     return (Moji_work[0].flags >> 31) != 0 && Moji_work[0].w48 == (s32)Pad_layout_message[0];
+}
+
+/* Observe every delivered packet, including the walk between the title
+ * task exit and the next pad update. A turned page can hide all three. */
+static void watch_window(const u32 *packet, u32 n, void *user) {
+    (void)user;
+    if (n != 5 || packet[0] >> 24 != 0x2A) return;
+    if (!options_up()) {
+        printf("outside %u %d %d %06x\n", pc_hooks_frames_completed() + 1, (s16)packet[1], (s16)(packet[1] >> 16), packet[0] & 0xffffff);
+        return;
+    }
+    for (int i = 0; i < 5; i++) {
+        if (!(Moji_work[i].flags >> 31) || packet != PS1_P(const u32, Moji_work[i].prim[1]) + 1) continue;
+        if ((packet[0] & 0xffffff) != 0xffffff) {
+            fprintf(stderr, "light Options window pass=%u page=%d slot=%d rgb=%06x\n",
+                    pc_hooks_frames_completed() + 1, pc_options_menu_page(), i, packet[0] & 0xffffff);
+            exit(12);
+        }
+        printf("window %u %d %06x\n", pc_hooks_frames_completed() + 1, i, packet[0] & 0xffffff);
+    }
 }
 
 /* The command each text window stands at (0: no window), the first five windows' in one number, the first at the top. */
@@ -889,6 +910,7 @@ void __wrap_pc_hook_frame(void) {
     if (words[0] == NULL) {
         char *text = strdup(getenv("LIVE"));
         SDL_Event e;
+        if (getenv("LIVE_WINDOWS")) gpu_select_set_packet_listener(watch_window, NULL, NULL);
 
         for (text = strtok(text, " \n"); text != NULL; text = strtok(NULL, " \n")) {
             if (count == (int)SDL_arraysize(words)) exit(8);

@@ -77,6 +77,10 @@ def play(game, home, presses, *options, frames=4800, card="--no-card1", more={},
     script = home / "presses"
     script.write_text("\n".join(sorted(presses, key=moment)) + "\n")
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), **more}
+    if "--no-options-pages" in options:
+        env["OPTIONS_REFERENCE"] = "1"
+    else:
+        env.pop("OPTIONS_REFERENCE", None)
     if "OPTIONS_SHOTS" in env:
         env["OPTIONS_SHOTS"] = str(Path(env["OPTIONS_SHOTS"]) / f"{home.parent.name}-{home.name}")
         os.makedirs(env["OPTIONS_SHOTS"], exist_ok=True)
@@ -133,9 +137,14 @@ def test_the_pages_place_covers_no_letter_of_the_games_page(title):
 
 
 def check_styles(*runs):
-    """The new pages' three windows have the colours the game gives its own three, which are not those of its message windows."""
+    """Keep the game's tint over a completely cleared background."""
+    for run in runs:
+        assert [s["page"] for s in run.styles] == [p["page"] for p in run.pictures] != []
     seen = [s for run in runs for s in run.styles if s["page"] != "0"]
-    assert seen and all(s["ours"] == s["game"] and s["game"].count(",") == 3 for s in seen), seen
+    assert seen
+    for s in seen:
+        assert re.fullmatch(r"(?:[0-9a-f]{12},){3}", s["game"]), s
+        assert s["ours"] == "".join(pair[:6] + "1f1f1f," for pair in s["game"].split(",")[:-1]), s
 
 
 @TITLE_RUNS
