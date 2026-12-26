@@ -177,6 +177,7 @@
 #include "classcensus.h"
 #include "../features/flickcap/flickcap.h"
 #include "gpu_select.h"
+#include "vk/vk_clock.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -1266,6 +1267,7 @@ int main(int argc, char **argv) {
         } else if (strcmp(argv[i], "--perf-log") == 0 && i + 1 < argc) {
             if (fe_opts.perf_file != NULL) return usage("--perf-log given twice");
             fe_opts.perf_file = argv[++i];
+            vkclock_on();
         } else if (strcmp(argv[i], "--drop-trace") == 0 && i + 1 < argc) {
             if (drop_trace != NULL) return usage("--drop-trace given twice");
             drop_trace = argv[++i];

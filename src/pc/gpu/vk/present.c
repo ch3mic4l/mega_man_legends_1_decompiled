@@ -40,6 +40,7 @@ void vkpresent_fit_rect(VkPresentFit fit, u32 w, u32 h, u32 window_w, u32 window
 #include "vk_device.h"
 #include "gpu_vk.h"
 #include "gpu_vk_share.h"
+#include "vk_clock.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1662,6 +1663,7 @@ static int make_commands(VkPresent *p) {
     if (!ok(p, vkAllocateCommandBuffers(d, &ai, &p->cmd), "vkAllocateCommandBuffers")) {
         return 0;
     }
+    vkclock_presenter(p->cmd);
     memset(&fi, 0, sizeof(fi));
     fi.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
     if (!ok(p, vkCreateFence(d, &fi, NULL, &p->fence), "vkCreateFence")) {

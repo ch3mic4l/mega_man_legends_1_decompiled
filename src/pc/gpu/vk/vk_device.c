@@ -2,6 +2,7 @@
 #ifdef MML_VK
 
 #include "vk_device.h"
+#include "vk_clock.h"
 #ifdef MML_FSR
 #include "ffx_loader.h"
 #endif
@@ -80,6 +81,7 @@ static int load_instance_functions(VkInstance instance, int surface, char *err, 
         VKDEV_SURFACE_FUNCS(VKDEV_LOAD)
     }
 #undef VKDEV_LOAD
+    vkclock_install(instance, get_proc);
     if (after_load != NULL) {
         after_load();
     }
