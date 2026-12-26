@@ -197,6 +197,7 @@ def links(count):
 
 def raid():
     """City Hall with START's own menu at three passes of the recorded raid, then four ways to win it after Continue."""
+    from concurrent.futures import ThreadPoolExecutor
     from test_start_menu_save import SAVE, presses
     import release_check as rc
     for i, e, log, _, cards in links(3):
@@ -221,27 +222,33 @@ def raid():
         print(rows("\n".join(x for x in got.splitlines() if (m := re.match(r"BE \w+ (\d+)", x)) and int(m[1]) >= at - 5)))
         return got, packed, out
 
-    got, packed, early = visit("before", fights[-1][0])
-    assert packed and "START save stage=6 area=2 available" in got
-    got, packed, _ = visit("falling", falling)
-    assert not packed and "START save stage=6 area=2 Boss battle in progress" in got
-    assert re.search(r"^BE GATE \d+ 6\.\d hud 0 f626 1 f640 1 base yes now yes", got, re.M), "Save never opened again"
-    got, packed, after = visit("ended", ended[0][0])
-    assert packed and "available" in got
-    got, packed, _ = visit("option-off", falling, save=False)
-    assert not packed and "START save" not in got
-    for name, flags in (("one-shot", "628"), ("three-shot", "627 628"), ("three-shot-hall-burnt", "623 624 625 629 627 628"), ("hall-burnt", "623 624 625 629 628")):
-        got = run("win-" + name, "--card1", early, "--card1-scratch", "--no-card2", *CONTINUE, "--frames", 40000, BE_LOAD="1", BE_RAID=flags)
-        print(f"WIN {name} with {flags}")
-        print(rows(got))
-        down, won = re.search(r"^BE LAST MACHINE DOWN (\d+)", got, re.M), re.search(r"^BE FLAG (\d+) 640 ", got, re.M)
-        assert down and won, "the raid was not finished"
-        between = [r for p, r in re.findall(r"^BE GATE (\d+) (.*)$", got, re.M) if int(down[1]) <= int(p) < int(won[1])]
-        assert any("base yes now Boss" in r for r in between) and not any("now yes" in r for r in between), between
+    with ThreadPoolExecutor(4) as pool:          # every visit and every win is a game of its own
+        before, fall, end, off = [pool.submit(visit, *x) for x in (("before", fights[-1][0]), ("falling", falling), ("ended", ended[0][0]), ("option-off", falling, False))]
+        got, packed, early = before.result()
+        assert packed and "START save stage=6 area=2 available" in got
+        got, packed, _ = fall.result()
+        assert not packed and "START save stage=6 area=2 Boss battle in progress" in got
         assert re.search(r"^BE GATE \d+ 6\.\d hud 0 f626 1 f640 1 base yes now yes", got, re.M), "Save never opened again"
-        print(f"WIN {name}: gap {int(won[1]) - int(down[1])} passes, refused in it, open after it")
-    got = run("continue-ended", "--card1", after, "--card1-scratch", "--no-card2", *CONTINUE, "--frames", 9000, BE_LOAD="1")
-    print("CONTINUE after the raid\n" + rows(got))
+        got, packed, after = end.result()
+        assert packed and "available" in got
+        got, packed, _ = off.result()
+        assert not packed and "START save" not in got
+        wins = [pool.submit(win, early, *x) for x in (("one-shot", "628"), ("three-shot", "627 628"), ("three-shot-hall-burnt", "623 624 625 629 627 628"), ("hall-burnt", "623 624 625 629 628"))]
+        got = run("continue-ended", "--card1", after, "--card1-scratch", "--no-card2", *CONTINUE, "--frames", 9000, BE_LOAD="1")
+        print("CONTINUE after the raid\n" + rows(got))
+        for w in wins:
+            print(w.result())
+
+
+def win(early, name, flags):
+    got = run("win-" + name, "--card1", early, "--card1-scratch", "--no-card2", *CONTINUE, "--frames", 40000, BE_LOAD="1", BE_RAID=flags)
+    text = f"WIN {name} with {flags}\n" + rows(got)
+    down, won = re.search(r"^BE LAST MACHINE DOWN (\d+)", got, re.M), re.search(r"^BE FLAG (\d+) 640 ", got, re.M)
+    assert down and won, "the raid was not finished\n" + text
+    between = [r for p, r in re.findall(r"^BE GATE (\d+) (.*)$", got, re.M) if int(down[1]) <= int(p) < int(won[1])]
+    assert any("base yes now Boss" in r for r in between) and not any("now yes" in r for r in between), text
+    assert re.search(r"^BE GATE \d+ 6\.\d hud 0 f626 1 f640 1 base yes now yes", got, re.M), "Save never opened again\n" + text
+    return text + f"\nWIN {name}: gap {int(won[1]) - int(down[1])} passes, refused in it, open after it"
 
 
 def chain(count):
