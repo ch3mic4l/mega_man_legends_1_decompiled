@@ -2,6 +2,8 @@
 
     lock_hits.py --look PLACE...   plays each place as a player does (mouse, keys, the right button) and prints every target and every shot
 
+    lock_hits.py --pad CASE...     a New Game's first enemies with a controller: HOLD-STICK (l2, r2, both; rest, up, down, drift) or `all`; the same table
+
 A PLACE is `card` (Continue from the card named by LOCK_CARD), `new` (New Game, then the first ruin's enemies), or stage/candidate of
 stage_spawns.py (Continue from a card made there). The player's settings are the ones of the report: scheme 2.0 and the game options on, in the
 settings file, not as arguments."""
@@ -55,6 +57,44 @@ def play(game, place):
     return lock_aim.read(log.read_text())
 
 
+# The first enemies of a New Game with a controller. 2+1: the stance (R2) and the lock-on button (L2); the stick's y is negative when it is pushed up.
+HOLDS = {"l2": "+1", "r2": "+2", "both": "+2+1"}
+STICKS = {"rest": 0, "up": -20000, "down": 20000, "drift": -9500}
+
+
+def pad(hold, stick):
+    """The stick is held before the button, during the hold, or both; standing and running; let go again and shots after it."""
+    b, s, rest = HOLDS[hold], f"*stick:0,{STICKS[stick]} ", "*stick:0,0 "
+    out = "*pad .1400 "
+    for when in ("before", "during", "both"):
+        for walk in ("", "+Up"):
+            out += f"={hold}_{stick}_{when}_{'run' if walk else 'stand'} *life:0 {s if when != 'during' else ''}.12 {rest if when == 'before' else ''}{walk or '.1'} .8 "
+            out += f"{b} .4 {s if when != 'before' else ''}.8 {rest if when == 'during' else ''}{b}+A .50 {rest}- .4 +A .20 - .20 "
+    return out
+
+
+def first_enemy(cases):
+    folder = HERE / "pad"
+    folder.mkdir(parents=True, exist_ok=True)
+    program = join.build(HERE, "pc_lock_live.c", lock_aim.WRAPS)
+    if cases == ["all"]:
+        cases = [f"{h}-{s}" for h in HOLDS for s in STICKS] + ["r2-rest-original", "both-rest-original"]
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        runs = {}
+        for c in cases:
+            hold, stick, *old = c.split("-")
+            runs[c] = pool.submit(lock_aim.play, program, folder, c, (pad(hold, stick), lock_aim.DEATH + ([] if old else lock_aim.KEEN), "1.0" if old else "2.0"))
+        for c in cases:
+            print(f"== {c}")
+            try:
+                log = runs[c].result()
+            except (ValueError, subprocess.TimeoutExpired) as exc:
+                print(f"{c} DID NOT RUN: {exc}")
+                continue
+            targets(log)
+            lock_aim.survey(c, log)
+
+
 def pitch(a, b):
     return round(math.atan2(b[1] - a[1], math.hypot(b[0] - a[0], b[2] - a[2])) * 4096 / math.tau)
 
@@ -80,6 +120,10 @@ def targets(log):
 if __name__ == "__main__":
     if not os.environ.get("GAME_WORK"):
         raise SystemExit("run it in a disposable MJS --game-data checkout")
+    if sys.argv[1:2] == ["--pad"]:
+        HERE.mkdir(parents=True, exist_ok=True)
+        first_enemy(sys.argv[2:])
+        raise SystemExit(0)
     if sys.argv[1:2] != ["--look"]:
         raise SystemExit(__doc__)
     places = sys.argv[2:]
