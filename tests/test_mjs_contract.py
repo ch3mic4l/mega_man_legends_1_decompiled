@@ -78,7 +78,7 @@ def test_pin_reuse(pin, monkeypatch):
     real = subprocess.run
 
     def reads(cmd, **kwargs):
-        assert "for-each-ref" in cmd or "rev-list" in cmd
+        assert "for-each-ref" in cmd or "rev-list" in cmd or "cat-file" in cmd
         return real(cmd, **kwargs)
 
     monkeypatch.setattr(subprocess, "run", reads)
@@ -177,6 +177,110 @@ def test_pin_damage(pin, damage):
     assert runner.publish_all([pin], "refs/mjs/repair") == 1
     assert git(target, "show", tag + ":value") == "new"
     assert git(target, "rev-parse", tag) == sha
+
+
+@pytest.mark.parametrize("tagged", [False, True])
+@pytest.mark.parametrize("mode", ["empty", "truncated"])
+def test_pin_unreadable_object_refused(pin, tagged, mode):
+    """A present but unreadable loose object is refused on both untagged and tagged mirrors (m7-pinref20a finding 1)."""
+    source, target, sha = pin
+    git(source, "clone", "-q", "--bare", "--no-hardlinks", source, target)
+    tag = "refs/tags/pin-" + sha
+    if tagged:
+        git(target, "update-ref", tag, sha)
+    blob = git(target, "rev-parse", "HEAD:value")
+    obj = target / "objects" / blob[:2] / blob[2:]
+    obj.chmod(0o644)
+    if mode == "empty":
+        obj.write_bytes(b"")
+    else:
+        raw = obj.read_bytes()
+        obj.write_bytes(raw[:max(1, len(raw) // 2)])
+    with pytest.raises(subprocess.CalledProcessError):
+        runner.publish_all([pin], "refs/mjs/unreadable")
+    if not tagged:
+        assert git(target, "tag") == ""
+
+
+def test_pin_body_truncated_blob_refused_before_tagging(pin):
+    """A large blob truncated in its body (header intact) is caught by full inflate before creating a tag."""
+    source, target, _ = pin
+    (source / "large").write_bytes(bytes(range(256)) * 64)
+    git(source, "add", "large")
+    git(source, "commit", "-qm", "large")
+    sha = git(source, "rev-parse", "HEAD")
+    git(source, "clone", "-q", "--bare", "--no-hardlinks", source, target)
+    blob = git(target, "rev-parse", "HEAD:large")
+    obj = target / "objects" / blob[:2] / blob[2:]
+    obj.chmod(0o644)
+    raw = obj.read_bytes()
+    obj.write_bytes(raw[:len(raw) // 2])
+    with pytest.raises(subprocess.CalledProcessError):
+        runner.publish_all([(source, target, sha)], "refs/mjs/bodycut")
+    assert git(target, "tag") == ""
+
+
+def test_pin_tagged_then_checked_out_blob_body_truncated_refused(pin):
+    """A pin tagged first and body-truncated afterwards is refused on the warm path and by the locked path."""
+    source, target, _ = pin
+    import random
+    data = random.Random(1).randbytes(65536)
+    (source / "checked_out.bin").write_bytes(data)
+    git(source, "add", "checked_out.bin")
+    git(source, "commit", "-qm", "checked out blob")
+    sha = git(source, "rev-parse", "HEAD")
+    assert runner.publish_all([(source, target, sha)], "refs/mjs/warm-init") == 1
+    assert runner.publish_all([(source, target, sha)], "refs/mjs/warm-ok") == 0
+    blob = git(target, "rev-parse", f"{sha}:checked_out.bin")
+    obj = target / "objects" / blob[:2] / blob[2:]
+    obj.chmod(0o644)
+    raw = obj.read_bytes()
+    obj.write_bytes(raw[:-12])
+    with pytest.raises(subprocess.CalledProcessError):
+        runner.publish_all([(source, target, sha)], "refs/mjs/warm-damaged")
+
+
+def test_pin_tagged_old_version_blob_body_truncated_warm_vs_locked(pin):
+    """Warm path checks history headers only and inflates only checked-out objects; an old-only blob's body is not
+    read on the warm path (no job checks out older revisions), while the locked path still refuses it."""
+    source, target, _ = pin
+    import random
+    old_data = random.Random(2).randbytes(65536)
+    (source / "old_only.bin").write_bytes(old_data)
+    git(source, "add", "old_only.bin")
+    git(source, "commit", "-qm", "old version")
+    old_sha = git(source, "rev-parse", "HEAD")
+    (source / "old_only.bin").unlink()
+    (source / "current.txt").write_text("checked out\n")
+    git(source, "add", "-A")
+    git(source, "commit", "-qm", "current version")
+    sha = git(source, "rev-parse", "HEAD")
+    assert runner.publish_all([(source, target, sha)], "refs/mjs/old-init") == 1
+    old_blob = git(target, "rev-parse", f"{old_sha}:old_only.bin")
+    obj = target / "objects" / old_blob[:2] / old_blob[2:]
+    obj.chmod(0o644)
+    raw = obj.read_bytes()
+    obj.write_bytes(raw[:-12])
+    # Warm path checks headers for history and inflates only SHA's checkout; no job checks out old_sha.
+    assert runner.publish_all([(source, target, sha)], "refs/mjs/old-warm") == 0
+    assert git(target, "show", f"refs/tags/pin-{sha}:current.txt") == "checked out"
+    # Locked path still inflates full history and refuses the damaged old blob.
+    with pytest.raises(subprocess.CalledProcessError):
+        runner.publish_pin(source, target, sha, locked=True)
+
+
+@pytest.mark.parametrize("partial", ["empty_dir", "no_head"])
+def test_pin_partial_init_repaired(pin, partial):
+    """A mirror folder left without HEAD by a killed git init is re-initialized under the lock (m7-pinref20a finding 2)."""
+    source, target, sha = pin
+    if partial == "empty_dir":
+        target.mkdir(parents=True)
+    else:
+        git(source, "init", "--bare", "-q", target)
+        (target / "HEAD").unlink()
+    assert runner.publish_all([pin], "refs/mjs/recover") == 1
+    assert git(target, "rev-parse", "refs/tags/pin-" + sha) == sha
+    assert git(target, "show", f"refs/tags/pin-{sha}:value") == "new"
 
 
 @pytest.mark.parametrize("bad", ["HEAD", "abc123", "A" * 40, "a" * 41, ""])
