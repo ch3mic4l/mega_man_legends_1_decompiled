@@ -275,6 +275,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
     case 20:
         Camera_init_scene_motion(0, 0, 0);
         camera->eye[0] = 0xF2180000;
+        PC_HOOK(interp_event, 26);
         camera->eye[1] = 0xFF380000;
         camera->eye[2] = 0x0BDB0000;
         *(s32 *)((u8 *)camera + 0x44) = 0x01800000; /* PS1-layout */
@@ -890,6 +891,7 @@ void St04_step_face_player_message(StgRec *obj) {
         tail->f3E = 0;
         St04_saved_camera_f02 = Camera_work.blendWeight;
         Camera_work.blendWeight = 0x10;
+        PC_HOOK(interp_event, 21);
         player->f00 &= 0xFD;
         St04_saved_camera_f03 = Camera_work.f03;
         Camera_work.f03 = 0xF0;

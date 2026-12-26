@@ -86,6 +86,16 @@ elif [[ $mode != gate ]]; then
 fi
 source tools/orch/merge_build.sh
 if [[ $mode == merge ]]; then
+  # m7-gatevk20a: what only the Vulkan build compiles (the renderer with MML_VK=1, its shaders, its tests' C programs), when
+  # either side of a merged tip touched it since its merge base; nothing is run, and build/pc is the ordinary build again
+  # afterwards. 10 = not needed; any other answer than 0 or 10 (a tree that cannot be read) fails: never a silent skip.
+  vk=0
+  .venv/bin/python tools/pc/vk_compile.py --needed "$base" "${tips[@]}" || vk=$?
+  case $vk in
+    0) step 'make pc-vk-compile' make pc-vk-compile ;;
+    10) ;;
+    *) fail "vk compile: cannot tell whether the merge needs it (exit $vk)" ;;
+  esac
   # BASE compare (m7-mergebase1): fails only on a failure the merge adds over $base, run in this job on this host; exit 3 = no verdict
   if ! .venv/bin/python tools/orch/mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md \
        --write-plan "$tmp/plan" --failed "$tmp/failed"; then
@@ -93,7 +103,15 @@ if [[ $mode == merge ]]; then
     fail "pytest: ${ids:-no ids}"
   fi
   if [[ -s $tmp/plan ]]; then
+    # The list is taken before any test runs: a file a test leaves behind is no product.
     products=$(.venv/bin/python tools/orch/merge_parts.py --products) || fail "merge build products"
+    rc=0
+    .venv/bin/python tools/orch/merge_parts.py --inline "$base" "$tmp/plan" "$tmp/failed" || rc=$?
+    case $rc in
+      0) rm -- "$tmp/plan" ;;     # every selected test ran here: a plain PASS
+      4) ;;                       # NEEDS_PARTS: the PARTS verdict below
+      *) ids=$(paste -sd ' ' "$tmp/failed" 2>/dev/null || true); fail "pytest: ${ids:-no ids}" ;;
+    esac
   fi
   if [[ $release == 1 ]]; then
     step 'release pytest' python3 tools/mml_temp.py run --timeout 1500 pytest nice .venv/bin/python -m pytest -q \

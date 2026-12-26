@@ -28,3 +28,20 @@ def test_camera_budget_constants():
         with pytest.raises(AssertionError) as error:
             check(header.replace(str(value), str(value - 1)))
         print("refused limit", value - 1, str(error.value).splitlines()[0])
+
+
+def test_follow_faults(tmp_path):
+    interp = Path("src/pc/features/interp")
+    source = (interp / "eligible.c").read_text()
+    for old, new in (("128, true", "129, true"), ("step, 3, false", "step, 2, false"),
+                     ("step, 3, false", "step, 4, false"), ("follows && history", "history"),
+                     ("history->sampled && !cut", "history->sampled")):
+        assert source.count(old) == 1
+        broken = tmp_path / "eligible.c"
+        broken.write_text(source.replace(old, new))
+        binary = tmp_path / "fault"
+        subprocess.run(["gcc", "-std=c17", "-I", interp, broken, "tests/interp_eligible.c",
+                        "-o", binary], check=True)
+        result = subprocess.run([binary], cwd=tmp_path, capture_output=True, text=True)
+        print(old, new, result.stderr.strip())
+        assert result.returncode != 0 and "pc_interp_follow_cut" in result.stderr

@@ -24,6 +24,9 @@ void frame(void);
 void key(SDL_Scancode sc, int down);
 void vbutton(VPad *p, SDL_GamepadButton b, int down);
 void vaxis(VPad *p, SDL_GamepadAxis a, int value);
+/* Plugs in one more gamepad of the test's own (0, or -1), and unplugs it: the input layer has seen the hot-plug event when they return. */
+int vattach(VPad *p, const char *name);
+void vdetach(VPad *p);
 
 /* base_pad.c: random host input; the pad bytes must be those of the 1.0 input code. `pad` is the one gamepad open. */
 void test_base_pad(VPad *pad);

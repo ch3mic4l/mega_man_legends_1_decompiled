@@ -38,8 +38,6 @@ def test_exact_opt_in(value, offline, monkeypatch):
 
 
 @pytest.mark.parametrize('args', [
-    ['tools/pc/walk_farm.py'],
-    ['tools/autodecomp_farm.py'],
     ['tools/pc/san_test.py', '--functest-farm'],
     ['tools/pc/release_check.py', '--farm'],
 ])
@@ -66,7 +64,6 @@ def test_make_refuses_before_build(target, offline):
     ['bash', 'tools/ci_local.sh', '--steps', 'pc-test-farm'],
     ['bash', 'tools/servbot_farmtest.sh', 'HEAD', 'pc-test-farm'],
     ['bash', 'tools/swarm/permfarm.sh', 'run'],
-    ['bash', 'tools/farm_node_setup.sh'],
 ])
 def test_shell_modes_refuse(command, offline, monkeypatch):
     monkeypatch.setenv('FARM_REMOTE', 'unused@invalid')
@@ -77,11 +74,13 @@ def test_shell_modes_refuse(command, offline, monkeypatch):
 
 
 def test_release_library_guard(offline):
-    sys.path.insert(0, str(ROOT / 'tools/pc'))
-    import release_farm
-    with pytest.raises(SystemExit) as e:
-        release_farm.run(None, None)
-    assert e.value.code == 2
+    """The removed launchers stay removed, and release_check.py's --farm is refused with the old opt-in too: nothing is left behind it."""
+    for name in ('tools/autodecomp_farm.py', 'tools/autodecomp_job.py', 'tools/farm_node_setup.sh', 'tools/permute_farm_toolchain.sh',
+                 'tools/pc/walk_farm.py', 'tools/pc/release_farm.py'):
+        assert not (ROOT / name).exists(), name
+    r = subprocess.run([sys.executable, 'tools/pc/release_check.py', '--farm', '--no-build'], cwd=ROOT, capture_output=True, text=True,
+                       timeout=120, env={**os.environ, 'MML_FARM': '1'})
+    assert (r.returncode, r.stdout, r.stderr) == (2, '', farm_gate.MESSAGE + '\n')
     assert not offline.exists()
 
 

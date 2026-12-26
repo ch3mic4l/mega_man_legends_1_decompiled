@@ -211,6 +211,10 @@ int pc_input_stick_there(void) {
     return pc_pad_sdl_gamepad_count() > 0;
 }
 
+u16 pc_input_gamepad_held(void) {
+    return pc_pad_sdl_gamepads();
+}
+
 void pc_input_look_restart(void) {
     carry_x = carry_y = 0.0f;
 }

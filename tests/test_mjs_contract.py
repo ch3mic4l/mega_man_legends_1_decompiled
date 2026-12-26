@@ -738,6 +738,73 @@ def test_overlapping_cold_preparations_submit_one_canonical_base(tmp_path, monke
     assert [clones_rev(tmp_path, ch, f"clone-{i}") for i, ch in enumerate(children)] == [c["l1"], c["l2"]]
 
 
+# ------------------------------------------------------------------- the kept Vulkan kit (m7-gatevk20a: run.py --vk-kit)
+
+from test_vk_compile import kit as vk_kit_folder  # noqa: E402,F401  (the fixture: a complete stand-in kit folder)
+
+
+def test_two_publishers_of_one_kept_kit_meet_and_a_job_never_sees_half_a_kit(vk_kit_folder, tmp_path, monkeypatch):
+    """The shared state of `run.py --vk-kit`: the store's folder `tools-vkkit-<key>`, which `vk_sdk.py keep` writes and every
+    job's staging reads. Two publishers at once: the second finishes inside the first's write. The name exists only as a
+    whole checked kit (written beside it, then renamed), the loser removes its own part and takes the winner's."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import vk_sdk
+    entries, dest = vk_kit_folder
+    store = tmp_path / "store"
+    out = store / vk_sdk.kept_name(entries)
+    real, seen = vk_sdk.obtain, []
+
+    def obtain(tool, folder):
+        if not seen:                                   # the first publisher is past its `exists` test: the other one runs whole
+            seen.append("first")
+            assert not out.exists()
+            assert vk_sdk.keep(dest, entries, store) == out
+            seen.append(vk_sdk.kept_sums(out))
+        return real(tool, folder)
+
+    monkeypatch.setattr(vk_sdk, "obtain", obtain)
+    assert vk_sdk.keep(dest, entries, store) == out
+    assert seen[0] == "first" and vk_sdk.kept_sums(out) == seen[1] == (out / vk_sdk.KEPT_SUMS).read_text()
+    assert sorted(p.name for p in store.iterdir()) == [out.name]          # no part of either publisher is left
+    vk_sdk.check_kept(out, entries)
+    # a part another publisher left behind (killed) is no kit: the name the jobs are given is never it
+    (store / (out.name + ".part999")).mkdir()
+    assert vk_sdk.kept_in_store(json.dumps({"tools": [dict(e, optional=vk_sdk.GROUP) for e in entries.values()]}), store) == out.name
+
+
+# ----------------------------------------------------------------- the kept FSR kit (m7-gatevk20afix1: run.py --fsr-kit)
+
+from test_fsr_sdk import ground as fsr_ground  # noqa: E402,F401  (the fixture: a fetched stand-in kit and stand-in compilers)
+
+
+def test_two_publishers_of_one_kept_fsr_kit_meet_and_a_job_never_sees_half_a_kit(fsr_ground, monkeypatch):
+    """The shared state of `run.py --fsr-kit`: the store's folder `tools-fsrkit-<key>` (`fsr_kept.py keep` writes it). The second
+    publisher finishes inside the first's copy; the name exists only as a whole checked kit."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import fsr_kept
+    import fsr_sdk
+    import vk_sdk
+    dest, vk, tmp = fsr_ground
+    fsr_sdk.build(dest, vk, fsr_ground.ident, "linux", 4)
+    store = tmp / "store"
+    out = store / fsr_kept.kept_name(fsr_ground.ident)
+    real, seen = fsr_kept.copy, []
+
+    def copy(source, part):
+        if not seen:
+            seen.append("first")
+            assert not out.exists()
+            assert fsr_kept.keep(dest, fsr_ground.ident, store) == out
+            seen.append(vk_sdk.kept_sums(out))
+        return real(source, part)
+
+    monkeypatch.setattr(fsr_kept, "copy", copy)
+    assert fsr_kept.keep(dest, fsr_ground.ident, store) == out
+    assert vk_sdk.kept_sums(out) == seen[1] == (out / vk_sdk.KEPT_SUMS).read_text()
+    assert sorted(p.name for p in store.iterdir()) == [out.name]
+    fsr_kept.check_kept(out, fsr_ground.ident)
+
+
 def test_merge_input_same_digest_and_corrupt_copy(tmp_path):
     import hashlib
     data = b'[["selected",[]]]'

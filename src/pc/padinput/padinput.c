@@ -172,7 +172,7 @@ static void test_keyboard(void) {
  * admitted one; `u1` and `u2` are not admitted: they stand for whatever else is plugged into the machine. */
 static VPad pa, pb, u1, u2;
 
-#define MAX_ADMITTED 4
+#define MAX_ADMITTED 12
 static SDL_JoystickID admitted[MAX_ADMITTED];
 static int n_admitted;
 
@@ -295,6 +295,14 @@ static void detach_gamepad(VPad *p) {
     while (SDL_PollEvent(&ev)) {
         pc_pad_sdl_handle_event(&ev);
     }
+}
+
+int vattach(VPad *p, const char *name) {
+    return attach_gamepad(p, name, 1);
+}
+
+void vdetach(VPad *p) {
+    detach_gamepad(p);
 }
 
 /* every button, both triggers and the left stick held on a pad nobody admitted: what a real controller lying on the desk with a held

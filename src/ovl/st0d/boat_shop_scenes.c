@@ -1168,6 +1168,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
             St0d_set_preview_player_pose();
             Camera_init_scene_motion(0, 0, 0);
             Camera_motion_pos_x = 0xFE610000;
+            PC_HOOK(interp_event, 34);
             Camera_motion_pos_y = 0xFEE90000;
             Camera_motion_pos_z = 0xFF130000;
             Camera_motion_angle_x = 0x0C000000;

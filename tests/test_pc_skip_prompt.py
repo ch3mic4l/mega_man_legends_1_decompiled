@@ -160,6 +160,7 @@ def game(alone):
             out = alone.folder / name
             out.mkdir()
             return *served[place].play(out, **{"SHOTS": out, **told}), out
+        play.served = served
         yield play
     finally:
         for one in served.values():
@@ -288,7 +289,8 @@ def test_a_prompt_over_a_text_is_seen_by_the_letters(game):
 def test_a_run_leaves_the_next_one_of_its_start_alone(game, alone):
     """The same run before and after a run that dies and one with other buttons, and with a start of its own: the same trace each time."""
     told = {"HOLD": f"{START},60-100:{CROSS}", "END": 120}
-    first = game("same-1", **told)[1]
+    said, first, _ = game("same-1", **told)
+    assert re.findall(r"^PROMPT pictures (\d+)$", said, re.M) == [str(len(first))]     # the way to the scene counts, and it is said once
     with pytest.raises(RuntimeError, match="exit 134"):                         # no folder for its picture: the probe aborts
         game("dies", HOLD=START, SHOT_AT="40", END=120, SHOTS=alone.folder / "nowhere")
     other = game("other", HOLD="30-90:1000", SEEN=1, END=120)[1]
@@ -432,9 +434,39 @@ def test_without_start_nothing_differs(game, alone):
     assert [(r["ram"], r["picture"]) for r in runs[0]] == [(r["ram"], r["picture"]) for r in runs[1]]
 
 
+@SCENES
+def test_a_trace_that_cannot_be_written_fails_the_run(alone):
+    with pytest.raises(RuntimeError, match="exit 1: (.|\n)*PROMPT the trace could not be written"):
+        alone("full-disk", HOLD="", END=20, TRACE="/dev/full")
+
+
+@SCENES
+def test_a_trace_of_a_shared_start_that_cannot_be_written_fails(game, alone, tmp_path):
+    """The trace of one run, which leaves the others alone; and that of the way to the scene, which every run needs."""
+    for name in ("trace", "way"):
+        (tmp_path / name).symlink_to("/dev/full")
+    with pytest.raises(RuntimeError, match="exit 1: (.|\n)*PROMPT the trace could not be written"):
+        game.served["dark"].play(tmp_path, HOLD="", END=20)
+    assert in_scene(game("after-full-disk", HOLD="", END=20)[1])
+    route, scene = ROUTES["dark"]
+    start = shots.Served(alone.commands[route], tmp_path, SCENE=scene)
+    try:
+        with pytest.raises(RuntimeError, match="SERVE the trace could not be written"):
+            start.play(tmp_path, HOLD="", END=20)
+    finally:
+        start.close()
+
+
 def test_a_trace_line_that_does_not_parse_is_an_error(tmp_path):
     (tmp_path / "trace").write_text("12 0 0 nonsense\n")
     with pytest.raises((TypeError, KeyError)):
+        shots.rows(tmp_path / "trace")
+
+
+def test_a_trace_that_is_a_device_is_an_error(tmp_path):
+    """/dev/null here: without the refusal it reads as an empty trace, while /dev/full would never end."""
+    (tmp_path / "trace").symlink_to("/dev/null")
+    with pytest.raises(RuntimeError, match="is a device, no trace"):
         shots.rows(tmp_path / "trace")
 
 
@@ -498,18 +530,96 @@ def test_a_picture_that_was_not_taken_is_told(tmp_path):
     assert shots.not_taken(tmp_path, [45, 100, 150]) == ["no picture at 150"]
 
 
-def test_compare():
-    plain = [row(show=0, drawn=None, ring=0.0, progress=0.0, ram=str(i)) for i in range(9)]
-    assert shots.compare(plain, plain)[0] == "PASS"
-    assert shots.compare(plain, plain[:8])[0] == "FINDING"
-    other = plain[:5] + [{**plain[5], "picture": "x"}] + plain[6:]
-    assert shots.compare(plain, other)[0] == "FINDING"
-    prompted = plain[:5] + [row(ram="z")] * 4
-    assert shots.compare(plain, prompted)[0] == "PROMPT"
+ON = "PROMPT the option is on\n"
+
+
+def judged(tmp_path, off, on, frames=None, log_off="", log_on=ON, stale=False, options=(False, True), lost=0, told=True):
+    """compare() on two made-up traces that both end with the game's own line and the probe's; `lost`: so many pictures fewer than it says."""
+    sides = []
+    for name, trace, log, option in zip(("off", "on"), (off, on), (log_off, log_on), options):
+        path = tmp_path / name
+        text = "".join(f"{i} 0 0 scene=1 play=3 show={r['show']} unseen=0 asks=0 progress={r['progress']} "
+                       + (f"drawn={','.join(map(str, r['drawn']))} ring={r['ring']} text= " if r["drawn"] else "")
+                       + f"ram={r['ram']} picture={r['picture']}\n" for i, r in enumerate(trace))
+        if stale:
+            path.write_text(text)
+        began = shots.Started(path)
+        if not stale:
+            path.write_text(text)
+        n = frames or max(len(off), len(on))
+        sides.append(shots.side(path, began, f"{log}pc_game: frames {n} reached\n" + f"PROMPT pictures {len(trace) + lost}\n" * told, option, n))
+    guard = shots.Guard("skip_prompt", "pictures")
+    return *shots.compare(*sides, guard, "route"), guard
+
+
+@pytest.fixture
+def program(tmp_path, monkeypatch):
+    (tmp_path / "probe").write_text("the program")
+    monkeypatch.setattr(shots, "PROGRAM", tmp_path / "probe")
+
+
+PLAIN = [row(show=0, drawn=None, ring=0.0, progress=0.0, ram=str(i)) for i in range(9)]
+PROMPTED = PLAIN[:5] + [row(ram=f"z{i}") for i in range(4)]
+
+
+def test_compare(tmp_path, program):
+    verdict, _, guard = judged(tmp_path, PLAIN, PLAIN)
+    assert verdict == "PASS" and guard.done(["route"]) == "skip_prompt: compared 9 pictures in 1 pairs"
+    assert judged(tmp_path, PLAIN, PLAIN[:5] + [{**PLAIN[5], "picture": "x"}] + PLAIN[6:])[0] == "FINDING"
+    verdict, _, guard = judged(tmp_path, PLAIN, PROMPTED)
+    assert verdict == "PROMPT" and guard.done(["route"]) == "skip_prompt: compared 5 pictures in 1 pairs"     # up to the prompt
+    assert judged(tmp_path, [row()] + PLAIN[1:], PLAIN)[0] == "FINDING"
     for n in range(9):                                              # a run that lost its end is no PROMPT, wherever it ended
-        assert shots.compare(plain, prompted[:n])[0] == shots.compare(plain[:n], prompted)[0] == "FINDING", n
-    assert shots.compare([row()] + plain[1:], plain)[0] == "FINDING"
-    assert shots.compare([], [])[0] == shots.compare(plain, [])[0] == shots.compare([], plain)[0] == "FINDING"
+        assert judged(tmp_path, PLAIN, PROMPTED[:n])[0] == judged(tmp_path, PLAIN[:n], PROMPTED)[0] == "FINDING", n
+
+
+@pytest.mark.parametrize("n", range(9))
+def test_two_runs_that_lost_the_same_end_are_no_pass(tmp_path, program, n):
+    for on in (PLAIN, PROMPTED):
+        verdict, why, _ = judged(tmp_path, PLAIN[:n], on[:n], frames=9)
+        assert verdict == "FINDING" and "the off side" in why
+
+
+def test_a_pair_that_shows_nothing_is_no_pass(tmp_path, program):
+    assert "nobody" not in judged(tmp_path, PLAIN, PLAIN)[1]
+    for says, changes in {"has to be in the log of the on side": dict(log_on=""), "and not of the off side": dict(log_off=ON),
+                          "is the same run as the": dict(options=(True, True)), "older than the run": dict(stale=True),
+                          "the off side has 9 pictures of 10": dict(lost=1), "the off side has 9 pictures of -1": dict(told=False),
+                          "fell back": dict(log_on=ON + "pc_game: Vulkan stopped: lost; using the original renderer\n")}.items():
+        verdict, why, guard = judged(tmp_path, PLAIN, PLAIN, **changes)
+        assert verdict == "FINDING" and says in why
+        with pytest.raises(shots.Refused):
+            guard.done(["route"])
+    frozen = [{**r, "ram": "0", "picture": "0"} for r in PLAIN]
+    assert "one value throughout" in judged(tmp_path, frozen, frozen)[1]
+
+
+@pytest.mark.parametrize("arm, body, says", [("on", "exit 3", "exit 3"), ("off", "exit 3", "exit 3"), ("on", "exec sleep 20", "timed out"), ("off", "kill -9 $$", "exit -9")])
+def test_a_game_that_fails_in_one_arm_is_no_pass(tmp_path, monkeypatch, capsys, arm, body, says):
+    """The other arm ends well; the failed one is named UNKNOWN and the tool ends with 1."""
+    game = tmp_path / "probe"
+    test = "*--skip-cutscene*) " if arm == "on" else "*--skip-cutscene*) exit 0;; *) "
+    game.write_text(f'#!/bin/sh\ncase "$*" in {test}{body};; esac\n')
+    game.chmod(0o755)
+    (tmp_path / "build/pc").mkdir(parents=True)
+    route = next(iter(dict(shots.skip.UNTOUCHED)))
+    for name, value in {"ROOT": tmp_path, "PROGRAM": game, "link": lambda: None}.items():
+        monkeypatch.setattr(shots, name, value)
+    monkeypatch.setattr(shots.skip, "playable", lambda command: list(command))
+    monkeypatch.setattr(shots.skip, "prepare", lambda *a: (None, None, None, {route: [str(game), "--frames", "9"]}))
+    assert shots.main(["--untouched", route, "--timeout", "2"]) == 1
+    out = capsys.readouterr().out
+    assert f"skip_prompt: UNKNOWN {route}: " in out and says in out and "compared" not in out.replace("nothing was compared", "")
+
+
+def test_a_variable_left_in_the_shell_ends_no_run(tmp_path, monkeypatch):
+    """PROMPT_END in the caller's shell would end both runs early."""
+    seen = {}
+    monkeypatch.setenv("PROMPT_END", "5")
+    monkeypatch.setattr(shots.skip, "playable", lambda command: list(command))
+    monkeypatch.setattr(shots.subprocess, "run", lambda *a, env, **k: seen.update(env) or subprocess.CompletedProcess(a, 0, "out"))
+    shots.run(["game", "--frames", "9"], tmp_path / "t", FROM="walk")
+    assert {k: v for k, v in seen.items() if k.startswith("PROMPT_")} == {"PROMPT_TRACE": str(tmp_path / "t"), "PROMPT_FROM": "walk"}
 
 
 def test_pictures_stay_out_of_the_repository(capsys):

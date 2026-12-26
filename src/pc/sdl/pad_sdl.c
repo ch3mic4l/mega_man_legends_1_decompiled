@@ -549,6 +549,10 @@ u16 pc_pad_sdl_mask(void) {
     return (u16)(keyboard_mask() | gamepads_mask() | pc_input_mouse_mask());
 }
 
+u16 pc_pad_sdl_gamepads(void) {
+    return (u16)gamepads_mask();
+}
+
 int pc_pad_sdl_ok(int gamepad) {
     return ((gamepad ? gamepads_mask() : keyboard_mask()) & ok_bit[gamepad != 0]) != 0;
 }

@@ -6,8 +6,7 @@ first renderer stage, m7-vkbase1); the line numbers below are that tree's. The u
 passes; the game's logic stays at 30 passes a second, unchanged; 30 FPS is the exact 1.0 output; a 60-tick logic is out.
 It builds on [renderer.md](renderer.md) (R1, R2), [renderer-plan.md](renderer-plan.md) ("What R1 must keep open", items
 3, 4 and 6; tasks V7 to V10, P1 to P6), [controls.md](controls.md) (mouse aim, risk 3) and
-[options-menu.md](options-menu.md) (the row `graphics.frame_rate`). `record-census.md` is not merged, so the records are
-named from the C.
+[options-menu.md](options-menu.md) (the row `graphics.frame_rate`). The records were originally named from the C before [record-census.md](record-census.md) merged.
 
 ## Summary
 
@@ -65,7 +64,7 @@ PC's present of V+2 runs just before that switch. Read from the code, not measur
 
 | What | Last known as | Where | Read as |
 |---|---|---|---|
-| **Camera** | The view rotation and translation: eight words at scratchpad `0x08..0x27`, built by `Camera_build_orbit_matrix` (called from `Camera_scene_step`) and loaded into the GTE by `Scene_draw_step`; the cull and depth translation at `0x30..0x38`; the angles `Camera_view_yaw`, `Camera_view_angles` and `Camera_position_block`. | `src/main/camera.c:381`, `:672`; `src/main/world_draw.c:1674`, `:1675`, `:1685` | C |
+| **Camera** | The view rotation and translation: eight words at scratchpad `0x08..0x27`, built by `Camera_build_orbit_matrix` (called from `Camera_scene_step`) and loaded into the GTE by `Scene_draw_step`; the cull and depth translation at `0x30..0x38`; the angles `Camera_view_yaw`, `Camera_view_angles` and `Camera_position_block`. | `src/main/camera.c`; `src/main/world_draw.c:1674`, `:1675`, `:1685` | C |
 | **Map tiles** | Not stored per pass: a tile is a grid cell (x, y), its record's height and the camera. Which cells are drawn is decided each pass from the camera angles (`Map_draw_tiles`), a reach test per cell (`Map_cell_cull`) and three detail bands by depth (`Tile_draw_by_depth`); near tiles are queued (`Map_tile_queue`) and drawn subdivided, their inner points averaged in shifted XYZ and projected again (`Tile_split_quad`). | `src/main/world_draw.c:344`, `:618`, `:666`, `:933`, `:1220` | C |
 | **Map models** | Two visibility bitmaps at `STAGE_CLEAR_LOW_FIRST` set by the tile walk, then the model walks by scene mode (scratchpad byte `0x75`). Static in the world. | `src/main/world_draw.c:1731` to `:1757`, `:2235`, `:3134` | C |
 | **Mega Man** | `Player_work` (`PL_WORK`): one matrix per body part at `+0x1C8` (0x20 bytes each) and one offset at `+0x3A8`; `Player_draw_mesh_parts` multiplies each with the camera matrix into scratchpad `0xC0` and loads that as the GTE rotation and translation. The second record `D_800B57A4` goes the same way. | `src/main/world_draw.c:3589` to `:3598`, `:3642` to `:3687` | C |
@@ -98,7 +97,7 @@ Two facts decide the design:
 | Backdrop layers | yes, as a 2D shift by half the scroll change | a hook in `Backdrop_draw_layers` naming the layer and its scroll |
 | HUD, text windows, menus, fade, debug text, the map window's 2D | **never** | every primitive of the 8-entry table outside the main table's chain and outside a hooked backdrop chain |
 | 3D points computed by hand (the radial mesh, split-tile points without records) | no: drawn at the newest position | no GTE record (R2's "miss") |
-| A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` (`src/main/camera.c:555`, `:1106`, `:1361`, `:1559`, `:1206`) |
+| A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` |
 | A teleport of one object | **never** for that object | its origin moved more than a limit in world space; or its slot was taken anew (a generation counter bumped by a hook in the `Pool_take_*` functions, `src/main/pool_alloc.c:43` to `:119`); or it has no previous transform |
 | Stage and area changes, loading screens, movies, boot | **never**: interpolation is off for the pass and the presenter follows the game's own flip | any of: `Frame_skip_scene_draw`, `Frame_skip_draw_otag` or `Frame_skip_put_env` set (`src/main/cd_loader.c:610`; `src/main/game.c:172`, `:167`); `Frame_prim_bank` not 0; the stage number changed; a 24-bit display mode; the walked list does not begin with the buffer's full clear; no camera record was made this pass (nothing 3D was drawn) |
 
@@ -309,7 +308,7 @@ primitive. Use the owning slot and generation when its model actually draws.
 | File | Function (first load line) |
 |---|---|
 | st00/ruin_objects.c | Stg_tile_trigger_update (815) |
-| st09/tile_triggers_and_shootables.c | Stg_tile_trigger_update (603), St09_obj_squash_run_E5CC (1061), Stg_obj_squash_run (1416) |
+| st09/tile_triggers_and_shootables.c | Stg_tile_trigger_update (603), St09_obj_squash_run_E5CC (1062), Stg_obj_squash_run (1417) |
 | st0e/switches_and_objects.c | Stg_obj_squash_run (2085) |
 | st13/objects_and_actors.c | Stg_obj_squash_run (2039) |
 | st14/stage_objects.c | Stg_obj_squash_run (1881) |
@@ -441,8 +440,8 @@ markers only in its disposable build. The presenter should set
 
 | Bits | File and line | Placement, in bit order |
 |---|---|---|
-| 0–4 | main/camera.c:555,1106,1361,1559,1206 | Camera_scene_reset, Camera_reset_to_player, Camera_start_player (also Camera_move_end_scene_restore at 1349), Camera_reset_behind_player, Camera_run_queued_command restore |
-| 5–8 | main/camera.c:1282,1016,1037,1255 | Camera_set_move_start, Camera_reset_aim_view home copy, Camera_reset_follow_state pitch and distance, Camera_set_follow_pose |
+| 0–4 | main/camera.c | Camera_scene_reset, Camera_reset_to_player, Camera_start_player (also Camera_move_end_scene_restore), Camera_reset_behind_player, Camera_run_queued_command restore |
+| 5–8 | main/camera.c | Camera_set_move_start, Camera_reset_aim_view home copy, Camera_reset_follow_state pitch and distance, Camera_set_follow_pose |
 | 9 | main/scene_script.c:372 | Camera_init_scene_motion seeds the scripted camera |
 | 10–17 | main/scene_script.c:606,610,614,618,622,626,635,640 | Camera_step_scene_script commands 03, 04, 05, 06, 10, 11, 14, 15 hex. Count even repeated subject and mode selections conservatively. Rate commands remain motion. |
 | 18 | main/game_states.c:270 | Game_play_state seamless area transfer |
@@ -454,15 +453,15 @@ markers only in its disposable build. The presenter should set
 | 27–29 | ovl/st05/stage_objects.c:7292, tossed_object.c:859, roamers_and_spawns.c:254 | St05_step_actor_camera_cut, St05_step_scene_670, Stg_step_downtown_camera_scene setup. See bit 43 for tracking entry. |
 | 30–33 | ovl/st08/near_actors.c:204,260, walkers_and_painter.c:268, area_spawns_and_score_scene.c:912 | Stg_step_painter_scene twice, Stg_step_actor_introduction, Stg_update_score_scene |
 | 34–35 | ovl/st0d/boat_shop_scenes.c:1170, ovl/st1b/flutter_story_scenes.c:109 | St0d_animation_preview_setup, Flutter_begin_scene_dialogue |
-| 36 | main/camera.c:747 | First follow pass after the scene releases control (Camera_follow_frames == 1). Covers mode-only endings without a separate reset. |
-| 37 | main/camera.c:718,731,743 | First direct aim heading. All three branches share one entry state across the transition, endpoint and settled tracking. |
-| 38 | main/camera.c:932 | First locked position and heading in Camera_step_behind_player. Apply the player step test during lock. |
-| 39–40 | main/camera.c:810,856 | First direct target heading in case 2 and first direct player heading in the default follow arm. Apply the player step test in the latter. |
+| 36 | main/camera.c | First follow pass after the scene releases control (Camera_follow_frames == 1). Covers mode-only endings without a separate reset. |
+| 37 | main/camera.c | First direct aim heading. All three branches share one entry state across the transition, endpoint and settled tracking. |
+| 38 | main/camera.c | First locked position and heading in Camera_step_behind_player. Apply the player step test during lock. |
+| 39–40 | main/camera.c | First direct target heading in case 2 and first direct player heading in the default follow arm. Apply the player step test in the latter. |
 | 41 | ovl/st08/walkers_and_painter.c:328 | Second shot in Stg_step_actor_introduction. |
-| 42 | main/camera.c:1029 | Idle pitch reset in Camera_reset_aim_view. |
+| 42 | main/camera.c | Idle pitch reset in Camera_reset_aim_view. |
 | 43 | ovl/st05/roamers_and_spawns.c:288 | First downtown tracking update after a gap. |
-| 44–45 | main/camera.c:745,846 and 819 | Player or target position tracking resumes after another path. Bit 36 already covers initial follow. |
-| 46 | main/camera.c:1075–1077 | First direct aim position after blending. Heading entry (37) can precede it by eight passes. |
+| 44–45 | main/camera.c | Player or target position tracking resumes after another path. Bit 36 already covers initial follow. |
+| 46 | main/camera.c | First direct aim position after blending. Heading entry (37) can precede it by eight passes. |
 | 47 | main/scene_script.c:355–357,669–671 and tests/pc_interp_census.c | Script target overflow or look-at origin crossing a signed boundary with a half turn. |
 
 A single mask can include both a seed and the direct writes that follow it.
@@ -481,7 +480,10 @@ the existing entry bits. Also compare the player positions sampled at
 follows the player (normal 5 or first 36, turning 7, locked 38, default
 40), take each signed 16-bit modular difference and sum its square in
 64 bits. Above 128², show the new picture immediately, even inside the
-camera limits. Equality is motion. Scripted shots and target tracking
+camera limits. Equality is motion. Keep continuous falls when the step differs
+from the preceding step by at most three units (gravity adds three each pass).
+Path 37 sets aim heading even while the position still blends. Bit 46 guards
+the later switch to direct position. Scripted shots and target tracking
 can hold still while the player moves elsewhere.
 
 Across the played runs, after map and bit cuts, the fastest followed
@@ -504,7 +506,7 @@ In `seg_clozer_boss_card` at 133652 the player stays at (256, −1154,
 `Player_step_input` restores rotation with the pose (actor_actions.c:175–202).
 The facing is inferred from code. The captured yaw sequence checks it.
 Adding 0x800 gives 4095, so from 1044 the shorter arc goes down 1045.
-`Camera_yaw_limit` (camera.c:771,1475–1517) snaps to 4095 + 512 modulo
+`Camera_yaw_limit` snaps to 4095 + 512 modulo
 4096 = 511. The following steps to 383, 287 and 215 match the stationary
 turn rate. Only the initial 533-unit turn is a cut.
 
@@ -624,13 +626,13 @@ the user prefers the picture's timing to stay as 1.0's, P0 costs 16.7 ms.
 | N1 | Pass eligibility and cut rules as one module of pure functions, with unit tests; the per-pass log line | `src/pc/features/interp/eligible.c` (new) | none | tests green without a GPU |
 | N2 (done) | Record extension: view-space position, input vector, transform number; the camera hook in `Scene_draw_step` and `Scene_view_draw` | `src/pc/features/precise/record.c`, hook lines in `src/main/world_draw.c:1619,1686`, two passes in `src/pc/features/interp/history.c` and `history.h` | P1 | RAM-hash test equal; record sizes on record |
 | N3 (done) | Pure previous-position resolver and screen blend, rules 1–3 | `src/pc/features/interp/resolve.c` and `.h` | N1 | Synthetic camera and object twins below |
-| N4 | The in-between draw: the kept list drawn with a previous-position attribute and t into its own target | `src/pc/gpu/vk/framelist.c`, `shaders/prim.vert`, `gpu_vk.c` (vertex fill) | V10, P3, N3 | test 3 |
+| N4 | Replay the kept list into a private target with corners blended on the CPU | `src/pc/features/interp/between.c`, `gpu_select.c`, `gpu_vk.c` | V10, P3, N3 | test 3 |
 | N5 | Presenter pacing (timing decision built, not wired): P1, t per vblank from the last interval, fall-back to the game's flip; the per-vblank log | `src/pc/gpu/vk/present.c`, `src/pc/features/interp/pace.c` (new) | V7, N1, N4 | test 7 |
 | N6 | The option row `graphics.frame_rate` wired (`now`), greyed out without the Vulkan renderer | `src/pc/features/option_table.c` row, `src/pc/features/interp/option.c` (new) | N5, the options-menu task | tests 1 and 2 in a job |
 | N7 (camera measured, object pending) | Limits from a capture, replay run and tables | `tools/pc/interp_census.py`, this note | N1, N2 | test 5 |
 | N8 | Object keys 1: Mega Man's parts, jointed models' joints, placed models; generation hooks in the `Pool_take_*` functions; rule 1 | hook lines in `src/main/world_draw.c`, `src/main/pool_alloc.c`; `resolve.c` | N3 | test 4's object scene; test 6 for one stage |
 | N9 | Object keys 2: the `Model_slot_draw_handlers` handlers, effect sprites and squares, shadows (the actor address kept beside the queue, outside game memory) | hook lines in `src/main/world_draw.c`, `src/main/model_tables.c`, `src/main/shadow.c` | N8 | test 6 |
-| N10 | Backdrop layers: the hook, the two-chain draw | hook line in `src/main/world_draw.c`, `framelist.c` | N4 | a turning camera shows no step in the sky and no bare strip |
+| N10 (done) | Backdrop layers: the hooks, the shifted chain and its added tiles | hook lines in `src/main/world_draw.c`, `src/pc/features/interp/backdrop.c`, `gpu_select.c` | N4 | a turning camera shows no step in the sky and no bare strip |
 | N11 | Overlay census: which overlay files load GTE transforms themselves (six files use the GTE) and `Model_draw_jointed_st17`; key hooks where an object moves | a census in this note, hook lines in the named overlay files | N8 | every stage's test 6 share on record |
 | N12 | Mouse aim with the 2.0 scheme at 60: the look check, and the delay figures measured with the per-vblank log | this note, [controls.md](controls.md) | N5, the controls task | measured figures replace the read ones above |
 
@@ -665,7 +667,8 @@ if reached, otherwise the flip completes N after skipping any
 remaining interior steps. Display to OK drops the previous full
 endpoint and begins motion from it immediately, avoiding a stall.
 Reset cancels pending steps and preserves the pass floor. Pause, focus
-loss and missed walks reset with picture_lost=false. HOLD preserves the
+loss and missed walks with a confirmed flip preserve the picture. A missed
+walk without a confirmed flip resets with picture_lost=true. HOLD preserves the
 last available picture, including a blend, with 0/1 and the latest ID.
 A renderer switch loses the target. DISPLAY seeds a new one.
 
@@ -785,16 +788,33 @@ forms on a scale change. A keyed part uses rule 1 with the actual composed trans
 | world_draw.c:3913,4171,4591, model_jointed_unflagged.c:64, shadow.c:190 | R,C, unshifted V = R P + C | Origin depth, visibility, detail or fog |
 | world_draw.c:3836,4814,4981,5166, model_tables.c:267,393 | R,T, unshifted V = R P + T | Player ordering depth and shading, stage depth, sprite screen bounds |
 | nearobj_collide.c:300,319,397,416, nearobj_slots.c:79 | R,T, unshifted V = R P + T | Selection by depth and screen window, discarded slot results |
-| ovl/st00/ruin_objects.c:825,835,845, ovl/st09/tile_triggers_and_shootables.c:613,623,633,1071,1081,1091,1426,1436,1446 | R,T, unshifted V = R P + T | Player and edge visibility comparisons |
+| ovl/st00/ruin_objects.c:825,835,845, ovl/st09/tile_triggers_and_shootables.c:613,623,633,1072,1082,1092,1427,1437,1447 | R,T, unshifted V = R P + T | Player and edge visibility comparisons |
 | ovl/st0e/switches_and_objects.c:2095,2105,2115, ovl/st13/objects_and_actors.c:2049,2059,2069, ovl/st14/stage_objects.c:1891,1901,1911, ovl/st1a/quad_actors_shutters.c:934,944,954,1827,1837,1847 | R,T, unshifted V = R P + T | Same projected edge tests |
+
+### N4 developer draw
+
+`pc_game --renderer vulkan --between-draw` enables key collection before
+boot. At frame top, before the primitive bank and keys rotate, the resolver
+records answers for the ordering table about to be walked. The flip selects
+the answers for the preceding walk. A list number mismatch drops the draw.
+The renderer copies polygon words before changing their coordinates. With
+Steady models it also supplies the adjusted exact corners. Unpaired corners
+keep the current position.
+
+The private target starts from the saved GPU images at the start of the
+list. Replay applies the recorded writes and restores each draw's environment.
+The game still presents the live target. The developer switch fixes t at
+one half and leaves the timing decision to N5. Only the explicit diagnostic
+switches in [the PC commands](../commands/pc.md) request pixel readback for
+twins and contact sheets.
 
 ### N8 consumer contract
 
 Twin criterion: with identical presses, every Jev pass must have the same raw
 state line as BASE, both disabled and enabled, without exceptions.
 
-Enable before boot with `pc_interp_keys_enable(true)` for capture. Nothing
-enables keys in normal play yet. At a composed transform load copy
+N4 calls `pc_interp_keys_enable(true)` for capture. Ordinary play leaves
+keys disabled. At a composed transform load copy
 `*pc_interp_key_current()` and `*pc_interp_key_origin()` if present.
 `pc_interp_key_previous(&key, &origin)` returns the previous composed
 transform and writes its stored origin only on a hit. Consume it before the
@@ -946,7 +966,7 @@ counted under one of seven names (`PcInterpElementReason`):
 | Name | Meaning |
 |---|---|
 | `no_step_owner` | queued while no pool walk was stepping an actor |
-| `no_record` | no record of this pass fits the entry: an overlay appended it without the allocator, a shadow record was rewritten after its writer, or the entry is left from an earlier pass |
+| `no_record` | no record of this pass fits the entry: a shadow record was rewritten after its writer, or the entry is left from an earlier pass |
 | `unknown_owner` | the owner has no allocation generation (not seen by an allocator hook, or it queued after its own free in the same step) |
 | `full` | the pass store is full |
 | `no_identity` | queued at a position by a place that declares no part |
@@ -961,7 +981,7 @@ is still the same element, and the consumer decides whether to blend or snap.
 **Inline sprites (N11).** Two overlay files append to the effect queue themselves,
 without the allocator: `src/ovl/st00/ruin_objects.c` and
 `src/ovl/st09/tile_triggers_and_shootables.c`. Each Stg_tile_trigger_wait queues
-one corner sprite at most. The overlay_sprite hook supplies its own record,
+one corner sprite at most. Both require f0D == 4 and f03 != 0 together. No shipped spawn row has both (MJS 261223-120903-8f7665). The overlay_sprite hook supplies its own record,
 site and part 0. Byte +9 cycles through colours. It does not identify a part.
 The same generation, site and part must survive to join. An unregistered
 record gets unknown_owner even inside a known actor's step.
@@ -1087,3 +1107,26 @@ is off. No square: nothing calls its drawer. No place that queues one owner,
 place and number twice in a pass (`many` is 0 on every route and scene; the
 game run refuses to pass the day one does while `many_forgotten` is still
 synthetic-only). The landing actor's first shadow never goes by itself (above).
+
+### N10 as built: the backdrop at 60
+
+`src/pc/features/interp/backdrop.c`. Two hooks in `Backdrop_draw_layers` read each layer's record: one after its scroll step and
+before the wrap, one when its chain of sprites is finished. The PS1 build has neither.
+
+- **The way of a layer** is settled when the game draws it. A drifting layer moved by its own step. A layer that follows the camera
+  gets a new scroll each pass: up and down it is compared before the wrap (a fast look moves it further than a low layer is high),
+  sideways the shorter way round is taken, because a whole turn of the camera is exactly the layer's width. A layer that stands still
+  has no way. Three scripts slide a layer besides: the opening flight by 0x15555 (1.33 pixels) a pass, the Main Gate's arena scene by
+  0.67, the title's picture by one pixel every third pass. Up to two pixels a pass are therefore part of the way of a layer that does
+  not follow the camera.
+- **The picture in between** takes the layer's own sprites from the kept list, each moved by the same whole pixels. Behind the
+  layer's last sprite, under the same drawing state, come the tiles that the move brings into view; their pictures are taken from a
+  copy of the layer's table, round its wrap. There is no second chain in the game's memory.
+- **Left at the game's place, and counted by reason**: `first` (not drawn in the pass before), `changed` (other tiles, another
+  size or another way of moving), `jump` (more than two pixels from where its movement leads: a script put it there), `far` (exactly
+  half a turn at once), `odd` (a place outside the layer: the title's picture ends 11 pixels left of its own edge, and the game leaves
+  that strip bare). A cut has no picture in between at all.
+- **Which layers there are**: `tools/pc/backdrop_census.py` reads every overlay's table from the split asm. The largest layer has
+  80 x 64 tiles.
+- **Checks**: `tests/test_pc_backdrop.py` compares the picture in between with the game's own drawing of a layer standing at that
+  place, every pixel; `tools/pc/backdrop_play.py` does the twin run in the game and `tools/pc/backdrop_check.py` judges its log.

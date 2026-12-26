@@ -58,6 +58,8 @@ typedef struct {
                          * LoadImage...). The words there belong to the game and change with the next frame: the entry's own
                          * copy (framelist_words) is what a list is drawn from. */
     u32 record[4];      /* room for R2's record id per vertex (plan row P2 fills it through framelist_last); 0: none */
+    int exact;          /* direct dispatch supplied precise corners */
+    int unseen;         /* fast scene skip at dispatch, which can change before the flip */
     u32 x, y, w, h;     /* FRAMELIST_UPLOAD: the rectangle (it wraps at the VRAM edges) */
     u32 first, pixels;  /* FRAMELIST_UPLOAD: the pixels this entry holds; `first` is even */
 } FrameListEntry;
@@ -127,6 +129,10 @@ const FrameListInfo *framelist_info(u32 which);
 const FrameListEntry *framelist_entry(u32 which, u32 i);
 const u32 *framelist_words(u32 which, const FrameListEntry *e);
 
+/* Zero sent at replay start. Return the words to send before this entry
+ * and advance sent to the state after the entry, including polygon tpage. */
+u32 framelist_env_delta(u32 sent[6], const FrameListEntry *e, const u32 *words, u32 out[6]);
+
 void framelist_state(const FrameListEntry *e, const u32 *words, FrameListState *out);
 
 /* Draws a list again: every entry but the reads, in order, as GP0 calls that carry their own state. Before an entry the
@@ -135,7 +141,8 @@ void framelist_state(const FrameListEntry *e, const u32 *words, FrameListState *
  * under the same mask settings). Each call of `gp0` holds whole commands, or the data of the upload whose command the call
  * before held. The receiver must have no transfer pending. `draw` (may be NULL) is asked before each entry: 0 skips it.
  * Returns the entries sent, or -1 when the list is FRAMELIST_NONE or not replayable (nothing is sent then). */
-typedef void (*FrameListGp0)(void *user, const u32 *words, u32 count);
+/* entry is NULL for generated environment commands and upload fragments. */
+typedef void (*FrameListGp0)(void *user, const u32 *words, u32 count, const FrameListEntry *entry);
 typedef int (*FrameListFilter)(void *user, const FrameListEntry *e, const u32 *words);
 int framelist_replay(u32 which, FrameListGp0 gp0, FrameListFilter draw, void *user);
 

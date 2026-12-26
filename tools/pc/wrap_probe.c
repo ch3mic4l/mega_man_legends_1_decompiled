@@ -36,6 +36,8 @@
 #define gpu_soft_picture_old second_picture_old
 #define gpu_soft_set_offset_wrap second_set_offset_wrap
 #define gpu_soft_offset_wrap second_offset_wrap
+#define gpu_soft_set_texel_move second_set_texel_move
+#define gpu_soft_set_texel_move_second second_set_texel_move_second
 #define gpu_soft_gp0 second_gp0
 #define gpu_soft_gp1 second_gp1
 #define gpu_soft_status second_status

@@ -475,22 +475,31 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 '''
 
 
-def build_game(tmp_path, probe, wraps):
-    """pc_game linked once more with `probe` and its wrapped functions; skips without `make pc` or the disc."""
-    if not (BUILD / "pc_game").is_file() or not DISC.is_file():
-        pytest.skip("make pc and the disc first")
+def compile_probe(source, tmp_path):
+    """The C file SOURCE compiled as the built pc_game's frontend.c is: (the object, frontend.o, the build's command lines)."""
     commands = subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-t", "commands", "build/pc/pc_game"], cwd=ROOT,
                               capture_output=True, text=True, timeout=60)
     assert commands.returncode == 0, commands.stderr
     lines = commands.stdout.splitlines()
     front = "build/pc/obj/src/pc/game/frontend.o"
-    source, obj, game = tmp_path / "probe.c", tmp_path / "probe.o", tmp_path / "probe"
-    source.write_text(probe)
+    obj = tmp_path / "probe.o"
     cc = shlex.split(next(line for line in lines if f"-o {front}" in line))
     cc[cc.index("src/pc/game/frontend.c")] = str(source)
     cc[cc.index("-o") + 1] = str(obj)
-    cc[cc.index("-MF") + 1] = str(tmp_path / "probe.d")
+    at = cc.index("-MF")        # without ninja's -MMD -MF: beside them gcc adds nothing to DEPENDENCIES_OUTPUT, the list `make pc-vk-compile` reads
+    del cc[at:at + 2]
+    cc.remove("-MMD")
     build([*cc, "-Isrc/pc/game", f"-I{SDL}/include"])
+    return obj, front, lines
+
+
+def build_game(tmp_path, probe, wraps):
+    """pc_game linked once more with `probe` and its wrapped functions; skips without `make pc` or the disc."""
+    if not (BUILD / "pc_game").is_file() or not DISC.is_file():
+        pytest.skip("make pc and the disc first")
+    source, game = tmp_path / "probe.c", tmp_path / "probe"
+    source.write_text(probe)
+    obj, front, lines = compile_probe(source, tmp_path)
     pkg = "$(PKG_CONFIG_PATH=build/pc/sdl3/install/lib/pkgconfig pkg-config --static --libs sdl3)"
     assert pkg in lines[-1]
     link = shlex.split(lines[-1].replace(pkg, sdl_libs()))
