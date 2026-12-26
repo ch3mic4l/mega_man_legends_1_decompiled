@@ -1347,8 +1347,8 @@ STATE = dict(re.findall(r"(\w+)=(\S*)", LINE))
 
 class Row:
     """A case as the row tests read it."""
-    def __init__(self, run, without, twin=None):
-        self.run, self.without, self.twin = run, without, twin
+    def __init__(self, run, without, twin=None, drawn=()):
+        self.run, self.without, self.twin, self.drawn = run, without, twin, list(drawn)
 
 
 def path(n=50, fires=range(10, 40), stops=False, change=(), start=True, files=2):
@@ -1864,6 +1864,16 @@ OFF_DROPS = [(3, 20, 11, 150, 31, 31), (7, 20, 14, 150, 36, 36)]
 ON_DROPS = [(3, 20, 11, 300, 31, 62), (7, 20, 14, 300, 36, 72)]
 
 
+def test_a_case_names_the_options_of_its_row_that_draw_only():
+    """What `played` hands a row's test: the names of the row's options that the run it is compared with does not have."""
+    import types
+    runner = types.SimpleNamespace(routes={"drops": {}})
+    plain = {"game.long_drops": "on", "game.mash_text": "on"}
+    case = lambda row: op.Case(runner, row, "game.long_drops", "drops", {}, {}, {}, plain)  # noqa: E731
+    assert case({**plain, "graphics.display": "fullscreen", "graphics.filter": "linear"}).drawn == ["graphics.display", "graphics.filter"]
+    assert case(plain).drawn == []
+
+
 def test_drops_that_last_longer(tmp_path):
     off = lies(tmp_path, "off", OFF_DROPS, differs=False)
     said = lambda name, drops=ON_DROPS, ref=off, **how: rows.drops_last(Row(lies(tmp_path, name, drops, **how), ref))  # noqa: E731
@@ -1883,6 +1893,13 @@ def test_drops_that_last_longer(tmp_path):
     # something else of the game changes: before the first wait ends anything counts, after it all but memory, scratchpad and pictures
     assert said("early", change={180: {"ram": "x"}}) == ["pass 180 (up to pass 180, which ends the first wait): ram 00000000000000a1 -> x"]
     assert said("pictures early", change={100: {"pictures": "x"}})[0].startswith("pass 100 (up to pass 180")
+    # a row with an option that draws only is compared with a run without it: its pictures say nothing (the real row 53: Drops last longer beside
+    # full screen, pass 1, MJS 261226-120302-22503a), everything else before the first wait still counts, and a row without such an option keeps the rule
+    full = lambda name, **change: rows.drops_last(Row(lies(tmp_path, name, ON_DROPS, change={1: change}), off, drawn=["graphics.display"]))  # noqa: E731
+    assert full("full screen", pictures="c27bc5d4a2768436") == []
+    assert full("full screen memory", pictures="x", ram="x") == ["pass 1 (up to pass 180, which ends the first wait): ram 00000000000000a1 -> x"]
+    assert full("full screen place", x="9")[0].startswith("pass 1 (up to pass 180, which ends the first wait): x ")
+    assert said("windowed", change={1: {"pictures": "c27bc5d4a2768436"}})[0].startswith("pass 1 (up to pass 180, which ends the first wait): pictures ")
     assert said("rand", change={400: {"rand_calls": "13"}}) == ["pass 400 (after pass 180, which ends the first wait): rand_calls 12 -> 13"]
     assert said("place", change={181: {"x": "9"}}) == ["pass 181 (after pass 180, which ends the first wait): x 1055 -> 9"]
     assert said("late pictures", change={400: {"pictures": "x", "pad": "y"}}) == []

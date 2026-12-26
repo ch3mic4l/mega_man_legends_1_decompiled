@@ -272,9 +272,11 @@ def drops_last(case):
     """The drops of the route's spray lie twice 150 passes and blink twice the number rand() gave them, the same number as without the option;
     nothing else is another one: every drop falls in the same slot at the same pass, and each pass of the run is the same in all the recorder
     holds until the pass that ends the first original wait, and from there on in all but the memory as a whole (the drops' own records are
-    in it), the scratchpad and the pictures. The drops are read from each run's own trace (`pc_game --drop-trace`, tools/pc/drop_trace.py)."""
+    in it), the scratchpad and the pictures. The run it is compared with has none of the row's options that draw only (`case.drawn`), so in a
+    row with one of them the pictures say nothing before that pass either (the row's pictures are judged by those options' own entries); the
+    rest counts as ever. The drops are read from each run's own trace (`pc_game --drop-trace`, tools/pc/drop_trace.py)."""
     import drop_trace
-    run, ref = case.run, case.without
+    run, ref, drawn = case.run, case.without, bool(case.drawn)
     try:
         got, was = (drop_trace.read(r["drops"])[0] for r in (run, ref))
     except (drop_trace.Broken, OSError, KeyError) as e:
@@ -300,7 +302,7 @@ def drops_last(case):
         out.append(f"{len(run['passes'])} passes, not {len(ref['passes'])}")
     for a, b in zip(run["passes"], ref["passes"]):
         past = int(b["pass"]) > first
-        off = [k for k in b if a.get(k) != b[k] and not (past and k in ("ram", "pad", "pictures"))]
+        off = [k for k in b if a.get(k) != b[k] and not (past and k in ("ram", "pad", "pictures")) and not (drawn and k == "pictures")]
         if off or set(a) != set(b):
             out.append(f"pass {b['pass']} ({'after' if past else 'up to'} pass {first}, which ends the first wait): {', '.join(f'{k} {b[k]} -> {a.get(k)}' for k in off[:4])}")
             return out

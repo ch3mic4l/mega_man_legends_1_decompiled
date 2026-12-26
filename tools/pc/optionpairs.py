@@ -909,11 +909,13 @@ def side_runs(runner, rows, names):
 
 class Case:
     """What the test of a row gets, `def NAME(case): return [finding, ...]`: the row, the option it is named by, the route and its marks, the
-    settings file the run had, the run of the whole row, the run without this option, and `twin`, the run in which its button is not pressed."""
+    settings file the run had, the run of the whole row, the run without this option and without the row's options that draw only (`drawn`: their
+    names; with one the pictures of the two runs say nothing), and `twin`, the run in which its button is not pressed."""
 
     def __init__(self, runner, row, key, name, use, run, without, plain):
         self.row, self.key, self.name, self.route, self.use, self.without = dict(row), key, name, runner.routes[name], use, without
         self.settings, self.seen = run.get("settings"), False
+        self.drawn = sorted(k for k in row if plain.get(k) != row[k])      # the row's options that draw only: `without` has none of them
         self._run, self._twin = run, lambda: compared(runner, plain, name, less=use["twin"])
 
     @property
