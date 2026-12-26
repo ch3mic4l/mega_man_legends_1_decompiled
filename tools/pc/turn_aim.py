@@ -482,12 +482,12 @@ def fight(seed, slot, pad, new, modes, directions):
             text += f"+{side} .{rng.randint(3, 5)} +{side}+X "
             if slot:
                 text += "*foe:500,150,0 "
-            text += ("- *right:1 " if mouse else "- +LOCK ") + (".25 " if held else ".1 ")
+            text += ("- *right:1 " if mouse else "- +LOCK ") + (".25 " if held else "")
             release = "*right:0" if mouse else "-"
             if held:
                 text += ("*down" if mouse and slot <= 1 else "+E" if mouse else "+LOCK+" + fire[1:]) + " .20 " + (stop if mouse else "+LOCK") + f" {release} "
             else:
-                text += f"{release} .22 {fire} .20 {stop} "
+                text += f"{release} .24 {fire} .20 {stop} "
             text += ("*foe:none " if slot else "") + ".85 "
     return script(text, new, pad), route, "2.0" if slot and new else "1.0"
 
@@ -507,21 +507,24 @@ def fight_options(name, slot, pad, mine, original):
             raise ValueError(f"{name}: settings out of order at {entry}")
 
 
+def buster_transition(name, mine, original):
+    """On the keys approach pc_run_end restores bit 7 for two walking passes."""
+    for log, expected in ((mine, [128, 128, 128]), (original, [128, 0, 0])):
+        edge = [(v["n"], v["act"], v["fire"]) for k, v in log if k == "P" and 11006 <= v["n"] <= 11008]
+        if edge != list(zip(range(11006, 11009), (0, 2, 2), expected)):
+            raise ValueError(f"{name}: wrong buster transition {edge}")
+    return [(k, dict(v, fire=0) if k == "P" and v["n"] in (11007, 11008) else v) for k, v in mine]
+
+
 def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS, *, pad=True):
     """Same turn, weapon action, shot positions and velocities at every pass, including after release."""
     for log in (mine, original):
         lock.judge(log)
     rows = passes(mine)
     found = same_turns(name, rows, passes(original))
-    # Only the boss approach on keys starts walking with the old buster
-    # still active. pc_run_end restores bit 7 until it expires. Require
-    # that exact transition, leaving every effect and target in the twin.
     if not slot and not pad:
-        for log, expected in ((mine, [128, 128, 128]), (original, [128, 0, 0])):
-            edge = [(v["n"], v["act"], v["fire"]) for k, v in log if k == "P" and 11006 <= v["n"] <= 11008]
-            if edge != list(zip(range(11006, 11009), (0, 2, 2), expected)):
-                raise ValueError(f"{name}: wrong buster transition {edge}")
-        mine = [(k, dict(v, fire=0) if k == "P" and v["n"] in (11007, 11008) else v) for k, v in mine]
+        mine = buster_transition(name, mine, original)
+
     shots = [[(k, v if k == "T" else (v["n"], v["fire"], v["target"])) for k, v in log if k in ("T", "P")] for log in (mine, original)]
     for i, (x, y) in enumerate(zip(*shots, strict=True)):
         if x != y:

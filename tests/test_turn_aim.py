@@ -270,3 +270,33 @@ def test_fight_rejects_missing_pairs_and_wrong_shots(played, capsys, monkeypatch
     with pytest.raises(ValueError, match="shot record"):
         turn.check_fight("wrong", 1, (True,), play(True, raw=True) + [("T", (0,129,0,0,0,0,1,0,0))],
                          play(False, raw=True) + [("T", (0,129,0,0,0,0,-1,0,0))])
+
+
+def test_fight_settings():
+    p = ("P", {"n": 11000})
+    good = [[p, ("O", [11001] + [value] * 8)] for value in (1, 0)]
+    turn.fight_options("keys", 0, False, *good)
+    for side, (_, o) in enumerate(good):
+        faults = [[p], [p, o, o], [o, p], [("P", {"n": 10999}), o]]
+        for column in range(9):
+            row = o[1].copy()
+            row[column] ^= 1
+            faults.append([p, ("O", row)])
+        for fault in faults:
+            logs = good.copy()
+            logs[side] = fault
+            with pytest.raises(ValueError, match="wrong fight settings|settings out of order"):
+                turn.fight_options("keys", 0, False, *logs)
+
+
+def test_buster_transition():
+    logs = [[("P", dict(n=11006+i, act=act, fire=128 if new or not i else 0))
+             for i, act in enumerate((0, 2, 2))] for new in (True, False)]
+    assert turn.buster_transition("keys", *logs) == logs[1]
+    for log in logs:
+        for _, p in log:
+            for key in ("n", "act", "fire"):
+                p[key] ^= 1
+                with pytest.raises(ValueError, match="wrong buster transition"):
+                    turn.buster_transition("keys", *logs)
+                p[key] ^= 1
