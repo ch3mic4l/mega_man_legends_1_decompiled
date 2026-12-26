@@ -312,6 +312,31 @@ int main(int argc, char **argv) {
         assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 3);
         Sce_flag[0x34 / 8] &= ~(1 << (0x34 % 8));
         Sce_flag[0x52 / 8] &= ~(1 << (0x52 % 8));
+        /* The City Hall raid, stage 6 area 2: flag 626 when its last phase
+         * starts, flag 640 when the last machine is down. */
+        enter(6, 2);
+        prior = visits;
+        flag(0x622, 1);
+        flag(0x625, 1);
+        place("last phase not begun");
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 1);
+        flag(0x626, 1);
+        place("last machine falling");
+        assert(choose(8, 5, 0x4000, 1) == 1 && visits == prior + 1);
+        enter(6, 4);
+        place("another City Hall area");
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 2);
+        enter(0xE, 2);
+        place("area 2 of another stage");
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 3);
+        enter(6, 2);
+        flag(0x640, 1);
+        place("raid won");
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 4);
+        flag(0x622, 0);
+        flag(0x625, 0);
+        flag(0x626, 0);
+        flag(0x640, 0);
         enter(0x1A, 15);
         assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         assert(choose(8, 5, 0x1000, 1) == 8 && !Game_work[0x81]);

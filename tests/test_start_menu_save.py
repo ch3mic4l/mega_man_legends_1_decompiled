@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 # The refusal in the Downtown attack (stage 5 area 1).
 ATTACK = "(stage == 5 && area == 1 && Sce_flag_test(9) && !Sce_flag_test(0x59)) ||"
 
+# The refusal in the last phase of the City Hall raid (stage 6 area 2).
+RAID = "stage == 6 && area == 2 && Sce_flag_test(0x626) && !Sce_flag_test(0x640)"
+
 
 def test_start_menu_save(tmp_path):
     def run(*args):
@@ -64,13 +67,22 @@ def test_start_menu_save(tmp_path):
                     # The place printed last is the one that failed.
                     (ATTACK, "attack under way\nsave: "),
                     ("Sce_flag_test(9) && ", "attack not begun\nsave: "),
-                    (" && !Sce_flag_test(0x59)", "attack won\nsave: ")]:
+                    (" && !Sce_flag_test(0x59)", "attack won\nsave: "),
+                    (RAID, "last machine falling\nsave: "),
+                    (" && Sce_flag_test(0x626)", "last phase not begun\nsave: "),
+                    ("stage == 6 && area == 2 && ", "another City Hall area\nsave: "),
+                    ("6 && area == 2 && ", "area 2 of another stage\nsave: "),
+                    (" && !Sce_flag_test(0x640)", "raid won\nsave: ")]:
                 source = feature.read_text()
                 assert source.count(store) == 1
                 mutant = tmp_path / feature.name
                 missing_quit = store.startswith("quit_row")
                 replacement = ""
-                if store.startswith("stage =="):
+                if store == "stage == 6 && area == 2 && ":
+                    replacement = "stage == 6 && "
+                elif store == "6 && area == 2 && ":
+                    replacement = "stage && area == 2 && "
+                elif store.startswith("stage =="):
                     replacement = "0"
                 elif missing_quit:
                     replacement = "if (!enabled()) return; quit_row = 6;"
