@@ -17,7 +17,7 @@ GAME = "build/pc/pc_game"
 END = 950
 
 
-def instrument(points, seed):
+def instrument(seed):
     """Build a test executable in the disposable checkout. Restore the source even on failure."""
     originals = {}
 
@@ -31,6 +31,7 @@ def instrument(points, seed):
 
     try:
         insert("sdl/video.c", "    pc_input_attach(v->window);", r"""
+    if (getenv("FOCUS_FAST")) v->pace = 0;
     fprintf(stderr, "XID %llu\n", (unsigned long long)SDL_GetNumberProperty(
         SDL_GetWindowProperties(v->window), SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0));""")
         insert("game/pc_main.c", "    on_feature_pass(ev);", r"""
@@ -38,31 +39,38 @@ def instrument(points, seed):
     for (unsigned i = 0; i < PS1_RAM_SIZE; ++i) hash = (hash ^ ps1ram[i]) * 16777619u;
     fprintf(stderr, "STATE %u %u %u %u %d %u %u %08x\n", ev->pass, ev->cd, ev->since,
             pc_clock_vblanks(), (int)Game_stage, Game_work[0], Game_work[1], hash);
-    if (FOCUS_POINTS) {
+    char needle[32];
+    snprintf(needle, sizeof(needle), ",%u,", ev->pass);
+    if (strstr(getenv("FOCUS_POINTS"), needle)) {
+        fprintf(stderr, "AT %u cd=%u+%u stage=%d main=%d/%d title=%d screen=%d skip=%d/%.3f\n",
+                ev->pass, ev->cd, ev->since, (int)Game_stage, Game_work[0], Game_work[1],
+                Title_task_rec.b.state, input_screen(), pc_skip_state().show, pc_skip_state().progress);
         fprintf(stderr, "SWITCH %u\n", ev->pass);
         if (getchar() != 'y') abort();
     }
     if (ev->pass == 1) {
         char why[256];
         pc_pad_set_source(NULL);
-        if (pc_pad_script_add_file("config/pc_play_area2.press", why, sizeof(why)) <= 0) abort();
+        if (pc_pad_script_add_file(getenv("FOCUS_ROUTE"), why, sizeof(why)) <= 0) abort();
     }
-""".replace("FOCUS_POINTS", " || ".join(f"ev->pass == {p}" for p in points)))
+""")
         insert("game/pc_main.c", "        if (changed && mask) pc_glyph_script_pad();", """
             static unsigned rng = SEED;
             rng = rng * 1664525u + 1013904223u;
-            if (ev->pass > 830) {
+            if (ev->pass > 830 && getenv("FOCUS_RANDOM")) {
                 changed = 1;
                 if (rng & 0x40000) mask |= (rng & 0x80000) ? PC_PAD_LEFT : PC_PAD_RIGHT;
             }
 """.replace("SEED", str(seed)))
         insert("game/frontend.c", "        int result = pc_video_wait_focus", r"""
         PcAudioStats before = pc_audio_stats(f->audio);
+        unsigned presented = pc_video_presented(f->video);
         uint64_t start = pc_video_ticks_ms();
         unsigned pass = pc_hooks_frames_completed(), field = pc_clock_vblanks();
         uint64_t wall = stamp(CLOCK_MONOTONIC), cpu = stamp(CLOCK_PROCESS_CPUTIME_ID);""")
         insert("game/frontend.c", "        pc_audio_pause(f->audio, 0);", r"""
         PcAudioStats after = pc_audio_stats(f->audio);
+        if (pc_video_presented(f->video) == presented) ps1_fatal("no background repaint");
         fprintf(stderr, "WAIT %u %u %u %u %llu %llu %llu %llu %llu %d\n", pass + 1,
                 pc_hooks_frames_completed() - pass, pc_clock_vblanks() - field,
                 (unsigned)(pc_video_ticks_ms() - start), (unsigned long long)(after.frames_device - before.frames_device),
@@ -76,7 +84,7 @@ def instrument(points, seed):
             path.write_text(source)
 
 
-def run(folder, screen, mode, scheme, points):
+def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True):
     x = ct.CDLL("libX11.so.6")
     x.XOpenDisplay.restype = ct.c_void_p
     display = ct.c_void_p(x.XOpenDisplay(screen.encode()))
@@ -87,11 +95,17 @@ def run(folder, screen, mode, scheme, points):
         x.XSetInputFocus(display, ct.c_ulong(w), 2, 0)
         x.XSync(display, 0)
 
-    name = f"{folder.name}-{scheme}-{mode}.mcd"
+    name = f"{folder.name}-{route}-{scheme}-{mode}.mcd"
     cmd = [GAME, "--window", "--scale", "1", "--chd", "disks/us/MEGAMAN_LEGENDS.chd",
            "--option", f"controls.scheme={scheme}", "--option", "game.pause_background=" + ("off" if mode == "off" else "on"),
-           "--trace-state", "--save-at", f"pass:{END}", "0", "--save-card", name]
+           "--trace-state", "--save-at", f"pass:{end}", "2" if route == "savepoint" else "0", "--save-card", name, *extra]
     env = dict(os.environ, DISPLAY=screen, SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software")
+    env["FOCUS_POINTS"] = "," + ",".join(map(str, points)) + ","
+    env["FOCUS_ROUTE"] = f"config/pc_play_{route}.press"
+    if fast:
+        env["FOCUS_FAST"] = "1"
+    if route == "area2":
+        env["FOCUS_RANDOM"] = "1"
     states, switches, waits = [], [], []
     window = None
     with subprocess.Popen(cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as game:
@@ -109,19 +123,22 @@ def run(folder, screen, mode, scheme, points):
                 elif line.startswith("SWITCH "):
                     switches.append(int(line.split()[1]))
                     if mode != "control":
-                        focus(1)  # PointerRoot is unsuitable when the mouse is over the game
                         focus(0)  # None, even with the pointer inside
                     game.stdin.write("y")
                     game.stdin.flush()
                     if mode != "control":
-                        time.sleep(0.7)
+                        time.sleep(0.2)
+                        if mode == "on":
+                            x.XResizeWindow(display, ct.c_ulong(window), 400 + switches[-1] % 80, 320)
+                            x.XSync(display, 0)
+                        time.sleep(0.5)
                         focus(window)
                 elif line.startswith("WAIT "):
                     print(line.strip(), flush=True)
                     waits.append(list(map(int, line.split()[1:])))
-                elif not states or any(token in line for token in ("saved ", "stage visit", "main state", "audio:", "video=", "error", "failed")):
+                elif any(token in line for token in ("AT ", "saved ", "audio: output:", "error", "failed", "fatal")):
                     print(line.strip()[:240], flush=True)
-            if game.wait() or not window or len(states) != END or switches != points:
+            if game.wait() or not window or len(states) != end or switches != points:
                 raise ValueError(f"{mode} exit={game.returncode} states={len(states)} switches={switches}")
         finally:
             if game.poll() is None:
@@ -147,6 +164,31 @@ def compare(control, trial, points):
             raise ValueError(f"pause failed at pass {p}")
 
 
+def faults(control, trial, points):
+    states, waits, card = trial
+    for label, broken in [
+        ("half run", (states[:len(states)//2], waits, card)),
+        ("RAM", (states[:-1] + [states[-1] + "!"], waits, card)),
+        ("save", (states, waits, card[:-1] + bytes([card[-1] ^ 1]))),
+        ("lost focus", (states, waits[1:], card)),
+    ]:
+        try:
+            compare(control, broken, points)
+        except ValueError as exc:
+            print("planted", label, exc, flush=True)
+        else:
+            raise ValueError("missed " + label)
+    for i, label in enumerate("pass vblank timer device mixer wall CPU played open".split(), 1):
+        row = waits[0].copy()
+        row[i] = 0 if i in (6, 8, 9) else 900
+        try:
+            compare(control, (states, [row, *waits[1:]], card), points)
+        except ValueError as exc:
+            print("planted", label, exc, flush=True)
+        else:
+            raise ValueError("missed " + label)
+
+
 def main():
     if not os.environ.get("MJS_CPUS"):
         raise RuntimeError("use a disposable MJS job")
@@ -154,16 +196,39 @@ def main():
     rng = random.Random(seed)
     points = [rng.randrange(a, b) for a, b in [(50, 100), (320, 350), (490, 590), (770, 810), (850, 930)]] + [END]
     print(f"seed={seed} focus passes={points}", flush=True)
-    instrument(points, seed)
+    instrument(seed)
     with tempfile.TemporaryDirectory(dir="build") as tmp, hidden_screen(Path(tmp)) as (screen, _):
-        for scheme in ["1.0", "2.0"]:
-            control = run(Path(tmp), screen, "control", scheme, points)
+        folder = Path(tmp)
+        cases = [
+            ("area2", s, points, END, []) for s in ("1.0", "2.0")
+        ] + [
+            ("death", "1.0", [230, 400, 729, 750, 1360, 1520, 2800, 4300, 6800], 6950, []),
+            ("city_northgate", "1.0", [505, 710, 1385, 3000, 11900, 13200, 15500, 19500,
+                                       23500, 27800, 33000, 34600, 35600], 36800, []),
+            ("citygate", "1.0", [26560], 26560, ["--save-stage", "3", "--save-entry", "1",
+                "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1"]),
+            ("savepoint", "1.0", [1050, 1500, 2500, 4400, 5700, 6500, 7400, 7900, 8200], 9000,
+             ["--save-card-from", f"build/pc/cards/{folder.name}-citygate-1.0-control.mcd"]),
+        ]
+        for route, scheme, points, end, extra in cases:
+            print(f"CASE {route} {scheme} {end}", flush=True)
+
+            def play(mode):
+                return run(folder, screen, mode, scheme, points, route, end, extra=extra, fast=route != "area2")
+
+            control = play("control")
             if control[1]:
                 raise ValueError("unexpected pause")
+            if route == "citygate":
+                continue  # just the seed card for the in-game save
+            if route == "savepoint" and control[2][266:286].rstrip(b"\0") != b"BASLUS-00603-DASH01":
+                raise ValueError("game did not write file 2")
             for mode in ["off", "on"]:
-                trial = run(Path(tmp), screen, mode, scheme, points)
+                trial = play(mode)
                 compare(control, trial, points if mode == "on" else [])
-                print(f"PASS scheme={scheme} mode={mode} passes={END}", flush=True)
+                print(f"PASS route={route} scheme={scheme} mode={mode} passes={end}", flush=True)
+                if mode == "on" and route == "area2":
+                    faults(control, trial, points)
                 if mode == "off":
                     try:
                         compare(control, trial, points)
