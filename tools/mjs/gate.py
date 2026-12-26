@@ -123,12 +123,12 @@ def git(*args, check=True):
 
 
 def slug(task):
-    """`mml-m7-x-r1`, `m7-x-r1` or `m7-x r1` -> `m7-x-r1` (key and name safe)."""
-    t = re.sub(r"\s+", "-", task.strip())
-    t = t[4:] if t.startswith("mml-") else t
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", t):
-        raise SystemExit(f"gate: --task {task!r}: expected an id such as mml-m7-NAME-rN")
-    return t
+    """`mml-m7-x-r1`, `m7-x-r1` or `m7-x r1` -> `m7-x-r1` (key and name safe), via claimslint.task_key."""
+    import claimslint
+    key = claimslint.task_key(task)
+    if key is None:
+        raise SystemExit(f"gate: --task {task}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
+    return key.replace(" ", "-")
 
 
 def changed(base, rev):

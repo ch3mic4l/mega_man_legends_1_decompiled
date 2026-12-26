@@ -396,14 +396,27 @@ def test_the_size_changes_no_check_and_no_key():
     assert small[0][1] == large[0][1] and small[0][2][-1] == large[0][2][-1]
 
 
-@pytest.mark.parametrize("task,want", [("mml-m7-x-r1", "m7-x-r1"), ("m7-x r1", "m7-x-r1"), ("m7-x-r2", "m7-x-r2")])
+@pytest.mark.parametrize("task,want", [
+    ("mml-m7-x-r1", "m7-x-r1"),
+    ("m7-x r1", "m7-x-r1"),
+    ("m7-x-r2", "m7-x-r2"),
+    ("mml-m7-x r1", "m7-x-r1"),
+    ("m7-foo_bar-r12", "m7-foo_bar-r12"),
+    ("  m7-x-r1  ", "m7-x-r1"),
+])
 def test_slug(task, want):
     assert gate.slug(task) == want
 
 
-def test_slug_refuses_shell_text():
-    with pytest.raises(SystemExit):
-        gate.slug("x; rm -rf /")
+@pytest.mark.parametrize("bad", ["rel51", "m7-rel51", "m7-x-r", "m7-x-r1 extra", "x; rm -rf /", ""])
+def test_slug_refuses_non_claimslint_task_ids(bad, monkeypatch):
+    def nothing(*a, **k):
+        raise AssertionError("a refused task id must not publish, stage or submit")
+    monkeypatch.setattr(gate, "publish_tips", nothing)
+    monkeypatch.setattr(gate, "stage_briefs", nothing)
+    with pytest.raises(SystemExit) as exc:
+        gate.main(["--task", bad, "--kind", "final", "--base", B, "--rev", R, "--dry-run"])
+    assert str(exc.value) == f"gate: --task {bad}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'"
 
 
 def test_script_runs_every_check_and_reports_each(tmp_path):
@@ -459,9 +472,10 @@ def test_other_also_commands_naming_namepreflight_are_kept(cmd):
     assert not gate.NAMEPREFLIGHT.search(cmd)
 
 
-def test_tip_needs_base():
+def test_tip_needs_base(capsys):
     with pytest.raises(SystemExit):
-        gate.main(["--task", "t", "--kind", "tip", "--dry-run"])
+        gate.main(["--task", "mml-m7-x-r1", "--kind", "tip", "--dry-run"])
+    assert "--kind tip needs --base" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("rc", [0, 2])
