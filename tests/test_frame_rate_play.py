@@ -279,7 +279,19 @@ def test_a_stretch_that_shows_nothing_of_it_is_refused():
     for r in third:
         r.t = frp.Fraction(1, 3) if r.kind == "blend" else r.t
     found, compared, line = frp.judge_pixels(third, second(), least=1)
-    assert compared == 0 and found and "7 at another time than 1/2: only their order was checked" in line
+    assert compared == 0 and found and "7 at another time than 1/2 and 0 half way during an upload: only their order was checked" in line
+
+
+def test_blends_during_an_upload_are_counted_up_to_a_limit(monkeypatch):
+    """No second drawing for that reason is no pass: the line says so, one too many is red, and so is one missing for no reason."""
+    drawn = {**second(), 4: (window(4), frp.SPLIT)}
+    monkeypatch.setattr(frp, "MOST_SPLIT", 1 / 7)
+    found, compared, line = frp.judge_pixels(high_rows(), drawn, least=1)
+    assert found == [] and compared == 6 and "and 1 half way during an upload: only their order was checked" in line
+    two = {**drawn, 5: (window(5), frp.SPLIT)}
+    assert "2 of 7 pictures half way have no second drawing" in " ".join(frp.judge_pixels(high_rows(), two, least=1)[0])
+    monkeypatch.undo()
+    assert "1 of 7 pictures half way have no second drawing" in " ".join(frp.judge_pixels(high_rows(), drawn, least=1)[0])
 
 
 def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):
@@ -287,16 +299,16 @@ def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):
     import struct
     size, path, want = 320 * 240, tmp_path / "capture.bin", {}
     with open(path, "wb") as f:
-        for n in (5, 6, 7):
-            f.write(struct.pack("<5I", n, 90 + n, 1, 5 << 24, n != 5))
+        for n in (5, 6, 7, 8):
+            f.write(struct.pack("<5I", n, 90 + n, 1, 5 << 24, {5: 0, 8: 2}.get(n, 1)))
             # the colour 3 of 31 is stored as 25 and shown as 24, 24 as 197 and 198; 5 to 7 as 41, 49, 58 and 41, 49, 57
-            stored, seen = {5: (41, 41), 6: (49, 49), 7: (58, 57)}[n]
-            f.write(bytes([stored, 25, 197, 0]) * size + (bytes([stored, 197, 0, 128]) * size if n != 5 else b""))
+            stored, seen = {5: (41, 41), 6: (49, 49), 7: (58, 57), 8: (41, 41)}[n]
+            f.write(bytes([stored, 25, 197, 0]) * size + (bytes([stored, 197, 0, 128]) * size if n in (6, 7) else b""))
             seen = [hashlib.sha1(bytes([seen, *rest, 255]) * size).hexdigest() for rest in ((24, 198), (198, 0))]
-            want[n - 2] = (seen[0], seen[1] if n != 5 else None)       # captured two passes later
-    assert frp.captured(None, path, 5, 7, 1) == want
+            want[n - 2] = (seen[0], seen[1] if n in (6, 7) else {5: None, 8: frp.SPLIT}[n])       # captured two passes later
+    assert frp.captured(None, path, 5, 8, 1) == want
     with pytest.raises(ValueError):
-        frp.captured(None, path, 5, 8, 1)
+        frp.captured(None, path, 5, 9, 1)
 
 
 def test_the_switched_run_has_60_in_the_stretch_of_the_pixels():

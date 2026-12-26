@@ -11,7 +11,7 @@
  *     weapon: pass=P give=N energy=N                               the slot is in his hand from this pass on
  *     weapon: pass=P handler=NAME slot=N phase=N lock=B            the game entered this handler of Weapon_special_handlers for him
  *     weapon: pass=P shot=TYPE                                     a shot record came to life; TYPE is 128 + the weapon that fired it
- *     drawn: pass=P live=SHA1 between=SHA1|-                       in place of --between-capture's pixels: what the pace log would call them */
+ *     drawn: pass=P live=SHA1 between=SHA1|split|-                 in place of --between-capture's pixels: what the pace log would call them */
 #include "../cd/sha1.h"
 #include "../gpu/vk/framelist.h"
 #include "actoranim.h"
@@ -236,6 +236,8 @@ bool __wrap_pc_between_capture(FILE *out, unsigned pass) {
     const FrameListInfo *list = framelist_info(0);
     unsigned scale = gpu_select_scale() * gpu_select_shrink(), x = list->flip & 1023, y = list->flip >> 10 & 511;
     char hash[2][41] = {"-", "-"};
+
+    if (gpu_select_between_split()) snprintf(hash[1], sizeof hash[1], "split");
 
     (void)out;
     if (gpu_select_mode() != GPU_SELECT_VULKAN || scale == 0 || list->state != FRAMELIST_WHOLE || x + 320 > 1024 || y + 240 > 512) return false;

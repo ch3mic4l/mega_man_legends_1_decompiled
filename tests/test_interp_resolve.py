@@ -27,7 +27,7 @@ def test_edges_and_mutants(tmp_path):
     for rule, (before, after) in enumerate([
         ("v->previous->r[i][j] * v->model[j]", "v->previous->r[i][j] * v->model[0]"),
         ("delta + 12", "12"),
-        ("z > limit ? z : limit", "z"),
+        ("z > limit ? z : limit", "z > limit ? z : z"),
         (".rule = PC_INTERP_NONE", ".rule = PC_INTERP_WORLD"),
     ], 1):
         mutant = tmp_path / f"rule{rule}.c"

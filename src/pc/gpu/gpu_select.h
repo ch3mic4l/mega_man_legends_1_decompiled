@@ -228,6 +228,8 @@ void gpu_select_between(GpuBetweenFn blend);
 typedef u32 (*GpuBetweenSpriteFn)(const u32 *source, u32 *words, const u32 (**extra)[4]);
 void gpu_select_between_sprites(GpuBetweenSpriteFn move);
 int gpu_select_between_ready(void);
+/* For the test reader: the armed replay could not be made because its list began or ended in the middle of an upload. */
+int gpu_select_between_split(void);
 int gpu_select_between_pixels(u32 *out, int live);
 
 /* The in-between pictures of the list being drawn, for the window (features/interp/frame_rate.h). `seeds` is asked at each

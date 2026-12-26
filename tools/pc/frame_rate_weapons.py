@@ -52,7 +52,7 @@ LEAST_BETWEEN = 10
 CALL = re.compile(r"^weapon: pass=(\d+) handler=(\w+) slot=(-?\d+) phase=(-?\d+) lock=([01])$", re.M)
 GIVE = re.compile(r"^weapon: pass=(\d+) give=(\d+) energy=(-?\d+)$", re.M)
 SHOT = re.compile(r"^weapon: pass=(\d+) shot=(\d+)$", re.M)
-DRAWN = re.compile(r"^drawn: pass=(\d+) live=([0-9a-f]{40}) between=([0-9a-f]{40}|-)$", re.M)
+DRAWN = re.compile(r"^drawn: pass=(\d+) live=([0-9a-f]{40}) between=([0-9a-f]{40}|split|-)$", re.M)
 WRAPS = ["pc_frame_rate_pass", "pc_between_capture", "Nearobj_pick_nearest", ATTACK, RECOIL, SUSTAINED, LUNGE]
 
 
@@ -89,7 +89,7 @@ def plan(weapons, foes, seed):
 
 def drawn(run, path, first, last, scale):
     """frame_rate_play.captured() for this program, which prints the hashes."""
-    got = {int(n): (live, None if mid == "-" else mid) for n, live, mid in DRAWN.findall(run.text)}
+    got = {int(n): (live, {"-": None, "split": frp.SPLIT}.get(mid, mid)) for n, live, mid in DRAWN.findall(run.text)}
     if list(got) != list(range(first - 2, last - 1)):
         raise ValueError(f"{len(got)} passes of {last - first + 1}")
     return got

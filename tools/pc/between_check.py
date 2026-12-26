@@ -54,7 +54,11 @@ def twins(off, on, frames, scale, inactive=False):
     print(f"equal on {len(actual)} passes, completed={completed} moved={moved}")
 
 
+SPLIT = b""     # in place of a second picture: its list began or ended in the middle of an upload, where it cannot be drawn again
+
+
 def pictures(stream, first, last, scale):
+    """(pass, the game's picture, the one half way to it) of a capture; the last is None, or SPLIT with its reason."""
     size = 320 * 240 * scale * scale * 4
     previous = None
     for number in range(first, last + 1):
@@ -62,15 +66,15 @@ def pictures(stream, first, last, scale):
         if len(header) != HEADER.size:
             raise ValueError(f"missing header at pass {number}")
         n, index, factor, flip, ready = HEADER.unpack(header)
-        if (n != number or not index or factor != scale or ready > 1 or flip >> 24 != 5
+        if (n != number or not index or factor != scale or ready > 2 or flip >> 24 != 5
                 or (flip & 1023) > 704 or ((flip >> 10) & 511) > 272):
             raise ValueError(f"bad capture header at pass {number}")
         if previous is not None and index != previous + 1:
             raise ValueError(f"nonconsecutive lists at pass {number}")
         previous = index
         live = stream.read(size)
-        private = stream.read(size) if ready else None
-        if len(live) != size or (ready and len(private) != size):
+        private = stream.read(size) if ready == 1 else SPLIT if ready else None
+        if len(live) != size or (ready == 1 and len(private) != size):
             raise ValueError(f"short pixels at pass {number}")
         yield n, live, private
     if stream.read(1):
@@ -86,7 +90,7 @@ def sheets(path, folder, first, last, scale):
     count = 0
     with path.open("rb") as stream:
         for n, live, mid in pictures(stream, first, last, scale):
-            if prior is not None and mid is not None:
+            if prior is not None and mid:
                 rgb = bytearray()
                 for offset in range(0, len(live), row):
                     for image in (prior, mid, live):

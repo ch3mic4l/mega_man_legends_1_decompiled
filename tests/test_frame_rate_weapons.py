@@ -94,10 +94,10 @@ def test_runs_that_part_and_a_run_without_pictures_in_between():
 
 def test_a_drawing_that_misses_a_pass_is_refused():
     line = "drawn: pass={} live=" + "a" * 40 + " between={}"
-    run = SimpleNamespace(text="\n".join([line.format(3, "-"), line.format(4, "b" * 40)]))
-    assert frw.drawn(run, None, 5, 6, 2) == {3: ("a" * 40, None), 4: ("a" * 40, "b" * 40)}
+    run = SimpleNamespace(text="\n".join([line.format(3, "-"), line.format(4, "b" * 40), line.format(5, "split")]))
+    assert frw.drawn(run, None, 5, 7, 2) == {3: ("a" * 40, None), 4: ("a" * 40, "b" * 40), 5: ("a" * 40, frw.frp.SPLIT)}
     with pytest.raises(ValueError):
-        frw.drawn(run, None, 5, 7, 2)
+        frw.drawn(run, None, 5, 8, 2)
 
 
 def test_the_windows_colours_are_the_shaders_rule():

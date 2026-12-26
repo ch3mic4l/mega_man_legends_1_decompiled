@@ -33,7 +33,9 @@ THE PICTURES, judged against the 30 run's window and not against what the progra
 THE PIXELS IN BETWEEN. The rules above say of a blend only when it is shown. --pixels FIRST:LAST (passes; the player should move there) looks at
 the picture itself: a run at 30, without a window, draws the picture half way between two passes a second way (--between-draw: at the next flip,
 when both passes are over, on a picture of its own; judge_pixels). Every blend at 1/2 in that stretch must be that picture to the last bit, every
-finished pass the game's own, and enough of them must differ from both their neighbours. Without --pixels the result says "only the order of the
+finished pass the game's own, and enough of them must differ from both their neighbours. Where a pass ends or begins in the middle of an upload to
+the VRAM the second drawing cannot be made: such blends are counted (SPLIT), only their order is checked, and more than MOST_SPLIT of them, or one
+missing for any other reason, is a failure. Without --pixels the result says "only the order of the
 pictures in between was checked".
 
 Anything the log lacks (a vblank, a hash, a pass the 30 run never showed, the last line) is a failure, not a skip.
@@ -235,6 +237,8 @@ def judge(ref, run, name="60", others=(), loading=None, early=(), dark=None):
 
 
 HALF = Fraction(1, 2)
+SPLIT = ""              # in place of the second drawing's hash: between_check.SPLIT
+MOST_SPLIT = 0.05       # of the pictures half way; the most in a real run was 2.5 % (the shock wave in the arena)
 LEAST_MOVED = 50        # so many pictures in between must differ from the pass before and the pass after
 
 
@@ -250,16 +254,16 @@ def shown_as(pixels):
 
 
 def captured(run, path, first, last, scale):
-    """{pass drawn: (hash of the game's own picture, hash of the one half way to it or None)} of a --between-capture file. The file has them under
+    """{pass drawn: (hash of the game's own picture, hash of the one half way to it, SPLIT or None)} of a --between-capture file. The file has them under
     the pass at whose top they were read, two after the pass drawn: N is walked in the loop of N, the flip in the loop of N + 1 ends its list and
     turns the display to it, and the top of N + 2 comes next."""
     with open(path, "rb") as stream:
-        return {n - 2: (shown_as(live), shown_as(mid) if mid else None) for n, live, mid in between_check.pictures(stream, first, last, scale)}
+        return {n - 2: (shown_as(live), shown_as(mid) if mid else None if mid is None else SPLIT) for n, live, mid in between_check.pictures(stream, first, last, scale)}
 
 
 def judge_pixels(rows, drawn, name="60", least=LEAST_MOVED):
     """(problems, blends compared) of the pictures `rows` against `drawn` (captured()): what the window showed of a pass and of the way to it."""
-    problems, moved, half, whole, other = [], 0, 0, 0, 0
+    problems, moved, half, whole, other, split = [], 0, 0, 0, 0, 0
     for r in rows:
         if not r.known or r.b not in drawn or r.kind == "display":
             continue
@@ -272,6 +276,8 @@ def judge_pixels(rows, drawn, name="60", least=LEAST_MOVED):
             other += 1
         elif mid is None:
             problems.append(f"{name}: vblank {r.clock}: a picture on the way to pass {r.b}, and the other way of drawing has none")
+        elif mid == SPLIT:
+            split += 1
         else:
             half += 1
             before = drawn.get(r.b - 1, (None,))[0]
@@ -280,10 +286,12 @@ def judge_pixels(rows, drawn, name="60", least=LEAST_MOVED):
                 same = [what for what, x in ((f"pass {r.b - 1} again", before), (f"pass {r.b} itself", live)) if x == r.window]
                 same += [f"the way to pass {n}" for n, (_, x) in drawn.items() if x == r.window]
                 problems.append(f"{name}: vblank {r.clock}: the picture on the way to pass {r.b} has the wrong pixels" + (f": {same[0]}" if same else ""))
+    if split > MOST_SPLIT * (half + split):
+        problems.append(f"{name}: {split} of {half + split} pictures half way have no second drawing (an upload was under way), more than {MOST_SPLIT:.0%}")
     if moved < least:
         problems.append(f"{name}: only {moved} pictures in between that differ from both passes in the stretch of --pixels, {least} are asked for")
     line = (f"pixels  {name}: {half} pictures half way and {whole} finished ones compared with a second drawing, {moved} of the half way ones unlike both "
-            f"passes, {len(problems)} wrong; {other} at another time than 1/2: only their order was checked")
+            f"passes, {len(problems)} wrong; {other} at another time than 1/2 and {split} half way during an upload: only their order was checked")
     return problems, half, line
 
 

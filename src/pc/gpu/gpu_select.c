@@ -1988,6 +1988,7 @@ static int split_start[2];
 static GpuBetweenFn between_fn;
 static GpuBetweenSpriteFn between_sprite;
 static int between_ready;
+static int between_split;
 static GpuBetweenSeeds between_seeds;
 
 void gpu_select_between_ahead(GpuBetweenSeeds seeds) {
@@ -1997,7 +1998,7 @@ void gpu_select_between_ahead(GpuBetweenSeeds seeds) {
 
 void gpu_select_between(GpuBetweenFn blend) {
     between_fn = blend;
-    between_ready = 0;
+    between_ready = between_split = 0;
 }
 
 void gpu_select_between_sprites(GpuBetweenSpriteFn move) {
@@ -2007,6 +2008,10 @@ void gpu_select_between_sprites(GpuBetweenSpriteFn move) {
 int gpu_select_between_ready(void) {
     return between_ready && s.mode == GPU_SELECT_VULKAN && list_scale == vkback_scale() &&
            list_shrink == vkback_shrink() && !vkback_error();
+}
+
+int gpu_select_between_split(void) {
+    return between_split;
 }
 
 int gpu_select_between_pixels(u32 *out, int live) {
@@ -2314,6 +2319,7 @@ static void list_flip(u32 word) {
     if (motion_only && s.mode == GPU_SELECT_VULKAN) {
         u32 seeds = between_seeds ? between_seeds() : 1;
 
+        between_split = between_fn != NULL && (split_start[0] || split_start[1]);
         between_ready = draw_between(1, between_fn);
         between_fn = NULL;
         if (seeds && !upload_pending()) (void)vkback_between_seeds(seeds);

@@ -52,12 +52,12 @@ bool pc_between_capture(FILE *out, unsigned pass) {
     unsigned scale = gpu_select_scale() * gpu_select_shrink(), x = list->flip & 1023, y = (list->flip >> 10) & 511;
     if (gpu_select_mode() != GPU_SELECT_VULKAN || !scale || list->state != FRAMELIST_WHOLE ||
         x + 320 > 1024 || y + 240 > 512) return false;
-    u32 header[] = {pass, list->number, scale, list->flip, gpu_select_between_ready()};
+    u32 header[] = {pass, list->number, scale, list->flip, gpu_select_between_ready() ? 1 : gpu_select_between_split() ? 2 : 0};
     if (fwrite(header, sizeof header, 1, out) != 1) return false;
     u32 *pixels = malloc(sizeof(u32) * 1024 * 512 * scale * scale);
     if (!pixels) return false;
     bool ok = true;
-    for (unsigned n = 0; ok && n <= header[4]; ++n) {
+    for (unsigned n = 0; ok && n <= (header[4] == 1); ++n) {
         ok = gpu_select_between_pixels(pixels, !n);
         for (unsigned row = 0; ok && row < 240 * scale; ++row) {
             const u32 *line = pixels + ((y * scale + row) * 1024 + x) * scale;
