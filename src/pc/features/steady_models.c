@@ -45,12 +45,18 @@ static const char *const result_names[PC_STEADY_RESULTS] = {"exact", "no record"
 PcSteadyHow pc_steady_corner(const PcVertex *v, u32 word, GpuVkCorner *out) {
     double sx = (double)(s16)(word & 0xFFFFu), sy = (double)(s16)(word >> 16);
     double x = v->x, y = v->y;
-    double depth = v->view[2];
-    PcSteadyHow how = PC_STEADY_GTE;
 
     if (!(x - sx >= -WORD_BELOW && x - sx <= WORD_ABOVE && y - sy >= -WORD_BELOW && y - sy <= WORD_ABOVE)) {
         return PC_STEADY_SATURATED;
     }
+    return pc_steady_place(v, out);
+}
+
+PcSteadyHow pc_steady_place(const PcVertex *v, GpuVkCorner *out) {
+    double x = v->x, y = v->y;
+    double depth = v->view[2];
+    PcSteadyHow how = PC_STEADY_GTE;
+
     if (v->h != 0 && depth >= 1.0 && depth < 65536.0) {
         double ir1 = floor(v->view[0]), ir2 = floor(v->view[1]), sz = floor(depth);
         int overflow = 0;

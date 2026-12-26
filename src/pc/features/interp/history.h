@@ -60,4 +60,7 @@ typedef struct {
 /* Specify the form from draw provenance if it is known to the caller.
  * old_index == SIZE_MAX uses the prior pass's uniform projection settings. */
 PcHistoryResult pc_history_resolve(size_t index, size_t old_index, PcScaleForm form);
+/* The other way round: a world point of the prior pass, seen by the newest camera (`from`), and where it was drawn (`to`). */
+PcHistoryResult pc_history_ahead(size_t old_index);
+uint16_t pc_history_newest_h(void);
 #endif

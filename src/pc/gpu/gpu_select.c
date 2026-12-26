@@ -1987,6 +1987,7 @@ static int motion_only;
 static int split_start[2];
 static GpuBetweenFn between_fn;
 static GpuBetweenSpriteFn between_sprite;
+static GpuBetweenFillFn between_fill;
 static int between_ready;
 static int between_split;
 static GpuBetweenSeeds between_seeds;
@@ -2003,6 +2004,10 @@ void gpu_select_between(GpuBetweenFn blend) {
 
 void gpu_select_between_sprites(GpuBetweenSpriteFn move) {
     between_sprite = move;
+}
+
+void gpu_select_between_fill(GpuBetweenFillFn fill) {
+    between_fill = fill;
 }
 
 int gpu_select_between_ready(void) {
@@ -2026,6 +2031,27 @@ static int upload_pending(void) {
     return up.active;
 }
 
+int gpu_select_exact_corners(const FrameListEntry *e, const u32 *words, GpuVkCorner at[4]) {
+    return e->exact && s.exact_fn != NULL && s.exact_fn(s.exact_user, words, e->count, e->record, at, 1);
+}
+
+static int draw_beside(u32 sent[6], const GpuBetweenPolygon *p, u32 n) {
+    int ok = 1;
+
+    gpu_soft_set_unseen(0);
+    vkback_between_extra(1);        /* as the added sprites: the list's own drawing is counted without them */
+    for (; ok && n > 0; --n, ++p) {
+        u32 env[6];
+        u32 count = framelist_env_delta(sent, &p->entry, p->words, env);
+
+        ok = count == 0 || vkback_gp0(env, count) == count;
+        if (ok && p->entry.exact) vkback_exact(p->entry.vertices, p->at);
+        ok = ok && vkback_gp0(p->words, p->entry.count) == 1;
+    }
+    vkback_between_extra(0);
+    return ok;
+}
+
 /* Copies and uploads are the writes captured by the backend. Replay no
  * GPUREAD or transfer command. Send the original state even for a polygon
  * whose own page will replace part of E1. */
@@ -2035,7 +2061,11 @@ static int draw_between(u32 which, GpuBetweenFn blend) {
     int ok = 1, drew = 0;
     if (!blend || list->state != FRAMELIST_WHOLE || !list->replayable ||
         split_start[0] || (which ? split_start[1] : upload_pending()) || !vkback_between_begin()) return 0;
-    for (u32 i = 0; ok && i < list->entries; ++i) {
+    for (u32 i = 0; ok && i <= list->entries; ++i) {
+        const GpuBetweenPolygon *beside = NULL;
+        u32 besides = between_fill ? between_fill(which, i, &beside) : 0;
+        if (besides) ok = draw_beside(sent, beside, besides);
+        if (!ok || i == list->entries) break;
         const FrameListEntry *e = framelist_entry(which, i);
         if (e->kind != FRAMELIST_DRAW && e->kind != FRAMELIST_FILL) continue;
         const u32 *words = framelist_words(which, e);
@@ -2050,8 +2080,7 @@ static int draw_between(u32 which, GpuBetweenFn blend) {
         }
         if (e->kind == FRAMELIST_DRAW) drew = 1;
         if ((e->code >> 5) == 1) {
-            if (e->count > 12 || (e->exact && (!s.exact_fn ||
-                !s.exact_fn(s.exact_user, words, e->count, e->record, at, 1)))) {
+            if (e->count > 12 || (e->exact && !gpu_select_exact_corners(e, words, at))) {
                 ok = 0;
                 break;
             }

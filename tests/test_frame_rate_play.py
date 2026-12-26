@@ -279,19 +279,13 @@ def test_a_stretch_that_shows_nothing_of_it_is_refused():
     for r in third:
         r.t = frp.Fraction(1, 3) if r.kind == "blend" else r.t
     found, compared, line = frp.judge_pixels(third, second(), least=1)
-    assert compared == 0 and found and "7 at another time than 1/2 and 0 half way during an upload: only their order was checked" in line
+    assert compared == 0 and found and "7 at another time than 1/2: only their order was checked" in line
 
 
-def test_blends_during_an_upload_are_counted_up_to_a_limit(monkeypatch):
-    """No second drawing for that reason is no pass: the line says so, one too many is red, and so is one missing for no reason."""
-    drawn = {**second(), 4: (window(4), frp.SPLIT)}
-    monkeypatch.setattr(frp, "MOST_SPLIT", 1 / 7)
-    found, compared, line = frp.judge_pixels(high_rows(), drawn, least=1)
-    assert found == [] and compared == 6 and "and 1 half way during an upload: only their order was checked" in line
-    two = {**drawn, 5: (window(5), frp.SPLIT)}
-    assert "2 of 7 pictures half way have no second drawing" in " ".join(frp.judge_pixels(high_rows(), two, least=1)[0])
-    monkeypatch.undo()
-    assert "1 of 7 pictures half way have no second drawing" in " ".join(frp.judge_pixels(high_rows(), drawn, least=1)[0])
+def test_a_blend_without_its_second_drawing_is_red_whatever_the_reason():
+    for mid, why in ((None, "the other way of drawing has none"), (frp.SPLIT, "an upload was under way")):
+        found, compared, line = frp.judge_pixels(high_rows(), {**second(), 4: (window(4), mid)}, least=1)
+        assert len(found) == 1 and "on the way to pass 4, and " + why in found[0] and compared == 6 and ", 1 wrong;" in line
 
 
 def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):

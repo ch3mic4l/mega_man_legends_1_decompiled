@@ -790,7 +790,8 @@ static void on_feature_pass(const PcPassEvent *ev) {
         if (ev->pass == between_last) between_file = NULL;
         else between_first++;
     }
-    if (between_draw) pc_between_pass(pc_clock_vblanks(), false);
+    /* A capture is held against the window's pictures (tools/pc/frame_rate_play.py), which judge the time at the walk. */
+    if (between_draw) pc_between_pass(pc_clock_vblanks(), between_last != 0);
     pc_frame_rate_pass(ev->pass, pc_clock_vblanks());    /* 2.0 "Frame rate"; off: nothing */
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);

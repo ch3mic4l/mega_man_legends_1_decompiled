@@ -47,7 +47,7 @@ def test_a_run_on_another_device_is_refused(between, tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("case", ["changes", "batch", "env", "start", "end", "half", "appear", "vanish", "model", "jump", "camera", "skip", "placed", "track", "follow", "overflow", "resume", "aim",
                                   "extra", "empty", "overflow-list", "scale", "loss", "missing", "reuse", "part", "reverse",
-                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead"])
+                                  "root-limit", "root-over", "offset-limit", "offset-over", "half-turn", "deep", "clipped", "check", "counted", "wrap", "ahead", "edge", "edge-inside"])
 @pytest.mark.parametrize("scale", [1, 4])
 @pytest.mark.parametrize("depth", ["0", "1"])
 def test_between(between, case, scale, depth):
@@ -90,8 +90,8 @@ def test_random_wrapped_polygons_are_the_same_in_the_private_picture(between, sc
      "    vp.x = vp.y = between.active ? 0.0f : (float)(g.view_lo * (s32)n);\n", "!memcmp(depth, live_depth, bytes)", "1"),
     ("gpu/gpu_select.c", "counted", 1, "memcpy(s.feat_seen, feats, sizeof(feats));", "", "found == 1", "1"),
     ("features/steady_models.c", "check", 4, "out[i].whole = 1;", "out[i].whole = !replay;", "!c.differing", "1"),
-    ("features/interp/between.c", "clipped", 4, "!exact[i].whole && ", "", "!result[", "1"),
-    ("features/interp/between.c", "deep", 1, "(1-fraction)*m->previous[2]", "(1-fraction)*exact[i].depth", "1.f/384", "1"),
+    ("features/interp/between.c", "clipped", 4, "    *word = pc_interp_blend(m, t).screen;", "    if (m->from.x < 1024) *word = pc_interp_blend(m, t).screen;", "!result[", "1"),
+    ("features/interp/between.c", "deep", 1, "(1-t)*m->previous[2]", "(1-t)*exact->depth", "1.f/384", "1"),
 ])
 def test_depth_fault(tmp_path, src, case, scale, old, new, diagnostic, depth):
     src = Path("src/pc") / src
@@ -154,6 +154,34 @@ def test_ahead_fault(tmp_path, src, old, new, diagnostic):
     assert p.returncode == 0, p.stdout + p.stderr
     p = play(out, "ahead", 1, good=False)
     assert p.returncode != 0 and diagnostic in p.stderr
+
+
+@pytest.mark.parametrize("old,new,case", [
+    ("gpu_select_between_fill(fill);", "", "edge"),                                                     # the bare strip
+    ("fraction*e->depth[0] + (1 - fraction)*e->depth[1] < depth", "0", "edge"),                         # all of them under the far tile
+    ("filling.last = i;", "filling.last = framelist_info(which)->entries - 1;", "edge"),                # over the gauge
+    ("move(&e->corner[i], 1 - fraction,", "move(&e->corner[i], 1,", "edge"),                            # where it was a pass before
+    ("if (!beside(there, n, &s) || beside(here, n, &s)) return;", "", "edge-inside"),                    # a tile that went for another reason
+])
+@pytest.mark.parametrize("scale", [1, 4])
+def test_edge_fault(tmp_path, old, new, case, scale):
+    """The strip beside the picture that the newest list does not cover half way back."""
+    src = Path("src/pc/features/interp/between.c")
+    original = src.read_text()
+    assert original.count(old) == 1
+    mutant = tmp_path / src.name
+    mutant.write_text(original.replace(old, new))
+    out = tmp_path / "mutant"
+    p = build(out, ["-I" + str(src.parent), mutant], fixture="tests/pc_between.c")
+    assert p.returncode == 0, p.stdout + p.stderr
+    p = play(out, case, scale, good=False, N4_STEADY="1")
+    assert p.returncode != 0 and "edges: Assertion" in p.stderr
+
+
+@pytest.mark.parametrize("scale", [1, 2, 4])
+@pytest.mark.parametrize("case", ["edge", "edge-inside"])
+def test_edge_at_exact_corners(between, case, scale):
+    play(between, case, scale, N4_STEADY="1")
 
 
 @pytest.mark.parametrize("load", [0, 1500])

@@ -271,6 +271,75 @@ static void ahead(unsigned scale, u32 *live, u32 *result, size_t bytes, float *l
     free(want);
 }
 
+/* THE PICTURE'S EDGE. A far blue tile and a near white one of the map; the camera moves 32 units to the side and back. In the pass
+ * at -32 the white one lies wholly left of the picture, so the game does not send it: half way it still covers x 0..16 of y 8..16,
+ * before the blue tile (0..42) and under the red gauge (0..4). */
+static u32 tiles[2][2][5];
+static void world_quad(u32 *p, int x0, int width, int top, int height, int z, int camera, u32 colour) {
+    u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [5]=(u32)camera, [26]=256};
+    const s8 face[12] = {0, (s8)height, 0, (s8)width, (s8)height, 0, 0, 0, 0, (s8)width, 0, 0};
+    const s16 origin[3] = {(s16)x0, (s16)(top + height), (s16)z};
+    memcpy(g_scratch + 0x140, origin, sizeof origin);
+    p[0] = colour;
+    pc_hook_interp_tile(face, face, NULL, 0, 0, 0, 1);
+    for (int i = 0; i < 4; ++i) {
+        if (i == 3) pc_hook_interp_tile(face, face, NULL, 0, 0, 3, 1);
+        int wx = x0 + (i & 1)*width, wy = top + (i >> 1)*height, x = (int)floor((wx + camera)*256.0/z), y = wy*256/z;
+        int64_t view[] = {4096LL*(wx + camera), 4096LL*wy, 4096LL*z}, input[] = {wx, wy, z};
+        const double n = 65536*256.0/z;
+        p[i+1] = (u32)y << 16 | (u32)(x & 0xffff);
+        pc_hook_precise_project(view, (u32)n, (wx + camera)*256.0/z, wy*256.0/z, ctrl, p[i+1], input, 1);
+        pc_hook_precise_store(14, p+i+1, p[i+1]);
+    }
+}
+
+static void edge_scene(unsigned bank, bool inside) {
+    u32 ctrl[32] = {[0]=4096, [2]=4096, [4]=4096, [26]=256};
+    const int camera = bank ? inside ? -8 : -32 : 0;
+    ctrl[5] = (u32)camera;
+    g_scratch[0] = bank;
+    memcpy(g_scratch + 8, ctrl, 32);
+    pc_hook_interp_camera();
+    world_quad(tiles[bank][0], -20, 120, 16, 16, 512, camera, 0x28f80000);
+    if (!bank) world_quad(tiles[bank][1], 0, 32, 8, 8, 256, camera, 0x28f8f8f8);
+}
+
+static void edge_draw(unsigned bank) {
+    const u32 env[] = {0xe1000400, 0xe2000000, 0xe3000000, 0xe407ffff, 0xe5000000, 0xe6000000}, clear[] = {0x02000000, 0, 0x01000200};
+    static const u32 gauge[] = {0x280000f8, 0x00080000, 0x00080004, 0x00100000, 0x00100004};
+    gpu_select_gp0(env, 6);
+    gpu_select_gp0(clear, 3);
+    GpuPrimSink sink = gpu_set_prim_sink(NULL, NULL);
+    gpu_set_prim_sink(sink, NULL);
+    sink(tiles[bank][0], 5, NULL);
+    if (!bank) sink(tiles[bank][1], 5, NULL);
+    sink(gauge, 5, NULL);
+}
+
+static void edges(unsigned scale, bool inside, u32 *live, u32 *result) {
+    PcInterpPass pass = {.full_clear=true, .vblanks=2};
+    play_on();
+    copies = 1;
+    for (unsigned i = 0; i < 8; ++i) {
+        const unsigned bank = i & 1;
+        edge_scene(bank, inside);
+        flip(pass);
+        edge_draw(bank);
+        assert(vkback_picture_pixels(live, 0));
+        if (i < 2) continue;        /* no pass before it yet */
+        assert(pc_between_replay(0.5));
+        assert(gpu_vk_between_pixels(result));
+        const u32 *row = result + (size_t)12*scale*1024*scale, *now = live + (size_t)12*scale*1024*scale;
+        const u32 red = now[2*scale], blue = now[30*scale], white = row[8*scale];
+        assert(red && blue && red != blue && row[2*scale] == red);
+        if (bank) assert(now[8*scale] == blue);
+        if (inside && bank) assert(white == blue);          /* it is gone for another reason: not drawn */
+        else assert(white && white != blue && white != red && row[14*scale] == white);
+        if (!inside) assert(row[20*scale] == blue && row[40*scale] == blue && !row[44*scale]);
+    }
+    play_off();
+}
+
 static int by_size(const void *a, const void *b) {
     const double x = *(const double *)a, y = *(const double *)b;
     return (x > y) - (x < y);
@@ -442,6 +511,10 @@ int main(int argc, char **argv) {
     }
     if (CASE("ahead")) {
         ahead(scale, live, result, bytes, live_depth, depth);
+        return 0;
+    }
+    if (CASE("edge") || CASE("edge-inside")) {
+        edges(scale, CASE("edge-inside"), live, result);
         return 0;
     }
     if (CASE("bench-pairs")) {
