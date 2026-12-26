@@ -134,8 +134,10 @@ The two runs of one configuration differ by up to 0.7 ms on the RTX 2080 (BASE a
 revision before this work allocates, to the byte, and makes no velocity draw.
 
 The situations (revision af0d58be9e, on mml1-2.0 c620b64c47; software driver, 2x; MJS 261226-053017-c1220b, 261226-053019-9a1106,
-261226-053022-654bff, 261226-053024-54f7b4, 261226-053026-b9873a; the card run 261226-053027-350b4c). In every one the game
-with the switch off and with it on equals the build of c620b64c47 on every pass: display area, RAM, colour, sound.
+261226-053022-654bff, 261226-053024-54f7b4, 261226-053026-b9873a; the card run 261226-053027-350b4c; run again at e2c8e8160a
+on mml1-2.0 bb1e8e1ad8, after lane7's layers came in, with the same figures in every row: MJS 261226-085256-ea82fb,
+261226-085258-e2a18e, 261226-085301-ea56a9, 261226-085303-1774a9, 261226-085306-1850fe, the card run 261226-085307-88635c).
+In every one the game with the switch off and with it on equals the build of mml1-2.0 on every pass: display area, RAM, colour, sound.
 Shares are of the picture over the situation's passes.
 
 | Situation (group) | Passes | None | Known | No-record | Cut | New object | Object jump | Unresolved |
@@ -176,9 +178,9 @@ pass lies under a semi-transparent box) and claims no comparison. Not tried at a
 tried place outside the picture, under a semi-transparent primitive's box, or where both passes show something without a
 record (the status display, text): a wrong vector there is not found by this comparison.
 
-Cost at af0d58be9e on the RTX 5080 (MJS 261226-053027-350b4c): 2x 2.220 ms a pass off, 2.754 on (+0.535 ms; BASE 2.146); 4x
-2.281 off, 2.818 on (+0.538 ms; BASE 2.215); the added device memory as in the table above; off allocates what BASE
-allocates, to the byte.
+Cost at e2c8e8160a on the RTX 5080 (MJS 261226-085307-88635c): 2x 2.111 ms a pass off, 2.616 on (+0.505 ms; BASE 2.105); 4x
+2.201 off, 2.692 on (+0.491 ms; BASE 2.184); the added device memory as in the table above; off allocates what BASE
+allocates, to the byte. (At af0d58be9e, MJS 261226-053027-350b4c: +0.535 ms and +0.538 ms.)
 
 What the pictures show, and what is left for the upscaler work to decide:
 
