@@ -11,7 +11,8 @@ For each group of moments, one replay from power-on or from a card, then a camer
   them: `P6 auto`), the vectors are tried on the colour of the pass before (`back` lines): the place a vector names must hold
   the pixel's colour better than the same place, half the vector, twice the vector and the vector reversed. Left out, and
   counted in the line: a pixel with a tried place outside the picture, under a semi-transparent primitive's box (the veil), or
-  where the pass before shows something flat (class none or no-record). A wrong vector there is not found by this comparison;
+  where both passes show something without a projection record (class no-record standing there: the status display, text).
+  A wrong vector there is not found by this comparison;
   beside each kind the reversed vectors must still be refused (`planted:` lines). A group that claims
   this comparison (COMPARED) and has no judged pass FAILS as inconclusive; one that does not claim it is printed as
   `not compared` and named in the last line.
@@ -118,8 +119,13 @@ W_GIVE = re.compile(r"^weapon: pass=(\d+) give=(\d+) energy=(-?\d+)$", re.M)
 W_SHOT = re.compile(r"^weapon: pass=(\d+) shot=(\d+)$", re.M)
 PLANTED = {-1.0: False, 2.0: False, 0.5: False}     # the `back` check's planted faults: refused yet?
 VEILED = []     # the first accepted pass with pixels left out under the veil, on which the reversed vectors were refused
-FLATTED = []    # the same for the pixels left out because a tried place of the pass before shows something flat
-FLAT = (0.0, 2.0)   # the classes without a place in space: none, no-record (the status display, text, a fill)
+FLATTED = []    # the same for the pixels left out because a tried place shows something standing without a record in both passes
+# The class of what stands in front of the scene: no-record (the status display, text). A tried place is left out only when BOTH
+# passes have it there. The class alone is not enough: a polygon of the scene whose corner the recorder lost is no-record too, and
+# with every such place of the pass before left out the boss room's pass 5215 lost the 2040 pixels whose vector names the boss's
+# own body one pass earlier and was refused (MJS 261226-041752-a6bdb2). Class none (nothing drawn) is never left out: a vector
+# that names a place where nothing was drawn is something this comparison must see.
+STANDING = 2.0
 LATE = []       # failures of the `back` lines: told at the end, after every other line of the job is out
 UNCOMPARED = []  # the groups run that do not claim the comparison with the game's colour
 shares = defaultdict(lambda: [0, [0]*7, (0.0, "")])    # stage -> passes, pixels by class, the longest vector in PS1 pixels and where
@@ -231,11 +237,11 @@ def back(n, k, given=1.0):
     """The vectors of pass K tried on the colour of pass K-1: (pixels judged, {multiple: summed colour difference}, pixels left
     out because one of the tried places is outside the picture, pixels left out because the pixel in pass K or one of the tried
     places in pass K-1 lies under the veil: in the box of a semi-transparent primitive, where the colour is a mix of two layers
-    and says nothing of the layer the vector belongs to, pixels left out because one of the tried places in pass K-1 shows
-    something flat (class none or no-record: the status display, text, a fill): it stood in front of the surface there, or
-    nothing with a place in space was drawn, and the colour there is not the surface's. With most of a pass under the veil
-    the pixels beside the status display were all that was left, and the pass was refused where the vector is the ground's
-    (played2 2x pass 2185, MJS 261226-024756-dee7fe)). `given`: a planted fault, the picture's vectors times it."""
+    and says nothing of the layer the vector belongs to, pixels left out because one of the tried places is class no-record
+    in pass K-1 and in pass K (STANDING: the status display, text): it stood in front of the surface there, and the colour
+    there is not the surface's. With most of a pass under the veil the pixels beside the status display were all that was
+    left, and the pass was refused where the vector is the ground's (played2 2x pass 2185, MJS 261226-024756-dee7fe)).
+    `given`: a planted fault, the picture's vectors times it."""
     w, h, now, v, veil = dump_of(k, n)
     w0, h0, before, v_before, veil_before = dump_of(k-1, n)
     require((w0, h0) == (w, h), f"pass {k}: the display's size changed")
@@ -253,7 +259,7 @@ def back(n, k, given=1.0):
         if veil[i] or any(veil_before[y*w+x] for x, y in places):
             veiled += 1
             continue
-        if any(v_before[4*(y*w+x)+3] in FLAT for x, y in places):
+        if any(v_before[4*(y*w+x)+3] == STANDING and v[4*(y*w+x)+3] == STANDING for x, y in places):
             flat += 1
             continue
         judged += 1
@@ -267,8 +273,8 @@ def back(n, k, given=1.0):
 def look(label, n, k, rows):
     """A refused pass is shown: its sheet, the sheet of the pass before, and a map of the judged pixels (green: the colour of the
     pass before fits the vector better than no vector; red: no vector fits better; grey: the same; blue: moving, but under the
-    veil here or at the vector's place in the pass before; blue-green: moving, but the pass before shows something flat at the
-    vector's place or at the pixel's own; black: not judged)."""
+    veil here or at the vector's place in the pass before; blue-green: moving, but both passes show something without a record
+    at the vector's place; black: not judged)."""
     for p in (k-1, k):
         sheet(label, n, p, rows.get(p))
     w, h, now, v, veil = dump_of(k, n)
@@ -286,7 +292,7 @@ def look(label, n, k, rows):
         if veil[i] or veil_before[y*w+x] or veil_before[i]:
             out.extend((0, 0, 140))
             continue
-        if v_before[4*(y*w+x)+3] in FLAT or v_before[4*i+3] in FLAT:
+        if v_before[4*(y*w+x)+3] == STANDING and v[4*(y*w+x)+3] == STANDING:
             out.extend((0, 110, 110))
             continue
         with_vector, without = gap(now[i], before[y*w+x]), gap(now[i], before[i])
@@ -609,7 +615,7 @@ def play(label, configs, faults, judging=True):
                 verdict = back_verdict(n, judged, gaps)
                 print(f"back    {label} {tag} pass {k}: {judged} pixels moving 2 PS1 pixels or more ({outside} more name a place outside, "
                       f"{veiled} more lie under a semi-transparent primitive's box in one of the two passes, "
-                      f"{flat} more name a place where the pass before shows something flat); "
+                      f"{flat} more name a place where both passes show something without a record); "
                       "colour difference to the pass before, a pixel (three 5-bit channels summed): " +
                       " ".join(f"x{m:g} {gaps[m]/max(judged, 1):.3f}" for m in TRIED) +
                       (": too few to judge" if verdict is None else ": the vector fits best" if not verdict else ": FAIL " + verdict))
@@ -622,8 +628,8 @@ def play(label, configs, faults, judging=True):
                 # planted on real passes: the picture's vectors reversed, doubled, halved must each be refused, on the first
                 # pass that has enough pixels moving for it (halved: twice as far)
                 # planted on the first accepted pass that leaves pixels out under the veil, and on the first that leaves some out
-                # at something flat: what is left still refuses a wrong vector
-                for count, done, what, at in ((veiled, VEILED, "beside the veil", 3), (flat, FLATTED, "beside what is flat", 4)):
+                # at something standing without a record: what is left still refuses a wrong vector
+                for count, done, what, at in ((veiled, VEILED, "beside the veil", 3), (flat, FLATTED, "beside what stands without a record", 4)):
                     if count and not verdict and not done:
                         wrong = back(n, k, -1.0)
                         refused = back_verdict(n, wrong[0], wrong[1])

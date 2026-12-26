@@ -194,36 +194,44 @@ def test_a_share_gap_names_the_first_pass_without_a_line():
         vp.share_rows(text, 1, 2)
 
 
-def test_the_colour_comparison_leaves_out_a_place_that_was_flat_in_the_pass_before_and_still_refuses_beside_it(tmp_path, monkeypatch):
-    """As above: pass 2 is pass 1 moved three pixels. The classes of the pass before decide: none (0) and no-record (2) at a tried
-    place leave the pixel out; every class a polygon with a place in space gets (1, 3, 4, 5, 6) does not."""
+def test_the_colour_comparison_leaves_out_a_place_where_both_passes_show_no_record_and_still_refuses_beside_it(tmp_path, monkeypatch):
+    """As above: pass 2 is pass 1 moved three pixels. A tried place is left out only when it is class no-record (2) in the pass
+    before AND in this pass (the status display stands there). No-record in one of the two passes only (a polygon of the scene whose
+    corner the recorder lost: the boss's body in the boss room's pass 5214), class none, and every other class are tried."""
     monkeypatch.setattr(vp, "PC", tmp_path)
     w, h = 40, 20
     stripe = lambda x: (x * 7 % 32) | (x * 3 % 32) << 5 | (x * 11 % 32) << 10     # noqa: E731
     before = [stripe(x) for _ in range(h) for x in range(w)]
     now = [stripe(x + 3) for _ in range(h) for x in range(w)]
-    vectors = [3.0, 0.0, 0.0, 1.0] * (w * h)
     clear = [0] * (w * h)
 
-    def verdicts(classes_before):
-        _dump(tmp_path, 1, w, h, before, [f for x in classes_before for f in ((3.0, 0.0, 0.0, 1.0) if x == 1 else (0.0, 0.0, 0.0, float(x)))], clear)
-        _dump(tmp_path, 2, w, h, now, vectors, clear)
+    def floats(classes):
+        return [f for x in classes for f in ((3.0, 0.0, 0.0, 1.0) if x == 1 else (0.0, 0.0, 0.0, float(x)))]
+
+    def verdicts(classes_before, classes_now):
+        _dump(tmp_path, 1, w, h, before, floats(classes_before), clear)
+        _dump(tmp_path, 2, w, h, now, floats(classes_now), clear)
         right, wrong = vp.back(1, 2), vp.back(1, 2, -1.0)
         return right, vp.back_verdict(1, right[0], right[1]), vp.back_verdict(1, wrong[0], wrong[1])
 
-    for flat in (0, 2):
-        # one column of the pass before is flat (the status display): the five pixels with a tried place on it (x-3, x, x+2 for the half,
-        # x+3, x+6 = 20) are left out, counted apart from the veil's; beside them the reversed vectors are still refused
-        right, said, reversed_ = verdicts([flat if x == 20 else 1 for _ in range(h) for x in range(w)])
-        assert (right[0], right[2], right[3], right[4]) == (26 * h, 9 * h, 0, 5 * h) and said == "" and "times" in reversed_, flat
-        # the whole pass before flat: nothing is tried; the pass says nothing and does not count as judged
-        right, said, reversed_ = verdicts([flat] * (w * h))
-        assert (right[0], right[4]) == (0, 31 * h) and said is None and reversed_ is None, flat
-    for solid in (3, 4, 5, 6):
-        # the nearest classes that are not flat (a cut, a new object, a jump, unresolved: polygons with a place in space): nothing is
-        # left out, and the reversed vectors are refused on all of it
-        right, said, reversed_ = verdicts([solid] * (w * h))
-        assert (right[0], right[4]) == (31 * h, 0) and said == "" and "times" in reversed_, solid
+    known = [1] * (w * h)
+    column = lambda c: [c if x == 20 else 1 for _ in range(h) for x in range(w)]     # noqa: E731
+    # column 20 is no-record in both passes (the status display): it has no vector itself, and the four pixels beside it with a tried
+    # place on it (x-3, x+2 for the half, x+3, x+6 = 20) are left out and counted apart from the veil's; the rest still refuses
+    right, said, reversed_ = verdicts(column(2), column(2))
+    assert (right[0], right[2], right[3], right[4]) == (26 * h, 9 * h, 0, 4 * h) and said == "" and "times" in reversed_
+    # no-record in the pass before only (a surface of the scene drawn without a record there), or in this pass only: nothing is left out
+    right, said, reversed_ = verdicts(column(2), known)
+    assert (right[0], right[4]) == (31 * h, 0) and said == "" and "times" in reversed_
+    right, said, reversed_ = verdicts(known, column(2))
+    assert (right[0], right[4]) == (30 * h, 0) and said == "" and "times" in reversed_
+    # the whole pass before no-record and this pass known: all of it is tried, and the reversed vectors are refused on all of it
+    right, said, reversed_ = verdicts([2] * (w * h), known)
+    assert (right[0], right[4]) == (31 * h, 0) and said == "" and "times" in reversed_
+    for other in (0, 3, 4, 5, 6):
+        # the other classes, in both passes at column 20 (none: nothing drawn; a cut, a new object, a jump, unresolved): never left out
+        right, said, reversed_ = verdicts(column(other), column(other))
+        assert (right[0], right[4]) == (30 * h, 0) and said == "" and "times" in reversed_, other
 
 
 def test_the_save_route_claims_no_comparison_and_every_other_group_does():
