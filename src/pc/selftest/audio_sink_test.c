@@ -835,6 +835,39 @@ static void test_unpaced(u32 burst) {
     for (j = 0; j < 3; j++) pc_audio_close(runs[j], 0);
 }
 
+/* A skip ends in silence here. No trace of the loud scene may return with the refill. */
+static void test_skip_refill(void) {
+    u32 wait, i;
+
+    for (wait = 0; wait <= 8; wait += 8) {
+        PcAudioOut *out = pc_audio_test_open_drc(0);
+        int stale = 0;
+
+        CHECK(out != NULL);
+        if (!out) return;
+        drc_begin(&(DrcRun){0}, out);
+        for (i = 0; i < 6; i++) pc_audio_put(out, drc_vb, VB_FRAMES);
+        CHECK(pc_audio_test_pull(out, drc_buf, DRC_PULL) == DRC_PULL);
+        CHECK(drc_buf[2 * DRC_PULL - 2] == DRC_L);
+        pc_audio_set_muted(out, 1);
+        pc_audio_put(out, drc_vb, VB_FRAMES);
+        for (i = 0; i < wait; i++) pc_audio_test_pull(out, drc_buf, DRC_PULL);
+        pc_audio_set_muted(out, 0);
+        memset(drc_vb, 0, sizeof(drc_vb));
+        for (i = 0; i < 6; i++) pc_audio_put(out, drc_vb, VB_FRAMES);
+        CHECK(pc_audio_test_pull(out, drc_buf, DRC_PULL) == DRC_PULL);
+        if (!wait) {
+            CHECK(drc_buf[0] == DRC_L && drc_buf[256] == DRC_L / 2);
+        }
+        for (i = wait ? 0 : 512; i < 2 * DRC_PULL; i++) {
+            if (drc_buf[i] != 0) stale = 1;
+        }
+        CHECK(stale == 0);
+        CHECK(pc_audio_stats(out).underruns == 0);
+        CHECK(pc_audio_close(out, 0) == 0);
+    }
+}
+
 /* A long stall, ramped stop and restart, then an underrun without the watermark. */
 static void test_drc_stall(void) {
     PcAudioOut *out = pc_audio_test_open_drc(0);
@@ -916,4 +949,5 @@ void selftest_audio_sink(SelftestCheckFn check) {
     test_unpaced(135);
     test_unpaced(600);
     test_drc_stall();
+    test_skip_refill();
 }

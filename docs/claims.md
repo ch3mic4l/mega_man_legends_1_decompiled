@@ -1251,6 +1251,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | gfx-join | m7-gfxjoin20a r1: `docs/claims.md` (own row), `tools/pc/scale_play.py`, `tests/test_scale_play.py`, `tests/test_steady_check.py`, `tools/pc/backdrop_census.py`, `tests/test_backdrop_census.py`, `tests/test_tool_symbols.py` (BASE `d58d68d9eb`; worktree `~/.cache/mml-tmp/gfxjoin/wt`) | released |
 | flow-picked | m7-flowpicked20afix2 r1: tools/flowreport.py, tests/test_flowreport.py, tools/orch/README.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | gate-carry | m7-gatecarry20a r1: m7-gatecarry20a r1: `docs/claims.md` (own row), `tools/mjs/gate.py`, `tests/test_mjs_gate.py`, `tests/test_mjs_rerunfail.py`, `tests/test_gatecode.py`, `tests/test_vk_compile.py`, `tests/test_pc_steady.py`, `tests/test_renderall.py`, `src/pc/features/start_menu_save.c`, `docs/mjs.md`, `docs/commands.md`, `tests/test_orch_mergetests.py` | released |
+| lane8 | m7-soundout20a r1: src/pc/sdl/audio.c, tools/pc/soundout.py, src/pc/selftest/audio_sink_test.c, local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
