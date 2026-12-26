@@ -199,6 +199,9 @@ class LockedShell(am.Shell):
         super().__init__(root)
         self.tips, self.rc, self.output, self.mark, self.ran, self.marked = TIPS, 0, "ok\n", (True, ""), [], []
 
+    def tip(self, tip):
+        return next((dict(t) for t in self.tips if t["id"] == tip), None)
+
 
 def test_the_real_gate_lock_held_means_no_merge_and_released_means_merge(tmp_path):
     (tmp_path / ".team/orch").mkdir(parents=True)
@@ -685,6 +688,9 @@ def test_main_wakes_once_for_a_check_failed_revision(monkeypatch, tmp_path, caps
 
         def failed_tips(self, queue):
             return []
+
+        def tip(self, tip):
+            return dict(T243) if tip == T243["id"] else None
 
         def merge(self, argv):
             calls.append(argv)
