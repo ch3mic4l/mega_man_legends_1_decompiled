@@ -70,7 +70,7 @@ def test_the_census_by_both_rules(tmp_path):
 
 
 def test_the_census_of_this_tree_is_the_counted_one():
-    """The numbers the report gives (21 programs, 14 test files), taken here from the lists written out below, not from the tool."""
+    """The numbers the report gives (22 programs, 16 test files), taken here from the lists written out below, not from the tool."""
     named, marked, missing = vc.census(ROOT)
     want = {"pc_flickcap.c", "pc_gpuselect.c", "pc_overlay.c", "pc_overlay_layers.c", "pc_overlay_window.c", "pc_timer_display.c",
             "pc_scaleplay.c", "pc_smoothedges.c", "pc_vkpresent.c", "vk_fake_loader.c", "vk_prim.c", "vk_scale.c", "vk_speed.c",
@@ -82,11 +82,13 @@ def test_the_census_of_this_tree_is_the_counted_one():
                                         "tests/test_pc_scaleplay.py", "tests/test_pc_smoothedges.py", "tests/test_pc_vkpresent.py",
                                         "tests/test_pc_backdrop.py", "tests/test_pc_between.py", "tests/test_pc_framelist.py", "tests/test_pc_precise.py",
                                         "tests/test_pc_steady.py", "tests/test_renderall.py", "tests/test_gfx_rows_live.py",
-                                        "tests/test_options_live.py", "tests/test_vk_live_programs.py"}
+                                        "tests/test_options_live.py", "tests/test_title_mouse.py", "tests/test_vk_live_programs.py"}
     for name in marked:                                             # rule `marked` finds nothing rule `named` does not: no orphan today
         assert name in named, name
-    assert len(set(named) | set(marked)) == 22 and len(vc.test_files(ROOT)) == 15
+    assert len(set(named) | set(marked)) == 22 and len(vc.test_files(ROOT)) == 16
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
+    paths = vc.census_paths(ROOT)
+    assert {"config/pc_play_road_stage10_shop.press", "config/pc_scale_play_moments.yaml"} <= paths
 
 
 def record(*sources, rc=0, cwd=None, kind="compile"):
@@ -170,7 +172,7 @@ def test_the_written_out_test_files_are_this_trees(monkeypatch):
     f = findings()
     vc.judge_test_files(vc.test_files(ROOT), f)
     assert f.items == []
-    assert len(vc.TEST_FILES) == 15
+    assert len(vc.TEST_FILES) == 16
     # the step itself is red, before any kit or build, when one of them is not found
     monkeypatch.setattr(vc, "test_files", lambda root=ROOT: [t for t in vc.TEST_FILES if "flickcap" not in t])
     monkeypatch.setattr(vc, "kit", lambda *a, **k: pytest.fail("the kit is not asked for after a census finding"))
@@ -1072,7 +1074,8 @@ def test_a_program_or_test_of_the_census_brings_the_step_at_either_end():
     assert vc.touched(["tests/pc_old.c"], [R], at=census) == []            # only the base's census names it: both ends are asked
     assert vc.touched(["tests/pc_new.c"], [B], at=census) == []
     seen.clear()
-    assert vc.touched(["docs/a.md", "tools/a.md", "config/a.yaml"], [B, R], at=census) == [] and seen == []      # no candidate: no tree is read
+    assert vc.touched(["docs/a.md", "tools/a.md", "config/a.md"], [B, R], at=census) == [] and seen == []      # no candidate: no tree is read
+    assert vc.touched(["config/a.yaml"], [B, R], at=census) == [] and seen == [B, R]      # candidate under config/ is checked against census
 
 
 def test_a_range_that_cannot_be_compared_brings_the_step(repo, integration, monkeypatch, capsys):
@@ -1256,7 +1259,8 @@ def test_inputs_that_cannot_be_listed_select_every_source_and_no_document(repo, 
     assert vc.touched(["include/nobody.h", "docs/a.md"], [base], repo) == []
     assert vc.touched(["include/nobody.h", "docs/a.md"], [base, tip], repo) == ["include/nobody.h"]
     assert "cannot be listed" in capsys.readouterr().err
-    assert vc.touched(["docs/a.md", "config/a.yaml"], [base, tip], repo) == []
+    assert vc.touched(["docs/a.md", "config/a.md"], [base, tip], repo) == []
+    assert vc.touched(["config/a.yaml"], [base, tip], repo) == ["config/a.yaml"]
 
 
 def test_a_revision_without_a_makefile_is_read_and_an_unreadable_file_is_unsure(repo, monkeypatch):

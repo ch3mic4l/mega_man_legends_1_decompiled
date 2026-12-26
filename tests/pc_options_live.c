@@ -26,6 +26,7 @@
  *     *question   the next "Quit the game?" question is answered with Escape at its tenth picture, and a mark `question` says so. The question holds
  *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
  *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
+ *     *gameover   in play: GAME OVER begins, as when Mega Man's last record is done (the game's main state 9, step 0)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
  *     *names      with a page of the Options layer up: a `name` line for every input of the three columns that has a name it can be saved by
  *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the text the Key bindings
@@ -44,6 +45,17 @@
  *     *blur *focus  the window loses the keyboard, and has it again
  * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
  * Each press that changes a row of the Graphics page prints a `took` line; with LIVE_QUIET set the menu plays no sound for it.
+ * A `mouse` line says who has the mouse, on the first pass and on every pass on which one of its fields but `scene` changes (so each step of the
+ * title's task has its line, Continue's card screen too, where nothing else changes; tests/test_title_mouse.py judges them): `captured` the input layer's word, `rel` the window's relative mode as SDL has it (-1: no window), `cursor` SDL's pointer shown, `scheme`,
+ * `focus` by the focus events the program was given (-1: none yet), `owner`, and by this file's own reading of the game's memory, not the program's:
+ * `title` (from the title task's first pass until a stage is loaded; as the pass began), `had` (since then the player had Mega Man in hand in some
+ * pass, this one too), `run` (for how many passes in a row he had as this one began, up to 3) and `play` (he has him in this pass). The state `hand`
+ * is the sixth pass in a row in which he has him: the opening's last three passes have him so before the first room is loaded, and the game does not
+ * read the pad for him there. *free:X,Y moves the mouse only while the window has it free. *same:X,Y moves it only where the program before
+ * m7-titlemouse20a and the one after it agree on who has it, told from the game and not from either: with a menu's screen up, and once he was in
+ * hand for six passes in a row since the title (not in the title's intro, nor from the menu's last passes to that sixth pass). LIVE_STEER plants a fault there: `always` is the program
+ * before m7-titlemouse20a (the screen alone decides), `never` one that never takes the mouse, `late` one that takes it four passes after its time,
+ * `keep` one that turns him by what the mouse was moved while it was free.
  * A state that does not come in LIMIT passes ends the run with exit code 7. The states are in there(). */
 #include "../features/options/bindings_page.h"
 #include "../features/options/option_table.h"
@@ -54,6 +66,7 @@
 #include "../gpu/vk/present.h"
 #include "../features/aim/aim.h"
 #include "../features/input/input.h"
+#include "../features/input/input_sdl.h"
 #include "../features/input/bind.h"
 #include "../features/key_names.h"
 #include "../features/options/bindings.h"
@@ -98,6 +111,8 @@ static PcInputScreen owner;
 static u16 leak, late, dead;
 static int sub_passes, was_sub;
 static u32 room = 8;
+static int in_hand;      /* passes in a row with Mega Man in hand, this one too (mouse_trace), up to 8 */
+static int in_play;      /* since the title he was in hand for six passes in a row (mouse_trace) */
 
 /* The buttons the game has: what its pad routine made of the last read. */
 static u16 pad_seen(void) {
@@ -149,8 +164,11 @@ static int there(const char *state) {
     if (strcmp(state, "text") == 0) return !at_title && Game_work[0] == 3 && window_up();
     if (strcmp(state, "free") == 0) return free;
     if (strcmp(state, "play") == 0) return free && !window_up();
+    if (strcmp(state, "hand") == 0) return in_hand >= 6;
     if (strcmp(state, "menu") == 0) return Game_work[0] == 4 && window_up() && !options_up();
     if (strcmp(state, "reset") == 0) return at_title;
+    if (strcmp(state, "demo") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.stage_toggle == 0;      /* the title's other stage, its demo */
+    if (strcmp(state, "front") == 0) return Title_task_rec.b.state == 2 && Title_task_rec.b.stage_toggle != 0;     /* the title's own stage */
     if (strncmp(state, "stage", 5) == 0) return free && Game_stage == atoi(state + 5);
     if (strncmp(state, "main", 4) == 0) return !at_title && Game_work[0] == atoi(state + 4);
     fprintf(stderr, "live: no state %s\n", state);
@@ -605,12 +623,35 @@ static int step(char *word) {
         return 1;
     }
     if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
+    if (strcmp(word, "*gameover") == 0) {
+        if (Game_work[0] != 3) exit(8);
+        Game_work[0] = 9; /* PS1-layout: the game record's state and step, as the player's last record leaves them (actor_actions.c, Actor_state_save) */
+        Game_work[1] = 0;
+        return 1;
+    }
     if (strcmp(word, "*question") == 0 || strcmp(word, "*questions") == 0) {
         answer_question = word[9] == 's' ? 2 : 1;
         return 1;
     }
     if (strcmp(word, "*down") == 0 || strcmp(word, "*up") == 0 || strncmp(word, "*look:", 6) == 0) {
         mouse(word);
+        return 1;
+    }
+    if (strncmp(word, "*free:", 6) == 0) {
+        SDL_Window **windows = SDL_GetWindows(NULL);
+        char look[48];
+
+        if (windows == NULL || windows[0] == NULL) exit(8);
+        snprintf(look, sizeof(look), "*look:%s", word + 6);
+        if (!SDL_GetWindowRelativeMouseMode(windows[0])) mouse(look);
+        SDL_free(windows);
+        return 1;
+    }
+    if (strncmp(word, "*same:", 6) == 0) {
+        char look[48];
+
+        snprintf(look, sizeof(look), "*look:%s", word + 6);
+        if (owner == PC_INPUT_MENU || in_play) mouse(look);
         return 1;
     }
     if (strncmp(word, "*key:", 5) == 0 || strncmp(word, "*mb:", 4) == 0 || strncmp(word, "*pb:", 4) == 0 || strncmp(word, "*wheel:", 7) == 0 ||
@@ -711,6 +752,74 @@ static int step(char *word) {
     }
     release();
     return pause_left-- == 0;
+}
+
+/* Who has the mouse (the `mouse` lines). */
+static int mouse_focus = -1;
+static float kept_x, kept_y;
+
+static void mouse_trace(void) {
+    static char was[160];
+    static int run, had, title = 1;
+    char now[160];
+    SDL_Window **windows = SDL_GetWindows(NULL);
+    int rel = windows != NULL && windows[0] != NULL ? SDL_GetWindowRelativeMouseMode(windows[0]) : -1;
+    int play = there("play");
+
+    SDL_free(windows);
+    had = !at_title && (had || play);
+    snprintf(now, sizeof(now), "captured=%d rel=%d cursor=%d scheme=%d focus=%d owner=%d title=%d had=%d run=%d play=%d main=%d tstate=%d tsub=%d",
+             pc_input_mouse_captured(), rel, SDL_CursorVisible(), pc_option(PC_OPT_SCHEME), mouse_focus, owner, title, had, run, play, Game_work[0],
+             Title_task_rec.b.state, Title_task_rec.b.sub);
+    run = play ? run + (run < 3) : 0;
+    in_hand = play ? in_hand + (in_hand < 8) : 0;
+    in_play = !at_title && (in_play || in_hand >= 6);
+    title = at_title;
+    if (strcmp(now, was) != 0) {
+        printf("mouse pass=%u %s scene=%d\n", pc_hooks_frames_completed() + 1, now, D_800C4C48[0]);
+        fflush(stdout);
+    }
+    memcpy(was, now, sizeof(was));
+}
+
+void __real_pc_input_handle_event(const SDL_Event *event);
+void __wrap_pc_input_handle_event(const SDL_Event *event) {
+    const char *fault = getenv("LIVE_STEER");
+
+    if (event->type == SDL_EVENT_WINDOW_FOCUS_GAINED) mouse_focus = 1;
+    if (event->type == SDL_EVENT_WINDOW_FOCUS_LOST) mouse_focus = 0;
+    if (fault != NULL && strcmp(fault, "keep") == 0 && event->type == SDL_EVENT_MOUSE_MOTION && !pc_input_mouse_captured()) {
+        kept_x += event->motion.xrel;
+        kept_y += event->motion.yrel;
+    }
+    __real_pc_input_handle_event(event);
+}
+
+void __real_pc_input_steer(int on);
+void __wrap_pc_input_steer(int on) {
+    const char *fault = getenv("LIVE_STEER");
+    int before = pc_input_mouse_captured();
+
+    if (fault != NULL && strcmp(fault, "always") != 0 && strcmp(fault, "never") != 0 && strcmp(fault, "keep") != 0 && strcmp(fault, "late") != 0) exit(8);
+    if (fault != NULL && strcmp(fault, "late") == 0) {
+        static u32 since;
+        static int was;
+
+        if (on && !was) since = pc_hooks_frames_completed();
+        was = on;
+        on = on && pc_hooks_frames_completed() - since >= 4;
+    }
+    __real_pc_input_steer(fault == NULL || strcmp(fault, "keep") == 0 || strcmp(fault, "late") == 0 ? on : strcmp(fault, "always") == 0);
+    if (!before && pc_input_mouse_captured() && (kept_x != 0.0f || kept_y != 0.0f)) {
+        SDL_Event e;
+
+        memset(&e, 0, sizeof(e));
+        e.type = SDL_EVENT_MOUSE_MOTION;
+        e.motion.xrel = kept_x;
+        e.motion.yrel = kept_y;
+        kept_x = kept_y = 0.0f;
+        __real_pc_input_handle_event(&e);
+    }
 }
 
 /* One changed word always changes it: every step has an inverse. Eight bytes at a time, since SDL_crc32 takes most of a run's time. */
@@ -816,6 +925,7 @@ void __wrap_pc_hook_frame(void) {
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
+    mouse_trace();
     for (i = 0; i < 5; i++) {
         text_moves += Moji_work[i].flags >> 31 && Moji_work[i].w6C != was_text[i];
         was_text[i] = Moji_work[i].w6C;

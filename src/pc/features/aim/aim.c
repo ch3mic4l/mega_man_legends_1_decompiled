@@ -44,6 +44,10 @@ int pc_aim_on(void) {
     return aim_on();
 }
 
+int pc_aim_steered(void) {
+    return used;
+}
+
 void pc_aim_pass(void) {
     if (!aim_on()) return;
     /* The last pass did not read the pad for him (a scene, a text box, a menu): its look is gone, whole units and the fraction of a unit the
