@@ -2122,7 +2122,7 @@ def _blob_seen_since_merge_base(repo, merge_sha, base_ref, path, target_mode, ta
     if rc != 0:
         raise CollectError(f"git merge-base {merge_sha[:9]} {base_ref} failed (exit {rc}): {(err or '').strip()[:200]}")
     mb = out.strip().lower()
-    if not FULL_SHA_RE.match(mb):
+    if not gitrec.SHA_RE.fullmatch(mb):
         return False
     rc2, log_out, log_err = _run(
         ["git", "-c", "core.quotepath=false", "log", "--raw", "--no-abbrev", "--no-renames",
