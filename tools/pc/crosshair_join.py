@@ -328,7 +328,9 @@ def death(on):
 def scene(on, skip=True):
     s = "*pad title~Return .30 Return ?game scene~Z .60 *look:3,0 .20 =scene !scene "
     s += "Return .30 =prompt !prompt Z:120 .10 " if skip else ""
-    s += "free~Z .30 =free !free *look:2,-20 .8 free~Z text~Up =text !text .10 *look:2,10 .30 =boxed @8~A:140 play~Right,Z .20 =play "
+    # the scene ends in a load: the mouse is free there and what it is moved looks nowhere (m7-titlemouse20a), so the look that shows the crosshair
+    # before the text waits until he is in hand (?hand: six passes of play)
+    s += "free~Z .30 ?hand .4 *look:2,-20 .8 =free !free text~Up =text !text .10 *look:2,10 .30 =boxed @8~A:140 play~Right,Z .20 =play "
     s += "*focus:0 .12 =away *look:40,40 .6 *focus:1 .12 =back *look:3,0 .12 =again"
     need = {"scene: none": bare(lambda p: p["main"] == 3 and p["scene"] and p["owner"] != 2), "after the scene": lambda pics: any(
                 drawn(p) for p in pics[max(i for i, p in enumerate(pics) if p["scene"]):]),

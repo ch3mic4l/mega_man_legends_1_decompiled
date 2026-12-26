@@ -550,7 +550,7 @@ def test_a_target_before_a_place_outside_the_picture_excuses_the_count_of_that_p
                 v.update(bars=bars, cx=-9000 if bars else 0, spread=spread)
         return change
     judged(run(None, 0))
-    with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5: 4 bars .* expected 0"):
+    with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5 vblank 5: 4 bars .* expected 0"):
         judged(run(None, 4))
     for bars in (4, 0):
         pics = judged(run(4, bars))
@@ -578,17 +578,17 @@ def test_a_target_that_stops_the_shot_outside_the_picture_excuses_a_missing_mark
     for y in (0, 700):
         pic = judged(run((0, y, -900), 4))[5]
         assert pic["foe"] and pic["stop"] and pic["want"] == 4 and not pic["unsure"]
-        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5: 0 bars .* expected 4"):
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5 vblank 5: 0 bars .* expected 4"):
             judged(run((0, y, -900), 0))
     for out in ((0, 1100, -900), (0, -1100, -900), (2000, 0, -900), (0, 0, -3700)):
         pic = judged(run(out, 0))[5]
         assert pic["foe"] and pic["stop"] and pic["want"] == 0 and not pic["unsure"]
-        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5: 4 bars .* expected 0"):
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5 vblank 5: 4 bars .* expected 0"):
             judged(run(out, 4))
     for bars in (0, 4):
         assert judged(run((0, 1030, -900), bars))[5]["unsure"]
     for other in (3, 5):       # picture 5 has the map's place of pass 4 then: no mark there is refused
-        with pytest.raises(ValueError, match="pictures wrong, first at pass 5: 0 bars"):
+        with pytest.raises(ValueError, match="pictures wrong, first at pass 5 vblank 5: 0 bars"):
             judged(run((0, 1100, -900), 0, at=other))
     assert [p["stop"] for p in judged(run((0, 0, -900), 4))] == [False] * 5 + [True] + [False] * 2
 
