@@ -885,6 +885,17 @@ No mode and no rate shows a picture out of order. More than 60 pictures a second
   ones do not wait. The 30 row is under the same rule: it hands over 60 pictures a
   second too, each twice.
 
+Measured on an RTX 5080 with a 60 Hz output (a headless desktop; it offers MAILBOX, FIFO_LATEST_READY and FIFO, no
+IMMEDIATE, so that mode has no row), 1,405 pictures a row, the time from one picture handed over to the next in ms (MJS
+261225-195812-f53870):
+
+| Mode | Resolution | Pictures a second | 1% | Median | 99% | Most |
+|---|---|---|---|---|---|---|
+| MAILBOX | 1x | 60.00 | 15.32 | 16.65 | 17.95 | 18.93 |
+| MAILBOX | 4x | 60.00 | 15.14 | 16.64 | 19.18 | 20.49 |
+| FIFO | 1x | 60.00 | 15.80 | 16.67 | 17.56 | 18.52 |
+| FIFO | 4x | 60.00 | 15.07 | 16.69 | 18.28 | 19.25 |
+
 **Owners of records.** `Pool_take_*` and `Pool_free` tell the key tables who has
 which record from the start of the program on, also at 30, or a switch during
 play would meet records nobody knows. That writes nothing the game reads.
@@ -908,6 +919,35 @@ vertical blanks), counted from the walk of pass N-1, after which the pads for N 
 |---|---|---|
 | 2x | 0.044 to 0.045 | 0.48 to 0.51 |
 | 4x | 0.062 to 0.064 | 0.57 to 0.58 |
+
+**The whole picture in scenes of the game**, RTX 5080, 30 and 60 by turns in one job, unpaced: the
+time from one picture to the next, in ms, median / worst 1% / most (MJS 261225-203926-eb12f9 for 1x to 4x,
+261225-213751-efeabf for 6x and 8x).
+
+| Scene | Resolution | 30 FPS | 60 FPS |
+|---|---|---|---|
+| town walk | 1x | 2.37 / 4.26 / 6.15 | 3.00 / 6.27 / 8.70 |
+| town walk | 2x | 2.38 / 4.16 / 6.04 | 2.94 / 6.56 / 8.03 |
+| town walk | 3x | 2.39 / 4.22 / 5.31 | 2.99 / 6.21 / 8.27 |
+| town walk | 4x | 2.44 / 4.11 / 5.57 | 3.14 / 6.85 / 9.40 |
+| town walk | 6x | 2.41 / 4.13 / 4.75 | 2.91 / 6.59 / 10.82 |
+| town walk | 8x | 2.53 / 4.28 / 6.99 | 3.04 / 7.54 / 9.47 |
+| arena fight | 1x | 2.05 / 4.86 / 6.12 | 2.19 / 4.82 / 5.22 |
+| arena fight | 2x | 2.06 / 6.50 / 7.29 | 2.23 / 6.20 / 6.82 |
+| arena fight | 3x | 2.07 / 6.57 / 7.44 | 2.29 / 6.14 / 7.51 |
+| arena fight | 4x | 2.05 / 6.56 / 7.80 | 2.23 / 6.23 / 6.84 |
+| arena fight | 6x | 2.28 / 7.01 / 10.25 | 2.46 / 7.34 / 8.31 |
+| arena fight | 8x | 2.05 / 6.86 / 7.74 | 2.22 / 6.71 / 7.39 |
+| shop street | 1x | 2.34 / 3.87 / 5.08 | 2.68 / 4.89 / 6.48 |
+| shop street | 2x | 2.19 / 3.64 / 4.48 | 2.54 / 4.24 / 6.03 |
+| shop street | 3x | 2.37 / 4.38 / 6.03 | 2.79 / 6.26 / 7.09 |
+| shop street | 4x | 2.33 / 4.21 / 5.03 | 2.70 / 5.43 / 6.90 |
+| shop street | 6x | 2.24 / 3.97 / 5.88 | 2.58 / 5.18 / 7.75 |
+| shop street | 8x | 2.32 / 4.32 / 6.80 | 2.71 / 5.86 / 6.76 |
+
+A picture has 16.67 ms at 60 a second. No picture of the three scenes took longer at any resolution, up to 8x: on this
+card there is none at which 60 a second is no longer reached. Most of the time is the
+processor's (medians of 1.8 to 2.7 ms), which is why the resolution hardly shows. Slower cards were not measured.
 
 A loading screen keeps the last pass N on the display: `Load_screen_begin_step` points both display records at the
 buffer N was drawn in, and nothing is drawn or cleared after that. The log has no number for that picture, so the tool
