@@ -54,6 +54,20 @@ def instrument(seed):
         abort();
     }""")
         insert("game/pc_main.c", "    on_feature_pass(ev);", r"""
+    if (getenv("FOCUS_WEAPON") && ev->pass >= 1395) {
+        /* Equip as in tests/pc_lock_live.c, one load per game. */
+        extern void Stage_sync_player_sounds(void);
+        unsigned slot = atoi(getenv("FOCUS_WEAPON"));
+        u8 *player = (u8 *)Player_work;
+        if (ev->pass == 1395) {
+            player[0x170] = player[0x172] = slot;
+            Stage_sync_player_sounds();
+            player[0x44F] = 1;
+            player[0x4FA + slot * 8] = 200;
+            player[0x4FB + slot * 8] = 0;
+        }
+        if (ev->pass == 1510 && (player[0x170] != slot || player[0x172] != slot || Game_work[0] != 3)) abort();
+    }
     unsigned long long hash = 14695981039346656037ull;
     for (unsigned i = 0; i < PS1_RAM_SIZE; i += 8) {
         unsigned long long word;
@@ -138,6 +152,22 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
     env = dict(os.environ, DISPLAY=screen, SDL_VIDEO_DRIVER="x11", SDL_AUDIO_DRIVER="dummy", SDL_RENDER_DRIVER="software")
     env["FOCUS_POINTS"] = "," + ",".join(map(str, points)) + ","
     env["FOCUS_ROUTE"] = f"config/pc_play_{route}.press"
+    if route.startswith("weapon"):
+        env["FOCUS_WEAPON"] = route[6:]
+        press = folder / "armed.press"
+        press.write_text(Path("config/pc_play_death.press").read_text() + "\npass:1490 TRIANGLE,40\n")
+        env["FOCUS_ROUTE"] = str(press)
+    if route in ("market", "shop", "intro"):
+        press = folder / (route + ".press")
+        script = "cd:9+400 START,6\ncd:9+700 CROSS,6\n"
+        if route == "intro":
+            script = "pass:9000 START,6\n"
+        if route == "shop":
+            script = Path("config/pc_play_seg_maingate_ending.press").read_text()
+            script += "\npass:5300 UP,28\npass:5350 CIRCLE,6\npass:5400 CIRCLE,6\npass:5450 CIRCLE,6\n"
+            script += "".join(f"pass:{n} CROSS,5\n" for n in range(5550, 6250, 65))
+        press.write_text(script)
+        env["FOCUS_ROUTE"] = str(press)
     if route == "skip":
         env["FOCUS_ROUTE"] = "config/pc_play_area2.press"
         env["FOCUS_HOLD"] = "1"
@@ -273,11 +303,22 @@ def main():
     instrument(seed)
     with tempfile.TemporaryDirectory(dir="build") as tmp, hidden_screen(Path(tmp)) as (screen, _):
         folder = Path(tmp)
+        # Keep one client alive across game exits so Xvfb never resets between runs.
+        x = ct.CDLL("libX11.so.6")
+        x.XOpenDisplay.restype = ct.c_void_p
+        anchor = ct.c_void_p(x.XOpenDisplay(screen.encode()))
+        if not anchor:
+            raise RuntimeError("no X server")
         cases = [
             ("area2", s, points, END, []) for s in ("1.0", "2.0")
         ] + [
             (page, "1.0", [1940, 2010, 2140], 2180, []) for page in ("items", "parts", "options", "map")
         ] + [
+            (f"weapon{slot}", "1.0", [1510], 1560, []) for slot in range(2, 14)
+        ] + [
+            ("intro", "2.0", [250, 950, 2090, 4190, 5600, 7100], 7400, []),
+            ("market", "1.0", [8000], 8000, ["--save-stage", "4", "--save-entry", "1", "--save-pos", "-52,-1,317,0"]),
+            ("shop", "1.0", [5308, 5500, 5950, 6250], 6410, ["--save-card-from", str(folder / "shop.mcd")]),
             ("skip", "1.0", [658], 720, ["--skip-cutscene"]),
             ("action", "1.0", [1904, 1916, 1965, 2005, 2015], 2080, []),
             ("death", "1.0", [230, 400, 729, 750, 1360, 1520, 2800, 4300, 6800], 6950, []),
@@ -285,7 +326,7 @@ def main():
                                        23500, 27800, 33000, 34600, 35600], 36800, []),
             ("citygate", "1.0", [26560], 26560, ["--save-stage", "3", "--save-entry", "1",
                 "--save-pos", "-3306,-1,1664,1024", "--save-car", "3,1"]),
-            ("savepoint", "1.0", [1050, 1500, 2500, 4400, 5700, 6500, 7400, 7900, 8200, 8500, 8750, 9200, 9700], 10500,
+            ("savepoint", "1.0", [1050, 1500, 2500, 4400, 5700, 6500, 7400, 7900, 8200, 8500, 8750, 9200, 9700, 10550, 10930, 11005, 11030, 11570], 11700,
              ["--save-card-from", f"build/pc/cards/{folder.name}-citygate-1.0-control.mcd"]),
         ]
         for route, scheme, points, end, extra in cases:
@@ -312,6 +353,11 @@ def main():
             control = play("control")
             if control[1]:
                 raise ValueError("unexpected pause")
+            if route == "market":
+                subprocess.run([".venv/bin/python", "tools/pc/story_card.py",
+                                f"build/pc/cards/{folder.name}-market-1.0-control.mcd", str(folder / "shop.mcd"),
+                                "--chapter", "10", "--equipment", "maingate"], check=True)
+                continue
             if route == "citygate":
                 continue  # just the seed card for the in-game save
             if route == "savepoint" and control[2][266:286].rstrip(b"\0") != b"BASLUS-00603-DASH01":
@@ -329,6 +375,7 @@ def main():
                         print("planted disabled pause:", exc, flush=True)
                     else:
                         raise ValueError("missed disabled pause")
+        x.XCloseDisplay(anchor)
 
 
 if __name__ == "__main__":
