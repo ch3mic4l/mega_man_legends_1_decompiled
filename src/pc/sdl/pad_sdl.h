@@ -69,6 +69,8 @@ void pc_pad_sdl_handle_event(const SDL_Event *event);
 u16 pc_pad_sdl_mask(void);
 void pc_pad_sdl_scheme(int modern);
 void pc_pad_sdl_side_buttons(int shoulders);
+/* The PC_PAD_ bits the gamepads alone hold now. */
+u16 pc_pad_sdl_gamepads(void);
 /* 1: an arrow key that has no binding is a direction too. One held as this changes counts from its next press. */
 void pc_pad_sdl_menu_arrows(int on);
 /* 1 while a key (gamepad 0) or a gamepad button (1) bound to OK is held. */

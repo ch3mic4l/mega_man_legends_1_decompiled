@@ -11,7 +11,7 @@ The definition (same_turns), one for all of them: the same input without the loo
 the side of every pass in which the game read the pad for him comes on top, and stays. The turn's offset +0x116 and his action are the same, and the
 crosshair has his heading. Without any look the place, the view and the camera's place are the same too; with one, the view stands behind him as the
 original's does once he rests (REST passes).
-Exceptions: a pass in which the lock-on follows a target sets the heading to the target's, and a spawn point to its own; the looks count anew from there.
+Exceptions: a pass in which the lock-on follows a target takes no look and sets the heading to the target's, and a spawn point to its own; the looks count anew from there.
 The lock-on button is L2 with R2 in 2.0 and R2 alone in the original, where L2 with R2 is the stance without the lock.
 The looks are the input layer's, the headings the game's record in two runs: nothing is asked of aim.c but the crosshair, which is only compared."""
 from concurrent.futures import ThreadPoolExecutor
