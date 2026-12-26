@@ -20,6 +20,7 @@ static s32 aim_pitch;            /* the player's own: only the look moves it. As
 static int locked;               /* the game's lock-on set the pitch in the last pass that read the pad */
 static s32 lock_pitch;           /* what it set: the shots' and the crosshair's while `locked`, never the player's own */
 static u16 pad_lock;             /* the stance's and the lock-on button, those that a gamepad holds */
+static u16 pad_now, pad_was[2];  /* what the gamepads held in this pass and in the two before it */
 static int own_in_record;        /* the game's field holds the player's own pitch, not a lock's */
 static int pending;              /* this pass's look has not reached him yet */
 static int used, in_play;        /* the game read the pad for him in this pass, in the last pass */
@@ -39,6 +40,7 @@ void pc_aim_set(int on) {
     option_on = on != 0;
     aim_pitch = 0;
     pending = used = in_play = locked = pad_lock = own_in_record = 0;
+    pad_now = pad_was[0] = pad_was[1] = 0;
     player = NULL;
     pc_input_want(PC_INPUT_AIM, option_on ? PC_INPUT_LOOK : 0);
 }
@@ -56,6 +58,12 @@ void pc_aim_pass(void) {
         pc_input_look_restart();
         locked = 0;
     }
+    /* The game's word lags behind the pad by a pass or two, no more. A button that no gamepad held for so long is a key's or the mouse's,
+     * also when the word never dropped it: both were held and the pad was let go or unplugged. */
+    pad_was[1] = pad_was[0];
+    pad_was[0] = pad_now;
+    pad_now = pc_input_gamepad_held();
+    pad_lock &= pad_now | pad_was[0] | pad_was[1];
     in_play = used;
     used = 0;
     pending = 1;
@@ -70,9 +78,10 @@ void pc_aim_player_input(void *rec) {
     used = 1;
     locked = 0; /* until this pass's stance step follows a target again */
     /* A gamepad's press levels his aim, as the original's stance does at its start: the stick has no crosshair to show an old pitch. The stance's
-     * own button always does, the other one when it comes first. Kept until the button is let go in the game's own word, which may lag behind
-     * the pad's. */
+     * own button always does, the other one when it comes first. Kept until the button is let go in the game's own word, or two passes after
+     * the pad's (pc_aim_pass). */
     held = (u16)REC16(rec, REC_INPUT) & (pl->btn_aim | pl->btn_snap_turn);
+    pad_now |= pc_input_gamepad_held();
     press = pc_input_gamepad_held() & held & ~pad_lock;
     if ((press & pl->btn_aim) || (press && pad_lock == 0)) aim_pitch = 0;
     pad_lock = (pad_lock | pc_input_gamepad_held()) & held;

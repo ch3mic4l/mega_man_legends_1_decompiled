@@ -420,6 +420,80 @@ static void test_pad_lock(VPad *pad) {
     game_pass(PLAY, 0);
 }
 
+/* the two buttons as the game's word has them: from the bytes the game reads (psx-spx: byte 3, bit 0 is L2, bit 1 is R2, 0 is held) */
+static int port_word(void) {
+    return ((port1[3] & 1) ? 0 : LOCK) | ((port1[3] & 2) ? 0 : STANCE);
+}
+
+/* One pass as the game makes it near an enemy: its word is the port's, `lag` passes old (0 or 1); its stance step follows the target unless
+ * PC_HOOK(aim_manual) says manual. The mouse looks 10 up. Returns 1 when it was manual. */
+static int foe_pass(int lag) {
+    static int last;
+    int manual = 7, now, i;
+
+    motion(0, -10);
+    frame();
+    now = port_word();
+    pc_aim_pass();
+    pc_input_pass();
+    for (i = 0; i < 4; i++) w16(INPUT + 2 * i, lag ? last : now);
+    last = now;
+    pc_aim_player_input(&rec);
+    CHECK(pc_aim_manual(&rec, &manual) == 1);
+    pc_aim_stance_pitch(&rec, !manual);
+    return manual;
+}
+
+/* A key and a gamepad hold the same button, then the gamepad lets go (`unplug`: is unplugged) while the key stays down: the word never
+ * drops the button, but two passes later it is the key's alone, and his aim the mouse's again. `sc`/`trigger`: the stance's button or the
+ * lock-on's, which locks with the key too, but no longer levels. */
+static void key_and_pad_case(SDL_Scancode sc, SDL_GamepadAxis trigger, int unplug, int lag) {
+    int stance = trigger == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, bit = stance ? STANCE : LOCK, i, before;
+    VPad pad = {NULL, 0};
+
+    CHECK(vattach(&pad, "padinput aim gamepad") == 0);
+    if (pad.joy == NULL) return;
+    pc_aim_player_placed(&rec);
+    foe_pass(lag);
+    foe_pass(lag);
+    /* the key alone: the mouse's pitch stays, every pass */
+    key(sc, 1);
+    for (i = 0; i < 4; i++) {
+        before = (int)pc_aim_pitch();
+        CHECK(foe_pass(lag) == (stance || (lag && i == 0)) && pc_aim_pitch() == before - 10);
+    }
+    /* the gamepad too: it locks on and levels */
+    vaxis(&pad, trigger, 32767);
+    for (i = 0; i < 4; i++) CHECK(foe_pass(lag) == 0 && pc_aim_pitch() == 0);
+    if (unplug) vdetach(&pad);
+    else vaxis(&pad, trigger, 0);
+    foe_pass(lag);
+    foe_pass(lag);
+    for (i = 0; i < 6; i++) {
+        before = (int)pc_aim_pitch();
+        CHECK(foe_pass(lag) == stance && pc_aim_pitch() == before - 10);
+        CHECK(port_word() == bit && r16(INPUT) == bit);
+    }
+    key(sc, 0);
+    foe_pass(lag);
+    foe_pass(lag);
+    CHECK(port_word() == 0);
+    if (!unplug) vdetach(&pad);
+}
+
+static void test_key_and_pad(void) {
+    int i, heading = rec.rot.y;
+
+    for (i = 0; i < 4; i++) {
+        key_and_pad_case(SDL_SCANCODE_2, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, i & 1, i >> 1);
+        key_and_pad_case(SDL_SCANCODE_1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, i & 1, i >> 1);
+    }
+    pc_aim_player_placed(&rec);
+    rec.rot.y = (s16)heading;
+    w16(PITCH, 0);
+    game_pass(PLAY, 0);
+}
+
 static void test_stick(VPad *pad) {
     int i;
 
@@ -488,6 +562,7 @@ void test_aim(VPad *pad) {
     test_ignored();
     test_fraction();
     test_pad_lock(pad);
+    test_key_and_pad();
     test_stick(pad);
 
     pc_aim_set(0);
