@@ -205,6 +205,36 @@ unsigned p6_pad(unsigned pass, unsigned mask) {
     static int forced;
     extern u8 D_800C4C48;
     int area = (u8)Game_work[0x51];
+    if (getenv("P8_AT") && pass == (unsigned)atoi(getenv("P8_AT"))) {      /* the raid's flags as another fight would have left them, before START's save */
+        for (const char *s = getenv("P8_FLAGS"); s && *s; s += strcspn(s, " "), s += *s == ' ') {
+            unsigned flag = (unsigned)strtoul(s + 1, NULL, 16);
+            if (*s == '+') Sce_flag_set(flag); else Sce_flag_clear(flag);
+            fprintf(stderr, "\nP8 %c%x at pass %u\n", *s, flag, pass);
+        }
+    }
+    if (getenv("P8_PLAY") && Game_work[0] >= 3 && (u8)Game_work[0x50] == 6) {      /* he only stands, is never beaten, and presses texts on */
+        extern s32 St06_raid_tile_last_hp[];
+        static unsigned stood, fought, killed;
+        static int life, scene = -1, file = -1;
+        PL_WORK *pl = (PL_WORK *)Player_work;
+        int now = *(u16 *)(Game_work + 0x6A), low = 0x7FFFFFFF;
+        if (area == 2) {
+            if (pl->life > 0 && !life) life = pl->life;
+            if (life && pl->life < life) pl->life = (s16)life;
+            for (int k = 0; k < 7; k++) if (St06_raid_tile_last_hp[k] < low) low = St06_raid_tile_last_hp[k];
+            stood += D_800C4C48 == 0;
+            fought = D_800C4C48 == 0 && now == 0x60 ? fought + 1 : 0;
+            if (getenv("P8_KILL") && stood > 600 && !killed) killed = 1, Sce_flag_set(0x627), fprintf(stderr, "\nP8 three small machines down (0x627) at pass %u\n", pass);
+            if (fought == 300 && !Sce_flag_test(0x640)) Sce_flag_set(0x640), fprintf(stderr, "\nP8 the last machine down (0x640) at pass %u\n", pass);
+        }
+        if (D_800C4C48 != scene || now != file || pass % 4000 == 0) {
+            fprintf(stderr, "\nP8 ROW pass %u at 6.%d chapter %d scene %x file %x hall %d flags", pass, area, (u8)Game_work[0x52], D_800C4C48, now, area == 2 ? low : -1);
+            for (int f = 0x620; f <= 0x641; f++) if (Sce_flag_test(f)) fprintf(stderr, " %x", f);
+            fprintf(stderr, "\n");
+        }
+        scene = D_800C4C48, file = now;
+        return D_800C4C48 != 0 && pass % 12 < 6 ? 0x4000 : 0;
+    }
     if (getenv("P7_RANDOM") && Game_work[0] >= 3) {      /* any buttons but START and SELECT, from a fixed seed */
         static unsigned seed, held, until, shots, passes, was = -1u, place;
         if (!seed) seed = (unsigned)atoi(getenv("P7_RANDOM")) * 2654435761u + 1;
@@ -410,6 +440,41 @@ def raid():
         print(re.findall(r"P7 LAST PHASE.*|START packing.*", (WORK / f"save-raid-{at}.log").read_text(errors="replace")))
 
 
+def lost():
+    """START's save in the raid's last opening, with the flags of four fights; continued: does the last phase ever come back, and can the raid be won?"""
+    import release_check as rc
+    from test_start_menu_save import SAVE, presses
+    doc, _ = rc.load(charged=True)
+    entries, key, route = {e["id"]: e for e in doc["milestones"]}, "seg_lake_earned_mb_maingate_through", []
+    while key != "new_game":
+        route.insert(0, entries[key])
+        key = entries[key].get("start", "new_game")
+    route = route[:3]
+    a = SimpleNamespace(program=GAME, cue=None, chd=None, cd_timing="cpu", timeout=1800)
+    cards = {e["id"]: CARDS / (e["id"] + ".mcd") for e in route if e.get("card")}
+    with rc.gr.smoke.terminate_guard() as guard:
+        for e in route:
+            got = rc.run_one(e, a, WORK, cards, guard)
+            print("LINK", e["id"], "PASS" if got["pass"] else "FAIL", got["detail"], flush=True)
+    log = (WORK / (e["id"] + ".log")).read_text(errors="replace")
+    at = int(re.search(r"^P7 LAST PHASE pass (\d+) .* save: yes", log, re.M)[1])
+    short = WORK / "cut-lost.press"
+    short.write_text("".join(x for x in (WORK / (e["id"] + ".press")).read_text().splitlines(True) if not x.startswith("pass:") or int(re.match(r"pass:(\d+)", x)[1]) < at))
+    # the recorded fight left 623 624 625 626 628 629 set and 622 627 clear: the hall burnt down and he had not killed three small machines in time
+    for name, flags, kill in (("recorded", "", True), ("recorded-no-kill", "", False), ("three-killed-hall-burnt", "+627 +622", True), ("three-killed-hall-stands", "+627 +622 -623 -624 -625 -629", True)):
+        mine = CARDS / f"lost-{name}.mcd"
+        mine.write_bytes(cards[e["start"]].read_bytes())
+        code, log = run(f"save-lost-{name}", "--card1", mine, "--no-card2", "--cd-timing", "cpu", *presses(at, ["START"]), *presses(at + 400, ["DOWN"] * 5 + ["CROSS"], 100),
+                        *presses(at + 1300, SAVE), "--press-file", short, "--frames", at + 3600, P8_AT=str(at - 1), P8_FLAGS=flags)
+        print("\n".join(re.findall(r"P8 .*|P7 LAST PHASE.*|START packing.*", log)))
+        out = Path(rc.gr.card20_name(str(mine)))
+        assert out.exists() and "START packing" in log, "no save"
+        code, log = run(f"continue-lost-{name}", "--card1", out, "--card1-scratch", "--no-card2", *CONTINUE, "--frames", 60000, P8_PLAY="1", **({"P8_KILL": "1"} if kill else {}))
+        print("\n".join(re.findall(r"^P8 .*|^P6 (?:FORCED|MISS).*|^P6 (?:scene|PLACE).*|ps1_to_host.*", log, re.M)[:90]))
+        won = "P8 the last machine down" in log and re.search(r"^P8 ROW .* at 6\.4 ", log, re.M) is not None
+        print(f"P8 RESULT {name}: exit {code}, the raid is {'WON' if won else 'NOT WON'} in 60000 passes, last phase came back: {'file 60' in log}", flush=True)
+
+
 def bare():
     """The areas whose file has no table: a card there, armed and in several chapters, saved by START's menu, continued with random buttons."""
     from concurrent.futures import ThreadPoolExecutor
@@ -443,4 +508,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "build":
         build()
     else:
-        {"raid": raid, "whole": whole, "bare": bare, "doors": doors, "scan": scan, "card": card, "crash": crash, "player": player}[sys.argv[1]]()
+        {"lost": lost, "raid": raid, "whole": whole, "bare": bare, "doors": doors, "scan": scan, "card": card, "crash": crash, "player": player}[sys.argv[1]]()
