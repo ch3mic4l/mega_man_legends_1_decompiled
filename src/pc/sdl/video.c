@@ -50,8 +50,7 @@ struct PcVideo {
     u32 last_w, last_h;
     const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
     PcVideoArea area;          /* pc_video_set_area: where the next picture lies in the Vulkan GPU's VRAM */
-    PcVideoArea last_area;     /* a paused redraw reuses the displayed page without consuming the next one */
-    bool has_area, last_has_area;
+    bool has_area;
     bool had_focus, minimized, redraw;
     u32 direct;                /* pc_video_direct */
     PcOverlaySdl overlay_sdl;
@@ -427,13 +426,13 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
     if (rgb != v->last && v->unpaced && SDL_GetTicksNS() - v->last_ns < UNPACED_NS) {
         return 0;
     }
+retry_picture:
     if (v->texture == NULL || v->tex_w != w || v->tex_h != h) {
         /* Vulkan has no texture, so each of its pictures comes here; when it gives up, this picture gets the SDL renderer's. */
         if (v->vk != NULL) {
             pc_video_vk_overlay(v->vk, v->overlay);
             const PcVideoArea *source = v->has_area ? &v->area : NULL;
-            if (rgb == v->last) source = v->last_has_area ? &v->last_area : NULL;
-            if (pc_video_vk_draw(v->vk, rgb, w, h, source, why, sizeof(why)) == 0) goto drawn;
+            if (pc_video_vk_draw(v->vk, rgb, w, h, source, rgb == v->last, why, sizeof(why)) == 0) goto drawn;
             if (leave_vulkan(v, why, err, err_size) != 0) return -1;
         }
         if (v->texture != NULL) {
@@ -460,8 +459,6 @@ drawn:
             set_err(err, err_size, "out of memory");
             return -1;
         }
-        v->last_has_area = v->has_area;
-        if (v->has_area) v->last_area = v->area;
         v->has_area = false;
         v->last = copy;
         memcpy(v->last, rgb, bytes);
@@ -498,9 +495,12 @@ drawn:
         if (v->measure) waited = present_start - now;
     }
     if (v->vk != NULL) {
-        /* a picture lost with the device is not drawn again: the next one is due in 1/60 s */
-        if (pc_video_vk_show(v->vk, why, sizeof(why)) != 0 && leave_vulkan(v, why, err, err_size) != 0) {
-            return -1;
+        int result = pc_video_vk_show(v->vk, why, sizeof(why));
+        if (result != 0) {
+            if (result < 0 && leave_vulkan(v, why, err, err_size) != 0) return -1;
+            /* In play another picture is due in 1/60 s. During a pause
+             * retry now on the new presenter (or SDL after a second loss). */
+            if (rgb == v->last) goto retry_picture;
         }
     } else if (!SDL_RenderPresent(v->renderer)) {
         set_err(err, err_size, "presenting the picture: %s", SDL_GetError());

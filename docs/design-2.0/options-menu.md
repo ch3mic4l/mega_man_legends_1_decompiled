@@ -257,7 +257,7 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 | `label`, `help` | the text as shown, and the explanation line under the page (may be empty) |
 | `kind` | toggle (Off / On), choice (a list of value texts), range (low, high, step; shown as a bar and a number) or action (opens a sub-page, e.g. the bindings) |
 | `values` | for a choice: per value its config name (`fsr1`) and its text as shown (`FSR 1`); a toggle's names are `off` and `on` |
-| `fallback`, `player` | the row's own default, as listed under "The pages": the user's answer where there is one, else the same as `off`. Nine rows have a player default that differs from developer runs: eight on-by-default rows and `Button pictures` (`Auto` for a player, `△○×□` in a developer run; the user, 2026-12-24; `option_table.c:62, 79, 118-137`) |
+| `fallback`, `player` | The row's default follows the user's answer where there is one and otherwise matches `off`. The table in `option_table.c` gives separate player defaults, including `Auto` for Button pictures (△○×□ in a developer run). |
 | `off` | the value that gives the 1.0 behaviour (`off`, `original`, `30`, ...); for a row with no such value (the sensitivities, `Upscaler quality`) the same as `fallback`, since the row acts only while another option is on |
 | `disabled()` | NULL, or a function that returns NULL when the entry can be changed, else the reason as a short text; the entry is then drawn grey and its reason shown on the help line ("greyed out with the reason", never hidden) |
 | `value_disabled(v)` | the same per value of a choice (an upscaler version this system cannot run) |
@@ -269,8 +269,8 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   setting anywhere else (foundation.md, option C, rule 1).
 - **A disabled entry reads as its `off` value** (not its default) whatever is stored, so a stored "FSR 3.1" on a system
   that cannot run it behaves as Off and is shown grey with the reason; the stored value is kept for the day it can run.
-- **Eight rows are on for a player** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
-  timer`, `Skip cutscenes`, `Mash through text` and `Drops last longer` (plus `Button pictures` defaults to `Auto` for a player). A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
+- **Player defaults** include Control scheme 2.0 and all Game toggles, including Pause in background.
+  In developer runs `pc_option_default` uses the original controls and turns those toggles off.
   Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
 - **`Fix flicker` is the one feature row whose default follows another row** (GPU-Q3: on by default with the new
   renderer, off with the original one). It can be used with both (m7-flickfix1). Until the player sets it, it reads On

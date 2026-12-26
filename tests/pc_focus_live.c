@@ -43,6 +43,7 @@ bool __wrap_SDL_WaitEventTimeout(SDL_Event *e, Sint32 ms) {
         break;
     case 3:
         if (pc_video_presented(paused) != focus_count) exit(35);
+        if (getenv("FOCUS_LOSS")) vkpresent_test_faults(VKPRESENT_FAULT_DEVICE_LOST);
         strcpy(shot, "restore");
         window_event(SDL_EVENT_WINDOW_RESTORED);
         break;
@@ -56,12 +57,23 @@ bool __wrap_SDL_WaitEventTimeout(SDL_Event *e, Sint32 ms) {
 }
 
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
+    static u32 deferred;
     int test = !strcmp(shot, "before");
+    if (test && getenv("FOCUS_LATE") && !deferred) {
+        shot[0] = 0;
+        int first = live_present(v, rgb, w, h, err, n);
+        deferred = pc_video_presented(v);
+        strcpy(shot, "before");
+        return first;
+    }
+    if (test && getenv("FOCUS_HOST")) pc_video_set_area(v, NULL);
     int result = live_present(v, rgb, w, h, err, n);
     if (test) {
         if (result || shot[0]) exit(37);
         printf("redrawn before %u\n", pc_video_direct(v));
+        if (getenv("FOCUS_HOST")) return result;
         focus_count = pc_video_presented(v);
+        if (getenv("FOCUS_LATE") && (!deferred || focus_count != deferred + 1)) exit(40);
         paused = v;
         window_event(SDL_EVENT_WINDOW_FOCUS_GAINED);
         window_event(SDL_EVENT_WINDOW_FOCUS_LOST);
