@@ -5425,13 +5425,15 @@ def test_approved_unmerged_accepted_for_12h_holds_across_age_tick_and_other_tips
     later_text = "4 approved tip(s) unmerged (13 commit(s)), oldest mml-m7-flickfix1-r1 (f57a022a2) approved 3d4h ago (limit 6h)"
     new_rev_text = "4 approved tip(s) unmerged (13 commit(s)), oldest mml-m7-flickfix1-r1 (999999999) approved 3d4h ago (limit 6h)"
 
-    store = fr.flowstore.Store(tmp_path / "flow.db")
+    store = fr.flowstore.FlowStore.open_rw(tmp_path / "flow.db")
     try:
-        store.record_run(t_alert, {}, {}, [(key, subj, orig_text)], {(key, subj): "new"})
-        store.add_retro(t_acc1, "alert", "2026-12-25", None, None, None, None,
-                        "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
-        store.add_retro(t_acc2, "alert", "2026-12-25", None, None, None, None,
-                        "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
+        with store.transaction():
+            store.stage_run(t_alert, 6, "{}", {}, [(key, subj, orig_text)],
+                            lambda _inf: ([(key, subj, orig_text)], {(key, subj): "new"}), 30)
+            store.add_retro_row(t_acc1, "2026-12-25", "alert", None, "", "", "",
+                                "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
+            store.add_retro_row(t_acc2, "2026-12-25", "alert", None, "", "", "",
+                                "approved_unmerged_hours mml-m7-flickfix1-r1 ACCEPTED for 12h")
         in_force = {(key, subj): t_alert}
 
         # 1) Within 12h (00:48), with both NdNh age tick (3d3h -> 3d4h) and changed other-tip counts (3/12 -> 4/13): HELD

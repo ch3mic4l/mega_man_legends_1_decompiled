@@ -1220,7 +1220,7 @@ def main(argv=None):
         except (OSError, ValueError, KeyError) as e:
             print(f'MJS GAP: cannot finish gate plan {a.finish}: {e}', file=sys.stderr)
             return 2
-    if not a.task or not a.kind:
+    if a.task is None or not a.kind:
         ap.error("--task and --kind are required (or --verdict PLAN)")
     task = slug(a.task)
     bad = [c for c in a.also if NAMEPREFLIGHT.search(c)]

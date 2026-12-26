@@ -1110,7 +1110,8 @@ def git(cwd, *args):
 @pytest.fixture
 def repo(tmp_path):
     """base -> (lane: one commit) and (main: one commit): a merge's two sides."""
-    root = tree(tmp_path / "repo", {**TREE, "docs/a.md": "a\n", "src/main/a.c": "int a;\n"})
+    root = tree(tmp_path / "repo", {**TREE, "Makefile": TREE["Makefile"] + "pc-vk-compile:\n\ttrue\n",
+                                    "docs/a.md": "a\n", "src/main/a.c": "int a;\n"})
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
     git(root, "commit", "-q", "-m", "base")

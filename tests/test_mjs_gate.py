@@ -1040,7 +1040,8 @@ def test_vk_compile_omitted_on_old_makefile_and_kept_when_present_or_unreadable(
     note = gate.vk_omitted_note(rev_old)
     assert note in captured.err
     assert "gate: check vk compile" not in captured.out
-    assert note in captured.out
+    assert f"vk compile left out ({rev_old[:10]}" in captured.out
+    assert "Makefile has no pc-vk-compile target)" in captured.out
     # Running script() with notes prints the note in the job log right after the plan line
     body = gate.script([("ok", "true")], head="gate: plan aaaaaaaaaaaa task m7-x-r1 kind final rev " + rev_old + " half single",
                        notes=[note])
