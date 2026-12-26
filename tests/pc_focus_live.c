@@ -67,8 +67,6 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
         window_event(SDL_EVENT_WINDOW_FOCUS_LOST);
         window_event(SDL_EVENT_WINDOW_EXPOSED);
         strcpy(shot, "expose");
-        if (pc_video_pump(v) || !pc_video_background(v) || pc_video_wait_focus(v, err, n) || focus_step != 4) exit(38);
-        paused = NULL;
     }
     return result;
 }
@@ -95,6 +93,10 @@ int __wrap_pc_video_pump(PcVideo *v) {
 int __real_pc_video_wait_focus(PcVideo *v, char *err, size_t n);
 int __wrap_pc_video_wait_focus(PcVideo *v, char *err, size_t n) {
     int result = __real_pc_video_wait_focus(v, err, n);
+    if (paused) {
+        if (result || focus_step != 4) exit(38);
+        paused = NULL;
+    }
     if (getenv("FOCUS_PAD")) printf("held wait %04x\n", pc_video_buttons(v));
     return result;
 }

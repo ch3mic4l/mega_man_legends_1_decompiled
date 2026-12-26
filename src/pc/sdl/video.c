@@ -50,7 +50,8 @@ struct PcVideo {
     u32 last_w, last_h;
     const PcOverlay *overlay;  /* drawn over the picture; NULL or empty: nothing */
     PcVideoArea area;          /* pc_video_set_area: where the next picture lies in the Vulkan GPU's VRAM */
-    bool has_area;
+    PcVideoArea last_area;     /* a paused redraw reuses the displayed page without consuming the next one */
+    bool has_area, last_has_area;
     bool had_focus, minimized, redraw;
     u32 direct;                /* pc_video_direct */
     PcOverlaySdl overlay_sdl;
@@ -430,7 +431,9 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
         /* Vulkan has no texture, so each of its pictures comes here; when it gives up, this picture gets the SDL renderer's. */
         if (v->vk != NULL) {
             pc_video_vk_overlay(v->vk, v->overlay);
-            if (pc_video_vk_draw(v->vk, rgb, w, h, v->has_area ? &v->area : NULL, why, sizeof(why)) == 0) goto drawn;
+            const PcVideoArea *source = v->has_area ? &v->area : NULL;
+            if (rgb == v->last) source = v->last_has_area ? &v->last_area : NULL;
+            if (pc_video_vk_draw(v->vk, rgb, w, h, source, why, sizeof(why)) == 0) goto drawn;
             if (leave_vulkan(v, why, err, err_size) != 0) return -1;
         }
         if (v->texture != NULL) {
@@ -448,7 +451,7 @@ int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t 
     }
 drawn:
     v->direct = v->vk != NULL ? pc_video_vk_direct(v->vk) : 0;
-    v->has_area = false;
+
     if (rgb != v->last) {
         v->redraw = false;
         u8 *copy = realloc(v->last, bytes);
@@ -457,6 +460,9 @@ drawn:
             set_err(err, err_size, "out of memory");
             return -1;
         }
+        v->last_has_area = v->has_area;
+        if (v->has_area) v->last_area = v->area;
+        v->has_area = false;
         v->last = copy;
         memcpy(v->last, rgb, bytes);
         v->last_w = w;
