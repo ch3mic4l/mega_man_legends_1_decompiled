@@ -6,8 +6,22 @@
 #include <string.h>
 
 #include "gpu_vk.h"
+#ifdef MML_FSR
+#include "gpu_vk_share.h"
+#endif
 
 static const char *injected;
+
+int vkback_upscaler(struct VkDev **device, unsigned *generation) {
+    *device = NULL;
+    *generation = 0;
+#ifdef MML_FSR
+    if (!injected) *device = vkdev_find(gpu_vk_on, generation);
+    return 1;
+#else
+    return 0;
+#endif
+}
 
 #ifdef MML_VK
 void vkback_between_discard(void) { gpu_vk_between_discard(); }

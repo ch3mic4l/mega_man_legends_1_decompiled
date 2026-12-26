@@ -177,6 +177,7 @@
 #include "classcensus.h"
 #include "../features/flickcap/flickcap.h"
 #include "gpu_select.h"
+#include "vk/vk_backend.h"
 #include "fntwins.h"
 #include "hooks.h"
 #include "jev_link.h"
@@ -416,8 +417,29 @@ static void save_options(const unsigned char changed[PC_OPT_COUNT]) {
     }
 }
 
+static void refresh_upscalers(void) {
+    static unsigned last, scale;
+    static int active;
+    unsigned generation, now = gpu_select_scale();
+    struct VkDev *device;
+
+    if (scale != now) {
+        scale = now;
+        pc_option_output(320 * scale, 240 * scale);
+    }
+    if (gpu_select_mode() != GPU_SELECT_VULKAN) {
+        if (active) pc_option_probe(NULL, upscale_probe);
+        active = 0;
+    } else if (vkback_upscaler(&device, &generation) && (!active || generation != last)) {
+        active = 1;
+        last = generation;
+        pc_option_probe(device, upscale_probe);
+    }
+}
+
 static void on_options_pass(void) {
     pc_renderer_opt_pass();
+    refresh_upscalers();
     pc_option_pass(Game_work[0], Game_work[1]);
     pc_timer_display_pass();
     pc_long_drops_pass(pc_hooks_frames_completed() + 1, pc_clock_vblanks());
@@ -447,6 +469,7 @@ static void start_options(const PcUserConfig *config, const char *config_path, c
     pc_steady_models_install();     /* why the row `graphics.steady_models` is greyed (the renderer, the scale) */
     pc_option_on_change(PC_OPT_MASH_TEXT, on_mash_option);
     pc_renderer_opt_start(config_path);
+    refresh_upscalers();
     pc_option_start();
     pc_render_scale_start();
     for (int i = 0; i < PC_OPT_COUNT; i++) {
@@ -1769,6 +1792,9 @@ int main(int argc, char **argv) {
 #ifndef _WIN32
             pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
 #endif
+            struct VkDev *device;
+            unsigned generation;
+            pc_option_before_device(vkback_upscaler(&device, &generation));
             result = pc_launcher_run(&user_config, user_paths.config,
                                      (nsaves == 0 && !card[0].none && card[0].path == NULL ? 1u : 0u) |
                                      (!card[1].none && card[1].path == NULL ? 2u : 0u), err, sizeof(err));

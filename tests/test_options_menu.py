@@ -18,7 +18,7 @@ def programs(tmp_path_factory):
     out = tmp_path_factory.mktemp("optionsmenu")
     for name, later in (("shipped", 0), ("all", 1)):
         p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
-                            "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
+                            f"-DPC_FSR_JOINED={later}", "-Iinclude", "-Isrc/pc/runtime", "tests/pc_options_menu.c", "src/pc/features/options/options_menu.c",
                             "src/pc/features/options/option_table.c", "src/pc/features/smooth_edges.c", "src/pc/features/overlay/overlay.c",
                             "src/pc/features/overlay/overlay_font.c", "-lm", "-o", str(out / name)], cwd=ROOT, capture_output=True, text=True)
         assert p.returncode == 0, p.stderr
@@ -70,9 +70,13 @@ def test_only_a_usable_row_changes_and_never_past_its_ends(programs, build, key)
     ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"] if build == "all" else ["set:controls.scheme=2.0", "set:graphics.renderer=high"]
     if key in ("controls.scheme", "graphics.renderer", "graphics.upscaler"):
         ready = [r for r in ready if key not in r]
+    if key == "graphics.upscaler_quality" and build == "all":
+        ready.append("set:graphics.upscaler=fsr2.3")
     values = ROWS[key][0]
     names = [str(n) for n in range(1, 11)] if ".." in values else [] if values == "-" else values.split("|")
     usable = bool(names) and (build == "all" or key in IN_USE)
+    if key == "graphics.upscaler" and build == "shipped":
+        names = ["off", "fsr1"]
     right = run(programs, *ready, *there, *["left"] * 12, *["right"] * 12, build=build)
     seen = [s[2] for s in states(right)][len(there):]
     if not usable:
@@ -174,9 +178,13 @@ def test_a_player_never_meets_the_renderers_rows_in_a_program_built_without_it(p
     assert states(lines)[-1][1] == "graphics.renderer" and "Not included in this build" in [i.split(" ", 6)[6] for i in of(lines, "item")]
 
 
-def test_a_player_never_meets_an_upscaler_whose_renderer_is_not_in_the_build(programs):
+def test_a_player_sees_unavailable_versions_but_cannot_choose_them(programs):
     there = [*["r2"] * 2, *["down"] * [k for k in KEYS[2] if k not in HIDDEN].index("graphics.upscaler")]
     walk = lambda *steps, **how: [s[2] for s in states(run(programs, "player", *steps, **how))][-6:]
+    for renderer, why in (("original", "Needs the High resolution renderer"), ("high", "Not included in this build")):
+        page = run(programs, "player", "set:graphics.renderer="+renderer, *there, "draw")
+        assert [i.split(" ", 6)[5:] for i in of(page, "item") if "FSR " in i] == [
+            ["128", "FSR 2.3: "+why], ["128", "FSR 3.1: "+why]]
     assert walk(*there, *["right"] * 3, *["cross"] * 3) == ["fsr1", "fsr1", "fsr1", "off", "fsr1", "off"]
     assert walk("set:graphics.upscaler=fsr3.1", *there, *["right"] * 4, "left", "left") == ["fsr3.1"] * 4 + ["fsr1", "off"]      # chosen in another build
     there = [*["r2"] * 2, *["down"] * KEYS[2].index("graphics.upscaler")]
@@ -222,6 +230,8 @@ CROSSHAIR_CHARS = 27        # the sample of the crosshair takes the end of the w
 @pytest.mark.parametrize("key", list(ROWS))
 def test_every_row_and_value_says_what_it_does_and_when(programs, key):
     ready = ["set:controls.scheme=2.0", "set:graphics.renderer=high", "set:graphics.upscaler=fsr1"]
+    if key == "graphics.upscaler_quality":
+        ready.append("set:graphics.upscaler=fsr3.1")
     choice = "|" in ROWS[key][0]
     said = [help_shown(programs, key, *ready, *([f"set:{key}={v}"] if choice else [])) for v in ROWS[key][0].split("|")]
     for text in said:

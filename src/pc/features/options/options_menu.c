@@ -86,7 +86,9 @@ static int beside(PcOptionId id, int value, int step) {
     const PcOptionRow *row = pc_option_row(id);
 
     do value += step;
-    while (value >= row->low && value <= row->high && !pc_option_value_shown(id, value));
+    while (value >= row->low && value <= row->high &&
+           (!pc_option_value_shown(id, value) ||
+            (id == PC_OPT_UPSCALER && value >= 2 && pc_option_value_reason(id, value))));
     return value;
 }
 
@@ -342,6 +344,21 @@ void pc_options_menu_draw(PcOverlay *o, const PcOptionsLayout *layout, const PcO
     }
     int selected = pc_options_menu_row();
     PcOptionsWindow hint = layout->help;
+    if (selected == PC_OPT_UPSCALER) {
+        int lines = 0;
+        for (int v = 2; v <= 3; v++) {
+            const char *why = pc_option_value_reason(PC_OPT_UPSCALER, v);
+            if (why) {
+                char line[96];
+                snprintf(line, sizeof(line), "%s: %s", pc_option_row(PC_OPT_UPSCALER)->values[v].text, why);
+                float size = (float)LINE;
+                if (width(o, line) > hint.w) size *= (float)hint.w / width(o, line);
+                pc_options_draw_text_sized(o, (float)hint.x, (float)(hint.y + lines * LINE), size, dark, line);
+                lines++;
+            }
+        }
+        if (lines) return;
+    }
     if (selected >= PC_OPT_CROSSHAIR_COLOR && selected <= PC_OPT_CROSSHAIR_OPACITY) {
         /* Reserve the end of the help window even when it explains a disabled row. */
         float x = (float)(hint.x + hint.w - 48), y = (float)hint.y;

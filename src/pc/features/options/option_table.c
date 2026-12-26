@@ -11,6 +11,11 @@
 #define PC_OPTION_LATER 0
 #endif
 
+/* Turn on only once depth, motion, jitter and the separate text layer feed the picture. */
+#ifndef PC_FSR_JOINED
+#define PC_FSR_JOINED 0
+#endif
+
 #define NOT_BUILT "Not included in this build"
 #define NEEDS_SCHEME {PC_OPT_SCHEME, "Needs control scheme 2.0"}
 #define NEEDS_RENDERER {PC_OPT_RENDERER, "Needs the High resolution renderer"}
@@ -35,14 +40,29 @@ static const PcOptionValue resolutions[] = { /* a name's number is the scale (re
     {.name = "original", .text = "Original (320x240)"}, {.name = "2x", .text = "2x (640x480)"}, {.name = "3x", .text = "3x (960x720)"},
     {.name = "4x", .text = "4x (1280x960)"}, {.name = "6x", .text = "6x (1920x1440)"}, {.name = "8x", .text = "8x (2560x1920)"},
     {.name = "display", .text = "Display"}};
+static char versions[2][40] = {"FSR 2.3", "FSR 3.1"};
+static const char *refused[2] = {NOT_BUILT, NOT_BUILT};
 static const PcOptionValue upscalers[] = {
     {.name = "off", .text = "Off"},
     {.name = "fsr1", .text = "FSR 1", .help = "Clean edges when the picture is enlarged. Works at once."},
-    {.name = "fsr2.3", .text = "FSR 2.3", .needs = NEEDS_RENDERER, .later = !PC_OPTION_LATER},
-    {.name = "fsr3.1", .text = "FSR 3.1", .needs = NEEDS_RENDERER, .later = !PC_OPTION_LATER}};
+    {.name = "fsr2.3", .text = versions[0], .needs = NEEDS_RENDERER},
+    {.name = "fsr3.1", .text = versions[1], .needs = NEEDS_RENDERER}};
+static char sizes[5][64];
 static const PcOptionValue qualities[] = {
-    {.name = "native", .text = "Native"}, {.name = "quality", .text = "Quality"}, {.name = "balanced", .text = "Balanced"},
-    {.name = "performance", .text = "Performance"}, {.name = "ultra", .text = "Ultra performance"}};
+    {.name = "native", .text = "Native", .help = sizes[0]},
+    {.name = "quality", .text = "Quality", .help = sizes[1]},
+    {.name = "balanced", .text = "Balanced", .help = sizes[2]},
+    {.name = "performance", .text = "Performance", .help = sizes[3]},
+    {.name = "ultra", .text = "Ultra performance", .help = sizes[4]}};
+
+void pc_option_output(unsigned width, unsigned height) {
+    static const unsigned tenths[] = {10, 15, 17, 20, 30};
+    static const char *const ratio[] = {"1x", "1.5x", "1.7x", "2x", "3x"};
+    for (int i = 0; i < 5; i++) {
+        snprintf(sizes[i], sizeof(sizes[i]), "%s. Draws %ux%u for %ux%u. Works at once.", ratio[i],
+                 width * 10 / tenths[i], height * 10 / tenths[i], width, height);
+    }
+}
 static const PcOptionValue frame_rates[] = {{.name = "30", .text = "30 FPS (original)"}, {.name = "60", .text = "60 FPS"}};
 static const PcOptionValue scalings[] = { /* the names of [display] fit */
     {.name = "4:3", .text = "4:3", .help = "The largest picture in the original shape. Works at once."}, {.name = "integer", .text = "Whole multiples", .help = "Every pixel the same size, with a border. Works at once."}, {.name = "stretch", .text = "Stretch", .help = "Stretches the picture to fill the window. Works at once."}};
@@ -103,7 +123,7 @@ static const PcOptionRow rows[PC_OPT_COUNT] = {
     [PC_OPT_UPSCALER] = {.key = "graphics.upscaler", .page = PC_OPTION_GRAPHICS, .label = "Upscaler", .help = "Enlarges the picture with clean edges. Works at once.",
         CHOICE(upscalers), .built = 1},
     [PC_OPT_UPSCALER_QUALITY] = {.key = "graphics.upscaler_quality", .page = PC_OPTION_GRAPHICS, .label = "Upscaler quality", .help = "Faster or finer upscaling. Works at once.",
-        CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER},
+        CHOICE(qualities), .needs = NEEDS_UPSCALER, .built = PC_OPTION_LATER || PC_FSR_JOINED},
     [PC_OPT_FRAME_RATE] = {.key = "graphics.frame_rate", .page = PC_OPTION_GRAPHICS, .label = "Frame rate",
         .help = "Smoother motion at 60. The game keeps its speed. Works at once.",
         CHOICE(frame_rates), .needs = NEEDS_RENDERER, .built = PC_OPTION_LATER},
@@ -154,6 +174,7 @@ static struct {
 /* The defaults, before the first use: a feature may ask in a program that never calls pc_option_start. */
 static void ready(void) {
     if (table.ready) return;
+    if (!sizes[0][0]) pc_option_output(320, 240);
     for (int i = 0; i < PC_OPT_COUNT; i++) {
         table.stored[i] = table.in_force[i] = rows[i].fallback;
         table.told[i] = rows[i].off;
@@ -171,6 +192,29 @@ static void tell_changes(void) {
         table.told[i] = now;
         table.changed[i](before, now);
     }
+}
+
+void pc_option_before_device(int kit) {
+    refused[0] = refused[1] = kit ? "Needs depth and motion data" : NOT_BUILT;
+}
+
+const char *pc_option_upscaler_preview(int renderer, int value) {
+    if (value < 2 || renderer != 1 || pc_option_reason(PC_OPT_RENDERER))
+        return pc_option_value_reason(PC_OPT_UPSCALER, value);
+    return refused[value - 2];
+}
+
+void pc_option_probe(struct VkDev *dev, PcUpscaleProbe probe) {
+    for (int i = 0; i < 2; i++) {
+        char name[32] = "";
+        /* Ask about the card even while the game's picture inputs are missing. */
+        const char *error = dev ? probe(dev, i ? UPSCALE_31 : UPSCALE_23, 1, name) : "device lost";
+        int ok = !error && name[0];
+        snprintf(versions[i], sizeof(versions[i]), "FSR %s", ok ? name : (i ? "3.1" : "2.3"));
+        refused[i] = ok ? (PC_FSR_JOINED ? NULL : "Needs depth and motion data") :
+                     error && !strcmp(error, "Not in this build") ? NOT_BUILT : "Not supported by this graphics card";
+    }
+    tell_changes();
 }
 
 static int has_value(const PcOptionRow *row, int value) {
@@ -247,6 +291,8 @@ int pc_option_in_config(PcOptionId id) {
 const char *pc_option_reason(PcOptionId id) {
     const char *reason = rows[id].built ? missing(&rows[id].needs) : NOT_BUILT;
 
+    if (id == PC_OPT_UPSCALER_QUALITY && !reason && pc_option(PC_OPT_UPSCALER) < 2)
+        return "Needs FSR 2.3 or 3.1";
     return reason == NULL && table.check[id] != NULL ? table.check[id](rows[id].off) : reason;
 }
 
@@ -256,6 +302,7 @@ const char *pc_option_value_reason(PcOptionId id, int value) {
 
     if (reason == NULL && row->values != NULL) reason = missing(&row->values[value].needs);
     if (reason == NULL && row->values != NULL && row->values[value].later) reason = NOT_BUILT;
+    if (reason == NULL && id == PC_OPT_UPSCALER && value >= 2) reason = refused[value - 2];
     if (reason == NULL && table.check[id] != NULL) reason = table.check[id](value);
     return reason;
 }

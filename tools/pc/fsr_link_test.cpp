@@ -4,8 +4,11 @@
 #include <cstring>
 extern "C" {
 #include "vk_device.h"
+#include "vk_backend.h"
+#include "gpu_vk_share.h"
 #include "ffx_loader.h"
 }
+#include "../../src/pc/features/options/option_table.h"
 #include "upscale.h"
 #define MML_UPSCALE_TEST
 #include "fsr/fsrtest.cpp"
@@ -433,8 +436,65 @@ static void comparePictures(VkDev &dev, UpscaleVersion v, bool reverse) {
     }
 }
 
+// Same writes with and without a menu probe must give identical VRAM on every pass.
+static void menu(bool cpu) {
+    std::mt19937 random(20261226);
+    unsigned previous = 0;
+    pc_option_set_running(PC_OPT_RENDERER, 1);
+    pc_option_start();
+    for (int pass = 0; pass <= 10; ++pass) {
+        char err[512]{};
+        REQUIRE(!vkback_start(1, err, sizeof(err)));
+        VkDev *dev;
+        unsigned generation;
+        REQUIRE(vkback_upscaler(&dev, &generation) && dev && gpu_vk_on(dev));
+        REQUIRE(generation && generation != previous);
+        previous = generation;
+        auto type = dev->props.deviceType;
+        REQUIRE(cpu ? type == VK_PHYSICAL_DEVICE_TYPE_CPU :
+                      type == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU || type == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU);
+        u16 input[256], reference[256], result[256];
+        for (auto &pixel : input) pixel = random();
+        unsigned x = random() % 1009, y = random() % 497;
+        REQUIRE(vkback_write(x, y, 16, 16, input) && vkback_read(x, y, 16, 16, reference));
+        REQUIRE(vkback_write(x, y, 16, 16, input));
+        int before = created;
+        pc_option_probe(dev, upscale_probe);
+        REQUIRE(created == before + 2 && destroyed == created);
+        closed();
+        auto values = pc_option_row(PC_OPT_UPSCALER)->values;
+        REQUIRE(!strcmp(values[2].text, "FSR 2.3.4") && !strcmp(values[3].text, "FSR 3.1.6"));
+        for (int i : {2, 3})
+            REQUIRE(!strcmp(pc_option_value_reason(PC_OPT_UPSCALER, i), "Needs depth and motion data"));
+        queryFault = 1;
+        pc_option_probe(dev, upscale_probe);
+        queryFault = 0;
+        closed();
+        for (int i : {2, 3})
+            REQUIRE(!strcmp(pc_option_value_reason(PC_OPT_UPSCALER, i), "Not supported by this graphics card"));
+        REQUIRE(vkback_read(x, y, 16, 16, result));
+        for (int i = 0; i < 256; ++i) {
+            if (reference[i] != input[i] || reference[i] != result[i]) {
+                std::fprintf(stderr, "pass %d pixel %d: wrote %x twin %x probe %x\n", pass, i, input[i], reference[i], result[i]);
+                std::exit(1);
+            }
+        }
+        std::printf("pass %d %s: %d contexts released, VRAM identical\n", pass, vkback_device(), destroyed);
+        vkback_inject_failure("device lost");
+        REQUIRE(vkback_upscaler(&dev, &generation) && !dev && !generation);
+        pc_option_probe(dev, upscale_probe);
+        REQUIRE(created == before + 2);
+        vkback_stop();
+        closed();
+    }
+}
+
 int main(int argc, char **argv) {
     setbuf(stdout, nullptr);
+    if (argc == 2 && (!strcmp(argv[1], "menu-cpu") || !strcmp(argv[1], "menu-gpu"))) {
+        menu(!strcmp(argv[1], "menu-cpu"));
+        return 0;
+    }
     if (argc != 1) {
         REQUIRE(argc == 6);
         VkDev dev{};

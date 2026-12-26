@@ -180,12 +180,25 @@ static const char *no_renderer(int value) {
     return "Not included in this build";
 }
 
+#if PC_FSR_JOINED
+struct VkDev { int present; };
+static const char *available(struct VkDev *dev, UpscaleVersion version, int inputs, char *name) {
+    if (!inputs || !dev->present) abort();
+    strcpy(name, version == UPSCALE_23 ? "2.3.4" : "3.1.6");
+    return NULL;
+}
+#endif
+
 int main(int argc, char **argv) {
     char err[256];
     char *none[] = {argv[0], NULL};
     int one = 1;
 
     pc_options_menu_on_change(changed);
+#if PC_FSR_JOINED
+    struct VkDev device = {1};
+    pc_option_probe(&device, available);
+#endif
     for (int i = 1; i < argc; i++) {
         if (strncmp(argv[i], "scale:", 6) == 0) scale = atoi(argv[i] + 6);
         if (strncmp(argv[i], "set:", 4) == 0 && pc_option_command(argv[i] + 4, err, sizeof(err)) < 0) return fprintf(stderr, "%s\n", err), 2;
