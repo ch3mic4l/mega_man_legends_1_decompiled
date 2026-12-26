@@ -718,7 +718,11 @@ World inversion uses binary64 for the remaining products and division, rounding 
 to Q12, nearest with ties away from zero. Equal transforms reuse the record exactly. The measurement
 below covers quantized camera rotations, with no accuracy guarantee for nearly singular arbitrary matrices.
 
-Drop motion if either endpoint has floor(z) ≤ floor(H/2), the RTPS divide overflow boundary.
+Where an endpoint has floor(z) ≤ floor(H/2) the RTPS divide overflows and stops at 131071/65536: the
+corner stands on the screen as if at depth H/2, also when it is behind the camera. It moves like any
+other, with d taken from max(z, H/2) (`pc_interp_depth`). Until 2026-12-26 such a corner kept its newest
+place while its neighbours moved, and a wall close to the camera came apart from the next one: a thin
+black gap in the picture in between when he turned beside a wall.
 At t=0 project the old point with signed IR saturation after flooring, SZ limited to 65535, the GTE
 UNR reciprocal and 16.16 offsets. Keep the unclipped pixel coordinates and floor and clamp SXY to
 [-1024,1023]. At t=1 copy all newest fields verbatim. Between them interpolate homogeneous endpoints

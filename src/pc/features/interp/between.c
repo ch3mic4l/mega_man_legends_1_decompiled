@@ -198,12 +198,11 @@ static void resolve(const PcHistory *now, const PcHistory *old, unsigned index) 
         memcpy(in.view, v->view, sizeof in.view);
         if (fixed_quad(part->key.site)) {
             const PcVertex *prev = &last->point;
-            if (!last->stored || before.mode != after.mode || floor(prev->view[2]) <= before.h/2 ||
-                floor(v->view[2]) <= after.h/2) return;
+            if (!last->stored || before.mode != after.mode) return;
             a->motion = (PcInterpMotion){
                 .rule = PC_INTERP_KEY, .from = {prev->x, prev->y, prev->screen}, .to = in.newest,
-                .depth_from = ldexp(prev->view[2], -(before.shift & 31)),
-                .depth_to = ldexp(v->view[2], -(after.shift & 31))
+                .depth_from = pc_interp_depth(prev->view[2], before.h, before.shift),
+                .depth_to = pc_interp_depth(v->view[2], after.h, after.shift)
             };
             memcpy(a->motion.previous, prev->view, sizeof prev->view);
         } else {

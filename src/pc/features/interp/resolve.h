@@ -38,7 +38,7 @@ typedef enum {
 
 typedef enum {
     PC_RESOLVED, PC_REJECTED, PC_NO_RECORD, PC_MODE_CHANGE,
-    PC_SINGULAR, PC_OUT_OF_RANGE, PC_NEAR
+    PC_SINGULAR, PC_OUT_OF_RANGE
 } PcResolveReason;
 
 typedef struct {
@@ -55,6 +55,9 @@ typedef struct {
 PcInterpMotion pc_interp_resolve(const PcInterpVertex *v, bool recorded,
                                  const PcInterpCamera *old, const PcInterpCamera *now,
                                  PcInterpReason pass);
+/* The depth a corner is drawn at, for the blend: the GTE's division stops at H/2, so a nearer corner, or one behind the
+ * camera, stands on the screen as if it were there. In units both passes share. */
+double pc_interp_depth(double z, uint16_t h, unsigned shift);
 PcInterpScreen pc_interp_blend(const PcInterpMotion *motion, double t);
 
 #endif
