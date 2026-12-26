@@ -411,3 +411,39 @@ if __name__ == "__main__":      # FOLDER SCRIPT...: plays each script and prints
             print(f"== {sys.argv[2 + n]}: exit {run.code}")
             print("\n".join(line for line in run.text.splitlines() if re.match(r"mark|state|stuck|pc_game: fast", line)))
             print(run.errors)
+
+
+@pytest.mark.parametrize("renderer", ["original", "vulkan"] if os.environ.get("MML_VK_TEST") == "1" else ["original"])
+@pytest.mark.parametrize("entry", ["title", "start"])
+def test_options_windows_every_pass(game, tmp_path, renderer, entry):
+    """Each visit starts on General. S and Return are Triangle and START on the original bindings."""
+    from test_gfx_rows_live import gpu_run, on_vulkan, screen_env
+
+    title = entry == "title"
+    script = "title~Return .30 Down Down " if title else NEW_GAME + PROMPT + TEXT + "play~Right,Z .20 "
+    exits = [(page, key) for key in ("S", "Return") for page in (1, 0, 2, 3)]
+    for i, (page, key) in enumerate(exits):
+        if not title:
+            script += "menu~Return .30 Up Up Up Up .10 "
+        script += f"Z ?options .30 =open{i} " + "2 .15 " * page
+        script += f"=leave{i} {key} ?{'title' if title else 'menu'} .40 =back{i} "
+        if not title:
+            script += f"play~Return .30 =play{i} "
+    run = ok(play(game, tmp_path / "home", script, "--renderer", renderer, "--scale", "1",
+                  "--option", "game.save_anywhere=on", "--option", "game.skip_cutscenes=on",
+                  driver=screen_env() if renderer == "vulkan" else DUMMY, more={"LIVE_WINDOWS": "1"}))
+    assert on_vulkan(run) == (renderer == "vulkan"), run.errors[-800:]
+    if renderer == "vulkan":
+        gpu_run.check_program(run.errors, f"options windows {entry}")      # in a card run: the card
+    windows = [line.split() for line in run.text.splitlines() if line.startswith("window ")]
+    outside = [line.split() for line in run.text.splitlines() if line.startswith("outside ")]
+    # The title box isn't a message slot. Identify it and the START list by their top left corners.
+    corner = ("96", "144") if title else ("84", "76")
+    for i, (page, key) in enumerate(exits):
+        opened, leave, back = (run.marks[f"{name}{i}"] for name in ("open", "leave", "back"))
+        assert opened["page"] == "0" and leave["page"] == str(page), (i, key, leave)
+        start = int(run.marks[f"back{i-1}"]["pass"]) if i else 0
+        slots = {slot for _, at, slot, rgb in windows if start < int(at) <= int(opened["pass"])}
+        assert len(slots) == 3, (i, slots)
+        assert any(int(leave["pass"]) < int(at) <= int(back["pass"]) and (x, y) == corner and rgb == "000000"
+                   for _, at, x, y, rgb in outside), (i, key, back)

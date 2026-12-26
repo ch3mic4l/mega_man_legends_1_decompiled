@@ -18,11 +18,11 @@
  *
  * The scene: Mega Man at the origin, heading 0x100; a target 1000 units along +z, 400 lower, so its bearing is 0x800 and its
  * elevation is down. Pass 1, no lock-on button, look 0x30 down: the manual path, the 2.0 pitch 0x30 goes to +0x108. Pass 2, the lock-on button
- * held, look (+5, 0): hook 1 turns him to 0x105, then the game's lock-on turn (more than 0x80 away: a step of 0x80) to 0x185, and the
- * game's pitch step from level (not from his own 0x30) by its speed 4 to 4, the shot's pitch while locked; the player's own stays 0x30. The crosshair must
- * say (0x185, 4), and the shot spawned now must be launched with exactly that. A crosshair that kept the heading of hook 1 says 0x105 (the code before the fix).
- * Pass 3, still locked, no look: 0x205, and the pitch speed has grown to 8: 12; again the crosshair's and the next shot's. Pass 4, the
- * button let go, look (-0x10, 2 down): the manual path, the heading where the lock left it and the player's own pitch again, 0x1F5 and 0x32.
+ * held, look (+5, 0): hook 1 turns him to 0x105. Lock-on undoes the look to 0x100, then turns him by 0x80 to 0x180. The
+ * game's pitch steps from level (not from his own 0x30) by its speed 4 to 4, the shot's pitch while locked; the player's own stays 0x30. The crosshair must
+ * say (0x180, 4), and the shot spawned now must be launched with exactly that. A crosshair that kept the heading of hook 1 says 0x105 (the code before the fix).
+ * Pass 3, still locked, no look: 0x200, and the pitch speed has grown to 8: 12; again the crosshair's and the next shot's. Pass 4, the
+ * button let go, look (-0x10, 2 down): the manual path, the heading where the lock left it and the player's own pitch again, 0x1F0 and 0x32.
  *
  * Then the direction: the game's own elevation of a target 400 higher, and the climb of a shot fired there, are what a look up gives.
  * And a gamepad's stance button (R2) alone locks on.
