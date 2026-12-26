@@ -110,7 +110,10 @@ def trap(monkeypatch, tmp_path):
 def inside(tmp_path):
     """A folder of the test's own inside the checkout: the tools name their logs and scripts from its root, as their real runs under build/ do."""
     folder = ROOT / "build/pc/test-original-callers" / tmp_path.name
-    folder.mkdir(parents=True)
+    # a run before this one in the same checkout may have left the folder (its soak workers were still writing: MJS 261226-143518-8c1308,
+    # the second run of the file ended in an error of this fixture)
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True, exist_ok=True)
     yield folder
     # soak's workers may still be writing their folders when the test is over (MJS 261226-120135-09661a: "Directory not empty"); build/ is not kept
     shutil.rmtree(folder, ignore_errors=True)
