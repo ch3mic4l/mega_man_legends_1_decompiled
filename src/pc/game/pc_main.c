@@ -773,8 +773,15 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 static int between_draw;
 static int between_trace;
 static int between_backdrop;
+static int report_progress;
 
 static void on_feature_pass(const PcPassEvent *ev) {
+    /* Short game_run.py checks need a heartbeat even on a static screen.
+     * --trace-passes would hash all of PS1 RAM on every pass. */
+    if (report_progress) {
+        printf("pc_game: progress %u\n", (unsigned)ev->pass);
+        fflush(stdout);
+    }
     if (between_trace && !pc_between_trace(ev->pass)) {
         fprintf(stderr, "pc_game: --between-trace failed at pass %u\n", ev->pass);
         exit(1);
@@ -2110,6 +2117,7 @@ int main(int argc, char **argv) {
     if (have_jev && pc_jev_start(&jev, PC_DATA_ROOT, err, sizeof(err)) != 0) {
         return setup_error("--jev-log", err);
     }
+    report_progress = getenv("MML_PC_PROGRESS") != NULL;
     if (pc_pad_script_count() != 0 || trace_state || nsaves != 0 || have_state_at || have_support_at || have_jev) {
         pc_hooks_set_input_observer(on_input_pass);
     } else {
