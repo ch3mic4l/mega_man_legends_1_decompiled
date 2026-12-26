@@ -5,9 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 b = Path('build/pc')
-def build():
-    subprocess.run(['make','all','JOBS=4'],check=True)
-    subprocess.run(['.venv/bin/python','tools/pc/configure_pc.py'],check=True)
+def build(old=False):
+    if old:
+        subprocess.run(['make','all','JOBS=4'],check=True)
+        subprocess.run(['.venv/bin/python','tools/pc/configure_pc.py'],check=True)
     ninja = (b/'build.ninja').read_text().replace('$\n','')
     for name, changes in {
         'sdl/audio.c': [
@@ -18,9 +19,13 @@ extern MojiSlot Moji_work[];
 static _Atomic unsigned sent;
 static FILE *tap;
 static unsigned pos[1024];
+static PcAudioOut *live;
+void control_mark(void);
 static void mark(PcAudioOut *, char, int);'''),
             ('static void drc_pull(',r'''static void mark(PcAudioOut *out, char what, int on) {
     unsigned voice=0;
+    for(int j=0;j<5;j++) if(Moji_work[j].flags>>31)
+        fprintf(stderr,"TEXT %d %x %d %d %d\n",j,Moji_work[j].flags,Moji_work[j].cx,Moji_work[j].cy,Moji_work[j].cnt);
     for(int j=0;j<5;j++) voice |= (Moji_work[j].flags & 0x80040000u)==0x80040000u;
     fprintf(stderr,"EDGE %c %d %u %u %llu %llu %llu %llu %llu %llu %u %u\n",what,on,
         pc_hooks_frames_completed()+1,sent,(unsigned long long)out->ring.head,
@@ -28,6 +33,7 @@ static void mark(PcAudioOut *, char, int);'''),
         (unsigned long long)out->drc.stalls,(unsigned long long)out->drc.underruns,
         (unsigned long long)out->cd_in,voice,pc_clock_vblanks());
 }
+void control_mark(void) { if(live) mark(live,'C',0); }
 static void drc_pull('''),
             ('double gain = 1.0;', 'double gain = 1.0; pos[k]=0;'),
             ('lr[2u * k] = hermite', 'pos[k]=(unsigned)out->ring.tail; lr[2u * k] = hermite'),
@@ -39,7 +45,7 @@ static void drc_pull('''),
             ('out->unpaced = !!on;', '''mark(out,'U',!!on); out->unpaced = !!on;'''),
             ('out->muted = on;', '''if(out->muted != on) { mark(out,'M',on); }
         out->muted = on || getenv("HOLD");'''),
-            ('put_ring(out, lr, nframes);', '''put_ring(out, lr, nframes);'''),
+            ('put_ring(out, lr, nframes);', '''live=out; put_ring(out, lr, nframes);'''),
             ('close_device(out);', '''mark(out,'E',0); close_device(out);
     if(!tap || fclose(tap)) abort();
     fprintf(stderr,"TOTAL %u %llu\\n",sent,(unsigned long long)out->muted_frames);'''),
@@ -53,6 +59,9 @@ static void drc_pull('''),
             ('skip_prompt_up = up;', 'fprintf(stderr,"PROMPT %u %d\\n",pc_hooks_frames_completed()+1,up); skip_prompt_up = up;'),
             ('pc_render_scale_pass(ev->pass);',r'''extern MojiSlot Moji_work[];
     static int voice;
+    extern void control_mark(void);
+    if(ev->pass==465 || ev->pass==531 || ev->pass==725 || ev->pass==1019 ||
+       ev->pass==3648 || ev->pass==3678 || ev->pass==3615) control_mark();
     int now=0;
     for(int j=0;j<5;j++) now |= (Moji_work[j].flags & 0x80040000u)==0x80040000u;
     if(now!=voice){fprintf(stderr,"VOICE %u %d %u\n",ev->pass,now,pc_clock_vblanks()); voice=now;}
@@ -60,10 +69,22 @@ static void drc_pull('''),
     }.items():
         path=Path('src/pc')/name
         s=path.read_text()
+        if old and name=='sdl/audio.c':
+            assert 'if (on && !out->muted' in s
+            s=s.replace('if (on && !out->muted','if (0 && on && !out->muted')
         for a,c in changes:
             assert s.count(a)==1,a
             s=s.replace(a,c)
         dest=b/path.name
+        if name=='sdl/audio.c':
+            unit=path.read_text()
+            if old: unit=unit.replace('if (on && !out->muted','if (0 && on && !out->muted')
+            dest.write_text(unit.replace('#include "../','#include "../../src/pc/').replace('#include "audio.h"','#include "../../src/pc/sdl/audio.h"'))
+            (b/'test.ninja').write_text(ninja.replace(' '+str(path)+'\n',' '+str(dest)+'\n').replace(' '+str(path)+' |',' '+str(dest)+' |'))
+            subprocess.run(['ninja','-f',b/'test.ninja','-j4',b/'pc_selftest'],check=True)
+            p=subprocess.run([b/'pc_selftest'],capture_output=True,text=True)
+            print('SELFTEST',old,p.returncode,(p.stderr+p.stdout)[-900:])
+            assert ('stale == 0' in p.stderr+p.stdout and p.returncode!=0) if old else p.returncode==0
         dest.write_text(s.replace('#include "../','#include "../../src/pc/').replace('#include "audio.h"','#include "../../src/pc/sdl/audio.h"'))
         assert str(path) in ninja
         ninja=ninja.replace(' '+str(path)+'\n',' '+str(dest)+'\n').replace(' '+str(path)+' |',' '+str(dest)+' |')
@@ -99,16 +120,17 @@ def run(args):
     folder.mkdir(exist_ok=True)
     press=folder/'input.press'
     prefix='pass:235 START,6\npass:374 CROSS,4\npass:395 CROSS,4\n'
-    if start:
+    if start and not label.startswith('watch'):
         prefix+=f'pass:{start} START,4\npass:{start+9} CROSS,{length}\n'
     if label.startswith('random'):
         rng=random.Random(357)
         for j in range(750,920,10):
             prefix+=f'pass:{j} {rng.choice(["LEFT","RIGHT","UP","DOWN"])},4\n'
     press.write_text(prefix)
-    end=560 if label=='held' else 3900 if length>=100 and off!='skip_cutscenes' else max(980,start+330)
+    end=560 if label=='held' else 3900 if length>=100 and off!='skip_cutscenes' else max(1080,start+330)
     cmd=[b/'pc_game','--play','--no-launcher','--chd','disks/us/MEGAMAN_LEGENDS.chd','--dump-shown','--trace-state','--frames',str(end),'--press-file',press,'--audio-wav',str(b/(label+'.wav'))]
     if off: cmd+=['--option','game.'+off+'=off']
+    if label.startswith('random'): cmd+=['--option','game.fast_loading=off','--option','game.skip_cutscenes=off']
     t=time.monotonic()
     p=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy',SDL_RENDER_DRIVER='software',XDG_CONFIG_HOME=str(folder),XDG_DATA_HOME=str(folder),TAP=str(folder/'raw'),**({'HOLD':'1'} if label=='held' else {})),capture_output=True,text=True,timeout=200)
     log=p.stdout+p.stderr
@@ -116,7 +138,7 @@ def run(args):
     if p.returncode or 'TOTAL ' not in log:
         raise RuntimeError(log[-1400:])
     for l in log.splitlines():
-        if l.startswith(('EDGE','VOICE','PROMPT','TOTAL','pc_game: audio','pc_game: skip','pc_game: stage visit','pc_game: seq 0/0','pc_game: fast wait')):
+        if l.startswith(('TEXT','EDGE','VOICE','PROMPT','TOTAL','pc_game: audio','pc_game: skip','pc_game: stage visit','pc_game: seq 0/0','pc_game: fast wait')):
             print(label,l)
     z=np.fromfile(folder/'raw','<u4').reshape(-1,2)
     x=z[:,0].copy().view('<i2').reshape(-1,2)
@@ -129,7 +151,7 @@ def run(args):
         print('held silent with nonzero source')
         return
     for l in log.splitlines():
-        if not l.startswith(('EDGE M','EDGE U')): continue
+        if not l.startswith(('EDGE M','EDGE U','EDGE C')): continue
         on,pa,s,h,tail,*_=map(int,l.split()[2:])
         advance=np.flatnonzero(pos>=h+3)
         if not len(advance): raise RuntimeError('missing drain')
@@ -151,8 +173,10 @@ def run(args):
         print('PLANT',i,m,dup)
         assert m[0]>m[1] and dup
 if __name__=='__main__':
+    build(True)
+    run(('random',626,50,''))
     build()
-    cases=[('fast',626,110,''),('normal',626,110,'fast_loading'),('native',626,110,'skip_cutscenes'),('held',0,0,''),('late',920,110,''),('lateOff',920,110,'skip_cutscenes'),('random',626,50,''),('randomTwin',626,50,'')]
+    cases=[('fast',626,110,''),('normal',626,110,'fast_loading'),('native',626,110,'skip_cutscenes'),('held',0,0,''),('late',920,110,''),('lateOff',920,110,'skip_cutscenes'),('watch',920,110,'skip_cutscenes'),('randomTwin',626,50,'')]
     with ThreadPoolExecutor(2) as pool:
         list(pool.map(run,cases))
     assert (b/'random.wav').read_bytes()==(b/'randomTwin.wav').read_bytes()
