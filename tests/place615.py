@@ -179,6 +179,14 @@ static void p7_look(const char *why) {
 void p6_gate(int start) {            /* the game asks for START here, and only here */
     const char *why = reason();
     p7_look(why);
+    {   /* the raid's last phase is asked for or fought (0x626), and not yet won (0x640): what START's Save says, pass by pass where that changes */
+        static const char *said = "-";
+        static unsigned open_from, open_count;
+        int phase = (u8)Game_work[0x50] == 6 && (u8)Game_work[0x51] == 2 && Sce_flag_test(0x626) && !Sce_flag_test(0x640);
+        if (phase && !why && ++open_count == 1) open_from = p6_now;
+        if (phase && why != said) fprintf(stderr, "\nP7 LAST PHASE pass %u scene %d file %x flag 621 %d save: %s\n", p6_now, D_800C4C48, *(u16 *)(Game_work + 0x6A), Sce_flag_test(0x621) != 0, why ? why : "yes"), said = why;
+        if (!phase && open_count) fprintf(stderr, "\nP7 LAST PHASE open in %u passes from %u\n", open_count, open_from), open_count = 0;
+    }
     if ((u8)Game_work[0x50] == 6 && (((u8)Game_work[0x51] == 5 && p6_now % 100 == 0) || start))
         fprintf(stderr, "\nP6 GATE pass %u at %u.%u start %d save: %s\n", p6_now, (u8)Game_work[0x50], (u8)Game_work[0x51], start != 0, why ? why : "yes");
     else if ((u8)Game_work[0x50] == 6 && p6_now % 1000 == 0)
@@ -377,6 +385,31 @@ def whole():
     print("PLANTED chapter 6:", re.findall(r"^P7 OTHER.*", log, re.M)[:3])
 
 
+def raid():
+    """The recorded raid alone: START's Save in its last phase, pass by pass; each opening saved by the menu and continued."""
+    import release_check as rc
+    doc, _ = rc.load(charged=True)
+    entries, key, route = {e["id"]: e for e in doc["milestones"]}, "seg_lake_earned_mb_maingate_through", []
+    while key != "new_game":
+        route.insert(0, entries[key])
+        key = entries[key].get("start", "new_game")
+    route = route[:3]
+    a = SimpleNamespace(program=GAME, cue=None, chd=None, cd_timing="cpu", timeout=1800)
+    cards = {e["id"]: CARDS / (e["id"] + ".mcd") for e in route if e.get("card")}
+    with rc.gr.smoke.terminate_guard() as guard:
+        for e in route:
+            got = rc.run_one(e, a, WORK, cards, guard)
+            print("LINK", e["id"], "PASS" if got["pass"] else "FAIL", got["detail"], flush=True)
+    log = (WORK / (e["id"] + ".log")).read_text(errors="replace")
+    rows("\n".join(x for x in log.splitlines() if x.startswith("P7 ") or re.match(r"P6 (flag 6[24]|scene|file)", x)), "P7 ")
+    script = (WORK / (e["id"] + ".press")).read_text().splitlines(True)
+    for at in re.findall(r"^P7 LAST PHASE pass (\d+) .* save: yes", log, re.M):
+        short = WORK / f"cut-raid-{at}.press"
+        short.write_text("".join(x for x in script if not x.startswith("pass:") or int(re.match(r"pass:(\d+)", x)[1]) < int(at)))
+        print(saved(f"raid-{at}", cards[e["start"]], short, int(at), more=("--cd-timing", "cpu")))
+        print(re.findall(r"P7 LAST PHASE.*|START packing.*", (WORK / f"save-raid-{at}.log").read_text(errors="replace")))
+
+
 def bare():
     """The areas whose file has no table: a card there, armed and in several chapters, saved by START's menu, continued with random buttons."""
     from concurrent.futures import ThreadPoolExecutor
@@ -410,4 +443,4 @@ if __name__ == "__main__":
     if sys.argv[1] == "build":
         build()
     else:
-        {"whole": whole, "bare": bare, "doors": doors, "scan": scan, "card": card, "crash": crash, "player": player}[sys.argv[1]]()
+        {"raid": raid, "whole": whole, "bare": bare, "doors": doors, "scan": scan, "card": card, "crash": crash, "player": player}[sys.argv[1]]()
