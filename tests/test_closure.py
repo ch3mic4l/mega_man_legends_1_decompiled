@@ -898,6 +898,7 @@ def test_game_run_pass_watchdog(tmp_path, mode):
         """
     elif mode == "talking":
         body += """
+            printf '%070000d\n' 0
             for n in 1 2 3 4 5 6 7 8; do
                 echo "pc_game: progress 7000"
                 echo "pc_game: progress 600$n"
@@ -909,7 +910,7 @@ def test_game_run_pass_watchdog(tmp_path, mode):
     elif mode == "endless":
         body += """
             n=7000
-            while true; do
+            while test "$n" -lt 7045; do
                 sleep 0.15
                 n=$((n + 1))
                 echo "pc_game: progress $n"

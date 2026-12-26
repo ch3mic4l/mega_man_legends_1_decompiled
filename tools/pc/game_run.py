@@ -388,6 +388,7 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
     if watch:
         env["MML_PC_PROGRESS"] = "1"
     last_pass = offset = 0
+    fragment = b""
     failure = None
     with open(log, "w+b") as out, smoke.terminate_guard() as guard:
         guard.check()
@@ -405,18 +406,24 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
                 now = time.monotonic()
                 if watch:
                     # Read complete lines without moving the child's shared file offset.
-                    # Bound each poll even if a stuck child floods the log. Never
-                    # drain a backlog of old passes as if it were fresh progress.
+                    # Scan up to the size at poll time, even if a stuck child
+                    # keeps printing. Don't lose a pass before a burst of noise.
                     end = os.fstat(out.fileno()).st_size
-                    start = max(offset, end - 65536)
-                    data = os.pread(out.fileno(), end - start, start)
-                    first = 0 if start == offset else data.find(b"\n") + 1
-                    if b"\n" in data:
-                        offset = start + data.rfind(b"\n") + 1
-                    for match in PROGRESS.finditer(data, first):
-                        number = int(match[1])
-                        if last_pass < number <= 0xffffffff:
-                            last_pass, advanced = number, now
+                    while offset < end:
+                        guard.check()
+                        chunk = os.pread(out.fileno(), min(65536, end - offset), offset)
+                        if not chunk:
+                            raise SetupError("game log shortened while reading progress")
+                        offset += len(chunk)
+                        data = fragment + chunk
+                        for match in PROGRESS.finditer(data):
+                            number = int(match[1])
+                            if last_pass < number <= 0xffffffff:
+                                last_pass, advanced = number, now
+                        # Keep the start of a split line. A longer line cannot
+                        # be a progress record (prefix plus ten decimal digits).
+                        fragment = data[data.rfind(b"\n") + 1:][:32]
+                    now = time.monotonic()
                 if now - advanced >= timeout:
                     failure = (f"no pass advance within {timeout:g} s: hang at pass {last_pass}" if last_pass
                                else f"no exit within {timeout:g} s: hang at pass 0")
