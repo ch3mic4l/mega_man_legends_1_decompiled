@@ -178,7 +178,8 @@ void gpu_select_stats(GpuSelectStats *out);
  *   source  where words[0] was read from in the packet (word i of the polygon at source + i; a packet may hold several commands),
  *           or NULL: the command did not come through an ordering table (a GP0 word a library call wrote straight, such as
  *           PutDrawEnv's clear; a test card). Uploads (their data comes by DMA or by port writes, never as a polygon), fills,
- *           copies, lines and rectangles are not told at all.
+ *           copies are not told at all. With Vulkan layers enabled the watcher also receives addressed
+ *           lines and rectangles. For these only, record[0] is a projection hit flag, never a frame-list id.
  *   record  four words the watcher may fill, one per corner (0: nothing). The switch puts them into the polygon's entry of the
  *           kept frame list (FrameListEntry.record) when the lists are kept and the entry was; otherwise they go nowhere yet (the
  *           drawing task, plan row P3, takes them at the same place).

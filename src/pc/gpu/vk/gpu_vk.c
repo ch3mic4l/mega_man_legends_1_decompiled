@@ -204,7 +204,7 @@ void gpu_vk_layers(int enabled) {
 }
 
 void gpu_vk_projected(int any) {
-    layers.polygon = any ? -1 : 1;
+    layers.polygon = any < 0 ? -2 : any ? -1 : 1;
 }
 
 static u32 generation;          /* counts the image sets made: a presenter's descriptor of rt is stale when it changed */
@@ -1373,10 +1373,12 @@ u32 gpu_vk_gp0(const u32 *words, u32 count) {
             break;
         case 3:
             exec_rect(words + i);
+            layers.polygon = 0;
             break;
         case 2:
             g.stats.lines++;
             exec_line(words + i, need);
+            layers.polygon = 0;
             break;
         case 4:
             exec_copy(words + i);

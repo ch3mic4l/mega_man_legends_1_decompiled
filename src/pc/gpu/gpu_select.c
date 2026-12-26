@@ -141,6 +141,7 @@ static struct {
     GpuSelectPolygonFn watch_fn;    /* gpu_select_watch_polygons: NULL (the default), nobody is told */
     void *watch_user;
     const u32 *watch_source;        /* the words of the ordering-table packet the call in hand came in, or NULL (a libgpu call) */
+    int watch_layers;
     int watch_live;                 /* the call in hand is the game's input (not a frame list drawn again) */
     GpuSelectExactFn exact_fn;      /* gpu_select_draw_exact: NULL (the default), nobody is asked */
     void *exact_user;
@@ -1746,6 +1747,11 @@ static u32 vk_feed(const u32 *words, u32 count, GpuSoftXfer *up0, u32 *env0) {
             FrameListEntry *kept = framelist_last();
             if (kept) kept->unseen = s.unseen;
         }
+        if (s.watch_live && s.watch_layers && s.mode == GPU_SELECT_VULKAN && (group == 2 || group == 3)) {
+            u32 hit[4] = {0};
+            if (s.watch_source) s.watch_fn(s.watch_user, s.watch_source + i, words + i, n, hit);
+            vkback_projected(s.watch_source ? hit[0] != 0 : -1);
+        }
         if (s.watch_live && group == 1) {
             /* the polygon's ids (plan row P2) go into its entry, when the list kept one; the drawing task (P3) takes them here too */
             FrameListEntry *e = s.fl_on ? framelist_last() : NULL;
@@ -1936,6 +1942,7 @@ void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) {
 }
 
 void gpu_select_layers(int enabled) {
+    s.watch_layers = enabled;
     vkback_layers(enabled);
 }
 

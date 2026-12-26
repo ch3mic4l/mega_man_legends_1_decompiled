@@ -321,9 +321,9 @@ static void case_letters(void) {
     for (u32 n = 2; n <= 4; n += 2) {
         u32 py = n == 2 ? 0 : 256;
         resize(LW * n, LH * n);
-        for (int order = 0; order < 12; ++order) {
+        for (int order = 0; order < 13; ++order) {
             u8 *ref = NULL;
-            int lift = !order || order >= 6;
+            int lift = !order || (order >= 6 && order <= 11);
             int peak = 0;
             CHECK(!pc_option_set(PC_OPT_UPSCALER, order != 1), "FSR order %d", order);
             for (int split = lift ? -1 : 0; split <= 1; ++split) {
@@ -335,7 +335,7 @@ static void case_letters(void) {
                 if (order == 7) GP0(CMD(0x60, 0x608090), XY(0,0), XY(LW,LH));
                 gpu_vk_projected(1);
                 GP0(CMD(0x20, 0xe03080), XY(0,0), XY(220,0), XY(0,220));
-                if (split >= 0 && order >= 6 && order != 7) {
+                if (split >= 0 && order >= 6 && order <= 11 && order != 7) {
                     /* Subtractive fade, half panel, add, quarter-add,
                      * and two stacked half panels. */
                     u32 mode = order == 6 ? 2 : order == 9 ? 1 : order == 10 ? 3 : 0;
@@ -344,7 +344,7 @@ static void case_letters(void) {
                     else GP0(CMD(0x62, 0x404040), XY(85,85), XY(60,60));
                     if (order == 11) GP0(CMD(0x62, 0x404040), XY(85,85), XY(60,60));
                 }
-                if (split >= 0 && (order < 6 || order == 7 || order == 8)) {
+                if (split >= 0 && (order < 6 || order == 7 || order == 8 || order == 12)) {
                     GP0(0xE6000001u);
                     GP0(CMD(0x60, 0xffffff), XY(100,100), XY(2,20));
                     GP0(CMD(0x60, 0xffffff), XY(102,100), XY(12,2));
@@ -354,6 +354,10 @@ static void case_letters(void) {
                     if (order == 2) {
                         gpu_vk_projected(1);
                         GP0(CMD(0x20, 0xff0000), XY(95,92), XY(115,100), XY(96,130));
+                    }
+                    if (order == 12) {
+                        gpu_vk_projected(1);
+                        GP0(CMD(0x50, 0xff0000), XY(94,92), 0x00ff00, XY(119,131));
                     }
                     if (order == 3) GP0(0xA0000000u, XY(112,100+py), XY(2,1), 0x001f001fu);
                     if (order == 4) GP0(CMD(0x20, 0xff0000), XY(10,10), XY(20,10), XY(10,20));
@@ -375,7 +379,7 @@ static void case_letters(void) {
                     int bar = x >= 100 && y >= 100 && ((x < 102 && y < 120) ||
                               (x < 114 && y < 102) || (x < 110 && y >= 108 && y < 110));
                     int stroke = bar && (x < 102 || y < 102);
-                    int panel = order >= 8 && x >= 85 && x < 145 && y >= 85 && y < 145;
+                    int panel = order >= 8 && order <= 11 && x >= 85 && x < 145 && y >= 85 && y < 145;
                     int opaque = lift && (order == 0 || order == 7 || order == 8) && stroke;
                     const u8 *expected = opaque ? native_rgb + 3*(y*LW+x) : ref + 4*i;
                     if (!opaque && (panel || order == 6 || (!order && bar))) {
