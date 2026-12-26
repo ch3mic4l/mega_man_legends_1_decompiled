@@ -1228,6 +1228,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | test-audit | m7-testaudit20a r1: docs/test-audit.md (test suite duplicate and caller audit, no test changes) | released |
 | test-audit | m7-testaudit20afix1 r1: docs/test-audit.md (retirement and duplicate review) | released |
 | test-audit | m7-testaudit20afix2 r1: docs/test-audit.md (retirement links and trial) | released |
+| docs-rest | m7-docsrest20a r1: m7-docsrest20a r1: docs/claims.md (own row), docs/design-2.0/ (all except renderer-plan.md); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

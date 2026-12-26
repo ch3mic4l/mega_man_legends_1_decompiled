@@ -6,8 +6,7 @@ first renderer stage, m7-vkbase1); the line numbers below are that tree's. The u
 passes; the game's logic stays at 30 passes a second, unchanged; 30 FPS is the exact 1.0 output; a 60-tick logic is out.
 It builds on [renderer.md](renderer.md) (R1, R2), [renderer-plan.md](renderer-plan.md) ("What R1 must keep open", items
 3, 4 and 6; tasks V7 to V10, P1 to P6), [controls.md](controls.md) (mouse aim, risk 3) and
-[options-menu.md](options-menu.md) (the row `graphics.frame_rate`). `record-census.md` is not merged, so the records are
-named from the C.
+[options-menu.md](options-menu.md) (the row `graphics.frame_rate`). The records were originally named from the C before [record-census.md](record-census.md) merged.
 
 ## Summary
 
