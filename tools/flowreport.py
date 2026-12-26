@@ -11,6 +11,8 @@ error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: to
 import argparse
 import concurrent.futures
 import csv
+import errno
+import fcntl
 import io
 import json
 import math
@@ -1340,6 +1342,86 @@ def held_tips(orch):
             for k, v in sorted(d.items()) if isinstance(v, dict)]
 
 
+TIP_MERGING_MINUTES = 180
+_MERGETIP_HEADER_BYTES_RE = re.compile(rb"(?:^|\n)=== \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ")
+_MERGETIP_HEADER_RE = re.compile(r"^=== (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (?:(batch) of (\d+): (.+?)|(\S+) ([0-9a-f]{40}))\s*$")
+_MERGETIP_TERMINAL_RE = re.compile(
+    r"^(?:CHECK FAILED\b|MERGE REFUSED\b|BATCH FAILED\b|BATCH merged \S+ [0-9a-f]{40} as [0-9a-f]{40}|tip [0-9a-f]{40} already in |MERGE CONFLICT in )",
+    re.M,
+)
+_MERGETIP_BUILD_RE = re.compile(r"^BATCH build on ", re.M)
+_MERGETIP_DROPPED_RE = re.compile(r"^BATCH dropped \S+ ([0-9a-f]{40}):", re.M)
+
+
+def active_merge(orch):
+    """{"since": epoch, "revs": [sha, ...]} while tools/orch/mergetip.sh holds `.team/orch/mergetip.lock` and its last `=== ` header in
+    `mergetip.log` names an unfinished merge; None when idle, dead, unreadable, unparseable, or already finished."""
+    orch = Path(orch)
+    try:
+        with open(orch / "mergetip.lock", "rb") as f:
+            try:
+                fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except OSError as e:
+                if e.errno not in (errno.EAGAIN, errno.EACCES, errno.EWOULDBLOCK):
+                    return None
+            else:
+                fcntl.flock(f, fcntl.LOCK_UN)
+                return None
+    except OSError:
+        return None
+    try:
+        with open(orch / "mergetip.log", "rb") as f:
+            f.seek(0, os.SEEK_END)
+            pos = f.tell()
+            buf = b""
+            limit = 32 * 1024 * 1024
+            read_total = 0
+            idx = -1
+            while pos > 0 and read_total < limit:
+                step = min(256 * 1024, pos, limit - read_total)
+                pos -= step
+                f.seek(pos)
+                buf = f.read(step) + buf
+                read_total += step
+                matches = list(_MERGETIP_HEADER_BYTES_RE.finditer(buf))
+                if matches:
+                    idx = matches[-1].start()
+                    if buf[idx:idx + 1] == b"\n":
+                        idx += 1
+                    break
+            if idx == -1:
+                return None
+            text = buf[idx:].decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    header, _, rest = text.partition("\n")
+    m = _MERGETIP_HEADER_RE.match(header)
+    if not m or _MERGETIP_TERMINAL_RE.search(rest):
+        return None
+    try:
+        since = time.mktime(time.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"))
+    except ValueError:
+        return None
+    if m.group(2) == "batch":
+        count = int(m.group(3))
+        items = [x.strip() for x in m.group(4).split(";") if x.strip()]
+        if count < 1 or len(items) != count:
+            return None
+        revs = set()
+        for item in items:
+            im = re.fullmatch(r"(\S+)\s+([0-9a-f]{40})", item)
+            if not im:
+                return None
+            revs.add(im.group(2).lower())
+        builds = list(_MERGETIP_BUILD_RE.finditer(rest))
+        tail = rest[builds[-1].start():] if builds else rest
+        for dm in _MERGETIP_DROPPED_RE.finditer(tail):
+            revs.discard(dm.group(1).lower())
+    else:
+        revs = {m.group(6).lower()}
+    return {"since": since, "revs": sorted(revs)} if revs else None
+
+
 def progress_rows(repo, n=2, branch=None):
     """[{date, commit, done}] of the last `n` rows of the integration branch's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
     MATCHING + FAKEMATCH + PS1EXACT functions (a row from before the FAKEMATCH or PS1EXACT columns reads them as 0, as tools/progress.py does)."""
@@ -2061,6 +2143,7 @@ def collect(a, now, th_cfg):
             "tip_merge_ts": tip_merge_ts, "tip_merge_unknown": tip_merge_unknown, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
+            "active_merge": active_merge(orch),
             "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
             "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT),
             "approved_unmerged": approved_unmerged, "hand_merges": hand_merges,
@@ -2416,6 +2499,11 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
 
     # ---- tips ready and unmerged --------------------------------------------------------------------------------------------
     job_fin = {j["id"]: j.get("finished") for j in d["jobs"]}
+    merging = d.get("active_merge")
+    merging_revs = set(merging.get("revs") or ()) if isinstance(merging, dict) else set()
+    merging_since = merging.get("since") if isinstance(merging, dict) else None
+    if not (isinstance(merging_since, (int, float)) and not isinstance(merging_since, bool) and merging_since <= now):
+        merging_revs, merging_since = set(), None
     tips_ready = []
     for t in d["tips"]:
         if t.get("state") == "open" and t.get("status") == "ready":
@@ -2424,8 +2512,17 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
             marks = [m for m in marks if m is not None]
             missing = ("jobs" in unread and t.get("job")) or ("tasks" in unread and t.get("reviews"))
             since = max(marks) if marks and not missing else None
-            tips_ready.append({"id": t["id"], "lane": t.get("lane"), "since": since})
-            if since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
+            rev = (t.get("rev") or "").lower()
+            is_merging = bool(rev and rev in merging_revs)
+            entry = {"id": t["id"], "lane": t.get("lane"), "since": since}
+            if is_merging:
+                entry["merging_since"] = merging_since
+            tips_ready.append(entry)
+            if is_merging:
+                if (now - merging_since) / 60 > TIP_MERGING_MINUTES:
+                    alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been merging for "
+                          f"{fmt_age(now - merging_since)} (limit {TIP_MERGING_MINUTES}m)")
+            elif since is not None and (now - since) / 60 > th["tip_ready_minutes"]:
                 alert(AlertKey.TIP_READY_MINUTES, t["id"], f"tip {t['id']} ({t.get('lane')}) has been ready and unmerged for "
                       f"{fmt_age(now - since)} (limit {th['tip_ready_minutes']}m)")
 
@@ -2750,7 +2847,8 @@ def render_md(f, alerts, now, trend=None):
         L.append(f"- last wake poll {when(e['last_poll'], now)}; {prefix}" + (empty if not o else
                  f"{e['count']} finished since, oldest {o['id']} at {fmt_time(o['finished'])} ({fmt_age(o['age'])} ago)"))
     for t in f["tips_ready"]:
-        L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}")
+        ms = f", merging since {time.strftime('%H:%M', time.localtime(t['merging_since']))}" if t.get("merging_since") is not None else ""
+        L.append(f"- tip {t['id']} ({t['lane']}) ready since {when(t['since'], now)}{ms}")
     for h in f.get("held_tips") or []:
         L.append(f"- tip {h['id']} ({h.get('lane') or '?'} {h['rev'][:10]}) HELD by automerge since {when(h.get('since'), now)}: "
                  f"{(h.get('why') or 'CHECK FAILED (no reason recorded)')[:300]}")

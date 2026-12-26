@@ -71,25 +71,31 @@ def test_only_interrupted_parts_continue(monkeypatch, fault, tmp_path):
     def checked(_, what, *args):
         if what == fault:
             raise subprocess.CalledProcessError(1, what)
-        interrupted = fault in ("lost", "cancelled", "timeout")
+        interrupted = fault in ("lost", "timeout")
         if what == "status":
             data = dict(RECORD, key=keys[-1])
-            if interrupted and len(keys) == 1:
+            if fault == "cancelled":
+                data.update(state="cancelled", active=False, exit=None, reason="cancelled")
+            elif interrupted and len(keys) == 1:
                 data.update(state="failed" if fault == "timeout" else fault, exit=None, reason=fault)
             return json.dumps(data)
         if len(keys) == 2:
             return stream(["selected", [B]], SECOND)
-        return stream(MANIFEST, FIRST) if interrupted or fault == "missing" else stream(MANIFEST, FIRST, SECOND)
+        return stream(MANIFEST, FIRST) if interrupted or fault in ("missing", "cancelled") else stream(MANIFEST, FIRST, SECOND)
 
     monkeypatch.setattr(host, "submit", submit)
     monkeypatch.setattr(host, "checked", checked)
     monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, int(fault == "wait")))
     args = (0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1), "runner", io.StringIO(), False)
-    if fault in ("lost", "cancelled", "timeout"):
+    if fault in ("lost", "timeout"):
         _, rows, _ = host.run_part(*args)
         assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}
         assert "mt-row " not in args[-2].getvalue()
         assert "mt-complete 2" in args[-2].getvalue()
+    elif fault == "cancelled":
+        with pytest.raises(ValueError, match=f"{JOB} cancelled"):
+            host.run_part(*args)
+        assert len(keys) == 1
     else:
         with pytest.raises((ValueError, subprocess.CalledProcessError)):
             host.run_part(*args)
@@ -441,3 +447,61 @@ def test_manifest_transport_and_key(tmp_path, monkeypatch):
             host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "task", 1),
                           "runner", io.StringIO(), False, products=[path], force=force)
     assert len(set(keys)) == 3
+
+
+def test_cancelled_part_fails_without_retry_through_dispatch(tmp_path, monkeypatch):
+    """Real mjs status shape for 261225-152752-dcb489: cancelled ends dispatch red with `cancelled` and the job id, no retry."""
+    monkeypatch.chdir(tmp_path)
+    real_job = "261225-152752-dcb489"
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 0, real_job + "\n")
+
+    def checked(_, what, *args):
+        if what == "status":
+            return json.dumps({
+                "id": real_job, "group": None, "name": "mml-batch-part2", "cancel_requested": False,
+                "state": "cancelled", "active": False, "node": None, "ran_on": None,
+                "key": keys[-1], "exit": None, "reason": "cancelled",
+            })
+        return stream(MANIFEST, FIRST)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, 1))
+    log = io.StringIO()
+    with pytest.raises(host.PartFailure) as exc:
+        host.dispatch([FILE], ("a"*40, "b"*40, "a"*40, "batch", ""), "runner", log, {}, products=["build/us/MML.cue"])
+    assert len(keys) == 1
+    assert exc.value.job == real_job and real_job in str(exc.value) and "cancelled" in str(exc.value)
+    assert f"mergetests: FAILED part 0 ({real_job}): {real_job} cancelled" in log.getvalue()
+
+
+@pytest.mark.parametrize("record_patch", [
+    {"state": "lost", "exit": None, "reason": "node lost"},
+    {"state": "failed", "exit": 137, "reason": "exit code 137"},
+    {"state": "failed", "exit": 143, "reason": "killed on host"},
+])
+def test_lost_or_killed_part_still_retries_once(tmp_path, monkeypatch, record_patch):
+    monkeypatch.chdir(tmp_path)
+    keys = []
+
+    def submit(cmd, key, **kw):
+        keys.append(key)
+        return subprocess.CompletedProcess(cmd, 0, JOB + "\n")
+
+    def checked(_, what, *args):
+        if what == "status":
+            data = dict(RECORD, key=keys[-1])
+            if len(keys) == 1:
+                data.update(record_patch)
+            return json.dumps(data)
+        return stream(["selected", [B]], SECOND) if len(keys) == 2 else stream(MANIFEST, FIRST)
+
+    monkeypatch.setattr(host, "submit", submit)
+    monkeypatch.setattr(host, "checked", checked)
+    monkeypatch.setattr(host, "call", lambda *a, **k: subprocess.CompletedProcess(a, 0))
+    _, rows, _ = host.run_part(0, [FILE], ("a"*40, "b"*40, "a"*40, "batch", ""), "runner", io.StringIO(), False)
+    assert len(set(keys)) == 2 and parts.read_rows(rows)[1] == {A: FIRST, B: SECOND}

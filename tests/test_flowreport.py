@@ -4417,3 +4417,94 @@ def test_parked_starvation_needs_jobs():
     assert starved(run(d)[1]) == [("coder_starved_minutes", "mml-coder2")]
     d["tasks"] = [coder_task("p", lane="decomp", state="parked", started=NOW - 3 * H)]
     assert not starved(run(d)[1])
+
+
+# ---- m7-droptip20a: tip_ready_minutes suppressed while actively merging (up to 180m) -------------------------------------------
+
+def test_tip_ready_merging_suppresses_alert_up_to_180m_and_renders_hhmm():
+    rev = "288f2a5287ffb01d790bfd31e8ce69028f986b3c"
+    def ready_data(ready_age_min, active_merge=None):
+        t = open_tip(1, status="ready")
+        t["tips"][0]["rev"] = rev
+        t["tips"][0]["job"] = "j1"
+        t["tips"][0]["reviews"] = [{"review": "r1"}]
+        return data(tasks=[task("r1", role="review", finished=NOW - (ready_age_min + 5) * M)],
+                    jobs=[{"id": "j1", "finished": NOW - ready_age_min * M}],
+                    active_merge=active_merge, **t)
+    # Without active_merge: 60m ready -> alerts (>30m).
+    assert "tip_ready_minutes" in keys(run(ready_data(60, None))[1])
+    # Actively merging for 60m (<=180m): no alert, rendered as "merging since HH:MM".
+    since_merge = NOW - 60 * M
+    f, alerts = run(ready_data(75, {"since": since_merge, "revs": [rev]}))
+    assert "tip_ready_minutes" not in keys(alerts)
+    hhmm = fr.time.strftime("%H:%M", fr.time.localtime(since_merge))
+    assert f"merging since {hhmm}" in fr.render_md(f, alerts, NOW)
+    # Exact 180m boundary: no alert (strict >).
+    assert "tip_ready_minutes" not in keys(run(ready_data(190, {"since": NOW - 180 * M, "revs": [rev]}))[1])
+    # 181m (old record): alerts with limit 180m.
+    _, alerts_old = run(ready_data(190, {"since": NOW - 181 * M, "revs": [rev]}))
+    assert any(k == "tip_ready_minutes" and "180m" in msg for k, _, msg in alerts_old)
+    # Different rev merging: this tip still alerts as now.
+    assert "tip_ready_minutes" in keys(run(ready_data(60, {"since": NOW - 10 * M, "revs": ["a" * 40]}))[1])
+    # Future/bogus merging_since: ignored, alerts as now.
+    assert "tip_ready_minutes" in keys(run(ready_data(60, {"since": NOW + 60, "revs": [rev]}))[1])
+
+
+def test_active_merge_reads_real_mergetip_lock_and_log(tmp_path):
+    """Real lock + real mergetip.log lines from 2026-12-25 15:28-15:51: lock held vs dead service, batch, dropped, finished."""
+    import fcntl
+    orch = tmp_path / "orch"
+    orch.mkdir()
+    r1 = "288f2a5287ffb01d790bfd31e8ce69028f986b3c"
+    r2 = "3d3c546d282ada4041d12028283a60048083bf0d"
+    # No files -> None.
+    assert fr.active_merge(orch) is None
+    (orch / "mergetip.lock").write_text("")
+    (orch / "mergetip.log").write_text(f"=== 2026-12-25 15:28:41 lane6 {r1}\n2026-12-25 15:29:42 watching 261225-152941-13a4a5\n")
+    # Lock not held (dead service) -> None.
+    assert fr.active_merge(orch) is None
+    # Hold lock in a child process so flock is genuinely held across open file descriptions.
+    holder = subprocess.Popen(
+        [sys.executable, "-c",
+         "import fcntl, sys, time; f = open(sys.argv[1], 'ab'); fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); print('locked', flush=True); time.sleep(60)",
+         str(orch / "mergetip.lock")],
+        stdout=subprocess.PIPE, text=True,
+    )
+    try:
+        assert holder.stdout.readline().strip() == "locked"
+        # Single active merge, even if later log output contains a stray "=== " line.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 15:28:41 lane6 {r1}\n=== stray log marker ===\n2026-12-25 15:29:42 watching 261225-152941-13a4a5\n"
+        )
+        got = fr.active_merge(orch)
+        assert got is not None and got["revs"] == [r1]
+        assert fr.time.strftime("%H:%M", fr.time.localtime(got["since"])) == "15:28"
+        # Real batch line with 2 tips.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 14:36:09 batch of 2: lane6 {r1}; lane4 {r2}; \n"
+            f"BATCH build on 1c51765d42f0ca1fe516ba5b8f66bbbf502b6245 (earlier BATCH records are void)\n"
+        )
+        got = fr.active_merge(orch)
+        assert got is not None and got["revs"] == sorted([r1, r2])
+        # Batch with one tip dropped -> only the remaining tip is merging.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 14:36:09 batch of 2: lane6 {r1}; lane4 {r2}; \n"
+            f"BATCH build on 1c51765d42f0ca1fe516ba5b8f66bbbf502b6245 (earlier BATCH records are void)\n"
+            f"BATCH dropped lane4 {r2}: MERGE CONFLICT\n"
+        )
+        assert fr.active_merge(orch)["revs"] == [r1]
+        # Terminal CHECK FAILED line -> finished, not actively merging.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 15:28:41 lane6 {r1}\n"
+            f"CHECK FAILED (MJS: cancelled; no worker verdict) in lane6 (nothing merged; MJS 261225-152941-13a4a5; see L)\n"
+        )
+        assert fr.active_merge(orch) is None
+        # Unparseable header -> None (fail closed).
+        (orch / "mergetip.log").write_text("=== 2026-12-25 15:28:41 batch of 2: bad\n")
+        assert fr.active_merge(orch) is None
+    finally:
+        holder.terminate()
+        holder.wait(timeout=5)
+    # After holder exits (dead service): lock released -> None.
+    (orch / "mergetip.log").write_text(f"=== 2026-12-25 15:28:41 lane6 {r1}\n")
+    assert fr.active_merge(orch) is None

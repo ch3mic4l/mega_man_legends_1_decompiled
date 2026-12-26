@@ -52,7 +52,11 @@ def terminal(record, job, key):
     state = record.get("state", "unknown")
     if state == "done" and type(record.get("exit")) is int and record["exit"] == 0:
         return True
-    if state in ("lost", "cancelled") or state == "failed" and (
+    if state == "cancelled":
+        reason = record.get("reason")
+        detail = f" ({reason})" if reason and reason != "cancelled" else ""
+        raise ValueError(f"{job} cancelled{detail}")
+    if state == "lost" or state == "failed" and (
             record.get("exit") in (137, 143) or re.search(
                 "time limit|timeout|killed|exit code (137|143)", record.get("reason") or "", re.I)):
         return False
