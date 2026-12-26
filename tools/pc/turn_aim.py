@@ -472,6 +472,8 @@ def fight(seed, slot, pad, new, modes, directions):
     else:
         route = join.route("kattelox", 11000)
         text = ".11000 " + ("*pad .4 " if pad else "") + "*scheme .4 "
+    setting = f"*fight:{int(new)}"
+    text = text.replace("*scheme", setting) if not slot else text + setting + " "
     mouse = new and not pad
     fire = ("*down" if mouse else "+A") if slot <= 1 else ("+E" if mouse else "+S")
     stop = "*up" if fire == "*down" else "-"
@@ -537,6 +539,7 @@ def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS):
 
 
 def fights(game, here, seeds):
+    lock.SIZES["O"] = 9  # fight entry pass, scheme and seven Game choices
     bad = 0
     # Restart before the boss can interrupt the next turn or the earlier effects
     # already on the ground can prevent a new launch.
@@ -551,7 +554,13 @@ def fights(game, here, seeds):
                     jobs[name] = [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes, directions)) for new in (True, False)]
                 for name, pair in jobs.items():
                     try:
-                        check_fight(name, slot, modes, *(job.result() for job in pair), directions=directions)
+                        logs = [job.result() for job in pair]
+                        for log, value in zip(logs, (1, 0)):
+                            settings = [v for k, v in log if k == "O"]
+                            print(name, "entry scheme run fast save timer skip mash drops", settings)
+                            if len(settings) != 1 or settings[0][1:] != [value] * 8:
+                                raise ValueError(f"{name}: wrong fight settings {settings}")
+                        check_fight(name, slot, modes, *logs, directions=directions)
                     except ValueError as exc:
                         print(name, "FAIL", exc, flush=True)
                         bad = 1
