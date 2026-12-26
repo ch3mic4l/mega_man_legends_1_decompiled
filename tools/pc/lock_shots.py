@@ -1,0 +1,238 @@
+"""Does a locked-on buster shot HIT, in the real game? Run in a disposable MJS --game-data checkout after building pc_game.
+
+    lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
+    lock_shots.py --survey CASE...  the same runs and their table, nothing judged
+
+The game's own collision tests say what a shot met (tests/pc_hits_live.c); nothing here is asked of aim.c. A shot counts when it left with the lock on: the
+aim stance's step followed a target in the pass it was fired in. What became of it:
+    HIT     the game's tests ended it at the target's own spheres or solid boxes
+    other   at another object    map     at a wall, the floor or the ceiling    range   it flew its whole way
+A shot that did not hit is looked at once more, from its first place along its first direction:
+    aimed   that line goes through the target as it stood: something was in the way, the target moved on, or it was too far
+    turning it does not, and the lock was still bringing him round: his heading or pitch changed in the last pass
+    WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault
+A run fails without a lock, without a shot in the lock, with a shot the game's tests cannot explain, or with a WRONG pitch."""
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+import math
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "tests"), str(ROOT / "tools/pc")]
+import crosshair_join as join  # noqa: E402
+import lock_aim  # noqa: E402
+import original  # noqa: E402
+
+WRAPS = (*lock_aim.WRAPS, "Contact_probe_and_damage", "Contact_run_queue", "Nearobj_collide_pairs")
+SIZES = {"O": 3, "E": 3, "J": 10, "Q": 9, "B": 4, "U": 1, "N": 12}
+UNIT = 4096 / math.tau
+REST = 8        # his heading and pitch moved no more than this in the last pass: the lock has brought him round
+
+
+def read(text):
+    """lock_aim's log with the rows of tests/pc_hits_live.c in it."""
+    lock_aim.SIZES.update(SIZES)
+    return lock_aim.read(text)
+
+
+def off(place, way, balls, radius):
+    """How far the line from `place` along `way` misses the nearest of the balls (0: through it), and by which angles, down and to the side."""
+    long = math.hypot(*way)
+    best = None
+    for *a, ra, bx, by, bz, rb in balls:
+        for k in range(9):              # a joined pair is walked in eighths, as the game does
+            ball = [(p * (8 - k) + q * k) / 8 - s for p, q, s in zip(a, (bx, by, bz), place)]
+            size = (ra * (8 - k) + rb * k) / 8 + radius
+            t = max(0, sum(p * w for p, w in zip(ball, way)) / long)
+            gap = max(0, math.dist(ball, [t * w / long for w in way]) - size)
+            if best is None or gap < best[0]:
+                down = math.atan2(way[1], math.hypot(way[0], way[2])) - math.atan2(ball[1], math.hypot(ball[0], ball[2]))
+                side = (math.atan2(way[0], way[2]) - math.atan2(ball[0], ball[2]) + math.pi) % math.tau - math.pi
+                room = math.asin(min(1, size / max(1, math.hypot(*ball))))
+                best = gap, round(down * UNIT), round(side * UNIT), round(room * UNIT), round(math.hypot(*ball))
+    return best
+
+
+def shots(log):
+    """Every buster shot from its launch to its end, with the target the aim stance followed when it left."""
+    live, out, seen, balls, fired = {}, [], {}, {}, []
+    target = follow = None
+    step, lock, before, ends, marks = 0, False, None, {}, {}
+    now_marks = {}
+    for kind, v in log:
+        if kind == "A":
+            lock, follow = v[0] == 1, target if v[0] == 1 else None
+        elif kind == "N":
+            target = dict(zip(("at", "id", "kind", "area", "x", "y", "z", "balls", "sx", "sy", "sz", "r"), v)) if v[0] else None
+        elif kind == "E":
+            ends[v[0]] = v[1:]
+        elif kind in "OB":
+            now_marks.setdefault(v[0], []).append((kind, *v[1:]))
+        elif kind == "U":
+            now_marks.setdefault(v[0], []).append(("U", -1, -1))
+        elif kind == "J":
+            seen[v[0]] = v[1:]
+        elif kind == "Q":
+            balls.setdefault(v[0], []).append(v[1:])
+        elif kind == "P":
+            for slot in list(live):
+                f = live[slot]
+                gone = slot not in seen or seen[slot][0] == 0
+                if slot in ends or gone:
+                    met = f.pop("mark") + [m for m in now_marks.get(slot, []) if m[0] == "O"]
+                    r, solid = ends.get(slot, (0, 0))
+                    f.update(end=v["n"], met=met, r=r, solid=solid, full=slot not in ends)
+                    del live[slot]
+            for slot, (count, radius, *at) in seen.items():
+                if slot not in live:
+                    if count != 0:
+                        raise ValueError(f"pass {v['n']}: a shot in slot {slot} without its launch")
+                    f = live[slot] = {"n": v["n"], "slot": slot, "lock": lock, "target": follow, "radius": radius, "place": at[:3], "way": at[3:], "path": [], "mark": [],
+                                      "stage": v["stage"], "act": v["act"], "run": v["held"], "me": (v["x"], v["y"], v["z"]), "g108": v["g108"],
+                                      "rest": before is not None and lock and before[2] and abs((v["yaw"] - before[0] + 0x800) % 0x1000 - 0x800) <= REST and abs(v["g108"] - before[1]) <= REST,
+                                      "balls": balls.get(follow["id"], []) if follow else []}
+                    out.append(f)
+                live[slot]["path"].append(at[:3])
+                live[slot]["mark"] = [m for m in now_marks.get(slot, []) if m[0] != "O"]
+            before = v["yaw"], v["g108"], lock
+            lock, follow, seen, balls, ends, now_marks = False, None, {}, {}, {}, {}
+    for f in live.values():
+        f["cut"] = True         # still in the air when the run ended
+    return [f for f in out if not f.get("cut")]
+
+
+def verdict(f):
+    """(what became of it, how it was aimed) of one shot that left with the lock on."""
+    ident = f["target"]["id"]
+    if any(m[0] == "U" for m in f["met"]):
+        raise ValueError(f"pass {f['n']}: the shot in slot {f['slot']} met something no object explains")
+    if any(m[1] == ident for m in f["met"]):
+        return "HIT", ""
+    if f["full"]:
+        what = "range"
+    elif f["met"]:
+        what = "other " + ",".join(sorted({f"{m[1]:#x}/{m[2]:#x}" for m in f["met"]}))
+    elif f["r"] == 0x7FFF or f["solid"]:
+        raise ValueError(f"pass {f['n']}: the game ended the shot in slot {f['slot']} at an object the log does not name")
+    else:
+        what = "map"
+    if not f["balls"]:
+        return what, "gone"     # the target has no sphere any more in the pass the shot left
+    gap, down, side, room, _ = off(f["place"], f["way"], f["balls"], f["radius"])
+    if gap == 0:
+        return what, "aimed"
+    if not f["rest"]:
+        return what, "turning"
+    return what, "WRONG pitch" if abs(down) > room else "WRONG heading"
+
+
+def table(name, log, every=True):
+    """Prints each locked shot; returns the count of each verdict."""
+    fired = shots(log)
+    locked = [f for f in fired if f["lock"]]
+    passes = sum(kind == "A" and v[0] == 1 for kind, v in log)
+    count, rows = Counter(), []
+    for f in locked:
+        what, how = verdict(f)
+        t = f["target"]
+        count[what.split()[0] + (" " + how if how else "")] += 1
+        flat = math.hypot(f["way"][0], f["way"][2])
+        pitch = round(math.atan2(f["way"][1], flat) * UNIT)
+        yaw = round(math.atan2(-f["way"][0], -f["way"][2]) * UNIT) % 4096
+        aim = off(f["place"], f["way"], f["balls"], f["radius"]) if f["balls"] else None
+        rows.append((t["id"], t["kind"], f"  {name} pass {f['n']} st{f['stage']:02x}/{t['area']} target {t['id']:#x} kind {t['kind']:#x} at {t['x']},{t['y']},{t['z']} sphere {t['sx']},{t['sy']},{t['sz']} r{t['r']} "
+                     f"he {f['me'][0]},{f['me'][1]},{f['me'][2]} | left {tuple(f['place'])} pitch {pitch} (+108 {f['g108']}) heading {yaw}"
+                     + (f" off {aim[0]:.0f} ({aim[1]:+d} down, {aim[2]:+d} side, room {aim[3]}) {aim[4]} away" if aim else "")
+                     + f" | {len(f['path'])} steps to {tuple(f['path'][-1])}: {what} {how} {[m[:4] for m in f['met']]}"))
+    if every:
+        for *_, row in rows:
+            print(row)
+    kinds = Counter((f["stage"], f["target"]["area"], f["target"]["kind"]) for f in locked)
+    print(f"{name}: {passes} passes locked, {len(fired)} shots, {len(locked)} in the lock: " + (", ".join(f"{k} {n}" for k, n in sorted(count.items())) or "none")
+          + " | targets " + ", ".join(f"st{s:02x}/{a} {k:#x}: {n}" for (s, a, k), n in sorted(kinds.items())))
+    return passes, locked, count
+
+
+def judge(name, passes, locked, count):
+    if not passes:
+        raise ValueError(f"{name}: the lock never followed a target")
+    if not locked:
+        raise ValueError(f"{name}: no shot left with the lock on")
+    wrong = count.total() and sum(n for k, n in count.items() if "WRONG pitch" in k)
+    if wrong:
+        raise ValueError(f"{name}: {wrong} of {len(locked)} locked shots left with a pitch that does not go through the target")
+    if not count["HIT"]:
+        raise ValueError(f"{name}: none of {len(locked)} locked shots hit the target")
+
+
+# --- the cases: name -> (script, arguments); 2.0 with a player's defaults, or the original ---
+NEW = "*pad title~Return .30 Return ?game free~Z .10 text~Up .10 play~Right,Z .10 +Up .30 - .20 "
+LOCK, OLD_LOCK = "+2+1", "+2"
+
+
+def meet(lock):
+    """The first enemy of a New Game: a hold standing, one after a run, one pressed while he runs and shoots, and short ones."""
+    s = NEW + "?lock "
+    for _ in range(3):
+        s += f"*life:0 {lock} .30 {lock}+A .60 - .10 +Up .12 {lock} .20 {lock}+A .40 - .6 +Up+A .10 {lock}+A .40 - .10 {lock}+A .16 - .20 "
+    return s
+
+
+PLAYER, ORIGINAL = [], original.options()
+CASES = {
+    "first": (meet(LOCK), PLAYER), "first_original": (meet(OLD_LOCK), ORIGINAL),
+    "first_r2": (meet(OLD_LOCK), PLAYER),
+    "ruin": (lock_aim.natural(True), lock_aim.DEATH + original.options() + ["--option", "controls.scheme=2.0", *lock_aim.KEEN]),
+    "ruin_original": (lock_aim.natural(False), lock_aim.DEATH + original.options())}
+
+
+def play(game, folder, name, case):
+    from test_options_live import DISC, DUMMY
+    script, args = case
+    log, home = folder / f"{name}.log", folder / f"home-{name}"
+    log.unlink(missing_ok=True)
+    home.mkdir(parents=True, exist_ok=True)
+    env = {**DUMMY, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data"), "LIVE": script, "LIVE_LOG": str(log)}
+    if "--press-file" in args:      # beside a window only the recorder takes a press file
+        args = ["--jev-record", "--jev-log", str((folder / f"{name}.pad").relative_to(ROOT)), *args]
+    done = subprocess.run([str(game), "--play", "--no-launcher", "--chd", str(DISC), *([] if "--card1" in args else ["--no-card1"]), "--no-audio", "--scale", "2", *args],
+                          cwd=ROOT, env=env, capture_output=True, text=True, timeout=1500)
+    if done.returncode:
+        raise ValueError(f"{name}: exit {done.returncode}\n{done.stdout[-500:]}\n{done.stderr[-800:]}")
+    return read(log.read_text())
+
+
+def program(folder):
+    """lock_aim's program with the probe of the hits behind its own."""
+    folder.mkdir(parents=True, exist_ok=True)
+    probe = folder / "probe.c"
+    probe.write_text((ROOT / "tests/pc_lock_live.c").read_text() + (ROOT / "tests/pc_hits_live.c").read_text())
+    return join.build(folder, probe, WRAPS)
+
+
+if __name__ == "__main__":
+    if not os.environ.get("GAME_WORK"):
+        raise SystemExit("run it in a disposable MJS --game-data checkout")
+    survey = sys.argv[1:2] == ["--survey"]
+    names = sys.argv[1 + survey:]
+    if not names or names[0].startswith("--"):
+        raise SystemExit(__doc__)
+    names = list(CASES) if names == ["all"] else names
+    here = ROOT / "build/pc/lock-shots"
+    game = program(here)
+    with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
+        runs = {n: pool.submit(play, game, here, n, CASES[n]) for n in names}
+    bad = 0
+    for n in names:
+        try:
+            found = table(n, runs[n].result())
+            if not survey:
+                judge(n, *found)
+                print(f"{n} PASS")
+        except (ValueError, subprocess.TimeoutExpired) as exc:
+            print(f"{n} FAIL {exc}")
+            bad = 1
+    raise SystemExit(bad)
