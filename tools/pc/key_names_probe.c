@@ -10,24 +10,42 @@ static void headings(void) {
     static PcOverlay list;
     const PcOptionsLayout layout = {{28, 32, 264, 12, 5}, {28, 62, 264, 108, 5}, {28, 188, 264, 24, 5}};
     const PcOptionsIcons icons = {.keys = pc_key_names()};
+    PcOverlayRect title = {0};
     pc_overlay_font_read(&font, &(PcOverlayGameFont){gpu_soft_vram(), Moji_glyph_advances, Moji_colour_cluts,
                                                     Moji_window_colours, Moji_window_gradients});
     assert(font.from_game);
     pc_options_menu_open();
+    /* Visit pages 1, 2, 3, then 0 so the drawn "Options" item on page 1 gives its rect for every page. */
+    pc_options_menu_pass(PC_PAD_R2, PC_PAD_R2);
     for (int page = 0; page < 4; page++) {
-        int taken[50][320] = {{0}}, texts = 0, left = 0, right = 0;
+        int taken[50][320] = {{0}}, texts = 0, left = 0, right = 0, titles = 0;
         pc_overlay_clear(&list, &font);
         pc_options_menu_draw(&list, &layout, &icons);
+        if (!page) {
+            for (int i = 0; i < list.count; i++) {
+                const PcOverlayItem *it = list.item + i;
+                if (it->look.kind == PC_OVERLAY_TEXT && !strcmp(it->look.text, "Options")) {
+                    pc_overlay_item_rect(it, &(PcOverlayRect){0, 0, 320, 240}, &title);
+                    break;
+                }
+            }
+            assert(title.w > 0 && title.h == 12 && title.x == 132 && title.y == 32 && title.x + title.w <= 292);
+        }
         for (int i = 0; i < list.count; i++) {
             const PcOverlayItem *it = list.item + i;
             if (it->look.kind != PC_OVERLAY_TEXT) continue;
             PcOverlayRect rect;
             pc_overlay_item_rect(it, &(PcOverlayRect){0, 0, 320, 240}, &rect);
-            if (rect.y >= 50 || !strcmp(it->look.text, "Options")) continue;
+            if (rect.y >= 50) continue;
+            if (!strcmp(it->look.text, "Options")) {
+                assert(rect.x == title.x && rect.y == title.y && rect.w == title.w && rect.h == title.h);
+                titles++;
+                continue;
+            }
             assert(rect.y >= 0 && rect.y + rect.h <= 50 && rect.x >= 28 && rect.w > 0 && rect.x + rect.w <= 292);
             for (int y = rect.y; y < rect.y + rect.h; y++)
                 for (int x = rect.x; x < rect.x + rect.w; x++) {
-                    assert(y < 32 || x < 132 || x >= 184);
+                    assert(y < title.y || y >= title.y + title.h || x < title.x || x >= title.x + title.w);
                     assert(!taken[y][x]);
                     taken[y][x] = 1;
                 }
@@ -38,7 +56,7 @@ static void headings(void) {
             }
             texts++;
         }
-        assert(texts == 4 && left && right);
+        assert(titles == (page < 3 ? 1 : 0) && texts == 4 && left && right);
         pc_options_menu_pass(PC_PAD_R2, PC_PAD_R2);
     }
 }
@@ -294,6 +312,14 @@ static void all_bindings(void) {
         assert(pc_pad_sdl_source(0, PC_PAD_CROSS) == k);
         legend(tested++, sheet);
         check_rows(name, NULL);
+    }
+    /* Mixed shoulder keys whose page number sits on the first free pixel after "Options". */
+    static const char *const pairs[][2] = {{"Tab", "Right Ctrl"}, {"AltErase", "PageDown"}};
+    for (size_t i = 0; i < sizeof(pairs) / sizeof(pairs[0]); i++) {
+        assert(!pc_pad_sdl_bind(0, PC_PAD_L2, pairs[i][0]));
+        assert(!pc_pad_sdl_bind(0, PC_PAD_R2, pairs[i][1]));
+        pc_glyph_refresh();
+        headings();
     }
     event.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     event.button.button = SDL_BUTTON_LEFT;

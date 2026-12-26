@@ -178,7 +178,8 @@ void gpu_select_stats(GpuSelectStats *out);
  *   source  where words[0] was read from in the packet (word i of the polygon at source + i; a packet may hold several commands),
  *           or NULL: the command did not come through an ordering table (a GP0 word a library call wrote straight, such as
  *           PutDrawEnv's clear; a test card). Uploads (their data comes by DMA or by port writes, never as a polygon), fills,
- *           copies, lines and rectangles are not told at all.
+ *           copies are not told at all. With Vulkan layers enabled the watcher also receives addressed
+ *           lines and rectangles. For these only, record[0] is a projection hit flag, never a frame-list id.
  *   record  four words the watcher may fill, one per corner (0: nothing). The switch puts them into the polygon's entry of the
  *           kept frame list (FrameListEntry.record) when the lists are kept and the entry was; otherwise they go nowhere yet (the
  *           drawing task, plan row P3, takes them at the same place).
@@ -187,6 +188,10 @@ void gpu_select_stats(GpuSelectStats *out);
  * walker's sink is the software GPU's own again; with a watcher it is this file's, which tells the watcher and then calls the
  * software GPU's with the same words. */
 typedef void (*GpuSelectPolygonFn)(void *user, const u32 *source, const u32 *words, u32 count, u32 record[4]);
+/* Allow the presenter to separate an ordered screen-space suffix. A lost
+ * projection record invalidates both pending pages until a fresh clear. */
+void gpu_select_layers(int enabled);
+
 void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user);
 
 /* ---- drawing with the exact corners (docs/design-2.0/steady-models.md; renderer-plan.md, row P3) ----------------------------

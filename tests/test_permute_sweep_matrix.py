@@ -1,13 +1,9 @@
-"""The permuter sweep's regression matrix (m7-checkhard2, retro 2026-11-20 proposal 1): submit and acknowledgement loss, shutdown with a job the
-client retained as uncertain, unknown terminal states and adoption, through the real entry points (`permute_farm.main` against the fake ssh/farm
-of tests/test_permute_farm.py; `permute_sweep.main` with the fake client, ssh, farm and /proc of tests/test_permute_sweep.py). Every bad input the
-permsweep1 reviews (r1, fix1-fix3) cited has its own case: here, or as its own test in those files (CITED below; the test must still exist).
-No real farm and no real signal (m7-checkhard2 r1 P6): the client-side signals are flags set inside fakes; the sweep's stop calls its own
-SIGTERM handler directly (fake_stop) and its stop of a client writes a stop file the fake client polls. Synthetic data only."""
+"""The permuter sweep's regression matrix (m7-checkhard2, retro 2026-11-20 proposal 1): a submit whose job id never came, shutdown with a job the
+client retained as uncertain, and adoption, through the real entry point (`permute_sweep.main` with the fake client, `mjs` and /proc of
+tests/test_permute_sweep.py). The sweep cases the permsweep1 reviews (r1, fix1-fix3) cited are tests of that file (CITED below; the test must
+still exist). No real scheduler and no real signal (m7-checkhard2 r1 P6): the sweep's stop calls its own SIGTERM handler directly (fake_stop)
+and its stop of a client writes a stop file the fake client polls. Synthetic data only."""
 import importlib.util
-import json
-import re
-import signal
 import sys
 from pathlib import Path
 
@@ -26,38 +22,21 @@ def _load(name, rel):
     return mod
 
 
-tpf = _load("test_permute_farm", "tests/test_permute_farm.py")
 tps = _load("test_permute_sweep", "tests/test_permute_sweep.py")
-pf, ff, ps = tpf.pf, tpf.ff, tps.ps
+ps = tps.ps
 
-# The six carried gaps (carried-findings.md, the swfix and t163 rows): the sweep's three, fixed in m7-checkhard2 (their cases below were xfail
-# strict in the matrix commit).
-G4 = "permsweep1fix3-P1"    # an accepted submit can lose its job id
-G5 = "permsweep1fix3-P2"    # shutdown cancels a job the client retained as uncertain
-G6 = "permsweep1fix3-P3"    # an unrecognized final state authorizes deletion
-
-
-def gap(g):
-    return pytest.mark.xfail(strict=True, reason=f"carried gap {g} (m7-checkhard2)")
-
-
-# Review cases kept as their own tests (fixture-heavy) in the sweep and farm test files: each must still exist there.
+# Review cases kept as their own tests (fixture-heavy) in the sweep's test file: each must still exist there.
 CITED = {
     "permsweep1 r1 P1 (two ledgers share files)": ("test_permute_sweep", "test_two_ledgers_never_share_a_folder"),
     "permsweep1 r1 P2 (terminal job, partial package)": ("test_permute_sweep", "test_partial_package_of_an_ended_job_is_settled"),
     "permsweep1 r1 P2 (first fetch fails)": ("test_permute_sweep", "test_first_fetch_fails_the_job_is_kept"),
     "permsweep1 r1 P3 (restart before the pid record)": ("test_permute_sweep", "test_launch_interrupted_before_the_pid_record"),
     "permsweep1 r1 P4 (completed orphan at SIGTERM)": ("test_permute_sweep", "test_completed_orphan_at_sigterm_is_kept_for_collection"),
-    "permsweep1 r1 P5 (relative workdir)": ("test_permute_farm", "test_a_relative_workdir_reaches_prepare_absolute"),
     "permsweep1fix P1 (unrelated process names the folder)": ("test_permute_sweep", "test_unrecorded_launch_recovery_signals_only_the_exact_launcher"),
-    "permsweep1fix P2 (live client, job done, fetch cut)": ("test_permute_farm", "test_a_signal_after_the_job_ended_done_keeps_its_result"),
     "permsweep1fix P2 (sweep side)": ("test_permute_sweep", "test_a_client_stopped_after_its_job_ended_keeps_the_row_for_collection"),
     "permsweep1fix P3 (legacy relative --workdir adoption)": ("test_permute_sweep", "test_adopts_a_live_client_from_a_dead_sweep"),
     "permsweep1fix P4 (unreadable status, collect tries)": ("test_permute_sweep", "test_unreadable_farm_status_counts_toward_the_collect_tries"),
     "permsweep1fix2 P1 (gate with other arguments)": ("test_permute_sweep", "test_unrecorded_launch_recovery_signals_only_the_exact_launcher"),
-    "permsweep1fix2 P2 (done between rescue and cleanup)": ("test_permute_farm", "test_a_job_that_ends_done_between_the_rescue_and_the_cleanup_keeps_its_result"),
-    "permsweep1fix2 P2 (final state unreadable)": ("test_permute_farm", "test_a_job_whose_final_state_cannot_be_read_after_the_signal_keeps_its_folder"),
-    "permsweep1fix2 P3 (signal during note_job)": ("test_permute_farm", "test_a_signal_during_the_job_note_still_prints_the_job_id"),
     "permsweep1fix2 P3 (sweep keeps the latest id)": ("test_permute_sweep", "test_a_kept_resubmitted_job_is_the_one_collected"),
     "permsweep1fix2 P4 (adopted identity)": ("test_permute_sweep", "test_an_adopted_client_is_known_by_its_identity_not_its_pid"),
     "permsweep1fix2 P4 (reused pid)": ("test_permute_sweep", "test_a_reused_pid_is_never_signalled"),
@@ -68,137 +47,6 @@ CITED = {
 def test_cited_review_cases_keep_their_tests(review):
     mod, name = CITED[review]
     assert callable(getattr(sys.modules[mod], name, None)), review
-
-
-# --- permute_farm: the submit's reply lost after the farm accepted it ---------------------------------------------------------------------
-
-@pytest.fixture
-def fenv(tmp_path, monkeypatch):
-    return tpf.Env(tmp_path, monkeypatch)
-
-
-KEY_ATTEMPT = re.compile(r"--key \S*-a(\d+)\b")
-
-
-def cut_submit_reply(monkeypatch, attempt):
-    """The `farm run -d` of `attempt` reaches the farm (the job is queued, and with the fake farm's defaults runs to its end at once), then the
-    signal arrives before the reply: the client sees Cancelled instead of the job id."""
-    real = ff.Remote.farm
-
-    def farm(self, cwd, args, **kw):
-        got = real(self, cwd, args, **kw)
-        m = KEY_ATTEMPT.search(args)
-        if args.startswith("run -d") and m and int(m.group(1)) == attempt:
-            self.sig.num = signal.SIGTERM
-            raise ff.Cancelled()
-        return got
-    monkeypatch.setattr(ff.Remote, "farm", farm)
-
-
-@pytest.mark.parametrize("attempt", [
-    pytest.param(1, id="first-attempt"),
-    pytest.param(2, id="retry"),
-])
-def test_an_accepted_submit_whose_reply_is_cut_keeps_its_job_and_result(fenv, capsys, monkeypatch, attempt):
-    """permsweep1fix3 P1: the job id is resolved from the attempt's key (announced before the submit) and published; the job that ended done
-    is fetched as by any rescue, never deleted with its run folder."""
-    fenv.cfg(scores=[0], lost=attempt == 2)
-    cut_submit_reply(monkeypatch, attempt)
-    assert fenv.run() == 0
-    err, out = capsys.readouterr()[::-1]
-    jobs = fenv.st()["jobs"]
-    job = jobs[attempt - 1]["id"]
-    assert jobs[attempt - 1]["state"] == "done" and fenv.st()["cancels"] == []
-    assert re.search(rf"permute_farm: submitting attempt {attempt} as key \S+-a{attempt}\S* in \S+", err), err
-    line = f"permute_farm: job {job} submitted" if attempt == 1 else f"permute_farm: resubmitted once: job {job},"
-    assert line in err and "permuter score 0" in out, err
-
-
-def test_an_accepted_submit_of_an_active_job_publishes_its_id_before_the_cancel(fenv, capsys, monkeypatch):
-    fenv.cfg(hold=True)
-    cut_submit_reply(monkeypatch, 1)
-    assert fenv.run() == 130
-    err = capsys.readouterr().err
-    job = fenv.st()["jobs"][0]["id"]
-    assert f"permute_farm: job {job} submitted" in err and "permute_farm: cancelled" in err
-    assert fenv.st()["cancels"] == [job] and list(fenv.runs.iterdir()) == []
-
-
-def test_an_unresolved_submit_key_keeps_the_run_folder_and_names_the_key(fenv, capsys, monkeypatch):
-    """The key cannot be resolved (the farm's records cannot be read after the cut reply): nothing is deleted, the exit names the key."""
-    fenv.cfg(scores=[0])
-    cut_submit_reply(monkeypatch, 1)
-    real = ff.Remote.records
-
-    def records(self, cwd, prefix, active=False, ids=()):
-        if self.sig.num and not active:
-            raise ff.FarmError("farm: redis timeout")
-        return real(self, cwd, prefix, active=active, ids=ids)
-    monkeypatch.setattr(ff.Remote, "records", records)
-    assert fenv.run() == 2
-    err = capsys.readouterr().err
-    key = re.search(r"submitting attempt 1 as key (\S+) in", err).group(1)
-    assert f"key {key}" in err.split("submitting attempt 1", 1)[1] and "kept" in err and "permute_farm: cancelled" not in err
-    (run,) = list(fenv.runs.iterdir())
-    assert (run / "pkg/job.txt").exists()
-
-
-def test_a_submit_cut_before_the_farm_saw_it_is_still_a_clean_cancel(fenv, capsys, monkeypatch):
-    """Control: the signal arrives before `farm run` reaches the farm (no record under the key): no job, the run folder goes, `cancelled`."""
-    real = ff.Remote.farm
-
-    def farm(self, cwd, args, **kw):
-        if args.startswith("run -d"):
-            self.sig.num = signal.SIGTERM
-            raise ff.Cancelled()
-        return real(self, cwd, args, **kw)
-    monkeypatch.setattr(ff.Remote, "farm", farm)
-    rc = fenv.run()
-    err = capsys.readouterr().err
-    assert fenv.st()["jobs"] == [] and fenv.st()["cancels"] == []
-    assert rc in (130, 2) and "submitted" not in err.replace("submitting", "")
-
-
-# --- permute_farm: the final state after a signal -----------------------------------------------------------------------------------------
-
-def final_state_reads(monkeypatch, state, active):
-    """SIGTERM while the job runs; every record read after the first (the rescue's) returns `state`."""
-    orig_wait, orig_record, reads = pf.Run.wait, pf.Run.record, []
-
-    def wait(self, job):
-        self.rem.sig.num = signal.SIGTERM
-        return orig_wait(self, job)
-
-    def record(self, job):
-        reads.append(job)
-        rec = orig_record(self, job)
-        return dict(rec, state=state, active=active) if len(reads) >= 2 else rec
-    monkeypatch.setattr(pf.Run, "wait", wait)
-    monkeypatch.setattr(pf.Run, "record", record)
-
-
-@pytest.mark.parametrize("state, active", [
-    pytest.param("paused", False, id="unknown-inactive"),
-    pytest.param("paused", True, id="unknown-active"),
-    pytest.param("failed", True, id="terminal-but-active"),
-])
-def test_an_unrecognized_final_state_keeps_the_run_folder(fenv, capsys, monkeypatch, state, active):
-    """permsweep1fix3 P3: only a recognized terminal state (cancelled, failed, lost) with no active flag lets the cleanup delete."""
-    fenv.cfg(hold=True)
-    final_state_reads(monkeypatch, state, active)
-    assert fenv.run() == 2
-    err = capsys.readouterr().err
-    assert state in err and "run folder is kept" in err and "permute_farm: cancelled" not in err
-    assert len(list(fenv.runs.iterdir())) == 1
-
-
-@pytest.mark.parametrize("state", ["cancelled", "failed", "lost"])
-def test_a_recognized_terminal_final_state_lets_the_cleanup_delete(fenv, capsys, monkeypatch, state):
-    fenv.cfg(hold=True)
-    final_state_reads(monkeypatch, state, False)
-    assert fenv.run() == 130
-    assert "permute_farm: cancelled" in capsys.readouterr().err
-    assert list(fenv.runs.iterdir()) == []
 
 
 # --- permute_sweep: the ledger side -------------------------------------------------------------------------------------------------------
@@ -223,12 +71,12 @@ CLIENT = tps.FAKE_CLIENT.replace(
     '    if mode == "kept-slow":')
 assert CLIENT.count("key-kept") == 3 and CLIENT.count('(work / "stop").exists()') == 1
 
-# The fake farm, plus `ls -a --json` from cfg["records"] (a key resolves to its job there).
-FARM = tps.FAKE_FARM.replace(
+# The fake scheduler, plus `ls -a --json` from cfg["records"] (a key resolves to its job there).
+MJS = tps.FAKE_MJS.replace(
     'if a[0] == "status":',
     'if a[0] == "ls":\n'
     '    if cfg.get("lsfail"):\n'
-    '        print("farm: redis timeout", file=sys.stderr); sys.exit(5)\n'
+    '        print("mjs: scheduler offline", file=sys.stderr); sys.exit(5)\n'
     '    print(json.dumps(cfg.get("records", []))); sys.exit(0)\n'
     'if a[0] == "status":')
 
@@ -243,7 +91,8 @@ def fake_stop(env):
 def senv(tmp_path, monkeypatch):
     e = tps.Env(tmp_path, monkeypatch)
     (e.bin / "client.py").write_text(CLIENT)
-    (e.bin / "farm").write_text(FARM)
+    (e.bin / "mjs").write_text(MJS)
+    assert MJS != tps.FAKE_MJS
     e.rundir = tmp_path / "remote-run"
     e.rundir.mkdir()
     return e
@@ -275,7 +124,7 @@ def test_a_kept_job_with_a_readable_done_status_is_kept_too(senv, monkeypatch):
 
 
 def _records(senv, job="jkey0001"):
-    return [{"id": job, "key": "mml-pm-x-a1", "cwd": str(senv.rundir), "state": "done", "active": False}]
+    return [{"id": job, "key": "mml-pm-x-a1", "argv": ["permute", str(senv.rundir)], "state": "done", "active": False}]
 
 
 def test_an_unconfirmed_submit_key_is_resolved_and_collected_on_the_next_run(senv, monkeypatch):
@@ -350,28 +199,6 @@ def test_a_submit_key_followed_by_its_job_id_is_settled_as_before(senv):
     assert senv.run() == 0
     r = senv.rows()["main:func_A#1"]
     assert r["state"] == "done" and r["score"] == "0" and r["job"].startswith("jx") and r.get("key", "") == ""
-
-
-def test_an_unresolved_submit_key_of_an_active_job_is_never_cancelled(fenv, capsys, monkeypatch):
-    """m7-checkhard2 r1 P1: the exact-key lookup fails after the cut reply, but the cleanup's active listing succeeds and shows the job
-    (still active): ownership of the submit is unconfirmed, so nothing is cancelled, the run folder and the version references stay, and the
-    exit names the key."""
-    fenv.cfg(node_all=True, hold=True)
-    cut_submit_reply(monkeypatch, 1)
-    real = ff.Remote.records
-
-    def records(self, cwd, prefix, active=False, ids=()):
-        if self.sig.num and not active:
-            raise ff.FarmError("farm: redis timeout")
-        return real(self, cwd, prefix, active=active, ids=ids)
-    monkeypatch.setattr(ff.Remote, "records", records)
-    assert fenv.run(*fenv.node_args()) == 2
-    err = capsys.readouterr().err
-    assert fenv.st()["cancels"] == [], err
-    assert "is unconfirmed" in err and "permute_farm: cancelled" not in err
-    assert len(list(fenv.runs.iterdir())) == 1
-    refs = fenv.node_tool.parent / f".{fenv.node_tool.name}-refs"
-    assert [p for p in refs.iterdir() if p.name != ".lock"], "the run's version reference was removed"
 
 
 def test_a_retry_resolved_by_its_key_survives_the_log_replay_on_restart(senv, monkeypatch):
