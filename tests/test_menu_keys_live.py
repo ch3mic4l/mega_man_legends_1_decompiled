@@ -8,11 +8,14 @@ play nothing is new: random play with arrow keys thrown in is the same play with
 tests/pc_options_live.c is the player. Needs `make pc` and the disc."""
 from concurrent.futures import ThreadPoolExecutor
 import copy
+import fcntl
+from functools import lru_cache
 import os
 from pathlib import Path
 import random
 import re
 import sys
+import time
 
 import pytest
 
@@ -136,6 +139,15 @@ def tour(stops, scheme, own=False, late=False):
     return text.replace("ROW", "{L}" if scheme == "1.0" else "{R}").format(scheme=SWITCH[scheme], T=TRIANGLE[scheme], **OWN[scheme]) + ".60"
 
 
+def made_once(lock, make):
+    """What make() gives, one process at a time: the workers of `pytest -n` all start with the same card, whose chain of games takes minutes. The first
+    makes it, the others wait and then find it in the cache. The lock ends with its process, so a worker that dies or fails leaves the work to the next."""
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    with lock.open("w") as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        return make()
+
+
 class Runs:
     """The runs of the two programs' one player, each in a home of its own."""
     def __init__(self, folder, intro=True):
@@ -145,7 +157,7 @@ class Runs:
         moments = ROOT / "config/pc_scale_play_moments.yaml"
         spec = rf.load_cards(moments, None)["junk-shop"]
         self.folder, self.game, self.intro, self.kept = folder, build(folder), intro, {}
-        self.card = frame_card.ensure("junk-shop", spec, ROOT / "build/pc/pc_game")[0]
+        self.card = made_once(ROOT / "build/pc/menu-keys-card.lock", lambda: frame_card.ensure("junk-shop", spec, ROOT / "build/pc/pc_game"))[0]
         self.route = folder / "shop.press"
         self.route.write_text("".join(line for line in ROUTE.read_text().splitlines(True) if not (m := re.match(r"pass:(\d+) ", line)) or int(m[1]) < COUNTER))
 
@@ -168,10 +180,20 @@ class Runs:
         return self.kept[key]
 
 
+@lru_cache(maxsize=8)           # a tour's runs are judged many times over, a spoiled copy of one of them each time
+def twins(text):
+    return [tuple(line.split()[1:]) for line in text.splitlines() if line.startswith("twin ")]
+
+
+@lru_cache(maxsize=8)
+def pictures(text):
+    return {row[0]: row[2] for row in twins(text)}
+
+
 def passes(run):
     """(pass, checksum of the game's memory, of its picture, of the button pictures in it, of the memory without the pad's record and
     the names of keys in messages, of the memory without those names) of every pass."""
-    got = [tuple(line.split()[1:]) for line in ok(run).text.splitlines() if line.startswith("twin ")]
+    got = twins(ok(run).text)
     assert got, "no pass was printed"
     assert [int(g[0]) for g in got] == list(range(1, int(run.marks["end"]["pass"]) + 1)), (got[0], len(got), run.marks["end"]["pass"])
     return got
@@ -188,8 +210,7 @@ def side_by_side(play, jobs):
 def seen(run, mark):
     """All that is on the screen at a mark: the game's picture and what this program draws over it."""
     m = run.marks[mark]
-    picture = re.search(rf"^twin {m['pass']} \w+ (\w+) ", run.text, re.M)[1]
-    return [picture, *(m[k] for k in ("overlay", "drawn", "stored", "page", "row", "sub", "bind"))]    # `drawn` has no colours: Off and On are lit by them
+    return [pictures(run.text)[m["pass"]], *(m[k] for k in ("overlay", "drawn", "stored", "page", "row", "sub", "bind"))]    # `drawn` has no colours: Off and On are lit by them
 
 
 def first_difference(a, b):
@@ -251,6 +272,30 @@ def judge(play, name, stops, scheme):
     if found:                                           # on the way to the first menu, or a mark or a pass that only one of them has
         wrong["elsewhere"] = found[0]
     return wrong
+
+
+def test_the_card_is_made_once_whoever_asks_first(tmp_path):
+    """Four who ask at once, as four workers do: each has the card, one made it. One that fails leaves it to the next."""
+    cache, made, inside = [], [], []
+
+    def make():
+        inside.append(1)
+        assert len(inside) == 1, "two at a time"
+        time.sleep(.1)
+        if not cache:
+            made.append(1)
+            if len(made) == 1:
+                inside.pop()
+                raise OSError("the first maker dies")
+            cache.append("card")
+        inside.pop()
+        return cache[0]
+
+    with ThreadPoolExecutor(4) as pool:
+        asked = [pool.submit(made_once, tmp_path / "build/lock", make) for _ in range(4)]
+    failed = [a for a in asked if a.exception()]
+    assert len(failed) == 1 and isinstance(failed[0].exception(), OSError), [a.exception() for a in asked]
+    assert [a.result() for a in asked if a not in failed] == ["card"] * 3 and len(made) == 2
 
 
 @pytest.fixture(scope="module")
@@ -554,11 +599,12 @@ def judge_with(base, wrong):
 @pytest.mark.parametrize("part", PARTS)
 @pytest.mark.parametrize("last, code", [(" ?menu", 7), (" *quit .60", 0)], ids=["state-never-comes", "window-closed"])
 def test_a_run_that_ends_before_its_script_is_refused(runs, base, last, code, part):
-    """The game's menu never opens at the title: the player gives up. A closed window ends the program with exit code 0. Every mark judged is there."""
+    """The game's menu never opens at the title: the player gives up. A closed window ends the program with exit code 0. Every mark judged is there.
+    One such run stands for each of the three: giving up takes 9,000 passes, and what is refused is the end that is missing, whatever keys came before."""
     seen_runs = []
 
     def early(name, text, *args, **how):
-        seen_runs.append(runs(name + "-early", text + last, *args, **how))
+        seen_runs.append(runs.once(BASE_MENU + "-early" + last.strip(" ?*").replace(" ", ""), tour(BASE_STOPS, "1.0") + last, *args, **how))
         return seen_runs[-1]
 
     with pytest.raises(AssertionError):
