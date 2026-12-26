@@ -63,6 +63,13 @@ def instrument(seed):
     fprintf(stderr, "STATE %u %u %u %u %d %u %u %016llx\n", ev->pass, ev->cd, ev->since,
             pc_clock_vblanks(), (int)Game_stage, Game_work[0], Game_work[1], hash);
     char needle[32];
+    if (getenv("FOCUS_ADVANCE")) {
+        snprintf(needle, sizeof(needle), ",%u,", ev->pass - 1);
+        if (strstr(getenv("FOCUS_POINTS"), needle)) {
+            fprintf(stderr, "REFOCUS\n");
+            if (getchar() != 'y') abort();
+        }
+    }
     snprintf(needle, sizeof(needle), ",%u,", ev->pass);
     if (strstr(getenv("FOCUS_POINTS"), needle)) {
         fprintf(stderr, "AT %u cd=%u+%u stage=%d main=%d/%d title=%d screen=%d skip=%d/%.3f\n",
@@ -154,6 +161,8 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
     states, switches, waits = [], [], []
     if mode == "close":
         env["FOCUS_CLOSE"] = "1"
+    if mode in ("off", "auto"):
+        env["FOCUS_ADVANCE"] = "1"
     closed = entered = held = False
     window = None
     with subprocess.Popen(cmd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as game:
@@ -175,17 +184,20 @@ def run(folder, screen, mode, scheme, points, route, end, *, extra=(), fast=True
                     if int(line.split()[1]) != len(states) + 1:
                         raise ValueError("missing pass " + line)
                     states.append(line.strip())
+                elif line.startswith("REFOCUS"):
+                    focus(window)
+                    game.stdin.write("y")
+                    game.stdin.flush()
                 elif line.startswith("SWITCH "):
                     switches.append(int(line.split()[1]))
                     if mode != "control":
                         focus(0)  # None, even with the pointer inside
                     game.stdin.write("y")
                     game.stdin.flush()
-                    if mode not in ("control", "close"):
+                    if mode == "on":
                         time.sleep(0.2)
-                        if mode == "on":
-                            x.XResizeWindow(display, ct.c_ulong(window), 400 + 32 * (len(switches) % 2), 320)
-                            x.XSync(display, 0)
+                        x.XResizeWindow(display, ct.c_ulong(window), 400 + 32 * (len(switches) % 2), 320)
+                        x.XSync(display, 0)
                         time.sleep(0.5)
                         focus(window)
                 elif line.startswith("WAIT "):
