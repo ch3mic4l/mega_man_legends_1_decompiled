@@ -401,26 +401,26 @@ void functest_Pc_aim_lockon(void) {
     pc_aim_crosshair(&cross);
     FT_CHECK(cross.shown == 0 && cross.yaw == 0x100 && cross.pitch == 0x30);    /* the pass before did not read the pad */
 
-    /* pass 2: the look turns him by 5, then the game's lock-on turn by 0x80 and its pitch step by -4 */
+    /* pass 2: a look of 5 to the side, which the lock takes back; then the game's lock-on turn by 0x80 and its pitch step by -4 */
     pass(5, 0, LOCK | TURN_LEFT);
     FT_CHECK(n_manual == 2 && n_turns == 1 && n_camera == 2 && camera_pitch == 4);
     FT_CHECK(r16(P_OFF, 0x10A) == 0x800 && r16(P_OFF, 0xB4) == 0x80);
-    FT_CHECK(r16(P_OFF, 0x56) == 0x185 && r16(P_OFF, 0x108) == 4 && pc_aim_pitch() == 0x30);
+    FT_CHECK(r16(P_OFF, 0x56) == 0x180 && r16(P_OFF, 0x108) == 4 && pc_aim_pitch() == 0x30);
     FT_CHECK(r16(P_OFF, 0x11C) == LOCK);    /* hook 1 took the turn button out */
     pc_aim_crosshair(&cross);
     FT_CHECK(cross.shown == 1);
-    FT_CHECK(cross.yaw == 0x185);           /* not 0x105, the heading hook 1 left */
-    FT_CHECK(shot_is_crosshair(0x185, 4));
+    FT_CHECK(cross.yaw == 0x180);           /* not 0x105, the heading hook 1 left */
+    FT_CHECK(shot_is_crosshair(0x180, 4));
 
     /* pass 3: still locked on, no look: the next step of both */
     pass(0, 0, LOCK);
-    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x205 && r16(P_OFF, 0x108) == 12 && pc_aim_pitch() == 0x30);
-    FT_CHECK(shot_is_crosshair(0x205, 12));
+    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x200 && r16(P_OFF, 0x108) == 12 && pc_aim_pitch() == 0x30);
+    FT_CHECK(shot_is_crosshair(0x200, 12));
 
     /* let go: the manual path again; the pitch is the player's own with this pass's look, the heading stays where the lock left it */
     pass(-0x10, -2, 0);
-    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x1F5 && r16(P_OFF, 0x108) == 0x32);
-    FT_CHECK(shot_is_crosshair(0x1F5, 0x32));
+    FT_CHECK(n_turns == 2 && r16(P_OFF, 0x56) == 0x1F0 && r16(P_OFF, 0x108) == 0x32);
+    FT_CHECK(shot_is_crosshair(0x1F0, 0x32));
     FT_CHECK(n_other == 0 && n_launch == 3);
     FT_CHECK(n_sound == 3 && n_sound_other == 0);    /* each shot played its launch sound, and nothing else asked for one */
 

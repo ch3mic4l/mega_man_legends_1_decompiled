@@ -416,7 +416,7 @@ static void test_pad_lock(VPad *pad) {
     CHECK(pc_aim_manual(&rec, &v) == 1 && v == 1);
     vaxis(pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0);
     game_pass(PLAY, 0);
-    motion(-2, 0);
+    motion(-1, 0);    /* the first look's one unit; the second was made in the lock and turned nothing */
     game_pass(PLAY, 0);
 }
 
