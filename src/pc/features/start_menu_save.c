@@ -104,8 +104,12 @@ static const char *reason(void) {
         return "Cannot save here";
     }
     /* docs/playthrough/1-forest-cardon through 4-maingate-ending.
-     * The Main Gate arena is reused for phase two after flag 58. */
-    if ((stage == 0xA && Sce_flag_test(0x26) && !Sce_flag_test(0x604)) ||
+     * The Main Gate arena is reused for phase two after flag 58.
+     * Downtown attack: flag 9 ends its opening scene, 59 is the win. The
+     * robots and boss are not in a save, and with 9 set no scene makes
+     * them again (Stg_step_uptown_attack). All seven doors are locked. */
+    if ((stage == 5 && area == 1 && Sce_flag_test(9) && !Sce_flag_test(0x59)) ||
+        (stage == 0xA && Sce_flag_test(0x26) && !Sce_flag_test(0x604)) ||
         (stage == 0x14 && area == 4 && Sce_flag_test(0x41) && !Sce_flag_test(0x50)) ||
         (stage == 0x13 && area == 7 && !Sce_flag_test(0x53)) ||
         (stage == 0x1A && area == 15 && !Sce_flag_test(0x6C)))

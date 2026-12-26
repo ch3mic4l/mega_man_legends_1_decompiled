@@ -1257,6 +1257,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-neonsmall20f r1: docs/claims.md (own row), tools/pc/key_names_probe.c, tests/test_pc_scaleplay.py; local test: lane tip (orchestrator) | released 2026-12-25: item 1 (test_pc_scaleplay.py quiet check + mid-frame card-loss test), item 4 (already repaired in 23810ea679), item 5 (key_names_probe.c title rect + mixed shoulder pairs); local test: lane tip (orchestrator) |
 | save-sweep | m7-savesweep20a r2: docs/claims.md (own row), tests/start_menu_save.c, tests/test_start_menu_save.py, tests/save_sweep.py, tests/save_sweep.inc, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
 | save-locks | m7-savelocks20a r1: docs/claims.md (own row), tests/start_menu_save.c, tests/test_start_menu_save.py, tests/save_sweep.py, tests/save_sweep.inc, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
+| save-sweep | m7-savesweep20afix1 r1: docs/claims.md (own row), docs/playing.md, tests/start_menu_save.c, tests/test_start_menu_save.py, src/pc/features/start_menu_save.c; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

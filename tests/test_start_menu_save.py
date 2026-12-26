@@ -6,6 +6,10 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# The refusal in the Downtown attack (stage 5 area 1).
+ATTACK = "(stage == 5 && area == 1 && Sce_flag_test(9) && !Sce_flag_test(0x59)) ||"
+
+
 def test_start_menu_save(tmp_path):
     def run(*args):
         return subprocess.check_output(args, cwd=ROOT)
@@ -51,12 +55,16 @@ def test_start_menu_save(tmp_path):
             for store, failure in [
                     ("stage == 0xA && area == 0", "m[102] == 0xB0"),
                     ("stage == 0x19 && area == 0", "m[102] == 0xB0"),
-                    ("if (origin == MENU_SCREEN) {", "Stage_request->dst[0] == -99"),
+                    ("if (origin == MENU_SCREEN) {", "Stage_request->dst[0] == x"),
                     ("idx[0].node = node;", "idx[0].node == 0"),
                     ("memcpy(Stage_choice_words, choices, sizeof choices);", "memcmp(choices,"),
                     ("memcpy(Game_work + 0x28, totals, sizeof totals);", "memcmp(totals,"),
                     ("memcpy(Game_work + 0x66, counts, sizeof counts);", "memcmp(counts,"),
-                    ("quit_row = enabled() ? 6 : 5;", "m[10] == count")]:
+                    ("quit_row = enabled() ? 6 : 5;", "m[10] == count"),
+                    # The place printed last is the one that failed.
+                    (ATTACK, "attack under way\nsave: "),
+                    ("Sce_flag_test(9) && ", "attack not begun\nsave: "),
+                    (" && !Sce_flag_test(0x59)", "attack won\nsave: ")]:
                 source = feature.read_text()
                 assert source.count(store) == 1
                 mutant = tmp_path / feature.name
@@ -521,8 +529,137 @@ void pc_hook_save_modal(void) {
         feature.write_text(original)
 
 
+def attack_walk():
+    """The Downtown attack in the recorded play. Disposable MJS checkout only.
+
+    START refuses Save at the first pass the player can open it. After the
+    win Save writes a card that Continue loads. Then the same with the
+    refusal taken out, which must offer Save during the attack. That build
+    also prints every change of the attack's flags over the whole mission.
+    """
+    import os
+    import sys
+    from types import SimpleNamespace
+    sys.path.insert(0, str(ROOT / "tools/pc"))
+    import release_check as rc
+    import savesum_check
+
+    cards, work = ROOT / "build/pc/cards", ROOT / "build/pc/attack"
+    work.mkdir(parents=True)
+    cards.mkdir(parents=True, exist_ok=True)
+    doc, _ = rc.load(charged=True)
+    entries = {e["id"]: e for e in doc["milestones"]}
+    a = SimpleNamespace(program=ROOT / "build/pc/pc_game", cue=None, chd=None, cd_timing="cpu", timeout=1800)
+    paths = {"card-attack": cards / "card-attack.mcd"}
+    with rc.gr.smoke.terminate_guard() as guard:
+        result = rc.run_one(entries["card-attack"], a, work, paths, guard)
+    assert result["pass"], result
+    source = paths["card-attack"]
+    print("card-attack", result["seconds"], flush=True)
+
+    def play(name, frames, cut, *args, scratch=True, route=True):
+        """The recorded mission up to pass CUT, then ARGS."""
+        entry = {k: v for k, v in entries["card-attack-unforged-win"].items() if k not in ("card", "checks")}
+        cmd = rc.command(dict(entry, id=name, frames=frames), a, work, paths)
+        script = Path(cmd[cmd.index("--press-file") + 1])
+        lines = script.read_text().splitlines()
+        script.write_text("\n".join(x for x in lines if route and (
+            not x.startswith("pass:") or int(re.match(r"pass:(\d+)", x)[1]) < cut)) + "\n")
+        if not route:
+            cmd[cmd.index("--press-file"):cmd.index("--press-file") + 2] = []
+        if not scratch:
+            cmd.remove("--card1-scratch")
+        result = subprocess.run([*cmd, *args, "--save-anywhere"], cwd=ROOT, timeout=900, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT,
+                                env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", MML_PC_MISSING="abort"))
+        log = result.stdout.decode(errors="replace")
+        print("==", name, "exit", result.returncode)
+        print("\n".join(x for x in log.splitlines() if re.search(r"pc_game: START (save|cursor|choice|packing|card|dropped)|ATTACK ", x)), flush=True)
+        assert not result.returncode and f"pc_game: frames {frames} reached" in log, log[-1500:]
+        return log
+
+    def menu(start):
+        """START, then down to Save, CROSS on it and DOWN."""
+        return [*presses(start, ["START"]), *presses(start + 400, ["DOWN"] * 5 + ["CROSS", "DOWN"], 100)]
+
+    def refused(name, start):
+        log = play(name, start + 1300, start, *menu(start))
+        assert "START save stage=5 area=1 Boss battle in progress" in log
+        assert "START cursor=5 choices=8 edge=4000" in log and "START cursor=5 choices=8 edge=0040" in log
+        assert "START choice=" not in log and "main state 6 step 0" not in log
+
+    # 9196 is the first pass of the recorded play at which START opens.
+    refused("attack-first", 9196)
+    refused("attack-later", 9400)
+
+    # The first pass after the win at which START opens. This writes the card.
+    given = source.read_bytes()
+    active = Path(rc.gr.card20_name(source))
+    assert not active.exists()
+    start = 34484
+    log = play("attack-won", start + 5000, start, *presses(start, ["START"]),
+               *presses(start + 400, ["DOWN"] * 5 + ["CROSS"], 100), *presses(start + 1300, SAVE + CANCEL),
+               "--press", f"pass:{start + 4500}", "START", scratch=False)
+    assert "START save stage=5 area=1 available" in log and "START packing entrance for stage=5 area=1" in log
+    choice = worlds(log, "choice")[0]
+    assert source.read_bytes() == given
+    card = active.read_bytes()
+    slot = int(re.search(r"START packing entrance .* slot=(\d+)", log)[1])
+    name = f"BASLUS-00603-DASH0{slot}"
+    assert savesum_check.check_card(card, name) == [(name, [])]
+    log = play("attack-continue", 8000, 0, "--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN",
+               "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
+               *[x for i in range(slot) for x in ("--press", f"cd:9+{1250 + i * 50}", "DOWN")],
+               "--press", "cd:9+1550", "CROSS", "--press", "cd:9+1750", "CROSS", "--press", "pass:7000", "START",
+               scratch=False, route=False)
+    loaded = worlds(log, "spawn")[0]
+    for key in ("entry", "flags", "zenny"):
+        assert loaded[key] == choice[key], (key, loaded[key], choice[key])
+    assert loaded["entry"].startswith("5,1,") and "START save stage=5 area=1 available" in log
+    print("Refused in the attack, saved and loaded after the win", flush=True)
+    active.unlink()
+
+    # Take the refusal out and watch the flags. Where they say the attack is
+    # under way, this build offers the save nobody could finish the game from.
+    feature = ROOT / "src/pc/features/start_menu_save.c"
+    original = feature.read_text()
+    observer = """void pc_hook_save_modal(void) {
+    {
+        static int seen = -1;
+        static unsigned count;
+        PL_WORK *who = (PL_WORK *)Player_work;
+        ++count;
+        if (Game_work[0] == 3 && Game_work[1] == 2) {
+            int open = !D_800C4C48 && !Fade_timer[0] && !(D_80098A58 & 0x0F000000) && who->life >= 0 && !who->fBD && who->kind == 1;
+            const char *why = reason();
+            int nine = Sce_flag_test(9) ? 1 : 0, won = Sce_flag_test(0x59) ? 1 : 0, boss = Sce_flag_test(0x660) ? 1 : 0;
+            int now = nine + won * 2 + boss * 4 + open * 8 + (why ? 0 : 16) + (u8)Game_work[0x51] * 256 + (u8)Game_work[0x50] * 65536;
+            if (now != seen)
+                fprintf(stderr, "\\nATTACK %u %d.%d nine=%d won=%d boss=%d open=%d %s\\n", count, (u8)Game_work[0x50], (u8)Game_work[0x51],
+                        nine, won, boss, open, why ? why : "available");
+            seen = now;
+        }
+    }
+"""
+    source_text = original
+    for old, new in ((ATTACK, ""), ("void pc_hook_save_modal(void) {\n", observer)):
+        assert source_text.count(old) == 1
+        source_text = source_text.replace(old, new)
+    try:
+        feature.write_text(source_text)
+        subprocess.run(["ninja", "-f", "build/pc/build.ninja", "-j4", "build/pc/pc_game"], cwd=ROOT, check=True)
+        log = play("attack-unguarded", 9196 + 1300, 9196, *menu(9196)[:-3])
+        assert "START save stage=5 area=1 available" in log and "START choice=5" in log
+        play("attack-flags", 38202, 38202)
+    finally:
+        feature.write_text(original)
+    print("Without the refusal the attack offers Save", flush=True)
+
+
 if __name__ == "__main__":
     import sys
+    if "--attack" in sys.argv:
+        sys.exit(attack_walk())
     if "--sound" in sys.argv:
         sys.exit(sound_walk())
     ruin_walk("--quick" in sys.argv)
