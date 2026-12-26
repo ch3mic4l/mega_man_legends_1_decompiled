@@ -1867,6 +1867,360 @@ def _merge_remerge_patch_ids(repo, merge_shas):
     return out
 
 
+_CONFLICT_START_PREFIX = "<<<<<<<"
+_CONFLICT_BASE_PREFIX = "|||||||"
+_CONFLICT_MID = "======="
+_CONFLICT_END_PREFIX = ">>>>>>>"
+
+
+def _is_conflict_marker(line):
+    return (
+        line == _CONFLICT_START_PREFIX or line.startswith(_CONFLICT_START_PREFIX + " ")
+        or line == _CONFLICT_BASE_PREFIX or line.startswith(_CONFLICT_BASE_PREFIX + " ")
+        or line == _CONFLICT_MID
+        or line == _CONFLICT_END_PREFIX or line.startswith(_CONFLICT_END_PREFIX + " ")
+    )
+
+
+def _parse_remerge_diff_files(diff_text):
+    """Parse `git -c core.quotepath=false show --remerge-diff --no-renames --format= --no-color --no-ext-diff -U3`
+    output into a list of file records `{path, kind, binary, hunks}`. Returns `None` on empty or unparseable input
+    (fail closed: a doubt keeps the merge reported)."""
+    files = []
+    cur = None
+    in_hunk = False
+    old_null = False
+    new_null = False
+    old_mode = None
+    new_mode = None
+
+    def _finish_cur():
+        nonlocal cur
+        if cur is None:
+            return True
+        if old_null and not new_null:
+            cur["kind"] = "added"
+        elif new_null and not old_null:
+            cur["kind"] = "deleted"
+        elif not cur["hunks"] and not cur["binary"] and old_mode and new_mode and old_mode != new_mode:
+            cur["kind"] = "mode"
+        elif not cur["binary"] and not cur["hunks"] and cur["kind"] not in ("added", "deleted", "mode"):
+            return False
+        files.append(cur)
+        cur = None
+        return True
+
+    for line in diff_text.splitlines():
+        if line.startswith("diff --git "):
+            if not _finish_cur():
+                return None
+            rest = line[len("diff --git "):]
+            if len(rest) < 5 or (len(rest) - 1) % 2 != 0:
+                return None
+            mid = (len(rest) - 1) // 2
+            if rest[mid] != " ":
+                return None
+            a_part, b_part = rest[:mid], rest[mid + 1:]
+            if not (a_part.startswith("a/") and b_part.startswith("b/") and a_part[2:] == b_part[2:]):
+                return None
+            cur = {"path": a_part[2:], "kind": "modified", "binary": False, "hunks": []}
+            in_hunk = False
+            old_null = False
+            new_null = False
+            old_mode = None
+            new_mode = None
+            continue
+        if cur is None:
+            if not line.strip():
+                continue
+            return None
+        if line.startswith("@@ "):
+            if not (" @@" in line[3:]):
+                return None
+            cur["hunks"].append([])
+            in_hunk = True
+            continue
+        if in_hunk:
+            if line and line[0] in (" ", "+", "-"):
+                cur["hunks"][-1].append(line)
+                continue
+            if line.startswith("\\ "):
+                continue
+            return None
+        # Header lines before first hunk
+        if line.startswith("remerge CONFLICT") or line.startswith("index "):
+            continue
+        if line.startswith("old mode "):
+            old_mode = line[len("old mode "):].strip()
+            continue
+        if line.startswith("new mode "):
+            new_mode = line[len("new mode "):].strip()
+            continue
+        if line.startswith("new file mode "):
+            cur["kind"] = "added"
+            new_mode = line[len("new file mode "):].strip()
+            continue
+        if line.startswith("deleted file mode "):
+            cur["kind"] = "deleted"
+            old_mode = line[len("deleted file mode "):].strip()
+            continue
+        if line.startswith("Binary files ") or line == "GIT binary patch":
+            cur["binary"] = True
+            continue
+        if line == "--- /dev/null":
+            old_null = True
+            continue
+        if line == "+++ /dev/null":
+            new_null = True
+            continue
+        if line.startswith("--- a/"):
+            p_hdr = line[6:]
+            if p_hdr != cur["path"] and p_hdr.rstrip("\t") != cur["path"]:
+                return None
+            continue
+        if line.startswith("+++ b/"):
+            p_hdr = line[6:]
+            if p_hdr != cur["path"] and p_hdr.rstrip("\t") != cur["path"]:
+                return None
+            continue
+        if line.startswith(("rename ", "copy ", "similarity ", "dissimilarity ")):
+            return None
+        return None
+
+    if not _finish_cur() or not files:
+        return None
+    return files
+
+
+def _extract_hunk_checks(hunk_lines):
+    """From one unified diff hunk (`' '`/`'+'`/`'-'` lines), return
+    `(resolved_lines, has_context, removed_alternatives)` or `None` on malformed conflict markers."""
+    resolved_lines = [ln[1:] for ln in hunk_lines if ln[0] in (" ", "+")]
+    has_context = any(ln[0] == " " for ln in hunk_lines)
+    orig_lines = [ln[1:] for ln in hunk_lines if ln[0] in (" ", "-")]
+
+    if not any(_is_conflict_marker(ln) for ln in orig_lines):
+        alts = [orig_lines] if (orig_lines and orig_lines != resolved_lines) else []
+        return resolved_lines, has_context, alts
+
+    # Parse conflict blocks from orig_lines: alternating common segments and conflict side-lists.
+    commons = [[]]
+    conflicts = []
+    state = "normal"
+    cur_sides = None
+    for ln in orig_lines:
+        is_start = ln == _CONFLICT_START_PREFIX or ln.startswith(_CONFLICT_START_PREFIX + " ")
+        is_base = ln == _CONFLICT_BASE_PREFIX or ln.startswith(_CONFLICT_BASE_PREFIX + " ")
+        is_mid = ln == _CONFLICT_MID
+        is_end = ln == _CONFLICT_END_PREFIX or ln.startswith(_CONFLICT_END_PREFIX + " ")
+        if state == "normal":
+            if is_start:
+                cur_sides = [[]]
+                state = "side1"
+            elif is_base or is_mid or is_end:
+                return None
+            else:
+                commons[-1].append(ln)
+        elif state == "side1":
+            if is_base:
+                cur_sides.append([])
+                state = "base"
+            elif is_mid:
+                cur_sides.append([])
+                state = "side2"
+            elif is_start or is_end:
+                return None
+            else:
+                cur_sides[-1].append(ln)
+        elif state == "base":
+            if is_mid:
+                cur_sides.append([])
+                state = "side2"
+            elif is_start or is_base or is_end:
+                return None
+            else:
+                cur_sides[-1].append(ln)
+        elif state == "side2":
+            if is_end:
+                conflicts.append(cur_sides)
+                commons.append([])
+                cur_sides = None
+                state = "normal"
+            elif is_start or is_base or is_mid:
+                return None
+            else:
+                cur_sides[-1].append(ln)
+    if state != "normal" or not conflicts:
+        return None
+
+    alts = []
+    if len(conflicts) <= 3:
+        combos = [list(commons[0])]
+        for idx, sides in enumerate(conflicts):
+            next_combos = []
+            tail = commons[idx + 1]
+            for prefix in combos:
+                for side in sides:
+                    next_combos.append(prefix + side + tail)
+            combos = next_combos
+        for cand in combos:
+            if cand and cand != resolved_lines and cand not in alts:
+                alts.append(cand)
+    else:
+        for idx, sides in enumerate(conflicts):
+            before, after = commons[idx], commons[idx + 1]
+            for side in sides:
+                cand = before + side + after
+                if cand and cand != resolved_lines and cand not in alts:
+                    alts.append(cand)
+    if orig_lines and orig_lines != resolved_lines and orig_lines not in alts:
+        alts.append(orig_lines)
+    return resolved_lines, has_context, alts
+
+
+def _count_subseq(haystack, needle):
+    """Count exact contiguous occurrences of `needle` in `haystack`."""
+    n = len(needle)
+    if n == 0 or n > len(haystack):
+        return 0
+    first = needle[0]
+    count = 0
+    for i in range(len(haystack) - n + 1):
+        if haystack[i] == first and haystack[i:i + n] == needle:
+            count += 1
+    return count
+
+
+def _git_ls_tree_entry(repo, rev, path):
+    """Return `(mode, obj_type, sha)` for `path` at `rev`, or `None` if absent. Non-zero exit or malformed output raises CollectError."""
+    rc, out, err = _run(
+        ["git", "-c", "core.quotepath=false", "ls-tree", "-z", rev, "--", path],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc != 0:
+        raise CollectError(f"git ls-tree {rev} -- {path} failed (exit {rc}): {(err or '').strip()[:200]}")
+    if not out:
+        return None
+    rec = out.split("\x00", 1)[0]
+    if "\t" not in rec:
+        raise CollectError(f"git ls-tree {rev} -- {path}: malformed entry")
+    meta, entry_path = rec.split("\t", 1)
+    parts = meta.split()
+    if len(parts) != 3 or entry_path != path or not FULL_SHA_RE.match(parts[2]):
+        raise CollectError(f"git ls-tree {rev} -- {path}: unexpected entry {rec[:120]!r}")
+    return parts[0], parts[1], parts[2].lower()
+
+
+def _blob_seen_since_merge_base(repo, merge_sha, base_ref, path, target_mode, target_sha):
+    """Return True iff `path` had exact `(target_mode, target_sha)` at some commit in `merge_base(merge_sha, base_ref)..base_ref`."""
+    rc, out, err = _run(
+        ["git", "merge-base", merge_sha, base_ref],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc == 1:
+        return False
+    if rc != 0:
+        raise CollectError(f"git merge-base {merge_sha[:9]} {base_ref} failed (exit {rc}): {(err or '').strip()[:200]}")
+    mb = out.strip().lower()
+    if not FULL_SHA_RE.match(mb):
+        return False
+    rc2, log_out, log_err = _run(
+        ["git", "-c", "core.quotepath=false", "log", "--raw", "--no-abbrev", "--no-renames",
+         "--format=", "-z", f"{mb}..{base_ref}", "--", path],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc2 != 0:
+        raise CollectError(f"git log --raw {mb[:9]}..{base_ref} -- {path} failed (exit {rc2}): {(log_err or '').strip()[:200]}")
+    tokens = log_out.split("\x00")
+    i = 0
+    while i + 1 < len(tokens):
+        meta = tokens[i].lstrip("\n")
+        if not meta or not meta.startswith(":"):
+            i += 1
+            continue
+        parts = meta[1:].split()
+        entry_path = tokens[i + 1]
+        i += 2
+        if len(parts) == 5 and entry_path == path and parts[1] == target_mode and parts[3].lower() == target_sha:
+            return True
+    return False
+
+
+def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
+    """Verify that one file's remerge-diff resolution from `merge_sha` is present in `base_ref`.
+    Fails closed (returns False) on any doubt."""
+    path = fentry["path"]
+    kind = fentry["kind"]
+    merge_entry = _git_ls_tree_entry(repo, merge_sha, path)
+    base_entry = _git_ls_tree_entry(repo, base_ref, path)
+    if kind == "deleted":
+        return merge_entry is None and base_entry is None
+    if merge_entry is None:
+        return False
+    m_mode, m_type, m_sha = merge_entry
+    if base_entry is not None and base_entry == merge_entry:
+        return True
+    if _blob_seen_since_merge_base(repo, merge_sha, base_ref, path, m_mode, m_sha):
+        return True
+    if kind == "mode":
+        return base_entry is not None and base_entry[0] == m_mode and base_entry[1] == m_type
+    if kind == "added":
+        return False
+    if fentry["binary"] or m_type != "blob" or m_mode not in ("100644", "100755"):
+        return False
+    if base_entry is None or base_entry[0] != m_mode or base_entry[1] != "blob":
+        return False
+    if not fentry["hunks"]:
+        return False
+
+    rc_m, merge_text, err_m = _run(["git", "cat-file", "-p", m_sha], cwd=str(repo), timeout=GIT_TIMEOUT_S)
+    if rc_m != 0:
+        raise CollectError(f"git cat-file -p {m_sha[:9]} failed (exit {rc_m}): {(err_m or '').strip()[:200]}")
+    rc_b, base_text, err_b = _run(["git", "cat-file", "-p", base_entry[2]], cwd=str(repo), timeout=GIT_TIMEOUT_S)
+    if rc_b != 0:
+        raise CollectError(f"git cat-file -p {base_entry[2][:9]} failed (exit {rc_b}): {(err_b or '').strip()[:200]}")
+
+    merge_lines = merge_text.splitlines()
+    base_lines = base_text.splitlines()
+    for hunk in fentry["hunks"]:
+        chk = _extract_hunk_checks(hunk)
+        if chk is None:
+            return False
+        resolved_lines, has_context, removed_alts = chk
+        if not has_context or not resolved_lines:
+            return False
+        need = _count_subseq(merge_lines, resolved_lines)
+        if need < 1 or _count_subseq(base_lines, resolved_lines) < need:
+            return False
+        for rem_alt in removed_alts:
+            allowed = _count_subseq(merge_lines, rem_alt)
+            if _count_subseq(base_lines, rem_alt) > allowed:
+                return False
+    return True
+
+
+def _merge_resolution_in_base(repo, merge_sha, base_refs):
+    """Fallback when patch-ids do not match a 2-parent merge's resolution (e.g. `git cherry-pick -m 1 -X theirs`
+    without `-x` after both parents landed separately): inspect `git show --remerge-diff` content for every file
+    (excluding `docs/claims.md`) and return True only when every file is provably landed in some `base_ref`."""
+    rc, diff_out, err = _run(
+        ["git", "-c", "core.quotepath=false", "show", "--remerge-diff", "--no-renames",
+         "--format=", "--no-color", "--no-ext-diff", "-U3", merge_sha, "--", ".", ":(exclude)docs/claims.md"],
+        cwd=str(repo), timeout=GIT_TIMEOUT_S,
+    )
+    if rc != 0:
+        raise CollectError(f"git show --remerge-diff {merge_sha[:9]} failed (exit {rc}): {(err or '').strip()[:200]}")
+    if (err or "").strip():
+        return False
+    files = _parse_remerge_diff_files(diff_out)
+    if not files:
+        return False
+    for ref in base_refs:
+        if all(_file_resolution_in_base_ref(repo, merge_sha, ref, fe) for fe in files):
+            return True
+    return False
+
+
 def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branch_merges=None,
                               orch_dir=None, lanes=None, wt_branches=None):
     """Collect approved reviews whose task commits are not in `branch` (or `mml1-1.0`), accounting for:
@@ -2145,6 +2499,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
             wanted_subjects = {subj_files[c][0] for c in rem3 if c in subj_files}
             base_matched = _base_subject_matches(repo, base_refs, wanted_subjects)
             if base_matched:
+                base_subjects = set(base_matched.values())
                 pids = _commit_patch_ids(repo, rem3 + list(base_matched))
                 base_pairs = {(subj, pids[msha]) for msha, subj in base_matched.items() if msha in pids}
                 rem3_merges = [
@@ -2152,6 +2507,7 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                     if len(parents.get(c, ())) == 2
                     and merge_status.get(c, ("", ""))[0] == "changes"
                     and c in subj_files
+                    and subj_files[c][0] in base_subjects
                     and not (c in pids and (subj_files[c][0], pids[c]) in base_pairs)
                 ]
                 remerge_pids = _merge_remerge_patch_ids(repo, rem3_merges) if rem3_merges else {}
@@ -2162,6 +2518,9 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                     if (c in pids and (subj, pids[c]) in base_pairs) or (
                         c in remerge_pids and (subj, remerge_pids[c]) in base_pairs
                     ):
+                        merged_commits.add(c)
+                for c in rem3_merges:
+                    if c not in merged_commits and _merge_resolution_in_base(repo, c, base_refs):
                         merged_commits.add(c)
 
     if gap_merges:
