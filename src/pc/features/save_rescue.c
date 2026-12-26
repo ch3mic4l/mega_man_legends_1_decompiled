@@ -9,9 +9,10 @@
  * `begun` set and `won` clear, Continue takes `begun` back, so the mission
  * starts again. Life, money, items and all other story flags stay as saved.
  *
- * No save of the original meets a row. Downtown: its save points there are
- * Data in the support car, which is parked at area 0 only
- * (Support_roll_car_menu), and all doors are locked during the attack. */
+ * No save of the original meets a row. Downtown attack: the original saves in
+ * the support car or when a message script asks for it. The car is in the
+ * spawn list of area 0 only (St05_entry_spawn_lists), no script of area 1
+ * asks, and all doors of area 1 are locked during the attack. */
 static const struct {
     unsigned char stage, area;
     unsigned short begun, won;

@@ -93,6 +93,13 @@ static void rescue_watch(void) {
     for (int i = 0; i < 32; ++i)
         if (list[i] != Moji_scenario_list[i])
             fprintf(stderr, "\nLIST %u %x %d %d\n", count, i, list[i], Moji_scenario_list[i]);
+    /* A planted gift: one item and one story flag more than the player earned. */
+    if (getenv("RESCUE_GIFT") && count == 26500) {
+        int i = 0x80;
+        while (own[i]) ++i;
+        ((u8 *)own)[i] = 1;
+        Sce_flag_set(0x5FF);
+    }
     if (life != who->life) fprintf(stderr, "\nLIFE %u %d\n", count, who->life);
     if (zenny != Game_zenny[0]) fprintf(stderr, "\nZENNY %u %d\n", count, Game_zenny[0]);
     memcpy(flags, Sce_flag, sizeof flags);
@@ -134,6 +141,12 @@ def state(text):
             "items": {i: v for i, v in items.items() if v}, "texts": sorted(v for v in texts.values() if v), "life": life, "zenny": zenny}
 
 
+def first_pass(text):
+    """The lines of the first pass in play: what Continue brought back."""
+    start = re.search(r"^WATCH (\d+) .*$", text, re.M)
+    return "\n".join(x for x in text.splitlines() if x.split()[1:2] == [start[1]] and not x.startswith("WATCH"))
+
+
 def changes(text, *numbers):
     """The passes at which each flag was set or cleared after the player was first placed."""
     return {f"{n:x}": [f"{m[1]}:{m[3]}" for m in re.finditer(r"^FLAG (\d+) \S+ ([0-9a-f]+)=(\d)", text, re.M) if int(m[2], 16) == n]
@@ -141,8 +154,8 @@ def changes(text, *numbers):
 
 
 STEPS = (9, 0x611, 0x620, 0x52D, 0x621, 0x660, 0x59)
-CONTINUE = ["--press", "cd:9+400", "START", "--press", "cd:9+700", "DOWN", "--press", "cd:9+800", "CROSS", "--press", "cd:9+1100", "CROSS",
-            "--press", "cd:9+1550", "CROSS", "--press", "cd:9+1750", "CROSS"]
+# Two places in the area for saves whose state is taken at another pass: the recorded entrance and the middle of the map.
+PLACES = ("5634,-1,-1599,2048", "0,-1,0,0")
 # The recorded play of config/pc_play_attack_unforged_win.press: START first opens in the attack; every robot is down and the
 # item still lies there; START first opens in front of the boss, after the item scene.
 MOMENTS = {"first": 9196, "item": 27880, "boss": 31960}
@@ -212,7 +225,7 @@ def play(part):
                               env=dict(os.environ, SDL_VIDEODRIVER="dummy", SDL_AUDIODRIVER="dummy", MML_PC_MISSING="abort", **dict(env)))
         text = done.stdout.decode(errors="replace")
         assert not done.returncode, (name, text[-1500:])
-        why = rc.judge(e, a, paths, text, done.returncode, work / (name + ".jev")) if cut is None and not extra else "not judged"
+        why = rc.judge(e, a, paths, text, done.returncode, work / (name + ".jev")) if cut is None and set(extra) <= {"--save-anywhere"} else "not judged"
         if written:  # under a plain name another run can continue it
             os.replace(written, cards / (name + ".mcd"))
         print(f"== {name}: {time.monotonic() - begin:.0f} s, release check: {why or 'all facts'}", flush=True)
@@ -254,10 +267,13 @@ def play(part):
             card=dict(generate=True, at=cut, files=1, chain="copy", stage=stage, entry=entry, pos=pos))
         return cards / (name + ".mcd")
 
+    saved = {}
+
     def kept_save(moment):
         """The card with the save made at MOMENT, its flags checked."""
         text, source = save(moment)
         assert "START packing entrance for stage=5 area=1 slot=0" in text, moment
+        saved[moment] = state(text)
         card = cards / f"late-{moment}.mcd"
         shutil.copyfile(rc.gr.card20_name(source), card)
         assert savesum_check.check_card(card.read_bytes(), "BASLUS-00603-DASH00") == [("BASLUS-00603-DASH00", [])]
@@ -300,7 +316,15 @@ def mission_part(g):
     def mission(name, card, **k):
         return g.run(name, "card-attack-unforged-win", {"card-attack": card}, **k)
 
-    played = g.pool({**{m: (lambda m=m: mission("again-" + m, late[m])) for m in MOMENTS},
+    # The state of other passes of the attack, saved at other places of the area: the opening scene must not depend on either.
+    rng = g.random.Random(1226)
+    others = {f"pass{at}": (at, pos) for at, pos in zip(sorted(rng.sample(range(9196, 31960), 4)), PLACES * 2)}
+    late.update(g.pool({name: (lambda name=name, at=at, pos=pos: g.forged(name, 5, 1, pos, cut=at)) for name, (at, pos) in others.items()}))
+    print("other saves (pass, place):", others, flush=True)
+    good = (*MOMENTS, *others, "any")
+    played = g.pool({**{m: (lambda m=m: mission("again-" + m, late[m])) for m in (*MOMENTS, *others)},
+                   "any": lambda: mission("again-any", late["first"], extra=["--save-anywhere"]),
+                   "gift": lambda: mission("again-gift", late["first"], env={"RESCUE_GIFT": "1"}),
                    "plain": lambda: mission("again-plain", late["first"], program="plain"),
                    "off": lambda: mission("again-off", late["first"], env={"RESCUE_OFF": "1"}),
                    "keep": lambda: mission("again-keep", late["boss"], env={"RESCUE_KEEP_STEPS": "1"})})
@@ -309,10 +333,23 @@ def mission_part(g):
         won = g.flag(card, 0x59) and g.flag(card, 0x660)
         print("MISSION", name, "WON" if won else "NOT WON", "rescued" if "save rescue: stage=5 area=1 flag 9 cleared" in text else "not rescued",
               changes(text, *STEPS) if name != "plain" else "", flush=True)
-        if (name in ("off", "keep")) == bool(won) and name != "keep":
+        if (name in ("off", "keep")) == bool(won):
             bad.append(name)
         if name in MOMENTS:
+            now, was = state(first_pass(text)), g.saved[name]
+            taken, added = was["flags"] | was["steps"], now["flags"] | now["steps"]
+            taken, added = taken - added, added - taken
+            print("   after Continue: life", was["life"], "->", now["life"], "zenny", was["zenny"], "->", now["zenny"], "items",
+                  "as saved" if now["items"] == was["items"] else (was["items"], now["items"]), "flags taken back", sorted(f"{n:x}" for n in taken),
+                  "added", sorted(f"{n:x}" for n in added), flush=True)
+            if {n for n in taken if n < 0x600} != {9} or added or (now["items"], now["zenny"]) != (was["items"], was["zenny"]):
+                bad.append("continue " + name)
+        if name in (*good, "gift"):
             now = state(text)
+            # Nothing given twice, nothing lost.
+            differs = [key for key in ("flags", "items", "texts") if now[key] != original[key]]
+            if differs != (["flags", "items"] if name == "gift" else []):
+                bad.append(f"end state {name}: {differs}")
             for key in original:
                 print("  ", key, "as recorded" if now[key] == original[key] else
                       f"now {now[key] if key in ('life', 'zenny') else sorted(set(now[key]) ^ set(original[key]))}"
