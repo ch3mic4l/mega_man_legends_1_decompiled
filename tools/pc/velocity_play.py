@@ -5,6 +5,7 @@ For each group of moments, one replay from power-on or from a card, then a camer
   the game of BASE writes every pass's display area, RAM and colour; the tip with the switch off, then with MML_VK_VELOCITY=1,
   must equal it byte for byte on every pass (the first differing pass is printed);
   with the switch on every pixel of every pass is checked for what the picture promises and counted by class, per stage;
+  the passes whose display is in the 24-bit mode (a film's frame) are counted, must be BASE's, and get their classes (`film` lines);
   at the moments and twice in the walk the colour and the velocity picture go side by side into a PNG in the job's private folder;
   at six passes of the walk, and at up to eight passes of the whole run in which much of the picture moves (the program names
   them: `P6 auto`), the vectors are tried on the colour of the pass before (`back` lines): the place a vector names must hold
@@ -124,6 +125,22 @@ def share_rows(text, n, frames):
     for p, (_, px, counts, _) in rows.items():
         require(sum(counts) == px, f"pass {p}: the classes do not add up to the picture")
     return rows
+
+
+def film_passes(text):
+    """The passes of a run whose display was in the 24-bit mode (a film's frame): the capture names each (`P6 depth24`)."""
+    return [int(p) for p in re.findall(r"^P6 depth24 (\d+)$", text, re.M)]
+
+
+def judge_film(label, name, ref, one, frames, rows=None):
+    """The line of the 24-bit passes; a ValueError when the run's are not BASE's."""
+    film, base = film_passes(one), film_passes(ref)
+    require(film == base, f"{label} {name}: the passes with a 24-bit display are not BASE's (first {next(iter(sorted(set(film) ^ set(base))), None)})")
+    line = f"film    {label} {name}: {len(film)} of {frames+1} passes show a 24-bit display (a film's frame), as in BASE's run"
+    if film and rows is not None:
+        total = [sum(rows[p][2][c] for p in film if p in rows) for c in range(7)]
+        line += f" (first {film[0]}, last {film[-1]}): " + " ".join(f"{c} {v/max(sum(total), 1):.1%}" for c, v in zip(CLASSES, total))
+    return line
 
 
 def reject(action, expected):
@@ -407,6 +424,10 @@ def play(label, configs, faults, judging=True):
                 said = [re.findall(r"^weapon: .*", x.text, re.M) for x in (ref, one)]
                 require(said[0] == said[1], f"{label} {name}: the weapons' lines are not BASE's")
             require(one.states == ref.states, f"{label} {name}: the state lines are not BASE's")
+            if not velocity:
+                print(judge_film(label, name, ref.text, one.text, frames))
+                if faults and (n, steady) == configs[0]:    # planted: a run with one 24-bit pass BASE's has not
+                    reject(lambda: judge_film(label, name, ref.text, one.text + "P6 depth24 2\n", frames), "are not BASE's (first 2)")
             motion = re.findall(r"^motion: .*", one.text, re.M)
             if not velocity:
                 require(not SHARE.search(one.text) and not motion, "the switch is off and the picture was read")
@@ -414,6 +435,7 @@ def play(label, configs, faults, judging=True):
             require(motion, "no polygon counts at the end of the run")
             print(*(f"counts  {label} {name}: {line}" for line in motion), sep="\n")
             rows = share_rows(one.text, n, frames)
+            print(judge_film(label, name, ref.text, one.text, frames, rows))
             for p, (stage, px, counts, longest) in rows.items():
                 s = shares[stage]
                 s[0] += 1

@@ -83,3 +83,14 @@ def test_the_off_cost_checks_refuse_an_allocation_a_draw_and_a_wrong_switch():
         vp.judge_time(2, {**got, "off": [row(1900, 1, 7)]})
     with pytest.raises(ValueError, match="on: the picture's state is not the switch's"):
         vp.judge_time(2, {**got, "on": [row(1000, 0, 0)]})
+
+
+def test_the_film_line_counts_the_24_bit_passes_and_refuses_a_run_that_differs_from_base():
+    base = "P6 1 2\nP6 2 2\nP6 depth24 2\nP6 3 2\nP6 depth24 3\n"
+    rows = {1: (0, 4, [4, 0, 0, 0, 0, 0, 0], 0.0), 2: (0, 4, [3, 0, 0, 1, 0, 0, 0], 0.0), 3: (0, 4, [4, 0, 0, 0, 0, 0, 0], 0.0)}
+    assert vp.film_passes(base) == [2, 3] and vp.film_passes("P6 1 2\nP6 share 1 stage 0 blank\n") == []
+    line = vp.judge_film("g", "on-2x", base, base, 2, rows)
+    assert line.startswith("film    g on-2x: 2 of 3 passes show a 24-bit display") and "(first 2, last 3): none 87.5% " in line and "cut 12.5%" in line
+    assert vp.judge_film("g", "off-2x", "P6 1 2\n", "P6 1 2\n", 0).startswith("film    g off-2x: 0 of 1 passes")
+    with pytest.raises(ValueError, match=r"g on-2x: the passes with a 24-bit display are not BASE's \(first 3\)"):
+        vp.judge_film("g", "on-2x", base, base.replace("P6 depth24 3\n", ""), 2, rows)

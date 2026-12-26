@@ -2,7 +2,7 @@
  * has the velocity picture (the tip); without it the same file serves the build of BASE, which writes the reference.
  * P6_MODE w: write every pass's display area, RAM and colour; r: compare them, pass by pass, and (the picture on) count the
  * velocity picture's pixels by class; c: no reference, only the counts (a run in a window, tools/pc/velocity_play.py `window`);
- * t: time 144 passes. P6_AUTO=M: a pass with M or more known pixels moving two PS1 pixels or more is dumped with the pass before it
+ * t: time 144 passes. Every pass whose display is in the 24-bit mode (a film's frame) is named (`P6 depth24`). P6_AUTO=M: a pass with M or more known pixels moving two PS1 pixels or more is dumped with the pass before it
  * (at most 8, 150 passes apart): the passes the vectors are tried on the game's colour at. P6_FAULT in mode t, each a planted
  * fault of the off-cost checks: alloc (a buffer the switch did not ask for), draws (a velocity draw counted). */
 #include "display.h"
@@ -87,6 +87,7 @@ void capture_pass(u32 pass) {
         }
     }
     printf("P6 %u %u\n",pass,n);
+    if (a.depth24) printf("P6 depth24 %u\n",pass);     /* a film's frame on the display: velocity_play counts these passes */
 #ifdef CAPTURE_VELOCITY
     if (!on) return;
     {
