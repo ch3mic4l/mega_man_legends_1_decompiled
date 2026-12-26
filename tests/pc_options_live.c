@@ -802,7 +802,7 @@ void __wrap_pc_hook_frame(void) {
              * held words (+0xB8, stride 0xC4). Retain every other bit. */
             static u8 copy[sizeof(games)];
             const size_t fields[] = {record + 3, record + 0x27, record + 0x29, record + 0x2B, record + 0x2D,
-                                     0x98919, 0xBB771, 0xBB835, 0xBB8F9, 0xBB9BD, 0xB52D1}; /* Player_work + 0x120 */
+                                     0x98919, 0xBB771, 0xBB835, 0xBB8F9, 0xBB9BD, 0xB52D1, 0xB52CD}; /* Player_work + 0x120 and +0x11C */
             unsigned bits = 0;
             size_t k;
             memcpy(copy, ps1ram, sizeof(copy));

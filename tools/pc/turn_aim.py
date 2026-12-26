@@ -538,10 +538,10 @@ def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS):
 
 def fights(game, here, seeds):
     bad = 0
-    # Restart before the boss can interrupt the next turn or the mines
+    # Restart before the boss can interrupt the next turn or the earlier effects
     # already on the ground can prevent a new launch.
-    cases = [(slot, (held,), (side,)) for slot in (0, 11) for held in (False, True) for side in DIRECTIONS]
-    cases += [(slot, (False, True), DIRECTIONS) for slot in range(1, 14) if slot != 11]
+    cases = [(slot, (held,), (side,)) for slot in (0, 9, 11) for held in (False, True) for side in DIRECTIONS]
+    cases += [(slot, (False, True), DIRECTIONS) for slot in range(1, 14) if slot not in (9, 11)]
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         for seed in seeds:
             for slot, modes, directions in cases:

@@ -423,12 +423,12 @@ def confirmation(run):
     assert len(fields) == len(rows), ("confirm count", len(fields), len(rows))
     out = []
     for (tag, n, memory, bits), row in zip(fields, rows):
-        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 2048, ("confirm row", n, row[0])
+        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 4096, ("confirm row", n, row[0])
         out.append((n, memory, row[2], int(bits)))
     return out
 
 
-def compare_confirm(out, held, tap):
+def compare_confirm(out, held, tap, *, key=False):
     a, b = confirmation(held), confirmation(tap)
     assert len(a) == len(b)
     changed = {}
@@ -441,8 +441,18 @@ def compare_confirm(out, held, tap):
         delta = u ^ b[int(n) - 1][3]
         expected = 0
         if out == "continue" and int(n) >= 4800:
-            expected = 0x3E0 | (0x400 if n == "4997" else 0)
-        assert delta & ~31 == expected, (out, n, delta, expected, changed)
+            # Fixed Cross transitions from the load trace. Space remains down
+            # in gameplay. A held menu click stops feeding Cross at handoff.
+            frame = int(n)
+            release = 5703 if key else 4997
+            expected = 1011 if frame == 4800 else 999 if frame < release else 2036 if frame == release else 992
+            if key and 4997 <= frame < release:
+                expected |= 0x800
+                if frame == 5702:
+                    expected &= ~1
+            assert delta == expected, (out, n, delta, expected, changed)
+        else:
+            assert delta & ~31 == 0, (out, n, delta, changed)
 
 
 @pytest.mark.parametrize("scheme", SCHEMES)
@@ -473,12 +483,12 @@ def test_key_held_on_entry(runs, out, scheme):
     for run in (held, tap):
         assert ok(run).marks["in"]["owner"] != "0" and run.marks["out"]["owner"] == "0"
         print(out, scheme, run.marks["out"])
-    compare_confirm(out, held, tap)
+    compare_confirm(out, held, tap, key=True)
     if out == "continue" and scheme == "2.0":
         # Damage one record of the actual load, keeping the independent tap.
         from test_options_live import Live
         for prefix, field, wrong in (("confirm", 1, "4997"), ("confirm", 2, None),
-                                     ("confirm", 3, "2048"), ("confirm", 3, None),
+                                     ("confirm", 3, "4096"), ("confirm", 3, None),
                                      ("twin", 3, None), ("confirm", 0, "missing")):
             row, = [s for s in held.text.splitlines() if s.startswith(prefix + " 4998 ")]
             parts = row.split()
@@ -490,7 +500,7 @@ def test_key_held_on_entry(runs, out, scheme):
             parts[field] = wrong
             damaged = Live(held.text.replace(row, " ".join(parts)), held.errors, held.code)
             with pytest.raises(AssertionError) as failure:
-                compare_confirm(out, damaged, tap)
+                compare_confirm(out, damaged, tap, key=True)
             print("refused", prefix, field, str(failure.value)[:140])
 
 
