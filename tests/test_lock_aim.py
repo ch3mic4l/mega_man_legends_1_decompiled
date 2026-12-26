@@ -146,8 +146,21 @@ def test_the_twin_script_differs_in_the_button_alone():
 
 def test_the_sideways_scripts_take_as_many_passes_and_move_the_look_in_the_lock_alone():
     stick, mouse, still = (lock.sideways(3, kind) for kind in ("stick", "mouse", "original"))
-    waits = [[w for w in s.split() if w[0] == "."] for s in (stick, mouse, still)]
-    assert waits[0] == waits[1] == waits[2] and len(waits[0]) > 100
+
+    def presses(script):
+        """(pass, held) of every change of the lock-on and the fire button, and the passes in all: as pc_options_live.c's step() counts them."""
+        n, right, out = 0, False, [(0, frozenset())]
+        keys = frozenset()
+        for w in script.split():
+            if w[0] == "+" or w == "-":
+                keys = frozenset(w[1:].split("+")) - {""}
+            right = w == "*right:1" or right and w != "*right:0"
+            held = keys | ({"2"} if right else set())
+            if held != out[-1][1]:
+                out.append((n, held))
+            n += int(w[1:]) + 1 if w[0] == "." else 1
+        return out, n
+    assert presses(stick) == presses(mouse) == presses(still) and len(presses(still)[0]) > 100
     assert "*stick:32767" in stick and "*stick:-32767" in stick and "*look:" not in stick
     assert "*look:400" in mouse and "*look:-400" in mouse and not any(w.startswith("*stick:") and w != "*stick:0,0" for w in (mouse + still).split())
     assert "*look:" not in still and "*right" not in still

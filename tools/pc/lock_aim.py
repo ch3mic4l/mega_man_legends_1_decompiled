@@ -419,15 +419,16 @@ def held_play(seed, lock):
 
 def sideways(seed, kind):
     """Holds of one staged target each, standing. Once locked the look goes sideways as fast as the device can, to either side, and rests again before the
-    button is let go. `kind`: a gamepad's stick with R2, the mouse with its right button, or the original, where nothing looks."""
+    button is let go. Every word takes one pass and .N one more than N, so the three scripts keep step. `kind`: a gamepad's stick with R2, the mouse with its
+    right button, or the original, where nothing looks."""
     rng = random.Random(4000 + seed)
     s = START + "*foe:none *stick:0,0 "
     for _ in range(24):
         s += "*foe:%d,%d,%d " % (rng.randrange(-900, 1500), rng.randrange(-900, 900), rng.randrange(-400, 400))
         n, side, y = rng.randrange(20, 60), rng.choice((-1, 1)), rng.randrange(-32767, 32768)
         s += "*right:1 .40 +A " if kind == "mouse" else "+2 .40 +2+A "
-        s += {"stick": f"*stick:{32767 * side},{y} .1 " + ".1 " * (n - 1), "mouse": f"*look:{400 * side},0 .1 " * n, "original": ".1 " * n}[kind]
-        s += "- .2 *right:0 .40 " if kind == "mouse" else "*stick:0,0 +2 .2 - .40 "
+        s += {"stick": f"*stick:{32767 * side},{y} .1 " + ".1 " * (n - 1), "mouse": f"*look:{400 * side},0 " * (2 * n + 1), "original": "*stick:0,0 " + ".1 " * n}[kind]
+        s += "*stick:0,0 - .2 *right:0 .40 " if kind == "mouse" else "*stick:0,0 +2 .2 - .40 "
         s += rng.choice(("", "+A .12 - .24 ", "+Up .9 - .24 ", "+Up+A .14 - .24 "))
     return s + "- .20"
 
