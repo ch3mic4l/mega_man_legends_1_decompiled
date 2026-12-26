@@ -40,7 +40,7 @@ ROWS = {
     "graphics.upscaler": ("off|fsr1|fsr2.3|fsr3.1", "off", "off", "Graphics", "Upscaler", "now"),
     "graphics.upscaler_quality": ("native|quality|balanced|performance|ultra", "native", "native", "Graphics", "Upscaler quality", "now"),
     "graphics.frame_rate": ("30|60", "30", "30", "Graphics", "Frame rate", "now"),
-    "graphics.fix_flicker": ("off|on", "off", "off", "Graphics", "Fix flicker", "now"),
+    "graphics.fix_flicker": ("off|on", "on", "off", "Graphics", "Fix flicker", "now"),      # a developer run's: with the original renderer
     "graphics.steady_models": ("off|on", "off", "off", "Graphics", "Steady models", "now"),
     "graphics.scaling": ("4:3|integer|stretch", "4:3", "4:3", "Graphics", "Scaling", "now"),
     "graphics.filter": ("nearest|linear", "nearest", "nearest", "Graphics", "Filter", "now"),
@@ -57,7 +57,8 @@ LOOK = ("controls.crosshair_opacity", "controls.crosshair_size", "controls.cross
 HIGH = ("graphics.resolution", "graphics.smooth_edges", "graphics.steady_models")        # in the build, and usable while the High resolution renderer runs
 IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindings", "graphics.renderer", *HIGH, "graphics.upscaler", "graphics.fix_flicker",
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
-PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0")]     # the eight a player starts with on
+FLICKER = "graphics.fix_flicker"       # the ninth a player starts with on; a developer run's follows the renderer, so it has no one old value
+PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0") and key != FLICKER]     # the eight a player starts with on
 PLAYER_OTHER = [key for key, row in ROWS.items() if row[1] != row[2] and key not in PLAYER_ON]              # first-fix: the button pictures follow the controller
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
@@ -125,9 +126,13 @@ def test_the_default_of_every_row_for_a_player_and_for_a_developer(run, build):
     assert PLAYER_ON == ["controls.scheme", *(key for key in ROWS if key.startswith("game."))] and len(PLAYER_ON) == 8
     assert PLAYER_OTHER == ["controls.button_pictures"]
     assert original.ROWS == {key: ROWS[key][2] for key in PLAYER_ON}        # what the tools with --play name
-    assert original.options() == [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]
+    assert original.FLICKER == FLICKER and FLICKER not in original.ROWS and [key for key, row in ROWS.items() if row[1] != row[2]] == [
+        *PLAYER_ON[:1], *PLAYER_OTHER, FLICKER, *PLAYER_ON[1:]]
+    eight = [arg for key in PLAYER_ON for arg in ("--option", f"{key}={ROWS[key][2]}")]
+    assert original.options() == [*eight, "--option", f"{FLICKER}=off"]      # Fix flicker as a developer run has it with the original renderer,
+    assert original.options(high=True) == [*eight, "--option", f"{FLICKER}=on"]         # and with the other one
     assert original.options(True) == [arg for arg in original.options()[:4] + original.options()[6:]]
-    assert original.CONFIG.splitlines() == ["[options]", *original.options()[1::2]]
+    assert original.CONFIG.splitlines() == ["[options]", *eight[1::2]]
     gets = [step for key in ROWS for step in ("get", key)]
     for steps, column in ((["player", "start"], 1), (["start"], 2)):
         for (key, row), line in zip(ROWS.items(), run(*steps, *gets, build=build), strict=True):
@@ -202,16 +207,42 @@ def test_needs_and_reasons(run):
         f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 -", "0/1 Not supported by this graphics device"]
 
 
+def test_a_player_has_fix_flicker_on_with_either_renderer_until_chosen(run, tmp_path):
+    """On for a player whatever draws (the user, 2026-12-25), before the start and after it and across a change of renderer; Off chosen stays Off, in
+    the run and from the file; and the same steps without "player" are a developer run's, which follows the renderer (the test below)."""
+    get, high, original = ("get", FLICKER), ("set", "graphics.renderer=high"), ("set", "graphics.renderer=original")
+    way = (*get, "start", *get, *high, *get, "start", *get, *original, *get, "start", *get)
+    assert run("player", *way) == ["1/1 -"] * 6
+    assert run(*way) == ["0/0 -", "0/0 -", "0/0 -", "1/1 -", "1/1 -", "0/0 -"]
+    assert run("player", "watch", FLICKER, "start", *high, "start", *original, "start") == []        # nothing changes for the feature either
+    for value, want in (("off", "0/0 -"), ("on", "1/1 -")):
+        assert run("player", "set", f"{FLICKER}={value}", "start", *get, *high, "start", *get, *original, "start", *get) == [want] * 3
+    for renderer in ("original", "high"):
+        assert listed(run("player", "set", f"graphics.renderer={renderer}", "start", "list"))[FLICKER][1] == "on"
+        path = tmp_path / f"{renderer}.ini"
+        path.write_text(f"[options]\ngraphics.renderer={renderer}\n")
+        assert run("player", "import", path, "start", *get) == ["1/1 -"]
+        run("player", "import", path, "start", "save", path, "game.play_timer=off")       # another choice writes no word of it
+        assert FLICKER not in path.read_text() and run("player", "import", path, "start", *get) == ["1/1 -"]
+        run("player", "import", path, "start", "save", path, f"{FLICKER}=off")
+        assert f"{FLICKER}=off\n" in path.read_text() and run("player", "import", path, "start", *get) == ["0/0 -"]
+        run("player", "import", path, "start", "save", path, "game.play_timer=on")        # and a saved Off stays through later saves
+        assert f"{FLICKER}=off\n" in path.read_text() and run("player", "import", path, "start", *get) == ["0/0 -"]
+        run("player", "import", path, "start", "save", path, f"{FLICKER}=on")
+        assert f"{FLICKER}=on\n" in path.read_text() and run("player", "import", path, "start", *get) == ["1/1 -"]
+
+
 def test_fix_flicker_follows_the_renderer_until_chosen(run):
-    """Off by default with the original renderer and on with the other, from the restart on; what the player chose holds with both."""
+    """A developer run: off by default with the original renderer and on with the other, from the restart on; what was chosen holds with both.
+    `list` prints the player's default, which is on with both."""
     get, high, original = ("get", "graphics.fix_flicker"), ("set", "graphics.renderer=high"), ("set", "graphics.renderer=original")
     assert run("start", *get, *high, *get, "start", *get, *original, *get, "start", *get) == ["0/0 -", "0/0 -", "1/1 -", "1/1 -", "0/0 -"]
     for value, want in (("off", "0/0 -"), ("on", "1/1 -")):
         choose = ("set", f"graphics.fix_flicker={value}")
         assert run(*choose, "start", *get, *high, "start", *get, *original, "start", *get) == [want] * 3
     assert run("set", "graphics.fix_flicker=on", "start", *get, build="shipped") == ["1/1 -"]      # with the only renderer of this build
-    for renderer, default in (("original", "off"), ("high", "on")):
-        assert listed(run("set", f"graphics.renderer={renderer}", "start", "list"))["graphics.fix_flicker"][1] == default
+    for renderer in ("original", "high"):
+        assert listed(run("set", f"graphics.renderer={renderer}", "start", "list"))["graphics.fix_flicker"][1] == "on"
 
 
 def test_fix_flicker_in_the_config_file(run, tmp_path):

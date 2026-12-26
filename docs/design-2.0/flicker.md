@@ -118,8 +118,12 @@ with today's software renderer. **The GPU renderer (R1) must not copy R14 when t
 argument above; the comparison pictures against PCSX-Redux need the option off, because Redux wraps. **Test:** the `wrap` scene with the option
 on shows no flicker, with it off the frames are today's byte for byte.
 
-**F4 is built** (m7-flickfix1): the option `graphics.fix_flicker`, "Fix flicker" (`src/pc/features/fix_flicker/`), off with the original renderer,
-on with the high-resolution one until the player chooses. Both `gpu_soft.c` and `vk/gpu_vk.c` use `add_offset` with the same wrap flag. The active renderer sets the default even after a switch or fallback. Shadow displays the original and uses its default on both sides. The rule covers these kinds:
+**F4 is built** (m7-flickfix1): the option `graphics.fix_flicker`, "Fix flicker" (`src/pc/features/fix_flicker/`). **A player has it on with either renderer until they choose; a saved Off stays Off**
+(the user, 2026-12-25, after the first-play finding F11: the running jump in Cardon Forest flashed for a player who had chosen nothing; m7-padcross20a,
+`tests/test_fix_flicker_screen.py` plays that jump with no settings file and with Off saved). A developer run (no `--play`: replays, hashes, comparisons) keeps the earlier default:
+off with the original renderer, on with the high-resolution one (GPU-Q3), and there the active renderer sets the default even after a switch or fallback.
+A tool that starts the program with `--play` and compares names that earlier value itself (`tools/pc/original.py`, `options(high=...)`).
+Both `gpu_soft.c` and `vk/gpu_vk.c` use `add_offset` with the same wrap flag. Shadow displays the original and uses its default on both sides. The rule covers these kinds:
 
 | Kind | Included | Why |
 |---|---|---|

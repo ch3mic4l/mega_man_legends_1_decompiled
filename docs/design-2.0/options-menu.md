@@ -272,9 +272,10 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
 - **Seven rows are on for a player** (the user, 2026-12-24): `Control scheme` 2.0, `Run and shoot`, `Fast loading`, `Save anywhere`, `Play
   timer`, `Skip cutscenes`, `Mash through text`. A developer run reads them as their `off` value (`pc_option_default` decides, in one place).
   Until the player chooses, the settings file has no key of them; a choice, 1.0's way too, is written and holds.
-- **`Fix flicker` is the one feature row whose default follows another row** (GPU-Q3: on by default with the new
-  renderer, off with the original one). It can be used with both (m7-flickfix1). Until the player sets it, it reads On
-  once High resolution is in force and Off with Original (`pc_option_default`); a value the player set holds with both.
+- **`Fix flicker` is on for a player with either renderer until they set it** (the user, 2026-12-25; m7-padcross20a), and a
+  saved Off stays Off. It can be used with both (m7-flickfix1). In a developer run it is the one feature row whose default
+  follows another row (GPU-Q3): until set it reads On once High resolution is in force and Off with Original
+  (`pc_option_default`); a value that was set holds with both.
 - **Config keys.** A new section `[options]` in the existing INI, one line per row, the key without quotes and the
   value by name: `game.run_and_shoot = on`, `graphics.upscaler = fsr1`, `controls.mouse_sensitivity = 5`. Names, not
   numbers, so a list can be reordered. `user_config.c` gets the section as one generic field kind that asks the
@@ -291,8 +292,8 @@ menu's order, a self-test can walk it before anything runs, and no feature can e
   test handle.
 - **Self-tests** (no disc): keys unique and well formed; every `fallback` and `off` value valid; **every row's default
   equals the one listed in the tables below** (the test holds its own copy of the list with a player's and a developer run's default of
-  every row, so changing a default means changing both); with a developer run's defaults in force every feature row reads as its `off` value; `Fix flicker` reads On with
-  `graphics.renderer` at High resolution and Off with Original while nobody set it, and as set with both once it is; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
+  every row, so changing a default means changing both); with a developer run's defaults in force every feature row reads as its `off` value; in a developer run `Fix flicker` reads On with
+  `graphics.renderer` at High resolution and Off with Original while nobody set it, for a player On with both, and as set with both once it is; `controls.button_pictures` takes all four values, `auto` included; every label, value and reason fits the
   page's width in the game's font widths; a lint over every text a player can see (labels, values, help, reasons, the
   prompt line) that refuses the brand words Sony, PlayStation, Microsoft, Xbox, Nintendo and Switch and the name
   `mml2`; the INI round trip of every row; `--option` for every row.
@@ -351,7 +352,7 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 | `Upscaler` | `Off` / `FSR 1` / `FSR 2.3` / `FSR 3.1` | `Off` | `graphics.upscaler` | now | per value: `Needs the High resolution renderer` (2.3, 3.1), `Not supported by this graphics device`, `Not included in this build` |
 | `Upscaler quality` | `Native` / `Quality` / `Balanced` / `Performance` / `Ultra performance` | `Native` | `graphics.upscaler_quality` | now | upscaler is Off: `Needs an upscaler` |
 | `Frame rate` | `30 FPS (original)` / `60 FPS`; help line: `Smoother motion at 60. The game keeps its speed. Works at once.` | `30 FPS (original)` | `graphics.frame_rate` | now | renderer is Original: `Needs the High resolution renderer` |
-| `Fix flicker` | `Off` / `On` | follows the renderer until set: Original `Off`, High resolution **`On`** (GPU-Q3) | `graphics.fix_flicker` | now | |
+| `Fix flicker` | `Off` / `On` | **`On`** with both renderers until set (the user, 2026-12-25); a developer run's follows the renderer until set: Original `Off`, High resolution `On` (GPU-Q3) | `graphics.fix_flicker` | now | |
 | `Steady models` | `Off` / `On`; help line: `3D shapes stop wobbling when the camera turns. Works at once.` | `Off` | `graphics.steady_models` | now | renderer is Original: `Needs the High resolution renderer`; the value On, while the scene is drawn at the original size (Resolution is Original and Smooth edges is off): `Needs a resolution above the original` (m7-steady20a; `steady-models.md`). Its help in a window without the larger picture: `This window can only show the original size.` |
 | `Scaling` | `4:3` / `Whole multiples` / `Stretch` | `4:3` (1.0's) | `[display] fit` (existing) | now | |
 | `Filter` | `Sharp` / `Smooth` | `Sharp` (1.0's) | `[display] filter` (existing) | now | |

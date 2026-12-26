@@ -2,9 +2,14 @@
 scene after the first boss (from START); and random play with it on and off. docs/pc-options-pages.md; the option itself: docs/design-2.0/flicker.md, F4.
 
 The program runs as a player starts it, without a window, with tools/pc/wrap_probe.c in it: a second GPU that never tears draws the same picture,
-so a pass "differs" exactly when the game's own picture is torn. Needs `make pc` and the disc."""
+so a pass "differs" exactly when the game's own picture is torn. Needs `make pc` and the disc.
+
+A player has it on until they choose (m7-padcross20a): the runs with no word of it in the settings file start on. The last tests play the place a
+first player met the flash at, the running jump in Cardon Forest (m7-firstplay20a, F11), from Continue, with no settings file at all and with Off saved."""
 from concurrent.futures import ThreadPoolExecutor
 import os
+import shutil
+from types import SimpleNamespace
 from pathlib import Path
 import re
 import subprocess
@@ -19,6 +24,7 @@ from test_pc_overlay import BUILD, DISC, ROOT, build_game
 
 sys.path.insert(0, str(ROOT / "tools/pc"))
 import original  # noqa: E402
+import release_check  # noqa: E402
 import walkgen  # noqa: E402
 import wrap_compare  # noqa: E402
 
@@ -238,15 +244,15 @@ def runs(program, steps, tmp_path_factory):
 @SCENE_RUNS
 @pytest.mark.parametrize("where", ["title", "start"])
 def test_the_row_acts_in_the_pass_of_the_press(runs, where):
-    """Off until the player chooses, with the original renderer; then on, off, on: each time the next picture's shapes are drawn the new way."""
+    """On until the player chooses, with the original renderer too; then off, on, off: each time the next picture's shapes are drawn the new way."""
     report, _, _ = runs[where, "fresh"]
-    assert switches(report) == [("0", "1", "1"), ("1", "0", "0"), ("0", "1", "1"), ("1", "0", "0")]
-    at = [a for a in lines(report, "AT") if a["option"] == "1"][0]
+    assert switches(report) == [("1", "0", "0"), ("0", "1", "1"), ("1", "0", "0"), ("0", "1", "1")]
+    at = [a for a in lines(report, "AT") if a["option"] == "0"][0]
     assert at["options"] == "1" and at["page"] == "2" and at["main"] == ("3" if where == "title" else "4"), at
 
 
 @SCENE_RUNS
-@pytest.mark.parametrize("run,value", [(("title", "fresh"), "on"), (("start", "fresh"), "on"), (("door", "on"), "on"), (("door", "off"), "off"),
+@pytest.mark.parametrize("run,value", [(("title", "fresh"), "off"), (("start", "fresh"), "off"), (("door", "on"), "on"), (("door", "off"), "off"),
                                        (("boss", "on"), "on"), (("boss", "off"), "off")])
 def test_the_choice_is_saved_and_read_back(runs, run, value):
     _, saved, again = runs[run]
@@ -371,3 +377,128 @@ if __name__ == "__main__":      # FOLDER PASS...: does the replay still beat the
 
     with ThreadPoolExecutor(8) as pool:
         print("\n".join(pool.map(survey, map(int, sys.argv[2:]))))
+
+
+# --- The running jump in Cardon Forest (m7-firstplay20a, F11: "the whole picture strobes, about nine steps with every other picture only ground") ---
+# Continue from the save at the support car (the release check's own card, made by the game), strafe right, run forward and jump while running.
+JUMP_SPAM = 45, 3600         # Cross every so many passes after the title's Continue, for so long at most: the card screens and "Load?" take them
+JUMP_WALK = [(60, "RIGHT,60"), (120, "UP,60"), (180, "UP+CROSS,10"), (190, "UP,25")]     # passes after he first answers the buttons
+JUMP_FROM, JUMP_TO, JUMP_END = 180, 260, 300        # the jump: the passes the flash is looked for in, and the run's last
+JUMP_FOREST = "3"            # the stage of the support car's save (config/release_milestones.yaml, support-card)
+
+
+@pytest.fixture(scope="module")
+def forest_card(tmp_path_factory):
+    """The card a player has at the support car in Cardon Forest: the release check's entry `support-card`, replayed by the game itself."""
+    doc, _ = release_check.load(charged=True)
+    options = SimpleNamespace(program=BUILD / "pc_game", jobs=2, timeout=2400, cue=None, chd=None, cd_timing="cpu", stage_setup_charge=True,
+                              exe=release_check.story_card.MAIN_EXE)
+    made = []
+    entry = next(e for e in doc["milestones"] if e["id"] == "support-card")
+    assert entry.get("start", "new_game") == "new_game"
+    assert release_check.run_local({**doc, "milestones": [entry]}, options, made) == 0
+    card = release_check.left_card(entry, release_check.data_root(options.program) / f"build/pc/cards/release-{made[0].name}-support-card.mcd")
+    kept = tmp_path_factory.mktemp("card") / "support.mcd"
+    shutil.copy(card, kept)
+    return kept
+
+
+def player(game, folder, card, presses, frames, saved):
+    """One run as a player starts the program: --play, their own card, and a settings file only if `saved` is not None (then its one line)."""
+    config = settings(folder)
+    if saved is not None:
+        config.parent.mkdir(parents=True)
+        config.write_text(f"[options]\n{KEY}={saved}\n")
+    else:
+        folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(card, folder / "card.mcd")
+    script, report = folder / "presses", folder / "report"
+    script.write_text("\n".join(presses) + "\n")
+    env = {**os.environ, "HOME": str(folder), "XDG_CONFIG_HOME": str(folder / "config"), "XDG_DATA_HOME": str(folder / "data"),
+           "WRAP_OUT": str(report), "WRAP_HASH": "1", "WRAP_SHADOW": "on"}
+    p = subprocess.run([str(game), "--play", "--headless", "--no-launcher", "--chd", str(DISC), "--card1", str(folder / "card.mcd"), "--no-audio",
+                        "--press-file", str(script), "--frames", str(frames)], cwd=ROOT, env=env, capture_output=True, text=True, timeout=3000)
+    assert p.returncode == 0, (p.returncode, p.stdout[-1500:], p.stderr[-1500:])
+    return report
+
+
+def way_in(report):
+    """From a run that only pressed its way through Continue: (the pass he first answers the buttons in, in the forest; that run's states as text)."""
+    rows = lines(report, "AT")
+    told = "; ".join(f"{a['pass']}: main={a['main']} stage={a['stage']} area={a['area']} title={a['title']} free={a['free']}" for a in rows)
+    free = [int(a["pass"]) for a in rows if a["free"] == "1"]
+    assert free, f"Continue never reached play: {told}"
+    first = next(a for a in rows if int(a["pass"]) == free[0])
+    assert first["stage"] == JUMP_FOREST, f"not the forest: {told}"
+    return free[0], told
+
+
+@pytest.fixture(scope="module")
+def jump(program, forest_card, tmp_path_factory):
+    """The same presses three times: no settings file (a player's first start), Off saved, On saved. The way through the title and the card screens
+    is found by a run that only presses: START, down to Continue, then Cross until he stands in the forest."""
+    folder = tmp_path_factory.mktemp("jump")
+    step, most = JUMP_SPAM
+    title = ["cd:9+400 START", "cd:9+480 DOWN,4", "cd:9+560 CROSS"]
+    found = player(program, folder / "way", forest_card, [*title, *[f"cd:9+{640 + step * i} CROSS" for i in range(most // step)]], 9000, None)
+    free, told = way_in(found)
+    loaded = {int(a["cd"]): int(a["pass"]) for a in lines(found, "LOAD")}
+    assert 9 in loaded, loaded
+    start = loaded[9] - 1        # cd:9+K is pass start + K
+    crosses = [f"cd:9+{640 + step * i} CROSS" for i in range(most // step) if start + 640 + step * i + 8 < free]
+    presses = [*title, *crosses, *[f"pass:{free + p} {b}" for p, b in JUMP_WALK]]
+
+    def one(saved):
+        home = folder / str(saved)
+        report = player(program, home, forest_card, presses, free + JUMP_END, saved)
+        config = settings(home)
+        return report, config.read_text() if config.is_file() else None
+
+    with ThreadPoolExecutor(WORKERS) as pool:
+        return free, told, dict(zip((None, "off", "on"), pool.map(one, (None, "off", "on"))))
+
+
+JUMP_RUNS = pytest.mark.xdist_group("fix_flicker_jump")
+
+
+@JUMP_RUNS
+def test_the_forest_jump_flashes_for_no_player_who_did_not_choose(jump):
+    """No settings file, the original renderer, no option given: the table says on from the first pass to the last, the game's GPU never wraps, and no
+    pass of the whole run is torn, the jump's least of all. The program wrote no word of the option."""
+    free, told, runs = jump
+    report, saved = runs[None]
+    assert switches(report, wall=False) == [("1", "0", "-")]
+    assert way_in(report)[0] == free, told
+    assert compared(report) == {}
+    assert len(passes(report, "HASH")) == free + JUMP_END + 1
+    assert saved is None or KEY not in saved
+    assert runs["on"][1].count(f"{KEY}=on\n") == 1 and switches(runs["on"][0], wall=False) == [("1", "0", "-")] and compared(runs["on"][0]) == {}
+
+
+@JUMP_RUNS
+def test_the_forest_jump_flashes_with_off_chosen_and_off_stays(jump):
+    """Off saved: it is off in every pass and still in the file after the run; the flash is there, in the jump and nowhere before he moved, on passes
+    that are torn all across; and nothing else differs from the player's run: the game's memory on every pass, and what the second GPU drew."""
+    free, told, runs = jump
+    (on, _), (off, saved) = runs[None], runs["off"]
+    assert saved.count(f"{KEY}=off\n") == 1 and switches(off, wall=False) == [("0", "1", "-")]
+    torn = {p - free: int(a["torn"]) for p, a in compared(off).items() if int(a["torn"]) > 0}
+    print(f"the forest jump with Fix flicker off: free at pass {free}; torn pixels by pass after it: {torn}")
+    in_jump = [p for p in torn if JUMP_FROM <= p <= JUMP_TO]
+    assert len(in_jump) >= 4, (torn, told)
+    assert not [p for p in torn if p < JUMP_WALK[0][0]], torn
+    assert max(torn[p] for p in in_jump) >= 320 * 240 // 4, torn        # a flash, not a sliver: a quarter of the picture at least
+    assert all(a["other"] == "0" for a in compared(off).values())
+    ram = [[a["ram"] for _, a in sorted(passes(report, "HASH").items())] for report in (on, off)]
+    assert len(ram[0]) == len(ram[1]) and next((i for i, (a, b) in enumerate(zip(*ram)) if a != b), None) is None
+    assert lines(on, "END")[0]["second"] == lines(off, "END")[0]["second"]
+
+
+def test_a_run_that_never_reached_the_forest_is_no_answer(tmp_path):
+    """The planted faults of the way in: a run still at the title, and one that came to play in another stage."""
+    for free, stage, what in (("0", "3", "Continue never reached play"), ("1", "0", "not the forest")):
+        (tmp_path / "report").write_text(f"AT pass=7 main=1 stage={stage} area=0 title=2 free={free}\n")
+        with pytest.raises(AssertionError, match=what):
+            way_in(tmp_path / "report")
+    (tmp_path / "report").write_text("AT pass=7 main=1 stage=0 area=0 title=2 free=0\nAT pass=90 main=3 stage=3 area=1 title=0 free=1\n")
+    assert way_in(tmp_path / "report")[0] == 90

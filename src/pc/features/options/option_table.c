@@ -197,8 +197,9 @@ void pc_option_player_start(int player) {
 static int default_of(PcOptionId id, int player) {
     if (rows[id].fallback != PC_OPTION_FOLLOWS) return rows[id].fallback;
     if (rows[id].player != PC_OPTION_FOLLOWS) return player ? rows[id].player : rows[id].off;
-    /* "Fix flicker" is on with the High resolution renderer and off with the original one (the user's answer GPU-Q3) */
-    return pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
+    /* "Fix flicker": a player has it on with either renderer until they choose (the user, 2026-12-25). A developer run follows the renderer as ever,
+     * on with the High resolution one and off with the original one (the user's answer GPU-Q3): no replay, hash or comparison is drawn otherwise. */
+    return player || pc_option(PC_OPT_RENDERER) != rows[PC_OPT_RENDERER].off;
 }
 
 int pc_option_default(PcOptionId id) {

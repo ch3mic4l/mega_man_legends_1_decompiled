@@ -2484,8 +2484,8 @@ pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no s
   user, 2026-12-24; the row's `player`). `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player` too).
   `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
   `--list-options` prints the player's. A tool with `--play` that replays or compares names 1.0's values itself (`tools/pc/original.py`).
-  The tenth: `graphics.fix_flicker` is off with the original renderer and on with the other one (GPU-Q3), decided in
-  `pc_option_default` alone. The config file gets a key only when the value is changed, to 1.0's way too.
+  The tenth: `graphics.fix_flicker` is on for a player with either renderer (the user, 2026-12-25; m7-padcross20a) and in a developer run off with
+  the original renderer and on with the other one (GPU-Q3), decided in `pc_option_default` alone; `original.options(high=...)` names the developer run's for a tool with `--play`. The config file gets a key only when the value is changed, to 1.0's way too.
 * **Greyed rows.** A row whose feature is not built (`built` 0), whose `needs` row is off, or whose `pc_option_set_check` refuses the value
   has a reason (`pc_option_reason`, `pc_option_value_reason`) and reads as `off`; the stored value is kept.
 * **When a change applies.** `now`, when the options page closes, at the next area load, or at a restart. `pc_option_set` stores;

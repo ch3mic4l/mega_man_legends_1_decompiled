@@ -227,9 +227,9 @@ The Graphics page also has Display (window or full screen), Scaling and Filter, 
 In the config file an option is one `key=value` line under `[options]`. A config file copied from 1.0 has no
 such section and works unchanged: your own keys and buttons come along, and the options start with the defaults below.
 
-**Eight options are on from the first start:** control scheme 2.0 (mouse and right stick aim), Run and shoot, Fast loading, Save
-anywhere, Play timer, Skip cutscenes, Mash through text and Drops last longer. To play as in 1.0, choose `1.0 (original)` under Options, Controls and
-set the seven rows of the Game page to Off. What you choose is written to the config file and stays, whatever a later version starts with.
+**Nine options are on from the first start:** control scheme 2.0 (mouse and right stick aim), Run and shoot, Fast loading, Save
+anywhere, Play timer, Skip cutscenes, Mash through text, Drops last longer and Fix flicker. To play as in 1.0, choose `1.0 (original)` under Options, Controls,
+set the seven rows of the Game page to Off and, under Graphics, Fix flicker to Off. What you choose is written to the config file and stays, whatever a later version starts with.
 
 | Key | Values | Default | What it does |
 | --- | --- | --- | --- |
@@ -245,7 +245,7 @@ set the seven rows of the Game page to Off. What you choose is written to the co
 | `graphics.resolution` | `original` / `2x` / `3x` / `4x` / `6x` / `8x` / `display` | `original` | With the `high` renderer: how much finer the 3D scenes are drawn. `display` follows the size of your window. A change shows at once. |
 | `graphics.smooth_edges` | `off` / `on` | `off` | With the `high` renderer, up to `4x`: draws the scene larger and shrinks it, so edges look smoother. It needs more graphics memory. A change shows at once. |
 | `graphics.upscaler` | `off` / `fsr1` | `off` | `fsr1` enlarges the picture with smooth, sharpened edges (AMD FSR 1), in place of `filter`. Where the picture already fills either dimension of the window, `filter` is used (4 times the original size in a window of 960x720, for example). It softens text and menus too. With the original renderer it uses more of the processor, most of all in a large window; with the High resolution renderer it runs on the graphics card. |
-| `graphics.fix_flicker` | `off` / `on` | `off`; `on` with the `high` renderer | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
+| `graphics.fix_flicker` | `off` / `on` | `on` | `on` stops shapes that lie below the screen from flashing across the picture every other frame, as they do when the door opens in the first scene and after the first boss. Only the drawing changes. Other, smaller flicker near walls stays. |
 | `graphics.steady_models` | `off` / `on` | `off` | With the `high` renderer: 3D shapes stop wobbling when the camera turns. It needs a resolution above `original`, or `graphics.smooth_edges`. Text and menus stay as they are. A change shows at once. |
 | `game.run_and_shoot` | `off` / `on` | `on` | Fire the buster while you walk and turn as usual. Special weapons and the kick still stop you. Takes effect when you leave the Options screen. |
 | `game.fast_loading` | `off` / `on` | `on` | Shortens disc waits. In a windowed test, New Game took 2.5 seconds instead of 4.7 and the first door took 1.1 seconds instead of 2.0. |

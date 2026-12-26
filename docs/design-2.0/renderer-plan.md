@@ -149,7 +149,7 @@ renderer" and the switch needs no build flag.
 - **The choice is the row Renderer of the Graphics page** (`graphics.renderer`, m7-gfxrows20a; `src/pc/features/renderer_opt.{c,h}`), read once at
   the program's start (`pc_renderer_opt_start`, with the settings in place and before the option table comes into force); `--renderer
   original|vulkan|shadow[:N]` wins for its run and is not saved. The table is told which renderer **runs** (`pc_option_set_running`), and every row
-  that needs it (Resolution, FSR 2.3 and 3.1, Fix flicker's default) goes by that, not by the choice for the next start.
+  that needs it (Resolution, FSR 2.3 and 3.1, a developer run's default of Fix flicker) goes by that, not by the choice for the next start.
   A player who never chose it meets no graphics driver: nothing is probed.
   **The game always starts.** No device, or one that fails: one line on stderr, the original renderer, and the row says `This system has no supported
   graphics device`; the value stays stored and `Original` can be chosen. A device lost in play: the software GPU goes on, and the row says so.
