@@ -27,7 +27,7 @@ import lock_aim  # noqa: E402
 import original  # noqa: E402
 
 WRAPS = (*lock_aim.WRAPS, "Contact_probe_and_damage", "Contact_run_queue", "Nearobj_collide_pairs")
-SIZES = {"O": 3, "E": 3, "J": 10, "Q": 9, "B": 4, "U": 1, "N": 12}
+SIZES = {"O": 3, "E": 3, "J": 9, "Q": 9, "B": 4, "U": 1, "N": 12}
 UNIT = 4096 / math.tau
 REST = 8        # his heading and pitch moved no more than this in the last pass: the lock has brought him round
 

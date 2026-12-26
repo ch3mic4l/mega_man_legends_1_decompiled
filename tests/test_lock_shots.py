@@ -1,0 +1,112 @@
+"""The judge of tools/pc/lock_shots.py on logs made up here: a miss must never count as a hit, nor a run without a lock or a shot as good. No game, no disc."""
+from pathlib import Path
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import lock_aim  # noqa: E402
+import lock_shots as hits  # noqa: E402
+
+TARGET = "N 2148200000 9 514 1 0 0 -1000 1 0 0 -1000 100"      # object 9, straight ahead (heading 0 looks to -z), its sphere 100 wide
+
+
+def row(n, **change):
+    p = dict.fromkeys(lock_aim.FIELDS, 0) | dict(n=n, main=3, kind=1, on=1, target=2148200000) | change
+    return "P " + " ".join(str(p[k]) for k in lock_aim.FIELDS)
+
+
+def log(change=None, way=(0, 0, -100), end=("E 2 32767 0",), mark=("B 2 9 514 1",), yaw=(0, 0, 0)):
+    """By hand: the lock follows object 9, a shot leaves in pass 2 with it on, and in pass 4 the game ends it at that object."""
+    ball, at = "Q 9 0 0 -1000 100 0 0 -1000 100", [tuple(w * k for w in way) for k in range(3)]
+    passes = [[TARGET, row(0, yaw=yaw[0])], ["A 1 0", TARGET, row(1, yaw=yaw[1])],
+              ["A 1 0", "J 2 0 20 %d %d %d %d %d %d" % (*at[0], *way), ball, TARGET, row(2, yaw=yaw[2])],
+              ["A 1 0", "J 2 1 20 %d %d %d %d %d %d" % (*at[1], *way), ball, *mark, TARGET, row(3)], ["A 1 0", *end, TARGET, row(4)], [TARGET, row(5)]]
+    if change:
+        change(passes)
+    return "\n".join(x for p in passes for x in p) + "\n"
+
+
+def result(text):
+    passes, locked, count = hits.table("t", hits.read(text))
+    return dict(count)
+
+
+def judged(text):
+    hits.judge("t", *hits.table("t", hits.read(text)))
+
+
+def test_a_shot_that_met_the_target_is_a_hit():
+    assert result(log()) == {"HIT": 1}
+    judged(log())
+
+
+@pytest.mark.parametrize("change, count", [
+    (dict(mark=("B 2 8 514 1",)), "other aimed"),                                          # another object took it
+    (dict(mark=(), end=("O 2 7 3", "E 2 0 1")), "other aimed"),                            # a solid one
+    (dict(mark=(), end=("E 2 5 0",)), "map aimed"),                                        # a wall between them
+    (dict(mark=(), end=()), "range aimed"),                                                # its whole way, and nothing
+    (dict(mark=(), end=(), way=(0, -60, -80)), "range WRONG pitch"),                       # the ceiling
+    (dict(mark=(), end=("E 2 5 0",), way=(0, 60, -80)), "map WRONG pitch"),                # the floor
+    (dict(mark=(), end=("E 2 5 0",), way=(80, 0, -60)), "map WRONG heading"),
+    (dict(mark=(), end=("E 2 5 0",), way=(80, 0, -60), yaw=(0, 0, 128)), "map turning")])
+def test_a_miss_is_never_a_hit(change, count):
+    text = log(**change)
+    assert result(text) == {count: 1}
+    with pytest.raises(ValueError, match="WRONG|pitch that does not go|none of 1 locked shots hit"):
+        judged(text)
+
+
+def test_a_solid_box_of_the_target_is_a_hit():
+    assert result(log(mark=(), end=("O 2 9 514", "E 2 0 1"))) == {"HIT": 1}
+
+
+def test_one_shot_into_the_ceiling_among_hits_is_refused():
+    good, bad = hits.read(log()), hits.read(log(mark=(), end=(), way=(0, -60, -80)))
+    later = [(k, {**v, "n": v["n"] + 6} if k == "P" else v) for k, v in bad]
+    passes, locked, count = hits.table("t", good + later)
+    assert dict(count) == {"HIT": 1, "range WRONG pitch": 1}
+    with pytest.raises(ValueError, match="1 of 2 locked shots left with a pitch"):
+        hits.judge("t", passes, locked, count)
+
+
+def swap(old, new):
+    return lambda passes: [p.__setitem__(i, x.replace(old, new)) for p in passes for i, x in enumerate(p)]
+
+
+@pytest.mark.parametrize("text, says", [
+    (log(swap("A 1 0", "A 0 0")), "the lock never followed a target"),
+    (log(lambda p: [q.__setitem__(slice(None), [x for x in q if x[0] not in "JQBE"]) for q in p]), "no shot left with the lock on"),
+    (log(lambda p: p[2].remove("A 1 0")), "no shot left with the lock on"),                 # fired in the one pass without it
+    (log(mark=("U 2",)), "no object explains"),
+    (log(mark=()), "an object the log does not name"),                                      # the game says a sphere, no row says whose
+    (log(mark=(), end=("E 2 0 1",)), "an object the log does not name"),
+    (log(lambda p: p[2].remove(p[2][1])), "without its launch")])
+def test_a_run_that_proves_nothing_is_refused(text, says):
+    with pytest.raises(ValueError, match=says):
+        judged(text)
+
+
+def test_a_shot_still_in_the_air_at_the_end_is_not_counted():
+    def cut(passes):
+        del passes[4:]
+    with pytest.raises(ValueError, match="no shot left with the lock on"):
+        judged(log(cut))
+
+
+@pytest.mark.parametrize("spoil, says", [
+    (lambda t: t.replace("B 2 9 514 1", "B 2 9 514"), "unparsed"), (lambda t: t[:-1], "ends inside a line"),
+    (lambda t: "\n".join(x for x in t.split("\n") if not x.startswith("P 2 ")), "missing passes")])
+def test_a_damaged_log_is_refused(spoil, says):
+    with pytest.raises(ValueError, match=says):
+        hits.read(spoil(log()))
+
+
+def test_the_target_is_the_one_the_stance_followed_not_the_next_one():
+    """The game picks anew after the shot has left: object 8 is the target from then on, the shot was at 9."""
+    def change(passes):
+        for p in passes[2:]:
+            p[p.index(TARGET)] = TARGET.replace(" 9 ", " 8 ")
+    assert result(log(change)) == {"HIT": 1}
+    assert result(log(change, mark=("B 2 8 514 1",))) == {"other aimed": 1}
