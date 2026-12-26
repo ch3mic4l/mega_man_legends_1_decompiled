@@ -359,7 +359,7 @@ The game's own layout, pitch swap and lock-on settings stay on the `General` pag
 `FSR` is the upscaler's own published name, kept as the README has it; DLSS has no row (GPU-Q4). `Display`, `Scaling`
 and `Filter` are in the launcher too, on the same config keys (user, 2026-12-21: "yes to both"); volume and the memory
 cards stay in the launcher only. The resolution list is a static `const` table of the seven fixed choices above
-(`src/pc/features/options/option_table.c:34-37, 94-95`, read by `src/pc/features/options/options_menu.c:86-89, 283-290`);
+(`src/pc/features/options/option_table.c:34-37, 98-99`, read by `src/pc/features/options/options_menu.c:86-89, 283-290`);
 window dimensions change only the scale that `Display` selects (`pc_render_scale_window`, `src/pc/features/render_scale.c:102-109`).
 
 **Game**
