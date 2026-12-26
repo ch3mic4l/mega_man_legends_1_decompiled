@@ -330,7 +330,8 @@ static void edges(unsigned scale, bool inside, u32 *live, u32 *result) {
         assert(pc_between_replay(0.5));
         assert(gpu_vk_between_pixels(result));
         const u32 *row = result + (size_t)12*scale*1024*scale, *now = live + (size_t)12*scale*1024*scale;
-        const u32 red = now[2*scale], blue = now[30*scale], white = row[8*scale];
+        /* x 33: right of the white tile (up to 32) and inside the blue one (up to 34) in both passes */
+        const u32 red = now[2*scale], blue = now[33*scale], white = row[8*scale];
         assert(red && blue && red != blue && row[2*scale] == red);
         if (bank) assert(now[8*scale] == blue);
         if (inside && bank) assert(white == blue);          /* it is gone for another reason: not drawn */
