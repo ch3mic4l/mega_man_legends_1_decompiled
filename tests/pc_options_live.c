@@ -798,15 +798,16 @@ void __wrap_pc_hook_frame(void) {
                checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
                checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after), checksum(games_own, 2 * 1024 * 1024));
         if (getenv("LIVE_CONFIRM")) {
-            /* Only Cross, including its active-low raw bit, and the card screen's
-             * last copy. Keep the edge word, every other button and every sprite. */
+            /* Cross in pad history, Card_screen_step and the four MojiSlot
+             * held words (+0xB8, stride 0xC4). Retain every other bit. */
             static u8 copy[sizeof(games)];
-            static const size_t fields[] = {3, 0x27, 0x29, 0x2B, 0x2D};
+            const size_t fields[] = {record + 3, record + 0x27, record + 0x29, record + 0x2B, record + 0x2D,
+                                     0x98919, 0xBB771, 0xBB835, 0xBB8F9, 0xBB9BD};
             unsigned bits = 0;
             size_t k;
             memcpy(copy, ps1ram, sizeof(copy));
-            for (k = 0; k <= SDL_arraysize(fields); ++k) {
-                size_t pos = k == SDL_arraysize(fields) ? 0x98919 : record + fields[k];
+            for (k = 0; k < SDL_arraysize(fields); ++k) {
+                size_t pos = fields[k];
                 bits |= ((copy[pos] >> 6) & 1u) << k;
                 copy[pos] &= ~0x40;
             }

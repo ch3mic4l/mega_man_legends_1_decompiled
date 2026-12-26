@@ -460,7 +460,7 @@ def acts(name, rows):
     print(name, {f"{a:#x}": f"{len(n)} passes from {n[0]}" for a, n in sorted(out.items())})
 
 
-def fight(seed, slot, pad, new):
+def fight(seed, slot, pad, new, modes):
     """The first ruin's big actor (slot 0 here), or a single equipped weapon in the first room."""
     rng = random.Random(seed)
     if slot:
@@ -472,22 +472,22 @@ def fight(seed, slot, pad, new):
     mouse = new and not pad
     fire = ("*down" if mouse else "+A") if slot <= 1 else ("+E" if mouse else "+S")
     stop = "*up" if fire == "*down" else "-"
-    for held in (False, True):
+    for held in modes:
         for side in rng.sample(["Left", "Down", "Right"], 3):
-            text += f"+{side} .{rng.randint(3, 5)} +{side}+X .1 "
+            text += f"+{side} .{rng.randint(3, 5)} +{side}+X "
             if slot:
                 text += "*foe:500,150,0 "
-            text += ("- *right:1 " if mouse else "+LOCK ") + (".25 " if held else ".2 ")
+            text += ("- *right:1 " if mouse else "- +LOCK ") + (".25 " if held else ".1 ")
             release = "*right:0" if mouse else "-"
             if held:
-                text += ("*down" if mouse and slot <= 1 else "+E" if mouse else "+LOCK+" + fire[1:]) + f" .20 {stop} {release} "
+                text += ("*down" if mouse and slot <= 1 else "+E" if mouse else "+LOCK+" + fire[1:]) + " .20 " + (stop if mouse else "+LOCK") + f" {release} "
             else:
                 text += f"{release} .22 {fire} .20 {stop} "
-            text += ("*foe:none " if slot else "") + ".55 "
+            text += ("*foe:none " if slot else "") + ".85 "
     return script(text, new, pad), route, "2.0" if slot and new else "1.0"
 
 
-def check_fight(name, slot, mine, original):
+def check_fight(name, slot, modes, mine, original):
     """Same turn, weapon action, shot positions and velocities at every pass, including after release."""
     for log in (mine, original):
         lock.judge(log)
@@ -497,30 +497,56 @@ def check_fight(name, slot, mine, original):
     for i, (x, y) in enumerate(zip(*shots, strict=True)):
         if x != y:
             raise ValueError(f"{name}: shot record {i}: {x} vs {y}")
+
+
+    # T rows immediately precede the P row of the same pass. Count a new
+    # effect in this attack, never a projectile left over from the route.
+    previous, current, launches = set(), set(), set()
+    for k, v in mine:
+        if k == "T" and v[1] == 128 + max(1, slot):
+            current.add(v[0])
+        elif k == "P":
+            if current - previous:
+                launches.add(v["n"])
+            previous, current = current, set()
     start = 1400 if slot else 11000
-    play = [r for r in rows if r["n"] > start]
-    sides = {t[2] for t in found["turns"] if t[0] > start}
-    targets = {p["type"] for p in play if p["locked"]}
-    types = {v[1] for k, v in mine if k == "T"}
-    print(name, "sides", sorted(sides), "released", let_go(play), "targets", sorted(targets), "effects", sorted(types), "fire", sorted({p["fire"] for p in play}))
-    if sides != set(SIDES.values()) or not let_go(play) or not targets or (not slot and 2 not in targets):
-        raise ValueError(f"{name}: missing turn, release or target")
-    if 128 + max(1, slot) not in types:
-        raise ValueError(f"{name}: missing weapon effect")
+    turns_seen = [t for t in found["turns"] if t[0] > start]
+    seen = []
+    for i, (a, b, side, _, _) in enumerate(turns_seen):
+        end = turns_seen[i+1][0] if i+1 < len(turns_seen) else rows[-1]["n"] + 1
+        during = [p for p in rows if a <= p["n"] <= b]
+        after = [p for p in rows if b < p["n"] < end]
+        held = bool(during[-1]["pad"] & lock.R2)
+        targets = {p["type"] for p in after if p["locked"]}
+        shots_at = sorted(n for n in launches if b < n < end)
+        print(name, a, side, "held", held, "targets", sorted(targets), "launch", shots_at)
+        if held:
+            if not targets or (not slot and 2 not in targets):
+                raise ValueError(f"{name}: no lock after {a}")
+        elif let_go(during) != 1:
+            raise ValueError(f"{name}: no release in turn at {a}")
+        if not shots_at or not any(p["fire"] == (128 if slot <= 1 else 64) and p["n"] <= shots_at[0] for p in after):
+            raise ValueError(f"{name}: missing fresh shot after {a}")
+        seen.append((side, held))
+    expected = [(side, held) for held in modes for side in SIDES.values()]
+    if sorted(seen) != sorted(expected):
+        raise ValueError(f"{name}: incomplete turns {seen}, expected {expected}")
 
 
 def fights(game, here, seeds):
     bad = 0
+    # Restart the boss fight before its next attack interrupts the turns.
+    cases = [(0, (False,)), (0, (True,))] + [(slot, (False, True)) for slot in range(1, 14)]
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         for seed in seeds:
-            for slot in range(14):
+            for slot, modes in cases:
                 jobs = {}
                 for pad in (False, True):
-                    name = f"fight{seed}_{slot}_{'pad' if pad else 'keys'}"
-                    jobs[name] = [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new)) for new in (True, False)]
+                    name = f"fight{seed}_{slot}_{int(modes[0])}_{'pad' if pad else 'keys'}"
+                    jobs[name] = [pool.submit(lock.play, game, here, name + str(new), fight(seed, slot, pad, new, modes)) for new in (True, False)]
                 for name, pair in jobs.items():
                     try:
-                        check_fight(name, slot, *(job.result() for job in pair))
+                        check_fight(name, slot, modes, *(job.result() for job in pair))
                     except ValueError as exc:
                         print(name, "FAIL", exc, flush=True)
                         bad = 1

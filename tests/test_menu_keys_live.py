@@ -423,7 +423,7 @@ def confirmation(run):
     assert len(fields) == len(rows)
     out = []
     for (tag, n, memory, bits), row in zip(fields, rows):
-        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 64
+        assert n == row[0] and re.fullmatch("[0-9a-f]{16}", memory) and 0 <= int(bits) < 1024
         out.append((n, memory, row[2], int(bits)))
     return out
 
@@ -438,9 +438,10 @@ def compare_confirm(out, held, tap):
         assert (x, picture) == (y, other), (out, n, x, y, picture, other, changed)
     print(out, "Cross differences (mask, first and last pass)", changed)
     if out == "continue":
-        assert a[-1][3] ^ b[-1][3] == 32
+        for index in (4998 - 1, -1):
+            assert a[index][3] ^ b[index][3] == 0x3E0, (index, changed)
     else:
-        assert not any(k & 32 for k in changed)
+        assert not any(k & 0x3E0 for k in changed)
 
 
 @pytest.mark.parametrize("scheme", SCHEMES)

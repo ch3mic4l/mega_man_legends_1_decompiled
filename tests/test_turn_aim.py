@@ -257,3 +257,15 @@ def test_every_fault_has_its_site():
         assert case in turn.CASES, name
         for site, _ in edits:
             assert source.count(site) == 1, name
+
+
+def test_fight_rejects_missing_pairs_and_wrong_shots(played, capsys, monkeypatch):
+    monkeypatch.setattr(turn.join, "route", lambda *args: [])
+    assert played("exit 3", "--fight", "173") == 1
+    failures = capsys.readouterr().out.splitlines()
+    assert sum("exit 3" in line for line in failures) == 30
+    with pytest.raises(ValueError, match="incomplete turns"):
+        turn.check_fight("empty", 1, (True,), play(True), play(False))
+    with pytest.raises(ValueError, match="shot record"):
+        turn.check_fight("wrong", 1, (True,), play(True) + [("T", (0,129,0,0,0,0,1,0,0))],
+                         play(False) + [("T", (0,129,0,0,0,0,-1,0,0))])
