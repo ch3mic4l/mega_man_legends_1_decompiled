@@ -1,5 +1,6 @@
 """Saves made during the Downtown attack in 2.0-test5 start the attack again on Continue."""
 from concurrent.futures import ThreadPoolExecutor
+import functools
 import os
 from pathlib import Path
 import random
@@ -235,13 +236,19 @@ def build_programs(root, work):
     return programs
 
 
+@functools.cache
+def entries():
+    """The release check's entries by name. Read once: it takes many seconds. Plays.run changes copies only."""
+    return {e["id"]: e for e in rc.load(charged=True)[0]["milestones"]}
+
+
 class Plays:
     """Plays of release check entries by PROGRAMS, with their cards in CARDS and their scripts in WORK."""
     limit = 1500  # seconds for one play
 
     def __init__(self, programs, cards, work):
         self.programs, self.cards, self.work = programs, cards, work
-        self.entries = {e["id"]: e for e in rc.load(charged=True)[0]["milestones"]}
+        self.entries = entries()
         self.seed = cards / "card-attack.mcd"
         self.saved = {}
 
@@ -813,7 +820,7 @@ PARTS = {
     "end flag": ("item", "again-item", "end", dict(END, flags=END["flags"] | {0x5FF}), "end state item: ['flags']"),
     "end item": ("item", "again-item", "end", dict(END, items={1: 2}), "end state item: ['items']"),
     "end text": ("item", "again-item", "end", dict(END, texts=[7]), "end state item: ['texts']"),
-    "recorded play lost": ("item", "won", "end", SAVED, "the recorded play did not win"),
+    **{f"recorded play without {n:x}": ("item", "won", "end", dict(END, flags=END["flags"] - {n}), "the recorded play did not win") for n in sorted(WON)},
     "flag lost at every Continue": ("item", "again-off", "back", dict(UNREPAIRED, flags={9, 0x607}), "'continue off'"),
     "Continue adds a flag": ("item", "again-item", "back", dict(BACK, flags={0x100, 0x200}), "continue item: ['flags added']"),
     "Continue keeps a step": ("item", "again-item", "back", dict(BACK, flags={0x100, 0x607}), "continue item: ['steps left']"),
