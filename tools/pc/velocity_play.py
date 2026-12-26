@@ -240,6 +240,39 @@ def back(n, k, given=1.0):
     return judged, gaps, outside
 
 
+def look(label, n, k, rows):
+    """A refused pass is shown: its sheet, the sheet of the pass before, and a map of the judged pixels (green: the colour of the
+    pass before fits the vector better than no vector; red: no vector fits better; grey: the same; black: not judged)."""
+    for p in (k-1, k):
+        sheet(label, n, p, rows.get(p))
+    w, h, now, v = dump_of(k, n)
+    _, _, before, _ = dump_of(k-1, n)
+
+    def gap(a, b):
+        return abs((a & 31) - (b & 31)) + abs((a >> 5 & 31) - (b >> 5 & 31)) + abs((a >> 10 & 31) - (b >> 10 & 31))
+    out, red, green, same = bytearray(), 0, 0, 0
+    for i in range(w*h):
+        dx, dy = v[4*i], v[4*i+1]
+        x, y = i % w + round(dx), i // w + round(dy)
+        if v[4*i+3] != 1.0 or (abs(dx) < 2*n and abs(dy) < 2*n) or not (0 <= x < w and 0 <= y < h):
+            out.extend((0, 0, 0))
+            continue
+        with_vector, without = gap(now[i], before[y*w+x]), gap(now[i], before[i])
+        if with_vector < without:
+            green += 1
+            out.extend((0, min(255, 80 + 12*(without - with_vector)), 0))
+        elif without < with_vector:
+            red += 1
+            out.extend((min(255, 80 + 12*(with_vector - without)), 0, 0))
+        else:
+            same += 1
+            out.extend((90, 90, 90))
+    dest = Path("/mjs/jobs") / os.environ["MJS_JOB_ID"] / f"{label}-{n}x-pass{k}-fit.png"
+    sp.write_png(dest, w, h, out)
+    print(f"look    {label} {n}x pass {k}: {dest}: of the moving pixels (a place outside not left out here unless the vector's own is) "
+          f"the vector fits better in {green}, no vector in {red}, the same in {same}")
+
+
 def back_verdict(n, judged, gaps):
     """None: too few moving pixels to say anything; "": the vector as given fits best; else what fits better."""
     if judged < MOVING*n*n:
@@ -548,6 +581,7 @@ def play(label, configs, faults, judging=True):
                       (": too few to judge" if verdict is None else ": the vector fits best" if not verdict else ": FAIL " + verdict))
                 if verdict:
                     LATE.append(f"{label} {tag} pass {k}: {verdict}")
+                    look(label, n, k, rows)
                 if verdict is None:
                     continue
                 said += 1
