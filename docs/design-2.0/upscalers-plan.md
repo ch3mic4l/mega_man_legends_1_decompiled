@@ -162,7 +162,7 @@ Per device the kit needs Vulkan with compute shaders, storage-image support for 
 | Precise positions and depth per vertex | P3 | **built** (`m7-steady20a`, [steady-models.md](steady-models.md)) |
 | Depth image | **P4** (`src/pc/gpu/vk/depth.c`) | planned |
 | Motion-vector image | **P6** (`src/pc/gpu/vk/velocity.c`; needs P4 and V10, the frame list) | planned |
-| 3D picture separate from the 2D layer | V9 (the 2D / 3D tag per primitive) | **built** (`m7-vkscale20a`, `m7-scaleplay20a`, [renderer-scale.md](renderer-scale.md), [scale-play.md](scale-play.md)) |
+| 3D picture separate from the 2D layer | V9 (2D / 3D classification) and U2-7 (world / ink split) | **built for the final screen run** (V9 classification in `m7-vkscale20a`/`m7-scaleplay20a`, [renderer-scale.md](renderer-scale.md); U2-7 `layers.world`/`layers.ink` split via `gpu_vk_layers_at` in `m7-text2d20a`/`m7-text2d20afix1`, `src/pc/gpu/vk/gpu_vk.c:2107-2161`, `src/pc/gpu/vk/present.c:834-836,1050-1056`, see `U2-7 in the Vulkan presenter` below; falls back to the finished picture on unsafe writes or transfers, and 60 FPS replay join at `gpu_vk_layers_at` is still open) |
 | An output image that is not VRAM | V7 (the presenter) | **built** (`m7-vkpresent20a`, `src/pc/gpu/vk/present.c`) |
 | Device, queue and images handed to the kit | `VkDev` (plan item 7) | there |
 | Jitter, reset, camera numbers, the option | U2 (below) | this plan |

@@ -141,15 +141,18 @@ The option lists: Off, FSR 1, FSR 2.3, FSR 3.1. **Quality** is a second setting
 - AMD's kit for FSR 2.3 and 3.1, although MIT, is fetched at build time (pinned, checksummed) into a directory outside the
   checkout, so no vendor file sits in the tree.
 
-### O. The overlay layer (skip prompt, play timer, load-menu time)
+### O. The overlay layer (skip prompt, play timer, load-menu time) — built
 
 - Drawn by the PC presentation layer **after** any upscaler, at the output resolution, as the last pass before present:
-  the hold-to-skip prompt above the play timer, both bottom right (skip answer Q6). Text is rendered at the output's own
-  pixel size, so it is sharp at any game scale.
+  text is rendered at the output's own pixel size, so it stays sharp at any game scale. The skip prompt keeps the
+  bottom-right slot by default and moves up around text boxes (`src/pc/features/skip/skip_prompt.c:66-74`). The play
+  timer is shown only in the START menu, card lists and ending, never during play (`src/pc/features/timer_display.c:43-55`,
+  user 2026-12-24), so it does not appear simultaneously with the skip prompt.
 - It never adds primitives to the game's ordering tables or writes game memory, so with the option off (overlay off) it draws the same
-  pixels as today, and the release replay (headless) is unaffected.
-- With today's renderer it is a second SDL texture drawn after the game texture (`src/pc/sdl/video.c:267` onward); with
-  R1 a last Vulkan pass. Both need the same small text drawing module. **Size:** 2 to 3 coder-days.
+  pixels as before, and headless runs are unaffected.
+- **Built:** the common overlay module (`src/pc/features/overlay/`) composes the layers in `src/pc/game/frontend.c:544-549, 688-689`;
+  the SDL presenter draws them after the game texture (`src/pc/sdl/video.c:426`), and the Vulkan presenter draws them in the final
+  render pass after picture filtering (`src/pc/gpu/vk/present.c:996-1017, 1141`).
 
 ### F. Flicker (both kinds are the original's behaviour; 2.0 work)
 
