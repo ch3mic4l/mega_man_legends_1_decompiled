@@ -125,6 +125,9 @@ int pc_audio_close(PcAudioOut *out, int summary);
 PcAudioStats pc_audio_stats(const PcAudioOut *out);
 PcWavOut *pc_audio_wav(const PcAudioOut *out);
 
+/* Suspend consumption without discarding queued sound. */
+void pc_audio_pause(PcAudioOut *out, int paused);
+
 /* Test hooks (pc_selftest). pause / resume the device so the ring does not drain (the never-block check). open_ring: an output
  * with the ring and no device (free it with pc_audio_close); drain is then its one consumer, run on a thread of the test, and
  * takes up to max frames into lr (2 x max s16); 0 for an output with a device (its callback is the consumer).

@@ -2004,6 +2004,8 @@ int main(int argc, char **argv) {
         return setup_error("--flicker-log", PC_FLICKCAP_NEEDS_ORIGINAL);
     }
     if (pc_frontend_wanted(&fe_opts)) {
+        fe_opts.automated = frame_limit || have_jev || pc_pad_script_count() || ramhash_file || audio_wav ||
+                            fe_opts.ndumps || fe_opts.nlate || fe_opts.overlay_test_card || pc_render_scale_dump_shown();
         frontend = pc_frontend_start(&fe_opts, PC_DATA_ROOT, out_name, navoid, err, sizeof(err));
         if (frontend == NULL) {
             return setup_error("the picture", err);
