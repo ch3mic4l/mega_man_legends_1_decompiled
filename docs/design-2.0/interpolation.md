@@ -96,7 +96,8 @@ Two facts decide the design:
 | Effect sprites, squares, shadows | by producer and generation (the primitive address can change every pass, see N11 below), shadows by the actor that queued them | carry the key from submission to projection, otherwise use rule 2 for shadow world points at equal scale and rule 3 for sprite and square corners |
 | Backdrop layers | yes, as a 2D shift by half the scroll change | a hook in `Backdrop_draw_layers` naming the layer and its scroll |
 | HUD, text windows, menus, fade, debug text, the map window's 2D | **never** | every primitive of the 8-entry table outside the main table's chain and outside a hooked backdrop chain |
-| 3D points computed by hand (the radial mesh, split-tile points without records) | no: drawn at the newest position | no GTE record (R2's "miss") |
+| The inner points of a cut-up tile or map model face (`Tile_split_quad`, `Model_split_quad`) | yes, as the face's corners are | `PC_HOOK(interp_split)` before they are projected; if a corner of the face did not fit its halfword they stay still, as that corner does |
+| 3D points computed by hand (the radial mesh) | no: drawn at the newest position | no GTE record (R2's "miss") |
 | A camera cut, a scene camera jump | **never**: the pass is shown as it is | (a) the camera's change from the previous pass is over a limit (eye movement, yaw or pitch); (b) a hook in the functions that place the camera outright: `Camera_scene_reset`, `Camera_reset_to_player`, `Camera_start_player`, `Camera_reset_behind_player`, the restore case of `Camera_run_queued_command` |
 | A teleport of one object | **never** for that object | its origin moved more than a limit in world space; or its slot was taken anew (a generation counter bumped by a hook in the `Pool_take_*` functions, `src/main/pool_alloc.c:43` to `:119`); or it has no previous transform |
 | Stage and area changes, loading screens, movies, boot | **never**: interpolation is off for the pass and the presenter follows the game's own flip | any of: `Frame_skip_scene_draw`, `Frame_skip_draw_otag` or `Frame_skip_put_env` set (`src/main/cd_loader.c:610`; `src/main/game.c:172`, `:167`); `Frame_prim_bank` not 0; the stage number changed; a 24-bit display mode; the walked list does not begin with the buffer's full clear; no camera record was made this pass (nothing 3D was drawn) |
@@ -157,9 +158,9 @@ in-between picture with each 3D vertex at `previous + t * (newest - previous)`, 
 - **Delay:** +16.7 ms against the same capture point; see "Present point" for the net figure.
 - **Artefacts:** (1) Rule 2 follows camera motion for an unkeyed world point at equal scale. The object’s own motion
   steps at 30 Hz. (2) Depth order, culling and the detail level are the
-  newest pass's: a face seen edge-on may show half a pass early. (3) Split-tile inner points and other hand-made
-  screen points snap until P5 records them; near floor tiles are a large part of the picture, so P5's tile work is
-  needed before 60 FPS looks right. (4) Stages drawn at a scale (scratchpad byte `0x74`) have view space in other units;
+  newest pass's: a face seen edge-on may show half a pass early. (3) Screen points made by hand (the radial
+  mesh) stay still. The inner points of cut-up faces did too until 2026-12-26: beside their moved corners a turning
+  camera then bent walls into zigzags and opened holes in the ground. (4) Stages drawn at a scale (scratchpad byte `0x74`) have view space in other units;
   the camera record carries the scale. (5) Animated textures still step at 30.
 - **Game-state risk: low.** Hooks read; the records live outside `ps1ram`; the game cannot observe the renderer.
   The proof is the same as P1's: the RAM hash per pass is equal with the feature on and off.

@@ -32,6 +32,8 @@ static struct {
     uintptr_t model, face;
     int32_t world[4][3];
     unsigned next, end, line;
+    unsigned inner;     /* projections still to come of the last face's inner points */
+    bool wrapped;       /* a corner of the last face did not fit its halfword */
 } tile;
 
 bool pc_history_enable(bool on) {
@@ -60,7 +62,7 @@ void pc_history_begin(void) {
     old = recording ? NULL : now;
     now = now == pair ? pair + 1 : pair;
     memset(now, 0, offsetof(PcHistory, matrix));
-    tile.end = 0;
+    tile.end = tile.inner = 0;
     recording = true;
     pc_precise_begin_history();
 }
@@ -107,6 +109,8 @@ void pc_hook_interp_tile(const void *model, const void *face, const void *pos,
     tile.next = first;
     tile.end = first ? 4 : 3;
     tile.line = line;
+    tile.inner = 0;
+    if (!first) tile.wrapped = false;
     int k = (flags & 2 ? -1 : 1) * (1 << ((shift - g_scratch[0x74]) & 15));
     for (unsigned i = first; i < tile.end; i++) {
         int x = bytes[3*i], z = bytes[3*i+2];
@@ -114,6 +118,13 @@ void pc_hook_interp_tile(const void *model, const void *face, const void *pos,
         tile.world[i][1] = origin[1] - (pos ? 0 : k * (uint8_t)bytes[3*i+1]);
         tile.world[i][2] = origin[2] + k * (flags & 1 ? -x : z);
     }
+}
+
+/* Tile_split_quad and Model_split_quad project the middles of the face's
+ * sides and its centre: points of the same world, so they move with the
+ * corners. Two RTPT, of which the last point is a repeat. */
+void pc_hook_interp_split(void) {
+    if (recording) tile.inner = 6;
 }
 
 static bool same_lens(const PcProjection *a, const PcProjection *b) {
@@ -137,8 +148,10 @@ void pc_history_project(PcVertex *v, const uint32_t ctrl[32], bool normal) {
     v->number = v->projection = 0;
     if (!recording) return;
     bool tagged = tile.next < tile.end;
+    bool inner = !tagged && tile.inner;
     unsigned i = tagged ? tile.next++ : 0;
-    PcProjection p = {unpack(ctrl), tagged ? PC_SCALED_WORLD : PC_UNKNOWN_FORM,
+    if (inner) tile.inner--;
+    PcProjection p = {unpack(ctrl), tagged || inner ? PC_SCALED_WORLD : PC_UNKNOWN_FORM,
                       (uint16_t)ctrl[26], {(int32_t)ctrl[24], (int32_t)ctrl[25]}, normal};
     if (now->count == PC_HISTORY_POINTS || !(v->number = intern(p))) {
         now->lost++;
@@ -156,7 +169,9 @@ void pc_history_project(PcVertex *v, const uint32_t ctrl[32], bool normal) {
         memcpy(s->world, tile.world[i], sizeof s->world);
         for (int j = 0; j < 3; j++)
             if ((int64_t)s->world[j] * (1LL << (now->camera.shift & 31)) != v->input[j]) s->wrapped = true;
+        tile.wrapped |= s->wrapped;
     }
+    if (inner) s->wrapped = tile.wrapped;
     for (int r = 0; r < 3; r++) {
         int64_t sum = (int64_t)p.rt.tr[r] * 4096;
         for (int j = 0; j < 3; j++) {

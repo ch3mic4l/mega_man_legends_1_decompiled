@@ -1268,6 +1268,7 @@ u32 Tile_split_quad(void) {
     vectors[8] = right_x;
     vectors[9] = right_y;
     vectors[10] = right_z;
+    PC_HOOK(interp_split);
     gte_lwc2(0, vectors, 0);
     gte_lwc2(1, vectors, 4);
     gte_lwc2(2, vectors, 8);
@@ -2157,6 +2158,7 @@ u32 Model_split_quad(void) {
     vectors[8] = right_x;
     vectors[9] = right_y;
     vectors[10] = right_z;
+    PC_HOOK(interp_split);
     gte_lwc2(0, vectors, 0);
     gte_lwc2(1, vectors, 4);
     gte_lwc2(2, vectors, 8);
@@ -3075,6 +3077,7 @@ u32 Model_split_quad_copy(void) {
     vectors[8] = right_x;
     vectors[9] = right_y;
     vectors[10] = right_z;
+    PC_HOOK(interp_split);
     gte_lwc2(0, vectors, 0);
     gte_lwc2(1, vectors, 4);
     gte_lwc2(2, vectors, 8);
