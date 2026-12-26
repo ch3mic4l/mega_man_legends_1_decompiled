@@ -207,8 +207,38 @@ def test_the_title_s_demo_plays_with_the_mouse_free(runs, tmp_path):
     found = broken(old)
     assert found is not None and found[1] == "taken where it steers nothing", found
     assert any(m["rel"] == 1 and int(old.marks["press"]["pass"]) < m["pass"] < int(old.marks["again"]["pass"]) for m in mouse(old)), "the old program between the two stages"
-    # planted: *hold: fails closed when out of range or used outside PRESS START's hold state
-    assert first(runs.game, tmp_path / "bad-hold", "*hold:0").code == 8
+
+
+def test_hold_helper_guards(runs, tmp_path):
+    """Each guard of *hold:N in tests/pc_options_live.c isolated on its own:
+    - upper and lower bounds (900, 1) accepted in ?hold (state 2, sub 3)
+    - n < 1 (0, -1) and n > 900 (901) refused while really in ?hold
+    - empty (*hold:) and malformed (*hold:20x, valid numeric prefix) refused while really in ?hold
+    - sub != 3 refused with valid number while state == 2 (?start)
+    - state != 2 refused with valid number while sub == 3 (?title) and at boot (pass 1)."""
+    jobs = [
+        ("bound", "?hold =at *hold:900 =high *hold:1 =low"),
+        ("zero", "?hold =at *hold:0"),
+        ("neg", "?hold =at *hold:-1"),
+        ("above", "?hold =at *hold:901"),
+        ("empty", "?hold =at *hold:"),
+        ("malformed", "?hold =at *hold:20x"),
+        ("bad_sub", "?start =at *hold:20"),
+        ("bad_state", "?start .20 title~Return .30 =at *hold:20"),
+        ("boot", "*hold:20"),
+    ]
+    got = dict(zip([name for name, _ in jobs], _run_jobs(lambda job: first(runs.game, tmp_path / job[0], job[1]), jobs)))
+    ok(got["bound"])
+    assert got["bound"].marks["at"]["title"] == "2" and got["bound"].marks["at"]["title_sub"] == "3"
+    assert "high" in got["bound"].marks and "low" in got["bound"].marks
+    for name in ("zero", "neg", "above", "empty", "malformed"):
+        assert got[name].code == 8, (name, got[name].code)
+        assert got[name].marks["at"]["title"] == "2" and got[name].marks["at"]["title_sub"] == "3", (name, got[name].marks.get("at"))
+    assert got["bad_sub"].code == 8
+    assert got["bad_sub"].marks["at"]["title"] == "2" and got["bad_sub"].marks["at"]["title_sub"] != "3", got["bad_sub"].marks.get("at")
+    assert got["bad_state"].code == 8
+    assert got["bad_state"].marks["at"]["title"] != "2" and got["bad_state"].marks["at"]["title_sub"] == "3", got["bad_state"].marks.get("at")
+    assert got["boot"].code == 8
 
 
 # Moved wherever it is free: PRESS START, the menu, Options, the load, the opening scene, its prompt, each pass around the first one with Mega Man
@@ -424,8 +454,8 @@ MENU_STATE = {
 }
 
 TOUR_MENUS = {
-    "title": ("press-start", "title", "title-option", "options-general", "options-controls", "bindings",
-              "options-graphics", "options-game", "title-continue", "load-card", "load-file", "load-ask"),
+    "title": ("press-start", "title-option", "options-general", "options-controls", "bindings",
+              "options-graphics", "options-game", "title-continue", "load-card", "load-file", "load-ask", "title"),
     "talk": ("talk", "choice"),
     "city": ("map", "start", "start-items", "start-special", "start-parts", "start-weapons", "start-options",
              "start-save", "save-card", "save-file", "car"),
@@ -439,6 +469,7 @@ OPTIONS_PAGE = {
     "options-game": ("3", "0"),
     "start-options": ("1", "0"),
 }
+WHEEL_INPUTS = ("*wheel:1", "*wheel:-1")
 
 
 def tour_menus_complete(tours=TOUR_MENUS, expected=keys.MENUS, states=MENU_STATE):
@@ -449,48 +480,122 @@ def tour_menus_complete(tours=TOUR_MENUS, expected=keys.MENUS, states=MENU_STATE
     assert set(states) == set(expected), f"MENU_STATE mismatch: {sorted(set(states) ^ set(expected))}"
 
 
+def tour_segment_inputs(script_text, tour, menus=None):
+    """Parse each =m_<menu> ... =e_<menu> segment from the tour script that pc_game actually runs.
+    Fails closed on unclosed, duplicate, mismatched, missing, or extra segments."""
+    segments = {}
+    current = None
+    for tok in script_text.split():
+        if tok.startswith("=m_"):
+            name = tok[3:]
+            assert current is None, f"unclosed segment {current!r} before {tok!r} in tour {tour!r}"
+            assert name not in segments, f"duplicate segment {name!r} in tour {tour!r}"
+            current = name
+            segments[current] = set()
+        elif tok.startswith("=e_"):
+            name = tok[3:]
+            assert current == name, f"mismatched end mark {tok!r} (open: {current!r}) in tour {tour!r}"
+            current = None
+        elif current is not None:
+            segments[current].add(tok)
+    assert current is None, f"unclosed segment {current!r} at end of tour {tour!r}"
+    if menus is not None:
+        assert set(segments) == set(menus), f"segment marks mismatch in tour {tour!r}: {sorted(set(segments) ^ set(menus))}"
+    return segments
+
+
+def tour_inputs_complete(script_fn=None, tours=TOUR_MENUS, expected=keys.MENUS, schemes=keys.SCHEMES):
+    """Build the expected (menu, input, scheme) set directly from keys.MENUS (plus wheel) and compare it with
+    every marked segment =m_<menu> ... =e_<menu> delivered by script_fn. Fails closed naming missing triples."""
+    if script_fn is None:
+        script_fn = tour_script
+    tour_menus_complete(tours=tours, expected=expected)
+    missing = []
+    for scheme in schemes:
+        for tour, menus in tours.items():
+            segs = tour_segment_inputs(script_fn(tour, scheme), tour, menus)
+            for menu in menus:
+                want = [keys.JUDGED[k] for k in expected[menu][1]] + list(WHEEL_INPUTS)
+                got = segs[menu]
+                for inp in want:
+                    if inp not in got:
+                        missing.append((menu, inp, scheme))
+    assert not missing, "missing tour inputs (menu, input, scheme): " + ", ".join(
+        f"({m}, {i}, {s})" for m, i, s in missing
+    )
+
+
 def tour_script(tour, scheme):
-    """One tour visiting every menu in TOUR_MENUS[tour] with arrows, clicks and wheel."""
+    """One tour visiting every menu in TOUR_MENUS[tour] with every input of keys.MENUS[menu][1] plus wheel.
+    Each menu's tested inputs are bracketed by =m_<menu> ... =e_<menu>; where an input changes a setting or
+    leaves a menu, the tour restores it or returns before the next stop."""
     fmt = {**keys.OWN[scheme], "T": TRIANGLE[scheme], "scheme": keys.SWITCH[scheme]}
     if tour == "title":
         body = (
-            "?start .60 =m_press-start Up .20 Mouse ?title .60 "
-            "=m_title Down .20 Up .20 *wheel:1 .10 "
-            "{D} .20 {D} .20 =m_title-option Mouse ?options .60 "
-            "=m_options-general Down .20 Up .20 *wheel:1 .10 "
-            "2 .20 =m_options-controls Down .20 Up .20 {U} .20 Mouse .30 "
-            "=m_bindings Down .20 Up .20 *wheel:1 .10 {T} .30 *wheel:1 .10 "
-            "2 .20 =m_options-graphics Down .20 Up .20 *wheel:1 .10 "
-            "2 .20 =m_options-game Down .20 Up .20 *wheel:1 .10 "
-            "{T} ?title .60 "
-            "{U} .20 =m_title-continue Mouse .120 "
-            "=m_load-card Down .20 Up .20 *wheel:1 .10 Mouse .900 "
-            "=m_load-file Down .20 Up .20 *wheel:1 .10 Mouse .120 "
-            "=m_load-ask Right .20 Left .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+            # press-start (UDLRC + wheel): Mouse enters title menu
+            "?start .60 =m_press-start Up .20 Down .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_press-start ?title .60 "
+            # title-option (C + wheel): Mouse opens Options (page 0 General)
+            "{D} .20 {D} .20 =m_title-option *wheel:1 .10 *wheel:-1 .10 Mouse =e_title-option ?options .60 "
+            # options-general (DURLC + wheel): Right/Left and Mouse/Left restore row 0
+            "=m_options-general Down .20 Up .20 Right .20 Left .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_options-general Left .20 "
+            # options-controls (DULRC + wheel): Down to row 1 (sensitivity, not scheme), Left/Right restore, Up to row 0, {U} to Key bindings, Mouse opens bindings
+            "2 .20 =m_options-controls Down .20 Left .20 Right .20 Up .20 *wheel:1 .10 *wheel:-1 .10 {U} .20 Mouse =e_options-controls .30 "
+            # bindings (DURLC + wheel): Mouse starts binding capture, Escape cancels capture, {T} returns to Controls
+            "=m_bindings Down .20 Up .20 Right .20 Left .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_bindings Escape .20 {T} .30 "
+            # options-graphics (DURLC + wheel): Down to row 1 (Renderer, restart-only), Right/Left and Mouse/Left restore, Up to row 0
+            "2 .20 =m_options-graphics Down .20 Right .20 Left .20 Mouse .20 Left .20 Up .20 *wheel:1 .10 *wheel:-1 .10 =e_options-graphics "
+            # options-game (DURLC + wheel): Right/Left and Mouse/Left restore row 0, {T} returns to title
+            "2 .20 =m_options-game Down .20 Up .20 Right .20 Left .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_options-game Left .20 {T} ?title .60 "
+            # title-continue (C + wheel): cursor returns on Option (row 2), {U} to Continue (row 1), Mouse opens load-card
+            "{U} .20 =m_title-continue *wheel:1 .10 *wheel:-1 .10 Mouse =e_title-continue .120 "
+            # load-card (DULRC + wheel): Mouse opens load-file
+            "=m_load-card Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_load-card .900 "
+            # load-file (DULRC + wheel): Mouse opens load-ask
+            "=m_load-file Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_load-file .120 "
+            # load-ask (UDRLC + wheel): Right moves from Yes to No so Mouse returns to load-file; {T} twice returns to title
+            "=m_load-ask Up .20 Down .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_load-ask .60 {T} .60 {T} ?title .60 "
+            # title (DULRC + wheel): {U} twice ensures row 0 (New Game); Mouse leaves title into New Game at end of tour
+            "{U} .20 {U} .20 =m_title Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_title .60"
         )
     elif tour == "talk":
         body = (
-            keys.TALK + "=m_talk Down .20 Up .20 *wheel:1 .10 "
-            "@8~{C}:800 .60 =m_choice Right .20 Left .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+            # talk (UDLRC + wheel): MASH is on, Mouse advances a line before @8~{C}:800 reaches choice
+            keys.TALK + "=m_talk Up .20 Down .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_talk "
+            # choice (RLUDC + wheel): Mouse confirms choice at end of tour
+            "@8~{C}:800 .60 =m_choice Right .20 Left .20 Up .20 Down .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_choice .60"
         )
     elif tour == "city":
         body = (
             keys.CITY +
-            "Right_Shift .90 =m_map Left .20 Right .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 play~{T} .20 "
-            "menu~Return .60 =m_start Down .20 Up .20 *wheel:1 .10 "
-            "Mouse .60 =m_start-items Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 {T} .40 "
-            "{D} .20 Mouse .60 =m_start-special Down .20 Up .20 *wheel:1 .10 {T} .40 "
-            "{D} .20 {D} .20 Mouse .60 =m_start-parts Down .20 Up .20 *wheel:1 .10 {T} .40 "
-            "{D} .20 {D} .20 {D} .20 Mouse .60 =m_start-weapons Down .20 Up .20 *wheel:1 .10 {T} .40 "
-            "{D} .20 {D} .20 {D} .20 {D} .20 Mouse ?options .60 2 .20 =m_start-options Down .20 Up .20 *wheel:1 .10 {T} ?menu .30 "
-            "play~Return .30 menu~Return .60 {D} .20 {D} .20 {D} .20 {D} .20 {D} .20 =m_start-save Mouse .120 =m_save-card Down .20 Up .20 *wheel:1 .10 "
-            "Mouse .900 =m_save-file Down .20 Up .20 *wheel:1 .10 play~{T} .20 "
-            "*support .400 =m_car Down .20 Up .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+            # map (UDLRC + wheel): play~{T} closes map back to play
+            "Right_Shift .90 =m_map Up .20 Down .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_map play~{T} .20 "
+            # start (DULRC + wheel): Mouse on row 0 opens start-items
+            "menu~Return .60 =m_start Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_start .60 "
+            # start-items (DULRC + wheel): {T} returns to start
+            "=m_start-items Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_start-items {T} .40 "
+            # start-special (DULRC + wheel): {T} returns to start
+            "{D} .20 Mouse .60 =m_start-special Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_start-special {T} .40 "
+            # start-parts (DULRC + wheel): Mouse may open a sub-selection; play~{T} + menu~Return resets cleanly to start row 0
+            "{D} .20 {D} .20 Mouse .60 =m_start-parts Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_start-parts play~{T} .20 menu~Return .60 "
+            # start-weapons (DULRC + wheel): play~{T} + menu~Return resets cleanly to start row 0
+            "{D} .20 {D} .20 {D} .20 Mouse .60 =m_start-weapons Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse .20 =e_start-weapons play~{T} .20 menu~Return .60 "
+            # start-options (DULRC + wheel): Down to row 1 (sensitivity), Left/Right restore, Up, {U} to Key bindings, Mouse opens bindings, {T} twice returns to START
+            "{D} .20 {D} .20 {D} .20 {D} .20 Mouse ?options .60 2 .20 =m_start-options Down .20 Left .20 Right .20 Up .20 *wheel:1 .10 *wheel:-1 .10 {U} .20 Mouse =e_start-options .30 {T} .30 {T} ?menu .30 "
+            # start-save (C + wheel): close/reopen START to reset row 0, move to Save (row 5), Mouse opens save-card
+            "play~Return .30 menu~Return .60 {D} .20 {D} .20 {D} .20 {D} .20 {D} .20 =m_start-save *wheel:1 .10 *wheel:-1 .10 Mouse =e_start-save .120 "
+            # save-card (DULRC + wheel): Mouse opens save-file
+            "=m_save-card Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_save-card .900 "
+            # save-file (DULRC + wheel): Mouse opens overwrite prompt; play~{T} cancels prompt and exits to play
+            "=m_save-file Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse .60 =e_save-file play~{T} .20 "
+            # car (DULRC + wheel): end of tour
+            "*support .400 =m_car Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_car .60"
         )
     elif tour == "shop":
         body = (
-            keys.SHOP + "=m_shop Down .20 Up .20 *wheel:1 .10 "
-            "Mouse .150 {D} .60 Mouse .150 =m_shop-list Down .20 Up .20 Mouse .20 *wheel:1 .10 *wheel:-1 .10 .60"
+            # shop (DULRC + wheel): Mouse enters Buy sub-menu
+            keys.SHOP + "=m_shop Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_shop .150 "
+            # shop-list (DULRC + wheel): end of tour
+            "{D} .60 Mouse .150 =m_shop-list Down .20 Up .20 Left .20 Right .20 *wheel:1 .10 *wheel:-1 .10 Mouse =e_shop-list .60"
         )
     else:
         raise ValueError(f"unknown tour: {tour}")
@@ -525,7 +630,7 @@ def menus(runs, request):
 @pytest.mark.parametrize("scheme", keys.SCHEMES)
 @pytest.mark.parametrize("tour", list(TOUR_MENUS))
 def test_every_menu_keeps_the_rule_and_its_clicks(menus, tour, scheme):
-    tour_menus_complete()
+    tour_inputs_complete()
     menus.prefetch([(tour, scheme, None), (tour, scheme, "always")])
     new, old = menus[tour, scheme, None], menus[tour, scheme, "always"]
     assert broken(new) is None, broken(new)
@@ -534,8 +639,9 @@ def test_every_menu_keeps_the_rule_and_its_clicks(menus, tour, scheme):
     if scheme == "1.0" and tour != "shop":          # the shop's route sets the scheme at the counter
         assert all(m["rel"] == 0 for m in lines)
     for menu in TOUR_MENUS[tour]:
-        mark = f"m_{menu}"
-        assert mark in new.marks, f"missing mark {mark} in tour {tour}"
+        mark, end_mark = f"m_{menu}", f"e_{menu}"
+        assert mark in new.marks and end_mark in new.marks, f"missing marks for {menu} in tour {tour}"
+        assert int(new.marks[mark]["pass"]) < int(new.marks[end_mark]["pass"]), (menu, new.marks[mark]["pass"], new.marks[end_mark]["pass"])
         got_state = (new.marks[mark]["owner"], new.marks[mark]["main"])
         assert got_state == MENU_STATE[menu], (menu, got_state, MENU_STATE[menu])
         if menu in OPTIONS_PAGE:
@@ -547,8 +653,8 @@ def test_every_menu_keeps_the_rule_and_its_clicks(menus, tour, scheme):
 
 
 def test_tour_helpers_fail_closed():
-    """Unit checks for TOUR_MENUS completeness, tour_script, and _Cache key identity (no real-game runs)."""
-    tour_menus_complete()
+    """Unit checks for TOUR_MENUS / input completeness, tour_script, and _Cache key identity (no real-game runs)."""
+    tour_inputs_complete()
     # Planted: missing menu, duplicate menu, extra unknown menu, unknown tour name
     missing = {**TOUR_MENUS, "shop": ("shop",)}
     with pytest.raises(AssertionError, match="missing=\\['shop-list'\\]"):
@@ -563,6 +669,28 @@ def test_tour_helpers_fail_closed():
         tour_menus_complete(states={k: v for k, v in MENU_STATE.items() if k != "shop"})
     with pytest.raises(ValueError, match="unknown tour"):
         tour_script("bogus", "2.0")
+    # Planted: removing one input from a tour segment fails closed naming (menu, input, scheme)
+    def drop_left_general(tour, scheme):
+        s = tour_script(tour, scheme)
+        if tour == "title":
+            old = "=m_options-general Down .20 Up .20 Right .20 Left .20"
+            assert old in s
+            s = s.replace(old, "=m_options-general Down .20 Up .20 Right .20", 1)
+        return s
+
+    with pytest.raises(AssertionError, match=r"\(options-general, Left, 1\.0\).*\(options-general, Left, 2\.0\)"):
+        tour_inputs_complete(script_fn=drop_left_general)
+    # Planted: removing a wheel input or an end mark fails closed
+    def drop_shop_wheel(tour, scheme):
+        s = tour_script(tour, scheme)
+        return s.replace("*wheel:-1 .10 ", "", 1) if tour == "shop" else s
+
+    with pytest.raises(AssertionError, match=r"\(shop, \*wheel:-1, 1\.0\)"):
+        tour_inputs_complete(script_fn=drop_shop_wheel)
+    with pytest.raises(AssertionError, match="unclosed segment"):
+        tour_segment_inputs("=m_shop Down .20", "shop", ("shop",))
+    with pytest.raises(AssertionError, match="mismatched end mark"):
+        tour_segment_inputs("=m_shop Down .20 =e_other", "shop", ("shop",))
     assert _run_jobs(lambda x: x * 2, [1, 2, 3]) == [2, 4, 6]
     # _Cache identity: distinct keys never collide; repeated lookup reuses the same object
     calls = []
