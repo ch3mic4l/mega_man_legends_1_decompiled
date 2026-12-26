@@ -51,7 +51,10 @@ void sweep_pack(void) {
 
 
 def chain():
-    entries = {e['id']: e for e in rc.load(charged=True)['milestones']}
+    doc, warnings = rc.load(charged=True)
+    if warnings:
+        print('release warnings', warnings)
+    entries = {e['id']: e for e in doc['milestones']}
     key = 'seg_lake_earned_mb_maingate_through'
     route = []
     while key != 'new_game':
@@ -72,9 +75,11 @@ def load(slot, template, direction=16):
             '--card1', card, '--card1-scratch', '--no-card2', '--trace-state', '--save-anywhere']
     for offset, key in zip([400, 700, 800, 1100, 1300, 1500], ['START', 'DOWN'] + ['CROSS']*4):
         args.extend(['--press', f'cd:9+{offset}', key + ',10'])
-    proc = subprocess.run(args, env=dict(os.environ, SW_LOAD=str(direction)), stdout=subprocess.PIPE,
+    proc = subprocess.run(args, env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', MML_PC_MISSING='abort', SW_LOAD=str(direction)), stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, timeout=180)
     log = proc.stdout.decode(errors='replace')
+    if sys.argv[1] == 'pilot':
+        print(*[s for s in log.splitlines() if 'SW ' in s or 'START world' in s or 'main state' in s][-22:], sep=chr(10))
     end = re.findall(r'^SW end (.*)$', log, re.M)
     loaded = re.findall(r'START world loaded (.*)', log)
     if proc.returncode or len(end) != 1 or len(loaded) != 1:
@@ -126,7 +131,10 @@ def main():
                 template = cards[route[0]['id']].read_bytes()
                 slot = images.read_bytes()[:0x1f00]
                 start = time.monotonic()
-                print('pilot', load(slot, template), time.monotonic()-start)
+                result = load(slot, template)
+                print('pilot', result, time.monotonic()-start)
+                if not result.startswith('PASS'):
+                    raise RuntimeError(result)
                 break
 
 
