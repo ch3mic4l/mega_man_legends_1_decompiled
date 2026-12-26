@@ -391,6 +391,38 @@ def test_the_window_manager(job, tmp_path, manager, code, says):
     assert p.returncode == code and says in out, out
 
 
+SCREEN_WORKS = ("#!" + sys.executable + "\nimport os, sys, time\nos.write(int(sys.argv[2]), b'7\\n')\nend = time.monotonic() + %s\n"
+                "while time.monotonic() < end:\n    t = time.monotonic() + 0.02\n    while time.monotonic() < t: pass\n    time.sleep(0.05)\ntime.sleep(60)\n")
+
+
+@pytest.mark.parametrize("busy, says, never", [
+    (60, "no exit within 6 s: slow, or stuck with its picture still drawn; not stopped", "hang"),
+    (0, "no exit within 6 s: hang", "slow"),                # a program that shows nothing
+    (2, "no exit within 6 s: hang", "slow"),                # one that showed pictures and stopped
+])
+def test_a_slow_run_is_told_from_one_that_stopped(job, tmp_path, busy, says, never):
+    (tmp_path / "Xvfb").write_text(SCREEN_WORKS % busy)
+    game = tmp_path / "game"
+    game.write_text("#!/bin/sh\nexec sleep 60\n")
+    game.chmod(0o755)
+    p = job(sys.executable, "-c", f"import sys; sys.path[:0] = [{str(ROOT / 'tools')!r}, {str(ROOT / 'tools/pc')!r}]; import game_run; "
+            f"ok, msg = game_run.run({str(game)!r}, 6, {str(tmp_path / 'log')!r}, {WINDOW!r}); print(ok, msg); sys.exit(not ok)")
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 1 and "False pc-game: FAIL (" + says in out and never not in out.split("FAIL (")[1].splitlines()[0], out
+
+
+def test_only_a_window_on_the_hidden_screen_is_told_so():
+    env = {cr.CARD: CARD, cr.SCREEN_PID: str(os.getpid())}
+    assert cr.screen_time(WINDOW, env) > 0
+    assert cr.screen_time(["--frames", "3"], env) is None                       # no window
+    assert cr.screen_time(WINDOW, {**env, cr.DESKTOP: "wayland-1"}) is None     # the pictures go elsewhere
+    assert cr.screen_time(WINDOW, {cr.SCREEN_PID: str(os.getpid())}) is None    # no card run
+    assert cr.screen_time(WINDOW, {**env, cr.SCREEN_PID: "0"}) is None          # the screen is gone
+    for before, after in ((None, 5.0), (5.0, None), (5.0, 5.0), (5.0, 5.19)):
+        assert cr.no_end(before, after, 10) == "hang"
+    assert cr.no_end(5.0, 5.21, 10).startswith("slow")
+
+
 SWAY = "echo '[INFO] GL renderer: %s/PCIe/SSE2'; touch \"$XDG_RUNTIME_DIR/wayland-1\"; "
 
 

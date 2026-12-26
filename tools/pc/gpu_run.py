@@ -39,10 +39,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CARD, LEDGER, SCREEN, PLANT, DESKTOP = "MML_CARD", "MML_CARD_LEDGER", "MML_CARD_SCREEN", "MML_CARD_PLANT", "MML_CARD_DESKTOP"
+SCREEN_PID = "MML_CARD_SCREEN_PID"
 ICDS = ("/etc/vulkan/icd.d/nvidia_icd.json", "/usr/share/vulkan/icd.d/nvidia_icd.json")
 DRI = Path("/dev/dri")
 PLANTS = {"cpu-presenter": "shows on", "no-surface": "fell back"}   # and what the judge must say of each
 STOPPED = 75
+SCREEN_LOOK = 10.0      # the last seconds of a run that does not end in time, in which screen_busy() watches the hidden screen
+SCREEN_BUSY = 0.02      # of one processor: a screen that gets no picture takes none
 
 START_RE = re.compile(r"pc_game: renderer=(?:vulkan|original, shadowed by vulkan) \((.+)\)")
 WINDOW_RE = re.compile(r"pc_game: video=\S+ renderer=vulkan \((.+)\)")
@@ -177,6 +180,26 @@ def child_env(env, args):
     elif env.get(PLANT) == "cpu-presenter":     # both drivers at once crash NVIDIA's on "offscreen", so the CPU driver is alone here
         env["VK_DRIVER_FILES"] = env["VK_ICD_FILENAMES"] = env["MML_CARD_CPU_ICD"]
     return env
+
+
+def screen_time(args, env=os.environ):
+    """Seconds of processor time the hidden screen has taken so far, when a window of this run is on it; else None."""
+    if CARD not in env or DESKTOP in env or SCREEN_PID not in env or "--window" not in [str(a) for a in args]:
+        return None
+    try:
+        stat = Path("/proc", env[SCREEN_PID], "stat").read_text().rsplit(")", 1)[1].split()
+        return (int(stat[11]) + int(stat[12])) / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def no_end(before, after, seconds):
+    """What a run that did not end in time was doing, from the hidden screen's processor time (screen_time) `seconds` before that and at
+    its end: Xvfb copies every picture, so at 3840x2160 a sound program needs many times its time. Without both figures: a hang."""
+    if before is None or after is None or seconds <= 0 or (after - before) / seconds < SCREEN_BUSY:
+        return "hang"
+    return (f"slow, or stuck with its picture still drawn; not stopped: the hidden screen took pictures to the end, {after - before:.1f} s of its "
+            f"processor time in the last {seconds:.0f} s. Its speed says nothing about the game: MML_VK_HANDOVER=0 or gpu_run.py --desktop leaves it out")
 
 
 def query(field):
@@ -454,7 +477,7 @@ def main(argv=None):
                     window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager, \
                     desktop(folder, card) if a.desktop else contextlib.nullcontext((None, None)) as (socket, compositor):
                 print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen up{', a desktop on the card' if a.desktop else ''}", flush=True)
-                env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, "XDG_RUNTIME_DIR": tmp,
+                env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, SCREEN_PID: str(xvfb.pid), "XDG_RUNTIME_DIR": tmp,
                        "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
                 if socket:
                     env[DESKTOP] = socket

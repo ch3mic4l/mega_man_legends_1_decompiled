@@ -378,6 +378,7 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     env = {**gpu_run.child_env(dict(os.environ), extra), "MML_PC_MISSING": "abort"}
     timed_out = False
+    looked = screen = why = None      # a card run: when and at what the hidden screen's processor time stood near the end (gpu_run.no_end)
     with open(log, "wb") as out, smoke.terminate_guard() as guard:
         guard.check()
         proc = subprocess.Popen([str(program), *extra], stdout=out, stderr=subprocess.STDOUT, env=env, preexec_fn=child,
@@ -390,8 +391,12 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
                 code = proc.poll()
                 if code is not None:
                     break
-                if time.monotonic() - t0 >= timeout:
+                ran = time.monotonic() - t0
+                if looked is None and ran >= timeout - min(gpu_run.SCREEN_LOOK, timeout / 2):
+                    looked, screen = ran, gpu_run.screen_time(extra)
+                if ran >= timeout:
                     timed_out = True
+                    why = gpu_run.no_end(screen, gpu_run.screen_time(extra), ran - looked)
                     break
                 time.sleep(poll)
         finally:
@@ -402,7 +407,7 @@ def run(program, timeout, log, extra, grace=2.0, poll=0.05):
                 pass
         guard.check()
     if timed_out:
-        return False, f"pc-game: FAIL (no exit within {timeout:g} s: hang)"
+        return False, f"pc-game: FAIL (no exit within {timeout:g} s: {why})"
     text = Path(log).read_text(errors="replace")
     ok, message = classify(code, text)
     elsewhere = gpu_run.check_run(text, extra, str(log)) if ok else None     # a --gpu job: drawn and shown on the card?
