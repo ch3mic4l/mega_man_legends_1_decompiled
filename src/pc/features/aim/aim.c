@@ -98,7 +98,8 @@ void pc_aim_player_input(void *rec) {
     if (!aim_on()) return;
     used = 1;
     locked = 0; /* until this pass's stance step follows a target again */
-    /* A gamepad's press levels his aim, as the original's stance does at its start: the stick has no crosshair to show an old pitch. The stance's
+    /* A gamepad's press levels his aim, as the original's stance does at its start: the stick's crosshair is gone a second after he
+     * aimed, and nothing shows an old pitch then. The stance's
      * own button always does, the other one when it comes first. Kept until the button is let go in the game's own word, or two passes after
      * the pad's (pc_aim_pass). */
     held = (u16)REC16(rec, REC_INPUT) & (pl->btn_aim | pl->btn_snap_turn);
