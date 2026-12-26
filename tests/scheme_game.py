@@ -17,26 +17,30 @@ PREFIX = "".join(line for line in Path("config/pc_play_area2.press").read_text()
                  if line.startswith("pass:") and int(line.split(":")[1].split()[0]) < 740)
 
 
-def road_card(work):
-    # Only the ancestors of the ordinary, earned road card. The release
+def chain_cards(work, *names):
+    """The cards of these milestones, each made by the release checker from its press files and its parents'."""
+    # Only the ancestors of the ordinary, earned cards. The release
     # checker applies the default stage charge and verifies every parent.
     routes = yaml.safe_load(Path("config/release_milestones.yaml").read_text())["milestones"]
     rows = {row["id"]: row for row in routes}
     chain = []
-    name = ROAD
-    while name != "new_game":
-        chain.append(rows[name])
-        name = rows[name].get("start", "new_game")
+    for name in names:
+        while name != "new_game" and rows[name] not in chain:
+            chain.append(rows[name])
+            name = rows[name].get("start", "new_game")
+    chain = [row for row in routes if row in chain]
     config = work / "chain.yaml"
-    config.write_text(yaml.safe_dump(dict(version=1, milestones=chain[::-1])))
+    config.write_text(yaml.safe_dump(dict(version=1, milestones=chain)))
     cards = Path("build/pc/cards")
-    pattern = f"release-*-{ROAD}.mcd"
-    old = set(cards.glob(pattern))
-    subprocess.run([sys.executable, "tools/pc/release_check.py", "--no-build", "--jobs", "1",
+    old = set(cards.glob("release-*.mcd"))
+    subprocess.run([sys.executable, "tools/pc/release_check.py", "--no-build", "--jobs", "4",
                     "--chd", DISC, "--config", config], check=True)
-    card, = set(cards.glob(pattern)) - old
-    city, = cards.glob(f"{card.name.removesuffix(ROAD + '.mcd')}card-cityhall-unforged-heal.mcd")
-    return card, city
+    new = set(cards.glob("release-*.mcd")) - old
+    return [next(card for card in new if card.name.endswith(f"-{name}.mcd")) for name in names]
+
+
+def road_card(work):
+    return chain_cards(work, ROAD, "card-cityhall-unforged-heal")
 
 
 def compare(work, name, script, end, card=None, dump=None, shoot=False):
