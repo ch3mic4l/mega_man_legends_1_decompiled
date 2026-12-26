@@ -1231,7 +1231,8 @@ def test_inputs_that_cannot_be_listed_select_every_source_and_no_document(repo, 
     assert vc.touched(["include/nobody.h", "docs/a.md"], [base], repo) == []
     assert vc.touched(["include/nobody.h", "docs/a.md"], [base, tip], repo) == ["include/nobody.h"]
     assert "cannot be listed" in capsys.readouterr().err
-    assert vc.touched(["docs/a.md", "config/a.yaml"], [base, tip], repo) == []
+    assert vc.touched(["docs/a.md", "config/a.md"], [base, tip], repo) == []
+    assert vc.touched(["config/a.yaml"], [base, tip], repo) == ["config/a.yaml"]
 
 
 def test_a_revision_without_a_makefile_is_read_and_an_unreadable_file_is_unsure(repo, monkeypatch):
