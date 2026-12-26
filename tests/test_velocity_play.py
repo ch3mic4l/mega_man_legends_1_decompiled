@@ -169,7 +169,7 @@ def test_the_colour_comparison_leaves_out_what_lies_under_a_semi_transparent_box
 
     # no veil: the columns 3..33 have all five tried places inside; the vector fits, the reversed one is refused
     right, said, reversed_ = verdicts(clear, clear)
-    assert (right[0], right[2], right[3]) == (31 * h, 9 * h, 0) and right[1][1] == 0 and said == "" and "times" in reversed_
+    assert right[0::2] == (31 * h, 9 * h, 0) and right[3] == 0 and right[1][1] == 0 and said == "" and "times" in reversed_
     # the whole pass under a box: nothing is tried, and the pass says nothing (it does not count as judged)
     right, said, reversed_ = verdicts([1] * (w * h), clear)
     assert (right[0], right[3]) == (0, 31 * h) and said is None and reversed_ is None
@@ -192,3 +192,39 @@ def test_a_share_gap_names_the_first_pass_without_a_line():
     text = "P6 share 1 stage 0 pixels 2 : 1 1 0 0 0 0 0 longest 0.000\nP6 share 3 stage 0 blank\n"
     with pytest.raises(ValueError, match=r"share gap: 1 \+ 1 blank of 3 passes \(first without a line: 2\)"):
         vp.share_rows(text, 1, 2)
+
+
+def test_the_colour_comparison_leaves_out_a_place_that_was_flat_in_the_pass_before_and_still_refuses_beside_it(tmp_path, monkeypatch):
+    """As above: pass 2 is pass 1 moved three pixels. The classes of the pass before decide: none (0) and no-record (2) at a tried
+    place leave the pixel out; every class a polygon with a place in space gets (1, 3, 4, 5, 6) does not."""
+    monkeypatch.setattr(vp, "PC", tmp_path)
+    w, h = 40, 20
+    stripe = lambda x: (x * 7 % 32) | (x * 3 % 32) << 5 | (x * 11 % 32) << 10     # noqa: E731
+    before = [stripe(x) for _ in range(h) for x in range(w)]
+    now = [stripe(x + 3) for _ in range(h) for x in range(w)]
+    vectors = [3.0, 0.0, 0.0, 1.0] * (w * h)
+    clear = [0] * (w * h)
+
+    def verdicts(classes_before):
+        _dump(tmp_path, 1, w, h, before, [f for x in classes_before for f in ((3.0, 0.0, 0.0, 1.0) if x == 1 else (0.0, 0.0, 0.0, float(x)))], clear)
+        _dump(tmp_path, 2, w, h, now, vectors, clear)
+        right, wrong = vp.back(1, 2), vp.back(1, 2, -1.0)
+        return right, vp.back_verdict(1, right[0], right[1]), vp.back_verdict(1, wrong[0], wrong[1])
+
+    for flat in (0, 2):
+        # one column of the pass before is flat (the status display): the five pixels with a tried place on it (x-3, x, x+2 for the half,
+        # x+3, x+6 = 20) are left out, counted apart from the veil's; beside them the reversed vectors are still refused
+        right, said, reversed_ = verdicts([flat if x == 20 else 1 for _ in range(h) for x in range(w)])
+        assert (right[0], right[2], right[3], right[4]) == (26 * h, 9 * h, 0, 5 * h) and said == "" and "times" in reversed_, flat
+        # the whole pass before flat: nothing is tried; the pass says nothing and does not count as judged
+        right, said, reversed_ = verdicts([flat] * (w * h))
+        assert (right[0], right[4]) == (0, 31 * h) and said is None and reversed_ is None, flat
+    for solid in (3, 4, 5, 6):
+        # the nearest classes that are not flat (a cut, a new object, a jump, unresolved: polygons with a place in space): nothing is
+        # left out, and the reversed vectors are refused on all of it
+        right, said, reversed_ = verdicts([solid] * (w * h))
+        assert (right[0], right[4]) == (31 * h, 0) and said == "" and "times" in reversed_, solid
+
+
+def test_the_save_route_claims_no_comparison_and_every_other_group_does():
+    assert [g for g, claimed in vp.COMPARED.items() if not claimed] == ["save"]

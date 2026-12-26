@@ -9,7 +9,10 @@ For each group of moments, one replay from power-on or from a card, then a camer
   at the moments and twice in the walk the colour and the velocity picture go side by side into a PNG in the job's private folder;
   at six passes of the walk, and at up to eight passes of the whole run in which much of the picture moves (the program names
   them: `P6 auto`), the vectors are tried on the colour of the pass before (`back` lines): the place a vector names must hold
-  the pixel's colour better than the same place, half the vector, twice the vector and the vector reversed. A group that claims
+  the pixel's colour better than the same place, half the vector, twice the vector and the vector reversed. Left out, and
+  counted in the line: a pixel with a tried place outside the picture, under a semi-transparent primitive's box (the veil), or
+  where the pass before shows something flat (class none or no-record). A wrong vector there is not found by this comparison;
+  beside each kind the reversed vectors must still be refused (`planted:` lines). A group that claims
   this comparison (COMPARED) and has no judged pass FAILS as inconclusive; one that does not claim it is printed as
   `not compared` and named in the last line.
 Groups with situations (config/pc_steady_situations.yaml and its scheme 2.0 twin, or WINDOWS below): the situation's presses are
@@ -83,8 +86,10 @@ WINDOWS = {
 }
 # Does the group claim the comparison of its vectors with the game's colour? True: at least one pass of the run must be judged,
 # else the job FAILS as inconclusive. False: nothing is claimed; `not compared` is printed and the last line names the group.
+# `save` claims nothing: its screens stand still, and the one pass of its route in which much moves (5093, the stage shown after its
+# load) lies whole under a semi-transparent box or names places outside (MJS 261226-024756-dee7fe: 0 pixels left to judge of 110345).
 COMPARED = {"death": True, "shop": True, "boss": True, "scene": True, "flight": True, "played": True, "played2": True, "mines": True,
-            "machine": True, "save": True, "screens": True, "special": True, "weapons": True}
+            "machine": True, "save": False, "screens": True, "special": True, "weapons": True}
 # The weapons group (the way of tests/pc_weapon_give.c on the branch frame-rate): slot: (name, the handler the game must enter).
 # The equip menu writes 0 or 2 to 13 (src/main/start_menu.c, Start_down_menu_step: a choice above 0 is slot choice + 1).
 W_ATTACK, W_RECOIL, W_SUSTAINED, W_LUNGE = ("Weapon_step_special_attack", "Weapon_step_special_recoil", "Weapon_step_sustained_special",
@@ -113,6 +118,8 @@ W_GIVE = re.compile(r"^weapon: pass=(\d+) give=(\d+) energy=(-?\d+)$", re.M)
 W_SHOT = re.compile(r"^weapon: pass=(\d+) shot=(\d+)$", re.M)
 PLANTED = {-1.0: False, 2.0: False, 0.5: False}     # the `back` check's planted faults: refused yet?
 VEILED = []     # the first accepted pass with pixels left out under the veil, on which the reversed vectors were refused
+FLATTED = []    # the same for the pixels left out because a tried place of the pass before shows something flat
+FLAT = (0.0, 2.0)   # the classes without a place in space: none, no-record (the status display, text, a fill)
 LATE = []       # failures of the `back` lines: told at the end, after every other line of the job is out
 UNCOMPARED = []  # the groups run that do not claim the comparison with the game's colour
 shares = defaultdict(lambda: [0, [0]*7, (0.0, "")])    # stage -> passes, pixels by class, the longest vector in PS1 pixels and where
@@ -224,11 +231,15 @@ def back(n, k, given=1.0):
     """The vectors of pass K tried on the colour of pass K-1: (pixels judged, {multiple: summed colour difference}, pixels left
     out because one of the tried places is outside the picture, pixels left out because the pixel in pass K or one of the tried
     places in pass K-1 lies under the veil: in the box of a semi-transparent primitive, where the colour is a mix of two layers
-    and says nothing of the layer the vector belongs to). `given`: a planted fault, the picture's vectors times it."""
+    and says nothing of the layer the vector belongs to, pixels left out because one of the tried places in pass K-1 shows
+    something flat (class none or no-record: the status display, text, a fill): it stood in front of the surface there, or
+    nothing with a place in space was drawn, and the colour there is not the surface's. With most of a pass under the veil
+    the pixels beside the status display were all that was left, and the pass was refused where the vector is the ground's
+    (played2 2x pass 2185, MJS 261226-024756-dee7fe)). `given`: a planted fault, the picture's vectors times it."""
     w, h, now, v, veil = dump_of(k, n)
-    w0, h0, before, _, veil_before = dump_of(k-1, n)
+    w0, h0, before, v_before, veil_before = dump_of(k-1, n)
     require((w0, h0) == (w, h), f"pass {k}: the display's size changed")
-    judged, outside, veiled, gaps = 0, 0, 0, dict.fromkeys(TRIED, 0)
+    judged, outside, veiled, flat, gaps = 0, 0, 0, 0, dict.fromkeys(TRIED, 0)
     for i in range(w*h):
         if v[4*i+3] != 1.0:
             continue
@@ -242,22 +253,26 @@ def back(n, k, given=1.0):
         if veil[i] or any(veil_before[y*w+x] for x, y in places):
             veiled += 1
             continue
+        if any(v_before[4*(y*w+x)+3] in FLAT for x, y in places):
+            flat += 1
+            continue
         judged += 1
         a = now[i]
         for m, (x, y) in zip(TRIED, places):
             b = before[y*w+x]
             gaps[m] += abs((a & 31) - (b & 31)) + abs((a >> 5 & 31) - (b >> 5 & 31)) + abs((a >> 10 & 31) - (b >> 10 & 31))
-    return judged, gaps, outside, veiled
+    return judged, gaps, outside, veiled, flat
 
 
 def look(label, n, k, rows):
     """A refused pass is shown: its sheet, the sheet of the pass before, and a map of the judged pixels (green: the colour of the
     pass before fits the vector better than no vector; red: no vector fits better; grey: the same; blue: moving, but under the
-    veil here or at the vector's place in the pass before; black: not judged)."""
+    veil here or at the vector's place in the pass before; blue-green: moving, but the pass before shows something flat at the
+    vector's place or at the pixel's own; black: not judged)."""
     for p in (k-1, k):
         sheet(label, n, p, rows.get(p))
     w, h, now, v, veil = dump_of(k, n)
-    _, _, before, _, veil_before = dump_of(k-1, n)
+    _, _, before, v_before, veil_before = dump_of(k-1, n)
 
     def gap(a, b):
         return abs((a & 31) - (b & 31)) + abs((a >> 5 & 31) - (b >> 5 & 31)) + abs((a >> 10 & 31) - (b >> 10 & 31))
@@ -270,6 +285,9 @@ def look(label, n, k, rows):
             continue
         if veil[i] or veil_before[y*w+x] or veil_before[i]:
             out.extend((0, 0, 140))
+            continue
+        if v_before[4*(y*w+x)+3] in FLAT or v_before[4*i+3] in FLAT:
+            out.extend((0, 110, 110))
             continue
         with_vector, without = gap(now[i], before[y*w+x]), gap(now[i], before[i])
         if with_vector < without:
@@ -587,10 +605,11 @@ def play(label, configs, faults, judging=True):
                 if k not in rows or k-1 not in rows:
                     print(f"back    {label} {tag} pass {k}: the display is blank in it or in the pass before, nothing tried")
                     continue
-                judged, gaps, outside, veiled = back(n, k)
+                judged, gaps, outside, veiled, flat = back(n, k)
                 verdict = back_verdict(n, judged, gaps)
                 print(f"back    {label} {tag} pass {k}: {judged} pixels moving 2 PS1 pixels or more ({outside} more name a place outside, "
-                      f"{veiled} more lie under a semi-transparent primitive's box in one of the two passes); "
+                      f"{veiled} more lie under a semi-transparent primitive's box in one of the two passes, "
+                      f"{flat} more name a place where the pass before shows something flat); "
                       "colour difference to the pass before, a pixel (three 5-bit channels summed): " +
                       " ".join(f"x{m:g} {gaps[m]/max(judged, 1):.3f}" for m in TRIED) +
                       (": too few to judge" if verdict is None else ": the vector fits best" if not verdict else ": FAIL " + verdict))
@@ -602,16 +621,18 @@ def play(label, configs, faults, judging=True):
                 said += 1
                 # planted on real passes: the picture's vectors reversed, doubled, halved must each be refused, on the first
                 # pass that has enough pixels moving for it (halved: twice as far)
-                if veiled and not verdict and not VEILED:
-                    # planted on the first accepted pass that leaves pixels out under the veil: what is left still refuses a wrong vector
-                    j, g, _, left = back(n, k, -1.0)
-                    refused = back_verdict(n, j, g)
-                    if refused is not None:
-                        require(refused, f"{label} {tag} pass {k}: beside the veil the vectors times -1 were accepted ({j} pixels, {g})")
-                        VEILED.append(f"{label} {tag} pass {k}")
-                        print(f"planted: {label} {tag} pass {k}: the vectors times -1 beside the veil ({j} pixels judged, {left} left out): {refused}")
+                # planted on the first accepted pass that leaves pixels out under the veil, and on the first that leaves some out
+                # at something flat: what is left still refuses a wrong vector
+                for count, done, what, at in ((veiled, VEILED, "beside the veil", 3), (flat, FLATTED, "beside what is flat", 4)):
+                    if count and not verdict and not done:
+                        wrong = back(n, k, -1.0)
+                        refused = back_verdict(n, wrong[0], wrong[1])
+                        if refused is not None:
+                            require(refused, f"{label} {tag} pass {k}: {what} the vectors times -1 were accepted ({wrong[0]} pixels, {wrong[1]})")
+                            done.append(f"{label} {tag} pass {k}")
+                            print(f"planted: {label} {tag} pass {k}: the vectors times -1 {what} ({wrong[0]} pixels judged, {wrong[at]} left out): {refused}")
                 for wrong in [m for m, seen in PLANTED.items() if not seen]:
-                    j, g, _, _ = back(n, k, wrong)
+                    j, g = back(n, k, wrong)[:2]
                     refused = back_verdict(n, j, g)
                     if refused is None:
                         continue
