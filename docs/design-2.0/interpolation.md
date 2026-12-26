@@ -894,6 +894,11 @@ A loading screen keeps the last pass N on the display: `Load_screen_begin_step` 
 buffer N was drawn in, and nothing is drawn or cleared after that. The log has no number for that picture, so the tool
 takes the first picture after N-1 for it and compares the pixels.
 
+**A skipped scene** (`tests/frame_rate_window_game.py`). The prompt opens and its ring fills by the vertical blank, not by
+the pass, so a finished pass that 60 shows one blank early has the prompt of that blank. While the scene runs fast the
+window is black and is drawn 30 times a second by the wall clock (`UNPACED_NS`, `src/pc/sdl/video.c`), at 30 FPS too: two
+runs of one input differ there in when the black picture comes, never in what it is.
+
 ### N8 consumer contract
 
 Twin criterion: with identical presses, every Jev pass must have the same raw
