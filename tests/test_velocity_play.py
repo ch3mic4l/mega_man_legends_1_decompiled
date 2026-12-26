@@ -1,0 +1,81 @@
+"""tools/pc/velocity_play.py's own verdicts (m7-motionvec20afix1): the parts that decide without the game. The game's side is the
+MJS game-data job of tools/pc/velocity_play.sh (docs/commands/pc.md); the lines below have the form its runs print."""
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools/pc"), str(ROOT / "tools")]
+
+import redux_frame as rf  # noqa: E402
+import velocity_play as vp  # noqa: E402
+
+
+def test_a_group_that_claims_the_comparison_needs_a_judged_pass():
+    assert "INCONCLUSIVE" in vp.group_verdict(True, 0, 800)
+    assert vp.group_verdict(True, 1, 800) == ""
+    assert vp.group_verdict(False, 0, 800) == ""        # not claimed: printed as `not compared`, never as judged
+
+
+def test_every_group_says_whether_it_claims_the_comparison_and_names_files_that_exist():
+    assert set(vp.COMPARED) == set(vp.GROUPS) and all(v in (True, False) for v in vp.COMPARED.values())
+    for label, (source, card, press, more) in vp.GROUPS.items():
+        moments = [m for m in rf.load_moments(ROOT / source) if m.get("card") == card and m["name"] in more.get("only", [m["name"]])]
+        assert moments, label
+        assert press is None or (ROOT / press).is_file(), label
+        assert set(more) <= {"sits", "only", "args", "weapons"}, label
+        if "only" in more:
+            assert set(more["only"]) == {m["name"] for m in moments}, label
+        windows = vp.windows_of(label, moments)
+        assert bool(windows) == bool(more.get("sits") or label in vp.WINDOWS), label
+        for name, w in windows.items():
+            assert w["first"] <= w["last"], (label, name)
+
+
+def test_a_window_without_its_moment_is_refused(monkeypatch):
+    monkeypatch.setitem(vp.WINDOWS, "special", {"no-such-moment": (1, 2, {})})
+    source, card, _, _ = vp.GROUPS["special"]
+    moments = [m for m in rf.load_moments(ROOT / source) if m.get("card") == card]
+    with pytest.raises(ValueError, match="has no moment"):
+        vp.windows_of("special", moments)
+
+
+def weapon_log(at, handler=None, give=None, skip=None):
+    lines = []
+    for slot, base in at.items():
+        first = base + vp.W_WAIT
+        lines.append(f"weapon: pass={first} give={slot if give is None or slot != 3 else give} energy=200")
+        if slot != skip:
+            lines.append(f"weapon: pass={first + 22} handler={handler if handler and slot == 3 else vp.HANDLERS[slot][1]} slot={slot} phase=0 lock=0")
+            lines.append(f"weapon: pass={first + 23} shot={128 + slot}")
+    return "\n".join(lines) + "\n"
+
+
+def test_the_weapons_plan_and_verdict():
+    plan, presses, at = vp.weapon_plan(sorted(vp.HANDLERS))
+    assert sorted(at) == [0, *range(2, 14)] and plan.startswith(f"{vp.W_START - 10} alive {vp.W_START} weapon:0 ")
+    assert all(p["button"].endswith("TRIANGLE") or p["button"] == "R2" for p in presses) and len(presses) == 6 * 13
+    assert len(set(vp.WRAPS)) == 5 and {h for _, h in vp.HANDLERS.values()} == set(vp.WRAPS[1:])
+    lines = vp.judge_weapons(weapon_log(at), at)
+    assert len(lines) == 13 and lines[1].startswith("weapon  2 Machine Buster: in his hand from pass ")
+    with pytest.raises(ValueError, match=r"weapon 3 \(Powered Buster\): entered Weapon_step_special_attack with slot 3"):
+        vp.judge_weapons(weapon_log(at, handler=vp.W_ATTACK), at)
+    with pytest.raises(ValueError, match=r"weapon 3 \(Powered Buster\): not in his hand"):
+        vp.judge_weapons(weapon_log(at, give=4), at)
+    with pytest.raises(ValueError, match=r"weapon 9 \(Blade Arm\): no handler was entered"):
+        vp.judge_weapons(weapon_log(at, skip=9), at)
+
+
+def test_the_off_cost_checks_refuse_an_allocation_a_draw_and_a_wrong_switch():
+    row = lambda bytes_, image, draws: (2.5, bytes_, image, draws, "P6 time ...")   # noqa: E731
+    got = {"BASE": [row(1000, 0, 0)] * 2, "off": [row(1000, 0, 0)] * 2, "on": [row(1900, 1, 7)] * 2}
+    vp.judge_time(2, got)
+    with pytest.raises(ValueError, match="2x: with the switch off the renderer allocates 5096 bytes, BASE 1000"):
+        vp.judge_time(2, {**got, "off": [row(5096, 0, 0)]})
+    with pytest.raises(ValueError, match="off: the picture's state is not the switch's"):
+        vp.judge_time(2, {**got, "off": [row(1000, 0, 1)]})
+    with pytest.raises(ValueError, match="off: the picture's state is not the switch's"):
+        vp.judge_time(2, {**got, "off": [row(1900, 1, 7)]})
+    with pytest.raises(ValueError, match="on: the picture's state is not the switch's"):
+        vp.judge_time(2, {**got, "on": [row(1000, 0, 0)]})

@@ -1,7 +1,10 @@
 /* Included only in a disposable MJS build, at the end of gpu_vk.c (tools/pc/velocity_play.sh). CAPTURE_VELOCITY: the build
  * has the velocity picture (the tip); without it the same file serves the build of BASE, which writes the reference.
  * P6_MODE w: write every pass's display area, RAM and colour; r: compare them, pass by pass, and (the picture on) count the
- * velocity picture's pixels by class; t: time 144 passes. */
+ * velocity picture's pixels by class; c: no reference, only the counts (a run in a window, tools/pc/velocity_play.py `window`);
+ * t: time 144 passes. P6_AUTO=M: a pass with M or more known pixels moving two PS1 pixels or more is dumped with the pass before it
+ * (at most 8, 150 passes apart): the passes the vectors are tried on the game's colour at. P6_FAULT in mode t, each a planted
+ * fault of the off-cost checks: alloc (a buffer the switch did not ask for), draws (a velocity draw counted). */
 #include "display.h"
 #include "runtime.h"
 #include <time.h>
@@ -23,6 +26,16 @@ void capture_pass(u32 pass) {
     if (g.failed || gpu_vk_device_is_cpu() == (getenv("MML_CARD") != NULL)) abort();
     if (*mode == 't') {
         static struct timespec begin;
+        const char *fault = getenv("P6_FAULT");
+        if (fault && pass == start) {
+            static VkBuffer planted;
+            static VkDeviceMemory planted_memory;
+            void *map = NULL;
+            if (!strcmp(fault,"alloc") && !make_buffer(4096, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, &planted, &planted_memory, &map)) abort();
+#ifdef CAPTURE_VELOCITY
+            if (!strcmp(fault,"draws")) g.stats.velocity_draws++;
+#endif
+        }
         if (pass == start || pass == start+144) {
             struct timespec now;
             submit_wait();
@@ -44,7 +57,7 @@ void capture_pass(u32 pass) {
     pc_display_area(&a);
     unsigned w = n*a.w*(a.depth24 ? 3u : 2u)/2u, h = n*a.h;
     if (!n || n>4 || w*h>sizeof(colour)/2 || !gpu_vk_read_display(n*a.x,n*a.y,w,h,colour)) abort();
-    {
+    if (*mode != 'c') {
         int writing = *mode == 'w';
         /* The job's temporary filesystem counts against its memory limit: compress, still comparing every byte of every pass. */
         if (!stream) stream = writing ? popen("gzip -1 > build/pc/twin.bin.gz","w")
@@ -78,13 +91,16 @@ void capture_pass(u32 pass) {
     if (!on) return;
     {
         extern signed char Game_stage;
-        static float v[320*240*16*4];
-        unsigned vw = n*a.w, count[GPU_VK_MOTION_CLASSES] = {0};
+        static float v[320*240*16*4], v_before[320*240*16*4];
+        static u16 colour_before[640*480*16];
+        static unsigned before_pass, before_w, before_h, before_vw, before_stage, autos, auto_last;
+        unsigned vw = n*a.w, count[GPU_VK_MOTION_CLASSES] = {0}, moving = 0;
         double longest = 0;
         const char *fault = getenv("P6_FAULT"), *dump = getenv("P6_DUMP");
         char name[32];
         if (a.blank || (size_t)vw*h*4 > sizeof(v)/sizeof(*v)) {
             printf("P6 share %u stage %d blank\n", pass, Game_stage);
+            before_pass = 0;
             return;
         }
         if (!gpu_vk_read_velocity(n*a.x,n*a.y,vw,h,v)) abort();
@@ -104,19 +120,34 @@ void capture_pass(u32 pass) {
             }
             count[c]++;
             if (hypot(p[0],p[1]) > longest) longest = hypot(p[0],p[1]);
+            if (c == GPU_VK_MOTION_KNOWN && (fabsf(p[0]) >= 2*n || fabsf(p[1]) >= 2*n)) moving++;
         }
         printf("P6 share %u stage %d pixels %u :", pass, Game_stage, vw*h);
         for (unsigned c = 0; c < GPU_VK_MOTION_CLASSES; ++c) printf(" %u", count[c]);
         printf(" longest %.3f\n", longest);
         snprintf(name,sizeof(name),",%u,",pass);
-        if (dump && strstr(dump,name)) {
-            char path[128];
-            unsigned head[] = {pass,n,vw,h,a.depth24,(unsigned)(int)Game_stage};
-            snprintf(path,sizeof(path),"build/pc/v%u.bin",pass);
-            FILE *f = fopen(path,"wb");
-            if (!f || fwrite(head,sizeof(head),1,f)!=1 || fwrite(colour,2,(size_t)w*h,f)!=(size_t)w*h ||
-                fwrite(v,16,(size_t)vw*h,f)!=(size_t)vw*h || fclose(f)) abort();
+        {
+            const char *wanted = getenv("P6_AUTO");
+            int chosen = wanted && !a.depth24 && autos < 8 && moving >= (unsigned)atoi(wanted) && before_pass == pass-1 &&
+                         before_w == w && before_h == h && before_vw == vw && (!auto_last || pass >= auto_last+150);
+            for (int k = chosen ? 0 : 1; k < 2; ++k) {     /* 0: the pass before, kept from the last call; 1: this pass */
+                char path[128];
+                unsigned head[] = {k ? pass : before_pass,n,vw,h,a.depth24,k ? (unsigned)(int)Game_stage : before_stage};
+                if (k && !chosen && !(dump && strstr(dump,name))) break;
+                snprintf(path,sizeof(path),"build/pc/v%u.bin",head[0]);
+                FILE *f = fopen(path,"wb");
+                if (!f || fwrite(head,sizeof(head),1,f)!=1 || fwrite(k ? colour : colour_before,2,(size_t)w*h,f)!=(size_t)w*h ||
+                    fwrite(k ? v : v_before,16,(size_t)vw*h,f)!=(size_t)vw*h || fclose(f)) abort();
+            }
+            if (chosen) {
+                printf("P6 auto %u moving %u\n", pass, moving);
+                autos++;
+                auto_last = pass;
+            }
         }
+        memcpy(colour_before, colour, 2*(size_t)w*h);
+        memcpy(v_before, v, 16*(size_t)vw*h);
+        before_pass = pass, before_w = w, before_h = h, before_vw = vw, before_stage = (unsigned)(int)Game_stage;
     }
 #endif
 }
