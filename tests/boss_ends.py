@@ -27,7 +27,7 @@ PROBE = r"""
 #include <sys/wait.h>
 extern s32 Hud_row_words[];
 extern void be_pack(void);
-static unsigned be_now, be_first, be_open, be_taken, be_last, be_same;
+static unsigned be_now, be_first, be_open, be_last, be_same;
 static int be_hud, be_after;
 static int be_load(void) { static int v = -1; if (v < 0) v = getenv("BE_LOAD") != NULL; return v; }
 static int hud(void) { return Hud_rows_taken || (u8)Hud_row5_mode[0]; }
