@@ -209,36 +209,56 @@ def test_the_title_s_demo_plays_with_the_mouse_free(runs, tmp_path):
     assert any(m["rel"] == 1 and int(old.marks["press"]["pass"]) < m["pass"] < int(old.marks["again"]["pass"]) for m in mouse(old)), "the old program between the two stages"
 
 
-def test_hold_helper_guards(runs, tmp_path):
+HOLD_GUARD_CASES = {
+    "bound": "?hold =at *hold:900 =high *hold:1 =low",
+    "zero": "?hold =at *hold:0",
+    "neg": "?hold =at *hold:-1",
+    "above": "?hold =at *hold:901",
+    "empty": "?hold =at *hold:",
+    "malformed": "?hold =at *hold:20x",
+    "bad_sub": "?start =at *hold:20",
+    "bad_state": "?start .20 title~Return .30 =at *hold:20",
+    "boot": "*hold:20",
+}
+
+
+@pytest.fixture(scope="module")
+def hold_guards(runs, request):
+    """Isolated *hold:N guard runs; prefetched in parallel when single-worker, lazy per worker under xdist."""
+    cache = _Cache(lambda name: first(runs.game, runs.folder / f"hold-{name}", HOLD_GUARD_CASES[name]))
+    if not hasattr(request.config, "workerinput"):
+        wanted = [item.callspec.params["case"] for item in request.session.items
+                  if "hold_guards" in item.fixturenames and "case" in getattr(item, "callspec", None).params]
+        cache.prefetch(wanted)
+    return cache
+
+
+@pytest.mark.parametrize("case", list(HOLD_GUARD_CASES))
+def test_hold_helper_guards(hold_guards, case):
     """Each guard of *hold:N in tests/pc_options_live.c isolated on its own:
     - upper and lower bounds (900, 1) accepted in ?hold (state 2, sub 3)
     - n < 1 (0, -1) and n > 900 (901) refused while really in ?hold
     - empty (*hold:) and malformed (*hold:20x, valid numeric prefix) refused while really in ?hold
     - sub != 3 refused with valid number while state == 2 (?start)
     - state != 2 refused with valid number while sub == 3 (?title) and at boot (pass 1)."""
-    jobs = [
-        ("bound", "?hold =at *hold:900 =high *hold:1 =low"),
-        ("zero", "?hold =at *hold:0"),
-        ("neg", "?hold =at *hold:-1"),
-        ("above", "?hold =at *hold:901"),
-        ("empty", "?hold =at *hold:"),
-        ("malformed", "?hold =at *hold:20x"),
-        ("bad_sub", "?start =at *hold:20"),
-        ("bad_state", "?start .20 title~Return .30 =at *hold:20"),
-        ("boot", "*hold:20"),
-    ]
-    got = dict(zip([name for name, _ in jobs], _run_jobs(lambda job: first(runs.game, tmp_path / job[0], job[1]), jobs)))
-    ok(got["bound"])
-    assert got["bound"].marks["at"]["title"] == "2" and got["bound"].marks["at"]["title_sub"] == "3"
-    assert "high" in got["bound"].marks and "low" in got["bound"].marks
-    for name in ("zero", "neg", "above", "empty", "malformed"):
-        assert got[name].code == 8, (name, got[name].code)
-        assert got[name].marks["at"]["title"] == "2" and got[name].marks["at"]["title_sub"] == "3", (name, got[name].marks.get("at"))
-    assert got["bad_sub"].code == 8
-    assert got["bad_sub"].marks["at"]["title"] == "2" and got["bad_sub"].marks["at"]["title_sub"] != "3", got["bad_sub"].marks.get("at")
-    assert got["bad_state"].code == 8
-    assert got["bad_state"].marks["at"]["title"] != "2" and got["bad_state"].marks["at"]["title_sub"] == "3", got["bad_state"].marks.get("at")
-    assert got["boot"].code == 8
+    run = hold_guards[case]
+    if case == "bound":
+        ok(run)
+        assert run.marks["at"]["title"] == "2" and run.marks["at"]["title_sub"] == "3"
+        assert "high" in run.marks and "low" in run.marks
+    elif case in ("zero", "neg", "above", "empty", "malformed"):
+        assert run.code == 8, (case, run.code)
+        assert run.marks["at"]["title"] == "2" and run.marks["at"]["title_sub"] == "3", (case, run.marks.get("at"))
+    elif case == "bad_sub":
+        assert run.code == 8
+        assert run.marks["at"]["title"] == "2" and run.marks["at"]["title_sub"] != "3", run.marks.get("at")
+    elif case == "bad_state":
+        assert run.code == 8
+        assert run.marks["at"]["title"] != "2" and run.marks["at"]["title_sub"] == "3", run.marks.get("at")
+    elif case == "boot":
+        assert run.code == 8
+    else:
+        raise AssertionError(f"unexpected case: {case}")
 
 
 # Moved wherever it is free: PRESS START, the menu, Options, the load, the opening scene, its prompt, each pass around the first one with Mega Man
@@ -691,6 +711,10 @@ def test_tour_helpers_fail_closed():
         tour_segment_inputs("=m_shop Down .20", "shop", ("shop",))
     with pytest.raises(AssertionError, match="mismatched end mark"):
         tour_segment_inputs("=m_shop Down .20 =e_other", "shop", ("shop",))
+    # Planted: expected set is read from keys.MENUS (adding an input there immediately fails)
+    wider_menus = {**keys.MENUS, "title-option": (keys.MENUS["title-option"][0], "LC", "LC")}
+    with pytest.raises(AssertionError, match=r"\(title-option, Left, 1\.0\).*\(title-option, Left, 2\.0\)"):
+        tour_inputs_complete(expected=wider_menus)
     assert _run_jobs(lambda x: x * 2, [1, 2, 3]) == [2, 4, 6]
     # _Cache identity: distinct keys never collide; repeated lookup reuses the same object
     calls = []
