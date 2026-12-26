@@ -44,8 +44,8 @@
  *     *blur *focus  the window loses the keyboard, and has it again
  * With LIVE_CRASH set the graphics driver takes the program down when it is started; with LIVE_NO_WINDOW the window cannot be shown through it.
  * Each press that changes a row of the Graphics page prints a `took` line; with LIVE_QUIET set the menu plays no sound for it.
- * A `mouse` line says who has the mouse, on the first pass and on every pass on which one of its fields changes (tests/test_title_mouse.py judges
- * them): `captured` the input layer's word, `rel` the window's relative mode as SDL has it (-1: no window), `cursor` SDL's pointer shown, `scheme`,
+ * A `mouse` line says who has the mouse, on the first pass and on every pass on which one of its fields but `scene` changes (so each step of the
+ * title's task has its line, Continue's card screen too, where nothing else changes; tests/test_title_mouse.py judges them): `captured` the input layer's word, `rel` the window's relative mode as SDL has it (-1: no window), `cursor` SDL's pointer shown, `scheme`,
  * `focus` by the focus events the program was given (-1: none yet), `owner`, and by this file's own reading of the game's memory, not the program's:
  * `title` (from the title task's first pass until a stage is loaded; as the pass began), `had` (since then the player had Mega Man in hand in some
  * pass, this one too), `run` (for how many passes in a row he had as this one began, up to 3) and `play` (he has him in this pass). The state `hand`
@@ -736,15 +736,15 @@ static void mouse_trace(void) {
 
     SDL_free(windows);
     had = !at_title && (had || play);
-    snprintf(now, sizeof(now), "captured=%d rel=%d cursor=%d scheme=%d focus=%d owner=%d title=%d had=%d run=%d play=%d", pc_input_mouse_captured(),
-             rel, SDL_CursorVisible(), pc_option(PC_OPT_SCHEME), mouse_focus, owner, title, had, run, play);
+    snprintf(now, sizeof(now), "captured=%d rel=%d cursor=%d scheme=%d focus=%d owner=%d title=%d had=%d run=%d play=%d main=%d tstate=%d tsub=%d",
+             pc_input_mouse_captured(), rel, SDL_CursorVisible(), pc_option(PC_OPT_SCHEME), mouse_focus, owner, title, had, run, play, Game_work[0],
+             Title_task_rec.b.state, Title_task_rec.b.sub);
     run = play ? run + (run < 3) : 0;
     in_hand = play ? in_hand + (in_hand < 8) : 0;
     in_play = !at_title && (in_play || in_hand >= 6);
     title = at_title;
     if (strcmp(now, was) != 0) {
-        printf("mouse pass=%u %s main=%d tstate=%d tsub=%d scene=%d\n", pc_hooks_frames_completed() + 1, now, Game_work[0], Title_task_rec.b.state,
-               Title_task_rec.b.sub, D_800C4C48[0]);
+        printf("mouse pass=%u %s scene=%d\n", pc_hooks_frames_completed() + 1, now, D_800C4C48[0]);
         fflush(stdout);
     }
     memcpy(was, now, sizeof(was));
