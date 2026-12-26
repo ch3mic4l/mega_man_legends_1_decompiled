@@ -226,13 +226,13 @@ that draws.)
 | `src/pc/features/flickcap/flickcap.c` | `gpu_soft_offset_wrap` | 1 | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c` | `gpu_select_hold_soft_pixels` | 3 | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c` | `gpu_select_set_packet_listener` | 2 | through the switch |
-| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_env` | 2 | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_history` | 2 | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_history_id` | 3 | the original renderer's pixels: refused on Vulkan before the start |
 | `src/pc/features/flickcap/flickcap.c` | `gpu_soft_set_tap` | 2 | state the software GPU keeps in every mode |
+| `src/pc/features/flickcap/flickcap.c` | `gpu_soft_env` | 2 | state the software GPU keeps in every mode |
 | `src/pc/features/flickcap/flickcap.c` | `gpu_soft_stats` | 2 | state the software GPU keeps in every mode |
-| `src/pc/features/glyphs.c` | `gpu_select_read_rect` | 3 | through the switch |
 | `src/pc/features/glyphs.c` | `gpu_select_watch` | 1 | through the switch |
+| `src/pc/features/glyphs.c` | `gpu_select_read_rect` | 3 | through the switch |
 | `src/pc/features/glyphs.c` | `gpu_select_write_rect` | 1 | through the switch |
 | `src/pc/features/key_names.c` | `gpu_select_write_rect` | 1 | through the switch |
 | `src/pc/features/precise/lookup.c` | `gpu_soft_set_observer` | 1 | state the software GPU keeps in every mode |
