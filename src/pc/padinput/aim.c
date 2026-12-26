@@ -414,6 +414,7 @@ void test_aim(VPad *pad) {
     if (window == NULL) return;
     frame();
     pc_input_attach(window);
+    pc_input_steer(1);      /* these passes are play: the game reads the pad for him (the title and what comes before play: actions.c) */
     settings(100, 0, 100, 0);
     memset(&rec, 0, sizeof(rec));
     rec.rot.y = 0x0FF0;
@@ -433,6 +434,7 @@ void test_aim(VPad *pad) {
     pc_aim_set(0);
     CHECK(!pc_input_mouse_captured());
     pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_steer(0);
     pc_input_attach(NULL);
     SDL_DestroyWindow(window);
     frame();

@@ -8,7 +8,7 @@
  *
  * A feature says what it wants with pc_input_want, says what is on screen with pc_input_set_screen, and calls pc_input_pass once at the
  * start of each pass of the game loop; the values below then hold for that pass. While nobody wants anything the layer collects nothing,
- * the mouse stays free and the pad bytes are 1.0's. */
+ * the mouse stays free and the pad bytes are 1.0's. The mouse is taken only while the look steers (pc_input_steer). */
 
 /* the binding of OK, beside the 16 PC_PAD_ bits (pc_pad_sdl_bind, pc_input_bind_mouse) */
 #define PC_INPUT_OK_BIT 0x10000u
@@ -33,6 +33,10 @@ typedef enum {
 /* `user` wants these actions from now on (0: none). An action nobody wanted before starts empty: no old motion, no old press. */
 void pc_input_want(PcInputUser user, u32 actions);
 void pc_input_set_screen(PcInputScreen screen);
+/* Whether the look steers anything (0 at the start). While it does not, the mouse is the player's own whatever is wanted and whatever is on
+ * screen: free, its pointer visible, its motion nobody's. The game says so (pc_main.c: not on the title, nor after it before the player has
+ * Mega Man in hand). Motion made before is not there when the mouse is taken. */
+void pc_input_steer(int on);
 /* Between passes, after the Options page commits the new scheme. */
 void pc_input_scheme(int modern);
 /* Refresh the owner before SDL dispatch and pad sampling, between frame tops. */
@@ -67,7 +71,7 @@ u16 pc_input_ok_bits(void);
  * 0 while OK follows Cross. For a menu of ours, which takes OK as it takes Cross (the Options pages); nobody has to want OK for it. */
 int pc_input_ok_alone(void);
 
-/* 1 while the mouse is in relative mode: LOOK is wanted, the window has the focus and no menu is up. */
+/* 1 while the mouse is in relative mode: LOOK is wanted and steers (pc_input_steer), the window has the focus and no menu is up. */
 int pc_input_mouse_captured(void);
 
 typedef struct {

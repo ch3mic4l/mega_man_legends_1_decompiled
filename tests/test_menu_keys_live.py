@@ -95,13 +95,13 @@ class Runs:
         self.route = folder / "shop.press"
         self.route.write_text("".join(line for line in ROUTE.read_text().splitlines(True) if not (m := re.match(r"pass:(\d+) ", line)) or int(m[1]) < COUNTER))
 
-    def __call__(self, name, text, scheme, *options, lost=None, card=True, route=False, shots=None):
+    def __call__(self, name, text, scheme, *options, lost=None, card=True, route=False, shots=None, more=None):
         args = ["--option", f"controls.scheme={'1.0' if route else scheme}", "--option", "controls.button_pictures=shapes", "--option", "game.save_anywhere=on", *options]
         if card:
             args += ["--card1", str(self.card), "--card1-scratch"]
         if route:                                       # beside a window only the recorder takes a press file
             args += ["--press-file", str(self.route), "--jev-record", "--jev-log", f"build/{name}.log"]
-        return play(self.game, self.folder / name, text, *args, shots=shots, more={"LIVE_TWIN": "1", **({"LIVE_DROP": lost} if lost else {})})
+        return play(self.game, self.folder / name, text, *args, shots=shots, more={"LIVE_TWIN": "1", **({"LIVE_DROP": lost} if lost else {}), **(more or {})})
 
 
 def passes(run):
