@@ -144,6 +144,25 @@ def test_the_window_runs_events_are_scheme_1_0s_keys_at_the_helpers_passes(monke
     assert (swg.WALK, "key", "Up", 1) in got and got == sorted(got)
 
 
+
+def test_the_window_runs_sound_is_refused_when_missing_short_or_another(tmp_path):
+    """Files of the size a window run's sound has (961 passes); the comparison is by length and SHA-256 of the whole file."""
+    a, b = tmp_path / "a.wav", tmp_path / "b.wav"
+    a.write_bytes(bytes(2835884))
+    b.write_bytes(bytes(2835883) + b"\1")
+    one, other = vp.sound_of(a), vp.sound_of(b)
+    assert one[0] == other[0] == 2835884 and one != other and vp.sound_of(tmp_path / "none.wav") is None
+    assert vp.window_sound(one, one) == "sound   window on: 2835884 bytes, sample for sample the sound of the run without the picture"
+    with pytest.raises(ValueError, match="the sound is not the run's without it"):
+        vp.window_sound(one, other)             # the same length, one sample another
+    for missing in ((None, one), (one, None), (None, None)):
+        with pytest.raises(ValueError, match="no sound file to compare"):
+            vp.window_sound(*missing)
+    short = (99999, "0" * 64)
+    with pytest.raises(ValueError, match="has only 99999 bytes"):
+        vp.window_sound(short, short)           # two empty runs agree: no evidence
+
+
 def _dump(folder, k, w, h, colour, vectors, veil):
     import struct
     raw = struct.pack("<6I", k, 1, w, h, 0, 0) + struct.pack(f"<{w*h}H", *colour) + struct.pack(f"<{4*w*h}f", *vectors) + bytes(veil)

@@ -23,12 +23,14 @@ Groups with situations (config/pc_steady_situations.yaml and its scheme 2.0 twin
   handler the game entered and which shots came to life (`fired` line; FIRED).
 `weapons`: every slot of the equip menu, and the empty hand, on the second Sub-City street, given by tests/velocity_weapons_probe.c
   at the same pass in all three runs; per slot the handler of Weapon_special_handlers the game entered (HANDLERS) and the classes.
-`window`: tests/steady_window_game.py's run in a window (the focus lost and back, the pause), without the picture and with it.
+`window`: tests/steady_window_game.py's run in a window (the focus lost and back, the pause), without the picture and with it:
+  the display area, the RAM and the colour of every pass (the capture's file) and the sound file, sample for sample.
 `time`: milliseconds a pass over 144 passes, BASE, off and on, at 2x and 4x, and three planted faults of the off-cost checks, each
   in a run of its own. In a --gpu job (tools/pc/gpu_run.py) on the card.
 `unjudged`: the planted fault of the comparison: no pass is handed to the `back` check; every COMPARED group named must fail.
 `--link OUT`: the game as it stands in build/pc linked once more with tests/velocity_weapons_probe.c (velocity_play.sh)."""
 from collections import defaultdict
+import hashlib
 import os
 from pathlib import Path
 import random
@@ -662,21 +664,74 @@ def judge_time(n, got):
     require(got["off"][0][1] == got["BASE"][0][1], f"{n}x: with the switch off the renderer allocates {got['off'][0][1]} bytes, BASE {got['BASE'][0][1]}")
 
 
+def sound_of(path):
+    """(bytes, sha256) of a run's sound file; None without the file."""
+    return (path.stat().st_size, hashlib.sha256(path.read_bytes()).hexdigest()) if path.is_file() else None
+
+
+def window_sound(plain, on):
+    """The window runs' sound, with the picture against without it: the line, or the refusal (a file missing, a file too short to
+    hold the run's sound, another sound)."""
+    require(plain is not None and on is not None, f"window: no sound file to compare (without the picture {plain}, with it {on})")
+    require(plain[0] >= 100000, f"window: the sound file of the run without the picture has only {plain[0]} bytes")
+    require(on == plain, f"window: with the picture the sound is not the run's without it ({on[0]} bytes against {plain[0]})")
+    return f"sound   window on: {on[0]} bytes, sample for sample the sound of the run without the picture"
+
+
+def window_fault(swg, work, fault, args):
+    """Planted: the run with the picture is given a wrong RAM or colour at pass 2; the capture must stop it there."""
+    os.environ["P6_FAULT"] = fault
+    try:
+        swg.game(work, "fault-" + fault, args, swg.events())
+    except AssertionError as e:
+        require(f"FAIL pass 2 {fault}" in str(e), f"window: the run given a wrong {fault} failed otherwise: {str(e)[-600:]}")
+        print(f"planted: window: FAIL pass 2 {fault} (the run with the picture given a wrong {fault})")
+    else:
+        raise ValueError(f"window: accepted fault: a wrong {fault} at pass 2")
+    finally:
+        os.environ.pop("P6_FAULT")
+
+
 def window():
     """tests/steady_window_game.py's run in a window: the focus lost while Up is held, the focus back, the pause; without the picture
-    and with it. The same pads, states, places and RAM hash file; the classes counted while the focus is gone and in the pause."""
+    and with it. The same pads, states, places and RAM hash file; the display area, the RAM and the colour of every pass (the run
+    without the picture writes the capture's file, the run with it compares); the same sound file; the classes counted while the
+    focus is gone and in the pause."""
     import steady_window_game as swg
     for name in ("MML_VK_VELOCITY", "P6_FAULT", "P6_DUMP", "P6_AUTO", "P6_WEAPONS"):
         os.environ.pop(name, None)
-    os.environ.update(P6_MODE="c", P6_START="0")
+    wavs = {}
+
+    def sound(name):
+        wavs[name] = rf.checked_destination(OUT / "window" / name / "sound.wav", "the sound file")
+        wavs[name].parent.mkdir(parents=True, exist_ok=True)
+        wavs[name].unlink(missing_ok=True)
+        return ["--audio-wav", str(wavs[name])]
+
+    # the capture closes its file at the pass P6_START + 145: the run's last (END + 1)
+    os.environ.update(P6_MODE="w", P6_START=str(swg.END - 144))
     with tempfile.TemporaryDirectory(dir="build") as folder:
         work = Path(folder).resolve()
-        plain = swg.game(work, "plain", [], swg.events())
-        os.environ["MML_VK_VELOCITY"] = "1"
-        on = swg.game(work, "on", [], swg.events())
-        kept = swg.game(work, "kept", [], swg.events(lose_focus=False))
+        plain = swg.game(work, "plain", sound("plain"), swg.events())
+        os.environ.update(MML_VK_VELOCITY="1", P6_MODE="r")
+        on = swg.game(work, "on", sound("on"), swg.events())
+        for fault in ("RAM", "colour"):
+            window_fault(swg, work, fault, sound("fault-" + fault))
+        os.environ["P6_MODE"] = "c"
+        kept = swg.game(work, "kept", sound("kept"), swg.events(lose_focus=False))
     os.environ.pop("MML_VK_VELOCITY")
     os.environ.pop("P6_MODE")
+    for name, got in (("plain", plain), ("on", on)):     # every pass of the run was written, and compared
+        pass_list(got[2], swg.SCALE, swg.END)
+    print(f"twin    window on: {swg.END + 1} passes, the display area, the RAM and the colour of every pass equal to the run's without the picture")
+    heard = {name: sound_of(path) for name, path in wavs.items()}
+    print(window_sound(heard["plain"], heard["on"]))
+    try:        # the run that keeps the focus walks on: if its sound is another, the comparison is shown to refuse a real run's
+        window_sound(heard["plain"], heard["kept"])
+    except ValueError as e:
+        print("planted: window: a run that keeps the focus:", e)
+    else:
+        print("window: the run that keeps the focus has the sound of the run that loses it: no real run refused by the sound's comparison here")
     for name, got in (("plain", plain), ("on", on)):
         faults = swg.faults_of(got[1])
         require(not faults, f"window {name}: " + "; ".join(faults))
