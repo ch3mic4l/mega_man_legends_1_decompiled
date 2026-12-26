@@ -350,6 +350,17 @@ def moves(on):
         "back after the skates": lambda pics: after(pics, acts(3))}
 
 
+def boss(on):
+    """A boss: the first ruin's, in the middle of its fight (the Kattelox route's presses before pass 11000; it dies near pass 13930 there). The route was
+    recorded in scheme 1.0, so 2.0 comes at the place. Then the stance with the lock-on, shots at it, a look up and to the sides, a walk and a jump."""
+    s = (".11005 " + ("*scheme:1 " if on else "") + "*look:1,0 .10 =room !room +2 .16 +2+1 .50 =lock !lock +2+A .40 =fire !fire - .20 *look:0,-30 .8 A:6 .30 "
+         "+Up .30 - .10 *look:40,0 .10 +A .40 - .40 +Left .20 +Left+Z .20 - .30 *look:-40,10 .10 +2 .30 +2+A .30 - .40 =end")
+    return s, route("kattelox", 11000), {
+        "in the fight, the pad read": shown(src(lambda s: s["pad"])), "the aim stance": shown(acts(0xE)),
+        "the boss in the shot's way, marked": lambda pics: any(drawn(p) for p in pics if p["foe"]),
+        "walking in the fight": shown(acts(1, 2))}
+
+
 def dice(seed):
     def case(on):
         rng = random.Random(seed)
@@ -491,10 +502,10 @@ class Cases(dict):
 BACK = {"back after Options": lambda pics: after(pics, lambda p: p["options"])}
 CASES = Cases({"stick": stick, "no_pad": no_pad, "stick_menus": held(menus, drop=("elsewhere after the menu",), **BACK), "stick_death": held(death),
          "stick_scene": held(scene), "stick_scene_seen": held(lambda on: scene(on, False)), "stick_moves": held(moves), "stick_area": held(area),
-         "stick_stage": held(stage), "stick_random1": stick_dice(11), "stick_random2": stick_dice(12), "stick_random3": stick_dice(13),
-         "menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
+         "stick_stage": held(stage), "stick_boss": held(boss), "stick_random1": stick_dice(11), "stick_random2": stick_dice(12), "stick_random3": stick_dice(13),
+         "menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage, "boss": boss,
          "random1": dice(1), "random2": dice(2), "random3": dice(3), "corner": dice(4102)})      # corner: in a jump the shot's way is blocked, free and blocked again within one step
-LATE_ON = ("area", "stage", "stick_area", "stick_stage")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
+LATE_ON = ("area", "stage", "boss", "stick_area", "stick_stage", "stick_boss")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
 NO_SHOT = "static int no_shot_for_long(void) {\n    const PL_WORK *pl = (const PL_WORK *)Player_work;\n"
@@ -514,6 +525,7 @@ FAULTS = {
     "no stick": ("stick", [(AIM, "(pc_input_look_stick() || player->f09", "(player->f09")]),
     "clock stops": ("stick", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;", "    else if (used && aim_age <= STICK_TAIL) aim_age++;")]),
     "scheme keeps it": ("stick_menus", [(AIM, "    player = NULL;\n    aim_age = STICK_TAIL + 1;\n", "    player = NULL;\n")]),
+    "boss: stick never": ("stick_boss", [(AIM, SHOWN, "pc_input_look_mouse()")]),
     "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
     # a mark where a target stops the shot is lost (the judge has the stop's place from the F row); the mouse turns the look while the window has it free
     "target mark lost": ("moves", [(MARK, "        hit = pc_targets_stop(pos, point, previous);\n        if (hit) break;",
