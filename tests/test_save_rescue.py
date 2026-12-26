@@ -65,7 +65,7 @@ extern u8 Moji_scenario_list[];
 static void rescue_watch(void) {
     static u8 flags[256], items[256], list[32];
     static unsigned count;
-    static int life, zenny, live;
+    static int life, zenny, live, given;
     PL_WORK *who = (PL_WORK *)Player_work;
     const u8 *own = (const u8 *)&who->f4F4;
     const char *hash = getenv("RESCUE_HASH");
@@ -83,6 +83,14 @@ static void rescue_watch(void) {
         live = 1;
         fprintf(stderr, "\nWATCH %u from life=%d zenny=%d\n", count, who->life, Game_zenny[0]);
     }
+    /* A planted gift: one item and one story flag more than the player earned. It comes before the comparison, so that it is seen. */
+    if (getenv("RESCUE_GIFT") && !given && count >= 26500) {
+        given = 1;
+        int i = 0x80;
+        while (own[i]) ++i;
+        ((u8 *)own)[i] = 1;
+        Sce_flag_set(0x5FF);
+    }
     for (int n = 0; n < 0x700; ++n)
         if ((flags[n >> 3] ^ Sce_flag[n >> 3]) & 0x80 >> n % 8)
             fprintf(stderr, "\nFLAG %u %d.%d %x=%d life=%d zenny=%d\n", count, (u8)Game_work[0x50], (u8)Game_work[0x51], n,
@@ -93,13 +101,6 @@ static void rescue_watch(void) {
     for (int i = 0; i < 32; ++i)
         if (list[i] != Moji_scenario_list[i])
             fprintf(stderr, "\nLIST %u %x %d %d\n", count, i, list[i], Moji_scenario_list[i]);
-    /* A planted gift: one item and one story flag more than the player earned. */
-    if (getenv("RESCUE_GIFT") && count == 26500) {
-        int i = 0x80;
-        while (own[i]) ++i;
-        ((u8 *)own)[i] = 1;
-        Sce_flag_set(0x5FF);
-    }
     if (life != who->life) fprintf(stderr, "\nLIFE %u %d\n", count, who->life);
     if (zenny != Game_zenny[0]) fprintf(stderr, "\nZENNY %u %d\n", count, Game_zenny[0]);
     memcpy(flags, Sce_flag, sizeof flags);
@@ -141,10 +142,12 @@ def state(text):
             "items": {i: v for i, v in items.items() if v}, "texts": sorted(v for v in texts.values() if v), "life": life, "zenny": zenny}
 
 
-def first_pass(text):
-    """The lines of the first pass in play: what Continue brought back."""
-    start = re.search(r"^WATCH (\d+) .*$", text, re.M)
-    return "\n".join(x for x in text.splitlines() if x.split()[1:2] == [start[1]] and not x.startswith("WATCH"))
+def continued(text):
+    """The log up to the end of the first pass in the attack's area: what Continue brought back. The title's own scene (1.0) runs before."""
+    lines = text.splitlines()
+    first = next(x.split()[1] for x in lines if x.startswith("FLAG ") and x.split()[2] == "5.1")
+    last = max(i for i, x in enumerate(lines) if x.split()[1:2] == [first] and x.split()[0] in ("FLAG", "ITEM", "LIST", "LIFE", "ZENNY"))
+    return "\n".join(lines[:last + 1])
 
 
 def changes(text, *numbers):
@@ -272,8 +275,9 @@ def play(part):
     def kept_save(moment):
         """The card with the save made at MOMENT, its flags checked."""
         text, source = save(moment)
-        assert "START packing entrance for stage=5 area=1 slot=0" in text, moment
-        saved[moment] = state(text)
+        packed = "START packing entrance for stage=5 area=1 slot=0"
+        assert packed in text, moment
+        saved[moment] = state(text[:text.index(packed)])  # the attack goes on after the save
         card = cards / f"late-{moment}.mcd"
         shutil.copyfile(rc.gr.card20_name(source), card)
         assert savesum_check.check_card(card.read_bytes(), "BASLUS-00603-DASH00") == [("BASLUS-00603-DASH00", [])]
@@ -336,7 +340,7 @@ def mission_part(g):
         if (name in ("off", "keep")) == bool(won):
             bad.append(name)
         if name in MOMENTS:
-            now, was = state(first_pass(text)), g.saved[name]
+            now, was = state(continued(text)), g.saved[name]
             taken, added = was["flags"] | was["steps"], now["flags"] | now["steps"]
             taken, added = taken - added, added - taken
             print("   after Continue: life", was["life"], "->", now["life"], "zenny", was["zenny"], "->", now["zenny"], "items",
@@ -356,6 +360,11 @@ def mission_part(g):
                       f" recorded {original[key] if key in ('life', 'zenny') else ''}")
             if now["texts"] != original["texts"]:
                 print("   texts", now["texts"], original["texts"])
+    # Life after Continue is what the same save brings back without the repair.
+    lives = [state(continued(played[name][0]))["life"] for name in ("first", "off")]
+    print("life after Continue, repaired and not:", lives, flush=True)
+    if lives[0] != lives[1]:
+        bad.append("continue life")
     print("not as wanted:", bad, flush=True)
 
     # 4. The doors open: the recorded play goes on from the won card into City Hall.
