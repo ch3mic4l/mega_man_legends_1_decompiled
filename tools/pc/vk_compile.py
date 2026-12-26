@@ -237,8 +237,8 @@ GAME_C = re.compile(r"src/(?!pc/).+")
 NAME_FAMILY = re.compile(r"mml_ffx_\w+|(?:g_)?ffx\w+|fsr[23]\w+|vk[A-Z]\w*|\w+_spv")
 DEFINES = re.compile(r"^(?!(?:static|typedef|extern)\b)[A-Za-z_][\w \t*]*?\b(\w+)[ \t]*[(\[=;,]", re.M)
 # the only other paths a census can name: what a C or Python file of these folders is or includes, and the game's symbol files
-CANDIDATE = re.compile(r"(?:tests|tools|src|include)/(?:[^/]+/)*[^/]+(?<!\.md)|config/symbols\.[^/]+|[^/]+\.py")
-ARCHIVED = re.compile("|".join((*vk_inputs.TREES, "config", "Makefile", r"[^/]+\.py")))         # the names at a revision's top that a census reads
+CANDIDATE = re.compile(r"(?:tests|tools|src|include|config)/(?:[^/]+/)*[^/]+(?<!\.md)|[^/]+\.py")
+ARCHIVED = re.compile("|".join((*vk_inputs.TREES, "Makefile", r"[^/]+\.py")))         # the names at a revision's top that a census reads
 # the Python the step runs, besides the test files: its imports count (the step itself, the configure step, pytest's conftest)
 PYTHON_ROOTS = ("tests/conftest.py", "tools/pc/configure_pc.py", "tools/pc/vk_compile.py", "tools/pc/vk_compile_plugin.py")
 

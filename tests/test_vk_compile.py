@@ -87,6 +87,8 @@ def test_the_census_of_this_tree_is_the_counted_one():
         assert name in named, name
     assert len(set(named) | set(marked)) == 22 and len(vc.test_files(ROOT)) == 16
     assert "tests/test_vk_compile.py" not in vc.test_files(ROOT)
+    paths = vc.census_paths(ROOT)
+    assert {"config/pc_play_road_stage10_shop.press", "config/pc_scale_play_moments.yaml"} <= paths
 
 
 def record(*sources, rc=0, cwd=None, kind="compile"):
@@ -1060,7 +1062,8 @@ def test_a_program_or_test_of_the_census_brings_the_step_at_either_end():
     assert vc.touched(["tests/pc_old.c"], [R], at=census) == []            # only the base's census names it: both ends are asked
     assert vc.touched(["tests/pc_new.c"], [B], at=census) == []
     seen.clear()
-    assert vc.touched(["docs/a.md", "tools/a.md", "config/a.yaml"], [B, R], at=census) == [] and seen == []      # no candidate: no tree is read
+    assert vc.touched(["docs/a.md", "tools/a.md", "config/a.md"], [B, R], at=census) == [] and seen == []      # no candidate: no tree is read
+    assert vc.touched(["config/a.yaml"], [B, R], at=census) == [] and seen == [B, R]      # candidate under config/ is checked against census
 
 
 def test_a_revision_that_cannot_be_read_brings_the_step(capsys):
