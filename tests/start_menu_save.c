@@ -81,6 +81,7 @@ static int choose(int count, int cursor, int pad, int blocked) {
     MojiSlot *s = Moji_work;
     u8 *m = PS1_P(u8, s->w48);
     assert(m[10] == count);
+    if (blocked) assert(m[102] == 0xB0);
     int extra = count == 6 ? 0 : count == 7 ? 14 : blocked ? 27 : 23;
     if (extra) {
         assert((u32)s->w44 == PC_START_TEXT && m[16] == (count == 7 ? 0x61 : 0x71) && m[100] == 0x46);
@@ -136,15 +137,28 @@ static int choose(int count, int cursor, int pad, int blocked) {
     return step;
 }
 
-static void enter(int stage, int area) {
+static void enter_at(int stage, int area, int x, int y, int z, int ang) {
     Game_work[0x50] = stage;
     Game_work[0x51] = area;
-    Stg_req spawn = {.dst = {-99, 25, 456, 0}, .ang = 987};
+    Stg_req spawn = {.dst = {x, y, z, 0}, .ang = ang};
     pc_hook_save_spawn(&spawn);
 }
 
-static void roundtrip(int stage, int area) {
-    enter(stage, area);
+static void enter(int stage, int area) {
+    enter_at(stage, area, -99, 25, 456, 987);
+}
+
+/* The test names the place it is in, so a planted fault shows where it is caught. */
+static void place(const char *name) {
+    fprintf(stderr, "%s\n", name);
+}
+
+static void flag(int n, int on) {
+    Sce_flag[n/8] = (Sce_flag[n/8] & ~(1 << n%8)) | on << n%8;
+}
+
+static void roundtrip(int stage, int area, int x, int y, int z, int ang) {
+    enter_at(stage, area, x, y, z, ang);
     Game_zenny[0] = 12123 + stage;
     Sce_flag[33] = 17;
     Player_work[0x4F4] = 9;
@@ -162,8 +176,8 @@ static void roundtrip(int stage, int area) {
     Game_restore_saved_work();
     assert(Game_zenny[0] == 12123+stage && image[0x380+33] == 17 && image[0x22C] == 9);
     assert(Stage_request->b16 == stage && Stage_request->b17 == area);
-    assert(Stage_request->dst[0] == -99 && Stage_request->dst[1] == 25 &&
-           Stage_request->dst[2] == 456 && Stage_request->ang == 987);
+    assert(Stage_request->dst[0] == x && Stage_request->dst[1] == y &&
+           Stage_request->dst[2] == z && Stage_request->ang == ang);
     memcpy(image, point, sizeof point);
     pc_hook_save_pack(image);
     assert(!memcmp(point, image, sizeof point));
@@ -269,8 +283,35 @@ int main(int argc, char **argv) {
         interrupt = 0;
         /* A pending Downtown or City Hall setup must not block the market. */
         Game_work[0x64] = Game_work[0x65] = 1;
-        roundtrip(4, 0);
-        roundtrip(0xE, 1);
+        roundtrip(4, 0, -3584, -1, 3072, 2048);
+        roundtrip(0xE, 0, -3179, -385, 2816, 0);
+        /* Stage zero is a real entrance in the opening ruin. */
+        roundtrip(0, 1, -99, 25, 456, 987);
+        /* Woods before the trigger, at boss death and after the exit cue. */
+        enter(0xA, 0);
+        prior = visits;
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 1);
+        Sce_flag[0x26 / 8] |= 1 << (0x26 % 8);
+        Sce_flag[0x604 / 8] |= 1 << (0x604 % 8);
+        assert(choose(8, 5, 0x4000, 1) == 1 && visits == prior + 1);
+        Sce_flag[0x10 / 8] |= 1 << (0x10 % 8);
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 2);
+        Sce_flag[0x26 / 8] &= ~(1 << (0x26 % 8));
+        Sce_flag[0x604 / 8] &= ~(1 << (0x604 % 8));
+        Sce_flag[0x10 / 8] &= ~(1 << (0x10 % 8));
+        /* Uptown before scene 0x41, during the lock and after victory. */
+        enter(0x19, 0);
+        prior = visits;
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 1);
+        Sce_flag[0x34 / 8] |= 1 << (0x34 % 8);
+        assert(choose(8, 5, 0x4000, 1) == 1 && visits == prior + 1);
+        enter(0x19, 3);
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 2);
+        enter(0x19, 0);
+        Sce_flag[0x52 / 8] |= 1 << (0x52 % 8);
+        assert(choose(8, 5, 0x4000, 0) == 8 && visits == prior + 3);
+        Sce_flag[0x34 / 8] &= ~(1 << (0x34 % 8));
+        Sce_flag[0x52 / 8] &= ~(1 << (0x52 % 8));
         enter(0x1A, 15);
         assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
         assert(choose(8, 5, 0x1000, 1) == 8 && !Game_work[0x81]);
@@ -283,6 +324,19 @@ int main(int argc, char **argv) {
         assert(choose(8, 6, 0x4000, 1) == 1 && pc_quit_requested());
         Game_work[0x64] = 0;
         downtown();
+        /* The Downtown attack, stage 5 area 1: flag 9 when its opening scene
+         * is over, flag 59 when it is won. */
+        enter(5, 1);
+        place("attack not begun");
+        assert(choose(8, 0, 0x1000, 0) == 8);
+        flag(9, 1);
+        place("attack under way");
+        assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);
+        flag(0x59, 1);
+        place("attack won");
+        roundtrip(5, 1, 1024, -1, 7136, 2048);
+        flag(9, 0);
+        flag(0x59, 0);
         enter(6, 0);
         Game_work[0x65] = 1;
         assert(choose(8, 5, 0x4000, 1) == 1 && !Game_work[0x81]);

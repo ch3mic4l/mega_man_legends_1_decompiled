@@ -4,6 +4,7 @@
  * OPTIONS_SHOTS=DIR keeps a picture of each page as the player sees it, with the overlay blended over it (game pictures: never commit them). */
 #include "display.h"
 #include "gpu_soft.h"
+#include "gpu_classic.h"
 #include "hooks.h"
 #include "mojislot.h"
 #include "taskrec.h"
@@ -150,6 +151,21 @@ static void at_exit(void) {
     printf("ram %08x\n", fnv(ps1ram, 0x200000));
 }
 
+/* Reference for --no-options-pages. Draw an opaque black quad in place of
+ * the game's subtract, then let its normal tint, frame and text draw. */
+static void reference(const u32 *words, u32 count, void *user) {
+    if (count == 5 && words[0] >> 24 == 0x2A && Moji_work[0].w48 == (s32)Pad_layout_message[0]) {
+        for (int i = 0; i < 5; i++) {
+            if (Moji_work[i].flags >> 31 && words == PS1_P(const u32, Moji_work[i].prim[1]) + 1) {
+                u32 black[5] = {0x28000000, words[1], words[2], words[3], words[4]};
+                gpu_soft_sink(black, count, user);
+                return;
+            }
+        }
+    }
+    gpu_soft_sink(words, count, user);
+}
+
 void __real_pc_hook_pads_update(void);
 void __wrap_pc_hook_pads_update(void) {
     static int called, drawing, was[7] = {-1}, since;
@@ -161,6 +177,7 @@ void __wrap_pc_hook_pads_update(void) {
     __real_pc_hook_pads_update();
     if (!drawing && (Game_work[0] == START_STATE || Title_task_rec.b.state == TITLE_OPTIONS)) { /* a run without a window draws nothing by itself */
         gpu_soft_install();
+        if (getenv("OPTIONS_REFERENCE")) gpu_set_prim_sink(reference, NULL);
         drawing = 1;
     }
     now[4] = pc_options_menu_page();

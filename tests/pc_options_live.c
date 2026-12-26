@@ -27,6 +27,7 @@
  *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
  *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
  *     *gameover   in play: GAME OVER begins, as when Mega Man's last record is done (the game's main state 9, step 0)
+ *     *hold:N     on PRESS START (state 2, sub 3): sets the hold countdown (Title_task_rec.b.f04, default 900) to N (1..900)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
  *     *names      with a page of the Options layer up: a `name` line for every input of the three columns that has a name it can be saved by
  *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the text the Key bindings
@@ -75,6 +76,7 @@
 #include "gpu_soft.h"
 #include "hooks.h"
 #include "mojislot.h"
+#include "ps1ptr.h"
 #include "pad.h"
 #include "padstate.h"
 #include "plwork.h"
@@ -132,6 +134,26 @@ static int window_up(void) {
 
 static int options_up(void) {
     return (Moji_work[0].flags >> 31) != 0 && Moji_work[0].w48 == (s32)Pad_layout_message[0];
+}
+
+/* Observe every delivered packet, including the walk between the title
+ * task exit and the next pad update. A turned page can hide all three. */
+static void watch_window(const u32 *packet, u32 n, void *user) {
+    (void)user;
+    if (n != 5 || packet[0] >> 24 != 0x2A) return;
+    if (!options_up()) {
+        printf("outside %u %d %d %06x\n", pc_hooks_frames_completed() + 1, (s16)packet[1], (s16)(packet[1] >> 16), packet[0] & 0xffffff);
+        return;
+    }
+    for (int i = 0; i < 5; i++) {
+        if (!(Moji_work[i].flags >> 31) || packet != PS1_P(const u32, Moji_work[i].prim[1]) + 1) continue;
+        if ((packet[0] & 0xffffff) != 0xffffff) {
+            fprintf(stderr, "light Options window pass=%u page=%d slot=%d rgb=%06x\n",
+                    pc_hooks_frames_completed() + 1, pc_options_menu_page(), i, packet[0] & 0xffffff);
+            exit(12);
+        }
+        printf("window %u %d %06x\n", pc_hooks_frames_completed() + 1, i, packet[0] & 0xffffff);
+    }
 }
 
 /* The command each text window stands at (0: no window), the first five windows' in one number, the first at the top. */
@@ -629,6 +651,14 @@ static int step(char *word) {
         Game_work[1] = 0;
         return 1;
     }
+    if (strncmp(word, "*hold:", 6) == 0) {
+        char *end = NULL;
+        long n = strtol(word + 6, &end, 10);
+
+        if (end == word + 6 || *end != '\0' || Title_task_rec.b.state != 2 || Title_task_rec.b.sub != 3 || n < 1 || n > 0x384) exit(8);
+        *(u16 *)&Title_task_rec.b.f04 = (u16)n; /* PS1-layout: Title_step_scene_hold's u16 countdown at +4 */
+        return 1;
+    }
     if (strcmp(word, "*question") == 0 || strcmp(word, "*questions") == 0) {
         answer_question = word[9] == 's' ? 2 : 1;
         return 1;
@@ -889,6 +919,7 @@ void __wrap_pc_hook_frame(void) {
     if (words[0] == NULL) {
         char *text = strdup(getenv("LIVE"));
         SDL_Event e;
+        if (getenv("LIVE_WINDOWS")) gpu_select_set_packet_listener(watch_window, NULL, NULL);
 
         for (text = strtok(text, " \n"); text != NULL; text = strtok(NULL, " \n")) {
             if (count == (int)SDL_arraysize(words)) exit(8);
@@ -906,6 +937,22 @@ void __wrap_pc_hook_frame(void) {
         printf("twin %u %016llx %016llx %08x %016llx %016llx\n", pc_hooks_frames_completed() + 1,
                checksum(ps1ram, 2 * 1024 * 1024), checksum(gpu_soft_vram(), 1024 * 512 * sizeof(u16)), font(1),
                checksum(games_own, record) ^ checksum(games_own + after, 2 * 1024 * 1024 - after), checksum(games_own, 2 * 1024 * 1024));
+        if (getenv("LIVE_CONFIRM")) {
+            /* Cross in pad history, Card_screen_step and the four MojiSlot
+             * held words (+0xB8, stride 0xC4). Retain every other bit. */
+            static u8 copy[sizeof(games)];
+            const size_t fields[] = {record + 3, record + 0x27, record + 0x29, record + 0x2B, record + 0x2D,
+                                     0x98919, 0xBB771, 0xBB835, 0xBB8F9, 0xBB9BD, 0xB52D1, 0xB52CD}; /* Player_work + 0x120 and +0x11C */
+            unsigned bits = 0;
+            size_t k;
+            memcpy(copy, ps1ram, sizeof(copy));
+            for (k = 0; k < SDL_arraysize(fields); ++k) {
+                size_t pos = fields[k];
+                bits |= ((copy[pos] >> 6) & 1u) << k;
+                copy[pos] &= ~0x40;
+            }
+            printf("confirm %u %016llx %u\n", pc_hooks_frames_completed() + 1, checksum(copy, sizeof(copy)), bits);
+        }
     }
     if (Title_task_rec.b.state < 4) at_title = 1;       /* the title and its demos; 4 is its menu, 5 Continue, 6 Options */
     else if (Game_work[0] == 1) at_title = 0;
