@@ -1595,8 +1595,8 @@ PLANTED = {NOWHERE: "      door:\n        from: cd:11+90\n        why: planted\n
     ("", ["drops"], ["game.long_drops=on"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"]),
     ("", ["look", "ruin"], ["controls.crosshair_size=10,controls.scheme=2.0", "graphics.fix_flicker=on"], None, ["optionpairs: PASS: 2 rows over 2 routes, 0 failed"]),
     ("alone", ["start"], ["game.play_timer=on"], ["game.play_timer=on"], ["pass 1200: ram"]),
-    ("names", ["ruin"], ["controls.scheme=2.0"], ["controls.scheme=2.0"], ["ruin: not as without controls.scheme, which is not used yet: pass ", ": ram "]),
-    ("", ["ruin"], ["controls.scheme=2.0"], None, ["optionpairs: PASS: 1 rows over 1 routes, 0 failed"]),
+    ("names", ["look", "ruin"], ["controls.scheme=2.0"], ["controls.scheme=2.0"], ["ruin: not as without controls.scheme, which is not used yet: pass ", ": ram "]),
+    ("", ["look", "ruin"], ["controls.scheme=2.0"], None, ["optionpairs: PASS: 1 rows over 2 routes, 0 failed"]),
     ("together", ["start"], ["game.play_timer=on", "controls.button_pictures=ybax", "game.play_timer=on,controls.button_pictures=ybax,game.fast_loading=on"], [],
      ["shortest set that fails: controls.button_pictures=ybax game.play_timer=on\n"]),
     ("play", ["field"], ["game.run_and_shoot=on", "game.save_anywhere=on", "game.run_and_shoot=on,game.save_anywhere=on"], [],
@@ -1605,7 +1605,8 @@ def test_wrong_options_are_found(tmp_path, mutant, routes, rows, wrong, says):
     """In the real game. Each option of a pair is right alone, and the two together are not; Fix flicker writes a byte of the game's memory; an entry
     says that the sight is seen on a route where no mouse aims (the entry's text, with one route more, in place of a mutant); and, the control, the same
     rows with nothing planted pass (on `look`, where the mouse aims, and `ruin`, the route on which Fix flicker changes a picture). With scheme 2.0 a letter
-    of a message stands a line lower (`names`: a field the names of keys do not write, so the memory is another one), and the control: the scheme alone passes on `ruin`, whose talk names keys. An entry says that
+    of a message stands a line lower (`names`: a field the names of keys do not write, so the memory is another one), and the control: the scheme alone passes on `look` and `ruin` (`ruin`, whose talk names keys, and `look`, where the mouse turns him: on `ruin` alone the scheme's
+    run is as the one with everything off on every pass once the names are judged as written, which the tool rightly calls a gap). An entry says that
     Mash text makes the drops of the route `drops` last longer (the test of Drops last longer, on drops that last as ever); the row of Drops last longer itself passes there. `wrong`: the rows of one option that fail; None: no row fails."""
     assert (ROOT / "build/pc/pc_game").is_file() and (ROOT / "disks/us/MEGAMAN_LEGENDS.chd").is_file(), "asked for, and there is no program or no disc image"
     subprocess.run(["ninja", "-f", "build/pc/build.ninja", "build/pc/pc_game"], cwd=ROOT, check=True, stdout=subprocess.DEVNULL)      # not an old one
