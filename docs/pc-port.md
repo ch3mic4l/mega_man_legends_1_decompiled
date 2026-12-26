@@ -2481,7 +2481,7 @@ pages all read that table; a feature asks `pc_option(PC_OPT_...)` and keeps no s
 * **Default and off.** `fallback` is the row's default, `off` the 1.0 behaviour. Eleven rows keep "nobody chose" (`PC_OPTION_FOLLOWS`) until
   the player chooses, and `pc_option_default` alone decides what that reads as. Nine are on for a player and off (`off`, 1.0's behaviour) in a developer run:
   `controls.scheme`, `game.run_and_shoot`, `game.fast_loading`, `game.save_anywhere`, `game.play_timer`, `game.skip_cutscenes`, `game.mash_text`, `game.long_drops`, `game.pause_background` (the
-  user, 2026-12-24; the row's `player`). `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player` too).
+  the row's `player`). `controls.button_pictures` is Auto for a player and the shapes in a developer run (the row's `player` too).
   `pc_main.c` says which it is, once (`pc_option_player_start`): `--play`, the launcher or no arguments is a player.
   `--list-options` prints the player's. A tool with `--play` that replays or compares names 1.0's values itself (`tools/pc/original.py`).
   The eleventh row, `graphics.fix_flicker`, is off with the original renderer and on with the other one (GPU-Q3), decided in

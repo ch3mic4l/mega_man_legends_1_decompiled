@@ -6,6 +6,7 @@
 #include "pad_sdl.h"
 #include "../features/input/bind.h"
 #include "../features/input/input_sdl.h"
+#include "../features/options/option_table.h"
 #include "video_vk.h"
 #include "overlay_sdl.h"
 
@@ -340,6 +341,7 @@ u16 pc_video_question_buttons(PcVideo *v) {
 }
 
 int pc_video_pump(PcVideo *v) {
+    bool pause = pc_option(PC_OPT_PAUSE_BACKGROUND);
     SDL_Event ev;
 
     SDL_UpdateGamepads();
@@ -350,13 +352,13 @@ int pc_video_pump(PcVideo *v) {
             ev.type == SDL_EVENT_WINDOW_RESTORED) v->redraw = true;
         if (ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED) {
             v->had_focus = true;
-            if (v->unfocused) pc_bind_let_go();
+            if (pause && v->unfocused) pc_bind_let_go();
         }
-        if ((v->unfocused || v->minimized) &&
+        if (pause && (v->unfocused || v->minimized) &&
             (ev.type == SDL_EVENT_KEY_DOWN || ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN ||
              ev.type == SDL_EVENT_MOUSE_WHEEL || ev.type == SDL_EVENT_MOUSE_MOTION ||
              ev.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || ev.type == SDL_EVENT_GAMEPAD_AXIS_MOTION)) continue;
-        if (ev.type == SDL_EVENT_KEY_DOWN && ev.key.repeat) continue;
+        if (pause && ev.type == SDL_EVENT_KEY_DOWN && ev.key.repeat) continue;
         if (pc_input_owns_key(&ev)) {
             pc_pad_sdl_handle_event(&ev);
             continue;

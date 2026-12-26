@@ -15,6 +15,7 @@ def focus_game(tmp_path_factory):
     return build_game(tmp_path_factory.mktemp("focus"), source, [*WRAPS, "SDL_WaitEventTimeout", "pc_video_pump", "pc_video_wait_focus"])
 
 
+@pytest.mark.xdist_group("focus_redraw")
 @pytest.mark.skipif("MML_CARD" not in os.environ, reason="private GPU screen required")
 @pytest.mark.parametrize("scale", [0, 2, 4])
 @pytest.mark.parametrize("filter_name", ["off", "fsr1"])

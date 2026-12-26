@@ -16,6 +16,10 @@ Run `make JOBS=4`, `.venv/bin/python tools/pc/functest_mjs.py --prepare-checkout
 `.venv/bin/python tools/pc/configure_pc.py` there first. The probe temporarily instruments the game build,
 compares per-pass RAM hashes and saves against an uninterrupted run and checks the clocks during real window switches.
 Use a fresh job for normal builds afterwards. A failing comparison exits nonzero.
+For the paused window comparison, run `make JOBS=4`, `make pc-vk-game PC_JOBS=4` and
+`.venv/bin/python tools/pc/gpu_run.py --window-manager -- .venv/bin/python -m pytest -n 4 --dist loadgroup tests/test_focus_live.py`
+in a fresh MJS GPU job. Without the private screen only the held-control cases run.
+
 
 ## Buster movement
 

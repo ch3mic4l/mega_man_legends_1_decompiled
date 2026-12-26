@@ -139,7 +139,7 @@ def test_on_from_start(game, tmp_path):
     slow = moves(run, "text", "read")
     run = ok(play(game, tmp_path, f"{NEW_GAME}{PROMPT}{TEXT}"))
     assert slow > moves(run, "text", "read") * 3 // 2 and "fast wait begin" in run.text + run.errors
-    assert run.marks["prompt"]["options"][11:] == "00"
+    assert run.marks["prompt"]["options"][11:] == "11"
     assert run.marks["prompt"]["options"].startswith("3111111") and "Skip Cutscene" in run.marks["prompt"]["overlay"] and "run fast" in run.errors
 
 
