@@ -4832,3 +4832,215 @@ def test_active_merge_reads_real_mergetip_lock_and_log(tmp_path):
     # After holder exits (dead service): lock released -> None.
     (orch / "mergetip.log").write_text(f"=== 2026-12-25 15:28:41 lane6 {r1}\n")
     assert fr.active_merge(orch) is None
+
+
+# ---- m7-flowpicked20afix1: merge commits with resolution changes of their own ---------------------------------------------------
+
+def test_approved_unmerged_merge_with_own_changes_reported_and_controls(tmp_path, monkeypatch):
+    """Real-git regression for m7-flowpicked20afix1:
+    1) Reviewer's case: merge with an adjustment file in neither parent, both parents cherry-picked -x -> REPORTED.
+    2) Same resolution landed by merge -> NOT reported.
+    3) Same resolution landed by `git cherry-pick -m 1 -x` -> NOT reported.
+    4) Same resolution landed by `git cherry-pick -m 1` (without -x, after both parents landed and onto parent 1) -> NOT reported.
+    5) Plain merge (empty --remerge-diff), both parents cherry-picked -x -> NOT reported.
+    6) Conflict resolved to one side's text: non-empty --remerge-diff -> REPORTED until the merge lands."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+
+    def _new_repo(sub):
+        r, g, base, make_commit = _real_git_repo(tmp_path / sub)
+        rdir = tmp_path / sub / "reviews"
+        rdir.mkdir()
+
+        def mk_rev(name, b, t):
+            p = rdir / f"{name}.md"
+            p.write_text(f"# Review\n\nReviewed `{b}..{t}`.\nVERDICT: APPROVE\n")
+            return review(f"{name}-rev", name, "approve", NOW - 10 * H, report=str(p))[0]
+
+        return r, g, base, make_commit, mk_rev
+
+    # 1) Reviewer's case: merge adds adj.txt (in neither parent); parents cherry-picked -x into mml1-2.0 -> REPORTED.
+    r1, g1, base1, mc1, mk1 = _new_repo("reviewer_case")
+    c1 = mc1(base1, "b1", "f1.txt", "one\n", "[tools] m7-m1-r1: f1")
+    c2 = mc1(base1, "b2", "f2.txt", "two\n", "[tools] m7-m2-r1: f2")
+    g1("checkout", "-q", "b1")
+    g1("merge", "--no-commit", "--no-ff", "b2")
+    (r1 / "adj.txt").write_text("integration adjustment\n")
+    g1("add", "adj.txt")
+    g1("commit", "-q", "-m", "[tools] m7-m1-r1: merge b2 with adjustment")
+    m_adj = g1("rev-parse", "HEAD")
+    g1("checkout", "-q", "mml1-2.0")
+    g1("cherry-pick", "-x", c1)
+    g1("cherry-pick", "-x", c2)
+    assert not (r1 / "adj.txt").exists()  # independent oracle: adjustment absent from integration
+    au1, _ = fr.collect_approved_unmerged(str(r1), "mml1-2.0", [mk1("mml-m7-madj-r1", base1, m_adj)], [])
+    assert [x["task"] for x in au1["outer"]] == ["mml-m7-madj-r1"]
+    assert au1["outer"][0]["commits"] == 1
+    assert au1["commits"] == 1
+    assert au1["unreadable"] == []
+
+    # 2) Control: same resolution really landed by merge into mml1-2.0 -> NOT reported.
+    g1("merge", "--no-ff", "-m", "merge m_adj", m_adj)
+    assert (r1 / "adj.txt").read_text() == "integration adjustment\n"
+    au2, _ = fr.collect_approved_unmerged(str(r1), "mml1-2.0", [mk1("mml-m7-madj-r1", base1, m_adj)], [])
+    assert au2["outer"] == [] and au2["commits"] == 0 and au2["unreadable"] == []
+
+    # 3) Control: same resolution landed by `git cherry-pick -m 1 -x` -> NOT reported.
+    r3, g3, base3, mc3, mk3 = _new_repo("cp_m1_x")
+    c3a = mc3(base3, "b1", "f1.txt", "one\n", "[tools] m7-cp3a-r1: f1")
+    c3b = mc3(base3, "b2", "f2.txt", "two\n", "[tools] m7-cp3b-r1: f2")
+    g3("checkout", "-q", "b1")
+    g3("merge", "--no-commit", "--no-ff", "b2")
+    (r3 / "adj.txt").write_text("integration adjustment\n")
+    g3("add", "adj.txt")
+    g3("commit", "-q", "-m", "[tools] m7-cp3-r1: merge b2 with adjustment")
+    m3 = g3("rev-parse", "HEAD")
+    g3("checkout", "-q", "mml1-2.0")
+    g3("cherry-pick", "-x", c3a)
+    g3("cherry-pick", "-x", c3b)
+    g3("cherry-pick", "-m", "1", "-x", m3)
+    assert (r3 / "adj.txt").read_text() == "integration adjustment\n"
+    au3, _ = fr.collect_approved_unmerged(str(r3), "mml1-2.0", [mk3("mml-m7-cp3-r1", base3, m3)], [])
+    assert au3["outer"] == [] and au3["commits"] == 0 and au3["unreadable"] == []
+
+    # 4a) Control: `git cherry-pick -m 1` WITHOUT -x (after both parents already landed) -> NOT reported (remerge patch-id).
+    r4a, g4a, base4a, mc4a, mk4a = _new_repo("cp_m1_nox_both")
+    c4a1 = mc4a(base4a, "b1", "f1.txt", "one\n", "[tools] m7-cp4a1-r1: f1")
+    c4a2 = mc4a(base4a, "b2", "f2.txt", "two\n", "[tools] m7-cp4a2-r1: f2")
+    g4a("checkout", "-q", "b1")
+    g4a("merge", "--no-commit", "--no-ff", "b2")
+    (r4a / "adj.txt").write_text("integration adjustment\n")
+    g4a("add", "adj.txt")
+    g4a("commit", "-q", "-m", "[tools] m7-cp4a-r1: merge b2 with adjustment")
+    m4a = g4a("rev-parse", "HEAD")
+    g4a("checkout", "-q", "mml1-2.0")
+    g4a("cherry-pick", "-x", c4a1)
+    g4a("cherry-pick", "-x", c4a2)
+    g4a("cherry-pick", "-m", "1", m4a)
+    assert (r4a / "adj.txt").read_text() == "integration adjustment\n"
+    au4a, _ = fr.collect_approved_unmerged(str(r4a), "mml1-2.0", [mk4a("mml-m7-cp4a-r1", base4a, m4a)], [])
+    assert au4a["outer"] == [] and au4a["commits"] == 0 and au4a["unreadable"] == []
+
+    # 4b) Control: `git cherry-pick -m 1` WITHOUT -x onto parent 1 (first-parent patch-id) -> NOT reported.
+    r4b, g4b, base4b, mc4b, mk4b = _new_repo("cp_m1_nox_p1")
+    c4b1 = mc4b(base4b, "b1", "f1.txt", "one\n", "[tools] m7-cp4b1-r1: f1")
+    c4b2 = mc4b(base4b, "b2", "f2.txt", "two\n", "[tools] m7-cp4b2-r1: f2")
+    g4b("checkout", "-q", "b1")
+    g4b("merge", "--no-commit", "--no-ff", "b2")
+    (r4b / "adj.txt").write_text("integration adjustment\n")
+    g4b("add", "adj.txt")
+    g4b("commit", "-q", "-m", "[tools] m7-cp4b-r1: merge b2 with adjustment")
+    m4b = g4b("rev-parse", "HEAD")
+    g4b("checkout", "-q", "mml1-2.0")
+    g4b("cherry-pick", "-x", c4b1)
+    g4b("cherry-pick", "-m", "1", m4b)
+    assert (r4b / "adj.txt").read_text() == "integration adjustment\n"
+    # c4b2 is still not individually in mml1-2.0 (only its merge m4b was picked), so test range c4b2..m4b (own = {c4b1, m4b}):
+    au4b, _ = fr.collect_approved_unmerged(str(r4b), "mml1-2.0", [mk4b("mml-m7-cp4b-r1", c4b2, m4b)], [])
+    assert au4b["outer"] == [] and au4b["commits"] == 0 and au4b["unreadable"] == []
+
+    # 5) Control: plain merge (empty --remerge-diff), both parents cherry-picked -x -> NOT reported.
+    r5, g5, base5, mc5, mk5 = _new_repo("plain_merge")
+    c5a = mc5(base5, "b1", "p1.txt", "p1\n", "[tools] m7-p5a-r1: p1")
+    c5b = mc5(base5, "b2", "p2.txt", "p2\n", "[tools] m7-p5b-r1: p2")
+    g5("checkout", "-q", "b1")
+    g5("merge", "--no-ff", "-m", "[tools] m7-p5-r1: plain merge b2", "b2")
+    m5 = g5("rev-parse", "HEAD")
+    g5("checkout", "-q", "mml1-2.0")
+    g5("cherry-pick", "-x", c5a)
+    g5("cherry-pick", "-x", c5b)
+    au5, _ = fr.collect_approved_unmerged(str(r5), "mml1-2.0", [mk5("mml-m7-p5-r1", base5, m5)], [])
+    assert au5["outer"] == [] and au5["commits"] == 0 and au5["unreadable"] == []
+
+    # 6) Conflict resolved to one side's text: --remerge-diff is non-empty (discarding the other side is a merge decision),
+    # so the merge stays REPORTED when parents land separately, and clears once the merge itself lands.
+    r6, g6, base6, mc6, mk6 = _new_repo("conflict_one_side")
+    c6a = mc6(base6, "b1", "shared.txt", "side1\n", "[tools] m7-c6a-r1: side1")
+    c6b = mc6(base6, "b2", "shared.txt", "side2\n", "[tools] m7-c6b-r1: side2")
+    g6("checkout", "-q", "b1")
+    res = _REAL_SUBPROCESS_RUN(["git", "merge", "--no-ff", "b2"], cwd=str(r6), capture_output=True, text=True)
+    assert res.returncode != 0  # real conflict
+    (r6 / "shared.txt").write_text("side1\n")  # resolved to side1's exact text
+    g6("add", "shared.txt")
+    g6("commit", "-q", "-m", "[tools] m7-c6-r1: merge b2 keeping side1")
+    m6 = g6("rev-parse", "HEAD")
+    g6("checkout", "-q", "mml1-2.0")
+    g6("cherry-pick", "-x", c6a)
+    # Picking c6b on top with -X theirs simulates parents landing with side2 winning instead of m6's side1 resolution:
+    g6("cherry-pick", "-x", "-X", "theirs", c6b)
+    assert (r6 / "shared.txt").read_text() == "side2\n"
+    au6, _ = fr.collect_approved_unmerged(str(r6), "mml1-2.0", [mk6("mml-m7-c6-r1", base6, m6)], [])
+    assert [x["task"] for x in au6["outer"]] == ["mml-m7-c6-r1"]
+    assert au6["outer"][0]["commits"] == 1
+    assert au6["unreadable"] == []
+    # Once m6 itself is merged into mml1-2.0, it clears:
+    g6("merge", "--no-ff", "-X", "theirs", "-m", "land m6", m6)
+    au6_done, _ = fr.collect_approved_unmerged(str(r6), "mml1-2.0", [mk6("mml-m7-c6-r1", base6, m6)], [])
+    assert au6_done["outer"] == [] and au6_done["commits"] == 0
+
+
+def test_approved_unmerged_merge_octopus_and_remerge_refusal_gap(tmp_path, monkeypatch):
+    """Fail-closed / Contract (b)/(c): an octopus merge (>2 parents) or a git refusal/warning on
+    `git show --remerge-diff` emits a GAP line in `unreadable` and NEVER counts the merge as merged."""
+    monkeypatch.setattr(fr.subprocess, "run", _REAL_SUBPROCESS_RUN)
+    repo, g, base, make_commit = _real_git_repo(tmp_path / "octo")
+    c1 = make_commit(base, "b1", "a.txt", "a\n", "[tools] m7-o1-r1: a")
+    c2 = make_commit(base, "b2", "b.txt", "b\n", "[tools] m7-o2-r1: b")
+    c3 = make_commit(base, "b3", "c.txt", "c\n", "[tools] m7-o3-r1: c")
+    g("checkout", "-q", "b1")
+    g("merge", "--no-ff", "-m", "[tools] m7-octo-r1: octopus merge", "b2", "b3")
+    m_octo = g("rev-parse", "HEAD")
+    g("checkout", "-q", "mml1-2.0")
+    for c in (c1, c2, c3):
+        g("cherry-pick", "-x", c)
+    rdir = tmp_path / "octo" / "reviews"
+    rdir.mkdir()
+    rp = rdir / "octo.md"
+    rp.write_text(f"# Review\n\nReviewed `{base}..{m_octo}`.\nVERDICT: APPROVE\n")
+    tasks = [review("mml-m7-octo-r1-rev", "mml-m7-octo-r1", "approve", NOW - 10 * H, report=str(rp))[0]]
+
+    au_octo, _ = fr.collect_approved_unmerged(str(repo), "mml1-2.0", tasks, [])
+    assert len(au_octo["unreadable"]) == 1
+    assert "octopus merge" in au_octo["unreadable"][0]["reason"]
+    assert [x["task"] for x in au_octo["outer"]] == ["mml-m7-octo-r1"]
+    assert au_octo["commits"] == 1
+
+    # Old git refusing --remerge-diff (exit 129) -> GAP, never merged.
+    r2, g2, base2, mc2 = _real_git_repo(tmp_path / "oldgit")
+    x1 = mc2(base2, "b1", "a.txt", "a\n", "[tools] m7-og1-r1: a")
+    x2 = mc2(base2, "b2", "b.txt", "b\n", "[tools] m7-og2-r1: b")
+    g2("checkout", "-q", "b1")
+    g2("merge", "--no-ff", "-m", "[tools] m7-og-r1: merge", "b2")
+    m_og = g2("rev-parse", "HEAD")
+    g2("checkout", "-q", "mml1-2.0")
+    g2("cherry-pick", "-x", x1)
+    g2("cherry-pick", "-x", x2)
+    rp2 = tmp_path / "oldgit" / "rev.md"
+    rp2.write_text(f"# Review\n\nReviewed `{base2}..{m_og}`.\nVERDICT: APPROVE\n")
+    tasks2 = [review("mml-m7-og-r1-rev", "mml-m7-og-r1", "approve", NOW - 10 * H, report=str(rp2))[0]]
+
+    real_run = fr._run
+
+    def refuse_remerge(cmd, cwd=None, timeout=None, input=None):
+        if "--remerge-diff" in cmd:
+            return 129, "", "fatal: unrecognized argument: --remerge-diff\n"
+        return real_run(cmd, cwd=cwd, timeout=timeout, input=input)
+
+    monkeypatch.setattr(fr, "_run", refuse_remerge)
+    au_old, _ = fr.collect_approved_unmerged(str(r2), "mml1-2.0", tasks2, [])
+    assert len(au_old["unreadable"]) == 1
+    assert "--remerge-diff failed (exit 129)" in au_old["unreadable"][0]["reason"]
+    assert [x["task"] for x in au_old["outer"]] == ["mml-m7-og-r1"]
+    assert au_old["commits"] == 1
+
+    # Exit 0 with stderr warning from --remerge-diff -> GAP, never merged.
+    def warn_remerge(cmd, cwd=None, timeout=None, input=None):
+        if "--remerge-diff" in cmd:
+            return 0, "", "warning: cannot do remerge-diff\n"
+        return real_run(cmd, cwd=cwd, timeout=timeout, input=input)
+
+    monkeypatch.setattr(fr, "_run", warn_remerge)
+    au_warn, _ = fr.collect_approved_unmerged(str(r2), "mml1-2.0", tasks2, [])
+    assert len(au_warn["unreadable"]) == 1
+    assert "--remerge-diff warned" in au_warn["unreadable"][0]["reason"]
+    assert [x["task"] for x in au_warn["outer"]] == ["mml-m7-og-r1"]
+    assert au_warn["commits"] == 1

@@ -1779,18 +1779,84 @@ def _base_subject_matches(repo, base_refs, wanted_subjects):
 
 
 def _commit_patch_ids(repo, shas):
-    """Compute stable git patch-ids for `shas` via `git log -p` and `git patch-id --stable`,
+    """Compute stable git patch-ids for `shas` via `git log -m --first-parent -p` and `git patch-id --stable`,
     excluding `docs/claims.md` so a picked commit that dropped a bundled claim hunk still matches
-    its original by subject and non-claims patch-id (a claims-only diff yields no patch-id)."""
+    its original by subject and non-claims patch-id (a claims-only diff yields no patch-id).
+    Passing `-m --first-parent` produces the first-parent diff for merge commits as well (matching
+    `git cherry-pick -m 1`)."""
     uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
     if not uniq:
         return {}
     rc, patch_out = _git_stdin(repo, "\n".join(uniq) + "\n",
-                               "log", "--no-walk=unsorted", "-p", "--format=commit %H",
+                               "log", "--no-walk=unsorted", "-m", "--first-parent", "-p", "--format=commit %H",
                                "--stdin", "--", ".", ":(exclude)docs/claims.md")
     if rc != 0:
         raise CollectError(f"git log --no-walk -p failed (exit {rc})")
     rc2, pid_out, pid_err = _run(["git", "patch-id", "--stable"], cwd=str(repo), timeout=GIT_TIMEOUT_S, input=patch_out)
+    if rc2 != 0:
+        raise CollectError(f"git patch-id --stable failed (exit {rc2}): {pid_err.strip()[:200]}")
+    out = {}
+    for line in pid_out.splitlines():
+        m = PATCH_ID_LINE_RE.match(line.strip())
+        if m and m.group(1) != ZERO_PATCH_ID:
+            out[m.group(2).lower()] = m.group(1).lower()
+    return out
+
+
+def _inspect_merge_commits(repo, merge_shas, parents):
+    """Classify each merge commit in `merge_shas` by whether its resolution holds changes of its own.
+    Returns `{sha: (status, detail)}` where `status` is one of:
+    - `"plain"`: 2-parent merge whose `git show --remerge-diff` is empty (clean auto-merge);
+    - `"changes"`: 2-parent merge whose `git show --remerge-diff` is non-empty (conflict resolution,
+      extra edits, or a file in neither parent);
+    - `"gap"`: octopus merge (>2 parents), git refused `--remerge-diff` (non-zero exit or stderr warning),
+      or unreadable merge; never treated as merged.
+    Each unique commit SHA is inspected at most once per call."""
+    out = {}
+    for sha in sorted({s.lower() for s in merge_shas if isinstance(s, str) and s}):
+        ps = parents.get(sha, ())
+        if len(ps) > 2:
+            out[sha] = ("gap", f"octopus merge {sha[:9]} ({len(ps)} parents): --remerge-diff unsupported")
+            continue
+        rc, diff_out, err = _run(
+            ["git", "show", "--remerge-diff", "--format=", "--no-color", "--no-ext-diff", sha],
+            cwd=str(repo), timeout=GIT_TIMEOUT_S,
+        )
+        if rc != 0:
+            err_line = (err or "").strip().splitlines()[0][:120] if (err or "").strip() else f"exit {rc}"
+            out[sha] = ("gap", f"merge {sha[:9]}: git show --remerge-diff failed (exit {rc}): {err_line}")
+            continue
+        if (err or "").strip():
+            err_line = err.strip().splitlines()[0][:120]
+            out[sha] = ("gap", f"merge {sha[:9]}: git show --remerge-diff warned: {err_line}")
+            continue
+        if diff_out.strip():
+            out[sha] = ("changes", "")
+        else:
+            out[sha] = ("plain", "")
+    return out
+
+
+def _merge_remerge_patch_ids(repo, merge_shas):
+    """Compute stable git patch-ids of `--remerge-diff` (excluding `docs/claims.md`) for 2-parent merge commits,
+    so a merge resolution landed via `git cherry-pick -m 1` after both parents were already in base matches by
+    subject and remerge patch-id."""
+    uniq = sorted({s.lower() for s in merge_shas if isinstance(s, str) and s})
+    if not uniq:
+        return {}
+    chunks = []
+    for sha in uniq:
+        rc, diff_out, err = _run(
+            ["git", "show", "--remerge-diff", "--format=commit %H", "--no-color", "--no-ext-diff",
+             sha, "--", ".", ":(exclude)docs/claims.md"],
+            cwd=str(repo), timeout=GIT_TIMEOUT_S,
+        )
+        if rc != 0:
+            raise CollectError(f"git show --remerge-diff {sha[:9]} failed (exit {rc}): {(err or '').strip()[:200]}")
+        chunks.append(diff_out)
+    rc2, pid_out, pid_err = _run(
+        ["git", "patch-id", "--stable"], cwd=str(repo), timeout=GIT_TIMEOUT_S, input="".join(chunks),
+    )
     if rc2 != 0:
         raise CollectError(f"git patch-id --stable failed (exit {rc2}): {pid_err.strip()[:200]}")
     out = {}
@@ -1945,7 +2011,8 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
         return seen
 
     review_tips_by_id = {}
-    prelim_reviews = []
+    raw_reviews = []
+    all_own_merges = set()
     for r in approved:
         rid = r["id"]
         if rid in merged_tip_reviews:
@@ -1987,12 +2054,35 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
             own_commits = tip_reach - reachable(full_base)
         else:
             own_commits = set(tip_reach)
-        own_nonmerge = {c for c in own_commits if len(parents.get(c, ())) <= 1}
-        if not own_nonmerge:
+        if not own_commits:
             continue
-        prelim_reviews.append({**r, "full_rev": full_tip, "own_commits": own_nonmerge})
+        all_own_merges.update(c for c in own_commits if len(parents.get(c, ())) > 1)
+        raw_reviews.append((r, full_tip, own_commits))
 
-    # Determine which candidate non-merge commits are accounted for as merged or claim-only.
+    merge_status = _inspect_merge_commits(repo, all_own_merges, parents) if all_own_merges else {}
+    prelim_reviews = []
+    gap_merges = set()
+    for r, full_tip, own_commits in raw_reviews:
+        own_kept = set()
+        for c in sorted(own_commits):
+            if len(parents.get(c, ())) <= 1:
+                own_kept.add(c)
+            else:
+                st, detail = merge_status.get(c, ("gap", f"merge {c[:9]}: unclassified"))
+                if st == "plain":
+                    continue
+                if st == "gap":
+                    unreadable.append({"review": r["id"], "task": r.get("of") or r["id"],
+                                       "report": r.get("report"), "reason": detail})
+                    gap_merges.add(c)
+                    own_kept.add(c)
+                else:
+                    own_kept.add(c)
+        if not own_kept:
+            continue
+        prelim_reviews.append({**r, "full_rev": full_tip, "own_commits": own_kept})
+
+    # Determine which candidate commits (non-merges and merges with own resolution changes) are accounted for.
     all_candidates = set().union(*(r["own_commits"] for r in prelim_reviews)) if prelim_reviews else set()
     merged_commits = set()
 
@@ -2049,17 +2139,33 @@ def collect_approved_unmerged(repo, branch, tasks, tips, open_tip_revs=(), branc
                 if c in picked:
                     merged_commits.add(c)
 
-        # 1c) same subject and same patch-id in base_refs
-        rem3 = sorted(all_candidates - merged_commits)
+        # 1c) same subject and same patch-id in base_refs (excluding gap merges)
+        rem3 = sorted(all_candidates - merged_commits - gap_merges)
         if rem3:
             wanted_subjects = {subj_files[c][0] for c in rem3 if c in subj_files}
             base_matched = _base_subject_matches(repo, base_refs, wanted_subjects)
             if base_matched:
                 pids = _commit_patch_ids(repo, rem3 + list(base_matched))
                 base_pairs = {(subj, pids[msha]) for msha, subj in base_matched.items() if msha in pids}
+                rem3_merges = [
+                    c for c in rem3
+                    if len(parents.get(c, ())) == 2
+                    and merge_status.get(c, ("", ""))[0] == "changes"
+                    and c in subj_files
+                    and not (c in pids and (subj_files[c][0], pids[c]) in base_pairs)
+                ]
+                remerge_pids = _merge_remerge_patch_ids(repo, rem3_merges) if rem3_merges else {}
                 for c in rem3:
-                    if c in subj_files and c in pids and (subj_files[c][0], pids[c]) in base_pairs:
+                    if c not in subj_files:
+                        continue
+                    subj = subj_files[c][0]
+                    if (c in pids and (subj, pids[c]) in base_pairs) or (
+                        c in remerge_pids and (subj, remerge_pids[c]) in base_pairs
+                    ):
                         merged_commits.add(c)
+
+    if gap_merges:
+        merged_commits -= gap_merges
 
     def _find_ack(task_id, full_rev):
         for entry in ack_entries:
