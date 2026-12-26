@@ -166,6 +166,8 @@ Shares are of the picture over the situation's passes.
 Vacuum Arm, and 3.5% to 14% from the Active Buster on: the view is not the same from stretch to stretch (the presses of each turn him), and from pass 11,360
 he stands at a wall that is unresolved on one side and class 5 on the other (48% of the picture at pass 15,450). He and the
 weapon on his arm are known in the pictures looked at (passes 7,450 and 15,450).
+The window rows: RAM, colour and sound of every pass equal with and without the picture (961 passes under gdb, the
+Vulkan renderer at 4x in a window; the sound 5,699,704 bytes, sample for sample).
 A movie: the PC game shows none (LOGO, the only MDEC caller, is not built); 0 passes of any run had a 24-bit display.
 Stages seen besides the table above: 10 (woods) 26.6% known over 2,807 passes, 26 (the machine's room) 6.7% over 1,007,
 29 (Sub-City street) 27.7% over 11,308 and 46.2% over 1,628 (the fight).
