@@ -1,0 +1,140 @@
+"""Temporary MJS measurement. Build a private copy of the two translation units."""
+import os, subprocess, random, time
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+
+b = Path('build/pc')
+def build():
+    subprocess.run(['.venv/bin/python','tools/pc/configure_pc.py'],check=True)
+    ninja = (b/'build.ninja').read_text()
+    for name, changes in {
+        'sdl/audio.c': [
+            ('#include "audio.h"', r'''#include "audio.h"
+#include "hooks.h"
+#include "mojislot.h"
+extern MojiSlot Moji_work[];
+static _Atomic unsigned sent;
+static FILE *tap;
+static unsigned pos[1024];
+static void mark(PcAudioOut *, char, int);'''),
+            ('static void drc_pull(',r'''static void mark(PcAudioOut *out, char what, int on) {
+    unsigned voice=0;
+    for(int j=0;j<5;j++) voice |= (Moji_work[j].flags & 0x80040000u)==0x80040000u;
+    fprintf(stderr,"EDGE %c %d %u %u %llu %llu %llu %llu %llu %llu %u %u\n",what,on,
+        pc_hooks_frames_completed()+1,sent,(unsigned long long)out->ring.head,
+        (unsigned long long)out->ring.tail,(unsigned long long)out->frames_in,
+        (unsigned long long)out->drc.stalls,(unsigned long long)out->drc.underruns,
+        (unsigned long long)out->cd_in,voice,pc_clock_vblanks());
+}
+static void drc_pull('''),
+            ('double gain = 1.0;', 'double gain = 1.0; pos[k]=0;'),
+            ('lr[2u * k] = hermite', 'pos[k]=(unsigned)out->ring.tail; lr[2u * k] = hermite'),
+            ('want -= n;', '''if(!tap) tap=fopen(getenv("TAP"),"wb");
+        if(!tap || fwrite(buf,4,n,tap)!=n || fwrite(pos,4,n,tap)!=n) abort();
+        sent+=n;
+        want -= n;'''),
+            ('out->ring_on = 1;\n    out->device_opened','out->muted = getenv("HOLD")!=NULL; out->ring_on = 1;\n    out->device_opened'),
+            ('out->unpaced = !!on;', '''mark(out,'U',!!on); out->unpaced = !!on;'''),
+            ('out->muted = on;', '''mark(out,'M',on); out->muted = on || getenv("HOLD");'''),
+            ('put_ring(out, lr, nframes);', '''put_ring(out, lr, nframes);'''),
+            ('close_device(out);', '''mark(out,'E',0); close_device(out);
+    if(!tap || fclose(tap)) abort();
+    fprintf(stderr,"TOTAL %u %llu\\n",sent,(unsigned long long)out->muted_frames);'''),
+            ('drc_pull(out, buf, n);','''drc_pull(out, buf, n);
+        static unsigned interleaved[2048];
+        for(unsigned j=0;j<n;j++){ memcpy(interleaved+2*j,buf+2*j,4); interleaved[2*j+1]=pos[j]; }'''),
+            ('fwrite(buf,4,n,tap)!=n || fwrite(pos,4,n,tap)!=n','fwrite(interleaved,8,n,tap)!=n')],
+        'game/pc_main.c': [
+            ('skip_window ? pc_input_ok_held() :',''),
+            ('skip_window ? pc_input_ok_bits() :',''),
+            ('pc_render_scale_pass(ev->pass);',r'''extern MojiSlot Moji_work[];
+    static int voice;
+    int now=0;
+    for(int j=0;j<5;j++) now |= (Moji_work[j].flags & 0x80040000u)==0x80040000u;
+    if(now!=voice){fprintf(stderr,"VOICE %u %d %u\n",ev->pass,now,pc_clock_vblanks()); voice=now;}
+    pc_render_scale_pass(ev->pass);''')]
+    }.items():
+        path=Path('src/pc')/name
+        s=path.read_text()
+        for a,c in changes:
+            assert s.count(a)==1,a
+            s=s.replace(a,c)
+        dest=b/path.name
+        dest.write_text(s.replace('#include "../','#include "../../src/pc/').replace('#include "audio.h"','#include "../../src/pc/sdl/audio.h"'))
+        assert str(path) in ninja
+        ninja=ninja.replace(' '+str(path)+'\n',' '+str(dest)+'\n').replace(' '+str(path)+' |',' '+str(dest)+' |')
+        assert ' '+str(dest) in ninja
+    (b/'tap.ninja').write_text(ninja.replace('cflags = -m64', 'cflags = -iquote src/pc/game -m64'))
+    subprocess.run(['ninja','-f',b/'tap.ninja','-j4',b/'pc_game'],check=True)
+
+def peaks(x):
+    return np.abs(np.diff(x.astype(np.int32),axis=0)).max(axis=1)
+
+def repeated(x):
+    # Compare the entire stereo waveform against itself at one-block lags.
+    for n in (128,256,512,735,1024,2048,4096):
+        same=(x[n:]==x[:-n]).all(axis=1)
+        ends=np.flatnonzero(np.diff(np.r_[False,same,False]))
+        for i,j in ends.reshape(-1,2):
+            if j-i>=n and np.ptp(x[i:j].astype(int))>64:
+                return (int(i),n)
+    return None
+
+def measure(x,k):
+    d=peaks(x)
+    a=max(0,k-256)
+    peak=int(d[a:k+256].max())
+    side=int(max(d[max(0,k-4410):a].max(initial=0),d[k+256:k+4410].max(initial=0)))
+    sig=np.flatnonzero(x.any(axis=1))
+    i=sig.searchsorted(k)
+    return peak,side,int((sig[i] if i<len(sig) else len(x))-(sig[i-1] if i else -1)-1)
+
+def run(args):
+    label,start,length,off=args
+    folder=(b/label).resolve()
+    folder.mkdir(exist_ok=True)
+    press=folder/'input.press'
+    prefix='pass:235 START,6\npass:374 CROSS,4\npass:395 CROSS,4\n'
+    if start:
+        prefix+=f'pass:{start} START,4\npass:{start+9} CROSS,{length}\n'
+    press.write_text(prefix)
+    end=460 if label=='held' else max(940,start+330)
+    cmd=[b/'pc_game','--play','--no-launcher','--chd','disks/us/MEGAMAN_LEGENDS.chd','--dump-shown','--trace-state','--frames',str(end),'--press-file',press,'--audio-wav',str(b/(label+'.wav'))]
+    if off: cmd+=['--option','game.'+off+'=off']
+    t=time.monotonic()
+    p=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy',SDL_RENDER_DRIVER='software',XDG_CONFIG_HOME=str(folder),TAP=str(folder/'raw'),**({'HOLD':'1'} if label=='held' else {})),capture_output=True,text=True,timeout=140)
+    log=p.stdout+p.stderr
+    print(label,round(time.monotonic()-t,2),p.returncode,flush=True)
+    if p.returncode or 'TOTAL ' not in log:
+        raise RuntimeError(log[-1400:])
+    for l in log.splitlines():
+        if l.startswith(('EDGE','VOICE','TOTAL','pc_game: audio','pc_game: skip','pc_game: stage visit','pc_game: main state','pc_game: seq 0/0','pc_game: first XA','pc_game: fast wait')):
+            print(label,l)
+    z=np.fromfile(folder/'raw','<u4').reshape(-1,2)
+    x=z[:,0].copy().view('<i2').reshape(-1,2)
+    pos=z[:,1].astype(int)
+    assert len(z)==int(log.split('TOTAL ')[1].split()[0]) and len(x)>44100
+    assert bool(x.any())==(label!='held')
+    print(label,'repeat',repeated(x),'backward',int((np.diff(pos[pos>0])<0).sum()))
+    if label=='held': return
+    for l in log.splitlines():
+        if not l.startswith(('EDGE M','EDGE U')): continue
+        on,pa,s,h,tail,*_=map(int,l.split()[2:])
+        advance=np.flatnonzero(pos>=h+3)
+        if not len(advance): raise RuntimeError('missing drain')
+        k=int(advance[0])
+        print(label,'at',pa,'edge',k,'delay',k-s,'peak/side/zero',measure(x,k),'next',measure(x,k+256),'gap',int((pos[s:k]==0).sum()),flush=True)
+    if label=='normal':
+        i=int(np.abs(x[44100:-44100].astype(int)).max(axis=1).argmax())+44100
+        y=x.copy()
+        y[i+1:i+513]=0
+        m=measure(y,i)
+        dup=repeated(np.insert(x,i,x[i:i+1024],axis=0))
+        print('PLANT',i,m,dup)
+        assert m[0]>m[1] and dup
+if __name__=='__main__':
+    build()
+    cases=[('fast',626,160,''),('normal',626,160,'fast_loading'),('native',626,160,'skip_cutscenes'),('held',0,0,''),('late',790,160,''),('later',920,160,''),('short',626,50,'')]
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(run,cases))
