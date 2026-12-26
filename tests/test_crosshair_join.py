@@ -28,7 +28,7 @@ def log(change=None, passes=len(YAW)):
                  reach=1800, armed=1, stick=0, pads=0, scheme=1)
         x, y = spot(YAW[(n - 1) % len(YAW)]) if n else (160, 120)
         v = dict(vblank=n, n=n, y=256 * ((n + 1) % 2), w=320, h=240, deep=0, black=0, bars=4 if n else 0, cx=round((x - 160) * 100), cy=round((y - 120) * 100),
-                 spread=0, main=3, kind=1, act=0, anim=0, options=0, skip=0, owner=0, focus=1, scheme=1, window=0, scene=0, armed=1, rgb=f"{n:x}")
+                 spread=0, main=3, kind=1, act=0, anim=0, options=0, skip=0, owner=0, focus=1, scheme=1, window=0, scene=0, armed=1, list=0, demo=0, rgb=f"{n:x}")
         if change:
             change(n, p, v)
         p.setdefault("graze", p["reach"])
@@ -375,6 +375,52 @@ def test_the_twin_finds_one_word_of_memory_one_picture_and_a_short_run():
             join.twin(a, join.read(log(change)))
     with pytest.raises(ValueError, match="8 against 7"):
         join.twin(a, join.read(log(passes=7)))
+
+
+# --- the stage's map (the game's main state 7): the passes in it read no pad, their pictures and their rows say 7 ---
+def map_run(first, last, again=None):
+    """Aimed in pass 2 with the stick, the map from pass `first` to `last`, aimed once more in pass `again`."""
+    def change(n, p, v):
+        p.update(mouse=0, pads=1, act=1)
+        if n in (2, again):
+            p.update(stick=1)
+        if first <= n <= last:
+            p.update(pad=0, main=7)
+            v.update(main=7)
+        tail = any(a is not None and a < n <= a + 31 for a in (2, again))
+        v.update(bars=4 if tail and not first <= n <= last + 1 else 0)
+    return change
+
+
+def test_the_map_case_needs_the_map_open_and_both_ways_back_from_it():
+    short, long = judged(map_run(5, 9), 60), judged(map_run(5, 40, 45), 90)
+    inside, later, again = (join.CHART[k] for k in ("back from the map inside the stick's second: shown", "back from the map after the second: none",
+                                                    "aimed again after the map: shown"))
+    assert [p["n"] for p in join.fresh(short, join.IN_MAP)] == list(range(10, 60))
+    assert [p["n"] for p in join.fresh(long, join.IN_MAP)] == list(range(41, 46))       # until the picture of the pass he aims in again
+    assert inside(short) and not inside(long)       # only the short visit left some of the second
+    assert later(long) and again(long) and not again(short)
+    assert not inside(judged(stick_run(AIMS["stick"], act=1), 40)) and not later(judged(stick_run(AIMS["stick"], act=1), 40))      # never in the map
+    assert join.visits(short, join.IN_MAP) == 1 and join.visits(short + long, join.IN_MAP) == 2
+    assert join.opened(join.IN_MAP, 5)(short) and not join.opened(join.IN_MAP, 6)(short) and not join.opened(join.IN_MAP, 5, 2)(short)
+    marked = [dict(p, bars=4) if p["n"] == 7 else p for p in short]
+    assert not join.opened(join.IN_MAP, 5)(marked)      # a crosshair over the map
+
+
+def test_a_crosshair_over_the_map_or_one_kept_after_a_long_look_at_it_is_refused():
+    with pytest.raises(ValueError, match="pictures wrong, first at pass 7 .*main=7.* 4 bars .* expected 0"):
+        judged(lambda n, p, v: (map_run(5, 9)(n, p, v), n == 7 and v.update(bars=4)), 60)
+    with pytest.raises(ValueError, match="pictures wrong, first at pass 42 .* 4 bars .* expected 0"):       # the clock stood still in the map
+        judged(lambda n, p, v: (map_run(5, 40)(n, p, v), n >= 42 and n <= 60 and v.update(bars=4)), 90)
+    with pytest.raises(ValueError, match="pictures wrong, first at pass 11 .* 0 bars .* expected 4"):       # the map ended the second
+        judged(lambda n, p, v: (map_run(5, 9)(n, p, v), n > 9 and v.update(bars=0)), 60)
+
+
+def test_the_lists_and_the_demo_are_read_from_the_pictures_rows():
+    pics = judged(lambda n, p, v: (n in (3, 4) and v.update(list=0x8E, window=1, bars=0), n == 4 and p.update(pad=0), n == 6 and v.update(demo=1)))
+    assert [p["list"] for p in pics[3:5]] == [0x8E, 0x8E] and pics[6]["demo"] is True and pics[5]["demo"] is False
+    assert sorted(join.CASES) >= ["stick_continue", "stick_demo", "stick_map", "stick_save", "stick_shop"] and set(join.CARD) <= set(join.CASES)
+    assert all(case in join.CASES for case, *_ in join.FAULTS.values()) and set(join.NAVIGATION) <= set(join.FAULTS)
 
 
 def test_a_case_that_did_not_get_there_is_no_pass():

@@ -233,6 +233,19 @@ static void watch(const PcOverlay *o) {
     }
 }
 
+/* The text command that waits for the player's answer (a question's Yes and No, a shop's list), 0: none does. pc_skip_waits is the game's list of
+ * them (checked against the game by tests/test_pc_skip.py), as tests/pc_lock_live.c reads it. */
+static int list_op(void) {
+    for (int i = 0; i < 5; i++) {
+        int op = Moji_work[i].flags >> 31 && Moji_work[i].w6C != 0 ? *PS1_P(u8, Moji_work[i].w6C) : 0;
+
+        for (int k = 0; k < pc_skip_wait_count; k++) {
+            if (op != 0 && pc_skip_waits[k].press && pc_skip_waits[k].op == op) return op;
+        }
+    }
+    return 0;
+}
+
 /* the player (pc_options_live.c) has a wrap of the same function: with LIVE_OWN_PRESENT it is live_present, called here */
 int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t n) {
     const PL_WORK *pl = (const PL_WORK *)Player_work;
@@ -241,9 +254,11 @@ int __wrap_pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, 
 
     pc_display_area(&a);
     for (u32 i = 0; i < w * h * 3 && black; i++) black = rgb[i] == 0;
-    fprintf(log_file(), "V %u %u %u %u %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %llx\n", pc_clock_vblanks(), pc_hooks_frames_completed(), a.y,
+    fprintf(log_file(), "V %u %u %u %u %u %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %llx\n", pc_clock_vblanks(), pc_hooks_frames_completed(), a.y,
             a.w, a.h, a.depth24, black, seen.bars, seen.cx, seen.cy, seen.spread, Game_work[0], pl->kind, pl->f09, PLW_U8(0xAC), options_up(),
-            pc_skip_state().show != PC_SKIP_HIDDEN, owner, focus, pc_option(PC_OPT_SCHEME), window_up(), D_800C4C48[0], armed(), hash_words(rgb, w * h * 3));
+            pc_skip_state().show != PC_SKIP_HIDDEN, owner, focus, pc_option(PC_OPT_SCHEME), window_up(), D_800C4C48[0], armed(), list_op(),
+            at_title && Title_task_rec.b.state == 2 && Title_task_rec.b.stage_toggle == 0 /* the title's other stage, its demo (the player's state `demo`) */,
+            hash_words(rgb, w * h * 3));
     return live_present(v, rgb, w, h, err, n);
 }
 
@@ -319,6 +334,7 @@ static int extra_state(const char *state, int *is) {
     if (strncmp(state, "act", 3) == 0) *is = !at_title && Game_work[0] == 3 && pl->kind == 1 && pl->f09 == atoi(state + 3);
     else if (strcmp(state, "hit") == 0) *is = !at_title && Game_work[0] == 3 && pl->kind == 1 && (pl->f09 == 0xB || pl->f09 == 0xC);
     else if (strcmp(state, "stand") == 0) *is = !at_title && Game_work[0] == 3 && pl->kind == 1 && pl->f09 == 0;
+    else if (strcmp(state, "choice") == 0) *is = !at_title && Game_work[0] == 3 && list_op() != 0;     /* a list of answers waits */
     else return 0;
     return 1;
 }

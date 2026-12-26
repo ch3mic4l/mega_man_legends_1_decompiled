@@ -56,9 +56,9 @@ GET_UP = (0x25, 0x29)      # the animations action 0x0C starts as it hands over 
 
 P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z reach graze slip armed stick pads scheme".split()
 GEOMETRY = 18      # muzzle 3, view 9, move 3, screen distance and centre 3; the row ends with "no PutDrawEnv follows"
-V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene armed rgb".split()
+V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene armed list demo rgb".split()
 P_FLAGS = "pad mouse locked armed stick pads scheme".split()
-V_FLAGS = "deep black spread options skip focus scheme window armed".split()
+V_FLAGS = "deep black spread options skip focus scheme window armed demo".split()
 
 
 def shows(kind, act, anim):
@@ -494,6 +494,129 @@ def stick_dice(seed):
     return case
 
 
+# --- the places a player reaches right after aiming with the stick, each really opened (m7-padcross20afix1). The game's own state says so in every
+# picture's row: its main state (7 the stage's map, 6 the save screen, 4 START), the text command that waits for an answer, the title's demo ---
+def fresh(pics, place):
+    """The pictures after the last one of `place` whose passes come before he aims again: what the visit itself left of the stick's second."""
+    out, since = [], False
+    for p in pics:
+        if place(p):
+            since = True
+        elif since and p["source"] is not None and p["source"]["main"] == 3 and p["source"]["aimed"]:
+            since = False
+        if since and not place(p):
+            out.append(p)
+    return out
+
+
+def visits(pics, place):
+    """How often the place came up."""
+    return sum(place(p) and not place(q) for q, p in zip([{"main": 0, "list": 0, "demo": 0, "window": 0}] + pics, pics))
+
+
+def opened(place, pictures, times=1):
+    """The place was really open: so many pictures of it, in so many visits, and none of them with a crosshair."""
+    return lambda pics: sum(map(place, pics)) >= pictures and visits(pics, place) >= times and not any(drawn(p) for p in pics if place(p))
+
+
+def chart(on):
+    """The stage's map, SELECT in play (the game's main state 7; START has no map page: src/main/game_states.c Game_play_state). He aims and opens it
+    at once and closes it at once: the rest of the stick's second is on the pictures after it. He aims, opens it and looks at it for longer than the
+    second, the stick moved in it: none after it until he aims again. Out of the stance; then START the same way."""
+    s = ("*pad .1400 *stick:0,0 .40 *stick:20000,0 .12 =aim !aim *stick:0,0 .2 ?play Right_Shift:3 ?main7 =map !map .2 Right_Shift:3 ?play .40 =short "
+         "*stick:20000,0 .12 *stick:0,0 .3 main7~Right_Shift .30 *stick:0,20000 .30 =long !long *stick:0,0 .10 play~Right_Shift .60 =after !after "
+         "+2 .20 =stance - .2 main7~Right_Shift .4 Right_Shift:3 ?play .50 =third "
+         "*stick:0,-20000 .10 *stick:0,0 .40 *stick:20000,0 .8 *stick:0,0 .2 Return:3 ?main4 .50 play~Return .40 =start +Up .40 - .10 =end")
+    return s, route("death", 1395), CHART
+
+
+IN_MAP = lambda p: p["main"] == 7       # noqa: E731
+CHART = {
+    "the map really open, none in it": opened(IN_MAP, 60, 3),
+    "back from the map inside the stick's second: shown": lambda pics: any(drawn(p) and src(lambda s: stick_due(s) and not s["aimed"])(p) for p in fresh(pics, IN_MAP)),
+    "back from the map after the second: none": lambda pics: bare(src(lambda s: s["pad"] and s["pads"] and not s["mouse"] and s["age"] > TAIL and s["armed"]))(fresh(pics, IN_MAP)),
+    "aimed again after the map: shown": lambda pics: after(pics, IN_MAP),
+    "START after it: none in it": bare(lambda p: p["main"] == 4), "by the stick": shown(src(stick_due)),
+    "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
+
+
+def saving(on):
+    """The save screen (the game's main state 6), from START with "Save anywhere" on: he aims, opens it within the stick's second, moves the stick
+    in it and leaves it; none in it, none after it until he aims again."""
+    s = ("*pad .1400 *stick:0,0 .40 *stick:20000,0 .12 =aim *stick:0,0 .3 menu~Return .25 Up Up Up .12 Z ?main6 .30 =save !save *stick:0,20000 .40 *stick:0,0 .4 "
+         "S .60 play~S,Return .50 =back !back *stick:20000,0 .12 *stick:0,0 .40 =again +Up .40 - .10 =end")
+    place = lambda p: p["main"] == 6
+    return s, route("death", 1395) + ["--option", "game.save_anywhere=on"], {
+        "the save screen really open, none in it": opened(place, 60),
+        "back from the save screen after the second: none": lambda pics: len(fresh(pics, place)) > 0 and not any(map(drawn, fresh(pics, place))),
+        "aimed again after it: shown": lambda pics: after(pics, place), "START: none in it": bare(lambda p: p["main"] == 4),
+        "by the stick": shown(src(stick_due)), "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
+
+
+CITY = []       # the card of the City Hall save (tools/pc/lock_aim.py city_card), made once by main() for the cases of CARD
+
+
+def city(passes):
+    """Continue from the City Hall card, then the recorded walk into the Junk Shop (config/pc_play_road_stage10_shop.press) up to pass `passes`;
+    0: the Continue's own presses alone."""
+    if not CITY:
+        raise ValueError("no card: these cases run from main(), which makes it")
+    lines = (ROOT / "config/pc_play_road_stage10_shop.press").read_text().splitlines(True)
+    cut = ROOT / f"build/pc/join/city-{passes}.press"
+    text = "".join(x for x in lines if x.startswith("cd:") or x.startswith("pass:") and int(x[5:].split()[0]) < passes)
+    with ROUTES:
+        cut.parent.mkdir(parents=True, exist_ok=True)
+        if not cut.exists() or cut.read_text() != text:
+            cut.write_text(text)
+    return ["--press-file", str(cut), "--card1", str(CITY[0]), "--card1-scratch"]
+
+
+def said(pics):
+    """The text commands that waited for an answer, for the report."""
+    ops = sorted({p["list"] for p in pics if p["list"]})
+    print("  lists of answers up in play, by their text command:", " ".join(f"{op:#x}:{sum(p['list'] == op for p in pics)}" for op in ops) or "none")
+    return len(ops) > 0
+
+
+def shop(on):
+    """Continue, the recorded walk into the Junk Shop (scheme 1.0, as it was recorded), and there, with scheme 2.0 and the buster in his hand: the
+    stick held as the shopkeeper's text comes up, through the lists of the shop (what to do, what to buy, the questions) and START's pages
+    (the recording equips what it bought), and still held when he is in hand again."""
+    two = "*scheme:1 .2 " if on else ""
+    s = (f"*pad ?game ?play =in ?text {two}*arm:1 *stick:20000,0 .6 =text !text ?choice .10 =choice !choice ?main4 .30 =start !start ?play *arm:1 .12 =back !back "
+         "*stick:0,0 .50 =gone *stick:0,20000 .10 *stick:0,0 .40 =end")
+    talk = lambda p: p["main"] == 3 and p["window"] and not p["list"]
+    answers = lambda p: p["main"] == 3 and p["list"] != 0
+    return s, city(10740), {
+        "a text up: none": opened(talk, 30), "a list of answers up (the shop's, a question's): none": opened(answers, 30), "which lists": said,
+        "START after the shop: none": opened(lambda p: p["main"] == 4, 30),
+        "back in hand after the shop, the stick held: shown": lambda pics: any(
+            drawn(p) and src(stick_due)(p) for p in pics[max((i for i, p in enumerate(pics) if p["main"] == 4 or answers(p)), default=len(pics)):]),
+        "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
+
+
+def resume(on):
+    """Continue: the stick held from the title on, through the card's list and the load; shown from the first pass that reads the pad for him
+    with a weapon (in the town the buster is put into his hand: *arm), none before."""
+    s = "*pad *stick:0,-8300 ?game =game ?play .30 =in !in *arm:1 .40 =armed !armed +Up .30 - *stick:0,0 .50 =gone =end"
+    return s, city(0), {
+        "in hand after Continue, no weapon yet: none": bare(lambda p: unarmed(p) and src(lambda s: s["pad"] and s["stick"])(p)),
+        "with the buster: shown": shown(src(lambda s: stick_due(s) and s["stick"] and s["armed"])),
+        "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
+
+
+def demo(on):
+    """The title's demo: nobody presses anything, the stick is held from the start; PRESS START gives way to the demo and comes back. Whatever the
+    rule gives for each picture is judged like everywhere; the count of the demo's pictures with a crosshair is printed."""
+    def played(pics):
+        mine = [p for p in pics if p["demo"] and p["main"] == 3]
+        print(f"  the title's demo: {len(mine)} pictures in play, the pad read for him in {sum(src(lambda s: s['pad'])(p) for p in mine)}, "
+              f"the stick looking in {sum(src(lambda s: s['stick'])(p) for p in mine)}, with crosshair {sum(map(drawn, mine))}; "
+              f"24-bit pictures (a film) in the whole run: {sum(p['deep'] for p in pics)}")
+        return len(mine) >= 200
+    return "*pad *stick:0,-8300 ?front =press ?demo .300 =demo !demo ?front .20 =again", [], {"the demo played": played}
+
+
 class Cases(dict):
     """The named cases, and randomN / stick_randomN for any N: the random scripts of another seed."""
     def __missing__(self, name):
@@ -509,8 +632,10 @@ CASES = Cases({"stick": stick, "no_pad": no_pad, "stick_menus": held(menus, drop
          "stick_stage": held(stage), "stick_boss": held(boss), "stick_random1": stick_dice(11), "stick_random2": stick_dice(12), "stick_random3": stick_dice(13),
          "menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage, "boss": boss,
          "random1": dice(1), "random2": dice(2), "random3": dice(3), "corner": dice(4102),      # corner: in a jump the shot's way is blocked, free and blocked again within one step
+         "stick_map": chart, "stick_save": saving, "stick_shop": shop, "stick_continue": resume, "stick_demo": demo,
          "brush": dice(31)})        # brush: he stands at a wall and fires along it; the mark gets past a place where the whole units of the probe's way are stopped (SLIP)
-LATE_ON = ("area", "stage", "boss", "stick_area", "stick_stage", "stick_boss")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
+CARD = ("stick_shop", "stick_continue")      # Continue from the City Hall card
+LATE_ON = ("area", "stage", "boss", "stick_area", "stick_stage", "stick_boss", "stick_shop")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
 NO_SHOT = "static int no_shot_for_long(void) {\n    const PL_WORK *pl = (const PL_WORK *)Player_work;\n"
@@ -533,6 +658,14 @@ FAULTS = {
     "boss: stick never": ("stick_boss", [(AIM, SHOWN, "pc_input_look_mouse()")]),
     # the pass after the scheme came on in the middle of a shot (the boss cases) is one he aimed in: its picture has the mark
     "first pass late": ("stick_boss", [(AIM, "    if (aimed()) aim_age = 0;", "    if (in_play && aimed()) aim_age = 0;")]),
+    # the stage's map (m7-padcross20afix1): the stick's second must run out while he reads it, nothing may be drawn over it, and a run
+    # that never gets the map open is no pass (NAVIGATION: the player waits for the game's main state 7 and gives up, exit 7)
+    "map: the clock stops in it": ("stick_map", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;",
+                                                  "    else if (aim_age <= STICK_TAIL) {\n        extern s8 Game_work[];\n        if (Game_work[0] != 7) aim_age++;\n    }")]),
+    "map: shown in it": ("stick_map", [(AIM, "    in_play = used;\n", "    {\n        extern s8 Game_work[];\n        in_play = used || Game_work[0] == 7;\n    }\n")], "main=7"),
+    "map: never opens": ("stick_map", [("src/main/game_states.c", "                if (Map_overlay_flags != 0) {", "                if (0) {")]),
+    "save: the clock stops in it": ("stick_save", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;",
+                                                   "    else if (aim_age <= STICK_TAIL) {\n        extern s8 Game_work[];\n        if (Game_work[0] != 6 && Game_work[0] != 4) aim_age++;\n    }")]),
     "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
     # a mark where a target stops the shot is lost (the judge has the stop's place from the F row); the mouse turns the look while the window has it free
     "target mark lost": ("moves", [(MARK, "        hit = pc_targets_stop(pos, point, previous);\n        if (hit) break;",
@@ -556,6 +689,10 @@ FAULTS = {
     "one page late": ("menus", [(FRONT, "return &sight[area->y / 256];", "return &sight[1 - area->y / 256];")]),
     "ahead of the picture": ("menus", [("src/pc/game/pc_main.c", "    pc_crosshair_capture();\n", ""),
                                        ("src/pc/game/pc_main.c", "    pc_frontend_sight_pass(); ", "    pc_crosshair_capture();\n    pc_frontend_sight_pass(); ")])}
+
+
+# faults that are red because the player never got to the place: what the run's error must say (its exit code and the state it waited for)
+NAVIGATION = {"map: never opens": ("exit 7", "stuck", "main7")}
 
 
 def build(folder, live="pc_crosshair_live.c",
@@ -737,7 +874,10 @@ def fault(name):
         try:
             test(build(folder), folder, case, twins=False)
         except ValueError as exc:
-            if " pictures wrong" not in str(exc) and "exit 10" not in str(exc):
+            if name in NAVIGATION:
+                if any(x not in str(exc) for x in NAVIGATION[name]):
+                    raise RuntimeError(f"fault {name}: red, but not by {NAVIGATION[name]}: {exc}") from exc
+            elif " pictures wrong" not in str(exc) and "exit 10" not in str(exc):
                 raise
             if any(x not in str(exc) for x in names):
                 raise RuntimeError(f"fault {name}: red, but not at {names}: {exc}") from exc
@@ -765,7 +905,11 @@ if __name__ == "__main__":
         here = ROOT / "build/pc/join"
         program = build(here)
         bad = []
-        for each in (list(CASES) if sys.argv[1:] == ["all"] else sys.argv[1:]):
+        names = list(CASES) if sys.argv[1:] == ["all"] else sys.argv[1:]
+        if any(each in CARD for each in names):
+            import lock_aim
+            CITY.append(lock_aim.city_card())
+        for each in names:
             try:
                 test(program, here, each)
             except ValueError as exc:
