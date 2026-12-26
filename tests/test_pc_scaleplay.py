@@ -268,7 +268,7 @@ MUTANTS = {
     # 60 FPS: another step's picture, the live picture in place of the step, a set drawn into twice, a copy left out
     "another-step": ("src/pc/gpu/vk/gpu_vk.c", "    Set *set = &between.set[between.first + step - 1];", "    Set *set = &between.set[between.first];", ("between", 2), "the picture's sample"),
     "step-not-asked": ("src/pc/gpu/vk/present.c", "gpu_vk_between_picture(step, &view, &scale, &made) ? step : 0;", "0 ? step : 0;", ("between", 2), "asked, 0 shown"),
-    "one-number-for-all": ("src/pc/gpu/vk/gpu_vk.c", "    a->made = 0x80000000u | ++alternates_made;", "    a->made = 0x80000000u | !!++alternates_made;", ("between", 2), "the picture's sample"),
+    "one-number-for-all": ("src/pc/gpu/vk/gpu_vk.c", "    a->made = 1u << 31 | ++alternates_made;", "    a->made = 1u << 31 | !!++alternates_made;", ("between", 2), "the picture's sample"),
     "no-room-is-a-failure": ("src/pc/gpu/vk/gpu_vk.c", "        g.failed = 0;\n        g.error[0] = '\\0';\n        submit_wait();", "        submit_wait();", ("between", 2), "the renderer is lost"),
     # the display area's corner not scaled: the wrong part of the image is shown from the second picture on (page 1)
     "area-not-scaled": ("src/pc/gpu/vk/present.c", "    push.picture[1] = (s32)(y * scale);", "    push.picture[1] = (s32)y;", ("shown", 2), "the picture's sample"),
