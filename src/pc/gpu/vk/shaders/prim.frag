@@ -11,6 +11,7 @@ layout(push_constant) uniform Push {
     int clip_x1;
     float view_lo;
     float view_size;
+    int ink;
 } pc;
 
 layout(set = 0, binding = 0) uniform sampler2D u_vram[2];  /* the copy of VRAM that textures, CLUTs and old pixels are read from */
@@ -158,7 +159,7 @@ void main() {
     uint mask = (v_flags & FLAG_SET_MASK) != 0u ? 1u : 0u;
     uint old = 0u;
     bool lone = false;
-    ivec3 c5, b5;
+    ivec3 c5, b5, front = ivec3(0);
 
     if (semi || (v_mode & MODE_MASK_CHECK) != 0u) {
         old = word16(nativePass ? texelFetch(u_vram[1], pix, 0) : texelFetch(u_vram[0], pix, 0));
@@ -227,12 +228,14 @@ void main() {
 
         semi = semi && (t & 0x8000u) != 0u;     /* the texel's bit 15 chooses per pixel */
         if ((v_flags & FLAG_RAW) != 0u) {
+            front = abr == 3u ? t5 >> 2 : t5;
             c5 = semi ? blend(b5, t5, abr) : t5;
         } else if (semi && dither) {
             /* R15: blend before saturation and dithering, with three fractional bits. */
             ivec3 b = b5 << 3, f = ((t5 << 3) * col) >> 7;
             ivec3 r = abr == 0u ? (b + f) >> 1 : abr == 1u ? b + f : abr == 2u ? b - f : b + (f >> 2);
 
+            front = abs(((r + bias) >> 3) - (abr == 0u ? b5 >> 1 : b5));
             c5 = clamp(r + bias, 0, 255) >> 3;
         } else if (semi) {
             /* R15: the modulated texel enters the blend unsaturated, only the result is saturated; a lone pixel (the last
@@ -242,6 +245,7 @@ void main() {
             ivec3 f = (tt * col) >> 7;
             ivec3 r = abr == 0u ? (bb + f) >> 1 : abr == 1u ? bb + f : abr == 2u ? bb - f : bb + (((tt >> 2) * col) >> 7);
 
+            front = abs((r >> sh) - (abr == 0u ? b5 >> 1 : b5));
             c5 = min(max(r, ivec3(0)) >> sh, ivec3(31));
         } else {
             /* modulation: (texel as 8 bits) x colour / 128, saturated, back to 5 bits */
@@ -251,6 +255,7 @@ void main() {
     } else {
         c5 = clamp(col + bias, 0, 255) >> 3;
         if (semi) {
+            front = abr == 3u ? c5 >> 2 : c5;
             c5 = blend(b5, c5, abr);
         }
     }
@@ -261,6 +266,15 @@ void main() {
     if (semi) discard;
     o_velocity = vec4(v_class == 1.0 ? v_motion : vec2(0.0), 0.0, v_class);
 #else
-    o_color = vec4(vec3(c5) / 31.0, float(mask));
+    if (pc.ink == 0) {
+        o_color = vec4(vec3(c5) / 31.0, float(mask));
+    } else {
+        if ((pc.ink == 2) != (semi && abr == 2u)) discard;
+        // Bias signed colour by 128. The destination supplies k*128.
+        float coverage = !semi ? 1.0 : abr == 0u ? 0.5 : 0.0;
+        vec3 contribution = vec3(semi ? front : c5);
+        if (semi && abr == 0u) contribution = vec3(c5) - 0.5 * vec3(b5);
+        o_color = vec4((128.0 * coverage + 4.0 * contribution) / 255.0, coverage);
+    }
 #endif
 }

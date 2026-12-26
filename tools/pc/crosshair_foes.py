@@ -541,7 +541,7 @@ static void foe_steer(float *dx, float *dy) {
     PcAimCrosshair aim;
     pc_aim_crosshair(&aim);
     *dx = (float)turn;
-    *dy = -(float)(lround(pitch) - aim.pitch);
+    *dy = (float)(lround(pitch) - aim.pitch); /* the mouse moved down aims down */
 }
 
 void foe_look(float *dx, float *dy);

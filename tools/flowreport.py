@@ -11,6 +11,7 @@ error. `--history KEY`, `--alerts` and `--json` read the database back. Docs: to
 import argparse
 import concurrent.futures
 import csv
+import difflib
 import errno
 import fcntl
 import io
@@ -1749,8 +1750,8 @@ def _commit_subjects_and_files(repo, shas):
 
 
 def _is_claim_only_commit(subject, files):
-    """Rule 1: a `[docs]` commit touching only `docs/claims.md` never counts as missing."""
-    return isinstance(subject, str) and subject.startswith("[docs]") and files == ["docs/claims.md"]
+    """Rule 1: a commit whose only changed file is `docs/claims.md` is not unmerged work."""
+    return files == ["docs/claims.md"]
 
 
 def _base_cherry_picks(repo, base_refs):
@@ -1882,6 +1883,9 @@ def _is_conflict_marker(line):
     )
 
 
+_HUNK_HDR_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@")
+
+
 def _parse_remerge_diff_files(diff_text):
     """Parse `git -c core.quotepath=false show --remerge-diff --no-renames --format= --no-color --no-ext-diff -U3`
     output into a list of file records `{path, kind, binary, hunks}`. Returns `None` on empty or unparseable input
@@ -1935,14 +1939,15 @@ def _parse_remerge_diff_files(diff_text):
                 continue
             return None
         if line.startswith("@@ "):
-            if not (" @@" in line[3:]):
+            hm = _HUNK_HDR_RE.match(line)
+            if not hm:
                 return None
-            cur["hunks"].append([])
+            cur["hunks"].append({"new_start": int(hm.group(1)), "lines": []})
             in_hunk = True
             continue
         if in_hunk:
             if line and line[0] in (" ", "+", "-"):
-                cur["hunks"][-1].append(line)
+                cur["hunks"][-1]["lines"].append(line)
                 continue
             if line.startswith("\\ "):
                 continue
@@ -2182,12 +2187,20 @@ def _file_resolution_in_base_ref(repo, merge_sha, base_ref, fentry):
 
     merge_lines = merge_text.splitlines()
     base_lines = base_text.splitlines()
+    blocks = difflib.SequenceMatcher(None, merge_lines, base_lines, autojunk=False).get_matching_blocks()
     for hunk in fentry["hunks"]:
-        chk = _extract_hunk_checks(hunk)
+        hunk_lines = hunk["lines"]
+        h_start = hunk["new_start"] - 1
+        chk = _extract_hunk_checks(hunk_lines)
         if chk is None:
             return False
         resolved_lines, has_context, removed_alts = chk
         if not has_context or not resolved_lines:
+            return False
+        h_end = h_start + len(resolved_lines)
+        if h_start < 0 or h_end > len(merge_lines) or merge_lines[h_start:h_end] != resolved_lines:
+            return False
+        if not any(a <= h_start and h_end <= a + size for a, _b, size in blocks):
             return False
         need = _count_subseq(merge_lines, resolved_lines)
         if need < 1 or _count_subseq(base_lines, resolved_lines) < need:
@@ -3816,8 +3829,8 @@ def flatten_metrics(figures):
 def alert_cause(key, subject, text, figures):
     """Stable episode cause: elapsed time and the disposition suffix are observations, not causes."""
     text = re.split(r"; (?:disposition \d\d:\d\d:|no disposition logged since )", text)[0]
-    text = re.sub(r"\b\d+(?:\.\d+)?h\d+(?:\.\d+)?m\b|\b\d+(?:\.\d+)?[hms]\b", "<age>", text)
-    text = re.sub(r"\b\d+(?:\.\d+)? (?:min|minutes|hours|seconds)\b", "<age>", text)
+    text = re.sub(r"\b\d+d\d+h\b|\b\d+(?:\.\d+)?h\d+(?:\.\d+)?m\b|\b\d+(?:\.\d+)?[dhms]\b", "<age>", text)
+    text = re.sub(r"\b\d+(?:\.\d+)? (?:min|minutes|hours|seconds|days)\b", "<age>", text)
     if key == "coder_starved_minutes":
         coder = next((c for c in figures.get("starved_coders") or [] if c["pane"] == subject), {})
         if "task" not in coder:
@@ -3834,6 +3847,11 @@ def alert_cause(key, subject, text, figures):
         # are on and which are parked change every hour and are observations (the Astra alert repeated 9 times in 6 h while ACCEPTED)
         m = re.search(r"\ball (\d+) enabled\b", text)
         return ("enabled", int(m.group(1))) if m else text
+    if key == "approved_unmerged_hours":
+        # m7-neonsmall20g: the episode is the oldest unmerged tip and its reviewed revision; other tips coming or going
+        # (changing the total tip/commit counts) and elapsed age ticks (3d3h -> 3d4h) are observations, not a new cause.
+        m = re.search(r"\boldest\s+(\S+)\s+\(([^)]+)\)", text)
+        return ("approved_unmerged", m.group(1), m.group(2)) if m else text
     return text
 
 

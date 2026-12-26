@@ -205,7 +205,25 @@ static void on_polygon(void *user, const u32 *source, const u32 *words, u32 coun
     PcPrecisePrim prim;
 
     (void)user;
+    uint64_t overflow = g.st.overflow;
+    /* A line can be a projected effect. Look up every XY word, skipping
+     * Gouraud colours and the polyline terminator. A rectangle has one XY. */
+    u32 cmd = words[0] >> 24;
+    if ((cmd >> 5) == 2 || (cmd >> 5) == 3) {
+        PcVertex v;
+        u32 end = (cmd >> 5) == 3 ? 2u : count - ((cmd >> 3) & 1u);
+        for (u32 i = 1; i < end; i += 1u + ((cmd >> 4) & 1u)) {
+            if (pc_precise_lookup(source + i, words[i], &v)) {
+                record[0] = 1;
+                break;
+            }
+        }
+        if (pc_precise_incomplete) gpu_select_layers(0);
+        return;
+    }
     pc_precise_polygon(source, words, count, &prim);
+    /* A full ring can hide every projected corner behind zero IDs. */
+    if (pc_precise_incomplete || g.st.overflow != overflow) gpu_select_layers(0);
     memcpy(record, prim.id, sizeof(prim.id));
 }
 
