@@ -27,7 +27,7 @@ extern u8 Pool_child_effect_records[], D_8009F108[], Pool_class40_records[];
 void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b);
 
 static FILE *live_log;
-static int foe_mode, calm, weapon_next, foe_slot = -1; /* foe_mode: 0 the game's, 1 staged, 2 none */
+static int foe_mode, calm, weapon_next, weapon_wait, foe_slot = -1; /* foe_mode: 0 the game's, 1 staged, 2 none */
 static s16 foe_at[3];
 static int pinned;
 static s16 pin_at[2];
@@ -154,12 +154,17 @@ static void before_pass(void) {
     if (weapon_next != 0) {
         extern void Stage_sync_player_sounds(void);
 
-        PLW_U8(0x170) = PLW_U8(0x172) = (u8)weapon_next;
+        /* the new weapon's program is read over the one in his hand: that one is put away until it is there (START takes it off too) */
+        if (PLW_U8(0x170) != 0 && PLW_U8(0x170) != weapon_next) weapon_wait = 60;
+        PLW_U8(0x172) = (u8)weapon_next;
+        PLW_U8(0x170) = weapon_wait ? 0 : (u8)weapon_next;
         Stage_sync_player_sounds();
         PLW_U8(0x44F) = 1;
         PLW_U8(0x4FA + weapon_next * 8) = 200;
         PLW_U8(0x4FB + weapon_next * 8) = 0;
         weapon_next = 0;
+    } else if (weapon_wait != 0 && --weapon_wait == 0) {
+        PLW_U8(0x170) = PLW_U8(0x172);
     }
 }
 

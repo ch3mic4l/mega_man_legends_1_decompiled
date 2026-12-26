@@ -9,6 +9,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -17,11 +18,15 @@ from test_options_live import BUILD, DISC, NEW_GAME, ROOT, build, ok, original, 
 from test_option_table import names
 from test_options_menu import HIDDEN, KEYS as PAGE_ROWS
 
+sys.path.insert(0, str(ROOT / "tools/pc"))
+import gpu_run  # noqa: E402
+
 pytestmark = pytest.mark.skipif(os.environ.get("MML_VK_TEST") != "1" or not (BUILD / "pc_game").is_file() or not DISC.is_file(),
                                 reason="run by make pc-vk-gfxrows-test, with the disc")
 
-OFFSCREEN = {**{k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT")},
-             "SDL_VIDEO_DRIVER": "offscreen", "SDL_RENDER_DRIVER": "software", "SDL_FRAMEBUFFER_ACCELERATION": "0"}
+def screen_env():
+    return {**{k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY", "MML_VK_PRESENT")},
+            **gpu_run.program_screen(), "SDL_RENDER_DRIVER": "software", "SDL_FRAMEBUFFER_ACCELERATION": "0"}
 TITLE_PAGE = "title~Return .30 Down Down Z ?options .30 2 .10 2 .20 "          # the Graphics page, on Display
 START_PAGE = "menu~Return .20 Up Up Up .10 Z ?options .30 2 .10 2 .20 "
 VALUES = [*SCALES, "display"]
@@ -38,8 +43,10 @@ def game(tmp_path_factory):
 
 
 def go(game, home, script, *options, env={}, code=0, **more):
-    run = play(game, home, script, *options, driver={**OFFSCREEN, **env}, timeout=3000, **more)
+    run = play(game, home, script, *options, driver={**screen_env(), **env}, timeout=3000, **more)
     assert run.code == code, (run.code, run.text[-900:], run.errors[-1500:])
+    if code == 0 or "renderer=" in run.errors:
+        gpu_run.check_program(run.errors, f"gfxrows {script[:40]}")
     return run
 
 
@@ -351,7 +358,7 @@ def default_game(name, program):
     dumps = [word for v in FRAMES for word in ("--dump-frame", str(v), str(home / f"{v}.png"))]
     presses = [w for at, b in ((400, "START"), (700, "START"), *((900 + 60 * i, "CROSS") for i in range(50))) for w in ("--press", f"cd:9+{at}", b)]
     p = subprocess.run([str(program), "--play", "--headless", "--no-launcher", "--chd", str(DISC), "--no-card1", "--no-audio", "--trace-passes", "--frames", "2600", *presses,
-                        *dumps], env={**OFFSCREEN, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")},
+                        *dumps], env={**screen_env(), "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"), "XDG_DATA_HOME": str(home / "data")},
                        capture_output=True, text=True, timeout=3000)
     assert p.returncode == 0, p.stderr[-1500:]
     return (p.stdout, {f.name: f.read_bytes() for f in home.glob("*.png")},
@@ -419,3 +426,31 @@ def test_the_keys_of_scheme_2_are_the_programs():
 
 def test_the_names_used_here_are_the_tables():
     assert VALUES == names("graphics.resolution")
+
+
+def test_a_run_off_the_card_is_refused(tmp_path, monkeypatch):
+    """In a card run, a Vulkan run on another device or without a renderer line is refused and fails the ledger."""
+    import shlex
+    monkeypatch.setenv(gpu_run.CARD, "Some Card")
+    monkeypatch.setenv(gpu_run.SCREEN, ":0")
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    fake = tmp_path / "game"
+
+    def write(stderr, code=0):
+        fake.write_text(f"#!/bin/sh\nprintf %s {shlex.quote(stderr)} >&2\nexit {code}\n")
+        fake.chmod(0o755)
+
+    write("pc_game: renderer=vulkan (Some Card)\npc_game: video=x11 renderer=vulkan (Some Card)\n")
+    go(fake, tmp_path / "ok", "title~Return")
+    assert gpu_run.verdict(ledger, 0)[0] == 0
+
+    for stderr, match in [
+        ("pc_game: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n", "draws on llvmpipe"),
+        ("pc_game: renderer=vulkan (Some Card)\npc_game: video=x11 renderer=vulkan (llvmpipe)\n", "draws on llvmpipe"),
+        ("", "no device that can be read"),
+    ]:
+        write(stderr)
+        with pytest.raises(gpu_run.CardError, match=match):
+            go(fake, tmp_path / "bad", "title~Return")
+    assert "3 not on the card" in gpu_run.verdict(ledger, 0)[1]
