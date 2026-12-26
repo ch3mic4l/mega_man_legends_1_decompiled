@@ -65,12 +65,16 @@ def chain():
     return route[::-1]
 
 
-def load(slot, template, direction=16):
-    card = carddir / 'probe.mcd'
+def load(slot, template, tag, direction, snapshot):
+    card = carddir / (tag + '.mcd')
     data = bytearray(template)
     assert len(data) == 131072 and len(slot) == 0x1f00
     data[0x2000:0x3f00] = slot
     card.write_bytes(data)
+    import savesum_check
+    wrong = savesum_check.wrong_words(data[0x2000:0x3f00])
+    if wrong:
+        return f"FAIL bad card {wrong}"
     args = [program, *rc.gr.disc_args(None, []), '--frames', '16000', '--no-audio',
             '--card1', card, '--card1-scratch', '--no-card2', '--trace-state', '--save-anywhere']
     for offset, key in zip([400, 700, 800, 1100, 1300, 1500], ['START', 'DOWN'] + ['CROSS']*4):
@@ -81,8 +85,9 @@ def load(slot, template, direction=16):
     if sys.argv[1] == 'pilot':
         print(*[s for s in log.splitlines() if 'SW ' in s or 'START world' in s or 'main state' in s][-22:], sep=chr(10))
     end = re.findall(r'^SW end (.*)$', log, re.M)
-    loaded = re.findall(r'START world loaded (.*)', log)
-    if proc.returncode or len(end) != 1 or len(loaded) != 1:
+    loaded = re.findall(r'START world spawn (.*)', log)
+    placements = re.findall(r'START world placed (.*)', log.partition('START world spawn ')[2])
+    if not placements or proc.returncode or len(end) != 1 or len(loaded) != 1:
         return f'FAIL exit={proc.returncode} end={end} loaded={len(loaded)} ' + log[-450:].replace('\n', ' ')
     stop, opened, back, moved, last, state, step, scene = map(int, end[0].split())
     issues = []
@@ -102,11 +107,15 @@ def load(slot, template, direction=16):
                     flags=digest(slot[0x380:0x480]), items=digest(slot[0x22c:0x32c]),
                     life=str(struct.unpack_from('<h', slot, 0x1cc)[0]),
                     zenny=str(struct.unpack_from('<i', slot, 0x184)[0]))
+    original = dict(s.split("=") for s in snapshot.split())
     for key, val in expected.items():
+        if original[key] != val:
+            issues.append(f"packed {key}={val}/{original[key]}")
         if fields[key] != val:
             issues.append(f'{key}={val}/{fields[key]}')
-    if tuple(map(int, fields['pose'].split(',')[::2])) != xyz[::2]:
-        issues.append('pose=' + fields['pose'])
+    pose = dict(s.split('=') for s in placements[0].split())['pose']
+    if tuple(map(int, pose.split(','))) != (*xyz, ang):
+        issues.append('pose=' + pose)
     return ('FAIL ' + ' '.join(issues) if issues else 'PASS') + f' {opened}/{back}/{stop}'
 
 
@@ -119,23 +128,88 @@ def main():
     cards = {e['id']: carddir / (e['id']+'.mcd') for e in route if e.get('card')}
     images = work/'images'
     images.touch()
-    with rc.gr.smoke.terminate_guard() as guard:
+    from concurrent.futures import ThreadPoolExecutor
+    import savesum_check
+    jobs = []
+    seen = set()
+    live = set()
+    failures = []
+    universe = set()
+    overlays = {}
+    for n in range(ss.NSTAGES):
+        try:
+            ss.candidates(root, n, overlays)
+            ov = overlays[n]
+            count = min(len(ov.table(ov.ent_table)), len(ov.table(ov.spawn_table)))
+            universe.update((n, area) for area in range(count))
+        except Exception as exc:
+            failures.append(str(exc))
+            print('STATIC GAP', n, exc)
+            break
+
+    def probe(tag, slot, template, snapshot):
+        try:
+            for direction in (16, 32, 64, 128):
+                result = load(slot, template, tag, direction, snapshot)
+                print('ROUND', tag, direction, result)
+                if result.startswith('PASS'):
+                    return True
+                if not result.startswith('FAIL play='):
+                    break
+        except Exception as exc:
+            print('ERROR', tag, repr(exc))
+        return False
+
+    with rc.gr.smoke.terminate_guard() as guard, ThreadPoolExecutor(3) as pool:
         for i, e in enumerate(route):
+            images.write_bytes(b'')
             result = rc.run_one(e, a, work, cards, guard)
-            print(i, e['id'], e['frames'], result['seconds'], result['detail'])
-            text = (work/(e['id']+'.log')).read_text()
-            print(*re.findall('^SW .*', text, re.M), sep='\n')
+            print('LINK', i, e['id'], e['frames'], result['seconds'], result['detail'])
+            text = (work/(e['id']+'.log')).read_text(errors='replace')
             if not result['pass']:
                 raise RuntimeError(text[-1200:])
-            if images.stat().st_size:
-                template = cards[route[0]['id']].read_bytes()
-                slot = images.read_bytes()[:0x1f00]
-                start = time.monotonic()
-                result = load(slot, template)
-                print('pilot', result, time.monotonic()-start)
-                if not result.startswith('PASS'):
-                    raise RuntimeError(result)
-                break
+            visits = result['stage_visits']
+            assert visits
+            live.update((v['stage'], v['area']) for v in visits if 'live' in v)
+            print('VISITS', i, ' '.join("%d.%d@%s/%s" % (v['stage'], v['area'], v['load'], v.get('live','-')) for v in visits))
+            rows = {}
+            for g, p, s, area in re.findall(r'^SW spawn (\d+) (\d+) (\d+) (\d+)', text, re.M):
+                assert int(g) == len(rows)+1
+                rows[g] = (p, s, area)
+                seen.add((int(s), int(area)))
+            first = {}
+            for g, p, s, area, why in re.findall(r'^SW first (\d+) (\d+) (\d+) (\d+) (.+)$', text, re.M):
+                assert g not in first and rows[g][1:] == (s, area), (i, g, s, area)
+                first[g] = p+' '+why
+            for g, (p, s, area) in rows.items():
+                print('ENTRY', i, g, s, area, p, first.get(g, '-'))
+            saves = re.findall(r'^SW save (\d+) (\d+) (\d+)', text, re.M)
+            snapshots = re.findall(r'START world snapshot (.*)', text)
+            data = images.read_bytes()
+            assert len(data) == len(saves)*0x1f00 and len(snapshots) == len(saves)
+            assert {g for g in first if first[g].endswith(' yes')} <= {g for g, _, _ in saves}
+            template = cards[route[0]['id']].read_bytes()
+            for k, (g, p, later) in enumerate(saves):
+                slot = data[k*0x1f00:(k+1)*0x1f00]
+                assert tuple(map(str,slot[0x194:0x196])) == rows[g][1:]
+                tag = f'{i}-{g}-{p}-{later}'
+                if not jobs:
+                    bad = bytearray(slot)
+                    bad[0x380] ^= 1
+                    verdict = load(bad, template, 'bad', 16, snapshots[k])
+                    print('PLANTED', verdict)
+                    assert verdict.startswith('FAIL bad card')
+                jobs.append((tag, pool.submit(probe, tag, slot, template, snapshots[k])))
+            print('CUMULATIVE', i, len(seen), len(jobs))
+        print('UNENTERED', sorted(universe-seen-live))
+        print('LIVE WITHOUT SPAWN', sorted(live-seen))
+        print('EXTRA', sorted(seen-universe))
+        if live-seen:
+            failures.append('live without spawn')
+        failures.extend(tag for tag, job in jobs if not job.result())
+    print('SUMMARY', len(route), len(seen), len(jobs), 'failures', failures)
+    if failures or not jobs:
+        raise SystemExit(1)
 
 
 if __name__ == '__main__':

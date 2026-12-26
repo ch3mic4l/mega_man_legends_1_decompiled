@@ -28,9 +28,10 @@ void sweep_gate(void) {
             initial_z = p->pos.z;
             trace_world("loaded");
         }
+        if (!returned) { initial_x = p->pos.x; initial_z = p->pos.z; }
         if (opened && !returned)
             returned = pass_no;
-        if (returned && (p->pos.x != initial_x || p->pos.z != initial_z))
+        if (returned && pass_no > returned + 30 && (p->pos.x != initial_x || p->pos.z != initial_z))
             moved = 1;
         return;
     }
@@ -66,7 +67,7 @@ unsigned sweep_pad(unsigned pass, unsigned mask) {
     }
     if ((delta >= 2 && delta < 12) || (opened && pass >= opened + 100 && pass < opened + 110))
         return 8;
-    if (returned && pass >= returned + 30 && pass < returned + 85)
+    if (returned && pass >= returned + 30 && pass < returned + 42)
         return atoi(getenv("SW_LOAD"));
     return 0;
 }
