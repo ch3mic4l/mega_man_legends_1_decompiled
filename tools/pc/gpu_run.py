@@ -40,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CARD, LEDGER, SCREEN, PLANT, DESKTOP = "MML_CARD", "MML_CARD_LEDGER", "MML_CARD_SCREEN", "MML_CARD_PLANT", "MML_CARD_DESKTOP"
 ICDS = ("/etc/vulkan/icd.d/nvidia_icd.json", "/usr/share/vulkan/icd.d/nvidia_icd.json")
+DRI = Path("/dev/dri")
 PLANTS = {"cpu-presenter": "shows on", "no-surface": "fell back"}   # and what the judge must say of each
 STOPPED = 75
 
@@ -263,7 +264,7 @@ def sway_problem(log, card):
 def desktop(folder, card):
     """sway without a monitor, drawing on the card; yields (its Wayland socket's name, the process)."""
     program, libs = fetch_sway(folder)
-    nodes = sorted(Path("/dev/dri").glob("renderD*"))
+    nodes = sorted(DRI.glob("renderD*"))
     if len(nodes) != 1:
         raise CardError(f"{len(nodes)} render nodes, not 1: the compositor could take another card")
     (folder / "sway.conf").write_text('output HEADLESS-1 resolution 3840x2160\nfor_window [title=".*"] floating enable\n')

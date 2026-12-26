@@ -391,6 +391,33 @@ def test_the_window_manager(job, tmp_path, manager, code, says):
     assert p.returncode == code and says in out, out
 
 
+SWAY = "echo '[INFO] GL renderer: %s/PCIe/SSE2'; touch \"$XDG_RUNTIME_DIR/wayland-1\"; "
+
+
+@pytest.mark.parametrize("sway, nodes, code, says", [
+    (SWAY % CARD + "exec sleep 60", 1, 0, "gpu-run: PASS 1 runs judged"),
+    ("echo no card; exit 1", 1, 2, "no desktop: no card"),
+    (SWAY % CPU + "exec sleep 60", 1, 2, "the compositor draws on " + CPU.split("/")[0]),
+    (SWAY % CARD + "sleep 1", 1, 1, "FAIL the desktop ended"),
+    (SWAY % CARD + "exec sleep 60", 2, 2, "2 render nodes"),
+    (SWAY % CARD + "exec sleep 60", 0, 2, "0 render nodes"),
+])
+def test_the_desktop(job, tmp_path, monkeypatch, sway, nodes, code, says):
+    """The whole program with a stand-in for sway; only fetching its packages is left out (test_a_desktop_that_cannot_be_fetched_is_no_run)."""
+    program = tmp_path / "sway"
+    program.write_text("#!/bin/bash\n" + sway + "\n")
+    program.chmod(0o755)
+    for n in range(nodes):
+        (tmp_path / f"renderD{128 + n}").touch()
+    (tmp_path / "sitecustomize.py").write_text(
+        f"import sys, pathlib; sys.path.insert(0, {str(ROOT / 'tools/pc')!r}); import gpu_run as c\n"
+        f"c.DRI = pathlib.Path({str(tmp_path)!r}); c.fetch_sway = lambda folder: (pathlib.Path({str(program)!r}), folder)\n")
+    monkeypatch.setenv("PYTHONPATH", str(tmp_path))
+    p = job(sys.executable, "-c", runs(CARD) + "\nimport time; time.sleep(3)", options=["--desktop"])
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == code and says in out and (code == 0 or "PASS" not in out), out
+
+
 @pytest.mark.parametrize("answer, says", [
     ("echo 'no devices were found'; exit 6", "nvidia-smi name: exit 6"),
     ("printf 'Card One\\nCard Two\\n'", "exit 0, 2 answers"),        # which of the two?
