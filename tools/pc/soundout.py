@@ -17,11 +17,15 @@ def build(old=False):
 #include "mojislot.h"
 extern MojiSlot Moji_work[];
 static _Atomic unsigned sent;
+static unsigned heads[100000], blocks;
 static FILE *tap;
 static unsigned pos[1024];
 static PcAudioOut *live;
 void control_mark(void);
 static void mark(PcAudioOut *, char, int);'''),
+            ('d->block_left = DRC_BLOCK;', '''if (blocks >= 100000) abort();
+    heads[blocks++] = (unsigned)tail + fill;
+    d->block_left = DRC_BLOCK;'''),
             ('static void drc_pull(',r'''static void mark(PcAudioOut *out, char what, int on) {
     unsigned voice=0;
     for(int j=0;j<5;j++) if(Moji_work[j].flags>>31)
@@ -47,6 +51,25 @@ static void drc_pull('''),
         out->muted = on || getenv("HOLD");'''),
             ('put_ring(out, lr, nframes);', '''live=out; put_ring(out, lr, nframes);'''),
             ('close_device(out);', '''mark(out,'E',0); close_device(out);
+    if (getenv("STORE")) {
+        FILE *f=fopen("build/pc/schedule","wb");
+        if (!f || fwrite(heads,4,blocks,f)!=blocks || fclose(f)) abort();
+    }
+    if (getenv("REPLAY")) {
+        FILE *f=fopen("build/pc/schedule","rb"), *w=fopen("build/pc/random.wav","rb"), *r=fopen("build/pc/replayed","wb");
+        PcAudioOut *t=pc_audio_test_open_drc(out->target);
+        unsigned h, prev=0;
+        s16 buf[32768];
+        if(!f || !w || !r || !t || fseek(w,44,SEEK_SET)) abort();
+        while(fread(&h,4,1,f)==1){
+            if(h-prev>16384 || fread(buf,4,h-prev,w)!=h-prev) abort();
+            pc_audio_put(t,buf,h-prev);
+            if(pc_audio_test_pull(t,buf,128)!=128 || fwrite(buf,4,128,r)!=128) abort();
+            prev=h;
+        }
+        if(ferror(f) || fclose(f) || fclose(w) || fclose(r)) abort();
+        free(t);
+    }
     if(!tap || fclose(tap)) abort();
     fprintf(stderr,"TOTAL %u %llu\\n",sent,(unsigned long long)out->muted_frames);'''),
             ('drc_pull(out, buf, n);','''drc_pull(out, buf, n);
@@ -61,7 +84,8 @@ static void drc_pull('''),
     static int voice;
     extern void control_mark(void);
     if(ev->pass==465 || ev->pass==531 || ev->pass==725 || ev->pass==1019 ||
-       ev->pass==3648 || ev->pass==3678 || ev->pass==3615) control_mark();
+       ev->pass==3648 || ev->pass==3678 || ev->pass==3615 ||
+       (getenv("WATCH") && ev->pass>=750 && ev->pass<=2100)) control_mark();
     int now=0;
     for(int j=0;j<5;j++) now |= (Moji_work[j].flags & 0x80040000u)==0x80040000u;
     if(now!=voice){fprintf(stderr,"VOICE %u %d %u\n",ev->pass,now,pc_clock_vblanks()); voice=now;}
@@ -128,16 +152,19 @@ def run(args):
             prefix+=f'pass:{j} {rng.choice(["LEFT","RIGHT","UP","DOWN"])},4\n'
     press.write_text(prefix)
     end=560 if label=='held' else 3900 if length>=100 and off!='skip_cutscenes' else max(1080,start+330)
+    if label.startswith('watch'): end=3900
     cmd=[b/'pc_game','--play','--no-launcher','--chd','disks/us/MEGAMAN_LEGENDS.chd','--dump-shown','--trace-state','--frames',str(end),'--press-file',press,'--audio-wav',str(b/(label+'.wav'))]
     if off: cmd+=['--option','game.'+off+'=off']
     if label.startswith('random'): cmd+=['--option','game.fast_loading=off','--option','game.skip_cutscenes=off']
     t=time.monotonic()
-    p=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy',SDL_RENDER_DRIVER='software',XDG_CONFIG_HOME=str(folder),XDG_DATA_HOME=str(folder),TAP=str(folder/'raw'),**({'HOLD':'1'} if label=='held' else {})),capture_output=True,text=True,timeout=200)
+    extra={'held':{'HOLD':'1'},'random':{'STORE':'1'},'randomTwin':{'REPLAY':'1'},'watch':{'WATCH':'1'}}.get(label,{})
+    p=subprocess.run(cmd,env=dict(os.environ,SDL_VIDEO_DRIVER='dummy',SDL_AUDIO_DRIVER='dummy',SDL_RENDER_DRIVER='software',XDG_CONFIG_HOME=str(folder),XDG_DATA_HOME=str(folder),TAP=str(folder/'raw'),**extra),capture_output=True,text=True,timeout=350)
     log=p.stdout+p.stderr
     print(label,round(time.monotonic()-t,2),p.returncode,flush=True)
     if p.returncode or 'TOTAL ' not in log:
         raise RuntimeError(log[-1400:])
     for l in log.splitlines():
+        if label=='watch' and l.startswith('EDGE C') and 750<=int(l.split()[3])<=2100 and int(l.split()[3])!=1019: continue
         if l.startswith(('TEXT','EDGE','VOICE','PROMPT','TOTAL','pc_game: audio','pc_game: skip','pc_game: stage visit','pc_game: seq 0/0','pc_game: fast wait')):
             print(label,l)
     z=np.fromfile(folder/'raw','<u4').reshape(-1,2)
@@ -145,18 +172,47 @@ def run(args):
     pos=z[:,1].astype(int)
     assert len(z)==int(log.split('TOTAL ')[1].split()[0]) and len(x)>44100
     assert bool(x.any())==(label!='held')
+    stops=np.flatnonzero(np.diff(np.r_[False,pos==0,False])).reshape(-1,2)
+    print(label,'empty',[(int(i),int(j-i),int(np.abs(x[max(0,i-256):j+256].astype(int)).max())) for i,j in stops])
+    if label=='randomTwin':
+        ref=np.fromfile(b/'random/raw','<u4').reshape(-1,2)[:,0]
+        rep=np.fromfile(b/'replayed','<u4')
+        assert len(ref)<=len(rep)<len(ref)+128
+        bad=np.flatnonzero(ref!=rep[:len(ref)])
+        print('device twin',len(ref),'first difference',bad[:1])
+        assert not len(bad)
     print(label,'repeat',repeated(x),'backward',int((np.diff(pos[pos>0])<0).sum()))
     if label=='held':
         assert any((b/'held.wav').read_bytes()[44:])
         print('held silent with nonzero source')
         return
+    voiced=[]
     for l in log.splitlines():
         if not l.startswith(('EDGE M','EDGE U','EDGE C')): continue
         on,pa,s,h,tail,*_=map(int,l.split()[2:])
+        if label=='watch' and l.startswith('EDGE C') and 750<=pa<=2100:
+            # Prefer an active voiced text window, otherwise a sustained
+            # pitched, central XA signal above its stereo accompaniment.
+            w=x[s-8820:s].astype(float)
+            scores=[]
+            for part in np.array_split(w,6):
+                v=part.mean(axis=1)
+                ac=np.correlate(v,v,'full')[len(v)-1:]
+                scores.append(ac[120:480].max()/max(ac[0],1))
+            voiced.append((int(l.split()[-2]),min(scores)*w.mean(axis=1).std()/(500+(w[:,0]-w[:,1]).std()/2),pa))
+            if pa!=1019: continue
         advance=np.flatnonzero(pos>=h+3)
         if not len(advance): raise RuntimeError('missing drain')
         k=int(advance[0])
         if l.startswith('EDGE M'):
+            if on:
+                # Periodicity and stereo separation of the outgoing XA mix.
+                w=x[s-4410:s].astype(float)
+                for part in np.array_split(w,3):
+                    v=part.mean(axis=1)
+                    ac=np.correlate(v,v,'full')[len(v)-1:]
+                    lag=int(ac[110:550].argmax()+110)
+                    print(label,'pitch Hz/correlation/center rms/side rms',round(44100/lag),round(ac[lag]/max(ac[0],1),3),round(v.std()),round((part[:,0]-part[:,1]).std()/2))
             pause=np.flatnonzero(pos[max(0,s-4096):k]==0)+max(0,s-4096)
             back=np.flatnonzero(pos[:k]==0)
             a=int(back[-1]+1) if len(back) else 0
@@ -172,12 +228,17 @@ def run(args):
         dup=repeated(np.insert(x,i,x[i:i+1024],axis=0))
         print('PLANT',i,m,dup)
         assert m[0]>m[1] and dup
+    if voiced:
+        print('candidate',max(voiced))
+        return max(voiced)[2]
 if __name__=='__main__':
     build(True)
     run(('random',626,50,''))
     build()
     cases=[('fast',626,110,''),('normal',626,110,'fast_loading'),('native',626,110,'skip_cutscenes'),('held',0,0,''),('late',920,110,''),('lateOff',920,110,'skip_cutscenes'),('watch',920,110,'skip_cutscenes'),('randomTwin',626,50,'')]
     with ThreadPoolExecutor(2) as pool:
-        list(pool.map(run,cases))
+        results=list(pool.map(run,cases))
+        start=results[-2]-99
+        list(pool.map(run,[('speech',start,110,''),('speechOff',start,110,'skip_cutscenes')]))
     assert (b/'random.wav').read_bytes()==(b/'randomTwin.wav').read_bytes()
     print('seed 357 half hold twin source equal')
