@@ -2556,6 +2556,12 @@ A picture shown while Skip cutscene runs a scene fast is not counted: it is blac
 A row with the High resolution renderer (`graphics.renderer=high`; the program of `make pc-options-test VK=1`) runs in a window on SDL's offscreen video driver,
 which Vulkan shows; the recorder reads its pictures back from the presenter (`pc_video_vk_shown`), every 31st as from SDL's renderer. Such a run has to say
 `pc_game: renderer=vulkan (DEVICE)` and may not fall back, and a run of any other row may not have drawn on it. A line that a renderer gave up is a finding in every row.
+On a graphics card (the whole set's rows with that renderer: a `--gpu` job, `tools/pc/gpu_run.py --screen 1024x768 --window-manager -- make pc-options-test VK=1 ...`;
+`docs/mjs.md`, "GPU jobs") the same rows have a real X11 window on the job's hidden screen instead, and `gpu_run.py`'s own rule judges each run as well: drawn and shown
+on the card from its start to its end. The screen is asked for in SDL's 1024x768, so that full screen, stretch and Resolution = display mean there what they mean without a
+display. The programs the tool starts only to ask which values are greyed (no disc, so no window and no frame) start the card too and say so; they are noted as questions, by their
+whole command line, and are no runs. A `--gpu` job that starts such a row without `gpu_run.py` is refused: nothing would check where it was drawn. A row is compared
+with its smaller rows inside the same job, so both sides of a comparison of pictures are drawn by the same driver.
 The routes and their marks are `config/pc_options_routes.yaml`. Every press and mark is a `cd:N+K` moment ("Scripted input"), because a run
 that loads faster is at another pass at the same place of the game. A mark also says what the route shows there (`"cd:11+300 area=2"`), checked in
 every run, the defaults too. What a wait moves is left out of the comparison: everywhere (`waits:`), or at named marks of one route
