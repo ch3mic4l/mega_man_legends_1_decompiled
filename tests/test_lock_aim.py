@@ -16,8 +16,8 @@ def row(n, **change):
 
 def log(change=None):
     """By hand: he looks to 30, a lock takes the shots to 40 and 90 while he moves his own by 5, then it ends in the stance and he walks."""
-    passes = [["H 30", "S 30", row(0, cpitch=30)], ["H 0", "A 1 40", "S 40", row(1, cpitch=40, g108=40, target=9)],
-              ["H 5", "A 1 90", "S 90", row(2, cpitch=90, g108=90, target=9)], ["H 0", "A 0 35", "S 35", row(3, cpitch=35, g108=35)],
+    passes = [["H -30", "S 30", row(0, cpitch=30)], ["H 0", "A 1 40", "S 40", row(1, cpitch=40, g108=40, target=9)],
+              ["H -5", "A 1 90", "S 90", row(2, cpitch=90, g108=90, target=9)], ["H 0", "A 0 35", "S 35", row(3, cpitch=35, g108=35)],
               ["H 0", "S 35", row(4, cpitch=35)]]
     if change:
         change(passes)
@@ -47,6 +47,33 @@ def test_a_wrong_pitch_is_refused(at, i, line, says):
         judged(change)
 
 
+def pad_log(*passes):
+    return "\n".join(x for n, p in enumerate(passes) for x in (*p[:-1], row(n, cpitch=p[-1]))) + "\n"
+
+
+def test_a_gamepads_button_levels_his_aim():
+    """Looks up to -30; the press levels it, the stick moves it on, a lock keeps it at 0 and sets out from there; let go, nothing is levelled."""
+    good = [["G 0 0", "H 30", "S -30", -30], ["G 512 512", "H 0", "A 0 0", "S 0", 0], ["G 512 512", "H 7", "A 0 -7", -7], ["G 512 512", "H 9", "A 1 4", "S 4", 4],
+            ["G 0 512", "H 9", "A 0 -9", -9], ["G 0 0", "H 1", "S -10", -10]]
+    out = lock.judge(lock.read(pad_log(*good)))
+    assert [p["own"] for p in out] == [-30, 0, -7, 0, -9, -10]
+    for n, bad, says in [(1, ["G 512 512", "H 0", "A 0 -30", -30], "the stance has -30, the definition says 0"),
+                         (1, ["G 0 512", "H 0", "A 0 0", 0], "the stance has 0, the definition says -30"),      # the keyboard's R2 levels nothing
+                         (3, ["G 512 512", "H 9", "A 1 -11", "S -11", -11], "the lock's first step has -11"),
+                         (4, ["G 0 512", "H 9", "A 0 -25", -25], "the stance has -25, the definition says -9")]:
+        with pytest.raises(ValueError, match=says):
+            lock.judge(lock.read(pad_log(*good[:n], bad, *good[n + 1:])))
+
+
+def test_the_stances_button_levels_also_when_it_comes_second():
+    """L2, the stick, then R2: level again. The other way round L2 levels nothing."""
+    for first, both in ((256, 0), (512, -7)):
+        rows = [[f"G {first} {first}", "H 7", -7], ["G 768 768", "H 0", both]]
+        assert [p["own"] for p in lock.judge(lock.read(pad_log(*rows)))] == [-7, both]
+        with pytest.raises(ValueError):
+            lock.judge(lock.read(pad_log(rows[0], [*rows[1][:-1], -7 - both])))
+
+
 def test_a_lock_ends_with_a_pass_that_does_not_read_the_pad():
     """A scene in the hold: the shot of the pass right after is still the lock's, the next is his own."""
     def scene(shot):
@@ -60,7 +87,7 @@ def test_a_lock_ends_with_a_pass_that_does_not_read_the_pad():
 
 def test_the_pitch_has_the_games_limits_and_starts_at_nought_at_a_spawn_point():
     def change(passes):
-        passes[:] = [["H 600", "S 512", row(0, cpitch=512)], ["H -10", "S 502", row(1, cpitch=502)], ["Z", "H 0", "S 0", row(2)]]
+        passes[:] = [["H -600", "S 512", row(0, cpitch=512)], ["H 10", "S 502", row(1, cpitch=502)], ["Z", "H 0", "S 0", row(2)]]
     assert [p["own"] for p in judged(change)] == [512, 502, 0]
 
 

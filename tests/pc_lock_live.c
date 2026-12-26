@@ -1,5 +1,7 @@
 /* Appended to tests/pc_options_live.c by tools/pc/lock_aim.py: what the lock-on button does to the shots of the real game. LIVE_LOG gets one line per
  * event, in the order the game makes them; nothing in it is asked of aim.c except the two last numbers of a P line, which are only compared:
+ *     G pad held    a gamepad is plugged in and the game is about to read the pad for him: the triggers down on it (0x100 left, 0x200 right; this file asks
+ *                   SDL), and those two buttons in the game's own word, from whatever device
  *     H look        the game read the pad for him; the look the input layer had for this pass
  *     Y look B A    right after it: the look to the side the input layer had, his heading (the record's halfword) before and after the 2.0 hook
  *     A lock pitch  the aim stance's step: 1 it followed a target, 0 its manual path; the game's own pitch +0x108 as the step left it for the camera
@@ -53,6 +55,16 @@ static void watch(const PcOverlay *o) {
 void __real_pc_hook_player_input(void *rec);
 void __wrap_pc_hook_player_input(void *rec) {
     int before = ((PL_WORK *)rec)->rot.y;
+    u16 held;
+
+    memcpy(&held, (u8 *)rec + 0x11C, 2);
+    if (pad != NULL) {
+        SDL_Gamepad *g = SDL_GetGamepadFromID(SDL_GetJoystickID(pad));
+
+        if (g == NULL) exit(8);
+        fprintf(log_file(), "G %d %d\n", (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16383) << 8 | (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16383) << 9,
+                held & 0x300);
+    }
 
     fprintf(log_file(), "H %d\n", pc_input_look_y());
     __real_pc_hook_player_input(rec);

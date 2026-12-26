@@ -6,7 +6,7 @@
 
 A PLACE is `card` (Continue from the card named by LOCK_CARD), `new` (New Game, then the first ruin's enemies), or stage/candidate of
 stage_spawns.py (Continue from a card made there). The player's settings are the ones of the report: scheme 2.0 and the game options on, in the
-settings file, not as arguments."""
+settings file, not as arguments. It measures and judges nothing (lock_aim.py and lock_shots.py judge); exit 1 when a run did not come to its end."""
 from concurrent.futures import ThreadPoolExecutor
 import math
 import os
@@ -76,7 +76,7 @@ def pad(hold, stick):
 def first_enemy(cases):
     folder = HERE / "pad"
     folder.mkdir(parents=True, exist_ok=True)
-    program = join.build(HERE, "pc_lock_live.c", lock_aim.WRAPS)
+    program, bad = join.build(HERE, "pc_lock_live.c", lock_aim.WRAPS), 0
     if cases == ["all"]:
         cases = [f"{h}-{s}" for h in HOLDS for s in STICKS] + ["r2-rest-original", "both-rest-original"]
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
@@ -90,9 +90,11 @@ def first_enemy(cases):
                 log = runs[c].result()
             except (ValueError, subprocess.TimeoutExpired) as exc:
                 print(f"{c} DID NOT RUN: {exc}")
+                bad = 1
                 continue
             targets(log)
             lock_aim.survey(c, log)
+    return bad
 
 
 def pitch(a, b):
@@ -122,15 +124,14 @@ if __name__ == "__main__":
         raise SystemExit("run it in a disposable MJS --game-data checkout")
     if sys.argv[1:2] == ["--pad"]:
         HERE.mkdir(parents=True, exist_ok=True)
-        first_enemy(sys.argv[2:])
-        raise SystemExit(0)
+        raise SystemExit(first_enemy(sys.argv[2:]))
     if sys.argv[1:2] != ["--look"]:
         raise SystemExit(__doc__)
     places = sys.argv[2:]
     if places == ["spawns"]:
         places = foes.spawn_places()
     HERE.mkdir(parents=True, exist_ok=True)
-    program = join.build(HERE, "pc_lock_live.c", lock_aim.WRAPS)
+    program, bad = join.build(HERE, "pc_lock_live.c", lock_aim.WRAPS), 0
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
         runs = {p: pool.submit(play, program, p) for p in places}
         for p in places:
@@ -139,6 +140,8 @@ if __name__ == "__main__":
                 log = runs[p].result()
             except (ValueError, subprocess.TimeoutExpired) as exc:
                 print(f"{p} DID NOT RUN: {exc}")
+                bad = 1
                 continue
             targets(log)
             lock_aim.survey(p, log)
+    raise SystemExit(bad)
