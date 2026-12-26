@@ -19,7 +19,9 @@ A shot that did not hit is looked at once more, from its first place along its f
     asked   it does not, but its pitch is the one the original's own step ends at for this target: from his place to the target's, 0x1C0 at most. The
             target stands too high or low for that, or its spheres are far from its place
     WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault. A pitch is WRONG in the turn too when the lock
-            set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level
+            set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level.
+            Only in the original (a case named *original*) it may set out from the pitch the player steered to in the same hold, with up or down and
+            no target there yet: its own directions do that
 A shot fired with the lock button held (R2, with or without L2) and a target there, but no lock, is a `nolock` shot: `level` when the player's own pitch
 is 0, WRONG when that pitch is another one and does not go through the target. With the mouse (a case named *-mouse*) the crosshair shows that pitch: a
 shot along the crosshair's pitch is `crosshair`, any other still WRONG; with a controller nothing shows it. With no target there it is nothing the lock could aim (`alone`, only counted).
@@ -48,6 +50,7 @@ UNIT = 4096 / math.tau
 SPEED = 256             # a shot's velocity in the log is in 1/256 of the unit of its place
 STEEPEST = 0x1C0        # Actor_action_aim_target's bound of a locked pitch (src/main/actor_actions.c), and the least it adds to its step in a pass
 LEAST = 4
+TILT = 0x5000           # up or down in the record's held word: what steers the pitch of the original's stance without a target
 REST = 8        # his heading and pitch moved no more than this in the last pass: the lock has brought him round
 
 
@@ -86,19 +89,20 @@ def beside(at, way, balls):
     return min(gaps, default=math.inf)
 
 
-def shots(log, mouse=False):
+def shots(log, mouse=False, old=False):
     """Every buster shot from its launch to its end, with the target the aim stance followed when it left."""
     live, out, seen, balls, fired = {}, [], {}, {}, []
     target = follow = was_target = None       # was_target: the one the game had picked before this pass
     lock, before, ends, now_marks = False, None, {}, {}
     stance = brought = 0        # the pitch the stance's last step left (0: no step in the last pass, its entry clears it); what a lock set out from
+    steered = False             # OLD, the original: he steered that pitch with up or down since the stance began
     swing = 0                   # what the lock's step added to his pitch in the last pass
     stepped = was = False       # the stance took a step in this pass; the last pass's step was a lock's
     for kind, v in log:
         if kind == "A":
             lock, follow = v[0] == 1, target if v[0] == 1 else None
             if lock and not was:
-                brought = stance
+                brought = 0 if old and steered else stance
             stance, stepped = v[1], True
         elif kind == "N":
             target = dict(zip(("at", "id", "kind", "area", "x", "y", "z", "balls", "sx", "sy", "sz", "r"), v)) if v[0] else None
@@ -143,6 +147,7 @@ def shots(log, mouse=False):
                 live[slot]["mark"] = [m for m in now_marks.get(slot, []) if m[0] != "O"]
             swing = v["g108"] - before[1] if before is not None and lock and before[2] else 0
             before, was, was_target = (v["yaw"], v["g108"], lock, (v["x"], v["y"], v["z"])), lock, target
+            steered = stepped and (steered or not lock and bool(v["held"] & TILT))
             stance = stance if stepped else 0
             lock, stepped, follow, seen, balls, ends, now_marks = False, False, None, {}, {}, {}, {}
     for f in live.values():
@@ -191,7 +196,7 @@ def verdict(f):
 
 def table(name, log, every=True):
     """Prints each locked shot; returns the count of each verdict."""
-    fired = shots(log, "-mouse" in name)
+    fired = shots(log, "-mouse" in name, "original" in name)
     locked = [f for f in fired if f["lock"]]
     held = [f for f in fired if f["lock"] or f["target"]]
     passes = sum(kind == "A" and v[0] == 1 for kind, v in log)

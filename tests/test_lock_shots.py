@@ -225,6 +225,19 @@ def test_only_a_mouse_shot_along_the_crosshair_is_the_players_own():
     assert count("0+4-mouse_look", -419, True) == {"range WRONG pitch": 1}           # the lock is on: the crosshair excuses nothing
 
 
+def test_only_the_originals_lock_may_set_out_from_a_steered_pitch():
+    def count(name, held, lock=True):
+        return dict(hits.table(name, hits.read(own(-419, UP, lock=lock).replace(row(1), row(1, held=held))))[2])
+    up, down = 0x1200, 0x4200
+    assert count("6+10-original_run", up) == count("6+10-original_run", down) == {"range turning": 1}
+    assert count("6+10-pad_run", up) == {"range WRONG pitch": 1}                         # 2.0's lock sets out level
+    assert count("6+10-original_run", 0x2200) == {"range WRONG pitch": 1}                # left or right steers no pitch
+    assert count("6+10-original_run", up, lock=False) == {"nolock range WRONG pitch": 1}  # a target there and no lock
+    # come to rest beside the target: steered or not, it is wrong
+    still = log(lambda p: (p.insert(1, ["A 0 -419", TARGET, row(1, held=up)]), [p[k].__setitem__(-1, row(k)) for k in range(2, 7)]), way=UP, mark=(), end=())
+    assert dict(hits.table("6+10-original_run", hits.read(still))[2]) == {"range WRONG pitch": 1}
+
+
 def many(pitch, runs=5, held=512, target=False):
     """RUNS times one shot without a lock, the target's row left out."""
     out = []
