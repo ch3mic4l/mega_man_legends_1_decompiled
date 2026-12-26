@@ -4445,6 +4445,20 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
     g("checkout", "-q", "mml1-2.0")
     g("cherry-pick", c_pid_src)
 
+    # 3b) Same subject + same non-claims patch-id (bundled docs/claims.md dropped when picked) -> merged
+    g("checkout", "-q", "-B", "br-pid-claim", base)
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "claims.md").write_text("| l | s | released |\n")
+    (repo / "docs" / "note.md").write_text("picked doc\n")
+    g("add", "docs/claims.md", "docs/note.md")
+    g("commit", "-q", "-m", "[docs] m7-pidclaim20a r1: doc plus claim")
+    c_pid_claim = g("rev-parse", "HEAD")
+    g("checkout", "-q", "mml1-2.0")
+    (repo / "docs").mkdir(exist_ok=True)
+    (repo / "docs" / "note.md").write_text("picked doc\n")
+    g("add", "docs/note.md")
+    g("commit", "-q", "-m", "[docs] m7-pidclaim20a r1: doc plus claim")
+
     # 4) Planted fault: same subject, DIFFERENT patch -> MUST stay unmerged
     c_diffpatch = make_commit(base, "br-diffpatch", "dp.txt", "version-A\n", "[tools] m7-dp20a r1: same subject")
     g("checkout", "-q", "mml1-2.0")
@@ -4495,6 +4509,7 @@ def test_approved_unmerged_rule1_mml10_cherry_pick_patch_id_claim_and_own_range(
         mk_rev("mml-m7-in10-r1", base, c_10),
         mk_rev("mml-m7-cp20a-r1", base, c_cp_src),
         mk_rev("mml-m7-pid20a-r1", base, c_pid_src),
+        mk_rev("mml-m7-pidclaim20a-r1", base, c_pid_claim),
         mk_rev("mml-m7-dp20a-r1", base, c_diffpatch),
         mk_rev("mml-m7-ds20a-r1", base, c_diffsubj),
         mk_rev("mml-m7-claim20a-r1", c_below, c_claim2),

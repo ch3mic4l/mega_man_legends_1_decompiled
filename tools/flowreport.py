@@ -1681,12 +1681,15 @@ def _base_subject_matches(repo, base_refs, wanted_subjects):
 
 
 def _commit_patch_ids(repo, shas):
-    """Compute stable git patch-ids for `shas` via `git log -p` and `git patch-id --stable`."""
+    """Compute stable git patch-ids for `shas` via `git log -p` and `git patch-id --stable`,
+    excluding `docs/claims.md` so a picked commit that dropped a bundled claim hunk still matches
+    its original by subject and non-claims patch-id (a claims-only diff yields no patch-id)."""
     uniq = sorted({s.lower() for s in shas if isinstance(s, str) and s})
     if not uniq:
         return {}
     rc, patch_out = _git_stdin(repo, "\n".join(uniq) + "\n",
-                               "log", "--no-walk=unsorted", "-p", "--format=commit %H", "--stdin")
+                               "log", "--no-walk=unsorted", "-p", "--format=commit %H",
+                               "--stdin", "--", ".", ":(exclude)docs/claims.md")
     if rc != 0:
         raise CollectError(f"git log --no-walk -p failed (exit {rc})")
     rc2, pid_out, pid_err = _run(["git", "patch-id", "--stable"], cwd=str(repo), timeout=GIT_TIMEOUT_S, input=patch_out)
