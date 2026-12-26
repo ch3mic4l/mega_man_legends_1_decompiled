@@ -2,6 +2,7 @@
 runs of the real program are `make pc-options-test`; its wrong options are test_wrong_options_are_found (skipped without the disc and build)."""
 from array import array
 import itertools
+import json
 import os
 from pathlib import Path
 import re
@@ -13,6 +14,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
+import gpu_run  # noqa: E402
 import optionpairs as op  # noqa: E402
 import savesum_check  # noqa: E402
 sys.path.insert(0, str(ROOT / "tests"))
@@ -834,7 +836,14 @@ if mode == "window again":
     print("pc_game: Vulkan: device lost; started again on llvmpipe")
 if mode == "standard":
     print("pc_game: Vulkan cannot start: no surface; using the standard renderer")
-if ("graphics.renderer=high" in settings and mode != "not vulkan") or mode == "vulkan unasked":
+if mode.startswith("card"):   # a run with every line tools/pc/gpu_run.py reads: the device that draws, the one that shows, the end
+    card = "Another Card" if mode == "card other" else os.environ.get("MML_CARD", "no card")
+    print("pc_game: renderer=vulkan (" + card + ")")
+    if mode != "card no window":
+        print("pc_game: video=" + os.environ["SDL_VIDEO_DRIVER"] + " renderer=vulkan (" + ("llvmpipe (LLVM 20)" if mode == "card cpu window" else card) + ")")
+    print("gpu_select: renderer=vulkan (" + card + ") frames=5 commands=9 fallbacks=" + ("1" if mode == "card fallback" else "0"))
+    pathlib.Path({asked!r}).with_name("screen").write_text(" ".join(os.environ.get(k, "-") for k in ("SDL_VIDEO_DRIVER", "DISPLAY", "__GL_SHADER_DISK_CACHE")))
+elif ("graphics.renderer=high" in settings and mode != "not vulkan") or mode == "vulkan unasked":
     print("pc_game: renderer=vulkan (llvmpipe)")
 if mode != "early":
     print("pc_game: frames 5 reached")
@@ -1713,6 +1722,60 @@ def test_a_row_with_the_high_resolution_renderer_really_ran_on_it(tmp_path, mode
     found = runner.get({"g.a": "on", "graphics.renderer": row}, "r")["found"]
     found = [f for f in found if f"graphics.renderer={row} in the settings file" not in f]      # the stand-in knows only on and off
     assert any(says in f for f in found) if says else found == [], found
+
+
+def high_run(tmp_path, mode, row="high"):
+    runner = one_run(tmp_path, mode)
+    runner.program, runner.keys = stand_in(tmp_path, mode, ("g.a", "graphics.renderer")), ["g.a", "graphics.renderer"]
+    found = runner.get({"g.a": "on", "graphics.renderer": row}, "r")["found"]
+    return [f for f in found if f"graphics.renderer={row} in the settings file" not in f]      # the stand-in knows only on and off
+
+
+@pytest.mark.parametrize("mode,says", [
+    ("card", None), ("card other", "not on the card: draws on Another Card, not Some Card"), ("card cpu window", "shows on llvmpipe (LLVM 20), not Some Card"),
+    ("card no window", "0 lines of the window's device, not 1"), ("card fallback", "1 falls back to the original renderer"),
+    ("", "draws on llvmpipe, not Some Card")])
+def test_in_a_card_run_a_row_with_the_renderer_is_drawn_and_shown_on_the_card(tmp_path, monkeypatch, mode, says):
+    """Inside tools/pc/gpu_run.py (its three variables): the window goes to the hidden screen, and the run is judged by gpu_run's own rule and
+    written to its ledger, which its last line is made from. The card's name here is not one the stand-in knows by itself."""
+    ledger = tmp_path / "ledger"
+    for k, v in ((gpu_run.CARD, "Some Card"), (gpu_run.SCREEN, ":77"), (gpu_run.LEDGER, str(ledger))):
+        monkeypatch.setenv(k, v)
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.delenv(gpu_run.PLANT, raising=False)
+    found = high_run(tmp_path, mode)
+    assert any(says in f for f in found) if says else found == [], found
+    rows = [json.loads(line) for line in ledger.read_text().splitlines()]
+    assert len(rows) == 1 and rows[0]["game"] and bool(rows[0]["problems"]) == bool(says) and rows[0]["run"].startswith("optionpairs r "), rows
+    assert gpu_run.verdict(ledger, 0, ["the run"])[0] == (1 if says else 0)
+    if mode.startswith("card"):
+        assert (tmp_path / "screen").read_text() == "x11 :77 0"
+
+
+def test_a_row_without_the_renderer_is_no_card_run_and_keeps_its_screen(tmp_path, monkeypatch):
+    """The nearest cases that stay as they were: in a card run a row on the original renderer is not judged and has no window on the hidden screen;
+    outside a card run a row with the renderer keeps SDL's offscreen driver and writes no ledger."""
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv("DISPLAY", ":0")
+    for k in (gpu_run.CARD, gpu_run.PLANT, "MJS_GPU"):
+        monkeypatch.delenv(k, raising=False)
+    one = tmp_path / "one"
+    one.mkdir()
+    assert high_run(one, "card") == [] and (one / "screen").read_text() == "offscreen :0 0" and not ledger.exists()
+    for k, v in ((gpu_run.CARD, "Some Card"), (gpu_run.SCREEN, ":77"), (gpu_run.LEDGER, str(ledger))):
+        monkeypatch.setenv(k, v)
+    two = tmp_path / "two"
+    two.mkdir()
+    assert high_run(two, "", "original") == [] and not ledger.exists()
+    asked = (two / "asked").read_text()
+    assert "--window" not in asked.split()
+
+
+def test_a_gpu_job_without_the_cards_runner_refuses_the_renderers_rows(tmp_path, monkeypatch):
+    """`tools/mjs/run.py --gpu ... -- optionpairs.py` without gpu_run.py: nobody checks the devices, so the row is no pass."""
+    monkeypatch.setenv("MJS_GPU", "1")
+    monkeypatch.delenv(gpu_run.CARD, raising=False)
+    assert any("outside tools/pc/gpu_run.py" in f for f in high_run(tmp_path, "card"))
 
 
 # --- m7-pairsdist20a: Drops last longer on the route `drops` -----------------------------------------------------------------------------------------

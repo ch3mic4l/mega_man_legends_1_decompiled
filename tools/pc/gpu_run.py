@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """A test command on the real graphics card, inside a `tools/mjs/run.py --gpu` job (docs/mjs.md, "GPU jobs"; m7-gpujobs20a).
 
-    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager] [-- CMD ARG ...]
+    .venv/bin/python tools/pc/gpu_run.py [--selftest] [--window-manager] [--screen WxH] [-- CMD ARG ...]
 
 It starts a hidden screen (Xvfb: a real X11 window and swapchain, so the shipped presenter is what runs),
 names the card by `nvidia-smi` and runs CMD. Every run of the game CMD starts (game_run.run, skip_compare.py) is judged by the game's
@@ -12,6 +12,9 @@ that was started with `--renderer vulkan` or `shadow` (or `--option graphics.ren
 
 `--window-manager` starts openbox on the hidden screen: full screen needs one (SDL asks it, and waits for its answer). The window tests
 (`tests/test_pc_vkpresent.py`, `tests/test_pc_scaleplay.py` with MML_VK_TEST=1) then run their program there, each device it names checked.
+
+`--screen WxH`: the hidden screen's size (3840x2160 without it). A test whose runs on other machines have SDL's 1024x768 screen without a
+display (tools/pc/optionpairs.py) asks for that size, so that full screen and Resolution = display mean the same on the card.
 
 `--selftest` (needs pc_game, the disc and `vk_sdk.py swdriver`): one good run and two planted ones that must be refused: the window
 on llvmpipe, and a window without a Vulkan surface (the standard renderer).
@@ -166,12 +169,12 @@ def query(field):
 
 
 @contextlib.contextmanager
-def hidden_screen(folder):
-    """Xvfb, a screen in memory; yields (its display's name, the process). The number is the first free one Xvfb finds itself."""
+def hidden_screen(folder, size="3840x2160"):
+    """Xvfb, a screen in memory of `size`; yields (its display's name, the process). The number is the first free one Xvfb finds itself."""
     read, write = os.pipe()
     with open(folder / "screen.log", "wb") as log:
         try:
-            proc = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", "3840x2160x24", "-nolisten", "tcp"], stdout=log,
+            proc = subprocess.Popen(["Xvfb", "-displayfd", str(write), "-screen", "0", f"{size}x24", "-nolisten", "tcp"], stdout=log,
                                     stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, pass_fds=(write,))
         except OSError:
             os.close(read)
@@ -347,8 +350,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Run a test command on the graphics card of a --gpu job and check that it was drawn and shown there.")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--window-manager", action="store_true")
+    ap.add_argument("--screen", default="3840x2160", metavar="WxH", help="the hidden screen's size")
     a = ap.parse_args(argv[:split])
     command = argv[split + 1:]
+    if not re.fullmatch(r"[1-9]\d{2,4}x[1-9]\d{2,4}", a.screen):
+        ap.error(f"--screen {a.screen}: want WIDTHxHEIGHT")
     if not command and not a.selftest:
         ap.error("no command after --")
     if os.environ.get("MJS_GPU") != "1":
@@ -365,9 +371,9 @@ def main(argv=None):
             if len(icd) != 1:
                 raise CardError(f"{len(icd)} Vulkan driver files of the card, not 1")
             (folder / "ledger").touch()
-            with hidden_screen(folder) as (screen, xvfb), \
+            with hidden_screen(folder, a.screen) as (screen, xvfb), \
                     window_manager(folder, screen) if a.window_manager else contextlib.nullcontext() as manager:
-                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen up", flush=True)
+                print(f"gpu-run: {card}, driver {query('driver_version')}, hidden screen {a.screen} up", flush=True)
                 env = {**os.environ, CARD: card, LEDGER: str(folder / "ledger"), SCREEN: screen, "XDG_RUNTIME_DIR": tmp,
                        "VK_DRIVER_FILES": icd[0], "VK_ICD_FILENAMES": icd[0]}
                 env.pop("MML_VK_DEVICE", None)      # the driver file names the card already; a step pinned to the CPU driver must still start

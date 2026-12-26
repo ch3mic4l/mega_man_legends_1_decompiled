@@ -285,7 +285,8 @@ def test_outside_a_gpu_job():
 
 
 STUBS = {"nvidia-smi": '#!/bin/sh\ncase "$1" in *memory*) echo 100;; *) echo "' + CARD + '";; esac\n',
-         "Xvfb": "#!" + sys.executable + "\nimport os, sys, time\nos.write(int(sys.argv[2]), b'7\\n')\ntime.sleep(60)\n"}
+         "Xvfb": "#!" + sys.executable + "\nimport os, sys, time\nopen(os.path.dirname(sys.argv[0]) + '/xvfb.args', 'w').write(' '.join(sys.argv[1:]))\n"
+                 "os.write(int(sys.argv[2]), b'7\\n')\ntime.sleep(60)\n"}
 
 
 @pytest.fixture
@@ -321,6 +322,21 @@ def test_the_whole_program(job, command, code, says):
     p = job(*command)
     out = p.communicate(timeout=60)[0]
     assert p.returncode == code and says in out, out
+
+
+@pytest.mark.parametrize("options, size", [((), "3840x2160"), (("--screen", "1024x768"), "1024x768")])
+def test_the_hidden_screen_has_the_size_asked_for(job, tmp_path, options, size):
+    p = job(sys.executable, "-c", runs(CARD), options=options)
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 0 and f"hidden screen {size} up" in out, out
+    assert (tmp_path / "xvfb.args").read_text().split()[2:5] == ["-screen", "0", f"{size}x24"]
+
+
+@pytest.mark.parametrize("size", ["1024", "1024x", "0x768", "big", "1024x768x24", "-1024x768"])
+def test_a_size_of_the_screen_that_is_none_is_refused(job, tmp_path, size):
+    p = job("true", options=("--screen=" + size,))
+    out = p.communicate(timeout=60)[0]
+    assert p.returncode == 2 and "want WIDTHxHEIGHT" in out and not (tmp_path / "xvfb.args").exists(), out
 
 
 @pytest.mark.parametrize("screen, says", [

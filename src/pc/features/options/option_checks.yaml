@@ -184,7 +184,7 @@ options:
     why: it says which part of the window the finished picture fills (src/pc/sdl/video.c)
     hidden:
       stretch:
-        graphics.display=fullscreen: the test's screen (SDL's dummy driver, and its offscreen driver for the High resolution renderer, both 1024x768) has the picture's own 4:3, so there is nothing to stretch
+        graphics.display=fullscreen: the test's screen (SDL's dummy driver, its offscreen driver for the High resolution renderer, and the hidden screen of a graphics card's job, which the test asks for in that size, all 1024x768) has the picture's own 4:3, so there is nothing to stretch
   graphics.filter:
     kind: draws only
     why: it is how the finished picture is enlarged into the window (src/pc/sdl/video.c)

@@ -62,6 +62,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import gpu_run  # noqa: E402
 import pressscript  # noqa: E402
 
 CHECKS = ROOT / "src/pc/features/options/option_checks.yaml"
@@ -78,6 +79,7 @@ WRAPS = ("pc_jev_top", "pc_hook_key_name", "pc_video_open_player", "pc_video_tic
 GAVE_UP = re.compile(r"^pc_game: (?:.*; using the (?:original|standard) renderer|Vulkan: .*; started again on .*)$", re.M)    # renderer_opt.c, gpu_select.c, video.c, video_vk.c
 ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # renderer_opt.c, start()
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
+CARD_ARGS = ("--window", "--option", "graphics.renderer=high")   # what gpu_run.py is told of a run with the High resolution renderer: it has a window
 SLOW = 10           # so many times a run's time limit when it draws with the High resolution renderer: the test's machines draw on the CPU
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
 AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped, \d+ skipped; .*cd_dropped (\d+)$", re.M)
@@ -656,10 +658,13 @@ class Runner:
         env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
         env["OPTIONPAIRS_MARKS"] = " ".join(split_mark(m)[0] for m in route["marks"])
         # the High resolution renderer shows through Vulkan, which SDL's dummy driver has not: its rows get the offscreen one (a window on no
-        # screen, as tools/pc/gpu_run.py's program_screen). The CPU driver's cache of shaders is no file of the game: it is not written
-        env.update(HOME=str(home), SDL_VIDEO_DRIVER="offscreen" if row.get("graphics.renderer") == HIGH else "dummy", SDL_AUDIO_DRIVER="dummy",
-                   MESA_SHADER_CACHE_DISABLE="true", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
+        # screen, as tools/pc/gpu_run.py's program_screen). A driver's cache of shaders is no file of the game: it is not written
+        high = row.get("graphics.renderer") == HIGH
+        env.update(HOME=str(home), SDL_VIDEO_DRIVER="offscreen" if high else "dummy", SDL_AUDIO_DRIVER="dummy",
+                   MESA_SHADER_CACHE_DISABLE="true", __GL_SHADER_DISK_CACHE="0", OPTIONPAIRS_LOG=str(record), MML_PC_MISSING="abort",
                    ASAN_OPTIONS="strict_string_checks=1:detect_stack_use_after_return=1", UBSAN_OPTIONS="print_stacktrace=1")
+        if high:    # inside `tools/pc/gpu_run.py -- ...` (a --gpu job) the window is on the card's hidden screen; anywhere else nothing changes
+            env = gpu_run.child_env(env, CARD_ARGS)
         if route.get("hands"):
             env["OPTIONPAIRS_HANDS"] = str(ROOT / route["hands"])
         if self.mutant:
@@ -690,6 +695,9 @@ class Runner:
             found.append(f"sanitizer: {SANITIZER.search(text)[0]} ({os.path.relpath(log, ROOT)})")
         if GAVE_UP.search(text):     # in any row: a renderer that fell back draws another row's pictures
             found.append(f"the renderer gave up: {GAVE_UP.search(text)[0]}")
+        elsewhere = gpu_run.check_run(text, CARD_ARGS, f"optionpairs {name} {show(row)}") if high else None
+        if elsewhere:       # a card run: drawn and shown on the card from start to end; a --gpu job without gpu_run.py: nobody can tell
+            found.append(elsewhere)
         if row.get("graphics.renderer") == HIGH and not ON_VULKAN.search(text):
             found.append(f"graphics.renderer={HIGH} in the row, but the program never said `pc_game: renderer=vulkan (DEVICE)`")
         if row.get("graphics.renderer") != HIGH and ON_VULKAN.search(text):
