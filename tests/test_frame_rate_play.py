@@ -293,10 +293,20 @@ def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):
             stored, seen = {5: (41, 41), 6: (49, 49), 7: (58, 57)}[n]
             f.write(bytes([stored, 25, 197, 0]) * size + (bytes([stored, 197, 0, 128]) * size if n != 5 else b""))
             seen = [hashlib.sha1(bytes([seen, *rest, 255]) * size).hexdigest() for rest in ((24, 198), (198, 0))]
-            want[n - 1] = (seen[0], seen[1] if n != 5 else None)       # captured at the top of the pass after
+            want[n - 2] = (seen[0], seen[1] if n != 5 else None)       # captured two passes later
     assert frp.captured(None, path, 5, 7, 1) == want
     with pytest.raises(ValueError):
         frp.captured(None, path, 5, 8, 1)
+
+
+def test_the_switched_run_has_60_in_the_stretch_of_the_pixels():
+    """Twenty passes of 6,862 at random left the stretch 5500 to 6850 of a real run without one."""
+    import random
+    for seed in range(200):
+        at = frp.switch_passes(random.Random(seed), 6862, 20, (5500, 6850))
+        assert len(set(at)) == 20 and at == sorted(at) and at[0] >= 20 and at[-1] < 6862
+        assert any(max(a, 5500) < min(b, 6850) for a, b in zip(at[::2], at[1::2]))      # on at the first, off at the second
+        assert len(frp.switch_passes(random.Random(seed), 300, 4, None)) == 4
 
 
 def test_pixels_are_asked_for_at_twice_the_size_only(monkeypatch, capsys):

@@ -250,10 +250,11 @@ def shown_as(pixels):
 
 
 def captured(run, path, first, last, scale):
-    """{pass drawn: (hash of the game's own picture, hash of the one half way to it or None)} of a --between-capture file. The file has them at the
-    top of the pass that follows."""
+    """{pass drawn: (hash of the game's own picture, hash of the one half way to it or None)} of a --between-capture file. The file has them under
+    the pass at whose top they were read, two after the pass drawn: N is walked in the loop of N, the flip in the loop of N + 1 ends its list and
+    turns the display to it, and the top of N + 2 comes next."""
     with open(path, "rb") as stream:
-        return {n - 1: (shown_as(live), shown_as(mid) if mid else None) for n, live, mid in between_check.pictures(stream, first, last, scale)}
+        return {n - 2: (shown_as(live), shown_as(mid) if mid else None) for n, live, mid in between_check.pictures(stream, first, last, scale)}
 
 
 def judge_pixels(rows, drawn, name="60", least=LEAST_MOVED):
@@ -325,6 +326,14 @@ def told(name, rows, walks, nothing):
     return out
 
 
+def switch_passes(rng, frames, count, pixels):
+    """`count` passes to switch at. With --pixels a quarter of them, 3 at least, lie in its stretch: 60 FPS is on in some of it."""
+    inside = range(max(20, pixels[0]), min(frames, pixels[1])) if pixels else ()
+    some = min(count, max(3, count // 4), len(inside))
+    chosen = rng.sample(inside, some) if some else []
+    return sorted(chosen + rng.sample([p for p in range(20, frames) if p not in chosen], count - some))
+
+
 def group(a, program, out, label, moments, presses, card_opts, reader=captured, keep=None):
     """(problems, report lines) of one group. `reader`: how the second drawing's pictures are read (frame_rate_weapons.py has another).
     `keep`: a dictionary that gets {seed: {mode: (run, rows, walks)}}. a.compared counts the blends whose pixels were compared."""
@@ -334,7 +343,7 @@ def group(a, program, out, label, moments, presses, card_opts, reader=captured, 
         rng = random.Random(f"{label}-{seed}")
         extra = sp.random_presses(rng, end + 1, a.random_passes) if a.random_passes else []
         frames = end + max(a.random_passes, vs.FRAME_MARGIN)
-        at = sorted(rng.sample(range(20, frames), a.switches))
+        at = switch_passes(rng, frames, a.switches, a.pixels)
         runs = {}
         options = [x for o in a.option for x in ("--option", o)]
 

@@ -76,7 +76,7 @@ def plan(weapons, foes, seed):
 def drawn(run, path, first, last, scale):
     """frame_rate_play.captured() for this program, which prints the hashes."""
     got = {int(n): (live, None if mid == "-" else mid) for n, live, mid in DRAWN.findall(run.text)}
-    if list(got) != list(range(first - 1, last)):
+    if list(got) != list(range(first - 2, last - 1)):
         raise ValueError(f"{len(got)} passes of {last - first + 1}")
     return got
 

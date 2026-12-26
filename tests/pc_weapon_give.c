@@ -3,7 +3,8 @@
  *     weapon:N    slot N as the equip menu leaves it (Start_down_menu_step: +0x172 the slot, +0x170 the slot in use, +0x44F in use), its energy
  *                 full. First every shot and effect of the old one must be over (at most WAIT passes), then his hand is empty for 60 passes
  *                 while the new one's program is read over the old one's: a shot in the air would run code that is no longer there.
- *                 weapon:0 is the menu's "nothing equipped"
+ *                 weapon:0 is the menu's "nothing equipped". He is put into the standing pose first: poses 0x40 to 0x5F come from one table with a
+ *                 weapon in the slot and from another without (+0x170, src/main/actor_anim.c), and the Spread Buster can leave him in one
  *     foe:F,R,D   a target F units ahead, R to his right, D below him for the lock-on      foe:none  no target      foe:real  the game's own choice
  *     calm        no enemies from here on, and he keeps his life                           alive     he keeps his life, the enemies stay
  * It writes at the top of the pass, before anything of 60 FPS looks at it, the same in every run. Printed, one line each:
@@ -13,6 +14,7 @@
  *     drawn: pass=P live=SHA1 between=SHA1|-                       in place of --between-capture's pixels: what the pace log would call them */
 #include "../cd/sha1.h"
 #include "../gpu/vk/framelist.h"
+#include "actoranim.h"
 #include "gamehelpers.h"
 #include "gpu_select.h"
 #include "hooks.h"
@@ -86,12 +88,22 @@ static void lost(const char *what) {
 
     ps1_set_fatal_hook(NULL);
     fprintf(stderr, "weapon: pass %u, slot %d in his hand: %s\n", now, PLW_U8(0x170), what);
+    fprintf(stderr, "weapon: pose %02X and %02X, attack %02X %02X phase %d, action %d\n", PLW_U8(0xAC), PLW_U8(0x104), PLW_U8(0x174), PLW_U8(0x177),
+            PLW_U8(0x178), PLW_U8(9));
     (void)in_the_air(stderr);
     fflush(stderr);
     backtrace_symbols_fd(at, n, 2);
 }
 
+/* No attack is under way and both halves of him stand (pose 0). */
+static void stand(void) {
+    PLW_U8(0x174) = PLW_U8(0x177) = 0;
+    Actor_anim_select(Player_work, 0, 0, 0);
+    Actor_anim_start(Player_work, 0, 0);
+}
+
 static void give(int slot) {
+    stand();
     PLW_U8(0x172) = (u8)slot;
     PLW_U8(0x170) = 0;
     PLW_U8(0x44F) = slot != 0;
@@ -168,6 +180,7 @@ void __wrap_pc_frame_rate_pass(unsigned pass, unsigned vblanks) {
     now = pass;
     shots();
     if (waiting != 0 && --waiting == 0) {
+        if (PLW_U8(0xAC) >= 0x40 || PLW_U8(0x104) >= 0x40) stop("he does not stand when he gets", "the weapon");
         PLW_U8(0x170) = PLW_U8(0x172);
         printf("weapon: pass=%u give=%d energy=%d\n", now, PLW_U8(0x170), (s16)(PLW_U8(0x4FA + PLW_U8(0x170) * 8) | PLW_U8(0x4FB + PLW_U8(0x170) * 8) << 8));
     }
@@ -239,6 +252,7 @@ bool __wrap_pc_between_capture(FILE *out, unsigned pass) {
     }
     free(pixels);
     free(shown);
-    printf("drawn: pass=%u live=%s between=%s\n", pass - 1, hash[0], hash[1]);
+    printf("drawn: pass=%u live=%s between=%s\n", pass - 2,     /* frame_rate_play.py, captured() */
+           hash[0], hash[1]);
     return ok;
 }
