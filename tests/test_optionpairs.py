@@ -592,6 +592,22 @@ def test_values_for_pairs_that_say_nothing_stop(values):
         op.paired({"g.b": {"kind": "draws only", "pairs": {"values": values, "why": "w"}}}, needs, {k: d for k, _, d, _ in OPTIONS})
 
 
+@pytest.mark.parametrize("usable,values,says", [
+    ([], ["y"], "nothing"), (["x"], ["y"], "nothing"), ([], ["w"], "nothing"),      # greyed altogether: with and without its default
+    (["x", "y"], ["z"], "stop"), (["x", "z"], ["y", "z"], "stop"), (["y"], ["y"], "stop"), (["x", "y"], ["y"], "stop"), (["x", "y", "z"], ["y"], "rule")])
+def test_pairs_of_an_option_the_program_greys_altogether_say_nothing_and_one_usable_value_brings_the_rule_back(usable, values, says):
+    """m7-pairsdist20a: without the High resolution renderer every value of Resolution is greyed, and `make pc-options-test` stopped at its `pairs`
+    (MJS 261225-173012-5c53c0, exit 2). Only that case is let through: a listed value that is greyed beside a usable one, and all usable values
+    listed, still stop."""
+    needs = {("g.a", "off"): {}, ("g.a", "on"): {}, **{("g.b", v): {} for v in usable}}
+    call = lambda: op.paired({"g.b": {"kind": "draws only", "pairs": {"values": values, "why": "w"}}}, needs, {"g.a": "off", "g.b": "x"})  # noqa: E731
+    if says == "stop":
+        with pytest.raises(op.SetupError):
+            call()
+    else:
+        assert call() == (({}, {}) if says == "nothing" else ({"g.b": ["y"]}, {"g.b=z beside the values of other options (it runs alone)": "w"}))
+
+
 @pytest.mark.parametrize("hidden,ends", [("{'on': {g.b=on: why}}", 0), ("{'on': {g.b=off: why}}", 2), ("{'off': {g.b=on: why}}", 2), ("{'on': {g.b=x: why}}", 2),
                                          ("{'on': {g.c=on: why}}", 2), ("{'on': {g.a=on: why}}", 2), ("{'on': {g.b=on: ''}}", 2), ("{'on': {}}", 2), ("{}", 2),
                                          ("{'on': {g.b: why}}", 2), ("{on: {g.b=on: why}}", 2)])

@@ -400,10 +400,14 @@ def usable(options, ask):
 
 def paired(checks, needs, default, path=CHECKS):
     """({key: the values that stand in pairs}, {what that leaves out: why}) of the entries' `pairs`: values that can be used, none the default, and at
-    least one usable value left out, or the entry says nothing."""
+    least one usable value left out, or the entry says nothing. An option this program greys altogether (no value besides the default can be used:
+    Resolution in a program built without the High resolution renderer) stands in no row, so its `pairs` is not asked here; its values are
+    already printed as not covered with the program's reason. One usable value is enough for the rule to hold again."""
     only, left = {}, {}
     for key, e in ((k, e) for k, e in checks.items() if "pairs" in e):
         values = e["pairs"]["values"]
+        if key in default and not any(o == key and v != default[key] for o, v in needs):
+            continue
         rest = [v for o, v in needs if o == key and v != default.get(key) and v not in values]
         if not all((key, v) in needs and v != default[key] for v in values) or not rest:
             raise SetupError(f"{path}: {key}: pairs: want values that can be used, besides the default, and at least one such value left out")
