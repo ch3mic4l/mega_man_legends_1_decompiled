@@ -622,7 +622,14 @@ def approaches(here):
     return {name: approach(here, name, entries[key], cards) for name, (key, *_) in PLACES.items()}
 
 
+def fight_cut(cut, pad):
+    # Hall accepts mouse input after 28049 and selects the boss at
+    # 28084. Start both mouse twins later so the first shot is locked.
+    return cut + 16 if not pad and cut == PLACES["hall"][1] else cut
+
+
 def encounter(cut, pad, new, direction, *, both=False):
+    cut = fight_cut(cut, pad)
     text = (f".4600 *pad .{cut-4596} " if pad else f".{cut} ") + f"*fight:{int(new)} "
     mouse = new and not pad
     lock_on, release = ("*right:1", "*right:0") if mouse else ("+LOCK", "-")
@@ -634,16 +641,11 @@ def encounter(cut, pad, new, direction, *, both=False):
         if pad:
             return f"*stick:{x*16000},{direction*16000} .2 *stick:0,0"
         return f"*look:{x*30},{direction*30} .2 .0"
-    # Hall ignores mouse motion until the scene ends at pass 28049.
-    # Spend nine passes of the pre-fire wait here in both mouse twins.
-    delay = 9 if not pad and cut == PLACES["hall"][1] else 0
-    if delay:
-        text += f".{delay-1} "
     text += motion(0) + " "
     look = motion(1)
     fire = "*down" if mouse else "+LOCK+A"
     stop = "*up" if mouse else "+LOCK"
-    text += f"{lock_on} .{22-delay} {fire} .14 {look} .20 {stop} .6 {release} .12 "
+    text += f"{lock_on} .22 {fire} .14 {look} .20 {stop} .6 {release} .12 "
     text += ("*down .15 *up" if mouse else "+A .15 -") + " .14 "
     text += ("+Up *down .30 *up -" if mouse else "+Up +Up+A .30 +Up -") + " .20 "
     text += f"+Left .3 +Left+X .2 - .24 {look} .8 *weapon:2 .90 "
@@ -691,7 +693,7 @@ def boss_inputs(name, log, rows, direction, mask):
                 if look:
                     if direction * look >= 0:
                         raise ValueError(f"{name}: reversed look at {v['n']}")
-                    if i < (15 if name == "hall" and mask == 768 else 6) and not buttons and not p["locked"]:
+                    if i < 6 and not buttons and not p["locked"]:
                         phases.add("before")
                     if i < 72 and p["locked"] and buttons == mask:
                         phases.add("during")
@@ -731,7 +733,7 @@ def boss_window(name, pad, log, new, direction=None, both=False):
     """Compare the held burst through the last shot before release. After
     release the look changes the heading, so judge each shot independently."""
     _, cut, stage, area = PLACES[name]
-    start = cut + 1 + 6 * pad
+    start = fight_cut(cut, pad) + 1 + 6 * pad
     rows = [p for p in lock.judge(log) if p["n"] >= start]
     if not rows or rows[0]["n"] != start or rows[-1]["n"] != start + 604:
         raise ValueError(f"{name}: incomplete encounter")
@@ -790,7 +792,7 @@ def boss_window(name, pad, log, new, direction=None, both=False):
 
 
 def boss_pair(name, pad, mine, original, direction, both):
-    start = PLACES[name][1] + 1 + 6 * pad
+    start = fight_cut(PLACES[name][1], pad) + 1 + 6 * pad
     fight_options(name, 0, pad, mine, original, entry=start)
     a = boss_window(name, pad, mine, True, direction, both)
     b = boss_window(name, pad, original, False)
