@@ -1271,6 +1271,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | neon-small-h | m7-neonsmall20hfix1 r1: m7-neonsmall20hfix1 r1: tools/mjs/run.py, tests/test_mjs_contract.py | released |
 | title-trim | m7-titletrim20a r1: tests/test_title_mouse.py, tests/pc_options_live.c, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | title-trim | m7-titletrim20afix1 r1: tests/test_title_mouse.py | released (local test: lane tip, orchestrator) |
+| flick-default | m7-flickdef20a r1: Fix flicker player default, local test: lane tip (orchestrator), docs/claims.md, src/pc/features/options/option_table.c, src/pc/features/options/option_table.h, src/pc/features/fix_flicker/fix_flicker.c, tools/pc/original.py, tests/test_option_table.py, tests/test_fix_flicker_screen.py, tests/test_gfx_rows_live.py, tests/test_options_menu.py, tests/test_options_live.py, docs/playing.md, docs/pc-port.md, docs/pc-options-pages.md, docs/design-2.0/README.md, docs/design-2.0/flicker.md, docs/design-2.0/renderer.md, docs/design-2.0/renderer-plan.md, docs/design-2.0/options-menu.md, docs/design-2.0/foundation.md | live |
 
 ## Coordination point: `game_80037534.c`
 
