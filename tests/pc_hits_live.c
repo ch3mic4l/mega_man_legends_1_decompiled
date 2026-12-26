@@ -104,6 +104,13 @@ void __wrap_Contact_run_queue(void) {
     pc_gte = gte_after;
 }
 
+/* The game pairs two rows only if its table lets the class of the earlier one meet the class of the later one. */
+static int may_meet(u32 a, u32 b) {
+    u32 i = a < b ? a : b, j = a < b ? b : a;
+
+    return ((Nearobj_pair_class_masks[Nearobj_table[i].flags >> 13] << (Nearobj_table[j].flags >> 13)) & 0x80) != 0;
+}
+
 /* The game's pair test for one shot and one object: its words are emptied before and put back after. 1: the shot ends by it. */
 static int meets(u32 shot, u32 row, int *damage) {
     u8 *mine = PS1_P(u8, (Nearobj_table[shot].link & 0x7FFFFF) + PS1_KSEG0_BASE), *its = PS1_P(u8, (Nearobj_table[row].link & 0x7FFFFF) + PS1_KSEG0_BASE);
@@ -144,8 +151,8 @@ void __wrap_Nearobj_collide_pairs(void) {
         int id = (int)(a->link >> 24), x = (a->x + b->x) >> 1, y = (a->y + b->y) >> 1, z = (a->z + b->z) >> 1;
         int d = (x - pl->pos.x) * (x - pl->pos.x) + (y - pl->pos.y) * (y - pl->pos.y) + (z - pl->pos.z) * (z - pl->pos.z);
 
-        /* class 2: a shot of his */
-        if (up && id < 0x80 && (Nearobj_pair_class_masks[2] << (a->flags >> 13)) & 0x80)
+        /* class 2: a shot of his; before or behind the object in the table */
+        if (up && ((Nearobj_pair_class_masks[2] << (a->flags >> 13)) | (Nearobj_pair_class_masks[a->flags >> 13] << 2)) & 0x80)
             fprintf(log_file(), "Q %d %d %d %d %d %d %d %d %d\n", id, a->x, a->y, a->z, (a->flags & 0x1FF) * 4, b->x, b->y, b->z, (b->flags & 0x1FF) * 4);
         if (tgt != 0 && id == (int)Nearobj_selected_id) {
             spheres++;
@@ -166,7 +173,7 @@ void __wrap_Nearobj_collide_pairs(void) {
         for (u32 row = 0; shot < n && row < n; row++) {
             int damage;
 
-            if (row != shot && Nearobj_table[row].link >> 24 != q[1] && meets(shot, row, &damage)) {
+            if (row != shot && Nearobj_table[row].link >> 24 != q[1] && may_meet(shot, row) && meets(shot, row, &damage)) {
                 found = 1;
                 fprintf(log_file(), "B %d %d %d %d\n", k, (int)(Nearobj_table[row].link >> 24), kind_of((int)(Nearobj_table[row].link >> 24)), damage);
             }

@@ -196,6 +196,16 @@ def test_the_players_own_pitch_with_the_lock_button_held(text, count):
         judged(text)
 
 
+def test_only_a_mouse_shot_along_the_crosshair_is_the_players_own():
+    def count(name, cross, lock=False):
+        text = own(-419, UP, lock=lock).replace(row(2, held=512), row(2, held=512, cpitch=cross))
+        return dict(hits.table(name, hits.read(text))[2])
+    assert count("0+4-mouse_look", -419) == {"nolock range crosshair": 1}
+    assert count("0+4-pad_look", -419) == {"nolock range WRONG pitch": 1}            # a controller has no crosshair
+    assert count("0+4-mouse_look", -400) == {"nolock range WRONG pitch": 1}          # not where the crosshair is
+    assert count("0+4-mouse_look", -419, True) == {"range WRONG pitch": 1}           # the lock is on: the crosshair excuses nothing
+
+
 def many(pitch, runs=5, held=512, target=False):
     """RUNS times one shot without a lock, the target's row left out."""
     out = []

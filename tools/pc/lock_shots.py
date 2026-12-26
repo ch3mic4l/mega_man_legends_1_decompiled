@@ -19,7 +19,8 @@ A shot that did not hit is looked at once more, from its first place along its f
     WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault. A pitch is WRONG in the turn too when the lock
             set out from the player's own pitch and the shot goes further past the target than a level one would: the original's lock sets out level
 A shot fired with the lock button held (R2, with or without L2) and a target there, but no lock, is a `nolock` shot: `level` when the player's own pitch
-is 0, WRONG when that pitch is another one and does not go through the target. With no target there it is nothing the lock could aim (`alone`, only counted).
+is 0, WRONG when that pitch is another one and does not go through the target. With the mouse (a case named *-mouse*) the crosshair shows that pitch: a
+shot along the crosshair's pitch is `crosshair`, any other still WRONG; with a controller nothing shows it. With no target there it is nothing the lock could aim (`alone`, only counted).
 A case named *_alone has no target: each shot with the button held must leave level, and one with a target or a lock in it proves nothing.
 A run fails without a lock, without a shot in the lock, with a shot the game's tests cannot explain, or with a WRONG pitch or heading, locked or not.
 The second line of a table counts the locked shots' hits by where the target was (near: under 800; higher, lower: 200 or more) and by him, standing or moving."""
@@ -82,7 +83,7 @@ def beside(at, way, balls):
     return min(gaps, default=math.inf)
 
 
-def shots(log):
+def shots(log, mouse=False):
     """Every buster shot from its launch to its end, with the target the aim stance followed when it left."""
     live, out, seen, balls, fired = {}, [], {}, {}, []
     target = follow = was_target = None       # was_target: the one the game had picked before this pass
@@ -127,7 +128,7 @@ def shots(log):
                     if count != 0:
                         raise ValueError(f"pass {v['n']}: a shot in slot {slot} without its launch")
                     f = live[slot] = {"n": v["n"], "slot": slot, "lock": lock, "target": follow or (was_target if v["held"] & lock_aim.R2 else None), "brought": brought if lock else 0, "radius": radius, "place": at[:3], "way": at[3:], "path": [], "mark": [],
-                                      "stage": v["stage"], "act": v["act"], "run": v["held"], "me": (v["x"], v["y"], v["z"]), "g108": v["g108"],
+                                      "stage": v["stage"], "act": v["act"], "run": v["held"], "me": (v["x"], v["y"], v["z"]), "g108": v["g108"], "cross": v["cpitch"] if mouse else None,
                                       "rest": before is not None and lock and before[2] and abs((v["yaw"] - before[0] + 0x800) % 0x1000 - 0x800) <= REST and abs(v["g108"] - before[1]) <= REST,
                                       "step": v["g108"] - before[1] if before is not None and lock and before[2] else 0,
                                       "moving": before is not None and (v["x"], v["y"], v["z"]) != before[3], "balls": []}
@@ -165,7 +166,9 @@ def verdict(f):
         return what, "aimed"
     pitch = round(math.atan2(f["way"][1], math.hypot(f["way"][0], f["way"][2])) * UNIT)
     if not f["lock"]:
-        return what, "level" if pitch == 0 else "WRONG pitch" if abs(down) > room else "turning"
+        if pitch == 0 or abs(down) <= room:
+            return what, "turning" if pitch else "level"
+        return what, "crosshair" if f["cross"] is not None and abs(pitch - f["cross"]) <= REST else "WRONG pitch"
     t = f["target"]
     ask = round(math.atan2(t["y"] - f["me"][1], math.hypot(t["x"] - f["me"][0], t["z"] - f["me"][2])) * UNIT)
     ask = max(-STEEPEST, min(STEEPEST, ask))
@@ -180,7 +183,7 @@ def verdict(f):
 
 def table(name, log, every=True):
     """Prints each locked shot; returns the count of each verdict."""
-    fired = shots(log)
+    fired = shots(log, "-mouse" in name)
     locked = [f for f in fired if f["lock"]]
     held = [f for f in fired if f["lock"] or f["target"]]
     passes = sum(kind == "A" and v[0] == 1 for kind, v in log)
