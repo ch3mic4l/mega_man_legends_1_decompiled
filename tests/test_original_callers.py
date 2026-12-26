@@ -64,11 +64,15 @@ class Captured(Exception):
 
 
 def reading(words):
-    """This file's own reading of a command: (the values after --renderer, the values of the Fix flicker row), and the eight old rows are there."""
+    """This file's own reading of a command: (the values after --renderer, the values of the Fix flicker row), and the eight old rows are there, each
+    first as the helper gives it."""
     words = [str(word) for word in words]
     assert not any(word.startswith("graphics.renderer=") for word in words), words
-    assert [word for word in words if word.split("=")[0] in [row.split("=")[0] for row in EIGHT[1:]]] == [
-        row for row in EIGHT[1:] if not ("--cd-timing" in words and row.startswith("game.fast_loading"))], words
+    first = {}      # a case's own word after the helper's may turn one row on again (crosshair_join's skip_cutscenes, lock_aim's KEEN): the first is the helper's
+    for word in words:
+        if word.split("=")[0] in [row.split("=")[0] for row in EIGHT[1:]]:
+            first.setdefault(word.split("=")[0], word)
+    assert list(first.values()) == [row for row in EIGHT[1:] if not ("--cd-timing" in words and row.startswith("game.fast_loading"))], words
     assert "--play" in words, words
     return ([words[i + 1] for i, word in enumerate(words[:-1]) if word == "--renderer"],
             [word.split("=", 1)[1] for word in words if word.startswith("graphics.fix_flicker=")])

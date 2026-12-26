@@ -417,7 +417,7 @@ def test_a_crosshair_over_the_map_or_one_kept_after_a_long_look_at_it_is_refused
 
 
 def test_the_lists_and_the_demo_are_read_from_the_pictures_rows():
-    pics = judged(lambda n, p, v: (n in (3, 4) and v.update(list=0x8E, window=1, bars=0), n in (2, 3) and p.update(pad=0), n == 6 and v.update(demo=1)))
+    pics = judged(lambda n, p, v: (n in (3, 4) and v.update(list=0x8E, window=1), n in (2, 3, 4) and v.update(bars=0), n in (2, 3) and p.update(pad=0), n == 6 and v.update(demo=1)))
     assert [p["list"] for p in pics[3:5]] == [0x8E, 0x8E] and pics[6]["demo"] == 1 and pics[5]["demo"] == 0
     assert {"stick_continue", "stick_demo", "stick_map", "stick_save", "stick_shop"} <= set(join.CASES) and set(join.CARD) <= set(join.CASES)
     assert all(case in join.CASES for case, *_ in join.FAULTS.values()) and set(join.NAVIGATION) <= set(join.FAULTS)

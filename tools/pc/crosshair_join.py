@@ -519,6 +519,18 @@ def opened(place, pictures, times=1):
     return lambda pics: sum(map(place, pics)) >= pictures and visits(pics, place) >= times and not any(drawn(p) for p in pics if place(p))
 
 
+def anew(pics, place):
+    """After the place: a picture of a pass past the stick's second, without the mark, and a later one with the mark by the stick. So the second
+    had run out and he had to aim again; a mark that only went on from before the visit does not count."""
+    been = gone = False
+    for p in pics:
+        been = been or place(p)
+        gone = gone or been and not drawn(p) and src(lambda s: s["pad"] and s["pads"] and not s["mouse"] and s["age"] > TAIL)(p)
+        if gone and drawn(p) and src(stick_due)(p):
+            return True
+    return False
+
+
 def chart(on):
     """The stage's map, SELECT in play (the game's main state 7; START has no map page: src/main/game_states.c Game_play_state). He aims and opens it
     at once and closes it at once: the rest of the stick's second is on the pictures after it. He aims, opens it and looks at it for longer than the
@@ -535,7 +547,7 @@ CHART = {
     "the map really open, none in it": opened(IN_MAP, 60, 3),
     "back from the map inside the stick's second: shown": lambda pics: any(drawn(p) and src(lambda s: stick_due(s) and not s["aimed"])(p) for p in fresh(pics, IN_MAP)),
     "back from the map after the second: none": lambda pics: bare(src(lambda s: s["pad"] and s["pads"] and not s["mouse"] and s["age"] > TAIL and s["armed"]))(fresh(pics, IN_MAP)),
-    "aimed again after the map: shown": lambda pics: after(pics, IN_MAP),
+    "aimed again after the map: shown": lambda pics: anew(pics, IN_MAP),
     "START after it: none in it": bare(lambda p: p["main"] == 4), "by the stick": shown(src(stick_due)),
     "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
 
