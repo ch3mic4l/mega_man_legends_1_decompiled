@@ -2,7 +2,8 @@
 
     lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
     lock_shots.py --survey CASE...  the same runs and their table, no pitch judged; a run without a lock or a locked shot says PROVES NOTHING and is an error
-    lock_shots.py [--survey] --areas STAGE...   every area of these stages (3), or the one place (0/4), the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, the controller with a direction held through every hold, and the original with and without that, each from a card of its own
+    lock_shots.py [--survey] --areas STAGE...   every area of these stages (3), or the one place (0/4), the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, the controller with a direction held through every hold, and the original with and without that, each from a card of its own.
+                                    STAGE:N and STAGE/PLACE:N set the card to chapter N: Cardon Forest (3) and South Cardon (12) give him no weapon before chapter 1
     lock_shots.py [--survey] --raids [NAME...]  the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
     --seed N, first of all: another random walk than the usual one (1) for --areas and --raids
     lock_shots.py --fault           breaks the checkout's program, the probe and the input in turn (FAULTS): passes when each turns `first` red, and when the
@@ -314,17 +315,39 @@ SEED = 1
 HOW = {"pad": PLAYER, "mouse": PLAYER, "pad_look": PLAYER, "mouse_look": PLAYER, "pad_run": PLAYER, "original": ORIGINAL, "original_run": ORIGINAL}
 
 
+CHAPTER_FLAGS = ("0x2c", "0x52b")       # what seg_forest_chapter2_card sets beside its chapter (config/release_milestones.yaml): the attack is over, the license is his
+
+
+def at_chapter(card, chapter):
+    """The same card in a later chapter of the story; a chapter from 2 on has the attack and the license behind it."""
+    cards = ROOT / "build/pc/cards"
+    late = cards / f"{card.removesuffix('.mcd')}-chapter{chapter}.mcd"
+    late.unlink(missing_ok=True)
+    flags = [x for f in CHAPTER_FLAGS for x in ("--set-flag", f)] if int(chapter) >= 2 else []
+    done = subprocess.run([sys.executable, str(ROOT / "tools/pc/story_card.py"), str(cards / card), str(late), "--chapter", chapter, *flags], cwd=ROOT, capture_output=True, text=True)
+    if done.returncode or not late.exists():
+        raise ValueError(f"{late.name} not made: {done.stdout[-300:]} {done.stderr[-300:]}")
+    return late.name
+
+
 def areas(asked):
-    """A case for every area and each of HOW: from a card saved there, through the title's Continue. ASKED: stages (3) and single places ("0/4")."""
+    """A case for every area and each of HOW: from a card saved there, through the title's Continue. ASKED: stages (3) and single places ("0/4"), with ":2" in chapter 2."""
     import crosshair_foes as foes
     out = {}
-    places = [p for p in foes.spawn_places() if p in asked or int(p.split("/")[0]) in asked]
-    bare = asked - {int(p.split("/")[0]) for p in places} - set(places)
+    named = {a: str(a).partition(":") for a in asked}
+    if any(colon and not (chapter.isdecimal() and int(chapter)) for _, colon, chapter in named.values()):
+        raise SystemExit("a chapter is a number from 1")
+    hits = [(p, a) for p in foes.spawn_places() for a in sorted(asked, key=str) if named[a][0] in (p, p.split("/")[0])]
+    places = list(dict.fromkeys(p for p, _ in hits))
+    bare = asked - {a for _, a in hits}
     if bare:
         raise SystemExit(f"no spawn point of stage {sorted(bare, key=str)} on the disc")
     with ThreadPoolExecutor(int(os.environ.get("MJS_CPUS", 4))) as pool:
-        cards = list(pool.map(foes.make_card, places))
-    for place, card in zip(places, cards):
+        cards = dict(zip(places, pool.map(foes.make_card, places)))
+    for place, chapter in dict.fromkeys((p, named[a][2]) for p, a in hits):
+        card = cards[place]
+        if chapter:
+            place, card = f"{place}:{chapter}", at_chapter(card, chapter)
         for how, args in HOW.items():
             start = "*pad title~Return .30 +Down .4 - .20 free~Z .10 play~Right,Z .10 "
             out[f"{place}-{how}".replace("/", "+")] = (start + roam(how, SEED), ["--card1", str(ROOT / "build/pc/cards" / card), "--card1-scratch", *args])
@@ -482,7 +505,7 @@ if __name__ == "__main__":
     survey = names[:1] == ["--survey"]
     names = names[survey:]
     if names[:1] == ["--areas"]:
-        CASES = areas({n if "/" in n else int(n) for n in names[1:]})
+        CASES = areas({int(n) if n.isdecimal() else n for n in names[1:]})
         names = list(CASES)
     elif names[:1] == ["--raids"]:
         CASES = raids(names[1:])

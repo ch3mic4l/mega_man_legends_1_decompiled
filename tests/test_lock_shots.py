@@ -346,6 +346,31 @@ def test_a_stage_without_a_place_is_refused(monkeypatch):
             hits.areas(asked)
 
 
+def test_a_place_in_a_chapter_has_a_card_of_that_chapter(monkeypatch):
+    import crosshair_foes as foes
+    monkeypatch.setattr(foes, "spawn_places", lambda: ["0/0", "3/0", "3/4"])
+    monkeypatch.setattr(foes, "make_card", lambda place: place.replace("/", "+") + ".mcd")
+    monkeypatch.setattr(hits, "at_chapter", lambda card, chapter: f"{card} in {chapter}")
+    got = {n.removesuffix("-pad"): Path(args[1]).name for n, (_, args) in hits.areas({"3:2", "3/4:3", "3/4", 0}).items() if n.endswith("-pad")}
+    assert got == {"0+0": "0+0.mcd", "3+0:2": "3+0.mcd in 2", "3+4:2": "3+4.mcd in 2", "3+4:3": "3+4.mcd in 3", "3+4": "3+4.mcd"}
+    for asked, says in (({"3:0"}, "a chapter is a number"), ({"3:x"}, "a chapter is a number"), ({"3:"}, "a chapter is a number"), ({"9:2"}, "no spawn point of stage .'9:2'")):
+        with pytest.raises(SystemExit, match=says):
+            hits.areas(asked)
+
+
+def test_a_chapter_that_is_not_set_is_no_card(tmp_path, monkeypatch):
+    """story_card.py itself refuses the card; an earlier card of that name must not stand in for it."""
+    monkeypatch.setattr(hits, "ROOT", tmp_path)
+    (tmp_path / "tools").symlink_to(ROOT / "tools")
+    cards = tmp_path / "build/pc/cards"
+    cards.mkdir(parents=True)
+    (cards / "a.mcd").write_bytes(b"no card")
+    (cards / "a-chapter2.mcd").write_bytes(b"an earlier one")
+    with pytest.raises(ValueError, match="(?s)a-chapter2.mcd not made: .*story-card: "):
+        hits.at_chapter("a.mcd", "2")
+    assert not (cards / "a-chapter2.mcd").exists()
+
+
 def test_a_game_that_fails_or_leaves_no_log_is_no_run(tmp_path):
     game = tmp_path / "game"
     case = ("- .1", [])
