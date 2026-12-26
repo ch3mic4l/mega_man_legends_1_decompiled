@@ -122,7 +122,7 @@ on shows no flicker, with it off the frames are today's byte for byte.
 (the user, 2026-12-25, after the first-play finding F11: the running jump in Cardon Forest flashed for a player who had chosen nothing; m7-padcross20a,
 `tests/test_fix_flicker_screen.py` plays that jump with no settings file and with Off saved). A developer run (no `--play`: replays, hashes, comparisons) keeps the earlier default:
 off with the original renderer, on with the high-resolution one (GPU-Q3), and there the active renderer sets the default even after a switch or fallback.
-A tool that starts the program with `--play` and compares names that earlier value itself (`tools/pc/original.py`, `options(high=...)`).
+A tool that starts the program with `--play` and compares names that earlier value itself (`tools/pc/original.py`: `options(renderer=...)` writes the renderer and the value that was its default in one list, `checked` refuses a command where they do not fit; `tests/test_original_callers.py`).
 Both `gpu_soft.c` and `vk/gpu_vk.c` use `add_offset` with the same wrap flag. Shadow displays the original and uses its default on both sides. The rule covers these kinds:
 
 | Kind | Included | Why |
