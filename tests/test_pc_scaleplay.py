@@ -233,7 +233,36 @@ def test_triangles_that_wait_are_in_the_picture(program):
 
 
 def test_the_switch_rules(program):
-    run(program, "rules")
+    p = run(program, "rules")
+    assert quiet(p), p.stderr
+
+
+def test_the_switch_rules_refuses_mid_frame_card_loss(tmp_path, monkeypatch):
+    """A card lost during the rules case's one drawn frame still passes run(); quiet() must refuse it."""
+    card = os.environ.get(gpu_run.CARD, "NVIDIA GeForce RTX 5080")
+    monkeypatch.setenv(gpu_run.CARD, card)
+    monkeypatch.setenv(gpu_run.SCREEN, ":0")
+    monkeypatch.setenv(gpu_run.LEDGER, str(tmp_path / "ledger"))
+    replay = tmp_path / "replay"
+
+    def write(stderr):
+        replay.write_text(f"#!/bin/sh\necho 'scaleplay: PASS'\nprintf %s {shlex.quote(stderr)} >&2\n")
+        replay.chmod(0o755)
+        return replay
+
+    good = (
+        f"scaleplay: renderer=vulkan ({card})\n"
+        "gpu_select: renderer=original frames=1 commands=10 fallbacks=0\n"
+    )
+    test_the_switch_rules(write(good))
+
+    lost = (
+        f"scaleplay: renderer=vulkan ({card})\n"
+        "pc_game: Vulkan stopped: device lost; using the original renderer\n"
+        "gpu_select: renderer=original frames=1 commands=10 fallbacks=1\n"
+    )
+    with pytest.raises(AssertionError, match="Vulkan stopped"):
+        test_the_switch_rules(write(lost))
 
 
 def one_memory_type_only():
