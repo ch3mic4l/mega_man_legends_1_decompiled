@@ -382,6 +382,47 @@ def test_a_planted_fault_fails(mutant, name, capsys):
         print(f"\nplanted fault {name} ({' '.join(map(str, case))}): {how}")
 
 
+def test_change_reports_the_device_before_returning_to_software(program, tmp_path, monkeypatch):
+    case = ("change", 0, 2)
+    p = run(program, *case)
+    # Recorded on the card in 261225-184055-4432c8, both with and without the layer.
+    closing = "gpu_select: renderer=original frames=8 commands=184 fallbacks=0"
+    assert closing in p.stderr.splitlines(), p.stderr
+    reports = [line for line in p.stderr.splitlines() if line.startswith("scaleplay: renderer=")]
+    assert len(reports) == 1 and p.stderr.index(reports[0]) < p.stderr.index(closing), p.stderr
+    assert quiet(p) and not said(p)
+    card = os.environ.get(gpu_run.CARD, "NVIDIA GeForce RTX 5080")
+    good = f"scaleplay: renderer=vulkan ({card})"
+    if gpu_run.CARD in os.environ:
+        assert reports == [good]
+
+    # Replay the actual run through the same guard, changing only device evidence.
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    monkeypatch.setenv(gpu_run.CARD, card)
+    monkeypatch.setenv(gpu_run.SCREEN, ":0")
+    replay = tmp_path / "replay"
+
+    def judge(stderr):
+        replay.write_text(f"#!/bin/sh\nprintf %s {shlex.quote(p.stdout)}\nprintf %s {shlex.quote(stderr)} >&2\n")
+        replay.chmod(0o755)
+        run(replay, *case)
+
+    old = p.stderr.replace(reports[0] + "\n", "")
+    judge(good + "\n" + old)
+    assert gpu_run.verdict(ledger, 0)[0] == 0
+    for stderr, reason in (
+        (old, "fell back to software/original"),
+        ("scaleplay: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n" + old, "draws on llvmpipe"),
+        ("scaleplay: renderer=vulkan (NVIDIA", "no device that can be read"),
+        ("", "no device that can be read"),
+        (good + "\nscaleplay: renderer=vulkan (llvmpipe)\n" + old, "draws on llvmpipe"),
+    ):
+        with pytest.raises(gpu_run.CardError, match=reason):
+            judge(stderr)
+    assert "5 not on the card" in gpu_run.verdict(ledger, 0)[1]
+
+
 def test_a_planted_fault_that_ran_on_another_device_is_refused(tmp_path, monkeypatch):
     """In a card run also a program that is meant to fail must have run on the card."""
     monkeypatch.setenv(gpu_run.CARD, "Some Card")
