@@ -607,7 +607,10 @@ def approaches(here):
         raise ValueError(warnings)
     entries = {e["id"]: e for e in doc["milestones"]}
     chain = ("card-attack", "card-attack-unforged-win", "card-cityhall-unforged-heal", "card-road-stage10")
-    cards = {key: here / (key + ".mcd") for key in chain}
+    # --save-card takes a basename and writes under build/pc/cards.
+    folder = ROOT / "build/pc/cards"
+    folder.mkdir(exist_ok=True)
+    cards = {key: folder / (key + ".mcd") for key in chain}
     a = SimpleNamespace(program=ROOT / "build/pc/pc_game", cue=None, chd=None, cd_timing="cpu", timeout=1500)
     with rc.gr.smoke.terminate_guard() as guard:
         for key in chain:
