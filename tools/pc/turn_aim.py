@@ -566,7 +566,8 @@ def check_fight(name, slot, modes, mine, original, directions=DIRECTIONS, *, pad
 
 
 def fights(game, here, seeds):
-    lock.SIZES["O"] = 9  # fight entry pass, scheme and seven Game choices
+    os.environ["BOSS_PROBE"] = "1"
+    lock.SIZES.update(O=9, B=2)
     bad = 0
     # Restart before the boss can interrupt the next turn or the earlier effects
     # already on the ground can prevent a new launch.
