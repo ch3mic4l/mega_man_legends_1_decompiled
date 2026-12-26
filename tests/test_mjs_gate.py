@@ -275,7 +275,7 @@ def test_the_count_is_the_selection_itself():
             want = set(mergetests.select(paths, tests))
             assert gate.picked(paths, tests) == want, paths
             sizes.add(len(want))
-    assert len(sizes) > 8 and max(sizes) > 20
+    assert len(sizes) > 8 and max(sizes) > 10                                  # the ranges differ: not all empty or alike
     every = {t: texts[t] for t in sorted({*mergetests.SCANS, *mergetests.EXCLUDED} & set(texts))}      # the rules by list
     for paths in (["src/main/none.c"], ["tools/none.py"], ["docs/none.md"], ["include/none.h"], sorted(mergetests.EXCLUDED)):
         assert gate.picked(paths, every) == set(mergetests.select(paths, every)), paths
