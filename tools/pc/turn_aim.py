@@ -659,12 +659,12 @@ def encounter(cut, pad, new):
 
 PLACES = {
     "ruin": (0, 11000, 0, 3),
-    "robots": (1, 9200, 5, 1),
-    "bonne": (1, 31954, 5, 1),
+    "robots": (1, 9240, 5, 1),
+    "bonne": (1, 32060, 5, 1),
     "raid": (2, 8280, 6, 2),
     "hall": (2, 28040, 6, 2),
     "woods": (4, 7716, 10, 0),
-    "bomb": (4, 11188, 10, 0),
+    "bomb": (4, 11576, 10, 0),
     "guards": (6, 19840, 12, 0),
 }
 
@@ -713,7 +713,36 @@ def observe(name, pad, new, log):
                     for p in rows[:200:10]])
     print("targets", sorted({(p["target"], p["type"], b[1], p["ty"]-p["y"])
                              for p, b in zip(rows[:90], status[-len(rows):]) if p["locked"]})[:20])
-    return rows
+    print("coverage", [(f["n"], f["type"], p["locked"], p["act"], p["held"] & UP,
+                        p["x"], p["z"], p["shots"]) for f in lock.flights(log)
+                       for p in rows if p["n"] == f["n"]])
+    frames, effects, arena = [], [], None
+    for k, v in log:
+        if k == "T":
+            effects.append(v)
+        elif k == "B":
+            if arena is not None:
+                raise ValueError("duplicate arena")
+            arena = v
+        elif k == "P":
+            if arena is None:
+                raise ValueError("missing arena")
+            if start + 8 <= v["n"] < start + 72:
+                frames.append((v["n"], v["target"], arena, v["g108"], effects))
+            effects, arena = [], None
+    if len(frames) != 64 or len(rows) < 500:
+        raise ValueError("short encounter")
+    print("lock window", [(n, t, b) for i, (n, t, b, _, _) in enumerate(frames)
+                          if not i or (t, b) != frames[i-1][1:3]])
+    return frames
+
+
+def compare_window(mine, original):
+    for a, b in zip(mine, original, strict=True):
+        if a != b:
+            raise ValueError(f"lock differs {a} vs {b}")
+    if not any(a[1] and a[4] for a in original):
+        raise ValueError("no targeted projectile")
 
 
 def bosses(game, here, names):
@@ -726,9 +755,29 @@ def bosses(game, here, names):
             with ThreadPoolExecutor(2) as pool:
                 jobs = [pool.submit(lock.play, game, here, f"{name}{pad}{new}",
                                     (encounter(cut, pad, new), args, "1.0")) for new in (True, False)]
+                pair = []
                 for new, job in zip((True, False), jobs):
                     try:
-                        observe(name, pad, new, job.result())
+                        log = job.result()
+                        pair.append(observe(name, pad, new, log))
+                        if new:
+                            entered = False
+                            for i, (k, v) in enumerate(log):
+                                if k == "O":
+                                    entered = True
+                                elif k == "S" and entered:
+                                    try:
+                                        lock.judge(log[:i] + [("S", [v[0] + 228])] + log[i+1:])
+                                    except ValueError as fault:
+                                        print("20 degrees down", fault)
+                                    else:
+                                        raise ValueError("missed bad pitch")
+                                    break
+                        else:
+                            if len(pair) != 2:
+                                raise ValueError("missing twin")
+                            compare_window(*pair)
+                            print(name, pad, "same lock window")
                     except ValueError as exc:
                         print(name, pad, new, "FAIL", exc, flush=True)
                         bad = 1
