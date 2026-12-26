@@ -857,6 +857,7 @@ void St05_step_scene_670(StgRec *record) {
     case 1:
         Camera_init_scene_motion(0, 0, 0);
         *(s32 *)(obj + 0x10) = (u32)(s32)record->f38.x << 0x10; /* PS1-layout */
+        PC_HOOK(interp_event, 28);
         *(s32 *)(obj + 0x14) = (u32)(s32)record->f38.y << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x18) = (u32)(s32)record->f38.z << 0x10; /* PS1-layout */
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */

@@ -55,6 +55,7 @@ void pc_precise_clear(void) {}
 const PcVertex *pc_precise_vertex(u32 id) { (void)id; return NULL; }
 const PcPreciseStats *pc_precise_lookup_stats(void) { static const PcPreciseStats none; return &none; }
 uint32_t pc_gte_divide(uint32_t h, uint32_t sz3, int *overflow) { (void)h, (void)sz3; *overflow = 1; return 0; }
+void gpu_select_layers(int enabled) { (void)enabled; }
 void gpu_select_draw_exact(GpuSelectExactFn fn, void *user) { (void)fn, (void)user; }
 void gpu_select_on_history_reset(GpuHistoryReset forget) { (void)forget; }
 void gpu_select_reset_history(void) {}

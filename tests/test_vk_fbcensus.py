@@ -559,6 +559,25 @@ def test_fail_closed_a_half_written_table_is_a_gap(world, capsys):
     assert rc == 1 and "leg-b.fbcensus.tsv.tmp: a half-written table" in out
 
 
+def test_a_table_beside_a_left_over_temporary_file_is_in_no_figure(world):
+    """The run that left the file published nothing: the table beside it is an earlier run's (m7-shadowscope20afix2)."""
+    legs = world / "legs"
+    ids = [n[:-len(fb.LEG_SUFFIX)] for n in sorted(p.name for p in legs.iterdir()) if n.endswith(fb.LEG_SUFFIX)]
+    assert len(ids) >= 2
+
+    class Namer:            # the names are not under test
+        stages, unnamed = {n: "x" for n in range(256)}, ()
+        chain = staticmethod(lambda callers: ("f", "c"))
+        packet = staticmethod(lambda off, stage: "p")
+
+    before = fb.merge(ids, legs, Namer)[1]["read"]
+    assert before == len(ids)
+    (legs / (ids[0] + ".fbcensus.tsv.tmp")).write_text("# fbcensus 1 half\n")
+    rows, summary, gaps = fb.merge(ids, legs, Namer)
+    assert summary["read"] == before - 1 and all(r["leg"] != ids[0] for r in rows)
+    assert len(gaps) == 1 and "a half-written table" in gaps[0]
+
+
 @pytest.mark.parametrize("cls", fb.CLASSES)
 def test_input_states_every_class_the_hook_writes_is_read(tmp_path, cls):
     row = ROW_COPY.replace("COPY", cls) if cls in ("COPY", "READ") else ROW_OT.replace("TEX", cls)

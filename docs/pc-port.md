@@ -1061,18 +1061,22 @@ between passes. `--aim-2.0` and `--run-shoot` are developer aliases for `--optio
 | `player_input` | `Player_step_input`, after the pad row is copied into player 0's record (not on the scripted or cleared branch) | heading +0x56 += look X (mod 0x1000), 2.0 pitch += look Y (clamped); the turn buttons (+0x128, +0x12A) are cleared from the four input words |
 | `aim_pitch` | `Actor_action_aim_target`, before each `Camera_set_aim_pitch` call | manual path: +0x108 = the 2.0 pitch, +0x10C = 0 (over what the stance's entry and pitch buttons wrote); lock-on path: +0x108 is this pass's shot pitch; the 2.0 pitch is left alone |
 | `shot_pitch` | entry of `Camera_get_shot_pitch` | the shot takes the 2.0 pitch, the aim camera up or not; while the lock-on follows a target, the pitch the lock set |
-| `manual_aim` | `Actor_manual_aim_requested`, after its test of the saved option Game_work +0x56 | manual unless the lock-on button, the game's +0x13E action (L2), is held |
+| `manual_aim` | `Actor_manual_aim_requested`, after its test of the saved option Game_work +0x56 | manual unless the lock-on button, the game's +0x13E action (L2), is held, or a gamepad holds the stance's own, +0x140 (R2); the first step of a lock sets +0x108 and its speed +0x10E to 0 |
 | `player_placed` | entry of `Player_place_at_spawn` | the 2.0 pitch = 0 |
 
-- **Lock-on** is the game's own and runs only while the lock-on button is held, in the aim stance, with a target (`Nearobj_pick_nearest`: the nearest object the game allows within 2000 units,
+- **Lock-on** is the game's own and runs only while the lock-on button is held, in the aim stance, with a target; on a gamepad the stance's button, R2, locks on alone, as in the original (`Nearobj_pick_nearest`: the nearest object the game allows within 2000 units,
   also behind him). It turns his heading and moves +0x108 to the target's elevation, at most +-0x1C0; shots and crosshair take that pitch from the step that followed the target up to the next
   pass that reads the pad. The player's own 2.0 pitch is moved by the look alone, also during the lock, and is the shots' again as soon as the button is let go, the target is gone or he leaves the
   stance; the heading stays where the lock turned him. Until m7-lockaim20a the lock wrote into the 2.0 pitch: one lock on something near and low left every later shot, standing or running, going
   into the ground until the mouse was moved up. The steps during the hold are the original's,
   a steep angle at something close included; a pass without a look leaves his heading as the game wrote it, so nothing the game works out from it is a unit off. A target lost with the stance still held takes the camera from the lock's pitch to the player's own in one pass. `tools/pc/lock_aim.py` plays it in the real game against a model of its own (`docs/commands/pc.md`). Whether the locked shots hit is `tools/pc/lock_shots.py`'s question.
+  A lock starts from level, as the original's does, not from the player's own pitch. The press of a gamepad's R2, or of L2 before it, levels the player's own pitch, and a lock held on a gamepad keeps it level: no crosshair shows
+  what the stick left it at. So with no target, or once the target is dead, the shots of the hold go straight ahead, and the stick may move the aim from there. With keys and mouse the player's own pitch is kept.
+- **Up** is negative in the game's pitch (`Projectile_init_homing`: a shot's y velocity follows +sin, and y points down), positive in the look (`pc_input_look_y`): the hook subtracts. Until m7-lockup20a it added, so
+  the mouse or stick pulled down sent the shots into the ceiling, and a gamepad's R2 alone took the stance without the lock.
 - **The game's own turns** (quick turn, thrown on his back, door, stage change, scene) are the original's: the 2.0 hook only adds the look, so the heading they end at stays, for body, view and crosshair.
   What can look like a quick turn that springs back is the lock-on: 2.0 has it on L2 with R2, where the original has the stance without the lock, and it turns him to the nearest target
-  (`tools/pc/turn_aim.py`, case `seen`).
+  (`tools/pc/turn_aim.py`, case `seen`). Forward then leads where he looks (cases `walk_pad`, `walk_keys`, `walk_stick`, `walk_mouse`).
 - **Crosshair:** `pc_aim_crosshair()` gives the rotation a shot fired now is launched with (his heading, and the pitch `shot_pitch` answers) and whether it is to be shown: the option is on, the mouse looked last and
   the game read the pad for him in the last pass. The heading is read from his record when the crosshair is asked for, not kept from hook 1: the mode step that follows the hook in the same pass
   turns him too (the lock-on turn of the aim stance, the quick turn), and a shot takes the heading of the moment it is spawned (`Player_start_hit_effect` copies +0x56 into the shot's +0x64,

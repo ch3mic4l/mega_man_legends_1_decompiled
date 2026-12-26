@@ -174,6 +174,7 @@
 #include "frontend.h"
 #include "framedump.h"
 #include "fbcensus.h"
+#include "classcensus.h"
 #include "../features/flickcap/flickcap.h"
 #include "gpu_select.h"
 #include "fntwins.h"
@@ -214,6 +215,8 @@
 #include "../features/aim/crosshair.h"
 #include "../features/aim/targets.h"
 #include "../features/precise/lookup.h"
+#include "../features/interp/between.h"
+#include "../features/interp/backdrop.h"
 #include "../features/steady_models.h"
 #include "../features/options/option_table.h"
 #include "../features/options/options_screen.h"
@@ -467,8 +470,15 @@ static const char *support_at_text; /* the moment as given */
 static int have_support_at, support_at_done;
 
 /* the frame bound is met: say so and end the program; exit 1 when a requested dump or the --support-at request was never reached (a recipe whose poke never ran must not look successful) */
+static FILE *between_file;
+static u32 between_first, between_last;
+
 static void on_frames_reached(void) {
     int failed = pc_frontend_missed_dumps(frontend) != 0;
+    if (between_file) {
+        fprintf(stderr, "pc_game: --between-capture missed pass %u\n", between_first);
+        failed = 1;
+    }
 
     printf("pc_game: frames %u reached\n", frame_limit);
     fflush(stdout);
@@ -760,7 +770,25 @@ static void on_sound_event(int acc, int seq, u32 tick, u8 status, u8 a, u8 b) {
 }
 
 /* Interactive play needs load boundaries and glyph updates even without a script. */
+static int between_draw;
+static int between_trace;
+static int between_backdrop;
+
 static void on_feature_pass(const PcPassEvent *ev) {
+    if (between_trace && !pc_between_trace(ev->pass)) {
+        fprintf(stderr, "pc_game: --between-trace failed at pass %u\n", ev->pass);
+        exit(1);
+    }
+    if (between_file && ev->pass >= between_first) {
+        if (ev->pass != between_first || !pc_between_capture(between_file, ev->pass) ||
+            (ev->pass == between_last && fclose(between_file))) {
+            fprintf(stderr, "pc_game: --between-capture failed at pass %u\n", between_first);
+            exit(1);
+        }
+        if (ev->pass == between_last) between_file = NULL;
+        else between_first++;
+    }
+    if (between_draw) pc_between_pass(pc_clock_vblanks());
     pc_render_scale_pass(ev->pass);     /* --trace-passes (features/render_scale.h) */
     pc_fast_loading_pass(Game_work[0], Game_stage);
     pc_glyph_refresh();
@@ -1141,6 +1169,8 @@ int main(int argc, char **argv) {
     PcExeLoad exe;
     PcFrontendOptions fe_opts;
     const char *flicker_log = NULL, *flicker_passes = NULL, *drop_trace = NULL;
+    const char *between_path = NULL;
+    int between_name = -1;
     int drop_name = -1;
     u32 flicker_first = 1, flicker_last = 0;
     int flicker_name = -1;          /* the flicker log's place in out_name */
@@ -1177,7 +1207,18 @@ int main(int argc, char **argv) {
     pc_cpu_setup_charge_enable(1);
 
     for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--play") == 0) {
+        if (strcmp(argv[i], "--between-draw") == 0) {
+            between_draw = 1;
+        } else if (strcmp(argv[i], "--between-backdrop") == 0) {
+            between_backdrop = 1;
+        } else if (strcmp(argv[i], "--between-trace") == 0) {
+            between_trace = 1;
+        } else if (strcmp(argv[i], "--between-capture") == 0 && i + 2 < argc) {
+            if (between_path || pc_flickcap_parse_passes(argv[i+1], &between_first, &between_last))
+                return usage("give --between-capture FIRST:LAST FILE once");
+            between_path = argv[i+2];
+            i += 2;
+        } else if (strcmp(argv[i], "--play") == 0) {
             player = 1;
 #ifdef PC_GAME_LAUNCHER
         } else if (strcmp(argv[i], "--launcher") == 0 || strcmp(argv[i], "--no-launcher") == 0) {
@@ -1897,6 +1938,14 @@ int main(int argc, char **argv) {
     for (int k = 0; k < nouts; k++) {
         out_option[k] = "--ramhash/--ramlines";
     }
+    if (between_backdrop && !between_draw) return usage("--between-backdrop needs --between-draw");
+    pc_backdrop_log(between_backdrop);
+    if (between_path) {
+        if (!between_draw || fe_opts.exit_after_dumps)
+            return usage("--between-capture needs --between-draw and no --exit-after-dumps");
+        between_name = nouts;
+        if (add_output("--between-capture", between_path, NULL)) return 2;
+    }
     flicker_name = nouts + (audio_wav != NULL);
     if ((audio_wav != NULL && add_output("--audio-wav", audio_wav, NULL) != 0) ||
         (flicker_log != NULL && add_output("--flicker-log", flicker_log, NULL) != 0) ||
@@ -2021,10 +2070,13 @@ int main(int argc, char **argv) {
                 return setup_error("PC_FBCENSUS_DIR", err);
             }
         }
-        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL)) {
+        if (frontend == NULL && (fbcensus_active() || flicker_log != NULL || between_draw || between_trace)) {
             gpu_select_reset();
             gpu_select_install();
         }
+    }
+    if (classcensus_begin_dir(getenv("PC_CLASSCENSUS_DIR"), fbcensus_leg, pc_hooks_frames_completed, err, sizeof(err)) != 0) {
+        return setup_error("PC_CLASSCENSUS_DIR", err);      /* the class census (developer hook, src/pc/gpu/classcensus.h) */
     }
     if (flicker_log != NULL) {
         FILE *f = pc_out_open(out_name[flicker_name].path, err, sizeof(err));
@@ -2037,6 +2089,14 @@ int main(int argc, char **argv) {
             return setup_error("--flicker-log", err);
         }
         atexit(close_flicker_log);
+    }
+    if (between_draw && !pc_between_enable(0.5)) {
+        return setup_error("--between-draw", "cannot allocate the interpolation history");
+    }
+    if (between_draw) atexit(pc_between_report);
+    if (between_path) {
+        between_file = pc_out_open(out_name[between_name].path, err, sizeof(err));
+        if (!between_file) return setup_error("--between-capture", err);
     }
     if (drop_trace != NULL) {
         FILE *f = pc_out_open(out_name[drop_name].path, err, sizeof(err));

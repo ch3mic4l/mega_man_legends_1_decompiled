@@ -1090,10 +1090,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     fsr = fsr_build(n, b, vk, "linux")
     vk_flags, vk_headers = [], []
     if vk:
-        n.rule("glsl", command=f"{vk['glslang']} -V --quiet --vn $vn -o $out $in", description="GLSL $in")
+        n.rule("glsl", command=f"{vk['glslang']} -V --quiet $defines --vn $vn -o $out $in", description="GLSL $in")
         for shader in VK_SHADERS:
             stem = shader.replace(".", "_")
             vk_headers.append(edge(f"{b}/vk/{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}", variables={"vn": f"{stem}_spv"}))
+            if shader in ("prim.vert", "prim.frag"):
+                vk_headers.append(edge(f"{b}/vk/depth_{stem}.spv.h", "glsl", f"{VK_SRC_DIR}shaders/{shader}",
+                                       variables={"vn": f"depth_{stem}_spv", "defines": "-DDEPTH_PICTURE"}))
         vk_flags = ["-DMML_VK", "-isystem", f"{vk['sdk']}/include", f"-I{b}/vk"]
     if fsr:
         vk_flags.append("-DMML_FSR")

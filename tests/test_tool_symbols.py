@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "pc"))
 
 import absrefs  # noqa: E402
+import backdrop_census  # noqa: E402
 import bootflow  # noqa: E402
 import cd_check  # noqa: E402
 import closure  # noqa: E402
@@ -89,6 +90,7 @@ COVERED_SYMBOL_LOOKUPS = frozenset({
     "tools/bootflow.py",
     "tools/fakematch.py",
     "tools/glyph_census.py",
+    "tools/pc/backdrop_census.py",   # LOADER; the stages' tables are read from the symbol files and held against the C there
     "tools/pc/cd_check.py",
     "tools/pc/closure.py",
     "tools/pc/gen_syms.py",
@@ -333,6 +335,7 @@ def collected_tool_symbols() -> list[tuple[str, str, str]]:
     add("tools/glyph_census.py", "main", glyph_census.KNOWN_HANDLERS)
     add("tools/glyph_census.py", "main", (sym for sym, _ in glyph_census.KNOWN_SUBHANDLERS.values()))
     add("tools/handasm.py", "main", handasm.NAMES)
+    add("tools/pc/backdrop_census.py", "main", (backdrop_census.LOADER,))
     add("tools/pc/cd_check.py", "main", cd_check.SYMBOLS)
     add("tools/pc/closure.py", "main", (closure.DEFAULT_ENTRY,))
     add("tools/pc/gtelib_check.py", "main", (gtelib_check.TABLE_SYMBOL,))
@@ -518,6 +521,7 @@ def test_planted_fault_uncovered_lookup_tool_goes_red(tmp_path):
 
 @pytest.mark.parametrize("tool, sym_file, target_sym", [
     ("tools/pc/scene_census.py", "symbols.us.main.txt", scene_census.MAIN_TABLE_SYMBOL),
+    ("tools/pc/backdrop_census.py", "symbols.us.main.txt", backdrop_census.LOADER),
     ("tools/pc/redux_gtemat.py", "symbols.us.main.psyq.txt", "RotMatrix"),
     ("tools/pc/redux_fncov.py", "symbols.us.main.txt", redux_fncov.PROBE_SYMBOLS[0]),
     ("tools/pc/redux_gpucap.py", "symbols.us.main.psyq.txt", redux_gpucap.DRAW_OTAG_SYMBOL),

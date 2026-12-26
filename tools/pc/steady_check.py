@@ -687,7 +687,8 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
             traces[mode].parent.mkdir(parents=True, exist_ok=True)
             traces[mode].unlink(missing_ok=True)
             trace = (traces[mode], end + 1, end + a.turn)
-        runs[mode] = sp.Run(a, ROOT / a.base_program if mode == "base" else program, out, label, mode, steady_args(a, mode, trace), *common)
+        args = steady_args(a, mode, trace) + list(a.vulkan_arg)
+        runs[mode] = sp.Run(a, ROOT / a.base_program if mode == "base" else program, out, label, mode, args, *common)
     for mode, run in runs.items():
         report.append(run.line())
         if not run.ok:
@@ -710,6 +711,9 @@ def part_path(a, sp, program, out, label, moments, presses, card_opts, rng):
             elif pic != ref:
                 problems.append(f"{run.name}: the picture of {m['name']} at the original size is not plain's")
     report.append(f"native  {label}: {len(ms)} pictures at the original size, " + ("equal in " + ", ".join(modes) if not any("original size" in p for p in problems) else "DIFFERENT"))
+    got, lines = judge_expected({mode: runs[mode].text for mode in modes}, a.expect_line)
+    problems += got
+    report += lines
     polys = {}
     for mode in ("measure", "on"):
         if not traces[mode].is_file() or traces[mode].stat().st_size == 0:
@@ -1281,9 +1285,9 @@ def main(argv=None):
     ap.add_argument("--scheme", choices=("1.0", "2.0"), help="the played part: every run with --option controls.scheme=V")
     ap.add_argument("--game-arg", action="append", default=[], metavar="ARG", help="the played part: one more argument of pc_game in "
                     "every run (give as --game-arg=--skip-cutscene)")
-    ap.add_argument("--vulkan-arg", action="append", default=[], metavar="ARG", help="the played part: one more argument of the runs on "
+    ap.add_argument("--vulkan-arg", action="append", default=[], metavar="ARG", help="played and path: one more argument of the runs on "
                     "the Vulkan renderer (plain, measure, on), e.g. --vulkan-arg=--frame-list --vulkan-arg=check:1")
-    ap.add_argument("--expect-line", action="append", default=[], metavar="REGEX", help="the played part: a line of plain's, measure's "
+    ap.add_argument("--expect-line", action="append", default=[], metavar="REGEX", help="played and path: a line of plain's, measure's "
                     "and on's output must fit it, or the part fails (the proof that a --game-arg / --vulkan-arg did its work)")
     ap.add_argument("--scout", action="store_true", help="the played part: only the run of the original renderer, its state lines "
                     "summed up per situation, nothing judged")

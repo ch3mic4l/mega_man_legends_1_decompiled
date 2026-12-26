@@ -178,7 +178,8 @@ void gpu_select_stats(GpuSelectStats *out);
  *   source  where words[0] was read from in the packet (word i of the polygon at source + i; a packet may hold several commands),
  *           or NULL: the command did not come through an ordering table (a GP0 word a library call wrote straight, such as
  *           PutDrawEnv's clear; a test card). Uploads (their data comes by DMA or by port writes, never as a polygon), fills,
- *           copies, lines and rectangles are not told at all.
+ *           copies are not told at all. With Vulkan layers enabled the watcher also receives addressed
+ *           lines and rectangles. For these only, record[0] is a projection hit flag, never a frame-list id.
  *   record  four words the watcher may fill, one per corner (0: nothing). The switch puts them into the polygon's entry of the
  *           kept frame list (FrameListEntry.record) when the lists are kept and the entry was; otherwise they go nowhere yet (the
  *           drawing task, plan row P3, takes them at the same place).
@@ -187,6 +188,10 @@ void gpu_select_stats(GpuSelectStats *out);
  * walker's sink is the software GPU's own again; with a watcher it is this file's, which tells the watcher and then calls the
  * software GPU's with the same words. */
 typedef void (*GpuSelectPolygonFn)(void *user, const u32 *source, const u32 *words, u32 count, u32 record[4]);
+/* Allow the presenter to separate an ordered screen-space suffix. A lost
+ * projection record invalidates both pending pages until a fresh clear. */
+void gpu_select_layers(int enabled);
+
 void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user);
 
 /* ---- drawing with the exact corners (docs/design-2.0/steady-models.md; renderer-plan.md, row P3) ----------------------------
@@ -194,10 +199,10 @@ void gpu_select_watch_polygons(GpuSelectPolygonFn fn, void *user);
  * The one who draws with what the watcher found. In GPU_SELECT_VULKAN only, right after the watcher was told a polygon of the
  * game's input and right before the Vulkan GPU gets it, `fn` is asked with the polygon's words and the watcher's four record
  * words. It answers 1 with `out` filled for every corner of the polygon (vk/vk_backend.h, GpuVkCorner: all corners or none), and
- * the Vulkan GPU is then given them for this one polygon (vkback_exact); or 0, and the polygon is drawn as ever. Never asked
- * without a watcher, in another mode, for a command that is not a polygon, or for a kept frame list drawn again. The software
+ * the Vulkan GPU is then given them for this one polygon (vkback_exact); or 0, and the polygon is drawn as ever. Direct draws use replay=0.
+ * Kept exact polygons ask again with replay=1 and the saved record words. The software
  * GPU, whose state and answers are the game's, never hears of it. NULL (the default): nobody is asked. */
-typedef int (*GpuSelectExactFn)(void *user, const u32 *words, u32 count, const u32 record[4], GpuVkCorner out[4]);
+typedef int (*GpuSelectExactFn)(void *user, const u32 *words, u32 count, const u32 record[4], GpuVkCorner out[4], int replay);
 void gpu_select_draw_exact(GpuSelectExactFn fn, void *user);
 
 /* ---- the frame lists (vk/framelist.h; docs/design-2.0/renderer-plan.md, row V10) ------------------------------------------------
@@ -208,8 +213,22 @@ void gpu_select_draw_exact(GpuSelectExactFn fn, void *user);
  * default): nothing is kept and no function of framelist.c is called. Neither changes what is drawn or what the game reads.
  * `check_every` (developers; 0: never): every check_every-th list that began at a flip is drawn again when its flip comes, onto the
  * VRAM as it was when the list began, and the result is compared with the VRAM the direct run left
- * (gpu_select_framelist_check); two whole-VRAM reads per checked list. */
+ * (gpu_select_framelist_check). Above 1x keep both list boundaries at drawing size even for manual checks. */
 void gpu_select_framelist(int on, u32 check_every);
+/* Keep commands without diagnostic image snapshots. Manual scaled checks
+ * return -1 in this mode and at either end of a split scaled upload. */
+void gpu_select_motion_lists(void);
+/* Arm the next flip only. The callback gets a private copy of a polygon
+ * and may change its position words and, for a steady polygon, its corners.
+ * A NULL callback disarms replay. Pixels are for the test reader only. */
+typedef void (*GpuBetweenFn)(u32 *words, const u32 record[4], GpuVkCorner *exact);
+void gpu_select_between(GpuBetweenFn blend);
+/* The same for a textured sprite of any size (GP0 64h..67h, four words) of an armed replay: may move it, and returns how
+ * many more sprites of four words to draw right behind it, under the same state (0: none). Stays set until the next reset. */
+typedef u32 (*GpuBetweenSpriteFn)(const u32 *source, u32 *words, const u32 (**extra)[4]);
+void gpu_select_between_sprites(GpuBetweenSpriteFn move);
+int gpu_select_between_ready(void);
+int gpu_select_between_pixels(u32 *out, int live);
 /* Discard the previous presentation and notify the exact-corner recorder. */
 void gpu_select_reset_history(void);
 typedef void (*GpuHistoryReset)(void);
@@ -217,7 +236,8 @@ void gpu_select_on_history_reset(GpuHistoryReset forget);
 int gpu_select_framelist_on(void);
 
 /* Draws list `which` (0 current, 1 previous) again onto `begin` (a whole VRAM, as gpu_select_vram gave it when the list began)
- * and compares all 1024 x 512 pixels with `end`. The receiver is the renderer whose VRAM gpu_select_vram shows: the software GPU in
+ * and compares all 1024 x 512 pixels with `end`, then the full scaled attachment against the direct drawing (coordinates
+ * in drawing pixels for that comparison). The receiver is the renderer whose VRAM gpu_select_vram shows: the software GPU in
  * GPU_SELECT_SHADOW, the Vulkan GPU in GPU_SELECT_VULKAN (through the switch's own decoder, copies and uploads included). The
  * VRAM, the GPU's state, the switch's counters and the lists are afterwards as before the call. Returns 0 equal, 1 different (the
  * first differing pixel in *bad_x, *bad_y; either may be NULL), -1 not done: GPU_SELECT_SOFT, a list that is FRAMELIST_NONE or not
@@ -229,6 +249,7 @@ int gpu_select_framelist_check(u32 which, const u16 *begin, const u16 *end, u32 
 typedef struct {
     u32 checked;            /* lists drawn again and compared */
     u32 differing;          /* of those: not equal to the direct run */
+    u32 lost;               /* exact polygons replayed at whole corners for lack of records, manual checks included */
     u32 not_replayable;     /* lists due for a check that were over the ceiling: not checked */
     u32 unsure;             /* checks not done or not finished (a recorder's hold, a failure of the Vulkan GPU): no verdict */
 } GpuSelectListCheck;

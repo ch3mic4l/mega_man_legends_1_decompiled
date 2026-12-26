@@ -1,11 +1,14 @@
 /* Appended to tests/pc_options_live.c by tools/pc/lock_aim.py: what the lock-on button does to the shots of the real game. LIVE_LOG gets one line per
  * event, in the order the game makes them; nothing in it is asked of aim.c except the two last numbers of a P line, which are only compared:
+ *     G pad held    a gamepad is plugged in and the game is about to read the pad for him: the triggers down on it (0x100 left, 0x200 right; this file asks
+ *                   SDL), and those two buttons in the game's own word, from whatever device
  *     H look        the game read the pad for him; the look the input layer had for this pass
  *     Y look B A    right after it: the look to the side the input layer had, his heading (the record's halfword) before and after the 2.0 hook
  *     A lock pitch  the aim stance's step: 1 it followed a target, 0 its manual path; the game's own pitch +0x108 as the step left it for the camera
  *     S pitch       a weapon asked the game for the pitch of its shot, and what it was told
  *     Z             he was placed at a spawn point
  *     T ...         each live shot of his at the end of the pass: slot, type, phase, place, velocity
+ *     K ...         the target the game picked in this pass: its id, word +4, place +0x14, and the middle and radius of the sphere it was picked by
  *     P ...         the pass that just closed (FIELDS in lock_aim.py)
  * Staged, and said so by the script: *foe:F,R,D a target F units ahead, R to his right, D below him (its place in the world stays); *foe:none no target;
  * *foe:real the game's own choice again; *talk:F,E the game's own request for the stage's text E, as a
@@ -15,10 +18,11 @@
  * in. Without it the buffer follows at the next vblank, and a pass that drew longer reads the press one pass sooner or later. */
 #include "hooks.h"
 #include "memmap.h"
+#include "nearobj.h"
 #include "psyq/libgte.h"
 #include "../features/skip/skip.h"
 
-extern s32 Nearobj_target[];
+extern s32 Nearobj_target[], Nearobj_count[];
 extern u32 Hud_drawn_gauges[];
 extern s32 D_800A396C[];
 extern s8 Camera_shot_pitch_enabled[];
@@ -27,7 +31,7 @@ extern u8 Pool_child_effect_records[], D_8009F108[], Pool_class40_records[];
 void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b);
 
 static FILE *live_log;
-static int foe_mode, calm, weapon_next, foe_slot = -1; /* foe_mode: 0 the game's, 1 staged, 2 none */
+static int foe_mode, calm, weapon_next, weapon_wait, foe_slot = -1; /* foe_mode: 0 the game's, 1 staged, 2 none */
 static s16 foe_at[3];
 static int pinned;
 static s16 pin_at[2];
@@ -51,6 +55,16 @@ static void watch(const PcOverlay *o) {
 void __real_pc_hook_player_input(void *rec);
 void __wrap_pc_hook_player_input(void *rec) {
     int before = ((PL_WORK *)rec)->rot.y;
+    u16 held;
+
+    memcpy(&held, (u8 *)rec + 0x11C, 2);
+    if (pad != NULL) {
+        SDL_Gamepad *g = SDL_GetGamepadFromID(SDL_GetJoystickID(pad));
+
+        if (g == NULL) exit(8);
+        fprintf(log_file(), "G %d %d\n", (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 16383) << 8 | (SDL_GetGamepadAxis(g, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 16383) << 9,
+                held & 0x300);
+    }
 
     fprintf(log_file(), "H %d\n", pc_input_look_y());
     __real_pc_hook_player_input(rec);
@@ -93,12 +107,43 @@ static int choice_op(void) {
     return 0;
 }
 
+/* Nearobj_table is still whole here (Nearobj_collide_pairs empties the count after this call). Of several spheres of one object the one nearest to him
+ * is the one it was picked by. */
+static void log_target(u32 target) {
+    const PL_WORK *pl = (const PL_WORK *)Player_work;
+    const u8 *t = PS1_P(u8, target);
+    s16 at[3];
+    u32 word, n = (u32)Nearobj_count[0];
+    int best[4] = {0}, near = 0x7FFFFFFF;
+
+    memcpy(at, t + 0x14, 6);
+    memcpy(&word, t + 4, 4);
+    for (u32 i = 0; i < n; i++) {
+        const NearRec *r = &Nearobj_table[i];
+        int x = r->x, y = r->y, z = r->z, d;
+
+        if (r->link >> 24 != (u32)Nearobj_selected_id) continue;
+        if (r->flags & 0x600) {
+            x = (x + r[1].x) >> 1, y = (y + r[1].y) >> 1, z = (z + r[1].z) >> 1;
+            i++;
+        }
+        d = (x - pl->pos.x) * (x - pl->pos.x) + (y - pl->pos.y) * (y - pl->pos.y) + (z - pl->pos.z) * (z - pl->pos.z);
+        if (d >= near) continue;
+        near = d;
+        best[0] = x, best[1] = y, best[2] = z, best[3] = (r->flags & 0x1FF) * 4;
+    }
+    fprintf(log_file(), "K %d %u %d %d %d %d %d %d %d\n", (int)Nearobj_selected_id, word, at[0], at[1], at[2], best[0], best[1], best[2], best[3]);
+}
+
 /* The place of a staged target is written into a record of the enemies' pool that nothing uses: the aim step reads +0x14 of it and no more. */
 u32 __real_Nearobj_pick_nearest(u8 *actor);
 u32 __wrap_Nearobj_pick_nearest(u8 *actor) {
     u32 real = __real_Nearobj_pick_nearest(actor);
 
-    if (foe_mode == 0) return real;
+    if (foe_mode == 0) {
+        if (real != 0) log_target(real);
+        return real;
+    }
     if (foe_mode == 2) return 0;
     if (D_8009F108[0x3C0 * foe_slot] & 3) {
         fprintf(stderr, "live: the staged target's record was taken\n");
@@ -154,12 +199,17 @@ static void before_pass(void) {
     if (weapon_next != 0) {
         extern void Stage_sync_player_sounds(void);
 
-        PLW_U8(0x170) = PLW_U8(0x172) = (u8)weapon_next;
+        /* the new weapon's program is read over the one in his hand: that one is put away until it is there (START takes it off too) */
+        if (PLW_U8(0x170) != 0 && PLW_U8(0x170) != weapon_next) weapon_wait = 60;
+        PLW_U8(0x172) = (u8)weapon_next;
+        PLW_U8(0x170) = weapon_wait ? 0 : (u8)weapon_next;
         Stage_sync_player_sounds();
         PLW_U8(0x44F) = 1;
         PLW_U8(0x4FA + weapon_next * 8) = 200;
         PLW_U8(0x4FB + weapon_next * 8) = 0;
         weapon_next = 0;
+    } else if (weapon_wait != 0 && --weapon_wait == 0) {
+        PLW_U8(0x170) = PLW_U8(0x172);
     }
 }
 

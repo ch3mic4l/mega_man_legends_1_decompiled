@@ -9,6 +9,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* FBCENSUS_NO_WRITER: the build has the census without the writer of fbcensus_begin_dir, so this file opens, renames and removes
  * nothing. The Windows build is one (the census is a developer's measuring tool that only ever runs on Linux: orchestrator
@@ -723,6 +724,34 @@ static void put_seen(FILE *f, const char *what, const Seen *list, u32 n) {
     }
 }
 
+/* The run mark: 16 hex digits made once in a process, from the clock and the process id. Every table
+ * this process writes carries it in its head (`run=`), the class census's too (classcensus.c), so a reader can tell two tables of
+ * one run from a table an earlier run left under the same name (m7-shadowscope20afix1). No clock: `-`, which no reader takes. */
+const char *fbcensus_run_mark(void) {
+    static char mark[17];
+
+    if (mark[0] == '\0') {
+        uint64_t v;
+#ifdef FBCENSUS_NO_WRITER      /* no table is ever written by this build's game: the second and the processor time will do */
+        time_t now = time(NULL);
+
+        if (now == (time_t)-1) {
+            return "-";
+        }
+        v = (uint64_t)now * 1000000000u + (uint64_t)clock();
+#else
+        struct timespec ts;
+
+        if (clock_gettime(CLOCK_REALTIME, &ts) != 0) {
+            return "-";
+        }
+        v = ((uint64_t)ts.tv_sec * 1000000000u + (uint64_t)ts.tv_nsec) ^ ((uint64_t)getpid() * 0x9E3779B97F4A7C15u);
+#endif
+        snprintf(mark, sizeof(mark), "%016llx", (unsigned long long)v);
+    }
+    return mark;
+}
+
 int fbcensus_write(FILE *f, const char *leg) {
     u32 i, k, written = 0;
     int first = 1;
@@ -737,7 +766,7 @@ int fbcensus_write(FILE *f, const char *leg) {
             first = 0;
         }
     }
-    fprintf(f, "%s\n", first ? "-" : "");
+    fprintf(f, "%s run=%s\n", first ? "-" : "", fbcensus_run_mark());
     put_seen(f, "display", c.displays, c.ndisplays);
     put_seen(f, "area", c.areas, c.nareas);
     fprintf(f, "class\tcmd\tvia\tsrc\tdst\ttpage\tclut\ttarget\thit\tcount\tfirst_frame\tlast_frame\tfirst_pass\tlast_pass\tstage\tpacket\tcallers\n");

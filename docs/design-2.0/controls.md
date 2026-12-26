@@ -104,8 +104,8 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Touches:** `src/pc/sdl/pad_sdl.c`, `src/pc/game/user_config.c`, the in-game options page (its menu is not this study's
   subject); the launcher keeps only its existing rebinding. No game code.
 - **Size:** 4 to 5 coder-days with tests (scripted host-input tests of the action layer).
-- **Built (m7-input20a, 2026-12-21):** `src/pc/features/input/`; how it works: `docs/pc-port.md`, "The 2.0 actions". No
-  feature uses it yet.
+- **Built (m7-input20a, 2026-12-21):** `src/pc/features/input/`; how it works: `docs/pc-port.md`, "The 2.0 actions" (used by
+  aim, run-and-shoot, glyphs, skip and the options/bindings pages).
 
 ### Option A: pad emulation only (no new hooks in game code)
 
@@ -122,7 +122,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   mouse X / right stick X turns Mega Man at once, mouse Y / right stick Y aims up and down, with the camera following his
   facing as today. Shots go where he aims, also while walking. With run-and-shoot on he keeps moving while he fires the
   buster. Lock-on: off while the mouse or stick is aiming; a held *lock-on* binding (default right mouse button / L2
-  equivalent) turns the game's own lock-on back on for as long as it is held. Default keyboard and mouse bindings:
+  equivalent; on a controller also R2, the stance's own button, alone) turns the game's own lock-on back on for as long as it is held. Default keyboard and mouse bindings:
   left click buster, right click lock-on, E special weapon, Space jump, Shift walk, Q quick turn.
 - **Hooks (all new, all on `mml1-2.0` only):**
   1. `player_input`, in `Player_step_input` right after the pad branch's `SET_INPUT(0, D_800C0C26)`
@@ -138,13 +138,17 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      the lock-on binding is let go or the target is gone, the pitch is the one from before the lock plus what the mouse or
      stick moved meanwhile. The heading stays where the lock turned him. (Until m7-lockaim20a the 2.0 aim pitch took
      +0x108 over and kept it: after a lock on something near and low every later shot went into the ground.)
+     The lock starts from level, not from the 2.0 aim pitch, and a controller's press of R2, or of L2 before it, sets that pitch to 0, because
+     no crosshair shows it there (m7-lockup20a, after the player's shots went into the ceiling). While the lock follows a target the look
+     does not turn him: at a stick sensitivity of 9 or 10, or with a fast mouse, it is quicker than the lock's own turn (0x80 a pass).
   2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
      pitch (the PC layer's value; the lock's +0x108 while the lock follows a target) also when the aim camera is not up. One main function, so every weapon
      overlay that calls it is covered.
   3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
-     unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
+     unless the lock-on binding, or R2 on a controller, is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
      hook leaves it alone.)
-  4. Run-and-shoot is independent and off by default. With it on, the row 1 buster adds shots to the same
+  4. Run-and-shoot is independent, on by default for players and off in developer runs (user, 2026-12-24;
+     `src/pc/features/options/option_table.c:118`). With it on, the row 1 buster adds shots to the same
      ground movement as the identical input without fire. Both action handlers see the original movement
      inputs during movement with buster requests and shots hidden, so each chooser retains its own direction priority.
      A stationary shot keeps its original stance. The interact button also works during a buster shot, standing or moving (run at a door).
@@ -188,11 +192,12 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
     in one pass (`Camera_set_aim_pitch` was read only at its start).
 - **Built (m7-aim20a, 2026-12-21):** hooks 1, 1b, 2 and 3 and a fifth, `player_placed` (the stage set-up reset of the 2.0 pitch), in
   `src/pc/features/aim/`; how it works and what was not measured: `docs/pc-port.md`, "2.0 aim". Open item (a) is the function test
-  `Pc_aim_hooks`; (b) and (c) stay open. Hooks 2 and 3 return a value, so their lines stand inside `#ifdef VERSION_PC`. The crosshair's
-  point is computed; its drawing waits for the overlay layer. Hook 4 (run-and-shoot) is m7-runshoot20a.
+  `Pc_aim_hooks`; (b) and (c) stay open. Hooks 2 and 3 return a value, so their lines stand inside `#ifdef VERSION_PC`. Crosshair
+  drawing (`src/pc/features/aim/crosshair.c`, with color, size and opacity rows in Options) and hook 4 (run-and-shoot,
+  `src/pc/features/run_shoot.c`, m7-runshoot20a) are built too.
 - **PS1 side effect:** none: `PC_HOOK` is empty on the PS1 build (`make check` proves it).
-- **1.0 guarantee:** each hook first tests the scheme and option and returns at once with the game's own value; with the
-  1.0 scheme and run-and-shoot off, the release chain replays unchanged (the README's rule, checked on every merge).
+- **With the options off:** each hook first tests the scheme and option and returns at once with the game's own value
+  (the separate per-merge 1.0 mode replay check was dropped on 2026-12-20, FOUND-Q4).
 - **Size:** hooks 1 to 3 (with 1b) with tests 6 to 8 coder-days (one more than the first draft, for hook 1b and its functest); run-and-shoot 5 to 8 (more if the animation needs work); the
   input layer above 4 to 5; scheme switch and options entries 2 to 3; a scripted mouse-input replay for the tests 1 to 2.
   **About 18 to 25 coder-days** in all.
@@ -225,7 +230,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
 - **Saved:** in the PC config, not in the save file (a control preference, like the bindings).
 
 The option table puts Run and shoot on Game. Controls has Control scheme, Mouse sensitivity, Stick sensitivity,
-Invert right stick, Button pictures and Key bindings. The Key bindings page is the one of
+Invert right stick, Crosshair color, Crosshair size, Crosshair opacity, Button pictures and Key bindings. The Key bindings page is the one of
 [options-menu.md](options-menu.md), "The bindings sub-page" (built: `docs/pc-options-pages.md`, "Key bindings"): a row for each
 of the sixteen buttons and OK, and three columns, Keyboard, Mouse and Controller. A mouse cell is not a field with a list to
 choose from: like the other cells it waits for the press of the button itself (left, middle, right, the side buttons, button 6
@@ -261,21 +266,17 @@ the aim hook. A is cheaper but does not deliver aim or run-and-shoot; C is a dif
 What would change it: if the user wants a camera that moves independently of Mega Man (question 2), C becomes the goal
 and B its first step. If run-and-shoot should cover every special weapon at once (question 3), add about a week.
 
-## Open questions for the user
+## Decisions (user, 2026-12-06, updated 2026-12-24)
 
-1. **Lock-on in the 2.0 scheme:** recommended: off while aiming with mouse or stick, back on while a lock-on button is
-   held (right mouse button by default). Alternative: keep the game's automatic lock-on always and let the mouse only
-   fine-tune.
-2. **Camera:** recommended: the camera stays behind Mega Man (his facing is the view), as the game is built; a free
-   orbiting camera (option C) is a later step if wanted.
-3. **Run-and-shoot:** recommended: the buster first; the special weapons keep stopping him (they have their own lunges
-   and recoils). Should run-and-shoot also be allowed in the 1.0 control scheme (pad only)? Recommended: yes, it is its own
-   switch.
-4. **Mouse look up and down outside aiming:** recommended: mouse Y only aims (the shot pitch and a small camera tilt in
-   the aim view), no free vertical look while walking (that is option C territory).
-5. **Left mouse button as OK:** recommended: in text boxes and menus it confirms (and mashes text), in play it fires.
-6. **Button pictures:** recommended: G1 as its own task after B, with short key-cap labels for keyboard keys; the art is
-   drawn for us (the project's own, never Sony's, Microsoft's or Nintendo's artwork).
+1. **CTL-Q1.** Lock-on is off while the mouse or stick aims and back while the lock-on button is held (right mouse button by default). A crosshair shows while the mouse aims (built: `src/pc/features/aim/crosshair.c`, with color, size and opacity options on the Controls page).
+2. **CTL-Q2.** The camera stays behind Mega Man. No free camera.
+3. **CTL-Q3.** Run-and-shoot is for the buster only, with its own switch (`game.run_and_shoot`) that also works in the 1.0 scheme.
+4. **CTL-Q4.** Mouse Y only aims. No free vertical look while walking.
+5. **CTL-Q5.** The left mouse button confirms and mashes text in menus and text boxes and fires in play. The player can reassign every mouse button (built: Key bindings page, `src/pc/features/options/bindings_page.c`).
+6. **CTL-Q6.** Button pictures are their own task: YBAX, XABY, △○×□, Auto, our own art, no console maker's name ([glyphs.md](glyphs.md)). Initially 12x12 key caps for keys; on 2026-12-24 replaced by written key names (option B) and `Auto` became the player default.
+7. **2026-12-24 defaults:** Control scheme 2.0 (`controls.scheme`) and Run and shoot (`game.run_and_shoot`) are **on by default for players** (developer runs keep 1.0 and off; `src/pc/features/options/option_table.c:62, 118`).
+8. **2026-12-24 Escape and Quit game:** Escape never closes the game; in play it opens the START menu, in a menu it goes back, and `Quit game` is an entry in the START menu (`src/pc/features/start_menu_save.c:254`, `src/pc/sdl/video.h:48`).
+9. **2026-12-21 Options screen:** all control settings live in the game's own Options screen (`src/pc/features/options/options_screen.c`, [options-menu.md](options-menu.md)).
 
 ## Evidence
 

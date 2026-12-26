@@ -17,7 +17,8 @@ the game's Options screen. The [player guide](playing.md) has every key, option 
   `L Shift` where `Left Shift` has no room, with the whole name in the line below the list, and two keys of one button one
   under the other (`Enter,` over `KP Enter`). The mouse wheel is `Wheel up` and `Wheel down` (`Whl up`, `Whl down` where it is narrow).
 - **Escape never closes the game.** In play it opens the START menu; there it goes back one step, and it leaves Options
-  and the Key bindings page in one step. To leave, choose
+  and the Key bindings page in one step. It also leaves the map, and goes back one step on the save screen, in the Support Car
+  and in a shop's list. At a question it does what Triangle does: it backs out where the game lets you. To leave the game, choose
   **Quit game** in the START menu and answer Yes. At the title, Escape or Select asks the same question.
 - **Save in the START menu** (Save anywhere): the entry Save, above Quit game. Continue then starts at the entrance of
   the area you saved in.
@@ -71,6 +72,5 @@ Smooth edges and Steady models (both off) are worth a try at 2x and above.
 - A change of Renderer needs a new start of the game; everything else on the Graphics page works at once.
 - The line below the Key bindings list names its buttons by their shapes (Cross: change, Square: clear) also when you play
   with the keyboard: Cross is Space and Square is F unless you changed them.
-- On the save screen that Save opens, Escape does nothing: go back with Triangle (E on the keyboard).
 - At the title, the two little robots that walk across the screen are drawn in front of the Key bindings page when they
   pass it. Nothing else is wrong there.

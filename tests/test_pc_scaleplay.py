@@ -73,8 +73,16 @@ def run(program, *case, check=True, timeout=3000):
     if check:
         assert p.returncode == 0 and "scaleplay: PASS" in p.stdout, p.stdout[-3000:] + p.stderr[-3000:]
     if check or "renderer=" in p.stderr:    # a planted fault may end the program before it names a device
-        gpu_run.check_program(p.stderr, f"scaleplay {' '.join(map(str, case))}")
+        what = f"scaleplay {' '.join(map(str, case))}"
+        if gpu_run.CARD in os.environ and "renderer=" in p.stderr and "renderer=vulkan (" not in p.stderr:
+            gpu_run.note(what, ["fell back to software/original without drawing on the card"], os.environ)
+            raise gpu_run.CardError(f"{what}: fell back to software/original without drawing on the card")
+        gpu_run.check_program(p.stderr, what)
     return p
+
+
+def test_letters(program):
+    run(program, "letters")
 
 
 def quiet(p):
@@ -229,7 +237,36 @@ def test_triangles_that_wait_are_in_the_picture(program):
 
 
 def test_the_switch_rules(program):
-    run(program, "rules")
+    p = run(program, "rules")
+    assert quiet(p), p.stderr
+
+
+def test_the_switch_rules_refuses_mid_frame_card_loss(tmp_path, monkeypatch):
+    """A card lost during the rules case's one drawn frame still passes run(); quiet() must refuse it."""
+    card = os.environ.get(gpu_run.CARD, "NVIDIA GeForce RTX 5080")
+    monkeypatch.setenv(gpu_run.CARD, card)
+    monkeypatch.setenv(gpu_run.SCREEN, ":0")
+    monkeypatch.setenv(gpu_run.LEDGER, str(tmp_path / "ledger"))
+    replay = tmp_path / "replay"
+
+    def write(stderr):
+        replay.write_text(f"#!/bin/sh\necho 'scaleplay: PASS'\nprintf %s {shlex.quote(stderr)} >&2\n")
+        replay.chmod(0o755)
+        return replay
+
+    good = (
+        f"scaleplay: renderer=vulkan ({card})\n"
+        "gpu_select: renderer=original frames=1 commands=10 fallbacks=0\n"
+    )
+    test_the_switch_rules(write(good))
+
+    lost = (
+        f"scaleplay: renderer=vulkan ({card})\n"
+        "pc_game: Vulkan stopped: device lost; using the original renderer\n"
+        "gpu_select: renderer=original frames=1 commands=10 fallbacks=1\n"
+    )
+    with pytest.raises(AssertionError, match="Vulkan stopped"):
+        test_the_switch_rules(write(lost))
 
 
 def one_memory_type_only():
@@ -378,6 +415,47 @@ def test_a_planted_fault_fails(mutant, name, capsys):
         print(f"\nplanted fault {name} ({' '.join(map(str, case))}): {how}")
 
 
+def test_change_reports_the_device_before_returning_to_software(program, tmp_path, monkeypatch):
+    case = ("change", 0, 2)
+    p = run(program, *case)
+    # Recorded on the card in 261225-184055-4432c8, both with and without the layer.
+    closing = "gpu_select: renderer=original frames=8 commands=184 fallbacks=0"
+    assert closing in p.stderr.splitlines(), p.stderr
+    reports = [line for line in p.stderr.splitlines() if line.startswith("scaleplay: renderer=")]
+    assert len(reports) == 1 and p.stderr.index(reports[0]) < p.stderr.index(closing), p.stderr
+    assert quiet(p) and not said(p)
+    card = os.environ.get(gpu_run.CARD, "NVIDIA GeForce RTX 5080")
+    good = f"scaleplay: renderer=vulkan ({card})"
+    if gpu_run.CARD in os.environ:
+        assert reports == [good]
+
+    # Replay the actual run through the same guard, changing only device evidence.
+    ledger = tmp_path / "ledger"
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    monkeypatch.setenv(gpu_run.CARD, card)
+    monkeypatch.setenv(gpu_run.SCREEN, ":0")
+    replay = tmp_path / "replay"
+
+    def judge(stderr):
+        replay.write_text(f"#!/bin/sh\nprintf %s {shlex.quote(p.stdout)}\nprintf %s {shlex.quote(stderr)} >&2\n")
+        replay.chmod(0o755)
+        run(replay, *case)
+
+    old = p.stderr.replace(reports[0] + "\n", "")
+    judge(good + "\n" + old)
+    assert gpu_run.verdict(ledger, 0)[0] == 0
+    for stderr, reason in (
+        (old, "fell back to software/original"),
+        ("scaleplay: renderer=vulkan (llvmpipe (LLVM 20.1.2, 256 bits))\n" + old, "draws on llvmpipe"),
+        ("scaleplay: renderer=vulkan (NVIDIA", "no device that can be read"),
+        ("", "no device that can be read"),
+        (good + "\nscaleplay: renderer=vulkan (llvmpipe)\n" + old, "draws on llvmpipe"),
+    ):
+        with pytest.raises(gpu_run.CardError, match=reason):
+            judge(stderr)
+    assert "5 not on the card" in gpu_run.verdict(ledger, 0)[1]
+
+
 def test_a_planted_fault_that_ran_on_another_device_is_refused(tmp_path, monkeypatch):
     """In a card run also a program that is meant to fail must have run on the card."""
     monkeypatch.setenv(gpu_run.CARD, "Some Card")
@@ -392,7 +470,11 @@ def test_a_planted_fault_that_ran_on_another_device_is_refused(tmp_path, monkeyp
         else:
             with pytest.raises(gpu_run.CardError, match="draws on llvmpipe"):
                 run(fake, "x", check=False)
-    assert "1 not on the card" in gpu_run.verdict(tmp_path / "ledger", 0)[1]
+    fake.write_text("#!/bin/sh\necho 'pc_game: video=x11 renderer=software startup=1ms' >&2\necho 'FAIL planted'\nexit 1\n")
+    fake.chmod(0o755)
+    with pytest.raises(gpu_run.CardError, match="fell back to software/original"):
+        run(fake, "x", check=False)
+    assert "2 not on the card" in gpu_run.verdict(tmp_path / "ledger", 0)[1]
 
 
 # ---- under the validation layer (make pc-vk-scaleplay-layer) ----------------------------------------------------------------

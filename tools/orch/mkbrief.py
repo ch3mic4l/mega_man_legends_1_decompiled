@@ -114,6 +114,11 @@ MUST_RUN = (
     "MUST RUN: the situations, planted faults and random twin runs this brief asks for are RUN; reading the code, \"partial\" or "
     "\"by inspection\" counts for them only with an orchestrator ruling named in the report.\n"
 )
+# m7-compareguard20a (retro 2026-12-24 #3): brief(compares=True), for a tool that compares runs, pictures or files.
+COMPARES = (
+    "COMPARISONS: a tool of this task that compares two runs, pictures or files hands both sides to `tools/pc/compare_guard.py` "
+    "(`Guard.pair` before it compares, `Guard.done` with every expected name before it says PASS); the report shows what it printed.\n"
+)
 
 
 def _validate_ref(label, value):
@@ -164,7 +169,7 @@ def is_tool_brief(title, body, tool=None):
     raise ValueError(f"tool must be True, False or None, not {tool!r}")
 
 
-def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None,planted=True,scratch=None):
+def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,scope=None,planted=True,scratch=None,compares=False):
     if len(os.fsencode(name)) > NAME_MAX:
         raise ValueError(f"name is {len(os.fsencode(name))} bytes; the limit is {NAME_MAX} bytes")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
@@ -175,6 +180,8 @@ def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None,sc
         raise ValueError(f"unknown scope {scope!r}; expected one of {', '.join(SCOPES)}")
     if planted is not True and planted is not False:
         raise ValueError(f"planted must be True or False, not {planted!r}")
+    if compares is not True and compares is not False:
+        raise ValueError(f"compares must be True or False, not {compares!r}")
     scratch_spec = _validate_scratch(scratch)
     scope_task, scope_review = SCOPES[scope] if scope else ("", "")
     planted_task = PLANTED_FAULT if planted else ""
@@ -230,7 +237,7 @@ You are **{pane}** ({model}), fresh session, {where}. Never push, never touch {i
 
 {planted_task}{scope_task}{body}
 
-{WHAT_COUNTS}{MUST_RUN}{chr(10) + MATRIX if matrix else ""}
+{WHAT_COUNTS}{MUST_RUN}{COMPARES if compares else ""}{chr(10) + MATRIX if matrix else ""}
 Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-12-02 16:5x): {checks}, `make mergetests-range BASE=<BASE>` whenever the range touches `config/` or `tests/` ([C7]; the lane-tip test does NOT run that selection; a rehearsal or script run is a job too: MJS or an `MJS GAP:` line), `git diff --check`, `make hygiene` (one `tools/mjs/gate.py --kind tip` job holds them all), `tools/reportlint.py` on this report (0, run last, in the pane).
 
 {obligation}

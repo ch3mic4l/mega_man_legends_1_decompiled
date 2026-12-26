@@ -858,8 +858,9 @@ extern u8 Pad_state_port1[];
 static void menu_sample(void) {
     PadState *pad = (PadState *)Pad_state_port1;
     if (next_sample) next_sample();
+    /* beside what is held: a button left out for one pass would be a new press in the next */
     if (menu_button && menu_button == pc_menu_escape_button())
-        pad->raw = (u16)~menu_button;
+        pad->raw &= (u16)~menu_button;
     menu_button = 0;
 }
 

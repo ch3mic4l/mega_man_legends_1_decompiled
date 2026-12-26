@@ -370,6 +370,7 @@ void Camera_set_shake_offset(s32 power);
  * vectors and the motion flag. The free camera worker adds the supplied
  * 16.16 offsets to the eye. Stage handlers usually pass zero offsets. */
 void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
+    PC_HOOK(interp_event, 9);
     Camera_view_offset_x = (u32)offset_x << 16;
     D_800A395C[0] = 3;
     D_800BC7D4 = (u32)offset_y << 16;
@@ -398,6 +399,7 @@ extern s32 Camera_motion_pos_z;
 
 /* Stores x, y and z as the 16.16 fixed-point triple at Camera_motion_pos_x / Camera_motion_pos_y / Camera_motion_pos_z. */
 void Camera_set_motion_position(s32 x, s32 y, s32 z) {
+    PC_HOOK(interp_event, 22);
     Camera_motion_pos_x[0] = (u32)x << 16;
     Camera_motion_pos_y[0] = (u32)y << 16;
     Camera_motion_pos_z = (u32)z << 16;
@@ -409,6 +411,7 @@ extern s32 Camera_motion_angle_z;
 
 /* Stores x, y and z as the 16.16 fixed-point triple at Camera_motion_angle_x / Camera_motion_angle_y / Camera_motion_angle_z. */
 void Camera_set_motion_angles(s32 x, s32 y, s32 z) {
+    PC_HOOK(interp_event, 23);
     Camera_motion_angle_x = (u32)x << 16;
     Camera_motion_angle_y = (u32)y << 16;
     Camera_motion_angle_z = (u32)z << 16;
@@ -604,26 +607,32 @@ void Camera_step_scene_script(void) {
                 }
                 break;
             case 3:
+                PC_HOOK(interp_event, 10);
                 camera[8] = 0;
                 *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 4:
+                PC_HOOK(interp_event, 11);
                 camera[8] = 1;
                 *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 5:
+                PC_HOOK(interp_event, 12);
                 camera[3] = 0;
                 *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 6:
+                PC_HOOK(interp_event, 13);
                 camera[3] = 1;
                 *(u32 *)(camera + 0xC0) += 4;
                 break;
             case 0x10:
+                PC_HOOK(interp_event, 14);
                 camera[3] = 0;
                 LOAD_VEC(0x10, 0x14, 0x18);
                 break;
             case 0x11:
+                PC_HOOK(interp_event, 15);
                 LOAD_VEC(0x40, 0x44, 0x48);
                 break;
             case 0x12:
@@ -633,11 +642,13 @@ void Camera_step_scene_script(void) {
                 LOAD_VEC(0x50, 0x54, 0x58);
                 break;
             case 0x14:
+                PC_HOOK(interp_event, 16);
                 camera[3] = 1;
                 camera[9] = (SCRIPT[0] & 0xFF0000) >> 16;
                 LOAD_VEC(0xB0, 0xB4, 0xB8);
                 break;
             case 0x15:
+                PC_HOOK(interp_event, 17);
                 LOAD_VEC(0x70, 0x74, 0x78);
                 break;
             case 0x16:
@@ -669,6 +680,7 @@ void Camera_step_scene_script(void) {
     OW(0x40) += OW(0x50);
     OW(0x44) += OW(0x54);
     OW(0x48) += OW(0x58);
+    PC_HOOK(interp_target, camera[8], OW(0x70), OW(0x74), OW(0x78), OW(0x80), OW(0x84), OW(0x88)); /* PS1-layout */
     OW(0x70) += OW(0x80);
     OW(0x74) += OW(0x84);
     OW(0x78) += OW(0x88);

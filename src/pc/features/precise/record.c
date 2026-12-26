@@ -20,6 +20,7 @@ typedef struct {
 
 int pc_precise_enabled;
 unsigned pc_precise_clears;
+int pc_precise_incomplete;
 static Slot fifo[3];
 static Entry *entries;
 static size_t capacity, used;
@@ -39,6 +40,7 @@ void pc_precise_begin_history(void) {
 
 void pc_precise_clear(void) {
     pc_precise_clears++;
+    pc_precise_incomplete = 0;
     memset(fifo, 0, sizeof fifo);
     memset(heads, 0, sizeof heads);
     used = 0;
@@ -73,12 +75,16 @@ static Slot *find_slot(const void *address, int create) {
     if (!create)
         return NULL;
     if (used == capacity) {
-        if (capacity > SIZE_MAX / sizeof(Entry) / 2)
+        if (capacity > SIZE_MAX / sizeof(Entry) / 2) {
+            pc_precise_incomplete = 1;
             return NULL;
+        }
         size_t count = capacity ? 2 * capacity : 1024;
         Entry *more = realloc(entries, count * sizeof(Entry));
-        if (!more)
+        if (!more) {
+            pc_precise_incomplete = 1;
             return NULL; /* renderer falls back to the integer word */
+        }
         entries = more;
         capacity = count;
     }
@@ -172,9 +178,13 @@ void pc_precise_copy(const void *dst, const void *src) {
 
 /* A corner made from two others was never projected itself: it must not
  * name one of their samples in the draw history (../interp/history.h). */
+void (*pc_precise_derived)(PcVertex *v, unsigned parent);
+
 static void unnamed(PcVertex *v) {
+    unsigned parent = v->projection;
     v->number = v->projection = 0;
     memset(v->input, 0, sizeof v->input);
+    if (parent && pc_precise_derived) pc_precise_derived(v, parent);
 }
 
 /* FT4 corners are eight bytes apart. The two diagonal projections share

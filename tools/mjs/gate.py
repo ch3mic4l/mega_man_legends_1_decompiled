@@ -20,8 +20,12 @@ Kinds (quick checks first, the long suites last: the 2026-12-01 evidence rule):
           `mergeloss --range BASE..REV` (without the merges the integration branch brought in), `branchclash` against the integration branch and the other open lane branches (their SHAs are published to the
           mirror first and fetched in the job: a job clone holds only its own revision), the changed `tests/test_*.py` files
           present at REV with pytest (a deleted test file is left out), the function tests' objects compiled (no link, no run) when the
-          range touches a file of FUNCTEST_INPUTS, and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
-          ([C7]); -c 4 -m 12G -t 90m (40m timed out on a farm host once the plain route could leave home, m7-dualpath1).
+          range touches a file of FUNCTEST_INPUTS, `vk compile` (`make pc-vk-compile`: the Vulkan renderer, its shaders and its
+          tests' C programs compiled with MML_VK=1, nothing run; m7-gatevk20a) when the range touches what that compiles
+          (vk_needed; in `final` too), and `make mergetests-range BASE=BASE` when the range touches `config/` or `tests/`
+          ([C7]); -c 4 -m 12G -t 90m (40m timed out on a farm host once the plain route could leave home, m7-dualpath1), or
+          -c 8 -m 16G -t 150m when that selection holds LARGE_FROM test files or more or cannot be counted (tip_size; a
+          `gate: size:` line says which and why; m7-gatecarry20a).
   final   tip + `make pc-test` and `make pc-san-test` (-c 8 -m 16G -t 4h as one home job; on the split route below their parts
           spread over the halves, m7-homeshrink1).
 `--also CMD` appends a brief's own check (runs after the kind's quick checks, before the long suites). Its `--brief PATH`
@@ -73,6 +77,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -86,6 +91,12 @@ import rangebase  # noqa: E402
 # ran 147-155 s (MJS 261209-094132-e8ff3f, 261209-095008-1fd4e4), a tip gate's home half 923-1,044 s (261209-095053-ce6a36,
 # 261209-095110-70d1df), its code half 346 s (261209-095055-299ef9); the final gate's suites take hours
 SIZES = {"commit": ("4", "8G", "15m"), "tip": ("4", "12G", "90m"), "final": ("8", "16G", "4h")}
+# m7-gatecarry20a: a tip gate whose merge tests are many. Of the 163 tip gates with that step in the 48 h before 2026-12-25 18:00,
+# the 108 with fewer than 100 selected files took at most 61 min; of the 55 with 100 or more 17 took 60 min or longer, and those killed
+# at 90 min had 246 to 286 (MJS 261225-144145-fb7c9f, 261225-100702-712acc, 261223-222222-c3c4af). 150m: the tip's and BASE's run of the
+# selection each to MERGETESTS_CAP, and an hour for the other checks; the selection's peak was 12,240 MiB of 16G (261225-161333-aa1eee)
+TIP_LARGE = ("8", "16G", "150m")
+LARGE_FROM = 100
 MERGETESTS_CAP = 2700  # seconds; the merge-test selection's cap inside a gate job (m7-dualpath1fix1)
 PY = ".venv/bin/python"
 # m7-sigintflake1: the full output to a file; the traceback lines of a new failure (`mergetests| `, tools/orch/mergetests.py
@@ -112,22 +123,23 @@ def git(*args, check=True):
 
 
 def slug(task):
-    """`mml-m7-x-r1`, `m7-x-r1` or `m7-x r1` -> `m7-x-r1` (key and name safe)."""
-    t = re.sub(r"\s+", "-", task.strip())
-    t = t[4:] if t.startswith("mml-") else t
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", t):
-        raise SystemExit(f"gate: --task {task!r}: expected an id such as mml-m7-NAME-rN")
-    return t
+    """`mml-m7-x-r1`, `m7-x-r1` or `m7-x r1` -> `m7-x-r1` (key and name safe), via claimslint.task_key."""
+    import claimslint
+    key = claimslint.task_key(task)
+    if key is None:
+        raise SystemExit(f"gate: --task {task}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
+    return key.replace(" ", "-")
 
 
 def changed(base, rev):
-    """Every path the range touches, deletions included (the mergetests trigger)."""
-    return [p for p in (git("diff", "--name-only", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
+    """Every path the range touches, deletions included (the mergetests trigger); a renamed file is both its names, as in deleted()
+    (with git's rename detection the old name, which an include may still use, was never seen; m7-gatevk20afix1)."""
+    return [p for p in (git("diff", "--no-renames", "--name-only", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
 
 
 def deleted(base, rev):
     """The paths the range deletes (not at REV: never handed to pytest; m7-slmjs1fix1)."""
-    return [p for p in (git("diff", "--name-only", "--diff-filter=D", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
+    return [p for p in (git("diff", "--no-renames", "--name-only", "--diff-filter=D", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
 
 
 def other_tips(current):
@@ -245,7 +257,98 @@ FUNCTEST_STEP = ("functest objects", f"{PY} tools/pc/functest_mjs.py --prepare-c
                  'xargs ninja -f build/pc/build.ninja -j"$(( ${MJS_CPUS:-4} < 16 ? ${MJS_CPUS:-4} : 16 ))" 2>&1 | tail -n 40')
 
 
-def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
+# m7-gatevk20a: without MML_VK=1 the renderer's files are empty translation units and its tests are skipped, so no other check
+# compiles them (mml1-2.0 at e1ccf0837a held a test program that did not compile). `make pc-vk-compile` compiles the renderer,
+# its shaders and every C program of its tests with the test's own build function; it runs nothing and leaves build/pc as the
+# ordinary build (tools/pc/vk_compile.py). Only for a range that touches what it compiles; a tree that cannot be read: it runs.
+VK_STEP = ("vk compile", "make pc-vk-compile 2>&1 | tail -n 60")
+VK_TARGET = "pc-vk-compile"
+
+
+def has_vk_target(rev, show=None):
+    """True when REV's Makefile defines the pc-vk-compile target, or when Makefile cannot be read (fail closed:
+    an unreadable Makefile is no reason to leave the step out). Mirrors has_guard(rev) / has_mergeloss(rev)."""
+    text = (show or (lambda r: git("show", f"{r}:Makefile", check=False)))(rev)
+    if text is None:
+        print(f"gate: vk compile: cannot read {rev[:10]}'s Makefile; the step runs", file=sys.stderr)
+        return True
+    unfolded = re.sub(r"\\\r?\n[ \t]*", " ", text)
+    for raw in unfolded.splitlines():
+        if not raw or raw[0] in "\t#":
+            continue
+        line = raw.split("#", 1)[0]
+        colon = line.find(":")
+        if colon <= 0 or line[colon:colon + 2] == ":=" or line[colon:colon + 3] == "::=":
+            continue
+        before = line[:colon]
+        if "=" in before:
+            continue
+        if VK_TARGET in before.split():
+            return True
+    return False
+
+
+def vk_omitted_note(rev):
+    return f"gate: note: vk compile left out ({rev[:10]}'s Makefile has no {VK_TARGET} target)"
+# the kept kits the script names (`VAR=NAME ... make pc-vk-compile`) and the options of run.py that stage them
+KIT_OPTIONS = (("--vk-kit", re.compile(r"\bMML_VK_KIT_NAME=(tools-vkkit-[0-9a-f]{16}) ")),
+               ("--fsr-kit", re.compile(r"\bMML_FSR_KIT_NAME=(tools-fsrkit-[0-9a-f]{16}) ")))
+
+
+def vk_kit(rev, show=None, store=None):
+    """The kept Vulkan kit's name for REV's tools/tools.lock when the store holds it (tools/pc/vk_sdk.py keep; docs/mjs.md,
+    "The kept Vulkan kit"), else None: the job then downloads and builds the kit, or is red without a network."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import vk_sdk
+    text = (show or (lambda r: git("show", f"{r}:tools/tools.lock", check=False)))(rev)
+    if not text:
+        return None
+    try:
+        return vk_sdk.kept_in_store(text, store)
+    except vk_sdk.Problem as e:
+        print(f"gate: vk compile: no kept kit looked up ({e}); the job downloads and builds it", file=sys.stderr)
+        return None
+
+
+def fsr_kit(rev, store=None):
+    """The same for AMD's FSR kit (tools/pc/fsr_kept.py): REV's own script names it, run in an unpacked copy of REV's tools/pc."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import fsr_kept
+    import vk_sdk
+    with tempfile.TemporaryDirectory(prefix="gate-fsr-") as tmp:
+        try:
+            tar = subprocess.run(["git", "archive", "--format=tar", rev, "--", "tools/pc", "tools/tools.lock"], cwd=ROOT, capture_output=True)
+            if tar.returncode != 0:
+                raise vk_sdk.Problem(tar.stderr.decode(errors="replace").strip()[:200])
+            subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True, capture_output=True)
+            return fsr_kept.kept_in_store(tmp, store)
+        except (vk_sdk.Problem, OSError, subprocess.CalledProcessError) as e:
+            print(f"gate: vk compile: no kept FSR kit looked up ({e}); the job downloads and builds it", file=sys.stderr)
+            return None
+
+
+def vk_step(rev, kit=None, fsr=None):
+    """VK_STEP for REV, naming each kept kit there is: the names are in the job's script, so the plan's key and run.py's
+    `--vk-kit` and `--fsr-kit` (run_argv) follow them."""
+    names = (("MML_VK_KIT_NAME", (kit or vk_kit)(rev)), ("MML_FSR_KIT_NAME", (fsr or fsr_kit)(rev)))
+    return (VK_STEP[0], "".join(f"{var}={name} " for var, name in names if name) + VK_STEP[1])
+
+
+def vk_needed(files, base, rev, touched=None):
+    """True when the range's changed FILES can break what only the Vulkan build compiles (vk_compile.touched: the static
+    paths, or an input of the census at BASE, at REV or, in a range that merged the integration branch, at the commit its files
+    are compared with). Unsure (a revision that cannot be read, a range that cannot be compared) is True, and said."""
+    sys.path.insert(0, str(ROOT / "tools" / "pc"))
+    import vk_compile
+    try:
+        compared = rangebase.comparison_base(ROOT, base, rev) if base and any(map(vk_compile.CANDIDATE.fullmatch, files)) else None
+        return bool((touched or vk_compile.touched)(files, [r for r in dict.fromkeys((base, compared, rev)) if r], ROOT))
+    except (vk_compile.Unsure, subprocess.CalledProcessError, RuntimeError) as e:     # the last two: rangebase.comparison_base
+        print(f"gate: vk compile: cannot tell whether the range needs it ({e}); the step runs", file=sys.stderr)
+        return True
+
+
+def steps(kind, task, base, rev, files, tips, also, gone=(), side=None, notes=None):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
     out = [("make check", MAKE_CHECK)]
@@ -278,6 +381,14 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
         out.append(("pytest", pytest_cmd(tests)))
     if kind == "tip" and any(FUNCTEST_INPUTS.fullmatch(p) for p in files):      # a final gate runs the whole pc-test
         out.append(FUNCTEST_STEP)
+    if vk_needed(files, base, rev):                                             # tip and final: no suite builds with MML_VK=1
+        if has_vk_target(rev):
+            out.append(vk_step(rev))
+        else:
+            note = vk_omitted_note(rev)
+            print(note, file=sys.stderr)
+            if notes is not None:
+                notes.append(note)
     if any(p.startswith(("config/", "tests/")) for p in files):
         # This bounds a hung lane check within the tip job. A timeout fails
         # make and therefore the gate, even with no earlier failed test.
@@ -290,10 +401,79 @@ def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     return out
 
 
-def script(checks, head=None, *, legacy=False):
+def picked(paths, tests):
+    """The keys of tools/orch/mergetests.py's select(PATHS, TESTS), by its own patterns, folders and lists. A path is searched only in
+    the tests that hold its name without `.py`, which each of its patterns needs: under a second where select() takes up to 40."""
+    import mergetests as mt
+    out = {p for p in paths if p in tests}
+    rest = {t: text for t, text in tests.items() if t not in mt.EXCLUDED}
+    for p in paths:
+        stem, pats = Path(p).name.removesuffix(".py"), mt.patterns(p)
+        out |= {t for t, text in rest.items() if t not in out and stem in text and any(r.search(text) for r in pats)}
+    folders = {str(d) for p in paths for d in Path(p).parents}
+    return out | {t for t, text in rest.items() if t not in out and (
+        folders & mt.dir_tokens(text) or any(p.startswith(q) for q in mt.SCANS.get(t, ()) for p in paths))}
+
+
+def selected_tests(base, rev):
+    """The test files `make mergetests-range BASE=base` runs at REV, read from git."""
+    sys.path.insert(0, str(ROOT / "tools" / "orch"))
+    import mergetests as mt
+
+    def raw(*args, **kw):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, check=True, **kw).stdout
+    paths = [p for p in raw("diff", "--name-only", "--no-renames", "-z", base, rev).decode().split("\0") if p]
+    blobs = [e for e in gitrec.tree_entries(raw("ls-tree", "-r", "-z", rev, "--", "tests/").decode()) if mt.TEST.fullmatch(e.path)]
+    data, at, tests = raw("cat-file", "--batch", input="".join(e.oid + "\n" for e in blobs).encode()), 0, {}
+    for e in blobs:
+        end = data.index(b"\n", at)
+        _oid, _kind, size = data[at:end].split()
+        at = end + 1 + int(size)
+        tests[e.path] = data[end + 1:at].decode(errors="replace")
+        at += 1
+    return picked(paths, tests)
+
+
+def tip_size(checks, base, rev, select=None):
+    """(run.py's size or None for the kind's own, the `gate: size:` line) of a tip gate: from BASE and REV alone, which the job
+    script and so the key hold, as MJS refuses one key with two sizes. A selection that cannot be counted is a large one."""
+    if not any("mergetests-range" in cmd for _name, cmd in checks):
+        size, why = None, "no make mergetests-range in this gate"
+    else:
+        try:
+            n = len((select or selected_tests)(base, rev))
+            size = TIP_LARGE if n >= LARGE_FROM else None
+            why = f"make mergetests-range selects {n} test files, large from {LARGE_FROM}"
+        except (OSError, ValueError, subprocess.CalledProcessError) as e:
+            size, why = TIP_LARGE, f"cannot count the test files of make mergetests-range: {e}"
+    c, m, t = size or SIZES["tip"]
+    return size, f"gate: size: {'large' if size else 'ordinary'} (-c {c} -m {m} -t {t}): {why}"
+
+
+def argv_size(argv):
+    """The (-c, -m, -t) of a run.py command line."""
+    opts = argv[:argv.index("--")]
+    return tuple(opts[opts.index(o) + 1] for o in ("-c", "-m", "-t"))
+
+
+def saved_size(half, argv):
+    """ARGV with the size HALF of a saved plan was submitted with: its key is taken, and MJS refuses that key with another size
+    (KeyConflict), so a plan saved before the size or the selection's rule changed keeps the size it had."""
+    old = half.get("submit_argv")
+    if not old or argv_size(old) == argv_size(argv):
+        return argv
+    print(f"gate: size: the saved plan's {half['half']} half keeps -c {{}} -m {{}} -t {{}} (its key was submitted with it; a new commit "
+          "gets the new size)".format(*argv_size(old)))
+    out = list(argv)
+    for option, value in zip(("-c", "-m", "-t"), argv_size(old)):
+        out[out.index(option) + 1] = value
+    return out
+
+
+def script(checks, head=None, *, legacy=False, notes=()):
     """One bash script: every check runs (pipefail), one verdict line each, a summary line, exit 1 if any failed. HEAD: the
-    plan's `gate: plan ...` line (gateplan.header), printed first."""
-    lines = ([f"echo {shlex.quote(head)}"] if head else []) + ["fail=0; n=0",
+    plan's `gate: plan ...` line (gateplan.header), printed first. NOTES: diagnostic lines printed in the job's log right after HEAD."""
+    lines = ([f"echo {shlex.quote(head)}"] if head else []) + [f"echo {shlex.quote(n)}" for n in notes] + ["fail=0; n=0",
              'run() { n=$((n+1)); echo "gate: >>> $1"; if bash -o pipefail -c "$2"; then echo "gate: $1: PASS"; '
              'else e=$?; echo "gate: $1: FAIL (exit $e)"; fail=$((fail+1)); fi; }']
     # Only the two policy-aware checks send a verdict on fd 3. stdout stays live.
@@ -501,12 +681,13 @@ def expected_first(checks):
     return list(rest) if place is None else [*rest[:place], step, *rest[place:]]
 
 
-def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=False):
+def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=False, size=None):
     """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code"/"suite": one half of a routed
     gate. The code half is a real --portable job (m7-gatefarm2: `run.py --code-portable`, tools/mjs/portable_code.py) whose
     bundle also holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA); the suite half (final only,
     m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half). RERUN adds MJS F75's
-    --rerun-failed (m7-rerunfail1): the key stays the same; a half whose newest job under it failed is queued again."""
+    --rerun-failed (m7-rerunfail1): the key stays the same; a half whose newest job under it failed is queued again. SIZE: the
+    tip gate's (tip_size), for the job that runs the merge tests (the single or the home one); it is not part of the key."""
     if half == "code":
         c, m, t = CODE_SIZES[kind]
     elif half == "suite":
@@ -514,11 +695,13 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=Fal
     elif half == "home" and kind == "final":
         c, m, t = FINAL_HOME_SIZE
     else:
-        c, m, t = SIZES[kind]
+        c, m, t = size or SIZES[kind]
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
         ["--code-only"] if half == "suite" else ["--game-data"]
     extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
+    for option, form in KIT_OPTIONS if route == ["--game-data"] else ():    # m7-gatevk20a: stage the kits the script names
+        extra += [option, m_kit.group(1)] if (m_kit := form.search(body)) else []
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
 
@@ -831,16 +1014,19 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
 
 
-def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False):
+def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False, size=None, notes=()):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
     named = [(half or "single", expected_first(part)) for half, part in halves]
-    pid = gateplan.plan_id(task, kind, sha, [(h, script(part)) for h, part in named])
+    note_half = next((h for h, _p in named if h in ("single", "home")), named[0][0] if named else None)
+    def half_notes(h):
+        return tuple(notes) if notes and h == note_half else ()
+    pid = gateplan.plan_id(task, kind, sha, [(h, script(part, notes=half_notes(h))) for h, part in named])
     out = []
     for h, part in named:
-        body = script(part, gateplan.header(pid, task, kind, sha, h))
-        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else (), rerun)
+        body = script(part, gateplan.header(pid, task, kind, sha, h), notes=half_notes(h))
+        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else (), rerun, size)
         out.append((h, part, argv))
     rec = gateplan.new(task, kind, sha, why, [(h, argv[argv.index("--key") + 1], [n for n, _c in part], False)
                                               for h, part, argv in out], pid)
@@ -1034,7 +1220,7 @@ def main(argv=None):
         except (OSError, ValueError, KeyError) as e:
             print(f'MJS GAP: cannot finish gate plan {a.finish}: {e}', file=sys.stderr)
             return 2
-    if not a.task or not a.kind:
+    if a.task is None or not a.kind:
         ap.error("--task and --kind are required (or --verdict PLAN)")
     task = slug(a.task)
     bad = [c for c in a.also if NAMEPREFLIGHT.search(c)]
@@ -1067,11 +1253,17 @@ def main(argv=None):
     side = rangebase.integration_parent(ROOT, base, sha) if base else None
     if not has_mergeloss(sha):
         print(f"gate: note: {sha[:10]} has no {MERGELOSS}: its merges are not read for lost lines", file=sys.stderr)
-    checks = steps(a.kind, a.task, base, sha, files, tips, also, gone, side)
+    job_notes = []
+    checks = steps(a.kind, a.task, base, sha, files, tips, also, gone, side, notes=job_notes)
     halves, why = plan(a.kind, checks, sha, "auto" if a.route == "split" else a.route)
     print(why)
+    size = None
+    if a.kind == "tip":
+        size, line = tip_size(checks, base, sha)
+        print(line)
     import gateplan
-    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips], a.rerun_failed)
+    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips], a.rerun_failed, size,
+                            notes=job_notes)
     if a.dry_run:
         print(f"gate: dry run, nothing submitted (plan {rec['plan']})")
         for half, part, argv_run in argvs:
@@ -1099,7 +1291,7 @@ def main(argv=None):
                 # key (MJS F75: a failed, cancelled or lost job is queued again, a live or passed one comes back unchanged)
                 rerun_from = (path.read_bytes(), [h.get('job') for h in rec['halves']])
                 for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
-                    h['submit_argv'] = argv_run
+                    h['submit_argv'] = saved_size(h, argv_run)
                     h.pop('job', None)
                 rec['complete'] = False
                 gateplan.save(rec, path)

@@ -23,6 +23,8 @@ static u16 pad_lock;             /* the stance's and the lock-on button, those t
 static u16 pad_now, pad_was[2];  /* what the gamepads held in this pass and in the two before it */
 static int own_in_record;        /* the game's field holds the player's own pitch, not a lock's */
 static int pending;              /* this pass's look has not reached him yet */
+static int looked;               /* this pass's look turned him, from `heading` */
+static s16 heading;
 static int used, in_play;        /* the game read the pad for him in this pass, in the last pass */
 static PL_WORK *player;          /* the record it read the pad for: his heading is read from it when the crosshair is asked for */
 
@@ -39,7 +41,7 @@ static int aim_on(void) {
 void pc_aim_set(int on) {
     option_on = on != 0;
     aim_pitch = 0;
-    pending = used = in_play = locked = pad_lock = own_in_record = 0;
+    pending = looked = used = in_play = locked = pad_lock = own_in_record = 0;
     pad_now = pad_was[0] = pad_was[1] = 0;
     player = NULL;
     pc_input_want(PC_INPUT_AIM, option_on ? PC_INPUT_LOOK : 0);
@@ -69,7 +71,7 @@ void pc_aim_pass(void) {
     pad_now = pc_input_gamepad_held();
     pad_lock &= pad_now | pad_was[0] | pad_was[1];
     in_play = used;
-    used = 0;
+    used = looked = 0;
     pending = 1;
 }
 
@@ -95,6 +97,8 @@ void pc_aim_player_input(void *rec) {
     if (pending) {
         /* once a pass: the look pc_input_pass took at the top of this pass */
         pending = 0;
+        looked = pc_input_look_x() != 0;
+        heading = pl->rot.y;
         /* without a look the heading stays as the game wrote it: -0x80 and 0xF80 are one direction, but the game's own steps round them differently */
         if (pc_input_look_x() != 0) pl->rot.y = (s16)((u32)(pl->rot.y + pc_input_look_x()) & 0xFFF);
         aim_pitch = aim_pitch - pc_input_look_y(); /* the look's up is positive */
@@ -133,8 +137,13 @@ int pc_aim_manual(void *rec, int *manual) {
 
     if (!aim_on()) return 0;
     *manual = (REC16(rec, REC_INPUT) & pl->btn_snap_turn) == 0 && (pad_lock & pl->btn_aim) == 0;
-    if (!*manual && own_in_record) {
-        /* the game asks only with a target there: its lock begins in this step, from level as in the original, not from the player's own pitch */
+    if (*manual) return 1;
+    /* the game asks only with a target there: its lock follows in this step. The look does not turn him in it: a fast one is quicker than the
+     * lock's own turn (0x80 a pass) and would keep every shot beside the target */
+    if (looked) pl->rot.y = heading;
+    looked = 0;
+    if (own_in_record) {
+        /* the lock begins in this step, from level as in the original, not from the player's own pitch */
         REC16(rec, REC_AIM_PITCH) = REC16(rec, REC_LOCK_PITCH_SPEED) = 0;
         own_in_record = 0;
     }
