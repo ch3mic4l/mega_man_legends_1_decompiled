@@ -1,7 +1,8 @@
 /* Linked into the real game by tools/pc/frame_rate_weapons.py: puts one special weapon after the other into the player's hand at set passes and says
  * what the game then does with it. WEAPONS is the plan, `PASS WORD` pairs with blanks between them:
  *     weapon:N    slot N as the equip menu leaves it (Start_down_menu_step: +0x172 the slot, +0x170 the slot in use, +0x44F in use), its energy
- *                 full; his hand is empty for 60 passes first, while the new one's program is read over the old one's (START does so too).
+ *                 full. First every shot and effect of the old one must be over (at most WAIT passes), then his hand is empty for 60 passes
+ *                 while the new one's program is read over the old one's: a shot in the air would run code that is no longer there.
  *                 weapon:0 is the menu's "nothing equipped"
  *     foe:F,R,D   a target F units ahead, R to his right, D below him for the lock-on      foe:none  no target      foe:real  the game's own choice
  *     calm        no enemies from here on, and he keeps his life                           alive     he keeps his life, the enemies stay
@@ -23,6 +24,7 @@
 #include "psyq/libgte.h"
 #include "runtime.h"
 
+#include <execinfo.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,12 +33,16 @@ extern u8 Game_work[];
 extern s32 Nearobj_target[];
 extern u8 Pool_child_effect_records[], D_8009F108[], Pool_class40_records[];
 
-enum { PLAN = 512, FOE = 0x3C0, FOES = 16, SHOT = 0x10C, SHOTS = 16 };
+extern u8 Pool_class80_records[];
+extern u32 Pool_class80_in_use[];
+
+enum { PLAN = 512, FOE = 0x3C0, FOES = 16, SHOT = 0x10C, SHOTS = 16, EFFECT = 0x48, EFFECTS = 64, WAIT = 340 };
 static struct {
     unsigned pass;
     char word[32];
 } plan[PLAN];
 static unsigned planned, done, now;
+static int next_slot = -1, over;        /* the weapon that waits for the old one's shots, and for how many passes it has */
 static int foe_mode, foe_slot = -1, calm, alive, waiting;      /* foe_mode: 0 the game's, 1 staged, 2 none */
 static s16 foe_at[3];
 
@@ -58,8 +64,34 @@ static void load_plan(void) {
     if (planned == 0 || strspn(text, " \n") != strlen(text)) stop("cannot read the plan at", text);
 }
 
+/* What a weapon's program still runs: shots and effects of the kinds 128 and up. */
+static int in_the_air(FILE *say) {
+    int n = 0;
+
+    for (int i = 0; i < SHOTS + EFFECTS; i++) {
+        const u8 *q = i < SHOTS ? Pool_child_effect_records + SHOT * i : Pool_class80_records + EFFECT * (i - SHOTS);
+        int used = i < SHOTS ? q[0] & 1 : (Pool_class80_in_use[(i - SHOTS) / 32] << (i - SHOTS) % 32 >> 31) & 1;
+
+        if (!used || q[2] < 128) continue;
+        if (say != NULL) fprintf(say, "weapon: %s %d of kind %d lives, state %d\n", i < SHOTS ? "shot" : "effect", i < SHOTS ? i : i - SHOTS, q[2], q[8]);
+        n++;
+    }
+    return n;
+}
+
+/* The game ends on a bad address: where it was, before the program says so itself. */
+static void lost(const char *what) {
+    void *at[48];
+    int n = backtrace(at, 48);
+
+    ps1_set_fatal_hook(NULL);
+    fprintf(stderr, "weapon: pass %u, slot %d in his hand: %s\n", now, PLW_U8(0x170), what);
+    (void)in_the_air(stderr);
+    fflush(stderr);
+    backtrace_symbols_fd(at, n, 2);
+}
+
 static void give(int slot) {
-    if (slot < 0 || slot > 13 || slot == 1) stop("no slot of the equip menu:", "");
     PLW_U8(0x172) = (u8)slot;
     PLW_U8(0x170) = 0;
     PLW_U8(0x44F) = slot != 0;
@@ -100,7 +132,11 @@ u32 __wrap_Nearobj_pick_nearest(u8 *actor) {
 static void word(const char *w) {
     int a, b, c;
 
-    if (sscanf(w, "weapon:%d", &a) == 1) give(a);
+    if (sscanf(w, "weapon:%d", &a) == 1) {
+        if (a < 0 || a > 13 || a == 1) stop("no slot of the equip menu:", w);
+        next_slot = a;
+        over = 0;
+    }
     else if (sscanf(w, "foe:%d,%d,%d", &a, &b, &c) == 3) put_foe(a, b, c);
     else if (strcmp(w, "foe:none") == 0) foe_mode = 2;
     else if (strcmp(w, "foe:real") == 0) foe_mode = 0;
@@ -125,7 +161,10 @@ void __real_pc_frame_rate_pass(unsigned pass, unsigned vblanks);
 void __wrap_pc_frame_rate_pass(unsigned pass, unsigned vblanks) {
     PL_WORK *pl = (PL_WORK *)Player_work;
 
-    if (planned == 0) load_plan();
+    if (planned == 0) {
+        load_plan();
+        ps1_set_fatal_hook(lost);
+    }
     now = pass;
     shots();
     if (waiting != 0 && --waiting == 0) {
@@ -135,6 +174,15 @@ void __wrap_pc_frame_rate_pass(unsigned pass, unsigned vblanks) {
     while (done < planned && plan[done].pass <= pass) {
         if (Game_work[0] != 3 || pl->kind != 1) stop("he is not in play at", plan[done].word);
         word(plan[done++].word);
+    }
+    if (next_slot >= 0) {
+        if (in_the_air(NULL) == 0) {
+            give(next_slot);
+            next_slot = -1;
+        } else if (++over > WAIT) {
+            (void)in_the_air(stderr);
+            stop("still in the air:", "a shot or effect of the last weapon");
+        }
     }
     if (calm) {
         for (int i = 0; i < FOES; i++) D_8009F108[FOE * i] = 0;
@@ -158,6 +206,18 @@ HANDLER(Weapon_step_special_recoil)
 HANDLER(Weapon_step_sustained_special)
 HANDLER(Weapon_step_special_lunge)
 
+/* A channel is c / 31 in eight bits; the window shows (c << 3) | (c >> 2) (shaders/present_vram.frag) and has no transparency. */
+static u32 in_the_window(u32 pixel) {
+    u32 out = 0xFF000000u;
+
+    for (int at = 0; at < 24; at += 8) {
+        u32 c = ((pixel >> at & 255) * 62 + 255) / 510;
+
+        out |= (c << 3 | c >> 2) << at;
+    }
+    return out;
+}
+
 /* The same pixels as the real one writes (src/pc/features/interp/between_game.c), as hashes: thousands of passes would fill a disk. */
 bool __wrap_pc_between_capture(FILE *out, unsigned pass) {
     const FrameListInfo *list = framelist_info(0);
@@ -172,7 +232,7 @@ bool __wrap_pc_between_capture(FILE *out, unsigned pass) {
         ok = gpu_select_between_pixels(pixels, n == 0);
         for (unsigned row = 0; ok && row < 240 * scale; row++) {
             for (unsigned i = 0; i < 320 * scale; i++) {
-                shown[row * 320 * scale + i] = pixels[((y * scale + row) * 1024 + x) * scale + i] | 0xFF000000u;
+                shown[row * 320 * scale + i] = in_the_window(pixels[((y * scale + row) * 1024 + x) * scale + i]);
             }
         }
         if (ok) pc_sha1_hex_of(shown, sizeof(u32) * 320 * 240 * scale * scale, hash[n]);

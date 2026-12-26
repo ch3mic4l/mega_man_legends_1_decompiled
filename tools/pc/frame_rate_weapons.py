@@ -8,7 +8,7 @@ Needs `make pc-vk-game`, the disc image and a Vulkan driver (the CPU one will do
 which writes the slot into the player's hand as the equip menu leaves it, at the same pass in every run, and prints which handler of
 Weapon_special_handlers (0x8008A08C, src/main/weapon_attacks.c Weapon_dispatch_special) the game itself then enters for him.
 
-On the second Sub-City street he has each weapon for STRETCH passes: TRIANGLE tapped, held, held with the lock-on (R2), held while he turns, held while he
+On the second Sub-City street he has each weapon for PLAY passes: TRIANGLE tapped, held, held with the lock-on (R2), held while he turns, held while he
 walks. The order of the weapons and the ways he turns and walks come from --seed. --foes staged: no enemies, a target that stands still;
 real: the street's enemies, with his life kept. frame_rate_play.py judges the runs: RAM, chain, sound, every picture of the window, and the
 pixels of every picture half way between two passes against a second drawing.
@@ -41,7 +41,10 @@ HANDLERS = {0: ("nothing equipped (the kick)", ATTACK), 2: ("Machine Buster", AT
             9: ("Blade Arm", LUNGE), 10: ("Grand Grenade", ATTACK), 11: ("Splash Mine", ATTACK), 12: ("Shield Arm", SUSTAINED),
             13: ("Shining Laser", SUSTAINED)}
 CARD, MOMENTS = "subcity-street2-shot", "config/pc_frame_moments.yaml"
-START, STRETCH = 5700, 460      # he plays on the street from about pass 5400
+# He plays on the street from about pass 5400. A weapon's turn begins with CHANGE passes in which he only stands: the last weapon's shots and effects end (a
+# mine lies for 300 passes), then the next one's program is read over the old one's. No player changes a weapon with a shot in the air: Roll does it.
+START, CHANGE, PLAY = 5700, 420, 460
+STRETCH = CHANGE + PLAY
 # what he does in a stretch: (name, first pass, last pass)
 PARTS = (("tap", 80, 149), ("held", 150, 234), ("lock", 240, 334), ("turn", 345, 394), ("walk", 395, 459))
 LEAST_BETWEEN = 10
@@ -53,15 +56,14 @@ WRAPS = ["pc_frame_rate_pass", "pc_between_capture", "Nearobj_pick_nearest", ATT
 
 
 def plan(weapons, foes, seed):
-    """(the program's plan, presses, first pass of each weapon's stretch)."""
+    """(the program's plan, presses, first pass of each weapon's PLAY passes)."""
     rng = random.Random(f"{foes}-{seed}")
     order = list(weapons)
     rng.shuffle(order)
     words, presses, at = [(START - 10, "calm" if foes == "staged" else "alive"), (START - 10, "foe:none" if foes == "staged" else "foe:real")], [], {}
     for k, weapon in enumerate(order):
-        base = START + k * STRETCH
-        at[weapon] = base
-        words.append((base, f"weapon:{weapon}"))
+        base = at[weapon] = START + k * STRETCH + CHANGE
+        words.append((base - CHANGE, f"weapon:{weapon}"))
         turn, way = rng.choice(("L1", "R1")), rng.choice(("UP", "DOWN", "LEFT", "RIGHT"))
         if foes == "staged":
             words += [(base + 236, f"foe:{rng.choice((250, 400, 700))},{rng.choice((-200, 0, 200))},{rng.choice((-150, 0, 250))}"), (base + 335, "foe:none")]
@@ -90,10 +92,10 @@ def judge(at, runs, foes):
     out = []
     for weapon, base in sorted(at.items()):
         name, handler = HANDLERS[weapon]
-        mine = [(int(p) - base, h, int(slot), lock == "1") for p, h, slot, _, lock in calls["60"] if base <= int(p) < base + STRETCH]
+        mine = [(int(p) - base, h, int(slot), lock == "1") for p, h, slot, _, lock in calls["60"] if base <= int(p) < base + PLAY]
         seen = {part: [m for m in mine if first <= m[0] <= last] for part, first, last in PARTS}
-        types = sorted({int(t) for p, t in shots["60"] if base <= int(p) < base + STRETCH})
-        given = [int(g) for p, g, _ in gives["60"] if base <= int(p) < base + STRETCH]
+        types = sorted({int(t) for p, t in shots["60"] if base <= int(p) < base + PLAY})
+        given = [int(g) for p, g, _ in gives["60"] if base - CHANGE <= int(p) < base + PARTS[0][1]]
         ran = sum(base + m[0] in between for m in mine)
         locked = sum(m[3] for m in seen["lock"])
         wrong = []
@@ -110,7 +112,7 @@ def judge(at, runs, foes):
             wrong.append(f"only {ran} pictures in between while it ran")
         out.append(f"weapon  {weapon:2} {name}: slot {sorted({m[2] for m in mine})}, {' '.join(sorted({m[1] for m in mine})) or '-'}; calls " +
                    ", ".join(f"{part} {len(got)}" for part, got in seen.items()) + f" (target locked {locked}); shot types {types}; pictures in between while it "
-                   f"ran {ran}, in its stretch {sum(base <= b < base + STRETCH for b in between)}" + (": WRONG" if wrong else ""))
+                   f"ran {ran}, in its stretch {sum(base <= b < base + PLAY for b in between)}" + (": WRONG" if wrong else ""))
         problems += [f"weapon {weapon} {name}: {w}" for w in wrong]
     return problems, out
 

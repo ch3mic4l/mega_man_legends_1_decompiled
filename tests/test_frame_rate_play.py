@@ -289,8 +289,10 @@ def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):
     with open(path, "wb") as f:
         for n in (5, 6, 7):
             f.write(struct.pack("<5I", n, 90 + n, 1, 5 << 24, n != 5))
-            f.write(bytes([n, 0, 0, 0]) * size + (bytes([n, 9, 0, 128]) * size if n != 5 else b""))
-            seen = [hashlib.sha1(bytes([n, g, 0, 255]) * size).hexdigest() for g in (0, 9)]
+            # the colour 3 of 31 is stored as 25 and shown as 24, 24 as 197 and 198; 5 to 7 as 41, 49, 58 and 41, 49, 57
+            stored, seen = {5: (41, 41), 6: (49, 49), 7: (58, 57)}[n]
+            f.write(bytes([stored, 25, 197, 0]) * size + (bytes([stored, 197, 0, 128]) * size if n != 5 else b""))
+            seen = [hashlib.sha1(bytes([seen, *rest, 255]) * size).hexdigest() for rest in ((24, 198), (198, 0))]
             want[n - 1] = (seen[0], seen[1] if n != 5 else None)       # captured at the top of the pass after
     assert frp.captured(None, path, 5, 7, 1) == want
     with pytest.raises(ValueError):

@@ -38,6 +38,10 @@ def test_every_slot_of_the_equip_menu_has_a_row(foes):
     assert SLOTS == [0, *range(2, 14)] and sorted(at) == SLOTS
     assert sorted(int(w) for w in re.findall(r"weapon:(\d+)", words)) == SLOTS and ("foe:none" in words) == (foes == "staged")
     assert {p["button"] for p in presses} >= {"TRIANGLE", "R2", "R2+TRIANGLE"} and frw.plan(SLOTS, foes, 1) == (words, presses, at) != frw.plan(SLOTS, foes, 2)
+    # nothing is pressed while the last weapon's shots end and the next one's program is read
+    asked = {int(w): int(p) for p, w in re.findall(r"(\d+) weapon:(\d+)", words)}
+    pressed = [int(p["spec"][5:]) for p in presses]
+    assert all(not [p for p in pressed if asked[w] <= p < at[w] + 80] and at[w] - asked[w] == frw.CHANGE for w in SLOTS)
     problems, rows = frw.judge(at, runs(at), foes)
     assert problems == [] and len(rows) == 13 and all("tap 12, held 12, lock 12" in r for r in rows)
 
@@ -88,6 +92,15 @@ def test_a_drawing_that_misses_a_pass_is_refused():
     assert frw.drawn(run, None, 5, 6, 2) == {4: ("a" * 40, None), 5: ("a" * 40, "b" * 40)}
     with pytest.raises(ValueError):
         frw.drawn(run, None, 5, 7, 2)
+
+
+def test_the_windows_colours_are_the_shaders_rule():
+    """Five bits c are stored as c / 31 and shown as (c << 3) | (c >> 2): four of the 32 differ, so a hash of the stored ones is never the window's."""
+    import frame_rate_play as frp
+    shader = (ROOT / "src/pc/gpu/vk/shaders/present_vram.frag").read_text()
+    assert "* 31.0 + 0.5" in shader and "(c << 3) | (c >> 2)" in shader
+    stored = [round(c * 255 / 31) for c in range(32)]
+    assert [frp.WINDOW_CHANNEL[v] for v in stored] == [c << 3 | c >> 2 for c in range(32)] and sum(frp.WINDOW_CHANNEL[v] != v for v in stored) == 4
 
 
 def test_the_program_part_compiles_from_another_folder(tmp_path):

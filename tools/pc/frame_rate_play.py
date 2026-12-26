@@ -238,9 +238,13 @@ HALF = Fraction(1, 2)
 LEAST_MOVED = 50        # so many pictures in between must differ from the pass before and the pass after
 
 
+# A colour channel of the picture is c / 31 in eight bits (rounded); the window shows it by the display's rule (shaders/present_vram.frag).
+WINDOW_CHANNEL = bytes((c << 3 | c >> 2) for c in (int(v * 31 / 255 + 0.5) for v in range(256)))
+
+
 def shown_as(pixels):
-    """The hash the pace log would give these RGBA pixels: a window has no transparency."""
-    pixels = bytearray(pixels)
+    """The hash the pace log would give these RGBA pixels of the renderer: the window's colours, and a window has no transparency."""
+    pixels = bytearray(bytes(pixels).translate(WINDOW_CHANNEL))
     pixels[3::4] = b"\xff" * (len(pixels) // 4)
     return hashlib.sha1(pixels).hexdigest()
 
