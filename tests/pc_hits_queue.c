@@ -10,7 +10,7 @@
 #include <string.h>
 
 extern s32 Nearobj_target[];
-extern u8 Pool_child_effect_records[], Contact_queue_work[];
+extern u8 ps1ram[], Pool_child_effect_records[], Contact_queue_work[];
 
 static FILE *rows;
 static FILE *log_file(void) { return rows; }

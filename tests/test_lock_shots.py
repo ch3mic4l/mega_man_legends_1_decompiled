@@ -208,7 +208,9 @@ def test_the_probe_names_the_first_contact_of_the_games_own_queue(tmp_path, edit
              "-fno-inline", "-ffunction-sections", "-fdata-sections", "-fno-pie", "-O1"]
 
     def run(*args):
-        return subprocess.run([str(a) for a in args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+        done = subprocess.run([str(a) for a in args], cwd=ROOT, capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr[-3000:]
+        return done.stdout
     probe = (ROOT / "tests/pc_hits_live.c").read_text()
     for old, new in edits:
         assert probe.count(old) == 1, old
