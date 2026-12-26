@@ -3,7 +3,8 @@
 
     .venv/bin/python tools/pc/frame_rate_play.py [--moments FILE [--press-file FILE]] [--only NAME ...] [--scale 2] [--seeds 11]
                                                  [--random-passes N] [--switches N] [--option KEY=VALUE ...] [--expect KIND ...]
-                                                 [--out build/pc/framerate] [--program build/pc/pc_game] [--timeout SECONDS] [--jobs 3]
+                                                 [--pixels FIRST:LAST] [--out build/pc/framerate] [--program build/pc/pc_game]
+                                                 [--timeout SECONDS] [--jobs 3]
 
 Needs `make pc-vk-game`, the disc image and a Vulkan driver (the CPU one will do). The window is on SDL's offscreen driver; every vblank's
 window pixels go to the --pace-log as a hash. Per group of moments and seed three runs with one input (the moments' script, then random
@@ -29,6 +30,12 @@ THE PICTURES, judged against the 30 run's window and not against what the progra
     that stood when the stretch began. Which vblanks those are is read from the 30 run (dark_run), and it must have exactly one stretch;
   - no picture is older than the one before it, but where the game itself shows an older one (the 30 run's display at that vblank);
   - in the 30 run every picture is `display`.
+THE PIXELS IN BETWEEN. The rules above say of a blend only when it is shown. --pixels FIRST:LAST (passes; the player should move there) looks at
+the picture itself: a run at 30, without a window, draws the picture half way between two passes a second way (--between-draw: at the next flip,
+when both passes are over, on a picture of its own; judge_pixels). Every blend at 1/2 in that stretch must be that picture to the last bit, every
+finished pass the game's own, and enough of them must differ from both their neighbours. Without --pixels the result says "only the order of the
+pictures in between was checked".
+
 Anything the log lacks (a vblank, a hash, a pass the 30 run never showed, the last line) is a failure, not a skip.
 
 Printed: the kinds and reasons counted, the input delay (vblanks from the pads' reading, right after the walk of pass N-1, to the first
@@ -36,6 +43,7 @@ picture with N in it and to N itself), and the time an in-between picture took. 
 
 Last line `pc-frame-rate: PASS|FAIL ...`. Exit status: 0 pass, 1 a check failed, 2 setup error."""
 import argparse
+import hashlib
 import os
 import random
 import re
@@ -49,6 +57,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import between_check  # noqa: E402
 import frame_card  # noqa: E402
 import game_run  # noqa: E402
 import redux_frame as rf  # noqa: E402
@@ -225,6 +234,54 @@ def judge(ref, run, name="60", others=(), loading=None, early=(), dark=None):
     return problems
 
 
+HALF = Fraction(1, 2)
+LEAST_MOVED = 50        # so many pictures in between must differ from the pass before and the pass after
+
+
+def shown_as(pixels):
+    """The hash the pace log would give these RGBA pixels: a window has no transparency."""
+    pixels = bytearray(pixels)
+    pixels[3::4] = b"\xff" * (len(pixels) // 4)
+    return hashlib.sha1(pixels).hexdigest()
+
+
+def captured(run, path, first, last, scale):
+    """{pass drawn: (hash of the game's own picture, hash of the one half way to it or None)} of a --between-capture file. The file has them at the
+    top of the pass that follows."""
+    with open(path, "rb") as stream:
+        return {n - 1: (shown_as(live), shown_as(mid) if mid else None) for n, live, mid in between_check.pictures(stream, first, last, scale)}
+
+
+def judge_pixels(rows, drawn, name="60", least=LEAST_MOVED):
+    """(problems, blends compared) of the pictures `rows` against `drawn` (captured()): what the window showed of a pass and of the way to it."""
+    problems, moved, half, whole, other = [], 0, 0, 0, 0
+    for r in rows:
+        if not r.known or r.b not in drawn or r.kind == "display":
+            continue
+        live, mid = drawn[r.b]
+        if r.kind == "full":
+            whole += 1
+            if r.window != live:
+                problems.append(f"{name}: vblank {r.clock}: the window's finished pass {r.b} is not the game's picture")
+        elif r.t != HALF:
+            other += 1
+        elif mid is None:
+            problems.append(f"{name}: vblank {r.clock}: a picture on the way to pass {r.b}, and the other way of drawing has none")
+        else:
+            half += 1
+            before = drawn.get(r.b - 1, (None,))[0]
+            moved += before is not None and mid not in (before, live)
+            if r.window != mid:
+                same = [what for what, x in ((f"pass {r.b - 1} again", before), (f"pass {r.b} itself", live)) if x == r.window]
+                same += [f"the way to pass {n}" for n, (_, x) in drawn.items() if x == r.window]
+                problems.append(f"{name}: vblank {r.clock}: the picture on the way to pass {r.b} has the wrong pixels" + (f": {same[0]}" if same else ""))
+    if moved < least:
+        problems.append(f"{name}: only {moved} pictures in between that differ from both passes in the stretch of --pixels, {least} are asked for")
+    line = (f"pixels  {name}: {half} pictures half way and {whole} finished ones compared with a second drawing, {moved} of the half way ones unlike both "
+            f"passes, {len(problems)} wrong; {other} at another time than 1/2: only their order was checked")
+    return problems, half, line
+
+
 def delays(rows, walks):
     """[(vblanks from the reading of the pads for pass N to the first picture with N in it, ... to N itself)] over play at one pace."""
     walked = {n: after for n, after, *_ in walks}
@@ -264,7 +321,9 @@ def told(name, rows, walks, nothing):
     return out
 
 
-def group(a, program, out, label, moments, presses, card_opts):
+def group(a, program, out, label, moments, presses, card_opts, reader=captured, keep=None):
+    """(problems, report lines) of one group. `reader`: how the second drawing's pictures are read (frame_rate_weapons.py has another).
+    `keep`: a dictionary that gets {seed: {mode: (run, rows, walks)}}. a.compared counts the blends whose pixels were compared."""
     problems, report = [], []
     end, _, _ = sp.probe(a, program, out, label, moments, presses, card_opts)
     for seed in a.seeds:
@@ -290,6 +349,27 @@ def group(a, program, out, label, moments, presses, card_opts):
         with ThreadPoolExecutor(a.jobs) as pool:
             played = list(pool.map(play, ("30", "60", "switched"), (30, 60, 30), ([], [], at)))      # a run that raises, raises here
         logs = {mode: read(log.read_text())[0] if run.ok else [] for mode, log, run in played}
+        drawn = None
+        if a.pixels:
+            first, last = a.pixels
+            folder = out / label / f"{seed}-drawn"
+            folder.mkdir(parents=True, exist_ok=True)
+            path = rf.checked_destination(folder / "capture.bin", "the pictures drawn a second time")
+            path.unlink(missing_ok=True)
+            again = sp.Run(a, program, out, label, f"{seed}-drawn", [*sp.scale_args(a.scale, by_rows=True), "--option", "graphics.frame_rate=30", *options,
+                           "--between-draw", "--between-backdrop", "--between-capture", f"{first}:{last}", str(path)], moments, presses + extra, card_opts, frames)
+            report.append(again.line())
+            if again.ok and played[0][2].ok:
+                got, lines = sp.judge_definition(played[0][2], again)
+                problems += got
+                report += lines
+                try:
+                    drawn = reader(again, path, first, last, a.scale)
+                except ValueError as e:
+                    problems.append(f"{again.name}: the second drawing cannot be read: {e}")
+            else:
+                problems.append(f"{again.name}: the run did not end at its frame bound ({again.msg}; log {again.log})")
+            path.unlink(missing_ok=True)
         missing = sorted({n for mode in ("60", "switched") for n in never_shown(logs["30"], logs[mode])}) if all(logs.values()) else []
         loading = None
         if missing:
@@ -323,17 +403,32 @@ def group(a, program, out, label, moments, presses, card_opts):
                 problems += got
                 report += lines
                 wrong = judge(runs["30"][1], rows, run.name, loading=loading)
-                report.append(f"window  {run.name}: {len(rows)} vblanks, {sum(past_the_end(runs['30'][1], r) for r in rows)} past the end, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG"))
+                report.append(f"window  {run.name}: {len(rows)} vblanks, {sum(past_the_end(runs['30'][1], r) for r in rows)} past the end, " + ("every picture as it must be" if not wrong else f"{len(wrong)} WRONG") +
+                              ("" if drawn else "; of the pictures in between only the order was checked"))
                 problems += wrong[:12]
                 report += around(wrong, {**{m: r[1] for m, r in runs.items()}, **({"loading": loading} if loading else {})})
+            if mode != "30" and drawn:
+                wrong, compared, line = judge_pixels(rows, drawn, run.name, LEAST_MOVED if mode == "60" else 1)
+                a.compared += compared
+                problems += wrong[:12]
+                report.append(line)
             if mode == "60":
                 kinds = {r.kind for r in rows} | {f"no-{w[2]}" for w in walks}
                 problems += [f"{run.name}: no picture of the kind {k}" for k in a.expect if k not in kinds]
+        if keep is not None:
+            keep[seed] = {**runs, "drawn": drawn}
         if set(runs) != {"30", "60", "switched"}:
             problems.append(f"{label} {seed}: not every run was judged")
         elif a.switches > 1 and len({r.on for r in runs["switched"][1]}) != 2:
             problems.append(f"{label} {seed}: the switched run never switched")
     return problems, report
+
+
+def stretch(text):
+    m = re.fullmatch(r"(\d+):(\d+)", text)
+    if not m or not 1 < int(m[1]) < int(m[2]):
+        raise argparse.ArgumentTypeError("FIRST:LAST, two passes")
+    return int(m[1]), int(m[2])
 
 
 def main(argv=None):
@@ -350,13 +445,17 @@ def main(argv=None):
     ap.add_argument("--switches", type=int, default=20)
     ap.add_argument("--option", action="append", default=[], metavar="KEY=VALUE")
     ap.add_argument("--expect", action="append", default=[], metavar="KIND")
+    ap.add_argument("--pixels", type=stretch, metavar="FIRST:LAST")
     ap.add_argument("--timeout", type=float, default=7200.0)
     ap.add_argument("--jobs", type=int, default=3, choices=(1, 2, 3), help="the runs of a group at the same time; 1 for a time worth quoting")
-    ap.set_defaults(game_arg=[])    # vk_shadow.probe reads it
+    ap.set_defaults(game_arg=[], compared=0)    # vk_shadow.probe reads the first
     a = ap.parse_args(argv)
     program = ROOT / a.program
     if not program.is_file() or not 0 < a.switches <= 64:
         print(f"pc-frame-rate: error: no {a.program}, or --switches outside 1 to 64", file=sys.stderr)
+        return 2
+    if a.pixels and a.scale != 2:
+        print("pc-frame-rate: error: --pixels needs --scale 2: the window of a test has 640x480 pixels, and each must be one of the picture's", file=sys.stderr)
         return 2
     try:
         listed = rf.load_moments(a.moments)
@@ -392,7 +491,8 @@ def main(argv=None):
     for p in problems:
         print(f"FAIL    {p}")
     print(f"pc-frame-rate: {'FAIL' if problems else 'PASS'} {len(plan)} groups at {a.scale}x, seeds {' '.join(map(str, a.seeds))}, "
-          f"{a.random_passes} random passes, {a.switches} switches: {len(problems)} problems")
+          f"{a.random_passes} random passes, {a.switches} switches: {len(problems)} problems; " +
+          (f"the pixels of {a.compared} pictures in between compared" if a.compared else "of the pictures in between only the order was checked"))
     return 1 if problems else 0
 
 

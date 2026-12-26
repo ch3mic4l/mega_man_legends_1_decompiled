@@ -1,0 +1,88 @@
+"""tools/pc/frame_rate_weapons.py on made runs: the row of each weapon, and each fault it exists for. The tool on the game is an MJS job
+(docs/commands/pc.md)."""
+from pathlib import Path
+from types import SimpleNamespace
+import re
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools/pc")]
+import frame_rate_weapons as frw  # noqa: E402
+
+SLOTS = sorted(frw.HANDLERS)
+
+
+def text(at, change=lambda weapon, line: line):
+    out = []
+    for weapon, base in at.items():
+        lines = [f"weapon: pass={base + 60} give={weapon} energy=200"]
+        for part, first, last in frw.PARTS:
+            lines += [f"weapon: pass={base + p} handler={frw.HANDLERS[weapon][1]} slot={weapon} phase=2 lock={int(part == 'lock')}" for p in range(first, first + 12)]
+        lines.append(f"weapon: pass={base + 85} shot={128 + weapon}")
+        out += [new for line in lines if (new := change(weapon, line)) is not None]
+    return "\n".join(out)
+
+
+def runs(at, change=lambda weapon, line: line, blend=True, only=None):
+    rows = [SimpleNamespace(b=n, kind="blend", took=1) for n in range(frw.START, frw.START + frw.STRETCH * len(at)) if blend]
+    return {mode: (SimpleNamespace(text=text(at, change if only in (None, mode) else lambda w, line: line)), rows, []) for mode in ("30", "60", "switched")}
+
+
+@pytest.mark.parametrize("foes", ["staged", "real"])
+def test_every_slot_of_the_equip_menu_has_a_row(foes):
+    words, presses, at = frw.plan(SLOTS, foes, 1)
+    assert SLOTS == [0, *range(2, 14)] and sorted(at) == SLOTS
+    assert sorted(int(w) for w in re.findall(r"weapon:(\d+)", words)) == SLOTS and ("foe:none" in words) == (foes == "staged")
+    assert {p["button"] for p in presses} >= {"TRIANGLE", "R2", "R2+TRIANGLE"} and frw.plan(SLOTS, foes, 1) == (words, presses, at) != frw.plan(SLOTS, foes, 2)
+    problems, rows = frw.judge(at, runs(at), foes)
+    assert problems == [] and len(rows) == 13 and all("tap 12, held 12, lock 12" in r for r in rows)
+
+
+def test_the_handlers_are_the_games_table():
+    """Fourteen entries at 0x8008A08C by slot; the program's own table of native functions says the same addresses (build/pc/closure/r4_main.c)."""
+    order = [frw.ATTACK, frw.ATTACK, frw.ATTACK, frw.RECOIL, frw.SUSTAINED, frw.ATTACK, frw.ATTACK, frw.SUSTAINED, frw.ATTACK, frw.LUNGE, frw.ATTACK,
+             frw.ATTACK, frw.SUSTAINED, frw.SUSTAINED]
+    assert {n: h for n, (_, h) in frw.HANDLERS.items()} == {n: h for n, h in enumerate(order) if n != 1}
+    probe = (ROOT / "tests/pc_weapon_give.c").read_text()
+    assert all(f"HANDLER({h})" in probe for h in set(order)) and set(order) <= set(frw.WRAPS)
+
+
+def swap(weapon, old, new):
+    return lambda w, line: line.replace(old, new) if w == weapon else line
+
+
+def drop(weapon, test):
+    return lambda w, line: None if w == weapon and test(line) else line
+
+
+@pytest.mark.parametrize("change,said", [
+    (swap(9, "slot=9", "slot=2"), "weapon 9 Blade Arm: in his hand: [9], the handlers saw slot [2]"),
+    (swap(9, "give=9", "give=2"), "weapon 9 Blade Arm: in his hand: [2]"),
+    (swap(9, frw.LUNGE, frw.ATTACK), "not Weapon_step_special_lunge"),
+    (drop(4, lambda line: "handler" in line), "weapon 4 Drill Arm: the handler was not entered: tap"),
+    (drop(4, lambda line: "lock=1" in line), "weapon 4 Drill Arm: the handler was not entered: lock"),
+    (swap(4, "lock=1", "lock=0"), "never entered with a target locked"),
+    (swap(13, "shot=141", "shot=130"), "weapon 13 Shining Laser: no shot of its own, only [130]"),
+])
+def test_each_fault_is_named(change, said):
+    _, _, at = frw.plan(SLOTS, "staged", 1)
+    problems, rows = frw.judge(at, runs(at, change), "staged")
+    print(problems)
+    assert any(said in p for p in problems), problems
+    assert sum(r.endswith(": WRONG") for r in rows) == 1
+
+
+def test_runs_that_part_and_a_run_without_pictures_in_between():
+    _, _, at = frw.plan(SLOTS, "staged", 1)
+    assert frw.judge(at, runs(at, swap(5, "phase=2", "phase=3"), only="switched"), "staged")[0] == ["switched: other handler calls than at 30"]
+    assert len([p for p in frw.judge(at, runs(at, blend=False), "staged")[0] if "only 0 pictures in between while it ran" in p]) == 13
+
+
+def test_a_drawing_that_misses_a_pass_is_refused():
+    line = "drawn: pass={} live=" + "a" * 40 + " between={}"
+    run = SimpleNamespace(text="\n".join([line.format(4, "-"), line.format(5, "b" * 40)]))
+    assert frw.drawn(run, None, 5, 6, 2) == {4: ("a" * 40, None), 5: ("a" * 40, "b" * 40)}
+    with pytest.raises(ValueError):
+        frw.drawn(run, None, 5, 7, 2)

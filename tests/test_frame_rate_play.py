@@ -146,7 +146,7 @@ def test_a_run_without_what_is_expected_is_refused(tmp_path, monkeypatch, jobs):
     monkeypatch.setattr(frp.rf, "checked_destination", lambda p, what: p)
 
     class A:
-        seeds, random_passes, switches, option, scale, dead = [1], 0, 4, [], 2, None
+        seeds, random_passes, switches, option, scale, dead, pixels, compared = [1], 0, 4, [], 2, None, None, 0
         expect = ["blend"]
     A.jobs = jobs
     assert frp.group(A, None, tmp_path, "g", [], [], [])[0] == ["g 1: the switched run never switched"]
@@ -232,3 +232,75 @@ def test_a_run_a_pass_later_is_asked_only_about_finished_passes():
     assert "own display chosen" in " ".join(frp.judge(low, high, early=late))
     late[0].kind = "full"
     assert "30, a pass later" in " ".join(frp.judge(low, high, early=late))
+
+
+def second(passes=8):
+    """pair()'s pictures as the second drawing has them: {pass: (the game's own, the one half way to it)}."""
+    return {n: (window(n), window(1000 + n)) for n in range(1, passes)}
+
+
+def high_rows():
+    return frp.read("\n".join(pair()[1]))[0]
+
+
+def test_the_pixels_in_between_are_compared():
+    found, compared, line = frp.judge_pixels(high_rows(), second(), least=6)
+    assert found == [] and compared == 7 and "7 pictures half way and 7 finished ones" in line and "6 of the half way ones unlike both" in line
+
+
+@pytest.mark.parametrize("kind,n,pixels,said", [
+    ("blend", 4, 3, "the way to pass 4 has the wrong pixels: pass 3 again"),       # the picture before, once more
+    ("blend", 4, 4, "the way to pass 4 has the wrong pixels: pass 4 itself"),
+    ("blend", 4, 1003, "the way to pass 4 has the wrong pixels: the way to pass 3"),
+    ("blend", 4, 1005, "the way to pass 4 has the wrong pixels: the way to pass 5"),
+    ("blend", 4, 7777, "the way to pass 4 has the wrong pixels"),
+    ("full", 4, 3, "finished pass 4 is not the game's picture"),
+])
+def test_wrong_pixels_under_a_right_line_are_found(kind, n, pixels, said):
+    """The log's words are all right: the judge of the order accepts a wrong blend, and only this one sees it."""
+    low, _, _, _ = frp.read("\n".join(pair()[0]))
+    rows = high_rows()
+    next(r for r in rows if r.kind == kind and r.b == n).window = window(pixels)
+    assert kind == "full" or frp.judge(low, rows) == []
+    found = frp.judge_pixels(rows, second(), least=6)[0]
+    assert any(said in p for p in found), found
+
+
+def test_a_stretch_that_shows_nothing_of_it_is_refused():
+    still = {n: (window(1), window(1)) for n in range(1, 8)}       # nobody moves
+    rows = high_rows()
+    for r in rows:
+        r.window = window(1)
+    found = frp.judge_pixels(rows, still, least=1)[0]
+    assert found and all("only 0 pictures in between that differ" in p for p in found)
+    assert "has none" in " ".join(frp.judge_pixels(high_rows(), {**second(), 4: (window(4), None)}, least=1)[0])
+    assert "only 0 pictures" in " ".join(frp.judge_pixels(high_rows(), {}, least=1)[0])
+    third = high_rows()
+    for r in third:
+        r.t = frp.Fraction(1, 3) if r.kind == "blend" else r.t
+    found, compared, line = frp.judge_pixels(third, second(), least=1)
+    assert compared == 0 and found and "7 at another time than 1/2: only their order was checked" in line
+
+
+def test_the_second_drawing_is_read_from_the_programs_capture(tmp_path):
+    import hashlib
+    import struct
+    size, path, want = 320 * 240, tmp_path / "capture.bin", {}
+    with open(path, "wb") as f:
+        for n in (5, 6, 7):
+            f.write(struct.pack("<5I", n, 90 + n, 1, 5 << 24, n != 5))
+            f.write(bytes([n, 0, 0, 0]) * size + (bytes([n, 9, 0, 128]) * size if n != 5 else b""))
+            seen = [hashlib.sha1(bytes([n, g, 0, 255]) * size).hexdigest() for g in (0, 9)]
+            want[n - 1] = (seen[0], seen[1] if n != 5 else None)       # captured at the top of the pass after
+    assert frp.captured(None, path, 5, 7, 1) == want
+    with pytest.raises(ValueError):
+        frp.captured(None, path, 5, 8, 1)
+
+
+def test_pixels_are_asked_for_at_twice_the_size_only(monkeypatch, capsys):
+    monkeypatch.setattr(frp, "ROOT", Path(__file__).resolve().parent)
+    args = ["--program", Path(__file__).name, "--pixels", "5:9"]
+    assert frp.main([*args, "--scale", "4"]) == 2 and "--pixels needs --scale 2" in capsys.readouterr().err
+    for bad in ("9:5", "5", "1:4"):
+        with pytest.raises(SystemExit):
+            frp.main(["--pixels", bad])
