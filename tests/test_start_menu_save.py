@@ -620,19 +620,21 @@ def attack_walk():
     feature = ROOT / "src/pc/features/start_menu_save.c"
     original = feature.read_text()
     observer = """void pc_hook_save_modal(void) {
-    static int last = -1;
-    static unsigned count;
-    PL_WORK *who = (PL_WORK *)Player_work;
-    ++count;
-    if (Game_work[0] == 3 && Game_work[1] == 2) {
-        int open = !D_800C4C48 && !Fade_timer[0] && !(D_80098A58 & 0x0F000000) && who->life >= 0 && !who->fBD && who->kind == 1;
-        const char *why = reason();
-        int now = !!Sce_flag_test(9) | !!Sce_flag_test(0x59) << 1 | !!Sce_flag_test(0x660) << 2 | open << 3 | !why << 4 |
-                  (u8)Game_work[0x51] << 8 | (u8)Game_work[0x50] << 16;
-        if (now != last)
-            fprintf(stderr, "\\nATTACK %u %d.%d nine=%d won=%d boss=%d open=%d %s\\n", count, (u8)Game_work[0x50], (u8)Game_work[0x51],
-                    now & 1, now >> 1 & 1, now >> 2 & 1, open, why ? why : "available");
-        last = now;
+    {
+        static int seen = -1;
+        static unsigned count;
+        PL_WORK *who = (PL_WORK *)Player_work;
+        ++count;
+        if (Game_work[0] == 3 && Game_work[1] == 2) {
+            int open = !D_800C4C48 && !Fade_timer[0] && !(D_80098A58 & 0x0F000000) && who->life >= 0 && !who->fBD && who->kind == 1;
+            const char *why = reason();
+            int nine = Sce_flag_test(9) ? 1 : 0, won = Sce_flag_test(0x59) ? 1 : 0, boss = Sce_flag_test(0x660) ? 1 : 0;
+            int now = nine + won * 2 + boss * 4 + open * 8 + (why ? 0 : 16) + (u8)Game_work[0x51] * 256 + (u8)Game_work[0x50] * 65536;
+            if (now != seen)
+                fprintf(stderr, "\\nATTACK %u %d.%d nine=%d won=%d boss=%d open=%d %s\\n", count, (u8)Game_work[0x50], (u8)Game_work[0x51],
+                        nine, won, boss, open, why ? why : "available");
+            seen = now;
+        }
     }
 """
     source_text = original
