@@ -87,7 +87,59 @@ The private picture of `--between-draw` and a list drawn again for checking neve
   something else in the previous frame still gets its vector. FSR compares depth to find those.
 - Semi-transparent polygons leave no vector; what is under them keeps its own. FSR's reactive mask is U2-6's.
 - Texture animation and palette changes do not move a surface: the vector is that of the polygon.
-- A sprite-shaped quad without a key is class 2 or 6; counts per stage are in the report of the task.
+- A sprite-shaped quad without a key is class 2 or 6.
+
+## Measured
+
+Revision afaa6bf7ad, software driver, drawing scale 2 unless said, whole runs from power-on or from a card to 144 passes
+after the last scripted press (MJS 261225-135905-854219: `death shop scene flight`; 261225-135902-e91af2: `boss matrix`).
+Shares are of all pixels of the display area over all passes of a stage, loading screens and menus included.
+
+| Stage (seen in) | Passes | Known | None | No-record | Cut | New object | Object jump | Unresolved | Known, of what polygons drew |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 (first ruin, flight scene) | 10,631 | 20.5% | 11.6% | 54.1% | 2.0% | 0.0% | 0.0% | 11.8% | 23.2% |
+| 0 (boss room, five configurations) | 9,770 | 18.6% | 11.6% | 61.3% | 3.5% | 0.1% | 0.0% | 4.9% | 21.1% |
+| 1 (title, menus, loading) | 11,585 | 0.2% | 5.7% | 93.6% | 0.4% | 0.0% | 0.0% | 0.0% | 0.3% |
+| 2 (flight scene) | 3,837 | 27.5% | 2.8% | 42.4% | 0.5% | 0.0% | 0.0% | 26.9% | 28.2% |
+| 3 (town, scripted scene) | 2,342 | 45.2% | 3.6% | 23.8% | 0.5% | 0.0% | 3.5% | 23.3% | 46.9% |
+| 4 (shop, indoors) | 4,306 | 18.5% | 6.2% | 55.9% | 1.7% | 0.0% | 2.8% | 14.8% | 19.8% |
+| 5 (town street) | 924 | 32.3% | 11.6% | 6.8% | 1.1% | 0.0% | 8.1% | 40.1% | 36.5% |
+| 6 (town street) | 958 | 32.4% | 12.0% | 27.1% | 0.2% | 0.0% | 11.3% | 17.0% | 36.8% |
+| 7 (attract scene) | 2,613 | 10.5% | 7.8% | 51.4% | 0.5% | 0.0% | 14.5% | 15.3% | 11.4% |
+
+Single passes of play are much higher than these whole-run figures, which loading and menu passes pull down: the boss room
+79.6% known (pass 5507), the scripted scene 73.0%, a turn in the shop 65.1%, the attract scene 71.0%.
+
+The vectors were tried on the game's own colour: at each judged pass of a walk, the place a vector names in the pass before
+differs from the pixel by 0.55 to 1.69 (three 5-bit channels summed, mean over the pixels moving 2 PS1 pixels or more); the
+same place, half the vector, twice the vector and the reversed vector give 1.63 to 13.2 in the same passes, in each pass at
+least 2.2 times the vector's figure (48 judged passes: 32 on the software driver in shop, flight and boss at 1x, 2x and 4x,
+16 on the two cards; the vector was best in every one).
+
+Cost on a card, the boss room, 144 passes, the faster of two runs (MJS 261225-130840-941167 and 261225-135646-53b12e at
+ffdc2cf929, whose `src/` is that of afaa6bf7ad):
+
+| Card | Scale | Off | On | Added | Added device memory |
+|---|---|---|---|---|---|
+| RTX 5080 | 2x | 2.321 ms a pass | 2.923 | 0.602 ms | 17,563,648 bytes |
+| RTX 5080 | 4x | 2.365 | 3.035 | 0.670 ms | 67,895,296 bytes |
+| RTX 2080 | 2x | 3.387 | 4.449 | 1.062 ms | 17,563,648 bytes |
+| RTX 2080 | 4x | 3.524 | 4.494 | 0.971 ms | 67,895,296 bytes |
+
+The two runs of one configuration differ by up to 0.7 ms on the RTX 2080 (BASE at 4x: 3.658 and 2.977) and by up to
+0.15 ms on the RTX 5080, so the 2080's "added" figures are good to about half a millisecond. Off allocates what the
+revision before this work allocates, to the byte, and makes no velocity draw.
+
+What the pictures show, and what is left for the upscaler work to decide:
+
+- **Unresolved is large** where the camera is near big surfaces: the cockpit of the flight scene (59% of the picture),
+  the counter and floor of the shop, the near ground of the town street (40% in stage 5). These are the resolver's
+  refusals (`between.c`: a wrapped coordinate, a part of another lens, a corner too near the eye, no exact earlier
+  place). FSR treats an unknown pixel as not moving, which is wrong for them in a turn. Lever: the resolver, not this file.
+- **Standing people are often class 5** (object jump: `continuous()` or `pc_interp_object` refuses the pair), 3% to 14% of
+  a town stage. The in-between picture snaps the same objects. Lever: the key and limit rules of `interp/keys.c`.
+- **The longest vector called known was 654.6 PS1 pixels** (boss room at 4x, pass 5485), more than the picture is wide.
+  The limit is 4,096 pixels of the image; a consumer may want to treat anything longer than the picture as unknown.
 
 ## Tests
 
