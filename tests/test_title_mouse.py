@@ -276,6 +276,40 @@ def test_a_loaded_game_the_way_back_to_the_title_and_quit_game(runs):
     print("CARD SCREEN", [(m["pass"], m["tsub"], m["had"], m["rel"]) for m in lines if m["tstate"] == 5][:12])
 
 
+def over_taken(lines):
+    """The first line of GAME OVER (the game's main state 9) with the mouse taken, or None. A run without a line of it is no answer."""
+    over = [m for m in lines if m["main"] == 9]
+    if not over:
+        return "no pass of GAME OVER"
+    return next((m for m in over if m["rel"] != 0), None)
+
+
+def test_game_over_and_the_title_after_it(runs):
+    """GAME OVER in the city: free from its first pass (no play there, as before the rule), free on the title it leads to, where the mouse may be
+    moved, and taken again in the next game. The program before the rule computes the same."""
+    own = keys.OWN["2.0"]
+    city = keys.CITY.format(**own)
+    text = city + f".10 =city *look:60,0 .3 *gameover ?main9 .30 =over {MOVE} .5 reset~Return =reset ?start .20 =press {MOVE} .5 " + city + ".10 =again"
+    with ThreadPoolExecutor(WORKERS) as pool:
+        run, old = pool.map(lambda fault: runs(f"over-{fault}", text.replace(MOVE, SAME) if fault else text, "2.0", more={"LIVE_STEER": fault} if fault else None),
+                            [None, "always"])
+    assert broken(run) is None, broken(run)
+    assert {n: at(run, n) for n in ("city", "over", "reset", "press", "again")} == dict(city=1, over=0, reset=0, press=0, again=1)
+    assert int(run.marks["city"]["pass"]) < int(run.marks["over"]["pass"]) < int(run.marks["press"]["pass"]) < int(run.marks["again"]["pass"])
+    lines = mouse(run)
+    assert over_taken(lines) is None, over_taken(lines)
+    # planted: one line of this run's own GAME OVER with the mouse taken, and a run without GAME OVER
+    at_over = next(i for i, m in enumerate(lines) if m["main"] == 9)
+    doctored = lines[:at_over] + [{**lines[at_over], "rel": 1}] + lines[at_over + 1:]
+    assert over_taken(doctored)["pass"] == lines[at_over]["pass"]
+    assert over_taken([m for m in lines if m["main"] != 9]) == "no pass of GAME OVER"
+    print("GAME OVER", [(m["pass"], m["main"], m["tstate"], m["owner"], m["rel"]) for m in lines if int(run.marks["city"]["pass"]) <= m["pass"] <= int(run.marks["press"]["pass"])][:16])
+    # the twin: the same presses, the mouse moved where both programs agree
+    twin = runs("over-twin", text.replace(MOVE, SAME), "2.0")
+    assert same(twin, old) is None, same(twin, old)
+    print("GAME OVER old program:", broken(old))
+
+
 def test_full_screen(runs):
     """F11 on the title and in play: the window is another one, whoever had the mouse has it."""
     text = "?start .20 F11 .30 =title F11 .30 " + keys.GAME.format(**keys.OWN["2.0"]) + "?hand .20 =play F11 .30 =full F11 .30 =window"

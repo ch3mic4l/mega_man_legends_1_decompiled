@@ -26,6 +26,7 @@
  *     *question   the next "Quit the game?" question is answered with Escape at its tenth picture, and a mark `question` says so. The question holds
  *                 the game, so no word is read while it is up: one that comes without this word ends the run (exit 7, `stuck question`)
  *     *questions  every question from here on is answered so (a random player may open Quit game at any time)
+ *     *gameover   in play: GAME OVER begins, as when Mega Man's last record is done (the game's main state 9, step 0)
  *     *ini:NAME   prints the settings file LIVE_INI as an `ini NAME` line, `|` for a line's end
  *     *names      with a page of the Options layer up: a `name` line for every input of the three columns that has a name it can be saved by
  *                 (fields parted by \037: column, input, the settings file's name, the refusal or nothing, then the text the Key bindings
@@ -605,6 +606,12 @@ static int step(char *word) {
         return 1;
     }
     if (strncmp(word, "*rand:", 6) == 0) return random_input(word, began);
+    if (strcmp(word, "*gameover") == 0) {
+        if (Game_work[0] != 3) exit(8);
+        Game_work[0] = 9; /* PS1-layout: the game record's state and step, as the player's last record leaves them (actor_actions.c, Actor_state_save) */
+        Game_work[1] = 0;
+        return 1;
+    }
     if (strcmp(word, "*question") == 0 || strcmp(word, "*questions") == 0) {
         answer_question = word[9] == 's' ? 2 : 1;
         return 1;
