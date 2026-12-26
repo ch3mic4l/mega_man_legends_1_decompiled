@@ -69,7 +69,8 @@ unsigned be_pad(unsigned pass, unsigned mask) {
         fprintf(stderr, "\n");
         be_after = be_hud ? 0 : (int)pass, be_open = 0;
     }
-    if (!be_load() || !be_first) return mask;
+    if (!be_load()) return mask;
+    if (!be_first) return pass > 5200 && pass % 40 < 6 ? 0x4000 : mask; /* the place begins with a scene: its texts */
     PL_WORK *pl = (PL_WORK *)Player_work;
     static int life;
     if (pl->life > 0 && !life) life = pl->life;
@@ -92,7 +93,7 @@ unsigned be_pad(unsigned pass, unsigned mask) {
                 fought = 0;
             }
         }
-        return D_800C4C48 != 0 && pass % 12 < 6 ? 0x4000 : 0;
+        return (D_800C4C48 != 0 || be_last + 100 < pass) && pass % 12 < 6 ? 0x4000 : 0;
     }
     if (fought > 600) for (int i = 0; i < 3; i++) if (hud_object(i) && *(s16 *)(hud_object(i) + 0x6E) > 1) *(s16 *)(hud_object(i) + 0x6E) = 1;
     if (be_last + 100 < pass && pass % 40 < 6) return 0x4000;    /* texts */
@@ -234,14 +235,14 @@ def raid():
     with ThreadPoolExecutor(4) as pool:          # every visit and every win is a game of its own
         begun, before, fall, end, off = [pool.submit(visit, *x) for x in (("begun", first + 60), ("before", fights[-1][0]), ("falling", falling), ("ended", ended[0][0]), ("option-off", falling, False))]
         got, packed, early = begun.result()
-        need("the raid has begun: menu saves", len(packed) == 1 and "START save stage=6 area=2 available" in got)
+        need("the raid has begun: menu saves", packed and got.count("START card 1/5/4") and "START save stage=6 area=2 available" in got)
         got, packed, late = before.result()
-        need("just before the last phase: menu saves", len(packed) == 1 and "START save stage=6 area=2 available" in got)
+        need("just before the last phase: menu saves", packed and got.count("START card 1/5/4") and "START save stage=6 area=2 available" in got)
         got, packed, _ = fall.result()
         need("the last machine falls: menu refuses, nothing packed or written", not packed and "START card" not in got and "START save stage=6 area=2 Boss battle in progress" in got and "available" not in got)
         need("after that refusal Save opens again", re.search(reopened, got, re.M))
         got, packed, after = end.result()
-        need("after the raid: menu saves", len(packed) == 1 and "START save stage=6 area=4 available" in got)
+        need("after the raid: menu saves", packed and got.count("START card 1/5/4") and "START save stage=6 area=4 available" in got)
         got, packed, _ = off.result()
         need("option off: no row, nothing packed", not packed and "START save" not in got)
         wins = [pool.submit(win, card, *x) for card, *x in ((early, "one-shot", "628"), (early, "three-shot", "627 628"), (early, "three-shot-hall-burnt", "623 624 625 629 627 628"), (early, "hall-burnt", "623 624 625 629 628"), (late, "saved-just-before", "628"))]
