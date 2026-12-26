@@ -10,6 +10,8 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/pc"))
 import version20  # noqa: E402
+import beside10  # noqa: E402
+import dist  # noqa: E402
 
 PROGRAMS = [ROOT / "build/pc/pc_game", ROOT / "build/pc/release/pc_game"]
 
@@ -111,7 +113,65 @@ def test_the_program_says_what_it_is(program, tmp_path):
     p = run("--version")
     header = (ROOT / "build/pc" / version20.HEADER).read_text()
     label = re.search(r'"(.+)"', header).group(1)
-    assert p.returncode == 0 and not p.stderr and p.stdout == f"Mega Man Legends 2.0 test build {label}\n"
+    assert p.returncode == 0 and not p.stderr and p.stdout == f"{version20.title(version20.load()[0])} {label}\n"
     assert not list(tmp_path.iterdir())
     assert run("--play", "--headless", "--chd", "missing.chd").stdout.splitlines()[0] == p.stdout.strip()
     assert "test build" not in run("--list-options").stdout
+
+
+def test_quote_numeric_version(tmp_path):
+    with pytest.raises(version20.VersionError, match="Quote.*'2.0'"):
+        version20.load(write(tmp_path, "version: 2.0\nfeatures: [{text: A.}]\n"))
+
+
+@pytest.mark.parametrize("version,expected", [
+    ("2.0", "Mega Man Legends 2.0"),
+    ("2.0-test5.2", "Mega Man Legends 2.0 test build"),
+    ("2.0-beta1", "Mega Man Legends 2.0 test build"),
+    ("2.0.1", "Mega Man Legends 2.0"),
+])
+def test_player_texts(tmp_path, monkeypatch, version, expected):
+    """Use the real list with just the YAML version changed. Render both platforms without linking a game."""
+    config = (ROOT / version20.LIST).read_text()
+    write(tmp_path, re.sub(r"^version: .*", f"version: '{version}'", config, flags=re.M))
+    monkeypatch.setattr(dist, "ROOT", tmp_path)
+    monkeypatch.setenv("MML_BUILD_REV", "a" * 40)
+    preview = expected.endswith("test build")
+    features = version20.feature_text(version20.load(tmp_path)[1])
+    assert features and not re.search("test|unfinished|so far", features, re.I)
+    for platform in ("linux", "windows"):
+        for suffix in ("", "-aaaaaaaaaaaa-dirty"):
+            text = dist.readme_text(platform, version + suffix, "a" * 40, "2.38")
+            if not suffix:
+                print(platform, text)
+            assert text.startswith(f"Mega Man Legends PC {version}{suffix} (")
+            assert features in text
+            for phrase in ("test build", "unfinished", "so far"):
+                assert (phrase in text.lower()) == preview, (platform, phrase)
+            if not preview:
+                assert not re.search("test|unfinished|so far|not included in this build|do nothing yet", " ".join(text.split()), re.I)
+            assert not re.search(r"plays as 1\.0|once, on its first|sony|microsoft|nintendo", " ".join(text.split()), re.I)
+    header = version20.write_header("build", tmp_path)
+    label = f"{version} (aaaaaaaaaaaa)"
+    assert f'#define PC_BUILD_VERSION "{label}"' in header.read_text()
+    assert f'#define PC_BUILD_TITLE "{expected}"' in header.read_text()
+    line = f"{expected} {label}\n"
+    assert beside10.matches_version(line, version)
+    for bad in (line.replace("2.0 ", "2.0 test build ", 1), line.replace(" test build", "") if preview else "",
+                line[:-4], line + line, line.replace("aaaaaaaaaaaa", "unknown commit")):
+        assert not beside10.matches_version(bad, version)
+
+    # Expand the expressions actually used at all three call sites with their configured flags.
+    import configure_pc
+    for source, expression, want in (
+        ("src/pc/game/pc_main.c", 'printf("%s %s\\n", PC_APP_TITLE, pc_version())', line.rstrip()),
+        ("src/pc/sdl/video.c", "const char *title = PC_APP_TITLE;", expected),
+        ("src/pc/launcher/launcher.cpp", 'std::string(PC_APP_TITLE " - ") + pc_version()', expected + " - " + label),
+    ):
+        assert expression in (ROOT / source).read_text()
+        flags = configure_pc.title_flags(tmp_path / "build", source)
+        expanded = subprocess.run(["gcc", "-E", "-P", "-x", "c", *flags, "-I", str(ROOT), "-"],
+                                  input='#include "src/pc/features/version/version.h"\nPC_APP_TITLE\nPC_BUILD_VERSION\n',
+                                  check=True, text=True, capture_output=True).stdout.splitlines()
+        assert expanded[-2:] == [f'"{expected}"', f'"{label}"']
+        print(source, want)

@@ -10,15 +10,23 @@ files the other version owns must be unchanged. One line per check; exit 0 all p
 import argparse
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import tarfile
 import tempfile
 from pathlib import Path
 
+import version20
+
 ROOT = Path(__file__).resolve().parents[2]
 PROGRAM = "Mega Man Legends"
 NEW = ("config-2.0.ini", "card1-2.0.mcd", "card1-2.0.mcd.lock", "Mega Man Legends 2.0", "MegaManLegends20")    # what 2.0's own files are called
+
+
+def matches_version(out, version):
+    prefix = re.escape(f"{version20.title(version)} {version}")
+    return bool(re.fullmatch(prefix + r" \([0-9a-f]{12}(?:\+dirty)?\)\n", out))
 
 
 def unpack(archive, folder):
@@ -81,7 +89,7 @@ def main(argv=None):
         (config / "config.ini").write_text(f"[game]\ndisc={disc}\nscale=3\n[audio]\nvolume=60\n[keyboard]\ncross=K\n")
 
         rc, out = h.run(new, "--version")
-        h.check(f"2.0 says what it is: {out.strip()}", rc == 0 and out.startswith("Mega Man Legends 2.0 test build 2."), out)
+        h.check(f"2.0 says what it is: {out.strip()}", rc == 0 and matches_version(out, version20.load()[0]), out)
         rc, out = h.run(old, *play, "30")
         h.check("1.0.1 starts", rc == 0 and (data / "card1.mcd").is_file(), out)
         mine = h.files(False)

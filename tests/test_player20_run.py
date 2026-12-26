@@ -23,6 +23,8 @@ def test_stages_synthetic_cards_and_reads_the_verdict(tmp_path, monkeypatch, rc,
 
     def step(label, wdir, lines, **kw):
         assert (label, wdir) == ('player20', DIR) and kw['home_only'] and lines[-1].endswith(r'-File bin\player20.ps1')
+        version = p20.version20.load()[0]
+        assert f'set MML_EXPECTED_BUILD={p20.version20.title(version)} {version}' in lines
         seen.append({name: Path(path) for name, path in kw['inputs'].items()})
         return rc, log
 
