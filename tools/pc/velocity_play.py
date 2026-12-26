@@ -266,7 +266,8 @@ def judge_weapons(text, at):
         mine = [c for c in calls if first <= c[0] <= last]
         require(mine, f"weapon {slot} ({name}): no handler was entered in the passes {first}..{last}")
         wrong = [c for c in mine if c[1] != handler or c[2] != slot]
-        require(not wrong, f"weapon {slot} ({name}): entered {wrong[0][1]} with slot {wrong[0][2]} at pass {wrong[0][0]}, expected {handler}")
+        for p, entered, held, _ in wrong[:1]:
+            raise ValueError(f"weapon {slot} ({name}): entered {entered} with slot {held} at pass {p}, expected {handler}")
         flown = sorted({kind for p, kind in shots if first <= p <= last})
         lines.append(f"weapon  {slot} {name}: in his hand from pass {first}; {handler} entered in {len({c[0] for c in mine})} passes "
                      f"(first {mine[0][0]}, last {mine[-1][0]}: {last - mine[-1][0]} passes before the next weapon), "
