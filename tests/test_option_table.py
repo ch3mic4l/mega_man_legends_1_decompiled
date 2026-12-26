@@ -77,7 +77,7 @@ def programs(tmp_path_factory):
     out = tmp_path_factory.mktemp("options")
     for name, later in (("shipped", 0), ("all", 1)):
         p = subprocess.run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", f"-DPC_OPTION_LATER={later}",
-                            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/cd", "-Isrc/pc/game", "tests/pc_option_table.c",
+                            f"-DPC_FSR_JOINED={later}", "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/cd", "-Isrc/pc/game", "tests/pc_option_table.c",
                             "src/pc/features/options/option_table.c", "src/pc/features/fast_loading/fast_loading.c",
                             "src/pc/game/user_config.c", "src/pc/game/user_paths.c", "-o", out / name],
                            cwd=ROOT, capture_output=True, text=True)
@@ -199,7 +199,45 @@ def test_needs_and_reasons(run):
     upscaler = ("get", "graphics.upscaler")
     assert run("set", "graphics.upscaler=fsr2.3", *upscaler, "get", "graphics.upscaler_quality",
                "set", "graphics.upscaler=fsr1", *upscaler, "get", "graphics.upscaler_quality", "check", *upscaler) == [
-        f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 -", "0/1 Not supported by this graphics device"]
+        f"0/2 {RENDERER}", "0/0 Needs an upscaler", "1/1 -", "0/0 Needs FSR 2.3 or 3.1", "0/1 Not supported by this graphics device"]
+
+
+@pytest.mark.parametrize("build", ["shipped", "all"])
+def test_launcher_preview(run, build):
+    for kit in (0, 1):
+        for renderer in (0, 1):
+            supported = "-" if build == "all" else "Needs depth and motion data"
+            why = (supported if kit else NOT_BUILT) if renderer else RENDERER
+            assert run("preview", kit, renderer, build=build) == ["-", "-", why, why]
+            assert run("norenderer", "preview", kit, renderer, build=build) == ["-", "-", NOT_BUILT, NOT_BUILT]
+
+
+def test_preview_does_not_enable_unprobed_game(run):
+    for index, version in enumerate(("fsr2.3", "fsr3.1"), 2):
+        assert run("preview", 1, 1, "set", "graphics.renderer=high", "set", "graphics.upscaler=" + version,
+                   "start", "get", "graphics.upscaler") == ["-"] * 4 + [f"0/{index} {NOT_BUILT}"]
+
+
+def test_temporal_versions(run, tmp_path):
+    key = "graphics.upscaler"
+    both = "FSR 2.3.7 / FSR 3.1.8"
+    for i, version in enumerate(("fsr2.3", "fsr3.1")):
+        chosen = f"{key}={version}"
+        path = tmp_path / "settings.ini"
+        path.write_text(f"[options]\n{chosen}\n")
+        for source in (("import", path), ("set", chosen)):
+            steps = (*source, "probe", -1, "start", "get", key, "running", "graphics.renderer", 1, "get", key)
+            assert run(*steps, build="shipped") == [both, f"0/{i+2} {RENDERER}", f"0/{i+2} Needs depth and motion data"]
+            live = f"{i+2}/{i+2} -"
+            off = f"0/{i+2} Not supported by this graphics card"
+            names = ["FSR 2.3 / FSR 3.1.8", "FSR 2.3.7 / FSR 3.1"]
+            assert run(*steps, "probe", 1-i, "get", key, "probe", i, "get", key, "probe", -1, "get", key,
+                       "probe", 2, "get", key) == [both, f"0/{i+2} {RENDERER}", live, names[1-i], live, names[i], off,
+                                                  both, live, "FSR 2.3 / FSR 3.1", off]
+        for level, size in (("quality", "1.5x. Draws 853x640"), ("balanced", "1.7x. Draws 752x564"),
+                            ("performance", "2x. Draws 640x480"), ("ultra", "3x. Draws 426x320")):
+            assert run("set", "graphics.renderer=high", "probe", -1, "start", "set", chosen,
+                       "set", f"{key}_quality={level}", "help", key+"_quality") == [both, size + " for 1280x960. Works at once."]
 
 
 def test_fix_flicker_follows_the_renderer_until_chosen(run):
