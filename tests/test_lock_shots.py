@@ -97,7 +97,11 @@ def climb(way, place, pitches=(0, 0, 0), sphere=None):
     (climb((0, 0, -100), (0, -500), sphere=(-400, -500)), "range asked"),                   # its place ahead, its sphere far above
     (climb((0, -10, -99), (-700, -700), (-60, -62, -66)), "range turning"),                 # slowly, but coming round
     (climb((0, -10, -99), (-700, -700), (-60, -64, -66)), "range WRONG pitch"),             # slower than the original's least step
-    (climb((0, -10, -99), (-700, -700), (-74, -70, -66)), "range WRONG pitch")])            # going away from it
+    (climb((0, -10, -99), (-700, -700), (-74, -70, -66)), "range WRONG pitch"),             # going away from it
+    (climb((0, -10, -99), (-700, -700), (-70, -66, -66)), "range turning"),                 # the one pass in which the step turns back
+    (climb((0, -10, -99), (-700, -700), (-62, -66, -66)), "range WRONG pitch"),             # it stopped short of it: no turning back
+    (climb((0, -10, -99), (-700, -700), (-66, -66, -66)), "range WRONG pitch"),             # it stands for a second pass
+    (climb((0, 10, -99), (700, -700), (70, 66, 66)), "range turning"), (climb((0, 10, -99), (700, -700), (62, 66, 66)), "range WRONG pitch")])
 def test_a_pitch_is_excused_only_by_the_originals_own_step(text, count):
     assert result(text) == {count: 1}
 

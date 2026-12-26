@@ -14,7 +14,8 @@ aim stance's step followed a target in the pass it was fired in. What became of 
     other   at another object    map     at a wall, the floor or the ceiling    range   it flew its whole way
 A shot that did not hit is looked at once more, from its first place along its first direction:
     aimed   that line goes through the target as it stood: something was in the way, the target moved on, or it was too far
-    turning it does not, and the lock was still bringing him round: his heading or pitch changed in the last pass
+    turning it does not, and the lock was still bringing him round: his heading or pitch changed in the last pass, or the pitch stood still for the one pass
+            in which the original's step turns back (the target went from above his aim to below it, or the other way)
     asked   it does not, but its pitch is the one the original's own step ends at for this target: from his place to the target's, 0x1C0 at most. The
             target stands too high or low for that, or its spheres are far from its place
     WRONG   it does not, and he had come to rest: with the pitch (off up or down) or the heading at fault. A pitch is WRONG in the turn too when the lock
@@ -90,6 +91,7 @@ def shots(log, mouse=False):
     target = follow = was_target = None       # was_target: the one the game had picked before this pass
     lock, before, ends, now_marks = False, None, {}, {}
     stance = brought = 0        # the pitch the stance's last step left (0: no step in the last pass, its entry clears it); what a lock set out from
+    swing = 0                   # what the lock's step added to his pitch in the last pass
     stepped = was = False       # the stance took a step in this pass; the last pass's step was a lock's
     for kind, v in log:
         if kind == "A":
@@ -132,11 +134,13 @@ def shots(log, mouse=False):
                                       "stage": v["stage"], "act": v["act"], "run": v["held"], "me": (v["x"], v["y"], v["z"]), "g108": v["g108"], "cross": v["cpitch"] if mouse else None,
                                       "rest": before is not None and lock and before[2] and abs((v["yaw"] - before[0] + 0x800) % 0x1000 - 0x800) <= REST and abs(v["g108"] - before[1]) <= REST,
                                       "step": v["g108"] - before[1] if before is not None and lock and before[2] else 0,
+                                      "swing": swing if lock else 0,
                                       "moving": before is not None and (v["x"], v["y"], v["z"]) != before[3], "balls": []}
                     f["balls"] = balls.get(f["target"]["id"], []) if f["target"] else []
                     out.append(f)
                 live[slot]["path"].append(at[:3])
                 live[slot]["mark"] = [m for m in now_marks.get(slot, []) if m[0] != "O"]
+            swing = v["g108"] - before[1] if before is not None and lock and before[2] else 0
             before, was, was_target = (v["yaw"], v["g108"], lock, (v["x"], v["y"], v["z"])), lock, target
             stance = stance if stepped else 0
             lock, stepped, follow, seen, balls, ends, now_marks = False, False, None, {}, {}, {}, {}
@@ -179,6 +183,8 @@ def verdict(f):
         return what, "WRONG pitch"
     if not f["rest"] or abs(down) > room and (f["step"] if ask > pitch else -f["step"]) >= LEAST:
         return what, "turning"
+    if abs(down) > room and f["step"] == 0 and (-f["swing"] if ask > pitch else f["swing"]) > 0:
+        return what, "turning"      # Actor_action_aim_target clears its step (+0x10E) before it turns back: one pass without any
     return what, "WRONG pitch" if abs(down) > room else "WRONG heading"
 
 
