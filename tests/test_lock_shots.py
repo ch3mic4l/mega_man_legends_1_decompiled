@@ -19,12 +19,13 @@ def row(n, **change):
 
 def log(change=None, way=(0, 0, -100), end=("E 2 32767 0",), mark=("B 2 9 514 1",), yaw=(0, 0, 0)):
     """By hand: the lock follows object 9, a shot leaves in pass 2 with it on, and in pass 4 the game ends it at that object."""
+    speed = [256 * w for w in way]         # as the game keeps it: 1/256 of the unit of the place
     ball, at = "Q 9 0 0 -1000 100 0 0 -1000 100", [(0, 0, 0), tuple(round(w * 8.9) for w in way)]
     if mark and mark[0].startswith("B 2 8"):
         mark = (ball.replace("Q 9", "Q 8"), *mark)
     passes = [[TARGET, row(0, yaw=yaw[0])], ["A 1 0", TARGET, row(1, yaw=yaw[1])],
-              ["A 1 0", "J 2 0 20 %d %d %d %d %d %d" % (*at[0], *way), ball, TARGET, row(2, yaw=yaw[2])],
-              ["A 1 0", "J 2 1 20 %d %d %d %d %d %d" % (*at[1], *way), ball, *mark, TARGET, row(3)], ["A 1 0", *end, TARGET, row(4)], [TARGET, row(5)]]
+              ["A 1 0", "J 2 0 20 %d %d %d %d %d %d" % (*at[0], *speed), ball, TARGET, row(2, yaw=yaw[2])],
+              ["A 1 0", "J 2 1 20 %d %d %d %d %d %d" % (*at[1], *speed), ball, *mark, TARGET, row(3)], ["A 1 0", *end, TARGET, row(4)], [TARGET, row(5)]]
     if change:
         change(passes)
     return "\n".join(x for p in passes for x in p) + "\n"
@@ -72,11 +73,25 @@ def test_a_hit_must_be_near_a_sphere_of_what_it_hit(change, says):
         judged(log(change))
 
 
+def test_a_real_shot_in_the_air_is_not_near_what_it_flies_at():
+    """The J, Q, B and N rows of a real run (MJS 261226-005830-efeaad, New Game, first enemy): 400 away at its launch, and three steps on, one step short of the sphere."""
+    def flown(first):
+        ball, target = "Q 32 2863 -90 -7098 80 2863 -90 -7098 80", "N 2148135176 32 3 1 2860 -1 -7086 1 2863 -90 -7098 80"
+        launch, later = "J 0 0 24 2840 -105 -6691 2193 0 -25500", "J 0 3 24 2856 -94 -6991 1481 1106 -25557"
+        met = "B 0 32 3 0"
+        passes = [[target], ["A 1 0", launch, ball, *([met] if first else []), target], ["A 1 0", later, ball, met, target], ["A 1 0", "E 0 32767 0", target]]
+        return "\n".join(x for n, p in enumerate(passes) for x in (*p, row(n))) + "\n"
+    judged(flown(False))
+    with pytest.raises(ValueError, match="pass 1: the shot in slot 0 is said to have met 0x20, and no sphere of that is near it"):
+        judged(flown(True))
+
+
 def climb(way, place, pitches=(0, 0, 0), sphere=None):
     """The shot along WAY at a target whose place is PLACE (y, z) and whose sphere is SPHERE (y, z); PITCHES: his own in the passes 0 to 2."""
     (y, z), (sy, sz) = place, sphere or place
 
     def change(passes):
+        passes[0].insert(0, "A 1 0")        # the lock is on in all three
         for n, p in enumerate(passes):
             for i, x in enumerate(p):
                 if x == TARGET:
@@ -274,6 +289,16 @@ def test_the_looks_change_no_step_of_the_walk(how):
     found = re.findall(r"\*look:0,(-?\d+) |\*stick:0,(-?\d+) \.\d+ \*stick:0,0 ", looks)
     assert len(found) == 45 and {int(a or b) > 0 for a, b in found} == {True, False}
     assert re.sub(r"\*look:0,-?\d+ |\*stick:0,-?\d+ \.\d+ \*stick:0,0 ", "", looks) == plain
+
+
+@pytest.mark.parametrize("how", ["pad", "original"])
+def test_a_run_holds_a_direction_through_every_hold(how):
+    import re
+    plain, run = hits.roam(how, 1), hits.roam(how + "_run", 1)
+    lock = {"pad": "+2+1", "original": "+2"}[how]
+    held = re.findall(r"\+((?:Up|Down|Left|Right)(?:\+(?:Left|Right))?)" + re.escape(lock) + r"(\+A)? ", run)
+    assert len(held) == 90 and [d for d, fire in held if fire] == [d for d, fire in held if not fire] and len({d for d, _ in held}) == 6
+    assert re.sub(r"\+(?:Up|Down|Left|Right)(?:\+(?:Left|Right))?" + re.escape(lock) + r"(?=[+ ])", lock, run) == plain
 
 
 def test_a_stage_without_a_place_is_refused(monkeypatch):

@@ -2,7 +2,7 @@
 
     lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
     lock_shots.py --survey CASE...  the same runs and their table, no pitch judged; a run without a lock or a locked shot says PROVES NOTHING and is an error
-    lock_shots.py [--survey] --areas STAGE...   every area of these stages (3), or the one place (0/4), the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
+    lock_shots.py [--survey] --areas STAGE...   every area of these stages (3), or the one place (0/4), the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, the controller with a direction held through every hold, and the original with and without that, each from a card of its own
     lock_shots.py [--survey] --raids [NAME...]  the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
     --seed N, first of all: another random walk than the usual one (1) for --areas and --raids
     lock_shots.py --fault           breaks the checkout's program, the probe and the input in turn (FAULTS): passes when each turns `first` red, and when the
@@ -45,6 +45,7 @@ WRAPS = (*lock_aim.WRAPS, "Contact_probe_and_damage", "Contact_run_queue", "Near
 AIM, PROBE = "src/pc/features/aim/aim.c", "tests/pc_hits_live.c"
 SIZES = {"O": 3, "E": 3, "J": 9, "Q": 9, "B": 4, "U": 1, "N": 12}
 UNIT = 4096 / math.tau
+SPEED = 256             # a shot's velocity in the log is in 1/256 of the unit of its place
 STEEPEST = 0x1C0        # Actor_action_aim_target's bound of a locked pitch (src/main/actor_actions.c), and the least it adds to its step in a pass
 LEAST = 4
 REST = 8        # his heading and pitch moved no more than this in the last pass: the lock has brought him round
@@ -76,7 +77,7 @@ def off(place, way, balls, radius):
 
 def beside(at, way, balls):
     """How far a shot at `at` passes the nearest of the balls within the step before and the step after: by the contact list, not by the game's test."""
-    gaps = []
+    gaps, way = [], [w / SPEED for w in way]
     for *a, ra, bx, by, bz, rb in balls:
         for k in range(9):
             ball = [(p * (8 - k) + q * k) / 8 - s for p, q, s in zip(a, (bx, by, bz), at)]
@@ -275,6 +276,8 @@ PLAYER, ORIGINAL = [], original.options()
 CASES = {
     "first": (meet(LOCK), PLAYER), "first_original": (meet(OLD_LOCK), ORIGINAL),
     "first_r2": (meet(OLD_LOCK), PLAYER),
+    # he goes on running while he locks and fires
+    "first_run": (meet("+Up" + LOCK), PLAYER), "first_run_original": (meet("+Up" + OLD_LOCK), ORIGINAL),
     # he looked about with the right stick first; the pitch he left it with stays, and with a controller nothing on the screen shows it
     **{f"first_{way}{name}": (meet(lock, f"*stick:0,{y} .12 *stick:0,0 "), PLAYER) for way, y in (("down", 32767), ("up", -32768)) for name, lock in (("", LOCK), ("_r2", OLD_LOCK))},
     "first_l2": (l2_first(False), PLAYER), "first_l2_alone": (l2_first(True), PLAYER),
@@ -284,9 +287,11 @@ CASES = {
 
 def roam(how, seed):
     """Walks about at random and holds the lock wherever he is: far and near, standing, running, after a jump. The same walk for every device.
-    HOW_look: he also looks up or down between the holds, by a dice of its own: up and down alone turn no step of the walk."""
+    HOW_look: he also looks up or down between the holds, by a dice of its own: up and down alone turn no step of the walk.
+    HOW_run: a direction is held through each hold and its shots, by a dice of its own."""
     rng, eyes = random.Random(seed), random.Random(-seed)
-    how, looks = how.removesuffix("_look"), how.endswith("_look")
+    how, _, more = how.partition("_")
+    looks, legs = more == "look", random.Random(1000 + seed) if more == "run" else None
     lock, fire, off = {"pad": (LOCK, f"{LOCK}+A", ""), "mouse": ("*right:1 -", "*down", "*up *right:0 "), "original": (OLD_LOCK, f"{OLD_LOCK}+A", "")}[how]
     s = ""
     for _ in range(45):
@@ -295,12 +300,13 @@ def roam(how, seed):
         if looks:
             up = eyes.choice((-1, 1)) * eyes.randrange(100, 400)
             s += f"*look:0,{up} " if how == "mouse" else f"*stick:0,{32767 if up > 0 else -32768} .{eyes.randrange(1, 7)} *stick:0,0 "
-        s += f"{lock} .{rng.randrange(1, 30)} {fire} .{rng.randrange(16, 40)} {off}- .{rng.randrange(6, 14)} "
+        leg = "+" + legs.choice(("Up", "Up+Left", "Up+Right", "Down", "Left", "Right")) if legs else ""
+        s += f"{leg}{lock} .{rng.randrange(1, 30)} {leg}{fire} .{rng.randrange(16, 40)} {off}- .{rng.randrange(6, 14)} "
     return s + "- .60"
 
 
 SEED = 1
-HOW = {"pad": PLAYER, "mouse": PLAYER, "pad_look": PLAYER, "mouse_look": PLAYER, "original": ORIGINAL}
+HOW = {"pad": PLAYER, "mouse": PLAYER, "pad_look": PLAYER, "mouse_look": PLAYER, "pad_run": PLAYER, "original": ORIGINAL, "original_run": ORIGINAL}
 
 
 def areas(asked):
@@ -339,9 +345,9 @@ def raids(names=()):
         short.write_text("".join(x for x in lines if x.startswith("cd:") or x.startswith("pass:") and int(x[5:].split()[0]) < cut))
         for how in HOW:
             args = ["--press-file", str(short), "--card1", str(card), "--card1-scratch", *ORIGINAL]
-            if how != "original":
+            if not how.startswith("original"):
                 args += lock_aim.KEEN       # run and shoot, as a player has it
-            out[f"{name}-{how}"] = (f"*pad .{cut} {'' if how == 'original' else '*scheme:1 '}.4 " + roam(how, SEED), args)
+            out[f"{name}-{how}"] = (f"*pad .{cut} {'' if how.startswith('original') else '*scheme:1 '}.4 " + roam(how, SEED), args)
     return out
 
 
