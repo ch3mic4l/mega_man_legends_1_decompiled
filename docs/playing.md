@@ -139,7 +139,7 @@ On Windows a card or disc path needs a drive and a folder (`D:/Games/card.mcd`, 
 folder, the launcher opens and says so at that field, and Start stays off until a path this start needs is repaired; without the
 launcher the start is refused. No card is made in its place.
 
-Both window titles show **Mega Man Legends 2.0**. Preview versions add **test build**.
+Both window titles show **Mega Man Legends 2.0**. A preview also identifies itself in the title.
 The launcher also shows the version and commit. Use `pc_game --version` to see the same details printed at startup.
 
 ### Where 2.0 saves
@@ -282,7 +282,7 @@ binding. Escape and F11 are reserved. Escape cancels a binding wait.
 2.0 is the default; choose 1.0 (original) under Options, Controls. The table below shows the keys of both. In 2.0 use WASD or the left stick to move and strafe, the mouse or right stick to aim,
 Space to jump, left Shift to walk and E for the special weapon. For a quick turn, press Shift just after starting
 to move sideways or backwards. Left click fires and right click holds R2 and L2 together for lock-on. On a controller hold R2.
-Hold lock-on to stand still and face a target. With the mouse, releasing lock leaves you facing that way at your previous aim height.
+Hold lock-on to stand still and face a target. With the mouse, releasing lock leaves you facing that way. Your shots return to the height you set with the mouse.
 On a controller, pressing R2 or L2 levels your aim. If you lose your target while holding lock, shots go straight ahead
 until you aim up or down again.
 The game's own Options screen (General page) also has a Lock-On setting: when it is switched off, lock-on never follows an enemy in either control scheme. Loading a save restores the Lock-On setting stored in that save.
@@ -300,8 +300,7 @@ Set `square=none` to remove the mouse shot. Changing either L2 or R2 on the mous
 Each scheme checks your bindings against its own defaults. If a swap would leave a keyless button, the game
 ignores the conflicting line for that scheme. OK can share Cross's key.
 
-All three sections also take `ok`, the button that 2.0's own prompts ask for (so far only Skip cutscenes). Without it,
-Use the button assigned to `cross` to confirm.
+All three sections also take `ok`, the button to hold to skip a cutscene. If you leave it unset, use the button assigned to `cross`.
 In 2.0 the game takes the mouse only while it aims: on the title screen, in its menu and Options, and until you first control
 Mega Man after New Game or Continue, the pointer stays free and can leave the window. START, Options and the Quit question free it again.
 The mouse OK button (left by default) presses Cross at PRESS START and in

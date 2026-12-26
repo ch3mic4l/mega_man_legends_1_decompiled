@@ -111,12 +111,28 @@ def test_the_program_says_what_it_is(program, tmp_path):
     def run(*args):
         return subprocess.run([str(program), *args], capture_output=True, text=True, cwd=tmp_path, env=env, timeout=30)
     p = run("--version")
-    header = (ROOT / "build/pc" / version20.HEADER).read_text()
-    label = re.search(r'"(.+)"', header).group(1)
-    assert p.returncode == 0 and not p.stderr and p.stdout == f"{version20.title(version20.load()[0])} {label}\n"
+    version, _ = version20.load()
+    expected = "Mega Man Legends 2.0" + (" test build" if "-" in version else "")
+    assert p.returncode == 0 and not p.stderr and p.stdout == f"{expected} {version20.label()}\n"
+    print(program, p.stdout.strip())
     assert not list(tmp_path.iterdir())
-    assert run("--play", "--headless", "--chd", "missing.chd").stdout.splitlines()[0] == p.stdout.strip()
-    assert "test build" not in run("--list-options").stdout
+    missing = run("--play", "--headless", "--chd", "missing.chd")
+    assert missing.returncode != 0 and missing.stdout.splitlines()[:1] == [p.stdout.strip()]
+    options = run("--list-options")
+    assert options.returncode == 0 and "game.fast_loading" in options.stdout and "Mega Man Legends" not in options.stdout
+
+
+@pytest.mark.parametrize("state", ["missing", "directory", "truncated", "empty"])
+def test_unusable_config(tmp_path, state):
+    path = tmp_path / version20.LIST
+    path.parent.mkdir()
+    if state == "directory":
+        path.mkdir()
+    elif state != "missing":
+        path.write_text("version: [" if state == "truncated" else "")
+    with pytest.raises((OSError, version20.yaml.YAMLError, version20.VersionError)):
+        version20.write_header("build", tmp_path)
+    assert not (tmp_path / "build" / version20.HEADER).exists()
 
 
 def test_quote_numeric_version(tmp_path):
@@ -157,6 +173,7 @@ def test_player_texts(tmp_path, monkeypatch, version, expected):
     assert f'#define PC_BUILD_TITLE "{expected}"' in header.read_text()
     line = f"{expected} {label}\n"
     assert beside10.matches_version(line, version)
+    assert beside10.matches_version(line.replace(")", "+dirty)"), version)
     for bad in (line.replace("2.0 ", "2.0 test build ", 1), line.replace(" test build", "") if preview else "",
                 line[:-4], line + line, line.replace("aaaaaaaaaaaa", "unknown commit")):
         assert not beside10.matches_version(bad, version)
