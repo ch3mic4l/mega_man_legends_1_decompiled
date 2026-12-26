@@ -236,27 +236,54 @@ def env(tmp_path, monkeypatch):
     return Env(tmp_path, monkeypatch)
 
 
-def test_hit_lands_in_the_prepared_folder(env, capsys):
-    env.cfg(scores=[30, 0])
-    assert env.run() == 0
-    out = capsys.readouterr().out
-    assert "permute: best result: build/us/permute/func_X/nonmatchings/func_X/output-0-1/source.c (permuter score 0)" in out
-    assert (env.pkg / "output-0-1/source.c").read_text() == "int f(void) { return 0; }\n"
-    assert (env.pkg / "output-30-1/score.txt").exists()
-    assert not (env.pkg / "stray.txt").exists()           # only the result names come back
-    assert (env.pkg / "job.txt").exists() and (env.pkg / "permuter.log").exists()
-    assert list(env.runs.iterdir()) == []                   # the run folder is gone
-    jobs = env.st()["jobs"]
-    assert len(jobs) == 1 and jobs[0]["key"].startswith("mml-pm-") and jobs[0]["key"].endswith("-a1")
-    assert jobs[0]["cwd"].startswith(str(env.runs) + "/pf-") and env.st()["cancels"] == []
+JOB, JOB2 = "261201-123456-abcdef", "261201-123457-abcdef"
 
 
-def test_no_output_and_out_dir(env, capsys):
-    out_dir = env.tmp / "answer"
-    assert env.run("--out", str(out_dir)) == 0
+@pytest.fixture
+def results(tmp_path, monkeypatch):
+    """`results(JOB, scores)`: a finished MJS permuter job with its retained run folder; the scheduler's records are synthetic. Returns its result folder."""
+    records = {}
+    monkeypatch.setattr(pf, "MJS_RUNS", tmp_path / "mjs-runs")
+    monkeypatch.setattr(pf, "mjs_status", records.__getitem__)
+    monkeypatch.setattr(pf.mjs_host, "require_caller", lambda *a: None)
+
+    def add(job, scores, body="return 0;"):
+        token = f"{len(records) + 1:016x}"
+        run, rev = pf.MJS_RUNS / ("pf-" + token), "b" * 40
+        out = run / "result"
+        out.mkdir(parents=True)
+        (run / "request.json").write_text(json.dumps(dict(rev=rev, func="func_X", version="us")))
+        (out / "result.json").write_text(json.dumps(dict(rev=rev, func="func_X", rc=0)))
+        for name in pf.FILES:
+            (out / name).write_text("package\n")
+        (out / "job.txt").write_text(f"job={job}\n")
+        (out / "stray.txt").write_text("not a result\n")
+        for n in scores:
+            (out / f"output-{n}-1").mkdir()
+            (out / f"output-{n}-1/source.c").write_text(f"int f(void) {{ {body} }}\n")
+            (out / f"output-{n}-1/score.txt").write_text(f"{n}\n")
+        records[job] = dict(id=job, key=f"mml-pm-{rev}-{token}", argv=["--mjs-worker", str(run)], state="done", exit=0)
+        return out
+    return add
+
+
+def test_hit_lands_in_the_prepared_folder(results, tmp_path, capsys):
+    results(JOB, [30, 0])
+    assert pf.main(["--collect", JOB], root=tmp_path) == 0
+    pkg = tmp_path / f"build/us/permute/func_X/mjs-{JOB}"
+    assert f"permute: best result: {pkg}/output-0-1/source.c (permuter score 0)" in capsys.readouterr().out
+    assert (pkg / "output-0-1/source.c").read_text() == "int f(void) { return 0; }\n"
+    assert (pkg / "output-30-1/score.txt").exists() and (pkg / "job.txt").exists()
+    assert not (pkg / "stray.txt").exists() and not (pkg / "settings.toml").exists()      # only the result names come back
+
+
+def test_no_output_and_out_dir(results, tmp_path, capsys):
+    results(JOB, [])
+    out_dir = tmp_path / "answer"
+    assert pf.main(["--collect", JOB, "--out", str(out_dir)], root=tmp_path) == 0
     assert "permute: no output written" in capsys.readouterr().out
-    assert (out_dir / "job.txt").exists() and not (env.pkg / "job.txt").exists()
-    assert list(env.runs.iterdir()) == []
+    assert (out_dir / "job.txt").exists() and not (tmp_path / "build").exists()
+    assert pf.best_of({"job.txt": b"", "output-7-1/score.txt": b"7"}) is None              # a score without its source is no result
 
 
 def test_compile_sh_is_rewritten_and_cores_reach_the_permuter(env):
@@ -546,10 +573,11 @@ def test_unconfirmed_cancel_keeps_the_folder_and_exits_2(env, capsys):
     assert len(list(env.runs.iterdir())) == 1
 
 
-@pytest.mark.parametrize("bad", [["--cores", "17"], ["--cores", "0"], ["--mem", "7G"], ["--time", "0s"], ["--queue-wait", "0"], ["--remote", "-oProxyCommand=x"], ["--runs-dir", "/a/../b"]])
+@pytest.mark.parametrize("bad", [["--cores", "17"], ["--cores", "0"], ["--mem", "25G"], ["--time", "0s"], ["--queue-wait", "0"], ["--where", "nfs"], ["--search-mem", "7G"]])
 def test_bad_arguments(bad):
+    assert pf.mjs_parse(["func_X", "--time", "1s", "--cores", "16", "--mem", "24G", "--search-mem", "6G"]).seconds == 1
     with pytest.raises(SystemExit):
-        pf.parse(["func_X", *bad])
+        pf.mjs_parse(["func_X", *bad])
 
 
 @pytest.mark.parametrize("bad", [["--queue-wait", str(pf.MAX_WAIT + 1)], ["--queue-wait", "-1"], ["--deadline", str(pf.MAX_WAIT + 1)], ["--deadline", "-1"],
@@ -985,19 +1013,21 @@ def test_collect_a_running_job_is_partial_and_no_output_is_none(env, capsys):
     assert out == ["func_X j0000002 score 25 partial", "func_X j0000003 score none"]
 
 
-def test_collect_out_dir_and_a_clash_is_labelled_not_overwritten(env, capsys):
-    make_run(env.runs)
-    make_run(env.runs, token="fedcba9876543210", scores=(0,), note="j0000003")
-    (env.runs / "pf-fedcba9876543210/pkg/output-0-1/source.c").write_text("int f(void) { return 99; }\n")
-    (env.runs / "pf-fedcba9876543210/pkg/permuter.log").write_text("another log\n")
-    (env.runs / "pf-fedcba9876543210/pkg/job.txt").write_text("node=other rc=0\n")
-    out = env.tmp / "answers"
-    assert collect(env, "--collect", "j0000002", "j0000003", "--out", str(out)) == 0
+def test_collect_out_dir_and_a_clash_is_labelled_not_overwritten(results, tmp_path):
+    results(JOB, [30, 0])
+    results(JOB2, [0], body="return 99;")
+    out = tmp_path / "answers"
+    assert pf.main(["--collect", JOB, JOB2, "--out", str(out)], root=tmp_path) == 0
     assert (out / "output-0-1/source.c").read_text() == "int f(void) { return 0; }\n"
-    assert (out / "output-0-1.j0000003/source.c").read_text() == "int f(void) { return 99; }\n"
-    assert (out / "permuter.j0000003.log").exists() and (out / "job.j0000003.txt").exists()
-    assert collect(env, "--collect", "j0000002", "--out", str(out)) == 0               # the same bytes again: nothing new
-    assert sorted(p.name for p in out.glob("output-*")) == ["output-0-1", "output-0-1.j0000003", "output-30-1"]
+    assert (out / f"output-0-1.{JOB2}/source.c").read_text() == "int f(void) { return 99; }\n"
+    assert (out / "job.txt").read_text() == f"job={JOB}\n" and (out / f"job.{JOB2}.txt").read_text() == f"job={JOB2}\n"
+    before = {p: p.read_bytes() for p in out.rglob("*") if p.is_file()}
+    assert pf.main(["--collect", JOB, "--out", str(out)], root=tmp_path) == 0             # the same bytes again: nothing new
+    assert {p: p.read_bytes() for p in out.rglob("*") if p.is_file()} == before
+    got = {"permuter.log": b"first\n", "output-0-1/source.c": b"int f(void) { return 0; }\n"}
+    assert pf.write_results(got, out, label=JOB2) == [out / "permuter.log"]
+    assert pf.write_results({"permuter.log": b"second\n"}, out, label=JOB2) == [out / f"permuter.{JOB2}.log"]
+    assert (out / "permuter.log").read_bytes() == b"first\n"
 
 
 def test_collect_reads_the_nodes_copy_when_only_it_has_the_finished_result(env, capsys):
@@ -1297,33 +1327,30 @@ def test_collect_finds_a_job_past_the_ls_cap_by_farm_status(env, capsys, monkeyp
 
 # ---- --collect: errors that leave the result incomplete, local failures, the recovery line ----
 
-def test_a_local_write_failure_keeps_both_remote_run_folders(env, capsys, monkeypatch):
-    env.cfg(scores=[0], node_all=True)
+def test_a_local_write_failure_keeps_both_remote_run_folders(results, tmp_path, capsys, monkeypatch):
+    kept = [results(JOB, [0]), results(JOB2, [5])]
+    real = pf.write_results
 
     def full_disk(got, dest, label=None):
         raise OSError(28, "No space left on device")
-    real = pf.write_results
     monkeypatch.setattr(pf, "write_results", full_disk)
-    assert env.run(*env.node_args(), "--where", "local") == 2
-    err = capsys.readouterr().err
-    job = env.st()["jobs"][0]["id"]
-    assert "No space left" in err and "could not be fetched" in err and f"--collect {job}" in err
-    [folder] = list(env.runs.iterdir())
-    [nfolder] = list(env.node_runs.iterdir())
-    assert (nfolder / "pkg/output-0-1/source.c").exists() and (folder / "pkg").is_dir()      # --where local searched on the node: the container only holds the staging package
+    for job in (JOB, JOB2):
+        assert pf.main(["--collect", job], root=tmp_path) == 2
+        assert "cannot write the results" in (err := capsys.readouterr().err) and "No space left" in err
+    assert (kept[0] / "output-0-1/source.c").exists() and (kept[1] / "output-5-1/source.c").exists()
     monkeypatch.setattr(pf, "write_results", real)
-    assert collect(env, "--collect", folder.name, *env.node_args()) == 0               # the kept folders still give the result
-    assert capsys.readouterr().out.strip().endswith("score 0")
+    assert pf.main(["--collect", JOB, JOB2], root=tmp_path) == 0                            # the kept folders still give the results
+    out = capsys.readouterr().out
+    assert "score 0" in out and "score 5" in out
 
 
-def test_out_naming_a_file_keeps_the_run_folder_and_exits_2(env, capsys):
-    env.cfg(scores=[0])
-    blocker = env.tmp / "afile"
+def test_out_naming_a_file_keeps_the_run_folder_and_exits_2(results, tmp_path, capsys):
+    kept = results(JOB, [0])
+    blocker = tmp_path / "afile"
     blocker.write_text("x")
-    assert env.run("--out", str(blocker)) == 2
+    assert pf.main(["--collect", JOB, "--out", str(blocker)], root=tmp_path) == 2
     assert "cannot write the results" in capsys.readouterr().err
-    [folder] = list(env.runs.iterdir())
-    assert (folder / "pkg/output-0-1/source.c").exists()
+    assert (kept / "output-0-1/source.c").exists() and blocker.read_text() == "x"
 
 
 def test_a_bad_result_archive_keeps_the_run_folder(env, capsys, monkeypatch):

@@ -524,11 +524,6 @@ def test_generated_survey_card_forges_equipment_from_the_executable(isolated, mo
 
 
 def test_farm_job_uploads_the_executable_only_for_equipment():
-    a = args(ROOT / 'build/pc/pc_game')
-    assert '--exe' not in rf.script(a, '--chd')
-    text = rf.script(a, '--chd', exe=True)
-    assert '--exe ../ROCK_NEO.EXE' in text
-    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
     doc = dict(milestones=[entry(), {**entry(), 'card': dict(generate=True, at=20, files=1, equipment='maingate')}])
     assert rc.uses_equipment(doc) and not rc.uses_equipment(dict(milestones=[entry()]))
 
@@ -618,6 +613,12 @@ def args(program):
     # 60 s, not 1 s: the fake programs start a Python under `nice -n 19`, which a loaded host can delay past a second, and only
     # test_timeout_kills_even_forked_descendant is about the timeout (it sets its own); a fake that finishes returns at once (m7-pcplay55)
     return Namespace(program=program, cue=None, chd=None, cd_timing='off', jobs=2, timeout=60)
+
+
+def public_yaml(doc, **extra):
+    """A manifest file with `doc`'s entries: load()'s private `_` keys left out."""
+    entries = [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]
+    return yaml.safe_dump({'version': doc['version'], **extra, 'milestones': entries}, sort_keys=False)
 
 
 @pytest.fixture
@@ -1148,15 +1149,19 @@ def test_farm_cleanup_on_failure_and_success(tmp_path, monkeypatch, failed_uploa
 
 
 def test_farm_config_keeps_integer_player_bytes(tmp_path):
-    # m7-pcplay19: the farm copy was JSON, so player_bytes' integer keys came back as strings and the farm side's load failed
+    # m7-pcplay19: a manifest copy written as JSON brought player_bytes' integer keys back as strings, which load refuses
     doc, _ = rc.load()
     with_bytes = [e for e in doc['milestones'] if 'player_bytes' in (e.get('card') or {})]
     assert with_bytes, 'the manifest has a generated card with player_bytes'
     config = tmp_path / 'release-config.yaml'
-    config.write_text(rf.farm_config_text(doc))
+    config.write_text(public_yaml(doc))
     again, _ = rc.load(config)
     assert [e['id'] for e in again['milestones']] == [e['id'] for e in doc['milestones']]
-    assert not any(k.startswith('_') for e in yaml.safe_load(config.read_text())['milestones'] for k in e)
+    kept = {e['id']: e['card']['player_bytes'] for e in again['milestones'] if 'player_bytes' in (e.get('card') or {})}
+    assert kept == {e['id']: e['card']['player_bytes'] for e in with_bytes} and all(type(k) is int for b in kept.values() for k in b)
+    config.write_text(json.dumps(yaml.safe_load(config.read_text())))
+    with pytest.raises(ValueError, match='player_bytes'):
+        rc.load(config)
 
 def test_existing_jev_probe_reads_release_facts(tmp_path):
     program = ROOT / 'build/pc/pc_game'
@@ -3020,7 +3025,7 @@ def test_custom_manifest_skips_the_retained_census(tmp_path):
         custom.write_text(yaml.safe_dump(dict(version=1, milestones=entries)))
         doc, warnings = rc.load(custom, root)
         assert (doc['_canonical'], doc['_retained'], warnings) == (False, [], [])
-        assert 'canonical' not in yaml.safe_load(rf.farm_config_text(doc))
+        assert 'canonical' not in doc
     # the canonical manifest keeps every cross-check
     with pytest.raises(ValueError, match='replayed by a release entry'):
         rc.load(retained_root(root, [old_row()], [replay]), root)
@@ -3029,10 +3034,9 @@ def test_custom_manifest_skips_the_retained_census(tmp_path):
 
 
 def test_farm_copy_of_the_canonical_manifest_keeps_the_census(tmp_path):
-    # m7-relcover2fix: the farm side loads release-config.yaml, not CONFIG; the serialized copy carries canonical: true
+    # m7-relcover2fix: a copy of the release manifest at another path that says canonical: true keeps every check
     doc, _ = rc.load(retained_root(tmp_path, [old_row()]), tmp_path)
-    text = rf.farm_config_text(doc)
-    assert yaml.safe_load(text)['canonical'] is True
+    text = public_yaml(doc, canonical=True)
     farm = tmp_path / 'release-config.yaml'
     farm.write_text(text)
     doc2, warnings = rc.load(farm, tmp_path)
@@ -3125,7 +3129,7 @@ def test_charged_overlay_replaces_only_when_asked(tmp_path):
     assert doc['_charged'] == ['second'] and [e['id'] for e in doc['milestones']] == ['first', 'second']
     assert doc['milestones'][1]['evidence'] == 'charged route' and doc['milestones'][1]['_presses'][0]['spec'] == 'pass:4'
     copy = tmp_path / 'config/farm-copy.yaml'
-    copy.write_text(rf.farm_config_text(doc))
+    copy.write_text(public_yaml(doc))
     again, _ = rc.load(copy, tmp_path, charged=True)
     assert [{k: v for k, v in e.items() if not k.startswith('_')} for e in again['milestones']] == \
         [{k: v for k, v in e.items() if not k.startswith('_')} for e in doc['milestones']]
@@ -3185,14 +3189,9 @@ def test_stage_setup_charge_reaches_every_replay_and_the_farm_job(tmp_path):
     # m7-cdcharge5: on by default (an options object without the field included); both states reach pc_game explicitly
     cmd = rc.command(e, a, tmp_path, {})
     assert '--stage-setup-charge' in cmd and '--no-stage-setup-charge' not in cmd
-    text = rf.script(a, '--chd')
-    assert '--stage-setup-charge' in text and '--no-stage-setup-charge' not in text
-    assert subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
     a.stage_setup_charge = False
     cmd = rc.command(e, a, tmp_path, {})
     assert '--no-stage-setup-charge' in cmd and '--stage-setup-charge' not in cmd
-    text = rf.script(a, '--chd')
-    assert '--no-stage-setup-charge' in text and subprocess.run(['bash', '-n'], input=text, text=True).returncode == 0
 
 
 def test_stage_setup_charge_is_the_default_and_the_opt_out_reads_the_manifest_alone(monkeypatch):

@@ -1,4 +1,4 @@
-"""tools/permute_sweep.py with a fake permute_farm client and a fake ssh/farm (no network, no farm, no game data, no build): the ledger rows and their
+"""tools/permute_sweep.py with a fake permute_farm client and a fake `mjs` (no network, no scheduler, no game data, no build): the ledger rows and their
 scores, seeds, the --jobs cap, a resumed sweep that skips finished rows, a stop by SIGTERM (clients cancelled, rows `stopped`), a client that ends without
 a confirmed cleanup (its job cancelled here, or the row kept `running` when the cancel is not confirmed), an adopted row collected from the farm, the
 argument checks."""
@@ -104,12 +104,8 @@ else:
 sys.exit(0)
 '''
 
-FAKE_SSH = """#!/usr/bin/env bash
-shift
-exec bash -c "$1"
-"""
-
-FAKE_FARM = r'''#!/usr/bin/env python3
+# The scheduler the sweep asks (`mjs status JOB --json`, `mjs cancel ... JOB`): its states come from cfg.json.
+FAKE_MJS = r'''#!/usr/bin/env python3
 import json, os, sys
 from pathlib import Path
 state = Path(os.environ["FAKE_STATE"])
@@ -121,7 +117,7 @@ if a[0] == "cancel":
     sys.exit(0)
 if a[0] == "status":
     if a[1] in cfg.get("statusfail", []):
-        print("farm: redis timeout", file=sys.stderr); sys.exit(5)
+        print("mjs: scheduler offline", file=sys.stderr); sys.exit(5)
     cancelled = (state / "cancels").read_text().split() if (state / "cancels").exists() else []
     if a[1] in cfg.get("farmstate", {}):
         st = cfg["farmstate"][a[1]]
@@ -145,7 +141,7 @@ class Env:
         self.state.mkdir()
         self.bin = tmp / "bin"
         self.bin.mkdir()
-        for name, text in (("client.py", FAKE_CLIENT), ("ssh", FAKE_SSH), ("farm", FAKE_FARM)):
+        for name, text in (("client.py", FAKE_CLIENT), ("mjs", FAKE_MJS)):
             p = self.bin / name
             p.write_text(text)
             p.chmod(0o755)
@@ -165,7 +161,7 @@ class Env:
 
     def argv(self, *extra):
         return [str(self.pool), "--ledger", str(self.ledger), "--work", str(self.tmp / "work"), "--client", str(self.bin / "client.py"),
-                "--ssh", str(self.bin / "ssh"), "--remote", "me@fake", "--poll", "0.02", "--collect-every", "0.05", "--stop-wait", "10", "--time", "60s", *extra]
+                "--ssh", "unused", "--remote", "me@fake", "--poll", "0.02", "--collect-every", "0.05", "--stop-wait", "10", "--time", "60s", *extra]
 
     def run(self, *extra, resolver=None):
         res = resolver or (lambda root, pairs: {p: "main/game" if p[1] != "func_nounit" else None for p in pairs})
@@ -336,12 +332,12 @@ def test_unconfirmed_cancel_keeps_the_row_running(env):
     env.cfg(modes={"func_A": "unclean-slow"}, stuck=[])
     stop_soon(env, env.submitted())
     # the job id is only known once the client printed it: make every id stuck
-    orig = ps.Farm.state
-    ps.Farm.state = lambda self, job: (False, "running")
+    orig = ps.MJSFarm.state
+    ps.MJSFarm.state = lambda self, job: (False, "running")
     try:
         assert env.run() == 2
     finally:
-        ps.Farm.state = orig
+        ps.MJSFarm.state = orig
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "running" and r["job"] and "cancel not confirmed" in r["note"]
 
@@ -369,7 +365,7 @@ def test_adopted_row_is_collected(env):
     r = env.rows()
     assert r["main:func_A#1"]["state"] == "done" and r["main:func_A#1"]["score"] == "0" and r["main:func_A#1"]["note"] == "collected"
     for f, job in (("func_B", "jobbaaaa"), ("func_C", "jobcaaaa")):
-        # gone and ended cancelled (the fake farm's state of these jobs): a finished attempt, launched again in the same run (m7-sweepretry1)
+        # gone and ended cancelled (the fake scheduler's state of these jobs): a finished attempt, launched again in the same run (m7-sweepretry1)
         b = r[f"main:{f}#1"]
         assert b["state"] == "done" and b["attempts"] == "2" and b["score"] == "none"
         assert b["fails"] == f"a1 job {job} ended without a result to collect (collect exit 1): job state cancelled"
@@ -487,7 +483,7 @@ def test_two_ledgers_never_share_a_folder(env):
     other = env.tmp / "other.tsv"
     drv = env.tmp / "driver.py"
     drv.write_text(DRIVER)
-    common = [str(env.pool), "--work", str(env.tmp / "work"), "--client", str(env.bin / "client.py"), "--ssh", str(env.bin / "ssh"), "--remote", "me@fake",
+    common = [str(env.pool), "--work", str(env.tmp / "work"), "--client", str(env.bin / "client.py"), "--ssh", "unused", "--remote", "me@fake",
               "--poll", "0.02", "--collect-every", "0.05", "--stop-wait", "10", "--time", "60s"]
     p = subprocess.Popen([sys.executable, str(drv), str(ROOT / "tools/permute_sweep.py"), str(env.tmp), "--ledger", str(other), *common], stdin=subprocess.DEVNULL)
     try:
@@ -607,7 +603,7 @@ def test_completed_orphan_at_sigterm_is_kept_for_collection(env):
     env.write_pool("main:func_A")
     running_row(env, "func_A", job="jobdone01")
     env.cfg(modes={}, collect={"jobdone01": "partial"}, stuck=["jobdone01"])
-    orig, asked = ps.Farm.state, []
+    orig, asked = ps.MJSFarm.state, []
 
     def state(self, job):
         got = orig(self, job)
@@ -615,7 +611,7 @@ def test_completed_orphan_at_sigterm_is_kept_for_collection(env):
             env.cfg(modes={}, collect={"jobdone01": "partial"}, farmstate={"jobdone01": "done"})
         asked.append(got)
         return got
-    env.mp.setattr(ps.Farm, "state", state)
+    env.mp.setattr(ps.MJSFarm, "state", state)
     stop_soon(env, lambda: asked)
     assert env.run("--collect-every", "100") == 130
     r = env.rows()["main:func_A#1"]
@@ -632,21 +628,21 @@ def test_an_active_orphan_at_sigterm_is_cancelled(env):
     env.write_pool("main:func_A")
     running_row(env, "func_A", job="jobact01")
     env.cfg(modes={}, collect={"jobact01": "partial"}, farmstate={"jobact01": "running"})
-    orig = ps.Farm.state
+    orig = ps.MJSFarm.state
     calls = []
 
     def state(self, job):
         got = orig(self, job)
-        if not calls:                       # from here on the fake farm says cancelled once it is cancelled
+        if not calls:                       # from here on the fake scheduler says cancelled once it is cancelled
             env.cfg(modes={}, collect={"jobact01": "partial"})
         calls.append(job)
         return got if (env.state / "cancels").exists() else (False, "running")
-    ps.Farm.state = state
+    ps.MJSFarm.state = state
     stop_soon(env, lambda: calls)
     try:
         assert env.run("--collect-every", "100") == 130
     finally:
-        ps.Farm.state = orig
+        ps.MJSFarm.state = orig
     r = env.rows()["main:func_A#1"]
     assert r["state"] == "stopped" and env.cancels() == ["jobact01"]
 

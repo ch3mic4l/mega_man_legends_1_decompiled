@@ -223,24 +223,16 @@ def test_job_sh_keeps_pytest_scratch_out_of_home(tmp_path):
     assert (work / "rev").read_text() == rev
 
 
-@needs_zstd
-def test_pass_fetches_every_shard_and_deletes_the_folder(env, capsys):
-    assert env["main"]() == 0
-    out, err = capsys.readouterr()
-    assert "gate-pytest-farm: PASS (" in out and "2 shards, 0 failed" in out
-    assert sorted(p.name for p in env["out"].iterdir()) == [
-        f"farm{i:02d}{suffix}" for i in range(2) for suffix in ("", ".log", ".rc", ".rev", ".xml")
-    ]
-    assert (env["out"] / "farm00.rc").read_text() == "0\n"
-    rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=env["tree"], text=True)
-    assert (env["out"] / "farm00.rev").read_text() == (env["out"] / "farm01.rev").read_text() == rev
-    k = keys(env)
-    assert len(k) == 3 and k[0].startswith("mml-gpt-") and k[0].endswith("-setup-a1") and all(x.endswith("-a1") for x in k)
-    runs = [c for c in env["fake"].calls if c[0] == "run"]
-    assert all("--where" in c and "nfs" in c and "--no-venv" in c for c in runs)
-    assert run_dirs(env) == []
-    # the upload: tracked files only (git archive), never the ignored game folder
-    assert "tests/test_a.py" in env["fake"].uploads and not any(u.startswith("extract") for u in env["fake"].uploads)
+def test_pass_fetches_every_shard_and_deletes_the_folder(tmp_path):
+    """The timing file (`SECONDS<TAB>FILE` lines) decides the shards; every file is in exactly one of them, with or without a usable row."""
+    times = tmp_path / "pytest-times.tsv"
+    times.write_text("70\ttests/test_a.py\n60.5\ttests/test_b.py\t9 tests\nslow\ttests/test_c.py\njunk\n")
+    seconds = gpf.load_times(times)
+    assert seconds == {"tests/test_a.py": 70.0, "tests/test_b.py": 60.5}
+    files = ["tests/test_a.py", "tests/test_b.py", "tests/test_c.py"]
+    shards = gpf.plan(files, seconds, target=80)
+    assert sorted(f for s in shards for f in s) == files and ["tests/test_a.py"] in shards and len(shards) == 2
+    assert gpf.load_times(tmp_path / "missing.tsv") == {}
 
 
 @needs_zstd

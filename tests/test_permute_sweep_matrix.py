@@ -223,12 +223,12 @@ CLIENT = tps.FAKE_CLIENT.replace(
     '    if mode == "kept-slow":')
 assert CLIENT.count("key-kept") == 3 and CLIENT.count('(work / "stop").exists()') == 1
 
-# The fake farm, plus `ls -a --json` from cfg["records"] (a key resolves to its job there).
-FARM = tps.FAKE_FARM.replace(
+# The fake scheduler, plus `ls -a --json` from cfg["records"] (a key resolves to its job there).
+MJS = tps.FAKE_MJS.replace(
     'if a[0] == "status":',
     'if a[0] == "ls":\n'
     '    if cfg.get("lsfail"):\n'
-    '        print("farm: redis timeout", file=sys.stderr); sys.exit(5)\n'
+    '        print("mjs: scheduler offline", file=sys.stderr); sys.exit(5)\n'
     '    print(json.dumps(cfg.get("records", []))); sys.exit(0)\n'
     'if a[0] == "status":')
 
@@ -243,7 +243,8 @@ def fake_stop(env):
 def senv(tmp_path, monkeypatch):
     e = tps.Env(tmp_path, monkeypatch)
     (e.bin / "client.py").write_text(CLIENT)
-    (e.bin / "farm").write_text(FARM)
+    (e.bin / "mjs").write_text(MJS)
+    assert MJS != tps.FAKE_MJS
     e.rundir = tmp_path / "remote-run"
     e.rundir.mkdir()
     return e
@@ -275,7 +276,7 @@ def test_a_kept_job_with_a_readable_done_status_is_kept_too(senv, monkeypatch):
 
 
 def _records(senv, job="jkey0001"):
-    return [{"id": job, "key": "mml-pm-x-a1", "cwd": str(senv.rundir), "state": "done", "active": False}]
+    return [{"id": job, "key": "mml-pm-x-a1", "argv": ["permute", str(senv.rundir)], "state": "done", "active": False}]
 
 
 def test_an_unconfirmed_submit_key_is_resolved_and_collected_on_the_next_run(senv, monkeypatch):
