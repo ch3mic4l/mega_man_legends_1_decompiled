@@ -63,7 +63,10 @@ def test_sheet(tmp_path):
     for data, error in [(first, "missing header"), (first + second + frames[:-1], "short pixels"),
                         (first + second + frames + b"!", "trailing capture"),
                         (first + second[:4] + struct.pack("=I", 92) + second[8:], "nonconsecutive"),
-                        (first + second[:16] + struct.pack("=I", 2), "bad capture header"),
+                        (first + second[:16] + struct.pack("=I", 3), "bad capture header"),
+                        # 2 = no second picture because of an upload: no triplet, and a picture after it is one too many
+                        (first + second[:16] + struct.pack("=I", 2) + frames[:320*240*4], "no complete triplet"),
+                        (first + second[:16] + struct.pack("=I", 2) + frames, "trailing capture"),
                         (first + second[:16] + bytes(4) + frames[:320*240*4], "no complete triplet")]:
         capture.write_bytes(data)
         check(*args, error=error)
