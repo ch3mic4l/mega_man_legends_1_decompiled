@@ -12,6 +12,8 @@
 extern s32 Nearobj_target[];
 extern u8 ps1ram[], Pool_child_effect_records[], Contact_queue_work[];
 
+void pc_runtime_signal_finalize(void) {}
+
 static FILE *rows;
 static FILE *log_file(void) { return rows; }
 #include PROBE
