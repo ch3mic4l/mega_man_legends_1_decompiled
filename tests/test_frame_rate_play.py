@@ -187,3 +187,48 @@ def test_a_pass_fast_loading_left_out_is_judged_by_the_run_that_shows_it():
     next(r for r in seen if r.b == 6).window = other.window = window(78)
     assert "is not the 30 run's" in said(seen) and "pass 6 is not what" in said(seen)
     assert "are missing" in said(seen[:-1])
+
+
+def skipped(at_30, at_60):
+    """Passes 1 to 7, then 6 vblanks of a scene run fast: which picture the window has there, by run."""
+    low, high = pair()
+    bare = lambda v, pixels: clock(v, "display", 0, 0, 0, 1, pixels).replace("from=0 to=0", "from=- to=-")      # noqa: E731
+    return [frp.read("\n".join([*log[:-1], *(bare(18 + i, p) for i, p in enumerate(dark)), "end"]))[0] for log, dark in ((low, at_30), (high, at_60))]
+
+
+def test_the_black_window_of_a_scene_run_fast_is_drawn_by_the_wall_clock():
+    """tests/frame_rate_window_game.py, part skip: 7 is the picture that stood, 500 and 501 the black window's own."""
+    def said(at_30, at_60, **more):
+        a, run = skipped(at_30, at_60)
+        dark = frp.dark_run(a, 5)
+        assert dark == (18, 23)
+        return " ".join(frp.judge(a, run, dark=dark, **more))
+
+    assert said([7, 7, 500, 500, 501, 501], [7, 500, 500, 500, 500, 501]) == ""
+    a, run = skipped([7, 7, 500, 500, 501, 501], [7, 500, 500, 500, 500, 501])
+    assert "own display chosen" in " ".join(frp.judge(a, run))                                      # without the rule
+    for at_60, vblank in (([7, 500, 7, 500, 501, 501], 20), ([7, 500, 500, 99, 501, 501], 21), ([6, 500, 500, 500, 501, 501], 18)):
+        assert f"vblank {vblank}: the window has a picture of its own" in said([7, 7, 500, 500, 501, 501], at_60)       # back to it; unknown; an older one
+    a, seen = skipped([7, 7, 500, 500, 501, 501], [500, 500, 500, 7, 501, 501])
+    low = skipped([7, 7, 500, 500, 501, 501], [7] * 6)[0]
+    shown = low[:-6] + seen[-6:]
+    assert "30 with its loading shown: vblank 21 is not" in " ".join(frp.judge(low, low, dark=(18, 23), loading=shown))
+    with pytest.raises(ValueError, match="0 stretches"):
+        frp.dark_run(a, 6)
+    with pytest.raises(ValueError, match="2 stretches"):
+        frp.dark_run(a + a[:-6] + a[-6:], 5)
+
+
+def test_a_run_a_pass_later_is_asked_only_about_finished_passes():
+    low, high = (frp.read("\n".join(log))[0] for log in pair())
+    full = next(r for r in high if r.kind == "full" and r.b == 4)
+    full.window = window(77)
+    late = [r for r in frp.read("\n".join(pair()[0]))[0] if r.b == 4]
+    for r in late:
+        r.window = window(77)
+    assert frp.judge(low, high) and frp.judge(low, high, early=late) == []
+    own = next(r for r in high if r.kind == "display")
+    own.window = window(77)         # the game's own display is held to the 30 run alone
+    assert "own display chosen" in " ".join(frp.judge(low, high, early=late))
+    late[0].kind = "full"
+    assert "30, a pass later" in " ".join(frp.judge(low, high, early=late))

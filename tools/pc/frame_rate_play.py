@@ -24,6 +24,9 @@ THE PICTURES, judged against the 30 run's window and not against what the progra
   - a loading screen keeps the last pass N on the display and draws nothing into its buffer, so the log has no number for it. The first
     picture without a number, one vblank after N-1, is then what 30 shows for N: `full` N must equal it, and the way to N counts only
     in a run that shows N finished too;
+  - while a skipped scene runs fast the window is black with a prompt, and it is drawn 30 times a second by the wall clock, not by the
+    vblank (src/pc/sdl/video.c, UNPACED_NS): there a window must be one the 30 run has in that stretch, or, before the first of them, the one
+    that stood when the stretch began. Which vblanks those are is read from the 30 run (dark_run), and it must have exactly one stretch;
   - no picture is older than the one before it, but where the game itself shows an older one (the 30 run's display at that vblank);
   - in the 30 run every picture is `display`.
 Anything the log lacks (a vblank, a hash, a pass the 30 run never showed, the last line) is a failure, not a skip.
@@ -119,9 +122,41 @@ def never_shown(ref, run):
     return sorted({r.b for r in run if r.kind in ("full", "blend") and r.known and r.b not in seen and not past_the_end(ref, r)})
 
 
-def judge(ref, run, name="60", others=(), loading=None):
+def dark_run(rows, most=1000):
+    """(first, last) vblank of the one stretch of more than `most` pictures without a number: a scene run fast behind a black window."""
+    found, start = [], None
+    for i, r in enumerate([*rows, None]):
+        if r is not None and r.kind == "display" and not r.known:
+            start = i if start is None else start
+        elif start is not None:
+            if i - start > most:
+                found.append((rows[start].clock, rows[i - 1].clock))
+            start = None
+    if len(found) != 1:
+        raise ValueError(f"{len(found)} stretches of more than {most} pictures without a number, not one")
+    return found[0]
+
+
+def held(ref, run, dark):
+    """{vblank: is the window right} of `run` in the stretch `dark` of the 30 run `ref` (the docstring's rule)."""
+    def stood(rows):
+        return next((r.window for r in reversed(rows) if r.clock < dark[0]), None)
+
+    black = {r.window for r in ref if dark[0] <= r.clock <= dark[1]} - {stood(ref)}
+    right, old = {}, stood(run)
+    for r in run:
+        if dark[0] <= r.clock <= dark[1]:
+            if r.window in black:
+                old = None
+            right[r.clock] = r.kind == "display" and not r.known and (r.window in black or r.window == old)
+    return right
+
+
+def judge(ref, run, name="60", others=(), loading=None, early=(), dark=None):
     """The problems of the pictures `run` against those of the 30 run `ref`, both lists of Row. `others`: the same run at 30 in windows of
-    other sizes, for a run whose window changes (tests/frame_rate_window_game.py). `loading`: the 30 run with its loading pictures shown."""
+    other sizes, for a run whose window changes (tests/frame_rate_window_game.py). `loading`: the 30 run with its loading pictures shown.
+    `early`: rows of a run at 30 whose own overlay (a prompt that moves by the time) is one pass behind; asked only about finished passes.
+    `dark`: the vblanks of dark_run, for a run that skips a scene."""
     problems = []
     at = {r.clock: r for r in ref}
     of_pass, own_windows = {}, {}
@@ -131,13 +166,20 @@ def judge(ref, run, name="60", others=(), loading=None):
         if r.known:
             of_pass.setdefault(r.b, set()).add(r.window)
         own_windows.setdefault(r.clock, set()).add(r.window)
+    for r in early:
+        if r.kind != "display" or r.step or r.took:
+            problems.append(f"30, a pass later: vblank {r.clock} shows {r.kind}, not the game's own display")
+        if r.known:
+            of_pass.setdefault(r.b, set()).add(r.window)
+    in_dark = held(ref, run, dark) if dark else {}
+    seen_dark = held(ref, loading, dark) if dark and loading else {}
     left_out, no_number = {}, {}
     for one in (ref, *others, loading or ()):
         for n, window in unnumbered(one).items():
             if n not in of_pass:
                 no_number.setdefault(n, set()).add(window)
     for r in loading or ():
-        if r.kind != "display" or r.step or r.took or (r.clock in at and at[r.clock].window != r.window):
+        if r.kind != "display" or r.step or r.took or (not seen_dark[r.clock] if r.clock in seen_dark else r.clock in at and at[r.clock].window != r.window):
             problems.append(f"30 with its loading shown: vblank {r.clock} is not the 30 run's")
         if r.known and r.b not in of_pass:
             left_out.setdefault(r.b, set()).add(r.window)
@@ -151,6 +193,11 @@ def judge(ref, run, name="60", others=(), loading=None):
     for r in run:
         own = at.get(r.clock)
         if own is None:
+            continue
+        if r.clock in in_dark:
+            if not in_dark[r.clock]:
+                problems.append(f"{name}: vblank {r.clock}: the window has a picture of its own while the scene runs fast")
+            before = r
             continue
         if r.took != r.step:
             problems.append(f"{name}: vblank {r.clock}: step {r.step} was chosen, the window took {r.took}")

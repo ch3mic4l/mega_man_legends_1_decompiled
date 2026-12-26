@@ -7,14 +7,14 @@ another size, presses F11 (full screen on and off), takes and gives the focus an
   window   the way into the first ruin and a walk (a press script), then two sizes, full screen on and off, START (the pause) with a change of
            size in it, the focus lost and back. Every picture at 60 is held to three runs at 30, one in each size from the start.
   skip     START in the opening scene and OK held: "Skip cutscene" runs it fast, with Fast loading on. 60 against 30, every picture.
-           While OK is held a ring fills in the prompt, by the time and not by the pass: a finished pass at 60 has the ring of its own vertical
-           blank, one before 30 shows that pass. A run at 30 whose OK comes one pass later has just that ring over that pass; it is asked only
-           about the passes of the hold.
+           The prompt comes, and its ring fills while OK is held, by the time and not by the pass: a finished pass at 60 has the prompt of its
+           own vertical blank, one before 30 shows that pass. A run at 30 whose START and OK come one pass later has just that prompt over
+           that pass; it is asked only about the passes from START to the last of the hold.
   keys     no press script: real key events, so that the focus really takes the pad away (tests/steady_window_game.py's run and its judge of
            the walk, the standing still and the pause). Pads, states, positions and RAM at 60 are 30's. No hashes of the window there.
 
 Planted faults: the window run judged without the runs of the other sizes, and with one picture of another vblank, must fail; so must the
-skip judged without the run whose OK comes later.
+skip judged without the run whose START and OK come later, without the rule for the fast run, and with a picture of the game in it.
 
 Needs build/pc/pc_game (make pc-vk-game), the disc and gdb, which sends the events (this file is its script too).
 """
@@ -132,21 +132,31 @@ def part_window(work):
 
 def part_skip(work):
     import frame_rate_play as frp
-    presses = [*way(SKIP_START - 20), f"pass:{SKIP_START} START,6", *(f"pass:{at} UP,25" for at in range(SKIP_END - 200, SKIP_END - 30, 30))]
+    keys = lambda late: [*way(SKIP_START - 20), f"pass:{SKIP_START + late} START,6", *(f"pass:{at} UP,25" for at in range(SKIP_END - 200, SKIP_END - 30, 30))]     # noqa: E731
+    presses = keys(0)
     held = lambda late: [(2, "focus", "gained"), (SKIP_OK + late, "key", ("Space", 1)), (SKIP_OK + 110, "key", ("Space", 0))]     # noqa: E731
     plan = held(0)
     options = ["--option", "controls.scheme=2.0", "--option", "game.skip_cutscenes=on", "--option", "game.fast_loading=on"]
     low, high = (game(work, f"{rate} skip", rate, presses, plan, SKIP_END, options) for rate in (30, 60))
     seen = game(work, "30 skip, loading shown", 30, presses, plan, SKIP_END, options, {frp.SHOW_LOADING: "1"})
-    later = game(work, "30 skip, OK a pass later", 30, presses, held(1), SKIP_END, options)
-    ring = [r for r in later["rows"] if r.known and SKIP_OK <= r.b < SKIP_FAST]
+    later = game(work, "30 skip, a pass later", 30, keys(1), held(1), SKIP_END, options)
+    ring = [r for r in later["rows"] if r.known and SKIP_START - 1 <= r.b <= SKIP_FAST]
     faults = same_game(low, high) + same_game(low, seen) + later["bad"]
-    wrong = frp.judge(low["rows"], high["rows"], "60 skip", [ring], seen["rows"])
+    dark = frp.dark_run(low["rows"])
+    print(f"skip: the scene runs fast, the window black, over the vblanks {dark}; at 60 {frp.dark_run(high['rows'])}; passes asked of the later run {len(ring)}")
+    wrong = frp.judge(low["rows"], high["rows"], "60 skip", loading=seen["rows"], early=ring, dark=dark)
     print("skip: wrong:", *wrong[:12], sep="\n  ")
-    planted = frp.judge(low["rows"], high["rows"], "planted", loading=seen["rows"])
-    print(f"skip: planted fault, the run whose OK comes later left out: {len(planted)} wrong, the first {planted[:1]}")
+    planted = frp.judge(low["rows"], high["rows"], "planted", loading=seen["rows"], dark=dark)
+    print(f"skip: planted fault, the later run left out: {len(planted)} wrong, the first {planted[:1]}")
     if not planted:
         faults.append("planted fault not found: the ring of another vertical blank passed")
+    victim = next(r for r in high["rows"] if r.clock >= dark[0] + 2000)
+    kept, victim.window = victim.window, next(r.window for r in low["rows"] if r.b == SKIP_OK + 20)
+    planted = frp.judge(low["rows"], high["rows"], "planted", loading=seen["rows"], early=ring, dark=dark)
+    victim.window = kept
+    print(f"skip: planted fault, a picture of the game while the scene runs fast: {planted}")
+    if len(planted) != len(wrong) + 1:
+        faults.append("planted fault not found: a picture of the game in the black window")
     print("skip: finished passes the 30 run never came to show:", frp.never_shown(low["rows"], high["rows"]))
     faults += wrong[:12]
     for run in (low, high):
