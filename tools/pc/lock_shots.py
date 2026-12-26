@@ -2,7 +2,7 @@
 
     lock_shots.py CASE...           plays the cases and judges every shot; `all` is every case
     lock_shots.py --survey CASE...  the same runs and their table, nothing judged
-    lock_shots.py [--survey] --areas STAGE...   every area of these stages the disc names a spawn point of: controller, mouse and the original, each from a card of its own
+    lock_shots.py [--survey] --areas STAGE...   every area of these stages the disc names a spawn point of: controller, mouse, both once more with looks up and down between the holds, and the original, each from a card of its own
     lock_shots.py [--survey] --raids            the raids in Downtown and at City Hall and the battle in South Cardon: the recording up to it, then the same
 
 The game's own collision tests say what a shot met (tests/pc_hits_live.c); nothing here is asked of aim.c. A shot counts when it left with the lock on: the
@@ -212,22 +212,27 @@ CASES = {
 
 
 def roam(how, seed):
-    """Walks about at random and holds the lock wherever he is: far and near, standing, running, after a jump. The same walk for every device."""
-    rng = random.Random(seed)
+    """Walks about at random and holds the lock wherever he is: far and near, standing, running, after a jump. The same walk for every device.
+    HOW_look: he also looks up or down between the holds, by a dice of its own: up and down alone turn no step of the walk."""
+    rng, eyes = random.Random(seed), random.Random(-seed)
+    how, looks = how.removesuffix("_look"), how.endswith("_look")
     lock, fire, off = {"pad": (LOCK, f"{LOCK}+A", ""), "mouse": ("*right:1 -", "*down", "*up *right:0 "), "original": (OLD_LOCK, f"{OLD_LOCK}+A", "")}[how]
     s = ""
     for _ in range(45):
         s += f"*life:0 +{rng.choice(('Up', 'Up', 'Up', 'Up+Left', 'Up+Right', 'Down', 'Left', 'Right'))} .{rng.randrange(6, 40)} "
         s += rng.choice(("", "- .8 ", "+Z .6 "))
+        if looks:
+            up = eyes.choice((-1, 1)) * eyes.randrange(100, 400)
+            s += f"*look:0,{up} " if how == "mouse" else f"*stick:0,{32767 if up > 0 else -32768} .{eyes.randrange(1, 7)} *stick:0,0 "
         s += f"{lock} .{rng.randrange(1, 30)} {fire} .{rng.randrange(16, 40)} {off}- .{rng.randrange(6, 14)} "
     return s + "- .60"
 
 
-HOW = {"pad": PLAYER, "mouse": PLAYER, "original": ORIGINAL}
+HOW = {"pad": PLAYER, "mouse": PLAYER, "pad_look": PLAYER, "mouse_look": PLAYER, "original": ORIGINAL}
 
 
 def areas(stages):
-    """Three cases for every area: from a card saved there, through the title's Continue."""
+    """A case for every area and each of HOW: from a card saved there, through the title's Continue."""
     import crosshair_foes as foes
     out = {}
     places = [p for p in foes.spawn_places() if int(p.split("/")[0]) in stages]
