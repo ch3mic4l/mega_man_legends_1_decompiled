@@ -67,8 +67,17 @@ u32 gpu_walk_ot(const u32 *ot) {
             if (len > (arena_size - off) / 4 - 1) {   /* off + 4 + 4 * len <= arena_size, without overflow */
                 ps1_fatal("gpu_walk_ot: primitive at arena offset 0x%x has %u words and ends outside the arena", off, len);
             }
-            if (!filtered || walk_filter->keep((const u32 *)(g_arena + off))) {
-                sink((const u32 *)(g_arena + off) + 1, len, sink_user);
+            u32 *packet = (u32 *)(g_arena + off);
+            int action = filtered ? walk_filter->keep(packet) : 1;
+            if (action == GPU_WALK_WHITE) {
+                /* Keep the packet address for the renderer's corner lookup. */
+                u32 command = packet[1];
+                packet[1] |= 0x00FFFFFF;
+                sink(packet + 1, len, sink_user);
+                packet[1] = command;
+                delivered++;
+            } else if (action) {
+                sink(packet + 1, len, sink_user);
                 delivered++;
             }
         }

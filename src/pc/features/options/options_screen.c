@@ -194,6 +194,11 @@ static int read_layout(PcOptionsLayout *layout) {
     if (n != 3) return 0;
     *layout = (PcOptionsLayout){found[0], found[1], found[2]};
     s.colours = Moji_window_colours + 6 * Moji_window_colour_by_end[Moji_work[0].endIdx]; /* as Moji_draw_window_background */
+    /* Subtract the entire picture before the usual half blend. Keep the game's
+     * tint and gradient, and leave the shared message palette alone. */
+    static u8 inside[6] = {0, 0, 0, 255, 255, 255};
+    memcpy(inside, s.colours, 3);
+    s.colours = inside;
     return 1;
 }
 
@@ -216,11 +221,22 @@ static int on_walk(void) {
     if (!s.font.from_game) return 0;
     pc_overlay_clear(list, &s.font);
     pc_options_menu_draw(list, &layout, icons());
+    if (page == 0) return 1; /* General keeps its own lettering and frame. */
     return page != 0;
 }
 
 /* The game's page is six packets a window and a 12x12 sprite a letter. */
 static int keep_packet(const u32 *tag) {
+    if (!s.left_page && pc_options_menu_page() == 0) {
+        /* General uses the game's two flat quads. Only the first drawn
+         * (subtractive) quad changes, just as for the overlay above. */
+        if (tag[1] >> 24 == 0x2A) {
+            for (int i = 0; i < SLOTS; i++) {
+                if ((Moji_work[i].flags & SLOT_SHOWN) && PS1_P(const u32, Moji_work[i].prim[1]) == tag) return GPU_WALK_WHITE;
+            }
+        }
+        return 1;
+    }
     if ((tag[1] >> 24 & 0xFC) == 0x64 && (tag[4] == (PC_OVERLAY_CELL << 16 | PC_OVERLAY_CELL) ||
         ((tag[4] >> 16) == 12 && (tag[3] >> 8 & 255) >= 84 && (tag[3] >> 8 & 255) < 240))) return 0;
     for (int i = 0; i < SLOTS; i++) {
