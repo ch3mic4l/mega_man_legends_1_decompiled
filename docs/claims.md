@@ -1228,6 +1228,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | merge-all | m7-mergeall20afix2 r1: tools/orch/ tests/ docs/commands/ docs/team.md | released |
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
 | text-after-fsr | m7-text2d20a r1: src/pc/gpu/vk/ src/pc/gpu/gpu_select.c src/pc/gpu/gpu_select.h src/pc/features/ tools/pc/ tests/ docs/design-2.0/ (U2-7 presenter 2D after upscale) | released |
+| text-after-fsr | m7-text2d20afix1 r1: src/pc/gpu/vk/, src/pc/gpu/gpu_select.c, tests/pc_scaleplay.c, tests/test_sink_wiring.py, docs/design-2.0/upscalers-plan.md | live |
 
 ## Coordination point: `game_80037534.c`
 
