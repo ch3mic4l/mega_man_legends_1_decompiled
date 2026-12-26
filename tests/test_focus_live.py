@@ -25,14 +25,14 @@ def test_pause_redraw(focus_game, tmp_path, scale, filter_name):
         options += ["--option", "graphics.renderer=high", "--option", f"graphics.resolution={scale}x"]
     driver = gpu_run.child_env(DUMMY, ["--window", *options])
     script = ("title~Return .30 Return ?game scene~Z .60 Return .30 Z:120 .10 free~Z "
-              "play~Right,Z .20 *size:1440,1080 .20 !before .10")
+              "play~Right,Z .180 *size:1440,1080 .20 !before .10")
     run = ok(play(focus_game, tmp_path, script, *options, driver=driver, shots=tmp_path))
     if scale:
         assert gpu_run.check_run(run.text + "\n" + run.errors, ["--window", *options], "focus redraw") is None
     direct = re.findall(r"^redrawn (\w+) (\d+)$", run.text, re.M)
     print("direct", direct)
     w, h, before = read_png((tmp_path / "before.png").read_bytes())
-    assert (w, h) == (1440, 1080) and len(set(before)) > 16
+    assert (w, h) == (1440, 1080) and len(set(before)) > 16, direct
     for name, margin in (("expose", 0), ("resize", 40), ("restore", 40)):
         width, height, after = read_png((tmp_path / f"{name}.png").read_bytes())
         assert (width, height) == (w + 2*margin, h)
@@ -47,7 +47,7 @@ def test_pause_redraw(focus_game, tmp_path, scale, filter_name):
 @pytest.mark.parametrize("pause", ["off", "on"])
 @pytest.mark.parametrize("axis,button,mask", [(-24000, 2, 0x8010), (31000, 1, 0x2040)])
 def test_focus_held(focus_game, tmp_path, pause, axis, button, mask):
-    script = (f"*pad .20 *left:0,{axis} *pb:{button}:1 .5 =before *blur .5 =back "
+    script = (f"*focus *pad .20 *left:0,{axis} *pb:{button}:1 .5 =before *blur .5 =back "
               f"*left:0,0 *pb:{button}:0 .5 =up *pb:{button}:1 *left:0,{axis} .5 =again")
     run = ok(play(focus_game, tmp_path, script, "--option", f"game.pause_background={pause}", more={"FOCUS_PAD": "1"}))
     reads = re.findall(r"^held (\w+) (\w+)$", run.text, re.M)
