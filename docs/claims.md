@@ -1256,6 +1256,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-soundout20a r1: src/pc/sdl/audio.c, tools/pc/soundout.py, src/pc/selftest/audio_sink_test.c, local test: lane tip (orchestrator) | released |
 | lane4 | m7-neonsmall20f r1: docs/claims.md (own row), tools/pc/key_names_probe.c, tests/test_pc_scaleplay.py; local test: lane tip (orchestrator) | released 2026-12-25: item 1 (test_pc_scaleplay.py quiet check + mid-frame card-loss test), item 4 (already repaired in 23810ea679), item 5 (key_names_probe.c title rect + mixed shoulder pairs); local test: lane tip (orchestrator) |
 | play-situations | m7-playsit20a r1: tools/pc/turn_aim.py, tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_turn_aim.py, tests/pc_options_live.c, tests/test_menu_keys_live.py | released |
+| play-defaults | m7-playsit20b r1: tools/pc/turn_aim.py tests/pc_lock_live.c tests/pc_options_live.c tests/test_menu_keys_live.py docs/commands/pc.md | live |
 
 ## Coordination point: `game_80037534.c`
 
