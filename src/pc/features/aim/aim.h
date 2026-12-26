@@ -34,8 +34,14 @@ void pc_aim_player_placed(void *rec);           /* the player was put at a spawn
 /* The 2.0 aim pitch, in the game's units (4096 a turn), -0x200 .. 0x200 (the game's own manual limits): the player's own, also during a lock. */
 s32 pc_aim_pitch(void);
 
-/* The crosshair: where a shot fired now goes. `shown` is 1 only while the scheme is on, the mouse is what aims (not the stick) and the
- * game read the pad for Mega Man in the last pass (no scene, menu or text box). yaw and pitch are the rotation a shot is launched with: his
+/* The crosshair: where a shot fired now goes. `shown` is 1 only while the scheme is on, the game read the pad for Mega Man in the last pass
+ * (no scene, menu or text box) and one of the two looks:
+ *   - the mouse is what looks (pc_input_look_mouse: the last pass with any look had mouse motion): always, as before the stick had one;
+ *   - else, with a gamepad open (pc_input_stick_there), WHILE HE AIMS: in the last pass, or in one of the 30 passes before it (one second: it
+ *     does not blink between two moves), the game read the pad for him and the right stick was out of its dead zone (pc_input_look_stick), or
+ *     he stood in the aim stance (his action 0x0E), or a weapon's action ran (+0x174 & 0xC0: he fires). Every pass of the game loop counts
+ *     for the 30, those of a menu, a text or a scene too. Walking, jumping and turning with the buttons do not show it.
+ * The option switched (pc_aim_set) forgets that he aimed. Without a gamepad nothing has changed: the mouse's rule alone. yaw and pitch are the rotation a shot is launched with: his
  * heading at the time of the call, so after every turn the game itself gave him in the pass (lock-on, quick turn), and the pitch hook 2
  * answers (the lock-on's while it follows a target). Ask after the pass's update, as the draw does. Drawing it is the overlay layer's (m7-overlay20a). */
 typedef struct {

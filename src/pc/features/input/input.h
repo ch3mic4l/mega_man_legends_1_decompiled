@@ -51,6 +51,11 @@ s32 pc_input_look_y(void);
 /* 1 while the mouse is what looks: the last pass with any look had mouse motion; 0 after a pass the right stick moved alone, and before any.
  * A menu, a focus change or a pass with no look does not change it. */
 int pc_input_look_mouse(void);
+/* 1 in a pass whose look the right stick had a part in: it was held past its dead zone, however little, and the look was taken (the focus, no
+ * menu, LOOK wanted). 0 in every other pass, also in one the mouse moved alone. */
+int pc_input_look_stick(void);
+/* 1 while a gamepad is open: there is a right stick to look with. */
+int pc_input_stick_there(void);
 /* Drops the fractions of a unit the look keeps from pass to pass (not the motion that arrived since the last pass). A feature whose look of
  * the last pass went nowhere calls it before pc_input_pass: its next look then starts from nothing (2.0 aim, after a scene or a text box). */
 void pc_input_look_restart(void);

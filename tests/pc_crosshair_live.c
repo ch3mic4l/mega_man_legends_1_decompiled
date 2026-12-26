@@ -1,9 +1,11 @@
-/* Appended to tests/pc_options_live.c by tools/pc/crosshair_join.py: what the mouse crosshair is judged by. LIVE_LOG gets one line per pass of the
+/* Appended to tests/pc_options_live.c by tools/pc/crosshair_join.py: what the crosshair, the mouse's and the right stick's, is judged by. LIVE_LOG gets one line per pass of the
  * game, per PutDrawEnv and per picture. Nothing in it is asked of crosshair.c or of the layer's own test of when to draw:
  *     P  the pass that just closed: a hash of the game's memory, his mode, action and animation, whether the game read the pad for him in it (the
  *        hook in the game's own Player_step_input was called), what looked last, heading, pitch, muzzle, camera
  *        how far a buster shot of that pass flies (reach) and the nearest place a unit beside its way is blocked in that step (graze), whether he has a
- *        weapon in this area (armed: the two slots Stage_enter_selected_area fills or clears), and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
+ *        weapon in this area (armed: the two slots Stage_enter_selected_area fills or clears), whether the right stick looked in it (stick: the
+ *        test pad's own axes as SDL has them, past the dead zone of 8000, by the rule below), whether a gamepad is plugged in (pads: the script's
+ *        *pad and *unplug), the option (scheme), and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
  *     D  the frame buffer page the list of that pass is sent to
  *     V  a picture: the page shown, the bars in the list handed to the presenter and their common centre, what is open, a hash of the picture
  * MARK_OFF=1 leaves the crosshair out of the program: the twin run. */
@@ -23,6 +25,7 @@ extern u8 Projectile_homing_contact_bounds[];
 
 static FILE *live_log;
 static int pad_read, mouse_now, moved, stick_x, stick_y, focus = 1;
+static int stick_now, stick_waits;      /* the stick looked in this pass; held as the scheme changed, it looks again once it was let go */
 static struct {
     int bars, cx, cy, spread;
 } seen;
@@ -122,7 +125,7 @@ static void before_pass(void) {
             Game_stage, D_800C4C48[0], pl->kind, pl->f09, PLW_U8(0xAC), pad_read, mouse_now, pl->f174 & 0xC0, pl->rot.y & 0xFFF, pc_aim_pitch(),
             pl->life, Nearobj_target[0] != 0 && (Hud_drawn_gauges[0] & 2) != 0, pl->pos.x, pl->pos.z);
     int far = Game_work[0] == 3 && pad_read && !twin() ? reach() : -1;
-    fprintf(live_log, " %d %d %d", far, far < 0 ? -1 : graze, armed());
+    fprintf(live_log, " %d %d %d %d %d %d", far, far < 0 ? -1 : graze, armed(), stick_now, pad != NULL, pc_option(PC_OPT_SCHEME) != 0);
     fprintf(live_log, " %d %d %d", muzzle[0], muzzle[1], muzzle[2]);
     for (int i = 0; i < 9; i++) fprintf(live_log, " %d", view[i]);
     fprintf(live_log, " %d %d %d %u %d %d %d\n", move[0], move[1], move[2], pc_gte.ctrl[26] & 0xFFFFu, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25],
@@ -130,12 +133,26 @@ static void before_pass(void) {
     pad_read = 0;
 }
 
+/* 1: the test pad's right stick is past the dead zone of 8000 now, by the device itself (SDL's joystick, not the program's gamepad). */
+static int stick_out(void) {
+    double x, y;
+
+    if (pad == NULL) return 0;
+    x = SDL_GetJoystickAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX);
+    y = SDL_GetJoystickAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY);
+    return x * x + y * y > 8000.0 * 8000.0;
+}
+
 /* What looked last, by the rule of docs/pc-port.md: the mouse when it moved since the last pass, else the right stick when it is held past the dead
- * zone of 8000. In a menu, without the focus and in scheme 1.0 neither looks. */
+ * zone of 8000. In a menu, without the focus and in scheme 1.0 neither looks. Whether the stick looked in this very pass (stick_now), by the same
+ * rule: a stick held as the scheme changed looks only once it was let go. */
 static void after_pass(void) {
+    stick_now = 0;
     if (owner != PC_INPUT_MENU && focus && pc_option(PC_OPT_SCHEME)) {
         if (moved) mouse_now = 1;
         else if (stick_x * stick_x + stick_y * stick_y > 8000 * 8000) mouse_now = 0;
+        if (stick_waits) stick_waits = stick_out();
+        else stick_now = stick_out();
     }
     moved = 0;
 }
@@ -209,6 +226,7 @@ static int extra(const char *word, int first) {
         pc_option_moment(PC_OPTION_ON_CLOSE); /* as the Options screen does when it closes */
         if (pc_option(PC_OPT_SCHEME) != n) exit(8);
         mouse_now = moved = 0;
+        stick_waits = stick_out();
         return 1;
     }
     if (sscanf(word, "*focus:%d", &n) == 1) {

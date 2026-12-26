@@ -362,17 +362,144 @@ static void test_fraction(void) {
     settings(100, 0, 100, 0);
 }
 
+/* `n` passes in play with these buttons held; 1 when the crosshair was shown (1) or hidden (0) after every one of them. */
+static int passes_show(int n, int held, int shown) {
+    int i, all = 1;
+
+    for (i = 0; i < n; i++) {
+        game_pass(PLAY, held);
+        all &= shot_is_crosshair(shown);
+    }
+    return all;
+}
+
+/* The stick's crosshair (aim.h): shown while he aims and for 30 passes after, never while he only walks. The crosshair is asked here before
+ * the top of the next pass has closed the pass (the game asks after it): a pass that aims shows one game_pass later, and the 30 count from there. */
+static void test_stick_crosshair(VPad *pad) {
+    static const int fires[] = {0x80, 0x40, 0xC0};
+    int i;
+
+    /* one pass with the stick just out of its dead zone of 8000, too little to turn him: the stick looks now, not the mouse */
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 9000);
+    game_pass(PLAY, FORWARD);
+    CHECK(!pc_input_look_mouse() && pc_input_look_stick() && pc_input_stick_there());
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    /* that pass and 30 more, walking or standing; the 31st has none, nor has any pass in which he only walks, jumps or turns with the buttons */
+    CHECK(passes_show(1, 0, 1) && !pc_input_look_stick());
+    CHECK(passes_show(15, FORWARD, 1) && passes_show(15, 0, 1));
+    CHECK(passes_show(1, FORWARD, 0));
+    CHECK(passes_show(60, FORWARD | TURN_LEFT, 0) && passes_show(5, 0, 0));
+    /* inside the dead zone the stick aims at nothing */
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 7900);
+    CHECK(passes_show(3, FORWARD, 0) && !pc_input_look_stick());
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    /* the aim stance, for as long as he stands in it and 30 passes more */
+    rec.f09 = 0x0E;
+    game_pass(PLAY, 0);
+    CHECK(passes_show(50, 0, 1));
+    rec.f09 = 0;
+    CHECK(passes_show(31, FORWARD, 1) && passes_show(1, FORWARD, 0));
+    /* a weapon's action, the buster's or the special weapon's: while it runs and 30 passes more. The fire button alone, with no action, is none */
+    for (i = 0; i < (int)SDL_arraysize(fires); i++) {
+        rec.f174 = (s8)fires[i];
+        game_pass(PLAY, FIRE);
+        CHECK(passes_show(40, FIRE, 1));
+        rec.f174 = 0;
+        CHECK(passes_show(31, 0, 1) && passes_show(1, 0, 0));
+    }
+    CHECK(passes_show(40, FIRE, 0));
+    rec.f174 = 0x3F;        /* the other bits of the byte are no weapon's action */
+    CHECK(passes_show(3, 0, 0));
+    rec.f174 = 0;
+    /* a pass that did not read the pad for him aims at nothing: the stick held through a scene, the stance's byte left in the record */
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
+    rec.f09 = 0x0E;
+    for (i = 0; i < 3; i++) game_pass(SCENE, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 0);
+    rec.f09 = 0;
+    CHECK(passes_show(3, 0, 0));
+    /* the clock runs through a text or a scene. A short one: back within the second, from the second pass that reads the pad again (the mouse's rule) */
+    rec.f09 = 0x0E;
+    game_pass(PLAY, 0);
+    rec.f09 = 0;
+    game_pass(PLAY, 0);                           /* closes the stance's pass: 0 passes ago */
+    for (i = 0; i < 5; i++) game_pass(SCENE, 0);  /* 5 */
+    CHECK(shot_is_crosshair(0));
+    CHECK(passes_show(1, 0, 0));                  /* 6, and the pass before it read no pad */
+    CHECK(passes_show(24, 0, 1));                 /* 7 .. 30 */
+    CHECK(passes_show(1, 0, 0));
+    /* a long one: none afterwards, until he aims again */
+    rec.f09 = 0x0E;
+    game_pass(PLAY, 0);
+    rec.f09 = 0;
+    for (i = 0; i < 31; i++) game_pass(SCENE, 0);
+    CHECK(passes_show(4, FORWARD, 0));
+    /* the mouse and back: with the mouse always, with the stick again only while he aims; no mark of the mouse's stays */
+    motion(3, 0);
+    game_pass(PLAY, 0);
+    CHECK(pc_input_look_mouse() && passes_show(60, FORWARD, 1));
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, -20000);
+    game_pass(PLAY, 0);
+    vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 0);
+    CHECK(!pc_input_look_mouse() && passes_show(31, 0, 1) && passes_show(10, FORWARD, 0));
+    /* the option switched while it shows: he has not aimed since */
+    rec.f09 = 0x0E;
+    game_pass(PLAY, 0);
+    rec.f09 = 0;
+    CHECK(passes_show(2, 0, 1));
+    pc_input_scheme(0);
+    pc_aim_set(0);
+    pc_input_scheme(1);
+    pc_aim_set(1);
+    CHECK(passes_show(5, FORWARD, 0));
+    motion(2, 0);                                 /* as test_stick left it: the mouse looks */
+    game_pass(PLAY, 0);
+}
+
+/* No gamepad is open (padinput.c calls it before it attaches one): nothing but the mouse's rule, whatever he does. */
+void test_aim_no_pad(void) {
+    SDL_Window *window = SDL_CreateWindow("pc_padinput aim, no pad", 64, 64, 0);
+
+    CHECK(window != NULL);
+    if (window == NULL) return;
+    frame();
+    pc_input_attach(window);
+    pc_input_steer(1);
+    settings(100, 0, 100, 0);
+    memset(&rec, 0, sizeof(rec));
+    rec.btn_normal_attack = FIRE;
+    pc_input_scheme(1);
+    pc_aim_set(1);
+    CHECK(!pc_input_stick_there());
+    rec.f09 = 0x0E;
+    rec.f174 = (s8)0x80;
+    CHECK(passes_show(40, FIRE, 0));
+    motion(2, 0);
+    game_pass(PLAY, 0);
+    CHECK(passes_show(40, FIRE, 1));
+    rec.f09 = 0;
+    rec.f174 = 0;
+    CHECK(passes_show(40, 0, 1));
+    pc_input_scheme(0);
+    pc_aim_set(0);
+    pc_input_set_screen(PC_INPUT_PLAY);
+    pc_input_steer(0);
+    pc_input_attach(NULL);
+    SDL_DestroyWindow(window);
+    frame();
+}
+
 static void test_stick(VPad *pad) {
     int i;
 
-    /* the right stick is a rate: the same angle every pass, 0x48 at the edge; the crosshair is the mouse's alone */
+    /* the right stick is a rate: the same angle every pass, 0x48 at the edge; while it is held the crosshair is there */
     game_pass(PLAY, 0);
     vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
     for (i = 1; i <= 60; i++) {
         game_pass(PLAY, 0);
         CHECK(aim_is((0x0801 + 72 * i) & 0xFFF, 0));
     }
-    CHECK(shot_is_crosshair(0));
+    CHECK(shot_is_crosshair(1));
     rec.rot.y = 0x0100;
     vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, -32768);
     game_pass(PLAY, 0);
@@ -386,7 +513,7 @@ static void test_stick(VPad *pad) {
     }
     vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 32767);
     for (i = 1; i <= 16; i++) game_pass(PLAY, 0);
-    CHECK(aim_is(0x0100 - 72, -0x200) && shot_is_crosshair(0));
+    CHECK(aim_is(0x0100 - 72, -0x200) && shot_is_crosshair(1));
     /* the stick's own option rows: 50 %, inverted */
     settings(100, 0, 50, 1);
     game_pass(PLAY, 0);
@@ -394,7 +521,7 @@ static void test_stick(VPad *pad) {
     settings(100, 0, 100, 0);
     vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTY, 0);
     game_pass(PLAY, 0);
-    CHECK(aim_is(0x0100 - 72, -0x200 + 36) && shot_is_crosshair(0));
+    CHECK(aim_is(0x0100 - 72, -0x200 + 36) && shot_is_crosshair(1));    /* just let go: within its second */
     /* a scene ignores the stick too */
     vaxis(pad, SDL_GAMEPAD_AXIS_RIGHTX, 32767);
     for (i = 0; i < 3; i++) game_pass(SCENE, 0);
@@ -405,6 +532,7 @@ static void test_stick(VPad *pad) {
     motion(2, 0);
     game_pass(PLAY, 0);
     CHECK(aim_is(0x0100 - 70, -0x200 + 36) && shot_is_crosshair(1));
+    test_stick_crosshair(pad);
 }
 
 void test_aim(VPad *pad) {

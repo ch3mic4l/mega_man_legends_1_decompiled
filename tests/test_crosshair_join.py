@@ -24,8 +24,9 @@ def log(change=None, passes=len(YAW)):
     """One picture a pass, of the page the pass before drew. change(n, p, v) may spoil pass n's row or its picture's."""
     lines = []
     for n in range(passes):
-        p = dict(n=n, ram=f"{n:x}", main=3, stage=0, scene=0, kind=1, act=0, anim=0, pad=1, mouse=1, fire=0, yaw=YAW[n], pitch=0, life=9, locked=0, x=0, z=0, reach=1800, armed=1)
-        x, y = spot(YAW[n - 1]) if n else (160, 120)
+        p = dict(n=n, ram=f"{n:x}", main=3, stage=0, scene=0, kind=1, act=0, anim=0, pad=1, mouse=1, fire=0, yaw=YAW[n % len(YAW)], pitch=0, life=9, locked=0, x=0, z=0,
+                 reach=1800, armed=1, stick=0, pads=0, scheme=1)
+        x, y = spot(YAW[(n - 1) % len(YAW)]) if n else (160, 120)
         v = dict(vblank=n, n=n, y=256 * ((n + 1) % 2), w=320, h=240, deep=0, black=0, bars=4 if n else 0, cx=round((x - 160) * 100), cy=round((y - 120) * 100),
                  spread=0, main=3, kind=1, act=0, anim=0, options=0, skip=0, owner=0, focus=1, scheme=1, window=0, scene=0, armed=1, rgb=f"{n:x}")
         if change:
@@ -37,8 +38,109 @@ def log(change=None, passes=len(YAW)):
     return "\n".join(lines)
 
 
-def judged(change=None):
-    return join.judge(join.read(log(change)))
+def judged(change=None, passes=len(YAW)):
+    return join.judge(join.read(log(change, passes)))
+
+
+# --- the right stick's crosshair: due for the pass he aims in and the 30 after it. A picture shows the pass before it, and has the mark only when
+# the pass it comes with is due too (what hides it hides the page before as well): aimed in pass 2, the marks are on pictures 3 to 32 ---
+AIMS = {"stick": dict(stick=1), "stance": dict(act=0xE), "buster": dict(fire=0x80), "special": dict(fire=0x40)}
+
+
+def stick_run(aim, first=3, last=32, at=2, **every):
+    """The mouse never looked, a gamepad is in; he aims in pass `at` alone. The marks are on pictures first..last."""
+    def change(n, p, v):
+        p.update(mouse=0, pads=1)
+        p.update(every)
+        if n == at:
+            p.update(aim)
+        if n == at + 1 and "act" in aim:
+            v.update(act=aim["act"])        # the picture's own row has his action of the pass before it
+        v.update(bars=4 if first <= n <= last else 0)
+    return change
+
+
+@pytest.mark.parametrize("aim", AIMS.values(), ids=list(AIMS))
+def test_the_stick_shows_it_for_the_pass_he_aims_in_and_thirty_more(aim):
+    assert join.TAIL == 30 and join.STANCE == 0xE
+    pics = judged(stick_run(aim), 40)
+    assert [p["bars"] for p in pics] == [0] * 3 + [4] * 30 + [0] * 7
+    assert [p["source"]["age"] for p in pics[3:35]] == list(range(31)) + [31]
+
+
+@pytest.mark.parametrize("first,last,what", [(3, 33, "pass 33 .* 4 bars .* expected 0"), (3, 31, "pass 32 .* 0 bars .* expected 4"),
+                                             (2, 32, "pass 2 .* 4 bars .* expected 0"), (4, 32, "pass 3 .* 0 bars .* expected 4")])
+@pytest.mark.parametrize("aim", AIMS.values(), ids=list(AIMS))
+def test_a_stick_mark_one_pass_too_long_or_too_short_is_refused(aim, first, last, what):
+    with pytest.raises(ValueError, match="1 of 40 pictures wrong, first at " + what):
+        judged(stick_run(aim, first, last), 40)
+
+
+def test_only_walking_with_the_stick_shows_none():
+    walk = lambda n, p, v: (p.update(mouse=0, pads=1, act=1 + n % 2), v.update(act=1 + (n - 1) % 2 if n else 0, bars=0))      # noqa: E731
+    assert not any(p["bars"] for p in judged(walk, 40))
+    with pytest.raises(ValueError, match="1 of 40 pictures wrong, first at pass 9 .* 4 bars .* expected 0"):
+        judged(lambda n, p, v: (walk(n, p, v), n == 9 and v.update(bars=4)), 40)
+
+
+@pytest.mark.parametrize("every,why", [(dict(pads=0), "no gamepad"), (dict(pad=0), "the pad not read")])
+@pytest.mark.parametrize("aim", [AIMS["stance"], AIMS["buster"]], ids=["stance", "buster"])
+def test_aiming_counts_only_with_a_gamepad_and_the_pad_read(aim, every, why):
+    judged(stick_run(aim, 1, 0, **every), 40)
+    with pytest.raises(ValueError, match="pictures wrong, first at pass 3 .* 4 bars .* expected 0"):
+        judged(stick_run(aim, **every), 40)
+
+
+def test_the_stick_without_a_gamepad_or_in_scheme_1_0_is_no_log():
+    for less in (dict(pads=0), dict(scheme=0)):
+        with pytest.raises(ValueError, match="pass 2: the stick looked without a gamepad or in scheme 1.0"):
+            judged(lambda n, p, v: (p.update(mouse=0, pads=1), n == 2 and p.update(stick=1, **less), v.update(bars=0)), 40)
+
+
+def test_the_tail_runs_through_passes_that_do_not_read_the_pad_and_a_scheme_1_0_pass_ends_it():
+    """Aimed in pass 2; passes 5 to 9 read no pad (a text): none on their pictures nor on the first after them, then back until picture 32.
+    The same with pass 5 in scheme 1.0: none ever again."""
+    def text(n, p, v):
+        stick_run(AIMS["stance"])(n, p, v)
+        if 5 <= n <= 9:
+            p.update(pad=0)
+        v.update(bars=4 if n in (3, 4) or 11 <= n <= 32 else 0)
+    assert sum(p["bars"] == 4 for p in judged(text, 40)) == 24
+
+    def old(n, p, v):
+        stick_run(AIMS["stance"])(n, p, v)
+        if n == 5:
+            p.update(scheme=0)
+            v.update(scheme=0)
+        v.update(bars=4 if n in (3, 4) else 0)
+    judged(old, 40)
+    with pytest.raises(ValueError, match="pictures wrong, first at pass 7 .* 4 bars .* expected 0"):
+        judged(lambda n, p, v: (old(n, p, v), n >= 7 and v.update(bars=4)), 40)
+
+
+def test_the_mouse_shows_it_with_a_gamepad_in_whatever_he_does():
+    pics = judged(lambda n, p, v: p.update(pads=1), 40)
+    assert [p["bars"] for p in pics] == [0] + [4] * 39 and {p["source"]["by"] for p in pics[1:]} == {"mouse"}
+
+
+def test_the_stick_cases_need_what_they_are_named_for():
+    """A run by the mouse alone has gone through none of the stick's situations; a run that aimed once and walked has gone through those it shows."""
+    mouse = judged(lambda n, p, v: p.update(pads=1), 40)
+    assert not any(seen(mouse) for name, seen in join.STICK.items() if name != "START opened in the tail: none in it" and "mouse again" not in name)
+    held = judged(stick_run(AIMS["stick"], act=1), 40)
+    assert join.STICK["stick held: shown"](held[:5]) and join.STICK["the second after: shown"](held) and join.STICK["only walking: none"](held)
+    assert not join.STICK["aim stance, stick at rest: shown"](held) and not join.STICK["firing, stick at rest, no stance: shown"](held)
+    assert not join.STICK["only walking: none"](held[3:30])     # no picture long after he aimed: not gone through
+
+
+def test_a_mouse_case_played_with_the_stick_holds_it_where_the_mouse_moved():
+    script, args, need = join.held(lambda on: ("*pad .5 *look:3,0 .4 =a *look:0,-2 .4 *stick:0,0 .2 *look:1,1 ", ["x"], {"kept": 1, "dropped": 2}), drop=("dropped",), more=3)(True)
+    assert script == f"*pad .5 {join.HOLD} .4 =a {join.HOLD} .4 *stick:0,0 .2 {join.HOLD} " and args == ["x"]
+    assert set(need) == {"kept", "more", "by the stick", "never by the mouse"}
+    assert join.held(lambda on: (".5 *look:3,0 ", [], {}))(True)[0] == f"*pad .5 {join.HOLD} "
+    with pytest.raises(ValueError, match="no look to hold the stick at"):
+        join.held(lambda on: ("*pad .5 ", [], {}))(True)
+    assert join.HOLD == "*stick:0,-8300" and 8300 ** 2 > 8000 ** 2
 
 
 def test_a_right_run_is_accepted():

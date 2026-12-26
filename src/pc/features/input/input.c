@@ -40,6 +40,7 @@ static float motion_x, motion_y;               /* counts since the last pass */
 static float carry_x, carry_y;                 /* fractions of a unit */
 static s32 look_x, look_y;
 static bool look_mouse;                        /* the last pass with any look had mouse motion */
+static bool look_stick;                        /* this pass's look had the right stick past its dead zone */
 static bool ok_event, ok_mouse, ok_pad;        /* went down since the last pass; the mouse holds it; a trigger held it last time */
 static bool ok_held, ok_pressed;
 
@@ -54,6 +55,7 @@ static u32 wanted(void) {
 static void forget_look(void) {
     motion_x = motion_y = carry_x = carry_y = 0.0f;
     look_x = look_y = 0;
+    look_stick = false;
 }
 
 static void forget_actions(void) {
@@ -171,6 +173,7 @@ void pc_input_pass(void) {
 
         /* SDL's y grows downwards for both */
         stick_look(&x, &y);
+        look_stick = x != 0.0f || y != 0.0f;
         if (motion_x != 0.0f || motion_y != 0.0f) {
             look_mouse = true;
         } else if (x != 0.0f || y != 0.0f) {
@@ -198,6 +201,14 @@ s32 pc_input_look_y(void) {
 
 int pc_input_look_mouse(void) {
     return look_mouse;
+}
+
+int pc_input_look_stick(void) {
+    return look_stick;
+}
+
+int pc_input_stick_there(void) {
+    return pc_pad_sdl_gamepad_count() > 0;
 }
 
 void pc_input_look_restart(void) {

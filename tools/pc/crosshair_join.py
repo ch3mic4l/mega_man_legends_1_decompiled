@@ -1,4 +1,4 @@
-"""The mouse crosshair in the real game: every picture of a run is judged. Run in a disposable MJS checkout after building pc_game.
+"""The crosshair in the real game, the mouse's and the right stick's: every picture of a run is judged. Run in a disposable MJS checkout after building pc_game.
 
     crosshair_join.py CASE...            each case with the option on, and its twins
     crosshair_join.py --renderer vulkan CASE...   the same with the Vulkan renderer (a build with MML_VK=1), which must run to the end
@@ -6,10 +6,14 @@
     crosshair_join.py --judge DIR CASE   the checks again on the logs of an earlier run ($GAME_WORK/logs of its job): needs no game
 
 The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
-the mouse looked last, he has a weapon in this area and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
+the mouse looked last or he aims with the stick (below), he has a weapon in this area and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
 pass would end: at the first thing of the map in its way, else at its full range
 (where the way only brushes a wall, anywhere from the first place blocked one unit beside it, GRAZE; counted). Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
 and printed: a picture that is black all over, and a place within EDGE pixels of the picture's border.
+THE STICK (m7-padcross20a; the user, 2026-12-25: "while aiming only"): while the mouse did not look last and a gamepad is plugged in, he aims in a pass in which
+the game read the pad for him and the right stick was out of its dead zone, or he stood in the aim stance (action 0xE), or a weapon's action ran (the fire bits);
+the crosshair is due for that pass and for the TAIL passes of the game loop after it (one second), whatever those passes are, and for no other: not while
+he only walks. A pass in scheme 1.0 forgets that he aimed. Without a gamepad the mouse's rule is the only one.
 TWIN: a run with the crosshair left out of the program has the same game memory on every pass and the same game picture on every vblank.
 
 tests/pc_crosshair_live.c writes the log this reads; nothing in it comes from crosshair.c. The page comes from the game's PutDrawEnv, the length of
@@ -32,6 +36,8 @@ import original
 SHOT = 18 * 100       # a shot nothing stops
 KINDS = (0, 1, 2, 3)   # the mode byte: Actor_mode_handlers has four entries (not set up, in play, out of life, posed by a scene)
 TOLERANCE, EDGE = 2.5, 4.0
+TAIL = 30             # passes the stick's crosshair stays after the last pass he aimed in: "about one second" (the user's answer), at the game's 30 passes a second
+STANCE = 0x0E         # the aim stance in the game's action table
 # The action byte (+9): name, can a new shot start in it (its first step asks Actor_try_weapon_request), is the crosshair shown.
 ACTIONS = {
     0x00: ("stand", True, True), 0x01: ("walk", True, True), 0x02: ("turn in place, run", True, True), 0x03: ("skate", False, False),
@@ -42,10 +48,10 @@ ACTIONS = {
     0x11: ("pose 0x33", False, False), 0x12: ("pose 0x34", False, False), 0x13: ("pose 0x35", False, False), 0x14: ("pose 0x36", False, False)}
 GET_UP = (0x25, 0x29)      # the animations action 0x0C starts as it hands over to action 8
 
-P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z reach graze armed".split()
+P_FIELDS = "n ram main stage scene kind act anim pad mouse fire yaw pitch life locked x z reach graze armed stick pads scheme".split()
 GEOMETRY = 18      # muzzle 3, view 9, move 3, screen distance and centre 3; the row ends with "no PutDrawEnv follows"
 V_FIELDS = "vblank n y w h deep black bars cx cy spread main kind act anim options skip owner focus scheme window scene armed rgb".split()
-P_FLAGS = "pad mouse locked armed".split()
+P_FLAGS = "pad mouse locked armed stick pads scheme".split()
 V_FLAGS = "deep black spread options skip focus scheme window armed".split()
 
 
@@ -140,13 +146,20 @@ def judge(log):
     """Judges every picture; returns the pictures with what was expected. Raises on the first wrong one, with how many there are."""
     page, sent, hidden, wrong, out = {}, None, -1, [], []
     fire, old_act = 0, None
+    age = TAIL + 1      # passes since he last aimed; TAIL + 1: longer ago than the stick's crosshair stays, or never
     for i, (kind, row) in enumerate(log):
         if kind == "P":
             able = shows(row["kind"], row["act"], row["anim"]) if row["main"] == 3 else False
             if row["main"] == 3 and row["pad"] and row["fire"] and not fire and not able and old_act == row["act"]:
                 raise ValueError(f"pass {row['n']}: a shot started in action {row['act']:#x}, which has none in the table")
             fire, old_act = row["fire"], row["act"]
-            sent = (i, row, row["main"] == 3 and row["pad"] and row["mouse"] and row["armed"] and able)
+            if row["stick"] and not (row["pads"] and row["scheme"]):
+                raise ValueError(f"pass {row['n']}: the stick looked without a gamepad or in scheme 1.0")
+            row["aimed"] = bool(row["pad"] and (row["stick"] or row["act"] == STANCE or row["fire"]))
+            age = TAIL + 1 if not row["scheme"] else 0 if row["aimed"] else min(age + 1, TAIL + 1)
+            row["age"] = age
+            row["by"] = "mouse" if row["mouse"] else "stick" if row["pads"] and age <= TAIL else ""
+            sent = (i, row, row["main"] == 3 and row["pad"] and row["by"] and row["armed"] and able)
             if not sent[2]:
                 hidden = i
         elif kind == "D":
@@ -241,7 +254,7 @@ def moved_places(pics):
 HIT = {"thrown or hit: none": bare(acts(0xB, 0xC)), "getting up: none": bare(lambda p: acts(8)(p) and p["anim"] in GET_UP),
        "back after a hit": lambda pics: any(drawn(p) for p in pics[next(i for i, p in enumerate(pics) if acts(0xB, 0xC)(p)):])}
 DEATH = {**HIT, "out of life, before GAME OVER: none": bare(lambda p: p["main"] == 3 and p["kind"] == 2), "GAME OVER: none": bare(lambda p: p["main"] == 9)}
-TOWN = {"without a weapon: none": bare(lambda p: unarmed(p) and p["scheme"] and p["source"] and p["source"]["mouse"] and p["source"]["pad"])}
+TOWN = {"without a weapon: none": bare(lambda p: unarmed(p) and p["scheme"] and p["source"] and p["source"]["by"] and p["source"]["pad"])}
 LOAD = {"through a load": lambda pics: after(pics, lambda p: p["main"] in (1, 2))}
 
 
@@ -332,16 +345,133 @@ def stage(on):
     return ".32646 " + ("*scheme:1 " if on else "") + "*arm:1 *look:1,0 .1 ?main1 ?stage4 .40 *look:3,-3 .20 =bare !bare *arm:1 .20 =city !city", route("stage4"), {**LOAD, **TOWN}
 
 
-CASES = {"menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
+# --- the right stick's crosshair (the definition's THE STICK) ---
+HOLD = "*stick:0,-8300"     # just out of the dead zone of 8000: he aims, and the pitch moves one unit in about 95 passes
+
+
+def src(test):
+    """A picture's test by the pass it shows: the P row the judge took its place and its rule from."""
+    return lambda p: p["source"] is not None and p["main"] == 3 and p["source"]["main"] == 3 and bool(test(p["source"]))
+
+
+def stick_due(s):
+    return s["by"] == "stick"
+
+
+def walks_only(s):
+    """The pad is read, a gamepad is there, the mouse does not look, he walks or runs and has not aimed for longer than the tail."""
+    return s["pad"] and s["pads"] and s["scheme"] and not s["mouse"] and s["age"] > TAIL and s["act"] in (1, 2) and s["armed"]
+
+
+STICK = {"stick held: shown": shown(src(lambda s: stick_due(s) and s["stick"])),
+         "aim stance, stick at rest: shown": shown(src(lambda s: stick_due(s) and s["act"] == STANCE and not s["stick"])),
+         "firing, stick at rest, no stance: shown": shown(src(lambda s: stick_due(s) and s["fire"] and not s["stick"] and s["act"] != STANCE)),
+         "the second after: shown": shown(src(lambda s: stick_due(s) and not s["aimed"] and s["age"] >= TAIL - 2)),
+         "only walking: none": bare(src(walks_only)),
+         "standing, long after: none": bare(src(lambda s: s["pad"] and s["pads"] and not s["mouse"] and s["age"] > TAIL and s["act"] == 0 and s["armed"])),
+         "the mouse again: shown while he walks": shown(src(lambda s: s["mouse"] and s["age"] > TAIL and s["act"] in (1, 2))),
+         "the stick after the mouse: none while he walks": lambda pics: after(pics, src(lambda s: s["mouse"])) and bare(src(walks_only))(
+             pics[max(i for i, p in enumerate(pics) if src(lambda s: s["mouse"])(p)):]),
+         "START opened in the tail: none in it": bare(lambda p: p["main"] == 4),
+         "aimed up and down": lambda pics: {-1, 1} <= {(p["source"]["pitch"] > 40) - (p["source"]["pitch"] < -40) for p in pics if drawn(p) and src(stick_due)(p)}}
+
+
+def stick(on):
+    """The tour of the rule: nothing has looked yet and he walks; the stick; its tail; walking and jumping after it; the stance; a shot and a burst;
+    up and down; the mouse and back; just out of the dead zone and just inside it; START within the tail; no focus."""
+    s = ("*pad .1400 *stick:0,0 .40 =rest +Up .40 =walk !walk - .10 "
+         "*stick:20000,0 .12 =held !held *stick:0,0 .20 =tail !tail .40 =gone !gone +Up .30 +Up+Z .20 - .30 =walked "
+         "+2 .30 =stance !stance - .50 =unstance A:6 .10 =shot !shot .50 =shotgone +A .60 =burst !burst - .50 +Up .20 - "
+         "*stick:0,-20000 .8 *stick:0,0 .4 +Up .20 =up !up - .40 *stick:0,20000 .16 *stick:0,0 .10 =down !down .50 "
+         "*look:5,0 .10 +Up .60 =mouse !mouse - *stick:-20000,0 .6 *stick:0,0 .12 =back +Up .60 =backwalk !backwalk - "
+         "*stick:9000,0 .40 =slight *stick:0,0 .50 *stick:7000,0 .40 =dead *stick:0,0 .10 "
+         "*stick:20000,0 .6 *stick:0,0 .5 menu~Return .50 play~Return .30 =aftermenu +2 .10 - .4 *focus:0 .10 =away *focus:1 .30 =focus "
+         "A:6 .10 +Up .50 - .10 =end")
+    return s, route("death", 1395), STICK
+
+
+def no_pad(on):
+    """The keyboard alone, no gamepad: the stance and shots show nothing; the mouse's rule is the only one."""
+    s = ".1400 2:30 .20 A:6 .30 +A .40 - .20 +Up .30 - =bare !bare *look:4,0 .10 2:30 .20 +Up .40 - =mouse !mouse"
+    return s, route("death", 1395), {
+        "no gamepad, stance or shots: none": bare(src(lambda s: not s["pads"] and not s["mouse"] and s["pad"] and (s["act"] == STANCE or s["fire"]))),
+        "the mouse: shown": shown(src(lambda s: not s["pads"] and s["mouse"]))}
+
+
+def held(case, drop=(), **more):
+    """A mouse case played with the stick: a gamepad from the start, the stick held just out of its dead zone where the mouse first moved (so he aims
+    in every pass that reads the pad) and put there again wherever the mouse moved later; the case's own needs but those named, and `more`."""
+    def play(on):
+        script, args, need = case(on)
+        words, first = [], True
+        for word in script.split():
+            if word.startswith("*look:"):
+                word, first = HOLD, False
+            words.append(word)
+        if first:
+            raise ValueError("no look to hold the stick at")
+        if "*pad" not in words:
+            words.insert(0, "*pad")
+        return " ".join(words) + " ", args, {**{k: v for k, v in need.items() if k not in drop}, **more,
+                                             "by the stick": shown(src(stick_due)), "never by the mouse": lambda pics: not any(src(lambda s: s["mouse"])(p) for p in pics)}
+    return play
+
+
+def stick_dice(seed):
+    def case(on):
+        rng = random.Random(seed)
+        s = "*pad .1400 "
+        for _ in range(240):
+            keys = "+".join(rng.sample(["Up", "Down", "Left", "Right", "Z", "A", "X", "1", "2", "S"], rng.choice((1, 1, 1, 2, 2, 3))))
+            s += f"{keys}:{rng.randrange(1, 24)} "
+            roll = rng.random()
+            if roll < .30:      # a push of the stick of any length, also one pass, also inside the dead zone
+                s += f"*stick:{rng.choice((0, 7000, 9000, 20000, 32767)) * rng.choice((-1, 1))},{rng.choice((0, 0, 7000, 12000, 30000)) * rng.choice((-1, 1))} "
+                s += f".{rng.randrange(0, 12)} *stick:0,0 "
+            elif roll < .50:    # nothing for longer or shorter than the tail
+                s += f".{rng.randrange(20, 45)} "
+            elif roll < .55:
+                s += f"*look:{rng.randrange(-90, 91)},{rng.randrange(-60, 61)} .{rng.randrange(1, 40)} *stick:0,{rng.choice((-9000, 9000))} .2 *stick:0,0 "
+            elif roll < .59:
+                s += f"*focus:0 .{rng.randrange(1, 9)} *focus:1 "
+            elif roll < .62:
+                s += f"menu~Return .{rng.randrange(4, 50)} play~Return "
+        return s, route("death", 1395), {
+            "by the stick": shown(src(stick_due)), "only walking: none": bare(src(walks_only)),
+            "the tail's last pass and the first after it": lambda pics: {TAIL, TAIL + 1} <= {p["source"]["age"] for p in pics if src(lambda s: s["pads"] and not s["mouse"])(p)},
+            "actions": lambda pics: len({p["act"] for p in pics if p["main"] == 3 and p["n"] > 1400}) >= 6}
+    return case
+
+
+BACK = {"back after Options": lambda pics: after(pics, lambda p: p["options"])}
+CASES = {"stick": stick, "no_pad": no_pad, "stick_menus": held(menus, drop=("elsewhere after the menu",), **BACK), "stick_death": held(death),
+         "stick_scene": held(scene), "stick_scene_seen": held(lambda on: scene(on, False)), "stick_moves": held(moves), "stick_area": held(area),
+         "stick_stage": held(stage), "stick_random1": stick_dice(11), "stick_random2": stick_dice(12), "stick_random3": stick_dice(13),
+         "menus": menus, "death": death, "scene": scene, "scene_seen": lambda on: scene(on, False), "moves": moves, "area": area, "stage": stage,
          "random1": dice(1), "random2": dice(2), "random3": dice(3), "corner": dice(4102)}      # corner: in a jump the shot's way is blocked, free and blocked again within one step
-LATE_ON = ("area", "stage")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
+LATE_ON = ("area", "stage", "stick_area", "stick_stage")      # the routes were recorded in scheme 1.0: 2.0 comes at the place itself
 
 FRONT, MARK = "src/pc/game/frontend.c", "src/pc/features/aim/crosshair.c"
 NO_SHOT = "static int no_shot_for_long(void) {\n    const PL_WORK *pl = (const PL_WORK *)Player_work;\n"
 DROP = "    pc_crosshair_clear();\n    sight[0].count = sight[1].count = 0;\n"
 CLEAR = "void pc_crosshair_clear(void) {\n    memset(marks, 0, sizeof(marks));"
 LOST = "    if (!aim.shown) {\n        memset(marks, 0, sizeof(marks));"
+AIM = "src/pc/features/aim/aim.c"
+SHOWN = "(pc_input_look_mouse() || (pc_input_stick_there() && aim_age <= STICK_TAIL))"
 FAULTS = {
+    # the right stick's crosshair: each breaks one word of its rule
+    "stick always": ("stick", [(AIM, SHOWN, "(pc_input_look_mouse() || pc_input_stick_there())")]),
+    "stick never": ("stick", [(AIM, SHOWN, "pc_input_look_mouse()")]),      # the program before m7-padcross20a
+    "tail short": ("stick", [(AIM, "#define STICK_TAIL 30 ", "#define STICK_TAIL 29 ")]),
+    "tail long": ("stick", [(AIM, "#define STICK_TAIL 30 ", "#define STICK_TAIL 31 ")]),
+    "no stance": ("stick", [(AIM, "pc_input_look_stick() || player->f09 == ACT_AIM_STANCE || ", "pc_input_look_stick() || ")]),
+    "no shot": ("stick", [(AIM, " || (player->f174 & WEAPON_ACTION) != 0);", ");")]),
+    "no stick": ("stick", [(AIM, "(pc_input_look_stick() || player->f09", "(player->f09")]),
+    "clock stops": ("stick", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;", "    else if (used && aim_age <= STICK_TAIL) aim_age++;")]),
+    "pad not read": ("stick_scene", [(AIM, "    return used && player != NULL &&\n           (pc_input_look_stick()", "    return player != NULL &&\n           (pc_input_look_stick()"),
+                                     (AIM, "    out->shown = aim_on() && in_play && player != NULL &&", "    out->shown = aim_on() && player != NULL &&")]),
+    "scheme keeps it": ("stick_menus", [(AIM, "    player = NULL;\n    aim_age = STICK_TAIL + 1;\n", "    player = NULL;\n")]),
+    "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
     "town": ("stage", [(FRONT, "    if (pl->f170 == 0 && pl->f171 == 0) return 1;", "    if (0) return 1;")]),
     "through walls": ("menus", [(MARK, "        if (hit || n == steps) break;", "        hit = 0;\n        if (n == steps) break;")]),
     "hit": ("death", [(FRONT, NO_SHOT, NO_SHOT + "    if (pl->kind == 1 && (pl->f09 == 0x0B || pl->f09 == 0x0C)) return 0;\n")]),
@@ -445,6 +575,11 @@ def verdict(case, logs, twins=True):
             n[0] += 1
             n[1] += drawn(p)
     print("  mode/action: pictures, with crosshair:", " ".join(f"{k}/{a:#x}:{n},{m}" for (k, a), (n, m) in sorted(table.items())))
+    by = [p for p in pics if p["source"] and p["source"]["main"] == 3 and p["source"]["pad"]]
+    idle = [p for p in by if p["source"]["pads"] and p["source"]["scheme"] and not p["source"]["mouse"] and p["source"]["age"] > TAIL]
+    print(f"  the pad read: {len(by)} pictures; by the mouse {sum(p['source']['by'] == 'mouse' for p in by)} (crosshair {sum(drawn(p) for p in by if p['source']['by'] == 'mouse')}), "
+          f"by the stick {sum(p['source']['by'] == 'stick' for p in by)} (crosshair {sum(drawn(p) for p in by if p['source']['by'] == 'stick')}; in its tail "
+          f"{sum(p['source']['by'] == 'stick' and not p['source']['aimed'] for p in by)}), a gamepad and not aiming {len(idle)} (crosshair {sum(map(drawn, idle))})")
     town = [p for p in pics if unarmed(p) and p["scheme"] and not p["scene"]]
     print(f"  without a weapon (a town): {len(town)} pictures, with crosshair {sum(map(drawn, town))}")
     missing = [name for name, seen in CASES[case](True)[2].items() if not seen(pics)]

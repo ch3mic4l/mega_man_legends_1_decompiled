@@ -33,5 +33,7 @@ void test_actions(VPad *pad);
 
 /* aim.c: 2.0 mouse and right-stick aim, its hook handlers driven by scripted motion and stick values on a player record of its own. */
 void test_aim(VPad *pad);
+/* The same before any gamepad is attached: the stick's crosshair needs one. */
+void test_aim_no_pad(void);
 
 #endif /* PC_PADINPUT_H */

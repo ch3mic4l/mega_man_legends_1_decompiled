@@ -2,6 +2,14 @@
 
 Each special loadout is staged, not earned. Only the replay copy gets the
 equipment, mouse driver and probes. The game runs both attack handlers.
+
+    crosshair.py            the mouse aims
+    crosshair.py --stick    the right stick aims: the driver's counts reach the
+                            game through the stick's part of pc_input_pass, pass
+                            for pass the same look. The trials with real shots,
+                            their twins and planted faults and the other
+                            loadouts run; the turn sheets do not (a sweep with
+                            no look has no crosshair with the stick: aim.h).
 """
 import math
 import os
@@ -25,6 +33,7 @@ DRIVER = """
 
 PROBE = r"""
 #include "hooks.h"
+#include "../input/input.h"
 #include "runtime.h"
 #include <stdio.h>
 #include <time.h>
@@ -101,6 +110,12 @@ void watch_pass(void) {
         h = (h ^ word) * 1099511628211ULL;
     }
     extern unsigned shot_count;
+    static unsigned mouse_looks, stick_looks;
+    if (pc_input_look_x() || pc_input_look_y()) {
+        if (pc_input_look_mouse()) mouse_looks++;
+        if (pc_input_look_stick()) stick_looks++;
+    }
+    if (t == FRAMES_END) fprintf(stderr, "LOOKS %u %u\n", mouse_looks, stick_looks);
     if (t == FRAMES_END) fprintf(stderr, "TOTAL %u %u\n", shot_count, landings);
     fprintf(stderr, "STATE %u %llx\n", pass, h);
     if (!getenv("DRAW") || t < 1349) return;
@@ -149,6 +164,15 @@ def build():
     main = ROOT / "game/pc_main.c"
     aim = ROOT / "features/aim/crosshair.c"
     patch(inp, "void pc_input_pass(void) {", "#include <stdlib.h>\nvoid pc_input_pass(void) {" + DRIVER)
+    # --stick (STICK in the environment): what the driver put into the mouse's counts is the stick's deflection instead, the same units a pass
+    patch(inp, "        stick_look(&x, &y);\n", """        stick_look(&x, &y);
+        if (getenv("STICK")) {
+            x = motion_x * mouse / stick;
+            y = motion_y * mouse / stick;
+            motion_x = motion_y = 0.0f;
+        }
+""")
+    patch(inp, "    return pc_pad_sdl_gamepad_count() > 0;", '    return getenv("STICK") != NULL || pc_pad_sdl_gamepad_count() > 0;')
     patch(main, "    pc_crosshair_capture();", "    extern void watch_pass(void);\n    watch_pass();")
     # In scheme 1.0 the game installs no pass callback. Observe the
     # same boundary without installing aim handlers or taking mouse input;
@@ -545,7 +569,7 @@ def trial(slot, offset, tilt, turn=0):
     twin(a, b)
     print("twin", slot, len(a), "passes equal")
     result = measure(on, slot, stage)
-    print("score", slot, result)
+    print("score", slot, result, "looks: mouse %d, stick %d passes" % by_stick(on))
     off = replay(slot, True, offset, tilt, turn, enabled=False)
     chain(off, offset)
     hidden(off)
@@ -563,7 +587,9 @@ def trial(slot, offset, tilt, turn=0):
         print("planted state:", exc)
     else:
         raise ValueError("missed state change")
-    if slot == 1 and tilt == 120:
+    if STICK and slot == 1 and tilt == 120:
+        print("stick: no turn sheets (a sweep with no look has no crosshair with the stick)")
+    if not STICK and slot == 1 and tilt == 120:
         for pitch in (-40, 120):
             for rate in (0, -4, 4, -1, 1):
                 sweep = replay(slot, True, offset, pitch, fire=False, rate=rate)
@@ -730,9 +756,27 @@ def check_inputs():
                     raise ValueError(f"ignored {name} {fault}")
 
 
+STICK = False
+
+
+def by_stick(lines):
+    """--stick: the mouse never looked and the stick did. The driver's own count of each (LOOKS, at the last pass) says so, not the crosshair."""
+    rows = [line.split()[1:] for line in lines if line.startswith("LOOKS ")]
+    if len(rows) != 1 or len(rows[0]) != 2:
+        raise ValueError(f"missing or repeated LOOKS row: {rows}")
+    mouse, stick = map(int, rows[0])
+    if STICK and (mouse or stick < 100) or not STICK and (stick or mouse < 100):
+        raise ValueError(f"the wrong device looked: mouse {mouse}, stick {stick} passes")
+    return mouse, stick
+
+
 if __name__ == "__main__":
+    if sys.argv[1:2] == ["--stick"]:
+        STICK = True
+        os.environ["STICK"] = "1"
+        del sys.argv[1]
     if sys.argv[1:] not in ([], ["--queued-contact"]):
-        raise SystemExit("usage: crosshair.py [--queued-contact]")
+        raise SystemExit("usage: crosshair.py [--stick] [--queued-contact]")
     check_inputs()
     build()
     # Reproduce the separate dynamic hit-queue limitation at the entry
