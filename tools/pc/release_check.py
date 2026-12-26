@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replay the documented PC release milestones; no window, real user card, or implicit CD timing.
 
-`make release-check` builds only pc_game; --farm builds/runs it in one isolated farm job.
+`make release-check` builds only pc_game; the old --farm, --keep-captures and --callmap modes are retired and refused.
 Expected facts and their provenance live in config/release_milestones.yaml. Output and
 fresh cards stay in a unique build/pc/release-check directory. Exit 0 all pass, 1 failed
 milestone, 2 setup error. A new lane6 route warns until its documented expectation exists.
@@ -49,7 +49,7 @@ MUSEUM_TRACE = re.compile(r'^pc_game: museum flags pass=(\d+) ' +
 
 def apply_charged(doc, root=ROOT, strict=True):
     """m7-cdcharge1: replace each manifest entry that CHARGED re-roots by its charged entry (same id, same place in the order).
-    Idempotent (the farm copy is the merged manifest and is merged again there). Returns the replaced ids.
+    Idempotent (a merged manifest may be merged again). Returns the replaced ids.
     STRICT (the release manifest): every charged id must be a manifest id, which catches a typo in either file. Not strict (another
     --config, e.g. the one-entry proof of docs/release-audit-1.0.md step 4; m7-relproc1 F1): only the charged entries whose ids that
     config has are applied; the others are skipped (a malformed or repeated charged entry still stops)."""
@@ -179,10 +179,10 @@ def load(path=ROOT / CONFIG, root=ROOT, charged=False):
                 if k not in FACTS or not (type(v) is int or isinstance(v, list) and len(v) == 2 and all(type(x) is int for x in v) and v[0] <= v[1]):
                     raise ValueError(f'{name}: invalid fact {k}={v!r}')
     # m7-relcover2fix: the press-file census (a warning per unplayed file, RETAINED's cross-checks) belongs to the canonical
-    # release manifest only: CONFIG itself, or its serialized farm copy (release_farm.farm_config_text writes `canonical: true`).
+    # release manifest only: CONFIG itself, or a copy that says `canonical: true`.
     # Another --config (one entry, or a diagnostic that replays a retained file on purpose) loads and runs without it.
     if 'canonical' in doc and doc['canonical'] is not True:
-        raise ValueError('canonical: only true (the serialized form of the release manifest) is allowed')
+        raise ValueError('canonical: only true (a copy of the release manifest) is allowed')
     canonical = doc.get('canonical') is True or Path(path).resolve() == (Path(root) / CONFIG).resolve()
     doc['_canonical'] = canonical
     if not canonical:
@@ -588,32 +588,26 @@ def main(argv=None):
     ap.add_argument('--no-build', action='store_true')
     ap.add_argument('--exe', type=Path, default=story_card.MAIN_EXE,
                     help="the main executable an entry's card equipment reads its tables from (default the extracted ROCK_NEO.EXE)")
-    ap.add_argument('--farm', action='store_true', help='one isolated farm job, including the minimal game build')
-    ap.add_argument('--keep-captures', action='store_true', help='with --farm: fetch the run\'s per-entry logs, .jev captures, press '
-                    'scripts and cards into captures/ beside results.json (m7-e7retire1fix: reviewable child and ending captures)')
-    ap.add_argument('--callmap', action='store_true', help='with --farm: the call-map build of pc_game (configure_pc.py --callmap) '
-                    'replays the manifest and the farm job merges its per-leg tables into callmap.tsv beside results.json (tools/pc/callmap.py)')
+    ap.add_argument('--farm', action='store_true', help='retired (user 2026-12-01): refused; run the release check in an MJS job')
+    ap.add_argument('--keep-captures', action='store_true', help='retired with --farm: refused; a local run keeps its captures')
+    ap.add_argument('--callmap', action='store_true', help='retired with --farm: refused; a local call-map run uses build/pc-callmap/pc_game '
+                    'with PC_CALLMAP_DIR set, then tools/pc/callmap.py merge')
     disc = ap.add_mutually_exclusive_group()
     disc.add_argument('--cue')
     disc.add_argument('--chd')
     a = ap.parse_args(argv)
     if a.farm:
         import farm_gate
-        farm_gate.require()
+        print(farm_gate.MESSAGE, file=sys.stderr)      # MML_FARM=1 included: the farm job is gone
+        return 2
     if not 1 <= a.jobs <= 8 or not 0 < a.timeout <= 14400:
         ap.error('--jobs must be 1..8, --timeout in (0,14400]')
-    if a.farm and a.program != ROOT / 'build/pc/pc_game':
-        ap.error('--farm builds its own pc_game; --program is local only')
-    if a.keep_captures and not a.farm:
-        ap.error('--keep-captures needs --farm (a local run keeps its captures under build/pc/release-check/run-*/ and build/pc/cards/)')
-    if a.callmap and not a.farm:
-        ap.error('--callmap needs --farm (locally: build/pc-callmap/pc_game with PC_CALLMAP_DIR set, then tools/pc/callmap.py merge)')
+    if a.keep_captures:
+        ap.error('--keep-captures needs --farm, which is retired (a local run keeps its captures under build/pc/release-check/run-*/ and build/pc/cards/)')
+    if a.callmap:
+        ap.error('--callmap needs --farm, which is retired (locally: build/pc-callmap/pc_game with PC_CALLMAP_DIR set, then tools/pc/callmap.py merge)')
     try:
-        # --farm --stage-setup-charge: the farm copy is the unmerged manifest, which the farm side merges (its census then sees the
-        # default routes); the merged one is loaded here first so a bad overlay fails before the upload (m7-cdcharge1)
-        if a.farm and a.stage_setup_charge:
-            load(a.config, ROOT, charged=True)
-        doc, warnings = load(a.config, ROOT, charged=a.stage_setup_charge and not a.farm)
+        doc, warnings = load(a.config, ROOT, charged=a.stage_setup_charge)
         for warning in warnings:
             print(f'release-check: WARN {warning}', flush=True)
         if doc['_charged'] is not None and not doc['_canonical']:
@@ -622,9 +616,6 @@ def main(argv=None):
                   f"applied to this --config ({', '.join(doc['_charged']) or 'none of its ids is charged'})", flush=True)
         if doc['_retained']:
             print(f"release-check: NOTE {len(doc['_retained'])} press file(s) without an entry are kept as history ({RETAINED})", flush=True)
-        if a.farm:
-            import release_farm
-            return release_farm.run(a, doc)
         if not a.no_build:
             build()
         a.program = a.program.absolute()   # replays start in the checkout; data_root reads the same path (F2)
