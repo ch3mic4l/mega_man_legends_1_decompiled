@@ -336,6 +336,9 @@ def automerge_shell(root, run, tip):
         def ready_tips(self, queue):
             return [dict(id="t9", lane="lane", rev=tip, title="feature", created=1.0)]
 
+        def tip(self, tip_id):
+            return dict(id="t9", lane="lane", rev=tip, title="feature", created=1.0, state="open", status="ready") if tip_id == "t9" else None
+
         def load_untitled(self):
             return {}
 
