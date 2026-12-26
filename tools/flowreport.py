@@ -1343,6 +1343,7 @@ def held_tips(orch):
 
 
 TIP_MERGING_MINUTES = 180
+_MERGETIP_HEADER_BYTES_RE = re.compile(rb"(?:^|\n)=== \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} ")
 _MERGETIP_HEADER_RE = re.compile(r"^=== (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) (?:(batch) of (\d+): (.+?)|(\S+) ([0-9a-f]{40}))\s*$")
 _MERGETIP_TERMINAL_RE = re.compile(
     r"^(?:CHECK FAILED\b|MERGE REFUSED\b|BATCH FAILED\b|BATCH merged \S+ [0-9a-f]{40} as [0-9a-f]{40}|tip [0-9a-f]{40} already in |MERGE CONFLICT in )",
@@ -1382,12 +1383,11 @@ def active_merge(orch):
                 f.seek(pos)
                 buf = f.read(step) + buf
                 read_total += step
-                idx = buf.rfind(b"\n=== ")
-                if idx != -1:
-                    idx += 1
-                    break
-                if pos == 0 and buf.startswith(b"=== "):
-                    idx = 0
+                matches = list(_MERGETIP_HEADER_BYTES_RE.finditer(buf))
+                if matches:
+                    idx = matches[-1].start()
+                    if buf[idx:idx + 1] == b"\n":
+                        idx += 1
                     break
             if idx == -1:
                 return None

@@ -4438,7 +4438,7 @@ def test_tip_ready_merging_suppresses_alert_up_to_180m_and_renders_hhmm():
     f, alerts = run(ready_data(75, {"since": since_merge, "revs": [rev]}))
     assert "tip_ready_minutes" not in keys(alerts)
     hhmm = fr.time.strftime("%H:%M", fr.time.localtime(since_merge))
-    assert f"merging since {hhmm}" in fr.render_md(f, alerts)
+    assert f"merging since {hhmm}" in fr.render_md(f, alerts, NOW)
     # Exact 180m boundary: no alert (strict >).
     assert "tip_ready_minutes" not in keys(run(ready_data(190, {"since": NOW - 180 * M, "revs": [rev]}))[1])
     # 181m (old record): alerts with limit 180m.
@@ -4472,7 +4472,10 @@ def test_active_merge_reads_real_mergetip_lock_and_log(tmp_path):
     )
     try:
         assert holder.stdout.readline().strip() == "locked"
-        # Single active merge.
+        # Single active merge, even if later log output contains a stray "=== " line.
+        (orch / "mergetip.log").write_text(
+            f"=== 2026-12-25 15:28:41 lane6 {r1}\n=== stray log marker ===\n2026-12-25 15:29:42 watching 261225-152941-13a4a5\n"
+        )
         got = fr.active_merge(orch)
         assert got is not None and got["revs"] == [r1]
         assert fr.time.strftime("%H:%M", fr.time.localtime(got["since"])) == "15:28"
