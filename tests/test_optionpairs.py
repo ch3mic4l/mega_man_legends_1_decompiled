@@ -177,6 +177,38 @@ def test_an_answer_of_the_program_that_is_not_understood_stops(tmp_path, code, s
         op.refusals(program, {"g.a": "on"})
 
 
+def test_asking_about_the_renderer_in_a_card_run(tmp_path, monkeypatch):
+    """The question goes to gpu_run.py (check_asked) with the very command line that was started; a program that starts a renderer
+    when it is only asked stops the test, in a card run and outside one."""
+    import json
+    ledger = tmp_path / "ledger"
+    ledger.write_text("")
+    program = tmp_path / "program"
+    program.write_text("#!/bin/sh\necho no-disc.chd >&2\nexit 2\n")
+    program.chmod(0o755)
+    monkeypatch.setenv(gpu_run.CARD, "A Card")
+    monkeypatch.setenv(gpu_run.LEDGER, str(ledger))
+    assert op.refusals(program, {"graphics.renderer": "high", "g.a": "on"}) == {} and op.refusals(program, {"g.a": "on"}) == {}
+    rows = [json.loads(line) for line in ledger.read_text().splitlines()]
+    assert [r["asked"] for r in rows] == [f"{program} --option g.a=on --option graphics.renderer=high --chd no-disc.chd"]
+    assert gpu_run.verdict(ledger, 0, [rows[0]["asked"] + " "])[0] == 1        # questions alone are no card run
+    draws = tmp_path / "draws"
+    draws.write_text("#!/bin/sh\necho 'pc_game: renderer=vulkan (A Card)' >&2\necho no-disc.chd >&2\nexit 2\n")
+    draws.chmod(0o755)
+    for card in (True, False):
+        if not card:
+            monkeypatch.delenv(gpu_run.CARD)
+        with pytest.raises(op.SetupError, match="a renderer spoke"):
+            op.refusals(draws, {"graphics.renderer": "high", "g.b": str(card)})
+    assert op.refusals(draws, {"g.a": "on"}) == {}      # not asked about the renderer: gpu_run.py does not count such a program either
+
+
+def test_the_time_limit_of_a_run():
+    high = {"graphics.renderer": op.HIGH, "graphics.resolution": "8x"}
+    assert op.slow(high, {}) == op.SLOW == 10 and op.slow(high, {gpu_run.CARD: "x"}) == op.SLOW_CARD == 3
+    assert op.slow({"graphics.resolution": "8x"}, {gpu_run.CARD: "x"}) == 1 and op.slow({}, {}) == 1
+
+
 def test_the_real_files_load():
     checks = op.load_checks()
     _, routes, waits = op.load_routes()

@@ -117,6 +117,22 @@ def check_run(text, args, what, env=os.environ):
     return "not on the card: " + "; ".join(problems) if problems else None
 
 
+def check_asked(stderr, args, what, env=os.environ):
+    """For a tool that started the game only to ask it something, with arguments that name the Vulkan renderer (optionpairs.py asks
+    which values the program greys; without a disc it ends before any window or device): the reason why that was no mere question,
+    or None. In a card run Starts sees such a program like any other, so a good one is noted with its command line, and the verdict
+    takes exactly the programs with that command line out of the runs nobody judged; a bad one is noted as a run that failed."""
+    if not asks_vulkan(args):
+        return None
+    drew = [line.rstrip()[:160] for line in stderr.splitlines() if not line.startswith("pc_game: --option ")    # its answers may name a renderer
+            and (any(r.search(line) for r in (START_RE, WINDOW_RE, END_RE, AGAIN_RE, LEFT_RE, CPU_RE)) or re.search(r"(?:pc_game: |gpu_select: |video=\S+ )renderer=", line))]
+    problems = [f"asked only, but a renderer spoke: {drew[0]}"] if drew else []
+    if CARD in env:
+        with open(env[LEDGER], "a") as f:
+            f.write(json.dumps({"run": what, "problems": problems, "game": False, **({} if problems else {"asked": " ".join(map(str, args))})}) + "\n")
+    return problems[0] if problems else None
+
+
 def check_device(name, what, env=os.environ):
     """The same for a program without a window that names its one device."""
     if CARD in env:
@@ -292,6 +308,9 @@ def verdict(ledger, rc, started=()):
         rows = [json.loads(line) for line in Path(ledger).read_text().splitlines()]
         bad = [r for r in rows if r["problems"]]
         games = sum(bool(r["game"]) for r in rows)
+        asked = {r["asked"] for r in rows if "asked" in r}      # check_asked: programs that only answered a question, by their whole command line
+        started = [s for s in started if str(s).strip() not in asked]
+        rows = [r for r in rows if "asked" not in r]            # and no question stands for a run: a job of questions alone judged nothing
     except (OSError, ValueError, KeyError, TypeError) as e:
         return 1, f"gpu-run: FAIL the ledger of the runs cannot be read: {e}"
     said = f"{len(rows)} runs judged, {len(bad)} not on the card"

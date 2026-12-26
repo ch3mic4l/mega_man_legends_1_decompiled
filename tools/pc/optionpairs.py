@@ -81,6 +81,8 @@ ON_VULKAN = re.compile(r"^pc_game: renderer=vulkan \(.*\)$", re.M)     # rendere
 HIGH = "high"       # the value of graphics.renderer that is the High resolution renderer (option_table.c, `renderers`)
 CARD_ARGS = ("--window", "--option", "graphics.renderer=high")   # what gpu_run.py is told of a run with the High resolution renderer: it has a window
 SLOW = 10           # so many times a run's time limit when it draws with the High resolution renderer: the test's machines draw on the CPU
+SLOW_CARD = 3       # and on a graphics card (inside tools/pc/gpu_run.py): a pass takes about 35 ms there at every Resolution, 7 ms without the
+                    # renderer (MJS 261226-072731-18e5f1), so a run that hangs costs an hour, not three
 SANITIZER = re.compile(r"ERROR: \w+Sanitizer|SUMMARY: \w+Sanitizer|runtime error:")
 AUDIO = re.compile(r"^pc_game: audio: (\d+) frames over \d+ ticks from tick \d+ \((\d+) vblanks\).*, (\d+) dropped, \d+ skipped; .*cd_dropped (\d+)$", re.M)
 HEARD = 64          # a sample louder than this (of 32768) in the second before a mark: something is heard there
@@ -353,12 +355,20 @@ def rules(checks, rows):
 
 # --- what can be used, and the rows ---------------------------------------------------------------------------------------------------------
 
+def slow(row, env=os.environ):
+    """So many times the time limit of a run of `row`."""
+    return 1 if row.get("graphics.renderer") != HIGH else SLOW_CARD if gpu_run.CARD in env else SLOW
+
+
 def refusals(program, row, cache={}):  # noqa: B006
     """{key: reason}: the values of `row` the program says have no effect. It is started without a disc, so it ends right after that."""
     at = (str(program), tuple(sorted(row.items())))
     if at not in cache:
-        p = subprocess.run([str(program), *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()))), "--chd", "no-disc.chd"],
-                           capture_output=True, text=True, timeout=60)
+        args = [str(program), *itertools.chain(*(("--option", f"{k}={v}") for k, v in sorted(row.items()))), "--chd", "no-disc.chd"]
+        p = subprocess.run(args, capture_output=True, text=True, timeout=60)
+        drew = gpu_run.check_asked(p.stderr, args, f"optionpairs asks about {show(row)}")   # in a card run gpu_run.py sees this program too
+        if drew:
+            raise SetupError(f"asking the program about {show(row)}: {drew}")
         said = [line for line in p.stderr.splitlines() if line.startswith("pc_game: --option ")]
         found = [re.fullmatch(r"pc_game: --option (\S+) has no effect: (.+)", line) for line in said]
         if p.returncode != 2 or "--option:" in p.stderr or "no-disc.chd" not in p.stderr or not all(found) or any(m[1] not in row for m in found):
@@ -678,7 +688,7 @@ class Runner:
                                   *(self.switches[k][v] for k, v in sorted(row.items()) if v in self.switches.get(k, {}))],
                                  cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT, start_new_session=True)
             try:
-                code = p.wait(self.timeout * (SLOW if row.get("graphics.renderer") == HIGH else 1))
+                code = p.wait(self.timeout * slow(row))
             except subprocess.TimeoutExpired:
                 code = None
             finally:
