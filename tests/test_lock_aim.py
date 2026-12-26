@@ -141,7 +141,16 @@ def test_twins():
 
 def test_the_twin_script_differs_in_the_button_alone():
     a, b = (lock.dice(5, on).split() for on in (True, False))
-    assert len(a) == len(b) and {(x, y) for x, y in zip(a, b) if x != y} == {("*l2:1", "*l2:0")}
+    assert len(a) == len(b) and {(x, y) for x, y in zip(a, b) if x != y} == {("*key:Q:1", "*key:Q:0")}
+
+
+def test_the_sideways_scripts_take_as_many_passes_and_move_the_look_in_the_lock_alone():
+    stick, mouse, still = (lock.sideways(3, kind) for kind in ("stick", "mouse", "original"))
+    waits = [[w for w in s.split() if w[0] == "."] for s in (stick, mouse, still)]
+    assert waits[0] == waits[1] == waits[2] and len(waits[0]) > 100
+    assert "*stick:32767" in stick and "*stick:-32767" in stick and "*look:" not in stick
+    assert "*look:400" in mouse and "*look:-400" in mouse and not any(w.startswith("*stick:") and w != "*stick:0,0" for w in (mouse + still).split())
+    assert "*look:" not in still and "*right" not in still
 
 
 def test_a_flight_and_its_miss():

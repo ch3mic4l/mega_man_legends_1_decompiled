@@ -139,7 +139,8 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      stick moved meanwhile. The heading stays where the lock turned him. (Until m7-lockaim20a the 2.0 aim pitch took
      +0x108 over and kept it: after a lock on something near and low every later shot went into the ground.)
      The lock starts from level, not from the 2.0 aim pitch, and a controller's press of R2, or of L2 before it, sets that pitch to 0, because
-     no crosshair shows it there (m7-lockup20a, after the player's shots went into the ceiling).
+     no crosshair shows it there (m7-lockup20a, after the player's shots went into the ceiling). While the lock follows a target the look
+     does not turn him: at a stick sensitivity of 9 or 10, or with a fast mouse, it is quicker than the lock's own turn (0x80 a pass).
   2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
      pitch (the PC layer's value; the lock's +0x108 while the lock follows a target) also when the aim camera is not up. One main function, so every weapon
      overlay that calls it is covered.
