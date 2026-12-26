@@ -1217,6 +1217,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-h13docs20a r1: tools/reportlint.py, tests/test_reportlint_tipfail.py, docs/commands/reports.md, docs/claims.md | released |
 | title-mouse | m7-titlemouse20a r1: m7-titlemouse20a r1 (BASE `288f2a5287`, worktree `~/.cache/mml-tmp/titlemouse/wt`; the mouse is free on the title, in its menu and until the player first steers): `docs/claims.md` (own row), `src/pc/game/pc_main.c`, `src/pc/features/input/**`, `src/pc/features/aim/**`, `src/pc/padinput/**`, `tests/**`, `config/gate_pytest.tsv`, `docs/design-2.0/**`, `docs/playing.md`, `docs/pc-port.md`, `docs/commands/pc.md` | released |
 | options-inside | m7-optback20a r1: docs/claims.md (own row), src/pc/features/options/options_screen.c, src/pc/gpu/gpu_classic.c, src/pc/gpu/gpu_classic.h, docs/pc-options-pages.md, tests/test_options_screen.py, tools/pc/options_inside.py; tests/pc_options_screen.c | released |
+| options-inside | m7-optback20afix1 r1: docs/claims.md (own and m7-optback20a rows), src/pc/features/options/options_screen.c, tests/pc_options_screen.c, tests/test_options_screen.py | live |
 
 ## Coordination point: `game_80037534.c`
 
