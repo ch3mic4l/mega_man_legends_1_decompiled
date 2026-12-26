@@ -90,7 +90,14 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   inputs bound to Cross, plus the left mouse button while a text box waits or a menu is open (not in play, where it
   fires). It exists in both schemes and for pad, keyboard and mouse, as the skip answers require.
 - **Mouse:** relative mode while the game window has focus and no menu is up; motion is summed between passes and used
-  once per pass. **Right stick:** the same two actions as a rate (dead zone, response curve).
+  once per pass. **The mouse is taken only in play** (m7-titlemouse20a): from the program's start, and again from the first
+  pass of the title's task (its intro and demos, PRESS START, its menu, Options, Continue's card screen), it stays the
+  player's own, free with its pointer shown, through the load and the first scene and its skip prompt, until the first pass
+  in which the game reads the pad for Mega Man (`pc_aim_steered`, asked in `pc_main.c` `poll_input_owner`, told to the layer
+  with `pc_input_steer`). From then on the screen decides as before: taken in play, in scenes and in text boxes, free in
+  START, in Options and at the Quit question, and without the focus. Motion made while it is free is not collected, and
+  motion still waiting to be read when it is taken is dropped, so the camera does not jump. With scheme 1.0 it is never
+  taken. `tests/test_title_mouse.py` holds the rule on every pass of its runs. **Right stick:** the same two actions as a rate (dead zone, response curve).
 - **Settings:** mouse sensitivity, stick sensitivity, invert Y (one each for mouse and stick; the game's own +0x55 invert
   keeps applying to its pitch buttons only), and mouse buttons bindable like keys (left, right, middle, two side buttons,
   wheel up/down as presses).
@@ -115,7 +122,7 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
   mouse X / right stick X turns Mega Man at once, mouse Y / right stick Y aims up and down, with the camera following his
   facing as today. Shots go where he aims, also while walking. With run-and-shoot on he keeps moving while he fires the
   buster. Lock-on: off while the mouse or stick is aiming; a held *lock-on* binding (default right mouse button / L2
-  equivalent) turns the game's own lock-on back on for as long as it is held. Default keyboard and mouse bindings:
+  equivalent; on a controller also R2, the stance's own button, alone) turns the game's own lock-on back on for as long as it is held. Default keyboard and mouse bindings:
   left click buster, right click lock-on, E special weapon, Space jump, Shift walk, Q quick turn.
 - **Hooks (all new, all on `mml1-2.0` only):**
   1. `player_input`, in `Player_step_input` right after the pad branch's `SET_INPUT(0, D_800C0C26)`
@@ -131,11 +138,14 @@ All options share one input layer in `src/pc/`; they differ in how far into the 
      the lock-on binding is let go or the target is gone, the pitch is the one from before the lock plus what the mouse or
      stick moved meanwhile. The heading stays where the lock turned him. (Until m7-lockaim20a the 2.0 aim pitch took
      +0x108 over and kept it: after a lock on something near and low every later shot went into the ground.)
+     The lock starts from level, not from the 2.0 aim pitch, and a controller's press of R2, or of L2 before it, sets that pitch to 0, because
+     no crosshair shows it there (m7-lockup20a, after the player's shots went into the ceiling). While the lock follows a target the look
+     does not turn him: at a stick sensitivity of 9 or 10, or with a fast mouse, it is quicker than the lock's own turn (0x80 a pass).
   2. `shot_pitch`, in `Camera_get_shot_pitch` (`src/main/game_80037534.c:1210`): in the 2.0 scheme returns the 2.0 aim
      pitch (the PC layer's value; the lock's +0x108 while the lock follows a target) also when the aim camera is not up. One main function, so every weapon
      overlay that calls it is covered.
   3. `manual_aim`, in `Actor_manual_aim_requested` (`src/main/game_8003BE40.c:1984`): in the 2.0 scheme answers "manual"
-     unless the lock-on binding is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
+     unless the lock-on binding, or R2 on a controller, is held. (Game_work +0x56 does the same for the whole game, but it is saved state; the
      hook leaves it alone.)
   4. Run-and-shoot is independent, on by default for players and off in developer runs (user, 2026-12-24;
      `src/pc/features/options/option_table.c:118`). With it on, the row 1 buster adds shots to the same

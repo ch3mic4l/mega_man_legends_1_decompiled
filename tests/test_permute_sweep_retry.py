@@ -3,7 +3,7 @@
 
 The contract matrix: one case per input that decides the row's next state (the job's state, the attempts used, `--attempts`, a result
 present), and the fail-closed cases (a state the sweep does not know, a status that cannot be read: no relaunch, no `done`). Through the real
-entry point `permute_sweep.main` with the fake client, ssh and farm of tests/test_permute_sweep.py. No real farm, no MJS; synthetic data only."""
+entry point `permute_sweep.main` with the fake client and `mjs` of tests/test_permute_sweep.py. No real scheduler; synthetic data only."""
 import importlib.util
 import subprocess
 import sys
@@ -195,7 +195,7 @@ def test_a_status_reader_that_breaks_is_an_unreadable_status(renv, monkeypatch):
 
     def broken(self, job):
         raise RuntimeError("status reader broke")
-    monkeypatch.setattr(ps.Farm, "state", broken)
+    monkeypatch.setattr(ps.MJSFarm, "state", broken)
     assert run(renv) == 2
     r = renv.rows()[ROW]
     assert r["state"] == "running" and r["fails"] == "" and renv.launches() == []

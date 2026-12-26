@@ -158,9 +158,13 @@ def test_a_folder_the_run_makes_holds_nothing_old(tmp_path):
 
 def test_a_reference_nobody_ran_here(make):
     guard = Guard("t", "rows")
-    guard.pair("p", Side("recorded", [1, 2, 4], given="the console's own"), make("new"))
-    assert guard.done("p")
-    refused(Side("recorded", [], given="the console's own"), make("new"), "the recorded side is missing or empty")
+    guard.pair("p", Side("recorded", [1, 2, 4], given="the console's own", expect=3), make("new"))
+    assert guard.done("p") == "t: compared 3 rows in 1 pairs"
+    guard.pair("q", Side("recorded", [1, 2, 4], given="the console's own", end=(3, 3)), make("new"))
+    assert guard.done(["p", "q"]) == "t: compared 6 rows in 2 pairs"
+    refused(Side("recorded", [1, 2, 4], given="the console's own"), make("new"), "the recorded side: nothing says how long")
+    refused(Side("recorded", [1, 2], given="the console's own", expect=3), make("new", (1, 2)), "the recorded side has 2 rows of 3")
+    refused(Side("recorded", [], given="the console's own", expect=3), make("new"), "the recorded side is missing or empty")
 
 
 def test_nothing_compared_is_refused(make):
@@ -172,7 +176,17 @@ def test_nothing_compared_is_refused(make):
         guard.done(["p", "q"])
     with pytest.raises(Refused, match="p: compared twice"):
         guard.pair("p", make("old"), make("new", (1, 2, 4)))
+    for bad in (-1, -100, True, False, 1.5, "1"):
+        with pytest.raises(Refused, match="non-negative integer"):
+            guard.only("p", bad)
+    with pytest.raises(Refused, match="missing: was not compared"):
+        guard.only("missing", 1)
+    guard.only("p", 1)
+    assert guard.done(["p"]) == "t: compared 1 rows in 1 pairs"
     guard.only("p", 0)
+    with pytest.raises(Refused, match="nothing was compared: p"):
+        guard.done(["p"])
+    guard.count["p"] = -1
     with pytest.raises(Refused, match="nothing was compared: p"):
         guard.done(["p"])
 

@@ -12,7 +12,7 @@ import turn_aim as turn
 FIRST, LAST = 5, 12        # the quick turn: eight steps of -0x80, from an offset of 0x400 to none
 
 
-def play(new, looks=None, change=None, passes=60, lock_at=()):
+def play(new, looks=None, change=None, passes=60, lock_at=(), raw=False):
     """By hand: he stands at 100, steps left (the game adds 0x400), turns back over eight passes to 100 again, less what the offset takes; `looks`: pass -> look."""
     out, yaw = [], 100
     for n in range(passes):
@@ -38,7 +38,7 @@ def play(new, looks=None, change=None, passes=60, lock_at=()):
     if change:
         change(out)
     text = "\n".join(x if isinstance(x, str) else "P " + " ".join(str(x[k]) for k in lock.FIELDS) for lines in out for x in lines) + "\n"
-    return turn.passes(lock.read(text))
+    return lock.read(text) if raw else turn.passes(lock.read(text))
 
 
 def test_the_same_turn_passes_and_is_counted():
@@ -257,3 +257,16 @@ def test_every_fault_has_its_site():
         assert case in turn.CASES, name
         for site, _ in edits:
             assert source.count(site) == 1, name
+
+
+def test_fight_rejects_missing_pairs_and_wrong_shots(played, capsys, monkeypatch):
+    monkeypatch.setattr(lock, "DEATH", [])
+    monkeypatch.setattr(turn.join, "route", lambda *args: [])
+    assert played("exit 3", "--fight", "173") == 1
+    failures = capsys.readouterr().out.splitlines()
+    assert sum("exit 3" in line for line in failures) == 58
+    with pytest.raises(ValueError, match="incomplete turns"):
+        turn.check_fight("empty", 1, (True,), play(True, raw=True), play(False, raw=True))
+    with pytest.raises(ValueError, match="shot record"):
+        turn.check_fight("wrong", 1, (True,), play(True, raw=True) + [("T", (0,129,0,0,0,0,1,0,0))],
+                         play(False, raw=True) + [("T", (0,129,0,0,0,0,-1,0,0))])
