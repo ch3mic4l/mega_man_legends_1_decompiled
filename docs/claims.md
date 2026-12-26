@@ -1229,7 +1229,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | test-audit | m7-testaudit20a r1: docs/test-audit.md (test suite duplicate and caller audit, no test changes) | released |
 | test-audit | m7-testaudit20afix1 r1: docs/test-audit.md (retirement and duplicate review) | released |
 | test-audit | m7-testaudit20afix2 r1: docs/test-audit.md (retirement links and trial) | released |
-| flow-picked | m7-flowpicked20afix1 r1: m7-flowpicked20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, tools/orch/README.md, docs/claims.md (own row); local test: lane tip (orchestrator) | live |
+| flow-picked | m7-flowpicked20afix1 r1: m7-flowpicked20afix1 r1: tools/flowreport.py, tests/test_flowreport.py, tools/orch/README.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
