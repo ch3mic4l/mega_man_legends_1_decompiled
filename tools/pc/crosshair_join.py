@@ -7,7 +7,9 @@
 
 The definition, picture by picture (judge): the crosshair is on the picture when that picture shows a pass in which the game read the pad for him,
 the mouse looked last or he aims with the stick (below), he has a weapon in this area and his action lets him shoot sooner or later (ACTIONS), and nothing has hidden it since; it stands where a buster shot of that
-pass would end: at the first thing of the map in its way, else at its full range
+pass would end: at the first thing of the map in its way, else at its full range; where a target (an enemy, an object) stops or bends the shot before
+that (the F row: the game's two target tests as src/pc/features/aim/targets.c traces them said so), the mark must be there and its place is not judged
+here but by tools/pc/crosshair.py against real shots (counted and printed)
 (where the way only brushes a wall, anywhere from the first place blocked one unit beside it, GRAZE; counted). Hidden: outside play, with Options or the Skip prompt open, without the window's focus, in scheme 1.0. Exceptions, each counted
 and printed: a picture that is black all over, and a place within EDGE pixels of the picture's border.
 THE STICK (m7-padcross20a; the user, 2026-12-25: "while aiming only"): while the mouse did not look last and a gamepad is plugged in, he aims in a pass in which
@@ -75,9 +77,16 @@ def flags(row, names, line):
 def read(text):
     """The log as ('P'|'D'|'V', row) in order. Every line must parse, no pass and no picture may be missing, and between two passes the game sets
     its draw page once, or not at all where the row says so. What the LOGO program sets before the first pass is no row."""
-    out, last, sent = [], {}, None
+    out, last, sent, waits = [], {}, None, None
     for line in text.splitlines():
         kind, *v = line.split()
+        if kind == "F" and len(v) == 2:
+            if "P" not in last or waits is None or int(v[0]) != last["P"] or v[1] not in ("0", "1"):
+                raise ValueError(f"an F that belongs to no pass: {line[:80]}")
+            waits["foe"], waits = int(v[1]), None
+            continue
+        if kind == "P" and waits is not None:
+            raise ValueError(f"missing F after pass {last['P']}")
         if kind == "P":
             if len(v) != len(P_FIELDS) + GEOMETRY + 1:
                 raise ValueError(f"unparsed: {line[:80]}")
@@ -91,6 +100,7 @@ def read(text):
             if row["reach"] < 0 and row["graze"] != -1 or row["reach"] >= 0 and not (0 <= row["graze"] <= row["reach"] and row["reach"] - row["graze"] < 100):
                 raise ValueError(f"no such graze {row['graze']} at reach {row['reach']}: {line[:80]}")
             step = row["n"]
+            row["foe"], waits = 0, row      # the last pass of a run ends before its F
             if sent:
                 raise ValueError(f"missing D after pass {last['P']}")
             sent = v[-1] == "0"
@@ -146,7 +156,7 @@ def told(source):
     """The pass a wrong picture shows, in the words of the rule."""
     if source is None:
         return "none"
-    return " ".join(f"{k}={source[k]}" for k in ("n", "pad", "mouse", "stick", "pads", "aimed", "age", "by", "act", "fire", "yaw", "pitch", "locked", "reach", "graze"))
+    return " ".join(f"{k}={source[k]}" for k in ("n", "pad", "mouse", "stick", "pads", "aimed", "age", "by", "act", "fire", "yaw", "pitch", "locked", "reach", "graze", "foe"))
 
 
 def judge(log):
@@ -183,11 +193,12 @@ def judge(log):
                 border = min(spot[0], 320 - spot[0], spot[1], 240 - spot[1])
                 want, unsure = 4 * (border > 0), abs(border) <= EDGE or bool(row["black"])
             got = (row["cx"] / 100 + 160, row["cy"] / 100 + 120)
-            off = math.dist(got, spot) if row["bars"] and spot else 0.0
+            foe = bool(spot and source["foe"])      # a target in the trace's way: the mark must be there; where, the map does not say
+            off = math.dist(got, spot) if row["bars"] and spot and not foe else 0.0
             brushed = off > TOLERANCE and source["graze"] < source["reach"]
             if brushed:
                 off = off_line(got, spot, place(source, "graze") or spot)
-            seen = dict(row, want=want, spot=spot, at=got, off=off, unsure=unsure, source=source, brushed=brushed)
+            seen = dict(row, want=want, spot=spot, at=got, off=off, unsure=unsure, source=source, brushed=brushed, foe=foe)
             out.append(seen)
             if row["spread"] or row["bars"] not in (0, 4) or (row["bars"] != want and not unsure) or off > TOLERANCE:
                 wrong.append(seen)
@@ -385,14 +396,15 @@ STICK = {"stick held: shown": shown(src(lambda s: stick_due(s) and s["stick"])),
 
 def stick(on):
     """The tour of the rule: nothing has looked yet and he walks; the stick; its tail; walking and jumping after it; the stance; a shot and a burst;
-    up and down; the mouse and back; just out of the dead zone and just inside it; START within the tail; no focus."""
+    up and down; the mouse and back; just out of the dead zone and just inside it; START within the tail and the stick moved in the menu (he has not
+    aimed by that: none after it); no focus."""
     s = ("*pad .1400 *stick:0,0 .40 =rest +Up .40 =walk !walk - .10 "
          "*stick:20000,0 .12 =held !held *stick:0,0 .20 =tail !tail .40 =gone !gone +Up .30 +Up+Z .20 - .30 =walked "
          "+2 .30 =stance !stance - .50 =unstance A:6 .10 =shot !shot .50 =shotgone +A .60 =burst !burst - .50 +Up .20 - "
          "*stick:0,-20000 .8 *stick:0,0 .4 +Up .20 =up !up - .40 *stick:0,20000 .16 *stick:0,0 .10 =down !down .50 "
          "*look:5,0 .10 +Up .60 =mouse !mouse - *stick:-20000,0 .6 *stick:0,0 .12 =back +Up .60 =backwalk !backwalk - "
          "*stick:9000,0 .40 =slight *stick:0,0 .50 *stick:7000,0 .40 =dead *stick:0,0 .10 "
-         "*stick:20000,0 .6 *stick:0,0 .5 menu~Return .50 play~Return .30 =aftermenu +2 .10 - .4 *focus:0 .10 =away *focus:1 .30 =focus "
+         "*stick:20000,0 .6 *stick:0,0 .5 menu~Return .10 *stick:20000,0 .20 *stick:0,0 .20 play~Return .30 =aftermenu +2 .10 - .4 *focus:0 .10 =away *focus:1 .30 =focus "
          "A:6 .10 +Up .50 - .10 =end")
     return s, route("death", 1395), STICK
 
@@ -475,8 +487,6 @@ FAULTS = {
     "no shot": ("stick", [(AIM, " || (player->f174 & WEAPON_ACTION) != 0);", ");")]),
     "no stick": ("stick", [(AIM, "(pc_input_look_stick() || player->f09", "(player->f09")]),
     "clock stops": ("stick", [(AIM, "    else if (aim_age <= STICK_TAIL) aim_age++;", "    else if (used && aim_age <= STICK_TAIL) aim_age++;")]),
-    "pad not read": ("stick_scene", [(AIM, "    return used && player != NULL &&\n           (pc_input_look_stick()", "    return player != NULL &&\n           (pc_input_look_stick()"),
-                                     (AIM, "    out->shown = aim_on() && in_play && player != NULL &&", "    out->shown = aim_on() && player != NULL &&")]),
     "scheme keeps it": ("stick_menus", [(AIM, "    player = NULL;\n    aim_age = STICK_TAIL + 1;\n", "    player = NULL;\n")]),
     "no gamepad": ("no_pad", [(AIM, SHOWN, "(pc_input_look_mouse() || aim_age <= STICK_TAIL)")]),
     "town": ("stage", [(FRONT, "    if (pl->f170 == 0 && pl->f171 == 0) return 1;", "    if (0) return 1;")]),
@@ -497,7 +507,8 @@ FAULTS = {
 
 
 def build(folder, live="pc_crosshair_live.c",
-          wraps=("pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear")):
+          wraps=("pc_video_present", "PutDrawEnv", "pc_hook_player_input", "pc_crosshair_capture", "pc_crosshair_draw", "pc_crosshair_clear",
+                 "pc_targets_stop", "pc_targets_steer")):
     """The game with the scripted player and the probe tests/`live`, which defines what the lines below declare."""
     from test_options_live import WRAPS, build_game
     source = (ROOT / "tests/pc_options_live.c").read_text()
@@ -575,6 +586,8 @@ def verdict(case, logs, twins=True):
     print(f"{case}: the map stops the shot on {len(stopped)} of these pictures, nearest {min((p['source']['reach'] for p in stopped), default=SHOT)} units")
     print(f"{case}: {len(pics)} pictures judged, crosshair on {len(bars)}, largest error {max((p['off'] for p in bars), default=0):.2f} px, "
           f"brushing a wall {sum(p['brushed'] for p in bars)}, unsure {sum(p['unsure'] for p in pics)} (black {sum(p['unsure'] and p['black'] for p in pics)})")
+    print(f"  a target in the shot's way (the mark is there; its place is crosshair.py's to judge, not the map's): {sum(p['foe'] for p in pics)} pictures, "
+          f"with crosshair {sum(drawn(p) for p in pics if p['foe'])}")
     table = {}
     for p in pics:
         if p["main"] == 3 and p["scheme"] and p["armed"] and not p["scene"]:

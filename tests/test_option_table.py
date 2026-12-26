@@ -59,7 +59,7 @@ IN_USE = ("controls.scheme", *LOOK, "controls.button_pictures", "controls.bindin
           *ELSEWHERE, *(key for key in ROWS if key.startswith("game.")))
 FLICKER = "graphics.fix_flicker"       # the ninth a player starts with on; a developer run's follows the renderer, so it has no one old value
 PLAYER_ON = [key for key, row in ROWS.items() if row[1] != row[2] and row[0] in ("off|on", "1.0|2.0") and key != FLICKER]     # the eight a player starts with on
-PLAYER_OTHER = [key for key, row in ROWS.items() if row[1] != row[2] and key not in PLAYER_ON]              # first-fix: the button pictures follow the controller
+PLAYER_OTHER = [key for key, row in ROWS.items() if row[1] != row[2] and key not in PLAYER_ON and key != FLICKER]              # first-fix: the button pictures follow the controller
 IN_CONFIG = [key for key in ROWS if key not in ELSEWHERE and key != "controls.bindings"]
 
 
@@ -214,7 +214,7 @@ def test_a_player_has_fix_flicker_on_with_either_renderer_until_chosen(run, tmp_
     way = (*get, "start", *get, *high, *get, "start", *get, *original, *get, "start", *get)
     assert run("player", *way) == ["1/1 -"] * 6
     assert run(*way) == ["0/0 -", "0/0 -", "0/0 -", "1/1 -", "1/1 -", "0/0 -"]
-    assert run("player", "watch", FLICKER, "start", *high, "start", *original, "start") == []        # nothing changes for the feature either
+    assert run("player", "watch", FLICKER, "start", *high, "start", *original, "start") == ["changed 0 1"]       # the feature is told once, at the start, that it is on; no renderer changes it
     for value, want in (("off", "0/0 -"), ("on", "1/1 -")):
         assert run("player", "set", f"{FLICKER}={value}", "start", *get, *high, "start", *get, *original, "start", *get) == [want] * 3
     for renderer in ("original", "high"):

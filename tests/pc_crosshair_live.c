@@ -5,7 +5,10 @@
  *        how far a buster shot of that pass flies (reach) and the nearest place a unit beside its way is blocked in that step (graze), whether he has a
  *        weapon in this area (armed: the two slots Stage_enter_selected_area fills or clears), whether the right stick looked in it (stick: the
  *        test pad's own axes as SDL has them, past the dead zone of 8000, by the rule below), whether a gamepad is plugged in (pads: the script's
- *        *pad and *unplug), the option (scheme), and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
+ *        *pad and *unplug), the option as that pass had it (scheme), and last whether the game leaves out the PutDrawEnv that follows (Frame_skip_put_env, up to the title)
+ *     F  after the P row of a pass: 1 when the trace of its crosshair met a target, an enemy or an object a shot stops at or steers to
+ *        (pc_targets_stop or pc_targets_steer of src/pc/features/aim/targets.c answered yes). The judge knows the map only: on such a picture it
+ *        judges that the mark is there, not where (tools/pc/crosshair.py does that, against real shots)
  *     D  the frame buffer page the list of that pass is sent to
  *     V  a picture: the page shown, the bars in the list handed to the presenter and their common centre, what is open, a hash of the picture
  * MARK_OFF=1 leaves the crosshair out of the program: the twin run. */
@@ -25,6 +28,8 @@ extern u8 Projectile_homing_contact_bounds[];
 
 static FILE *live_log;
 static int pad_read, mouse_now, moved, stick_x, stick_y, focus = 1;
+static int scheme_now;                  /* the scheme the pass that just closed ran in: a *scheme word comes between two passes, before the row is written */
+static int foe, row_pass = -1;         /* a target was in the way of the crosshair's trace since the last F row; the pass of the P row that waits for its F */
 static int stick_now, stick_waits;      /* the stick looked in this pass; held as the scheme changed, it looks again once it was let go */
 static struct {
     int bars, cx, cy, spread;
@@ -125,12 +130,29 @@ static void before_pass(void) {
             Game_stage, D_800C4C48[0], pl->kind, pl->f09, PLW_U8(0xAC), pad_read, mouse_now, pl->f174 & 0xC0, pl->rot.y & 0xFFF, pc_aim_pitch(),
             pl->life, Nearobj_target[0] != 0 && (Hud_drawn_gauges[0] & 2) != 0, pl->pos.x, pl->pos.z);
     int far = Game_work[0] == 3 && pad_read && !twin() ? reach() : -1;
-    fprintf(live_log, " %d %d %d %d %d %d", far, far < 0 ? -1 : graze, armed(), stick_now, pad != NULL, pc_option(PC_OPT_SCHEME) != 0);
+    fprintf(live_log, " %d %d %d %d %d %d", far, far < 0 ? -1 : graze, armed(), stick_now, pad != NULL, scheme_now);
     fprintf(live_log, " %d %d %d", muzzle[0], muzzle[1], muzzle[2]);
     for (int i = 0; i < 9; i++) fprintf(live_log, " %d", view[i]);
     fprintf(live_log, " %d %d %d %u %d %d %d\n", move[0], move[1], move[2], pc_gte.ctrl[26] & 0xFFFFu, (s32)pc_gte.ctrl[24], (s32)pc_gte.ctrl[25],
             Frame_skip_put_env != 0);
+    row_pass = (int)pc_hooks_frames_completed();
+    foe = 0;
     pad_read = 0;
+}
+
+int __real_pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]);
+int __wrap_pc_targets_stop(s32 pos[3], s16 point[4], const s16 previous[4]) {
+    int hit = __real_pc_targets_stop(pos, point, previous);
+
+    if (hit) foe = 1;
+    return hit;
+}
+int __real_pc_targets_steer(int step, const s16 point[4], SVECTOR *way);
+int __wrap_pc_targets_steer(int step, const s16 point[4], SVECTOR *way) {
+    int steers = __real_pc_targets_steer(step, point, way);
+
+    if (steers) foe = 1;
+    return steers;
 }
 
 /* 1: the test pad's right stick is past the dead zone of 8000 now, by the device itself (SDL's joystick, not the program's gamepad). */
@@ -147,7 +169,10 @@ static int stick_out(void) {
  * zone of 8000. In a menu, without the focus and in scheme 1.0 neither looks. Whether the stick looked in this very pass (stick_now), by the same
  * rule: a stick held as the scheme changed looks only once it was let go. */
 static void after_pass(void) {
+    if (row_pass >= 0) fprintf(log_file(), "F %d %d\n", row_pass, foe);     /* the top of the pass has traced the crosshair of the pass the row is about */
+    row_pass = -1;
     stick_now = 0;
+    scheme_now = pc_option(PC_OPT_SCHEME) != 0;
     if (owner != PC_INPUT_MENU && focus && pc_option(PC_OPT_SCHEME)) {
         if (moved) mouse_now = 1;
         else if (stick_x * stick_x + stick_y * stick_y > 8000 * 8000) mouse_now = 0;

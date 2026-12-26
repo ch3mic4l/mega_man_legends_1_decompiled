@@ -33,6 +33,7 @@ def log(change=None, passes=len(YAW)):
             change(n, p, v)
         p.setdefault("graze", p["reach"])
         lines.append("P " + " ".join(str(p[k]) for k in join.P_FIELDS) + " 0 0 0 4096 0 0 0 4096 0 0 0 4096 0 0 3600 320 10485760 7864320 0")
+        lines.append(f"F {n} {p.get('foe', 0)}")
         lines.append(f"D {n + 1} {256 * (n % 2)}")
         lines.append("V " + " ".join(str(v[k]) for k in join.V_FIELDS))
     return "\n".join(lines)
@@ -289,9 +290,9 @@ def test_an_unknown_mode_is_refused_also_with_no_bars(row, more, kind):
 
 @pytest.mark.parametrize("word", ["2", "-1", "00", "x"])
 def test_a_last_word_other_than_0_or_1_does_not_excuse_a_missing_draw_page(word):
-    lines = log().splitlines()
-    lines[9] = lines[9][:-1] + word
-    del lines[10]
+    lines = log().splitlines()      # four rows a pass: P, F, D, V
+    lines[12] = lines[12][:-1] + word
+    del lines[14]
     with pytest.raises(ValueError, match="the last word is neither 0 nor 1"):
         join.read("\n".join(lines))
 
@@ -312,7 +313,7 @@ def test_an_owner_or_a_reach_out_of_range_is_refused(change, what):
         join.read(log(lambda n, p, v: n == 4 and (v if "owner" in change else p).update(change)))
 
 
-@pytest.mark.parametrize("n, what", [(9, "a D of pass 4 too many"), (10, "missing D"), (11, "missing V")])
+@pytest.mark.parametrize("n, what", [(12, "an F that belongs to no pass"), (13, "missing F after pass 3"), (14, "missing D"), (15, "missing V")])
 def test_a_missing_row_is_refused(n, what):
     lines = log().splitlines()
     del lines[n]
@@ -323,27 +324,27 @@ def test_a_missing_row_is_refused(n, what):
 def test_a_draw_page_set_twice_is_refused():
     lines = log().splitlines()
     with pytest.raises(ValueError, match="too many after pass 3"):
-        join.read("\n".join(lines[:11] + [lines[10]] + lines[11:]))
+        join.read("\n".join(lines[:15] + [lines[14]] + lines[15:]))
 
 
 def test_no_draw_page_is_needed_only_where_the_game_sets_none():
     lines = log().splitlines()
-    lines[9] = lines[9][:-1] + "1"
+    lines[12] = lines[12][:-1] + "1"
     with pytest.raises(ValueError, match="too many after pass 3"):
         join.read("\n".join(lines))
-    del lines[10]
+    del lines[14]
     join.read("\n".join(["D 0 0", "D 0 256"] + lines))      # and what comes before the first pass is not the game's
 
 
-@pytest.mark.parametrize("line", ["V 1 2 3", "P 1 2", "D 4", "D 4 0 1", "X 1 2", "V " + "x " * 24])
+@pytest.mark.parametrize("line", ["V 1 2 3", "P 1 2", "D 4", "D 4 0 1", "X 1 2", "V " + "x " * 24, "F 7 2", "F 6 0", "F 7", "F 7 0\nF 7 0"])
 def test_a_line_it_cannot_parse_is_refused(line):
     with pytest.raises(ValueError):
         join.read(log() + "\n" + line)
 
 
-@pytest.mark.parametrize("keep", ["", "P", "PD", "PV", "DV"])
+@pytest.mark.parametrize("keep", ["", "PF", "PFD", "PFV", "DV", "PDV"])
 def test_a_log_without_a_kind_of_row_is_refused(keep):
-    with pytest.raises(ValueError, match="only|missing D"):
+    with pytest.raises(ValueError, match="only|missing D|missing F"):
         join.read("\n".join(x for x in log().splitlines() if x[0] in keep))
 
 
@@ -509,3 +510,29 @@ def test_a_game_that_failed_or_left_no_log_is_refused(tmp_path, monkeypatch, bod
     (tmp_path / "menus-on.log").write_text(log())      # an earlier run's log must not be read as this one's
     with pytest.raises(ValueError if what else FileNotFoundError, match=what):
         join.record(game, tmp_path, "menus")
+
+
+# --- a target in the shot's way (the F row): the map does not say where the mark stands, so only that it is there is judged ---
+def test_a_target_in_the_way_excuses_the_place_of_that_picture_and_nothing_else():
+    """Picture 5 shows pass 4. Its mark 30 pixels from the map's place: refused; with a target in pass 4's trace: accepted and counted; the target in
+    another pass's trace excuses nothing; and with the target the mark must still be there, whole, and not be there when none is due."""
+    away = at_yaw(60, dict(cx=3000))
+    def foe(at, inner=away):
+        return lambda n, p, v: (inner(n, p, v), n == at and p.update(foe=1))
+    with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
+        judged(away)
+    assert [p["foe"] for p in judged(foe(4))] == [False] * 5 + [True] + [False] * 2
+    for other in (3, 5):
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
+            judged(foe(other))
+    for spoiled in (dict(bars=0), dict(bars=3), dict(spread=1)):
+        with pytest.raises(ValueError, match="1 of 8 pictures wrong, first at pass 5"):
+            judged(foe(4, at_yaw(60, spoiled)))
+    with pytest.raises(ValueError, match="pictures wrong"):       # no mark is due where the pad was not read, target or not
+        judged(foe(4, lambda n, p, v: (at_yaw(60, {})(n, p, v), n == 4 and p.update(pad=0))))
+
+
+def test_the_last_pass_of_a_run_may_end_before_its_f_row_and_no_other():
+    lines = log().splitlines()
+    assert lines[-3].startswith("F 7 ")
+    join.read("\n".join(lines[:-3] + lines[-2:]))
