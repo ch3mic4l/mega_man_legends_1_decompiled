@@ -283,6 +283,7 @@ static int extra(const char *word, int first) {
         pc_option_moment(PC_OPTION_ON_CLOSE); /* as the Options screen does when it closes */
         if (pc_option(PC_OPT_SCHEME) != n) exit(8);
         scheme_now = n != 0;        /* after_pass took it before this word: the pass that follows runs in the new one */
+        stick_now = 0;              /* and so with the stick: after_pass took it for the old scheme; in 1.0 it does not look, and one held as 2.0 comes waits (stick_waits) */
         mouse_now = moved = 0;
         stick_waits = stick_out();
         return 1;
