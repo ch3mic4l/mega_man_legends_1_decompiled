@@ -1260,6 +1260,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | play-situations | m7-playsit20a r1: tools/pc/turn_aim.py, tools/pc/lock_aim.py, tests/pc_lock_live.c, tests/test_turn_aim.py, tests/pc_options_live.c, tests/test_menu_keys_live.py | released |
 | play-defaults | m7-playsit20b r1: tools/pc/turn_aim.py tests/pc_lock_live.c tests/pc_options_live.c tests/test_menu_keys_live.py docs/commands/pc.md src/pc/functest/Pc_aim_lockon.c (comment only) | released |
 | lock-up | m7-lockup20a r1: m7-lockup20a r1 (BASE `f6ce1dc4ba`, worktree `~/.cache/mml-tmp/lockup/wt`; locked-on buster shots fly at the enemy): `docs/claims.md` (own row), `src/pc/features/aim/**`, `src/pc/features/input/input.c`, `src/pc/features/input/input.h`, `src/pc/sdl/pad_sdl.c`, `src/pc/sdl/pad_sdl.h`, `src/pc/runtime/hooks.c`, `src/pc/runtime/hooks.h`, `include/pc_hooks.h`, `src/pc/functest/**`, `src/pc/padinput/**`, `tests/**`, `tools/pc/**`, `config/gate_pytest.tsv`, `docs/pc-port.md`, `docs/playing.md`, `docs/design-2.0/**`, `docs/commands/pc.md` | released |
+| boss-fights | m7-bosses20a r1: tools/pc/turn_aim.py tests/pc_lock_live.c tests/test_turn_aim.py tools/pc/lock_live.py docs/commands/pc.md (boss fights) | live |
 
 ## Coordination point: `game_80037534.c`
 
