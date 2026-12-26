@@ -146,7 +146,12 @@ static int start_mode(GpuSelectMode mode, char *why, size_t size) {
         return result;
     }
     name = vkback_device();
-    CHECK(name && *name, "started Vulkan without a device name");
+    /* A repeated v after injected device loss can keep the selected mode
+     * without a live backend. Treat it as a failed start, never as evidence. */
+    if (!name || !*name) {
+        snprintf(why, size, "no live Vulkan device");
+        return -1;
+    }
     for (d = seen; d; d = d->next) {
         if (strcmp(d->name, name) == 0) {
             return result;
